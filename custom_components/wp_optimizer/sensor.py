@@ -148,7 +148,7 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
                                                                           if e.get("forced")),
                                                    "hourly_history": c.defrost_hourly,
                                                    "running_hours_per_bin": {k: round(v, 1) for k, v in c.defrost.exposure.items()},
-                                                   "last_events": c.defrost.events[-10:]}),
+                                                   "last_events": c.defrost.events[-10:]}, state_class=None),
         WpoSensor(c, "next_defrost", "Next defrost (estimate)", lambda c: _r(c.next_defrost_min, 0), "min",
                   "mdi:snowflake-clock", lambda c: {"frost_model": c.frost_model,
                                                      "intervals_recorded": len(c.frost.intervals) + len(c.frost_hist.intervals)}),
