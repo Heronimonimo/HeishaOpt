@@ -279,6 +279,7 @@ def fit_all(rows: list[dict], defaults: Params, rows5: list[dict] | None = None,
                               for r in rows if _ok(r["q"], r["pel"], r["out"], r["flow"])
                               and r["q"] >= 0.3 and r["pel"] >= 0.1
                               and not (_ok(r.get("dhw")) and r["dhw"] > 0.05)
+                              and not (defrost_hours and int(r["ts"]) // 3600 in defrost_hours)   # as the fit
                               and 0.8 < r["q"] / r["pel"] < 10][-500:]
 
     # ---- emitters: log Q = log U + n·log(T_flow − T_room), with n fixed (the setting) and U fitted.

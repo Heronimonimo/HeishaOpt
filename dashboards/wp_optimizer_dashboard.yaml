@@ -202,7 +202,7 @@ views:
             data_generator: |
               return (entity.attributes.validation || []).map(p => [new Date(p.start).getTime(), p.model]);
       - type: markdown
-        title: COP by outdoor temperature (measured vs model)
+        title: COP by outdoor temperature (measured vs model, hours without a defrost)
         content: |
           {% set pts = state_attr('sensor.wpo_fit_status', 'cop_points') or [] %}
           | Outdoor °C | Hours | COP measured | COP model |
