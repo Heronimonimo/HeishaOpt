@@ -15,11 +15,13 @@ from homeassistant.helpers.event import (async_call_later, async_track_state_cha
 from homeassistant.util import dt as dt_util
 
 from .const import (FITTED_KEYS, NUM_BY_KEY, NUMBERS, PERIODS, SELECTS, SRC_HEAT, SRC_PRICE,
-                    SRC_DEFROST, SRC_ELEC, SRC_FORCE, SRC_FREQ, SRC_INLET, SRC_MODEL, SRC_OUTLET, SRC_PUMP, SRC_ROOM, SRC_VALVE,
+                    SRC_DEFROST, SRC_ELEC, SRC_FORCE, SRC_FREQ, SRC_INLET, SRC_MODEL, SRC_OUT_HP, SRC_OUTLET, SRC_PIPE, SRC_PUMP,
+                    SRC_ROOM, SRC_VALVE,
                     SRC_WEATHER, SWITCHES, TIMES)
 from .defrost import (DefrostTracker, DeltaTOffset, combine, defrost_hours, fit_defrost, fit_defrost_hourly,
                       net_heat_kw, replay)
 from .discovery import resolve
+from .frost import IntervalRecorder, fit_frost, minutes_to_next, replay_intervals
 from .history import fetch_rows, fetch_rows_5min, fetch_state_timeline, power_factor
 from .hp_tables import lookup
 from .hp_tables_data import TABLES
@@ -81,6 +83,10 @@ class WpoCoordinator:
         self.defrost_model: dict | None = None
         self.defrost_hist = DefrostTracker()
         self.defrost_hourly: dict | None = None
+        self.frost = IntervalRecorder()
+        self.frost_hist = IntervalRecorder()
+        self.frost_model: dict | None = None
+        self.next_defrost_min: float | None = None
         self.net_heat: float | None = None
         self.dt_offset = DeltaTOffset()
         self._force_call_ts: float | None = None
@@ -262,6 +268,13 @@ class WpoCoordinator:
         elec = _float(hass, src.get(SRC_ELEC))
         q_live = total if total is not None else (
             None if heat is None else heat * power_factor(hass, src[SRC_HEAT]))
+        pipe = _float(hass, src.get(SRC_PIPE))
+        t_hp = _float(hass, src.get(SRC_OUT_HP))
+        t_frost = t_hp if t_hp is not None else t_out_now
+        self.frost.sample(now, running, dfr, self.dhw_now, pipe, t_frost, q_live)
+        since_def = (now - self._defrost_end) / 60 if self._defrost_end else None
+        self.next_defrost_min = minutes_to_next(self.frost_model, pipe, t_frost, q_live if running else None,
+                                                since_def)
         if self.defrost.sample(now, dfr, q_live,
                                None if elec is None else elec * power_factor(hass, src[SRC_ELEC]),
                                running, t_out_now, self._forced(), self.dhw_now):
@@ -315,7 +328,7 @@ class WpoCoordinator:
 
     def start(self) -> None:
         ids = [self.sources.get(k) for k in (SRC_FREQ, SRC_OUTLET, SRC_HEAT, SRC_DEFROST, SRC_INLET, SRC_PUMP, SRC_ELEC,
-                                             SRC_FORCE, SRC_VALVE)]
+                                             SRC_FORCE, SRC_VALVE, SRC_PIPE, SRC_OUT_HP)]
         ids = [i for i in ids if i]
         if ids:
             self._unsubs.append(async_track_state_change_event(self.hass, ids, self.update_target))
@@ -337,7 +350,8 @@ class WpoCoordinator:
 
     def _stored(self) -> dict:
         return {**self.defrost.to_dict(), "dt_offset": self.dt_offset.offset, "dt_offset_hours": self.dt_offset.hours,
-                "history": self.defrost_hist.to_dict(), "hourly": self.defrost_hourly}
+                "history": self.defrost_hist.to_dict(), "hourly": self.defrost_hourly,
+                "frost": self.frost.to_dict(), "frost_history": self.frost_hist.to_dict()}
 
     def update_defrost_model(self) -> None:
         """Replayed history + live events (exact) combined with the long hourly history."""
@@ -346,6 +360,10 @@ class WpoCoordinator:
         for k, v in self.defrost.exposure.items():
             exposure[k] = exposure.get(k, 0.0) + v
         self.defrost_model = combine(fit_defrost(events, exposure), self.defrost_hourly)
+        self.frost_model = fit_frost(self.frost_hist.intervals + self.frost.intervals)
+        if self.defrost_model and self.frost_model and self.frost_model["frosting"] >= 5:
+            self.defrost_model = {**self.defrost_model, "pipe": self.frost_model,
+                                  "source": self.defrost_model.get("source", "") + " + pipe frost model (rate)"}
 
     async def async_learn_defrost_history(self) -> None:
         """Replay the recorder's state history (up to the fit window, before live recording started)."""
@@ -355,6 +373,7 @@ class WpoCoordinator:
         try:
             tl = await fetch_state_timeline(self.hass, self.sources, start, end, self.sources.get(SRC_WEATHER))
             self.defrost_hist = await self.hass.async_add_executor_job(replay, tl, end_ts)
+            self.frost_hist = await self.hass.async_add_executor_job(replay_intervals, tl, end_ts)
         except Exception as err:  # noqa: BLE001
             _LOGGER.warning("Replaying defrost history failed: %s", err)
 
@@ -363,6 +382,8 @@ class WpoCoordinator:
         self.defrost = DefrostTracker.from_dict(data)
         self.defrost_hist = DefrostTracker.from_dict(data.get("history"))
         self.defrost_hourly = data.get("hourly")
+        self.frost = IntervalRecorder.from_dict(data.get("frost"))
+        self.frost_hist = IntervalRecorder.from_dict(data.get("frost_history"))
         self.dt_offset.offset = float(data.get("dt_offset", 0.0))
         self.dt_offset.hours = float(data.get("dt_offset_hours", 0.0))
         self.update_defrost_model()

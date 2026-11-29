@@ -69,6 +69,10 @@ This integration fits models of the house and the heat pump to the recorder's lo
     - **Rate:** forced defrosts don't set the defrost rate. Frost builds up and every defrost resets it, so the rate per outdoor band is 1 / mean running time of the intervals ending in a natural defrost, normalised to Q_ref. Intervals cut short by a forced defrost are left out.
     - **Cost:** forced defrosts do count for the cost per defrost.
     - **Hourly statistics:** they can't tell forced from natural.
+  - **Pipe frost model (physics, from the manual):** the service manual's deice rule (15.2.2, read from its graph) is a defrost after more than 35 min of heating, once the outdoor pipe has been below `clamp(−10 + 0.8·T_out, −26, −6)` for 3 min.
+    - **What it learns:** per running interval, the clean-coil pipe temperature (outdoor + c0 + c1·Q) and how fast frost pulls it down (drift per outdoor band × (Q/Q_ref)^δ). It learns from live data and from replayed history, using the outdoor pipe and the heat pump's own outdoor sensor.
+    - **Predicted interval:** max(35 min, time to reach the line) + 3 min. Once at least 5 frosting intervals exist, the plan's defrost rate comes from this model. Heat and electricity per defrost still come from the recorded defrosts.
+    - **Live estimate:** `sensor.wpo_next_defrost` gives the minutes to the next defrost from the current pipe temperature.
   - **Stops around a defrost:** the compressor stops before a defrost and again after it, so a defrost shows as 2 starts.
     - **Cost:** the heat missed in the stop before and the slow restart after (15 minutes, measured against the pre-defrost level) are counted per defrost as `recovery_kwh`, and the plan includes them.
     - **Hourly detection:** uses "ran most of the hour" (mean frequency), not "all hour".

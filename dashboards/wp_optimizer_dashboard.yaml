@@ -107,6 +107,7 @@ views:
         title: Defrost
         entities:
           - sensor.wpo_defrost_model
+          - sensor.wpo_next_defrost
           - sensor.wpo_net_heat_power
           - switch.wpo_defrost_model
           - select.wpo_heat_source

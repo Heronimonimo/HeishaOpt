@@ -85,7 +85,7 @@ w("  - title: Fit")
 w("    path: fit")
 w("    icon: mdi:chart-bell-curve-cumulative")
 w("    cards:")
-entities("Defrost", ["sensor.wpo_defrost_model", "sensor.wpo_net_heat_power", "switch.wpo_defrost_model",
+entities("Defrost", ["sensor.wpo_defrost_model", "sensor.wpo_next_defrost", "sensor.wpo_net_heat_power", "switch.wpo_defrost_model",
                     "select.wpo_heat_source"])
 w("      - type: markdown")
 w("        title: Defrost model")

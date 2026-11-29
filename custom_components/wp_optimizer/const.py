@@ -28,9 +28,11 @@ SRC_PUMP = "pump_flow"
 SRC_FORCE = "force_defrost"
 SRC_VALVE = "three_way_valve"
 SRC_HEATER_H = "heater_hours"
+SRC_PIPE = "outdoor_pipe"
+SRC_OUT_HP = "outdoor_hp"
 REQUIRED_SOURCES = [SRC_ROOM, SRC_OUTDOOR, SRC_WEATHER, SRC_PRICE, SRC_HEAT, SRC_ELEC, SRC_OUTLET]
 OPTIONAL_SOURCES = [SRC_WIND, SRC_IRR, SRC_DHW, SRC_MODEL, SRC_FREQ, SRC_DEFROST, SRC_INLET, SRC_PUMP, SRC_FORCE,
-                    SRC_VALVE, SRC_HEATER_H]
+                    SRC_VALVE, SRC_HEATER_H, SRC_PIPE, SRC_OUT_HP]
 
 
 @dataclass(frozen=True)

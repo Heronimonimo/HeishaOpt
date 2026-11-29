@@ -228,6 +228,9 @@ def rate_per_h(model: dict, t_out: float, q: float) -> float:
     """Expected defrosts per running hour at this outdoor temperature and heat output."""
     if not model or q <= 0:
         return 0.0
+    if model.get("pipe"):                             # physics: pipe drift towards the manual's line
+        from .frost import rate_per_h as pipe_rate
+        return pipe_rate(model["pipe"], t_out, q)
     rates = {int(b): r for b, r in model["rates"].items()}
     b = bin_of(t_out)
     if b in rates:

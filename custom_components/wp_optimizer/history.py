@@ -9,7 +9,8 @@ from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
 from .const import (SRC_DEFROST, SRC_DHW, SRC_ELEC, SRC_FREQ, SRC_HEAT, SRC_INLET, SRC_IRR, SRC_OUTDOOR,
-                    SRC_FORCE, SRC_HEATER_H, SRC_OUTLET, SRC_PUMP, SRC_ROOM, SRC_VALVE, SRC_WIND)
+                    SRC_FORCE, SRC_HEATER_H, SRC_OUT_HP, SRC_OUTLET, SRC_PIPE, SRC_PUMP, SRC_ROOM, SRC_VALVE,
+                    SRC_WIND)
 
 POWER_SOURCES = {SRC_HEAT, SRC_ELEC, SRC_DHW}
 ROW_KEYS = {SRC_ROOM: "room", SRC_OUTDOOR: "out", SRC_WIND: "wind", SRC_IRR: "irr",
@@ -77,7 +78,8 @@ async def fetch_rows_5min(hass: HomeAssistant, sources: dict) -> list[dict]:
 
 
 REPLAY_KEYS = {SRC_PUMP: "pump", SRC_OUTLET: "outlet", SRC_INLET: "inlet", SRC_ELEC: "elec_kw", SRC_FREQ: "freq",
-               SRC_HEAT: "heat_kw", SRC_DEFROST: "defrost", SRC_FORCE: "force", SRC_VALVE: "valve"}
+               SRC_HEAT: "heat_kw", SRC_DEFROST: "defrost", SRC_FORCE: "force", SRC_VALVE: "valve",
+               SRC_PIPE: "pipe", SRC_OUT_HP: "outdoor_hp"}
 
 
 async def fetch_state_timeline(hass: HomeAssistant, sources: dict, start: datetime, end: datetime,
