@@ -84,6 +84,7 @@ This integration fits models of the house and the heat pump to the recorder's lo
     - **Start-up profile:** restarts within 30 minutes after a defrost are left out of it.
     - **Water target:** *Soft start after a defrost restart* controls whether such a restart gets the soft-start hold.
   - **COP fit:** hours with a defrost are left out of it, so the cost isn't counted twice.
+  - **Frost zone:** the COP model's frost term (*Model COP change below +1 °C*) has full weight at and below +1 °C and fades to 0 at +7 °C. It used to fade out below −5 °C as well, which made the modelled COP rise again in frost, while the measured COP keeps falling, also in hours without a defrost.
 - **Unavailable sensors:** `sensor.wpo_health` is `ok`, `degraded` or `no plan`. It lists which sources are unavailable since when, and which parts run in a reduced mode.
   - **Weather unavailable:** the plan uses the heat pump's outdoor sensor (or the KNMI sensor), held flat. With no outdoor temperature at all there is no new plan, rather than an assumed 0 °C.
   - **Stale plan:** a plan older than *Plan counts as stale after* (60 min) no longer drives the water target. This happens when the room temperature or prices are missing.

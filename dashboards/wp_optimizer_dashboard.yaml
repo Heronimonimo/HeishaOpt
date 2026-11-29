@@ -160,7 +160,7 @@ views:
           | delayed sun gain (3 h) | {{ states('sensor.wpo_fit_sun_gain_slow') }} | {{ state_attr('sensor.wpo_fit_sun_gain_slow', 'stderr') }} | {{ states('number.wpo_p_sun_gain_slow') }} | kW/(W/m²) |
           | internal gain | {{ states('sensor.wpo_fit_internal_gain') }} | {{ state_attr('sensor.wpo_fit_internal_gain', 'stderr') }} | {{ states('number.wpo_p_internal_gain') }} | kW |
           | COP Carnot fraction | {{ states('sensor.wpo_fit_cop_k') }} | {{ state_attr('sensor.wpo_fit_cop_k', 'stderr') }} | {{ states('number.wpo_p_cop_k') }} |  |
-          | COP change in defrost zone | {{ states('sensor.wpo_fit_cop_defrost') }} | {{ state_attr('sensor.wpo_fit_cop_defrost', 'stderr') }} | {{ states('number.wpo_p_cop_defrost') }} |  |
+          | COP change below +1 °C (frost zone) | {{ states('sensor.wpo_fit_cop_defrost') }} | {{ state_attr('sensor.wpo_fit_cop_defrost', 'stderr') }} | {{ states('number.wpo_p_cop_defrost') }} |  |
           | COP offset | {{ states('sensor.wpo_fit_cop_m') }} | {{ state_attr('sensor.wpo_fit_cop_m', 'stderr') }} | {{ states('number.wpo_p_cop_m') }} |  |
           | emitter coefficient | {{ states('sensor.wpo_fit_emitter_u') }} | {{ state_attr('sensor.wpo_fit_emitter_u', 'stderr') }} | {{ states('number.wpo_p_emitter_u') }} | kW/K^n |
           | emitter exponent | {{ states('sensor.wpo_fit_emitter_n') }} | {{ state_attr('sensor.wpo_fit_emitter_n', 'stderr') }} | {{ states('number.wpo_p_emitter_n') }} |  |

@@ -109,7 +109,7 @@ NUMBERS: list[Num] = [
         "mdi:weather-sunset-down"),
     Num("p_internal_gain", "Model internal gain", -2, 2, 0.01, "kW", _p.internal_gain, "mdi:account-group"),
     Num("p_cop_k", "Model COP Carnot fraction", 0.1, 1, 0.01, None, _p.cop_k, "mdi:heat-pump"),
-    Num("p_cop_defrost", "Model COP change in defrost zone", -3, 1, 0.01, None, _p.cop_defrost, "mdi:snowflake-melt"),
+    Num("p_cop_defrost", "Model COP change below +1 °C (frost zone)", -3, 1, 0.01, None, _p.cop_defrost, "mdi:snowflake-melt"),
     Num("p_cop_m", "Model COP offset", -3, 3, 0.01, None, _p.cop_m, "mdi:heat-pump"),
     Num("p_emitter_u", "Model emitter coefficient", 0.01, 5, 0.01, "kW/K^n", _p.emitter_u, "mdi:radiator"),
     Num("p_emitter_n", "Model emitter exponent", 0.9, 1.6, 0.01, None, _p.emitter_n, "mdi:radiator"),
