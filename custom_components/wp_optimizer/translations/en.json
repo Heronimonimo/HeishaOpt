@@ -14,7 +14,8 @@
           "heat_power": "Heat pump heat output for space heating (W or kW)",
           "elec_power": "Heat pump power consumption for space heating (W or kW)",
           "dhw_power": "Heat pump DHW heat output (W or kW, optional)",
-          "outlet": "Heat pump outlet (flow) temperature"
+          "outlet": "Heat pump outlet (flow) temperature",
+          "model": "Heat pump model sensor from HeishaMon (optional, selects the capacity table)"
         }
       }
     },
@@ -36,7 +37,8 @@
           "heat_power": "Heat pump heat output for space heating (W or kW)",
           "elec_power": "Heat pump power consumption for space heating (W or kW)",
           "dhw_power": "Heat pump DHW heat output (W or kW, optional)",
-          "outlet": "Heat pump outlet (flow) temperature"
+          "outlet": "Heat pump outlet (flow) temperature",
+          "model": "Heat pump model sensor from HeishaMon (optional, selects the capacity table)"
         }
       }
     }

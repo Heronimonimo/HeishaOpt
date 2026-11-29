@@ -12,6 +12,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 import math
 
+from . import hp_tables
 from .model import Params, cop, flow_for, qmax, room_step
 
 GRID_STEP = 0.05     # K
@@ -34,6 +35,8 @@ class Settings:
     min_off_steps: int = 1
     start_penalty: float = 0.05      # €
     levels: int = 8
+    table: dict | None = None        # service-manual capacity table (hp_tables), or None
+    cop_from_table: bool = False     # COP from the table instead of the (fitted) model
 
 
 @dataclass
@@ -75,8 +78,17 @@ def _comfort(s: Settings, st: Step, t: float, q: float) -> float:
     return c + TIE_BREAK * q * dt
 
 
+def qmax_at(p: Params, s: Settings, t_out: float) -> float:
+    """Highest heat output: from the capacity table when known, else the linear settings."""
+    if s.table:
+        return max(0.0, hp_tables.max_capacity_kw(s.table, t_out, s.flow_max))
+    return qmax(p, t_out)
+
+
 def _actions(p: Params, s: Settings, st: Step) -> list[float]:
-    hi = qmax(p, st.t_out)
+    hi = qmax_at(p, s, st.t_out)
+    if hi <= 0:
+        return [0.0]
     lo = min(p.qmin, hi)
     n = max(1, s.levels)
     return [0.0] + ([lo] if n == 1 else [lo + (hi - lo) * i / (n - 1) for i in range(n)])
@@ -90,7 +102,15 @@ def _heat(p: Params, s: Settings, q: float, t: float, t_out: float):
     if f > s.flow_max + 1e-9:
         return None
     f = max(f, s.flow_min)
-    c = cop(p, f, t_out)
+    c = None
+    if s.table:
+        cap = hp_tables.capacity_kw(s.table, t_out, f)
+        if cap is None or q > cap + 1e-6:              # beyond the table capacity at this flow
+            return None
+        if s.cop_from_table:
+            c = hp_tables.cop(s.table, t_out, f)
+    if c is None:
+        c = cop(p, f, t_out)
     return f, c, q / c
 
 
@@ -212,7 +232,7 @@ def baseline(p: Params, s: Settings, steps: list[Step], t0: float) -> float:
     for st in steps:
         h = p.heat_loss + p.heat_loss_wind * st.wind
         need = p.thermal_mass * (st.target - t) / st.dt_h - (h * (st.t_out - t) + p.sun_gain * st.irr + p.internal_gain)
-        q = min(qmax(p, st.t_out), max(0.0, need))
+        q = min(qmax_at(p, s, st.t_out), max(0.0, need))
         if 0 < q < p.qmin:
             q = p.qmin if t < st.target else 0.0
         r = _heat(p, s, q, t, st.t_out)
@@ -228,5 +248,6 @@ def saving_per_k_day(p: Params, s: Settings, t_out: float, target: float, price:
     """What lowering the room 1 K for a day saves (€), at these conditions."""
     q = p.heat_loss * max(0.0, target - t_out)
     f = flow_for(p, max(q, p.qmin), target)
-    c = cop(p, max(s.flow_min, min(s.flow_max, f)), t_out)
+    f = max(s.flow_min, min(s.flow_max, f))
+    c = (hp_tables.cop(s.table, t_out, f) if s.table and s.cop_from_table else None) or cop(p, f, t_out)
     return p.heat_loss * 24.0 / c * price

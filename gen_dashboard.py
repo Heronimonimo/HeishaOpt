@@ -36,7 +36,8 @@ w("    icon: mdi:calendar-clock")
 w("    cards:")
 entities("Now", ["select.wpo_mode", "sensor.wpo_plan_status", "sensor.wpo_comfort_target",
                  "sensor.wpo_plan_heat", "sensor.wpo_plan_flow", "sensor.wpo_plan_cost",
-                 "sensor.wpo_plan_saving", "sensor.wpo_saving_k_day", "button.wpo_replan_now"])
+                 "sensor.wpo_plan_saving", "sensor.wpo_saving_k_day", "sensor.wpo_capacity_table",
+                 "button.wpo_replan_now"])
 w("      - type: custom:apexcharts-card")
 w("        header: {show: true, title: Room temperature plan and comfort band, show_states: false}")
 w("        graph_span: 36h")
@@ -139,8 +140,9 @@ for p in const.PERIODS:
 entities("Comfort periods", per)
 entities("Comfort cost", ["select.wpo_shape", N("comfort_cost"), N("w_below"), N("w_above"),
                           N("below_min_penalty"), N("margin"), N("terminal_below")])
-entities("Heat pump", [N(k) for k in ["flow_min", "flow_max", "min_on", "min_off", "start_penalty", "levels",
-                                      "p_qmin", "p_qmax0", "p_qmax1"]])
+entities("Heat pump", ["select.wpo_hp_model", "sensor.wpo_capacity_table", "select.wpo_cop_source"]
+         + [N(k) for k in ["flow_min", "flow_max", "min_on", "min_off", "start_penalty", "levels",
+                           "p_qmin", "p_qmax0", "p_qmax1"]])
 entities("Electricity price", ["switch.wpo_price_incl", N("markup"), N("energy_tax"), N("vat")])
 entities("Fit", ["select.wpo_fit_day", "time.wpo_fit_time", N("fit_days"), N("fit_max_rmse"),
                  "switch.wpo_fit_auto_apply"])

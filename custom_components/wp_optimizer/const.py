@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from .hp_tables_data import TABLES
 from .model import Params
 
 DOMAIN = "wp_optimizer"
@@ -19,8 +20,9 @@ SRC_HEAT = "heat_power"
 SRC_ELEC = "elec_power"
 SRC_DHW = "dhw_power"
 SRC_OUTLET = "outlet"
+SRC_MODEL = "model"
 REQUIRED_SOURCES = [SRC_ROOM, SRC_OUTDOOR, SRC_WEATHER, SRC_PRICE, SRC_HEAT, SRC_ELEC, SRC_OUTLET]
-OPTIONAL_SOURCES = [SRC_WIND, SRC_IRR, SRC_DHW]
+OPTIONAL_SOURCES = [SRC_WIND, SRC_IRR, SRC_DHW, SRC_MODEL]
 
 
 @dataclass(frozen=True)
@@ -104,6 +106,8 @@ SELECTS = {  # key: (name, options, default, icon)
     "mode": ("Mode", ["off", "shadow"], "shadow", "mdi:state-machine"),
     "step_min": ("Step size", ["15", "30", "60"], "15", "mdi:timer-outline"),
     "shape": ("Comfort penalty", ["linear", "quadratic", "none"], "linear", "mdi:chart-bell-curve"),
+    "hp_model": ("Heat pump model (capacity table)", ["auto", "none", *sorted(TABLES)], "auto", "mdi:heat-pump"),
+    "cop_source": ("COP source", ["model", "table"], "model", "mdi:chart-scatter-plot"),
     "fit_day": ("Fit weekday", ["mon", "tue", "wed", "thu", "fri", "sat", "sun"], "sun", "mdi:calendar-week"),
 }
 SWITCHES = {  # key: (name, default, icon)

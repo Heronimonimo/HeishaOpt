@@ -14,8 +14,10 @@ from homeassistant.helpers.event import async_call_later, async_track_time_inter
 from homeassistant.util import dt as dt_util
 
 from .const import (FITTED_KEYS, NUM_BY_KEY, NUMBERS, PERIODS, SELECTS, SRC_HEAT, SRC_PRICE,
-                    SRC_ROOM, SRC_WEATHER, SWITCHES, TIMES)
+                    SRC_MODEL, SRC_ROOM, SRC_WEATHER, SWITCHES, TIMES)
 from .history import fetch_rows, power_factor
+from .hp_tables import lookup
+from .hp_tables_data import TABLES
 from .inputs import WIND_TO_KMH, build_steps, parse_forecast, parse_prices
 from .model import FitResult, Params, fit_all
 from .optimizer import Plan, Settings, optimise, saving_per_k_day
@@ -55,6 +57,8 @@ class WpoCoordinator:
         self._replan_timer: Callable[[], None] | None = None
         self._last_plan = 0.0
         self._last_fit_day: str | None = None
+        self.table_key: str | None = None
+        self.table_reason = "not resolved yet"
 
     # ------------------------------------------------------------ plumbing
     @property
@@ -90,6 +94,26 @@ class WpoCoordinator:
     def params(self) -> Params:
         return Params(**{f.removeprefix("p_"): self.settings[f] for f in self.settings if f.startswith("p_")})
 
+    def resolve_table(self) -> None:
+        """Pick the capacity table: selected model, or 'auto' from the HeishaMon model sensor."""
+        choice = self.settings["hp_model"]
+        if choice == "none":
+            self.table_key, self.table_reason = None, "off: min/max heat output settings are used"
+        elif choice != "auto":
+            self.table_key, self.table_reason = choice, "selected by hand"
+        else:
+            eid = self.sources.get(SRC_MODEL)
+            st = self.hass.states.get(eid) if eid else None
+            raw = st.state if st else None
+            key = lookup(raw)
+            self.table_key = key
+            if key:
+                self.table_reason = f"auto: {eid} reports {raw}"
+            elif not eid:
+                self.table_reason = "auto: no model sensor configured; min/max heat output settings are used"
+            else:
+                self.table_reason = f"auto: model '{raw}' has no table; min/max heat output settings are used"
+
     def opt_settings(self) -> Settings:
         s, step = self.settings, int(self.settings["step_min"])
         return Settings(shape=s["shape"], comfort_cost=s["comfort_cost"], w_below=s["w_below"],
@@ -97,7 +121,9 @@ class WpoCoordinator:
                         terminal_below=s["terminal_below"], flow_min=s["flow_min"], flow_max=s["flow_max"],
                         min_on_steps=max(1, math.ceil(s["min_on"] / step)),
                         min_off_steps=max(1, math.ceil(s["min_off"] / step)),
-                        start_penalty=s["start_penalty"], levels=int(s["levels"]))
+                        start_penalty=s["start_penalty"], levels=int(s["levels"]),
+                        table=TABLES.get(self.table_key) if self.table_key else None,
+                        cop_from_table=s["cop_source"] == "table")
 
     def start(self) -> None:
         self._unsubs.append(async_track_time_interval(self.hass, self._tick, TICK))
@@ -177,6 +203,7 @@ class WpoCoordinator:
         if len(steps) < 4:
             self.plan_message = f"only {len(steps)} steps with a known price"
             return
+        self.resolve_table()
         p, s = self.params(), self.opt_settings()
         plan = await hass.async_add_executor_job(optimise, p, s, steps, room, on0)
         self.plan, self.plan_at = plan, dt_util.utcnow()

@@ -8,7 +8,9 @@ from typing import Any, Callable
 
 from homeassistant.components.sensor import SensorEntity, SensorStateClass
 
+from . import hp_tables
 from .const import FIT_UNITS, FITTED_KEYS, NUM_BY_KEY
+from .hp_tables_data import TABLES
 from .entity import WpoListeningEntity
 
 
@@ -87,6 +89,19 @@ def _fit_attrs(c) -> dict:
             "cop_points": [{"t_out": t, "measured": m, "model": s} for t, m, s in f.cop_points]}
 
 
+def _table_attrs(c) -> dict:
+    t = TABLES.get(c.table_key) if c.table_key else None
+    out = {"reason": c.table_reason, "name": t["name"] if t else None,
+           "source": "Panasonic service manual, Heating Capacity Table" if t else None}
+    st = _now_step(c)
+    if t and st:
+        flow = st.get("flow") or c.settings["flow_min"]
+        out.update(t_out=st["t_out"], flow=flow,
+                   max_heat_kw=_r(hp_tables.capacity_kw(t, st["t_out"], flow), 2),
+                   cop_table=_r(hp_tables.cop(t, st["t_out"], flow), 2))
+    return out
+
+
 def _param_sensor(coord, k: str) -> WpoSensor:
     n = NUM_BY_KEY[f"p_{k}"]
     return WpoSensor(
@@ -113,6 +128,8 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
         WpoSensor(c, "comfort_target", "Comfort target now", lambda c: _now_step(c)["target"], "°C",
                   "mdi:thermometer", lambda c: {"min": (_now_step(c) or {}).get("tmin"),
                                                 "max": (_now_step(c) or {}).get("tmax")}),
+        WpoSensor(c, "capacity_table", "Capacity table", lambda c: c.table_key or "none", None, "mdi:table",
+                  _table_attrs, state_class=None),
         WpoBigSensor(c, "fit_status", "Fit status",
                   lambda c: "not run" if not c.fit else ("ok" if c.fit.ok else "failed"), None,
                   "mdi:check-decagram", _fit_attrs, state_class=None),

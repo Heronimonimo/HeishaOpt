@@ -17,6 +17,7 @@ views:
           - sensor.wpo_plan_cost
           - sensor.wpo_plan_saving
           - sensor.wpo_saving_k_day
+          - sensor.wpo_capacity_table
           - button.wpo_replan_now
       - type: custom:apexcharts-card
         header: {show: true, title: Room temperature plan and comfort band, show_states: false}
@@ -189,6 +190,9 @@ views:
       - type: entities
         title: Heat pump
         entities:
+          - select.wpo_hp_model
+          - sensor.wpo_capacity_table
+          - select.wpo_cop_source
           - number.wpo_flow_min
           - number.wpo_flow_max
           - number.wpo_min_on

@@ -19,4 +19,10 @@ This integration fits models of the house and the heat pump to the recorder's lo
 - **Fit:** runs at start-up and weekly at the fit weekday and time, or on demand with *Fit now*. Results appear as `sensor.wpo_fit_*`. *Apply fitted parameters* copies them into the `number.wpo_p_*` model parameters. They are only applied automatically when *Apply fit automatically* is on and the 24 h simulation error is at most *Max fit error*.
 - **Plan:** `sensor.wpo_plan_heat` holds the full plan in its `plan` attribute, which is not recorded. Cost, saving against a plain thermostat, and the value of 1 K lower per day are separate sensors.
 - **Settings:** everything is a `number`/`time`/`select`/`switch` entity named `*.wpo_*`, and settings are restored after a restart. The sources can be changed later under *Configure*.
-- **Capacity is not fitted:** set min/max heat output from the spec sheet. The fit status shows the observed heat output for comparison.
+- **Capacity:** this is not fitted. For the Panasonic J series, the maximum heat output comes from the service-manual capacity tables, by outdoor and water-out temperature (`hp_tables_data.py`). The tables cover:
+  - Monobloc WH-MDC05/07/09J3E5
+  - split outdoor units WH-UD03/05/07/09JE5
+
+  *Heat pump model* = `auto` picks the table from the HeishaMon model sensor, if you set one in the sources. For split systems it matches on the outdoor unit. You can also select a model by hand, or choose `none` to use the min/max heat output settings. *COP source* = `table` uses the manual's COP instead of the fitted COP model.
+
+  The tables give capacity at the rated operating point, not the minimum modulation, so *Min heat output* stays a setting. To regenerate the tables, run `tools/extract_capacity_tables.py` (needs xpdf `pdftotext`).
