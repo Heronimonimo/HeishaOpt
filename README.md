@@ -47,6 +47,12 @@ This integration fits models of the house and the heat pump to the recorder's lo
   | Defrost | unchanged |
 
   Each plan step also carries its expected `water_target`. This is the soft start from the Node-RED flow (outlet + 5 / outlet − 1.5).
+- **Low-load mode:** this is an explicit plan mode (`mode: low`). The heat pump runs at Q_min at minimum frequency, held there by the soft-start water target, with its own COP factor (*Model low-load COP factor*). That factor is learned from the steady minimum-frequency hours: measured COP divided by the COP model. You can turn the mode off with *Low-load mode*.
+- **Model mismatch:** the integration handles this in four layers:
+  1. **Replanning:** every 15 minutes it plans again from the measured room temperature, so errors don't build up.
+  2. **Margin:** the planning margin and the soft min/max cover short-term error.
+  3. **Online bias correction:** each *window* it compares the measured room temperature with a model prediction. That prediction uses the heat actually delivered and the actual weather, not the plan, because in read-only mode the heat pump doesn't follow it. The persistent error is integrated into `sensor.wpo_model_bias` (kW of unmodelled heat), and the next plans include it. It is limited to ±*limit*, and set the gain to 0 to switch it off.
+  4. **Weekly refit:** the refit catches structural changes. It is applied only when you press the button, or automatically within the error limit. Applying a fit resets the bias.
 - **Manual facts already built in as defaults or limits:**
   - **Restart:** the compressor restarts no sooner than 3 minutes after stopping, and runs at least 30 seconds.
   - **Cycling:** it stops when the outlet is more than 2 K above target for 3 minutes. That is why it cycles below Q_min.

@@ -22,6 +22,7 @@ from .hp_tables_data import TABLES
 from .inputs import WIND_TO_KMH, build_steps, parse_forecast, parse_prices
 from .model import FitResult, Params, fit_all
 from .model import qmin_at
+from .observer import BiasObserver
 from .optimizer import Plan, Settings, optimise, saving_per_k_day
 from .target import Live, TargetSettings, planned_target, soft_start_finished, water_target
 
@@ -68,6 +69,7 @@ class WpoCoordinator:
         self.target_now: int | None = None
         self.target_reason = "not computed yet"
         self.target_info: dict = {}
+        self.observer = BiasObserver()
 
     # ------------------------------------------------------------ plumbing
     @property
@@ -160,7 +162,7 @@ class WpoCoordinator:
                         start_penalty=s["start_penalty"], levels=int(s["levels"]),
                         table=TABLES.get(self.table_key) if self.table_key else None,
                         cop_from_table=s["cop_source"] == "table",
-                        ramp=self.build_ramp(step))
+                        ramp=self.build_ramp(step), lowload=bool(s["lowload"]))
 
     def target_settings(self) -> TargetSettings:
         s = self.settings
@@ -191,6 +193,13 @@ class WpoCoordinator:
         else:
             running = heat is not None and heat * power_factor(hass, src[SRC_HEAT]) > 0.2
         now = _time.time()
+        wst = hass.states.get(src.get(SRC_WEATHER) or "")
+        t_out_now = None
+        try:
+            t_out_now = float(wst.attributes.get("temperature")) if wst else None
+        except (TypeError, ValueError):
+            pass
+        self.observer.sample(now, None if heat is None else heat * power_factor(hass, src[SRC_HEAT]), t_out_now)
         if running and not self._was_running:
             self._start_ts, self._soft_done_min = now, None
         if not running:
@@ -317,6 +326,13 @@ class WpoCoordinator:
             return
         self.resolve_table()
         p, s = self.params(), self.opt_settings()
+        st0 = steps[0]
+        if self.settings["bias_gain"] > 0:
+            self.observer.update(p, _time.time(), room, st0.wind, st0.irr, self.settings["bias_gain"],
+                                 self.settings["bias_max"], self.settings["bias_window_min"] / 60)
+        else:
+            self.observer.reset()
+        p.internal_gain += self.observer.bias_kw
         plan = await hass.async_add_executor_job(optimise, p, s, steps, room, on0)
         ts = self.target_settings()
         for st in plan.steps:
@@ -354,6 +370,7 @@ class WpoCoordinator:
     def apply_fit(self, replan: bool = True) -> bool:
         if not self.fit or not self.fit.ok:
             return False
+        self.observer.reset()
         for k in FITTED_KEYS:
             if k not in self.fit.params:
                 continue

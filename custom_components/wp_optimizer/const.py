@@ -84,6 +84,10 @@ NUMBERS: list[Num] = [
     Num("markup", "Supplier markup", 0, 0.5, 0.001, "€/kWh", 0.02, "mdi:cash-plus"),
     Num("energy_tax", "Energy tax", 0, 0.5, 0.0001, "€/kWh", 0.1016, "mdi:bank"),
     Num("vat", "VAT", 0, 30, 1, "%", 21, "mdi:percent"),
+    # online model-bias correction
+    Num("bias_gain", "Bias correction gain (0 = off)", 0, 1, 0.05, None, 0.2, "mdi:tune-variant"),
+    Num("bias_max", "Bias correction limit", 0, 3, 0.1, "kW", 1.0, "mdi:arrow-expand-vertical"),
+    Num("bias_window_min", "Bias correction window", 30, 240, 15, "min", 60, "mdi:timer-outline"),
     # fit
     Num("fit_days", "Fit window", 7, 120, 1, "d", 28, "mdi:calendar-range"),
     Num("fit_max_rmse", "Max fit error (24 h simulation)", 0.05, 2, 0.05, "K", 0.4, "mdi:check-decagram"),
@@ -100,11 +104,12 @@ NUMBERS: list[Num] = [
     Num("p_emitter_n", "Model emitter exponent", 0.9, 1.6, 0.01, None, _p.emitter_n, "mdi:radiator"),
     Num("p_qmin", "Model min heat output (0 °C outdoor, 35 °C flow)", 0.2, 10, 0.01, "kW", _p.qmin, "mdi:fire"),
     Num("p_qmin_out", "Model min heat output change per K outdoor", -0.5, 0.5, 0.001, "kW/K", _p.qmin_out, "mdi:fire"),
+    Num("p_lowload_cop", "Model low-load COP factor", 0.6, 1.5, 0.01, None, _p.lowload_cop, "mdi:leaf"),
     Num("p_qmin_flow", "Model min heat output change per K flow", -0.5, 0.5, 0.001, "kW/K", _p.qmin_flow, "mdi:fire"),
 ]
 NUM_BY_KEY = {n.key: n for n in NUMBERS}
 FITTED_KEYS = ["heat_loss", "heat_loss_wind", "thermal_mass", "sun_gain", "internal_gain",
-               "cop_k", "cop_defrost", "cop_m", "emitter_u", "emitter_n", "qmin", "qmin_out", "qmin_flow"]
+               "cop_k", "cop_defrost", "cop_m", "emitter_u", "emitter_n", "qmin", "qmin_out", "qmin_flow", "lowload_cop"]
 FIT_UNITS = {k: NUM_BY_KEY[f"p_{k}"].unit for k in FITTED_KEYS}
 
 PERIODS = ["night", "morning", "day", "evening"]
@@ -127,4 +132,5 @@ SELECTS = {  # key: (name, options, default, icon)
 SWITCHES = {  # key: (name, default, icon)
     "price_incl": ("Price already includes tax and VAT", False, "mdi:cash-check"),
     "fit_auto_apply": ("Apply fit automatically", False, "mdi:auto-fix"),
+    "lowload": ("Low-load mode (minimum frequency, soft-start target)", True, "mdi:leaf"),
 }

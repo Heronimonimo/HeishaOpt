@@ -85,6 +85,8 @@ w("  - title: Fit")
 w("    path: fit")
 w("    icon: mdi:chart-bell-curve-cumulative")
 w("    cards:")
+entities("Model mismatch (online correction)", ["sensor.wpo_model_bias", N("bias_gain"), N("bias_max"),
+                                                  N("bias_window_min")])
 entities("Fit", ["sensor.wpo_fit_status", "sensor.wpo_fit_rmse", "button.wpo_fit_now", "button.wpo_apply_fit",
                  "switch.wpo_fit_auto_apply"])
 w("      - type: markdown")
@@ -140,7 +142,7 @@ w("          Ramp used in the plan per step: {{ a.start_ramp_in_use }}")
 w("      - type: history-graph")
 w("        title: Fitted parameters over time")
 w("        hours_to_show: 2160")
-w("        entities: [sensor.wpo_fit_heat_loss, sensor.wpo_fit_thermal_mass, sensor.wpo_fit_rmse]")
+w("        entities: [sensor.wpo_fit_heat_loss, sensor.wpo_fit_thermal_mass, sensor.wpo_fit_rmse, sensor.wpo_model_bias]")
 
 # ------------------------------------------------------------------ settings
 w("  - title: Settings")
@@ -156,7 +158,7 @@ entities("Comfort periods", per)
 entities("Comfort cost", ["select.wpo_shape", N("comfort_cost"), N("w_below"), N("w_above"),
                           N("below_min_penalty"), N("margin"), N("terminal_below")])
 entities("Heat pump", ["select.wpo_hp_model", "sensor.wpo_capacity_table", "select.wpo_cop_source",
-                       "select.wpo_start_profile"]
+                       "select.wpo_start_profile", "switch.wpo_lowload"]
          + [N(k) for k in ["start_ramp_min", "flow_min", "flow_max", "min_on", "min_off", "start_penalty", "levels",
                            "p_qmax0", "p_qmax1"]])
 entities("Water target output (direct mode, soft start)",

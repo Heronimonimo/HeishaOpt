@@ -78,7 +78,7 @@ def water_target(step: dict | None, qmin_now: float, live: Live, s: TargetSettin
     if not live.running:
         return _clamp(live.outlet + s.start_boost, s), "start: outlet + boost"
     hold = _hold(live.outlet, s)
-    if q <= qmin_now + s.minload_margin:
+    if step.get("mode") == "low" or (step.get("mode") is None and q <= qmin_now + s.minload_margin):
         return hold, "minimum load: just below outlet"
     if live.soft_done_at_min is None:
         return hold, "soft start: holding until minimum frequency"
@@ -95,6 +95,6 @@ def planned_target(step: dict, qmin_now: float, s: TargetSettings) -> int:
     q, flow = step.get("q_set") or 0.0, step.get("flow")
     if q <= 0 or flow is None:
         return _clamp(s.t_low, s)
-    if q <= qmin_now + s.minload_margin:
+    if step.get("mode") == "low" or (step.get("mode") is None and q <= qmin_now + s.minload_margin):
         return _hold(flow, s)
     return _clamp(flow, s)

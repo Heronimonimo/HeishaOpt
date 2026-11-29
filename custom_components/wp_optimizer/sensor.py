@@ -126,6 +126,10 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
                   "mdi:thermometer-water", lambda c: {"reason": c.target_reason,
                                                       "command": "SetZ1HeatRequestTemperature (direct mode)",
                                                       **c.target_info}),
+        WpoSensor(c, "model_bias", "Model bias (unmodelled heat)", lambda c: _r(c.observer.bias_kw, 3), "kW",
+                  "mdi:delta", lambda c: {"last_error_k": c.observer.last_error,
+                                          "history": [{"time": _iso(t), "error_k": e, "bias_kw": b}
+                                                      for t, e, b in c.observer.history]}),
         WpoSensor(c, "plan_cost", "Plan cost", lambda c: _r(c.plan.cost), "€", "mdi:cash", _cost_attrs),
         WpoSensor(c, "plan_saving", "Plan saving vs thermostat", lambda c: _r(c.plan.baseline_cost - c.plan.cost),
                   "€", "mdi:piggy-bank"),

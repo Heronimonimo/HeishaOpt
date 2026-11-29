@@ -104,6 +104,13 @@ views:
     icon: mdi:chart-bell-curve-cumulative
     cards:
       - type: entities
+        title: Model mismatch (online correction)
+        entities:
+          - sensor.wpo_model_bias
+          - number.wpo_bias_gain
+          - number.wpo_bias_max
+          - number.wpo_bias_window_min
+      - type: entities
         title: Fit
         entities:
           - sensor.wpo_fit_status
@@ -133,6 +140,7 @@ views:
           | min heat output (0 °C outdoor, 35 °C flow) | {{ states('sensor.wpo_fit_qmin') }} | {{ state_attr('sensor.wpo_fit_qmin', 'stderr') }} | {{ states('number.wpo_p_qmin') }} | kW |
           | min heat output change per K outdoor | {{ states('sensor.wpo_fit_qmin_out') }} | {{ state_attr('sensor.wpo_fit_qmin_out', 'stderr') }} | {{ states('number.wpo_p_qmin_out') }} | kW/K |
           | min heat output change per K flow | {{ states('sensor.wpo_fit_qmin_flow') }} | {{ state_attr('sensor.wpo_fit_qmin_flow', 'stderr') }} | {{ states('number.wpo_p_qmin_flow') }} | kW/K |
+          | low-load COP factor | {{ states('sensor.wpo_fit_lowload_cop') }} | {{ state_attr('sensor.wpo_fit_lowload_cop', 'stderr') }} | {{ states('number.wpo_p_lowload_cop') }} |  |
       - type: custom:apexcharts-card
         header: {show: true, title: 'Model check: measured vs simulated room temperature (reset every 24 h)', show_states: false}
         graph_span: 7d
@@ -170,7 +178,7 @@ views:
       - type: history-graph
         title: Fitted parameters over time
         hours_to_show: 2160
-        entities: [sensor.wpo_fit_heat_loss, sensor.wpo_fit_thermal_mass, sensor.wpo_fit_rmse]
+        entities: [sensor.wpo_fit_heat_loss, sensor.wpo_fit_thermal_mass, sensor.wpo_fit_rmse, sensor.wpo_model_bias]
   - title: Settings
     path: settings
     icon: mdi:tune
@@ -218,6 +226,7 @@ views:
           - sensor.wpo_capacity_table
           - select.wpo_cop_source
           - select.wpo_start_profile
+          - switch.wpo_lowload
           - number.wpo_start_ramp_min
           - number.wpo_flow_min
           - number.wpo_flow_max
@@ -269,3 +278,4 @@ views:
           - number.wpo_p_qmin
           - number.wpo_p_qmin_out
           - number.wpo_p_qmin_flow
+          - number.wpo_p_lowload_cop
