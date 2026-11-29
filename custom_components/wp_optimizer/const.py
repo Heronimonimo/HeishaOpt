@@ -51,7 +51,7 @@ class Num:
 _p = Params()
 NUMBERS: list[Num] = [
     # general
-    Num("horizon_h", "Planning horizon", 6, 48, 1, "h", 36, "mdi:timeline-clock"),
+    Num("horizon_h", "Max planning horizon (the plan also ends at the forecast)", 6, 48, 1, "h", 24, "mdi:timeline-clock"),
     Num("replan_min", "Replan interval", 5, 60, 5, "min", 15, "mdi:refresh"),
     Num("plan_stale_min", "Plan counts as stale after", 30, 360, 15, "min", 60, "mdi:clock-alert-outline"),
     # comfort: a target per period, and one band around it (min = target − band/2, max = target + band/2)
