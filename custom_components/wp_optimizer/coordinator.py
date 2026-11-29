@@ -647,7 +647,10 @@ class WpoCoordinator:
             if k not in self.fit.params:
                 continue
             n = NUM_BY_KEY[f"p_{k}"]
-            v = round(min(n.max, max(n.min, round(self.fit.params[k] / n.step) * n.step)), 6)
+            raw = self.fit.params[k]
+            v = round(min(n.max, max(n.min, round(raw / n.step) * n.step)), 6)
+            if raw < n.min or raw > n.max:
+                _LOGGER.warning("Apply fit: %s = %.4g is outside its range [%s, %s]; clipped to %s", n.key, raw, n.min, n.max, v)
             self.set_setting(n.key, v, replan=False)
             ent = self._entities.get(n.key)
             if ent is not None and ent.hass is not None:
