@@ -57,6 +57,10 @@ This integration fits models of the house and the heat pump to the recorder's lo
 - **Defrost:** during a defrost the cycle reverses and takes heat from the water circuit (and the house). Higher load frosts the coil faster, so defrosts come more often.
   - **Net heat:** `sensor.wpo_net_heat_power` measures it as pump flow × 4.18 × (outlet − inlet), which goes negative during a defrost. With *Heat measurement for the fit* = `auto`, the fit switches to it once it has 5 days of statistics. The HeishaMon heat sensor drops negative values.
   - **Recording:** every defrost is recorded and kept across restarts: duration, net heat taken, electricity, outdoor temperature, and the running hours and mean load since the previous defrost. Running hours per outdoor bin are also kept, including hours without a defrost.
+  - **Learning from history:** at every fit the model learns from past data as well as live recordings:
+    - **State history:** the recorder's state history is replayed (kept `purge_keep_days`, default 10), giving exact past defrosts with heat, duration and load.
+    - **Hourly statistics:** months of long-term hourly statistics are scanned for defrost hours. A defrost hour is one where the compressor ran all hour and the lowest outlet fell more than 3 K below the inlet. They give rates per outdoor band and the load exponent.
+    - **Combining:** with 20 or more exact defrosts the exact model is used. Otherwise the hourly rates are used, with the per-defrost heat and electricity from whatever defrosts were recorded. If none were recorded yet, assumed values are used and marked as such.
   - **Model:** `sensor.wpo_defrost_model` holds defrosts per running hour = r(T_out) · (Q/Q_ref)^γ, plus the heat and electricity per defrost. It needs 6 defrosts.
   - **Plan:** every running step includes the expected defrosts at its load. They cost lost heating time, heat taken from the room and electricity. With γ > 0, high power in frost weather costs more than proportionally, so the plan spreads its output.
   - **COP fit:** hours with a defrost are left out of it, so the cost isn't counted twice.

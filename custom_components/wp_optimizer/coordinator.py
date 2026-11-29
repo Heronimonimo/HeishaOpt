@@ -17,9 +17,10 @@ from homeassistant.util import dt as dt_util
 from .const import (FITTED_KEYS, NUM_BY_KEY, NUMBERS, PERIODS, SELECTS, SRC_HEAT, SRC_PRICE,
                     SRC_DEFROST, SRC_ELEC, SRC_FREQ, SRC_INLET, SRC_MODEL, SRC_OUTLET, SRC_PUMP, SRC_ROOM,
                     SRC_WEATHER, SWITCHES, TIMES)
-from .defrost import DefrostTracker, DeltaTOffset, fit_defrost, net_heat_kw
+from .defrost import (DefrostTracker, DeltaTOffset, combine, defrost_hours, fit_defrost, fit_defrost_hourly,
+                      net_heat_kw, replay)
 from .discovery import resolve
-from .history import fetch_rows, fetch_rows_5min, power_factor
+from .history import fetch_rows, fetch_rows_5min, fetch_state_timeline, power_factor
 from .hp_tables import lookup
 from .hp_tables_data import TABLES
 from .inputs import WIND_TO_KMH, build_steps, parse_forecast, parse_prices
@@ -76,6 +77,8 @@ class WpoCoordinator:
         self._sources: dict | None = None
         self.defrost = DefrostTracker()
         self.defrost_model: dict | None = None
+        self.defrost_hist = DefrostTracker()
+        self.defrost_hourly: dict | None = None
         self.net_heat: float | None = None
         self.dt_offset = DeltaTOffset()
         from homeassistant.helpers.storage import Store
@@ -291,18 +294,40 @@ class WpoCoordinator:
         await self.async_replan()
 
     def _stored(self) -> dict:
-        return {**self.defrost.to_dict(), "dt_offset": self.dt_offset.offset, "dt_offset_hours": self.dt_offset.hours}
+        return {**self.defrost.to_dict(), "dt_offset": self.dt_offset.offset, "dt_offset_hours": self.dt_offset.hours,
+                "history": self.defrost_hist.to_dict(), "hourly": self.defrost_hourly}
+
+    def update_defrost_model(self) -> None:
+        """Replayed history + live events (exact) combined with the long hourly history."""
+        events = self.defrost_hist.events + self.defrost.events
+        exposure = dict(self.defrost_hist.exposure)
+        for k, v in self.defrost.exposure.items():
+            exposure[k] = exposure.get(k, 0.0) + v
+        self.defrost_model = combine(fit_defrost(events, exposure), self.defrost_hourly)
+
+    async def async_learn_defrost_history(self) -> None:
+        """Replay the recorder's state history (up to the fit window, before live recording started)."""
+        end_ts = self.defrost.started or _time.time()
+        end = dt_util.utc_from_timestamp(end_ts)
+        start = end - timedelta(days=int(self.settings["fit_days"]))
+        try:
+            tl = await fetch_state_timeline(self.hass, self.sources, start, end, self.sources.get(SRC_WEATHER))
+            self.defrost_hist = await self.hass.async_add_executor_job(replay, tl, end_ts)
+        except Exception as err:  # noqa: BLE001
+            _LOGGER.warning("Replaying defrost history failed: %s", err)
 
     async def async_load(self) -> None:
         data = await self._store.async_load() or {}
         self.defrost = DefrostTracker.from_dict(data)
+        self.defrost_hist = DefrostTracker.from_dict(data.get("history"))
+        self.defrost_hourly = data.get("hourly")
         self.dt_offset.offset = float(data.get("dt_offset", 0.0))
         self.dt_offset.hours = float(data.get("dt_offset_hours", 0.0))
-        self.defrost_model = fit_defrost(self.defrost.events, self.defrost.exposure)
+        self.update_defrost_model()
 
     async def _tick(self, _now=None) -> None:
         self.refresh_sources()
-        self.defrost_model = fit_defrost(self.defrost.events, self.defrost.exposure)
+        self.update_defrost_model()
         self._store.async_delay_save(self._stored, 60)
         local = dt_util.now()
         ft: dtime = self.settings["fit_time"]
@@ -401,7 +426,12 @@ class WpoCoordinator:
                     src, used = net_src, "net"
             rows, self.fit_missing = await fetch_rows(self.hass, src, self.settings["fit_days"])
             rows5 = await fetch_rows_5min(self.hass, src)
-            dh = {int(e["ts"]) // 3600 for e in self.defrost.events}
+            # defrosts: replay recent state history, detect defrost hours in the long-term statistics
+            await self.async_learn_defrost_history()
+            self.defrost_hourly = await self.hass.async_add_executor_job(fit_defrost_hourly, rows)
+            self.update_defrost_model()
+            self._store.async_delay_save(self._stored, 10)
+            dh = {int(e["ts"]) // 3600 for e in self.defrost_hist.events + self.defrost.events} | defrost_hours(rows)
             fit = await self.hass.async_add_executor_job(fit_all, rows, self.params(), rows5, dh)
             fit.message += f"; heat measured with {used}"
         except Exception as err:  # noqa: BLE001

@@ -64,6 +64,7 @@ class DeltaTOffset:
 class DefrostTracker:
     events: list = field(default_factory=list)       # dicts, newest last
     exposure: dict = field(default_factory=dict)     # bin -> running hours
+    started: float | None = None                     # first live sample (history before it is replayed)
     _last: tuple | None = None                       # (ts, defrost, q, pel, running, t_out)
     _ev: dict | None = None
     _since: dict | None = None                       # accumulators since the last defrost end
@@ -75,6 +76,8 @@ class DefrostTracker:
                running: bool, t_out: float | None) -> dict | None:
         """Feed live values; returns a finished defrost event when one just ended."""
         done = None
+        if self.started is None:
+            self.started = ts
         if self._since is None:
             self._reset_since(complete=False)
         if self._last is not None:
@@ -117,12 +120,13 @@ class DefrostTracker:
         return done
 
     def to_dict(self) -> dict:
-        return {"events": self.events, "exposure": self.exposure}
+        return {"events": self.events, "exposure": self.exposure, "started": self.started}
 
     @classmethod
     def from_dict(cls, d: dict | None) -> "DefrostTracker":
         d = d or {}
-        return cls(events=list(d.get("events") or []), exposure=dict(d.get("exposure") or {}))
+        return cls(events=list(d.get("events") or []), exposure=dict(d.get("exposure") or {}),
+                   started=d.get("started"))
 
 
 def _median(v: list[float]) -> float:
@@ -195,3 +199,107 @@ def rate_per_h(model: dict, t_out: float, q: float) -> float:
         else:
             r = 0.0
     return r * (q / model["q_ref"]) ** model["gamma"] if model["q_ref"] > 0 else r
+
+
+# ---------------------------------------------------------------- learning from history
+def is_defrost_state(state) -> bool:
+    return str(state).lower() not in ("off", "inactive", "false", "0", "unknown", "unavailable", "none", "")
+
+
+def replay(timeline: list[tuple[float, str, object]], until: float | None = None) -> DefrostTracker:
+    """Rebuild events and exposure from recorded state changes.
+    timeline: sorted (ts, key, value) with keys pump, outlet, inlet, elec_kw, freq, heat_kw, defrost, t_out."""
+    tr = DefrostTracker()
+    cur: dict = {}
+
+    def f(v):
+        try:
+            x = float(v)
+        except (TypeError, ValueError):
+            return None
+        return x if math.isfinite(x) else None
+
+    for ts, key, value in timeline:
+        if until is not None and ts >= until:
+            break
+        cur[key] = is_defrost_state(value) if key == "defrost" else f(value)
+        freq, heat = cur.get("freq"), cur.get("heat_kw")
+        running = (freq > 1) if freq is not None else (heat is not None and heat > 0.2)
+        q = net_heat_kw(cur.get("pump"), cur.get("outlet"), cur.get("inlet"))
+        if q is None:
+            q = heat
+        tr.sample(ts, bool(cur.get("defrost")), q, cur.get("elec_kw"), running, cur.get("t_out"))
+    return tr
+
+
+def defrost_hours(rows: list[dict], drop_k: float = 3.0) -> set[int]:
+    """Hours (ts // 3600) from long-term statistics that contained a defrost: the compressor ran
+    the whole hour and the lowest outlet temperature fell well below the mean inlet temperature."""
+    out = set()
+    for r in rows:
+        fmin, omin, inl = r.get("fmin"), r.get("flow_min"), r.get("inlet")
+        if fmin is not None and fmin > 0 and omin is not None and inl is not None and omin < inl - drop_k:
+            out.add(int(r["ts"]) // 3600)
+    return out
+
+
+def fit_defrost_hourly(rows: list[dict], drop_k: float = 3.0) -> dict | None:
+    """Defrost rate per outdoor bin and load exponent from hourly statistics (months of history).
+    Only hours where the compressor ran all hour; P(defrost in hour) = 1 − exp(−rate), so
+    rate = −ln(1 − p). The load exponent compares low- and high-load hours within a bin."""
+    hrs = [r for r in rows if r.get("fmin") is not None and r["fmin"] > 0 and r.get("out") is not None
+           and r.get("q") is not None and r["q"] > 0.3 and r.get("flow_min") is not None and r.get("inlet") is not None
+           and not (r.get("dhw") is not None and r["dhw"] > 0.05)]
+    if len(hrs) < 48:
+        return None
+    dh = defrost_hours(hrs, drop_k)
+    q_ref = _median([r["q"] for r in hrs])
+    bins: dict[int, list] = {}
+    for r in hrs:
+        bins.setdefault(bin_of(r["out"]), []).append((r["q"], int(r["ts"]) // 3600 in dh))
+
+    def rate(items):
+        n = len(items)
+        k = sum(1 for _, d in items if d)
+        p = min(0.95, (k + 0.5) / (n + 1)) if k else 0.0
+        return -math.log(1 - p) if p > 0 else 0.0, k
+
+    xs, ys, rates, counts = [], [], {}, 0
+    for b, items in bins.items():
+        if len(items) < 6:
+            continue
+        r_all, k = rate(items)
+        counts += k
+        loads = sorted(items)
+        lo, hi = loads[: len(loads) // 2], loads[len(loads) // 2:]
+        r_lo, k_lo = rate(lo)
+        r_hi, k_hi = rate(hi)
+        q_lo, q_hi = _median([q for q, _ in lo]), _median([q for q, _ in hi])
+        if k_lo >= 2 and k_hi >= 2 and q_hi > q_lo * 1.15:
+            xs.append(math.log(q_hi / q_lo))
+            ys.append(math.log(r_hi / r_lo))
+        q_bin = _median([q for q, _ in items])
+        rates[b] = (r_all, q_bin)
+    if counts < 6:
+        return None
+    gamma = max(0.0, min(3.0, sum(x * y for x, y in zip(xs, ys)) / sum(x * x for x in xs))) if xs else 0.0
+    return {"q_ref": round(q_ref, 3), "gamma": round(gamma, 3),
+            "rates": {str(b): round(r / (qb / q_ref) ** gamma, 4) for b, (r, qb) in sorted(rates.items())},
+            "hours": len(hrs), "defrost_hours": counts}
+
+
+def combine(exact: dict | None, hourly: dict | None) -> dict | None:
+    """One model: exact events (replayed history + live) where there are enough, rates and load
+    exponent from the long hourly history otherwise; per-defrost heat/electricity from events."""
+    if exact and exact["events"] >= 20 or not hourly:
+        if exact:
+            exact = {**exact, "source": "recorded defrosts"}
+        return exact
+    m = {**hourly, "source": "hourly statistics" + (" + recorded defrosts" if exact else "")}
+    if exact:
+        m.update(heat_kwh=exact["heat_kwh"], el_kwh=exact["el_kwh"], dur_min=exact["dur_min"], events=exact["events"])
+        if exact["events"] >= 10 and exact["gamma"] > 0:
+            m["gamma"] = round((exact["gamma"] * exact["events"] + hourly["gamma"] * 10) / (exact["events"] + 10), 3)
+    else:   # nothing measured per defrost yet: assumed values, replaced as soon as defrosts are recorded
+        m.update(heat_kwh=-0.3, el_kwh=0.1, dur_min=6.0, events=0, assumed=True)
+    return m

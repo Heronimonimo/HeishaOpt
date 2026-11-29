@@ -91,7 +91,8 @@ w("      - type: markdown")
 w("        title: Defrost model")
 w("        content: |")
 w("          {% set m = state_attr('sensor.wpo_defrost_model', 'model') %}")
-w("          {% if m %}From {{ m.events }} defrosts: {{ m.heat_kwh }} kWh heat taken from the circuit and "
+w("          {% if m %}Source: {{ m.source }}. {{ m.events }} recorded defrosts{% if m.assumed %} "
+  "(per-defrost heat and electricity are assumed until defrosts are recorded){% endif %}: {{ m.heat_kwh }} kWh heat taken from the circuit and "
   "{{ m.el_kwh }} kWh electricity per defrost, {{ m.dur_min }} min. Load exponent γ = {{ m.gamma }} "
   "(defrost rate × (Q / {{ m.q_ref }} kW)^γ).")
 w("")

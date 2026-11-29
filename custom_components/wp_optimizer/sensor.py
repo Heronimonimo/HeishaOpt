@@ -49,7 +49,7 @@ class WpoBigSensor(WpoSensor):
 
 
 class WpoDefrostSensor(WpoSensor):
-    _unrecorded_attributes = frozenset({"last_events", "running_hours_per_bin", "model"})
+    _unrecorded_attributes = frozenset({"last_events", "running_hours_per_bin", "model", "hourly_history"})
 
 
 def _now_step(c) -> dict | None:
@@ -141,8 +141,10 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
                              "offset_learned_hours": round(c.dt_offset.hours, 1),
                              "offset_applied": c.dt_offset.hours >= 0.5}),
         WpoDefrostSensor(c, "defrost_model", "Defrost model",
-                  lambda c: c.defrost_model["events"] if c.defrost_model else len(c.defrost.events), None,
+                  lambda c: (c.defrost_model or {}).get("source", "not enough data"), None,
                   "mdi:snowflake-melt", lambda c: {"model": c.defrost_model, "events_recorded": len(c.defrost.events),
+                                                   "events_from_history": len(c.defrost_hist.events),
+                                                   "hourly_history": c.defrost_hourly,
                                                    "running_hours_per_bin": {k: round(v, 1) for k, v in c.defrost.exposure.items()},
                                                    "last_events": c.defrost.events[-10:]}),
         WpoSensor(c, "plan_cost", "Plan cost", lambda c: _r(c.plan.cost), "€", "mdi:cash", _cost_attrs),
