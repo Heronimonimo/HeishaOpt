@@ -29,22 +29,8 @@ for k in range(13):
     ob2.sample(k * 300, None if k == 5 else 2.6, 4.0)
 assert ob2.update(model_p, 3600, 20.0, 10, 0, 0.2, 1.0, 1.0) and ob2.bias_kw == 0.0 and ob2.last_error is None
 
-# ---- low-load COP factor from steady minimum-frequency hours
-p = model.Params()
-rows = []
-for h in range(400):
-    out, flow = 5 + 5 * math.sin(h / 40), 28 + 3 * math.sin(h / 23)
-    low = h % 3 == 0
-    q = 1.5 if low else 3.5
-    c = model.cop(p, flow, out) * (1.15 if low else 1.0) * (1 + random.gauss(0, 0.02))
-    rows.append(dict(ts=h * 3600, room=20.5, out=out, wind=10, irr=0, q=q, pel=q / c, dhw=0, flow=flow,
-                     fmin=18.5 if low else 25, fmax=19.5 if low else 40))
-qm = model.fit_qmin(rows, p)
-print(f"low-load COP factor {qm['lowload_cop']:.3f} (true 1.15)")
-assert abs(qm["lowload_cop"] - 1.15) < 0.03
-
 # ---- the plan uses low-load mode in mild weather and marks it
-p2 = model.Params(heat_loss=0.13, thermal_mass=8, qmin=2.0, lowload_cop=1.15)
+p2 = model.Params(heat_loss=0.13, thermal_mass=8, qmin=2.0)
 steps = [opt.Step(ts=i * 900, dt_h=0.25, price=0.25, t_out=9, wind=10, irr=0, tmin=20, target=20.5, tmax=21.5)
          for i in range(96)]
 for lowload in (False, True):

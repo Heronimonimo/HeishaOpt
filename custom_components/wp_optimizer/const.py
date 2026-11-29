@@ -30,9 +30,10 @@ SRC_VALVE = "three_way_valve"
 SRC_HEATER_H = "heater_hours"
 SRC_PIPE = "outdoor_pipe"
 SRC_OUT_HP = "outdoor_hp"
+SRC_ALT = "alt_sensor"
 REQUIRED_SOURCES = [SRC_ROOM, SRC_OUTDOOR, SRC_WEATHER, SRC_PRICE, SRC_HEAT, SRC_ELEC, SRC_OUTLET]
 OPTIONAL_SOURCES = [SRC_WIND, SRC_IRR, SRC_DHW, SRC_MODEL, SRC_FREQ, SRC_DEFROST, SRC_INLET, SRC_PUMP, SRC_FORCE,
-                    SRC_VALVE, SRC_HEATER_H, SRC_PIPE, SRC_OUT_HP]
+                    SRC_VALVE, SRC_HEATER_H, SRC_PIPE, SRC_OUT_HP, SRC_ALT]
 
 
 @dataclass(frozen=True)
@@ -53,17 +54,10 @@ NUMBERS: list[Num] = [
     Num("horizon_h", "Planning horizon", 6, 48, 1, "h", 36, "mdi:timeline-clock"),
     Num("replan_min", "Replan interval", 5, 60, 5, "min", 15, "mdi:refresh"),
     Num("plan_stale_min", "Plan counts as stale after", 30, 360, 15, "min", 60, "mdi:clock-alert-outline"),
-    # comfort periods
-    *[n for k, label, lo, tg, hi in [
-        ("night", "Night", 19.0, 19.5, 21.0),
-        ("morning", "Morning", 20.0, 20.5, 21.5),
-        ("day", "Day", 19.8, 20.5, 21.5),
-        ("evening", "Evening", 20.3, 20.8, 21.5),
-    ] for n in (
-        Num(f"{k}_min", f"{label} min", 15, 24, 0.1, "°C", lo, "mdi:thermometer-low"),
-        Num(f"{k}_target", f"{label} target", 15, 24, 0.1, "°C", tg, "mdi:thermometer"),
-        Num(f"{k}_max", f"{label} max", 15, 26, 0.1, "°C", hi, "mdi:thermometer-high"),
-    )],
+    # comfort: a target per period, and one band around it (min = target − band/2, max = target + band/2)
+    Num("night_target", "Night target", 15, 24, 0.1, "°C", 20.5, "mdi:thermometer"),
+    Num("day_target", "Day target", 15, 24, 0.1, "°C", 21.0, "mdi:thermometer"),
+    Num("comfort_band", "Comfort band (width around the target)", 0.2, 4, 0.1, "K", 1.0, "mdi:arrow-expand-vertical"),
     # comfort cost
     Num("comfort_cost", "Comfort cost below target (linear)", 0, 5, 0.05, "€/K·d", 0.5, "mdi:scale-balance"),
     Num("w_below", "Comfort weight below target (quadratic)", 0, 1, 0.005, "€/K²·h", 0.08, "mdi:scale-balance"),
@@ -74,6 +68,7 @@ NUMBERS: list[Num] = [
     # heat pump limits
     Num("flow_min", "Min flow temperature", 15, 40, 0.5, "°C", 22, "mdi:thermometer-water"),
     Num("flow_max", "Max flow temperature", 25, 60, 0.5, "°C", 40, "mdi:thermometer-water"),
+    Num("alt_above_kw", "Alternative outdoor sensor on above", 0, 15, 0.1, "kW", 4.0, "mdi:thermometer-chevron-down"),
     Num("min_on", "Min on time", 0, 120, 5, "min", 30, "mdi:timer-play"),
     Num("min_off", "Min off time", 0, 120, 5, "min", 15, "mdi:timer-stop"),
     Num("start_penalty", "Cost per compressor start", 0, 1, 0.01, "€", 0.05, "mdi:counter"),
@@ -104,29 +99,27 @@ NUMBERS: list[Num] = [
     Num("p_heat_loss", "Model heat loss", 0.01, 1, 0.001, "kW/K", _p.heat_loss, "mdi:home-thermometer"),
     Num("p_heat_loss_wind", "Model extra heat loss per km/h wind", 0, 0.05, 0.0001, "kW/K/(km/h)", _p.heat_loss_wind, "mdi:weather-windy"),
     Num("p_thermal_mass", "Model thermal mass", 0.5, 100, 0.1, "kWh/K", _p.thermal_mass, "mdi:weight"),
-    Num("p_sun_gain", "Model sun gain", 0, 0.05, 0.0001, "kW/(W/m²)", _p.sun_gain, "mdi:white-balance-sunny"),
+    Num("p_sun_gain", "Model sun gain", 0, 0.2, 0.0001, "kW/(W/m²)", _p.sun_gain, "mdi:white-balance-sunny"),
+    Num("p_sun_gain_slow", "Model delayed sun gain (3 h smoothed)", -0.2, 0.2, 0.0001, "kW/(W/m²)", _p.sun_gain_slow,
+        "mdi:weather-sunset-down"),
     Num("p_internal_gain", "Model internal gain", -2, 2, 0.01, "kW", _p.internal_gain, "mdi:account-group"),
     Num("p_cop_k", "Model COP Carnot fraction", 0.1, 1, 0.01, None, _p.cop_k, "mdi:heat-pump"),
-    Num("p_cop_defrost", "Model COP change in defrost zone", -3, 1, 0.01, None, _p.cop_defrost, "mdi:snowflake-melt"),
+    Num("p_cop_defrost", "Model COP change below +1 °C (frost zone)", -3, 1, 0.01, None, _p.cop_defrost, "mdi:snowflake-melt"),
     Num("p_cop_m", "Model COP offset", -3, 3, 0.01, None, _p.cop_m, "mdi:heat-pump"),
     Num("p_emitter_u", "Model emitter coefficient", 0.01, 5, 0.01, "kW/K^n", _p.emitter_u, "mdi:radiator"),
-    Num("p_emitter_n", "Model emitter exponent", 0.9, 1.6, 0.01, None, _p.emitter_n, "mdi:radiator"),
-    Num("p_qmin", "Model min heat output (0 °C outdoor, 35 °C flow)", 0.2, 10, 0.01, "kW", _p.qmin, "mdi:fire"),
+    Num("p_emitter_n", "Model emitter exponent (set, not fitted)", 0.9, 1.6, 0.01, None, _p.emitter_n, "mdi:radiator"),
+    Num("p_qmin", "Model min heat output (0 °C outdoor)", 0.2, 10, 0.01, "kW", _p.qmin, "mdi:fire"),
     Num("p_qmin_out", "Model min heat output change per K outdoor", -0.5, 0.5, 0.001, "kW/K", _p.qmin_out, "mdi:fire"),
-    Num("p_lowload_cop", "Model low-load COP factor", 0.6, 1.5, 0.01, None, _p.lowload_cop, "mdi:leaf"),
-    Num("p_qmin_flow", "Model min heat output change per K flow", -0.5, 0.5, 0.001, "kW/K", _p.qmin_flow, "mdi:fire"),
 ]
 NUM_BY_KEY = {n.key: n for n in NUMBERS}
-FITTED_KEYS = ["heat_loss", "heat_loss_wind", "thermal_mass", "sun_gain", "internal_gain",
-               "cop_k", "cop_defrost", "cop_m", "emitter_u", "emitter_n", "qmin", "qmin_out", "qmin_flow", "lowload_cop"]
+FITTED_KEYS = ["heat_loss", "heat_loss_wind", "thermal_mass", "sun_gain", "sun_gain_slow", "internal_gain",
+               "cop_k", "cop_defrost", "cop_m", "emitter_u", "qmin", "qmin_out"]
 FIT_UNITS = {k: NUM_BY_KEY[f"p_{k}"].unit for k in FITTED_KEYS}
 
-PERIODS = ["night", "morning", "day", "evening"]
+PERIODS = ["night", "day"]
 TIMES = {  # key: (name, default "HH:MM")
-    "night_start": ("Night start", "23:00"),
-    "morning_start": ("Morning start", "06:00"),
-    "day_start": ("Day start", "09:00"),
-    "evening_start": ("Evening start", "17:00"),
+    "night_start": ("Night start", "22:00"),
+    "day_start": ("Day start", "06:00"),
     "fit_time": ("Fit time", "03:30"),
 }
 SELECTS = {  # key: (name, options, default, icon)

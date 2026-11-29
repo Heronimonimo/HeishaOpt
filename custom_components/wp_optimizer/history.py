@@ -16,7 +16,8 @@ from .const import (SRC_DEFROST, SRC_DHW, SRC_ELEC, SRC_FREQ, SRC_HEAT, SRC_INLE
 
 POWER_SOURCES = {SRC_HEAT, SRC_ELEC, SRC_DHW}
 ROW_KEYS = {SRC_ROOM: "room", SRC_OUTDOOR: "out", SRC_WIND: "wind", SRC_IRR: "irr",
-            SRC_HEAT: "q", SRC_ELEC: "pel", SRC_DHW: "dhw", SRC_OUTLET: "flow", SRC_FREQ: "f", SRC_INLET: "inlet", SRC_HEATER_H: "hh"}
+            SRC_HEAT: "q", SRC_ELEC: "pel", SRC_DHW: "dhw", SRC_OUTLET: "flow", SRC_FREQ: "f", SRC_INLET: "inlet", SRC_HEATER_H: "hh",
+            SRC_OUT_HP: "hp_out"}
 
 
 def source_kind(hass: HomeAssistant, entity_id: str) -> tuple[str, float]:

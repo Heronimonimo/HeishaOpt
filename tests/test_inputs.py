@@ -27,8 +27,15 @@ s.update({k: v[2] for k, v in const.SELECTS.items()}); s.update({k: v[1] for k, 
 steps = inp.build_steps(now, s, prices, fc, (5.2, 14.0, None), tz, const.PERIODS)
 print("steps", len(steps), "first", datetime.fromtimestamp(steps[0].ts, tz).strftime("%H:%M"),
       "last", datetime.fromtimestamp(steps[-1].ts, tz).strftime("%d %H:%M"), "price0 %.4f" % steps[0].price)
+# the plan stops at the end of the hourly forecast (15:00 … 14:00 tomorrow covers until 15:00 tomorrow)
+assert datetime.fromtimestamp(steps[-1].ts + steps[-1].dt_h * 3600, tz) == now.replace(minute=0) + timedelta(hours=25), steps[-1].ts
+assert all(st.irr == 50 for st in steps[4:])                     # no held or invented values
+longer = inp.build_steps(now, s, prices, [], (5.2, 14.0, None), tz, const.PERIODS)
+assert len(longer) > len(steps)                                  # no forecast: current values held, horizon not cut
 for hh in ["14:00", "17:00", "23:00", "03:00", "06:00", "09:00"]:
     st = next(x for x in steps if datetime.fromtimestamp(x.ts + x.dt_h * 3600, tz).strftime("%H:%M") == hh)
     print(f"  band at {hh}: {st.tmin}/{st.target}/{st.tmax}")
+    night = hh in ("23:00", "03:00")      # the band at the END of each step: the step ending at 06:00 already has the day target
+    assert (st.tmin, st.target, st.tmax) == ((20.0, 20.5, 21.0) if night else (20.5, 21.0, 21.5)), (hh, st)
 p = model.Params(**{k.removeprefix("p_"): v for k, v in s.items() if k.startswith("p_")})
 t1 = _t.time(); plan = opt.optimise(p, opt.Settings(), steps, 20.4, True); print(f"plan ok={plan.ok} {_t.time()-t1:.2f}s cost €{plan.cost:.2f} baseline €{plan.baseline_cost:.2f} starts {plan.starts}")

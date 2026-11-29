@@ -14,7 +14,7 @@ import math
 
 from . import hp_tables
 from .defrost import rate_per_h
-from .model import Params, cop, flow_for, qmax, qmin_at, room_step
+from .model import Params, cop, flow_for, qmax, qmin_at, room_step, sun_kw
 
 GRID_STEP = 0.05     # K
 TIE_BREAK = 1e-4     # €/kWh heat, makes equal-cost plans unique (prefers less heat)
@@ -37,9 +37,11 @@ class Settings:
     start_penalty: float = 0.05      # €
     levels: int = 8
     table: dict | None = None        # service-manual capacity table (hp_tables), or None
+    capacity_learned: bool = False   # steps carry a learned Q_max: the table does not limit the output
+    alt_above_kw: float | None = None  # alternative outdoor sensor on at or above this planned output
     cop_from_table: bool = False     # COP from the table instead of the (fitted) model
     ramp: list | None = None         # [(heat fraction, electricity fraction)] per step after a start
-    lowload: bool = True             # low-load mode: Q_min at minimum frequency, own COP (soft-start target)
+    lowload: bool = True             # low-load mode: Q_min at minimum frequency (soft-start target)
     defrost: dict | None = None      # learned defrost model (defrost.fit_defrost), or None
 
 
@@ -54,6 +56,9 @@ class Step:
     tmin: float
     target: float
     tmax: float
+    irr_slow: float | None = None    # 3 h smoothed irradiance (None: steady state, = irr)
+    qmax: float | None = None        # learned max output allowed in this step (with the alternative sensor if any)
+    qmax_off: float | None = None    # learned max output without the alternative sensor
 
 
 @dataclass
@@ -82,8 +87,20 @@ def _comfort(s: Settings, st: Step, t: float, q: float) -> float:
     return c + TIE_BREAK * q * dt
 
 
+def qmax_step(p: Params, s: Settings, st: Step) -> float:
+    """Highest heat output in this step: learned (carried by the step) when known, else qmax_at."""
+    return st.qmax if st.qmax is not None else qmax_at(p, s, st.t_out)
+
+
+def alt_needed(s: Settings, st: Step, q: float) -> bool | None:
+    """Whether the alternative outdoor sensor should be on for this planned output (None: no advice)."""
+    if st.qmax_off is None or q <= 0:
+        return None if st.qmax_off is None else False
+    return q > st.qmax_off + 1e-6 or (s.alt_above_kw is not None and q >= s.alt_above_kw - 1e-6)
+
+
 def qmax_at(p: Params, s: Settings, t_out: float) -> float:
-    """Highest heat output: from the capacity table when known, else the linear settings."""
+    """Highest heat output from the capacity table when known, else the linear settings."""
     if s.table:
         return max(0.0, hp_tables.max_capacity_kw(s.table, t_out, s.flow_max))
     return qmax(p, t_out)
@@ -91,10 +108,10 @@ def qmax_at(p: Params, s: Settings, t_out: float) -> float:
 
 def _actions(p: Params, s: Settings, st: Step) -> list[float]:
     """0 (off), Q_min (the low-load mode when enabled) and levels up to Q_max."""
-    hi = qmax_at(p, s, st.t_out)
+    hi = qmax_step(p, s, st)
     if hi <= 0:
         return [0.0]
-    lo = min(qmin_at(p, st.t_out, flow_for(p, p.qmin, st.target)), hi)
+    lo = min(qmin_at(p, st.t_out), hi)
     n = max(1, s.levels)
     return [0.0] + ([lo] if n == 1 else [lo + (hi - lo) * i / (n - 1) for i in range(n)])
 
@@ -103,7 +120,7 @@ def _is_low(p: Params, s: Settings, st: Step, q: float) -> bool:
     return s.lowload and q > 0 and abs(q - _actions(p, s, st)[1]) < 1e-9
 
 
-def _heat(p: Params, s: Settings, q: float, t: float, t_out: float, low: bool = False):
+def _heat(p: Params, s: Settings, q: float, t: float, t_out: float):
     """(flow, cop, p_el) for heat q at room t, or None if the emitters cannot deliver it."""
     if q <= 0:
         return t, 0.0, 0.0
@@ -113,15 +130,14 @@ def _heat(p: Params, s: Settings, q: float, t: float, t_out: float, low: bool = 
     f = max(f, s.flow_min)
     c = None
     if s.table:
-        cap = hp_tables.capacity_kw(s.table, t_out, f)
-        if cap is None or q > cap + 1e-6:              # beyond the table capacity at this flow
-            return None
+        if not s.capacity_learned:
+            cap = hp_tables.capacity_kw(s.table, t_out, f)
+            if cap is None or q > cap + 1e-6:          # beyond the table capacity at this flow
+                return None
         if s.cop_from_table:
             c = hp_tables.cop(s.table, t_out, f)
     if c is None:
         c = cop(p, f, t_out)
-    if low:
-        c *= p.lowload_cop
     return f, c, q / c
 
 
@@ -175,9 +191,9 @@ def optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool) ->
     Vs[len(steps)] = V
     INF = float("inf")
 
-    def stage_point(st: Step, q: float, r: int, t: float, low: bool = False):
+    def stage_point(st: Step, q: float, r: int, t: float):
         """(stage cost without start penalty, next temperature, delivered heat, (flow, cop, pel_eff))."""
-        h = _heat(p, s, q, t, st.t_out, low)
+        h = _heat(p, s, q, t, st.t_out)
         if h is None:
             return None
         hf, ef = factors(r) if q > 0 else (1.0, 1.0)
@@ -187,7 +203,7 @@ def optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool) ->
             lost = min(1.0, n * s.defrost["dur_min"] / 60 / st.dt_h)
             qe = qe * (1 - lost) + n * (s.defrost["heat_kwh"] - s.defrost.get("recovery_kwh", 0.0)) / st.dt_h
             pe = pe * (1 - lost) + n * s.defrost["el_kwh"] / st.dt_h
-        t2 = room_step(p, t, qe, st.t_out, st.wind, st.irr, st.dt_h)
+        t2 = room_step(p, t, qe, st.t_out, st.wind, st.irr, st.dt_h, st.irr_slow)
         return st.price * pe * st.dt_h + _comfort(s, st, t2, qe), t2, qe, (h[0], h[1], pe)
 
     # backward pass
@@ -195,11 +211,10 @@ def optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool) ->
         st, Vn = steps[k], Vs[k + 1]
         stage = {}                                     # (q, r) -> (costs, next temps)
         for q in _actions(p, s, st):
-            low = _is_low(p, s, st, q)
             for r in (range(R + 1) if q > 0 else [R]):
                 costs, nxt = [], []
                 for t in grid:
-                    sp = stage_point(st, q, r, t, low)
+                    sp = stage_point(st, q, r, t)
                     costs.append(INF if sp is None else sp[0])
                     nxt.append(t if sp is None else sp[1])
                 stage[(q, r)] = (costs, nxt)
@@ -231,7 +246,7 @@ def optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool) ->
             m2, start = trans(m, q > 0)
             if m2 is None:
                 continue
-            sp = stage_point(st, q, ridx(m2), t, _is_low(p, s, st, q))
+            sp = stage_point(st, q, ridx(m2), t)
             if sp is None:
                 continue
             v = sp[0] + (s.start_penalty if start else 0.0) + interp(Vs[k + 1][m2], sp[1])
@@ -249,6 +264,8 @@ def optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool) ->
             "mode": "off" if q <= 0 else ("low" if _is_low(p, s, st, q) else "normal"),
             "cop": round(qe / pel, 2) if q > 0 and pel > 0 else None, "start_ramp": q > 0 and r < R,
             "p_el": round(pel, 3), "price": round(st.price, 4), "cost": round(el, 4), "t_out": round(st.t_out, 1),
+            "alt_sensor": alt_needed(s, st, q),
+            "q_max": round(qmax_step(p, s, st), 2), "q_max_off": None if st.qmax_off is None else round(st.qmax_off, 2),
         })
         plan.cost += el
         plan.energy_heat += qe * st.dt_h
@@ -266,9 +283,9 @@ def baseline(p: Params, s: Settings, steps: list[Step], t0: float) -> float:
     t, cost = t0, 0.0
     for st in steps:
         h = p.heat_loss + p.heat_loss_wind * st.wind
-        need = p.thermal_mass * (st.target - t) / st.dt_h - (h * (st.t_out - t) + p.sun_gain * st.irr + p.internal_gain)
-        q = min(qmax_at(p, s, st.t_out), max(0.0, need))
-        qmn = qmin_at(p, st.t_out, flow_for(p, p.qmin, st.target))
+        need = p.thermal_mass * (st.target - t) / st.dt_h - (h * (st.t_out - t) + sun_kw(p, st.irr, st.irr_slow) + p.internal_gain)
+        q = min(st.qmax_off if st.qmax_off is not None else qmax_step(p, s, st), max(0.0, need))   # thermostat: no alternative sensor
+        qmn = qmin_at(p, st.t_out)
         if 0 < q < qmn:
             q = qmn if t < st.target else 0.0
         r = _heat(p, s, q, t, st.t_out)
@@ -276,7 +293,7 @@ def baseline(p: Params, s: Settings, steps: list[Step], t0: float) -> float:
             q = max(0.0, q - 0.25)
             r = _heat(p, s, q, t, st.t_out)
         cost += st.price * r[2] * st.dt_h
-        t = room_step(p, t, q, st.t_out, st.wind, st.irr, st.dt_h)
+        t = room_step(p, t, q, st.t_out, st.wind, st.irr, st.dt_h, st.irr_slow)
     return cost
 
 

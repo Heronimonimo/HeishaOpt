@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import datetime, time, timedelta, tzinfo
 import math
 
+from .model import smooth_irr
 from .optimizer import Step
 
 WIND_TO_KMH = {"m/s": 3.6, "km/h": 1.0, "mph": 1.609344, "kn": 1.852, "ft/s": 1.09728}
@@ -120,7 +121,7 @@ def weather_at(fc, ts: float, current: tuple) -> tuple[float, float, float]:
 
 
 def band_at(local: datetime, settings: dict, periods: list[str]) -> tuple[float, float, float]:
-    """(min, target, max) of the period active at this local time."""
+    """(min, target, max) of the period active at this local time: its target ± half the comfort band."""
     starts = []
     for p in periods:
         t = settings.get(f"{p}_start")
@@ -135,9 +136,8 @@ def band_at(local: datetime, settings: dict, periods: list[str]) -> tuple[float,
         for s, name in starts:
             if m >= s:
                 p = name
-    lo, tg, hi = settings[f"{p}_min"], settings[f"{p}_target"], settings[f"{p}_max"]
-    tg = min(max(tg, lo), hi)
-    return lo, tg, hi
+    tg, half = settings[f"{p}_target"], settings["comfort_band"] / 2
+    return round(tg - half, 2), tg, round(tg + half, 2)
 
 
 def effective_price(v: float, s: dict) -> float:
@@ -146,11 +146,30 @@ def effective_price(v: float, s: dict) -> float:
     return (v + s["markup"] + s["energy_tax"]) * (1 + s["vat"] / 100.0)
 
 
+def fill_irr_slow(steps: list, start: float | None) -> float | None:
+    """Set each step's smoothed irradiance, continuing from `start` (the smoothed value at the
+    start of the first step; None: start at the first step's irradiance). Returns the value
+    at the end of the first step."""
+    f, first = start, None
+    for st in steps:
+        f = smooth_irr(f, st.irr, st.dt_h)
+        st.irr_slow = f
+        if first is None:
+            first = f
+    return first
+
+
 def build_steps(now: datetime, s: dict, prices, fc, current: tuple, tz: tzinfo, periods: list[str]):
-    """Steps from now (floored to the step size) up to the horizon or the last known price."""
+    """Steps from now (floored to the step size) up to the horizon, the last known price, or
+    the end of the hourly forecast, whichever comes first. Past the forecast the weather would
+    have to be invented (holding the last hour puts midday sun into the night), so the plan stops
+    there; with no forecast at all the current weather is held (a reported fallback)."""
     step_s = int(s["step_min"]) * 60
     t0 = math.floor(now.timestamp() / step_s) * step_s
     end = t0 + s["horizon_h"] * 3600
+    known = [x[0] for x in fc or [] if x[1] is not None]
+    if known:
+        end = min(end, max(known) + 3600)          # each forecast point covers its hour
     steps = []
     t = t0
     while t < end:

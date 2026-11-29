@@ -92,15 +92,45 @@ def _fit_attrs(c) -> dict:
             "validation": [{"start": _iso(ts), "measured": m, "model": s} for ts, m, s in f.validation],
             "cop_points": [{"t_out": t, "measured": m, "model": s} for t, m, s in f.cop_points],
             "min_compressor_freq": _r(f.min_freq, 1), "qmin_hours": f.qmin_hours,
+            "capacity_fit": {k: v for k, v in (f.capacity or {}).items() if k != "points"},
             "qmin_points": [{"t_out": t, "flow": fl, "q": q} for t, fl, q in f.qmin_points],
             "starts_used": f.n_starts, "start_profile": f.start_profile,
             "start_ramp_in_use": c.build_ramp(int(c.settings["step_min"]))}
 
 
+def _alt_now(c):
+    st = _now_step(c)
+    v = (st or {}).get("alt_sensor")
+    return None if v is None else ("on" if v else "off")
+
+
+def _alt_attrs(c) -> dict:
+    st = _now_step(c) or {}
+    steps = c.plan.steps if c.plan else []
+    now = st.get("alt_sensor")
+    nxt = next((x for x in steps if x["ts"] > st.get("ts", 0) and x.get("alt_sensor") is not None
+                and x.get("alt_sensor") != now), None)
+    if now is None:
+        reason = "no advice: needs the heat pump's outdoor reading and the switch as sources, and learned capacity"
+    elif now:
+        reason = (f"planned {st.get('q_set')} kW is more than {st.get('q_max_off')} kW without it"
+                  if (st.get("q_set") or 0) > (st.get("q_max_off") or 0) else
+                  f"planned {st.get('q_set')} kW is at or above {c.settings['alt_above_kw']} kW")
+    else:
+        reason = f"planned {st.get('q_set')} kW does not need it"
+    return {"reason": reason, "next_change": _iso(nxt["ts"]) if nxt else None,
+            "next_state": None if not nxt else ("on" if nxt["alt_sensor"] else "off"),
+            "planned_kw": st.get("q_set"), "max_without_kw": st.get("q_max_off"), "max_with_kw": st.get("q_max"),
+            "on_above_kw": c.settings["alt_above_kw"],
+            "reading_offset_off": round(c.reading_offset.value["off"], 2), "reading_offset_on": round(c.reading_offset.value["on"], 2)}
+
+
 def _table_attrs(c) -> dict:
     t = TABLES.get(c.table_key) if c.table_key else None
     out = {"reason": c.table_reason, "name": t["name"] if t else None,
-           "source": "Panasonic service manual, Heating Capacity Table" if t else None}
+           "source": "Panasonic service manual, Heating Capacity Table" if t else None,
+           "capacity_in_use": "learned (frequency limit)" if c._cap_in_use else ("table" if t else "settings (qmax0/qmax1)"),
+           "learned_capacity": c.capacity}
     st = _now_step(c)
     if t and st:
         flow = st.get("flow") or c.settings["flow_min"]
@@ -164,6 +194,8 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
         WpoSensor(c, "comfort_target", "Comfort target now", lambda c: _now_step(c)["target"], "°C",
                   "mdi:thermometer", lambda c: {"min": (_now_step(c) or {}).get("tmin"),
                                                 "max": (_now_step(c) or {}).get("tmax")}),
+        WpoSensor(c, "alt_sensor", "Alternative outdoor sensor (advice)", _alt_now, None, "mdi:thermometer-chevron-down",
+                  _alt_attrs, state_class=None),
         WpoSensor(c, "capacity_table", "Capacity table", lambda c: c.table_key or "none", None, "mdi:table",
                   _table_attrs, state_class=None),
         WpoBigSensor(c, "fit_status", "Fit status",

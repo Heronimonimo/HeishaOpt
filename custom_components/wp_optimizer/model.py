@@ -3,14 +3,16 @@
 Pure Python (no numpy) so it runs anywhere and can be tested outside Home Assistant.
 
 House (1R1C with wind and sun), per hour k:
-    C·dT/dt = (H + Hw·wind)·(T_out − T) + Q + g·I + q0
+    C·dT/dt = (H + Hw·wind)·(T_out − T) + Q + g·I + gs·I_slow + q0
+I_slow is the irradiance smoothed with a 3 h time constant (SUN_TAU_H): sun warms the room
+quickly, but part of that heat goes into the building mass and comes back later.
 Heat pump COP:
     COP = k·COP_carnot(T_flow, T_out) + d·defrost_zone(T_out) + m
-Emitters (underfloor / fancoils):
+Emitters (radiators, underfloor, fancoils), exponent n set (not fitted), U fitted:
     Q = U · (T_flow − T_room)^n
 Capacity: Q_max from the service-manual table (or settings). Q_min, the heat output at the
 lowest compressor frequency, is learned from hours that ran steadily at that frequency:
-    Q_min(T_out, T_flow) = qmin + qmin_out·T_out + qmin_flow·(T_flow − 35)
+    Q_min(T_out) = qmin + qmin_out·T_out
 Start-up: heat and electricity as a fraction of steady state per 5 min after a compressor
 start, learned from the 5-minute statistics.
 """
@@ -80,17 +82,16 @@ class Params:
     heat_loss: float = 0.15          # H, kW/K
     heat_loss_wind: float = 0.002    # Hw, kW/K per km/h
     thermal_mass: float = 6.0        # C, kWh/K
-    sun_gain: float = 0.004          # g, kW per W/m²
+    sun_gain: float = 0.004          # g, kW per W/m² (immediate)
+    sun_gain_slow: float = 0.0       # gs, kW per W/m² of the 3 h smoothed irradiance
     internal_gain: float = 0.3       # q0, kW
     cop_k: float = 0.45              # fraction of Carnot
     cop_defrost: float = -0.4        # COP change in the defrost zone
     cop_m: float = 0.3
     emitter_u: float = 0.35          # kW per K^n
-    emitter_n: float = 1.1
-    qmin: float = 1.2                # kW heat at lowest frequency, 0 °C outdoor, 35 °C flow
+    emitter_n: float = 1.3          # radiators ≈ 1.3, underfloor ≈ 1.1, fancoils ≈ 1.0 (set, not fitted)
+    qmin: float = 1.2                # kW heat at lowest frequency, 0 °C outdoor
     qmin_out: float = 0.0            # kW per K outdoor
-    qmin_flow: float = 0.0           # kW per K flow above 35 °C
-    lowload_cop: float = 1.0         # COP at minimum frequency relative to the COP model
     qmax0: float = 5.0               # kW heat at 0 °C outdoor
     qmax1: float = 0.08              # kW per K outdoor
 
@@ -105,8 +106,12 @@ def cop_carnot(t_flow: float, t_out: float) -> float:
 
 
 def defrost_zone(t_out: float) -> float:
-    """1 around +1 °C (most defrosts), 0 below −5 and above +7."""
-    return max(0.0, 1.0 - abs(t_out - 1.0) / 6.0)
+    """Frost penalty weight: 1 at and below +1 °C, fading to 0 at +7 °C.
+
+    It used to fall back to 0 below −5 °C as well (fewer defrosts in dry cold air), but that made
+    the COP model rise again as it got colder. Measured COP keeps falling below 0 °C, also
+    outside defrost hours (frost on the coil, higher compressor speed)."""
+    return max(0.0, min(1.0, 1.0 - (t_out - 1.0) / 6.0))
 
 
 def cop(p: Params, t_flow: float, t_out: float) -> float:
@@ -121,17 +126,44 @@ def flow_for(p: Params, q: float, t_room: float) -> float:
     return t_room + (q / max(1e-6, p.emitter_u)) ** (1.0 / max(0.5, p.emitter_n))
 
 
-def qmin_at(p: Params, t_out: float, t_flow: float) -> float:
-    return max(0.2, p.qmin + p.qmin_out * t_out + p.qmin_flow * (t_flow - 35.0))
+def qmin_at(p: Params, t_out: float) -> float:
+    return max(0.2, p.qmin + p.qmin_out * t_out)
 
 
 def qmax(p: Params, t_out: float) -> float:
     return max(p.qmin, p.qmax0 + p.qmax1 * t_out)
 
 
-def room_step(p: Params, t: float, q: float, t_out: float, wind: float, irr: float, dt_h: float) -> float:
+SUN_TAU_H = 3.0                      # time constant of the smoothed irradiance, h
+
+
+def smooth_irr(prev: float | None, irr: float, dt_h: float, tau_h: float = SUN_TAU_H) -> float:
+    """One step of the exponential smoothing of irradiance (None: start at the current value)."""
+    if prev is None:
+        return irr
+    return prev + (1.0 - math.exp(-max(0.0, dt_h) / tau_h)) * (irr - prev)
+
+
+def smooth_irr_rows(rows: list[dict]) -> list[float]:
+    """Smoothed irradiance per row (rows sorted by ts); missing values count as 0, gaps decay."""
+    out, f, ts = [], None, None
+    for r in rows:
+        irr = r.get("irr") if _ok(r.get("irr")) else 0.0
+        f = smooth_irr(f, irr, (r["ts"] - ts) / 3600 if ts is not None else 1.0)
+        ts = r["ts"]
+        out.append(f)
+    return out
+
+
+def sun_kw(p: Params, irr: float, irr_slow: float | None = None) -> float:
+    return p.sun_gain * irr + p.sun_gain_slow * (irr if irr_slow is None else irr_slow)
+
+
+def room_step(p: Params, t: float, q: float, t_out: float, wind: float, irr: float, dt_h: float,
+              irr_slow: float | None = None) -> float:
+    """irr_slow: smoothed irradiance (smooth_irr); None means steady state (= irr)."""
     h = p.heat_loss + p.heat_loss_wind * wind
-    return t + dt_h * (h * (t_out - t) + q + p.sun_gain * irr + p.internal_gain) / p.thermal_mass
+    return t + dt_h * (h * (t_out - t) + q + sun_kw(p, irr, irr_slow) + p.internal_gain) / p.thermal_mass
 
 
 # ----------------------------------------------------------------- fitting
@@ -139,6 +171,7 @@ def room_step(p: Params, t: float, q: float, t_out: float, wind: float, irr: flo
 class FitResult:
     ok: bool = False
     message: str = ""
+    capacity: dict = field(default_factory=dict)     # learned frequency-limit capacity (capacity.fit_capacity)
     params: dict = field(default_factory=dict)       # fitted values (subset of Params)
     stderr: dict = field(default_factory=dict)
     house_r2: float = math.nan
@@ -166,7 +199,9 @@ def fit_all(rows: list[dict], defaults: Params, rows5: list[dict] | None = None,
     msgs = []
     p = Params(**defaults.as_dict())
 
-    # ---- house: ΔT_k = a1·(To−T) + a2·w·(To−T) + b0·Q_k + b1·Q_{k-1} + c·I + d
+    # ---- house: ΔT_k = a1·(To−T) + a2·w·(To−T) + b0·Q_k + b1·Q_{k-1} + c·I + cs·I_slow + d
+    slow = smooth_irr_rows(rows)
+    sun = any(_ok(r.get("irr")) and r["irr"] > 0 for r in rows)   # no irradiance: leave the sun out
     X, y, idx = [], [], []
     for k in range(1, len(rows) - 1):
         r0, r1, rp = rows[k], rows[k + 1], rows[k - 1]
@@ -177,7 +212,7 @@ def fit_all(rows: list[dict], defaults: Params, rows5: list[dict] | None = None,
         if not _ok(r0["room"], r1["room"], r0["out"], r0["q"], rp["q"]):
             continue
         d = r0["out"] - r0["room"]
-        X.append([d, w * d, r0["q"], rp["q"], irr, 1.0])
+        X.append([d, w * d, r0["q"], rp["q"]] + ([irr, slow[k]] if sun else []) + [1.0])
         y.append(r1["room"] - r0["room"])
         idx.append(k)
     res.hours_house = len(X)
@@ -185,7 +220,10 @@ def fit_all(rows: list[dict], defaults: Params, rows5: list[dict] | None = None,
     if sol is None:
         msgs.append(f"house: too little data ({len(X)} usable hours, need 72)")
     else:
-        (a1, a2, b0, b1, c, d), se, r2, _ = sol
+        coef, se, r2, _ = sol
+        if not sun:                                  # same layout as with the sun columns
+            coef, se = coef[:4] + [0.0, 0.0] + coef[4:], se[:4] + [0.0, 0.0] + se[4:]
+        a1, a2, b0, b1, c, cs, d = coef
         bsum = b0 + b1
         if bsum <= 0 or a1 <= 0:
             msgs.append("house: no physical solution (heat or loss coefficient ≤ 0); "
@@ -193,14 +231,17 @@ def fit_all(rows: list[dict], defaults: Params, rows5: list[dict] | None = None,
         else:
             C = 1.0 / bsum
             p.thermal_mass, p.heat_loss = C, a1 * C
-            p.heat_loss_wind, p.sun_gain, p.internal_gain = a2 * C, c * C, d * C
+            p.heat_loss_wind, p.internal_gain = a2 * C, d * C
+            p.sun_gain, p.sun_gain_slow = c * C, cs * C
             res.house_r2 = r2
             res.stderr.update(heat_loss=se[0] * C, heat_loss_wind=se[1] * C,
                               thermal_mass=C * C * math.sqrt(se[2] ** 2 + se[3] ** 2),
-                              sun_gain=se[4] * C, internal_gain=se[5] * C)
+                              internal_gain=se[6] * C)
+            if sun:
+                res.stderr.update(sun_gain=se[4] * C, sun_gain_slow=se[5] * C)
             res.params.update(heat_loss=p.heat_loss, heat_loss_wind=p.heat_loss_wind,
                               thermal_mass=p.thermal_mass, sun_gain=p.sun_gain,
-                              internal_gain=p.internal_gain)
+                              sun_gain_slow=p.sun_gain_slow, internal_gain=p.internal_gain)
             res.house_rmse_24h, res.validation = _validate(rows, p)
 
     # ---- COP: rows with real heating and no DHW
@@ -240,22 +281,24 @@ def fit_all(rows: list[dict], defaults: Params, rows5: list[dict] | None = None,
                               and not (_ok(r.get("dhw")) and r["dhw"] > 0.05)
                               and 0.8 < r["q"] / r["pel"] < 10][-500:]
 
-    # ---- emitters: log Q = log U + n·log(T_flow − T_room)
+    # ---- emitters: log Q = log U + n·log(T_flow − T_room), with n fixed (the setting) and U fitted.
+    # A free n is poorly determined from the narrow flow range a heat pump runs at, and wanders
+    # (0.94–1.49 on a radiator house); a fixed n predicted the needed flow temperature better.
     Xe, ye = [], []
     for r in rows:
         if _ok(r["q"], r["flow"], r["room"]) and r["q"] >= 0.3 and r["flow"] - r["room"] > 1:
             Xe.append([math.log(r["flow"] - r["room"]), 1.0])
             ye.append(math.log(r["q"]))
-    sole = _solve_normal(Xe, ye) if len(Xe) >= 48 else None
-    if sole is None:
+    if len(Xe) < 48:
         msgs.append(f"emitters: too little data ({len(Xe)} hours)")
     else:
-        (n, lu), se, _, _ = sole
-        if not 0.9 <= n <= 1.6:
-            n = defaults.emitter_n                     # fix exponent, fit U only
-            lu = sum(yy - n * xx[0] for xx, yy in zip(Xe, ye)) / len(Xe)
-        p.emitter_n, p.emitter_u = n, math.exp(lu)
-        res.params.update(emitter_n=p.emitter_n, emitter_u=p.emitter_u)
+        n = defaults.emitter_n
+        dev = [yy - n * xx[0] for xx, yy in zip(Xe, ye)]
+        lu = sum(dev) / len(dev)
+        sd = math.sqrt(sum((v - lu) ** 2 for v in dev) / (len(dev) - 1))
+        p.emitter_u = math.exp(lu)
+        res.params.update(emitter_u=p.emitter_u)
+        res.stderr.update(emitter_u=p.emitter_u * sd / math.sqrt(len(dev)))
 
     # ---- capacity is NOT fitted: operating data shows what was asked, not what the
     # heat pump can do. Report observed hourly heat output as information only.
@@ -266,13 +309,11 @@ def fit_all(rows: list[dict], defaults: Params, rows5: list[dict] | None = None,
                           "p95": round(_pct(qs, 0.95), 2), "max": round(max(qs), 2)}
 
     # ---- Q_min at the lowest compressor frequency
-    qm = fit_qmin(rows, p)
+    qm = fit_qmin(rows)
     if qm:
         res.min_freq, res.qmin_hours, res.qmin_points = qm["min_freq"], qm["hours"], qm["points"]
         if "qmin" in qm:
-            res.params.update({k: qm[k] for k in ("qmin", "qmin_out", "qmin_flow") if k in qm})
-            if "lowload_cop" in qm:
-                res.params["lowload_cop"] = qm["lowload_cop"]
+            res.params.update({k: qm[k] for k in ("qmin", "qmin_out") if k in qm})
             res.stderr.update(qm.get("stderr", {}))
         else:
             msgs.append(f"Q_min: only {qm['hours']} steady hours at the lowest frequency (need 6)")
@@ -295,6 +336,7 @@ def _validate(rows: list[dict], p: Params):
     """Free-running simulation, reset to the measurement every 24 h. Returns (rmse, series)."""
     err, series = [], []
     t_sim = None
+    slow = smooth_irr_rows(rows)
     for k, r in enumerate(rows):
         if not _ok(r["room"], r["out"], r["q"]):
             t_sim = None
@@ -306,12 +348,12 @@ def _validate(rows: list[dict], p: Params):
         series.append([r["ts"], round(r["room"], 2), round(t_sim, 2)])
         w = r["wind"] if _ok(r.get("wind")) else 0.0
         irr = r["irr"] if _ok(r.get("irr")) else 0.0
-        t_sim = room_step(p, t_sim, r["q"], r["out"], w, irr, 1.0)
+        t_sim = room_step(p, t_sim, r["q"], r["out"], w, irr, 1.0, slow[k])
     rmse = math.sqrt(sum(e * e for e in err) / len(err)) if err else math.nan
     return rmse, series[-168:]
 
 
-def fit_qmin(rows: list[dict], p: Params | None = None, tol_hz: float = 2.0) -> dict | None:
+def fit_qmin(rows: list[dict], tol_hz: float = 2.0) -> dict | None:
     """Heat output at the lowest compressor frequency, from hours where the compressor ran the
     whole hour (hourly min > 0) and never went above the lowest frequency + tol_hz."""
     run = [r for r in rows if _ok(r.get("fmin"), r.get("fmax"), r["q"], r["out"], r["flow"])
@@ -324,20 +366,17 @@ def fit_qmin(rows: list[dict], p: Params | None = None, tol_hz: float = 2.0) -> 
            "points": [[round(r["out"], 1), round(r["flow"], 1), round(r["q"], 2)] for r in sel][-300:]}
     if len(sel) < 6:
         return out
-    X = [[1.0, r["out"], r["flow"] - 35.0] for r in sel]
+    # No flow-temperature term: in these hours the flow temperature follows from the heat
+    # delivered (emitters), so a fitted flow coefficient has the cause and effect reversed.
+    X = [[1.0, r["out"]] for r in sel]
     y = [r["q"] for r in sel]
     spread_out = max(r["out"] for r in sel) - min(r["out"] for r in sel)
-    spread_flow = max(r["flow"] for r in sel) - min(r["flow"] for r in sel)
-    sol = _solve_normal(X, y) if len(sel) >= 12 and spread_out >= 4 and spread_flow >= 3 else None
+    sol = _solve_normal(X, y) if len(sel) >= 12 and spread_out >= 4 else None
     if sol:
-        (a, b, c), se, _, _ = sol
-        out.update(qmin=a, qmin_out=b, qmin_flow=c, stderr={"qmin": se[0], "qmin_out": se[1], "qmin_flow": se[2]})
+        (a, b), se, _, _ = sol
+        out.update(qmin=a, qmin_out=b, stderr={"qmin": se[0], "qmin_out": se[1]})
     else:                                            # too little spread: a constant
-        out.update(qmin=_pct(y, 0.5), qmin_out=0.0, qmin_flow=0.0)
-    if p is not None:                                # COP at minimum frequency vs the COP model
-        ratios = [(r["q"] / r["pel"]) / cop(p, r["flow"], r["out"]) for r in sel if _ok(r.get("pel")) and r["pel"] > 0.05]
-        if len(ratios) >= 6:
-            out["lowload_cop"] = min(1.5, max(0.6, _pct(ratios, 0.5)))
+        out.update(qmin=_pct(y, 0.5), qmin_out=0.0)
     return out
 
 

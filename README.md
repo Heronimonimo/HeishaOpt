@@ -22,14 +22,18 @@ This integration fits models of the house and the heat pump to the recorder's lo
    - **Weather:** `weather.knmi_home`, for the hourly forecast.
    - **Price:** a sensor with today/tomorrow prices in its attributes (Nord Pool HACS `raw_today`/`raw_tomorrow`, or plain `today`/`tomorrow` lists).
    - **HeishaMon:** heat output, power consumption and DHW output for space heating (W or kW), and the outlet temperature.
+   - **Heat pump's own outdoor reading and the alternative outdoor sensor switch** (optional, auto-found in HeishaMon): for the compressor's frequency limit and the advice when to switch to the alternative sensor.
 3. Install **apexcharts-card** (HACS → Frontend).
 4. Create a dashboard and paste `dashboards/wp_optimizer_dashboard.yaml` into its raw configuration editor.
 
 ## How it works
 - **Fit:** runs at start-up and weekly at the fit weekday and time, or on demand with *Fit now*. Results appear as `sensor.wpo_fit_*`. *Apply fitted parameters* copies them into the `number.wpo_p_*` model parameters. They are only applied automatically when *Apply fit automatically* is on and the 24 h simulation error is at most *Max fit error*.
+- **Sun:** the house model has two sun terms: *sun gain* on the current irradiance, and *delayed sun gain* on the irradiance smoothed with a 3 h time constant. Sun warms the room quickly, but part of that heat goes into the building mass, so the room cools back more slowly than the sun fades. The two gains can come out large and of opposite sign. Their sum is the long-term effect, and a large difference means the room reacts quickly, for example because a room sensor gets direct sun. The delayed gain is 0 until a fit is applied, so nothing changes before that. After a restart the smoothed irradiance starts at the current value and settles within a few hours. Without an irradiance source, both sun terms are left out of the fit.
 - **Plan:** `sensor.wpo_plan_heat` holds the full plan in its `plan` attribute, which is not recorded. Cost, saving against a plain thermostat, and the value of 1 K lower per day are separate sensors.
 - **Settings:** everything is a `number`/`time`/`select`/`switch` entity named `*.wpo_*`, and settings are restored after a restart. The sources can be changed later under *Configure*.
-- **Capacity:** this is not fitted. For the Panasonic J series, the maximum heat output comes from the service-manual capacity tables, by outdoor and water-out temperature (`hp_tables_data.py`). The tables cover:
+- **Capacity:** the compressor's frequency limit is set by the heat pump's *own* outdoor reading. For the WH-MDC05J3E5 (`capacity.py`): reading below −10 °C → 69 Hz, −10…−4 → 59 Hz, −3…+4 → 47 Hz, +5 and up → 35 Hz (whole degrees; a defrost itself runs above it). The output at each limit is learned from the heating hours where the compressor sat at it the whole hour, from all statistics (such hours are rare): `Q_max = A[limit] + b·T_out`, with T_out the real outdoor temperature; levels without data are interpolated in Hz. On the house it was built on: 35 Hz 3.3 kW, 47 Hz 5.0 kW, 59 Hz 6.1 kW at 0 °C, +0.16 kW/K. It is used once a fit with it is applied (`sensor.wpo_capacity_table`, attribute `capacity_in_use`).
+  - **Alternative outdoor sensor:** switching the heat pump to an alternative outdoor sensor that reads lower unlocks a higher limit. The offset of the heat pump's reading from the real temperature is learned live for both switch states (here about +1.2 K off, −4.5 K on). Per plan step the capacity without and with the alternative sensor follows from the forecast plus that offset. The plan may use the higher one, and `sensor.wpo_alt_sensor` says `on` when the planned output needs it or is at or above *Alternative outdoor sensor on above* (default 4 kW, so that a reading moving around a threshold does not matter), else `off`, with the next change in its attributes. Like the water target, it is advice: an automation or Node-RED flow switches it.
+  - **Fallback:** without the reading source, a step table for the model, or enough hours at the limit, the maximum heat output comes from the service-manual capacity tables, by outdoor and water-out temperature (`hp_tables_data.py`). The tables cover:
   - Monobloc WH-MDC05/07/09J3E5
   - split outdoor units WH-UD03/05/07/09JE5
 
@@ -37,7 +41,7 @@ This integration fits models of the house and the heat pump to the recorder's lo
 
   To regenerate the tables, run `tools/extract_capacity_tables.py` (needs xpdf `pdftotext`).
   The manual's "Operation Characteristics" graphs are drawn through the same table points, so they add nothing.
-- **Minimum output:** this is learned when you add the compressor frequency as a source. The fit takes the lowest frequency the compressor held for a whole hour. From the hours that ran steadily at it (hourly min > 0 and max ≤ lowest + 2 Hz), it fits `Q_min = qmin + qmin_out·T_out + qmin_flow·(T_flow − 35)`.
+- **Minimum output:** this is learned when you add the compressor frequency as a source. The fit takes the lowest frequency the compressor held for a whole hour. From the hours that ran steadily at it (hourly min > 0 and max ≤ lowest + 2 Hz), it fits `Q_min = qmin + qmin_out·T_out`. There is no flow-temperature term: in those hours the flow temperature follows from the heat delivered, so it would fit cause and effect the wrong way round.
 - **Start-up:** after a compressor start the heat output ramps up, so a short run at minimum load delivers less than planned. Two pieces handle this:
   - **Profile:** the fit learns the heat and electricity per 5 minutes after a start, relative to steady state 45–60 minutes later. It uses the 5-minute statistics (about 10 days) and only clean starts: 5 minutes off before, then an hour on without DHW.
   - **Planning:** the plan applies that ramp to the first steps after every start. That way it prefers fewer, longer runs.
@@ -57,7 +61,7 @@ This integration fits models of the house and the heat pump to the recorder's lo
   | Defrost | unchanged |
 
   Each plan step also carries its expected `water_target`. This is the soft start from the Node-RED flow (outlet + 5 / outlet − 1.5).
-- **Low-load mode:** this is an explicit plan mode (`mode: low`). The heat pump runs at Q_min at minimum frequency, held there by the soft-start water target, with its own COP factor (*Model low-load COP factor*). That factor is learned from the steady minimum-frequency hours: measured COP divided by the COP model. You can turn the mode off with *Low-load mode*.
+- **Low-load mode:** this is an explicit plan mode (`mode: low`). The heat pump runs at Q_min at minimum frequency, held there by the soft-start water target. It uses the same COP model as any other output: on a measured house the steady minimum-frequency hours came out at 1.02 × the COP model, so a separate low-load COP factor added nothing and was removed. You can turn the mode off with *Low-load mode*.
 - **Defrost:** during a defrost the cycle reverses and takes heat from the water circuit (and the house). Higher load frosts the coil faster, so defrosts come more often.
   - **Net heat:** `sensor.wpo_net_heat_power` measures it as pump flow × 4.18 × (outlet − inlet), which goes negative during a defrost. With *Heat measurement for the fit* = `auto`, the fit switches to it once it has 5 days of statistics. The HeishaMon heat sensor drops negative values.
   - **Recording:** every defrost is recorded and kept across restarts: duration, net heat taken, electricity, outdoor temperature, and the running hours and mean load since the previous defrost. Running hours per outdoor bin are also kept, including hours without a defrost.
@@ -74,7 +78,7 @@ This integration fits models of the house and the heat pump to the recorder's lo
     - **Cost:** forced defrosts do count for the cost per defrost.
     - **Hourly statistics:** they can't tell forced from natural.
   - **Pipe frost model (physics, from the manual):** the service manual's deice rule (15.2.2, read from its graph) is a defrost after more than 35 min of heating, once the outdoor pipe has been below `clamp(−10 + 0.8·T_out, −26, −6)` for 3 min.
-    - **What it learns:** per running interval, the clean-coil pipe temperature (outdoor + c0 + c1·Q) and how fast frost pulls it down (drift per outdoor band × (Q/Q_ref)^δ). It learns from live data and from replayed history, using the outdoor pipe and the heat pump's own outdoor sensor.
+    - **What it learns:** per running interval, the clean-coil pipe temperature (outdoor + c0 + c1·Q) and how fast frost pulls it down (drift per outdoor band × (Q/Q_ref)^δ). It learns from live data and from replayed history, using the outdoor pipe and the *real* outdoor temperature: on a house that lowers the heat pump's reading with an alternative sensor, the defrost moments matched the line at the real temperature, not at the lowered reading.
     - **Predicted interval:** max(35 min, time to reach the line) + 3 min. Once at least 5 frosting intervals exist, the plan's defrost rate comes from this model. Heat and electricity per defrost still come from the recorded defrosts.
     - **Live estimate:** `sensor.wpo_next_defrost` gives the minutes to the next defrost from the current pipe temperature.
   - **Stops around a defrost:** the compressor stops before a defrost and again after it, so a defrost shows as 2 starts.
@@ -83,6 +87,8 @@ This integration fits models of the house and the heat pump to the recorder's lo
     - **Start-up profile:** restarts within 30 minutes after a defrost are left out of it.
     - **Water target:** *Soft start after a defrost restart* controls whether such a restart gets the soft-start hold.
   - **COP fit:** hours with a defrost are left out of it, so the cost isn't counted twice.
+  - **Emitter exponent:** *Model emitter exponent* is a setting, not fitted: about 1.3 for radiators (the default), 1.1 for underfloor heating and 1.0 for fancoils. Only the emitter coefficient U is fitted. A heat pump runs in a narrow flow-temperature range, so a free exponent wanders; on a radiator house it ranged from 0.94 to 1.49 between fits, and a fixed 1.3 predicted the flow temperature needed in the following week about 20 % better.
+  - **Frost zone:** the COP model's frost term (*Model COP change below +1 °C*) has full weight at and below +1 °C and fades to 0 at +7 °C. It used to fade out below −5 °C as well, which made the modelled COP rise again in frost, while the measured COP keeps falling, also in hours without a defrost.
 - **Unavailable sensors:** `sensor.wpo_health` is `ok`, `degraded` or `no plan`. It lists which sources are unavailable since when, and which parts run in a reduced mode.
   - **Weather unavailable:** the plan uses the heat pump's outdoor sensor (or the KNMI sensor), held flat. With no outdoor temperature at all there is no new plan, rather than an assumed 0 °C.
   - **Stale plan:** a plan older than *Plan counts as stale after* (60 min) no longer drives the water target. This happens when the room temperature or prices are missing.
