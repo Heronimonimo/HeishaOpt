@@ -85,6 +85,21 @@ w("  - title: Fit")
 w("    path: fit")
 w("    icon: mdi:chart-bell-curve-cumulative")
 w("    cards:")
+entities("Defrost", ["sensor.wpo_defrost_model", "sensor.wpo_net_heat_power", "switch.wpo_defrost_model",
+                    "select.wpo_heat_source"])
+w("      - type: markdown")
+w("        title: Defrost model")
+w("        content: |")
+w("          {% set m = state_attr('sensor.wpo_defrost_model', 'model') %}")
+w("          {% if m %}From {{ m.events }} defrosts: {{ m.heat_kwh }} kWh heat taken from the circuit and "
+  "{{ m.el_kwh }} kWh electricity per defrost, {{ m.dur_min }} min. Load exponent γ = {{ m.gamma }} "
+  "(defrost rate × (Q / {{ m.q_ref }} kW)^γ).")
+w("")
+w("          | Outdoor °C | Defrosts per running hour at {{ m.q_ref }} kW |")
+w("          |---|---|")
+w("          {% for b, r in m.rates.items() %}| {{ (b | int) * 2 }} … {{ (b | int) * 2 + 2 }} | {{ r }} |")
+w("          {% endfor %}{% else %}Not enough defrosts recorded yet "
+  "({{ state_attr('sensor.wpo_defrost_model', 'events_recorded') }} so far, need 6).{% endif %}")
 entities("Model mismatch (online correction)", ["sensor.wpo_model_bias", N("bias_gain"), N("bias_max"),
                                                   N("bias_window_min")])
 entities("Fit", ["sensor.wpo_fit_status", "sensor.wpo_fit_rmse", "button.wpo_fit_now", "button.wpo_apply_fit",

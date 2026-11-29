@@ -23,8 +23,10 @@ SRC_OUTLET = "outlet"
 SRC_MODEL = "model"
 SRC_FREQ = "compressor_freq"
 SRC_DEFROST = "defrost"
+SRC_INLET = "inlet"
+SRC_PUMP = "pump_flow"
 REQUIRED_SOURCES = [SRC_ROOM, SRC_OUTDOOR, SRC_WEATHER, SRC_PRICE, SRC_HEAT, SRC_ELEC, SRC_OUTLET]
-OPTIONAL_SOURCES = [SRC_WIND, SRC_IRR, SRC_DHW, SRC_MODEL, SRC_FREQ, SRC_DEFROST]
+OPTIONAL_SOURCES = [SRC_WIND, SRC_IRR, SRC_DHW, SRC_MODEL, SRC_FREQ, SRC_DEFROST, SRC_INLET, SRC_PUMP]
 
 
 @dataclass(frozen=True)
@@ -126,11 +128,13 @@ SELECTS = {  # key: (name, options, default, icon)
     "shape": ("Comfort penalty", ["linear", "quadratic", "none"], "linear", "mdi:chart-bell-curve"),
     "hp_model": ("Heat pump model (capacity table)", ["auto", "none", *sorted(TABLES)], "auto", "mdi:heat-pump"),
     "cop_source": ("COP source", ["model", "table"], "model", "mdi:chart-scatter-plot"),
+    "heat_source": ("Heat measurement for the fit", ["auto", "heishamon", "net"], "auto", "mdi:water-thermometer"),
     "start_profile": ("Start-up profile", ["learned", "linear", "off"], "learned", "mdi:chart-line-variant"),
     "fit_day": ("Fit weekday", ["mon", "tue", "wed", "thu", "fri", "sat", "sun"], "sun", "mdi:calendar-week"),
 }
 SWITCHES = {  # key: (name, default, icon)
     "price_incl": ("Price already includes tax and VAT", False, "mdi:cash-check"),
     "fit_auto_apply": ("Apply fit automatically", False, "mdi:auto-fix"),
+    "defrost_model": ("Defrost model in the plan (load-dependent)", True, "mdi:snowflake-melt"),
     "lowload": ("Low-load mode (minimum frequency, soft-start target)", True, "mdi:leaf"),
 }

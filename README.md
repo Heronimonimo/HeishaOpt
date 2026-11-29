@@ -54,6 +54,12 @@ This integration fits models of the house and the heat pump to the recorder's lo
 
   Each plan step also carries its expected `water_target`. This is the soft start from the Node-RED flow (outlet + 5 / outlet − 1.5).
 - **Low-load mode:** this is an explicit plan mode (`mode: low`). The heat pump runs at Q_min at minimum frequency, held there by the soft-start water target, with its own COP factor (*Model low-load COP factor*). That factor is learned from the steady minimum-frequency hours: measured COP divided by the COP model. You can turn the mode off with *Low-load mode*.
+- **Defrost:** during a defrost the cycle reverses and takes heat from the water circuit (and the house). Higher load frosts the coil faster, so defrosts come more often.
+  - **Net heat:** `sensor.wpo_net_heat_power` measures it as pump flow × 4.18 × (outlet − inlet), which goes negative during a defrost. With *Heat measurement for the fit* = `auto`, the fit switches to it once it has 5 days of statistics. The HeishaMon heat sensor drops negative values.
+  - **Recording:** every defrost is recorded and kept across restarts: duration, net heat taken, electricity, outdoor temperature, and the running hours and mean load since the previous defrost. Running hours per outdoor bin are also kept, including hours without a defrost.
+  - **Model:** `sensor.wpo_defrost_model` holds defrosts per running hour = r(T_out) · (Q/Q_ref)^γ, plus the heat and electricity per defrost. It needs 6 defrosts.
+  - **Plan:** every running step includes the expected defrosts at its load. They cost lost heating time, heat taken from the room and electricity. With γ > 0, high power in frost weather costs more than proportionally, so the plan spreads its output.
+  - **COP fit:** hours with a defrost are left out of it, so the cost isn't counted twice.
 - **Model mismatch:** the integration handles this in four layers:
   1. **Replanning:** every 15 minutes it plans again from the measured room temperature, so errors don't build up.
   2. **Margin:** the planning margin and the soft min/max cover short-term error.

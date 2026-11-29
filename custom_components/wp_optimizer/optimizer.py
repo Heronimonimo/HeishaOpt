@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 import math
 
 from . import hp_tables
+from .defrost import rate_per_h
 from .model import Params, cop, flow_for, qmax, qmin_at, room_step
 
 GRID_STEP = 0.05     # K
@@ -39,6 +40,7 @@ class Settings:
     cop_from_table: bool = False     # COP from the table instead of the (fitted) model
     ramp: list | None = None         # [(heat fraction, electricity fraction)] per step after a start
     lowload: bool = True             # low-load mode: Q_min at minimum frequency, own COP (soft-start target)
+    defrost: dict | None = None      # learned defrost model (defrost.fit_defrost), or None
 
 
 @dataclass
@@ -180,6 +182,11 @@ def optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool) ->
             return None
         hf, ef = factors(r) if q > 0 else (1.0, 1.0)
         qe, pe = q * hf, h[2] * ef
+        if s.defrost and q > 0:                        # expected defrosts in this step at this load
+            n = rate_per_h(s.defrost, st.t_out, q) * st.dt_h
+            lost = min(1.0, n * s.defrost["dur_min"] / 60 / st.dt_h)
+            qe = qe * (1 - lost) + n * s.defrost["heat_kwh"] / st.dt_h
+            pe = pe * (1 - lost) + n * s.defrost["el_kwh"] / st.dt_h
         t2 = room_step(p, t, qe, st.t_out, st.wind, st.irr, st.dt_h)
         return st.price * pe * st.dt_h + _comfort(s, st, t2, qe), t2, qe, (h[0], h[1], pe)
 

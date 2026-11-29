@@ -20,6 +20,8 @@ HEISHAMON_PLATFORMS = ("aquarea", "heishamon")
 # "target" / "pipe" variants do not match.
 HP_RULES: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "outlet": (("TOP6",), (r"main_outlet_temp", r"outlet_temperature", r"outlet_temp")),
+    "inlet": (("TOP5",), (r"main_inlet_temp", r"inlet_temperature", r"inlet_temp")),
+    "pump_flow": (("TOP1",), (r"pump_flow",)),
     "heat_power": (("TOP15",), (r"heat_power_production", r"heat_power_produced")),
     "elec_power": (("TOP16",), (r"heat_power_consumption", r"heat_power_consumed")),
     "dhw_power": (("TOP40",), (r"dhw_power_production", r"dhw_power_produced")),
@@ -131,7 +133,8 @@ def discover(ents: list[Ent]) -> tuple[dict[str, str], dict[str, str]]:
     src: dict[str, str] = {}
     notes: dict[str, str] = {}
     hp = find_heat_pump(ents)
-    for key in ("outlet", "heat_power", "elec_power", "dhw_power", "compressor_freq", "model", "defrost"):
+    for key in ("outlet", "inlet", "pump_flow", "heat_power", "elec_power", "dhw_power", "compressor_freq",
+                "model", "defrost"):
         if key in hp:
             eid, disabled = hp[key]
             src[key] = eid

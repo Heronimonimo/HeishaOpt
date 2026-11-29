@@ -48,6 +48,10 @@ class WpoBigSensor(WpoSensor):
     _unrecorded_attributes = frozenset({"plan", "validation", "cop_points", "qmin_points"})
 
 
+class WpoDefrostSensor(WpoSensor):
+    _unrecorded_attributes = frozenset({"last_events", "running_hours_per_bin", "model"})
+
+
 def _now_step(c) -> dict | None:
     if not c.plan or not c.plan.steps:
         return None
@@ -132,6 +136,12 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
                                                       for t, e, b in c.observer.history]}),
         WpoSensor(c, "sources", "Sources", lambda c: sum(1 for v in c.sources.values() if v), None, "mdi:link-variant",
                   lambda c: {"in_use": c.sources, "notes": c.source_notes}, state_class=None),
+        WpoSensor(c, "net_heat_power", "Net heat (flow × ΔT)", lambda c: _r(c.net_heat, 3), "kW", "mdi:water-thermometer"),
+        WpoDefrostSensor(c, "defrost_model", "Defrost model",
+                  lambda c: c.defrost_model["events"] if c.defrost_model else len(c.defrost.events), None,
+                  "mdi:snowflake-melt", lambda c: {"model": c.defrost_model, "events_recorded": len(c.defrost.events),
+                                                   "running_hours_per_bin": {k: round(v, 1) for k, v in c.defrost.exposure.items()},
+                                                   "last_events": c.defrost.events[-10:]}),
         WpoSensor(c, "plan_cost", "Plan cost", lambda c: _r(c.plan.cost), "€", "mdi:cash", _cost_attrs),
         WpoSensor(c, "plan_saving", "Plan saving vs thermostat", lambda c: _r(c.plan.baseline_cost - c.plan.cost),
                   "€", "mdi:piggy-bank"),

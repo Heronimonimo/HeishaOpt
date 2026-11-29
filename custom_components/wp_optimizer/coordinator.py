@@ -15,7 +15,9 @@ from homeassistant.helpers.event import (async_call_later, async_track_state_cha
 from homeassistant.util import dt as dt_util
 
 from .const import (FITTED_KEYS, NUM_BY_KEY, NUMBERS, PERIODS, SELECTS, SRC_HEAT, SRC_PRICE,
-                    SRC_DEFROST, SRC_FREQ, SRC_MODEL, SRC_OUTLET, SRC_ROOM, SRC_WEATHER, SWITCHES, TIMES)
+                    SRC_DEFROST, SRC_ELEC, SRC_FREQ, SRC_INLET, SRC_MODEL, SRC_OUTLET, SRC_PUMP, SRC_ROOM,
+                    SRC_WEATHER, SWITCHES, TIMES)
+from .defrost import DefrostTracker, fit_defrost, net_heat_kw
 from .discovery import resolve
 from .history import fetch_rows, fetch_rows_5min, power_factor
 from .hp_tables import lookup
@@ -72,6 +74,11 @@ class WpoCoordinator:
         self.target_info: dict = {}
         self.observer = BiasObserver()
         self._sources: dict | None = None
+        self.defrost = DefrostTracker()
+        self.defrost_model: dict | None = None
+        self.net_heat: float | None = None
+        from homeassistant.helpers.storage import Store
+        self._store = Store(hass, 1, f"wp_optimizer.{entry.entry_id}.defrost")
         self.source_notes: dict = {}
 
     # ------------------------------------------------------------ plumbing
@@ -172,7 +179,8 @@ class WpoCoordinator:
                         start_penalty=s["start_penalty"], levels=int(s["levels"]),
                         table=TABLES.get(self.table_key) if self.table_key else None,
                         cop_from_table=s["cop_source"] == "table",
-                        ramp=self.build_ramp(step), lowload=bool(s["lowload"]))
+                        ramp=self.build_ramp(step), lowload=bool(s["lowload"]),
+                        defrost=self.defrost_model if s["defrost_model"] else None)
 
     def target_settings(self) -> TargetSettings:
         s = self.settings
@@ -210,6 +218,15 @@ class WpoCoordinator:
         except (TypeError, ValueError):
             pass
         self.observer.sample(now, None if heat is None else heat * power_factor(hass, src[SRC_HEAT]), t_out_now)
+        self.net_heat = net_heat_kw(_float(hass, src.get(SRC_PUMP)), _float(hass, src.get(SRC_OUTLET)),
+                                    _float(hass, src.get(SRC_INLET)))
+        elec = _float(hass, src.get(SRC_ELEC))
+        q_live = self.net_heat if self.net_heat is not None else (
+            None if heat is None else heat * power_factor(hass, src[SRC_HEAT]))
+        if self.defrost.sample(now, self._defrost(), q_live,
+                               None if elec is None else elec * power_factor(hass, src[SRC_ELEC]),
+                               running, t_out_now):
+            self._store.async_delay_save(self.defrost.to_dict, 30)
         if running and not self._was_running:
             self._start_ts, self._soft_done_min = now, None
         if not running:
@@ -251,7 +268,7 @@ class WpoCoordinator:
         return qmin_at(p, t_out, (step or {}).get("flow") or 35.0)
 
     def start(self) -> None:
-        ids = [self.sources.get(k) for k in (SRC_FREQ, SRC_OUTLET, SRC_HEAT, SRC_DEFROST)]
+        ids = [self.sources.get(k) for k in (SRC_FREQ, SRC_OUTLET, SRC_HEAT, SRC_DEFROST, SRC_INLET, SRC_PUMP, SRC_ELEC)]
         ids = [i for i in ids if i]
         if ids:
             self._unsubs.append(async_track_state_change_event(self.hass, ids, self.update_target))
@@ -270,8 +287,14 @@ class WpoCoordinator:
         await self.async_fit(apply=False)
         await self.async_replan()
 
+    async def async_load(self) -> None:
+        self.defrost = DefrostTracker.from_dict(await self._store.async_load())
+        self.defrost_model = fit_defrost(self.defrost.events, self.defrost.exposure)
+
     async def _tick(self, _now=None) -> None:
         self.refresh_sources()
+        self.defrost_model = fit_defrost(self.defrost.events, self.defrost.exposure)
+        self._store.async_delay_save(self.defrost.to_dict, 60)
         local = dt_util.now()
         ft: dtime = self.settings["fit_time"]
         today = local.date().isoformat()
@@ -359,9 +382,19 @@ class WpoCoordinator:
     async def async_fit(self, apply: bool | None) -> None:
         """apply: True/False, or None = follow the 'Apply fit automatically' switch."""
         try:
-            rows, self.fit_missing = await fetch_rows(self.hass, self.sources, self.settings["fit_days"])
-            rows5 = await fetch_rows_5min(self.hass, self.sources)
-            fit = await self.hass.async_add_executor_job(fit_all, rows, self.params(), rows5)
+            src = dict(self.sources)
+            choice, used = self.settings["heat_source"], "heishamon"
+            if choice in ("auto", "net"):
+                net_src = {**src, SRC_HEAT: "sensor.wpo_net_heat_power"}
+                net_rows, _ = await fetch_rows(self.hass, net_src, self.settings["fit_days"])
+                enough = sum(1 for r in net_rows if r.get("q") is not None) >= 120
+                if choice == "net" or enough:
+                    src, used = net_src, "net"
+            rows, self.fit_missing = await fetch_rows(self.hass, src, self.settings["fit_days"])
+            rows5 = await fetch_rows_5min(self.hass, src)
+            dh = {int(e["ts"]) // 3600 for e in self.defrost.events}
+            fit = await self.hass.async_add_executor_job(fit_all, rows, self.params(), rows5, dh)
+            fit.message += f"; heat measured with {used}"
         except Exception as err:  # noqa: BLE001
             _LOGGER.exception("Fit failed")
             fit = FitResult(ok=False, message=f"error: {err}")

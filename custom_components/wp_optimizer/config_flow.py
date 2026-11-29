@@ -14,7 +14,7 @@ from .const import DOMAIN, NAME, OPTIONAL_SOURCES, REQUIRED_SOURCES, SRC_WEATHER
 from .discovery import resolve
 
 ORDER = ["room", "price", "weather", "outdoor", "wind", "irradiance", "heat_power", "elec_power", "dhw_power",
-         "outlet", "compressor_freq", "model", "defrost"]
+         "outlet", "inlet", "pump_flow", "compressor_freq", "model", "defrost"]
 
 
 def _schema(cur: dict[str, Any], found: dict[str, str]) -> vol.Schema:

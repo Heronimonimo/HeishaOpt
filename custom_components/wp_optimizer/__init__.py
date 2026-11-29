@@ -14,6 +14,7 @@ PLATFORMS = [Platform.NUMBER, Platform.SELECT, Platform.TIME, Platform.SWITCH, P
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     coord = WpoCoordinator(hass, entry)
     entry.runtime_data = coord
+    await coord.async_load()
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     coord.start()
     entry.async_on_unload(coord.stop)

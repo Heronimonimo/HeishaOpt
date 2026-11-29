@@ -156,7 +156,8 @@ class FitResult:
     n_starts: int = 0
 
 
-def fit_all(rows: list[dict], defaults: Params, rows5: list[dict] | None = None) -> FitResult:
+def fit_all(rows: list[dict], defaults: Params, rows5: list[dict] | None = None,
+            defrost_hours: set | None = None) -> FitResult:
     """rows: hourly dicts sorted by ts with keys
     ts, room, out, wind, irr, q (kW heat), pel (kW el), dhw (kW), flow (°C outlet),
     and optionally fmin / fmax (hourly min / max compressor frequency, Hz).
@@ -209,6 +210,8 @@ def fit_all(rows: list[dict], defaults: Params, rows5: list[dict] | None = None)
             continue
         if r["q"] < 0.3 or r["pel"] < 0.1 or (_ok(r.get("dhw")) and r["dhw"] > 0.05):
             continue
+        if defrost_hours and int(r["ts"]) // 3600 in defrost_hours:
+            continue                                 # the defrost model covers these hours
         cm = r["q"] / r["pel"]
         if not 0.8 < cm < 10:
             continue
