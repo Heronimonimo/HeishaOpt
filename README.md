@@ -84,6 +84,7 @@ This integration fits models of the house and the heat pump to the recorder's lo
     - **Start-up profile:** restarts within 30 minutes after a defrost are left out of it.
     - **Water target:** *Soft start after a defrost restart* controls whether such a restart gets the soft-start hold.
   - **COP fit:** hours with a defrost are left out of it, so the cost isn't counted twice.
+  - **Emitter exponent:** *Model emitter exponent* is a setting, not fitted: about 1.3 for radiators (the default), 1.1 for underfloor heating and 1.0 for fancoils. Only the emitter coefficient U is fitted. A heat pump runs in a narrow flow-temperature range, so a free exponent wanders; on a radiator house it ranged from 0.94 to 1.49 between fits, and a fixed 1.3 predicted the flow temperature needed in the following week about 20 % better.
   - **Frost zone:** the COP model's frost term (*Model COP change below +1 °C*) has full weight at and below +1 °C and fades to 0 at +7 °C. It used to fade out below −5 °C as well, which made the modelled COP rise again in frost, while the measured COP keeps falling, also in hours without a defrost.
 - **Unavailable sensors:** `sensor.wpo_health` is `ok`, `degraded` or `no plan`. It lists which sources are unavailable since when, and which parts run in a reduced mode.
   - **Weather unavailable:** the plan uses the heat pump's outdoor sensor (or the KNMI sensor), held flat. With no outdoor temperature at all there is no new plan, rather than an assumed 0 °C.

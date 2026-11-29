@@ -8,7 +8,7 @@ I_slow is the irradiance smoothed with a 3 h time constant (SUN_TAU_H): sun warm
 quickly, but part of that heat goes into the building mass and comes back later.
 Heat pump COP:
     COP = k·COP_carnot(T_flow, T_out) + d·defrost_zone(T_out) + m
-Emitters (underfloor / fancoils):
+Emitters (radiators, underfloor, fancoils), exponent n set (not fitted), U fitted:
     Q = U · (T_flow − T_room)^n
 Capacity: Q_max from the service-manual table (or settings). Q_min, the heat output at the
 lowest compressor frequency, is learned from hours that ran steadily at that frequency:
@@ -89,7 +89,7 @@ class Params:
     cop_defrost: float = -0.4        # COP change in the defrost zone
     cop_m: float = 0.3
     emitter_u: float = 0.35          # kW per K^n
-    emitter_n: float = 1.1
+    emitter_n: float = 1.3          # radiators ≈ 1.3, underfloor ≈ 1.1, fancoils ≈ 1.0 (set, not fitted)
     qmin: float = 1.2                # kW heat at lowest frequency, 0 °C outdoor, 35 °C flow
     qmin_out: float = 0.0            # kW per K outdoor
     qmin_flow: float = 0.0           # kW per K flow above 35 °C
@@ -282,22 +282,24 @@ def fit_all(rows: list[dict], defaults: Params, rows5: list[dict] | None = None,
                               and not (_ok(r.get("dhw")) and r["dhw"] > 0.05)
                               and 0.8 < r["q"] / r["pel"] < 10][-500:]
 
-    # ---- emitters: log Q = log U + n·log(T_flow − T_room)
+    # ---- emitters: log Q = log U + n·log(T_flow − T_room), with n fixed (the setting) and U fitted.
+    # A free n is poorly determined from the narrow flow range a heat pump runs at, and wanders
+    # (0.94–1.49 on a radiator house); a fixed n predicted the needed flow temperature better.
     Xe, ye = [], []
     for r in rows:
         if _ok(r["q"], r["flow"], r["room"]) and r["q"] >= 0.3 and r["flow"] - r["room"] > 1:
             Xe.append([math.log(r["flow"] - r["room"]), 1.0])
             ye.append(math.log(r["q"]))
-    sole = _solve_normal(Xe, ye) if len(Xe) >= 48 else None
-    if sole is None:
+    if len(Xe) < 48:
         msgs.append(f"emitters: too little data ({len(Xe)} hours)")
     else:
-        (n, lu), se, _, _ = sole
-        if not 0.9 <= n <= 1.6:
-            n = defaults.emitter_n                     # fix exponent, fit U only
-            lu = sum(yy - n * xx[0] for xx, yy in zip(Xe, ye)) / len(Xe)
-        p.emitter_n, p.emitter_u = n, math.exp(lu)
-        res.params.update(emitter_n=p.emitter_n, emitter_u=p.emitter_u)
+        n = defaults.emitter_n
+        dev = [yy - n * xx[0] for xx, yy in zip(Xe, ye)]
+        lu = sum(dev) / len(dev)
+        sd = math.sqrt(sum((v - lu) ** 2 for v in dev) / (len(dev) - 1))
+        p.emitter_u = math.exp(lu)
+        res.params.update(emitter_u=p.emitter_u)
+        res.stderr.update(emitter_u=p.emitter_u * sd / math.sqrt(len(dev)))
 
     # ---- capacity is NOT fitted: operating data shows what was asked, not what the
     # heat pump can do. Report observed hourly heat output as information only.
