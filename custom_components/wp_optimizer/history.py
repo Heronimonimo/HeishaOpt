@@ -9,11 +9,11 @@ from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
 from .const import (SRC_DEFROST, SRC_DHW, SRC_ELEC, SRC_FREQ, SRC_HEAT, SRC_INLET, SRC_IRR, SRC_OUTDOOR,
-                    SRC_FORCE, SRC_OUTLET, SRC_PUMP, SRC_ROOM, SRC_WIND)
+                    SRC_FORCE, SRC_HEATER_H, SRC_OUTLET, SRC_PUMP, SRC_ROOM, SRC_VALVE, SRC_WIND)
 
 POWER_SOURCES = {SRC_HEAT, SRC_ELEC, SRC_DHW}
 ROW_KEYS = {SRC_ROOM: "room", SRC_OUTDOOR: "out", SRC_WIND: "wind", SRC_IRR: "irr",
-            SRC_HEAT: "q", SRC_ELEC: "pel", SRC_DHW: "dhw", SRC_OUTLET: "flow", SRC_FREQ: "f", SRC_INLET: "inlet"}
+            SRC_HEAT: "q", SRC_ELEC: "pel", SRC_DHW: "dhw", SRC_OUTLET: "flow", SRC_FREQ: "f", SRC_INLET: "inlet", SRC_HEATER_H: "hh"}
 
 
 def power_factor(hass: HomeAssistant, entity_id: str) -> float:
@@ -42,13 +42,16 @@ async def _fetch(hass: HomeAssistant, sources: dict, keys, start, end, period: s
             m = r.get("mean")
             if m is not None:
                 d[name] = float(m) * f
+            if key == SRC_HEATER_H:                     # heater hours went up: the backup heater ran
+                d["heater"] = (r.get("max") is not None and r.get("min") is not None
+                               and float(r["max"]) - float(r["min"]) > 0.01)
             if key == SRC_OUTLET:                       # lowest outlet: a defrost pulls it below the inlet
                 d["flow_min"] = None if r.get("min") is None else float(r["min"])
             if key == SRC_FREQ:                         # hourly min/max tell whether it ran all period
                 d["fmin"] = None if r.get("min") is None else float(r["min"])
                 d["fmax"] = None if r.get("max") is None else float(r["max"])
     names = (list(dict.fromkeys(ROW_KEYS[k] for k in ids)) + (["fmin", "fmax"] if SRC_FREQ in ids else [])
-             + (["flow_min"] if SRC_OUTLET in ids else []))
+             + (["flow_min"] if SRC_OUTLET in ids else []) + (["heater"] if SRC_HEATER_H in ids else []))
     return [{"ts": ts, **{k: by_ts[ts].get(k) for k in names}} for ts in sorted(by_ts)], missing
 
 
@@ -74,7 +77,7 @@ async def fetch_rows_5min(hass: HomeAssistant, sources: dict) -> list[dict]:
 
 
 REPLAY_KEYS = {SRC_PUMP: "pump", SRC_OUTLET: "outlet", SRC_INLET: "inlet", SRC_ELEC: "elec_kw", SRC_FREQ: "freq",
-               SRC_HEAT: "heat_kw", SRC_DEFROST: "defrost", SRC_FORCE: "force"}
+               SRC_HEAT: "heat_kw", SRC_DEFROST: "defrost", SRC_FORCE: "force", SRC_VALVE: "valve"}
 
 
 async def fetch_state_timeline(hass: HomeAssistant, sources: dict, start: datetime, end: datetime,
@@ -98,6 +101,9 @@ async def fetch_state_timeline(hass: HomeAssistant, sources: dict, start: dateti
             f = factors.get(eid)
             for st in states:
                 v = st.state
+                if key == "valve":
+                    timeline.append((st.last_updated.timestamp(), key, v))
+                    continue
                 if f is not None:
                     try:
                         v = float(v) * f

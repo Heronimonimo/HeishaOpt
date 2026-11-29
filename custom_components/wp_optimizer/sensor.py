@@ -137,7 +137,7 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
         WpoSensor(c, "sources", "Sources", lambda c: sum(1 for v in c.sources.values() if v), None, "mdi:link-variant",
                   lambda c: {"in_use": c.sources, "notes": c.source_notes}, state_class=None),
         WpoSensor(c, "net_heat_power", "Net heat (flow × ΔT)", lambda c: _r(c.net_heat, 3), "kW", "mdi:water-thermometer",
-                  lambda c: {"sensor_offset_k": round(c.dt_offset.offset, 3),
+                  lambda c: {"hot_water_now": c.dhw_now, "sensor_offset_k": round(c.dt_offset.offset, 3),
                              "offset_learned_hours": round(c.dt_offset.hours, 1),
                              "offset_applied": c.dt_offset.hours >= 0.5}),
         WpoDefrostSensor(c, "defrost_model", "Defrost model",

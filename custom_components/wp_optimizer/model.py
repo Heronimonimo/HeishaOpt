@@ -212,6 +212,8 @@ def fit_all(rows: list[dict], defaults: Params, rows5: list[dict] | None = None,
             continue
         if defrost_hours and int(r["ts"]) // 3600 in defrost_hours:
             continue                                 # the defrost model covers these hours
+        if r.get("heater"):
+            continue                                 # backup heater ran: not heat pump COP
         cm = r["q"] / r["pel"]
         if not 0.8 < cm < 10:
             continue
@@ -313,7 +315,7 @@ def fit_qmin(rows: list[dict], p: Params | None = None, tol_hz: float = 2.0) -> 
     """Heat output at the lowest compressor frequency, from hours where the compressor ran the
     whole hour (hourly min > 0) and never went above the lowest frequency + tol_hz."""
     run = [r for r in rows if _ok(r.get("fmin"), r.get("fmax"), r["q"], r["out"], r["flow"])
-           and r["fmin"] > 0 and not (_ok(r.get("dhw")) and r["dhw"] > 0.05)]
+           and r["fmin"] > 0 and not (_ok(r.get("dhw")) and r["dhw"] > 0.05) and not r.get("heater")]
     if not run:
         return None
     f_lo = _pct([r["fmin"] for r in run], 0.02)

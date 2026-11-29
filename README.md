@@ -63,7 +63,9 @@ This integration fits models of the house and the heat pump to the recorder's lo
     - **Combining:** with 20 or more exact defrosts the exact model is used. Otherwise the hourly rates are used, with the per-defrost heat and electricity from whatever defrosts were recorded. If none were recorded yet, assumed values are used and marked as such.
   - **Model:** `sensor.wpo_defrost_model` holds defrosts per running hour = r(T_out) · (Q/Q_ref)^γ, plus the heat and electricity per defrost. It needs 6 defrosts.
   - **Plan:** every running step includes the expected defrosts at its load. They cost lost heating time, heat taken from the room and electricity. With γ > 0, high power in frost weather costs more than proportionally, so the plan spreads its output.
-  - **Forced defrosts:** the force-defrost switch is found automatically (or set as a source). A defrost that starts within 5 minutes of the switch being on is marked forced, both live and in replayed history.
+  - **Defrost state:** this is the HeishaMon switch *Aquarea Defrost routine* (SET12). Its state is `main/Defrosting_State`, so it is on during every defrost, and its command is `SetForceDefrost`.
+  - **Forced defrosts:** a defrost counts as forced when `turn_on`/`toggle` was *called* on that switch (by you, Node-RED or an automation) in the 5 minutes before it started. A separate force control can still be set as a source.
+  - **Hot water and the backup heater:** while the 3-way valve is on *Tank*, flow × ΔT goes into the tank. So the house net heat is 0 then, and defrosts during hot water don't count as house cost. Hours in which the room backup heater ran (its operating hours went up) are left out of the COP and Q_min fits.
     - **Rate:** forced defrosts don't set the defrost rate. Frost builds up and every defrost resets it, so the rate per outdoor band is 1 / mean running time of the intervals ending in a natural defrost, normalised to Q_ref. Intervals cut short by a forced defrost are left out.
     - **Cost:** forced defrosts do count for the cost per defrost.
     - **Hourly statistics:** they can't tell forced from natural.

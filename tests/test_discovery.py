@@ -51,4 +51,14 @@ for name, hp, want in [
 # without KNMI temperature the heat pump's outdoor sensor is used
 src, _ = D.discover([e for e in common if "temperatuur" not in e.entity_id] + new)
 assert src["outdoor"] == "sensor.panasonic_heat_pump_main_outside_temp"
+# current integration: defrost state is the "Defrost routine" switch (SET12 = main/Defrosting_State)
+cur = [E("switch.aquarea_defrost_routine", "aquarea", "entry-SET12"), E("switch.aquarea_main_power", "aquarea", "entry-SET1"),
+       E("sensor.aquarea_3_way_valve", "aquarea", "entry-TOP20"),
+       E("sensor.aquarea_electric_heater_operating_time_for_room", "aquarea", "entry-TOP90"),
+       E("sensor.aquarea_defrost_temperature", "aquarea", "entry-TOP52")]
+src, notes = D.discover(common + cur)
+assert src["defrost"] == "switch.aquarea_defrost_routine", src.get("defrost")
+assert src["three_way_valve"] == "sensor.aquarea_3_way_valve" and "force_defrost" not in src
+assert src["heater_hours"] == "sensor.aquarea_electric_heater_operating_time_for_room"
+print("current ids:", src["defrost"], "|", src["three_way_valve"], "|", src["heater_hours"])
 print("discovery tests ok")

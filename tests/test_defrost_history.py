@@ -70,4 +70,12 @@ expected = sum(max(0, 3.0 - q) for q in [0.0, 0.0, 0.0, 0.0, 0.5, 1.0, 1.5, 2.0,
 print(f"defrost with stops: dur {ev['dur_min']} min, heat {ev['heat_kwh']} kWh, recovery shortfall (stop before + restart after) "
       f"{ev['recovery_kwh']} kWh (expected {expected:.3f})")
 assert abs(ev["recovery_kwh"] - expected) < 0.02 and abs(ev["dur_min"] - 6) < 0.1
+# a defrost during hot water (3-way valve on Tank) takes heat from the tank, not the house
+tr = D.DefrostTracker()
+seq = [(False, 3.0, False)] * 60 + [(True, -5.0, False)] * 6 + [(False, 3.0, False)] * 60 + [(True, -9.0, True)] * 6 + [(False, 3.0, False)] * 30
+for i, (dfr, q, dhw) in enumerate(seq * 4):
+    tr.sample(i * 60.0, dfr, q, 0.8, True, 1.0, False, dhw)
+mm = D.fit_defrost(tr.events, {"0": 20.0}, min_events=4)
+assert sum(1 for e in tr.events if e["dhw"]) == 4 and abs(mm["heat_kwh"] + 0.5) < 0.01, mm["heat_kwh"]
+print(f"hot-water defrosts kept out of the house cost: heat per defrost {mm['heat_kwh']} kWh (room defrosts only)")
 print("defrost history tests ok")

@@ -28,8 +28,11 @@ HP_RULES: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "compressor_freq": (("TOP8",), (r"compressor_freq", r"compressor_frequency")),
     "outdoor_hp": (("TOP14",), (r"outside_temp", r"outdoor_ambient", r"outdoor_ambient_temperature")),
     "model": (("TOP92",), (r"heat_pump_model",)),
-    "defrost": (("TOP26",), (r"defrosting_state", r"defrost_state")),
-    "force_defrost": ((), (r"force_defrost", r"forced_defrost", r"defrost_force", r"defrost")),
+    # "Aquarea Defrost routine" is a switch whose state IS main/Defrosting_State (TOP26) and whose
+    # command is SetForceDefrost; older versions exposed the state as a sensor.
+    "defrost": (("TOP26", "SET12"), (r"defrosting_state", r"defrost_state", r"defrost_routine")),
+    "three_way_valve": (("TOP20",), (r"threeway_valve_state", r"three_way_valve", r"3_way_valve")),
+    "heater_hours": (("TOP90",), (r"room_heater_operations_hours", r"electric_heater_operating_time_for_room")),
 }
 EXCLUDE = re.compile(r"(target|pipe|_total|request|setpoint|_max|_min)")
 
@@ -53,7 +56,7 @@ def find_heat_pump(ents: list[Ent]) -> dict[str, tuple[str, bool]]:
     hp = [e for e in ents if e.platform in HEISHAMON_PLATFORMS]
     out: dict[str, tuple[str, bool]] = {}
     for key, (tops, pats) in HP_RULES.items():
-        domain = {"defrost": ("sensor", "binary_sensor"), "force_defrost": ("switch", "button")}.get(key, ("sensor",))
+        domain = {"defrost": ("switch", "sensor", "binary_sensor")}.get(key, ("sensor",))
         cands = [e for e in hp if e.entity_id.split(".")[0] in domain]
         hit = next((e for e in cands for t in tops if e.unique_id.endswith(f"-{t}")), None)
         if hit is None:
@@ -135,7 +138,7 @@ def discover(ents: list[Ent]) -> tuple[dict[str, str], dict[str, str]]:
     notes: dict[str, str] = {}
     hp = find_heat_pump(ents)
     for key in ("outlet", "inlet", "pump_flow", "heat_power", "elec_power", "dhw_power", "compressor_freq",
-                "model", "defrost", "force_defrost"):
+                "model", "defrost", "three_way_valve", "heater_hours"):
         if key in hp:
             eid, disabled = hp[key]
             src[key] = eid

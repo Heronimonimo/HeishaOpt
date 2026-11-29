@@ -76,7 +76,7 @@ class DefrostTracker:
         self._since = {"run_h": 0.0, "q_h": 0.0, "t_h": 0.0, "complete": complete}
 
     def sample(self, ts: float, defrost: bool, q_net: float | None, pel: float | None,
-               running: bool, t_out: float | None, forced: bool = False) -> dict | None:
+               running: bool, t_out: float | None, forced: bool = False, dhw: bool = False) -> dict | None:
         """Feed live values; returns a finished defrost event when one just ended.
         forced: the force-defrost switch is on (a defrost starting within 5 min counts as forced)."""
         done = None
@@ -124,7 +124,8 @@ class DefrostTracker:
                             "t_run": s["t_h"] / s["run_h"] if s["run_h"] > 0 else t_out,
                             "complete": s["complete"],
                             "pre_kwh": self._pre["kwh"] if self._pre and ts - self._pre["t0"] <= 600 else 0.0,
-                            "forced": self._forced_at is not None and ts - self._forced_at <= 300}
+                            "forced": self._forced_at is not None and ts - self._forced_at <= 300,
+                            "dhw": dhw}
                 self._pre = None
             elif d0 and not defrost and self._ev is not None:   # defrost ends
                 ev = self._ev
@@ -135,7 +136,7 @@ class DefrostTracker:
                             "t_out": round(ev["t_sum"] / ev["dur_h"], 1) if ev["dur_h"] > 0 and ev["t_sum"] else ev["t_run"],
                             "run_h": round(ev["run_h"], 3), "q_mean": None if ev["q_mean"] is None else round(ev["q_mean"], 3),
                             "t_run": None if ev["t_run"] is None else round(ev["t_run"], 1),
-                            "complete": ev["complete"], "forced": ev["forced"]}
+                            "complete": ev["complete"], "forced": ev["forced"], "dhw": ev["dhw"]}
                     self.events = (self.events + [done])[-1000:]
                     if ev["q_mean"] and ev["q_mean"] > 0.3:     # measure the restart for 15 minutes
                         done["recovery_kwh"] = round(ev.get("pre_kwh", 0.0), 3)
@@ -211,9 +212,10 @@ def fit_defrost(events: list[dict], exposure: dict, min_events: int = 6) -> dict
         rates[b] = len(es) / hours / corr
     if not rates:
         return None
-    heat = _median([e["heat_kwh"] for e in ev_all])              # cost per defrost: forced ones count too
-    el = _median([e["el_kwh"] for e in ev_all])
-    rec = [e["recovery_kwh"] for e in ev_all if e.get("recovery_kwh") is not None]
+    room = [e for e in ev_all if not e.get("dhw")] or ev_all      # cost to the house: not during hot water
+    heat = _median([e["heat_kwh"] for e in room])                # forced ones count too
+    el = _median([e["el_kwh"] for e in room])
+    rec = [e["recovery_kwh"] for e in room if e.get("recovery_kwh") is not None]
     return {"q_ref": round(q_ref, 3), "gamma": round(gamma, 3),
             "rates": {str(b): round(r, 4) for b, r in sorted(rates.items())},
             "heat_kwh": round(heat, 3), "el_kwh": round(el, 3),
@@ -274,6 +276,8 @@ def replay(timeline: list[tuple[float, str, object]], until: float | None = None
             break
         if key == "defrost":
             cur[key] = is_defrost_state(value)
+        elif key == "valve":
+            cur[key] = value
         elif key == "force":
             cur[key] = str(value).lower() in ("on", "true", "1") or (key == "force" and _is_press(value, ts, cur))
         else:
@@ -284,7 +288,7 @@ def replay(timeline: list[tuple[float, str, object]], until: float | None = None
         if q is None:
             q = heat
         tr.sample(ts, bool(cur.get("defrost")), q, cur.get("elec_kw"), running, cur.get("t_out"),
-                  bool(cur.get("force")))
+                  bool(cur.get("force")), str(cur.get("valve", "")).lower() == "tank")
     return tr
 
 

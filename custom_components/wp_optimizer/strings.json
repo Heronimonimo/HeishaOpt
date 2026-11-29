@@ -17,10 +17,12 @@
           "outlet": "Outlet (flow) temperature (auto: HeishaMon)",
           "model": "Heat pump model sensor from HeishaMon (optional, selects the capacity table)",
           "compressor_freq": "Compressor frequency (optional; for minimum output and start-up profile)",
-          "defrost": "Defrost state (optional; the water target is left alone during defrost)",
+          "defrost": "Defrost state (auto: HeishaMon 'Defrost routine' switch, which is on during every defrost)",
           "inlet": "Inlet (return) temperature (auto: HeishaMon)",
           "pump_flow": "Pump flow in L/min (auto: HeishaMon)",
-          "force_defrost": "Force defrost switch (optional; forced defrosts are kept out of the defrost-rate model)"
+          "force_defrost": "Separate force-defrost control (optional; normally empty: turning the Defrost routine switch on is recognised as a forced defrost)",
+          "three_way_valve": "3-way valve Room/Tank (auto: HeishaMon; hot-water heat is not counted as house heat)",
+          "heater_hours": "Room backup heater operating hours (auto: HeishaMon; heater hours are left out of the COP fit)"
         }
       }
     },
@@ -48,10 +50,12 @@
           "outlet": "Outlet (flow) temperature (auto: HeishaMon)",
           "model": "Heat pump model sensor from HeishaMon (optional, selects the capacity table)",
           "compressor_freq": "Compressor frequency (optional; for minimum output and start-up profile)",
-          "defrost": "Defrost state (optional; the water target is left alone during defrost)",
+          "defrost": "Defrost state (auto: HeishaMon 'Defrost routine' switch, which is on during every defrost)",
           "inlet": "Inlet (return) temperature (auto: HeishaMon)",
           "pump_flow": "Pump flow in L/min (auto: HeishaMon)",
-          "force_defrost": "Force defrost switch (optional; forced defrosts are kept out of the defrost-rate model)"
+          "force_defrost": "Separate force-defrost control (optional; normally empty: turning the Defrost routine switch on is recognised as a forced defrost)",
+          "three_way_valve": "3-way valve Room/Tank (auto: HeishaMon; hot-water heat is not counted as house heat)",
+          "heater_hours": "Room backup heater operating hours (auto: HeishaMon; heater hours are left out of the COP fit)"
         },
         "description": "Sensors are found automatically from HeishaMon, KNMI and your price integration. Leave a field empty to keep using the automatic choice, or pick another entity.\n\nFound:\n{found}"
       }

@@ -15,7 +15,7 @@ from homeassistant.helpers.event import (async_call_later, async_track_state_cha
 from homeassistant.util import dt as dt_util
 
 from .const import (FITTED_KEYS, NUM_BY_KEY, NUMBERS, PERIODS, SELECTS, SRC_HEAT, SRC_PRICE,
-                    SRC_DEFROST, SRC_ELEC, SRC_FORCE, SRC_FREQ, SRC_INLET, SRC_MODEL, SRC_OUTLET, SRC_PUMP, SRC_ROOM,
+                    SRC_DEFROST, SRC_ELEC, SRC_FORCE, SRC_FREQ, SRC_INLET, SRC_MODEL, SRC_OUTLET, SRC_PUMP, SRC_ROOM, SRC_VALVE,
                     SRC_WEATHER, SWITCHES, TIMES)
 from .defrost import (DefrostTracker, DeltaTOffset, combine, defrost_hours, fit_defrost, fit_defrost_hourly,
                       net_heat_kw, replay)
@@ -83,6 +83,8 @@ class WpoCoordinator:
         self.defrost_hourly: dict | None = None
         self.net_heat: float | None = None
         self.dt_offset = DeltaTOffset()
+        self._force_call_ts: float | None = None
+        self.dhw_now = False
         from homeassistant.helpers.storage import Store
         self._store = Store(hass, 1, f"wp_optimizer.{entry.entry_id}.defrost")
         self.source_notes: dict = {}
@@ -200,7 +202,22 @@ class WpoCoordinator:
         mf = self.fit.min_freq if self.fit else None
         return mf if mf is not None and math.isfinite(mf) else None
 
+    @callback
+    def _on_call_service(self, event) -> None:
+        data = event.data
+        if data.get("service") not in ("turn_on", "toggle", "press"):
+            return
+        ids = (data.get("service_data") or {}).get("entity_id") or []
+        ids = [ids] if isinstance(ids, str) else list(ids)
+        targets = {self.sources.get(SRC_DEFROST), self.sources.get(SRC_FORCE)} - {None}
+        if targets & set(ids):
+            self._force_call_ts = _time.time()
+
     def _forced(self) -> bool:
+        if self._force_call_ts is not None and _time.time() - self._force_call_ts <= 300:
+            return True
+        if self.sources.get(SRC_FORCE) == self.sources.get(SRC_DEFROST):
+            return False                              # the same switch: its state is the defrost itself
         st = self.hass.states.get(self.sources.get(SRC_FORCE) or "")
         if st is None:
             return False
@@ -238,13 +255,16 @@ class WpoCoordinator:
         pump, t_o, t_i = _float(hass, src.get(SRC_PUMP)), _float(hass, src.get(SRC_OUTLET)), _float(hass, src.get(SRC_INLET))
         dfr = self._defrost()
         self.dt_offset.sample(now, pump, t_o, t_i, running, dfr)
-        self.net_heat = net_heat_kw(pump, t_o, t_i, self.dt_offset.offset if self.dt_offset.hours >= 0.5 else 0.0)
+        total = net_heat_kw(pump, t_o, t_i, self.dt_offset.offset if self.dt_offset.hours >= 0.5 else 0.0)
+        vst = hass.states.get(src.get(SRC_VALVE) or "")
+        self.dhw_now = vst is not None and str(vst.state).lower() == "tank"
+        self.net_heat = None if total is None else (0.0 if self.dhw_now else total)   # heat into the house
         elec = _float(hass, src.get(SRC_ELEC))
-        q_live = self.net_heat if self.net_heat is not None else (
+        q_live = total if total is not None else (
             None if heat is None else heat * power_factor(hass, src[SRC_HEAT]))
         if self.defrost.sample(now, dfr, q_live,
                                None if elec is None else elec * power_factor(hass, src[SRC_ELEC]),
-                               running, t_out_now, self._forced()):
+                               running, t_out_now, self._forced(), self.dhw_now):
             self._store.async_delay_save(self._stored, 30)
         dfr_now = self._defrost()
         if self._was_defrost and not dfr_now:
@@ -295,11 +315,12 @@ class WpoCoordinator:
 
     def start(self) -> None:
         ids = [self.sources.get(k) for k in (SRC_FREQ, SRC_OUTLET, SRC_HEAT, SRC_DEFROST, SRC_INLET, SRC_PUMP, SRC_ELEC,
-                                             SRC_FORCE)]
+                                             SRC_FORCE, SRC_VALVE)]
         ids = [i for i in ids if i]
         if ids:
             self._unsubs.append(async_track_state_change_event(self.hass, ids, self.update_target))
         self._unsubs.append(async_track_time_interval(self.hass, self._tick, TICK))
+        self._unsubs.append(self.hass.bus.async_listen("call_service", self._on_call_service))
         self._unsubs.append(async_call_later(self.hass, 60, self._first))
 
     @callback
