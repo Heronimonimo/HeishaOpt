@@ -161,10 +161,16 @@ def fill_irr_slow(steps: list, start: float | None) -> float | None:
 
 
 def build_steps(now: datetime, s: dict, prices, fc, current: tuple, tz: tzinfo, periods: list[str]):
-    """Steps from now (floored to the step size) up to the horizon or the last known price."""
+    """Steps from now (floored to the step size) up to the horizon, the last known price, or
+    the end of the hourly forecast, whichever comes first. Past the forecast the weather would
+    have to be invented (holding the last hour puts midday sun into the night), so the plan stops
+    there; with no forecast at all the current weather is held (a reported fallback)."""
     step_s = int(s["step_min"]) * 60
     t0 = math.floor(now.timestamp() / step_s) * step_s
     end = t0 + s["horizon_h"] * 3600
+    known = [x[0] for x in fc or [] if x[1] is not None]
+    if known:
+        end = min(end, max(known) + 3600)          # each forecast point covers its hour
     steps = []
     t = t0
     while t < end:
