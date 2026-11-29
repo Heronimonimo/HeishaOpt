@@ -163,6 +163,11 @@ def discover(ents: list[Ent]) -> tuple[dict[str, str], dict[str, str]]:
             if not k[1]:
                 src[key] = k[0]
             notes[key] = f"KNMI: {k[0]}" + (" (disabled: enable it in HA)" if k[1] else "")
+    s0 = [e.entity_id for e in ents if e.platform in HEISHAMON_PLATFORMS and re.search(r"(^|_)s0(_|$)", _object_id(e.entity_id))
+          and not e.disabled]
+    if s0:
+        notes["s0_meters"] = ("S0 meters found (more precise; set one as power consumption if it measures the "
+                              "heat pump): " + ", ".join(sorted(s0)))
     p = find_price(ents)
     if p:
         src["price"], notes["price"] = p, f"price list found in {p}"

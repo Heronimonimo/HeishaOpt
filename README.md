@@ -11,6 +11,10 @@ This integration fits models of the house and the heat pump to the recorder's lo
    - **Price:** a price sensor that carries a price list (Nord Pool).
    - **Room:** an average indoor temperature, if there's an obvious one.
 
+   **S0 meters:** *power consumption* (and *heat output*) can be a power sensor (W/kW) or an energy meter (Wh/kWh), such as a HeishaMon S0 pulse counter on a real kWh meter. That is far more precise than the heat pump's own estimate, which comes in steps of about 200 W.
+   - **How an energy meter is used:** the fit uses its hourly change, and live power is computed from successive readings.
+   - **Which sensor to pick:** the setup form lists the S0 sensors it finds, but doesn't choose one. Use the *Watt* sensor or the cumulative *WattHourTotal*.
+   - **Hot water:** an S0 meter measures everything behind it, hot water included. Hot-water hours are already left out of the fits.
    Leave a field empty to keep the automatic choice. Auto choices are refreshed every 5 minutes, and `sensor.wpo_sources` shows which entity each source uses and how it was found. Disabled entities are named there so you can enable them. The fields, if you set them by hand:
    - **Room:** the comfort reference, e.g. `sensor.average_indoor_temperature`.
    - **Outdoor (history):** must have long-term statistics.

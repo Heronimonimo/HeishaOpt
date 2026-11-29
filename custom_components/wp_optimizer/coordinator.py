@@ -22,7 +22,8 @@ from .defrost import (DefrostTracker, DeltaTOffset, combine, defrost_hours, fit_
                       net_heat_kw, replay)
 from .discovery import resolve
 from .frost import IntervalRecorder, fit_frost, minutes_to_next, replay_intervals
-from .history import fetch_rows, fetch_rows_5min, fetch_state_timeline, power_factor
+from .history import fetch_rows, fetch_rows_5min, fetch_state_timeline, power_factor, source_kind
+from .power import EnergyRate
 from .hp_tables import lookup
 from .hp_tables_data import TABLES
 from .inputs import WIND_TO_KMH, build_steps, parse_forecast, parse_prices
@@ -90,6 +91,7 @@ class WpoCoordinator:
         self.net_heat: float | None = None
         self.dt_offset = DeltaTOffset()
         self._force_call_ts: float | None = None
+        self._meters: dict[str, EnergyRate] = {}
         self.dhw_now = False
         from homeassistant.helpers.storage import Store
         self._store = Store(hass, 1, f"wp_optimizer.{entry.entry_id}.defrost")
@@ -240,16 +242,28 @@ class WpoCoordinator:
             return False
         return str(st.state).lower() not in ("off", "inactive", "false", "0", "unknown", "unavailable", "none", "")
 
+    def _kw(self, key: str) -> float | None:
+        """Live kW of a power source: a W/kW sensor, or the rate of a Wh/kWh meter (S0)."""
+        eid = self.sources.get(key)
+        v = _float(self.hass, eid)
+        if v is None:
+            return None
+        kind, f = source_kind(self.hass, eid)
+        if kind == "power":
+            return v * f
+        rate = self._meters.setdefault(eid, EnergyRate())
+        return rate.update(_time.time(), v * f)
+
     @callback
     def update_target(self, _event=None) -> None:
         """Recompute the water target from the current plan step and the live heat pump state."""
         src, hass = self.sources, self.hass
         freq = _float(hass, src.get(SRC_FREQ))
-        heat = _float(hass, src.get(SRC_HEAT))
+        heat = self._kw(SRC_HEAT)
         if freq is not None:
             running = freq > 1
         else:
-            running = heat is not None and heat * power_factor(hass, src[SRC_HEAT]) > 0.2
+            running = heat is not None and heat > 0.2
         now = _time.time()
         wst = hass.states.get(src.get(SRC_WEATHER) or "")
         t_out_now = None
@@ -257,7 +271,7 @@ class WpoCoordinator:
             t_out_now = float(wst.attributes.get("temperature")) if wst else None
         except (TypeError, ValueError):
             pass
-        self.observer.sample(now, None if heat is None else heat * power_factor(hass, src[SRC_HEAT]), t_out_now)
+        self.observer.sample(now, heat, t_out_now)
         pump, t_o, t_i = _float(hass, src.get(SRC_PUMP)), _float(hass, src.get(SRC_OUTLET)), _float(hass, src.get(SRC_INLET))
         dfr = self._defrost()
         self.dt_offset.sample(now, pump, t_o, t_i, running, dfr)
@@ -265,9 +279,8 @@ class WpoCoordinator:
         vst = hass.states.get(src.get(SRC_VALVE) or "")
         self.dhw_now = vst is not None and str(vst.state).lower() == "tank"
         self.net_heat = None if total is None else (0.0 if self.dhw_now else total)   # heat into the house
-        elec = _float(hass, src.get(SRC_ELEC))
-        q_live = total if total is not None else (
-            None if heat is None else heat * power_factor(hass, src[SRC_HEAT]))
+        elec = self._kw(SRC_ELEC)
+        q_live = total if total is not None else heat
         pipe = _float(hass, src.get(SRC_PIPE))
         t_hp = _float(hass, src.get(SRC_OUT_HP))
         t_frost = t_hp if t_hp is not None else t_out_now
@@ -276,7 +289,7 @@ class WpoCoordinator:
         self.next_defrost_min = minutes_to_next(self.frost_model, pipe, t_frost, q_live if running else None,
                                                 since_def)
         if self.defrost.sample(now, dfr, q_live,
-                               None if elec is None else elec * power_factor(hass, src[SRC_ELEC]),
+                               elec,
                                running, t_out_now, self._forced(), self.dhw_now):
             self._store.async_delay_save(self._stored, 30)
         dfr_now = self._defrost()
@@ -425,8 +438,8 @@ class WpoCoordinator:
         if room is None:
             self.plan_message = f"room temperature unavailable ({src.get(SRC_ROOM)})"
             return
-        heat = _float(hass, src.get(SRC_HEAT))
-        on0 = heat is not None and heat * power_factor(hass, src[SRC_HEAT]) > 0.2
+        heat = self._kw(SRC_HEAT)
+        on0 = heat is not None and heat > 0.2
 
         wid = src[SRC_WEATHER]
         try:

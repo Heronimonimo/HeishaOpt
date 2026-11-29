@@ -38,7 +38,10 @@ def _schema(cur: dict[str, Any], found: dict[str, str]) -> vol.Schema:
 
 
 def _summary(notes: dict[str, str]) -> str:
-    return "\n".join(f"- {k}: {notes[k]}" for k in ORDER if k in notes)
+    lines = [f"- {k}: {notes[k]}" for k in ORDER if k in notes]
+    if "s0_meters" in notes:
+        lines.append(f"- {notes['s0_meters']}")
+    return "\n".join(lines)
 
 
 def _check(hass, user_input: dict) -> tuple[dict, dict, list[str]]:

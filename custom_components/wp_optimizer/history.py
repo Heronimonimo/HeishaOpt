@@ -8,6 +8,8 @@ from homeassistant.components.recorder.statistics import statistics_during_perio
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
+from .power import readings_to_power, unit_kind
+
 from .const import (SRC_DEFROST, SRC_DHW, SRC_ELEC, SRC_FREQ, SRC_HEAT, SRC_INLET, SRC_IRR, SRC_OUTDOOR,
                     SRC_FORCE, SRC_HEATER_H, SRC_OUT_HP, SRC_OUTLET, SRC_PIPE, SRC_PUMP, SRC_ROOM, SRC_VALVE,
                     SRC_WIND)
@@ -17,29 +19,40 @@ ROW_KEYS = {SRC_ROOM: "room", SRC_OUTDOOR: "out", SRC_WIND: "wind", SRC_IRR: "ir
             SRC_HEAT: "q", SRC_ELEC: "pel", SRC_DHW: "dhw", SRC_OUTLET: "flow", SRC_FREQ: "f", SRC_INLET: "inlet", SRC_HEATER_H: "hh"}
 
 
-def power_factor(hass: HomeAssistant, entity_id: str) -> float:
-    """Factor to kW from the sensor's unit (W → 0.001)."""
+def source_kind(hass: HomeAssistant, entity_id: str) -> tuple[str, float]:
+    """('power', factor to kW) for W/kW sensors, ('energy', factor to kWh) for Wh/kWh meters (S0)."""
     st = hass.states.get(entity_id)
-    unit = (st.attributes.get("unit_of_measurement") if st else None) or "W"
-    return {"W": 0.001, "kW": 1.0, "MW": 1000.0}.get(unit, 0.001)
+    return unit_kind(st.attributes.get("unit_of_measurement") if st else None)
+
+
+def power_factor(hass: HomeAssistant, entity_id: str) -> float:
+    """Factor to kW for a power sensor (W → 0.001)."""
+    kind, f = source_kind(hass, entity_id)
+    return f if kind == "power" else 0.001
 
 
 async def _fetch(hass: HomeAssistant, sources: dict, keys, start, end, period: str) -> tuple[list[dict], list[str]]:
     ids = {k: v for k, v in sources.items() if v and k in keys}
     stats = await get_instance(hass).async_add_executor_job(
-        statistics_during_period, hass, start, end, set(ids.values()), period, None, {"mean", "min", "max"})
+        statistics_during_period, hass, start, end, set(ids.values()), period, None, {"mean", "min", "max", "change"})
+    period_h = {"5minute": 1 / 12, "hour": 1.0, "day": 24.0}.get(period, 1.0)
     by_ts: dict[int, dict] = {}
     missing = []
     for key, eid in ids.items():
         rows = stats.get(eid) or []
         if not rows:
             missing.append(eid)
-        f = power_factor(hass, eid) if key in POWER_SOURCES else 1.0
+        kind, f = source_kind(hass, eid) if key in POWER_SOURCES else ("power", 1.0)
         name = ROW_KEYS[key]
         for r in rows:
             ts = r.get("start")
             ts = ts.timestamp() if isinstance(ts, datetime) else float(ts)
             d = by_ts.setdefault(int(ts), {})
+            if kind == "energy":                        # S0 / energy meter: change per period → kW
+                ch = r.get("change")
+                if ch is not None and float(ch) >= 0:
+                    d[name] = float(ch) * f / period_h
+                continue
             m = r.get("mean")
             if m is not None:
                 d[name] = float(m) * f
@@ -91,7 +104,9 @@ async def fetch_state_timeline(hass: HomeAssistant, sources: dict, start: dateti
     ids = {v: k for k, v in sources.items() if v and k in REPLAY_KEYS}
     if not ids:
         return []
-    factors = {eid: power_factor(hass, eid) for eid, k in ids.items() if k in (SRC_ELEC, SRC_HEAT)}
+    kinds = {eid: source_kind(hass, eid) for eid, k in ids.items() if k in (SRC_ELEC, SRC_HEAT)}
+    factors = {eid: f for eid, (kind, f) in kinds.items() if kind == "power"}
+    meters = {eid: f for eid, (kind, f) in kinds.items() if kind == "energy"}
     timeline: list[tuple[float, str, object]] = []
     day = start
     while day < end:                                   # one day at a time keeps memory bounded
@@ -101,6 +116,15 @@ async def fetch_state_timeline(hass: HomeAssistant, sources: dict, start: dateti
         for eid, states in (hist or {}).items():
             key = REPLAY_KEYS[ids[eid]]
             f = factors.get(eid)
+            if eid in meters:                          # meter readings → power
+                pts = []
+                for st in states:
+                    try:
+                        pts.append((st.last_updated.timestamp(), float(st.state) * meters[eid]))
+                    except (TypeError, ValueError):
+                        pass
+                timeline += [(t, key, kw) for t, kw in readings_to_power(pts)]
+                continue
             for st in states:
                 v = st.state
                 if key == "valve":
