@@ -166,8 +166,8 @@ def discover(ents: list[Ent]) -> tuple[dict[str, str], dict[str, str]]:
     s0 = [e.entity_id for e in ents if e.platform in HEISHAMON_PLATFORMS and re.search(r"(^|_)s0(_|$)", _object_id(e.entity_id))
           and not e.disabled]
     if s0:
-        notes["s0_meters"] = ("S0 meters found (more precise; set one as power consumption if it measures the "
-                              "heat pump): " + ", ".join(sorted(s0)))
+        notes["s0_meters"] = ("S0 electricity meters found (only for power consumption; set the one that "
+                              "measures the heat pump): " + ", ".join(sorted(s0)))
     p = find_price(ents)
     if p:
         src["price"], notes["price"] = p, f"price list found in {p}"
