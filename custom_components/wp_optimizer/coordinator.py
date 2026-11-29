@@ -17,7 +17,7 @@ from homeassistant.util import dt as dt_util
 from .const import (FITTED_KEYS, NUM_BY_KEY, NUMBERS, PERIODS, SELECTS, SRC_HEAT, SRC_PRICE,
                     SRC_DEFROST, SRC_ELEC, SRC_FREQ, SRC_INLET, SRC_MODEL, SRC_OUTLET, SRC_PUMP, SRC_ROOM,
                     SRC_WEATHER, SWITCHES, TIMES)
-from .defrost import DefrostTracker, fit_defrost, net_heat_kw
+from .defrost import DefrostTracker, DeltaTOffset, fit_defrost, net_heat_kw
 from .discovery import resolve
 from .history import fetch_rows, fetch_rows_5min, power_factor
 from .hp_tables import lookup
@@ -77,6 +77,7 @@ class WpoCoordinator:
         self.defrost = DefrostTracker()
         self.defrost_model: dict | None = None
         self.net_heat: float | None = None
+        self.dt_offset = DeltaTOffset()
         from homeassistant.helpers.storage import Store
         self._store = Store(hass, 1, f"wp_optimizer.{entry.entry_id}.defrost")
         self.source_notes: dict = {}
@@ -218,15 +219,17 @@ class WpoCoordinator:
         except (TypeError, ValueError):
             pass
         self.observer.sample(now, None if heat is None else heat * power_factor(hass, src[SRC_HEAT]), t_out_now)
-        self.net_heat = net_heat_kw(_float(hass, src.get(SRC_PUMP)), _float(hass, src.get(SRC_OUTLET)),
-                                    _float(hass, src.get(SRC_INLET)))
+        pump, t_o, t_i = _float(hass, src.get(SRC_PUMP)), _float(hass, src.get(SRC_OUTLET)), _float(hass, src.get(SRC_INLET))
+        dfr = self._defrost()
+        self.dt_offset.sample(now, pump, t_o, t_i, running, dfr)
+        self.net_heat = net_heat_kw(pump, t_o, t_i, self.dt_offset.offset if self.dt_offset.hours >= 0.5 else 0.0)
         elec = _float(hass, src.get(SRC_ELEC))
         q_live = self.net_heat if self.net_heat is not None else (
             None if heat is None else heat * power_factor(hass, src[SRC_HEAT]))
-        if self.defrost.sample(now, self._defrost(), q_live,
+        if self.defrost.sample(now, dfr, q_live,
                                None if elec is None else elec * power_factor(hass, src[SRC_ELEC]),
                                running, t_out_now):
-            self._store.async_delay_save(self.defrost.to_dict, 30)
+            self._store.async_delay_save(self._stored, 30)
         if running and not self._was_running:
             self._start_ts, self._soft_done_min = now, None
         if not running:
@@ -287,14 +290,20 @@ class WpoCoordinator:
         await self.async_fit(apply=False)
         await self.async_replan()
 
+    def _stored(self) -> dict:
+        return {**self.defrost.to_dict(), "dt_offset": self.dt_offset.offset, "dt_offset_hours": self.dt_offset.hours}
+
     async def async_load(self) -> None:
-        self.defrost = DefrostTracker.from_dict(await self._store.async_load())
+        data = await self._store.async_load() or {}
+        self.defrost = DefrostTracker.from_dict(data)
+        self.dt_offset.offset = float(data.get("dt_offset", 0.0))
+        self.dt_offset.hours = float(data.get("dt_offset_hours", 0.0))
         self.defrost_model = fit_defrost(self.defrost.events, self.defrost.exposure)
 
     async def _tick(self, _now=None) -> None:
         self.refresh_sources()
         self.defrost_model = fit_defrost(self.defrost.events, self.defrost.exposure)
-        self._store.async_delay_save(self.defrost.to_dict, 60)
+        self._store.async_delay_save(self._stored, 60)
         local = dt_util.now()
         ft: dtime = self.settings["fit_time"]
         today = local.date().isoformat()

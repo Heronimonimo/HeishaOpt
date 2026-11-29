@@ -41,6 +41,17 @@ r0 = D.rate_per_h(m, 0.5, 3.0); r_hi = D.rate_per_h(m, 0.5, 4.5)
 print(f"  rate at 0.5 °C: {r0:.2f}/h at 3 kW, {r_hi:.2f}/h at 4.5 kW; at 12 °C: {D.rate_per_h(m, 12, 3):.2f}/h")
 assert r_hi > r0 * 1.5 and D.rate_per_h(m, 12, 3) == 0.0
 
+# ΔT sensor offset: outlet reads 0.25 K high; learned while the pump runs with the compressor off
+off = D.DeltaTOffset()
+for k in range(240):                                   # 4 h of idle circulation, 1-minute samples
+    off.sample(k * 60, 14.0, 24.25 + random.gauss(0, 0.05), 24.0, running=False, defrost=False)
+off.sample(240 * 60 + 60, 14.0, 30.0, 25.0, running=True, defrost=False)      # running: ignored
+idle = D.net_heat_kw(14, 24.25, 24.0, off.offset)
+dfr = D.net_heat_kw(22, 21.0, 25.0, off.offset)       # defrost: outlet below inlet, flow up to 22 L/min
+print(f"offset learned {off.offset:.3f} K (true 0.25) over {off.hours:.1f} h; idle heat {idle:.3f} kW "
+      f"(raw {D.net_heat_kw(14, 24.25, 24.0):.3f}); defrost heat {dfr:.2f} kW")
+assert abs(off.offset - 0.25) < 0.02 and abs(idle) < 0.03 and dfr < -6
+
 # persistence round trip
 tr2 = D.DefrostTracker.from_dict(tr.to_dict()); assert len(tr2.events) == len(tr.events)
 

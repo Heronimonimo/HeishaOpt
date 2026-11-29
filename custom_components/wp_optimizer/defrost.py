@@ -28,10 +28,36 @@ def bin_of(t_out: float) -> int:
     return int(math.floor(t_out / BIN))
 
 
-def net_heat_kw(pump_lpm: float | None, outlet: float | None, inlet: float | None) -> float | None:
+def net_heat_kw(pump_lpm: float | None, outlet: float | None, inlet: float | None,
+                offset: float = 0.0) -> float | None:
+    """Heat into the water circuit: flow × cp × (outlet − inlet − sensor offset). Negative
+    during defrost (outlet below inlet; the pump flow is higher then, which is included)."""
     if pump_lpm is None or outlet is None or inlet is None:
         return None
-    return CP * pump_lpm * (outlet - inlet)
+    return CP * pump_lpm * (outlet - inlet - offset)
+
+
+@dataclass
+class DeltaTOffset:
+    """Outlet − inlet reading while the pump circulates with the compressor off (no heat is
+    made then): that difference is sensor offset and is subtracted from the net heat.
+    Exponential average with a time constant of `tau_h` hours of such operation."""
+    offset: float = 0.0
+    hours: float = 0.0
+    tau_h: float = 6.0
+    _last: float | None = None
+
+    def sample(self, ts: float, pump_lpm: float | None, outlet: float | None, inlet: float | None,
+               running: bool, defrost: bool) -> None:
+        idle = (not running and not defrost and pump_lpm is not None and pump_lpm > 3
+                and outlet is not None and inlet is not None and abs(outlet - inlet) < 1.5)
+        if idle and self._last is not None:
+            dt = max(0.0, min(ts - self._last, 300.0)) / 3600
+            # running mean at first, then an exponential average over tau_h hours
+            a = dt / (self.hours + dt) if self.hours < self.tau_h else dt / self.tau_h
+            self.offset += min(1.0, a) * ((outlet - inlet) - self.offset)
+            self.hours += dt
+        self._last = ts if idle else None
 
 
 @dataclass
