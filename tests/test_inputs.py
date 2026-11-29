@@ -1,0 +1,34 @@
+import importlib, sys, types, time as _t
+from datetime import datetime, timedelta, time
+from datetime import timezone
+import os
+PKG = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), "..", "custom_components", "wp_optimizer")
+pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG]; sys.modules["wpo"] = pkg
+const = importlib.import_module("wpo.const"); inp = importlib.import_module("wpo.inputs")
+opt = importlib.import_module("wpo.optimizer"); model = importlib.import_module("wpo.model")
+tz = timezone(timedelta(hours=1))
+now = datetime(2026, 11, 29, 14, 7, tzinfo=tz)
+mid = datetime(2026, 11, 29, tzinfo=tz)
+# HACS nordpool style, 15 min, €/MWh to test unit conversion; tomorrow included
+raw = lambda d: [{"start": (mid + timedelta(days=d, minutes=15 * i)).isoformat(),
+                  "end": (mid + timedelta(days=d, minutes=15 * (i + 1))).isoformat(),
+                  "value": 80 + (60 if 68 <= i < 84 else 0) - (40 if 8 <= i < 20 else 0)} for i in range(96)]
+prices = inp.parse_prices({"raw_today": raw(0), "raw_tomorrow": raw(1)}, tz, now)
+print("prices", len(prices), "first", prices[0][2], "€/kWh")
+plain = inp.parse_prices({"today": [0.2] * 24, "tomorrow": [0.3] * 96}, tz, now)
+print("plain lists", len(plain), "slot today", plain[1][0] - plain[0][0], "tomorrow", plain[-1][1] - plain[-1][0])
+fc_items = [{"datetime": (now.replace(minute=0) + timedelta(hours=h + 1)).astimezone(timezone.utc).isoformat(),
+             "temperature": 5 - h * 0.1, "wind_speed": 4, "solar_irradiance": 50} for h in range(24)]
+fc = inp.parse_forecast(fc_items, "m/s")
+print("forecast", len(fc), "wind km/h", fc[0][2])
+s = {n.key: n.default for n in const.NUMBERS}
+s.update({k: time.fromisoformat(v[1]) for k, v in const.TIMES.items()})
+s.update({k: v[2] for k, v in const.SELECTS.items()}); s.update({k: v[1] for k, v in const.SWITCHES.items()})
+steps = inp.build_steps(now, s, prices, fc, (5.2, 14.0, None), tz, const.PERIODS)
+print("steps", len(steps), "first", datetime.fromtimestamp(steps[0].ts, tz).strftime("%H:%M"),
+      "last", datetime.fromtimestamp(steps[-1].ts, tz).strftime("%d %H:%M"), "price0 %.4f" % steps[0].price)
+for hh in ["14:00", "17:00", "23:00", "03:00", "06:00", "09:00"]:
+    st = next(x for x in steps if datetime.fromtimestamp(x.ts + x.dt_h * 3600, tz).strftime("%H:%M") == hh)
+    print(f"  band at {hh}: {st.tmin}/{st.target}/{st.tmax}")
+p = model.Params(**{k.removeprefix("p_"): v for k, v in s.items() if k.startswith("p_")})
+t1 = _t.time(); plan = opt.optimise(p, opt.Settings(), steps, 20.4, True); print(f"plan ok={plan.ok} {_t.time()-t1:.2f}s cost €{plan.cost:.2f} baseline €{plan.baseline_cost:.2f} starts {plan.starts}")

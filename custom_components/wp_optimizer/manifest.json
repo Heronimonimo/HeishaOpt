@@ -1,0 +1,18 @@
+{
+  "domain": "wp_optimizer",
+  "name": "Heat pump optimiser",
+  "codeowners": [
+    "@Heronimonimo"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "recorder"
+  ],
+  "documentation": "https://github.com/Heronimonimo/ha-wp-optimizer",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/Heronimonimo/ha-wp-optimizer/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "0.1.0"
+}

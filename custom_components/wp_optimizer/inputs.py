@@ -1,0 +1,163 @@
+"""Turn HA states (prices, weather forecast, settings) into optimiser steps.
+No Home Assistant imports, so it can be tested on its own."""
+from __future__ import annotations
+
+from datetime import datetime, time, timedelta, tzinfo
+import math
+
+from .optimizer import Step
+
+WIND_TO_KMH = {"m/s": 3.6, "km/h": 1.0, "mph": 1.609344, "kn": 1.852, "ft/s": 1.09728}
+
+
+def _ts(v) -> float | None:
+    if isinstance(v, datetime):
+        return v.timestamp()
+    if isinstance(v, (int, float)):
+        return float(v)
+    if isinstance(v, str):
+        try:
+            return datetime.fromisoformat(v.replace("Z", "+00:00")).timestamp()
+        except ValueError:
+            return None
+    return None
+
+
+def _num(v) -> float | None:
+    try:
+        f = float(v)
+    except (TypeError, ValueError):
+        return None
+    return f if math.isfinite(f) else None
+
+
+def parse_prices(attrs: dict, tz: tzinfo, now: datetime) -> list[tuple[float, float, float]]:
+    """Price intervals (start, end, value) from common price-sensor attribute layouts:
+    - Nord Pool (HACS): raw_today / raw_tomorrow = [{start, end, value}]
+    - generic: prices / forecast / data = [{start|start_time|from, end|end_time|till, value|price}]
+    - plain lists today / tomorrow = [v, v, ...] from local midnight (24, 96, 23/25, 92/100 values)
+    Values in €/MWh are converted to €/kWh."""
+    out: list[tuple[float, float, float]] = []
+
+    def take_dicts(items):
+        for it in items or []:
+            if not isinstance(it, dict):
+                continue
+            s = _ts(it.get("start", it.get("start_time", it.get("from"))))
+            e = _ts(it.get("end", it.get("end_time", it.get("till"))))
+            v = _num(it.get("value", it.get("price", it.get("price_per_kwh"))))
+            if s is not None and v is not None:
+                out.append((s, e, v))
+
+    for key in ("raw_today", "raw_tomorrow", "prices", "forecast", "data"):
+        take_dicts(attrs.get(key))
+    if not out:
+        midnight = datetime.combine(now.astimezone(tz).date(), time(0), tz)
+        for key, day in (("today", 0), ("tomorrow", 1)):
+            vals = [x for x in (_num(v) for v in (attrs.get(key) or [])) if x is not None]
+            if not vals:
+                continue
+            start = (midnight + timedelta(days=day)).timestamp()
+            n = len(vals)
+            slot = 900.0 if n > 50 else 3600.0
+            for i, v in enumerate(vals):
+                out.append((start + i * slot, start + (i + 1) * slot, v))
+    out.sort()
+    # fill missing ends with next start (or +1 h)
+    fixed = []
+    for i, (s, e, v) in enumerate(out):
+        if e is None:
+            e = out[i + 1][0] if i + 1 < len(out) else s + 3600
+        fixed.append((s, e, v))
+    vals = sorted(abs(v) for _, _, v in fixed)
+    if vals and vals[len(vals) // 2] > 5:          # €/MWh
+        fixed = [(s, e, v / 1000.0) for s, e, v in fixed]
+    return fixed
+
+
+def price_at(prices: list[tuple[float, float, float]], ts: float) -> float | None:
+    for s, e, v in prices:
+        if s <= ts < e:
+            return v
+    return None
+
+
+def parse_forecast(items: list[dict], wind_unit: str | None):
+    """Hourly forecast → sorted [(ts, temp, wind_kmh, irr)] (None where missing)."""
+    f = WIND_TO_KMH.get(wind_unit or "km/h", 1.0)
+    out = []
+    for it in items or []:
+        ts = _ts(it.get("datetime"))
+        if ts is None:
+            continue
+        w = _num(it.get("wind_speed"))
+        out.append((ts, _num(it.get("temperature")), None if w is None else w * f,
+                    _num(it.get("solar_irradiance"))))
+    out.sort(key=lambda x: x[0])
+    return out
+
+
+def weather_at(fc, ts: float, current: tuple) -> tuple[float, float, float]:
+    """Linear interpolation; before the forecast use current values, after it hold the last."""
+    def field(i):
+        pts = [(x[0], x[i]) for x in fc if x[i] is not None]
+        cur = current[i - 1]
+        if not pts:
+            return cur if cur is not None else 0.0
+        if ts <= pts[0][0]:
+            if cur is None:
+                return pts[0][1]
+            # up to an hour before the first forecast point: blend from the current value
+            w = max(0.0, min(1.0, (pts[0][0] - ts) / 3600))
+            return pts[0][1] + (cur - pts[0][1]) * w
+        for (t0, v0), (t1, v1) in zip(pts, pts[1:]):
+            if t0 <= ts <= t1:
+                return v0 + (v1 - v0) * (ts - t0) / (t1 - t0) if t1 > t0 else v0
+        return pts[-1][1]
+    return field(1), field(2), field(3)
+
+
+def band_at(local: datetime, settings: dict, periods: list[str]) -> tuple[float, float, float]:
+    """(min, target, max) of the period active at this local time."""
+    starts = []
+    for p in periods:
+        t = settings.get(f"{p}_start")
+        if isinstance(t, time):
+            starts.append((t.hour * 60 + t.minute, p))
+    if not starts:
+        p = periods[0]
+    else:
+        starts.sort()
+        m = local.hour * 60 + local.minute
+        p = starts[-1][1]                          # before the first start: last period of the day
+        for s, name in starts:
+            if m >= s:
+                p = name
+    lo, tg, hi = settings[f"{p}_min"], settings[f"{p}_target"], settings[f"{p}_max"]
+    tg = min(max(tg, lo), hi)
+    return lo, tg, hi
+
+
+def effective_price(v: float, s: dict) -> float:
+    if s.get("price_incl"):
+        return v
+    return (v + s["markup"] + s["energy_tax"]) * (1 + s["vat"] / 100.0)
+
+
+def build_steps(now: datetime, s: dict, prices, fc, current: tuple, tz: tzinfo, periods: list[str]):
+    """Steps from now (floored to the step size) up to the horizon or the last known price."""
+    step_s = int(s["step_min"]) * 60
+    t0 = math.floor(now.timestamp() / step_s) * step_s
+    end = t0 + s["horizon_h"] * 3600
+    steps = []
+    t = t0
+    while t < end:
+        p = price_at(prices, t)
+        if p is None:
+            break
+        out, wind, irr = weather_at(fc, t + step_s / 2, current)
+        lo, tg, hi = band_at(datetime.fromtimestamp(t + step_s, tz), s, periods)
+        steps.append(Step(ts=t, dt_h=step_s / 3600, price=effective_price(p, s), t_out=out,
+                          wind=wind or 0.0, irr=max(0.0, irr or 0.0), tmin=lo, target=tg, tmax=hi))
+        t += step_s
+    return steps

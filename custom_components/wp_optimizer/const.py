@@ -1,0 +1,112 @@
+"""Constants and the single list of all settings (one entity each)."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from .model import Params
+
+DOMAIN = "wp_optimizer"
+NAME = "Heat pump optimiser"
+
+# config/options flow: source entities
+SRC_ROOM = "room"
+SRC_OUTDOOR = "outdoor"
+SRC_WIND = "wind"
+SRC_IRR = "irradiance"
+SRC_WEATHER = "weather"
+SRC_PRICE = "price"
+SRC_HEAT = "heat_power"
+SRC_ELEC = "elec_power"
+SRC_DHW = "dhw_power"
+SRC_OUTLET = "outlet"
+REQUIRED_SOURCES = [SRC_ROOM, SRC_OUTDOOR, SRC_WEATHER, SRC_PRICE, SRC_HEAT, SRC_ELEC, SRC_OUTLET]
+OPTIONAL_SOURCES = [SRC_WIND, SRC_IRR, SRC_DHW]
+
+
+@dataclass(frozen=True)
+class Num:
+    key: str
+    name: str
+    min: float
+    max: float
+    step: float
+    unit: str | None
+    default: float
+    icon: str = "mdi:tune"
+
+
+_p = Params()
+NUMBERS: list[Num] = [
+    # general
+    Num("horizon_h", "Planning horizon", 6, 48, 1, "h", 36, "mdi:timeline-clock"),
+    Num("replan_min", "Replan interval", 5, 60, 5, "min", 15, "mdi:refresh"),
+    # comfort periods
+    *[n for k, label, lo, tg, hi in [
+        ("night", "Night", 19.0, 19.5, 21.0),
+        ("morning", "Morning", 20.0, 20.5, 21.5),
+        ("day", "Day", 19.8, 20.5, 21.5),
+        ("evening", "Evening", 20.3, 20.8, 21.5),
+    ] for n in (
+        Num(f"{k}_min", f"{label} min", 15, 24, 0.1, "°C", lo, "mdi:thermometer-low"),
+        Num(f"{k}_target", f"{label} target", 15, 24, 0.1, "°C", tg, "mdi:thermometer"),
+        Num(f"{k}_max", f"{label} max", 15, 26, 0.1, "°C", hi, "mdi:thermometer-high"),
+    )],
+    # comfort cost
+    Num("comfort_cost", "Comfort cost below target (linear)", 0, 5, 0.05, "€/K·d", 0.5, "mdi:scale-balance"),
+    Num("w_below", "Comfort weight below target (quadratic)", 0, 1, 0.005, "€/K²·h", 0.08, "mdi:scale-balance"),
+    Num("w_above", "Comfort weight above target (quadratic)", 0, 1, 0.005, "€/K²·h", 0.03, "mdi:scale-balance"),
+    Num("below_min_penalty", "Penalty outside min/max", 0.5, 50, 0.5, "€/K·h", 5, "mdi:alert-octagon"),
+    Num("margin", "Planning margin above min", 0, 1, 0.05, "K", 0.2, "mdi:shield-outline"),
+    Num("terminal_below", "End of horizon allowed below target", 0, 2, 0.1, "K", 0.0, "mdi:flag-checkered"),
+    # heat pump limits
+    Num("flow_min", "Min flow temperature", 15, 40, 0.5, "°C", 22, "mdi:thermometer-water"),
+    Num("flow_max", "Max flow temperature", 25, 60, 0.5, "°C", 40, "mdi:thermometer-water"),
+    Num("min_on", "Min on time", 0, 120, 5, "min", 30, "mdi:timer-play"),
+    Num("min_off", "Min off time", 0, 120, 5, "min", 15, "mdi:timer-stop"),
+    Num("start_penalty", "Cost per compressor start", 0, 1, 0.01, "€", 0.05, "mdi:counter"),
+    Num("levels", "Heat output levels", 2, 16, 1, None, 8, "mdi:stairs"),
+    Num("p_qmin", "Min heat output", 0.2, 10, 0.1, "kW", _p.qmin, "mdi:fire"),
+    Num("p_qmax0", "Max heat output at 0 °C", 1, 30, 0.1, "kW", _p.qmax0, "mdi:fire"),
+    Num("p_qmax1", "Max heat output change per K outdoor", -1, 1, 0.01, "kW/K", _p.qmax1, "mdi:fire"),
+    # price
+    Num("markup", "Supplier markup", 0, 0.5, 0.001, "€/kWh", 0.02, "mdi:cash-plus"),
+    Num("energy_tax", "Energy tax", 0, 0.5, 0.0001, "€/kWh", 0.1016, "mdi:bank"),
+    Num("vat", "VAT", 0, 30, 1, "%", 21, "mdi:percent"),
+    # fit
+    Num("fit_days", "Fit window", 7, 120, 1, "d", 28, "mdi:calendar-range"),
+    Num("fit_max_rmse", "Max fit error (24 h simulation)", 0.05, 2, 0.05, "K", 0.4, "mdi:check-decagram"),
+    # model parameters (written by "Apply fit", editable by hand)
+    Num("p_heat_loss", "Model heat loss", 0.01, 1, 0.001, "kW/K", _p.heat_loss, "mdi:home-thermometer"),
+    Num("p_heat_loss_wind", "Model extra heat loss per km/h wind", 0, 0.05, 0.0001, "kW/K/(km/h)", _p.heat_loss_wind, "mdi:weather-windy"),
+    Num("p_thermal_mass", "Model thermal mass", 0.5, 100, 0.1, "kWh/K", _p.thermal_mass, "mdi:weight"),
+    Num("p_sun_gain", "Model sun gain", 0, 0.05, 0.0001, "kW/(W/m²)", _p.sun_gain, "mdi:white-balance-sunny"),
+    Num("p_internal_gain", "Model internal gain", -2, 2, 0.01, "kW", _p.internal_gain, "mdi:account-group"),
+    Num("p_cop_k", "Model COP Carnot fraction", 0.1, 1, 0.01, None, _p.cop_k, "mdi:heat-pump"),
+    Num("p_cop_defrost", "Model COP change in defrost zone", -3, 1, 0.01, None, _p.cop_defrost, "mdi:snowflake-melt"),
+    Num("p_cop_m", "Model COP offset", -3, 3, 0.01, None, _p.cop_m, "mdi:heat-pump"),
+    Num("p_emitter_u", "Model emitter coefficient", 0.01, 5, 0.01, "kW/K^n", _p.emitter_u, "mdi:radiator"),
+    Num("p_emitter_n", "Model emitter exponent", 0.9, 1.6, 0.01, None, _p.emitter_n, "mdi:radiator"),
+]
+NUM_BY_KEY = {n.key: n for n in NUMBERS}
+FITTED_KEYS = ["heat_loss", "heat_loss_wind", "thermal_mass", "sun_gain", "internal_gain",
+               "cop_k", "cop_defrost", "cop_m", "emitter_u", "emitter_n"]
+FIT_UNITS = {k: NUM_BY_KEY[f"p_{k}"].unit for k in FITTED_KEYS}
+
+PERIODS = ["night", "morning", "day", "evening"]
+TIMES = {  # key: (name, default "HH:MM")
+    "night_start": ("Night start", "23:00"),
+    "morning_start": ("Morning start", "06:00"),
+    "day_start": ("Day start", "09:00"),
+    "evening_start": ("Evening start", "17:00"),
+    "fit_time": ("Fit time", "03:30"),
+}
+SELECTS = {  # key: (name, options, default, icon)
+    "mode": ("Mode", ["off", "shadow"], "shadow", "mdi:state-machine"),
+    "step_min": ("Step size", ["15", "30", "60"], "15", "mdi:timer-outline"),
+    "shape": ("Comfort penalty", ["linear", "quadratic", "none"], "linear", "mdi:chart-bell-curve"),
+    "fit_day": ("Fit weekday", ["mon", "tue", "wed", "thu", "fri", "sat", "sun"], "sun", "mdi:calendar-week"),
+}
+SWITCHES = {  # key: (name, default, icon)
+    "price_incl": ("Price already includes tax and VAT", False, "mdi:cash-check"),
+    "fit_auto_apply": ("Apply fit automatically", False, "mdi:auto-fix"),
+}

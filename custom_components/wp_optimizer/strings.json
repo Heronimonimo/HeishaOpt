@@ -1,0 +1,44 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Heat pump optimiser",
+        "description": "Choose the sensors. Everything else is set with the integration's own entities.",
+        "data": {
+          "room": "Room temperature (comfort reference)",
+          "outdoor": "Outdoor temperature (history for the fit)",
+          "wind": "Wind speed in km/h (history, optional)",
+          "irradiance": "Solar irradiance in W/m² (history, optional)",
+          "weather": "Weather entity with hourly forecast (KNMI)",
+          "price": "Electricity price with today/tomorrow prices",
+          "heat_power": "Heat pump heat output for space heating (W or kW)",
+          "elec_power": "Heat pump power consumption for space heating (W or kW)",
+          "dhw_power": "Heat pump DHW heat output (W or kW, optional)",
+          "outlet": "Heat pump outlet (flow) temperature"
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Sources",
+        "data": {
+          "room": "Room temperature (comfort reference)",
+          "outdoor": "Outdoor temperature (history for the fit)",
+          "wind": "Wind speed in km/h (history, optional)",
+          "irradiance": "Solar irradiance in W/m² (history, optional)",
+          "weather": "Weather entity with hourly forecast (KNMI)",
+          "price": "Electricity price with today/tomorrow prices",
+          "heat_power": "Heat pump heat output for space heating (W or kW)",
+          "elec_power": "Heat pump power consumption for space heating (W or kW)",
+          "dhw_power": "Heat pump DHW heat output (W or kW, optional)",
+          "outlet": "Heat pump outlet (flow) temperature"
+        }
+      }
+    }
+  }
+}

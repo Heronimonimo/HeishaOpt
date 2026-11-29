@@ -1,0 +1,226 @@
+"""Holds settings, runs the weekly fit and the periodic replan, notifies entities."""
+from __future__ import annotations
+
+import asyncio
+from datetime import datetime, time as dtime, timedelta
+import logging
+import math
+import time as _time
+from typing import Callable
+
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers.event import async_call_later, async_track_time_interval
+from homeassistant.util import dt as dt_util
+
+from .const import (FITTED_KEYS, NUM_BY_KEY, NUMBERS, PERIODS, SELECTS, SRC_HEAT, SRC_PRICE,
+                    SRC_ROOM, SRC_WEATHER, SWITCHES, TIMES)
+from .history import fetch_rows, power_factor
+from .inputs import WIND_TO_KMH, build_steps, parse_forecast, parse_prices
+from .model import FitResult, Params, fit_all
+from .optimizer import Plan, Settings, optimise, saving_per_k_day
+
+_LOGGER = logging.getLogger(__name__)
+TICK = timedelta(minutes=5)
+WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+
+
+def _float(hass: HomeAssistant, eid: str | None) -> float | None:
+    st = hass.states.get(eid) if eid else None
+    try:
+        v = float(st.state)
+    except (AttributeError, TypeError, ValueError):
+        return None
+    return v if math.isfinite(v) else None
+
+
+class WpoCoordinator:
+    def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
+        self.hass, self.entry = hass, entry
+        self.settings: dict = {n.key: n.default for n in NUMBERS}
+        self.settings.update({k: dtime.fromisoformat(v[1]) for k, v in TIMES.items()})
+        self.settings.update({k: v[2] for k, v in SELECTS.items()})
+        self.settings.update({k: v[1] for k, v in SWITCHES.items()})
+        self.plan: Plan | None = None
+        self.plan_at: datetime | None = None
+        self.plan_message = "not run yet"
+        self.saving_k_day: float | None = None
+        self.fit: FitResult | None = None
+        self.fit_at: datetime | None = None
+        self.fit_missing: list[str] = []
+        self._listeners: list[Callable[[], None]] = []
+        self._entities: dict = {}
+        self._lock = asyncio.Lock()
+        self._unsubs: list[Callable[[], None]] = []
+        self._replan_timer: Callable[[], None] | None = None
+        self._last_plan = 0.0
+        self._last_fit_day: str | None = None
+
+    # ------------------------------------------------------------ plumbing
+    @property
+    def sources(self) -> dict:
+        return dict(self.entry.options)
+
+    @callback
+    def add_listener(self, cb: Callable[[], None]) -> Callable[[], None]:
+        self._listeners.append(cb)
+        return lambda: self._listeners.remove(cb)
+
+    @callback
+    def _notify(self) -> None:
+        for cb in list(self._listeners):
+            cb()
+
+    @callback
+    def register_entity(self, key: str, entity) -> None:
+        self._entities[key] = entity
+
+    @callback
+    def set_setting(self, key: str, value, replan: bool = True) -> None:
+        self.settings[key] = value
+        if replan and self.settings["mode"] != "off":
+            if self._replan_timer:
+                self._replan_timer()
+            self._replan_timer = async_call_later(self.hass, 5, self._delayed_replan)
+
+    async def _delayed_replan(self, _now=None) -> None:
+        self._replan_timer = None
+        await self.async_replan()
+
+    def params(self) -> Params:
+        return Params(**{f.removeprefix("p_"): self.settings[f] for f in self.settings if f.startswith("p_")})
+
+    def opt_settings(self) -> Settings:
+        s, step = self.settings, int(self.settings["step_min"])
+        return Settings(shape=s["shape"], comfort_cost=s["comfort_cost"], w_below=s["w_below"],
+                        w_above=s["w_above"], below_min_penalty=s["below_min_penalty"], margin=s["margin"],
+                        terminal_below=s["terminal_below"], flow_min=s["flow_min"], flow_max=s["flow_max"],
+                        min_on_steps=max(1, math.ceil(s["min_on"] / step)),
+                        min_off_steps=max(1, math.ceil(s["min_off"] / step)),
+                        start_penalty=s["start_penalty"], levels=int(s["levels"]))
+
+    def start(self) -> None:
+        self._unsubs.append(async_track_time_interval(self.hass, self._tick, TICK))
+        self._unsubs.append(async_call_later(self.hass, 60, self._first))
+
+    @callback
+    def stop(self) -> None:
+        for u in self._unsubs:
+            u()
+        self._unsubs.clear()
+        if self._replan_timer:
+            self._replan_timer()
+
+    async def _first(self, _now=None) -> None:
+        await self.async_fit(apply=False)
+        await self.async_replan()
+
+    async def _tick(self, _now=None) -> None:
+        local = dt_util.now()
+        ft: dtime = self.settings["fit_time"]
+        today = local.date().isoformat()
+        if (WEEKDAYS[local.weekday()] == self.settings["fit_day"] and local.time() >= ft
+                and self._last_fit_day != today):
+            self._last_fit_day = today
+            await self.async_fit(apply=None)
+        if self.settings["mode"] != "off" and _time.time() - self._last_plan >= self.settings["replan_min"] * 60 - 10:
+            await self.async_replan()
+
+    # ------------------------------------------------------------ replan
+    async def async_replan(self) -> None:
+        if self.settings["mode"] == "off":
+            self.plan_message = "mode is off"
+            self._notify()
+            return
+        async with self._lock:
+            self._last_plan = _time.time()
+            try:
+                await self._replan()
+            except Exception as err:  # noqa: BLE001 - report every failure on the sensor
+                _LOGGER.exception("Replan failed")
+                self.plan_message = f"error: {err}"
+            self._notify()
+
+    async def _replan(self) -> None:
+        src, hass = self.sources, self.hass
+        room = _float(hass, src.get(SRC_ROOM))
+        if room is None:
+            self.plan_message = f"room temperature unavailable ({src.get(SRC_ROOM)})"
+            return
+        heat = _float(hass, src.get(SRC_HEAT))
+        on0 = heat is not None and heat * power_factor(hass, src[SRC_HEAT]) > 0.2
+
+        wid = src[SRC_WEATHER]
+        try:
+            resp = await hass.services.async_call("weather", "get_forecasts", {"entity_id": wid, "type": "hourly"},
+                                                  blocking=True, return_response=True)
+            items = ((resp or {}).get(wid) or {}).get("forecast") or []
+        except Exception as err:  # noqa: BLE001 - plan with current weather instead
+            _LOGGER.warning("Hourly forecast from %s failed: %s", wid, err)
+            items = []
+        wst = hass.states.get(wid)
+        wattr = dict(wst.attributes) if wst else {}
+        unit = wattr.get("wind_speed_unit")
+        fc = parse_forecast(items, unit)
+        cw = wattr.get("wind_speed")
+        current = (wattr.get("temperature"),
+                   None if cw is None else float(cw) * WIND_TO_KMH.get(unit or "km/h", 1.0), None)
+
+        pst = hass.states.get(src[SRC_PRICE])
+        tz = dt_util.get_default_time_zone()
+        now = dt_util.now()
+        prices = parse_prices(dict(pst.attributes) if pst else {}, tz, now)
+        if not prices:
+            self.plan_message = f"no price list found in the attributes of {src[SRC_PRICE]}"
+            return
+        steps = build_steps(now, self.settings, prices, fc, current, tz, PERIODS)
+        if len(steps) < 4:
+            self.plan_message = f"only {len(steps)} steps with a known price"
+            return
+        p, s = self.params(), self.opt_settings()
+        plan = await hass.async_add_executor_job(optimise, p, s, steps, room, on0)
+        self.plan, self.plan_at = plan, dt_util.utcnow()
+        hours = len(steps) * steps[0].dt_h
+        self.plan_message = plan.message if not plan.ok else (
+            f"ok, {hours:g} h" + ("" if fc else ", no weather forecast (current values held)"))
+        avg_price = sum(st.price for st in steps) / len(steps)
+        self.saving_k_day = saving_per_k_day(p, s, steps[0].t_out, steps[0].target, avg_price)
+
+    # ------------------------------------------------------------ fit
+    async def async_fit(self, apply: bool | None) -> None:
+        """apply: True/False, or None = follow the 'Apply fit automatically' switch."""
+        try:
+            rows, self.fit_missing = await fetch_rows(self.hass, self.sources, self.settings["fit_days"])
+            fit = await self.hass.async_add_executor_job(fit_all, rows, self.params())
+        except Exception as err:  # noqa: BLE001
+            _LOGGER.exception("Fit failed")
+            fit = FitResult(ok=False, message=f"error: {err}")
+        if self.fit_missing:
+            fit.message += "; no statistics for: " + ", ".join(self.fit_missing)
+        self.fit, self.fit_at = fit, dt_util.utcnow()
+        if apply is None:
+            apply = bool(self.settings["fit_auto_apply"])
+        good = fit.ok and math.isfinite(fit.house_rmse_24h) and fit.house_rmse_24h <= self.settings["fit_max_rmse"]
+        if apply and good:
+            self.apply_fit(replan=False)
+        self._notify()
+        if apply and good:
+            await self.async_replan()
+
+    @callback
+    def apply_fit(self, replan: bool = True) -> bool:
+        if not self.fit or not self.fit.ok:
+            return False
+        for k in FITTED_KEYS:
+            if k not in self.fit.params:
+                continue
+            n = NUM_BY_KEY[f"p_{k}"]
+            v = round(min(n.max, max(n.min, round(self.fit.params[k] / n.step) * n.step)), 6)
+            self.set_setting(n.key, v, replan=False)
+            ent = self._entities.get(n.key)
+            if ent is not None and ent.hass is not None:
+                ent.async_write_ha_state()
+        if replan:
+            self.set_setting("mode", self.settings["mode"])     # debounced replan
+        self._notify()
+        return True

@@ -1,0 +1,123 @@
+"""Result sensors: the plan, its cost, the comfort band and the fit."""
+from __future__ import annotations
+
+from datetime import datetime, timezone
+import math
+import time as _time
+from typing import Any, Callable
+
+from homeassistant.components.sensor import SensorEntity, SensorStateClass
+
+from .const import FIT_UNITS, FITTED_KEYS, NUM_BY_KEY
+from .entity import WpoListeningEntity
+
+
+def _iso(ts: float) -> str:
+    return datetime.fromtimestamp(ts, timezone.utc).isoformat()
+
+
+def _r(v, n=3):
+    return None if v is None or (isinstance(v, float) and not math.isfinite(v)) else round(v, n)
+
+
+class WpoSensor(WpoListeningEntity, SensorEntity):
+    def __init__(self, coord, key, name, value: Callable, unit=None, icon=None, attrs: Callable | None = None,
+                 state_class=SensorStateClass.MEASUREMENT) -> None:
+        super().__init__(coord, "sensor", key, name)
+        self._value, self._attrs = value, attrs
+        self._attr_native_unit_of_measurement = unit
+        self._attr_icon = icon
+        self._attr_state_class = state_class
+
+    @property
+    def native_value(self):
+        try:
+            return self._value(self.coordinator)
+        except (AttributeError, IndexError, KeyError, TypeError):
+            return None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        return self._attrs(self.coordinator) if self._attrs else None
+
+
+class WpoBigSensor(WpoSensor):
+    """Sensor whose large list attributes are kept out of the recorder (16 KB limit)."""
+    _unrecorded_attributes = frozenset({"plan", "validation", "cop_points"})
+
+
+def _now_step(c) -> dict | None:
+    if not c.plan or not c.plan.steps:
+        return None
+    now = _time.time()
+    steps = c.plan.steps
+    dt = (steps[1]["ts"] - steps[0]["ts"]) if len(steps) > 1 else 900
+    for s in steps:
+        if s["ts"] <= now < s["ts"] + dt:
+            return s
+    return steps[0]
+
+
+def _plan_attrs(c) -> dict:
+    p = c.plan
+    out = {"message": c.plan_message, "generated_at": c.plan_at.isoformat() if c.plan_at else None}
+    if p:
+        out["plan"] = [{"start": _iso(s["ts"]), **{k: v for k, v in s.items() if k != "ts"}} for s in p.steps]
+        out["horizon_end"] = _iso(p.steps[-1]["ts"]) if p.steps else None
+    return out
+
+
+def _cost_attrs(c) -> dict:
+    p = c.plan
+    if not p:
+        return {}
+    return {"baseline_cost": _r(p.baseline_cost), "saving": _r(p.baseline_cost - p.cost),
+            "heat_kwh": _r(p.energy_heat, 2), "electricity_kwh": _r(p.energy_el, 2),
+            "starts": p.starts, "comfort_kh_below_target": _r(p.comfort_kh_below, 2)}
+
+
+def _fit_attrs(c) -> dict:
+    f = c.fit
+    if not f:
+        return {}
+    return {"message": f.message, "fitted_at": c.fit_at.isoformat() if c.fit_at else None,
+            "house_r2": _r(f.house_r2), "house_rmse_24h": _r(f.house_rmse_24h), "cop_r2": _r(f.cop_r2),
+            "hours_house": f.hours_house, "hours_cop": f.hours_cop, "observed_heat_kw": f.observed_q,
+            "validation": [{"start": _iso(ts), "measured": m, "model": s} for ts, m, s in f.validation],
+            "cop_points": [{"t_out": t, "measured": m, "model": s} for t, m, s in f.cop_points]}
+
+
+def _param_sensor(coord, k: str) -> WpoSensor:
+    n = NUM_BY_KEY[f"p_{k}"]
+    return WpoSensor(
+        coord, f"fit_{k}", f"Fitted {n.name.removeprefix('Model ')}",
+        lambda c, k=k: _r(c.fit.params.get(k), 5) if c.fit else None, FIT_UNITS[k], "mdi:chart-bell-curve-cumulative",
+        lambda c, k=k: {"stderr": _r(c.fit.stderr.get(k), 5) if c.fit else None,
+                        "in_use": c.settings.get(f"p_{k}")})
+
+
+async def async_setup_entry(hass, entry, async_add_entities) -> None:
+    c = entry.runtime_data
+    ents = [
+        WpoBigSensor(c, "plan_heat", "Planned heat output now", lambda c: _now_step(c)["q"], "kW", "mdi:fire",
+                  _plan_attrs),
+        WpoSensor(c, "plan_flow", "Planned flow temperature now", lambda c: _now_step(c)["flow"], "°C",
+                  "mdi:thermometer-water"),
+        WpoSensor(c, "plan_cost", "Plan cost", lambda c: _r(c.plan.cost), "€", "mdi:cash", _cost_attrs),
+        WpoSensor(c, "plan_saving", "Plan saving vs thermostat", lambda c: _r(c.plan.baseline_cost - c.plan.cost),
+                  "€", "mdi:piggy-bank"),
+        WpoSensor(c, "saving_k_day", "Saving per K lower per day", lambda c: _r(c.saving_k_day), "€/K·d",
+                  "mdi:thermometer-minus"),
+        WpoSensor(c, "plan_status", "Plan status", lambda c: c.plan_message[:250], None, "mdi:information-outline",
+                  state_class=None),
+        WpoSensor(c, "comfort_target", "Comfort target now", lambda c: _now_step(c)["target"], "°C",
+                  "mdi:thermometer", lambda c: {"min": (_now_step(c) or {}).get("tmin"),
+                                                "max": (_now_step(c) or {}).get("tmax")}),
+        WpoBigSensor(c, "fit_status", "Fit status",
+                  lambda c: "not run" if not c.fit else ("ok" if c.fit.ok else "failed"), None,
+                  "mdi:check-decagram", _fit_attrs, state_class=None),
+        WpoSensor(c, "fit_rmse", "Fit error (24 h simulation)",
+                  lambda c: _r(c.fit.house_rmse_24h) if c.fit else None, "K", "mdi:target"),
+        *[_param_sensor(c, k) for k in FITTED_KEYS],
+    ]
+    async_add_entities(ents)

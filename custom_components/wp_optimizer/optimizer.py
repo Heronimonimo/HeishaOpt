@@ -1,0 +1,232 @@
+"""Heating schedule optimiser: dynamic programming over a room-temperature grid.
+
+State  : room temperature (grid) × compressor mode (on/off with run-length counter
+         for minimum on/off times).
+Action : heat output per step: 0 or one of `levels` values between Q_min and Q_max.
+Cost   : price · P_el · dt  +  comfort penalty  +  start penalty
+         + steep penalty below (T_min + margin) or above T_max (soft, always solvable).
+Pure Python; ~1 s for 144 steps.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+import math
+
+from .model import Params, cop, flow_for, qmax, room_step
+
+GRID_STEP = 0.05     # K
+TIE_BREAK = 1e-4     # €/kWh heat, makes equal-cost plans unique (prefers less heat)
+TERMINAL_HOURS = 6   # end-of-horizon shortfall is weighted as this many hours
+
+
+@dataclass
+class Settings:
+    shape: str = "linear"            # linear | quadratic | none
+    comfort_cost: float = 0.5        # €/K·day below target (linear)
+    w_below: float = 0.08            # €/K²h (quadratic)
+    w_above: float = 0.03            # €/K²h (quadratic)
+    below_min_penalty: float = 5.0   # €/K·h below T_min + margin, and above T_max
+    margin: float = 0.2              # K
+    terminal_below: float = 0.0      # K below reference allowed at horizon end
+    flow_min: float = 22.0
+    flow_max: float = 40.0
+    min_on_steps: int = 2
+    min_off_steps: int = 1
+    start_penalty: float = 0.05      # €
+    levels: int = 8
+
+
+@dataclass
+class Step:
+    ts: float                        # unix seconds, start of step
+    dt_h: float
+    price: float                     # €/kWh, all-in
+    t_out: float
+    wind: float
+    irr: float
+    tmin: float
+    target: float
+    tmax: float
+
+
+@dataclass
+class Plan:
+    ok: bool = False
+    message: str = ""
+    steps: list = field(default_factory=list)
+    cost: float = 0.0
+    baseline_cost: float = 0.0
+    energy_heat: float = 0.0
+    energy_el: float = 0.0
+    starts: int = 0
+    comfort_kh_below: float = 0.0    # K·h below target
+
+
+def _comfort(s: Settings, st: Step, t: float, q: float) -> float:
+    dt = st.dt_h
+    below = max(0.0, st.target - t)
+    c = 0.0
+    if s.shape == "linear":
+        c = s.comfort_cost / 24.0 * below * dt
+    elif s.shape == "quadratic":
+        above = max(0.0, t - st.target)
+        c = (s.w_below * below * below + s.w_above * above * above) * dt
+    c += s.below_min_penalty * (max(0.0, st.tmin + s.margin - t) + max(0.0, t - st.tmax)) * dt
+    return c + TIE_BREAK * q * dt
+
+
+def _actions(p: Params, s: Settings, st: Step) -> list[float]:
+    hi = qmax(p, st.t_out)
+    lo = min(p.qmin, hi)
+    n = max(1, s.levels)
+    return [0.0] + ([lo] if n == 1 else [lo + (hi - lo) * i / (n - 1) for i in range(n)])
+
+
+def _heat(p: Params, s: Settings, q: float, t: float, t_out: float):
+    """(flow, cop, p_el) for heat q at room t, or None if the emitters cannot deliver it."""
+    if q <= 0:
+        return t, 0.0, 0.0
+    f = flow_for(p, q, t)
+    if f > s.flow_max + 1e-9:
+        return None
+    f = max(f, s.flow_min)
+    c = cop(p, f, t_out)
+    return f, c, q / c
+
+
+def optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool) -> Plan:
+    if not steps:
+        return Plan(message="no steps (prices or weather missing)")
+    lo = min(st.tmin for st in steps) - 1.5
+    hi = max(st.tmax for st in steps) + 1.0
+    lo, hi = min(lo, t0 - 0.5), max(hi, t0 + 0.5)
+    G = int(math.ceil((hi - lo) / GRID_STEP)) + 1
+    grid = [lo + i * GRID_STEP for i in range(G)]
+    noff, non = max(1, s.min_off_steps), max(1, s.min_on_steps)
+    M = noff + non
+
+    def trans(m: int, turn_on: bool):
+        if m < noff:                                   # currently off, count m+1
+            if turn_on:
+                return (noff, True) if m == noff - 1 else (None, False)
+            return (min(m + 1, noff - 1), False)
+        j = m - noff                                   # on, count j+1
+        if not turn_on:
+            return (0, False) if j == non - 1 else (None, False)
+        return (noff + min(j + 1, non - 1), False)
+
+    def interp(V: list[float], t: float) -> float:
+        x = (t - lo) / GRID_STEP
+        if x <= 0:
+            return V[0] + (0 - x) * GRID_STEP * s.below_min_penalty * TERMINAL_HOURS
+        if x >= G - 1:
+            return V[-1]
+        i = int(x)
+        f = x - i
+        return V[i] * (1 - f) + V[i + 1] * f
+
+    # terminal value
+    last = steps[-1]
+    ref_end = (last.target if s.shape != "none" else last.tmin + s.margin) - s.terminal_below
+    V = [[s.below_min_penalty * max(0.0, ref_end - t) * TERMINAL_HOURS for t in grid] for _ in range(M)]
+    Vs = [None] * (len(steps) + 1)
+    Vs[len(steps)] = V
+    INF = float("inf")
+
+    # backward pass
+    for k in range(len(steps) - 1, -1, -1):
+        st, Vn = steps[k], Vs[k + 1]
+        acts = _actions(p, s, st)
+        # per action: stage cost (without start) and next temperature per grid point
+        stage = []
+        for q in acts:
+            costs, nxt = [], []
+            for t in grid:
+                h = _heat(p, s, q, t, st.t_out)
+                if h is None:
+                    costs.append(INF); nxt.append(t)
+                    continue
+                t2 = room_step(p, t, q, st.t_out, st.wind, st.irr, st.dt_h)
+                costs.append(st.price * h[2] * st.dt_h + _comfort(s, st, t2, q))
+                nxt.append(t2)
+            stage.append((q, costs, nxt))
+        Vk = []
+        for m in range(M):
+            row = [INF] * G
+            for q, costs, nxt in stage:
+                m2, start = trans(m, q > 0)
+                if m2 is None:
+                    continue
+                extra = s.start_penalty if start else 0.0
+                V2 = Vn[m2]
+                for i in range(G):
+                    c = costs[i]
+                    if c == INF:
+                        continue
+                    v = c + extra + interp(V2, nxt[i])
+                    if v < row[i]:
+                        row[i] = v
+            Vk.append(row)
+        Vs[k] = Vk
+
+    # forward pass at the actual temperature (one-step lookahead on V)
+    plan = Plan(ok=True, message="ok")
+    t, m = t0, (noff + non - 1) if on0 else (noff - 1)
+    for k, st in enumerate(steps):
+        best = None
+        for q in _actions(p, s, st):
+            m2, start = trans(m, q > 0)
+            if m2 is None:
+                continue
+            h = _heat(p, s, q, t, st.t_out)
+            if h is None:
+                continue
+            t2 = room_step(p, t, q, st.t_out, st.wind, st.irr, st.dt_h)
+            el = st.price * h[2] * st.dt_h
+            v = el + _comfort(s, st, t2, q) + (s.start_penalty if start else 0.0) + interp(Vs[k + 1][m2], t2)
+            if best is None or v < best[0]:
+                best = (v, q, m2, start, t2, h, el)
+        if best is None:                               # cannot happen: off is always allowed eventually
+            plan.ok, plan.message = False, f"no feasible action at step {k}"
+            break
+        _, q, m2, start, t2, (f, c, pel), el = best
+        plan.steps.append({
+            "ts": st.ts, "t_room": round(t2, 2), "tmin": st.tmin, "target": st.target, "tmax": st.tmax,
+            "q": round(q, 2), "flow": round(f, 1) if q > 0 else None, "cop": round(c, 2) if q > 0 else None,
+            "p_el": round(pel, 3), "price": round(st.price, 4), "cost": round(el, 4), "t_out": round(st.t_out, 1),
+        })
+        plan.cost += el
+        plan.energy_heat += q * st.dt_h
+        plan.energy_el += pel * st.dt_h
+        plan.starts += 1 if start else 0
+        plan.comfort_kh_below += max(0.0, st.target - t2) * st.dt_h
+        t, m = t2, m2
+
+    plan.baseline_cost = baseline(p, s, steps, t0)
+    return plan
+
+
+def baseline(p: Params, s: Settings, steps: list[Step], t0: float) -> float:
+    """Cost of a plain thermostat holding the target (same models and prices)."""
+    t, cost = t0, 0.0
+    for st in steps:
+        h = p.heat_loss + p.heat_loss_wind * st.wind
+        need = p.thermal_mass * (st.target - t) / st.dt_h - (h * (st.t_out - t) + p.sun_gain * st.irr + p.internal_gain)
+        q = min(qmax(p, st.t_out), max(0.0, need))
+        if 0 < q < p.qmin:
+            q = p.qmin if t < st.target else 0.0
+        r = _heat(p, s, q, t, st.t_out)
+        while r is None and q > 0:                     # emitters limit: back off
+            q = max(0.0, q - 0.25)
+            r = _heat(p, s, q, t, st.t_out)
+        cost += st.price * r[2] * st.dt_h
+        t = room_step(p, t, q, st.t_out, st.wind, st.irr, st.dt_h)
+    return cost
+
+
+def saving_per_k_day(p: Params, s: Settings, t_out: float, target: float, price: float) -> float:
+    """What lowering the room 1 K for a day saves (€), at these conditions."""
+    q = p.heat_loss * max(0.0, target - t_out)
+    f = flow_for(p, max(q, p.qmin), target)
+    c = cop(p, max(s.flow_min, min(s.flow_max, f)), t_out)
+    return p.heat_loss * 24.0 / c * price
