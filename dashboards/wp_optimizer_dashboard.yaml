@@ -173,9 +173,8 @@ views:
           | COP offset | {{ states('sensor.wpo_fit_cop_m') }} | {{ state_attr('sensor.wpo_fit_cop_m', 'stderr') }} | {{ states('number.wpo_p_cop_m') }} |  |
           | emitter coefficient | {{ states('sensor.wpo_fit_emitter_u') }} | {{ state_attr('sensor.wpo_fit_emitter_u', 'stderr') }} | {{ states('number.wpo_p_emitter_u') }} | kW/K^n |
           | emitter exponent (set, not fitted) | – | – | {{ states('number.wpo_p_emitter_n') }} |  |
-          | min heat output (0 °C outdoor, 35 °C flow) | {{ states('sensor.wpo_fit_qmin') }} | {{ state_attr('sensor.wpo_fit_qmin', 'stderr') }} | {{ states('number.wpo_p_qmin') }} | kW |
+          | min heat output (0 °C outdoor) | {{ states('sensor.wpo_fit_qmin') }} | {{ state_attr('sensor.wpo_fit_qmin', 'stderr') }} | {{ states('number.wpo_p_qmin') }} | kW |
           | min heat output change per K outdoor | {{ states('sensor.wpo_fit_qmin_out') }} | {{ state_attr('sensor.wpo_fit_qmin_out', 'stderr') }} | {{ states('number.wpo_p_qmin_out') }} | kW/K |
-          | min heat output change per K flow | {{ states('sensor.wpo_fit_qmin_flow') }} | {{ state_attr('sensor.wpo_fit_qmin_flow', 'stderr') }} | {{ states('number.wpo_p_qmin_flow') }} | kW/K |
           | low-load COP factor | {{ states('sensor.wpo_fit_lowload_cop') }} | {{ state_attr('sensor.wpo_fit_lowload_cop', 'stderr') }} | {{ states('number.wpo_p_lowload_cop') }} |  |
       - type: custom:apexcharts-card
         header: {show: true, title: 'Model check: measured vs simulated room temperature (reset every 24 h)', show_states: false}
@@ -204,7 +203,7 @@ views:
         title: Minimum output and start-up
         content: |
           {% set a = states.sensor.wpo_fit_status.attributes %}
-          Lowest steady compressor frequency: **{{ a.min_compressor_freq }} Hz** ({{ a.qmin_hours }} hours). Min heat output in use: {{ states('number.wpo_p_qmin') }} kW at 0 °C / 35 °C.  
+          Lowest steady compressor frequency: **{{ a.min_compressor_freq }} Hz** ({{ a.qmin_hours }} hours). Min heat output in use: {{ states('number.wpo_p_qmin') }} kW at 0 °C outdoor.  
           Start-up profile from {{ a.starts_used }} starts (fraction of steady state):
 
           | Minutes after start | Heat | Electricity |
@@ -319,5 +318,4 @@ views:
           - number.wpo_p_emitter_n
           - number.wpo_p_qmin
           - number.wpo_p_qmin_out
-          - number.wpo_p_qmin_flow
           - number.wpo_p_lowload_cop

@@ -95,7 +95,7 @@ def _actions(p: Params, s: Settings, st: Step) -> list[float]:
     hi = qmax_at(p, s, st.t_out)
     if hi <= 0:
         return [0.0]
-    lo = min(qmin_at(p, st.t_out, flow_for(p, p.qmin, st.target)), hi)
+    lo = min(qmin_at(p, st.t_out), hi)
     n = max(1, s.levels)
     return [0.0] + ([lo] if n == 1 else [lo + (hi - lo) * i / (n - 1) for i in range(n)])
 
@@ -269,7 +269,7 @@ def baseline(p: Params, s: Settings, steps: list[Step], t0: float) -> float:
         h = p.heat_loss + p.heat_loss_wind * st.wind
         need = p.thermal_mass * (st.target - t) / st.dt_h - (h * (st.t_out - t) + sun_kw(p, st.irr, st.irr_slow) + p.internal_gain)
         q = min(qmax_at(p, s, st.t_out), max(0.0, need))
-        qmn = qmin_at(p, st.t_out, flow_for(p, p.qmin, st.target))
+        qmn = qmin_at(p, st.t_out)
         if 0 < q < qmn:
             q = qmn if t < st.target else 0.0
         r = _heat(p, s, q, t, st.t_out)

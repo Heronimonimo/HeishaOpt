@@ -6,7 +6,7 @@ pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG]; sys.modules["wpo"] = pkg
 model = importlib.import_module("wpo.model"); opt = importlib.import_module("wpo.optimizer")
 random.seed(3)
 
-# ---- hourly rows: some hours steady at 18 Hz, Q_min = 1.6 + 0.05·T_out − 0.03·(flow−35)
+# ---- hourly rows: some hours steady at 18 Hz, Q_min = 1.6 + 0.05·T_out
 rows = []
 for h in range(24 * 40):
     out = 3 + 6 * math.sin(h / 30) + random.gauss(0, 0.5)
@@ -14,7 +14,7 @@ for h in range(24 * 40):
     kind = random.random()
     if kind < 0.3:      # steady at minimum
         fmin = fmax = 18 + random.uniform(0, 1.5)
-        q = 1.6 + 0.05 * out - 0.03 * (flow - 35) + random.gauss(0, 0.05)
+        q = 1.6 + 0.05 * out + random.gauss(0, 0.05)
     elif kind < 0.7:    # modulating higher
         fmin, fmax = 25, 45
         q = 3.5
@@ -25,8 +25,8 @@ for h in range(24 * 40):
                      fmin=fmin, fmax=fmax))
 qm = model.fit_qmin(rows)
 print(f"min freq {qm['min_freq']} Hz, hours {qm['hours']}, qmin {qm['qmin']:.3f} (1.6), "
-      f"per K out {qm['qmin_out']:.3f} (0.05), per K flow {qm['qmin_flow']:.3f} (-0.03)")
-assert abs(qm["qmin"] - 1.6) < 0.05 and abs(qm["qmin_out"] - 0.05) < 0.01 and abs(qm["qmin_flow"] + 0.03) < 0.01
+      f"per K out {qm['qmin_out']:.3f} (0.05)")
+assert abs(qm["qmin"] - 1.6) < 0.05 and abs(qm["qmin_out"] - 0.05) < 0.01 and "qmin_flow" not in qm
 
 # ---- 5-minute rows with starts: heat ramps 0.3, 0.6, 0.85, 1.0 ...; electricity 0.8, 1.0 ...
 true_h = [0.3, 0.6, 0.85, 0.95, 1, 1, 1, 1, 1]

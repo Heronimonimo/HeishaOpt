@@ -12,7 +12,7 @@ Emitters (radiators, underfloor, fancoils), exponent n set (not fitted), U fitte
     Q = U · (T_flow − T_room)^n
 Capacity: Q_max from the service-manual table (or settings). Q_min, the heat output at the
 lowest compressor frequency, is learned from hours that ran steadily at that frequency:
-    Q_min(T_out, T_flow) = qmin + qmin_out·T_out + qmin_flow·(T_flow − 35)
+    Q_min(T_out) = qmin + qmin_out·T_out
 Start-up: heat and electricity as a fraction of steady state per 5 min after a compressor
 start, learned from the 5-minute statistics.
 """
@@ -90,9 +90,8 @@ class Params:
     cop_m: float = 0.3
     emitter_u: float = 0.35          # kW per K^n
     emitter_n: float = 1.3          # radiators ≈ 1.3, underfloor ≈ 1.1, fancoils ≈ 1.0 (set, not fitted)
-    qmin: float = 1.2                # kW heat at lowest frequency, 0 °C outdoor, 35 °C flow
+    qmin: float = 1.2                # kW heat at lowest frequency, 0 °C outdoor
     qmin_out: float = 0.0            # kW per K outdoor
-    qmin_flow: float = 0.0           # kW per K flow above 35 °C
     lowload_cop: float = 1.0         # COP at minimum frequency relative to the COP model
     qmax0: float = 5.0               # kW heat at 0 °C outdoor
     qmax1: float = 0.08              # kW per K outdoor
@@ -128,8 +127,8 @@ def flow_for(p: Params, q: float, t_room: float) -> float:
     return t_room + (q / max(1e-6, p.emitter_u)) ** (1.0 / max(0.5, p.emitter_n))
 
 
-def qmin_at(p: Params, t_out: float, t_flow: float) -> float:
-    return max(0.2, p.qmin + p.qmin_out * t_out + p.qmin_flow * (t_flow - 35.0))
+def qmin_at(p: Params, t_out: float) -> float:
+    return max(0.2, p.qmin + p.qmin_out * t_out)
 
 
 def qmax(p: Params, t_out: float) -> float:
@@ -314,7 +313,7 @@ def fit_all(rows: list[dict], defaults: Params, rows5: list[dict] | None = None,
     if qm:
         res.min_freq, res.qmin_hours, res.qmin_points = qm["min_freq"], qm["hours"], qm["points"]
         if "qmin" in qm:
-            res.params.update({k: qm[k] for k in ("qmin", "qmin_out", "qmin_flow") if k in qm})
+            res.params.update({k: qm[k] for k in ("qmin", "qmin_out") if k in qm})
             if "lowload_cop" in qm:
                 res.params["lowload_cop"] = qm["lowload_cop"]
             res.stderr.update(qm.get("stderr", {}))
@@ -369,16 +368,17 @@ def fit_qmin(rows: list[dict], p: Params | None = None, tol_hz: float = 2.0) -> 
            "points": [[round(r["out"], 1), round(r["flow"], 1), round(r["q"], 2)] for r in sel][-300:]}
     if len(sel) < 6:
         return out
-    X = [[1.0, r["out"], r["flow"] - 35.0] for r in sel]
+    # No flow-temperature term: in these hours the flow temperature follows from the heat
+    # delivered (emitters), so a fitted flow coefficient has the cause and effect reversed.
+    X = [[1.0, r["out"]] for r in sel]
     y = [r["q"] for r in sel]
     spread_out = max(r["out"] for r in sel) - min(r["out"] for r in sel)
-    spread_flow = max(r["flow"] for r in sel) - min(r["flow"] for r in sel)
-    sol = _solve_normal(X, y) if len(sel) >= 12 and spread_out >= 4 and spread_flow >= 3 else None
+    sol = _solve_normal(X, y) if len(sel) >= 12 and spread_out >= 4 else None
     if sol:
-        (a, b, c), se, _, _ = sol
-        out.update(qmin=a, qmin_out=b, qmin_flow=c, stderr={"qmin": se[0], "qmin_out": se[1], "qmin_flow": se[2]})
+        (a, b), se, _, _ = sol
+        out.update(qmin=a, qmin_out=b, stderr={"qmin": se[0], "qmin_out": se[1]})
     else:                                            # too little spread: a constant
-        out.update(qmin=_pct(y, 0.5), qmin_out=0.0, qmin_flow=0.0)
+        out.update(qmin=_pct(y, 0.5), qmin_out=0.0)
     if p is not None:                                # COP at minimum frequency vs the COP model
         ratios = [(r["q"] / r["pel"]) / cop(p, r["flow"], r["out"]) for r in sel if _ok(r.get("pel")) and r["pel"] > 0.05]
         if len(ratios) >= 6:

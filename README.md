@@ -38,7 +38,7 @@ This integration fits models of the house and the heat pump to the recorder's lo
 
   To regenerate the tables, run `tools/extract_capacity_tables.py` (needs xpdf `pdftotext`).
   The manual's "Operation Characteristics" graphs are drawn through the same table points, so they add nothing.
-- **Minimum output:** this is learned when you add the compressor frequency as a source. The fit takes the lowest frequency the compressor held for a whole hour. From the hours that ran steadily at it (hourly min > 0 and max ≤ lowest + 2 Hz), it fits `Q_min = qmin + qmin_out·T_out + qmin_flow·(T_flow − 35)`.
+- **Minimum output:** this is learned when you add the compressor frequency as a source. The fit takes the lowest frequency the compressor held for a whole hour. From the hours that ran steadily at it (hourly min > 0 and max ≤ lowest + 2 Hz), it fits `Q_min = qmin + qmin_out·T_out`. There is no flow-temperature term: in those hours the flow temperature follows from the heat delivered, so it would fit cause and effect the wrong way round.
 - **Start-up:** after a compressor start the heat output ramps up, so a short run at minimum load delivers less than planned. Two pieces handle this:
   - **Profile:** the fit learns the heat and electricity per 5 minutes after a start, relative to steady state 45–60 minutes later. It uses the 5-minute statistics (about 10 days) and only clean starts: 5 minutes off before, then an hour on without DHW.
   - **Planning:** the plan applies that ramp to the first steps after every start. That way it prefers fewer, longer runs.

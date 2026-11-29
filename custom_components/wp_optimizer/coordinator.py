@@ -392,8 +392,7 @@ class WpoCoordinator:
 
     def _qmin_now(self, step: dict | None) -> float:
         p = self.params()
-        t_out = (step or {}).get("t_out", 5.0)
-        return qmin_at(p, t_out, (step or {}).get("flow") or 35.0)
+        return qmin_at(p, (step or {}).get("t_out", 5.0))
 
     def start(self) -> None:
         ids = [self.sources.get(k) for k in (SRC_FREQ, SRC_OUTLET, SRC_HEAT, SRC_DEFROST, SRC_INLET, SRC_PUMP, SRC_ELEC,
@@ -558,7 +557,7 @@ class WpoCoordinator:
         plan = await hass.async_add_executor_job(optimise, p, s, steps, room, on0)
         ts = self.target_settings()
         for st in plan.steps:
-            st["water_target"] = planned_target(st, qmin_at(p, st["t_out"], st.get("flow") or 35.0), ts)
+            st["water_target"] = planned_target(st, qmin_at(p, st["t_out"]), ts)
         self.plan, self.plan_at = plan, dt_util.utcnow()
         hours = len(steps) * steps[0].dt_h
         self.plan_message = plan.message if not plan.ok else (
