@@ -618,6 +618,7 @@ class WpoCoordinator:
             dts = [e["ts"] for e in self.defrost_hist.events + self.defrost.events]
             fit = await self.hass.async_add_executor_job(fit_all, rows, self.params(), rows5, dh, dts)
             fit.message += f"; heat measured with {used}"
+            self.resolve_table()                       # right after a restart no plan has looked it up yet
             if self.table_key in FREQ_STEPS and src.get(SRC_OUT_HP):
                 cap_rows, _ = await fetch_rows(self.hass, src, 1100)
                 fit.capacity = await self.hass.async_add_executor_job(fit_capacity, cap_rows, self.table_key) or {}
