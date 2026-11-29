@@ -63,6 +63,10 @@ This integration fits models of the house and the heat pump to the recorder's lo
     - **Combining:** with 20 or more exact defrosts the exact model is used. Otherwise the hourly rates are used, with the per-defrost heat and electricity from whatever defrosts were recorded. If none were recorded yet, assumed values are used and marked as such.
   - **Model:** `sensor.wpo_defrost_model` holds defrosts per running hour = r(T_out) · (Q/Q_ref)^γ, plus the heat and electricity per defrost. It needs 6 defrosts.
   - **Plan:** every running step includes the expected defrosts at its load. They cost lost heating time, heat taken from the room and electricity. With γ > 0, high power in frost weather costs more than proportionally, so the plan spreads its output.
+  - **Forced defrosts:** the force-defrost switch is found automatically (or set as a source). A defrost that starts within 5 minutes of the switch being on is marked forced, both live and in replayed history.
+    - **Rate:** forced defrosts don't set the defrost rate. Frost builds up and every defrost resets it, so the rate per outdoor band is 1 / mean running time of the intervals ending in a natural defrost, normalised to Q_ref. Intervals cut short by a forced defrost are left out.
+    - **Cost:** forced defrosts do count for the cost per defrost.
+    - **Hourly statistics:** they can't tell forced from natural.
   - **Stops around a defrost:** the compressor stops before a defrost and again after it, so a defrost shows as 2 starts.
     - **Cost:** the heat missed in the stop before and the slow restart after (15 minutes, measured against the pre-defrost level) are counted per defrost as `recovery_kwh`, and the plan includes them.
     - **Hourly detection:** uses "ran most of the hour" (mean frequency), not "all hour".

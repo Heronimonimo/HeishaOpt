@@ -14,7 +14,7 @@ from .const import DOMAIN, NAME, OPTIONAL_SOURCES, REQUIRED_SOURCES, SRC_WEATHER
 from .discovery import resolve
 
 ORDER = ["room", "price", "weather", "outdoor", "wind", "irradiance", "heat_power", "elec_power", "dhw_power",
-         "outlet", "inlet", "pump_flow", "compressor_freq", "model", "defrost"]
+         "outlet", "inlet", "pump_flow", "compressor_freq", "model", "defrost", "force_defrost"]
 
 
 def _schema(cur: dict[str, Any], found: dict[str, str]) -> vol.Schema:
@@ -25,6 +25,8 @@ def _schema(cur: dict[str, Any], found: dict[str, str]) -> vol.Schema:
             domain = "weather"
         elif key == "defrost":
             domain = ["sensor", "binary_sensor"]
+        elif key == "force_defrost":
+            domain = ["switch", "button", "input_boolean"]
         else:
             domain = "sensor"
         sel = selector.EntitySelector(selector.EntitySelectorConfig(domain=domain))

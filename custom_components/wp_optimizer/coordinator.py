@@ -15,7 +15,7 @@ from homeassistant.helpers.event import (async_call_later, async_track_state_cha
 from homeassistant.util import dt as dt_util
 
 from .const import (FITTED_KEYS, NUM_BY_KEY, NUMBERS, PERIODS, SELECTS, SRC_HEAT, SRC_PRICE,
-                    SRC_DEFROST, SRC_ELEC, SRC_FREQ, SRC_INLET, SRC_MODEL, SRC_OUTLET, SRC_PUMP, SRC_ROOM,
+                    SRC_DEFROST, SRC_ELEC, SRC_FORCE, SRC_FREQ, SRC_INLET, SRC_MODEL, SRC_OUTLET, SRC_PUMP, SRC_ROOM,
                     SRC_WEATHER, SWITCHES, TIMES)
 from .defrost import (DefrostTracker, DeltaTOffset, combine, defrost_hours, fit_defrost, fit_defrost_hourly,
                       net_heat_kw, replay)
@@ -200,6 +200,17 @@ class WpoCoordinator:
         mf = self.fit.min_freq if self.fit else None
         return mf if mf is not None and math.isfinite(mf) else None
 
+    def _forced(self) -> bool:
+        st = self.hass.states.get(self.sources.get(SRC_FORCE) or "")
+        if st is None:
+            return False
+        if st.domain == "button":                      # state is the last press time
+            try:
+                return _time.time() - dt_util.parse_datetime(st.state).timestamp() <= 300
+            except (AttributeError, TypeError, ValueError):
+                return False
+        return st.state == "on"
+
     def _defrost(self) -> bool:
         st = self.hass.states.get(self.sources.get(SRC_DEFROST) or "")
         if st is None:
@@ -233,7 +244,7 @@ class WpoCoordinator:
             None if heat is None else heat * power_factor(hass, src[SRC_HEAT]))
         if self.defrost.sample(now, dfr, q_live,
                                None if elec is None else elec * power_factor(hass, src[SRC_ELEC]),
-                               running, t_out_now):
+                               running, t_out_now, self._forced()):
             self._store.async_delay_save(self._stored, 30)
         dfr_now = self._defrost()
         if self._was_defrost and not dfr_now:
@@ -283,7 +294,8 @@ class WpoCoordinator:
         return qmin_at(p, t_out, (step or {}).get("flow") or 35.0)
 
     def start(self) -> None:
-        ids = [self.sources.get(k) for k in (SRC_FREQ, SRC_OUTLET, SRC_HEAT, SRC_DEFROST, SRC_INLET, SRC_PUMP, SRC_ELEC)]
+        ids = [self.sources.get(k) for k in (SRC_FREQ, SRC_OUTLET, SRC_HEAT, SRC_DEFROST, SRC_INLET, SRC_PUMP, SRC_ELEC,
+                                             SRC_FORCE)]
         ids = [i for i in ids if i]
         if ids:
             self._unsubs.append(async_track_state_change_event(self.hass, ids, self.update_target))

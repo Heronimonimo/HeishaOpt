@@ -29,6 +29,7 @@ HP_RULES: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "outdoor_hp": (("TOP14",), (r"outside_temp", r"outdoor_ambient", r"outdoor_ambient_temperature")),
     "model": (("TOP92",), (r"heat_pump_model",)),
     "defrost": (("TOP26",), (r"defrosting_state", r"defrost_state")),
+    "force_defrost": ((), (r"force_defrost", r"forced_defrost", r"defrost_force", r"defrost")),
 }
 EXCLUDE = re.compile(r"(target|pipe|_total|request|setpoint|_max|_min)")
 
@@ -52,7 +53,7 @@ def find_heat_pump(ents: list[Ent]) -> dict[str, tuple[str, bool]]:
     hp = [e for e in ents if e.platform in HEISHAMON_PLATFORMS]
     out: dict[str, tuple[str, bool]] = {}
     for key, (tops, pats) in HP_RULES.items():
-        domain = ("sensor", "binary_sensor") if key == "defrost" else ("sensor",)
+        domain = {"defrost": ("sensor", "binary_sensor"), "force_defrost": ("switch", "button")}.get(key, ("sensor",))
         cands = [e for e in hp if e.entity_id.split(".")[0] in domain]
         hit = next((e for e in cands for t in tops if e.unique_id.endswith(f"-{t}")), None)
         if hit is None:
@@ -134,7 +135,7 @@ def discover(ents: list[Ent]) -> tuple[dict[str, str], dict[str, str]]:
     notes: dict[str, str] = {}
     hp = find_heat_pump(ents)
     for key in ("outlet", "inlet", "pump_flow", "heat_power", "elec_power", "dhw_power", "compressor_freq",
-                "model", "defrost"):
+                "model", "defrost", "force_defrost"):
         if key in hp:
             eid, disabled = hp[key]
             src[key] = eid

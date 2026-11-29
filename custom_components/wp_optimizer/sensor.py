@@ -144,6 +144,8 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
                   lambda c: (c.defrost_model or {}).get("source", "not enough data"), None,
                   "mdi:snowflake-melt", lambda c: {"model": c.defrost_model, "events_recorded": len(c.defrost.events),
                                                    "events_from_history": len(c.defrost_hist.events),
+                                                   "forced_recorded": sum(1 for e in c.defrost_hist.events + c.defrost.events
+                                                                          if e.get("forced")),
                                                    "hourly_history": c.defrost_hourly,
                                                    "running_hours_per_bin": {k: round(v, 1) for k, v in c.defrost.exposure.items()},
                                                    "last_events": c.defrost.events[-10:]}),
