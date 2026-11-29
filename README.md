@@ -63,6 +63,11 @@ This integration fits models of the house and the heat pump to the recorder's lo
     - **Combining:** with 20 or more exact defrosts the exact model is used. Otherwise the hourly rates are used, with the per-defrost heat and electricity from whatever defrosts were recorded. If none were recorded yet, assumed values are used and marked as such.
   - **Model:** `sensor.wpo_defrost_model` holds defrosts per running hour = r(T_out) · (Q/Q_ref)^γ, plus the heat and electricity per defrost. It needs 6 defrosts.
   - **Plan:** every running step includes the expected defrosts at its load. They cost lost heating time, heat taken from the room and electricity. With γ > 0, high power in frost weather costs more than proportionally, so the plan spreads its output.
+  - **Stops around a defrost:** the compressor stops before a defrost and again after it, so a defrost shows as 2 starts.
+    - **Cost:** the heat missed in the stop before and the slow restart after (15 minutes, measured against the pre-defrost level) are counted per defrost as `recovery_kwh`, and the plan includes them.
+    - **Hourly detection:** uses "ran most of the hour" (mean frequency), not "all hour".
+    - **Start-up profile:** restarts within 30 minutes after a defrost are left out of it.
+    - **Water target:** *Soft start after a defrost restart* controls whether such a restart gets the soft-start hold.
   - **COP fit:** hours with a defrost are left out of it, so the cost isn't counted twice.
 - **Model mismatch:** the integration handles this in four layers:
   1. **Replanning:** every 15 minutes it plans again from the measured room temperature, so errors don't build up.

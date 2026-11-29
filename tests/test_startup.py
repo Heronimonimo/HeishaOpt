@@ -67,4 +67,7 @@ for name, ramp in [("no ramp", []), ("ramp (0.45,0.9),(0.9,1.02)", [(0.45, 0.9),
         first = next(x for x in plan.steps if x["q_set"] > 0)
         assert first["start_ramp"] and abs(first["q"] - first["q_set"] * 0.45) < 0.02, first
         assert all(r >= 2 for r in on_runs[:-1])
+# restarts right after a defrost are not used for the start profile
+prof2, n2 = model.fit_start_profile(rows5, defrost_ts=[r["ts"] - 600 for r in rows5 if r["fmax"] > 0][:1])
+assert n2 == n - 1, (n, n2)
 print("start-up tests ok")

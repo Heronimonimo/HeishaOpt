@@ -93,7 +93,8 @@ w("        content: |")
 w("          {% set m = state_attr('sensor.wpo_defrost_model', 'model') %}")
 w("          {% if m %}Source: {{ m.source }}. {{ m.events }} recorded defrosts{% if m.assumed %} "
   "(per-defrost heat and electricity are assumed until defrosts are recorded){% endif %}: {{ m.heat_kwh }} kWh heat taken from the circuit and "
-  "{{ m.el_kwh }} kWh electricity per defrost, {{ m.dur_min }} min. Load exponent γ = {{ m.gamma }} "
+  "{{ m.el_kwh }} kWh electricity per defrost, {{ m.dur_min }} min, plus {{ m.recovery_kwh }} kWh heat short "
+  "while restarting afterwards. Load exponent γ = {{ m.gamma }} "
   "(defrost rate × (Q / {{ m.q_ref }} kW)^γ).")
 w("")
 w("          | Outdoor °C | Defrosts per running hour at {{ m.q_ref }} kW |")
@@ -178,7 +179,7 @@ entities("Heat pump", ["select.wpo_hp_model", "sensor.wpo_capacity_table", "sele
          + [N(k) for k in ["start_ramp_min", "flow_min", "flow_max", "min_on", "min_off", "start_penalty", "levels",
                            "p_qmax0", "p_qmax1"]])
 entities("Water target output (direct mode, soft start)",
-         ["sensor.wpo_water_target"] + [N(k) for k in ["start_boost", "soft_below", "soft_freq", "soft_max_min",
+         ["sensor.wpo_water_target", "switch.wpo_soft_after_defrost"] + [N(k) for k in ["start_boost", "soft_below", "soft_freq", "soft_max_min",
                                                         "soft_ramp", "minload_margin", "target_low"]])
 entities("Electricity price", ["switch.wpo_price_incl", N("markup"), N("energy_tax"), N("vat")])
 entities("Fit", ["select.wpo_fit_day", "time.wpo_fit_time", N("fit_days"), N("fit_max_rmse"),

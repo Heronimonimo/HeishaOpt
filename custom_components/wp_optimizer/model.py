@@ -157,7 +157,7 @@ class FitResult:
 
 
 def fit_all(rows: list[dict], defaults: Params, rows5: list[dict] | None = None,
-            defrost_hours: set | None = None) -> FitResult:
+            defrost_hours: set | None = None, defrost_ts: list[float] | None = None) -> FitResult:
     """rows: hourly dicts sorted by ts with keys
     ts, room, out, wind, irr, q (kW heat), pel (kW el), dhw (kW), flow (°C outlet),
     and optionally fmin / fmax (hourly min / max compressor frequency, Hz).
@@ -279,7 +279,7 @@ def fit_all(rows: list[dict], defaults: Params, rows5: list[dict] | None = None,
 
     # ---- start-up profile
     if rows5:
-        prof, n = fit_start_profile(rows5)
+        prof, n = fit_start_profile(rows5, defrost_ts=defrost_ts)
         res.start_profile, res.n_starts = prof, n
         if not prof:
             msgs.append(f"start profile: {n} clean starts in the 5-minute data (need 3)")
@@ -339,7 +339,8 @@ def fit_qmin(rows: list[dict], p: Params | None = None, tol_hz: float = 2.0) -> 
     return out
 
 
-def fit_start_profile(rows5: list[dict], bins: int = 9, steady=(9, 12)) -> tuple[list, int]:
+def fit_start_profile(rows5: list[dict], bins: int = 9, steady=(9, 12),
+                      defrost_ts: list[float] | None = None) -> tuple[list, int]:
     """Median heat / electricity per 5 min after a compressor start, relative to the steady
     value 45–60 min after the start. Only starts after a full 5 min off, followed by an hour
     of uninterrupted running without DHW."""
@@ -356,6 +357,8 @@ def fit_start_profile(rows5: list[dict], bins: int = 9, steady=(9, 12)) -> tuple
             continue
         if any(_ok(r.get("dhw")) and r["dhw"] > 0.05 for r in win):
             continue
+        if defrost_ts and any(0 <= win[0]["ts"] - d <= 1800 for d in defrost_ts):
+            continue                                 # restart after a defrost, not a normal start
         qs = sum(r["q"] for r in win[steady[0]:steady[1]]) / (steady[1] - steady[0])
         ps = sum(r["pel"] for r in win[steady[0]:steady[1]]) / (steady[1] - steady[0])
         if qs < 0.3 or ps < 0.05:

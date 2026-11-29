@@ -47,7 +47,7 @@ for h in range(24 * 120):
     q = random.choice([2.0, 2.5, 3.5, 4.5])
     p = 1 - math.exp(-true_rate(t_out, q))
     d = random.random() < p
-    rows.append(dict(ts=h * 3600, out=t_out, q=q, dhw=0, fmin=20, fmax=40, inlet=25.0,
+    rows.append(dict(ts=h * 3600, out=t_out, q=q, dhw=0, fmin=0 if d else 20, fmax=40, f=28.0, inlet=25.0,
                      flow_min=19.0 if d else 26.0, pel=q / 3.5, flow=27.0, room=20.5))
 hm = D.fit_defrost_hourly(rows)
 print(f"hourly history: {hm['hours']} running hours, {hm['defrost_hours']} with a defrost, γ {hm['gamma']} (1.5)")
@@ -59,4 +59,15 @@ few = {**m, "events": 8}
 c1 = D.combine(few, hm); c2 = D.combine(m, hm); c3 = D.combine(None, hm)
 print("combine:", c1["source"], "|", c2["source"], "|", c3["source"], "(assumed per-defrost values:", c3.get("assumed"), ")")
 assert c1["heat_kwh"] == m["heat_kwh"] and c1["rates"] == hm["rates"] and c2["source"] == "recorded defrosts" and c3["assumed"]
+# ---- two stops around a defrost and a slow restart: recovery shortfall measured per defrost
+tr = D.DefrostTracker()
+seq = ([(False, 3.0, True)] * 60 + [(False, 0.0, False)] * 2 + [(True, -5.0, True)] * 6 + [(False, 0.0, False)] * 2
+       + [(False, q, True) for q in (0.5, 1.0, 1.5, 2.0, 2.5, 2.8, 3.0, 3.0, 3.0, 3.0)] + [(False, 3.0, True)] * 20)
+for i, (dfr, q, run) in enumerate(seq):
+    tr.sample(i * 60.0, dfr, q, 0.8, run, 1.0)
+ev = tr.events[-1]
+expected = sum(max(0, 3.0 - q) for q in [0.0, 0.0, 0.0, 0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 2.8, 3.0, 3.0, 3.0, 3.0, 3.0]) / 60
+print(f"defrost with stops: dur {ev['dur_min']} min, heat {ev['heat_kwh']} kWh, recovery shortfall (stop before + restart after) "
+      f"{ev['recovery_kwh']} kWh (expected {expected:.3f})")
+assert abs(ev["recovery_kwh"] - expected) < 0.02 and abs(ev["dur_min"] - 6) < 0.1
 print("defrost history tests ok")

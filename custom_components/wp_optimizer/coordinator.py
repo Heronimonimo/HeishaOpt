@@ -70,6 +70,8 @@ class WpoCoordinator:
         self._start_ts: float | None = None
         self._soft_done_min: float | None = None
         self._was_running = False
+        self._defrost_end: float | None = None
+        self._was_defrost = False
         self.target_now: int | None = None
         self.target_reason = "not computed yet"
         self.target_info: dict = {}
@@ -233,8 +235,15 @@ class WpoCoordinator:
                                None if elec is None else elec * power_factor(hass, src[SRC_ELEC]),
                                running, t_out_now):
             self._store.async_delay_save(self._stored, 30)
+        dfr_now = self._defrost()
+        if self._was_defrost and not dfr_now:
+            self._defrost_end = now
+        self._was_defrost = dfr_now
+        after_defrost = self._defrost_end is not None and now - self._defrost_end < 600
         if running and not self._was_running:
             self._start_ts, self._soft_done_min = now, None
+            if after_defrost and not self.settings["soft_after_defrost"]:
+                self._soft_done_min = 0.0                  # restart after a defrost: no soft start
         if not running:
             self._start_ts, self._soft_done_min = None, None
         self._was_running = running
@@ -432,7 +441,8 @@ class WpoCoordinator:
             self.update_defrost_model()
             self._store.async_delay_save(self._stored, 10)
             dh = {int(e["ts"]) // 3600 for e in self.defrost_hist.events + self.defrost.events} | defrost_hours(rows)
-            fit = await self.hass.async_add_executor_job(fit_all, rows, self.params(), rows5, dh)
+            dts = [e["ts"] for e in self.defrost_hist.events + self.defrost.events]
+            fit = await self.hass.async_add_executor_job(fit_all, rows, self.params(), rows5, dh, dts)
             fit.message += f"; heat measured with {used}"
         except Exception as err:  # noqa: BLE001
             _LOGGER.exception("Fit failed")

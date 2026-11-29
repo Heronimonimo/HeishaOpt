@@ -136,5 +136,6 @@ SWITCHES = {  # key: (name, default, icon)
     "price_incl": ("Price already includes tax and VAT", False, "mdi:cash-check"),
     "fit_auto_apply": ("Apply fit automatically", False, "mdi:auto-fix"),
     "defrost_model": ("Defrost model in the plan (load-dependent)", True, "mdi:snowflake-melt"),
+    "soft_after_defrost": ("Soft start after a defrost restart", True, "mdi:snowflake-alert"),
     "lowload": ("Low-load mode (minimum frequency, soft-start target)", True, "mdi:leaf"),
 }

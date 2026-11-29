@@ -185,7 +185,7 @@ def optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool) ->
         if s.defrost and q > 0:                        # expected defrosts in this step at this load
             n = rate_per_h(s.defrost, st.t_out, q) * st.dt_h
             lost = min(1.0, n * s.defrost["dur_min"] / 60 / st.dt_h)
-            qe = qe * (1 - lost) + n * s.defrost["heat_kwh"] / st.dt_h
+            qe = qe * (1 - lost) + n * (s.defrost["heat_kwh"] - s.defrost.get("recovery_kwh", 0.0)) / st.dt_h
             pe = pe * (1 - lost) + n * s.defrost["el_kwh"] / st.dt_h
         t2 = room_step(p, t, qe, st.t_out, st.wind, st.irr, st.dt_h)
         return st.price * pe * st.dt_h + _comfort(s, st, t2, qe), t2, qe, (h[0], h[1], pe)
