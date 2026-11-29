@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import datetime, time, timedelta, tzinfo
 import math
 
+from .model import smooth_irr
 from .optimizer import Step
 
 WIND_TO_KMH = {"m/s": 3.6, "km/h": 1.0, "mph": 1.609344, "kn": 1.852, "ft/s": 1.09728}
@@ -144,6 +145,19 @@ def effective_price(v: float, s: dict) -> float:
     if s.get("price_incl"):
         return v
     return (v + s["markup"] + s["energy_tax"]) * (1 + s["vat"] / 100.0)
+
+
+def fill_irr_slow(steps: list, start: float | None) -> float | None:
+    """Set each step's smoothed irradiance, continuing from `start` (the smoothed value at the
+    start of the first step; None: start at the first step's irradiance). Returns the value
+    at the end of the first step."""
+    f, first = start, None
+    for st in steps:
+        f = smooth_irr(f, st.irr, st.dt_h)
+        st.irr_slow = f
+        if first is None:
+            first = f
+    return first
 
 
 def build_steps(now: datetime, s: dict, prices, fc, current: tuple, tz: tzinfo, periods: list[str]):

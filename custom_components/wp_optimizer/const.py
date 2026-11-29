@@ -104,7 +104,9 @@ NUMBERS: list[Num] = [
     Num("p_heat_loss", "Model heat loss", 0.01, 1, 0.001, "kW/K", _p.heat_loss, "mdi:home-thermometer"),
     Num("p_heat_loss_wind", "Model extra heat loss per km/h wind", 0, 0.05, 0.0001, "kW/K/(km/h)", _p.heat_loss_wind, "mdi:weather-windy"),
     Num("p_thermal_mass", "Model thermal mass", 0.5, 100, 0.1, "kWh/K", _p.thermal_mass, "mdi:weight"),
-    Num("p_sun_gain", "Model sun gain", 0, 0.05, 0.0001, "kW/(W/m²)", _p.sun_gain, "mdi:white-balance-sunny"),
+    Num("p_sun_gain", "Model sun gain", 0, 0.2, 0.0001, "kW/(W/m²)", _p.sun_gain, "mdi:white-balance-sunny"),
+    Num("p_sun_gain_slow", "Model delayed sun gain (3 h smoothed)", -0.2, 0.2, 0.0001, "kW/(W/m²)", _p.sun_gain_slow,
+        "mdi:weather-sunset-down"),
     Num("p_internal_gain", "Model internal gain", -2, 2, 0.01, "kW", _p.internal_gain, "mdi:account-group"),
     Num("p_cop_k", "Model COP Carnot fraction", 0.1, 1, 0.01, None, _p.cop_k, "mdi:heat-pump"),
     Num("p_cop_defrost", "Model COP change in defrost zone", -3, 1, 0.01, None, _p.cop_defrost, "mdi:snowflake-melt"),
@@ -117,7 +119,7 @@ NUMBERS: list[Num] = [
     Num("p_qmin_flow", "Model min heat output change per K flow", -0.5, 0.5, 0.001, "kW/K", _p.qmin_flow, "mdi:fire"),
 ]
 NUM_BY_KEY = {n.key: n for n in NUMBERS}
-FITTED_KEYS = ["heat_loss", "heat_loss_wind", "thermal_mass", "sun_gain", "internal_gain",
+FITTED_KEYS = ["heat_loss", "heat_loss_wind", "thermal_mass", "sun_gain", "sun_gain_slow", "internal_gain",
                "cop_k", "cop_defrost", "cop_m", "emitter_u", "emitter_n", "qmin", "qmin_out", "qmin_flow", "lowload_cop"]
 FIT_UNITS = {k: NUM_BY_KEY[f"p_{k}"].unit for k in FITTED_KEYS}
 

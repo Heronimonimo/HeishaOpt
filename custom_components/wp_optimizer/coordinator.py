@@ -26,8 +26,8 @@ from .history import fetch_rows, fetch_rows_5min, fetch_state_timeline, power_fa
 from .power import EnergyRate
 from .hp_tables import lookup
 from .hp_tables_data import TABLES
-from .inputs import WIND_TO_KMH, build_steps, parse_forecast, parse_prices
-from .model import FitResult, Params, fit_all
+from .inputs import WIND_TO_KMH, build_steps, fill_irr_slow, parse_forecast, parse_prices
+from .model import FitResult, Params, fit_all, smooth_irr
 from .model import qmin_at
 from .observer import BiasObserver
 from .optimizer import Plan, Settings, optimise, saving_per_k_day
@@ -79,6 +79,7 @@ class WpoCoordinator:
         self.target_reason = "not computed yet"
         self.target_info: dict = {}
         self.observer = BiasObserver()
+        self._irr_slow: tuple | None = None          # (ts, 3 h smoothed irradiance at ts)
         self._sources: dict | None = None
         self.defrost = DefrostTracker()
         self.defrost_model: dict | None = None
@@ -539,9 +540,18 @@ class WpoCoordinator:
         self.resolve_table()
         p, s = self.params(), self.opt_settings()
         st0 = steps[0]
+        # smoothed irradiance: carried from replan to replan (after a restart it starts at the
+        # current value, and is fully settled after a few hours)
+        start = None
+        if self._irr_slow is not None:
+            ts_prev, f_prev = self._irr_slow
+            start = smooth_irr(f_prev, st0.irr, max(0.0, st0.ts - ts_prev) / 3600)
+        fill_irr_slow(steps, start)
+        self._irr_slow = (st0.ts, st0.irr if start is None else start)
         if self.settings["bias_gain"] > 0:
             self.observer.update(p, _time.time(), room, st0.wind, st0.irr, self.settings["bias_gain"],
-                                 self.settings["bias_max"], self.settings["bias_window_min"] / 60)
+                                 self.settings["bias_max"], self.settings["bias_window_min"] / 60,
+                                 irr_slow=st0.irr_slow)
         else:
             self.observer.reset()
         p.internal_gain += self.observer.bias_kw

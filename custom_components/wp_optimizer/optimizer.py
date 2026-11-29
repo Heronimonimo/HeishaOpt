@@ -14,7 +14,7 @@ import math
 
 from . import hp_tables
 from .defrost import rate_per_h
-from .model import Params, cop, flow_for, qmax, qmin_at, room_step
+from .model import Params, cop, flow_for, qmax, qmin_at, room_step, sun_kw
 
 GRID_STEP = 0.05     # K
 TIE_BREAK = 1e-4     # €/kWh heat, makes equal-cost plans unique (prefers less heat)
@@ -54,6 +54,7 @@ class Step:
     tmin: float
     target: float
     tmax: float
+    irr_slow: float | None = None    # 3 h smoothed irradiance (None: steady state, = irr)
 
 
 @dataclass
@@ -187,7 +188,7 @@ def optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool) ->
             lost = min(1.0, n * s.defrost["dur_min"] / 60 / st.dt_h)
             qe = qe * (1 - lost) + n * (s.defrost["heat_kwh"] - s.defrost.get("recovery_kwh", 0.0)) / st.dt_h
             pe = pe * (1 - lost) + n * s.defrost["el_kwh"] / st.dt_h
-        t2 = room_step(p, t, qe, st.t_out, st.wind, st.irr, st.dt_h)
+        t2 = room_step(p, t, qe, st.t_out, st.wind, st.irr, st.dt_h, st.irr_slow)
         return st.price * pe * st.dt_h + _comfort(s, st, t2, qe), t2, qe, (h[0], h[1], pe)
 
     # backward pass
@@ -266,7 +267,7 @@ def baseline(p: Params, s: Settings, steps: list[Step], t0: float) -> float:
     t, cost = t0, 0.0
     for st in steps:
         h = p.heat_loss + p.heat_loss_wind * st.wind
-        need = p.thermal_mass * (st.target - t) / st.dt_h - (h * (st.t_out - t) + p.sun_gain * st.irr + p.internal_gain)
+        need = p.thermal_mass * (st.target - t) / st.dt_h - (h * (st.t_out - t) + sun_kw(p, st.irr, st.irr_slow) + p.internal_gain)
         q = min(qmax_at(p, s, st.t_out), max(0.0, need))
         qmn = qmin_at(p, st.t_out, flow_for(p, p.qmin, st.target))
         if 0 < q < qmn:
@@ -276,7 +277,7 @@ def baseline(p: Params, s: Settings, steps: list[Step], t0: float) -> float:
             q = max(0.0, q - 0.25)
             r = _heat(p, s, q, t, st.t_out)
         cost += st.price * r[2] * st.dt_h
-        t = room_step(p, t, q, st.t_out, st.wind, st.irr, st.dt_h)
+        t = room_step(p, t, q, st.t_out, st.wind, st.irr, st.dt_h, st.irr_slow)
     return cost
 
 

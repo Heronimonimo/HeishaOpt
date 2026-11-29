@@ -41,7 +41,7 @@ class BiasObserver:
             self._out_n += 1
 
     def update(self, p: Params, ts: float, room: float | None, wind: float, irr: float,
-               gain: float, max_kw: float, window_h: float) -> bool:
+               gain: float, max_kw: float, window_h: float, irr_slow: float | None = None) -> bool:
         """Call regularly; closes a window once it is long enough. Returns True when updated."""
         if room is None:
             return False
@@ -57,7 +57,7 @@ class BiasObserver:
         elif dt <= 3 * window_h and self._out_n:
             q = self._heat_kwh / dt
             pb = Params(**{**p.as_dict(), "internal_gain": p.internal_gain + self.bias_kw})
-            pred = room_step(pb, self._room0, q, self._out_sum / self._out_n, wind, irr, dt)
+            pred = room_step(pb, self._room0, q, self._out_sum / self._out_n, wind, irr, dt, irr_slow)
             err = room - pred
             self.last_error = round(err, 3)
             self.bias_kw = max(-max_kw, min(max_kw, self.bias_kw + gain * p.thermal_mass * err / dt))
