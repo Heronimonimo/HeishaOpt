@@ -30,11 +30,13 @@ views:
         series:
           - entity: sensor.wpo_plan_heat
             name: Room (plan)
+            unit: '°C'
             stroke_width: 3
             data_generator: |
               return (entity.attributes.plan || []).map(p => [new Date(p.start).getTime(), p.t_room]);
           - entity: sensor.wpo_plan_heat
             name: Min
+            unit: '°C'
             curve: stepline
             stroke_width: 1
             color: '#4f8fd6'
@@ -42,6 +44,7 @@ views:
               return (entity.attributes.plan || []).map(p => [new Date(p.start).getTime(), p.tmin]);
           - entity: sensor.wpo_plan_heat
             name: Target
+            unit: '°C'
             curve: stepline
             stroke_width: 1
             color: '#2e9e5b'
@@ -49,6 +52,7 @@ views:
               return (entity.attributes.plan || []).map(p => [new Date(p.start).getTime(), p.target]);
           - entity: sensor.wpo_plan_heat
             name: Max
+            unit: '°C'
             curve: stepline
             stroke_width: 1
             color: '#d6604f'
@@ -66,6 +70,7 @@ views:
         series:
           - entity: sensor.wpo_plan_heat
             name: Heat output
+            unit: 'kW'
             yaxis_id: kw
             type: area
             curve: stepline
@@ -75,6 +80,7 @@ views:
               return (entity.attributes.plan || []).map(p => [new Date(p.start).getTime(), p.q]);
           - entity: sensor.wpo_plan_heat
             name: Electricity
+            unit: 'kW'
             yaxis_id: kw
             type: area
             curve: stepline
@@ -84,6 +90,7 @@ views:
               return (entity.attributes.plan || []).map(p => [new Date(p.start).getTime(), p.p_el]);
           - entity: sensor.wpo_plan_heat
             name: Flow temperature
+            unit: '°C'
             yaxis_id: flow
             type: line
             curve: stepline
@@ -91,6 +98,7 @@ views:
               return (entity.attributes.plan || []).map(p => [new Date(p.start).getTime(), p.q > 0 ? p.flow : null]);
           - entity: sensor.wpo_plan_heat
             name: Water target (direct)
+            unit: '°C'
             yaxis_id: flow
             type: line
             curve: stepline
@@ -98,6 +106,7 @@ views:
               return (entity.attributes.plan || []).map(p => [new Date(p.start).getTime(), p.water_target]);
           - entity: sensor.wpo_plan_heat
             name: Price
+            unit: '€/kWh'
             yaxis_id: price
             type: line
             curve: stepline
@@ -175,10 +184,12 @@ views:
         series:
           - entity: sensor.wpo_fit_status
             name: Measured
+            unit: '°C'
             data_generator: |
               return (entity.attributes.validation || []).map(p => [new Date(p.start).getTime(), p.measured]);
           - entity: sensor.wpo_fit_status
             name: Model
+            unit: '°C'
             data_generator: |
               return (entity.attributes.validation || []).map(p => [new Date(p.start).getTime(), p.model]);
       - type: markdown
