@@ -25,4 +25,15 @@ This integration fits models of the house and the heat pump to the recorder's lo
 
   *Heat pump model* = `auto` picks the table from the HeishaMon model sensor, if you set one in the sources. For split systems it matches on the outdoor unit. You can also select a model by hand, or choose `none` to use the min/max heat output settings. *COP source* = `table` uses the manual's COP instead of the fitted COP model.
 
-  The tables give capacity at the rated operating point, not the minimum modulation, so *Min heat output* stays a setting. To regenerate the tables, run `tools/extract_capacity_tables.py` (needs xpdf `pdftotext`).
+  To regenerate the tables, run `tools/extract_capacity_tables.py` (needs xpdf `pdftotext`).
+  The manual's "Operation Characteristics" graphs are drawn through the same table points, so they add nothing.
+- **Minimum output:** this is learned when you add the compressor frequency as a source. The fit takes the lowest frequency the compressor held for a whole hour. From the hours that ran steadily at it (hourly min > 0 and max ≤ lowest + 2 Hz), it fits `Q_min = qmin + qmin_out·T_out + qmin_flow·(T_flow − 35)`.
+- **Start-up:** after a compressor start the heat output ramps up, so a short run at minimum load delivers less than planned. Two pieces handle this:
+  - **Profile:** the fit learns the heat and electricity per 5 minutes after a start, relative to steady state 45–60 minutes later. It uses the 5-minute statistics (about 10 days) and only clean starts: 5 minutes off before, then an hour on without DHW.
+  - **Planning:** the plan applies that ramp to the first steps after every start. That way it prefers fewer, longer runs.
+
+  *Start-up profile* can be `learned` (with a fallback to `linear`), `linear` (using *Start-up ramp* minutes) or `off`.
+- **Manual facts already built in as defaults or limits:**
+  - **Restart:** the compressor restarts no sooner than 3 minutes after stopping, and runs at least 30 seconds.
+  - **Cycling:** it stops when the outlet is more than 2 K above target for 3 minutes. That is why it cycles below Q_min.
+  - **Water out:** 20–55 °C below −15 °C outdoor, and 20–60 °C above −10 °C outdoor.

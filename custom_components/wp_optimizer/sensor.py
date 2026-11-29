@@ -45,7 +45,7 @@ class WpoSensor(WpoListeningEntity, SensorEntity):
 
 class WpoBigSensor(WpoSensor):
     """Sensor whose large list attributes are kept out of the recorder (16 KB limit)."""
-    _unrecorded_attributes = frozenset({"plan", "validation", "cop_points"})
+    _unrecorded_attributes = frozenset({"plan", "validation", "cop_points", "qmin_points"})
 
 
 def _now_step(c) -> dict | None:
@@ -86,7 +86,11 @@ def _fit_attrs(c) -> dict:
             "house_r2": _r(f.house_r2), "house_rmse_24h": _r(f.house_rmse_24h), "cop_r2": _r(f.cop_r2),
             "hours_house": f.hours_house, "hours_cop": f.hours_cop, "observed_heat_kw": f.observed_q,
             "validation": [{"start": _iso(ts), "measured": m, "model": s} for ts, m, s in f.validation],
-            "cop_points": [{"t_out": t, "measured": m, "model": s} for t, m, s in f.cop_points]}
+            "cop_points": [{"t_out": t, "measured": m, "model": s} for t, m, s in f.cop_points],
+            "min_compressor_freq": _r(f.min_freq, 1), "qmin_hours": f.qmin_hours,
+            "qmin_points": [{"t_out": t, "flow": fl, "q": q} for t, fl, q in f.qmin_points],
+            "starts_used": f.n_starts, "start_profile": f.start_profile,
+            "start_ramp_in_use": c.build_ramp(int(c.settings["step_min"]))}
 
 
 def _table_attrs(c) -> dict:

@@ -8,8 +8,11 @@ Heat pump COP:
     COP = k·COP_carnot(T_flow, T_out) + d·defrost_zone(T_out) + m
 Emitters (underfloor / fancoils):
     Q = U · (T_flow − T_room)^n
-Capacity (settings from the spec sheet, not fitted):
-    Q_max(T_out) = qmax0 + qmax1·T_out,   Q_min fixed
+Capacity: Q_max from the service-manual table (or settings). Q_min, the heat output at the
+lowest compressor frequency, is learned from hours that ran steadily at that frequency:
+    Q_min(T_out, T_flow) = qmin + qmin_out·T_out + qmin_flow·(T_flow − 35)
+Start-up: heat and electricity as a fraction of steady state per 5 min after a compressor
+start, learned from the 5-minute statistics.
 """
 from __future__ import annotations
 
@@ -84,7 +87,9 @@ class Params:
     cop_m: float = 0.3
     emitter_u: float = 0.35          # kW per K^n
     emitter_n: float = 1.1
-    qmin: float = 1.2                # kW heat, lowest modulation
+    qmin: float = 1.2                # kW heat at lowest frequency, 0 °C outdoor, 35 °C flow
+    qmin_out: float = 0.0            # kW per K outdoor
+    qmin_flow: float = 0.0           # kW per K flow above 35 °C
     qmax0: float = 5.0               # kW heat at 0 °C outdoor
     qmax1: float = 0.08              # kW per K outdoor
 
@@ -115,6 +120,10 @@ def flow_for(p: Params, q: float, t_room: float) -> float:
     return t_room + (q / max(1e-6, p.emitter_u)) ** (1.0 / max(0.5, p.emitter_n))
 
 
+def qmin_at(p: Params, t_out: float, t_flow: float) -> float:
+    return max(0.2, p.qmin + p.qmin_out * t_out + p.qmin_flow * (t_flow - 35.0))
+
+
 def qmax(p: Params, t_out: float) -> float:
     return max(p.qmin, p.qmax0 + p.qmax1 * t_out)
 
@@ -139,11 +148,18 @@ class FitResult:
     validation: list = field(default_factory=list)   # [[ts, measured, simulated], ...] last 7 days
     cop_points: list = field(default_factory=list)   # [[t_out, cop_measured, cop_model], ...]
     observed_q: dict = field(default_factory=dict)   # kW heat percentiles (information)
+    min_freq: float = math.nan                       # Hz, lowest steady compressor frequency
+    qmin_hours: int = 0
+    qmin_points: list = field(default_factory=list)  # [[t_out, flow, q], ...]
+    start_profile: list = field(default_factory=list)  # [{"minute", "heat", "elec"}, ...]
+    n_starts: int = 0
 
 
-def fit_all(rows: list[dict], defaults: Params) -> FitResult:
+def fit_all(rows: list[dict], defaults: Params, rows5: list[dict] | None = None) -> FitResult:
     """rows: hourly dicts sorted by ts with keys
-    ts, room, out, wind, irr, q (kW heat), pel (kW el), dhw (kW), flow (°C outlet)."""
+    ts, room, out, wind, irr, q (kW heat), pel (kW el), dhw (kW), flow (°C outlet),
+    and optionally fmin / fmax (hourly min / max compressor frequency, Hz).
+    rows5: 5-minute dicts with ts, q, pel, dhw, fmin, fmax (for the start-up profile)."""
     res = FitResult()
     msgs = []
     p = Params(**defaults.as_dict())
@@ -243,6 +259,25 @@ def fit_all(rows: list[dict], defaults: Params) -> FitResult:
         res.observed_q = {"p05": round(_pct(qs, 0.05), 2), "p50": round(_pct(qs, 0.5), 2),
                           "p95": round(_pct(qs, 0.95), 2), "max": round(max(qs), 2)}
 
+    # ---- Q_min at the lowest compressor frequency
+    qm = fit_qmin(rows)
+    if qm:
+        res.min_freq, res.qmin_hours, res.qmin_points = qm["min_freq"], qm["hours"], qm["points"]
+        if "qmin" in qm:
+            res.params.update({k: qm[k] for k in ("qmin", "qmin_out", "qmin_flow")})
+            res.stderr.update(qm.get("stderr", {}))
+        else:
+            msgs.append(f"Q_min: only {qm['hours']} steady hours at the lowest frequency (need 6)")
+    elif any(_ok(r.get("fmin")) for r in rows):
+        msgs.append("Q_min: no hours with the compressor running all hour")
+
+    # ---- start-up profile
+    if rows5:
+        prof, n = fit_start_profile(rows5)
+        res.start_profile, res.n_starts = prof, n
+        if not prof:
+            msgs.append(f"start profile: {n} clean starts in the 5-minute data (need 3)")
+
     res.ok = "heat_loss" in res.params
     res.message = "; ".join(msgs) if msgs else "ok"
     return res
@@ -266,3 +301,60 @@ def _validate(rows: list[dict], p: Params):
         t_sim = room_step(p, t_sim, r["q"], r["out"], w, irr, 1.0)
     rmse = math.sqrt(sum(e * e for e in err) / len(err)) if err else math.nan
     return rmse, series[-168:]
+
+
+def fit_qmin(rows: list[dict], tol_hz: float = 2.0) -> dict | None:
+    """Heat output at the lowest compressor frequency, from hours where the compressor ran the
+    whole hour (hourly min > 0) and never went above the lowest frequency + tol_hz."""
+    run = [r for r in rows if _ok(r.get("fmin"), r.get("fmax"), r["q"], r["out"], r["flow"])
+           and r["fmin"] > 0 and not (_ok(r.get("dhw")) and r["dhw"] > 0.05)]
+    if not run:
+        return None
+    f_lo = _pct([r["fmin"] for r in run], 0.02)
+    sel = [r for r in run if r["fmax"] <= f_lo + tol_hz]
+    out = {"min_freq": round(f_lo, 1), "hours": len(sel),
+           "points": [[round(r["out"], 1), round(r["flow"], 1), round(r["q"], 2)] for r in sel][-300:]}
+    if len(sel) < 6:
+        return out
+    X = [[1.0, r["out"], r["flow"] - 35.0] for r in sel]
+    y = [r["q"] for r in sel]
+    spread_out = max(r["out"] for r in sel) - min(r["out"] for r in sel)
+    spread_flow = max(r["flow"] for r in sel) - min(r["flow"] for r in sel)
+    sol = _solve_normal(X, y) if len(sel) >= 12 and spread_out >= 4 and spread_flow >= 3 else None
+    if sol:
+        (a, b, c), se, _, _ = sol
+        out.update(qmin=a, qmin_out=b, qmin_flow=c, stderr={"qmin": se[0], "qmin_out": se[1], "qmin_flow": se[2]})
+    else:                                            # too little spread: a constant
+        out.update(qmin=_pct(y, 0.5), qmin_out=0.0, qmin_flow=0.0)
+    return out
+
+
+def fit_start_profile(rows5: list[dict], bins: int = 9, steady=(9, 12)) -> tuple[list, int]:
+    """Median heat / electricity per 5 min after a compressor start, relative to the steady
+    value 45–60 min after the start. Only starts after a full 5 min off, followed by an hour
+    of uninterrupted running without DHW."""
+    n_need = steady[1]
+    heat, elec = [[] for _ in range(bins)], [[] for _ in range(bins)]
+    n = 0
+    for i in range(1, len(rows5) - n_need):
+        prev, win = rows5[i - 1], rows5[i:i + n_need]
+        if not _ok(prev.get("fmax")) or prev["fmax"] > 0 or not _ok(win[0].get("fmax")) or win[0]["fmax"] <= 0:
+            continue
+        if any(b["ts"] - a["ts"] != 300 for a, b in zip([prev] + win, win)):
+            continue
+        if any(not _ok(r.get("fmin"), r.get("q"), r.get("pel")) or r["fmin"] <= 0 for r in win[1:]):
+            continue
+        if any(_ok(r.get("dhw")) and r["dhw"] > 0.05 for r in win):
+            continue
+        qs = sum(r["q"] for r in win[steady[0]:steady[1]]) / (steady[1] - steady[0])
+        ps = sum(r["pel"] for r in win[steady[0]:steady[1]]) / (steady[1] - steady[0])
+        if qs < 0.3 or ps < 0.05:
+            continue
+        n += 1
+        for k in range(bins):
+            heat[k].append(min(1.5, max(0.0, win[k]["q"] / qs)))
+            elec[k].append(min(1.5, max(0.0, win[k]["pel"] / ps)))
+    if n < 3:
+        return [], n
+    return [{"minute": 5 * k, "heat": round(_pct(heat[k], 0.5), 3), "elec": round(_pct(elec[k], 0.5), 3)}
+            for k in range(bins)], n

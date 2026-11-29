@@ -122,6 +122,20 @@ w("          {% for b in range(-14, 20, 2) %}{% set sel = pts | selectattr('t_ou
   "{% if sel %}| {{ b }} … {{ b + 2 }} | {{ sel | length }} | {{ (sel | map(attribute='measured') | sum / sel | length) | round(2) }} "
   "| {{ (sel | map(attribute='model') | sum / sel | length) | round(2) }} |")
 w("          {% endif %}{% endfor %}")
+w("      - type: markdown")
+w("        title: Minimum output and start-up")
+w("        content: |")
+w("          {% set a = states.sensor.wpo_fit_status.attributes %}")
+w("          Lowest steady compressor frequency: **{{ a.min_compressor_freq }} Hz** "
+  "({{ a.qmin_hours }} hours). Min heat output in use: {{ states('number.wpo_p_qmin') }} kW at 0 °C / 35 °C.  ")
+w("          Start-up profile from {{ a.starts_used }} starts (fraction of steady state):")
+w("")
+w("          | Minutes after start | Heat | Electricity |")
+w("          |---|---|---|")
+w("          {% for p in a.start_profile or [] %}| {{ p.minute }}–{{ p.minute + 5 }} | {{ p.heat }} | {{ p.elec }} |")
+w("          {% endfor %}")
+w("")
+w("          Ramp used in the plan per step: {{ a.start_ramp_in_use }}")
 w("      - type: history-graph")
 w("        title: Fitted parameters over time")
 w("        hours_to_show: 2160")
@@ -140,9 +154,10 @@ for p in const.PERIODS:
 entities("Comfort periods", per)
 entities("Comfort cost", ["select.wpo_shape", N("comfort_cost"), N("w_below"), N("w_above"),
                           N("below_min_penalty"), N("margin"), N("terminal_below")])
-entities("Heat pump", ["select.wpo_hp_model", "sensor.wpo_capacity_table", "select.wpo_cop_source"]
-         + [N(k) for k in ["flow_min", "flow_max", "min_on", "min_off", "start_penalty", "levels",
-                           "p_qmin", "p_qmax0", "p_qmax1"]])
+entities("Heat pump", ["select.wpo_hp_model", "sensor.wpo_capacity_table", "select.wpo_cop_source",
+                       "select.wpo_start_profile"]
+         + [N(k) for k in ["start_ramp_min", "flow_min", "flow_max", "min_on", "min_off", "start_penalty", "levels",
+                           "p_qmax0", "p_qmax1"]])
 entities("Electricity price", ["switch.wpo_price_incl", N("markup"), N("energy_tax"), N("vat")])
 entities("Fit", ["select.wpo_fit_day", "time.wpo_fit_time", N("fit_days"), N("fit_max_rmse"),
                  "switch.wpo_fit_auto_apply"])

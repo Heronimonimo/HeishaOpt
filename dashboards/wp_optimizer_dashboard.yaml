@@ -122,6 +122,9 @@ views:
           | COP offset | {{ states('sensor.wpo_fit_cop_m') }} | {{ state_attr('sensor.wpo_fit_cop_m', 'stderr') }} | {{ states('number.wpo_p_cop_m') }} |  |
           | emitter coefficient | {{ states('sensor.wpo_fit_emitter_u') }} | {{ state_attr('sensor.wpo_fit_emitter_u', 'stderr') }} | {{ states('number.wpo_p_emitter_u') }} | kW/K^n |
           | emitter exponent | {{ states('sensor.wpo_fit_emitter_n') }} | {{ state_attr('sensor.wpo_fit_emitter_n', 'stderr') }} | {{ states('number.wpo_p_emitter_n') }} |  |
+          | min heat output (0 °C outdoor, 35 °C flow) | {{ states('sensor.wpo_fit_qmin') }} | {{ state_attr('sensor.wpo_fit_qmin', 'stderr') }} | {{ states('number.wpo_p_qmin') }} | kW |
+          | min heat output change per K outdoor | {{ states('sensor.wpo_fit_qmin_out') }} | {{ state_attr('sensor.wpo_fit_qmin_out', 'stderr') }} | {{ states('number.wpo_p_qmin_out') }} | kW/K |
+          | min heat output change per K flow | {{ states('sensor.wpo_fit_qmin_flow') }} | {{ state_attr('sensor.wpo_fit_qmin_flow', 'stderr') }} | {{ states('number.wpo_p_qmin_flow') }} | kW/K |
       - type: custom:apexcharts-card
         header: {show: true, title: 'Model check: measured vs simulated room temperature (reset every 24 h)', show_states: false}
         graph_span: 7d
@@ -143,6 +146,19 @@ views:
           |---|---|---|---|
           {% for b in range(-14, 20, 2) %}{% set sel = pts | selectattr('t_out', '>=', b) | selectattr('t_out', '<', b + 2) | list %}{% if sel %}| {{ b }} … {{ b + 2 }} | {{ sel | length }} | {{ (sel | map(attribute='measured') | sum / sel | length) | round(2) }} | {{ (sel | map(attribute='model') | sum / sel | length) | round(2) }} |
           {% endif %}{% endfor %}
+      - type: markdown
+        title: Minimum output and start-up
+        content: |
+          {% set a = states.sensor.wpo_fit_status.attributes %}
+          Lowest steady compressor frequency: **{{ a.min_compressor_freq }} Hz** ({{ a.qmin_hours }} hours). Min heat output in use: {{ states('number.wpo_p_qmin') }} kW at 0 °C / 35 °C.  
+          Start-up profile from {{ a.starts_used }} starts (fraction of steady state):
+
+          | Minutes after start | Heat | Electricity |
+          |---|---|---|
+          {% for p in a.start_profile or [] %}| {{ p.minute }}–{{ p.minute + 5 }} | {{ p.heat }} | {{ p.elec }} |
+          {% endfor %}
+
+          Ramp used in the plan per step: {{ a.start_ramp_in_use }}
       - type: history-graph
         title: Fitted parameters over time
         hours_to_show: 2160
@@ -193,13 +209,14 @@ views:
           - select.wpo_hp_model
           - sensor.wpo_capacity_table
           - select.wpo_cop_source
+          - select.wpo_start_profile
+          - number.wpo_start_ramp_min
           - number.wpo_flow_min
           - number.wpo_flow_max
           - number.wpo_min_on
           - number.wpo_min_off
           - number.wpo_start_penalty
           - number.wpo_levels
-          - number.wpo_p_qmin
           - number.wpo_p_qmax0
           - number.wpo_p_qmax1
       - type: entities
@@ -230,3 +247,6 @@ views:
           - number.wpo_p_cop_m
           - number.wpo_p_emitter_u
           - number.wpo_p_emitter_n
+          - number.wpo_p_qmin
+          - number.wpo_p_qmin_out
+          - number.wpo_p_qmin_flow

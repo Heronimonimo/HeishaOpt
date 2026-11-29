@@ -21,8 +21,9 @@ SRC_ELEC = "elec_power"
 SRC_DHW = "dhw_power"
 SRC_OUTLET = "outlet"
 SRC_MODEL = "model"
+SRC_FREQ = "compressor_freq"
 REQUIRED_SOURCES = [SRC_ROOM, SRC_OUTDOOR, SRC_WEATHER, SRC_PRICE, SRC_HEAT, SRC_ELEC, SRC_OUTLET]
-OPTIONAL_SOURCES = [SRC_WIND, SRC_IRR, SRC_DHW, SRC_MODEL]
+OPTIONAL_SOURCES = [SRC_WIND, SRC_IRR, SRC_DHW, SRC_MODEL, SRC_FREQ]
 
 
 @dataclass(frozen=True)
@@ -67,7 +68,7 @@ NUMBERS: list[Num] = [
     Num("min_off", "Min off time", 0, 120, 5, "min", 15, "mdi:timer-stop"),
     Num("start_penalty", "Cost per compressor start", 0, 1, 0.01, "€", 0.05, "mdi:counter"),
     Num("levels", "Heat output levels", 2, 16, 1, None, 8, "mdi:stairs"),
-    Num("p_qmin", "Min heat output", 0.2, 10, 0.1, "kW", _p.qmin, "mdi:fire"),
+    Num("start_ramp_min", "Start-up ramp (linear profile)", 0, 60, 5, "min", 20, "mdi:chart-line-variant"),
     Num("p_qmax0", "Max heat output at 0 °C", 1, 30, 0.1, "kW", _p.qmax0, "mdi:fire"),
     Num("p_qmax1", "Max heat output change per K outdoor", -1, 1, 0.01, "kW/K", _p.qmax1, "mdi:fire"),
     # price
@@ -88,10 +89,13 @@ NUMBERS: list[Num] = [
     Num("p_cop_m", "Model COP offset", -3, 3, 0.01, None, _p.cop_m, "mdi:heat-pump"),
     Num("p_emitter_u", "Model emitter coefficient", 0.01, 5, 0.01, "kW/K^n", _p.emitter_u, "mdi:radiator"),
     Num("p_emitter_n", "Model emitter exponent", 0.9, 1.6, 0.01, None, _p.emitter_n, "mdi:radiator"),
+    Num("p_qmin", "Model min heat output (0 °C outdoor, 35 °C flow)", 0.2, 10, 0.01, "kW", _p.qmin, "mdi:fire"),
+    Num("p_qmin_out", "Model min heat output change per K outdoor", -0.5, 0.5, 0.001, "kW/K", _p.qmin_out, "mdi:fire"),
+    Num("p_qmin_flow", "Model min heat output change per K flow", -0.5, 0.5, 0.001, "kW/K", _p.qmin_flow, "mdi:fire"),
 ]
 NUM_BY_KEY = {n.key: n for n in NUMBERS}
 FITTED_KEYS = ["heat_loss", "heat_loss_wind", "thermal_mass", "sun_gain", "internal_gain",
-               "cop_k", "cop_defrost", "cop_m", "emitter_u", "emitter_n"]
+               "cop_k", "cop_defrost", "cop_m", "emitter_u", "emitter_n", "qmin", "qmin_out", "qmin_flow"]
 FIT_UNITS = {k: NUM_BY_KEY[f"p_{k}"].unit for k in FITTED_KEYS}
 
 PERIODS = ["night", "morning", "day", "evening"]
@@ -108,6 +112,7 @@ SELECTS = {  # key: (name, options, default, icon)
     "shape": ("Comfort penalty", ["linear", "quadratic", "none"], "linear", "mdi:chart-bell-curve"),
     "hp_model": ("Heat pump model (capacity table)", ["auto", "none", *sorted(TABLES)], "auto", "mdi:heat-pump"),
     "cop_source": ("COP source", ["model", "table"], "model", "mdi:chart-scatter-plot"),
+    "start_profile": ("Start-up profile", ["learned", "linear", "off"], "learned", "mdi:chart-line-variant"),
     "fit_day": ("Fit weekday", ["mon", "tue", "wed", "thu", "fri", "sat", "sun"], "sun", "mdi:calendar-week"),
 }
 SWITCHES = {  # key: (name, default, icon)

@@ -15,7 +15,7 @@ from homeassistant.util import dt as dt_util
 
 from .const import (FITTED_KEYS, NUM_BY_KEY, NUMBERS, PERIODS, SELECTS, SRC_HEAT, SRC_PRICE,
                     SRC_MODEL, SRC_ROOM, SRC_WEATHER, SWITCHES, TIMES)
-from .history import fetch_rows, power_factor
+from .history import fetch_rows, fetch_rows_5min, power_factor
 from .hp_tables import lookup
 from .hp_tables_data import TABLES
 from .inputs import WIND_TO_KMH, build_steps, parse_forecast, parse_prices
@@ -114,6 +114,33 @@ class WpoCoordinator:
             else:
                 self.table_reason = f"auto: model '{raw}' has no table; min/max heat output settings are used"
 
+    def build_ramp(self, step: int) -> list[tuple[float, float]]:
+        """(heat, electricity) fraction of steady state per plan step after a compressor start."""
+        mode = self.settings["start_profile"]
+        if mode == "off":
+            return []
+        prof = self.fit.start_profile if mode == "learned" and self.fit and self.fit.start_profile else None
+        out: list[tuple[float, float]] = []
+        if prof:
+            per = max(1, step // 5)
+            for k in range(0, len(prof) - per + 1, per):
+                chunk = prof[k:k + per]
+                out.append((sum(c["heat"] for c in chunk) / per, sum(c["elec"] for c in chunk) / per))
+        else:
+            R = float(self.settings["start_ramp_min"])
+            a = 0.0
+            while a < R:
+                b = a + step
+                if b <= R:
+                    h = (a + b) / (2 * R)
+                else:
+                    h = ((R - a) * (a + R) / (2 * R) + (b - R)) / step
+                out.append((h, h))                     # linear: electricity follows heat
+                a = b
+        while out and abs(out[-1][0] - 1) < 0.03 and abs(out[-1][1] - 1) < 0.05:
+            out.pop()                                  # trailing steps already at steady state
+        return [(round(h, 3), round(e, 3)) for h, e in out]
+
     def opt_settings(self) -> Settings:
         s, step = self.settings, int(self.settings["step_min"])
         return Settings(shape=s["shape"], comfort_cost=s["comfort_cost"], w_below=s["w_below"],
@@ -123,7 +150,8 @@ class WpoCoordinator:
                         min_off_steps=max(1, math.ceil(s["min_off"] / step)),
                         start_penalty=s["start_penalty"], levels=int(s["levels"]),
                         table=TABLES.get(self.table_key) if self.table_key else None,
-                        cop_from_table=s["cop_source"] == "table")
+                        cop_from_table=s["cop_source"] == "table",
+                        ramp=self.build_ramp(step))
 
     def start(self) -> None:
         self._unsubs.append(async_track_time_interval(self.hass, self._tick, TICK))
@@ -218,7 +246,8 @@ class WpoCoordinator:
         """apply: True/False, or None = follow the 'Apply fit automatically' switch."""
         try:
             rows, self.fit_missing = await fetch_rows(self.hass, self.sources, self.settings["fit_days"])
-            fit = await self.hass.async_add_executor_job(fit_all, rows, self.params())
+            rows5 = await fetch_rows_5min(self.hass, self.sources)
+            fit = await self.hass.async_add_executor_job(fit_all, rows, self.params(), rows5)
         except Exception as err:  # noqa: BLE001
             _LOGGER.exception("Fit failed")
             fit = FitResult(ok=False, message=f"error: {err}")
