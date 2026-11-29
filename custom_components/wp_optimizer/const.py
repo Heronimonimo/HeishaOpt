@@ -115,11 +115,10 @@ NUMBERS: list[Num] = [
     Num("p_emitter_n", "Model emitter exponent (set, not fitted)", 0.9, 1.6, 0.01, None, _p.emitter_n, "mdi:radiator"),
     Num("p_qmin", "Model min heat output (0 °C outdoor)", 0.2, 10, 0.01, "kW", _p.qmin, "mdi:fire"),
     Num("p_qmin_out", "Model min heat output change per K outdoor", -0.5, 0.5, 0.001, "kW/K", _p.qmin_out, "mdi:fire"),
-    Num("p_lowload_cop", "Model low-load COP factor", 0.6, 1.5, 0.01, None, _p.lowload_cop, "mdi:leaf"),
 ]
 NUM_BY_KEY = {n.key: n for n in NUMBERS}
 FITTED_KEYS = ["heat_loss", "heat_loss_wind", "thermal_mass", "sun_gain", "sun_gain_slow", "internal_gain",
-               "cop_k", "cop_defrost", "cop_m", "emitter_u", "qmin", "qmin_out", "lowload_cop"]
+               "cop_k", "cop_defrost", "cop_m", "emitter_u", "qmin", "qmin_out"]
 FIT_UNITS = {k: NUM_BY_KEY[f"p_{k}"].unit for k in FITTED_KEYS}
 
 PERIODS = ["night", "morning", "day", "evening"]

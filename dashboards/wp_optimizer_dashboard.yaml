@@ -175,7 +175,6 @@ views:
           | emitter exponent (set, not fitted) | – | – | {{ states('number.wpo_p_emitter_n') }} |  |
           | min heat output (0 °C outdoor) | {{ states('sensor.wpo_fit_qmin') }} | {{ state_attr('sensor.wpo_fit_qmin', 'stderr') }} | {{ states('number.wpo_p_qmin') }} | kW |
           | min heat output change per K outdoor | {{ states('sensor.wpo_fit_qmin_out') }} | {{ state_attr('sensor.wpo_fit_qmin_out', 'stderr') }} | {{ states('number.wpo_p_qmin_out') }} | kW/K |
-          | low-load COP factor | {{ states('sensor.wpo_fit_lowload_cop') }} | {{ state_attr('sensor.wpo_fit_lowload_cop', 'stderr') }} | {{ states('number.wpo_p_lowload_cop') }} |  |
       - type: custom:apexcharts-card
         header: {show: true, title: 'Model check: measured vs simulated room temperature (reset every 24 h)', show_states: false}
         graph_span: 7d
@@ -318,4 +317,3 @@ views:
           - number.wpo_p_emitter_n
           - number.wpo_p_qmin
           - number.wpo_p_qmin_out
-          - number.wpo_p_lowload_cop

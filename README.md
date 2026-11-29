@@ -58,7 +58,7 @@ This integration fits models of the house and the heat pump to the recorder's lo
   | Defrost | unchanged |
 
   Each plan step also carries its expected `water_target`. This is the soft start from the Node-RED flow (outlet + 5 / outlet − 1.5).
-- **Low-load mode:** this is an explicit plan mode (`mode: low`). The heat pump runs at Q_min at minimum frequency, held there by the soft-start water target, with its own COP factor (*Model low-load COP factor*). That factor is learned from the steady minimum-frequency hours: measured COP divided by the COP model. You can turn the mode off with *Low-load mode*.
+- **Low-load mode:** this is an explicit plan mode (`mode: low`). The heat pump runs at Q_min at minimum frequency, held there by the soft-start water target. It uses the same COP model as any other output: on a measured house the steady minimum-frequency hours came out at 1.02 × the COP model, so a separate low-load COP factor added nothing and was removed. You can turn the mode off with *Low-load mode*.
 - **Defrost:** during a defrost the cycle reverses and takes heat from the water circuit (and the house). Higher load frosts the coil faster, so defrosts come more often.
   - **Net heat:** `sensor.wpo_net_heat_power` measures it as pump flow × 4.18 × (outlet − inlet), which goes negative during a defrost. With *Heat measurement for the fit* = `auto`, the fit switches to it once it has 5 days of statistics. The HeishaMon heat sensor drops negative values.
   - **Recording:** every defrost is recorded and kept across restarts: duration, net heat taken, electricity, outdoor temperature, and the running hours and mean load since the previous defrost. Running hours per outdoor bin are also kept, including hours without a defrost.
