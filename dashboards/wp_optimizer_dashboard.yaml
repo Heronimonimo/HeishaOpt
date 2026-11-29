@@ -12,6 +12,7 @@ views:
           - select.wpo_mode
           - sensor.wpo_plan_status
           - sensor.wpo_comfort_target
+          - sensor.wpo_water_target
           - sensor.wpo_plan_heat
           - sensor.wpo_plan_flow
           - sensor.wpo_plan_cost
@@ -80,6 +81,13 @@ views:
             type: line
             data_generator: |
               return (entity.attributes.plan || []).map(p => [new Date(p.start).getTime(), p.flow]);
+          - entity: sensor.wpo_plan_heat
+            name: Water target (direct)
+            y_axis_id: flow
+            type: line
+            curve: stepline
+            data_generator: |
+              return (entity.attributes.plan || []).map(p => [new Date(p.start).getTime(), p.water_target]);
           - entity: sensor.wpo_plan_heat
             name: Price
             y_axis_id: price
@@ -219,6 +227,17 @@ views:
           - number.wpo_levels
           - number.wpo_p_qmax0
           - number.wpo_p_qmax1
+      - type: entities
+        title: Water target output (direct mode, soft start)
+        entities:
+          - sensor.wpo_water_target
+          - number.wpo_start_boost
+          - number.wpo_soft_below
+          - number.wpo_soft_freq
+          - number.wpo_soft_max_min
+          - number.wpo_soft_ramp
+          - number.wpo_minload_margin
+          - number.wpo_target_low
       - type: entities
         title: Electricity price
         entities:

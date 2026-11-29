@@ -22,7 +22,7 @@ SUGGESTED = {
 def _schema(cur: dict[str, Any]) -> vol.Schema:
     fields: dict = {}
     for key in REQUIRED_SOURCES + OPTIONAL_SOURCES:
-        domain = "weather" if key == SRC_WEATHER else "sensor"
+        domain = "weather" if key == SRC_WEATHER else (["sensor", "binary_sensor"] if key == "defrost" else "sensor")
         sel = selector.EntitySelector(selector.EntitySelectorConfig(domain=domain))
         value = cur.get(key) or SUGGESTED.get(key)
         opts = {"description": {"suggested_value": value}} if value else {}

@@ -35,7 +35,7 @@ w("    path: plan")
 w("    icon: mdi:calendar-clock")
 w("    cards:")
 entities("Now", ["select.wpo_mode", "sensor.wpo_plan_status", "sensor.wpo_comfort_target",
-                 "sensor.wpo_plan_heat", "sensor.wpo_plan_flow", "sensor.wpo_plan_cost",
+                 "sensor.wpo_water_target", "sensor.wpo_plan_heat", "sensor.wpo_plan_flow", "sensor.wpo_plan_cost",
                  "sensor.wpo_plan_saving", "sensor.wpo_saving_k_day", "sensor.wpo_capacity_table",
                  "button.wpo_replan_now"])
 w("      - type: custom:apexcharts-card")
@@ -67,6 +67,7 @@ w("        series:")
 for name, field, axis, extra in [("Heat output", "q", "kw", "type: column"),
                                  ("Electricity", "p_el", "kw", "type: column"),
                                  ("Flow temperature", "flow", "flow", "type: line"),
+                                 ("Water target (direct)", "water_target", "flow", "type: line\n            curve: stepline"),
                                  ("Price", "price", "price", "type: line\n            curve: stepline")]:
     w("          - entity: sensor.wpo_plan_heat")
     w(f"            name: {name}")
@@ -158,6 +159,9 @@ entities("Heat pump", ["select.wpo_hp_model", "sensor.wpo_capacity_table", "sele
                        "select.wpo_start_profile"]
          + [N(k) for k in ["start_ramp_min", "flow_min", "flow_max", "min_on", "min_off", "start_penalty", "levels",
                            "p_qmax0", "p_qmax1"]])
+entities("Water target output (direct mode, soft start)",
+         ["sensor.wpo_water_target"] + [N(k) for k in ["start_boost", "soft_below", "soft_freq", "soft_max_min",
+                                                        "soft_ramp", "minload_margin", "target_low"]])
 entities("Electricity price", ["switch.wpo_price_incl", N("markup"), N("energy_tax"), N("vat")])
 entities("Fit", ["select.wpo_fit_day", "time.wpo_fit_time", N("fit_days"), N("fit_max_rmse"),
                  "switch.wpo_fit_auto_apply"])

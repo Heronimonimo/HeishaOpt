@@ -33,6 +33,20 @@ This integration fits models of the house and the heat pump to the recorder's lo
   - **Planning:** the plan applies that ramp to the first steps after every start. That way it prefers fewer, longer runs.
 
   *Start-up profile* can be `learned` (with a fallback to `linear`), `linear` (using *Start-up ramp* minutes) or `off`.
+- **Output:** `sensor.wpo_water_target`, the **direct water target temperature**. It is meant for `SetZ1HeatRequestTemperature`, with the heat pump in direct mode. The integration does not send it (read-only).
+
+  It works around the Panasonic thermostat, which stops the compressor when the outlet is more than 2 K above target for 3 minutes:
+
+  | Situation | Target |
+  |---|---|
+  | Planned off | lowest target (20 °C) |
+  | Planned on, compressor off | outlet + *Start* (5 K): it starts |
+  | Minimum-load step | just below the outlet (*Hold*, 1.5 K): it stays at minimum frequency without stopping. The value is rounded up so the gap stays under 2 K. |
+  | After a start | the same hold, until the frequency is back near the learned minimum (or the *Soft start maximum*) |
+  | Then | ramps at *Target ramp* K/min to the planned flow |
+  | Defrost | unchanged |
+
+  Each plan step also carries its expected `water_target`. This is the soft start from the Node-RED flow (outlet + 5 / outlet − 1.5).
 - **Manual facts already built in as defaults or limits:**
   - **Restart:** the compressor restarts no sooner than 3 minutes after stopping, and runs at least 30 seconds.
   - **Cycling:** it stops when the outlet is more than 2 K above target for 3 minutes. That is why it cycles below Q_min.

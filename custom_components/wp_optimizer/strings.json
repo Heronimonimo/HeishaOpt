@@ -16,7 +16,8 @@
           "dhw_power": "Heat pump DHW heat output (W or kW, optional)",
           "outlet": "Heat pump outlet (flow) temperature",
           "model": "Heat pump model sensor from HeishaMon (optional, selects the capacity table)",
-          "compressor_freq": "Compressor frequency (optional; for minimum output and start-up profile)"
+          "compressor_freq": "Compressor frequency (optional; for minimum output and start-up profile)",
+          "defrost": "Defrost state (optional; the water target is left alone during defrost)"
         }
       }
     },
@@ -40,7 +41,8 @@
           "dhw_power": "Heat pump DHW heat output (W or kW, optional)",
           "outlet": "Heat pump outlet (flow) temperature",
           "model": "Heat pump model sensor from HeishaMon (optional, selects the capacity table)",
-          "compressor_freq": "Compressor frequency (optional; for minimum output and start-up profile)"
+          "compressor_freq": "Compressor frequency (optional; for minimum output and start-up profile)",
+          "defrost": "Defrost state (optional; the water target is left alone during defrost)"
         }
       }
     }

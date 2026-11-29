@@ -22,8 +22,9 @@ SRC_DHW = "dhw_power"
 SRC_OUTLET = "outlet"
 SRC_MODEL = "model"
 SRC_FREQ = "compressor_freq"
+SRC_DEFROST = "defrost"
 REQUIRED_SOURCES = [SRC_ROOM, SRC_OUTDOOR, SRC_WEATHER, SRC_PRICE, SRC_HEAT, SRC_ELEC, SRC_OUTLET]
-OPTIONAL_SOURCES = [SRC_WIND, SRC_IRR, SRC_DHW, SRC_MODEL, SRC_FREQ]
+OPTIONAL_SOURCES = [SRC_WIND, SRC_IRR, SRC_DHW, SRC_MODEL, SRC_FREQ, SRC_DEFROST]
 
 
 @dataclass(frozen=True)
@@ -69,6 +70,14 @@ NUMBERS: list[Num] = [
     Num("start_penalty", "Cost per compressor start", 0, 1, 0.01, "€", 0.05, "mdi:counter"),
     Num("levels", "Heat output levels", 2, 16, 1, None, 8, "mdi:stairs"),
     Num("start_ramp_min", "Start-up ramp (linear profile)", 0, 60, 5, "min", 20, "mdi:chart-line-variant"),
+    # water target output (direct mode) with soft start
+    Num("start_boost", "Start: target above outlet", 0, 10, 0.5, "K", 5, "mdi:arrow-up-bold"),
+    Num("soft_below", "Hold: target below outlet", 0.5, 1.9, 0.1, "K", 1.5, "mdi:arrow-down-bold"),
+    Num("soft_freq", "Soft start ends at frequency (0 = learned minimum)", 0, 60, 1, "Hz", 0, "mdi:sine-wave"),
+    Num("soft_max_min", "Soft start maximum duration", 5, 60, 5, "min", 30, "mdi:timer-sand"),
+    Num("soft_ramp", "Target ramp after soft start", 0.1, 5, 0.1, "K/min", 0.5, "mdi:stairs-up"),
+    Num("minload_margin", "Minimum-load margin", 0, 1, 0.05, "kW", 0.2, "mdi:fire"),
+    Num("target_low", "Lowest water target", 20, 30, 1, "°C", 20, "mdi:thermometer-low"),
     Num("p_qmax0", "Max heat output at 0 °C", 1, 30, 0.1, "kW", _p.qmax0, "mdi:fire"),
     Num("p_qmax1", "Max heat output change per K outdoor", -1, 1, 0.01, "kW/K", _p.qmax1, "mdi:fire"),
     # price

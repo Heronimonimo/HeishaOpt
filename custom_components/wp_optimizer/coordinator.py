@@ -10,17 +10,20 @@ from typing import Callable
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers.event import async_call_later, async_track_time_interval
+from homeassistant.helpers.event import (async_call_later, async_track_state_change_event,
+                                         async_track_time_interval)
 from homeassistant.util import dt as dt_util
 
 from .const import (FITTED_KEYS, NUM_BY_KEY, NUMBERS, PERIODS, SELECTS, SRC_HEAT, SRC_PRICE,
-                    SRC_MODEL, SRC_ROOM, SRC_WEATHER, SWITCHES, TIMES)
+                    SRC_DEFROST, SRC_FREQ, SRC_MODEL, SRC_OUTLET, SRC_ROOM, SRC_WEATHER, SWITCHES, TIMES)
 from .history import fetch_rows, fetch_rows_5min, power_factor
 from .hp_tables import lookup
 from .hp_tables_data import TABLES
 from .inputs import WIND_TO_KMH, build_steps, parse_forecast, parse_prices
 from .model import FitResult, Params, fit_all
+from .model import qmin_at
 from .optimizer import Plan, Settings, optimise, saving_per_k_day
+from .target import Live, TargetSettings, planned_target, soft_start_finished, water_target
 
 _LOGGER = logging.getLogger(__name__)
 TICK = timedelta(minutes=5)
@@ -59,6 +62,12 @@ class WpoCoordinator:
         self._last_fit_day: str | None = None
         self.table_key: str | None = None
         self.table_reason = "not resolved yet"
+        self._start_ts: float | None = None
+        self._soft_done_min: float | None = None
+        self._was_running = False
+        self.target_now: int | None = None
+        self.target_reason = "not computed yet"
+        self.target_info: dict = {}
 
     # ------------------------------------------------------------ plumbing
     @property
@@ -153,7 +162,80 @@ class WpoCoordinator:
                         cop_from_table=s["cop_source"] == "table",
                         ramp=self.build_ramp(step))
 
+    def target_settings(self) -> TargetSettings:
+        s = self.settings
+        return TargetSettings(start_boost=s["start_boost"], soft_below=s["soft_below"], soft_max_min=s["soft_max_min"],
+                              ramp=s["soft_ramp"], minload_margin=s["minload_margin"], t_low=s["target_low"],
+                              t_high=s["flow_max"])
+
+    def _min_freq(self) -> float | None:
+        if self.settings["soft_freq"] > 0:
+            return float(self.settings["soft_freq"])
+        mf = self.fit.min_freq if self.fit else None
+        return mf if mf is not None and math.isfinite(mf) else None
+
+    def _defrost(self) -> bool:
+        st = self.hass.states.get(self.sources.get(SRC_DEFROST) or "")
+        if st is None:
+            return False
+        return str(st.state).lower() not in ("off", "inactive", "false", "0", "unknown", "unavailable", "none", "")
+
+    @callback
+    def update_target(self, _event=None) -> None:
+        """Recompute the water target from the current plan step and the live heat pump state."""
+        src, hass = self.sources, self.hass
+        freq = _float(hass, src.get(SRC_FREQ))
+        heat = _float(hass, src.get(SRC_HEAT))
+        if freq is not None:
+            running = freq > 1
+        else:
+            running = heat is not None and heat * power_factor(hass, src[SRC_HEAT]) > 0.2
+        now = _time.time()
+        if running and not self._was_running:
+            self._start_ts, self._soft_done_min = now, None
+        if not running:
+            self._start_ts, self._soft_done_min = None, None
+        self._was_running = running
+        since = (now - self._start_ts) / 60 if self._start_ts else None
+        ts = self.target_settings()
+        live = Live(outlet=_float(hass, src.get(SRC_OUTLET)), running=running, freq=freq, min_freq=self._min_freq(),
+                    minutes_since_start=since, soft_done_at_min=self._soft_done_min, defrost=self._defrost())
+        if running and self._soft_done_min is None and soft_start_finished(live, ts):
+            self._soft_done_min = since or 0.0
+            live.soft_done_at_min = self._soft_done_min
+        step = self.current_step()
+        qmn = self._qmin_now(step)
+        value, reason = water_target(step, qmn, live, ts)
+        if value is not None:
+            self.target_now = value
+        self.target_reason = reason
+        self.target_info = {"outlet": live.outlet, "compressor_freq": freq, "running": running,
+                            "minutes_since_start": None if since is None else round(since, 1),
+                            "soft_start_done": self._soft_done_min is not None, "min_freq": live.min_freq,
+                            "planned_heat_kw": (step or {}).get("q_set"), "planned_flow": (step or {}).get("flow"),
+                            "min_heat_kw_now": round(qmn, 2), "defrost": live.defrost}
+        self._notify()
+
+    def current_step(self) -> dict | None:
+        if not self.plan or not self.plan.steps:
+            return None
+        now, steps = _time.time(), self.plan.steps
+        dt = (steps[1]["ts"] - steps[0]["ts"]) if len(steps) > 1 else 900
+        for st in steps:
+            if st["ts"] <= now < st["ts"] + dt:
+                return st
+        return steps[0] if now < steps[0]["ts"] else None
+
+    def _qmin_now(self, step: dict | None) -> float:
+        p = self.params()
+        t_out = (step or {}).get("t_out", 5.0)
+        return qmin_at(p, t_out, (step or {}).get("flow") or 35.0)
+
     def start(self) -> None:
+        ids = [self.sources.get(k) for k in (SRC_FREQ, SRC_OUTLET, SRC_HEAT, SRC_DEFROST)]
+        ids = [i for i in ids if i]
+        if ids:
+            self._unsubs.append(async_track_state_change_event(self.hass, ids, self.update_target))
         self._unsubs.append(async_track_time_interval(self.hass, self._tick, TICK))
         self._unsubs.append(async_call_later(self.hass, 60, self._first))
 
@@ -179,6 +261,8 @@ class WpoCoordinator:
             await self.async_fit(apply=None)
         if self.settings["mode"] != "off" and _time.time() - self._last_plan >= self.settings["replan_min"] * 60 - 10:
             await self.async_replan()
+        else:
+            self.update_target()
 
     # ------------------------------------------------------------ replan
     async def async_replan(self) -> None:
@@ -193,7 +277,7 @@ class WpoCoordinator:
             except Exception as err:  # noqa: BLE001 - report every failure on the sensor
                 _LOGGER.exception("Replan failed")
                 self.plan_message = f"error: {err}"
-            self._notify()
+            self.update_target()
 
     async def _replan(self) -> None:
         src, hass = self.sources, self.hass
@@ -234,6 +318,9 @@ class WpoCoordinator:
         self.resolve_table()
         p, s = self.params(), self.opt_settings()
         plan = await hass.async_add_executor_job(optimise, p, s, steps, room, on0)
+        ts = self.target_settings()
+        for st in plan.steps:
+            st["water_target"] = planned_target(st, qmin_at(p, st["t_out"], st.get("flow") or 35.0), ts)
         self.plan, self.plan_at = plan, dt_util.utcnow()
         hours = len(steps) * steps[0].dt_h
         self.plan_message = plan.message if not plan.ok else (
