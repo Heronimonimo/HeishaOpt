@@ -16,7 +16,7 @@ from homeassistant.util import dt as dt_util
 
 from .const import (FITTED_KEYS, NUM_BY_KEY, NUMBERS, PERIODS, SELECTS, SRC_HEAT, SRC_PRICE,
                     SRC_DEFROST, SRC_ELEC, SRC_FORCE, SRC_FREQ, SRC_INLET, SRC_MODEL, SRC_OUT_HP, SRC_OUTLET, SRC_PIPE, SRC_PUMP,
-                    SRC_ROOM, SRC_VALVE,
+                    SRC_OUTDOOR, SRC_ROOM, SRC_VALVE,
                     SRC_WEATHER, SWITCHES, TIMES)
 from .defrost import (DefrostTracker, DeltaTOffset, combine, defrost_hours, fit_defrost, fit_defrost_hourly,
                       net_heat_kw, replay)
@@ -92,6 +92,8 @@ class WpoCoordinator:
         self.dt_offset = DeltaTOffset()
         self._force_call_ts: float | None = None
         self._meters: dict[str, EnergyRate] = {}
+        self._unavailable: dict[str, float] = {}
+        self._weather_fallback: str | None = None
         self.dhw_now = False
         from homeassistant.helpers.storage import Store
         self._store = Store(hass, 1, f"wp_optimizer.{entry.entry_id}.defrost")
@@ -108,6 +110,43 @@ class WpoCoordinator:
     @callback
     def refresh_sources(self) -> None:
         self._sources, self.source_notes = resolve(self.hass, dict(self.entry.options))
+        self.check_availability()
+
+    @callback
+    def check_availability(self) -> None:
+        now = _time.time()
+        for key, eid in (self._sources or {}).items():
+            st = self.hass.states.get(eid) if eid else None
+            bad = st is None or str(st.state).lower() in ("unknown", "unavailable", "none", "")
+            if bad:
+                self._unavailable.setdefault(key, now)
+            else:
+                self._unavailable.pop(key, None)
+
+    def health(self) -> tuple[str, dict]:
+        """('ok' | 'degraded' | 'no plan', details) for the sensor-health sensor."""
+        src = self.sources
+        unav = {k: dt_util.utc_from_timestamp(t).isoformat() for k, t in sorted(self._unavailable.items())}
+        reduced = []
+        if self._weather_fallback:
+            reduced.append(self._weather_fallback)
+        if src.get(SRC_DEFROST) and self._defrost_state() is None:
+            reduced.append("defrost state unknown: water target left unchanged")
+        if not src.get(SRC_FREQ) or SRC_FREQ in self._unavailable:
+            reduced.append("compressor running judged from heat output")
+        if any(k in self._unavailable for k in (SRC_PUMP, SRC_OUTLET, SRC_INLET)) or self.net_heat is None:
+            reduced.append("net heat unavailable: HeishaMon heat sensor used")
+        if SRC_HEAT in self._unavailable:
+            reduced.append("heat output unavailable: bias correction and defrost costs pause")
+        if SRC_ELEC in self._unavailable:
+            reduced.append("power consumption unavailable: defrost electricity not recorded")
+        age = self.plan_age_min()
+        stale = self.plan_stale()
+        if stale:
+            reduced.append("plan stale or missing: " + self.plan_message)
+        state = "no plan" if stale else ("degraded" if unav or reduced else "ok")
+        return state, {"unavailable_since": unav, "reduced": reduced,
+                       "plan_age_min": None if age is None else round(age, 1), "plan_stale": stale}
 
     @callback
     def add_listener(self, cb: Callable[[], None]) -> Callable[[], None]:
@@ -236,11 +275,18 @@ class WpoCoordinator:
                 return False
         return st.state == "on"
 
-    def _defrost(self) -> bool:
-        st = self.hass.states.get(self.sources.get(SRC_DEFROST) or "")
-        if st is None:
+    def _defrost_state(self) -> bool | None:
+        """True / False, or None when a defrost source is set but its state is unknown."""
+        eid = self.sources.get(SRC_DEFROST)
+        if not eid:
             return False
-        return str(st.state).lower() not in ("off", "inactive", "false", "0", "unknown", "unavailable", "none", "")
+        st = self.hass.states.get(eid)
+        if st is None or str(st.state).lower() in ("unknown", "unavailable", "none", ""):
+            return None
+        return str(st.state).lower() not in ("off", "inactive", "false", "0")
+
+    def _defrost(self) -> bool:
+        return bool(self._defrost_state())
 
     def _kw(self, key: str) -> float | None:
         """Live kW of a power source: a W/kW sensor, or the rate of a Wh/kWh meter (S0)."""
@@ -304,10 +350,12 @@ class WpoCoordinator:
         if not running:
             self._start_ts, self._soft_done_min = None, None
         self._was_running = running
+        self.check_availability()
         since = (now - self._start_ts) / 60 if self._start_ts else None
         ts = self.target_settings()
         live = Live(outlet=_float(hass, src.get(SRC_OUTLET)), running=running, freq=freq, min_freq=self._min_freq(),
-                    minutes_since_start=since, soft_done_at_min=self._soft_done_min, defrost=self._defrost())
+                    minutes_since_start=since, soft_done_at_min=self._soft_done_min,
+                    defrost=self._defrost_state() is not False)        # unknown → leave the target alone
         if running and self._soft_done_min is None and soft_start_finished(live, ts):
             self._soft_done_min = since or 0.0
             live.soft_done_at_min = self._soft_done_min
@@ -324,8 +372,15 @@ class WpoCoordinator:
                             "min_heat_kw_now": round(qmn, 2), "defrost": live.defrost}
         self._notify()
 
+    def plan_age_min(self) -> float | None:
+        return None if not self.plan_at else (dt_util.utcnow() - self.plan_at).total_seconds() / 60
+
+    def plan_stale(self) -> bool:
+        age = self.plan_age_min()
+        return age is None or age > self.settings["plan_stale_min"]
+
     def current_step(self) -> dict | None:
-        if not self.plan or not self.plan.steps:
+        if not self.plan or not self.plan.steps or self.plan_stale():
             return None
         now, steps = _time.time(), self.plan.steps
         dt = (steps[1]["ts"] - steps[0]["ts"]) if len(steps) > 1 else 900
@@ -454,7 +509,20 @@ class WpoCoordinator:
         unit = wattr.get("wind_speed_unit")
         fc = parse_forecast(items, unit)
         cw = wattr.get("wind_speed")
-        current = (wattr.get("temperature"),
+        t_cur = wattr.get("temperature")
+        self._weather_fallback = None
+        if not fc and t_cur is None:                   # weather fully unavailable: use an outdoor sensor
+            for key in (SRC_OUT_HP, SRC_OUTDOOR):
+                t_cur = _float(hass, src.get(key))
+                if t_cur is not None:
+                    self._weather_fallback = f"no weather: outdoor from {src.get(key)}, held flat"
+                    break
+            if t_cur is None:
+                self.plan_message = "no outdoor temperature: weather and outdoor sensors unavailable"
+                return
+        elif not fc:
+            self._weather_fallback = "no hourly forecast: current weather held flat"
+        current = (t_cur,
                    None if cw is None else float(cw) * WIND_TO_KMH.get(unit or "km/h", 1.0), None)
 
         pst = hass.states.get(src[SRC_PRICE])

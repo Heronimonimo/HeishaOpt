@@ -1,0 +1,104 @@
+"""Minimal stand-ins for the Home Assistant modules the coordinator imports, so its logic can be
+exercised outside HA. Only what the coordinator touches is implemented."""
+import sys
+import types
+from datetime import datetime, timedelta, timezone
+
+
+def install():
+    def mod(name):
+        m = types.ModuleType(name)
+        sys.modules[name] = m
+        return m
+
+    ha = mod("homeassistant")
+    ce = mod("homeassistant.config_entries")
+    core = mod("homeassistant.core")
+    helpers = mod("homeassistant.helpers")
+    ev = mod("homeassistant.helpers.event")
+    storage = mod("homeassistant.helpers.storage")
+    er = mod("homeassistant.helpers.entity_registry")
+    util = mod("homeassistant.util")
+    dtm = mod("homeassistant.util.dt")
+    comps = mod("homeassistant.components")
+    rec = mod("homeassistant.components.recorder")
+    stats = mod("homeassistant.components.recorder.statistics")
+    hist = mod("homeassistant.components.recorder.history")
+    ha.config_entries, ha.core, ha.helpers, ha.util, ha.components = ce, core, helpers, util, comps
+    helpers.event, helpers.storage, helpers.entity_registry = ev, storage, er
+    util.dt = dtm
+    comps.recorder = rec
+    rec.statistics, rec.history = stats, hist
+
+    class ConfigEntry:
+        def __init__(self, options):
+            self.options, self.entry_id = options, "entry1"
+    ce.ConfigEntry = ConfigEntry
+    core.HomeAssistant = object
+    core.callback = lambda f: f
+    ev.async_call_later = lambda hass, delay, action: (lambda: None)
+    ev.async_track_state_change_event = lambda hass, ids, action: (lambda: None)
+    ev.async_track_time_interval = lambda hass, action, interval: (lambda: None)
+
+    class Store:
+        def __init__(self, hass, version, key):
+            self.data = None
+        async def async_load(self):
+            return self.data
+        def async_delay_save(self, fn, delay):
+            self.data = fn()
+    storage.Store = Store
+
+    class Reg:
+        def __init__(self, hass):
+            self.entities = hass.registry
+    er.async_get = lambda hass: Reg(hass)
+
+    tz = timezone(timedelta(hours=1))
+    dtm.utcnow = lambda: datetime.now(timezone.utc)
+    dtm.now = lambda: datetime.now(tz)
+    dtm.get_default_time_zone = lambda: tz
+    dtm.utc_from_timestamp = lambda t: datetime.fromtimestamp(t, timezone.utc)
+    dtm.parse_datetime = lambda s: datetime.fromisoformat(s)
+    rec.get_instance = lambda hass: None
+    stats.statistics_during_period = lambda *a, **k: {}
+    hist.get_significant_states = lambda *a, **k: {}
+
+
+class State:
+    def __init__(self, entity_id, state, attributes=None):
+        self.entity_id, self.state, self.attributes = entity_id, str(state), attributes or {}
+        self.domain = entity_id.split(".")[0]
+
+
+class States:
+    def __init__(self):
+        self.d = {}
+    def get(self, eid):
+        return self.d.get(eid)
+    def set(self, eid, state, attrs=None):
+        self.d[eid] = State(eid, state, attrs)
+    def async_all(self, domains=None):
+        doms = [domains] if isinstance(domains, str) else (domains or [])
+        return [s for s in self.d.values() if not doms or s.domain in doms]
+
+
+class Bus:
+    def async_listen(self, event, cb):
+        return lambda: None
+
+
+class Services:
+    def __init__(self, forecast):
+        self.forecast = forecast
+    async def async_call(self, domain, service, data, blocking=False, return_response=False):
+        if self.forecast is None:
+            raise RuntimeError("weather unavailable")
+        return {data["entity_id"]: {"forecast": self.forecast}}
+
+
+class Hass:
+    def __init__(self, forecast=None):
+        self.states, self.bus, self.services, self.registry = States(), Bus(), Services(forecast), {}
+    async def async_add_executor_job(self, fn, *args):
+        return fn(*args)

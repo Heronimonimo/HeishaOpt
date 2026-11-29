@@ -78,4 +78,13 @@ for i, (dfr, q, dhw) in enumerate(seq * 4):
 mm = D.fit_defrost(tr.events, {"0": 20.0}, min_events=4)
 assert sum(1 for e in tr.events if e["dhw"]) == 4 and abs(mm["heat_kwh"] + 0.5) < 0.01, mm["heat_kwh"]
 print(f"hot-water defrosts kept out of the house cost: heat per defrost {mm['heat_kwh']} kWh (room defrosts only)")
+# a gap in the heat value during a defrost marks it partial: kept out of the cost per defrost
+tr = D.DefrostTracker()
+seq = [(False, 3.0)] * 60 + [(True, -5.0)] * 6 + [(False, 3.0)] * 60 + [(True, None)] * 3 + [(True, -5.0)] * 3 + [(False, 3.0)] * 30
+for i, (dfr, q) in enumerate(seq * 3):
+    tr.sample(i * 60.0, dfr, q, 0.8, True, 1.0)
+assert sum(1 for e in tr.events if e["partial"]) == 3
+mp = D.fit_defrost(tr.events, {"0": 20.0}, min_events=4)
+assert abs(mp["heat_kwh"] + 0.5) < 0.01, mp["heat_kwh"]
+print("gap in a defrost: marked partial, cost per defrost from complete ones:", mp["heat_kwh"], "kWh")
 print("defrost history tests ok")

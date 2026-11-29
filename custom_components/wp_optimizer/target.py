@@ -69,7 +69,7 @@ def water_target(step: dict | None, qmin_now: float, live: Live, s: TargetSettin
     if step is None:
         return None, "no plan"
     if live.defrost:
-        return None, "defrost: leave the target unchanged"
+        return None, "defrost (or defrost state unknown): leave the target unchanged"
     if live.outlet is None:
         return None, "outlet temperature unavailable"
     q, flow = step.get("q_set") or 0.0, step.get("flow")

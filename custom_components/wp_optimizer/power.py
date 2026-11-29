@@ -24,7 +24,7 @@ class EnergyRate:
 
     def update(self, ts: float, kwh: float | None) -> float | None:
         if kwh is None:
-            return self.kw
+            return None                           # unavailable meter: no value, not the last one
         if self._ref is None or kwh < self._ref[1] or ts - self._ref[0] > self.max_s:
             if self._ref is not None and ts - self._ref[0] > self.max_s and kwh >= self._ref[1]:
                 self.kw = (kwh - self._ref[1]) / ((ts - self._ref[0]) / 3600)

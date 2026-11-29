@@ -26,9 +26,13 @@ class BiasObserver:
     _out_sum: float = 0.0
     _out_n: int = 0
     _last_sample: tuple | None = None        # (ts, heat kW)
+    _gap: bool = False                       # a missing value spoils the current window
 
     def sample(self, ts: float, heat_kw: float | None, t_out: float | None) -> None:
-        """Feed live heat output (integrated over time) and outdoor temperature."""
+        """Feed live heat output (integrated over time) and outdoor temperature. A missing heat
+        value marks the window as a gap: it is skipped instead of counting the heat as zero."""
+        if heat_kw is None:
+            self._gap = True
         if self._last_sample and self._last_sample[1] is not None:
             self._heat_kwh += self._last_sample[1] * max(0.0, ts - self._last_sample[0]) / 3600
         self._last_sample = (ts, heat_kw)
@@ -48,7 +52,9 @@ class BiasObserver:
         if dt < window_h:
             return False
         self.sample(ts, self._last_sample[1] if self._last_sample else None, None)
-        if dt <= 3 * window_h and self._out_n:
+        if self._gap:
+            self.last_error = None
+        elif dt <= 3 * window_h and self._out_n:
             q = self._heat_kwh / dt
             pb = Params(**{**p.as_dict(), "internal_gain": p.internal_gain + self.bias_kw})
             pred = room_step(pb, self._room0, q, self._out_sum / self._out_n, wind, irr, dt)
@@ -66,3 +72,4 @@ class BiasObserver:
     def _start(self, ts: float, room: float) -> None:
         self._t0, self._room0 = ts, room
         self._heat_kwh, self._out_sum, self._out_n = 0.0, 0.0, 0
+        self._gap = False

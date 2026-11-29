@@ -103,6 +103,8 @@ def weather_at(fc, ts: float, current: tuple) -> tuple[float, float, float]:
         pts = [(x[0], x[i]) for x in fc if x[i] is not None]
         cur = current[i - 1]
         if not pts:
+            if cur is None and i == 1:
+                return None                          # no outdoor temperature at all: caller decides
             return cur if cur is not None else 0.0
         if ts <= pts[0][0]:
             if cur is None:
@@ -156,6 +158,8 @@ def build_steps(now: datetime, s: dict, prices, fc, current: tuple, tz: tzinfo, 
         if p is None:
             break
         out, wind, irr = weather_at(fc, t + step_s / 2, current)
+        if out is None:
+            break
         lo, tg, hi = band_at(datetime.fromtimestamp(t + step_s, tz), s, periods)
         steps.append(Step(ts=t, dt_h=step_s / 3600, price=effective_price(p, s), t_out=out,
                           wind=wind or 0.0, irr=max(0.0, irr or 0.0), tmin=lo, target=tg, tmax=hi))

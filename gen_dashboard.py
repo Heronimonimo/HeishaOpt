@@ -34,7 +34,7 @@ w("  - title: Plan")
 w("    path: plan")
 w("    icon: mdi:calendar-clock")
 w("    cards:")
-entities("Now", ["select.wpo_mode", "sensor.wpo_plan_status", "sensor.wpo_comfort_target",
+entities("Now", ["select.wpo_mode", "sensor.wpo_health", "sensor.wpo_plan_status", "sensor.wpo_comfort_target",
                  "sensor.wpo_water_target", "sensor.wpo_plan_heat", "sensor.wpo_plan_flow", "sensor.wpo_plan_cost",
                  "sensor.wpo_plan_saving", "sensor.wpo_saving_k_day", "sensor.wpo_capacity_table",
                  "button.wpo_replan_now"])
@@ -166,7 +166,7 @@ w("  - title: Settings")
 w("    path: settings")
 w("    icon: mdi:tune")
 w("    cards:")
-entities("General", ["sensor.wpo_sources", "select.wpo_mode", "select.wpo_step_min",
+entities("General", ["sensor.wpo_sources", N("plan_stale_min"), "select.wpo_mode", "select.wpo_step_min",
                      N("horizon_h"), N("replan_min")])
 per = []
 for p in const.PERIODS:

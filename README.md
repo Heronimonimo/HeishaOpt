@@ -83,6 +83,11 @@ This integration fits models of the house and the heat pump to the recorder's lo
     - **Start-up profile:** restarts within 30 minutes after a defrost are left out of it.
     - **Water target:** *Soft start after a defrost restart* controls whether such a restart gets the soft-start hold.
   - **COP fit:** hours with a defrost are left out of it, so the cost isn't counted twice.
+- **Unavailable sensors:** `sensor.wpo_health` is `ok`, `degraded` or `no plan`. It lists which sources are unavailable since when, and which parts run in a reduced mode.
+  - **Weather unavailable:** the plan uses the heat pump's outdoor sensor (or the KNMI sensor), held flat. With no outdoor temperature at all there is no new plan, rather than an assumed 0 °C.
+  - **Stale plan:** a plan older than *Plan counts as stale after* (60 min) no longer drives the water target. This happens when the room temperature or prices are missing.
+  - **Defrost state unknown:** the water target is left unchanged.
+  - **Gaps:** a missing heat value spoils that bias-correction window, which is skipped rather than counting zero heat. A defrost with a missing heat value is marked partial and left out of the cost per defrost. An unavailable S0 meter gives no value rather than its last one.
 - **Model mismatch:** the integration handles this in four layers:
   1. **Replanning:** every 15 minutes it plans again from the measured room temperature, so errors don't build up.
   2. **Margin:** the planning margin and the soft min/max cover short-term error.

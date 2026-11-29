@@ -10,6 +10,7 @@ views:
         title: Now
         entities:
           - select.wpo_mode
+          - sensor.wpo_health
           - sensor.wpo_plan_status
           - sensor.wpo_comfort_target
           - sensor.wpo_water_target
@@ -205,6 +206,7 @@ views:
         title: General
         entities:
           - sensor.wpo_sources
+          - number.wpo_plan_stale_min
           - select.wpo_mode
           - select.wpo_step_min
           - number.wpo_horizon_h

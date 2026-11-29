@@ -95,6 +95,11 @@ class DefrostTracker:
                                                      + max(0.0, rec["q_pre"] - (q0 or 0.0)) * dt, 3)
                 if ts >= rec["until"]:
                     self._rec = None
+            if dt > 0 and q0 is None:                     # missing heat value: this stretch is a gap
+                if d0 and self._ev is not None:
+                    self._ev["partial"] = True
+                elif r0 and self._since is not None:
+                    self._since["complete"] = False
             if d0 and self._ev is not None:
                 self._ev["heat_kwh"] += (q0 or 0.0) * dt
                 self._ev["el_kwh"] += (p0 or 0.0) * dt
@@ -136,7 +141,8 @@ class DefrostTracker:
                             "t_out": round(ev["t_sum"] / ev["dur_h"], 1) if ev["dur_h"] > 0 and ev["t_sum"] else ev["t_run"],
                             "run_h": round(ev["run_h"], 3), "q_mean": None if ev["q_mean"] is None else round(ev["q_mean"], 3),
                             "t_run": None if ev["t_run"] is None else round(ev["t_run"], 1),
-                            "complete": ev["complete"], "forced": ev["forced"], "dhw": ev["dhw"]}
+                            "complete": ev["complete"], "forced": ev["forced"], "dhw": ev["dhw"],
+                            "partial": ev.get("partial", False)}
                     self.events = (self.events + [done])[-1000:]
                     if ev["q_mean"] and ev["q_mean"] > 0.3:     # measure the restart for 15 minutes
                         done["recovery_kwh"] = round(ev.get("pre_kwh", 0.0), 3)
@@ -212,7 +218,8 @@ def fit_defrost(events: list[dict], exposure: dict, min_events: int = 6) -> dict
         rates[b] = len(es) / hours / corr
     if not rates:
         return None
-    room = [e for e in ev_all if not e.get("dhw")] or ev_all      # cost to the house: not during hot water
+    room = ([e for e in ev_all if not e.get("dhw") and not e.get("partial")]
+            or [e for e in ev_all if not e.get("partial")] or ev_all)   # house cost: no hot water, no gaps
     heat = _median([e["heat_kwh"] for e in room])                # forced ones count too
     el = _median([e["el_kwh"] for e in room])
     rec = [e["recovery_kwh"] for e in room if e.get("recovery_kwh") is not None]

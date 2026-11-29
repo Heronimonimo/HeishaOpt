@@ -152,6 +152,8 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
         WpoSensor(c, "next_defrost", "Next defrost (estimate)", lambda c: _r(c.next_defrost_min, 0), "min",
                   "mdi:snowflake-clock", lambda c: {"frost_model": c.frost_model,
                                                      "intervals_recorded": len(c.frost.intervals) + len(c.frost_hist.intervals)}),
+        WpoSensor(c, "health", "Sensor health", lambda c: c.health()[0], None, "mdi:heart-pulse",
+                  lambda c: c.health()[1], state_class=None),
         WpoSensor(c, "plan_cost", "Plan cost", lambda c: _r(c.plan.cost), "€", "mdi:cash", _cost_attrs),
         WpoSensor(c, "plan_saving", "Plan saving vs thermostat", lambda c: _r(c.plan.baseline_cost - c.plan.cost),
                   "€", "mdi:piggy-bank"),

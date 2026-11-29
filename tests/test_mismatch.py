@@ -23,6 +23,11 @@ for k in range(24 * 12 * 2):                           # 2 days, 5-minute sample
 print(f"bias after 2 days: {ob.bias_kw:.2f} kW (true 0.50), last error {ob.last_error} K, updates {len(ob.history)}")
 assert 0.35 < ob.bias_kw < 0.65
 ob.reset(); assert ob.bias_kw == 0
+# a missing heat value spoils the window: skipped, the bias does not move
+ob2 = obs_mod.BiasObserver(); ob2.update(model_p, 0, 20.5, 10, 0, 0.2, 1.0, 1.0)
+for k in range(13):
+    ob2.sample(k * 300, None if k == 5 else 2.6, 4.0)
+assert ob2.update(model_p, 3600, 20.0, 10, 0, 0.2, 1.0, 1.0) and ob2.bias_kw == 0.0 and ob2.last_error is None
 
 # ---- low-load COP factor from steady minimum-frequency hours
 p = model.Params()
