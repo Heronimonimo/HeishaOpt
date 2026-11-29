@@ -35,5 +35,7 @@ assert len(longer) > len(steps)                                  # no forecast: 
 for hh in ["14:00", "17:00", "23:00", "03:00", "06:00", "09:00"]:
     st = next(x for x in steps if datetime.fromtimestamp(x.ts + x.dt_h * 3600, tz).strftime("%H:%M") == hh)
     print(f"  band at {hh}: {st.tmin}/{st.target}/{st.tmax}")
+    night = hh in ("23:00", "03:00")      # the band at the END of each step: the step ending at 06:00 already has the day target
+    assert (st.tmin, st.target, st.tmax) == ((20.0, 20.5, 21.0) if night else (20.5, 21.0, 21.5)), (hh, st)
 p = model.Params(**{k.removeprefix("p_"): v for k, v in s.items() if k.startswith("p_")})
 t1 = _t.time(); plan = opt.optimise(p, opt.Settings(), steps, 20.4, True); print(f"plan ok={plan.ok} {_t.time()-t1:.2f}s cost €{plan.cost:.2f} baseline €{plan.baseline_cost:.2f} starts {plan.starts}")

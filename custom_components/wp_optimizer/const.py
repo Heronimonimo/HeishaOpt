@@ -54,17 +54,10 @@ NUMBERS: list[Num] = [
     Num("horizon_h", "Planning horizon", 6, 48, 1, "h", 36, "mdi:timeline-clock"),
     Num("replan_min", "Replan interval", 5, 60, 5, "min", 15, "mdi:refresh"),
     Num("plan_stale_min", "Plan counts as stale after", 30, 360, 15, "min", 60, "mdi:clock-alert-outline"),
-    # comfort periods
-    *[n for k, label, lo, tg, hi in [
-        ("night", "Night", 19.0, 19.5, 21.0),
-        ("morning", "Morning", 20.0, 20.5, 21.5),
-        ("day", "Day", 19.8, 20.5, 21.5),
-        ("evening", "Evening", 20.3, 20.8, 21.5),
-    ] for n in (
-        Num(f"{k}_min", f"{label} min", 15, 24, 0.1, "°C", lo, "mdi:thermometer-low"),
-        Num(f"{k}_target", f"{label} target", 15, 24, 0.1, "°C", tg, "mdi:thermometer"),
-        Num(f"{k}_max", f"{label} max", 15, 26, 0.1, "°C", hi, "mdi:thermometer-high"),
-    )],
+    # comfort: a target per period, and one band around it (min = target − band/2, max = target + band/2)
+    Num("night_target", "Night target", 15, 24, 0.1, "°C", 20.5, "mdi:thermometer"),
+    Num("day_target", "Day target", 15, 24, 0.1, "°C", 21.0, "mdi:thermometer"),
+    Num("comfort_band", "Comfort band (width around the target)", 0.2, 4, 0.1, "K", 1.0, "mdi:arrow-expand-vertical"),
     # comfort cost
     Num("comfort_cost", "Comfort cost below target (linear)", 0, 5, 0.05, "€/K·d", 0.5, "mdi:scale-balance"),
     Num("w_below", "Comfort weight below target (quadratic)", 0, 1, 0.005, "€/K²·h", 0.08, "mdi:scale-balance"),
@@ -123,12 +116,10 @@ FITTED_KEYS = ["heat_loss", "heat_loss_wind", "thermal_mass", "sun_gain", "sun_g
                "cop_k", "cop_defrost", "cop_m", "emitter_u", "qmin", "qmin_out"]
 FIT_UNITS = {k: NUM_BY_KEY[f"p_{k}"].unit for k in FITTED_KEYS}
 
-PERIODS = ["night", "morning", "day", "evening"]
+PERIODS = ["night", "day"]
 TIMES = {  # key: (name, default "HH:MM")
-    "night_start": ("Night start", "23:00"),
-    "morning_start": ("Morning start", "06:00"),
-    "day_start": ("Day start", "09:00"),
-    "evening_start": ("Evening start", "17:00"),
+    "night_start": ("Night start", "22:00"),
+    "day_start": ("Day start", "06:00"),
     "fit_time": ("Fit time", "03:30"),
 }
 SELECTS = {  # key: (name, options, default, icon)

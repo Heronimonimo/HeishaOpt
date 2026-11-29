@@ -243,21 +243,10 @@ views:
         title: Comfort periods
         entities:
           - time.wpo_night_start
-          - number.wpo_night_min
           - number.wpo_night_target
-          - number.wpo_night_max
-          - time.wpo_morning_start
-          - number.wpo_morning_min
-          - number.wpo_morning_target
-          - number.wpo_morning_max
           - time.wpo_day_start
-          - number.wpo_day_min
           - number.wpo_day_target
-          - number.wpo_day_max
-          - time.wpo_evening_start
-          - number.wpo_evening_min
-          - number.wpo_evening_target
-          - number.wpo_evening_max
+          - number.wpo_comfort_band
       - type: entities
         title: Comfort cost
         entities:
