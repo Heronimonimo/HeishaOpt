@@ -66,7 +66,7 @@ views:
         series:
           - entity: sensor.wpo_plan_heat
             name: Heat output
-            y_axis_id: kw
+            yaxis_id: kw
             type: area
             curve: stepline
             opacity: 0.35
@@ -75,7 +75,7 @@ views:
               return (entity.attributes.plan || []).map(p => [new Date(p.start).getTime(), p.q]);
           - entity: sensor.wpo_plan_heat
             name: Electricity
-            y_axis_id: kw
+            yaxis_id: kw
             type: area
             curve: stepline
             opacity: 0.5
@@ -84,21 +84,21 @@ views:
               return (entity.attributes.plan || []).map(p => [new Date(p.start).getTime(), p.p_el]);
           - entity: sensor.wpo_plan_heat
             name: Flow temperature
-            y_axis_id: flow
+            yaxis_id: flow
             type: line
             curve: stepline
             data_generator: |
               return (entity.attributes.plan || []).map(p => [new Date(p.start).getTime(), p.q > 0 ? p.flow : null]);
           - entity: sensor.wpo_plan_heat
             name: Water target (direct)
-            y_axis_id: flow
+            yaxis_id: flow
             type: line
             curve: stepline
             data_generator: |
               return (entity.attributes.plan || []).map(p => [new Date(p.start).getTime(), p.water_target]);
           - entity: sensor.wpo_plan_heat
             name: Price
-            y_axis_id: price
+            yaxis_id: price
             type: line
             curve: stepline
             data_generator: |
