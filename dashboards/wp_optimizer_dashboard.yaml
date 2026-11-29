@@ -186,6 +186,7 @@ views:
       - type: entities
         title: General
         entities:
+          - sensor.wpo_sources
           - select.wpo_mode
           - select.wpo_step_min
           - number.wpo_horizon_h

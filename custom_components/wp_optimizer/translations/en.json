@@ -3,18 +3,18 @@
     "step": {
       "user": {
         "title": "Heat pump optimiser",
-        "description": "Choose the sensors. Everything else is set with the integration's own entities.",
+        "description": "Sensors are found automatically from HeishaMon, KNMI and your price integration. Leave a field empty to keep using the automatic choice, or pick another entity.\n\nFound:\n{found}",
         "data": {
           "room": "Room temperature (comfort reference)",
-          "outdoor": "Outdoor temperature (history for the fit)",
+          "outdoor": "Outdoor temperature history (auto: KNMI, else HeishaMon)",
           "wind": "Wind speed in km/h (history, optional)",
           "irradiance": "Solar irradiance in W/m² (history, optional)",
-          "weather": "Weather entity with hourly forecast (KNMI)",
-          "price": "Electricity price with today/tomorrow prices",
-          "heat_power": "Heat pump heat output for space heating (W or kW)",
-          "elec_power": "Heat pump power consumption for space heating (W or kW)",
+          "weather": "Weather with hourly forecast (auto: KNMI)",
+          "price": "Electricity price with a price list (auto: Nord Pool)",
+          "heat_power": "Heat output for space heating (auto: HeishaMon Heat Power Produced)",
+          "elec_power": "Power consumption for space heating (auto: HeishaMon Heat Power Consumed)",
           "dhw_power": "Heat pump DHW heat output (W or kW, optional)",
-          "outlet": "Heat pump outlet (flow) temperature",
+          "outlet": "Outlet (flow) temperature (auto: HeishaMon)",
           "model": "Heat pump model sensor from HeishaMon (optional, selects the capacity table)",
           "compressor_freq": "Compressor frequency (optional; for minimum output and start-up profile)",
           "defrost": "Defrost state (optional; the water target is left alone during defrost)"
@@ -23,6 +23,9 @@
     },
     "abort": {
       "single_instance_allowed": "Already configured."
+    },
+    "error": {
+      "missing": "Still missing (pick them below): {missing}"
     }
   },
   "options": {
@@ -31,20 +34,24 @@
         "title": "Sources",
         "data": {
           "room": "Room temperature (comfort reference)",
-          "outdoor": "Outdoor temperature (history for the fit)",
+          "outdoor": "Outdoor temperature history (auto: KNMI, else HeishaMon)",
           "wind": "Wind speed in km/h (history, optional)",
           "irradiance": "Solar irradiance in W/m² (history, optional)",
-          "weather": "Weather entity with hourly forecast (KNMI)",
-          "price": "Electricity price with today/tomorrow prices",
-          "heat_power": "Heat pump heat output for space heating (W or kW)",
-          "elec_power": "Heat pump power consumption for space heating (W or kW)",
+          "weather": "Weather with hourly forecast (auto: KNMI)",
+          "price": "Electricity price with a price list (auto: Nord Pool)",
+          "heat_power": "Heat output for space heating (auto: HeishaMon Heat Power Produced)",
+          "elec_power": "Power consumption for space heating (auto: HeishaMon Heat Power Consumed)",
           "dhw_power": "Heat pump DHW heat output (W or kW, optional)",
-          "outlet": "Heat pump outlet (flow) temperature",
+          "outlet": "Outlet (flow) temperature (auto: HeishaMon)",
           "model": "Heat pump model sensor from HeishaMon (optional, selects the capacity table)",
           "compressor_freq": "Compressor frequency (optional; for minimum output and start-up profile)",
           "defrost": "Defrost state (optional; the water target is left alone during defrost)"
-        }
+        },
+        "description": "Sensors are found automatically from HeishaMon, KNMI and your price integration. Leave a field empty to keep using the automatic choice, or pick another entity.\n\nFound:\n{found}"
       }
+    },
+    "error": {
+      "missing": "Still missing (pick them below): {missing}"
     }
   }
 }

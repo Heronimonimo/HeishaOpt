@@ -1,4 +1,5 @@
-"""Config and options flow: only the source entities. All tuning is done with entities."""
+"""Config and options flow. HeishaMon, KNMI and price entities are found automatically;
+every field can be left empty (auto) or overridden. Only the room sensor normally needs a look."""
 from __future__ import annotations
 
 from typing import Any
@@ -9,26 +10,39 @@ from homeassistant.config_entries import ConfigFlow, ConfigFlowResult, OptionsFl
 from homeassistant.core import callback
 from homeassistant.helpers import selector
 
-from .const import (DOMAIN, NAME, OPTIONAL_SOURCES, REQUIRED_SOURCES, SRC_WEATHER)
+from .const import DOMAIN, NAME, OPTIONAL_SOURCES, REQUIRED_SOURCES, SRC_WEATHER
+from .discovery import resolve
 
-SUGGESTED = {
-    "room": "sensor.average_indoor_temperature",
-    "weather": "weather.knmi_home",
-    "price": "sensor.electricity_price_b5",
-    "outlet": "sensor.aquarea_outlet_temperature",
-}
+ORDER = ["room", "price", "weather", "outdoor", "wind", "irradiance", "heat_power", "elec_power", "dhw_power",
+         "outlet", "compressor_freq", "model", "defrost"]
 
 
-def _schema(cur: dict[str, Any]) -> vol.Schema:
+def _schema(cur: dict[str, Any], found: dict[str, str]) -> vol.Schema:
     fields: dict = {}
-    for key in REQUIRED_SOURCES + OPTIONAL_SOURCES:
-        domain = "weather" if key == SRC_WEATHER else (["sensor", "binary_sensor"] if key == "defrost" else "sensor")
+    keys = [k for k in ORDER if k in REQUIRED_SOURCES + OPTIONAL_SOURCES]
+    for key in keys:
+        if key == SRC_WEATHER:
+            domain = "weather"
+        elif key == "defrost":
+            domain = ["sensor", "binary_sensor"]
+        else:
+            domain = "sensor"
         sel = selector.EntitySelector(selector.EntitySelectorConfig(domain=domain))
-        value = cur.get(key) or SUGGESTED.get(key)
+        value = cur.get(key) or found.get(key)
         opts = {"description": {"suggested_value": value}} if value else {}
-        marker = vol.Required if key in REQUIRED_SOURCES else vol.Optional
-        fields[marker(key, **opts)] = sel
+        fields[vol.Optional(key, **opts)] = sel
     return vol.Schema(fields)
+
+
+def _summary(notes: dict[str, str]) -> str:
+    return "\n".join(f"- {k}: {notes[k]}" for k in ORDER if k in notes)
+
+
+def _check(hass, user_input: dict) -> tuple[dict, dict, list[str]]:
+    clean = {k: v for k, v in user_input.items() if v}
+    merged, notes = resolve(hass, clean)
+    missing = [k for k in REQUIRED_SOURCES if not merged.get(k)]
+    return clean, notes, missing
 
 
 class WpoConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -37,9 +51,18 @@ class WpoConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         if self._async_current_entries():
             return self.async_abort(reason="single_instance_allowed")
+        errors, placeholders = {}, {}
         if user_input is not None:
-            return self.async_create_entry(title=NAME, data={}, options=user_input)
-        return self.async_show_form(step_id="user", data_schema=_schema({}))
+            clean, notes, missing = _check(self.hass, user_input)
+            if not missing:
+                return self.async_create_entry(title=NAME, data={}, options=clean)
+            errors["base"] = "missing"
+            placeholders["missing"] = ", ".join(missing)
+        found, notes = resolve(self.hass, {})
+        placeholders["found"] = _summary(notes)
+        placeholders.setdefault("missing", "")
+        return self.async_show_form(step_id="user", data_schema=_schema(user_input or {}, found),
+                                    errors=errors, description_placeholders=placeholders)
 
     @staticmethod
     @callback
@@ -49,6 +72,15 @@ class WpoConfigFlow(ConfigFlow, domain=DOMAIN):
 
 class WpoOptionsFlow(OptionsFlow):
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        errors, placeholders = {}, {}
         if user_input is not None:
-            return self.async_create_entry(data=user_input)
-        return self.async_show_form(step_id="init", data_schema=_schema(dict(self.config_entry.options)))
+            clean, notes, missing = _check(self.hass, user_input)
+            if not missing:
+                return self.async_create_entry(data=clean)
+            errors["base"] = "missing"
+            placeholders["missing"] = ", ".join(missing)
+        found, notes = resolve(self.hass, {})
+        placeholders["found"] = _summary(notes)
+        placeholders.setdefault("missing", "")
+        return self.async_show_form(step_id="init", data_schema=_schema(dict(self.config_entry.options), found),
+                                    errors=errors, description_placeholders=placeholders)

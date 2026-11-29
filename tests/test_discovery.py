@@ -1,0 +1,54 @@
+"""Auto-discovery of HeishaMon, KNMI, price and room entities."""
+import importlib, os, sys, types
+
+PKG = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), "..", "custom_components", "wp_optimizer")
+pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG]; sys.modules["wpo"] = pkg
+D = importlib.import_module("wpo.discovery")
+E = D.Ent
+
+common = [
+    E("weather.knmi_home", "knmi", "knmi-w"), E("weather.forecast_home", "met", "met-w"),
+    E("sensor.knmi_home_temperatuur", "knmi", "k1"), E("sensor.knmi_home_windsnelheid", "knmi", "k2"),
+    E("sensor.knmi_home_zonnestraling", "knmi", "k3", disabled=True),
+    E("sensor.nordpool_kwh_nl_eur_3_10_021", "nordpool", "np", attributes={"raw_today": [{"start": "x", "value": 1}]}),
+    E("sensor.electricity_price_b5", "template", "t1", attributes={}),
+    E("sensor.average_indoor_temperature", "min_max", "mm"),
+]
+# older name-based ids (as in the Node-RED flow)
+old = [E(f"sensor.aquarea_{n}", "aquarea", f"abc-{u}") for n, u in [
+    ("outlet_temperature", "x1"), ("outlet_target_temperature", "x2"), ("inlet_temperature", "x3"),
+    ("compressor_frequency", "x4"), ("heat_power_produced", "x5"), ("heat_power_produced_total", "x5_integration"),
+    ("heat_power_consumed", "x6"), ("dhw_power_produced", "x7"), ("outdoor_ambient", "x8"),
+    ("outdoor_pipe_temperature", "x9"), ("defrost_state", "x10"), ("heat_pump_model", "x11")]]
+# newer key-based ids with topic unique ids
+new = [E(f"sensor.panasonic_heat_pump_main_{n}", "aquarea", f"entry-{t}") for n, t in [
+    ("main_outlet_temp", "TOP6"), ("z1_water_target_temp", "TOP42"), ("compressor_freq", "TOP8"),
+    ("heat_power_production", "TOP15"), ("heat_power_consumption", "TOP16"), ("dhw_power_production", "TOP40"),
+    ("outside_temp", "TOP14"), ("outside_pipe_temp", "TOP21"), ("defrosting_state", "TOP26"), ("heat_pump_model", "TOP92")]]
+
+for name, hp, want in [
+    ("old ids", old, {"outlet": "sensor.aquarea_outlet_temperature", "heat_power": "sensor.aquarea_heat_power_produced",
+                      "elec_power": "sensor.aquarea_heat_power_consumed", "dhw_power": "sensor.aquarea_dhw_power_produced",
+                      "compressor_freq": "sensor.aquarea_compressor_frequency", "defrost": "sensor.aquarea_defrost_state",
+                      "model": "sensor.aquarea_heat_pump_model"}),
+    ("new ids", new, {"outlet": "sensor.panasonic_heat_pump_main_main_outlet_temp",
+                      "heat_power": "sensor.panasonic_heat_pump_main_heat_power_production",
+                      "elec_power": "sensor.panasonic_heat_pump_main_heat_power_consumption",
+                      "compressor_freq": "sensor.panasonic_heat_pump_main_compressor_freq",
+                      "defrost": "sensor.panasonic_heat_pump_main_defrosting_state",
+                      "model": "sensor.panasonic_heat_pump_main_heat_pump_model"}),
+]:
+    src, notes = D.discover(common + hp)
+    for k, v in want.items():
+        assert src.get(k) == v, (name, k, src.get(k))
+    assert src["weather"] == "weather.knmi_home" and src["outdoor"] == "sensor.knmi_home_temperatuur"
+    assert src["wind"] == "sensor.knmi_home_windsnelheid" and "irradiance" not in src and "disabled" in notes["irradiance"]
+    assert src["price"] == "sensor.nordpool_kwh_nl_eur_3_10_021" and src["room"] == "sensor.average_indoor_temperature"
+    print(f"{name}: {len(src)} sources found")
+    for k in sorted(notes):
+        print(f"   {k:16s} {notes[k]}")
+
+# without KNMI temperature the heat pump's outdoor sensor is used
+src, _ = D.discover([e for e in common if "temperatuur" not in e.entity_id] + new)
+assert src["outdoor"] == "sensor.panasonic_heat_pump_main_outside_temp"
+print("discovery tests ok")

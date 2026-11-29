@@ -5,7 +5,13 @@ This integration fits models of the house and the heat pump to the recorder's lo
 
 ## Install
 1. Copy `custom_components/wp_optimizer` to `/config/custom_components/` and restart HA. This is a private repo, so HACS can't install it. Either download the repo as a ZIP from GitHub (Code → Download ZIP) and copy the folder in with the Samba or File editor add-on, or `git clone` it in the Terminal add-on and copy the folder.
-2. Go to Settings → Devices & services → Add integration → "Heat pump optimiser", and pick the sensors:
+2. Go to Settings → Devices & services → Add integration → "Heat pump optimiser". The sources are found automatically, and the form shows what was found:
+   - **Heat pump:** every HeishaMon (`aquarea` platform) sensor. Your older `sensor.aquarea_*` IDs and the newer `sensor.panasonic_heat_pump_main_*` IDs both work.
+   - **Weather:** the KNMI weather entity, plus the KNMI temperature, wind and irradiance sensors.
+   - **Price:** a price sensor that carries a price list (Nord Pool).
+   - **Room:** an average indoor temperature, if there's an obvious one.
+
+   Leave a field empty to keep the automatic choice. Auto choices are refreshed every 5 minutes, and `sensor.wpo_sources` shows which entity each source uses and how it was found. Disabled entities are named there so you can enable them. The fields, if you set them by hand:
    - **Room:** the comfort reference, e.g. `sensor.average_indoor_temperature`.
    - **Outdoor (history):** must have long-term statistics.
    - **Wind / irradiance (history):** optional.

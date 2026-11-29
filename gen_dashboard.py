@@ -149,7 +149,7 @@ w("  - title: Settings")
 w("    path: settings")
 w("    icon: mdi:tune")
 w("    cards:")
-entities("General", ["select.wpo_mode", "select.wpo_step_min",
+entities("General", ["sensor.wpo_sources", "select.wpo_mode", "select.wpo_step_min",
                      N("horizon_h"), N("replan_min")])
 per = []
 for p in const.PERIODS:

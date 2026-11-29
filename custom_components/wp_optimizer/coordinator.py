@@ -16,6 +16,7 @@ from homeassistant.util import dt as dt_util
 
 from .const import (FITTED_KEYS, NUM_BY_KEY, NUMBERS, PERIODS, SELECTS, SRC_HEAT, SRC_PRICE,
                     SRC_DEFROST, SRC_FREQ, SRC_MODEL, SRC_OUTLET, SRC_ROOM, SRC_WEATHER, SWITCHES, TIMES)
+from .discovery import resolve
 from .history import fetch_rows, fetch_rows_5min, power_factor
 from .hp_tables import lookup
 from .hp_tables_data import TABLES
@@ -70,11 +71,20 @@ class WpoCoordinator:
         self.target_reason = "not computed yet"
         self.target_info: dict = {}
         self.observer = BiasObserver()
+        self._sources: dict | None = None
+        self.source_notes: dict = {}
 
     # ------------------------------------------------------------ plumbing
     @property
     def sources(self) -> dict:
-        return dict(self.entry.options)
+        """Configured sources, with empty ones filled by auto-discovery (refreshed every tick)."""
+        if self._sources is None:
+            self.refresh_sources()
+        return self._sources
+
+    @callback
+    def refresh_sources(self) -> None:
+        self._sources, self.source_notes = resolve(self.hass, dict(self.entry.options))
 
     @callback
     def add_listener(self, cb: Callable[[], None]) -> Callable[[], None]:
@@ -261,6 +271,7 @@ class WpoCoordinator:
         await self.async_replan()
 
     async def _tick(self, _now=None) -> None:
+        self.refresh_sources()
         local = dt_util.now()
         ft: dtime = self.settings["fit_time"]
         today = local.date().isoformat()

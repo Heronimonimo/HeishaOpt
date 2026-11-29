@@ -130,6 +130,8 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
                   "mdi:delta", lambda c: {"last_error_k": c.observer.last_error,
                                           "history": [{"time": _iso(t), "error_k": e, "bias_kw": b}
                                                       for t, e, b in c.observer.history]}),
+        WpoSensor(c, "sources", "Sources", lambda c: sum(1 for v in c.sources.values() if v), None, "mdi:link-variant",
+                  lambda c: {"in_use": c.sources, "notes": c.source_notes}, state_class=None),
         WpoSensor(c, "plan_cost", "Plan cost", lambda c: _r(c.plan.cost), "€", "mdi:cash", _cost_attrs),
         WpoSensor(c, "plan_saving", "Plan saving vs thermostat", lambda c: _r(c.plan.baseline_cost - c.plan.cost),
                   "€", "mdi:piggy-bank"),

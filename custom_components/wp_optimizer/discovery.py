@@ -1,0 +1,164 @@
+"""Find the source entities automatically.
+
+Heat pump: the HeishaMon integration (kamaradclimber/heishamon-homeassistant, platform
+`aquarea`). Its unique ids end in the HeishaMon topic id (`<entry>-TOP6`); entity ids are
+either the new `sensor.panasonic_heat_pump_main_main_outlet_temp` style or the older
+name-based `sensor.aquarea_outlet_temperature` style, so both are matched.
+Weather: a `weather` entity from the KNMI integration (platform `knmi`), else any.
+Price: a sensor with a price list in its attributes (Nord Pool `raw_today` or `today`).
+Room: an existing average indoor temperature if there is an obvious one.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+import re
+
+HEISHAMON_PLATFORMS = ("aquarea", "heishamon")
+
+# source key: (HeishaMon topic ids, entity-id patterns). Patterns are matched against the
+# object id (part after the dot), anchored at the end, so "_total" energy sensors and
+# "target" / "pipe" variants do not match.
+HP_RULES: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
+    "outlet": (("TOP6",), (r"main_outlet_temp", r"outlet_temperature", r"outlet_temp")),
+    "heat_power": (("TOP15",), (r"heat_power_production", r"heat_power_produced")),
+    "elec_power": (("TOP16",), (r"heat_power_consumption", r"heat_power_consumed")),
+    "dhw_power": (("TOP40",), (r"dhw_power_production", r"dhw_power_produced")),
+    "compressor_freq": (("TOP8",), (r"compressor_freq", r"compressor_frequency")),
+    "outdoor_hp": (("TOP14",), (r"outside_temp", r"outdoor_ambient", r"outdoor_ambient_temperature")),
+    "model": (("TOP92",), (r"heat_pump_model",)),
+    "defrost": (("TOP26",), (r"defrosting_state", r"defrost_state")),
+}
+EXCLUDE = re.compile(r"(target|pipe|_total|request|setpoint|_max|_min)")
+
+
+@dataclass
+class Ent:
+    entity_id: str
+    platform: str
+    unique_id: str
+    disabled: bool = False
+    attributes: dict | None = None      # current state attributes (for price detection)
+    device_class: str | None = None
+
+
+def _object_id(eid: str) -> str:
+    return eid.split(".", 1)[1] if "." in eid else eid
+
+
+def find_heat_pump(ents: list[Ent]) -> dict[str, tuple[str, bool]]:
+    """{source key: (entity_id, disabled)} for every HeishaMon source found."""
+    hp = [e for e in ents if e.platform in HEISHAMON_PLATFORMS]
+    out: dict[str, tuple[str, bool]] = {}
+    for key, (tops, pats) in HP_RULES.items():
+        domain = ("sensor", "binary_sensor") if key == "defrost" else ("sensor",)
+        cands = [e for e in hp if e.entity_id.split(".")[0] in domain]
+        hit = next((e for e in cands for t in tops if e.unique_id.endswith(f"-{t}")), None)
+        if hit is None:
+            for pat in pats:
+                rx = re.compile(rf"(^|_){pat}$")
+                hit = next((e for e in cands if rx.search(_object_id(e.entity_id))
+                            and not EXCLUDE.search(_object_id(e.entity_id).replace(pat, ""))), None)
+                if hit:
+                    break
+        if hit:
+            out[key] = (hit.entity_id, hit.disabled)
+    return out
+
+
+def find_weather(ents: list[Ent]) -> str | None:
+    w = [e for e in ents if e.entity_id.startswith("weather.") and not e.disabled]
+    pick = [e for e in w if e.platform == "knmi"] or w
+    return pick[0].entity_id if pick else None
+
+
+def find_knmi_sensor(ents: list[Ent], pattern: str) -> tuple[str, bool] | None:
+    rx = re.compile(pattern)
+    for e in ents:
+        if e.platform == "knmi" and e.entity_id.startswith("sensor.") and rx.search(_object_id(e.entity_id)):
+            return e.entity_id, e.disabled
+    return None
+
+
+def find_price(ents: list[Ent]) -> str | None:
+    def has_list(e: Ent) -> bool:
+        a = e.attributes or {}
+        return any(isinstance(a.get(k), list) and a.get(k) for k in ("raw_today", "today", "prices", "forecast"))
+    cands = [e for e in ents if e.entity_id.startswith("sensor.") and not e.disabled and has_list(e)]
+    pref = [e for e in cands if e.platform in ("nordpool", "entsoe", "tibber", "frank_energie", "zonneplan_one")]
+    pick = (pref or cands)
+    return pick[0].entity_id if pick else None
+
+
+def find_room(ents: list[Ent]) -> str | None:
+    for pat in (r"average_indoor_temperature$", r"indoor_temperature$", r"(living|woonkamer|zitkamer).*temp"):
+        rx = re.compile(pat)
+        for e in ents:
+            if e.entity_id.startswith("sensor.") and not e.disabled and rx.search(_object_id(e.entity_id)):
+                return e.entity_id
+    return None
+
+
+def entities_from_hass(hass) -> list[Ent]:
+    """Entity registry entries plus states without a registry entry (e.g. YAML templates)."""
+    from homeassistant.helpers import entity_registry as er
+
+    reg = er.async_get(hass)
+    out, seen = [], set()
+    for e in reg.entities.values():
+        st = hass.states.get(e.entity_id)
+        out.append(Ent(e.entity_id, e.platform or "", str(e.unique_id or ""), e.disabled_by is not None,
+                       dict(st.attributes) if st else None, e.device_class or e.original_device_class))
+        seen.add(e.entity_id)
+    for st in hass.states.async_all(["sensor", "weather"]):
+        if st.entity_id not in seen:
+            out.append(Ent(st.entity_id, "", "", False, dict(st.attributes), st.attributes.get("device_class")))
+    return out
+
+
+def resolve(hass, options: dict) -> tuple[dict[str, str], dict[str, str]]:
+    """Configured sources win; empty ones are filled by discovery. Returns (sources, notes)."""
+    found, notes = discover(entities_from_hass(hass))
+    merged = dict(found)
+    for k, v in (options or {}).items():
+        if v:
+            merged[k] = v
+            notes[k] = f"set by you: {v}"
+    return merged, notes
+
+
+def discover(ents: list[Ent]) -> tuple[dict[str, str], dict[str, str]]:
+    """(sources, notes). sources maps config keys to entity ids; notes explain per key."""
+    src: dict[str, str] = {}
+    notes: dict[str, str] = {}
+    hp = find_heat_pump(ents)
+    for key in ("outlet", "heat_power", "elec_power", "dhw_power", "compressor_freq", "model", "defrost"):
+        if key in hp:
+            eid, disabled = hp[key]
+            src[key] = eid
+            notes[key] = f"HeishaMon: {eid}" + (" (disabled: enable it in HA)" if disabled else "")
+        else:
+            notes[key] = "not found in HeishaMon"
+    w = find_weather(ents)
+    if w:
+        src["weather"], notes["weather"] = w, f"weather entity: {w}"
+    # outdoor history: KNMI temperature (consistent with the forecast), else the heat pump's sensor
+    k = find_knmi_sensor(ents, r"(temperature|temperatuur)$")
+    if k and not k[1]:
+        src["outdoor"], notes["outdoor"] = k[0], f"KNMI: {k[0]}"
+    elif "outdoor_hp" in hp:
+        src["outdoor"], notes["outdoor"] = hp["outdoor_hp"][0], f"HeishaMon outdoor: {hp['outdoor_hp'][0]}"
+        if k:
+            notes["outdoor"] += f" (KNMI {k[0]} is disabled)"
+    for key, pat in (("wind", r"(wind_speed|windsnelheid)$"), ("irradiance", r"(solar_irradiance|irradiance|zonnestraling)$")):
+        k = find_knmi_sensor(ents, pat)
+        if k:
+            if not k[1]:
+                src[key] = k[0]
+            notes[key] = f"KNMI: {k[0]}" + (" (disabled: enable it in HA)" if k[1] else "")
+    p = find_price(ents)
+    if p:
+        src["price"], notes["price"] = p, f"price list found in {p}"
+    r = find_room(ents)
+    if r:
+        src["room"], notes["room"] = r, f"suggested: {r}"
+    return src, notes
