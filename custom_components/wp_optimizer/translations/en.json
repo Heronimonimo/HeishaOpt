@@ -24,7 +24,8 @@
           "three_way_valve": "3-way valve Room/Tank (auto: HeishaMon; hot-water heat is not counted as house heat)",
           "heater_hours": "Room backup heater operating hours (auto: HeishaMon; heater hours are left out of the COP fit)",
           "outdoor_pipe": "Outdoor pipe temperature (auto: HeishaMon; frost model)",
-          "outdoor_hp": "Heat pump's own outdoor sensor (auto: HeishaMon; the defrost rule uses it)"
+          "outdoor_hp": "Heat pump's own outdoor reading (auto: HeishaMon; sets its compressor frequency limit)",
+          "alt_sensor": "Alternative outdoor sensor switch (auto: HeishaMon 'use external outdoor sensor'; the plan says when to turn it on)"
         }
       }
     },
@@ -59,7 +60,8 @@
           "three_way_valve": "3-way valve Room/Tank (auto: HeishaMon; hot-water heat is not counted as house heat)",
           "heater_hours": "Room backup heater operating hours (auto: HeishaMon; heater hours are left out of the COP fit)",
           "outdoor_pipe": "Outdoor pipe temperature (auto: HeishaMon; frost model)",
-          "outdoor_hp": "Heat pump's own outdoor sensor (auto: HeishaMon; the defrost rule uses it)"
+          "outdoor_hp": "Heat pump's own outdoor reading (auto: HeishaMon; sets its compressor frequency limit)",
+          "alt_sensor": "Alternative outdoor sensor switch (auto: HeishaMon 'use external outdoor sensor'; the plan says when to turn it on)"
         },
         "description": "Sensors are found automatically from HeishaMon, KNMI and your price integration. Leave a field empty to keep using the automatic choice, or pick another entity.\n\nFound:\n{found}"
       }

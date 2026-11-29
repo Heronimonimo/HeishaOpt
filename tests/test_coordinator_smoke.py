@@ -61,13 +61,13 @@ async def main():
     assert c.net_heat == 0.0 and c.dhw_now
     hass.states.set("sensor.valve", "Room"); c.update_target()
 
-    # weather fully unavailable → heat pump outdoor sensor, not 0 °C
+    # weather fully unavailable → the real outdoor sensor (not the heat pump's, which may be lowered), not 0 °C
     hass2, c2 = setup(None)
     hass2.states.set("weather.knmi", "unavailable", {})
     await c2.async_replan()
     print("no weather:", c2.plan_message, "| fallback:", c2._weather_fallback, "| t_out", c2.plan.steps[0]["t_out"])
-    assert c2.plan and c2.plan.steps[0]["t_out"] == 2.5
-    assert c2._weather_fallback and "sensor.hp_out" in c2._weather_fallback
+    assert c2.plan and c2.plan.steps[0]["t_out"] == 3.0
+    assert c2._weather_fallback and "sensor.knmi_t" in c2._weather_fallback
     # and with all outdoor sources gone → no plan instead of a wrong one
     hass3, c3 = setup(None)
     for e in ("weather.knmi",):

@@ -14,6 +14,7 @@ views:
           - sensor.wpo_plan_status
           - sensor.wpo_comfort_target
           - sensor.wpo_water_target
+          - sensor.wpo_alt_sensor
           - sensor.wpo_plan_heat
           - sensor.wpo_plan_flow
           - sensor.wpo_plan_cost
@@ -88,6 +89,16 @@ views:
             stroke_width: 1
             data_generator: |
               return (entity.attributes.plan || []).map(p => [new Date(p.start).getTime(), p.p_el]);
+          - entity: sensor.wpo_plan_heat
+            name: Max output
+            unit: kW
+            yaxis_id: kw
+            type: line
+            curve: stepline
+            stroke_width: 1
+            color: '#9aa0a6'
+            data_generator: |
+              return (entity.attributes.plan || []).map(p => [new Date(p.start).getTime(), p.q_max]);
           - entity: sensor.wpo_plan_heat
             name: Flow temperature
             unit: '°C'
@@ -268,6 +279,7 @@ views:
           - number.wpo_start_ramp_min
           - number.wpo_flow_min
           - number.wpo_flow_max
+          - number.wpo_alt_above_kw
           - number.wpo_min_on
           - number.wpo_min_off
           - number.wpo_start_penalty

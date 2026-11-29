@@ -30,9 +30,10 @@ SRC_VALVE = "three_way_valve"
 SRC_HEATER_H = "heater_hours"
 SRC_PIPE = "outdoor_pipe"
 SRC_OUT_HP = "outdoor_hp"
+SRC_ALT = "alt_sensor"
 REQUIRED_SOURCES = [SRC_ROOM, SRC_OUTDOOR, SRC_WEATHER, SRC_PRICE, SRC_HEAT, SRC_ELEC, SRC_OUTLET]
 OPTIONAL_SOURCES = [SRC_WIND, SRC_IRR, SRC_DHW, SRC_MODEL, SRC_FREQ, SRC_DEFROST, SRC_INLET, SRC_PUMP, SRC_FORCE,
-                    SRC_VALVE, SRC_HEATER_H, SRC_PIPE, SRC_OUT_HP]
+                    SRC_VALVE, SRC_HEATER_H, SRC_PIPE, SRC_OUT_HP, SRC_ALT]
 
 
 @dataclass(frozen=True)
@@ -74,6 +75,7 @@ NUMBERS: list[Num] = [
     # heat pump limits
     Num("flow_min", "Min flow temperature", 15, 40, 0.5, "°C", 22, "mdi:thermometer-water"),
     Num("flow_max", "Max flow temperature", 25, 60, 0.5, "°C", 40, "mdi:thermometer-water"),
+    Num("alt_above_kw", "Alternative outdoor sensor on above", 0, 15, 0.1, "kW", 4.0, "mdi:thermometer-chevron-down"),
     Num("min_on", "Min on time", 0, 120, 5, "min", 30, "mdi:timer-play"),
     Num("min_off", "Min off time", 0, 120, 5, "min", 15, "mdi:timer-stop"),
     Num("start_penalty", "Cost per compressor start", 0, 1, 0.01, "€", 0.05, "mdi:counter"),

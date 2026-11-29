@@ -171,6 +171,7 @@ def room_step(p: Params, t: float, q: float, t_out: float, wind: float, irr: flo
 class FitResult:
     ok: bool = False
     message: str = ""
+    capacity: dict = field(default_factory=dict)     # learned frequency-limit capacity (capacity.fit_capacity)
     params: dict = field(default_factory=dict)       # fitted values (subset of Params)
     stderr: dict = field(default_factory=dict)
     house_r2: float = math.nan

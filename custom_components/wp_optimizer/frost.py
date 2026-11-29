@@ -196,6 +196,6 @@ def replay_intervals(timeline: list[tuple[float, str, object]], until: float | N
         freq, heat = cur.get("freq"), cur.get("heat_kw")
         running = (freq > 1) if freq is not None else (heat is not None and heat > 0.2)
         q = net_heat_kw(cur.get("pump"), cur.get("outlet"), cur.get("inlet")) or heat
-        t_out = cur.get("outdoor_hp") if cur.get("outdoor_hp") is not None else cur.get("t_out")
+        t_out = cur.get("t_out")                    # real outdoor (the defrost rule follows it, not a lowered reading)
         rec.sample(ts, running, bool(cur.get("defrost")), bool(cur.get("valve")), cur.get("pipe"), t_out, q)
     return rec
