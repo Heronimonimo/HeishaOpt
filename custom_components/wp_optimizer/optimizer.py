@@ -19,6 +19,27 @@ from .model import Params, cop, flow_for, part_load, qmax, qmin_at, room_step, s
 GRID_STEP = 0.05     # K
 TIE_BREAK = 1e-4     # €/kWh heat, makes equal-cost plans unique (prefers less heat)
 TERMINAL_HOURS = 6   # end-of-horizon shortfall is weighted as this many hours
+CALM_STEPS = 8       # calm plan: average the heat over blocks of up to this many steps (2 h at 15 min) ...
+CALM_PRICE = 0.03    # ... while all of them are on and their prices differ less than this (€/kWh) ...
+CALM_EUR = 0.005     # ... when that costs at most this much more over the horizon
+
+
+def _calm(p: Params, steps: list, qs: list[float]) -> list[float]:
+    """The heat per step averaged over blocks of equal-ish price. With fixed heat levels the plan
+    alternates between neighbouring levels to deliver an average in between (30 Nov: 2.74/3.19/3.64 kW,
+    a new water target every 15 min); a steady in-between output delivers the same heat."""
+    out, i = list(qs), 0
+    while i < len(qs):
+        j = i
+        while j < len(qs) and j - i < CALM_STEPS and qs[j] > 0 and \
+                max(st.price for st in steps[i:j + 1]) - min(st.price for st in steps[i:j + 1]) < CALM_PRICE:
+            j += 1
+        if j - i > 1:
+            heat = sum(q * st.dt_h for q, st in zip(qs[i:j], steps[i:j])) / sum(st.dt_h for st in steps[i:j])
+            for k in range(i, j):
+                out[k] = max(heat, min(qs[i:j]))
+        i = max(j, i + 1)
+    return out
 
 
 @dataclass
@@ -238,9 +259,9 @@ def optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool) ->
             Vk.append(row)
         Vs[k] = Vk
 
-    # forward pass at the actual temperature (one-step lookahead on V)
-    plan = Plan(ok=True, message="ok")
+    # forward pass at the actual temperature (one-step lookahead on V): the heat per step
     t, m = t0, (noff + mon - 1) if on0 else (noff - 1)
+    qs = []
     for k, st in enumerate(steps):
         best = None
         for q in _actions(p, s, st):
@@ -252,11 +273,32 @@ def optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool) ->
                 continue
             v = sp[0] + (s.start_penalty if start else 0.0) + interp(Vs[k + 1][m2], sp[1])
             if best is None or v < best[0]:
-                best = (v, q, m2, start, sp)
+                best = (v, q, m2, sp[1])
         if best is None:
-            plan.ok, plan.message = False, f"no feasible action at step {k}"
-            break
-        _, q, m2, start, (_, t2, qe, (f, c, pel)) = best
+            return Plan(message=f"no feasible action at step {k}")
+        qs.append(best[1])
+        t, m = best[3], best[2]
+
+    def run(qs: list[float]):
+        """(total cost incl. comfort and the end-of-horizon value, rows) of a heat sequence, None if infeasible."""
+        t, m, total, rows = t0, (noff + mon - 1) if on0 else (noff - 1), 0.0, []
+        for st, q in zip(steps, qs):
+            m2, start = trans(m, q > 0)
+            sp = None if m2 is None else stage_point(st, q, ridx(m2), t)
+            if sp is None:
+                return None
+            total += sp[0] + (s.start_penalty if start else 0.0)
+            rows.append((st, q, m2, start, sp, t))
+            t, m = sp[1], m2
+        return total + interp(Vs[len(steps)][m], t), rows
+
+    best = run(qs)
+    calm = run(_calm(p, steps, qs))
+    if calm is not None and calm[0] <= best[0] + CALM_EUR:
+        best = calm
+
+    plan = Plan(ok=True, message="ok")
+    for st, q, m2, start, (_, t2, qe, (f, c, pel)), t in best[1]:
         el = st.price * pel * st.dt_h
         r = ridx(m2)
         plan.steps.append({
@@ -273,7 +315,6 @@ def optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool) ->
         plan.energy_el += pel * st.dt_h
         plan.starts += 1 if start else 0
         plan.comfort_kh_below += max(0.0, st.target - t2) * st.dt_h
-        t, m = t2, m2
 
     plan.baseline_cost = baseline(p, s, steps, t0)
     return plan
