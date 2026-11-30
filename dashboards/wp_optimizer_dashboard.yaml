@@ -101,7 +101,7 @@ views:
             heading_style: title
             badges: []
           - type: markdown
-            content: "Grey: measured. Blue: the plan. Green: the comfort band (dashed) and the target (dotted)."
+            content: "Grey: measured. Blue: the plan. Green: the comfort band (shaded) and the target (line)."
             text_only: true
           - type: custom:apexcharts-card
             grid_options:
@@ -558,13 +558,14 @@ views:
                 name: COP (measured)
                 color: "#8d8c86"
                 stroke_width: 2
-                group_by:
-                  func: avg
-                  duration: 15min
                 show:
                   in_header: false
                   legend_value: false
                 extend_to: now
+                statistics:
+                  type: mean
+                  period: 5minute
+                  align: middle
               - entity: sensor.wpo_plan_heat
                 name: COP (expected)
                 unit: ""
@@ -656,6 +657,9 @@ views:
             apex_config:
               chart:
                 height: 200
+                events:
+                  mounted: EVAL:function(ctx){var el=ctx.el;var cs=getComputedStyle(el);var bg=(cs.getPropertyValue('--ha-card-background')||cs.getPropertyValue('--card-background-color')||'#ffffff').trim();el.querySelectorAll('.apexcharts-series').forEach(function(s){if(s.getAttribute('data:realIndex')==='1'){s.querySelectorAll('path.apexcharts-area').forEach(function(p){p.setAttribute('fill',bg);p.setAttribute('fill-opacity','1');});}});}
+                  updated: EVAL:function(ctx){var el=ctx.el;var cs=getComputedStyle(el);var bg=(cs.getPropertyValue('--ha-card-background')||cs.getPropertyValue('--card-background-color')||'#ffffff').trim();el.querySelectorAll('.apexcharts-series').forEach(function(s){if(s.getAttribute('data:realIndex')==='1'){s.querySelectorAll('path.apexcharts-area').forEach(function(p){p.setAttribute('fill',bg);p.setAttribute('fill-opacity','1');});}});}
               legend:
                 show: false
                 position: top
@@ -680,29 +684,31 @@ views:
                   tickAmount: 4
             series:
               - entity: sensor.wpo_plan_heat
-                name: Comfort min
-                unit: °C
-                curve: stepline
-                color: "#1baf7a"
-                stroke_width: 1
-                data_generator: |
-                  return (entity.attributes.plan || []).filter(p => p.tmin != null).map(p => [new Date(p.start).getTime(), p.tmin]);
-                show:
-                  in_header: false
-                  legend_value: false
-                stroke_dash: 5
-              - entity: sensor.wpo_plan_heat
                 name: Comfort max
                 unit: °C
                 curve: stepline
                 color: "#1baf7a"
-                stroke_width: 1
+                stroke_width: 0
                 data_generator: |
                   return (entity.attributes.plan || []).filter(p => p.tmax != null).map(p => [new Date(p.start).getTime(), p.tmax]);
                 show:
                   in_header: false
                   legend_value: false
-                stroke_dash: 5
+                type: area
+                opacity: 0.18
+              - entity: sensor.wpo_plan_heat
+                name: Comfort min
+                unit: °C
+                curve: stepline
+                color: "#1baf7a"
+                stroke_width: 0
+                data_generator: |
+                  return (entity.attributes.plan || []).filter(p => p.tmin != null).map(p => [new Date(p.start).getTime(), p.tmin]);
+                show:
+                  in_header: false
+                  legend_value: false
+                type: area
+                opacity: 0
               - entity: sensor.wpo_plan_heat
                 name: Target
                 unit: °C
@@ -714,7 +720,6 @@ views:
                 show:
                   in_header: false
                   legend_value: false
-                stroke_dash: 2
               - entity: sensor.average_indoor_temperature
                 name: Room (measured)
                 color: "#8d8c86"

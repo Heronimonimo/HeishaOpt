@@ -143,6 +143,7 @@ SELECTS = {  # key: (name, options, default, icon)
     "hp_model": ("Heat pump model (capacity table)", ["auto", "none", *sorted(TABLES)], "auto", "mdi:heat-pump"),
     "cop_source": ("COP source (table: service manual × learned low-load factor)", ["model", "table"], "model", "mdi:chart-scatter-plot"),
     "heat_source": ("Heat measurement for the fit", ["auto", "heishamon", "net"], "auto", "mdi:water-thermometer"),
+    "forecast_source": ("Forecast source (open_meteo: fetched for your home location)", ["weather", "open_meteo"], "weather", "mdi:weather-partly-cloudy"),
     "fit_day": ("Fit day (prices: daily, when new prices arrive)", ["prices", "mon", "tue", "wed", "thu", "fri", "sat", "sun"], "sun", "mdi:calendar-week"),
 }
 SWITCHES = {  # key: (name, default, icon)

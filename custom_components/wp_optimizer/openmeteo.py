@@ -1,0 +1,31 @@
+"""Hourly forecast from Open-Meteo (free, no key): temperature, wind and solar radiation."""
+from __future__ import annotations
+
+URL = "https://api.open-meteo.com/v1/forecast"
+REFRESH_S = 1800
+
+
+def query(lat: float, lon: float) -> dict:
+    """Request parameters. The location is rounded to 0.1° (~10 km): enough for the weather."""
+    return {"latitude": round(lat, 1), "longitude": round(lon, 1),
+            "hourly": "temperature_2m,wind_speed_10m,shortwave_radiation",
+            "current": "temperature_2m,wind_speed_10m",
+            "wind_speed_unit": "kmh", "timeformat": "unixtime", "forecast_days": 3}
+
+
+def parse(data: dict) -> tuple[list, tuple]:
+    """Open-Meteo JSON → (sorted [(ts, temp, wind_kmh, irr)], current (temp, wind_kmh, None)).
+    Radiation is the mean over the preceding hour, so it is placed at the middle of that hour."""
+    h = (data or {}).get("hourly") or {}
+    ts, temp = h.get("time") or [], h.get("temperature_2m") or []
+    wind, rad = h.get("wind_speed_10m") or [], h.get("shortwave_radiation") or []
+    pts: dict[float, list] = {}
+    for i, t in enumerate(ts):
+        p = pts.setdefault(float(t), [None, None, None])
+        p[0] = temp[i] if i < len(temp) else None
+        p[1] = wind[i] if i < len(wind) else None
+        if i < len(rad) and rad[i] is not None:
+            pts.setdefault(float(t) - 1800, [None, None, None])[2] = rad[i]
+    fc = sorted((t, *v) for t, v in pts.items())
+    c = (data or {}).get("current") or {}
+    return fc, (c.get("temperature_2m"), c.get("wind_speed_10m"), None)

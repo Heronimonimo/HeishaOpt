@@ -33,6 +33,7 @@ from .inputs import WIND_TO_KMH, build_steps, fill_irr_slow, parse_forecast, par
 from .model import FitResult, Params, fit_all, smooth_irr
 from .model import qmin_at
 from .observer import BiasObserver
+from . import openmeteo
 from .optimizer import Plan, Settings, optimise, saving_per_k_day
 from .target import Live, TargetSettings, planned_target, water_target
 
@@ -112,6 +113,7 @@ class WpoCoordinator:
         self._meters: dict[str, EnergyRate] = {}
         self._unavailable: dict[str, float] = {}
         self._weather_fallback: str | None = None
+        self._om: tuple | None = None                 # (fetched ts, forecast, current) from Open-Meteo
         self.dhw_now = False
         from homeassistant.helpers.storage import Store
         self._store = Store(hass, 1, f"wp_optimizer.{entry.entry_id}.defrost")
@@ -652,10 +654,42 @@ class WpoCoordinator:
             _LOGGER.info("New prices up to %s: fit due", dt_util.utc_from_timestamp(end))
         self._price_end = end if self._price_end is None else max(self._price_end, end)
 
+    async def _open_meteo(self) -> tuple | None:
+        """(forecast, current) from Open-Meteo, refreshed every 30 minutes; None when it fails."""
+        now = _time.time()
+        if self._om and now - self._om[0] < openmeteo.REFRESH_S:
+            return self._om[1], self._om[2]
+        import aiohttp
+        from homeassistant.helpers.aiohttp_client import async_get_clientsession
+        try:
+            async with async_get_clientsession(self.hass).get(
+                    openmeteo.URL, params=openmeteo.query(self.hass.config.latitude, self.hass.config.longitude),
+                    timeout=aiohttp.ClientTimeout(total=20)) as r:
+                r.raise_for_status()
+                fc, cur = openmeteo.parse(await r.json())
+        except Exception as err:  # noqa: BLE001 - fall back to the weather entity
+            _LOGGER.warning("Open-Meteo forecast failed: %s", err)
+            if self._om and now - self._om[0] < 6 * 3600:
+                return self._om[1], self._om[2]
+            return None
+        if not any(x[1] is not None for x in fc):
+            return None
+        self._om = (now, fc, cur)
+        return fc, cur
+
     async def _weather(self):
         """(hourly forecast, current (temperature, wind km/h, None)), or None without any outdoor
         temperature (then plan_message says why)."""
         src, hass = self.sources, self.hass
+        if self.settings.get("forecast_source") == "open_meteo":
+            om = await self._open_meteo()
+            if om is not None:
+                self._weather_fallback = None
+                fc, cur = om
+                if cur[0] is None:
+                    first = next(x for x in fc if x[1] is not None)
+                    cur = (first[1], first[2], None)
+                return fc, cur
         wid = src[SRC_WEATHER]
         try:
             resp = await hass.services.async_call("weather", "get_forecasts", {"entity_id": wid, "type": "hourly"},
@@ -682,6 +716,8 @@ class WpoCoordinator:
                 return None
         elif not fc:
             self._weather_fallback = "no hourly forecast: current weather held flat"
+        if self.settings.get("forecast_source") == "open_meteo" and self._weather_fallback is None:
+            self._weather_fallback = f"Open-Meteo unavailable: forecast from {wid}"
         current = (t_cur,
                    None if cw is None else float(cw) * WIND_TO_KMH.get(unit or "km/h", 1.0), None)
         return fc, current
