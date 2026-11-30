@@ -1,325 +1,631 @@
-# Heat pump optimiser dashboard. Needs apexcharts-card (HACS → Frontend).
+# Heat pump optimiser dashboard (sections view). Needs apexcharts-card (HACS → Frontend).
 # Settings → Dashboards → Add dashboard → 'New dashboard from scratch' → ⋮ → Raw configuration editor → paste.
+# The charts show 6 h of measurements next to the 24 h plan. Replace these with your own sensors:
+#   sensor.average_indoor_temperature             room temperature (the optimiser's room source)
+#   sensor.panasonic_heat_pump_s0_watt_1          heat pump electricity (W)
+#   sensor.panasonic_heat_pump_main_main_outlet_temp  outlet (flow) temperature
 title: Heat pump optimiser
 views:
-  - title: Plan
-    path: plan
-    icon: mdi:calendar-clock
-    cards:
-      - type: entities
-        title: Now
-        entities:
-          - select.wpo_mode
-          - sensor.wpo_health
-          - sensor.wpo_plan_status
-          - sensor.wpo_comfort_target
-          - sensor.wpo_water_target
-          - sensor.wpo_steering
-          - sensor.wpo_alt_sensor
-          - sensor.wpo_defrost_advice
-          - sensor.wpo_plan_heat
-          - sensor.wpo_plan_flow
-          - sensor.wpo_plan_cost
-          - sensor.wpo_plan_saving
-          - sensor.wpo_saving_k_day
-          - sensor.wpo_capacity_table
-          - button.wpo_replan_now
-      - type: custom:apexcharts-card
-        header: {show: true, title: Room temperature plan and comfort band, show_states: false}
-        graph_span: 24h
-        span: {start: hour}
-        now: {show: true, label: now}
-        yaxis: [{decimals: 1}]
-        series:
-          - entity: sensor.wpo_plan_heat
-            name: Room (plan)
-            unit: '°C'
-            stroke_width: 3
-            data_generator: |
-              return (entity.attributes.plan || []).map(p => [new Date(p.start).getTime(), p.t_room]);
-          - entity: sensor.wpo_plan_heat
-            name: Min
-            unit: '°C'
-            curve: stepline
-            stroke_width: 1
-            color: '#4f8fd6'
-            data_generator: |
-              return (entity.attributes.plan || []).map(p => [new Date(p.start).getTime(), p.tmin]);
-          - entity: sensor.wpo_plan_heat
+  - title: WP optimiser
+    path: wp-optimizer
+    icon: "mdi:heat-pump-outline"
+    type: sections
+    max_columns: 3
+    dense_section_placement: true
+    sections:
+      - type: grid
+        column_span: 3
+        cards:
+          - type: heading
+            heading: Plan
+            icon: "mdi:calendar-clock"
+            badges:
+              - type: entity
+                entity: sensor.wpo_health
+                show_state: true
+                show_icon: true
+              - type: entity
+                entity: sensor.wpo_plan_status
+                show_state: true
+                show_icon: true
+              - type: entity
+                entity: sensor.wpo_steering
+                show_state: true
+                show_icon: true
+          - type: tile
+            entity: select.wpo_mode
+            name: Mode
+            grid_options:
+              columns: 3
+          - type: tile
+            entity: sensor.average_indoor_temperature
+            name: House
+            grid_options:
+              columns: 3
+          - type: tile
+            entity: sensor.wpo_comfort_target
             name: Target
-            unit: '°C'
-            curve: stepline
-            stroke_width: 1
-            color: '#2e9e5b'
-            data_generator: |
-              return (entity.attributes.plan || []).map(p => [new Date(p.start).getTime(), p.target]);
-          - entity: sensor.wpo_plan_heat
-            name: Max
-            unit: '°C'
-            curve: stepline
-            stroke_width: 1
-            color: '#d6604f'
-            data_generator: |
-              return (entity.attributes.plan || []).map(p => [new Date(p.start).getTime(), p.tmax]);
-      - type: custom:apexcharts-card
-        header: {show: true, title: 'Heat output, flow temperature and price (15 min plan)', show_states: false}
-        graph_span: 24h
-        span: {start: hour}
-        now: {show: true, label: now}
-        yaxis:
-          - {id: kw, min: 0, decimals: 1, apex_config: {title: {text: kW}}}
-          - {id: flow, opposite: true, decimals: 0, apex_config: {title: {text: °C}}}
-          - {id: price, opposite: true, decimals: 2, apex_config: {title: {text: €/kWh}}}
-        series:
-          - entity: sensor.wpo_plan_heat
-            name: Heat output (setpoint)
-            unit: 'kW'
-            yaxis_id: kw
-            type: area
-            curve: stepline
-            opacity: 0.35
-            stroke_width: 1
-            data_generator: |
-              return (entity.attributes.plan || []).map(p => [new Date(p.start).getTime(), p.q_set]);
-          - entity: sensor.wpo_plan_heat
-            name: Electricity
-            unit: 'kW'
-            yaxis_id: kw
-            type: area
-            curve: stepline
-            opacity: 0.5
-            stroke_width: 1
-            data_generator: |
-              return (entity.attributes.plan || []).map(p => [new Date(p.start).getTime(), p.p_el]);
-          - entity: sensor.wpo_plan_heat
-            name: Max output
-            unit: kW
-            yaxis_id: kw
-            type: line
-            curve: stepline
-            stroke_width: 1
-            color: '#9aa0a6'
-            data_generator: |
-              return (entity.attributes.plan || []).map(p => [new Date(p.start).getTime(), p.q_max]);
-          - entity: sensor.wpo_plan_heat
-            name: Flow temperature
-            unit: '°C'
-            yaxis_id: flow
-            type: line
-            curve: stepline
-            data_generator: |
-              return (entity.attributes.plan || []).map(p => [new Date(p.start).getTime(), p.q > 0 ? p.flow : null]);
-          - entity: sensor.wpo_plan_heat
-            name: Water target (direct)
-            unit: '°C'
-            yaxis_id: flow
-            type: line
-            curve: stepline
-            data_generator: |
-              return (entity.attributes.plan || []).map(p => [new Date(p.start).getTime(), p.water_target]);
-          - entity: sensor.wpo_plan_heat
-            name: Price
-            unit: '€/kWh'
-            yaxis_id: price
-            type: line
-            curve: stepline
-            data_generator: |
-              return (entity.attributes.plan || []).map(p => [new Date(p.start).getTime(), p.price]);
-      - type: history-graph
-        title: Plan summary history
-        hours_to_show: 168
-        entities: [sensor.wpo_plan_cost, sensor.wpo_plan_saving]
-  - title: Fit
-    path: fit
-    icon: mdi:chart-bell-curve-cumulative
-    cards:
-      - type: entities
-        title: Defrost
-        entities:
-          - sensor.wpo_defrost_model
-          - sensor.wpo_next_defrost
-          - sensor.wpo_net_heat_power
-          - switch.wpo_defrost_model
-          - select.wpo_heat_source
-      - type: markdown
-        title: Defrost model
-        content: |
-          {% set m = state_attr('sensor.wpo_defrost_model', 'model') %}
-          {% if m %}Source: {{ m.source }}. {{ m.events }} recorded defrosts{% if m.get("assumed") %} (per-defrost heat and electricity are assumed until defrosts are recorded){% endif %}: {{ m.heat_kwh }} kWh heat taken from the circuit and {{ m.el_kwh }} kWh electricity per defrost, {{ m.dur_min }} min, plus {{ m.recovery_kwh }} kWh heat short while restarting afterwards. Load exponent γ = {{ m.gamma }} (defrost rate × (Q / {{ m.q_ref }} kW)^γ).
+            grid_options:
+              columns: 3
+          - type: tile
+            entity: sensor.wpo_plan_heat
+            name: Planned heat
+            grid_options:
+              columns: 3
+          - type: tile
+            entity: sensor.wpo_water_target
+            name: Water target
+            grid_options:
+              columns: 3
+          - type: tile
+            entity: sensor.wpo_alt_sensor
+            name: Alt sensor
+            grid_options:
+              columns: 3
+          - type: tile
+            entity: sensor.wpo_defrost_advice
+            name: Defrost
+            grid_options:
+              columns: 3
+          - type: tile
+            entity: sensor.wpo_plan_cost
+            name: Plan cost
+            grid_options:
+              columns: 3
+          - type: "custom:apexcharts-card"
+            grid_options:
+              columns: full
+            header:
+              show: true
+              title: "Room temperature: measured (last 6 h) and plan (24 h)"
+              show_states: true
+              colorize_states: true
+            graph_span: 30h
+            span:
+              start: hour
+              offset: "-6h"
+            now:
+              show: true
+              label: now
+            apex_config:
+              legend:
+                position: top
+                horizontalAlign: left
+              chart:
+                height: 320
+              stroke:
+                lineCap: round
+              tooltip:
+                x:
+                  format: "ddd HH:mm"
+            yaxis:
+              - decimals: 1
+                min: "~19.5"
+                max: "~22.5"
+                apex_config:
+                  tickAmount: 6
+            series:
+              - entity: sensor.average_indoor_temperature
+                name: Measured
+                color: "#ffb300"
+                stroke_width: 2
+                group_by:
+                  func: avg
+                  duration: 15min
+                show:
+                  in_header: true
+                  legend_value: false
+              - entity: sensor.wpo_plan_heat
+                name: Plan
+                unit: °C
+                color: "#1e88e5"
+                stroke_width: 3
+                data_generator: |
+                  return (entity.attributes.plan || []).map(p => [new Date(p.start).getTime(), p.t_room]);
+                show:
+                  in_header: false
+                  legend_value: false
+              - entity: sensor.wpo_plan_heat
+                name: Target
+                unit: °C
+                curve: stepline
+                color: "#43a047"
+                stroke_width: 2
+                data_generator: |
+                  return (entity.attributes.plan || []).map(p => [new Date(p.start).getTime(), p.target]);
+                show:
+                  in_header: false
+                  legend_value: false
+              - entity: sensor.wpo_plan_heat
+                name: Min
+                unit: °C
+                curve: stepline
+                color: "#90a4ae"
+                stroke_width: 1
+                stroke_dash: 4
+                data_generator: |
+                  return (entity.attributes.plan || []).map(p => [new Date(p.start).getTime(), p.tmin]);
+                show:
+                  in_header: false
+                  legend_value: false
+              - entity: sensor.wpo_plan_heat
+                name: Max
+                unit: °C
+                curve: stepline
+                color: "#90a4ae"
+                stroke_width: 1
+                stroke_dash: 4
+                data_generator: |
+                  return (entity.attributes.plan || []).map(p => [new Date(p.start).getTime(), p.tmax]);
+                show:
+                  in_header: false
+                  legend_value: false
+              - entity: sensor.wpo_comfort_target
+                name: Target now
+                show:
+                  in_chart: false
+                  in_header: true
+          - type: "custom:apexcharts-card"
+            grid_options:
+              columns: full
+            header:
+              show: true
+              title: "Heat, electricity, flow temperature and price: measured (last 6 h) and plan (24 h)"
+              show_states: true
+              colorize_states: true
+            graph_span: 30h
+            span:
+              start: hour
+              offset: "-6h"
+            now:
+              show: true
+              label: now
+            apex_config:
+              legend:
+                position: top
+                horizontalAlign: left
+              chart:
+                height: 320
+              stroke:
+                lineCap: round
+              tooltip:
+                x:
+                  format: "ddd HH:mm"
+            yaxis:
+              - id: kw
+                min: 0
+                max: "~7"
+                decimals: 1
+                apex_config:
+                  title:
+                    text: kW
+                  tickAmount: 7
+              - id: flow
+                opposite: true
+                min: "~20"
+                max: "~45"
+                decimals: 0
+                apex_config:
+                  title:
+                    text: °C
+                  tickAmount: 5
+              - id: price
+                opposite: true
+                min: 0
+                decimals: 2
+                apex_config:
+                  title:
+                    text: €/kWh
+                  tickAmount: 5
+            series:
+              - entity: sensor.wpo_plan_heat
+                name: Heat (plan)
+                unit: kW
+                yaxis_id: kw
+                type: area
+                curve: stepline
+                color: "#fb8c00"
+                opacity: 0.3
+                stroke_width: 1
+                data_generator: |
+                  return (entity.attributes.plan || []).map(p => [new Date(p.start).getTime(), p.q_set]);
+                show:
+                  in_header: false
+                  legend_value: false
+              - entity: sensor.wpo_plan_heat
+                name: Electricity (plan)
+                unit: kW
+                yaxis_id: kw
+                type: area
+                curve: stepline
+                color: "#1e88e5"
+                opacity: 0.35
+                stroke_width: 1
+                data_generator: |
+                  return (entity.attributes.plan || []).map(p => [new Date(p.start).getTime(), p.p_el]);
+                show:
+                  in_header: false
+                  legend_value: false
+              - entity: sensor.wpo_plan_heat
+                name: Max output
+                unit: kW
+                yaxis_id: kw
+                curve: stepline
+                color: "#9e9e9e"
+                stroke_width: 1
+                stroke_dash: 4
+                data_generator: |
+                  return (entity.attributes.plan || []).map(p => [new Date(p.start).getTime(), p.q_max]);
+                show:
+                  in_header: false
+                  legend_value: false
+              - entity: sensor.wpo_net_heat_power
+                name: Heat (measured)
+                unit: kW
+                yaxis_id: kw
+                color: "#e65100"
+                stroke_width: 2
+                group_by:
+                  func: avg
+                  duration: 15min
+                show:
+                  in_header: true
+                  legend_value: false
+              - entity: sensor.panasonic_heat_pump_s0_watt_1
+                name: Electricity (measured)
+                unit: kW
+                yaxis_id: kw
+                color: "#0d47a1"
+                stroke_width: 2
+                transform: return x / 1000;
+                group_by:
+                  func: avg
+                  duration: 15min
+                show:
+                  in_header: true
+                  legend_value: false
+              - entity: sensor.wpo_plan_heat
+                name: Flow (plan)
+                unit: °C
+                yaxis_id: flow
+                curve: stepline
+                color: "#e53935"
+                stroke_width: 2
+                data_generator: |
+                  return (entity.attributes.plan || []).map(p => [new Date(p.start).getTime(), p.q > 0 ? p.flow : null]);
+                show:
+                  in_header: false
+                  legend_value: false
+              - entity: sensor.panasonic_heat_pump_main_main_outlet_temp
+                name: Outlet (measured)
+                unit: °C
+                yaxis_id: flow
+                color: "#b71c1c"
+                stroke_width: 1
+                group_by:
+                  func: avg
+                  duration: 5min
+                show:
+                  in_header: true
+                  legend_value: false
+              - entity: sensor.wpo_plan_heat
+                name: Water target (plan)
+                unit: °C
+                yaxis_id: flow
+                curve: stepline
+                color: "#8e24aa"
+                stroke_width: 1
+                stroke_dash: 5
+                data_generator: |
+                  return (entity.attributes.plan || []).map(p => [new Date(p.start).getTime(), p.water_target]);
+                show:
+                  in_header: false
+                  legend_value: false
+              - entity: sensor.wpo_plan_heat
+                name: Price
+                unit: €/kWh
+                yaxis_id: price
+                curve: stepline
+                color: "#78909c"
+                stroke_width: 1
+                data_generator: |
+                  return (entity.attributes.plan || []).map(p => [new Date(p.start).getTime(), p.price]);
+                show:
+                  in_header: false
+                  legend_value: false
+      - type: grid
+        cards:
+          - type: heading
+            heading: Status
+            icon: "mdi:information-outline"
+          - type: entities
+            title: Status
+            entities:
+              - sensor.wpo_health
+              - sensor.wpo_plan_status
+              - sensor.wpo_comfort_target
+              - sensor.wpo_water_target
+              - sensor.wpo_steering
+              - sensor.wpo_alt_sensor
+              - sensor.wpo_defrost_advice
+              - sensor.wpo_plan_heat
+              - sensor.wpo_plan_flow
+              - sensor.wpo_plan_cost
+              - sensor.wpo_plan_saving
+              - sensor.wpo_saving_k_day
+              - sensor.wpo_capacity_table
+              - button.wpo_replan_now
+            grid_options:
+              columns: full
+          - type: history-graph
+            title: Plan summary history
+            hours_to_show: 168
+            entities:
+              - sensor.wpo_plan_cost
+              - sensor.wpo_plan_saving
+            grid_options:
+              columns: full
+      - type: grid
+        cards:
+          - type: heading
+            heading: Model and fit
+            icon: "mdi:chart-bell-curve-cumulative"
+          - type: entities
+            title: Fit
+            entities:
+              - sensor.wpo_fit_status
+              - sensor.wpo_fit_rmse
+              - button.wpo_fit_now
+              - button.wpo_apply_fit
+              - switch.wpo_fit_auto_apply
+            grid_options:
+              columns: full
+          - type: markdown
+            title: Fitted parameters
+            content: |
+              {% set f = states.sensor.wpo_fit_status %}
+              {{ state_attr('sensor.wpo_fit_status', 'message') }}  
+              House R² {{ state_attr('sensor.wpo_fit_status', 'house_r2') }}, 24 h error {{ state_attr('sensor.wpo_fit_status', 'house_rmse_24h') }} K, COP R² {{ state_attr('sensor.wpo_fit_status', 'cop_r2') }}, hours {{ state_attr('sensor.wpo_fit_status', 'hours_house') }} / {{ state_attr('sensor.wpo_fit_status', 'hours_cop') }}
 
-          | Outdoor °C | Defrosts per running hour at {{ m.q_ref }} kW |
-          |---|---|
-          {% for b, r in m.rates.items() %}| {{ (b | int) * 2 }} … {{ (b | int) * 2 + 2 }} | {{ r }} |
-          {% endfor %}{% else %}Not enough defrosts recorded yet ({{ state_attr('sensor.wpo_defrost_model', 'events_recorded') }} so far, need 6).{% endif %}
-      - type: entities
-        title: Model mismatch (online correction)
-        entities:
-          - sensor.wpo_model_bias
-          - number.wpo_bias_gain
-          - number.wpo_bias_max
-          - number.wpo_bias_window_min
-      - type: entities
-        title: Fit
-        entities:
-          - sensor.wpo_fit_status
-          - sensor.wpo_fit_rmse
-          - button.wpo_fit_now
-          - button.wpo_apply_fit
-          - switch.wpo_fit_auto_apply
-      - type: markdown
-        title: Fitted parameters
-        content: |
-          {% set f = states.sensor.wpo_fit_status %}
-          {{ state_attr('sensor.wpo_fit_status', 'message') }}  
-          House R² {{ state_attr('sensor.wpo_fit_status', 'house_r2') }}, 24 h error {{ state_attr('sensor.wpo_fit_status', 'house_rmse_24h') }} K, COP R² {{ state_attr('sensor.wpo_fit_status', 'cop_r2') }}, hours {{ state_attr('sensor.wpo_fit_status', 'hours_house') }} / {{ state_attr('sensor.wpo_fit_status', 'hours_cop') }}
+              | Parameter | Fitted | ± | In use | Unit |
+              |---|---|---|---|---|
+              | heat loss | {{ states('sensor.wpo_fit_heat_loss') }} | {{ state_attr('sensor.wpo_fit_heat_loss', 'stderr') }} | {{ states('number.wpo_p_heat_loss') }} | kW/K |
+              | extra heat loss per km/h wind | {{ states('sensor.wpo_fit_heat_loss_wind') }} | {{ state_attr('sensor.wpo_fit_heat_loss_wind', 'stderr') }} | {{ states('number.wpo_p_heat_loss_wind') }} | kW/K/(km/h) |
+              | thermal mass | {{ states('sensor.wpo_fit_thermal_mass') }} | {{ state_attr('sensor.wpo_fit_thermal_mass', 'stderr') }} | {{ states('number.wpo_p_thermal_mass') }} | kWh/K |
+              | sun gain | {{ states('sensor.wpo_fit_sun_gain') }} | {{ state_attr('sensor.wpo_fit_sun_gain', 'stderr') }} | {{ states('number.wpo_p_sun_gain') }} | kW/(W/m²) |
+              | delayed sun gain (3 h) | {{ states('sensor.wpo_fit_sun_gain_slow') }} | {{ state_attr('sensor.wpo_fit_sun_gain_slow', 'stderr') }} | {{ states('number.wpo_p_sun_gain_slow') }} | kW/(W/m²) |
+              | internal gain | {{ states('sensor.wpo_fit_internal_gain') }} | {{ state_attr('sensor.wpo_fit_internal_gain', 'stderr') }} | {{ states('number.wpo_p_internal_gain') }} | kW |
+              | COP Carnot fraction | {{ states('sensor.wpo_fit_cop_k') }} | {{ state_attr('sensor.wpo_fit_cop_k', 'stderr') }} | {{ states('number.wpo_p_cop_k') }} |  |
+              | COP change below +1 °C (frost zone) | {{ states('sensor.wpo_fit_cop_defrost') }} | {{ state_attr('sensor.wpo_fit_cop_defrost', 'stderr') }} | {{ states('number.wpo_p_cop_defrost') }} |  |
+              | COP offset | {{ states('sensor.wpo_fit_cop_m') }} | {{ state_attr('sensor.wpo_fit_cop_m', 'stderr') }} | {{ states('number.wpo_p_cop_m') }} |  |
+              | table COP bonus at low speed | {{ states('sensor.wpo_fit_cop_part') }} | {{ state_attr('sensor.wpo_fit_cop_part', 'stderr') }} | {{ states('number.wpo_p_cop_part') }} |  |
+              | heat per Hz at 0 °C | {{ states('sensor.wpo_fit_hz_kw0') }} | – | {{ states('number.wpo_p_hz_kw0') }} | kW/Hz |
+              | heat per Hz change per K outdoor | {{ states('sensor.wpo_fit_hz_kw1') }} | – | {{ states('number.wpo_p_hz_kw1') }} | kW/Hz/K |
+              | emitter coefficient | {{ states('sensor.wpo_fit_emitter_u') }} | {{ state_attr('sensor.wpo_fit_emitter_u', 'stderr') }} | {{ states('number.wpo_p_emitter_u') }} | kW/K^n |
+              | emitter exponent (set, not fitted) | – | – | {{ states('number.wpo_p_emitter_n') }} |  |
+              | min heat output (0 °C outdoor) | {{ states('sensor.wpo_fit_qmin') }} | {{ state_attr('sensor.wpo_fit_qmin', 'stderr') }} | {{ states('number.wpo_p_qmin') }} | kW |
+              | min heat output change per K outdoor | {{ states('sensor.wpo_fit_qmin_out') }} | {{ state_attr('sensor.wpo_fit_qmin_out', 'stderr') }} | {{ states('number.wpo_p_qmin_out') }} | kW/K |
 
-          | Parameter | Fitted | ± | In use | Unit |
-          |---|---|---|---|---|
-          | heat loss | {{ states('sensor.wpo_fit_heat_loss') }} | {{ state_attr('sensor.wpo_fit_heat_loss', 'stderr') }} | {{ states('number.wpo_p_heat_loss') }} | kW/K |
-          | extra heat loss per km/h wind | {{ states('sensor.wpo_fit_heat_loss_wind') }} | {{ state_attr('sensor.wpo_fit_heat_loss_wind', 'stderr') }} | {{ states('number.wpo_p_heat_loss_wind') }} | kW/K/(km/h) |
-          | thermal mass | {{ states('sensor.wpo_fit_thermal_mass') }} | {{ state_attr('sensor.wpo_fit_thermal_mass', 'stderr') }} | {{ states('number.wpo_p_thermal_mass') }} | kWh/K |
-          | sun gain | {{ states('sensor.wpo_fit_sun_gain') }} | {{ state_attr('sensor.wpo_fit_sun_gain', 'stderr') }} | {{ states('number.wpo_p_sun_gain') }} | kW/(W/m²) |
-          | delayed sun gain (3 h) | {{ states('sensor.wpo_fit_sun_gain_slow') }} | {{ state_attr('sensor.wpo_fit_sun_gain_slow', 'stderr') }} | {{ states('number.wpo_p_sun_gain_slow') }} | kW/(W/m²) |
-          | internal gain | {{ states('sensor.wpo_fit_internal_gain') }} | {{ state_attr('sensor.wpo_fit_internal_gain', 'stderr') }} | {{ states('number.wpo_p_internal_gain') }} | kW |
-          | COP Carnot fraction | {{ states('sensor.wpo_fit_cop_k') }} | {{ state_attr('sensor.wpo_fit_cop_k', 'stderr') }} | {{ states('number.wpo_p_cop_k') }} |  |
-          | COP change below +1 °C (frost zone) | {{ states('sensor.wpo_fit_cop_defrost') }} | {{ state_attr('sensor.wpo_fit_cop_defrost', 'stderr') }} | {{ states('number.wpo_p_cop_defrost') }} |  |
-          | COP offset | {{ states('sensor.wpo_fit_cop_m') }} | {{ state_attr('sensor.wpo_fit_cop_m', 'stderr') }} | {{ states('number.wpo_p_cop_m') }} |  |
-          | emitter coefficient | {{ states('sensor.wpo_fit_emitter_u') }} | {{ state_attr('sensor.wpo_fit_emitter_u', 'stderr') }} | {{ states('number.wpo_p_emitter_u') }} | kW/K^n |
-          | emitter exponent (set, not fitted) | – | – | {{ states('number.wpo_p_emitter_n') }} |  |
-          | min heat output (0 °C outdoor) | {{ states('sensor.wpo_fit_qmin') }} | {{ state_attr('sensor.wpo_fit_qmin', 'stderr') }} | {{ states('number.wpo_p_qmin') }} | kW |
-          | min heat output change per K outdoor | {{ states('sensor.wpo_fit_qmin_out') }} | {{ state_attr('sensor.wpo_fit_qmin_out', 'stderr') }} | {{ states('number.wpo_p_qmin_out') }} | kW/K |
-      - type: custom:apexcharts-card
-        header: {show: true, title: 'Model check: measured vs simulated room temperature (reset every 24 h)', show_states: false}
-        graph_span: 7d
-        span: {end: hour}
-        series:
-          - entity: sensor.wpo_fit_status
-            name: Measured
-            unit: '°C'
-            data_generator: |
-              return (entity.attributes.validation || []).map(p => [new Date(p.start).getTime(), p.measured]);
-          - entity: sensor.wpo_fit_status
-            name: Model
-            unit: '°C'
-            data_generator: |
-              return (entity.attributes.validation || []).map(p => [new Date(p.start).getTime(), p.model]);
-      - type: markdown
-        title: COP by outdoor temperature (measured vs model, hours without a defrost)
-        content: |
-          {% set pts = state_attr('sensor.wpo_fit_status', 'cop_points') or [] %}
-          | Outdoor °C | Hours | COP measured | COP model |
-          |---|---|---|---|
-          {% for b in range(-14, 20, 2) %}{% set sel = pts | selectattr('t_out', '>=', b) | selectattr('t_out', '<', b + 2) | list %}{% if sel %}| {{ b }} … {{ b + 2 }} | {{ sel | length }} | {{ (sel | map(attribute='measured') | sum / sel | length) | round(2) }} | {{ (sel | map(attribute='model') | sum / sel | length) | round(2) }} |
-          {% endif %}{% endfor %}
-      - type: markdown
-        title: Minimum output and start-up
-        content: |
-          {% set a = states.sensor.wpo_fit_status.attributes %}
-          Lowest steady compressor frequency: **{{ a.min_compressor_freq }} Hz** ({{ a.qmin_hours }} hours). Min heat output in use: {{ states('number.wpo_p_qmin') }} kW at 0 °C outdoor.  
-          Start-up profile from {{ a.starts_used }} starts (fraction of steady state):
+              {% set t = state_attr('sensor.wpo_fit_status', 'cop_table_fit') %}{% if t %}Table COP × low-load factor, {{ t.hours }} full-running hours: predicted / measured electricity {{ t.electricity_fitted }} (table alone {{ t.electricity_table }}).{% endif %}
+            grid_options:
+              columns: full
+          - type: "custom:apexcharts-card"
+            header:
+              show: true
+              title: "Model check: measured vs simulated room temperature (reset every 24 h)"
+              show_states: false
+            graph_span: 7d
+            span:
+              end: hour
+            series:
+              - entity: sensor.wpo_fit_status
+                name: Measured
+                unit: °C
+                data_generator: |
+                  return (entity.attributes.validation || []).map(p => [new Date(p.start).getTime(), p.measured]);
+                color: "#ffb300"
+              - entity: sensor.wpo_fit_status
+                name: Model
+                unit: °C
+                data_generator: |
+                  return (entity.attributes.validation || []).map(p => [new Date(p.start).getTime(), p.model]);
+                color: "#1e88e5"
+            apex_config:
+              legend:
+                position: top
+                horizontalAlign: left
+              chart:
+                height: 260
+            grid_options:
+              columns: full
+          - type: markdown
+            title: "COP by outdoor temperature (measured vs model, hours without a defrost)"
+            content: |
+              {% set pts = state_attr('sensor.wpo_fit_status', 'cop_points') or [] %}
+              | Outdoor °C | Hours | COP measured | COP model |
+              |---|---|---|---|
+              {% for b in range(-14, 20, 2) %}{% set sel = pts | selectattr('t_out', '>=', b) | selectattr('t_out', '<', b + 2) | list %}{% if sel %}| {{ b }} … {{ b + 2 }} | {{ sel | length }} | {{ (sel | map(attribute='measured') | sum / sel | length) | round(2) }} | {{ (sel | map(attribute='model') | sum / sel | length) | round(2) }} |
+              {% endif %}{% endfor %}
+            grid_options:
+              columns: full
+          - type: entities
+            title: Model mismatch (online correction)
+            entities:
+              - sensor.wpo_model_bias
+              - number.wpo_bias_gain
+              - number.wpo_bias_max
+              - number.wpo_bias_window_min
+            grid_options:
+              columns: full
+          - type: history-graph
+            title: Fitted parameters over time
+            hours_to_show: 2160
+            entities:
+              - sensor.wpo_fit_heat_loss
+              - sensor.wpo_fit_thermal_mass
+              - sensor.wpo_fit_rmse
+              - sensor.wpo_model_bias
+            grid_options:
+              columns: full
+      - type: grid
+        cards:
+          - type: heading
+            heading: Defrost and start-up
+            icon: "mdi:snowflake-melt"
+          - type: entities
+            title: Defrost
+            entities:
+              - sensor.wpo_defrost_model
+              - sensor.wpo_next_defrost
+              - sensor.wpo_net_heat_power
+              - switch.wpo_defrost_model
+              - select.wpo_heat_source
+            grid_options:
+              columns: full
+          - type: markdown
+            title: Defrost model
+            content: |
+              {% set m = state_attr('sensor.wpo_defrost_model', 'model') %}
+              {% if m %}Source: {{ m.source }}. {{ m.events }} recorded defrosts{% if m.get("assumed") %} (per-defrost heat and electricity are assumed until defrosts are recorded){% endif %}: {{ m.heat_kwh }} kWh heat taken from the circuit and {{ m.el_kwh }} kWh electricity per defrost, {{ m.dur_min }} min, plus {{ m.recovery_kwh }} kWh heat short while restarting afterwards. Load exponent γ = {{ m.gamma }} (defrost rate × (Q / {{ m.q_ref }} kW)^γ).
 
-          | Minutes after start | Heat | Electricity |
-          |---|---|---|
-          {% for p in a.start_profile or [] %}| {{ p.minute }}–{{ p.minute + 5 }} | {{ p.heat }} | {{ p.elec }} |
-          {% endfor %}
+              | Outdoor °C | Defrosts per running hour at {{ m.q_ref }} kW |
+              |---|---|
+              {% for b, r in m.rates.items() %}| {{ (b | int) * 2 }} … {{ (b | int) * 2 + 2 }} | {{ r }} |
+              {% endfor %}{% else %}Not enough defrosts recorded yet ({{ state_attr('sensor.wpo_defrost_model', 'events_recorded') }} so far, need 6).{% endif %}
+            grid_options:
+              columns: full
+          - type: markdown
+            title: Minimum output and start-up
+            content: |
+              {% set a = states.sensor.wpo_fit_status.attributes %}
+              Lowest steady compressor frequency: **{{ a.min_compressor_freq }} Hz** ({{ a.qmin_hours }} hours). Min heat output in use: {{ states('number.wpo_p_qmin') }} kW at 0 °C outdoor.  
+              Start-up profile from {{ a.starts_used }} starts (fraction of steady state):
 
-          Ramp used in the plan per step: {{ a.start_ramp_in_use }}
-      - type: history-graph
-        title: Fitted parameters over time
-        hours_to_show: 2160
-        entities: [sensor.wpo_fit_heat_loss, sensor.wpo_fit_thermal_mass, sensor.wpo_fit_rmse, sensor.wpo_model_bias]
-  - title: Settings
-    path: settings
-    icon: mdi:tune
-    cards:
-      - type: entities
-        title: General
-        entities:
-          - sensor.wpo_sources
-          - number.wpo_plan_stale_min
-          - select.wpo_mode
-          - select.wpo_step_min
-          - number.wpo_horizon_h
-          - number.wpo_replan_min
-      - type: entities
-        title: Comfort periods
-        entities:
-          - time.wpo_night_start
-          - number.wpo_night_target
-          - time.wpo_day_start
-          - number.wpo_day_target
-          - number.wpo_comfort_band
-      - type: entities
-        title: Comfort cost
-        entities:
-          - select.wpo_shape
-          - number.wpo_comfort_cost
-          - number.wpo_w_below
-          - number.wpo_w_above
-          - number.wpo_below_min_penalty
-          - number.wpo_margin
-          - number.wpo_terminal_below
-      - type: entities
-        title: Heat pump
-        entities:
-          - select.wpo_hp_model
-          - sensor.wpo_capacity_table
-          - select.wpo_cop_source
-          - select.wpo_start_profile
-          - switch.wpo_lowload
-          - number.wpo_start_ramp_min
-          - number.wpo_flow_min
-          - number.wpo_flow_max
-          - number.wpo_alt_above_kw
-          - number.wpo_frost_cop_loss
-          - switch.wpo_control_target
-          - switch.wpo_control_alt
-          - switch.wpo_control_defrost
-          - number.wpo_fallback_target
-          - number.wpo_min_on
-          - number.wpo_min_off
-          - number.wpo_start_penalty
-          - number.wpo_levels
-          - number.wpo_p_qmax0
-          - number.wpo_p_qmax1
-      - type: entities
-        title: Water target output (direct mode, soft start)
-        entities:
-          - sensor.wpo_water_target
-          - number.wpo_start_boost
-          - number.wpo_soft_below
-          - number.wpo_step_down
-          - number.wpo_soft_freq
-          - number.wpo_minload_margin
-          - number.wpo_target_low
-      - type: entities
-        title: Electricity price
-        entities:
-          - switch.wpo_price_incl
-          - number.wpo_markup
-          - number.wpo_energy_tax
-          - number.wpo_vat
-      - type: entities
-        title: Fit
-        entities:
-          - select.wpo_fit_day
-          - time.wpo_fit_time
-          - number.wpo_fit_days
-          - number.wpo_fit_max_rmse
-          - switch.wpo_fit_auto_apply
-      - type: entities
-        title: Model parameters (in use)
-        entities:
-          - number.wpo_p_heat_loss
-          - number.wpo_p_heat_loss_wind
-          - number.wpo_p_thermal_mass
-          - number.wpo_p_sun_gain
-          - number.wpo_p_sun_gain_slow
-          - number.wpo_p_internal_gain
-          - number.wpo_p_cop_k
-          - number.wpo_p_cop_defrost
-          - number.wpo_p_cop_m
-          - number.wpo_p_emitter_u
-          - number.wpo_p_emitter_n
-          - number.wpo_p_qmin
-          - number.wpo_p_qmin_out
+              | Minutes after start | Heat | Electricity |
+              |---|---|---|
+              {% for p in a.start_profile or [] %}| {{ p.minute }}–{{ p.minute + 5 }} | {{ p.heat }} | {{ p.elec }} |
+              {% endfor %}
+
+              Ramp used in the plan per step: {{ a.start_ramp_in_use }}
+            grid_options:
+              columns: full
+      - type: grid
+        cards:
+          - type: heading
+            heading: Settings
+            icon: "mdi:tune"
+          - type: entities
+            title: General
+            entities:
+              - sensor.wpo_sources
+              - number.wpo_plan_stale_min
+              - select.wpo_mode
+              - select.wpo_step_min
+              - number.wpo_horizon_h
+              - number.wpo_replan_min
+            grid_options:
+              columns: full
+          - type: entities
+            title: Comfort periods
+            entities:
+              - time.wpo_night_start
+              - number.wpo_night_target
+              - time.wpo_day_start
+              - number.wpo_day_target
+              - number.wpo_comfort_band
+            grid_options:
+              columns: full
+          - type: entities
+            title: Comfort cost
+            entities:
+              - select.wpo_shape
+              - number.wpo_comfort_cost
+              - number.wpo_w_below
+              - number.wpo_w_above
+              - number.wpo_below_min_penalty
+              - number.wpo_margin
+              - number.wpo_terminal_below
+            grid_options:
+              columns: full
+          - type: entities
+            title: Electricity price
+            entities:
+              - switch.wpo_price_incl
+              - number.wpo_markup
+              - number.wpo_energy_tax
+              - number.wpo_vat
+            grid_options:
+              columns: full
+          - type: entities
+            title: Fit
+            entities:
+              - select.wpo_fit_day
+              - time.wpo_fit_time
+              - number.wpo_fit_days
+              - number.wpo_fit_max_rmse
+              - switch.wpo_fit_auto_apply
+            grid_options:
+              columns: full
+      - type: grid
+        cards:
+          - type: heading
+            heading: Heat pump settings
+            icon: "mdi:heat-pump"
+          - type: entities
+            title: Heat pump
+            entities:
+              - select.wpo_hp_model
+              - sensor.wpo_capacity_table
+              - select.wpo_cop_source
+              - select.wpo_start_profile
+              - switch.wpo_lowload
+              - number.wpo_start_ramp_min
+              - number.wpo_flow_min
+              - number.wpo_flow_max
+              - number.wpo_alt_above_kw
+              - number.wpo_frost_cop_loss
+              - switch.wpo_control_target
+              - switch.wpo_control_alt
+              - switch.wpo_control_defrost
+              - number.wpo_fallback_target
+              - number.wpo_min_on
+              - number.wpo_min_off
+              - number.wpo_start_penalty
+              - number.wpo_levels
+              - number.wpo_p_qmax0
+              - number.wpo_p_qmax1
+            grid_options:
+              columns: full
+          - type: entities
+            title: "Water target output (direct mode, soft start)"
+            entities:
+              - sensor.wpo_water_target
+              - number.wpo_start_boost
+              - number.wpo_soft_below
+              - number.wpo_step_down
+              - number.wpo_soft_freq
+              - number.wpo_minload_margin
+              - number.wpo_target_low
+            grid_options:
+              columns: full
+          - type: entities
+            title: Model parameters (in use)
+            entities:
+              - number.wpo_p_heat_loss
+              - number.wpo_p_heat_loss_wind
+              - number.wpo_p_thermal_mass
+              - number.wpo_p_sun_gain
+              - number.wpo_p_sun_gain_slow
+              - number.wpo_p_internal_gain
+              - number.wpo_p_cop_k
+              - number.wpo_p_cop_defrost
+              - number.wpo_p_cop_m
+              - number.wpo_p_cop_part
+              - number.wpo_p_hz_kw0
+              - number.wpo_p_hz_kw1
+              - number.wpo_p_emitter_u
+              - number.wpo_p_emitter_n
+              - number.wpo_p_qmin
+              - number.wpo_p_qmin_out
+            grid_options:
+              columns: full
