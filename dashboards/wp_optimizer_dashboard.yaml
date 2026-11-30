@@ -72,7 +72,7 @@ views:
           - {id: price, opposite: true, decimals: 2, apex_config: {title: {text: €/kWh}}}
         series:
           - entity: sensor.wpo_plan_heat
-            name: Heat output
+            name: Heat output (setpoint)
             unit: 'kW'
             yaxis_id: kw
             type: area
@@ -80,7 +80,7 @@ views:
             opacity: 0.35
             stroke_width: 1
             data_generator: |
-              return (entity.attributes.plan || []).map(p => [new Date(p.start).getTime(), p.q]);
+              return (entity.attributes.plan || []).map(p => [new Date(p.start).getTime(), p.q_set]);
           - entity: sensor.wpo_plan_heat
             name: Electricity
             unit: 'kW'
