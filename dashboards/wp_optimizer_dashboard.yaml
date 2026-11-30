@@ -151,9 +151,11 @@ views:
                   in_header: false
                   legend_value: false
                 transform: |
+                  const v = parseFloat(x);
+                  if (isNaN(v)) return null;
                   const n = (e, d) => { const s = hass.states[e]; const v = s ? parseFloat(s.state) : NaN; return isNaN(v) ? d : v; };
-                  if (hass.states['switch.wpo_price_incl'] && hass.states['switch.wpo_price_incl'].state === 'on') return x;
-                  return (x + n('number.wpo_markup', 0) + n('number.wpo_energy_tax', 0)) * (1 + n('number.wpo_vat', 0) / 100);
+                  if (hass.states['switch.wpo_price_incl'] && hass.states['switch.wpo_price_incl'].state === 'on') return v;
+                  return (v + n('number.wpo_markup', 0) + n('number.wpo_energy_tax', 0)) * (1 + n('number.wpo_vat', 0) / 100);
                 curve: stepline
                 extend_to: now
               - entity: sensor.wpo_plan_heat

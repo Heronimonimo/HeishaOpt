@@ -105,7 +105,8 @@ class WpoCoordinator:
         self._was_live = False
         self._below_since: float | None = None
         self.net_heat: float | None = None
-        self.cop_now: float | None = None              # measured: net heat / electricity (space heating only)
+        self.cop_now: float | None = None              # measured: net heat / electricity over 15 min (space heating only)
+        self._cop_win: list[tuple[float, float, float]] = []
         self.dt_offset = DeltaTOffset()
         self._force_call_ts: float | None = None
         self._meters: dict[str, EnergyRate] = {}
@@ -428,6 +429,17 @@ class WpoCoordinator:
         rate = self._meters.setdefault(eid, EnergyRate())
         return rate.update(_time.time(), v * f)
 
+    def _cop(self, now: float, total: float | None, elec: float | None) -> float | None:
+        """Heat / electricity over the last 15 minutes of space heating, to 0.1."""
+        win = [w for w in self._cop_win if now - w[0] <= 900]
+        if total is not None and elec is not None and total >= 0 and not self.dhw_now:
+            win.append((now, total, elec))
+        self._cop_win = win
+        e = sum(w[2] for w in win)
+        if len(win) < 5 or win[-1][0] - win[0][0] < 300 or e / len(win) <= 0.15:
+            return None
+        return round(min(10.0, sum(w[1] for w in win) / e), 1)
+
     @callback
     def update_target(self, _event=None) -> None:
         """Recompute the water target from the current plan step and the live heat pump state."""
@@ -460,8 +472,7 @@ class WpoCoordinator:
         self.reading_offset.sample(now, reading, real, alt_state)
         self.net_heat = None if total is None else (0.0 if self.dhw_now else total)   # heat into the house
         elec = self._kw(SRC_ELEC)
-        self.cop_now = (round(min(10.0, total / elec), 2) if total is not None and elec is not None and elec > 0.15
-                        and total >= 0 and not self.dhw_now else None)
+        self.cop_now = self._cop(now, total, elec)
         q_live = total if total is not None else heat
         pipe = _float(hass, src.get(SRC_PIPE))
         t_frost = t_out_now if t_out_now is not None else _float(hass, src.get(SRC_OUTDOOR))   # the defrost rule follows the real temperature
