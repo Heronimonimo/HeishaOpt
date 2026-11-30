@@ -76,7 +76,7 @@ NUMBERS: list[Num] = [
     Num("min_off", "Min off time", 0, 120, 5, "min", 15, "mdi:timer-stop"),
     Num("start_penalty", "Cost per compressor start", 0, 1, 0.01, "€", 0.05, "mdi:counter"),
     Num("levels", "Heat output levels", 2, 16, 1, None, 8, "mdi:stairs"),
-    Num("start_ramp_min", "Start-up ramp (linear profile)", 0, 60, 5, "min", 20, "mdi:chart-line-variant"),
+    Num("start_ramp_min", "Start-up ramp (linear profile)", 0, 60, 5, "min", 10, "mdi:chart-line-variant"),
     # water target output (direct mode) with soft start
     Num("start_boost", "Start: target above outlet", 0, 10, 0.5, "K", 5, "mdi:arrow-up-bold"),
     Num("soft_below", "Hold: target below outlet", 0.5, 1.9, 0.1, "K", 1.5, "mdi:arrow-down-bold"),

@@ -67,6 +67,9 @@ def _now_step(c) -> dict | None:
 def _plan_attrs(c) -> dict:
     p = c.plan
     out = {"message": c.plan_message, "generated_at": c.plan_at.isoformat() if c.plan_at else None}
+    st = _now_step(c)
+    if st:                                  # the state is the setpoint; this is what is expected to come out (start ramp)
+        out["expected_heat_now_kw"] = st.get("q")
     if p:
         out["plan"] = [{"start": _iso(s["ts"]), **{k: v for k, v in s.items() if k != "ts"}} for s in p.steps]
         out["horizon_end"] = _iso(p.steps[-1]["ts"]) if p.steps else None
@@ -199,7 +202,7 @@ def _param_sensor(coord, k: str) -> WpoSensor:
 async def async_setup_entry(hass, entry, async_add_entities) -> None:
     c = entry.runtime_data
     ents = [
-        WpoBigSensor(c, "plan_heat", "Planned heat output now", lambda c: _now_step(c)["q"], "kW", "mdi:fire",
+        WpoBigSensor(c, "plan_heat", "Planned heat output now", lambda c: _now_step(c)["q_set"], "kW", "mdi:fire",
                   _plan_attrs),
         WpoSensor(c, "plan_flow", "Planned flow temperature now", lambda c: _now_step(c)["flow"], "°C",
                   "mdi:thermometer-water"),
