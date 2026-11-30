@@ -1,17 +1,18 @@
 # Heat pump optimiser dashboard (sections view). Needs apexcharts-card (HACS → Frontend).
 # Settings → Dashboards → Add dashboard → 'New dashboard from scratch' → ⋮ → Raw configuration editor → paste.
-# Top: what happens now and next, then two charts with 6 h of measurements next to the 24 h plan.
+# Top: what happens now and next, then five stacked charts (price, outdoor, sun, heat, room) with 6 h of measurements next to the 24 h plan.
 # Below: costs & savings, what the heat pump does, settings, fine-tuning, and (at the bottom) what it learned.
 # Replace these house-specific sensors with your own:
 #   sensor.average_indoor_temperature             room temperature (the optimiser's room source)
 #   sensor.panasonic_heat_pump_s0_watt_1          heat pump electricity (W), e.g. a HeishaMon S0 meter
+#   sensor.nordpool_kwh_nl_eur_3_10_0              electricity price (the optimiser's price source)
 # switch.wpo_use_alt and the learned 'Model …' numbers may be disabled or missing on your install;
 # the dashboard still works without them.
 title: Heat pump optimiser
 views:
   - title: Heat pump optimiser
     path: wp-optimizer
-    icon: "mdi:heat-pump-outline"
+    icon: mdi:heat-pump-outline
     type: sections
     max_columns: 3
     dense_section_placement: true
@@ -21,7 +22,7 @@ views:
         cards:
           - type: heading
             heading: Heat pump optimiser
-            icon: "mdi:heat-pump-outline"
+            icon: mdi:heat-pump-outline
             badges:
               - type: entity
                 entity: select.wpo_mode
@@ -47,7 +48,7 @@ views:
               columns: 6
           - type: tile
             entity: sensor.wpo_plan_heat
-            name: "Heating now (planned)"
+            name: Heating now (planned)
             grid_options:
               columns: 6
           - type: tile
@@ -95,18 +96,20 @@ views:
             grid_options:
               columns: full
           - type: heading
-            heading: Comfort
-            icon: "mdi:home-thermometer-outline"
-            heading_style: subtitle
-          - type: "custom:apexcharts-card"
+            heading: Last 6 hours and the plan for the next 24
+            heading_style: title
+            badges: []
+          - type: markdown
+            content: "Grey: measured. Blue: the plan. Green: the comfort band (dashed) and the target (dotted)."
+            text_only: true
+          - type: custom:apexcharts-card
             grid_options:
               columns: full
             header:
               show: true
-              title: "House temperature: measured (last 6 h) and plan (next 24 h)"
-              show_states: true
-              colorize_states: true
-            graph_span: "30h"
+              title: Electricity price (€/kWh)
+              show_states: false
+            graph_span: 30h
             span:
               start: hour
               offset: "-6h"
@@ -114,96 +117,60 @@ views:
               show: true
               label: now
             apex_config:
+              chart:
+                height: 150
               legend:
+                show: false
                 position: top
                 horizontalAlign: left
-              chart:
-                height: 320
               stroke:
                 lineCap: round
+              grid:
+                strokeDashArray: 0
+                borderColor: rgba(128,128,128,0.18)
+              xaxis:
+                labels:
+                  datetimeFormatter:
+                    hour: HH:mm
               tooltip:
                 x:
-                  format: "ddd HH:mm"
+                  format: ddd HH:mm
             yaxis:
-              - decimals: 1
-                min: "~19.5"
-                max: "~22.5"
+              - min: 0
+                max: "~0.4"
+                decimals: 2
                 apex_config:
-                  tickAmount: 6
+                  tickAmount: 4
             series:
-              - entity: sensor.average_indoor_temperature
-                name: Measured
-                color: "#ffb300"
+              - entity: sensor.nordpool_kwh_nl_eur_3_10_0
+                name: Price
+                color: "#8d8c86"
                 stroke_width: 2
                 group_by:
                   func: avg
-                  duration: "15min"
-                show:
-                  in_header: true
-                  legend_value: false
-              - entity: sensor.wpo_plan_heat
-                name: Planned
-                unit: "°C"
-                color: "#1e88e5"
-                stroke_width: 3
-                data_generator: |
-                  return (entity.attributes.plan || []).map(p => [new Date(p.start).getTime(), p.t_room]);
+                  duration: 15min
                 show:
                   in_header: false
                   legend_value: false
               - entity: sensor.wpo_plan_heat
-                name: Target
-                unit: "°C"
+                name: Price (plan)
+                unit: €/kWh
                 curve: stepline
-                color: "#43a047"
+                color: "#2a78d6"
                 stroke_width: 2
                 data_generator: |
-                  return (entity.attributes.plan || []).map(p => [new Date(p.start).getTime(), p.target]);
+                  return (entity.attributes.plan || []).filter(p => p.price != null).map(p => [new Date(p.start).getTime(), p.price]);
                 show:
                   in_header: false
                   legend_value: false
-              - entity: sensor.wpo_plan_heat
-                name: Comfort min
-                unit: "°C"
-                curve: stepline
-                color: "#90a4ae"
-                stroke_width: 1
-                stroke_dash: 4
-                data_generator: |
-                  return (entity.attributes.plan || []).map(p => [new Date(p.start).getTime(), p.tmin]);
-                show:
-                  in_header: false
-                  legend_value: false
-              - entity: sensor.wpo_plan_heat
-                name: Comfort max
-                unit: "°C"
-                curve: stepline
-                color: "#90a4ae"
-                stroke_width: 1
-                stroke_dash: 4
-                data_generator: |
-                  return (entity.attributes.plan || []).map(p => [new Date(p.start).getTime(), p.tmax]);
-                show:
-                  in_header: false
-                  legend_value: false
-              - entity: sensor.wpo_comfort_target
-                name: Target now
-                show:
-                  in_chart: false
-                  in_header: true
-          - type: heading
-            heading: "Heat, electricity and price"
-            icon: "mdi:chart-timeline-variant"
-            heading_style: subtitle
-          - type: "custom:apexcharts-card"
+          - type: custom:apexcharts-card
             grid_options:
               columns: full
             header:
               show: true
-              title: "Heat pump: measured (last 6 h) and plan (next 24 h)"
-              show_states: true
-              colorize_states: true
-            graph_span: "30h"
+              title: Outdoor temperature (°C)
+              show_states: false
+            graph_span: 30h
             span:
               start: hour
               offset: "-6h"
@@ -211,199 +178,307 @@ views:
               show: true
               label: now
             apex_config:
+              chart:
+                height: 150
               legend:
+                show: false
                 position: top
                 horizontalAlign: left
-              chart:
-                height: 320
               stroke:
                 lineCap: round
+              grid:
+                strokeDashArray: 0
+                borderColor: rgba(128,128,128,0.18)
+              xaxis:
+                labels:
+                  datetimeFormatter:
+                    hour: HH:mm
               tooltip:
                 x:
-                  format: "ddd HH:mm"
+                  format: ddd HH:mm
             yaxis:
-              - id: kw
-                min: 0
-                max: "~7"
-                decimals: 1
+              - decimals: 0
                 apex_config:
-                  title:
-                    text: kW
-                  tickAmount: 7
-              - id: flow
-                opposite: true
-                min: "~20"
-                max: "~45"
-                decimals: 0
-                apex_config:
-                  title:
-                    text: "°C"
-                  tickAmount: 5
-              - id: price
-                opposite: true
-                min: 0
-                decimals: 2
-                apex_config:
-                  title:
-                    text: "€/kWh"
-                  tickAmount: 5
+                  tickAmount: 4
             series:
               - entity: sensor.wpo_plan_heat
-                name: "Heat (plan)"
-                unit: kW
-                yaxis_id: kw
-                type: area
-                curve: stepline
-                color: "#fb8c00"
-                opacity: 0.3
-                stroke_width: 1
+                name: Outdoor (forecast)
+                unit: °C
+                curve: smooth
+                color: "#2a78d6"
+                stroke_width: 2
                 data_generator: |
-                  return (entity.attributes.plan || []).map(p => [new Date(p.start).getTime(), p.q_set]);
+                  return (entity.attributes.plan || []).filter(p => p.t_out != null).map(p => [new Date(p.start).getTime(), p.t_out]);
                 show:
                   in_header: false
                   legend_value: false
+          - type: custom:apexcharts-card
+            grid_options:
+              columns: full
+            header:
+              show: true
+              title: Sun (W/m²)
+              show_states: false
+            graph_span: 30h
+            span:
+              start: hour
+              offset: "-6h"
+            now:
+              show: true
+              label: now
+            apex_config:
+              chart:
+                height: 120
+              legend:
+                show: false
+                position: top
+                horizontalAlign: left
+              stroke:
+                lineCap: round
+              grid:
+                strokeDashArray: 0
+                borderColor: rgba(128,128,128,0.18)
+              xaxis:
+                labels:
+                  datetimeFormatter:
+                    hour: HH:mm
+              tooltip:
+                x:
+                  format: ddd HH:mm
+            yaxis:
+              - min: 0
+                max: "~300"
+                decimals: 0
+                apex_config:
+                  tickAmount: 3
+            series:
               - entity: sensor.wpo_plan_heat
-                name: "Electricity (plan)"
-                unit: kW
-                yaxis_id: kw
-                type: area
-                curve: stepline
-                color: "#1e88e5"
-                opacity: 0.35
-                stroke_width: 1
+                name: Sun (forecast)
+                unit: W/m²
+                curve: smooth
+                color: "#2a78d6"
+                stroke_width: 2
                 data_generator: |
-                  return (entity.attributes.plan || []).map(p => [new Date(p.start).getTime(), p.p_el]);
+                  return (entity.attributes.plan || []).filter(p => p.irr != null).map(p => [new Date(p.start).getTime(), p.irr]);
                 show:
                   in_header: false
                   legend_value: false
+                type: area
+                opacity: 0.18
+          - type: custom:apexcharts-card
+            grid_options:
+              columns: full
+            header:
+              show: true
+              title: Heat (kW)
+              show_states: false
+            graph_span: 30h
+            span:
+              start: hour
+              offset: "-6h"
+            now:
+              show: true
+              label: now
+            apex_config:
+              chart:
+                height: 170
+              legend:
+                show: false
+                position: top
+                horizontalAlign: left
+              stroke:
+                lineCap: round
+              grid:
+                strokeDashArray: 0
+                borderColor: rgba(128,128,128,0.18)
+              xaxis:
+                labels:
+                  datetimeFormatter:
+                    hour: HH:mm
+              tooltip:
+                x:
+                  format: ddd HH:mm
+            yaxis:
+              - min: 0
+                max: "~6"
+                decimals: 1
+                apex_config:
+                  tickAmount: 3
+            series:
+              - entity: sensor.wpo_net_heat_power
+                name: Heat (measured)
+                color: "#8d8c86"
+                stroke_width: 2
+                group_by:
+                  func: avg
+                  duration: 15min
+                show:
+                  in_header: false
+                  legend_value: false
+                unit: kW
+              - entity: sensor.wpo_plan_heat
+                name: Heat (plan)
+                unit: kW
+                curve: stepline
+                color: "#2a78d6"
+                stroke_width: 2
+                data_generator: |
+                  return (entity.attributes.plan || []).filter(p => p.q_set != null).map(p => [new Date(p.start).getTime(), p.q_set]);
+                show:
+                  in_header: false
+                  legend_value: false
+                type: area
+                opacity: 0.16
               - entity: sensor.wpo_plan_heat
                 name: Max output
                 unit: kW
-                yaxis_id: kw
                 curve: stepline
-                color: "#9e9e9e"
+                color: "#8d8c86"
                 stroke_width: 1
+                data_generator: |
+                  return (entity.attributes.plan || []).filter(p => p.q_max != null).map(p => [new Date(p.start).getTime(), p.q_max]);
+                show:
+                  in_header: false
+                  legend_value: false
                 stroke_dash: 4
+          - type: custom:apexcharts-card
+            grid_options:
+              columns: full
+            header:
+              show: true
+              title: Room temperature (°C)
+              show_states: false
+            graph_span: 30h
+            span:
+              start: hour
+              offset: "-6h"
+            now:
+              show: true
+              label: now
+            apex_config:
+              chart:
+                height: 200
+              legend:
+                show: false
+                position: top
+                horizontalAlign: left
+              stroke:
+                lineCap: round
+              grid:
+                strokeDashArray: 0
+                borderColor: rgba(128,128,128,0.18)
+              xaxis:
+                labels:
+                  datetimeFormatter:
+                    hour: HH:mm
+              tooltip:
+                x:
+                  format: ddd HH:mm
+            yaxis:
+              - min: "~20.4"
+                max: "~22.2"
+                decimals: 1
+                apex_config:
+                  tickAmount: 4
+            series:
+              - entity: sensor.wpo_plan_heat
+                name: Comfort min
+                unit: °C
+                curve: stepline
+                color: "#1baf7a"
+                stroke_width: 1
                 data_generator: |
-                  return (entity.attributes.plan || []).map(p => [new Date(p.start).getTime(), p.q_max]);
+                  return (entity.attributes.plan || []).filter(p => p.tmin != null).map(p => [new Date(p.start).getTime(), p.tmin]);
                 show:
                   in_header: false
                   legend_value: false
-              - entity: sensor.wpo_net_heat_power
-                name: "Heat (measured)"
-                unit: kW
-                yaxis_id: kw
-                color: "#e65100"
-                stroke_width: 2
-                group_by:
-                  func: avg
-                  duration: "15min"
-                show:
-                  in_header: true
-                  legend_value: false
-              - entity: sensor.panasonic_heat_pump_s0_watt_1
-                name: "Electricity (measured)"
-                unit: kW
-                yaxis_id: kw
-                color: "#0d47a1"
-                stroke_width: 2
-                transform: "return x / 1000;"
-                group_by:
-                  func: avg
-                  duration: "15min"
-                show:
-                  in_header: true
-                  legend_value: false
-              - entity: sensor.wpo_plan_heat
-                name: "Flow (plan)"
-                unit: "°C"
-                yaxis_id: flow
-                curve: stepline
-                color: "#e53935"
-                stroke_width: 2
-                data_generator: |
-                  return (entity.attributes.plan || []).map(p => [new Date(p.start).getTime(), p.q > 0 ? p.flow : null]);
-                show:
-                  in_header: false
-                  legend_value: false
-              - entity: sensor.wpo_water_target
-                attribute: outlet
-                name: "Outlet (measured)"
-                unit: "°C"
-                yaxis_id: flow
-                color: "#b71c1c"
-                stroke_width: 1
-                group_by:
-                  func: avg
-                  duration: "5min"
-                show:
-                  in_header: true
-                  legend_value: false
-              - entity: sensor.wpo_plan_heat
-                name: "Water target (plan)"
-                unit: "°C"
-                yaxis_id: flow
-                curve: stepline
-                color: "#8e24aa"
-                stroke_width: 1
                 stroke_dash: 5
+              - entity: sensor.wpo_plan_heat
+                name: Comfort max
+                unit: °C
+                curve: stepline
+                color: "#1baf7a"
+                stroke_width: 1
                 data_generator: |
-                  return (entity.attributes.plan || []).map(p => [new Date(p.start).getTime(), p.water_target]);
+                  return (entity.attributes.plan || []).filter(p => p.tmax != null).map(p => [new Date(p.start).getTime(), p.tmax]);
                 show:
                   in_header: false
                   legend_value: false
+                stroke_dash: 5
               - entity: sensor.wpo_plan_heat
-                name: Electricity price
-                unit: "€/kWh"
-                yaxis_id: price
+                name: Target
+                unit: °C
                 curve: stepline
-                color: "#78909c"
-                stroke_width: 1
+                color: "#1baf7a"
+                stroke_width: 1.5
                 data_generator: |
-                  return (entity.attributes.plan || []).map(p => [new Date(p.start).getTime(), p.price]);
+                  return (entity.attributes.plan || []).filter(p => p.target != null).map(p => [new Date(p.start).getTime(), p.target]);
+                show:
+                  in_header: false
+                  legend_value: false
+                stroke_dash: 2
+              - entity: sensor.average_indoor_temperature
+                name: Room (measured)
+                color: "#8d8c86"
+                stroke_width: 2
+                group_by:
+                  func: avg
+                  duration: 15min
+                show:
+                  in_header: false
+                  legend_value: false
+                unit: °C
+              - entity: sensor.wpo_plan_heat
+                name: Room (plan)
+                unit: °C
+                curve: smooth
+                color: "#2a78d6"
+                stroke_width: 2.5
+                data_generator: |
+                  return (entity.attributes.plan || []).filter(p => p.t_room != null).map(p => [new Date(p.start).getTime(), p.t_room]);
                 show:
                   in_header: false
                   legend_value: false
       - type: grid
         cards:
           - type: heading
-            heading: "Costs & savings"
-            icon: "mdi:piggy-bank-outline"
+            heading: Costs & savings
+            icon: mdi:piggy-bank-outline
           - type: tile
             entity: sensor.wpo_plan_cost
             name: Plain thermostat would cost
             grid_options:
               columns: 6
             state_content: baseline_cost
-            icon: "mdi:thermostat"
+            icon: mdi:thermostat
           - type: tile
             entity: sensor.wpo_saving_k_day
-            name: "1 °C cooler saves per day"
+            name: 1 °C cooler saves per day
             grid_options:
               columns: 6
-            icon: "mdi:thermometer-minus"
+            icon: mdi:thermometer-minus
           - type: tile
             entity: sensor.wpo_plan_cost
-            name: "Electricity next 24 h (kWh)"
+            name: Electricity next 24 h (kWh)
             grid_options:
               columns: 6
             state_content: electricity_kwh
-            icon: "mdi:lightning-bolt"
+            icon: mdi:lightning-bolt
           - type: tile
             entity: sensor.wpo_plan_cost
-            name: "Heat next 24 h (kWh)"
+            name: Heat next 24 h (kWh)
             grid_options:
               columns: 6
             state_content: heat_kwh
-            icon: "mdi:fire"
-          - type: "custom:apexcharts-card"
+            icon: mdi:fire
+          - type: custom:apexcharts-card
             grid_options:
               columns: full
             header:
               show: true
               title: "When it heats: price and planned heat"
               show_states: false
-            graph_span: "24h"
+            graph_span: 24h
             span:
               start: minute
             apex_config:
@@ -414,7 +489,7 @@ views:
                 height: 240
               tooltip:
                 x:
-                  format: "ddd HH:mm"
+                  format: ddd HH:mm
             yaxis:
               - id: kw
                 min: 0
@@ -428,7 +503,7 @@ views:
                 decimals: 2
                 apex_config:
                   title:
-                    text: "€/kWh"
+                    text: €/kWh
                   tickAmount: 4
             series:
               - entity: sensor.wpo_plan_heat
@@ -441,21 +516,21 @@ views:
                   return (entity.attributes.plan || []).map(p => [new Date(p.start).getTime(), p.q_set]);
               - entity: sensor.wpo_plan_heat
                 name: Electricity price
-                unit: "€/kWh"
+                unit: €/kWh
                 yaxis_id: price
                 curve: stepline
                 color: "#546e7a"
                 stroke_width: 2
                 data_generator: |
                   return (entity.attributes.plan || []).map(p => [new Date(p.start).getTime(), p.price]);
-          - type: "custom:apexcharts-card"
+          - type: custom:apexcharts-card
             grid_options:
               columns: full
             header:
               show: true
-              title: "Expected cost and saving per day (last 2 weeks)"
+              title: Expected cost and saving per day (last 2 weeks)
               show_states: false
-            graph_span: "14d"
+            graph_span: 14d
             span:
               end: day
             apex_config:
@@ -491,7 +566,7 @@ views:
         cards:
           - type: heading
             heading: What the heat pump does now
-            icon: "mdi:heat-pump"
+            icon: mdi:heat-pump
           - type: tile
             entity: sensor.wpo_net_heat_power
             name: Heat delivered now
@@ -504,11 +579,11 @@ views:
               columns: 6
           - type: tile
             entity: sensor.wpo_water_target
-            name: "Compressor (Hz)"
+            name: Compressor (Hz)
             grid_options:
               columns: 6
             state_content: compressor_freq
-            icon: "mdi:sine-wave"
+            icon: mdi:sine-wave
           - type: tile
             entity: sensor.wpo_next_defrost
             name: Next defrost in
@@ -556,7 +631,7 @@ views:
         cards:
           - type: heading
             heading: Settings
-            icon: "mdi:tune"
+            icon: mdi:tune
           - type: markdown
             content: "**Off**: does nothing. **Shadow**: only plans and shows what it would do (safe to try). **On**: steers the heat pump through HeishaMon. Times and targets below set the comfort you want; the band is how far the house may drift around the target to use cheap hours."
             grid_options:
@@ -581,13 +656,13 @@ views:
               - entity: number.wpo_night_target
                 name: Night temperature
               - entity: number.wpo_comfort_band
-                name: "Comfort band (total width)"
+                name: Comfort band (total width)
               - entity: number.wpo_comfort_cost
                 name: How much comfort is worth
             grid_options:
               columns: full
           - type: entities
-            title: "What it may steer (mode on)"
+            title: What it may steer (mode on)
             entities:
               - entity: switch.wpo_control_target
                 name: Water temperature
@@ -618,7 +693,7 @@ views:
         cards:
           - type: heading
             heading: Fine-tuning
-            icon: "mdi:wrench-outline"
+            icon: mdi:wrench-outline
           - type: markdown
             content: Defaults suit most J-series heat pumps. Change these only if you know why.
             grid_options:
@@ -631,7 +706,7 @@ views:
               - entity: sensor.wpo_capacity_table
                 name: Capacity table in use
               - entity: number.wpo_flow_min
-                name: "Lowest water temperature (plan)"
+                name: Lowest water temperature (plan)
               - entity: number.wpo_flow_max
                 name: Highest water temperature
               - entity: number.wpo_target_low
@@ -641,7 +716,7 @@ views:
               - entity: number.wpo_alt_above_kw
                 name: Alternative sensor on above
               - entity: number.wpo_frost_cop_loss
-                name: "Efficiency loss from frost (0 = no defrost advice)"
+                name: Efficiency loss from frost (0 = no defrost advice)
               - entity: number.wpo_min_on
                 name: Run at least
               - entity: number.wpo_min_off
@@ -673,9 +748,9 @@ views:
               - entity: select.wpo_step_min
                 name: Step size
               - entity: number.wpo_horizon_h
-                name: "Plan ahead (max)"
+                name: Plan ahead (max)
               - entity: select.wpo_cop_source
-                name: "Efficiency (COP) from"
+                name: Efficiency (COP) from
               - entity: select.wpo_heat_source
                 name: Heat measurement for learning
               - entity: sensor.wpo_sources
@@ -688,7 +763,7 @@ views:
         cards:
           - type: heading
             heading: "Advanced: what it learned"
-            icon: "mdi:school-outline"
+            icon: mdi:school-outline
           - type: tile
             entity: sensor.wpo_fit_status
             name: Last fit
@@ -697,7 +772,7 @@ views:
             state_content: state
           - type: tile
             entity: sensor.wpo_fit_rmse
-            name: "Model error (24 h)"
+            name: Model error (24 h)
             grid_options:
               columns: 6
           - type: tile
@@ -754,7 +829,7 @@ views:
               - entity: number.wpo_fit_days
                 name: Learn from the last
               - entity: number.wpo_bias_gain
-                name: "Live correction strength (0 = off)"
+                name: Live correction strength (0 = off)
             grid_options:
               columns: full
       - type: grid
@@ -762,15 +837,15 @@ views:
         cards:
           - type: heading
             heading: "Advanced: model checks"
-            icon: "mdi:chart-bell-curve-cumulative"
-          - type: "custom:apexcharts-card"
+            icon: mdi:chart-bell-curve-cumulative
+          - type: custom:apexcharts-card
             grid_options:
               columns: full
             header:
               show: true
               title: "Model check: measured vs simulated house temperature (restarted every 24 h)"
               show_states: false
-            graph_span: "7d"
+            graph_span: 7d
             span:
               end: hour
             apex_config:
@@ -782,24 +857,24 @@ views:
             series:
               - entity: sensor.wpo_fit_status
                 name: Measured
-                unit: "°C"
+                unit: °C
                 color: "#ffb300"
                 data_generator: |
                   return (entity.attributes.validation || []).map(p => [new Date(p.start).getTime(), p.measured]);
               - entity: sensor.wpo_fit_status
                 name: Model
-                unit: "°C"
+                unit: °C
                 color: "#1e88e5"
                 data_generator: |
                   return (entity.attributes.validation || []).map(p => [new Date(p.start).getTime(), p.model]);
-          - type: "custom:apexcharts-card"
+          - type: custom:apexcharts-card
             grid_options:
               columns: full
             header:
               show: true
               title: "By outdoor temperature: efficiency (COP, hours without defrost) and defrosts"
               show_states: false
-            graph_span: "42h"
+            graph_span: 42h
             span:
               end: hour
             apex_config:
@@ -815,7 +890,7 @@ views:
                   formatter: "EVAL:function(value, timestamp, opts) { var t = (timestamp === undefined ? value : timestamp); return Math.round((t - opts.w.globals.minX) / 3600000) - 20 + ' °C'; }"
               tooltip:
                 x:
-                  formatter: "EVAL:function(value, opts) { return 'Outdoor ' + (Math.round((value - opts.w.globals.minX) / 3600000) - 21) + ' … ' + (Math.round((value - opts.w.globals.minX) / 3600000) - 19) + ' °C'; }"
+                  formatter: EVAL:function(value, opts) { return 'Outdoor ' + (Math.round((value - opts.w.globals.minX) / 3600000) - 21) + ' … ' + (Math.round((value - opts.w.globals.minX) / 3600000) - 19) + ' °C'; }
             yaxis:
               - id: cop
                 min: 0
@@ -875,7 +950,7 @@ views:
             hours_to_show: 720
             entities:
               - entity: sensor.wpo_fit_rmse
-                name: "Model error (24 h)"
+                name: Model error (24 h)
               - entity: sensor.wpo_model_bias
                 name: Live correction
             grid_options:
