@@ -118,9 +118,12 @@ class WpoCoordinator:
     # ------------------------------------------------------------ plumbing
     @property
     def sources(self) -> dict:
-        """Configured sources, with empty ones filled by auto-discovery (refreshed every tick)."""
+        """Configured sources, with empty ones filled by auto-discovery (refreshed every tick). The
+        alternative outdoor sensor switch only with *Use the alternative outdoor sensor* on."""
         if self._sources is None:
             self.refresh_sources()
+        if not self.settings.get("use_alt"):
+            return {k: v for k, v in self._sources.items() if k != SRC_ALT}
         return self._sources
 
     @callback
@@ -131,7 +134,7 @@ class WpoCoordinator:
     @callback
     def check_availability(self) -> None:
         now = _time.time()
-        for key, eid in (self._sources or {}).items():
+        for key, eid in self.sources.items():
             st = self.hass.states.get(eid) if eid else None
             bad = st is None or str(st.state).lower() in ("unknown", "unavailable", "none", "")
             if bad:

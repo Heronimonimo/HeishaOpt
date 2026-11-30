@@ -162,7 +162,8 @@ def _alt_attrs(c) -> dict:
     nxt = next((x for x in steps if x["ts"] > st.get("ts", 0) and x.get("alt_sensor") is not None
                 and x.get("alt_sensor") != now), None)
     if now is None:
-        reason = "no advice: needs the heat pump's outdoor reading and the switch as sources, and learned capacity"
+        reason = ("not used: switch on 'Use the alternative outdoor sensor'" if not c.settings.get("use_alt") else
+                  "no advice: needs the heat pump's outdoor reading and the switch as sources, and learned capacity")
     elif now:
         reason = (f"planned {st.get('q_set')} kW is more than {st.get('q_max_off')} kW without it"
                   if (st.get("q_set") or 0) > (st.get("q_max_off") or 0) else

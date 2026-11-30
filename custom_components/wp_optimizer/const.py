@@ -143,6 +143,7 @@ SWITCHES = {  # key: (name, default, icon)
     "defrost_model": ("Defrost model in the plan (load-dependent)", True, "mdi:snowflake-melt"),
     "lowload": ("Low-load mode (minimum frequency, soft-start target)", True, "mdi:leaf"),
     "control_target": ("Steer the water target (mode on)", True, "mdi:thermometer-water"),
+    "use_alt": ("Use the alternative outdoor sensor (wired to the heat pump, see README)", False, "mdi:thermometer-chevron-down"),
     "control_alt": ("Steer the alternative outdoor sensor (mode on)", True, "mdi:thermometer-chevron-down"),
     "control_defrost": ("Steer defrosts (mode on)", True, "mdi:snowflake-melt"),
 }

@@ -65,6 +65,9 @@ async def main():
     c = C.WpoCoordinator(hass, ha_stub.sys.modules["homeassistant.config_entries"].ConfigEntry(src))
     await c.async_load()
     c.update_target()
+    assert c.alt_reported is None and c.alt.state is None          # off by default: the switch is ignored
+    c.settings["use_alt"] = True
+    c.update_target()
     assert c.alt_reported == "on" and c.alt.state == "off", (c.alt_reported, c.alt.state)
     st.set("sensor.hp_out", -2.0); c.update_target()
     assert c.alt.state == "on"
