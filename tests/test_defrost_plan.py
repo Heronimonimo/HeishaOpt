@@ -19,13 +19,11 @@ def steps(t_out, n=96, price=lambda k: 0.30, q=3.0, cop=3.6):
     return [{"ts": k * 900.0, "q_set": q, "cop": cop, "price": price(k), "t_out": t_out} for k in range(n)]
 
 
-# mild frost: the heat pump waits ~5 h between defrosts (0.2/h); forcing earlier pays
+# mild frost, flat price: the ice builds slowly (natural every ~5 h) -> forcing earlier does not pay
 st = steps(2.5)
 a = DP.plan_defrost(st, 0.0, -3600.0, 4 * 60, DM, 0.09)
-print("mild:", a)
-assert a["force_at"] is not None and a["saving_eur"] >= 0.01
-assert a["natural_at"] is None or a["force_at"] < a["natural_at"]
-assert st[int(a["force_at"] // 900)]["defrost"] == "forced"
+print("mild, flat price:", a)
+assert a["force_at"] is None and a["natural_at"] == 16 * 900
 
 # colder: the heat pump already defrosts every hour (1.0/h); nothing to gain
 st = steps(-1.5)
@@ -33,11 +31,18 @@ a = DP.plan_defrost(st, 0.0, -1800.0, 30, DM, 0.09)
 print("cold:", a)
 assert a["force_at"] is None and any(x["defrost"] == "natural" for x in st)
 
-# a cheap window: the forced defrost goes there
-st = steps(2.5, price=lambda k: 0.10 if 8 <= k < 12 else 0.40)
+# the natural one falls in an expensive hour, with a cheap window before it: forced in the window
+st = steps(2.5, price=lambda k: 0.10 if 8 <= k < 12 else (0.60 if 14 <= k < 20 else 0.30))
 a = DP.plan_defrost(st, 0.0, -3600.0, 4 * 60, DM, 0.09)
-print("cheap window:", a)
-assert a["force_at"] is not None and 8 * 900 <= a["force_at"] < 12 * 900
+print("cheap window before an expensive natural one:", a)
+assert a["force_at"] is not None and 8 * 900 <= a["force_at"] < 12 * 900 and a["force_at"] < a["natural_at"]
+assert st[int(a["force_at"] // 900)]["defrost"] == "forced"
+
+# long since the last defrost, but little ice (the frost model expects the natural one in 5 h): no forcing
+st = steps(2.9, q=2.5)
+a = DP.plan_defrost(st, 0.0, -7 * 3600.0, 300, DM, 0.09)
+print("7 h since, little ice:", a)
+assert a["force_at"] is None and a["ice"] < 0.3
 
 # switched off, or no frost
 assert DP.plan_defrost(steps(2.5), 0.0, -3600.0, 240, DM, 0.0)["force_at"] is None
