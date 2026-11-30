@@ -155,6 +155,7 @@ views:
                   if (hass.states['switch.wpo_price_incl'] && hass.states['switch.wpo_price_incl'].state === 'on') return x;
                   return (x + n('number.wpo_markup', 0) + n('number.wpo_energy_tax', 0)) * (1 + n('number.wpo_vat', 0) / 100);
                 curve: stepline
+                extend_to: now
               - entity: sensor.wpo_plan_heat
                 name: Price (plan)
                 unit: €/kWh
@@ -215,6 +216,7 @@ views:
                   in_header: false
                   legend_value: false
                 unit: °C
+                extend_to: now
               - entity: sensor.wpo_plan_heat
                 name: Outdoor (forecast)
                 unit: °C
@@ -277,6 +279,7 @@ views:
                   in_header: false
                   legend_value: false
                 unit: W/m²
+                extend_to: now
               - entity: sensor.wpo_plan_heat
                 name: Sun (forecast)
                 unit: W/m²
@@ -341,6 +344,7 @@ views:
                   in_header: false
                   legend_value: false
                 unit: km/h
+                extend_to: now
               - entity: sensor.wpo_plan_heat
                 name: Wind (forecast)
                 unit: km/h
@@ -403,6 +407,7 @@ views:
                   in_header: false
                   legend_value: false
                 unit: kW
+                extend_to: now
               - entity: sensor.wpo_plan_heat
                 name: Heat (plan)
                 unit: kW
@@ -515,6 +520,7 @@ views:
                   in_header: false
                   legend_value: false
                 unit: °C
+                extend_to: now
               - entity: sensor.wpo_plan_heat
                 name: Room (plan)
                 unit: °C
