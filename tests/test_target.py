@@ -44,4 +44,16 @@ for sb in (0.5, 1.0, 1.5, 1.9):
         o = 22 + i / 37.0
         h = T._hold(o, T.TargetSettings(soft_below=sb))
         assert 0 < o - h < 2, (sb, o, h)
+# jitter (30 Nov): outlet 32.5↔33 at the minimum load kept 31↔32 flipping; now the current target stays
+ml = {"q_set": 2.1, "flow": 26.0, "mode": "low"}
+seq = [T.water_target(ml, 2.0, L(running=True, freq=19, min_freq=19.0, outlet=o, current=32.0), s)[0] for o in (33.0, 32.5, 33.0, 32.5, 33.25)]
+assert seq == [32] * 5, seq
+assert T.water_target(ml, 2.0, L(running=True, freq=19, min_freq=19.0, outlet=32.0, current=32.0), s)[0] == 31   # not below the outlet
+assert T.water_target(ml, 2.0, L(running=True, freq=19, min_freq=19.0, outlet=34.0, current=32.0), s)[0] == 33   # 2 K: too far below
+assert T.water_target(ml, 2.0, L(running=True, freq=19, min_freq=19.0, outlet=33.0, current=None), s)[0] == 32
+# frequency 24↔25 (minimum 19) while stepping down to a planned 33 at outlet 35: stays at 33
+nm = {"q_set": 3.6, "flow": 33.0, "mode": "normal"}
+seq = [T.water_target(nm, 2.0, L(running=True, freq=f, min_freq=19.0, outlet=35.0, current=c), s)[0] for f, c in ((25, 34.0), (24, 33.0), (25, 33.0), (24, 33.0))]
+assert seq == [33, 33, 33, 33], seq
+assert T.water_target(nm, 2.0, L(running=True, freq=23, min_freq=19.0, outlet=35.0, current=33.0), s)[0] == 34   # near the minimum: hold
 print("water target tests ok (hold gap checked for 1200 outlet values)")

@@ -477,7 +477,8 @@ class WpoCoordinator:
         since = (now - self._start_ts) / 60 if self._start_ts else None
         ts = self.target_settings()
         live = Live(outlet=_float(hass, src.get(SRC_OUTLET)), running=running, freq=freq, min_freq=self._min_freq(),
-                    defrost=self._defrost_state() is not False)        # unknown → leave the target alone
+                    defrost=self._defrost_state() is not False,        # unknown → leave the target alone
+                    current=_float(hass, src.get(SRC_TARGET_SET)))
         step = self.current_step()
         qmn = self._qmin_now(step)
         value, reason = water_target(step, qmn, live, ts)
