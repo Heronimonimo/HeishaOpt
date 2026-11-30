@@ -96,7 +96,12 @@ def _comfort(s: Settings, st: Step, t: float, q: float) -> float:
     dt = st.dt_h
     below = max(0.0, st.target - t)
     c = s.comfort_cost / 24.0 * below * dt
-    c += s.below_min_penalty * (max(0.0, st.tmin + s.margin - t) + max(0.0, t - st.tmax)) * dt
+    # below T_min + margin: the penalty builds up through the margin (quadratic) and has its full
+    # slope below T_min. A step function made a reading a few hundredths inside the margin (e.g. a
+    # room sensor back from a restart) worth a burst at full power.
+    d, m = max(0.0, st.tmin + s.margin - t), max(s.margin, 1e-6)
+    low = d * d / (2 * m) if d <= m else d - m / 2
+    c += s.below_min_penalty * (low + max(0.0, t - st.tmax)) * dt
     return c + TIE_BREAK * q * dt
 
 

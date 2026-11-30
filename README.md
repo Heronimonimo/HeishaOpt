@@ -6,6 +6,17 @@ Every 15 minutes it plans the next ~24 hours against the dynamic electricity pri
 
 > **Disclaimer: use at your own risk.** This is a hobby project, not a Panasonic product. It sends commands to your heat pump. Wrong settings, sensor faults or bugs can leave your house cold, cost money, or make the heat pump run in ways it wasn't set up for. Check what it does in `shadow` mode first, keep an eye on it after switching to `on`, and keep a fallback (the heat pump's own settings) ready. The authors accept no liability for any damage or costs.
 
+## What it does on a sunny winter day
+![A sunny winter day as planned: price, outdoor temperature, sun, planned heat and room temperature](docs/sunny-winter-day.svg)
+
+A simulated day (about 0 °C at night, +6 °C in the afternoon) on a fitted 5 kW house. Solid lines are the sunny day; the dashed grey lines are the same day without sun.
+- **Night:** it holds the room just above the comfort minimum, which is cheapest while it is cold.
+- **Morning:** with the morning price peak and sun on the way, it heats less.
+- **Midday:** while the sun shines and the price dips, it heats harder. Sun and heat together lift the house to about 21.8 °C, storing heat in the building.
+- **Evening:** through the price peak it coasts on that stored heat at minimum output, and the room drifts back towards the target.
+
+On the cloudy day there is nothing to store, so it heats more evenly. The sunny day needs 3 kWh less heat, and costs about 5 % less.
+
 ## What you need
 - **A Panasonic Aquarea J-series heat pump with HeishaMon**, whose entities are in Home Assistant. Capacity tables are included for the monobloc WH-MDC05/07/09J3E5 and the split outdoor units WH-UD03/05/07/09JE5. Other models work with the learned limits or the min/max output settings.
 - **A price sensor with today's and tomorrow's prices** in its attributes, e.g. Nord Pool.
