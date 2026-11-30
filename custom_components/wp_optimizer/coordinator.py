@@ -14,7 +14,7 @@ from homeassistant.helpers.event import (async_call_later, async_track_state_cha
                                          async_track_time_interval)
 from homeassistant.util import dt as dt_util
 
-from .capacity import FREQ_STEPS, AltState, ReadingOffset, capacity_kw, fit_capacity, freq_limit
+from .capacity import FREQ_STEPS, AltState, ReadingOffset, capacity_kw, fit_capacity, freq_limit, learn_steps
 from .const import (FITTED_KEYS, NUM_BY_KEY, NUMBERS, PERIODS, SELECTS, SRC_ALT, SRC_HEAT, SRC_PRICE, SRC_TARGET_SET,
                     SRC_DEFROST, SRC_ELEC, SRC_FORCE, SRC_FREQ, SRC_INLET, SRC_MODEL, SRC_OUT_HP, SRC_OUTLET, SRC_PIPE, SRC_PUMP,
                     SRC_OUTDOOR, SRC_ROOM, SRC_VALVE,
@@ -327,20 +327,26 @@ class WpoCoordinator:
         last = max(ends, default=None)
         return last if last and _time.time() - last < 12 * 3600 else None
 
+    def freq_steps(self) -> list | None:
+        """The compressor's frequency steps: known for the model, else learned by the applied fit."""
+        known = FREQ_STEPS.get(self.table_key or "")
+        return known or [tuple(x) for x in (self.capacity or {}).get("steps") or []] or None
+
     def _set_capacity(self, steps: list) -> None:
         """Learned maximum output per step, from the frequency limit at the expected heat-pump reading
         (real forecast + learned offset), without and (if the switch is a source) with the alternative sensor."""
-        key, cap = self.table_key, self.capacity
-        self._cap_in_use = bool(cap and cap.get("levels") and key in FREQ_STEPS and self.sources.get(SRC_OUT_HP))
+        cap = self.capacity
+        fs = self.freq_steps()
+        self._cap_in_use = bool(cap and cap.get("levels") and fs and self.sources.get(SRC_OUT_HP))
         if not self._cap_in_use:
             return
         has_alt = bool(self.sources.get(SRC_ALT))
         off, on = self.reading_offset.value["off"], self.reading_offset.value["on"]
         for st in steps:
-            q_off = capacity_kw(cap, freq_limit(key, st.t_out + off), st.t_out)
+            q_off = capacity_kw(cap, freq_limit(fs, st.t_out + off), st.t_out)
             if q_off is None:
                 continue
-            q_on = capacity_kw(cap, freq_limit(key, st.t_out + on), st.t_out) if has_alt else None
+            q_on = capacity_kw(cap, freq_limit(fs, st.t_out + on), st.t_out) if has_alt else None
             st.qmax_off = q_off if has_alt else None
             st.qmax = max(q_off, q_on or 0.0)
 
@@ -741,9 +747,13 @@ class WpoCoordinator:
             table = TABLES.get(self.table_key) if self.table_key else None
             fit = await self.hass.async_add_executor_job(fit_all, rows, self.params(), rows5, dh, dts, table)
             fit.message += f"; heat measured with {used}"
-            if self.table_key in FREQ_STEPS and src.get(SRC_OUT_HP):
+            if src.get(SRC_OUT_HP) and src.get(SRC_FREQ):
                 cap_rows, _ = await fetch_rows(self.hass, src, 1100)
-                fit.capacity = await self.hass.async_add_executor_job(fit_capacity, cap_rows, self.table_key) or {}
+                known = FREQ_STEPS.get(self.table_key or "")
+                fs = known or await self.hass.async_add_executor_job(learn_steps, cap_rows)
+                fit.capacity = await self.hass.async_add_executor_job(fit_capacity, cap_rows, fs) or {}
+                if fs:
+                    fit.capacity.update(steps=fs, steps_source="known for the model" if known else "learned from the history")
                 if not fit.capacity.get("levels"):
                     fit.message += "; capacity: too few hours at the frequency limit, table kept"
         except Exception as err:  # noqa: BLE001
@@ -779,7 +789,8 @@ class WpoCoordinator:
             if ent is not None and ent.hass is not None:
                 ent.async_write_ha_state()
         if self.fit.capacity.get("levels"):
-            self.capacity = {k: self.fit.capacity[k] for k in ("levels", "slope", "hours")}
+            self.capacity = {k: self.fit.capacity[k] for k in ("levels", "slope", "hours", "steps", "steps_source")
+                             if k in self.fit.capacity}
             self._store.async_delay_save(self._stored, 5)
         if replan:
             self.set_setting("mode", self.settings["mode"])     # debounced replan

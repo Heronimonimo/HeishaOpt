@@ -8,11 +8,11 @@ cap = importlib.import_module("wpo.capacity")
 model = importlib.import_module("wpo.model")
 opt = importlib.import_module("wpo.optimizer")
 hp_tables = importlib.import_module("wpo.hp_tables")
-K = "MDC05J3E5"
+K = cap.FREQ_STEPS["MDC05J3E5"]
 
 # ---- step table (reading in whole °C)
 assert [cap.freq_limit(K, r) for r in (-12, -11, -10, -4, -3, 4, 4.4, 4.6, 5, 12)] == [69, 69, 59, 59, 47, 47, 47, 35, 35, 35]
-assert cap.freq_limit("OTHER", 0) is None and cap.freq_limit(K, None) is None
+assert cap.freq_limit(None, 0) is None and cap.freq_limit(K, None) is None
 
 # ---- fit: hours at the limit for three levels, Q = A[f] + 0.15·T
 random.seed(5)
@@ -36,7 +36,7 @@ for f, a in A.items():
     assert abs(c["levels"][str(f)] - a) < 0.1, (f, c["levels"])
 assert abs(c["slope"] - 0.15) < 0.02
 # not the right model / not enough hours
-assert cap.fit_capacity(rows, "OTHER") is None
+assert cap.fit_capacity(rows, None) is None
 assert "levels" not in cap.fit_capacity(rows[:60], K)
 
 # ---- interpolation / extrapolation in Hz
@@ -57,7 +57,7 @@ assert all(abs(cap.ReadingOffset(ro.to_dict()).value[k] - ro.value[k]) < 1e-3 fo
 
 # ---- the plan: capacity per step, and advice on the alternative sensor
 p = model.Params(heat_loss=0.22, thermal_mass=30, qmin=2.0, emitter_u=0.103, emitter_n=1.4)
-tab = hp_tables.TABLES[K]
+tab = hp_tables.TABLES["MDC05J3E5"]
 steps = []
 for i in range(96):
     price = 0.15 if i < 16 else 0.40                          # cheap first 4 h: preheat
@@ -81,3 +81,22 @@ st0 = opt.Step(ts=0, dt_h=0.25, price=0.3, t_out=6.0, wind=10, irr=0, tmin=20, t
 assert opt.alt_needed(opt.Settings(), st0, 3.0) is None
 assert abs(opt.qmax_step(p, opt.Settings(table=tab), st0) - hp_tables.max_capacity_kw(tab, 6.0, 40)) < 1e-9
 print("capacity tests ok")
+
+# ---- learned steps (models without known steps): a 9 kW-like heat pump with other steps
+import random
+random.seed(3)
+true = [(-8, 78.0), (2, 62.0), (None, 44.0)]
+hist = []
+for k in range(4000):
+    reading = random.uniform(-12, 20)
+    limit = cap.freq_limit(true, reading)
+    demand = random.uniform(20, 90) * max(0.1, (18 - reading) / 20)
+    hz = min(limit, max(19.0, demand))
+    hist.append({"hp_out": reading, "f": hz - random.uniform(0, 1), "fmin": hz - random.uniform(0, 3), "fmax": hz, "dhw": 0.0})
+hist += [{"hp_out": 25.0, "f": 60, "fmin": 58, "fmax": 60, "dhw": 0.0}] * 5      # summer: ignored
+learned = cap.learn_steps(hist)
+print("learned steps:", learned)
+assert [hz for _, hz in learned] == [78.0, 62.0, 44.0], learned
+assert abs(learned[0][0] - (-8)) <= 1 and abs(learned[1][0] - 2) <= 1 and learned[-1][0] is None
+assert cap.learn_steps([]) is None
+print("learned steps ok")

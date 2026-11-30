@@ -6,25 +6,27 @@ the compressor sat at it:
 
     Q_max = A[f_limit] + b · T_out        (T_out: the real outdoor temperature)
 
-Frequency steps per model (reading in whole °C, reading <= threshold -> limit). During a defrost
-the compressor runs above the limit; right after it, the limit applies again.
+Frequency steps (reading in whole °C, reading <= threshold -> limit): known for the WH-MDC05J3E5, learned
+from the history for other models (`learn_steps`). During a defrost the compressor runs above the
+limit; right after it, the limit applies again.
 """
 from __future__ import annotations
 
 import math
 
-# WH-MDC05J3E5 (5 kW J-series monobloc): from the user and confirmed on its history
+# Known steps (WH-MDC05J3E5, 5 kW J-series monobloc: confirmed on its history). Larger models have
+# other steps: they are learned from the history (learn_steps).
 FREQ_STEPS: dict[str, list[tuple[float | None, float]]] = {
     "MDC05J3E5": [(-11, 69.0), (-4, 59.0), (4, 47.0), (None, 35.0)],
 }
+LEARN_MAX_READING = 15        # warmer readings: hardly any heating demand, the tops say nothing about the limit
 
 
 def _ok(*v) -> bool:
     return all(x is not None and isinstance(x, (int, float)) and math.isfinite(x) for x in v)
 
 
-def freq_limit(key: str | None, reading: float | None) -> float | None:
-    steps = FREQ_STEPS.get(key or "")
+def freq_limit(steps: list | None, reading: float | None) -> float | None:
     if not steps or not _ok(reading):
         return None
     r = round(reading)
@@ -34,12 +36,56 @@ def freq_limit(key: str | None, reading: float | None) -> float | None:
     return None
 
 
-def fit_capacity(rows: list[dict], key: str | None, min_hours: int = 8, tol_hz: float = 3.0) -> dict | None:
+def learn_steps(rows: list[dict], min_hours: int = 2, floor_hz: float = 30.0, keep_hz: float = 3.0) -> list | None:
+    """Frequency steps from hourly history (hp_out: the heat pump's reading; f/fmin/fmax: compressor Hz).
+    Per whole-degree reading the top: the highest frequency (±1 Hz) the compressor held through at
+    least `min_hours` hours (mean within keep_hz of the max). The limit never rises with a warmer
+    reading, so each band gets the highest top at that reading or warmer. A step seen in only one
+    band is not trusted (a warm band's top is usually just the demand): its bands take the colder
+    step. On the 5 kW this gives 59 Hz up to −5, 49 up to 4, 35 above (known: 69/59/47/35)."""
+    bands: dict[int, list[int]] = {}
+    for r in rows:
+        if not _ok(r.get("hp_out"), r.get("f"), r.get("fmin"), r.get("fmax")):
+            continue
+        if (_ok(r.get("dhw")) and r["dhw"] > 0.05) or r.get("heater") or r["hp_out"] > LEARN_MAX_READING + 0.5:
+            continue
+        if r["fmax"] < floor_hz or r["f"] < r["fmax"] - keep_hz or r["fmin"] < r["fmax"] - 2 * keep_hz:
+            continue
+        bands.setdefault(round(r["hp_out"]), []).append(round(r["fmax"]))
+    top = {}
+    for b, hz in bands.items():
+        for h in sorted(set(hz), reverse=True):
+            if sum(1 for x in hz if abs(x - h) <= 1) >= min_hours:
+                top[b] = h
+                break
+    if not top:
+        return None
+    lim, run = {}, 0
+    for b in sorted(top, reverse=True):
+        run = max(run, top[b])
+        lim[b] = run
+    groups: list[list] = []                            # [[hz, [bands]]] cold to warm
+    for b in sorted(lim):
+        if groups and groups[-1][0] == lim[b]:
+            groups[-1][1].append(b)
+        else:
+            groups.append([lim[b], [b]])
+    kept = [g for i, g in enumerate(groups)
+            if i == 0 or sum(1 for b in g[1] if abs(top[b] - g[0]) <= 1) >= 2]
+    steps = [(g[1][-1] if i < len(kept) - 1 else None, float(g[0])) for i, g in enumerate(kept)]
+    # thresholds: the warmest band of each kept step, extended over dropped warmer bands
+    for i in range(len(kept) - 1):
+        nxt_cold = min(kept[i + 1][1])
+        steps[i] = (nxt_cold - 1, steps[i][1])
+    return steps
+
+
+def fit_capacity(rows: list[dict], steps: list | None, min_hours: int = 8, tol_hz: float = 3.0) -> dict | None:
     """rows: hourly, with q (heat kW), out (real outdoor), hp_out (the heat pump's own reading),
     fmin/fmax (compressor Hz), optional dhw/heater. Uses heating hours where the compressor sat at
     the limit for the reading the whole hour. Returns {"levels": {Hz: A}, "slope": b, "hours": ...},
     without "levels" when no level has min_hours."""
-    if key not in FREQ_STEPS:
+    if not steps:
         return None
     sel = []
     for r in rows:
@@ -47,7 +93,7 @@ def fit_capacity(rows: list[dict], key: str | None, min_hours: int = 8, tol_hz: 
             continue
         if r["q"] <= 0.5 or (_ok(r.get("dhw")) and r["dhw"] > 0.05) or r.get("heater"):
             continue
-        hz = freq_limit(key, r["hp_out"])
+        hz = freq_limit(steps, r["hp_out"])
         if hz and r["fmin"] >= hz - tol_hz and r["fmax"] <= hz + 1:
             sel.append((hz, r))
     hours: dict[float, int] = {}

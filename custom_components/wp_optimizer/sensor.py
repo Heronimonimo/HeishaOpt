@@ -183,7 +183,8 @@ def _table_attrs(c) -> dict:
     out = {"reason": c.table_reason, "name": t["name"] if t else None,
            "source": "Panasonic service manual, Heating Capacity Table" if t else None,
            "capacity_in_use": "learned (frequency limit)" if c._cap_in_use else ("table" if t else "settings (qmax0/qmax1)"),
-           "learned_capacity": c.capacity}
+           "learned_capacity": c.capacity,
+           "frequency_steps": [{"reading_up_to": th, "max_hz": hz} for th, hz in (c.freq_steps() or [])]}
     st = _now_step(c)
     if t and st:
         flow = st.get("flow") or c.settings["flow_min"]
