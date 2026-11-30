@@ -52,23 +52,20 @@ class Controller:
     sent: dict = field(default_factory=dict)        # item -> (ts, value) of our last command
     paused: dict = field(default_factory=dict)      # item -> until ts
     _pending: tuple | None = None                   # (value, since ts) for the water target
-    _seen: dict = field(default_factory=dict)       # item -> last value seen on the heat pump
     _fallback_done: bool = False
 
     def _note(self, now: float, item: str, what: str, value=None, dry: bool = False) -> None:
         self.log.appendleft({"ts": now, "item": item, "action": what, "value": value, "dry_run": dry})
 
     def _override(self, now: float, item: str, value, cs: ControlSettings, dry: bool) -> bool:
-        """A value on the heat pump that we did not send: someone else changed it."""
-        prev = self._seen.get(item)
-        self._seen[item] = value
-        if prev is None or value is None or value == prev:
+        """After our command's echo window, a value on the heat pump that differs from what we sent:
+        someone else changed it. During the window the old value may still show: not an override."""
+        sent = self.sent.get(item)
+        if value is None or sent is None:
+            return False                               # nothing known, or we have not steered it
+        ts, v = sent
+        if value == v or now - ts <= cs.echo_s or item in self.paused:
             return False
-        ts_val = self.sent.get(item)
-        if ts_val and ts_val[1] == value and now - ts_val[0] <= cs.echo_s:
-            return False                               # the echo of our own command
-        if ts_val is None and item not in self.paused:
-            return False                               # we have not steered it yet: nothing to defend
         self.paused[item] = now + cs.override_pause_s
         self._note(now, item, f"changed by someone else to {value}: paused for {cs.override_pause_s / 3600:g} h", value, dry)
         return True
@@ -128,5 +125,4 @@ class Controller:
                 self._note(now, "defrost", "force a defrost", True, dry)
         for item, value in out:
             self.sent[item] = (now, value)
-            self._seen[item] = value if not dry else self._seen.get(item)
         return out
