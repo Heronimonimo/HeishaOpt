@@ -44,6 +44,16 @@ d.decide(0, C.Want(target=30.0), C.Now(target=35.0), CS, dry=True)
 d.decide(400, C.Want(target=30.0), C.Now(target=37.0), CS, dry=True)
 assert not d.is_paused(400, "target") and d.log[0]["dry_run"]
 
+# ---- the old value still showing right after our command is not an override; after the echo window it is
+c = C.Controller()
+assert c.decide(0, C.Want(alt=False), C.Now(alt=True), CS, dry=False) == [("alt", False)]
+assert c.decide(5, C.Want(alt=False), C.Now(alt=True), CS, dry=False) == [] and not c.is_paused(5, "alt")
+assert c.decide(200, C.Want(alt=False), C.Now(alt=False), CS, dry=False) == [] and not c.is_paused(200, "alt")
+c = C.Controller()
+c.decide(0, C.Want(alt=False), C.Now(alt=True), CS, dry=False)
+c.decide(5, C.Want(alt=False), C.Now(alt=True), CS, dry=False)
+assert c.decide(400, C.Want(alt=False), C.Now(alt=True), CS, dry=False) == [] and c.is_paused(400, "alt")   # still on after 5 min
+
 # ---- alternative outdoor sensor: at most one change per 15 min
 c = C.Controller()
 assert c.decide(0, C.Want(alt=True), C.Now(alt=False), CS, dry=False) == [("alt", True)]
