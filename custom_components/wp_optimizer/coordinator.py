@@ -19,10 +19,11 @@ from .const import (FITTED_KEYS, NUM_BY_KEY, NUMBERS, PERIODS, SELECTS, SRC_ALT,
                     SRC_DEFROST, SRC_ELEC, SRC_FORCE, SRC_FREQ, SRC_INLET, SRC_MODEL, SRC_OUT_HP, SRC_OUTLET, SRC_PIPE, SRC_PUMP,
                     SRC_OUTDOOR, SRC_ROOM, SRC_VALVE,
                     SRC_WEATHER, SWITCHES, TIMES)
+from .defrost_plan import plan_defrost
 from .defrost import (DefrostTracker, DeltaTOffset, combine, defrost_hours, fit_defrost, fit_defrost_hourly,
                       net_heat_kw, replay)
 from .discovery import resolve
-from .frost import IntervalRecorder, fit_frost, minutes_to_next, replay_intervals
+from .frost import BELOW_MIN, MIN_HEAT_MIN, IntervalRecorder, fit_frost, line, minutes_to_next, replay_intervals
 from .history import fetch_rows, fetch_rows_5min, fetch_state_timeline, power_factor, source_kind
 from .power import EnergyRate
 from .hp_tables import lookup
@@ -93,6 +94,9 @@ class WpoCoordinator:
         self.frost_hist = IntervalRecorder()
         self.frost_model: dict | None = None
         self.next_defrost_min: float | None = None
+        self.defrost_advice: dict = {}
+        self.defrost_rule: dict = {}                 # the manual's deice rule at the real outdoor temperature, live
+        self._below_since: float | None = None
         self.net_heat: float | None = None
         self.dt_offset = DeltaTOffset()
         self._force_call_ts: float | None = None
@@ -229,6 +233,32 @@ class WpoCoordinator:
             out.pop()                                  # trailing steps already at steady state
         return [(round(h, 3), round(e, 3)) for h, e in out]
 
+    def _check_deice_rule(self, now: float, running: bool, dfr, pipe: float | None, t_real: float | None) -> None:
+        """The service manual's deice rule, evaluated with the REAL outdoor temperature: after more than
+        35 min of heating, a defrost once the outdoor pipe has been below the line for 3 min. With a
+        lowered (alternative) outdoor reading the heat pump's own rule comes too late; this says when."""
+        lim = line(t_real) if t_real is not None else None
+        if running and not dfr and pipe is not None and lim is not None and pipe < lim:
+            if self._below_since is None:
+                self._below_since = now
+        else:
+            self._below_since = None
+        starts = [x for x in (self._start_ts, self._defrost_end) if x is not None]
+        heating_min = (now - max(starts)) / 60 if running and starts else 0.0
+        below_min = (now - self._below_since) / 60 if self._below_since else 0.0
+        self.defrost_rule = {"pipe": pipe, "line_real": None if lim is None else round(lim, 1), "real_outdoor": t_real,
+                             "below_line_min": round(below_min, 1), "heating_min": round(heating_min, 1),
+                             "due": bool(running and not dfr and heating_min > MIN_HEAT_MIN and below_min >= BELOW_MIN),
+                             "defrosting": bool(dfr)}
+
+    def _last_defrost_end(self) -> float | None:
+        """End of the most recent defrost (live, or from the recorded events), if within 12 h."""
+        if self._defrost_end:
+            return self._defrost_end
+        ends = [e["ts"] + e.get("dur_min", 8.0) * 60 for e in self.defrost_hist.events + self.defrost.events if "ts" in e]
+        last = max(ends, default=None)
+        return last if last and _time.time() - last < 12 * 3600 else None
+
     def _set_capacity(self, steps: list) -> None:
         """Learned maximum output per step, from the frequency limit at the expected heat-pump reading
         (real forecast + learned offset), without and (if the switch is a source) with the alternative sensor."""
@@ -361,6 +391,7 @@ class WpoCoordinator:
         since_def = (now - self._defrost_end) / 60 if self._defrost_end else None
         self.next_defrost_min = minutes_to_next(self.frost_model, pipe, t_frost, q_live if running else None,
                                                 since_def)
+        self._check_deice_rule(now, running, dfr, pipe, t_frost)
         if self.defrost.sample(now, dfr, q_live,
                                elec,
                                running, t_out_now, self._forced(), self.dhw_now):
@@ -588,6 +619,9 @@ class WpoCoordinator:
         ts = self.target_settings()
         for st in plan.steps:
             st["water_target"] = planned_target(st, qmin_at(p, st["t_out"]), ts)
+        loss = self.settings["frost_cop_loss"]
+        self.defrost_advice = plan_defrost(plan.steps, _time.time(), self._last_defrost_end(), self.next_defrost_min,
+                                           s.defrost, loss) if s.defrost and loss > 0 else {}
         self.plan, self.plan_at = plan, dt_util.utcnow()
         hours = len(steps) * steps[0].dt_h
         self.plan_message = plan.message if not plan.ok else (

@@ -15,6 +15,7 @@ views:
           - sensor.wpo_comfort_target
           - sensor.wpo_water_target
           - sensor.wpo_alt_sensor
+          - sensor.wpo_defrost_advice
           - sensor.wpo_plan_heat
           - sensor.wpo_plan_flow
           - sensor.wpo_plan_cost
@@ -269,6 +270,7 @@ views:
           - number.wpo_flow_min
           - number.wpo_flow_max
           - number.wpo_alt_above_kw
+          - number.wpo_frost_cop_loss
           - number.wpo_min_on
           - number.wpo_min_off
           - number.wpo_start_penalty

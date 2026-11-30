@@ -98,6 +98,33 @@ def _fit_attrs(c) -> dict:
             "start_ramp_in_use": c.build_ramp(int(c.settings["step_min"]))}
 
 
+def _defrost_now(c):
+    a, rule = c.defrost_advice or {}, c.defrost_rule or {}
+    if rule.get("defrosting"):
+        return "defrosting"
+    if rule.get("due"):
+        return "now"                                   # the manual's rule at the real temperature: the latest moment
+    if not a:
+        return "off" if c.settings.get("frost_cop_loss", 0) <= 0 else "not needed"
+    fa = a.get("force_at")
+    if fa is None:
+        return "not needed"
+    return "now" if fa <= _time.time() < fa + 900 else "planned"
+
+
+def _defrost_attrs(c) -> dict:
+    a = c.defrost_advice or {}
+    rule = c.defrost_rule or {}
+    reason = ("defrost running" if rule.get("defrosting") else
+              "deice rule met at the real outdoor temperature (latest moment)" if rule.get("due") else
+              "cheapest moment before the natural defrost" if a.get("force_at") else "not needed before the natural defrost")
+    return {"reason": reason, "rule": rule,
+            "force_at": _iso(a["force_at"]) if a.get("force_at") else None, "saving_eur": a.get("saving_eur"),
+            "natural_at": _iso(a["natural_at"]) if a.get("natural_at") else None,
+            "hours_since_defrost": a.get("age_h"), "cop_loss_per_h": c.settings.get("frost_cop_loss"),
+            "how": "turn the heat pump's Defrost routine on when the state is 'now' (once)"}
+
+
 def _alt_now(c):
     st = _now_step(c)
     v = (st or {}).get("alt_sensor")
@@ -194,6 +221,8 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
         WpoSensor(c, "comfort_target", "Comfort target now", lambda c: _now_step(c)["target"], "°C",
                   "mdi:thermometer", lambda c: {"min": (_now_step(c) or {}).get("tmin"),
                                                 "max": (_now_step(c) or {}).get("tmax")}),
+        WpoSensor(c, "defrost_advice", "Defrost (advice)", _defrost_now, None, "mdi:snowflake-melt", _defrost_attrs,
+                  state_class=None),
         WpoSensor(c, "alt_sensor", "Alternative outdoor sensor (advice)", _alt_now, None, "mdi:thermometer-chevron-down",
                   _alt_attrs, state_class=None),
         WpoSensor(c, "capacity_table", "Capacity table", lambda c: c.table_key or "none", None, "mdi:table",

@@ -69,6 +69,7 @@ NUMBERS: list[Num] = [
     Num("flow_min", "Min flow temperature", 15, 40, 0.5, "°C", 22, "mdi:thermometer-water"),
     Num("flow_max", "Max flow temperature", 25, 60, 0.5, "°C", 40, "mdi:thermometer-water"),
     Num("alt_above_kw", "Alternative outdoor sensor on above", 0, 15, 0.1, "kW", 4.0, "mdi:thermometer-chevron-down"),
+    Num("frost_cop_loss", "COP loss per hour since the last defrost (0 = no defrost advice)", 0, 0.5, 0.01, "1/h", 0.09, "mdi:snowflake-alert"),
     Num("min_on", "Min on time", 0, 120, 5, "min", 30, "mdi:timer-play"),
     Num("min_off", "Min off time", 0, 120, 5, "min", 15, "mdi:timer-stop"),
     Num("start_penalty", "Cost per compressor start", 0, 1, 0.01, "€", 0.05, "mdi:counter"),
