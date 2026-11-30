@@ -28,7 +28,7 @@ This integration fits models of the house and the heat pump to the recorder's lo
    - **HeishaMon:** heat output, power consumption and DHW output for space heating (W or kW), and the outlet temperature.
    - **Heat pump's own outdoor reading and the alternative outdoor sensor switch** (optional, auto-found in HeishaMon): for the compressor's frequency limit and the advice when to switch to the alternative sensor.
 3. Install **apexcharts-card** (HACS → Frontend).
-4. Create a dashboard and paste `dashboards/wp_optimizer_dashboard.yaml` into its raw configuration editor.
+4. Create a dashboard and paste `dashboards/wp_optimizer_dashboard.yaml` into its raw configuration editor. Replace the three house-specific sensors named at its top (room temperature, electricity, outlet temperature) with yours.
 
 ## How it works
 - **Fit:** runs at start-up and weekly at the fit weekday and time, or on demand with *Fit now*. Results appear as `sensor.wpo_fit_*`. *Apply fitted parameters* copies them into the `number.wpo_p_*` model parameters. They are only applied automatically when *Apply fit automatically* is on and the 24 h simulation error is at most *Max fit error*.
