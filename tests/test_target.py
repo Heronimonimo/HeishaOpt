@@ -28,6 +28,8 @@ cases = [
     ("above min, plan lower", {"q_set": 3.0, "flow": 30.0}, L(running=True, freq=40, outlet=34.0), (31, "stepping down to planned flow")),
     ("above min, plan a bit lower", {"q_set": 3.0, "flow": 32.4}, L(running=True, freq=40, outlet=34.0), (32, "stepping down to planned flow")),
     # at the minimum frequency a lower plan: not more than the hold below the outlet (else it stops)
+    # just above the minimum (22 Hz, min 18 + 5): no deeper step, the hold (30 Nov 06:50 stop)
+    ("near min, min load", minload, L(running=True, freq=22, outlet=35.25), (34, "minimum load")),
     ("at min, plan lower", {"q_set": 3.0, "flow": 30.0}, L(running=True, freq=19, outlet=34.0), (33, "at minimum frequency")),
 ]
 for name, st, live, (want, why) in cases:

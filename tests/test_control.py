@@ -7,18 +7,13 @@ pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG]; sys.modules["wpo"] = pkg
 C = importlib.import_module("wpo.control")
 CS = C.ControlSettings(t_low=20, flow_max=40, fallback_target=35)
 
-# ---- water target: a small change must settle 60 s, then at most one per 3 min
+# ---- water target: every change goes at once; not again while its echo is pending
 c = C.Controller()
-assert c.decide(0, C.Want(target=34.0), C.Now(target=33.0), CS, dry=False) == []          # not settled yet
-assert c.decide(61, C.Want(target=34.0), C.Now(target=33.0), CS, dry=False) == [("target", 34.0)]
-assert c.decide(100, C.Want(target=33.0), C.Now(target=34.0), CS, dry=False) == []         # pending
-assert c.decide(170, C.Want(target=33.0), C.Now(target=34.0), CS, dry=False) == []         # settled, but < 3 min since the last
-assert c.decide(245, C.Want(target=33.0), C.Now(target=34.0), CS, dry=False) == [("target", 33.0)]
-# flapping 33/34 every 20 s never gets through
-c = C.Controller()
-out = [c.decide(t, C.Want(target=34.0 if (t // 20) % 2 else 33.0), C.Now(target=33.0), CS, dry=False) for t in range(0, 600, 20)]
-assert not any(out), out
-# a big step (start / stop) goes at once; limits are kept
+assert c.decide(0, C.Want(target=34.0), C.Now(target=33.0), CS, dry=False) == [("target", 34.0)]
+assert c.decide(5, C.Want(target=34.0), C.Now(target=33.0), CS, dry=False) == []          # echo pending
+assert c.decide(10, C.Want(target=34.0), C.Now(target=34.0), CS, dry=False) == []         # confirmed
+assert c.decide(15, C.Want(target=33.0), C.Now(target=34.0), CS, dry=False) == [("target", 33.0)]   # at once
+assert c.decide(20, C.Want(target=34.0), C.Now(target=33.0), CS, dry=False) == [("target", 34.0)]   # correction at once
 c = C.Controller()
 assert c.decide(0, C.Want(target=20.0), C.Now(target=34.0), CS, dry=False) == [("target", 20.0)]
 assert c.decide(400, C.Want(target=48.0), C.Now(target=20.0), CS, dry=False) == [("target", 40.0)]   # max flow
