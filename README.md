@@ -62,7 +62,8 @@ This integration fits models of the house and the heat pump to the recorder's lo
   | Planned on, compressor off | outlet + *Start* (5 K): it starts |
   | Minimum-load step | just below the outlet (*Hold*, 1.5 K): it stays at minimum frequency without stopping. The value is rounded up so the gap stays under 2 K. |
   | After a start | the same hold, until the frequency is back near the learned minimum (or the *Soft start maximum*) |
-  | Then | ramps at *Target ramp* K/min to the planned flow |
+  | At the minimum frequency, normal load | ramps at *Target ramp* K/min to the planned flow |
+  | Above the minimum frequency, normal load | the planned flow straight away, but never 2 K or more below the outlet (stepping down) |
   | Defrost | unchanged |
 
   Each plan step also carries its expected `water_target`. This is the soft start from the Node-RED flow (outlet + 5 / outlet − 1.5).
