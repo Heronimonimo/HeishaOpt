@@ -1,11 +1,11 @@
 # Heat pump optimiser dashboard (sections view). Needs apexcharts-card (HACS → Frontend).
 # Settings → Dashboards → Add dashboard → 'New dashboard from scratch' → ⋮ → Raw configuration editor → paste.
-# Top: what happens now and next, then five stacked charts (price, outdoor, sun, heat, room) with 6 h of measurements next to the 24 h plan.
+# Top: what happens now and next, then six stacked charts (price, outdoor, sun, wind, heat, room) with 6 h of measurements next to the 24 h plan.
 # Below: costs & savings, what the heat pump does, settings, fine-tuning, and (at the bottom) what it learned.
 # Replace these house-specific sensors with your own:
 #   sensor.average_indoor_temperature             room temperature (the optimiser's room source)
 #   sensor.panasonic_heat_pump_s0_watt_1          heat pump electricity (W), e.g. a HeishaMon S0 meter
-#   sensor.nordpool_kwh_nl_eur_3_10_0              electricity price (the optimiser's price source)
+#   sensor.buienradar_temperature / _wind_speed / _irradiance   measured outdoor temperature, wind and sun
 #   sensor.nordpool_kwh_nl_eur_3_10_0              electricity price (the optimiser's price source)
 # switch.wpo_use_alt and the learned 'Model …' numbers may be disabled or missing on your install;
 # the dashboard still works without them.
@@ -204,6 +204,17 @@ views:
                 apex_config:
                   tickAmount: 4
             series:
+              - entity: sensor.buienradar_temperature
+                name: Outdoor (measured)
+                color: "#8d8c86"
+                stroke_width: 2
+                group_by:
+                  func: avg
+                  duration: 15min
+                show:
+                  in_header: false
+                  legend_value: false
+                unit: °C
               - entity: sensor.wpo_plan_heat
                 name: Outdoor (forecast)
                 unit: °C
@@ -255,6 +266,17 @@ views:
                 apex_config:
                   tickAmount: 3
             series:
+              - entity: sensor.buienradar_irradiance
+                name: Sun (measured)
+                color: "#8d8c86"
+                stroke_width: 2
+                group_by:
+                  func: avg
+                  duration: 15min
+                show:
+                  in_header: false
+                  legend_value: false
+                unit: W/m²
               - entity: sensor.wpo_plan_heat
                 name: Sun (forecast)
                 unit: W/m²
@@ -268,6 +290,68 @@ views:
                   legend_value: false
                 type: area
                 opacity: 0.18
+          - type: custom:apexcharts-card
+            grid_options:
+              columns: full
+            header:
+              show: true
+              title: Wind (km/h)
+              show_states: false
+            graph_span: 30h
+            span:
+              start: hour
+              offset: "-6h"
+            now:
+              show: true
+              label: now
+            apex_config:
+              chart:
+                height: 120
+              legend:
+                show: false
+                position: top
+                horizontalAlign: left
+              stroke:
+                lineCap: round
+              grid:
+                strokeDashArray: 0
+                borderColor: rgba(128,128,128,0.18)
+              xaxis:
+                labels:
+                  datetimeFormatter:
+                    hour: HH:mm
+              tooltip:
+                x:
+                  format: ddd HH:mm
+            yaxis:
+              - min: 0
+                max: "~30"
+                decimals: 0
+                apex_config:
+                  tickAmount: 3
+            series:
+              - entity: sensor.buienradar_wind_speed
+                name: Wind (measured)
+                color: "#8d8c86"
+                stroke_width: 2
+                group_by:
+                  func: avg
+                  duration: 15min
+                show:
+                  in_header: false
+                  legend_value: false
+                unit: km/h
+              - entity: sensor.wpo_plan_heat
+                name: Wind (forecast)
+                unit: km/h
+                curve: smooth
+                color: "#2a78d6"
+                stroke_width: 2
+                data_generator: |
+                  return (entity.attributes.plan || []).filter(p => p.wind != null).map(p => [new Date(p.start).getTime(), p.wind]);
+                show:
+                  in_header: false
+                  legend_value: false
           - type: custom:apexcharts-card
             grid_options:
               columns: full

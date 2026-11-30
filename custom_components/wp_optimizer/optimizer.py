@@ -303,7 +303,7 @@ def optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool) ->
             "q": round(qe, 2), "q_set": round(q, 2), "flow": round(f, 1) if q > 0 else None,
             "mode": "off" if q <= 0 else ("low" if _is_low(p, s, st, q) else "normal"),
             "cop": round(qe / pel, 2) if q > 0 and pel > 0 else None, "start_ramp": q > 0 and r < R,
-            "p_el": round(pel, 3), "price": round(st.price, 4), "cost": round(el, 4), "t_out": round(st.t_out, 1), "irr": round(st.irr),
+            "p_el": round(pel, 3), "price": round(st.price, 4), "cost": round(el, 4), "t_out": round(st.t_out, 1), "irr": round(st.irr), "wind": round(st.wind, 1),
             "alt_sensor": alt_needed(s, st, q),
             "q_max": round(qmax_step(p, s, st), 2), "q_max_off": None if st.qmax_off is None else round(st.qmax_off, 2),
         })
