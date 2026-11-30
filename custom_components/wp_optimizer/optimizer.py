@@ -14,7 +14,7 @@ import math
 
 from . import hp_tables
 from .defrost import rate_per_h
-from .model import Params, cop, flow_for, qmax, qmin_at, room_step, sun_kw
+from .model import Params, cop, flow_for, part_load, qmax, qmin_at, room_step, sun_kw
 
 GRID_STEP = 0.05     # K
 TIE_BREAK = 1e-4     # €/kWh heat, makes equal-cost plans unique (prefers less heat)
@@ -39,7 +39,7 @@ class Settings:
     table: dict | None = None        # service-manual capacity table (hp_tables), or None
     capacity_learned: bool = False   # steps carry a learned Q_max: the table does not limit the output
     alt_above_kw: float | None = None  # alternative outdoor sensor on at or above this planned output
-    cop_from_table: bool = False     # COP from the table instead of the (fitted) model
+    cop_from_table: bool = False     # COP from the table × learned low-load factor instead of the fitted model
     ramp: list | None = None         # [(heat fraction, electricity fraction)] per step after a start
     lowload: bool = True             # low-load mode: Q_min at minimum frequency (soft-start target)
     defrost: dict | None = None      # learned defrost model (defrost.fit_defrost), or None
@@ -136,6 +136,7 @@ def _heat(p: Params, s: Settings, q: float, t: float, t_out: float):
                 return None
         if s.cop_from_table:
             c = hp_tables.cop(s.table, t_out, f)
+            c = c * part_load(p, q, t_out) if c else None
     if c is None:
         c = cop(p, f, t_out)
     return f, c, q / c
@@ -302,5 +303,6 @@ def saving_per_k_day(p: Params, s: Settings, t_out: float, target: float, price:
     q = p.heat_loss * max(0.0, target - t_out)
     f = flow_for(p, max(q, p.qmin), target)
     f = max(s.flow_min, min(s.flow_max, f))
-    c = (hp_tables.cop(s.table, t_out, f) if s.table and s.cop_from_table else None) or cop(p, f, t_out)
+    c = (hp_tables.cop(s.table, t_out, f) if s.table and s.cop_from_table else None)
+    c = c * part_load(p, max(q, p.qmin), t_out) if c else cop(p, f, t_out)
     return p.heat_loss * 24.0 / c * price
