@@ -21,10 +21,12 @@ cases = [
     ("defrost", step, L(running=True, freq=40, defrost=True), (None, "defrost")),
     # above the minimum frequency at normal load: straight to the planned flow, no ramp
     ("above min, plan higher", {"q_set": 4.0, "flow": 33.0}, L(running=True, freq=40, minutes_since_start=20, soft_done_at_min=8, outlet=30.0), (33, "planned flow")),
-    # stepping down at normal load: never 2 K or more below the outlet
-    ("above min, plan lower", {"q_set": 3.0, "flow": 30.0}, L(running=True, freq=40, minutes_since_start=60, soft_done_at_min=8, outlet=34.0), (33, "planned flow 30")),
-    # low load from a higher frequency: the hold, not the planned flow (no stop)
-    ("min load from 34 Hz", minload, L(running=True, freq=34, minutes_since_start=60, soft_done_at_min=8, outlet=35.0), (34, "minimum load")),
+    # stepping down above the minimum frequency: at most 3 K below the outlet, the heat pump follows
+    ("above min, plan lower", {"q_set": 3.0, "flow": 30.0}, L(running=True, freq=40, minutes_since_start=60, soft_done_at_min=8, outlet=34.0), (31, "stepping down to planned flow")),
+    ("above min, plan a bit lower", {"q_set": 3.0, "flow": 32.4}, L(running=True, freq=40, minutes_since_start=60, soft_done_at_min=8, outlet=34.0), (32, "stepping down to planned flow")),
+    ("min load from 34 Hz", minload, L(running=True, freq=34, minutes_since_start=60, soft_done_at_min=8, outlet=35.25), (33, "stepping down to minimum load")),
+    # at the minimum frequency: the hold again (< 2 K, else it stops)
+    ("min load at minimum", minload, L(running=True, freq=19, minutes_since_start=60, soft_done_at_min=8, outlet=33.0), (32, "minimum load")),
 ]
 for name, st, live, (want, why) in cases:
     v, r = T.water_target(st, 2.0, live, s)
