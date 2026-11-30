@@ -1,7 +1,11 @@
-# Heat pump optimiser (shadow mode)
+# Heat pump optimiser
 
-This integration fits models of the house and the heat pump to the recorder's long-term statistics. It then plans the heating against prices and the KNMI forecast, every 15 minutes, 36 hours ahead.
-**It controls nothing.** It only writes sensors.
+This integration fits models of the house and the heat pump to the recorder's long-term statistics. It then plans the heating against prices and the KNMI forecast, every 15 minutes, up to the end of the hourly forecast (about 24 hours).
+
+**Mode** decides what it does with the plan:
+- `off`: nothing.
+- `shadow` (the default): only sensors and advice, plus what it *would* send to the heat pump (`sensor.wpo_steering`, a dry run).
+- `on`: it steers the heat pump through HeishaMon: the water target, the alternative outdoor sensor and defrosts (see *Steering*).
 
 ## Install
 1. Copy `custom_components/wp_optimizer` to `/config/custom_components/` and restart HA. This is a private repo, so HACS can't install it. Either download the repo as a ZIP from GitHub (Code → Download ZIP) and copy the folder in with the Samba or File editor add-on, or `git clone` it in the Terminal add-on and copy the folder.
@@ -100,6 +104,12 @@ This integration fits models of the house and the heat pump to the recorder's lo
   2. **Margin:** the planning margin and the soft min/max cover short-term error.
   3. **Online bias correction:** each *window* it compares the measured room temperature with a model prediction. That prediction uses the heat actually delivered and the actual weather, not the plan, because in read-only mode the heat pump doesn't follow it. The persistent error is integrated into `sensor.wpo_model_bias` (kW of unmodelled heat), and the next plans include it. It is limited to ±*limit*, and set the gain to 0 to switch it off.
   4. **Weekly refit:** the refit catches structural changes. It is applied only when you press the button, or automatically within the error limit. Applying a fit resets the bias.
+- **Steering (mode `on`):** each item has its own switch: *Steer the water target*, *Steer the alternative outdoor sensor*, *Steer defrosts*.
+  - **Water target:** the live water target is written to the *Water target the heat pump is given* source (HeishaMon `SET5`, Z1 heat request temperature, direct mode). It is sent in whole degrees, between the lowest target and *Max flow temperature*. A new value must hold for 60 s, and there is at most one change per 3 minutes, so it does not flap; big steps (start / stop, ≥ 3 K) go at once. With no valid plan (stale, or the room temperature missing) it sends *Fallback water target* once and then waits.
+  - **Alternative outdoor sensor:** it follows `sensor.wpo_alt_sensor`, with at most one change per 15 minutes.
+  - **Defrost:** the *Defrost routine* is turned on when `sensor.wpo_defrost_advice` says `now`, not during a defrost, and at most once per 45 minutes.
+  - **Someone else changes a value:** a change the integration did not send (after a 5 minute echo window) pauses that item for 2 hours. `sensor.wpo_steering` shows `paused`, and its log shows why.
+  - **Before switching to `on`:** turn off any other controller of these values, such as a Node-RED flow that publishes them to HeishaMon over MQTT. The integration cannot see such commands, so they would fight. In `shadow` both can run side by side, and the steering log shows what would be sent.
 - **Manual facts already built in as defaults or limits:**
   - **Restart:** the compressor restarts no sooner than 3 minutes after stopping, and runs at least 30 seconds.
   - **Cycling:** it stops when the outlet is more than 2 K above target for 3 minutes. That is why it cycles below Q_min.

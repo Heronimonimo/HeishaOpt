@@ -31,9 +31,10 @@ SRC_HEATER_H = "heater_hours"
 SRC_PIPE = "outdoor_pipe"
 SRC_OUT_HP = "outdoor_hp"
 SRC_ALT = "alt_sensor"
+SRC_TARGET_SET = "water_target_set"
 REQUIRED_SOURCES = [SRC_ROOM, SRC_OUTDOOR, SRC_WEATHER, SRC_PRICE, SRC_HEAT, SRC_ELEC, SRC_OUTLET]
 OPTIONAL_SOURCES = [SRC_WIND, SRC_IRR, SRC_DHW, SRC_MODEL, SRC_FREQ, SRC_DEFROST, SRC_INLET, SRC_PUMP, SRC_FORCE,
-                    SRC_VALVE, SRC_HEATER_H, SRC_PIPE, SRC_OUT_HP, SRC_ALT]
+                    SRC_VALVE, SRC_HEATER_H, SRC_PIPE, SRC_OUT_HP, SRC_ALT, SRC_TARGET_SET]
 
 
 @dataclass(frozen=True)
@@ -69,6 +70,7 @@ NUMBERS: list[Num] = [
     Num("flow_min", "Min flow temperature", 15, 40, 0.5, "°C", 22, "mdi:thermometer-water"),
     Num("flow_max", "Max flow temperature", 25, 60, 0.5, "°C", 40, "mdi:thermometer-water"),
     Num("alt_above_kw", "Alternative outdoor sensor on above", 0, 15, 0.1, "kW", 4.0, "mdi:thermometer-chevron-down"),
+    Num("fallback_target", "Fallback water target (mode on, no valid plan)", 20, 55, 1, "°C", 35, "mdi:thermometer-alert"),
     Num("frost_cop_loss", "COP loss per hour since the last defrost (0 = no defrost advice)", 0, 0.5, 0.01, "1/h", 0.09, "mdi:snowflake-alert"),
     Num("min_on", "Min on time", 0, 120, 5, "min", 30, "mdi:timer-play"),
     Num("min_off", "Min off time", 0, 120, 5, "min", 15, "mdi:timer-stop"),
@@ -124,7 +126,7 @@ TIMES = {  # key: (name, default "HH:MM")
     "fit_time": ("Fit time", "03:30"),
 }
 SELECTS = {  # key: (name, options, default, icon)
-    "mode": ("Mode", ["off", "shadow"], "shadow", "mdi:state-machine"),
+    "mode": ("Mode (shadow: advice and what it would send; on: steers the heat pump)", ["off", "shadow", "on"], "shadow", "mdi:state-machine"),
     "step_min": ("Step size", ["15", "30", "60"], "15", "mdi:timer-outline"),
     "shape": ("Comfort penalty", ["linear", "quadratic", "none"], "linear", "mdi:chart-bell-curve"),
     "hp_model": ("Heat pump model (capacity table)", ["auto", "none", *sorted(TABLES)], "auto", "mdi:heat-pump"),
@@ -139,4 +141,7 @@ SWITCHES = {  # key: (name, default, icon)
     "defrost_model": ("Defrost model in the plan (load-dependent)", True, "mdi:snowflake-melt"),
     "soft_after_defrost": ("Soft start after a defrost restart", True, "mdi:snowflake-alert"),
     "lowload": ("Low-load mode (minimum frequency, soft-start target)", True, "mdi:leaf"),
+    "control_target": ("Steer the water target (mode on)", True, "mdi:thermometer-water"),
+    "control_alt": ("Steer the alternative outdoor sensor (mode on)", True, "mdi:thermometer-chevron-down"),
+    "control_defrost": ("Steer defrosts (mode on)", True, "mdi:snowflake-melt"),
 }

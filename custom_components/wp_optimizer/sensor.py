@@ -98,6 +98,24 @@ def _fit_attrs(c) -> dict:
             "start_ramp_in_use": c.build_ramp(int(c.settings["step_min"]))}
 
 
+def _control_state(c):
+    mode = c.settings.get("mode")
+    if mode == "off":
+        return "off"
+    if mode != "on":
+        return "shadow"
+    return "paused" if any(c.controller.is_paused(_time.time(), i) for i in ("target", "alt", "defrost")) else "on"
+
+
+def _control_attrs(c) -> dict:
+    ctl = c.controller
+    return {"log": [{**e, "ts": _iso(e["ts"])} for e in list(ctl.log)[:20]],
+            "paused_until": {k: _iso(v) for k, v in ctl.paused.items()},
+            "last_commands": [{**e, "ts": _iso(e["ts"])} for e in c.control_last],
+            "items": {k: c.settings.get(f"control_{k}") for k in ("target", "alt", "defrost")},
+            "note": "mode shadow: the log shows what would be sent (dry run); mode on: what was sent"}
+
+
 def _defrost_now(c):
     a, rule = c.defrost_advice or {}, c.defrost_rule or {}
     if rule.get("defrosting"):
@@ -221,6 +239,7 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
         WpoSensor(c, "comfort_target", "Comfort target now", lambda c: _now_step(c)["target"], "°C",
                   "mdi:thermometer", lambda c: {"min": (_now_step(c) or {}).get("tmin"),
                                                 "max": (_now_step(c) or {}).get("tmax")}),
+        WpoSensor(c, "steering", "Steering", _control_state, None, "mdi:steering", _control_attrs, state_class=None),
         WpoSensor(c, "defrost_advice", "Defrost (advice)", _defrost_now, None, "mdi:snowflake-melt", _defrost_attrs,
                   state_class=None),
         WpoSensor(c, "alt_sensor", "Alternative outdoor sensor (advice)", _alt_now, None, "mdi:thermometer-chevron-down",
