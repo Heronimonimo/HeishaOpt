@@ -19,6 +19,7 @@ import math
 
 MIN_HEAT_MIN = 35.0
 BELOW_MIN = 3.0
+DEFROST_NEAR_K = 2.0      # a planned early defrost only with the outdoor pipe this close to the line
 BIN = 2.0
 
 

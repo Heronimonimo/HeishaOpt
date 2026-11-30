@@ -127,7 +127,9 @@ def _defrost_now(c):
     fa = a.get("force_at")
     if fa is None:
         return "not needed"
-    return "now" if fa <= _time.time() < fa + 900 else "planned"
+    if fa <= _time.time() < fa + 900:
+        return "now" if c.ice_seen() else "planned (waiting for ice)"
+    return "planned"
 
 
 def _defrost_attrs(c) -> dict:
@@ -139,7 +141,7 @@ def _defrost_attrs(c) -> dict:
     return {"reason": reason, "rule": rule,
             "force_at": _iso(a["force_at"]) if a.get("force_at") else None, "saving_eur": a.get("saving_eur"),
             "natural_at": _iso(a["natural_at"]) if a.get("natural_at") else None,
-            "hours_since_defrost": a.get("age_h"), "cop_loss_per_h": c.settings.get("frost_cop_loss"),
+            "hours_since_defrost": a.get("age_h"), "ice_seen": c.ice_seen(), "cop_loss_per_h": c.settings.get("frost_cop_loss"),
             "how": "turn the heat pump's Defrost routine on when the state is 'now' (once)"}
 
 

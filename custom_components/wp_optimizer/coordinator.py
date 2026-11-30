@@ -24,7 +24,7 @@ from .defrost_plan import plan_defrost
 from .defrost import (DefrostTracker, DeltaTOffset, combine, defrost_hours, fit_defrost, fit_defrost_hourly,
                       net_heat_kw, replay)
 from .discovery import resolve
-from .frost import BELOW_MIN, MIN_HEAT_MIN, IntervalRecorder, fit_frost, line, minutes_to_next, replay_intervals
+from .frost import BELOW_MIN, DEFROST_NEAR_K, MIN_HEAT_MIN, IntervalRecorder, fit_frost, line, minutes_to_next, replay_intervals
 from .history import fetch_rows, fetch_rows_5min, fetch_state_timeline, power_factor, source_kind
 from .power import EnergyRate
 from .hp_tables import lookup
@@ -34,7 +34,7 @@ from .model import FitResult, Params, fit_all, smooth_irr
 from .model import qmin_at
 from .observer import BiasObserver
 from .optimizer import Plan, Settings, optimise, saving_per_k_day
-from .target import Live, TargetSettings, planned_target, soft_start_finished, water_target
+from .target import Live, TargetSettings, planned_target, water_target
 
 _LOGGER = logging.getLogger(__name__)
 TICK = timedelta(minutes=5)
@@ -74,7 +74,6 @@ class WpoCoordinator:
         self.table_key: str | None = None
         self.table_reason = "not resolved yet"
         self._start_ts: float | None = None
-        self._soft_done_min: float | None = None
         self._was_running = False
         self._defrost_end: float | None = None
         self._was_defrost = False
@@ -253,7 +252,15 @@ class WpoCoordinator:
         if (self.defrost_rule or {}).get("due"):
             return True
         fa = (self.defrost_advice or {}).get("force_at")
-        return fa is not None and fa <= _time.time() < fa + 900
+        return fa is not None and fa <= _time.time() < fa + 900 and self.ice_seen()
+
+    def ice_seen(self) -> bool:
+        """A planned (early) defrost only when the coil shows ice: the outdoor pipe within
+        DEFROST_NEAR_K of the deice line at the real temperature. A steady pipe far above the line
+        means little ice, and a forced defrost there only costs heat."""
+        r = self.defrost_rule or {}
+        pipe, lim = r.get("pipe"), r.get("line_real")
+        return pipe is not None and lim is not None and pipe - lim <= DEFROST_NEAR_K
 
     @callback
     def _control(self, now: float, step: dict | None) -> None:
@@ -352,8 +359,7 @@ class WpoCoordinator:
     def target_settings(self) -> TargetSettings:
         s = self.settings
         return TargetSettings(start_boost=s["start_boost"], soft_below=s["soft_below"], step_down=s["step_down"],
-                              soft_max_min=s["soft_max_min"],
-                              ramp=s["soft_ramp"], minload_margin=s["minload_margin"], t_low=s["target_low"],
+                              minload_margin=s["minload_margin"], t_low=s["target_low"],
                               t_high=s["flow_max"])
 
     def _min_freq(self) -> float | None:
@@ -459,23 +465,16 @@ class WpoCoordinator:
         if self._was_defrost and not dfr_now:
             self._defrost_end = now
         self._was_defrost = dfr_now
-        after_defrost = self._defrost_end is not None and now - self._defrost_end < 600
         if running and not self._was_running:
-            self._start_ts, self._soft_done_min = now, None
-            if after_defrost and not self.settings["soft_after_defrost"]:
-                self._soft_done_min = 0.0                  # restart after a defrost: no soft start
+            self._start_ts = now
         if not running:
-            self._start_ts, self._soft_done_min = None, None
+            self._start_ts = None
         self._was_running = running
         self.check_availability()
         since = (now - self._start_ts) / 60 if self._start_ts else None
         ts = self.target_settings()
         live = Live(outlet=_float(hass, src.get(SRC_OUTLET)), running=running, freq=freq, min_freq=self._min_freq(),
-                    minutes_since_start=since, soft_done_at_min=self._soft_done_min,
                     defrost=self._defrost_state() is not False)        # unknown → leave the target alone
-        if running and self._soft_done_min is None and soft_start_finished(live, ts):
-            self._soft_done_min = since or 0.0
-            live.soft_done_at_min = self._soft_done_min
         step = self.current_step()
         qmn = self._qmin_now(step)
         value, reason = water_target(step, qmn, live, ts)
@@ -485,7 +484,7 @@ class WpoCoordinator:
         self._control(now, step)
         self.target_info = {"outlet": live.outlet, "compressor_freq": freq, "running": running,
                             "minutes_since_start": None if since is None else round(since, 1),
-                            "soft_start_done": self._soft_done_min is not None, "min_freq": live.min_freq,
+                            "min_freq": live.min_freq,
                             "planned_heat_kw": (step or {}).get("q_set"), "planned_flow": (step or {}).get("flow"),
                             "min_heat_kw_now": round(qmn, 2), "defrost": live.defrost}
         self._notify()

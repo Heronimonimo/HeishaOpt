@@ -286,13 +286,10 @@ views:
         title: Water target output (direct mode, soft start)
         entities:
           - sensor.wpo_water_target
-          - switch.wpo_soft_after_defrost
           - number.wpo_start_boost
           - number.wpo_soft_below
           - number.wpo_step_down
           - number.wpo_soft_freq
-          - number.wpo_soft_max_min
-          - number.wpo_soft_ramp
           - number.wpo_minload_margin
           - number.wpo_target_low
       - type: entities
