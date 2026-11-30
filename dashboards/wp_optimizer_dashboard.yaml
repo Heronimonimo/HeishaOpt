@@ -374,7 +374,7 @@ views:
               chart:
                 height: 170
               legend:
-                show: false
+                show: true
                 position: top
                 horizontalAlign: left
               stroke:
@@ -421,6 +421,19 @@ views:
                   legend_value: false
                 type: area
                 opacity: 0.16
+              - entity: sensor.wpo_plan_heat
+                name: Minimum load (plan)
+                unit: kW
+                type: area
+                curve: stepline
+                color: "#eb6834"
+                opacity: 0.35
+                stroke_width: 2
+                data_generator: |
+                  return (entity.attributes.plan || []).map(p => [new Date(p.start).getTime(), p.mode === 'low' ? p.q_set : null]);
+                show:
+                  in_header: false
+                  legend_value: false
               - entity: sensor.wpo_plan_heat
                 name: Max output
                 unit: kW
