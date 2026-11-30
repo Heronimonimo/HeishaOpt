@@ -351,7 +351,8 @@ class WpoCoordinator:
 
     def target_settings(self) -> TargetSettings:
         s = self.settings
-        return TargetSettings(start_boost=s["start_boost"], soft_below=s["soft_below"], soft_max_min=s["soft_max_min"],
+        return TargetSettings(start_boost=s["start_boost"], soft_below=s["soft_below"], step_down=s["step_down"],
+                              soft_max_min=s["soft_max_min"],
                               ramp=s["soft_ramp"], minload_margin=s["minload_margin"], t_low=s["target_low"],
                               t_high=s["flow_max"])
 

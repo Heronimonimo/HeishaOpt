@@ -289,6 +289,7 @@ views:
           - switch.wpo_soft_after_defrost
           - number.wpo_start_boost
           - number.wpo_soft_below
+          - number.wpo_step_down
           - number.wpo_soft_freq
           - number.wpo_soft_max_min
           - number.wpo_soft_ramp

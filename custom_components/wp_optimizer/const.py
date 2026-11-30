@@ -80,6 +80,7 @@ NUMBERS: list[Num] = [
     # water target output (direct mode) with soft start
     Num("start_boost", "Start: target above outlet", 0, 10, 0.5, "K", 5, "mdi:arrow-up-bold"),
     Num("soft_below", "Hold: target below outlet", 0.5, 1.9, 0.1, "K", 1.5, "mdi:arrow-down-bold"),
+    Num("step_down", "Step down: max below the outlet (above the minimum frequency)", 1, 8, 0.5, "K", 3.0, "mdi:arrow-down-bold-box"),
     Num("soft_freq", "Soft start ends at frequency (0 = learned minimum)", 0, 60, 1, "Hz", 0, "mdi:sine-wave"),
     Num("soft_max_min", "Soft start maximum duration", 5, 60, 5, "min", 30, "mdi:timer-sand"),
     Num("soft_ramp", "Target ramp after soft start", 0.1, 5, 0.1, "K/min", 0.5, "mdi:stairs-up"),
