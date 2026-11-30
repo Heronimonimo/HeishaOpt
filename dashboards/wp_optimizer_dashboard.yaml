@@ -6,6 +6,7 @@
 #   sensor.average_indoor_temperature             room temperature (the optimiser's room source)
 #   sensor.panasonic_heat_pump_s0_watt_1          heat pump electricity (W), e.g. a HeishaMon S0 meter
 #   sensor.nordpool_kwh_nl_eur_3_10_0              electricity price (the optimiser's price source)
+#   sensor.nordpool_kwh_nl_eur_3_10_0              electricity price (the optimiser's price source)
 # switch.wpo_use_alt and the learned 'Model …' numbers may be disabled or missing on your install;
 # the dashboard still works without them.
 title: Heat pump optimiser
@@ -107,7 +108,7 @@ views:
               columns: full
             header:
               show: true
-              title: Electricity price (€/kWh)
+              title: Electricity price, all-in (€/kWh)
               show_states: false
             graph_span: 30h
             span:
@@ -143,15 +144,17 @@ views:
                   tickAmount: 4
             series:
               - entity: sensor.nordpool_kwh_nl_eur_3_10_0
-                name: Price
+                name: Price (all-in)
                 color: "#8d8c86"
                 stroke_width: 2
-                group_by:
-                  func: avg
-                  duration: 15min
                 show:
                   in_header: false
                   legend_value: false
+                transform: |
+                  const n = (e, d) => { const s = hass.states[e]; const v = s ? parseFloat(s.state) : NaN; return isNaN(v) ? d : v; };
+                  if (hass.states['switch.wpo_price_incl'] && hass.states['switch.wpo_price_incl'].state === 'on') return x;
+                  return (x + n('number.wpo_markup', 0) + n('number.wpo_energy_tax', 0)) * (1 + n('number.wpo_vat', 0) / 100);
+                curve: stepline
               - entity: sensor.wpo_plan_heat
                 name: Price (plan)
                 unit: €/kWh
