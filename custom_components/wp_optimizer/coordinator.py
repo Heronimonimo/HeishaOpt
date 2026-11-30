@@ -71,6 +71,8 @@ class WpoCoordinator:
         self._replan_timer: Callable[[], None] | None = None
         self._last_plan = 0.0
         self._last_fit_day: str | None = None
+        self._price_end: float | None = None           # end of the price list seen (fit when it grows)
+        self._fit_due = False
         self.table_key: str | None = None
         self.table_reason = "not resolved yet"
         self._start_ts: float | None = None
@@ -543,7 +545,8 @@ class WpoCoordinator:
                 "history": self.defrost_hist.to_dict(), "hourly": self.defrost_hourly,
                 "frost": self.frost.to_dict(), "frost_history": self.frost_hist.to_dict(),
                 "capacity": self.capacity, "reading_offset": self.reading_offset.to_dict(),
-                "bias": {"kw": self.observer.bias_kw, "history": self.observer.history, "ts": _time.time()}}
+                "bias": {"kw": self.observer.bias_kw, "history": self.observer.history, "ts": _time.time()},
+                "price_end": self._price_end}
 
     def update_defrost_model(self) -> None:
         """Replayed history + live events (exact) combined with the long hourly history."""
@@ -580,6 +583,7 @@ class WpoCoordinator:
         self.dt_offset.hours = float(data.get("dt_offset_hours", 0.0))
         self.capacity = data.get("capacity")
         self.reading_offset = ReadingOffset(data.get("reading_offset"))
+        self._price_end = data.get("price_end")
         bias = data.get("bias") or {}
         if bias and _time.time() - float(bias.get("ts", 0)) < 12 * 3600:   # a restart keeps the correction
             self.observer.bias_kw = float(bias.get("kw", 0.0))
@@ -593,7 +597,7 @@ class WpoCoordinator:
         local = dt_util.now()
         ft: dtime = self.settings["fit_time"]
         today = local.date().isoformat()
-        if (WEEKDAYS[local.weekday()] == self.settings["fit_day"] and local.time() >= ft
+        if (self.settings["fit_day"] != "prices" and WEEKDAYS[local.weekday()] == self.settings["fit_day"] and local.time() >= ft
                 and self._last_fit_day != today):
             self._last_fit_day = today
             await self.async_fit(apply=None)
@@ -616,6 +620,18 @@ class WpoCoordinator:
                 _LOGGER.exception("Replan failed")
                 self.plan_message = f"error: {err}"
             self.update_target()
+        if self._fit_due:                              # new prices: fit (and apply, if switched on), then replan
+            self._fit_due = False
+            await self.async_fit(apply=None)
+
+    def _new_prices(self, prices: list) -> None:
+        """Fit day 'prices': a fit is due when the price list reaches 3 h or more further than before
+        (the next day's prices published). The first list seen after a restart only sets the mark."""
+        end = max((e if e is not None else s) for s, e, _ in prices)
+        if self._price_end is not None and end > self._price_end + 3 * 3600 and self.settings["fit_day"] == "prices":
+            self._fit_due = True
+            _LOGGER.info("New prices up to %s: fit due", dt_util.utc_from_timestamp(end))
+        self._price_end = end if self._price_end is None else max(self._price_end, end)
 
     async def _replan(self) -> None:
         src, hass = self.sources, self.hass
@@ -662,6 +678,7 @@ class WpoCoordinator:
         if not prices:
             self.plan_message = f"no price list found in the attributes of {src[SRC_PRICE]}"
             return
+        self._new_prices(prices)
         steps = build_steps(now, self.settings, prices, fc, current, tz, PERIODS)
         if len(steps) < 4:
             self.plan_message = f"only {len(steps)} steps with a known price"

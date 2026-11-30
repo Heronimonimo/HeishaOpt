@@ -135,7 +135,7 @@ SELECTS = {  # key: (name, options, default, icon)
     "cop_source": ("COP source (table: service manual × learned low-load factor)", ["model", "table"], "model", "mdi:chart-scatter-plot"),
     "heat_source": ("Heat measurement for the fit", ["auto", "heishamon", "net"], "auto", "mdi:water-thermometer"),
     "start_profile": ("Start-up profile", ["learned", "linear", "off"], "learned", "mdi:chart-line-variant"),
-    "fit_day": ("Fit weekday", ["mon", "tue", "wed", "thu", "fri", "sat", "sun"], "sun", "mdi:calendar-week"),
+    "fit_day": ("Fit day (prices: daily, when new prices arrive)", ["prices", "mon", "tue", "wed", "thu", "fri", "sat", "sun"], "sun", "mdi:calendar-week"),
 }
 SWITCHES = {  # key: (name, default, icon)
     "price_incl": ("Price already includes tax and VAT", False, "mdi:cash-check"),
