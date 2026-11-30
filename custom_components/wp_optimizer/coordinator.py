@@ -237,6 +237,15 @@ class WpoCoordinator:
             out.pop()                                  # trailing steps already at steady state
         return [(round(h, 3), round(e, 3)) for h, e in out]
 
+    @callback
+    def _on_room(self, event) -> None:
+        """The room sensor came back (e.g. Node-RED reconnecting after a restart): replan at once."""
+        new = event.data.get("new_state")
+        if new is None or new.state in ("unknown", "unavailable"):
+            return
+        if self.plan is None or "room temperature unavailable" in (self.plan_message or ""):
+            self.hass.async_create_task(self.async_replan())
+
     def defrost_now(self) -> bool:
         """The defrost advice says: now (the deice rule at the real temperature, or the planned moment)."""
         if (self.defrost_rule or {}).get("defrosting"):
@@ -507,6 +516,8 @@ class WpoCoordinator:
         ids = [i for i in ids if i]
         if ids:
             self._unsubs.append(async_track_state_change_event(self.hass, ids, self.update_target))
+        if self.sources.get(SRC_ROOM):                   # replan as soon as the room temperature is back
+            self._unsubs.append(async_track_state_change_event(self.hass, [self.sources[SRC_ROOM]], self._on_room))
         self._unsubs.append(async_track_time_interval(self.hass, self._tick, TICK))
         self._unsubs.append(self.hass.bus.async_listen("call_service", self._on_call_service))
         self._unsubs.append(async_call_later(self.hass, 60, self._first))

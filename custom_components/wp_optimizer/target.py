@@ -83,6 +83,12 @@ def water_target(step: dict | None, qmin_now: float, live: Live, s: TargetSettin
     if live.soft_done_at_min is None:
         return hold, "soft start: holding until minimum frequency"
     want = flow if flow is not None else live.outlet
+    above = live.freq is not None and live.min_freq is not None and live.freq > live.min_freq + s.freq_tol
+    if above:                                          # modulating above the minimum: straight to the plan
+        t = _clamp(want, s)
+        if t < hold:                                   # stepping down: never 2 K below the outlet (it would stop)
+            return hold, f"planned flow {round(want, 1)}, held just below the outlet"
+        return t, "planned flow (above minimum frequency)"
     since = max(0.0, (live.minutes_since_start or 0.0) - live.soft_done_at_min)
     ramped = hold + s.ramp * since
     if ramped < want:
