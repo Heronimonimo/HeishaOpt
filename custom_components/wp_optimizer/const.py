@@ -61,8 +61,6 @@ NUMBERS: list[Num] = [
     Num("comfort_band", "Comfort band (width around the target)", 0.2, 4, 0.1, "K", 1.0, "mdi:arrow-expand-vertical"),
     # comfort cost
     Num("comfort_cost", "Comfort cost below target (linear)", 0, 5, 0.05, "€/K·d", 0.5, "mdi:scale-balance"),
-    Num("w_below", "Comfort weight below target (quadratic)", 0, 1, 0.005, "€/K²·h", 0.08, "mdi:scale-balance"),
-    Num("w_above", "Comfort weight above target (quadratic)", 0, 1, 0.005, "€/K²·h", 0.03, "mdi:scale-balance"),
     Num("below_min_penalty", "Penalty outside min/max", 0.5, 50, 0.5, "€/K·h", 5, "mdi:alert-octagon"),
     Num("margin", "Planning margin above min", 0, 1, 0.05, "K", 0.2, "mdi:shield-outline"),
     Num("terminal_below", "End of horizon allowed below target", 0, 2, 0.1, "K", 0.0, "mdi:flag-checkered"),
@@ -117,6 +115,18 @@ NUMBERS: list[Num] = [
     Num("p_qmin_out", "Model min heat output change per K outdoor", -0.5, 0.5, 0.001, "kW/K", _p.qmin_out, "mdi:fire"),
 ]
 NUM_BY_KEY = {n.key: n for n in NUMBERS}
+# Expert settings: hidden by default (Settings → Entities shows them; they still work and are restored).
+# Learned model parameters (p_*) are hidden too: the fit sets them.
+EXPERT = {"horizon_h", "replan_min", "plan_stale_min", "below_min_penalty", "margin", "terminal_below", "flow_min",
+          "min_on", "min_off", "start_penalty", "levels", "start_ramp_min", "start_boost", "soft_below", "step_down",
+          "soft_freq", "minload_margin", "target_low", "bias_gain", "bias_max", "bias_window_min", "fit_days",
+          "fit_max_rmse", "step_min", "hp_model", "cop_source", "heat_source", "lowload"}
+
+
+def is_expert(key: str) -> bool:
+    return key in EXPERT or key.startswith("p_")
+
+
 FITTED_KEYS = ["heat_loss", "heat_loss_wind", "thermal_mass", "sun_gain", "sun_gain_slow", "internal_gain",
                "cop_k", "cop_defrost", "cop_m", "cop_part", "hz_kw0", "hz_kw1", "emitter_u", "qmin", "qmin_out"]
 FIT_UNITS = {k: NUM_BY_KEY[f"p_{k}"].unit for k in FITTED_KEYS}
@@ -130,17 +140,14 @@ TIMES = {  # key: (name, default "HH:MM")
 SELECTS = {  # key: (name, options, default, icon)
     "mode": ("Mode (shadow: advice and what it would send; on: steers the heat pump)", ["off", "shadow", "on"], "shadow", "mdi:state-machine"),
     "step_min": ("Step size", ["15", "30", "60"], "15", "mdi:timer-outline"),
-    "shape": ("Comfort penalty", ["linear", "quadratic", "none"], "linear", "mdi:chart-bell-curve"),
     "hp_model": ("Heat pump model (capacity table)", ["auto", "none", *sorted(TABLES)], "auto", "mdi:heat-pump"),
     "cop_source": ("COP source (table: service manual × learned low-load factor)", ["model", "table"], "model", "mdi:chart-scatter-plot"),
     "heat_source": ("Heat measurement for the fit", ["auto", "heishamon", "net"], "auto", "mdi:water-thermometer"),
-    "start_profile": ("Start-up profile", ["learned", "linear", "off"], "learned", "mdi:chart-line-variant"),
     "fit_day": ("Fit day (prices: daily, when new prices arrive)", ["prices", "mon", "tue", "wed", "thu", "fri", "sat", "sun"], "sun", "mdi:calendar-week"),
 }
 SWITCHES = {  # key: (name, default, icon)
     "price_incl": ("Price already includes tax and VAT", False, "mdi:cash-check"),
     "fit_auto_apply": ("Apply fit automatically", False, "mdi:auto-fix"),
-    "defrost_model": ("Defrost model in the plan (load-dependent)", True, "mdi:snowflake-melt"),
     "lowload": ("Low-load mode (minimum frequency, soft-start target)", True, "mdi:leaf"),
     "control_target": ("Steer the water target (mode on)", True, "mdi:thermometer-water"),
     "use_alt": ("Use the alternative outdoor sensor (wired to the heat pump, see README)", False, "mdi:thermometer-chevron-down"),

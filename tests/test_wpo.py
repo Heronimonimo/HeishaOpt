@@ -48,8 +48,8 @@ for i in range(36 * 4):
     price = 0.22 + (0.10 if 17 <= hod < 21 else 0) - (0.08 if 2 <= hod < 5 else 0) + 0.02 * math.sin(i)
     steps.append(opt.Step(ts=i * 900, dt_h=0.25, price=price, t_out=3.0, wind=15, irr=0,
                           tmin=20.0, target=20.5, tmax=21.5))
-for shape in ["linear", "quadratic", "none"]:
-    s = opt.Settings(shape=shape)
+for shape in ["linear"]:
+    s = opt.Settings()
     t1 = time.time()
     plan = opt.optimise(fp, s, steps, 20.5, False)
     dt = time.time() - t1

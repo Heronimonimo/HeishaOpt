@@ -44,10 +44,7 @@ def _calm(p: Params, steps: list, qs: list[float]) -> list[float]:
 
 @dataclass
 class Settings:
-    shape: str = "linear"            # linear | quadratic | none
     comfort_cost: float = 0.5        # €/K·day below target (linear)
-    w_below: float = 0.08            # €/K²h (quadratic)
-    w_above: float = 0.03            # €/K²h (quadratic)
     below_min_penalty: float = 5.0   # €/K·h below T_min + margin, and above T_max
     margin: float = 0.2              # K
     terminal_below: float = 0.0      # K below reference allowed at horizon end
@@ -98,12 +95,7 @@ class Plan:
 def _comfort(s: Settings, st: Step, t: float, q: float) -> float:
     dt = st.dt_h
     below = max(0.0, st.target - t)
-    c = 0.0
-    if s.shape == "linear":
-        c = s.comfort_cost / 24.0 * below * dt
-    elif s.shape == "quadratic":
-        above = max(0.0, t - st.target)
-        c = (s.w_below * below * below + s.w_above * above * above) * dt
+    c = s.comfort_cost / 24.0 * below * dt
     c += s.below_min_penalty * (max(0.0, st.tmin + s.margin - t) + max(0.0, t - st.tmax)) * dt
     return c + TIE_BREAK * q * dt
 
@@ -207,7 +199,7 @@ def optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool) ->
         return V[i] * (1 - f) + V[i + 1] * f
 
     last = steps[-1]
-    ref_end = (last.target if s.shape != "none" else last.tmin + s.margin) - s.terminal_below
+    ref_end = last.target - s.terminal_below
     V = [[s.below_min_penalty * max(0.0, ref_end - t) * TERMINAL_HOURS for t in grid] for _ in range(M)]
     Vs = [None] * (len(steps) + 1)
     Vs[len(steps)] = V

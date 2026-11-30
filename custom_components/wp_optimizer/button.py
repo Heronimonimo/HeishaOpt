@@ -16,7 +16,7 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
 
 
 async def _apply(c) -> None:
-    if c.apply_fit(replan=False):
+    if c.apply_fit():
         await c.async_replan()
 
 

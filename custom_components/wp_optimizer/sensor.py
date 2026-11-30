@@ -7,6 +7,7 @@ import time as _time
 from typing import Any, Callable
 
 from homeassistant.components.sensor import SensorEntity, SensorStateClass
+from homeassistant.const import EntityCategory
 
 from . import hp_tables
 from .const import FIT_UNITS, FITTED_KEYS, NUM_BY_KEY
@@ -197,11 +198,14 @@ def _table_attrs(c) -> dict:
 
 def _param_sensor(coord, k: str) -> WpoSensor:
     n = NUM_BY_KEY[f"p_{k}"]
-    return WpoSensor(
+    s = WpoSensor(
         coord, f"fit_{k}", f"Fitted {n.name.removeprefix('Model ')}",
         lambda c, k=k: _r(c.fit.params.get(k), 5) if c.fit else None, FIT_UNITS[k], "mdi:chart-bell-curve-cumulative",
         lambda c, k=k: {"stderr": _r(c.fit.stderr.get(k), 5) if c.fit else None,
                         "in_use": c.settings.get(f"p_{k}")})
+    s._attr_entity_registry_enabled_default = False    # the same values are in sensor.wpo_fit_status
+    s._attr_entity_category = EntityCategory.DIAGNOSTIC
+    return s
 
 
 async def async_setup_entry(hass, entry, async_add_entities) -> None:

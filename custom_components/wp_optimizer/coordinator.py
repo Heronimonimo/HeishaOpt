@@ -218,10 +218,7 @@ class WpoCoordinator:
 
     def build_ramp(self, step: int) -> list[tuple[float, float]]:
         """(heat, electricity) fraction of steady state per plan step after a compressor start."""
-        mode = self.settings["start_profile"]
-        if mode == "off":
-            return []
-        prof = self.fit.start_profile if mode == "learned" and self.fit and self.fit.start_profile else None
+        prof = self.fit.start_profile if self.fit and self.fit.start_profile else None   # else linear
         out: list[tuple[float, float]] = []
         if prof:
             per = max(1, step // 5)
@@ -355,8 +352,7 @@ class WpoCoordinator:
 
     def opt_settings(self) -> Settings:
         s, step = self.settings, int(self.settings["step_min"])
-        return Settings(shape=s["shape"], comfort_cost=s["comfort_cost"], w_below=s["w_below"],
-                        w_above=s["w_above"], below_min_penalty=s["below_min_penalty"], margin=s["margin"],
+        return Settings(comfort_cost=s["comfort_cost"], below_min_penalty=s["below_min_penalty"], margin=s["margin"],
                         terminal_below=s["terminal_below"], flow_min=s["flow_min"], flow_max=s["flow_max"],
                         min_on_steps=max(1, math.ceil(s["min_on"] / step)),
                         min_off_steps=max(1, math.ceil(s["min_off"] / step)),
@@ -366,7 +362,7 @@ class WpoCoordinator:
                         alt_above_kw=s["alt_above_kw"] if self._cap_in_use and self.sources.get(SRC_ALT) else None,
                         cop_from_table=s["cop_source"] == "table",
                         ramp=self.build_ramp(step), lowload=bool(s["lowload"]),
-                        defrost=self.defrost_model if s["defrost_model"] else None)
+                        defrost=self.defrost_model)
 
     def target_settings(self) -> TargetSettings:
         s = self.settings
@@ -769,13 +765,13 @@ class WpoCoordinator:
             apply = bool(self.settings["fit_auto_apply"])
         good = fit.ok and math.isfinite(fit.house_rmse_24h) and fit.house_rmse_24h <= self.settings["fit_max_rmse"]
         if apply and good:
-            self.apply_fit(replan=False)
+            self.apply_fit()
         self._notify()
         if apply and good:
             await self.async_replan()
 
     @callback
-    def apply_fit(self, replan: bool = True) -> bool:
+    def apply_fit(self) -> bool:
         if not self.fit or not self.fit.ok:
             return False
         self.observer.reset()
@@ -795,7 +791,5 @@ class WpoCoordinator:
             self.capacity = {k: self.fit.capacity[k] for k in ("levels", "slope", "hours", "steps", "steps_source")
                              if k in self.fit.capacity}
             self._store.async_delay_save(self._stored, 5)
-        if replan:
-            self.set_setting("mode", self.settings["mode"])     # debounced replan
         self._notify()
         return True

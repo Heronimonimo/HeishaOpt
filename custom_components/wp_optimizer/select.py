@@ -1,4 +1,4 @@
-"""Choice settings (mode, step size, comfort penalty shape, fit weekday)."""
+"""Choice settings (mode, step size, model, COP and heat sources, fit day)."""
 from __future__ import annotations
 
 from homeassistant.components.select import SelectEntity
