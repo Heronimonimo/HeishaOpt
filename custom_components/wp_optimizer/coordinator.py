@@ -105,6 +105,7 @@ class WpoCoordinator:
         self._was_live = False
         self._below_since: float | None = None
         self.net_heat: float | None = None
+        self.cop_now: float | None = None              # measured: net heat / electricity (space heating only)
         self.dt_offset = DeltaTOffset()
         self._force_call_ts: float | None = None
         self._meters: dict[str, EnergyRate] = {}
@@ -459,6 +460,8 @@ class WpoCoordinator:
         self.reading_offset.sample(now, reading, real, alt_state)
         self.net_heat = None if total is None else (0.0 if self.dhw_now else total)   # heat into the house
         elec = self._kw(SRC_ELEC)
+        self.cop_now = (round(min(10.0, total / elec), 2) if total is not None and elec is not None and elec > 0.15
+                        and total >= 0 and not self.dhw_now else None)
         q_live = total if total is not None else heat
         pipe = _float(hass, src.get(SRC_PIPE))
         t_frost = t_out_now if t_out_now is not None else _float(hass, src.get(SRC_OUTDOOR))   # the defrost rule follows the real temperature

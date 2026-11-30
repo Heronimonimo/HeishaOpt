@@ -229,6 +229,7 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
                   lambda c: {"hot_water_now": c.dhw_now, "sensor_offset_k": round(c.dt_offset.offset, 3),
                              "offset_learned_hours": round(c.dt_offset.hours, 1),
                              "offset_applied": c.dt_offset.hours >= 0.5}),
+        WpoSensor(c, "cop_now", "COP now (measured)", lambda c: c.cop_now, None, "mdi:speedometer"),
         WpoDefrostSensor(c, "defrost_model", "Defrost model",
                   lambda c: (c.defrost_model or {}).get("source", "not enough data"), None,
                   "mdi:snowflake-melt", lambda c: {"model": c.defrost_model, "events_recorded": len(c.defrost.events),

@@ -1,6 +1,6 @@
 # Heat pump optimiser dashboard (sections view). Needs apexcharts-card (HACS → Frontend).
 # Settings → Dashboards → Add dashboard → 'New dashboard from scratch' → ⋮ → Raw configuration editor → paste.
-# Top: what happens now and next, then seven stacked charts (price, outdoor, sun, wind, heat, electricity, room) with 6 h of measurements next to the 24 h plan.
+# Top: what happens now and next, then stacked charts (price, outdoor, sun, wind, heat, electricity, COP, compressor, room) with 6 h of measurements next to the 24 h plan.
 # Below: costs & savings, what the heat pump does, settings, fine-tuning, and (at the bottom) what it learned.
 # Replace these house-specific sensors with your own:
 #   sensor.average_indoor_temperature             room temperature (the optimiser's room source)
@@ -512,6 +512,131 @@ views:
                   legend_value: false
                 type: area
                 opacity: 0.16
+          - type: custom:apexcharts-card
+            grid_options:
+              columns: full
+            header:
+              show: true
+              title: COP (heat ÷ electricity)
+              show_states: false
+            graph_span: 30h
+            span:
+              start: hour
+              offset: "-6h"
+            now:
+              show: true
+              label: now
+            apex_config:
+              chart:
+                height: 140
+              legend:
+                show: false
+                position: top
+                horizontalAlign: left
+              stroke:
+                lineCap: round
+              grid:
+                strokeDashArray: 0
+                borderColor: rgba(128,128,128,0.18)
+              xaxis:
+                labels:
+                  datetimeFormatter:
+                    hour: HH:mm
+              tooltip:
+                x:
+                  format: ddd HH:mm
+            yaxis:
+              - min: 0
+                max: "~7"
+                decimals: 1
+                apex_config:
+                  tickAmount: 4
+            series:
+              - entity: sensor.wpo_cop_now
+                name: COP (measured)
+                color: "#8d8c86"
+                stroke_width: 2
+                group_by:
+                  func: avg
+                  duration: 15min
+                show:
+                  in_header: false
+                  legend_value: false
+                extend_to: now
+              - entity: sensor.wpo_plan_heat
+                name: COP (expected)
+                unit: ""
+                curve: stepline
+                color: "#2a78d6"
+                stroke_width: 2
+                data_generator: |
+                  return (entity.attributes.plan || []).filter(p => p.cop != null).map(p => [new Date(p.start).getTime(), p.cop]);
+                show:
+                  in_header: false
+                  legend_value: false
+          - type: custom:apexcharts-card
+            grid_options:
+              columns: full
+            header:
+              show: true
+              title: Compressor frequency (Hz)
+              show_states: false
+            graph_span: 30h
+            span:
+              start: hour
+              offset: "-6h"
+            now:
+              show: true
+              label: now
+            apex_config:
+              chart:
+                height: 140
+              legend:
+                show: false
+                position: top
+                horizontalAlign: left
+              stroke:
+                lineCap: round
+              grid:
+                strokeDashArray: 0
+                borderColor: rgba(128,128,128,0.18)
+              xaxis:
+                labels:
+                  datetimeFormatter:
+                    hour: HH:mm
+              tooltip:
+                x:
+                  format: ddd HH:mm
+            yaxis:
+              - min: 0
+                max: "~60"
+                decimals: 0
+                apex_config:
+                  tickAmount: 3
+            series:
+              - entity: sensor.panasonic_heat_pump_main_compressor_freq
+                name: Compressor (measured)
+                color: "#8d8c86"
+                stroke_width: 2
+                group_by:
+                  func: avg
+                  duration: 15min
+                show:
+                  in_header: false
+                  legend_value: false
+                unit: Hz
+                extend_to: now
+              - entity: sensor.wpo_plan_heat
+                name: Compressor (plan estimate)
+                unit: Hz
+                curve: stepline
+                color: "#2a78d6"
+                stroke_width: 2
+                data_generator: |
+                  return (entity.attributes.plan || []).filter(p => p.hz != null).map(p => [new Date(p.start).getTime(), p.hz]);
+                show:
+                  in_header: false
+                  legend_value: false
           - type: custom:apexcharts-card
             grid_options:
               columns: full
