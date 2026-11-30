@@ -28,7 +28,7 @@ cases = [
     ("above min, plan lower", {"q_set": 3.0, "flow": 30.0}, L(running=True, freq=40, outlet=34.0), (31, "stepping down to planned flow")),
     ("above min, plan a bit lower", {"q_set": 3.0, "flow": 32.4}, L(running=True, freq=40, outlet=34.0), (32, "stepping down to planned flow")),
     # at the minimum frequency a lower plan: not more than the hold below the outlet (else it stops)
-    # just above the minimum (22 Hz, min 18 + 5): no deeper step, the hold (30 Nov 06:50 stop)
+    # just above the minimum (22 Hz, min 18 + 5): no deeper step, the hold (a stop seen in practice)
     ("near min, min load", minload, L(running=True, freq=22, outlet=35.25), (34, "minimum load")),
     ("at min, plan lower", {"q_set": 3.0, "flow": 30.0}, L(running=True, freq=19, outlet=34.0), (33, "at minimum frequency")),
 ]
@@ -44,7 +44,7 @@ for sb in (0.5, 1.0, 1.5, 1.9):
         o = 22 + i / 37.0
         h = T._hold(o, T.TargetSettings(soft_below=sb))
         assert 0 < o - h < 2, (sb, o, h)
-# jitter (30 Nov): outlet 32.5↔33 at the minimum load kept 31↔32 flipping; now the current target stays
+# jitter: outlet 32.5↔33 at the minimum load kept 31↔32 flipping; now the current target stays
 ml = {"q_set": 2.1, "flow": 26.0, "mode": "low"}
 seq = [T.water_target(ml, 2.0, L(running=True, freq=19, min_freq=19.0, outlet=o, current=32.0), s)[0] for o in (33.0, 32.5, 33.0, 32.5, 33.25)]
 assert seq == [32] * 5, seq

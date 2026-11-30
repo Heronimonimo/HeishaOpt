@@ -3,7 +3,7 @@
 Ice on the coil lowers the COP. The ice is tracked as a fraction: 0 right after a defrost and 1 when
 the deice rule triggers, so it grows by dt / interval while heating (the interval between natural
 defrosts comes from the frost model: short in wet cold, long in mild weather). The COP loss at full
-ice is  loss_per_h · REF_INTERVAL_H : on the house this was built on the COP fell by about 0.09 per hour
+ice is  loss_per_h · REF_INTERVAL_H : on a 5 kW monobloc the COP fell by about 0.09 per hour
 since a defrost, measured where defrosts came about every 1.5 h. The plan's COP model already holds
 the *average* effect, so a step's COP is shifted by  L · (0.5 − ice).  A defrost costs its own
 electricity plus the heat it takes from the circuit, made again at the step's COP.

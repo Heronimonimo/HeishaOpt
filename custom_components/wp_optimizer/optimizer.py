@@ -26,7 +26,7 @@ CALM_EUR = 0.005     # ... when that costs at most this much more over the horiz
 
 def _calm(p: Params, steps: list, qs: list[float]) -> list[float]:
     """The heat per step averaged over blocks of equal-ish price. With fixed heat levels the plan
-    alternates between neighbouring levels to deliver an average in between (30 Nov: 2.74/3.19/3.64 kW,
+    alternates between neighbouring levels to deliver an average in between (e.g. 2.74/3.19/3.64 kW,
     a new water target every 15 min); a steady in-between output delivers the same heat."""
     out, i = list(qs), 0
     while i < len(qs):

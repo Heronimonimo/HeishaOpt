@@ -205,8 +205,8 @@ class ReadingOffset:
 class AltState:
     """The alternative outdoor sensor's actual state, judged from the heat pump's outdoor reading
     against the real outdoor temperature: with it on the reading is ~4.5 K lower, off ~1 K higher.
-    HeishaMon's reported state can stick (30 Nov 2026: 'on' for two days after a HeishaMon reboot,
-    while the reading showed every switch, and our own 'off' command, taking effect). With the
+    HeishaMon's reported state can stick (seen: 'on' for two days after a HeishaMon reboot, while
+    the reading showed every switch taking effect). With the
     reading or the real temperature missing the reported state is used. Hysteresis around the
     midpoint of the learned offsets keeps rounding (the reading is whole degrees) from flapping."""
 

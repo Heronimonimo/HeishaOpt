@@ -8,11 +8,11 @@
   "dependencies": [
     "recorder"
   ],
-  "documentation": "https://github.com/Heronimonimo/ha-wp-optimizer",
+  "documentation": "https://github.com/Heronimonimo/HeishaOpt",
   "integration_type": "service",
   "iot_class": "calculated",
-  "issue_tracker": "https://github.com/Heronimonimo/ha-wp-optimizer/issues",
+  "issue_tracker": "https://github.com/Heronimonimo/HeishaOpt/issues",
   "requirements": [],
   "single_config_entry": true,
-  "version": "0.15.5"
+  "version": "0.16.0"
 }

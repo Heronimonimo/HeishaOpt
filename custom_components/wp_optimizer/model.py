@@ -109,11 +109,9 @@ def cop_carnot(t_flow: float, t_out: float) -> float:
 
 
 def defrost_zone(t_out: float) -> float:
-    """Frost penalty weight: 1 at and below +1 °C, fading to 0 at +7 °C.
-
-    It used to fall back to 0 below −5 °C as well (fewer defrosts in dry cold air), but that made
-    the COP model rise again as it got colder. Measured COP keeps falling below 0 °C, also
-    outside defrost hours (frost on the coil, higher compressor speed)."""
+    """Frost penalty weight: 1 at and below +1 °C, fading to 0 at +7 °C. It stays 1 in hard frost:
+    measured COP keeps falling below 0 °C, also outside defrost hours (frost on the coil, higher
+    compressor speed)."""
     return max(0.0, min(1.0, 1.0 - (t_out - 1.0) / 6.0))
 
 

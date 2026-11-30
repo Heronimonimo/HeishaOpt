@@ -60,7 +60,7 @@ c._below_since = None
 rule(50 * 60, lim + 0.5, 3.0); assert not c.defrost_rule["due"] and c._below_since is None   # above the line
 # with a lowered reading (−4.5 K) the heat pump's own line would be lower: the real temperature decides here
 assert F.line(3.0 - 4.5) < lim
-# a planned early defrost needs ice on the coil: the pipe near the line (30 Nov: pipe −2, line −6.2 → no)
+# a planned early defrost needs ice on the coil: the pipe near the line (pipe −2, line −6.2 → no)
 ice = lambda pipe, lim: C.WpoCoordinator.ice_seen(types.SimpleNamespace(defrost_rule={"pipe": pipe, "line_real": lim}))
 assert not ice(-2.0, -6.2) and ice(-4.5, -6.2) and not ice(None, -6.2)
 print("defrost plan tests ok")

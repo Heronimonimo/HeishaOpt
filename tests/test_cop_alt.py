@@ -46,7 +46,7 @@ assert M.fit_cop_table(rows[:10], T) is None
 off = {"off": 1.0, "on": -4.5}
 a = CAP.AltState()
 assert a.update(-2.0, 3.0, off, "on") == "on"            # −5: on
-assert a.update(3.0, 3.0, off, "on") == "off"            # 0 while HeishaMon still says on: off (30 Nov)
+assert a.update(3.0, 3.0, off, "on") == "off"            # 0 while HeishaMon still says on: off
 assert a.update(1.0, 3.0, off, "on") == "off"            # −2: inside the band, stays off
 assert a.update(-1.0, 3.0, off, "off") == "on"           # −4: on
 assert a.update(None, 3.0, off, "off") == "off" and a.source.startswith("reported")

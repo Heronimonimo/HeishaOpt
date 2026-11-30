@@ -56,7 +56,7 @@ def _hold(outlet: float, s: TargetSettings, current: float | None = None) -> int
     """Whole-degree target just below the outlet: rounded up so the gap never exceeds
     soft_below (< 2 K, else the compressor stops), and always strictly below the outlet.
     The current target is kept while it is below the outlet and at most HOLD_KEEP (or soft_below)
-    below it: outlet jitter of 0.25 K no longer flips the target (30 Nov 11:26: 31↔32)."""
+    below it: outlet jitter of 0.25 K no longer flips the target."""
     if current is not None and current == int(current) and s.t_low <= current <= s.t_high \
             and 0 < outlet - current <= max(s.soft_below, HOLD_KEEP):
         return int(current)
@@ -84,9 +84,9 @@ def water_target(step: dict | None, qmin_now: float, live: Live, s: TargetSettin
     low = step.get("mode") == "low" or (step.get("mode") is None and q <= qmin_now + s.minload_margin)
     want = flow if flow is not None else live.outlet
     # a deeper target than the hold only well above the minimum: near it the heat pump cannot follow
-    # and stops after 3 min more than 2 K below the outlet (30 Nov 06:50: 33 at outlet 35.25, 22 Hz)
+    # and stops after 3 min more than 2 K below the outlet (seen: 33 at outlet 35.25, 22 Hz)
     # once stepping down (the current target below the hold) it goes on to 1 Hz lower: a frequency
-    # reading flipping 24↔25 no longer flips the target (30 Nov 11:01: 33↔34)
+    # reading flipping 24↔25 no longer flips the target
     stepping = live.current is not None and live.current < hold
     above = above and live.freq > live.min_freq + s.step_down_hz - (1 if stepping else 0)
     if low:
