@@ -101,7 +101,7 @@ views:
             heading_style: title
             badges: []
           - type: markdown
-            content: "Grey: measured. Blue: the plan. Green: the comfort band (shaded) and the target (line)."
+            content: "Grey: measured. Blue: the plan (dashed price: forecast, not yet published). Green: the comfort band (shaded) and the target (line)."
             text_only: true
           - type: custom:apexcharts-card
             grid_options:
@@ -165,10 +165,25 @@ views:
                 color: "#2a78d6"
                 stroke_width: 2
                 data_generator: |
-                  return (entity.attributes.plan || []).filter(p => p.price != null).map(p => [new Date(p.start).getTime(), p.price]);
+                  return (entity.attributes.plan || []).filter(p => p.price != null && !p.price_est).map(p => [new Date(p.start).getTime(), p.price]);
                 show:
                   in_header: false
                   legend_value: false
+              - entity: sensor.wpo_plan_heat
+                name: Price (forecast)
+                unit: €/kWh
+                curve: stepline
+                color: "#2a78d6"
+                stroke_width: 2
+                data_generator: |
+                  const pl = (entity.attributes.plan || []).filter(p => p.price != null);
+                  const i = pl.findIndex(p => p.price_est);
+                  if (i < 0) return [];
+                  return pl.slice(Math.max(0, i - 1)).map((p, k) => [new Date(p.start).getTime() + (k === 0 && i > 0 ? 899999 : 0), p.price]);
+                show:
+                  in_header: false
+                  legend_value: false
+                stroke_dash: 4
           - type: custom:apexcharts-card
             grid_options:
               columns: full

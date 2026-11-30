@@ -159,7 +159,8 @@ def fill_irr_slow(steps: list, start: float | None) -> float | None:
     return first
 
 
-def build_steps(now: datetime, s: dict, prices, fc, current: tuple, tz: tzinfo, periods: list[str]):
+def build_steps(now: datetime, s: dict, prices, fc, current: tuple, tz: tzinfo, periods: list[str],
+                known_end: float | None = None):
     """Steps from now (floored to the step size) up to the horizon, the last known price, or
     the end of the hourly forecast, whichever comes first. Past the forecast the weather would
     have to be invented (holding the last hour puts midday sun into the night), so the plan stops
@@ -181,6 +182,7 @@ def build_steps(now: datetime, s: dict, prices, fc, current: tuple, tz: tzinfo, 
             break
         lo, tg, hi = band_at(datetime.fromtimestamp(t + step_s, tz), s, periods)
         steps.append(Step(ts=t, dt_h=step_s / 3600, price=effective_price(p, s), t_out=out,
-                          wind=wind or 0.0, irr=max(0.0, irr or 0.0), tmin=lo, target=tg, tmax=hi))
+                          wind=wind or 0.0, irr=max(0.0, irr or 0.0), tmin=lo, target=tg, tmax=hi,
+                          price_est=known_end is not None and t >= known_end))
         t += step_s
     return steps

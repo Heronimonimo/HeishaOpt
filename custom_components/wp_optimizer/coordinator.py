@@ -33,7 +33,7 @@ from .inputs import WIND_TO_KMH, build_steps, fill_irr_slow, parse_forecast, par
 from .model import FitResult, Params, fit_all, smooth_irr
 from .model import qmin_at
 from .observer import BiasObserver
-from . import openmeteo
+from . import openmeteo, pricefc
 from .optimizer import Plan, Settings, optimise, saving_per_k_day
 from .target import Live, TargetSettings, planned_target, water_target
 
@@ -113,6 +113,8 @@ class WpoCoordinator:
         self._meters: dict[str, EnergyRate] = {}
         self._unavailable: dict[str, float] = {}
         self._weather_fallback: str | None = None
+        self._pfc: tuple | None = None                # (fetched ts, hourly price forecast)
+        self._price_note = ""
         self._om: tuple | None = None                 # (fetched ts, forecast, current) from Open-Meteo
         self.dhw_now = False
         from homeassistant.helpers.storage import Store
@@ -654,6 +656,26 @@ class WpoCoordinator:
             _LOGGER.info("New prices up to %s: fit due", dt_util.utc_from_timestamp(end))
         self._price_end = end if self._price_end is None else max(self._price_end, end)
 
+    async def _price_forecast(self) -> list | None:
+        """Hourly price forecast, refreshed every hour; the last one is kept up to a day."""
+        now = _time.time()
+        if self._pfc and now - self._pfc[0] < pricefc.REFRESH_S:
+            return self._pfc[1]
+        import aiohttp
+        from homeassistant.helpers.aiohttp_client import async_get_clientsession
+        try:
+            async with async_get_clientsession(self.hass).get(
+                    pricefc.URL, timeout=aiohttp.ClientTimeout(total=20)) as r:
+                r.raise_for_status()
+                fc = pricefc.parse(await r.json(content_type=None))
+        except Exception as err:  # noqa: BLE001 - plan up to the last known price
+            _LOGGER.warning("Price forecast failed: %s", err)
+            return self._pfc[1] if self._pfc and now - self._pfc[0] < 86400 else None
+        if not fc:
+            return None
+        self._pfc = (now, fc)
+        return fc
+
     async def _open_meteo(self) -> tuple | None:
         """(forecast, current) from Open-Meteo, refreshed every 30 minutes; None when it fails."""
         now = _time.time()
@@ -744,7 +766,14 @@ class WpoCoordinator:
             self.plan_message = f"no price list found in the attributes of {src[SRC_PRICE]}"
             return
         self._new_prices(prices)
-        steps = build_steps(now, self.settings, prices, fc, current, tz, PERIODS)
+        known_end, self._price_note = None, ""
+        if self.settings.get("price_forecast"):
+            pfc = await self._price_forecast()
+            if pfc:
+                prices, known_end, _shift = pricefc.extend(prices, pfc)
+            else:
+                self._price_note = ", price forecast unavailable"
+        steps = build_steps(now, self.settings, prices, fc, current, tz, PERIODS, known_end)
         if len(steps) < 4:
             self.plan_message = f"only {len(steps)} steps with a known price"
             return
@@ -777,7 +806,9 @@ class WpoCoordinator:
         self.plan, self.plan_at = plan, dt_util.utcnow()
         hours = len(steps) * steps[0].dt_h
         self.plan_message = plan.message if not plan.ok else (
-            f"ok, {hours:g} h" + ("" if fc else ", no weather forecast (current values held)"))
+            f"ok, {hours:g} h" + ("" if fc else ", no weather forecast (current values held)") + self._price_note
+            + (f", {sum(st.price_est for st in steps) * steps[0].dt_h:g} h on forecast prices"
+               if any(st.price_est for st in steps) else ""))
         avg_price = sum(st.price for st in steps) / len(steps)
         self.saving_k_day = saving_per_k_day(p, s, steps[0].t_out, steps[0].target, avg_price)
 

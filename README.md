@@ -57,6 +57,7 @@ On the cloudy day there is nothing to store, so it heats more evenly. The sunny 
   - `on`: it steers the heat pump through HeishaMon. The water target goes in direct mode (`SetZ1HeatRequestTemperature`). Each item has its own switch: *Steer the water target*, *Steer the alternative outdoor sensor*, *Steer defrosts*.
 - **Comfort:** set the *Day target* and *Night target*, the times they start, and the *Comfort band*. The plan keeps the room between target − band/2 and target + band/2, and dips below the target only when that saves money.
 - **Forecast:** by default the hourly forecast of the weather entity is used. Set *Forecast source* to `open_meteo` to fetch it from [Open-Meteo](https://open-meteo.com) instead (free, no key): 3 days of hourly temperature to 0.1 °C, wind in km/h and solar radiation. Many weather integrations give only 24 hours, whole degrees or no radiation. If Open-Meteo fails, the weather entity is used again.
+- **Price forecast (NL):** day-ahead prices are published around 13:00, so in the morning the plan reaches only to midnight. Switch on *Plan past the last known price with a price forecast* to continue it with the hourly forecast of [stroomvoorspeller.nl](https://stroomvoorspeller.nl) (shifted to the level of your known prices). Raise *Max planning horizon* (e.g. 36 h) to use it. Estimated prices are dashed on the dashboard and replaced as soon as the real ones arrive.
 - **Prices:** set the *Supplier markup*, *Energy tax* and *VAT*, or switch on *Price already includes tax and VAT*. The defaults are Dutch.
 - **Learning:** the model is fitted at start-up and then weekly, or daily when new prices arrive (*Fit day* = `prices`). With *Apply fit automatically* on, a fit is applied when its 24-hour simulation error is small enough; otherwise press *Apply fitted parameters*. `sensor.wpo_fit_status` shows the result.
 - **Before switching to `on`:** run in `shadow` for a few days and compare the steering log with what your heat pump does. Turn off any other controller of the same values (an automation or Node-RED flow), or they will fight. If someone else changes a value, the integration pauses that item for 2 hours.
@@ -75,7 +76,7 @@ The integration ignores the alternative sensor until you switch on *Use the alte
 
 ## More
 - **[How it works](docs/how-it-works.md):** the house and COP fits, the plan, the water-target rules, capacity and frequency limits, defrost and frost models, and how model errors are handled.
-- **Privacy:** everything runs locally in Home Assistant. Nothing is sent anywhere except the commands to your heat pump, and, only with *Forecast source* `open_meteo`, your home location rounded to 0.1° (about 10 km) to api.open-meteo.com.
+- **Privacy:** everything runs locally in Home Assistant. Nothing is sent anywhere except the commands to your heat pump, and, only with *Forecast source* `open_meteo`, your home location rounded to 0.1° (about 10 km) to api.open-meteo.com. With the price forecast on, the forecast file is downloaded from stroomvoorspeller.nl (nothing is sent).
 - **Tests:** plain scripts, `python3 tests/test_*.py`.
 
 ## License

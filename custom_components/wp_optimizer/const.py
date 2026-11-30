@@ -148,6 +148,7 @@ SELECTS = {  # key: (name, options, default, icon)
 }
 SWITCHES = {  # key: (name, default, icon)
     "price_incl": ("Price already includes tax and VAT", False, "mdi:cash-check"),
+    "price_forecast": ("Plan past the last known price with a price forecast (stroomvoorspeller.nl, NL)", False, "mdi:crystal-ball"),
     "fit_auto_apply": ("Apply fit automatically", False, "mdi:auto-fix"),
     "lowload": ("Low-load mode (minimum frequency, soft-start target)", True, "mdi:leaf"),
     "control_target": ("Steer the water target (mode on)", True, "mdi:thermometer-water"),
