@@ -126,9 +126,11 @@ class ReadingOffset:
 
     DEFAULTS = {"off": 1.0, "on": -5.0}
 
+    LIMITS = {"off": (-1.5, 3.0), "on": (-8.0, -3.0)}   # keeps the two states apart (see AltState)
+
     def __init__(self, data: dict | None = None) -> None:
         d = data or {}
-        self.value = {s: float(d.get(s, self.DEFAULTS[s])) for s in ("off", "on")}
+        self.value = {s: self._clamp(s, float(d.get(s, self.DEFAULTS[s]))) for s in ("off", "on")}
         self.hours = {s: float(d.get(f"{s}_hours", 0.0)) for s in ("off", "on")}
         self._last: float | None = None
 
@@ -143,8 +145,44 @@ class ReadingOffset:
         w = 1 - math.exp(-dt_h / 6.0)
         if self.hours[state] < 0.5:                   # first samples: start from the measurement
             w = max(w, 0.5)
-        self.value[state] += w * ((reading - real) - self.value[state])
+        self.value[state] = self._clamp(state, self.value[state] + w * ((reading - real) - self.value[state]))
         self.hours[state] += dt_h
+
+    def _clamp(self, state: str, v: float) -> float:
+        lo, hi = self.LIMITS[state]
+        return min(hi, max(lo, v))
 
     def to_dict(self) -> dict:
         return {**{s: round(v, 3) for s, v in self.value.items()}, **{f"{s}_hours": round(h, 2) for s, h in self.hours.items()}}
+
+
+class AltState:
+    """The alternative outdoor sensor's actual state, judged from the heat pump's outdoor reading
+    against the real outdoor temperature: with it on the reading is ~4.5 K lower, off ~1 K higher.
+    HeishaMon's reported state can stick (30 Nov 2026: 'on' for two days after a HeishaMon reboot,
+    while the reading showed every switch, and our own 'off' command, taking effect). With the
+    reading or the real temperature missing the reported state is used. Hysteresis around the
+    midpoint of the learned offsets keeps rounding (the reading is whole degrees) from flapping."""
+
+    HYST = 1.0
+
+    def __init__(self) -> None:
+        self.state: str | None = None
+        self.source = "none"
+        self.diff: float | None = None
+
+    def update(self, reading: float | None, real: float | None, offsets: dict, reported: str | None) -> str | None:
+        if not _ok(reading, real):
+            self.state, self.source, self.diff = reported, "reported (no reading)", None
+            return self.state
+        off, on = offsets["off"], offsets["on"]
+        mid = (off + on) / 2
+        d = self.diff = reading - real
+        if d < mid - self.HYST:
+            self.state = "on"
+        elif d > mid + self.HYST:
+            self.state = "off"
+        elif self.state is None:
+            self.state = reported or ("on" if d < mid else "off")
+        self.source = "outdoor reading"
+        return self.state

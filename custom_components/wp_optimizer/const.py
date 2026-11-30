@@ -108,6 +108,9 @@ NUMBERS: list[Num] = [
     Num("p_cop_k", "Model COP Carnot fraction", 0.05, 1, 0.001, None, _p.cop_k, "mdi:heat-pump"),
     Num("p_cop_defrost", "Model COP change below +1 °C (frost zone)", -3, 1, 0.01, None, _p.cop_defrost, "mdi:snowflake-melt"),
     Num("p_cop_m", "Model COP offset", -5, 8, 0.01, None, _p.cop_m, "mdi:heat-pump"),
+    Num("p_cop_part", "Table COP bonus at low compressor speed", 0, 0.5, 0.001, None, _p.cop_part, "mdi:leaf"),
+    Num("p_hz_kw0", "Heat per Hz at 0 °C (compressor speed estimate)", 0.03, 0.5, 0.0001, "kW/Hz", _p.hz_kw0, "mdi:sine-wave"),
+    Num("p_hz_kw1", "Heat per Hz change per K outdoor", -0.05, 0.05, 0.0001, "kW/Hz/K", _p.hz_kw1, "mdi:sine-wave"),
     Num("p_emitter_u", "Model emitter coefficient", 0.01, 5, 0.001, "kW/K^n", _p.emitter_u, "mdi:radiator"),
     Num("p_emitter_n", "Model emitter exponent (set, not fitted)", 0.9, 1.6, 0.01, None, _p.emitter_n, "mdi:radiator"),
     Num("p_qmin", "Model min heat output (0 °C outdoor)", 0.2, 10, 0.01, "kW", _p.qmin, "mdi:fire"),
@@ -115,7 +118,7 @@ NUMBERS: list[Num] = [
 ]
 NUM_BY_KEY = {n.key: n for n in NUMBERS}
 FITTED_KEYS = ["heat_loss", "heat_loss_wind", "thermal_mass", "sun_gain", "sun_gain_slow", "internal_gain",
-               "cop_k", "cop_defrost", "cop_m", "emitter_u", "qmin", "qmin_out"]
+               "cop_k", "cop_defrost", "cop_m", "cop_part", "hz_kw0", "hz_kw1", "emitter_u", "qmin", "qmin_out"]
 FIT_UNITS = {k: NUM_BY_KEY[f"p_{k}"].unit for k in FITTED_KEYS}
 
 PERIODS = ["night", "day"]
@@ -129,7 +132,7 @@ SELECTS = {  # key: (name, options, default, icon)
     "step_min": ("Step size", ["15", "30", "60"], "15", "mdi:timer-outline"),
     "shape": ("Comfort penalty", ["linear", "quadratic", "none"], "linear", "mdi:chart-bell-curve"),
     "hp_model": ("Heat pump model (capacity table)", ["auto", "none", *sorted(TABLES)], "auto", "mdi:heat-pump"),
-    "cop_source": ("COP source", ["model", "table"], "model", "mdi:chart-scatter-plot"),
+    "cop_source": ("COP source (table: service manual × learned low-load factor)", ["model", "table"], "model", "mdi:chart-scatter-plot"),
     "heat_source": ("Heat measurement for the fit", ["auto", "heishamon", "net"], "auto", "mdi:water-thermometer"),
     "start_profile": ("Start-up profile", ["learned", "linear", "off"], "learned", "mdi:chart-line-variant"),
     "fit_day": ("Fit weekday", ["mon", "tue", "wed", "thu", "fri", "sat", "sun"], "sun", "mdi:calendar-week"),

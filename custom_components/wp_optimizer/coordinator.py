@@ -14,7 +14,7 @@ from homeassistant.helpers.event import (async_call_later, async_track_state_cha
                                          async_track_time_interval)
 from homeassistant.util import dt as dt_util
 
-from .capacity import FREQ_STEPS, ReadingOffset, capacity_kw, fit_capacity, freq_limit
+from .capacity import FREQ_STEPS, AltState, ReadingOffset, capacity_kw, fit_capacity, freq_limit
 from .const import (FITTED_KEYS, NUM_BY_KEY, NUMBERS, PERIODS, SELECTS, SRC_ALT, SRC_HEAT, SRC_PRICE, SRC_TARGET_SET,
                     SRC_DEFROST, SRC_ELEC, SRC_FORCE, SRC_FREQ, SRC_INLET, SRC_MODEL, SRC_OUT_HP, SRC_OUTLET, SRC_PIPE, SRC_PUMP,
                     SRC_OUTDOOR, SRC_ROOM, SRC_VALVE,
@@ -83,6 +83,8 @@ class WpoCoordinator:
         self.observer = BiasObserver()
         self.capacity: dict | None = None           # learned frequency-limit capacity, set by Apply fit
         self.reading_offset = ReadingOffset()       # heat pump reading − real outdoor, per alternative-sensor state
+        self.alt = AltState()                       # actual alternative-sensor state (judged from the reading)
+        self.alt_reported: str | None = None        # what the switch (HeishaMon) reports
         self._cap_in_use = False
         self._irr_slow: tuple | None = None          # (ts, 3 h smoothed irradiance at ts)
         self._sources: dict | None = None
@@ -276,9 +278,8 @@ class WpoCoordinator:
         src, hass, s = self.sources, self.hass, self.settings
         items = tuple(k for k, key, sw in (("target", SRC_TARGET_SET, "control_target"), ("alt", SRC_ALT, "control_alt"),
                                            ("defrost", SRC_DEFROST, "control_defrost")) if src.get(key) and s[sw])
-        ast = hass.states.get(src.get(SRC_ALT) or "")
         cur = Now(target=_float(hass, src.get(SRC_TARGET_SET)),
-                  alt=None if ast is None or ast.state in ("unknown", "unavailable") else ast.state == "on",
+                  alt=None if self.alt.state is None else self.alt.state == "on",
                   defrosting=bool(self._defrost()))
         want = Want(target=self.target_now if step is not None and self.target_now is not None else None,
                     alt=(step or {}).get("alt_sensor"), defrost_now=self.defrost_now())
@@ -444,9 +445,11 @@ class WpoCoordinator:
         vst = hass.states.get(src.get(SRC_VALVE) or "")
         self.dhw_now = vst is not None and str(vst.state).lower() == "tank"
         ast = hass.states.get(src.get(SRC_ALT) or "")
-        alt_state = ("on" if str(ast.state).lower() == "on" else "off") if ast is not None and ast.state not in (
-            "unknown", "unavailable") else ("off" if not src.get(SRC_ALT) else None)
-        self.reading_offset.sample(now, _float(hass, src.get(SRC_OUT_HP)), _float(hass, src.get(SRC_OUTDOOR)), alt_state)
+        self.alt_reported = ("on" if str(ast.state).lower() == "on" else "off") if ast is not None and ast.state not in (
+            "unknown", "unavailable") else None
+        reading, real = _float(hass, src.get(SRC_OUT_HP)), _float(hass, src.get(SRC_OUTDOOR))
+        alt_state = self.alt.update(reading, real, self.reading_offset.value, self.alt_reported) if src.get(SRC_ALT) else "off"
+        self.reading_offset.sample(now, reading, real, alt_state)
         self.net_heat = None if total is None else (0.0 if self.dhw_now else total)   # heat into the house
         elec = self._kw(SRC_ELEC)
         q_live = total if total is not None else heat
@@ -538,7 +541,8 @@ class WpoCoordinator:
         return {**self.defrost.to_dict(), "dt_offset": self.dt_offset.offset, "dt_offset_hours": self.dt_offset.hours,
                 "history": self.defrost_hist.to_dict(), "hourly": self.defrost_hourly,
                 "frost": self.frost.to_dict(), "frost_history": self.frost_hist.to_dict(),
-                "capacity": self.capacity, "reading_offset": self.reading_offset.to_dict()}
+                "capacity": self.capacity, "reading_offset": self.reading_offset.to_dict(),
+                "bias": {"kw": self.observer.bias_kw, "history": self.observer.history, "ts": _time.time()}}
 
     def update_defrost_model(self) -> None:
         """Replayed history + live events (exact) combined with the long hourly history."""
@@ -575,6 +579,10 @@ class WpoCoordinator:
         self.dt_offset.hours = float(data.get("dt_offset_hours", 0.0))
         self.capacity = data.get("capacity")
         self.reading_offset = ReadingOffset(data.get("reading_offset"))
+        bias = data.get("bias") or {}
+        if bias and _time.time() - float(bias.get("ts", 0)) < 12 * 3600:   # a restart keeps the correction
+            self.observer.bias_kw = float(bias.get("kw", 0.0))
+            self.observer.history = [tuple(h) for h in bias.get("history", [])][-48:]
         self.update_defrost_model()
 
     async def _tick(self, _now=None) -> None:
@@ -711,9 +719,10 @@ class WpoCoordinator:
             self._store.async_delay_save(self._stored, 10)
             dh = {int(e["ts"]) // 3600 for e in self.defrost_hist.events + self.defrost.events} | defrost_hours(rows)
             dts = [e["ts"] for e in self.defrost_hist.events + self.defrost.events]
-            fit = await self.hass.async_add_executor_job(fit_all, rows, self.params(), rows5, dh, dts)
-            fit.message += f"; heat measured with {used}"
             self.resolve_table()                       # right after a restart no plan has looked it up yet
+            table = TABLES.get(self.table_key) if self.table_key else None
+            fit = await self.hass.async_add_executor_job(fit_all, rows, self.params(), rows5, dh, dts, table)
+            fit.message += f"; heat measured with {used}"
             if self.table_key in FREQ_STEPS and src.get(SRC_OUT_HP):
                 cap_rows, _ = await fetch_rows(self.hass, src, 1100)
                 fit.capacity = await self.hass.async_add_executor_job(fit_capacity, cap_rows, self.table_key) or {}

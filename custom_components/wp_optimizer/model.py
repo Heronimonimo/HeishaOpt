@@ -94,6 +94,9 @@ class Params:
     qmin_out: float = 0.0            # kW per K outdoor
     qmax0: float = 5.0               # kW heat at 0 °C outdoor
     qmax1: float = 0.08              # kW per K outdoor
+    cop_part: float = 0.12           # table COP bonus at low compressor speed (cop_source "table")
+    hz_kw0: float = 0.14             # kW heat per Hz at 0 °C outdoor (to estimate the compressor speed)
+    hz_kw1: float = 0.0046           # change of kW per Hz per K outdoor
 
     def as_dict(self) -> dict:
         return asdict(self)
@@ -117,6 +120,16 @@ def defrost_zone(t_out: float) -> float:
 def cop(p: Params, t_flow: float, t_out: float) -> float:
     v = p.cop_k * cop_carnot(t_flow, t_out) + p.cop_defrost * defrost_zone(t_out) + p.cop_m
     return min(8.0, max(1.0, v))
+
+
+PART_REF_HZ = 45.0                   # no low-load bonus at and above this compressor speed
+
+
+def part_load(p: Params, q: float, t_out: float) -> float:
+    """Factor on the service-manual COP: the tables are rated near full speed; at lower speed the
+    heat pump does better (measured: +7-8 % at 10-30 Hz, none at 40+ Hz). Speed estimated from q."""
+    hz = q / max(0.03, p.hz_kw0 + p.hz_kw1 * t_out)
+    return 1.0 + p.cop_part * max(0.0, (PART_REF_HZ - hz) / PART_REF_HZ)
 
 
 def flow_for(p: Params, q: float, t_room: float) -> float:
@@ -185,12 +198,14 @@ class FitResult:
     min_freq: float = math.nan                       # Hz, lowest steady compressor frequency
     qmin_hours: int = 0
     qmin_points: list = field(default_factory=list)  # [[t_out, flow, q], ...]
+    cop_table: dict = field(default_factory=dict)    # table COP × low-load factor: fit summary
     start_profile: list = field(default_factory=list)  # [{"minute", "heat", "elec"}, ...]
     n_starts: int = 0
 
 
 def fit_all(rows: list[dict], defaults: Params, rows5: list[dict] | None = None,
-            defrost_hours: set | None = None, defrost_ts: list[float] | None = None) -> FitResult:
+            defrost_hours: set | None = None, defrost_ts: list[float] | None = None,
+            table: dict | None = None) -> FitResult:
     """rows: hourly dicts sorted by ts with keys
     ts, room, out, wind, irr, q (kW heat), pel (kW el), dhw (kW), flow (°C outlet),
     and optionally fmin / fmax (hourly min / max compressor frequency, Hz).
@@ -282,6 +297,16 @@ def fit_all(rows: list[dict], defaults: Params, rows5: list[dict] | None = None,
                               and not (defrost_hours and int(r["ts"]) // 3600 in defrost_hours)   # as the fit
                               and 0.8 < r["q"] / r["pel"] < 10][-500:]
 
+    # ---- table COP × low-load factor (cop_source "table")
+    if table:
+        tab = fit_cop_table(rows, table, defrost_hours)
+        if tab is None:
+            msgs.append("table COP: too few hours running the whole hour")
+        else:
+            p.cop_part, p.hz_kw0, p.hz_kw1 = tab["cop_part"], tab["hz_kw0"], tab["hz_kw1"]
+            res.params.update(cop_part=p.cop_part, hz_kw0=p.hz_kw0, hz_kw1=p.hz_kw1)
+            res.cop_table = tab
+
     # ---- emitters: log Q = log U + n·log(T_flow − T_room), with n fixed (the setting) and U fitted.
     # A free n is poorly determined from the narrow flow range a heat pump runs at, and wanders
     # (0.94–1.49 on a radiator house); a fixed n predicted the needed flow temperature better.
@@ -352,6 +377,42 @@ def _validate(rows: list[dict], p: Params):
         t_sim = room_step(p, t_sim, r["q"], r["out"], w, irr, 1.0, slow[k])
     rmse = math.sqrt(sum(e * e for e in err) / len(err)) if err else math.nan
     return rmse, series[-168:]
+
+
+def fit_cop_table(rows: list[dict], table: dict, defrost_hours: set | None = None, min_hours: int = 24) -> dict | None:
+    """Low-load factor on the service-manual COP, from hours the compressor ran the whole hour (no
+    starts in them; the start-up profile and the defrost model cover those): first kW per Hz
+    (q/f = hz_kw0 + hz_kw1·T_out), then the bonus a in COP = table · (1 + a·max(0, (45 − Hz)/45)),
+    weighted by electricity so it is right where the cost is."""
+    from . import hp_tables
+    pts = []
+    for r in rows:
+        if not _ok(r["q"], r["pel"], r["out"], r["flow"], r.get("f"), r.get("fmin")):
+            continue
+        if r["fmin"] < 15 or r["q"] < 1.0 or r["pel"] < 0.2 or (_ok(r.get("dhw")) and r["dhw"] > 0.05):
+            continue
+        if r.get("heater") or (defrost_hours and int(r["ts"]) // 3600 in defrost_hours):
+            continue
+        ct = hp_tables.cop(table, r["out"], r["flow"])
+        if not ct or not 0.8 < r["q"] / r["pel"] < 10:
+            continue
+        pts.append((r, ct))
+    if len(pts) < min_hours:
+        return None
+    sol = _solve_normal([[1.0, r["out"]] for r, _ in pts], [r["q"] / r["f"] for r, _ in pts])
+    if sol is None or sol[0][0] <= 0.03:
+        return None
+    k0, k1 = sol[0]
+    pp = Params(hz_kw0=k0, hz_kw1=k1, cop_part=1.0)
+    g = [part_load(pp, r["q"], r["out"]) - 1.0 for r, _ in pts]
+    num = sum(r["pel"] * gi * (r["q"] / r["pel"] / ct - 1.0) for (r, ct), gi in zip(pts, g))
+    den = sum(r["pel"] * gi * gi for (r, _), gi in zip(pts, g))
+    a = min(0.4, max(0.0, num / den)) if den > 0 else 0.0
+    pp.cop_part = a
+    el = sum(r["pel"] for r, _ in pts)
+    return {"cop_part": a, "hz_kw0": k0, "hz_kw1": k1, "hours": len(pts),
+            "electricity_table": round(sum(r["q"] / ct for r, ct in pts) / el, 3),
+            "electricity_fitted": round(sum(r["q"] / (ct * part_load(pp, r["q"], r["out"])) for r, ct in pts) / el, 3)}
 
 
 def fit_qmin(rows: list[dict], tol_hz: float = 2.0) -> dict | None:
