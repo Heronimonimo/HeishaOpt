@@ -3,9 +3,9 @@
 Pure logic: `Controller.decide` gets what the plan wants and what the heat pump shows now, and
 returns the commands to send. Safety:
   * water target: whole degrees, between the lowest target (off) and the max flow temperature;
-    a new value must hold for `settle_s` and at most one change per `min_interval_s`, unless it is a
-    big step (start / stop); nothing while the plan is stale or a needed sensor is missing, then
-    once the fallback target
+    a change is sent at once (a late correction can stop the compressor: outlet − target > 2 K for
+    3 min); the same value is not sent again while its echo is pending; nothing while the plan is
+    stale or a needed sensor is missing, then once the fallback target
   * alternative outdoor sensor: at most one change per `alt_min_dwell_s`
   * defrost: only when the advice says "now", not while defrosting, at most one per `defrost_gap_s`
   * a change by someone else (a value we did not send, after `echo_s`) pauses that item for
@@ -21,9 +21,6 @@ from dataclasses import dataclass, field
 class ControlSettings:
     t_low: float = 20.0
     flow_max: float = 40.0
-    min_interval_s: float = 180.0
-    settle_s: float = 60.0
-    big_step: float = 3.0
     alt_min_dwell_s: float = 900.0
     defrost_gap_s: float = 2700.0
     override_pause_s: float = 7200.0
@@ -51,7 +48,6 @@ class Controller:
     log: deque = field(default_factory=lambda: deque(maxlen=30))
     sent: dict = field(default_factory=dict)        # item -> (ts, value) of our last command
     paused: dict = field(default_factory=dict)      # item -> until ts
-    _pending: tuple | None = None                   # (value, since ts) for the water target
     _fallback_done: bool = False
 
     def _note(self, now: float, item: str, what: str, value=None, dry: bool = False) -> None:
@@ -86,7 +82,6 @@ class Controller:
                 self._override(now, "target", cur.target, cs, dry)
             if not self.is_paused(now, "target"):
                 if want.target is None:
-                    self._pending = None
                     if cs.fallback_target is not None and not self._fallback_done and self.sent.get("target") \
                             and cur.target != cs.fallback_target:
                         out.append(("target", float(cs.fallback_target)))
@@ -95,19 +90,11 @@ class Controller:
                 else:
                     self._fallback_done = False
                     v = float(round(min(max(want.target, cs.t_low), cs.flow_max)))
-                    if cur.target is not None and v == cur.target:
-                        self._pending = None
-                    else:
-                        if self._pending is None or self._pending[0] != v:
-                            self._pending = (v, now)
-                        last = self.sent.get("target")
-                        big = cur.target is None or abs(v - cur.target) >= cs.big_step
-                        settled = now - self._pending[1] >= cs.settle_s
-                        spaced = last is None or now - last[0] >= cs.min_interval_s
-                        if big or (settled and spaced):
-                            out.append(("target", v))
-                            self._note(now, "target", "set", v, dry)
-                            self._pending = None
+                    last = self.sent.get("target")
+                    echo_pending = last is not None and last[1] == v and now - last[0] < cs.echo_s
+                    if (cur.target is None or v != cur.target) and not echo_pending:
+                        out.append(("target", v))
+                        self._note(now, "target", "set", v, dry)
         # ---- alternative outdoor sensor
         if "alt" in cs.items and want.alt is not None and cur.alt is not None:
             if not dry:

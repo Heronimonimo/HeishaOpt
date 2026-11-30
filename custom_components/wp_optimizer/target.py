@@ -26,6 +26,7 @@ class TargetSettings:
     soft_below: float = 1.5        # K below outlet while holding minimum frequency (< 2 K!)
     step_down: float = 3.0         # K below outlet at most while stepping down above the minimum frequency
     freq_tol: float = 2.0          # Hz above the minimum frequency that counts as "reached"
+    step_down_hz: float = 5.0      # step down more than the hold only this far above the minimum frequency
     minload_margin: float = 0.2    # kW: planned heat within this of Q_min is a minimum-load step
     t_low: float = 20.0            # lowest direct target (manual: 20 °C)
     t_high: float = 55.0           # highest direct target
@@ -70,6 +71,9 @@ def water_target(step: dict | None, qmin_now: float, live: Live, s: TargetSettin
     above = live.freq is not None and live.min_freq is not None and live.freq > live.min_freq + s.freq_tol
     low = step.get("mode") == "low" or (step.get("mode") is None and q <= qmin_now + s.minload_margin)
     want = flow if flow is not None else live.outlet
+    # a deeper target than the hold only well above the minimum: near it the heat pump cannot follow
+    # and stops after 3 min more than 2 K below the outlet (30 Nov 06:50: 33 at outlet 35.25, 22 Hz)
+    above = above and live.freq > live.min_freq + s.step_down_hz
     if low:
         if above and want < live.outlet - s.soft_below:
             # still above the minimum frequency: a deeper target brings it down faster
