@@ -89,9 +89,9 @@ NUMBERS: list[Num] = [
     Num("energy_tax", "Energy tax", 0, 0.5, 0.0001, "€/kWh", 0.1016, "mdi:bank"),
     Num("vat", "VAT", 0, 30, 1, "%", 21, "mdi:percent"),
     # online model-bias correction
-    Num("bias_gain", "Bias correction gain (0 = off)", 0, 1, 0.05, None, 0.2, "mdi:tune-variant"),
+    Num("bias_gain", "Bias correction gain (0 = off)", 0, 1, 0.01, None, 0.05, "mdi:tune-variant"),
     Num("bias_max", "Bias correction limit", 0, 3, 0.1, "kW", 1.0, "mdi:arrow-expand-vertical"),
-    Num("bias_window_min", "Bias correction window", 30, 240, 15, "min", 60, "mdi:timer-outline"),
+    Num("bias_window_min", "Bias correction window", 30, 240, 15, "min", 120, "mdi:timer-outline"),
     # fit
     Num("fit_days", "Fit window", 7, 120, 1, "d", 28, "mdi:calendar-range"),
     Num("fit_max_rmse", "Max fit error (24 h simulation)", 0.05, 2, 0.05, "K", 0.4, "mdi:check-decagram"),

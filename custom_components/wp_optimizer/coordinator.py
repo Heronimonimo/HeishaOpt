@@ -638,15 +638,10 @@ class WpoCoordinator:
             _LOGGER.info("New prices up to %s: fit due", dt_util.utc_from_timestamp(end))
         self._price_end = end if self._price_end is None else max(self._price_end, end)
 
-    async def _replan(self) -> None:
+    async def _weather(self):
+        """(hourly forecast, current (temperature, wind km/h, None)), or None without any outdoor
+        temperature (then plan_message says why)."""
         src, hass = self.sources, self.hass
-        room = _float(hass, src.get(SRC_ROOM))
-        if room is None:
-            self.plan_message = f"room temperature unavailable ({src.get(SRC_ROOM)})"
-            return
-        heat = self._kw(SRC_HEAT)
-        on0 = heat is not None and heat > 0.2
-
         wid = src[SRC_WEATHER]
         try:
             resp = await hass.services.async_call("weather", "get_forecasts", {"entity_id": wid, "type": "hourly"},
@@ -670,11 +665,26 @@ class WpoCoordinator:
                     break
             if t_cur is None:
                 self.plan_message = "no outdoor temperature: weather and outdoor sensors unavailable"
-                return
+                return None
         elif not fc:
             self._weather_fallback = "no hourly forecast: current weather held flat"
         current = (t_cur,
                    None if cw is None else float(cw) * WIND_TO_KMH.get(unit or "km/h", 1.0), None)
+        return fc, current
+
+    async def _replan(self) -> None:
+        src, hass = self.sources, self.hass
+        room = _float(hass, src.get(SRC_ROOM))
+        if room is None:
+            self.plan_message = f"room temperature unavailable ({src.get(SRC_ROOM)})"
+            return
+        heat = self._kw(SRC_HEAT)
+        on0 = heat is not None and heat > 0.2
+
+        weather = await self._weather()
+        if weather is None:
+            return
+        fc, current = weather
 
         pst = hass.states.get(src[SRC_PRICE])
         tz = dt_util.get_default_time_zone()

@@ -214,7 +214,55 @@ def fit_all(rows: list[dict], defaults: Params, rows5: list[dict] | None = None,
     msgs = []
     p = Params(**defaults.as_dict())
 
-    # ---- house: ΔT_k = a1·(To−T) + a2·w·(To−T) + b0·Q_k + b1·Q_{k-1} + c·I + cs·I_slow + d
+    _fit_house(rows, p, res, msgs)
+    _fit_cop(rows, p, res, msgs, defrost_hours)
+
+    # ---- table COP × low-load factor (cop_source "table")
+    if table:
+        tab = fit_cop_table(rows, table, defrost_hours)
+        if tab is None:
+            msgs.append("table COP: too few hours running the whole hour")
+        else:
+            p.cop_part, p.hz_kw0, p.hz_kw1 = tab["cop_part"], tab["hz_kw0"], tab["hz_kw1"]
+            res.params.update(cop_part=p.cop_part, hz_kw0=p.hz_kw0, hz_kw1=p.hz_kw1)
+            res.cop_table = tab
+
+    _fit_emitters(rows, p, res, msgs, defaults.emitter_n)
+
+    # ---- capacity is NOT fitted: operating data shows what was asked, not what the
+    # heat pump can do. Report observed hourly heat output as information only.
+    qs = [r["q"] for r in rows if _ok(r["q"]) and r["q"] >= 0.3
+          and not (_ok(r.get("dhw")) and r["dhw"] > 0.05)]
+    if qs:
+        res.observed_q = {"p05": round(_pct(qs, 0.05), 2), "p50": round(_pct(qs, 0.5), 2),
+                          "p95": round(_pct(qs, 0.95), 2), "max": round(max(qs), 2)}
+
+    # ---- Q_min at the lowest compressor frequency
+    qm = fit_qmin(rows)
+    if qm:
+        res.min_freq, res.qmin_hours, res.qmin_points = qm["min_freq"], qm["hours"], qm["points"]
+        if "qmin" in qm:
+            res.params.update({k: qm[k] for k in ("qmin", "qmin_out") if k in qm})
+            res.stderr.update(qm.get("stderr", {}))
+        else:
+            msgs.append(f"Q_min: only {qm['hours']} steady hours at the lowest frequency (need 6)")
+    elif any(_ok(r.get("fmin")) for r in rows):
+        msgs.append("Q_min: no hours with the compressor running all hour")
+
+    # ---- start-up profile
+    if rows5:
+        prof, n = fit_start_profile(rows5, defrost_ts=defrost_ts)
+        res.start_profile, res.n_starts = prof, n
+        if not prof:
+            msgs.append(f"start profile: {n} clean starts in the 5-minute data (need 3)")
+
+    res.ok = "heat_loss" in res.params
+    res.message = "; ".join(msgs) if msgs else "ok"
+    return res
+
+
+def _fit_house(rows: list[dict], p: Params, res: FitResult, msgs: list[str]) -> None:
+    """House: ΔT_k = a1·(To−T) + a2·w·(To−T) + b0·Q_k + b1·Q_{k-1} + c·I + cs·I_slow + d."""
     slow = smooth_irr_rows(rows)
     sun = any(_ok(r.get("irr")) and r["irr"] > 0 for r in rows)   # no irradiance: leave the sun out
     X, y, idx = [], [], []
@@ -259,20 +307,27 @@ def fit_all(rows: list[dict], defaults: Params, rows5: list[dict] | None = None,
                               sun_gain_slow=p.sun_gain_slow, internal_gain=p.internal_gain)
             res.house_rmse_24h, res.validation = _validate(rows, p)
 
-    # ---- COP: rows with real heating and no DHW
+
+
+def _cop_row(r: dict, defrost_hours: set | None) -> bool:
+    """An hour for the COP fit: real heating, no hot water, no defrost (the defrost model covers
+    those hours), no backup heater, and a plausible COP."""
+    if not _ok(r["q"], r["pel"], r["out"], r["flow"]):
+        return False
+    if r["q"] < 0.3 or r["pel"] < 0.1 or (_ok(r.get("dhw")) and r["dhw"] > 0.05) or r.get("heater"):
+        return False
+    if defrost_hours and int(r["ts"]) // 3600 in defrost_hours:
+        return False
+    return 0.8 < r["q"] / r["pel"] < 10
+
+
+def _fit_cop(rows: list[dict], p: Params, res: FitResult, msgs: list[str], defrost_hours: set | None) -> None:
+    """COP = k·Carnot + dz·frost zone + m, over the hours `_cop_row` accepts."""
     Xc, yc, pts = [], [], []
     for r in rows:
-        if not _ok(r["q"], r["pel"], r["out"], r["flow"]):
+        if not _cop_row(r, defrost_hours):
             continue
-        if r["q"] < 0.3 or r["pel"] < 0.1 or (_ok(r.get("dhw")) and r["dhw"] > 0.05):
-            continue
-        if defrost_hours and int(r["ts"]) // 3600 in defrost_hours:
-            continue                                 # the defrost model covers these hours
-        if r.get("heater"):
-            continue                                 # backup heater ran: not heat pump COP
         cm = r["q"] / r["pel"]
-        if not 0.8 < cm < 10:
-            continue
         Xc.append([cop_carnot(r["flow"], r["out"]), defrost_zone(r["out"]), 1.0])
         yc.append(cm)
         pts.append((r["out"], cm))
@@ -289,27 +344,15 @@ def fit_all(rows: list[dict], defaults: Params, rows5: list[dict] | None = None,
             res.cop_r2 = r2
             res.stderr.update(cop_k=se[0], cop_defrost=se[1], cop_m=se[2])
             res.params.update(cop_k=k, cop_defrost=dz, cop_m=m)
-            res.cop_points = [[round(r["out"], 1), round(r["q"] / r["pel"], 2),
-                               round(cop(p, r["flow"], r["out"]), 2)]
-                              for r in rows if _ok(r["q"], r["pel"], r["out"], r["flow"])
-                              and r["q"] >= 0.3 and r["pel"] >= 0.1
-                              and not (_ok(r.get("dhw")) and r["dhw"] > 0.05)
-                              and not (defrost_hours and int(r["ts"]) // 3600 in defrost_hours)   # as the fit
-                              and 0.8 < r["q"] / r["pel"] < 10][-500:]
+            res.cop_points = [[round(r["out"], 1), round(r["q"] / r["pel"], 2), round(cop(p, r["flow"], r["out"]), 2)]
+                              for r in rows if _cop_row(r, defrost_hours)][-500:]
 
-    # ---- table COP × low-load factor (cop_source "table")
-    if table:
-        tab = fit_cop_table(rows, table, defrost_hours)
-        if tab is None:
-            msgs.append("table COP: too few hours running the whole hour")
-        else:
-            p.cop_part, p.hz_kw0, p.hz_kw1 = tab["cop_part"], tab["hz_kw0"], tab["hz_kw1"]
-            res.params.update(cop_part=p.cop_part, hz_kw0=p.hz_kw0, hz_kw1=p.hz_kw1)
-            res.cop_table = tab
 
-    # ---- emitters: log Q = log U + n·log(T_flow − T_room), with n fixed (the setting) and U fitted.
-    # A free n is poorly determined from the narrow flow range a heat pump runs at, and wanders
-    # (0.94–1.49 on a radiator house); a fixed n predicted the needed flow temperature better.
+
+def _fit_emitters(rows: list[dict], p: Params, res: FitResult, msgs: list[str], n: float) -> None:
+    """log Q = log U + n·log(T_flow − T_room), with n fixed (the setting) and U fitted. A free n is
+    poorly determined from the narrow flow range a heat pump runs at, and wanders (0.94–1.49 on a
+    radiator house); a fixed n predicted the needed flow temperature better."""
     Xe, ye = [], []
     for r in rows:
         if _ok(r["q"], r["flow"], r["room"]) and r["q"] >= 0.3 and r["flow"] - r["room"] > 1:
@@ -318,7 +361,6 @@ def fit_all(rows: list[dict], defaults: Params, rows5: list[dict] | None = None,
     if len(Xe) < 48:
         msgs.append(f"emitters: too little data ({len(Xe)} hours)")
     else:
-        n = defaults.emitter_n
         dev = [yy - n * xx[0] for xx, yy in zip(Xe, ye)]
         lu = sum(dev) / len(dev)
         sd = math.sqrt(sum((v - lu) ** 2 for v in dev) / (len(dev) - 1))
@@ -326,36 +368,6 @@ def fit_all(rows: list[dict], defaults: Params, rows5: list[dict] | None = None,
         res.params.update(emitter_u=p.emitter_u)
         res.stderr.update(emitter_u=p.emitter_u * sd / math.sqrt(len(dev)))
 
-    # ---- capacity is NOT fitted: operating data shows what was asked, not what the
-    # heat pump can do. Report observed hourly heat output as information only.
-    qs = [r["q"] for r in rows if _ok(r["q"]) and r["q"] >= 0.3
-          and not (_ok(r.get("dhw")) and r["dhw"] > 0.05)]
-    if qs:
-        res.observed_q = {"p05": round(_pct(qs, 0.05), 2), "p50": round(_pct(qs, 0.5), 2),
-                          "p95": round(_pct(qs, 0.95), 2), "max": round(max(qs), 2)}
-
-    # ---- Q_min at the lowest compressor frequency
-    qm = fit_qmin(rows)
-    if qm:
-        res.min_freq, res.qmin_hours, res.qmin_points = qm["min_freq"], qm["hours"], qm["points"]
-        if "qmin" in qm:
-            res.params.update({k: qm[k] for k in ("qmin", "qmin_out") if k in qm})
-            res.stderr.update(qm.get("stderr", {}))
-        else:
-            msgs.append(f"Q_min: only {qm['hours']} steady hours at the lowest frequency (need 6)")
-    elif any(_ok(r.get("fmin")) for r in rows):
-        msgs.append("Q_min: no hours with the compressor running all hour")
-
-    # ---- start-up profile
-    if rows5:
-        prof, n = fit_start_profile(rows5, defrost_ts=defrost_ts)
-        res.start_profile, res.n_starts = prof, n
-        if not prof:
-            msgs.append(f"start profile: {n} clean starts in the 5-minute data (need 3)")
-
-    res.ok = "heat_loss" in res.params
-    res.message = "; ".join(msgs) if msgs else "ok"
-    return res
 
 
 def _validate(rows: list[dict], p: Params):
