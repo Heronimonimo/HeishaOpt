@@ -15,10 +15,11 @@ from homeassistant.helpers.event import (async_call_later, async_track_state_cha
 from homeassistant.util import dt as dt_util
 
 from .capacity import FREQ_STEPS, ReadingOffset, capacity_kw, fit_capacity, freq_limit
-from .const import (FITTED_KEYS, NUM_BY_KEY, NUMBERS, PERIODS, SELECTS, SRC_ALT, SRC_HEAT, SRC_PRICE,
+from .const import (FITTED_KEYS, NUM_BY_KEY, NUMBERS, PERIODS, SELECTS, SRC_ALT, SRC_HEAT, SRC_PRICE, SRC_TARGET_SET,
                     SRC_DEFROST, SRC_ELEC, SRC_FORCE, SRC_FREQ, SRC_INLET, SRC_MODEL, SRC_OUT_HP, SRC_OUTLET, SRC_PIPE, SRC_PUMP,
                     SRC_OUTDOOR, SRC_ROOM, SRC_VALVE,
                     SRC_WEATHER, SWITCHES, TIMES)
+from .control import ControlSettings, Controller, Now, Want
 from .defrost_plan import plan_defrost
 from .defrost import (DefrostTracker, DeltaTOffset, combine, defrost_hours, fit_defrost, fit_defrost_hourly,
                       net_heat_kw, replay)
@@ -96,6 +97,9 @@ class WpoCoordinator:
         self.next_defrost_min: float | None = None
         self.defrost_advice: dict = {}
         self.defrost_rule: dict = {}                 # the manual's deice rule at the real outdoor temperature, live
+        self.controller = Controller()
+        self.control_last: list = []                 # commands of the last decision (sent in mode on, else would-send)
+        self._was_live = False
         self._below_since: float | None = None
         self.net_heat: float | None = None
         self.dt_offset = DeltaTOffset()
@@ -232,6 +236,51 @@ class WpoCoordinator:
         while out and abs(out[-1][0] - 1) < 0.03 and abs(out[-1][1] - 1) < 0.05:
             out.pop()                                  # trailing steps already at steady state
         return [(round(h, 3), round(e, 3)) for h, e in out]
+
+    def defrost_now(self) -> bool:
+        """The defrost advice says: now (the deice rule at the real temperature, or the planned moment)."""
+        if (self.defrost_rule or {}).get("defrosting"):
+            return False
+        if (self.defrost_rule or {}).get("due"):
+            return True
+        fa = (self.defrost_advice or {}).get("force_at")
+        return fa is not None and fa <= _time.time() < fa + 900
+
+    @callback
+    def _control(self, now: float, step: dict | None) -> None:
+        """Steer the heat pump (mode on) or record what would be sent (mode shadow)."""
+        mode = self.settings["mode"]
+        if mode == "off":
+            self.control_last = []
+            return
+        live = mode == "on"
+        if live != self._was_live:
+            self.controller = Controller()           # a clean start when going live (or back)
+            self._was_live = live
+        src, hass, s = self.sources, self.hass, self.settings
+        items = tuple(k for k, key, sw in (("target", SRC_TARGET_SET, "control_target"), ("alt", SRC_ALT, "control_alt"),
+                                           ("defrost", SRC_DEFROST, "control_defrost")) if src.get(key) and s[sw])
+        ast = hass.states.get(src.get(SRC_ALT) or "")
+        cur = Now(target=_float(hass, src.get(SRC_TARGET_SET)),
+                  alt=None if ast is None or ast.state in ("unknown", "unavailable") else ast.state == "on",
+                  defrosting=bool(self._defrost()))
+        want = Want(target=self.target_now if step is not None and self.target_now is not None else None,
+                    alt=(step or {}).get("alt_sensor"), defrost_now=self.defrost_now())
+        cs = ControlSettings(t_low=s["target_low"], flow_max=s["flow_max"], fallback_target=s["fallback_target"], items=items)
+        cmds = self.controller.decide(now, want, cur, cs, dry=not live)
+        if cmds:
+            self.control_last = [{"ts": now, "item": i, "value": v, "sent": live} for i, v in cmds]
+        if not live:
+            return
+        for item, value in cmds:
+            if item == "target":
+                call = ("number", "set_value", {"entity_id": src[SRC_TARGET_SET], "value": value})
+            elif item == "alt":
+                call = ("switch", "turn_on" if value else "turn_off", {"entity_id": src[SRC_ALT]})
+            else:
+                call = ("switch", "turn_on", {"entity_id": src[SRC_DEFROST]})
+            _LOGGER.info("Steering the heat pump: %s %s.%s %s", item, call[0], call[1], call[2])
+            hass.async_create_task(hass.services.async_call(call[0], call[1], call[2], blocking=False))
 
     def _check_deice_rule(self, now: float, running: bool, dfr, pipe: float | None, t_real: float | None) -> None:
         """The service manual's deice rule, evaluated with the REAL outdoor temperature: after more than
@@ -423,6 +472,7 @@ class WpoCoordinator:
         if value is not None:
             self.target_now = value
         self.target_reason = reason
+        self._control(now, step)
         self.target_info = {"outlet": live.outlet, "compressor_freq": freq, "running": running,
                             "minutes_since_start": None if since is None else round(since, 1),
                             "soft_start_done": self._soft_done_min is not None, "min_freq": live.min_freq,

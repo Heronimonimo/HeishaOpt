@@ -20,7 +20,7 @@ class WpoEntity(Entity):
         # stable entity ids so the supplied dashboard works: number.wpo_horizon_h etc.
         self.entity_id = f"{platform}.wpo_{key}"
         self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, coordinator.entry.entry_id)},
-                                            name=NAME, manufacturer="wp_optimizer", model="shadow planner")
+                                            name=NAME, manufacturer="wp_optimizer", model="planner")
 
 
 class WpoListeningEntity(WpoEntity):

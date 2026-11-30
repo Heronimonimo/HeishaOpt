@@ -91,4 +91,5 @@ async def main():
     assert c.observer._gap
     print("coordinator smoke test ok")
 
-asyncio.run(main())
+if __name__ == "__main__":
+    asyncio.run(main())

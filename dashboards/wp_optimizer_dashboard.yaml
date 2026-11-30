@@ -14,6 +14,7 @@ views:
           - sensor.wpo_plan_status
           - sensor.wpo_comfort_target
           - sensor.wpo_water_target
+          - sensor.wpo_steering
           - sensor.wpo_alt_sensor
           - sensor.wpo_defrost_advice
           - sensor.wpo_plan_heat
@@ -271,6 +272,10 @@ views:
           - number.wpo_flow_max
           - number.wpo_alt_above_kw
           - number.wpo_frost_cop_loss
+          - switch.wpo_control_target
+          - switch.wpo_control_alt
+          - switch.wpo_control_defrost
+          - number.wpo_fallback_target
           - number.wpo_min_on
           - number.wpo_min_off
           - number.wpo_start_penalty

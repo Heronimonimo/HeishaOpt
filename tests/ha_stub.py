@@ -91,7 +91,11 @@ class Bus:
 class Services:
     def __init__(self, forecast):
         self.forecast = forecast
+        self.calls = []                                # non-weather service calls (steering)
     async def async_call(self, domain, service, data, blocking=False, return_response=False):
+        if domain != "weather":
+            self.calls.append((domain, service, dict(data)))
+            return None
         if self.forecast is None:
             raise RuntimeError("weather unavailable")
         return {data["entity_id"]: {"forecast": self.forecast}}
@@ -102,3 +106,6 @@ class Hass:
         self.states, self.bus, self.services, self.registry = States(), Bus(), Services(forecast), {}
     async def async_add_executor_job(self, fn, *args):
         return fn(*args)
+    def async_create_task(self, coro):
+        import asyncio
+        return asyncio.ensure_future(coro)
