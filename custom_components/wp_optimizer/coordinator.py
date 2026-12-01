@@ -36,7 +36,7 @@ from .observer import BiasObserver
 from . import openmeteo, pricefc
 from .modelhist import ModelHistory
 from .optimizer import Plan, Settings, optimise, saving_per_k_day
-from .target import DEEP_PREFIXES, HzAvg, HzCorrection, Live, Pulse, TargetSettings, hz_for, planned_target, water_target
+from .target import DEEP_PREFIXES, EARLY_MAX_S, HzAvg, HzCorrection, Live, Pulse, TargetSettings, early_lead_s, hz_for, planned_target, water_target
 
 _LOGGER = logging.getLogger(__name__)
 ROOM_SETTLE_S = 180          # first plan after start-up waits this long (room averages settle)
@@ -524,6 +524,18 @@ class WpoCoordinator:
         t_step = (step or {}).get("t_out")
         q_step = (step or {}).get("q_set") or 0.0
         hz_want = hz_for(q_step, t_step, p.hz_kw0, p.hz_kw1, self.hz_corr.value) if q_step > 0 and t_step is not None else None
+        early = None
+        if ts.control == "frequency" and running and q_step > 0 and hz1 is not None:
+            nxt = self.step_at(now + EARLY_MAX_S)
+            if nxt is not None and step is not None and nxt.get("ts") != step.get("ts") and (nxt.get("q_set") or 0) > 0:
+                mf = self._min_freq()
+                low_next = nxt.get("mode") == "low" or (nxt.get("mode") is None and nxt["q_set"] <= self._qmin_now(nxt) + ts.minload_margin)
+                hz_next = mf if (low_next and mf is not None) else hz_for(nxt["q_set"], nxt.get("t_out", t_step), p.hz_kw0, p.hz_kw1, self.hz_corr.value)
+                left = self._step_end(step) - now
+                lead = early_lead_s(hz1, hz_next, ts.hz_band)
+                if 0 < left <= lead:            # the ramp centred on the step boundary
+                    early, step, q_step, t_step = nxt, nxt, nxt["q_set"], nxt.get("t_out", t_step)
+                    hz_want = hz_for(q_step, t_step, p.hz_kw0, p.hz_kw1, self.hz_corr.value)
         hz_cap = freq_limit(self.freq_steps(), reading) if reading is not None else None
         live = Live(outlet=_float(hass, src.get(SRC_OUTLET)), running=running, freq=hz1, min_freq=self._min_freq(),
                     defrost=self._defrost_state() is not False,        # unknown → leave the target alone
@@ -531,6 +543,8 @@ class WpoCoordinator:
                     hz_want=hz_want, hz_cap=hz_cap)
         qmn = self._qmin_now(step)
         value, reason = water_target(step, qmn, live, ts)
+        if early is not None:
+            reason = f"{reason} (early for {dt_util.as_local(dt_util.utc_from_timestamp(self._step_ts(early))).strftime('%H:%M')})"
         if (ts.control == "frequency" and value is not None and self.target_now is not None and value != self.target_now
                 and not reason.startswith(("planned off", "start")) and now - self._target_changed_at < 60):
             value, reason = self.target_now, f"next change within a minute ({reason})"   # at most one change a minute
@@ -604,6 +618,17 @@ class WpoCoordinator:
             if st["ts"] <= now < st["ts"] + dt:
                 return st
         return None
+
+    def _step_ts(self, st: dict) -> float:
+        v = st.get("ts", st.get("start"))
+        if isinstance(v, (int, float)):
+            return float(v)
+        return dt_util.parse_datetime(str(v)).timestamp()
+
+    def _step_end(self, st: dict) -> float:
+        steps = self.plan.steps if self.plan else []
+        dt = (self._step_ts(steps[1]) - self._step_ts(steps[0])) if len(steps) > 1 else 900
+        return self._step_ts(st) + dt
 
     def _qmin_now(self, step: dict | None) -> float:
         p = self.params()

@@ -32,6 +32,23 @@ async def main():
     assert c.target_now == 30 and c.target_reason.startswith("next change within a minute"), c.target_reason
     c._target_changed_at -= 61; c.update_target()
     assert c.target_now == 32, (c.target_now, c.target_reason)
+    # early: next step needs ~11 Hz more; 60 s before the boundary it already steers to the next step
+    steps = c.plan.steps
+    now = time.time()
+    dt = steps[1]["ts"] - steps[0]["ts"]
+    for k, s in enumerate(steps):
+        s["ts"] = now - dt + 60 + k * dt          # current step ends in 60 s
+        s["q_set"], s["mode"] = (2.9, "normal") if k == 0 else (4.4, "normal")
+    hass.states.set("sensor.freq", 21); hass.states.set("sensor.outlet", 31.0)
+    c._hz_avg = C.HzAvg(60); c._target_changed_at = 0
+    c.update_target()
+    print("early:", c.target_now, c.target_reason, c.target_info["freq_wanted"])
+    assert "early for" in c.target_reason and c.target_reason.startswith("rising"), c.target_reason
+    for s in steps: s["ts"] -= 300 if False else 0
+    for k, s in enumerate(steps):
+        s["ts"] = now - dt + 600 + k * dt          # 10 min left: not yet
+    c._target_changed_at = 0; c.update_target()
+    assert "early" not in c.target_reason, c.target_reason
     print("frequency control (coordinator) tests ok")
 
 if __name__ == "__main__":

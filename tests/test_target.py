@@ -127,3 +127,9 @@ for k in range(4 * 3600, 30 * 3600, 30):
 assert 1.249 < c.value <= 1.25, c.value
 assert abs(T.hz_for(4.2, 6.0, 0.1097, 0.0048) - 30.32) < 0.05 and abs(T.hz_for(4.2, 6.0, 0.1097, 0.0048, 1.08) - 28.08) < 0.05
 print("frequency control tests ok")
+
+# early start of a frequency change: half the ramp time before the step, at most 3 minutes
+assert T.early_lead_s(19.0, 30.0) == 11 / 3.5 * 30          # up 11 Hz: ~94 s early
+assert abs(T.early_lead_s(30.0, 19.0) - 11 / 2.7 * 30) < 1e-9  # down 11 Hz: ~122 s early
+assert T.early_lead_s(19.0, 47.0) == 180.0 and T.early_lead_s(30.0, 31.5) == 0.0 and T.early_lead_s(None, 30) == 0.0
+print("early start tests ok")

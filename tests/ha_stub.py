@@ -61,6 +61,7 @@ def install():
     dtm.get_default_time_zone = lambda: tz
     dtm.utc_from_timestamp = lambda t: datetime.fromtimestamp(t, timezone.utc)
     dtm.parse_datetime = lambda s: datetime.fromisoformat(s)
+    dtm.as_local = lambda d: d.astimezone()
     rec.get_instance = lambda hass: None
     stats.statistics_during_period = lambda *a, **k: {}
     hist.get_significant_states = lambda *a, **k: {}

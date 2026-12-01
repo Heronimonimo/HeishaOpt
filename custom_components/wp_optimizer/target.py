@@ -131,6 +131,19 @@ def hz_for(q: float, t_out: float, hz_kw0: float, hz_kw1: float, corr: float = 1
 
 DEEP_PREFIXES = ("stepping down", "lowering to")
 
+RISE_HZ_MIN = 3.5                  # measured: about +3.5 Hz/min at 2 K above the outlet
+FALL_HZ_MIN = 2.7                  # measured: about -4 Hz/min while lowering, 2 of every 3 minutes (pulses)
+EARLY_MAX_S = 180.0                # start a change at most this long before the quarter hour
+
+
+def early_lead_s(hz_now: float | None, hz_next: float | None, band: float = 2.0) -> float:
+    """How long before the next step to start moving to its frequency: half the ramp time, so the
+    ramp is centred on the step boundary and each step gets about its planned energy."""
+    if hz_now is None or hz_next is None or abs(hz_next - hz_now) <= band:
+        return 0.0
+    rate = RISE_HZ_MIN if hz_next > hz_now else FALL_HZ_MIN
+    return min(EARLY_MAX_S, abs(hz_next - hz_now) / rate * 60.0 / 2.0)
+
 
 class Pulse:
     """Times the step-down targets: at most pulse_s in a row, then rest_s at the hold."""
