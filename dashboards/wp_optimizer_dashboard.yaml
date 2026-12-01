@@ -59,18 +59,19 @@ views:
               columns: 6
           - type: tile
             entity: sensor.wpo_plan_cost
-            name: Cost next 24 h
+            name: Cost per day (plan)
             grid_options:
               columns: 6
           - type: tile
             entity: sensor.wpo_plan_saving
-            name: Saving next 24 h
+            name: Saving per day (plan)
             grid_options:
               columns: 6
             color: green
           - type: markdown
             content: |
-              {% macro hm(ts) %}{{ as_timestamp(ts) | timestamp_custom('%H:%M') }}{% if as_timestamp(ts) | timestamp_custom('%Y-%m-%d') != now().strftime('%Y-%m-%d') %} tomorrow{% endif %}{% endmacro %}
+              {% macro hm(ts) %}{% set d = as_timestamp(ts) | timestamp_custom('%Y-%m-%d') %}{{ as_timestamp(ts) | timestamp_custom('%H:%M') }}{% if d == (now() + timedelta(days=1)).strftime('%Y-%m-%d') %} tomorrow{% elif d != now().strftime('%Y-%m-%d') %} {{ as_timestamp(ts) | timestamp_custom('%A') }}{% endif %}{% endmacro %}
+              {% macro fc(p) %}{% if p.price_est %}, forecast{% endif %}{% endmacro %}
               {% set plan = state_attr('sensor.wpo_plan_heat', 'plan') or [] %}
               {% if plan | count == 0 %}
               **No plan yet.** {{ states('sensor.wpo_plan_status') }}
@@ -87,17 +88,18 @@ views:
               {% if (c.q_set or 0) > 0 %}🔥 **Now:** heating at **{{ c.q_set }} kW**{% if c.mode == 'low' %} (lowest output, quiet and efficient){% endif %}, water at about {{ c.water_target }} °C, electricity {{ (c.price * 100) | round(1) }} ct/kWh.
               {% else %}💤 **Now:** not heating; the house coasts on its stored warmth. Electricity {{ (c.price * 100) | round(1) }} ct/kWh.
               {% endif %}
-              {% if ns.nxt %}{% set n = ns.nxt %}⏭️ **Next change at {{ hm(n.start) }}:** {% if (n.q_set or 0) == 0 %}heating stops{% elif (c.q_set or 0) == 0 %}heating starts at {{ n.q_set }} kW{% elif n.q_set > c.q_set %}heating goes up to {{ n.q_set }} kW{% else %}heating goes down to {{ n.q_set }} kW{% endif %} (electricity then {{ (n.price * 100) | round(1) }} ct/kWh).
+              {% if ns.nxt %}{% set n = ns.nxt %}⏭️ **Next change at {{ hm(n.start) }}:** {% if (n.q_set or 0) == 0 %}heating stops{% elif (c.q_set or 0) == 0 %}heating starts at {{ n.q_set }} kW{% elif n.q_set > c.q_set %}heating goes up to {{ n.q_set }} kW{% else %}heating goes down to {{ n.q_set }} kW{% endif %} (electricity then {{ (n.price * 100) | round(1) }} ct/kWh{{ fc(n) }}).
               {% else %}⏭️ No change planned in the next {{ ((as_timestamp(plan[-1].start) - t_now) / 3600) | round(0) | int }} h.
               {% endif %}
-              {% if ns.lo %}💶 Cheapest electricity: {{ hm(ns.lo.start) }} ({{ (ns.lo.price * 100) | round(1) }} ct) · most expensive: {{ hm(ns.hi.start) }} ({{ (ns.hi.price * 100) | round(1) }} ct).
+              {% if ns.lo %}💶 Cheapest electricity: {{ hm(ns.lo.start) }} ({{ (ns.lo.price * 100) | round(1) }} ct{{ fc(ns.lo) }}) · most expensive: {{ hm(ns.hi.start) }} ({{ (ns.hi.price * 100) | round(1) }} ct{{ fc(ns.hi) }}).
               {% endif %}
+              {% set est = plan | selectattr('price_est') | list %}📅 The plan looks {{ ((as_timestamp(plan[-1].start) - t_now) / 3600 + 0.25) | round(0) | int }} h ahead{% if est %}; prices from {{ hm(est[0].start) }} are a forecast until the real ones are published (around 13:00){% endif %}.
               🌡️ The house may vary between {{ c.tmin }} and {{ c.tmax }} °C now (target {{ c.target }} °C).
               {% endif %}
             grid_options:
               columns: full
           - type: heading
-            heading: Last 6 hours and the plan for the next 24
+            heading: Last 6 hours and the plan for the next 48
             heading_style: title
             badges: []
           - type: markdown
@@ -767,7 +769,7 @@ views:
             icon: mdi:piggy-bank-outline
           - type: tile
             entity: sensor.wpo_plan_cost
-            name: Plain thermostat would cost
+            name: Plain thermostat, per day
             grid_options:
               columns: 6
             state_content: baseline_cost
@@ -780,14 +782,14 @@ views:
             icon: mdi:thermometer-minus
           - type: tile
             entity: sensor.wpo_plan_cost
-            name: Electricity next 24 h (kWh)
+            name: Electricity per day (kWh)
             grid_options:
               columns: 6
             state_content: electricity_kwh
             icon: mdi:lightning-bolt
           - type: tile
             entity: sensor.wpo_plan_cost
-            name: Heat next 24 h (kWh)
+            name: Heat per day (kWh)
             grid_options:
               columns: 6
             state_content: heat_kwh
@@ -926,6 +928,12 @@ views:
             state_content:
               - state
               - reason
+          - type: tile
+            entity: sensor.wpo_cop_now
+            name: Efficiency now (COP)
+            grid_options:
+              columns: 6
+            icon: mdi:speedometer
           - type: markdown
             title: What it sent
             content: |
@@ -954,7 +962,7 @@ views:
             heading: Settings
             icon: mdi:tune
           - type: markdown
-            content: "**Off**: does nothing. **Shadow**: only plans and shows what it would do (safe to try). **On**: steers the heat pump through HeishaMon. Times and targets below set the comfort you want; the band is how far the house may drift around the target to use cheap hours."
+            content: "**Off**: does nothing. **Shadow**: only plans and shows what it would do (safe to try). **On**: steers the heat pump through HeishaMon. Times and targets below set the comfort you want; the band is how far the house may drift around the target to use cheap hours. Prices for tomorrow come around 13:00; until then the plan can continue on a price forecast (switch below, NL only)."
             grid_options:
               columns: full
           - type: tile
@@ -1008,6 +1016,8 @@ views:
                 name: Energy tax
               - entity: number.wpo_vat
                 name: VAT
+              - entity: switch.wpo_price_forecast
+                name: Plan past known prices with a forecast (NL)
             grid_options:
               columns: full
       - type: grid
@@ -1070,6 +1080,8 @@ views:
                 name: Step size
               - entity: number.wpo_horizon_h
                 name: Plan ahead (max)
+              - entity: select.wpo_forecast_source
+                name: Weather forecast from
               - entity: select.wpo_cop_source
                 name: Efficiency (COP) from
               - entity: select.wpo_heat_source

@@ -77,12 +77,28 @@ def _plan_attrs(c) -> dict:
     return out
 
 
+def _hours(p) -> float:
+    st = p.steps
+    if not st:
+        return 0.0
+    dt = (st[1]["ts"] - st[0]["ts"]) if len(st) > 1 else 900
+    return len(st) * dt / 3600
+
+
+def _per_day(p) -> float:
+    """Plan totals cover the whole horizon (up to 48 h); the sensors report them per 24 h."""
+    h = _hours(p)
+    return 24.0 / h if h > 0 else 0.0
+
+
 def _cost_attrs(c) -> dict:
     p = c.plan
     if not p:
         return {}
-    return {"baseline_cost": _r(p.baseline_cost), "saving": _r(p.baseline_cost - p.cost),
-            "heat_kwh": _r(p.energy_heat, 2), "electricity_kwh": _r(p.energy_el, 2),
+    f = _per_day(p)
+    return {"per": "24 h (plan totals scaled to a day)", "plan_hours": _r(_hours(p), 2),
+            "baseline_cost": _r(p.baseline_cost * f), "saving": _r((p.baseline_cost - p.cost) * f),
+            "heat_kwh": _r(p.energy_heat * f, 2), "electricity_kwh": _r(p.energy_el * f, 2),
             "starts": p.starts, "comfort_kh_below_target": _r(p.comfort_kh_below, 2)}
 
 
@@ -244,8 +260,10 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
                                                      "intervals_recorded": len(c.frost.intervals) + len(c.frost_hist.intervals)}),
         WpoSensor(c, "health", "Sensor health", lambda c: c.health()[0], None, "mdi:heart-pulse",
                   lambda c: c.health()[1], state_class=None),
-        WpoSensor(c, "plan_cost", "Plan cost", lambda c: _r(c.plan.cost), "€", "mdi:cash", _cost_attrs),
-        WpoSensor(c, "plan_saving", "Plan saving vs thermostat", lambda c: _r(c.plan.baseline_cost - c.plan.cost),
+        WpoSensor(c, "plan_cost", "Plan cost per day", lambda c: _r(c.plan.cost * _per_day(c.plan)), "€", "mdi:cash",
+                  _cost_attrs),
+        WpoSensor(c, "plan_saving", "Plan saving per day vs thermostat",
+                  lambda c: _r((c.plan.baseline_cost - c.plan.cost) * _per_day(c.plan)),
                   "€", "mdi:piggy-bank"),
         WpoSensor(c, "saving_k_day", "Saving per K lower per day", lambda c: _r(c.saving_k_day), "€/K·d",
                   "mdi:thermometer-minus"),
