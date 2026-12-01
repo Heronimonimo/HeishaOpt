@@ -22,7 +22,7 @@ raw = lambda d: [{"start": (mid + timedelta(days=d, hours=h)).isoformat(), "end"
 fc = [{"datetime": (now + timedelta(hours=h)).isoformat(), "temperature": 3.0, "wind_speed": 4.0} for h in range(24)]
 
 
-def setup(forecast):
+def setup(forecast, settled=True):
     hass = ha_stub.Hass(forecast)
     s = hass.states
     s.set("sensor.room", 20.3, {"unit_of_measurement": "°C"})
@@ -33,10 +33,15 @@ def setup(forecast):
     s.set("sensor.outlet", 28.0); s.set("sensor.inlet", 25.0); s.set("sensor.flow", 14.0); s.set("sensor.freq", 22)
     s.set("switch.defrost_routine", "off"); s.set("sensor.valve", "Room")
     coord = C.WpoCoordinator(hass, ha_stub.sys.modules["homeassistant.config_entries"].ConfigEntry(src))
+    if settled:
+        coord._started -= C.ROOM_SETTLE_S              # as if started a while ago
     return hass, coord
 
 
 async def main():
+    hass, c = setup(fc, settled=False)                 # just started: the first plan waits for the room sensor
+    await c.async_replan()
+    assert c.plan is None and "settle" in c.plan_message, c.plan_message
     hass, c = setup(fc)
     c.update_target()
     await c.async_replan()

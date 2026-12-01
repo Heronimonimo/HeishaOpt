@@ -61,7 +61,7 @@ On the cloudy day there is nothing to store, so it heats more evenly. The sunny 
 - **Prices:** set the *Supplier markup*, *Energy tax* and *VAT*, or switch on *Price already includes tax and VAT*. The defaults are Dutch.
 - **Learning:** the model is fitted at start-up and then weekly, or daily when new prices arrive (*Fit day* = `prices`). With *Apply fit automatically* on, a fit is applied when its 24-hour simulation error is small enough; otherwise press *Apply fitted parameters*. `sensor.wpo_fit_status` shows the result.
 - **Before switching to `on`:** run in `shadow` for a few days and compare the steering log with what your heat pump does. Turn off any other controller of the same values (an automation or Node-RED flow), or they will fight. If someone else changes a value, the integration pauses that item for 2 hours.
-- **Health:** `sensor.wpo_health` is `ok`, `degraded` or `no plan`, with the reasons. Without a valid plan, steering sends the *Fallback water target* once and then waits.
+- **Health:** `sensor.wpo_health` is `ok`, `degraded` or `no plan`, with the reasons. After a restart the first plan waits 3 minutes, because room averages often read low while their sensors come back. Without a valid plan, steering sends the *Fallback water target* once and then waits.
 - **Expert settings** and the learned model parameters are hidden by default. Show them under Settings → Entities if you need them.
 
 ## Alternative outdoor sensor (optional)

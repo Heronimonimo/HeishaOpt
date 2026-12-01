@@ -38,6 +38,7 @@ from .optimizer import Plan, Settings, optimise, saving_per_k_day
 from .target import Live, TargetSettings, planned_target, water_target
 
 _LOGGER = logging.getLogger(__name__)
+ROOM_SETTLE_S = 180          # first plan after start-up waits this long (room averages settle)
 TICK = timedelta(minutes=5)
 WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
 
@@ -77,6 +78,7 @@ class WpoCoordinator:
         self.table_key: str | None = None
         self.table_reason = "not resolved yet"
         self._start_ts: float | None = None
+        self._started = _time.time()                  # integration start: the room sensor may still be settling
         self._was_running = False
         self._defrost_end: float | None = None
         self._was_defrost = False
@@ -540,6 +542,7 @@ class WpoCoordinator:
         return qmin_at(p, (step or {}).get("t_out", 5.0))
 
     def start(self) -> None:
+        self._started = _time.time()
         ids = [self.sources.get(k) for k in (SRC_FREQ, SRC_OUTLET, SRC_HEAT, SRC_DEFROST, SRC_INLET, SRC_PUMP, SRC_ELEC,
                                              SRC_FORCE, SRC_VALVE, SRC_PIPE, SRC_OUT_HP)]
         ids = [i for i in ids if i]
@@ -746,6 +749,12 @@ class WpoCoordinator:
 
     async def _replan(self) -> None:
         src, hass = self.sources, self.hass
+        wait = ROOM_SETTLE_S - (_time.time() - self._started)
+        if self.plan is None and wait > 0:             # after a restart the room average can read low for a while
+            self.plan_message = f"start-up: waiting {wait / 60:.0f} min for the room temperature to settle"
+            if not self._replan_timer:
+                self._replan_timer = async_call_later(hass, wait + 2, self._delayed_replan)
+            return
         room = _float(hass, src.get(SRC_ROOM))
         if room is None:
             self.plan_message = f"room temperature unavailable ({src.get(SRC_ROOM)})"
