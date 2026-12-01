@@ -37,8 +37,8 @@ from . import openmeteo, pricefc
 from .modelhist import ModelHistory
 from .optimizer import Plan, Settings, optimise, saving_per_k_day
 from .freqctl import FreqEstimator, Model as FreqModel
-from .target import (DEEP_KINDS, EARLY_MAX_S, HOLD_KINDS, STEADY_KINDS, HzAvg, HzCorrection, Live, MoveLog, Pulse,
-                     TargetSettings, decide, early_lead_s, hz_for, planned_target)
+from .target import (DEEP_KINDS, EARLY_MAX_S, HOLD_KINDS, STEADY_KINDS, HzAvg, HzCorrectionBands, Live, MoveLog, Pulse,
+                     TargetSettings, decide, early_lead_s, hz_for_banded, planned_target)
 
 _LOGGER = logging.getLogger(__name__)
 ROOM_SETTLE_S = 180          # first plan after start-up waits this long (room averages settle)
@@ -97,7 +97,7 @@ class WpoCoordinator:
         self._kind, self._level = "none", 0.0        # previous decision: a move or pulse in progress survives a postponed change
         self._kind_t = 0.0                           # since when that kind
         self.moves = MoveLog()                       # frequency-control moves, for evaluation
-        self.hz_corr = HzCorrection()                # measured / modelled heat per Hz, for frequency control
+        self.hz_corr = HzCorrectionBands()           # measured / modelled heat per Hz per frequency range, for frequency control
         self._target_changed_at = 0.0
         self._defrost_end: float | None = None
         self._was_defrost = False
@@ -546,19 +546,19 @@ class WpoCoordinator:
         p = self.params()
         t_step = (step or {}).get("t_out")
         q_step = (step or {}).get("q_set") or 0.0
-        hz_want = hz_for(q_step, t_step, p.hz_kw0, p.hz_kw1, self.hz_corr.value) if q_step > 0 and t_step is not None else None
+        hz_want = hz_for_banded(q_step, t_step, p.hz_kw0, p.hz_kw1, self.hz_corr) if q_step > 0 and t_step is not None else None
         early = None
         if ts.control == "frequency" and running and q_step > 0 and hz1 is not None:
             nxt = self.step_at(now + EARLY_MAX_S)
             if nxt is not None and step is not None and nxt.get("ts") != step.get("ts") and (nxt.get("q_set") or 0) > 0:
                 mf = self._min_freq()
                 low_next = nxt.get("mode") == "low" or (nxt.get("mode") is None and nxt["q_set"] <= self._qmin_now(nxt) + ts.minload_margin)
-                hz_next = mf if (low_next and mf is not None) else hz_for(nxt["q_set"], nxt.get("t_out", t_step), p.hz_kw0, p.hz_kw1, self.hz_corr.value)
+                hz_next = mf if (low_next and mf is not None) else hz_for_banded(nxt["q_set"], nxt.get("t_out", t_step), p.hz_kw0, p.hz_kw1, self.hz_corr)
                 left = self._step_end(step) - now
                 lead = early_lead_s(hz1, hz_next, ts.hz_band)
                 if 0 < left <= lead:            # the ramp centred on the step boundary
                     early, step, q_step, t_step = nxt, nxt, nxt["q_set"], nxt.get("t_out", t_step)
-                    hz_want = hz_for(q_step, t_step, p.hz_kw0, p.hz_kw1, self.hz_corr.value)
+                    hz_want = hz_for_banded(q_step, t_step, p.hz_kw0, p.hz_kw1, self.hz_corr)
         hz_cap = cap_now
         live = Live(outlet=_float(hass, src.get(SRC_OUTLET)), running=running, freq=hz1, min_freq=self._min_freq(),
                     defrost=self._defrost_state() is not False,        # unknown → leave the target alone
@@ -596,7 +596,7 @@ class WpoCoordinator:
                   and freq is not None and abs(freq - hz1) <= 1.5 and d.kind in STEADY_KINDS)
         t_real = t_out_now if t_out_now is not None else t_step
         if steady and t_real is not None:
-            self.hz_corr.sample(now, heat if heat is not None else total, hz1 * (p.hz_kw0 + p.hz_kw1 * t_real))
+            self.hz_corr.sample(now, heat if heat is not None else total, hz1 * (p.hz_kw0 + p.hz_kw1 * t_real), hz1)
         else:
             self.hz_corr.pause()
         if value is not None:
@@ -614,7 +614,8 @@ class WpoCoordinator:
                             "decision": d.kind,
                             "recent_moves": [self._move_row(m) for m in self.moves.done[-10:]],
                             "freq_wanted": None if hz_want is None else round(hz_want, 1), "freq_cap": hz_cap,
-                            "heat_per_hz_correction": round(self.hz_corr.value, 3),
+                            "heat_per_hz_correction": round(self.hz_corr.at(hz1), 3),
+                            "heat_per_hz_correction_bands": dict(zip(("22 Hz", "31 Hz", "42 Hz"), self.hz_corr.values)),
                             "planned_heat_kw": (step or {}).get("q_set"), "planned_flow": (step or {}).get("flow"),
                             "min_heat_kw_now": round(qmn, 2), "defrost": live.defrost}
         self._notify()
@@ -723,7 +724,7 @@ class WpoCoordinator:
                 "frost": self.frost.to_dict(), "frost_history": self.frost_hist.to_dict(),
                 "capacity": self.capacity, "reading_offset": self.reading_offset.to_dict(),
                 "bias": {"kw": self.observer.bias_kw, "history": self.observer.history, "ts": _time.time()},
-                "price_end": self._price_end, "hz_corr": self.hz_corr.value, "moves": self.moves.done,
+                "price_end": self._price_end, "hz_corr": self.hz_corr.values, "moves": self.moves.done,
                 "fmodel": self.fmodel.to_dict()}
 
     def update_defrost_model(self) -> None:
@@ -774,7 +775,11 @@ class WpoCoordinator:
         self.reading_offset = ReadingOffset(data.get("reading_offset"))
         self._price_end = data.get("price_end")
         try:
-            self.hz_corr.value = min(self.hz_corr.hi, max(self.hz_corr.lo, float(data.get("hz_corr", 1.0))))
+            v = data.get("hz_corr", 1.0)
+            if isinstance(v, list):
+                self.hz_corr = HzCorrectionBands(v)
+            else:                                # one global value (v0.20-0.21): it was learned at high power
+                self.hz_corr = HzCorrectionBands([1.0, 1.0, min(1.25, max(0.8, float(v)))])
         except (TypeError, ValueError):
             pass
         if isinstance(data.get("moves"), list):

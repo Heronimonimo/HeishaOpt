@@ -208,6 +208,66 @@ class MoveLog:
             self.after, self.cur = c, None
 
 
+class HzCorrectionBands:
+    """The heat-per-Hz correction per frequency range: the heat pump's heat per Hz is not the same
+    at every speed (measured this season: as modelled around 19-21 Hz, 3-5 % less above 30 Hz), so
+    a correction learned at 47 Hz must not shift the wanted frequency at 20 Hz. One HzCorrection
+    per band centre; between the centres the value is interpolated; a sample updates the nearest
+    band (and the neighbour in proportion, so the boundaries do not jump)."""
+
+    CENTRES = (22.0, 31.0, 42.0)
+
+    def __init__(self, values=None) -> None:
+        vals = list(values) if isinstance(values, (list, tuple)) and len(values) == len(self.CENTRES) else [1.0] * len(self.CENTRES)
+        self.bands = [HzCorrection(float(v)) for v in vals]
+
+    @property
+    def values(self) -> list[float]:
+        return [round(b.value, 3) for b in self.bands]
+
+    def _weights(self, hz: float) -> list[float]:
+        c = self.CENTRES
+        if hz <= c[0]:
+            return [1.0] + [0.0] * (len(c) - 1)
+        if hz >= c[-1]:
+            return [0.0] * (len(c) - 1) + [1.0]
+        w = [0.0] * len(c)
+        for i in range(len(c) - 1):
+            if c[i] <= hz <= c[i + 1]:
+                f = (hz - c[i]) / (c[i + 1] - c[i])
+                w[i], w[i + 1] = 1 - f, f
+        return w
+
+    def at(self, hz: float | None) -> float:
+        if hz is None:
+            return 1.0
+        return sum(w * b.value for w, b in zip(self._weights(hz), self.bands))
+
+    def sample(self, now: float, measured_kw: float | None, model_kw: float | None, hz: float | None) -> None:
+        if hz is None:
+            self.pause()
+            return
+        for w, b in zip(self._weights(hz), self.bands):
+            if w >= 0.5:
+                b.sample(now, measured_kw, model_kw)
+            else:
+                b.pause()
+
+    def pause(self) -> None:
+        for b in self.bands:
+            b.pause()
+
+
+def hz_for_banded(q: float, t_out: float, hz_kw0: float, hz_kw1: float, corr: HzCorrectionBands | None) -> float:
+    """Frequency for q kW with the correction of the frequency range it lands in (a few iterations)."""
+    hz = hz_for(q, t_out, hz_kw0, hz_kw1)
+    if corr is None:
+        return hz
+    for _ in range(4):
+        hz = hz_for(q, t_out, hz_kw0, hz_kw1, corr.at(hz))
+    return hz
+
+
 def hz_for(q: float, t_out: float, hz_kw0: float, hz_kw1: float, corr: float = 1.0) -> float:
     """Compressor frequency for q kW heat (the fitted heat per Hz, corrected)."""
     return q / max(0.03, (hz_kw0 + hz_kw1 * t_out) * max(0.5, corr))
