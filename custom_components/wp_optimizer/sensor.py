@@ -269,7 +269,7 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
                   "mdi:thermometer-minus"),
         WpoSensor(c, "plan_status", "Plan status", lambda c: c.plan_message[:250], None, "mdi:information-outline",
                   state_class=None),
-        WpoSensor(c, "comfort_target", "Comfort target now", lambda c: _now_step(c)["target"], "°C",
+        WpoSensor(c, "comfort_target", "Comfort minimum now", lambda c: _now_step(c)["target"], "°C",
                   "mdi:thermometer", lambda c: {"min": (_now_step(c) or {}).get("tmin"),
                                                 "max": (_now_step(c) or {}).get("tmax")}),
         WpoSensor(c, "steering", "Steering", _control_state, None, "mdi:steering", _control_attrs, state_class=None),

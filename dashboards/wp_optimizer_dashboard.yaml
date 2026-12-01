@@ -44,7 +44,7 @@ views:
               columns: 6
           - type: tile
             entity: sensor.wpo_comfort_target
-            name: Target now
+            name: Minimum now
             grid_options:
               columns: 6
           - type: tile
@@ -94,7 +94,7 @@ views:
               {% if ns.lo %}💶 Cheapest electricity: {{ hm(ns.lo.start) }} ({{ (ns.lo.price * 100) | round(1) }} ct{{ fc(ns.lo) }}) · most expensive: {{ hm(ns.hi.start) }} ({{ (ns.hi.price * 100) | round(1) }} ct{{ fc(ns.hi) }}).
               {% endif %}
               {% set est = plan | selectattr('price_est') | list %}📅 The plan looks {{ ((as_timestamp(plan[-1].start) - t_now) / 3600 + 0.25) | round(0) | int }} h ahead{% if est %}; prices from {{ hm(est[0].start) }} are a forecast until the real ones are published (around 13:00){% endif %}.
-              🌡️ The house may vary between {{ c.tmin }} and {{ c.tmax }} °C now (target {{ c.target }} °C).
+              🌡️ The house may vary between {{ c.tmin }} and {{ c.tmax }} °C now.
               {% endif %}
             grid_options:
               columns: full
@@ -103,7 +103,7 @@ views:
             heading_style: title
             badges: []
           - type: markdown
-            content: "Grey: measured. Blue: the plan (dashed price: forecast, not yet published). Green: the comfort band (shaded) and the target (line). Orange: where the plan runs the heat pump at minimum load (lowest compressor frequency)."
+            content: "Grey: measured. Blue: the plan (dashed price: forecast, not yet published). Green: the allowed range, from the day or night minimum to the maximum. Orange: where the plan runs the heat pump at minimum load (lowest compressor frequency)."
             text_only: true
           - type: custom:apexcharts-card
             grid_options:
@@ -783,17 +783,6 @@ views:
                   legend_value: false
                 type: area
                 opacity: 0
-              - entity: sensor.wpo_plan_heat
-                name: Target
-                unit: °C
-                curve: stepline
-                color: "#1baf7a"
-                stroke_width: 1.5
-                data_generator: |
-                  return (entity.attributes.plan || []).filter(p => p.target != null).map(p => [new Date(p.start).getTime(), p.target]);
-                show:
-                  in_header: false
-                  legend_value: false
               - entity: sensor.average_indoor_temperature
                 name: Room (measured)
                 color: "#8d8c86"
@@ -1017,7 +1006,7 @@ views:
             heading: Settings
             icon: mdi:tune
           - type: markdown
-            content: "**Off**: does nothing. **Shadow**: only plans and shows what it would do (safe to try). **On**: steers the heat pump through HeishaMon. Below: the target temperature and the band around it the house may drift in to use cheap hours. At night only the bottom of the band drops. Prices for tomorrow come around 13:00; until then the plan can continue on a price forecast (switch below, NL only)."
+            content: "**Off**: does nothing. **Shadow**: only plans and shows what it would do (safe to try). **On**: steers the heat pump through HeishaMon. Below: the lowest temperature you accept by day and by night, and the highest. The plan uses that whole range to heat when electricity is cheap. Prices for tomorrow come around 13:00; until then the plan can continue on a price forecast (switch below, NL only)."
             grid_options:
               columns: full
           - type: tile
@@ -1031,18 +1020,16 @@ views:
           - type: entities
             title: Comfort
             entities:
-              - entity: number.wpo_day_target
-                name: Target temperature
-              - entity: number.wpo_comfort_band
-                name: Comfort band (total width)
-              - entity: time.wpo_night_start
-                name: Night starts at
+              - entity: number.wpo_day_min
+                name: Day minimum
+              - entity: number.wpo_night_min
+                name: Night minimum
+              - entity: number.wpo_max_temp
+                name: Maximum
               - entity: time.wpo_day_start
                 name: Day starts at
-              - entity: number.wpo_night_reduction
-                name: "Night: lower the minimum by"
-              - entity: number.wpo_comfort_cost
-                name: "How much comfort is worth (0: use the whole band)"
+              - entity: time.wpo_night_start
+                name: Night starts at
             grid_options:
               columns: full
           - type: entities

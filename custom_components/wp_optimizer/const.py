@@ -56,9 +56,9 @@ NUMBERS: list[Num] = [
     Num("replan_min", "Replan interval", 5, 60, 5, "min", 15, "mdi:refresh"),
     Num("plan_stale_min", "Plan counts as stale after", 30, 360, 15, "min", 60, "mdi:clock-alert-outline"),
     # comfort: a target per period, and one band around it (min = target − band/2, max = target + band/2)
-    Num("day_target", "Target temperature", 15, 24, 0.1, "°C", 21.0, "mdi:thermometer"),
-    Num("comfort_band", "Comfort band (width around the target)", 0.2, 4, 0.1, "K", 1.0, "mdi:arrow-expand-vertical"),
-    Num("night_reduction", "Night: lower the band minimum by", 0, 3, 0.1, "K", 0.5, "mdi:weather-night"),
+    Num("day_min", "Day minimum", 15, 24, 0.1, "°C", 21.0, "mdi:thermometer-low"),
+    Num("night_min", "Night minimum", 12, 24, 0.1, "°C", 20.5, "mdi:weather-night"),
+    Num("max_temp", "Maximum", 16, 26, 0.1, "°C", 22.0, "mdi:thermometer-high"),
     # comfort cost
     Num("comfort_cost", "Comfort cost below target (linear)", 0, 5, 0.05, "€/K·d", 0.5, "mdi:scale-balance"),
     Num("below_min_penalty", "Penalty outside min/max", 0.5, 50, 0.5, "€/K·h", 5, "mdi:alert-octagon"),
@@ -117,7 +117,7 @@ NUMBERS: list[Num] = [
 NUM_BY_KEY = {n.key: n for n in NUMBERS}
 # Expert settings: hidden by default (Settings → Entities shows them; they still work and are restored).
 # Learned model parameters (p_*) are hidden too: the fit sets them.
-EXPERT = {"horizon_h", "replan_min", "plan_stale_min", "below_min_penalty", "margin", "terminal_below", "flow_min",
+EXPERT = {"comfort_cost", "horizon_h", "replan_min", "plan_stale_min", "below_min_penalty", "margin", "terminal_below", "flow_min",
           "min_on", "min_off", "start_penalty", "levels", "start_ramp_min", "start_boost", "soft_below", "step_down",
           "soft_freq", "minload_margin", "target_low", "bias_gain", "bias_max", "bias_window_min", "fit_days",
           "fit_max_rmse", "step_min", "hp_model", "cop_source", "heat_source", "lowload"}
