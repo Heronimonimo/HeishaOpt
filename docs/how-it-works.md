@@ -47,11 +47,13 @@ The details behind the [README](../README.md): what is fitted, how the plan and 
   | Situation | Target |
   |---|---|
   | Wanted frequency = planned heat ÷ (heat per Hz), between the minimum frequency and the cap from the outdoor reading | — |
-  | More than 2 Hz too low (and below the cap) | outlet + 2 K: it speeds up |
-  | More than 2 Hz too high | the step-down pulses: at most 2 minutes up to 3 K below the outlet, then 1 minute at the hold |
-  | Within 2 Hz | the outlet in whole degrees (the current target is kept while within 1 K of it): the frequency stays |
+  | More than 2 Hz too low (and below the cap) | outlet + 2 K until within 1 Hz: it speeds up |
+  | More than 2 Hz too high | the step-down pulses (at most 2 minutes up to 3 K below the outlet, then 1 minute at the hold) until within 1 Hz |
+  | Otherwise | the outlet in whole degrees (the current target is kept while within 1 K of it): the frequency stays |
 
-  Starts, planned off, minimum load and defrost work as above. The target changes at most once a minute.
+  HeishaMon reads the frequency every 5 seconds, and a steady compressor reads as two neighbouring values that alternate 3–8 times a minute, about half the time each: the real frequency is in between. So starting to move is decided on the mean over the last minute (it does not react to the alternation), and stopping on the mean over the last 20 seconds (4 readings, lagging about 10 s, about 0.5 Hz while rising). One plan level is about 3.3 Hz (0.45 kW at 6 °C); the controller lands within about 1 Hz (0.15 kW).
+
+  Starts, planned off, minimum load and defrost work as above. The target changes at most once a minute, except to stop a move (that would overshoot).
 
   **Early start of a change:** reaching a new frequency takes a few minutes (up about 3.5 Hz/min, down about 2.7 Hz/min with the pulses). So when the next plan step, usually the next quarter-hour price, needs more than 2 Hz more or less, it starts steering to it half the ramp time before the step begins, at most 3 minutes early. The ramp is then centred on the boundary and each quarter gets about its planned energy. Example: 19 → 30 Hz starts about 1.5 minutes early, 30 → 19 Hz about 2 minutes early. Only while the compressor runs and both steps heat; a start or a planned stop stays on the quarter. The reason then ends with "(early for HH:MM)". The heat per Hz comes from the fit; a slow correction (time constant 30 minutes, steady running only, 0.8–1.25) scales it by measured / modelled heat, so a systematic over-delivery turns into a lower wanted frequency. `sensor.wpo_water_target` shows `freq_1min`, `freq_wanted`, `freq_cap` and `heat_per_hz_correction`.
 - **Low-load mode:** this is an explicit plan mode (`mode: low`). The heat pump runs at Q_min at minimum frequency, held there by the soft-start water target. It uses the same COP model as any other output. You can turn the mode off with *Low-load mode*.

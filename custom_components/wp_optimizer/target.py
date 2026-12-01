@@ -29,10 +29,12 @@ outside that dead band (measured: +3.5 Hz/min at +2 K, -4 Hz/min at -2 K). So th
 turned into a frequency (hz_want) and the target steers to it:
   more than hz_band too low   → outlet + rise_k            (it speeds up)
   more than hz_band too high  → the step-down pulses       (it slows down)
-  within hz_band              → the outlet, whole degrees  (it stays; the current target is kept
+  otherwise                   → the outlet, whole degrees  (it stays; the current target is kept
                                                             while within hold_band of the outlet)
-The frequency used is the mean over the last minute (HzAvg): a reading alternating between two
-values no longer flips the target.
+Starting to move is decided on the mean over the last minute (HzAvg): the reading alternates
+between two neighbouring values every 5-20 s (half the time each), so a single reading is up to
+0.5 Hz off. Once moving, it keeps going until the mean over the last 20 s (freq_short: 4 readings,
+lags ~10 s) is within hz_stop of the wanted frequency: it lands within about 1 Hz, not 2.
 """
 from __future__ import annotations
 
@@ -52,7 +54,8 @@ class TargetSettings:
     t_low: float = 20.0            # lowest direct target (manual: 20 °C)
     t_high: float = 55.0           # highest direct target
     control: str = "water_temperature"   # or "frequency"
-    hz_band: float = 2.0           # Hz: frequency control holds within this of the wanted frequency
+    hz_band: float = 2.0           # Hz: frequency control starts moving when the 1-minute mean is further off than this
+    hz_stop: float = 1.0           # Hz: ... and stops when the 20-second mean is within this
     rise_k: float = 2.0            # K above the outlet to speed up
     hold_band: float = 1.0         # K: the current target is kept as the hold while within this of the outlet
 
@@ -68,6 +71,8 @@ class Live:
     deep_ok: bool = True           # a step-down target is allowed now (Pulse: not resting)
     hz_want: float | None = None   # frequency control: wanted compressor frequency
     hz_cap: float | None = None    # frequency limit from the heat pump's outdoor reading
+    freq_short: float | None = None  # mean frequency over the last 20 s (to stop moving)
+    moving: str | None = None      # frequency control: "up" or "down" while moving to the wanted frequency
 
 
 class HzAvg:
@@ -233,9 +238,12 @@ def _by_frequency(live: Live, s: TargetSettings, hold: int, deepest: int) -> tup
     if live.min_freq is not None:
         want = max(want, live.min_freq)
     w = f"{want:.0f} Hz"
-    if hz < want - s.hz_band and (cap is None or hz < cap - 1):
+    hs = live.freq_short if live.freq_short is not None else hz
+    up = (hs < want - s.hz_stop) if live.moving == "up" else (hz < want - s.hz_band)
+    down = (hs > want + s.hz_stop) if live.moving == "down" else (hz > want + s.hz_band)
+    if up and (cap is None or hs < cap - 1):
         return _clamp(live.outlet + s.rise_k, s), f"rising to {w}"
-    if hz > want + s.hz_band:
+    if down:
         if not live.deep_ok:
             return hold, f"pause at the hold (lowering to {w})"
         return max(int(s.t_low), deepest), f"lowering to {w}"

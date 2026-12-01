@@ -89,6 +89,7 @@ class WpoCoordinator:
         self._pulse_timer = None
         self._pulse_at: float | None = None
         self._hz_avg = HzAvg(60.0)                   # one-minute mean frequency (a reading alternating 19/20 no longer flips the target)
+        self._hz_short = HzAvg(20.0)                 # 20-second mean: to stop moving close to the wanted frequency
         self.hz_corr = HzCorrection()                # measured / modelled heat per Hz, for frequency control
         self._target_changed_at = 0.0
         self._defrost_end: float | None = None
@@ -518,7 +519,11 @@ class WpoCoordinator:
         since = (now - self._start_ts) / 60 if self._start_ts else None
         ts = self.target_settings()
         self._hz_avg.add(now, freq if running else 0.0)
+        self._hz_short.add(now, freq if running else 0.0)
         hz1 = self._hz_avg.mean(now) if running else freq
+        hz_s = self._hz_short.mean(now) if running else freq
+        prev = self.target_reason or ""
+        moving = "up" if prev.startswith("rising") else "down" if prev.startswith(("lowering", "pause at the hold (lowering")) else None
         step = self.current_step()
         p = self.params()
         t_step = (step or {}).get("t_out")
@@ -540,13 +545,15 @@ class WpoCoordinator:
         live = Live(outlet=_float(hass, src.get(SRC_OUTLET)), running=running, freq=hz1, min_freq=self._min_freq(),
                     defrost=self._defrost_state() is not False,        # unknown → leave the target alone
                     current=_float(hass, src.get(SRC_TARGET_SET)), deep_ok=self._pulse.ok(now, ts),
-                    hz_want=hz_want, hz_cap=hz_cap)
+                    hz_want=hz_want, hz_cap=hz_cap, freq_short=hz_s, moving=moving)
         qmn = self._qmin_now(step)
         value, reason = water_target(step, qmn, live, ts)
         if early is not None:
             reason = f"{reason} (early for {dt_util.as_local(dt_util.utc_from_timestamp(self._step_ts(early))).strftime('%H:%M')})"
         if (ts.control == "frequency" and value is not None and self.target_now is not None and value != self.target_now
-                and not reason.startswith(("planned off", "start")) and now - self._target_changed_at < 60):
+                and not reason.startswith(("planned off", "start"))
+                and not (moving and reason.startswith("holding"))     # stopping a move: right away, else it overshoots
+                and now - self._target_changed_at < 60):
             value, reason = self.target_now, f"next change within a minute ({reason})"   # at most one change a minute
         if value is not None and value != self.target_now:
             self._target_changed_at = now
@@ -568,6 +575,7 @@ class WpoCoordinator:
                             "minutes_since_start": None if since is None else round(since, 1),
                             "min_freq": live.min_freq, "control_by": ts.control,
                             "freq_1min": None if hz1 is None else round(hz1, 1),
+                            "freq_20s": None if hz_s is None else round(hz_s, 1),
                             "freq_wanted": None if hz_want is None else round(hz_want, 1), "freq_cap": hz_cap,
                             "heat_per_hz_correction": round(self.hz_corr.value, 3),
                             "planned_heat_kw": (step or {}).get("q_set"), "planned_flow": (step or {}).get("flow"),

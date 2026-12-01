@@ -133,3 +133,20 @@ assert T.early_lead_s(19.0, 30.0) == 11 / 3.5 * 30          # up 11 Hz: ~94 s ea
 assert abs(T.early_lead_s(30.0, 19.0) - 11 / 2.7 * 30) < 1e-9  # down 11 Hz: ~122 s early
 assert T.early_lead_s(19.0, 47.0) == 180.0 and T.early_lead_s(30.0, 31.5) == 0.0 and T.early_lead_s(None, 30) == 0.0
 print("early start tests ok")
+
+# start on the 1-minute mean (> 2 Hz off), stop on the 20-second mean (within 1 Hz)
+v, r = T.water_target(st42, 2.7, F(freq=28.5, freq_short=28.5, outlet=33.0, current=33.0), sf)
+assert r == "holding 30 Hz", r                                           # not moving: 1.5 Hz off is fine
+v, r = T.water_target(st42, 2.7, F(freq=27.0, freq_short=28.5, outlet=33.0, current=35.0, moving="up"), sf)
+assert r == "rising to 30 Hz" and v == 35, (v, r)                        # moving up: keeps going until within 1 Hz
+v, r = T.water_target(st42, 2.7, F(freq=27.5, freq_short=29.2, outlet=33.25, current=35.0, moving="up"), sf)
+assert r == "holding 30 Hz" and v == 33, (v, r)                          # 20-s mean within 1 Hz: hold at the outlet
+v, r = T.water_target(st42, 2.7, F(freq=32.0, freq_short=31.5, outlet=34.0, current=31.0, moving="down"), sf)
+assert r == "lowering to 30 Hz", r                                       # moving down: until within 1 Hz
+v, r = T.water_target(st42, 2.7, F(freq=32.0, freq_short=31.5, outlet=34.0, current=33.0, moving="down", deep_ok=False), sf)
+assert r.startswith("pause at the hold (lowering"), r                     # the pause keeps the move going
+v, r = T.water_target(st42, 2.7, F(freq=31.5, freq_short=30.8, outlet=34.0, current=31.0, moving="down"), sf)
+assert r == "holding 30 Hz" and v == 34, (v, r)
+v, r = T.water_target(st42, 2.7, F(freq=33.0, freq_short=34.0, hz_cap=35.0, hz_want=45.0, outlet=36.0, current=38.0, moving="up"), sf)
+assert r == "holding 35 Hz", r                                           # cap reached while moving: stop
+print("start/stop tests ok")

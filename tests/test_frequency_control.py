@@ -32,6 +32,13 @@ async def main():
     assert c.target_now == 30 and c.target_reason.startswith("next change within a minute"), c.target_reason
     c._target_changed_at -= 61; c.update_target()
     assert c.target_now == 32, (c.target_now, c.target_reason)
+    # stopping a move is not held back by the one-change-a-minute limit
+    want = c.target_info["freq_wanted"]
+    c._target_changed_at = time.time() - 5
+    c._hz_short = C.HzAvg(20); c._hz_short.add(time.time() - 25, want - 0.5)
+    hass.states.set("sensor.freq", round(want)); c.update_target()
+    print("stop:", c.target_now, c.target_reason)
+    assert c.target_reason.startswith("holding") and c.target_now == 30, (c.target_now, c.target_reason)
     # early: next step needs ~11 Hz more; 60 s before the boundary it already steers to the next step
     steps = c.plan.steps
     now = time.time()
