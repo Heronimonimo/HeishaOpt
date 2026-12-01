@@ -24,17 +24,24 @@ than 2 K below the outlet, so it is sent in pulses (Pulse): at most pulse_s, the
 hold, then again: the 3-minute stop rule never completes.
 
 Control by frequency (control = "frequency"), for steps above minimum load: the Panasonic keeps its
-compressor frequency while the target is within about 1 K of the outlet and changes it quickly
-outside that dead band (measured: +3.5 Hz/min at +2 K, -4 Hz/min at -2 K). So the planned heat is
-turned into a frequency (hz_want) and the target steers to it:
-  more than hz_band too low   → outlet + rise_k            (it speeds up)
-  more than hz_band too high  → the step-down pulses       (it slows down)
-  otherwise                   → the outlet, whole degrees  (it stays; the current target is kept
-                                                            while within hold_band of the outlet)
-Starting to move is decided on the mean over the last minute (HzAvg): the reading alternates
-between two neighbouring values every 5-20 s (half the time each), so a single reading is up to
-0.5 Hz off. Once moving, it keeps going until the mean over the last 20 s (freq_short: 4 readings,
-lags ~10 s) is within hz_stop of the wanted frequency: it lands within about 1 Hz, not 2.
+compressor frequency while the target is within about 1 K of the outlet and changes it outside that
+dead band, much faster for a bigger gap (measured, 22-30 Hz: +0.9 Hz/min at +1.5 K, +3.5 at +2 K,
++13 at +4 K; above 30 Hz far weaker: +0.5 at +2 K, +2.5 at +4 K). So the planned heat is turned into
+a frequency (hz_want) and the target steers to it:
+  more than hz_band too low   → outlet + a push that grows with the distance still to go (2..5 K,
+                                one step more above 30 Hz) and steps down as it gets closer
+  more than hz_band too high  → the step-down pulses, 2 or 3 K below the outlet
+  otherwise                   → the outlet, whole degrees (it stays; the current target is kept
+                                while within hold_band of the outlet)
+Within a move the target only changes when the push level changes (a few times per move), not
+with every outlet reading. A move stops once the frequency, projected 30 s ahead with its current
+rate of change (the heat pump coasts on after a fast climb, and the mean lags), is within hz_stop.
+
+All decisions use the mean frequency over the last 30 s (6 readings): the reading alternates
+between two neighbouring values every 5-20 s, so a single reading is up to 0.5 Hz off; starting a
+move needs more than 2 Hz, stopping within 1 Hz, so the alternation cannot start or stop a move.
+Each decision has a kind (Decision.kind); the caller keeps the previous kind and push level
+(Live.prev_kind, Live.move_level), so a move or a pulse is never lost when a change is postponed.
 """
 from __future__ import annotations
 
@@ -54,9 +61,11 @@ class TargetSettings:
     t_low: float = 20.0            # lowest direct target (manual: 20 °C)
     t_high: float = 55.0           # highest direct target
     control: str = "water_temperature"   # or "frequency"
-    hz_band: float = 2.0           # Hz: frequency control starts moving when the 1-minute mean is further off than this
-    hz_stop: float = 1.0           # Hz: ... and stops when the 20-second mean is within this
-    rise_k: float = 2.0            # K above the outlet to speed up
+    hz_band: float = 2.0           # Hz: start moving when the 30-s mean is further off than this
+    hz_stop: float = 1.0           # Hz: ... and stop when (projected 30 s ahead) within this
+    weak_hz: float = 30.0          # Hz: above this the heat pump responds weakly: one push step more
+    push_max: float = 5.0          # K: the strongest push above the outlet
+    down_max: float = 3.75         # K: a lowering pulse at most this far below the outlet (whole degrees)
     hold_band: float = 1.0         # K: the current target is kept as the hold while within this of the outlet
 
 
@@ -71,8 +80,24 @@ class Live:
     deep_ok: bool = True           # a step-down target is allowed now (Pulse: not resting)
     hz_want: float | None = None   # frequency control: wanted compressor frequency
     hz_cap: float | None = None    # frequency limit from the heat pump's outdoor reading
-    freq_short: float | None = None  # mean frequency over the last 20 s (to stop moving)
-    moving: str | None = None      # frequency control: "up" or "down" while moving to the wanted frequency
+    freq_rate: float | None = None # Hz/min, change of the 30-s mean (to stop a move in time)
+    prev_kind: str | None = None   # kind of the previous decision (a move or pulse in progress)
+    move_level: float = 0.0        # push of the move in progress (K)
+
+
+@dataclass
+class Decision:
+    value: int | None              # target °C, or None: leave unchanged
+    reason: str
+    kind: str                      # see KINDS
+    level: float = 0.0             # push in K (moves)
+
+
+# kinds: none (no change), off, start, minhold, stepdown, minpause (minimum load), flow, flowstep,
+# flowpause, atmin (water temperature control), up, down, pause, fhold (frequency control)
+DEEP_KINDS = {"stepdown", "flowstep", "down"}          # targets below the hold: timed as pulses
+HOLD_KINDS = {"minhold", "flow", "atmin", "fhold"}     # steady: small refinements may wait a minute
+STEADY_KINDS = {"minhold", "flow", "fhold"}            # for learning the heat per Hz
 
 
 class HzAvg:
@@ -129,12 +154,55 @@ class HzCorrection:
         self.last = None
 
 
+class MoveLog:
+    """Frequency-control moves for evaluation: start and end frequency, wanted frequency, duration,
+    push levels used, and the overshoot (beyond the wanted frequency, in the direction of the move)
+    in the minute after the move stopped."""
+
+    AFTER_S = 60.0
+
+    def __init__(self, keep: int = 50, done: list | None = None) -> None:
+        self.keep, self.cur, self.after = keep, None, None
+        self.done: list[dict] = list(done or [])[-keep:]
+
+    def _finish(self) -> None:
+        if self.after is not None:
+            self.done = (self.done + [self.after])[-self.keep:]
+            self.after = None
+
+    def update(self, now: float, kind: str, level: float, hz: float | None, want: float | None) -> None:
+        moving = kind in ("up", "down", "pause")
+        dirn = "up" if kind == "up" else "down" if moving else None
+        if self.after is not None and hz is not None:
+            a = self.after
+            dev = (hz - a["want"]) if a["dir"] == "up" else (a["want"] - hz)
+            a["overshoot"] = round(max(a["overshoot"], dev), 1)
+            if now - a["stop_ts"] >= self.AFTER_S or moving:
+                self._finish()
+        if moving and hz is not None:
+            if self.cur is None or self.cur["dir"] != dirn:
+                self.cur = {"start_ts": round(now), "dir": dirn, "hz_start": round(hz, 1),
+                            "want": round(want, 1) if want is not None else None, "levels": [level]}
+            else:
+                if kind != "pause" and level and level != self.cur["levels"][-1]:
+                    self.cur["levels"].append(level)
+                if want is not None:
+                    self.cur["want"] = round(want, 1)
+        elif not moving and self.cur is not None:
+            c = self.cur
+            c.update(stop_ts=round(now), secs=round(now - c["start_ts"]), hz_end=round(hz, 1) if hz is not None else None,
+                     overshoot=0.0)
+            if c["want"] is None:
+                c["want"] = round(hz, 1) if hz is not None else 0.0
+            self._finish()
+            self.after, self.cur = c, None
+
+
 def hz_for(q: float, t_out: float, hz_kw0: float, hz_kw1: float, corr: float = 1.0) -> float:
     """Compressor frequency for q kW heat (the fitted heat per Hz, corrected)."""
     return q / max(0.03, (hz_kw0 + hz_kw1 * t_out) * max(0.5, corr))
 
 
-DEEP_PREFIXES = ("stepping down", "lowering to")
 
 RISE_HZ_MIN = 3.5                  # measured: about +3.5 Hz/min at 2 K above the outlet
 FALL_HZ_MIN = 2.7                  # measured: about -4 Hz/min while lowering, 2 of every 3 minutes (pulses)
@@ -196,19 +264,35 @@ def _hold(outlet: float, s: TargetSettings, current: float | None = None) -> int
 
 def water_target(step: dict | None, qmin_now: float, live: Live, s: TargetSettings) -> tuple[int | None, str]:
     """(target °C or None to leave unchanged, reason)."""
+    d = decide(step, qmin_now, live, s)
+    return d.value, d.reason
+
+
+def _proj(live: Live) -> float:
+    """The frequency 30 s ahead at its current rate of change (the mean lags ~15 s, and the heat
+    pump coasts on after a climb)."""
+    return live.freq + 0.5 * (live.freq_rate or 0.0)
+
+
+def decide(step: dict | None, qmin_now: float, live: Live, s: TargetSettings) -> Decision:
     if step is None:
-        return None, "no plan"
+        return Decision(None, "no plan", "none")
     if live.defrost:
-        return None, "defrost (or defrost state unknown): leave the target unchanged"
+        return Decision(None, "defrost (or defrost state unknown): leave the target unchanged", "none")
     if live.outlet is None:
-        return None, "outlet temperature unavailable"
+        return Decision(None, "outlet temperature unavailable", "none")
     q, flow = step.get("q_set") or 0.0, step.get("flow")
     if q <= 0:
-        return _clamp(s.t_low, s), "planned off"
+        return Decision(_clamp(s.t_low, s), "planned off", "off")
     if not live.running:
-        return _clamp(live.outlet + s.start_boost, s), "start: outlet + boost"
+        return Decision(_clamp(live.outlet + s.start_boost, s), "start: outlet + boost", "start")
     hold = _hold(live.outlet, s, live.current)
-    above = live.freq is not None and live.min_freq is not None and live.freq >= live.min_freq + s.step_down_hz
+    above = False
+    if live.freq is not None and live.min_freq is not None:
+        if live.prev_kind in ("stepdown", "minpause", "flowstep", "flowpause"):
+            above = _proj(live) > live.min_freq + 1.0            # going on until about the minimum
+        else:
+            above = live.freq >= live.min_freq + s.step_down_hz   # 21+ Hz at minimum 19 (reads 19/20)
     low = step.get("mode") == "low" or (step.get("mode") is None and q <= qmin_now + s.minload_margin)
     want = flow if flow is not None else live.outlet
     deepest = int(math.ceil(live.outlet - s.step_down - 1e-9))
@@ -216,41 +300,77 @@ def water_target(step: dict | None, qmin_now: float, live: Live, s: TargetSettin
         if above:
             # above the minimum frequency: a target below the hold (in pulses) brings it down to the minimum
             if not live.deep_ok:
-                return hold, "minimum load: step-down pause at the hold"
-            return max(int(s.t_low), deepest), "stepping down to minimum load"
-        return hold, "minimum load: just below outlet"
+                return Decision(hold, "minimum load: step-down pause at the hold", "minpause")
+            return Decision(max(int(s.t_low), deepest), "stepping down to minimum load", "stepdown")
+        return Decision(hold, "minimum load: just below outlet", "minhold")
     if s.control == "frequency" and live.hz_want is not None and live.freq is not None:
-        return _by_frequency(live, s, hold, deepest)
+        return _by_frequency(live, s, hold)
     t = _clamp(want, s)
     if t >= hold:
-        return t, f"planned flow {round(want, 1)}"
+        return Decision(t, f"planned flow {round(want, 1)}", "flow")
     if above:                                          # the heat pump turns down and follows the target
         if not live.deep_ok:
-            return hold, f"step-down pause at the hold (planned flow {round(want, 1)})"
-        return max(t, deepest), f"stepping down to planned flow {round(want, 1)}"
-    return hold, f"at minimum frequency: just below outlet (planned flow {round(want, 1)})"
+            return Decision(hold, f"step-down pause at the hold (planned flow {round(want, 1)})", "flowpause")
+        return Decision(max(t, deepest), f"stepping down to planned flow {round(want, 1)}", "flowstep")
+    return Decision(hold, f"at minimum frequency: just below outlet (planned flow {round(want, 1)})", "atmin")
 
 
-def _by_frequency(live: Live, s: TargetSettings, hold: int, deepest: int) -> tuple[int, str]:
+def push_up(dhz: float, hz: float, s: TargetSettings) -> float:
+    """K above the outlet to speed up, by the distance still to go (and one step more where it is slow)."""
+    lvl = 2.0 if dhz < 4 else 3.0 if dhz < 8 else 4.0 if dhz < 12 else 5.0
+    if hz >= s.weak_hz:
+        lvl += 1.0
+    return min(s.push_max, lvl)
+
+
+def push_down(dhz: float) -> float:
+    """K below the outlet to slow down (a pulse of at most 2 minutes)."""
+    return 2.0 if dhz < 6 else 3.0
+
+
+def _by_frequency(live: Live, s: TargetSettings, hold: int) -> Decision:
     want, hz, cap = live.hz_want, live.freq, live.hz_cap
     if cap is not None:
         want = min(want, cap)
     if live.min_freq is not None:
         want = max(want, live.min_freq)
     w = f"{want:.0f} Hz"
-    hs = live.freq_short if live.freq_short is not None else hz
-    up = (hs < want - s.hz_stop) if live.moving == "up" else (hz < want - s.hz_band)
-    down = (hs > want + s.hz_stop) if live.moving == "down" else (hz > want + s.hz_band)
-    if up and (cap is None or hs < cap - 1):
-        return _clamp(live.outlet + s.rise_k, s), f"rising to {w}"
+    proj, prev = _proj(live), live.prev_kind
+    if prev == "up":
+        up, down = proj < want - s.hz_stop, False
+    elif prev in ("down", "pause"):
+        up, down = False, proj > want + s.hz_stop
+    else:
+        up, down = hz < want - s.hz_band, hz > want + s.hz_band
+    if up and (cap is None or hz < cap - 1):
+        lvl = push_up(want - hz, hz, s)
+        cur = live.current
+        if prev == "up" and lvl == live.move_level and cur is not None and cur == int(cur) and cur > live.outlet:
+            t = int(cur)                               # same push: keep the target (no retargeting on the outlet)
+        else:
+            t = int(math.ceil(live.outlet + lvl - 1e-9))
+            if t - live.outlet > s.push_max + 0.5:
+                t -= 1
+            t = int(min(s.t_high, max(s.t_low, t)))
+        return Decision(t, f"rising to {w} (+{lvl:.0f} K)", "up", lvl)
     if down:
         if not live.deep_ok:
-            return hold, f"pause at the hold (lowering to {w})"
-        return max(int(s.t_low), deepest), f"lowering to {w}"
+            return Decision(hold, f"pause at the hold (lowering to {w})", "pause", live.move_level)
+        lvl = push_down(hz - want)
+        cur = live.current
+        if prev == "down" and lvl == live.move_level and cur is not None and cur == int(cur) \
+                and lvl <= live.outlet - cur <= s.down_max:
+            t = int(cur)
+        else:
+            t = int(math.floor(live.outlet - lvl + 1e-9))
+            if live.outlet - t > s.down_max:
+                t += 1
+            t = int(max(s.t_low, t))
+        return Decision(t, f"lowering to {w} (-{lvl:.0f} K)", "down", lvl)
     cur = live.current
     if cur is not None and cur == int(cur) and abs(live.outlet - cur) <= s.hold_band and s.t_low <= cur <= s.t_high:
-        return int(cur), f"holding {w}"
-    return _clamp(live.outlet, s), f"holding {w}"
+        return Decision(int(cur), f"holding {w}", "fhold")
+    return Decision(_clamp(live.outlet, s), f"holding {w}", "fhold")
 
 
 def planned_target(step: dict, qmin_now: float, s: TargetSettings) -> int:
