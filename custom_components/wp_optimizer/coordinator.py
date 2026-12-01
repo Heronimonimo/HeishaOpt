@@ -37,7 +37,7 @@ from . import openmeteo, pricefc
 from .modelhist import ModelHistory
 from .optimizer import Plan, Settings, optimise, saving_per_k_day
 from .freqctl import FreqEstimator, Model as FreqModel
-from .target import (DEEP_KINDS, EARLY_MAX_S, HOLD_KINDS, STEADY_KINDS, HzAvg, HzCorrectionBands, Live, MoveLog, Pulse,
+from .target import (DEEP_KINDS, Decision, EARLY_MAX_S, HOLD_KINDS, STEADY_KINDS, HzAvg, HzCorrectionBands, Live, MoveLog, Pulse,
                      TargetSettings, decide, early_lead_s, hz_for_banded, planned_target)
 
 _LOGGER = logging.getLogger(__name__)
@@ -96,6 +96,10 @@ class WpoCoordinator:
         self.fest = FreqEstimator()                  # Kalman estimate of the real frequency
         self._kind, self._level = "none", 0.0        # previous decision: a move or pulse in progress survives a postponed change
         self._kind_t = 0.0                           # since when that kind
+        self._test_since: float | None = None        # test mode (identification): since when, fixed-gap step input
+        self._test_gap: float | None = None
+        self._test_gap_target: int | None = None
+        self._test_msg: str | None = None
         self.moves = MoveLog()                       # frequency-control moves, for evaluation
         self.hz_corr = HzCorrectionBands()           # measured / modelled heat per Hz per frequency range, for frequency control
         self._target_changed_at = 0.0
@@ -559,6 +563,11 @@ class WpoCoordinator:
                 if 0 < left <= lead:            # the ramp centred on the step boundary
                     early, step, q_step, t_step = nxt, nxt, nxt["q_set"], nxt.get("t_out", t_step)
                     hz_want = hz_for_banded(q_step, t_step, p.hz_kw0, p.hz_kw1, self.hz_corr)
+        test = self._test_check(now, running, step)
+        if test:                                      # test mode: ignore the plan, steer to the test frequency
+            early = None
+            step = {**(step or {}), "q_set": max(1.0, (step or {}).get("q_set") or 0.0), "mode": "normal"}
+            hz_want = float(self.settings["test_freq"])
         hz_cap = cap_now
         live = Live(outlet=_float(hass, src.get(SRC_OUTLET)), running=running, freq=hz1, min_freq=self._min_freq(),
                     defrost=self._defrost_state() is not False,        # unknown → leave the target alone
@@ -567,6 +576,8 @@ class WpoCoordinator:
                     model=self.fmodel, est=self.fest, sent=self.target_now, kind_age=now - self._kind_t)
         qmn = self._qmin_now(step)
         d = decide(step, qmn, live, ts)
+        if test:
+            d = self._test_decision(d, live, ts)
         value, reason = d.value, d.reason
         if early is not None:
             reason = f"{reason} (early for {dt_util.as_local(dt_util.utc_from_timestamp(self._step_ts(early))).strftime('%H:%M')})"
@@ -612,6 +623,10 @@ class WpoCoordinator:
                             "freq_rate_per_min": None if hz_rate is None else round(hz_rate, 1),
                             "model_scale": self.fmodel.to_dict(),
                             "decision": d.kind,
+                            "test": {"on": test, "freq": self.settings.get("test_freq"), "gap": self.settings.get("test_gap"),
+                                     "fixed_target": self._test_gap_target,
+                                     "minutes": round((now - self._test_since) / 60, 1) if self._test_since else None,
+                                     "last_stop": self._test_msg},
                             "recent_moves": [self._move_row(m) for m in self.moves.done[-10:]],
                             "freq_wanted": None if hz_want is None else round(hz_want, 1), "freq_cap": hz_cap,
                             "heat_per_hz_correction": round(self.hz_corr.at(hz1), 3),
@@ -619,6 +634,53 @@ class WpoCoordinator:
                             "planned_heat_kw": (step or {}).get("q_set"), "planned_flow": (step or {}).get("flow"),
                             "min_heat_kw_now": round(qmn, 2), "defrost": live.defrost}
         self._notify()
+
+    def _test_check(self, now: float, running: bool, step: dict | None) -> bool:
+        """Test mode on and safe to go on; else switch it off with the reason."""
+        s = self.settings
+        if not s.get("test_mode"):
+            self._test_since, self._test_gap, self._test_gap_target = None, None, None
+            return False
+        if s["mode"] != "on" or s["control_by"] != "frequency":
+            return False
+        if self._test_since is None:
+            self._test_since, self._test_msg = now, None
+        room = _float(self.hass, self.sources.get(SRC_ROOM))
+        why = None
+        if now - self._test_since > float(s["test_max_min"]) * 60:
+            why = "time limit reached"
+        elif room is not None and step and (room > (step.get("tmax") or 99) + 0.3 or room < (step.get("tmin") or -99) - 0.3):
+            why = f"room {room:.2f} °C left its range"
+        elif not running and now - self._test_since > 120:
+            why = "compressor not running"
+        if why:
+            self._test_msg = f"{dt_util.now().strftime('%H:%M')}: {why}"
+            _LOGGER.warning("Test mode switched off: %s", why)
+            self.settings["test_mode"] = False
+            ent = self._entities.get("test_mode")
+            if ent is not None:
+                ent.async_write_ha_state()
+            self._test_since, self._test_gap, self._test_gap_target = None, None, None
+            return False
+        return True
+
+    def _test_decision(self, d, live: Live, ts: TargetSettings):
+        """Test mode: steer to the test frequency (the normal decision), or a fixed-gap step input:
+        target = outlet + gap at the moment the gap is set, then fixed. Below the outlet by more than
+        2 K at most 2 minutes at a time (the stop rule), then 1 minute at the outlet."""
+        gap = float(self.settings.get("test_gap") or 0.0)
+        if gap == 0 or d.kind in ("none", "off", "start") or live.outlet is None:
+            self._test_gap, self._test_gap_target = None, None
+            return Decision(d.value, f"test: {d.reason}", d.kind, d.level)
+        if self._test_gap != gap or self._test_gap_target is None:
+            self._test_gap = gap
+            self._test_gap_target = int(min(ts.t_high, max(ts.t_low, math.floor(live.outlet + gap + 0.5))))
+        t = self._test_gap_target
+        if live.outlet - t > 2.0:
+            if not live.deep_ok:
+                return Decision(int(math.floor(live.outlet + 0.5)), f"test: pause at the outlet (fixed target {t} °C)", "testpause")
+            return Decision(t, f"test: fixed target {t} °C (gap {gap:+.2f} K when set)", "testdeep")
+        return Decision(t, f"test: fixed target {t} °C (gap {gap:+.2f} K when set)", "testgap")
 
     @staticmethod
     def _move_row(m: dict) -> dict:

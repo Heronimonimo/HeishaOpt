@@ -101,7 +101,7 @@ class Decision:
 
 # kinds: none (no change), off, start, minhold, stepdown, minpause (minimum load), flow, flowstep,
 # flowpause, atmin (water temperature control), up, down, pause, fhold (frequency control)
-DEEP_KINDS = {"stepdown", "flowstep", "down"}          # targets below the hold: timed as pulses
+DEEP_KINDS = {"stepdown", "flowstep", "down", "testdeep"}          # targets below the hold: timed as pulses
 HOLD_KINDS = {"minhold", "flow", "atmin", "fhold"}     # steady: small refinements may wait a minute
 STEADY_KINDS = {"minhold", "flow", "fhold"}            # for learning the heat per Hz
 
