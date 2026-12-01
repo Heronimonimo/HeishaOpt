@@ -60,6 +60,7 @@ class Settings:
     cop_from_table: bool = False     # COP from the table × learned low-load factor instead of the fitted model
     ramp: list | None = None         # [(heat fraction, electricity fraction)] per step after a start
     lowload: bool = True             # low-load mode: Q_min at minimum frequency (soft-start target)
+    minload_margin: float = 0.2      # kW above Q_min still counted as minimum load (block averages land there)
     defrost: dict | None = None      # learned defrost model (defrost.fit_defrost), or None
 
 
@@ -136,7 +137,9 @@ def _actions(p: Params, s: Settings, st: Step) -> list[float]:
 
 
 def _is_low(p: Params, s: Settings, st: Step, q: float) -> bool:
-    return s.lowload and q > 0 and abs(q - _actions(p, s, st)[1]) < 1e-9
+    """At (or, after averaging a calm block, just above) the lowest level: the heat pump runs at minimum frequency."""
+    a = _actions(p, s, st)
+    return s.lowload and q > 0 and len(a) > 1 and q <= a[1] + s.minload_margin + 1e-9
 
 
 def _heat(p: Params, s: Settings, q: float, t: float, t_out: float):

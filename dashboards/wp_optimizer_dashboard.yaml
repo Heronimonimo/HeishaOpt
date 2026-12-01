@@ -103,7 +103,7 @@ views:
             heading_style: title
             badges: []
           - type: markdown
-            content: "Grey: measured. Blue: the plan (dashed price: forecast, not yet published). Green: the comfort band (shaded) and the target (line)."
+            content: "Grey: measured. Blue: the plan (dashed price: forecast, not yet published). Green: the comfort band (shaded) and the target (line). Orange: where the plan runs the heat pump at minimum load (lowest compressor frequency)."
             text_only: true
           - type: custom:apexcharts-card
             grid_options:
@@ -636,6 +636,19 @@ views:
                 apex_config:
                   tickAmount: 3
             series:
+              - entity: sensor.wpo_plan_heat
+                name: Minimum load (plan)
+                unit: Hz
+                type: area
+                curve: stepline
+                color: "#eb6834"
+                opacity: 0.35
+                stroke_width: 2
+                data_generator: |
+                  return (entity.attributes.plan || []).map(p => [new Date(p.start).getTime(), p.mode === 'low' ? p.hz : null]);
+                show:
+                  in_header: false
+                  legend_value: false
               - entity: sensor.panasonic_heat_pump_main_compressor_freq
                 name: Compressor (measured)
                 color: "#8d8c86"

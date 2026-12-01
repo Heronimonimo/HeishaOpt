@@ -369,7 +369,7 @@ class WpoCoordinator:
                         capacity_learned=self._cap_in_use,
                         alt_above_kw=s["alt_above_kw"] if self._cap_in_use and self.sources.get(SRC_ALT) else None,
                         cop_from_table=s["cop_source"] == "table",
-                        ramp=self.build_ramp(step), lowload=bool(s["lowload"]),
+                        ramp=self.build_ramp(step), lowload=bool(s["lowload"]), minload_margin=s["minload_margin"],
                         defrost=self.defrost_model)
 
     def target_settings(self) -> TargetSettings:
