@@ -11,7 +11,7 @@ from typing import Callable
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.event import (async_call_later, async_track_state_change_event,
-                                         async_track_time_interval)
+                                         async_track_time_change)
 from homeassistant.util import dt as dt_util
 
 from .capacity import FREQ_STEPS, AltState, ReadingOffset, capacity_kw, fit_capacity, freq_limit, learn_steps
@@ -39,7 +39,7 @@ from .target import Live, TargetSettings, planned_target, water_target
 
 _LOGGER = logging.getLogger(__name__)
 ROOM_SETTLE_S = 180          # first plan after start-up waits this long (room averages settle)
-TICK = timedelta(minutes=5)
+TICK_MIN = 5                  # tick every 5 min on the clock (xx:00:30, xx:05:30, ...)
 WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
 
 
@@ -550,7 +550,7 @@ class WpoCoordinator:
             self._unsubs.append(async_track_state_change_event(self.hass, ids, self.update_target))
         if self.sources.get(SRC_ROOM):                   # replan as soon as the room temperature is back
             self._unsubs.append(async_track_state_change_event(self.hass, [self.sources[SRC_ROOM]], self._on_room))
-        self._unsubs.append(async_track_time_interval(self.hass, self._tick, TICK))
+        self._unsubs.append(async_track_time_change(self.hass, self._tick, minute=f"/{TICK_MIN}", second=30))
         self._unsubs.append(self.hass.bus.async_listen("call_service", self._on_call_service))
         self._unsubs.append(async_call_later(self.hass, 60, self._first))
 
@@ -627,10 +627,18 @@ class WpoCoordinator:
                 and self._last_fit_day != today):
             self._last_fit_day = today
             await self.async_fit(apply=None)
-        if self.settings["mode"] != "off" and _time.time() - self._last_plan >= self.settings["replan_min"] * 60 - 10:
+        if self.settings["mode"] != "off" and self._replan_due(local):
             await self.async_replan()
         else:
             self.update_target()
+
+    def _replan_due(self, local: datetime) -> bool:
+        """Replan on the clock: at every multiple of the replan interval past midnight (with 15 min:
+        just after each quarter hour, when a new price and plan step start), or to catch up when the
+        last plan is older than the interval (e.g. a tick was skipped)."""
+        every = max(TICK_MIN, int(self.settings["replan_min"]))
+        on_slot = (local.hour * 60 + local.minute) % every < TICK_MIN
+        return on_slot or _time.time() - self._last_plan >= every * 60 + 60
 
     # ------------------------------------------------------------ replan
     async def async_replan(self) -> None:

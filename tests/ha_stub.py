@@ -39,6 +39,7 @@ def install():
     ev.async_call_later = lambda hass, delay, action: (lambda: None)
     ev.async_track_state_change_event = lambda hass, ids, action: (lambda: None)
     ev.async_track_time_interval = lambda hass, action, interval: (lambda: None)
+    ev.async_track_time_change = lambda hass, action, **kw: (lambda: None)
 
     class Store:
         def __init__(self, hass, version, key):

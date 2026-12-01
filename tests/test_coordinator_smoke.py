@@ -1,3 +1,4 @@
+import time
 """Smoke test of the coordinator with stand-in HA modules: live updates, water target, health,
 replanning, and sensors becoming unavailable."""
 import asyncio, importlib, os, sys, time, types
@@ -43,6 +44,13 @@ async def main():
     await c.async_replan()
     assert c.plan is None and "settle" in c.plan_message, c.plan_message
     hass, c = setup(fc)
+    # replans on the clock: just after each quarter hour, or to catch up after 16 min
+    from datetime import datetime as _dt
+    c._last_plan = time.time()
+    due = [m for m in range(0, 60, 5) if c._replan_due(_dt(2026, 12, 1, 7, m, 30))]
+    assert due == [0, 15, 30, 45], due
+    c._last_plan = time.time() - 17 * 60
+    assert c._replan_due(_dt(2026, 12, 1, 7, 10, 30))
     c.update_target()
     await c.async_replan()
     print("plan:", c.plan_message, "| steps", len(c.plan.steps) if c.plan else 0, "| target", c.target_now,

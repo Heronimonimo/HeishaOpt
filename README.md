@@ -2,7 +2,7 @@
 
 A Home Assistant integration that heats your house when electricity is cheap and the heat pump runs efficiently, while keeping the rooms within your comfort band. It is made for **Panasonic Aquarea J-series** heat pumps connected through **HeishaMon**.
 
-Every 15 minutes it plans up to 48 hours ahead (as far as prices and the weather forecast reach) against the dynamic electricity price and the weather forecast. `sensor.wpo_plan_cost` and `sensor.wpo_plan_saving` report the plan per 24 hours. It uses a model of your house and heat pump that it learns from your own Home Assistant history. It can just advise (`shadow`), or steer the heat pump itself (`on`): the water target, the alternative outdoor sensor and defrosts.
+Just after every quarter hour it plans up to 48 hours ahead (as far as prices and the weather forecast reach) against the dynamic electricity price and the weather forecast. `sensor.wpo_plan_cost` and `sensor.wpo_plan_saving` report the plan per 24 hours. It uses a model of your house and heat pump that it learns from your own Home Assistant history. It can just advise (`shadow`), or steer the heat pump itself (`on`): the water target, the alternative outdoor sensor and defrosts.
 
 > **Disclaimer: use at your own risk.** This is a hobby project, not a Panasonic product. It sends commands to your heat pump. Wrong settings, sensor faults or bugs can leave your house cold, cost money, or make the heat pump run in ways it wasn't set up for. Check what it does in `shadow` mode first, keep an eye on it after switching to `on`, and keep a fallback (the heat pump's own settings) ready. The authors accept no liability for any damage or costs.
 
