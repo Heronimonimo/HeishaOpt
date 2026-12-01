@@ -1,6 +1,6 @@
 # Heat pump optimiser dashboard (sections view). Needs apexcharts-card (HACS → Frontend).
 # Settings → Dashboards → Add dashboard → 'New dashboard from scratch' → ⋮ → Raw configuration editor → paste.
-# Top: what happens now and next, then stacked charts (price, outdoor, sun, wind, heat, electricity, COP, compressor, room) with 6 h of measurements next to the 24 h plan.
+# Top: what happens now and next, then stacked charts (price, outdoor, sun, wind, heat, electricity, COP, compressor, room) with 6 h of measurements next to the 48 h plan.
 # Below: costs & savings, what the heat pump does, settings, fine-tuning, and (at the bottom) what it learned.
 # Replace these house-specific sensors with your own:
 #   sensor.average_indoor_temperature             room temperature (the optimiser's room source)
@@ -110,7 +110,7 @@ views:
               show: true
               title: Electricity price, all-in (€/kWh)
               show_states: false
-            graph_span: 30h
+            graph_span: 54h
             span:
               start: hour
               offset: "-6h"
@@ -191,7 +191,7 @@ views:
               show: true
               title: Outdoor temperature (°C)
               show_states: false
-            graph_span: 30h
+            graph_span: 54h
             span:
               start: hour
               offset: "-6h"
@@ -252,7 +252,7 @@ views:
               show: true
               title: Sun (W/m²)
               show_states: false
-            graph_span: 30h
+            graph_span: 54h
             span:
               start: hour
               offset: "-6h"
@@ -317,7 +317,7 @@ views:
               show: true
               title: Wind (km/h)
               show_states: false
-            graph_span: 30h
+            graph_span: 54h
             span:
               start: hour
               offset: "-6h"
@@ -380,7 +380,7 @@ views:
               show: true
               title: Heat (kW)
               show_states: false
-            graph_span: 30h
+            graph_span: 54h
             span:
               start: hour
               offset: "-6h"
@@ -470,7 +470,7 @@ views:
               show: true
               title: Electricity use (kW)
               show_states: false
-            graph_span: 30h
+            graph_span: 54h
             span:
               start: hour
               offset: "-6h"
@@ -536,7 +536,7 @@ views:
               show: true
               title: COP (heat ÷ electricity)
               show_states: false
-            graph_span: 30h
+            graph_span: 54h
             span:
               start: hour
               offset: "-6h"
@@ -599,7 +599,7 @@ views:
               show: true
               title: Compressor frequency (Hz)
               show_states: false
-            graph_span: 30h
+            graph_span: 54h
             span:
               start: hour
               offset: "-6h"
@@ -662,7 +662,7 @@ views:
               show: true
               title: Room temperature (°C)
               show_states: false
-            graph_span: 30h
+            graph_span: 54h
             span:
               start: hour
               offset: "-6h"
@@ -797,7 +797,7 @@ views:
               show: true
               title: "When it heats: price and planned heat"
               show_states: false
-            graph_span: 24h
+            graph_span: 48h
             span:
               start: minute
             apex_config:
