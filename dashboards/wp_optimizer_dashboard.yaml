@@ -103,7 +103,7 @@ views:
             heading_style: title
             badges: []
           - type: markdown
-            content: "Grey: measured. Blue: the plan (dashed price: forecast, not yet published). Green: the allowed range, from the day or night minimum to the maximum. Orange: where the plan runs the heat pump at minimum load (lowest compressor frequency)."
+            content: "Grey: measured. Blue: the plan (dashed price: forecast, not yet published). Green: the allowed range, from the day or night minimum to the maximum. Orange: where the plan runs the heat pump at minimum load (lowest compressor frequency). Weather forecast: [Open-Meteo.com](https://open-meteo.com) (CC BY 4.0). Price forecast: [stroomvoorspeller.nl](https://stroomvoorspeller.nl)."
             text_only: true
           - type: custom:apexcharts-card
             grid_options:

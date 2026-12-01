@@ -39,6 +39,15 @@ from .target import Live, TargetSettings, planned_target, water_target
 
 _LOGGER = logging.getLogger(__name__)
 ROOM_SETTLE_S = 180          # first plan after start-up waits this long (room averages settle)
+
+
+PREFETCH_LEAD_S = 120         # external forecasts are fetched at xx:59:00, for the plan at xx:00:30
+
+
+def _same_hour(a: float, b: float) -> bool:
+    """Both times belong to the same forecast hour: a fetch at xx:59:00 already counts for the
+    next hour, so the plan at xx:00:30 uses it (and fetches itself only if that fetch failed)."""
+    return int((a + PREFETCH_LEAD_S) // 3600) == int((b + PREFETCH_LEAD_S) // 3600)
 TICK_MIN = 5                  # tick every 5 min on the clock (xx:00:30, xx:05:30, ...)
 WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
 
@@ -551,6 +560,7 @@ class WpoCoordinator:
         if self.sources.get(SRC_ROOM):                   # replan as soon as the room temperature is back
             self._unsubs.append(async_track_state_change_event(self.hass, [self.sources[SRC_ROOM]], self._on_room))
         self._unsubs.append(async_track_time_change(self.hass, self._tick, minute=f"/{TICK_MIN}", second=30))
+        self._unsubs.append(async_track_time_change(self.hass, self._prefetch, minute=59, second=0))
         self._unsubs.append(self.hass.bus.async_listen("call_service", self._on_call_service))
         self._unsubs.append(async_call_later(self.hass, 60, self._first))
 
@@ -667,10 +677,19 @@ class WpoCoordinator:
             _LOGGER.info("New prices up to %s: fit due", dt_util.utc_from_timestamp(end))
         self._price_end = end if self._price_end is None else max(self._price_end, end)
 
+    async def _prefetch(self, _now=None) -> None:
+        """Fetch the external forecasts just before the hourly plan, so it uses fresh data."""
+        if self.settings["mode"] == "off":
+            return
+        if self.settings.get("forecast_source") == "open_meteo":
+            await self._open_meteo()
+        if self.settings.get("price_forecast"):
+            await self._price_forecast()
+
     async def _price_forecast(self) -> list | None:
         """Hourly price forecast, refreshed every hour; the last one is kept up to a day."""
         now = _time.time()
-        if self._pfc and now - self._pfc[0] < pricefc.REFRESH_S:
+        if self._pfc and _same_hour(now, self._pfc[0]):     # fetched once per clock hour
             return self._pfc[1]
         import aiohttp
         from homeassistant.helpers.aiohttp_client import async_get_clientsession
@@ -690,7 +709,7 @@ class WpoCoordinator:
     async def _open_meteo(self) -> tuple | None:
         """(forecast, current) from Open-Meteo, refreshed every 30 minutes; None when it fails."""
         now = _time.time()
-        if self._om and now - self._om[0] < openmeteo.REFRESH_S:
+        if self._om and _same_hour(now, self._om[0]):       # fetched once per clock hour
             return self._om[1], self._om[2]
         import aiohttp
         from homeassistant.helpers.aiohttp_client import async_get_clientsession

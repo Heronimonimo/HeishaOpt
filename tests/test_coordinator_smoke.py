@@ -50,6 +50,10 @@ async def main():
     due = [m for m in range(0, 60, 5) if c._replan_due(_dt(2026, 12, 1, 7, m, 30))]
     assert due == [0, 15, 30, 45], due
     c._last_plan = time.time() - 17 * 60
+    from datetime import timezone as _tz
+    ts = lambda h, m, sec=0: _dt(2026, 12, 1, h, m, sec, tzinfo=_tz.utc).timestamp()
+    assert C._same_hour(ts(7, 59), ts(8, 0, 30))        # the xx:59 prefetch serves the plan at 08:00:30
+    assert not C._same_hour(ts(6, 59), ts(7, 58))       # ... and is refreshed at the next xx:59
     assert c._replan_due(_dt(2026, 12, 1, 7, 10, 30))
     c.update_target()
     await c.async_replan()

@@ -6,7 +6,6 @@ import statistics
 from .inputs import _ts
 
 URL = "https://stroomvoorspeller.nl/data/forecast.json"
-REFRESH_S = 3600
 MIN_OVERLAP = 6          # hours with both a known and a forecast price needed to correct the level
 
 

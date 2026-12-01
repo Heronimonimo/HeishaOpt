@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 URL = "https://api.open-meteo.com/v1/forecast"
-REFRESH_S = 1800
 
 
 def query(lat: float, lon: float) -> dict:
