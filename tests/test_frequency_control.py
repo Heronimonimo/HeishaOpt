@@ -1,0 +1,38 @@
+"""Control by frequency through the coordinator: wanted frequency, the one-minute mean, at most one
+change a minute, and the attributes."""
+import asyncio, os, sys, time
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import test_coordinator_smoke as T0   # noqa: E402  (runs its own checks on import? no: main() only under __main__)
+
+C = T0.C
+
+
+async def main():
+    hass, c = T0.setup(T0.fc)
+    c.settings["control_by"] = "frequency"
+    await c.async_replan()
+    assert c.plan and c.plan.ok
+    st = c.current_step()
+    info = c.target_info
+    print("step q", st["q_set"], "mode", st.get("mode"), "| target", c.target_now, c.target_reason, "|",
+          {k: info[k] for k in ("control_by", "freq_1min", "freq_wanted", "freq_cap", "heat_per_hz_correction")})
+    assert info["control_by"] == "frequency" and info["freq_1min"] == 22.0
+    if st["q_set"] > 0 and st.get("mode") != "low":
+        assert info["freq_wanted"] and c.target_reason.split(" (")[0].startswith(("rising", "holding", "lowering", "pause")), c.target_reason
+    # force a clear case: wanted 45 Hz-ish step, running at 22 → rising; then a second change within a minute is held back
+    c.plan.steps[0]["q_set"] = 6.0; c.plan.steps[0]["mode"] = "normal"
+    for s in c.plan.steps: s["q_set"], s["mode"] = 6.0, "normal"
+    c._target_changed_at = 0
+    c.update_target()
+    print("rising:", c.target_now, c.target_reason, c.target_info["freq_wanted"], c.target_info["freq_cap"])
+    assert c.target_reason.startswith("rising") and c.target_now == 30, (c.target_now, c.target_reason)   # outlet 28 + 2
+    c._target_changed_at = time.time() - 5                                  # as if it just changed
+    hass.states.set("sensor.outlet", 30.0); c.update_target()              # wants 32 now, but < 1 min
+    assert c.target_now == 30 and c.target_reason.startswith("next change within a minute"), c.target_reason
+    c._target_changed_at -= 61; c.update_target()
+    assert c.target_now == 32, (c.target_now, c.target_reason)
+    print("frequency control (coordinator) tests ok")
+
+if __name__ == "__main__":
+    asyncio.run(main())
