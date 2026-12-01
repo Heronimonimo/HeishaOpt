@@ -712,6 +712,21 @@ views:
                 show:
                   in_header: false
                   legend_value: false
+              - entity: sensor.wpo_water_target
+                attribute: freq_wanted
+                name: Wanted (frequency control)
+                unit: Hz
+                curve: stepline
+                color: "#1baf7a"
+                stroke_width: 2
+                stroke_dash: 4
+                group_by:
+                  func: avg
+                  duration: 15min
+                extend_to: now
+                show:
+                  in_header: false
+                  legend_value: false
           - type: custom:apexcharts-card
             grid_options:
               columns: full
@@ -977,6 +992,161 @@ views:
               columns: 6
             icon: mdi:speedometer
           - type: markdown
+            title: Frequency control
+            content: |-
+              {% set a = states.sensor.wpo_water_target.attributes %}
+              {% macro n(v, d=1) %}{{ (v | float(0)) | round(d) if v is not none else '–' }}{% endmacro %}
+              {% if a.control_by == 'frequency' %}
+              **Control by frequency:** the compressor is steered to the planned output.
+              Wanted **{{ n(a.freq_wanted) }} Hz** · estimate **{{ n(a.freq_estimate) }} ± {{ n(a.freq_estimate_sd, 1) }} Hz** · reading {{ n(a.compressor_freq, 0) }} Hz{% if a.freq_cap %} · limit {{ n(a.freq_cap, 0) }} Hz{% endif %}
+              {% set words = {'up': '⬆️ Speeding up', 'down': '⬇️ Slowing down', 'pause': '⏸️ Pause between slow-down pulses',
+                              'fhold': '⏺️ Holding the frequency', 'minhold': '⏺️ Holding minimum load', 'start': '▶️ Starting',
+                              'off': '⏹️ Planned off', 'none': 'No change'} %}
+              {{ words.get(a.decision, a.decision) }} · water target {{ states('sensor.wpo_water_target') }} °C, outlet {{ n(a.outlet) }} °C · *{{ a.reason }}*
+              {% set sc = a.model_scale or {} %}
+              Learned from every move: speeding up goes at **{{ ((sc.scale_up | float(1)) * 100) | round(0) | int }} %** of the model's pace, slowing down at **{{ ((sc.scale_down | float(1)) * 100) | round(0) | int }} %**; heat per Hz correction {{ n(a.heat_per_hz_correction, 2) }}.
+              {% set moves = (a.recent_moves or []) | reverse | list %}
+              {% if moves %}
+              | Start | | From → to | Wanted | Took | Push | Overshoot |
+              |:--|:-:|:--|--:|--:|--:|--:|
+              {% for m in moves[:6] %}| {{ m.start }} | {{ '⬆️' if m.dir == 'up' else '⬇️' }} | {{ m.from_hz }} → {{ m.to_hz }} Hz | {{ m.wanted_hz }} Hz | {{ m.seconds }} s | {{ (m.push_k or []) | map('round', 1) | join(' → ') }} K | {{ m.overshoot_hz }} Hz |
+              {% endfor %}
+              {% else %}
+              *No moves recorded yet.*
+              {% endif %}
+              {% else %}
+              **Control by water temperature:** the planned water temperature is sent and the heat pump picks its own compressor speed (measured: 5–8 % more heat than planned above minimum load). Set *Control by* to **frequency** under Settings to steer the compressor to the planned output.
+              {% endif %}
+            grid_options:
+              columns: full
+          - type: custom:apexcharts-card
+            grid_options:
+              columns: full
+            header:
+              show: true
+              title: Frequency control, last 2 hours (Hz)
+              show_states: false
+            graph_span: 2h
+            span:
+              end: minute
+            apex_config:
+              chart:
+                height: 140
+              legend:
+                show: true
+                position: top
+                horizontalAlign: left
+              stroke:
+                lineCap: round
+              grid:
+                strokeDashArray: 0
+                borderColor: rgba(128,128,128,0.18)
+                padding:
+                  top: 14
+              xaxis:
+                labels:
+                  datetimeFormatter:
+                    hour: HH:mm
+              tooltip:
+                x:
+                  format: ddd HH:mm
+            yaxis:
+              - min: 0
+                max: "~50"
+                decimals: 0
+                apex_config:
+                  tickAmount: 3
+            series:
+              - entity: sensor.panasonic_heat_pump_main_compressor_freq
+                name: Reading
+                unit: Hz
+                curve: stepline
+                color: "#8d8c86"
+                stroke_width: 1
+                extend_to: now
+                show:
+                  in_header: false
+                  legend_value: false
+              - entity: sensor.wpo_water_target
+                attribute: freq_estimate
+                name: Estimate
+                unit: Hz
+                color: "#2a78d6"
+                stroke_width: 2
+                extend_to: now
+                show:
+                  in_header: false
+                  legend_value: false
+              - entity: sensor.wpo_water_target
+                attribute: freq_wanted
+                name: Wanted
+                unit: Hz
+                curve: stepline
+                color: "#1baf7a"
+                stroke_width: 2
+                stroke_dash: 4
+                extend_to: now
+                show:
+                  in_header: false
+                  legend_value: false
+          - type: custom:apexcharts-card
+            grid_options:
+              columns: full
+            header:
+              show: true
+              title: Water target sent and outlet, last 2 hours (°C)
+              show_states: false
+            graph_span: 2h
+            span:
+              end: minute
+            apex_config:
+              chart:
+                height: 140
+              legend:
+                show: true
+                position: top
+                horizontalAlign: left
+              stroke:
+                lineCap: round
+              grid:
+                strokeDashArray: 0
+                borderColor: rgba(128,128,128,0.18)
+                padding:
+                  top: 14
+              xaxis:
+                labels:
+                  datetimeFormatter:
+                    hour: HH:mm
+              tooltip:
+                x:
+                  format: ddd HH:mm
+            yaxis:
+              - min: "~25"
+                max: "~45"
+                decimals: 0
+                apex_config:
+                  tickAmount: 3
+            series:
+              - entity: sensor.panasonic_heat_pump_main_main_outlet_temp
+                name: Outlet
+                unit: °C
+                color: "#eb6834"
+                stroke_width: 2
+                extend_to: now
+                show:
+                  in_header: false
+                  legend_value: false
+              - entity: sensor.panasonic_heat_pump_main_main_target_temp
+                name: Water target (heat pump)
+                unit: °C
+                curve: stepline
+                color: "#6250d6"
+                stroke_width: 2
+                extend_to: now
+                show:
+                  in_header: false
+                  legend_value: false
+          - type: markdown
             title: What it sent
             content: |
               {% set st = states('sensor.wpo_steering') %}
@@ -1004,7 +1174,7 @@ views:
             heading: Settings
             icon: mdi:tune
           - type: markdown
-            content: "**Off**: does nothing. **Shadow**: only plans and shows what it would do (safe to try). **On**: steers the heat pump through HeishaMon. Below: the lowest temperature you accept by day and by night, and the highest. The plan uses that whole range to heat when electricity is cheap. Prices for tomorrow come around 13:00; until then the plan can continue on a price forecast (switch below, NL only)."
+            content: "**Off**: does nothing. **Shadow**: only plans and shows what it would do (safe to try). **On**: steers the heat pump through HeishaMon. Below: the lowest temperature you accept by day and by night, and the highest. The plan uses that whole range to heat when electricity is cheap. Prices for tomorrow come around 13:00; until then the plan can continue on a price forecast (switch below, NL only). **Control by**: *water temperature* sends the planned water temperature and lets the heat pump pick its speed; *frequency* steers the compressor to the planned output with a learned model of the heat pump's own controller (more precise)."
             grid_options:
               columns: full
           - type: tile
@@ -1068,7 +1238,7 @@ views:
             heading: Fine-tuning
             icon: mdi:wrench-outline
           - type: markdown
-            content: Defaults suit most J-series heat pumps. Change these only if you know why.
+            content: "Defaults suit most J-series heat pumps. Change these only if you know why. Frequency control needs no settings here: it learns how fast the heat pump responds from every move."
             grid_options:
               columns: full
           - type: entities
@@ -1099,16 +1269,16 @@ views:
             grid_options:
               columns: full
           - type: entities
-            title: Start and soft start
+            title: Start, minimum load and water temperature mode
             entities:
               - entity: number.wpo_start_ramp_min
-                name: Start-up ramp
+                name: Start-up ramp (plan)
               - entity: number.wpo_start_boost
                 name: "Start: above the outlet"
               - entity: number.wpo_soft_below
-                name: "Hold: below the outlet"
+                name: "Minimum load: hold below the outlet"
               - entity: number.wpo_step_down
-                name: "Step down: max below the outlet"
+                name: "Water temperature mode: max step down below the outlet"
             grid_options:
               columns: full
           - type: entities
