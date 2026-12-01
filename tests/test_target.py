@@ -87,3 +87,43 @@ assert pu.update(0, True, s) == 120 and pu.ok(50, s)
 assert pu.update(50, False, s) == 110 and not pu.ok(100, s) and pu.ok(110, s)          # ended early: rests 60 s
 assert pu.update(115, False, s) is None
 print("water target tests ok (hold gap checked for 1200 outlet values)")
+
+# ---- control by frequency (steps above minimum load)
+sf = T.TargetSettings(control="frequency")
+st42 = {"q_set": 4.2, "flow": 34.0, "mode": "normal"}
+F = lambda **kw: L(**{**dict(running=True, min_freq=19.0, outlet=31.75, current=31.0, hz_want=30.0, hz_cap=47.0), **kw})
+v, r = T.water_target(st42, 2.7, F(freq=19.5), sf)
+assert (v, r) == (34, "rising to 30 Hz"), (v, r)                       # 31.75 + 2 → 34 (whole degrees, half up)
+v, r = T.water_target(st42, 2.7, F(freq=28.5, outlet=33.0, current=34.0), sf)
+assert (v, r) == (34, "holding 30 Hz"), (v, r)                         # in the band: current kept (1 K from the outlet)
+v, r = T.water_target(st42, 2.7, F(freq=30.0, outlet=34.75, current=33.0), sf)
+assert (v, r) == (35, "holding 30 Hz"), (v, r)                         # outlet drifted > 1 K: follow it
+v, r = T.water_target(st42, 2.7, F(freq=36.0, outlet=34.0, current=34.0), sf)
+assert (v, r) == (31, "lowering to 30 Hz"), (v, r)                     # too high: the step-down pulse
+v, r = T.water_target(st42, 2.7, F(freq=36.0, outlet=34.0, current=31.0, deep_ok=False), sf)
+assert r.startswith("pause at the hold") and v == 33, (v, r)
+v, r = T.water_target(st42, 2.7, F(freq=34.0, hz_want=45.0, hz_cap=35.0, outlet=36.0, current=36.0), sf)
+assert (v, r) == (36, "holding 35 Hz"), (v, r)                         # at the cap: no pushing
+v, r = T.water_target(st42, 2.7, F(freq=19.5, hz_want=12.0, outlet=32.0, current=32.0), sf)
+assert r == "holding 19 Hz", (v, r)                                    # never below the minimum frequency
+assert T.water_target(ml, 2.0, ml19(), sf) == (30, "stepping down to minimum load")   # minimum load: as before
+assert T.water_target(st42, 2.7, F(freq=0, running=False), sf)[1].startswith("start")
+assert T.water_target(st42, 2.7, F(freq=19.5), s)[1].startswith("planned flow")       # default: water temperature
+assert "lowering to 30 Hz".startswith(T.DEEP_PREFIXES) and not "pause at the hold (lowering to 30 Hz)".startswith(T.DEEP_PREFIXES)
+
+# one-minute mean: a reading alternating 20/21 averages to ~20.5, not flipping between the two
+a = T.HzAvg(60)
+for k in range(0, 300, 5):
+    a.add(k, 20.0 if (k // 5) % 2 else 21.0)
+assert abs(a.mean(300) - 20.5) < 0.1, a.mean(300)
+a = T.HzAvg(60); a.add(0, 30.0); assert a.mean(500) == 30.0; a.add(500, 40.0); assert abs(a.mean(530) - 35.0) < 1e-9
+# correction: 8 % more heat than modelled → about 1.08 after a few time constants; clamped
+c = T.HzCorrection()
+for k in range(0, 4 * 3600, 30):
+    c.sample(k, 4.32, 4.0)
+assert abs(c.value - 1.08) < 0.005, c.value
+for k in range(4 * 3600, 30 * 3600, 30):
+    c.sample(k, 9.0, 4.0)
+assert 1.249 < c.value <= 1.25, c.value
+assert abs(T.hz_for(4.2, 6.0, 0.1097, 0.0048) - 30.32) < 0.05 and abs(T.hz_for(4.2, 6.0, 0.1097, 0.0048, 1.08) - 28.08) < 0.05
+print("frequency control tests ok")

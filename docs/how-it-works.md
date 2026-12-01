@@ -40,7 +40,18 @@ The details behind the [README](../README.md): what is fitted, how the plan and 
   | Above the minimum frequency, stepping down to a lower output | the planned flow, but at most *Step down: max below the outlet* (3 K) below the outlet, in the same 2-minute pulses with 1 minute at the hold in between |
   | Defrost | unchanged |
 
-  Each plan step also carries its expected `water_target`. Jitter of the outlet reading (0.25 K) doesn't flip the hold: the current target is kept while it is still safely below the outlet.
+  Each plan step also carries its expected `water_target`. Jitter of the outlet reading (0.25 K) doesn't flip the hold: the current target is kept while it is still safely below the outlet. The frequency used in these rules is the mean over the last minute, so a reading that alternates between two values (19/20 Hz at the minimum) doesn't flip the target either.
+
+  **Control by frequency** (*Control by* = `frequency`, default `water_temperature`). The rows above set a water temperature and leave the power to the heat pump; measured, it then delivered 5–8 % more than planned above minimum load. The Panasonic keeps its compressor frequency while the target is within about 1 K of the outlet, and changes it quickly outside that band: about +3.5 Hz/min at 2 K above the outlet and −4 Hz/min at 2 K below. In a steady run the frequency held within 0.1–0.2 Hz. So with frequency control, for steps above minimum load:
+
+  | Situation | Target |
+  |---|---|
+  | Wanted frequency = planned heat ÷ (heat per Hz), between the minimum frequency and the cap from the outdoor reading | — |
+  | More than 2 Hz too low (and below the cap) | outlet + 2 K: it speeds up |
+  | More than 2 Hz too high | the step-down pulses: at most 2 minutes up to 3 K below the outlet, then 1 minute at the hold |
+  | Within 2 Hz | the outlet in whole degrees (the current target is kept while within 1 K of it): the frequency stays |
+
+  Starts, planned off, minimum load and defrost work as above. The target changes at most once a minute. The heat per Hz comes from the fit; a slow correction (time constant 30 minutes, steady running only, 0.8–1.25) scales it by measured / modelled heat, so a systematic over-delivery turns into a lower wanted frequency. `sensor.wpo_water_target` shows `freq_1min`, `freq_wanted`, `freq_cap` and `heat_per_hz_correction`.
 - **Low-load mode:** this is an explicit plan mode (`mode: low`). The heat pump runs at Q_min at minimum frequency, held there by the soft-start water target. It uses the same COP model as any other output. You can turn the mode off with *Low-load mode*.
 - **Defrost:** during a defrost the cycle reverses and takes heat from the water circuit (and the house). Higher load frosts the coil faster, so defrosts come more often.
   - **Net heat:** `sensor.wpo_net_heat_power` measures it as pump flow × 4.18 × (outlet − inlet), which goes negative during a defrost. With *Heat measurement for the fit* = `auto`, the fit switches to it once it has 5 days of statistics. The HeishaMon heat sensor drops negative values.

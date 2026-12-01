@@ -22,6 +22,17 @@ frequency (the reading alternates between two values at any level, so minimum 19
 turns the heat pump down only slowly and leaves it above the minimum. A deeper target can be more
 than 2 K below the outlet, so it is sent in pulses (Pulse): at most pulse_s, then rest_s at the
 hold, then again: the 3-minute stop rule never completes.
+
+Control by frequency (control = "frequency"), for steps above minimum load: the Panasonic keeps its
+compressor frequency while the target is within about 1 K of the outlet and changes it quickly
+outside that dead band (measured: +3.5 Hz/min at +2 K, -4 Hz/min at -2 K). So the planned heat is
+turned into a frequency (hz_want) and the target steers to it:
+  more than hz_band too low   → outlet + rise_k            (it speeds up)
+  more than hz_band too high  → the step-down pulses       (it slows down)
+  within hz_band              → the outlet, whole degrees  (it stays; the current target is kept
+                                                            while within hold_band of the outlet)
+The frequency used is the mean over the last minute (HzAvg): a reading alternating between two
+values no longer flips the target.
 """
 from __future__ import annotations
 
@@ -40,6 +51,10 @@ class TargetSettings:
     minload_margin: float = 0.2    # kW: planned heat within this of Q_min is a minimum-load step
     t_low: float = 20.0            # lowest direct target (manual: 20 °C)
     t_high: float = 55.0           # highest direct target
+    control: str = "water_temperature"   # or "frequency"
+    hz_band: float = 2.0           # Hz: frequency control holds within this of the wanted frequency
+    rise_k: float = 2.0            # K above the outlet to speed up
+    hold_band: float = 1.0         # K: the current target is kept as the hold while within this of the outlet
 
 
 @dataclass
@@ -51,6 +66,70 @@ class Live:
     defrost: bool
     current: float | None = None   # the heat pump's current target (to keep against jitter)
     deep_ok: bool = True           # a step-down target is allowed now (Pulse: not resting)
+    hz_want: float | None = None   # frequency control: wanted compressor frequency
+    hz_cap: float | None = None    # frequency limit from the heat pump's outdoor reading
+
+
+class HzAvg:
+    """Time-weighted mean compressor frequency over the last window_s seconds."""
+
+    def __init__(self, window_s: float = 60.0) -> None:
+        self.window_s = window_s
+        self.samples: list[tuple[float, float]] = []
+
+    def add(self, ts: float, hz: float | None) -> None:
+        if hz is None:
+            return
+        if self.samples and self.samples[-1][1] == hz:
+            return
+        self.samples.append((ts, hz))
+        # keep one sample from before the window: it holds until the next one
+        while len(self.samples) > 1 and self.samples[1][0] <= ts - self.window_s:
+            self.samples.pop(0)
+
+    def mean(self, now: float) -> float | None:
+        if not self.samples:
+            return None
+        start, tot, acc = now - self.window_s, 0.0, 0.0
+        for i, (ts, v) in enumerate(self.samples):
+            te = self.samples[i + 1][0] if i + 1 < len(self.samples) else now
+            a, z = max(ts, start), min(te, now)
+            if z > a:
+                acc, tot = acc + v * (z - a), tot + (z - a)
+        return acc / tot if tot > 0 else self.samples[-1][1]
+
+
+class HzCorrection:
+    """Slow correction of the planned heat per Hz: measured heat / modelled heat at the running frequency,
+    smoothed with a time constant of tau_s, in steady running only. Frequency control divides the
+    wanted frequency by it (it delivers 8 % too much → an 8 % lower frequency)."""
+
+    def __init__(self, value: float = 1.0, tau_s: float = 1800.0, lo: float = 0.8, hi: float = 1.25) -> None:
+        self.value, self.tau_s, self.lo, self.hi = value, tau_s, lo, hi
+        self.last: float | None = None
+
+    def sample(self, now: float, measured_kw: float | None, model_kw: float | None) -> None:
+        if measured_kw is None or not model_kw or model_kw <= 0.5:
+            self.last = None
+            return
+        dt = 0.0 if self.last is None else min(300.0, max(0.0, now - self.last))
+        self.last = now
+        if dt <= 0:
+            return
+        a = dt / self.tau_s
+        r = min(self.hi, max(self.lo, measured_kw / model_kw))
+        self.value = min(self.hi, max(self.lo, self.value + a * (r - self.value)))
+
+    def pause(self) -> None:
+        self.last = None
+
+
+def hz_for(q: float, t_out: float, hz_kw0: float, hz_kw1: float, corr: float = 1.0) -> float:
+    """Compressor frequency for q kW heat (the fitted heat per Hz, corrected)."""
+    return q / max(0.03, (hz_kw0 + hz_kw1 * t_out) * max(0.5, corr))
+
+
+DEEP_PREFIXES = ("stepping down", "lowering to")
 
 
 class Pulse:
@@ -122,6 +201,8 @@ def water_target(step: dict | None, qmin_now: float, live: Live, s: TargetSettin
                 return hold, "minimum load: step-down pause at the hold"
             return max(int(s.t_low), deepest), "stepping down to minimum load"
         return hold, "minimum load: just below outlet"
+    if s.control == "frequency" and live.hz_want is not None and live.freq is not None:
+        return _by_frequency(live, s, hold, deepest)
     t = _clamp(want, s)
     if t >= hold:
         return t, f"planned flow {round(want, 1)}"
@@ -130,6 +211,25 @@ def water_target(step: dict | None, qmin_now: float, live: Live, s: TargetSettin
             return hold, f"step-down pause at the hold (planned flow {round(want, 1)})"
         return max(t, deepest), f"stepping down to planned flow {round(want, 1)}"
     return hold, f"at minimum frequency: just below outlet (planned flow {round(want, 1)})"
+
+
+def _by_frequency(live: Live, s: TargetSettings, hold: int, deepest: int) -> tuple[int, str]:
+    want, hz, cap = live.hz_want, live.freq, live.hz_cap
+    if cap is not None:
+        want = min(want, cap)
+    if live.min_freq is not None:
+        want = max(want, live.min_freq)
+    w = f"{want:.0f} Hz"
+    if hz < want - s.hz_band and (cap is None or hz < cap - 1):
+        return _clamp(live.outlet + s.rise_k, s), f"rising to {w}"
+    if hz > want + s.hz_band:
+        if not live.deep_ok:
+            return hold, f"pause at the hold (lowering to {w})"
+        return max(int(s.t_low), deepest), f"lowering to {w}"
+    cur = live.current
+    if cur is not None and cur == int(cur) and abs(live.outlet - cur) <= s.hold_band and s.t_low <= cur <= s.t_high:
+        return int(cur), f"holding {w}"
+    return _clamp(live.outlet, s), f"holding {w}"
 
 
 def planned_target(step: dict, qmin_now: float, s: TargetSettings) -> int:

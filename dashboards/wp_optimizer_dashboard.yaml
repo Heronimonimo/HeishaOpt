@@ -1035,6 +1035,8 @@ views:
             entities:
               - entity: switch.wpo_control_target
                 name: Water temperature
+              - entity: select.wpo_control_by
+                name: Control by
               - entity: switch.wpo_control_defrost
                 name: Defrosts
               - entity: switch.wpo_use_alt

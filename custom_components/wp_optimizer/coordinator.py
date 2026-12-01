@@ -36,7 +36,7 @@ from .observer import BiasObserver
 from . import openmeteo, pricefc
 from .modelhist import ModelHistory
 from .optimizer import Plan, Settings, optimise, saving_per_k_day
-from .target import Live, Pulse, TargetSettings, planned_target, water_target
+from .target import DEEP_PREFIXES, HzAvg, HzCorrection, Live, Pulse, TargetSettings, hz_for, planned_target, water_target
 
 _LOGGER = logging.getLogger(__name__)
 ROOM_SETTLE_S = 180          # first plan after start-up waits this long (room averages settle)
@@ -88,6 +88,9 @@ class WpoCoordinator:
         self._pulse = Pulse()                        # step-down pulses: at most 2 min, then 1 min at the hold
         self._pulse_timer = None
         self._pulse_at: float | None = None
+        self._hz_avg = HzAvg(60.0)                   # one-minute mean frequency (a reading alternating 19/20 no longer flips the target)
+        self.hz_corr = HzCorrection()                # measured / modelled heat per Hz, for frequency control
+        self._target_changed_at = 0.0
         self._defrost_end: float | None = None
         self._was_defrost = False
         self.target_now: int | None = None
@@ -386,7 +389,7 @@ class WpoCoordinator:
         s = self.settings
         return TargetSettings(start_boost=s["start_boost"], soft_below=s["soft_below"], step_down=s["step_down"],
                               minload_margin=s["minload_margin"], t_low=s["target_low"],
-                              t_high=s["flow_max"])
+                              t_high=s["flow_max"], control=s["control_by"])
 
     def _min_freq(self) -> float | None:
         if self.settings["soft_freq"] > 0:
@@ -514,20 +517,45 @@ class WpoCoordinator:
         self.check_availability()
         since = (now - self._start_ts) / 60 if self._start_ts else None
         ts = self.target_settings()
-        live = Live(outlet=_float(hass, src.get(SRC_OUTLET)), running=running, freq=freq, min_freq=self._min_freq(),
-                    defrost=self._defrost_state() is not False,        # unknown → leave the target alone
-                    current=_float(hass, src.get(SRC_TARGET_SET)), deep_ok=self._pulse.ok(now, ts))
+        self._hz_avg.add(now, freq if running else 0.0)
+        hz1 = self._hz_avg.mean(now) if running else freq
         step = self.current_step()
+        p = self.params()
+        t_step = (step or {}).get("t_out")
+        q_step = (step or {}).get("q_set") or 0.0
+        hz_want = hz_for(q_step, t_step, p.hz_kw0, p.hz_kw1, self.hz_corr.value) if q_step > 0 and t_step is not None else None
+        hz_cap = freq_limit(self.freq_steps(), reading) if reading is not None else None
+        live = Live(outlet=_float(hass, src.get(SRC_OUTLET)), running=running, freq=hz1, min_freq=self._min_freq(),
+                    defrost=self._defrost_state() is not False,        # unknown → leave the target alone
+                    current=_float(hass, src.get(SRC_TARGET_SET)), deep_ok=self._pulse.ok(now, ts),
+                    hz_want=hz_want, hz_cap=hz_cap)
         qmn = self._qmin_now(step)
         value, reason = water_target(step, qmn, live, ts)
-        self._schedule_pulse(now, self._pulse.update(now, reason.startswith("stepping down"), ts))
+        if (ts.control == "frequency" and value is not None and self.target_now is not None and value != self.target_now
+                and not reason.startswith(("planned off", "start")) and now - self._target_changed_at < 60):
+            value, reason = self.target_now, f"next change within a minute ({reason})"   # at most one change a minute
+        if value is not None and value != self.target_now:
+            self._target_changed_at = now
+        self._schedule_pulse(now, self._pulse.update(now, reason.startswith(DEEP_PREFIXES), ts))
+        # learn the heat per Hz in steady running (holding a frequency or the minimum load)
+        steady = (running and not dfr_now and not self.dhw_now and since is not None and since >= 10 and hz1 is not None
+                  and freq is not None and abs(freq - hz1) <= 1.5
+                  and reason.startswith(("holding", "minimum load: just below", "planned flow")))
+        t_real = t_out_now if t_out_now is not None else t_step
+        if steady and t_real is not None:
+            self.hz_corr.sample(now, heat if heat is not None else total, hz1 * (p.hz_kw0 + p.hz_kw1 * t_real))
+        else:
+            self.hz_corr.pause()
         if value is not None:
             self.target_now = value
         self.target_reason = reason
         self._control(now, step)
         self.target_info = {"outlet": live.outlet, "compressor_freq": freq, "running": running,
                             "minutes_since_start": None if since is None else round(since, 1),
-                            "min_freq": live.min_freq,
+                            "min_freq": live.min_freq, "control_by": ts.control,
+                            "freq_1min": None if hz1 is None else round(hz1, 1),
+                            "freq_wanted": None if hz_want is None else round(hz_want, 1), "freq_cap": hz_cap,
+                            "heat_per_hz_correction": round(self.hz_corr.value, 3),
                             "planned_heat_kw": (step or {}).get("q_set"), "planned_flow": (step or {}).get("flow"),
                             "min_heat_kw_now": round(qmn, 2), "defrost": live.defrost}
         self._notify()
@@ -617,7 +645,7 @@ class WpoCoordinator:
                 "frost": self.frost.to_dict(), "frost_history": self.frost_hist.to_dict(),
                 "capacity": self.capacity, "reading_offset": self.reading_offset.to_dict(),
                 "bias": {"kw": self.observer.bias_kw, "history": self.observer.history, "ts": _time.time()},
-                "price_end": self._price_end}
+                "price_end": self._price_end, "hz_corr": self.hz_corr.value}
 
     def update_defrost_model(self) -> None:
         """Replayed history + live events (exact) combined with the long hourly history."""
@@ -666,6 +694,10 @@ class WpoCoordinator:
         self.capacity = data.get("capacity")
         self.reading_offset = ReadingOffset(data.get("reading_offset"))
         self._price_end = data.get("price_end")
+        try:
+            self.hz_corr.value = min(self.hz_corr.hi, max(self.hz_corr.lo, float(data.get("hz_corr", 1.0))))
+        except (TypeError, ValueError):
+            pass
         bias = data.get("bias") or {}
         if bias and _time.time() - float(bias.get("ts", 0)) < 12 * 3600:   # a restart keeps the correction
             self.observer.bias_kw = float(bias.get("kw", 0.0))

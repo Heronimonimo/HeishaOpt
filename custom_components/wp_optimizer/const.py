@@ -142,6 +142,7 @@ SELECTS = {  # key: (name, options, default, icon)
     "hp_model": ("Heat pump model (capacity table)", ["auto", "none", *sorted(TABLES)], "auto", "mdi:heat-pump"),
     "cop_source": ("COP source (table: service manual × learned low-load factor)", ["model", "table"], "model", "mdi:chart-scatter-plot"),
     "heat_source": ("Heat measurement for the fit", ["auto", "heishamon", "net"], "auto", "mdi:water-thermometer"),
+    "control_by": ("Control by (frequency: steers the compressor to the planned frequency)", ["water_temperature", "frequency"], "water_temperature", "mdi:tune-vertical"),
     "forecast_source": ("Forecast source (open_meteo: fetched for your home location)", ["weather", "open_meteo"], "weather", "mdi:weather-partly-cloudy"),
 }
 SWITCHES = {  # key: (name, default, icon)
