@@ -99,6 +99,7 @@ def _fit_attrs(c) -> dict:
     if not f:
         return {}
     return {"message": f.message, "fitted_at": c.fit_at.isoformat() if c.fit_at else None,
+            "model_history_days": c.mhist.days(), "model_history_rows": len(c.mhist.rows),
             "house_r2": _r(f.house_r2), "house_rmse_24h": _r(f.house_rmse_24h), "cop_r2": _r(f.cop_r2),
             "hours_house": f.hours_house, "hours_cop": f.hours_cop, "observed_heat_kw": f.observed_q,
             "validation": [{"start": _iso(ts), "measured": m, "model": s} for ts, m, s in f.validation],

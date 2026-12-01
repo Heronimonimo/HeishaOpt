@@ -17,7 +17,7 @@ from homeassistant.util import dt as dt_util
 from .capacity import FREQ_STEPS, AltState, ReadingOffset, capacity_kw, fit_capacity, freq_limit, learn_steps
 from .const import (FITTED_KEYS, NUM_BY_KEY, NUMBERS, PERIODS, SELECTS, SRC_ALT, SRC_HEAT, SRC_PRICE, SRC_TARGET_SET,
                     SRC_DEFROST, SRC_ELEC, SRC_FORCE, SRC_FREQ, SRC_INLET, SRC_MODEL, SRC_OUT_HP, SRC_OUTLET, SRC_PIPE, SRC_PUMP,
-                    SRC_OUTDOOR, SRC_ROOM, SRC_VALVE,
+                    SRC_IRR, SRC_OUTDOOR, SRC_ROOM, SRC_VALVE, SRC_WIND,
                     SRC_WEATHER, SWITCHES, TIMES)
 from .control import ControlSettings, Controller, Now, Want
 from .defrost_plan import plan_defrost
@@ -34,6 +34,7 @@ from .model import FitResult, Params, fit_all, smooth_irr
 from .model import qmin_at
 from .observer import BiasObserver
 from . import openmeteo, pricefc
+from .modelhist import ModelHistory
 from .optimizer import Plan, Settings, optimise, saving_per_k_day
 from .target import Live, TargetSettings, planned_target, water_target
 
@@ -125,6 +126,8 @@ class WpoCoordinator:
         self.dhw_now = False
         from homeassistant.helpers.storage import Store
         self._store = Store(hass, 1, f"wp_optimizer.{entry.entry_id}.defrost")
+        self._hist_store = Store(hass, 1, f"wp_optimizer.{entry.entry_id}.history")   # 5-min model history
+        self.mhist = ModelHistory()
         self.source_notes: dict = {}
 
     # ------------------------------------------------------------ plumbing
@@ -482,6 +485,7 @@ class WpoCoordinator:
         self.reading_offset.sample(now, reading, real, alt_state)
         self.net_heat = None if total is None else (0.0 if self.dhw_now else total)   # heat into the house
         elec = self._kw(SRC_ELEC)
+        self.mhist.sample(now, self.net_heat, elec, self.dhw_now)
         self.cop_now = self._cop(now, total, elec)
         q_live = total if total is not None else heat
         pipe = _float(hass, src.get(SRC_PIPE))
@@ -616,7 +620,18 @@ class WpoCoordinator:
         except Exception as err:  # noqa: BLE001
             _LOGGER.warning("Replaying defrost history failed: %s", err)
 
+    def _record_history(self) -> None:
+        """5-minute row for model research (own storage, written at most hourly; flushed on shutdown)."""
+        src, hass = self.sources, self.hass
+        if self.mhist.close(_time.time(), _float(hass, src.get(SRC_ROOM)), _float(hass, src.get(SRC_OUTDOOR)),
+                            _float(hass, src.get(SRC_WIND)), _float(hass, src.get(SRC_IRR))) is not None:
+            self._hist_store.async_delay_save(self.mhist.to_dict, 3600)
+
     async def async_load(self) -> None:
+        try:
+            self.mhist = ModelHistory.from_dict(await self._hist_store.async_load())
+        except Exception as err:  # noqa: BLE001 - research data only: start a fresh history
+            _LOGGER.warning("Model history could not be loaded: %s", err)
         data = await self._store.async_load() or {}
         self.defrost = DefrostTracker.from_dict(data)
         self.defrost_hist = DefrostTracker.from_dict(data.get("history"))
@@ -635,6 +650,7 @@ class WpoCoordinator:
         self.update_defrost_model()
 
     async def _tick(self, _now=None) -> None:
+        self._record_history()
         self.refresh_sources()
         self.update_defrost_model()
         self._store.async_delay_save(self._stored, 60)

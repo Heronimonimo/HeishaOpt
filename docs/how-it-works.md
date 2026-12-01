@@ -88,3 +88,6 @@ The details behind the [README](../README.md): what is fitted, how the plan and 
   - **Restart:** the compressor restarts no sooner than 3 minutes after stopping, and runs at least 30 seconds.
   - **Cycling:** it stops when the outlet is more than 2 K above target for 3 minutes. That is why it cycles below Q_min.
   - **Water out:** 20–55 °C below −15 °C outdoor, and 20–60 °C above −10 °C outdoor.
+
+## Model history
+The recorder may keep only a few days of state history, too little to compare house models (for example a two-node model with a separate thermal mass). So the integration keeps its own compact 5-minute history in `.storage/wp_optimizer.<entry>.history`: room and outdoor temperature, wind, irradiance, heat into the house, electricity and the hot-water share. It holds up to 180 days (about 10 KB a day), is written at most once an hour and on shutdown, and never leaves Home Assistant. `sensor.wpo_fit_status` shows how many days it holds (`model_history_days`).
