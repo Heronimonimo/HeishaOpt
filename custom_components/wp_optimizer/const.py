@@ -77,8 +77,7 @@ NUMBERS: list[Num] = [
     Num("start_ramp_min", "Start-up ramp (linear profile)", 0, 60, 5, "min", 10, "mdi:chart-line-variant"),
     # water target output (direct mode) with soft start
     Num("start_boost", "Start: target above outlet", 0, 10, 0.5, "K", 5, "mdi:arrow-up-bold"),
-    Num("test_freq", "Test mode: frequency to steer to", 15, 70, 1, "Hz", 30, "mdi:test-tube"),
-    Num("test_gap", "Test mode: fixed target above the outlet (0 = steer to the test frequency)", -3.5, 5, 0.25, "K", 0, "mdi:test-tube"),
+    Num("test_target", "Test mode: water target to send", 20, 55, 1, "°C", 30, "mdi:test-tube"),
     Num("test_max_min", "Test mode: switch off after", 5, 240, 5, "min", 60, "mdi:timer-off-outline"),
     Num("soft_below", "Hold: target below outlet", 0.5, 1.9, 0.1, "K", 1.5, "mdi:arrow-down-bold"),
     Num("step_down", "Step down: max below the outlet (above the minimum frequency)", 1, 8, 0.5, "K", 3.0, "mdi:arrow-down-bold-box"),
@@ -120,7 +119,8 @@ NUMBERS: list[Num] = [
 NUM_BY_KEY = {n.key: n for n in NUMBERS}
 # Expert settings: hidden by default (Settings → Entities shows them; they still work and are restored).
 # Learned model parameters (p_*) are hidden too: the fit sets them.
-EXPERT = {"test_freq", "test_gap", "test_max_min", "test_mode", "comfort_cost", "horizon_h", "replan_min", "plan_stale_min", "below_min_penalty", "margin", "terminal_below", "flow_min",
+NO_REPLAN = {"test_mode", "test_target", "test_max_min"}   # changing these does not need a new plan
+EXPERT = {"test_target", "test_max_min", "test_mode", "comfort_cost", "horizon_h", "replan_min", "plan_stale_min", "below_min_penalty", "margin", "terminal_below", "flow_min",
           "min_on", "min_off", "start_penalty", "levels", "start_ramp_min", "start_boost", "soft_below", "step_down",
           "soft_freq", "minload_margin", "target_low", "bias_gain", "bias_max", "bias_window_min", "fit_days",
           "fit_max_rmse", "step_min", "hp_model", "cop_source", "heat_source", "lowload"}
@@ -157,5 +157,5 @@ SWITCHES = {  # key: (name, default, icon)
     "use_alt": ("Use the alternative outdoor sensor (wired to the heat pump, see README)", False, "mdi:thermometer-chevron-down"),
     "control_alt": ("Steer the alternative outdoor sensor (mode on)", True, "mdi:thermometer-chevron-down"),
     "control_defrost": ("Steer defrosts (mode on)", True, "mdi:snowflake-melt"),
-    "test_mode": ("Test mode: ignore the plan, steer to the test frequency or gap (mode on, control by frequency)", False, "mdi:test-tube"),
+    "test_mode": ("Test mode: ignore the plan, send the test water target (mode on)", False, "mdi:test-tube"),
 }

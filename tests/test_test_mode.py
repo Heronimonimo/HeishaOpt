@@ -1,5 +1,6 @@
-"""Test mode (identification): the plan is ignored, the controller steers to the test frequency, or a
-fixed-gap step input is held; safety: pulses below the outlet, switch-off on time, room, compressor."""
+"""Test mode (identification): the plan is ignored and the test water target is sent as set, so a
+controller can be tried from outside; safety stays in the integration: pulses below the outlet,
+the maximum water temperature, switch-off on time, room, compressor."""
 import asyncio, os, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -13,18 +14,22 @@ async def main():
     c.settings.update(control_by="frequency", mode="on", soft_freq=19)
     await c.async_replan()
     for s in c.plan.steps: s["q_set"], s["mode"] = 2.2, "low"          # the plan says minimum load
-    # test frequency 35 Hz: steers up, ignoring the plan
-    c.settings.update(test_mode=True, test_freq=35, test_gap=0.0)
-    c.fest.reset(22.0, time.time()); c._kind = "minhold"; c.update_target()
-    print("test freq:", c.target_now, c.target_reason, c.target_info["test"])
-    assert c.target_reason.startswith("test: rising to 35 Hz") and c.target_info["freq_wanted"] == 35.0, c.target_reason
-    # a fixed gap: +3 K on outlet 28 → 31, kept while the outlet moves
-    c.settings["test_gap"] = 3.0; c.update_target()
-    assert c.target_now == 31 and c._kind == "testgap", (c.target_now, c.target_reason)
+    replans = []
+    c._delayed_replan = lambda *a: replans.append(1)
+    # the test target is sent as set, at once, without a new plan
+    c.set_setting("test_target", 33.0); c.set_setting("test_mode", True)
+    print("test:", c.target_now, c.target_reason, c.target_info["test"])
+    assert c.target_now == 33 and c._kind == "testgap" and c.target_reason.startswith("test: water target 33"), c.target_reason
+    c.set_setting("test_target", 31.0)
+    assert c.target_now == 31 and c._replan_timer is None, (c.target_now, c._replan_timer)
+    # the outlet moves: the target stays as set
     hass.states.set("sensor.outlet", 29.5); c.update_target()
-    assert c.target_now == 31, (c.target_now, c.target_reason)
-    # a deep gap: −3 K → 26.5 → 27 (whole degrees), a pulse; after 2 minutes the pause at the outlet
-    c.settings["test_gap"] = -3.0; c.update_target()
+    assert c.target_now == 31
+    # never above the maximum water temperature
+    c.set_setting("test_target", 55.0)
+    assert c.target_now == int(c.settings["flow_max"]), c.target_now
+    # more than 2 K below the outlet: at most 2 minutes, then 1 minute at the outlet
+    c.set_setting("test_target", 27.0)
     assert c._kind == "testdeep" and c.target_now == 27, (c.target_now, c.target_reason)
     c._pulse.deep_since -= 125; c.update_target()
     print("deep pause:", c.target_now, c.target_reason)
@@ -35,7 +40,7 @@ async def main():
     assert c.settings["test_mode"] is False and "room" in c.target_info["test"]["last_stop"] and not c.target_reason.startswith("test")
     # switch-off: time limit
     hass.states.set("sensor.room", 20.3)
-    c.settings.update(test_mode=True, test_gap=0.0, test_max_min=5); c.update_target()
+    c.settings.update(test_mode=True, test_max_min=5); c.update_target()
     c._test_since -= 6 * 60; c.update_target()
     assert c.settings["test_mode"] is False and "time limit" in c.target_info["test"]["last_stop"]
     # not in shadow mode
