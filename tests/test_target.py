@@ -88,63 +88,53 @@ assert pu.update(50, False, s) == 110 and not pu.ok(100, s) and pu.ok(110, s)   
 assert pu.update(115, False, s) is None
 print("water target tests ok (hold gap checked for 1200 outlet values)")
 
-# ---- control by frequency (steps above minimum load)
+# ---- control by frequency (model-based; the closed loop is tested in test_freqctl.py)
+FC = importlib.import_module("wpo.freqctl")
 sf = T.TargetSettings(control="frequency")
 st42 = {"q_set": 4.2, "flow": 34.0, "mode": "normal"}
-F = lambda **kw: L(**{**dict(running=True, min_freq=19.0, outlet=31.75, current=31.0, hz_want=30.0, hz_cap=47.0), **kw})
+F = lambda **kw: L(**{**dict(running=True, min_freq=19.0, outlet=31.75, current=31.0, hz_want=30.0, hz_cap=47.0,
+                             model=FC.Model()), **kw})
 D = lambda live, st=st42, s_=sf: T.decide(st, 2.7, live, s_)
 d = D(F(freq=19.5))
-assert (d.value, d.kind, d.level) == (36, "up", 4.0), d                 # 10.5 Hz to go: +4 K (31.75 + 4 → 36)
-d = D(F(freq=25.0))
-assert (d.value, d.kind, d.level) == (35, "up", 3.0), d                 # 5 Hz to go: +3 K
-d = D(F(freq=27.5))
-assert (d.value, d.level) == (34, 2.0), d                               # 2.5 Hz to go: +2 K
-d = D(F(freq=34.0, hz_want=42.3, outlet=32.25))
-assert (d.value, d.level) == (37, 5.0), d                               # 8.3 Hz to go above 30 Hz: 4+1 = +5 K (38 would be 5.75 above: 37)
-d = D(F(freq=36.0, hz_want=45.0, outlet=34.0))
-assert d.level == 5.0 and d.value == 39, d                              # 9 Hz above 30 Hz: 4+1, at most 5 K (and <= 5.5 above)
+assert d.kind == "up" and d.value - 31.75 > 1.0 and "~" in d.reason, d          # a push beyond the dead band
+assert FC.time_to(FC.Model(), 19.5, 30.0, d.value, 31.75) <= 60, d              # ... that gets there in about a minute
+assert D(F(freq=27.5)).value < d.value                                            # closer: a weaker push
 d = D(F(freq=36.0, hz_want=55.0, outlet=36.0, current=36.0), s_=T.TargetSettings(control="frequency", t_high=40.0))
-assert d.value == 40, d                                                 # never above the maximum water temperature
-# within a move: same push level → the target is kept even when the outlet moves (no retargeting)
-d = D(F(freq=25.0, outlet=32.5, current=35.0, prev_kind="up", move_level=3.0))
-assert (d.value, d.kind) == (35, "up"), d
-d = D(F(freq=27.0, outlet=32.75, current=35.0, prev_kind="up", move_level=3.0))
-assert (d.value, d.level) == (35, 2.0), d                               # closer: +2 K from the outlet (32.75 + 2 → 35)
-# stop: projected 30 s ahead within 1 Hz (a fast climb stops earlier: it coasts on)
-d = D(F(freq=28.0, freq_rate=3.0, outlet=33.0, current=35.0, prev_kind="up", move_level=2.0))
-assert d.kind == "fhold" and d.value == 33, d                           # 28 + 1.5 = 29.5 >= 29: stop, hold at the outlet
-d = D(F(freq=28.0, freq_rate=0.0, outlet=33.0, current=35.0, prev_kind="up", move_level=2.0))
-assert d.kind == "up", d                                                 # not climbing: go on
-# not moving: within 2 Hz → hold; the 30-s mean right after a stop cannot restart a move
-d = D(F(freq=28.5, outlet=33.0, current=33.0))
-assert (d.value, d.kind) == (33, "fhold"), d
-d = D(F(freq=30.0, outlet=34.75, current=33.0))
-assert (d.value, d.kind) == (35, "fhold"), d                            # outlet drifted > 1 K: follow it
-# lowering: pulses 2 or 3 K below the outlet
+assert d.value <= 40, d                                                           # never above the maximum water temperature
+# within a move: the sent target is kept (the heat pump reports it back late), until the stop
+d = D(F(freq=24.0, outlet=32.0, current=31.0, sent=36.0, prev_kind="up"))
+assert (d.value, d.kind) == (36, "up"), d
+d = D(F(freq=29.6, outlet=32.5, current=36.0, sent=36.0, prev_kind="up"))
+assert d.kind == "fhold" and -1.0 <= d.value - 32.5 <= 0.5, d                   # reached: inside the dead band
+# not moving: within 2 Hz → hold; after a minute holding, more than 1.2 Hz off → fine-tune
+assert D(F(freq=28.5, outlet=33.0, current=33.0, prev_kind="fhold", kind_age=10)).kind == "fhold"
+assert D(F(freq=28.5, outlet=33.0, current=33.0, prev_kind="fhold", kind_age=70)).kind == "up"
+d = D(F(freq=30.0, outlet=34.75, current=33.0, prev_kind="fhold"))
+assert (d.value, d.kind) == (35, "fhold"), d                                    # outlet drifted > 1 K: follow it
+# lowering: below the dead band, in pulses
 d = D(F(freq=36.0, outlet=34.0, current=34.0))
-assert (d.value, d.kind, d.level) == (31, "down", 3.0), d               # 6 Hz too high: -3 K
-d = D(F(freq=33.0, outlet=34.25, current=34.0))
-assert (d.value, d.level) == (32, 2.0), d                               # 3 Hz too high: -2 K (floor → 2.25 K)
-d = D(F(freq=36.0, outlet=34.0, current=31.0, deep_ok=False, prev_kind="down", move_level=3.0))
-assert d.kind == "pause" and d.value == 33, d                           # the pause keeps the move (kind pause)
-d = D(F(freq=33.5, freq_rate=-2.0, outlet=34.0, current=33.0, prev_kind="pause", move_level=3.0))
-assert d.kind == "down", d                                               # 33.5 - 1 = 32.5 > 31: lower on after the pause
-d = D(F(freq=31.5, freq_rate=-2.0, outlet=34.0, current=31.0, prev_kind="down", move_level=2.0))
-assert (d.kind, d.value) == ("fhold", 34), d                            # 31.5 - 1 = 30.5 <= 31: stop, hold at the outlet
+assert d.kind == "down" and 34.0 - d.value >= 1.5 and 34.0 - d.value <= sf.down_max, d
+d = D(F(freq=36.0, outlet=34.0, current=31.0, sent=31.0, deep_ok=False, prev_kind="down"))
+assert d.kind == "pause" and d.value >= 33, d                                  # the pause keeps the move
+d = D(F(freq=30.2, outlet=34.0, current=31.0, sent=31.0, prev_kind="down"))
+assert d.kind == "fhold", d                                                       # reached: stop
 # cap, minimum, start, minimum load, default mode
-d = D(F(freq=34.0, hz_want=45.0, hz_cap=35.0, outlet=36.0, current=36.0))
-assert (d.value, d.reason) == (36, "holding 35 Hz"), d                  # at the cap: no pushing
-d = D(F(freq=19.5, hz_want=12.0, outlet=32.0, current=32.0))
-assert d.reason == "holding 19 Hz", d                                   # never below the minimum frequency
-assert T.water_target(ml, 2.0, ml19(), sf) == (30, "stepping down to minimum load")
+d = D(F(freq=34.6, hz_want=45.0, hz_cap=35.0, outlet=36.0, current=36.0))
+assert d.kind == "fhold" and d.reason == "holding 35 Hz", d                      # at the cap: no pushing
+assert D(F(freq=19.5, hz_want=12.0, outlet=32.0, current=32.0)).reason == "holding 19 Hz"
 assert D(F(freq=0, running=False)).kind == "start"
+d = T.decide(ml, 2.0, F(freq=40.0, outlet=35.0, current=35.0, hz_want=None), sf)
+assert d.kind == "down" and "minimum" in d.reason, d                              # minimum load: lower to the minimum
+assert T.decide(ml, 2.0, F(freq=19.6, outlet=33.0, current=31.0, hz_want=None), sf).kind == "minhold"
 assert T.water_target(st42, 2.7, F(freq=19.5), s)[1].startswith("planned flow")   # default: water temperature
-# minimum-load step-down: starts at min + 2 (30-s mean), goes on until about min + 1 (projected)
-assert T.decide(ml, 2.0, ml19(freq=20.6), s).kind == "minhold"          # alternating 20/21: no start
+# minimum-load step-down in water temperature mode: starts at min + 2, goes on until about min + 1
+assert T.decide(ml, 2.0, ml19(freq=20.6), s).kind == "minhold"
 assert T.decide(ml, 2.0, ml19(freq=21.0), s).kind == "stepdown"
-assert T.decide(ml, 2.0, ml19(freq=20.4, prev_kind="stepdown"), s).kind == "stepdown"   # on until <= 20
-assert T.decide(ml, 2.0, ml19(freq=20.4, freq_rate=-1.0, prev_kind="minpause", deep_ok=False), s).kind == "minhold"
-# 30-s mean: a reading alternating 20/21 averages to ~20.5, not flipping between the two
+assert T.decide(ml, 2.0, ml19(freq=20.4, prev_kind="stepdown"), s).kind == "stepdown"
+assert T.decide(ml, 2.0, ml19(freq=20.4, freq_rate=-6.0, prev_kind="minpause", deep_ok=False), s).kind == "minhold"
+print("frequency control tests ok")
+
+# 30-s mean (diagnostics): a reading alternating 20/21 averages to ~20.5
 a = T.HzAvg(30)
 for k in range(0, 300, 5):
     a.add(k, 20.0 if (k // 5) % 2 else 21.0)

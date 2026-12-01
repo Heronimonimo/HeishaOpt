@@ -36,6 +36,7 @@ from .observer import BiasObserver
 from . import openmeteo, pricefc
 from .modelhist import ModelHistory
 from .optimizer import Plan, Settings, optimise, saving_per_k_day
+from .freqctl import FreqEstimator, Model as FreqModel
 from .target import (DEEP_KINDS, EARLY_MAX_S, HOLD_KINDS, STEADY_KINDS, HzAvg, HzCorrection, Live, MoveLog, Pulse,
                      TargetSettings, decide, early_lead_s, hz_for, planned_target)
 
@@ -90,8 +91,10 @@ class WpoCoordinator:
         self._pulse_timer = None
         self._pulse_at: float | None = None
         self._hz_avg = HzAvg(30.0)                   # 30-s mean frequency (the reading alternates between two values)
-        self._hz_means: list[tuple[float, float]] = []   # (ts, 30-s mean): its rate of change
+        self.fmodel = FreqModel()                    # identified model of the heat pump's frequency controller (+ learned scales)
+        self.fest = FreqEstimator()                  # Kalman estimate of the real frequency
         self._kind, self._level = "none", 0.0        # previous decision: a move or pulse in progress survives a postponed change
+        self._kind_t = 0.0                           # since when that kind
         self.moves = MoveLog()                       # frequency-control moves, for evaluation
         self.hz_corr = HzCorrection()                # measured / modelled heat per Hz, for frequency control
         self._target_changed_at = 0.0
@@ -522,16 +525,22 @@ class WpoCoordinator:
         since = (now - self._start_ts) / 60 if self._start_ts else None
         ts = self.target_settings()
         self._hz_avg.add(now, freq if running else 0.0)
-        hz1 = self._hz_avg.mean(now) if running else freq
-        hz_rate = None
-        if running and hz1 is not None:
-            self._hz_means = [x for x in self._hz_means if x[0] >= now - 45] + [(now, hz1)]
-            old = [x for x in self._hz_means if x[0] <= now - 20]
-            if old:
-                t_o, m_o = old[-1]
-                hz_rate = (hz1 - m_o) / (now - t_o) * 60.0
+        hz30 = self._hz_avg.mean(now) if running else freq       # diagnostics only
+        # the real frequency: model prediction from the heat pump's current target and the outlet,
+        # corrected by each reading (the reading alternates between two values around it)
+        mf_now = self._min_freq()
+        cap_now = freq_limit(self.freq_steps(), reading) if reading is not None else None
+        if running and freq is not None and freq > 1:
+            if self.fest.x is None:
+                self.fest.reset(freq, now)
+            else:
+                self.fest.predict(now, self.fmodel, _float(hass, src.get(SRC_TARGET_SET)), _float(hass, src.get(SRC_OUTLET)),
+                                  lo=mf_now, hi=cap_now)
+                self.fest.measure(now, freq)
         else:
-            self._hz_means = []
+            self.fest.reset(None)
+        hz1 = self.fest.x if running and self.fest.x is not None else freq
+        hz_rate = self.fest.rate if running else None
         step = self.current_step()
         p = self.params()
         t_step = (step or {}).get("t_out")
@@ -549,11 +558,12 @@ class WpoCoordinator:
                 if 0 < left <= lead:            # the ramp centred on the step boundary
                     early, step, q_step, t_step = nxt, nxt, nxt["q_set"], nxt.get("t_out", t_step)
                     hz_want = hz_for(q_step, t_step, p.hz_kw0, p.hz_kw1, self.hz_corr.value)
-        hz_cap = freq_limit(self.freq_steps(), reading) if reading is not None else None
+        hz_cap = cap_now
         live = Live(outlet=_float(hass, src.get(SRC_OUTLET)), running=running, freq=hz1, min_freq=self._min_freq(),
                     defrost=self._defrost_state() is not False,        # unknown → leave the target alone
                     current=_float(hass, src.get(SRC_TARGET_SET)), deep_ok=self._pulse.ok(now, ts),
-                    hz_want=hz_want, hz_cap=hz_cap, freq_rate=hz_rate, prev_kind=self._kind, move_level=self._level)
+                    hz_want=hz_want, hz_cap=hz_cap, freq_rate=hz_rate, prev_kind=self._kind, move_level=self._level,
+                    model=self.fmodel, est=self.fest, sent=self.target_now, kind_age=now - self._kind_t)
         qmn = self._qmin_now(step)
         d = decide(step, qmn, live, ts)
         value, reason = d.value, d.reason
@@ -566,10 +576,20 @@ class WpoCoordinator:
             value, reason = self.target_now, f"{reason} (next change within a minute)"
         if value is not None and value != self.target_now:
             self._target_changed_at = now
+        if d.kind != self._kind:
+            self._kind_t = now
         self._kind, self._level = d.kind, d.level
         self._schedule_pulse(now, self._pulse.update(now, d.kind in DEEP_KINDS, ts))
         if ts.control == "frequency":
-            self.moves.update(now, d.kind, d.level, hz1, live.hz_want)
+            minimum = "minimum" in d.reason
+            self.moves.update(now, d.kind, d.level, hz1,
+                              (live.min_freq + 0.5) if minimum and live.min_freq is not None else live.hz_want)
+            f, self.moves.finished = self.moves.finished, None
+            if f and not f.get("paused") and (f.get("secs") or 0) >= 15 and f.get("hz_end") is not None and f.get("levels"):
+                obs = (f["hz_end"] - f["hz_start"]) / f["secs"] * 60.0
+                g0 = f["levels"][0] if f["dir"] == "up" else -f["levels"][0]
+                self.fmodel.learn(f["dir"], obs, self.fmodel.rate(f["hz_start"], g0))
+                f["observed_rate"], f["model_rate"] = round(obs, 1), round(self.fmodel.rate(f["hz_start"], g0), 1)
         # learn the heat per Hz in steady running (holding a frequency or the minimum load)
         steady = (running and not dfr_now and not self.dhw_now and since is not None and since >= 10 and hz1 is not None
                   and freq is not None and abs(freq - hz1) <= 1.5 and d.kind in STEADY_KINDS)
@@ -585,8 +605,11 @@ class WpoCoordinator:
         self.target_info = {"outlet": live.outlet, "compressor_freq": freq, "running": running,
                             "minutes_since_start": None if since is None else round(since, 1),
                             "min_freq": live.min_freq, "control_by": ts.control,
-                            "freq_30s": None if hz1 is None else round(hz1, 1),
+                            "freq_estimate": None if hz1 is None else round(hz1, 1),
+                            "freq_estimate_sd": round(self.fest.p ** 0.5, 2) if running and self.fest.x is not None else None,
+                            "freq_30s": None if hz30 is None else round(hz30, 1),
                             "freq_rate_per_min": None if hz_rate is None else round(hz_rate, 1),
+                            "model_scale": self.fmodel.to_dict(),
                             "decision": d.kind,
                             "recent_moves": [self._move_row(m) for m in self.moves.done[-10:]],
                             "freq_wanted": None if hz_want is None else round(hz_want, 1), "freq_cap": hz_cap,
@@ -699,7 +722,8 @@ class WpoCoordinator:
                 "frost": self.frost.to_dict(), "frost_history": self.frost_hist.to_dict(),
                 "capacity": self.capacity, "reading_offset": self.reading_offset.to_dict(),
                 "bias": {"kw": self.observer.bias_kw, "history": self.observer.history, "ts": _time.time()},
-                "price_end": self._price_end, "hz_corr": self.hz_corr.value, "moves": self.moves.done}
+                "price_end": self._price_end, "hz_corr": self.hz_corr.value, "moves": self.moves.done,
+                "fmodel": self.fmodel.to_dict()}
 
     def update_defrost_model(self) -> None:
         """Replayed history + live events (exact) combined with the long hourly history."""
@@ -754,6 +778,7 @@ class WpoCoordinator:
             pass
         if isinstance(data.get("moves"), list):
             self.moves = MoveLog(done=data["moves"])
+        self.fmodel.load(data.get("fmodel"))
         bias = data.get("bias") or {}
         if bias and _time.time() - float(bias.get("ts", 0)) < 12 * 3600:   # a restart keeps the correction
             self.observer.bias_kw = float(bias.get("kw", 0.0))

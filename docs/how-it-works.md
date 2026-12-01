@@ -42,27 +42,27 @@ The details behind the [README](../README.md): what is fitted, how the plan and 
 
   Each plan step also carries its expected `water_target`. Jitter of the outlet reading (0.25 K) doesn't flip the hold: the current target is kept while it is still safely below the outlet. The frequency used in these rules is the mean over the last minute, so a reading that alternates between two values (19/20 Hz at the minimum) doesn't flip the target either.
 
-  **Control by frequency** (*Control by* = `frequency`, default `water_temperature`). The rows above set a water temperature and leave the power to the heat pump; measured, it then delivered 5–8 % more than planned above minimum load. The Panasonic keeps its compressor frequency while the target is within about 1 K of the outlet, and changes it outside that band, much faster for a bigger gap:
+  **Control by frequency** (*Control by* = `frequency`, default `water_temperature`). The rows above set a water temperature and leave the power to the heat pump; measured, it then delivered 5–8 % more than planned above minimum load. With frequency control the planned heat becomes a wanted compressor frequency (planned heat ÷ heat per Hz, between the minimum frequency and the cap from the outdoor reading), and the integration steers the compressor to it with a model of the Panasonic's own controller (`freqctl.py`).
 
-  | Target above the outlet | 22–30 Hz | 31–40 Hz |
-  |---|---|---|
-  | +1.5 K | +0.9 Hz/min | +0.2 Hz/min |
-  | +2 K | +3.5 Hz/min | +0.5 Hz/min |
-  | +4 K | +13 Hz/min | +2.5 Hz/min |
+  *The model*, identified from 7.7 days of 5-second HeishaMon data (41,605 samples, tested on the days that were not used to fit it):
 
-  So with frequency control, for steps above minimum load, the planned heat becomes a wanted frequency (planned heat ÷ heat per Hz, between the minimum frequency and the cap from the outdoor reading), and:
-
-  | Situation | Target |
+  | Gap = target − outlet | Frequency change |
   |---|---|
-  | More than 2 Hz too low (and below the cap) | outlet + a push by the distance still to go: 2 K (< 4 Hz), 3 K (< 8 Hz), 4 K (< 12 Hz), 5 K; one step more above 30 Hz, at most 5 K and the maximum water temperature |
-  | More than 2 Hz too high | pulses 2 K (< 6 Hz) or 3 K below the outlet, at most 2 minutes, then 1 minute at the hold |
-  | Otherwise | the outlet in whole degrees (the current target is kept while within 1 K of it): the frequency stays |
+  | between −1.25 and +1.0 K | none (dead band) |
+  | above +1.0 K | +3.6 Hz/min per K beyond the band below 34 Hz, +5.8 above |
+  | below −1.25 K | −5.3 Hz/min per K beyond the band below 34 Hz, −8.4 above |
 
-  Within a move the target only changes when the push level changes (typically 2–4 times), not with every outlet reading. A move stops once the frequency, projected 30 s ahead at its current rate of change, is within 1 Hz of the wanted frequency: after a fast climb the heat pump coasts on for a while.
+  There is no delay and no reaction to the outlet trend, so the frequency stops changing as soon as the target is back inside the band; the outlet follows the frequency only slowly (about +0.03 K per Hz). A curved (quadratic) variant fitted the old data better but predicted the new data worse.
 
-  All decisions use the mean frequency over the last 30 seconds. HeishaMon reads the frequency every 5 seconds, and a steady compressor reads as two neighbouring values that alternate 3–8 times a minute (the real frequency is in between), so a 30-second mean is within 0.5 Hz; a move needs more than 2 Hz to start, so the alternation cannot start one. The controller keeps the kind of its last decision (moving up, lowering, pause, holding) itself, so a postponed change never loses a move or a pulse. The target changes at most once a minute only for refinements while holding; starting or stopping a move, a pulse and its end, a new push level and a new plan step always go through. The minimum-load step-down (both modes) starts at the minimum frequency + 2 Hz and goes on until about + 1 Hz.
+  *Estimate*: a Kalman filter predicts the real frequency from the target and outlet with the model, and corrects it with every reading (the reading comes every 5 seconds and alternates between the two whole values around the real frequency). It has no lag, unlike an average. `freq_estimate` and `freq_estimate_sd` on `sensor.wpo_water_target`.
 
-  Starts, planned off and defrost work as above. The heat per Hz comes from the fit; a slow correction (time constant 30 minutes, steady running only, 0.8–1.25) scales it by measured / modelled heat, so a systematic over- or under-delivery turns into a different wanted frequency. `sensor.wpo_water_target` shows `freq_30s`, `freq_rate_per_min`, `freq_wanted`, `freq_cap`, `heat_per_hz_correction`, `decision`, and `recent_moves`: the last 10 moves with start and end frequency, wanted frequency, duration, push levels and the overshoot in the minute after (kept across restarts, up to 50), to tune the push levels.
+  *Moves*: more than 2 Hz off (after a minute holding: 1.2 Hz) starts a move. Up: the lowest whole-degree target that gets there in about a minute (at most 5 K above the outlet and the maximum water temperature); it is kept for the whole move and only raised when the outlet caught up or it is clearly too slow. Down: the highest target below the dead band that gets there in about a minute (at most 3.75 K below the outlet), in pulses of at most 2 minutes with 1 minute at the hold in between (the 3-minute stop rule). A move stops when the estimate, moved on by the command delay (10 s), reaches the wanted frequency; the hold target is inside the dead band, away from its edges (between 1.0 K below and 0.5 K above the outlet), so the frequency stays. Minimum load works the same, down to the minimum frequency + 0.5 Hz, then the minimum-load hold.
+
+  *Learning*: after each move without a pause the observed rate is compared with the model's, and two scale factors (up and down, 0.5–2, `model_scale`) move 30 % of the way. The heat per Hz has its own slow correction (time constant 30 minutes, steady running only, 0.8–1.25, `heat_per_hz_correction`).
+
+  *Checked* in closed loop against a simulated heat pump (`tests/test_freqctl.py`: the model, the alternating reading, an 8 s command delay): 19.5 → 30 Hz within 1 Hz in about a minute with 2 target changes, 20 → 44 Hz in 100 s, 44 → 30 Hz in 75 s, without overshoot; 45 minutes of plan steps with 4 target changes. A heat pump 0.6× or 1.5× as fast as the model still gets there (slower, or with up to 2 Hz overshoot), and the learning brings a 0.6× heat pump from 160 s to 75 s per move.
+
+  The target changes at most once a minute only for refinements while holding; moves, stops, pulses and new plan steps always go through. `recent_moves` lists the last 10 moves (start and end frequency, wanted, duration, push in K, overshoot in the minute after, observed and modelled rate); up to 50 are kept across restarts, to refit the model later.
 
   **Early start of a change:** reaching a new frequency takes a few minutes (up about 3.5 Hz/min, down about 2.7 Hz/min with the pulses). So when the next plan step, usually the next quarter-hour price, needs more than 2 Hz more or less, it starts steering to it half the ramp time before the step begins, at most 3 minutes early. The ramp is then centred on the boundary and each quarter gets about its planned energy. Example: 19 → 30 Hz starts about 1.5 minutes early, 30 → 19 Hz about 2 minutes early. Only while the compressor runs and both steps heat; a start or a planned stop stays on the quarter. The reason then ends with "(early for HH:MM)". The heat per Hz comes from the fit; a slow correction (time constant 30 minutes, steady running only, 0.8–1.25) scales it by measured / modelled heat, so a systematic over-delivery turns into a lower wanted frequency. `sensor.wpo_water_target` shows `freq_1min`, `freq_wanted`, `freq_cap` and `heat_per_hz_correction`.
 - **Low-load mode:** this is an explicit plan mode (`mode: low`). The heat pump runs at Q_min at minimum frequency, held there by the soft-start water target. It uses the same COP model as any other output. You can turn the mode off with *Low-load mode*.
