@@ -121,7 +121,9 @@ def weather_at(fc, ts: float, current: tuple) -> tuple[float, float, float]:
 
 
 def band_at(local: datetime, settings: dict, periods: list[str]) -> tuple[float, float, float]:
-    """(min, target, max) of the period active at this local time: its target ± half the comfort band."""
+    """(min, target, max) at this local time. Day: the target ± half the comfort band. Night: the
+    minimum is lowered by the night reduction (the maximum stays); the reference target moves down
+    by the same amount."""
     starts = []
     for p in periods:
         t = settings.get(f"{p}_start")
@@ -136,8 +138,9 @@ def band_at(local: datetime, settings: dict, periods: list[str]) -> tuple[float,
         for s, name in starts:
             if m >= s:
                 p = name
-    tg, half = settings[f"{p}_target"], settings["comfort_band"] / 2
-    return round(tg - half, 2), tg, round(tg + half, 2)
+    tg, half = settings["day_target"], settings["comfort_band"] / 2
+    red = settings.get("night_reduction", 0.0) if p == "night" else 0.0
+    return round(tg - half - red, 2), round(tg - red, 2), round(tg + half, 2)
 
 
 def effective_price(v: float, s: dict) -> float:

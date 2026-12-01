@@ -1017,7 +1017,7 @@ views:
             heading: Settings
             icon: mdi:tune
           - type: markdown
-            content: "**Off**: does nothing. **Shadow**: only plans and shows what it would do (safe to try). **On**: steers the heat pump through HeishaMon. Times and targets below set the comfort you want; the band is how far the house may drift around the target to use cheap hours. Prices for tomorrow come around 13:00; until then the plan can continue on a price forecast (switch below, NL only)."
+            content: "**Off**: does nothing. **Shadow**: only plans and shows what it would do (safe to try). **On**: steers the heat pump through HeishaMon. Below: the target temperature and the band around it the house may drift in to use cheap hours. At night only the bottom of the band drops. Prices for tomorrow come around 13:00; until then the plan can continue on a price forecast (switch below, NL only)."
             grid_options:
               columns: full
           - type: tile
@@ -1031,18 +1031,18 @@ views:
           - type: entities
             title: Comfort
             entities:
-              - entity: time.wpo_day_start
-                name: Day starts at
               - entity: number.wpo_day_target
-                name: Day temperature
-              - entity: time.wpo_night_start
-                name: Night starts at
-              - entity: number.wpo_night_target
-                name: Night temperature
+                name: Target temperature
               - entity: number.wpo_comfort_band
                 name: Comfort band (total width)
+              - entity: time.wpo_night_start
+                name: Night starts at
+              - entity: time.wpo_day_start
+                name: Day starts at
+              - entity: number.wpo_night_reduction
+                name: "Night: lower the minimum by"
               - entity: number.wpo_comfort_cost
-                name: How much comfort is worth
+                name: "How much comfort is worth (0: use the whole band)"
             grid_options:
               columns: full
           - type: entities

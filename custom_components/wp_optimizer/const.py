@@ -56,9 +56,9 @@ NUMBERS: list[Num] = [
     Num("replan_min", "Replan interval", 5, 60, 5, "min", 15, "mdi:refresh"),
     Num("plan_stale_min", "Plan counts as stale after", 30, 360, 15, "min", 60, "mdi:clock-alert-outline"),
     # comfort: a target per period, and one band around it (min = target − band/2, max = target + band/2)
-    Num("night_target", "Night target", 15, 24, 0.1, "°C", 20.5, "mdi:thermometer"),
-    Num("day_target", "Day target", 15, 24, 0.1, "°C", 21.0, "mdi:thermometer"),
+    Num("day_target", "Target temperature", 15, 24, 0.1, "°C", 21.0, "mdi:thermometer"),
     Num("comfort_band", "Comfort band (width around the target)", 0.2, 4, 0.1, "K", 1.0, "mdi:arrow-expand-vertical"),
+    Num("night_reduction", "Night: lower the band minimum by", 0, 3, 0.1, "K", 0.5, "mdi:weather-night"),
     # comfort cost
     Num("comfort_cost", "Comfort cost below target (linear)", 0, 5, 0.05, "€/K·d", 0.5, "mdi:scale-balance"),
     Num("below_min_penalty", "Penalty outside min/max", 0.5, 50, 0.5, "€/K·h", 5, "mdi:alert-octagon"),
