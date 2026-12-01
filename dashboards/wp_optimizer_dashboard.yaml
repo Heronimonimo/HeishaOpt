@@ -169,6 +169,7 @@ views:
                 show:
                   in_header: false
                   legend_value: false
+                extend_to: false
               - entity: sensor.wpo_plan_heat
                 name: Price (forecast)
                 unit: €/kWh
@@ -184,6 +185,7 @@ views:
                   in_header: false
                   legend_value: false
                 stroke_dash: 4
+                extend_to: false
           - type: custom:apexcharts-card
             grid_options:
               columns: full
