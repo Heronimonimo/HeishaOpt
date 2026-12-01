@@ -41,14 +41,8 @@ _LOGGER = logging.getLogger(__name__)
 ROOM_SETTLE_S = 180          # first plan after start-up waits this long (room averages settle)
 
 
-PREFETCH_LEAD_S = 120         # external forecasts are fetched at xx:59:00, for the plan at xx:00:30
-
-
-def _same_hour(a: float, b: float) -> bool:
-    """Both times belong to the same forecast hour: a fetch at xx:59:00 already counts for the
-    next hour, so the plan at xx:00:30 uses it (and fetches itself only if that fetch failed)."""
-    return int((a + PREFETCH_LEAD_S) // 3600) == int((b + PREFETCH_LEAD_S) // 3600)
-TICK_MIN = 5                  # tick every 5 min on the clock (xx:00:30, xx:05:30, ...)
+MIN_FETCH_S = 60              # external forecasts are fetched at every plan, at most once a minute
+TICK_MIN = 5                  # tick every 5 min, 30 s before the mark (xx:04:30, xx:09:30, ...)
 WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
 
 
@@ -69,6 +63,7 @@ class WpoCoordinator:
         self.settings.update({k: v[2] for k, v in SELECTS.items()})
         self.settings.update({k: v[1] for k, v in SWITCHES.items()})
         self.plan: Plan | None = None
+        self._prev_steps: list = []                    # previous plan: covers the last seconds before a new plan starts
         self.plan_at: datetime | None = None
         self.plan_message = "not run yet"
         self.saving_k_day: float | None = None
@@ -124,7 +119,7 @@ class WpoCoordinator:
         self._meters: dict[str, EnergyRate] = {}
         self._unavailable: dict[str, float] = {}
         self._weather_fallback: str | None = None
-        self._pfc: tuple | None = None                # (fetched ts, hourly price forecast)
+        self._pfc: tuple | None = None                # (checked ts, hourly price forecast, ETag)
         self._price_note = ""
         self._om: tuple | None = None                 # (fetched ts, forecast, current) from Open-Meteo
         self.dhw_now = False
@@ -539,12 +534,24 @@ class WpoCoordinator:
     def current_step(self) -> dict | None:
         if not self.plan or not self.plan.steps or self.plan_stale():
             return None
-        now, steps = _time.time(), self.plan.steps
+        return self.step_at(_time.time())
+
+    def step_at(self, now: float) -> dict | None:
+        """The plan step at this time. A plan made just before a quarter hour starts at it; until
+        then the step of the previous plan stays in force (else the first step)."""
+        if not self.plan or not self.plan.steps:
+            return None
+        steps = self.plan.steps
         dt = (steps[1]["ts"] - steps[0]["ts"]) if len(steps) > 1 else 900
+        if now < steps[0]["ts"]:
+            for st in self._prev_steps:
+                if st["ts"] <= now < st["ts"] + dt:
+                    return st
+            return steps[0]
         for st in steps:
             if st["ts"] <= now < st["ts"] + dt:
                 return st
-        return steps[0] if now < steps[0]["ts"] else None
+        return None
 
     def _qmin_now(self, step: dict | None) -> float:
         p = self.params()
@@ -559,8 +566,9 @@ class WpoCoordinator:
             self._unsubs.append(async_track_state_change_event(self.hass, ids, self.update_target))
         if self.sources.get(SRC_ROOM):                   # replan as soon as the room temperature is back
             self._unsubs.append(async_track_state_change_event(self.hass, [self.sources[SRC_ROOM]], self._on_room))
-        self._unsubs.append(async_track_time_change(self.hass, self._tick, minute=f"/{TICK_MIN}", second=30))
-        self._unsubs.append(async_track_time_change(self.hass, self._prefetch, minute=59, second=0))
+        self._unsubs.append(async_track_time_change(self.hass, self._tick, minute=list(range(TICK_MIN - 1, 60, TICK_MIN)),
+                                                    second=30))
+        self._unsubs.append(async_track_time_change(self.hass, self._on_quarter, minute=[0, 15, 30, 45], second=0))
         self._unsubs.append(self.hass.bus.async_listen("call_service", self._on_call_service))
         self._unsubs.append(async_call_later(self.hass, 60, self._first))
 
@@ -643,11 +651,11 @@ class WpoCoordinator:
             self.update_target()
 
     def _replan_due(self, local: datetime) -> bool:
-        """Replan on the clock: at every multiple of the replan interval past midnight (with 15 min:
-        just after each quarter hour, when a new price and plan step start), or to catch up when the
+        """Replan on the clock: 30 s before every multiple of the replan interval past midnight (with
+        15 min: xx:14:30 for the step from xx:15, so its decision applies on the quarter hour), or to catch up when the
         last plan is older than the interval (e.g. a tick was skipped)."""
         every = max(TICK_MIN, int(self.settings["replan_min"]))
-        on_slot = (local.hour * 60 + local.minute) % every < TICK_MIN
+        on_slot = (local.hour * 60 + local.minute + 1) % every < TICK_MIN   # e.g. xx:14:30 for the plan from xx:15
         return on_slot or _time.time() - self._last_plan >= every * 60 + 60
 
     # ------------------------------------------------------------ replan
@@ -677,39 +685,42 @@ class WpoCoordinator:
             _LOGGER.info("New prices up to %s: fit due", dt_util.utc_from_timestamp(end))
         self._price_end = end if self._price_end is None else max(self._price_end, end)
 
-    async def _prefetch(self, _now=None) -> None:
-        """Fetch the external forecasts just before the hourly plan, so it uses fresh data."""
-        if self.settings["mode"] == "off":
-            return
-        if self.settings.get("forecast_source") == "open_meteo":
-            await self._open_meteo()
-        if self.settings.get("price_forecast"):
-            await self._price_forecast()
+    @callback
+    def _on_quarter(self, _now=None) -> None:
+        """On the quarter hour the step of the plan made 30 s earlier takes over: apply it now."""
+        self.update_target()
 
     async def _price_forecast(self) -> list | None:
-        """Hourly price forecast, refreshed every hour; the last one is kept up to a day."""
+        """Price forecast, checked at every plan with a conditional request (only downloaded when it
+        changed); the last one is kept up to a day if the site cannot be reached."""
         now = _time.time()
-        if self._pfc and _same_hour(now, self._pfc[0]):     # fetched once per clock hour
+        if self._pfc and now - self._pfc[0] < MIN_FETCH_S:   # several replans in a row (settings changes)
             return self._pfc[1]
         import aiohttp
         from homeassistant.helpers.aiohttp_client import async_get_clientsession
+        headers = {"If-None-Match": self._pfc[2]} if self._pfc and self._pfc[2] else {}
         try:
             async with async_get_clientsession(self.hass).get(
-                    pricefc.URL, timeout=aiohttp.ClientTimeout(total=20)) as r:
+                    pricefc.URL, headers=headers, timeout=aiohttp.ClientTimeout(total=20)) as r:
+                if r.status == 304 and self._pfc:
+                    self._pfc = (now, self._pfc[1], self._pfc[2])
+                    return self._pfc[1]
                 r.raise_for_status()
                 fc = pricefc.parse(await r.json(content_type=None))
+                etag = r.headers.get("ETag")
         except Exception as err:  # noqa: BLE001 - plan up to the last known price
             _LOGGER.warning("Price forecast failed: %s", err)
             return self._pfc[1] if self._pfc and now - self._pfc[0] < 86400 else None
         if not fc:
             return None
-        self._pfc = (now, fc)
+        self._pfc = (now, fc, etag)
         return fc
 
     async def _open_meteo(self) -> tuple | None:
-        """(forecast, current) from Open-Meteo, refreshed every 30 minutes; None when it fails."""
+        """(forecast, current) from Open-Meteo, fetched at every plan; on failure the last one is
+        used for up to 6 h, then None."""
         now = _time.time()
-        if self._om and _same_hour(now, self._om[0]):       # fetched once per clock hour
+        if self._om and now - self._om[0] < MIN_FETCH_S:     # several replans in a row (settings changes)
             return self._om[1], self._om[2]
         import aiohttp
         from homeassistant.helpers.aiohttp_client import async_get_clientsession
@@ -839,6 +850,7 @@ class WpoCoordinator:
         loss = self.settings["frost_cop_loss"]
         self.defrost_advice = plan_defrost(plan.steps, _time.time(), self._last_defrost_end(), self.next_defrost_min,
                                            s.defrost, loss) if s.defrost and loss > 0 else {}
+        self._prev_steps = self.plan.steps if self.plan else []
         self.plan, self.plan_at = plan, dt_util.utcnow()
         hours = len(steps) * steps[0].dt_h
         self.plan_message = plan.message if not plan.ok else (

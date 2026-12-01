@@ -54,15 +54,7 @@ class WpoDefrostSensor(WpoSensor):
 
 
 def _now_step(c) -> dict | None:
-    if not c.plan or not c.plan.steps:
-        return None
-    now = _time.time()
-    steps = c.plan.steps
-    dt = (steps[1]["ts"] - steps[0]["ts"]) if len(steps) > 1 else 900
-    for s in steps:
-        if s["ts"] <= now < s["ts"] + dt:
-            return s
-    return steps[0]
+    return c.step_at(_time.time())
 
 
 def _plan_attrs(c) -> dict:
