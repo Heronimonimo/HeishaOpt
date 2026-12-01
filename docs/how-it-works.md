@@ -33,14 +33,14 @@ The details behind the [README](../README.md): what is fitted, how the plan and 
   |---|---|
   | Planned off | lowest target (20 °C) |
   | Planned on, compressor off | outlet + *Start* (5 K): it starts |
-  | Minimum-load step | just below the outlet (*Hold*, 1.5 K): it stays at minimum frequency without stopping. The value is rounded up so the gap stays under 2 K. |
-  | After a start | the same hold, until the frequency is back near the learned minimum (or *Soft start ends at frequency*) |
+  | Minimum-load step, at the minimum frequency | just below the outlet (*Hold*, 1.5 K): it stays at minimum frequency without stopping. The value is rounded up so the gap stays under 2 K. |
+  | Minimum-load step, 2 Hz or more above the minimum (also right after a start) | *Step down: max below the outlet* (3 K) below the outlet, in pulses: at most 2 minutes, then 1 minute at the hold, and again, so the 3-minute stop rule never completes. The hold alone (in whole degrees often only ~1.25 K below the outlet) turned the heat pump down too slowly and left it a few Hz above the minimum. The frequency reading alternates between two values at any level (minimum 19 reads 19/20), so 21 Hz or more counts as above. |
   | At the minimum frequency, normal load | the planned flow, but never more than the hold below the outlet |
   | Above the minimum frequency, normal load | the planned flow straight away |
-  | Above the minimum frequency, stepping down (to a lower output or to minimum load) | the planned flow, but at most *Step down: max below the outlet* (3 K) below the outlet: the heat pump turns down and follows; the 2 K stop rule only bites at the minimum frequency |
+  | Above the minimum frequency, stepping down to a lower output | the planned flow, but at most *Step down: max below the outlet* (3 K) below the outlet, in the same 2-minute pulses with 1 minute at the hold in between |
   | Defrost | unchanged |
 
-  Each plan step also carries its expected `water_target`. Jitter of the outlet (0.25 K) or frequency (1 Hz) reading doesn't flip the target: the current target is kept while it is still safely below the outlet.
+  Each plan step also carries its expected `water_target`. Jitter of the outlet reading (0.25 K) doesn't flip the hold: the current target is kept while it is still safely below the outlet.
 - **Low-load mode:** this is an explicit plan mode (`mode: low`). The heat pump runs at Q_min at minimum frequency, held there by the soft-start water target. It uses the same COP model as any other output. You can turn the mode off with *Low-load mode*.
 - **Defrost:** during a defrost the cycle reverses and takes heat from the water circuit (and the house). Higher load frosts the coil faster, so defrosts come more often.
   - **Net heat:** `sensor.wpo_net_heat_power` measures it as pump flow × 4.18 × (outlet − inlet), which goes negative during a defrost. With *Heat measurement for the fit* = `auto`, the fit switches to it once it has 5 days of statistics. The HeishaMon heat sensor drops negative values.

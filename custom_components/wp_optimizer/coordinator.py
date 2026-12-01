@@ -36,7 +36,7 @@ from .observer import BiasObserver
 from . import openmeteo, pricefc
 from .modelhist import ModelHistory
 from .optimizer import Plan, Settings, optimise, saving_per_k_day
-from .target import Live, TargetSettings, planned_target, water_target
+from .target import Live, Pulse, TargetSettings, planned_target, water_target
 
 _LOGGER = logging.getLogger(__name__)
 ROOM_SETTLE_S = 180          # first plan after start-up waits this long (room averages settle)
@@ -85,6 +85,9 @@ class WpoCoordinator:
         self._start_ts: float | None = None
         self._started = _time.time()                  # integration start: the room sensor may still be settling
         self._was_running = False
+        self._pulse = Pulse()                        # step-down pulses: at most 2 min, then 1 min at the hold
+        self._pulse_timer = None
+        self._pulse_at: float | None = None
         self._defrost_end: float | None = None
         self._was_defrost = False
         self.target_now: int | None = None
@@ -513,10 +516,11 @@ class WpoCoordinator:
         ts = self.target_settings()
         live = Live(outlet=_float(hass, src.get(SRC_OUTLET)), running=running, freq=freq, min_freq=self._min_freq(),
                     defrost=self._defrost_state() is not False,        # unknown → leave the target alone
-                    current=_float(hass, src.get(SRC_TARGET_SET)))
+                    current=_float(hass, src.get(SRC_TARGET_SET)), deep_ok=self._pulse.ok(now, ts))
         step = self.current_step()
         qmn = self._qmin_now(step)
         value, reason = water_target(step, qmn, live, ts)
+        self._schedule_pulse(now, self._pulse.update(now, reason.startswith("stepping down"), ts))
         if value is not None:
             self.target_now = value
         self.target_reason = reason
@@ -527,6 +531,22 @@ class WpoCoordinator:
                             "planned_heat_kw": (step or {}).get("q_set"), "planned_flow": (step or {}).get("flow"),
                             "min_heat_kw_now": round(qmn, 2), "defrost": live.defrost}
         self._notify()
+
+    def _schedule_pulse(self, now: float, at: float | None) -> None:
+        """Recompute the target when a step-down pulse or its pause ends (not only on a new reading)."""
+        if at == self._pulse_at:
+            return
+        if self._pulse_timer:
+            self._pulse_timer()
+            self._pulse_timer = None
+        self._pulse_at = at
+        if at is not None:
+            self._pulse_timer = async_call_later(self.hass, max(1.0, at - now + 0.5), self._on_pulse)
+
+    @callback
+    def _on_pulse(self, _now=None) -> None:
+        self._pulse_timer, self._pulse_at = None, None
+        self.update_target()
 
     def plan_age_min(self) -> float | None:
         return None if not self.plan_at else (dt_util.utcnow() - self.plan_at).total_seconds() / 60
@@ -583,6 +603,9 @@ class WpoCoordinator:
         self._unsubs.clear()
         if self._replan_timer:
             self._replan_timer()
+        if self._pulse_timer:
+            self._pulse_timer()
+            self._pulse_timer = None
 
     async def _first(self, _now=None) -> None:
         await self.async_fit(apply=False)

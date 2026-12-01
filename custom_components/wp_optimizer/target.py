@@ -13,9 +13,15 @@ it start.
                                     while above the minimum frequency (it follows), and never more than
                                     soft_below below it at the minimum frequency (it would stop)
 Values are whole °C, clamped to the allowed range. During defrost nothing changes.
-Against jitter (the outlet reads in 0.25 K steps, the frequency in 1 Hz): the heat pump's current
-target is kept as the hold while it is still safely below the outlet, and stepping down, once
-started, continues down to 1 Hz less above the minimum frequency.
+Against jitter (the outlet reads in 0.25 K steps): the heat pump's current target is kept as the
+hold while it is still safely below the outlet.
+
+Stepping down (a target below the hold) is done from step_down_hz above the learned minimum
+frequency (the reading alternates between two values at any level, so minimum 19 reads 19/20 and
+21 Hz or more means above it). The hold alone, at most ~1.5 K below the outlet in whole degrees,
+turns the heat pump down only slowly and leaves it above the minimum. A deeper target can be more
+than 2 K below the outlet, so it is sent in pulses (Pulse): at most pulse_s, then rest_s at the
+hold, then again: the 3-minute stop rule never completes.
 """
 from __future__ import annotations
 
@@ -28,8 +34,9 @@ class TargetSettings:
     start_boost: float = 5.0       # K above outlet to start
     soft_below: float = 1.5        # K below outlet while holding minimum frequency (< 2 K!)
     step_down: float = 3.0         # K below outlet at most while stepping down above the minimum frequency
-    freq_tol: float = 2.0          # Hz above the minimum frequency that counts as "reached"
-    step_down_hz: float = 5.0      # step down more than the hold only this far above the minimum frequency
+    step_down_hz: float = 2.0      # step down below the hold from this far above the minimum frequency
+    pulse_s: float = 120.0         # a step-down target at most this long ...
+    rest_s: float = 60.0           # ... then this long at the hold
     minload_margin: float = 0.2    # kW: planned heat within this of Q_min is a minimum-load step
     t_low: float = 20.0            # lowest direct target (manual: 20 °C)
     t_high: float = 55.0           # highest direct target
@@ -43,6 +50,30 @@ class Live:
     min_freq: float | None         # learned lowest steady frequency
     defrost: bool
     current: float | None = None   # the heat pump's current target (to keep against jitter)
+    deep_ok: bool = True           # a step-down target is allowed now (Pulse: not resting)
+
+
+class Pulse:
+    """Times the step-down targets: at most pulse_s in a row, then rest_s at the hold."""
+
+    def __init__(self) -> None:
+        self.deep_since: float | None = None
+        self.rest_until: float | None = None
+
+    def ok(self, now: float, s: TargetSettings) -> bool:
+        if self.deep_since is not None and now - self.deep_since >= s.pulse_s:
+            self.deep_since, self.rest_until = None, now + s.rest_s
+        return self.rest_until is None or now >= self.rest_until
+
+    def update(self, now: float, deep: bool, s: TargetSettings) -> float | None:
+        """Record whether a step-down target is sent now; returns when to check again (or None)."""
+        if deep:
+            if self.deep_since is None:
+                self.deep_since, self.rest_until = now, None
+            return self.deep_since + s.pulse_s
+        if self.deep_since is not None:        # ended early: rest anyway, its stop timer may still run
+            self.deep_since, self.rest_until = None, now + s.rest_s
+        return self.rest_until if self.rest_until is not None and now < self.rest_until else None
 
 
 def _clamp(v: float, s: TargetSettings) -> int:
@@ -80,26 +111,24 @@ def water_target(step: dict | None, qmin_now: float, live: Live, s: TargetSettin
     if not live.running:
         return _clamp(live.outlet + s.start_boost, s), "start: outlet + boost"
     hold = _hold(live.outlet, s, live.current)
-    above = live.freq is not None and live.min_freq is not None and live.freq > live.min_freq + s.freq_tol
+    above = live.freq is not None and live.min_freq is not None and live.freq >= live.min_freq + s.step_down_hz
     low = step.get("mode") == "low" or (step.get("mode") is None and q <= qmin_now + s.minload_margin)
     want = flow if flow is not None else live.outlet
-    # a deeper target than the hold only well above the minimum: near it the heat pump cannot follow
-    # and stops after 3 min more than 2 K below the outlet (seen: 33 at outlet 35.25, 22 Hz)
-    # once stepping down (the current target below the hold) it goes on to 1 Hz lower: a frequency
-    # reading flipping 24↔25 no longer flips the target
-    stepping = live.current is not None and live.current < hold
-    above = above and live.freq > live.min_freq + s.step_down_hz - (1 if stepping else 0)
+    deepest = int(math.ceil(live.outlet - s.step_down - 1e-9))
     if low:
-        if above and want < live.outlet - s.soft_below:
-            # still above the minimum frequency: a deeper target brings it down faster
-            t = max(_clamp(want, s), int(math.ceil(live.outlet - s.step_down - 1e-9)))
-            return min(t, hold), f"stepping down to minimum load (planned flow {round(want, 1)})"
+        if above:
+            # above the minimum frequency: a target below the hold (in pulses) brings it down to the minimum
+            if not live.deep_ok:
+                return hold, "minimum load: step-down pause at the hold"
+            return max(int(s.t_low), deepest), "stepping down to minimum load"
         return hold, "minimum load: just below outlet"
     t = _clamp(want, s)
     if t >= hold:
         return t, f"planned flow {round(want, 1)}"
     if above:                                          # the heat pump turns down and follows the target
-        return max(t, int(math.ceil(live.outlet - s.step_down - 1e-9))), f"stepping down to planned flow {round(want, 1)}"
+        if not live.deep_ok:
+            return hold, f"step-down pause at the hold (planned flow {round(want, 1)})"
+        return max(t, deepest), f"stepping down to planned flow {round(want, 1)}"
     return hold, f"at minimum frequency: just below outlet (planned flow {round(want, 1)})"
 
 

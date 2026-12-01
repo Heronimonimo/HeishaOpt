@@ -16,8 +16,9 @@ cases = [
     # a normal step: no soft start, straight to the planned flow (also after a start or a defrost)
     ("start burst, normal step", step, L(running=True, freq=45, outlet=25.0), (30, "planned flow")),
     ("after defrost, normal step", {"q_set": 5.5, "flow": 39.0}, L(running=True, freq=31, outlet=36.25), (39, "planned flow")),
-    # a minimum-load step: hold just below the outlet (the soft start), deeper while above the minimum
-    ("start burst, min load", minload, L(running=True, freq=45, outlet=25.0), (24, "minimum load")),
+    # a minimum-load step: deeper (in pulses) while above the minimum, then the hold just below the outlet
+    ("start burst, min load", minload, L(running=True, freq=45, outlet=25.0), (22, "stepping down to minimum load")),
+    ("start burst, min load, pause", minload, L(running=True, freq=45, outlet=25.0, deep_ok=False), (24, "minimum load: step-down pause")),
     ("min load", minload, L(running=True, freq=18, outlet=26.0), (25, "minimum load")),
     ("min load from 34 Hz", minload, L(running=True, freq=34, outlet=35.25), (33, "stepping down to minimum load")),
     ("min load at minimum", minload, L(running=True, freq=19, outlet=33.0), (32, "minimum load")),
@@ -28,8 +29,10 @@ cases = [
     ("above min, plan lower", {"q_set": 3.0, "flow": 30.0}, L(running=True, freq=40, outlet=34.0), (31, "stepping down to planned flow")),
     ("above min, plan a bit lower", {"q_set": 3.0, "flow": 32.4}, L(running=True, freq=40, outlet=34.0), (32, "stepping down to planned flow")),
     # at the minimum frequency a lower plan: not more than the hold below the outlet (else it stops)
-    # just above the minimum (22 Hz, min 18 + 5): no deeper step, the hold (a stop seen in practice)
-    ("near min, min load", minload, L(running=True, freq=22, outlet=35.25), (34, "minimum load")),
+    # from 2 Hz above the minimum (the reading alternates 18/19 at the minimum 18): step down
+    ("20 Hz, min load", minload, L(running=True, freq=20, outlet=35.25), (33, "stepping down to minimum load")),
+    ("19 Hz, min load", minload, L(running=True, freq=19, outlet=35.25), (34, "minimum load: just below")),
+    ("above min, plan lower, pause", {"q_set": 3.0, "flow": 30.0}, L(running=True, freq=40, outlet=34.0, deep_ok=False), (33, "step-down pause")),
     ("at min, plan lower", {"q_set": 3.0, "flow": 30.0}, L(running=True, freq=19, outlet=34.0), (33, "at minimum frequency")),
 ]
 for name, st, live, (want, why) in cases:
@@ -55,5 +58,32 @@ assert T.water_target(ml, 2.0, L(running=True, freq=19, min_freq=19.0, outlet=33
 nm = {"q_set": 3.6, "flow": 33.0, "mode": "normal"}
 seq = [T.water_target(nm, 2.0, L(running=True, freq=f, min_freq=19.0, outlet=35.0, current=c), s)[0] for f, c in ((25, 34.0), (24, 33.0), (25, 33.0), (24, 33.0))]
 assert seq == [33, 33, 33, 33], seq
-assert T.water_target(nm, 2.0, L(running=True, freq=23, min_freq=19.0, outlet=35.0, current=33.0), s)[0] == 34   # near the minimum: hold
+assert T.water_target(nm, 2.0, L(running=True, freq=20, min_freq=19.0, outlet=35.0, current=33.0), s)[0] == 34   # at the minimum (19/20): hold
+# seen 2026-12-01: minimum load at 24-25 Hz (minimum 19), outlet 32.25, target 31: the hold alone took 50 min
+# to 22 Hz and stayed there. Now: 30 (2.25 K below) for at most 2 min, then 1 min at the hold, and again
+ml19 = lambda **kw: L(**{**dict(running=True, freq=24, min_freq=19.0, outlet=32.25, current=31.0), **kw})
+assert T.water_target(ml, 2.0, ml19(), s) == (30, "stepping down to minimum load")
+assert T.water_target(ml, 2.0, ml19(freq=21), s)[0] == 30
+assert T.water_target(ml, 2.0, ml19(freq=20), s)[0] == 31
+
+# pulses: deep at most pulse_s, then rest_s at the hold, then deep again; a pulse ending early also rests
+pu = T.Pulse()
+seq, t = [], 0.0
+while t <= 400:
+    ok = pu.ok(t, s)
+    v, r = T.water_target(ml, 2.0, ml19(deep_ok=ok), s)
+    pu.update(t, r.startswith("stepping down"), s)
+    seq.append((t, v))
+    t += 10
+deep = [t for t, v in seq if v == 30]
+assert deep[0] == 0 and max(t for t in deep if t < 180) == 110 and min(t for t in deep if t > 110) == 180, deep
+run = longest = 0                                  # never more than pulse_s in a row below the hold
+for _, v in seq:
+    run = run + 10 if v == 30 else 0
+    longest = max(longest, run)
+assert longest == 120, longest
+pu = T.Pulse()
+assert pu.update(0, True, s) == 120 and pu.ok(50, s)
+assert pu.update(50, False, s) == 110 and not pu.ok(100, s) and pu.ok(110, s)          # ended early: rests 60 s
+assert pu.update(115, False, s) is None
 print("water target tests ok (hold gap checked for 1200 outlet values)")
