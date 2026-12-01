@@ -1,5 +1,5 @@
 """Control by frequency through the coordinator: wanted frequency, the 30-s mean, decision state that
-survives a postponed change, the one-change-a-minute limit (only for refinements while holding), the
+survives a postponed change, the 15-s limit (only for refinements while holding), the
 early start, and the move log."""
 import asyncio, os, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -48,7 +48,7 @@ async def main():
     held = c.target_now
     c._target_changed_at = time.time() - 5
     hass.states.set("sensor.outlet", 30.75); c.update_target()
-    assert c.target_now == held and "next change within a minute" in c.target_reason and c._kind == "fhold", c.target_reason
+    assert c.target_now == held and "next change within 15 s" in c.target_reason and c._kind == "fhold", c.target_reason
     # ... but a new plan step (to minimum load) goes through at once
     for s in c.plan.steps: s["q_set"], s["mode"] = 2.2, "low"
     c.update_target()

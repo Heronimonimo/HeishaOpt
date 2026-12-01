@@ -45,6 +45,7 @@ ROOM_SETTLE_S = 180          # first plan after start-up waits this long (room a
 
 
 MIN_FETCH_S = 60              # external forecasts are fetched at every plan, at most once a minute
+REFINE_S = 15                 # a refinement of the target while holding is sent at most this often
 TICK_MIN = 5                  # tick every 5 min, 30 s before the mark (xx:04:30, xx:09:30, ...)
 FIT_FALLBACK_H = 36                                  # learn anyway when no new prices arrived for this long
 
@@ -572,8 +573,8 @@ class WpoCoordinator:
         # at most one change a minute, but only for refinements while holding steady: starting or stopping
         # a move, a pulse and its end, a new push level and a new plan step always go through
         if (value is not None and self.target_now is not None and value != self.target_now
-                and d.kind == self._kind and d.kind in HOLD_KINDS and now - self._target_changed_at < 60):
-            value, reason = self.target_now, f"{reason} (next change within a minute)"
+                and d.kind == self._kind and d.kind in HOLD_KINDS and now - self._target_changed_at < REFINE_S):
+            value, reason = self.target_now, f"{reason} (next change within {REFINE_S} s)"
         if value is not None and value != self.target_now:
             self._target_changed_at = now
         if d.kind != self._kind:

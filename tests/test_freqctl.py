@@ -4,7 +4,7 @@ The simulated heat pump follows the identified model (dead band, rates), optiona
 gains; its frequency reading comes every 5 s and alternates between the two neighbouring whole
 values (as HeishaMon reports it); a new target takes effect after a command delay; the outlet
 follows the frequency. The controller is the integration's own: FreqEstimator + decide() + Pulse,
-with the coordinator's one-change-a-minute rule for refinements while holding."""
+with the coordinator's one-refinement-per-15-s rule for refinements while holding."""
 import importlib, math, os, random, sys, types
 
 PKG = os.path.join(os.path.dirname(__file__), "..", "custom_components", "wp_optimizer")
@@ -68,7 +68,7 @@ def run(hp, steps, secs, s=None, model=None, learn=False):
                           sent=float(target_now), kind_age=t - kind_t)
             d = T.decide(step, 2.7, live, s)
             v = d.value
-            if v is not None and v != target_now and d.kind == kind and d.kind in T.HOLD_KINDS and t - changed_at < 60:
+            if v is not None and v != target_now and d.kind == kind and d.kind in T.HOLD_KINDS and t - changed_at < 15:
                 v = target_now
             if v is not None and v != target_now:
                 hp.send(t, v); target_now, changed_at = v, t; changes += 1
