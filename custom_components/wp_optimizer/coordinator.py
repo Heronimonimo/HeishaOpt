@@ -44,7 +44,7 @@ ROOM_SETTLE_S = 180          # first plan after start-up waits this long (room a
 
 MIN_FETCH_S = 60              # external forecasts are fetched at every plan, at most once a minute
 TICK_MIN = 5                  # tick every 5 min, 30 s before the mark (xx:04:30, xx:09:30, ...)
-WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+FIT_FALLBACK_H = 36                                  # learn anyway when no new prices arrived for this long
 
 
 def _float(hass: HomeAssistant, eid: str | None) -> float | None:
@@ -70,6 +70,7 @@ class WpoCoordinator:
         self.saving_k_day: float | None = None
         self.fit: FitResult | None = None
         self.fit_at: datetime | None = None
+        self._fit_tried = 0.0                        # last fit attempt (also a failed one), for the fallback
         self.fit_missing: list[str] = []
         self._listeners: list[Callable[[], None]] = []
         self._entities: dict = {}
@@ -77,7 +78,6 @@ class WpoCoordinator:
         self._unsubs: list[Callable[[], None]] = []
         self._replan_timer: Callable[[], None] | None = None
         self._last_plan = 0.0
-        self._last_fit_day: str | None = None
         self._price_end: float | None = None           # end of the price list seen (fit when it grows)
         self._fit_due = False
         self.table_key: str | None = None
@@ -678,11 +678,9 @@ class WpoCoordinator:
         self.update_defrost_model()
         self._store.async_delay_save(self._stored, 60)
         local = dt_util.now()
-        ft: dtime = self.settings["fit_time"]
-        today = local.date().isoformat()
-        if (self.settings["fit_day"] != "prices" and WEEKDAYS[local.weekday()] == self.settings["fit_day"] and local.time() >= ft
-                and self._last_fit_day != today):
-            self._last_fit_day = today
+        last = max(self.fit_at.timestamp() if self.fit_at else 0.0, self._fit_tried)
+        if self._fit_tried and _time.time() - last > FIT_FALLBACK_H * 3600:
+            _LOGGER.info("No new prices for %d h: fitting anyway", FIT_FALLBACK_H)
             await self.async_fit(apply=None)
         if self.settings["mode"] != "off" and self._replan_due(local):
             await self.async_replan()
@@ -716,10 +714,10 @@ class WpoCoordinator:
             await self.async_fit(apply=None)
 
     def _new_prices(self, prices: list) -> None:
-        """Fit day 'prices': a fit is due when the price list reaches 3 h or more further than before
+        """Learning: a fit is due when the price list reaches 3 h or more further than before
         (the next day's prices published). The first list seen after a restart only sets the mark."""
         end = max((e if e is not None else s) for s, e, _ in prices)
-        if self._price_end is not None and end > self._price_end + 3 * 3600 and self.settings["fit_day"] == "prices":
+        if self._price_end is not None and end > self._price_end + 3 * 3600:
             self._fit_due = True
             _LOGGER.info("New prices up to %s: fit due", dt_util.utc_from_timestamp(end))
         self._price_end = end if self._price_end is None else max(self._price_end, end)
@@ -902,6 +900,7 @@ class WpoCoordinator:
     # ------------------------------------------------------------ fit
     async def async_fit(self, apply: bool | None) -> None:
         """apply: True/False, or None = follow the 'Apply fit automatically' switch."""
+        self._fit_tried = _time.time()
         try:
             src = dict(self.sources)
             choice, used = self.settings["heat_source"], "heishamon"

@@ -1195,10 +1195,6 @@ views:
                 name: Use the learned values
               - entity: switch.wpo_fit_auto_apply
                 name: Use them automatically
-              - entity: select.wpo_fit_day
-                name: Learn on
-              - entity: time.wpo_fit_time
-                name: Learn at
               - entity: number.wpo_fit_days
                 name: Learn from the last
               - entity: number.wpo_bias_gain
