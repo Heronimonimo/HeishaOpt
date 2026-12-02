@@ -42,6 +42,8 @@ from .target import (DEEP_KINDS, Decision, EARLY_MAX_S, HOLD_KINDS, MOVE_KINDS, 
                      TargetSettings, decide, early_lead_s, hz_for, planned_target)
 
 _LOGGER = logging.getLogger(__name__)
+OUTLET_WINDOW_S = 60          # the outlet readings of this long count for choosing an aimed target
+OUTLET_KNOWN_S = 30           # ... once they cover at least this long
 CLOCK_SETTLE_MIN = 5         # learn the check clock from steps this long after a start (a defrost's restart included)
 ROOM_SETTLE_S = 180          # first plan after start-up waits this long (room averages settle)
 
@@ -115,6 +117,7 @@ class WpoCoordinator:
         self.target_info: dict = {}
         self.observer = BiasObserver()
         self.room_filter = RoomFilter()               # the room temperature the plan starts from
+        self._outlets: list[tuple[float, float]] = []  # outlet readings of the last minute (frequency control)
         self.capacity: dict | None = None           # learned frequency-limit capacity, set by Apply fit
         self.reading_offset = ReadingOffset()       # heat pump reading − real outdoor, per alternative-sensor state
         self.alt = AltState()                       # actual alternative-sensor state (judged from the reading)
@@ -603,12 +606,19 @@ class WpoCoordinator:
         if test:                                      # test mode: the plan is ignored
             early = None
         hz_cap = cap_now
-        live = Live(outlet=_float(hass, src.get(SRC_OUTLET)), running=running, freq=hz1, min_freq=self._min_freq(),
+        o_now = _float(hass, src.get(SRC_OUTLET))
+        if o_now is not None:
+            self._outlets = [(t, v) for t, v in self._outlets if now - t <= OUTLET_WINDOW_S] + [(now, o_now)]
+        ovals = [v for _, v in self._outlets] or [o_now]
+        # the range is only known once the readings cover OUTLET_KNOWN_S (after a restart: a margin is assumed)
+        o_known = o_now is not None and len(self._outlets) >= 6 and now - self._outlets[0][0] >= OUTLET_KNOWN_S
+        live = Live(outlet=o_now, running=running, freq=hz1, min_freq=self._min_freq(),
                     defrost=self._defrost_state() is not False,        # unknown → leave the target alone
                     current=_float(hass, src.get(SRC_TARGET_SET)), deep_ok=self._pulse.ok(now, ts),
                     hz_want=hz_want, hz_cap=hz_cap, freq_rate=hz_rate, prev_kind=self._kind, move_level=self._level,
                     model=self.fmodel, est=self.fest, sent=self.target_now, kind_age=now - self._kind_t,
-                    clock=self.clock, now=now)
+                    clock=self.clock, now=now,
+                    outlet_lo=min(ovals) if o_known else None, outlet_hi=max(ovals) if o_known else None)
         qmn = self._qmin_now(step)
         d = decide(step, qmn, live, ts)
         if test:

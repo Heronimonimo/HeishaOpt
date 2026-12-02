@@ -17,8 +17,9 @@ T = importlib.import_module("wpo.target")
 
 
 class Panasonic:
-    def __init__(self, hz, outlet, target, phase=17.0, scale=1.0, min_hz=19.0, cap=47.0, seed=1, period=59.9):
+    def __init__(self, hz, outlet, target, phase=17.0, scale=1.0, min_hz=19.0, cap=47.0, seed=1, period=59.9, jitter=0.0):
         self.hz, self.shown, self.outlet, self.target = hz, hz, outlet, target
+        self.jitter = jitter                    # the outlet sensor jumps by up to this (K) around the real value
         self.next_chk, self.period, self.scale = phase, period, scale
         self.min_hz, self.cap = min_hz, cap
         self.rng = random.Random(seed)
@@ -41,8 +42,8 @@ class Panasonic:
 
     def step(self, now, dt):
         if now >= self.next_chk:
-            gap = self.target - self.outlet
-            st = CK.expected_step(math.floor(gap * 4 + 0.5) / 4)       # the outlet reads in 0.25 K steps
+            gap = self.target - self.outlet_read()
+            st = CK.expected_step(gap)                                   # the heat pump sees its own reading
             if st:
                 st = st * self.scale + self.rng.uniform(-1.0, 1.0)
                 self.pending.append((now + self.rng.uniform(2, 5), self._clamp(round(self.hz + st))))   # first changed reading ~6 s after
@@ -62,18 +63,26 @@ class Panasonic:
     def reading(self):
         return float(self.hz + (1 if self.rng.random() < 0.4 else 0))
 
+    def outlet_read(self):
+        """The outlet as read (0.25 K steps). With jitter: the reading jumps between the value jitter
+        below and jitter above the real one, as seen live at low load (31.75 / 32.25, never 32.00)."""
+        j = self.rng.choice((-self.jitter, self.jitter)) if self.jitter else 0.0
+        return math.floor((self.outlet + j) * 4 + 0.5) / 4
+
 
 def run(hp, steps, secs, s=None, clock=None, t_start=0.0):
     s = s or T.TargetSettings(control="frequency", t_high=45.0)
     model, est, pulse, clock = FC.Model(), FC.FreqEstimator(), T.Pulse(), clock or CK.CheckClock()
     kind, level, target_now, changed_at, log, changes, kind_t = "none", 0.0, hp.target, -1e9, [], 0, 0.0
-    t, last_rd, max_gap = t_start, None, 0.0
+    t, last_rd, max_gap, outs, o_rd = t_start, None, 0.0, [], hp.outlet_read()
     while t < t_start + secs:
         hp.step(t, 1.0)
         if int(t) % 5 == 0:
+            o_rd = hp.outlet_read()
+            outs = [(ts, v) for ts, v in outs if t - ts <= 60] + [(t, o_rd)]
             rd = hp.reading()
             if rd != last_rd:
-                onset = clock.reading(t, rd, hp.target - hp.outlet, True)
+                onset = clock.reading(t, rd, hp.target - o_rd, True)
                 last_rd = rd
             else:
                 onset = False
@@ -85,7 +94,9 @@ def run(hp, steps, secs, s=None, clock=None, t_start=0.0):
                     est.p += 9.0
                 est.measure(t, rd)
         step, want = steps(t)
-        live = T.Live(outlet=math.floor(hp.outlet * 4 + 0.5) / 4, running=True, freq=est.x, min_freq=hp.min_hz,
+        ov = [v for _, v in outs] or [o_rd]
+        known = len(outs) >= 6 and t - outs[0][0] >= 30
+        live = T.Live(outlet=o_rd, outlet_lo=min(ov) if known else None, outlet_hi=max(ov) if known else None, running=True, freq=est.x, min_freq=hp.min_hz,
                       defrost=False, current=float(hp.target), deep_ok=pulse.ok(t, s), hz_want=want, hz_cap=hp.cap,
                       prev_kind=kind, move_level=level, model=model, est=est, sent=float(target_now),
                       kind_age=t - kind_t, clock=clock, now=t)
@@ -183,4 +194,34 @@ tr = first_within(log, 40.0, 1.5)
 print(f"wrong clock at the start: within 1.5 Hz of 40 after {tr} s, clock error now "
       f"{((clk.next_check(800) - 10.0) % 59.9 + 30) % 59.9 - 30:+.1f} s")
 assert tr is not None and tr <= 600 and abs(((clk.next_check(800) - 10.0) % 59.9 + 30) % 59.9 - 30) <= 4
+
+# 7) a small move just above minimum with a jumpy outlet (live 2026-12-02 11:12: 22 Hz wanted, the outlet
+#    reading jumping 31.75/32.25, +1.75 K became +2.25 K at the check: +6..8 Hz, then back down, every minute)
+def zigzag(log, t0):
+    hz = [h for t, h, *_ in log if t >= t0]
+    jumps = sum(1 for a, b in zip(hz, hz[1:]) if abs(b - a) >= 4)
+    return jumps, min(hz), max(hz), sum(hz) / len(hz)
+for seed in (11, 12, 13):
+    hp = Panasonic(20, 32.0, 32, phase=23.0, seed=seed, jitter=0.25)
+    log, ch, clk, mg = run(hp, lambda t: (normal(3.16), 22.3), 1800)
+    j, lo_, hi_, mean = zigzag(log, 300)
+    print(f"jumpy outlet, 20 → 22.3 Hz (seed {seed}): after 5 min {j} jumps of 4+ Hz, {lo_}-{hi_} Hz, mean {mean:.1f}, {ch} target changes")
+    assert j <= 2 and hi_ <= 27 and abs(mean - 22.3) <= 2.5, (j, lo_, hi_, mean)
+# ... and the bigger moves still work with it
+hp = Panasonic(20, 31.0, 31, phase=17.0, seed=2, jitter=0.25)
+log, ch, clk, mg = run(hp, lambda t: (normal(4.2), 30.0), 900)
+tail = [hz for t, hz, *_ in log if t >= 600]
+print(f"jumpy outlet, up 20→30: within 1.5 Hz after {first_within(log, 30.0, 1.5)} s, last 5 min {min(tail)}-{max(tail)}, fast routes {hp.fast_routes}")
+assert abs(sum(tail) / len(tail) - 30) <= 2.0 and hp.fast_routes == 0
+hp = Panasonic(44, 36.0, 36, phase=41.0, seed=4, jitter=0.25)
+log, ch, clk, mg = run(hp, lambda t: (normal(4.2), 30.0), 900)
+end = [hz for t, hz, *_ in log if t >= 600]
+print(f"jumpy outlet, down 44→30: last 5 min {min(end)}-{max(end)}, stopped {hp.stopped}")
+assert abs(sum(end) / len(end) - 30) <= 2.0 and not hp.stopped
+# the choice itself: +2 Hz wanted, outlet 31.75..32.25: not 34 (+1.75..+2.25 K: +2 or +6 Hz)
+assert CK.choose_target(32.25, 2.2, 20, 55, lo=31.75, hi=32.25) is None           # 33 is in the dead band, 34 may give +6: wait
+assert CK.choose_target(31.75, 2.2, 20, 55, lo=31.75, hi=32.25)[0] == 33           # at the low reading: 33 (0..+2 Hz)
+assert CK.choose_target(33.0, 2.0, 20, 55, lo=33.0, hi=33.0)[0] == 35               # a steady outlet: +2.0 K is safe (+3 Hz)
+assert CK.choose_target(33.0, 2.0, 20, 55) is None                                  # range not known yet: +2.0 K may be +2.5
+assert CK.choose_target(31.75, 7.0, 20, 55, lo=31.75, hi=32.25)[0] in (34, 35)                 # a big move still goes
 print("check-aware frequency control tests ok")

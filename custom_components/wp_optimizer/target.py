@@ -88,6 +88,8 @@ class Live:
     est: FreqEstimator | None = None   # ... and the frequency estimate (freq is its value)
     clock: CheckClock | None = None    # frequency control: when the heat pump checks its gap next (and the aim in progress)
     now: float = 0.0                   # time of this decision (epoch s)
+    outlet_lo: float | None = None     # lowest / highest outlet reading of the last minute (it jumps by
+    outlet_hi: float | None = None     # 0.25-0.5 K at low load; the heat pump may see any of them at its check)
 
 
 @dataclass
@@ -344,7 +346,8 @@ def _by_checks(live: Live, s: TargetSettings, want: float, hold: int, minimum: b
     steady = hold if minimum else hold_target(o, cur, m, s.t_low, s.t_high)
     clock = live.clock if live.clock is not None else CheckClock()
     st = check_control(clock, live.now, x, want, o, steady, s.t_low, s.t_high, cap=cap, floor=live.min_freq,
-                       up_band=min(1.5, s.hz_band), down_band=s.hz_band, label="minimum" if minimum else "")
+                       up_band=min(1.5, s.hz_band), down_band=s.hz_band, label="minimum" if minimum else "",
+                       lo=live.outlet_lo, hi=live.outlet_hi)
     if st.kind == "hold":
         if minimum:
             return Decision(steady, "minimum load: just below outlet", "minhold")
