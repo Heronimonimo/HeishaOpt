@@ -546,7 +546,9 @@ class WpoCoordinator:
         if running and freq is not None and freq > 1:
             fst = hass.states.get(src.get(SRC_FREQ) or "")
             rep_t, out_t = _float(hass, src.get(SRC_TARGET_SET)), _float(hass, src.get(SRC_OUTLET))
-            trusted = since is not None and since >= 10 and not dfr_now and not self.dhw_now
+            # steady running: 10 min after a start (its own ramp), or already running when the integration started
+            steady_run = since is not None and (since >= 10 or (self._start_ts or 0) - self._started < 120)
+            trusted = steady_run and not dfr_now and not self.dhw_now
             lc = getattr(fst, "last_changed", None)
             onset = self.clock.reading(lc.timestamp() if lc is not None else now, freq,
                                        None if rep_t is None or out_t is None else rep_t - out_t, trusted)

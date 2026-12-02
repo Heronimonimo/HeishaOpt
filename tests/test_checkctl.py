@@ -132,6 +132,9 @@ assert not c.reading(31.0, 38, 2.0, True)                                       
 c.reading(100.0, 37, 0, True); c.reading(105.0, 38, 0, True); c.reading(110, 37, 0, True)
 assert c.reading(20 + 2 * CK.PERIOD_S + 6 + 2, 31, -2.5, True) and abs(c.t0 - (20 + 2 * CK.PERIOD_S + 1)) < 1e-6  # half way
 c.reading(200, 4, 5.0, True); assert not c.known(200)                              # a fast-route gap forgets it
+# clock unknown, outlet at x.25, far above the minimum: a search target below the outlet (not a hold)
+st = CK.control(CK.CheckClock(), 1000.0, 35.5, 19.5, 37.25, 37, 20, 55, floor=19.0, label="minimum")
+assert st.kind == "aim" and st.value == 35, st
 print("check clock and step table ok")
 
 for name, scale, phase in (("as identified", 1.0, 17.0), ("steps 0.7x", 0.7, 41.0), ("steps 1.3x", 1.3, 3.0)):

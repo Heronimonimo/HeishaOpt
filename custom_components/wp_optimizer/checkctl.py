@@ -241,8 +241,10 @@ def control(clock: CheckClock, now: float, x: float, want: float, outlet: float,
         if not a.seen and now - a.since < FIND_S + 15.0:
             return Step(hold, "await", f"{verb} to {w}: finding the check clock")
         clock.aim = None
-    # held for up to FIND_S: never more than 2 K below the outlet (the stop rule counts 3 minutes there)
-    pick = choose_target(outlet, need, t_low, t_high, max_down=2.0)
+    # held for up to FIND_S (then FIND_S + 15 s at the hold): well inside the 3-minute stop rule. At most
+    # 2.25 K below the outlet: whole degrees and an outlet in 0.25 K steps leave nothing between
+    # −1.25 and −2.0 K at an outlet of x.25
+    pick = choose_target(outlet, need, t_low, t_high, max_down=2.25)
     if pick is None:
         return Step(hold, "hold", f"holding {w} (no target fits)")
     clock.aim = Aim(pick[0], pick[1], now, None, direction)
