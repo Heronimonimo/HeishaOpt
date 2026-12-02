@@ -50,6 +50,9 @@ On the cloudy day there is nothing to store, so it heats more evenly. The sunny 
 3. Install **apexcharts-card** (HACS → Frontend).
 4. Create a dashboard and paste `dashboards/wp_optimizer_dashboard.yaml` into its raw configuration editor. Replace the house-specific sensors named at its top with yours.
 
+## Versions and updates
+Stable versions are released from `main` and are what HACS installs; each release's notes and the full history are in [CHANGELOG.md](CHANGELOG.md). Development happens on `dev`; occasional pre-releases (`vX.Y.Z-beta.N`) are offered by HACS only if you enable beta versions. See [CONTRIBUTING.md](CONTRIBUTING.md) for the branch and release process.
+
 ## Using it
 - **Mode** (`select.wpo_mode`):
   - `off`: nothing.

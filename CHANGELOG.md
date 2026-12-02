@@ -1,0 +1,259 @@
+# Changelog
+
+All notable changes to Heat pump optimiser. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [semantic versioning](https://semver.org/).
+
+Development happens on the `dev` branch; changes are listed under *Unreleased* as they are made. A release moves that block into a version, is merged to `main` and published as a GitHub release with this block as its notes. Pre-releases for testing (`vX.Y.Z-beta.N`) are only shown by HACS when beta versions are enabled.
+
+## [Unreleased]
+
+### Added
+
+### Changed
+
+### Fixed
+
+## [0.24.7] - 2026-12-02
+
+- **One fit window** for the house and the heat pump: the last 60 **heating days** (*Fit window*, now counted in heating days). At the start of a season it reaches back to last spring's heating days without the summer; mid-season it is the recent weeks. In walk-forward tests with 30–180 heating days the house model was the same for 30–120, the heat pump best at 60–90; a year predicted this season's electricity 3–7 % high.
+- The minimum output must agree with the heat per Hz at the minimum frequency; an implausible fit (it came out 0.5 kW too low, shown as 16 Hz) is replaced by that line. Plan steps at minimum load show the minimum frequency.
+- Includes v0.24.6 (defrosts below the coldest recorded temperature).
+- After updating: set *Fit window* to 60 if you had changed it (it is now counted in heating days).
+
+## [0.24.6] - 2026-12-02
+
+- Fix: below the coldest recorded outdoor band (here −6 °C) the defrost models predicted no defrosts at all, so the plan counted no defrost costs in real frost. The coldest known rate is now kept; warmer than any recorded band there are still none.
+
+## [0.24.5] - 2026-12-02
+
+- The house model is fitted on a year of **heating days** (days with at least 1 hour of heating; *Fit window* default 365 days). A summer without heating behaves like a different house: plain 28/56-day windows predicted the room more than 1 K off a day ahead at the start of the season. Tested walk-forward over the season start and the last 4 weeks: as good as the best window mid-season, good from the first day of the season, steadiest parameters.
+- Applying a fit no longer resets the model bias (in a replay, keeping it cut the 6-hour room forecast error from 0.138 to 0.123 K).
+- The defrost history replay uses at most 30 days.
+
+## [0.24.4] - 2026-12-02
+
+- Test mode can now test the frequency control itself: set *Test mode: frequency to steer to* (`number.wpo_test_freq`) above 0 and the integration steers to that frequency, ignoring the plan's heat, with test mode's safety (time limit, room range, stop rule). 0 keeps the old behaviour (send the test water target).
+
+## [0.24.3] - 2026-12-02
+
+- Frequency control: aimed targets are judged by their worst case over the outlet readings of the last minute. At low load the reading jumps by 0.5 K, and an aimed +1.75 K could become +2.25 K at the heat pump's check (+6–8 Hz instead of +2). A target that can end up more than 1 Hz worse than not moving is not sent.
+- After a step, a move the other way needs the frequency 4 Hz off for 3 minutes: no more 19 ↔ 27 Hz zigzag every minute.
+- The search target (clock unknown) no longer flickers with each outlet reading.
+- Simulator scenario with a jumpy outlet sensor.
+
+## [0.24.2] - 2026-12-02
+
+- The live models (bias correction, room filter, heat-per-Hz correction) use the calculated heat (pump flow × ΔT), with HeishaMon's heat sensor only as fallback. HeishaMon's sensor reports a defrost's reversed run as positive heat, about 0.7 kWh of phantom heat per defrost.
+- Whether the heat pump is on at the start of a plan comes from the compressor frequency.
+- The check clock learns from steps 5 minutes after a compressor start instead of 10 (the start ramp ends within 2–4 minutes). A defrost stops the compressor twice, so its restart counts as a start too.
+- Docs: the defrost sequence and the heat sources.
+
+## [0.24.1] - 2026-12-02
+
+- Comfort target, free band and hard limits can be set in steps of 0.01 (e.g. target 21.25 with free band ±0.25 for 21.0–21.5).
+
+## [0.24.0] - 2026-12-02
+
+**Comfort band and room filter** (includes v0.23.0's heat-per-Hz fit)
+
+- Comfort is now a **target** with a **free band** (± 0.3 K, no penalty) and **hard limits** (± 0.5 K). Between them the penalty grows smoothly to its full slope at the hard limit, so small deviations are corrected slowly at a cheap level instead of with a burst at full power. At night only the lower side drops by the **night reduction**, so the free band widens downwards and pre-heating stays possible.
+- Settings from before (day/night minimum, maximum) are converted once: the old band becomes the hard limits (21.0–22.0 → target 21.5, free 21.2–21.8, hard 21.0–22.0; night hard minimum 20.5). *Planning margin* and *Comfort cost* are removed.
+- The plan starts from a **filtered room temperature**: a model prediction with the delivered heat, moved 25 % of the way to the reading per 15 minutes (*Room filter*, 1 = raw). `sensor.wpo_comfort_target` shows `room_reading` and `room_estimate`.
+- Dashboard: free band green, soft zones orange, hard limits as red lines; new settings in the Comfort card.
+- Closed-loop simulation on real prices and measured sensor noise: 4 instead of 8–12 jumps of more than 1 kW a day, no 6 kW bursts, about 5 % less electricity.
+
+## [0.23.0] - 2026-12-02
+
+- Heat per Hz fitted with an offset: heat = hz_c + Hz·(hz_kw0 + hz_kw1·T_out). Heat per Hz now falls as the speed rises, which removes most of the speed-dependent error (Hz bias at 19–24 Hz +0.45 → +0.06, above 38 Hz −1.6 → −0.3 on 562 hours). Falls back to a line through zero when the hours span less than 8 Hz.
+- New fitted parameter `p_hz_c`; the wanted frequency, the planner's Hz estimate and the low-load COP bonus use the same curve.
+- The three heat-per-Hz correction bands are replaced by one slow drift correction, which restarts at 1 when the fitted line changes.
+- target.py docstring describes the check-aware controller; unused push-controller settings removed.
+
+## [0.22.1] - 2026-12-02
+
+- With the check moment unknown and the outlet at x.25, the search could find no target below the outlet and held instead of lowering (seen live: 35 Hz while the plan asked for minimum load). The search may now go 2.25 K below the outlet (still well inside the 3-minute stop rule).
+- Steps of a compressor that was already running when the integration started now date the check at once, not after 10 minutes.
+
+## [0.22.0] - 2026-12-02
+
+**Frequency control timed to the Panasonic's own controller.** Identified with the test mode: the heat pump looks at water target − outlet once per ~59.9 s and only then changes its frequency (dead band −1.25…+1.0 K; about +3 Hz at +2 K, +6…8 Hz at +2.25…3.5 K, −2…4 Hz at −1.5…−2 K, −6…8 Hz at −2.5 K).
+
+- Between checks the target stays inside the dead band; for a move, one aimed target from 14 s before a check until 12 s after it, chosen from the measured step table. One step per minute, up to ~7 Hz; never the fast route (≥ ~4 K, which restarts the heat pump's clock); a target below the outlet lasts under 30 s, so the stop rule never completes.
+- The check moment is learned from the heat pump's own steps (`check_clock` on `sensor.wpo_water_target`); timers fire exactly when the aimed target is due and ends.
+- Replaces the continuous-model controller (its learned scales are no longer used).
+- Test mode: the more-than-2-K-below safety is latched until the gap is back within 1.5 K (the outlet's 0.25 K steps flipped the target).
+- Dashboard: the frequency-control card shows the check clock.
+
+Checked in closed loop against a simulated Panasonic (`tests/test_checkctl.py`).
+
+## [0.21.4] - 2026-12-01
+
+- Test mode now simply sends the water target you set (number.wpo_test_target), at once and without a new plan, so controllers can be tried from outside; the safety limits and automatic switch-off stay in the integration. Replaces the test frequency / gap of v0.21.3.
+
+## [0.21.3] - 2026-12-01
+
+- Test mode for identifying the heat pump's response: steer to a set frequency, or hold a fixed target relative to the outlet as a step input, with safety limits and automatic switch-off.
+
+## [0.21.2] - 2026-12-01
+
+- The heat-per-Hz correction of frequency control is learned per frequency range (around 22, 31 and 42 Hz, interpolated in between), so a correction learned at full power no longer shifts the wanted frequency at low power.
+
+## [0.21.1] - 2026-12-01
+
+- A refinement of the water target while holding is sent at most every 15 seconds instead of every minute, so the hold keeps up with a fast-rising outlet after a climb.
+
+## [0.21.0] - 2026-12-01
+
+- Model-based frequency control. The Panasonic's own frequency controller was identified from a week of 5-second data: a dead band of −1.25…+1.0 K around the outlet, outside it a steady frequency change proportional to the gap, no delay. The integration now estimates the real frequency with a Kalman filter (no averaging lag), plans each move from the model to take about a minute, stops it on time, and learns the model's speed from every move. Tested in closed loop against a simulated heat pump, including one 0.6× and 1.5× as fast as the model.
+
+## [0.20.3] - 2026-12-01
+
+- Frequency control, after a live test: one 30-second frequency mean; the controller keeps its own state (moves and pulses survive a postponed change); the one-change-a-minute limit only for refinements while holding; a push that grows with the distance to go (2–5 K, stronger above 30 Hz) and steps down as it gets closer; stopping on a 30-second-ahead projection; lowering pulses of 2 or 3 K; and a move log (recent_moves) to tune it.
+
+## [0.20.2] - 2026-12-01
+
+- Frequency control lands within about 1 Hz of the wanted frequency: it starts moving on the 1-minute mean (more than 2 Hz off) and stops on the 20-second mean (within 1 Hz). Stopping a move is not delayed by the one-change-a-minute limit.
+
+## [0.20.1] - 2026-12-01
+
+- Frequency control: a change to the next plan step's frequency starts half the ramp time before the step (at most 3 minutes), so the ramp is centred on the quarter hour and each quarter gets about its planned energy.
+
+## [0.20.0] - 2026-12-01
+
+- New setting *Control by*: `water_temperature` (default, as before) or `frequency`. With frequency control the planned heat becomes a wanted compressor frequency (fitted heat per Hz, slowly corrected by measured heat), and the water target steers to it using the Panasonic's dead band: outlet + 2 K to speed up, the 2-minute step-down pulses to slow down, the outlet in whole degrees to hold. At most one target change a minute. Both modes now decide on the one-minute mean frequency, so a reading alternating between two values no longer flips the target.
+
+## [0.19.6] - 2026-12-01
+
+- Learning runs once a day when the next day's prices arrive (and at start-up), or after 36 hours without new prices. The *Fit day* and *Fit time* settings are removed.
+
+## [0.19.5] - 2026-12-01
+
+- Minimum load: from 2 Hz above the learned minimum frequency the water target steps down to 3 K below the outlet in pulses of at most 2 minutes, with 1 minute at the hold in between, so the heat pump reaches its minimum frequency quickly without the 3-minute stop rule completing.
+
+## [0.19.4] - 2026-12-01
+
+- Keeps its own 5-minute history for model research (up to 180 days, ~10 KB a day, in .storage), independent of the recorder's retention. `sensor.wpo_fit_status` shows how many days it holds.
+
+## [0.19.3] - 2026-12-01
+
+- The plan is made 30 s before each quarter hour (xx:14:30, ...) and starts at the next step; its first water target goes out exactly on the quarter hour.
+- Open-Meteo and the price forecast are fetched as part of every plan (the price forecast with a conditional request, so it is only downloaded when it changed).
+
+## [0.19.2] - 2026-12-01
+
+- Open-Meteo and the stroomvoorspeller.nl price forecast are fetched once an hour at xx:59, just before the plan at xx:00:30 (24 calls a day each, well within their limits).
+- Attribution for both data sources in the README and dashboard.
+
+## [0.19.1] - 2026-12-01
+
+- Comfort is set with three values: *Day minimum*, *Night minimum* and *Maximum* (defaults 21.0 / 20.5 / 22.0 °C). The old *Day target*, *Night target* and *Comfort band* entities become unavailable and can be removed.
+- The target-weight setting (*Comfort cost below target*) is now an expert setting.
+- Includes 0.18.4 (replans on the quarter hour).
+
+## [0.19.0] - 2026-12-01
+
+- Comfort is now one *Target temperature* and *Comfort band*. At night only the band minimum drops, by the new *Night: lower the band minimum by* (default 0.5 K); the maximum stays. *Night target* is gone (its entity will show as unavailable and can be removed).
+- Includes 0.18.4: replans aligned to the quarter hour.
+
+## [0.18.4] - 2026-12-01
+
+- The plan is renewed on the clock, 30 s after each quarter hour (or each multiple of the replan interval), instead of every 15 minutes counted from start-up.
+
+## [0.18.3] - 2026-12-01
+
+- Plan steps within the minimum-load margin of the lowest level are marked `low` (block averaging had hidden them).
+- Dashboard: minimum load also shown in the compressor frequency chart.
+
+## [0.18.2] - 2026-12-01
+
+- `sensor.wpo_plan_cost` / `plan_saving` (and their kWh attributes) are now per 24 h, whatever the plan length.
+- Dashboard: summary marks forecast prices and says how far the plan looks ahead; per-day tiles; measured COP tile; price forecast and forecast source in the settings.
+
+## [0.18.1] - 2026-12-01
+
+- After a restart the first plan waits 3 minutes, so a room average that reads low while its sensors come back no longer makes the plan run at full power.
+
+## [0.18.0] - 2026-11-30
+
+- New switch *Plan past the last known price with a price forecast*: continues the plan with the hourly NL day-ahead forecast from stroomvoorspeller.nl, shifted to the level of your known prices. Raise *Max planning horizon* (e.g. 36 h) to use it.
+- Plan steps carry `price_est`; the dashboard draws forecast prices dashed.
+
+## [0.17.0] - 2026-11-30
+
+- New *Forecast source* setting: `open_meteo` fetches 3 days of hourly temperature (0.1 °C), wind (km/h) and solar radiation from Open-Meteo for your home location (rounded to ~10 km). Falls back to the weather entity if it fails.
+- Dashboard: comfort band shaded, target as a solid line; measured COP from 5-minute statistics.
+- Includes 0.16.5 (15-minute measured COP, realised price fix).
+
+## [0.16.5] - 2026-11-30
+
+- Measured COP (`sensor.wpo_cop_now`) is now a 15-minute average, to 0.1, instead of a noisy value every few seconds.
+- Dashboard: the realised all-in price line was empty (the price was added to the markup as text).
+
+## [0.16.4] - 2026-11-30
+
+- Measured COP sensor (sensor.wpo_cop_now), planned compressor frequency per step; dashboard COP and compressor panels.
+
+## [0.16.3] - 2026-11-30
+
+- Plan steps carry the forecast wind (and since 0.16.2 the irradiance); dashboard shows measured vs forecast outdoor temperature, sun and wind.
+
+## [0.16.2] - 2026-11-30
+
+- Dashboard: planning charts as stacked panels (price, outdoor, sun, heat, room) like the README chart; plan steps carry the forecast irradiance.
+
+## [0.16.1] - 2026-11-30
+
+- Softer penalty inside the planning margin: a room reading just below the planning floor (e.g. after a restart) no longer triggers a burst at full power.
+- README: a simulated sunny winter day chart.
+
+## [0.16.0] - 2026-11-30
+
+First public release.
+
+- Plans heating every 15 min against dynamic prices and the weather forecast, with house and heat pump models learned from your Home Assistant history.
+- Modes: shadow (advice + dry run) and on (steers the water target, alternative outdoor sensor and defrosts through HeishaMon).
+- Panasonic Aquarea J-series: capacity tables for MDC05/07/09J3E5 and UD03-09JE5; compressor frequency steps learned from history.
+- Optional alternative outdoor sensor (NTC 3950 trick), off by default.
+- Use at your own risk: see the disclaimer in the README.
+
+Versions before 0.16.0 were not published as releases; see the git history.
+
+[Unreleased]: https://github.com/Heronimonimo/HeishaOpt/compare/v0.24.7...dev
+[0.24.7]: https://github.com/Heronimonimo/HeishaOpt/compare/v0.24.6...v0.24.7
+[0.24.6]: https://github.com/Heronimonimo/HeishaOpt/compare/v0.24.5...v0.24.6
+[0.24.5]: https://github.com/Heronimonimo/HeishaOpt/compare/v0.24.4...v0.24.5
+[0.24.4]: https://github.com/Heronimonimo/HeishaOpt/compare/v0.24.3...v0.24.4
+[0.24.3]: https://github.com/Heronimonimo/HeishaOpt/compare/v0.24.2...v0.24.3
+[0.24.2]: https://github.com/Heronimonimo/HeishaOpt/compare/v0.24.1...v0.24.2
+[0.24.1]: https://github.com/Heronimonimo/HeishaOpt/compare/v0.24.0...v0.24.1
+[0.24.0]: https://github.com/Heronimonimo/HeishaOpt/compare/v0.23.0...v0.24.0
+[0.23.0]: https://github.com/Heronimonimo/HeishaOpt/compare/v0.22.1...v0.23.0
+[0.22.1]: https://github.com/Heronimonimo/HeishaOpt/compare/v0.22.0...v0.22.1
+[0.22.0]: https://github.com/Heronimonimo/HeishaOpt/compare/v0.21.4...v0.22.0
+[0.21.4]: https://github.com/Heronimonimo/HeishaOpt/compare/v0.21.3...v0.21.4
+[0.21.3]: https://github.com/Heronimonimo/HeishaOpt/compare/v0.21.2...v0.21.3
+[0.21.2]: https://github.com/Heronimonimo/HeishaOpt/compare/v0.21.1...v0.21.2
+[0.21.1]: https://github.com/Heronimonimo/HeishaOpt/compare/v0.21.0...v0.21.1
+[0.21.0]: https://github.com/Heronimonimo/HeishaOpt/compare/v0.20.3...v0.21.0
+[0.20.3]: https://github.com/Heronimonimo/HeishaOpt/compare/v0.20.2...v0.20.3
+[0.20.2]: https://github.com/Heronimonimo/HeishaOpt/compare/v0.20.1...v0.20.2
+[0.20.1]: https://github.com/Heronimonimo/HeishaOpt/compare/v0.20.0...v0.20.1
+[0.20.0]: https://github.com/Heronimonimo/HeishaOpt/compare/v0.19.6...v0.20.0
+[0.19.6]: https://github.com/Heronimonimo/HeishaOpt/compare/v0.19.5...v0.19.6
+[0.19.5]: https://github.com/Heronimonimo/HeishaOpt/compare/v0.19.4...v0.19.5
+[0.19.4]: https://github.com/Heronimonimo/HeishaOpt/compare/v0.19.3...v0.19.4
+[0.19.3]: https://github.com/Heronimonimo/HeishaOpt/compare/v0.19.2...v0.19.3
+[0.19.2]: https://github.com/Heronimonimo/HeishaOpt/compare/v0.19.1...v0.19.2
+[0.19.1]: https://github.com/Heronimonimo/HeishaOpt/compare/v0.19.0...v0.19.1
+[0.19.0]: https://github.com/Heronimonimo/HeishaOpt/compare/v0.18.4...v0.19.0
+[0.18.4]: https://github.com/Heronimonimo/HeishaOpt/compare/v0.18.3...v0.18.4
+[0.18.3]: https://github.com/Heronimonimo/HeishaOpt/compare/v0.18.2...v0.18.3
+[0.18.2]: https://github.com/Heronimonimo/HeishaOpt/compare/v0.18.1...v0.18.2
+[0.18.1]: https://github.com/Heronimonimo/HeishaOpt/compare/v0.18.0...v0.18.1
+[0.18.0]: https://github.com/Heronimonimo/HeishaOpt/compare/v0.17.0...v0.18.0
+[0.17.0]: https://github.com/Heronimonimo/HeishaOpt/compare/v0.16.5...v0.17.0
+[0.16.5]: https://github.com/Heronimonimo/HeishaOpt/compare/v0.16.4...v0.16.5
+[0.16.4]: https://github.com/Heronimonimo/HeishaOpt/compare/v0.16.3...v0.16.4
+[0.16.3]: https://github.com/Heronimonimo/HeishaOpt/compare/v0.16.2...v0.16.3
+[0.16.2]: https://github.com/Heronimonimo/HeishaOpt/compare/v0.16.1...v0.16.2
+[0.16.1]: https://github.com/Heronimonimo/HeishaOpt/compare/v0.16.0...v0.16.1
+[0.16.0]: https://github.com/Heronimonimo/HeishaOpt/releases/tag/v0.16.0
