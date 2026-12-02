@@ -36,8 +36,9 @@ from .observer import BiasObserver
 from . import openmeteo, pricefc
 from .modelhist import ModelHistory
 from .optimizer import Plan, Settings, optimise, saving_per_k_day
+from .checkctl import AFTER_S, LATEST_S, LEAD_S, CheckClock
 from .freqctl import FreqEstimator, Model as FreqModel
-from .target import (DEEP_KINDS, Decision, EARLY_MAX_S, HOLD_KINDS, STEADY_KINDS, HzAvg, HzCorrectionBands, Live, MoveLog, Pulse,
+from .target import (DEEP_KINDS, Decision, EARLY_MAX_S, HOLD_KINDS, MOVE_KINDS, STEADY_KINDS, HzAvg, HzCorrectionBands, Live, MoveLog, Pulse,
                      TargetSettings, decide, early_lead_s, hz_for_banded, planned_target)
 
 _LOGGER = logging.getLogger(__name__)
@@ -94,6 +95,10 @@ class WpoCoordinator:
         self._hz_avg = HzAvg(30.0)                   # 30-s mean frequency (the reading alternates between two values)
         self.fmodel = FreqModel()                    # identified model of the heat pump's frequency controller (+ learned scales)
         self.fest = FreqEstimator()                  # Kalman estimate of the real frequency
+        self.clock = CheckClock()                    # when the heat pump checks its gap (once a minute), from its steps
+        self._aim_timer = None
+        self._aim_at: float | None = None
+        self._test_deep = False                      # test mode: target more than 2 K below the outlet (latched)
         self._kind, self._level = "none", 0.0        # previous decision: a move or pulse in progress survives a postponed change
         self._kind_t = 0.0                           # since when that kind
         self._test_since: float | None = None        # test mode (identification): since when, fixed-gap step input
@@ -537,15 +542,27 @@ class WpoCoordinator:
         # corrected by each reading (the reading alternates between two values around it)
         mf_now = self._min_freq()
         cap_now = freq_limit(self.freq_steps(), reading) if reading is not None else None
+        by_freq = ts.control == "frequency"
         if running and freq is not None and freq > 1:
+            fst = hass.states.get(src.get(SRC_FREQ) or "")
+            rep_t, out_t = _float(hass, src.get(SRC_TARGET_SET)), _float(hass, src.get(SRC_OUTLET))
+            trusted = since is not None and since >= 10 and not dfr_now and not self.dhw_now
+            lc = getattr(fst, "last_changed", None)
+            onset = self.clock.reading(lc.timestamp() if lc is not None else now, freq,
+                                       None if rep_t is None or out_t is None else rep_t - out_t, trusted)
             if self.fest.x is None:
                 self.fest.reset(freq, now)
             else:
-                self.fest.predict(now, self.fmodel, _float(hass, src.get(SRC_TARGET_SET)), _float(hass, src.get(SRC_OUTLET)),
-                                  lo=mf_now, hi=cap_now)
+                # frequency control: the frequency only steps at the heat pump's checks, so no drift is
+                # predicted between readings; a step that starts makes the estimate follow the readings at once
+                self.fest.predict(now, self.fmodel, None if by_freq else rep_t, out_t, lo=mf_now, hi=cap_now)
+                if onset:
+                    self.fest.p += 9.0
                 self.fest.measure(now, freq)
         else:
             self.fest.reset(None)
+            self.clock.forget()
+            self.clock.aim = None
         hz1 = self.fest.x if running and self.fest.x is not None else freq
         hz_rate = self.fest.rate if running else None
         step = self.current_step()
@@ -573,7 +590,8 @@ class WpoCoordinator:
                     defrost=self._defrost_state() is not False,        # unknown → leave the target alone
                     current=_float(hass, src.get(SRC_TARGET_SET)), deep_ok=self._pulse.ok(now, ts),
                     hz_want=hz_want, hz_cap=hz_cap, freq_rate=hz_rate, prev_kind=self._kind, move_level=self._level,
-                    model=self.fmodel, est=self.fest, sent=self.target_now, kind_age=now - self._kind_t)
+                    model=self.fmodel, est=self.fest, sent=self.target_now, kind_age=now - self._kind_t,
+                    clock=self.clock, now=now)
         qmn = self._qmin_now(step)
         d = decide(step, qmn, live, ts)
         if test:
@@ -597,11 +615,9 @@ class WpoCoordinator:
             self.moves.update(now, d.kind, d.level, hz1,
                               (live.min_freq + 0.5) if minimum and live.min_freq is not None else live.hz_want)
             f, self.moves.finished = self.moves.finished, None
-            if f and not f.get("paused") and (f.get("secs") or 0) >= 15 and f.get("hz_end") is not None and f.get("levels"):
-                obs = (f["hz_end"] - f["hz_start"]) / f["secs"] * 60.0
-                g0 = f["levels"][0] if f["dir"] == "up" else -f["levels"][0]
-                self.fmodel.learn(f["dir"], obs, self.fmodel.rate(f["hz_start"], g0))
-                f["observed_rate"], f["model_rate"] = round(obs, 1), round(self.fmodel.rate(f["hz_start"], g0), 1)
+            if f and (f.get("secs") or 0) >= 15 and f.get("hz_end") is not None:
+                f["observed_rate"] = round((f["hz_end"] - f["hz_start"]) / f["secs"] * 60.0, 1)
+            self._schedule_aim(now, d.kind)
         # learn the heat per Hz in steady running (holding a frequency or the minimum load)
         steady = (running and not dfr_now and not self.dhw_now and since is not None and since >= 10 and hz1 is not None
                   and freq is not None and abs(freq - hz1) <= 1.5 and d.kind in STEADY_KINDS)
@@ -621,7 +637,7 @@ class WpoCoordinator:
                             "freq_estimate_sd": round(self.fest.p ** 0.5, 2) if running and self.fest.x is not None else None,
                             "freq_30s": None if hz30 is None else round(hz30, 1),
                             "freq_rate_per_min": None if hz_rate is None else round(hz_rate, 1),
-                            "model_scale": self.fmodel.to_dict(),
+                            "check_clock": self.clock.info(now, self._hhmmss) if by_freq else None,
                             "decision": d.kind,
                             "test": {"on": test, "target": self.settings.get("test_target"),
                                      "minutes": round((now - self._test_since) / 60, 1) if self._test_since else None,
@@ -671,7 +687,9 @@ class WpoCoordinator:
         if d.kind in ("none", "off", "start") or live.outlet is None:
             return Decision(d.value, f"test: {d.reason}", d.kind, d.level)
         t = int(min(ts.t_high, max(ts.t_low, math.floor(float(self.settings["test_target"]) + 0.5))))
-        if live.outlet - t > 2.0:
+        # latched with a margin: the outlet reads in 0.25 K steps, so a single threshold flipped the target
+        self._test_deep = live.outlet - t > (1.5 if self._test_deep else 2.0)
+        if self._test_deep:
             if not live.deep_ok:
                 return Decision(int(min(ts.t_high, math.floor(live.outlet + 0.5))),
                                 f"test: pause at the outlet ({t} °C is more than 2 K below it)", "testpause")
@@ -696,6 +714,35 @@ class WpoCoordinator:
         self._pulse_at = at
         if at is not None:
             self._pulse_timer = async_call_later(self.hass, max(1.0, at - now + 0.5), self._on_pulse)
+
+    @staticmethod
+    def _hhmmss(t: float) -> str:
+        return dt_util.as_local(dt_util.utc_from_timestamp(t)).strftime("%H:%M:%S")
+
+    def _schedule_aim(self, now: float, kind: str) -> None:
+        """Frequency control: recompute exactly when an aimed target is due before a check, and when it ends
+        (readings come only every ~5 s)."""
+        at = None
+        if kind in MOVE_KINDS and self.clock.known(now):
+            a = self.clock.aim
+            if a is not None and a.chk is not None and now < a.chk + AFTER_S:
+                at = a.chk - LEAD_S if now < a.chk - LEAD_S else a.chk + AFTER_S + 0.5
+            else:
+                nxt = self.clock.next_check(now + LATEST_S)
+                at = nxt - LEAD_S if nxt is not None else None
+        if at is not None and self._aim_at is not None and abs(at - self._aim_at) < 0.5:
+            return
+        if self._aim_timer:
+            self._aim_timer()
+            self._aim_timer = None
+        self._aim_at = at
+        if at is not None:
+            self._aim_timer = async_call_later(self.hass, max(0.5, at - now), self._on_aim)
+
+    @callback
+    def _on_aim(self, _now=None) -> None:
+        self._aim_timer, self._aim_at = None, None
+        self.update_target()
 
     @callback
     def _on_pulse(self, _now=None) -> None:
@@ -771,6 +818,9 @@ class WpoCoordinator:
         if self._pulse_timer:
             self._pulse_timer()
             self._pulse_timer = None
+        if self._aim_timer:
+            self._aim_timer()
+            self._aim_timer = None
 
     async def _first(self, _now=None) -> None:
         await self.async_fit(apply=False)

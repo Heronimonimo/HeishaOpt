@@ -14,20 +14,19 @@ anticipation of the outlet trend (best weight 0), so once the target is back ins
 band the frequency stops changing at once. The outlet follows the frequency only slowly
 (about +0.028 K per Hz while climbing), so a fixed target stays effective during a move.
 
+Frequency control itself now aims at the heat pump's once-a-minute check (checkctl.py): this
+continuous model is only the average of that staircase. It stays for the estimator in water
+temperature mode and for the dead band (hold_target).
+
 On top of the model:
   FreqEstimator  a scalar Kalman filter: between readings it predicts the frequency from the
                  target and outlet with the model, each reading corrects it. The reading
                  alternates between two neighbouring values (the real frequency is in between)
                  and comes every ~5 s, so it is a noisy measurement, not the truth. This
                  replaces averaging (which lagged 10-15 s behind a fast change).
-  plan_up/down   the whole-degree target that reaches the wanted frequency in about one
-                 minute, from the model (rate needed → gap → target), within limits.
-  should_stop    the moment to go back inside the dead band: when the estimate, moved on by
-                 the command delay, reaches the wanted frequency.
-  Gains          two scale factors (up and down) learned from completed moves: observed rate /
-                 modelled rate, bounded 0.5-2.
+  hold_target    a whole-degree target inside the dead band.
 
-Pure Python, no Home Assistant imports: tested with a simulated heat pump (tests/test_freqctl.py).
+Pure Python, no Home Assistant imports (tests/test_freqctl.py).
 """
 from __future__ import annotations
 
@@ -134,80 +133,6 @@ class FreqEstimator:
         k = self.p / (self.p + self.r_meas)
         self.x += k * (reading - self.x)
         self.p *= (1 - k)
-
-
-@dataclass
-class Plan:
-    target: int
-    secs: float                    # expected time to reach the wanted frequency
-    gap: float
-
-
-def _whole_up(outlet: float, gap: float) -> int:
-    return int(math.ceil(outlet + gap - 1e-9))
-
-
-def _whole_down(outlet: float, gap: float) -> int:
-    return int(math.floor(outlet + gap + 1e-9))
-
-
-def plan_up(model: Model, hz: float, want: float, outlet: float, t_high: float,
-            aim_s: float = 60.0, max_gap: float = 5.0) -> Plan:
-    """The lowest whole-degree target that reaches want in about aim_s (or the strongest allowed)."""
-    best = None
-    lo = _whole_up(outlet, model.dead_up + 0.25)
-    for t in range(lo, int(math.floor(min(t_high, outlet + max_gap) + 1e-9)) + 1):
-        secs = time_to(model, hz, want, t, outlet)
-        best = Plan(t, secs, t - outlet)
-        if secs <= aim_s:
-            break
-    if best is None:                                   # not even the weakest push fits under t_high
-        t = int(min(t_high, max(lo, math.floor(outlet))))
-        best = Plan(t, time_to(model, hz, want, t, outlet), t - outlet)
-    return best
-
-
-def plan_down(model: Model, hz: float, want: float, outlet: float, t_low: float,
-              aim_s: float = 60.0, max_gap: float = 3.75) -> Plan:
-    """The highest whole-degree target below the outlet that reaches want in about aim_s."""
-    best = None
-    hi = _whole_down(outlet, -(model.dead_down + 0.25))
-    for t in range(hi, int(math.ceil(max(t_low, outlet - max_gap) - 1e-9)) - 1, -1):
-        secs = time_to(model, hz, want, t, outlet)
-        best = Plan(t, secs, t - outlet)
-        if secs <= aim_s:
-            break
-    if best is None:
-        t = int(max(t_low, hi))
-        best = Plan(t, time_to(model, hz, want, t, outlet), t - outlet)
-    return best
-
-
-def time_to(model: Model, hz: float, want: float, target: float, outlet: float, step_s: float = 2.0,
-            limit_s: float = 900.0) -> float:
-    """Simulated seconds until the frequency reaches want with this fixed target (outlet follows)."""
-    x, o, t = hz, outlet, 0.0
-    up = want > hz
-    while t < limit_s:
-        r = model.rate(x, target - o)
-        if r == 0 or (r > 0) != up:
-            return math.inf
-        dx = r * step_s / 60.0
-        x += dx
-        o += model.outlet_per_hz * dx if up else model.outlet_per_hz * dx * 0.5
-        t += step_s
-        if (up and x >= want) or (not up and x <= want):
-            return t
-    return math.inf
-
-
-def should_stop(model: Model, est: FreqEstimator, want: float, target: float, outlet: float, direction: str,
-                lead_s: float = 10.0, tol: float = 0.0) -> bool:
-    """Stop the move now: the estimate, moved on by the command delay (lead_s), reaches want."""
-    if est.x is None:
-        return True
-    ahead = est.x + model.rate(est.x, target - outlet) * lead_s / 60.0
-    return ahead >= want - tol if direction == "up" else ahead <= want + tol
 
 
 def hold_target(outlet: float, current: float | None, model: Model, t_low: float, t_high: float) -> int:

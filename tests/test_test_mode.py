@@ -13,7 +13,8 @@ async def main():
     hass, c = T0.setup(T0.fc)
     c.settings.update(control_by="frequency", mode="on", soft_freq=19)
     await c.async_replan()
-    for s in c.plan.steps: s["q_set"], s["mode"] = 2.2, "low"          # the plan says minimum load
+    for s in c.plan.steps:                                             # the plan says minimum load
+        s["q_set"], s["mode"], s["tmin"], s["tmax"] = 2.2, "low", 20.0, 22.0   # (room range fixed: not the time of day)
     replans = []
     c._delayed_replan = lambda *a: replans.append(1)
     # the test target is sent as set, at once, without a new plan
@@ -34,6 +35,12 @@ async def main():
     c._pulse.deep_since -= 125; c.update_target()
     print("deep pause:", c.target_now, c.target_reason)
     assert c._kind == "testpause" and c.target_now == 30, (c.target_now, c.target_reason)
+    # the outlet reads 0.25 K lower (now 1.75 K above the target): still the pause, no flip to 27 (latched until 1.5 K)
+    hass.states.set("sensor.outlet", 28.75); c.update_target()
+    assert c._kind == "testpause" and c.target_now == 29, (c.target_now, c.target_reason)
+    hass.states.set("sensor.outlet", 28.5); c.update_target()
+    assert c._kind == "testgap" and c.target_now == 27, (c.target_now, c.target_reason)
+    hass.states.set("sensor.outlet", 29.5)
     # switch-off: room out of range
     hass.states.set("sensor.room", 25.0); c.update_target()
     print("room:", c.settings["test_mode"], c.target_info["test"]["last_stop"], c.target_reason)

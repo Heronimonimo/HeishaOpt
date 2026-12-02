@@ -1,0 +1,183 @@
+"""Check-aware frequency control in closed loop against a simulated Panasonic.
+
+The simulated heat pump behaves as identified with the test mode: it looks at target − outlet once
+per 59.9 s (at an unknown phase), steps by the measured table (± spread, optionally scaled), the
+step shows in the readings about 6 s later (2-5 s plus the 5-s reading interval), a gap of 4 K or more reacts at once and restarts its
+clock, the stop rule (more than 2 K below for 3 minutes) is enforced. The frequency reading comes
+every 5 s and alternates between two neighbouring values. The controller is the integration's
+own: FreqEstimator + CheckClock + decide(), evaluated every second (the coordinator uses timers
+at the check times plus every reading)."""
+import importlib, math, os, random, sys, types
+
+PKG = os.path.join(os.path.dirname(__file__), "..", "custom_components", "wp_optimizer")
+pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG]; sys.modules["wpo"] = pkg
+FC = importlib.import_module("wpo.freqctl")
+CK = importlib.import_module("wpo.checkctl")
+T = importlib.import_module("wpo.target")
+
+
+class Panasonic:
+    def __init__(self, hz, outlet, target, phase=17.0, scale=1.0, min_hz=19.0, cap=47.0, seed=1, period=59.9):
+        self.hz, self.shown, self.outlet, self.target = hz, hz, outlet, target
+        self.next_chk, self.period, self.scale = phase, period, scale
+        self.min_hz, self.cap = min_hz, cap
+        self.rng = random.Random(seed)
+        self.pending = []                       # (time it shows, new frequency)
+        self.below_since, self.stopped = None, False
+        self.fast_routes, self.reset_clock = 0, False
+        self.checks = []
+
+    def _clamp(self, v):
+        return min(self.cap, max(self.min_hz, v))
+
+    def send(self, now, value):
+        if self.reset_clock:                    # the fast route restarts the clock at the next target change
+            self.next_chk, self.reset_clock = now + self.period, False
+        self.target = value
+        if value - self.outlet >= 4.0:
+            self.fast_routes += 1
+            self.pending.append((now + 4, self._clamp(self.hz + 8)))
+            self.reset_clock = True
+
+    def step(self, now, dt):
+        if now >= self.next_chk:
+            gap = self.target - self.outlet
+            st = CK.expected_step(math.floor(gap * 4 + 0.5) / 4)       # the outlet reads in 0.25 K steps
+            if st:
+                st = st * self.scale + self.rng.uniform(-1.0, 1.0)
+                self.pending.append((now + self.rng.uniform(2, 5), self._clamp(round(self.hz + st))))   # first changed reading ~6 s after
+            self.checks.append(now)
+            self.next_chk += self.period
+        while self.pending and self.pending[0][0] <= now:
+            new = self.pending.pop(0)[1]
+            self.outlet += 0.028 * (new - self.hz)
+            self.hz = new
+        if self.outlet - self.target > 2.0:
+            self.below_since = self.below_since if self.below_since is not None else now
+            if now - self.below_since >= 180:
+                self.stopped = True
+        else:
+            self.below_since = None
+
+    def reading(self):
+        return float(self.hz + (1 if self.rng.random() < 0.4 else 0))
+
+
+def run(hp, steps, secs, s=None, clock=None, t_start=0.0):
+    s = s or T.TargetSettings(control="frequency", t_high=45.0)
+    model, est, pulse, clock = FC.Model(), FC.FreqEstimator(), T.Pulse(), clock or CK.CheckClock()
+    kind, level, target_now, changed_at, log, changes, kind_t = "none", 0.0, hp.target, -1e9, [], 0, 0.0
+    t, last_rd, max_gap = t_start, None, 0.0
+    while t < t_start + secs:
+        hp.step(t, 1.0)
+        if int(t) % 5 == 0:
+            rd = hp.reading()
+            if rd != last_rd:
+                onset = clock.reading(t, rd, hp.target - hp.outlet, True)
+                last_rd = rd
+            else:
+                onset = False
+            if est.x is None:
+                est.reset(rd, t)
+            else:
+                est.predict(t, model, None, hp.outlet, lo=hp.min_hz, hi=hp.cap)
+                if onset:
+                    est.p += 9.0
+                est.measure(t, rd)
+        step, want = steps(t)
+        live = T.Live(outlet=math.floor(hp.outlet * 4 + 0.5) / 4, running=True, freq=est.x, min_freq=hp.min_hz,
+                      defrost=False, current=float(hp.target), deep_ok=pulse.ok(t, s), hz_want=want, hz_cap=hp.cap,
+                      prev_kind=kind, move_level=level, model=model, est=est, sent=float(target_now),
+                      kind_age=t - kind_t, clock=clock, now=t)
+        d = T.decide(step, 2.7, live, s)
+        v = d.value
+        if v is not None and v != target_now and d.kind == kind and d.kind in T.HOLD_KINDS and t - changed_at < 15:
+            v = target_now
+        if v is not None and v != target_now:
+            hp.send(t, v); target_now, changed_at = v, t; changes += 1
+            max_gap = max(max_gap, v - hp.outlet)
+        if d.kind != kind:
+            kind_t = t
+        kind, level = d.kind, d.level
+        pulse.update(t, d.kind in T.DEEP_KINDS, s)
+        log.append((t, hp.hz, est.x, target_now, kind))
+        t += 1.0
+    return log, changes, clock, max_gap
+
+
+def first_within(log, want, tol=1.0):
+    for t, hz, *_ in log:
+        if abs(hz - want) <= tol:
+            return t
+    return None
+
+
+normal = lambda q: {"q_set": q, "flow": 34.0, "mode": "normal"}
+low = {"q_set": 2.7, "flow": 31.0, "mode": "low"}
+
+# the step table and the choice of target
+assert CK.expected_step(0.5) == 0 and CK.expected_step(-1.25) == 0 and CK.expected_step(2.0) == 3.0
+assert CK.expected_step(-2.5) == -7.0 and CK.expected_step(9) == 7.5 and CK.expected_step(-9) == -8.0
+assert CK.choose_target(31.0, 7.0, 20, 55) == (33, 3.0) or CK.choose_target(31.0, 7.0, 20, 55)[1] >= 6, CK.choose_target(31.0, 7.0, 20, 55)
+assert CK.choose_target(31.75, 6.0, 20, 55) == (34, 6.0)
+t, e = CK.choose_target(31.0, -7.0, 20, 55); assert -3.0 <= t - 31.0 <= -2.0 and e <= -5, (t, e)
+assert CK.choose_target(31.0, 7.0, 20, 32) is None                                  # nothing fits under the maximum
+# the clock: a step 6 s after a check dates it; drift is followed, a big jump replaces it
+c = CK.CheckClock()
+for v, ts in ((30, 0), (31, 5), (30, 10), (31, 15)):
+    assert not c.reading(ts, v, 0.0, True)
+assert c.reading(26.0, 36, 2.0, True) and abs(c.t0 - 20.0) < 1e-9 and c.known(30)
+assert abs(c.next_check(30) - (20 + CK.PERIOD_S)) < 1e-9
+assert not c.reading(31.0, 38, 2.0, True)                                         # the rest of the same step
+c.reading(100.0, 37, 0, True); c.reading(105.0, 38, 0, True); c.reading(110, 37, 0, True)
+assert c.reading(20 + 2 * CK.PERIOD_S + 6 + 2, 31, -2.5, True) and abs(c.t0 - (20 + 2 * CK.PERIOD_S + 1)) < 1e-6  # half way
+c.reading(200, 4, 5.0, True); assert not c.known(200)                              # a fast-route gap forgets it
+print("check clock and step table ok")
+
+for name, scale, phase in (("as identified", 1.0, 17.0), ("steps 0.7x", 0.7, 41.0), ("steps 1.3x", 1.3, 3.0)):
+    # 1) up 19.5 → 30 Hz from an unknown clock, hold 10 min
+    hp = Panasonic(20, 31.0, 31, phase=phase, scale=scale, seed=2)
+    log, ch, clk, mg = run(hp, lambda t: (normal(4.2), 30.0), 900)
+    tr = first_within(log, 30.0, 1.5)
+    tail = [hz for t, hz, *_ in log if t >= 600]
+    print(f"[{name}] up 20→30: within 1.5 Hz after {tr} s, {ch} target changes, last 5 min {min(tail)}-{max(tail)} Hz, "
+          f"clock {'known' if clk.known(900) else 'unknown'} (error {((clk.next_check(800) - phase) % CK.PERIOD_S + 30) % CK.PERIOD_S - 30:+.1f} s), max gap {mg:+.2f}")
+    assert tr is not None and tr <= 300 and abs(sum(tail) / len(tail) - 30) <= 2.0 and hp.fast_routes == 0, (tr, tail)
+    assert clk.known(900) and mg < CK.FAST_GAP
+    # 2) up 20 → 44 Hz, known clock
+    hp = Panasonic(20, 31.0, 31, phase=phase, scale=scale, seed=3)
+    log, ch, clk, mg = run(hp, lambda t: (normal(6.0), 44.0), 900)
+    tr = first_within(log, 44.0, 2.0)       # the last 2 Hz need a gap of +1.25..2.0 K: not always on offer
+    over = max(hz for t, hz, *_ in log) - 44.0
+    print(f"[{name}] up 20→44: within 2 Hz after {tr} s, {ch} changes, overshoot {over:+.0f} Hz")
+    assert tr is not None and tr <= 480 and over <= 4 and hp.fast_routes == 0, (tr, over)
+    # 3) down 44 → 30 Hz: short aimed targets, never the stop rule
+    hp = Panasonic(44, 36.0, 36, phase=phase, scale=scale, seed=4)
+    log, ch, clk, mg = run(hp, lambda t: (normal(4.2), 30.0), 900)
+    tr = first_within(log, 30.0, 1.5)
+    end = [hz for t, hz, *_ in log if t >= 600]
+    print(f"[{name}] down 44→30: within 1.5 Hz after {tr} s, {ch} changes, last 5 min {min(end)}-{max(end)}, stopped {hp.stopped}")
+    assert tr is not None and tr <= 420 and not hp.stopped and abs(sum(end) / len(end) - 30) <= 2.0, (tr, end)
+    # 4) to minimum load from 40 Hz
+    hp = Panasonic(40, 35.0, 35, phase=phase, scale=scale, seed=5)
+    log, ch, clk, mg = run(hp, lambda t: (low, None), 900)
+    end = [hz for t, hz, *_ in log if t >= 600]
+    print(f"[{name}] 40→minimum: last 5 min {min(end)}-{max(end)} Hz, {ch} changes, final kind {log[-1][4]}, stopped {hp.stopped}")
+    assert max(end) <= 21 and log[-1][4] == "minhold" and not hp.stopped, end
+    # 5) plan steps 30 → 40 → 25 Hz every 15 minutes, the clock drifting (period 59.8 s)
+    hp = Panasonic(30, 33.0, 33, phase=phase, scale=scale, seed=6, period=59.8)
+    log, ch, clk, mg = run(hp, lambda t: (normal(4.2), 30.0) if t < 900 else (normal(5.6), 40.0) if t < 1800 else (normal(3.5), 25.0), 2700)
+    seg = lambda a, b: [hz for t, hz, *_ in log if a <= t < b]
+    e30, e40, e25 = (sum(x) / len(x) for x in (seg(600, 900), seg(1500, 1800), seg(2400, 2700)))
+    print(f"[{name}] steps 30/40/25: {ch} changes in 45 min, last 5 min of each {e30:.1f} / {e40:.1f} / {e25:.1f}, stopped {hp.stopped}")
+    assert abs(e30 - 30) <= 2 and abs(e40 - 40) <= 2 and abs(e25 - 25) <= 2 and not hp.stopped and hp.fast_routes == 0
+
+# 6) the clock moves (as after a fast route): misses → search again → known again
+hp = Panasonic(25, 32.0, 32, phase=10.0, seed=7)
+clk = CK.CheckClock(); clk.t0, clk.confirmed = 40.0, 0.0           # wrong by 30 s
+log, ch, clk, mg = run(hp, lambda t: (normal(5.6), 40.0), 900, clock=clk)
+tr = first_within(log, 40.0, 1.5)
+print(f"wrong clock at the start: within 1.5 Hz of 40 after {tr} s, clock error now "
+      f"{((clk.next_check(800) - 10.0) % 59.9 + 30) % 59.9 - 30:+.1f} s")
+assert tr is not None and tr <= 600 and abs(((clk.next_check(800) - 10.0) % 59.9 + 30) % 59.9 - 30) <= 4
+print("check-aware frequency control tests ok")

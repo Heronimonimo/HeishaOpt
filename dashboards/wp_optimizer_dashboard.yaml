@@ -999,15 +999,15 @@ views:
               {% if a.control_by == 'frequency' %}
               **Control by frequency:** the compressor is steered to the planned output.
               Wanted **{{ n(a.freq_wanted) }} Hz** · estimate **{{ n(a.freq_estimate) }} ± {{ n(a.freq_estimate_sd, 1) }} Hz** · reading {{ n(a.compressor_freq, 0) }} Hz{% if a.freq_cap %} · limit {{ n(a.freq_cap, 0) }} Hz{% endif %}
-              {% set words = {'up': '⬆️ Speeding up', 'down': '⬇️ Slowing down', 'pause': '⏸️ Pause between slow-down pulses',
+              {% set words = {'aimup': '⬆️ Speeding up at this check', 'aimdown': '⬇️ Slowing down at this check', 'await': '⏳ Waiting for the next check',
                               'fhold': '⏺️ Holding the frequency', 'minhold': '⏺️ Holding minimum load', 'start': '▶️ Starting',
                               'off': '⏹️ Planned off', 'none': 'No change'} %}
               {{ words.get(a.decision, a.decision) }} · water target {{ states('sensor.wpo_water_target') }} °C, outlet {{ n(a.outlet) }} °C · *{{ a.reason }}*
-              {% set sc = a.model_scale or {} %}
-              Learned from every move: speeding up goes at **{{ ((sc.scale_up | float(1)) * 100) | round(0) | int }} %** of the model's pace, slowing down at **{{ ((sc.scale_down | float(1)) * 100) | round(0) | int }} %**; heat per Hz correction {{ n(a.heat_per_hz_correction, 2) }}.
+              {% set ck = a.check_clock or {} %}
+              The heat pump checks its target once a minute: {% if ck.known %}next check **{{ ck.next_check }}** (in {{ ck.seconds_to_check }} s), learned from {{ ck.steps_seen }} steps{% else %}*check moment not known yet* (found from the next step){% endif %}; heat per Hz correction {{ n(a.heat_per_hz_correction, 2) }}.
               {% set moves = (a.recent_moves or []) | reverse | list %}
               {% if moves %}
-              | Start | | From → to | Wanted | Took | Push | Overshoot |
+              | Start | | From → to | Wanted | Took | Aimed gaps | Overshoot |
               |:--|:-:|:--|--:|--:|--:|--:|
               {% for m in moves[:6] %}| {{ m.start }} | {{ '⬆️' if m.dir == 'up' else '⬇️' }} | {{ m.from_hz }} → {{ m.to_hz }} Hz | {{ m.wanted_hz }} Hz | {{ m.seconds }} s | {{ (m.push_k or []) | map('round', 1) | join(' → ') }} K | {{ m.overshoot_hz }} Hz |
               {% endfor %}
@@ -1238,7 +1238,7 @@ views:
             heading: Fine-tuning
             icon: mdi:wrench-outline
           - type: markdown
-            content: "Defaults suit most J-series heat pumps. Change these only if you know why. Frequency control needs no settings here: it learns how fast the heat pump responds from every move."
+            content: "Defaults suit most J-series heat pumps. Change these only if you know why. Frequency control needs no settings here: it learns when the heat pump checks its target from its own steps."
             grid_options:
               columns: full
           - type: entities

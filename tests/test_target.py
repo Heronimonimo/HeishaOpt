@@ -88,43 +88,52 @@ assert pu.update(50, False, s) == 110 and not pu.ok(100, s) and pu.ok(110, s)   
 assert pu.update(115, False, s) is None
 print("water target tests ok (hold gap checked for 1200 outlet values)")
 
-# ---- control by frequency (model-based; the closed loop is tested in test_freqctl.py)
+# ---- control by frequency (aimed at the heat pump's checks; the closed loop is in test_checkctl.py)
 FC = importlib.import_module("wpo.freqctl")
+CK = importlib.import_module("wpo.checkctl")
 sf = T.TargetSettings(control="frequency")
 st42 = {"q_set": 4.2, "flow": 34.0, "mode": "normal"}
+
+
+def clock_at(t0):
+    c = CK.CheckClock(); c.t0, c.confirmed = t0, t0
+    return c
+
+
 F = lambda **kw: L(**{**dict(running=True, min_freq=19.0, outlet=31.75, current=31.0, hz_want=30.0, hz_cap=47.0,
-                             model=FC.Model()), **kw})
+                             model=FC.Model(), now=1000.0), **kw})
 D = lambda live, st=st42, s_=sf: T.decide(st, 2.7, live, s_)
-d = D(F(freq=19.5))
-assert d.kind == "up" and d.value - 31.75 > 1.0 and "~" in d.reason, d          # a push beyond the dead band
-assert FC.time_to(FC.Model(), 19.5, 30.0, d.value, 31.75) <= 60, d              # ... that gets there in about a minute
-assert D(F(freq=27.5)).value < d.value                                            # closer: a weaker push
-d = D(F(freq=36.0, hz_want=55.0, outlet=36.0, current=36.0), s_=T.TargetSettings(control="frequency", t_high=40.0))
+# clock unknown: an aimed target at once (it finds the clock), outside the dead band, never the fast route
+d = D(F(freq=19.5, clock=CK.CheckClock()))
+assert d.kind == "aimup" and 2.0 <= d.value - 31.75 < CK.FAST_GAP and "finding" in d.reason, d
+# clock known, check in 40 s: wait inside the dead band; 12 s before the check: the aimed target
+c = clock_at(1040.0)
+d = D(F(freq=19.5, clock=c))
+assert d.kind == "await" and -1.25 < d.value - 31.75 <= 1.0, d
+d = D(F(freq=19.5, clock=c, now=1028.0))
+assert d.kind == "aimup" and d.value == 34 and c.aim.chk == 1040.0, d             # +2.25: expect ~+6 Hz
+assert D(F(freq=19.5, clock=c, now=1045.0, outlet=32.0)).value == 34                # kept until 12 s after the check
+d = D(F(freq=26.0, clock=c, now=1053.0, outlet=32.0))
+assert d.kind == "await" and d.value <= 33, d                                     # then back inside the dead band
+# closer: a smaller gap (3 Hz to go: +2.25 K would overshoot by ~3 Hz, so +1.25 K; at outlet 32.0 it is +2.0 K)
+d = D(F(freq=27.0, clock=clock_at(1010.0), now=1000.0))
+assert d.kind == "aimup" and d.value == 33, d
+d = D(F(freq=27.0, outlet=32.0, clock=clock_at(1010.0), now=1000.0))
+assert d.kind == "aimup" and d.value == 34 and "expect +3 Hz" in d.reason, d
+# within the band: hold
+assert D(F(freq=29.0, clock=clock_at(1010.0))).kind == "fhold"
+d = D(F(freq=36.0, hz_want=55.0, outlet=36.0, current=36.0, clock=CK.CheckClock()), s_=T.TargetSettings(control="frequency", t_high=40.0))
 assert d.value <= 40, d                                                           # never above the maximum water temperature
-# within a move: the sent target is kept (the heat pump reports it back late), until the stop
-d = D(F(freq=24.0, outlet=32.0, current=31.0, sent=36.0, prev_kind="up"))
-assert (d.value, d.kind) == (36, "up"), d
-d = D(F(freq=29.6, outlet=32.5, current=36.0, sent=36.0, prev_kind="up"))
-assert d.kind == "fhold" and -1.0 <= d.value - 32.5 <= 0.5, d                   # reached: inside the dead band
-# not moving: within 2 Hz → hold; after a minute holding, more than 1.2 Hz off → fine-tune
-assert D(F(freq=28.5, outlet=33.0, current=33.0, prev_kind="fhold", kind_age=10)).kind == "fhold"
-assert D(F(freq=28.5, outlet=33.0, current=33.0, prev_kind="fhold", kind_age=70)).kind == "up"
-d = D(F(freq=30.0, outlet=34.75, current=33.0, prev_kind="fhold"))
-assert (d.value, d.kind) == (35, "fhold"), d                                    # outlet drifted > 1 K: follow it
-# lowering: below the dead band, in pulses
-d = D(F(freq=36.0, outlet=34.0, current=34.0))
-assert d.kind == "down" and 34.0 - d.value >= 1.5 and 34.0 - d.value <= sf.down_max, d
-d = D(F(freq=36.0, outlet=34.0, current=31.0, sent=31.0, deep_ok=False, prev_kind="down"))
-assert d.kind == "pause" and d.value >= 33, d                                  # the pause keeps the move
-d = D(F(freq=30.2, outlet=34.0, current=31.0, sent=31.0, prev_kind="down"))
-assert d.kind == "fhold", d                                                       # reached: stop
+# lowering: an aimed target below the outlet at the check (short: never the 3-minute stop rule)
+d = D(F(freq=38.0, outlet=34.0, current=34.0, clock=clock_at(1010.0)))
+assert d.kind == "aimdown" and 1.5 <= 34.0 - d.value <= CK.MAX_DOWN, d
 # cap, minimum, start, minimum load, default mode
 d = D(F(freq=34.6, hz_want=45.0, hz_cap=35.0, outlet=36.0, current=36.0))
 assert d.kind == "fhold" and d.reason == "holding 35 Hz", d                      # at the cap: no pushing
 assert D(F(freq=19.5, hz_want=12.0, outlet=32.0, current=32.0)).reason == "holding 19 Hz"
 assert D(F(freq=0, running=False)).kind == "start"
-d = T.decide(ml, 2.0, F(freq=40.0, outlet=35.0, current=35.0, hz_want=None), sf)
-assert d.kind == "down" and "minimum" in d.reason, d                              # minimum load: lower to the minimum
+d = T.decide(ml, 2.0, F(freq=40.0, outlet=35.0, current=35.0, hz_want=None, clock=clock_at(1010.0)), sf)
+assert d.kind == "aimdown" and "minimum" in d.reason, d                           # minimum load: lower to the minimum
 assert T.decide(ml, 2.0, F(freq=19.6, outlet=33.0, current=31.0, hz_want=None), sf).kind == "minhold"
 assert T.water_target(st42, 2.7, F(freq=19.5), s)[1].startswith("planned flow")   # default: water temperature
 # minimum-load step-down in water temperature mode: starts at min + 2, goes on until about min + 1
@@ -152,24 +161,25 @@ assert abs(T.hz_for(4.2, 6.0, 0.1097, 0.0048) - 30.32) < 0.05 and abs(T.hz_for(4
 print("frequency control tests ok")
 
 # early start of a frequency change: half the ramp time before the step, at most 3 minutes
-assert T.early_lead_s(19.0, 30.0) == 11 / 3.5 * 30          # up 11 Hz: ~94 s early
-assert abs(T.early_lead_s(30.0, 19.0) - 11 / 2.7 * 30) < 1e-9  # down 11 Hz: ~122 s early
-assert T.early_lead_s(19.0, 47.0) == 180.0 and T.early_lead_s(30.0, 31.5) == 0.0 and T.early_lead_s(None, 30) == 0.0
+assert T.early_lead_s(19.0, 30.0) == 11 / 6.0 * 30          # up 11 Hz: ~55 s early (about 6 Hz per check)
+assert abs(T.early_lead_s(30.0, 19.0) - 11 / 6.0 * 30) < 1e-9  # down the same
+assert T.early_lead_s(19.0, 60.0) == 180.0 and T.early_lead_s(30.0, 31.5) == 0.0 and T.early_lead_s(None, 30) == 0.0
 print("early start tests ok")
 
 
-# move log: a rise 19.5 → 30 with push 4 → 3 → 2, stopping at 29.5, then 31 Hz within the minute: overshoot 1
+# move log: a rise 19.5 → 30 with aimed gaps 4 → 3 → 2 (waits between checks in the same move), stopping at 29.5, then 31 Hz within the minute: overshoot 1
 m = T.MoveLog()
-m.update(0, "up", 4.0, 19.5, 30.0); m.update(30, "up", 3.0, 24.0, 30.0); m.update(50, "up", 2.0, 27.0, 30.0)
+m.update(0, "aimup", 4.0, 19.5, 30.0); m.update(30, "await", 0.0, 24.0, 30.0); m.update(50, "aimup", 3.0, 27.0, 30.0)
+m.update(60, "aimup", 2.0, 28.0, 30.0)
 m.update(70, "fhold", 0.0, 29.5, 30.0); m.update(100, "fhold", 0.0, 31.0, 30.0)
 assert m.done == []                                                         # still watching the minute after
 m.update(131, "fhold", 0.0, 30.5, 30.0)
 r = m.done[-1]
 assert (r["dir"], r["hz_start"], r["hz_end"], r["secs"], r["levels"], r["overshoot"]) == ("up", 19.5, 29.5, 70, [4.0, 3.0, 2.0], 1.0), r
-m.update(200, "down", 3.0, 36.0, 30.0); m.update(320, "pause", 3.0, 33.0, 30.0); m.update(380, "down", 2.0, 32.0, 30.0)
+m.update(200, "aimdown", 3.0, 36.0, 30.0); m.update(320, "await", 0.0, 33.0, 30.0); m.update(380, "aimdown", 2.0, 32.0, 30.0)
 m.update(420, "fhold", 0.0, 30.8, 30.0); m.update(490, "fhold", 0.0, 29.5, 30.0)
 r = m.done[-1]
-assert (r["dir"], r["levels"], r["overshoot"]) == ("down", [3.0, 2.0], 0.5), r   # one move through its pause
+assert (r["dir"], r["levels"], r["overshoot"]) == ("down", [3.0, 2.0], 0.5), r   # one move through its waits
 print("move log tests ok")
 
 # heat-per-Hz correction per frequency range: learning at 47 Hz does not shift 20 Hz
