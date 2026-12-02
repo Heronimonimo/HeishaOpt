@@ -42,6 +42,7 @@ from .target import (DEEP_KINDS, Decision, EARLY_MAX_S, HOLD_KINDS, MOVE_KINDS, 
                      TargetSettings, decide, early_lead_s, hz_for, planned_target)
 
 _LOGGER = logging.getLogger(__name__)
+CLOCK_SETTLE_MIN = 5         # learn the check clock from steps this long after a start (a defrost's restart included)
 ROOM_SETTLE_S = 180          # first plan after start-up waits this long (room averages settle)
 
 
@@ -488,8 +489,8 @@ class WpoCoordinator:
         heat = self._kw(SRC_HEAT)
         if freq is not None:
             running = freq > 1
-        else:
-            running = heat is not None and heat > 0.2
+        else:                       # without a frequency: HeishaMon's heat (positive also in the reversed defrost run,
+            running = heat is not None and heat > 0.2      # when the compressor does run; the calculated heat is negative)
         now = _time.time()
         wst = hass.states.get(src.get(SRC_WEATHER) or "")
         t_out_now = None
@@ -497,8 +498,6 @@ class WpoCoordinator:
             t_out_now = float(wst.attributes.get("temperature")) if wst else None
         except (TypeError, ValueError):
             pass
-        self.observer.sample(now, heat, t_out_now)
-        self.room_filter.sample(now, heat, t_out_now)
         pump, t_o, t_i = _float(hass, src.get(SRC_PUMP)), _float(hass, src.get(SRC_OUTLET)), _float(hass, src.get(SRC_INLET))
         dfr = self._defrost()
         self.dt_offset.sample(now, pump, t_o, t_i, running, dfr)
@@ -512,6 +511,12 @@ class WpoCoordinator:
         alt_state = self.alt.update(reading, real, self.reading_offset.value, self.alt_reported) if src.get(SRC_ALT) else "off"
         self.reading_offset.sample(now, reading, real, alt_state)
         self.net_heat = None if total is None else (0.0 if self.dhw_now else total)   # heat into the house
+        # heat into the house for the live models: calculated (flow × ΔT: negative while defrosting, 0 while
+        # heating the tank); HeishaMon's heat sensor only without pump flow, outlet or inlet (it reports the
+        # defrost's reversed run as positive heat)
+        house_heat = self.net_heat if self.net_heat is not None else heat
+        self.observer.sample(now, house_heat, t_out_now)
+        self.room_filter.sample(now, house_heat, t_out_now)
         elec = self._kw(SRC_ELEC)
         self.mhist.sample(now, self.net_heat, elec, self.dhw_now)
         self.cop_now = self._cop(now, total, elec)
@@ -549,8 +554,10 @@ class WpoCoordinator:
         if running and freq is not None and freq > 1:
             fst = hass.states.get(src.get(SRC_FREQ) or "")
             rep_t, out_t = _float(hass, src.get(SRC_TARGET_SET)), _float(hass, src.get(SRC_OUTLET))
-            # steady running: 10 min after a start (its own ramp), or already running when the integration started
-            steady_run = since is not None and (since >= 10 or (self._start_ts or 0) - self._started < 120)
+            # steady running: CLOCK_SETTLE_MIN after a start (the heat pump's own ramp is over within ~2-4 min),
+            # or already running when the integration started. A defrost stops the compressor twice, so its
+            # restart counts as a start too (~110 s before the defrost flag goes off).
+            steady_run = since is not None and (since >= CLOCK_SETTLE_MIN or (self._start_ts or 0) - self._started < 120)
             trusted = steady_run and not dfr_now and not self.dhw_now
             lc = getattr(fst, "last_changed", None)
             onset = self.clock.reading(lc.timestamp() if lc is not None else now, freq,
@@ -633,7 +640,7 @@ class WpoCoordinator:
                   and freq is not None and abs(freq - hz1) <= 1.5 and d.kind in STEADY_KINDS)
         t_real = t_out_now if t_out_now is not None else t_step
         if steady and t_real is not None:
-            self.hz_corr.sample(now, heat if heat is not None else total, heat_at(p, hz1, t_real))
+            self.hz_corr.sample(now, house_heat, heat_at(p, hz1, t_real))
         else:
             self.hz_corr.pause()
         if value is not None:
@@ -1071,8 +1078,12 @@ class WpoCoordinator:
         if room is None:
             self.plan_message = f"room temperature unavailable ({src.get(SRC_ROOM)})"
             return
-        heat = self._kw(SRC_HEAT)
-        on0 = heat is not None and heat > 0.2
+        freq = _float(hass, src.get(SRC_FREQ))
+        if freq is not None:
+            on0 = freq > 1
+        else:
+            heat = self._kw(SRC_HEAT)
+            on0 = heat is not None and heat > 0.2
 
         weather = await self._weather()
         if weather is None:

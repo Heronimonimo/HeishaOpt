@@ -99,9 +99,12 @@ async def main():
     print("room unavailable + stale:", c.plan_message, "|", c.target_reason, "| health", st)
     assert c.current_step() is None and st == "no plan" and info["plan_stale"]
 
-    # heat sensor gap: bias window is skipped, not counted as zero heat
+    # HeishaMon's heat sensor missing: the calculated heat (flow × ΔT) carries on, no gap
     hass.states.set("sensor.hp_heat", "unavailable"); c.update_target()
-    assert c.observer._gap
+    assert not c.observer._gap and c.net_heat is not None
+    # no heat at all (pump flow missing too): the bias window is skipped, not counted as zero heat
+    hass.states.set("sensor.flow", "unavailable"); c.update_target()
+    assert c.observer._gap and c.room_filter._gap
     print("coordinator smoke test ok")
 
 if __name__ == "__main__":
