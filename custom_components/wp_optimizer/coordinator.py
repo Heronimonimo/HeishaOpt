@@ -42,6 +42,7 @@ from .target import (DEEP_KINDS, Decision, EARLY_MAX_S, HOLD_KINDS, MOVE_KINDS, 
                      TargetSettings, decide, early_lead_s, hz_for, planned_target)
 
 _LOGGER = logging.getLogger(__name__)
+DEFROST_REPLAY_DAYS = 30      # state history (kept ~10 days by the recorder) replayed for defrosts, at most
 OUTLET_WINDOW_S = 60          # the outlet readings of this long count for choosing an aimed target
 OUTLET_KNOWN_S = 30           # ... once they cover at least this long
 CLOCK_SETTLE_MIN = 5         # learn the check clock from steps this long after a start (a defrost's restart included)
@@ -885,7 +886,7 @@ class WpoCoordinator:
         """Replay the recorder's state history (up to the fit window, before live recording started)."""
         end_ts = self.defrost.started or _time.time()
         end = dt_util.utc_from_timestamp(end_ts)
-        start = end - timedelta(days=int(self.settings["fit_days"]))
+        start = end - timedelta(days=min(DEFROST_REPLAY_DAYS, int(self.settings["fit_days"])))
         try:
             tl = await fetch_state_timeline(self.hass, self.sources, start, end, self.sources.get(SRC_WEATHER))
             self.defrost_hist = await self.hass.async_add_executor_job(replay, tl, end_ts)
@@ -1218,7 +1219,8 @@ class WpoCoordinator:
     def apply_fit(self) -> bool:
         if not self.fit or not self.fit.ok:
             return False
-        self.observer.reset()
+        # the bias is kept: a fit averages a year of heating days, so it does not take over what the bias
+        # learned in the last days (replayed: keeping it cut the 6 h room forecast error 0.138 → 0.123 K)
         for k in FITTED_KEYS:
             if k not in self.fit.params:
                 continue

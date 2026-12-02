@@ -272,9 +272,28 @@ def fit_all(rows: list[dict], defaults: Params, rows5: list[dict] | None = None,
     return res
 
 
+HEAT_DAY_MIN_H = 1                   # a day counts for the house fit from this many hours of heating
+HEAT_HOUR_KW = 0.3                   # ... an hour with at least this much heat
+
+
+def heating_days(rows: list[dict]) -> set[int]:
+    """Days (UTC, as ts // 86400) with at least HEAT_DAY_MIN_H hours of heating. The house fit only uses
+    these: a summer or autumn without heating (windows open, strong sun, no heat input) is a different
+    house, and fitting it in made the thermal mass come out twice as large. Tested walk-forward over
+    the past year: 1-8 h all about equal, stricter (only cold days left) worse."""
+    n: dict[int, int] = {}
+    for r in rows:
+        if _ok(r.get("q")) and r["q"] >= HEAT_HOUR_KW:
+            d = int(r["ts"]) // 86400
+            n[d] = n.get(d, 0) + 1
+    return {d for d, h in n.items() if h >= HEAT_DAY_MIN_H}
+
+
 def _fit_house(rows: list[dict], p: Params, res: FitResult, msgs: list[str]) -> None:
-    """House: ΔT_k = a1·(To−T) + a2·w·(To−T) + b0·Q_k + b1·Q_{k-1} + c·I + cs·I_slow + d."""
+    """House: ΔT_k = a1·(To−T) + a2·w·(To−T) + b0·Q_k + b1·Q_{k-1} + c·I + cs·I_slow + d, over the
+    hours of heating days only (heating_days)."""
     slow = smooth_irr_rows(rows)
+    hd = heating_days(rows)
     sun = any(_ok(r.get("irr")) and r["irr"] > 0 for r in rows)   # no irradiance: leave the sun out
     X, y, idx = [], [], []
     for k in range(1, len(rows) - 1):
@@ -283,7 +302,7 @@ def _fit_house(rows: list[dict], p: Params, res: FitResult, msgs: list[str]) -> 
             continue
         w = r0.get("wind") if _ok(r0.get("wind")) else 0.0
         irr = r0.get("irr") if _ok(r0.get("irr")) else 0.0
-        if not _ok(r0["room"], r1["room"], r0["out"], r0["q"], rp["q"]):
+        if not _ok(r0["room"], r1["room"], r0["out"], r0["q"], rp["q"]) or int(r0["ts"]) // 86400 not in hd:
             continue
         d = r0["out"] - r0["room"]
         X.append([d, w * d, r0["q"], rp["q"]] + ([irr, slow[k]] if sun else []) + [1.0])
@@ -316,7 +335,7 @@ def _fit_house(rows: list[dict], p: Params, res: FitResult, msgs: list[str]) -> 
             res.params.update(heat_loss=p.heat_loss, heat_loss_wind=p.heat_loss_wind,
                               thermal_mass=p.thermal_mass, sun_gain=p.sun_gain,
                               sun_gain_slow=p.sun_gain_slow, internal_gain=p.internal_gain)
-            res.house_rmse_24h, res.validation = _validate(rows, p)
+            res.house_rmse_24h, res.validation = _validate(rows, p, hd)
 
 
 
@@ -381,13 +400,14 @@ def _fit_emitters(rows: list[dict], p: Params, res: FitResult, msgs: list[str], 
 
 
 
-def _validate(rows: list[dict], p: Params):
-    """Free-running simulation, reset to the measurement every 24 h. Returns (rmse, series)."""
+def _validate(rows: list[dict], p: Params, days: set[int] | None = None):
+    """Free-running simulation, reset to the measurement every 24 h (on `days` only, when given).
+    Returns (rmse, series)."""
     err, series = [], []
     t_sim = None
     slow = smooth_irr_rows(rows)
     for k, r in enumerate(rows):
-        if not _ok(r["room"], r["out"], r["q"]):
+        if not _ok(r["room"], r["out"], r["q"]) or (days is not None and int(r["ts"]) // 86400 not in days):
             t_sim = None
             continue
         if t_sim is None or k % 24 == 0 or (k and r["ts"] - rows[k - 1]["ts"] != 3600):
