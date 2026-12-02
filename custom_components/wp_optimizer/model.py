@@ -95,8 +95,9 @@ class Params:
     qmax0: float = 5.0               # kW heat at 0 °C outdoor
     qmax1: float = 0.08              # kW per K outdoor
     cop_part: float = 0.12           # table COP bonus at low compressor speed (cop_source "table")
-    hz_kw0: float = 0.14             # kW heat per Hz at 0 °C outdoor (to estimate the compressor speed)
+    hz_kw0: float = 0.14             # kW heat per Hz at 0 °C outdoor (heat = hz_c + Hz·(hz_kw0 + hz_kw1·T_out))
     hz_kw1: float = 0.0046           # change of kW per Hz per K outdoor
+    hz_c: float = 0.0                # kW heat offset of that line (heat per Hz falls as the speed rises)
 
     def as_dict(self) -> dict:
         return asdict(self)
@@ -120,13 +121,25 @@ def cop(p: Params, t_flow: float, t_out: float) -> float:
     return min(8.0, max(1.0, v))
 
 
+def heat_at(p: Params, hz: float, t_out: float, corr: float = 1.0) -> float:
+    """Heat output (kW) at a compressor frequency: hz_c + Hz·(hz_kw0 + hz_kw1·T_out), times a
+    measured correction. The offset makes the heat per Hz fall as the speed rises (measured this
+    season: about 4 % more than a line through zero at 19-22 Hz, 10 % less above 40 Hz)."""
+    return (p.hz_c + hz * max(0.03, p.hz_kw0 + p.hz_kw1 * t_out)) * max(0.5, corr)
+
+
+def hz_at(p: Params, q: float, t_out: float, corr: float = 1.0) -> float:
+    """Compressor frequency for q kW heat: the inverse of heat_at."""
+    return max(0.0, (q / max(0.5, corr) - p.hz_c) / max(0.03, p.hz_kw0 + p.hz_kw1 * t_out))
+
+
 PART_REF_HZ = 45.0                   # no low-load bonus at and above this compressor speed
 
 
 def part_load(p: Params, q: float, t_out: float) -> float:
     """Factor on the service-manual COP: the tables are rated near full speed; at lower speed the
     heat pump does better (measured: +7-8 % at 10-30 Hz, none at 40+ Hz). Speed estimated from q."""
-    hz = q / max(0.03, p.hz_kw0 + p.hz_kw1 * t_out)
+    hz = hz_at(p, q, t_out)
     return 1.0 + p.cop_part * max(0.0, (PART_REF_HZ - hz) / PART_REF_HZ)
 
 
@@ -221,8 +234,8 @@ def fit_all(rows: list[dict], defaults: Params, rows5: list[dict] | None = None,
         if tab is None:
             msgs.append("table COP: too few hours running the whole hour")
         else:
-            p.cop_part, p.hz_kw0, p.hz_kw1 = tab["cop_part"], tab["hz_kw0"], tab["hz_kw1"]
-            res.params.update(cop_part=p.cop_part, hz_kw0=p.hz_kw0, hz_kw1=p.hz_kw1)
+            p.cop_part, p.hz_kw0, p.hz_kw1, p.hz_c = tab["cop_part"], tab["hz_kw0"], tab["hz_kw1"], tab["hz_c"]
+            res.params.update(cop_part=p.cop_part, hz_kw0=p.hz_kw0, hz_kw1=p.hz_kw1, hz_c=p.hz_c)
             res.cop_table = tab
 
     _fit_emitters(rows, p, res, msgs, defaults.emitter_n)
@@ -389,10 +402,15 @@ def _validate(rows: list[dict], p: Params):
     return rmse, series[-168:]
 
 
+HZ_SPREAD_MIN = 8.0                  # Hz between the 10th and 90th percentile hour, to fit the offset
+HZ_C_RANGE = (-1.0, 2.0)             # kW: a fitted offset outside this is not believed
+
+
 def fit_cop_table(rows: list[dict], table: dict, defrost_hours: set | None = None, min_hours: int = 24) -> dict | None:
     """Low-load factor on the service-manual COP, from hours the compressor ran the whole hour (no
-    starts in them; the start-up profile and the defrost model cover those): first kW per Hz
-    (q/f = hz_kw0 + hz_kw1·T_out), then the bonus a in COP = table · (1 + a·max(0, (45 − Hz)/45)),
+    starts in them; the start-up profile and the defrost model cover those): first the heat per Hz
+    (q = hz_c + f·(hz_kw0 + hz_kw1·T_out); a line through zero, hz_c = 0, when the hours do not
+    span enough speeds to tell the offset from the slope), then the bonus a in COP = table · (1 + a·max(0, (45 − Hz)/45)),
     weighted by electricity so it is right where the cost is."""
     from . import hp_tables
     pts = []
@@ -409,18 +427,25 @@ def fit_cop_table(rows: list[dict], table: dict, defrost_hours: set | None = Non
         pts.append((r, ct))
     if len(pts) < min_hours:
         return None
-    sol = _solve_normal([[1.0, r["out"]] for r, _ in pts], [r["q"] / r["f"] for r, _ in pts])
-    if sol is None or sol[0][0] <= 0.03:
-        return None
-    k0, k1 = sol[0]
-    pp = Params(hz_kw0=k0, hz_kw1=k1, cop_part=1.0)
+    fs = sorted(r["f"] for r, _ in pts)
+    c = k0 = k1 = None
+    if fs[int(0.9 * (len(fs) - 1))] - fs[int(0.1 * (len(fs) - 1))] >= HZ_SPREAD_MIN:
+        sol = _solve_normal([[1.0, r["f"], r["f"] * r["out"]] for r, _ in pts], [r["q"] for r, _ in pts])
+        if sol is not None and HZ_C_RANGE[0] <= sol[0][0] <= HZ_C_RANGE[1] and sol[0][1] > 0.03:
+            c, k0, k1 = sol[0]
+    if c is None:
+        sol = _solve_normal([[1.0, r["out"]] for r, _ in pts], [r["q"] / r["f"] for r, _ in pts])
+        if sol is None or sol[0][0] <= 0.03:
+            return None
+        c, (k0, k1) = 0.0, sol[0]
+    pp = Params(hz_kw0=k0, hz_kw1=k1, hz_c=c, cop_part=1.0)
     g = [part_load(pp, r["q"], r["out"]) - 1.0 for r, _ in pts]
     num = sum(r["pel"] * gi * (r["q"] / r["pel"] / ct - 1.0) for (r, ct), gi in zip(pts, g))
     den = sum(r["pel"] * gi * gi for (r, _), gi in zip(pts, g))
     a = min(0.4, max(0.0, num / den)) if den > 0 else 0.0
     pp.cop_part = a
     el = sum(r["pel"] for r, _ in pts)
-    return {"cop_part": a, "hz_kw0": k0, "hz_kw1": k1, "hours": len(pts),
+    return {"cop_part": a, "hz_kw0": k0, "hz_kw1": k1, "hz_c": c, "hours": len(pts),
             "electricity_table": round(sum(r["q"] / ct for r, ct in pts) / el, 3),
             "electricity_fitted": round(sum(r["q"] / (ct * part_load(pp, r["q"], r["out"])) for r, ct in pts) / el, 3)}
 

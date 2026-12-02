@@ -23,23 +23,23 @@ turns the heat pump down only slowly and leaves it above the minimum. A deeper t
 than 2 K below the outlet, so it is sent in pulses (Pulse): at most pulse_s, then rest_s at the
 hold, then again: the 3-minute stop rule never completes.
 
-Control by frequency (control = "frequency"), for steps above minimum load: the Panasonic keeps its
-compressor frequency while the target is within about 1 K of the outlet and changes it outside that
-dead band, much faster for a bigger gap (measured, 22-30 Hz: +0.9 Hz/min at +1.5 K, +3.5 at +2 K,
-+13 at +4 K; above 30 Hz far weaker: +0.5 at +2 K, +2.5 at +4 K). So the planned heat is turned into
-a frequency (hz_want) and the target steers to it:
-  more than hz_band too low   → outlet + a push that grows with the distance still to go (2..5 K,
-                                one step more above 30 Hz) and steps down as it gets closer
-  more than hz_band too high  → the step-down pulses, 2 or 3 K below the outlet
-  otherwise                   → the outlet, whole degrees (it stays; the current target is kept
-                                while within hold_band of the outlet)
-Within a move the target only changes when the push level changes (a few times per move), not
-with every outlet reading. A move stops once the frequency, projected 30 s ahead with its current
-rate of change (the heat pump coasts on after a fast climb, and the mean lags), is within hz_stop.
+Control by frequency (control = "frequency"), for steps above minimum load: the planned heat is
+turned into a compressor frequency (hz_want, from the fitted heat per Hz, model.hz_at, times a slow
+measured correction, HzCorrection) and the target steers to it. The Panasonic looks at the gap
+(target − outlet) once a minute, at a fixed moment (the check), and changes its frequency in a step
+that depends on the gap (docs/panasonic-direct-mode.md). checkctl.py does the steering:
+  within the band of hz_want      → hold: the target stays inside the dead band (about −1.25 … +1 K
+                                    of the outlet), so nothing changes at the next check
+  too low or too high             → one aimed target from 14 s before a check until 12 s after it,
+                                    the whole degree whose expected step comes closest to the
+                                    frequency still to go (never +4 K, which takes the fast route and
+                                    restarts the check clock), then back inside the dead band
+The check moment is learned from the heat pump's own steps; until it is known, an aim is kept until
+a step shows. A target below the outlet lasts under 30 s, so the 3-minute stop rule never completes.
 
-All decisions use the mean frequency over the last 30 s (6 readings): the reading alternates
-between two neighbouring values every 5-20 s, so a single reading is up to 0.5 Hz off; starting a
-move needs more than 2 Hz, stopping within 1 Hz, so the alternation cannot start or stop a move.
+The frequency used is a Kalman estimate (freqctl.FreqEstimator): the reading alternates between two
+neighbouring values, so a single reading is up to 0.5 Hz off.
+
 Each decision has a kind (Decision.kind); the caller keeps the previous kind and push level
 (Live.prev_kind, Live.move_level), so a move or a pulse is never lost when a change is postponed.
 """
@@ -50,6 +50,7 @@ import math
 
 from .checkctl import CheckClock, control as check_control
 from .freqctl import FreqEstimator, Model, hold_target
+from .model import Params, hz_at
 
 
 @dataclass
@@ -64,12 +65,7 @@ class TargetSettings:
     t_low: float = 20.0            # lowest direct target (manual: 20 °C)
     t_high: float = 55.0           # highest direct target
     control: str = "water_temperature"   # or "frequency"
-    hz_band: float = 2.0           # Hz: start moving when the 30-s mean is further off than this
-    hz_stop: float = 1.0           # Hz: ... and stop when (projected 30 s ahead) within this
-    trim_band: float = 1.2         # Hz: after a minute holding, a remaining error beyond this is fine-tuned
-    push_max: float = 5.0          # K: the strongest push above the outlet
-    down_max: float = 3.75         # K: a lowering pulse at most this far below the outlet (whole degrees)
-    hold_band: float = 1.0         # K: the current target is kept as the hold while within this of the outlet
+    hz_band: float = 2.0           # Hz: aim at a check when the frequency is further off than this (up: at most 1.5)
 
 
 @dataclass
@@ -141,9 +137,11 @@ class HzAvg:
 
 
 class HzCorrection:
-    """Slow correction of the planned heat per Hz: measured heat / modelled heat at the running frequency,
-    smoothed with a time constant of tau_s, in steady running only. Frequency control divides the
-    wanted frequency by it (it delivers 8 % too much → an 8 % lower frequency)."""
+    """Slow correction of the modelled heat: measured heat / modelled heat at the running frequency,
+    smoothed with a time constant of tau_s, in steady running only. The fit already holds how the
+    heat per Hz changes with the speed (model.heat_at); this only follows drift (season, frost on
+    the coil, sensors). Frequency control divides the planned heat by it (it delivers 8 % too
+    much → about 8 % less heat asked of the frequency)."""
 
     def __init__(self, value: float = 1.0, tau_s: float = 1800.0, lo: float = 0.8, hi: float = 1.25) -> None:
         self.value, self.tau_s, self.lo, self.hi = value, tau_s, lo, hi
@@ -213,70 +211,9 @@ class MoveLog:
             self.after, self.cur = c, None
 
 
-class HzCorrectionBands:
-    """The heat-per-Hz correction per frequency range: the heat pump's heat per Hz is not the same
-    at every speed (measured this season: as modelled around 19-21 Hz, 3-5 % less above 30 Hz), so
-    a correction learned at 47 Hz must not shift the wanted frequency at 20 Hz. One HzCorrection
-    per band centre; between the centres the value is interpolated; a sample updates the nearest
-    band (and the neighbour in proportion, so the boundaries do not jump)."""
-
-    CENTRES = (22.0, 31.0, 42.0)
-
-    def __init__(self, values=None) -> None:
-        vals = list(values) if isinstance(values, (list, tuple)) and len(values) == len(self.CENTRES) else [1.0] * len(self.CENTRES)
-        self.bands = [HzCorrection(float(v)) for v in vals]
-
-    @property
-    def values(self) -> list[float]:
-        return [round(b.value, 3) for b in self.bands]
-
-    def _weights(self, hz: float) -> list[float]:
-        c = self.CENTRES
-        if hz <= c[0]:
-            return [1.0] + [0.0] * (len(c) - 1)
-        if hz >= c[-1]:
-            return [0.0] * (len(c) - 1) + [1.0]
-        w = [0.0] * len(c)
-        for i in range(len(c) - 1):
-            if c[i] <= hz <= c[i + 1]:
-                f = (hz - c[i]) / (c[i + 1] - c[i])
-                w[i], w[i + 1] = 1 - f, f
-        return w
-
-    def at(self, hz: float | None) -> float:
-        if hz is None:
-            return 1.0
-        return sum(w * b.value for w, b in zip(self._weights(hz), self.bands))
-
-    def sample(self, now: float, measured_kw: float | None, model_kw: float | None, hz: float | None) -> None:
-        if hz is None:
-            self.pause()
-            return
-        for w, b in zip(self._weights(hz), self.bands):
-            if w >= 0.5:
-                b.sample(now, measured_kw, model_kw)
-            else:
-                b.pause()
-
-    def pause(self) -> None:
-        for b in self.bands:
-            b.pause()
-
-
-def hz_for_banded(q: float, t_out: float, hz_kw0: float, hz_kw1: float, corr: HzCorrectionBands | None) -> float:
-    """Frequency for q kW with the correction of the frequency range it lands in (a few iterations)."""
-    hz = hz_for(q, t_out, hz_kw0, hz_kw1)
-    if corr is None:
-        return hz
-    for _ in range(4):
-        hz = hz_for(q, t_out, hz_kw0, hz_kw1, corr.at(hz))
-    return hz
-
-
-def hz_for(q: float, t_out: float, hz_kw0: float, hz_kw1: float, corr: float = 1.0) -> float:
+def hz_for(q: float, t_out: float, p: Params, corr: float = 1.0) -> float:
     """Compressor frequency for q kW heat (the fitted heat per Hz, corrected)."""
-    return q / max(0.03, (hz_kw0 + hz_kw1 * t_out) * max(0.5, corr))
-
+    return hz_at(p, q, t_out, corr)
 
 
 RISE_HZ_MIN = 6.0                  # aimed at the checks: up to ~7 Hz per check (one a minute), less at the end

@@ -31,14 +31,19 @@ random.seed(1)
 rows = []
 for k in range(300):
     out, flow, q = random.uniform(-3, 10), random.uniform(30, 39), random.uniform(1.5, 6.5)
-    true = M.Params(cop_part=0.15, hz_kw0=0.13, hz_kw1=0.005)
-    hz = q / (true.hz_kw0 + true.hz_kw1 * out)
+    true = M.Params(cop_part=0.15, hz_kw0=0.10, hz_kw1=0.004, hz_c=0.5)
+    hz = M.hz_at(true, q, out)
     cm = HT.cop(T, out, flow) * M.part_load(true, q, out) * random.uniform(0.97, 1.03)
     rows.append({"ts": k * 3600.0, "q": q, "pel": q / cm, "out": out, "flow": flow, "f": hz, "fmin": max(15.0, hz - 2), "dhw": 0.0})
 rows.append({**rows[0], "ts": 1e6, "fmin": 0.0, "pel": 5.0})          # a start-stop hour: left out
 tab = M.fit_cop_table(rows, T)
 print("table fit:", tab)
-assert tab["hours"] == 300 and abs(tab["cop_part"] - 0.15) < 0.03 and abs(tab["hz_kw0"] - 0.13) < 0.01
+assert tab["hours"] == 300 and abs(tab["cop_part"] - 0.15) < 0.03 and abs(tab["hz_kw0"] - 0.10) < 0.005
+assert abs(tab["hz_c"] - 0.5) < 0.05 and abs(tab["hz_kw1"] - 0.004) < 0.0005, tab
+# hours at nearly one speed cannot tell the offset from the slope: a line through zero
+narrow = [r for r in rows if 24 <= r["f"] <= 30]
+tn = M.fit_cop_table(narrow, T)
+assert tn is not None and tn["hz_c"] == 0.0, tn
 assert abs(tab["electricity_fitted"] - 1.0) < 0.02 < abs(tab["electricity_table"] - 1.0)
 assert M.fit_cop_table(rows[:10], T) is None
 

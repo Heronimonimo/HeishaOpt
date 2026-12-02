@@ -157,7 +157,14 @@ assert abs(c.value - 1.08) < 0.005, c.value
 for k in range(4 * 3600, 30 * 3600, 30):
     c.sample(k, 9.0, 4.0)
 assert 1.249 < c.value <= 1.25, c.value
-assert abs(T.hz_for(4.2, 6.0, 0.1097, 0.0048) - 30.32) < 0.05 and abs(T.hz_for(4.2, 6.0, 0.1097, 0.0048, 1.08) - 28.08) < 0.05
+M = importlib.import_module("wpo.model")
+pl = M.Params(hz_kw0=0.1097, hz_kw1=0.0048)                  # a line through zero
+assert abs(T.hz_for(4.2, 6.0, pl) - 30.32) < 0.05 and abs(T.hz_for(4.2, 6.0, pl, 1.08) - 28.08) < 0.05
+po = M.Params(hz_kw0=0.0932, hz_kw1=0.0037, hz_c=0.4786)     # with the offset (fitted this season)
+assert abs(M.heat_at(po, 19.0, 6.8) - 2.728) < 0.005                         # minimum load ≈ 2.7-2.9 kW measured
+for hz in (19.0, 30.0, 45.0):
+    assert abs(T.hz_for(M.heat_at(po, hz, 6.8, 0.95), 6.8, po, 0.95) - hz) < 1e-9   # the inverse
+assert M.heat_at(po, 40, 6.8) / 40 < M.heat_at(po, 20, 6.8) / 20                 # less heat per Hz at speed
 print("frequency control tests ok")
 
 # early start of a frequency change: half the ramp time before the step, at most 3 minutes
@@ -182,14 +189,3 @@ r = m.done[-1]
 assert (r["dir"], r["levels"], r["overshoot"]) == ("down", [3.0, 2.0], 0.5), r   # one move through its waits
 print("move log tests ok")
 
-# heat-per-Hz correction per frequency range: learning at 47 Hz does not shift 20 Hz
-cb = T.HzCorrectionBands()
-for k in range(0, 4 * 3600, 30):
-    cb.sample(k, 0.85 * 6.5, 6.5, 46.5)                     # high power: 15 % less heat than modelled
-assert abs(cb.at(46.5) - 0.85) < 0.01 and cb.at(20.0) == 1.0, cb.values
-assert abs(cb.at(36.5) - (1.0 + 0.85) / 2) < 0.02, cb.at(36.5)   # halfway between 31 and 42 Hz: interpolated
-assert abs(T.hz_for_banded(2.9, 6.2, 0.1097, 0.0048, cb) - 2.9 / (0.1097 + 0.0048 * 6.2)) < 0.01   # 20.8 Hz, not 24.5
-hi = T.hz_for_banded(6.0, 6.2, 0.1097, 0.0048, cb)
-assert abs(hi - 6.0 / ((0.1097 + 0.0048 * 6.2) * cb.at(hi))) < 0.05 and hi > 49, hi
-cb2 = T.HzCorrectionBands([1.0, 0.95, 0.85]); assert cb2.values == [1.0, 0.95, 0.85]
-print("banded correction tests ok")

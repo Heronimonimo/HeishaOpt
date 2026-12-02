@@ -111,6 +111,7 @@ NUMBERS: list[Num] = [
     Num("p_cop_part", "Table COP bonus at low compressor speed", 0, 0.5, 0.001, None, _p.cop_part, "mdi:leaf"),
     Num("p_hz_kw0", "Heat per Hz at 0 °C (compressor speed estimate)", 0.03, 0.5, 0.0001, "kW/Hz", _p.hz_kw0, "mdi:sine-wave"),
     Num("p_hz_kw1", "Heat per Hz change per K outdoor", -0.05, 0.05, 0.0001, "kW/Hz/K", _p.hz_kw1, "mdi:sine-wave"),
+    Num("p_hz_c", "Heat offset of the heat-per-Hz line", -1, 2, 0.001, "kW", _p.hz_c, "mdi:sine-wave"),
     Num("p_emitter_u", "Model emitter coefficient", 0.01, 5, 0.001, "kW/K^n", _p.emitter_u, "mdi:radiator"),
     Num("p_emitter_n", "Model emitter exponent (set, not fitted)", 0.9, 1.6, 0.01, None, _p.emitter_n, "mdi:radiator"),
     Num("p_qmin", "Model min heat output (0 °C outdoor)", 0.2, 10, 0.01, "kW", _p.qmin, "mdi:fire"),
@@ -131,7 +132,7 @@ def is_expert(key: str) -> bool:
 
 
 FITTED_KEYS = ["heat_loss", "heat_loss_wind", "thermal_mass", "sun_gain", "sun_gain_slow", "internal_gain",
-               "cop_k", "cop_defrost", "cop_m", "cop_part", "hz_kw0", "hz_kw1", "emitter_u", "qmin", "qmin_out"]
+               "cop_k", "cop_defrost", "cop_m", "cop_part", "hz_kw0", "hz_kw1", "hz_c", "emitter_u", "qmin", "qmin_out"]
 FIT_UNITS = {k: NUM_BY_KEY[f"p_{k}"].unit for k in FITTED_KEYS}
 
 PERIODS = ["night", "day"]
