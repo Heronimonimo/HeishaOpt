@@ -94,7 +94,7 @@ views:
               {% if ns.lo %}💶 Cheapest electricity: {{ hm(ns.lo.start) }} ({{ (ns.lo.price * 100) | round(1) }} ct{{ fc(ns.lo) }}) · most expensive: {{ hm(ns.hi.start) }} ({{ (ns.hi.price * 100) | round(1) }} ct{{ fc(ns.hi) }}).
               {% endif %}
               {% set est = plan | selectattr('price_est') | list %}📅 The plan looks {{ ((as_timestamp(plan[-1].start) - t_now) / 3600 + 0.25) | round(0) | int }} h ahead{% if est %}; prices from {{ hm(est[0].start) }} are a forecast until the real ones are published (around 13:00){% endif %}.
-              🌡️ The house may vary between {{ c.tmin }} and {{ c.tmax }} °C now.
+              🌡️ Free between {{ c.tmin }} and {{ c.tmax }} °C now{% if c.hmin is not none %}; allowed down to {{ c.hmin }} and up to {{ c.hmax }} °C at a growing cost{% endif %}.
               {% endif %}
             grid_options:
               columns: full
@@ -745,8 +745,8 @@ views:
               chart:
                 height: 200
                 events:
-                  mounted: EVAL:function(ctx){(function band(ctx){var w=ctx.w,g=w.globals,el=ctx.el;var old=el.querySelector('.wpo-band');if(old)old.remove();var hi=g.seriesNames.indexOf('Comfort max'),lo=g.seriesNames.indexOf('Comfort min');if(hi<0||lo<0)return;var X=g.seriesX[hi]||[],H=g.series[hi]||[],L=g.series[lo]||[];if(X.length<2)return;var y0=(g.minYArr&&g.minYArr[0]!==undefined)?g.minYArr[0]:g.minY,y1=(g.maxYArr&&g.maxYArr[0]!==undefined)?g.maxYArr[0]:g.maxY;var px=function(x){return (x-g.minX)/(g.maxX-g.minX)*g.gridWidth;};var py=function(y){var v=g.gridHeight-(y-y0)/(y1-y0)*g.gridHeight;return Math.max(0,Math.min(g.gridHeight,v));};var dx=X[1]-X[0],top=[],bot=[];for(var i=0;i<X.length;i++){if(H[i]==null||L[i]==null)continue;var a=px(X[i]),b=px(X[i]+dx);top.push(a+','+py(H[i]),b+','+py(H[i]));bot.unshift(b+','+py(L[i]),a+','+py(L[i]));}if(!top.length)return;var ns='http://www.w3.org/2000/svg',p=document.createElementNS(ns,'path');p.setAttribute('d','M'+top.concat(bot).join(' L')+' Z');p.setAttribute('class','wpo-band');p.setAttribute('fill','#1baf7a');p.setAttribute('fill-opacity','0.18');p.setAttribute('stroke','none');var gr=el.querySelector('.apexcharts-inner.apexcharts-graphical')||el.querySelector('.apexcharts-graphical');if(!gr)return;var clip=gr.querySelector('.apexcharts-grid');gr.insertBefore(p,clip?clip.nextSibling:gr.firstChild);})(ctx);(function nowLabel(ctx){var g=ctx.el.querySelector('.apexcharts-xaxis-annotations');if(!g)return;var line=g.querySelector('line');var t=g.querySelector('text.apexcharts-xaxis-annotation-label');if(!line||!t)return;var x=parseFloat(line.getAttribute('x1'));t.removeAttribute('transform');t.setAttribute('x',x+6);t.setAttribute('y',-6);t.setAttribute('text-anchor','start');var r=t.previousElementSibling;if(r&&r.tagName.toLowerCase()==='rect'){var b=t.getBBox();r.removeAttribute('transform');r.setAttribute('x',b.x-3);r.setAttribute('y',b.y-1);r.setAttribute('width',b.width+6);r.setAttribute('height',b.height+2);}})(ctx);}
-                  updated: EVAL:function(ctx){(function band(ctx){var w=ctx.w,g=w.globals,el=ctx.el;var old=el.querySelector('.wpo-band');if(old)old.remove();var hi=g.seriesNames.indexOf('Comfort max'),lo=g.seriesNames.indexOf('Comfort min');if(hi<0||lo<0)return;var X=g.seriesX[hi]||[],H=g.series[hi]||[],L=g.series[lo]||[];if(X.length<2)return;var y0=(g.minYArr&&g.minYArr[0]!==undefined)?g.minYArr[0]:g.minY,y1=(g.maxYArr&&g.maxYArr[0]!==undefined)?g.maxYArr[0]:g.maxY;var px=function(x){return (x-g.minX)/(g.maxX-g.minX)*g.gridWidth;};var py=function(y){var v=g.gridHeight-(y-y0)/(y1-y0)*g.gridHeight;return Math.max(0,Math.min(g.gridHeight,v));};var dx=X[1]-X[0],top=[],bot=[];for(var i=0;i<X.length;i++){if(H[i]==null||L[i]==null)continue;var a=px(X[i]),b=px(X[i]+dx);top.push(a+','+py(H[i]),b+','+py(H[i]));bot.unshift(b+','+py(L[i]),a+','+py(L[i]));}if(!top.length)return;var ns='http://www.w3.org/2000/svg',p=document.createElementNS(ns,'path');p.setAttribute('d','M'+top.concat(bot).join(' L')+' Z');p.setAttribute('class','wpo-band');p.setAttribute('fill','#1baf7a');p.setAttribute('fill-opacity','0.18');p.setAttribute('stroke','none');var gr=el.querySelector('.apexcharts-inner.apexcharts-graphical')||el.querySelector('.apexcharts-graphical');if(!gr)return;var clip=gr.querySelector('.apexcharts-grid');gr.insertBefore(p,clip?clip.nextSibling:gr.firstChild);})(ctx);(function nowLabel(ctx){var g=ctx.el.querySelector('.apexcharts-xaxis-annotations');if(!g)return;var line=g.querySelector('line');var t=g.querySelector('text.apexcharts-xaxis-annotation-label');if(!line||!t)return;var x=parseFloat(line.getAttribute('x1'));t.removeAttribute('transform');t.setAttribute('x',x+6);t.setAttribute('y',-6);t.setAttribute('text-anchor','start');var r=t.previousElementSibling;if(r&&r.tagName.toLowerCase()==='rect'){var b=t.getBBox();r.removeAttribute('transform');r.setAttribute('x',b.x-3);r.setAttribute('y',b.y-1);r.setAttribute('width',b.width+6);r.setAttribute('height',b.height+2);}})(ctx);}
+                  mounted: EVAL:function(ctx){(function band(ctx){var w=ctx.w,g=w.globals,el=ctx.el;el.querySelectorAll('.wpo-band').forEach(function(o){o.remove();});var idx=function(n){return g.seriesNames.indexOf(n);};var y0=(g.minYArr&&g.minYArr[0]!==undefined)?g.minYArr[0]:g.minY,y1=(g.maxYArr&&g.maxYArr[0]!==undefined)?g.maxYArr[0]:g.maxY;var px=function(x){return (x-g.minX)/(g.maxX-g.minX)*g.gridWidth;};var py=function(y){var v=g.gridHeight-(y-y0)/(y1-y0)*g.gridHeight;return Math.max(0,Math.min(g.gridHeight,v));};var gr=el.querySelector('.apexcharts-inner.apexcharts-graphical')||el.querySelector('.apexcharts-graphical');if(!gr)return;var clip=gr.querySelector('.apexcharts-grid');var fill=function(hn,ln,col,op){var hi=idx(hn),lo=idx(ln);if(hi<0||lo<0)return;var X=g.seriesX[hi]||[],H=g.series[hi]||[],L=g.series[lo]||[];if(X.length<2)return;var dx=X[1]-X[0],top=[],bot=[];for(var i=0;i<X.length;i++){if(H[i]==null||L[i]==null)continue;var a=px(X[i]),b=px(X[i]+dx);top.push(a+','+py(H[i]),b+','+py(H[i]));bot.unshift(b+','+py(L[i]),a+','+py(L[i]));}if(!top.length)return;var ns='http://www.w3.org/2000/svg',p=document.createElementNS(ns,'path');p.setAttribute('d','M'+top.concat(bot).join(' L')+' Z');p.setAttribute('class','wpo-band');p.setAttribute('fill',col);p.setAttribute('fill-opacity',op);p.setAttribute('stroke','none');gr.insertBefore(p,clip?clip.nextSibling:gr.firstChild);};fill('Hard max','Comfort max','#f0a030','0.20');fill('Comfort min','Hard min','#f0a030','0.20');fill('Comfort max','Comfort min','#1baf7a','0.18');})(ctx);(function nowLabel(ctx){var g=ctx.el.querySelector('.apexcharts-xaxis-annotations');if(!g)return;var line=g.querySelector('line');var t=g.querySelector('text.apexcharts-xaxis-annotation-label');if(!line||!t)return;var x=parseFloat(line.getAttribute('x1'));t.removeAttribute('transform');t.setAttribute('x',x+6);t.setAttribute('y',-6);t.setAttribute('text-anchor','start');var r=t.previousElementSibling;if(r&&r.tagName.toLowerCase()==='rect'){var b=t.getBBox();r.removeAttribute('transform');r.setAttribute('x',b.x-3);r.setAttribute('y',b.y-1);r.setAttribute('width',b.width+6);r.setAttribute('height',b.height+2);}})(ctx);}
+                  updated: EVAL:function(ctx){(function band(ctx){var w=ctx.w,g=w.globals,el=ctx.el;el.querySelectorAll('.wpo-band').forEach(function(o){o.remove();});var idx=function(n){return g.seriesNames.indexOf(n);};var y0=(g.minYArr&&g.minYArr[0]!==undefined)?g.minYArr[0]:g.minY,y1=(g.maxYArr&&g.maxYArr[0]!==undefined)?g.maxYArr[0]:g.maxY;var px=function(x){return (x-g.minX)/(g.maxX-g.minX)*g.gridWidth;};var py=function(y){var v=g.gridHeight-(y-y0)/(y1-y0)*g.gridHeight;return Math.max(0,Math.min(g.gridHeight,v));};var gr=el.querySelector('.apexcharts-inner.apexcharts-graphical')||el.querySelector('.apexcharts-graphical');if(!gr)return;var clip=gr.querySelector('.apexcharts-grid');var fill=function(hn,ln,col,op){var hi=idx(hn),lo=idx(ln);if(hi<0||lo<0)return;var X=g.seriesX[hi]||[],H=g.series[hi]||[],L=g.series[lo]||[];if(X.length<2)return;var dx=X[1]-X[0],top=[],bot=[];for(var i=0;i<X.length;i++){if(H[i]==null||L[i]==null)continue;var a=px(X[i]),b=px(X[i]+dx);top.push(a+','+py(H[i]),b+','+py(H[i]));bot.unshift(b+','+py(L[i]),a+','+py(L[i]));}if(!top.length)return;var ns='http://www.w3.org/2000/svg',p=document.createElementNS(ns,'path');p.setAttribute('d','M'+top.concat(bot).join(' L')+' Z');p.setAttribute('class','wpo-band');p.setAttribute('fill',col);p.setAttribute('fill-opacity',op);p.setAttribute('stroke','none');gr.insertBefore(p,clip?clip.nextSibling:gr.firstChild);};fill('Hard max','Comfort max','#f0a030','0.20');fill('Comfort min','Hard min','#f0a030','0.20');fill('Comfort max','Comfort min','#1baf7a','0.18');})(ctx);(function nowLabel(ctx){var g=ctx.el.querySelector('.apexcharts-xaxis-annotations');if(!g)return;var line=g.querySelector('line');var t=g.querySelector('text.apexcharts-xaxis-annotation-label');if(!line||!t)return;var x=parseFloat(line.getAttribute('x1'));t.removeAttribute('transform');t.setAttribute('x',x+6);t.setAttribute('y',-6);t.setAttribute('text-anchor','start');var r=t.previousElementSibling;if(r&&r.tagName.toLowerCase()==='rect'){var b=t.getBBox();r.removeAttribute('transform');r.setAttribute('x',b.x-3);r.setAttribute('y',b.y-1);r.setAttribute('width',b.width+6);r.setAttribute('height',b.height+2);}})(ctx);}
               legend:
                 show: false
                 position: top
@@ -772,6 +772,30 @@ views:
                 apex_config:
                   tickAmount: 4
             series:
+              - entity: sensor.wpo_plan_heat
+                name: Hard max
+                unit: °C
+                curve: stepline
+                color: "#d64545"
+                stroke_width: 1.5
+                data_generator: |
+                  return (entity.attributes.plan || []).filter(p => p.hmax != null).map(p => [new Date(p.start).getTime(), p.hmax]);
+                show:
+                  in_header: false
+                  legend_value: false
+                type: line
+              - entity: sensor.wpo_plan_heat
+                name: Hard min
+                unit: °C
+                curve: stepline
+                color: "#d64545"
+                stroke_width: 1.5
+                data_generator: |
+                  return (entity.attributes.plan || []).filter(p => p.hmin != null).map(p => [new Date(p.start).getTime(), p.hmin]);
+                show:
+                  in_header: false
+                  legend_value: false
+                type: line
               - entity: sensor.wpo_plan_heat
                 name: Comfort max
                 unit: °C
@@ -1188,12 +1212,14 @@ views:
           - type: entities
             title: Comfort
             entities:
-              - entity: number.wpo_day_min
-                name: Day minimum
-              - entity: number.wpo_night_min
-                name: Night minimum
-              - entity: number.wpo_max_temp
-                name: Maximum
+              - entity: number.wpo_target_temp
+                name: Target
+              - entity: number.wpo_soft_band
+                name: Free band around the target (±)
+              - entity: number.wpo_hard_band
+                name: Hard limits around the target (±)
+              - entity: number.wpo_night_reduction
+                name: Night reduction (lower side only)
               - entity: time.wpo_day_start
                 name: Day starts at
               - entity: time.wpo_night_start
@@ -1284,10 +1310,10 @@ views:
           - type: entities
             title: Planning
             entities:
-              - entity: number.wpo_margin
-                name: Safety margin above the minimum
               - entity: number.wpo_below_min_penalty
-                name: Penalty outside the band
+                name: Penalty slope at the hard limits
+              - entity: number.wpo_room_filter
+                name: Room filter (share of the reading per 15 min)
               - entity: select.wpo_step_min
                 name: Step size
               - entity: number.wpo_horizon_h

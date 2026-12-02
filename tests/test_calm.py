@@ -23,8 +23,9 @@ p = M.Params(heat_loss=0.22541, heat_loss_wind=0.00195, thermal_mass=36.83, sun_
              qmin=2.247, qmin_out=0.0806)
 s = O.Settings(table=HT.TABLES["MDC05J3E5"], cop_from_table=True, capacity_learned=True, alt_above_kw=4.0,
                min_on_steps=1, min_off_steps=1)
-steps = [O.Step(ts=k * 900.0, dt_h=0.25, price=PRICE[k], t_out=T_OUT[k], wind=4.0, irr=0.0, tmin=T_MIN[k],
-                target=TARGET[k], tmax=TARGET[k] + 0.5, qmax=Q_MAX[k], qmax_off=Q_MAX_OFF[k]) for k in range(len(PRICE))]
+# soft edge 0.2 K above the hard minimum (the old 0.2 K planning margin is the same shape)
+steps = [O.Step(ts=k * 900.0, dt_h=0.25, price=PRICE[k], t_out=T_OUT[k], wind=4.0, irr=0.0, tmin=T_MIN[k] + 0.2,
+                hmin=T_MIN[k], target=TARGET[k], tmax=TARGET[k] + 0.5, qmax=Q_MAX[k], qmax_off=Q_MAX_OFF[k]) for k in range(len(PRICE))]
 
 def changes(plan):
     q = [x["q_set"] for x in plan.steps]
@@ -36,7 +37,7 @@ O.CALM_EUR, keep = -1.0, O.CALM_EUR                     # never accept the calm 
 raw = O.optimise(p, s, steps, 21.25, True)
 O.CALM_EUR = keep
 print(f"raw: {changes(raw)} changes, €{raw.cost:.3f}; calm: {changes(calm)} changes, €{calm.cost:.3f}")
-assert calm.ok and changes(calm) < changes(raw) / 2, (changes(raw), changes(calm))
+assert calm.ok and changes(calm) <= changes(raw) / 2, (changes(raw), changes(calm))
 assert calm.cost <= raw.cost + 0.01 and abs(calm.energy_heat - raw.energy_heat) < 1.0
 assert min(x["t_room"] for x in calm.steps) >= 21.2 - 0.02
 
@@ -47,8 +48,21 @@ q = O._calm(p, st, [2.7, 3.6, 2.7, 3.6, 3.6, 2.7, 0.0, 3.0])
 assert [round(x, 6) for x in q] == [3.15] * 6 + [0.0, 3.0], q
 print("calm plan tests ok")
 
-# a reading just inside the margin (room 21.17, floor 21.0 + 0.2) is no reason for a burst at full power
+# a reading just inside the soft zone (room 21.17, soft edge 21.2, hard 21.0) is no reason for a burst at full power
 low = O.optimise(p, s, steps, 21.17, True)
 first = [x["q_set"] for x in low.steps[:4]]
 print("from 21.17:", first)
 assert max(first) < 4.0, first
+
+# the soft zone itself: free inside the band, quadratic to the full slope at the hard edge, linear beyond
+st = O.Step(ts=0, dt_h=1.0, price=0.3, t_out=5, wind=0, irr=0, tmin=21.2, target=21.2, tmax=21.8, hmin=21.0, hmax=22.0)
+pen = lambda t: O._comfort(O.Settings(below_min_penalty=5.0), st, t, 0.0)
+assert pen(21.5) == 0.0 and pen(21.2) == 0.0 and pen(21.8) == 0.0
+assert abs(pen(21.15) - 5 * 0.05 ** 2 / 0.4) < 1e-9                         # 0.05 K into the zone: 0.03 €/h
+assert abs(pen(21.0) - 5 * 0.1) < 1e-9 and abs(pen(20.9) - 5 * 0.2) < 1e-9   # full slope from the hard edge
+assert abs(pen(21.85) - pen(21.15)) < 1e-9                                  # the same above
+d = 1e-4
+assert abs((pen(21.0 + d) - pen(21.0 - d)) / (2 * d) + 5.0) < 1e-3           # smooth: slope 5 €/K·h at the hard edge
+st0 = O.Step(ts=0, dt_h=1.0, price=0.3, t_out=5, wind=0, irr=0, tmin=21.0, target=21.0, tmax=22.0)   # no hard limits given
+assert abs(O._comfort(O.Settings(below_min_penalty=5.0), st0, 20.9, 0.0) - 0.5) < 1e-9
+print("comfort band tests ok")

@@ -120,9 +120,11 @@ def weather_at(fc, ts: float, current: tuple) -> tuple[float, float, float]:
     return field(1), field(2), field(3)
 
 
-def band_at(local: datetime, settings: dict, periods: list[str]) -> tuple[float, float, float]:
-    """(min, reference, max) at this local time: the day or night minimum and the maximum.
-    The reference (used for the plain-thermostat comparison and the end of the plan) is the minimum."""
+def band_at(local: datetime, settings: dict, periods: list[str]) -> tuple[float, float, float, float, float]:
+    """(soft min, reference, soft max, hard min, hard max) at this local time. Free between the soft
+    edges; the hard edges are the limits. At night the lower side drops by the night reduction (the
+    free band widens downwards; the maximum stays). The reference (the plain-thermostat comparison
+    and the end of the plan) is the soft minimum."""
     starts = []
     for p in periods:
         t = settings.get(f"{p}_start")
@@ -137,9 +139,12 @@ def band_at(local: datetime, settings: dict, periods: list[str]) -> tuple[float,
         for s, name in starts:
             if m >= s:
                 p = name
-    lo = settings["night_min"] if p == "night" else settings["day_min"]
-    hi = max(settings["max_temp"], lo + 0.2)
-    return round(lo, 2), round(lo, 2), round(hi, 2)
+    tg = settings["target_temp"]
+    soft = max(0.0, settings["soft_band"])
+    hard = max(soft + 0.05, settings["hard_band"])
+    down = settings.get("night_reduction", 0.0) if p == "night" else 0.0
+    lo, hi = tg - down - soft, tg + soft
+    return round(lo, 2), round(lo, 2), round(hi, 2), round(tg - down - hard, 2), round(tg + hard, 2)
 
 
 def effective_price(v: float, s: dict) -> float:
@@ -187,9 +192,9 @@ def build_steps(now: datetime, s: dict, prices, fc, current: tuple, tz: tzinfo, 
         out, wind, irr = weather_at(fc, t + step_s / 2, current)
         if out is None:
             break
-        lo, tg, hi = band_at(datetime.fromtimestamp(t + step_s, tz), s, periods)
+        lo, tg, hi, hlo, hhi = band_at(datetime.fromtimestamp(t + step_s, tz), s, periods)
         steps.append(Step(ts=t, dt_h=step_s / 3600, price=effective_price(p, s), t_out=out,
-                          wind=wind or 0.0, irr=max(0.0, irr or 0.0), tmin=lo, target=tg, tmax=hi,
+                          wind=wind or 0.0, irr=max(0.0, irr or 0.0), tmin=lo, target=tg, tmax=hi, hmin=hlo, hmax=hhi,
                           price_est=known_end is not None and t >= known_end))
         t += step_s
     return steps

@@ -35,9 +35,14 @@ longer = inp.build_steps(now, s, prices, [], (5.2, 14.0, None), tz, const.PERIOD
 assert len(longer) > len(steps)                                  # no forecast: current values held, horizon not cut
 for hh in ["14:00", "17:00", "23:00", "03:00", "06:00", "09:00"]:
     st = next(x for x in steps if datetime.fromtimestamp(x.ts + x.dt_h * 3600, tz).strftime("%H:%M") == hh)
-    print(f"  band at {hh}: {st.tmin}/{st.target}/{st.tmax}")
+    print(f"  band at {hh}: {st.hmin}/{st.tmin}/{st.target}/{st.tmax}/{st.hmax}")
     night = hh in ("23:00", "03:00")      # the band at the END of each step: the step ending at 06:00 already has the day target
-    # day and night minimum, one maximum; the reference is the minimum
-    assert (st.tmin, st.target, st.tmax) == ((20.5, 20.5, 22.0) if night else (21.0, 21.0, 22.0)), (hh, st)
+    # target 21.5, free ±0.3, hard ±0.5; at night the lower side drops 0.5; the reference is the soft minimum
+    want = (20.5, 20.7, 20.7, 21.8, 22.0) if night else (21.0, 21.2, 21.2, 21.8, 22.0)
+    assert (st.hmin, st.tmin, st.target, st.tmax, st.hmax) == want, (hh, st)
+# the old day/night minimum and maximum convert into the same limits
+assert const.comfort_from_old({"day_min": 21.0, "night_min": 20.5, "max_temp": 22.0}) == \
+    {"target_temp": 21.5, "hard_band": 0.5, "soft_band": 0.3, "night_reduction": 0.5}
+assert const.comfort_from_old({"day_min": 21.0}) == {}
 p = model.Params(**{k.removeprefix("p_"): v for k, v in s.items() if k.startswith("p_")})
 t1 = _t.time(); plan = opt.optimise(p, opt.Settings(), steps, 20.4, True); print(f"plan ok={plan.ok} {_t.time()-t1:.2f}s cost €{plan.cost:.2f} baseline €{plan.baseline_cost:.2f} starts {plan.starts}")

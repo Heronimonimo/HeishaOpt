@@ -32,7 +32,7 @@ from .hp_tables_data import TABLES
 from .inputs import WIND_TO_KMH, build_steps, fill_irr_slow, parse_forecast, parse_prices
 from .model import FitResult, Params, fit_all, heat_at, smooth_irr
 from .model import qmin_at
-from .observer import BiasObserver
+from .observer import BiasObserver, RoomFilter
 from . import openmeteo, pricefc
 from .modelhist import ModelHistory
 from .optimizer import Plan, Settings, optimise, saving_per_k_day
@@ -113,6 +113,7 @@ class WpoCoordinator:
         self.target_reason = "not computed yet"
         self.target_info: dict = {}
         self.observer = BiasObserver()
+        self.room_filter = RoomFilter()               # the room temperature the plan starts from
         self.capacity: dict | None = None           # learned frequency-limit capacity, set by Apply fit
         self.reading_offset = ReadingOffset()       # heat pump reading − real outdoor, per alternative-sensor state
         self.alt = AltState()                       # actual alternative-sensor state (judged from the reading)
@@ -393,7 +394,7 @@ class WpoCoordinator:
 
     def opt_settings(self) -> Settings:
         s, step = self.settings, int(self.settings["step_min"])
-        return Settings(comfort_cost=s["comfort_cost"], below_min_penalty=s["below_min_penalty"], margin=s["margin"],
+        return Settings(below_min_penalty=s["below_min_penalty"],
                         terminal_below=s["terminal_below"], flow_min=s["flow_min"], flow_max=s["flow_max"],
                         min_on_steps=max(1, math.ceil(s["min_on"] / step)),
                         min_off_steps=max(1, math.ceil(s["min_off"] / step)),
@@ -497,6 +498,7 @@ class WpoCoordinator:
         except (TypeError, ValueError):
             pass
         self.observer.sample(now, heat, t_out_now)
+        self.room_filter.sample(now, heat, t_out_now)
         pump, t_o, t_i = _float(hass, src.get(SRC_PUMP)), _float(hass, src.get(SRC_OUTLET)), _float(hass, src.get(SRC_INLET))
         dfr = self._defrost()
         self.dt_offset.sample(now, pump, t_o, t_i, running, dfr)
@@ -671,7 +673,8 @@ class WpoCoordinator:
         why = None
         if now - self._test_since > float(s["test_max_min"]) * 60:
             why = "time limit reached"
-        elif room is not None and step and (room > (step.get("tmax") or 99) + 0.3 or room < (step.get("tmin") or -99) - 0.3):
+        elif room is not None and step and (room > (step.get("hmax") or (step.get("tmax") or 99) + 0.3)
+                                           or room < (step.get("hmin") or (step.get("tmin") or -99) - 0.3)):
             why = f"room {room:.2f} °C left its range"
         elif not running and now - self._test_since > 120:
             why = "compressor not running"
@@ -1114,7 +1117,9 @@ class WpoCoordinator:
         else:
             self.observer.reset()
         p.internal_gain += self.observer.bias_kw
-        plan = await hass.async_add_executor_job(optimise, p, s, steps, room, on0)
+        start = self.room_filter.update(p, _time.time(), room, st0.wind, st0.irr, float(self.settings["room_filter"]),
+                                        irr_slow=st0.irr_slow)
+        plan = await hass.async_add_executor_job(optimise, p, s, steps, start, on0)
         ts = self.target_settings()
         for st in plan.steps:
             st["water_target"] = planned_target(st, qmin_at(p, st["t_out"]), ts)

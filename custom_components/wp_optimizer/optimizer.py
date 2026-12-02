@@ -3,8 +3,9 @@
 State  : room temperature (grid) × compressor mode (on/off with run-length counter
          for minimum on/off times).
 Action : heat output per step: 0 or one of `levels` values between Q_min and Q_max.
-Cost   : price · P_el · dt  +  comfort penalty  +  start penalty
-         + steep penalty below (T_min + margin) or above T_max (soft, always solvable).
+Cost   : price · P_el · dt  +  comfort penalty  +  start penalty. Comfort: free inside the soft
+         band; between a soft and a hard edge the penalty grows quadratically to its full slope
+         (below_min_penalty) at the hard edge, and linearly beyond it (soft, always solvable).
 Pure Python; ~1 s for 144 steps.
 """
 from __future__ import annotations
@@ -44,9 +45,7 @@ def _calm(p: Params, steps: list, qs: list[float]) -> list[float]:
 
 @dataclass
 class Settings:
-    comfort_cost: float = 0.5        # €/K·day below target (linear)
-    below_min_penalty: float = 5.0   # €/K·h below T_min + margin, and above T_max
-    margin: float = 0.2              # K
+    below_min_penalty: float = 5.0   # €/K·h: the slope at and beyond the hard limits
     terminal_below: float = 0.0      # K below reference allowed at horizon end
     flow_min: float = 22.0
     flow_max: float = 40.0
@@ -75,6 +74,8 @@ class Step:
     tmin: float
     target: float
     tmax: float
+    hmin: float | None = None        # hard limits (None: the soft edge itself, no soft zone)
+    hmax: float | None = None
     irr_slow: float | None = None    # 3 h smoothed irradiance (None: steady state, = irr)
     qmax: float | None = None        # learned max output allowed in this step (with the alternative sensor if any)
     qmax_off: float | None = None    # learned max output without the alternative sensor
@@ -94,17 +95,22 @@ class Plan:
     comfort_kh_below: float = 0.0    # K·h below target
 
 
+def _soft(d: float, w: float) -> float:
+    """Penalty shape (in K) at d beyond a soft edge with a soft zone w wide: 0 inside, quadratic
+    through the zone (slope 0 → 1), then linear with slope 1. Smooth, so a reading a few hundredths
+    past the soft edge costs almost nothing and the correction is spread out instead of a burst."""
+    if d <= 0:
+        return 0.0
+    if w <= 1e-6:
+        return d
+    return d * d / (2 * w) if d <= w else d - w / 2
+
+
 def _comfort(s: Settings, st: Step, t: float, q: float) -> float:
-    dt = st.dt_h
-    below = max(0.0, st.target - t)
-    c = s.comfort_cost / 24.0 * below * dt
-    # below T_min + margin: the penalty builds up through the margin (quadratic) and has its full
-    # slope below T_min. A step function made a reading a few hundredths inside the margin (e.g. a
-    # room sensor back from a restart) worth a burst at full power.
-    d, m = max(0.0, st.tmin + s.margin - t), max(s.margin, 1e-6)
-    low = d * d / (2 * m) if d <= m else d - m / 2
-    c += s.below_min_penalty * (low + max(0.0, t - st.tmax)) * dt
-    return c + TIE_BREAK * q * dt
+    w_lo = max(0.0, st.tmin - st.hmin) if st.hmin is not None else 0.0
+    w_hi = max(0.0, st.hmax - st.tmax) if st.hmax is not None else 0.0
+    pen = _soft(st.tmin - t, w_lo) + _soft(t - st.tmax, w_hi)
+    return s.below_min_penalty * pen * st.dt_h + TIE_BREAK * q * st.dt_h
 
 
 def qmax_step(p: Params, s: Settings, st: Step) -> float:
@@ -170,7 +176,7 @@ def optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool) ->
     minimum on time are both exact."""
     if not steps:
         return Plan(message="no steps (prices or weather missing)")
-    lo = min(st.tmin for st in steps) - 1.5
+    lo = min(st.tmin if st.hmin is None else st.hmin for st in steps) - 1.5
     hi = max(st.tmax for st in steps) + 1.0
     lo, hi = min(lo, t0 - 0.5), max(hi, t0 + 0.5)
     G = int(math.ceil((hi - lo) / GRID_STEP)) + 1
@@ -304,6 +310,7 @@ def optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool) ->
         r = ridx(m2)
         plan.steps.append({
             "ts": st.ts, "t_room": round(t2, 2), "tmin": st.tmin, "target": st.target, "tmax": st.tmax,
+            "hmin": st.hmin, "hmax": st.hmax,
             "q": round(qe, 2), "q_set": round(q, 2), "flow": round(f, 1) if q > 0 else None,
             "mode": "off" if q <= 0 else ("low" if _is_low(p, s, st, q) else "normal"),
             "cop": round(qe / pel, 2) if q > 0 and pel > 0 else None, "start_ramp": q > 0 and r < R,

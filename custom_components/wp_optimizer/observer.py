@@ -73,3 +73,54 @@ class BiasObserver:
         self._t0, self._room0 = ts, room
         self._heat_kwh, self._out_sum, self._out_n = 0.0, 0.0, 0
         self._gap = False
+
+
+FILTER_STEP_H = 0.25                         # the filter gain is given per 15 minutes
+FILTER_MAX_GAP_H = 2.0                       # a longer gap (or none yet): start again from the reading
+
+
+@dataclass
+class RoomFilter:
+    """The room temperature the plan starts from: the heat stored in the house, not the air at this
+    moment. The reading moves faster than the stored heat (a fast living-room sensor near a fancoil:
+    ±0.05 K within the hour, a burst warms the air in 20-30 min), and some rooms report a change only
+    after 40 minutes, so a plan started from the raw reading chases noise. Between two plans the
+    estimate follows the house model with the heat actually delivered; then it moves `gain` of the
+    way to the reading per 15 minutes. Real changes are in the prediction, so they come through
+    without the lag of a moving average; gain 1 is the raw reading."""
+    value: float | None = None
+    raw: float | None = None
+    _ts: float | None = None
+    _heat_kwh: float = 0.0
+    _out_sum: float = 0.0
+    _out_n: int = 0
+    _last_sample: tuple | None = None
+    _gap: bool = False
+
+    def sample(self, ts: float, heat_kw: float | None, t_out: float | None) -> None:
+        if heat_kw is None:
+            self._gap = True
+        if self._last_sample and self._last_sample[1] is not None:
+            self._heat_kwh += self._last_sample[1] * max(0.0, ts - self._last_sample[0]) / 3600
+        self._last_sample = (ts, heat_kw)
+        if t_out is not None:
+            self._out_sum += t_out
+            self._out_n += 1
+
+    def update(self, p: Params, ts: float, room: float, wind: float, irr: float, gain: float,
+               irr_slow: float | None = None) -> float:
+        """The estimate at ts, given the reading `room` (p with the bias already in its internal gain)."""
+        self.raw = room
+        dt = None if self._ts is None else (ts - self._ts) / 3600
+        if gain >= 1.0 or self.value is None or dt is None or dt > FILTER_MAX_GAP_H or self._gap or not self._out_n:
+            self.value = room
+        elif dt > 0:
+            self.sample(ts, self._last_sample[1] if self._last_sample else None, None)
+            pred = room_step(p, self.value, self._heat_kwh / dt, self._out_sum / self._out_n, wind, irr, dt, irr_slow)
+            k = 1.0 - (1.0 - max(0.0, gain)) ** (dt / FILTER_STEP_H)
+            self.value = pred + k * (room - pred)
+        self._ts, self._heat_kwh, self._out_sum, self._out_n, self._gap = ts, 0.0, 0.0, 0, False
+        return self.value
+
+    def reset(self) -> None:
+        self.value, self._ts = None, None

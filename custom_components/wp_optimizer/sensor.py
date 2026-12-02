@@ -205,6 +205,15 @@ def _table_attrs(c) -> dict:
     return out
 
 
+def _comfort_attrs(c) -> dict:
+    st = _now_step(c) or {}
+    f = c.room_filter
+    return {"min": st.get("tmin"), "max": st.get("tmax"), "hard_min": st.get("hmin"), "hard_max": st.get("hmax"),
+            "target": c.settings.get("target_temp"),
+            "room_reading": None if f.raw is None else round(f.raw, 3),
+            "room_estimate": None if f.value is None else round(f.value, 3)}
+
+
 def _param_sensor(coord, k: str) -> WpoSensor:
     n = NUM_BY_KEY[f"p_{k}"]
     s = WpoSensor(
@@ -263,8 +272,7 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
         WpoSensor(c, "plan_status", "Plan status", lambda c: c.plan_message[:250], None, "mdi:information-outline",
                   state_class=None),
         WpoSensor(c, "comfort_target", "Comfort minimum now", lambda c: _now_step(c)["target"], "°C",
-                  "mdi:thermometer", lambda c: {"min": (_now_step(c) or {}).get("tmin"),
-                                                "max": (_now_step(c) or {}).get("tmax")}),
+                  "mdi:thermometer", _comfort_attrs),
         WpoSensor(c, "steering", "Steering", _control_state, None, "mdi:steering", _control_attrs, state_class=None),
         WpoSensor(c, "defrost_advice", "Defrost (advice)", _defrost_now, None, "mdi:snowflake-melt", _defrost_attrs,
                   state_class=None),

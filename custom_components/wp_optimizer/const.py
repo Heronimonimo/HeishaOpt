@@ -55,14 +55,16 @@ NUMBERS: list[Num] = [
     Num("horizon_h", "Max planning horizon (the plan also ends at the forecast)", 6, 48, 1, "h", 24, "mdi:timeline-clock"),
     Num("replan_min", "Replan interval", 5, 60, 5, "min", 15, "mdi:refresh"),
     Num("plan_stale_min", "Plan counts as stale after", 30, 360, 15, "min", 60, "mdi:clock-alert-outline"),
-    # comfort: a target per period, and one band around it (min = target − band/2, max = target + band/2)
-    Num("day_min", "Day minimum", 15, 24, 0.1, "°C", 21.0, "mdi:thermometer-low"),
-    Num("night_min", "Night minimum", 12, 24, 0.1, "°C", 20.5, "mdi:weather-night"),
-    Num("max_temp", "Maximum", 16, 26, 0.1, "°C", 22.0, "mdi:thermometer-high"),
-    # comfort cost
-    Num("comfort_cost", "Comfort cost below target (linear)", 0, 5, 0.05, "€/K·d", 0.5, "mdi:scale-balance"),
-    Num("below_min_penalty", "Penalty outside min/max", 0.5, 50, 0.5, "€/K·h", 5, "mdi:alert-octagon"),
-    Num("margin", "Planning margin above min", 0, 1, 0.05, "K", 0.2, "mdi:shield-outline"),
+    # comfort: a target with a free band (± soft_band) and hard limits (± hard_band) around it; at night
+    # the lower side drops by night_reduction (the free band widens downwards). Between the soft and the
+    # hard edge the penalty grows smoothly (quadratic) to its full slope at the hard edge.
+    Num("target_temp", "Comfort target", 15, 26, 0.1, "°C", 21.5, "mdi:thermometer"),
+    Num("night_reduction", "Night reduction (lower side)", 0, 5, 0.1, "K", 0.5, "mdi:weather-night"),
+    Num("soft_band", "Free band around the target (±)", 0, 3, 0.05, "K", 0.3, "mdi:arrow-expand-horizontal"),
+    Num("hard_band", "Hard limits around the target (±)", 0.1, 5, 0.05, "K", 0.5, "mdi:arrow-collapse-horizontal"),
+    Num("below_min_penalty", "Penalty slope at and beyond the hard limits", 0.5, 50, 0.5, "€/K·h", 5, "mdi:alert-octagon"),
+    Num("room_filter", "Room temperature filter (share of the reading per 15 min; 1 = raw)", 0.05, 1, 0.05, None, 0.25,
+        "mdi:filter-variant"),
     Num("terminal_below", "End of horizon allowed below target", 0, 2, 0.1, "K", 0.0, "mdi:flag-checkered"),
     # heat pump limits
     Num("flow_min", "Min flow temperature", 15, 40, 0.5, "°C", 22, "mdi:thermometer-water"),
@@ -121,7 +123,7 @@ NUM_BY_KEY = {n.key: n for n in NUMBERS}
 # Expert settings: hidden by default (Settings → Entities shows them; they still work and are restored).
 # Learned model parameters (p_*) are hidden too: the fit sets them.
 NO_REPLAN = {"test_mode", "test_target", "test_max_min"}   # changing these does not need a new plan
-EXPERT = {"test_target", "test_max_min", "test_mode", "comfort_cost", "horizon_h", "replan_min", "plan_stale_min", "below_min_penalty", "margin", "terminal_below", "flow_min",
+EXPERT = {"test_target", "test_max_min", "test_mode", "room_filter", "horizon_h", "replan_min", "plan_stale_min", "below_min_penalty", "terminal_below", "flow_min",
           "min_on", "min_off", "start_penalty", "levels", "start_ramp_min", "start_boost", "soft_below", "step_down",
           "soft_freq", "minload_margin", "target_low", "bias_gain", "bias_max", "bias_window_min", "fit_days",
           "fit_max_rmse", "step_min", "hp_model", "cop_source", "heat_source", "lowload"}
@@ -136,6 +138,21 @@ FITTED_KEYS = ["heat_loss", "heat_loss_wind", "thermal_mass", "sun_gain", "sun_g
 FIT_UNITS = {k: NUM_BY_KEY[f"p_{k}"].unit for k in FITTED_KEYS}
 
 PERIODS = ["night", "day"]
+# settings replaced in v0.24.0 (comfort band): their last values convert once into the new ones
+OLD_COMFORT = ("day_min", "night_min", "max_temp", "comfort_cost", "margin")
+
+
+def comfort_from_old(old: dict) -> dict:
+    """New comfort settings from the old day/night minimum and maximum: the old band becomes the
+    hard limits, with the free band 0.2 K inside them (21.0-22.0 → target 21.5, ±0.3 free, ±0.5 hard)."""
+    day, night, top = old.get("day_min"), old.get("night_min"), old.get("max_temp")
+    if day is None or top is None or top <= day:
+        return {}
+    hard = (top - day) / 2
+    out = {"target_temp": round(day + hard, 2), "hard_band": round(hard, 2), "soft_band": round(max(0.05, hard - 0.2), 2)}
+    if night is not None:
+        out["night_reduction"] = round(max(0.0, day - night), 2)
+    return out
 TIMES = {  # key: (name, default "HH:MM")
     "night_start": ("Night start", "22:00"),
     "day_start": ("Day start", "06:00"),
