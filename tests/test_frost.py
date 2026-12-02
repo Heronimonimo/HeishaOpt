@@ -74,3 +74,12 @@ print(f"  pipe model at 4 kW: {r_edge:.2f}/h at -5 °C, {r_cold:.2f}/h at -10 °
 assert r_cold > 0 and r_edge > 0 and F.rate_per_h(pm, 12.0, 4.0) == 0.0
 assert F._drift_at(pm, -10.0) == F._drift_at(pm, -5.0) == 2.2
 print("cold extrapolation ok")
+
+# recorded intervals carry the mean humidity and compressor Hz before the defrost (research on the defrost model)
+r = F.IntervalRecorder()
+for k in range(0, 3600, 30):
+    r.sample(float(k), True, False, False, -6 - k / 3600, 1.0, 3.0, 90.0, 35.0)
+r.sample(3630.0, True, True, False, -8, 1.0, 3.0, 90.0, 35.0)
+assert r.intervals[-1]["rh"] == 90.0 and r.intervals[-1]["hz"] == 35.0 and r.intervals[-1]["by_defrost"]
+r.sample(4000.0, True, False, False, -6, 1.0, 3.0)       # older callers: no humidity / Hz
+print("interval inputs ok")

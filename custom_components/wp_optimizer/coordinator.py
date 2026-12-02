@@ -530,7 +530,9 @@ class WpoCoordinator:
         q_live = total if total is not None else heat
         pipe = _float(hass, src.get(SRC_PIPE))
         t_frost = t_out_now if t_out_now is not None else _float(hass, src.get(SRC_OUTDOOR))   # the defrost rule follows the real temperature
-        self.frost.sample(now, running, dfr, self.dhw_now, pipe, t_frost, q_live)
+        rh_live = self._humidity_now()
+        self.frost.sample(now, running, dfr, self.dhw_now, pipe, t_frost, q_live, rh_live, freq if running else None)
+        self.mhist.sample_hp(now, (freq or 0.0) if running else 0.0, pipe, bool(dfr))
         since_def = (now - self._defrost_end) / 60 if self._defrost_end else None
         self.next_defrost_min = minutes_to_next(self.frost_model, pipe, t_frost, q_live if running else None,
                                                 since_def)
@@ -543,7 +545,7 @@ class WpoCoordinator:
         # expected against actual defrosts (accuracy of the defrost model)
         if dfr_now and not self._was_defrost:
             self.defrost_ledger.actual(now)
-        rh_now = self._humidity_now()
+        rh_now = rh_live
         if running and not dfr_now and not self.dhw_now and q_live is not None and q_live > 0.3 \
                 and t_frost is not None and self.defrost_model and self._ledger_ts is not None:
             self.defrost_ledger.expected(now, defrost_rate(self.defrost_model, t_frost, q_live, rh_now), now - self._ledger_ts)
@@ -910,7 +912,8 @@ class WpoCoordinator:
         """5-minute row for model research (own storage, written at most hourly; flushed on shutdown)."""
         src, hass = self.sources, self.hass
         if self.mhist.close(_time.time(), _float(hass, src.get(SRC_ROOM)), _float(hass, src.get(SRC_OUTDOOR)),
-                            _float(hass, src.get(SRC_WIND)), _float(hass, src.get(SRC_IRR))) is not None:
+                            _float(hass, src.get(SRC_WIND)), _float(hass, src.get(SRC_IRR)),
+                            self._humidity_now()) is not None:
             self._hist_store.async_delay_save(self.mhist.to_dict, 3600)
 
     async def async_load(self) -> None:

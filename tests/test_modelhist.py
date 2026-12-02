@@ -25,4 +25,16 @@ old.close(t + 2400, 21.0, 4.0, 0.0, 0.0)
 assert all(r[0] >= t - MH.KEEP_DAYS * 86400 for r in old.rows)
 back = MH.ModelHistory.from_dict(old.to_dict())
 assert back.rows == old.rows and len(back.rows) == len(old.rows) > 0
+# heat-pump fields (0.25): humidity, Hz mean (0 when off), pipe mean, defrost share and starts
+h2 = MH.ModelHistory()
+h2.sample(t, 3.0, 0.8, False); h2.sample_hp(t, 30.0, -6.0, False)
+h2.sample_hp(t + 120, 40.0, -7.0, True)                 # a defrost starts after 2 min, lasts the rest
+row = h2.close(t + 300, 21.0, 2.0, 10.0, 0.0, 91.0)
+assert len(row) == len(MH.FIELDS) and row[8] == 91.0, row
+assert abs(row[9] - (30 * 120 + 40 * 180) / 300) < 0.1 and abs(row[11] - 0.6) < 0.01 and row[12] == 1, row
+row = h2.close(t + 600, 21.0, 2.0, 10.0, 0.0)            # still in defrost: no new start; humidity unknown
+assert row[12] == 0 and row[11] == 1.0 and row[8] is None, row
+# older 8-field rows are kept and padded
+mixed = MH.ModelHistory.from_dict({"rows": [[int(t), 21, 1, 0, 0, 1, 0.3, 0]] + h2.rows})
+assert len(mixed.rows) == 3 and mixed.rows[0][8:] == [None] * 5
 print("ok")

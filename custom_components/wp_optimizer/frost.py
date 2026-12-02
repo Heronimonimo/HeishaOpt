@@ -36,7 +36,7 @@ class IntervalRecorder:
     skip_min: float = 5.0                      # ignore the first minutes after a start / defrost
 
     def sample(self, ts: float, running: bool, defrost: bool, dhw: bool, pipe: float | None,
-               t_out: float | None, q: float | None) -> None:
+               t_out: float | None, q: float | None, rh: float | None = None, hz: float | None = None) -> None:
         active = running and not defrost and not dhw
         if self._cur is not None and (not active or ts - self._cur["last"] > 900):
             self._close(defrost and running)
@@ -44,7 +44,7 @@ class IntervalRecorder:
             return
         if self._cur is None:
             self._cur = {"t0": ts, "last": ts, "n": 0, "st": 0.0, "sy": 0.0, "stt": 0.0, "sty": 0.0,
-                         "so": 0.0, "sq": 0.0}
+                         "so": 0.0, "sq": 0.0, "srh": 0.0, "nrh": 0, "shz": 0.0, "nhz": 0}
         c = self._cur
         c["last"] = ts
         t = (ts - c["t0"]) / 3600
@@ -54,6 +54,10 @@ class IntervalRecorder:
         c["n"] += 1
         c["st"] += t; c["sy"] += y; c["stt"] += t * t; c["sty"] += t * y
         c["so"] += t_out; c["sq"] += q or 0.0
+        if rh is not None:
+            c["srh"] += rh; c["nrh"] += 1
+        if hz is not None:
+            c["shz"] += hz; c["nhz"] += 1
 
     def _close(self, by_defrost: bool) -> None:
         c, self._cur = self._cur, None
@@ -68,7 +72,10 @@ class IntervalRecorder:
         icpt = (c["sy"] - slope * c["st"]) / n
         self.intervals = (self.intervals + [{
             "ts": c["t0"], "dur_h": round(dur_h, 3), "t_out": round(c["so"] / n, 2), "q": round(c["sq"] / n, 3),
-            "y0": round(icpt + slope * self.skip_min / 60, 3), "drift": round(slope, 3), "by_defrost": by_defrost}])[-2000:]
+            "y0": round(icpt + slope * self.skip_min / 60, 3), "drift": round(slope, 3), "by_defrost": by_defrost,
+            # inputs known before the defrost, for research on the defrost model (absent in older records)
+            "rh": round(c["srh"] / c["nrh"], 1) if c.get("nrh") else None,
+            "hz": round(c["shz"] / c["nhz"], 1) if c.get("nhz") else None}])[-2000:]
 
     def to_dict(self) -> dict:
         return {"intervals": self.intervals}

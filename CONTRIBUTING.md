@@ -16,6 +16,8 @@ Every change that a user could notice gets a line in `CHANGELOG.md` under **[Unr
 ## Releases
 
 1. On `dev`: move the *[Unreleased]* block to a new version heading `## [X.Y.Z] - YYYY-MM-DD`, set `version` in `custom_components/wp_optimizer/manifest.json`, update the compare links at the bottom of the changelog, run all tests (`for f in tests/test_*.py; do python3 $f; done`).
+1. **Update the README** to match the release: features, settings, sources and sensors that were added, changed or removed.
+1. **Check the dashboard** (`dashboards/wp_optimizer_dashboard.yaml`) against the version: every chart, series and entity it references exists, and new plan fields or sensors are shown; renamed or removed settings are updated in the settings cards. Note in the release notes when users need to re-paste the dashboard.
 2. Merge `dev` into `main` (fast-forward), tag `vX.Y.Z`, push both branches and the tag.
 3. Publish the GitHub release with the version's changelog block as its notes.
 

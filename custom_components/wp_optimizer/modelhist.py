@@ -1,11 +1,15 @@
 """Compact 5-minute history for model research, kept apart from the recorder (which may keep only days).
 
 Each row: [ts, room °C, outdoor °C, wind km/h, irradiance W/m², heat into the house kW (5-min mean),
-electricity kW (5-min mean), DHW share 0..1]. About 10 KB a day; the last KEEP_DAYS are kept."""
+electricity kW (5-min mean), DHW share 0..1, outdoor relative humidity %, compressor Hz (5-min mean, 0 when off),
+outdoor pipe °C (5-min mean), defrost share 0..1, defrost starts]. About 15 KB a day; the last KEEP_DAYS are kept.
+The last five fields (added in 0.25) are None in older rows; they let the defrost model be studied over a
+whole winter instead of the recorder's ~10 days."""
 from __future__ import annotations
 
 KEEP_DAYS = 180
-FIELDS = ["ts", "room", "out", "wind", "irr", "heat", "elec", "dhw"]
+FIELDS = ["ts", "room", "out", "wind", "irr", "heat", "elec", "dhw", "rh", "hz", "pipe", "dfr", "dfr_n"]
+OLD_LEN = 8                    # rows before 0.25
 MAX_GAP_S = 600          # a longer gap between samples is not integrated (HA was down)
 
 
@@ -39,6 +43,8 @@ class ModelHistory:
     def __init__(self, rows: list | None = None) -> None:
         self.rows: list[list] = rows or []
         self._heat, self._elec, self._dhw = _Mean(), _Mean(), _Mean()
+        self._hz, self._pipe, self._dfr = _Mean(), _Mean(), _Mean()
+        self._dfr_n, self._was_dfr = 0, False
 
     def sample(self, now: float, heat: float | None, elec: float | None, dhw: bool) -> None:
         """Called with every live update (heat: into the house, 0 during hot water)."""
@@ -46,12 +52,24 @@ class ModelHistory:
         self._elec.add(now, elec)
         self._dhw.add(now, 1.0 if dhw else 0.0)
 
+    def sample_hp(self, now: float, hz: float | None, pipe: float | None, defrost: bool) -> None:
+        """Heat-pump state with every live update: compressor Hz (0 when off), outdoor pipe, defrost."""
+        self._hz.add(now, hz)
+        self._pipe.add(now, pipe)
+        self._dfr.add(now, 1.0 if defrost else 0.0)
+        if defrost and not self._was_dfr:
+            self._dfr_n += 1
+        self._was_dfr = defrost
+
     def close(self, now: float, room: float | None, out: float | None, wind: float | None,
-              irr: float | None) -> list | None:
+              irr: float | None, rh: float | None = None) -> list | None:
         """End of a 5-minute slot: append a row (None where unknown) and drop rows older than KEEP_DAYS."""
         cover = 150.0                                  # at least half the slot sampled
         row = [int(now), _r(room, 3), _r(out, 2), _r(wind, 1), _r(irr, 0), _r(self._heat.take(now, cover), 3),
-               _r(self._elec.take(now, cover), 3), _r(self._dhw.take(now, cover), 2)]
+               _r(self._elec.take(now, cover), 3), _r(self._dhw.take(now, cover), 2),
+               _r(rh, 0), _r(self._hz.take(now, cover), 1), _r(self._pipe.take(now, cover), 2),
+               _r(self._dfr.take(now, cover), 2), self._dfr_n]
+        self._dfr_n = 0
         if room is None and row[5] is None:
             return None
         self.rows.append(row)
@@ -69,4 +87,8 @@ class ModelHistory:
     @classmethod
     def from_dict(cls, data: dict | None) -> "ModelHistory":
         rows = (data or {}).get("rows") or []
-        return cls([list(r) for r in rows if isinstance(r, list) and len(r) == len(FIELDS)])
+        out = []
+        for r in rows:
+            if isinstance(r, list) and len(r) in (OLD_LEN, len(FIELDS)):
+                out.append(list(r) + [None] * (len(FIELDS) - len(r)))     # older rows: the new fields unknown
+        return cls(out)
