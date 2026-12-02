@@ -17,6 +17,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Added
 
+- **More price sources:** ENTSO-e (`prices_today`/`prices_tomorrow`), GE-Spot (`today_interval_prices`/`tomorrow_interval_prices`), EPEX Spot (`data`, already worked) and Energi Data Service (`raw_today`/`raw_tomorrow` with `hour`), as in the Tessera electricity price plugin. They are found automatically. A slot in more than one list counts once, and the last slot of a 15-minute list now ends after 15 minutes instead of an hour. Energi Data Service's Carnot forecast is not read as a price.
 - New optional source **Outdoor relative humidity** (history and now). Found automatically with a KNMI or Buienradar integration (an enabled sensor is preferred over a disabled one); without it the weather entity's humidity is used live.
 - The Open-Meteo forecast includes relative humidity; plan steps carry `rh`.
 - Dashboard: a **Humidity** chart (measured and forecast) below the wind chart.

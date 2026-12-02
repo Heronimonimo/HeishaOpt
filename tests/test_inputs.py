@@ -16,6 +16,27 @@ raw = lambda d: [{"start": (mid + timedelta(days=d, minutes=15 * i)).isoformat()
 prices = inp.parse_prices({"raw_today": raw(0), "raw_tomorrow": raw(1)}, tz, now)
 print("prices", len(prices), "first", prices[0][2], "€/kWh")
 plain = inp.parse_prices({"today": [0.2] * 24, "tomorrow": [0.3] * 96}, tz, now)
+# ---- the other price integrations (layouts as in their source code; same layouts as the Tessera price plugin)
+hrs = lambda d, n=24: [mid + timedelta(days=d, hours=i) for i in range(n)]
+q15 = lambda d: [mid + timedelta(days=d, minutes=15 * i) for i in range(96)]
+entsoe = {"prices_today": [{"time": str(t), "price": 0.20} for t in hrs(0)],
+          "prices_tomorrow": [{"time": str(t), "price": 0.25} for t in hrs(1)],
+          "prices": [{"time": str(t), "price": 0.20 if t < mid + timedelta(days=1) else 0.25} for t in hrs(0) + hrs(1)]}
+pe = inp.parse_prices(entsoe, tz, now)
+assert len(pe) == 48 and pe[0][0] == mid.timestamp() and pe[-1][1] - pe[-1][0] == 3600 and pe[30][2] == 0.25, pe[:2]
+gespot = {"today_interval_prices": [{"time": t, "value": 0.1 + i / 1000} for i, t in enumerate(q15(0))],
+          "tomorrow_interval_prices": [{"time": t, "value": 0.3} for t in q15(1)]}
+pg = inp.parse_prices(gespot, tz, now)                 # datetime objects, 15-min slots
+assert len(pg) == 192 and pg[-1][1] - pg[-1][0] == 900 and abs(pg[1][2] - 0.101) < 1e-9, pg[-1]
+eds = {"raw_today": [{"hour": t, "price": 1.5} for t in hrs(0)], "raw_tomorrow": [{"hour": t, "price": 1.7} for t in hrs(1)],
+       "forecast": [{"hour": t, "price": 9.9} for t in hrs(2)], "today_mean": 1.5}
+pd = inp.parse_prices(eds, tz, now)                    # Carnot's forecast is not a price
+assert len(pd) == 48 and max(v for *_, v in pd) == 1.7, len(pd)
+epex = {"data": [{"start_time": t.isoformat(), "end_time": (t + timedelta(minutes=15)).isoformat(), "price_per_kwh": 0.12}
+                 for t in q15(-1) + q15(0) + q15(1)]}
+px = inp.parse_prices(epex, tz, now)                   # yesterday, today and tomorrow in one list
+assert len(px) == 288 and px[0][0] == (mid - timedelta(days=1)).timestamp()
+print("price sources ok: ENTSO-e", len(pe), "GE-Spot", len(pg), "Energi Data Service", len(pd), "EPEX", len(px))
 print("plain lists", len(plain), "slot today", plain[1][0] - plain[0][0], "tomorrow", plain[-1][1] - plain[-1][0])
 fc_items = [{"datetime": (now.replace(minute=0) + timedelta(hours=h + 1)).astimezone(timezone.utc).isoformat(),
              "temperature": 5 - h * 0.1, "wind_speed": 4, "solar_irradiance": 50} for h in range(24)]

@@ -5,7 +5,7 @@ Heat pump: the HeishaMon integration (kamaradclimber/heishamon-homeassistant, pl
 either the new `sensor.panasonic_heat_pump_main_main_outlet_temp` style or the older
 name-based `sensor.aquarea_outlet_temperature` style, so both are matched.
 Weather: a `weather` entity from the KNMI integration (platform `knmi`), else any.
-Price: a sensor with a price list in its attributes (Nord Pool `raw_today` or `today`).
+Price: a sensor with a price list in its attributes (Nord Pool, ENTSO-e, GE-Spot, EPEX Spot, Energi Data Service, or `today`).
 Room: an existing average indoor temperature if there is an obvious one.
 """
 from __future__ import annotations
@@ -99,9 +99,11 @@ def find_knmi_sensor(ents: list[Ent], pattern: str, platforms: tuple = ("knmi",)
 def find_price(ents: list[Ent]) -> str | None:
     def has_list(e: Ent) -> bool:
         a = e.attributes or {}
-        return any(isinstance(a.get(k), list) and a.get(k) for k in ("raw_today", "today", "prices", "forecast"))
+        return any(isinstance(a.get(k), list) and a.get(k) for k in ("raw_today", "today", "prices", "forecast", "prices_today",
+                                                                      "today_interval_prices", "data"))
     cands = [e for e in ents if e.entity_id.startswith("sensor.") and not e.disabled and has_list(e)]
-    pref = [e for e in cands if e.platform in ("nordpool", "entsoe", "tibber", "frank_energie", "zonneplan_one")]
+    pref = [e for e in cands if e.platform in ("nordpool", "entsoe", "ge_spot", "epex_spot", "energidataservice", "tibber",
+                                               "frank_energie", "zonneplan_one")]
     pick = (pref or cands)
     return pick[0].entity_id if pick else None
 

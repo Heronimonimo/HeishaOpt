@@ -32,7 +32,7 @@ On the cloudy day there is nothing to store, so it heats more evenly. The sunny 
 2. Go to Settings → Devices & services → Add integration → "Heat pump optimiser". The sources are found automatically, and the form shows what was found:
    - **Heat pump:** every HeishaMon (`aquarea` platform) sensor. Both the older `sensor.aquarea_*` IDs and the newer `sensor.panasonic_heat_pump_main_*` IDs work.
    - **Weather:** the KNMI weather entity, plus the KNMI temperature, wind and irradiance sensors, and an outdoor humidity sensor (KNMI or Buienradar; an enabled sensor wins over a disabled one).
-   - **Price:** a price sensor that carries a price list (Nord Pool).
+   - **Price:** a price sensor that carries a price list (Nord Pool, ENTSO-e, GE-Spot, EPEX Spot or Energi Data Service).
    - **Room:** an average indoor temperature, if there's an obvious one.
 
    **S0 meters (electricity only):** *power consumption* can be a HeishaMon S0 pulse counter on a real kWh meter, either its power (W) or its kWh total. Heat output stays the HeishaMon sensor or the net-heat meter. That is far more precise than the heat pump's own estimate, which comes in steps of about 200 W.
@@ -45,7 +45,7 @@ On the cloudy day there is nothing to store, so it heats more evenly. The sunny 
    - **Wind / irradiance (history):** optional.
    - **Outdoor relative humidity (history and now):** optional, for the COP (see *Humidity and defrosts* below). Without it, the weather entity's humidity is used live; for the fit the hours then have no humidity.
    - **Weather:** a weather entity with an hourly forecast (e.g. KNMI).
-   - **Price:** a sensor with today/tomorrow prices in its attributes (Nord Pool HACS `raw_today`/`raw_tomorrow`, or plain `today`/`tomorrow` lists).
+   - **Price:** a sensor with today/tomorrow prices in its attributes: **Nord Pool** (HACS `nordpool`), **ENTSO-e** (`entsoe`), **GE-Spot** (`ge_spot`, its price sensor per kWh), **EPEX Spot** (HACS `epex_spot`), **Energi Data Service** (HACS `energidataservice`), or plain `today`/`tomorrow` lists. 15-minute and hourly prices both work; €/MWh is converted. Energi Data Service's Carnot forecast is not used as a price.
    - **HeishaMon:** heat output, power consumption and DHW output for space heating (W or kW), and the outlet temperature.
    - **Heat pump's own outdoor reading and the alternative outdoor sensor switch** (optional, auto-found in HeishaMon): for the compressor's frequency limit and the advice when to switch to the alternative sensor.
 3. Install **apexcharts-card** (HACS → Frontend).

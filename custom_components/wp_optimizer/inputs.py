@@ -36,23 +36,38 @@ def _num(v) -> float | None:
 def parse_prices(attrs: dict, tz: tzinfo, now: datetime) -> list[tuple[float, float, float]]:
     """Price intervals (start, end, value) from common price-sensor attribute layouts:
     - Nord Pool (HACS): raw_today / raw_tomorrow = [{start, end, value}]
-    - generic: prices / forecast / data = [{start|start_time|from, end|end_time|till, value|price}]
+    - ENTSO-e: prices_today / prices_tomorrow (and prices) = [{time, price}]
+    - GE-Spot: today_interval_prices / tomorrow_interval_prices = [{time (datetime), value}]
+    - EPEX Spot: data = [{start_time, end_time, price_per_kwh}] (yesterday, today and tomorrow)
+    - Energi Data Service: raw_today / raw_tomorrow = [{hour (datetime), price}]; its `forecast` (Carnot's
+      price forecast, [{hour, price}]) is not a published price and is left out here
+    - generic: prices / forecast / data = [{start|start_time|from|time, end|end_time|till, value|price}]
     - plain lists today / tomorrow = [v, v, ...] from local midnight (24, 96, 23/25, 92/100 values)
-    Values in €/MWh are converted to €/kWh."""
+    A slot that appears in more than one list counts once. A missing end is the next start (the last one:
+    the list's usual slot length). Values in €/MWh are converted to €/kWh."""
     out: list[tuple[float, float, float]] = []
 
-    def take_dicts(items):
+    def take_dicts(items, forecast: bool = False):
         for it in items or []:
             if not isinstance(it, dict):
                 continue
-            s = _ts(it.get("start", it.get("start_time", it.get("from"))))
+            if forecast and "hour" in it and not any(k in it for k in ("start", "start_time", "from", "time")):
+                continue                               # Energi Data Service: Carnot's forecast, not a price
+            s = _ts(it.get("start", it.get("start_time", it.get("from", it.get("time", it.get("hour"))))))
             e = _ts(it.get("end", it.get("end_time", it.get("till"))))
             v = _num(it.get("value", it.get("price", it.get("price_per_kwh"))))
             if s is not None and v is not None:
                 out.append((s, e, v))
 
-    for key in ("raw_today", "raw_tomorrow", "prices", "forecast", "data"):
-        take_dicts(attrs.get(key))
+    for key in ("raw_today", "raw_tomorrow", "prices_today", "prices_tomorrow", "today_interval_prices",
+                "tomorrow_interval_prices", "prices", "forecast", "data"):
+        take_dicts(attrs.get(key), forecast=key == "forecast")
+    seen, uniq = set(), []
+    for s, e, v in out:                                # ENTSO-e: per-day lists and a combined one
+        if s not in seen:
+            seen.add(s)
+            uniq.append((s, e, v))
+    out = uniq
     if not out:
         midnight = datetime.combine(now.astimezone(tz).date(), time(0), tz)
         for key, day in (("today", 0), ("tomorrow", 1)):
@@ -65,11 +80,13 @@ def parse_prices(attrs: dict, tz: tzinfo, now: datetime) -> list[tuple[float, fl
             for i, v in enumerate(vals):
                 out.append((start + i * slot, start + (i + 1) * slot, v))
     out.sort()
-    # fill missing ends with next start (or +1 h)
+    # fill missing ends with the next start; the last one with the usual slot length (15 min or 1 h)
+    steps = sorted(b[0] - a[0] for a, b in zip(out, out[1:]) if b[0] > a[0])
+    slot = steps[len(steps) // 2] if steps else 3600.0
     fixed = []
     for i, (s, e, v) in enumerate(out):
         if e is None:
-            e = out[i + 1][0] if i + 1 < len(out) else s + 3600
+            e = out[i + 1][0] if i + 1 < len(out) else s + slot
         fixed.append((s, e, v))
     vals = sorted(abs(v) for _, _, v in fixed)
     if vals and vals[len(vals) // 2] > 5:          # €/MWh
