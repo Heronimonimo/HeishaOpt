@@ -3,14 +3,31 @@
 During a defrost the cycle runs in reverse and takes heat from the water circuit. The integration
 no longer counts defrosts or prices them in the plan: below the frost line their cost and the latent
 heat humid air gives the evaporator cancel (measured over three winters), above it there are hardly
-any. What remains: the net heat (negative while defrosting), and the defrost hours, which the COP fit
-and the start-up profile leave out.
+any. What remains: the net heat (negative while defrosting), the defrost hours, which the COP fit
+and the start-up profile leave out, and the service manual's deice rule.
+
+Deice rule (WH-MDC05/07/09J3E5 service manual, 15.2.2 "Deice judging condition", read from the graph):
+a defrost starts when the heat pump has been heating for more than 35 minutes and the outdoor pipe
+temperature has been below this line for 3 minutes:
+
+    line(T_out) = clamp(−10 + 0.8 · T_out, −26, −6)      (−26 below −20 °C, −6 above +5 °C)
+
+The heat pump judges it at its own outdoor reading. With the alternative outdoor sensor that reading is
+lowered (about 4–5 K), so the heat pump's own defrost comes late and the coil ices up; the coordinator
+evaluates the rule at the real outdoor temperature and, with *Steer defrosts*, forces the defrost.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass
 
 CP = 4.186 / 60.0          # kW per (L/min · K)
+DEICE_HEAT_MIN = 35.0      # minutes of heating before a defrost may start (manual)
+DEICE_BELOW_MIN = 3.0      # minutes the outdoor pipe must stay below the line (manual)
+
+
+def deice_line(t_out: float) -> float:
+    """Manual defrost line: outdoor pipe below this (for 3 min, after 35 min heating) → defrost."""
+    return max(-26.0, min(-6.0, -10.0 + 0.8 * t_out))
 
 
 def net_heat_kw(pump_lpm: float | None, outlet: float | None, inlet: float | None,
@@ -46,10 +63,6 @@ class DeltaTOffset:
 
 
 # ---------------------------------------------------------------- defrost state and hours
-def is_defrost_state(state) -> bool:
-    return str(state).lower() not in ("off", "inactive", "false", "0", "unknown", "unavailable", "none", "")
-
-
 def _mostly_running(r: dict, f_run: float = 10.0) -> bool:
     """The compressor ran (most of) the hour. Not "all hour": a defrost stops it twice."""
     f = r.get("f")

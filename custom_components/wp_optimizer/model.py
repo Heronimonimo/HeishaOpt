@@ -23,6 +23,8 @@ from dataclasses import asdict, dataclass, field
 import functools
 import math
 
+from . import hp_tables
+
 
 # ----------------------------------------------------------------- linear algebra
 def _solve_normal(X: list[list[float]], y: list[float]):
@@ -293,7 +295,7 @@ def fit_all(rows: list[dict], defaults: Params, rows5: list[dict] | None = None,
     if qm:
         res.min_freq, res.qmin_hours, res.qmin_points = qm["min_freq"], qm["hours"], qm["points"]
         if "qmin" in qm:
-            qm = _qmin_consistent(qm, p, res.cop_table, msgs)
+            qm = _qmin_consistent(qm, res.cop_table, msgs)
             res.params.update({k: qm[k] for k in ("qmin", "qmin_out") if k in qm})
             res.stderr.update(qm.get("stderr", {}))
         else:
@@ -394,8 +396,8 @@ def _fit_house(rows: list[dict], p: Params, res: FitResult, msgs: list[str]) -> 
 
 
 def _cop_row(r: dict, defrost_hours: set | None) -> bool:
-    """An hour for the COP fit: real heating, no hot water, no defrost (the defrost model covers
-    those hours), no backup heater, and a plausible COP."""
+    """An hour for the COP fit: real heating, no hot water, no defrost (its reversed run and the stops
+    around it distort heat / electricity), no backup heater, and a plausible COP."""
     if not _ok(r["q"], r["pel"], r["out"], r["flow"]):
         return False
     if r["q"] < 0.3 or r["pel"] < 0.1 or (_ok(r.get("dhw")) and r["dhw"] > 0.05) or r.get("heater"):
@@ -482,13 +484,13 @@ HZ_C_RANGE = (-1.0, 2.0)             # kW: a fitted offset outside this is not b
 
 def fit_cop_table(rows: list[dict], table: dict, defrost_hours: set | None = None, min_hours: int = 24) -> dict | None:
     """Low-load factor on the service-manual COP, from hours the compressor ran the whole hour (no
-    starts in them, which the start-up profile covers; no defrosts: below the frost line their cost and the
-    humidity gain cancel, above it there are hardly any). The table is read at the wet-bulb effective
-    temperature (t_eff) when the hour has a humidity. First the heat per Hz
+    starts in them, which the start-up profile covers; no defrosts, whose reversed run and stops distort heat /
+    electricity; they are not priced separately either: below the frost line their cost and the humidity gain
+    cancel). The table is read at the wet-bulb effective temperature (t_eff) when the hour has a humidity.
+    First the heat per Hz
     (q = hz_c + f·(hz_kw0 + hz_kw1·T_out); a line through zero, hz_c = 0, when the hours do not
     span enough speeds to tell the offset from the slope), then the bonus a in COP = table · (1 + a·max(0, (45 − Hz)/45)),
     weighted by electricity so it is right where the cost is."""
-    from . import hp_tables
     pts = []
     for r in rows:
         if not _ok(r["q"], r["pel"], r["out"], r["flow"], r.get("f"), r.get("fmin")):
@@ -530,7 +532,7 @@ def fit_cop_table(rows: list[dict], table: dict, defrost_hours: set | None = Non
 QMIN_TOL_KW = 0.3                    # a fitted Q_min this far from the heat per Hz at the minimum is not believed
 
 
-def _qmin_consistent(qm: dict, p: Params, tab: dict | None, msgs: list[str]) -> dict:
+def _qmin_consistent(qm: dict, tab: dict | None, msgs: list[str]) -> dict:
     """Q_min must agree with the heat per Hz at the minimum frequency: heat = hz_c + f·(hz_kw0 + hz_kw1·T)
     is a line of the same form (hz_c + f·hz_kw0) + (f·hz_kw1)·T. A fitted Q_min that falls in milder
     weather, or is more than QMIN_TOL_KW off that line at the hours' mean outdoor temperature, is

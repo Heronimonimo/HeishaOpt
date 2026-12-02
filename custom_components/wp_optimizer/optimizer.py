@@ -24,7 +24,7 @@ CALM_PRICE = 0.03    # ... while all of them are on and their prices differ less
 CALM_EUR = 0.005     # ... when that costs at most this much more over the horizon
 
 
-def _calm(p: Params, steps: list, qs: list[float]) -> list[float]:
+def _calm(steps: list, qs: list[float]) -> list[float]:
     """The heat per step averaged over blocks of equal-ish price. With fixed heat levels the plan
     alternates between neighbouring levels to deliver an average in between (e.g. 2.74/3.19/3.64 kW,
     a new water target every 15 min); a steady in-between output delivers the same heat."""
@@ -147,6 +147,17 @@ def _is_low(p: Params, s: Settings, st: Step, q: float) -> bool:
     return s.lowload and q > 0 and len(a) > 1 and q <= a[1] + s.minload_margin + 1e-9
 
 
+def _cop_at(p: Params, s: Settings, q: float, flow: float, t_out: float, rh: float | None = None) -> float:
+    """COP for heat q at this flow temperature: the service-manual table at the wet-bulb effective outdoor
+    temperature × the low-speed factor (with a table and COP source `table`), else the fitted model.
+    The plan and the saving per K both use this, so they agree."""
+    if s.table and s.cop_from_table:
+        c = hp_tables.cop(s.table, t_eff(t_out, rh), flow)
+        if c:
+            return c * part_load(p, q, t_out)
+    return cop(p, flow, t_out)
+
+
 def _heat(p: Params, s: Settings, q: float, t: float, t_out: float, rh: float | None = None):
     """(flow, cop, p_el) for heat q at room t, or None if the emitters cannot deliver it. The table
     COP is read at the wet-bulb effective outdoor temperature (model.t_eff); capacity at the real one."""
@@ -156,17 +167,11 @@ def _heat(p: Params, s: Settings, q: float, t: float, t_out: float, rh: float | 
     if f > s.flow_max + 1e-9:
         return None
     f = max(f, s.flow_min)
-    c = None
-    if s.table:
-        if not s.capacity_learned:
-            cap = hp_tables.capacity_kw(s.table, t_out, f)
-            if cap is None or q > cap + 1e-6:          # beyond the table capacity at this flow
-                return None
-        if s.cop_from_table:
-            c = hp_tables.cop(s.table, t_eff(t_out, rh), f)
-            c = c * part_load(p, q, t_out) if c else None
-    if c is None:
-        c = cop(p, f, t_out)
+    if s.table and not s.capacity_learned:
+        cap = hp_tables.capacity_kw(s.table, t_out, f)
+        if cap is None or q > cap + 1e-6:              # beyond the table capacity at this flow
+            return None
+    c = _cop_at(p, s, q, f, t_out, rh)
     return f, c, q / c
 
 
@@ -295,7 +300,7 @@ def optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool) ->
         return total + interp(Vs[len(steps)][m], t), rows
 
     best = run(qs)
-    calm = run(_calm(p, steps, qs))
+    calm = run(_calm(steps, qs))
     if calm is not None and calm[0] <= best[0] + CALM_EUR:
         best = calm
 
@@ -344,11 +349,10 @@ def baseline(p: Params, s: Settings, steps: list[Step], t0: float) -> float:
     return cost
 
 
-def saving_per_k_day(p: Params, s: Settings, t_out: float, target: float, price: float) -> float:
+def saving_per_k_day(p: Params, s: Settings, t_out: float, target: float, price: float, rh: float | None = None) -> float:
     """What lowering the room 1 K for a day saves (€), at these conditions."""
     q = p.heat_loss * max(0.0, target - t_out)
     f = flow_for(p, max(q, qmin_at(p, t_out)), target)
     f = max(s.flow_min, min(s.flow_max, f))
-    c = (hp_tables.cop(s.table, t_out, f) if s.table and s.cop_from_table else None)
-    c = c * part_load(p, max(q, qmin_at(p, t_out)), t_out) if c else cop(p, f, t_out)
+    c = _cop_at(p, s, max(q, qmin_at(p, t_out)), f, t_out, rh)
     return p.heat_loss * 24.0 / c * price

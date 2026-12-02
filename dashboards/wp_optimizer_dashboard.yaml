@@ -1065,6 +1065,14 @@ views:
               - state
               - reason
           - type: tile
+            entity: sensor.wpo_defrost_advice
+            name: Defrost (deice rule)
+            grid_options:
+              columns: 12
+            state_content:
+              - state
+              - reason
+          - type: tile
             entity: sensor.wpo_cop_now
             name: Efficiency now (COP)
             grid_options:
@@ -1229,7 +1237,7 @@ views:
             title: What it sent
             content: |
               {% set st = states('sensor.wpo_steering') %}
-              {% set names = {'target': 'Water temperature', 'alt': 'Alternative outdoor sensor'} %}
+              {% set names = {'target': 'Water temperature', 'alt': 'Alternative outdoor sensor', 'defrost': 'Defrost'} %}
               {% if st == 'off' %}The optimiser is **off**: it does not plan or send anything.
               {% elif st == 'shadow' %}**Shadow mode:** nothing is sent to the heat pump. The list shows what *would* be sent.
               {% elif st == 'paused' %}**Paused:** someone else changed a value, so the optimiser waits.
@@ -1288,6 +1296,8 @@ views:
                 name: Water temperature
               - entity: select.wpo_control_by
                 name: Control by
+              - entity: switch.wpo_control_defrost
+                name: Defrosts (deice rule at the real temperature)
               - entity: switch.wpo_use_alt
                 name: Use the alternative outdoor sensor
               - entity: switch.wpo_control_alt

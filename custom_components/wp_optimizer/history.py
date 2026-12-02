@@ -25,12 +25,6 @@ def source_kind(hass: HomeAssistant, entity_id: str) -> tuple[str, float]:
     return unit_kind(st.attributes.get("unit_of_measurement") if st else None)
 
 
-def power_factor(hass: HomeAssistant, entity_id: str) -> float:
-    """Factor to kW for a power sensor (W → 0.001)."""
-    kind, f = source_kind(hass, entity_id)
-    return f if kind == "power" else 0.001
-
-
 async def _fetch(hass: HomeAssistant, sources: dict, keys, start, end, period: str) -> tuple[list[dict], list[str]]:
     ids = {k: v for k, v in sources.items() if v and k in keys}
     stats = await get_instance(hass).async_add_executor_job(

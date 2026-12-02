@@ -3,8 +3,8 @@
 Each row: [ts, room °C, outdoor °C, wind km/h, irradiance W/m², heat into the house kW (5-min mean),
 electricity kW (5-min mean), DHW share 0..1, outdoor relative humidity %, compressor Hz (5-min mean, 0 when off),
 outdoor pipe °C (5-min mean), defrost share 0..1, defrost starts]. About 15 KB a day; the last KEEP_DAYS are kept.
-The last five fields (added in 0.25) are None in older rows; they let the defrost model be studied over a
-whole winter instead of the recorder's ~10 days."""
+The last five fields (added in 0.25) are None in older rows; they let defrosts and the frequency control be
+studied over a whole winter instead of the recorder's ~10 days."""
 from __future__ import annotations
 
 KEEP_DAYS = 180

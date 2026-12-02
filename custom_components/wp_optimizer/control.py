@@ -7,6 +7,7 @@ returns the commands to send. Safety:
     3 min); the same value is not sent again while its echo is pending; nothing while the plan is
     stale or a needed sensor is missing, then once the fallback target
   * alternative outdoor sensor: at most one change per `alt_min_dwell_s`
+  * defrost: only when the advice says "now", not while defrosting, at most one per `defrost_gap_s`
   * a change by someone else (a value we did not send, after `echo_s`) pauses that item for
     `override_pause_s` (live only: in a dry run another controller, e.g. Node-RED, is still at work)
 """
@@ -21,22 +22,25 @@ class ControlSettings:
     t_low: float = 20.0
     flow_max: float = 40.0
     alt_min_dwell_s: float = 900.0
+    defrost_gap_s: float = 2700.0
     override_pause_s: float = 7200.0
     echo_s: float = 300.0          # HeishaMon reports a sent value back within this time
     fallback_target: float | None = 35.0
-    items: tuple = ("target", "alt")
+    items: tuple = ("target", "alt", "defrost")
 
 
 @dataclass
 class Want:
     target: float | None = None    # water target (°C); None: no valid plan
     alt: bool | None = None        # alternative outdoor sensor on/off; None: no advice
+    defrost_now: bool = False
 
 
 @dataclass
 class Now:
     target: float | None = None    # the heat pump's current request value
     alt: bool | None = None
+    defrosting: bool = False
 
 
 @dataclass
@@ -70,7 +74,7 @@ class Controller:
         return until is not None
 
     def decide(self, now: float, want: Want, cur: Now, cs: ControlSettings, dry: bool) -> list[tuple]:
-        """Commands as (item, value): ("target", 34.0), ("alt", True)."""
+        """Commands as (item, value): ("target", 34.0), ("alt", True), ("defrost", True)."""
         out: list[tuple] = []
         # ---- water target
         if "target" in cs.items:
@@ -100,6 +104,12 @@ class Controller:
                 if last is None or now - last[0] >= cs.alt_min_dwell_s:
                     out.append(("alt", want.alt))
                     self._note(now, "alt", "on" if want.alt else "off", want.alt, dry)
+        # ---- defrost
+        if "defrost" in cs.items and want.defrost_now and not cur.defrosting and not self.is_paused(now, "defrost"):
+            last = self.sent.get("defrost")
+            if last is None or now - last[0] >= cs.defrost_gap_s:
+                out.append(("defrost", True))
+                self._note(now, "defrost", "force a defrost", True, dry)
         for item, value in out:
             self.sent[item] = (now, value)
         return out

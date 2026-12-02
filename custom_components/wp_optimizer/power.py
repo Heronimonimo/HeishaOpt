@@ -35,13 +35,3 @@ class EnergyRate:
             self.kw = (kwh - self._ref[1]) / (dt / 3600)
             self._ref = (ts, kwh)
         return self.kw
-
-
-def readings_to_power(points: list[tuple[float, float]], min_s: float = 60.0) -> list[tuple[float, float]]:
-    """[(ts, kWh reading)] → [(ts, kW)] for replaying recorded energy-meter history."""
-    out, rate = [], EnergyRate(min_s=min_s, max_s=24 * 3600)
-    for ts, kwh in points:
-        kw = rate.update(ts, kwh)
-        if kw is not None:
-            out.append((ts, kw))
-    return out

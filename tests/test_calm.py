@@ -44,7 +44,7 @@ assert min(x["t_room"] for x in calm.steps) >= 21.2 - 0.02
 # the block average: equal-ish prices averaged, a price jump or an off step ends a block
 st = [O.Step(ts=k, dt_h=0.25, price=pr, t_out=6, wind=0, irr=0, tmin=21, target=21.5, tmax=22)
       for k, pr in enumerate([0.40, 0.40, 0.40, 0.40, 0.50, 0.50, 0.40, 0.40])]
-q = O._calm(p, st, [2.7, 3.6, 2.7, 3.6, 3.6, 2.7, 0.0, 3.0])
+q = O._calm(st, [2.7, 3.6, 2.7, 3.6, 3.6, 2.7, 0.0, 3.0])
 assert [round(x, 6) for x in q] == [3.15] * 6 + [0.0, 3.0], q
 print("calm plan tests ok")
 

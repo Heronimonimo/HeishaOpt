@@ -30,7 +30,7 @@ Pure Python, no Home Assistant imports (tests/test_freqctl.py).
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 import math
 
 
@@ -55,16 +55,6 @@ class Model:
         if gap < -self.dead_down:
             k = self.k_down_lo if hz < self.split_hz else self.k_down_hi
             return -self.scale_down * k * (-gap - self.dead_down)
-        return 0.0
-
-    def gap_for(self, hz: float, rate: float) -> float:
-        """The gap that gives this rate (Hz/min, sign = direction)."""
-        if rate > 0:
-            k = self.scale_up * (self.k_up_lo if hz < self.split_hz else self.k_up_hi)
-            return self.dead_up + rate / max(0.1, k)
-        if rate < 0:
-            k = self.scale_down * (self.k_down_lo if hz < self.split_hz else self.k_down_hi)
-            return -(self.dead_down + (-rate) / max(0.1, k))
         return 0.0
 
     def learn(self, direction: str, observed: float, predicted: float, weight: float = 0.3) -> None:

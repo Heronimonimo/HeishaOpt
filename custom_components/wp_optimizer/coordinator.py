@@ -12,6 +12,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.event import (async_call_later, async_track_state_change_event,
                                          async_track_time_change)
+from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from .capacity import FREQ_STEPS, AltState, ReadingOffset, capacity_kw, fit_capacity, freq_limit, learn_steps
@@ -20,9 +21,9 @@ from .const import (FITTED_KEYS, NUM_BY_KEY, NUMBERS, PERIODS, SELECTS, SRC_ALT,
                     SRC_HUMIDITY, SRC_IRR, SRC_OUTDOOR, SRC_ROOM, SRC_VALVE, SRC_WIND,
                     SRC_WEATHER, SWITCHES, TIMES, NO_REPLAN)
 from .control import ControlSettings, Controller, Now, Want
-from .defrost import DeltaTOffset, defrost_hours, net_heat_kw
+from .defrost import DEICE_BELOW_MIN, DEICE_HEAT_MIN, DeltaTOffset, deice_line, defrost_hours, net_heat_kw
 from .discovery import resolve
-from .history import fetch_rows, fetch_rows_5min, power_factor, source_kind
+from .history import fetch_rows, fetch_rows_5min, source_kind
 from .power import EnergyRate
 from .hp_tables import lookup
 from .hp_tables_data import TABLES
@@ -50,6 +51,23 @@ MIN_FETCH_S = 60              # external forecasts are fetched at every plan, at
 REFINE_S = 15                 # a refinement of the target while holding is sent at most this often
 TICK_MIN = 5                  # tick every 5 min, 30 s before the mark (xx:04:30, xx:09:30, ...)
 FIT_FALLBACK_H = 36                                  # learn anyway when no new prices arrived for this long
+
+
+UNKNOWN_STATES = ("unknown", "unavailable", "none", "")
+
+
+def _is_unknown(st) -> bool:
+    """No state, or one of HA's 'no value' states."""
+    return st is None or str(st.state).lower() in UNKNOWN_STATES
+
+
+def _running(freq: float | None, heat: float | None) -> bool:
+    """The compressor runs: by its frequency, else (without one) by HeishaMon's heat output. That heat is
+    positive also in the reversed run of a defrost, when the compressor does run; the calculated heat is
+    negative then."""
+    if freq is not None:
+        return freq > 1
+    return heat is not None and heat > 0.2
 
 
 def _float(hass: HomeAssistant, eid: str | None) -> float | None:
@@ -121,6 +139,10 @@ class WpoCoordinator:
         self._cap_in_use = False
         self._irr_slow: tuple | None = None          # (ts, 3 h smoothed irradiance at ts)
         self._sources: dict | None = None
+        self.defrost_rule: dict = {}                 # the manual's deice rule at the real outdoor temperature, live
+        self._below_since: float | None = None       # outdoor pipe below the deice line since
+        self._defrost_end: float | None = None
+        self._was_defrost = False
         self.controller = Controller()
         self.control_last: list = []                 # commands of the last decision (sent in mode on, else would-send)
         self._was_live = False
@@ -135,7 +157,7 @@ class WpoCoordinator:
         self._price_note = ""
         self._om: tuple | None = None                 # (fetched ts, forecast, current) from Open-Meteo
         self.dhw_now = False
-        from homeassistant.helpers.storage import Store
+        # named ".defrost" for history: it holds the ΔT offset, capacity, bias, frequency model and moves
         self._store = Store(hass, 1, f"wp_optimizer.{entry.entry_id}.defrost")
         self._hist_store = Store(hass, 1, f"wp_optimizer.{entry.entry_id}.history")   # 5-min model history
         self.mhist = ModelHistory()
@@ -162,7 +184,7 @@ class WpoCoordinator:
         now = _time.time()
         for key, eid in self.sources.items():
             st = self.hass.states.get(eid) if eid else None
-            bad = st is None or str(st.state).lower() in ("unknown", "unavailable", "none", "")
+            bad = _is_unknown(st)
             if bad:
                 self._unavailable.setdefault(key, now)
             else:
@@ -291,12 +313,13 @@ class WpoCoordinator:
             self.controller = Controller()           # a clean start when going live (or back)
             self._was_live = live
         src, hass, s = self.sources, self.hass, self.settings
-        items = tuple(k for k, key, sw in (("target", SRC_TARGET_SET, "control_target"), ("alt", SRC_ALT, "control_alt"))
-                      if src.get(key) and s[sw])
+        items = tuple(k for k, key, sw in (("target", SRC_TARGET_SET, "control_target"), ("alt", SRC_ALT, "control_alt"),
+                                           ("defrost", SRC_DEFROST, "control_defrost")) if src.get(key) and s[sw])
         cur = Now(target=_float(hass, src.get(SRC_TARGET_SET)),
-                  alt=None if self.alt.state is None else self.alt.state == "on")
+                  alt=None if self.alt.state is None else self.alt.state == "on",
+                  defrosting=self._defrost_state() is not False)        # unknown: never force one
         want = Want(target=self.target_now if step is not None and self.target_now is not None else None,
-                    alt=(step or {}).get("alt_sensor"))
+                    alt=(step or {}).get("alt_sensor"), defrost_now=self.defrost_now())
         cs = ControlSettings(t_low=s["target_low"], flow_max=s["flow_max"], fallback_target=s["fallback_target"], items=items)
         cmds = self.controller.decide(now, want, cur, cs, dry=not live)
         if cmds:
@@ -306,10 +329,35 @@ class WpoCoordinator:
         for item, value in cmds:
             if item == "target":
                 call = ("number", "set_value", {"entity_id": src[SRC_TARGET_SET], "value": value})
-            else:
+            elif item == "alt":
                 call = ("switch", "turn_on" if value else "turn_off", {"entity_id": src[SRC_ALT]})
+            else:
+                call = ("switch", "turn_on", {"entity_id": src[SRC_DEFROST]})
             _LOGGER.info("Steering the heat pump: %s %s.%s %s", item, call[0], call[1], call[2])
             hass.async_create_task(hass.services.async_call(call[0], call[1], call[2], blocking=False))
+
+    def defrost_now(self) -> bool:
+        """The deice rule at the real outdoor temperature is met (not while a defrost runs)."""
+        r = self.defrost_rule or {}
+        return bool(r.get("due")) and not r.get("defrosting")
+
+    def _check_deice_rule(self, now: float, running: bool, dfr: bool, pipe: float | None, t_real: float | None) -> None:
+        """The service manual's deice rule (defrost.deice_line), evaluated with the REAL outdoor temperature:
+        after more than 35 min of heating, a defrost once the outdoor pipe has been below the line for 3 min.
+        With a lowered (alternative) outdoor reading the heat pump's own rule comes too late; this says when."""
+        lim = deice_line(t_real) if t_real is not None else None
+        if running and not dfr and pipe is not None and lim is not None and pipe < lim:
+            if self._below_since is None:
+                self._below_since = now
+        else:
+            self._below_since = None
+        starts = [x for x in (self._start_ts, self._defrost_end) if x is not None]
+        heating_min = (now - max(starts)) / 60 if running and starts else 0.0
+        below_min = (now - self._below_since) / 60 if self._below_since else 0.0
+        self.defrost_rule = {"pipe": pipe, "line_real": None if lim is None else round(lim, 1), "real_outdoor": t_real,
+                             "below_line_min": round(below_min, 1), "heating_min": round(heating_min, 1),
+                             "due": bool(running and not dfr and heating_min > DEICE_HEAT_MIN and below_min >= DEICE_BELOW_MIN),
+                             "defrosting": bool(dfr)}
 
     def freq_steps(self) -> list | None:
         """The compressor's frequency steps: known for the model, else learned by the applied fit."""
@@ -365,12 +413,9 @@ class WpoCoordinator:
         if not eid:
             return False
         st = self.hass.states.get(eid)
-        if st is None or str(st.state).lower() in ("unknown", "unavailable", "none", ""):
+        if _is_unknown(st):
             return None
         return str(st.state).lower() not in ("off", "inactive", "false", "0")
-
-    def _defrost(self) -> bool:
-        return bool(self._defrost_state())
 
     def _kw(self, key: str) -> float | None:
         """Live kW of a power source: a W/kW sensor, or the rate of a Wh/kWh meter (S0)."""
@@ -401,10 +446,7 @@ class WpoCoordinator:
         src, hass = self.sources, self.hass
         freq = _float(hass, src.get(SRC_FREQ))
         heat = self._kw(SRC_HEAT)
-        if freq is not None:
-            running = freq > 1
-        else:                       # without a frequency: HeishaMon's heat (positive also in the reversed defrost run,
-            running = heat is not None and heat > 0.2      # when the compressor does run; the calculated heat is negative)
+        running = _running(freq, heat)
         now = _time.time()
         wst = hass.states.get(src.get(SRC_WEATHER) or "")
         t_out_now = None
@@ -413,8 +455,10 @@ class WpoCoordinator:
         except (TypeError, ValueError):
             pass
         pump, t_o, t_i = _float(hass, src.get(SRC_PUMP)), _float(hass, src.get(SRC_OUTLET)), _float(hass, src.get(SRC_INLET))
-        dfr = self._defrost()
-        self.dt_offset.sample(now, pump, t_o, t_i, running, dfr)
+        dstate = self._defrost_state()          # True / False / None (source set, state unknown)
+        dfr = dstate is True
+        unsafe = dstate is not False            # defrosting or unknown: no learning, the target is left alone
+        self.dt_offset.sample(now, pump, t_o, t_i, running, unsafe)
         total = net_heat_kw(pump, t_o, t_i, self.dt_offset.offset if self.dt_offset.hours >= 0.5 else 0.0)
         vst = hass.states.get(src.get(SRC_VALVE) or "")
         self.dhw_now = vst is not None and str(vst.state).lower() == "tank"
@@ -435,8 +479,12 @@ class WpoCoordinator:
         self.mhist.sample(now, self.net_heat, elec, self.dhw_now)
         self.cop_now = self._cop(now, total, elec)
         pipe = _float(hass, src.get(SRC_PIPE))
-        self.mhist.sample_hp(now, (freq or 0.0) if running else 0.0, pipe, bool(dfr))
-        dfr_now = self._defrost()
+        self.mhist.sample_hp(now, (freq or 0.0) if running else 0.0, pipe, dfr)
+        t_real = t_out_now if t_out_now is not None else _float(hass, src.get(SRC_OUTDOOR))
+        self._check_deice_rule(now, running, dfr, pipe, t_real)
+        if self._was_defrost and not dfr:
+            self._defrost_end = now
+        self._was_defrost = dfr
         if running and not self._was_running:
             self._start_ts = now
         if not running:
@@ -459,7 +507,7 @@ class WpoCoordinator:
             # or already running when the integration started. A defrost stops the compressor twice, so its
             # restart counts as a start too (~110 s before the defrost flag goes off).
             steady_run = since is not None and (since >= CLOCK_SETTLE_MIN or (self._start_ts or 0) - self._started < 120)
-            trusted = steady_run and not dfr_now and not self.dhw_now
+            trusted = steady_run and not unsafe and not self.dhw_now
             lc = getattr(fst, "last_changed", None)
             onset = self.clock.reading(lc.timestamp() if lc is not None else now, freq,
                                        None if rep_t is None or out_t is None else rep_t - out_t, trusted)
@@ -516,7 +564,7 @@ class WpoCoordinator:
         # the range is only known once the readings cover OUTLET_KNOWN_S (after a restart: a margin is assumed)
         o_known = o_now is not None and len(self._outlets) >= 6 and now - self._outlets[0][0] >= OUTLET_KNOWN_S
         live = Live(outlet=o_now, running=running, freq=hz1, min_freq=self._min_freq(),
-                    defrost=self._defrost_state() is not False,        # unknown → leave the target alone
+                    defrost=unsafe,                                    # unknown → leave the target alone
                     current=_float(hass, src.get(SRC_TARGET_SET)), deep_ok=self._pulse.ok(now, ts),
                     hz_want=hz_want, hz_cap=hz_cap, freq_rate=hz_rate, prev_kind=self._kind, move_level=self._level,
                     model=self.fmodel, est=self.fest, sent=self.target_now, kind_age=now - self._kind_t,
@@ -551,7 +599,7 @@ class WpoCoordinator:
                 f["observed_rate"] = round((f["hz_end"] - f["hz_start"]) / f["secs"] * 60.0, 1)
             self._schedule_aim(now, d.kind)
         # learn the heat per Hz in steady running (holding a frequency or the minimum load)
-        steady = (running and not dfr_now and not self.dhw_now and since is not None and since >= 10 and hz1 is not None
+        steady = (running and not unsafe and not self.dhw_now and since is not None and since >= 10 and hz1 is not None
                   and freq is not None and abs(freq - hz1) <= 1.5 and d.kind in STEADY_KINDS)
         t_real = t_out_now if t_out_now is not None else t_step
         if steady and t_real is not None:
@@ -958,12 +1006,7 @@ class WpoCoordinator:
             self._weather_fallback = "no hourly forecast: current weather held flat"
         if self.settings.get("forecast_source") == "open_meteo" and self._weather_fallback is None:
             self._weather_fallback = f"Open-Meteo unavailable: forecast from {wid}"
-        rh_now = _float(hass, src.get(SRC_HUMIDITY))
-        if rh_now is None:
-            try:
-                rh_now = float(wattr["humidity"]) if wattr.get("humidity") is not None else None
-            except (TypeError, ValueError):
-                rh_now = None
+        rh_now = self._humidity_now()                   # the humidity source, else the weather entity's
         current = (t_cur,
                    None if cw is None else float(cw) * WIND_TO_KMH.get(unit or "km/h", 1.0), None, rh_now)
         return fc, current
@@ -980,12 +1023,7 @@ class WpoCoordinator:
         if room is None:
             self.plan_message = f"room temperature unavailable ({src.get(SRC_ROOM)})"
             return
-        freq = _float(hass, src.get(SRC_FREQ))
-        if freq is not None:
-            on0 = freq > 1
-        else:
-            heat = self._kw(SRC_HEAT)
-            on0 = heat is not None and heat > 0.2
+        on0 = _running(_float(hass, src.get(SRC_FREQ)), self._kw(SRC_HEAT))
 
         weather = await self._weather()
         if weather is None:
@@ -1047,7 +1085,7 @@ class WpoCoordinator:
             + (f", {sum(st.price_est for st in steps) * steps[0].dt_h:g} h on forecast prices"
                if any(st.price_est for st in steps) else ""))
         avg_price = sum(st.price for st in steps) / len(steps)
-        self.saving_k_day = saving_per_k_day(p, s, steps[0].t_out, steps[0].target, avg_price)
+        self.saving_k_day = saving_per_k_day(p, s, steps[0].t_out, steps[0].target, avg_price, steps[0].rh)
 
     # ------------------------------------------------------------ fit
     async def async_fit(self, apply: bool | None) -> None:

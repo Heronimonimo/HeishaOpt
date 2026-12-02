@@ -356,10 +356,6 @@ def _by_checks(live: Live, s: TargetSettings, want: float, hold: int, minimum: b
     return Decision(st.value, st.reason, kind, st.level)
 
 
-def _secs(v: float) -> str:
-    return "slow" if v == math.inf or v > 600 else f"{v:.0f} s"
-
-
 def planned_target(step: dict, qmin_now: float, s: TargetSettings) -> int:
     """Expected target for a future plan step, assuming the outlet sits at the planned flow."""
     q, flow = step.get("q_set") or 0.0, step.get("flow")

@@ -140,6 +140,10 @@ FIT_UNITS = {k: NUM_BY_KEY[f"p_{k}"].unit for k in FITTED_KEYS}
 
 PERIODS = ["night", "day"]
 # settings replaced in v0.24.0 (comfort band): their last values convert once into the new ones
+# entities a later version no longer provides: removed from the entity registry at start-up
+# (platform, key); the old comfort numbers are converted first (number.py) and removed there
+REMOVED_ENTITIES = (("sensor", "next_defrost"), ("sensor", "defrost_model"), ("sensor", "defrost_rate"),
+                    ("number", "frost_cop_loss"))
 OLD_COMFORT = ("day_min", "night_min", "max_temp", "comfort_cost", "margin")
 
 
@@ -175,5 +179,6 @@ SWITCHES = {  # key: (name, default, icon)
     "control_target": ("Steer the water target (mode on)", True, "mdi:thermometer-water"),
     "use_alt": ("Use the alternative outdoor sensor (wired to the heat pump, see README)", False, "mdi:thermometer-chevron-down"),
     "control_alt": ("Steer the alternative outdoor sensor (mode on)", True, "mdi:thermometer-chevron-down"),
+    "control_defrost": ("Steer defrosts: the manual's deice rule at the real outdoor temperature (mode on)", True, "mdi:snowflake-melt"),
     "test_mode": ("Test mode: ignore the plan, send the test water target (mode on)", False, "mdi:test-tube"),
 }

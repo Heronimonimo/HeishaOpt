@@ -9,6 +9,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 ### Changed
 
 - **Humidity in the COP.** The service-manual COP table is now read at an *effective* outdoor temperature: the real one plus the wet-bulb temperature at the actual humidity minus the wet-bulb at the table's rating humidity (85 %). Humid air gives the evaporator latent heat, so above the frost line the heat pump does better in humid than in dry air at the same temperature (on the developer's heat pump the outdoor pipe ran 1.5–2 K warmer in humid air at the same temperature and frequency). Below the frost line (+3 fading to +1 °C) the moisture freezes and the defrosts give the gain back, so there the real temperature is used. No fitted parameter. Walk-forward on two winters and this season it predicted the hour-to-hour electricity 3–6 % better, at the same daily accuracy. The low-speed bonus is fitted against the table at the same effective temperature.
+- `sensor.wpo_defrost_advice` (*Defrost (deice rule)*) now only shows the service manual's deice rule at the real outdoor temperature (`defrosting`, `now`, `not needed`), which *Steer defrosts* enforces. That is what matters with the alternative outdoor sensor: the heat pump judges the rule at its lowered reading and would defrost too late.
 - **Defrosts are no longer priced in the plan.** Tested on three winters of daily electricity, the COP model without any defrost cost was within ±1.5 % on days with 3 or more defrost hours; adding the defrost cost made those days 10–11 % too expensive, because the humidity gain while running cancels it. Defrost hours stay out of the COP fit and the start-up profile (now from the hourly statistics only).
 
 ### Added
@@ -16,12 +17,17 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 - New optional source **Outdoor relative humidity** (history and now). Found automatically with a KNMI or Buienradar integration (an enabled sensor is preferred over a disabled one); without it the weather entity's humidity is used live.
 - The Open-Meteo forecast includes relative humidity; plan steps carry `rh`.
 - Dashboard: a **Humidity** chart (measured and forecast) below the wind chart.
+- Entities a newer version no longer provides are removed from the entity registry at start-up (now: `sensor.wpo_next_defrost`, `sensor.wpo_defrost_model`, `sensor.wpo_defrost_rate`, `number.wpo_frost_cop_loss`), instead of staying as "no longer provided".
 - The integration's own 5-minute research history also records outdoor humidity, compressor frequency, outdoor pipe temperature and defrosts (kept 180 days). Older rows stay readable.
 
 ### Removed
 
-- The defrost model and everything around it: the expected defrosts and their cost in the plan, the defrost advice (`sensor.wpo_defrost_advice`) and *Steer defrosts* (`switch.wpo_control_defrost`), the defrost recording and replay, `sensor.wpo_defrost_model`, the setting *COP loss per hour since the last defrost* (`number.wpo_frost_cop_loss`), the optional *Separate force-defrost control* source, and the dashboard's defrost tiles, text and defrosts-per-outdoor-temperature bars. *Steer defrosts* forced a defrost by the manual's deice rule at the real outdoor temperature when the alternative sensor lowers the heat pump's reading; on 42 such defrosts the heat pump already defrosted at that line by itself (within 2 minutes), so it never had to act.
+- The defrost model and everything around it: the expected defrosts and their cost in the plan, the planned (early) defrost advice, the defrost recording and replay, `sensor.wpo_defrost_model`, the setting *COP loss per hour since the last defrost* (`number.wpo_frost_cop_loss`), the optional *Separate force-defrost control* source, and the dashboard's defrost tiles, text and defrosts-per-outdoor-temperature bars.
 - `sensor.wpo_next_defrost` (the estimated minutes to the next defrost) and its dashboard tile. It extrapolated the outdoor pipe temperature in a straight line, but the pipe stays flat for about 70 % of an interval and drops almost entirely at the end, so the estimate was off by hours.
+
+### Fixed
+
+- While the defrost state is unknown (the HeishaMon switch unavailable), the ΔT sensor offset, the check clock and the heat-per-Hz correction no longer learn, as the water target already held still. Before, they treated an unknown state as "no defrost".
 
 ## [0.24.7] - 2026-12-02
 

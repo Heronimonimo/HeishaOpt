@@ -13,6 +13,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 import re
 
+from .const import OPTIONAL_SOURCES, REQUIRED_SOURCES
+
 HEISHAMON_PLATFORMS = ("aquarea", "heishamon")
 
 # source key: (HeishaMon topic ids, entity-id patterns). Patterns are matched against the
@@ -132,7 +134,6 @@ def entities_from_hass(hass) -> list[Ent]:
 
 def resolve(hass, options: dict) -> tuple[dict[str, str], dict[str, str]]:
     """Configured sources win; empty ones are filled by discovery. Returns (sources, notes)."""
-    from .const import OPTIONAL_SOURCES, REQUIRED_SOURCES
     found, notes = discover(entities_from_hass(hass))
     merged = dict(found)
     known = set(REQUIRED_SOURCES + OPTIONAL_SOURCES)

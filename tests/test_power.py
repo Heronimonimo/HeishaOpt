@@ -25,8 +25,6 @@ assert abs(seen[8] - 1.2) < 0.05 and seen[13] < 0.05 and abs(seen[22] - 2.4) < 0
 # meter reset (counter restarts) does not give a negative power
 r2 = P.EnergyRate(); r2.update(0, 100.0); r2.update(120, 100.1); v = r2.update(240, 0.05); r2.update(400, 0.10)
 assert v is None or v >= 0
-hist = P.readings_to_power(pts)
-assert all(kw >= 0 for _, kw in hist) and len(hist) > 10
 # discovery lists S0 meters as candidates without picking one
 E = D.Ent
 src, notes = D.discover([E("sensor.heishamon_s0_1_watt", "aquarea", "e-s0w1"), E("sensor.heishamon_s0_1_watthourtotal", "aquarea", "e-s0t1"),
