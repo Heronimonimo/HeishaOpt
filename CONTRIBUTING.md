@@ -13,6 +13,12 @@ Feature branches start from `dev` and are merged back into `dev`. `main` only re
 
 Every change that a user could notice gets a line in `CHANGELOG.md` under **[Unreleased]**, in *Added*, *Changed*, *Fixed* or *Removed*, in the same commit as the change. Write it for users: what changes for them, and anything they must do after updating (a setting to check, a restart, a dashboard update).
 
+## Tunable values
+
+Every tunable value lives in `custom_components/wp_optimizer/settings.yaml`, not in the code: thresholds, time limits, windows, fit and control settings, the identified heat-pump behaviour (check clock, step table, frequency model), the initial model parameters (`model_defaults`), and the definition of every setting entity (`settings_numbers`, `settings_selects`, `settings_switches`, `settings_times`: name, range, step, unit, default, icon, expert). `config.py` reads it once at import; the modules keep their constant names (`PERIOD_S = CFG["checkctl"]["period_s"]`). Give every new value a comment with its unit, its meaning and the evidence behind it. What stays in code: physics and unit constants, the service manual's deice rule, the capacity tables, entity ids and topic patterns, and numerical guards. `tests/test_settings.py` fails on an entry that no code reads.
+
+The file must stay inside the YAML subset that the fallback parser in `config.py` reads exactly as PyYAML does (it is used where PyYAML is not installed, like the tests): 2-space indentation, plain identifier keys, block lists (`- ...`) and one-line inline lists (`[a, b]`), numbers (`1`, `-2`, `0.5`; an exponent needs a dot and a sign: `1.0e-9`), `true` / `false` / `null`, and double-quoted strings. Unquoted strings, `yes`/`no`/`on`/`off` (also as keys), `1e-9`, leading zeros, tabs, anchors, single quotes and multi-line strings are rejected with the line number.
+
 ## Releases
 
 1. On `dev`: move the *[Unreleased]* block to a new version heading `## [X.Y.Z] - YYYY-MM-DD`, set `version` in `custom_components/wp_optimizer/manifest.json`, update the compare links at the bottom of the changelog, run all tests (`for f in tests/test_*.py; do python3 $f; done`).

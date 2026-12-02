@@ -24,6 +24,9 @@ import functools
 import math
 
 from . import hp_tables
+from .config import CFG
+
+_FIT, _HP, _D = CFG["fit"], CFG["heat_pump"], CFG["model_defaults"]
 
 
 # ----------------------------------------------------------------- linear algebra
@@ -83,25 +86,26 @@ def _pct(vals: list[float], q: float) -> float:
 @dataclass
 class Params:
     """Model parameters used by the optimiser (all editable in HA)."""
-    heat_loss: float = 0.15          # H, kW/K
-    heat_loss_wind: float = 0.002    # Hw, kW/K per km/h
-    thermal_mass: float = 6.0        # C, kWh/K
-    sun_gain: float = 0.004          # g, kW per W/m² (immediate)
-    sun_gain_slow: float = 0.0       # gs, kW per W/m² of the 3 h smoothed irradiance
-    internal_gain: float = 0.3       # q0, kW
-    cop_k: float = 0.45              # fraction of Carnot
-    cop_defrost: float = -0.4        # COP change in the defrost zone
-    cop_m: float = 0.3
-    emitter_u: float = 0.35          # kW per K^n
-    emitter_n: float = 1.3          # radiators ≈ 1.3, underfloor ≈ 1.1, fancoils ≈ 1.0 (set, not fitted)
-    qmin: float = 1.2                # kW heat at lowest frequency, 0 °C outdoor
-    qmin_out: float = 0.0            # kW per K outdoor
-    qmax0: float = 5.0               # kW heat at 0 °C outdoor
-    qmax1: float = 0.08              # kW per K outdoor
-    cop_part: float = 0.12           # table COP bonus at low compressor speed (cop_source "table")
-    hz_kw0: float = 0.14             # kW heat per Hz at 0 °C outdoor (heat = hz_c + Hz·(hz_kw0 + hz_kw1·T_out))
-    hz_kw1: float = 0.0046           # change of kW per Hz per K outdoor
-    hz_c: float = 0.0                # kW heat offset of that line (heat per Hz falls as the speed rises)
+    # initial values: settings.yaml, model_defaults
+    heat_loss: float = _D["heat_loss"]            # H, kW/K
+    heat_loss_wind: float = _D["heat_loss_wind"]  # Hw, kW/K per km/h
+    thermal_mass: float = _D["thermal_mass"]      # C, kWh/K
+    sun_gain: float = _D["sun_gain"]              # g, kW per W/m² (immediate)
+    sun_gain_slow: float = _D["sun_gain_slow"]    # gs, kW per W/m² of the 3 h smoothed irradiance
+    internal_gain: float = _D["internal_gain"]    # q0, kW
+    cop_k: float = _D["cop_k"]                    # fraction of Carnot
+    cop_defrost: float = _D["cop_defrost"]        # COP change in the defrost zone
+    cop_m: float = _D["cop_m"]
+    emitter_u: float = _D["emitter_u"]            # kW per K^n
+    emitter_n: float = _D["emitter_n"]            # radiators ≈ 1.3, underfloor ≈ 1.1, fancoils ≈ 1.0 (set, not fitted)
+    qmin: float = _D["qmin"]                      # kW heat at lowest frequency, 0 °C outdoor
+    qmin_out: float = _D["qmin_out"]              # kW per K outdoor
+    qmax0: float = _D["qmax0"]                    # kW heat at 0 °C outdoor
+    qmax1: float = _D["qmax1"]                    # kW per K outdoor
+    cop_part: float = _D["cop_part"]              # table COP bonus at low compressor speed (cop_source "table")
+    hz_kw0: float = _D["hz_kw0"]                  # kW heat per Hz at 0 °C outdoor (heat = hz_c + Hz·(hz_kw0 + hz_kw1·T_out))
+    hz_kw1: float = _D["hz_kw1"]                  # change of kW per Hz per K outdoor
+    hz_c: float = _D["hz_c"]                      # kW heat offset of that line (heat per Hz falls as the speed rises)
 
     def as_dict(self) -> dict:
         return asdict(self)
@@ -113,16 +117,20 @@ def cop_carnot(t_flow: float, t_out: float) -> float:
     return tc / max(3.0, tc - te)
 
 
+FROST_ZONE = tuple(_HP["frost_zone"])      # °C: full frost penalty at and below the first, none from the second
+COP_RANGE = tuple(_HP["model_cop_range"])  # the fitted COP model is clamped to this
+
+
 def defrost_zone(t_out: float) -> float:
-    """Frost penalty weight: 1 at and below +1 °C, fading to 0 at +7 °C. It stays 1 in hard frost:
+    """Frost penalty weight: 1 at and below +1 °C, fading to 0 at +7 °C (FROST_ZONE). It stays 1 in hard frost:
     measured COP keeps falling below 0 °C, also outside defrost hours (frost on the coil, higher
     compressor speed)."""
-    return max(0.0, min(1.0, 1.0 - (t_out - 1.0) / 6.0))
+    return max(0.0, min(1.0, 1.0 - (t_out - FROST_ZONE[0]) / (FROST_ZONE[1] - FROST_ZONE[0])))
 
 
 def cop(p: Params, t_flow: float, t_out: float) -> float:
     v = p.cop_k * cop_carnot(t_flow, t_out) + p.cop_defrost * defrost_zone(t_out) + p.cop_m
-    return min(8.0, max(1.0, v))
+    return min(COP_RANGE[1], max(COP_RANGE[0], v))
 
 
 def heat_at(p: Params, hz: float, t_out: float, corr: float = 1.0) -> float:
@@ -137,8 +145,8 @@ def hz_at(p: Params, q: float, t_out: float, corr: float = 1.0) -> float:
     return max(0.0, (q / max(0.5, corr) - p.hz_c) / max(0.03, p.hz_kw0 + p.hz_kw1 * t_out))
 
 
-RH_RATED = 85.0                      # % RH of the table's rating points: A7(6) and A2(1) °C dry (wet-bulb)
-FROST_LINE = (1.0, 3.0)              # °C: no humidity effect at and below the first, full from the second
+RH_RATED = _HP["rh_rated"]                 # % RH of the table's rating points: A7(6) and A2(1) °C dry (wet-bulb)
+FROST_LINE = tuple(_HP["frost_line"])      # °C: no humidity effect at and below the first, full from the second
 
 
 def _e_sat(t: float) -> float:
@@ -174,7 +182,7 @@ def t_eff(t_out: float, rh: float | None) -> float:
     return t_out + w * (wet_bulb(t_out, rh) - wet_bulb(t_out, RH_RATED))
 
 
-PART_REF_HZ = 45.0                   # no low-load bonus at and above this compressor speed
+PART_REF_HZ = _HP["part_ref_hz"]           # no low-load bonus at and above this compressor speed
 
 
 def part_load(p: Params, q: float, t_out: float) -> float:
@@ -191,15 +199,18 @@ def flow_for(p: Params, q: float, t_room: float) -> float:
     return t_room + (q / max(1e-6, p.emitter_u)) ** (1.0 / max(0.5, p.emitter_n))
 
 
+QMIN_FLOOR_KW = _HP["qmin_floor_kw"]       # the minimum heat output is never taken below this
+
+
 def qmin_at(p: Params, t_out: float) -> float:
-    return max(0.2, p.qmin + p.qmin_out * t_out)
+    return max(QMIN_FLOOR_KW, p.qmin + p.qmin_out * t_out)
 
 
 def qmax(p: Params, t_out: float) -> float:
     return max(p.qmin, p.qmax0 + p.qmax1 * t_out)
 
 
-SUN_TAU_H = 3.0                      # time constant of the smoothed irradiance, h
+SUN_TAU_H = CFG["house"]["sun_tau_h"]      # time constant of the smoothed irradiance, h
 
 
 def smooth_irr(prev: float | None, irr: float, dt_h: float, tau_h: float = SUN_TAU_H) -> float:
@@ -284,8 +295,8 @@ def fit_all(rows: list[dict], defaults: Params, rows5: list[dict] | None = None,
 
     # ---- capacity is NOT fitted: operating data shows what was asked, not what the
     # heat pump can do. Report observed hourly heat output as information only.
-    qs = [r["q"] for r in rows if _ok(r["q"]) and r["q"] >= 0.3
-          and not (_ok(r.get("dhw")) and r["dhw"] > 0.05)]
+    qs = [r["q"] for r in rows if _ok(r["q"]) and r["q"] >= HEATING_KW
+          and not (_ok(r.get("dhw")) and r["dhw"] > DHW_MAX_KW)]
     if qs:
         res.observed_q = {"p05": round(_pct(qs, 0.05), 2), "p50": round(_pct(qs, 0.5), 2),
                           "p95": round(_pct(qs, 0.95), 2), "max": round(max(qs), 2)}
@@ -299,7 +310,7 @@ def fit_all(rows: list[dict], defaults: Params, rows5: list[dict] | None = None,
             res.params.update({k: qm[k] for k in ("qmin", "qmin_out") if k in qm})
             res.stderr.update(qm.get("stderr", {}))
         else:
-            msgs.append(f"Q_min: only {qm['hours']} steady hours at the lowest frequency (need 6)")
+            msgs.append(f"Q_min: only {qm['hours']} steady hours at the lowest frequency (need {QMIN_MIN_HOURS})")
     elif any(_ok(r.get("fmin")) for r in rows):
         msgs.append("Q_min: no hours with the compressor running all hour")
 
@@ -308,15 +319,24 @@ def fit_all(rows: list[dict], defaults: Params, rows5: list[dict] | None = None,
         prof, n = fit_start_profile(rows5, defrost_ts=defrost_ts)
         res.start_profile, res.n_starts = prof, n
         if not prof:
-            msgs.append(f"start profile: {n} clean starts in the 5-minute data (need 3)")
+            msgs.append(f"start profile: {n} clean starts in the 5-minute data (need {START_MIN_STARTS})")
 
     res.ok = "heat_loss" in res.params
     res.message = "; ".join(msgs) if msgs else "ok"
     return res
 
 
-HEAT_DAY_MIN_H = 1                   # a day counts for the house fit from this many hours of heating
-HEAT_HOUR_KW = 0.3                   # ... an hour with at least this much heat
+HEAT_DAY_MIN_H = _FIT["heat_day_min_h"]    # a day counts for the house fit from this many hours of heating
+HEAT_HOUR_KW = _FIT["heat_hour_kw"]        # ... an hour with at least this much heat
+HEATING_KW = _FIT["heating_kw"]            # less heat in an hour (5-min slot) is not heating: out of the other fits
+DHW_MAX_KW = _FIT["dhw_max_kw"]            # an hour with more hot-water heat is left out of every fit
+HOUSE_MIN_HOURS = _FIT["house_min_hours"]  # usable hours needed for the house fit
+VALIDATE_RESET_H = _FIT["validate_reset_h"]  # the validation simulation is reset to the measurement this often
+COP_MIN_HOURS = _FIT["cop_min_hours"]      # usable hours needed for the COP fit
+COP_MIN_ELEC_KW = _FIT["cop_min_elec_kw"]  # an hour with less electricity is left out of the COP fit
+COP_PLAUSIBLE = tuple(_FIT["cop_range"])   # a measured hourly COP outside (lo, hi) is left out
+EMITTER_MIN_HOURS = _FIT["emitter_min_hours"]
+EMITTER_MIN_DT = _FIT["emitter_min_dt_k"]  # K: flow − room above this for an emitter-fit hour
 
 
 def heating_days(rows: list[dict]) -> set[int]:
@@ -365,9 +385,9 @@ def _fit_house(rows: list[dict], p: Params, res: FitResult, msgs: list[str]) -> 
         y.append(r1["room"] - r0["room"])
         idx.append(k)
     res.hours_house = len(X)
-    sol = _solve_normal(X, y) if len(X) >= 72 else None
+    sol = _solve_normal(X, y) if len(X) >= HOUSE_MIN_HOURS else None
     if sol is None:
-        msgs.append(f"house: too little data ({len(X)} usable hours, need 72)")
+        msgs.append(f"house: too little data ({len(X)} usable hours, need {HOUSE_MIN_HOURS})")
     else:
         coef, se, r2, _ = sol
         if not sun:                                  # same layout as with the sun columns
@@ -400,11 +420,11 @@ def _cop_row(r: dict, defrost_hours: set | None) -> bool:
     around it distort heat / electricity), no backup heater, and a plausible COP."""
     if not _ok(r["q"], r["pel"], r["out"], r["flow"]):
         return False
-    if r["q"] < 0.3 or r["pel"] < 0.1 or (_ok(r.get("dhw")) and r["dhw"] > 0.05) or r.get("heater"):
+    if r["q"] < HEATING_KW or r["pel"] < COP_MIN_ELEC_KW or (_ok(r.get("dhw")) and r["dhw"] > DHW_MAX_KW) or r.get("heater"):
         return False
     if defrost_hours and int(r["ts"]) // 3600 in defrost_hours:
         return False
-    return 0.8 < r["q"] / r["pel"] < 10
+    return COP_PLAUSIBLE[0] < r["q"] / r["pel"] < COP_PLAUSIBLE[1]
 
 
 def _fit_cop(rows: list[dict], p: Params, res: FitResult, msgs: list[str], defrost_hours: set | None) -> None:
@@ -418,9 +438,9 @@ def _fit_cop(rows: list[dict], p: Params, res: FitResult, msgs: list[str], defro
         yc.append(cm)
         pts.append((r["out"], cm))
     res.hours_cop = len(Xc)
-    solc = _solve_normal(Xc, yc) if len(Xc) >= 48 else None
+    solc = _solve_normal(Xc, yc) if len(Xc) >= COP_MIN_HOURS else None
     if solc is None:
-        msgs.append(f"COP: too little data ({len(Xc)} usable hours, need 48)")
+        msgs.append(f"COP: too little data ({len(Xc)} usable hours, need {COP_MIN_HOURS})")
     else:
         (k, dz, m), se, r2, _ = solc
         if k <= 0:
@@ -441,10 +461,10 @@ def _fit_emitters(rows: list[dict], p: Params, res: FitResult, msgs: list[str], 
     radiator house); a fixed n predicted the needed flow temperature better."""
     Xe, ye = [], []
     for r in rows:
-        if _ok(r["q"], r["flow"], r["room"]) and r["q"] >= 0.3 and r["flow"] - r["room"] > 1:
+        if _ok(r["q"], r["flow"], r["room"]) and r["q"] >= HEATING_KW and r["flow"] - r["room"] > EMITTER_MIN_DT:
             Xe.append([math.log(r["flow"] - r["room"]), 1.0])
             ye.append(math.log(r["q"]))
-    if len(Xe) < 48:
+    if len(Xe) < EMITTER_MIN_HOURS:
         msgs.append(f"emitters: too little data ({len(Xe)} hours)")
     else:
         dev = [yy - n * xx[0] for xx, yy in zip(Xe, ye)]
@@ -466,7 +486,7 @@ def _validate(rows: list[dict], p: Params, days: set[int] | None = None):
         if not _ok(r["room"], r["out"], r["q"]) or (days is not None and int(r["ts"]) // 86400 not in days):
             t_sim = None
             continue
-        if t_sim is None or k % 24 == 0 or (k and r["ts"] - rows[k - 1]["ts"] != 3600):
+        if t_sim is None or k % VALIDATE_RESET_H == 0 or (k and r["ts"] - rows[k - 1]["ts"] != 3600):
             t_sim = r["room"]
         else:
             err.append(t_sim - r["room"])
@@ -478,11 +498,20 @@ def _validate(rows: list[dict], p: Params, days: set[int] | None = None):
     return rmse, series[-168:]
 
 
-HZ_SPREAD_MIN = 8.0                  # Hz between the 10th and 90th percentile hour, to fit the offset
-HZ_C_RANGE = (-1.0, 2.0)             # kW: a fitted offset outside this is not believed
+_CT = _FIT["cop_table"]
+CT_MIN_HOURS = _CT["min_hours"]            # hours running the whole hour needed
+CT_MIN_FMIN_HZ = _CT["min_fmin_hz"]        # the hour's lowest frequency at least this (no start in it)
+CT_MIN_HEAT_KW = _CT["min_heat_kw"]
+CT_MIN_ELEC_KW = _CT["min_elec_kw"]
+HZ_SPREAD_MIN = _CT["hz_spread_min"]       # Hz between the 10th and 90th percentile hour, to fit the offset
+HZ_SPREAD_PCT = tuple(_CT["hz_spread_pct"])  # ... those percentiles
+HZ_C_RANGE = tuple(_CT["hz_c_range"])      # kW: a fitted offset outside this is not believed
+HZ_KW_MIN = _CT["min_kw_per_hz"]           # kW/Hz: a fitted heat per Hz at or below this is not believed
+COP_PART_MAX = _CT["cop_part_max"]         # the low-speed bonus is clamped to 0 .. this
 
 
-def fit_cop_table(rows: list[dict], table: dict, defrost_hours: set | None = None, min_hours: int = 24) -> dict | None:
+def fit_cop_table(rows: list[dict], table: dict, defrost_hours: set | None = None,
+                  min_hours: int = CT_MIN_HOURS) -> dict | None:
     """Low-load factor on the service-manual COP, from hours the compressor ran the whole hour (no
     starts in them, which the start-up profile covers; no defrosts, whose reversed run and stops distort heat /
     electricity; they are not priced separately either: below the frost line their cost and the humidity gain
@@ -495,32 +524,33 @@ def fit_cop_table(rows: list[dict], table: dict, defrost_hours: set | None = Non
     for r in rows:
         if not _ok(r["q"], r["pel"], r["out"], r["flow"], r.get("f"), r.get("fmin")):
             continue
-        if r["fmin"] < 15 or r["q"] < 1.0 or r["pel"] < 0.2 or (_ok(r.get("dhw")) and r["dhw"] > 0.05):
+        if (r["fmin"] < CT_MIN_FMIN_HZ or r["q"] < CT_MIN_HEAT_KW or r["pel"] < CT_MIN_ELEC_KW
+                or (_ok(r.get("dhw")) and r["dhw"] > DHW_MAX_KW)):
             continue
         if r.get("heater") or (defrost_hours and int(r["ts"]) // 3600 in defrost_hours):
             continue
         ct = hp_tables.cop(table, t_eff(r["out"], r.get("rh")), r["flow"])
-        if not ct or not 0.8 < r["q"] / r["pel"] < 10:
+        if not ct or not COP_PLAUSIBLE[0] < r["q"] / r["pel"] < COP_PLAUSIBLE[1]:
             continue
         pts.append((r, ct))
     if len(pts) < min_hours:
         return None
     fs = sorted(r["f"] for r, _ in pts)
     c = k0 = k1 = None
-    if fs[int(0.9 * (len(fs) - 1))] - fs[int(0.1 * (len(fs) - 1))] >= HZ_SPREAD_MIN:
+    if fs[int(HZ_SPREAD_PCT[1] * (len(fs) - 1))] - fs[int(HZ_SPREAD_PCT[0] * (len(fs) - 1))] >= HZ_SPREAD_MIN:
         sol = _solve_normal([[1.0, r["f"], r["f"] * r["out"]] for r, _ in pts], [r["q"] for r, _ in pts])
-        if sol is not None and HZ_C_RANGE[0] <= sol[0][0] <= HZ_C_RANGE[1] and sol[0][1] > 0.03:
+        if sol is not None and HZ_C_RANGE[0] <= sol[0][0] <= HZ_C_RANGE[1] and sol[0][1] > HZ_KW_MIN:
             c, k0, k1 = sol[0]
     if c is None:
         sol = _solve_normal([[1.0, r["out"]] for r, _ in pts], [r["q"] / r["f"] for r, _ in pts])
-        if sol is None or sol[0][0] <= 0.03:
+        if sol is None or sol[0][0] <= HZ_KW_MIN:
             return None
         c, (k0, k1) = 0.0, sol[0]
     pp = Params(hz_kw0=k0, hz_kw1=k1, hz_c=c, cop_part=1.0)
     g = [part_load(pp, r["q"], r["out"]) - 1.0 for r, _ in pts]
     num = sum(r["pel"] * gi * (r["q"] / r["pel"] / ct - 1.0) for (r, ct), gi in zip(pts, g))
     den = sum(r["pel"] * gi * gi for (r, _), gi in zip(pts, g))
-    a = min(0.4, max(0.0, num / den)) if den > 0 else 0.0
+    a = min(COP_PART_MAX, max(0.0, num / den)) if den > 0 else 0.0
     pp.cop_part = a
     el = sum(r["pel"] for r, _ in pts)
     return {"cop_part": a, "hz_kw0": k0, "hz_kw1": k1, "hz_c": c, "hours": len(pts),
@@ -529,7 +559,13 @@ def fit_cop_table(rows: list[dict], table: dict, defrost_hours: set | None = Non
             "electricity_fitted": round(sum(r["q"] / (ct * part_load(pp, r["q"], r["out"])) for r, ct in pts) / el, 3)}
 
 
-QMIN_TOL_KW = 0.3                    # a fitted Q_min this far from the heat per Hz at the minimum is not believed
+_QM = _FIT["qmin"]
+QMIN_TOL_KW = _QM["tol_kw"]                # a fitted Q_min this far from the heat per Hz at the minimum is not believed
+QMIN_TOL_HZ = _QM["tol_hz"]                # Hz: the hour never went above the lowest frequency + this
+QMIN_LOW_PCT = _QM["low_pct"]              # the lowest frequency: this percentile of the hourly minimum
+QMIN_MIN_HOURS = _QM["min_hours"]          # steady hours needed
+QMIN_LINE_HOURS = _QM["line_min_hours"]    # a line in the outdoor temperature from this many hours ...
+QMIN_LINE_SPREAD = _QM["line_min_spread_k"]  # ... spanning at least this many K (else a constant)
 
 
 def _qmin_consistent(qm: dict, tab: dict | None, msgs: list[str]) -> dict:
@@ -550,25 +586,25 @@ def _qmin_consistent(qm: dict, tab: dict | None, msgs: list[str]) -> dict:
     return qm
 
 
-def fit_qmin(rows: list[dict], tol_hz: float = 2.0) -> dict | None:
+def fit_qmin(rows: list[dict], tol_hz: float = QMIN_TOL_HZ) -> dict | None:
     """Heat output at the lowest compressor frequency, from hours where the compressor ran the
     whole hour (hourly min > 0) and never went above the lowest frequency + tol_hz."""
     run = [r for r in rows if _ok(r.get("fmin"), r.get("fmax"), r["q"], r["out"], r["flow"])
-           and r["fmin"] > 0 and not (_ok(r.get("dhw")) and r["dhw"] > 0.05) and not r.get("heater")]
+           and r["fmin"] > 0 and not (_ok(r.get("dhw")) and r["dhw"] > DHW_MAX_KW) and not r.get("heater")]
     if not run:
         return None
-    f_lo = _pct([r["fmin"] for r in run], 0.02)
+    f_lo = _pct([r["fmin"] for r in run], QMIN_LOW_PCT)
     sel = [r for r in run if r["fmax"] <= f_lo + tol_hz]
     out = {"min_freq": round(f_lo, 1), "hours": len(sel),
            "points": [[round(r["out"], 1), round(r["flow"], 1), round(r["q"], 2)] for r in sel][-300:]}
-    if len(sel) < 6:
+    if len(sel) < QMIN_MIN_HOURS:
         return out
     # No flow-temperature term: in these hours the flow temperature follows from the heat
     # delivered (emitters), so a fitted flow coefficient has the cause and effect reversed.
     X = [[1.0, r["out"]] for r in sel]
     y = [r["q"] for r in sel]
     spread_out = max(r["out"] for r in sel) - min(r["out"] for r in sel)
-    sol = _solve_normal(X, y) if len(sel) >= 12 and spread_out >= 4 else None
+    sol = _solve_normal(X, y) if len(sel) >= QMIN_LINE_HOURS and spread_out >= QMIN_LINE_SPREAD else None
     if sol:
         (a, b), se, _, _ = sol
         out.update(qmin=a, qmin_out=b, stderr={"qmin": se[0], "qmin_out": se[1]})
@@ -577,7 +613,16 @@ def fit_qmin(rows: list[dict], tol_hz: float = 2.0) -> dict | None:
     return out
 
 
-def fit_start_profile(rows5: list[dict], bins: int = 9, steady=(9, 12),
+_SP = _FIT["start_profile"]
+START_BINS = _SP["bins"]                   # 5-minute bins after a start
+START_STEADY = tuple(_SP["steady"])        # bins averaged as steady state
+START_AFTER_DEFROST_S = _SP["after_defrost_s"]  # a start up to this long after a defrost hour is a restart
+START_MIN_ELEC_KW = _SP["min_elec_kw"]
+START_MAX_FRACTION = _SP["max_fraction"]   # a bin's fraction of steady state is clamped to 0 .. this
+START_MIN_STARTS = _SP["min_starts"]       # clean starts needed
+
+
+def fit_start_profile(rows5: list[dict], bins: int = START_BINS, steady=START_STEADY,
                       defrost_ts: list[float] | None = None) -> tuple[list, int]:
     """Median heat / electricity per 5 min after a compressor start, relative to the steady
     value 45–60 min after the start. Only starts after a full 5 min off, followed by an hour
@@ -594,19 +639,19 @@ def fit_start_profile(rows5: list[dict], bins: int = 9, steady=(9, 12),
             continue
         if any(not _ok(r.get("fmin"), r.get("q"), r.get("pel")) or r["fmin"] <= 0 for r in win[1:]):
             continue
-        if any(_ok(r.get("dhw")) and r["dhw"] > 0.05 for r in win):
+        if any(_ok(r.get("dhw")) and r["dhw"] > DHW_MAX_KW for r in win):
             continue
-        if defrost_ts and any(0 <= win[0]["ts"] - d <= 3600 + 1800 for d in defrost_ts):
+        if defrost_ts and any(0 <= win[0]["ts"] - d <= 3600 + START_AFTER_DEFROST_S for d in defrost_ts):
             continue                                 # restart after a defrost, not a normal start
         qs = sum(r["q"] for r in win[steady[0]:steady[1]]) / (steady[1] - steady[0])
         ps = sum(r["pel"] for r in win[steady[0]:steady[1]]) / (steady[1] - steady[0])
-        if qs < 0.3 or ps < 0.05:
+        if qs < HEATING_KW or ps < START_MIN_ELEC_KW:
             continue
         n += 1
         for k in range(bins):
-            heat[k].append(min(1.5, max(0.0, win[k]["q"] / qs)))
-            elec[k].append(min(1.5, max(0.0, win[k]["pel"] / ps)))
-    if n < 3:
+            heat[k].append(min(START_MAX_FRACTION, max(0.0, win[k]["q"] / qs)))
+            elec[k].append(min(START_MAX_FRACTION, max(0.0, win[k]["pel"] / ps)))
+    if n < START_MIN_STARTS:
         return [], n
     return [{"minute": 5 * k, "heat": round(_pct(heat[k], 0.5), 3), "elec": round(_pct(elec[k], 0.5), 3)}
             for k in range(bins)], n

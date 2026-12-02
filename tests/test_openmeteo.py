@@ -1,7 +1,8 @@
 """Open-Meteo parsing: radiation placed mid-hour, humidity at the hour, current values, empty input."""
-import os, sys
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "custom_components", "wp_optimizer"))
-import openmeteo
+import importlib, os, sys, types
+pkg = types.ModuleType("wpo"); pkg.__path__ = [os.path.join(os.path.dirname(__file__), "..", "custom_components", "wp_optimizer")]
+sys.modules["wpo"] = pkg
+openmeteo = importlib.import_module("wpo.openmeteo")      # a package module (it reads settings.yaml via config)
 
 d = {"hourly": {"time": [3600, 7200, 10800], "temperature_2m": [4.1, 4.5, None],
                 "wind_speed_10m": [15.8, 13.7, 12.0], "shortwave_radiation": [0.0, 50.0, 100.0],

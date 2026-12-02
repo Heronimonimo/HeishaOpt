@@ -8,11 +8,14 @@ from homeassistant.components.recorder.statistics import statistics_during_perio
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
+from .config import CFG
 from .power import unit_kind
 
 from .const import (SRC_DHW, SRC_ELEC, SRC_FREQ, SRC_HEAT, SRC_INLET, SRC_IRR, SRC_OUTDOOR,
                     SRC_HEATER_H, SRC_OUT_HP, SRC_OUTLET, SRC_ROOM, SRC_WIND, SRC_HUMIDITY)
 
+FIVE_MIN_DAYS = CFG["statistics"]["five_min_days"]   # 5-minute statistics fetched (the recorder keeps ~10 days)
+HEATER_MIN_H = CFG["statistics"]["heater_min_h"]     # heater hours rose by more than this: the backup heater ran
 POWER_SOURCES = {SRC_HEAT, SRC_ELEC, SRC_DHW}
 ROW_KEYS = {SRC_ROOM: "room", SRC_OUTDOOR: "out", SRC_WIND: "wind", SRC_IRR: "irr",
             SRC_HEAT: "q", SRC_ELEC: "pel", SRC_DHW: "dhw", SRC_OUTLET: "flow", SRC_FREQ: "f", SRC_INLET: "inlet", SRC_HEATER_H: "hh",
@@ -52,7 +55,7 @@ async def _fetch(hass: HomeAssistant, sources: dict, keys, start, end, period: s
                 d[name] = float(m) * f
             if key == SRC_HEATER_H:                     # heater hours went up: the backup heater ran
                 d["heater"] = (r.get("max") is not None and r.get("min") is not None
-                               and float(r["max"]) - float(r["min"]) > 0.01)
+                               and float(r["max"]) - float(r["min"]) > HEATER_MIN_H)
             if key == SRC_OUTLET:                       # lowest outlet: a defrost pulls it below the inlet
                 d["flow_min"] = None if r.get("min") is None else float(r["min"])
             if key == SRC_FREQ:                         # hourly min/max tell whether it ran all period
@@ -79,7 +82,7 @@ async def fetch_rows_5min(hass: HomeAssistant, sources: dict) -> list[dict]:
         return []
     end = dt_util.utcnow()
     end = end.replace(minute=end.minute - end.minute % 5, second=0, microsecond=0)
-    rows, _ = await _fetch(hass, sources, {SRC_HEAT, SRC_ELEC, SRC_DHW, SRC_FREQ}, end - timedelta(days=10),
+    rows, _ = await _fetch(hass, sources, {SRC_HEAT, SRC_ELEC, SRC_DHW, SRC_FREQ}, end - timedelta(days=FIVE_MIN_DAYS),
                            end, "5minute")
     return rows
 

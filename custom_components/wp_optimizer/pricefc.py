@@ -3,10 +3,11 @@ from __future__ import annotations
 
 import statistics
 
+from .config import CFG
 from .inputs import _ts
 
 URL = "https://stroomvoorspeller.nl/data/forecast.json"
-MIN_OVERLAP = 6          # hours with both a known and a forecast price needed to correct the level
+MIN_OVERLAP = CFG["forecast"]["price_min_overlap"]   # hours with both a known and a forecast price needed to correct the level
 
 
 def parse(data: dict) -> list[tuple[float, float, float]]:

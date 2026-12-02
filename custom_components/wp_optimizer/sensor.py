@@ -11,6 +11,7 @@ from homeassistant.const import EntityCategory
 
 from . import hp_tables
 from .const import FIT_UNITS, FITTED_KEYS, NUM_BY_KEY
+from .defrost import OFFSET_MIN_H
 from .hp_tables_data import TABLES
 from .model import t_eff
 from .entity import WpoListeningEntity
@@ -233,7 +234,7 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
         WpoSensor(c, "net_heat_power", "Net heat (flow × ΔT)", lambda c: _r(c.net_heat, 3), "kW", "mdi:water-thermometer",
                   lambda c: {"hot_water_now": c.dhw_now, "sensor_offset_k": round(c.dt_offset.offset, 3),
                              "offset_learned_hours": round(c.dt_offset.hours, 1),
-                             "offset_applied": c.dt_offset.hours >= 0.5}),
+                             "offset_applied": c.dt_offset.hours >= OFFSET_MIN_H}),
         WpoSensor(c, "cop_now", "COP now (measured)", lambda c: c.cop_now, None, "mdi:speedometer"),
         WpoSensor(c, "health", "Sensor health", lambda c: c.health()[0], None, "mdi:heart-pulse",
                   lambda c: c.health()[1], state_class=None),

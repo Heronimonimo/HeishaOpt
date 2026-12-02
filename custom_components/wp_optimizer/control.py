@@ -16,16 +16,22 @@ from __future__ import annotations
 from collections import deque
 from dataclasses import dataclass, field
 
+from .config import CFG, setting_default
+
+_C = CFG["control"]
+
 
 @dataclass
 class ControlSettings:
-    t_low: float = 20.0
-    flow_max: float = 40.0
-    alt_min_dwell_s: float = 900.0
-    defrost_gap_s: float = 2700.0
-    override_pause_s: float = 7200.0
-    echo_s: float = 300.0          # HeishaMon reports a sent value back within this time
-    fallback_target: float | None = 35.0
+    # t_low, flow_max and fallback_target: filled from the setting entities (their defaults here);
+    # the rest: settings.yaml, control
+    t_low: float = float(setting_default("target_low"))
+    flow_max: float = float(setting_default("flow_max"))
+    alt_min_dwell_s: float = _C["alt_min_dwell_s"]
+    defrost_gap_s: float = _C["defrost_gap_s"]
+    override_pause_s: float = _C["override_pause_s"]
+    echo_s: float = _C["echo_s"]   # HeishaMon reports a sent value back within this time
+    fallback_target: float | None = float(setting_default("fallback_target"))
     items: tuple = ("target", "alt", "defrost")
 
 

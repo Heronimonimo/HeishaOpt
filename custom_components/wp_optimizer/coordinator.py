@@ -21,7 +21,7 @@ from .const import (FITTED_KEYS, NUM_BY_KEY, NUMBERS, PERIODS, SELECTS, SRC_ALT,
                     SRC_HUMIDITY, SRC_IRR, SRC_OUTDOOR, SRC_ROOM, SRC_VALVE, SRC_WIND,
                     SRC_WEATHER, SWITCHES, TIMES, NO_REPLAN)
 from .control import ControlSettings, Controller, Now, Want
-from .defrost import DEICE_BELOW_MIN, DEICE_HEAT_MIN, DeltaTOffset, deice_line, defrost_hours, net_heat_kw
+from .defrost import DEICE_BELOW_MIN, DEICE_HEAT_MIN, OFFSET_MIN_H, DeltaTOffset, deice_line, defrost_hours, net_heat_kw
 from .discovery import resolve
 from .history import fetch_rows, fetch_rows_5min, source_kind
 from .power import EnergyRate
@@ -30,27 +30,61 @@ from .hp_tables_data import TABLES
 from .inputs import WIND_TO_KMH, build_steps, fill_irr_slow, parse_forecast, parse_prices
 from .model import FitResult, Params, fit_all, heat_at, smooth_irr
 from .model import qmin_at
-from .observer import BiasObserver, RoomFilter
+from .observer import BIAS_KEEP_H, HISTORY_KEEP as BIAS_HISTORY_KEEP, BiasObserver, RoomFilter
 from . import openmeteo, pricefc
 from .modelhist import ModelHistory
 from .optimizer import Plan, Settings, optimise, saving_per_k_day
 from .checkctl import AFTER_S, LATEST_S, LEAD_S, CheckClock
-from .freqctl import FreqEstimator, Model as FreqModel
-from .target import (DEEP_KINDS, Decision, EARLY_MAX_S, HOLD_KINDS, MOVE_KINDS, STEADY_KINDS, HzAvg, HzCorrection, Live, MoveLog, Pulse,
+from .config import CFG
+from .freqctl import ONSET_VAR, FreqEstimator, Model as FreqModel
+from .target import (DEEP_KINDS, Decision, EARLY_MAX_S, HOLD_KINDS, HZ_CORR_RANGE, MIN_AIM_HZ, MOVE_KINDS, STEADY_KINDS, HzAvg,
+                     HzCorrection, Live, MoveLog, Pulse,
                      TargetSettings, decide, early_lead_s, hz_for, planned_target)
 
 _LOGGER = logging.getLogger(__name__)
-FIT_FETCH_DAYS = 400          # hourly statistics fetched for the fit (it uses the last fit_days heating days of them)
-OUTLET_WINDOW_S = 60          # the outlet readings of this long count for choosing an aimed target
-OUTLET_KNOWN_S = 30           # ... once they cover at least this long
-CLOCK_SETTLE_MIN = 5         # learn the check clock from steps this long after a start (a defrost's restart included)
-ROOM_SETTLE_S = 180          # first plan after start-up waits this long (room averages settle)
-
-
-MIN_FETCH_S = 60              # external forecasts are fetched at every plan, at most once a minute
-REFINE_S = 15                 # a refinement of the target while holding is sent at most this often
-TICK_MIN = 5                  # tick every 5 min, 30 s before the mark (xx:04:30, xx:09:30, ...)
-FIT_FALLBACK_H = 36                                  # learn anyway when no new prices arrived for this long
+# tunable values: settings.yaml (sections fit, live, timing, forecast, plan)
+_FIT, _LIVE, _TIME, _FC = CFG["fit"], CFG["live"], CFG["timing"], CFG["forecast"]
+FIT_FETCH_DAYS = _FIT["fetch_days"]         # hourly statistics fetched for the fit (it uses the last fit_days heating days of them)
+FIT_FALLBACK_H = _FIT["fallback_h"]         # learn anyway when no new prices arrived for this long
+NEW_PRICES_S = _FIT["new_prices_h"] * 3600  # a fit is due when the price list reaches this much further than before
+NET_HEAT_MIN_HOURS = _FIT["net_heat_min_hours"]  # heat source auto: the net heat once it has this many hours
+CAP_FETCH_DAYS = _FIT["capacity_fetch_days"]  # hourly statistics for the frequency-limit capacity fit
+OUTLET_WINDOW_S = _LIVE["outlet_window_s"]  # the outlet readings of this long count for choosing an aimed target
+OUTLET_KNOWN_S = _LIVE["outlet_known_s"]    # ... once they cover at least this long
+OUTLET_KNOWN_N = _LIVE["outlet_known_n"]    # ... with at least this many readings
+CLOCK_SETTLE_MIN = _LIVE["clock_settle_min"]  # learn the check clock from steps this long after a start (a defrost's restart included)
+STARTED_RUNNING_S = _LIVE["started_running_s"]  # already running within this of the integration start: steady too
+RUNNING_HZ = _LIVE["running_hz"]            # the compressor runs above this frequency ...
+RUNNING_HEAT_KW = _LIVE["running_heat_kw"]  # ... or, without a frequency, above this heat output
+FREQ_AVG_S = _LIVE["freq_avg_s"]            # mean frequency for diagnostics
+REFINE_S = _LIVE["refine_s"]                # a refinement of the target while holding is sent at most this often
+STEADY_MIN = _LIVE["steady_min"]            # heat per Hz learned from this long after a start ...
+STEADY_HZ_TOL = _LIVE["steady_hz_tol"]      # ... while the reading is within this of the estimate
+MOVE_MIN_S = _LIVE["move_min_s"]            # a move this long or longer gets its observed rate
+RAMP_TRIM = (_LIVE["ramp_trim_heat"], _LIVE["ramp_trim_elec"])  # trailing ramp steps this close to steady are dropped
+COP_WINDOW_S = _LIVE["cop_window_s"]        # measured COP over this long ...
+COP_MIN_SAMPLES = _LIVE["cop_min_samples"]  # ... from this many readings ...
+COP_MIN_SPAN_S = _LIVE["cop_min_span_s"]    # ... covering this long ...
+COP_MIN_ELEC_KW = _LIVE["cop_min_elec_kw"]  # ... with a mean electricity above this
+COP_MAX = _LIVE["cop_max"]
+TEST_ROOM_MARGIN = _LIVE["test_room_margin_k"]  # test mode stops when the room leaves its range by this ...
+TEST_STOP_S = _LIVE["test_stop_s"]          # ... or the compressor does not run this long after the start
+TEST_DEEP = (_LIVE["test_deep_on_k"], _LIVE["test_deep_off_k"])  # a test target this far below the outlet is deep (latched)
+ROOM_SETTLE_S = _TIME["room_settle_s"]      # first plan after start-up waits this long (room averages settle)
+TICK_MIN = _TIME["tick_min"]                # tick every 5 min, 30 s before the mark (xx:04:30, xx:09:30, ...)
+TICK_SECOND = _TIME["tick_second"]
+FIRST_RUN_S = _TIME["first_run_s"]          # the first fit and plan after start-up
+REPLAN_DELAY_S = _TIME["replan_delay_s"]    # a changed setting replans after this
+REPLAN_CATCHUP_S = _TIME["replan_catchup_s"]  # replan anyway when the last plan is older than the interval + this
+STORE_SAVE_S = _TIME["store_save_s"]        # store write delay at each tick ...
+STORE_SAVE_FIT_S = _TIME["store_save_fit_s"]  # ... and after Apply fit
+HISTORY_SAVE_S = _TIME["history_save_s"]    # the model history is written at most this often
+MIN_FETCH_S = _FC["min_fetch_s"]            # external forecasts are fetched at every plan, at most once a minute
+HTTP_TIMEOUT_S = _FC["http_timeout_s"]
+PRICE_FC_KEEP_S = _FC["price_keep_h"] * 3600  # the last price forecast is used this long when the site is unreachable
+OPEN_METEO_KEEP_S = _FC["open_meteo_keep_h"] * 3600  # ... the last Open-Meteo forecast
+MIN_PLAN_STEPS = CFG["plan"]["min_steps"]   # a plan needs this many steps with a known price
+QMIN_FALLBACK_T_OUT = CFG["plan"]["qmin_fallback_t_out"]  # outdoor °C for the minimum output without a plan step
 
 
 UNKNOWN_STATES = ("unknown", "unavailable", "none", "")
@@ -66,8 +100,8 @@ def _running(freq: float | None, heat: float | None) -> bool:
     positive also in the reversed run of a defrost, when the compressor does run; the calculated heat is
     negative then."""
     if freq is not None:
-        return freq > 1
-    return heat is not None and heat > 0.2
+        return freq > RUNNING_HZ
+    return heat is not None and heat > RUNNING_HEAT_KW
 
 
 def _float(hass: HomeAssistant, eid: str | None) -> float | None:
@@ -111,7 +145,7 @@ class WpoCoordinator:
         self._pulse = Pulse()                        # step-down pulses: at most 2 min, then 1 min at the hold
         self._pulse_timer = None
         self._pulse_at: float | None = None
-        self._hz_avg = HzAvg(30.0)                   # 30-s mean frequency (the reading alternates between two values)
+        self._hz_avg = HzAvg(FREQ_AVG_S)             # 30-s mean frequency (the reading alternates between two values)
         self.fmodel = FreqModel()                    # identified model of the heat pump's frequency controller (+ learned scales)
         self.fest = FreqEstimator()                  # Kalman estimate of the real frequency
         self.clock = CheckClock()                    # when the heat pump checks its gap (once a minute), from its steps
@@ -239,7 +273,7 @@ class WpoCoordinator:
         if replan and self.settings["mode"] != "off":
             if self._replan_timer:
                 self._replan_timer()
-            self._replan_timer = async_call_later(self.hass, 5, self._delayed_replan)
+            self._replan_timer = async_call_later(self.hass, REPLAN_DELAY_S, self._delayed_replan)
 
     async def _delayed_replan(self, _now=None) -> None:
         self._replan_timer = None
@@ -288,7 +322,7 @@ class WpoCoordinator:
                     h = ((R - a) * (a + R) / (2 * R) + (b - R)) / step
                 out.append((h, h))                     # linear: electricity follows heat
                 a = b
-        while out and abs(out[-1][0] - 1) < 0.03 and abs(out[-1][1] - 1) < 0.05:
+        while out and abs(out[-1][0] - 1) < RAMP_TRIM[0] and abs(out[-1][1] - 1) < RAMP_TRIM[1]:
             out.pop()                                  # trailing steps already at steady state
         return [(round(h, 3), round(e, 3)) for h, e in out]
 
@@ -431,14 +465,14 @@ class WpoCoordinator:
 
     def _cop(self, now: float, total: float | None, elec: float | None) -> float | None:
         """Heat / electricity over the last 15 minutes of space heating, to 0.1."""
-        win = [w for w in self._cop_win if now - w[0] <= 900]
+        win = [w for w in self._cop_win if now - w[0] <= COP_WINDOW_S]
         if total is not None and elec is not None and total >= 0 and not self.dhw_now:
             win.append((now, total, elec))
         self._cop_win = win
         e = sum(w[2] for w in win)
-        if len(win) < 5 or win[-1][0] - win[0][0] < 300 or e / len(win) <= 0.15:
+        if len(win) < COP_MIN_SAMPLES or win[-1][0] - win[0][0] < COP_MIN_SPAN_S or e / len(win) <= COP_MIN_ELEC_KW:
             return None
-        return round(min(10.0, sum(w[1] for w in win) / e), 1)
+        return round(min(COP_MAX, sum(w[1] for w in win) / e), 1)
 
     @callback
     def update_target(self, _event=None) -> None:
@@ -459,7 +493,7 @@ class WpoCoordinator:
         dfr = dstate is True
         unsafe = dstate is not False            # defrosting or unknown: no learning, the target is left alone
         self.dt_offset.sample(now, pump, t_o, t_i, running, unsafe)
-        total = net_heat_kw(pump, t_o, t_i, self.dt_offset.offset if self.dt_offset.hours >= 0.5 else 0.0)
+        total = net_heat_kw(pump, t_o, t_i, self.dt_offset.offset if self.dt_offset.hours >= OFFSET_MIN_H else 0.0)
         vst = hass.states.get(src.get(SRC_VALVE) or "")
         self.dhw_now = vst is not None and str(vst.state).lower() == "tank"
         ast = hass.states.get(src.get(SRC_ALT) or "")
@@ -500,13 +534,13 @@ class WpoCoordinator:
         mf_now = self._min_freq()
         cap_now = freq_limit(self.freq_steps(), reading) if reading is not None else None
         by_freq = ts.control == "frequency"
-        if running and freq is not None and freq > 1:
+        if running and freq is not None and freq > RUNNING_HZ:
             fst = hass.states.get(src.get(SRC_FREQ) or "")
             rep_t, out_t = _float(hass, src.get(SRC_TARGET_SET)), _float(hass, src.get(SRC_OUTLET))
             # steady running: CLOCK_SETTLE_MIN after a start (the heat pump's own ramp is over within ~2-4 min),
             # or already running when the integration started. A defrost stops the compressor twice, so its
             # restart counts as a start too (~110 s before the defrost flag goes off).
-            steady_run = since is not None and (since >= CLOCK_SETTLE_MIN or (self._start_ts or 0) - self._started < 120)
+            steady_run = since is not None and (since >= CLOCK_SETTLE_MIN or (self._start_ts or 0) - self._started < STARTED_RUNNING_S)
             trusted = steady_run and not unsafe and not self.dhw_now
             lc = getattr(fst, "last_changed", None)
             onset = self.clock.reading(lc.timestamp() if lc is not None else now, freq,
@@ -518,7 +552,7 @@ class WpoCoordinator:
                 # predicted between readings; a step that starts makes the estimate follow the readings at once
                 self.fest.predict(now, self.fmodel, None if by_freq else rep_t, out_t, lo=mf_now, hi=cap_now)
                 if onset:
-                    self.fest.p += 9.0
+                    self.fest.p += ONSET_VAR
                 self.fest.measure(now, freq)
         else:
             self.fest.reset(None)
@@ -562,7 +596,7 @@ class WpoCoordinator:
             self._outlets = [(t, v) for t, v in self._outlets if now - t <= OUTLET_WINDOW_S] + [(now, o_now)]
         ovals = [v for _, v in self._outlets] or [o_now]
         # the range is only known once the readings cover OUTLET_KNOWN_S (after a restart: a margin is assumed)
-        o_known = o_now is not None and len(self._outlets) >= 6 and now - self._outlets[0][0] >= OUTLET_KNOWN_S
+        o_known = o_now is not None and len(self._outlets) >= OUTLET_KNOWN_N and now - self._outlets[0][0] >= OUTLET_KNOWN_S
         live = Live(outlet=o_now, running=running, freq=hz1, min_freq=self._min_freq(),
                     defrost=unsafe,                                    # unknown → leave the target alone
                     current=_float(hass, src.get(SRC_TARGET_SET)), deep_ok=self._pulse.ok(now, ts),
@@ -593,14 +627,14 @@ class WpoCoordinator:
         if ts.control == "frequency":
             minimum = "minimum" in d.reason
             self.moves.update(now, d.kind, d.level, hz1,
-                              (live.min_freq + 0.5) if minimum and live.min_freq is not None else live.hz_want)
+                              (live.min_freq + MIN_AIM_HZ) if minimum and live.min_freq is not None else live.hz_want)
             f, self.moves.finished = self.moves.finished, None
-            if f and (f.get("secs") or 0) >= 15 and f.get("hz_end") is not None:
+            if f and (f.get("secs") or 0) >= MOVE_MIN_S and f.get("hz_end") is not None:
                 f["observed_rate"] = round((f["hz_end"] - f["hz_start"]) / f["secs"] * 60.0, 1)
             self._schedule_aim(now, d.kind)
         # learn the heat per Hz in steady running (holding a frequency or the minimum load)
-        steady = (running and not unsafe and not self.dhw_now and since is not None and since >= 10 and hz1 is not None
-                  and freq is not None and abs(freq - hz1) <= 1.5 and d.kind in STEADY_KINDS)
+        steady = (running and not unsafe and not self.dhw_now and since is not None and since >= STEADY_MIN and hz1 is not None
+                  and freq is not None and abs(freq - hz1) <= STEADY_HZ_TOL and d.kind in STEADY_KINDS)
         t_real = t_out_now if t_out_now is not None else t_step
         if steady and t_real is not None:
             self.hz_corr.sample(now, house_heat, heat_at(p, hz1, t_real))
@@ -643,10 +677,10 @@ class WpoCoordinator:
         why = None
         if now - self._test_since > float(s["test_max_min"]) * 60:
             why = "time limit reached"
-        elif room is not None and step and (room > (step.get("hmax") or (step.get("tmax") or 99) + 0.3)
-                                           or room < (step.get("hmin") or (step.get("tmin") or -99) - 0.3)):
+        elif room is not None and step and (room > (step.get("hmax") or (step.get("tmax") or 99) + TEST_ROOM_MARGIN)
+                                           or room < (step.get("hmin") or (step.get("tmin") or -99) - TEST_ROOM_MARGIN)):
             why = f"room {room:.2f} °C left its range"
-        elif not running and now - self._test_since > 120:
+        elif not running and now - self._test_since > TEST_STOP_S:
             why = "compressor not running"
         if why:
             self._test_msg = f"{dt_util.now().strftime('%H:%M')}: {why}"
@@ -668,7 +702,7 @@ class WpoCoordinator:
             return Decision(d.value, f"test: {d.reason}", d.kind, d.level)
         t = int(min(ts.t_high, max(ts.t_low, math.floor(float(self.settings["test_target"]) + 0.5))))
         # latched with a margin: the outlet reads in 0.25 K steps, so a single threshold flipped the target
-        self._test_deep = live.outlet - t > (1.5 if self._test_deep else 2.0)
+        self._test_deep = live.outlet - t > (TEST_DEEP[1] if self._test_deep else TEST_DEEP[0])
         if self._test_deep:
             if not live.deep_ok:
                 return Decision(int(min(ts.t_high, math.floor(live.outlet + 0.5))),
@@ -771,7 +805,7 @@ class WpoCoordinator:
 
     def _qmin_now(self, step: dict | None) -> float:
         p = self.params()
-        return qmin_at(p, (step or {}).get("t_out", 5.0))
+        return qmin_at(p, (step or {}).get("t_out", QMIN_FALLBACK_T_OUT))
 
     def start(self) -> None:
         self._started = _time.time()
@@ -783,9 +817,9 @@ class WpoCoordinator:
         if self.sources.get(SRC_ROOM):                   # replan as soon as the room temperature is back
             self._unsubs.append(async_track_state_change_event(self.hass, [self.sources[SRC_ROOM]], self._on_room))
         self._unsubs.append(async_track_time_change(self.hass, self._tick, minute=list(range(TICK_MIN - 1, 60, TICK_MIN)),
-                                                    second=30))
+                                                    second=TICK_SECOND))
         self._unsubs.append(async_track_time_change(self.hass, self._on_quarter, minute=[0, 15, 30, 45], second=0))
-        self._unsubs.append(async_call_later(self.hass, 60, self._first))
+        self._unsubs.append(async_call_later(self.hass, FIRST_RUN_S, self._first))
 
     @callback
     def stop(self) -> None:
@@ -818,7 +852,7 @@ class WpoCoordinator:
         if self.mhist.close(_time.time(), _float(hass, src.get(SRC_ROOM)), _float(hass, src.get(SRC_OUTDOOR)),
                             _float(hass, src.get(SRC_WIND)), _float(hass, src.get(SRC_IRR)),
                             self._humidity_now()) is not None:
-            self._hist_store.async_delay_save(self.mhist.to_dict, 3600)
+            self._hist_store.async_delay_save(self.mhist.to_dict, HISTORY_SAVE_S)
 
     async def async_load(self) -> None:
         try:
@@ -835,7 +869,7 @@ class WpoCoordinator:
             v = data.get("hz_corr", 1.0)
             # the bands of v0.21-0.22 were learned against a line through zero: start again from 1
             if not isinstance(v, list) and isinstance(data.get("hz_model"), list):
-                self.hz_corr = HzCorrection(min(1.25, max(0.8, float(v))))
+                self.hz_corr = HzCorrection(min(HZ_CORR_RANGE[1], max(HZ_CORR_RANGE[0], float(v))))
                 self._hz_key = data["hz_model"]
         except (TypeError, ValueError):
             pass
@@ -843,14 +877,14 @@ class WpoCoordinator:
             self.moves = MoveLog(done=data["moves"])
         self.fmodel.load(data.get("fmodel"))
         bias = data.get("bias") or {}
-        if bias and _time.time() - float(bias.get("ts", 0)) < 12 * 3600:   # a restart keeps the correction
+        if bias and _time.time() - float(bias.get("ts", 0)) < BIAS_KEEP_H * 3600:   # a restart keeps the correction
             self.observer.bias_kw = float(bias.get("kw", 0.0))
-            self.observer.history = [tuple(h) for h in bias.get("history", [])][-48:]
+            self.observer.history = [tuple(h) for h in bias.get("history", [])][-BIAS_HISTORY_KEEP:]
 
     async def _tick(self, _now=None) -> None:
         self._record_history()
         self.refresh_sources()
-        self._store.async_delay_save(self._stored, 60)
+        self._store.async_delay_save(self._stored, STORE_SAVE_S)
         local = dt_util.now()
         last = max(self.fit_at.timestamp() if self.fit_at else 0.0, self._fit_tried)
         if self._fit_tried and _time.time() - last > FIT_FALLBACK_H * 3600:
@@ -867,7 +901,7 @@ class WpoCoordinator:
         last plan is older than the interval (e.g. a tick was skipped)."""
         every = max(TICK_MIN, int(self.settings["replan_min"]))
         on_slot = (local.hour * 60 + local.minute + 1) % every < TICK_MIN   # e.g. xx:14:30 for the plan from xx:15
-        return on_slot or _time.time() - self._last_plan >= every * 60 + 60
+        return on_slot or _time.time() - self._last_plan >= every * 60 + REPLAN_CATCHUP_S
 
     # ------------------------------------------------------------ replan
     async def async_replan(self) -> None:
@@ -891,7 +925,7 @@ class WpoCoordinator:
         """Learning: a fit is due when the price list reaches 3 h or more further than before
         (the next day's prices published). The first list seen after a restart only sets the mark."""
         end = max((e if e is not None else s) for s, e, _ in prices)
-        if self._price_end is not None and end > self._price_end + 3 * 3600:
+        if self._price_end is not None and end > self._price_end + NEW_PRICES_S:
             self._fit_due = True
             _LOGGER.info("New prices up to %s: fit due", dt_util.utc_from_timestamp(end))
         self._price_end = end if self._price_end is None else max(self._price_end, end)
@@ -912,7 +946,7 @@ class WpoCoordinator:
         headers = {"If-None-Match": self._pfc[2]} if self._pfc and self._pfc[2] else {}
         try:
             async with async_get_clientsession(self.hass).get(
-                    pricefc.URL, headers=headers, timeout=aiohttp.ClientTimeout(total=20)) as r:
+                    pricefc.URL, headers=headers, timeout=aiohttp.ClientTimeout(total=HTTP_TIMEOUT_S)) as r:
                 if r.status == 304 and self._pfc:
                     self._pfc = (now, self._pfc[1], self._pfc[2])
                     return self._pfc[1]
@@ -921,7 +955,7 @@ class WpoCoordinator:
                 etag = r.headers.get("ETag")
         except Exception as err:  # noqa: BLE001 - plan up to the last known price
             _LOGGER.warning("Price forecast failed: %s", err)
-            return self._pfc[1] if self._pfc and now - self._pfc[0] < 86400 else None
+            return self._pfc[1] if self._pfc and now - self._pfc[0] < PRICE_FC_KEEP_S else None
         if not fc:
             return None
         self._pfc = (now, fc, etag)
@@ -938,12 +972,12 @@ class WpoCoordinator:
         try:
             async with async_get_clientsession(self.hass).get(
                     openmeteo.URL, params=openmeteo.query(self.hass.config.latitude, self.hass.config.longitude),
-                    timeout=aiohttp.ClientTimeout(total=20)) as r:
+                    timeout=aiohttp.ClientTimeout(total=HTTP_TIMEOUT_S)) as r:
                 r.raise_for_status()
                 fc, cur = openmeteo.parse(await r.json())
         except Exception as err:  # noqa: BLE001 - fall back to the weather entity
             _LOGGER.warning("Open-Meteo forecast failed: %s", err)
-            if self._om and now - self._om[0] < 6 * 3600:
+            if self._om and now - self._om[0] < OPEN_METEO_KEEP_S:
                 return self._om[1], self._om[2]
             return None
         if not any(x[1] is not None for x in fc):
@@ -1046,7 +1080,7 @@ class WpoCoordinator:
             else:
                 self._price_note = ", price forecast unavailable"
         steps = build_steps(now, self.settings, prices, fc, current, tz, PERIODS, known_end)
-        if len(steps) < 4:
+        if len(steps) < MIN_PLAN_STEPS:
             self.plan_message = f"only {len(steps)} steps with a known price"
             return
         self.resolve_table()
@@ -1097,7 +1131,7 @@ class WpoCoordinator:
             if choice in ("auto", "net"):
                 net_src = {**src, SRC_HEAT: "sensor.wpo_net_heat_power"}
                 net_rows, _ = await fetch_rows(self.hass, net_src, FIT_FETCH_DAYS)
-                enough = sum(1 for r in net_rows if r.get("q") is not None) >= 120
+                enough = sum(1 for r in net_rows if r.get("q") is not None) >= NET_HEAT_MIN_HOURS
                 if choice == "net" or enough:
                     src, used = net_src, "net"
             # far enough back to find the window's heating days (at the start of a season: last spring)
@@ -1112,7 +1146,7 @@ class WpoCoordinator:
                                                          int(self.settings["fit_days"]))
             fit.message += f"; heat measured with {used}"
             if src.get(SRC_OUT_HP) and src.get(SRC_FREQ):
-                cap_rows, _ = await fetch_rows(self.hass, src, 1100)
+                cap_rows, _ = await fetch_rows(self.hass, src, CAP_FETCH_DAYS)
                 known = FREQ_STEPS.get(self.table_key or "")
                 fs = known or await self.hass.async_add_executor_job(learn_steps, cap_rows)
                 fit.capacity = await self.hass.async_add_executor_job(fit_capacity, cap_rows, fs) or {}
@@ -1156,6 +1190,6 @@ class WpoCoordinator:
         if self.fit.capacity.get("levels"):
             self.capacity = {k: self.fit.capacity[k] for k in ("levels", "slope", "hours", "steps", "steps_source")
                              if k in self.fit.capacity}
-            self._store.async_delay_save(self._stored, 5)
+            self._store.async_delay_save(self._stored, STORE_SAVE_FIT_S)
         self._notify()
         return True

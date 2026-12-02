@@ -49,23 +49,35 @@ from dataclasses import dataclass
 import math
 
 from .checkctl import CheckClock, control as check_control
+from .config import CFG, setting_default
 from .freqctl import FreqEstimator, Model, hold_target
 from .model import Params, hz_at
 
 
+_T = CFG["target"]
+HZ_BAND = _T["hz_band"]                # Hz: aim at a check when the frequency is further off than this ...
+UP_BAND_MAX = _T["up_band_max"]        # ... going up at most this
+MIN_AIM_HZ = _T["min_aim_hz"]          # minimum load aims this far above the learned minimum frequency
+STEPDOWN_END_HZ = _T["stepdown_end_hz"]  # a step-down in progress goes on until within this of the minimum
+CMD_DELAY_S = _T["cmd_delay_s"]        # the command delay: the frequency is projected this far ahead
+HZ_CORR_RANGE = tuple(_T["hz_corr_range"])  # the heat-per-Hz correction is clamped to this
+
+
 @dataclass
 class TargetSettings:
-    start_boost: float = 5.0       # K above outlet to start
-    soft_below: float = 1.5        # K below outlet while holding minimum frequency (< 2 K!)
-    step_down: float = 3.0         # K below outlet at most while stepping down above the minimum frequency
-    step_down_hz: float = 2.0      # step down below the hold from this far above the minimum frequency
-    pulse_s: float = 120.0         # a step-down target at most this long ...
-    rest_s: float = 60.0           # ... then this long at the hold
-    minload_margin: float = 0.2    # kW: planned heat within this of Q_min is a minimum-load step
-    t_low: float = 20.0            # lowest direct target (manual: 20 °C)
-    t_high: float = 55.0           # highest direct target
+    # the coordinator fills the first five, t_low and control from the setting entities (their defaults here);
+    # the rest: settings.yaml, target
+    start_boost: float = float(setting_default("start_boost"))        # K above outlet to start
+    soft_below: float = float(setting_default("soft_below"))          # K below outlet while holding minimum frequency (< 2 K!)
+    step_down: float = float(setting_default("step_down"))            # K below outlet at most while stepping down above the minimum frequency
+    step_down_hz: float = _T["step_down_hz"]   # step down below the hold from this far above the minimum frequency
+    pulse_s: float = _T["pulse_s"]             # a step-down target at most this long ...
+    rest_s: float = _T["rest_s"]               # ... then this long at the hold
+    minload_margin: float = float(setting_default("minload_margin"))  # kW: planned heat within this of Q_min is a minimum-load step
+    t_low: float = float(setting_default("target_low"))               # lowest direct target (manual: 20 °C)
+    t_high: float = _T["t_high"]               # highest direct target
     control: str = "water_temperature"   # or "frequency"
-    hz_band: float = 2.0           # Hz: aim at a check when the frequency is further off than this (up: at most 1.5)
+    hz_band: float = HZ_BAND                   # Hz: aim at a check when the frequency is further off than this (up: at most 1.5)
 
 
 @dataclass
@@ -145,15 +157,16 @@ class HzCorrection:
     the coil, sensors). Frequency control divides the planned heat by it (it delivers 8 % too
     much → about 8 % less heat asked of the frequency)."""
 
-    def __init__(self, value: float = 1.0, tau_s: float = 1800.0, lo: float = 0.8, hi: float = 1.25) -> None:
+    def __init__(self, value: float = 1.0, tau_s: float = _T["hz_corr_tau_s"], lo: float = HZ_CORR_RANGE[0],
+                 hi: float = HZ_CORR_RANGE[1]) -> None:
         self.value, self.tau_s, self.lo, self.hi = value, tau_s, lo, hi
         self.last: float | None = None
 
     def sample(self, now: float, measured_kw: float | None, model_kw: float | None) -> None:
-        if measured_kw is None or not model_kw or model_kw <= 0.5:
+        if measured_kw is None or not model_kw or model_kw <= _T["hz_corr_min_kw"]:
             self.last = None
             return
-        dt = 0.0 if self.last is None else min(300.0, max(0.0, now - self.last))
+        dt = 0.0 if self.last is None else min(_T["hz_corr_max_dt_s"], max(0.0, now - self.last))
         self.last = now
         if dt <= 0:
             return
@@ -170,9 +183,9 @@ class MoveLog:
     push levels used, and the overshoot (beyond the wanted frequency, in the direction of the move)
     in the minute after the move stopped."""
 
-    AFTER_S = 60.0
+    AFTER_S = _T["move_after_s"]
 
-    def __init__(self, keep: int = 50, done: list | None = None) -> None:
+    def __init__(self, keep: int = _T["move_log_keep"], done: list | None = None) -> None:
         self.keep, self.cur, self.after = keep, None, None
         self.finished: dict | None = None          # the move just completed (with its overshoot): for learning
         self.done: list[dict] = list(done or [])[-keep:]
@@ -218,12 +231,12 @@ def hz_for(q: float, t_out: float, p: Params, corr: float = 1.0) -> float:
     return hz_at(p, q, t_out, corr)
 
 
-RISE_HZ_MIN = 6.0                  # aimed at the checks: up to ~7 Hz per check (one a minute), less at the end
-FALL_HZ_MIN = 6.0                  # ... the same going down
-EARLY_MAX_S = 180.0                # start a change at most this long before the quarter hour
+RISE_HZ_MIN = _T["rise_hz_min"]    # aimed at the checks: up to ~7 Hz per check (one a minute), less at the end
+FALL_HZ_MIN = _T["fall_hz_min"]    # ... the same going down
+EARLY_MAX_S = _T["early_max_s"]    # start a change at most this long before the quarter hour
 
 
-def early_lead_s(hz_now: float | None, hz_next: float | None, band: float = 2.0) -> float:
+def early_lead_s(hz_now: float | None, hz_next: float | None, band: float = HZ_BAND) -> float:
     """How long before the next step to start moving to its frequency: half the ramp time, so the
     ramp is centred on the step boundary and each step gets about its planned energy."""
     if hz_now is None or hz_next is None or abs(hz_next - hz_now) <= band:
@@ -259,7 +272,7 @@ def _clamp(v: float, s: TargetSettings) -> int:
     return int(math.floor(min(s.t_high, max(s.t_low, v)) + 0.5))      # whole °C, half up
 
 
-HOLD_KEEP = 1.75                   # K: the current target is kept as the hold up to this far below the outlet
+HOLD_KEEP = _T["hold_keep"]        # K: the current target is kept as the hold up to this far below the outlet
 
 
 def _hold(outlet: float, s: TargetSettings, current: float | None = None) -> int:
@@ -284,7 +297,7 @@ def water_target(step: dict | None, qmin_now: float, live: Live, s: TargetSettin
 
 def _proj(live: Live) -> float:
     """The frequency 10 s ahead (the command delay) at its current rate of change."""
-    return live.freq + (live.freq_rate or 0.0) * 10.0 / 60.0
+    return live.freq + (live.freq_rate or 0.0) * CMD_DELAY_S / 60.0
 
 
 def decide(step: dict | None, qmin_now: float, live: Live, s: TargetSettings) -> Decision:
@@ -303,7 +316,7 @@ def decide(step: dict | None, qmin_now: float, live: Live, s: TargetSettings) ->
     above = False
     if live.freq is not None and live.min_freq is not None:
         if live.prev_kind in ("stepdown", "minpause", "flowstep", "flowpause"):
-            above = _proj(live) > live.min_freq + 1.0            # going on until about the minimum
+            above = _proj(live) > live.min_freq + STEPDOWN_END_HZ  # going on until about the minimum
         else:
             above = live.freq >= live.min_freq + s.step_down_hz   # 21+ Hz at minimum 19 (reads 19/20)
     low = step.get("mode") == "low" or (step.get("mode") is None and q <= qmin_now + s.minload_margin)
@@ -313,7 +326,7 @@ def decide(step: dict | None, qmin_now: float, live: Live, s: TargetSettings) ->
         if live.model is None:
             live.model = Model()                       # the identified defaults
         if low and live.min_freq is not None:
-            return _by_checks(live, s, live.min_freq + 0.5, hold, minimum=True)
+            return _by_checks(live, s, live.min_freq + MIN_AIM_HZ, hold, minimum=True)
         if not low and live.hz_want is not None:
             return _by_checks(live, s, live.hz_want, hold)
     if low:
@@ -340,13 +353,13 @@ def _by_checks(live: Live, s: TargetSettings, want: float, hold: int, minimum: b
     if cap is not None:
         want = min(want, cap)
     if live.min_freq is not None:
-        want = max(want, live.min_freq + (0.5 if minimum else 0.0))
+        want = max(want, live.min_freq + (MIN_AIM_HZ if minimum else 0.0))
     cur = live.sent if live.sent is not None else live.current
     cur = cur if cur is not None and cur == int(cur) else None
     steady = hold if minimum else hold_target(o, cur, m, s.t_low, s.t_high)
     clock = live.clock if live.clock is not None else CheckClock()
     st = check_control(clock, live.now, x, want, o, steady, s.t_low, s.t_high, cap=cap, floor=live.min_freq,
-                       up_band=min(1.5, s.hz_band), down_band=s.hz_band, label="minimum" if minimum else "",
+                       up_band=min(UP_BAND_MAX, s.hz_band), down_band=s.hz_band, label="minimum" if minimum else "",
                        lo=live.outlet_lo, hi=live.outlet_hi)
     if st.kind == "hold":
         if minimum:

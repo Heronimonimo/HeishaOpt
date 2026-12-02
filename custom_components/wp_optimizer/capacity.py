@@ -14,12 +14,23 @@ from __future__ import annotations
 
 import math
 
+from .config import CFG
+
+_C = CFG["capacity"]
+DHW_MAX_KW = CFG["fit"]["dhw_max_kw"]       # an hour with more hot-water heat is left out
+
 # Known steps (WH-MDC05J3E5, 5 kW J-series monobloc: confirmed on its history). Larger models have
 # other steps: they are learned from the history (learn_steps).
 FREQ_STEPS: dict[str, list[tuple[float | None, float]]] = {
     "MDC05J3E5": [(-11, 69.0), (-4, 59.0), (4, 47.0), (None, 35.0)],
 }
-LEARN_MAX_READING = 15        # warmer readings: hardly any heating demand, the tops say nothing about the limit
+LEARN_MAX_READING = _C["learn_max_reading"]  # warmer readings: hardly any heating demand, the tops say nothing about the limit
+LEARN_TOL_HZ = _C["learn_tol_hz"]            # tops within this count as the same
+LEARN_MIN_BANDS = _C["learn_min_bands"]      # a step seen in fewer bands is not trusted
+FIT_ABOVE_HZ = _C["fit_above_hz"]            # an hour at a limit: its maximum at most this above it
+FIT_MIN_HEAT_KW = _C["fit_min_heat_kw"]      # heating hours only
+SLOPE_RANGE = tuple(_C["slope_range"])       # kW/K: the shared slope is clamped to this ...
+SLOPE_MIN_TEMPS = _C["slope_min_temps"]      # ... and fitted over at least this many whole-degree temperatures
 
 
 def _ok(*v) -> bool:
@@ -36,7 +47,8 @@ def freq_limit(steps: list | None, reading: float | None) -> float | None:
     return None
 
 
-def learn_steps(rows: list[dict], min_hours: int = 2, floor_hz: float = 30.0, keep_hz: float = 3.0) -> list | None:
+def learn_steps(rows: list[dict], min_hours: int = _C["learn_min_hours"], floor_hz: float = _C["learn_floor_hz"],
+                keep_hz: float = _C["learn_keep_hz"]) -> list | None:
     """Frequency steps from hourly history (hp_out: the heat pump's reading; f/fmin/fmax: compressor Hz).
     Per whole-degree reading the top: the highest frequency (±1 Hz) the compressor held through at
     least `min_hours` hours (mean within keep_hz of the max). The limit never rises with a warmer
@@ -47,7 +59,7 @@ def learn_steps(rows: list[dict], min_hours: int = 2, floor_hz: float = 30.0, ke
     for r in rows:
         if not _ok(r.get("hp_out"), r.get("f"), r.get("fmin"), r.get("fmax")):
             continue
-        if (_ok(r.get("dhw")) and r["dhw"] > 0.05) or r.get("heater") or r["hp_out"] > LEARN_MAX_READING + 0.5:
+        if (_ok(r.get("dhw")) and r["dhw"] > DHW_MAX_KW) or r.get("heater") or r["hp_out"] > LEARN_MAX_READING + 0.5:
             continue
         if r["fmax"] < floor_hz or r["f"] < r["fmax"] - keep_hz or r["fmin"] < r["fmax"] - 2 * keep_hz:
             continue
@@ -55,7 +67,7 @@ def learn_steps(rows: list[dict], min_hours: int = 2, floor_hz: float = 30.0, ke
     top = {}
     for b, hz in bands.items():
         for h in sorted(set(hz), reverse=True):
-            if sum(1 for x in hz if abs(x - h) <= 1) >= min_hours:
+            if sum(1 for x in hz if abs(x - h) <= LEARN_TOL_HZ) >= min_hours:
                 top[b] = h
                 break
     if not top:
@@ -71,7 +83,7 @@ def learn_steps(rows: list[dict], min_hours: int = 2, floor_hz: float = 30.0, ke
         else:
             groups.append([lim[b], [b]])
     kept = [g for i, g in enumerate(groups)
-            if i == 0 or sum(1 for b in g[1] if abs(top[b] - g[0]) <= 1) >= 2]
+            if i == 0 or sum(1 for b in g[1] if abs(top[b] - g[0]) <= LEARN_TOL_HZ) >= LEARN_MIN_BANDS]
     steps = [(g[1][-1] if i < len(kept) - 1 else None, float(g[0])) for i, g in enumerate(kept)]
     # thresholds: the warmest band of each kept step, extended over dropped warmer bands
     for i in range(len(kept) - 1):
@@ -80,7 +92,8 @@ def learn_steps(rows: list[dict], min_hours: int = 2, floor_hz: float = 30.0, ke
     return steps
 
 
-def fit_capacity(rows: list[dict], steps: list | None, min_hours: int = 8, tol_hz: float = 3.0) -> dict | None:
+def fit_capacity(rows: list[dict], steps: list | None, min_hours: int = _C["fit_min_hours"],
+                 tol_hz: float = _C["fit_tol_hz"]) -> dict | None:
     """rows: hourly, with q (heat kW), out (real outdoor), hp_out (the heat pump's own reading),
     fmin/fmax (compressor Hz), optional dhw/heater. Uses heating hours where the compressor sat at
     the limit for the reading the whole hour. Returns {"levels": {Hz: A}, "slope": b, "hours": ...},
@@ -91,10 +104,10 @@ def fit_capacity(rows: list[dict], steps: list | None, min_hours: int = 8, tol_h
     for r in rows:
         if not _ok(r.get("q"), r.get("out"), r.get("hp_out"), r.get("fmin"), r.get("fmax")):
             continue
-        if r["q"] <= 0.5 or (_ok(r.get("dhw")) and r["dhw"] > 0.05) or r.get("heater"):
+        if r["q"] <= FIT_MIN_HEAT_KW or (_ok(r.get("dhw")) and r["dhw"] > DHW_MAX_KW) or r.get("heater"):
             continue
         hz = freq_limit(steps, r["hp_out"])
-        if hz and r["fmin"] >= hz - tol_hz and r["fmax"] <= hz + 1:
+        if hz and r["fmin"] >= hz - tol_hz and r["fmax"] <= hz + FIT_ABOVE_HZ:
             sel.append((hz, r))
     hours: dict[float, int] = {}
     for hz, _ in sel:
@@ -113,8 +126,8 @@ def fit_capacity(rows: list[dict], steps: list | None, min_hours: int = 8, tol_h
     A = [[sum(x[i] * x[j] for x in xs) for j in range(k)] for i in range(k)]
     g = [sum(x[i] * y for x, y in zip(xs, ys)) for i in range(k)]
     coef = _solve(A, g)
-    slope = coef[-1] if coef and len({round(r["out"]) for _, r in use}) >= 3 else 0.0
-    slope = min(0.4, max(0.0, slope))
+    slope = coef[-1] if coef and len({round(r["out"]) for _, r in use}) >= SLOPE_MIN_TEMPS else 0.0
+    slope = min(SLOPE_RANGE[1], max(SLOPE_RANGE[0], slope))
     vals = {}
     for l in levels:                                  # level values for the (possibly clamped) slope
         d = [r["q"] - slope * r["out"] for hz, r in use if hz == l]
@@ -170,9 +183,9 @@ class ReadingOffset:
     """Heat pump's outdoor reading minus the real outdoor temperature, learned live per state of the
     alternative-sensor switch ('on' / 'off'), as an exponential average with a ~6 h memory."""
 
-    DEFAULTS = {"off": 1.0, "on": -5.0}
+    DEFAULTS = {"off": _C["reading_default_off"], "on": _C["reading_default_on"]}
 
-    LIMITS = {"off": (-1.5, 3.0), "on": (-8.0, -3.0)}   # keeps the two states apart (see AltState)
+    LIMITS = {"off": tuple(_C["reading_limits_off"]), "on": tuple(_C["reading_limits_on"])}   # keeps the two states apart (see AltState)
 
     def __init__(self, data: dict | None = None) -> None:
         d = data or {}
@@ -184,13 +197,13 @@ class ReadingOffset:
         if state not in ("on", "off") or not _ok(reading, real):
             self._last = ts
             return
-        dt_h = 0.0 if self._last is None else min(0.25, max(0.0, (ts - self._last) / 3600))
+        dt_h = 0.0 if self._last is None else min(_C["reading_max_dt_h"], max(0.0, (ts - self._last) / 3600))
         self._last = ts
         if dt_h <= 0:
             return
-        w = 1 - math.exp(-dt_h / 6.0)
-        if self.hours[state] < 0.5:                   # first samples: start from the measurement
-            w = max(w, 0.5)
+        w = 1 - math.exp(-dt_h / _C["reading_tau_h"])
+        if self.hours[state] < _C["reading_first_h"]:   # first samples: start from the measurement
+            w = max(w, _C["reading_first_weight"])
         self.value[state] = self._clamp(state, self.value[state] + w * ((reading - real) - self.value[state]))
         self.hours[state] += dt_h
 
@@ -210,7 +223,7 @@ class AltState:
     reading or the real temperature missing the reported state is used. Hysteresis around the
     midpoint of the learned offsets keeps rounding (the reading is whole degrees) from flapping."""
 
-    HYST = 1.0
+    HYST = _C["alt_hyst"]
 
     def __init__(self) -> None:
         self.state: str | None = None

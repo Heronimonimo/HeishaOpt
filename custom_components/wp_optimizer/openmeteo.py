@@ -1,15 +1,19 @@
 """Hourly forecast from Open-Meteo (free, no key): temperature, wind, solar radiation and relative humidity."""
 from __future__ import annotations
 
+from .config import CFG
+
 URL = "https://api.open-meteo.com/v1/forecast"
+_F = CFG["forecast"]
 
 
 def query(lat: float, lon: float) -> dict:
     """Request parameters. The location is rounded to 0.1° (~10 km): enough for the weather."""
-    return {"latitude": round(lat, 1), "longitude": round(lon, 1),
+    d = _F["location_decimals"]
+    return {"latitude": round(lat, d), "longitude": round(lon, d),
             "hourly": "temperature_2m,wind_speed_10m,shortwave_radiation,relative_humidity_2m",
             "current": "temperature_2m,wind_speed_10m,relative_humidity_2m",
-            "wind_speed_unit": "kmh", "timeformat": "unixtime", "forecast_days": 3}
+            "wind_speed_unit": "kmh", "timeformat": "unixtime", "forecast_days": _F["open_meteo_days"]}
 
 
 def parse(data: dict) -> tuple[list, tuple]:

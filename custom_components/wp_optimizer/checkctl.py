@@ -31,26 +31,47 @@ from __future__ import annotations
 from dataclasses import dataclass
 import math
 
-PERIOD_S = 59.9            # seconds between two checks
-EXEC_S = 6.0               # the first changed reading comes this long after the check
-LEAD_S = 14.0              # an aimed target is sent this long before the check ...
-LATEST_S = 7.0             # ... (not later than this before it: else wait for the next one)
-AFTER_S = 12.0             # ... and kept until this long after it
-FIND_S = 75.0              # clock unknown: keep an aimed target at most this long
-FAST_GAP = 3.75            # K: from this gap the heat pump reacts at once and restarts its clock
-MAX_UP = 3.0               # K: strongest aimed gap up (stays below FAST_GAP if the outlet reads 0.5 K lower)
-MAX_DOWN = 3.0             # K: strongest aimed gap down
-FORGET_S = 3 * 3600.0      # a clock not confirmed for this long is no longer trusted
-REVERSE_S = 180.0          # after a step, a move the other way ...
-REVERSE_BAND = 4.0         # ... needs the frequency this far off (an overshoot is not chased back and forth)
-SPREAD_MAX = 0.5           # K: the outlet range used is at most this far from the current reading (and this
-                           # far either way while the readings of the last minute are not known yet)
+from .config import CFG
+
+# the values and their evidence: settings.yaml, checkctl
+_C = CFG["checkctl"]
+PERIOD_S = _C["period_s"]                  # seconds between two checks
+EXEC_S = _C["exec_s"]                      # the first changed reading comes this long after the check
+LEAD_S = _C["lead_s"]                      # an aimed target is sent this long before the check ...
+LATEST_S = _C["latest_s"]                  # ... (not later than this before it: else wait for the next one)
+AFTER_S = _C["after_s"]                    # ... and kept until this long after it
+FIND_S = _C["find_s"]                      # clock unknown: keep an aimed target at most this long ...
+FIND_REST_S = _C["find_rest_s"]            # ... then this long at the hold
+FIND_MAX_DOWN = _C["find_max_down"]        # K: clock unknown: at most this far below the outlet
+FAST_GAP = _C["fast_gap"]                  # K: from this gap the heat pump reacts at once and restarts its clock
+MAX_UP = _C["max_up"]                      # K: strongest aimed gap up (stays below FAST_GAP if the outlet reads 0.5 K lower)
+MAX_DOWN = _C["max_down"]                  # K: strongest aimed gap down
+DEAD_UP, DEAD_DOWN = _C["dead_up"], _C["dead_down"]   # K: dead band −DEAD_DOWN .. +DEAD_UP: no change
+FORGET_S = _C["forget_s"]                  # a clock not confirmed for this long is no longer trusted
+REVERSE_S = _C["reverse_s"]                # after a step, a move the other way ...
+REVERSE_BAND = _C["reverse_band"]          # ... needs the frequency this far off (an overshoot is not chased back and forth)
+SPREAD_MAX = _C["spread_max"]              # K: the outlet range used is at most this far from the current reading (and this
+                                           # far either way while the readings of the last minute are not known yet)
+OVERSHOOT_WEIGHT = _C["overshoot_weight"]  # choosing a target, an overshoot counts 1 + this
+WORSE_MAX_HZ = _C["worse_max_hz"]          # no aim when the best target can end up more than this worse than not moving
+STEP_MIN_HZ = _C["step_min_hz"]            # a reading this far from the level starts a step
+LEVEL_READINGS = _C["level_readings"]      # the level: median of this many recent distinct readings
+ONSET_GAP_S = _C["onset_gap_s"]            # a step within this of the previous onset is the rest of that step
+OBSERVE_MAX_S = _C["observe_max_s"]        # a check this close to the predicted one moves the clock part way ...
+OBSERVE_GAIN = _C["observe_gain"]          # ... by this share
+MISS_GRACE_S = _C["miss_grace_s"]          # an aim is closed this long after its check + AFTER_S
+CLEAR_PUSH_K = _C["clear_push_k"]          # an aim this far from the outlet without a step is a miss ...
+MISSES_FORGET = _C["misses_forget"]        # ... and this many misses forget the clock
+LIMIT_HZ = _C["limit_hz"]                  # within this of the limit (up) or the floor (down): no move
+FLOOR_MARGIN_HZ = _C["floor_margin_hz"]    # a move down to within this of the floor ...
+FLOOR_EXTRA_HZ = _C["floor_extra_hz"]      # ... asks this much more
+KEEP_BAND_HZ = _C["keep_band_hz"]          # an aim out for its check is kept while the need is beyond this
+UP_BAND = CFG["target"]["up_band_max"]     # Hz: default bands of control() (target.py passes its own)
+DOWN_BAND = CFG["target"]["hz_band"]
 
 # expected step (Hz) per gap (K), interpolated; inside the dead band 0
-UP_STEPS = ((1.0, 0.0), (1.25, 0.5), (1.5, 1.0), (1.75, 2.0), (2.0, 3.0), (2.25, 6.0), (2.5, 7.0),
-            (3.0, 7.0), (3.5, 7.5))
-DOWN_STEPS = ((-1.25, 0.0), (-1.5, -2.5), (-1.75, -3.0), (-2.0, -3.0), (-2.25, -5.0), (-2.5, -7.0),
-              (-3.0, -8.0))
+UP_STEPS = tuple(tuple(x) for x in _C["up_steps"])
+DOWN_STEPS = tuple(tuple(x) for x in _C["down_steps"])
 
 
 def expected_step(gap: float) -> float:
@@ -101,21 +122,21 @@ def choose_target(outlet: float, need: float, t_low: float, t_high: float,
         if not t_low <= t <= t_high:
             continue
         gap = t - outlet
-        if need > 0 and not (1.0 < gap <= MAX_UP and t - lo < FAST_GAP):
+        if need > 0 and not (DEAD_UP < gap <= MAX_UP and t - lo < FAST_GAP):
             continue
-        if need < 0 and not (-max_down <= gap < -1.25):
+        if need < 0 and not (-max_down <= gap < -DEAD_DOWN):
             continue
         cost, es = 0.0, []
         for o in outs:
             e = expected_step(t - o)
             es.append(e)
-            cost = max(cost, abs(e - need) + 0.25 * max(0.0, abs(e) - abs(need)))
+            cost = max(cost, abs(e - need) + OVERSHOOT_WEIGHT * max(0.0, abs(e) - abs(need)))
         key = (round(cost, 3), abs(gap))
         if best is None or key < best[0]:
             best = (key, t, expected_step(gap))
     # not when even the best can end up more than 1 Hz worse than not moving (a cliff in reach):
     # then wait for a reading that offers a safer target
-    if best is None or best[0][0] > abs(need) + 1.0:
+    if best is None or best[0][0] > abs(need) + WORSE_MAX_HZ:
         return None
     return best[1], best[2]
 
@@ -152,7 +173,7 @@ class CheckClock:
         if self.t0 is not None:
             pred = self.t0 + round((chk - self.t0) / PERIOD_S) * PERIOD_S
             d = chk - pred
-            self.t0 = pred + 0.5 * d if abs(d) <= 8.0 else chk
+            self.t0 = pred + OBSERVE_GAIN * d if abs(d) <= OBSERVE_MAX_S else chk
         else:
             self.t0 = chk
         self.confirmed, self.misses = chk, 0
@@ -171,11 +192,11 @@ class CheckClock:
             self._vals = [hz]
             return False
         level = sorted(self._vals)[len(self._vals) // 2] if self._vals else None
-        self._vals = (self._vals + [hz])[-3:]
-        if level is None or abs(hz - level) < 2.0:
+        self._vals = (self._vals + [hz])[-LEVEL_READINGS:]
+        if level is None or abs(hz - level) < STEP_MIN_HZ:
             return False
         self._vals = [hz]                        # a new level
-        if not trusted or (self.last_onset is not None and ts - self.last_onset < 30.0):
+        if not trusted or (self.last_onset is not None and ts - self.last_onset < ONSET_GAP_S):
             return False                         # the rest of a step that already started
         self.last_onset = ts
         self._observe(ts - EXEC_S)
@@ -208,7 +229,7 @@ class Step:
 
 def control(clock: CheckClock, now: float, x: float, want: float, outlet: float, hold: int,
             t_low: float, t_high: float, cap: float | None = None, floor: float | None = None,
-            up_band: float = 1.5, down_band: float = 2.0, label: str = "",
+            up_band: float = UP_BAND, down_band: float = DOWN_BAND, label: str = "",
             lo: float | None = None, hi: float | None = None) -> Step:
     """The target now. x: estimated frequency; want: wanted frequency (already within cap/floor);
     hold: the target inside the dead band for between checks and when there; floor: lowest
@@ -218,29 +239,29 @@ def control(clock: CheckClock, now: float, x: float, want: float, outlet: float,
     w = label or f"{want:.0f} Hz"
     a = clock.aim
     # close an aim whose check has passed: a clear push without a step is a miss (the clock moved)
-    if a is not None and a.chk is not None and now > a.chk + AFTER_S + 8.0:
-        at_limit = (a.direction == "up" and cap is not None and x >= cap - 1.0) or \
-                   (a.direction == "down" and floor is not None and x <= floor + 1.0)
-        if not a.seen and abs(a.target - outlet) >= 1.75 and not at_limit:
+    if a is not None and a.chk is not None and now > a.chk + AFTER_S + MISS_GRACE_S:
+        at_limit = (a.direction == "up" and cap is not None and x >= cap - LIMIT_HZ) or \
+                   (a.direction == "down" and floor is not None and x <= floor + LIMIT_HZ)
+        if not a.seen and abs(a.target - outlet) >= CLEAR_PUSH_K and not at_limit:
             clock.misses += 1
-            if clock.misses >= 2:
+            if clock.misses >= MISSES_FORGET:
                 clock.forget()
         clock.aim = a = None
     need = want - x
-    if floor is not None and want <= floor + 0.5 and need < 0:
-        need -= 1.0                                            # to the minimum: a little more is fine
+    if floor is not None and want <= floor + FLOOR_MARGIN_HZ and need < 0:
+        need -= FLOOR_EXTRA_HZ                                 # to the minimum: a little more is fine
     # an aim already out for its check is kept while the need is still clearly there (the estimate
     # wobbles by ~0.5 Hz around a band edge: dropping and re-sending would miss the check)
     keep = a is not None and a.chk is not None and not a.seen and now <= a.chk + AFTER_S
-    ub = 0.5 if keep and a.direction == "up" else up_band
-    db = 0.5 if keep and a.direction == "down" else down_band
+    ub = KEEP_BAND_HZ if keep and a.direction == "up" else up_band
+    db = KEEP_BAND_HZ if keep and a.direction == "down" else down_band
     if clock.last_move is not None and now - clock.last_move[1] < REVERSE_S:
         if clock.last_move[0] == "up":       # just stepped up: not straight back down for a small overshoot
             db = max(db, REVERSE_BAND)
         else:
             ub = max(ub, REVERSE_BAND)
-    up = need > ub and (cap is None or x < cap - 1.0)
-    down = need < -db and (floor is None or x > floor + 1.0)
+    up = need > ub and (cap is None or x < cap - LIMIT_HZ)
+    down = need < -db and (floor is None or x > floor + LIMIT_HZ)
     if not (up or down):
         if a is not None and a.chk is not None and a.seen and now <= a.chk + AFTER_S:
             # its step is under way: keep the target as long as in the tests (12 s after the check)
@@ -269,17 +290,17 @@ def control(clock: CheckClock, now: float, x: float, want: float, outlet: float,
         # kept while it is outside the dead band for some of the recent outlet readings (one reading
         # jumping 0.5 K must not drop and re-send it)
         lo_, hi_ = (outlet, outlet) if lo is None else (lo, hi)
-        still = (a.target - lo_ > 1.0) if direction == "up" else (a.target - hi_ < -1.25)
+        still = (a.target - lo_ > DEAD_UP) if direction == "up" else (a.target - hi_ < -DEAD_DOWN)
         if not a.seen and now - a.since < FIND_S and still:
             return Step(a.target, "aim", f"{verb} to {w}: {a.target - outlet:+.2f} K until the next check "
                                           f"(finding the check clock)", abs(a.target - outlet))
-        if not a.seen and now - a.since < FIND_S + 15.0:
+        if not a.seen and now - a.since < FIND_S + FIND_REST_S:
             return Step(hold, "await", f"{verb} to {w}: finding the check clock")
         clock.aim = None
     # held for up to FIND_S (then FIND_S + 15 s at the hold): well inside the 3-minute stop rule. At most
     # 2.25 K below the outlet: whole degrees and an outlet in 0.25 K steps leave nothing between
     # −1.25 and −2.0 K at an outlet of x.25
-    pick = choose_target(outlet, need, t_low, t_high, max_down=2.25, lo=lo, hi=hi)
+    pick = choose_target(outlet, need, t_low, t_high, max_down=FIND_MAX_DOWN, lo=lo, hi=hi)
     if pick is None:
         return Step(hold, "hold", f"holding {w} (no target fits)")
     clock.aim = Aim(pick[0], pick[1], now, None, direction)

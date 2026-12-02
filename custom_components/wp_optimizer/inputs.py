@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import datetime, time, timedelta, tzinfo
 import math
 
+from .config import CFG
 from .model import smooth_irr
 from .optimizer import Step
 
@@ -167,7 +168,7 @@ def fill_irr_slow(steps: list, start: float | None) -> float | None:
     return first
 
 
-PLAN_LEAD_S = 60
+PLAN_LEAD_S = CFG["plan"]["lead_s"]   # a plan made within this of the next step starts at that step
 
 
 def build_steps(now: datetime, s: dict, prices, fc, current: tuple, tz: tzinfo, periods: list[str],

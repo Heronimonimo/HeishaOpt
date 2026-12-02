@@ -7,10 +7,14 @@ The last five fields (added in 0.25) are None in older rows; they let defrosts a
 studied over a whole winter instead of the recorder's ~10 days."""
 from __future__ import annotations
 
-KEEP_DAYS = 180
+from .config import CFG
+
+_S = CFG["statistics"]
+KEEP_DAYS = _S["history_keep_days"]
 FIELDS = ["ts", "room", "out", "wind", "irr", "heat", "elec", "dhw", "rh", "hz", "pipe", "dfr", "dfr_n"]
 OLD_LEN = 8                    # rows before 0.25
-MAX_GAP_S = 600          # a longer gap between samples is not integrated (HA was down)
+MAX_GAP_S = _S["history_max_gap_s"]   # a longer gap between samples is not integrated (HA was down)
+COVER_S = _S["history_cover_s"]       # a 5-minute value needs at least this much sampled (half the slot)
 
 
 class _Mean:
@@ -64,7 +68,7 @@ class ModelHistory:
     def close(self, now: float, room: float | None, out: float | None, wind: float | None,
               irr: float | None, rh: float | None = None) -> list | None:
         """End of a 5-minute slot: append a row (None where unknown) and drop rows older than KEEP_DAYS."""
-        cover = 150.0                                  # at least half the slot sampled
+        cover = COVER_S                                # at least half the slot sampled
         row = [int(now), _r(room, 3), _r(out, 2), _r(wind, 1), _r(irr, 0), _r(self._heat.take(now, cover), 3),
                _r(self._elec.take(now, cover), 3), _r(self._dhw.take(now, cover), 2),
                _r(rh, 0), _r(self._hz.take(now, cover), 1), _r(self._pipe.take(now, cover), 2),

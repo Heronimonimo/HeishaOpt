@@ -14,14 +14,20 @@ from dataclasses import dataclass, field
 import math
 
 from . import hp_tables
+from .config import CFG, setting_default
 from .model import Params, cop, flow_for, hz_at, part_load, qmax, qmin_at, room_step, sun_kw, t_eff
 
-GRID_STEP = 0.05     # K
-TIE_BREAK = 1e-4     # €/kWh heat, makes equal-cost plans unique (prefers less heat)
-TERMINAL_HOURS = 6   # end-of-horizon shortfall is weighted as this many hours
-CALM_STEPS = 8       # calm plan: average the heat over blocks of up to this many steps (2 h at 15 min) ...
-CALM_PRICE = 0.03    # ... while all of them are on and their prices differ less than this (€/kWh) ...
-CALM_EUR = 0.005     # ... when that costs at most this much more over the horizon
+_P = CFG["plan"]
+GRID_STEP = _P["grid_step"]          # K
+TIE_BREAK = _P["tie_break"]          # €/kWh heat, makes equal-cost plans unique (prefers less heat)
+TERMINAL_HOURS = _P["terminal_hours"]  # end-of-horizon shortfall is weighted as this many hours
+CALM_STEPS = _P["calm_steps"]        # calm plan: average the heat over blocks of up to this many steps (2 h at 15 min) ...
+CALM_PRICE = _P["calm_price"]        # ... while all of them are on and their prices differ less than this (€/kWh) ...
+CALM_EUR = _P["calm_eur"]            # ... when that costs at most this much more over the horizon
+GRID_BELOW = _P["grid_below_k"]      # K: the grid reaches this far below the lowest (hard) minimum ...
+GRID_ABOVE = _P["grid_above_k"]      # ... this far above the highest maximum ...
+GRID_START = _P["grid_start_k"]      # ... and at least this far around the start temperature
+BASELINE_BACKOFF = _P["baseline_backoff_kw"]  # kW: the thermostat comparison backs off in these steps
 
 
 def _calm(steps: list, qs: list[float]) -> list[float]:
@@ -44,21 +50,22 @@ def _calm(steps: list, qs: list[float]) -> list[float]:
 
 @dataclass
 class Settings:
-    below_min_penalty: float = 5.0   # €/K·h: the slope at and beyond the hard limits
-    terminal_below: float = 0.0      # K below reference allowed at horizon end
-    flow_min: float = 22.0
-    flow_max: float = 40.0
+    # the coordinator fills these from the setting entities: the defaults are theirs (min_on / min_off at 15-min steps)
+    below_min_penalty: float = float(setting_default("below_min_penalty"))  # €/K·h: the slope at and beyond the hard limits
+    terminal_below: float = float(setting_default("terminal_below"))  # K below reference allowed at horizon end
+    flow_min: float = float(setting_default("flow_min"))
+    flow_max: float = float(setting_default("flow_max"))
     min_on_steps: int = 2
     min_off_steps: int = 1
-    start_penalty: float = 0.05      # €
-    levels: int = 8
+    start_penalty: float = float(setting_default("start_penalty"))   # €
+    levels: int = int(setting_default("levels"))
     table: dict | None = None        # service-manual capacity table (hp_tables), or None
     capacity_learned: bool = False   # steps carry a learned Q_max: the table does not limit the output
     alt_above_kw: float | None = None  # alternative outdoor sensor on at or above this planned output
     cop_from_table: bool = False     # COP from the table × learned low-load factor instead of the fitted model
     ramp: list | None = None         # [(heat fraction, electricity fraction)] per step after a start
-    lowload: bool = True             # low-load mode: Q_min at minimum frequency (soft-start target)
-    minload_margin: float = 0.2      # kW above Q_min still counted as minimum load (block averages land there)
+    lowload: bool = bool(setting_default("lowload"))  # low-load mode: Q_min at minimum frequency (soft-start target)
+    minload_margin: float = float(setting_default("minload_margin"))  # kW above Q_min still counted as minimum load (block averages land there)
 
 
 @dataclass
@@ -181,9 +188,9 @@ def optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool) ->
     minimum on time are both exact."""
     if not steps:
         return Plan(message="no steps (prices or weather missing)")
-    lo = min(st.tmin if st.hmin is None else st.hmin for st in steps) - 1.5
-    hi = max(st.tmax for st in steps) + 1.0
-    lo, hi = min(lo, t0 - 0.5), max(hi, t0 + 0.5)
+    lo = min(st.tmin if st.hmin is None else st.hmin for st in steps) - GRID_BELOW
+    hi = max(st.tmax for st in steps) + GRID_ABOVE
+    lo, hi = min(lo, t0 - GRID_START), max(hi, t0 + GRID_START)
     G = int(math.ceil((hi - lo) / GRID_STEP)) + 1
     grid = [lo + i * GRID_STEP for i in range(G)]
     ramp = list(s.ramp or [])
@@ -342,7 +349,7 @@ def baseline(p: Params, s: Settings, steps: list[Step], t0: float) -> float:
             q = qmn if t < st.target else 0.0
         r = _heat(p, s, q, t, st.t_out, st.rh)
         while r is None and q > 0:                     # emitters limit: back off
-            q = max(0.0, q - 0.25)
+            q = max(0.0, q - BASELINE_BACKOFF)
             r = _heat(p, s, q, t, st.t_out, st.rh)
         cost += st.price * r[2] * st.dt_h
         t = room_step(p, t, q, st.t_out, st.wind, st.irr, st.dt_h, st.irr_slow)

@@ -20,9 +20,16 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from .config import CFG
+
 CP = 4.186 / 60.0          # kW per (L/min · K)
 DEICE_HEAT_MIN = 35.0      # minutes of heating before a defrost may start (manual)
 DEICE_BELOW_MIN = 3.0      # minutes the outdoor pipe must stay below the line (manual)
+_D = CFG["defrost"]
+OFFSET_MIN_H = _D["offset_min_h"]          # h: the ΔT offset is applied once learned this long
+IDLE_MIN_FLOW = _D["idle_min_flow_lpm"]    # L/min: idle circulation above this pump flow ...
+IDLE_MAX_DT = _D["idle_max_dt_k"]          # K: ... with outlet − inlet within this
+OFFSET_MAX_DT_S = _D["offset_max_dt_s"]    # s: at most this long counts between two samples
 
 
 def deice_line(t_out: float) -> float:
@@ -46,15 +53,15 @@ class DeltaTOffset:
     Exponential average with a time constant of `tau_h` hours of such operation."""
     offset: float = 0.0
     hours: float = 0.0
-    tau_h: float = 6.0
+    tau_h: float = _D["offset_tau_h"]
     _last: float | None = None
 
     def sample(self, ts: float, pump_lpm: float | None, outlet: float | None, inlet: float | None,
                running: bool, defrost: bool) -> None:
-        idle = (not running and not defrost and pump_lpm is not None and pump_lpm > 3
-                and outlet is not None and inlet is not None and abs(outlet - inlet) < 1.5)
+        idle = (not running and not defrost and pump_lpm is not None and pump_lpm > IDLE_MIN_FLOW
+                and outlet is not None and inlet is not None and abs(outlet - inlet) < IDLE_MAX_DT)
         if idle and self._last is not None:
-            dt = max(0.0, min(ts - self._last, 300.0)) / 3600
+            dt = max(0.0, min(ts - self._last, OFFSET_MAX_DT_S)) / 3600
             # running mean at first, then an exponential average over tau_h hours
             a = dt / (self.hours + dt) if self.hours < self.tau_h else dt / self.tau_h
             self.offset += min(1.0, a) * ((outlet - inlet) - self.offset)
@@ -63,7 +70,7 @@ class DeltaTOffset:
 
 
 # ---------------------------------------------------------------- defrost state and hours
-def _mostly_running(r: dict, f_run: float = 10.0) -> bool:
+def _mostly_running(r: dict, f_run: float = _D["run_hz"]) -> bool:
     """The compressor ran (most of) the hour. Not "all hour": a defrost stops it twice."""
     f = r.get("f")
     if f is not None:
@@ -71,7 +78,7 @@ def _mostly_running(r: dict, f_run: float = 10.0) -> bool:
     return r.get("fmin") is not None and r["fmin"] > 0
 
 
-def defrost_hours(rows: list[dict], drop_k: float = 3.0) -> set[int]:
+def defrost_hours(rows: list[dict], drop_k: float = _D["drop_k"]) -> set[int]:
     """Hours (ts // 3600) from long-term statistics that contained a defrost: the compressor ran
     most of the hour and the lowest outlet temperature fell well below the mean inlet temperature."""
     out = set()

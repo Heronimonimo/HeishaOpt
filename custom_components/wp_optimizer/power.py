@@ -2,6 +2,8 @@
 pulse counters on a kWh meter. Energy meters are turned into power from their readings."""
 from __future__ import annotations
 
+from .config import CFG
+
 POWER_UNITS = {"W": 0.001, "kW": 1.0, "MW": 1000.0}
 ENERGY_UNITS = {"Wh": 0.001, "kWh": 1.0, "MWh": 1000.0}
 
@@ -17,7 +19,7 @@ class EnergyRate:
     """kW from successive meter readings: Δenergy / Δtime over at least `min_s` seconds.
     A reading that goes down (meter reset) restarts the measurement."""
 
-    def __init__(self, min_s: float = 60.0, max_s: float = 1800.0) -> None:
+    def __init__(self, min_s: float = CFG["power"]["rate_min_s"], max_s: float = CFG["power"]["rate_max_s"]) -> None:
         self.min_s, self.max_s = min_s, max_s
         self._ref: tuple[float, float] | None = None
         self.kw: float | None = None

@@ -12,7 +12,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from .config import CFG
 from .model import Params, room_step
+
+_O = CFG["observer"]
+HISTORY_KEEP = _O["history_keep"]            # bias windows kept (and restored)
+WINDOW_MAX_FACTOR = _O["window_max_factor"]  # a window longer than this × the set window is skipped
+BIAS_KEEP_H = _O["bias_keep_h"]              # h: a restart within this keeps the learned bias
 
 
 @dataclass
@@ -54,14 +60,14 @@ class BiasObserver:
         self.sample(ts, self._last_sample[1] if self._last_sample else None, None)
         if self._gap:
             self.last_error = None
-        elif dt <= 3 * window_h and self._out_n:
+        elif dt <= WINDOW_MAX_FACTOR * window_h and self._out_n:
             q = self._heat_kwh / dt
             pb = Params(**{**p.as_dict(), "internal_gain": p.internal_gain + self.bias_kw})
             pred = room_step(pb, self._room0, q, self._out_sum / self._out_n, wind, irr, dt, irr_slow)
             err = room - pred
             self.last_error = round(err, 3)
             self.bias_kw = max(-max_kw, min(max_kw, self.bias_kw + gain * p.thermal_mass * err / dt))
-            self.history = (self.history + [(ts, round(err, 3), round(self.bias_kw, 3))])[-48:]
+            self.history = (self.history + [(ts, round(err, 3), round(self.bias_kw, 3))])[-HISTORY_KEEP:]
         self._start(ts, room)
         return True
 
@@ -75,8 +81,8 @@ class BiasObserver:
         self._gap = False
 
 
-FILTER_STEP_H = 0.25                         # the filter gain is given per 15 minutes
-FILTER_MAX_GAP_H = 2.0                       # a longer gap (or none yet): start again from the reading
+FILTER_STEP_H = _O["filter_step_h"]          # the filter gain is given per 15 minutes
+FILTER_MAX_GAP_H = _O["filter_max_gap_h"]    # a longer gap (or none yet): start again from the reading
 
 
 @dataclass
