@@ -11,6 +11,7 @@ common = [
     E("sensor.knmi_home_temperatuur", "knmi", "k1"), E("sensor.knmi_home_windsnelheid", "knmi", "k2"),
     E("sensor.knmi_home_zonnestraling", "knmi", "k3", disabled=True),
     E("sensor.buienradar_humidity", "buienradar", "b1"),
+    E("sensor.knmi_luchtvochtigheid", "knmi", "k4", disabled=True),     # disabled KNMI: Buienradar must win
     E("sensor.nordpool_kwh_nl_eur_3_10_021", "nordpool", "np", attributes={"raw_today": [{"start": "x", "value": 1}]}),
     E("sensor.electricity_price_b5", "template", "t1", attributes={}),
     E("sensor.average_indoor_temperature", "min_max", "mm"),

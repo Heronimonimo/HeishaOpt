@@ -13,6 +13,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 - The Open-Meteo forecast now includes relative humidity; plan steps carry `rh` and `defrosts_h` (expected defrosts per hour at the planned output).
 - `sensor.wpo_defrost_rate`: actual defrosts per hour over the last 3 hours, with expected against actual over 3 h, 24 h and 7 days, the 7-day ratio and the mean absolute error per day.
 - Dashboard: **Humidity** (measured and forecast) and **Defrosts per hour** (actual and expected) charts below the wind chart.
+- Source discovery prefers an enabled sensor: a disabled KNMI sensor no longer hides an enabled Buienradar one (humidity is looked up at KNMI and Buienradar).
 
 ### Changed
 

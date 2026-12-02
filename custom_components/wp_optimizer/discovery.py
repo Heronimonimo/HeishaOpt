@@ -82,13 +82,16 @@ def find_weather(ents: list[Ent]) -> str | None:
 
 
 def find_knmi_sensor(ents: list[Ent], pattern: str, platforms: tuple = ("knmi",)) -> tuple[str, bool] | None:
-    """A weather-service sensor matching the pattern, from the first platform in `platforms` that has one."""
+    """A weather-service sensor matching the pattern: the first enabled one (platforms in order of
+    preference), else the first disabled one (reported, so it can be enabled). A disabled sensor has no
+    history, so an enabled one from a later platform always wins."""
     rx = re.compile(pattern)
-    for plat in platforms:
-        for e in ents:
-            if e.platform == plat and e.entity_id.startswith("sensor.") and rx.search(_object_id(e.entity_id)):
-                return e.entity_id, e.disabled
-    return None
+    hits = [e for plat in platforms for e in ents
+            if e.platform == plat and e.entity_id.startswith("sensor.") and rx.search(_object_id(e.entity_id))]
+    for e in hits:
+        if not e.disabled:
+            return e.entity_id, False
+    return (hits[0].entity_id, True) if hits else None
 
 
 def find_price(ents: list[Ent]) -> str | None:
