@@ -44,7 +44,7 @@ The details behind the [README](../README.md): what is fitted, how the plan and 
 
   **Control by frequency** (*Control by* = `frequency`, default `water_temperature`). The rows above set a water temperature and leave the power to the heat pump; measured, it then delivered 5–8 % more than planned above minimum load. With frequency control the planned heat becomes a wanted compressor frequency (planned heat ÷ heat per Hz, between the minimum frequency and the cap from the outdoor reading), and the integration steers the compressor to it, timed to the Panasonic's own controller (`checkctl.py`).
 
-  *How the Panasonic decides*, identified with the test mode (11 sessions, night of 1–2 December 2026): it looks at the gap (water target − outlet) **once per ~59.9 seconds**, at a fixed moment (the *check*; it drifts about 0.1 s per minute), and only then changes its frequency. A target that is there at the check counts; a push between two checks does nothing (20 timed pushes). The step per check:
+  *How the Panasonic decides* ([full write-up](panasonic-direct-mode.md)), identified with the test mode (11 sessions, night of 1–2 December 2026): it looks at the gap (water target − outlet) **once per ~59.9 seconds**, at a fixed moment (the *check*; it drifts about 0.1 s per minute), and only then changes its frequency. A target that is there at the check counts; a push between two checks does nothing (20 timed pushes). The step per check:
 
   | Gap at the check | Step |
   |---|---|

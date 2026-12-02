@@ -76,6 +76,7 @@ The integration ignores the alternative sensor until you switch on *Use the alte
 
 ## More
 - **[How it works](docs/how-it-works.md):** the house and COP fits, the plan, the water-target rules, capacity and frequency limits, defrost and frost models, and how model errors are handled.
+- **[How the Panasonic decides its frequency](docs/panasonic-direct-mode.md):** the heat pump's own controller in direct mode, measured: a check once a minute, the dead band, the step per gap, the fast route; with scripts to repeat the measurements.
 - **Privacy:** everything runs locally in Home Assistant. Nothing is sent anywhere except the commands to your heat pump, and, only with *Forecast source* `open_meteo`, your home location rounded to 0.1° (about 10 km) to api.open-meteo.com. With the price forecast on, the forecast file is downloaded from stroomvoorspeller.nl (nothing is sent).
 - **Tests:** plain scripts, `python3 tests/test_*.py`.
 

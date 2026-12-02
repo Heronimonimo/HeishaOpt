@@ -1,0 +1,9 @@
+[
+  {"name": "settle 24 Hz", "settle": 24, "secs": 150},
+  {"name": "dead band +1 K", "offset": 1, "secs": 120},
+  {"name": "hold", "hold": true, "secs": 60},
+  {"name": "gap +2 K held 4 min (a step each check)", "track": 2, "secs": 240},
+  {"name": "hold", "hold": true, "secs": 60},
+  {"name": "gap -2 K held 2 min (under the 3-min stop rule)", "track": -2, "secs": 120},
+  {"name": "hold", "hold": true, "secs": 60}
+]
