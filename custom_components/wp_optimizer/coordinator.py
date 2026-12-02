@@ -603,8 +603,13 @@ class WpoCoordinator:
                     early, step, q_step, t_step = nxt, nxt, nxt["q_set"], nxt.get("t_out", t_step)
                     hz_want = hz_for(q_step, t_step, p, self.hz_corr.value)
         test = self._test_check(now, running, step)
+        test_hz = float(self.settings.get("test_freq") or 0.0) if test and ts.control == "frequency" else 0.0
         if test:                                      # test mode: the plan is ignored
             early = None
+        if test_hz > 0 and step is not None and (step.get("q_set") or 0) > 0:
+            # test mode with a test frequency: frequency control steers to it (the plan's heat is ignored)
+            step = {**step, "mode": "normal"}
+            hz_want = test_hz
         hz_cap = cap_now
         o_now = _float(hass, src.get(SRC_OUTLET))
         if o_now is not None:
@@ -621,7 +626,9 @@ class WpoCoordinator:
                     outlet_lo=min(ovals) if o_known else None, outlet_hi=max(ovals) if o_known else None)
         qmn = self._qmin_now(step)
         d = decide(step, qmn, live, ts)
-        if test:
+        if test_hz > 0:
+            d = Decision(d.value, f"test {test_hz:.0f} Hz: {d.reason}", d.kind, d.level)
+        elif test:
             d = self._test_decision(d, live, ts)
         value, reason = d.value, d.reason
         if early is not None:
@@ -666,7 +673,7 @@ class WpoCoordinator:
                             "freq_rate_per_min": None if hz_rate is None else round(hz_rate, 1),
                             "check_clock": self.clock.info(now, self._hhmmss) if by_freq else None,
                             "decision": d.kind,
-                            "test": {"on": test, "target": self.settings.get("test_target"),
+                            "test": {"on": test, "target": self.settings.get("test_target"), "freq": test_hz or None,
                                      "minutes": round((now - self._test_since) / 60, 1) if self._test_since else None,
                                      "last_stop": self._test_msg},
                             "recent_moves": [self._move_row(m) for m in self.moves.done[-10:]],

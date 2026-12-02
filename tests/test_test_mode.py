@@ -42,6 +42,13 @@ async def main():
     hass.states.set("sensor.outlet", 28.5); c.update_target()
     assert c._kind == "testgap" and c.target_now == 27, (c.target_now, c.target_reason)
     hass.states.set("sensor.outlet", 29.5)
+    # a test frequency: frequency control steers to it, ignoring the plan's minimum load
+    c.settings.update(test_freq=26.0); c.update_target()
+    print("test freq:", c.target_now, c.target_reason, c.target_info["freq_wanted"])
+    assert c.target_reason.startswith("test 26 Hz:") and c.target_info["freq_wanted"] == 26.0 and c.target_info["test"]["freq"] == 26.0
+    assert c._kind in ("aimup", "await", "fhold"), c._kind
+    c.settings.update(test_freq=0.0); c.update_target()
+    assert c.target_reason.startswith("test: "), c.target_reason            # back to the test water target
     # switch-off: room out of range
     hass.states.set("sensor.room", 25.0); c.update_target()
     print("room:", c.settings["test_mode"], c.target_info["test"]["last_stop"], c.target_reason)

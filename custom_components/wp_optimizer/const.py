@@ -81,6 +81,8 @@ NUMBERS: list[Num] = [
     Num("start_boost", "Start: target above outlet", 0, 10, 0.5, "K", 5, "mdi:arrow-up-bold"),
     Num("test_target", "Test mode: water target to send", 20, 55, 1, "°C", 30, "mdi:test-tube"),
     Num("test_max_min", "Test mode: switch off after", 5, 240, 5, "min", 60, "mdi:timer-off-outline"),
+    Num("test_freq", "Test mode: frequency to steer to (0: send the test water target)", 0, 70, 0.5, "Hz", 0,
+        "mdi:sine-wave"),
     Num("soft_below", "Hold: target below outlet", 0.5, 1.9, 0.1, "K", 1.5, "mdi:arrow-down-bold"),
     Num("step_down", "Step down: max below the outlet (above the minimum frequency)", 1, 8, 0.5, "K", 3.0, "mdi:arrow-down-bold-box"),
     Num("soft_freq", "Soft start ends at frequency (0 = learned minimum)", 0, 60, 1, "Hz", 0, "mdi:sine-wave"),
@@ -122,8 +124,8 @@ NUMBERS: list[Num] = [
 NUM_BY_KEY = {n.key: n for n in NUMBERS}
 # Expert settings: hidden by default (Settings → Entities shows them; they still work and are restored).
 # Learned model parameters (p_*) are hidden too: the fit sets them.
-NO_REPLAN = {"test_mode", "test_target", "test_max_min"}   # changing these does not need a new plan
-EXPERT = {"test_target", "test_max_min", "test_mode", "room_filter", "horizon_h", "replan_min", "plan_stale_min", "below_min_penalty", "terminal_below", "flow_min",
+NO_REPLAN = {"test_mode", "test_target", "test_max_min", "test_freq"}   # changing these does not need a new plan
+EXPERT = {"test_target", "test_max_min", "test_freq", "test_mode", "room_filter", "horizon_h", "replan_min", "plan_stale_min", "below_min_penalty", "terminal_below", "flow_min",
           "min_on", "min_off", "start_penalty", "levels", "start_ramp_min", "start_boost", "soft_below", "step_down",
           "soft_freq", "minload_margin", "target_low", "bias_gain", "bias_max", "bias_window_min", "fit_days",
           "fit_max_rmse", "step_min", "hp_model", "cop_source", "heat_source", "lowload"}
