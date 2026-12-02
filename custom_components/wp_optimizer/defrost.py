@@ -248,7 +248,9 @@ def rate_per_h(model: dict, t_out: float, q: float) -> float:
         if lower and upper:
             lo, hi = max(lower), min(upper)
             r = rates[lo] + (rates[hi] - rates[lo]) * (b - lo) / (hi - lo)
-        else:
+        elif upper and t_out < 0:                     # colder than seen: keep the coldest known rate
+            r = rates[min(upper)]
+        else:                                         # warmer than seen: no defrosts
             r = 0.0
     return r * (q / model["q_ref"]) ** model["gamma"] if model["q_ref"] > 0 else r
 

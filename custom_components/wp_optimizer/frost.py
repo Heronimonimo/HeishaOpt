@@ -141,7 +141,9 @@ def _drift_at(m: dict, t_out: float) -> float:
     if lower and upper:
         lo, hi = max(lower), min(upper)
         return d[lo] + (d[hi] - d[lo]) * (b - lo) / (hi - lo)
-    return d[max(lower)] if lower and t_out < 0 else 0.0   # colder than seen: keep the coldest; warmer: none
+    if upper and t_out < 0:                  # colder than seen: keep the coldest known drift (not 0: frost goes on)
+        return d[min(upper)]
+    return 0.0                               # warmer than seen: no frost
 
 
 def minutes_between(m: dict, t_out: float, q: float) -> float | None:

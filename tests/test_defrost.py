@@ -71,3 +71,8 @@ for name, dm in [("without defrost model", None), ("defrost, no load effect", m_
 pf, qf = res["defrost, no load effect"]; pg, qg = res["defrost, γ learned"]
 assert max(qg) < max(qf) and sum(qg) / len(qg) < sum(qf) / len(qf) and pg.starts <= pf.starts
 print("defrost tests ok")
+
+# the statistical model: colder than any bin keeps the coldest rate, warmer than any bin none
+sm = {"q_ref": 5.0, "gamma": 1.0, "rates": {"-1": 0.8, "0": 0.5, "1": 0.7}}
+assert D.rate_per_h(sm, -12.0, 5.0) == D.rate_per_h(sm, -2.5, 5.0) == 0.8 and D.rate_per_h(sm, 15.0, 5.0) == 0.0
+print("defrost rate cold extrapolation ok")

@@ -65,3 +65,12 @@ dm = D.fit_defrost(tr.events, tr.exposure)
 both = {**dm, "pipe": m}
 print(f"  rate at 1 °C / 4.5 kW: statistical {D.rate_per_h(dm, 1.0, 4.5):.2f}/h, pipe model {D.rate_per_h(both, 1.0, 4.5):.2f}/h")
 print("frost tests ok")
+
+# colder than any recorded bin: the coldest known drift goes on (was 0: no defrosts below the data)
+pm = {"type": "pipe", "c0": -5.0, "c1": 0.08, "q_ref": 4.9, "delta": 1.7,
+      "drift": {"-3": 2.2, "-2": 1.9, "-1": 2.0, "0": 0.75, "1": 1.3, "2": 0.73}}
+r_edge, r_cold = F.rate_per_h(pm, -5.0, 4.0), F.rate_per_h(pm, -10.0, 4.0)
+print(f"  pipe model at 4 kW: {r_edge:.2f}/h at -5 °C, {r_cold:.2f}/h at -10 °C, {F.rate_per_h(pm, 12.0, 4.0):.2f}/h at 12 °C")
+assert r_cold > 0 and r_edge > 0 and F.rate_per_h(pm, 12.0, 4.0) == 0.0
+assert F._drift_at(pm, -10.0) == F._drift_at(pm, -5.0) == 2.2
+print("cold extrapolation ok")
