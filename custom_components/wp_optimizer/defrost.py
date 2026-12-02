@@ -231,6 +231,7 @@ def fit_defrost(events: list[dict], exposure: dict, min_events: int = 6) -> dict
             "forced": len(ev_all) - len(ev)}
 
 
+DEFROST_MAX_T = 6.0                                   # °C: no frost on the coil from this outdoor temperature on
 RH_FACTOR_MAX = 6.0                                   # the humidity factor is kept within 1/6 … 6
 
 
@@ -245,12 +246,16 @@ def humidity_factor(model: dict | None, rh: float | None) -> float:
 
 
 def rate_per_h(model: dict, t_out: float, q: float, rh: float | None = None) -> float:
-    """Expected defrosts per running hour at this outdoor temperature, heat output and humidity."""
-    if not model or q <= 0:
+    """Expected defrosts per running hour at this outdoor temperature, heat output and humidity. None from
+    DEFROST_MAX_T on (frosting maps and the measured hours: the coil stays above freezing; the hourly
+    detection does flag some compressor starts there as defrosts, up to +18 °C)."""
+    if not model or q <= 0 or t_out >= DEFROST_MAX_T:
         return 0.0
     if model.get("pipe"):                             # physics: pipe drift towards the manual's line
         from .frost import rate_per_h as pipe_rate
-        return pipe_rate(model["pipe"], t_out, q) * humidity_factor(model, rh)
+        pm = model["pipe"]
+        own = pm.get("form") == "continuous" and pm.get("beta") is not None     # humidity fitted in the pipe model
+        return pipe_rate(pm, t_out, q, rh) * (1.0 if own else humidity_factor(model, rh))
     rates = {int(b): r for b, r in model["rates"].items()}
     b = bin_of(t_out)
     if b in rates:
@@ -337,86 +342,76 @@ def defrost_hours(rows: list[dict], drop_k: float = 3.0) -> set[int]:
     return out
 
 
+GAMMA_LOAD = 0.0                                      # the hourly table does not scale with output (see fit_defrost_hourly)
+
+
 def fit_defrost_hourly(rows: list[dict], drop_k: float = 3.0) -> dict | None:
-    """Defrost rate per outdoor bin and load exponent from hourly statistics (months of history).
-    Only hours where the compressor ran all hour; P(defrost in hour) = 1 − exp(−rate), so
-    rate = −ln(1 − p). The load exponent compares low- and high-load hours within a bin."""
-    hrs = [r for r in rows if _mostly_running(r) and r.get("out") is not None
-           and r.get("q") is not None and r["q"] > 0.3 and r.get("flow_min") is not None and r.get("inlet") is not None
-           and not (r.get("dhw") is not None and r["dhw"] > 0.05)]
+    """Defrost rate per 2 K outdoor band and the humidity factor, fitted jointly by maximum likelihood on
+    the hourly statistics of all winters: P(defrost in an hour) = 1 − exp(−rate), with
+    rate = band rate × (q / q_ref)^GAMMA_LOAD × exp(rh_beta · (RH − rh_ref) / 10).
+
+    The load is not used: in hourly data every load measure reacts to the defrost itself (HeishaMon's heat
+    counts the reversed run as positive heat, the compressor runs at up to 58 Hz in it, and at ~1 defrost
+    an hour the previous hour has one too, also after subtracting the miscounted heat), so a fitted
+    exponent came out 2-4 and predicted unseen days 2-4× worse; even a fixed proportional scaling did
+    worse than none. Each band's rate holds at its typical output. Tested: fitted on three winters up to
+    22 Nov 2026, it predicted the next 8 days within 1.7 defrosts a day (3.5 with the old table, 5.4
+    without humidity). The output effect comes from the pipe model (fitted per running interval, where the
+    load is clean). No defrosts from DEFROST_MAX_T on: the hourly detection there flags compressor starts."""
+    by_ts = {int(r["ts"]): r for r in rows}
+    hrs = []
+    for r in rows:
+        prev = by_ts.get(int(r["ts"]) - 3600)
+        if prev is None or prev.get("q") is None or prev["q"] <= 0.3 or (prev.get("dhw") is not None and prev["dhw"] > 0.05):
+            continue
+        if not _mostly_running(r) or r.get("out") is None or r["out"] >= DEFROST_MAX_T or r.get("q") is None \
+                or r["q"] <= 0.3 or r.get("flow_min") is None or r.get("inlet") is None \
+                or (r.get("dhw") is not None and r["dhw"] > 0.05):
+            continue
+        hrs.append(r)
     if len(hrs) < 48:
         return None
     dh = defrost_hours(hrs, drop_k)
-    q_ref = _median([r["q"] for r in hrs])
-    bins: dict[int, list] = {}
-    for r in hrs:
-        bins.setdefault(bin_of(r["out"]), []).append((r["q"], int(r["ts"]) // 3600 in dh))
-
-    def rate(items):
-        n = len(items)
-        k = sum(1 for _, d in items if d)
-        p = min(0.95, (k + 0.5) / (n + 1)) if k else 0.0
-        return -math.log(1 - p) if p > 0 else 0.0, k
-
-    xs, ys, rates, counts = [], [], {}, 0
-    for b, items in bins.items():
-        if len(items) < 6:
-            continue
-        r_all, k = rate(items)
-        counts += k
-        loads = sorted(items)
-        lo, hi = loads[: len(loads) // 2], loads[len(loads) // 2:]
-        r_lo, k_lo = rate(lo)
-        r_hi, k_hi = rate(hi)
-        q_lo, q_hi = _median([q for q, _ in lo]), _median([q for q, _ in hi])
-        if k_lo >= 2 and k_hi >= 2 and q_hi > q_lo * 1.15:
-            xs.append(math.log(q_hi / q_lo))
-            ys.append(math.log(r_hi / r_lo))
-        q_bin = _median([q for q, _ in items])
-        rates[b] = (r_all, q_bin)
-    if counts < 6:
+    ys = [1 if int(r["ts"]) // 3600 in dh else 0 for r in hrs]
+    if sum(ys) < 6:
         return None
-    gamma = max(0.0, min(3.0, sum(x * y for x, y in zip(xs, ys)) / sum(x * x for x in xs))) if xs else 0.0
-    out = {"q_ref": round(q_ref, 3), "gamma": round(gamma, 3),
-           "rates": {str(b): round(r / (qb / q_ref) ** gamma, 4) for b, (r, qb) in sorted(rates.items())},
-           "hours": len(hrs), "defrost_hours": counts}
-    out.update(_fit_humidity(hrs, dh, out))
+    clean = [r["q"] for r, y in zip(hrs, ys) if not y]
+    q_ref = _median(clean or [r["q"] for r in hrs])
+    with_rh = [(r, y) for r, y in zip(hrs, ys) if r.get("rh") is not None]
+    use_rh = len(with_rh) >= 48 and sum(y for _, y in with_rh) >= 6
+    rh_ref = sum(r["rh"] for r, _ in with_rh) / len(with_rh) if use_rh else 85.0
+    counts: dict[int, list] = {}
+    for r, y in zip(hrs, ys):
+        c = counts.setdefault(bin_of(r["out"]), [0, 0]); c[0] += 1; c[1] += y
+    keep = {b for b, (n, _) in counts.items() if n >= 6}
+    pts = [(bin_of(r["out"]), 0.0,
+            (r["rh"] - rh_ref) / 10.0 if use_rh and r.get("rh") is not None else 0.0, y)
+           for r, y in zip(hrs, ys) if bin_of(r["out"]) in keep]
+    lb = {b: math.log(max(0.005, (counts[b][1] + 0.5) / (counts[b][0] + 1))) for b in keep}
+    beta = 0.0
+    for _ in range(300):                               # gradient ascent on the log-likelihood
+        gb = {b: 0.0 for b in keep}
+        nb = {b: 0 for b in keep}
+        gbeta = 0.0
+        for b, lq, x, y in pts:
+            lam = math.exp(lb[b] + lq + beta * x)
+            p = 1.0 - math.exp(-lam)
+            d = (y * math.exp(-lam) / max(p, 1e-9) - (1 - y)) * lam
+            gb[b] += d; nb[b] += 1; gbeta += d * x
+        for b in keep:
+            lb[b] = max(-9.0, min(2.0, lb[b] + 0.5 * gb[b] / nb[b]))
+        if use_rh:
+            beta = max(0.0, min(1.5, beta + 0.5 * gbeta / len(pts)))
+    # each band's rate holds at that band's typical output (colder bands run harder); stored at q_ref so the
+    # plan's rate = rates[b] × (q / q_ref)^γ = band rate × (q / q_band)^γ
+    q_band = {b: _median([r["q"] for r, y in zip(hrs, ys) if not y and bin_of(r["out"]) == b] or [q_ref]) for b in keep}
+    out = {"q_ref": round(q_ref, 3), "gamma": GAMMA_LOAD,
+           "rates": {str(b): round(math.exp(lb[b]) * (q_ref / q_band[b]) ** GAMMA_LOAD, 4) for b in sorted(keep)},
+           "q_band": {str(b): round(q_band[b], 2) for b in sorted(keep)},
+           "hours": len(hrs), "defrost_hours": sum(ys)}
+    if use_rh:
+        out.update(rh_beta=round(beta, 3), rh_ref=round(rh_ref, 1), rh_hours=len(with_rh))
     return out
-
-
-def _fit_humidity(hrs: list[dict], dh: set, m: dict) -> dict:
-    """The humidity factor on top of the band rates: rate × exp(β·(RH − RH_ref)/10), β by maximum
-    likelihood over the running hours with a humidity value (RH_ref: their mean, so the band rates stay
-    the average). Needs 48 such hours with 6 defrosts in bands that freeze; else no factor."""
-    pts = []
-    for r in hrs:
-        rh = r.get("rh")
-        if rh is None:
-            continue
-        b = str(bin_of(r["out"]))
-        if b not in m["rates"] or m["rates"][b] <= 0:
-            continue
-        base = m["rates"][b] * (r["q"] / m["q_ref"]) ** m["gamma"] if m["q_ref"] > 0 else m["rates"][b]
-        pts.append((base, rh, int(r["ts"]) // 3600 in dh))
-    if len(pts) < 48 or sum(1 for p in pts if p[2]) < 6:
-        return {}
-    ref = sum(p[1] for p in pts) / len(pts)
-
-    def ll(beta):
-        tot = 0.0
-        for base, rh, y in pts:
-            lam = base * math.exp(beta * (rh - ref) / 10.0)
-            tot += math.log(max(1e-9, 1 - math.exp(-lam))) if y else -lam
-        return tot
-    lo, hi = 0.0, 1.5                                 # golden-section search; humidity never lowers frosting
-    for _ in range(40):
-        a, b = lo + (hi - lo) * 0.382, lo + (hi - lo) * 0.618
-        if ll(a) < ll(b):
-            lo = a
-        else:
-            hi = b
-    beta = (lo + hi) / 2
-    return {"rh_beta": round(beta, 3), "rh_ref": round(ref, 1), "rh_hours": len(pts)}
 
 
 def combine(exact: dict | None, hourly: dict | None) -> dict | None:

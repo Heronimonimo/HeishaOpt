@@ -18,7 +18,12 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Changed
 
+- **Defrost model, main (pipe) model:** how fast the outdoor pipe cools towards the defrost line is now one continuous fit of outdoor temperature, heat output and humidity together, instead of a value per 2 °C band and output. Fitted per band without humidity, output seemed to matter strongly (exponent 1.7), but that was mostly humid days needing more heat: with humidity in the same fit it is about 0.2–0.4, and each 10 % more humidity makes about 1.7× as many defrosts. On the developer's 51 recorded intervals it predicted unseen intervals better than the bands. Outside the measured temperature range the edge value is kept.
+- **Defrost model, fallback (hourly table, used until 20 defrosts are recorded):** temperature bands and humidity fitted together on all winters; it no longer scales with output, because the hourly statistics cannot measure that effect (every load reading reacts to the defrost itself). Fitted on three winters, it predicted 8 unseen days within 1.7 defrosts a day (3.5 with the old table).
+
 ### Fixed
+
+- No defrosts are expected from +6 °C outdoor on. The hourly history flags some compressor starts as defrosts, which gave rates of 0.1–0.3 per hour at +10…+18 °C, so a mild spring could carry defrost costs that do not exist.
 
 ## [0.24.7] - 2026-12-02
 

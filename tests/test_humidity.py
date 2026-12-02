@@ -57,4 +57,10 @@ if r95 and r70:
     a = r95[0]["defrosts_h"] / r95[0]["q_set"]; b = r70[0]["defrosts_h"] / r70[0]["q_set"]
     print(f"defrosts per hour per kW: humid {a:.3f}, dry {b:.3f}")
     assert a > 2 * b
+# no defrosts from +6 °C on (the hourly detection flags compressor starts there), and those hours are not fitted
+mw = {**m, "rates": {"0": 0.4, "2": 0.2, "3": 0.2, "7": 0.25}}                      # bands up to +16 °C
+assert D.rate_per_h(mw, 5.9, 4.0, 95) > 0 and D.rate_per_h(mw, 6.0, 4.0, 95) == 0.0 and D.rate_per_h(mw, 14.0, 4.0) == 0.0
+warm = [{**r, "out": 14.0, "flow_min": r["inlet"] - 5} for r in rows[:200]]          # "defrosts" at +14 °C
+fw = D.fit_defrost_hourly(rows + warm)
+assert all(int(b) < 3 for b in fw["rates"]), fw["rates"]
 print("humidity tests ok")

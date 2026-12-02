@@ -120,6 +120,7 @@ class WpoCoordinator:
         self.observer = BiasObserver()
         self.room_filter = RoomFilter()               # the room temperature the plan starts from
         self.defrost_ledger = DefrostLedger()          # expected against actual defrosts per hour
+        self._rh_hourly: dict[int, float] = {}         # hourly humidity from the fit's statistics (for older intervals)
         self._ledger_ts: float | None = None
         self._outlets: list[tuple[float, float]] = []  # outlet readings of the last minute (frequency control)
         self.capacity: dict | None = None           # learned frequency-limit capacity, set by Apply fit
@@ -535,7 +536,7 @@ class WpoCoordinator:
         self.mhist.sample_hp(now, (freq or 0.0) if running else 0.0, pipe, bool(dfr))
         since_def = (now - self._defrost_end) / 60 if self._defrost_end else None
         self.next_defrost_min = minutes_to_next(self.frost_model, pipe, t_frost, q_live if running else None,
-                                                since_def)
+                                                since_def, rh_live)
         self._check_deice_rule(now, running, dfr, pipe, t_frost)
         if self.defrost.sample(now, dfr, q_live,
                                elec,
@@ -891,7 +892,9 @@ class WpoCoordinator:
         for k, v in self.defrost.exposure.items():
             exposure[k] = exposure.get(k, 0.0) + v
         self.defrost_model = combine(fit_defrost(events, exposure), self.defrost_hourly)
-        self.frost_model = fit_frost(self.frost_hist.intervals + self.frost.intervals)
+        rh_h = self._rh_hourly
+        self.frost_model = fit_frost(self.frost_hist.intervals + self.frost.intervals,
+                                     rh_at=(lambda ts: rh_h.get(int(ts) // 3600)) if rh_h else None)
         if self.defrost_model and self.frost_model and self.frost_model["frosting"] >= 5:
             self.defrost_model = {**self.defrost_model, "pipe": self.frost_model,
                                   "source": self.defrost_model.get("source", "") + " + pipe frost model (rate)"}
@@ -1219,6 +1222,7 @@ class WpoCoordinator:
                     src, used = net_src, "net"
             # far enough back to find the window's heating days (at the start of a season: last spring)
             rows, self.fit_missing = await fetch_rows(self.hass, src, FIT_FETCH_DAYS)
+            self._rh_hourly = {int(r["ts"]) // 3600: r["rh"] for r in rows if r.get("rh") is not None}
             rows5 = await fetch_rows_5min(self.hass, src)
             # defrosts: replay recent state history, detect defrost hours in the long-term statistics
             await self.async_learn_defrost_history()

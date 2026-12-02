@@ -97,8 +97,34 @@ def _lstsq2(xs, ys):
     return my - b * mx, b
 
 
-def fit_frost(intervals: list[dict], min_intervals: int = 10) -> dict | None:
-    """Pipe-based frost model from recorded running intervals, or None."""
+FROST_T_MAX = 6.0                 # °C: no frost from here on (as defrost.DEFROST_MAX_T)
+DELTA_MAX = 1.0                   # output exponent of the drift at most proportional
+
+
+def _ols(X: list[list[float]], y: list[float]) -> list[float] | None:
+    p = len(X[0])
+    A = [[sum(x[i] * x[j] for x in X) for j in range(p)] + [sum(x[i] * v for x, v in zip(X, y))] for i in range(p)]
+    for c in range(p):
+        piv = max(range(c, p), key=lambda r: abs(A[r][c]))
+        A[c], A[piv] = A[piv], A[c]
+        if abs(A[c][c]) < 1e-12:
+            return None
+        for r in range(p):
+            if r != c:
+                k = A[r][c] / A[c][c]
+                A[r] = [a - k * z for a, z in zip(A[r], A[c])]
+    return [A[i][p] / A[i][i] for i in range(p)]
+
+
+def fit_frost(intervals: list[dict], min_intervals: int = 10, rh_at=None) -> dict | None:
+    """Pipe-based frost model from recorded running intervals, or None. How fast the pipe falls towards
+    the defrost line (drift, K/h) is one continuous fit over the frosting intervals:
+        log(drift) = a + b·T_out + δ·log(q / q_ref) + β·(RH − RH_ref)/10
+    Fitted together, output and humidity do not take over each other's effect: per 2 K band without
+    humidity the output exponent came out 1.4-1.8, which was mostly humid days needing more heat; with
+    humidity it is about 0.4. On 51 intervals (25-30 Nov 2026), each predicted from the others, the
+    continuous fit with humidity beat the bands (log error 0.74 against 0.80); each 10 % RH ≈ ×1.6.
+    rh_at(ts) gives the humidity for intervals recorded without it (from the hourly statistics)."""
     iv = [i for i in intervals if i.get("q", 0) > 0.3 and i.get("dur_h", 0) >= 0.25]
     if len(iv) < min_intervals:
         return None
@@ -107,38 +133,65 @@ def fit_frost(intervals: list[dict], min_intervals: int = 10) -> dict | None:
         return None
     c0, c1 = ap
     q_ref = sorted(i["q"] for i in iv)[len(iv) // 2]
-    fr = [i for i in iv if i["drift"] < -0.05 and i["t_out"] < 10]
-    # δ: within-bin regression of log(−drift) on log(q / q_ref)
-    by_bin: dict[int, list] = {}
-    for i in fr:
-        by_bin.setdefault(int(math.floor(i["t_out"] / BIN)), []).append(i)
-    xs, ys = [], []
-    for es in by_bin.values():
-        if len(es) < 3:
-            continue
-        mx = sum(math.log(e["q"] / q_ref) for e in es) / len(es)
-        my = sum(math.log(-e["drift"]) for e in es) / len(es)
-        xs += [math.log(e["q"] / q_ref) - mx for e in es]
-        ys += [math.log(-e["drift"]) - my for e in es]
-    den = sum(x * x for x in xs)
-    delta = max(0.0, min(3.0, sum(x * y for x, y in zip(xs, ys)) / den)) if len(xs) >= 6 and den > 0.05 else 0.0
-    # drift per bin at q_ref (geometric mean); bins with intervals but no frost drift → 0
-    d = {}
-    for b in {int(math.floor(i["t_out"] / BIN)) for i in iv}:
-        es = by_bin.get(b, [])
-        alls = [i for i in iv if int(math.floor(i["t_out"] / BIN)) == b]
-        if len(es) >= 2:
-            d[b] = math.exp(sum(math.log(-e["drift"] / (e["q"] / q_ref) ** delta) for e in es) / len(es))
-            d[b] *= len(es) / len(alls)            # part of the intervals in this bin did not frost
-        elif len(alls) >= 3:
-            d[b] = 0.0
-    if not d:
+    fr = [i for i in iv if i["drift"] < -0.05 and i["t_out"] < FROST_T_MAX]
+    if len(fr) < 8:
         return None
-    return {"type": "pipe", "c0": round(c0, 3), "c1": round(c1, 3), "q_ref": round(q_ref, 3), "delta": round(delta, 3),
-            "drift": {str(b): round(v, 4) for b, v in sorted(d.items())}, "intervals": len(iv), "frosting": len(fr)}
+
+    def rh_of(i):
+        v = i.get("rh")
+        if v is None and rh_at is not None:
+            v = rh_at(i["ts"] + i["dur_h"] * 1800)
+        return v
+    rhs = [rh_of(i) for i in fr]
+    use_rh = sum(1 for v in rhs if v is not None) >= max(8, int(0.8 * len(fr)))
+    rh_ref = sum(v for v in rhs if v is not None) / max(1, sum(1 for v in rhs if v is not None)) if use_rh else 85.0
+    X = [[1.0, i["t_out"], math.log(i["q"] / q_ref)] + ([(v - rh_ref) / 10.0 if v is not None else 0.0] if use_rh else [])
+         for i, v in zip(fr, rhs)]
+    y = [math.log(-i["drift"]) for i in fr]
+    c = _ols(X, y)
+    if c is None:
+        return None
+    delta = c[2]
+    if not 0.0 <= delta <= DELTA_MAX:                  # implausible: fix it at the limit, refit the rest
+        delta = min(DELTA_MAX, max(0.0, delta))
+        y2 = [v - delta * x[2] for v, x in zip(y, X)]
+        c2 = _ols([[x[0], x[1]] + x[3:] for x in X], y2)
+        if c2 is None:
+            return None
+        c = [c2[0], c2[1], delta] + c2[2:]
+    beta = c[3] if use_rh else None
+    # share of the intervals in each 2 K band that frosted at all (the rest: no drift there)
+    share = {}
+    for b_ in {int(math.floor(i["t_out"] / BIN)) for i in iv if i["t_out"] < FROST_T_MAX}:
+        alls = [i for i in iv if int(math.floor(i["t_out"] / BIN)) == b_]
+        frs = [i for i in alls if i["drift"] < -0.05]
+        if len(alls) >= 3:
+            share[str(b_)] = round(len(frs) / len(alls), 3)
+    ts_ = [i["t_out"] for i in fr]
+    return {"type": "pipe", "form": "continuous", "c0": round(c0, 3), "c1": round(c1, 3), "q_ref": round(q_ref, 3),
+            "a": round(c[0], 4), "b": round(c[1], 4), "delta": round(delta, 3),
+            "beta": None if beta is None else round(beta, 3), "rh_ref": round(rh_ref, 1),
+            "t_lo": round(min(ts_), 1), "t_hi": round(max(ts_), 1), "share": share,
+            "intervals": len(iv), "frosting": len(fr)}
 
 
-def _drift_at(m: dict, t_out: float) -> float:
+def _drift_at(m: dict, t_out: float, rh: float | None = None) -> float:
+    """Pipe drift (K/h) at q_ref. Continuous form: within the measured temperature range the fitted line,
+    outside it the edge (a fitted exponential must not run away in a frost never seen); none from
+    FROST_T_MAX on; × the share of intervals that frosted in that band."""
+    if m.get("form") == "continuous":
+        if t_out >= FROST_T_MAX:
+            return 0.0
+        t = min(m["t_hi"], max(m["t_lo"], t_out))
+        x = (rh - m["rh_ref"]) / 10.0 if rh is not None and m.get("beta") is not None else 0.0
+        v = math.exp(m["a"] + m["b"] * t + (m.get("beta") or 0.0) * x)
+        b = int(math.floor((t if t_out < m["t_lo"] else t_out) / BIN))      # colder than measured: the coldest band
+        share = m.get("share") or {}
+        if str(b) in share:
+            v *= share[str(b)]
+        elif share and b > max(int(k) for k in share):
+            v *= share[str(max(int(k) for k in share))]
+        return v
     d = {int(b): v for b, v in m["drift"].items()}
     b = int(math.floor(t_out / BIN))
     if b in d:
@@ -153,30 +206,30 @@ def _drift_at(m: dict, t_out: float) -> float:
     return 0.0                               # warmer than seen: no frost
 
 
-def minutes_between(m: dict, t_out: float, q: float) -> float | None:
+def minutes_between(m: dict, t_out: float, q: float, rh: float | None = None) -> float | None:
     """Predicted running minutes between defrosts at this outdoor temperature and heat output."""
     if q <= 0:
         return None
     margin = t_out + m["c0"] + m["c1"] * q - line(t_out)         # clean pipe above the defrost line (K)
     if margin <= 0:
         return MIN_HEAT_MIN + BELOW_MIN
-    drift = _drift_at(m, t_out) * (q / m["q_ref"]) ** m["delta"] if m["q_ref"] > 0 else 0.0
+    drift = _drift_at(m, t_out, rh) * (q / m["q_ref"]) ** m["delta"] if m["q_ref"] > 0 else 0.0
     if drift <= 1e-3:
         return None
     return max(MIN_HEAT_MIN, margin / drift * 60) + BELOW_MIN
 
 
-def rate_per_h(m: dict, t_out: float, q: float) -> float:
-    mins = minutes_between(m, t_out, q)
+def rate_per_h(m: dict, t_out: float, q: float, rh: float | None = None) -> float:
+    mins = minutes_between(m, t_out, q, rh)
     return 60.0 / mins if mins else 0.0
 
 
 def minutes_to_next(m: dict | None, pipe: float | None, t_out: float | None, q: float | None,
-                    heating_min: float | None) -> float | None:
+                    heating_min: float | None, rh: float | None = None) -> float | None:
     """Live estimate: minutes until the next defrost from the current pipe temperature."""
     if not m or pipe is None or t_out is None or not q or q <= 0:
         return None
-    drift = _drift_at(m, t_out) * (q / m["q_ref"]) ** m["delta"]
+    drift = _drift_at(m, t_out, rh) * (q / m["q_ref"]) ** m["delta"]
     margin = pipe - line(t_out)
     wait = max(0.0, MIN_HEAT_MIN - (heating_min or 0.0))
     if margin <= 0:
@@ -207,5 +260,6 @@ def replay_intervals(timeline: list[tuple[float, str, object]], until: float | N
         running = (freq > 1) if freq is not None else (heat is not None and heat > 0.2)
         q = net_heat_kw(cur.get("pump"), cur.get("outlet"), cur.get("inlet")) or heat
         t_out = cur.get("t_out")                    # real outdoor (the defrost rule follows it, not a lowered reading)
-        rec.sample(ts, running, bool(cur.get("defrost")), bool(cur.get("valve")), cur.get("pipe"), t_out, q)
+        rec.sample(ts, running, bool(cur.get("defrost")), bool(cur.get("valve")), cur.get("pipe"), t_out, q,
+                   cur.get("rh"), freq if running else None)
     return rec

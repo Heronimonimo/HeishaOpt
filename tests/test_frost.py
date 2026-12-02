@@ -10,9 +10,9 @@ random.seed(8)
 for t, want in [(-25, -26), (-20, -26), (0, -10), (2.5, -8), (5, -6), (12, -6)]:
     assert abs(F.line(t) - want) < 1e-9, (t, F.line(t))
 
-C0, C1, QREF, DELTA = -2.0, -1.2, 3.0, 1.3          # true: pipe − T_out = −2 − 1.2·Q at a clean coil
-def true_drift(t):                                  # K/h at Q_ref, frost grows fastest around 0..2 °C
-    return {-4: 3.0, -2: 4.5, 0: 6.0, 2: 5.0, 4: 2.5, 6: 0.8}.get(int(math.floor(t / 2)) * 2, 0.0)
+C0, C1, QREF, DELTA = -2.0, -1.2, 3.0, 0.8          # true: pipe − T_out = −2 − 1.2·Q at a clean coil
+def true_drift(t):                                  # K/h at Q_ref: smooth in T, none from +6 °C
+    return 4.0 * math.exp(-0.15 * t) if t < 6 else 0.0
 
 rec, tr = F.IntervalRecorder(), D.DefrostTracker()
 ts, run_min, below, frost_k, defrosting, observed = 0.0, 0.0, 0.0, 0.0, 0, []
@@ -38,9 +38,10 @@ for minute in range(60 * 24 * 21):
     ts += 60
 m = F.fit_frost(rec.intervals)
 print(f"intervals {m['intervals']} (frosting {m['frosting']}); approach c0 {m['c0']} (−2.0), c1 {m['c1']} (−1.2), "
-      f"δ {m['delta']} (1.3)")
-print("  drift at q_ref per bin:", m["drift"])
-assert abs(m["c0"] + 2.0) < 0.4 and abs(m["c1"] + 1.2) < 0.15 and abs(m["delta"] - 1.3) < 0.35
+      f"δ {m['delta']} (0.8), drift at q_ref = exp({m['a']} + {m['b']}·T) (exp({math.log(4):.3f} − 0.15·T))")
+assert m["form"] == "continuous" and m["beta"] is None                    # no humidity in this simulation
+assert abs(m["c0"] + 2.0) < 0.75 and abs(m["c1"] + 1.2) < 0.15 and abs(m["delta"] - 0.8) < 0.25   # c0 read 5 min in: some ice already
+assert abs(m["b"] + 0.15) < 0.05 and abs(m["a"] - math.log(4)) < 0.3
 
 # predicted vs simulated minutes between defrosts
 errs = []
@@ -56,6 +57,7 @@ for q in (2.0, 3.0, 4.5):
     print(f"  at 1 °C, {q} kW: {F.minutes_between(m, 1.0, q):.0f} min between defrosts")
 assert F.minutes_between(m, 1.0, 4.5) < F.minutes_between(m, 1.0, 2.0)
 assert F.minutes_between(m, 12.0, 3.0) is None                   # no frost when mild
+assert F._drift_at(m, -30.0) == F._drift_at(m, m["t_lo"])         # outside the measured range: the edge, not a runaway
 # live estimate: pipe 1 K above the line after 40 min heating → a few minutes
 est = F.minutes_to_next(m, F.line(1.0) + 1.0, 1.0, 3.0, 40.0)
 print(f"  live: pipe 1 K above the line → next defrost in {est:.0f} min")
@@ -64,6 +66,23 @@ assert 3 <= est <= 30
 dm = D.fit_defrost(tr.events, tr.exposure)
 both = {**dm, "pipe": m}
 print(f"  rate at 1 °C / 4.5 kW: statistical {D.rate_per_h(dm, 1.0, 4.5):.2f}/h, pipe model {D.rate_per_h(both, 1.0, 4.5):.2f}/h")
+# humidity fitted together with output: a humid-days-need-more-heat confounding is taken apart
+random.seed(3)
+ivs = []
+for k in range(80):
+    t = random.uniform(-5, 5); rh = random.uniform(70, 99)
+    q = 3.0 + 0.04 * (rh - 85) + random.uniform(-0.6, 0.6)          # humid days need more heat
+    drift = 3.0 * math.exp(-0.1 * t + 0.5 * (rh - 85) / 10) * (q / 3.0) ** 0.4 * math.exp(random.gauss(0, 0.2))
+    ivs.append({"ts": k * 7200.0, "dur_h": 1.0, "t_out": t, "q": q, "y0": -2.0 - 1.0 * q, "drift": -drift, "rh": rh})
+mh = F.fit_frost(ivs)
+print(f"  humidity and output together: δ {mh['delta']} (0.4), β {mh['beta']} (0.5)")
+assert abs(mh["delta"] - 0.4) < 0.3 and abs(mh["beta"] - 0.5) < 0.15
+# older intervals without humidity get it from the hourly statistics
+mh2 = F.fit_frost([{**i, "rh": None} for i in ivs], rh_at=lambda ts: next(i["rh"] for i in ivs if abs(i["ts"] + 1800 - ts) < 1))
+assert mh2["beta"] == mh["beta"]
+# the combined model: the pipe model's own humidity term, not the hourly factor on top
+dm2 = {**dm, "pipe": mh, "rh_beta": 0.7, "rh_ref": 85.0}
+assert abs(D.rate_per_h(dm2, 0.0, 3.0, 95) - F.rate_per_h(mh, 0.0, 3.0, 95)) < 1e-9
 print("frost tests ok")
 
 # colder than any recorded bin: the coldest known drift goes on (was 0: no defrosts below the data)

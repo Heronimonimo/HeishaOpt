@@ -52,7 +52,7 @@ for h in range(24 * 120):
 hm = D.fit_defrost_hourly(rows)
 print(f"hourly history: {hm['hours']} running hours, {hm['defrost_hours']} with a defrost, γ {hm['gamma']} (1.5)")
 print("  rates per bin at q_ref", hm["q_ref"], ":", hm["rates"])
-assert 0.9 < hm["gamma"] < 2.2 and hm["defrost_hours"] > 200
+assert hm["gamma"] == 0.0 and hm["defrost_hours"] > 200          # the hourly table does not scale with output
 
 # ---- combining: few exact events → hourly rates with measured per-defrost values; many → exact model
 few = {**m, "events": 8}
