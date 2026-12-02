@@ -1125,11 +1125,6 @@ views:
             state_content: compressor_freq
             icon: mdi:sine-wave
           - type: tile
-            entity: sensor.wpo_next_defrost
-            name: Next defrost in
-            grid_options:
-              columns: 6
-          - type: tile
             entity: sensor.wpo_alt_sensor
             name: Alternative outdoor sensor
             grid_options:

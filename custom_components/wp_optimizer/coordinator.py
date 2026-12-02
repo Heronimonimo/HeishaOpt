@@ -24,7 +24,7 @@ from .defrost_plan import plan_defrost
 from .defrost import (DefrostLedger, DefrostTracker, DeltaTOffset, combine, rate_per_h as defrost_rate, defrost_hours, fit_defrost, fit_defrost_hourly,
                       net_heat_kw, replay)
 from .discovery import resolve
-from .frost import BELOW_MIN, DEFROST_NEAR_K, MIN_HEAT_MIN, IntervalRecorder, fit_frost, line, minutes_to_next, replay_intervals
+from .frost import BELOW_MIN, DEFROST_NEAR_K, MIN_HEAT_MIN, IntervalRecorder, fit_frost, line, replay_intervals
 from .history import fetch_rows, fetch_rows_5min, fetch_state_timeline, power_factor, source_kind
 from .power import EnergyRate
 from .hp_tables import lookup
@@ -137,7 +137,6 @@ class WpoCoordinator:
         self.frost = IntervalRecorder()
         self.frost_hist = IntervalRecorder()
         self.frost_model: dict | None = None
-        self.next_defrost_min: float | None = None
         self.defrost_advice: dict = {}
         self.defrost_rule: dict = {}                 # the manual's deice rule at the real outdoor temperature, live
         self.controller = Controller()
@@ -535,8 +534,6 @@ class WpoCoordinator:
         self.frost.sample(now, running, dfr, self.dhw_now, pipe, t_frost, q_live, rh_live, freq if running else None)
         self.mhist.sample_hp(now, (freq or 0.0) if running else 0.0, pipe, bool(dfr))
         since_def = (now - self._defrost_end) / 60 if self._defrost_end else None
-        self.next_defrost_min = minutes_to_next(self.frost_model, pipe, t_frost, q_live if running else None,
-                                                since_def, rh_live)
         self._check_deice_rule(now, running, dfr, pipe, t_frost)
         if self.defrost.sample(now, dfr, q_live,
                                elec,
@@ -1195,7 +1192,7 @@ class WpoCoordinator:
             if st.get("mode") == "low" and mf is not None:
                 st["hz"] = round(mf)                    # minimum load is the minimum frequency by definition
         loss = self.settings["frost_cop_loss"]
-        self.defrost_advice = plan_defrost(plan.steps, _time.time(), self._last_defrost_end(), self.next_defrost_min,
+        self.defrost_advice = plan_defrost(plan.steps, _time.time(), self._last_defrost_end(), None,
                                            s.defrost, loss) if s.defrost and loss > 0 else {}
         self._prev_steps = self.plan.steps if self.plan else []
         self.plan, self.plan_at = plan, dt_util.utcnow()

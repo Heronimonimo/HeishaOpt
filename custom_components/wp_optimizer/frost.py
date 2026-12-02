@@ -224,21 +224,6 @@ def rate_per_h(m: dict, t_out: float, q: float, rh: float | None = None) -> floa
     return 60.0 / mins if mins else 0.0
 
 
-def minutes_to_next(m: dict | None, pipe: float | None, t_out: float | None, q: float | None,
-                    heating_min: float | None, rh: float | None = None) -> float | None:
-    """Live estimate: minutes until the next defrost from the current pipe temperature."""
-    if not m or pipe is None or t_out is None or not q or q <= 0:
-        return None
-    drift = _drift_at(m, t_out, rh) * (q / m["q_ref"]) ** m["delta"]
-    margin = pipe - line(t_out)
-    wait = max(0.0, MIN_HEAT_MIN - (heating_min or 0.0))
-    if margin <= 0:
-        return wait + BELOW_MIN
-    if drift <= 1e-3:
-        return None
-    return max(wait, margin / drift * 60) + BELOW_MIN
-
-
 def replay_intervals(timeline: list[tuple[float, str, object]], until: float | None = None) -> IntervalRecorder:
     """Running intervals from recorded state changes (keys: pipe, outdoor_hp, t_out, freq, heat_kw,
     defrost, valve, pump, outlet, inlet)."""

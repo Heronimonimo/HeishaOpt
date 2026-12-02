@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Removed
+
+- `sensor.wpo_next_defrost` (the estimated minutes to the next defrost) and its dashboard tile. It extrapolated the outdoor pipe temperature in a straight line, but the pipe stays flat for about 70 % of an interval and drops almost entirely at the end, so the estimate was off by hours. Its attributes (`frost_model`, `intervals_recorded`) moved to `sensor.wpo_defrost_model`. The defrost advice now takes the ice on the coil from the time since the last defrost.
+
 ### Added
 
 - **Humidity in the defrost model.** The expected number of defrosts is multiplied by a humidity factor fitted from your hourly history (on the developer's heat pump each 10 % more relative humidity about doubles the defrosts at −5…+1 °C). The plan uses the forecast humidity, so on humid frost days it counts more defrosts at high output and prefers lower or drier hours.

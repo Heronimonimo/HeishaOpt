@@ -76,7 +76,9 @@ def plan_defrost(steps: list[dict], now_ts: float, last_end_ts: float | None, na
                  min_saving: float = 0.01) -> dict:
     """steps: plan step dicts (ts, q_set, cop, price, t_out), 15 minutes each. Marks each step's
     'defrost' ('forced' / 'natural' / None) for the chosen schedule and returns the advice. The ice
-    now follows from the predicted natural defrost (frost model), else from the time since the last."""
+    now follows from the time since the last defrost × the defrost model's rate (natural_min, a
+    predicted next defrost, is only used when given; the integration no longer predicts one: the pipe
+    stays flat for most of an interval, so it carries no timing information until the last minutes)."""
     out = {"force_at": None, "saving_eur": 0.0, "natural_at": None, "age_h": None, "ice": None}
     for x in steps:
         x["defrost"] = None

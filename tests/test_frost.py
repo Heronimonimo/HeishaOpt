@@ -58,10 +58,6 @@ for q in (2.0, 3.0, 4.5):
 assert F.minutes_between(m, 1.0, 4.5) < F.minutes_between(m, 1.0, 2.0)
 assert F.minutes_between(m, 12.0, 3.0) is None                   # no frost when mild
 assert F._drift_at(m, -30.0) == F._drift_at(m, m["t_lo"])         # outside the measured range: the edge, not a runaway
-# live estimate: pipe 1 K above the line after 40 min heating → a few minutes
-est = F.minutes_to_next(m, F.line(1.0) + 1.0, 1.0, 3.0, 40.0)
-print(f"  live: pipe 1 K above the line → next defrost in {est:.0f} min")
-assert 3 <= est <= 30
 # the combined defrost model uses the pipe model for its rate
 dm = D.fit_defrost(tr.events, tr.exposure)
 both = {**dm, "pipe": m}
