@@ -32,7 +32,7 @@ def _simulate(steps: list[dict], dmodel: dict, ice0: float | None, loss: float,
         q, cop, price = x.get("q_set") or 0.0, x.get("cop") or 0.0, x.get("price") or 0.0
         if q <= 0 or cop <= 0:
             continue                                   # ice only grows while heating
-        r = rate_per_h(dmodel, x["t_out"], q)
+        r = rate_per_h(dmodel, x["t_out"], q, x.get("rh"))
         if r <= 0:
             ice = 0.0                                  # no frost at this temperature
             continue
@@ -56,7 +56,7 @@ def _ices(steps: list[dict], dmodel: dict, ice0: float | None) -> list[float | N
     out, ice = [], ice0
     for x in steps:
         q = x.get("q_set") or 0.0
-        r = rate_per_h(dmodel, x["t_out"], q) if q > 0 and (x.get("cop") or 0) > 0 else 0.0
+        r = rate_per_h(dmodel, x["t_out"], q, x.get("rh")) if q > 0 and (x.get("cop") or 0) > 0 else 0.0
         if r <= 0:
             out.append(None)
             if q > 0:
@@ -83,7 +83,7 @@ def plan_defrost(steps: list[dict], now_ts: float, last_end_ts: float | None, na
     if not dmodel or not steps or loss_per_h <= 0:
         return out
     first = next((x for x in steps if (x.get("q_set") or 0) > 0), steps[0])
-    r0 = rate_per_h(dmodel, first["t_out"], first.get("q_set") or 0.0) if (first.get("q_set") or 0) > 0 else 0.0
+    r0 = rate_per_h(dmodel, first["t_out"], first.get("q_set") or 0.0, first.get("rh")) if (first.get("q_set") or 0) > 0 else 0.0
     if last_end_ts is not None:
         out["age_h"] = round(max(0.0, (now_ts - last_end_ts) / 3600), 2)
     ice0 = None

@@ -10,6 +10,7 @@ common = [
     E("weather.knmi_home", "knmi", "knmi-w"), E("weather.forecast_home", "met", "met-w"),
     E("sensor.knmi_home_temperatuur", "knmi", "k1"), E("sensor.knmi_home_windsnelheid", "knmi", "k2"),
     E("sensor.knmi_home_zonnestraling", "knmi", "k3", disabled=True),
+    E("sensor.buienradar_humidity", "buienradar", "b1"),
     E("sensor.nordpool_kwh_nl_eur_3_10_021", "nordpool", "np", attributes={"raw_today": [{"start": "x", "value": 1}]}),
     E("sensor.electricity_price_b5", "template", "t1", attributes={}),
     E("sensor.average_indoor_temperature", "min_max", "mm"),
@@ -43,6 +44,7 @@ for name, hp, want in [
         assert src.get(k) == v, (name, k, src.get(k))
     assert src["weather"] == "weather.knmi_home" and src["outdoor"] == "sensor.knmi_home_temperatuur"
     assert src["wind"] == "sensor.knmi_home_windsnelheid" and "irradiance" not in src and "disabled" in notes["irradiance"]
+    assert src["humidity"] == "sensor.buienradar_humidity" and notes["humidity"].startswith("Buienradar"), notes.get("humidity")
     assert src["price"] == "sensor.nordpool_kwh_nl_eur_3_10_021" and src["room"] == "sensor.average_indoor_temperature"
     print(f"{name}: {len(src)} sources found")
     for k in sorted(notes):

@@ -80,6 +80,7 @@ class Step:
     qmax: float | None = None        # learned max output allowed in this step (with the alternative sensor if any)
     qmax_off: float | None = None    # learned max output without the alternative sensor
     price_est: bool = False          # price from a forecast, not yet published
+    rh: float | None = None          # outdoor relative humidity (%), None: not known (defrost rate without it)
 
 
 @dataclass
@@ -228,7 +229,7 @@ def optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool) ->
         hf, ef = factors(r) if q > 0 else (1.0, 1.0)
         qe, pe = q * hf, h[2] * ef
         if s.defrost and q > 0:                        # expected defrosts in this step at this load
-            n = rate_per_h(s.defrost, st.t_out, q) * st.dt_h
+            n = rate_per_h(s.defrost, st.t_out, q, st.rh) * st.dt_h
             lost = min(1.0, n * s.defrost["dur_min"] / 60 / st.dt_h)
             qe = qe * (1 - lost) + n * (s.defrost["heat_kwh"] - s.defrost.get("recovery_kwh", 0.0)) / st.dt_h
             pe = pe * (1 - lost) + n * s.defrost["el_kwh"] / st.dt_h
@@ -316,6 +317,8 @@ def optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool) ->
             "cop": round(qe / pel, 2) if q > 0 and pel > 0 else None, "start_ramp": q > 0 and r < R,
             "p_el": round(pel, 3), "price": round(st.price, 4), "price_est": st.price_est, "cost": round(el, 4), "t_out": round(st.t_out, 1), "irr": round(st.irr), "wind": round(st.wind, 1),
             "hz": round(hz_at(p, q, st.t_out)) if q > 0 else 0,
+            "rh": None if st.rh is None else round(st.rh),
+            "defrosts_h": round(rate_per_h(s.defrost, st.t_out, q, st.rh), 2) if s.defrost and q > 0 else 0.0,
             "alt_sensor": alt_needed(s, st, q),
             "q_max": round(qmax_step(p, s, st), 2), "q_max_off": None if st.qmax_off is None else round(st.qmax_off, 2),
         })

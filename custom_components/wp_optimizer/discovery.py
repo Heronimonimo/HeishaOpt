@@ -81,11 +81,13 @@ def find_weather(ents: list[Ent]) -> str | None:
     return pick[0].entity_id if pick else None
 
 
-def find_knmi_sensor(ents: list[Ent], pattern: str) -> tuple[str, bool] | None:
+def find_knmi_sensor(ents: list[Ent], pattern: str, platforms: tuple = ("knmi",)) -> tuple[str, bool] | None:
+    """A weather-service sensor matching the pattern, from the first platform in `platforms` that has one."""
     rx = re.compile(pattern)
-    for e in ents:
-        if e.platform == "knmi" and e.entity_id.startswith("sensor.") and rx.search(_object_id(e.entity_id)):
-            return e.entity_id, e.disabled
+    for plat in platforms:
+        for e in ents:
+            if e.platform == plat and e.entity_id.startswith("sensor.") and rx.search(_object_id(e.entity_id)):
+                return e.entity_id, e.disabled
     return None
 
 
@@ -160,12 +162,15 @@ def discover(ents: list[Ent]) -> tuple[dict[str, str], dict[str, str]]:
         src["outdoor"], notes["outdoor"] = hp["outdoor_hp"][0], f"HeishaMon outdoor: {hp['outdoor_hp'][0]}"
         if k:
             notes["outdoor"] += f" (KNMI {k[0]} is disabled)"
-    for key, pat in (("wind", r"(wind_speed|windsnelheid)$"), ("irradiance", r"(solar_irradiance|irradiance|zonnestraling)$")):
-        k = find_knmi_sensor(ents, pat)
+    for key, pat, plats in (("wind", r"(wind_speed|windsnelheid)$", ("knmi",)),
+                            ("irradiance", r"(solar_irradiance|irradiance|zonnestraling)$", ("knmi",)),
+                            ("humidity", r"(humidity|luchtvochtigheid|vochtigheid)$", ("knmi", "buienradar"))):
+        k = find_knmi_sensor(ents, pat, plats)
         if k:
             if not k[1]:
                 src[key] = k[0]
-            notes[key] = f"KNMI: {k[0]}" + (" (disabled: enable it in HA)" if k[1] else "")
+            plat = next((e.platform for e in ents if e.entity_id == k[0]), "knmi")
+            notes[key] = f"{'KNMI' if plat == 'knmi' else plat.capitalize()}: {k[0]}" + (" (disabled: enable it in HA)" if k[1] else "")
     s0 = [e.entity_id for e in ents if e.platform in HEISHAMON_PLATFORMS and re.search(r"(^|_)s0(_|$)", _object_id(e.entity_id))
           and not e.disabled]
     if s0:

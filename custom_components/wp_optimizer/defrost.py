@@ -231,13 +231,26 @@ def fit_defrost(events: list[dict], exposure: dict, min_events: int = 6) -> dict
             "forced": len(ev_all) - len(ev)}
 
 
-def rate_per_h(model: dict, t_out: float, q: float) -> float:
-    """Expected defrosts per running hour at this outdoor temperature and heat output."""
+RH_FACTOR_MAX = 6.0                                   # the humidity factor is kept within 1/6 … 6
+
+
+def humidity_factor(model: dict | None, rh: float | None) -> float:
+    """Defrost rate × this for the outdoor relative humidity: exp(rh_beta · (rh − rh_ref) / 10). Measured
+    over three winters: at −5…+1 °C 14-23 % of the running hours had a defrost at RH < 80 %, 76-91 % at
+    RH ≥ 90 %; fitted, each 10 % RH about doubles the rate. 1 without a humidity value or a fitted beta."""
+    if not model or rh is None or not model.get("rh_beta"):
+        return 1.0
+    f = math.exp(model["rh_beta"] * (rh - model.get("rh_ref", 85.0)) / 10.0)
+    return min(RH_FACTOR_MAX, max(1.0 / RH_FACTOR_MAX, f))
+
+
+def rate_per_h(model: dict, t_out: float, q: float, rh: float | None = None) -> float:
+    """Expected defrosts per running hour at this outdoor temperature, heat output and humidity."""
     if not model or q <= 0:
         return 0.0
     if model.get("pipe"):                             # physics: pipe drift towards the manual's line
         from .frost import rate_per_h as pipe_rate
-        return pipe_rate(model["pipe"], t_out, q)
+        return pipe_rate(model["pipe"], t_out, q) * humidity_factor(model, rh)
     rates = {int(b): r for b, r in model["rates"].items()}
     b = bin_of(t_out)
     if b in rates:
@@ -252,7 +265,8 @@ def rate_per_h(model: dict, t_out: float, q: float) -> float:
             r = rates[min(upper)]
         else:                                         # warmer than seen: no defrosts
             r = 0.0
-    return r * (q / model["q_ref"]) ** model["gamma"] if model["q_ref"] > 0 else r
+    r = r * (q / model["q_ref"]) ** model["gamma"] if model["q_ref"] > 0 else r
+    return r * humidity_factor(model, rh)
 
 
 # ---------------------------------------------------------------- learning from history
@@ -363,17 +377,56 @@ def fit_defrost_hourly(rows: list[dict], drop_k: float = 3.0) -> dict | None:
     if counts < 6:
         return None
     gamma = max(0.0, min(3.0, sum(x * y for x, y in zip(xs, ys)) / sum(x * x for x in xs))) if xs else 0.0
-    return {"q_ref": round(q_ref, 3), "gamma": round(gamma, 3),
-            "rates": {str(b): round(r / (qb / q_ref) ** gamma, 4) for b, (r, qb) in sorted(rates.items())},
-            "hours": len(hrs), "defrost_hours": counts}
+    out = {"q_ref": round(q_ref, 3), "gamma": round(gamma, 3),
+           "rates": {str(b): round(r / (qb / q_ref) ** gamma, 4) for b, (r, qb) in sorted(rates.items())},
+           "hours": len(hrs), "defrost_hours": counts}
+    out.update(_fit_humidity(hrs, dh, out))
+    return out
+
+
+def _fit_humidity(hrs: list[dict], dh: set, m: dict) -> dict:
+    """The humidity factor on top of the band rates: rate × exp(β·(RH − RH_ref)/10), β by maximum
+    likelihood over the running hours with a humidity value (RH_ref: their mean, so the band rates stay
+    the average). Needs 48 such hours with 6 defrosts in bands that freeze; else no factor."""
+    pts = []
+    for r in hrs:
+        rh = r.get("rh")
+        if rh is None:
+            continue
+        b = str(bin_of(r["out"]))
+        if b not in m["rates"] or m["rates"][b] <= 0:
+            continue
+        base = m["rates"][b] * (r["q"] / m["q_ref"]) ** m["gamma"] if m["q_ref"] > 0 else m["rates"][b]
+        pts.append((base, rh, int(r["ts"]) // 3600 in dh))
+    if len(pts) < 48 or sum(1 for p in pts if p[2]) < 6:
+        return {}
+    ref = sum(p[1] for p in pts) / len(pts)
+
+    def ll(beta):
+        tot = 0.0
+        for base, rh, y in pts:
+            lam = base * math.exp(beta * (rh - ref) / 10.0)
+            tot += math.log(max(1e-9, 1 - math.exp(-lam))) if y else -lam
+        return tot
+    lo, hi = 0.0, 1.5                                 # golden-section search; humidity never lowers frosting
+    for _ in range(40):
+        a, b = lo + (hi - lo) * 0.382, lo + (hi - lo) * 0.618
+        if ll(a) < ll(b):
+            lo = a
+        else:
+            hi = b
+    beta = (lo + hi) / 2
+    return {"rh_beta": round(beta, 3), "rh_ref": round(ref, 1), "rh_hours": len(pts)}
 
 
 def combine(exact: dict | None, hourly: dict | None) -> dict | None:
     """One model: exact events (replayed history + live) where there are enough, rates and load
-    exponent from the long hourly history otherwise; per-defrost heat/electricity from events."""
+    exponent from the long hourly history otherwise; per-defrost heat/electricity from events. The
+    humidity factor always comes from the hourly history (the recorded defrosts are too few days)."""
+    hum = {k: hourly[k] for k in ("rh_beta", "rh_ref", "rh_hours") if hourly and k in hourly}
     if exact and exact["events"] >= 20 or not hourly:
         if exact:
-            exact = {**exact, "source": "recorded defrosts"}
+            exact = {**exact, **hum, "source": "recorded defrosts" + (" + humidity from hourly statistics" if hum else "")}
         return exact
     m = {**hourly, "source": "hourly statistics" + (" + recorded defrosts" if exact else "")}
     if exact:
@@ -384,3 +437,58 @@ def combine(exact: dict | None, hourly: dict | None) -> dict | None:
     else:   # nothing measured per defrost yet: assumed values, replaced as soon as defrosts are recorded
         m.update(heat_kwh=-0.3, el_kwh=0.1, dur_min=6.0, recovery_kwh=0.1, events=0, assumed=True)
     return m
+
+
+class DefrostLedger:
+    """Expected against actual defrosts per hour, for the accuracy of the defrost model: the expected
+    count is the model's rate (at the live outdoor temperature, heat output and humidity) integrated over
+    the running time, the actual count one per defrost start. Kept for KEEP_H hours."""
+
+    KEEP_H = 8 * 24
+
+    def __init__(self, data: dict | None = None) -> None:
+        self.hours: dict[int, list[float]] = {}
+        for k, v in ((data or {}).get("hours") or {}).items():
+            try:
+                self.hours[int(k)] = [float(v[0]), float(v[1])]
+            except (TypeError, ValueError, IndexError):
+                pass
+
+    def _h(self, ts: float) -> list[float]:
+        h = int(ts) // 3600
+        cur = self.hours.setdefault(h, [0.0, 0.0])
+        for k in [k for k in self.hours if k < h - self.KEEP_H]:
+            del self.hours[k]
+        return cur
+
+    def expected(self, ts: float, rate_per_h: float, dt_s: float) -> None:
+        if rate_per_h > 0 and 0 < dt_s <= 300:
+            self._h(ts)[0] += rate_per_h * dt_s / 3600.0
+
+    def actual(self, ts: float) -> None:
+        self._h(ts)[1] += 1.0
+
+    def stats(self, now: float) -> dict:
+        h0 = int(now) // 3600
+
+        def tot(n):
+            e = sum(v[0] for k, v in self.hours.items() if h0 - n < k <= h0)
+            a = sum(v[1] for k, v in self.hours.items() if h0 - n < k <= h0)
+            return round(e, 2), int(a)
+        e3, a3 = tot(3)
+        e24, a24 = tot(24)
+        e7, a7 = tot(7 * 24)
+        days = []
+        for d in range(7):                            # whole days back from now, with at least one expected or actual
+            e = sum(v[0] for k, v in self.hours.items() if h0 - 24 * (d + 1) < k <= h0 - 24 * d)
+            a = sum(v[1] for k, v in self.hours.items() if h0 - 24 * (d + 1) < k <= h0 - 24 * d)
+            if e + a >= 0.5:
+                days.append(abs(e - a))
+        return {"actual_per_h_3h": round(a3 / 3, 2), "expected_per_h_3h": round(e3 / 3, 2),
+                "actual_24h": a24, "expected_24h": e24, "actual_7d": a7, "expected_7d": e7,
+                "ratio_7d": round(a7 / e7, 2) if e7 >= 1 else None,
+                "mean_abs_error_per_day_7d": round(sum(days) / len(days), 1) if days else None,
+                "days_compared": len(days)}
+
+    def to_dict(self) -> dict:
+        return {"hours": {str(k): [round(v[0], 3), v[1]] for k, v in self.hours.items()}}

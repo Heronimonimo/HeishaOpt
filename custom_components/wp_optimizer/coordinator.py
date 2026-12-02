@@ -17,11 +17,11 @@ from homeassistant.util import dt as dt_util
 from .capacity import FREQ_STEPS, AltState, ReadingOffset, capacity_kw, fit_capacity, freq_limit, learn_steps
 from .const import (FITTED_KEYS, NUM_BY_KEY, NUMBERS, PERIODS, SELECTS, SRC_ALT, SRC_HEAT, SRC_PRICE, SRC_TARGET_SET,
                     SRC_DEFROST, SRC_ELEC, SRC_FORCE, SRC_FREQ, SRC_INLET, SRC_MODEL, SRC_OUT_HP, SRC_OUTLET, SRC_PIPE, SRC_PUMP,
-                    SRC_IRR, SRC_OUTDOOR, SRC_ROOM, SRC_VALVE, SRC_WIND,
+                    SRC_HUMIDITY, SRC_IRR, SRC_OUTDOOR, SRC_ROOM, SRC_VALVE, SRC_WIND,
                     SRC_WEATHER, SWITCHES, TIMES, NO_REPLAN)
 from .control import ControlSettings, Controller, Now, Want
 from .defrost_plan import plan_defrost
-from .defrost import (DefrostTracker, DeltaTOffset, combine, defrost_hours, fit_defrost, fit_defrost_hourly,
+from .defrost import (DefrostLedger, DefrostTracker, DeltaTOffset, combine, rate_per_h as defrost_rate, defrost_hours, fit_defrost, fit_defrost_hourly,
                       net_heat_kw, replay)
 from .discovery import resolve
 from .frost import BELOW_MIN, DEFROST_NEAR_K, MIN_HEAT_MIN, IntervalRecorder, fit_frost, line, minutes_to_next, replay_intervals
@@ -119,6 +119,8 @@ class WpoCoordinator:
         self.target_info: dict = {}
         self.observer = BiasObserver()
         self.room_filter = RoomFilter()               # the room temperature the plan starts from
+        self.defrost_ledger = DefrostLedger()          # expected against actual defrosts per hour
+        self._ledger_ts: float | None = None
         self._outlets: list[tuple[float, float]] = []  # outlet readings of the last minute (frequency control)
         self.capacity: dict | None = None           # learned frequency-limit capacity, set by Apply fit
         self.reading_offset = ReadingOffset()       # heat pump reading − real outdoor, per alternative-sensor state
@@ -538,6 +540,14 @@ class WpoCoordinator:
                                running, t_out_now, self._forced(), self.dhw_now):
             self._store.async_delay_save(self._stored, 30)
         dfr_now = self._defrost()
+        # expected against actual defrosts (accuracy of the defrost model)
+        if dfr_now and not self._was_defrost:
+            self.defrost_ledger.actual(now)
+        rh_now = self._humidity_now()
+        if running and not dfr_now and not self.dhw_now and q_live is not None and q_live > 0.3 \
+                and t_frost is not None and self.defrost_model and self._ledger_ts is not None:
+            self.defrost_ledger.expected(now, defrost_rate(self.defrost_model, t_frost, q_live, rh_now), now - self._ledger_ts)
+        self._ledger_ts = now
         if self._was_defrost and not dfr_now:
             self._defrost_end = now
         self._was_defrost = dfr_now
@@ -866,6 +876,7 @@ class WpoCoordinator:
         return {**self.defrost.to_dict(), "dt_offset": self.dt_offset.offset, "dt_offset_hours": self.dt_offset.hours,
                 "history": self.defrost_hist.to_dict(), "hourly": self.defrost_hourly,
                 "frost": self.frost.to_dict(), "frost_history": self.frost_hist.to_dict(),
+                "defrost_ledger": self.defrost_ledger.to_dict(),
                 "capacity": self.capacity, "reading_offset": self.reading_offset.to_dict(),
                 "bias": {"kw": self.observer.bias_kw, "history": self.observer.history, "ts": _time.time()},
                 "price_end": self._price_end, "hz_corr": round(self.hz_corr.value, 4), "hz_model": self._hz_key, "moves": self.moves.done,
@@ -913,6 +924,7 @@ class WpoCoordinator:
         self.defrost_hourly = data.get("hourly")
         self.frost = IntervalRecorder.from_dict(data.get("frost"))
         self.frost_hist = IntervalRecorder.from_dict(data.get("frost_history"))
+        self.defrost_ledger = DefrostLedger(data.get("defrost_ledger"))
         self.dt_offset.offset = float(data.get("dt_offset", 0.0))
         self.dt_offset.hours = float(data.get("dt_offset_hours", 0.0))
         self.capacity = data.get("capacity")
@@ -1040,6 +1052,17 @@ class WpoCoordinator:
         self._om = (now, fc, cur)
         return fc, cur
 
+    def _humidity_now(self) -> float | None:
+        """Outdoor relative humidity now: the humidity source, else the weather entity's attribute."""
+        v = _float(self.hass, self.sources.get(SRC_HUMIDITY))
+        if v is None:
+            wst = self.hass.states.get(self.sources.get(SRC_WEATHER) or "")
+            try:
+                v = float(wst.attributes.get("humidity")) if wst and wst.attributes.get("humidity") is not None else None
+            except (TypeError, ValueError):
+                v = None
+        return v
+
     async def _weather(self):
         """(hourly forecast, current (temperature, wind km/h, None)), or None without any outdoor
         temperature (then plan_message says why)."""
@@ -1051,7 +1074,10 @@ class WpoCoordinator:
                 fc, cur = om
                 if cur[0] is None:
                     first = next(x for x in fc if x[1] is not None)
-                    cur = (first[1], first[2], None)
+                    cur = (first[1], first[2], None, first[4] if len(first) > 4 else None)
+                rh_src = _float(self.hass, self.sources.get(SRC_HUMIDITY))
+                if rh_src is not None:                   # the measured humidity now (the forecast takes over after)
+                    cur = (*cur[:3], rh_src)
                 return fc, cur
         wid = src[SRC_WEATHER]
         try:
@@ -1081,8 +1107,14 @@ class WpoCoordinator:
             self._weather_fallback = "no hourly forecast: current weather held flat"
         if self.settings.get("forecast_source") == "open_meteo" and self._weather_fallback is None:
             self._weather_fallback = f"Open-Meteo unavailable: forecast from {wid}"
+        rh_now = _float(hass, src.get(SRC_HUMIDITY))
+        if rh_now is None:
+            try:
+                rh_now = float(wattr["humidity"]) if wattr.get("humidity") is not None else None
+            except (TypeError, ValueError):
+                rh_now = None
         current = (t_cur,
-                   None if cw is None else float(cw) * WIND_TO_KMH.get(unit or "km/h", 1.0), None)
+                   None if cw is None else float(cw) * WIND_TO_KMH.get(unit or "km/h", 1.0), None, rh_now)
         return fc, current
 
     async def _replan(self) -> None:

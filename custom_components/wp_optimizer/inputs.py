@@ -84,7 +84,7 @@ def price_at(prices: list[tuple[float, float, float]], ts: float) -> float | Non
 
 
 def parse_forecast(items: list[dict], wind_unit: str | None):
-    """Hourly forecast → sorted [(ts, temp, wind_kmh, irr)] (None where missing)."""
+    """Hourly forecast → sorted [(ts, temp, wind_kmh, irr, rh)] (None where missing)."""
     f = WIND_TO_KMH.get(wind_unit or "km/h", 1.0)
     out = []
     for it in items or []:
@@ -93,19 +93,20 @@ def parse_forecast(items: list[dict], wind_unit: str | None):
             continue
         w = _num(it.get("wind_speed"))
         out.append((ts, _num(it.get("temperature")), None if w is None else w * f,
-                    _num(it.get("solar_irradiance"))))
+                    _num(it.get("solar_irradiance")), _num(it.get("humidity"))))
     out.sort(key=lambda x: x[0])
     return out
 
 
-def weather_at(fc, ts: float, current: tuple) -> tuple[float, float, float]:
-    """Linear interpolation; before the forecast use current values, after it hold the last."""
+def weather_at(fc, ts: float, current: tuple) -> tuple:
+    """(temperature, wind, irradiance, relative humidity): linear interpolation; before the forecast
+    use current values, after it hold the last. Humidity is None when nobody provides it."""
     def field(i):
-        pts = [(x[0], x[i]) for x in fc if x[i] is not None]
-        cur = current[i - 1]
+        pts = [(x[0], x[i]) for x in fc if len(x) > i and x[i] is not None]
+        cur = current[i - 1] if len(current) >= i else None
         if not pts:
-            if cur is None and i == 1:
-                return None                          # no outdoor temperature at all: caller decides
+            if cur is None and i in (1, 4):
+                return None                          # no outdoor temperature (caller decides) / no humidity
             return cur if cur is not None else 0.0
         if ts <= pts[0][0]:
             if cur is None:
@@ -117,7 +118,7 @@ def weather_at(fc, ts: float, current: tuple) -> tuple[float, float, float]:
             if t0 <= ts <= t1:
                 return v0 + (v1 - v0) * (ts - t0) / (t1 - t0) if t1 > t0 else v0
         return pts[-1][1]
-    return field(1), field(2), field(3)
+    return field(1), field(2), field(3), field(4)
 
 
 def band_at(local: datetime, settings: dict, periods: list[str]) -> tuple[float, float, float, float, float]:
@@ -189,12 +190,12 @@ def build_steps(now: datetime, s: dict, prices, fc, current: tuple, tz: tzinfo, 
         p = price_at(prices, t)
         if p is None:
             break
-        out, wind, irr = weather_at(fc, t + step_s / 2, current)
+        out, wind, irr, rh = weather_at(fc, t + step_s / 2, current)
         if out is None:
             break
         lo, tg, hi, hlo, hhi = band_at(datetime.fromtimestamp(t + step_s, tz), s, periods)
         steps.append(Step(ts=t, dt_h=step_s / 3600, price=effective_price(p, s), t_out=out,
-                          wind=wind or 0.0, irr=max(0.0, irr or 0.0), tmin=lo, target=tg, tmax=hi, hmin=hlo, hmax=hhi,
+                          wind=wind or 0.0, irr=max(0.0, irr or 0.0), tmin=lo, target=tg, tmax=hi, hmin=hlo, hmax=hhi, rh=rh,
                           price_est=known_end is not None and t >= known_end))
         t += step_s
     return steps

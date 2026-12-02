@@ -5,7 +5,7 @@
 # Replace these house-specific sensors with your own:
 #   sensor.average_indoor_temperature             room temperature (the optimiser's room source)
 #   sensor.panasonic_heat_pump_s0_watt_1          heat pump electricity (W), e.g. a HeishaMon S0 meter
-#   sensor.buienradar_temperature / _wind_speed / _irradiance   measured outdoor temperature, wind and sun
+#   sensor.buienradar_temperature / _wind_speed / _irradiance / _humidity   measured outdoor temperature, wind, sun and humidity
 #   sensor.nordpool_kwh_nl_eur_3_10_0              electricity price (the optimiser's price source)
 # switch.wpo_use_alt and the learned 'Model …' numbers may be disabled or missing on your install;
 # the dashboard still works without them.
@@ -394,6 +394,142 @@ views:
                 stroke_width: 2
                 data_generator: |
                   return (entity.attributes.plan || []).filter(p => p.wind != null).map(p => [new Date(p.start).getTime(), p.wind]);
+                show:
+                  in_header: false
+                  legend_value: false
+          - type: custom:apexcharts-card
+            grid_options:
+              columns: full
+            header:
+              show: true
+              title: Humidity (%)
+              show_states: false
+            graph_span: 54h
+            span:
+              start: hour
+              offset: "-6h"
+            now:
+              show: true
+              label: now
+            apex_config:
+              chart:
+                height: 120
+                events:
+                  mounted: EVAL:function nowLabel(ctx){var g=ctx.el.querySelector('.apexcharts-xaxis-annotations');if(!g)return;var line=g.querySelector('line');var t=g.querySelector('text.apexcharts-xaxis-annotation-label');if(!line||!t)return;var x=parseFloat(line.getAttribute('x1'));t.removeAttribute('transform');t.setAttribute('x',x+6);t.setAttribute('y',-6);t.setAttribute('text-anchor','start');var r=t.previousElementSibling;if(r&&r.tagName.toLowerCase()==='rect'){var b=t.getBBox();r.removeAttribute('transform');r.setAttribute('x',b.x-3);r.setAttribute('y',b.y-1);r.setAttribute('width',b.width+6);r.setAttribute('height',b.height+2);}}
+                  updated: EVAL:function nowLabel(ctx){var g=ctx.el.querySelector('.apexcharts-xaxis-annotations');if(!g)return;var line=g.querySelector('line');var t=g.querySelector('text.apexcharts-xaxis-annotation-label');if(!line||!t)return;var x=parseFloat(line.getAttribute('x1'));t.removeAttribute('transform');t.setAttribute('x',x+6);t.setAttribute('y',-6);t.setAttribute('text-anchor','start');var r=t.previousElementSibling;if(r&&r.tagName.toLowerCase()==='rect'){var b=t.getBBox();r.removeAttribute('transform');r.setAttribute('x',b.x-3);r.setAttribute('y',b.y-1);r.setAttribute('width',b.width+6);r.setAttribute('height',b.height+2);}}
+              legend:
+                show: false
+                position: top
+                horizontalAlign: left
+              stroke:
+                lineCap: round
+              grid:
+                strokeDashArray: 0
+                borderColor: rgba(128,128,128,0.18)
+                padding:
+                  top: 14
+              xaxis:
+                labels:
+                  datetimeFormatter:
+                    hour: HH:mm
+              tooltip:
+                x:
+                  format: ddd HH:mm
+            yaxis:
+              - min: "~60"
+                max: 100
+                decimals: 0
+                apex_config:
+                  tickAmount: 4
+            series:
+              - entity: sensor.buienradar_humidity
+                name: Humidity (measured)
+                color: "#8d8c86"
+                stroke_width: 2
+                group_by:
+                  func: avg
+                  duration: 15min
+                show:
+                  in_header: false
+                  legend_value: false
+                unit: "%"
+                extend_to: now
+              - entity: sensor.wpo_plan_heat
+                name: Humidity (forecast)
+                unit: "%"
+                curve: smooth
+                color: "#2a78d6"
+                stroke_width: 2
+                data_generator: |
+                  return (entity.attributes.plan || []).filter(p => p.rh != null).map(p => [new Date(p.start).getTime(), p.rh]);
+                show:
+                  in_header: false
+                  legend_value: false
+          - type: custom:apexcharts-card
+            grid_options:
+              columns: full
+            header:
+              show: true
+              title: Defrosts per hour
+              show_states: false
+            graph_span: 54h
+            span:
+              start: hour
+              offset: "-6h"
+            now:
+              show: true
+              label: now
+            apex_config:
+              chart:
+                height: 120
+                events:
+                  mounted: EVAL:function nowLabel(ctx){var g=ctx.el.querySelector('.apexcharts-xaxis-annotations');if(!g)return;var line=g.querySelector('line');var t=g.querySelector('text.apexcharts-xaxis-annotation-label');if(!line||!t)return;var x=parseFloat(line.getAttribute('x1'));t.removeAttribute('transform');t.setAttribute('x',x+6);t.setAttribute('y',-6);t.setAttribute('text-anchor','start');var r=t.previousElementSibling;if(r&&r.tagName.toLowerCase()==='rect'){var b=t.getBBox();r.removeAttribute('transform');r.setAttribute('x',b.x-3);r.setAttribute('y',b.y-1);r.setAttribute('width',b.width+6);r.setAttribute('height',b.height+2);}}
+                  updated: EVAL:function nowLabel(ctx){var g=ctx.el.querySelector('.apexcharts-xaxis-annotations');if(!g)return;var line=g.querySelector('line');var t=g.querySelector('text.apexcharts-xaxis-annotation-label');if(!line||!t)return;var x=parseFloat(line.getAttribute('x1'));t.removeAttribute('transform');t.setAttribute('x',x+6);t.setAttribute('y',-6);t.setAttribute('text-anchor','start');var r=t.previousElementSibling;if(r&&r.tagName.toLowerCase()==='rect'){var b=t.getBBox();r.removeAttribute('transform');r.setAttribute('x',b.x-3);r.setAttribute('y',b.y-1);r.setAttribute('width',b.width+6);r.setAttribute('height',b.height+2);}}
+              legend:
+                show: false
+                position: top
+                horizontalAlign: left
+              stroke:
+                lineCap: round
+              grid:
+                strokeDashArray: 0
+                borderColor: rgba(128,128,128,0.18)
+                padding:
+                  top: 14
+              xaxis:
+                labels:
+                  datetimeFormatter:
+                    hour: HH:mm
+              tooltip:
+                x:
+                  format: ddd HH:mm
+            yaxis:
+              - min: 0
+                max: "~1"
+                decimals: 1
+                apex_config:
+                  tickAmount: 4
+            series:
+              - entity: sensor.wpo_defrost_rate
+                name: Defrosts (actual, last 3 h)
+                color: "#8d8c86"
+                stroke_width: 2
+                group_by:
+                  func: avg
+                  duration: 15min
+                show:
+                  in_header: false
+                  legend_value: false
+                unit: /h
+                extend_to: now
+              - entity: sensor.wpo_plan_heat
+                name: Defrosts (expected)
+                unit: /h
+                curve: stepline
+                color: "#2a78d6"
+                stroke_width: 2
+                data_generator: |
+                  return (entity.attributes.plan || []).filter(p => p.defrosts_h != null).map(p => [new Date(p.start).getTime(), p.defrosts_h]);
                 show:
                   in_header: false
                   legend_value: false

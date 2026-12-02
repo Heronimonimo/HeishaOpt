@@ -8,6 +8,12 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Added
 
+- **Humidity in the defrost model.** The expected number of defrosts is multiplied by a humidity factor fitted from your hourly history (on the developer's heat pump each 10 % more relative humidity about doubles the defrosts at −5…+1 °C). The plan uses the forecast humidity, so on humid frost days it counts more defrosts at high output and prefers lower or drier hours.
+- New optional source **Outdoor relative humidity** (history and now). Found automatically with a KNMI integration; without it the weather entity's humidity is used live, and the factor needs the history to be learned.
+- The Open-Meteo forecast now includes relative humidity; plan steps carry `rh` and `defrosts_h` (expected defrosts per hour at the planned output).
+- `sensor.wpo_defrost_rate`: actual defrosts per hour over the last 3 hours, with expected against actual over 3 h, 24 h and 7 days, the 7-day ratio and the mean absolute error per day.
+- Dashboard: **Humidity** (measured and forecast) and **Defrosts per hour** (actual and expected) charts below the wind chart.
+
 ### Changed
 
 ### Fixed

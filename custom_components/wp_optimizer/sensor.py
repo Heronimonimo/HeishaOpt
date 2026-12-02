@@ -205,6 +205,15 @@ def _table_attrs(c) -> dict:
     return out
 
 
+def _defrost_rate_attrs(c) -> dict:
+    from .defrost import humidity_factor
+    m = c.defrost_model or {}
+    rh = c._humidity_now()
+    return {**c.defrost_ledger.stats(_time.time()), "humidity_now": rh,
+            "humidity_factor_now": round(humidity_factor(m, rh), 2),
+            "rh_beta": m.get("rh_beta"), "rh_ref": m.get("rh_ref"), "model_source": m.get("source")}
+
+
 def _comfort_attrs(c) -> dict:
     st = _now_step(c) or {}
     f = c.room_filter
@@ -273,6 +282,9 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
                   state_class=None),
         WpoSensor(c, "comfort_target", "Comfort minimum now", lambda c: _now_step(c)["target"], "°C",
                   "mdi:thermometer", _comfort_attrs),
+        WpoSensor(c, "defrost_rate", "Defrosts per hour (last 3 h)",
+                  lambda c: c.defrost_ledger.stats(_time.time())["actual_per_h_3h"], "1/h", "mdi:snowflake-melt",
+                  _defrost_rate_attrs),
         WpoSensor(c, "steering", "Steering", _control_state, None, "mdi:steering", _control_attrs, state_class=None),
         WpoSensor(c, "defrost_advice", "Defrost (advice)", _defrost_now, None, "mdi:snowflake-melt", _defrost_attrs,
                   state_class=None),

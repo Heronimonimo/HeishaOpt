@@ -12,12 +12,12 @@ from .power import readings_to_power, unit_kind
 
 from .const import (SRC_DEFROST, SRC_DHW, SRC_ELEC, SRC_FREQ, SRC_HEAT, SRC_INLET, SRC_IRR, SRC_OUTDOOR,
                     SRC_FORCE, SRC_HEATER_H, SRC_OUT_HP, SRC_OUTLET, SRC_PIPE, SRC_PUMP, SRC_ROOM, SRC_VALVE,
-                    SRC_WIND)
+                    SRC_WIND, SRC_HUMIDITY)
 
 POWER_SOURCES = {SRC_HEAT, SRC_ELEC, SRC_DHW}
 ROW_KEYS = {SRC_ROOM: "room", SRC_OUTDOOR: "out", SRC_WIND: "wind", SRC_IRR: "irr",
             SRC_HEAT: "q", SRC_ELEC: "pel", SRC_DHW: "dhw", SRC_OUTLET: "flow", SRC_FREQ: "f", SRC_INLET: "inlet", SRC_HEATER_H: "hh",
-            SRC_OUT_HP: "hp_out"}
+            SRC_OUT_HP: "hp_out", SRC_HUMIDITY: "rh"}
 
 
 def source_kind(hass: HomeAssistant, entity_id: str) -> tuple[str, float]:
