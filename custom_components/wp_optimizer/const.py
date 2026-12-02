@@ -58,10 +58,10 @@ NUMBERS: list[Num] = [
     # comfort: a target with a free band (± soft_band) and hard limits (± hard_band) around it; at night
     # the lower side drops by night_reduction (the free band widens downwards). Between the soft and the
     # hard edge the penalty grows smoothly (quadratic) to its full slope at the hard edge.
-    Num("target_temp", "Comfort target", 15, 26, 0.1, "°C", 21.5, "mdi:thermometer"),
+    Num("target_temp", "Comfort target", 15, 26, 0.01, "°C", 21.5, "mdi:thermometer"),
     Num("night_reduction", "Night reduction (lower side)", 0, 5, 0.1, "K", 0.5, "mdi:weather-night"),
-    Num("soft_band", "Free band around the target (±)", 0, 3, 0.05, "K", 0.3, "mdi:arrow-expand-horizontal"),
-    Num("hard_band", "Hard limits around the target (±)", 0.1, 5, 0.05, "K", 0.5, "mdi:arrow-collapse-horizontal"),
+    Num("soft_band", "Free band around the target (±)", 0, 3, 0.01, "K", 0.3, "mdi:arrow-expand-horizontal"),
+    Num("hard_band", "Hard limits around the target (±)", 0.1, 5, 0.01, "K", 0.5, "mdi:arrow-collapse-horizontal"),
     Num("below_min_penalty", "Penalty slope at and beyond the hard limits", 0.5, 50, 0.5, "€/K·h", 5, "mdi:alert-octagon"),
     Num("room_filter", "Room temperature filter (share of the reading per 15 min; 1 = raw)", 0.05, 1, 0.05, None, 0.25,
         "mdi:filter-variant"),
