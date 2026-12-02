@@ -766,11 +766,11 @@ views:
                 x:
                   format: ddd HH:mm
             yaxis:
-              - min: "~20.4"
-                max: "~22.2"
+              - min: 20
+                max: 22.5
                 decimals: 1
                 apex_config:
-                  tickAmount: 4
+                  tickAmount: 5
             series:
               - entity: sensor.wpo_plan_heat
                 name: Hard max
