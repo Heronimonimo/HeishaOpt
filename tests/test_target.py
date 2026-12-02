@@ -4,6 +4,7 @@ import importlib, os, sys, types
 PKG = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), "..", "custom_components", "wp_optimizer")
 pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG]; sys.modules["wpo"] = pkg
 T = importlib.import_module("wpo.target")
+FC = importlib.import_module("wpo.freqctl")
 s = T.TargetSettings()
 step = {"q_set": 3.0, "flow": 30.0}
 minload = {"q_set": 2.1, "flow": 26.0}
@@ -67,7 +68,7 @@ assert T.water_target(ml, 2.0, ml19(freq=21), s)[0] == 30
 assert T.water_target(ml, 2.0, ml19(freq=20), s)[0] == 31
 
 # pulses: deep at most pulse_s, then rest_s at the hold, then deep again; a pulse ending early also rests
-pu = T.Pulse()
+pu = FC.Pulse()
 seq, t = [], 0.0
 while t <= 400:
     ok = pu.ok(t, s)
@@ -82,7 +83,7 @@ for _, v in seq:
     run = run + 10 if v == 30 else 0
     longest = max(longest, run)
 assert longest == 120, longest
-pu = T.Pulse()
+pu = FC.Pulse()
 assert pu.update(0, True, s) == 120 and pu.ok(50, s)
 assert pu.update(50, False, s) == 110 and not pu.ok(100, s) and pu.ok(110, s)          # ended early: rests 60 s
 assert pu.update(115, False, s) is None
@@ -156,13 +157,13 @@ assert T.decide(ml, 2.0, ml19(freq=20.4, freq_rate=-6.0, prev_kind="minpause", d
 print("frequency control tests ok")
 
 # 30-s mean (diagnostics): a reading alternating 20/21 averages to ~20.5
-a = T.HzAvg(30)
+a = FC.HzAvg(30)
 for k in range(0, 300, 5):
     a.add(k, 20.0 if (k // 5) % 2 else 21.0)
 assert abs(a.mean(300) - 20.5) < 0.1, a.mean(300)
-a = T.HzAvg(30); a.add(0, 30.0); assert a.mean(500) == 30.0; a.add(500, 40.0); assert abs(a.mean(515) - 35.0) < 1e-9
+a = FC.HzAvg(30); a.add(0, 30.0); assert a.mean(500) == 30.0; a.add(500, 40.0); assert abs(a.mean(515) - 35.0) < 1e-9
 # correction: 8 % more heat than modelled → about 1.08 after a few time constants; clamped
-c = T.HzCorrection()
+c = FC.HzCorrection()
 for k in range(0, 4 * 3600, 30):
     c.sample(k, 4.32, 4.0)
 assert abs(c.value - 1.08) < 0.005, c.value
@@ -171,23 +172,23 @@ for k in range(4 * 3600, 30 * 3600, 30):
 assert 1.249 < c.value <= 1.25, c.value
 M = importlib.import_module("wpo.model")
 pl = M.Params(hz_kw0=0.1097, hz_kw1=0.0048)                  # a line through zero
-assert abs(T.hz_for(4.2, 6.0, pl) - 30.32) < 0.05 and abs(T.hz_for(4.2, 6.0, pl, 1.08) - 28.08) < 0.05
+assert abs(FC.hz_for(4.2, 6.0, pl) - 30.32) < 0.05 and abs(FC.hz_for(4.2, 6.0, pl, 1.08) - 28.08) < 0.05
 po = M.Params(hz_kw0=0.0932, hz_kw1=0.0037, hz_c=0.4786)     # with the offset (fitted this season)
 assert abs(M.heat_at(po, 19.0, 6.8) - 2.728) < 0.005                         # minimum load ≈ 2.7-2.9 kW measured
 for hz in (19.0, 30.0, 45.0):
-    assert abs(T.hz_for(M.heat_at(po, hz, 6.8, 0.95), 6.8, po, 0.95) - hz) < 1e-9   # the inverse
+    assert abs(FC.hz_for(M.heat_at(po, hz, 6.8, 0.95), 6.8, po, 0.95) - hz) < 1e-9   # the inverse
 assert M.heat_at(po, 40, 6.8) / 40 < M.heat_at(po, 20, 6.8) / 20                 # less heat per Hz at speed
 print("frequency control tests ok")
 
 # early start of a frequency change: half the ramp time before the step, at most 3 minutes
-assert T.early_lead_s(19.0, 30.0) == 11 / 6.0 * 30          # up 11 Hz: ~55 s early (about 6 Hz per check)
-assert abs(T.early_lead_s(30.0, 19.0) - 11 / 6.0 * 30) < 1e-9  # down the same
-assert T.early_lead_s(19.0, 60.0) == 180.0 and T.early_lead_s(30.0, 31.5) == 0.0 and T.early_lead_s(None, 30) == 0.0
+assert FC.early_lead_s(19.0, 30.0) == 11 / 6.0 * 30          # up 11 Hz: ~55 s early (about 6 Hz per check)
+assert abs(FC.early_lead_s(30.0, 19.0) - 11 / 6.0 * 30) < 1e-9  # down the same
+assert FC.early_lead_s(19.0, 60.0) == 180.0 and FC.early_lead_s(30.0, 31.5) == 0.0 and FC.early_lead_s(None, 30) == 0.0
 print("early start tests ok")
 
 
 # move log: a rise 19.5 → 30 with aimed gaps 4 → 3 → 2 (waits between checks in the same move), stopping at 29.5, then 31 Hz within the minute: overshoot 1
-m = T.MoveLog()
+m = FC.MoveLog()
 m.update(0, "aimup", 4.0, 19.5, 30.0); m.update(30, "await", 0.0, 24.0, 30.0); m.update(50, "aimup", 3.0, 27.0, 30.0)
 m.update(60, "aimup", 2.0, 28.0, 30.0)
 m.update(70, "fhold", 0.0, 29.5, 30.0); m.update(100, "fhold", 0.0, 31.0, 30.0)

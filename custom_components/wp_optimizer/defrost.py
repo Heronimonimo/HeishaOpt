@@ -37,6 +37,33 @@ def deice_line(t_out: float) -> float:
     return max(-26.0, min(-6.0, -10.0 + 0.8 * t_out))
 
 
+class DeiceRule:
+    """The service manual's deice rule (deice_line), evaluated with the REAL outdoor temperature: after more than
+    35 min of heating, a defrost once the outdoor pipe has been below the line for 3 min. With a lowered
+    (alternative) outdoor reading the heat pump's own rule comes too late; this says when."""
+
+    def __init__(self) -> None:
+        self.below_since: float | None = None       # outdoor pipe below the deice line since
+
+    def update(self, now: float, running: bool, dfr: bool, pipe: float | None, t_real: float | None,
+               start_ts: float | None, defrost_end: float | None) -> dict:
+        """The rule's state now (the coordinator's defrost_rule). start_ts: the compressor's last start,
+        defrost_end: the end of the last defrost (the heating clock restarts at the later one)."""
+        lim = deice_line(t_real) if t_real is not None else None
+        if running and not dfr and pipe is not None and lim is not None and pipe < lim:
+            if self.below_since is None:
+                self.below_since = now
+        else:
+            self.below_since = None
+        starts = [x for x in (start_ts, defrost_end) if x is not None]
+        heating_min = (now - max(starts)) / 60 if running and starts else 0.0
+        below_min = (now - self.below_since) / 60 if self.below_since else 0.0
+        return {"pipe": pipe, "line_real": None if lim is None else round(lim, 1), "real_outdoor": t_real,
+                "below_line_min": round(below_min, 1), "heating_min": round(heating_min, 1),
+                "due": bool(running and not dfr and heating_min > DEICE_HEAT_MIN and below_min >= DEICE_BELOW_MIN),
+                "defrosting": bool(dfr)}
+
+
 def net_heat_kw(pump_lpm: float | None, outlet: float | None, inlet: float | None,
                 offset: float = 0.0) -> float | None:
     """Heat into the water circuit: flow × cp × (outlet − inlet − sensor offset). Negative

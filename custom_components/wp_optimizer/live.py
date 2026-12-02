@@ -1,0 +1,421 @@
+"""Live control: each heat-pump reading is measured (net heat, measured COP, the alternative-sensor state, the
+histories, the deice rule, starts and defrosts), the water target is decided from the plan step, and the heat
+pump is steered (mode on) or what would be sent is recorded (shadow). A mixin of WpoCoordinator (coordinator.py)."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+import logging
+import time as _time
+
+from homeassistant.core import callback
+from homeassistant.helpers.event import async_call_later
+from homeassistant.util import dt as dt_util
+
+from .capacity import freq_limit
+from .checkctl import AFTER_S, LATEST_S, LEAD_S
+from .config import CFG
+from .const import (SRC_ALT, SRC_DEFROST, SRC_ELEC, SRC_FREQ, SRC_HEAT, SRC_INLET, SRC_OUT_HP, SRC_OUTDOOR, SRC_OUTLET,
+                    SRC_PIPE, SRC_PUMP, SRC_TARGET_SET, SRC_VALVE, SRC_WEATHER)
+from .control import ControlSettings, Controller, Now, Want
+from .defrost import OFFSET_MIN_H, net_heat_kw
+from .freqctl import EARLY_MAX_S, MOVE_KINDS, ONSET_VAR, HzCorrection, early_lead_s, hz_for
+from .history import source_kind
+from .model import heat_at
+from .power import EnergyRate
+from .target import DEEP_KINDS, HOLD_KINDS, MIN_AIM_HZ, STEADY_KINDS, Decision, Live, TargetSettings, decide
+from .util import RUNNING_HZ, _float, _is_unknown, _running
+
+# the parts of the coordinator log under its name, as before the split into modules
+_LOGGER = logging.getLogger(__name__.rpartition(".")[0] + ".coordinator")
+_LIVE = CFG["live"]
+OUTLET_WINDOW_S = _LIVE["outlet_window_s"]  # the outlet readings of this long count for choosing an aimed target
+OUTLET_KNOWN_S = _LIVE["outlet_known_s"]    # ... once they cover at least this long
+OUTLET_KNOWN_N = _LIVE["outlet_known_n"]    # ... with at least this many readings
+CLOCK_SETTLE_MIN = _LIVE["clock_settle_min"]  # learn the check clock from steps this long after a start (a defrost's restart included)
+STARTED_RUNNING_S = _LIVE["started_running_s"]  # already running within this of the integration start: steady too
+REFINE_S = _LIVE["refine_s"]                # a refinement of the target while holding is sent at most this often
+STEADY_MIN = _LIVE["steady_min"]            # heat per Hz learned from this long after a start ...
+STEADY_HZ_TOL = _LIVE["steady_hz_tol"]      # ... while the reading is within this of the estimate
+MOVE_MIN_S = _LIVE["move_min_s"]            # a move this long or longer gets its observed rate
+COP_WINDOW_S = _LIVE["cop_window_s"]        # measured COP over this long ...
+COP_MIN_SAMPLES = _LIVE["cop_min_samples"]  # ... from this many readings ...
+COP_MIN_SPAN_S = _LIVE["cop_min_span_s"]    # ... covering this long ...
+COP_MIN_ELEC_KW = _LIVE["cop_min_elec_kw"]  # ... with a mean electricity above this
+COP_MAX = _LIVE["cop_max"]
+
+
+@dataclass
+class Measured:
+    """What _measure read, for the decision and target_info."""
+    now: float
+    freq: float | None
+    running: bool
+    t_out_now: float | None        # the weather entity's current temperature
+    unsafe: bool                   # defrosting, or the defrost state unknown
+    house_heat: float | None
+    reading: float | None          # the heat pump's outdoor reading
+    since: float | None            # minutes since the compressor started
+
+
+@dataclass
+class Decided:
+    """What _decide decided and used, for target_info."""
+    ts: TargetSettings
+    live: Live
+    d: Decision
+    step: dict | None
+    hz1: float | None
+    hz30: float | None
+    hz_rate: float | None
+    hz_want: float | None
+    hz_cap: float | None
+    by_freq: bool
+    test: bool
+    test_hz: float
+    qmn: float
+
+
+class LiveMixin:
+    @callback
+    def update_target(self, _event=None) -> None:
+        """Recompute the water target from the current plan step and the live heat pump state."""
+        m = self._measure()
+        x = self._decide(m)
+        self.target_info = self._target_attrs(m, x)
+        self._notify()
+
+    def _measure(self) -> Measured:
+        """Read the heat pump: net heat, measured COP, the alternative-sensor state, the histories, the deice rule,
+        and the start and defrost tracking."""
+        src, hass = self.sources, self.hass
+        freq = _float(hass, src.get(SRC_FREQ))
+        heat = self._kw(SRC_HEAT)
+        running = _running(freq, heat)
+        now = _time.time()
+        wst = hass.states.get(src.get(SRC_WEATHER) or "")
+        t_out_now = None
+        try:
+            t_out_now = float(wst.attributes.get("temperature")) if wst else None
+        except (TypeError, ValueError):
+            pass
+        pump, t_o, t_i = _float(hass, src.get(SRC_PUMP)), _float(hass, src.get(SRC_OUTLET)), _float(hass, src.get(SRC_INLET))
+        dstate = self._defrost_state()          # True / False / None (source set, state unknown)
+        dfr = dstate is True
+        unsafe = dstate is not False            # defrosting or unknown: no learning, the target is left alone
+        self.dt_offset.sample(now, pump, t_o, t_i, running, unsafe)
+        total = net_heat_kw(pump, t_o, t_i, self.dt_offset.offset if self.dt_offset.hours >= OFFSET_MIN_H else 0.0)
+        vst = hass.states.get(src.get(SRC_VALVE) or "")
+        self.dhw_now = vst is not None and str(vst.state).lower() == "tank"
+        ast = hass.states.get(src.get(SRC_ALT) or "")
+        self.alt_reported = ("on" if str(ast.state).lower() == "on" else "off") if ast is not None and ast.state not in (
+            "unknown", "unavailable") else None
+        reading, real = _float(hass, src.get(SRC_OUT_HP)), _float(hass, src.get(SRC_OUTDOOR))
+        alt_state = self.alt.update(reading, real, self.reading_offset.value, self.alt_reported) if src.get(SRC_ALT) else "off"
+        self.reading_offset.sample(now, reading, real, alt_state)
+        self.net_heat = None if total is None else (0.0 if self.dhw_now else total)   # heat into the house
+        # heat into the house for the live models: calculated (flow × ΔT: negative while defrosting, 0 while
+        # heating the tank); HeishaMon's heat sensor only without pump flow, outlet or inlet (it reports the
+        # defrost's reversed run as positive heat)
+        house_heat = self.net_heat if self.net_heat is not None else heat
+        self.observer.sample(now, house_heat, t_out_now)
+        self.room_filter.sample(now, house_heat, t_out_now)
+        elec = self._kw(SRC_ELEC)
+        self.mhist.sample(now, self.net_heat, elec, self.dhw_now)
+        self.cop_now = self._cop(now, total, elec)
+        pipe = _float(hass, src.get(SRC_PIPE))
+        self.mhist.sample_hp(now, (freq or 0.0) if running else 0.0, pipe, dfr)
+        t_real = t_out_now if t_out_now is not None else _float(hass, src.get(SRC_OUTDOOR))
+        self._check_deice_rule(now, running, dfr, pipe, t_real)
+        if self._was_defrost and not dfr:
+            self._defrost_end = now
+        self._was_defrost = dfr
+        if running and not self._was_running:
+            self._start_ts = now
+        if not running:
+            self._start_ts = None
+        self._was_running = running
+        self.check_availability()
+        since = (now - self._start_ts) / 60 if self._start_ts else None
+        return Measured(now=now, freq=freq, running=running, t_out_now=t_out_now, unsafe=unsafe,
+                        house_heat=house_heat, reading=reading, since=since)
+
+    def _decide(self, m: Measured) -> Decided:
+        """The frequency estimate, the plan step (or, early, the next one), test mode, the decision with its moves,
+        pulses and heat-per-Hz learning, and steering (_control)."""
+        src, hass = self.sources, self.hass
+        now, freq, running, unsafe, since = m.now, m.freq, m.running, m.unsafe, m.since
+        reading, t_out_now, house_heat = m.reading, m.t_out_now, m.house_heat
+        ts = self.target_settings()
+        self._hz_avg.add(now, freq if running else 0.0)
+        hz30 = self._hz_avg.mean(now) if running else freq       # diagnostics only
+        # the real frequency: model prediction from the heat pump's current target and the outlet,
+        # corrected by each reading (the reading alternates between two values around it)
+        mf_now = self._min_freq()
+        cap_now = freq_limit(self.freq_steps(), reading) if reading is not None else None
+        by_freq = ts.control == "frequency"
+        if running and freq is not None and freq > RUNNING_HZ:
+            fst = hass.states.get(src.get(SRC_FREQ) or "")
+            rep_t, out_t = _float(hass, src.get(SRC_TARGET_SET)), _float(hass, src.get(SRC_OUTLET))
+            # steady running: CLOCK_SETTLE_MIN after a start (the heat pump's own ramp is over within ~2-4 min),
+            # or already running when the integration started. A defrost stops the compressor twice, so its
+            # restart counts as a start too (~110 s before the defrost flag goes off).
+            steady_run = since is not None and (since >= CLOCK_SETTLE_MIN or (self._start_ts or 0) - self._started < STARTED_RUNNING_S)
+            trusted = steady_run and not unsafe and not self.dhw_now
+            lc = getattr(fst, "last_changed", None)
+            onset = self.clock.reading(lc.timestamp() if lc is not None else now, freq,
+                                       None if rep_t is None or out_t is None else rep_t - out_t, trusted)
+            if self.fest.x is None:
+                self.fest.reset(freq, now)
+            else:
+                # frequency control: the frequency only steps at the heat pump's checks, so no drift is
+                # predicted between readings; a step that starts makes the estimate follow the readings at once
+                self.fest.predict(now, self.fmodel, None if by_freq else rep_t, out_t, lo=mf_now, hi=cap_now)
+                if onset:
+                    self.fest.p += ONSET_VAR
+                self.fest.measure(now, freq)
+        else:
+            self.fest.reset(None)
+            self.clock.forget()
+            self.clock.aim = None
+        hz1 = self.fest.x if running and self.fest.x is not None else freq
+        hz_rate = self.fest.rate if running else None
+        step = self.current_step()
+        p = self.params()
+        key = [round(p.hz_c, 4), round(p.hz_kw0, 5), round(p.hz_kw1, 6)]
+        if key != self._hz_key:                       # a new fit: the old correction belongs to the old model
+            if self._hz_key is not None:
+                self.hz_corr = HzCorrection()
+            self._hz_key = key
+        t_step = (step or {}).get("t_out")
+        q_step = (step or {}).get("q_set") or 0.0
+        hz_want = hz_for(q_step, t_step, p, self.hz_corr.value) if q_step > 0 and t_step is not None else None
+        early = None
+        if ts.control == "frequency" and running and q_step > 0 and hz1 is not None:
+            nxt = self.step_at(now + EARLY_MAX_S)
+            if nxt is not None and step is not None and nxt.get("ts") != step.get("ts") and (nxt.get("q_set") or 0) > 0:
+                mf = self._min_freq()
+                low_next = nxt.get("mode") == "low" or (nxt.get("mode") is None and nxt["q_set"] <= self._qmin_now(nxt) + ts.minload_margin)
+                hz_next = mf if (low_next and mf is not None) else hz_for(nxt["q_set"], nxt.get("t_out", t_step), p, self.hz_corr.value)
+                left = self._step_end(step) - now
+                lead = early_lead_s(hz1, hz_next, ts.hz_band)
+                if 0 < left <= lead:            # the ramp centred on the step boundary
+                    early, step, q_step, t_step = nxt, nxt, nxt["q_set"], nxt.get("t_out", t_step)
+                    hz_want = hz_for(q_step, t_step, p, self.hz_corr.value)
+        test = self._test_check(now, running, step)
+        test_hz = float(self.settings.get("test_freq") or 0.0) if test and ts.control == "frequency" else 0.0
+        if test:                                      # test mode: the plan is ignored
+            early = None
+        if test_hz > 0 and step is not None and (step.get("q_set") or 0) > 0:
+            # test mode with a test frequency: frequency control steers to it (the plan's heat is ignored)
+            step = {**step, "mode": "normal"}
+            hz_want = test_hz
+        hz_cap = cap_now
+        o_now = _float(hass, src.get(SRC_OUTLET))
+        if o_now is not None:
+            self._outlets = [(t, v) for t, v in self._outlets if now - t <= OUTLET_WINDOW_S] + [(now, o_now)]
+        ovals = [v for _, v in self._outlets] or [o_now]
+        # the range is only known once the readings cover OUTLET_KNOWN_S (after a restart: a margin is assumed)
+        o_known = o_now is not None and len(self._outlets) >= OUTLET_KNOWN_N and now - self._outlets[0][0] >= OUTLET_KNOWN_S
+        live = Live(outlet=o_now, running=running, freq=hz1, min_freq=self._min_freq(),
+                    defrost=unsafe,                                    # unknown → leave the target alone
+                    current=_float(hass, src.get(SRC_TARGET_SET)), deep_ok=self._pulse.ok(now, ts),
+                    hz_want=hz_want, hz_cap=hz_cap, freq_rate=hz_rate, prev_kind=self._kind, move_level=self._level,
+                    model=self.fmodel, est=self.fest, sent=self.target_now, kind_age=now - self._kind_t,
+                    clock=self.clock, now=now,
+                    outlet_lo=min(ovals) if o_known else None, outlet_hi=max(ovals) if o_known else None)
+        qmn = self._qmin_now(step)
+        d = decide(step, qmn, live, ts)
+        if test_hz > 0:
+            d = Decision(d.value, f"test {test_hz:.0f} Hz: {d.reason}", d.kind, d.level)
+        elif test:
+            d = self._test_decision(d, live, ts)
+        value, reason = d.value, d.reason
+        if early is not None:
+            reason = f"{reason} (early for {dt_util.as_local(dt_util.utc_from_timestamp(self._step_ts(early))).strftime('%H:%M')})"
+        # at most one change a minute, but only for refinements while holding steady: starting or stopping
+        # a move, a pulse and its end, a new push level and a new plan step always go through
+        if (value is not None and self.target_now is not None and value != self.target_now
+                and d.kind == self._kind and d.kind in HOLD_KINDS and now - self._target_changed_at < REFINE_S):
+            value, reason = self.target_now, f"{reason} (next change within {REFINE_S} s)"
+        if value is not None and value != self.target_now:
+            self._target_changed_at = now
+        if d.kind != self._kind:
+            self._kind_t = now
+        self._kind, self._level = d.kind, d.level
+        self._schedule_pulse(now, self._pulse.update(now, d.kind in DEEP_KINDS, ts))
+        if ts.control == "frequency":
+            minimum = "minimum" in d.reason
+            self.moves.update(now, d.kind, d.level, hz1,
+                              (live.min_freq + MIN_AIM_HZ) if minimum and live.min_freq is not None else live.hz_want)
+            f, self.moves.finished = self.moves.finished, None
+            if f and (f.get("secs") or 0) >= MOVE_MIN_S and f.get("hz_end") is not None:
+                f["observed_rate"] = round((f["hz_end"] - f["hz_start"]) / f["secs"] * 60.0, 1)
+            self._schedule_aim(now, d.kind)
+        # learn the heat per Hz in steady running (holding a frequency or the minimum load)
+        steady = (running and not unsafe and not self.dhw_now and since is not None and since >= STEADY_MIN and hz1 is not None
+                  and freq is not None and abs(freq - hz1) <= STEADY_HZ_TOL and d.kind in STEADY_KINDS)
+        t_real = t_out_now if t_out_now is not None else t_step
+        if steady and t_real is not None:
+            self.hz_corr.sample(now, house_heat, heat_at(p, hz1, t_real))
+        else:
+            self.hz_corr.pause()
+        if value is not None:
+            self.target_now = value
+        self.target_reason = reason
+        self._control(now, step)
+        return Decided(ts=ts, live=live, d=d, step=step, hz1=hz1, hz30=hz30, hz_rate=hz_rate, hz_want=hz_want,
+                       hz_cap=hz_cap, by_freq=by_freq, test=test, test_hz=test_hz, qmn=qmn)
+
+    def _target_attrs(self, meas: Measured, x: Decided) -> dict:
+        """target_info: the diagnostics of this decision."""
+        now, freq, running, since = meas.now, meas.freq, meas.running, meas.since
+        ts, live, d, step, hz1, hz30, hz_rate = x.ts, x.live, x.d, x.step, x.hz1, x.hz30, x.hz_rate
+        hz_want, hz_cap, by_freq, test, test_hz, qmn = x.hz_want, x.hz_cap, x.by_freq, x.test, x.test_hz, x.qmn
+        return {"outlet": live.outlet, "compressor_freq": freq, "running": running,
+               "minutes_since_start": None if since is None else round(since, 1),
+               "min_freq": live.min_freq, "control_by": ts.control,
+               "freq_estimate": None if hz1 is None else round(hz1, 1),
+               "freq_estimate_sd": round(self.fest.p ** 0.5, 2) if running and self.fest.x is not None else None,
+               "freq_30s": None if hz30 is None else round(hz30, 1),
+               "freq_rate_per_min": None if hz_rate is None else round(hz_rate, 1),
+               "check_clock": self.clock.info(now, self._hhmmss) if by_freq else None,
+               "decision": d.kind,
+               "test": {"on": test, "target": self.settings.get("test_target"), "freq": test_hz or None,
+                        "minutes": round((now - self._test_since) / 60, 1) if self._test_since else None,
+                        "last_stop": self._test_msg},
+               "recent_moves": [self._move_row(m) for m in self.moves.done[-10:]],
+               "freq_wanted": None if hz_want is None else round(hz_want, 1), "freq_cap": hz_cap,
+               "heat_per_hz_correction": round(self.hz_corr.value, 3),
+               "planned_heat_kw": (step or {}).get("q_set"), "planned_flow": (step or {}).get("flow"),
+               "min_heat_kw_now": round(qmn, 2), "defrost": live.defrost}
+
+    @callback
+    def _control(self, now: float, step: dict | None) -> None:
+        """Steer the heat pump (mode on) or record what would be sent (mode shadow)."""
+        mode = self.settings["mode"]
+        if mode == "off":
+            self.control_last = []
+            return
+        live = mode == "on"
+        if live != self._was_live:
+            self.controller = Controller()           # a clean start when going live (or back)
+            self._was_live = live
+        src, hass, s = self.sources, self.hass, self.settings
+        items = tuple(k for k, key, sw in (("target", SRC_TARGET_SET, "control_target"), ("alt", SRC_ALT, "control_alt"),
+                                           ("defrost", SRC_DEFROST, "control_defrost")) if src.get(key) and s[sw])
+        cur = Now(target=_float(hass, src.get(SRC_TARGET_SET)),
+                  alt=None if self.alt.state is None else self.alt.state == "on",
+                  defrosting=self._defrost_state() is not False)        # unknown: never force one
+        want = Want(target=self.target_now if step is not None and self.target_now is not None else None,
+                    alt=(step or {}).get("alt_sensor"), defrost_now=self.defrost_now())
+        cs = ControlSettings(t_low=s["target_low"], flow_max=s["flow_max"], fallback_target=s["fallback_target"], items=items)
+        cmds = self.controller.decide(now, want, cur, cs, dry=not live)
+        if cmds:
+            self.control_last = [{"ts": now, "item": i, "value": v, "sent": live} for i, v in cmds]
+        if not live:
+            return
+        for item, value in cmds:
+            if item == "target":
+                call = ("number", "set_value", {"entity_id": src[SRC_TARGET_SET], "value": value})
+            elif item == "alt":
+                call = ("switch", "turn_on" if value else "turn_off", {"entity_id": src[SRC_ALT]})
+            else:
+                call = ("switch", "turn_on", {"entity_id": src[SRC_DEFROST]})
+            _LOGGER.info("Steering the heat pump: %s %s.%s %s", item, call[0], call[1], call[2])
+            hass.async_create_task(hass.services.async_call(call[0], call[1], call[2], blocking=False))
+
+    def defrost_now(self) -> bool:
+        """The deice rule at the real outdoor temperature is met (not while a defrost runs)."""
+        r = self.defrost_rule or {}
+        return bool(r.get("due")) and not r.get("defrosting")
+
+    def _check_deice_rule(self, now: float, running: bool, dfr: bool, pipe: float | None, t_real: float | None) -> None:
+        """The service manual's deice rule at the REAL outdoor temperature (defrost.DeiceRule), live: defrost_rule,
+        and defrost_now() for steering."""
+        self.defrost_rule = self._deice.update(now, running, dfr, pipe, t_real, self._start_ts, self._defrost_end)
+
+    def _defrost_state(self) -> bool | None:
+        """True / False, or None when a defrost source is set but its state is unknown."""
+        eid = self.sources.get(SRC_DEFROST)
+        if not eid:
+            return False
+        st = self.hass.states.get(eid)
+        if _is_unknown(st):
+            return None
+        return str(st.state).lower() not in ("off", "inactive", "false", "0")
+
+    def _kw(self, key: str) -> float | None:
+        """Live kW of a power source: a W/kW sensor, or the rate of a Wh/kWh meter (S0)."""
+        eid = self.sources.get(key)
+        v = _float(self.hass, eid)
+        if v is None:
+            return None
+        kind, f = source_kind(self.hass, eid)
+        if kind == "power":
+            return v * f
+        rate = self._meters.setdefault(eid, EnergyRate())
+        return rate.update(_time.time(), v * f)
+
+    def _cop(self, now: float, total: float | None, elec: float | None) -> float | None:
+        """Heat / electricity over the last 15 minutes of space heating, to 0.1."""
+        win = [w for w in self._cop_win if now - w[0] <= COP_WINDOW_S]
+        if total is not None and elec is not None and total >= 0 and not self.dhw_now:
+            win.append((now, total, elec))
+        self._cop_win = win
+        e = sum(w[2] for w in win)
+        if len(win) < COP_MIN_SAMPLES or win[-1][0] - win[0][0] < COP_MIN_SPAN_S or e / len(win) <= COP_MIN_ELEC_KW:
+            return None
+        return round(min(COP_MAX, sum(w[1] for w in win) / e), 1)
+
+    @staticmethod
+    def _move_row(m: dict) -> dict:
+        def hhmm(t):
+            return dt_util.as_local(dt_util.utc_from_timestamp(t)).strftime("%H:%M:%S") if t else None
+        return {"start": hhmm(m.get("start_ts")), "dir": m.get("dir"), "from_hz": m.get("hz_start"),
+                "to_hz": m.get("hz_end"), "wanted_hz": m.get("want"), "seconds": m.get("secs"),
+                "push_k": m.get("levels"), "overshoot_hz": m.get("overshoot")}
+
+    def _schedule_pulse(self, now: float, at: float | None) -> None:
+        """Recompute the target when a step-down pulse or its pause ends (not only on a new reading)."""
+        if at == self._pulse_at:
+            return
+        if self._pulse_timer:
+            self._pulse_timer()
+            self._pulse_timer = None
+        self._pulse_at = at
+        if at is not None:
+            self._pulse_timer = async_call_later(self.hass, max(1.0, at - now + 0.5), self._on_pulse)
+
+    @staticmethod
+    def _hhmmss(t: float) -> str:
+        return dt_util.as_local(dt_util.utc_from_timestamp(t)).strftime("%H:%M:%S")
+
+    def _schedule_aim(self, now: float, kind: str) -> None:
+        """Frequency control: recompute exactly when an aimed target is due before a check, and when it ends
+        (readings come only every ~5 s)."""
+        at = None
+        if kind in MOVE_KINDS and self.clock.known(now):
+            a = self.clock.aim
+            if a is not None and a.chk is not None and now < a.chk + AFTER_S:
+                at = a.chk - LEAD_S if now < a.chk - LEAD_S else a.chk + AFTER_S + 0.5
+            else:
+                nxt = self.clock.next_check(now + LATEST_S)
+                at = nxt - LEAD_S if nxt is not None else None
+        if at is not None and self._aim_at is not None and abs(at - self._aim_at) < 0.5:
+            return
+        if self._aim_timer:
+            self._aim_timer()
+            self._aim_timer = None
+        self._aim_at = at
+        if at is not None:
+            self._aim_timer = async_call_later(self.hass, max(0.5, at - now), self._on_aim)
+
+    @callback
+    def _on_aim(self, _now=None) -> None:
+        self._aim_timer, self._aim_at = None, None
+        self.update_target()
+
+    @callback
+    def _on_pulse(self, _now=None) -> None:
+        self._pulse_timer, self._pulse_at = None, None
+        self.update_target()

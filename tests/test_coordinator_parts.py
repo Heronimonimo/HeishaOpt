@@ -7,7 +7,7 @@ sys.path.insert(0, HERE)
 import test_coordinator_smoke as T0   # noqa: E402   (its stand-in HA and setup; does not run its main)
 import importlib   # noqa: E402
 C = T0.C
-FitResult = importlib.import_module("wpo.model").FitResult
+FitResult = importlib.import_module("wpo.fit").FitResult
 
 
 def close(a, b, tol=0.0015):

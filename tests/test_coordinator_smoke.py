@@ -35,7 +35,7 @@ def setup(forecast, settled=True):
     s.set("switch.defrost_routine", "off"); s.set("sensor.valve", "Room")
     coord = C.WpoCoordinator(hass, ha_stub.sys.modules["homeassistant.config_entries"].ConfigEntry(src))
     if settled:
-        coord._started -= C.ROOM_SETTLE_S              # as if started a while ago
+        coord._started -= importlib.import_module("wpo.planning").ROOM_SETTLE_S              # as if started a while ago
     return hass, coord
 
 

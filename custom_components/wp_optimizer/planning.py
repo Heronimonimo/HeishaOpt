@@ -1,0 +1,222 @@
+"""Planning: the replan (forecasts, prices, steps, the optimiser), when it is due, the settings handed to the
+optimiser and the water target, and the plan step in force. A mixin of WpoCoordinator (coordinator.py)."""
+from __future__ import annotations
+
+from datetime import datetime
+import logging
+import math
+import time as _time
+
+from homeassistant.core import callback
+from homeassistant.helpers.event import async_call_later
+from homeassistant.util import dt as dt_util
+
+from . import pricefc
+from .config import CFG
+from .const import PERIODS, SRC_ALT, SRC_FREQ, SRC_HEAT, SRC_PRICE, SRC_ROOM
+from .hp_tables_data import TABLES
+from .inputs import build_steps, fill_irr_slow, parse_prices
+from .model import qmin_at, smooth_irr
+from .optimizer import Settings, optimise, saving_per_k_day
+from .target import TargetSettings, planned_target
+from .util import _float, _running
+
+# the parts of the coordinator log under its name, as before the split into modules
+_LOGGER = logging.getLogger(__name__.rpartition(".")[0] + ".coordinator")
+_TIME = CFG["timing"]
+NEW_PRICES_S = CFG["fit"]["new_prices_h"] * 3600  # a fit is due when the price list reaches this much further than before
+ROOM_SETTLE_S = _TIME["room_settle_s"]      # first plan after start-up waits this long (room averages settle)
+TICK_MIN = _TIME["tick_min"]                # tick every 5 min, 30 s before the mark (xx:04:30, xx:09:30, ...)
+REPLAN_CATCHUP_S = _TIME["replan_catchup_s"]  # replan anyway when the last plan is older than the interval + this
+MIN_PLAN_STEPS = CFG["plan"]["min_steps"]   # a plan needs this many steps with a known price
+QMIN_FALLBACK_T_OUT = CFG["plan"]["qmin_fallback_t_out"]  # outdoor °C for the minimum output without a plan step
+
+
+class PlanningMixin:
+    async def async_replan(self) -> None:
+        if self.settings["mode"] == "off":
+            self.plan_message = "mode is off"
+            self._notify()
+            return
+        async with self._lock:
+            self._last_plan = _time.time()
+            try:
+                await self._replan()
+            except Exception as err:  # noqa: BLE001 - report every failure on the sensor
+                _LOGGER.exception("Replan failed")
+                self.plan_message = f"error: {err}"
+            self.update_target()
+        if self._fit_due:                              # new prices: fit (and apply, if switched on), then replan
+            self._fit_due = False
+            await self.async_fit(apply=None)
+
+    async def _replan(self) -> None:
+        src, hass = self.sources, self.hass
+        wait = ROOM_SETTLE_S - (_time.time() - self._started)
+        if self.plan is None and wait > 0:             # after a restart the room average can read low for a while
+            self.plan_message = f"start-up: waiting {wait / 60:.0f} min for the room temperature to settle"
+            if not self._replan_timer:
+                self._replan_timer = async_call_later(hass, wait + 2, self._delayed_replan)
+            return
+        room = _float(hass, src.get(SRC_ROOM))
+        if room is None:
+            self.plan_message = f"room temperature unavailable ({src.get(SRC_ROOM)})"
+            return
+        on0 = _running(_float(hass, src.get(SRC_FREQ)), self._kw(SRC_HEAT))
+
+        weather = await self._weather()
+        if weather is None:
+            return
+        fc, current = weather
+
+        pst = hass.states.get(src[SRC_PRICE])
+        tz = dt_util.get_default_time_zone()
+        now = dt_util.now()
+        prices = parse_prices(dict(pst.attributes) if pst else {}, tz, now)
+        if not prices:
+            self.plan_message = f"no price list found in the attributes of {src[SRC_PRICE]}"
+            return
+        self._new_prices(prices)
+        known_end, self._price_note = None, ""
+        if self.settings.get("price_forecast"):
+            pfc = await self._price_forecast()
+            if pfc:
+                prices, known_end, _shift = pricefc.extend(prices, pfc)
+            else:
+                self._price_note = ", price forecast unavailable"
+        steps = build_steps(now, self.settings, prices, fc, current, tz, PERIODS, known_end)
+        if len(steps) < MIN_PLAN_STEPS:
+            self.plan_message = f"only {len(steps)} steps with a known price"
+            return
+        self.resolve_table()
+        self._set_capacity(steps)
+        p, s = self.params(), self.opt_settings()
+        st0 = steps[0]
+        # smoothed irradiance: carried from replan to replan (after a restart it starts at the
+        # current value, and is fully settled after a few hours)
+        start = None
+        if self._irr_slow is not None:
+            ts_prev, f_prev = self._irr_slow
+            start = smooth_irr(f_prev, st0.irr, max(0.0, st0.ts - ts_prev) / 3600)
+        fill_irr_slow(steps, start)
+        self._irr_slow = (st0.ts, st0.irr if start is None else start)
+        if self.settings["bias_gain"] > 0:
+            self.observer.update(p, _time.time(), room, st0.wind, st0.irr, self.settings["bias_gain"],
+                                 self.settings["bias_max"], self.settings["bias_window_min"] / 60,
+                                 irr_slow=st0.irr_slow)
+        else:
+            self.observer.reset()
+        p.internal_gain += self.observer.bias_kw
+        start = self.room_filter.update(p, _time.time(), room, st0.wind, st0.irr, float(self.settings["room_filter"]),
+                                        irr_slow=st0.irr_slow)
+        plan = await hass.async_add_executor_job(optimise, p, s, steps, start, on0)
+        ts = self.target_settings()
+        mf = self._min_freq()
+        for st in plan.steps:
+            st["water_target"] = planned_target(st, qmin_at(p, st["t_out"]), ts)
+            if st.get("mode") == "low" and mf is not None:
+                st["hz"] = round(mf)                    # minimum load is the minimum frequency by definition
+        self._prev_steps = self.plan.steps if self.plan else []
+        self.plan, self.plan_at = plan, dt_util.utcnow()
+        hours = len(steps) * steps[0].dt_h
+        self.plan_message = plan.message if not plan.ok else (
+            f"ok, {hours:g} h" + ("" if fc else ", no weather forecast (current values held)") + self._price_note
+            + (f", {sum(st.price_est for st in steps) * steps[0].dt_h:g} h on forecast prices"
+               if any(st.price_est for st in steps) else ""))
+        avg_price = sum(st.price for st in steps) / len(steps)
+        self.saving_k_day = saving_per_k_day(p, s, steps[0].t_out, steps[0].target, avg_price, steps[0].rh)
+
+    def _replan_due(self, local: datetime) -> bool:
+        """Replan on the clock: 30 s before every multiple of the replan interval past midnight (with
+        15 min: xx:14:30 for the step from xx:15, so its decision applies on the quarter hour), or to catch up when the
+        last plan is older than the interval (e.g. a tick was skipped)."""
+        every = max(TICK_MIN, int(self.settings["replan_min"]))
+        on_slot = (local.hour * 60 + local.minute + 1) % every < TICK_MIN   # e.g. xx:14:30 for the plan from xx:15
+        return on_slot or _time.time() - self._last_plan >= every * 60 + REPLAN_CATCHUP_S
+
+    def _new_prices(self, prices: list) -> None:
+        """Learning: a fit is due when the price list reaches 3 h or more further than before
+        (the next day's prices published). The first list seen after a restart only sets the mark."""
+        end = max((e if e is not None else s) for s, e, _ in prices)
+        if self._price_end is not None and end > self._price_end + NEW_PRICES_S:
+            self._fit_due = True
+            _LOGGER.info("New prices up to %s: fit due", dt_util.utc_from_timestamp(end))
+        self._price_end = end if self._price_end is None else max(self._price_end, end)
+
+    @callback
+    def _on_quarter(self, _now=None) -> None:
+        """On the quarter hour the step of the plan made 30 s earlier takes over: apply it now."""
+        self.update_target()
+
+    async def _delayed_replan(self, _now=None) -> None:
+        self._replan_timer = None
+        await self.async_replan()
+
+    def opt_settings(self) -> Settings:
+        s, step = self.settings, int(self.settings["step_min"])
+        return Settings(below_min_penalty=s["below_min_penalty"],
+                        terminal_below=s["terminal_below"], flow_min=s["flow_min"], flow_max=s["flow_max"],
+                        min_on_steps=max(1, math.ceil(s["min_on"] / step)),
+                        min_off_steps=max(1, math.ceil(s["min_off"] / step)),
+                        start_penalty=s["start_penalty"], levels=int(s["levels"]),
+                        table=TABLES.get(self.table_key) if self.table_key else None,
+                        capacity_learned=self._cap_in_use,
+                        alt_above_kw=s["alt_above_kw"] if self._cap_in_use and self.sources.get(SRC_ALT) else None,
+                        cop_from_table=s["cop_source"] == "table",
+                        ramp=self.build_ramp(step), lowload=bool(s["lowload"]), minload_margin=s["minload_margin"])
+
+    def target_settings(self) -> TargetSettings:
+        s = self.settings
+        return TargetSettings(start_boost=s["start_boost"], soft_below=s["soft_below"], step_down=s["step_down"],
+                              minload_margin=s["minload_margin"], t_low=s["target_low"],
+                              t_high=s["flow_max"], control=s["control_by"])
+
+    def _min_freq(self) -> float | None:
+        if self.settings["soft_freq"] > 0:
+            return float(self.settings["soft_freq"])
+        mf = self.fit.min_freq if self.fit else None
+        return mf if mf is not None and math.isfinite(mf) else None
+
+    def plan_age_min(self) -> float | None:
+        return None if not self.plan_at else (dt_util.utcnow() - self.plan_at).total_seconds() / 60
+
+    def plan_stale(self) -> bool:
+        age = self.plan_age_min()
+        return age is None or age > self.settings["plan_stale_min"]
+
+    def current_step(self) -> dict | None:
+        if not self.plan or not self.plan.steps or self.plan_stale():
+            return None
+        return self.step_at(_time.time())
+
+    def step_at(self, now: float) -> dict | None:
+        """The plan step at this time. A plan made just before a quarter hour starts at it; until
+        then the step of the previous plan stays in force (else the first step)."""
+        if not self.plan or not self.plan.steps:
+            return None
+        steps = self.plan.steps
+        dt = (steps[1]["ts"] - steps[0]["ts"]) if len(steps) > 1 else 900
+        if now < steps[0]["ts"]:
+            for st in self._prev_steps:
+                if st["ts"] <= now < st["ts"] + dt:
+                    return st
+            return steps[0]
+        for st in steps:
+            if st["ts"] <= now < st["ts"] + dt:
+                return st
+        return None
+
+    def _step_ts(self, st: dict) -> float:
+        v = st.get("ts", st.get("start"))
+        if isinstance(v, (int, float)):
+            return float(v)
+        return dt_util.parse_datetime(str(v)).timestamp()
+
+    def _step_end(self, st: dict) -> float:
+        steps = self.plan.steps if self.plan else []
+        dt = (self._step_ts(steps[1]) - self._step_ts(steps[0])) if len(steps) > 1 else 900
+        return self._step_ts(st) + dt
+
+    def _qmin_now(self, step: dict | None) -> float:
+        p = self.params()
+        return qmin_at(p, (step or {}).get("t_out", QMIN_FALLBACK_T_OUT))

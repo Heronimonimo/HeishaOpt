@@ -9,7 +9,7 @@ C = importlib.import_module("wpo.coordinator").WpoCoordinator
 D = importlib.import_module("wpo.defrost")
 
 def fresh(start_ts=0.0):
-    return types.SimpleNamespace(_start_ts=start_ts, _defrost_end=None, _below_since=None, defrost_rule={})
+    return types.SimpleNamespace(_start_ts=start_ts, _defrost_end=None, _deice=D.DeiceRule(), defrost_rule={})
 
 T_REAL = 2.0                       # real outdoor: line −8.4 °C; the lowered reading (−2.4 °C) would give −11.9
 lim = D.deice_line(T_REAL)

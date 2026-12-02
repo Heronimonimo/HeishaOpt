@@ -5,6 +5,7 @@ import importlib, math, os, random, sys, types
 PKG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "custom_components", "wp_optimizer")
 pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG]; sys.modules["wpo"] = pkg
 model = importlib.import_module("wpo.model")
+F = importlib.import_module("wpo.fit")
 opt = importlib.import_module("wpo.optimizer")
 inputs = importlib.import_module("wpo.inputs")
 P = model.Params
@@ -46,7 +47,7 @@ def house(true, days=30, sun=True, seed=3):
 
 true = P(heat_loss=0.17, heat_loss_wind=0.0, thermal_mass=20.0, sun_gain=0.006, sun_gain_slow=-0.003,
          internal_gain=0.2)
-fit = model.fit_all(house(true), P())
+fit = F.fit_all(house(true), P())
 fp = fit.params
 print(f"fit: g {fp['sun_gain']:.4f} (true 0.006)  gs {fp['sun_gain_slow']:+.4f} (true -0.003)  "
       f"C {fp['thermal_mass']:.1f}  H {fp['heat_loss']:.3f}  rmse24h {fit.house_rmse_24h:.3f} K")
@@ -57,11 +58,11 @@ assert "sun_gain_slow" in fit.stderr
 
 # a house without the delayed term: the slow gain comes out near zero
 plain = P(heat_loss=0.17, heat_loss_wind=0.0, thermal_mass=20.0, sun_gain=0.004, internal_gain=0.2)
-fit0 = model.fit_all(house(plain, seed=4), P())
+fit0 = F.fit_all(house(plain, seed=4), P())
 assert fit0.ok and abs(fit0.params["sun_gain_slow"]) < 0.001 and abs(fit0.params["sun_gain"] - 0.004) < 0.001
 
 # no irradiance source at all: the house still fits, both sun gains 0
-fitn = model.fit_all(house(plain, sun=False, seed=5), P())
+fitn = F.fit_all(house(plain, sun=False, seed=5), P())
 print("no irradiance:", fitn.ok, fitn.message)
 assert fitn.ok and fitn.params["sun_gain"] == 0.0 and fitn.params["sun_gain_slow"] == 0.0
 assert abs(fitn.params["heat_loss"] - 0.17) < 0.02

@@ -1,0 +1,173 @@
+"""The weekly fit and applying it: the fitted parameters, the capacity table, the learned frequency-limit
+capacity and the start-up ramp the optimiser uses. A mixin of WpoCoordinator (coordinator.py)."""
+from __future__ import annotations
+
+import logging
+import math
+import time as _time
+
+from homeassistant.core import callback
+from homeassistant.util import dt as dt_util
+
+from .capacity import FREQ_STEPS, capacity_kw, fit_capacity, freq_limit, learn_steps
+from .config import CFG
+from .const import FITTED_KEYS, NUM_BY_KEY, SRC_ALT, SRC_FREQ, SRC_HEAT, SRC_MODEL, SRC_OUT_HP
+from .defrost import defrost_hours
+from .fit import FitResult, fit_all
+from .history import fetch_rows, fetch_rows_5min
+from .hp_tables import lookup
+from .hp_tables_data import TABLES
+from .model import Params
+
+# the parts of the coordinator log under its name, as before the split into modules
+_LOGGER = logging.getLogger(__name__.rpartition(".")[0] + ".coordinator")
+_FIT, _LIVE = CFG["fit"], CFG["live"]
+FIT_FETCH_DAYS = _FIT["fetch_days"]         # hourly statistics fetched for the fit (it uses the last fit_days heating days of them)
+NET_HEAT_MIN_HOURS = _FIT["net_heat_min_hours"]  # heat source auto: the net heat once it has this many hours
+CAP_FETCH_DAYS = _FIT["capacity_fetch_days"]  # hourly statistics for the frequency-limit capacity fit
+RAMP_TRIM = (_LIVE["ramp_trim_heat"], _LIVE["ramp_trim_elec"])  # trailing ramp steps this close to steady are dropped
+STORE_SAVE_FIT_S = CFG["timing"]["store_save_fit_s"]  # store write delay after Apply fit
+
+
+class FittingMixin:
+    async def async_fit(self, apply: bool | None) -> None:
+        """apply: True/False, or None = follow the 'Apply fit automatically' switch."""
+        self._fit_tried = _time.time()
+        try:
+            src = dict(self.sources)
+            choice, used = self.settings["heat_source"], "heishamon"
+            if choice in ("auto", "net"):
+                net_src = {**src, SRC_HEAT: "sensor.wpo_net_heat_power"}
+                net_rows, _ = await fetch_rows(self.hass, net_src, FIT_FETCH_DAYS)
+                enough = sum(1 for r in net_rows if r.get("q") is not None) >= NET_HEAT_MIN_HOURS
+                if choice == "net" or enough:
+                    src, used = net_src, "net"
+            # far enough back to find the window's heating days (at the start of a season: last spring)
+            rows, self.fit_missing = await fetch_rows(self.hass, src, FIT_FETCH_DAYS)
+            rows5 = await fetch_rows_5min(self.hass, src)
+            # hours with a defrost (from the long-term statistics): left out of the COP fit and the start-up profile
+            dh = defrost_hours(rows)
+            dts = [h * 3600.0 for h in sorted(dh)]
+            self.resolve_table()                       # right after a restart no plan has looked it up yet
+            table = TABLES.get(self.table_key) if self.table_key else None
+            fit = await self.hass.async_add_executor_job(fit_all, rows, self.params(), rows5, dh, dts, table,
+                                                         int(self.settings["fit_days"]))
+            fit.message += f"; heat measured with {used}"
+            if src.get(SRC_OUT_HP) and src.get(SRC_FREQ):
+                cap_rows, _ = await fetch_rows(self.hass, src, CAP_FETCH_DAYS)
+                known = FREQ_STEPS.get(self.table_key or "")
+                fs = known or await self.hass.async_add_executor_job(learn_steps, cap_rows)
+                fit.capacity = await self.hass.async_add_executor_job(fit_capacity, cap_rows, fs) or {}
+                if fs:
+                    fit.capacity.update(steps=fs, steps_source="known for the model" if known else "learned from the history")
+                if not fit.capacity.get("levels"):
+                    fit.message += "; capacity: too few hours at the frequency limit, table kept"
+        except Exception as err:  # noqa: BLE001
+            _LOGGER.exception("Fit failed")
+            fit = FitResult(ok=False, message=f"error: {err}")
+        if self.fit_missing:
+            fit.message += "; no statistics for: " + ", ".join(self.fit_missing)
+        self.fit, self.fit_at = fit, dt_util.utcnow()
+        if apply is None:
+            apply = bool(self.settings["fit_auto_apply"])
+        good = fit.ok and math.isfinite(fit.house_rmse_24h) and fit.house_rmse_24h <= self.settings["fit_max_rmse"]
+        if apply and good:
+            self.apply_fit()
+        self._notify()
+        if apply and good:
+            await self.async_replan()
+
+    @callback
+    def apply_fit(self) -> bool:
+        if not self.fit or not self.fit.ok:
+            return False
+        # the bias is kept: a fit averages a year of heating days, so it does not take over what the bias
+        # learned in the last days (replayed: keeping it cut the 6 h room forecast error 0.138 → 0.123 K)
+        for k in FITTED_KEYS:
+            if k not in self.fit.params:
+                continue
+            n = NUM_BY_KEY[f"p_{k}"]
+            raw = self.fit.params[k]
+            v = round(min(n.max, max(n.min, round(raw / n.step) * n.step)), 6)
+            if raw < n.min or raw > n.max:
+                _LOGGER.warning("Apply fit: %s = %.4g is outside its range [%s, %s]; clipped to %s", n.key, raw, n.min, n.max, v)
+            self.set_setting(n.key, v, replan=False)
+            ent = self._entities.get(n.key)
+            if ent is not None and ent.hass is not None:
+                ent.async_write_ha_state()
+        if self.fit.capacity.get("levels"):
+            self.capacity = {k: self.fit.capacity[k] for k in ("levels", "slope", "hours", "steps", "steps_source")
+                             if k in self.fit.capacity}
+            self._store.async_delay_save(self._stored, STORE_SAVE_FIT_S)
+        self._notify()
+        return True
+
+    def params(self) -> Params:
+        return Params(**{f.removeprefix("p_"): self.settings[f] for f in self.settings if f.startswith("p_")})
+
+    def resolve_table(self) -> None:
+        """Pick the capacity table: selected model, or 'auto' from the HeishaMon model sensor."""
+        choice = self.settings["hp_model"]
+        if choice == "none":
+            self.table_key, self.table_reason = None, "off: min/max heat output settings are used"
+        elif choice != "auto":
+            self.table_key, self.table_reason = choice, "selected by hand"
+        else:
+            eid = self.sources.get(SRC_MODEL)
+            st = self.hass.states.get(eid) if eid else None
+            raw = st.state if st else None
+            key = lookup(raw)
+            self.table_key = key
+            if key:
+                self.table_reason = f"auto: {eid} reports {raw}"
+            elif not eid:
+                self.table_reason = "auto: no model sensor configured; min/max heat output settings are used"
+            else:
+                self.table_reason = f"auto: model '{raw}' has no table; min/max heat output settings are used"
+
+    def build_ramp(self, step: int) -> list[tuple[float, float]]:
+        """(heat, electricity) fraction of steady state per plan step after a compressor start."""
+        prof = self.fit.start_profile if self.fit and self.fit.start_profile else None   # else linear
+        out: list[tuple[float, float]] = []
+        if prof:
+            per = max(1, step // 5)
+            for k in range(0, len(prof) - per + 1, per):
+                chunk = prof[k:k + per]
+                out.append((sum(c["heat"] for c in chunk) / per, sum(c["elec"] for c in chunk) / per))
+        else:
+            R = float(self.settings["start_ramp_min"])
+            a = 0.0
+            while a < R:
+                b = a + step
+                if b <= R:
+                    h = (a + b) / (2 * R)
+                else:
+                    h = ((R - a) * (a + R) / (2 * R) + (b - R)) / step
+                out.append((h, h))                     # linear: electricity follows heat
+                a = b
+        while out and abs(out[-1][0] - 1) < RAMP_TRIM[0] and abs(out[-1][1] - 1) < RAMP_TRIM[1]:
+            out.pop()                                  # trailing steps already at steady state
+        return [(round(h, 3), round(e, 3)) for h, e in out]
+
+    def freq_steps(self) -> list | None:
+        """The compressor's frequency steps: known for the model, else learned by the applied fit."""
+        known = FREQ_STEPS.get(self.table_key or "")
+        return known or [tuple(x) for x in (self.capacity or {}).get("steps") or []] or None
+
+    def _set_capacity(self, steps: list) -> None:
+        """Learned maximum output per step, from the frequency limit at the expected heat-pump reading
+        (real forecast + learned offset), without and (if the switch is a source) with the alternative sensor."""
+        cap = self.capacity
+        fs = self.freq_steps()
+        self._cap_in_use = bool(cap and cap.get("levels") and fs and self.sources.get(SRC_OUT_HP))
+        if not self._cap_in_use:
+            return
+        has_alt = bool(self.sources.get(SRC_ALT))
+        off, on = self.reading_offset.value["off"], self.reading_offset.value["on"]
+        for st in steps:
+            q_off = capacity_kw(cap, freq_limit(fs, st.t_out + off), st.t_out)
+            if q_off is None:
+                continue
+            q_on = capacity_kw(cap, freq_limit(fs, st.t_out + on), st.t_out) if has_alt else None
+            st.qmax_off = q_off if has_alt else None
+            st.qmax = max(q_off, q_on or 0.0)

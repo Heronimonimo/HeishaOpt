@@ -72,7 +72,7 @@ class Panasonic:
 
 def run(hp, steps, secs, s=None, clock=None, t_start=0.0):
     s = s or T.TargetSettings(control="frequency", t_high=45.0)
-    model, est, pulse, clock = FC.Model(), FC.FreqEstimator(), T.Pulse(), clock or CK.CheckClock()
+    model, est, pulse, clock = FC.Model(), FC.FreqEstimator(), FC.Pulse(), clock or CK.CheckClock()
     kind, level, target_now, changed_at, log, changes, kind_t = "none", 0.0, hp.target, -1e9, [], 0, 0.0
     t, last_rd, max_gap, outs, o_rd = t_start, None, 0.0, [], hp.outlet_read()
     while t < t_start + secs:

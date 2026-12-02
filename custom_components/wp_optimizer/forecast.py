@@ -1,0 +1,135 @@
+"""Forecasts for the plan: the hourly weather (Open-Meteo or the weather entity, with the fallbacks), the outdoor
+humidity and the day-ahead price forecast. A mixin of WpoCoordinator (coordinator.py)."""
+from __future__ import annotations
+
+import logging
+import time as _time
+
+from . import openmeteo, pricefc
+from .config import CFG
+from .const import SRC_HUMIDITY, SRC_OUT_HP, SRC_OUTDOOR, SRC_WEATHER
+from .inputs import WIND_TO_KMH, parse_forecast
+from .util import _float
+
+# the parts of the coordinator log under its name, as before the split into modules
+_LOGGER = logging.getLogger(__name__.rpartition(".")[0] + ".coordinator")
+_FC = CFG["forecast"]
+MIN_FETCH_S = _FC["min_fetch_s"]            # external forecasts are fetched at every plan, at most once a minute
+HTTP_TIMEOUT_S = _FC["http_timeout_s"]
+PRICE_FC_KEEP_S = _FC["price_keep_h"] * 3600  # the last price forecast is used this long when the site is unreachable
+OPEN_METEO_KEEP_S = _FC["open_meteo_keep_h"] * 3600  # ... the last Open-Meteo forecast
+
+
+class ForecastMixin:
+    def _http_get(self):
+        """GET with Home Assistant's shared session and the forecast timeout, for both fetchers (each keeps its
+        own cache and fallback). aiohttp is imported here, on first use, as before: not needed outside HA."""
+        import aiohttp
+        from homeassistant.helpers.aiohttp_client import async_get_clientsession
+        return lambda url, **kw: async_get_clientsession(self.hass).get(
+            url, **kw, timeout=aiohttp.ClientTimeout(total=HTTP_TIMEOUT_S))
+
+    async def _price_forecast(self) -> list | None:
+        """Price forecast, checked at every plan with a conditional request (only downloaded when it
+        changed); the last one is kept up to a day if the site cannot be reached."""
+        now = _time.time()
+        if self._pfc and now - self._pfc[0] < MIN_FETCH_S:   # several replans in a row (settings changes)
+            return self._pfc[1]
+        get = self._http_get()
+        headers = {"If-None-Match": self._pfc[2]} if self._pfc and self._pfc[2] else {}
+        try:
+            async with get(pricefc.URL, headers=headers) as r:
+                if r.status == 304 and self._pfc:
+                    self._pfc = (now, self._pfc[1], self._pfc[2])
+                    return self._pfc[1]
+                r.raise_for_status()
+                fc = pricefc.parse(await r.json(content_type=None))
+                etag = r.headers.get("ETag")
+        except Exception as err:  # noqa: BLE001 - plan up to the last known price
+            _LOGGER.warning("Price forecast failed: %s", err)
+            return self._pfc[1] if self._pfc and now - self._pfc[0] < PRICE_FC_KEEP_S else None
+        if not fc:
+            return None
+        self._pfc = (now, fc, etag)
+        return fc
+
+    async def _open_meteo(self) -> tuple | None:
+        """(forecast, current) from Open-Meteo, fetched at every plan; on failure the last one is
+        used for up to 6 h, then None."""
+        now = _time.time()
+        if self._om and now - self._om[0] < MIN_FETCH_S:     # several replans in a row (settings changes)
+            return self._om[1], self._om[2]
+        get = self._http_get()
+        try:
+            async with get(openmeteo.URL, params=openmeteo.query(self.hass.config.latitude, self.hass.config.longitude)) as r:
+                r.raise_for_status()
+                fc, cur = openmeteo.parse(await r.json())
+        except Exception as err:  # noqa: BLE001 - fall back to the weather entity
+            _LOGGER.warning("Open-Meteo forecast failed: %s", err)
+            if self._om and now - self._om[0] < OPEN_METEO_KEEP_S:
+                return self._om[1], self._om[2]
+            return None
+        if not any(x[1] is not None for x in fc):
+            return None
+        self._om = (now, fc, cur)
+        return fc, cur
+
+    def _humidity_now(self) -> float | None:
+        """Outdoor relative humidity now: the humidity source, else the weather entity's attribute."""
+        v = _float(self.hass, self.sources.get(SRC_HUMIDITY))
+        if v is None:
+            wst = self.hass.states.get(self.sources.get(SRC_WEATHER) or "")
+            try:
+                v = float(wst.attributes.get("humidity")) if wst and wst.attributes.get("humidity") is not None else None
+            except (TypeError, ValueError):
+                v = None
+        return v
+
+    async def _weather(self):
+        """(hourly forecast, current (temperature, wind km/h, None)), or None without any outdoor
+        temperature (then plan_message says why)."""
+        src, hass = self.sources, self.hass
+        if self.settings.get("forecast_source") == "open_meteo":
+            om = await self._open_meteo()
+            if om is not None:
+                self._weather_fallback = None
+                fc, cur = om
+                if cur[0] is None:
+                    first = next(x for x in fc if x[1] is not None)
+                    cur = (first[1], first[2], None, first[4] if len(first) > 4 else None)
+                rh_src = _float(self.hass, self.sources.get(SRC_HUMIDITY))
+                if rh_src is not None:                   # the measured humidity now (the forecast takes over after)
+                    cur = (*cur[:3], rh_src)
+                return fc, cur
+        wid = src[SRC_WEATHER]
+        try:
+            resp = await hass.services.async_call("weather", "get_forecasts", {"entity_id": wid, "type": "hourly"},
+                                                  blocking=True, return_response=True)
+            items = ((resp or {}).get(wid) or {}).get("forecast") or []
+        except Exception as err:  # noqa: BLE001 - plan with current weather instead
+            _LOGGER.warning("Hourly forecast from %s failed: %s", wid, err)
+            items = []
+        wst = hass.states.get(wid)
+        wattr = dict(wst.attributes) if wst else {}
+        unit = wattr.get("wind_speed_unit")
+        fc = parse_forecast(items, unit)
+        cw = wattr.get("wind_speed")
+        t_cur = wattr.get("temperature")
+        self._weather_fallback = None
+        if not fc and t_cur is None:                   # weather fully unavailable: use an outdoor sensor
+            for key in (SRC_OUTDOOR, SRC_OUT_HP):
+                t_cur = _float(hass, src.get(key))
+                if t_cur is not None:
+                    self._weather_fallback = f"no weather: outdoor from {src.get(key)}, held flat"
+                    break
+            if t_cur is None:
+                self.plan_message = "no outdoor temperature: weather and outdoor sensors unavailable"
+                return None
+        elif not fc:
+            self._weather_fallback = "no hourly forecast: current weather held flat"
+        if self.settings.get("forecast_source") == "open_meteo" and self._weather_fallback is None:
+            self._weather_fallback = f"Open-Meteo unavailable: forecast from {wid}"
+        rh_now = self._humidity_now()                   # the humidity source, else the weather entity's
+        current = (t_cur,
+                   None if cw is None else float(cw) * WIND_TO_KMH.get(unit or "km/h", 1.0), None, rh_now)
+        return fc, current

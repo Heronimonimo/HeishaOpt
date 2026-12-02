@@ -4,6 +4,7 @@ import os
 PKG = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), "..", "custom_components", "wp_optimizer")
 pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG]; sys.modules["wpo"] = pkg
 model = importlib.import_module("wpo.model")
+F = importlib.import_module("wpo.fit")
 opt = importlib.import_module("wpo.optimizer")
 P = model.Params
 
@@ -31,7 +32,7 @@ for h in range(24 * 30):
                      q=q, pel=pel, dhw=0.0, flow=flow))
     t = model.room_step(true, t, q, out, wind, irr, 1.0)
 
-fit = model.fit_all(rows, P())
+fit = F.fit_all(rows, P())
 print("fit ok:", fit.ok, "|", fit.message)
 for k in ["heat_loss", "heat_loss_wind", "thermal_mass", "sun_gain", "internal_gain", "cop_k", "cop_defrost",
           "cop_m", "emitter_u", "emitter_n", "qmin", "qmax0", "qmax1"]:

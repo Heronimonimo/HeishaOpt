@@ -6,6 +6,7 @@ import ha_stub; ha_stub.install()
 pkg = types.ModuleType("wpo"); pkg.__path__ = [os.path.join(HERE, "..", "custom_components", "wp_optimizer")]; sys.modules["wpo"] = pkg
 I = importlib.import_module("wpo.inputs"); O = importlib.import_module("wpo.optimizer")
 M = importlib.import_module("wpo.model"); HT = importlib.import_module("wpo.hp_tables")
+F = importlib.import_module("wpo.fit")
 TD = importlib.import_module("wpo.hp_tables_data")
 random.seed(5)
 
@@ -50,8 +51,8 @@ for h in range(400):
     q = 0.4 + f * (0.09 + 0.004 * t_out)
     cop = M.table_cop(M.Params(cop_part=a_true), tab, t_out, rh, flow, q)
     rows.append(dict(ts=h * 3600, q=q, pel=q / cop, out=t_out, flow=flow, f=f, fmin=f - 1, dhw=0.0, rh=rh))
-fit = M.fit_cop_table(rows, tab)
-fit_dry = M.fit_cop_table([{**r, "rh": None} for r in rows], tab)
+fit = F.fit_cop_table(rows, tab)
+fit_dry = F.fit_cop_table([{**r, "rh": None} for r in rows], tab)
 print(f"low-speed bonus: {fit['cop_part']:.3f} with humidity (true {a_true}), {fit_dry['cop_part']:.3f} without; hours with humidity {fit['with_humidity']}")
 assert abs(fit["cop_part"] - a_true) < 0.01 and fit["with_humidity"] == 400
 # the saving per K reads the COP the same way as the plan (wet-bulb above the frost line)

@@ -9,6 +9,7 @@ ha_stub.install()
 PKG = os.path.join(HERE, "..", "custom_components", "wp_optimizer")
 pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG]; sys.modules["wpo"] = pkg
 M = importlib.import_module("wpo.model")
+F = importlib.import_module("wpo.fit")
 O = importlib.import_module("wpo.optimizer")
 HT = importlib.import_module("wpo.hp_tables")
 CAP = importlib.import_module("wpo.capacity")
@@ -53,17 +54,17 @@ for k in range(300):
     rows.append({"ts": k * 3600.0, "q": q * random.uniform(0.97, 1.03), "pel": q / cm, "out": out, "flow": flow,
                  "f": hz, "fmin": max(15.0, hz - 2), "dhw": 0.0})
 rows.append({**rows[0], "ts": 1e6, "fmin": 0.0, "pel": 5.0})          # a start-stop hour: left out
-tab = M.fit_cop_table(rows, T)
+tab = F.fit_cop_table(rows, T)
 print("table fit:", {k: (round(v, 4) if isinstance(v, float) else v) for k, v in tab.items()})
 assert tab["hours"] == 300 and abs(tab["cop_part"] - 0.15) < 0.03 and abs(tab["hz_kw0"] - 0.10) < 0.005
 assert abs(tab["hz_c"] - 0.5) < 0.08 and abs(tab["hz_kw1"] - 0.004) < 0.0006, tab
 assert tab["series"][0].startswith("WH-MDC05J3E5")
 # hours at nearly one speed cannot tell the offset from the slope: a line through zero
 narrow = [r for r in rows if 24 <= r["f"] <= 30]
-tn = M.fit_cop_table(narrow, T)
+tn = F.fit_cop_table(narrow, T)
 assert tn is not None and tn["hz_c"] == 0.0, tn
 assert abs(tab["electricity_fitted"] - 1.0) < 0.01 < abs(tab["electricity_table"] - 1.0)     # the gain matters below 5 kW
-assert M.fit_cop_table(rows[:10], T) is None
+assert F.fit_cop_table(rows[:10], T) is None
 
 # ---- alternative sensor: judged from reading − real (on ≈ −4.5, off ≈ +1), with hysteresis
 off = {"off": 1.0, "on": -4.5}

@@ -4,6 +4,7 @@ import importlib, math, os, random, sys, time, types
 PKG = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), "..", "custom_components", "wp_optimizer")
 pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG]; sys.modules["wpo"] = pkg
 model = importlib.import_module("wpo.model"); opt = importlib.import_module("wpo.optimizer")
+F = importlib.import_module("wpo.fit")
 random.seed(3)
 
 # ---- hourly rows: some hours steady at 18 Hz, Q_min = 1.6 + 0.05·T_out
@@ -23,7 +24,7 @@ for h in range(24 * 40):
         q = 1.0
     rows.append(dict(ts=h * 3600, room=20.5, out=out, wind=10, irr=0, q=q, pel=q / 4, dhw=0, flow=flow,
                      fmin=fmin, fmax=fmax))
-qm = model.fit_qmin(rows)
+qm = F.fit_qmin(rows)
 print(f"min freq {qm['min_freq']} Hz, hours {qm['hours']}, qmin {qm['qmin']:.3f} (1.6), "
       f"per K out {qm['qmin_out']:.3f} (0.05)")
 assert abs(qm["qmin"] - 1.6) < 0.05 and abs(qm["qmin_out"] - 0.05) < 0.01 and "qmin_flow" not in qm
@@ -39,7 +40,7 @@ for cyc in range(8):
         hf = true_h[k] if k < 9 else 1
         ef = true_e[k] if k < 9 else 1
         rows5.append(dict(ts=t, q=2.0 * hf * (1 + random.gauss(0, 0.02)), pel=0.5 * ef, dhw=0, fmin=18, fmax=30)); t += 300
-prof, n = model.fit_start_profile(rows5)
+prof, n = F.fit_start_profile(rows5)
 print("starts", n, "heat", [p["heat"] for p in prof], "elec", [p["elec"] for p in prof])
 assert n == 8 and abs(prof[0]["heat"] - 0.3) < 0.03 and abs(prof[2]["heat"] - 0.85) < 0.03 and abs(prof[1]["elec"] - 1.0) < 0.03
 
@@ -68,6 +69,6 @@ for name, ramp in [("no ramp", []), ("ramp (0.45,0.9),(0.9,1.02)", [(0.45, 0.9),
         assert first["start_ramp"] and abs(first["q"] - first["q_set"] * 0.45) < 0.02, first
         assert all(r >= 2 for r in on_runs[:-1])
 # restarts right after a defrost are not used for the start profile
-prof2, n2 = model.fit_start_profile(rows5, defrost_ts=[r["ts"] - 600 for r in rows5 if r["fmax"] > 0][:1])
+prof2, n2 = F.fit_start_profile(rows5, defrost_ts=[r["ts"] - 600 for r in rows5 if r["fmax"] > 0][:1])
 assert n2 == n - 1, (n, n2)
 print("start-up tests ok")
