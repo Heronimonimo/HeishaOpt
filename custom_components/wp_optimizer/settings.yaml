@@ -65,8 +65,6 @@ fit:
 # ---------------------------------------------------------------- heat pump model (model.py)
 heat_pump:
   rh_rated: 85.0                 # % RH of the table's rating points: A7(6) and A2(1) °C dry (wet-bulb)
-  frost_line: [1.0, 3.0]         # °C: no humidity effect at and below the first, full from the second (below
-                                 # the frost line the moisture freezes and the defrosts give the gain back, measured)
   series_merge_kw: 0.3           # kW: points of a table series (J monobloc 05/07/09: one machine) closer than this in
                                  # output are averaged (in the cold a larger model's limit can sit at the smaller one's)
   frost_zone: [1.0, 7.0]         # °C: frost penalty of the fitted COP model full at and below the first, none from the

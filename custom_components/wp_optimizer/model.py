@@ -95,7 +95,6 @@ def hz_at(p: Params, q: float, t_out: float, corr: float = 1.0) -> float:
 
 
 RH_RATED = _HP["rh_rated"]                 # % RH of the table's rating points: A7(6) and A2(1) °C dry (wet-bulb)
-FROST_LINE = tuple(_HP["frost_line"])      # °C: no humidity effect at and below the first, full from the second
 
 
 def _e_sat(t: float) -> float:
@@ -121,14 +120,13 @@ def wet_bulb(t: float, rh: float, p_hpa: float = 1013.25) -> float:
 def t_eff(t_out: float, rh: float | None) -> float:
     """Outdoor temperature the COP table is read at. A wet evaporator works on the air's enthalpy
     (wet-bulb), so air more humid than the table's rating behaves as warmer air: the shift is the
-    wet-bulb difference against the rating humidity. Below the frost line the moisture freezes and
-    the defrosts give the gain back (measured), so the shift fades out between 3 and 1 °C."""
+    wet-bulb difference against the rating humidity. It holds at every temperature: the evaporator gets
+    the latent heat whether the moisture condenses or freezes on the coil (freezing releases even more);
+    the defrosts that ice needs later are a separate, small cost (not priced, see defrost.py). A fade-out
+    below a frost line (on the outdoor or the estimated coil temperature) predicted worse in every test."""
     if rh is None or t_out is None:
         return t_out
-    w = min(1.0, max(0.0, (t_out - FROST_LINE[0]) / (FROST_LINE[1] - FROST_LINE[0])))
-    if w <= 0.0:
-        return t_out
-    return t_out + w * (wet_bulb(t_out, rh) - wet_bulb(t_out, RH_RATED))
+    return t_out + wet_bulb(t_out, rh) - wet_bulb(t_out, RH_RATED)
 
 
 def part_load(p: Params, q: float, q_ref: float) -> float:

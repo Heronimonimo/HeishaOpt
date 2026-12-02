@@ -1,7 +1,7 @@
 """Defrost helpers: net heat, the ΔT sensor offset, the defrost state and defrost hours.
 
 During a defrost the cycle runs in reverse and takes heat from the water circuit. The integration
-no longer counts defrosts or prices them in the plan: below the frost line their cost and the latent
+no longer counts defrosts or prices them in the plan: when the coil ices up, their cost and the latent
 heat humid air gives the evaporator cancel (measured over three winters), above it there are hardly
 any. What remains: the net heat (negative while defrosting), the defrost hours, which the COP fit
 and the start-up profile leave out, and the service manual's deice rule.

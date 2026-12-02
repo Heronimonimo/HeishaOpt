@@ -282,7 +282,7 @@ def fit_cop_table(rows: list[dict], table: dict, defrost_hours: set | None = Non
                   min_hours: int = CT_MIN_HOURS) -> dict | None:
     """Low-output gain on the service-manual COP (table_cop), from hours the compressor ran the whole hour
     (no starts in them, which the start-up profile covers; no defrosts, whose reversed run and stops distort
-    heat / electricity; they are not priced separately either: below the frost line their cost and the
+    heat / electricity; they are not priced separately either: below 0 °C on the coil their cost and the
     humidity gain cancel). The table is read at the wet-bulb effective temperature (t_eff) when the hour has a
     humidity. First the heat per Hz (q = hz_c + f·(hz_kw0 + hz_kw1·T_out); a line through zero, hz_c = 0, when
     the hours do not span enough speeds to tell the offset from the slope). Then each hour's output q̂ from its
