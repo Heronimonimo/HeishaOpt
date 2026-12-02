@@ -3,7 +3,13 @@ from __future__ import annotations
 
 import re
 
+from .config import CFG
 from .hp_tables_data import TABLES
+
+# Models that are the same machine with a different maximum compressor frequency per outdoor temperature:
+# per condition their tables are points of one COP curve over the heat output (smallest model first).
+SERIES = (("MDC05J3E5", "MDC07J3E5", "MDC09J3E5"),)
+MERGE_KW = CFG["heat_pump"]["series_merge_kw"]   # series points closer than this in output are averaged
 
 
 def lookup(model: str | None) -> str | None:
@@ -53,3 +59,47 @@ def max_capacity_kw(table: dict, t_out: float, flow_max: float) -> float:
     vals = [capacity_kw(table, t_out, w) for w in table["water"] if w <= flow_max + 1e-9]
     vals = [v for v in vals if v is not None]
     return max(vals) if vals else 0.0
+
+
+def series_of(table: dict) -> list[dict]:
+    """The tables of the machine this table belongs to (smallest model first); just this table for a model
+    without a series."""
+    key = next((k for k, t in TABLES.items() if t is table), None)
+    for group in SERIES:
+        if key in group:
+            return [TABLES[k] for k in group]
+    return [table]
+
+
+def series_points(table: dict, t_out: float, t_water: float) -> list[tuple[float, float]]:
+    """(heat output kW, COP) of the series at this condition, by output; points closer than MERGE_KW are
+    averaged (in the cold a larger model's limit can sit at the smaller one's capacity)."""
+    pts = []
+    for t in series_of(table):
+        c, k = capacity_kw(t, t_out, t_water), cop(t, t_out, t_water)
+        if c and k:
+            pts.append((c, k))
+    pts.sort()
+    out: list[tuple[float, float]] = []
+    for c, k in pts:
+        if out and c - out[-1][0] < MERGE_KW:
+            out[-1] = ((out[-1][0] + c) / 2, (out[-1][1] + k) / 2)
+        else:
+            out.append((c, k))
+    return out
+
+
+def series_cop(table: dict, t_out: float, t_water: float, q: float) -> tuple[float, float] | None:
+    """(COP at heat output q, reference output) from the series: at and below the smallest model's point its
+    COP (the low-output gain is fitted on top, model.table_cop), between the points linear in output, above
+    the largest the largest's COP. None outside the tables."""
+    pts = series_points(table, t_out, t_water)
+    if not pts:
+        return None
+    q_ref = pts[0][0]
+    if q <= q_ref or len(pts) == 1:
+        return pts[0][1], q_ref
+    for (c0, k0), (c1, k1) in zip(pts, pts[1:]):
+        if q <= c1:
+            return k0 + (k1 - k0) * (q - c0) / (c1 - c0), q_ref
+    return pts[-1][1], q_ref

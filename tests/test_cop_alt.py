@@ -15,36 +15,54 @@ CAP = importlib.import_module("wpo.capacity")
 C = importlib.import_module("wpo.coordinator")
 T = HT.TABLES["MDC05J3E5"]
 
-# ---- low-load factor: bonus at low speed, none at and above 45 Hz
-p = M.Params(cop_part=0.12, hz_kw0=0.14, hz_kw1=0.0046)
-assert abs(M.part_load(p, 0.0, 3.0) - 1.12) < 1e-9
-lo, hi = M.part_load(p, 2.5, 3.0), M.part_load(p, 7.0, 3.0)        # ~16 Hz, ~45 Hz
-assert lo > 1.07 and hi == 1.0, (lo, hi)
+# ---- the J monobloc series: 05/07/09 are one machine, per condition three points of one COP curve over the output
+assert [t["name"][:12] for t in HT.series_of(T)] == ["WH-MDC05J3E5", "WH-MDC07J3E5", "WH-MDC09J3E5"]
+assert HT.series_of(HT.TABLES["MDC07J3E5"]) == HT.series_of(T)                 # the same series from any member
+assert HT.series_of(HT.TABLES["UD05JE5"]) == [HT.TABLES["UD05JE5"]]            # no series: just the own table
+pts = HT.series_points(T, 7.0, 35.0)
+assert [round(c, 1) for c, _ in pts] == [5.0, 7.0, 9.0] and pts[0][1] > pts[1][1] > pts[2][1], pts
+assert abs(HT.series_cop(T, 7.0, 35.0, 3.0)[0] - pts[0][1]) < 1e-9 and HT.series_cop(T, 7.0, 35.0, 3.0)[1] == pts[0][0]
+mid = HT.series_cop(T, 7.0, 35.0, 6.0)[0]
+assert abs(mid - (pts[0][1] + pts[1][1]) / 2) < 1e-9                             # linear between the 05 and 07 points
+assert HT.series_cop(T, 7.0, 35.0, 12.0)[0] == pts[-1][1]                        # above the 09: its COP
+assert HT.series_cop(HT.TABLES["MDC09J3E5"], 7.0, 35.0, 6.0) == HT.series_cop(T, 7.0, 35.0, 6.0)   # owner of any variant: same
+cold = HT.series_points(T, -20.0, 35.0)                                          # the 07 limit near the 05 in the cold: merged
+assert all(b[0] - a[0] >= HT.MERGE_KW for a, b in zip(cold, cold[1:])), cold
 
-# ---- the optimiser's COP with cop_from_table: table × factor
+# ---- low-output gain: 1 + a·max(0, 1 − q/q_ref), none at and above the smallest table point
+p = M.Params(cop_part=0.12, hz_kw0=0.14, hz_kw1=0.0046)
+assert abs(M.part_load(p, 0.0, 5.0) - 1.12) < 1e-9 and M.part_load(p, 5.0, 5.0) == 1.0 == M.part_load(p, 8.0, 5.0)
+assert abs(M.part_load(p, 2.5, 5.0) - 1.06) < 1e-9
+c3 = M.table_cop(p, T, 7.0, None, 35.0, 3.0)
+assert abs(c3 - pts[0][1] * (1 + 0.12 * (1 - 3.0 / 5.0))) < 1e-9
+assert M.table_cop(p, T, 7.0, None, 35.0, 7.0) == pts[1][1]                      # above 5 kW: the 07 point, no gain
+
+# ---- the optimiser's COP with cop_from_table: table_cop at the planned output
 s = O.Settings(table=T, cop_from_table=True, flow_max=45)
 f, c, pel = O._heat(p, s, 2.5, 21.0, 3.0)
-assert abs(c - HT.cop(T, 3.0, f) * M.part_load(p, 2.5, 3.0)) < 1e-9 and abs(pel - 2.5 / c) < 1e-9
+assert abs(c - M.table_cop(p, T, 3.0, None, f, 2.5)) < 1e-9 and abs(pel - 2.5 / c) < 1e-9
 
-# ---- fit: synthetic hours made with a known bonus (0.15) and kW per Hz are recovered
+# ---- fit: synthetic hours made with a known gain (0.15) and kW per Hz are recovered; output up to 8 kW
 random.seed(1)
 rows = []
+true = M.Params(cop_part=0.15, hz_kw0=0.10, hz_kw1=0.004, hz_c=0.5)
 for k in range(300):
-    out, flow, q = random.uniform(-3, 10), random.uniform(30, 39), random.uniform(1.5, 6.5)
-    true = M.Params(cop_part=0.15, hz_kw0=0.10, hz_kw1=0.004, hz_c=0.5)
+    out, flow, q = random.uniform(-3, 10), random.uniform(30, 39), random.uniform(1.5, 8.0)
     hz = M.hz_at(true, q, out)
-    cm = HT.cop(T, out, flow) * M.part_load(true, q, out) * random.uniform(0.97, 1.03)
-    rows.append({"ts": k * 3600.0, "q": q, "pel": q / cm, "out": out, "flow": flow, "f": hz, "fmin": max(15.0, hz - 2), "dhw": 0.0})
+    cm = M.table_cop(true, T, out, None, flow, q) * random.uniform(0.97, 1.03)
+    rows.append({"ts": k * 3600.0, "q": q * random.uniform(0.97, 1.03), "pel": q / cm, "out": out, "flow": flow,
+                 "f": hz, "fmin": max(15.0, hz - 2), "dhw": 0.0})
 rows.append({**rows[0], "ts": 1e6, "fmin": 0.0, "pel": 5.0})          # a start-stop hour: left out
 tab = M.fit_cop_table(rows, T)
-print("table fit:", tab)
+print("table fit:", {k: (round(v, 4) if isinstance(v, float) else v) for k, v in tab.items()})
 assert tab["hours"] == 300 and abs(tab["cop_part"] - 0.15) < 0.03 and abs(tab["hz_kw0"] - 0.10) < 0.005
-assert abs(tab["hz_c"] - 0.5) < 0.05 and abs(tab["hz_kw1"] - 0.004) < 0.0005, tab
+assert abs(tab["hz_c"] - 0.5) < 0.08 and abs(tab["hz_kw1"] - 0.004) < 0.0006, tab
+assert tab["series"][0].startswith("WH-MDC05J3E5")
 # hours at nearly one speed cannot tell the offset from the slope: a line through zero
 narrow = [r for r in rows if 24 <= r["f"] <= 30]
 tn = M.fit_cop_table(narrow, T)
 assert tn is not None and tn["hz_c"] == 0.0, tn
-assert abs(tab["electricity_fitted"] - 1.0) < 0.02 < abs(tab["electricity_table"] - 1.0)
+assert abs(tab["electricity_fitted"] - 1.0) < 0.01 < abs(tab["electricity_table"] - 1.0)     # the gain matters below 5 kW
 assert M.fit_cop_table(rows[:10], T) is None
 
 # ---- alternative sensor: judged from reading − real (on ≈ −4.5, off ≈ +1), with hysteresis

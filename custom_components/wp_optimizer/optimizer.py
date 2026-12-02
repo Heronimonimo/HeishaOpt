@@ -15,7 +15,7 @@ import math
 
 from . import hp_tables
 from .config import CFG, setting_default
-from .model import Params, cop, flow_for, hz_at, part_load, qmax, qmin_at, room_step, sun_kw, t_eff
+from .model import Params, cop, flow_for, hz_at, qmax, qmin_at, room_step, sun_kw, table_cop
 
 _P = CFG["plan"]
 GRID_STEP = _P["grid_step"]          # K
@@ -155,13 +155,13 @@ def _is_low(p: Params, s: Settings, st: Step, q: float) -> bool:
 
 
 def _cop_at(p: Params, s: Settings, q: float, flow: float, t_out: float, rh: float | None = None) -> float:
-    """COP for heat q at this flow temperature: the service-manual table at the wet-bulb effective outdoor
-    temperature × the low-speed factor (with a table and COP source `table`), else the fitted model.
-    The plan and the saving per K both use this, so they agree."""
+    """COP for heat q at this flow temperature: the service-manual tables (model.table_cop: the series COP at
+    the wet-bulb effective outdoor temperature × the low-output gain) with COP source `table`, else the fitted
+    model. The plan and the saving per K both use this, so they agree."""
     if s.table and s.cop_from_table:
-        c = hp_tables.cop(s.table, t_eff(t_out, rh), flow)
+        c = table_cop(p, s.table, t_out, rh, flow, q)
         if c:
-            return c * part_load(p, q, t_out)
+            return c
     return cop(p, flow, t_out)
 
 

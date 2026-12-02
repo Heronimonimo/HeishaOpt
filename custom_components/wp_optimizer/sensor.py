@@ -13,7 +13,7 @@ from . import hp_tables
 from .const import FIT_UNITS, FITTED_KEYS, NUM_BY_KEY
 from .defrost import OFFSET_MIN_H
 from .hp_tables_data import TABLES
-from .model import t_eff
+from .model import t_eff, table_cop
 from .entity import WpoListeningEntity
 
 
@@ -189,7 +189,8 @@ def _table_attrs(c) -> dict:
         out.update(t_out=st["t_out"], flow=flow,
                    max_heat_kw=_r(hp_tables.capacity_kw(t, st["t_out"], flow), 2),
                    t_eff=_r(t_eff(st["t_out"], st.get("rh")), 1),
-                   cop_table=_r(hp_tables.cop(t, t_eff(st["t_out"], st.get("rh")), flow), 2))
+                   cop_table=_r(table_cop(c.params(), t, st["t_out"], st.get("rh"), flow, st.get("q_set") or 0.0), 2),
+                   series=[x["name"] for x in hp_tables.series_of(t)])
     return out
 
 

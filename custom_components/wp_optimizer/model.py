@@ -182,14 +182,23 @@ def t_eff(t_out: float, rh: float | None) -> float:
     return t_out + w * (wet_bulb(t_out, rh) - wet_bulb(t_out, RH_RATED))
 
 
-PART_REF_HZ = _HP["part_ref_hz"]           # no low-load bonus at and above this compressor speed
+def part_load(p: Params, q: float, q_ref: float) -> float:
+    """Low-output gain on the table COP: 1 + cop_part · max(0, 1 − q / q_ref), q_ref the output of the series'
+    smallest table point at that condition (about 5 kW for the J monobloc). The tables have no points below
+    it; at lower output the heat pump does better (smaller temperature differences in both heat exchangers).
+    The gain did not depend on the outdoor temperature (tested), so it is one number."""
+    return 1.0 + p.cop_part * max(0.0, 1.0 - q / max(0.1, q_ref))
 
 
-def part_load(p: Params, q: float, t_out: float) -> float:
-    """Factor on the service-manual COP: the tables are rated near full speed; at lower speed the
-    heat pump does better (measured: +7-8 % at 10-30 Hz, none at 40+ Hz). Speed estimated from q."""
-    hz = hz_at(p, q, t_out)
-    return 1.0 + p.cop_part * max(0.0, (PART_REF_HZ - hz) / PART_REF_HZ)
+def table_cop(p: Params, table: dict, t_out: float, rh: float | None, flow: float, q: float) -> float | None:
+    """COP from the service-manual tables for heat q: the series COP (hp_tables.series_cop; above the smallest
+    model's point the larger models' points of the same machine) at the wet-bulb effective outdoor
+    temperature, times the fitted low-output gain. None outside the tables."""
+    sc = hp_tables.series_cop(table, t_eff(t_out, rh), flow, q)
+    if sc is None:
+        return None
+    c, q_ref = sc
+    return c * part_load(p, q, q_ref)
 
 
 def flow_for(p: Params, q: float, t_room: float) -> float:
@@ -512,15 +521,16 @@ COP_PART_MAX = _CT["cop_part_max"]         # the low-speed bonus is clamped to 0
 
 def fit_cop_table(rows: list[dict], table: dict, defrost_hours: set | None = None,
                   min_hours: int = CT_MIN_HOURS) -> dict | None:
-    """Low-load factor on the service-manual COP, from hours the compressor ran the whole hour (no
-    starts in them, which the start-up profile covers; no defrosts, whose reversed run and stops distort heat /
-    electricity; they are not priced separately either: below the frost line their cost and the humidity gain
-    cancel). The table is read at the wet-bulb effective temperature (t_eff) when the hour has a humidity.
-    First the heat per Hz
-    (q = hz_c + f·(hz_kw0 + hz_kw1·T_out); a line through zero, hz_c = 0, when the hours do not
-    span enough speeds to tell the offset from the slope), then the bonus a in COP = table · (1 + a·max(0, (45 − Hz)/45)),
-    weighted by electricity so it is right where the cost is."""
-    pts = []
+    """Low-output gain on the service-manual COP (table_cop), from hours the compressor ran the whole hour
+    (no starts in them, which the start-up profile covers; no defrosts, whose reversed run and stops distort
+    heat / electricity; they are not priced separately either: below the frost line their cost and the
+    humidity gain cancel). The table is read at the wet-bulb effective temperature (t_eff) when the hour has a
+    humidity. First the heat per Hz (q = hz_c + f·(hz_kw0 + hz_kw1·T_out); a line through zero, hz_c = 0, when
+    the hours do not span enough speeds to tell the offset from the slope). Then each hour's output q̂ from its
+    measured Hz on that line, independent of the measured heat (with the measured heat on both sides, its noise
+    pulls the gain to 0), and the gain a in COP = series COP(q̂) · (1 + a·max(0, 1 − q̂/q_ref)), weighted by
+    electricity so it is right where the cost is."""
+    cand = []
     for r in rows:
         if not _ok(r["q"], r["pel"], r["out"], r["flow"], r.get("f"), r.get("fmin")):
             continue
@@ -529,34 +539,39 @@ def fit_cop_table(rows: list[dict], table: dict, defrost_hours: set | None = Non
             continue
         if r.get("heater") or (defrost_hours and int(r["ts"]) // 3600 in defrost_hours):
             continue
-        ct = hp_tables.cop(table, t_eff(r["out"], r.get("rh")), r["flow"])
-        if not ct or not COP_PLAUSIBLE[0] < r["q"] / r["pel"] < COP_PLAUSIBLE[1]:
+        if hp_tables.series_cop(table, t_eff(r["out"], r.get("rh")), r["flow"], r["q"]) is None:
             continue
-        pts.append((r, ct))
-    if len(pts) < min_hours:
+        if not COP_PLAUSIBLE[0] < r["q"] / r["pel"] < COP_PLAUSIBLE[1]:
+            continue
+        cand.append(r)
+    if len(cand) < min_hours:
         return None
-    fs = sorted(r["f"] for r, _ in pts)
+    fs = sorted(r["f"] for r in cand)
     c = k0 = k1 = None
     if fs[int(HZ_SPREAD_PCT[1] * (len(fs) - 1))] - fs[int(HZ_SPREAD_PCT[0] * (len(fs) - 1))] >= HZ_SPREAD_MIN:
-        sol = _solve_normal([[1.0, r["f"], r["f"] * r["out"]] for r, _ in pts], [r["q"] for r, _ in pts])
+        sol = _solve_normal([[1.0, r["f"], r["f"] * r["out"]] for r in cand], [r["q"] for r in cand])
         if sol is not None and HZ_C_RANGE[0] <= sol[0][0] <= HZ_C_RANGE[1] and sol[0][1] > HZ_KW_MIN:
             c, k0, k1 = sol[0]
     if c is None:
-        sol = _solve_normal([[1.0, r["out"]] for r, _ in pts], [r["q"] / r["f"] for r, _ in pts])
+        sol = _solve_normal([[1.0, r["out"]] for r in cand], [r["q"] / r["f"] for r in cand])
         if sol is None or sol[0][0] <= HZ_KW_MIN:
             return None
         c, (k0, k1) = 0.0, sol[0]
-    pp = Params(hz_kw0=k0, hz_kw1=k1, hz_c=c, cop_part=1.0)
-    g = [part_load(pp, r["q"], r["out"]) - 1.0 for r, _ in pts]
-    num = sum(r["pel"] * gi * (r["q"] / r["pel"] / ct - 1.0) for (r, ct), gi in zip(pts, g))
-    den = sum(r["pel"] * gi * gi for (r, _), gi in zip(pts, g))
+    pp = Params(hz_kw0=k0, hz_kw1=k1, hz_c=c, cop_part=0.0)
+    pts = []                                           # (row, series COP at q̂, gain term)
+    for r in cand:
+        qh = heat_at(pp, r["f"], r["out"])
+        ct, q_ref = hp_tables.series_cop(table, t_eff(r["out"], r.get("rh")), r["flow"], qh)
+        pts.append((r, ct, max(0.0, 1.0 - qh / max(0.1, q_ref))))
+    num = sum(r["pel"] * gi * (r["q"] / r["pel"] / ct - 1.0) for r, ct, gi in pts)
+    den = sum(r["pel"] * gi * gi for r, _, gi in pts)
     a = min(COP_PART_MAX, max(0.0, num / den)) if den > 0 else 0.0
-    pp.cop_part = a
-    el = sum(r["pel"] for r, _ in pts)
+    el = sum(r["pel"] for r, _, _ in pts)
     return {"cop_part": a, "hz_kw0": k0, "hz_kw1": k1, "hz_c": c, "hours": len(pts),
-            "with_humidity": sum(1 for r, _ in pts if r.get("rh") is not None),
-            "electricity_table": round(sum(r["q"] / ct for r, ct in pts) / el, 3),
-            "electricity_fitted": round(sum(r["q"] / (ct * part_load(pp, r["q"], r["out"])) for r, ct in pts) / el, 3)}
+            "with_humidity": sum(1 for r, _, _ in pts if r.get("rh") is not None),
+            "series": [t["name"] for t in hp_tables.series_of(table)],
+            "electricity_table": round(sum(r["q"] / ct for r, ct, _ in pts) / el, 3),
+            "electricity_fitted": round(sum(r["q"] / (ct * (1 + a * gi)) for r, ct, gi in pts) / el, 3)}
 
 
 _QM = _FIT["qmin"]

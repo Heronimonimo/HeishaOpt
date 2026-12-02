@@ -41,14 +41,14 @@ wet = [x["cop"] for x in on if x["rh"] == 95]; dry = [x["cop"] for x in on if x[
 if wet and dry:
     print(f"plan COP: humid {max(wet):.2f}, dry {max(dry):.2f}")
 
-# the low-speed fit reads the table at t_eff: data made that way gives the bonus back, whatever the humidity
+# the low-output fit reads the table at t_eff: data made that way gives the gain back, whatever the humidity
 a_true = 0.15
 rows = []
 for h in range(400):
     t_out, rh, f = random.uniform(3, 11), random.uniform(60, 99), random.uniform(18, 50)
     flow = random.uniform(28, 36)
     q = 0.4 + f * (0.09 + 0.004 * t_out)
-    cop = HT.cop(tab, M.t_eff(t_out, rh), flow) * (1 + a_true * max(0.0, (45 - f) / 45))
+    cop = M.table_cop(M.Params(cop_part=a_true), tab, t_out, rh, flow, q)
     rows.append(dict(ts=h * 3600, q=q, pel=q / cop, out=t_out, flow=flow, f=f, fmin=f - 1, dhw=0.0, rh=rh))
 fit = M.fit_cop_table(rows, tab)
 fit_dry = M.fit_cop_table([{**r, "rh": None} for r in rows], tab)
