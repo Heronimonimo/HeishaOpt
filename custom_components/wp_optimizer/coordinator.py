@@ -42,6 +42,7 @@ from .target import (DEEP_KINDS, Decision, EARLY_MAX_S, HOLD_KINDS, MOVE_KINDS, 
                      TargetSettings, decide, early_lead_s, hz_for, planned_target)
 
 _LOGGER = logging.getLogger(__name__)
+FIT_FETCH_DAYS = 400          # hourly statistics fetched for the fit (it uses the last fit_days heating days of them)
 DEFROST_REPLAY_DAYS = 30      # state history (kept ~10 days by the recorder) replayed for defrosts, at most
 OUTLET_WINDOW_S = 60          # the outlet readings of this long count for choosing an aimed target
 OUTLET_KNOWN_S = 30           # ... once they cover at least this long
@@ -886,7 +887,7 @@ class WpoCoordinator:
         """Replay the recorder's state history (up to the fit window, before live recording started)."""
         end_ts = self.defrost.started or _time.time()
         end = dt_util.utc_from_timestamp(end_ts)
-        start = end - timedelta(days=min(DEFROST_REPLAY_DAYS, int(self.settings["fit_days"])))
+        start = end - timedelta(days=DEFROST_REPLAY_DAYS)
         try:
             tl = await fetch_state_timeline(self.hass, self.sources, start, end, self.sources.get(SRC_WEATHER))
             self.defrost_hist = await self.hass.async_add_executor_job(replay, tl, end_ts)
@@ -1150,8 +1151,11 @@ class WpoCoordinator:
                                         irr_slow=st0.irr_slow)
         plan = await hass.async_add_executor_job(optimise, p, s, steps, start, on0)
         ts = self.target_settings()
+        mf = self._min_freq()
         for st in plan.steps:
             st["water_target"] = planned_target(st, qmin_at(p, st["t_out"]), ts)
+            if st.get("mode") == "low" and mf is not None:
+                st["hz"] = round(mf)                    # minimum load is the minimum frequency by definition
         loss = self.settings["frost_cop_loss"]
         self.defrost_advice = plan_defrost(plan.steps, _time.time(), self._last_defrost_end(), self.next_defrost_min,
                                            s.defrost, loss) if s.defrost and loss > 0 else {}
@@ -1174,11 +1178,12 @@ class WpoCoordinator:
             choice, used = self.settings["heat_source"], "heishamon"
             if choice in ("auto", "net"):
                 net_src = {**src, SRC_HEAT: "sensor.wpo_net_heat_power"}
-                net_rows, _ = await fetch_rows(self.hass, net_src, self.settings["fit_days"])
+                net_rows, _ = await fetch_rows(self.hass, net_src, FIT_FETCH_DAYS)
                 enough = sum(1 for r in net_rows if r.get("q") is not None) >= 120
                 if choice == "net" or enough:
                     src, used = net_src, "net"
-            rows, self.fit_missing = await fetch_rows(self.hass, src, self.settings["fit_days"])
+            # far enough back to find the window's heating days (at the start of a season: last spring)
+            rows, self.fit_missing = await fetch_rows(self.hass, src, FIT_FETCH_DAYS)
             rows5 = await fetch_rows_5min(self.hass, src)
             # defrosts: replay recent state history, detect defrost hours in the long-term statistics
             await self.async_learn_defrost_history()
@@ -1189,7 +1194,8 @@ class WpoCoordinator:
             dts = [e["ts"] for e in self.defrost_hist.events + self.defrost.events]
             self.resolve_table()                       # right after a restart no plan has looked it up yet
             table = TABLES.get(self.table_key) if self.table_key else None
-            fit = await self.hass.async_add_executor_job(fit_all, rows, self.params(), rows5, dh, dts, table)
+            fit = await self.hass.async_add_executor_job(fit_all, rows, self.params(), rows5, dh, dts, table,
+                                                         int(self.settings["fit_days"]))
             fit.message += f"; heat measured with {used}"
             if src.get(SRC_OUT_HP) and src.get(SRC_FREQ):
                 cap_rows, _ = await fetch_rows(self.hass, src, 1100)

@@ -216,7 +216,7 @@ class FitResult:
 
 def fit_all(rows: list[dict], defaults: Params, rows5: list[dict] | None = None,
             defrost_hours: set | None = None, defrost_ts: list[float] | None = None,
-            table: dict | None = None) -> FitResult:
+            table: dict | None = None, heat_days: int | None = None) -> FitResult:
     """rows: hourly dicts sorted by ts with keys
     ts, room, out, wind, irr, q (kW heat), pel (kW el), dhw (kW), flow (°C outlet),
     and optionally fmin / fmax (hourly min / max compressor frequency, Hz).
@@ -224,6 +224,7 @@ def fit_all(rows: list[dict], defaults: Params, rows5: list[dict] | None = None,
     res = FitResult()
     msgs = []
     p = Params(**defaults.as_dict())
+    rows = last_heating_days(rows, heat_days)          # one window for the house and the heat pump
 
     _fit_house(rows, p, res, msgs)
     _fit_cop(rows, p, res, msgs, defrost_hours)
@@ -253,6 +254,7 @@ def fit_all(rows: list[dict], defaults: Params, rows5: list[dict] | None = None,
     if qm:
         res.min_freq, res.qmin_hours, res.qmin_points = qm["min_freq"], qm["hours"], qm["points"]
         if "qmin" in qm:
+            qm = _qmin_consistent(qm, p, res.cop_table, msgs)
             res.params.update({k: qm[k] for k in ("qmin", "qmin_out") if k in qm})
             res.stderr.update(qm.get("stderr", {}))
         else:
@@ -287,6 +289,19 @@ def heating_days(rows: list[dict]) -> set[int]:
             d = int(r["ts"]) // 86400
             n[d] = n.get(d, 0) + 1
     return {d for d, h in n.items() if h >= HEAT_DAY_MIN_H}
+
+
+def last_heating_days(rows: list[dict], n: int | None) -> list[dict]:
+    """The rows of the last n heating days (heating_days): one window for every fit. Counted in heating
+    days, not calendar days, so at the start of a season it reaches back to the last heating days of
+    the spring (no summer in between) and mid-season it is the recent weeks. Tested walk-forward with
+    30-180 heating days, at the season start and mid-season: the house the same for 30-120, the heat
+    pump (its low-speed COP bonus changes between seasons) best at 60-90; 180 or a year of heating
+    days predicted this season's electricity 3-7 % high."""
+    if not n:
+        return rows
+    keep = set(sorted(heating_days(rows))[-int(n):])
+    return [r for r in rows if int(r["ts"]) // 86400 in keep]
 
 
 def _fit_house(rows: list[dict], p: Params, res: FitResult, msgs: list[str]) -> None:
@@ -468,6 +483,27 @@ def fit_cop_table(rows: list[dict], table: dict, defrost_hours: set | None = Non
     return {"cop_part": a, "hz_kw0": k0, "hz_kw1": k1, "hz_c": c, "hours": len(pts),
             "electricity_table": round(sum(r["q"] / ct for r, ct in pts) / el, 3),
             "electricity_fitted": round(sum(r["q"] / (ct * part_load(pp, r["q"], r["out"])) for r, ct in pts) / el, 3)}
+
+
+QMIN_TOL_KW = 0.3                    # a fitted Q_min this far from the heat per Hz at the minimum is not believed
+
+
+def _qmin_consistent(qm: dict, p: Params, tab: dict | None, msgs: list[str]) -> dict:
+    """Q_min must agree with the heat per Hz at the minimum frequency: heat = hz_c + f·(hz_kw0 + hz_kw1·T)
+    is a line of the same form (hz_c + f·hz_kw0) + (f·hz_kw1)·T. A fitted Q_min that falls in milder
+    weather, or is more than QMIN_TOL_KW off that line at the hours' mean outdoor temperature, is
+    replaced by it (a year window once gave 2.36 kW at 8.6 °C, 16 Hz, against 2.8-2.95 kW measured)."""
+    if not tab or not qm.get("points"):
+        return qm
+    f = qm["min_freq"]
+    a, b = tab["hz_c"] + f * tab["hz_kw0"], f * tab["hz_kw1"]
+    t_mean = sum(pt[0] for pt in qm["points"]) / len(qm["points"])
+    fitted = qm["qmin"] + qm["qmin_out"] * t_mean
+    if qm["qmin_out"] < 0 or abs(fitted - (a + b * t_mean)) > QMIN_TOL_KW:
+        msgs.append(f"Q_min: fitted {fitted:.2f} kW at {t_mean:.1f} °C (slope {qm['qmin_out']:+.3f}) does not match the "
+                    f"heat per Hz at {f:.0f} Hz ({a + b * t_mean:.2f} kW): that is used")
+        qm = {**qm, "qmin": a, "qmin_out": b, "stderr": {}}
+    return qm
 
 
 def fit_qmin(rows: list[dict], tol_hz: float = 2.0) -> dict | None:

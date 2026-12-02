@@ -99,7 +99,7 @@ NUMBERS: list[Num] = [
     Num("bias_max", "Bias correction limit", 0, 3, 0.1, "kW", 1.0, "mdi:arrow-expand-vertical"),
     Num("bias_window_min", "Bias correction window", 30, 240, 15, "min", 120, "mdi:timer-outline"),
     # fit
-    Num("fit_days", "Fit window (the house fit uses its days with heating)", 7, 730, 1, "d", 365, "mdi:calendar-range"),
+    Num("fit_days", "Fit window: the last ... heating days (house and heat pump)", 14, 365, 1, "d", 60, "mdi:calendar-range"),
     Num("fit_max_rmse", "Max fit error (24 h simulation)", 0.05, 2, 0.05, "K", 0.4, "mdi:check-decagram"),
     # model parameters (written by "Apply fit", editable by hand)
     Num("p_heat_loss", "Model heat loss", 0.01, 1, 0.001, "kW/K", _p.heat_loss, "mdi:home-thermometer"),

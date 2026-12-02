@@ -351,8 +351,8 @@ def baseline(p: Params, s: Settings, steps: list[Step], t0: float) -> float:
 def saving_per_k_day(p: Params, s: Settings, t_out: float, target: float, price: float) -> float:
     """What lowering the room 1 K for a day saves (€), at these conditions."""
     q = p.heat_loss * max(0.0, target - t_out)
-    f = flow_for(p, max(q, p.qmin), target)
+    f = flow_for(p, max(q, qmin_at(p, t_out)), target)
     f = max(s.flow_min, min(s.flow_max, f))
     c = (hp_tables.cop(s.table, t_out, f) if s.table and s.cop_from_table else None)
-    c = c * part_load(p, max(q, p.qmin), t_out) if c else cop(p, f, t_out)
+    c = c * part_load(p, max(q, qmin_at(p, t_out)), t_out) if c else cop(p, f, t_out)
     return p.heat_loss * 24.0 / c * price
