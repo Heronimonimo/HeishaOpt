@@ -132,10 +132,12 @@ def entities_from_hass(hass) -> list[Ent]:
 
 def resolve(hass, options: dict) -> tuple[dict[str, str], dict[str, str]]:
     """Configured sources win; empty ones are filled by discovery. Returns (sources, notes)."""
+    from .const import OPTIONAL_SOURCES, REQUIRED_SOURCES
     found, notes = discover(entities_from_hass(hass))
     merged = dict(found)
+    known = set(REQUIRED_SOURCES + OPTIONAL_SOURCES)
     for k, v in (options or {}).items():
-        if v:
+        if v and k in known:                         # a source removed in a later version is ignored
             merged[k] = v
             notes[k] = f"set by you: {v}"
     return merged, notes

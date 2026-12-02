@@ -6,28 +6,22 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
-### Removed
+### Changed
 
-- `sensor.wpo_next_defrost` (the estimated minutes to the next defrost) and its dashboard tile. It extrapolated the outdoor pipe temperature in a straight line, but the pipe stays flat for about 70 % of an interval and drops almost entirely at the end, so the estimate was off by hours. Its attributes (`frost_model`, `intervals_recorded`) moved to `sensor.wpo_defrost_model`. The defrost advice now takes the ice on the coil from the time since the last defrost.
+- **Humidity in the COP.** The service-manual COP table is now read at an *effective* outdoor temperature: the real one plus the wet-bulb temperature at the actual humidity minus the wet-bulb at the table's rating humidity (85 %). Humid air gives the evaporator latent heat, so above the frost line the heat pump does better in humid than in dry air at the same temperature (on the developer's heat pump the outdoor pipe ran 1.5–2 K warmer in humid air at the same temperature and frequency). Below the frost line (+3 fading to +1 °C) the moisture freezes and the defrosts give the gain back, so there the real temperature is used. No fitted parameter. Walk-forward on two winters and this season it predicted the hour-to-hour electricity 3–6 % better, at the same daily accuracy. The low-speed bonus is fitted against the table at the same effective temperature.
+- **Defrosts are no longer priced in the plan.** Tested on three winters of daily electricity, the COP model without any defrost cost was within ±1.5 % on days with 3 or more defrost hours; adding the defrost cost made those days 10–11 % too expensive, because the humidity gain while running cancels it. Defrost hours stay out of the COP fit and the start-up profile (now from the hourly statistics only).
 
 ### Added
 
-- **Humidity in the defrost model.** The expected number of defrosts is multiplied by a humidity factor fitted from your hourly history (on the developer's heat pump each 10 % more relative humidity about doubles the defrosts at −5…+1 °C). The plan uses the forecast humidity, so on humid frost days it counts more defrosts at high output and prefers lower or drier hours.
-- New optional source **Outdoor relative humidity** (history and now). Found automatically with a KNMI integration; without it the weather entity's humidity is used live, and the factor needs the history to be learned.
-- The Open-Meteo forecast now includes relative humidity; plan steps carry `rh` and `defrosts_h` (expected defrosts per hour at the planned output).
-- `sensor.wpo_defrost_rate`: actual defrosts per hour over the last 3 hours, with expected against actual over 3 h, 24 h and 7 days, the 7-day ratio and the mean absolute error per day.
-- Dashboard: **Humidity** (measured and forecast) and **Defrosts per hour** (actual and expected) charts below the wind chart.
-- The integration's own 5-minute research history now also records outdoor humidity, compressor frequency, outdoor pipe temperature, defrost share and defrost starts (kept 180 days), and each recorded running interval its mean humidity and frequency before the defrost. This gives a whole winter of clean data for improving the defrost model, instead of the recorder's ~10 days. Older rows stay readable.
-- Source discovery prefers an enabled sensor: a disabled KNMI sensor no longer hides an enabled Buienradar one (humidity is looked up at KNMI and Buienradar).
+- New optional source **Outdoor relative humidity** (history and now). Found automatically with a KNMI or Buienradar integration (an enabled sensor is preferred over a disabled one); without it the weather entity's humidity is used live.
+- The Open-Meteo forecast includes relative humidity; plan steps carry `rh`.
+- Dashboard: a **Humidity** chart (measured and forecast) below the wind chart.
+- The integration's own 5-minute research history also records outdoor humidity, compressor frequency, outdoor pipe temperature and defrosts (kept 180 days). Older rows stay readable.
 
-### Changed
+### Removed
 
-- **Defrost model, main (pipe) model:** how fast the outdoor pipe cools towards the defrost line is now one continuous fit of outdoor temperature, heat output and humidity together, instead of a value per 2 °C band and output. Fitted per band without humidity, output seemed to matter strongly (exponent 1.7), but that was mostly humid days needing more heat: with humidity in the same fit it is about 0.2–0.4, and each 10 % more humidity makes about 1.7× as many defrosts. On the developer's 51 recorded intervals it predicted unseen intervals better than the bands. Outside the measured temperature range the edge value is kept.
-- **Defrost model, fallback (hourly table, used until 20 defrosts are recorded):** temperature bands and humidity fitted together on all winters; it no longer scales with output, because the hourly statistics cannot measure that effect (every load reading reacts to the defrost itself). Fitted on three winters, it predicted 8 unseen days within 1.7 defrosts a day (3.5 with the old table).
-
-### Fixed
-
-- No defrosts are expected from +6 °C outdoor on. The hourly history flags some compressor starts as defrosts, which gave rates of 0.1–0.3 per hour at +10…+18 °C, so a mild spring could carry defrost costs that do not exist.
+- The defrost model and everything around it: the expected defrosts and their cost in the plan, the defrost advice (`sensor.wpo_defrost_advice`) and *Steer defrosts* (`switch.wpo_control_defrost`), the defrost recording and replay, `sensor.wpo_defrost_model`, the setting *COP loss per hour since the last defrost* (`number.wpo_frost_cop_loss`), the optional *Separate force-defrost control* source, and the dashboard's defrost tiles, text and defrosts-per-outdoor-temperature bars. *Steer defrosts* forced a defrost by the manual's deice rule at the real outdoor temperature when the alternative sensor lowers the heat pump's reading; on 42 such defrosts the heat pump already defrosted at that line by itself (within 2 minutes), so it never had to act.
+- `sensor.wpo_next_defrost` (the estimated minutes to the next defrost) and its dashboard tile. It extrapolated the outdoor pipe temperature in a straight line, but the pipe stays flat for about 70 % of an interval and drops almost entirely at the end, so the estimate was off by hours.
 
 ## [0.24.7] - 2026-12-02
 

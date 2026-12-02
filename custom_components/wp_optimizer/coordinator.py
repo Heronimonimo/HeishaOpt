@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import asyncio
-from datetime import datetime, time as dtime, timedelta
+from datetime import datetime, time as dtime
 import logging
 import math
 import time as _time
@@ -16,16 +16,13 @@ from homeassistant.util import dt as dt_util
 
 from .capacity import FREQ_STEPS, AltState, ReadingOffset, capacity_kw, fit_capacity, freq_limit, learn_steps
 from .const import (FITTED_KEYS, NUM_BY_KEY, NUMBERS, PERIODS, SELECTS, SRC_ALT, SRC_HEAT, SRC_PRICE, SRC_TARGET_SET,
-                    SRC_DEFROST, SRC_ELEC, SRC_FORCE, SRC_FREQ, SRC_INLET, SRC_MODEL, SRC_OUT_HP, SRC_OUTLET, SRC_PIPE, SRC_PUMP,
+                    SRC_DEFROST, SRC_ELEC, SRC_FREQ, SRC_INLET, SRC_MODEL, SRC_OUT_HP, SRC_OUTLET, SRC_PIPE, SRC_PUMP,
                     SRC_HUMIDITY, SRC_IRR, SRC_OUTDOOR, SRC_ROOM, SRC_VALVE, SRC_WIND,
                     SRC_WEATHER, SWITCHES, TIMES, NO_REPLAN)
 from .control import ControlSettings, Controller, Now, Want
-from .defrost_plan import plan_defrost
-from .defrost import (DefrostLedger, DefrostTracker, DeltaTOffset, combine, rate_per_h as defrost_rate, defrost_hours, fit_defrost, fit_defrost_hourly,
-                      net_heat_kw, replay)
+from .defrost import DeltaTOffset, defrost_hours, net_heat_kw
 from .discovery import resolve
-from .frost import BELOW_MIN, DEFROST_NEAR_K, MIN_HEAT_MIN, IntervalRecorder, fit_frost, line, replay_intervals
-from .history import fetch_rows, fetch_rows_5min, fetch_state_timeline, power_factor, source_kind
+from .history import fetch_rows, fetch_rows_5min, power_factor, source_kind
 from .power import EnergyRate
 from .hp_tables import lookup
 from .hp_tables_data import TABLES
@@ -43,7 +40,6 @@ from .target import (DEEP_KINDS, Decision, EARLY_MAX_S, HOLD_KINDS, MOVE_KINDS, 
 
 _LOGGER = logging.getLogger(__name__)
 FIT_FETCH_DAYS = 400          # hourly statistics fetched for the fit (it uses the last fit_days heating days of them)
-DEFROST_REPLAY_DAYS = 30      # state history (kept ~10 days by the recorder) replayed for defrosts, at most
 OUTLET_WINDOW_S = 60          # the outlet readings of this long count for choosing an aimed target
 OUTLET_KNOWN_S = 30           # ... once they cover at least this long
 CLOCK_SETTLE_MIN = 5         # learn the check clock from steps this long after a start (a defrost's restart included)
@@ -112,16 +108,11 @@ class WpoCoordinator:
         self.hz_corr = HzCorrection()                # measured / modelled heat (drift on top of the fit), for frequency control
         self._hz_key: list | None = None             # the heat-per-Hz model the correction was learned against
         self._target_changed_at = 0.0
-        self._defrost_end: float | None = None
-        self._was_defrost = False
         self.target_now: int | None = None
         self.target_reason = "not computed yet"
         self.target_info: dict = {}
         self.observer = BiasObserver()
         self.room_filter = RoomFilter()               # the room temperature the plan starts from
-        self.defrost_ledger = DefrostLedger()          # expected against actual defrosts per hour
-        self._rh_hourly: dict[int, float] = {}         # hourly humidity from the fit's statistics (for older intervals)
-        self._ledger_ts: float | None = None
         self._outlets: list[tuple[float, float]] = []  # outlet readings of the last minute (frequency control)
         self.capacity: dict | None = None           # learned frequency-limit capacity, set by Apply fit
         self.reading_offset = ReadingOffset()       # heat pump reading − real outdoor, per alternative-sensor state
@@ -130,24 +121,13 @@ class WpoCoordinator:
         self._cap_in_use = False
         self._irr_slow: tuple | None = None          # (ts, 3 h smoothed irradiance at ts)
         self._sources: dict | None = None
-        self.defrost = DefrostTracker()
-        self.defrost_model: dict | None = None
-        self.defrost_hist = DefrostTracker()
-        self.defrost_hourly: dict | None = None
-        self.frost = IntervalRecorder()
-        self.frost_hist = IntervalRecorder()
-        self.frost_model: dict | None = None
-        self.defrost_advice: dict = {}
-        self.defrost_rule: dict = {}                 # the manual's deice rule at the real outdoor temperature, live
         self.controller = Controller()
         self.control_last: list = []                 # commands of the last decision (sent in mode on, else would-send)
         self._was_live = False
-        self._below_since: float | None = None
         self.net_heat: float | None = None
         self.cop_now: float | None = None              # measured: net heat / electricity over 15 min (space heating only)
         self._cop_win: list[tuple[float, float, float]] = []
         self.dt_offset = DeltaTOffset()
-        self._force_call_ts: float | None = None
         self._meters: dict[str, EnergyRate] = {}
         self._unavailable: dict[str, float] = {}
         self._weather_fallback: str | None = None
@@ -202,9 +182,9 @@ class WpoCoordinator:
         if any(k in self._unavailable for k in (SRC_PUMP, SRC_OUTLET, SRC_INLET)) or self.net_heat is None:
             reduced.append("net heat unavailable: HeishaMon heat sensor used")
         if SRC_HEAT in self._unavailable:
-            reduced.append("heat output unavailable: bias correction and defrost costs pause")
+            reduced.append("heat output unavailable: bias correction pauses")
         if SRC_ELEC in self._unavailable:
-            reduced.append("power consumption unavailable: defrost electricity not recorded")
+            reduced.append("power consumption unavailable: measured COP pauses")
         age = self.plan_age_min()
         stale = self.plan_stale()
         if stale:
@@ -299,23 +279,6 @@ class WpoCoordinator:
         if self.plan is None or "room temperature unavailable" in (self.plan_message or ""):
             self.hass.async_create_task(self.async_replan())
 
-    def defrost_now(self) -> bool:
-        """The defrost advice says: now (the deice rule at the real temperature, or the planned moment)."""
-        if (self.defrost_rule or {}).get("defrosting"):
-            return False
-        if (self.defrost_rule or {}).get("due"):
-            return True
-        fa = (self.defrost_advice or {}).get("force_at")
-        return fa is not None and fa <= _time.time() < fa + 900 and self.ice_seen()
-
-    def ice_seen(self) -> bool:
-        """A planned (early) defrost only when the coil shows ice: the outdoor pipe within
-        DEFROST_NEAR_K of the deice line at the real temperature. A steady pipe far above the line
-        means little ice, and a forced defrost there only costs heat."""
-        r = self.defrost_rule or {}
-        pipe, lim = r.get("pipe"), r.get("line_real")
-        return pipe is not None and lim is not None and pipe - lim <= DEFROST_NEAR_K
-
     @callback
     def _control(self, now: float, step: dict | None) -> None:
         """Steer the heat pump (mode on) or record what would be sent (mode shadow)."""
@@ -328,13 +291,12 @@ class WpoCoordinator:
             self.controller = Controller()           # a clean start when going live (or back)
             self._was_live = live
         src, hass, s = self.sources, self.hass, self.settings
-        items = tuple(k for k, key, sw in (("target", SRC_TARGET_SET, "control_target"), ("alt", SRC_ALT, "control_alt"),
-                                           ("defrost", SRC_DEFROST, "control_defrost")) if src.get(key) and s[sw])
+        items = tuple(k for k, key, sw in (("target", SRC_TARGET_SET, "control_target"), ("alt", SRC_ALT, "control_alt"))
+                      if src.get(key) and s[sw])
         cur = Now(target=_float(hass, src.get(SRC_TARGET_SET)),
-                  alt=None if self.alt.state is None else self.alt.state == "on",
-                  defrosting=bool(self._defrost()))
+                  alt=None if self.alt.state is None else self.alt.state == "on")
         want = Want(target=self.target_now if step is not None and self.target_now is not None else None,
-                    alt=(step or {}).get("alt_sensor"), defrost_now=self.defrost_now())
+                    alt=(step or {}).get("alt_sensor"))
         cs = ControlSettings(t_low=s["target_low"], flow_max=s["flow_max"], fallback_target=s["fallback_target"], items=items)
         cmds = self.controller.decide(now, want, cur, cs, dry=not live)
         if cmds:
@@ -344,38 +306,10 @@ class WpoCoordinator:
         for item, value in cmds:
             if item == "target":
                 call = ("number", "set_value", {"entity_id": src[SRC_TARGET_SET], "value": value})
-            elif item == "alt":
-                call = ("switch", "turn_on" if value else "turn_off", {"entity_id": src[SRC_ALT]})
             else:
-                call = ("switch", "turn_on", {"entity_id": src[SRC_DEFROST]})
+                call = ("switch", "turn_on" if value else "turn_off", {"entity_id": src[SRC_ALT]})
             _LOGGER.info("Steering the heat pump: %s %s.%s %s", item, call[0], call[1], call[2])
             hass.async_create_task(hass.services.async_call(call[0], call[1], call[2], blocking=False))
-
-    def _check_deice_rule(self, now: float, running: bool, dfr, pipe: float | None, t_real: float | None) -> None:
-        """The service manual's deice rule, evaluated with the REAL outdoor temperature: after more than
-        35 min of heating, a defrost once the outdoor pipe has been below the line for 3 min. With a
-        lowered (alternative) outdoor reading the heat pump's own rule comes too late; this says when."""
-        lim = line(t_real) if t_real is not None else None
-        if running and not dfr and pipe is not None and lim is not None and pipe < lim:
-            if self._below_since is None:
-                self._below_since = now
-        else:
-            self._below_since = None
-        starts = [x for x in (self._start_ts, self._defrost_end) if x is not None]
-        heating_min = (now - max(starts)) / 60 if running and starts else 0.0
-        below_min = (now - self._below_since) / 60 if self._below_since else 0.0
-        self.defrost_rule = {"pipe": pipe, "line_real": None if lim is None else round(lim, 1), "real_outdoor": t_real,
-                             "below_line_min": round(below_min, 1), "heating_min": round(heating_min, 1),
-                             "due": bool(running and not dfr and heating_min > MIN_HEAT_MIN and below_min >= BELOW_MIN),
-                             "defrosting": bool(dfr)}
-
-    def _last_defrost_end(self) -> float | None:
-        """End of the most recent defrost (live, or from the recorded events), if within 12 h."""
-        if self._defrost_end:
-            return self._defrost_end
-        ends = [e["ts"] + e.get("dur_min", 8.0) * 60 for e in self.defrost_hist.events + self.defrost.events if "ts" in e]
-        last = max(ends, default=None)
-        return last if last and _time.time() - last < 12 * 3600 else None
 
     def freq_steps(self) -> list | None:
         """The compressor's frequency steps: known for the model, else learned by the applied fit."""
@@ -411,8 +345,7 @@ class WpoCoordinator:
                         capacity_learned=self._cap_in_use,
                         alt_above_kw=s["alt_above_kw"] if self._cap_in_use and self.sources.get(SRC_ALT) else None,
                         cop_from_table=s["cop_source"] == "table",
-                        ramp=self.build_ramp(step), lowload=bool(s["lowload"]), minload_margin=s["minload_margin"],
-                        defrost=self.defrost_model)
+                        ramp=self.build_ramp(step), lowload=bool(s["lowload"]), minload_margin=s["minload_margin"])
 
     def target_settings(self) -> TargetSettings:
         s = self.settings
@@ -425,32 +358,6 @@ class WpoCoordinator:
             return float(self.settings["soft_freq"])
         mf = self.fit.min_freq if self.fit else None
         return mf if mf is not None and math.isfinite(mf) else None
-
-    @callback
-    def _on_call_service(self, event) -> None:
-        data = event.data
-        if data.get("service") not in ("turn_on", "toggle", "press"):
-            return
-        ids = (data.get("service_data") or {}).get("entity_id") or []
-        ids = [ids] if isinstance(ids, str) else list(ids)
-        targets = {self.sources.get(SRC_DEFROST), self.sources.get(SRC_FORCE)} - {None}
-        if targets & set(ids):
-            self._force_call_ts = _time.time()
-
-    def _forced(self) -> bool:
-        if self._force_call_ts is not None and _time.time() - self._force_call_ts <= 300:
-            return True
-        if self.sources.get(SRC_FORCE) == self.sources.get(SRC_DEFROST):
-            return False                              # the same switch: its state is the defrost itself
-        st = self.hass.states.get(self.sources.get(SRC_FORCE) or "")
-        if st is None:
-            return False
-        if st.domain == "button":                      # state is the last press time
-            try:
-                return _time.time() - dt_util.parse_datetime(st.state).timestamp() <= 300
-            except (AttributeError, TypeError, ValueError):
-                return False
-        return st.state == "on"
 
     def _defrost_state(self) -> bool | None:
         """True / False, or None when a defrost source is set but its state is unknown."""
@@ -527,30 +434,9 @@ class WpoCoordinator:
         elec = self._kw(SRC_ELEC)
         self.mhist.sample(now, self.net_heat, elec, self.dhw_now)
         self.cop_now = self._cop(now, total, elec)
-        q_live = total if total is not None else heat
         pipe = _float(hass, src.get(SRC_PIPE))
-        t_frost = t_out_now if t_out_now is not None else _float(hass, src.get(SRC_OUTDOOR))   # the defrost rule follows the real temperature
-        rh_live = self._humidity_now()
-        self.frost.sample(now, running, dfr, self.dhw_now, pipe, t_frost, q_live, rh_live, freq if running else None)
         self.mhist.sample_hp(now, (freq or 0.0) if running else 0.0, pipe, bool(dfr))
-        since_def = (now - self._defrost_end) / 60 if self._defrost_end else None
-        self._check_deice_rule(now, running, dfr, pipe, t_frost)
-        if self.defrost.sample(now, dfr, q_live,
-                               elec,
-                               running, t_out_now, self._forced(), self.dhw_now):
-            self._store.async_delay_save(self._stored, 30)
         dfr_now = self._defrost()
-        # expected against actual defrosts (accuracy of the defrost model)
-        if dfr_now and not self._was_defrost:
-            self.defrost_ledger.actual(now)
-        rh_now = rh_live
-        if running and not dfr_now and not self.dhw_now and q_live is not None and q_live > 0.3 \
-                and t_frost is not None and self.defrost_model and self._ledger_ts is not None:
-            self.defrost_ledger.expected(now, defrost_rate(self.defrost_model, t_frost, q_live, rh_now), now - self._ledger_ts)
-        self._ledger_ts = now
-        if self._was_defrost and not dfr_now:
-            self._defrost_end = now
-        self._was_defrost = dfr_now
         if running and not self._was_running:
             self._start_ts = now
         if not running:
@@ -842,7 +728,7 @@ class WpoCoordinator:
     def start(self) -> None:
         self._started = _time.time()
         ids = [self.sources.get(k) for k in (SRC_FREQ, SRC_OUTLET, SRC_HEAT, SRC_DEFROST, SRC_INLET, SRC_PUMP, SRC_ELEC,
-                                             SRC_FORCE, SRC_VALVE, SRC_PIPE, SRC_OUT_HP)]
+                                             SRC_VALVE, SRC_PIPE, SRC_OUT_HP)]
         ids = [i for i in ids if i]
         if ids:
             self._unsubs.append(async_track_state_change_event(self.hass, ids, self.update_target))
@@ -851,7 +737,6 @@ class WpoCoordinator:
         self._unsubs.append(async_track_time_change(self.hass, self._tick, minute=list(range(TICK_MIN - 1, 60, TICK_MIN)),
                                                     second=30))
         self._unsubs.append(async_track_time_change(self.hass, self._on_quarter, minute=[0, 15, 30, 45], second=0))
-        self._unsubs.append(self.hass.bus.async_listen("call_service", self._on_call_service))
         self._unsubs.append(async_call_later(self.hass, 60, self._first))
 
     @callback
@@ -873,40 +758,11 @@ class WpoCoordinator:
         await self.async_replan()
 
     def _stored(self) -> dict:
-        return {**self.defrost.to_dict(), "dt_offset": self.dt_offset.offset, "dt_offset_hours": self.dt_offset.hours,
-                "history": self.defrost_hist.to_dict(), "hourly": self.defrost_hourly,
-                "frost": self.frost.to_dict(), "frost_history": self.frost_hist.to_dict(),
-                "defrost_ledger": self.defrost_ledger.to_dict(),
+        return {"dt_offset": self.dt_offset.offset, "dt_offset_hours": self.dt_offset.hours,
                 "capacity": self.capacity, "reading_offset": self.reading_offset.to_dict(),
                 "bias": {"kw": self.observer.bias_kw, "history": self.observer.history, "ts": _time.time()},
                 "price_end": self._price_end, "hz_corr": round(self.hz_corr.value, 4), "hz_model": self._hz_key, "moves": self.moves.done,
                 "fmodel": self.fmodel.to_dict()}
-
-    def update_defrost_model(self) -> None:
-        """Replayed history + live events (exact) combined with the long hourly history."""
-        events = self.defrost_hist.events + self.defrost.events
-        exposure = dict(self.defrost_hist.exposure)
-        for k, v in self.defrost.exposure.items():
-            exposure[k] = exposure.get(k, 0.0) + v
-        self.defrost_model = combine(fit_defrost(events, exposure), self.defrost_hourly)
-        rh_h = self._rh_hourly
-        self.frost_model = fit_frost(self.frost_hist.intervals + self.frost.intervals,
-                                     rh_at=(lambda ts: rh_h.get(int(ts) // 3600)) if rh_h else None)
-        if self.defrost_model and self.frost_model and self.frost_model["frosting"] >= 5:
-            self.defrost_model = {**self.defrost_model, "pipe": self.frost_model,
-                                  "source": self.defrost_model.get("source", "") + " + pipe frost model (rate)"}
-
-    async def async_learn_defrost_history(self) -> None:
-        """Replay the recorder's state history (up to the fit window, before live recording started)."""
-        end_ts = self.defrost.started or _time.time()
-        end = dt_util.utc_from_timestamp(end_ts)
-        start = end - timedelta(days=DEFROST_REPLAY_DAYS)
-        try:
-            tl = await fetch_state_timeline(self.hass, self.sources, start, end, self.sources.get(SRC_WEATHER))
-            self.defrost_hist = await self.hass.async_add_executor_job(replay, tl, end_ts)
-            self.frost_hist = await self.hass.async_add_executor_job(replay_intervals, tl, end_ts)
-        except Exception as err:  # noqa: BLE001
-            _LOGGER.warning("Replaying defrost history failed: %s", err)
 
     def _record_history(self) -> None:
         """5-minute row for model research (own storage, written at most hourly; flushed on shutdown)."""
@@ -922,12 +778,6 @@ class WpoCoordinator:
         except Exception as err:  # noqa: BLE001 - research data only: start a fresh history
             _LOGGER.warning("Model history could not be loaded: %s", err)
         data = await self._store.async_load() or {}
-        self.defrost = DefrostTracker.from_dict(data)
-        self.defrost_hist = DefrostTracker.from_dict(data.get("history"))
-        self.defrost_hourly = data.get("hourly")
-        self.frost = IntervalRecorder.from_dict(data.get("frost"))
-        self.frost_hist = IntervalRecorder.from_dict(data.get("frost_history"))
-        self.defrost_ledger = DefrostLedger(data.get("defrost_ledger"))
         self.dt_offset.offset = float(data.get("dt_offset", 0.0))
         self.dt_offset.hours = float(data.get("dt_offset_hours", 0.0))
         self.capacity = data.get("capacity")
@@ -948,12 +798,10 @@ class WpoCoordinator:
         if bias and _time.time() - float(bias.get("ts", 0)) < 12 * 3600:   # a restart keeps the correction
             self.observer.bias_kw = float(bias.get("kw", 0.0))
             self.observer.history = [tuple(h) for h in bias.get("history", [])][-48:]
-        self.update_defrost_model()
 
     async def _tick(self, _now=None) -> None:
         self._record_history()
         self.refresh_sources()
-        self.update_defrost_model()
         self._store.async_delay_save(self._stored, 60)
         local = dt_util.now()
         last = max(self.fit_at.timestamp() if self.fit_at else 0.0, self._fit_tried)
@@ -1191,9 +1039,6 @@ class WpoCoordinator:
             st["water_target"] = planned_target(st, qmin_at(p, st["t_out"]), ts)
             if st.get("mode") == "low" and mf is not None:
                 st["hz"] = round(mf)                    # minimum load is the minimum frequency by definition
-        loss = self.settings["frost_cop_loss"]
-        self.defrost_advice = plan_defrost(plan.steps, _time.time(), self._last_defrost_end(), None,
-                                           s.defrost, loss) if s.defrost and loss > 0 else {}
         self._prev_steps = self.plan.steps if self.plan else []
         self.plan, self.plan_at = plan, dt_util.utcnow()
         hours = len(steps) * steps[0].dt_h
@@ -1219,15 +1064,10 @@ class WpoCoordinator:
                     src, used = net_src, "net"
             # far enough back to find the window's heating days (at the start of a season: last spring)
             rows, self.fit_missing = await fetch_rows(self.hass, src, FIT_FETCH_DAYS)
-            self._rh_hourly = {int(r["ts"]) // 3600: r["rh"] for r in rows if r.get("rh") is not None}
             rows5 = await fetch_rows_5min(self.hass, src)
-            # defrosts: replay recent state history, detect defrost hours in the long-term statistics
-            await self.async_learn_defrost_history()
-            self.defrost_hourly = await self.hass.async_add_executor_job(fit_defrost_hourly, rows)
-            self.update_defrost_model()
-            self._store.async_delay_save(self._stored, 10)
-            dh = {int(e["ts"]) // 3600 for e in self.defrost_hist.events + self.defrost.events} | defrost_hours(rows)
-            dts = [e["ts"] for e in self.defrost_hist.events + self.defrost.events]
+            # hours with a defrost (from the long-term statistics): left out of the COP fit and the start-up profile
+            dh = defrost_hours(rows)
+            dts = [h * 3600.0 for h in sorted(dh)]
             self.resolve_table()                       # right after a restart no plan has looked it up yet
             table = TABLES.get(self.table_key) if self.table_key else None
             fit = await self.hass.async_add_executor_job(fit_all, rows, self.params(), rows5, dh, dts, table,

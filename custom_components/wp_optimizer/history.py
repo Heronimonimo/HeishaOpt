@@ -8,11 +8,10 @@ from homeassistant.components.recorder.statistics import statistics_during_perio
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
-from .power import readings_to_power, unit_kind
+from .power import unit_kind
 
-from .const import (SRC_DEFROST, SRC_DHW, SRC_ELEC, SRC_FREQ, SRC_HEAT, SRC_INLET, SRC_IRR, SRC_OUTDOOR,
-                    SRC_FORCE, SRC_HEATER_H, SRC_OUT_HP, SRC_OUTLET, SRC_PIPE, SRC_PUMP, SRC_ROOM, SRC_VALVE,
-                    SRC_WIND, SRC_HUMIDITY)
+from .const import (SRC_DHW, SRC_ELEC, SRC_FREQ, SRC_HEAT, SRC_INLET, SRC_IRR, SRC_OUTDOOR,
+                    SRC_HEATER_H, SRC_OUT_HP, SRC_OUTLET, SRC_ROOM, SRC_WIND, SRC_HUMIDITY)
 
 POWER_SOURCES = {SRC_HEAT, SRC_ELEC, SRC_DHW}
 ROW_KEYS = {SRC_ROOM: "room", SRC_OUTDOOR: "out", SRC_WIND: "wind", SRC_IRR: "irr",
@@ -91,57 +90,3 @@ async def fetch_rows_5min(hass: HomeAssistant, sources: dict) -> list[dict]:
     return rows
 
 
-REPLAY_KEYS = {SRC_PUMP: "pump", SRC_OUTLET: "outlet", SRC_INLET: "inlet", SRC_ELEC: "elec_kw", SRC_FREQ: "freq",
-               SRC_HEAT: "heat_kw", SRC_DEFROST: "defrost", SRC_FORCE: "force", SRC_VALVE: "valve",
-               SRC_PIPE: "pipe", SRC_OUT_HP: "outdoor_hp", SRC_HUMIDITY: "rh"}
-
-
-async def fetch_state_timeline(hass: HomeAssistant, sources: dict, start: datetime, end: datetime,
-                               weather_id: str | None = None) -> list[tuple[float, str, object]]:
-    """Recorded state changes (kept for purge_keep_days, default 10) as a sorted timeline for
-    replaying defrosts. Power is converted to kW; outdoor temperature from the weather entity."""
-    from homeassistant.components.recorder.history import get_significant_states
-
-    ids = {v: k for k, v in sources.items() if v and k in REPLAY_KEYS}
-    if not ids:
-        return []
-    kinds = {eid: source_kind(hass, eid) for eid, k in ids.items() if k in (SRC_ELEC, SRC_HEAT)}
-    factors = {eid: f for eid, (kind, f) in kinds.items() if kind == "power"}
-    meters = {eid: f for eid, (kind, f) in kinds.items() if kind == "energy"}
-    timeline: list[tuple[float, str, object]] = []
-    day = start
-    while day < end:                                   # one day at a time keeps memory bounded
-        nxt = min(end, day + timedelta(days=1))
-        hist = await get_instance(hass).async_add_executor_job(
-            lambda a=day, b=nxt: get_significant_states(hass, a, b, list(ids), None, True, False, False, True))
-        for eid, states in (hist or {}).items():
-            key = REPLAY_KEYS[ids[eid]]
-            f = factors.get(eid)
-            if eid in meters:                          # meter readings → power
-                pts = []
-                for st in states:
-                    try:
-                        pts.append((st.last_updated.timestamp(), float(st.state) * meters[eid]))
-                    except (TypeError, ValueError):
-                        pass
-                timeline += [(t, key, kw) for t, kw in readings_to_power(pts)]
-                continue
-            for st in states:
-                v = st.state
-                if key == "valve":
-                    timeline.append((st.last_updated.timestamp(), key, v))
-                    continue
-                if f is not None:
-                    try:
-                        v = float(v) * f
-                    except (TypeError, ValueError):
-                        v = None
-                timeline.append((st.last_updated.timestamp(), key, v))
-        if weather_id:
-            wh = await get_instance(hass).async_add_executor_job(
-                lambda a=day, b=nxt: get_significant_states(hass, a, b, [weather_id], None, True, False, False, False))
-            for st in (wh or {}).get(weather_id, []):
-                timeline.append((st.last_updated.timestamp(), "t_out", st.attributes.get("temperature")))
-        day = nxt
-    timeline.sort(key=lambda x: x[0])
-    return timeline

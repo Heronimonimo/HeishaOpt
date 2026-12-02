@@ -25,7 +25,6 @@ SRC_FREQ = "compressor_freq"
 SRC_DEFROST = "defrost"
 SRC_INLET = "inlet"
 SRC_PUMP = "pump_flow"
-SRC_FORCE = "force_defrost"
 SRC_VALVE = "three_way_valve"
 SRC_HEATER_H = "heater_hours"
 SRC_PIPE = "outdoor_pipe"
@@ -34,7 +33,7 @@ SRC_ALT = "alt_sensor"
 SRC_TARGET_SET = "water_target_set"
 SRC_HUMIDITY = "humidity"
 REQUIRED_SOURCES = [SRC_ROOM, SRC_OUTDOOR, SRC_WEATHER, SRC_PRICE, SRC_HEAT, SRC_ELEC, SRC_OUTLET]
-OPTIONAL_SOURCES = [SRC_WIND, SRC_IRR, SRC_DHW, SRC_MODEL, SRC_FREQ, SRC_DEFROST, SRC_INLET, SRC_PUMP, SRC_FORCE,
+OPTIONAL_SOURCES = [SRC_WIND, SRC_IRR, SRC_DHW, SRC_MODEL, SRC_FREQ, SRC_DEFROST, SRC_INLET, SRC_PUMP,
                     SRC_VALVE, SRC_HEATER_H, SRC_PIPE, SRC_OUT_HP, SRC_ALT, SRC_TARGET_SET, SRC_HUMIDITY]
 
 
@@ -72,7 +71,6 @@ NUMBERS: list[Num] = [
     Num("flow_max", "Max flow temperature", 25, 60, 0.5, "°C", 40, "mdi:thermometer-water"),
     Num("alt_above_kw", "Alternative outdoor sensor on above", 0, 15, 0.1, "kW", 4.0, "mdi:thermometer-chevron-down"),
     Num("fallback_target", "Fallback water target (mode on, no valid plan)", 20, 55, 1, "°C", 35, "mdi:thermometer-alert"),
-    Num("frost_cop_loss", "COP loss per hour since the last defrost (0 = no defrost advice)", 0, 0.5, 0.01, "1/h", 0.09, "mdi:snowflake-alert"),
     Num("min_on", "Min on time", 0, 120, 5, "min", 30, "mdi:timer-play"),
     Num("min_off", "Min off time", 0, 120, 5, "min", 15, "mdi:timer-stop"),
     Num("start_penalty", "Cost per compressor start", 0, 1, 0.01, "€", 0.05, "mdi:counter"),
@@ -177,6 +175,5 @@ SWITCHES = {  # key: (name, default, icon)
     "control_target": ("Steer the water target (mode on)", True, "mdi:thermometer-water"),
     "use_alt": ("Use the alternative outdoor sensor (wired to the heat pump, see README)", False, "mdi:thermometer-chevron-down"),
     "control_alt": ("Steer the alternative outdoor sensor (mode on)", True, "mdi:thermometer-chevron-down"),
-    "control_defrost": ("Steer defrosts (mode on)", True, "mdi:snowflake-melt"),
     "test_mode": ("Test mode: ignore the plan, send the test water target (mode on)", False, "mdi:test-tube"),
 }

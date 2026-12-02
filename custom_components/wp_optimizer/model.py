@@ -7,7 +7,8 @@ House (1R1C with wind and sun), per hour k:
 I_slow is the irradiance smoothed with a 3 h time constant (SUN_TAU_H): sun warms the room
 quickly, but part of that heat goes into the building mass and comes back later.
 Heat pump COP:
-    COP = k·COP_carnot(T_flow, T_out) + d·defrost_zone(T_out) + m
+    COP = k·COP_carnot(T_flow, T_out) + d·defrost_zone(T_out) + m   (fallback without a service-manual table)
+    with a table: COP = table(t_eff, T_flow) · (1 + a·max(0, (45 − Hz)/45)), t_eff the wet-bulb effective temperature
 Emitters (radiators, underfloor, fancoils), exponent n set (not fitted), U fitted:
     Q = U · (T_flow − T_room)^n
 Capacity: Q_max from the service-manual table (or settings). Q_min, the heat output at the
@@ -19,6 +20,7 @@ start, learned from the 5-minute statistics.
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
+import functools
 import math
 
 
@@ -131,6 +133,43 @@ def heat_at(p: Params, hz: float, t_out: float, corr: float = 1.0) -> float:
 def hz_at(p: Params, q: float, t_out: float, corr: float = 1.0) -> float:
     """Compressor frequency for q kW heat: the inverse of heat_at."""
     return max(0.0, (q / max(0.5, corr) - p.hz_c) / max(0.03, p.hz_kw0 + p.hz_kw1 * t_out))
+
+
+RH_RATED = 85.0                      # % RH of the table's rating points: A7(6) and A2(1) °C dry (wet-bulb)
+FROST_LINE = (1.0, 3.0)              # °C: no humidity effect at and below the first, full from the second
+
+
+def _e_sat(t: float) -> float:
+    """Saturation vapour pressure over water, hPa (Magnus)."""
+    return 6.112 * math.exp(17.62 * t / (243.12 + t))
+
+
+def wet_bulb(t: float, rh: float, p_hpa: float = 1013.25) -> float:
+    """Wet-bulb temperature (°C) from dry-bulb and relative humidity: the psychrometric equation
+    e = e_sat(Tw) − γ·p·(T − Tw), solved by bisection (Stull's closed form is 0.5 K off near 0 °C)."""
+    e = min(100.0, max(1.0, rh)) / 100.0 * _e_sat(t)
+    lo, hi = t - 40.0, t
+    for _ in range(40):
+        tw = (lo + hi) / 2
+        if _e_sat(tw) - 0.00066 * (1 + 0.00115 * tw) * p_hpa * (t - tw) > e:
+            hi = tw
+        else:
+            lo = tw
+    return (lo + hi) / 2
+
+
+@functools.lru_cache(maxsize=4096)
+def t_eff(t_out: float, rh: float | None) -> float:
+    """Outdoor temperature the COP table is read at. A wet evaporator works on the air's enthalpy
+    (wet-bulb), so air more humid than the table's rating behaves as warmer air: the shift is the
+    wet-bulb difference against the rating humidity. Below the frost line the moisture freezes and
+    the defrosts give the gain back (measured), so the shift fades out between 3 and 1 °C."""
+    if rh is None or t_out is None:
+        return t_out
+    w = min(1.0, max(0.0, (t_out - FROST_LINE[0]) / (FROST_LINE[1] - FROST_LINE[0])))
+    if w <= 0.0:
+        return t_out
+    return t_out + w * (wet_bulb(t_out, rh) - wet_bulb(t_out, RH_RATED))
 
 
 PART_REF_HZ = 45.0                   # no low-load bonus at and above this compressor speed
@@ -443,7 +482,9 @@ HZ_C_RANGE = (-1.0, 2.0)             # kW: a fitted offset outside this is not b
 
 def fit_cop_table(rows: list[dict], table: dict, defrost_hours: set | None = None, min_hours: int = 24) -> dict | None:
     """Low-load factor on the service-manual COP, from hours the compressor ran the whole hour (no
-    starts in them; the start-up profile and the defrost model cover those): first the heat per Hz
+    starts in them, which the start-up profile covers; no defrosts: below the frost line their cost and the
+    humidity gain cancel, above it there are hardly any). The table is read at the wet-bulb effective
+    temperature (t_eff) when the hour has a humidity. First the heat per Hz
     (q = hz_c + f·(hz_kw0 + hz_kw1·T_out); a line through zero, hz_c = 0, when the hours do not
     span enough speeds to tell the offset from the slope), then the bonus a in COP = table · (1 + a·max(0, (45 − Hz)/45)),
     weighted by electricity so it is right where the cost is."""
@@ -456,7 +497,7 @@ def fit_cop_table(rows: list[dict], table: dict, defrost_hours: set | None = Non
             continue
         if r.get("heater") or (defrost_hours and int(r["ts"]) // 3600 in defrost_hours):
             continue
-        ct = hp_tables.cop(table, r["out"], r["flow"])
+        ct = hp_tables.cop(table, t_eff(r["out"], r.get("rh")), r["flow"])
         if not ct or not 0.8 < r["q"] / r["pel"] < 10:
             continue
         pts.append((r, ct))
@@ -481,6 +522,7 @@ def fit_cop_table(rows: list[dict], table: dict, defrost_hours: set | None = Non
     pp.cop_part = a
     el = sum(r["pel"] for r, _ in pts)
     return {"cop_part": a, "hz_kw0": k0, "hz_kw1": k1, "hz_c": c, "hours": len(pts),
+            "with_humidity": sum(1 for r, _ in pts if r.get("rh") is not None),
             "electricity_table": round(sum(r["q"] / ct for r, ct in pts) / el, 3),
             "electricity_fitted": round(sum(r["q"] / (ct * part_load(pp, r["q"], r["out"])) for r, ct in pts) / el, 3)}
 
@@ -537,7 +579,8 @@ def fit_start_profile(rows5: list[dict], bins: int = 9, steady=(9, 12),
                       defrost_ts: list[float] | None = None) -> tuple[list, int]:
     """Median heat / electricity per 5 min after a compressor start, relative to the steady
     value 45–60 min after the start. Only starts after a full 5 min off, followed by an hour
-    of uninterrupted running without DHW."""
+    of uninterrupted running without DHW. defrost_ts: starts of hours with a defrost; a start in
+    such an hour or up to 30 min after it is a restart after a defrost, not a normal start."""
     n_need = steady[1]
     heat, elec = [[] for _ in range(bins)], [[] for _ in range(bins)]
     n = 0
@@ -551,7 +594,7 @@ def fit_start_profile(rows5: list[dict], bins: int = 9, steady=(9, 12),
             continue
         if any(_ok(r.get("dhw")) and r["dhw"] > 0.05 for r in win):
             continue
-        if defrost_ts and any(0 <= win[0]["ts"] - d <= 1800 for d in defrost_ts):
+        if defrost_ts and any(0 <= win[0]["ts"] - d <= 3600 + 1800 for d in defrost_ts):
             continue                                 # restart after a defrost, not a normal start
         qs = sum(r["q"] for r in win[steady[0]:steady[1]]) / (steady[1] - steady[0])
         ps = sum(r["pel"] for r in win[steady[0]:steady[1]]) / (steady[1] - steady[0])

@@ -14,8 +14,7 @@ from dataclasses import dataclass, field
 import math
 
 from . import hp_tables
-from .defrost import rate_per_h
-from .model import Params, cop, flow_for, hz_at, part_load, qmax, qmin_at, room_step, sun_kw
+from .model import Params, cop, flow_for, hz_at, part_load, qmax, qmin_at, room_step, sun_kw, t_eff
 
 GRID_STEP = 0.05     # K
 TIE_BREAK = 1e-4     # €/kWh heat, makes equal-cost plans unique (prefers less heat)
@@ -60,7 +59,6 @@ class Settings:
     ramp: list | None = None         # [(heat fraction, electricity fraction)] per step after a start
     lowload: bool = True             # low-load mode: Q_min at minimum frequency (soft-start target)
     minload_margin: float = 0.2      # kW above Q_min still counted as minimum load (block averages land there)
-    defrost: dict | None = None      # learned defrost model (defrost.fit_defrost), or None
 
 
 @dataclass
@@ -80,7 +78,7 @@ class Step:
     qmax: float | None = None        # learned max output allowed in this step (with the alternative sensor if any)
     qmax_off: float | None = None    # learned max output without the alternative sensor
     price_est: bool = False          # price from a forecast, not yet published
-    rh: float | None = None          # outdoor relative humidity (%), None: not known (defrost rate without it)
+    rh: float | None = None          # outdoor relative humidity (%), None: not known (COP at the dry temperature)
 
 
 @dataclass
@@ -149,8 +147,9 @@ def _is_low(p: Params, s: Settings, st: Step, q: float) -> bool:
     return s.lowload and q > 0 and len(a) > 1 and q <= a[1] + s.minload_margin + 1e-9
 
 
-def _heat(p: Params, s: Settings, q: float, t: float, t_out: float):
-    """(flow, cop, p_el) for heat q at room t, or None if the emitters cannot deliver it."""
+def _heat(p: Params, s: Settings, q: float, t: float, t_out: float, rh: float | None = None):
+    """(flow, cop, p_el) for heat q at room t, or None if the emitters cannot deliver it. The table
+    COP is read at the wet-bulb effective outdoor temperature (model.t_eff); capacity at the real one."""
     if q <= 0:
         return t, 0.0, 0.0
     f = flow_for(p, q, t)
@@ -164,7 +163,7 @@ def _heat(p: Params, s: Settings, q: float, t: float, t_out: float):
             if cap is None or q > cap + 1e-6:          # beyond the table capacity at this flow
                 return None
         if s.cop_from_table:
-            c = hp_tables.cop(s.table, t_out, f)
+            c = hp_tables.cop(s.table, t_eff(t_out, rh), f)
             c = c * part_load(p, q, t_out) if c else None
     if c is None:
         c = cop(p, f, t_out)
@@ -223,16 +222,11 @@ def optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool) ->
 
     def stage_point(st: Step, q: float, r: int, t: float):
         """(stage cost without start penalty, next temperature, delivered heat, (flow, cop, pel_eff))."""
-        h = _heat(p, s, q, t, st.t_out)
+        h = _heat(p, s, q, t, st.t_out, st.rh)
         if h is None:
             return None
         hf, ef = factors(r) if q > 0 else (1.0, 1.0)
         qe, pe = q * hf, h[2] * ef
-        if s.defrost and q > 0:                        # expected defrosts in this step at this load
-            n = rate_per_h(s.defrost, st.t_out, q, st.rh) * st.dt_h
-            lost = min(1.0, n * s.defrost["dur_min"] / 60 / st.dt_h)
-            qe = qe * (1 - lost) + n * (s.defrost["heat_kwh"] - s.defrost.get("recovery_kwh", 0.0)) / st.dt_h
-            pe = pe * (1 - lost) + n * s.defrost["el_kwh"] / st.dt_h
         t2 = room_step(p, t, qe, st.t_out, st.wind, st.irr, st.dt_h, st.irr_slow)
         return st.price * pe * st.dt_h + _comfort(s, st, t2, qe), t2, qe, (h[0], h[1], pe)
 
@@ -318,7 +312,6 @@ def optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool) ->
             "p_el": round(pel, 3), "price": round(st.price, 4), "price_est": st.price_est, "cost": round(el, 4), "t_out": round(st.t_out, 1), "irr": round(st.irr), "wind": round(st.wind, 1),
             "hz": round(hz_at(p, q, st.t_out)) if q > 0 else 0,
             "rh": None if st.rh is None else round(st.rh),
-            "defrosts_h": round(rate_per_h(s.defrost, st.t_out, q, st.rh), 2) if s.defrost and q > 0 else 0.0,
             "alt_sensor": alt_needed(s, st, q),
             "q_max": round(qmax_step(p, s, st), 2), "q_max_off": None if st.qmax_off is None else round(st.qmax_off, 2),
         })
@@ -342,10 +335,10 @@ def baseline(p: Params, s: Settings, steps: list[Step], t0: float) -> float:
         qmn = qmin_at(p, st.t_out)
         if 0 < q < qmn:
             q = qmn if t < st.target else 0.0
-        r = _heat(p, s, q, t, st.t_out)
+        r = _heat(p, s, q, t, st.t_out, st.rh)
         while r is None and q > 0:                     # emitters limit: back off
             q = max(0.0, q - 0.25)
-            r = _heat(p, s, q, t, st.t_out)
+            r = _heat(p, s, q, t, st.t_out, st.rh)
         cost += st.price * r[2] * st.dt_h
         t = room_step(p, t, q, st.t_out, st.wind, st.irr, st.dt_h, st.irr_slow)
     return cost

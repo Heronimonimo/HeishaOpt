@@ -470,74 +470,6 @@ views:
               columns: full
             header:
               show: true
-              title: Defrosts per hour
-              show_states: false
-            graph_span: 54h
-            span:
-              start: hour
-              offset: "-6h"
-            now:
-              show: true
-              label: now
-            apex_config:
-              chart:
-                height: 120
-                events:
-                  mounted: EVAL:function nowLabel(ctx){var g=ctx.el.querySelector('.apexcharts-xaxis-annotations');if(!g)return;var line=g.querySelector('line');var t=g.querySelector('text.apexcharts-xaxis-annotation-label');if(!line||!t)return;var x=parseFloat(line.getAttribute('x1'));t.removeAttribute('transform');t.setAttribute('x',x+6);t.setAttribute('y',-6);t.setAttribute('text-anchor','start');var r=t.previousElementSibling;if(r&&r.tagName.toLowerCase()==='rect'){var b=t.getBBox();r.removeAttribute('transform');r.setAttribute('x',b.x-3);r.setAttribute('y',b.y-1);r.setAttribute('width',b.width+6);r.setAttribute('height',b.height+2);}}
-                  updated: EVAL:function nowLabel(ctx){var g=ctx.el.querySelector('.apexcharts-xaxis-annotations');if(!g)return;var line=g.querySelector('line');var t=g.querySelector('text.apexcharts-xaxis-annotation-label');if(!line||!t)return;var x=parseFloat(line.getAttribute('x1'));t.removeAttribute('transform');t.setAttribute('x',x+6);t.setAttribute('y',-6);t.setAttribute('text-anchor','start');var r=t.previousElementSibling;if(r&&r.tagName.toLowerCase()==='rect'){var b=t.getBBox();r.removeAttribute('transform');r.setAttribute('x',b.x-3);r.setAttribute('y',b.y-1);r.setAttribute('width',b.width+6);r.setAttribute('height',b.height+2);}}
-              legend:
-                show: false
-                position: top
-                horizontalAlign: left
-              stroke:
-                lineCap: round
-              grid:
-                strokeDashArray: 0
-                borderColor: rgba(128,128,128,0.18)
-                padding:
-                  top: 14
-              xaxis:
-                labels:
-                  datetimeFormatter:
-                    hour: HH:mm
-              tooltip:
-                x:
-                  format: ddd HH:mm
-            yaxis:
-              - min: 0
-                max: "~1"
-                decimals: 1
-                apex_config:
-                  tickAmount: 4
-            series:
-              - entity: sensor.wpo_defrost_rate
-                name: Defrosts (actual, last 3 h)
-                color: "#8d8c86"
-                stroke_width: 2
-                group_by:
-                  func: avg
-                  duration: 15min
-                show:
-                  in_header: false
-                  legend_value: false
-                unit: /h
-                extend_to: now
-              - entity: sensor.wpo_plan_heat
-                name: Defrosts (expected)
-                unit: /h
-                curve: stepline
-                color: "#2a78d6"
-                stroke_width: 2
-                data_generator: |
-                  return (entity.attributes.plan || []).filter(p => p.defrosts_h != null).map(p => [new Date(p.start).getTime(), p.defrosts_h]);
-                show:
-                  in_header: false
-                  legend_value: false
-          - type: custom:apexcharts-card
-            grid_options:
-              columns: full
-            header:
-              show: true
               title: Heat (kW)
               show_states: false
             graph_span: 54h
@@ -1133,14 +1065,6 @@ views:
               - state
               - reason
           - type: tile
-            entity: sensor.wpo_defrost_advice
-            name: Defrost
-            grid_options:
-              columns: 12
-            state_content:
-              - state
-              - reason
-          - type: tile
             entity: sensor.wpo_cop_now
             name: Efficiency now (COP)
             grid_options:
@@ -1305,7 +1229,7 @@ views:
             title: What it sent
             content: |
               {% set st = states('sensor.wpo_steering') %}
-              {% set names = {'target': 'Water temperature', 'alt': 'Alternative outdoor sensor', 'defrost': 'Defrost'} %}
+              {% set names = {'target': 'Water temperature', 'alt': 'Alternative outdoor sensor'} %}
               {% if st == 'off' %}The optimiser is **off**: it does not plan or send anything.
               {% elif st == 'shadow' %}**Shadow mode:** nothing is sent to the heat pump. The list shows what *would* be sent.
               {% elif st == 'paused' %}**Paused:** someone else changed a value, so the optimiser waits.
@@ -1364,8 +1288,6 @@ views:
                 name: Water temperature
               - entity: select.wpo_control_by
                 name: Control by
-              - entity: switch.wpo_control_defrost
-                name: Defrosts
               - entity: switch.wpo_use_alt
                 name: Use the alternative outdoor sensor
               - entity: switch.wpo_control_alt
@@ -1415,8 +1337,6 @@ views:
                 name: Water target without a plan
               - entity: number.wpo_alt_above_kw
                 name: Alternative sensor on above
-              - entity: number.wpo_frost_cop_loss
-                name: Efficiency loss from frost (0 = no defrost advice)
               - entity: number.wpo_min_on
                 name: Run at least
               - entity: number.wpo_min_off
@@ -1481,13 +1401,7 @@ views:
             entity: sensor.wpo_model_bias
             name: Live correction
             grid_options:
-              columns: 6
-          - type: tile
-            entity: sensor.wpo_defrost_model
-            name: Defrost model
-            grid_options:
-              columns: 6
-            state_content: state
+              columns: 12
           - type: markdown
             content: |
               {% macro v(k) %}{% set a = states('number.wpo_p_' ~ k) %}{% set b = states('sensor.wpo_fit_' ~ k) %}{{ a if is_number(a) else (b if is_number(b) else '') }}{% endmacro %}
@@ -1505,10 +1419,6 @@ views:
               {% endif %}
               {% else %}
               The learned house values are hidden by default. Enable the *Model …* number entities of this integration to see them here.
-              {% endif %}
-              {% set m = state_attr('sensor.wpo_defrost_model', 'model') %}
-              {% if m %}❄️ **Defrosts:** learned from {{ m.events }} defrosts; each takes about {{ m.dur_min }} min, {{ m.heat_kwh | abs }} kWh heat from the radiators and {{ m.el_kwh }} kWh electricity.
-              {% else %}❄️ **Defrosts:** not enough recorded yet ({{ state_attr('sensor.wpo_defrost_model', 'events_recorded') }} of 6).
               {% endif %}
               {% set a = states.sensor.wpo_fit_status.attributes if states.sensor.wpo_fit_status else {} %}
               {% if a.get('start_profile') %}🚀 **After a start** (share of full heat): {% for p in a.start_profile %}{{ p.minute }}′ {{ (p.heat * 100) | round(0) | int }} %{{ ' · ' if not loop.last }}{% endfor %}
@@ -1570,7 +1480,7 @@ views:
               columns: full
             header:
               show: true
-              title: "By outdoor temperature: efficiency (COP, hours without defrost) and defrosts"
+              title: "By outdoor temperature: efficiency (COP, hours without defrost)"
               show_states: false
             graph_span: 42h
             span:
@@ -1597,24 +1507,7 @@ views:
                   title:
                     text: COP
                   tickAmount: 4
-              - id: defrost
-                opposite: true
-                min: 0
-                decimals: 1
-                apex_config:
-                  title:
-                    text: defrosts per hour
-                  tickAmount: 4
             series:
-              - entity: sensor.wpo_defrost_model
-                name: Defrosts per running hour
-                yaxis_id: defrost
-                type: column
-                color: "#90caf9"
-                data_generator: |
-                  const m = entity.attributes.model || {};
-                  const t0 = start.getTime();
-                  return Object.entries(m.rates || {}).map(([b, r]) => [t0 + (2 * Number(b) + 21) * 3600000, r]).sort((a, b) => a[0] - b[0]);
               - entity: sensor.wpo_fit_status
                 name: COP measured
                 yaxis_id: cop

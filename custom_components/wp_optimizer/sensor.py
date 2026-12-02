@@ -12,6 +12,7 @@ from homeassistant.const import EntityCategory
 from . import hp_tables
 from .const import FIT_UNITS, FITTED_KEYS, NUM_BY_KEY
 from .hp_tables_data import TABLES
+from .model import t_eff
 from .entity import WpoListeningEntity
 
 
@@ -47,10 +48,6 @@ class WpoSensor(WpoListeningEntity, SensorEntity):
 class WpoBigSensor(WpoSensor):
     """Sensor whose large list attributes are kept out of the recorder (16 KB limit)."""
     _unrecorded_attributes = frozenset({"plan", "validation", "cop_points", "qmin_points"})
-
-
-class WpoDefrostSensor(WpoSensor):
-    _unrecorded_attributes = frozenset({"last_events", "running_hours_per_bin", "model", "hourly_history"})
 
 
 def _now_step(c) -> dict | None:
@@ -118,7 +115,7 @@ def _control_state(c):
         return "off"
     if mode != "on":
         return "shadow"
-    return "paused" if any(c.controller.is_paused(_time.time(), i) for i in ("target", "alt", "defrost")) else "on"
+    return "paused" if any(c.controller.is_paused(_time.time(), i) for i in ("target", "alt")) else "on"
 
 
 def _control_attrs(c) -> dict:
@@ -126,37 +123,8 @@ def _control_attrs(c) -> dict:
     return {"log": [{**e, "ts": _iso(e["ts"])} for e in list(ctl.log)[:20]],
             "paused_until": {k: _iso(v) for k, v in ctl.paused.items()},
             "last_commands": [{**e, "ts": _iso(e["ts"])} for e in c.control_last],
-            "items": {k: c.settings.get(f"control_{k}") for k in ("target", "alt", "defrost")},
+            "items": {k: c.settings.get(f"control_{k}") for k in ("target", "alt")},
             "note": "mode shadow: the log shows what would be sent (dry run); mode on: what was sent"}
-
-
-def _defrost_now(c):
-    a, rule = c.defrost_advice or {}, c.defrost_rule or {}
-    if rule.get("defrosting"):
-        return "defrosting"
-    if rule.get("due"):
-        return "now"                                   # the manual's rule at the real temperature: the latest moment
-    if not a:
-        return "off" if c.settings.get("frost_cop_loss", 0) <= 0 else "not needed"
-    fa = a.get("force_at")
-    if fa is None:
-        return "not needed"
-    if fa <= _time.time() < fa + 900:
-        return "now" if c.ice_seen() else "planned (waiting for ice)"
-    return "planned"
-
-
-def _defrost_attrs(c) -> dict:
-    a = c.defrost_advice or {}
-    rule = c.defrost_rule or {}
-    reason = ("defrost running" if rule.get("defrosting") else
-              "deice rule met at the real outdoor temperature (latest moment)" if rule.get("due") else
-              "cheapest moment before the natural defrost" if a.get("force_at") else "not needed before the natural defrost")
-    return {"reason": reason, "rule": rule,
-            "force_at": _iso(a["force_at"]) if a.get("force_at") else None, "saving_eur": a.get("saving_eur"),
-            "natural_at": _iso(a["natural_at"]) if a.get("natural_at") else None,
-            "hours_since_defrost": a.get("age_h"), "ice_seen": c.ice_seen(), "cop_loss_per_h": c.settings.get("frost_cop_loss"),
-            "how": "turn the heat pump's Defrost routine on when the state is 'now' (once)"}
 
 
 def _alt_now(c):
@@ -201,17 +169,9 @@ def _table_attrs(c) -> dict:
         flow = st.get("flow") or c.settings["flow_min"]
         out.update(t_out=st["t_out"], flow=flow,
                    max_heat_kw=_r(hp_tables.capacity_kw(t, st["t_out"], flow), 2),
-                   cop_table=_r(hp_tables.cop(t, st["t_out"], flow), 2))
+                   t_eff=_r(t_eff(st["t_out"], st.get("rh")), 1),
+                   cop_table=_r(hp_tables.cop(t, t_eff(st["t_out"], st.get("rh")), flow), 2))
     return out
-
-
-def _defrost_rate_attrs(c) -> dict:
-    from .defrost import humidity_factor
-    m = c.defrost_model or {}
-    rh = c._humidity_now()
-    return {**c.defrost_ledger.stats(_time.time()), "humidity_now": rh,
-            "humidity_factor_now": round(humidity_factor(m, rh), 2),
-            "rh_beta": m.get("rh_beta"), "rh_ref": m.get("rh_ref"), "model_source": m.get("source")}
 
 
 def _comfort_attrs(c) -> dict:
@@ -257,17 +217,6 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
                              "offset_learned_hours": round(c.dt_offset.hours, 1),
                              "offset_applied": c.dt_offset.hours >= 0.5}),
         WpoSensor(c, "cop_now", "COP now (measured)", lambda c: c.cop_now, None, "mdi:speedometer"),
-        WpoDefrostSensor(c, "defrost_model", "Defrost model",
-                  lambda c: (c.defrost_model or {}).get("source", "not enough data"), None,
-                  "mdi:snowflake-melt", lambda c: {"model": c.defrost_model, "events_recorded": len(c.defrost.events),
-                                                     "frost_model": c.frost_model,
-                                                     "intervals_recorded": len(c.frost.intervals) + len(c.frost_hist.intervals),
-                                                   "events_from_history": len(c.defrost_hist.events),
-                                                   "forced_recorded": sum(1 for e in c.defrost_hist.events + c.defrost.events
-                                                                          if e.get("forced")),
-                                                   "hourly_history": c.defrost_hourly,
-                                                   "running_hours_per_bin": {k: round(v, 1) for k, v in c.defrost.exposure.items()},
-                                                   "last_events": c.defrost.events[-10:]}, state_class=None),
         WpoSensor(c, "health", "Sensor health", lambda c: c.health()[0], None, "mdi:heart-pulse",
                   lambda c: c.health()[1], state_class=None),
         WpoSensor(c, "plan_cost", "Plan cost per day", lambda c: _r(c.plan.cost * _per_day(c.plan)), "€", "mdi:cash",
@@ -281,12 +230,7 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
                   state_class=None),
         WpoSensor(c, "comfort_target", "Comfort minimum now", lambda c: _now_step(c)["target"], "°C",
                   "mdi:thermometer", _comfort_attrs),
-        WpoSensor(c, "defrost_rate", "Defrosts per hour (last 3 h)",
-                  lambda c: c.defrost_ledger.stats(_time.time())["actual_per_h_3h"], "1/h", "mdi:snowflake-melt",
-                  _defrost_rate_attrs),
         WpoSensor(c, "steering", "Steering", _control_state, None, "mdi:steering", _control_attrs, state_class=None),
-        WpoSensor(c, "defrost_advice", "Defrost (advice)", _defrost_now, None, "mdi:snowflake-melt", _defrost_attrs,
-                  state_class=None),
         WpoSensor(c, "alt_sensor", "Alternative outdoor sensor (advice)", _alt_now, None, "mdi:thermometer-chevron-down",
                   _alt_attrs, state_class=None),
         WpoSensor(c, "capacity_table", "Capacity table", lambda c: c.table_key or "none", None, "mdi:table",

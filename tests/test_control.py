@@ -56,15 +56,8 @@ assert c.decide(300, C.Want(alt=False), C.Now(alt=True), CS, dry=False) == []
 assert c.decide(1000, C.Want(alt=False), C.Now(alt=True), CS, dry=False) == [("alt", False)]
 assert c.decide(1000, C.Want(alt=None), C.Now(alt=True), CS, dry=False) == []            # no advice: leave it
 
-# ---- defrost: only on "now", not while defrosting, at most one per 45 min
-c = C.Controller()
-assert c.decide(0, C.Want(defrost_now=True), C.Now(defrosting=True), CS, dry=False) == []
-assert c.decide(10, C.Want(defrost_now=True), C.Now(), CS, dry=False) == [("defrost", True)]
-assert c.decide(600, C.Want(defrost_now=True), C.Now(), CS, dry=False) == []
-assert c.decide(2800, C.Want(defrost_now=True), C.Now(), CS, dry=False) == [("defrost", True)]
-
 # ---- items switched off are left alone
 c = C.Controller()
 only_target = C.ControlSettings(items=("target",))
-assert c.decide(0, C.Want(target=20.0, alt=True, defrost_now=True), C.Now(target=34.0, alt=False), only_target, dry=False) == [("target", 20.0)]
+assert c.decide(0, C.Want(target=20.0, alt=True), C.Now(target=34.0, alt=False), only_target, dry=False) == [("target", 20.0)]
 print("control tests ok")
