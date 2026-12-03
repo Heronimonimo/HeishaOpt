@@ -130,6 +130,9 @@ assert CAP.alt_need(K, 40.0, 3.8, -1.2) is True                  # reading 3.8: 
 assert CAP.alt_need(K, 40.0, 2.0, -3.0) is False                 # well inside the 47 Hz step
 assert CAP.alt_need(K, 34.5, 8.0, 3.0) is True                   # within 1 Hz of the limit
 assert CAP.alt_need(K, 0.0, 8.0, 3.0) is False and CAP.alt_need(K, 40.0, None, 3.0) is None
+# the plan counts on a step only half a degree inside it (MDC05: 47 Hz up to a reading of 4)
+assert CAP.plan_limit(K, 3.4) == 47.0 and CAP.plan_limit(K, 4.2) == 35.0 and CAP.plan_limit(K, 4.6) == 35.0
+assert CAP.freq_limit(K, 4.2) == 47.0                               # the reading itself would still give 47 Hz
 d = CAP.AltDecider()
 need = lambda *ts: [(t, t in ts) for t in range(0, 3600 * 2, 900)]
 assert d.decide(0, False, need(1800)) is False                    # needed in 30 min: not yet

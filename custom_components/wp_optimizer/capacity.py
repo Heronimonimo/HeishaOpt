@@ -212,7 +212,14 @@ class AltState:
         return self.state
 
 
+PLAN_MARGIN_K = _C["plan_margin_k"]
 ALT_MARGIN_K = _C["alt_margin_k"]
+
+
+def plan_limit(steps: list | None, reading: float | None) -> float | None:
+    """The frequency limit the plan counts on at an expected reading: judged PLAN_MARGIN_K warmer, so a step is
+    only counted on half a degree inside it (the reading is whole degrees; near a step the forecast decides)."""
+    return freq_limit(steps, None if reading is None else reading + PLAN_MARGIN_K)
 ALT_HZ_MARGIN = _C["alt_hz_margin"]
 ALT_LEAD_S = _C["alt_lead_s"]
 ALT_HOLD_S = _C["alt_hold_s"]

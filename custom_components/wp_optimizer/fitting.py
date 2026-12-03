@@ -9,7 +9,7 @@ import time as _time
 from homeassistant.core import callback
 from homeassistant.util import dt as dt_util
 
-from .capacity import FREQ_STEPS, capacity_kw, fit_capacity, freq_limit, learn_steps
+from .capacity import FREQ_STEPS, capacity_kw, fit_capacity, learn_steps, plan_limit
 from .config import CFG
 from .const import FITTED_KEYS, NUM_BY_KEY, SRC_ALT, SRC_FREQ, SRC_HEAT, SRC_MODEL, SRC_OUT_HP
 from .defrost import defrost_hours
@@ -189,10 +189,10 @@ class FittingMixin:
         has_alt = bool(self.sources.get(SRC_ALT))
         p = self.params()
         for st in steps:                           # the reading expected per step: off the air at the unit, on the sensor
-            q_off = capacity_kw(cap, freq_limit(fs, st.t_out + local_air(p, st.irr, st.wind)), st.t_out)
+            q_off = capacity_kw(cap, plan_limit(fs, st.t_out + local_air(p, st.irr, st.wind)), st.t_out)
             if q_off is None:
                 continue
-            q_on = (capacity_kw(cap, freq_limit(fs, st.t_out + local_air(p, st.irr, st.wind, True)), st.t_out)
+            q_on = (capacity_kw(cap, plan_limit(fs, st.t_out + local_air(p, st.irr, st.wind, True)), st.t_out)
                     if has_alt else None)
             st.qmax_off = q_off if has_alt else None
             st.qmax = max(q_off, q_on or 0.0)

@@ -342,6 +342,9 @@ capacity:
   # steering the alternative sensor: on only when the wanted frequency is above the limit the heat pump would apply
   # at its reading without it (and the lower reading with it gives a higher limit). Before (on above 4 kW or above
   # the learned output without it, per plan step) 23 of 32 on-periods in a week were shorter than 30 minutes.
+  plan_margin_k: 0.5             # K: the plan's output limit per step is judged at the expected reading this much warmer:
+                                 # it counts on a frequency step only half a degree inside it (a forecast 0.1 K off
+                                 # swung the limit between 35 and 47 Hz, 4.6 and 6.3 kW)
   alt_margin_k: 1.0              # K: the limit is judged at the reading this much warmer (just below a step: lower)
   alt_hz_margin: 1.0             # Hz: needed when the wanted frequency is above the limit minus this
   alt_lead_s: 900                # s: switched on when needed within this (before the step that needs it)
