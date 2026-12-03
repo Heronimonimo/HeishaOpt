@@ -31,6 +31,8 @@ HP_RULES: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "outdoor_hp": (("TOP14",), (r"outside_temp", r"outdoor_ambient", r"outdoor_ambient_temperature")),
     "alt_sensor": (("SET25",), ()),
     "water_target_set": (("SET5",), ()),
+    "pump_duty_set": (("SET15",), (r"max_pump_duty",)),
+    "pump_speed": (("TOP65",), (r"pump_speed",)),
     "outdoor_pipe": (("TOP21",), (r"outside_pipe_temp", r"outdoor_pipe_temperature")),
     "model": (("TOP92",), (r"heat_pump_model",)),
     # "Aquarea Defrost routine" is a switch whose state IS main/Defrosting_State (TOP26) and whose
@@ -62,7 +64,7 @@ def find_heat_pump(ents: list[Ent]) -> dict[str, tuple[str, bool]]:
     out: dict[str, tuple[str, bool]] = {}
     for key, (tops, pats) in HP_RULES.items():
         domain = {"defrost": ("switch", "sensor", "binary_sensor"), "alt_sensor": ("switch",),
-                  "water_target_set": ("number",)}.get(key, ("sensor",))
+                  "water_target_set": ("number",), "pump_duty_set": ("number",)}.get(key, ("sensor",))
         cands = [e for e in hp if e.entity_id.split(".")[0] in domain]
         hit = next((e for e in cands for t in tops if e.unique_id.endswith(f"-{t}")), None)
         if hit is None:
@@ -152,7 +154,8 @@ def discover(ents: list[Ent]) -> tuple[dict[str, str], dict[str, str]]:
     notes: dict[str, str] = {}
     hp = find_heat_pump(ents)
     for key in ("outlet", "inlet", "pump_flow", "heat_power", "elec_power", "dhw_power", "compressor_freq",
-                "model", "defrost", "three_way_valve", "heater_hours", "outdoor_pipe", "outdoor_hp", "alt_sensor", "water_target_set"):
+                "model", "defrost", "three_way_valve", "heater_hours", "outdoor_pipe", "outdoor_hp", "alt_sensor", "water_target_set",
+                "pump_duty_set", "pump_speed"):
         if key in hp:
             eid, disabled = hp[key]
             src[key] = eid

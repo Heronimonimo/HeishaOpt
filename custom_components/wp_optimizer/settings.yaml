@@ -244,6 +244,23 @@ checkctl:
   up_steps: [[1.0, 0.0], [1.25, 0.5], [1.5, 1.0], [1.75, 2.0], [2.0, 3.0], [2.25, 6.0], [2.5, 7.0], [3.0, 7.0], [3.5, 7.5]]
   down_steps: [[-1.25, 0.0], [-1.5, -2.5], [-1.75, -3.0], [-2.0, -3.0], [-2.25, -5.0], [-2.5, -7.0], [-3.0, -8.0]]
 
+# ---------------------------------------------------------------- the heat pump's circulation pump (pumpctl.py, pumping.py)
+# Measured on a WH-MDC05J3E5 (3 Dec 2026, compressor off): duty 80 → 1400 rpm 11.3 l/min 10 W (the floor: lower
+# duties do the same), 96 → 2050 rpm 18.0 l/min 22 W, 120 → 2870 rpm 26.2 l/min 52 W; rpm linear in duty, flow
+# proportional to rpm, watts ∝ rpm³ + 5 W. The calibration measures this curve on each heat pump.
+pump:
+  cal_step: 4                    # duty step of the calibration ...
+  cal_below: 20                  # ... from this far below the user's own duty ...
+  cal_above: 16                  # ... to this far above it (10 points around 96: 76..112)
+  cal_settle_s: 100              # s per duty: wait this long (the pump ramps in seconds, an S0 meter lags 1-2 min) ...
+  cal_measure_s: 120             # s: ... then average this long (about 37 minutes in all)
+  cal_margin_s: 300              # s: the plan must stay off this much longer than the calibration takes
+  floor_rpm: 40                  # rpm: calibration points within this of the lowest speed are at the floor
+  power_min_span_w: 5            # W: the power curve is used when the pump's watts span at least this ...
+  power_max_rms_w: 2.5           # W: ... and the cubic fits within this (a meter in 200 W steps fails: a fixed ΔT then)
+  duty_band: 2                   # a running duty is changed only when the best one is this far off ...
+  min_change_s: 300              # s: ... and at most this often (off ↔ running at once)
+
 # ---------------------------------------------------------------- frequency model and estimate (freqctl.py)
 # Model of the heat pump's own controller, identified from 5-second HeishaMon data (7.7 days,
 # 41,605 samples, 2026-11-24 .. 12-01, tested out of sample on the steered days).
@@ -479,6 +496,26 @@ settings_numbers:
     unit: "kW"
     default: 4.0
     icon: "mdi:thermometer-chevron-down"
+  pump_min_flow:
+    name: "Pump: minimum flow while running (steer pump duty)"
+    min: 5
+    max: 30
+    step: 0.5
+    unit: "L/min"
+    default: 10
+    icon: "mdi:pump"
+    expert: true
+    no_replan: true
+  pump_dt_k:
+    name: "Pump: ΔT to aim for without a usable power curve (steer pump duty)"
+    min: 2
+    max: 8
+    step: 0.1
+    unit: "K"
+    default: 3.2
+    icon: "mdi:pump"
+    expert: true
+    no_replan: true
   fallback_target:
     name: "Fallback water target (mode on, no valid plan)"
     min: 20
@@ -922,6 +959,11 @@ settings_switches:
     name: "Steer defrosts: the manual's deice rule at the real outdoor temperature (mode on)"
     default: true
     icon: "mdi:snowflake-melt"
+  control_pump:
+    name: "Steer the pump duty (mode on; needs a pump calibration)"
+    default: false
+    icon: "mdi:pump"
+    no_replan: true
   test_mode:
     name: "Test mode: ignore the plan, send the test water target (mode on)"
     default: false

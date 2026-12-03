@@ -8,6 +8,7 @@ returns the commands to send. Safety:
     stale or a needed sensor is missing, then once the fallback target
   * alternative outdoor sensor: at most one change per `alt_min_dwell_s`
   * defrost: only when the advice says "now", not while defrosting, at most one per `defrost_gap_s`
+  * pump duty: a running adjustment at most once per `pump_min_s`; off ↔ running (urgent) at once
   * a change by someone else (a value we did not send, after `echo_s`) pauses that item for
     `override_pause_s` (live only: in a dry run another controller, e.g. Node-RED, is still at work)
 """
@@ -32,6 +33,7 @@ class ControlSettings:
     override_pause_s: float = _C["override_pause_s"]
     echo_s: float = _C["echo_s"]   # HeishaMon reports a sent value back within this time
     fallback_target: float | None = float(setting_default("fallback_target"))
+    pump_min_s: float = CFG["pump"]["min_change_s"]
     items: tuple = ("target", "alt", "defrost")
 
 
@@ -40,6 +42,8 @@ class Want:
     target: float | None = None    # water target (°C); None: no valid plan
     alt: bool | None = None        # alternative outdoor sensor on/off; None: no advice
     defrost_now: bool = False
+    pump: int | None = None        # max pump duty; None: leave it
+    pump_urgent: bool = False      # off ↔ running, or back to the user's duty: no waiting
 
 
 @dataclass
@@ -47,6 +51,7 @@ class Now:
     target: float | None = None    # the heat pump's current request value
     alt: bool | None = None
     defrosting: bool = False
+    pump: float | None = None
 
 
 @dataclass
@@ -116,6 +121,16 @@ class Controller:
             if last is None or now - last[0] >= cs.defrost_gap_s:
                 out.append(("defrost", True))
                 self._note(now, "defrost", "force a defrost", True, dry)
+        # ---- pump duty
+        if "pump" in cs.items and want.pump is not None and cur.pump is not None:
+            if not dry:
+                self._override(now, "pump", cur.pump, cs, dry)
+            if not self.is_paused(now, "pump") and round(cur.pump) != want.pump:
+                last = self.sent.get("pump")
+                echo_pending = last is not None and last[1] == want.pump and now - last[0] < cs.echo_s
+                if not echo_pending and (want.pump_urgent or last is None or now - last[0] >= cs.pump_min_s):
+                    out.append(("pump", want.pump))
+                    self._note(now, "pump", "set", want.pump, dry)
         for item, value in out:
             self.sent[item] = (now, value)
         return out

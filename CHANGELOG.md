@@ -13,6 +13,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 - **Sun and wind on the COP:** the air at the outdoor unit is warmer in sun and cooler in wind than at the weather station: +1.4 % COP per 100 W/m², −2 % per 10 km/h (`number.wpo_p_cop_sun`, `number.wpo_p_cop_wind`), learned from the whole fetched history; the forecast carries both.
 - **Off steps cost the water pump's 28 W** (`off_kw` in `settings.yaml`), so the plan's electricity totals are right.
 
+### Added
+
+- **Pump duty: calibration and steering.** New sources *Max pump duty* (HeishaMon SET15) and *Pump speed* (TOP65), found automatically. The button *Calibrate the pump* measures, during the next planned off block long enough for it (mode on, about 37 minutes), what the max pump duty does on your heat pump: 10 duties around yours, speed, flow and electricity each, then your duty again (it stops and sets yours back when the compressor starts, hot water or a defrost begins, and after a restart in between). The switch *Steer the pump duty* (off by default) then sets the lowest duty during planned off steps and, while heating, the duty with the least pump plus compressor electricity for the planned heat (the compressor's extra watts per K warmer water from the COP table); without an electricity meter with watt resolution, the duty for a fixed ΔT (*Pump: ΔT to aim for*, 3.2 K). Never below *Pump: minimum flow while running* (10 l/min); hot water, defrost and test mode keep your duty. On the developer's WH-MDC05J3E5 the pump follows the affinity laws (flow ∝ speed, watts ∝ speed³ + 5 W): 12 W less during off blocks, 1–8 W while heating. New sensor `sensor.wpo_pump` with the curve and the calibration. See [docs/pump-duty.md](docs/pump-duty.md).
+
 ## [0.25.0] - 2026-12-03
 
 ### Changed

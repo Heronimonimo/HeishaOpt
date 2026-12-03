@@ -905,6 +905,18 @@ _insert_before(_nums, "p_emitter_u", _num("p_cop_sun", "COP change per 100 W/m²
 _insert_before(_nums, "p_emitter_u", _num("p_cop_wind", "COP change per 10 km/h wind (air at the unit)", -0.1, 0.1, 0.0001, None,
                                            -0.02, "mdi:weather-windy"))
 SNAPSHOT["model.Params()"].update(mass_coupling=0.0, cop_sun=0.014, cop_wind=-0.02)
+# 0.26: pump duty steering and calibration
+_insert_before(_nums, "fallback_target", _num("pump_min_flow", "Pump: minimum flow while running (steer pump duty)", 5, 30, 0.5,
+                                              "L/min", 10, "mdi:pump"))
+_insert_before(_nums, "fallback_target", _num("pump_dt_k", "Pump: ΔT to aim for without a usable power curve (steer pump duty)",
+                                              2, 8, 0.1, "K", 3.2, "mdi:pump"))
+SNAPSHOT["control.ControlSettings()"]["pump_min_s"] = 300
+_sw = list(SNAPSHOT["const.SWITCHES"].items())
+_i = next(i for i, (k, _) in enumerate(_sw) if k == "test_mode")
+_sw.insert(_i, ("control_pump", ("Steer the pump duty (mode on; needs a pump calibration)", False, "mdi:pump")))
+SNAPSHOT["const.SWITCHES"] = dict(_sw)
+SNAPSHOT["const.EXPERT"] = sorted(SNAPSHOT["const.EXPERT"] + ["pump_dt_k", "pump_min_flow"])
+SNAPSHOT["const.NO_REPLAN"] = sorted(SNAPSHOT["const.NO_REPLAN"] + ["control_pump", "pump_dt_k", "pump_min_flow"])
 
 diffs = [d for k in SNAPSHOT for d in same(SNAPSHOT[k], now[k], k)]
 assert not diffs, "\n".join(diffs)

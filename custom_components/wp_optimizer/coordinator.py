@@ -33,6 +33,7 @@ from .fitting import FittingMixin
 from .forecast import ForecastMixin
 from .freqctl import HZ_CORR_RANGE, FreqEstimator, HzAvg, HzCorrection, Model as FreqModel, MoveLog, Pulse
 from .live import LiveMixin
+from .pumping import PumpMixin
 from .modelhist import ModelHistory
 from .observer import BIAS_KEEP_H, HISTORY_KEEP as BIAS_HISTORY_KEEP, BiasObserver, RoomFilter
 from .optimizer import Plan
@@ -54,7 +55,7 @@ HISTORY_SAVE_S = _TIME["history_save_s"]    # the model history is written at mo
 MASS_INIT_H = CFG["house"]["mass_init_h"]    # a stored building-mass temperature older than this is not restored
 
 
-class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, TestModeMixin):
+class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, TestModeMixin, PumpMixin):
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
         self.hass, self.entry = hass, entry
         self.settings: dict = {n.key: n.default for n in NUMBERS}
@@ -138,6 +139,7 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self._store = Store(hass, 1, f"wp_optimizer.{entry.entry_id}.defrost")
         self._hist_store = Store(hass, 1, f"wp_optimizer.{entry.entry_id}.history")   # 5-min model history
         self.mhist = ModelHistory()
+        self._pump_init()
         self.source_notes: dict = {}
 
     # ------------------------------------------------------------ plumbing
@@ -265,7 +267,7 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
                 "bias": {"kw": self.observer.bias_kw, "history": self.observer.history, "ts": _time.time()},
                 "price_end": self._price_end, "hz_corr": round(self.hz_corr.value, 4), "hz_model": self._hz_key, "moves": self.moves.done,
                 "fmodel": self.fmodel.to_dict(), "check_clock": self.clock.to_dict(),
-                "t_mass": list(self.t_mass) if self.t_mass else None}
+                "t_mass": list(self.t_mass) if self.t_mass else None, "pump": self._pump_stored()}
 
     def _record_history(self) -> None:
         """5-minute row for model research (own storage, written at most hourly; flushed on shutdown)."""
@@ -297,6 +299,7 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         if isinstance(data.get("moves"), list):
             self.moves = MoveLog(done=data["moves"])
         self.fmodel.load(data.get("fmodel"))
+        self._pump_load(data.get("pump"))
         if self.clock.load(data.get("check_clock"), _time.time()):
             _LOGGER.info("Check clock restored (confirmed %.0f min ago)", (_time.time() - self.clock.confirmed) / 60)
         tm = data.get("t_mass")

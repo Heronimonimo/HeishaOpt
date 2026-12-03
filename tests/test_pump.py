@@ -1,0 +1,145 @@
+"""Pump duty: the curve fit on the calibration measured on 3 Dec 2026 (WH-MDC05J3E5, compressor off), the best duty,
+the calibration sequence against a simulated pump, and steering through the coordinator."""
+import asyncio, os, sys, time
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import test_coordinator_smoke as T          # stand-in HA, the package as "wpo"
+import importlib
+P = importlib.import_module("wpo.pumpctl")
+
+# (duty, rpm, l/min, S0 watts incl. ~7 W idle), measured: below 80 the pump stays at its floor
+PTS = [(64, 1400, 11.25, 17.0), (72, 1400, 11.23, 17.0), (80, 1400, 11.30, 17.1), (84, 1553, 13.06, 20.7),
+       (88, 1750, 15.02, 22.3), (92, 1853, 16.30, 25.0), (96, 2049, 18.00, 29.0), (100, 2200, 19.51, 33.0),
+       (104, 2350, 21.11, 38.0), (108, 2500, 22.63, 44.0), (112, 2637, 23.93, 49.0), (116, 2750, 25.15, 54.0),
+       (120, 2866, 26.18, 58.7)]
+
+c = P.PumpCurve.fit(PTS, 1.0)
+assert c is not None and c.floor_duty == 80 and abs(c.floor_rpm - 1400) < 1, c
+assert abs(c.flow(96) - 18.0) < 0.3 and abs(c.flow(80) - 11.3) < 0.3 and abs(c.flow(70) - c.flow(80)) < 1e-9
+assert c.p0 is not None and abs(c.watts(96) - 29.0) < 1.5 and abs(c.watts(120) - 58.7) < 3.0 and c.rms_w < 1.5, c.summary()   # the speed bends a little below the line at the top
+assert P.PumpCurve.from_dict(c.to_dict()).to_dict() == c.to_dict()
+# best duty: the ΔT stays about 3.1-3.5 K (W/K from the COP table: 12 at 2.9 kW ... 48 at 5.5 kW)
+for q, wk, lo, hi in ((2.9, 12, 82, 86), (3.5, 18, 87, 92), (4.5, 37, 99, 105), (5.5, 48, 105, 112)):
+    d, why = P.best_duty(c, q, wk, 10.0, 3.2)
+    assert lo <= d <= hi and 3.0 <= P.delta_t(q, c.flow(d)) <= 3.6, (q, d, why)
+assert P.best_duty(c, 2.9, 12, 15.0, 3.2)[0] >= 88                      # the minimum flow wins
+assert P.best_duty(c, 7.0, 80, 10.0, 3.2)[0] == 120                     # not above the calibrated range
+# without watts (no meter): the lowest duty with ΔT ≤ target
+c2 = P.PumpCurve.fit([(d, r, f, None) for d, r, f, _ in PTS])
+assert c2.p0 is None
+d, why = P.best_duty(c2, 3.5, None, 10.0, 3.2)
+assert P.delta_t(3.5, c2.flow(d)) <= 3.2 < P.delta_t(3.5, c2.flow(d - 1)) and "ΔT" in why, (d, why)
+# a meter in 200 W steps (HeishaMon's own consumption): no usable power curve
+c3 = P.PumpCurve.fit([(d, r, f, 200.0 * (i % 2)) for i, (d, r, f, _) in enumerate(PTS)])
+assert c3 is not None and c3.p0 is None
+# not a pump curve: flat readings
+assert P.PumpCurve.fit([(d, 1400, 11.3, 17) for d, *_ in PTS]) is None
+
+
+# ---- the calibration against a simulated pump (the measured curve, an S0 meter lagging 90 s)
+def sim(duty_hist, t):
+    d = next(v for ts, v in reversed(duty_hist) if ts <= t)
+    lag = next(v for ts, v in reversed(duty_hist) if ts <= t - 90) if t - 90 >= duty_hist[0][0] else d
+    return c.rpm(d), c.flow(d), c.watts(lag)
+
+
+cal = P.Calibration.start(0.0, 96, 64, 254)
+assert cal.grid == [76, 80, 84, 88, 92, 96, 100, 104, 108, 112], cal.grid
+hist, t = [(0.0, cal.duty_now())], 0.0
+while not cal.done:
+    t += 5.0
+    r, f, w = sim(hist, t)
+    d = cal.update(t, r, f, w)
+    if d != hist[-1][1]:
+        hist.append((t, d))
+assert cal.duty_now() == 96 and len(cal.points) == 10 and abs(t - P.Calibration.duration_s(10)) < 10, (t, cal.points)
+cf = P.PumpCurve.fit(cal.points)
+assert cf.floor_duty == 80 and abs(cf.flow(96) - c.flow(96)) < 0.1 and abs(cf.watts(100) - c.watts(100)) < 1.0, cf.summary()
+cal = P.Calibration.start(0.0, 96, 64, 254); cal.update(10, 1400, 11, 17); cal.abort("the compressor started")
+assert cal.done and cal.duty_now() == 96 and cal.why
+# discovery: HeishaMon's max pump duty (SET15) and pump speed (TOP65), by topic id or by name
+Dsc = importlib.import_module("wpo.discovery")
+E = [Dsc.Ent("number.panasonic_heat_pump_main_max_pump_duty", "aquarea", "abc-SET15"),
+     Dsc.Ent("sensor.panasonic_heat_pump_main_pump_speed", "aquarea", "abc-TOP65"),
+     Dsc.Ent("sensor.panasonic_heat_pump_main_pump_duty", "aquarea", "abc-TOP93")]
+hp = Dsc.find_heat_pump(E)
+assert hp["pump_duty_set"][0] == "number.panasonic_heat_pump_main_max_pump_duty" and hp["pump_speed"][0].endswith("pump_speed"), hp
+hp = Dsc.find_heat_pump([Dsc.Ent("number.aquarea_max_pump_duty", "aquarea", "x"), Dsc.Ent("sensor.aquarea_pump_speed", "aquarea", "y")])
+assert hp["pump_duty_set"][0] == "number.aquarea_max_pump_duty" and hp["pump_speed"][0] == "sensor.aquarea_pump_speed", hp
+print("pump curve and calibration tests ok")
+
+
+# ---- through the coordinator: steering per plan step, back to the user's duty, the calibration start and stop
+async def main():
+    T.src.update({"pump_duty_set": "number.pump_duty", "pump_speed": "sensor.pump_rpm", "water_target_set": "number.z1"})
+    hass, co = T.setup(T.fc)
+    st = hass.states
+    st.set("number.pump_duty", 96.0, {"min": 64, "max": 254}); st.set("sensor.pump_rpm", 2050); st.set("number.z1", 30.0)
+    co.update_target()
+    await co.async_replan()
+    co.settings["mode"] = "on"
+    calls = lambda: [x for x in hass.services.calls if x[2].get("entity_id") == "number.pump_duty"]
+
+    async def tick():
+        co.update_target(); await asyncio.sleep(0)
+
+    # no curve: nothing sent, the user's duty is remembered
+    co.settings["control_pump"] = True
+    await tick()
+    assert calls() == [] and co.pump_base == 96, calls()
+    co.pump_curve = c
+    # planned off, compressor off: the floor duty at once
+    for s in co.plan.steps: s["q_set"], s["mode"] = 0.0, "off"
+    st.set("sensor.freq", 0); st.set("sensor.hp_heat", 0, {"unit_of_measurement": "W"})
+    await tick()
+    assert calls()[-1][2]["value"] == 80, calls()
+    st.set("number.pump_duty", 80.0)
+    # the plan heats again: the best running duty at once (no COP table here: ΔT ≤ 3.2 K)
+    for s in co.plan.steps: s["q_set"], s["mode"] = 3.5, "normal"
+    await tick()
+    v = calls()[-1][2]["value"]
+    assert 84 <= v <= 96 and P.delta_t(3.5, c.flow(v)) <= 3.2, (v, co.pump_want)
+    st.set("number.pump_duty", float(v)); st.set("sensor.freq", 30)
+    n = len(calls())
+    # hot water: back to the user's duty
+    st.set("sensor.valve", "Tank")
+    await tick()
+    assert calls()[-1][2]["value"] == 96 and len(calls()) == n + 1, calls()
+    st.set("number.pump_duty", 96.0); st.set("sensor.valve", "Room")
+    await tick()
+    st.set("number.pump_duty", float(calls()[-1][2]["value"]))
+    # steering switched off: back to the user's duty once
+    co.settings["control_pump"] = False
+    await tick()
+    assert calls()[-1][2]["value"] == 96, calls()
+    st.set("number.pump_duty", 96.0)
+    n = len(calls())
+    await tick()
+    assert len(calls()) == n
+    # calibration: asked, it starts only with the compressor off and the plan off long enough
+    co.request_pump_calibration()
+    await tick()
+    assert co.pump_cal is None and co.pump_cal_asked                       # the compressor runs
+    st.set("sensor.freq", 0)
+    for s in co.plan.steps: s["q_set"], s["mode"] = 0.0, "off"
+    await tick()
+    assert co.pump_cal is not None and calls()[-1][2]["value"] == co.pump_cal.grid[0] == 76, (calls(), co.pump_cal_msg)
+    assert co._pump_stored()["restore"] == 96                             # a restart would put 96 back
+    st.set("number.pump_duty", 76.0); st.set("sensor.pump_rpm", 1400)
+    st.set("sensor.freq", 30)                                             # the compressor starts: stop, back to 96
+    await tick()
+    assert co.pump_cal is None and calls()[-1][2]["value"] == 96 and "stopped" in co.pump_cal_msg, (calls(), co.pump_cal_msg)
+    assert co.pump_curve is c                                             # unchanged
+    a = co.pump_attrs()
+    assert a["curve"]["floor_duty"] == 80 and a["user_duty"] == 96, a
+    # a restart during a calibration: the stored duty is put back
+    hass2, co2 = T.setup(T.fc)
+    hass2.states.set("number.pump_duty", 76.0, {"min": 64, "max": 254}); hass2.states.set("sensor.pump_rpm", 1400)
+    co2._pump_load({"curve": c.to_dict(), "base": 96, "restore": 96})
+    co2.settings["mode"] = "on"
+    co2.update_target(); await asyncio.sleep(0)
+    assert ("number", "set_value", {"entity_id": "number.pump_duty", "value": 96}) in hass2.services.calls, hass2.services.calls
+    print("pump steering (coordinator) tests ok")
+
+
+asyncio.run(main())

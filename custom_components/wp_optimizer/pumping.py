@@ -1,0 +1,220 @@
+"""The circulation pump, live: the calibration (button "Calibrate the pump") and the duty wanted per plan step
+(switch "Steer the pump duty"). The curve and the choice are pure logic in pumpctl.py. A mixin of WpoCoordinator.
+
+Calibration: once asked, it starts in mode on at the first moment the compressor is off and the plan keeps it off
+for the whole calibration (about 37 minutes); it steps the max pump duty through a grid around the user's own
+and returns to it. It stops (and returns to the user's duty) when the compressor starts, hot water or a defrost
+begins, or the mode leaves on. The user's duty is stored first, so a restart in between puts it back.
+
+Steering: the user's own duty is kept as the base. Planned off (compressor off): the floor duty. Running or
+about to run: the best duty for the planned heat (pumpctl.best_duty). Hot water, defrost, test mode, or no curve:
+the base. Switched off: back to the base once.
+"""
+from __future__ import annotations
+
+import logging
+
+from homeassistant.util import dt as dt_util
+
+from .const import SRC_ELEC, SRC_PUMP, SRC_PUMP_DUTY, SRC_PUMP_SPEED
+from .hp_tables_data import TABLES
+from .model import table_cop
+from .pumpctl import CAL_MARGIN_S, DUTY_BAND, Calibration, PumpCurve, best_duty
+from .util import _float
+
+_LOGGER = logging.getLogger(__name__.rpartition(".")[0] + ".coordinator")
+PLAN_LOOK_S = 300.0       # the plan is looked at every 5 minutes ahead to see that it stays off
+
+
+class PumpMixin:
+    def _pump_init(self) -> None:
+        self.pump_curve: PumpCurve | None = None
+        self.pump_cal: Calibration | None = None
+        self.pump_cal_asked = False
+        self.pump_cal_msg: str | None = None
+        self.pump_base: int | None = None           # the user's own max pump duty
+        self._pump_restore: int | None = None        # after a restart during a calibration: put this back
+        self._pump_cal_sent: int | None = None
+        self.pump_want: tuple | None = None          # (duty, urgent, reason) for the controller
+        self._pump_state = "base"
+        self.pump_cal_points: list = []
+
+    # ---- storage
+    def _pump_stored(self) -> dict:
+        return {"curve": self.pump_curve.to_dict() if self.pump_curve else None, "base": self.pump_base,
+                "state": self._pump_state,
+                "restore": self.pump_cal.base if self.pump_cal is not None and not self.pump_cal.done else None}
+
+    def _pump_load(self, d: dict | None) -> None:
+        d = d or {}
+        self.pump_curve = PumpCurve.from_dict(d.get("curve"))
+        self.pump_base = d.get("base")
+        self._pump_restore = d.get("restore")
+        self._pump_state = d.get("state") if d.get("state") in ("base", "off", "run") else "base"
+
+    # ---- the button
+    def request_pump_calibration(self) -> None:
+        if not (self.sources.get(SRC_PUMP_DUTY) and self.sources.get(SRC_PUMP) and self.sources.get(SRC_PUMP_SPEED)):
+            self.pump_cal_msg = "needs the sources max pump duty, pump flow and pump speed (HeishaMon)"
+            return
+        self.pump_cal_asked = True
+        self.pump_cal_msg = "waiting for the compressor to be off with the plan off for the whole calibration (mode on)"
+        self._notify()
+
+    def _duty_now(self) -> float | None:
+        return _float(self.hass, self.sources.get(SRC_PUMP_DUTY))
+
+    def _duty_range(self) -> tuple[float, float]:
+        st = self.hass.states.get(self.sources.get(SRC_PUMP_DUTY) or "")
+        a = st.attributes if st is not None else {}
+        try:
+            return float(a.get("min", 64)), float(a.get("max", 254))
+        except (TypeError, ValueError):
+            return 64.0, 254.0
+
+    def _plan_off_for(self, now: float, secs: float) -> bool:
+        t = now
+        while t <= now + secs:
+            st = self.step_at(t)
+            if st is None or (st.get("q_set") or 0) > 0 or st.get("mode") not in (None, "off"):
+                return False
+            t += PLAN_LOOK_S
+        return True
+
+    def _send_duty(self, value: int, why: str) -> None:
+        eid = self.sources.get(SRC_PUMP_DUTY)
+        if not eid:
+            return
+        _LOGGER.info("Pump duty %s (%s)", value, why)
+        self.hass.async_create_task(self.hass.services.async_call(
+            "number", "set_value", {"entity_id": eid, "value": value}, blocking=False))
+
+    # ---- each update
+    def _pump_update(self, now: float, running: bool, unsafe: bool, step: dict | None, test: bool) -> None:
+        """Run the calibration, and set pump_want for the controller."""
+        live = self.settings["mode"] == "on"
+        cur = self._duty_now()
+        if self._pump_restore is not None and live and cur is not None:
+            if round(cur) != self._pump_restore:
+                self._send_duty(int(self._pump_restore), "back to the duty before a calibration that was interrupted")
+            self._pump_restore = None
+        self._pump_calibrate(now, running, unsafe, live, cur)
+        self.pump_want = None
+        if self.pump_cal is not None or cur is None:
+            return
+        if self.pump_base is None:
+            self.pump_base = int(round(cur))
+        if self.controller.is_paused(now, "pump") and round(cur) != self.pump_base:
+            self.pump_base = int(round(cur))          # changed by hand: that is the user's duty now
+        base = int(self.pump_base)
+        c = self.pump_curve
+        if not self.settings.get("control_pump") or c is None:
+            if round(cur) != base and self._pump_state != "base":
+                self.pump_want = (base, True, "steering off: back to the user's duty")
+            self._pump_state = "base"
+            return
+        q = (step or {}).get("q_set") or 0.0
+        if unsafe or self.dhw_now or test or step is None:
+            state, duty, why = "base", base, "hot water, defrost, test mode or no plan: the user's duty"
+        elif q <= 0 and not running:
+            # the lowest duty, but not below the minimum flow (the heat pump may still start by itself)
+            mf = float(self.settings["pump_min_flow"])
+            duty = next((d for d in c.duties() if c.flow(d) >= mf), c.duty_max)
+            state, why = "off", f"planned off: lowest duty ({c.flow(duty):.1f} l/min)"
+        elif q <= 0:
+            self.pump_want = None                    # running on into an off step: leave it until it stops
+            return
+        else:
+            state = "run"
+            duty, why = best_duty(c, q, self._pump_wk(step), float(self.settings["pump_min_flow"]),
+                                  float(self.settings["pump_dt_k"]))
+            if self._pump_state == "run" and c.floor_duty <= cur <= c.duty_max and abs(duty - cur) < DUTY_BAND:
+                duty, why = int(round(cur)), f"{why} (within {DUTY_BAND} of the duty now)"
+        urgent = state != self._pump_state
+        self._pump_state = state
+        self.pump_want = (int(duty), urgent, why)
+
+    def _pump_wk(self, step: dict) -> float | None:
+        """Compressor W per K warmer water for the step (COP table), None without a table."""
+        tab = TABLES.get(self.table_key) if getattr(self, "table_key", None) else None
+        q, flow, t_out = step.get("q_set"), step.get("flow"), step.get("t_out")
+        if tab is None or not q or flow is None or t_out is None:
+            return None
+        p = self.params()
+        a = table_cop(p, tab, t_out, step.get("rh"), flow - 0.5, q, step.get("irr"), step.get("wind"))
+        b = table_cop(p, tab, t_out, step.get("rh"), flow + 0.5, q, step.get("irr"), step.get("wind"))
+        if not a or not b:
+            return None
+        return max(0.0, (q / b - q / a) * 1000.0)
+
+    def _pump_calibrate(self, now: float, running: bool, unsafe: bool, live: bool, cur: float | None) -> None:
+        cal = self.pump_cal
+        rpm = _float(self.hass, self.sources.get(SRC_PUMP_SPEED))
+        flow = _float(self.hass, self.sources.get(SRC_PUMP))
+        if cal is None:
+            if not self.pump_cal_asked or not live or running or unsafe or self.dhw_now or cur is None:
+                return
+            lo, hi = self._duty_range()
+            base = int(self.pump_base) if self.pump_base is not None else int(round(cur))
+            probe = Calibration.start(now, base, lo, hi)
+            if len(probe.grid) < 4 or not self._plan_off_for(now, Calibration.duration_s(len(probe.grid)) + CAL_MARGIN_S):
+                return
+            self.pump_cal, self.pump_cal_asked, self._pump_cal_sent = probe, False, None
+            self.pump_base = base
+            self.pump_cal_msg = f"running since {dt_util.now().strftime('%H:%M')}: duties {probe.grid[0]}..{probe.grid[-1]}"
+            _LOGGER.info("Pump calibration started: duties %s, then back to %s", probe.grid, base)
+            self._store.async_delay_save(self._stored, 1.0)
+            cal = probe
+        if not cal.done:
+            why = ("the compressor started" if running else "a defrost or its state unknown" if unsafe
+                   else "hot water" if self.dhw_now else "mode is no longer on" if not live
+                   else "a pump reading is missing" if rpm is None or flow is None else None)
+            if why:
+                cal.abort(why)
+                _LOGGER.warning("Pump calibration stopped: %s", why)
+        watts = None
+        if self.sources.get(SRC_ELEC):
+            kw = self._kw(SRC_ELEC)
+            watts = None if kw is None else kw * 1000.0
+        duty = cal.update(now, rpm, flow, watts) if not cal.done else cal.base
+        if live and duty != self._pump_cal_sent:
+            self._send_duty(duty, "calibration" if not cal.done else "calibration done: back to the user's duty")
+            self._pump_cal_sent = duty
+        if cal.done:
+            stamp = dt_util.now().strftime("%d-%m %H:%M")
+            if cal.why:
+                self.pump_cal_msg = f"{stamp}: stopped ({cal.why}); the curve is unchanged"
+            else:
+                curve = PumpCurve.fit(cal.points, now)
+                if curve is None:
+                    self.pump_cal_msg = f"{stamp}: done, but the readings show no pump curve (unchanged)"
+                else:
+                    self.pump_curve = curve
+                    self.pump_cal_msg = (f"{stamp}: done, {len(cal.points)} points"
+                                         + ("" if curve.p0 is not None else
+                                            "; no usable power curve (electricity meter too coarse?): a fixed ΔT is used"))
+                _LOGGER.info("Pump calibration done: %s", self.pump_curve.summary() if self.pump_curve else cal.points)
+            self.pump_cal_points = cal.points
+            self.pump_cal = None
+            self.controller.sent.pop("pump", None)
+            self.controller.paused.pop("pump", None)
+            self._pump_state = "base"
+            self._store.async_delay_save(self._stored, 1.0)
+
+    def pump_attrs(self) -> dict:
+        now = dt_util.utcnow().timestamp()
+        c = self.pump_curve
+        cur = self._duty_now()
+        out = {"steering": bool(self.settings.get("control_pump")), "state": self._pump_state,
+               "wanted": None if self.pump_want is None else self.pump_want[0],
+               "reason": None if self.pump_want is None else self.pump_want[2],
+               "user_duty": self.pump_base,
+               "flow_now": _float(self.hass, self.sources.get(SRC_PUMP)),
+               "speed_now": _float(self.hass, self.sources.get(SRC_PUMP_SPEED)),
+               "calibration": self.pump_cal.progress(now) if self.pump_cal is not None else self.pump_cal_msg,
+               "curve": c.summary() if c else None,
+               "calibrated": dt_util.as_local(dt_util.utc_from_timestamp(c.ts)).isoformat() if c and c.ts else None,
+               "points": [[p[0], round(p[1]), round(p[2], 2), None if p[3] is None else round(p[3], 1)] for p in c.points] if c else None}
+        if c is not None and cur is not None:
+            out["flow_at_duty_now"] = round(c.flow(cur), 1)
+        return out

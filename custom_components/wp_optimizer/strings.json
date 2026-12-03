@@ -26,6 +26,8 @@
           "outdoor_pipe": "Outdoor pipe temperature (auto: HeishaMon; for the deice rule at the real outdoor temperature)",
           "outdoor_hp": "Heat pump's own outdoor reading (auto: HeishaMon; sets its compressor frequency limit)",
           "water_target_set": "Water target the heat pump is given (auto: HeishaMon Z1 heat request temperature; written in mode on)",
+          "pump_duty_set": "Max pump duty (auto: HeishaMon SET15; written when steering the pump duty or calibrating the pump)",
+          "pump_speed": "Pump speed in rpm (auto: HeishaMon; for the pump calibration)",
           "alt_sensor": "Alternative outdoor sensor switch (auto: HeishaMon 'use external outdoor sensor'; the plan says when to turn it on)"
         }
       }
@@ -63,6 +65,8 @@
           "outdoor_pipe": "Outdoor pipe temperature (auto: HeishaMon; for the deice rule at the real outdoor temperature)",
           "outdoor_hp": "Heat pump's own outdoor reading (auto: HeishaMon; sets its compressor frequency limit)",
           "water_target_set": "Water target the heat pump is given (auto: HeishaMon Z1 heat request temperature; written in mode on)",
+          "pump_duty_set": "Max pump duty (auto: HeishaMon SET15; written when steering the pump duty or calibrating the pump)",
+          "pump_speed": "Pump speed in rpm (auto: HeishaMon; for the pump calibration)",
           "alt_sensor": "Alternative outdoor sensor switch (auto: HeishaMon 'use external outdoor sensor'; the plan says when to turn it on)"
         },
         "description": "Sensors are found automatically from HeishaMon, KNMI and your price integration. Leave a field empty to keep using the automatic choice, or pick another entity.\n\nFound:\n{found}"

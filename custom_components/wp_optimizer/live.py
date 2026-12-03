@@ -15,7 +15,7 @@ from .capacity import freq_limit
 from .checkctl import AFTER_S, LATEST_S, LEAD_S
 from .config import CFG
 from .const import (SRC_ALT, SRC_DEFROST, SRC_ELEC, SRC_FREQ, SRC_HEAT, SRC_INLET, SRC_OUT_HP, SRC_OUTDOOR, SRC_OUTLET,
-                    SRC_PIPE, SRC_PUMP, SRC_TARGET_SET, SRC_VALVE, SRC_WEATHER)
+                    SRC_PIPE, SRC_PUMP, SRC_PUMP_DUTY, SRC_TARGET_SET, SRC_VALVE, SRC_WEATHER)
 from .control import ControlSettings, Controller, Now, Want
 from .defrost import OFFSET_MIN_H, net_heat_kw
 from .freqctl import EARLY_MAX_S, MOVE_KINDS, ONSET_VAR, HzCorrection, early_lead_s, hz_for
@@ -263,6 +263,7 @@ class LiveMixin:
         if value is not None:
             self.target_now = value
         self.target_reason = reason
+        self._pump_update(now, running, unsafe, step, test)
         self._control(now, step)
         return Decided(ts=ts, live=live, d=d, step=step, hz1=hz1, hz30=hz30, hz_rate=hz_rate, hz_want=hz_want,
                        hz_cap=hz_cap, by_freq=by_freq, test=test, test_hz=test_hz, qmn=qmn)
@@ -304,11 +305,15 @@ class LiveMixin:
         src, hass, s = self.sources, self.hass, self.settings
         items = tuple(k for k, key, sw in (("target", SRC_TARGET_SET, "control_target"), ("alt", SRC_ALT, "control_alt"),
                                            ("defrost", SRC_DEFROST, "control_defrost")) if src.get(key) and s[sw])
+        if src.get(SRC_PUMP_DUTY) and self.pump_want is not None:
+            items += ("pump",)                       # steering, or back to the user's duty after it
+        pw = self.pump_want or (None, False, None)
         cur = Now(target=_float(hass, src.get(SRC_TARGET_SET)),
                   alt=None if self.alt.state is None else self.alt.state == "on",
-                  defrosting=self._defrost_state() is not False)        # unknown: never force one
+                  defrosting=self._defrost_state() is not False,        # unknown: never force one
+                  pump=_float(hass, src.get(SRC_PUMP_DUTY)))
         want = Want(target=self.target_now if step is not None and self.target_now is not None else None,
-                    alt=(step or {}).get("alt_sensor"), defrost_now=self.defrost_now())
+                    alt=(step or {}).get("alt_sensor"), defrost_now=self.defrost_now(), pump=pw[0], pump_urgent=pw[1])
         cs = ControlSettings(t_low=s["target_low"], flow_max=s["flow_max"], fallback_target=s["fallback_target"], items=items)
         cmds = self.controller.decide(now, want, cur, cs, dry=not live)
         if cmds:
@@ -320,6 +325,8 @@ class LiveMixin:
                 call = ("number", "set_value", {"entity_id": src[SRC_TARGET_SET], "value": value})
             elif item == "alt":
                 call = ("switch", "turn_on" if value else "turn_off", {"entity_id": src[SRC_ALT]})
+            elif item == "pump":
+                call = ("number", "set_value", {"entity_id": src[SRC_PUMP_DUTY], "value": value})
             else:
                 call = ("switch", "turn_on", {"entity_id": src[SRC_DEFROST]})
             _LOGGER.info("Steering the heat pump: %s %s.%s %s", item, call[0], call[1], call[2])

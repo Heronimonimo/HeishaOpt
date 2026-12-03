@@ -116,7 +116,7 @@ def _control_state(c):
         return "off"
     if mode != "on":
         return "shadow"
-    return "paused" if any(c.controller.is_paused(_time.time(), i) for i in ("target", "alt", "defrost")) else "on"
+    return "paused" if any(c.controller.is_paused(_time.time(), i) for i in ("target", "alt", "defrost", "pump")) else "on"
 
 
 def _control_attrs(c) -> dict:
@@ -124,7 +124,7 @@ def _control_attrs(c) -> dict:
     return {"log": [{**e, "ts": _iso(e["ts"])} for e in list(ctl.log)[:20]],
             "paused_until": {k: _iso(v) for k, v in ctl.paused.items()},
             "last_commands": [{**e, "ts": _iso(e["ts"])} for e in c.control_last],
-            "items": {k: c.settings.get(f"control_{k}") for k in ("target", "alt", "defrost")},
+            "items": {k: c.settings.get(f"control_{k}") for k in ("target", "alt", "defrost", "pump")},
             "note": "mode shadow: the log shows what would be sent (dry run); mode on: what was sent"}
 
 
@@ -251,6 +251,7 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
         WpoSensor(c, "comfort_target", "Comfort minimum now", lambda c: _now_step(c)["target"], "°C",
                   "mdi:thermometer", _comfort_attrs),
         WpoSensor(c, "steering", "Steering", _control_state, None, "mdi:steering", _control_attrs, state_class=None),
+        WpoSensor(c, "pump", "Pump duty", lambda c: c._duty_now(), None, "mdi:pump", lambda c: c.pump_attrs()),
         WpoSensor(c, "defrost_advice", "Defrost (deice rule)", _defrost_now, None, "mdi:snowflake-melt", _defrost_attrs,
                   state_class=None),
         WpoSensor(c, "alt_sensor", "Alternative outdoor sensor (advice)", _alt_now, None, "mdi:thermometer-chevron-down",
