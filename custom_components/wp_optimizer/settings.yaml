@@ -134,6 +134,7 @@ plan:
   min_steps: 4                   # a plan needs at least this many steps with a known price
   lead_s: 60                     # s: a plan made within this of the next step starts at that step (the scheduled replans
                                  # run 30 s before each quarter hour, so the first decision applies exactly on it)
+  hold_first_after_s: 60         # s: a plan made this long after its first step began keeps the heat pump on or off in it
   early_after_s: 45              # s: a scheduled replan that took longer than this starts a tick (5 min) earlier next time
   qmin_fallback_t_out: 5.0       # °C: outdoor temperature for the minimum heat output when there is no plan step
 

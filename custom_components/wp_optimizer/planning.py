@@ -29,7 +29,8 @@ ROOM_SETTLE_S = _TIME["room_settle_s"]      # first plan after start-up waits th
 TICK_MIN = _TIME["tick_min"]                # tick every 5 min, 30 s before the mark (xx:04:30, xx:09:30, ...)
 REPLAN_CATCHUP_S = _TIME["replan_catchup_s"]  # replan anyway when the last plan is older than the interval + this
 MIN_PLAN_STEPS = CFG["plan"]["min_steps"]
-PLAN_EARLY_S = CFG["plan"]["early_after_s"]   # a plan that took longer than this is started a tick earlier   # a plan needs this many steps with a known price
+PLAN_EARLY_S = CFG["plan"]["early_after_s"]
+HOLD_FIRST_S = CFG["plan"]["hold_first_after_s"]   # a plan made this long into its first step keeps on/off in it   # a plan that took longer than this is started a tick earlier   # a plan needs this many steps with a known price
 QMIN_FALLBACK_T_OUT = CFG["plan"]["qmin_fallback_t_out"]  # outdoor °C for the minimum output without a plan step
 
 
@@ -119,7 +120,10 @@ class PlanningMixin:
         for st in steps:                               # the previous plan's room path for the building mass
             st.t_nom = nominal.get(st.ts)
         b_on0 = (self.boiler_now() or {}).get("on", False)
-        plan = await hass.async_add_executor_job(optimise, p, s, steps, start, on0, tm, b_on0, self.drop, self.water_x)
+        # the first step has begun (a catch-up or first plan, not the one made just before its quarter hour): keep the
+        # heat pump as it is in it
+        hold = _time.time() - steps[0].ts > HOLD_FIRST_S
+        plan = await hass.async_add_executor_job(optimise, p, s, steps, start, on0, tm, b_on0, self.drop, self.water_x, hold)
         ts = self.target_settings()
         mf = self._min_freq()
         for st in plan.steps:

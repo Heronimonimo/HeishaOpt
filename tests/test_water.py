@@ -62,3 +62,13 @@ assert sum(pl.energy_heat for _ in [0]) > 0 and min(r["t_room"] for r in pl.step
 pl0 = O.optimise(p0, s, steps, 21.0, False, 21.0)
 assert pl0.ok and all(r["water"] is not None for r in pl0.steps)
 print("water tests ok")
+
+# a plan made during a step that has begun keeps on/off in it (no 4-minute runs after a late plan)
+cheap = [O.Step(ts=k * 900.0, dt_h=0.25, price=(0.05 if k < 2 else 0.60), t_out=4.0, wind=10.0, irr=0.0, tmin=20.5,
+                target=21.0, tmax=21.6, hmin=20.0, hmax=22.0) for k in range(32)]
+free = O.optimise(p, s, cheap, 20.7, False, 20.7, x0=2.0)
+held = O.optimise(p, s, cheap, 20.7, False, 20.7, x0=2.0, hold_first=True)
+assert free.ok and held.ok and free.steps[0]["q_set"] > 0 and held.steps[0]["q_set"] == 0, (free.steps[0], held.steps[0])
+held_on = O.optimise(p, s, steps, 21.4, True, 21.0, x0=10.0, hold_first=True)
+assert held_on.steps[0]["q_set"] > 0
+print("hold first step ok")

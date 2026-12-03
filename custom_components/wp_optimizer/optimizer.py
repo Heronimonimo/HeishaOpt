@@ -229,7 +229,7 @@ def mass_nominal(steps: list[Step], m0: float | None) -> list[float | None]:
 
 
 def optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m0: float | None = None,
-             b_on0: bool = False, d0: float = 0.0, x0: float | None = None) -> Plan:
+             b_on0: bool = False, d0: float = 0.0, x0: float | None = None, hold_first: bool = False) -> Plan:
     """The plan. m0: the building-mass temperature now (None or mass_coupling 0: one node). The backward pass
     reads the mass along a nominal room path (Step.t_nom: the previous plan's); without one (the first plan)
     a first plan from the target path gives it. Tested: from the target path the exact cost with comfort
@@ -237,14 +237,14 @@ def optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m0
     if not p.mass_coupling:
         m0 = None
     if m0 is not None and steps and all(st.t_nom is None for st in steps):
-        first = _optimise(p, s, steps, t0, on0, m0, b_on0, d0, x0)
+        first = _optimise(p, s, steps, t0, on0, m0, b_on0, d0, x0, hold_first)
         if first.ok:
             steps = [replace(st, t_nom=row["t_room"] - row.get("drop", 0.0)) for st, row in zip(steps, first.steps)]
-    return _optimise(p, s, steps, t0, on0, m0, b_on0, d0, x0)
+    return _optimise(p, s, steps, t0, on0, m0, b_on0, d0, x0, hold_first)
 
 
 def _optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m0: float | None,
-              b_on0: bool = False, d0: float = 0.0, x0: float | None = None) -> Plan:
+              b_on0: bool = False, d0: float = 0.0, x0: float | None = None, hold_first: bool = False) -> Plan:
     """Dynamic programming over the room temperature (grid), the on/off timers (minimum on and off time, the
     start-up ramp: s.ramp[j] = (heat fraction, electricity fraction) in step j after a start), the boiler's timers
     (hybrid), the drop after the heat stops and the heating water (model.water_step: its excess over the room on
@@ -579,6 +579,11 @@ def _optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m
     for k, st in enumerate(steps):
         pr = Pre(st, tm)
         opts = options(pr, k, m, mb, t, x, d, Vs[k + 1], SEARCH_TOL / 4, {})
+        if k == 0 and hold_first:
+            # a plan made during a step that has begun keeps the heat pump on or off in it: a start or stop only on
+            # the step's boundary (3 Dec 22:49: a first plan after a restart started a step half over: 4 min run)
+            held = [o for o in opts if (o[1] > 0) == on0]
+            opts = held or opts
         if not opts:
             return Plan(message=f"no feasible action at step {k}")
         v, q, b, m2, mb2, start, sp = min(opts, key=lambda o: o[0])
