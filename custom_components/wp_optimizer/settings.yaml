@@ -46,22 +46,6 @@ fit:
     hz_c_range: [-1.0, 2.0]      # kW: a fitted offset outside this is not believed
     min_kw_per_hz: 0.03          # kW/Hz: a fitted heat per Hz at or below this is not believed
     cop_part_max: 0.4            # the low-output COP gain (model.part_load) is clamped to 0 .. this
-  # indoor dynamics from the 5-minute statistics (fit_dynamics): with the weather terms of the 60-day hourly fit
-  # (heat loss, wind, sun) fixed, the air capacity, the mass coupling and the internal gains are fitted on the last
-  # days of 5-minute data by simulating 12 h ahead from many starts. Tested on 26 Nov-3 Dec: room error 24 h ahead
-  # 0.48 → 0.09 K (test days); the hourly fit had the air coupled too loosely to the mass (2.4 against 4.7-8.4 kW/K)
-  dynamics:
-    days: 7                      # d of 5-minute statistics: exactly a week (every weekday and the weekend once)
-    min_rows: 1150               # 5-minute rows needed (4 days)
-    warm_h: 12                   # h: the building-mass temperature (room smoothed 12 h) settles before the first start
-    horizon_h: 12                # h simulated from each start ...
-    start_every_h: 6             # h: ... starts this far apart
-    holdout: 0.3                 # the last share of the days checks a fit on the rest: used only when it is better
-    min_gain: 0.05               # ... by at least this share of the error
-    iterations: 220              # simplex iterations
-    c_range: [5.0, 80.0]         # kWh/K: room air (thermal_mass)
-    hm_range: [0.0, 15.0]        # kW/K: mass coupling
-    d_range: [-2.0, 4.0]         # kW: internal gains
   # the air at the outdoor unit (model.local_air): the heat pump's own outdoor reading − the station, regressed on
   # [1, sun/100, (wind − ref)/10] over every hour of the fit window. Hours with the alternative sensor fully on
   # (reading clearly low) fit its own offset; hours with a jump inside them (switched, defrost) are left out.

@@ -13,8 +13,8 @@ from .capacity import FREQ_STEPS, capacity_kw, fit_capacity, learn_steps, plan_l
 from .config import CFG
 from .const import FITTED_KEYS, NUM_BY_KEY, SRC_ALT, SRC_BOILER_HEAT, SRC_FREQ, SRC_HEAT, SRC_MODEL, SRC_OUT_HP
 from .defrost import defrost_hours
-from .fit import FitResult, drop_boiler_hours, fit_all, fit_dynamics, heat_scale, scale_heat
-from .history import fetch_rows, fetch_rows_5min, fetch_rows_5min_house
+from .fit import FitResult, drop_boiler_hours, fit_all, heat_scale, scale_heat
+from .history import fetch_rows, fetch_rows_5min
 from .hp_tables import lookup
 from .hp_tables_data import TABLES
 from .model import Params, local_air, mass_rows
@@ -68,22 +68,6 @@ class FittingMixin:
             fit = await self.hass.async_add_executor_job(fit_all, rows, self.params(), rows5, dh, dts, table,
                                                          int(self.settings["fit_days"]))
             fit.message += f"; heat measured with {used}"
-            if fit.ok:
-                # the indoor dynamics from the last days of 5-minute data, the weather terms of this fit fixed
-                p_fit = Params(**{**self.params().as_dict(), **fit.params})
-                src5 = {**src, SRC_HEAT: "sensor.wpo_net_heat_power"} if choice in ("auto", "net") else dict(src)
-                rows5h = await fetch_rows_5min_house(self.hass, src5)
-                dy = await self.hass.async_add_executor_job(fit_dynamics, rows5h, p_fit)
-                if dy:
-                    fit.dynamics = dy
-                    if dy.get("used"):
-                        for k in ("thermal_mass", "mass_coupling", "internal_gain"):
-                            fit.params[k] = dy[k]
-                        fit.message += (f"; indoor dynamics from 5 min ({dy['rows']} rows): 12 h error "
-                                        f"{dy['check_rmse_hourly']} → {dy['check_rmse_5min']} K")
-                    else:
-                        fit.message += (f"; indoor dynamics from 5 min not better ({dy['check_rmse_hourly']} → "
-                                        f"{dy['check_rmse_5min']} K): hourly kept")
             if src.get(SRC_OUT_HP) and src.get(SRC_FREQ):
                 cap_rows, _ = await fetch_rows(self.hass, src, CAP_FETCH_DAYS)
                 if choice == "auto" and net_q:
@@ -128,11 +112,7 @@ class FittingMixin:
         if not self.fit or not self.fit.ok:
             return False
         # the bias is kept: a fit averages a year of heating days, so it does not take over what the bias
-        # learned in the last days (replayed: keeping it cut the 6 h room forecast error 0.138 → 0.123 K).
-        # Except when the internal gains come from the last week of 5-minute data (fit_dynamics): they already
-        # hold the recent level, and keeping the bias would count it twice
-        if (self.fit.dynamics or {}).get("used"):
-            self.observer.reset()
+        # learned in the last days (replayed: keeping it cut the 6 h room forecast error 0.138 → 0.123 K)
         for k in FITTED_KEYS:
             if k not in self.fit.params:
                 continue
