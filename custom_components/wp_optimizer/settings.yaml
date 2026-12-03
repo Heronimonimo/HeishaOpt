@@ -206,7 +206,8 @@ checkctl:
   worse_max_hz: 1.0              # Hz: no aim when the best target can end up more than this worse than not moving
   step_min_hz: 2.0               # Hz: a reading this far from the level starts a step (dates a check)
   level_readings: 3              # the level is the median of this many recent distinct readings
-  onset_gap_s: 30.0              # s: a step within this of the previous onset is the rest of that step
+  onset_gap_s: 45.0              # s: a step within this of the previous onset is the rest of that step (a
+                                 # step comes in one reading at a time over up to ~30 s; the next check is 59.9 s on)
   observe_max_s: 8.0             # s: a check this close to the predicted one moves the clock part way ...
   observe_gain: 0.5              # ... by this share (further off: the clock restarts at it)
   miss_grace_s: 8.0              # s: an aim is closed this long after its check plus after_s

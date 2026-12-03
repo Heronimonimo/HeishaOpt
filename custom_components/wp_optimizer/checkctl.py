@@ -69,6 +69,7 @@ KEEP_BAND_HZ = _C["keep_band_hz"]          # an aim out for its check (or search
 SMALL_NEED_HZ = _C["small_need_hz"]        # a rise of at most this ...
 SMALL_UP_K = _C["small_up_k"]              # ... is pushed at most this far above the outlet ...
 SMALL_WAIT_S = _C["small_wait_s"]          # ... when none is that close, the normal choice after this long
+ODD_KEEP_S = 20 * PERIOD_S                 # an unaimed step far off the clock is matched with the next one this long
 UP_BAND = CFG["target"]["up_band_max"]     # Hz: default bands of control() (target.py passes its own)
 DOWN_BAND = CFG["target"]["hz_band"]
 
@@ -164,6 +165,8 @@ class CheckClock:
         self.last_onset: float | None = None
         self.last_move: tuple[str, float] | None = None   # (direction, time) of the last aimed step that showed
         self.small_since: float | None = None   # a small rise has found no target close enough since
+        self.dropped: Aim | None = None         # the last aim dropped at or after its check before a step showed
+        self._odd: float | None = None          # an unaimed step far off the known clock (a second one moves it)
 
     # -- the clock
     def known(self, now: float) -> bool:
@@ -197,6 +200,14 @@ class CheckClock:
         n = math.ceil((after - self.t0) / PERIOD_S - 1e-9)
         return self.t0 + n * PERIOD_S
 
+    def drop_aim(self, now: float) -> None:
+        """Close the current aim. One that was out at its check is remembered: its step only shows
+        EXEC_S later (and is then still its step: it counts as a move for the reverse rule)."""
+        a = self.aim
+        if a is not None and not a.seen and a.chk is not None and now >= a.chk - LEAD_S:
+            self.dropped = a
+        self.aim = None
+
     def _observe(self, chk: float) -> None:
         if self.t0 is not None:
             pred = self.t0 + round((chk - self.t0) / PERIOD_S) * PERIOD_S
@@ -227,7 +238,22 @@ class CheckClock:
         if not trusted or (self.last_onset is not None and ts - self.last_onset < ONSET_GAP_S):
             return False                         # the rest of a step that already started
         self.last_onset = ts
-        self._observe(ts - EXEC_S)
+        chk = ts - EXEC_S
+        up = hz > level
+        d = self.dropped
+        self.dropped = None
+        if self.aim is None and d is not None and (d.direction == "up") == up \
+                and -OBSERVE_MAX_S <= chk - d.chk <= AFTER_S + MISS_GRACE_S:
+            self.last_move = (d.direction, ts)     # the step of an aim dropped just after its check
+        elif self.aim is None and self.known(ts):
+            # an unaimed step far off a known clock is not trusted at once: the tail of a slow step
+            # (one reading at a time over ~30 s) looks like one; a second one in phase with it moves the clock
+            pred = self.next_check(chk - PERIOD_S / 2)
+            if abs(chk - pred) > OBSERVE_MAX_S:
+                odd, self._odd = self._odd, chk
+                if odd is None or chk - odd > ODD_KEEP_S or abs((chk - odd + PERIOD_S / 2) % PERIOD_S - PERIOD_S / 2) > OBSERVE_MAX_S:
+                    return True
+        self._observe(chk)
         if self.aim is not None:
             self.aim.seen = True
             self.last_move = (self.aim.direction, ts)
@@ -296,7 +322,8 @@ def control(clock: CheckClock, now: float, x: float, want: float, outlet: float,
             clock.misses += 1
             if clock.misses >= MISSES_FORGET:
                 clock.forget()
-        clock.aim = a = None
+        clock.drop_aim(now)
+        a = None
     need = want - x
     if floor is not None and want <= floor + FLOOR_MARGIN_HZ and need < 0:
         need -= FLOOR_EXTRA_HZ                                 # to the minimum: a little more is fine
@@ -319,7 +346,7 @@ def control(clock: CheckClock, now: float, x: float, want: float, outlet: float,
         if a is not None and a.chk is not None and a.seen and now <= a.chk + AFTER_S:
             # its step is under way: keep the target as long as in the tests (12 s after the check)
             return Step(a.target, "aim", f"holding {w}: step under way", abs(a.target - outlet))
-        clock.aim = None
+        clock.drop_aim(now)
         return Step(hold, "hold", f"holding {w}")
     direction = "up" if need > 0 else "down"
     verb = "rising" if direction == "up" else "lowering"

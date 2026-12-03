@@ -258,3 +258,31 @@ assert CK.choose_target(33.0, 2.0, 20, 55, lo=33.0, hi=33.0, small=False)[0] == 
 assert CK.choose_target(33.0, 2.0, 20, 55) is None                                  # range not known yet: +2.0 K may be +2.5
 assert CK.choose_target(31.75, 7.0, 20, 55, lo=31.75, hi=32.25)[0] in (34, 35)                 # a big move still goes
 print("check-aware frequency control tests ok")
+
+# 3 Dec 05:46: a slow step down (30 → 28 → 27 → 26 over 31 s) must not re-date a known clock with its tail
+c = CK.CheckClock(); c.t0 = c.confirmed = 1000.0
+for ts, v in ((1050.0, 31), (1055.0, 30), (1060.0, 31)):
+    c.reading(ts, v, 0.0, True)
+chk = 1000.0 + CK.PERIOD_S
+assert c.reading(chk + 6, 28, -1.75, True)
+t_ok = c.t0
+for ts, v in ((chk + 16, 27), (chk + 37, 26), (chk + 47, 27)):
+    assert not c.reading(ts, v, 0.0, True)
+assert c.t0 == t_ok and abs(c.next_check(chk + 30) - (chk + CK.PERIOD_S)) < 1
+# an unaimed step far off a known clock: the first is not trusted, a second one in phase with it moves the clock
+c = CK.CheckClock(); c.t0 = c.confirmed = 1000.0
+c.reading(1010.0, 30, 0.0, True); c.reading(1015.0, 31, 0.0, True)
+assert c.reading(1000 + 2 * CK.PERIOD_S + 36, 27, 0.0, True) and c.t0 == 1000.0
+c.reading(1000 + 2 * CK.PERIOD_S + 45, 26, 0.0, True)
+assert c.reading(1000 + 4 * CK.PERIOD_S + 36, 30, 0.0, True) and abs(c.t0 - (1000 + 4 * CK.PERIOD_S + 30)) < 1e-6
+# an aim dropped after its check (the wanted frequency changed) whose step shows then: it counts as a move
+c = CK.CheckClock(); c.t0 = c.confirmed = 0.0
+c.reading(100.0, 26, 0.0, True); c.reading(105.0, 27, 0.0, True)
+chk = c.next_check(110.0)
+c.aim = CK.Aim(37, 2.0, chk - 14, chk, "up")
+s_ = CK.control(c, chk + 4, 26.8, 26.8, 35.25, 35, 20, 55, lo=35.25, hi=35.25)
+assert s_.kind == "hold" and c.aim is None and c.dropped is not None
+assert c.reading(chk + 6, 31, 1.75, True) and c.last_move is not None and c.last_move[0] == "up"
+s_ = CK.control(c, chk + 45, 30.5, 26.8, 35.25, 35, 20, 55, lo=35.25, hi=35.25)
+assert s_.kind == "hold", s_                      # 3.7 Hz over: not straight back down within REVERSE_S
+print("check clock robustness tests ok")
