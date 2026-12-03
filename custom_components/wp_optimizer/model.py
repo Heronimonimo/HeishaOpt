@@ -167,7 +167,7 @@ def env_factor(p: Params, irr: float | None, wind: float | None) -> float:
     """COP factor for the air at the outdoor unit against the weather station: sun warms it (+1.4 % per
     100 W/m² measured), wind mixes it with the cooler air higher up (−2 % per 10 km/h). The heat pump's own
     air sensor minus the station shows the same: +0.5 K per 100 W/m², −0.46 K per 10 km/h, at 4.6 %/K.
-    Learned from the whole fetched history (fit.fit_cop_env); both are in the forecast. Unknown: no sun, WIND_REF."""
+    Learned on the fit window (fit.fit_cop_env); both are in the forecast. Unknown: no sun, WIND_REF."""
     w = WIND_REF if wind is None else wind            # unknown: neutral
     return math.exp(p.cop_sun * (irr or 0.0) / 100.0 + p.cop_wind * (w - WIND_REF) / 10.0)
 

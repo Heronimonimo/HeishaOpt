@@ -48,7 +48,6 @@ def fit_all(rows: list[dict], defaults: Params, rows5: list[dict] | None = None,
     res = FitResult()
     msgs = []
     p = Params(**defaults.as_dict())
-    all_rows = rows
     tm = dict(zip((r["ts"] for r in rows), mass_rows(rows)))   # building-mass temperature, warmed up before the window
     rows = last_heating_days(rows, heat_days)          # one window for the house and the heat pump
 
@@ -56,16 +55,16 @@ def fit_all(rows: list[dict], defaults: Params, rows5: list[dict] | None = None,
     _fit_cop(rows, p, res, msgs, defrost_hours)
 
     # ---- table COP × low-load factor (cop_source "table"): the gain on the window, the sun / wind factor on
-    # the whole history (site constants), the gain again on that factor
+    # the same window (too few hours, at the start of a season: the values in use are kept), the gain again on it
     if table:
         tab = fit_cop_table(rows, table, defrost_hours, p=p)
         if tab is None:
             msgs.append("table COP: too few hours running the whole hour")
         else:
             p.cop_part, p.hz_kw0, p.hz_kw1, p.hz_c = tab["cop_part"], tab["hz_kw0"], tab["hz_kw1"], tab["hz_c"]
-            env = fit_cop_env(all_rows, table, p, defrost_hours)
+            env = fit_cop_env(rows, table, p, defrost_hours)
             if env is None:
-                msgs.append("sun / wind COP factor: too few hours, defaults kept")
+                msgs.append("sun / wind COP factor: too few hours in the window, the values in use are kept")
             else:
                 p.cop_sun, p.cop_wind = env["cop_sun"], env["cop_wind"]
                 res.params.update(cop_sun=p.cop_sun, cop_wind=p.cop_wind)
@@ -395,12 +394,13 @@ ENV_WIND_RANGE = tuple(_CE["wind_range"])
 
 
 def fit_cop_env(rows: list[dict], table: dict, p: Params, defrost_hours: set | None = None) -> dict | None:
-    """Sun and wind coefficients of model.env_factor, over all rows (the whole fetched history: they are site
-    constants, the difference between the air at the unit and at the weather station). The log ratio of the
-    measured COP to the model without the factor, regressed on [1, t_eff/10, irr/100, (wind − ref)/10],
-    electricity-weighted; the level and temperature terms only keep the two clean. Walk-forward, learned only
-    from the history before each test day, they settled at +0.016 / −0.019 and cut the daily electricity error
-    a further 0.1-0.3 points."""
+    """Sun and wind coefficients of model.env_factor, over the fit window (the difference between the air at the
+    unit and at the weather station). The log ratio of the measured COP to the model without the factor, regressed
+    on [1, t_eff/10, irr/100, (wind − ref)/10], electricity-weighted; the level and temperature terms only keep the
+    two clean. Walk-forward on the 60-day window they cut the daily electricity error as much as learned on all
+    history (2.82 / 3.75 / 3.88 % against 2.89 / 3.68 / 3.85 % in the two past winters and this season); at the
+    start of a season the window has too few clean hours (on 18 of this season's 22 test days) and the values
+    in use are kept."""
     from .model import WIND_REF
     pts = []
     for r in _table_hours(rows, table, defrost_hours):

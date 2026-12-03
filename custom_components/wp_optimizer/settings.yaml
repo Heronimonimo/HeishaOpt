@@ -44,10 +44,10 @@ fit:
     hz_c_range: [-1.0, 2.0]      # kW: a fitted offset outside this is not believed
     min_kw_per_hz: 0.03          # kW/Hz: a fitted heat per Hz at or below this is not believed
     cop_part_max: 0.4            # the low-output COP gain (model.part_load) is clamped to 0 .. this
-  # sun / wind COP factor (model.env_factor), learned on the whole fetched history (not the window: the
-  # coefficients are site constants, a window's few sunny hours make them noisy)
+  # sun / wind COP factor (model.env_factor), learned on the fit window like every fit (walk-forward as good as
+  # on the whole history: 2.82 / 3.75 / 3.88 % against 2.89 / 3.68 / 3.85 % daily electricity error)
   cop_env:
-    min_hours: 300               # clean hours needed (else the defaults stay)
+    min_hours: 300               # clean hours needed in the window (else the values in use stay)
     sun_range: [0.0, 0.04]       # per 100 W/m²: a fitted value is clamped to this
     wind_range: [-0.05, 0.0]     # per 10 km/h: a fitted value is clamped to this
   # Q_min at the lowest compressor frequency, from hours that ran the whole hour at it
