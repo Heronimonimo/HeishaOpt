@@ -909,6 +909,7 @@ SNAPSHOT["optimizer.Settings()"]["off_kw"] = 0.028
 # 0.26: the alternative sensor is steered by the wanted frequency against the frequency limit (no kW threshold)
 del SNAPSHOT["optimizer.Settings()"]["alt_above_kw"]
 _nums[:] = [n for n in _nums if n["key"] != "alt_above_kw"]
+
 _sw = list(SNAPSHOT["const.SWITCHES"].items())
 _i = next(i for i, (k, _) in enumerate(_sw) if k == "test_mode")
 _sw.insert(_i, ("control_hp_off", ("Stop the heat pump and its pump in planned off steps (mode on; not with a hot-water tank)",
@@ -917,6 +918,27 @@ _sw.insert(_i + 1, ("control_pump", ("Steer the pump duty (mode on; needs a pump
 SNAPSHOT["const.SWITCHES"] = dict(_sw)
 SNAPSHOT["const.EXPERT"] = sorted(SNAPSHOT["const.EXPERT"] + ["pump_dt_k", "pump_min_flow"])
 SNAPSHOT["const.NO_REPLAN"] = sorted(SNAPSHOT["const.NO_REPLAN"] + ["control_pump", "pump_dt_k", "pump_min_flow"])
+
+# 0.26: hybrid with a gas boiler
+for _k, _n, _lo, _hi, _st, _u, _d, _ic in (
+        ("hybrid_gas_price", "Hybrid: gas price", 0, 10, 0.001, "€/m³", 1.40, "mdi:fire"),
+        ("hybrid_gas_kwh_m3", "Hybrid: gas calorific value", 5, 15, 0.01, "kWh/m³", 9.77, "mdi:fire"),
+        ("hybrid_boiler_eff", "Hybrid: boiler efficiency", 50, 110, 1, "%", 90, "mdi:fire-circle"),
+        ("hybrid_boiler_min_kw", "Hybrid: boiler minimum output", 0, 50, 0.1, "kW", 4.0, "mdi:fire-circle"),
+        ("hybrid_boiler_max_kw", "Hybrid: boiler maximum output", 0, 60, 0.1, "kW", 20.0, "mdi:fire-circle"),
+        ("hybrid_boiler_flow_max", "Hybrid: highest boiler water temperature", 30, 85, 1, "°C", 60, "mdi:thermometer-high")):
+    _insert_before(_nums, "pump_min_flow", _num(_k, _n, _lo, _hi, _st, _u, _d, _ic))
+_sw = list(SNAPSHOT["const.SWITCHES"].items())
+_i = next(i for i, (k, _) in enumerate(_sw) if k == "control_hp_off")
+for _j, _e in enumerate((("hybrid", ("Hybrid: a gas boiler as a second heat source", False, "mdi:fire")),
+                         ("hybrid_parallel", ("Hybrid: heat pump and boiler may run at the same time", False, "mdi:call-merge")),
+                         ("hybrid_modulating", ("Hybrid: the boiler takes a water temperature (off: on/off only, at its maximum)", True,
+                                                "mdi:tune-vertical")))):
+    _sw.insert(_i + _j, _e)
+SNAPSHOT["const.SWITCHES"] = dict(_sw)
+SNAPSHOT["const.EXPERT"] = sorted(SNAPSHOT["const.EXPERT"] + ["hybrid_gas_kwh_m3"])
+SNAPSHOT["optimizer.Settings()"].update(hybrid=False, hybrid_parallel=False, boiler_modulating=True, gas_eur_kwh=0.0, gas_kwh_m3=9.77,
+                                        boiler_eff=0.9, boiler_min_kw=4.0, boiler_max_kw=20.0, boiler_flow_max=60.0)
 
 diffs = [d for k in SNAPSHOT for d in same(SNAPSHOT[k], now[k], k)]
 assert not diffs, "\n".join(diffs)

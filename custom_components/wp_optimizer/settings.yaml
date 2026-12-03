@@ -275,6 +275,12 @@ pump:
   duty_band: 2                   # a running duty is changed only when the best one is this far off ...
   min_change_s: 300              # s: ... and at most this often (off ↔ running at once)
 
+# ---------------------------------------------------------------- hybrid: a gas boiler as a second heat source (optimizer.py)
+hybrid:
+  boiler_levels: 4               # output levels of a modulating boiler between its minimum and maximum
+  boiler_on_kw: 0.05             # kW: an hour with more planned boiler heat than this is left out of the fits (the
+                                 # boiler's heat is not measured)
+
 # ---------------------------------------------------------------- frequency model and estimate (freqctl.py)
 # Model of the heat pump's own controller, identified from 5-second HeishaMon data (7.7 days,
 # 41,605 samples, 2026-11-24 .. 12-01, tested out of sample on the steered days).
@@ -508,6 +514,55 @@ settings_numbers:
     unit: "°C"
     default: 40
     icon: "mdi:thermometer-water"
+  hybrid_gas_price:
+    name: "Hybrid: gas price"
+    min: 0
+    max: 10
+    step: 0.001
+    unit: "€/m³"
+    default: 1.40
+    icon: "mdi:fire"
+  hybrid_gas_kwh_m3:
+    name: "Hybrid: gas calorific value"
+    min: 5
+    max: 15
+    step: 0.01
+    unit: "kWh/m³"
+    default: 9.77
+    icon: "mdi:fire"
+    expert: true
+  hybrid_boiler_eff:
+    name: "Hybrid: boiler efficiency"
+    min: 50
+    max: 110
+    step: 1
+    unit: "%"
+    default: 90
+    icon: "mdi:fire-circle"
+  hybrid_boiler_min_kw:
+    name: "Hybrid: boiler minimum output"
+    min: 0
+    max: 50
+    step: 0.1
+    unit: "kW"
+    default: 4.0
+    icon: "mdi:fire-circle"
+  hybrid_boiler_max_kw:
+    name: "Hybrid: boiler maximum output"
+    min: 0
+    max: 60
+    step: 0.1
+    unit: "kW"
+    default: 20.0
+    icon: "mdi:fire-circle"
+  hybrid_boiler_flow_max:
+    name: "Hybrid: highest boiler water temperature"
+    min: 30
+    max: 85
+    step: 1
+    unit: "°C"
+    default: 60
+    icon: "mdi:thermometer-high"
   pump_min_flow:
     name: "Pump: minimum flow while running (steer pump duty)"
     min: 5
@@ -999,6 +1054,18 @@ settings_switches:
     name: "Steer defrosts: the manual's deice rule at the real outdoor temperature (mode on)"
     default: true
     icon: "mdi:snowflake-melt"
+  hybrid:
+    name: "Hybrid: a gas boiler as a second heat source"
+    default: false
+    icon: "mdi:fire"
+  hybrid_parallel:
+    name: "Hybrid: heat pump and boiler may run at the same time"
+    default: false
+    icon: "mdi:call-merge"
+  hybrid_modulating:
+    name: "Hybrid: the boiler takes a water temperature (off: on/off only, at its maximum)"
+    default: true
+    icon: "mdi:tune-vertical"
   control_hp_off:
     name: "Stop the heat pump and its pump in planned off steps (mode on; not with a hot-water tank)"
     default: true

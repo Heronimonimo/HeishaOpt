@@ -390,6 +390,19 @@ def fit_cop_table(rows: list[dict], table: dict, defrost_hours: set | None = Non
             "electricity_fitted": round(sum(r["q"] / (ct * (1 + a * gi)) for r, ct, gi in pts) / el, 3)}
 
 
+BOILER_ON_KW = CFG["hybrid"]["boiler_on_kw"]
+
+
+def drop_boiler_hours(rows: list[dict]) -> int:
+    """Hybrid: hours with the boiler's planned heat (row "boiler", from sensor.wpo_boiler_heat) get no heat, so
+    every fit leaves them out (the boiler's heat is not measured). Returns their number."""
+    n = 0
+    for r in rows:
+        if _ok(r.get("boiler")) and r["boiler"] > BOILER_ON_KW:
+            r["q"], n = None, n + 1
+    return n
+
+
 NET_RATIO_MIN_HOURS = _FIT["net_ratio_min_hours"]
 NET_RATIO_RANGE = tuple(_FIT["net_ratio_range"])
 

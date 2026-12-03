@@ -119,8 +119,12 @@ class LiveMixin:
         # heating the tank); HeishaMon's heat sensor only without pump flow, outlet or inlet (it reports the
         # defrost's reversed run as positive heat)
         house_heat = self.net_heat if self.net_heat is not None else heat
-        self.observer.sample(now, house_heat, t_out_now)
-        self.room_filter.sample(now, house_heat, t_out_now)
+        bn = self.boiler_now()
+        all_heat = house_heat                      # into the house from both sources (the boiler's is not
+        if bn and bn["on"] and all_heat is not None:   # measured: its planned heat); the heat pump's alone stays
+            all_heat += bn["heat_kw"]              # house_heat (heat per Hz)
+        self.observer.sample(now, all_heat, t_out_now)
+        self.room_filter.sample(now, all_heat, t_out_now)
         elec = self._kw(SRC_ELEC)
         self.mhist.sample(now, self.net_heat, elec, self.dhw_now)
         self.cop_now = self._cop(now, total, elec)

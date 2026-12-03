@@ -95,6 +95,31 @@ def _per_day(p) -> float:
     return 24.0 / h if h > 0 else 0.0
 
 
+def _boiler_state(c):
+    b = c.boiler_now()
+    return None if b is None else ("on" if b["on"] else "off")
+
+
+def _boiler_attrs(c) -> dict:
+    s = c.settings
+    if not s.get("hybrid"):
+        return {"reason": "hybrid off (switch 'Hybrid: a gas boiler as a second heat source')"}
+    b = c.boiler_now() or {}
+    steps = c.plan.steps if c.plan else []
+    now = _time.time()
+    cur = next((x for x in steps if x["ts"] <= now < x["ts"] + 900), None)
+    nxt = next((x for x in steps if x["ts"] > now and ((x.get("q_boiler") or 0) > 0) != bool(b.get("on"))), None)
+    return {"source": b.get("source"), "heat_kw": b.get("heat_kw"), "water_temperature": b.get("water_temperature"),
+            "modulating": bool(s.get("hybrid_modulating")), "parallel": bool(s.get("hybrid_parallel")),
+            "next_change": _iso(nxt["ts"]) if nxt else None, "mode": s.get("mode"),
+            "gas_price_eur_kwh_heat": _r(float(s["hybrid_gas_price"]) / max(0.1, float(s["hybrid_gas_kwh_m3"])
+                                                                            * float(s["hybrid_boiler_eff"]) / 100), 4),
+            "electricity_price_now": cur.get("price") if cur else None,
+            "how": "wire it yourself: 'on' → your boiler controller on with 'water_temperature' (OpenTherm: "
+                   "opentherm_gw.set_control_setpoint), 'off' → off; unknown (no plan, hybrid off) → hand the boiler "
+                   "back to its own controller. An on/off boiler only uses on/off."}
+
+
 def _cost_attrs(c) -> dict:
     p = c.plan
     if not p:
@@ -103,7 +128,9 @@ def _cost_attrs(c) -> dict:
     return {"per": "24 h (plan totals scaled to a day)", "plan_hours": _r(_hours(p), 2),
             "baseline_cost": _r(p.baseline_cost * f), "saving": _r((p.baseline_cost - p.cost) * f),
             "heat_kwh": _r(p.energy_heat * f, 2), "electricity_kwh": _r(p.energy_el * f, 2),
-            "starts": p.starts, "comfort_kh_below_target": _r(p.comfort_kh_below, 2)}
+            "starts": p.starts, "comfort_kh_below_target": _r(p.comfort_kh_below, 2),
+            **({"gas_m3": _r(p.gas_m3 * f, 2), "gas_cost": _r(p.gas_cost * f), "electricity_cost": _r((p.cost - p.gas_cost) * f)}
+               if c.settings.get("hybrid") else {})}
 
 
 def _fit_attrs(c) -> dict:
@@ -244,6 +271,11 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
                              "offset_learned_hours": round(c.dt_offset.hours, 1),
                              "offset_applied": c.dt_offset.hours >= OFFSET_MIN_H}),
         WpoSensor(c, "cop_now", "COP now (measured)", lambda c: c.cop_now, None, "mdi:speedometer"),
+        WpoSensor(c, "boiler", "Boiler (hybrid)", _boiler_state, None, "mdi:fire", _boiler_attrs, state_class=None),
+        WpoSensor(c, "boiler_water_temperature", "Boiler water temperature request",
+                  lambda c: (c.boiler_now() or {}).get("water_temperature"), "°C", "mdi:thermometer-water"),
+        WpoSensor(c, "boiler_heat", "Boiler heat (planned)",
+                  lambda c: None if c.boiler_now() is None else _r(c.boiler_now()["heat_kw"], 2), "kW", "mdi:fire"),
         WpoSensor(c, "freq_wanted", "Frequency wanted", lambda c: _r(c.target_info.get("freq_wanted"), 1), "Hz",
                   "mdi:sine-wave"),
         WpoSensor(c, "freq_estimate", "Frequency estimate", lambda c: _half(c.target_info.get("freq_estimate")), "Hz",

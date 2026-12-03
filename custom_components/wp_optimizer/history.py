@@ -11,7 +11,7 @@ from homeassistant.util import dt as dt_util
 from .config import CFG
 from .power import unit_kind
 
-from .const import (SRC_DHW, SRC_ELEC, SRC_FREQ, SRC_HEAT, SRC_INLET, SRC_IRR, SRC_OUTDOOR,
+from .const import (SRC_BOILER_HEAT, SRC_DHW, SRC_ELEC, SRC_FREQ, SRC_HEAT, SRC_INLET, SRC_IRR, SRC_OUTDOOR,
                     SRC_HEATER_H, SRC_OUT_HP, SRC_OUTLET, SRC_ROOM, SRC_WIND, SRC_HUMIDITY)
 
 FIVE_MIN_DAYS = CFG["statistics"]["five_min_days"]   # 5-minute statistics fetched (the recorder keeps ~10 days)
@@ -19,7 +19,7 @@ HEATER_MIN_H = CFG["statistics"]["heater_min_h"]     # heater hours rose by more
 POWER_SOURCES = {SRC_HEAT, SRC_ELEC, SRC_DHW}
 ROW_KEYS = {SRC_ROOM: "room", SRC_OUTDOOR: "out", SRC_WIND: "wind", SRC_IRR: "irr",
             SRC_HEAT: "q", SRC_ELEC: "pel", SRC_DHW: "dhw", SRC_OUTLET: "flow", SRC_FREQ: "f", SRC_INLET: "inlet", SRC_HEATER_H: "hh",
-            SRC_OUT_HP: "hp_out", SRC_HUMIDITY: "rh"}
+            SRC_OUT_HP: "hp_out", SRC_HUMIDITY: "rh", SRC_BOILER_HEAT: "boiler"}
 
 
 def source_kind(hass: HomeAssistant, entity_id: str) -> tuple[str, float]:

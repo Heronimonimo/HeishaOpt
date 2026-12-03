@@ -11,9 +11,9 @@ from homeassistant.util import dt as dt_util
 
 from .capacity import FREQ_STEPS, capacity_kw, fit_capacity, learn_steps, plan_limit
 from .config import CFG
-from .const import FITTED_KEYS, NUM_BY_KEY, SRC_ALT, SRC_FREQ, SRC_HEAT, SRC_MODEL, SRC_OUT_HP
+from .const import FITTED_KEYS, NUM_BY_KEY, SRC_ALT, SRC_BOILER_HEAT, SRC_FREQ, SRC_HEAT, SRC_MODEL, SRC_OUT_HP
 from .defrost import defrost_hours
-from .fit import FitResult, fit_all, heat_scale, scale_heat
+from .fit import FitResult, drop_boiler_hours, fit_all, heat_scale, scale_heat
 from .history import fetch_rows, fetch_rows_5min
 from .hp_tables import lookup
 from .hp_tables_data import TABLES
@@ -44,8 +44,11 @@ class FittingMixin:
                 net_q = {r["ts"]: r["q"] for r in net_rows if r.get("q") is not None}
                 if choice == "net":
                     src, used = net_src, "net"
+            # hybrid: the boiler's heat is not measured, so hours with it on are left out of the fits
+            src[SRC_BOILER_HEAT] = "sensor.wpo_boiler_heat"
             # far enough back to find the window's heating days (at the start of a season: last spring)
             rows, self.fit_missing = await fetch_rows(self.hass, src, FIT_FETCH_DAYS)
+            self.fit_missing = [e for e in self.fit_missing if e != "sensor.wpo_boiler_heat"]
             if choice == "auto" and net_q:
                 # one scale for the whole window: the net heat where recorded, before it HeishaMon's heat × the
                 # ratio of the two over the hours with both (HeishaMon's own heat reads a few % low)
@@ -53,6 +56,9 @@ class FittingMixin:
                 n_net = scale_heat(rows, net_q, ratio)
                 used = f"net heat ({n_net} h), before that HeishaMon × {ratio:.3f} (ratio from {n_both} h with both)"
             rows5 = await fetch_rows_5min(self.hass, src)
+            n_boiler = drop_boiler_hours(rows)
+            if n_boiler:
+                used += f"; {n_boiler} hours with the boiler on left out"
             self.mass_from_rows(rows)
             # hours with a defrost (from the long-term statistics): left out of the COP fit and the start-up profile
             dh = defrost_hours(rows)

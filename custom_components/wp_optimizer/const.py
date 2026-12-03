@@ -37,6 +37,7 @@ SRC_PUMP_DUTY = "pump_duty_set"
 SRC_PUMP_SPEED = "pump_speed"
 SRC_HP_SWITCH = "heatpump_switch"
 SRC_DHW_INSTALLED = "dhw_installed"
+SRC_BOILER_HEAT = "boiler_heat"     # internal: the integration's own planned boiler heat (hybrid), for the fit
 REQUIRED_SOURCES = [SRC_ROOM, SRC_OUTDOOR, SRC_WEATHER, SRC_PRICE, SRC_HEAT, SRC_ELEC, SRC_OUTLET]
 OPTIONAL_SOURCES = [SRC_WIND, SRC_IRR, SRC_DHW, SRC_MODEL, SRC_FREQ, SRC_DEFROST, SRC_INLET, SRC_PUMP,
                     SRC_VALVE, SRC_HEATER_H, SRC_PIPE, SRC_OUT_HP, SRC_ALT, SRC_TARGET_SET, SRC_HUMIDITY,

@@ -113,7 +113,8 @@ class PlanningMixin:
         nominal = {st["ts"]: st["t_room"] for st in (self.plan.steps if self.plan else [])}
         for st in steps:                               # the previous plan's room path for the building mass
             st.t_nom = nominal.get(st.ts)
-        plan = await hass.async_add_executor_job(optimise, p, s, steps, start, on0, tm)
+        b_on0 = (self.boiler_now() or {}).get("on", False)
+        plan = await hass.async_add_executor_job(optimise, p, s, steps, start, on0, tm, b_on0)
         ts = self.target_settings()
         mf = self._min_freq()
         for st in plan.steps:
@@ -130,6 +131,18 @@ class PlanningMixin:
         avg_price = sum(st.price for st in steps) / len(steps)
         self.saving_k_day = saving_per_k_day(p, s, steps[0].t_out, steps[0].target, avg_price, steps[0].rh,
                                              steps[0].irr, steps[0].wind)
+
+    def boiler_now(self) -> dict | None:
+        """The boiler request of the current plan step (hybrid): {"on", "heat_kw", "water_temperature", "source"};
+        None without hybrid or a plan."""
+        if not self.settings.get("hybrid"):
+            return None
+        st = self.step_at(_time.time())
+        if st is None or "q_boiler" not in st:
+            return None
+        b = st.get("q_boiler") or 0.0
+        return {"on": b > 0, "heat_kw": b, "water_temperature": st.get("boiler_flow") if b > 0 else None,
+                "source": st.get("source")}
 
     def update_mass(self, room: float | None) -> float | None:
         """The building-mass temperature now: the room reading smoothed with the mass time constant
@@ -181,7 +194,14 @@ class PlanningMixin:
                         capacity_learned=self._cap_in_use,
                         cop_from_table=s["cop_source"] == "table",
                         ramp=self.build_ramp(step), lowload=bool(s["lowload"]), minload_margin=s["minload_margin"],
-                        off_kw=OFF_KW_STOPPED if s["mode"] == "on" and self.hp_stop_active() else OFF_KW)
+                        off_kw=OFF_KW_STOPPED if s["mode"] == "on" and self.hp_stop_active() else OFF_KW,
+                        hybrid=bool(s["hybrid"]), hybrid_parallel=bool(s["hybrid_parallel"]),
+                        boiler_modulating=bool(s["hybrid_modulating"]),
+                        gas_eur_kwh=float(s["hybrid_gas_price"]) / max(0.1, float(s["hybrid_gas_kwh_m3"])
+                                                                        * float(s["hybrid_boiler_eff"]) / 100.0),
+                        gas_kwh_m3=float(s["hybrid_gas_kwh_m3"]), boiler_eff=float(s["hybrid_boiler_eff"]) / 100.0,
+                        boiler_min_kw=float(s["hybrid_boiler_min_kw"]), boiler_max_kw=float(s["hybrid_boiler_max_kw"]),
+                        boiler_flow_max=float(s["hybrid_boiler_flow_max"]))
 
     def target_settings(self) -> TargetSettings:
         s = self.settings
