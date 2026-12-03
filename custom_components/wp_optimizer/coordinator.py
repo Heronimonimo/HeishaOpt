@@ -261,7 +261,7 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
                 "capacity": self.capacity, "reading_offset": self.reading_offset.to_dict(),
                 "bias": {"kw": self.observer.bias_kw, "history": self.observer.history, "ts": _time.time()},
                 "price_end": self._price_end, "hz_corr": round(self.hz_corr.value, 4), "hz_model": self._hz_key, "moves": self.moves.done,
-                "fmodel": self.fmodel.to_dict()}
+                "fmodel": self.fmodel.to_dict(), "check_clock": self.clock.to_dict()}
 
     def _record_history(self) -> None:
         """5-minute row for model research (own storage, written at most hourly; flushed on shutdown)."""
@@ -293,6 +293,8 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         if isinstance(data.get("moves"), list):
             self.moves = MoveLog(done=data["moves"])
         self.fmodel.load(data.get("fmodel"))
+        if self.clock.load(data.get("check_clock"), _time.time()):
+            _LOGGER.info("Check clock restored (confirmed %.0f min ago)", (_time.time() - self.clock.confirmed) / 60)
         bias = data.get("bias") or {}
         if bias and _time.time() - float(bias.get("ts", 0)) < BIAS_KEEP_H * 3600:   # a restart keeps the correction
             self.observer.bias_kw = float(bias.get("kw", 0.0))

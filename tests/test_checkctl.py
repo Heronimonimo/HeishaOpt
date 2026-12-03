@@ -146,6 +146,37 @@ c.reading(200, 4, 5.0, True); assert not c.known(200)                           
 # clock unknown, outlet at x.25, far above the minimum: a search target below the outlet (not a hold)
 st = CK.control(CK.CheckClock(), 1000.0, 35.5, 19.5, 37.25, 37, 20, 55, floor=19.0, label="minimum")
 assert st.kind == "aim" and st.value == 35, st
+# a small rise (≤ 2 Hz) only with the reliable push (≤ +1.5 K); a larger one may use more
+assert CK.choose_target(32.5, 1.5, 20, 55, lo=32.5, hi=32.5) == (34, 1.0)
+assert CK.choose_target(32.25, 1.5, 20, 55, lo=32.25, hi=32.25) is None                                 # +1.75 K: not for a small rise ...
+assert CK.choose_target(32.25, 1.5, 20, 55, lo=32.25, hi=32.25, small=False)[0] == 34                    # ... unless allowed
+assert CK.choose_target(32.25, 4.0, 20, 55, lo=32.25, hi=32.25)[0] - 32.25 > CK.SMALL_UP_K               # a larger rise: as before
+c = CK.CheckClock(); c.t0, c.confirmed = 0.0, 0.0
+assert CK._pick(c, 10.0, 32.25, 1.5, 20, 55, CK.MAX_DOWN, 32.25, 32.25) is None and c.small_since == 10.0
+assert CK._pick(c, 10.0 + CK.SMALL_WAIT_S, 32.25, 1.5, 20, 55, CK.MAX_DOWN, 32.25, 32.25)[0] == 34
+assert CK._pick(c, 11.0 + CK.SMALL_WAIT_S, 32.5, 1.5, 20, 55, CK.MAX_DOWN, 32.5, 32.5) == (34, 1.0) and c.small_since is None
+# clock unknown: the search target is kept while the estimate wobbles around the band edge (1 Hz reading
+# jitter at 19/20 Hz, want 20.7: live on 2026-12-03 it toggled 32 ↔ 34 six times in 100 s)
+c = CK.CheckClock()
+sent = []
+for k, x in enumerate([19.2, 19.9, 19.3, 19.9, 19.5, 19.9, 19.2, 19.9, 19.4, 19.9, 19.3, 19.9, 19.5, 19.9]):
+    st = CK.control(c, 1000.0 + 5 * k, x, 20.7, 32.5, 32, 20, 55, floor=19.0, up_band=1.2, lo=32.5, hi=32.5)
+    sent.append(st.value)
+assert sent[0] == 34 and set(sent) == {34}, sent                                   # one target, held until a step shows
+st = CK.control(c, 1000.0 + CK.FIND_S + 1, 19.9, 20.7, 32.5, 32, 20, 55, floor=19.0, up_band=1.2, lo=32.5, hi=32.5)
+assert st.value == 34, st                                                          # a small push (< 1.75 K): held on ...
+st = CK.control(c, 1000.0 + CK.FIND_S + 6, 20.4, 20.7, 32.5, 32, 20, 55, floor=19.0, up_band=1.2, lo=32.5, hi=32.5)
+assert st.value == 32, st                                                          # ... until the rise is no longer wanted
+c = CK.CheckClock()                                                                # a clear push searches FIND_S, then rests
+st = CK.control(c, 1000.0, 25.0, 30.0, 32.0, 32, 20, 55, lo=32.0, hi=32.0)
+assert st.kind == "aim" and st.value - 32.0 >= CK.CLEAR_PUSH_K, st
+assert CK.control(c, 1000.0 + CK.FIND_S + 1, 25.0, 30.0, 32.0, 32, 20, 55, lo=32.0, hi=32.0).value == 32
+# the clock survives a restart of Home Assistant (stored), not when too old or invalid
+c = CK.CheckClock(); c.t0, c.confirmed, c.n_obs = 1000.0, 5000.0, 7
+d = c.to_dict(); c2 = CK.CheckClock()
+assert c2.load(d, 6000.0) and c2.known(6000.0) and c2.next_check(6000.0) == c.next_check(6000.0) and c2.n_obs == 7
+assert not CK.CheckClock().load(d, 5000.0 + CK.FORGET_S + 1) and not CK.CheckClock().load(None, 0) and not CK.CheckClock().load({"t0": "x"}, 0)
+assert CK.CheckClock().to_dict() is None
 print("check clock and step table ok")
 
 for name, scale, phase in (("as identified", 1.0, 17.0), ("steps 0.7x", 0.7, 41.0), ("steps 1.3x", 1.3, 3.0)):
@@ -156,7 +187,8 @@ for name, scale, phase in (("as identified", 1.0, 17.0), ("steps 0.7x", 0.7, 41.
     tail = [hz for t, hz, *_ in log if t >= 600]
     print(f"[{name}] up 20→30: within 1.5 Hz after {tr} s, {ch} target changes, last 5 min {min(tail)}-{max(tail)} Hz, "
           f"clock {'known' if clk.known(900) else 'unknown'} (error {((clk.next_check(800) - phase) % CK.PERIOD_S + 30) % CK.PERIOD_S - 30:+.1f} s), max gap {mg:+.2f}")
-    assert tr is not None and tr <= 300 and abs(sum(tail) / len(tail) - 30) <= 2.0 and hp.fast_routes == 0, (tr, tail)
+    # the last ≤ 2 Hz of a rise waits up to SMALL_WAIT_S for a +1.5 K target (the simulated outlet stands still)
+    assert tr is not None and tr <= 300 + CK.SMALL_WAIT_S and abs(sum(tail) / len(tail) - 30) <= 2.0 and hp.fast_routes == 0, (tr, tail)
     assert clk.known(900) and mg < CK.FAST_GAP
     # 2) up 20 → 44 Hz, known clock
     hp = Panasonic(20, 31.0, 31, phase=phase, scale=scale, seed=3)
@@ -206,7 +238,7 @@ for seed in (11, 12, 13):
     log, ch, clk, mg = run(hp, lambda t: (normal(3.16), 22.3), 1800)
     j, lo_, hi_, mean = zigzag(log, 300)
     print(f"jumpy outlet, 20 → 22.3 Hz (seed {seed}): after 5 min {j} jumps of 4+ Hz, {lo_}-{hi_} Hz, mean {mean:.1f}, {ch} target changes")
-    assert j <= 2 and hi_ <= 27 and abs(mean - 22.3) <= 2.5, (j, lo_, hi_, mean)
+    assert j <= 2 and hi_ <= 27 and abs(mean - 22.3) <= 2.5 and ch <= 15, (j, lo_, hi_, mean, ch)
 # ... and the bigger moves still work with it
 hp = Panasonic(20, 31.0, 31, phase=17.0, seed=2, jitter=0.25)
 log, ch, clk, mg = run(hp, lambda t: (normal(4.2), 30.0), 900)
@@ -221,7 +253,8 @@ assert abs(sum(end) / len(end) - 30) <= 2.0 and not hp.stopped
 # the choice itself: +2 Hz wanted, outlet 31.75..32.25: not 34 (+1.75..+2.25 K: +2 or +6 Hz)
 assert CK.choose_target(32.25, 2.2, 20, 55, lo=31.75, hi=32.25) is None           # 33 is in the dead band, 34 may give +6: wait
 assert CK.choose_target(31.75, 2.2, 20, 55, lo=31.75, hi=32.25)[0] == 33           # at the low reading: 33 (0..+2 Hz)
-assert CK.choose_target(33.0, 2.0, 20, 55, lo=33.0, hi=33.0)[0] == 35               # a steady outlet: +2.0 K is safe (+3 Hz)
+assert CK.choose_target(33.0, 2.0, 20, 55, lo=33.0, hi=33.0) is None               # a small rise: not +2.0 K (measured 0..+4 Hz) ...
+assert CK.choose_target(33.0, 2.0, 20, 55, lo=33.0, hi=33.0, small=False)[0] == 35  # ... only after SMALL_WAIT_S
 assert CK.choose_target(33.0, 2.0, 20, 55) is None                                  # range not known yet: +2.0 K may be +2.5
 assert CK.choose_target(31.75, 7.0, 20, 55, lo=31.75, hi=32.25)[0] in (34, 35)                 # a big move still goes
 print("check-aware frequency control tests ok")

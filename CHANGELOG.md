@@ -31,6 +31,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Fixed
 
+- **Frequency control: no more small bumps before a rise.** (1) An aimed target, or a search for the heat pump's check moment, is kept while the frequency still to go is more than 0.5 Hz: the 1 Hz jitter of the frequency reading made the controller drop and re-send it (after a restart on 3 December the target toggled 32 ↔ 34 six times in 100 s, and the toggle that met a check gave +3.5 Hz instead of +1). A small search push up (under 1.75 K) is held instead of switched on and off. (2) A rise of at most 2 Hz is pushed at most +1.5 K: measured, +1.5 K gave 0 to +2 Hz, while +1.75 K gave anything from 0 to +5 Hz (on 3 December +5 Hz, then a correction of −5 Hz). Without a close enough target the normal choice follows after 3 minutes. (3) The learned check clock is stored and restored after a restart of Home Assistant.
 - While the defrost state is unknown (the HeishaMon switch unavailable), the ΔT sensor offset, the check clock and the heat-per-Hz correction no longer learn, as the water target already held still. Before, they treated an unknown state as "no defrost".
 
 ## [0.24.7] - 2026-12-02

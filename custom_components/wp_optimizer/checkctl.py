@@ -65,7 +65,10 @@ MISSES_FORGET = _C["misses_forget"]        # ... and this many misses forget the
 LIMIT_HZ = _C["limit_hz"]                  # within this of the limit (up) or the floor (down): no move
 FLOOR_MARGIN_HZ = _C["floor_margin_hz"]    # a move down to within this of the floor ...
 FLOOR_EXTRA_HZ = _C["floor_extra_hz"]      # ... asks this much more
-KEEP_BAND_HZ = _C["keep_band_hz"]          # an aim out for its check is kept while the need is beyond this
+KEEP_BAND_HZ = _C["keep_band_hz"]          # an aim out for its check (or searching the clock) is kept while the need is beyond this
+SMALL_NEED_HZ = _C["small_need_hz"]        # a rise of at most this ...
+SMALL_UP_K = _C["small_up_k"]              # ... is pushed at most this far above the outlet ...
+SMALL_WAIT_S = _C["small_wait_s"]          # ... when none is that close, the normal choice after this long
 UP_BAND = CFG["target"]["up_band_max"]     # Hz: default bands of control() (target.py passes its own)
 DOWN_BAND = CFG["target"]["hz_band"]
 
@@ -104,13 +107,17 @@ class Aim:
 
 
 def choose_target(outlet: float, need: float, t_low: float, t_high: float,
-                  max_down: float = MAX_DOWN, lo: float | None = None, hi: float | None = None) -> tuple[int, float] | None:
+                  max_down: float = MAX_DOWN, lo: float | None = None, hi: float | None = None,
+                  small: bool = True) -> tuple[int, float] | None:
     """The whole-degree target whose expected step comes closest to need (Hz, signed), judged over the
     outlet readings of the last minute (lo..hi): the reading at the check can be any of them, and the
     step table has cliffs (+2.0 K: +3 Hz, +2.25 K: +6 Hz), so a target is judged by its worst case
     (an overshoot counts 1.25×). A tie goes to the smaller gap. None when no target outside the dead
     band fits, or when the best one can end up more than 1 Hz worse than not moving. Limits (dead band,
-    MAX_UP, max_down) are from the current reading; never a fast-route gap for any of the readings."""
+    MAX_UP, max_down) are from the current reading; never a fast-route gap for any of the readings. A rise of at
+    most SMALL_NEED_HZ is pushed at most SMALL_UP_K: measured, +1.5 K gave 0..+2 Hz, +1.75 and +2.0 K anything
+    from 0 to +5 (one minute too slow is cheaper than an overshoot and its correction). small=False: without
+    that limit (control() after SMALL_WAIT_S without a close enough target)."""
     # lo/hi: the readings of the last minute (the heat pump reads the same sensor, so a steady reading needs
     # no margin; at low load it jumps by 0.5 K, 31.75 / 32.25). None: not known yet (just after a start):
     # assume it can be SPREAD_MAX either way
@@ -123,6 +130,8 @@ def choose_target(outlet: float, need: float, t_low: float, t_high: float,
             continue
         gap = t - outlet
         if need > 0 and not (DEAD_UP < gap <= MAX_UP and t - lo < FAST_GAP):
+            continue
+        if small and 0 < need <= SMALL_NEED_HZ and gap > SMALL_UP_K:   # a small rise: only the reliable small push
             continue
         if need < 0 and not (-max_down <= gap < -DEAD_DOWN):
             continue
@@ -154,6 +163,7 @@ class CheckClock:
         self._last_change: float | None = None
         self.last_onset: float | None = None
         self.last_move: tuple[str, float] | None = None   # (direction, time) of the last aimed step that showed
+        self.small_since: float | None = None   # a small rise has found no target close enough since
 
     # -- the clock
     def known(self, now: float) -> bool:
@@ -161,6 +171,24 @@ class CheckClock:
 
     def forget(self) -> None:
         self.t0, self.misses = None, 0
+
+    def to_dict(self) -> dict | None:
+        """The learned clock, to keep it across a restart of Home Assistant (the heat pump keeps its own)."""
+        if self.t0 is None or self.confirmed is None:
+            return None
+        return {"t0": self.t0, "confirmed": self.confirmed, "n_obs": self.n_obs}
+
+    def load(self, d: dict | None, now: float) -> bool:
+        """Restore a stored clock when it was confirmed less than FORGET_S ago. A wrong one (the heat pump
+        restarted meanwhile) is found as before: its aims miss and MISSES_FORGET misses forget it."""
+        try:
+            t0, conf = float(d["t0"]), float(d["confirmed"])
+        except (TypeError, KeyError, ValueError):
+            return False
+        if not 0 <= now - conf < FORGET_S:
+            return False
+        self.t0, self.confirmed, self.n_obs, self.misses = t0, conf, int(d.get("n_obs", 0)), 0
+        return True
 
     def next_check(self, after: float) -> float | None:
         """The first check at or after 'after'."""
@@ -219,6 +247,28 @@ class CheckClock:
                                                 "at_check": None if a.chk is None else fmt(a.chk)}}
 
 
+def _steady_push(a: Aim, outlet: float) -> bool:
+    """A search target up by less than CLEAR_PUSH_K: its step (0..+2 Hz) is too small to date a check, so
+    searching on and off with it only toggles the target; it is held instead while the rise is wanted, and
+    every check sees it."""
+    return a.chk is None and a.direction == "up" and a.target - outlet < CLEAR_PUSH_K
+
+
+def _pick(clock: CheckClock, now: float, outlet: float, need: float, t_low: float, t_high: float,
+          max_down: float, lo: float | None, hi: float | None) -> tuple[int, float] | None:
+    """choose_target, with the small-rise limit for up to SMALL_WAIT_S (the outlet reading moves in 0.25 K
+    steps, so a close enough target usually comes within a few minutes; a whole-degree outlet never offers one)."""
+    pick = choose_target(outlet, need, t_low, t_high, max_down=max_down, lo=lo, hi=hi)
+    if pick is not None or not 0 < need <= SMALL_NEED_HZ:
+        clock.small_since = None
+        return pick
+    if clock.small_since is None:
+        clock.small_since = now
+    if now - clock.small_since < SMALL_WAIT_S:
+        return None
+    return choose_target(outlet, need, t_low, t_high, max_down=max_down, lo=lo, hi=hi, small=False)
+
+
 @dataclass
 class Step:
     value: int
@@ -250,9 +300,12 @@ def control(clock: CheckClock, now: float, x: float, want: float, outlet: float,
     need = want - x
     if floor is not None and want <= floor + FLOOR_MARGIN_HZ and need < 0:
         need -= FLOOR_EXTRA_HZ                                 # to the minimum: a little more is fine
-    # an aim already out for its check is kept while the need is still clearly there (the estimate
-    # wobbles by ~0.5 Hz around a band edge: dropping and re-sending would miss the check)
-    keep = a is not None and a.chk is not None and not a.seen and now <= a.chk + AFTER_S
+    # an aim already out for its check, or searching the clock, is kept while the need is still clearly
+    # there (the estimate wobbles by ~0.5 Hz around a band edge with the 1 Hz reading jitter: dropping and
+    # re-sending would miss the check; searching, it toggled the target every 5-15 s and only a lucky
+    # toggle met a check)
+    keep = a is not None and not a.seen and (
+        (a.chk is not None and now <= a.chk + AFTER_S) or (a.chk is None and (now - a.since < FIND_S or _steady_push(a, outlet))))
     ub = KEEP_BAND_HZ if keep and a.direction == "up" else up_band
     db = KEEP_BAND_HZ if keep and a.direction == "down" else down_band
     if clock.last_move is not None and now - clock.last_move[1] < REVERSE_S:
@@ -277,7 +330,7 @@ def control(clock: CheckClock, now: float, x: float, want: float, outlet: float,
                                               f"(expect {a.expect:+.0f} Hz)", abs(a.target - outlet))
             return Step(hold, "await", f"{verb} to {w}: next check in {a.chk - now:.0f} s")
         chk = clock.next_check(now + LATEST_S)
-        pick = choose_target(outlet, need, t_low, t_high, lo=lo, hi=hi)
+        pick = _pick(clock, now, outlet, need, t_low, t_high, MAX_DOWN, lo, hi)
         if pick is None:
             return Step(hold, "hold", f"holding {w} (no target fits)")
         if now >= chk - LEAD_S:
@@ -291,7 +344,7 @@ def control(clock: CheckClock, now: float, x: float, want: float, outlet: float,
         # jumping 0.5 K must not drop and re-send it)
         lo_, hi_ = (outlet, outlet) if lo is None else (lo, hi)
         still = (a.target - lo_ > DEAD_UP) if direction == "up" else (a.target - hi_ < -DEAD_DOWN)
-        if not a.seen and now - a.since < FIND_S and still:
+        if not a.seen and (now - a.since < FIND_S or _steady_push(a, outlet)) and still:
             return Step(a.target, "aim", f"{verb} to {w}: {a.target - outlet:+.2f} K until the next check "
                                           f"(finding the check clock)", abs(a.target - outlet))
         if not a.seen and now - a.since < FIND_S + FIND_REST_S:
@@ -300,7 +353,7 @@ def control(clock: CheckClock, now: float, x: float, want: float, outlet: float,
     # held for up to FIND_S (then FIND_S + 15 s at the hold): well inside the 3-minute stop rule. At most
     # 2.25 K below the outlet: whole degrees and an outlet in 0.25 K steps leave nothing between
     # −1.25 and −2.0 K at an outlet of x.25
-    pick = choose_target(outlet, need, t_low, t_high, max_down=FIND_MAX_DOWN, lo=lo, hi=hi)
+    pick = _pick(clock, now, outlet, need, t_low, t_high, FIND_MAX_DOWN, lo, hi)
     if pick is None:
         return Step(hold, "hold", f"holding {w} (no target fits)")
     clock.aim = Aim(pick[0], pick[1], now, None, direction)

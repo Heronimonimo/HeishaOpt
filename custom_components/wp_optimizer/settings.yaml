@@ -215,7 +215,14 @@ checkctl:
   limit_hz: 1.0                  # Hz: within this of the frequency limit (up) or the floor (down) no move
   floor_margin_hz: 0.5           # Hz: a move down to within this of the floor ...
   floor_extra_hz: 1.0            # Hz: ... asks this much more (a little more is fine: it stops at its minimum)
-  keep_band_hz: 0.5              # Hz: an aim out for its check is kept while the need is beyond this (the estimate wobbles)
+  keep_band_hz: 0.5              # Hz: an aim out for its check (or searching the clock) is kept while the need is beyond
+                                 # this (the estimate wobbles ±0.5 Hz with the 1 Hz reading jitter at a steady speed)
+  small_need_hz: 2.0             # Hz: a rise of at most this ...
+  small_up_k: 1.5                # K: ... is pushed at most this far above the outlet. Measured (7 days, aimed at a
+                                 # known check): +1.5 K gave 0..+2 Hz (median +1, n 12), +1.75 K 0/0/0/+1/+3/+5,
+                                 # +2.0 K 0..+4: past 1.5 K the step is a gamble, an overshoot then needs a correction
+  small_wait_s: 180.0            # s: ... when no target is that close (an outlet at a whole degree offers only +1.0
+                                 # and +2.0 K), the normal choice after this long
   # expected step (Hz) per gap (K), interpolated; inside the dead band 0
   up_steps: [[1.0, 0.0], [1.25, 0.5], [1.5, 1.0], [1.75, 2.0], [2.0, 3.0], [2.25, 6.0], [2.5, 7.0], [3.0, 7.0], [3.5, 7.5]]
   down_steps: [[-1.25, 0.0], [-1.5, -2.5], [-1.75, -3.0], [-2.0, -3.0], [-2.25, -5.0], [-2.5, -7.0], [-3.0, -8.0]]
