@@ -19,7 +19,7 @@ from homeassistant.helpers.event import (async_call_later, async_track_state_cha
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
-from .capacity import AltState
+from .capacity import AltDecider, AltState
 from .checkctl import CheckClock
 from .config import CFG
 from .const import (NUMBERS, SELECTS, SRC_ALT, SRC_DEFROST, SRC_ELEC, SRC_FREQ, SRC_HEAT, SRC_INLET, SRC_IRR, SRC_OUT_HP,
@@ -110,6 +110,9 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self._outlets: list[tuple[float, float]] = []  # outlet readings of the last minute (frequency control)
         self.capacity: dict | None = None           # learned frequency-limit capacity, set by Apply fit
         self.alt = AltState()                       # actual alternative-sensor state (judged from the reading)
+        self.alt_decider = AltDecider()             # steering it: needed for the wanted frequency (capacity.alt_need)
+        self.alt_want: bool | None = None
+        self.alt_needs: list = []
         self.alt_reported: str | None = None        # what the switch (HeishaMon) reports
         self._cap_in_use = False
         self._irr_slow: tuple | None = None          # (ts, 3 h smoothed irradiance at ts)

@@ -210,3 +210,54 @@ class AltState:
             self.state = reported or ("on" if d < mid else "off")
         self.source = "outdoor reading"
         return self.state
+
+
+ALT_MARGIN_K = _C["alt_margin_k"]
+ALT_HZ_MARGIN = _C["alt_hz_margin"]
+ALT_LEAD_S = _C["alt_lead_s"]
+ALT_HOLD_S = _C["alt_hold_s"]
+ALT_MIN_ON_S = _C["alt_min_on_s"]
+
+
+def alt_need(steps: list | None, hz: float | None, r_off: float | None, r_on: float | None) -> bool | None:
+    """Whether the alternative sensor is needed for the wanted frequency hz: the heat pump limits its frequency by
+    its outdoor reading (steps: [(reading up to, Hz), ...]); without the sensor that reading is r_off, with it
+    r_on (about 5 K lower). Judged ALT_MARGIN_K warmer (a reading just below a step can tip over it) and with
+    ALT_HZ_MARGIN; only when the sensor gives a higher limit. None: not known."""
+    if hz is None:
+        return None
+    if hz <= 0:
+        return False
+    lim_off = freq_limit(steps, None if r_off is None else r_off + ALT_MARGIN_K)
+    lim_on = freq_limit(steps, None if r_on is None else r_on + ALT_MARGIN_K)
+    if lim_off is None or lim_on is None:
+        return None
+    return hz > lim_off - ALT_HZ_MARGIN and lim_on > lim_off
+
+
+class AltDecider:
+    """On when needed now or within ALT_LEAD_S; once on, kept while needed within ALT_HOLD_S and at least
+    ALT_MIN_ON_S. needs: [(time, need True/False/None)] for now and the plan steps ahead."""
+
+    def __init__(self) -> None:
+        self.on_since: float | None = None
+        self.reason = ""
+
+    def decide(self, now: float, cur_on: bool | None, needs: list[tuple[float, bool | None]]) -> bool | None:
+        if cur_on is None or not needs or needs[0][1] is None:
+            self.reason = "no advice: reading, frequency steps or plan unknown"
+            return None
+        if not cur_on:
+            self.on_since = None
+            soon = [t for t, n in needs if n and t <= now + ALT_LEAD_S]
+            self.reason = (f"needed {'now' if soon[0] <= now else 'within ' + str(round((soon[0] - now) / 60)) + ' min'}"
+                           if soon else "not needed: the wanted frequency is within the limit without it")
+            return bool(soon)
+        if self.on_since is None:
+            self.on_since = now
+        hold = any(n for t, n in needs if t <= now + ALT_HOLD_S)
+        young = now - self.on_since < ALT_MIN_ON_S
+        self.reason = ("needed within the next hour" if hold else
+                       f"kept on: on for {round((now - self.on_since) / 60)} of at least {round(ALT_MIN_ON_S / 60)} min"
+                       if young else "not needed in the next hour")
+        return hold or young

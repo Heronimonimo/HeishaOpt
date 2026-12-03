@@ -63,7 +63,6 @@ class Settings:
     levels: int = int(setting_default("levels"))
     table: dict | None = None        # service-manual capacity table (hp_tables), or None
     capacity_learned: bool = False   # steps carry a learned Q_max: the table does not limit the output
-    alt_above_kw: float | None = None  # alternative outdoor sensor on at or above this planned output
     cop_from_table: bool = False     # COP from the table × learned low-load factor instead of the fitted model
     ramp: list | None = None         # [(heat fraction, electricity fraction)] per step after a start
     lowload: bool = bool(setting_default("lowload"))  # low-load mode: Q_min at minimum frequency (soft-start target)
@@ -130,10 +129,12 @@ def qmax_step(p: Params, s: Settings, st: Step) -> float:
 
 
 def alt_needed(s: Settings, st: Step, q: float) -> bool | None:
-    """Whether the alternative outdoor sensor should be on for this planned output (None: no advice)."""
+    """Whether this planned output needs the alternative outdoor sensor (more than the learned output without it;
+    None: no learned capacity). For the plan and its display; the steering judges the wanted frequency against
+    the frequency limit live (capacity.alt_need)."""
     if st.qmax_off is None or q <= 0:
         return None if st.qmax_off is None else False
-    return q > st.qmax_off + 1e-6 or (s.alt_above_kw is not None and q >= s.alt_above_kw - 1e-6)
+    return q > st.qmax_off + 1e-6
 
 
 def qmax_at(p: Params, s: Settings, t_out: float) -> float:

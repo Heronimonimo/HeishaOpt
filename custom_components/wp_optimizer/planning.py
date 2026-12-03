@@ -13,7 +13,7 @@ from homeassistant.util import dt as dt_util
 
 from . import pricefc
 from .config import CFG
-from .const import PERIODS, SRC_ALT, SRC_FREQ, SRC_HEAT, SRC_PRICE, SRC_ROOM
+from .const import PERIODS, SRC_FREQ, SRC_HEAT, SRC_PRICE, SRC_ROOM
 from .hp_tables_data import TABLES
 from .inputs import build_steps, fill_irr_slow, parse_prices
 from .model import mass_step, qmin_at, smooth_irr
@@ -179,7 +179,6 @@ class PlanningMixin:
                         start_penalty=s["start_penalty"], levels=int(s["levels"]),
                         table=TABLES.get(self.table_key) if self.table_key else None,
                         capacity_learned=self._cap_in_use,
-                        alt_above_kw=s["alt_above_kw"] if self._cap_in_use and self.sources.get(SRC_ALT) else None,
                         cop_from_table=s["cop_source"] == "table",
                         ramp=self.build_ramp(step), lowload=bool(s["lowload"]), minload_margin=s["minload_margin"],
                         off_kw=OFF_KW_STOPPED if s["mode"] == "on" and self.hp_stop_active() else OFF_KW)

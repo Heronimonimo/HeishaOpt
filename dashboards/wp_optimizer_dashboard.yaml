@@ -1347,8 +1347,6 @@ views:
                 name: Water target when off
               - entity: number.wpo_fallback_target
                 name: Water target without a plan
-              - entity: number.wpo_alt_above_kw
-                name: Alternative sensor on above
               - entity: number.wpo_min_on
                 name: Run at least
               - entity: number.wpo_min_off

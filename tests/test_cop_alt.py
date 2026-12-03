@@ -111,6 +111,25 @@ assert a.update(1.0, 3.0, off, "on") == "off"            # −2: inside the band
 assert a.update(-1.0, 3.0, off, "off") == "on"           # −4: on
 assert a.update(None, 3.0, off, "off") == "off" and a.source.startswith("reported")
 
+# ---- steering the alternative sensor by the wanted frequency against the frequency limit (MDC05: 35 Hz above a
+# reading of 4, 47 Hz up to 4, 59 up to −4)
+K = CAP.FREQ_STEPS["MDC05J3E5"]
+assert CAP.alt_need(K, 30.0, 8.0, 3.0) is False                  # 30 Hz is within 35 Hz: not needed
+assert CAP.alt_need(K, 40.0, 8.0, 3.0) is True                   # 40 Hz needs the 47 Hz step
+assert CAP.alt_need(K, 40.0, 12.0, 7.0) is False                 # the sensor would not reach a higher step
+assert CAP.alt_need(K, 40.0, 3.8, -1.2) is True                  # reading 3.8: 47 Hz, but 1 K warmer is 35 Hz
+assert CAP.alt_need(K, 40.0, 2.0, -3.0) is False                 # well inside the 47 Hz step
+assert CAP.alt_need(K, 34.5, 8.0, 3.0) is True                   # within 1 Hz of the limit
+assert CAP.alt_need(K, 0.0, 8.0, 3.0) is False and CAP.alt_need(K, 40.0, None, 3.0) is None
+d = CAP.AltDecider()
+need = lambda *ts: [(t, t in ts) for t in range(0, 3600 * 2, 900)]
+assert d.decide(0, False, need(1800)) is False                    # needed in 30 min: not yet
+assert d.decide(0, False, need(900)) is True                      # within 15 min: on
+assert d.decide(100, True, need()) is True and "kept on" in d.reason      # at least an hour once on
+assert d.decide(100 + CAP.ALT_MIN_ON_S, True, need()) is False    # then off when not needed in the next hour
+assert d.decide(0, True, need(3000)) is True                     # needed within the hour: stays on
+assert d.decide(0, None, need(0)) is None
+
 # ---- coordinator: the controller sees the judged state; the bias survives a restart
 async def main():
     hass = ha_stub.Hass([])

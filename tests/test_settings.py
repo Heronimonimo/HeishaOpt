@@ -907,6 +907,9 @@ _insert_before(_nums, "fallback_target", _num("pump_dt_k", "Pump: ΔT to aim for
 SNAPSHOT["control.ControlSettings()"]["pump_min_s"] = 300
 SNAPSHOT["control.ControlSettings()"]["hp_min_dwell_s"] = 60.0
 SNAPSHOT["optimizer.Settings()"]["off_kw"] = 0.028
+# 0.26: the alternative sensor is steered by the wanted frequency against the frequency limit (no kW threshold)
+del SNAPSHOT["optimizer.Settings()"]["alt_above_kw"]
+_nums[:] = [n for n in _nums if n["key"] != "alt_above_kw"]
 _sw = list(SNAPSHOT["const.SWITCHES"].items())
 _i = next(i for i, (k, _) in enumerate(_sw) if k == "test_mode")
 _sw.insert(_i, ("control_hp_off", ("Stop the heat pump and its pump in planned off steps (mode on; not with a hot-water tank)",

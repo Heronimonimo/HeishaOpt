@@ -21,7 +21,7 @@ Q_MAX_OFF = [4.22, 4.21, 4.2, 4.2, 4.2, 4.2, 4.2, 4.2, 4.2, 4.2, 4.2, 4.2, 4.2, 
 p = M.Params(heat_loss=0.22541, heat_loss_wind=0.00195, thermal_mass=36.83, sun_gain=0.03472, sun_gain_slow=-0.03605,
              internal_gain=1.2325 + 0.309, emitter_u=0.10342, emitter_n=1.4, cop_part=0.112, hz_kw0=0.1097, hz_kw1=0.0048,
              qmin=2.247, qmin_out=0.0806)
-s = O.Settings(table=HT.TABLES["MDC05J3E5"], cop_from_table=True, capacity_learned=True, alt_above_kw=4.0,
+s = O.Settings(table=HT.TABLES["MDC05J3E5"], cop_from_table=True, capacity_learned=True,
                min_on_steps=1, min_off_steps=1)
 # soft edge 0.2 K above the hard minimum (the old 0.2 K planning margin is the same shape)
 steps = [O.Step(ts=k * 900.0, dt_h=0.25, price=PRICE[k], t_out=T_OUT[k], wind=4.0, irr=0.0, tmin=T_MIN[k] + 0.2,

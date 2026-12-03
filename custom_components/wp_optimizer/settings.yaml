@@ -335,6 +335,14 @@ capacity:
   slope_range: [0.0, 0.4]        # kW/K: the shared slope is clamped to this ...
   slope_min_temps: 3             # ... and fitted only over at least this many whole-degree outdoor temperatures
   alt_hyst: 1.0                  # K: hysteresis around the midpoint of the two offsets (whole-degree reading)
+  # steering the alternative sensor: on only when the wanted frequency is above the limit the heat pump would apply
+  # at its reading without it (and the lower reading with it gives a higher limit). Before (on above 4 kW or above
+  # the learned output without it, per plan step) 23 of 32 on-periods in a week were shorter than 30 minutes.
+  alt_margin_k: 1.0              # K: the limit is judged at the reading this much warmer (just below a step: lower)
+  alt_hz_margin: 1.0             # Hz: needed when the wanted frequency is above the limit minus this
+  alt_lead_s: 900                # s: switched on when needed within this (before the step that needs it)
+  alt_hold_s: 3600               # s: kept on while needed within this ...
+  alt_min_on_s: 3600             # s: ... and at least this long once on
 
 # ---------------------------------------------------------------- statistics and history (history.py, modelhist.py)
 statistics:
@@ -493,14 +501,6 @@ settings_numbers:
     unit: "°C"
     default: 40
     icon: "mdi:thermometer-water"
-  alt_above_kw:
-    name: "Alternative outdoor sensor on above"
-    min: 0
-    max: 15
-    step: 0.1
-    unit: "kW"
-    default: 4.0
-    icon: "mdi:thermometer-chevron-down"
   pump_min_flow:
     name: "Pump: minimum flow while running (steer pump duty)"
     min: 5

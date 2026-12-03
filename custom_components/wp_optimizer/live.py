@@ -11,7 +11,7 @@ from homeassistant.core import callback
 from homeassistant.helpers.event import async_call_later
 from homeassistant.util import dt as dt_util
 
-from .capacity import freq_limit
+from .capacity import ALT_HOLD_S, alt_need, freq_limit
 from .checkctl import AFTER_S, LATEST_S, LEAD_S
 from .config import CFG
 from .const import (SRC_ALT, SRC_DEFROST, SRC_ELEC, SRC_FREQ, SRC_HEAT, SRC_INLET, SRC_IRR, SRC_OUT_HP, SRC_OUTDOOR, SRC_OUTLET,
@@ -266,6 +266,7 @@ class LiveMixin:
         if value is not None:
             self.target_now = value
         self.target_reason = reason
+        self._alt_decide(now, step, hz_want)
         self._pump_update(now, running, unsafe, step, test)
         self._hp_update(now, running, unsafe, step, test)
         self._control(now, step)
@@ -321,7 +322,7 @@ class LiveMixin:
                   pump=_float(hass, src.get(SRC_PUMP_DUTY)),
                   hp_on=None if hst is None or str(hst.state) not in ("on", "off") else hst.state == "on")
         want = Want(target=self.target_now if step is not None and self.target_now is not None else None,
-                    alt=(step or {}).get("alt_sensor"), defrost_now=self.defrost_now(), pump=pw[0], pump_urgent=pw[1],
+                    alt=self.alt_want, defrost_now=self.defrost_now(), pump=pw[0], pump_urgent=pw[1],
                     hp_on=self.hp_want)
         cs = ControlSettings(t_low=s["target_low"], flow_max=s["flow_max"], fallback_target=s["fallback_target"], items=items)
         cmds = self.controller.decide(now, want, cur, cs, dry=not live)
@@ -345,6 +346,48 @@ class LiveMixin:
                 call = ("switch", "turn_on", {"entity_id": src[SRC_DEFROST]})
             _LOGGER.info("Steering the heat pump: %s %s.%s %s", item, call[0], call[1], call[2])
             hass.async_create_task(hass.services.async_call(call[0], call[1], call[2], blocking=False))
+
+    def _hz_of_step(self, st: dict, p) -> float:
+        """The frequency a plan step wants: 0 off, the minimum frequency at minimum load, else from its heat."""
+        q, t_out = st.get("q_set") or 0.0, st.get("t_out")
+        if q <= 0 or t_out is None:
+            return 0.0
+        mf = self._min_freq()
+        if st.get("mode") == "low" and mf is not None:
+            return mf
+        return hz_for(q, t_out, p, self.hz_corr.value)
+
+    def _alt_decide(self, now: float, step: dict | None, hz_now: float | None) -> None:
+        """alt_want: the alternative sensor on when the wanted frequency, now or in the plan's next hour, is above
+        the limit the heat pump applies at its reading without the sensor (capacity.alt_need, AltDecider)."""
+        src, hass = self.sources, self.hass
+        fs = self.freq_steps()
+        if not src.get(SRC_ALT) or step is None or not fs:
+            self.alt_want = None
+            self.alt_decider.reason = "no advice: needs the switch and the heat pump's reading as sources, the frequency steps and a plan"
+            return
+        p = self.params()
+        cur = None if self.alt.state not in ("on", "off") else self.alt.state == "on"
+        reading, real = _float(hass, src.get(SRC_OUT_HP)), _float(hass, src.get(SRC_OUTDOOR))
+        irr, wind = _float(hass, src.get(SRC_IRR)), _float(hass, src.get(SRC_WIND))
+
+        def expect(t_out, ir, wi, on):
+            return None if t_out is None else t_out + local_air(p, ir, wi, on)
+        r_off = reading if cur is False and reading is not None else expect(real, irr, wind, False)
+        r_on = reading if cur is True and reading is not None else expect(real, irr, wind, True)
+        hz = hz_now if hz_now is not None and (step.get("q_set") or 0) > 0 else self._hz_of_step(step, p)
+        needs = [(now, alt_need(fs, hz, r_off, r_on))]
+        t = self._step_end(step)
+        while t < now + ALT_HOLD_S:
+            st = self.step_at(t + 1.0)
+            if st is None:
+                break
+            to = st.get("t_out")
+            needs.append((t, alt_need(fs, self._hz_of_step(st, p), expect(to, st.get("irr"), st.get("wind"), False),
+                                      expect(to, st.get("irr"), st.get("wind"), True))))
+            t = self._step_end(st)
+        self.alt_want = self.alt_decider.decide(now, cur, needs)
+        self.alt_needs = needs
 
     def defrost_now(self) -> bool:
         """The deice rule at the real outdoor temperature is met (not while a defrost runs)."""

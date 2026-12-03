@@ -56,14 +56,14 @@ for i in range(96):
     st.qmax_off = cap.capacity_kw(c, cap.freq_limit(K, 6.0 + 1.2), 6.0)      # 35 Hz
     st.qmax = cap.capacity_kw(c, cap.freq_limit(K, 6.0 - 4.5), 6.0)          # 47 Hz
     steps.append(st)
-s = opt.Settings(table=tab, capacity_learned=True, alt_above_kw=4.0, flow_max=45)
+s = opt.Settings(table=tab, capacity_learned=True, flow_max=45)
 plan = opt.optimise(p, s, steps, 20.5, True)
 assert plan.ok, plan.message
 qs = [x["q_set"] for x in plan.steps]
 assert max(qs) <= steps[0].qmax + 1e-6
 assert any(x["q_set"] > steps[0].qmax_off for x in plan.steps[:16]), "the cheap hours should use the extra power"
 for x in plan.steps:
-    want = x["q_set"] > 0 and (x["q_set"] > steps[0].qmax_off + 1e-6 or x["q_set"] >= 4.0 - 1e-6)
+    want = x["q_set"] > 0 and x["q_set"] > steps[0].qmax_off + 1e-6
     assert x["alt_sensor"] == want, x
 print(f"plan: max {max(qs):.2f} kW (without sensor {steps[0].qmax_off:.2f}, with {steps[0].qmax:.2f}); "
       f"alternative sensor on in {sum(1 for x in plan.steps if x['alt_sensor'])} of {len(plan.steps)} steps")

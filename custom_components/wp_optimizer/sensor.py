@@ -161,30 +161,23 @@ def _defrost_attrs(c) -> dict:
 
 
 def _alt_now(c):
-    st = _now_step(c)
-    v = (st or {}).get("alt_sensor")
+    v = c.alt_want
     return None if v is None else ("on" if v else "off")
 
 
 def _alt_attrs(c) -> dict:
     st = _now_step(c) or {}
-    steps = c.plan.steps if c.plan else []
-    now = st.get("alt_sensor")
-    nxt = next((x for x in steps if x["ts"] > st.get("ts", 0) and x.get("alt_sensor") is not None
-                and x.get("alt_sensor") != now), None)
-    if now is None:
-        reason = ("not used: switch on 'Use the alternative outdoor sensor'" if not c.settings.get("use_alt") else
-                  "no advice: needs the heat pump's outdoor reading and the switch as sources, and learned capacity")
-    elif now:
-        reason = (f"planned {st.get('q_set')} kW is more than {st.get('q_max_off')} kW without it"
-                  if (st.get("q_set") or 0) > (st.get("q_max_off") or 0) else
-                  f"planned {st.get('q_set')} kW is at or above {c.settings['alt_above_kw']} kW")
+    if not c.settings.get("use_alt"):
+        reason = "not used: switch on 'Use the alternative outdoor sensor'"
     else:
-        reason = f"planned {st.get('q_set')} kW does not need it"
-    return {"reason": reason, "next_change": _iso(nxt["ts"]) if nxt else None,
-            "next_state": None if not nxt else ("on" if nxt["alt_sensor"] else "off"),
+        reason = c.alt_decider.reason
+    nxt = next(((t, n) for t, n in c.alt_needs[1:] if n), None)
+    return {"reason": reason,
+            "rule": "on when the wanted frequency is above the limit the heat pump applies at its reading without the "
+                    "sensor (judged 1 K warmer); on up to 15 min before, kept on while needed within an hour, at least an hour",
+            "needed_now": c.alt_needs[0][1] if c.alt_needs else None,
+            "next_need": _iso(nxt[0]) if nxt else None,
             "planned_kw": st.get("q_set"), "max_without_kw": st.get("q_max_off"), "max_with_kw": st.get("q_max"),
-            "on_above_kw": c.settings["alt_above_kw"],
             "reading_offset_off": round(c.params().air_offset, 2), "reading_offset_on": round(c.params().alt_offset, 2),
             "actual_state": c.alt.state, "actual_from": c.alt.source, "reported_state": c.alt_reported,
             "reading_minus_real": None if c.alt.diff is None else round(c.alt.diff, 1)}

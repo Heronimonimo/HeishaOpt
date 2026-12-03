@@ -85,7 +85,7 @@ PERIODS = ["night", "day"]
 # settings replaced in v0.24.0 (comfort band): their last values convert once into the new ones
 # entities a later version no longer provides: removed from the entity registry at start-up
 # (platform, key); the old comfort numbers are converted first (number.py) and removed there
-REMOVED_ENTITIES = (("sensor", "next_defrost"), ("sensor", "defrost_model"), ("sensor", "defrost_rate"),
+REMOVED_ENTITIES = (("number", "alt_above_kw"), ("sensor", "next_defrost"), ("sensor", "defrost_model"), ("sensor", "defrost_rate"),
                     ("number", "frost_cop_loss"))
 OLD_COMFORT = ("day_min", "night_min", "max_temp", "comfort_cost", "margin")
 
