@@ -106,9 +106,7 @@ house:
                                  # data in the fit window is used (Home Assistant keeps it for purge_keep_days)
   off_drop_min_k: 0.05           # K: a smaller fitted drop is set to 0 (a house without one: the plan skips the state)
   off_drop_horizon_h: 3          # h: each block is followed this long from its start, past the restart
-  water_min_events: 3            # starts / stops needed to fit the water's heat capacity (else the value in use stays)
-  water_steady_kw: 0.8           # kW: a start counts when its heat stays within this for the first hour
-  water_max_rms_k: 0.6           # K: an event whose best fit is worse than this is left out
+  water_min_hours: 24            # h of heating in the 5-minute data needed to fit the water's heat capacity
   water_pump_min_lpm: 5          # l/min: live, the outlet reading is the house's water from this pump flow
   water_substeps: 3              # pieces per plan step of the water node's integration (5 min at 15-min steps)
   off_drop_live_min: 15          # min: live, the heat counts as stopped after this long (a defrost does not count)

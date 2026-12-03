@@ -85,10 +85,10 @@ class FittingMixin:
                 if wm.get("water_mass") is not None:
                     fit.params["water_mass"] = wm["water_mass"]
                     p_fit.water_mass = wm["water_mass"]
-                    fit.message += (f"; heating water {wm['water_mass']:.2f} kWh/K from {wm['starts']} starts and "
-                                    f"{wm['stops']} stops")
+                    fit.message += (f"; heating water {wm['water_mass']:.2f} kWh/K from {wm['hours']} h of heating "
+                                    f"(flow error {wm['rmse_steady']} → {wm['rmse']} K)")
                 else:
-                    fit.message += f"; heating water: {wm['starts']} starts and {wm['stops']} stops, too few (value in use kept)"
+                    fit.message += f"; heating water: {wm['hours']} h of heating, too few (value in use kept)"
                 od = await self.hass.async_add_executor_job(fit_off_drop, rows5h, p_fit, float(self.settings["min_off"]),
                                                             float(self.settings["min_on"]))
                 fit.off_drop = od
