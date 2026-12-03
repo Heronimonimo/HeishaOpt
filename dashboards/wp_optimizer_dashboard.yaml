@@ -154,6 +154,7 @@ views:
                 name: Price (all-in)
                 color: "#8d8c86"
                 stroke_width: 2
+                float_precision: 2
                 show:
                   in_header: false
                   legend_value: false
@@ -171,6 +172,7 @@ views:
                 curve: stepline
                 color: "#2a78d6"
                 stroke_width: 2
+                float_precision: 2
                 data_generator: |
                   return (entity.attributes.plan || []).filter(p => p.price != null && !p.price_est).map(p => [new Date(p.start).getTime(), p.price]);
                 show:
@@ -696,7 +698,7 @@ views:
                   align: middle
               - entity: sensor.wpo_plan_heat
                 name: COP (expected)
-                unit: ""
+                unit: " "
                 curve: stepline
                 color: "#2a78d6"
                 stroke_width: 2
