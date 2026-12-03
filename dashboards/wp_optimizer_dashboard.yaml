@@ -788,9 +788,6 @@ views:
                 color: "#1baf7a"
                 stroke_width: 2
                 stroke_dash: 4
-                group_by:
-                  func: avg
-                  duration: 15min
                 extend_to: now
                 show:
                   in_header: false
