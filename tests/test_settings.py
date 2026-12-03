@@ -849,6 +849,10 @@ names = {n: M(n) for n in ("capacity", "checkctl", "config", "const", "control",
                            "observer", "openmeteo", "optimizer", "planning", "power", "pricefc", "target", "testmode",
                            "util")}
 c = names["const"]
+# 0.26: the calm averaging is gone (continuous heat)
+for _k in ("optimizer.CALM_STEPS", "optimizer.CALM_PRICE", "optimizer.CALM_EUR"):
+    SNAPSHOT.pop(_k, None)
+
 now = {}
 for key in SNAPSHOT:
     if key.endswith("()"):
@@ -951,6 +955,14 @@ SNAPSHOT["observer.RoomFilter()"]["_delta_prev"] = 0.0
 _nums[:] = [n for n in _nums if n["key"] != "start_penalty"]
 SNAPSHOT["const.EXPERT"] = [k for k in SNAPSHOT["const.EXPERT"] if k != "start_penalty"]
 SNAPSHOT["optimizer.Settings()"].pop("start_penalty", None)
+
+# 0.26: continuous heat and the heating water in the plan (no output levels, no calm averaging)
+_nums[:] = [n for n in _nums if n["key"] != "levels"]
+SNAPSHOT["const.EXPERT"] = [k for k in SNAPSHOT["const.EXPERT"] if k != "levels"]
+SNAPSHOT["optimizer.Settings()"].pop("levels", None)
+SNAPSHOT["model.Params()"]["water_mass"] = 0.0
+_insert_before(_nums, "p_off_drop", _num("p_water_mass", "Model heating water heat capacity", 0, 2, 0.01, "kWh/K", 0.0,
+                                         "mdi:water-thermometer"))
 
 diffs = [d for k in SNAPSHOT for d in same(SNAPSHOT[k], now[k], k)]
 assert not diffs, "\n".join(diffs)

@@ -1,5 +1,5 @@
-"""Calm plan: with fixed heat levels the plan alternated neighbouring levels every step (e.g.
-2.74/3.19/3.64 kW); blocks of equal-ish price now get their average heat, at (almost) no cost."""
+"""The plan's heat is continuous (0.26): with fixed levels it alternated neighbouring levels every step (e.g.
+2.74/3.19/3.64 kW) and needed averaging afterwards; now the heat in between is chosen directly. And the comfort band."""
 import importlib, os, sys, types
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -27,27 +27,21 @@ s = O.Settings(table=HT.TABLES["MDC05J3E5"], cop_from_table=True, capacity_learn
 steps = [O.Step(ts=k * 900.0, dt_h=0.25, price=PRICE[k], t_out=T_OUT[k], wind=4.0, irr=0.0, tmin=T_MIN[k] + 0.2,
                 hmin=T_MIN[k], target=TARGET[k], tmax=TARGET[k] + 0.5, qmax=Q_MAX[k], qmax_off=Q_MAX_OFF[k]) for k in range(len(PRICE))]
 
-def changes(plan):
-    """level changes while running (on/off switches are the min on / min off times' business)"""
+def changes(plan, kw=0.3):
+    """level changes of more than kw while running"""
     q = [x["q_set"] for x in plan.steps]
-    return sum(1 for a, b in zip(q, q[1:]) if a > 0 and b > 0 and abs(a - b) > 1e-6)
+    return sum(1 for a, b in zip(q, q[1:]) if a > 0 and b > 0 and abs(a - b) > kw)
 
 
-calm = O.optimise(p, s, steps, 21.25, True)
-O.CALM_EUR, keep = -1.0, O.CALM_EUR                     # never accept the calm plan: the raw one
-raw = O.optimise(p, s, steps, 21.25, True)
-O.CALM_EUR = keep
-print(f"raw: {changes(raw)} changes, €{raw.cost:.3f}; calm: {changes(calm)} changes, €{calm.cost:.3f}")
-assert calm.ok and changes(calm) <= changes(raw) / 2, (changes(raw), changes(calm))
-assert calm.cost <= raw.cost + 0.01 and abs(calm.energy_heat - raw.energy_heat) < 1.0
-assert min(x["t_room"] for x in calm.steps) >= 21.2 - 0.02
-
-# the block average: equal-ish prices averaged, a price jump or an off step ends a block
-st = [O.Step(ts=k, dt_h=0.25, price=pr, t_out=6, wind=0, irr=0, tmin=21, target=21.5, tmax=22)
-      for k, pr in enumerate([0.40, 0.40, 0.40, 0.40, 0.50, 0.50, 0.40, 0.40])]
-q = O._calm(st, [2.7, 3.6, 2.7, 3.6, 3.6, 2.7, 0.0, 3.0])
-assert [round(x, 6) for x in q] == [3.15] * 6 + [0.0, 3.0], q
-print("calm plan tests ok")
+# continuous heat: no alternating between neighbouring levels, so no averaging afterwards (0.26)
+plan = O.optimise(p, s, steps, 21.25, True)
+print(f"continuous plan: {changes(plan)} changes > 0.3 kW while on, €{plan.cost:.3f}, heat {plan.energy_heat:.1f} kWh")
+assert plan.ok and changes(plan) <= 6, [x["q_set"] for x in plan.steps]
+assert min(x["t_room"] for x in plan.steps) >= 21.2 - 0.03
+# the heat is not tied to levels: in-between values occur
+qs = sorted({round(x["q_set"], 2) for x in plan.steps if x["q_set"] > 0})
+assert len(qs) > 8, qs
+print("continuous plan tests ok")
 
 # a reading just inside the soft zone (room 21.17, soft edge 21.2, hard 21.0) is no reason for a burst at full power
 low = O.optimise(p, s, steps, 21.17, True)

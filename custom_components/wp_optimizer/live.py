@@ -15,12 +15,13 @@ from .capacity import ALT_HOLD_S, alt_need, freq_limit
 from .checkctl import AFTER_S, LATEST_S, LEAD_S
 from .config import CFG
 from .const import (SRC_ALT, SRC_DEFROST, SRC_ELEC, SRC_FREQ, SRC_HEAT, SRC_INLET, SRC_IRR, SRC_OUT_HP, SRC_OUTDOOR, SRC_OUTLET,
-                    SRC_HP_SWITCH, SRC_PIPE, SRC_PUMP, SRC_PUMP_DUTY, SRC_TARGET_SET, SRC_VALVE, SRC_WEATHER, SRC_WIND)
+                    SRC_HP_SWITCH, SRC_PIPE, SRC_PUMP, SRC_PUMP_DUTY, SRC_ROOM, SRC_TARGET_SET, SRC_VALVE, SRC_WEATHER,
+                    SRC_WIND)
 from .control import ControlSettings, Controller, Now, Want
 from .defrost import OFFSET_MIN_H, net_heat_kw
 from .freqctl import EARLY_MAX_S, MOVE_KINDS, ONSET_VAR, HzCorrection, early_lead_s, hz_for
 from .history import source_kind
-from .model import drop_step, heat_at, local_air
+from .model import drop_step, heat_at, local_air, water_step
 from .power import EnergyRate
 from .target import DEEP_KINDS, HOLD_KINDS, MIN_AIM_HZ, STEADY_KINDS, Decision, Live, TargetSettings, decide
 from .util import RUNNING_HZ, _float, _is_unknown, _running
@@ -42,6 +43,7 @@ COP_MIN_SAMPLES = _LIVE["cop_min_samples"]  # ... from this many readings ...
 COP_MIN_SPAN_S = _LIVE["cop_min_span_s"]    # ... covering this long ...
 COP_MIN_ELEC_KW = _LIVE["cop_min_elec_kw"]  # ... with a mean electricity above this
 COP_MAX = _LIVE["cop_max"]
+WATER_PUMP_MIN = CFG["house"]["water_pump_min_lpm"]   # l/min: the outlet shows the house's water from this flow
 DROP_OFF_KW = CFG["fit"]["heating_kw"]      # heat below this counts as off for the drop after the heat stops ...
 DROP_OFF_MIN = CFG["house"]["off_drop_live_min"]  # ... once it lasted this long (minutes: a defrost does not count)
 
@@ -126,6 +128,7 @@ class LiveMixin:
         if bn and bn["on"] and all_heat is not None:   # measured: its planned heat); the heat pump's alone stays
             all_heat += bn["heat_kw"]              # house_heat (heat per Hz)
         self._track_drop(now, all_heat)
+        self._track_water(now, all_heat, pump, t_o, dfr or unsafe, _float(hass, src.get(SRC_ROOM)))
         self.observer.sample(now, all_heat, t_out_now)
         self.room_filter.sample(now, all_heat, t_out_now)
         elec = self._kw(SRC_ELEC)
@@ -368,6 +371,24 @@ class LiveMixin:
         if self._drop_ts is not None:
             self.drop = drop_step(self.drop, off, self.params(), (now - self._drop_ts) / 3600)
         self._drop_ts = now
+
+    def _track_water(self, now: float, heat: float | None, pump: float | None, outlet: float | None, unsafe: bool,
+                     room: float | None) -> None:
+        """The heating water's excess over the room (model.water_step) for the plan's start: measured (outlet −
+        room) while the pump moves water through the house (not defrosting, not heating the tank), else carried on
+        by the model from the last measurement with the heat in (0 while the pump stands still or the tank heats)."""
+        p = self.params()
+        if p.water_mass <= 0:
+            self.water_x, self._water_ts = None, now
+            return
+        measured = (pump is not None and pump >= WATER_PUMP_MIN and outlet is not None and room is not None
+                    and not unsafe and not self.dhw_now)
+        if measured:
+            self.water_x = max(0.0, outlet - room)
+        elif self.water_x is not None and self._water_ts is not None:
+            q_in = 0.0 if (self.dhw_now or heat is None or heat < 0) else heat
+            self.water_x = water_step(p, self.water_x, q_in, max(0.0, now - self._water_ts) / 3600)[0]
+        self._water_ts = now
 
     def _hz_of_step(self, st: dict, p) -> float:
         """The frequency a plan step wants: 0 off, the minimum frequency at minimum load, else from its heat."""

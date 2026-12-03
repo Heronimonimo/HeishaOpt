@@ -88,10 +88,10 @@ async def fetch_rows_5min_house(hass: HomeAssistant, sources: dict, days: float,
     end = dt_util.utcnow()
     end = end.replace(minute=end.minute - end.minute % 5, second=0, microsecond=0)
     start = end - timedelta(days=days)
-    rows, _ = await _fetch(hass, sources, {SRC_ROOM, SRC_OUTDOOR, SRC_WIND, SRC_IRR, SRC_HEAT, SRC_BOILER_HEAT},
-                           start, end, "5minute")
+    rows, _ = await _fetch(hass, sources, {SRC_ROOM, SRC_OUTDOOR, SRC_WIND, SRC_IRR, SRC_HEAT, SRC_BOILER_HEAT,
+                                           SRC_OUTLET, SRC_INLET, SRC_FREQ}, start, end, "5minute")
     for r in rows:
-        for k in ("room", "out", "wind", "irr", "q", "boiler"):
+        for k in ("room", "out", "wind", "irr", "q", "boiler", "flow", "inlet", "flow_min", "f"):
             r.setdefault(k, None)
         if r["q"] is not None and net_heat:
             r["q"] *= ratio

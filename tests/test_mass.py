@@ -61,7 +61,7 @@ def steps(n=96, price=lambda k: 0.25 + 0.1 * math.sin(k / 8)):
                    tmax=21.5, hmin=20.0, hmax=22.0) for k in range(n)]
 
 
-s = O.Settings(min_on_steps=2, min_off_steps=1, levels=8)
+s = O.Settings(min_on_steps=2, min_off_steps=1)
 pa = M.Params(**{**pt.as_dict(), "emitter_u": 0.35, "qmin": 1.5, "qmin_out": 0.0, "qmax0": 6.0, "qmax1": 0.0})
 plan0 = O.optimise(M.Params(**{**pa.as_dict(), "mass_coupling": 0.0}), s, steps(), 20.8, False, 20.0)
 plan_none = O.optimise(pa, s, steps(), 20.8, False, None)

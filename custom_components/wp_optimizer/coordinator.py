@@ -111,6 +111,8 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self.capacity: dict | None = None           # learned frequency-limit capacity, set by Apply fit
         self.alt = AltState()                       # actual alternative-sensor state (judged from the reading)
         self.drop = 0.0                             # the drop of the room reading after the heat stops (model.drop_step)
+        self.water_x: float | None = None           # the heating water's excess over the room (model.water_step)
+        self._water_ts: float | None = None
         self._drop_ts: float | None = None
         self._off_since: float | None = None
         self.alt_decider = AltDecider()             # steering it: needed for the wanted frequency (capacity.alt_need)

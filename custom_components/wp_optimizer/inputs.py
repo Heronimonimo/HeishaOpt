@@ -189,7 +189,7 @@ PLAN_LEAD_S = CFG["plan"]["lead_s"]   # a plan made within this of the next step
 
 
 def build_steps(now: datetime, s: dict, prices, fc, current: tuple, tz: tzinfo, periods: list[str],
-                known_end: float | None = None):
+                known_end: float | None = None, lead_s: float | None = None):
     """Steps from now (floored to the step size; within a minute of the next step, from that step) up to the horizon, the last known price, or
     the end of the hourly forecast, whichever comes first. Past the forecast the weather would
     have to be invented (holding the last hour puts midday sun into the night), so the plan stops
@@ -197,7 +197,7 @@ def build_steps(now: datetime, s: dict, prices, fc, current: tuple, tz: tzinfo, 
     step_s = int(s["step_min"]) * 60
     # a plan made in the last minute of a step (the scheduled replans run 30 s before each quarter
     # hour) starts at the next step, so its first decision applies exactly on the quarter hour
-    t0 = math.floor((now.timestamp() + PLAN_LEAD_S) / step_s) * step_s
+    t0 = math.floor((now.timestamp() + (PLAN_LEAD_S if lead_s is None else lead_s)) / step_s) * step_s
     end = t0 + s["horizon_h"] * 3600
     known = [x[0] for x in fc or [] if x[1] is not None]
     if known:

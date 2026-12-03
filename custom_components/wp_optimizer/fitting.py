@@ -13,7 +13,7 @@ from .capacity import FREQ_STEPS, capacity_kw, fit_capacity, learn_steps, plan_l
 from .config import CFG
 from .const import FITTED_KEYS, NUM_BY_KEY, SRC_ALT, SRC_BOILER_HEAT, SRC_FREQ, SRC_HEAT, SRC_MODEL, SRC_OUT_HP
 from .defrost import defrost_hours
-from .fit import FitResult, drop_boiler_hours, fit_all, fit_off_drop, heat_scale, scale_heat
+from .fit import FitResult, drop_boiler_hours, fit_all, fit_off_drop, fit_water_mass, heat_scale, scale_heat
 from .history import fetch_rows, fetch_rows_5min, fetch_rows_5min_house
 from .hp_tables import lookup
 from .hp_tables_data import TABLES
@@ -80,6 +80,15 @@ class FittingMixin:
                         self.hass, src, int(self.settings["fit_days"]),
                         "sensor.wpo_net_heat_power" if choice == "auto" else None,
                         ratio if choice == "auto" and net_q else 1.0)
+                wm = await self.hass.async_add_executor_job(fit_water_mass, rows5h, p_fit, float(self.settings["min_off"]))
+                fit.water = wm
+                if wm.get("water_mass") is not None:
+                    fit.params["water_mass"] = wm["water_mass"]
+                    p_fit.water_mass = wm["water_mass"]
+                    fit.message += (f"; heating water {wm['water_mass']:.2f} kWh/K from {wm['starts']} starts and "
+                                    f"{wm['stops']} stops")
+                else:
+                    fit.message += f"; heating water: {wm['starts']} starts and {wm['stops']} stops, too few (value in use kept)"
                 od = await self.hass.async_add_executor_job(fit_off_drop, rows5h, p_fit, float(self.settings["min_off"]),
                                                             float(self.settings["min_on"]))
                 fit.off_drop = od

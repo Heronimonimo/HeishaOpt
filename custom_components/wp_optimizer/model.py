@@ -48,6 +48,7 @@ class Params:
     internal_gain: float = _D["internal_gain"]    # q0, kW
     mass_coupling: float = _D["mass_coupling"]    # Hm, kW/K between the room air and the building mass (0: one node)
     off_drop: float = _D["off_drop"]              # K the room reading drops extra within ~1 h after the heat stops
+    water_mass: float = _D["water_mass"]          # kWh/K: the heating water (and radiator steel); 0: no water node
     cop_k: float = _D["cop_k"]                    # fraction of Carnot
     cop_defrost: float = _D["cop_defrost"]        # COP change in the defrost zone
     cop_m: float = _D["cop_m"]
@@ -280,3 +281,43 @@ def drop_step(delta: float, off: bool, p: Params, dt_h: float) -> float:
         return 0.0
     tgt, tau = (-p.off_drop, OFF_DROP_TAU_H) if off else (0.0, OFF_DROP_RECOVER_H)
     return delta + (tgt - delta) * (1.0 - math.exp(-max(0.0, dt_h) / tau))
+
+
+WATER_SUBSTEPS = CFG["house"]["water_substeps"]
+
+
+def emit(p: Params, x: float) -> float:
+    """Heat the radiators give the room (kW) at water excess x = flow − room (K): the emitter law."""
+    return p.emitter_u * x ** p.emitter_n if x > 0 else 0.0
+
+
+def water_steady(p: Params, q: float) -> float:
+    """The water excess (flow − room) at which the radiators give q: the steady state of water_step."""
+    return (max(0.0, q) / max(1e-6, p.emitter_u)) ** (1.0 / max(0.5, p.emitter_n)) if q > 0 else 0.0
+
+
+def water_step(p: Params, x: float, q_in: float, dt_h: float) -> tuple[float, float]:
+    """The heating water as a node: heat q_in (heat pump + boiler) goes into the water (water_mass, kWh/K), the
+    radiators give emit(x) to the room. x: water excess over the room (flow − room, K) at the start. Returns (x at
+    the end, the radiators' mean heat to the room over the step, kW). Integrated in WATER_SUBSTEPS pieces, each
+    exact for the emitter law linearised at its start: the energy balance holds exactly. Without a water mass the
+    water follows at once (x = water_steady(q_in)) and the room gets q_in, the model before 0.26.
+    Measured here: about 0.16 kWh/K, flow time constant ~25 min at minimum load (starts after an off block, the
+    return temperature after a stop); after a stop the water gives most of its heat to the rooms within ~40 min."""
+    C = p.water_mass
+    if C <= 0:
+        return water_steady(p, q_in), q_in
+    n = max(1, WATER_SUBSTEPS)
+    h = dt_h / n
+    e_sum = 0.0
+    for _ in range(n):
+        xe = max(x, 0.3)
+        e0 = emit(p, x)
+        g = p.emitter_n * p.emitter_u * xe ** (p.emitter_n - 1.0)      # d emit / d x
+        xs = x + (q_in - e0) / g
+        x2 = xs + (x - xs) * math.exp(-g * h / C)
+        if x2 < 0:
+            x2 = 0.0
+        e_sum += q_in * h - C * (x2 - x)
+        x = x2
+    return x, e_sum / dt_h

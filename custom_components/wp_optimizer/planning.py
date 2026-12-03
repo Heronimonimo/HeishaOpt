@@ -28,7 +28,8 @@ NEW_PRICES_S = CFG["fit"]["new_prices_h"] * 3600  # a fit is due when the price 
 ROOM_SETTLE_S = _TIME["room_settle_s"]      # first plan after start-up waits this long (room averages settle)
 TICK_MIN = _TIME["tick_min"]                # tick every 5 min, 30 s before the mark (xx:04:30, xx:09:30, ...)
 REPLAN_CATCHUP_S = _TIME["replan_catchup_s"]  # replan anyway when the last plan is older than the interval + this
-MIN_PLAN_STEPS = CFG["plan"]["min_steps"]   # a plan needs this many steps with a known price
+MIN_PLAN_STEPS = CFG["plan"]["min_steps"]
+PLAN_EARLY_S = CFG["plan"]["early_after_s"]   # a plan that took longer than this is started a tick earlier   # a plan needs this many steps with a known price
 QMIN_FALLBACK_T_OUT = CFG["plan"]["qmin_fallback_t_out"]  # outdoor °C for the minimum output without a plan step
 
 
@@ -42,6 +43,7 @@ class PlanningMixin:
             self._last_plan = _time.time()
             try:
                 await self._replan()
+                self._plan_secs = _time.time() - self._last_plan
             except Exception as err:  # noqa: BLE001 - report every failure on the sensor
                 _LOGGER.exception("Replan failed")
                 self.plan_message = f"error: {err}"
@@ -85,7 +87,9 @@ class PlanningMixin:
                 prices, known_end, _shift = pricefc.extend(prices, pfc)
             else:
                 self._price_note = ", price forecast unavailable"
-        steps = build_steps(now, self.settings, prices, fc, current, tz, PERIODS, known_end)
+        steps = build_steps(now, self.settings, prices, fc, current, tz, PERIODS, known_end,
+                            lead_s=getattr(self, "_slot_lead", None))
+        self._slot_lead = None
         if len(steps) < MIN_PLAN_STEPS:
             self.plan_message = f"only {len(steps)} steps with a known price"
             return
@@ -115,7 +119,7 @@ class PlanningMixin:
         for st in steps:                               # the previous plan's room path for the building mass
             st.t_nom = nominal.get(st.ts)
         b_on0 = (self.boiler_now() or {}).get("on", False)
-        plan = await hass.async_add_executor_job(optimise, p, s, steps, start, on0, tm, b_on0, self.drop)
+        plan = await hass.async_add_executor_job(optimise, p, s, steps, start, on0, tm, b_on0, self.drop, self.water_x)
         ts = self.target_settings()
         mf = self._min_freq()
         for st in plan.steps:
@@ -163,7 +167,12 @@ class PlanningMixin:
         15 min: xx:14:30 for the step from xx:15, so its decision applies on the quarter hour), or to catch up when the
         last plan is older than the interval (e.g. a tick was skipped)."""
         every = max(TICK_MIN, int(self.settings["replan_min"]))
-        on_slot = (local.hour * 60 + local.minute + 1) % every < TICK_MIN   # e.g. xx:14:30 for the plan from xx:15
+        # a plan that takes longer than PLAN_EARLY_S starts a tick earlier (xx:09:30 for the step from xx:15), so it
+        # is ready on the quarter hour; until then the previous plan's step stays in force (step_at)
+        early = getattr(self, "_plan_secs", 0.0) > PLAN_EARLY_S
+        ahead = 1 + (TICK_MIN if early else 0)
+        on_slot = (local.hour * 60 + local.minute + ahead) % every < TICK_MIN   # e.g. xx:14:30 for the plan from xx:15
+        self._slot_lead = (ahead * 60 + 30) if (on_slot and early) else None
         return on_slot or _time.time() - self._last_plan >= every * 60 + REPLAN_CATCHUP_S
 
     def _new_prices(self, prices: list) -> None:
@@ -190,7 +199,6 @@ class PlanningMixin:
                         terminal_below=s["terminal_below"], flow_min=s["flow_min"], flow_max=s["flow_max"],
                         min_on_steps=max(1, math.ceil(s["min_on"] / step)),
                         min_off_steps=max(1, math.ceil(s["min_off"] / step)),
-                        levels=int(s["levels"]),
                         table=TABLES.get(self.table_key) if self.table_key else None,
                         capacity_learned=self._cap_in_use,
                         cop_from_table=s["cop_source"] == "table",

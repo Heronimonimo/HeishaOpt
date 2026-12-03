@@ -36,6 +36,7 @@ class FitResult:
     cop_table: dict = field(default_factory=dict)    # table COP × low-load factor: fit summary
     local_air: dict = field(default_factory=dict)    # fit_local_air: the air at the unit and the alternative sensor's reading
     off_drop: dict = field(default_factory=dict)     # fit_off_drop: the drop after the heat stops, from 5-minute data
+    water: dict = field(default_factory=dict)        # fit_water_mass: the heating water's heat capacity
     start_profile: list = field(default_factory=list)  # [{"minute", "heat", "elec"}, ...]
     n_starts: int = 0
 
@@ -414,7 +415,7 @@ def fit_off_drop(rows5: list[dict], p: Params, min_off_min: float = 15, min_on_m
     the measured inputs, and the remaining error fitted as A × the drop state for A = 1 (model.drop_step: down
     while off, recovering while on), least squares in closed form. A short gap (a defrost of a few minutes) is not
     a block. Returns {"blocks", "off_drop" (None with fewer than off_drop_min_blocks), "rmse_before", "rmse_after"}."""
-    from .model import drop_step, mass_step, smooth_irr
+    from .model import drop_step, mass_step, smooth_irr, water_step
     rr = sorted((dict(r) for r in rows5), key=lambda r: r["ts"])
     last: dict = {}
     for r in rr:                                       # short gaps held; boiler steps: heat unknown
@@ -443,11 +444,16 @@ def fit_off_drop(rows5: list[dict], p: Params, min_off_min: float = 15, min_on_m
             while e < len(rr) and off(rr[e]):
                 e += 1
             t, tmm, g, ok = rr[k]["room"], rr[k]["tm"], 0.0, False
+            prev = rr[k - 1]                           # the water from the last reading with the pump running
+            x = (prev["flow"] - prev["room"]) if p.water_mass > 0 and _ok(prev.get("flow"), prev.get("room")) else None
             for j in range(k, min(k + n_h, len(rr) - 1)):
                 r = rr[j]
                 if not _ok(r.get("out"), r.get("q")):
                     break
-                t = room_step(p, t, r["q"], r["out"], r.get("wind") or 0.0, r.get("irr") or 0.0, 1 / 12, r.get("sl"), tmm)
+                q_room = r["q"]
+                if x is not None:
+                    x, q_room = water_step(p, x, r["q"], 1 / 12)
+                t = room_step(p, t, q_room, r["out"], r.get("wind") or 0.0, r.get("irr") or 0.0, 1 / 12, r.get("sl"), tmm)
                 tmm = mass_step(tmm, t, 1 / 12)
                 g = drop_step(g, off(r), unit, 1 / 12)
                 y = rr[j + 1].get("room")
@@ -467,6 +473,77 @@ def fit_off_drop(rows5: list[dict], p: Params, min_off_min: float = 15, min_on_m
     out["rmse_after"] = round(math.sqrt(sum((e - a * g) ** 2 for e, g in pts) / len(pts)), 3)
     if blocks >= _HO["off_drop_min_blocks"]:
         out["off_drop"] = round(a, 3) if a >= _HO["off_drop_min_k"] else 0.0   # too small to plan with
+    return out
+
+
+def fit_water_mass(rows5: list[dict], p: Params, min_off_min: float = 15) -> dict:
+    """The heating water's heat capacity (Params.water_mass, kWh/K) from 5-minute rows (room, q, flow = outlet,
+    inlet, f = compressor frequency, flow_min). Two kinds of events, both after an off block of at least
+    min_off_min: a start whose heat then holds steady for an hour (the flow rises as the water warms: simulated
+    with model.water_step from the 10-minute reading, the first readings are the water standing in the outdoor
+    unit), and a stop (the water cools through the radiators while the pump stands still: the mean water at the stop
+    simulated to the return temperature at the restart). Per event the capacity with the least error (0.03-1.5);
+    the median of the events. Returns {"starts", "stops", "water_mass" (None with fewer than water_min_events),
+    "per_event"}."""
+    from .model import water_step
+    rr = sorted(rows5, key=lambda r: r["ts"])
+    off = lambda r: _ok(r.get("q")) and r["q"] < HEATING_KW
+    on = lambda r: _ok(r.get("q")) and r["q"] >= HEATING_KW
+    defrost = lambda r: _ok(r.get("flow_min"), r.get("inlet")) and r["flow_min"] < r["inlet"] - 1.0
+    n_off = max(1, round(min_off_min / 5))
+    cs = [c / 100 for c in range(3, 151)]
+    ev = []
+
+    def best(sim) -> float | None:
+        errs = [(sim(c), c) for c in cs]
+        errs = [e for e in errs if e[0] is not None]
+        if not errs:
+            return None
+        e, c = min(errs)
+        return c if e < _HO["water_max_rms_k"] and 0.03 < c < 1.5 else None
+
+    k = n_off
+    while k < len(rr) - 13:
+        if on(rr[k]) and all(off(rr[j]) for j in range(k - n_off, k)):
+            win = rr[k + 1:k + 13]
+            qs = [r["q"] for r in win if _ok(r.get("q"))]
+            if len(qs) == 12 and all(_ok(r.get("flow"), r.get("room")) and not defrost(r) for r in win) \
+                    and max(qs) - min(qs) < _HO["water_steady_kw"]:
+                def sim(c, win=win):
+                    x, e = win[0]["flow"] - win[0]["room"], 0.0
+                    pc = Params(**{**p.as_dict(), "water_mass": c})
+                    for a, b in zip(win, win[1:]):
+                        x = water_step(pc, x, a["q"], 1 / 12)[0]
+                        e += (a["room"] + x - b["flow"]) ** 2
+                    return math.sqrt(e / (len(win) - 1))
+                c = best(sim)
+                if c is not None:
+                    ev.append(("start", rr[k]["ts"], c))
+        if off(rr[k]) and all(on(rr[j]) for j in range(k - 3, k)) and _ok(rr[k - 1].get("flow"), rr[k - 1].get("inlet"), rr[k - 1].get("room")):
+            e = k
+            while e < len(rr) and off(rr[e]):
+                e += 1
+            if e - k >= n_off and e < len(rr) and _ok(rr[e].get("inlet"), rr[e].get("room")) and on(rr[e]):
+                a = rr[k - 1]
+                x0 = (a["flow"] + a["inlet"]) / 2 - a["room"]
+                blk = rr[k:e]
+                y = rr[e]["inlet"] - rr[e]["room"]
+
+                def sim(c, x0=x0, blk=blk, y=y):
+                    pc = Params(**{**p.as_dict(), "water_mass": c})
+                    x = x0
+                    for _ in blk:
+                        x = water_step(pc, x, 0.0, 1 / 12)[0]
+                    return abs(x - y)
+                c = best(sim)
+                if c is not None:
+                    ev.append(("stop", rr[k]["ts"], c))
+        k += 1
+    out = {"starts": sum(1 for e in ev if e[0] == "start"), "stops": sum(1 for e in ev if e[0] == "stop"),
+           "water_mass": None, "per_event": [[kind, int(ts), c] for kind, ts, c in ev][-40:]}
+    if len(ev) >= _HO["water_min_events"]:
+        vals = sorted(c for _, _, c in ev)
+        out["water_mass"] = round(vals[len(vals) // 2] if len(vals) % 2 else 0.5 * (vals[len(vals) // 2 - 1] + vals[len(vals) // 2]), 3)
     return out
 
 
