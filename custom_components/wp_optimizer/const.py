@@ -70,8 +70,9 @@ def is_expert(key: str) -> bool:
     return key in EXPERT or key.startswith("p_")
 
 
-FITTED_KEYS = ["heat_loss", "heat_loss_wind", "thermal_mass", "sun_gain", "sun_gain_slow", "internal_gain",
-               "cop_k", "cop_defrost", "cop_m", "cop_part", "hz_kw0", "hz_kw1", "hz_c", "emitter_u", "qmin", "qmin_out"]
+FITTED_KEYS = ["heat_loss", "heat_loss_wind", "thermal_mass", "mass_coupling", "sun_gain", "sun_gain_slow", "internal_gain",
+               "cop_k", "cop_defrost", "cop_m", "cop_part", "hz_kw0", "hz_kw1", "hz_c", "cop_sun", "cop_wind",
+               "emitter_u", "qmin", "qmin_out"]
 FIT_UNITS = {k: NUM_BY_KEY[f"p_{k}"].unit for k in FITTED_KEYS}
 
 PERIODS = ["night", "day"]

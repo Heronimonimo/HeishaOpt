@@ -9,7 +9,8 @@ import math
 from . import hp_tables
 from .config import CFG
 from .linalg import _ok, _pct, _solve_normal
-from .model import Params, cop, cop_carnot, defrost_zone, heat_at, room_step, smooth_irr_rows, t_eff
+from .model import (Params, base_cop, cop, cop_carnot, defrost_zone, env_factor, heat_at, mass_rows, mass_step,
+                    room_step, smooth_irr_rows, t_eff)
 
 _FIT = CFG["fit"]
 
@@ -47,18 +48,30 @@ def fit_all(rows: list[dict], defaults: Params, rows5: list[dict] | None = None,
     res = FitResult()
     msgs = []
     p = Params(**defaults.as_dict())
+    all_rows = rows
+    tm = dict(zip((r["ts"] for r in rows), mass_rows(rows)))   # building-mass temperature, warmed up before the window
     rows = last_heating_days(rows, heat_days)          # one window for the house and the heat pump
 
-    _fit_house(rows, p, res, msgs)
+    _fit_house(rows, p, res, msgs, tm)
     _fit_cop(rows, p, res, msgs, defrost_hours)
 
-    # ---- table COP × low-load factor (cop_source "table")
+    # ---- table COP × low-load factor (cop_source "table"): the gain on the window, the sun / wind factor on
+    # the whole history (site constants), the gain again on that factor
     if table:
-        tab = fit_cop_table(rows, table, defrost_hours)
+        tab = fit_cop_table(rows, table, defrost_hours, p=p)
         if tab is None:
             msgs.append("table COP: too few hours running the whole hour")
         else:
             p.cop_part, p.hz_kw0, p.hz_kw1, p.hz_c = tab["cop_part"], tab["hz_kw0"], tab["hz_kw1"], tab["hz_c"]
+            env = fit_cop_env(all_rows, table, p, defrost_hours)
+            if env is None:
+                msgs.append("sun / wind COP factor: too few hours, defaults kept")
+            else:
+                p.cop_sun, p.cop_wind = env["cop_sun"], env["cop_wind"]
+                res.params.update(cop_sun=p.cop_sun, cop_wind=p.cop_wind)
+                tab = fit_cop_table(rows, table, defrost_hours, p=p) or tab
+                tab["env_hours"] = env["hours"]
+                p.cop_part = tab["cop_part"]
             res.params.update(cop_part=p.cop_part, hz_kw0=p.hz_kw0, hz_kw1=p.hz_kw1, hz_c=p.hz_c)
             res.cop_table = tab
 
@@ -136,13 +149,11 @@ def last_heating_days(rows: list[dict], n: int | None) -> list[dict]:
     return [r for r in rows if int(r["ts"]) // 86400 in keep]
 
 
-def _fit_house(rows: list[dict], p: Params, res: FitResult, msgs: list[str]) -> None:
-    """House: ΔT_k = a1·(To−T) + a2·w·(To−T) + b0·Q_k + b1·Q_{k-1} + c·I + cs·I_slow + d, over the
-    hours of heating days only (heating_days)."""
+def _house_xy(rows: list[dict], hd: set[int], sun: bool, tm: dict | None):
+    """Regression rows: ΔT_k against the drivers. With tm (building-mass temperature by ts): q_k and the mass
+    term T_m − T; without: q_k and q_{k−1} (one node, the lag standing in for the mass)."""
     slow = smooth_irr_rows(rows)
-    hd = heating_days(rows)
-    sun = any(_ok(r.get("irr")) and r["irr"] > 0 for r in rows)   # no irradiance: leave the sun out
-    X, y, idx = [], [], []
+    X, y = [], []
     for k in range(1, len(rows) - 1):
         r0, r1, rp = rows[k], rows[k + 1], rows[k - 1]
         if r1["ts"] - r0["ts"] != 3600 or r0["ts"] - rp["ts"] != 3600:
@@ -151,38 +162,65 @@ def _fit_house(rows: list[dict], p: Params, res: FitResult, msgs: list[str]) -> 
         irr = r0.get("irr") if _ok(r0.get("irr")) else 0.0
         if not _ok(r0["room"], r1["room"], r0["out"], r0["q"], rp["q"]) or int(r0["ts"]) // 86400 not in hd:
             continue
+        third = None
+        if tm is not None:
+            third = tm.get(r0["ts"])
+            if third is None:
+                continue
+            third -= r0["room"]
         d = r0["out"] - r0["room"]
-        X.append([d, w * d, r0["q"], rp["q"]] + ([irr, slow[k]] if sun else []) + [1.0])
+        X.append([d, w * d, r0["q"], rp["q"] if tm is None else third] + ([irr, slow[k]] if sun else []) + [1.0])
         y.append(r1["room"] - r0["room"])
-        idx.append(k)
-    res.hours_house = len(X)
-    sol = _solve_normal(X, y) if len(X) >= HOUSE_MIN_HOURS else None
-    if sol is None:
-        msgs.append(f"house: too little data ({len(X)} usable hours, need {HOUSE_MIN_HOURS})")
-    else:
+    return X, y
+
+
+def _fit_house(rows: list[dict], p: Params, res: FitResult, msgs: list[str], tm: dict | None = None) -> None:
+    """House, over the hours of heating days only (heating_days):
+        ΔT_k = a1·(To−T) + a2·w·(To−T) + b·Q_k + m·(T_m − T) + c·I + cs·I_slow + d
+    with T_m the building mass (the room smoothed over MASS_TAU_H): C = 1/b, Hm = m·C. Tested walk-forward
+    (60 heating days, three periods) against the one-node fit with Q_{k−1}: the room error 24 h ahead 21-50 %
+    smaller, at every horizon better; the lag only mimicked the heat going into the walls. Without a usable
+    mass term (no tm, m ≤ 0) the one-node fit with Q_{k−1}, C = 1/(b0 + b1), Hm = 0."""
+    hd = heating_days(rows)
+    sun = any(_ok(r.get("irr")) and r["irr"] > 0 for r in rows)   # no irradiance: leave the sun out
+    for mass in ((True, False) if tm is not None else (False,)):
+        X, y = _house_xy(rows, hd, sun, tm if mass else None)
+        res.hours_house = len(X)
+        sol = _solve_normal(X, y) if len(X) >= HOUSE_MIN_HOURS else None
+        if sol is None:
+            continue
         coef, se, r2, _ = sol
         if not sun:                                  # same layout as with the sun columns
             coef, se = coef[:4] + [0.0, 0.0] + coef[4:], se[:4] + [0.0, 0.0] + se[4:]
         a1, a2, b0, b1, c, cs, d = coef
-        bsum = b0 + b1
-        if bsum <= 0 or a1 <= 0:
-            msgs.append("house: no physical solution (heat or loss coefficient ≤ 0); "
-                        "data has too little variation")
-        else:
-            C = 1.0 / bsum
-            p.thermal_mass, p.heat_loss = C, a1 * C
-            p.heat_loss_wind, p.internal_gain = a2 * C, d * C
-            p.sun_gain, p.sun_gain_slow = c * C, cs * C
-            res.house_r2 = r2
-            res.stderr.update(heat_loss=se[0] * C, heat_loss_wind=se[1] * C,
-                              thermal_mass=C * C * math.sqrt(se[2] ** 2 + se[3] ** 2),
-                              internal_gain=se[6] * C)
-            if sun:
-                res.stderr.update(sun_gain=se[4] * C, sun_gain_slow=se[5] * C)
-            res.params.update(heat_loss=p.heat_loss, heat_loss_wind=p.heat_loss_wind,
-                              thermal_mass=p.thermal_mass, sun_gain=p.sun_gain,
-                              sun_gain_slow=p.sun_gain_slow, internal_gain=p.internal_gain)
-            res.house_rmse_24h, res.validation = _validate(rows, p, hd)
+        bsum = b0 if mass else b0 + b1
+        if bsum <= 0 or a1 <= 0 or (mass and b1 <= 0):
+            continue
+        C = 1.0 / bsum
+        p.thermal_mass, p.heat_loss = C, a1 * C
+        p.heat_loss_wind, p.internal_gain = a2 * C, d * C
+        p.sun_gain, p.sun_gain_slow = c * C, cs * C
+        p.mass_coupling = b1 * C if mass else 0.0
+        res.house_r2 = r2
+        res.stderr.update(heat_loss=se[0] * C, heat_loss_wind=se[1] * C,
+                          thermal_mass=C * C * (se[2] if mass else math.sqrt(se[2] ** 2 + se[3] ** 2)),
+                          internal_gain=se[6] * C)
+        if mass:
+            res.stderr.update(mass_coupling=se[3] * C)
+        if sun:
+            res.stderr.update(sun_gain=se[4] * C, sun_gain_slow=se[5] * C)
+        res.params.update(heat_loss=p.heat_loss, heat_loss_wind=p.heat_loss_wind,
+                          thermal_mass=p.thermal_mass, mass_coupling=p.mass_coupling, sun_gain=p.sun_gain,
+                          sun_gain_slow=p.sun_gain_slow, internal_gain=p.internal_gain)
+        if not mass and tm is not None:
+            msgs.append("house: no building-mass term found (one node)")
+        res.house_rmse_24h, res.validation = _validate(rows, p, hd, tm if mass else None)
+        return
+    X, _ = _house_xy(rows, hd, sun, None)
+    if len(X) < HOUSE_MIN_HOURS:
+        msgs.append(f"house: too little data ({len(X)} usable hours, need {HOUSE_MIN_HOURS})")
+    else:
+        msgs.append("house: no physical solution (heat or loss coefficient ≤ 0); data has too little variation")
 
 
 def _cop_row(r: dict, defrost_hours: set | None) -> bool:
@@ -244,11 +282,12 @@ def _fit_emitters(rows: list[dict], p: Params, res: FitResult, msgs: list[str], 
         res.stderr.update(emitter_u=p.emitter_u * sd / math.sqrt(len(dev)))
 
 
-def _validate(rows: list[dict], p: Params, days: set[int] | None = None):
-    """Free-running simulation, reset to the measurement every 24 h (on `days` only, when given).
+def _validate(rows: list[dict], p: Params, days: set[int] | None = None, tm: dict | None = None):
+    """Free-running simulation, reset to the measurement every 24 h (on `days` only, when given); the
+    building mass (tm: measured, by ts) is reset with it and then follows the simulated room.
     Returns (rmse, series)."""
     err, series = [], []
-    t_sim = None
+    t_sim = t_m = None
     slow = smooth_irr_rows(rows)
     for k, r in enumerate(rows):
         if not _ok(r["room"], r["out"], r["q"]) or (days is not None and int(r["ts"]) // 86400 not in days):
@@ -256,12 +295,15 @@ def _validate(rows: list[dict], p: Params, days: set[int] | None = None):
             continue
         if t_sim is None or k % VALIDATE_RESET_H == 0 or (k and r["ts"] - rows[k - 1]["ts"] != 3600):
             t_sim = r["room"]
+            t_m = tm.get(r["ts"]) if tm else None
         else:
             err.append(t_sim - r["room"])
         series.append([r["ts"], round(r["room"], 2), round(t_sim, 2)])
         w = r["wind"] if _ok(r.get("wind")) else 0.0
         irr = r["irr"] if _ok(r.get("irr")) else 0.0
-        t_sim = room_step(p, t_sim, r["q"], r["out"], w, irr, 1.0, slow[k])
+        t_new = room_step(p, t_sim, r["q"], r["out"], w, irr, 1.0, slow[k], t_m)
+        t_m = None if t_m is None else mass_step(t_m, t_new, 1.0)
+        t_sim = t_new
     rmse = math.sqrt(sum(e * e for e in err) / len(err)) if err else math.nan
     return rmse, series[-168:]
 
@@ -278,17 +320,8 @@ HZ_KW_MIN = _CT["min_kw_per_hz"]           # kW/Hz: a fitted heat per Hz at or b
 COP_PART_MAX = _CT["cop_part_max"]         # the low-speed bonus is clamped to 0 .. this
 
 
-def fit_cop_table(rows: list[dict], table: dict, defrost_hours: set | None = None,
-                  min_hours: int = CT_MIN_HOURS) -> dict | None:
-    """Low-output gain on the service-manual COP (table_cop), from hours the compressor ran the whole hour
-    (no starts in them, which the start-up profile covers; no defrosts, whose reversed run and stops distort
-    heat / electricity; they are not priced separately either: below 0 °C on the coil their cost and the
-    humidity gain cancel). The table is read at the wet-bulb effective temperature (t_eff) when the hour has a
-    humidity. First the heat per Hz (q = hz_c + f·(hz_kw0 + hz_kw1·T_out); a line through zero, hz_c = 0, when
-    the hours do not span enough speeds to tell the offset from the slope). Then each hour's output q̂ from its
-    measured Hz on that line, independent of the measured heat (with the measured heat on both sides, its noise
-    pulls the gain to 0), and the gain a in COP = series COP(q̂) · (1 + a·max(0, 1 − q̂/q_ref)), weighted by
-    electricity so it is right where the cost is."""
+def _table_hours(rows: list[dict], table: dict, defrost_hours: set | None) -> list[dict]:
+    """Hours for the table fits: the compressor ran the whole hour, heating only, no defrost, plausible COP."""
     cand = []
     for r in rows:
         if not _ok(r["q"], r["pel"], r["out"], r["flow"], r.get("f"), r.get("fmin")):
@@ -298,11 +331,26 @@ def fit_cop_table(rows: list[dict], table: dict, defrost_hours: set | None = Non
             continue
         if r.get("heater") or (defrost_hours and int(r["ts"]) // 3600 in defrost_hours):
             continue
-        if hp_tables.series_cop(table, t_eff(r["out"], r.get("rh")), r["flow"], r["q"]) is None:
+        if base_cop(table, t_eff(r["out"], r.get("rh")), r["flow"], r["q"]) is None:
             continue
         if not COP_PLAUSIBLE[0] < r["q"] / r["pel"] < COP_PLAUSIBLE[1]:
             continue
         cand.append(r)
+    return cand
+
+
+def fit_cop_table(rows: list[dict], table: dict, defrost_hours: set | None = None,
+                  min_hours: int = CT_MIN_HOURS, p: Params | None = None) -> dict | None:
+    """Low-output gain on the service-manual COP (table_cop), from hours the compressor ran the whole hour
+    (no starts in them, which the start-up profile covers; no defrosts, whose reversed run and stops distort
+    heat / electricity; they are not priced separately either: below 0 °C on the coil their cost and the
+    humidity gain cancel). The table is read at the wet-bulb effective temperature (t_eff) when the hour has a
+    humidity. First the heat per Hz (q = hz_c + f·(hz_kw0 + hz_kw1·T_out); a line through zero, hz_c = 0, when
+    the hours do not span enough speeds to tell the offset from the slope). Then each hour's output q̂ from its
+    measured Hz on that line, independent of the measured heat (with the measured heat on both sides, its noise
+    pulls the gain to 0), and the gain a in COP = base COP(q̂) · env · (1 + a·max(0, 1 − q̂/q_ref)), weighted by
+    electricity so it is right where the cost is. p: the sun / wind factor (model.env_factor) to fit on; None: none."""
+    cand = _table_hours(rows, table, defrost_hours)
     if len(cand) < min_hours:
         return None
     fs = sorted(r["f"] for r in cand)
@@ -316,12 +364,19 @@ def fit_cop_table(rows: list[dict], table: dict, defrost_hours: set | None = Non
         if sol is None or sol[0][0] <= HZ_KW_MIN:
             return None
         c, (k0, k1) = 0.0, sol[0]
-    pp = Params(hz_kw0=k0, hz_kw1=k1, hz_c=c, cop_part=0.0)
-    pts = []                                           # (row, series COP at q̂, gain term)
+    pp = Params(**{**(p or Params()).as_dict(), "hz_kw0": k0, "hz_kw1": k1, "hz_c": c, "cop_part": 0.0})
+    if p is None:
+        pp.cop_sun = pp.cop_wind = 0.0
+    pts = []                                           # (row, base COP × sun / wind factor at q̂, gain term)
     for r in cand:
         qh = heat_at(pp, r["f"], r["out"])
-        ct, q_ref = hp_tables.series_cop(table, t_eff(r["out"], r.get("rh")), r["flow"], qh)
-        pts.append((r, ct, max(0.0, 1.0 - qh / max(0.1, q_ref))))
+        sc = base_cop(table, t_eff(r["out"], r.get("rh")), r["flow"], qh)
+        if sc is None:
+            continue
+        ct = sc[0] * env_factor(pp, r.get("irr"), r.get("wind"))
+        pts.append((r, ct, max(0.0, 1.0 - qh / max(0.1, sc[1]))))
+    if len(pts) < min_hours:
+        return None
     num = sum(r["pel"] * gi * (r["q"] / r["pel"] / ct - 1.0) for r, ct, gi in pts)
     den = sum(r["pel"] * gi * gi for r, _, gi in pts)
     a = min(COP_PART_MAX, max(0.0, num / den)) if den > 0 else 0.0
@@ -331,6 +386,43 @@ def fit_cop_table(rows: list[dict], table: dict, defrost_hours: set | None = Non
             "series": [t["name"] for t in hp_tables.series_of(table)],
             "electricity_table": round(sum(r["q"] / ct for r, ct, _ in pts) / el, 3),
             "electricity_fitted": round(sum(r["q"] / (ct * (1 + a * gi)) for r, ct, gi in pts) / el, 3)}
+
+
+_CE = _FIT["cop_env"]
+ENV_MIN_HOURS = _CE["min_hours"]
+ENV_SUN_RANGE = tuple(_CE["sun_range"])
+ENV_WIND_RANGE = tuple(_CE["wind_range"])
+
+
+def fit_cop_env(rows: list[dict], table: dict, p: Params, defrost_hours: set | None = None) -> dict | None:
+    """Sun and wind coefficients of model.env_factor, over all rows (the whole fetched history: they are site
+    constants, the difference between the air at the unit and at the weather station). The log ratio of the
+    measured COP to the model without the factor, regressed on [1, t_eff/10, irr/100, (wind − ref)/10],
+    electricity-weighted; the level and temperature terms only keep the two clean. Walk-forward, learned only
+    from the history before each test day, they settled at +0.016 / −0.019 and cut the daily electricity error
+    a further 0.1-0.3 points."""
+    from .model import WIND_REF
+    pts = []
+    for r in _table_hours(rows, table, defrost_hours):
+        if not _ok(r.get("irr"), r.get("wind")):
+            continue
+        qh = heat_at(p, r["f"], r["out"])
+        te = t_eff(r["out"], r.get("rh"))
+        sc = base_cop(table, te, r["flow"], qh)
+        if sc is None:
+            continue
+        c = sc[0] * (1.0 + p.cop_part * max(0.0, 1.0 - qh / max(0.1, sc[1])))
+        w = math.sqrt(r["pel"])
+        pts.append(([w, w * te / 10.0, w * r["irr"] / 100.0, w * (r["wind"] - WIND_REF) / 10.0],
+                    w * math.log(r["q"] / r["pel"] / c)))
+    if len(pts) < ENV_MIN_HOURS:
+        return None
+    sol = _solve_normal([x for x, _ in pts], [y for _, y in pts])
+    if sol is None:
+        return None
+    ci, cw = sol[0][2], sol[0][3]
+    return {"cop_sun": min(ENV_SUN_RANGE[1], max(ENV_SUN_RANGE[0], ci)),
+            "cop_wind": min(ENV_WIND_RANGE[1], max(ENV_WIND_RANGE[0], cw)), "hours": len(pts)}
 
 
 _QM = _FIT["qmin"]

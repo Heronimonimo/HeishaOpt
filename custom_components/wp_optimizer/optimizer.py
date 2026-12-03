@@ -10,12 +10,12 @@ Pure Python; ~1 s for 144 steps.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 import math
 
 from . import hp_tables
 from .config import CFG, setting_default
-from .model import Params, cop, flow_for, hz_at, qmax, qmin_at, room_step, sun_kw, table_cop
+from .model import Params, cop, flow_for, hz_at, mass_step, qmax, qmin_at, room_step, sun_kw, table_cop
 
 _P = CFG["plan"]
 GRID_STEP = _P["grid_step"]          # K
@@ -28,6 +28,7 @@ GRID_BELOW = _P["grid_below_k"]      # K: the grid reaches this far below the lo
 GRID_ABOVE = _P["grid_above_k"]      # ... this far above the highest maximum ...
 GRID_START = _P["grid_start_k"]      # ... and at least this far around the start temperature
 BASELINE_BACKOFF = _P["baseline_backoff_kw"]  # kW: the thermostat comparison backs off in these steps
+OFF_KW = CFG["heat_pump"]["off_kw"]  # kW drawn in heating mode with the compressor off (water pump)
 
 
 def _calm(steps: list, qs: list[float]) -> list[float]:
@@ -86,6 +87,8 @@ class Step:
     qmax_off: float | None = None    # learned max output without the alternative sensor
     price_est: bool = False          # price from a forecast, not yet published
     rh: float | None = None          # outdoor relative humidity (%), None: not known (COP at the dry temperature)
+    t_nom: float | None = None       # nominal room temperature (the previous plan's) for the building mass in the
+                                     # backward pass; None: the target
 
 
 @dataclass
@@ -154,22 +157,25 @@ def _is_low(p: Params, s: Settings, st: Step, q: float) -> bool:
     return s.lowload and q > 0 and len(a) > 1 and q <= a[1] + s.minload_margin + 1e-9
 
 
-def _cop_at(p: Params, s: Settings, q: float, flow: float, t_out: float, rh: float | None = None) -> float:
+def _cop_at(p: Params, s: Settings, q: float, flow: float, t_out: float, rh: float | None = None,
+            irr: float | None = None, wind: float | None = None) -> float:
     """COP for heat q at this flow temperature: the service-manual tables (model.table_cop: the series COP at
     the wet-bulb effective outdoor temperature × the low-output gain) with COP source `table`, else the fitted
     model. The plan and the saving per K both use this, so they agree."""
     if s.table and s.cop_from_table:
-        c = table_cop(p, s.table, t_out, rh, flow, q)
+        c = table_cop(p, s.table, t_out, rh, flow, q, irr, wind)
         if c:
             return c
     return cop(p, flow, t_out)
 
 
-def _heat(p: Params, s: Settings, q: float, t: float, t_out: float, rh: float | None = None):
+def _heat(p: Params, s: Settings, q: float, t: float, t_out: float, rh: float | None = None,
+          irr: float | None = None, wind: float | None = None):
     """(flow, cop, p_el) for heat q at room t, or None if the emitters cannot deliver it. The table
-    COP is read at the wet-bulb effective outdoor temperature (model.t_eff); capacity at the real one."""
+    COP is read at the wet-bulb effective outdoor temperature (model.t_eff); capacity at the real one.
+    Off: the water pump's OFF_KW."""
     if q <= 0:
-        return t, 0.0, 0.0
+        return t, 0.0, OFF_KW
     f = flow_for(p, q, t)
     if f > s.flow_max + 1e-9:
         return None
@@ -178,11 +184,37 @@ def _heat(p: Params, s: Settings, q: float, t: float, t_out: float, rh: float | 
         cap = hp_tables.capacity_kw(s.table, t_out, f)
         if cap is None or q > cap + 1e-6:              # beyond the table capacity at this flow
             return None
-    c = _cop_at(p, s, q, f, t_out, rh)
+    c = _cop_at(p, s, q, f, t_out, rh, irr, wind)
     return f, c, q / c
 
 
-def optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool) -> Plan:
+def mass_nominal(steps: list[Step], m0: float | None) -> list[float | None]:
+    """Building-mass temperature at the start of each step along the nominal room path (t_nom, else the
+    target), from m0 (None: no mass node). The backward pass needs one value per step: the mass moves with
+    a 12 h time constant, so the room path's details barely change it; the forward pass is exact."""
+    out, m = [], m0
+    for st in steps:
+        out.append(m)
+        if m is not None:
+            m = mass_step(m, st.t_nom if st.t_nom is not None else st.target, st.dt_h)
+    return out
+
+
+def optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m0: float | None = None) -> Plan:
+    """The plan. m0: the building-mass temperature now (None or mass_coupling 0: one node). The backward pass
+    reads the mass along a nominal room path (Step.t_nom: the previous plan's); without one (the first plan)
+    a first plan from the target path gives it. Tested: from the target path the exact cost with comfort
+    and the horizon end came out a third higher than from a plan's own path; a further pass changed < 2 %."""
+    if not p.mass_coupling:
+        m0 = None
+    if m0 is not None and steps and all(st.t_nom is None for st in steps):
+        first = _optimise(p, s, steps, t0, on0, m0)
+        if first.ok:
+            steps = [replace(st, t_nom=row["t_room"]) for st, row in zip(steps, first.steps)]
+    return _optimise(p, s, steps, t0, on0, m0)
+
+
+def _optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m0: float | None) -> Plan:
     """on-states carry the number of steps since the start, so the start-up ramp
     (s.ramp[j] = (heat fraction, electricity fraction) in step j after a start) and the
     minimum on time are both exact."""
@@ -232,14 +264,16 @@ def optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool) ->
     Vs[len(steps)] = V
     INF = float("inf")
 
-    def stage_point(st: Step, q: float, r: int, t: float):
+    mnom = mass_nominal(steps, m0)
+
+    def stage_point(st: Step, q: float, r: int, t: float, tm: float | None):
         """(stage cost without start penalty, next temperature, delivered heat, (flow, cop, pel_eff))."""
-        h = _heat(p, s, q, t, st.t_out, st.rh)
+        h = _heat(p, s, q, t, st.t_out, st.rh, st.irr, st.wind)
         if h is None:
             return None
         hf, ef = factors(r) if q > 0 else (1.0, 1.0)
         qe, pe = q * hf, h[2] * ef
-        t2 = room_step(p, t, qe, st.t_out, st.wind, st.irr, st.dt_h, st.irr_slow)
+        t2 = room_step(p, t, qe, st.t_out, st.wind, st.irr, st.dt_h, st.irr_slow, tm)
         return st.price * pe * st.dt_h + _comfort(s, st, t2, qe), t2, qe, (h[0], h[1], pe)
 
     # backward pass
@@ -250,7 +284,7 @@ def optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool) ->
             for r in (range(R + 1) if q > 0 else [R]):
                 costs, nxt = [], []
                 for t in grid:
-                    sp = stage_point(st, q, r, t)
+                    sp = stage_point(st, q, r, t, mnom[k])
                     costs.append(INF if sp is None else sp[0])
                     nxt.append(t if sp is None else sp[1])
                 stage[(q, r)] = (costs, nxt)
@@ -274,7 +308,7 @@ def optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool) ->
         Vs[k] = Vk
 
     # forward pass at the actual temperature (one-step lookahead on V): the heat per step
-    t, m = t0, (noff + mon - 1) if on0 else (noff - 1)
+    t, m, tm = t0, (noff + mon - 1) if on0 else (noff - 1), m0
     qs = []
     for k, st in enumerate(steps):
         best = None
@@ -282,7 +316,7 @@ def optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool) ->
             m2, start = trans(m, q > 0)
             if m2 is None:
                 continue
-            sp = stage_point(st, q, ridx(m2), t)
+            sp = stage_point(st, q, ridx(m2), t, tm)
             if sp is None:
                 continue
             v = sp[0] + (s.start_penalty if start else 0.0) + interp(Vs[k + 1][m2], sp[1])
@@ -292,18 +326,20 @@ def optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool) ->
             return Plan(message=f"no feasible action at step {k}")
         qs.append(best[1])
         t, m = best[3], best[2]
+        tm = None if tm is None else mass_step(tm, t, st.dt_h)
 
     def run(qs: list[float]):
         """(total cost incl. comfort and the end-of-horizon value, rows) of a heat sequence, None if infeasible."""
-        t, m, total, rows = t0, (noff + mon - 1) if on0 else (noff - 1), 0.0, []
+        t, m, total, rows, tm = t0, (noff + mon - 1) if on0 else (noff - 1), 0.0, [], m0
         for st, q in zip(steps, qs):
             m2, start = trans(m, q > 0)
-            sp = None if m2 is None else stage_point(st, q, ridx(m2), t)
+            sp = None if m2 is None else stage_point(st, q, ridx(m2), t, tm)
             if sp is None:
                 return None
             total += sp[0] + (s.start_penalty if start else 0.0)
-            rows.append((st, q, m2, start, sp, t))
-            t, m = sp[1], m2
+            tm2 = None if tm is None else mass_step(tm, sp[1], st.dt_h)
+            rows.append((st, q, m2, start, sp, tm2))
+            t, m, tm = sp[1], m2, tm2
         return total + interp(Vs[len(steps)][m], t), rows
 
     best = run(qs)
@@ -312,7 +348,7 @@ def optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool) ->
         best = calm
 
     plan = Plan(ok=True, message="ok")
-    for st, q, m2, start, (_, t2, qe, (f, c, pel)), t in best[1]:
+    for st, q, m2, start, (_, t2, qe, (f, c, pel)), tm2 in best[1]:
         el = st.price * pel * st.dt_h
         r = ridx(m2)
         plan.steps.append({
@@ -324,6 +360,7 @@ def optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool) ->
             "p_el": round(pel, 3), "price": round(st.price, 4), "price_est": st.price_est, "cost": round(el, 4), "t_out": round(st.t_out, 1), "irr": round(st.irr), "wind": round(st.wind, 1),
             "hz": round(hz_at(p, q, st.t_out)) if q > 0 else 0,
             "rh": None if st.rh is None else round(st.rh),
+            "t_mass": None if tm2 is None else round(tm2, 2),
             "alt_sensor": alt_needed(s, st, q),
             "q_max": round(qmax_step(p, s, st), 2), "q_max_off": None if st.qmax_off is None else round(st.qmax_off, 2),
         })
@@ -333,33 +370,37 @@ def optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool) ->
         plan.starts += 1 if start else 0
         plan.comfort_kh_below += max(0.0, st.target - t2) * st.dt_h
 
-    plan.baseline_cost = baseline(p, s, steps, t0)
+    plan.baseline_cost = baseline(p, s, steps, t0, m0)
     return plan
 
 
-def baseline(p: Params, s: Settings, steps: list[Step], t0: float) -> float:
+def baseline(p: Params, s: Settings, steps: list[Step], t0: float, m0: float | None = None) -> float:
     """Cost of a plain thermostat holding the target (same models and prices)."""
-    t, cost = t0, 0.0
+    t, cost, tm = t0, 0.0, (m0 if p.mass_coupling else None)
     for st in steps:
         h = p.heat_loss + p.heat_loss_wind * st.wind
-        need = p.thermal_mass * (st.target - t) / st.dt_h - (h * (st.t_out - t) + sun_kw(p, st.irr, st.irr_slow) + p.internal_gain)
+        mass = 0.0 if tm is None else p.mass_coupling * (tm - t)
+        need = p.thermal_mass * (st.target - t) / st.dt_h - (h * (st.t_out - t) + sun_kw(p, st.irr, st.irr_slow)
+                                                             + p.internal_gain + mass)
         q = min(st.qmax_off if st.qmax_off is not None else qmax_step(p, s, st), max(0.0, need))   # thermostat: no alternative sensor
         qmn = qmin_at(p, st.t_out)
         if 0 < q < qmn:
             q = qmn if t < st.target else 0.0
-        r = _heat(p, s, q, t, st.t_out, st.rh)
+        r = _heat(p, s, q, t, st.t_out, st.rh, st.irr, st.wind)
         while r is None and q > 0:                     # emitters limit: back off
             q = max(0.0, q - BASELINE_BACKOFF)
-            r = _heat(p, s, q, t, st.t_out, st.rh)
+            r = _heat(p, s, q, t, st.t_out, st.rh, st.irr, st.wind)
         cost += st.price * r[2] * st.dt_h
-        t = room_step(p, t, q, st.t_out, st.wind, st.irr, st.dt_h, st.irr_slow)
+        t = room_step(p, t, q, st.t_out, st.wind, st.irr, st.dt_h, st.irr_slow, tm)
+        tm = None if tm is None else mass_step(tm, t, st.dt_h)
     return cost
 
 
-def saving_per_k_day(p: Params, s: Settings, t_out: float, target: float, price: float, rh: float | None = None) -> float:
+def saving_per_k_day(p: Params, s: Settings, t_out: float, target: float, price: float, rh: float | None = None,
+                     irr: float | None = None, wind: float | None = None) -> float:
     """What lowering the room 1 K for a day saves (€), at these conditions."""
     q = p.heat_loss * max(0.0, target - t_out)
     f = flow_for(p, max(q, qmin_at(p, t_out)), target)
     f = max(s.flow_min, min(s.flow_max, f))
-    c = _cop_at(p, s, max(q, qmin_at(p, t_out)), f, t_out, rh)
+    c = _cop_at(p, s, max(q, qmin_at(p, t_out)), f, t_out, rh, irr, wind)
     return p.heat_loss * 24.0 / c * price

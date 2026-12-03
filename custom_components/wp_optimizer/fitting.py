@@ -17,7 +17,7 @@ from .fit import FitResult, fit_all
 from .history import fetch_rows, fetch_rows_5min
 from .hp_tables import lookup
 from .hp_tables_data import TABLES
-from .model import Params
+from .model import Params, mass_rows
 
 # the parts of the coordinator log under its name, as before the split into modules
 _LOGGER = logging.getLogger(__name__.rpartition(".")[0] + ".coordinator")
@@ -25,6 +25,7 @@ _FIT, _LIVE = CFG["fit"], CFG["live"]
 FIT_FETCH_DAYS = _FIT["fetch_days"]         # hourly statistics fetched for the fit (it uses the last fit_days heating days of them)
 NET_HEAT_MIN_HOURS = _FIT["net_heat_min_hours"]  # heat source auto: the net heat once it has this many hours
 CAP_FETCH_DAYS = _FIT["capacity_fetch_days"]  # hourly statistics for the frequency-limit capacity fit
+MASS_INIT_H = CFG["house"]["mass_init_h"]   # a building-mass temperature older than this is taken again from the statistics
 RAMP_TRIM = (_LIVE["ramp_trim_heat"], _LIVE["ramp_trim_elec"])  # trailing ramp steps this close to steady are dropped
 STORE_SAVE_FIT_S = CFG["timing"]["store_save_fit_s"]  # store write delay after Apply fit
 
@@ -45,6 +46,7 @@ class FittingMixin:
             # far enough back to find the window's heating days (at the start of a season: last spring)
             rows, self.fit_missing = await fetch_rows(self.hass, src, FIT_FETCH_DAYS)
             rows5 = await fetch_rows_5min(self.hass, src)
+            self.mass_from_rows(rows)
             # hours with a defrost (from the long-term statistics): left out of the COP fit and the start-up profile
             dh = defrost_hours(rows)
             dts = [h * 3600.0 for h in sorted(dh)]
@@ -76,6 +78,19 @@ class FittingMixin:
         self._notify()
         if apply and good:
             await self.async_replan()
+
+    def mass_from_rows(self, rows: list[dict]) -> None:
+        """Building-mass temperature from the hourly room statistics, when there is none yet or it is older
+        than MASS_INIT_H (after a restart): the last statistics hour, carried to now with the current reading."""
+        if self.t_mass is not None and self.mass_seeded and _time.time() - self.t_mass[0] < MASS_INIT_H * 3600:
+            return
+        tm = mass_rows(rows)
+        last = next(((r["ts"], v) for r, v in zip(reversed(rows), reversed(tm)) if v is not None and r.get("room") is not None), None)
+        if last is None:
+            return
+        ts, v = last[0] + 3600.0, last[1]                # the hour's mean, at its end
+        self.t_mass, self.mass_seeded = (ts, v), True
+        _LOGGER.info("Building-mass temperature from the statistics: %.2f °C", v)
 
     @callback
     def apply_fit(self) -> bool:

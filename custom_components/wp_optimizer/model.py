@@ -2,13 +2,17 @@
 
 Pure Python (no numpy) so it runs anywhere and can be tested outside Home Assistant.
 
-House (1R1C with wind and sun), per hour k:
-    C·dT/dt = (H + Hw·wind)·(T_out − T) + Q + g·I + gs·I_slow + q0
+House (air node + building-mass node, with wind and sun), per hour k:
+    C·dT/dt = (H + Hw·wind)·(T_out − T) + Q + g·I + gs·I_slow + q0 + Hm·(T_m − T)
+    T_m: the temperature of walls and floors, the room temperature smoothed with MASS_TAU_H (12 h)
+C is the air and furnishings (the fast part); the structure exchanges heat with the room air through
+Hm (Cm = Hm·τ). A long pre-heat warms the walls too, so it stores less in the room than a single node says.
 I_slow is the irradiance smoothed with a 3 h time constant (SUN_TAU_H): sun warms the room
 quickly, but part of that heat goes into the building mass and comes back later.
 Heat pump COP:
     COP = k·COP_carnot(T_flow, T_out) + d·defrost_zone(T_out) + m   (fallback without a service-manual table)
-    with a table: COP = table(t_eff, T_flow) · (1 + a·max(0, (45 − Hz)/45)), t_eff the wet-bulb effective temperature
+    with a table: COP = series table(min(t_eff, A), T_flow, q) · exp(s·(t_eff − A))⁺ · env(sun, wind) · (1 + a·max(0, 1 − q/q_ref)),
+    t_eff the wet-bulb effective temperature (base_cop, env_factor, part_load)
 Emitters (radiators, underfloor, fancoils), exponent n set (not fitted), U fitted:
     Q = U · (T_flow − T_room)^n
 Capacity: Q_max from the service-manual table (or settings). Q_min, the heat output at the
@@ -42,6 +46,7 @@ class Params:
     sun_gain: float = _D["sun_gain"]              # g, kW per W/m² (immediate)
     sun_gain_slow: float = _D["sun_gain_slow"]    # gs, kW per W/m² of the 3 h smoothed irradiance
     internal_gain: float = _D["internal_gain"]    # q0, kW
+    mass_coupling: float = _D["mass_coupling"]    # Hm, kW/K between the room air and the building mass (0: one node)
     cop_k: float = _D["cop_k"]                    # fraction of Carnot
     cop_defrost: float = _D["cop_defrost"]        # COP change in the defrost zone
     cop_m: float = _D["cop_m"]
@@ -55,6 +60,8 @@ class Params:
     hz_kw0: float = _D["hz_kw0"]                  # kW heat per Hz at 0 °C outdoor (heat = hz_c + Hz·(hz_kw0 + hz_kw1·T_out))
     hz_kw1: float = _D["hz_kw1"]                  # change of kW per Hz per K outdoor
     hz_c: float = _D["hz_c"]                      # kW heat offset of that line (heat per Hz falls as the speed rises)
+    cop_sun: float = _D["cop_sun"]                # COP change (log) per 100 W/m² irradiance (air at the unit warmer than the station)
+    cop_wind: float = _D["cop_wind"]              # COP change (log) per 10 km/h wind above WIND_REF (air at the unit cooler)
 
     def as_dict(self) -> dict:
         return asdict(self)
@@ -137,15 +144,45 @@ def part_load(p: Params, q: float, q_ref: float) -> float:
     return 1.0 + p.cop_part * max(0.0, 1.0 - q / max(0.1, q_ref))
 
 
-def table_cop(p: Params, table: dict, t_out: float, rh: float | None, flow: float, q: float) -> float | None:
+COP_ANCHOR = _HP["cop_anchor_c"]           # °C t_eff: above this the table is read here and scaled by ...
+COP_SLOPE = _HP["cop_slope_per_k"]         # ... exp(slope·(t_eff − anchor)) ...
+COP_SLOPE_CAP = _HP["cop_slope_cap_c"]     # ... up to this t_eff (no extrapolation beyond the measured range)
+WIND_REF = _HP["cop_wind_ref_kmh"]         # km/h: the wind at which env_factor is 1
+
+
+def base_cop(table: dict, te: float, flow: float, q: float) -> tuple[float, float] | None:
+    """(COP, q_ref) of the series table at the effective temperature te. Below the anchor the table itself;
+    above it the table at the anchor times exp(COP_SLOPE·(te − anchor)). The table's 7 and 25 °C rows are
+    rating and summer full-load points, steep from 2 to 7 °C (6.9 %/K) and flat after (0.6 %/K); a heat pump
+    at winter part load gains the same 4.6 %/K over the whole range (measured: three seasons 4.5-4.7 %/K,
+    about 1.6 × the Carnot slope, normal for an inverter unit). Walk-forward the daily electricity error fell
+    3.9 → 3.1 % and 4.6 → 3.9 % in two winters, the hour-to-hour error 9-15 % in every period."""
+    sc = hp_tables.series_cop(table, min(te, COP_ANCHOR), flow, q)
+    if sc is None or te <= COP_ANCHOR:
+        return sc
+    return sc[0] * math.exp(COP_SLOPE * (min(te, COP_SLOPE_CAP) - COP_ANCHOR)), sc[1]
+
+
+def env_factor(p: Params, irr: float | None, wind: float | None) -> float:
+    """COP factor for the air at the outdoor unit against the weather station: sun warms it (+1.4 % per
+    100 W/m² measured), wind mixes it with the cooler air higher up (−2 % per 10 km/h). The heat pump's own
+    air sensor minus the station shows the same: +0.5 K per 100 W/m², −0.46 K per 10 km/h, at 4.6 %/K.
+    Learned from the whole fetched history (fit.fit_cop_env); both are in the forecast. Unknown: no sun, WIND_REF."""
+    w = WIND_REF if wind is None else wind            # unknown: neutral
+    return math.exp(p.cop_sun * (irr or 0.0) / 100.0 + p.cop_wind * (w - WIND_REF) / 10.0)
+
+
+def table_cop(p: Params, table: dict, t_out: float, rh: float | None, flow: float, q: float,
+              irr: float | None = None, wind: float | None = None) -> float | None:
     """COP from the service-manual tables for heat q: the series COP (hp_tables.series_cop; above the smallest
     model's point the larger models' points of the same machine) at the wet-bulb effective outdoor
-    temperature, times the fitted low-output gain. None outside the tables."""
-    sc = hp_tables.series_cop(table, t_eff(t_out, rh), flow, q)
+    temperature with the temperature shape of base_cop, times the sun / wind factor and the fitted low-output
+    gain. None outside the tables."""
+    sc = base_cop(table, t_eff(t_out, rh), flow, q)
     if sc is None:
         return None
     c, q_ref = sc
-    return c * part_load(p, q, q_ref)
+    return c * env_factor(p, irr, wind) * part_load(p, q, q_ref)
 
 
 def flow_for(p: Params, q: float, t_room: float) -> float:
@@ -191,8 +228,32 @@ def sun_kw(p: Params, irr: float, irr_slow: float | None = None) -> float:
     return p.sun_gain * irr + p.sun_gain_slow * (irr if irr_slow is None else irr_slow)
 
 
+MASS_TAU_H = CFG["house"]["mass_tau_h"]    # h: time constant of the building mass (Cm / Hm)
+
+
+def mass_step(t_mass: float | None, t: float, dt_h: float, tau_h: float = MASS_TAU_H) -> float:
+    """The building-mass temperature after dt_h with the room at t (None: start at t)."""
+    if t_mass is None:
+        return t
+    return t_mass + (1.0 - math.exp(-max(0.0, dt_h) / tau_h)) * (t - t_mass)
+
+
+def mass_rows(rows: list[dict]) -> list[float | None]:
+    """The building-mass temperature per row (rows sorted by ts): the measured room temperature smoothed
+    with MASS_TAU_H; a missing reading holds it, a gap decays toward the next reading."""
+    out, f, ts = [], None, None
+    for r in rows:
+        if _ok(r.get("room")):
+            f = mass_step(f, r["room"], (r["ts"] - ts) / 3600 if ts is not None else 1.0)
+            ts = r["ts"]
+        out.append(f)
+    return out
+
+
 def room_step(p: Params, t: float, q: float, t_out: float, wind: float, irr: float, dt_h: float,
-              irr_slow: float | None = None) -> float:
-    """irr_slow: smoothed irradiance (smooth_irr); None means steady state (= irr)."""
+              irr_slow: float | None = None, t_mass: float | None = None) -> float:
+    """irr_slow: smoothed irradiance (smooth_irr); None means steady state (= irr). t_mass: the building-mass
+    temperature (mass_step); None means steady state (= t, no exchange)."""
     h = p.heat_loss + p.heat_loss_wind * wind
-    return t + dt_h * (h * (t_out - t) + q + sun_kw(p, irr, irr_slow) + p.internal_gain) / p.thermal_mass
+    m = 0.0 if t_mass is None else p.mass_coupling * (t_mass - t)
+    return t + dt_h * (h * (t_out - t) + q + sun_kw(p, irr, irr_slow) + p.internal_gain + m) / p.thermal_mass

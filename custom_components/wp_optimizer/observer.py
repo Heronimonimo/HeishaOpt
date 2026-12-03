@@ -47,7 +47,8 @@ class BiasObserver:
             self._out_n += 1
 
     def update(self, p: Params, ts: float, room: float | None, wind: float, irr: float,
-               gain: float, max_kw: float, window_h: float, irr_slow: float | None = None) -> bool:
+               gain: float, max_kw: float, window_h: float, irr_slow: float | None = None,
+               t_mass: float | None = None) -> bool:
         """Call regularly; closes a window once it is long enough. Returns True when updated."""
         if room is None:
             return False
@@ -63,7 +64,7 @@ class BiasObserver:
         elif dt <= WINDOW_MAX_FACTOR * window_h and self._out_n:
             q = self._heat_kwh / dt
             pb = Params(**{**p.as_dict(), "internal_gain": p.internal_gain + self.bias_kw})
-            pred = room_step(pb, self._room0, q, self._out_sum / self._out_n, wind, irr, dt, irr_slow)
+            pred = room_step(pb, self._room0, q, self._out_sum / self._out_n, wind, irr, dt, irr_slow, t_mass)
             err = room - pred
             self.last_error = round(err, 3)
             self.bias_kw = max(-max_kw, min(max_kw, self.bias_kw + gain * p.thermal_mass * err / dt))
@@ -114,7 +115,7 @@ class RoomFilter:
             self._out_n += 1
 
     def update(self, p: Params, ts: float, room: float, wind: float, irr: float, gain: float,
-               irr_slow: float | None = None) -> float:
+               irr_slow: float | None = None, t_mass: float | None = None) -> float:
         """The estimate at ts, given the reading `room` (p with the bias already in its internal gain)."""
         self.raw = room
         dt = None if self._ts is None else (ts - self._ts) / 3600
@@ -122,7 +123,8 @@ class RoomFilter:
             self.value = room
         elif dt > 0:
             self.sample(ts, self._last_sample[1] if self._last_sample else None, None)
-            pred = room_step(p, self.value, self._heat_kwh / dt, self._out_sum / self._out_n, wind, irr, dt, irr_slow)
+            pred = room_step(p, self.value, self._heat_kwh / dt, self._out_sum / self._out_n, wind, irr, dt, irr_slow,
+                             t_mass)
             k = 1.0 - (1.0 - max(0.0, gain)) ** (dt / FILTER_STEP_H)
             self.value = pred + k * (room - pred)
         self._ts, self._heat_kwh, self._out_sum, self._out_n, self._gap = ts, 0.0, 0.0, 0, False

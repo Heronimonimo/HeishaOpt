@@ -44,6 +44,12 @@ fit:
     hz_c_range: [-1.0, 2.0]      # kW: a fitted offset outside this is not believed
     min_kw_per_hz: 0.03          # kW/Hz: a fitted heat per Hz at or below this is not believed
     cop_part_max: 0.4            # the low-output COP gain (model.part_load) is clamped to 0 .. this
+  # sun / wind COP factor (model.env_factor), learned on the whole fetched history (not the window: the
+  # coefficients are site constants, a window's few sunny hours make them noisy)
+  cop_env:
+    min_hours: 300               # clean hours needed (else the defaults stay)
+    sun_range: [0.0, 0.04]       # per 100 W/m²: a fitted value is clamped to this
+    wind_range: [-0.05, 0.0]     # per 10 km/h: a fitted value is clamped to this
   # Q_min at the lowest compressor frequency, from hours that ran the whole hour at it
   qmin:
     tol_hz: 2.0                  # Hz: the hour never went above the lowest frequency + this
@@ -72,9 +78,19 @@ heat_pump:
                                  # defrost hours (frost on the coil, higher compressor speed)
   model_cop_range: [1.0, 8.0]    # the fitted COP model is clamped to this
   qmin_floor_kw: 0.2             # kW: the minimum heat output is never taken below this
+  # temperature shape of the table COP (model.base_cop): above the anchor the table is read at the anchor and
+  # scaled by exp(slope·(t_eff − anchor)); the table's 7 and 25 °C rows are rating / summer full-load points
+  cop_anchor_c: 3.0              # °C t_eff (2-3 tested equal)
+  cop_slope_per_k: 0.046         # per K: measured 0.045-0.047 in three seasons (learned from history: the same)
+  cop_slope_cap_c: 16.0          # °C t_eff: no extrapolation beyond the measured range
+  cop_wind_ref_kmh: 15.0         # km/h: the sun / wind COP factor (model.env_factor) is 1 at this wind and no sun
+  off_kw: 0.028                  # kW the heat pump draws in heating mode with the compressor off (water pump running;
+                                 # measured 28 W, 7 W with the pump off too): priced in the plan's off steps
 
 # ---------------------------------------------------------------- house model (model.py)
 house:
+  mass_tau_h: 12.0               # h: time constant of the building mass (Cm / Hm); 10-16 h tested equal, 8 and 20 worse
+  mass_init_h: 6.0               # h: a stored building-mass temperature older than this is taken again from the statistics
   sun_tau_h: 3.0                 # h: time constant of the smoothed irradiance (sun warms the room quickly, but part
                                  # of that heat goes into the building mass and comes back later)
 
@@ -324,6 +340,7 @@ model_defaults:
   sun_gain: 0.004                # g, kW per W/m² (immediate)
   sun_gain_slow: 0.0             # gs, kW per W/m² of the 3 h smoothed irradiance
   internal_gain: 0.3             # q0, kW
+  mass_coupling: 0.0             # Hm, kW/K room air ↔ building mass (0: one node, until a fit is applied)
   cop_k: 0.45                    # fraction of Carnot
   cop_defrost: -0.4              # COP change in the defrost zone
   cop_m: 0.3                     # COP offset
@@ -337,6 +354,8 @@ model_defaults:
   hz_kw0: 0.14                   # kW heat per Hz at 0 °C outdoor (heat = hz_c + Hz·(hz_kw0 + hz_kw1·T_out))
   hz_kw1: 0.0046                 # change of kW per Hz per K outdoor
   hz_c: 0.0                      # kW heat offset of that line (heat per Hz falls as the speed rises)
+  cop_sun: 0.014                 # COP change (log) per 100 W/m² irradiance
+  cop_wind: -0.02                # COP change (log) per 10 km/h wind above cop_wind_ref_kmh
 
 # ---------------------------------------------------------------- setting entities
 # One entity each. Fields: name, min, max, step, unit (null: none), default, icon; expert: true hides the
@@ -700,7 +719,7 @@ settings_numbers:
     unit: "kW/K/(km/h)"
     icon: "mdi:weather-windy"
   p_thermal_mass:
-    name: "Model thermal mass"
+    name: "Model thermal mass (room air and furnishings)"
     min: 0.5
     max: 100
     step: 0.1
@@ -720,6 +739,13 @@ settings_numbers:
     step: 0.0001
     unit: "kW/(W/m²)"
     icon: "mdi:weather-sunset-down"
+  p_mass_coupling:
+    name: "Model building-mass coupling"
+    min: 0
+    max: 20
+    step: 0.001
+    unit: "kW/K"
+    icon: "mdi:wall"
   p_internal_gain:
     name: "Model internal gain"
     min: -2
@@ -776,6 +802,20 @@ settings_numbers:
     step: 0.001
     unit: "kW"
     icon: "mdi:sine-wave"
+  p_cop_sun:
+    name: "COP change per 100 W/m² sun (air at the unit)"
+    min: -0.1
+    max: 0.1
+    step: 0.0001
+    unit: null
+    icon: "mdi:weather-sunny"
+  p_cop_wind:
+    name: "COP change per 10 km/h wind (air at the unit)"
+    min: -0.1
+    max: 0.1
+    step: 0.0001
+    unit: null
+    icon: "mdi:weather-windy"
   p_emitter_u:
     name: "Model emitter coefficient"
     min: 0.01

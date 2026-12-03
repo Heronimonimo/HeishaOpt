@@ -885,6 +885,27 @@ for key in SNAPSHOT:
         for part in key.split(".")[1:]:
             obj = getattr(obj, part)
         now[key] = obj
+
+
+# ---- intended changes since the snapshot (0.26: building-mass node, sun / wind COP factor)
+def _num(key, name, lo, hi, step, unit, default, icon):
+    return {"key": key, "name": name, "min": lo, "max": hi, "step": step, "unit": unit, "default": default, "icon": icon}
+
+
+def _insert_before(lst, key, item):
+    i = next(i for i, n in enumerate(lst) if n["key"] == key)
+    lst.insert(i, item)
+
+
+_nums = SNAPSHOT["const.NUMBERS"]
+next(n for n in _nums if n["key"] == "p_thermal_mass")["name"] = "Model thermal mass (room air and furnishings)"
+_insert_before(_nums, "p_internal_gain", _num("p_mass_coupling", "Model building-mass coupling", 0, 20, 0.001, "kW/K", 0.0, "mdi:wall"))
+_insert_before(_nums, "p_emitter_u", _num("p_cop_sun", "COP change per 100 W/m² sun (air at the unit)", -0.1, 0.1, 0.0001, None,
+                                           0.014, "mdi:weather-sunny"))
+_insert_before(_nums, "p_emitter_u", _num("p_cop_wind", "COP change per 10 km/h wind (air at the unit)", -0.1, 0.1, 0.0001, None,
+                                           -0.02, "mdi:weather-windy"))
+SNAPSHOT["model.Params()"].update(mass_coupling=0.0, cop_sun=0.014, cop_wind=-0.02)
+
 diffs = [d for k in SNAPSHOT for d in same(SNAPSHOT[k], now[k], k)]
 assert not diffs, "\n".join(diffs)
 

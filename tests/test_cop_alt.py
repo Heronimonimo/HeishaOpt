@@ -1,6 +1,6 @@
 """Table COP × low-load factor (and its fit), the alternative sensor's actual state judged from the
 outdoor reading (HeishaMon's reported state can stick), and the bias correction surviving a restart."""
-import asyncio, importlib, os, random, sys, types
+import math, asyncio, importlib, os, random, sys, types
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -35,8 +35,25 @@ p = M.Params(cop_part=0.12, hz_kw0=0.14, hz_kw1=0.0046)
 assert abs(M.part_load(p, 0.0, 5.0) - 1.12) < 1e-9 and M.part_load(p, 5.0, 5.0) == 1.0 == M.part_load(p, 8.0, 5.0)
 assert abs(M.part_load(p, 2.5, 5.0) - 1.06) < 1e-9
 c3 = M.table_cop(p, T, 7.0, None, 35.0, 3.0)
-assert abs(c3 - pts[0][1] * (1 + 0.12 * (1 - 3.0 / 5.0))) < 1e-9
-assert M.table_cop(p, T, 7.0, None, 35.0, 7.0) == pts[1][1]                      # above 5 kW: the 07 point, no gain
+b3 = M.base_cop(T, 7.0, 35.0, 3.0)
+assert abs(c3 - b3[0] * (1 + 0.12 * (1 - 3.0 / b3[1]))) < 1e-9
+assert M.table_cop(p, T, 7.0, None, 35.0, 7.0) == M.base_cop(T, 7.0, 35.0, 7.0)[0]   # above 5 kW: no gain
+
+# ---- temperature shape (R1): the table below the anchor, above it the anchor row × exp(slope·(t − anchor)), capped
+A, S_, TCAP = M.COP_ANCHOR, M.COP_SLOPE, M.COP_SLOPE_CAP
+assert M.base_cop(T, A - 1.0, 35.0, 4.0) == HT.series_cop(T, A - 1.0, 35.0, 4.0)
+ra = HT.series_cop(T, A, 35.0, 4.0)
+r7 = M.base_cop(T, 7.0, 35.0, 4.0)
+assert abs(r7[0] - ra[0] * math.exp(S_ * (7.0 - A))) < 1e-9 and r7[1] == ra[1]
+assert M.base_cop(T, TCAP + 5.0, 35.0, 4.0) == M.base_cop(T, TCAP, 35.0, 4.0)       # no extrapolation past the cap
+assert abs(M.base_cop(T, A + 1e-9, 35.0, 4.0)[0] - ra[0]) < 1e-6                  # continuous at the anchor
+
+# ---- sun / wind factor (R2): neutral without sun at the reference wind or with the wind unknown
+pe = M.Params(cop_sun=0.014, cop_wind=-0.02)
+assert M.env_factor(pe, 0.0, M.WIND_REF) == 1.0 == M.env_factor(pe, None, None)
+assert abs(M.env_factor(pe, 100.0, M.WIND_REF + 10.0) - math.exp(0.014 - 0.02)) < 1e-12
+assert abs(M.table_cop(pe, T, 7.0, None, 35.0, 3.0, 200.0, 5.0)
+           / M.table_cop(pe, T, 7.0, None, 35.0, 3.0) - math.exp(0.028 + 0.02)) < 1e-9
 
 # ---- the optimiser's COP with cop_from_table: table_cop at the planned output
 s = O.Settings(table=T, cop_from_table=True, flow_max=45)

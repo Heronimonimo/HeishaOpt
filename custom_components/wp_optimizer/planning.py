@@ -16,7 +16,7 @@ from .config import CFG
 from .const import PERIODS, SRC_ALT, SRC_FREQ, SRC_HEAT, SRC_PRICE, SRC_ROOM
 from .hp_tables_data import TABLES
 from .inputs import build_steps, fill_irr_slow, parse_prices
-from .model import qmin_at, smooth_irr
+from .model import mass_step, qmin_at, smooth_irr
 from .optimizer import Settings, optimise, saving_per_k_day
 from .target import TargetSettings, planned_target
 from .util import _float, _running
@@ -100,16 +100,20 @@ class PlanningMixin:
             start = smooth_irr(f_prev, st0.irr, max(0.0, st0.ts - ts_prev) / 3600)
         fill_irr_slow(steps, start)
         self._irr_slow = (st0.ts, st0.irr if start is None else start)
+        tm = self.update_mass(room)
         if self.settings["bias_gain"] > 0:
             self.observer.update(p, _time.time(), room, st0.wind, st0.irr, self.settings["bias_gain"],
                                  self.settings["bias_max"], self.settings["bias_window_min"] / 60,
-                                 irr_slow=st0.irr_slow)
+                                 irr_slow=st0.irr_slow, t_mass=tm)
         else:
             self.observer.reset()
         p.internal_gain += self.observer.bias_kw
         start = self.room_filter.update(p, _time.time(), room, st0.wind, st0.irr, float(self.settings["room_filter"]),
-                                        irr_slow=st0.irr_slow)
-        plan = await hass.async_add_executor_job(optimise, p, s, steps, start, on0)
+                                        irr_slow=st0.irr_slow, t_mass=tm)
+        nominal = {st["ts"]: st["t_room"] for st in (self.plan.steps if self.plan else [])}
+        for st in steps:                               # the previous plan's room path for the building mass
+            st.t_nom = nominal.get(st.ts)
+        plan = await hass.async_add_executor_job(optimise, p, s, steps, start, on0, tm)
         ts = self.target_settings()
         mf = self._min_freq()
         for st in plan.steps:
@@ -124,7 +128,21 @@ class PlanningMixin:
             + (f", {sum(st.price_est for st in steps) * steps[0].dt_h:g} h on forecast prices"
                if any(st.price_est for st in steps) else ""))
         avg_price = sum(st.price for st in steps) / len(steps)
-        self.saving_k_day = saving_per_k_day(p, s, steps[0].t_out, steps[0].target, avg_price, steps[0].rh)
+        self.saving_k_day = saving_per_k_day(p, s, steps[0].t_out, steps[0].target, avg_price, steps[0].rh,
+                                             steps[0].irr, steps[0].wind)
+
+    def update_mass(self, room: float | None) -> float | None:
+        """The building-mass temperature now: the room reading smoothed with the mass time constant
+        (model.mass_step), carried from tick to tick and set from the statistics by the fit (mass_from_rows)."""
+        now = _time.time()
+        if room is None:
+            return self.t_mass[1] if self.t_mass else None
+        if self.t_mass is None:                        # until the fit seeds it from the statistics
+            self.t_mass, self.mass_seeded = (now, room), False
+        else:
+            ts, v = self.t_mass
+            self.t_mass = (now, mass_step(v, room, max(0.0, now - ts) / 3600))
+        return self.t_mass[1]
 
     def _replan_due(self, local: datetime) -> bool:
         """Replan on the clock: 30 s before every multiple of the replan interval past midnight (with

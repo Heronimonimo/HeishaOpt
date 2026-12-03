@@ -51,6 +51,7 @@ FIRST_RUN_S = _TIME["first_run_s"]          # the first fit and plan after start
 REPLAN_DELAY_S = _TIME["replan_delay_s"]    # a changed setting replans after this
 STORE_SAVE_S = _TIME["store_save_s"]        # store write delay at each tick
 HISTORY_SAVE_S = _TIME["history_save_s"]    # the model history is written at most this often
+MASS_INIT_H = CFG["house"]["mass_init_h"]    # a stored building-mass temperature older than this is not restored
 
 
 class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, TestModeMixin):
@@ -112,6 +113,8 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self.alt_reported: str | None = None        # what the switch (HeishaMon) reports
         self._cap_in_use = False
         self._irr_slow: tuple | None = None          # (ts, 3 h smoothed irradiance at ts)
+        self.t_mass: tuple | None = None             # (ts, building-mass temperature at ts): planning.update_mass
+        self.mass_seeded = False                     # t_mass from the statistics or the store, not just the reading
         self._sources: dict | None = None
         self.defrost_rule: dict = {}                 # the manual's deice rule at the real outdoor temperature, live
         self._deice = DeiceRule()                    # the deice rule's state (outdoor pipe below the line since)
@@ -261,7 +264,8 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
                 "capacity": self.capacity, "reading_offset": self.reading_offset.to_dict(),
                 "bias": {"kw": self.observer.bias_kw, "history": self.observer.history, "ts": _time.time()},
                 "price_end": self._price_end, "hz_corr": round(self.hz_corr.value, 4), "hz_model": self._hz_key, "moves": self.moves.done,
-                "fmodel": self.fmodel.to_dict(), "check_clock": self.clock.to_dict()}
+                "fmodel": self.fmodel.to_dict(), "check_clock": self.clock.to_dict(),
+                "t_mass": list(self.t_mass) if self.t_mass else None}
 
     def _record_history(self) -> None:
         """5-minute row for model research (own storage, written at most hourly; flushed on shutdown)."""
@@ -295,6 +299,12 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self.fmodel.load(data.get("fmodel"))
         if self.clock.load(data.get("check_clock"), _time.time()):
             _LOGGER.info("Check clock restored (confirmed %.0f min ago)", (_time.time() - self.clock.confirmed) / 60)
+        tm = data.get("t_mass")
+        try:
+            if tm and _time.time() - float(tm[0]) < MASS_INIT_H * 3600:
+                self.t_mass, self.mass_seeded = (float(tm[0]), float(tm[1])), True
+        except (TypeError, ValueError, IndexError):
+            pass
         bias = data.get("bias") or {}
         if bias and _time.time() - float(bias.get("ts", 0)) < BIAS_KEEP_H * 3600:   # a restart keeps the correction
             self.observer.bias_kw = float(bias.get("kw", 0.0))
@@ -302,6 +312,7 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
 
     async def _tick(self, _now=None) -> None:
         self._record_history()
+        self.update_mass(_float(self.hass, self.sources.get(SRC_ROOM)))
         self.refresh_sources()
         self._store.async_delay_save(self._stored, STORE_SAVE_S)
         local = dt_util.now()
