@@ -9,8 +9,8 @@ import math
 from . import hp_tables
 from .config import CFG
 from .linalg import _ok, _pct, _solve_normal
-from .model import (Params, base_cop, cop, cop_carnot, defrost_zone, heat_at, local_air, mass_rows, mass_step,
-                    room_step, smooth_irr_rows, t_eff)
+from .model import (Params, base_cop, cop, cop_carnot, defrost_zone, heat_at, local_air, local_hour, mass_rows,
+                    mass_step, room_step, smooth_irr_rows, t_eff)
 
 _FIT = CFG["fit"]
 
@@ -55,6 +55,7 @@ def fit_all(rows: list[dict], defaults: Params, rows5: list[dict] | None = None,
     tm = dict(zip((r["ts"] for r in rows), mass_rows(rows)))   # building-mass temperature, warmed up before the window
     rows = last_heating_days(rows, heat_days)          # one window for the house and the heat pump
 
+    _fit_emitters(rows, p, res, msgs, defaults.emitter_n)   # first: the house fit uses the radiators' output
     _fit_house(rows, p, res, msgs, tm)
     _fit_cop(rows, p, res, msgs, defrost_hours)
 
@@ -78,8 +79,6 @@ def fit_all(rows: list[dict], defaults: Params, rows5: list[dict] | None = None,
             p.cop_part, p.hz_kw0, p.hz_kw1, p.hz_c = tab["cop_part"], tab["hz_kw0"], tab["hz_kw1"], tab["hz_c"]
             res.params.update(cop_part=p.cop_part, hz_kw0=p.hz_kw0, hz_kw1=p.hz_kw1, hz_c=p.hz_c)
             res.cop_table = tab
-
-    _fit_emitters(rows, p, res, msgs, defaults.emitter_n)
 
     # ---- capacity is NOT fitted: operating data shows what was asked, not what the
     # heat pump can do. Report observed hourly heat output as information only.
@@ -153,9 +152,34 @@ def last_heating_days(rows: list[dict], n: int | None) -> list[dict]:
     return [r for r in rows if int(r["ts"]) // 86400 in keep]
 
 
-def _house_xy(rows: list[dict], hd: set[int], sun: bool, tm: dict | None):
+def room_heat(r: dict, p: Params | None) -> float | None:
+    """The heat into the room in an hourly row: while heating, the radiators' output from the measured flow (the
+    emitter law, model.emit), else the measured heat. The heat pump's heat goes into the water first: after a start
+    the water warms before the room gets it, after a change of output the flow follows over a quarter of an hour.
+    Walk-forward on five periods the room error 24 h ahead 0.197 → 0.176 K (this season 0.255 → 0.206). Without a
+    flow reading or a fitted emitter: the measured heat."""
+    q = r.get("q")
+    if not _ok(q) or p is None or not HOUSE_EMITTER_HEAT or q < HEATING_KW or p.emitter_u <= 0:
+        return q
+    if not _ok(r.get("flow"), r.get("room")):
+        return q
+    from .model import emit
+    return emit(p, r["flow"] - r["room"])
+
+
+def _profile_cols(ts: float) -> list[float]:
+    """The internal gains' daily profile (model.gain_profile) as regression columns, at the middle of the hour."""
+    if not HOUSE_GAIN_PROFILE:
+        return []
+    from .model import local_hour
+    a = 2.0 * math.pi * local_hour(ts + 1800) / 24.0
+    return [math.cos(a), math.sin(a), math.cos(2 * a), math.sin(2 * a)]
+
+
+def _house_xy(rows: list[dict], hd: set[int], sun: bool, tm: dict | None, p: Params | None = None):
     """Regression rows: ΔT_k against the drivers. With tm (building-mass temperature by ts): q_k and the mass
-    term T_m − T; without: q_k and q_{k−1} (one node, the lag standing in for the mass)."""
+    term T_m − T; without: q_k and q_{k−1} (one node, the lag standing in for the mass). q: room_heat (the
+    radiators' output while heating, with p); the internal gains' daily profile as four more columns."""
     slow = smooth_irr_rows(rows)
     X, y = [], []
     for k in range(1, len(rows) - 1):
@@ -173,7 +197,8 @@ def _house_xy(rows: list[dict], hd: set[int], sun: bool, tm: dict | None):
                 continue
             third -= r0["room"]
         d = r0["out"] - r0["room"]
-        X.append([d, w * d, r0["q"], rp["q"] if tm is None else third] + ([irr, slow[k]] if sun else []) + [1.0])
+        X.append([d, w * d, room_heat(r0, p), rp["q"] if tm is None else third] + ([irr, slow[k]] if sun else []) + [1.0]
+                 + _profile_cols(r0["ts"]))
         y.append(r1["room"] - r0["room"])
     return X, y
 
@@ -189,7 +214,7 @@ def _fit_house(rows: list[dict], p: Params, res: FitResult, msgs: list[str], tm:
     sun = any(_ok(r.get("irr")) and r["irr"] > 0 for r in rows)   # no irradiance: leave the sun out
     tried = []                                        # why each form was rejected (for the status)
     for mass in ((True, False) if tm is not None else (False,)):
-        X, y = _house_xy(rows, hd, sun, tm if mass else None)
+        X, y = _house_xy(rows, hd, sun, tm if mass else None, p)
         res.hours_house = len(X)
         sol = _solve_normal(X, y) if len(X) >= HOUSE_MIN_HOURS else None
         if sol is None:
@@ -199,7 +224,8 @@ def _fit_house(rows: list[dict], p: Params, res: FitResult, msgs: list[str], tm:
         coef, se, r2, _ = sol
         if not sun:                                  # same layout as with the sun columns
             coef, se = coef[:4] + [0.0, 0.0] + coef[4:], se[:4] + [0.0, 0.0] + se[4:]
-        a1, a2, b0, b1, c, cs, d = coef
+        prof = coef[7:11] if HOUSE_GAIN_PROFILE else [0.0, 0.0, 0.0, 0.0]
+        a1, a2, b0, b1, c, cs, d = coef[:7]
         bsum = b0 if mass else b0 + b1
         if bsum <= 0 or a1 <= 0 or (mass and b1 <= 0):
             bad = ([f"heat → room {bsum:+.4f} K per kWh"] if bsum <= 0 else []) + \
@@ -212,6 +238,7 @@ def _fit_house(rows: list[dict], p: Params, res: FitResult, msgs: list[str], tm:
         p.heat_loss_wind, p.internal_gain = a2 * C, d * C
         p.sun_gain, p.sun_gain_slow = c * C, cs * C
         p.mass_coupling = b1 * C if mass else 0.0
+        p.gain_c1, p.gain_s1, p.gain_c2, p.gain_s2 = (v * C for v in prof)
         res.house_r2 = r2
         res.stderr.update(heat_loss=se[0] * C, heat_loss_wind=se[1] * C,
                           thermal_mass=C * C * (se[2] if mass else math.sqrt(se[2] ** 2 + se[3] ** 2)),
@@ -222,12 +249,13 @@ def _fit_house(rows: list[dict], p: Params, res: FitResult, msgs: list[str], tm:
             res.stderr.update(sun_gain=se[4] * C, sun_gain_slow=se[5] * C)
         res.params.update(heat_loss=p.heat_loss, heat_loss_wind=p.heat_loss_wind,
                           thermal_mass=p.thermal_mass, mass_coupling=p.mass_coupling, sun_gain=p.sun_gain,
-                          sun_gain_slow=p.sun_gain_slow, internal_gain=p.internal_gain)
+                          sun_gain_slow=p.sun_gain_slow, internal_gain=p.internal_gain,
+                          gain_c1=p.gain_c1, gain_s1=p.gain_s1, gain_c2=p.gain_c2, gain_s2=p.gain_s2)
         if not mass and tm is not None:
             msgs.append("house: no building-mass term found (one node)")
         res.house_rmse_24h, res.validation = _validate(rows, p, hd, tm if mass else None)
         return
-    X, _ = _house_xy(rows, hd, sun, None)
+    X, _ = _house_xy(rows, hd, sun, None, p)
     res.house_diag = _house_diag(rows, hd, X, tried)
     if len(X) < HOUSE_MIN_HOURS:
         msgs.append(f"house: too little data ({len(X)} usable hours, need {HOUSE_MIN_HOURS}); {res.house_diag['summary']}")
@@ -338,13 +366,15 @@ def _validate(rows: list[dict], p: Params, days: set[int] | None = None, tm: dic
         series.append([r["ts"], round(r["room"], 2), round(t_sim, 2)])
         w = r["wind"] if _ok(r.get("wind")) else 0.0
         irr = r["irr"] if _ok(r.get("irr")) else 0.0
-        t_new = room_step(p, t_sim, r["q"], r["out"], w, irr, 1.0, slow[k], t_m)
+        t_new = room_step(p, t_sim, room_heat(r, p), r["out"], w, irr, 1.0, slow[k], t_m, local_hour(r["ts"] + 1800))
         t_m = None if t_m is None else mass_step(t_m, t_new, 1.0)
         t_sim = t_new
     rmse = math.sqrt(sum(e * e for e in err) / len(err)) if err else math.nan
     return rmse, series[-168:]
 
 
+HOUSE_EMITTER_HEAT = CFG["house"]["fit_emitter_heat"]   # the house fit takes the radiators' output while heating
+HOUSE_GAIN_PROFILE = CFG["house"]["fit_gain_profile"]   # ... and the internal gains' daily profile
 _CT = _FIT["cop_table"]
 CT_MIN_HOURS = _CT["min_hours"]            # hours running the whole hour needed
 CT_MIN_FMIN_HZ = _CT["min_fmin_hz"]        # the hour's lowest frequency at least this (no start in it)
@@ -496,7 +526,8 @@ def fit_off_drop(rows5: list[dict], p: Params, min_off_min: float = 15, min_on_m
                 q_room = r["q"]
                 if x is not None:
                     x, q_room = water_step(p, x, r["q"], 1 / 12)
-                t = room_step(p, t, q_room, r["out"], r.get("wind") or 0.0, r.get("irr") or 0.0, 1 / 12, r.get("sl"), tmm)
+                t = room_step(p, t, q_room, r["out"], r.get("wind") or 0.0, r.get("irr") or 0.0, 1 / 12, r.get("sl"), tmm,
+                              local_hour(r["ts"] + 150))
                 tmm = mass_step(tmm, t, 1 / 12)
                 g = drop_step(g, off(r), unit, 1 / 12)
                 y = rr[j + 1].get("room")

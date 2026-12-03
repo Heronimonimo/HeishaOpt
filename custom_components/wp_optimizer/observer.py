@@ -13,7 +13,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from .config import CFG
-from .model import Params, room_step
+from .model import Params, local_hour, room_step
 
 _O = CFG["observer"]
 HISTORY_KEEP = _O["history_keep"]            # bias windows kept (and restored)
@@ -65,7 +65,8 @@ class BiasObserver:
         elif dt <= WINDOW_MAX_FACTOR * window_h and self._out_n:
             q = self._heat_kwh / dt
             pb = Params(**{**p.as_dict(), "internal_gain": p.internal_gain + self.bias_kw})
-            pred = room_step(pb, self._room0, q, self._out_sum / self._out_n, wind, irr, dt, irr_slow, t_mass)
+            pred = room_step(pb, self._room0, q, self._out_sum / self._out_n, wind, irr, dt, irr_slow, t_mass,
+                             local_hour(ts - dt * 1800))
             pred += delta - self._delta0               # the drop after the heat stops is not a bias
             err = room - pred
             self.last_error = round(err, 3)
@@ -127,7 +128,7 @@ class RoomFilter:
         elif dt > 0:
             self.sample(ts, self._last_sample[1] if self._last_sample else None, None)
             pred = room_step(p, self.value, self._heat_kwh / dt, self._out_sum / self._out_n, wind, irr, dt, irr_slow,
-                             t_mass) + delta - self._delta_prev      # the drop after the heat stops moved too
+                             t_mass, local_hour(ts - dt * 1800)) + delta - self._delta_prev   # the drop moved too
             k = 1.0 - (1.0 - max(0.0, gain)) ** (dt / FILTER_STEP_H)
             self.value = pred + k * (room - pred)
         self._ts, self._heat_kwh, self._out_sum, self._out_n, self._gap = ts, 0.0, 0.0, 0, False

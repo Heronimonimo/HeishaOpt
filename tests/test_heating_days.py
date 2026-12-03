@@ -17,7 +17,7 @@ for h in range(40 * 24):
 # 40 heating days: a simple thermostat around 21 with noise
 T = 21.0
 for h in range(40 * 24):
-    out = 5 + 3 * math.sin(h / 24 * 2 * math.pi)
+    out = 5 + 3 * math.sin(h / 24 * 2 * math.pi) + 4 * math.sin(h / (24 * 3.7) * 2 * math.pi)   # a daily cycle and weather
     q = max(0.0, min(6.0, 3.5 + 4 * (21.0 - T) + random.gauss(0, 0.6)))
     w = random.uniform(0, 30)
     rows.append({"ts": ts, "room": T + random.gauss(0, 0.01), "out": out, "wind": w, "irr": 0.0, "q": q})

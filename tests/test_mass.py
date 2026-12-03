@@ -37,7 +37,8 @@ for h in range(24 * 80):
     q = random.uniform(2.0, 5.0) if on else 0.0
     wind = random.uniform(0, 30)
     rows.append({"ts": ts + h * 3600, "room": T + random.gauss(0, 0.005), "out": out, "wind": wind, "irr": 0.0, "q": q,
-                 "pel": q / 4 if q else 0.0, "dhw": 0.0, "flow": 30.0 if q else None})
+                 "pel": q / 4 if q else 0.0, "dhw": 0.0,
+                 "flow": T + (q / 0.104) ** (1 / 1.4) if q else None})   # the flow the radiators need for q (emitter law)
     T2 = M.room_step(pt, T, q, out, wind, 0.0, 1.0, None, Tm)
     Tm, T = M.mass_step(Tm, T2, 1.0), T2
 res = F.fit_all(rows, M.Params(), heat_days=60)

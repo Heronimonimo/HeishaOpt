@@ -16,7 +16,7 @@ import math
 
 from . import hp_tables
 from .config import CFG, setting_default
-from .model import (Params, cop, drop_step, flow_for, hz_at, mass_step, qmax, qmin_at, room_step, sun_kw, table_cop,
+from .model import (Params, cop, drop_step, local_hour, flow_for, hz_at, mass_step, qmax, qmin_at, room_step, sun_kw, table_cop,
                     water_steady, water_step, OFF_DROP_TAU_H, OFF_DROP_RECOVER_H)
 
 _P = CFG["plan"]
@@ -389,9 +389,10 @@ def _optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m
         """Per step: the room step's coefficients (room_step is linear in the room and the heat), the COP over heat
         and flow (bilinear between points of the table / model), the heat limits."""
         def __init__(self, st: Step, tm: float | None):
-            g0 = room_step(p, 0.0, 0.0, st.t_out, st.wind, st.irr, st.dt_h, st.irr_slow, tm)
-            self.a = room_step(p, 1.0, 0.0, st.t_out, st.wind, st.irr, st.dt_h, st.irr_slow, tm) - g0
-            self.b = room_step(p, 0.0, 1.0, st.t_out, st.wind, st.irr, st.dt_h, st.irr_slow, tm) - g0
+            hr = local_hour(st.ts + st.dt_h * 1800)       # the internal gains' daily profile, mid-step
+            g0 = room_step(p, 0.0, 0.0, st.t_out, st.wind, st.irr, st.dt_h, st.irr_slow, tm, hr)
+            self.a = room_step(p, 1.0, 0.0, st.t_out, st.wind, st.irr, st.dt_h, st.irr_slow, tm, hr) - g0
+            self.b = room_step(p, 0.0, 1.0, st.t_out, st.wind, st.irr, st.dt_h, st.irr_slow, tm, hr) - g0
             self.c = g0
             self.st = st
             k_off = 1.0 - math.exp(-st.dt_h / OFF_DROP_TAU_H)
@@ -646,7 +647,7 @@ def baseline(p: Params, s: Settings, steps: list[Step], t0: float, m0: float | N
             q = max(0.0, q - BASELINE_BACKOFF)
             r = _heat(p, s, q, t, st.t_out, st.rh, st.irr, st.wind)
         cost += st.price * r[2] * st.dt_h
-        t = room_step(p, t, q, st.t_out, st.wind, st.irr, st.dt_h, st.irr_slow, tm)
+        t = room_step(p, t, q, st.t_out, st.wind, st.irr, st.dt_h, st.irr_slow, tm, local_hour(st.ts + st.dt_h * 1800))
         tm = None if tm is None else mass_step(tm, t, st.dt_h)
     return cost
 

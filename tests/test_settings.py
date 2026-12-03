@@ -973,6 +973,12 @@ SNAPSHOT["model.Params()"]["water_mass"] = 0.0
 _insert_before(_nums, "p_off_drop", _num("p_water_mass", "Model heating water heat capacity", 0, 2, 0.01, "kWh/K", 0.0,
                                          "mdi:water-thermometer"))
 
+# 0.26: the internal gains' daily profile (house fit)
+for _k, _lab in (("c1", "24 h cos"), ("s1", "24 h sin"), ("c2", "12 h cos"), ("s2", "12 h sin")):
+    SNAPSHOT["model.Params()"]["gain_" + _k] = 0.0
+    _insert_before(_nums, "p_water_mass", _num("p_gain_" + _k, f"Model internal gains, daily profile ({_lab})", -3, 3, 0.001,
+                                               "kW", 0.0, "mdi:home-clock"))
+
 diffs = [d for k in SNAPSHOT for d in same(SNAPSHOT[k], now[k], k)]
 assert not diffs, "\n".join(diffs)
 
