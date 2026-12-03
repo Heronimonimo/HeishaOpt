@@ -28,8 +28,9 @@ steps = [O.Step(ts=k * 900.0, dt_h=0.25, price=PRICE[k], t_out=T_OUT[k], wind=4.
                 hmin=T_MIN[k], target=TARGET[k], tmax=TARGET[k] + 0.5, qmax=Q_MAX[k], qmax_off=Q_MAX_OFF[k]) for k in range(len(PRICE))]
 
 def changes(plan):
+    """level changes while running (on/off switches are the min on / min off times' business)"""
     q = [x["q_set"] for x in plan.steps]
-    return sum(1 for a, b in zip(q, q[1:]) if abs(a - b) > 1e-6)
+    return sum(1 for a, b in zip(q, q[1:]) if a > 0 and b > 0 and abs(a - b) > 1e-6)
 
 
 calm = O.optimise(p, s, steps, 21.25, True)

@@ -87,7 +87,7 @@ PERIODS = ["night", "day"]
 # entities a later version no longer provides: removed from the entity registry at start-up
 # (platform, key); the old comfort numbers are converted first (number.py) and removed there
 REMOVED_ENTITIES = (("number", "alt_above_kw"), ("sensor", "next_defrost"), ("sensor", "defrost_model"), ("sensor", "defrost_rate"),
-                    ("number", "frost_cop_loss"))
+                    ("number", "frost_cop_loss"), ("number", "start_penalty"))
 OLD_COMFORT = ("day_min", "night_min", "max_temp", "comfort_cost", "margin")
 
 

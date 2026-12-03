@@ -30,8 +30,8 @@ GRID_START = _P["grid_start_k"]      # ... and at least this far around the star
 BASELINE_BACKOFF = _P["baseline_backoff_kw"]  # kW: the thermostat comparison backs off in these steps
 OFF_KW = CFG["heat_pump"]["off_kw"]  # kW drawn in heating mode with the compressor off (water pump)
 OFF_KW_STOPPED = CFG["heat_pump"]["off_kw_stopped"]  # kW with the heat pump switched off in off steps (pump stopped)
-BOILER_LEVELS = CFG["hybrid"]["boiler_levels"]
-DROP_LEVELS = CFG["plan"]["drop_levels"]          # levels of the drop after the heat stops (0 … −off_drop) in the plan      # output levels of a modulating boiler between its minimum and maximum
+BOILER_LEVELS = CFG["hybrid"]["boiler_levels"]      # output levels of a modulating boiler between its minimum and maximum
+DROP_LEVELS = CFG["plan"]["drop_levels"]          # levels of the drop after the heat stops (0 … −off_drop) in the plan
 
 
 def _calm(steps: list, qs: list[float]) -> list[float]:
@@ -61,7 +61,6 @@ class Settings:
     flow_max: float = float(setting_default("flow_max"))
     min_on_steps: int = 2
     min_off_steps: int = 1
-    start_penalty: float = float(setting_default("start_penalty"))   # €
     levels: int = int(setting_default("levels"))
     table: dict | None = None        # service-manual capacity table (hp_tables), or None
     capacity_learned: bool = False   # steps carry a learned Q_max: the table does not limit the output
@@ -390,13 +389,12 @@ def _optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m
                         if mb2 is None:
                             continue
                         d2 = dnext(DL[j], q, b, st)
-                        extra = s.start_penalty if start else 0.0
                         base2 = m2 * MB + mb2
                         for i in range(G):
                             c = costs[i]
                             if c == INF:
                                 continue
-                            v = c + _comfort(s, st, nxt[i] + d2, heat) + extra + vat(Vn, base2, d2, nxt[i])
+                            v = c + _comfort(s, st, nxt[i] + d2, heat) + vat(Vn, base2, d2, nxt[i])
                             if v < row[i]:
                                 row[i] = v
                     Vk[(m * MB + mb) * ND + j] = row
@@ -422,7 +420,7 @@ def _optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m
             if sp is None:
                 continue
             d2 = dnext(d, q, b, st)
-            v = (sp[0] + _comfort(s, st, sp[1] + d2, sp[5]) + (s.start_penalty if start else 0.0)
+            v = (sp[0] + _comfort(s, st, sp[1] + d2, sp[5])
                  + vat(Vs[k + 1], m2 * MB + mb2, d2, sp[1]))
             if best is None or v < best[0]:
                 best = (v, (q, b), m2, mb2, sp[1], d2)
@@ -442,7 +440,7 @@ def _optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m
             if sp is None:
                 return None
             d2 = dnext(d, q, b, st)
-            total += sp[0] + _comfort(s, st, sp[1] + d2, sp[5]) + (s.start_penalty if start else 0.0)
+            total += sp[0] + _comfort(s, st, sp[1] + d2, sp[5])
             tm2 = None if tm is None else mass_step(tm, sp[1], st.dt_h)
             rows.append((st, q, b, m2, start, sp, tm2, d2))
             t, m, mb, tm, d = sp[1], m2, mb2, tm2, d2

@@ -623,15 +623,6 @@ settings_numbers:
     default: 15
     icon: "mdi:timer-stop"
     expert: true
-  start_penalty:
-    name: "Cost per compressor start"
-    min: 0
-    max: 1
-    step: 0.01
-    unit: "€"
-    default: 0.05
-    icon: "mdi:counter"
-    expert: true
   levels:
     name: "Heat output levels"
     min: 2

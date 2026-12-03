@@ -190,7 +190,7 @@ class PlanningMixin:
                         terminal_below=s["terminal_below"], flow_min=s["flow_min"], flow_max=s["flow_max"],
                         min_on_steps=max(1, math.ceil(s["min_on"] / step)),
                         min_off_steps=max(1, math.ceil(s["min_off"] / step)),
-                        start_penalty=s["start_penalty"], levels=int(s["levels"]),
+                        levels=int(s["levels"]),
                         table=TABLES.get(self.table_key) if self.table_key else None,
                         capacity_learned=self._cap_in_use,
                         cop_from_table=s["cop_source"] == "table",

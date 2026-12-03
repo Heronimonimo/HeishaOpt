@@ -947,6 +947,11 @@ SNAPSHOT["model.Params()"]["off_drop"] = 0.0
 SNAPSHOT["observer.BiasObserver()"]["_delta0"] = 0.0
 SNAPSHOT["observer.RoomFilter()"]["_delta_prev"] = 0.0
 
+# 0.26: no cost per compressor start (Min on / Min off time do that job)
+_nums[:] = [n for n in _nums if n["key"] != "start_penalty"]
+SNAPSHOT["const.EXPERT"] = [k for k in SNAPSHOT["const.EXPERT"] if k != "start_penalty"]
+SNAPSHOT["optimizer.Settings()"].pop("start_penalty", None)
+
 diffs = [d for k in SNAPSHOT for d in same(SNAPSHOT[k], now[k], k)]
 assert not diffs, "\n".join(diffs)
 

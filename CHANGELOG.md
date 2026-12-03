@@ -6,6 +6,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+- **No more cost per compressor start.** The setting *Cost per compressor start* is removed (its entity is cleaned up); *Min on time* and *Min off time* are what limit the switching.
 - **The drop after the heat stops.** The room reading falls about 0.25 K faster in the first hour after the heat stops than the house model says, and comes back over hours. It is now learned from all 5-minute data in the fit window (net heat where recorded, HeishaMon × ratio before; every off block of at least *Min off time* after at least *Min on time*, followed past the restart; fitted parameter *Model drop after the heat stops*, from 3 blocks). Starts showed no effect of their own and planned as a third state, and the bias correction and the room filter no longer take it for bias. Room forecast from the start of an off block on 2-3 Dec: 0.16 → 0.04 K after 3 h.
 ### Changed
 

@@ -1351,8 +1351,6 @@ views:
                 name: Run at least
               - entity: number.wpo_min_off
                 name: Stay off at least
-              - entity: number.wpo_start_penalty
-                name: Cost per compressor start
             grid_options:
               columns: full
           - type: entities

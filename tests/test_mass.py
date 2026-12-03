@@ -85,7 +85,7 @@ def objective(pl, stp):
     """Exact total: electricity, comfort, starts and the horizon-end shortfall (as the optimiser counts them)."""
     tot = sum(st["cost"] + O._comfort(s, step, st["t_room"], st["q"]) for st, step in zip(pl.steps, stp))
     end = stp[-1].target - s.terminal_below - pl.steps[-1]["t_room"]
-    return tot + s.below_min_penalty * max(0.0, end) * O.TERMINAL_HOURS + s.start_penalty * pl.starts
+    return tot + s.below_min_penalty * max(0.0, end) * O.TERMINAL_HOURS
 
 
 # the nominal path changes only the backward pass: from the target path alone the plan is clearly worse

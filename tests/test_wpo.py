@@ -79,7 +79,7 @@ fp2 = P(**{**fp.as_dict(), "qmin": 1.0, "qmax0": 5.5, "qmax1": 0.1})
 steps2 = [opt.Step(**{**st.__dict__, "t_out": 16.5}) for st in steps]
 print("observed q:", fit.observed_q)
 for mo, mf in [(1, 1), (4, 4), (8, 6)]:
-    s = opt.Settings(min_on_steps=mo, min_off_steps=mf, start_penalty=0.0)
+    s = opt.Settings(min_on_steps=mo, min_off_steps=mf)
     plan = opt.optimise(fp2, s, steps2, 20.5, False)
     runs, cur, last = [], 0, None
     for x in plan.steps:

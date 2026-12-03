@@ -49,7 +49,7 @@ p = model.Params(heat_loss=0.15, thermal_mass=6, qmin=1.2, qmax0=5, qmax1=0.08)
 steps = [opt.Step(ts=i * 900, dt_h=0.25, price=0.25 + (0.15 if 68 <= i < 84 else 0), t_out=14, wind=10, irr=0,
                   tmin=20, target=20.5, tmax=21.5) for i in range(96)]
 for name, ramp in [("no ramp", []), ("ramp (0.45,0.9),(0.9,1.02)", [(0.45, 0.9), (0.9, 1.02)])]:
-    s = opt.Settings(min_on_steps=2, min_off_steps=1, start_penalty=0.0, ramp=ramp)
+    s = opt.Settings(min_on_steps=2, min_off_steps=1, ramp=ramp)
     t1 = time.time(); plan = opt.optimise(p, s, steps, 20.5, False); dt = time.time() - t1
     runs, cur, last = [], 0, None
     for x in plan.steps:
