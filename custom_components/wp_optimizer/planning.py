@@ -40,7 +40,12 @@ class PlanningMixin:
             self.plan_message = "mode is off"
             self._notify()
             return
+        if self._lock.locked():                         # one plan running: at most one more waits, the rest are dropped
+            if getattr(self, "_replan_waiting", False):
+                return
+            self._replan_waiting = True
         async with self._lock:
+            self._replan_waiting = False
             self._last_plan = _time.time()
             try:
                 await self._replan()

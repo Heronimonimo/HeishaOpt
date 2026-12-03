@@ -233,7 +233,10 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         new = event.data.get("new_state")
         if new is None or new.state in ("unknown", "unavailable"):
             return
-        if self.plan is None or "room temperature unavailable" in (self.plan_message or ""):
+        # only when a plan failed for want of the room temperature: during the start-up wait the plan follows its own
+        # timer. Before 0.26 every room change without a plan queued a replan: a restart (12 min without a plan, the room
+        # average changing every few seconds) queued dozens, which then ran back to back for hours (3-4 Dec)
+        if "room temperature unavailable" in (self.plan_message or ""):
             self.hass.async_create_task(self.async_replan())
 
     def start(self) -> None:

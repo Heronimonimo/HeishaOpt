@@ -109,3 +109,27 @@ async def main():
 
 if __name__ == "__main__":
     asyncio.run(main())
+
+
+# replans do not pile up: many requests while one runs leave at most one waiting (3-4 Dec: dozens queued at a restart)
+async def _pile():
+    hass, c = setup(fc)
+    c.update_target()
+    n = {"plans": 0}
+    orig = c._replan
+
+    async def slow():
+        n["plans"] += 1
+        await asyncio.sleep(0.05)
+        await orig()
+    c._replan = slow
+    await asyncio.gather(*[c.async_replan() for _ in range(20)])
+    assert n["plans"] == 2, n
+    # the room listener: no replan while the plan only waits for start-up
+    c.plan_message = "start-up: the room temperature settles (2 min)"
+    calls = []
+    c.hass.async_create_task = lambda coro: (calls.append(1), coro.close())
+    c._on_room(type("E", (), {"data": {"new_state": type("S", (), {"state": "20.5"})()}})())
+    assert not calls
+    print("replan queue ok")
+asyncio.run(_pile())
