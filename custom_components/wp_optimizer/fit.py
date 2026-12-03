@@ -408,7 +408,7 @@ def fit_cop_table(rows: list[dict], table: dict, defrost_hours: set | None = Non
     pts = []                                           # (row, base COP at the air at the unit at q̂, gain term)
     for r in cand:
         qh = heat_at(pp, r["f"], r["out"])
-        sc = base_cop(table, t_eff(r["out"] + local_air(pp, r.get("irr"), r.get("wind")), r.get("rh")), r["flow"], qh)
+        sc = base_cop(table, t_eff(r["out"] + local_air(pp, None, r.get("wind")), r.get("rh")), r["flow"], qh)   # no sun: model.table_cop
         if sc is None:
             continue
         ct = sc[0]

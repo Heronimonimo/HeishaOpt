@@ -56,7 +56,7 @@ assert abs(M.local_air(pe, 0.0, M.WIND_REF) - 0.4) < 1e-12 and abs(M.local_air(p
 assert abs(M.local_air(pe, 200.0, M.WIND_REF + 10.0) - (0.4 + 0.6 - 0.5)) < 1e-12
 assert abs(M.local_air(pe, 100.0, M.WIND_REF, True) - (-4.9)) < 1e-12
 assert abs(M.table_cop(pe, T, 7.0, None, 35.0, 3.0, 200.0, M.WIND_REF + 10.0)
-           - M.base_cop(T, M.t_eff(7.5, None), 35.0, 3.0)[0]) < 1e-9
+           - M.base_cop(T, M.t_eff(6.9, None), 35.0, 3.0)[0]) < 1e-9      # the spot and the wind, not the sun
 
 # ---- fit_local_air: reading − station on sun and wind; the sensor-on hours fitted apart; jumps left out
 import random

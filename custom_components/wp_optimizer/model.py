@@ -187,7 +187,11 @@ def table_cop(p: Params, table: dict, t_out: float, rh: float | None, flow: floa
     model's point the larger models' points of the same machine) at the wet-bulb effective outdoor
     temperature of the air at the outdoor unit (station + local_air: sun, wind, the spot) with the temperature
     shape of base_cop, times the fitted low-output gain. None outside the tables."""
-    sc = base_cop(table, t_eff(t_out + local_air(p, irr, wind), rh), flow, q)
+    # the air the unit draws in: the spot and the wind, not the sun. The sun warms the heat pump's own outdoor sensor (so
+    # the frequency limit, which goes by that reading, keeps it), not the air through the coil: with the sun shift the
+    # electricity on sunny hours came out 3-6 % above the model, without it 1-4 %, and the daily error 2.63 → 2.60 %
+    # and 3.16 → 3.10 % (winter 24/25, this season); without the wind shift as well it was clearly worse (3.0, 3.8 %)
+    sc = base_cop(table, t_eff(t_out + local_air(p, None, wind), rh), flow, q)
     if sc is None:
         return None
     c, q_ref = sc
