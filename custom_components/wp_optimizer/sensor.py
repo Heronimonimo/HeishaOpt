@@ -171,7 +171,7 @@ def _alt_attrs(c) -> dict:
             "next_state": None if not nxt else ("on" if nxt["alt_sensor"] else "off"),
             "planned_kw": st.get("q_set"), "max_without_kw": st.get("q_max_off"), "max_with_kw": st.get("q_max"),
             "on_above_kw": c.settings["alt_above_kw"],
-            "reading_offset_off": round(c.reading_offset.value["off"], 2), "reading_offset_on": round(c.reading_offset.value["on"], 2),
+            "reading_offset_off": round(c.params().air_offset, 2), "reading_offset_on": round(c.params().alt_offset, 2),
             "actual_state": c.alt.state, "actual_from": c.alt.source, "reported_state": c.alt_reported,
             "reading_minus_real": None if c.alt.diff is None else round(c.alt.diff, 1)}
 

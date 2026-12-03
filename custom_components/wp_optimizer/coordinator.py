@@ -19,7 +19,7 @@ from homeassistant.helpers.event import (async_call_later, async_track_state_cha
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
-from .capacity import AltState, ReadingOffset
+from .capacity import AltState
 from .checkctl import CheckClock
 from .config import CFG
 from .const import (NUMBERS, SELECTS, SRC_ALT, SRC_DEFROST, SRC_ELEC, SRC_FREQ, SRC_HEAT, SRC_INLET, SRC_IRR, SRC_OUT_HP,
@@ -109,7 +109,6 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self.room_filter = RoomFilter()               # the room temperature the plan starts from
         self._outlets: list[tuple[float, float]] = []  # outlet readings of the last minute (frequency control)
         self.capacity: dict | None = None           # learned frequency-limit capacity, set by Apply fit
-        self.reading_offset = ReadingOffset()       # heat pump reading − real outdoor, per alternative-sensor state
         self.alt = AltState()                       # actual alternative-sensor state (judged from the reading)
         self.alt_reported: str | None = None        # what the switch (HeishaMon) reports
         self._cap_in_use = False
@@ -263,7 +262,7 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
 
     def _stored(self) -> dict:
         return {"dt_offset": self.dt_offset.offset, "dt_offset_hours": self.dt_offset.hours,
-                "capacity": self.capacity, "reading_offset": self.reading_offset.to_dict(),
+                "capacity": self.capacity,
                 "bias": {"kw": self.observer.bias_kw, "history": self.observer.history, "ts": _time.time()},
                 "price_end": self._price_end, "hz_corr": round(self.hz_corr.value, 4), "hz_model": self._hz_key, "moves": self.moves.done,
                 "fmodel": self.fmodel.to_dict(), "check_clock": self.clock.to_dict(),
@@ -286,7 +285,6 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self.dt_offset.offset = float(data.get("dt_offset", 0.0))
         self.dt_offset.hours = float(data.get("dt_offset_hours", 0.0))
         self.capacity = data.get("capacity")
-        self.reading_offset = ReadingOffset(data.get("reading_offset"))
         self._price_end = data.get("price_end")
         try:
             v = data.get("hz_corr", 1.0)

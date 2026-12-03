@@ -46,15 +46,6 @@ assert abs(q69 - (c["levels"]["59"] + (c["levels"]["59"] - c["levels"]["47"]) * 
 one = {"levels": {"59": 6.0}, "slope": 0.1}
 assert abs(cap.capacity_kw(one, 47, 0) - 6.0 * 47 / 59) < 1e-9 and cap.capacity_kw(None, 47, 0) is None
 
-# ---- reading offset learned per switch state
-ro = cap.ReadingOffset()
-t = 0.0
-for i in range(200):
-    t += 300
-    ro.sample(t, 3.0 + 1.3, 3.0, "off" if i < 100 else "on") if i < 100 else ro.sample(t, 3.0 - 4.6, 3.0, "on")
-assert abs(ro.value["off"] - 1.3) < 0.05 and abs(ro.value["on"] + 4.6) < 0.05, ro.value
-assert all(abs(cap.ReadingOffset(ro.to_dict()).value[k] - ro.value[k]) < 1e-3 for k in ("off", "on"))   # stored rounded
-
 # ---- the plan: capacity per step, and advice on the alternative sensor
 p = model.Params(heat_loss=0.22, thermal_mass=30, qmin=2.0, emitter_u=0.103, emitter_n=1.4)
 tab = hp_tables.TABLES["MDC05J3E5"]

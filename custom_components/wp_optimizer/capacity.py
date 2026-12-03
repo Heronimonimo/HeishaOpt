@@ -179,45 +179,10 @@ def capacity_kw(cap: dict, hz: float | None, t_out: float) -> float | None:
     return max(0.0, a + cap.get("slope", 0.0) * t_out)
 
 
-class ReadingOffset:
-    """Heat pump's outdoor reading minus the real outdoor temperature, learned live per state of the
-    alternative-sensor switch ('on' / 'off'), as an exponential average with a ~6 h memory."""
-
-    DEFAULTS = {"off": _C["reading_default_off"], "on": _C["reading_default_on"]}
-
-    LIMITS = {"off": tuple(_C["reading_limits_off"]), "on": tuple(_C["reading_limits_on"])}   # keeps the two states apart (see AltState)
-
-    def __init__(self, data: dict | None = None) -> None:
-        d = data or {}
-        self.value = {s: self._clamp(s, float(d.get(s, self.DEFAULTS[s]))) for s in ("off", "on")}
-        self.hours = {s: float(d.get(f"{s}_hours", 0.0)) for s in ("off", "on")}
-        self._last: float | None = None
-
-    def sample(self, ts: float, reading: float | None, real: float | None, state: str) -> None:
-        if state not in ("on", "off") or not _ok(reading, real):
-            self._last = ts
-            return
-        dt_h = 0.0 if self._last is None else min(_C["reading_max_dt_h"], max(0.0, (ts - self._last) / 3600))
-        self._last = ts
-        if dt_h <= 0:
-            return
-        w = 1 - math.exp(-dt_h / _C["reading_tau_h"])
-        if self.hours[state] < _C["reading_first_h"]:   # first samples: start from the measurement
-            w = max(w, _C["reading_first_weight"])
-        self.value[state] = self._clamp(state, self.value[state] + w * ((reading - real) - self.value[state]))
-        self.hours[state] += dt_h
-
-    def _clamp(self, state: str, v: float) -> float:
-        lo, hi = self.LIMITS[state]
-        return min(hi, max(lo, v))
-
-    def to_dict(self) -> dict:
-        return {**{s: round(v, 3) for s, v in self.value.items()}, **{f"{s}_hours": round(h, 2) for s, h in self.hours.items()}}
-
-
 class AltState:
     """The alternative outdoor sensor's actual state, judged from the heat pump's outdoor reading
-    against the real outdoor temperature: with it on the reading is ~4.5 K lower, off ~1 K higher.
+    against the real outdoor temperature and the two readings expected now (model.local_air: off the air
+    at the unit, on the alternative sensor; fitted on the window, with sun and wind).
     HeishaMon's reported state can stick (seen: 'on' for two days after a HeishaMon reboot, while
     the reading showed every switch taking effect). With the
     reading or the real temperature missing the reported state is used. Hysteresis around the

@@ -17,7 +17,7 @@ from .fit import FitResult, fit_all
 from .history import fetch_rows, fetch_rows_5min
 from .hp_tables import lookup
 from .hp_tables_data import TABLES
-from .model import Params, mass_rows
+from .model import Params, local_air, mass_rows
 
 # the parts of the coordinator log under its name, as before the split into modules
 _LOGGER = logging.getLogger(__name__.rpartition(".")[0] + ".coordinator")
@@ -178,11 +178,12 @@ class FittingMixin:
         if not self._cap_in_use:
             return
         has_alt = bool(self.sources.get(SRC_ALT))
-        off, on = self.reading_offset.value["off"], self.reading_offset.value["on"]
-        for st in steps:
-            q_off = capacity_kw(cap, freq_limit(fs, st.t_out + off), st.t_out)
+        p = self.params()
+        for st in steps:                           # the reading expected per step: off the air at the unit, on the sensor
+            q_off = capacity_kw(cap, freq_limit(fs, st.t_out + local_air(p, st.irr, st.wind)), st.t_out)
             if q_off is None:
                 continue
-            q_on = capacity_kw(cap, freq_limit(fs, st.t_out + on), st.t_out) if has_alt else None
+            q_on = (capacity_kw(cap, freq_limit(fs, st.t_out + local_air(p, st.irr, st.wind, True)), st.t_out)
+                    if has_alt else None)
             st.qmax_off = q_off if has_alt else None
             st.qmax = max(q_off, q_on or 0.0)

@@ -48,12 +48,31 @@ assert abs(r7[0] - ra[0] * math.exp(S_ * (7.0 - A))) < 1e-9 and r7[1] == ra[1]
 assert M.base_cop(T, TCAP + 5.0, 35.0, 4.0) == M.base_cop(T, TCAP, 35.0, 4.0)       # no extrapolation past the cap
 assert abs(M.base_cop(T, A + 1e-9, 35.0, 4.0)[0] - ra[0]) < 1e-6                  # continuous at the anchor
 
-# ---- sun / wind factor (R2): neutral without sun at the reference wind or with the wind unknown
-pe = M.Params(cop_sun=0.014, cop_wind=-0.02)
-assert M.env_factor(pe, 0.0, M.WIND_REF) == 1.0 == M.env_factor(pe, None, None)
-assert abs(M.env_factor(pe, 100.0, M.WIND_REF + 10.0) - math.exp(0.014 - 0.02)) < 1e-12
-assert abs(M.table_cop(pe, T, 7.0, None, 35.0, 3.0, 200.0, 5.0)
-           / M.table_cop(pe, T, 7.0, None, 35.0, 3.0) - math.exp(0.028 + 0.02)) < 1e-9
+# ---- the air at the unit (local_air): the table read at station + offset + sun / wind shift
+pe = M.Params(air_offset=0.4, air_sun=0.3, air_wind=-0.5, alt_offset=-5.0, alt_sun=0.1, alt_wind=-0.2, cop_part=0.0)
+assert M.local_air(M.Params(), 300.0, 40.0) == 0.0                                  # defaults: the station
+assert abs(M.local_air(pe, 0.0, M.WIND_REF) - 0.4) < 1e-12 and abs(M.local_air(pe, None, None) - 0.4) < 1e-12
+assert abs(M.local_air(pe, 200.0, M.WIND_REF + 10.0) - (0.4 + 0.6 - 0.5)) < 1e-12
+assert abs(M.local_air(pe, 100.0, M.WIND_REF, True) - (-4.9)) < 1e-12
+assert abs(M.table_cop(pe, T, 7.0, None, 35.0, 3.0, 200.0, M.WIND_REF + 10.0)
+           - M.base_cop(T, M.t_eff(7.5, None), 35.0, 3.0)[0]) < 1e-9
+
+# ---- fit_local_air: reading − station on sun and wind; the sensor-on hours fitted apart; jumps left out
+import random
+rnd = random.Random(3)
+la_rows = []
+for h in range(1440):
+    irr, wind, out = max(0.0, rnd.gauss(80, 120)), rnd.uniform(0, 40), rnd.uniform(-2, 12)
+    on = h % 14 == 0                                     # ~7 % of hours with the alternative sensor on
+    shift = (-5.2 + 0.1 * irr / 100 - 0.2 * (wind - M.WIND_REF) / 10) if on else (0.45 + 0.3 * irr / 100 - 0.55 * (wind - M.WIND_REF) / 10)
+    jump = 5.0 if h % 50 == 1 else 0.5                  # switched or a defrost inside the hour
+    la_rows.append({"out": out, "irr": irr, "wind": wind, "hp_out": out + shift + rnd.gauss(0, 0.3) - (2.5 if jump > 2 else 0),
+                    "hp_jump": jump})
+la = F.fit_local_air(la_rows)
+assert abs(la["air"]["offset"] - 0.45) < 0.05 and abs(la["air"]["sun"] - 0.3) < 0.05 and abs(la["air"]["wind"] + 0.55) < 0.05, la
+assert abs(la["alt"]["offset"] + 5.2) < 0.15 and 90 <= la["alt"]["hours"] <= 105, la
+assert F.fit_local_air([r for r in la_rows[:100]])["air"] is None                  # too few hours: the values in use stay
+assert F.fit_local_air([{**r, "hp_out": None} for r in la_rows]) == {"air": None, "alt": None}
 
 # ---- the optimiser's COP with cop_from_table: table_cop at the planned output
 s = O.Settings(table=T, cop_from_table=True, flow_max=45)
@@ -91,9 +110,6 @@ assert a.update(3.0, 3.0, off, "on") == "off"            # 0 while HeishaMon sti
 assert a.update(1.0, 3.0, off, "on") == "off"            # −2: inside the band, stays off
 assert a.update(-1.0, 3.0, off, "off") == "on"           # −4: on
 assert a.update(None, 3.0, off, "off") == "off" and a.source.startswith("reported")
-# polluted offsets (learned with a stuck switch) are pulled back apart
-ro = CAP.ReadingOffset({"off": 1.0, "on": -1.78})
-assert ro.value["on"] == -3.0
 
 # ---- coordinator: the controller sees the judged state; the bias survives a restart
 async def main():

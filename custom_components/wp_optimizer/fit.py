@@ -9,7 +9,7 @@ import math
 from . import hp_tables
 from .config import CFG
 from .linalg import _ok, _pct, _solve_normal
-from .model import (Params, base_cop, cop, cop_carnot, defrost_zone, env_factor, heat_at, mass_rows, mass_step,
+from .model import (Params, base_cop, cop, cop_carnot, defrost_zone, heat_at, local_air, mass_rows, mass_step,
                     room_step, smooth_irr_rows, t_eff)
 
 _FIT = CFG["fit"]
@@ -34,6 +34,7 @@ class FitResult:
     qmin_hours: int = 0
     qmin_points: list = field(default_factory=list)  # [[t_out, flow, q], ...]
     cop_table: dict = field(default_factory=dict)    # table COP × low-load factor: fit summary
+    local_air: dict = field(default_factory=dict)    # fit_local_air: the air at the unit and the alternative sensor's reading
     start_profile: list = field(default_factory=list)  # [{"minute", "heat", "elec"}, ...]
     n_starts: int = 0
 
@@ -54,23 +55,24 @@ def fit_all(rows: list[dict], defaults: Params, rows5: list[dict] | None = None,
     _fit_house(rows, p, res, msgs, tm)
     _fit_cop(rows, p, res, msgs, defrost_hours)
 
-    # ---- table COP × low-load factor (cop_source "table"): the gain on the window, the sun / wind factor on
-    # the same window (too few hours, at the start of a season: the values in use are kept), the gain again on it
+    # ---- the air at the outdoor unit and the alternative sensor's reading (heat pump's own outdoor reading)
+    la = fit_local_air(rows)
+    for key, pre in (("air", "air_"), ("alt", "alt_")):
+        if la[key] is None:
+            msgs.append(f"{'air at the unit' if key == 'air' else 'alternative sensor reading'}: too few hours, the values in use are kept")
+            continue
+        for f in ("offset", "sun", "wind"):
+            setattr(p, pre + f, la[key][f])
+            res.params[pre + f] = la[key][f]
+    res.local_air = la
+
+    # ---- table COP × low-load factor (cop_source "table"), read at the air at the unit
     if table:
         tab = fit_cop_table(rows, table, defrost_hours, p=p)
         if tab is None:
             msgs.append("table COP: too few hours running the whole hour")
         else:
             p.cop_part, p.hz_kw0, p.hz_kw1, p.hz_c = tab["cop_part"], tab["hz_kw0"], tab["hz_kw1"], tab["hz_c"]
-            env = fit_cop_env(rows, table, p, defrost_hours)
-            if env is None:
-                msgs.append("sun / wind COP factor: too few hours in the window, the values in use are kept")
-            else:
-                p.cop_sun, p.cop_wind = env["cop_sun"], env["cop_wind"]
-                res.params.update(cop_sun=p.cop_sun, cop_wind=p.cop_wind)
-                tab = fit_cop_table(rows, table, defrost_hours, p=p) or tab
-                tab["env_hours"] = env["hours"]
-                p.cop_part = tab["cop_part"]
             res.params.update(cop_part=p.cop_part, hz_kw0=p.hz_kw0, hz_kw1=p.hz_kw1, hz_c=p.hz_c)
             res.cop_table = tab
 
@@ -348,7 +350,8 @@ def fit_cop_table(rows: list[dict], table: dict, defrost_hours: set | None = Non
     the hours do not span enough speeds to tell the offset from the slope). Then each hour's output q̂ from its
     measured Hz on that line, independent of the measured heat (with the measured heat on both sides, its noise
     pulls the gain to 0), and the gain a in COP = base COP(q̂) · env · (1 + a·max(0, 1 − q̂/q_ref)), weighted by
-    electricity so it is right where the cost is. p: the sun / wind factor (model.env_factor) to fit on; None: none."""
+    electricity so it is right where the cost is. The table is read at the air at the unit (model.local_air of p;
+    None: the station temperature)."""
     cand = _table_hours(rows, table, defrost_hours)
     if len(cand) < min_hours:
         return None
@@ -365,14 +368,14 @@ def fit_cop_table(rows: list[dict], table: dict, defrost_hours: set | None = Non
         c, (k0, k1) = 0.0, sol[0]
     pp = Params(**{**(p or Params()).as_dict(), "hz_kw0": k0, "hz_kw1": k1, "hz_c": c, "cop_part": 0.0})
     if p is None:
-        pp.cop_sun = pp.cop_wind = 0.0
-    pts = []                                           # (row, base COP × sun / wind factor at q̂, gain term)
+        pp.air_offset = pp.air_sun = pp.air_wind = 0.0
+    pts = []                                           # (row, base COP at the air at the unit at q̂, gain term)
     for r in cand:
         qh = heat_at(pp, r["f"], r["out"])
-        sc = base_cop(table, t_eff(r["out"], r.get("rh")), r["flow"], qh)
+        sc = base_cop(table, t_eff(r["out"] + local_air(pp, r.get("irr"), r.get("wind")), r.get("rh")), r["flow"], qh)
         if sc is None:
             continue
-        ct = sc[0] * env_factor(pp, r.get("irr"), r.get("wind"))
+        ct = sc[0]
         pts.append((r, ct, max(0.0, 1.0 - qh / max(0.1, sc[1]))))
     if len(pts) < min_hours:
         return None
@@ -387,44 +390,40 @@ def fit_cop_table(rows: list[dict], table: dict, defrost_hours: set | None = Non
             "electricity_fitted": round(sum(r["q"] / (ct * (1 + a * gi)) for r, ct, gi in pts) / el, 3)}
 
 
-_CE = _FIT["cop_env"]
-ENV_MIN_HOURS = _CE["min_hours"]
-ENV_SUN_RANGE = tuple(_CE["sun_range"])
-ENV_WIND_RANGE = tuple(_CE["wind_range"])
+_CA = _FIT["local_air"]
+AIR_MIN_OFF = _CA["min_hours_off"]
+AIR_MIN_ON = _CA["min_hours_on"]
+AIR_ON_BELOW = _CA["on_below_k"]
+AIR_ABOVE = _CA["above_k"]
+AIR_JUMP = _CA["jump_k"]
 
 
-def fit_cop_env(rows: list[dict], table: dict, p: Params, defrost_hours: set | None = None) -> dict | None:
-    """Sun and wind coefficients of model.env_factor, over the fit window (the difference between the air at the
-    unit and at the weather station). The log ratio of the measured COP to the model without the factor, regressed
-    on [1, t_eff/10, irr/100, (wind − ref)/10], electricity-weighted; the level and temperature terms only keep the
-    two clean. Walk-forward on the 60-day window they cut the daily electricity error as much as learned on all
-    history (2.82 / 3.75 / 3.88 % against 2.89 / 3.68 / 3.85 % in the two past winters and this season); at the
-    start of a season the window has too few clean hours (on 18 of this season's 22 test days) and the values
-    in use are kept."""
+def fit_local_air(rows: list[dict]) -> dict:
+    """The air at the outdoor unit against the station, from the heat pump's own outdoor reading (hp_out): its
+    difference to the station regressed on [1, irr/100, (wind − ref)/10] over every hour of the window (running
+    or not). Hours with the alternative sensor fully on (the reading clearly low against the window's median
+    difference) are fitted on their own: the reading the heat pump then judges its frequency limit by. Hours
+    whose reading moved by AIR_JUMP or more (the sensor switched, a defrost) are left out. Returns
+    {"air": {...}|None, "alt": {...}|None} with offset, sun, wind and hours. Walk-forward the COP read at that air
+    predicted the daily electricity as well as a fitted sun / wind COP factor and the hour-to-hour better."""
     from .model import WIND_REF
-    pts = []
-    for r in _table_hours(rows, table, defrost_hours):
-        if not _ok(r.get("irr"), r.get("wind")):
+    pts = [r for r in rows if _ok(r.get("hp_out"), r.get("out"), r.get("irr"), r.get("wind"))
+           and (r.get("hp_jump") is None or r["hp_jump"] < AIR_JUMP)]
+    out: dict = {"air": None, "alt": None}
+    if not pts:
+        return out
+    med = _pct([r["hp_out"] - r["out"] for r in pts], 0.5)
+    groups = {"air": [r for r in pts if -AIR_ON_BELOW < r["hp_out"] - r["out"] - med < AIR_ABOVE],
+              "alt": [r for r in pts if r["hp_out"] - r["out"] - med <= -AIR_ON_BELOW]}
+    for key, rr in groups.items():
+        if len(rr) < (AIR_MIN_OFF if key == "air" else AIR_MIN_ON):
             continue
-        qh = heat_at(p, r["f"], r["out"])
-        te = t_eff(r["out"], r.get("rh"))
-        sc = base_cop(table, te, r["flow"], qh)
-        if sc is None:
-            continue
-        c = sc[0] * (1.0 + p.cop_part * max(0.0, 1.0 - qh / max(0.1, sc[1])))
-        w = math.sqrt(r["pel"])
-        pts.append(([w, w * te / 10.0, w * r["irr"] / 100.0, w * (r["wind"] - WIND_REF) / 10.0],
-                    w * math.log(r["q"] / r["pel"] / c)))
-    if len(pts) < ENV_MIN_HOURS:
-        return None
-    sol = _solve_normal([x for x, _ in pts], [y for _, y in pts])
-    if sol is None:
-        return None
-    ci, cw = sol[0][2], sol[0][3]
-    return {"cop_sun": min(ENV_SUN_RANGE[1], max(ENV_SUN_RANGE[0], ci)),
-            "cop_wind": min(ENV_WIND_RANGE[1], max(ENV_WIND_RANGE[0], cw)), "hours": len(pts)}
-
-
+        sol = _solve_normal([[1.0, r["irr"] / 100.0, (r["wind"] - WIND_REF) / 10.0] for r in rr],
+                            [r["hp_out"] - r["out"] for r in rr])
+        if sol is not None:
+            a, b, c = sol[0]
+            out[key] = {"offset": a, "sun": b, "wind": c, "hours": len(rr)}
+    return out
 _QM = _FIT["qmin"]
 QMIN_TOL_KW = _QM["tol_kw"]                # a fitted Q_min this far from the heat per Hz at the minimum is not believed
 QMIN_TOL_HZ = _QM["tol_hz"]                # Hz: the hour never went above the lowest frequency + this

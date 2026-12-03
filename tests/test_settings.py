@@ -76,8 +76,6 @@ SNAPSHOT = {'fitting.FIT_FETCH_DAYS': 400,
  'optimizer.CALM_PRICE': 0.03,
  'optimizer.CALM_EUR': 0.005,
  'inputs.PLAN_LEAD_S': 60,
- 'capacity.ReadingOffset.DEFAULTS': {'off': 1.0, 'on': -5.0},
- 'capacity.ReadingOffset.LIMITS': {'off': (-1.5, 3.0), 'on': (-8.0, -3.0)},
  'capacity.AltState.HYST': 1.0,
  'freqctl.MoveLog.AFTER_S': 60.0,
  'control.ControlSettings()': {'t_low': 20.0,
@@ -153,7 +151,6 @@ SNAPSHOT = {'fitting.FIT_FETCH_DAYS': 400,
                            '_gap': False},
  'freqctl.HzCorrection()': {'value': 1.0, 'tau_s': 1800.0, 'lo': 0.8, 'hi': 1.25},
  'freqctl.MoveLog().keep': 50,
- 'capacity.ReadingOffset().value': {'off': 1.0, 'on': -5.0},
  'power.EnergyRate()': {'min_s': 60.0, 'max_s': 1800.0},
  'const.NUMBERS': [{'key': 'horizon_h',
                     'name': 'Max planning horizon (the plan also ends at the forecast)',
@@ -825,10 +822,6 @@ LIFTED = {'fit.HEATING_KW': 0.3,
  'capacity.FIT_ABOVE_HZ': 1,
  'capacity.SLOPE_MIN_TEMPS': 3,
  'capacity.SLOPE_RANGE': (0.0, 0.4),
- "capacity._C['reading_max_dt_h']": 0.25,
- "capacity._C['reading_tau_h']": 6.0,
- "capacity._C['reading_first_h']": 0.5,
- "capacity._C['reading_first_weight']": 0.5,
  'modelhist.COVER_S': 150.0,
  'history.FIVE_MIN_DAYS': 10,
  'history.HEATER_MIN_H': 0.01,
@@ -878,8 +871,6 @@ for key in SNAPSHOT:
         now[key] = sorted(getattr(c, key.split(".")[1]))
     elif key == "freqctl.MoveLog().keep":
         now[key] = names["freqctl"].MoveLog().keep
-    elif key == "capacity.ReadingOffset().value":
-        now[key] = names["capacity"].ReadingOffset().value
     else:
         obj = names[key.split(".")[0]]
         for part in key.split(".")[1:]:
@@ -900,11 +891,14 @@ def _insert_before(lst, key, item):
 _nums = SNAPSHOT["const.NUMBERS"]
 next(n for n in _nums if n["key"] == "p_thermal_mass")["name"] = "Model thermal mass (room air and furnishings)"
 _insert_before(_nums, "p_internal_gain", _num("p_mass_coupling", "Model building-mass coupling", 0, 20, 0.001, "kW/K", 0.0, "mdi:wall"))
-_insert_before(_nums, "p_emitter_u", _num("p_cop_sun", "COP change per 100 W/m² sun (air at the unit)", -0.1, 0.1, 0.0001, None,
-                                           0.014, "mdi:weather-sunny"))
-_insert_before(_nums, "p_emitter_u", _num("p_cop_wind", "COP change per 10 km/h wind (air at the unit)", -0.1, 0.1, 0.0001, None,
-                                           -0.02, "mdi:weather-windy"))
-SNAPSHOT["model.Params()"].update(mass_coupling=0.0, cop_sun=0.014, cop_wind=-0.02)
+for _k, _n, _lo, _hi, _ic in (("p_air_offset", "Air at the outdoor unit: offset to the station", -5, 5, "mdi:home-thermometer-outline"),
+                              ("p_air_sun", "Air at the outdoor unit: change per 100 W/m² sun", -3, 3, "mdi:weather-sunny"),
+                              ("p_air_wind", "Air at the outdoor unit: change per 10 km/h wind", -3, 3, "mdi:weather-windy"),
+                              ("p_alt_offset", "Alternative sensor reading: offset to the station", -15, 5, "mdi:thermometer-chevron-down"),
+                              ("p_alt_sun", "Alternative sensor reading: change per 100 W/m² sun", -3, 3, "mdi:weather-sunny"),
+                              ("p_alt_wind", "Alternative sensor reading: change per 10 km/h wind", -3, 3, "mdi:weather-windy")):
+    _insert_before(_nums, "p_emitter_u", _num(_k, _n, _lo, _hi, 0.01, "K", {"p_alt_offset": -5.0}.get(_k, 0.0), _ic))
+SNAPSHOT["model.Params()"].update(mass_coupling=0.0, air_offset=0.0, air_sun=0.0, air_wind=0.0, alt_offset=-5.0, alt_sun=0.0, alt_wind=0.0)
 # 0.26: pump duty steering and calibration
 _insert_before(_nums, "fallback_target", _num("pump_min_flow", "Pump: minimum flow while running (steer pump duty)", 5, 30, 0.5,
                                               "L/min", 10, "mdi:pump"))

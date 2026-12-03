@@ -44,12 +44,17 @@ fit:
     hz_c_range: [-1.0, 2.0]      # kW: a fitted offset outside this is not believed
     min_kw_per_hz: 0.03          # kW/Hz: a fitted heat per Hz at or below this is not believed
     cop_part_max: 0.4            # the low-output COP gain (model.part_load) is clamped to 0 .. this
-  # sun / wind COP factor (model.env_factor), learned on the fit window like every fit (walk-forward as good as
-  # on the whole history: 2.82 / 3.75 / 3.88 % against 2.89 / 3.68 / 3.85 % daily electricity error)
-  cop_env:
-    min_hours: 300               # clean hours needed in the window (else the values in use stay)
-    sun_range: [0.0, 0.04]       # per 100 W/m²: a fitted value is clamped to this
-    wind_range: [-0.05, 0.0]     # per 10 km/h: a fitted value is clamped to this
+  # the air at the outdoor unit (model.local_air): the heat pump's own outdoor reading − the station, regressed on
+  # [1, sun/100, (wind − ref)/10] over every hour of the fit window. Hours with the alternative sensor fully on
+  # (reading clearly low) fit its own offset; hours with a jump inside them (switched, defrost) are left out.
+  # Walk-forward the COP read at that air: daily electricity error 2.91 / 3.64 / 3.42 %, hour-to-hour 5.44 /
+  # 4.69 / 5.79 % (against 2.84 / 3.72 / 3.51 and 5.57 / 4.70 / 6.04 % for a fitted sun / wind COP factor).
+  local_air:
+    min_hours_off: 200           # hours with the alternative sensor off needed (else the values in use stay)
+    min_hours_on: 24             # hours with it fully on needed for its offset
+    on_below_k: 2.5              # K: a reading this far below the window's median difference: the sensor on
+    above_k: 4.0                 # K: this far above it: left out (a glitch)
+    jump_k: 2.5                  # K: an hour whose reading moved this much: left out (switched, defrost)
   # Q_min at the lowest compressor frequency, from hours that ran the whole hour at it
   qmin:
     tol_hz: 2.0                  # Hz: the hour never went above the lowest frequency + this
@@ -83,7 +88,7 @@ heat_pump:
   cop_anchor_c: 3.0              # °C t_eff (2-3 tested equal)
   cop_slope_per_k: 0.046         # per K: measured 0.045-0.047 in three seasons (learned from history: the same)
   cop_slope_cap_c: 16.0          # °C t_eff: no extrapolation beyond the measured range
-  cop_wind_ref_kmh: 15.0         # km/h: the sun / wind COP factor (model.env_factor) is 1 at this wind and no sun
+  air_wind_ref_kmh: 15.0         # km/h: the local-air wind shift (model.local_air) is 0 at this wind
   off_kw: 0.028                  # kW the heat pump draws in heating mode with the compressor off (water pump running;
                                  # measured 28 W, 7 W with the pump off too): priced in the plan's off steps
   off_kw_stopped: 0.007          # kW with the heat pump switched off in off steps (pump stopped too; measured 7 W)
@@ -327,15 +332,6 @@ capacity:
   fit_min_heat_kw: 0.5           # kW: heating hours only
   slope_range: [0.0, 0.4]        # kW/K: the shared slope is clamped to this ...
   slope_min_temps: 3             # ... and fitted only over at least this many whole-degree outdoor temperatures
-  # heat pump reading − real outdoor temperature, per state of the alternative-sensor switch
-  reading_default_off: 1.0       # K, switch off
-  reading_default_on: -5.0       # K, switch on
-  reading_limits_off: [-1.5, 3.0]   # K: keeps the two states apart (see AltState)
-  reading_limits_on: [-8.0, -3.0]   # K
-  reading_tau_h: 6.0             # h: memory of the exponential average
-  reading_max_dt_h: 0.25         # h: at most this long counts between two samples
-  reading_first_h: 0.5           # h: during the first this long ...
-  reading_first_weight: 0.5      # ... each sample weighs at least this (start from the measurement)
   alt_hyst: 1.0                  # K: hysteresis around the midpoint of the two offsets (whole-degree reading)
 
 # ---------------------------------------------------------------- statistics and history (history.py, modelhist.py)
@@ -374,8 +370,12 @@ model_defaults:
   hz_kw0: 0.14                   # kW heat per Hz at 0 °C outdoor (heat = hz_c + Hz·(hz_kw0 + hz_kw1·T_out))
   hz_kw1: 0.0046                 # change of kW per Hz per K outdoor
   hz_c: 0.0                      # kW heat offset of that line (heat per Hz falls as the speed rises)
-  cop_sun: 0.014                 # COP change (log) per 100 W/m² irradiance
-  cop_wind: -0.02                # COP change (log) per 10 km/h wind above cop_wind_ref_kmh
+  air_offset: 0.0                # K: the air at the outdoor unit (its own reading) − the station, no sun, reference wind
+  air_sun: 0.0                   # K per 100 W/m² irradiance
+  air_wind: 0.0                  # K per 10 km/h wind above air_wind_ref_kmh
+  alt_offset: -5.0               # K: the reading with the alternative outdoor sensor on − the station
+  alt_sun: 0.0                   # K per 100 W/m²
+  alt_wind: 0.0                  # K per 10 km/h
 
 # ---------------------------------------------------------------- setting entities
 # One entity each. Fields: name, min, max, step, unit (null: none), default, icon; expert: true hides the
@@ -842,19 +842,47 @@ settings_numbers:
     step: 0.001
     unit: "kW"
     icon: "mdi:sine-wave"
-  p_cop_sun:
-    name: "COP change per 100 W/m² sun (air at the unit)"
-    min: -0.1
-    max: 0.1
-    step: 0.0001
-    unit: null
+  p_air_offset:
+    name: "Air at the outdoor unit: offset to the station"
+    min: -5
+    max: 5
+    step: 0.01
+    unit: "K"
+    icon: "mdi:home-thermometer-outline"
+  p_air_sun:
+    name: "Air at the outdoor unit: change per 100 W/m² sun"
+    min: -3
+    max: 3
+    step: 0.01
+    unit: "K"
     icon: "mdi:weather-sunny"
-  p_cop_wind:
-    name: "COP change per 10 km/h wind (air at the unit)"
-    min: -0.1
-    max: 0.1
-    step: 0.0001
-    unit: null
+  p_air_wind:
+    name: "Air at the outdoor unit: change per 10 km/h wind"
+    min: -3
+    max: 3
+    step: 0.01
+    unit: "K"
+    icon: "mdi:weather-windy"
+  p_alt_offset:
+    name: "Alternative sensor reading: offset to the station"
+    min: -15
+    max: 5
+    step: 0.01
+    unit: "K"
+    icon: "mdi:thermometer-chevron-down"
+  p_alt_sun:
+    name: "Alternative sensor reading: change per 100 W/m² sun"
+    min: -3
+    max: 3
+    step: 0.01
+    unit: "K"
+    icon: "mdi:weather-sunny"
+  p_alt_wind:
+    name: "Alternative sensor reading: change per 10 km/h wind"
+    min: -3
+    max: 3
+    step: 0.01
+    unit: "K"
     icon: "mdi:weather-windy"
   p_emitter_u:
     name: "Model emitter coefficient"

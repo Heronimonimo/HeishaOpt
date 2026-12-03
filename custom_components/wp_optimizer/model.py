@@ -12,7 +12,7 @@ quickly, but part of that heat goes into the building mass and comes back later.
 Heat pump COP:
     COP = k·COP_carnot(T_flow, T_out) + d·defrost_zone(T_out) + m   (fallback without a service-manual table)
     with a table: COP = series table(min(t_eff, A), T_flow, q) · exp(s·(t_eff − A))⁺ · env(sun, wind) · (1 + a·max(0, 1 − q/q_ref)),
-    t_eff the wet-bulb effective temperature (base_cop, env_factor, part_load)
+    t_eff the wet-bulb effective temperature (base_cop, local_air, part_load)
 Emitters (radiators, underfloor, fancoils), exponent n set (not fitted), U fitted:
     Q = U · (T_flow − T_room)^n
 Capacity: Q_max from the service-manual table (or settings). Q_min, the heat output at the
@@ -60,8 +60,12 @@ class Params:
     hz_kw0: float = _D["hz_kw0"]                  # kW heat per Hz at 0 °C outdoor (heat = hz_c + Hz·(hz_kw0 + hz_kw1·T_out))
     hz_kw1: float = _D["hz_kw1"]                  # change of kW per Hz per K outdoor
     hz_c: float = _D["hz_c"]                      # kW heat offset of that line (heat per Hz falls as the speed rises)
-    cop_sun: float = _D["cop_sun"]                # COP change (log) per 100 W/m² irradiance (air at the unit warmer than the station)
-    cop_wind: float = _D["cop_wind"]              # COP change (log) per 10 km/h wind above WIND_REF (air at the unit cooler)
+    air_offset: float = _D["air_offset"]          # K: air at the outdoor unit − station (its own reading, alternative sensor off)
+    air_sun: float = _D["air_sun"]                # K per 100 W/m² irradiance
+    air_wind: float = _D["air_wind"]              # K per 10 km/h wind above WIND_REF
+    alt_offset: float = _D["alt_offset"]          # K: the reading with the alternative sensor on − station
+    alt_sun: float = _D["alt_sun"]
+    alt_wind: float = _D["alt_wind"]
 
     def as_dict(self) -> dict:
         return asdict(self)
@@ -147,7 +151,7 @@ def part_load(p: Params, q: float, q_ref: float) -> float:
 COP_ANCHOR = _HP["cop_anchor_c"]           # °C t_eff: above this the table is read here and scaled by ...
 COP_SLOPE = _HP["cop_slope_per_k"]         # ... exp(slope·(t_eff − anchor)) ...
 COP_SLOPE_CAP = _HP["cop_slope_cap_c"]     # ... up to this t_eff (no extrapolation beyond the measured range)
-WIND_REF = _HP["cop_wind_ref_kmh"]         # km/h: the wind at which env_factor is 1
+WIND_REF = _HP["air_wind_ref_kmh"]         # km/h: the wind at which the local-air wind shift is 0
 
 
 def base_cop(table: dict, te: float, flow: float, q: float) -> tuple[float, float] | None:
@@ -163,26 +167,29 @@ def base_cop(table: dict, te: float, flow: float, q: float) -> tuple[float, floa
     return sc[0] * math.exp(COP_SLOPE * (min(te, COP_SLOPE_CAP) - COP_ANCHOR)), sc[1]
 
 
-def env_factor(p: Params, irr: float | None, wind: float | None) -> float:
-    """COP factor for the air at the outdoor unit against the weather station: sun warms it (+1.4 % per
-    100 W/m² measured), wind mixes it with the cooler air higher up (−2 % per 10 km/h). The heat pump's own
-    air sensor minus the station shows the same: +0.5 K per 100 W/m², −0.46 K per 10 km/h, at 4.6 %/K.
-    Learned on the fit window (fit.fit_cop_env); both are in the forecast. Unknown: no sun, WIND_REF."""
+def local_air(p: Params, irr: float | None, wind: float | None, alt: bool = False) -> float:
+    """K to add to the station temperature for the air at the outdoor unit (alt False: what its own sensor reads,
+    the air it draws in) or for the heat pump's reading with the alternative sensor on (alt True). Learned on the
+    fit window from the heat pump's outdoor reading (fit.fit_local_air): measured here +0.3-0.5 K, +0.2-0.4 K per
+    100 W/m² sun, −0.5-0.8 K per 10 km/h wind; the sensor on reads about 5 K lower. Both are in the forecast.
+    Unknown: no sun, WIND_REF."""
     w = WIND_REF if wind is None else wind            # unknown: neutral
-    return math.exp(p.cop_sun * (irr or 0.0) / 100.0 + p.cop_wind * (w - WIND_REF) / 10.0)
+    if alt:
+        return p.alt_offset + p.alt_sun * (irr or 0.0) / 100.0 + p.alt_wind * (w - WIND_REF) / 10.0
+    return p.air_offset + p.air_sun * (irr or 0.0) / 100.0 + p.air_wind * (w - WIND_REF) / 10.0
 
 
 def table_cop(p: Params, table: dict, t_out: float, rh: float | None, flow: float, q: float,
               irr: float | None = None, wind: float | None = None) -> float | None:
     """COP from the service-manual tables for heat q: the series COP (hp_tables.series_cop; above the smallest
     model's point the larger models' points of the same machine) at the wet-bulb effective outdoor
-    temperature with the temperature shape of base_cop, times the sun / wind factor and the fitted low-output
-    gain. None outside the tables."""
-    sc = base_cop(table, t_eff(t_out, rh), flow, q)
+    temperature of the air at the outdoor unit (station + local_air: sun, wind, the spot) with the temperature
+    shape of base_cop, times the fitted low-output gain. None outside the tables."""
+    sc = base_cop(table, t_eff(t_out + local_air(p, irr, wind), rh), flow, q)
     if sc is None:
         return None
     c, q_ref = sc
-    return c * env_factor(p, irr, wind) * part_load(p, q, q_ref)
+    return c * part_load(p, q, q_ref)
 
 
 def flow_for(p: Params, q: float, t_room: float) -> float:

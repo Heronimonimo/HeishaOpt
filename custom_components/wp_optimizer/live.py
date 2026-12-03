@@ -14,13 +14,13 @@ from homeassistant.util import dt as dt_util
 from .capacity import freq_limit
 from .checkctl import AFTER_S, LATEST_S, LEAD_S
 from .config import CFG
-from .const import (SRC_ALT, SRC_DEFROST, SRC_ELEC, SRC_FREQ, SRC_HEAT, SRC_INLET, SRC_OUT_HP, SRC_OUTDOOR, SRC_OUTLET,
-                    SRC_HP_SWITCH, SRC_PIPE, SRC_PUMP, SRC_PUMP_DUTY, SRC_TARGET_SET, SRC_VALVE, SRC_WEATHER)
+from .const import (SRC_ALT, SRC_DEFROST, SRC_ELEC, SRC_FREQ, SRC_HEAT, SRC_INLET, SRC_IRR, SRC_OUT_HP, SRC_OUTDOOR, SRC_OUTLET,
+                    SRC_HP_SWITCH, SRC_PIPE, SRC_PUMP, SRC_PUMP_DUTY, SRC_TARGET_SET, SRC_VALVE, SRC_WEATHER, SRC_WIND)
 from .control import ControlSettings, Controller, Now, Want
 from .defrost import OFFSET_MIN_H, net_heat_kw
 from .freqctl import EARLY_MAX_S, MOVE_KINDS, ONSET_VAR, HzCorrection, early_lead_s, hz_for
 from .history import source_kind
-from .model import heat_at
+from .model import heat_at, local_air
 from .power import EnergyRate
 from .target import DEEP_KINDS, HOLD_KINDS, MIN_AIM_HZ, STEADY_KINDS, Decision, Live, TargetSettings, decide
 from .util import RUNNING_HZ, _float, _is_unknown, _running
@@ -110,8 +110,10 @@ class LiveMixin:
         self.alt_reported = ("on" if str(ast.state).lower() == "on" else "off") if ast is not None and ast.state not in (
             "unknown", "unavailable") else None
         reading, real = _float(hass, src.get(SRC_OUT_HP)), _float(hass, src.get(SRC_OUTDOOR))
-        alt_state = self.alt.update(reading, real, self.reading_offset.value, self.alt_reported) if src.get(SRC_ALT) else "off"
-        self.reading_offset.sample(now, reading, real, alt_state)
+        if src.get(SRC_ALT):                      # the two readings expected now (fitted on the window, with sun and wind)
+            p, irr_now, wind_now = self.params(), _float(hass, src.get(SRC_IRR)), _float(hass, src.get(SRC_WIND))
+            self.alt.update(reading, real, {"off": local_air(p, irr_now, wind_now), "on": local_air(p, irr_now, wind_now, True)},
+                            self.alt_reported)
         self.net_heat = None if total is None else (0.0 if self.dhw_now else total)   # heat into the house
         # heat into the house for the live models: calculated (flow × ΔT: negative while defrosting, 0 while
         # heating the tank); HeishaMon's heat sensor only without pump flow, outlet or inlet (it reports the
@@ -123,7 +125,8 @@ class LiveMixin:
         self.mhist.sample(now, self.net_heat, elec, self.dhw_now)
         self.cop_now = self._cop(now, total, elec)
         pipe = _float(hass, src.get(SRC_PIPE))
-        self.mhist.sample_hp(now, (freq or 0.0) if running else 0.0, pipe, dfr)
+        self.mhist.sample_hp(now, (freq or 0.0) if running else 0.0, pipe, dfr, reading,
+                             (self.alt.state == "on") if src.get(SRC_ALT) and self.alt.state in ("on", "off") else None)
         t_real = t_out_now if t_out_now is not None else _float(hass, src.get(SRC_OUTDOOR))
         self._check_deice_rule(now, running, dfr, pipe, t_real)
         if self._was_defrost and not dfr:

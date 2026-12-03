@@ -58,11 +58,15 @@ async def _fetch(hass: HomeAssistant, sources: dict, keys, start, end, period: s
                                and float(r["max"]) - float(r["min"]) > HEATER_MIN_H)
             if key == SRC_OUTLET:                       # lowest outlet: a defrost pulls it below the inlet
                 d["flow_min"] = None if r.get("min") is None else float(r["min"])
+            if key == SRC_OUT_HP:                       # the reading moved: the alternative sensor switched, or a defrost
+                d["hp_jump"] = (None if r.get("max") is None or r.get("min") is None
+                                else float(r["max"]) - float(r["min"]))
             if key == SRC_FREQ:                         # hourly min/max tell whether it ran all period
                 d["fmin"] = None if r.get("min") is None else float(r["min"])
                 d["fmax"] = None if r.get("max") is None else float(r["max"])
     names = (list(dict.fromkeys(ROW_KEYS[k] for k in ids)) + (["fmin", "fmax"] if SRC_FREQ in ids else [])
-             + (["flow_min"] if SRC_OUTLET in ids else []) + (["heater"] if SRC_HEATER_H in ids else []))
+             + (["flow_min"] if SRC_OUTLET in ids else []) + (["heater"] if SRC_HEATER_H in ids else [])
+             + (["hp_jump"] if SRC_OUT_HP in ids else []))
     return [{"ts": ts, **{k: by_ts[ts].get(k) for k in names}} for ts in sorted(by_ts)], missing
 
 
