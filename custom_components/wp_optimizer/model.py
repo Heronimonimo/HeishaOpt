@@ -58,7 +58,7 @@ class Params:
     qmin_out: float = _D["qmin_out"]              # kW per K outdoor
     qmax0: float = _D["qmax0"]                    # kW heat at 0 °C outdoor
     qmax1: float = _D["qmax1"]                    # kW per K outdoor
-    cop_part: float = _D["cop_part"]              # table COP bonus at low compressor speed (cop_source "table")
+    cop_part: float = _D["cop_part"]              # table COP bonus at low compressor speed
     hz_kw0: float = _D["hz_kw0"]                  # kW heat per Hz at 0 °C outdoor (heat = hz_c + Hz·(hz_kw0 + hz_kw1·T_out))
     hz_kw1: float = _D["hz_kw1"]                  # change of kW per Hz per K outdoor
     hz_c: float = _D["hz_c"]                      # kW heat offset of that line (heat per Hz falls as the speed rises)

@@ -49,7 +49,6 @@ class Settings:
     min_off_steps: int = 1
     table: dict | None = None        # service-manual capacity table (hp_tables), or None
     capacity_learned: bool = False   # steps carry a learned Q_max: the table does not limit the output
-    cop_from_table: bool = False     # COP from the table × learned low-load factor instead of the fitted model
     ramp: list | None = None         # [(heat fraction, electricity fraction)] per step after a start
     lowload: bool = bool(setting_default("lowload"))  # low-load mode: Q_min at minimum frequency (soft-start target)
     minload_margin: float = float(setting_default("minload_margin"))  # kW above Q_min still counted as minimum load (block averages land there)
@@ -185,10 +184,12 @@ def _is_low(p: Params, s: Settings, st: Step, q: float) -> bool:
 
 def _cop_at(p: Params, s: Settings, q: float, flow: float, t_out: float, rh: float | None = None,
             irr: float | None = None, wind: float | None = None) -> float:
-    """COP for heat q at this flow temperature: the service-manual tables (model.table_cop: the series COP at
-    the wet-bulb effective outdoor temperature × the low-output gain) with COP source `table`, else the fitted
-    model. The plan and the saving per K both use this, so they agree."""
-    if s.table and s.cop_from_table:
+    """COP for heat q at this flow temperature: the service-manual tables whenever the heat pump has one
+    (model.table_cop: the series COP at the wet-bulb effective temperature of the air at the unit × the low-output
+    gain, above 3 °C the measured slope); the fitted Carnot model only without a table or outside it. The plan and
+    the saving per K both use this, so they agree. (Until 0.26 a setting chose between the two, default the model:
+    the table with its fitted corrections predicted the daily electricity better in every tested period.)"""
+    if s.table:
         c = table_cop(p, s.table, t_out, rh, flow, q, irr, wind)
         if c:
             return c

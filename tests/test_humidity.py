@@ -21,7 +21,7 @@ print(f"t_eff at 7 °C: {M.t_eff(7.0, 65.0):.2f} (65 %), {M.t_eff(7.0, 97.0):.2f
 
 # the plan's COP: humid air is cheaper per kWh of heat, at every temperature
 tab = TD.TABLES["MDC05J3E5"]
-p = M.Params(); s = O.Settings(table=tab, cop_from_table=True, capacity_learned=True, min_on_steps=1, min_off_steps=1)
+p = M.Params(); s = O.Settings(table=tab, capacity_learned=True, min_on_steps=1, min_off_steps=1)
 c_dry, c_wet = O._heat(p, s, 3.0, 21.0, 6.0, 65.0)[1], O._heat(p, s, 3.0, 21.0, 6.0, 97.0)[1]
 c0_dry, c0_wet = O._heat(p, s, 3.0, 21.0, 0.0, 65.0)[1], O._heat(p, s, 3.0, 21.0, 0.0, 97.0)[1]
 print(f"COP at 6 °C: {c_dry:.2f} dry, {c_wet:.2f} humid; at 0 °C: {c0_dry:.2f} / {c0_wet:.2f}")

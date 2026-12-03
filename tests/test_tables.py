@@ -27,7 +27,7 @@ p = model.Params(qmin=1.5, qmax0=9.0, qmax1=0.0, heat_loss=0.25, thermal_mass=8)
 steps = [opt.Step(ts=i * 900, dt_h=0.25, price=0.25, t_out=-15, wind=10, irr=0, tmin=20, target=20.5, tmax=21.5)
          for i in range(48)]
 for name, s in [("no table", opt.Settings()), ("MDC05 table", opt.Settings(table=t, flow_max=45)),
-                ("MDC05 table + table COP", opt.Settings(table=t, flow_max=45, cop_from_table=True))]:
+                ("MDC05 table + table COP", opt.Settings(table=t, flow_max=45))]:
     plan = opt.optimise(p, s, steps, 20.5, True)
     qm = max(x["q"] for x in plan.steps)
     print(f"{name:25s} max heat {qm:.2f} kW, room end {plan.steps[-1]['t_room']:.2f}, cost €{plan.cost:.2f}, "

@@ -21,7 +21,7 @@ def steps(prices, t_out=2.0):
                    hmin=20.0, hmax=22.0) for k, pr in enumerate(prices)]
 
 
-base = dict(table=TAB, cop_from_table=True, flow_max=45, min_on_steps=2, min_off_steps=2)
+base = dict(table=TAB, flow_max=45, min_on_steps=2, min_off_steps=2)
 hyb = dict(hybrid=True, gas_eur_kwh=2.0 / (9.77 * 0.95), gas_kwh_m3=9.77, boiler_eff=0.95, boiler_min_kw=7.0,
            boiler_max_kw=20.0, boiler_flow_max=60.0)
 st0 = steps([0.3])[0]

@@ -1597,8 +1597,6 @@ views:
                 name: Plan ahead (max)
               - entity: select.wpo_forecast_source
                 name: Weather forecast from
-              - entity: select.wpo_cop_source
-                name: Efficiency (COP) from
               - entity: select.wpo_heat_source
                 name: Heat measurement for learning
               - entity: sensor.wpo_sources

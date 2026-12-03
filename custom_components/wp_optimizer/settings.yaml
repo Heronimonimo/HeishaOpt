@@ -35,7 +35,7 @@ fit:
   cop_range: [0.8, 10]           # a measured hourly COP outside (lo, hi) is not plausible: left out (COP and table fits)
   emitter_min_hours: 48          # hours needed for the emitter fit
   emitter_min_dt_k: 1            # K: flow − room must be above this for an emitter-fit hour
-  # table COP × low-load factor (cop_source "table"): hours the compressor ran the whole hour
+  # table COP × low-load factor (the COP whenever the heat pump has a table): hours the compressor ran the whole hour
   cop_table:
     min_hours: 24                # hours needed
     min_fmin_hz: 15              # Hz: the hour's lowest frequency at least this (ran the whole hour, no start in it)
@@ -414,7 +414,7 @@ model_defaults:
   qmin_out: 0.0                  # kW per K outdoor
   qmax0: 5.0                     # kW heat at 0 °C outdoor
   qmax1: 0.08                    # kW per K outdoor
-  cop_part: 0.12                 # table COP gain at low output, below the smallest table point (cop_source "table")
+  cop_part: 0.12                 # table COP gain at low output, below the smallest table point
   hz_kw0: 0.14                   # kW heat per Hz at 0 °C outdoor (heat = hz_c + Hz·(hz_kw0 + hz_kw1·T_out))
   hz_kw1: 0.0046                 # change of kW per Hz per K outdoor
   hz_c: 0.0                      # kW heat offset of that line (heat per Hz falls as the speed rises)
@@ -1017,12 +1017,6 @@ settings_selects:
     append_tables: true
     default: "auto"
     icon: "mdi:heat-pump"
-    expert: true
-  cop_source:
-    name: "COP source (table: service manual × learned low-load factor)"
-    options: ["model", "table"]
-    default: "model"
-    icon: "mdi:chart-scatter-plot"
     expert: true
   heat_source:
     name: "Heat measurement for the fit"

@@ -201,7 +201,6 @@ class PlanningMixin:
                         min_off_steps=max(1, math.ceil(s["min_off"] / step)),
                         table=TABLES.get(self.table_key) if self.table_key else None,
                         capacity_learned=self._cap_in_use,
-                        cop_from_table=s["cop_source"] == "table",
                         ramp=self.build_ramp(step), lowload=bool(s["lowload"]), minload_margin=s["minload_margin"],
                         off_kw=OFF_KW_STOPPED if s["mode"] == "on" and self.hp_stop_active() else OFF_KW,
                         hybrid=bool(s["hybrid"]), hybrid_parallel=bool(s["hybrid_parallel"]),

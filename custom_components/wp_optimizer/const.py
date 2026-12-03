@@ -89,7 +89,8 @@ PERIODS = ["night", "day"]
 # (platform, key); the old comfort numbers are converted first (number.py) and removed there
 REMOVED_ENTITIES = (("number", "alt_above_kw"), ("sensor", "next_defrost"), ("sensor", "defrost_model"), ("sensor", "defrost_rate"),
                     ("number", "frost_cop_loss"), ("number", "start_penalty"),
-                    ("number", "levels"))
+                    ("number", "levels"),
+                    ("select", "cop_source"))
 OLD_COMFORT = ("day_min", "night_min", "max_temp", "comfort_cost", "margin")
 
 

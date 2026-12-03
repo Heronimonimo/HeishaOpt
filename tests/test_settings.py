@@ -849,6 +849,10 @@ names = {n: M(n) for n in ("capacity", "checkctl", "config", "const", "control",
                            "observer", "openmeteo", "optimizer", "planning", "power", "pricefc", "target", "testmode",
                            "util")}
 c = names["const"]
+# 0.26: the COP is always the table's when there is one (no COP source choice)
+SNAPSHOT["optimizer.Settings()"].pop("cop_from_table", None)
+SNAPSHOT["const.SELECTS"].pop("cop_source", None)
+SNAPSHOT["const.EXPERT"] = [k for k in SNAPSHOT["const.EXPERT"] if k != "cop_source"]
 # 0.26: the calm averaging is gone (continuous heat)
 for _k in ("optimizer.CALM_STEPS", "optimizer.CALM_PRICE", "optimizer.CALM_EUR"):
     SNAPSHOT.pop(_k, None)

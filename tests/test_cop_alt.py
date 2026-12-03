@@ -83,8 +83,8 @@ assert F.heat_scale(hrs, {k * 3600: 3.15 for k in range(90, 100)}) == (1.0, 10) 
 assert F.heat_scale(hrs, {k * 3600: 6.0 for k in range(60, 100)})[0] == 1.25            # clamped
 assert F.scale_heat(hrs, net, ratio) == 40 and abs(hrs[0]["q"] - 3.15) < 1e-9 and hrs[99]["q"] == 3.15
 
-# ---- the optimiser's COP with cop_from_table: table_cop at the planned output
-s = O.Settings(table=T, cop_from_table=True, flow_max=45)
+# ---- the optimiser's COP (a table: always table_cop) at the planned output
+s = O.Settings(table=T, flow_max=45)
 f, c, pel = O._heat(p, s, 2.5, 21.0, 3.0)
 assert abs(c - M.table_cop(p, T, 3.0, None, f, 2.5)) < 1e-9 and abs(pel - 2.5 / c) < 1e-9
 
