@@ -20,7 +20,13 @@ A simulated day (about 0 °C at night, +6 °C in the afternoon) on a fitted 5 kW
 On the cloudy day there is nothing to store, so it heats more evenly. The sunny day needs 3 kWh less heat, and costs about 5 % less.
 
 ## What you need
-- **A Panasonic Aquarea J-series heat pump with HeishaMon**, whose entities are in Home Assistant. Capacity tables are included for the monobloc WH-MDC05/07/09J3E5 and the split outdoor units WH-UD03/05/07/09JE5. Other models work with the learned limits or the min/max output settings.
+- **A Panasonic Aquarea heat pump with HeishaMon**, whose entities are in Home Assistant. It was developed on a J-series WH-MDC05J3E5. Service-manual capacity tables (heat output and COP over outdoor and water temperature) are included for 39 outdoor units:
+  - **H** (R410A): monobloc WH-MDC05/07/09H3E5; split WH-UD03/05/07/09HE5, UD12/16HE5, UD09/12/16HE8; T-CAP WH-UX09/12HE5, UX09/12/16HE8, Super Quiet WH-UQ09/12/16HE8, T-CAP monobloc WH-MXC09H3E8, MXC12/16H9E8.
+  - **J** (R32): monobloc WH-MDC05/07/09J3E5; split WH-UD03/05/07/09JE5; T-CAP monobloc WH-MXC09J3E8, MXC12J9E8.
+  - **K** (R32): split WH-UDZ03/05/07/09KE5.
+  - **L** (R290): WH-WDG05/07/09LE5.
+
+  Models that are the same machine (same refrigerant charge and compressor, tables that agree) share one COP curve over the output. Other models (K T-CAP, M, MXC09H3E5) work with the fitted COP model and the learned limits or the min/max output settings.
 - **A price sensor with today's and tomorrow's prices** in its attributes, e.g. Nord Pool.
 - **A weather entity with an hourly forecast**, e.g. KNMI or Met.no. Or use the built-in Open-Meteo forecast (see *Forecast* below).
 - **A room temperature sensor**, ideally an average over the main rooms.

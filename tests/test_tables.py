@@ -8,7 +8,9 @@ model = importlib.import_module("wpo.model"); T = importlib.import_module("wpo.h
 
 for s, want in [("WH-MDC05J3E5", "MDC05J3E5"), ("IDU:WH-SDC0305J3E5, ODU:WH-UD05JE5", "UD05JE5"),
                 ("wh-ud09je5-1", "UD09JE5"), ("WH-ADC0309J3E5 / WH-UD07JE5", "UD07JE5"),
-                ("WH-MDC05H3E5", None), ("", None), (None, None)]:
+                ("WH-MDC05H3E5", "MDC05H3E5"), ("IDU:WH-SDC09H3E5-1, ODU:WH-UD09HE5-1", "UD09HE5"),
+                ("WH-UDZ07KE5", "UDZ07KE5"), ("WH-WDG09LE5", "WDG09LE5"), ("WH-UX12HE8", "UX12HE8"),
+                ("WH-MXC12J9E8", "MXC12J9E8"), ("WH-WXG09ME8", None), ("", None), (None, None)]:
     assert ht.lookup(s) == want, (s, ht.lookup(s))
 t = T["MDC05J3E5"]
 assert ht.capacity_kw(t, 7, 35) == 5.0                       # table point

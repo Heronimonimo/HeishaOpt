@@ -1,9 +1,22 @@
 """Regenerate custom_components/wp_optimizer/hp_tables_data.py from Panasonic service manuals.
 
-Needs xpdf's `pdftotext` (with -table). Usage:
-    python tools/extract_capacity_tables.py MDC.pdf:235 ADC.pdf:266 [UD09.pdf:35 ...]
-Each argument is <pdf>:<page of the "Heating Capacity Table">.
+Needs poppler's or xpdf's `pdftotext`. Usage:
+    python tools/extract_capacity_tables.py manual1.pdf [manual2.pdf ...]
+Every "Heating Capacity Table" section of every manual is read (pdftotext -layout): per outdoor-unit model the
+heating capacity and input power (W) over the outdoor air (rows) and the water out temperature (columns); "-" is
+outside the operating range. A model found in several manuals must give the same table (else the first is kept and
+a warning printed). Known misprints are corrected in FIXES. The manuals used (Panasonic order numbers):
+  J monobloc MDC05/07/09J3E5 ...................... PAPAMY1904027CE (MDC J)  + PAPAMY1905037CE (split J, UD..JE5)
+  H split UD03/05/07/09HE5-1 ...................... PAPAMY1703036CE
+  H monobloc MDC05/07/09H3E5 ...................... PAPAMY1709003CE
+  H split 3-phase UD09/12/16HE8, UX/UQ09/12/16HE8 . PAPAMY1611081CE, PAPAMY1711064CE
+  H split 1-phase UD12/16HE5, UX09/12HE5 .......... PAPAMY2104016CE
+  H T-CAP monobloc MXC09H3E8, MXC12/16H9E8 ........ PAPAMY1803051CE
+  J T-CAP monobloc MXC09J3E8, MXC12J9E8 ........... PAPAMY2110029CE
+  K split UDZ03/05/07/09KE5 ....................... PAPAMY2306062CE, PAPAMY2302047CE
+  L split (R290) WDG05/07/09LE5 ................... PAPAMY2307068CE
 """
+import json
 import os
 import re
 import subprocess
@@ -11,71 +24,117 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "..", "custom_components", "wp_optimizer", "hp_tables_data.py")
-NAMES = {
-    "MDC05J3E5": "WH-MDC05J3E5 (Monobloc J, 5 kW)",
-    "MDC07J3E5": "WH-MDC07J3E5 (Monobloc J, 7 kW)",
-    "MDC09J3E5": "WH-MDC09J3E5 (Monobloc J, 9 kW)",
-    "UD03JE5": "WH-UD03JE5 (split J outdoor unit, 3.2 kW)",
-    "UD05JE5": "WH-UD05JE5 (split J outdoor unit, 5 kW)",
-    "UD07JE5": "WH-UD07JE5 (split J outdoor unit, 7 kW)",
-    "UD09JE5": "WH-UD09JE5 (split J outdoor unit, 9 kW)",
-}
+# misprints: (model, field, outdoor, water) -> value
+FIXES = {("UD16HE8", "pin", 25, 35): 2690}   # PAPAMY1711064CE prints 2960; PAPAMY1611081CE 2690, the row rises 380 W per column
+KW = {"03": "3.2", "05": "5", "07": "7", "09": "9", "12": "12", "16": "16"}
 
 
-def tables_from(pdf: str, page: int) -> dict:
-    txt = subprocess.run(["pdftotext", "-q", "-f", str(page), "-l", str(page), "-table", pdf, "-"],
-                         capture_output=True, text=True, encoding="latin-1").stdout
-    txt = txt.split("Cooling Capacity")[0]
-    out, key, water, rows = {}, None, None, []
-    for line in txt.splitlines():
-        m = re.search(r"WH-(MDC\d\dJ3E5|UD\d\dJE5)", line)
-        if m and re.match(r"\s*\d+\.\d+\.\d+", line):
-            if key and rows:
-                out[key] = (water, rows)
-            key, water, rows = m.group(1), None, []
-            continue
-        if key and line.strip().startswith("Water Out"):
-            water = [int(v) for v in re.findall(r"(?<!\d)(\d\d)(?!\d)", line)]  # "25ºC": º is a word char
-            continue
-        m = re.match(r"\s*(-?\d+)\s{2,}(.*)$", line)
-        if key and water and m:
-            vals = re.findall(r"-?\d+|(?<=\s)-(?=\s|$)", " " + m.group(2) + " ")
-            nums = [None if v == "-" else int(v) for v in vals]
-            if len(nums) >= 2 * (len(water) - 1):
-                nums += [None] * (2 * len(water) - len(nums))
-                rows.append((int(m.group(1)), nums[0::2], nums[1::2]))
-    if key and rows:
-        out[key] = (water, rows)
+def describe(k: str) -> str:
+    kw = KW.get(k[-7:-5] if k.startswith(("MDC", "MXC")) else re.search(r"\d\d", k).group(0), "?")
+    kw = KW.get(re.search(r"\d\d", k).group(0), "?")
+    if k.startswith("MDC"):
+        kind = f"Monobloc {'J' if 'J' in k[5:] else 'H'}"
+    elif k.startswith("MXC"):
+        kind = f"T-CAP monobloc {'J' if 'J' in k[5:] else 'H'}"
+    elif k.startswith("UDZ"):
+        kind = "split K outdoor unit"
+    elif k.startswith("WDG"):
+        kind = "split L outdoor unit, R290"
+    elif k.startswith("UX"):
+        kind = f"T-CAP split H outdoor unit, {'3' if k.endswith('E8') else '1'}-phase"
+    elif k.startswith("UQ"):
+        kind = "T-CAP Super Quiet split H outdoor unit, 3-phase"
+    else:
+        gen = "J" if k.endswith("JE5") else "H"
+        kind = f"split {gen} outdoor unit" + (", 3-phase" if k.endswith("E8") else "")
+    return f"WH-{k} ({kind}, {kw} kW)"
+
+
+MODEL = re.compile(r"WH-((?:UDZ|UXZ|UD|UX|UQ|MDC|MXC|WDG|WXG)\d\d[A-Z0-9]*?)(?:-\d)?(?=\s|$|/|,)")
+HEAD = re.compile(r"^\s*\d+\.\d+\.\d+\s+.*WH-")
+def blocks(path):
+    lines = open(path, encoding="utf-8", errors="replace").read().split("\n")
+    # the heating capacity section(s): from a "Heating Capacity Table" title that is not in the contents
+    out = {}
+    starts = [i for i, l in enumerate(lines) if re.search(r"Heating Capacity Table\s*$", l) and not re.search(r"\.{4}", l)]
+    for s in starts:
+        end = next((i for i in range(s + 1, len(lines)) if re.search(r"Cooling Capacity Table|^\s*\d+\.\d+\s+[A-Z][a-z]", lines[i]) and not HEAD.match(lines[i])), len(lines))
+        heads = [i for i in range(s, end) if HEAD.match(lines[i])]
+        for h, nxt in zip(heads, heads[1:] + [end]):
+            keys = [k for k in MODEL.findall(lines[h]) if not k.startswith(("SDC", "ADC"))]
+            keys = [k for k in keys if re.match(r"(UDZ|UXZ|UD|UX|UQ|MDC|MXC|WDG|WXG)", k)]
+            tab = table(lines[h + 1:nxt])
+            if tab and keys:
+                for k in keys:
+                    out.setdefault(k, (tab, os.path.basename(path)))
     return out
+def table(L):
+    rows = {}            # outdoor -> {water: (cap, pin)}
+    water, per = None, 2
+    k = 0
+    while k < len(L):
+        l = L[k]
+        if "Water" in l or re.search(r"Out\s*\(", l):
+            # the water columns: numbers 20-80 on this line or the next two
+            for j in range(k, min(k + 3, len(L))):
+                ws = [int(v) for v in re.findall(r"(?<![\d.\-])([2-8]\d)(?:\s*º?°?C)?(?![\d.])", L[j])]
+                if len(ws) >= 1 and "Capacity" not in L[j] and "(W)" not in L[j]:
+                    water = ws; break
+            hdr = " ".join(L[k:k + 7])
+            per = 3 if "Current" in hdr else 2
+            k += 1; continue
+        m = re.match(r"\s*(-?\d+)\s{2,}(.*)$", l)
+        if water and m and -30 <= int(m.group(1)) <= 45:
+            vals = re.findall(r"-?\d+(?:\.\d+)?|(?<=\s)-(?=\s|$)", " " + m.group(2) + " ")
+            nums = [None if v == "-" else float(v) for v in vals]
+            need = per * len(water)
+            if len(nums) >= need - per and len(nums) <= need:
+                nums += [None] * (need - len(nums))
+                for c, w in enumerate(water):
+                    cap, pin = nums[c * per], nums[c * per + 1]
+                    if cap is not None and not (300 <= cap <= 30000): break
+                    rows.setdefault(int(m.group(1)), {})[w] = (None if cap is None else int(cap), None if pin is None else int(pin))
+        k += 1
+    if not rows: return None
+    outs = sorted(rows); ws = sorted({w for r in rows.values() for w in r})
+    return {"water": ws, "outdoor": outs, "cap": [[rows[o].get(w, (None, None))[0] for w in ws] for o in outs],
+            "pin": [[rows[o].get(w, (None, None))[1] for w in ws] for o in outs]}
+
+
+def tables_from(pdf: str) -> dict:
+    txt = subprocess.run(["pdftotext", "-q", "-layout", pdf, "-"], capture_output=True, text=True, errors="replace").stdout
+    tmp = pdf + ".layout.txt"
+    with open(tmp, "w") as f:
+        f.write(txt)
+    try:
+        return {k: v[0] for k, v in blocks(tmp).items()}
+    finally:
+        os.remove(tmp)
 
 
 def main(args):
     found = {}
-    for a in args:
-        pdf, page = a.rsplit(":", 1)
-        for k, v in tables_from(pdf, int(page)).items():
+    for pdf in args:
+        for k, v in tables_from(pdf).items():
             if k in found and found[k] != v:
                 print(f"WARNING: {k} differs between sources; keeping the first")
                 continue
-            found[k] = v
-    lines = ['"""Heating capacity tables from the Panasonic Aquarea J-series service manuals',
-             "(section 'Heating Capacity Table'). Generated by tools/extract_capacity_tables.py; do not edit.",
-             "cap / pin: [outdoor row][water-out column] in W; None = outside the operating range.",
-             '"""', "", "TABLES = {"]
-    for k in sorted(found):
-        water, rows = found[k]
-        lines.append(f"    {k!r}: {{")
-        lines.append(f"        'name': {NAMES.get(k, k)!r},")
-        lines.append(f"        'water': {water},")
-        lines.append(f"        'outdoor': {[r[0] for r in rows]},")
-        lines.append(f"        'cap': {[r[1] for r in rows]},")
-        lines.append(f"        'pin': {[r[2] for r in rows]},")
-        lines.append("    },")
+            found.setdefault(k, v)
+    for (k, field, to, tw), val in FIXES.items():
+        if k in found:
+            t = found[k]
+            t[field][t["outdoor"].index(to)][t["water"].index(tw)] = val
+    lines = ['"""Heating capacity tables from the Panasonic Aquarea service manuals (H, J, K and L generation, T-CAP;',
+             "section 'Heating Capacity Table'). Generated by tools/extract_capacity_tables.py; do not edit.",
+             "cap / pin: [outdoor row][water-out column] in W; None = outside the operating range.", '"""', "", "TABLES = {"]
+    for k in sorted(found, key=lambda k: (k[:2], k)):
+        t = found[k]
+        lines += [f"    '{k}': {{", f"        'name': '{describe(k)}',", f"        'water': {t['water']},",
+                  f"        'outdoor': {t['outdoor']},", f"        'cap': {t['cap']},", f"        'pin': {t['pin']},", "    },"]
     lines.append("}")
-    open(OUT, "w", encoding="utf-8", newline="\n").write("\n".join(lines) + "\n")
-    for k in sorted(found):
-        water, rows = found[k]
-        print(f"{k}: water {water}, outdoor {[r[0] for r in rows]}")
+    with open(OUT, "w") as f:
+        f.write("\n".join(lines) + "\n")
+    print(f"{len(found)} tables written to {OUT}")
 
 
 if __name__ == "__main__":

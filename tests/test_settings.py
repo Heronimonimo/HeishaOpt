@@ -853,6 +853,11 @@ c = names["const"]
 SNAPSHOT["optimizer.Settings()"].pop("cop_from_table", None)
 SNAPSHOT["const.SELECTS"].pop("cop_source", None)
 SNAPSHOT["const.EXPERT"] = [k for k in SNAPSHOT["const.EXPERT"] if k != "cop_source"]
+# 0.26: tables for the H, J, K and L generations and T-CAP (the model list follows the tables)
+import importlib as _il
+SNAPSHOT["const.SELECTS"]["hp_model"] = (SNAPSHOT["const.SELECTS"]["hp_model"][0],
+                                         ["auto", "none"] + list(_il.import_module("wpo.hp_tables_data").TABLES),
+                                         *SNAPSHOT["const.SELECTS"]["hp_model"][2:])
 # 0.26: the calm averaging is gone (continuous heat)
 for _k in ("optimizer.CALM_STEPS", "optimizer.CALM_PRICE", "optimizer.CALM_EUR"):
     SNAPSHOT.pop(_k, None)

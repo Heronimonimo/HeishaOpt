@@ -9,11 +9,19 @@ from .hp_tables_data import TABLES
 # Models that are the same machine with a different maximum compressor frequency per outdoor temperature:
 # per condition their tables are points of one COP curve over the heat output (smallest model first).
 # One machine with a different maximum compressor frequency per model: per condition the models' table points lie on one
-# COP curve over the output. Confirmed by the R32 charge (Panasonic spec sheets): monobloc MDC05/07/09 1.3 kg each;
-# split UD03/05 0.9 kg, UD07/09 1.27 kg (two machines). Checked on the tables: along each group the COP falls with
-# the output at all but 2-6 extreme points (25 °C outside, 55-60 °C water); the four split models together, or the
-# split UD05 with the monobloc 05, rose at 20-28.
-SERIES = (("MDC05J3E5", "MDC07J3E5", "MDC09J3E5"), ("UD03JE5", "UD05JE5"), ("UD07JE5", "UD09JE5"))
+# COP curve over the output. A group needs both: the same refrigerant charge and compressor (Panasonic spec sheets and
+# service-manual parts lists), and tables on which the COP falls with the output along the group at all but a few
+# extreme points (25 °C outside, 55-60 °C water). J: monobloc MDC05/07/09 1.3 kg R32 each; split UD03/05 0.9 kg,
+# UD07/09 1.27 kg (the four together, or the split UD05 with the monobloc 05, rose at 20-28 points). H (R410A): split
+# UD03/05HE5 1.20 kg and UD07/09HE5 1.45 kg; monobloc MDC07/09H3E5 1.35 kg (the MDC05H has another compressor: 7
+# points against); 3-phase UD09/12/16HE8 and 1-phase UD12/16HE5 2.55 kg; T-CAP UX09/12 and UQ09/12 2.85 kg (the 16 kW
+# has a larger compressor); T-CAP monobloc MXC09H3E8/MXC12H9E8 2.30 kg. J T-CAP monobloc MXC09J3E8/MXC12J9E8 1.60 kg.
+# Not grouped although they share charge and compressor: K UDZ05/07/09 (9 of 44 points against) and L WDG05/07/09
+# (13 of 74): each keeps its own table.
+SERIES = (("MDC05J3E5", "MDC07J3E5", "MDC09J3E5"), ("UD03JE5", "UD05JE5"), ("UD07JE5", "UD09JE5"),
+          ("UD03HE5", "UD05HE5"), ("UD07HE5", "UD09HE5"), ("MDC07H3E5", "MDC09H3E5"),
+          ("UD09HE8", "UD12HE8", "UD16HE8"), ("UD12HE5", "UD16HE5"), ("UX09HE5", "UX12HE5"), ("UX09HE8", "UX12HE8"),
+          ("UQ09HE8", "UQ12HE8"), ("MXC09H3E8", "MXC12H9E8"), ("MXC09J3E8", "MXC12J9E8"))
 MERGE_KW = CFG["heat_pump"]["series_merge_kw"]   # series points closer than this in output are averaged
 
 
