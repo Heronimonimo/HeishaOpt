@@ -15,7 +15,9 @@ fit:
   fetch_days: 400                # d of hourly statistics fetched for the fit (it uses the last fit_days heating days of them)
   fallback_h: 36                 # h: learn anyway when no new prices arrived for this long
   new_prices_h: 3                # h: a fit is due when the price list reaches this much further than before (next day's prices)
-  net_heat_min_hours: 120        # heat source "auto": the net heat (flow × ΔT) is used once it has this many hours of statistics
+  net_ratio_min_hours: 24        # heat source "auto": the net heat (flow × ΔT) where recorded, before that HeishaMon's
+                                 # heat × net / HeishaMon over the hours with both, once there are this many (else × 1)
+  net_ratio_range: [0.8, 1.25]   # ... that ratio clamped to this (measured here 1.03-1.06: HeishaMon's heat reads low)
   capacity_fetch_days: 1100      # d of hourly statistics for the frequency-limit capacity fit
   # heating days: a summer or autumn without heating (windows open, strong sun, no heat input) is a
   # different house, and fitting it in made the thermal mass come out twice as large. Tested

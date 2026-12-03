@@ -1,0 +1,13 @@
+set_pump_curve:
+  name: Set the pump curve
+  description: >-
+    Fit and store the circulation pump's curve from points measured by hand (compressor off; each max pump duty held
+    about 4 minutes so an electricity meter settles), instead of the automatic calibration. See docs/pump-duty.md.
+  fields:
+    points:
+      name: Points
+      description: "List of [max pump duty, pump speed rpm, flow l/min, electricity W or null], at least 4."
+      required: true
+      example: "[[80, 1400, 11.3, 17.1], [88, 1750, 15.0, 22.3], [96, 2049, 18.0, 29.0], [104, 2350, 21.1, 38.0]]"
+      selector:
+        object:

@@ -13,7 +13,7 @@ from .capacity import FREQ_STEPS, capacity_kw, fit_capacity, freq_limit, learn_s
 from .config import CFG
 from .const import FITTED_KEYS, NUM_BY_KEY, SRC_ALT, SRC_FREQ, SRC_HEAT, SRC_MODEL, SRC_OUT_HP
 from .defrost import defrost_hours
-from .fit import FitResult, fit_all
+from .fit import FitResult, fit_all, heat_scale, scale_heat
 from .history import fetch_rows, fetch_rows_5min
 from .hp_tables import lookup
 from .hp_tables_data import TABLES
@@ -23,7 +23,6 @@ from .model import Params, local_air, mass_rows
 _LOGGER = logging.getLogger(__name__.rpartition(".")[0] + ".coordinator")
 _FIT, _LIVE = CFG["fit"], CFG["live"]
 FIT_FETCH_DAYS = _FIT["fetch_days"]         # hourly statistics fetched for the fit (it uses the last fit_days heating days of them)
-NET_HEAT_MIN_HOURS = _FIT["net_heat_min_hours"]  # heat source auto: the net heat once it has this many hours
 CAP_FETCH_DAYS = _FIT["capacity_fetch_days"]  # hourly statistics for the frequency-limit capacity fit
 MASS_INIT_H = CFG["house"]["mass_init_h"]   # a building-mass temperature older than this is taken again from the statistics
 RAMP_TRIM = (_LIVE["ramp_trim_heat"], _LIVE["ramp_trim_elec"])  # trailing ramp steps this close to steady are dropped
@@ -37,14 +36,22 @@ class FittingMixin:
         try:
             src = dict(self.sources)
             choice, used = self.settings["heat_source"], "heishamon"
+            net_q: dict = {}
+            ratio = 1.0
             if choice in ("auto", "net"):
                 net_src = {**src, SRC_HEAT: "sensor.wpo_net_heat_power"}
                 net_rows, _ = await fetch_rows(self.hass, net_src, FIT_FETCH_DAYS)
-                enough = sum(1 for r in net_rows if r.get("q") is not None) >= NET_HEAT_MIN_HOURS
-                if choice == "net" or enough:
+                net_q = {r["ts"]: r["q"] for r in net_rows if r.get("q") is not None}
+                if choice == "net":
                     src, used = net_src, "net"
             # far enough back to find the window's heating days (at the start of a season: last spring)
             rows, self.fit_missing = await fetch_rows(self.hass, src, FIT_FETCH_DAYS)
+            if choice == "auto" and net_q:
+                # one scale for the whole window: the net heat where recorded, before it HeishaMon's heat × the
+                # ratio of the two over the hours with both (HeishaMon's own heat reads a few % low)
+                ratio, n_both = heat_scale(rows, net_q)
+                n_net = scale_heat(rows, net_q, ratio)
+                used = f"net heat ({n_net} h), before that HeishaMon × {ratio:.3f} (ratio from {n_both} h with both)"
             rows5 = await fetch_rows_5min(self.hass, src)
             self.mass_from_rows(rows)
             # hours with a defrost (from the long-term statistics): left out of the COP fit and the start-up profile
@@ -57,6 +64,8 @@ class FittingMixin:
             fit.message += f"; heat measured with {used}"
             if src.get(SRC_OUT_HP) and src.get(SRC_FREQ):
                 cap_rows, _ = await fetch_rows(self.hass, src, CAP_FETCH_DAYS)
+                if choice == "auto" and net_q:
+                    scale_heat(cap_rows, net_q, ratio)
                 known = FREQ_STEPS.get(self.table_key or "")
                 fs = known or await self.hass.async_add_executor_job(learn_steps, cap_rows)
                 fit.capacity = await self.hass.async_add_executor_job(fit_capacity, cap_rows, fs) or {}

@@ -3,6 +3,8 @@ the heating against prices and the weather forecast. In mode `on` it steers the 
 HeishaMon (water target, alternative outdoor sensor, defrosts); in mode `shadow` it only shows what it would send."""
 from __future__ import annotations
 
+import logging
+
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
@@ -11,6 +13,22 @@ from .const import DOMAIN, REMOVED_ENTITIES
 from .coordinator import WpoCoordinator
 
 PLATFORMS = [Platform.NUMBER, Platform.SELECT, Platform.TIME, Platform.SWITCH, Platform.SENSOR, Platform.BUTTON]
+_LOGGER = logging.getLogger(__name__)
+
+
+def _pump_curve_schema():
+    import voluptuous as vol
+    from homeassistant.helpers import config_validation as cv
+    point = vol.All(vol.Length(min=3, max=4), [vol.Any(None, vol.Coerce(float))])
+    return vol.Schema({vol.Required("points"): vol.All(cv.ensure_list, [point])})
+
+
+async def _set_pump_curve(hass: HomeAssistant, call) -> None:
+    """wp_optimizer.set_pump_curve: the pump curve from points measured by hand (see docs/pump-duty.md)."""
+    for entry in hass.config_entries.async_entries(DOMAIN):
+        coord = getattr(entry, "runtime_data", None)
+        if coord is not None:
+            _LOGGER.info("Pump curve: %s", coord.set_pump_curve(call.data["points"]))
 
 
 def _remove_old_entities(hass: HomeAssistant, entry: ConfigEntry) -> list[str]:
@@ -33,6 +51,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     await coord.async_load()
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     coord.start()
+    if not hass.services.has_service(DOMAIN, "set_pump_curve"):
+        async def handler(call) -> None:
+            await _set_pump_curve(hass, call)
+        hass.services.async_register(DOMAIN, "set_pump_curve", handler, schema=_pump_curve_schema())
     entry.async_on_unload(coord.stop)
     entry.async_on_unload(entry.add_update_listener(_reload))
     return True

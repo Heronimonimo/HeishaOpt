@@ -90,6 +90,10 @@ pump curve was measured with the compressor off; the pipes and water are the sam
 4. **Shadow mode** shows what would be sent in the steering log without sending anything. The calibration only
    runs in mode `on`, because it does send commands.
 
+**Measured by hand, into HeishaOpt:** the service `wp_optimizer.set_pump_curve` takes your points
+(`points: [[duty, rpm, l/min, W or null], ...]`, at least 4, compressor off) and fits and stores the curve as a
+calibration would; *Steer the pump duty* then uses it at once.
+
 **By hand, without HeishaOpt:** step the max pump duty in HeishaMon while the compressor is off, wait about
 2 minutes per value for an S0 meter to settle, and note the pump speed, flow and watts. Fit them as above. Then use
 the smallest duty during long off periods, and while heating the duty that gives a ΔT of about 3–3.5 K at your

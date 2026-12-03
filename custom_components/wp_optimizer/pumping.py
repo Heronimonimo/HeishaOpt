@@ -66,6 +66,24 @@ class PumpMixin:
         self._pump_state = d.get("state") if d.get("state") in ("base", "off", "run") else "base"
         self.hp_off_by_us = bool(d.get("hp_off_by_us"))
 
+    # ---- the service wp_optimizer.set_pump_curve: a calibration measured by hand
+    def set_pump_curve(self, points: list) -> str:
+        """Fit and store the pump curve from measured points [[duty, rpm, l/min, watts or null], ...] (compressor
+        off, each duty held long enough for the meter to settle). Returns the result for the log."""
+        pts = []
+        for p in points:
+            duty, rpm, flow = float(p[0]), float(p[1]), float(p[2])
+            watts = None if len(p) < 4 or p[3] is None else float(p[3])
+            pts.append((int(round(duty)), rpm, flow, watts))
+        curve = PumpCurve.fit(pts, dt_util.utcnow().timestamp())
+        if curve is None:
+            return "the points show no pump curve (need 4 or more, 3 above the floor speed): unchanged"
+        self.pump_curve = curve
+        self.pump_cal_msg = f"{dt_util.now().strftime('%d-%m %H:%M')}: set from {len(pts)} measured points"
+        self._store.async_delay_save(self._stored, 1.0)
+        self._notify()
+        return f"pump curve set: {curve.summary()}"
+
     # ---- the button
     def request_pump_calibration(self) -> None:
         if not (self.sources.get(SRC_PUMP_DUTY) and self.sources.get(SRC_PUMP) and self.sources.get(SRC_PUMP_SPEED)):

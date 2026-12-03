@@ -74,6 +74,15 @@ assert abs(la["alt"]["offset"] + 5.2) < 0.15 and 90 <= la["alt"]["hours"] <= 105
 assert F.fit_local_air([r for r in la_rows[:100]])["air"] is None                  # too few hours: the values in use stay
 assert F.fit_local_air([{**r, "hp_out": None} for r in la_rows]) == {"air": None, "alt": None}
 
+# ---- heat scale: the net heat where recorded, before that HeishaMon's heat × net / HeishaMon over the hours with both
+hrs = [{"ts": k * 3600, "q": 3.0, "dhw": 0.0} for k in range(100)]
+net = {k * 3600: 3.15 for k in range(60, 100)}
+ratio, n = F.heat_scale(hrs, net)
+assert abs(ratio - 1.05) < 1e-9 and n == 40
+assert F.heat_scale(hrs, {k * 3600: 3.15 for k in range(90, 100)}) == (1.0, 10)        # too few hours: × 1
+assert F.heat_scale(hrs, {k * 3600: 6.0 for k in range(60, 100)})[0] == 1.25            # clamped
+assert F.scale_heat(hrs, net, ratio) == 40 and abs(hrs[0]["q"] - 3.15) < 1e-9 and hrs[99]["q"] == 3.15
+
 # ---- the optimiser's COP with cop_from_table: table_cop at the planned output
 s = O.Settings(table=T, cop_from_table=True, flow_max=45)
 f, c, pel = O._heat(p, s, 2.5, 21.0, 3.0)

@@ -390,6 +390,38 @@ def fit_cop_table(rows: list[dict], table: dict, defrost_hours: set | None = Non
             "electricity_fitted": round(sum(r["q"] / (ct * (1 + a * gi)) for r, ct, gi in pts) / el, 3)}
 
 
+NET_RATIO_MIN_HOURS = _FIT["net_ratio_min_hours"]
+NET_RATIO_RANGE = tuple(_FIT["net_ratio_range"])
+
+
+def heat_scale(rows: list[dict], net_q: dict[int, float]) -> tuple[float, int]:
+    """Net heat / HeishaMon heat over the hours with both (heating, no hot water): (ratio, hours). The net heat
+    (flow × ΔT with the learned sensor offset) is what the integration sees live; HeishaMon's own heat read
+    3-6 % lower here. With too few hours: (1.0, hours)."""
+    a = b = 0.0
+    n = 0
+    for r in rows:
+        q, nq = r.get("q"), net_q.get(r["ts"])
+        if not _ok(q, nq) or q < HEATING_KW or nq < HEATING_KW or (_ok(r.get("dhw")) and r["dhw"] > DHW_MAX_KW):
+            continue
+        a, b, n = a + nq, b + q, n + 1
+    if n < NET_RATIO_MIN_HOURS or b <= 0:
+        return 1.0, n
+    return min(NET_RATIO_RANGE[1], max(NET_RATIO_RANGE[0], a / b)), n
+
+
+def scale_heat(rows: list[dict], net_q: dict[int, float], ratio: float) -> int:
+    """In place: the net heat where recorded, else HeishaMon's heat × ratio. Returns the hours with net heat."""
+    n = 0
+    for r in rows:
+        nq = net_q.get(r["ts"])
+        if _ok(nq):
+            r["q"], n = nq, n + 1
+        elif _ok(r.get("q")):
+            r["q"] = r["q"] * ratio
+    return n
+
+
 _CA = _FIT["local_air"]
 AIR_MIN_OFF = _CA["min_hours_off"]
 AIR_MIN_ON = _CA["min_hours_on"]

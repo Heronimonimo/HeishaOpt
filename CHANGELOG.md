@@ -20,8 +20,11 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 - **The alternative outdoor sensor is switched by the wanted frequency** instead of per plan step at 4 kW or more: on only when the wanted frequency (now, or in the plan's next 15 minutes) is above the limit the heat pump applies at its reading without the sensor (judged 1 K warmer near a step), and only when the sensor reaches a higher step; once on, it stays on while needed within the next hour and at least an hour. Before, 23 of 32 on-periods in a week were shorter than 30 minutes; replayed on the last days the new rule gave 6 periods of 61-93 minutes. The setting *Alternative outdoor sensor on above* (`number.wpo_alt_above_kw`) is removed.
 
+- Service **`wp_optimizer.set_pump_curve`**: the pump curve from points measured by hand (duty, rpm, l/min, W), instead of the automatic calibration.
+
 ### Fixed
 
+- **The fit uses one heat scale for the whole window.** With *Heat measurement for the fit* on `auto` it used HeishaMon's own heat until the integration's net heat (flow × ΔT, what it sees live) had 120 hours, and then only those hours. HeishaMon's heat reads 3-6 % lower here, so the plan expected about 5 % less heat per Hz and at minimum load than measured (2.92 against about 3.1 kW). Now: the net heat where recorded, and before that HeishaMon's heat × the ratio of the two over the hours with both (here about 1.05; at least 24 hours, else × 1).
 - **Much less load on the recorder and on open dashboards.** The water target sensor wrote a new state with every heat-pump reading (about 1400 an hour, 1.7 KB each), because its diagnostics (frequency estimate, check clock, minutes since start…) changed every time; the sensor-health and defrost sensors did the same for a minute counter and the deice rule's live values. The 54-hour frequency chart read the wanted frequency from that sensor's history: about 110 MB per page load for one line, and the browser could grow to many GB. Entities now write a changed state at once, but changed attributes only every 30 seconds; the fast diagnostics are no longer recorded; and the charts use two new small sensors, `sensor.wpo_freq_wanted` and `sensor.wpo_freq_estimate` (to 0.5 Hz).
 
 ## [0.25.0] - 2026-12-03

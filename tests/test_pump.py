@@ -139,6 +139,11 @@ async def main():
     co2.settings["mode"] = "on"
     co2.update_target(); await asyncio.sleep(0)
     assert ("number", "set_value", {"entity_id": "number.pump_duty", "value": 96}) in hass2.services.calls, hass2.services.calls
+    # the curve from points measured by hand (service wp_optimizer.set_pump_curve)
+    co2.pump_curve = None
+    msg = co2.set_pump_curve([list(p) for p in PTS])
+    assert co2.pump_curve is not None and co2.pump_curve.floor_duty == 80 and msg.startswith("pump curve set"), msg
+    assert "unchanged" in co2.set_pump_curve([[80, 1400, 11.3, None]]) and co2.pump_curve.floor_duty == 80
     print("pump steering (coordinator) tests ok")
 
 
