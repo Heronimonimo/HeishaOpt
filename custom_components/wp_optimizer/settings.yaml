@@ -128,6 +128,8 @@ timing:
   store_save_s: 60               # s: delay of the store write at each tick (ΔT offset, capacity, bias, frequency model)
   store_save_fit_s: 5            # s: ... after Apply fit
   history_save_s: 3600           # s: the 5-minute model history is written at most this often (flushed on shutdown)
+  attr_write_s: 30               # s: an entity whose state is unchanged writes new attributes at most this often (the
+                                 # water target's diagnostics changed with every 5-s reading: 1400 rows an hour)
 
 # ---------------------------------------------------------------- external forecasts (coordinator.py, pricefc.py, openmeteo.py)
 forecast:

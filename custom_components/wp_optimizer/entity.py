@@ -1,11 +1,17 @@
 """Common base entity."""
 from __future__ import annotations
 
+import time as _time
+
+from homeassistant.core import callback
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity import Entity
 
+from .config import CFG
 from .const import DOMAIN, NAME, is_expert
 from .coordinator import WpoCoordinator
+
+ATTR_WRITE_S = CFG["timing"]["attr_write_s"]   # unchanged state: new attributes at most this often
 
 
 class WpoEntity(Entity):
@@ -26,8 +32,24 @@ class WpoEntity(Entity):
 
 
 class WpoListeningEntity(WpoEntity):
-    """Entity that refreshes when the coordinator has new results."""
+    """Entity that refreshes when the coordinator has new results: at once when its state changes, otherwise
+    (only attributes changed) at most every ATTR_WRITE_S. The coordinator notifies with every heat-pump reading
+    (~5 s); writing each time filled the recorder and every open dashboard with diagnostics."""
+
+    _last_state: object = None
+    _last_write: float = 0.0
 
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
-        self.async_on_remove(self.coordinator.add_listener(self.async_write_ha_state))
+        self.async_on_remove(self.coordinator.add_listener(self._refresh))
+
+    @callback
+    def _refresh(self) -> None:
+        now = _time.monotonic()
+        try:
+            state = self.state
+        except Exception:  # noqa: BLE001 - the write reports it
+            state = None
+        if state != self._last_state or now - self._last_write >= ATTR_WRITE_S:
+            self._last_state, self._last_write = state, now
+            self.async_write_ha_state()

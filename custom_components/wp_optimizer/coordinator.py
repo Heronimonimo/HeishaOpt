@@ -191,7 +191,7 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
             reduced.append("plan stale or missing: " + self.plan_message)
         state = "no plan" if stale else ("degraded" if unav or reduced else "ok")
         return state, {"unavailable_since": unav, "reduced": reduced,
-                       "plan_age_min": None if age is None else round(age, 1), "plan_stale": stale}
+                       "plan_age_min": None if age is None else round(age), "plan_stale": stale}
 
     @callback
     def add_listener(self, cb: Callable[[], None]) -> Callable[[], None]:

@@ -1,0 +1,41 @@
+"""Entity writes: a changed state at once, attribute-only changes at most every ATTR_WRITE_S; the fast
+diagnostics stay out of the recorder; the small frequency sensors exist."""
+import os, sys, time
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import test_coordinator_smoke as T
+import importlib, types
+# the stand-in HA has no entity platform modules: minimal ones for the base classes
+def _mod(name, **kw):
+    m = types.ModuleType(name); m.__dict__.update(kw); sys.modules[name] = m; return m
+class _Entity:
+    _unrecorded_attributes = frozenset()
+    @property
+    def state(self):
+        return getattr(self, "native_value", None)
+class _SensorEntity(_Entity):
+    pass
+_mod("homeassistant.helpers.device_registry", DeviceInfo=dict)
+_mod("homeassistant.helpers.entity", Entity=_Entity)
+_mod("homeassistant.components.sensor", SensorEntity=_SensorEntity,
+     SensorStateClass=types.SimpleNamespace(MEASUREMENT="measurement"))
+_mod("homeassistant.const", EntityCategory=types.SimpleNamespace(DIAGNOSTIC="diagnostic"))
+E = importlib.import_module("wpo.entity")
+SN = importlib.import_module("wpo.sensor")
+
+hass, c = T.setup(T.fc)
+val = {"v": 1, "a": 0}
+s = SN.WpoLiveSensor(c, "t_sensor", "T", lambda c: val["v"], attrs=lambda c: {"freq_estimate": val["a"]})
+writes = []
+s.async_write_ha_state = lambda: writes.append((s.state, val["a"]))
+clock = [1000.0]
+E._time.monotonic = lambda: clock[0]
+s._refresh(); assert len(writes) == 1                       # first: written
+for k in range(10):                                         # attributes change every 5 s: not written ...
+    clock[0] += 5; val["a"] += 1; s._refresh()
+assert len(writes) == 2, writes                             # ... except once after ATTR_WRITE_S (30 s)
+val["v"] = 2; clock[0] += 1; s._refresh()
+assert len(writes) == 3 and writes[-1][0] == 2               # a new state: at once
+assert {"freq_estimate", "check_clock", "rule", "plan_age_min"} <= SN.WpoLiveSensor._unrecorded_attributes
+assert SN._half(20.26) == 20.5 and SN._half(None) is None
+print("entity write tests ok")

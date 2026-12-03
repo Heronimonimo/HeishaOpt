@@ -787,8 +787,7 @@ views:
                 show:
                   in_header: false
                   legend_value: false
-              - entity: sensor.wpo_water_target
-                attribute: freq_wanted
+              - entity: sensor.wpo_freq_wanted
                 name: Wanted (frequency control)
                 unit: Hz
                 curve: stepline
@@ -1159,8 +1158,7 @@ views:
                 show:
                   in_header: false
                   legend_value: false
-              - entity: sensor.wpo_water_target
-                attribute: freq_estimate
+              - entity: sensor.wpo_freq_estimate
                 name: Estimate
                 unit: Hz
                 color: "#2a78d6"
@@ -1169,8 +1167,7 @@ views:
                 show:
                   in_header: false
                   legend_value: false
-              - entity: sensor.wpo_water_target
-                attribute: freq_wanted
+              - entity: sensor.wpo_freq_wanted
                 name: Wanted
                 unit: Hz
                 curve: stepline

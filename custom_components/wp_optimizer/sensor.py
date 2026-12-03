@@ -21,6 +21,11 @@ def _iso(ts: float) -> str:
     return datetime.fromtimestamp(ts, timezone.utc).isoformat()
 
 
+def _half(v):
+    """To 0.5 (the frequency estimate wobbles by tenths with every reading)."""
+    return None if v is None else round(float(v) * 2) / 2
+
+
 def _r(v, n=3):
     return None if v is None or (isinstance(v, float) and not math.isfinite(v)) else round(v, n)
 
@@ -49,6 +54,15 @@ class WpoSensor(WpoListeningEntity, SensorEntity):
 class WpoBigSensor(WpoSensor):
     """Sensor whose large list attributes are kept out of the recorder (16 KB limit)."""
     _unrecorded_attributes = frozenset({"plan", "validation", "cop_points", "qmin_points"})
+
+
+class WpoLiveSensor(WpoSensor):
+    """Sensor with live diagnostics that change with every reading: shown, but kept out of the recorder (they
+    made 1400 history rows an hour; charts use the small frequency sensors instead)."""
+    _unrecorded_attributes = frozenset({"freq_estimate", "freq_estimate_sd", "minutes_since_start", "compressor_freq",
+                                        "freq_30s", "freq_rate_per_min", "heat_per_hz_correction", "check_clock",
+                                        "recent_moves", "test", "outlet", "min_heat_kw_now", "rule", "plan_age_min",
+                                        "flow_now", "speed_now", "calibration"})
 
 
 def _now_step(c) -> dict | None:
@@ -222,7 +236,7 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
                   _plan_attrs),
         WpoSensor(c, "plan_flow", "Planned flow temperature now", lambda c: _now_step(c)["flow"], "°C",
                   "mdi:thermometer-water"),
-        WpoSensor(c, "water_target", "Water target now (direct)", lambda c: c.target_now, "°C",
+        WpoLiveSensor(c, "water_target", "Water target now (direct)", lambda c: c.target_now, "°C",
                   "mdi:thermometer-water", lambda c: {"reason": c.target_reason,
                                                       "command": "SetZ1HeatRequestTemperature (direct mode)",
                                                       **c.target_info}),
@@ -237,7 +251,11 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
                              "offset_learned_hours": round(c.dt_offset.hours, 1),
                              "offset_applied": c.dt_offset.hours >= OFFSET_MIN_H}),
         WpoSensor(c, "cop_now", "COP now (measured)", lambda c: c.cop_now, None, "mdi:speedometer"),
-        WpoSensor(c, "health", "Sensor health", lambda c: c.health()[0], None, "mdi:heart-pulse",
+        WpoSensor(c, "freq_wanted", "Frequency wanted", lambda c: _r(c.target_info.get("freq_wanted"), 1), "Hz",
+                  "mdi:sine-wave"),
+        WpoSensor(c, "freq_estimate", "Frequency estimate", lambda c: _half(c.target_info.get("freq_estimate")), "Hz",
+                  "mdi:sine-wave"),
+        WpoLiveSensor(c, "health", "Sensor health", lambda c: c.health()[0], None, "mdi:heart-pulse",
                   lambda c: c.health()[1], state_class=None),
         WpoSensor(c, "plan_cost", "Plan cost per day", lambda c: _r(c.plan.cost * _per_day(c.plan)), "€", "mdi:cash",
                   _cost_attrs),
@@ -251,8 +269,8 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
         WpoSensor(c, "comfort_target", "Comfort minimum now", lambda c: _now_step(c)["target"], "°C",
                   "mdi:thermometer", _comfort_attrs),
         WpoSensor(c, "steering", "Steering", _control_state, None, "mdi:steering", _control_attrs, state_class=None),
-        WpoSensor(c, "pump", "Pump duty", lambda c: c._duty_now(), None, "mdi:pump", lambda c: c.pump_attrs()),
-        WpoSensor(c, "defrost_advice", "Defrost (deice rule)", _defrost_now, None, "mdi:snowflake-melt", _defrost_attrs,
+        WpoLiveSensor(c, "pump", "Pump duty", lambda c: c._duty_now(), None, "mdi:pump", lambda c: c.pump_attrs()),
+        WpoLiveSensor(c, "defrost_advice", "Defrost (deice rule)", _defrost_now, None, "mdi:snowflake-melt", _defrost_attrs,
                   state_class=None),
         WpoSensor(c, "alt_sensor", "Alternative outdoor sensor (advice)", _alt_now, None, "mdi:thermometer-chevron-down",
                   _alt_attrs, state_class=None),
