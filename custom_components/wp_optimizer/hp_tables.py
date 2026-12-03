@@ -8,7 +8,12 @@ from .hp_tables_data import TABLES
 
 # Models that are the same machine with a different maximum compressor frequency per outdoor temperature:
 # per condition their tables are points of one COP curve over the heat output (smallest model first).
-SERIES = (("MDC05J3E5", "MDC07J3E5", "MDC09J3E5"),)
+# One machine with a different maximum compressor frequency per model: per condition the models' table points lie on one
+# COP curve over the output. Confirmed by the R32 charge (Panasonic spec sheets): monobloc MDC05/07/09 1.3 kg each;
+# split UD03/05 0.9 kg, UD07/09 1.27 kg (two machines). Checked on the tables: along each group the COP falls with
+# the output at all but 2-6 extreme points (25 °C outside, 55-60 °C water); the four split models together, or the
+# split UD05 with the monobloc 05, rose at 20-28.
+SERIES = (("MDC05J3E5", "MDC07J3E5", "MDC09J3E5"), ("UD03JE5", "UD05JE5"), ("UD07JE5", "UD09JE5"))
 MERGE_KW = CFG["heat_pump"]["series_merge_kw"]   # series points closer than this in output are averaged
 
 

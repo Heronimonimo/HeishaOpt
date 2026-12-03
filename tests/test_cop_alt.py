@@ -19,7 +19,8 @@ T = HT.TABLES["MDC05J3E5"]
 # ---- the J monobloc series: 05/07/09 are one machine, per condition three points of one COP curve over the output
 assert [t["name"][:12] for t in HT.series_of(T)] == ["WH-MDC05J3E5", "WH-MDC07J3E5", "WH-MDC09J3E5"]
 assert HT.series_of(HT.TABLES["MDC07J3E5"]) == HT.series_of(T)                 # the same series from any member
-assert HT.series_of(HT.TABLES["UD05JE5"]) == [HT.TABLES["UD05JE5"]]            # no series: just the own table
+assert HT.series_of(HT.TABLES["UD05JE5"]) == [HT.TABLES["UD03JE5"], HT.TABLES["UD05JE5"]]   # split J: two machines
+assert HT.series_of(HT.TABLES["UD07JE5"]) == [HT.TABLES["UD07JE5"], HT.TABLES["UD09JE5"]]
 pts = HT.series_points(T, 7.0, 35.0)
 assert [round(c, 1) for c, _ in pts] == [5.0, 7.0, 9.0] and pts[0][1] > pts[1][1] > pts[2][1], pts
 assert abs(HT.series_cop(T, 7.0, 35.0, 3.0)[0] - pts[0][1]) < 1e-9 and HT.series_cop(T, 7.0, 35.0, 3.0)[1] == pts[0][0]
