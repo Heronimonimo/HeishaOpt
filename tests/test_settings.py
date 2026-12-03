@@ -940,6 +940,13 @@ SNAPSHOT["const.EXPERT"] = sorted(SNAPSHOT["const.EXPERT"] + ["hybrid_gas_kwh_m3
 SNAPSHOT["optimizer.Settings()"].update(hybrid=False, hybrid_parallel=False, boiler_modulating=True, gas_eur_kwh=0.0, gas_kwh_m3=9.77,
                                         boiler_eff=0.9, boiler_min_kw=4.0, boiler_max_kw=20.0, boiler_flow_max=60.0)
 
+# 0.26: the drop after the heat stops
+_insert_before(_nums, "p_internal_gain", _num("p_off_drop", "Model drop after the heat stops", 0, 1, 0.01, "K", 0.0,
+                                              "mdi:thermometer-minus"))
+SNAPSHOT["model.Params()"]["off_drop"] = 0.0
+SNAPSHOT["observer.BiasObserver()"]["_delta0"] = 0.0
+SNAPSHOT["observer.RoomFilter()"]["_delta_prev"] = 0.0
+
 diffs = [d for k in SNAPSHOT for d in same(SNAPSHOT[k], now[k], k)]
 assert not diffs, "\n".join(diffs)
 

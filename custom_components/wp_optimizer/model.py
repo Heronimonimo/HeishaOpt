@@ -47,6 +47,7 @@ class Params:
     sun_gain_slow: float = _D["sun_gain_slow"]    # gs, kW per W/m² of the 3 h smoothed irradiance
     internal_gain: float = _D["internal_gain"]    # q0, kW
     mass_coupling: float = _D["mass_coupling"]    # Hm, kW/K between the room air and the building mass (0: one node)
+    off_drop: float = _D["off_drop"]              # K the room reading drops extra within ~1 h after the heat stops
     cop_k: float = _D["cop_k"]                    # fraction of Carnot
     cop_defrost: float = _D["cop_defrost"]        # COP change in the defrost zone
     cop_m: float = _D["cop_m"]
@@ -264,3 +265,18 @@ def room_step(p: Params, t: float, q: float, t_out: float, wind: float, irr: flo
     h = p.heat_loss + p.heat_loss_wind * wind
     m = 0.0 if t_mass is None else p.mass_coupling * (t_mass - t)
     return t + dt_h * (h * (t_out - t) + q + sun_kw(p, irr, irr_slow) + p.internal_gain + m) / p.thermal_mass
+
+
+OFF_DROP_TAU_H = CFG["house"]["off_drop_tau_h"]
+OFF_DROP_RECOVER_H = CFG["house"]["off_drop_recover_h"]
+
+
+def drop_step(delta: float, off: bool, p: Params, dt_h: float) -> float:
+    """The extra drop of the room reading after the heat stops (≤ 0): towards −off_drop while off (time constant
+    OFF_DROP_TAU_H), back towards 0 while heating (OFF_DROP_RECOVER_H). The warm air and the fancoil's air flow
+    fall away first when the heat stops: on 28 Nov-3 Dec the room fell ~0.25 K faster in the first hour than the
+    house model, and came back over hours, not at once. The model's room (physics) is the reading minus delta."""
+    if p.off_drop <= 0:
+        return 0.0
+    tgt, tau = (-p.off_drop, OFF_DROP_TAU_H) if off else (0.0, OFF_DROP_RECOVER_H)
+    return delta + (tgt - delta) * (1.0 - math.exp(-max(0.0, dt_h) / tau))

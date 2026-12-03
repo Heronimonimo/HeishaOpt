@@ -97,7 +97,16 @@ heat_pump:
 
 # ---------------------------------------------------------------- house model (model.py)
 house:
-  mass_tau_h: 12.0               # h: time constant of the building mass (Cm / Hm); 10-16 h tested equal, 8 and 20 worse
+  off_drop_tau_h: 1.0            # h: after the heat stops the room reading drops by off_drop with this time constant ...
+  off_drop_recover_h: 8.0        # h: ... and with the heat on it recovers with this one. Tested on the off blocks of
+                                 # 28 Nov-3 Dec (5-minute data, learned on the first two, tested on the rest): the room
+                                 # forecast from the start of an off block 0.16 → 0.04 K after 3 h, 0.23 → 0.04 K after 6 h
+  off_drop_min_blocks: 3         # off blocks needed in the 5-minute data to fit it (else the value in use stays)
+  off_drop_min_off_min: 30       # min: an off block lasts at least this, after at least an hour of heating
+  off_drop_horizon_h: 3          # h: each block is compared over at most this long
+  off_drop_days: 7               # d of 5-minute statistics
+  off_drop_live_min: 15          # min: live, the heat counts as stopped after this long (a defrost does not count)
+  mass_tau_h: 12.0              # h: time constant of the building mass (Cm / Hm); 10-16 h tested equal, 8 and 20 worse
   mass_init_h: 6.0               # h: a stored building-mass temperature older than this is taken again from the statistics
   sun_tau_h: 3.0                 # h: time constant of the smoothed irradiance (sun warms the room quickly, but part
                                  # of that heat goes into the building mass and comes back later)
@@ -105,6 +114,7 @@ house:
 # ---------------------------------------------------------------- plan (optimizer.py, inputs.py, coordinator.py)
 plan:
   grid_step: 0.05                # K: room-temperature grid of the dynamic programming
+  drop_levels: 5                 # levels of the drop after the heat stops (model.drop_step) in the plan, 0 … −off_drop
   tie_break: 0.0001              # €/kWh heat: makes equal-cost plans unique (prefers less heat)
   terminal_hours: 6              # end-of-horizon shortfall is weighted as this many hours
   calm_steps: 8                  # calm plan: average the heat over blocks of up to this many steps (2 h at 15 min) ...
@@ -383,6 +393,7 @@ model_defaults:
   sun_gain_slow: 0.0             # gs, kW per W/m² of the 3 h smoothed irradiance
   internal_gain: 0.3             # q0, kW
   mass_coupling: 0.0             # Hm, kW/K room air ↔ building mass (0: one node, until a fit is applied)
+  off_drop: 0.0                  # K: extra drop of the room reading after the heat stops (0: none, until a fit finds it)
   cop_k: 0.45                    # fraction of Carnot
   cop_defrost: -0.4              # COP change in the defrost zone
   cop_m: 0.3                     # COP offset
@@ -853,6 +864,13 @@ settings_numbers:
     step: 0.001
     unit: "kW/K"
     icon: "mdi:wall"
+  p_off_drop:
+    name: "Model drop after the heat stops"
+    min: 0
+    max: 1
+    step: 0.01
+    unit: "K"
+    icon: "mdi:thermometer-minus"
   p_internal_gain:
     name: "Model internal gain"
     min: -2

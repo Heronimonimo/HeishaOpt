@@ -1,0 +1,57 @@
+"""The drop of the room reading after the heat stops: drop_step, fit_off_drop on synthetic 5-minute data with a known
+drop, and the plan (the drop as a third state; the comfort on the reading)."""
+import math, os, random, sys
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import test_coordinator_smoke as T          # stand-in HA, the package as "wpo"
+import importlib
+M = importlib.import_module("wpo.model")
+F = importlib.import_module("wpo.fit")
+O = importlib.import_module("wpo.optimizer")
+
+p = M.Params(heat_loss=0.22, thermal_mass=25.0, mass_coupling=2.7, internal_gain=1.0, sun_gain=0.02, sun_gain_slow=-0.018,
+             emitter_u=0.104, emitter_n=1.4, qmin=2.3, qmin_out=0.08, off_drop=0.25)
+# drop_step: towards −off_drop while off (1 h), back slowly while on (8 h); nothing without off_drop
+d = 0.0
+for _ in range(12):
+    d = M.drop_step(d, True, p, 1 / 12)
+assert -0.25 < d < -0.15, d                                     # 1 h off: about 63 % of 0.25
+d1 = M.drop_step(d, False, p, 1.0)
+assert d < d1 < d * 0.85                                         # 1 h on: recovers only a little
+assert M.drop_step(-0.1, True, M.Params(), 1.0) == 0.0
+
+# fit_off_drop: synthetic 8 days, a block of 2 h off every 12 h; the "real" room drops 0.25 K extra after each stop
+rnd = random.Random(2)
+rows, t, tm, sl, dd, off_for = [], 21.0, 21.0, None, 0.0, 0
+for k in range(8 * 288):
+    out = 5 + 3 * math.sin(k / 288 * 2 * math.pi)
+    off = (k % 144) >= 120
+    q = 0.0 if off else 3.4
+    rows.append({"ts": 1_700_000_000 + k * 300, "room": round(t + dd + rnd.gauss(0, 0.01), 3), "out": out, "wind": 10.0,
+                 "irr": 0.0, "q": q, "boiler": None})
+    sl = M.smooth_irr(sl, 0.0, 1 / 12)
+    t = M.room_step(p, t, q, out, 10.0, 0.0, 1 / 12, sl, tm)
+    tm = M.mass_step(tm, t + dd, 1 / 12)
+    dd = M.drop_step(dd, off, p, 1 / 12)
+p0 = M.Params(**{**p.as_dict(), "off_drop": 0.0})
+od = F.fit_off_drop(rows, p0)
+print("fit_off_drop:", od)
+assert od["blocks"] >= 10 and od["off_drop"] is not None and abs(od["off_drop"] - 0.25) < 0.08, od
+assert od["rmse_after"] < od["rmse_before"]
+assert F.fit_off_drop(rows[:400], p0)["off_drop"] is None        # too few blocks: the value in use stays
+
+# the plan: with the drop the room reading of an off step is lower, and a long off block before an expensive
+# period is less attractive
+steps = [O.Step(ts=k * 900.0, dt_h=0.25, price=(0.25 if k < 8 else 1.2), t_out=5.0, wind=10.0, irr=0.0, tmin=20.5,
+                target=21.0, tmax=21.5, hmin=20.0, hmax=22.0) for k in range(48)]
+s = O.Settings(min_on_steps=1, min_off_steps=1)
+pl0 = O.optimise(p0, s, steps, 21.0, True)
+pl1 = O.optimise(p, s, steps, 21.0, True)
+assert pl0.ok and pl1.ok and all("drop" in x for x in pl1.steps)
+assert all(x["drop"] == 0.0 for x in pl0.steps) and any(x["drop"] < -0.05 for x in pl1.steps if x["q_set"] == 0)
+print(f"plan without the drop: heat {pl0.energy_heat:.1f} kWh, cost {pl0.cost:.2f}; with: heat {pl1.energy_heat:.1f} kWh, cost {pl1.cost:.2f}")
+assert pl1.energy_heat >= pl0.energy_heat - 0.5                  # the drop needs at least as much heat
+# a start with the drop already under way: the plan's physics starts above the reading
+pl2 = O.optimise(p, s, steps, 21.0, False, d0=-0.15)
+assert pl2.ok and pl2.steps[0]["drop"] < 0
+print("off drop tests ok")

@@ -35,6 +35,7 @@ class FitResult:
     qmin_points: list = field(default_factory=list)  # [[t_out, flow, q], ...]
     cop_table: dict = field(default_factory=dict)    # table COP × low-load factor: fit summary
     local_air: dict = field(default_factory=dict)    # fit_local_air: the air at the unit and the alternative sensor's reading
+    off_drop: dict = field(default_factory=dict)     # fit_off_drop: the drop after the heat stops, from 5-minute data
     start_profile: list = field(default_factory=list)  # [{"minute", "heat", "elec"}, ...]
     n_starts: int = 0
 
@@ -403,6 +404,69 @@ def drop_boiler_hours(rows: list[dict]) -> int:
     return n
 
 
+_HO = CFG["house"]
+
+
+def fit_off_drop(rows5: list[dict], p: Params) -> dict:
+    """The extra drop of the room reading after the heat stops (Params.off_drop), from 5-minute rows (room, out,
+    wind, irr, q, boiler): at the start of every off block (heat < HEATING_KW for >= off_drop_min_off_min after an
+    hour of heating) the room is simulated with the house model and the measured inputs for the block (at most
+    off_drop_horizon_h); the remaining error is fitted as −A·(1 − exp(−t/τ)) (least squares, closed form).
+    Returns {"blocks", "off_drop" (None with fewer than off_drop_min_blocks), "rmse_before", "rmse_after"}."""
+    from .model import OFF_DROP_TAU_H, mass_step, smooth_irr
+    rr = sorted((dict(r) for r in rows5), key=lambda r: r["ts"])
+    last: dict = {}
+    for r in rr:                                       # short gaps held; boiler steps: heat unknown
+        for k in ("out", "wind", "irr", "q"):
+            if _ok(r.get(k)):
+                last[k] = r[k]
+            else:
+                r[k] = last.get(k)
+        if _ok(r.get("boiler")) and r["boiler"] > BOILER_ON_KW:
+            r["q"] = None
+    tm = sl = None
+    for r in rr:
+        r["tm"], r["sl"] = tm, sl
+        sl = smooth_irr(sl, r["irr"] or 0.0, 1 / 12) if _ok(r.get("irr")) else sl
+        if _ok(r.get("room")):
+            tm = mass_step(tm, r["room"], 1 / 12)
+    off = lambda r: _ok(r.get("q")) and r["q"] < HEATING_KW
+    n_off, n_on, n_h = int(_HO["off_drop_min_off_min"] / 5), 12, int(_HO["off_drop_horizon_h"] * 12)
+    pts, blocks, k = [], 0, max(n_on, int(MASS_WARM_5MIN))
+    while k < len(rr) - n_off:
+        if all(off(rr[j]) for j in range(k, k + n_off)) and all(_ok(rr[j].get("q")) and not off(rr[j]) for j in range(k - n_on, k)) \
+                and _ok(rr[k].get("room"), rr[k].get("tm")):
+            e = k
+            while e < len(rr) and off(rr[e]):
+                e += 1
+            t, tmm, ok = rr[k]["room"], rr[k]["tm"], False
+            for j in range(k, min(e, k + n_h, len(rr) - 1)):
+                r = rr[j]
+                if not _ok(r.get("out")):
+                    break
+                t = room_step(p, t, r["q"], r["out"], r.get("wind") or 0.0, r.get("irr") or 0.0, 1 / 12, r.get("sl"), tmm)
+                tmm = mass_step(tmm, t, 1 / 12)
+                y = rr[j + 1].get("room")
+                if _ok(y):
+                    g = 1.0 - math.exp(-(j + 1 - k) / 12 / OFF_DROP_TAU_H)
+                    pts.append((t - y, g))
+                    ok = True
+            blocks += ok
+            k = e
+        else:
+            k += 1
+    out = {"blocks": blocks, "off_drop": None, "points": len(pts)}
+    if not pts:
+        return out
+    a = max(0.0, min(1.0, sum(e * g for e, g in pts) / sum(g * g for _, g in pts)))
+    out["rmse_before"] = round(math.sqrt(sum(e * e for e, _ in pts) / len(pts)), 3)
+    out["rmse_after"] = round(math.sqrt(sum((e - a * g) ** 2 for e, g in pts) / len(pts)), 3)
+    if blocks >= _HO["off_drop_min_blocks"]:
+        out["off_drop"] = round(a, 3)
+    return out
+
+
+MASS_WARM_5MIN = 12 * 12                               # 5-minute steps: the mass temperature settles first (12 h)
 NET_RATIO_MIN_HOURS = _FIT["net_ratio_min_hours"]
 NET_RATIO_RANGE = tuple(_FIT["net_ratio_range"])
 

@@ -15,7 +15,7 @@ import math
 
 from . import hp_tables
 from .config import CFG, setting_default
-from .model import Params, cop, flow_for, hz_at, mass_step, qmax, qmin_at, room_step, sun_kw, table_cop
+from .model import Params, cop, drop_step, flow_for, hz_at, mass_step, qmax, qmin_at, room_step, sun_kw, table_cop
 
 _P = CFG["plan"]
 GRID_STEP = _P["grid_step"]          # K
@@ -30,7 +30,8 @@ GRID_START = _P["grid_start_k"]      # ... and at least this far around the star
 BASELINE_BACKOFF = _P["baseline_backoff_kw"]  # kW: the thermostat comparison backs off in these steps
 OFF_KW = CFG["heat_pump"]["off_kw"]  # kW drawn in heating mode with the compressor off (water pump)
 OFF_KW_STOPPED = CFG["heat_pump"]["off_kw_stopped"]  # kW with the heat pump switched off in off steps (pump stopped)
-BOILER_LEVELS = CFG["hybrid"]["boiler_levels"]      # output levels of a modulating boiler between its minimum and maximum
+BOILER_LEVELS = CFG["hybrid"]["boiler_levels"]
+DROP_LEVELS = CFG["plan"]["drop_levels"]          # levels of the drop after the heat stops (0 … −off_drop) in the plan      # output levels of a modulating boiler between its minimum and maximum
 
 
 def _calm(steps: list, qs: list[float]) -> list[float]:
@@ -243,7 +244,7 @@ def mass_nominal(steps: list[Step], m0: float | None) -> list[float | None]:
 
 
 def optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m0: float | None = None,
-             b_on0: bool = False) -> Plan:
+             b_on0: bool = False, d0: float = 0.0) -> Plan:
     """The plan. m0: the building-mass temperature now (None or mass_coupling 0: one node). The backward pass
     reads the mass along a nominal room path (Step.t_nom: the previous plan's); without one (the first plan)
     a first plan from the target path gives it. Tested: from the target path the exact cost with comfort
@@ -251,14 +252,14 @@ def optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m0
     if not p.mass_coupling:
         m0 = None
     if m0 is not None and steps and all(st.t_nom is None for st in steps):
-        first = _optimise(p, s, steps, t0, on0, m0, b_on0)
+        first = _optimise(p, s, steps, t0, on0, m0, b_on0, d0)
         if first.ok:
-            steps = [replace(st, t_nom=row["t_room"]) for st, row in zip(steps, first.steps)]
-    return _optimise(p, s, steps, t0, on0, m0, b_on0)
+            steps = [replace(st, t_nom=row["t_room"] - row.get("drop", 0.0)) for st, row in zip(steps, first.steps)]
+    return _optimise(p, s, steps, t0, on0, m0, b_on0, d0)
 
 
 def _optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m0: float | None,
-              b_on0: bool = False) -> Plan:
+              b_on0: bool = False, d0: float = 0.0) -> Plan:
     """on-states carry the number of steps since the start, so the start-up ramp
     (s.ramp[j] = (heat fraction, electricity fraction) in step j after a start) and the
     minimum on time are both exact. Hybrid: a gas boiler as a second heat source with its own on/off state and
@@ -277,6 +278,12 @@ def _optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m
     mon = max(non, R + 1)
     M = noff + mon
     MB = (noff + non) if len(_boiler_levels(s)) > 1 else 1   # boiler states (1: no boiler)
+    # the drop of the room reading after the heat stops (model.drop_step): a third state, ND levels 0 … −off_drop,
+    # the value interpolated between them; the comfort is judged on the reading (room + drop)
+    A = max(0.0, p.off_drop)
+    ND = max(2, int(DROP_LEVELS)) if A > 0 else 1
+    DL = [-A * j / (ND - 1) for j in range(ND)] if ND > 1 else [0.0]
+    NS = M * MB * ND
 
     def trans(m: int, turn_on: bool):
         if m < noff:                                   # currently off, count m+1
@@ -319,12 +326,21 @@ def _optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m
 
     last = steps[-1]
     ref_end = last.target - s.terminal_below
-    V = [[s.below_min_penalty * max(0.0, ref_end - t) * TERMINAL_HOURS for t in grid] for _ in range(M * MB)]
+    V = [[s.below_min_penalty * max(0.0, ref_end - t) * TERMINAL_HOURS for t in grid] for _ in range(NS)]
     Vs = [None] * (len(steps) + 1)
     Vs[len(steps)] = V
     INF = float("inf")
 
     mnom = mass_nominal(steps, m0)
+
+    def vat(Vl: list, base: int, d: float, t: float) -> float:
+        """The value at state base (heat pump × boiler), drop d (interpolated between the levels) and room t."""
+        if ND == 1:
+            return interp(Vl[base], t)
+        x = min(ND - 1.0, max(0.0, -d / A * (ND - 1)))
+        j = min(ND - 2, int(x))
+        f = x - j
+        return interp(Vl[base * ND + j], t) * (1 - f) + interp(Vl[base * ND + j + 1], t) * f
 
     def stage_point(st: Step, q: float, r: int, t: float, tm: float | None, b: float = 0.0):
         """(stage cost without start penalty, next temperature, heat pump heat delivered, (flow, cop, pel_eff),
@@ -341,49 +357,57 @@ def _optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m
                 return None
         pe = h[2] * ef
         t2 = room_step(p, t, qe + b, st.t_out, st.wind, st.irr, st.dt_h, st.irr_slow, tm)
-        cost = st.price * pe * st.dt_h + s.gas_eur_kwh * b * st.dt_h + _comfort(s, st, t2, qe + b)
-        return cost, t2, qe, (h[0], h[1], pe), bflow
+        cost = st.price * pe * st.dt_h + s.gas_eur_kwh * b * st.dt_h
+        return cost, t2, qe, (h[0], h[1], pe), bflow, qe + b
+
+    def dnext(d: float, q: float, b: float, st: Step) -> float:
+        return drop_step(d, q <= 0 and b <= 0, p, st.dt_h) if ND > 1 else 0.0
 
     # backward pass
     for k in range(len(steps) - 1, -1, -1):
         st, Vn = steps[k], Vs[k + 1]
-        stage = {}                                     # (q, r, b) -> (costs, next temps)
+        stage = {}                                     # (q, r, b) -> (energy costs, next temps, heat)
         for q, b in _combos(p, s, st):
             for r in (range(R + 1) if q > 0 else [R]):
-                costs, nxt = [], []
+                costs, nxt, heat = [], [], 0.0
                 for t in grid:
                     sp = stage_point(st, q, r, t, mnom[k], b)
                     costs.append(INF if sp is None else sp[0])
                     nxt.append(t if sp is None else sp[1])
-                stage[(q, r, b)] = (costs, nxt)
-        Vk = []
+                    if sp is not None:
+                        heat = sp[5]
+                stage[(q, r, b)] = (costs, nxt, heat)
+        Vk = [None] * NS
         for m in range(M):
             for mb in range(MB):
-                row = [INF] * G
-                for (q, r, b), (costs, nxt) in stage.items():
-                    m2, start = trans(m, q > 0)
-                    if m2 is None or (q > 0 and ridx(m2) != r):
-                        continue
-                    mb2 = btrans(mb, b > 0)
-                    if mb2 is None:
-                        continue
-                    extra = s.start_penalty if start else 0.0
-                    V2 = Vn[m2 * MB + mb2]
-                    for i in range(G):
-                        c = costs[i]
-                        if c == INF:
+                for j in range(ND):
+                    row = [INF] * G
+                    for (q, r, b), (costs, nxt, heat) in stage.items():
+                        m2, start = trans(m, q > 0)
+                        if m2 is None or (q > 0 and ridx(m2) != r):
                             continue
-                        v = c + extra + interp(V2, nxt[i])
-                        if v < row[i]:
-                            row[i] = v
-                Vk.append(row)
+                        mb2 = btrans(mb, b > 0)
+                        if mb2 is None:
+                            continue
+                        d2 = dnext(DL[j], q, b, st)
+                        extra = s.start_penalty if start else 0.0
+                        base2 = m2 * MB + mb2
+                        for i in range(G):
+                            c = costs[i]
+                            if c == INF:
+                                continue
+                            v = c + _comfort(s, st, nxt[i] + d2, heat) + extra + vat(Vn, base2, d2, nxt[i])
+                            if v < row[i]:
+                                row[i] = v
+                    Vk[(m * MB + mb) * ND + j] = row
         Vs[k] = Vk
 
     def b_start() -> int:
         return 0 if MB == 1 else ((noff + non - 1) if b_on0 else (noff - 1))
 
     # forward pass at the actual temperature (one-step lookahead on V): the heat per step
-    t, m, mb, tm = t0, (noff + mon - 1) if on0 else (noff - 1), b_start(), m0
+    d_start = min(0.0, d0) if ND > 1 else 0.0
+    t, m, mb, tm, d = t0 - d_start, (noff + mon - 1) if on0 else (noff - 1), b_start(), m0, d_start
     qs = []
     for k, st in enumerate(steps):
         best = None
@@ -397,29 +421,32 @@ def _optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m
             sp = stage_point(st, q, ridx(m2), t, tm, b)
             if sp is None:
                 continue
-            v = sp[0] + (s.start_penalty if start else 0.0) + interp(Vs[k + 1][m2 * MB + mb2], sp[1])
+            d2 = dnext(d, q, b, st)
+            v = (sp[0] + _comfort(s, st, sp[1] + d2, sp[5]) + (s.start_penalty if start else 0.0)
+                 + vat(Vs[k + 1], m2 * MB + mb2, d2, sp[1]))
             if best is None or v < best[0]:
-                best = (v, (q, b), m2, mb2, sp[1])
+                best = (v, (q, b), m2, mb2, sp[1], d2)
         if best is None:
             return Plan(message=f"no feasible action at step {k}")
         qs.append(best[1])
-        t, m, mb = best[4], best[2], best[3]
+        t, m, mb, d = best[4], best[2], best[3], best[5]
         tm = None if tm is None else mass_step(tm, t, st.dt_h)
 
     def run(qb: list[tuple[float, float]]):
         """(total cost incl. comfort and the end-of-horizon value, rows) of a heat sequence, None if infeasible."""
-        t, m, mb, total, rows, tm = t0, (noff + mon - 1) if on0 else (noff - 1), b_start(), 0.0, [], m0
+        t, m, mb, total, rows, tm, d = t0 - d_start, (noff + mon - 1) if on0 else (noff - 1), b_start(), 0.0, [], m0, d_start
         for st, (q, b) in zip(steps, qb):
             m2, start = trans(m, q > 0)
             mb2 = btrans(mb, b > 0)
             sp = None if m2 is None or mb2 is None else stage_point(st, q, ridx(m2), t, tm, b)
             if sp is None:
                 return None
-            total += sp[0] + (s.start_penalty if start else 0.0)
+            d2 = dnext(d, q, b, st)
+            total += sp[0] + _comfort(s, st, sp[1] + d2, sp[5]) + (s.start_penalty if start else 0.0)
             tm2 = None if tm is None else mass_step(tm, sp[1], st.dt_h)
-            rows.append((st, q, b, m2, start, sp, tm2))
-            t, m, mb, tm = sp[1], m2, mb2, tm2
-        return total + interp(Vs[len(steps)][m * MB + mb], t), rows
+            rows.append((st, q, b, m2, start, sp, tm2, d2))
+            t, m, mb, tm, d = sp[1], m2, mb2, tm2, d2
+        return total + vat(Vs[len(steps)], m * MB + mb, d, t), rows
 
     best = run(qs)
     bs = [b for _, b in qs]
@@ -428,13 +455,13 @@ def _optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m
         best = calm
 
     plan = Plan(ok=True, message="ok")
-    for st, q, b, m2, start, (_, t2, qe, (f, c, pel), bflow), tm2 in best[1]:
+    for st, q, b, m2, start, (_, t2, qe, (f, c, pel), bflow, _h), tm2, d2 in best[1]:
         el = st.price * pel * st.dt_h
         gas = s.gas_eur_kwh * b * st.dt_h
         m3 = b * st.dt_h / (s.gas_kwh_m3 * s.boiler_eff) if b > 0 and s.gas_kwh_m3 > 0 and s.boiler_eff > 0 else 0.0
         r = ridx(m2)
         row = {
-            "ts": st.ts, "t_room": round(t2, 2), "tmin": st.tmin, "target": st.target, "tmax": st.tmax,
+            "ts": st.ts, "t_room": round(t2 + d2, 2), "drop": round(d2, 3), "tmin": st.tmin, "target": st.target, "tmax": st.tmax,
             "hmin": st.hmin, "hmax": st.hmax,
             "q": round(qe, 2), "q_set": round(q, 2), "flow": round(f, 1) if q > 0 else None,
             "mode": "off" if q <= 0 else ("low" if _is_low(p, s, st, q) else "normal"),
@@ -457,7 +484,7 @@ def _optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m
         plan.energy_heat += (qe + b) * st.dt_h
         plan.energy_el += pel * st.dt_h
         plan.starts += 1 if start else 0
-        plan.comfort_kh_below += max(0.0, st.target - t2) * st.dt_h
+        plan.comfort_kh_below += max(0.0, st.target - (t2 + d2)) * st.dt_h
 
     plan.baseline_cost = baseline(p, s, steps, t0, m0)
     return plan

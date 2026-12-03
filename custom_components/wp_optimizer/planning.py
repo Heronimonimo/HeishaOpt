@@ -105,17 +105,17 @@ class PlanningMixin:
         if self.settings["bias_gain"] > 0:
             self.observer.update(p, _time.time(), room, st0.wind, st0.irr, self.settings["bias_gain"],
                                  self.settings["bias_max"], self.settings["bias_window_min"] / 60,
-                                 irr_slow=st0.irr_slow, t_mass=tm)
+                                 irr_slow=st0.irr_slow, t_mass=tm, delta=self.drop)
         else:
             self.observer.reset()
         p.internal_gain += self.observer.bias_kw
         start = self.room_filter.update(p, _time.time(), room, st0.wind, st0.irr, float(self.settings["room_filter"]),
-                                        irr_slow=st0.irr_slow, t_mass=tm)
-        nominal = {st["ts"]: st["t_room"] for st in (self.plan.steps if self.plan else [])}
+                                        irr_slow=st0.irr_slow, t_mass=tm, delta=self.drop)
+        nominal = {st["ts"]: st["t_room"] - st.get("drop", 0.0) for st in (self.plan.steps if self.plan else [])}
         for st in steps:                               # the previous plan's room path for the building mass
             st.t_nom = nominal.get(st.ts)
         b_on0 = (self.boiler_now() or {}).get("on", False)
-        plan = await hass.async_add_executor_job(optimise, p, s, steps, start, on0, tm, b_on0)
+        plan = await hass.async_add_executor_job(optimise, p, s, steps, start, on0, tm, b_on0, self.drop)
         ts = self.target_settings()
         mf = self._min_freq()
         for st in plan.steps:

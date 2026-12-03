@@ -33,6 +33,7 @@ class BiasObserver:
     _out_n: int = 0
     _last_sample: tuple | None = None        # (ts, heat kW)
     _gap: bool = False                       # a missing value spoils the current window
+    _delta0: float = 0.0                     # the drop after the heat stops at the window start
 
     def sample(self, ts: float, heat_kw: float | None, t_out: float | None) -> None:
         """Feed live heat output (integrated over time) and outdoor temperature. A missing heat
@@ -48,12 +49,12 @@ class BiasObserver:
 
     def update(self, p: Params, ts: float, room: float | None, wind: float, irr: float,
                gain: float, max_kw: float, window_h: float, irr_slow: float | None = None,
-               t_mass: float | None = None) -> bool:
+               t_mass: float | None = None, delta: float = 0.0) -> bool:
         """Call regularly; closes a window once it is long enough. Returns True when updated."""
         if room is None:
             return False
         if self._t0 is None:
-            self._start(ts, room)
+            self._start(ts, room, delta)
             return False
         dt = (ts - self._t0) / 3600
         if dt < window_h:
@@ -65,19 +66,20 @@ class BiasObserver:
             q = self._heat_kwh / dt
             pb = Params(**{**p.as_dict(), "internal_gain": p.internal_gain + self.bias_kw})
             pred = room_step(pb, self._room0, q, self._out_sum / self._out_n, wind, irr, dt, irr_slow, t_mass)
+            pred += delta - self._delta0               # the drop after the heat stops is not a bias
             err = room - pred
             self.last_error = round(err, 3)
             self.bias_kw = max(-max_kw, min(max_kw, self.bias_kw + gain * p.thermal_mass * err / dt))
             self.history = (self.history + [(ts, round(err, 3), round(self.bias_kw, 3))])[-HISTORY_KEEP:]
-        self._start(ts, room)
+        self._start(ts, room, delta)
         return True
 
     def reset(self) -> None:
         self.bias_kw, self.last_error, self.history = 0.0, None, []
         self._t0 = None
 
-    def _start(self, ts: float, room: float) -> None:
-        self._t0, self._room0 = ts, room
+    def _start(self, ts: float, room: float, delta: float = 0.0) -> None:
+        self._t0, self._room0, self._delta0 = ts, room, delta
         self._heat_kwh, self._out_sum, self._out_n = 0.0, 0.0, 0
         self._gap = False
 
@@ -103,6 +105,7 @@ class RoomFilter:
     _out_n: int = 0
     _last_sample: tuple | None = None
     _gap: bool = False
+    _delta_prev: float = 0.0
 
     def sample(self, ts: float, heat_kw: float | None, t_out: float | None) -> None:
         if heat_kw is None:
@@ -115,7 +118,7 @@ class RoomFilter:
             self._out_n += 1
 
     def update(self, p: Params, ts: float, room: float, wind: float, irr: float, gain: float,
-               irr_slow: float | None = None, t_mass: float | None = None) -> float:
+               irr_slow: float | None = None, t_mass: float | None = None, delta: float = 0.0) -> float:
         """The estimate at ts, given the reading `room` (p with the bias already in its internal gain)."""
         self.raw = room
         dt = None if self._ts is None else (ts - self._ts) / 3600
@@ -124,10 +127,11 @@ class RoomFilter:
         elif dt > 0:
             self.sample(ts, self._last_sample[1] if self._last_sample else None, None)
             pred = room_step(p, self.value, self._heat_kwh / dt, self._out_sum / self._out_n, wind, irr, dt, irr_slow,
-                             t_mass)
+                             t_mass) + delta - self._delta_prev      # the drop after the heat stops moved too
             k = 1.0 - (1.0 - max(0.0, gain)) ** (dt / FILTER_STEP_H)
             self.value = pred + k * (room - pred)
         self._ts, self._heat_kwh, self._out_sum, self._out_n, self._gap = ts, 0.0, 0.0, 0, False
+        self._delta_prev = delta
         return self.value
 
     def reset(self) -> None:

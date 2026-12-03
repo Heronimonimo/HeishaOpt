@@ -13,8 +13,8 @@ from .capacity import FREQ_STEPS, capacity_kw, fit_capacity, learn_steps, plan_l
 from .config import CFG
 from .const import FITTED_KEYS, NUM_BY_KEY, SRC_ALT, SRC_BOILER_HEAT, SRC_FREQ, SRC_HEAT, SRC_MODEL, SRC_OUT_HP
 from .defrost import defrost_hours
-from .fit import FitResult, drop_boiler_hours, fit_all, heat_scale, scale_heat
-from .history import fetch_rows, fetch_rows_5min
+from .fit import FitResult, drop_boiler_hours, fit_all, fit_off_drop, heat_scale, scale_heat
+from .history import fetch_rows, fetch_rows_5min, fetch_rows_5min_house
 from .hp_tables import lookup
 from .hp_tables_data import TABLES
 from .model import Params, local_air, mass_rows
@@ -27,6 +27,7 @@ CAP_FETCH_DAYS = _FIT["capacity_fetch_days"]  # hourly statistics for the freque
 MASS_INIT_H = CFG["house"]["mass_init_h"]   # a building-mass temperature older than this is taken again from the statistics
 RAMP_TRIM = (_LIVE["ramp_trim_heat"], _LIVE["ramp_trim_elec"])  # trailing ramp steps this close to steady are dropped
 STORE_SAVE_FIT_S = CFG["timing"]["store_save_fit_s"]  # store write delay after Apply fit
+OFF_DROP_DAYS = CFG["house"]["off_drop_days"]       # d of 5-minute statistics for the drop after the heat stops
 
 
 class FittingMixin:
@@ -68,6 +69,19 @@ class FittingMixin:
             fit = await self.hass.async_add_executor_job(fit_all, rows, self.params(), rows5, dh, dts, table,
                                                          int(self.settings["fit_days"]))
             fit.message += f"; heat measured with {used}"
+            if fit.ok:
+                # the drop after the heat stops, from the last week of 5-minute data (the fitted house model)
+                p_fit = Params(**{**self.params().as_dict(), **fit.params})
+                src5 = {**src, SRC_HEAT: "sensor.wpo_net_heat_power"} if choice in ("auto", "net") else dict(src)
+                rows5h = await fetch_rows_5min_house(self.hass, src5, OFF_DROP_DAYS)
+                od = await self.hass.async_add_executor_job(fit_off_drop, rows5h, p_fit)
+                fit.off_drop = od
+                if od.get("off_drop") is not None:
+                    fit.params["off_drop"] = od["off_drop"]
+                    fit.message += (f"; drop after the heat stops {od['off_drop']:.2f} K from {od['blocks']} off blocks "
+                                    f"(error {od.get('rmse_before')} → {od.get('rmse_after')} K)")
+                else:
+                    fit.message += f"; drop after the heat stops: {od['blocks']} off blocks, too few (value in use kept)"
             if src.get(SRC_OUT_HP) and src.get(SRC_FREQ):
                 cap_rows, _ = await fetch_rows(self.hass, src, CAP_FETCH_DAYS)
                 if choice == "auto" and net_q:

@@ -110,6 +110,9 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self._outlets: list[tuple[float, float]] = []  # outlet readings of the last minute (frequency control)
         self.capacity: dict | None = None           # learned frequency-limit capacity, set by Apply fit
         self.alt = AltState()                       # actual alternative-sensor state (judged from the reading)
+        self.drop = 0.0                             # the drop of the room reading after the heat stops (model.drop_step)
+        self._drop_ts: float | None = None
+        self._off_since: float | None = None
         self.alt_decider = AltDecider()             # steering it: needed for the wanted frequency (capacity.alt_need)
         self.alt_want: bool | None = None
         self.alt_needs: list = []
@@ -272,7 +275,8 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
                 "bias": {"kw": self.observer.bias_kw, "history": self.observer.history, "ts": _time.time()},
                 "price_end": self._price_end, "hz_corr": round(self.hz_corr.value, 4), "hz_model": self._hz_key, "moves": self.moves.done,
                 "fmodel": self.fmodel.to_dict(), "check_clock": self.clock.to_dict(),
-                "t_mass": list(self.t_mass) if self.t_mass else None, "pump": self._pump_stored()}
+                "t_mass": list(self.t_mass) if self.t_mass else None, "pump": self._pump_stored(),
+                "drop": [self.drop, self._drop_ts]}
 
     def _record_history(self) -> None:
         """5-minute row for model research (own storage, written at most hourly; flushed on shutdown)."""
@@ -304,6 +308,12 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
             self.moves = MoveLog(done=data["moves"])
         self.fmodel.load(data.get("fmodel"))
         self._pump_load(data.get("pump"))
+        try:
+            dv, dts = data.get("drop") or (0.0, None)
+            if dts is not None and _time.time() - float(dts) < 6 * 3600:
+                self.drop = min(0.0, float(dv))
+        except (TypeError, ValueError):
+            pass
         if self.clock.load(data.get("check_clock"), _time.time()):
             _LOGGER.info("Check clock restored (confirmed %.0f min ago)", (_time.time() - self.clock.confirmed) / 60)
         tm = data.get("t_mass")

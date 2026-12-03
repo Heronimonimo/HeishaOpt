@@ -20,7 +20,7 @@ from .control import ControlSettings, Controller, Now, Want
 from .defrost import OFFSET_MIN_H, net_heat_kw
 from .freqctl import EARLY_MAX_S, MOVE_KINDS, ONSET_VAR, HzCorrection, early_lead_s, hz_for
 from .history import source_kind
-from .model import heat_at, local_air
+from .model import drop_step, heat_at, local_air
 from .power import EnergyRate
 from .target import DEEP_KINDS, HOLD_KINDS, MIN_AIM_HZ, STEADY_KINDS, Decision, Live, TargetSettings, decide
 from .util import RUNNING_HZ, _float, _is_unknown, _running
@@ -42,6 +42,8 @@ COP_MIN_SAMPLES = _LIVE["cop_min_samples"]  # ... from this many readings ...
 COP_MIN_SPAN_S = _LIVE["cop_min_span_s"]    # ... covering this long ...
 COP_MIN_ELEC_KW = _LIVE["cop_min_elec_kw"]  # ... with a mean electricity above this
 COP_MAX = _LIVE["cop_max"]
+DROP_OFF_KW = CFG["fit"]["heating_kw"]      # heat below this counts as off for the drop after the heat stops ...
+DROP_OFF_MIN = CFG["house"]["off_drop_live_min"]  # ... once it lasted this long (minutes: a defrost does not count)
 
 
 @dataclass
@@ -123,6 +125,7 @@ class LiveMixin:
         all_heat = house_heat                      # into the house from both sources (the boiler's is not
         if bn and bn["on"] and all_heat is not None:   # measured: its planned heat); the heat pump's alone stays
             all_heat += bn["heat_kw"]              # house_heat (heat per Hz)
+        self._track_drop(now, all_heat)
         self.observer.sample(now, all_heat, t_out_now)
         self.room_filter.sample(now, all_heat, t_out_now)
         elec = self._kw(SRC_ELEC)
@@ -351,6 +354,20 @@ class LiveMixin:
                 call = ("switch", "turn_on", {"entity_id": src[SRC_DEFROST]})
             _LOGGER.info("Steering the heat pump: %s %s.%s %s", item, call[0], call[1], call[2])
             hass.async_create_task(hass.services.async_call(call[0], call[1], call[2], blocking=False))
+
+    def _track_drop(self, now: float, heat: float | None) -> None:
+        """The drop of the room reading after the heat stops (model.drop_step), from the measured heat: off once
+        the heat has been below DROP_OFF_KW for DROP_OFF_MIN (a defrost's few minutes do not count)."""
+        if heat is None:
+            return
+        if heat < DROP_OFF_KW:
+            self._off_since = self._off_since or now
+        else:
+            self._off_since = None
+        off = self._off_since is not None and now - self._off_since >= DROP_OFF_MIN * 60
+        if self._drop_ts is not None:
+            self.drop = drop_step(self.drop, off, self.params(), (now - self._drop_ts) / 3600)
+        self._drop_ts = now
 
     def _hz_of_step(self, st: dict, p) -> float:
         """The frequency a plan step wants: 0 off, the minimum frequency at minimum load, else from its heat."""
