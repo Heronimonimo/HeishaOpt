@@ -116,8 +116,9 @@ loss was 0–40 W at 25 °C water and 8 °C outside, at the limit of what the se
 *Stop the heat pump and its pump in planned off steps* (on by default) does what the developer's earlier Node-RED
 flow did:
 - In a planned off step, once the compressor has stopped, it switches the heat pump off (HeishaMon SET1).
-- It switches the heat pump on again 3 minutes before the next heating step, or earlier when anything needs it: no
-  valid plan, a defrost, test mode, a pump calibration, or the switch turned off.
+- It switches the heat pump on again 3 minutes before the next heating step, or earlier for test mode, a pump
+  calibration or the switch turned off. A missing plan (after a restart the first plan takes a few minutes) switches
+  it on only after 15 minutes without one; an unknown defrost state does not (a stopped heat pump cannot defrost).
 - It only switches on what it switched off itself. If you switch the heat pump on or off by hand, that is respected
   and this item pauses for 2 hours.
 - It never stops a heat pump with a hot-water tank (HeishaMon TOP100), because switched off it would not heat the

@@ -34,6 +34,7 @@ from .util import _float
 _LOGGER = logging.getLogger(__name__.rpartition(".")[0] + ".coordinator")
 PLAN_LOOK_S = 300.0       # the plan is looked at every 5 minutes ahead to see that it stays off
 HP_ON_LEAD_S = CFG["control"]["hp_on_lead_s"]   # a stopped heat pump is switched on this long before heating
+HP_NO_PLAN_GRACE_S = CFG["control"]["hp_no_plan_grace_s"]   # ... and for a missing plan only after this long without one
 
 
 class PumpMixin:
@@ -49,6 +50,7 @@ class PumpMixin:
         self._pump_state = "base"
         self.pump_cal_points: list = []
         self.hp_off_by_us = False                    # the heat pump was switched off by the stop in off steps
+        self._no_plan_since: float | None = None
         self.hp_want: bool | None = None
         self.hp_reason: str | None = None
 
@@ -131,15 +133,32 @@ class PumpMixin:
         if cur and self.hp_off_by_us and (self.controller.sent.get("hp", (0, None))[1] is not False
                                           or self.controller.is_paused(now, "hp")):
             self.hp_off_by_us = False                 # on again (by us, or by hand: then that item pauses)
-        why = ("the stop is switched off or a hot-water tank is installed" if not self.hp_stop_active()
-               else "no plan" if step is None else "test mode" if test else "defrost" if unsafe
-               else "hot water" if self.dhw_now else "pump calibration" if self.pump_cal is not None or self.pump_cal_asked
-               else f"heating within {HP_ON_LEAD_S / 60:.0f} min" if not self._plan_off_for(now, HP_ON_LEAD_S)
-               else "compressor still running" if running else None)
-        if why is None:
+        if step is None:
+            self._no_plan_since = self._no_plan_since or now
+        else:
+            self._no_plan_since = None
+        # reasons to switch a stopped heat pump on again (at once, except a missing plan: after a grace period)
+        on_why = ("the stop is switched off or a hot-water tank is installed" if not self.hp_stop_active()
+                  else "test mode" if test
+                  else "pump calibration" if self.pump_cal is not None or self.pump_cal_asked
+                  else (f"no plan for {HP_NO_PLAN_GRACE_S / 60:.0f} min"
+                        if now - self._no_plan_since >= HP_NO_PLAN_GRACE_S else None) if step is None
+                  else f"heating within {HP_ON_LEAD_S / 60:.0f} min" if not self._plan_off_for(now, HP_ON_LEAD_S)
+                  else None)
+        if on_why is not None:
+            if self.hp_off_by_us:
+                self.hp_want, self.hp_reason = True, f"on again: {on_why}"
+            return
+        if step is None:                             # no plan yet: leave it as it is
+            self.hp_reason = "no plan yet: left as it is"
+            return
+        # not switched off while something runs (a stopped heat pump cannot be defrosting or heating water)
+        busy = ("defrost or its state unknown" if unsafe else "hot water" if self.dhw_now
+                else "compressor still running" if running else None)
+        if busy is None:
             self.hp_want, self.hp_reason = False, "planned off: heat pump and pump stopped"
-        elif self.hp_off_by_us:
-            self.hp_want, self.hp_reason = True, f"on again: {why}"
+        else:
+            self.hp_reason = f"not switched off yet: {busy}"
 
     def _send_duty(self, value: int, why: str) -> None:
         eid = self.sources.get(SRC_PUMP_DUTY)

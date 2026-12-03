@@ -67,6 +67,26 @@ async def main():
     c.settings["control_hp_off"] = False
     await tick()
     assert hp()[-1][1] == "turn_on" and c.opt_settings().off_kw == O.OFF_KW, hp()
+    # stopped again; then no plan (a restart): left off during the grace period, on only after it
+    c.settings["control_hp_off"] = True; st.set("switch.hp", "on"); plan(0)
+    c.controller.sent["hp"] = (time.time() - 120, True)
+    await tick()
+    assert hp()[-1][1] == "turn_off"; st.set("switch.hp", "off"); c.controller.sent["hp"] = (time.time() - 120, False)
+    n = len(hp()); saved = c.plan; c.plan = None
+    await tick()
+    assert len(hp()) == n and "no plan yet" in c.hp_reason, (hp(), c.hp_reason)
+    c._no_plan_since -= 16 * 60
+    await tick()
+    assert hp()[-1][1] == "turn_on" and "no plan" in c.hp_reason, (hp(), c.hp_reason)
+    st.set("switch.hp", "on"); c.plan = saved
+    c.controller.sent["hp"] = (time.time() - 120, True)
+    # the defrost state unknown (just after a restart) does not switch a stopped heat pump on
+    await tick()
+    assert hp()[-1][1] == "turn_off"; st.set("switch.hp", "off"); c.controller.sent["hp"] = (time.time() - 120, False)
+    st.set("switch.defrost_routine", "unknown"); n = len(hp())
+    await tick()
+    assert len(hp()) == n, (hp(), c.hp_reason)
+    st.set("switch.defrost_routine", "off"); st.set("switch.hp", "on")
     # shadow mode: nothing sent
     st.set("switch.hp", "on"); c.settings["control_hp_off"] = True; c.settings["mode"] = "shadow"
     c.controller.sent["hp"] = (time.time() - 120, True); n = len(hp())

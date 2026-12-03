@@ -180,6 +180,8 @@ control:
   override_pause_s: 7200.0       # s: a change by someone else pauses that item this long
   hp_on_lead_s: 180.0            # s: a stopped heat pump is switched on this long before the next heating step
   hp_min_dwell_s: 60.0           # s: at most one on/off change of the heat pump per this long
+  hp_no_plan_grace_s: 900.0      # s: a heat pump stopped in an off step is switched on for a missing plan only after
+                                 # this long without one (after a restart the first plan takes 3-5 minutes)
   echo_s: 300.0                  # s: HeishaMon reports a sent value back within this time
 
 # ---------------------------------------------------------------- water target (target.py)
