@@ -196,6 +196,9 @@ target:
   up_band_max: 1.5               # Hz: ... going up at most this
   min_aim_hz: 0.5                # Hz: minimum load aims this far above the learned minimum frequency
   cmd_delay_s: 10.0              # s: the command delay: the frequency is projected this far ahead
+  warmup_gap_k: 1.5              # K: after a start, while the outlet is more than this below the planned flow ...
+  warmup_max_min: 15             # min: ... (at most this long) the target is the planned flow, so a cold loop warms up
+                                 # first (with the pump stopped in off steps the water cools to ~23 °C)
   hold_keep: 1.75                # K: the current target is kept as the hold up to this far below the outlet
                                  # (outlet jitter of 0.25 K no longer flips the target)
   rise_hz_min: 6.0               # Hz/min: aimed at the checks, up to ~7 Hz per check (one a minute), less at the end

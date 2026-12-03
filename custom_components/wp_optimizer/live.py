@@ -230,7 +230,8 @@ class LiveMixin:
                     hz_want=hz_want, hz_cap=hz_cap, freq_rate=hz_rate, prev_kind=self._kind, move_level=self._level,
                     model=self.fmodel, est=self.fest, sent=self.target_now, kind_age=now - self._kind_t,
                     clock=self.clock, now=now,
-                    outlet_lo=min(ovals) if o_known else None, outlet_hi=max(ovals) if o_known else None)
+                    outlet_lo=min(ovals) if o_known else None, outlet_hi=max(ovals) if o_known else None,
+                    since=since)
         qmn = self._qmin_now(step)
         d = decide(step, qmn, live, ts)
         if test_hz > 0:
