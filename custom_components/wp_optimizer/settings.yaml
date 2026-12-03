@@ -104,6 +104,7 @@ house:
   off_drop_min_blocks: 3         # off blocks needed in the 5-minute data to fit it (else the value in use stays). An off
                                  # block: off for at least Min off time after on for at least Min on time. All 5-minute
                                  # data in the fit window is used (Home Assistant keeps it for purge_keep_days)
+  off_drop_min_k: 0.05           # K: a smaller fitted drop is set to 0 (a house without one: the plan skips the state)
   off_drop_horizon_h: 3          # h: each block is followed this long from its start, past the restart
   off_drop_live_min: 15          # min: live, the heat counts as stopped after this long (a defrost does not count)
   mass_tau_h: 12.0              # h: time constant of the building mass (Cm / Hm); 10-16 h tested equal, 8 and 20 worse

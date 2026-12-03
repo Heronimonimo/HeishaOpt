@@ -466,7 +466,7 @@ def fit_off_drop(rows5: list[dict], p: Params, min_off_min: float = 15, min_on_m
     out["rmse_before"] = round(math.sqrt(sum(e * e for e, _ in pts) / len(pts)), 3)
     out["rmse_after"] = round(math.sqrt(sum((e - a * g) ** 2 for e, g in pts) / len(pts)), 3)
     if blocks >= _HO["off_drop_min_blocks"]:
-        out["off_drop"] = round(a, 3)
+        out["off_drop"] = round(a, 3) if a >= _HO["off_drop_min_k"] else 0.0   # too small to plan with
     return out
 
 

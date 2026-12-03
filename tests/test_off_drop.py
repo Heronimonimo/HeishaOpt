@@ -39,6 +39,16 @@ print("fit_off_drop:", od)
 assert od["blocks"] >= 10 and od["off_drop"] is not None and abs(od["off_drop"] - 0.25) < 0.08, od
 assert od["rmse_after"] < od["rmse_before"]
 assert F.fit_off_drop(rows[:400], p0)["off_drop"] is None        # too few blocks: the value in use stays
+# a house without the drop (radiators only): the fit gives 0, and the plan skips the state
+rows0, t, tm = [], 21.0, 21.0
+for k in range(8 * 288):
+    out = 5 + 3 * math.sin(k / 288 * 2 * math.pi)
+    q = 0.0 if (k % 144) >= 120 else 3.4
+    rows0.append({"ts": 1_700_000_000 + k * 300, "room": round(t + rnd.gauss(0, 0.03), 2), "out": out, "wind": 10.0,
+                  "irr": 0.0, "q": q, "boiler": None})
+    t = M.room_step(p0, t, q, out, 10.0, 0.0, 1 / 12, None, tm)
+    tm = M.mass_step(tm, t, 1 / 12)
+assert F.fit_off_drop(rows0, p0)["off_drop"] == 0.0
 
 # the plan: with the drop the room reading of an off step is lower, and a long off block before an expensive
 # period is less attractive
