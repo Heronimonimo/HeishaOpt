@@ -126,8 +126,8 @@ def _clamp(v: float, s: TargetSettings) -> int:
 
 
 HOLD_KEEP = _T["hold_keep"]        # K: the current target is kept as the hold up to this far below the outlet
-WARMUP_GAP_K = _T["warmup_gap_k"]  # after a start, while the outlet is more than this below the planned flow ...
-WARMUP_MAX_MIN = _T["warmup_max_min"]  # ... (at most this long) the target is the planned flow: the loop warms up
+WARMUP_MIN_TARGET = _T["warmup_min_target"]  # °C: after a start the target is at least this ...
+WARMUP_MAX_MIN = _T["warmup_max_min"]        # ... for this long (minutes): a cold loop warms up first
 
 
 def _hold(outlet: float, s: TargetSettings, current: float | None = None) -> int:
@@ -156,6 +156,17 @@ def _proj(live: Live) -> float:
 
 
 def decide(step: dict | None, qmin_now: float, live: Live, s: TargetSettings) -> Decision:
+    d = _decide(step, qmin_now, live, s)
+    if (live.running and live.since is not None and live.since < WARMUP_MAX_MIN and d.value is not None
+            and d.kind not in ("off", "none") and d.value < WARMUP_MIN_TARGET):
+        # a cold loop (the heat pump and its pump were stopped): a target below the outlet during the start
+        # ramp stopped the compressor (3 Dec: outlet 23-25 °C, aimed 21 °C, stopped after a minute, three times)
+        return Decision(_clamp(WARMUP_MIN_TARGET, s), f"warm-up after a start: at least {WARMUP_MIN_TARGET:g} °C "
+                                                      f"({d.reason}: {d.value})", "warmup")
+    return d
+
+
+def _decide(step: dict | None, qmin_now: float, live: Live, s: TargetSettings) -> Decision:
     if step is None:
         return Decision(None, "no plan", "none")
     if live.defrost:
@@ -167,10 +178,6 @@ def decide(step: dict | None, qmin_now: float, live: Live, s: TargetSettings) ->
         return Decision(_clamp(s.t_low, s), "planned off", "off")
     if not live.running:
         return Decision(_clamp(live.outlet + s.start_boost, s), "start: outlet + boost", "start")
-    if flow is not None and live.since is not None and live.since < WARMUP_MAX_MIN and live.outlet < flow - WARMUP_GAP_K:
-        # a cold loop (the heat pump and its pump were stopped): a target below the outlet during the start
-        # ramp stops the compressor (seen 3 Dec: outlet 23-25 °C, aimed 21 °C, stopped after a minute, three times)
-        return Decision(_clamp(max(flow, live.outlet + 1.0), s), f"warming up to the planned flow {round(flow, 1)}", "warmup")
     hold = _hold(live.outlet, s, live.current)
     above = False
     if live.freq is not None and live.min_freq is not None:

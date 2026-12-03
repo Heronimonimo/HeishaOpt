@@ -202,14 +202,14 @@ r = m.done[-1]
 assert (r["dir"], r["levels"], r["overshoot"]) == ("down", [3.0, 2.0], 0.5), r   # one move through its waits
 print("move log tests ok")
 
-# warm-up after a start: a cold loop (outlet well below the planned flow) gets the planned flow as target, not a hold
-# below the outlet (that stopped the compressor in its start ramp, 3 Dec)
+# warm-up after a start: at least 25 °C for 15 minutes (a hold below a cold outlet stopped the compressor, 3 Dec)
 _l = T.Live(outlet=23.5, running=True, freq=26.0, min_freq=19.0, defrost=False, since=1.0)
 _d = T.decide({"q_set": 2.9, "flow": 31.0, "mode": "low"}, 2.9, _l, T.TargetSettings())
-assert _d.kind == "warmup" and _d.value == 31, _d
-_l = T.Live(outlet=30.0, running=True, freq=26.0, min_freq=19.0, defrost=False, since=6.0)          # warm: as before
+assert _d.kind == "warmup" and _d.value == 25, _d
+_l = T.Live(outlet=30.0, running=True, freq=26.0, min_freq=19.0, defrost=False, since=1.0)          # warm: as before
 assert T.decide({"q_set": 2.9, "flow": 31.0, "mode": "low"}, 2.9, _l, T.TargetSettings()).kind != "warmup"
 _l = T.Live(outlet=23.5, running=True, freq=26.0, min_freq=19.0, defrost=False, since=20.0)         # at most 15 minutes
 assert T.decide({"q_set": 2.9, "flow": 31.0, "mode": "low"}, 2.9, _l, T.TargetSettings()).kind != "warmup"
+assert T.decide({"q_set": 0.0, "flow": None}, 2.9, T.Live(outlet=23.5, running=True, freq=26.0, min_freq=19.0, defrost=False,
+                                                         since=1.0), T.TargetSettings()).kind == "off"   # planned off stays off
 print("warm-up ok")
-
