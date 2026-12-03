@@ -128,7 +128,11 @@ class FittingMixin:
         if not self.fit or not self.fit.ok:
             return False
         # the bias is kept: a fit averages a year of heating days, so it does not take over what the bias
-        # learned in the last days (replayed: keeping it cut the 6 h room forecast error 0.138 → 0.123 K)
+        # learned in the last days (replayed: keeping it cut the 6 h room forecast error 0.138 → 0.123 K).
+        # Except when the internal gains come from the last week of 5-minute data (fit_dynamics): they already
+        # hold the recent level, and keeping the bias would count it twice
+        if (self.fit.dynamics or {}).get("used"):
+            self.observer.reset()
         for k in FITTED_KEYS:
             if k not in self.fit.params:
                 continue

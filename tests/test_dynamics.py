@@ -32,4 +32,11 @@ dy2 = F.fit_dynamics(rows, true)
 assert dy2 is not None and not dy2["used"], dy2
 # too few rows: None
 assert F.fit_dynamics(rows[:500], hourly) is None
+# applying: the live bias is kept after a 60-day fit, but starts again from 0 when the 5-minute values are used
+hass, c = T.setup(T.fc)
+c.observer.bias_kw = -0.3
+c.fit = F.FitResult(ok=True, params={"heat_loss": 0.22})
+assert c.apply_fit() and c.observer.bias_kw == -0.3
+c.fit = F.FitResult(ok=True, params={"thermal_mass": 30.0, "mass_coupling": 4.0, "internal_gain": 0.6}, dynamics={"used": True})
+assert c.apply_fit() and c.observer.bias_kw == 0.0 and c.settings["p_thermal_mass"] == 30.0
 print("dynamics tests ok")

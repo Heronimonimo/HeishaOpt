@@ -51,6 +51,7 @@ fit:
   # days of 5-minute data by simulating 12 h ahead from many starts. Tested on 26 Nov-3 Dec: room error 24 h ahead
   # 0.48 → 0.09 K (test days); the hourly fit had the air coupled too loosely to the mass (2.4 against 4.7-8.4 kW/K)
   dynamics:
+    days: 7                      # d of 5-minute statistics: exactly a week (every weekday and the weekend once)
     min_rows: 1150               # 5-minute rows needed (4 days)
     warm_h: 12                   # h: the building-mass temperature (room smoothed 12 h) settles before the first start
     horizon_h: 12                # h simulated from each start ...

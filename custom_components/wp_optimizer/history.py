@@ -14,7 +14,8 @@ from .power import unit_kind
 from .const import (SRC_BOILER_HEAT, SRC_DHW, SRC_ELEC, SRC_FREQ, SRC_HEAT, SRC_INLET, SRC_IRR, SRC_OUTDOOR,
                     SRC_HEATER_H, SRC_OUT_HP, SRC_OUTLET, SRC_ROOM, SRC_WIND, SRC_HUMIDITY)
 
-FIVE_MIN_DAYS = CFG["statistics"]["five_min_days"]   # 5-minute statistics fetched (the recorder keeps ~10 days)
+FIVE_MIN_DAYS = CFG["statistics"]["five_min_days"]
+DYN_DAYS = CFG["fit"]["dynamics"]["days"]            # 5-minute statistics for the indoor dynamics (fit_dynamics)   # 5-minute statistics fetched (the recorder keeps ~10 days)
 HEATER_MIN_H = CFG["statistics"]["heater_min_h"]     # heater hours rose by more than this: the backup heater ran
 POWER_SOURCES = {SRC_HEAT, SRC_ELEC, SRC_DHW}
 ROW_KEYS = {SRC_ROOM: "room", SRC_OUTDOOR: "out", SRC_WIND: "wind", SRC_IRR: "irr",
@@ -81,12 +82,12 @@ async def fetch_rows(hass: HomeAssistant, sources: dict, days: int) -> tuple[lis
 
 
 async def fetch_rows_5min_house(hass: HomeAssistant, sources: dict) -> list[dict]:
-    """5-minute rows (short-term statistics, ~10 days) for the indoor dynamics: room, outdoor, wind, sun, heat
+    """5-minute rows (short-term statistics, the last DYN_DAYS) for the indoor dynamics: room, outdoor, wind, sun, heat
     (the source given as SRC_HEAT: the integration's net heat), the planned boiler heat."""
     end = dt_util.utcnow()
     end = end.replace(minute=end.minute - end.minute % 5, second=0, microsecond=0)
     rows, _ = await _fetch(hass, sources, {SRC_ROOM, SRC_OUTDOOR, SRC_WIND, SRC_IRR, SRC_HEAT, SRC_BOILER_HEAT},
-                           end - timedelta(days=FIVE_MIN_DAYS), end, "5minute")
+                           end - timedelta(days=DYN_DAYS), end, "5minute")
     for r in rows:
         for k in ("room", "out", "wind", "irr", "q", "boiler"):
             r.setdefault(k, None)
