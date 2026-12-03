@@ -6,6 +6,8 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+## [0.25.0] - 2026-12-03
+
 ### Changed
 
 - **One COP table for the J monobloc series and a low-output gain on heat output.** The WH-MDC05/07/09 J3E5 are one machine with a different maximum frequency, so their three tables are combined into one COP curve over the heat output per outdoor and water temperature (above about 5 kW the 07/09 points: about −3 % per kW in mild weather, flat in the cold). Below the smallest point the fitted gain is now 1 + a·(1 − q / q_ref) on the planned output instead of a bonus on (45 − Hz)/45, fitted with each hour's output from its measured frequency. One model for owners of all three variants; the variant only sets the maximum output. On the developer's data the gain (0.14) gives the same slope below 5 kW as the tables above it. After updating, run *Fit now* and apply it: the gain is fitted anew (its meaning changed).
