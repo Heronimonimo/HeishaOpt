@@ -27,7 +27,6 @@ CAP_FETCH_DAYS = _FIT["capacity_fetch_days"]  # hourly statistics for the freque
 MASS_INIT_H = CFG["house"]["mass_init_h"]   # a building-mass temperature older than this is taken again from the statistics
 RAMP_TRIM = (_LIVE["ramp_trim_heat"], _LIVE["ramp_trim_elec"])  # trailing ramp steps this close to steady are dropped
 STORE_SAVE_FIT_S = CFG["timing"]["store_save_fit_s"]  # store write delay after Apply fit
-OFF_DROP_DAYS = CFG["house"]["off_drop_days"]       # d of 5-minute statistics for the drop after the heat stops
 
 
 class FittingMixin:
@@ -72,13 +71,22 @@ class FittingMixin:
             if fit.ok:
                 # the drop after the heat stops, from the last week of 5-minute data (the fitted house model)
                 p_fit = Params(**{**self.params().as_dict(), **fit.params})
-                src5 = {**src, SRC_HEAT: "sensor.wpo_net_heat_power"} if choice in ("auto", "net") else dict(src)
-                rows5h = await fetch_rows_5min_house(self.hass, src5, OFF_DROP_DAYS)
-                od = await self.hass.async_add_executor_job(fit_off_drop, rows5h, p_fit)
+                # all 5-minute statistics in the fit window: net heat where recorded, before that HeishaMon × ratio
+                if choice == "net":
+                    rows5h = await fetch_rows_5min_house(self.hass, {**src, SRC_HEAT: "sensor.wpo_net_heat_power"},
+                                                         int(self.settings["fit_days"]))
+                else:
+                    rows5h = await fetch_rows_5min_house(
+                        self.hass, src, int(self.settings["fit_days"]),
+                        "sensor.wpo_net_heat_power" if choice == "auto" else None,
+                        ratio if choice == "auto" and net_q else 1.0)
+                od = await self.hass.async_add_executor_job(fit_off_drop, rows5h, p_fit, float(self.settings["min_off"]),
+                                                            float(self.settings["min_on"]))
                 fit.off_drop = od
                 if od.get("off_drop") is not None:
                     fit.params["off_drop"] = od["off_drop"]
                     fit.message += (f"; drop after the heat stops {od['off_drop']:.2f} K from {od['blocks']} off blocks "
+                                    f"in {od['days']} d of 5-minute data "
                                     f"(error {od.get('rmse_before')} → {od.get('rmse_after')} K)")
                 else:
                     fit.message += f"; drop after the heat stops: {od['blocks']} off blocks, too few (value in use kept)"

@@ -80,16 +80,27 @@ async def fetch_rows(hass: HomeAssistant, sources: dict, days: int) -> tuple[lis
     return rows, missing
 
 
-async def fetch_rows_5min_house(hass: HomeAssistant, sources: dict, days: float) -> list[dict]:
-    """5-minute rows (short-term statistics) for the drop after the heat stops: room, outdoor, wind, sun, heat (the
-    source given as SRC_HEAT: the integration's net heat), the planned boiler heat."""
+async def fetch_rows_5min_house(hass: HomeAssistant, sources: dict, days: float, net_heat: str | None = None,
+                                ratio: float = 1.0) -> list[dict]:
+    """5-minute rows (short-term statistics, all there are in `days`) for the drop after the heat stops: room,
+    outdoor, wind, sun, heat, the planned boiler heat. With net_heat (an entity) its heat is used where it was
+    recorded, the source's heat × ratio before that (as the hourly fit does)."""
     end = dt_util.utcnow()
     end = end.replace(minute=end.minute - end.minute % 5, second=0, microsecond=0)
+    start = end - timedelta(days=days)
     rows, _ = await _fetch(hass, sources, {SRC_ROOM, SRC_OUTDOOR, SRC_WIND, SRC_IRR, SRC_HEAT, SRC_BOILER_HEAT},
-                           end - timedelta(days=days), end, "5minute")
+                           start, end, "5minute")
     for r in rows:
         for k in ("room", "out", "wind", "irr", "q", "boiler"):
             r.setdefault(k, None)
+        if r["q"] is not None and net_heat:
+            r["q"] *= ratio
+    if net_heat:
+        net, _ = await _fetch(hass, {**sources, SRC_HEAT: net_heat}, {SRC_HEAT}, start, end, "5minute")
+        nq = {r["ts"]: r.get("q") for r in net}
+        for r in rows:
+            if nq.get(r["ts"]) is not None:
+                r["q"] = nq[r["ts"]]
     return rows
 
 

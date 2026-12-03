@@ -101,10 +101,10 @@ house:
   off_drop_recover_h: 8.0        # h: ... and with the heat on it recovers with this one. Tested on the off blocks of
                                  # 28 Nov-3 Dec (5-minute data, learned on the first two, tested on the rest): the room
                                  # forecast from the start of an off block 0.16 → 0.04 K after 3 h, 0.23 → 0.04 K after 6 h
-  off_drop_min_blocks: 3         # off blocks needed in the 5-minute data to fit it (else the value in use stays)
-  off_drop_min_off_min: 30       # min: an off block lasts at least this, after at least an hour of heating
-  off_drop_horizon_h: 3          # h: each block is compared over at most this long
-  off_drop_days: 7               # d of 5-minute statistics
+  off_drop_min_blocks: 3         # off blocks needed in the 5-minute data to fit it (else the value in use stays). An off
+                                 # block: off for at least Min off time after on for at least Min on time. All 5-minute
+                                 # data in the fit window is used (Home Assistant keeps it for purge_keep_days)
+  off_drop_horizon_h: 3          # h: each block is followed this long from its start, past the restart
   off_drop_live_min: 15          # min: live, the heat counts as stopped after this long (a defrost does not count)
   mass_tau_h: 12.0              # h: time constant of the building mass (Cm / Hm); 10-16 h tested equal, 8 and 20 worse
   mass_init_h: 6.0               # h: a stored building-mass temperature older than this is taken again from the statistics

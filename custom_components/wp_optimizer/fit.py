@@ -407,13 +407,14 @@ def drop_boiler_hours(rows: list[dict]) -> int:
 _HO = CFG["house"]
 
 
-def fit_off_drop(rows5: list[dict], p: Params) -> dict:
+def fit_off_drop(rows5: list[dict], p: Params, min_off_min: float = 15, min_on_min: float = 15) -> dict:
     """The extra drop of the room reading after the heat stops (Params.off_drop), from 5-minute rows (room, out,
-    wind, irr, q, boiler): at the start of every off block (heat < HEATING_KW for >= off_drop_min_off_min after an
-    hour of heating) the room is simulated with the house model and the measured inputs for the block (at most
-    off_drop_horizon_h); the remaining error is fitted as −A·(1 − exp(−t/τ)) (least squares, closed form).
-    Returns {"blocks", "off_drop" (None with fewer than off_drop_min_blocks), "rmse_before", "rmse_after"}."""
-    from .model import OFF_DROP_TAU_H, mass_step, smooth_irr
+    wind, irr, q, boiler). Every off block (heat < HEATING_KW for at least min_off_min, after at least min_on_min of
+    heating) is followed for off_drop_horizon_h, past the restart: the room is simulated with the house model and
+    the measured inputs, and the remaining error fitted as A × the drop state for A = 1 (model.drop_step: down
+    while off, recovering while on), least squares in closed form. A short gap (a defrost of a few minutes) is not
+    a block. Returns {"blocks", "off_drop" (None with fewer than off_drop_min_blocks), "rmse_before", "rmse_after"}."""
+    from .model import drop_step, mass_step, smooth_irr
     rr = sorted((dict(r) for r in rows5), key=lambda r: r["ts"])
     last: dict = {}
     for r in rr:                                       # short gaps held; boiler steps: heat unknown
@@ -431,32 +432,35 @@ def fit_off_drop(rows5: list[dict], p: Params) -> dict:
         if _ok(r.get("room")):
             tm = mass_step(tm, r["room"], 1 / 12)
     off = lambda r: _ok(r.get("q")) and r["q"] < HEATING_KW
-    n_off, n_on, n_h = int(_HO["off_drop_min_off_min"] / 5), 12, int(_HO["off_drop_horizon_h"] * 12)
+    on = lambda r: _ok(r.get("q")) and r["q"] >= HEATING_KW
+    n_off, n_on, n_h = max(1, round(min_off_min / 5)), max(1, round(min_on_min / 5)), int(_HO["off_drop_horizon_h"] * 12)
+    unit = Params(off_drop=1.0)
     pts, blocks, k = [], 0, max(n_on, int(MASS_WARM_5MIN))
     while k < len(rr) - n_off:
-        if all(off(rr[j]) for j in range(k, k + n_off)) and all(_ok(rr[j].get("q")) and not off(rr[j]) for j in range(k - n_on, k)) \
+        if all(off(rr[j]) for j in range(k, k + n_off)) and all(on(rr[j]) for j in range(k - n_on, k)) \
                 and _ok(rr[k].get("room"), rr[k].get("tm")):
             e = k
             while e < len(rr) and off(rr[e]):
                 e += 1
-            t, tmm, ok = rr[k]["room"], rr[k]["tm"], False
-            for j in range(k, min(e, k + n_h, len(rr) - 1)):
+            t, tmm, g, ok = rr[k]["room"], rr[k]["tm"], 0.0, False
+            for j in range(k, min(k + n_h, len(rr) - 1)):
                 r = rr[j]
-                if not _ok(r.get("out")):
+                if not _ok(r.get("out"), r.get("q")):
                     break
                 t = room_step(p, t, r["q"], r["out"], r.get("wind") or 0.0, r.get("irr") or 0.0, 1 / 12, r.get("sl"), tmm)
                 tmm = mass_step(tmm, t, 1 / 12)
+                g = drop_step(g, off(r), unit, 1 / 12)
                 y = rr[j + 1].get("room")
                 if _ok(y):
-                    g = 1.0 - math.exp(-(j + 1 - k) / 12 / OFF_DROP_TAU_H)
-                    pts.append((t - y, g))
+                    pts.append((t - y, -g))
                     ok = True
             blocks += ok
             k = e
         else:
             k += 1
-    out = {"blocks": blocks, "off_drop": None, "points": len(pts)}
-    if not pts:
+    out = {"blocks": blocks, "off_drop": None, "points": len(pts),
+           "days": round((rr[-1]["ts"] - rr[0]["ts"]) / 86400, 1) if rr else 0}
+    if not pts or not any(g for _, g in pts):
         return out
     a = max(0.0, min(1.0, sum(e * g for e, g in pts) / sum(g * g for _, g in pts)))
     out["rmse_before"] = round(math.sqrt(sum(e * e for e, _ in pts) / len(pts)), 3)
