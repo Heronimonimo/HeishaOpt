@@ -15,7 +15,7 @@ from .capacity import ALT_HOLD_S, alt_need, freq_limit
 from .checkctl import AFTER_S, LATEST_S, LEAD_S
 from .config import CFG
 from .const import (SRC_ALT, SRC_DEFROST, SRC_ELEC, SRC_FREQ, SRC_HEAT, SRC_INLET, SRC_IRR, SRC_OUT_HP, SRC_OUTDOOR, SRC_OUTLET,
-                    SRC_HP_SWITCH, SRC_PIPE, SRC_PUMP, SRC_PUMP_DUTY, SRC_ROOM, SRC_TARGET_SET, SRC_VALVE, SRC_WEATHER,
+                    SRC_BOILER_ACTIVE, SRC_HP_SWITCH, SRC_PIPE, SRC_PUMP, SRC_PUMP_DUTY, SRC_ROOM, SRC_TARGET_SET, SRC_VALVE, SRC_WEATHER,
                     SRC_WIND)
 from .control import ControlSettings, Controller, Now, Want
 from .defrost import OFFSET_MIN_H, net_heat_kw
@@ -44,7 +44,8 @@ COP_MIN_SPAN_S = _LIVE["cop_min_span_s"]    # ... covering this long ...
 COP_MIN_ELEC_KW = _LIVE["cop_min_elec_kw"]  # ... with a mean electricity above this
 COP_MAX = _LIVE["cop_max"]
 WATER_PUMP_MIN = CFG["house"]["water_pump_min_lpm"]   # l/min: the outlet shows the house's water from this flow
-DROP_OFF_KW = CFG["fit"]["heating_kw"]      # heat below this counts as off for the drop after the heat stops ...
+DROP_OFF_KW = CFG["fit"]["heating_kw"]
+BOILER_ACTIVE_MIN = CFG["hybrid"]["active_min"]      # heat below this counts as off for the drop after the heat stops ...
 DROP_OFF_MIN = CFG["house"]["off_drop_live_min"]  # ... once it lasted this long (minutes: a defrost does not count)
 
 
@@ -127,6 +128,9 @@ class LiveMixin:
         all_heat = house_heat                      # into the house from both sources (the boiler's is not
         if bn and bn["on"] and all_heat is not None:   # measured: its planned heat); the heat pump's alone stays
             all_heat += bn["heat_kw"]              # house_heat (heat per Hz)
+        bact = _float(hass, src.get(SRC_BOILER_ACTIVE))
+        if bact is not None and bact > BOILER_ACTIVE_MIN and not (bn and bn["on"]):
+            all_heat = None                        # the boiler heats unplanned (its own thermostat): heat unknown
         self._track_drop(now, all_heat)
         self._track_water(now, all_heat, pump, t_o, dfr or unsafe, _float(hass, src.get(SRC_ROOM)))
         self.observer.sample(now, all_heat, t_out_now)

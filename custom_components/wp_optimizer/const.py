@@ -38,10 +38,11 @@ SRC_PUMP_SPEED = "pump_speed"
 SRC_HP_SWITCH = "heatpump_switch"
 SRC_DHW_INSTALLED = "dhw_installed"
 SRC_BOILER_HEAT = "boiler_heat"     # internal: the integration's own planned boiler heat (hybrid), for the fit
+SRC_BOILER_ACTIVE = "boiler_active"  # optional: the boiler's real activity (flame, modulation, power; > 0: active)
 REQUIRED_SOURCES = [SRC_ROOM, SRC_OUTDOOR, SRC_WEATHER, SRC_PRICE, SRC_HEAT, SRC_ELEC, SRC_OUTLET]
 OPTIONAL_SOURCES = [SRC_WIND, SRC_IRR, SRC_DHW, SRC_MODEL, SRC_FREQ, SRC_DEFROST, SRC_INLET, SRC_PUMP,
                     SRC_VALVE, SRC_HEATER_H, SRC_PIPE, SRC_OUT_HP, SRC_ALT, SRC_TARGET_SET, SRC_HUMIDITY,
-                    SRC_PUMP_DUTY, SRC_PUMP_SPEED, SRC_HP_SWITCH, SRC_DHW_INSTALLED]
+                    SRC_PUMP_DUTY, SRC_PUMP_SPEED, SRC_HP_SWITCH, SRC_DHW_INSTALLED, SRC_BOILER_ACTIVE]
 
 
 @dataclass(frozen=True)

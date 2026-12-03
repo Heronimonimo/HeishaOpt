@@ -30,6 +30,7 @@
           "pump_speed": "Pump speed in rpm (auto: HeishaMon; for the pump calibration)",
           "heatpump_switch": "Heat pump on/off switch (auto: HeishaMon SET1; switched off in planned off steps, mode on)",
           "dhw_installed": "Hot-water tank installed (auto: HeishaMon TOP100; with a tank the heat pump is never switched off)",
+          "boiler_active": "Boiler active (optional, hybrid or any second heat source: flame, modulation or boiler power, or a 0/1 sensor with a state class; hours with it above 0 are left out of the fits, the live bias correction pauses)",
           "alt_sensor": "Alternative outdoor sensor switch (auto: HeishaMon 'use external outdoor sensor'; the plan says when to turn it on)"
         }
       }
@@ -71,6 +72,7 @@
           "pump_speed": "Pump speed in rpm (auto: HeishaMon; for the pump calibration)",
           "heatpump_switch": "Heat pump on/off switch (auto: HeishaMon SET1; switched off in planned off steps, mode on)",
           "dhw_installed": "Hot-water tank installed (auto: HeishaMon TOP100; with a tank the heat pump is never switched off)",
+          "boiler_active": "Boiler active (optional, hybrid or any second heat source: flame, modulation or boiler power, or a 0/1 sensor with a state class; hours with it above 0 are left out of the fits, the live bias correction pauses)",
           "alt_sensor": "Alternative outdoor sensor switch (auto: HeishaMon 'use external outdoor sensor'; the plan says when to turn it on)"
         },
         "description": "Sensors are found automatically from HeishaMon, KNMI and your price integration. Leave a field empty to keep using the automatic choice, or pick another entity.\n\nFound:\n{found}"

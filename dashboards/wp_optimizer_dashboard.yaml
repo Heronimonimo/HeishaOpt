@@ -1,6 +1,6 @@
 # Heat pump optimiser dashboard (sections view). Needs apexcharts-card (HACS → Frontend).
 # Settings → Dashboards → Add dashboard → 'New dashboard from scratch' → ⋮ → Raw configuration editor → paste.
-# Top: what happens now and next, then stacked charts (price, outdoor, sun, wind, heat, electricity, COP, compressor, room) with 6 h of measurements next to the 48 h plan.
+# Top: what happens now and next, then stacked charts (price, outdoor, sun, wind, heat, [heat by source: hybrid only], electricity, COP, compressor, flow temperature, room) with 6 h of measurements next to the 48 h plan.
 # Below: costs & savings, what the heat pump does, settings, fine-tuning, and (at the bottom) what it learned.
 # Replace these house-specific sensors with your own:
 #   sensor.average_indoor_temperature             room temperature (the optimiser's room source)
@@ -565,6 +565,98 @@ views:
                   in_header: false
                   legend_value: false
                 stroke_dash: 4
+          - type: conditional
+            grid_options:
+              columns: full
+            conditions:
+              - condition: state
+                entity: switch.wpo_hybrid
+                state: "on"
+            card:
+              type: vertical-stack
+              cards:
+                - type: custom:apexcharts-card
+                  grid_options:
+                    columns: full
+                  header:
+                    show: true
+                    title: Heat by source, plan (kW)
+                    show_states: false
+                  graph_span: 54h
+                  span:
+                    start: hour
+                    offset: "-6h"
+                  now:
+                    show: true
+                    label: now
+                  apex_config:
+                    chart:
+                      height: 170
+                      events:
+                        mounted: EVAL:function nowLabel(ctx){var g=ctx.el.querySelector('.apexcharts-xaxis-annotations');if(!g)return;var line=g.querySelector('line');var t=g.querySelector('text.apexcharts-xaxis-annotation-label');if(!line||!t)return;var x=parseFloat(line.getAttribute('x1'));t.removeAttribute('transform');t.setAttribute('x',x+6);t.setAttribute('y',-6);t.setAttribute('text-anchor','start');var r=t.previousElementSibling;if(r&&r.tagName.toLowerCase()==='rect'){var b=t.getBBox();r.removeAttribute('transform');r.setAttribute('x',b.x-3);r.setAttribute('y',b.y-1);r.setAttribute('width',b.width+6);r.setAttribute('height',b.height+2);}}
+                        updated: EVAL:function nowLabel(ctx){var g=ctx.el.querySelector('.apexcharts-xaxis-annotations');if(!g)return;var line=g.querySelector('line');var t=g.querySelector('text.apexcharts-xaxis-annotation-label');if(!line||!t)return;var x=parseFloat(line.getAttribute('x1'));t.removeAttribute('transform');t.setAttribute('x',x+6);t.setAttribute('y',-6);t.setAttribute('text-anchor','start');var r=t.previousElementSibling;if(r&&r.tagName.toLowerCase()==='rect'){var b=t.getBBox();r.removeAttribute('transform');r.setAttribute('x',b.x-3);r.setAttribute('y',b.y-1);r.setAttribute('width',b.width+6);r.setAttribute('height',b.height+2);}}
+                    legend:
+                      show: true
+                      position: top
+                      horizontalAlign: left
+                    stroke:
+                      lineCap: round
+                    grid:
+                      strokeDashArray: 0
+                      borderColor: rgba(128,128,128,0.18)
+                      padding:
+                        top: 14
+                    xaxis:
+                      labels:
+                        datetimeFormatter:
+                          hour: HH:mm
+                    tooltip:
+                      x:
+                        format: ddd HH:mm
+                  yaxis:
+                    - min: 0
+                      max: "~8"
+                      decimals: 1
+                      apex_config:
+                        tickAmount: 3
+                  series:
+                    - entity: sensor.wpo_plan_heat
+                      name: Heat pump (plan)
+                      unit: kW
+                      type: area
+                      curve: stepline
+                      color: "#2a78d6"
+                      opacity: 0.25
+                      stroke_width: 2
+                      data_generator: |
+                        return (entity.attributes.plan || []).map(p => [new Date(p.start).getTime(), p.q_set || 0]);
+                      show:
+                        in_header: false
+                        legend_value: false
+                    - entity: sensor.wpo_plan_heat
+                      name: Gas boiler (plan)
+                      unit: kW
+                      type: area
+                      curve: stepline
+                      color: "#d6602a"
+                      opacity: 0.25
+                      stroke_width: 2
+                      data_generator: |
+                        return (entity.attributes.plan || []).map(p => [new Date(p.start).getTime(), p.q_boiler || 0]);
+                      show:
+                        in_header: false
+                        legend_value: false
+                - type: markdown
+                  content: >-
+                    {% set c = state_attr('sensor.wpo_plan_cost', 'gas_m3') %}
+                    **Gas boiler {{ 'recommendation (shadow mode)' if is_state('select.wpo_mode', 'shadow') else 'now' }}:**
+                    {{ states('sensor.wpo_boiler') }}{% if is_state('sensor.wpo_boiler', 'on') %},
+                    water {{ states('sensor.wpo_boiler_water_temperature') }} °C,
+                    {{ states('sensor.wpo_boiler_heat') }} kW{% endif %}
+
+                    **Planned per day:** electricity €{{ state_attr('sensor.wpo_plan_cost', 'electricity_cost') }}
+                    + gas €{{ state_attr('sensor.wpo_plan_cost', 'gas_cost') }}
+                    ({{ c if c is not none else 0 }} m³) = €{{ states('sensor.wpo_plan_cost') }}
           - type: custom:apexcharts-card
             grid_options:
               columns: full
@@ -795,6 +887,100 @@ views:
                 stroke_width: 2
                 stroke_dash: 4
                 extend_to: now
+                show:
+                  in_header: false
+                  legend_value: false
+          - type: custom:apexcharts-card
+            grid_options:
+              columns: full
+            header:
+              show: true
+              title: Flow temperature (°C)
+              show_states: false
+            graph_span: 54h
+            span:
+              start: hour
+              offset: "-6h"
+            now:
+              show: true
+              label: now
+            apex_config:
+              chart:
+                height: 140
+                events:
+                  mounted: EVAL:function nowLabel(ctx){var g=ctx.el.querySelector('.apexcharts-xaxis-annotations');if(!g)return;var line=g.querySelector('line');var t=g.querySelector('text.apexcharts-xaxis-annotation-label');if(!line||!t)return;var x=parseFloat(line.getAttribute('x1'));t.removeAttribute('transform');t.setAttribute('x',x+6);t.setAttribute('y',-6);t.setAttribute('text-anchor','start');var r=t.previousElementSibling;if(r&&r.tagName.toLowerCase()==='rect'){var b=t.getBBox();r.removeAttribute('transform');r.setAttribute('x',b.x-3);r.setAttribute('y',b.y-1);r.setAttribute('width',b.width+6);r.setAttribute('height',b.height+2);}}
+                  updated: EVAL:function nowLabel(ctx){var g=ctx.el.querySelector('.apexcharts-xaxis-annotations');if(!g)return;var line=g.querySelector('line');var t=g.querySelector('text.apexcharts-xaxis-annotation-label');if(!line||!t)return;var x=parseFloat(line.getAttribute('x1'));t.removeAttribute('transform');t.setAttribute('x',x+6);t.setAttribute('y',-6);t.setAttribute('text-anchor','start');var r=t.previousElementSibling;if(r&&r.tagName.toLowerCase()==='rect'){var b=t.getBBox();r.removeAttribute('transform');r.setAttribute('x',b.x-3);r.setAttribute('y',b.y-1);r.setAttribute('width',b.width+6);r.setAttribute('height',b.height+2);}}
+              legend:
+                show: true
+                position: top
+                horizontalAlign: left
+              stroke:
+                lineCap: round
+              grid:
+                strokeDashArray: 0
+                borderColor: rgba(128,128,128,0.18)
+                padding:
+                  top: 14
+              xaxis:
+                labels:
+                  datetimeFormatter:
+                    hour: HH:mm
+              tooltip:
+                x:
+                  format: ddd HH:mm
+            yaxis:
+              - min: "~20"
+                max: "~40"
+                decimals: 0
+                apex_config:
+                  tickAmount: 3
+            series:
+              - entity: sensor.panasonic_heat_pump_main_main_outlet_temp
+                name: Flow (measured)
+                curve: stepline
+                color: "#8d8c86"
+                stroke_width: 2
+                group_by:
+                  func: avg
+                  duration: 15min
+                show:
+                  in_header: false
+                  legend_value: false
+                unit: °C
+                extend_to: now
+              - entity: sensor.panasonic_heat_pump_main_main_inlet_temp
+                name: Return (measured)
+                curve: stepline
+                color: "#c3c2bc"
+                stroke_width: 1
+                group_by:
+                  func: avg
+                  duration: 15min
+                show:
+                  in_header: false
+                  legend_value: false
+                unit: °C
+                extend_to: now
+              - entity: sensor.wpo_plan_heat
+                name: Flow (plan)
+                unit: °C
+                curve: stepline
+                color: "#2a78d6"
+                stroke_width: 2
+                data_generator: |
+                  return (entity.attributes.plan || []).map(p => [new Date(p.start).getTime(), p.flow != null ? p.flow : null]);
+                show:
+                  in_header: false
+                  legend_value: false
+              - entity: sensor.wpo_plan_heat
+                name: Water in the radiators (plan)
+                unit: °C
+                curve: smooth
+                color: "#2a78d6"
+                stroke_width: 1
+                stroke_dash: 4
+                data_generator: |
+                  return (entity.attributes.plan || []).filter(p => p.water != null).map(p => [new Date(p.start).getTime() + 900000, p.water]);
                 show:
                   in_header: false
                   legend_value: false
@@ -1353,6 +1539,38 @@ views:
                 name: Stay off at least
             grid_options:
               columns: full
+          - type: entities
+            title: Second heat source
+            entities:
+              - entity: switch.wpo_hybrid
+                name: "Hybrid: a gas boiler as a second heat source"
+            grid_options:
+              columns: full
+          - type: conditional
+            grid_options:
+              columns: full
+            conditions:
+              - condition: state
+                entity: switch.wpo_hybrid
+                state: "on"
+            card:
+              type: entities
+              title: Gas boiler
+              entities:
+                - entity: switch.wpo_hybrid_parallel
+                  name: Heat pump and boiler may run together
+                - entity: switch.wpo_hybrid_modulating
+                  name: The boiler takes a water temperature
+                - entity: number.wpo_hybrid_gas_price
+                  name: Gas price
+                - entity: number.wpo_hybrid_boiler_eff
+                  name: Boiler efficiency
+                - entity: number.wpo_hybrid_boiler_min_kw
+                  name: Boiler minimum output
+                - entity: number.wpo_hybrid_boiler_max_kw
+                  name: Boiler maximum output
+                - entity: number.wpo_hybrid_boiler_flow_max
+                  name: Highest boiler water temperature
           - type: entities
             title: Start, minimum load and water temperature mode
             entities:

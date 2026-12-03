@@ -85,3 +85,19 @@ async def main():
 
 
 asyncio.run(main())
+
+# the source Boiler active: hours with the boiler really on (also unplanned, its own thermostat) leave the fits
+rows = [{"ts": k * 3600, "q": 3.0, "boiler": None, "bact": (1.0 if k in (2, 5) else 0.0)} for k in range(8)]
+assert F.drop_boiler_hours(rows) == 2 and rows[2]["q"] is None and rows[5]["q"] is None and rows[3]["q"] == 3.0
+# a rejected house fit says why: a house kept warm by another source (heat only in a few hours)
+hrs = []
+for k in range(24 * 40):
+    hrs.append({"ts": 1_700_000_000 + k * 3600, "room": 21.0 + 0.05 * ((k * 7) % 5 - 2), "out": 5.0 + 3 * ((k // 24) % 3),
+                "q": 3.0 if k % 10 == 0 else 0.0, "wind": 10.0, "irr": 0.0})
+res = F.FitResult()
+msgs = []
+F._fit_house(hrs, M.Params(), res, msgs)
+print("rejected house fit:", msgs[-1][:300])
+assert any("no physical solution" in m or "too little" in m for m in msgs) and res.house_diag.get("hours_with_heat") is not None
+assert "another heat source" in res.house_diag.get("hint", ""), res.house_diag
+print("boiler active and house diagnostics ok")

@@ -11,7 +11,7 @@ from homeassistant.util import dt as dt_util
 from .config import CFG
 from .power import unit_kind
 
-from .const import (SRC_BOILER_HEAT, SRC_DHW, SRC_ELEC, SRC_FREQ, SRC_HEAT, SRC_INLET, SRC_IRR, SRC_OUTDOOR,
+from .const import (SRC_BOILER_ACTIVE, SRC_BOILER_HEAT, SRC_DHW, SRC_ELEC, SRC_FREQ, SRC_HEAT, SRC_INLET, SRC_IRR, SRC_OUTDOOR,
                     SRC_HEATER_H, SRC_OUT_HP, SRC_OUTLET, SRC_ROOM, SRC_WIND, SRC_HUMIDITY)
 
 FIVE_MIN_DAYS = CFG["statistics"]["five_min_days"]   # 5-minute statistics fetched (the recorder keeps ~10 days)
@@ -19,7 +19,7 @@ HEATER_MIN_H = CFG["statistics"]["heater_min_h"]     # heater hours rose by more
 POWER_SOURCES = {SRC_HEAT, SRC_ELEC, SRC_DHW}
 ROW_KEYS = {SRC_ROOM: "room", SRC_OUTDOOR: "out", SRC_WIND: "wind", SRC_IRR: "irr",
             SRC_HEAT: "q", SRC_ELEC: "pel", SRC_DHW: "dhw", SRC_OUTLET: "flow", SRC_FREQ: "f", SRC_INLET: "inlet", SRC_HEATER_H: "hh",
-            SRC_OUT_HP: "hp_out", SRC_HUMIDITY: "rh", SRC_BOILER_HEAT: "boiler"}
+            SRC_OUT_HP: "hp_out", SRC_HUMIDITY: "rh", SRC_BOILER_HEAT: "boiler", SRC_BOILER_ACTIVE: "bact"}
 
 
 def source_kind(hass: HomeAssistant, entity_id: str) -> tuple[str, float]:
@@ -51,6 +51,8 @@ async def _fetch(hass: HomeAssistant, sources: dict, keys, start, end, period: s
                     d[name] = float(ch) * f / period_h
                 continue
             m = r.get("mean")
+            if key == SRC_BOILER_ACTIVE:                # any activity in the period counts: its maximum
+                m = r.get("max") if r.get("max") is not None else m
             if m is not None:
                 d[name] = float(m) * f
             if key == SRC_HEATER_H:                     # heater hours went up: the backup heater ran
@@ -89,9 +91,9 @@ async def fetch_rows_5min_house(hass: HomeAssistant, sources: dict, days: float,
     end = end.replace(minute=end.minute - end.minute % 5, second=0, microsecond=0)
     start = end - timedelta(days=days)
     rows, _ = await _fetch(hass, sources, {SRC_ROOM, SRC_OUTDOOR, SRC_WIND, SRC_IRR, SRC_HEAT, SRC_BOILER_HEAT,
-                                           SRC_OUTLET, SRC_INLET, SRC_FREQ, SRC_DHW}, start, end, "5minute")
+                                           SRC_OUTLET, SRC_INLET, SRC_FREQ, SRC_DHW, SRC_BOILER_ACTIVE}, start, end, "5minute")
     for r in rows:
-        for k in ("room", "out", "wind", "irr", "q", "boiler", "flow", "inlet", "flow_min", "f", "dhw"):
+        for k in ("room", "out", "wind", "irr", "q", "boiler", "flow", "inlet", "flow_min", "f", "dhw", "bact"):
             r.setdefault(k, None)
         if r["q"] is not None and net_heat:
             r["q"] *= ratio

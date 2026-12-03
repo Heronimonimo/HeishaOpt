@@ -37,6 +37,7 @@ class FitResult:
     local_air: dict = field(default_factory=dict)    # fit_local_air: the air at the unit and the alternative sensor's reading
     off_drop: dict = field(default_factory=dict)     # fit_off_drop: the drop after the heat stops, from 5-minute data
     water: dict = field(default_factory=dict)        # fit_water_mass: the heating water's heat capacity
+    house_diag: dict = field(default_factory=dict)   # a rejected house fit: what it had to work with
     start_profile: list = field(default_factory=list)  # [{"minute", "heat", "elec"}, ...]
     n_starts: int = 0
 
@@ -186,11 +187,14 @@ def _fit_house(rows: list[dict], p: Params, res: FitResult, msgs: list[str], tm:
     mass term (no tm, m ≤ 0) the one-node fit with Q_{k−1}, C = 1/(b0 + b1), Hm = 0."""
     hd = heating_days(rows)
     sun = any(_ok(r.get("irr")) and r["irr"] > 0 for r in rows)   # no irradiance: leave the sun out
+    tried = []                                        # why each form was rejected (for the status)
     for mass in ((True, False) if tm is not None else (False,)):
         X, y = _house_xy(rows, hd, sun, tm if mass else None)
         res.hours_house = len(X)
         sol = _solve_normal(X, y) if len(X) >= HOUSE_MIN_HOURS else None
         if sol is None:
+            if len(X) >= HOUSE_MIN_HOURS:
+                tried.append(f"{'with building mass' if mass else 'one node'}: no unique solution (an input does not vary)")
             continue
         coef, se, r2, _ = sol
         if not sun:                                  # same layout as with the sun columns
@@ -198,6 +202,10 @@ def _fit_house(rows: list[dict], p: Params, res: FitResult, msgs: list[str], tm:
         a1, a2, b0, b1, c, cs, d = coef
         bsum = b0 if mass else b0 + b1
         if bsum <= 0 or a1 <= 0 or (mass and b1 <= 0):
+            bad = ([f"heat → room {bsum:+.4f} K per kWh"] if bsum <= 0 else []) + \
+                  ([f"heat loss {a1:+.4f} K/h per K"] if a1 <= 0 else []) + \
+                  ([f"building-mass coupling {b1:+.4f}"] if mass and b1 <= 0 else [])
+            tried.append(f"{'with building mass' if mass else 'one node'}: {', '.join(bad)} (must be > 0)")
             continue
         C = 1.0 / bsum
         p.thermal_mass, p.heat_loss = C, a1 * C
@@ -220,10 +228,36 @@ def _fit_house(rows: list[dict], p: Params, res: FitResult, msgs: list[str], tm:
         res.house_rmse_24h, res.validation = _validate(rows, p, hd, tm if mass else None)
         return
     X, _ = _house_xy(rows, hd, sun, None)
+    res.house_diag = _house_diag(rows, hd, X, tried)
     if len(X) < HOUSE_MIN_HOURS:
-        msgs.append(f"house: too little data ({len(X)} usable hours, need {HOUSE_MIN_HOURS})")
+        msgs.append(f"house: too little data ({len(X)} usable hours, need {HOUSE_MIN_HOURS}); {res.house_diag['summary']}")
     else:
-        msgs.append("house: no physical solution (heat or loss coefficient ≤ 0); data has too little variation")
+        msgs.append(f"house: no physical solution ({'; '.join(tried)}); {res.house_diag['summary']}"
+                    + (f"; {res.house_diag['hint']}" if res.house_diag.get("hint") else "")
+                    + "; see docs/troubleshooting.md")
+
+
+def _house_diag(rows: list[dict], hd: set[int], X: list, tried: list[str]) -> dict:
+    """What the house fit had to work with after filtering (for a rejected fit): hours, hours with heat, the
+    ranges of room, outdoor and heat, and a hint when another heat source is likely (few heated hours while the
+    room holds: a boiler on its own thermostat, a stove)."""
+    use = [r for r in rows if int(r["ts"]) // 86400 in hd and _ok(r.get("room"), r.get("out"), r.get("q"))]
+    def rng(k):
+        v = [r[k] for r in use]
+        return [round(min(v), 1), round(max(v), 1)] if v else None
+    heated = sum(1 for r in use if r["q"] >= HEATING_KW)
+    out = {"hours": len(X), "heating_days": len(hd), "hours_with_heat": heated, "room": rng("room"),
+           "outdoor": rng("out"), "heat": rng("q"), "rejected": tried}
+    mean_q = sum(r["q"] for r in use) / len(use) if use else 0.0
+    mean_dt = sum(r["room"] - r["out"] for r in use) / len(use) if use else 0.0
+    out["summary"] = (f"{len(X)} hours on {len(hd)} heating days, {heated} of them with heat; room "
+                      f"{out['room'][0]}–{out['room'][1]} °C, outdoor {out['outdoor'][0]}–{out['outdoor'][1]} °C, "
+                      f"heat {out['heat'][0]}–{out['heat'][1]} kW" if use else f"{len(X)} hours")
+    if use and (heated < 0.3 * len(use) or mean_q < 0.05 * max(1.0, mean_dt)):
+        out["hint"] = ("few hours with measured heat while the house stays warm: is another heat source heating it "
+                       "(a boiler on its own thermostat, a stove)? Set its activity as the source *Boiler active* so "
+                       "those hours are left out")
+    return out
 
 
 def _cop_row(r: dict, defrost_hours: set | None) -> bool:
@@ -393,14 +427,23 @@ def fit_cop_table(rows: list[dict], table: dict, defrost_hours: set | None = Non
 
 
 BOILER_ON_KW = CFG["hybrid"]["boiler_on_kw"]
+BOILER_ACTIVE_MIN = CFG["hybrid"]["active_min"]   # the source Boiler active: above this the boiler counts as on
+
+
+def boiler_on(r: dict) -> bool:
+    """The boiler heated in this period: planned (row "boiler", sensor.wpo_boiler_heat) or really active (row
+    "bact", the source Boiler active: its maximum in the period above BOILER_ACTIVE_MIN)."""
+    return ((_ok(r.get("boiler")) and r["boiler"] > BOILER_ON_KW)
+            or (_ok(r.get("bact")) and r["bact"] > BOILER_ACTIVE_MIN))
 
 
 def drop_boiler_hours(rows: list[dict]) -> int:
-    """Hybrid: hours with the boiler's planned heat (row "boiler", from sensor.wpo_boiler_heat) get no heat, so
-    every fit leaves them out (the boiler's heat is not measured). Returns their number."""
+    """Hours with the boiler on (boiler_on: planned, or active by the source Boiler active) get no heat, so every
+    fit leaves them out: the boiler's heat is not measured, and in shadow mode a boiler on its own thermostat heats
+    the house without any of it showing (issue #2: the house fit found no physical solution). Returns their number."""
     n = 0
     for r in rows:
-        if _ok(r.get("boiler")) and r["boiler"] > BOILER_ON_KW:
+        if boiler_on(r):
             r["q"], n = None, n + 1
     return n
 
@@ -424,7 +467,7 @@ def fit_off_drop(rows5: list[dict], p: Params, min_off_min: float = 15, min_on_m
                 last[k] = r[k]
             else:
                 r[k] = last.get(k)
-        if _ok(r.get("boiler")) and r["boiler"] > BOILER_ON_KW:
+        if boiler_on(r):
             r["q"] = None
     tm = sl = None
     for r in rr:

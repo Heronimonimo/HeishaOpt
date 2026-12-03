@@ -49,7 +49,12 @@ example, €2.00/m³ at 95 % is €0.215/kWh.
 | `sensor.wpo_boiler_heat` | kW planned for the boiler now (0 when off) |
 
 `sensor.wpo_plan_cost` also shows the plan's gas use and gas cost per day (`gas_m3`, `gas_cost`,
-`electricity_cost`). The plan steps in `sensor.wpo_plan_heat` carry `q_boiler`, `boiler_flow`, `gas_m3`,
+`electricity_cost`).
+
+**On the example dashboard** these appear only with *Hybrid* switched on: a chart *Heat by source* (heat pump and
+boiler, planned), the boiler's recommendation now (labelled as such in `shadow` mode) with its water temperature,
+the planned cost per day split into electricity and gas (with m³), and the boiler settings. Without hybrid only the
+*Hybrid* switch itself is shown. The plan steps in `sensor.wpo_plan_heat` carry `q_boiler`, `boiler_flow`, `gas_m3`,
 `gas_cost` and `source`.
 
 The heat pump itself is steered as before. In a boiler-only step its planned heat is 0, so it gets the "off"
@@ -84,11 +89,36 @@ actions:
 **An on/off boiler** (a relay or a thermostat input): switch *Hybrid: the boiler takes a water temperature* off,
 set the maximum output to what the boiler gives, and use only `sensor.wpo_boiler` on/off.
 
+## Tell it when the boiler really runs: the source *Boiler active*
+
+In `shadow` mode, or whenever the boiler also runs on its own thermostat, the boiler heats the house without the
+integration knowing. The house model then sees the room stay warm with little measured heat, and the fit can fail
+with *no physical solution* ([issue #2](https://github.com/Heronimonimo/HeishaOpt/issues/2)). Set the optional
+source **Boiler active** (*Settings → Devices & services → Heat pump optimiser → Configure*) to a sensor that shows
+when the boiler heats:
+
+- the OpenTherm gateway's flame or modulation level, or the boiler's power;
+- or a 0/1 template sensor from a binary sensor. It needs a state class, so Home Assistant keeps statistics for it:
+
+```yaml
+template:
+  - sensor:
+      - name: Boiler active
+        unique_id: boiler_active_01
+        state: "{{ 1 if is_state('binary_sensor.otgw_flame', 'on') else 0 }}"
+        state_class: measurement
+```
+
+Every hour (and every 5 minutes for the short-term fits) in which it was above 0 is left out of the fits, and the
+live bias correction and room filter pause while the boiler heats without a plan for it. A new template sensor only
+has history from the day you create it: the fits get better as it builds up.
+
 ## What the models do with the boiler
 
 - **The boiler's heat is not measured.** HeishaMon only measures the heat pump. For the live bias correction and
-  the room filter, the planned boiler heat is added. Hours in which the boiler was planned on are left out of every
-  fit (house, COP, heat per Hz), so the models stay those of the heat pump and the house.
+  the room filter, the planned boiler heat is added. Hours in which the boiler was planned on, or active according
+  to *Boiler active*, are left out of every fit (house, COP, heat per Hz, the heating water, the drop after a stop),
+  so the models stay those of the heat pump and the house.
 - **Hot water by the boiler is out of scope.**
 
 ## How to test

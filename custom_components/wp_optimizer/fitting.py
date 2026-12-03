@@ -11,7 +11,7 @@ from homeassistant.util import dt as dt_util
 
 from .capacity import FREQ_STEPS, capacity_kw, fit_capacity, learn_steps, plan_limit
 from .config import CFG
-from .const import FITTED_KEYS, NUM_BY_KEY, SRC_ALT, SRC_BOILER_HEAT, SRC_FREQ, SRC_HEAT, SRC_MODEL, SRC_OUT_HP
+from .const import FITTED_KEYS, NUM_BY_KEY, SRC_ALT, SRC_BOILER_ACTIVE, SRC_BOILER_HEAT, SRC_FREQ, SRC_HEAT, SRC_MODEL, SRC_OUT_HP
 from .defrost import defrost_hours
 from .fit import FitResult, drop_boiler_hours, fit_all, fit_off_drop, fit_water_mass, heat_scale, scale_heat
 from .history import fetch_rows, fetch_rows_5min, fetch_rows_5min_house
@@ -59,6 +59,8 @@ class FittingMixin:
             n_boiler = drop_boiler_hours(rows)
             if n_boiler:
                 used += f"; {n_boiler} hours with the boiler on left out"
+            if src.get(SRC_BOILER_ACTIVE) and src[SRC_BOILER_ACTIVE] in self.fit_missing:
+                used += f"; Boiler active ({src[SRC_BOILER_ACTIVE]}) has no statistics (it needs a state class)"
             self.mass_from_rows(rows)
             # hours with a defrost (from the long-term statistics): left out of the COP fit and the start-up profile
             dh = defrost_hours(rows)

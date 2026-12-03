@@ -301,6 +301,7 @@ hybrid:
   boiler_levels: 4               # output levels of a modulating boiler between its minimum and maximum
   boiler_on_kw: 0.05             # kW: an hour with more planned boiler heat than this is left out of the fits (the
                                  # boiler's heat is not measured)
+  active_min: 0.0                # the source Boiler active: a period whose maximum is above this counts as boiler on
 
 # ---------------------------------------------------------------- frequency model and estimate (freqctl.py)
 # Model of the heat pump's own controller, identified from 5-second HeishaMon data (7.7 days,

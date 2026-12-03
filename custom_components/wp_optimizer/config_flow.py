@@ -16,7 +16,7 @@ from .discovery import resolve
 ORDER = ["room", "price", "weather", "outdoor", "wind", "irradiance", "heat_power", "elec_power", "dhw_power",
          "outlet", "inlet", "pump_flow", "compressor_freq", "model", "defrost", "three_way_valve", "heater_hours",
          "outdoor_pipe", "outdoor_hp", "alt_sensor", "water_target_set", "pump_duty_set", "pump_speed",
-         "heatpump_switch", "dhw_installed"]
+         "heatpump_switch", "dhw_installed", "boiler_active"]
 
 
 def _schema(cur: dict[str, Any], found: dict[str, str]) -> vol.Schema:
