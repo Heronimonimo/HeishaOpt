@@ -81,6 +81,12 @@ async def main():
         s["ts"] = now - dt + 600 + k * dt          # 10 min left: not yet
     c.fest.reset(21.0, time.time()); c._target_changed_at = 0; c._kind = "fhold"; c.update_target()
     assert "early" not in c.target_reason, c.target_reason
+    # just after a restart the frequency reading is unknown: a restored clock is kept; a stopped compressor forgets it
+    now = time.time(); c.clock.aim = None; c.clock.t0, c.clock.confirmed = now + 30, now - 600
+    hass.states.set("sensor.freq", "unknown"); c.update_target()
+    assert c.clock.known(time.time()), c.target_info["check_clock"]
+    hass.states.set("sensor.freq", 0); c.update_target()
+    assert not c.clock.known(time.time())
     print("frequency control (coordinator) tests ok")
 
 if __name__ == "__main__":

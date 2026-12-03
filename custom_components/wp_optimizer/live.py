@@ -175,7 +175,8 @@ class LiveMixin:
                 self.fest.measure(now, freq)
         else:
             self.fest.reset(None)
-            self.clock.forget()
+            if freq is not None:          # stopped; no reading yet (just after a restart) keeps a restored clock
+                self.clock.forget()
             self.clock.aim = None
         hz1 = self.fest.x if running and self.fest.x is not None else freq
         hz_rate = self.fest.rate if running else None
