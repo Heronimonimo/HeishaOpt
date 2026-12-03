@@ -238,6 +238,7 @@ views:
             series:
               - entity: sensor.buienradar_temperature
                 name: Outdoor (measured)
+                curve: stepline
                 color: "#8d8c86"
                 stroke_width: 2
                 group_by:
@@ -306,6 +307,7 @@ views:
             series:
               - entity: sensor.buienradar_irradiance
                 name: Sun (measured)
+                curve: stepline
                 color: "#8d8c86"
                 stroke_width: 2
                 group_by:
@@ -376,6 +378,7 @@ views:
             series:
               - entity: sensor.buienradar_wind_speed
                 name: Wind (measured)
+                curve: stepline
                 color: "#8d8c86"
                 stroke_width: 2
                 group_by:
@@ -444,6 +447,7 @@ views:
             series:
               - entity: sensor.buienradar_humidity
                 name: Humidity (measured)
+                curve: stepline
                 color: "#8d8c86"
                 stroke_width: 2
                 group_by:
@@ -512,6 +516,7 @@ views:
             series:
               - entity: sensor.wpo_net_heat_power
                 name: Heat (measured)
+                curve: stepline
                 color: "#8d8c86"
                 stroke_width: 2
                 group_by:
@@ -607,6 +612,7 @@ views:
             series:
               - entity: sensor.panasonic_heat_pump_s0_watt_1
                 name: Electricity (measured)
+                curve: stepline
                 color: "#8d8c86"
                 stroke_width: 2
                 group_by:
@@ -759,6 +765,7 @@ views:
                   legend_value: false
               - entity: sensor.panasonic_heat_pump_main_compressor_freq
                 name: Compressor (measured)
+                curve: stepline
                 color: "#8d8c86"
                 stroke_width: 2
                 group_by:
@@ -887,6 +894,7 @@ views:
                 type: line
               - entity: sensor.average_indoor_temperature
                 name: Room (measured)
+                curve: stepline
                 color: "#8d8c86"
                 stroke_width: 2
                 group_by:
