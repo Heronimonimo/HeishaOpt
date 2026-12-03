@@ -260,6 +260,9 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
             self._aim_timer = None
 
     async def _first(self, _now=None) -> None:
+        if self.plan is None:
+            self.plan_message = "start-up: fitting the models (1-3 min), then the first plan"
+            self._notify()
         await self.async_fit(apply=False)
         await self.async_replan()
 

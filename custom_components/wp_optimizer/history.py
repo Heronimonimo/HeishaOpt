@@ -80,6 +80,19 @@ async def fetch_rows(hass: HomeAssistant, sources: dict, days: int) -> tuple[lis
     return rows, missing
 
 
+async def fetch_rows_5min_house(hass: HomeAssistant, sources: dict) -> list[dict]:
+    """5-minute rows (short-term statistics, ~10 days) for the indoor dynamics: room, outdoor, wind, sun, heat
+    (the source given as SRC_HEAT: the integration's net heat), the planned boiler heat."""
+    end = dt_util.utcnow()
+    end = end.replace(minute=end.minute - end.minute % 5, second=0, microsecond=0)
+    rows, _ = await _fetch(hass, sources, {SRC_ROOM, SRC_OUTDOOR, SRC_WIND, SRC_IRR, SRC_HEAT, SRC_BOILER_HEAT},
+                           end - timedelta(days=FIVE_MIN_DAYS), end, "5minute")
+    for r in rows:
+        for k in ("room", "out", "wind", "irr", "q", "boiler"):
+            r.setdefault(k, None)
+    return rows
+
+
 async def fetch_rows_5min(hass: HomeAssistant, sources: dict) -> list[dict]:
     """5-minute rows (short-term statistics, kept ~10 days) for the start-up profile."""
     if not sources.get(SRC_FREQ):

@@ -54,7 +54,8 @@ class PlanningMixin:
         src, hass = self.sources, self.hass
         wait = ROOM_SETTLE_S - (_time.time() - self._started)
         if self.plan is None and wait > 0:             # after a restart the room average can read low for a while
-            self.plan_message = f"start-up: waiting {wait / 60:.0f} min for the room temperature to settle"
+            self.plan_message = (f"start-up: the room temperature settles ({max(1, round(wait / 60))} min), then the "
+                                 f"models are fitted and the first plan follows")
             if not self._replan_timer:
                 self._replan_timer = async_call_later(hass, wait + 2, self._delayed_replan)
             return

@@ -143,7 +143,7 @@ def _fit_attrs(c) -> dict:
             "hours_house": f.hours_house, "hours_cop": f.hours_cop, "observed_heat_kw": f.observed_q,
             "validation": [{"start": _iso(ts), "measured": m, "model": s} for ts, m, s in f.validation],
             "cop_points": [{"t_out": t, "measured": m, "model": s} for t, m, s in f.cop_points],
-            "cop_table_fit": f.cop_table,
+            "cop_table_fit": f.cop_table, "indoor_dynamics_5min": f.dynamics, "local_air": f.local_air,
             "min_compressor_freq": _r(f.min_freq, 1), "qmin_hours": f.qmin_hours,
             "capacity_fit": {k: v for k, v in (f.capacity or {}).items() if k != "points"},
             "qmin_points": [{"t_out": t, "flow": fl, "q": q} for t, fl, q in f.qmin_points],
