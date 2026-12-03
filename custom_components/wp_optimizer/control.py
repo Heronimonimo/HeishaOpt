@@ -9,6 +9,7 @@ returns the commands to send. Safety:
   * alternative outdoor sensor: at most one change per `alt_min_dwell_s`
   * defrost: only when the advice says "now", not while defrosting, at most one per `defrost_gap_s`
   * pump duty: a running adjustment at most once per `pump_min_s`; off ↔ running (urgent) at once
+  * heat pump on/off (stop in off steps): at most one change per `hp_min_dwell_s`
   * a change by someone else (a value we did not send, after `echo_s`) pauses that item for
     `override_pause_s` (live only: in a dry run another controller, e.g. Node-RED, is still at work)
 """
@@ -34,6 +35,7 @@ class ControlSettings:
     echo_s: float = _C["echo_s"]   # HeishaMon reports a sent value back within this time
     fallback_target: float | None = float(setting_default("fallback_target"))
     pump_min_s: float = CFG["pump"]["min_change_s"]
+    hp_min_dwell_s: float = _C["hp_min_dwell_s"]
     items: tuple = ("target", "alt", "defrost")
 
 
@@ -44,6 +46,7 @@ class Want:
     defrost_now: bool = False
     pump: int | None = None        # max pump duty; None: leave it
     pump_urgent: bool = False      # off ↔ running, or back to the user's duty: no waiting
+    hp_on: bool | None = None      # heat pump switched on (True) / off (False); None: leave it
 
 
 @dataclass
@@ -52,6 +55,7 @@ class Now:
     alt: bool | None = None
     defrosting: bool = False
     pump: float | None = None
+    hp_on: bool | None = None
 
 
 @dataclass
@@ -131,6 +135,16 @@ class Controller:
                 if not echo_pending and (want.pump_urgent or last is None or now - last[0] >= cs.pump_min_s):
                     out.append(("pump", want.pump))
                     self._note(now, "pump", "set", want.pump, dry)
+        # ---- heat pump on/off
+        if "hp" in cs.items and want.hp_on is not None and cur.hp_on is not None:
+            if not dry:
+                self._override(now, "hp", cur.hp_on, cs, dry)
+            if not self.is_paused(now, "hp") and want.hp_on != cur.hp_on:
+                last = self.sent.get("hp")
+                echo_pending = last is not None and last[1] == want.hp_on and now - last[0] < cs.echo_s
+                if not echo_pending and (last is None or now - last[0] >= cs.hp_min_dwell_s):
+                    out.append(("hp", want.hp_on))
+                    self._note(now, "hp", "switch on" if want.hp_on else "switch off (planned off)", want.hp_on, dry)
         for item, value in out:
             self.sent[item] = (now, value)
         return out

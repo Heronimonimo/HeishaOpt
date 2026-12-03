@@ -77,7 +77,7 @@ pump curve was measured with the compressor off; the pipes and water are the sam
      pump reading goes missing, or the mode leaves `on`.
    - Your duty is stored first, so a restart of Home Assistant in between sets it back too.
    - The result is in `sensor.wpo_pump`: the fitted curve, the measured points and the calibration status.
-3. **Switch on *Steer the pump duty*.** In mode `on` it then sets:
+3. ***Steer the pump duty*** (on by default; it does nothing before a calibration). In mode `on` it sets:
    - planned off and the compressor off: the lowest duty, but not below *Pump: minimum flow while running*
      (default 10 l/min, in case the heat pump starts by itself);
    - heating planned: the best duty for the planned heat, not below that minimum flow and not above the highest
@@ -101,5 +101,23 @@ usual load.
   simple trade-off above.
 - Some radiators and fancoils need a minimum flow to deliver their heat. Set *Pump: minimum flow while running*
   accordingly.
-- The installer may have chosen the duty for a reason, such as noise or a buffer vessel. *Steer the pump duty* is
-  off by default.
+- The installer may have chosen the duty for a reason, such as noise or a buffer vessel. Switch *Steer the pump
+  duty* off if so.
+
+## Stopping the pump in off steps
+
+With the compressor stopped, the Panasonic keeps its pump running as long as it is switched on. That costs the
+pump's 10–22 W, and the circulating water loses heat in the outdoor unit and the outside pipes. Measured here, that
+loss was 0–40 W at 25 °C water and 8 °C outside, at the limit of what the sensors resolve, and it grows in the cold.
+*Stop the heat pump and its pump in planned off steps* (on by default) does what the developer's earlier Node-RED
+flow did:
+- In a planned off step, once the compressor has stopped, it switches the heat pump off (HeishaMon SET1).
+- It switches the heat pump on again 3 minutes before the next heating step, or earlier when anything needs it: no
+  valid plan, a defrost, test mode, a pump calibration, or the switch turned off.
+- It only switches on what it switched off itself. If you switch the heat pump on or off by hand, that is respected
+  and this item pauses for 2 hours.
+- It never stops a heat pump with a hot-water tank (HeishaMon TOP100), because switched off it would not heat the
+  tank.
+
+The plan then prices off steps at the idle unit's 7 W instead of 28 W. The Panasonic's own frost protection works
+while it is switched off.

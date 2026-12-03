@@ -15,7 +15,8 @@ from .discovery import resolve
 
 ORDER = ["room", "price", "weather", "outdoor", "wind", "irradiance", "heat_power", "elec_power", "dhw_power",
          "outlet", "inlet", "pump_flow", "compressor_freq", "model", "defrost", "three_way_valve", "heater_hours",
-         "outdoor_pipe", "outdoor_hp", "alt_sensor", "water_target_set", "pump_duty_set", "pump_speed"]
+         "outdoor_pipe", "outdoor_hp", "alt_sensor", "water_target_set", "pump_duty_set", "pump_speed",
+         "heatpump_switch", "dhw_installed"]
 
 
 def _schema(cur: dict[str, Any], found: dict[str, str]) -> vol.Schema:
@@ -26,6 +27,10 @@ def _schema(cur: dict[str, Any], found: dict[str, str]) -> vol.Schema:
             domain = "weather"
         elif key == "defrost":
             domain = ["switch", "sensor", "binary_sensor"]
+        elif key == "heatpump_switch":
+            domain = ["switch"]
+        elif key == "dhw_installed":
+            domain = ["binary_sensor", "sensor"]
         elif key == "alt_sensor":
             domain = ["switch", "binary_sensor", "input_boolean"]
         elif key in ("water_target_set", "pump_duty_set"):

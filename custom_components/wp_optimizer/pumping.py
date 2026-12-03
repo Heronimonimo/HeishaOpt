@@ -9,6 +9,14 @@ begins, or the mode leaves on. The user's duty is stored first, so a restart in 
 Steering: the user's own duty is kept as the base. Planned off (compressor off): the floor duty. Running or
 about to run: the best duty for the planned heat (pumpctl.best_duty). Hot water, defrost, test mode, or no curve:
 the base. Switched off: back to the base once.
+
+Stop in off steps (switch "Stop the heat pump and its pump in planned off steps", the user's Node-RED rule): the
+Panasonic keeps its pump running while it is switched on, also with the compressor stopped, and that water
+loses some heat in the outdoor unit and the outside pipes (0-40 W measured at 25 °C water, 8 °C outside) besides
+the pump's own 10-22 W. In a planned off step, once the compressor has stopped, the heat pump is switched off
+(HeishaMon SET1); HP_ON_LEAD_S before the next heating step, or when anything else needs it (no plan, a defrost,
+test mode, a pump calibration, the switch turned off), it is switched on again. Only what it switched off itself
+is switched on again, and never with a hot-water tank (HeishaMon TOP100): switched off, it would not heat the tank.
 """
 from __future__ import annotations
 
@@ -16,7 +24,8 @@ import logging
 
 from homeassistant.util import dt as dt_util
 
-from .const import SRC_ELEC, SRC_PUMP, SRC_PUMP_DUTY, SRC_PUMP_SPEED
+from .config import CFG
+from .const import SRC_DHW_INSTALLED, SRC_ELEC, SRC_HP_SWITCH, SRC_PUMP, SRC_PUMP_DUTY, SRC_PUMP_SPEED
 from .hp_tables_data import TABLES
 from .model import table_cop
 from .pumpctl import CAL_MARGIN_S, DUTY_BAND, Calibration, PumpCurve, best_duty
@@ -24,6 +33,7 @@ from .util import _float
 
 _LOGGER = logging.getLogger(__name__.rpartition(".")[0] + ".coordinator")
 PLAN_LOOK_S = 300.0       # the plan is looked at every 5 minutes ahead to see that it stays off
+HP_ON_LEAD_S = CFG["control"]["hp_on_lead_s"]   # a stopped heat pump is switched on this long before heating
 
 
 class PumpMixin:
@@ -38,11 +48,14 @@ class PumpMixin:
         self.pump_want: tuple | None = None          # (duty, urgent, reason) for the controller
         self._pump_state = "base"
         self.pump_cal_points: list = []
+        self.hp_off_by_us = False                    # the heat pump was switched off by the stop in off steps
+        self.hp_want: bool | None = None
+        self.hp_reason: str | None = None
 
     # ---- storage
     def _pump_stored(self) -> dict:
         return {"curve": self.pump_curve.to_dict() if self.pump_curve else None, "base": self.pump_base,
-                "state": self._pump_state,
+                "state": self._pump_state, "hp_off_by_us": self.hp_off_by_us,
                 "restore": self.pump_cal.base if self.pump_cal is not None and not self.pump_cal.done else None}
 
     def _pump_load(self, d: dict | None) -> None:
@@ -51,6 +64,7 @@ class PumpMixin:
         self.pump_base = d.get("base")
         self._pump_restore = d.get("restore")
         self._pump_state = d.get("state") if d.get("state") in ("base", "off", "run") else "base"
+        self.hp_off_by_us = bool(d.get("hp_off_by_us"))
 
     # ---- the button
     def request_pump_calibration(self) -> None:
@@ -73,13 +87,41 @@ class PumpMixin:
             return 64.0, 254.0
 
     def _plan_off_for(self, now: float, secs: float) -> bool:
-        t = now
-        while t <= now + secs:
+        """The plan has no heat from now until now + secs."""
+        ts = [now + k * PLAN_LOOK_S for k in range(int(secs // PLAN_LOOK_S) + 1)] + [now + secs]
+        for t in ts:
             st = self.step_at(t)
             if st is None or (st.get("q_set") or 0) > 0 or st.get("mode") not in (None, "off"):
                 return False
-            t += PLAN_LOOK_S
         return True
+
+    def tank_installed(self) -> bool:
+        st = self.hass.states.get(self.sources.get(SRC_DHW_INSTALLED) or "")
+        return st is not None and str(st.state).lower() in ("on", "true", "1", "yes", "installed")
+
+    def hp_stop_active(self) -> bool:
+        """The stop in off steps applies (for the plan's off-step electricity too)."""
+        return bool(self.settings.get("control_hp_off") and self.sources.get(SRC_HP_SWITCH) and not self.tank_installed())
+
+    def _hp_update(self, now: float, running: bool, unsafe: bool, step: dict | None, test: bool) -> None:
+        """hp_want: False to switch the heat pump off (planned off), True to switch on what we switched off."""
+        self.hp_want, self.hp_reason = None, None
+        st = self.hass.states.get(self.sources.get(SRC_HP_SWITCH) or "")
+        cur = None if st is None or str(st.state) not in ("on", "off") else st.state == "on"
+        if cur is None:
+            return
+        if cur and self.hp_off_by_us and (self.controller.sent.get("hp", (0, None))[1] is not False
+                                          or self.controller.is_paused(now, "hp")):
+            self.hp_off_by_us = False                 # on again (by us, or by hand: then that item pauses)
+        why = ("the stop is switched off or a hot-water tank is installed" if not self.hp_stop_active()
+               else "no plan" if step is None else "test mode" if test else "defrost" if unsafe
+               else "hot water" if self.dhw_now else "pump calibration" if self.pump_cal is not None or self.pump_cal_asked
+               else f"heating within {HP_ON_LEAD_S / 60:.0f} min" if not self._plan_off_for(now, HP_ON_LEAD_S)
+               else "compressor still running" if running else None)
+        if why is None:
+            self.hp_want, self.hp_reason = False, "planned off: heat pump and pump stopped"
+        elif self.hp_off_by_us:
+            self.hp_want, self.hp_reason = True, f"on again: {why}"
 
     def _send_duty(self, value: int, why: str) -> None:
         eid = self.sources.get(SRC_PUMP_DUTY)
@@ -212,6 +254,8 @@ class PumpMixin:
                "flow_now": _float(self.hass, self.sources.get(SRC_PUMP)),
                "speed_now": _float(self.hass, self.sources.get(SRC_PUMP_SPEED)),
                "calibration": self.pump_cal.progress(now) if self.pump_cal is not None else self.pump_cal_msg,
+               "stop_in_off_steps": self.hp_stop_active(), "stopped_by_us": self.hp_off_by_us,
+               "stop_reason": self.hp_reason,
                "curve": c.summary() if c else None,
                "calibrated": dt_util.as_local(dt_util.utc_from_timestamp(c.ts)).isoformat() if c and c.ts else None,
                "points": [[p[0], round(p[1]), round(p[2], 2), None if p[3] is None else round(p[3], 1)] for p in c.points] if c else None}

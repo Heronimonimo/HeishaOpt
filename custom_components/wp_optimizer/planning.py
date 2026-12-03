@@ -17,7 +17,7 @@ from .const import PERIODS, SRC_ALT, SRC_FREQ, SRC_HEAT, SRC_PRICE, SRC_ROOM
 from .hp_tables_data import TABLES
 from .inputs import build_steps, fill_irr_slow, parse_prices
 from .model import mass_step, qmin_at, smooth_irr
-from .optimizer import Settings, optimise, saving_per_k_day
+from .optimizer import OFF_KW, OFF_KW_STOPPED, Settings, optimise, saving_per_k_day
 from .target import TargetSettings, planned_target
 from .util import _float, _running
 
@@ -181,7 +181,8 @@ class PlanningMixin:
                         capacity_learned=self._cap_in_use,
                         alt_above_kw=s["alt_above_kw"] if self._cap_in_use and self.sources.get(SRC_ALT) else None,
                         cop_from_table=s["cop_source"] == "table",
-                        ramp=self.build_ramp(step), lowload=bool(s["lowload"]), minload_margin=s["minload_margin"])
+                        ramp=self.build_ramp(step), lowload=bool(s["lowload"]), minload_margin=s["minload_margin"],
+                        off_kw=OFF_KW_STOPPED if s["mode"] == "on" and self.hp_stop_active() else OFF_KW)
 
     def target_settings(self) -> TargetSettings:
         s = self.settings

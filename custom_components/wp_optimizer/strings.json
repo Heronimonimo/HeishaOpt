@@ -28,6 +28,8 @@
           "water_target_set": "Water target the heat pump is given (auto: HeishaMon Z1 heat request temperature; written in mode on)",
           "pump_duty_set": "Max pump duty (auto: HeishaMon SET15; written when steering the pump duty or calibrating the pump)",
           "pump_speed": "Pump speed in rpm (auto: HeishaMon; for the pump calibration)",
+          "heatpump_switch": "Heat pump on/off switch (auto: HeishaMon SET1; switched off in planned off steps, mode on)",
+          "dhw_installed": "Hot-water tank installed (auto: HeishaMon TOP100; with a tank the heat pump is never switched off)",
           "alt_sensor": "Alternative outdoor sensor switch (auto: HeishaMon 'use external outdoor sensor'; the plan says when to turn it on)"
         }
       }
@@ -67,6 +69,8 @@
           "water_target_set": "Water target the heat pump is given (auto: HeishaMon Z1 heat request temperature; written in mode on)",
           "pump_duty_set": "Max pump duty (auto: HeishaMon SET15; written when steering the pump duty or calibrating the pump)",
           "pump_speed": "Pump speed in rpm (auto: HeishaMon; for the pump calibration)",
+          "heatpump_switch": "Heat pump on/off switch (auto: HeishaMon SET1; switched off in planned off steps, mode on)",
+          "dhw_installed": "Hot-water tank installed (auto: HeishaMon TOP100; with a tank the heat pump is never switched off)",
           "alt_sensor": "Alternative outdoor sensor switch (auto: HeishaMon 'use external outdoor sensor'; the plan says when to turn it on)"
         },
         "description": "Sensors are found automatically from HeishaMon, KNMI and your price integration. Leave a field empty to keep using the automatic choice, or pick another entity.\n\nFound:\n{found}"

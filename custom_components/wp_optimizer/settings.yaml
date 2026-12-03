@@ -86,6 +86,7 @@ heat_pump:
   cop_wind_ref_kmh: 15.0         # km/h: the sun / wind COP factor (model.env_factor) is 1 at this wind and no sun
   off_kw: 0.028                  # kW the heat pump draws in heating mode with the compressor off (water pump running;
                                  # measured 28 W, 7 W with the pump off too): priced in the plan's off steps
+  off_kw_stopped: 0.007          # kW with the heat pump switched off in off steps (pump stopped too; measured 7 W)
 
 # ---------------------------------------------------------------- house model (model.py)
 house:
@@ -168,6 +169,8 @@ control:
   alt_min_dwell_s: 900.0         # s: at most one change of the alternative outdoor sensor per this
   defrost_gap_s: 2700.0          # s: at most one forced defrost per this
   override_pause_s: 7200.0       # s: a change by someone else pauses that item this long
+  hp_on_lead_s: 180.0            # s: a stopped heat pump is switched on this long before the next heating step
+  hp_min_dwell_s: 60.0           # s: at most one on/off change of the heat pump per this long
   echo_s: 300.0                  # s: HeishaMon reports a sent value back within this time
 
 # ---------------------------------------------------------------- water target (target.py)
@@ -959,9 +962,13 @@ settings_switches:
     name: "Steer defrosts: the manual's deice rule at the real outdoor temperature (mode on)"
     default: true
     icon: "mdi:snowflake-melt"
+  control_hp_off:
+    name: "Stop the heat pump and its pump in planned off steps (mode on; not with a hot-water tank)"
+    default: true
+    icon: "mdi:power-sleep"
   control_pump:
     name: "Steer the pump duty (mode on; needs a pump calibration)"
-    default: false
+    default: true
     icon: "mdi:pump"
     no_replan: true
   test_mode:

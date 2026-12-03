@@ -29,6 +29,7 @@ GRID_ABOVE = _P["grid_above_k"]      # ... this far above the highest maximum ..
 GRID_START = _P["grid_start_k"]      # ... and at least this far around the start temperature
 BASELINE_BACKOFF = _P["baseline_backoff_kw"]  # kW: the thermostat comparison backs off in these steps
 OFF_KW = CFG["heat_pump"]["off_kw"]  # kW drawn in heating mode with the compressor off (water pump)
+OFF_KW_STOPPED = CFG["heat_pump"]["off_kw_stopped"]  # kW with the heat pump switched off in off steps (pump stopped)
 
 
 def _calm(steps: list, qs: list[float]) -> list[float]:
@@ -67,6 +68,7 @@ class Settings:
     ramp: list | None = None         # [(heat fraction, electricity fraction)] per step after a start
     lowload: bool = bool(setting_default("lowload"))  # low-load mode: Q_min at minimum frequency (soft-start target)
     minload_margin: float = float(setting_default("minload_margin"))  # kW above Q_min still counted as minimum load (block averages land there)
+    off_kw: float = OFF_KW           # kW in an off step: the water pump running, or the unit idle when it is switched off
 
 
 @dataclass
@@ -173,9 +175,9 @@ def _heat(p: Params, s: Settings, q: float, t: float, t_out: float, rh: float | 
           irr: float | None = None, wind: float | None = None):
     """(flow, cop, p_el) for heat q at room t, or None if the emitters cannot deliver it. The table
     COP is read at the wet-bulb effective outdoor temperature (model.t_eff); capacity at the real one.
-    Off: the water pump's OFF_KW."""
+    Off: s.off_kw (the water pump running, or the unit idle when the heat pump is switched off)."""
     if q <= 0:
-        return t, 0.0, OFF_KW
+        return t, 0.0, s.off_kw
     f = flow_for(p, q, t)
     if f > s.flow_max + 1e-9:
         return None
