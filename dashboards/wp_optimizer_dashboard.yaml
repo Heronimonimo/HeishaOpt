@@ -4,7 +4,7 @@
 # browser remembers what you opened) with 6 h of measurements next to the 48 h plan: weather (outdoor, sun, wind,
 # humidity), price and cost (with costs & savings), heat pump (heat, [heat by source: hybrid only], electricity, COP, compressor, flow
 # temperature, pump flow, and what it does now).
-# Below, each as a fold-out: settings (a fold-out per group), advanced (what it learned, model checks).
+# Then, in the same column: settings (a fold-out per group), advanced (what it learned, model checks).
 # Replace these house-specific sensors with your own:
 #   sensor.average_indoor_temperature             room temperature (the optimiser's room source)
 #   sensor.panasonic_heat_pump_s0_watt_1          heat pump electricity (W), e.g. a HeishaMon S0 meter
@@ -2273,8 +2273,6 @@ views:
               - type: markdown
                 text_only: true
                 content: "Grey: measured. Blue: the plan. Shaded: when it ran (grey) and when the plan runs it (blue); orange: at minimum load (the lowest compressor frequency)."
-      - type: grid
-        cards:
           - type: custom:expander-card
             title: "Settings"
             expanded: false
@@ -2534,9 +2532,6 @@ views:
                         name: Plan again now
                     grid_options:
                       columns: full
-      - type: grid
-        column_span: 2
-        cards:
           - type: custom:expander-card
             title: "Advanced"
             expanded: false
