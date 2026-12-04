@@ -983,7 +983,8 @@ views:
                 stroke_width: 1
                 stroke_dash: 4
                 data_generator: |
-                  return (entity.attributes.plan || []).filter(p => p.water != null).map(p => [new Date(p.start).getTime() + 900000, p.water]);
+                  const pl = entity.attributes.plan || []; const dt = pl.length > 1 ? new Date(pl[1].start) - new Date(pl[0].start) : 900000;  // a state at the step's end
+                  return pl.filter(p => p.water != null).map(p => [new Date(p.start).getTime() + dt, p.water]);
                 show:
                   in_header: false
                   legend_value: false
@@ -1039,7 +1040,8 @@ views:
                 color: "#d64545"
                 stroke_width: 1.5
                 data_generator: |
-                  return (entity.attributes.plan || []).filter(p => p.hmax != null).map(p => [new Date(p.start).getTime(), p.hmax]);
+                  const pl = entity.attributes.plan || []; const dt = pl.length > 1 ? new Date(pl[1].start) - new Date(pl[0].start) : 900000;  // a state at the step's end
+                  return pl.filter(p => p.hmax != null).map(p => [new Date(p.start).getTime() + dt, p.hmax]);
                 show:
                   in_header: false
                   legend_value: false
@@ -1051,7 +1053,8 @@ views:
                 color: "#d64545"
                 stroke_width: 1.5
                 data_generator: |
-                  return (entity.attributes.plan || []).filter(p => p.hmin != null).map(p => [new Date(p.start).getTime(), p.hmin]);
+                  const pl = entity.attributes.plan || []; const dt = pl.length > 1 ? new Date(pl[1].start) - new Date(pl[0].start) : 900000;  // a state at the step's end
+                  return pl.filter(p => p.hmin != null).map(p => [new Date(p.start).getTime() + dt, p.hmin]);
                 show:
                   in_header: false
                   legend_value: false
@@ -1063,7 +1066,8 @@ views:
                 color: "#1baf7a"
                 stroke_width: 0
                 data_generator: |
-                  return (entity.attributes.plan || []).filter(p => p.tmax != null).map(p => [new Date(p.start).getTime(), p.tmax]);
+                  const pl = entity.attributes.plan || []; const dt = pl.length > 1 ? new Date(pl[1].start) - new Date(pl[0].start) : 900000;  // a state at the step's end
+                  return pl.filter(p => p.tmax != null).map(p => [new Date(p.start).getTime() + dt, p.tmax]);
                 show:
                   in_header: false
                   legend_value: false
@@ -1075,7 +1079,8 @@ views:
                 color: "#1baf7a"
                 stroke_width: 0
                 data_generator: |
-                  return (entity.attributes.plan || []).filter(p => p.tmin != null).map(p => [new Date(p.start).getTime(), p.tmin]);
+                  const pl = entity.attributes.plan || []; const dt = pl.length > 1 ? new Date(pl[1].start) - new Date(pl[0].start) : 900000;  // a state at the step's end
+                  return pl.filter(p => p.tmin != null).map(p => [new Date(p.start).getTime() + dt, p.tmin]);
                 show:
                   in_header: false
                   legend_value: false
@@ -1100,7 +1105,8 @@ views:
                 color: "#2a78d6"
                 stroke_width: 2.5
                 data_generator: |
-                  return (entity.attributes.plan || []).filter(p => p.t_room != null).map(p => [new Date(p.start).getTime(), p.t_room]);
+                  const pl = entity.attributes.plan || []; const dt = pl.length > 1 ? new Date(pl[1].start) - new Date(pl[0].start) : 900000;  // a state at the step's end
+                  return pl.filter(p => p.t_room != null).map(p => [new Date(p.start).getTime() + dt, p.t_room]);
                 show:
                   in_header: false
                   legend_value: false
