@@ -41,32 +41,117 @@ views:
                 show_state: true
                 show_icon: true
           - type: markdown
-            content: |
-              {% macro hm(ts) %}{% set d = as_timestamp(ts) | timestamp_custom('%Y-%m-%d') %}{{ as_timestamp(ts) | timestamp_custom('%H:%M') }}{% if d == (now() + timedelta(days=1)).strftime('%Y-%m-%d') %} tomorrow{% elif d != now().strftime('%Y-%m-%d') %} {{ as_timestamp(ts) | timestamp_custom('%A') }}{% endif %}{% endmacro %}
-              {% macro fc(p) %}{% if p.price_est %}, forecast{% endif %}{% endmacro %}
-              {% set plan = state_attr('sensor.wpo_plan_heat', 'plan') or [] %}
-              {% if plan | count == 0 %}
-              **No plan yet.** {{ states('sensor.wpo_plan_status') }}
-              {% else %}
-              {% set t_now = now().timestamp() %}
-              {% set ns = namespace(cur=plan[0], nxt=none, lo=none, hi=none) %}
-              {% for p in plan %}{% if as_timestamp(p.start) <= t_now %}{% set ns.cur = p %}{% endif %}{% endfor %}
-              {% for p in plan %}{% if as_timestamp(p.start) > as_timestamp(ns.cur.start) %}
-              {% if ns.nxt is none and (((p.q_set or 0) > 0) != ((ns.cur.q_set or 0) > 0) or ((p.q_set or 0) - (ns.cur.q_set or 0)) | abs >= 0.5) %}{% set ns.nxt = p %}{% endif %}
-              {% if ns.lo is none or p.price < ns.lo.price %}{% set ns.lo = p %}{% endif %}
-              {% if ns.hi is none or p.price > ns.hi.price %}{% set ns.hi = p %}{% endif %}
-              {% endif %}{% endfor %}
-              {% set c = ns.cur %}
-              {% if (c.q_set or 0) > 0 %}🔥 **Now:** heating at **{{ c.q_set }} kW**{% if c.mode == 'low' %} (lowest output, quiet and efficient){% endif %}, water at about {{ c.water_target }} °C, electricity {{ (c.price * 100) | round(1) }} ct/kWh.
-              {% else %}💤 **Now:** not heating; the house coasts on its stored warmth. Electricity {{ (c.price * 100) | round(1) }} ct/kWh.
-              {% endif %}
-              {% if ns.nxt %}{% set n = ns.nxt %}⏭️ **Next change at {{ hm(n.start) }}:** {% if (n.q_set or 0) == 0 %}heating stops{% elif (c.q_set or 0) == 0 %}heating starts at {{ n.q_set }} kW{% elif n.q_set > c.q_set %}heating goes up to {{ n.q_set }} kW{% else %}heating goes down to {{ n.q_set }} kW{% endif %} (electricity then {{ (n.price * 100) | round(1) }} ct/kWh{{ fc(n) }}).
-              {% else %}⏭️ No change planned in the next {{ ((as_timestamp(plan[-1].start) - t_now) / 3600) | round(0) | int }} h.
-              {% endif %}
-              {% endif %}
             text_only: true
+            content: |
+              {% set hz = states('sensor.panasonic_heat_pump_main_compressor_freq') | float(0) %}
+              {% set q = states('sensor.wpo_net_heat_power') | float(none) %}
+              {% set fl = states('sensor.panasonic_heat_pump_main_main_outlet_temp') | float(none) %}
+              {% set plan = state_attr('sensor.wpo_plan_heat', 'plan') or [] %}
+              ### {% if hz > 0 %}🔥 {{ hz | round(0) | int }} Hz{% if q is not none %} · {{ q | round(1) }} kW{% endif %}{% else %}💤 Off{% endif %}{% if fl is not none %} · 💧 {{ fl | round(1) }} °C{% endif %}{% if plan %} · ⚡ {{ (plan[0].price * 100) | round(0) | int }} ct{% endif %}
+              {% if plan | count == 0 %}⏳ {{ states('sensor.wpo_plan_status') }}{% else %}
+              {%- macro kind(p) %}{% if (p.q_set or 0) <= 0 %}off{% elif p.mode == 'low' %}low{% else %}high{% endif %}{% endmacro %}
+              {%- macro hm(ts) %}{{ as_timestamp(ts) | timestamp_custom('%H:%M') }}{% if (as_timestamp(ts) | timestamp_custom('%d')) != now().strftime('%d') %}+1{% endif %}{% endmacro %}
+              {%- set ns = namespace(segs=[], k=none, hi=0) %}
+              {%- for p in plan %}{% set k = kind(p) %}{% if k != ns.k %}{% if ns.segs | count >= 4 %}{% break %}{% endif %}{% set ns.segs = ns.segs + [[k, p.start, p.q_set or 0]] %}{% set ns.k = k %}{% elif k == 'high' and (p.q_set or 0) > ns.segs[-1][2] %}{% set ns.segs = ns.segs[:-1] + [[k, ns.segs[-1][1], p.q_set]] %}{% endif %}{% endfor %}
+              {%- set lab = {'off': '💤 off', 'low': '🟠 minimum', 'high': '🔵 up to '} %}
+              📋 {% for s in ns.segs %}{% if not loop.first %} → **{{ hm(s[1]) }}** {% endif %}{{ lab[s[0]] }}{% if s[0] == 'high' %}{{ s[2] | round(1) }} kW{% endif %}{% endfor %}
+              {% endif %}
             grid_options:
               columns: full
+          - type: custom:apexcharts-card
+            grid_options:
+              columns: full
+            header:
+              show: false
+            graph_span: 24h
+            span:
+              start: hour
+            now:
+              show: true
+              label: now
+            apex_config:
+              responsive:
+                - breakpoint: 700
+                  options:
+                    chart:
+                      height: 130
+              chart:
+                height: 100
+                sparkline:
+                  enabled: false
+                events:
+                  mounted: EVAL:function nowLabel(ctx){var g=ctx.el.querySelector('.apexcharts-xaxis-annotations');if(!g)return;var line=g.querySelector('line');var t=g.querySelector('text.apexcharts-xaxis-annotation-label');if(!line||!t)return;var x=parseFloat(line.getAttribute('x1'));t.removeAttribute('transform');t.setAttribute('x',x+6);t.setAttribute('y',-6);t.setAttribute('text-anchor','start');var r=t.previousElementSibling;if(r&&r.tagName.toLowerCase()==='rect'){var b=t.getBBox();r.removeAttribute('transform');r.setAttribute('x',b.x-3);r.setAttribute('y',b.y-1);r.setAttribute('width',b.width+6);r.setAttribute('height',b.height+2);}}
+                  updated: EVAL:function nowLabel(ctx){var g=ctx.el.querySelector('.apexcharts-xaxis-annotations');if(!g)return;var line=g.querySelector('line');var t=g.querySelector('text.apexcharts-xaxis-annotation-label');if(!line||!t)return;var x=parseFloat(line.getAttribute('x1'));t.removeAttribute('transform');t.setAttribute('x',x+6);t.setAttribute('y',-6);t.setAttribute('text-anchor','start');var r=t.previousElementSibling;if(r&&r.tagName.toLowerCase()==='rect'){var b=t.getBBox();r.removeAttribute('transform');r.setAttribute('x',b.x-3);r.setAttribute('y',b.y-1);r.setAttribute('width',b.width+6);r.setAttribute('height',b.height+2);}}
+              legend:
+                show: false
+              grid:
+                show: false
+                padding:
+                  top: 14
+                  left: 0
+                  right: 0
+              xaxis:
+                labels:
+                  datetimeFormatter:
+                    hour: HH:mm
+              tooltip:
+                x:
+                  format: ddd HH:mm
+            yaxis:
+              - id: heat
+                min: 0
+                max: "~6"
+                show: false
+              - id: price
+                show: false
+            series:
+              - entity: sensor.wpo_plan_heat
+                yaxis_id: price
+                name: Price (plan)
+                unit: €/kWh
+                type: area
+                curve: stepline
+                color: "#8d8c86"
+                opacity: 0.18
+                stroke_width: 1
+                float_precision: 2
+                data_generator: |
+                  return (entity.attributes.plan || []).map(p => [new Date(p.start).getTime(), p.price]);
+                show:
+                  in_header: false
+                  legend_value: false
+              - entity: sensor.wpo_plan_heat
+                yaxis_id: heat
+                name: Minimum load (plan)
+                unit: kW
+                type: area
+                curve: stepline
+                color: "#eb6834"
+                opacity: 0.55
+                stroke_width: 0
+                float_precision: 1
+                data_generator: |
+                  const pl = entity.attributes.plan || []; const dt = pl.length > 1 ? new Date(pl[1].start) - new Date(pl[0].start) : 900000;
+                  return pl.map(p => [new Date(p.start).getTime(), p.q_set > 0 && p.mode === 'low' ? p.q_set : 0]).concat(pl.length ? [[new Date(pl[pl.length - 1].start).getTime() + dt, 0]] : []);
+                show:
+                  in_header: false
+                  legend_value: false
+              - entity: sensor.wpo_plan_heat
+                yaxis_id: heat
+                name: Heating (plan)
+                unit: kW
+                type: area
+                curve: stepline
+                color: "#2a78d6"
+                opacity: 0.55
+                stroke_width: 0
+                float_precision: 1
+                data_generator: |
+                  const pl = entity.attributes.plan || []; const dt = pl.length > 1 ? new Date(pl[1].start) - new Date(pl[0].start) : 900000;
+                  return pl.map(p => [new Date(p.start).getTime(), p.q_set > 0 && p.mode !== 'low' ? p.q_set : 0]).concat(pl.length ? [[new Date(pl[pl.length - 1].start).getTime() + dt, 0]] : []);
+                show:
+                  in_header: false
+                  legend_value: false
           - type: heading
             heading: House
             heading_style: title
