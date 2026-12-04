@@ -6,6 +6,12 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+## [0.26.2] - 2026-12-04
+
+### Fixed
+
+- **0.26.1 did not load:** its `manifest.json` was empty (a release-script error), so Home Assistant skipped the integration. Update to 0.26.2 and restart.
+
 ### Added
 
 - **A planned return temperature.** Each plan step has `ret`, the expected return over the step: its mean flow minus the heat pump's heat over the expected pump flow (the duty the pump steering would choose, else your duty on the calibrated curve, else the pump flow measured now). For the dashboard only; the plan doesn't use it.
@@ -315,7 +321,8 @@ First public release.
 
 Versions before 0.16.0 were not published as releases; see the git history.
 
-[Unreleased]: https://github.com/Heronimonimo/HeishaOpt/compare/v0.26.1...dev
+[Unreleased]: https://github.com/Heronimonimo/HeishaOpt/compare/v0.26.2...dev
+[0.26.2]: https://github.com/Heronimonimo/HeishaOpt/compare/v0.26.1...v0.26.2
 [0.26.1]: https://github.com/Heronimonimo/HeishaOpt/compare/v0.26.0...v0.26.1
 [0.26.0]: https://github.com/Heronimonimo/HeishaOpt/compare/v0.25.0...v0.26.0
 [0.25.0]: https://github.com/Heronimonimo/HeishaOpt/compare/v0.24.7...v0.25.0
