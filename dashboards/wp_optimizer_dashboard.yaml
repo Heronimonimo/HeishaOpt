@@ -4,7 +4,7 @@
 # browser remembers what you opened) with 6 h of measurements next to the 48 h plan: weather (outdoor, sun, wind,
 # humidity), price and cost, heat pump (heat, [heat by source: hybrid only], electricity, COP, compressor, flow
 # temperature, pump flow).
-# Below, each as a fold-out: costs & savings, what the heat pump does, settings, fine-tuning, what it learned, model checks.
+# Below, each as a fold-out: costs & savings, what the heat pump does, settings (a fold-out per group), what it learned, model checks.
 # Replace these house-specific sensors with your own:
 #   sensor.average_indoor_temperature             room temperature (the optimiser's room source)
 #   sensor.panasonic_heat_pump_s0_watt_1          heat pump electricity (W), e.g. a HeishaMon S0 meter
@@ -2315,165 +2315,233 @@ views:
                 features:
                   - type: select-options
                 features_position: inline
-              - type: entities
-                title: Comfort
-                entities:
-                  - entity: number.wpo_target_temp
-                    name: Target
-                  - entity: number.wpo_soft_band
-                    name: Free band around the target (±)
-                  - entity: number.wpo_hard_band
-                    name: Hard limits around the target (±)
-                  - entity: number.wpo_night_reduction
-                    name: Night reduction (lower side only)
-                  - entity: number.wpo_night_transition_min
-                    name: Day/night transition (centred)
-                  - entity: time.wpo_day_start
-                    name: Day starts at
-                  - entity: time.wpo_night_start
-                    name: Night starts at
-                grid_options:
-                  columns: full
-              - type: entities
-                title: What it may steer (mode on)
-                entities:
-                  - entity: switch.wpo_control_target
-                    name: Water temperature
-                  - entity: select.wpo_control_by
-                    name: Control by
-                  - entity: switch.wpo_control_defrost
-                    name: Defrosts (deice rule at the real temperature)
-                  - entity: switch.wpo_use_alt
-                    name: Use the alternative outdoor sensor
-                  - entity: switch.wpo_control_alt
-                    name: Switch the alternative outdoor sensor
-                  - entity: switch.wpo_lowload
-                    name: Allow lowest-output running
-                grid_options:
-                  columns: full
-              - type: entities
-                title: Electricity price
-                entities:
-                  - entity: switch.wpo_price_incl
-                    name: Price already includes tax and VAT
-                  - entity: number.wpo_markup
-                    name: Supplier markup
-                  - entity: number.wpo_energy_tax
-                    name: Energy tax
-                  - entity: number.wpo_vat
-                    name: VAT
-                  - entity: switch.wpo_price_forecast
-                    name: Plan past known prices with a forecast (NL)
-                grid_options:
-                  columns: full
-      - type: grid
-        cards:
-          - type: custom:expander-card
-            title: "Fine-tuning"
-            expanded: false
-            storage-id: wpo_fine_tuning
-            padding: "0.2em 0.6em"
-            expanded-gap: "0.6em"
-            title-card-clickable: true
-            title-card:
-              type: heading
-              heading: "Fine-tuning"
-              heading_style: title
-              icon: mdi:tune-variant
-            grid_options:
-              columns: full
-            cards:
+              - type: custom:expander-card
+                title: "Comfort"
+                expanded: false
+                storage-id: wpo_set_comfort
+                padding: "0.2em 0.6em"
+                expanded-gap: "0.6em"
+                title-card-clickable: true
+                title-card:
+                  type: heading
+                  heading: "Comfort"
+                  heading_style: subtitle
+                  icon: mdi:thermometer-lines
+                cards:
+                  - type: entities
+                    entities:
+                      - entity: number.wpo_target_temp
+                        name: Target
+                      - entity: number.wpo_soft_band
+                        name: Free band around the target (±)
+                      - entity: number.wpo_hard_band
+                        name: Hard limits around the target (±)
+                      - entity: number.wpo_night_reduction
+                        name: Night reduction (lower side only)
+                      - entity: number.wpo_night_transition_min
+                        name: Day/night transition (centred)
+                      - entity: time.wpo_day_start
+                        name: Day starts at
+                      - entity: time.wpo_night_start
+                        name: Night starts at
+                    grid_options:
+                      columns: full
+              - type: custom:expander-card
+                title: "What it may steer (mode on)"
+                expanded: false
+                storage-id: wpo_set_what_it_may_steer_mode_on
+                padding: "0.2em 0.6em"
+                expanded-gap: "0.6em"
+                title-card-clickable: true
+                title-card:
+                  type: heading
+                  heading: "What it may steer (mode on)"
+                  heading_style: subtitle
+                  icon: mdi:steering
+                cards:
+                  - type: entities
+                    entities:
+                      - entity: switch.wpo_control_target
+                        name: Water temperature
+                      - entity: select.wpo_control_by
+                        name: Control by
+                      - entity: switch.wpo_control_defrost
+                        name: Defrosts (deice rule at the real temperature)
+                      - entity: switch.wpo_use_alt
+                        name: Use the alternative outdoor sensor
+                      - entity: switch.wpo_control_alt
+                        name: Switch the alternative outdoor sensor
+                      - entity: switch.wpo_lowload
+                        name: Allow lowest-output running
+                    grid_options:
+                      columns: full
+              - type: custom:expander-card
+                title: "Electricity price"
+                expanded: false
+                storage-id: wpo_set_electricity_price
+                padding: "0.2em 0.6em"
+                expanded-gap: "0.6em"
+                title-card-clickable: true
+                title-card:
+                  type: heading
+                  heading: "Electricity price"
+                  heading_style: subtitle
+                  icon: mdi:currency-eur
+                cards:
+                  - type: entities
+                    entities:
+                      - entity: switch.wpo_price_incl
+                        name: Price already includes tax and VAT
+                      - entity: number.wpo_markup
+                        name: Supplier markup
+                      - entity: number.wpo_energy_tax
+                        name: Energy tax
+                      - entity: number.wpo_vat
+                        name: VAT
+                      - entity: switch.wpo_price_forecast
+                        name: Plan past known prices with a forecast (NL)
+                    grid_options:
+                      columns: full
               - type: markdown
+                text_only: true
                 content: "Defaults suit most J-series heat pumps. Change these only if you know why. Frequency control needs no settings here: it learns when the heat pump checks its target from its own steps."
                 grid_options:
                   columns: full
-              - type: entities
-                title: Heat pump
-                entities:
-                  - entity: select.wpo_hp_model
-                    name: Heat pump model
-                  - entity: sensor.wpo_capacity_table
-                    name: Capacity table in use
-                  - entity: number.wpo_flow_min
-                    name: Lowest water temperature (plan)
-                  - entity: number.wpo_flow_max
-                    name: Highest water temperature
-                  - entity: number.wpo_target_low
-                    name: Water target when off
-                  - entity: number.wpo_fallback_target
-                    name: Water target without a plan
-                  - entity: number.wpo_min_on
-                    name: Run at least
-                  - entity: number.wpo_min_off
-                    name: Stay off at least
-                grid_options:
-                  columns: full
-              - type: entities
-                title: Second heat source
-                entities:
-                  - entity: switch.wpo_hybrid
-                    name: "Hybrid: a gas boiler as a second heat source"
-                grid_options:
-                  columns: full
-              - type: conditional
-                grid_options:
-                  columns: full
-                conditions:
-                  - condition: state
-                    entity: switch.wpo_hybrid
-                    state: "on"
-                card:
-                  type: entities
-                  title: Gas boiler
-                  entities:
-                    - entity: switch.wpo_hybrid_parallel
-                      name: Heat pump and boiler may run together
-                    - entity: switch.wpo_hybrid_modulating
-                      name: The boiler takes a water temperature
-                    - entity: number.wpo_hybrid_gas_price
-                      name: Gas price
-                    - entity: number.wpo_hybrid_boiler_eff
-                      name: Boiler efficiency
-                    - entity: number.wpo_hybrid_boiler_min_kw
-                      name: Boiler minimum output
-                    - entity: number.wpo_hybrid_boiler_max_kw
-                      name: Boiler maximum output
-                    - entity: number.wpo_hybrid_boiler_flow_max
-                      name: Highest boiler water temperature
-              - type: entities
-                title: Start, minimum load and water temperature mode
-                entities:
-                  - entity: number.wpo_start_ramp_min
-                    name: Start-up ramp (plan)
-                  - entity: number.wpo_start_boost
-                    name: "Start: above the outlet"
-                  - entity: number.wpo_soft_below
-                    name: "Minimum load: hold below the outlet"
-                  - entity: number.wpo_step_down
-                    name: "Water temperature mode: max step down below the outlet"
-                grid_options:
-                  columns: full
-              - type: entities
-                title: Planning
-                entities:
-                  - entity: number.wpo_below_min_penalty
-                    name: Penalty slope at the hard limits
-                  - entity: number.wpo_room_filter
-                    name: Room filter (share of the reading per 15 min)
-                  - entity: select.wpo_step_min
-                    name: Step size
-                  - entity: number.wpo_horizon_h
-                    name: Plan ahead (max)
-                  - entity: select.wpo_forecast_source
-                    name: Weather forecast from
-                  - entity: select.wpo_heat_source
-                    name: Heat measurement for learning
-                  - entity: sensor.wpo_sources
-                    name: Sources in use
-                  - entity: button.wpo_replan_now
-                    name: Plan again now
-                grid_options:
-                  columns: full
+              - type: custom:expander-card
+                title: "Heat pump"
+                expanded: false
+                storage-id: wpo_set_heat_pump
+                padding: "0.2em 0.6em"
+                expanded-gap: "0.6em"
+                title-card-clickable: true
+                title-card:
+                  type: heading
+                  heading: "Heat pump"
+                  heading_style: subtitle
+                  icon: mdi:heat-pump-outline
+                cards:
+                  - type: entities
+                    entities:
+                      - entity: select.wpo_hp_model
+                        name: Heat pump model
+                      - entity: sensor.wpo_capacity_table
+                        name: Capacity table in use
+                      - entity: number.wpo_flow_min
+                        name: Lowest water temperature (plan)
+                      - entity: number.wpo_flow_max
+                        name: Highest water temperature
+                      - entity: number.wpo_target_low
+                        name: Water target when off
+                      - entity: number.wpo_fallback_target
+                        name: Water target without a plan
+                      - entity: number.wpo_min_on
+                        name: Run at least
+                      - entity: number.wpo_min_off
+                        name: Stay off at least
+                    grid_options:
+                      columns: full
+              - type: custom:expander-card
+                title: "Second heat source"
+                expanded: false
+                storage-id: wpo_set_second_heat_source
+                padding: "0.2em 0.6em"
+                expanded-gap: "0.6em"
+                title-card-clickable: true
+                title-card:
+                  type: heading
+                  heading: "Second heat source"
+                  heading_style: subtitle
+                  icon: mdi:fire-circle
+                cards:
+                  - type: entities
+                    entities:
+                      - entity: switch.wpo_hybrid
+                        name: "Hybrid: a gas boiler as a second heat source"
+                    grid_options:
+                      columns: full
+                  - type: conditional
+                    grid_options:
+                      columns: full
+                    conditions:
+                      - condition: state
+                        entity: switch.wpo_hybrid
+                        state: "on"
+                    card:
+                      type: entities
+                      title: Gas boiler
+                      entities:
+                        - entity: switch.wpo_hybrid_parallel
+                          name: Heat pump and boiler may run together
+                        - entity: switch.wpo_hybrid_modulating
+                          name: The boiler takes a water temperature
+                        - entity: number.wpo_hybrid_gas_price
+                          name: Gas price
+                        - entity: number.wpo_hybrid_boiler_eff
+                          name: Boiler efficiency
+                        - entity: number.wpo_hybrid_boiler_min_kw
+                          name: Boiler minimum output
+                        - entity: number.wpo_hybrid_boiler_max_kw
+                          name: Boiler maximum output
+                        - entity: number.wpo_hybrid_boiler_flow_max
+                          name: Highest boiler water temperature
+              - type: custom:expander-card
+                title: "Start, minimum load and water temperature mode"
+                expanded: false
+                storage-id: wpo_set_start_minimum_load_and_water_temperature_mode
+                padding: "0.2em 0.6em"
+                expanded-gap: "0.6em"
+                title-card-clickable: true
+                title-card:
+                  type: heading
+                  heading: "Start, minimum load and water temperature mode"
+                  heading_style: subtitle
+                  icon: mdi:play-speed
+                cards:
+                  - type: entities
+                    entities:
+                      - entity: number.wpo_start_ramp_min
+                        name: Start-up ramp (plan)
+                      - entity: number.wpo_start_boost
+                        name: "Start: above the outlet"
+                      - entity: number.wpo_soft_below
+                        name: "Minimum load: hold below the outlet"
+                      - entity: number.wpo_step_down
+                        name: "Water temperature mode: max step down below the outlet"
+                    grid_options:
+                      columns: full
+              - type: custom:expander-card
+                title: "Planning"
+                expanded: false
+                storage-id: wpo_set_planning
+                padding: "0.2em 0.6em"
+                expanded-gap: "0.6em"
+                title-card-clickable: true
+                title-card:
+                  type: heading
+                  heading: "Planning"
+                  heading_style: subtitle
+                  icon: mdi:calendar-clock
+                cards:
+                  - type: entities
+                    entities:
+                      - entity: number.wpo_below_min_penalty
+                        name: Penalty slope at the hard limits
+                      - entity: number.wpo_room_filter
+                        name: Room filter (share of the reading per 15 min)
+                      - entity: select.wpo_step_min
+                        name: Step size
+                      - entity: number.wpo_horizon_h
+                        name: Plan ahead (max)
+                      - entity: select.wpo_forecast_source
+                        name: Weather forecast from
+                      - entity: select.wpo_heat_source
+                        name: Heat measurement for learning
+                      - entity: sensor.wpo_sources
+                        name: Sources in use
+                      - entity: button.wpo_replan_now
+                        name: Plan again now
+                    grid_options:
+                      columns: full
       - type: grid
         cards:
           - type: custom:expander-card
