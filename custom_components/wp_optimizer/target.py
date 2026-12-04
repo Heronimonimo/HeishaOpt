@@ -103,6 +103,7 @@ class Live:
     outlet_hi: float | None = None     # 0.25-0.5 K at low load; the heat pump may see any of them at its check)
     since: float | None = None         # minutes since the compressor started (None: not known)
     outlet_rate: float | None = None   # K/min, the outlet's rise over the last minute (None: not known yet)
+    ramp_done: bool = False            # the start ramp has ended (stays so until the next start)
 
 
 @dataclass
@@ -159,10 +160,17 @@ def _proj(live: Live) -> float:
     return live.freq + (live.freq_rate or 0.0) * CMD_DELAY_S / 60.0
 
 
+def ramp_ended(live: Live) -> bool:
+    """The start ramp is over: past its minimum length and the outlet no longer rising fast. The caller latches it
+    (Live.ramp_done): the outlet reads in 0.25-0.5 K steps, and a single step brought the ramp back (4 Dec 09:04-09:06),
+    each time interrupting the push down to minimum load."""
+    return live.since is not None and live.since >= START_RAMP_MIN_MIN and live.outlet_rate is not None \
+        and live.outlet_rate < START_RAMP_RISE
+
+
 def decide(step: dict | None, qmin_now: float, live: Live, s: TargetSettings) -> Decision:
     d = _decide(step, qmin_now, live, s)
-    ramp = live.since is not None and live.since < START_RAMP_MIN and (
-        live.since < START_RAMP_MIN_MIN or live.outlet_rate is None or live.outlet_rate >= START_RAMP_RISE)
+    ramp = live.since is not None and live.since < START_RAMP_MIN and not live.ramp_done and not ramp_ended(live)
     if (live.running and ramp and d.value is not None and d.kind not in ("off", "none") and live.outlet is not None):
         # the heat pump's own start ramp: it ignores a lower target until the ramp ends, but the outlet rises
         # ~4 K a minute, and 5 K above the target it stops (4 Dec 08:00, 08:04: after 55 s). Keep the target at

@@ -88,6 +88,7 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self._started = _time.time()                  # integration start: the room sensor may still be settling
         self._was_running = False
         self._stop_ts: float | None = None            # when the compressor last stopped (min off time)
+        self._ramp_done = False                        # the start ramp of the current run has ended
         self._pulse = Pulse()                        # step-down pulses: at most 2 min, then 1 min at the hold
         self._pulse_timer = None
         self._pulse_at: float | None = None

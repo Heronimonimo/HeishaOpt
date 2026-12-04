@@ -218,6 +218,9 @@ _d = T.decide({"q_set": 2.9, "flow": 30.0, "mode": "low"}, 2.9, _l, T.TargetSett
 assert not _d.reason.startswith("start ramp"), _d
 _l.since = 1.0                                                                            # but at least 1.5 minutes
 assert T.decide({"q_set": 2.9, "flow": 30.0, "mode": "low"}, 2.9, _l, T.TargetSettings()).reason.startswith("start ramp")
+_l = T.Live(outlet=30.75, running=True, freq=31.0, min_freq=19.0, defrost=False, since=4.0, current=29.0, outlet_rate=0.6,
+            ramp_done=True)                                       # ended before: a 0.5 K step does not bring it back
+assert not T.decide({"q_set": 2.9, "flow": 30.0, "mode": "low"}, 2.9, _l, T.TargetSettings()).reason.startswith("start ramp")
 print("warm-up ok")
 # the start ramp (4 Dec 08:00): outlet rising fast, frequency 35 Hz, minimum load: the target follows the outlet's hold
 for _o in (26.25, 28.0, 30.25):

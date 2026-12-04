@@ -23,7 +23,7 @@ from .freqctl import EARLY_MAX_S, MOVE_KINDS, ONSET_VAR, HzCorrection, early_lea
 from .history import source_kind
 from .model import drop_step, heat_at, local_air, water_step
 from .power import EnergyRate
-from .target import DEEP_KINDS, HOLD_KINDS, MIN_AIM_HZ, STEADY_KINDS, Decision, Live, TargetSettings, decide
+from .target import DEEP_KINDS, HOLD_KINDS, MIN_AIM_HZ, STEADY_KINDS, Decision, Live, TargetSettings, decide, ramp_ended
 from .util import RUNNING_HZ, _float, _is_unknown, _running
 
 # the parts of the coordinator log under its name, as before the split into modules
@@ -243,7 +243,11 @@ class LiveMixin:
                     model=self.fmodel, est=self.fest, sent=self.target_now, kind_age=now - self._kind_t,
                     clock=self.clock, now=now,
                     outlet_lo=min(ovals) if o_known else None, outlet_hi=max(ovals) if o_known else None,
-                    since=since, outlet_rate=_rate(self._outlets))
+                    since=since, outlet_rate=_rate(self._outlets), ramp_done=self._ramp_done)
+        if not running:
+            self._ramp_done = False
+        elif not self._ramp_done and ramp_ended(live):
+            self._ramp_done = live.ramp_done = True             # latched until the next start
         qmn = self._qmin_now(step)
         d = decide(step, qmn, live, ts)
         if step is not None and step.get("guard") and not test:
