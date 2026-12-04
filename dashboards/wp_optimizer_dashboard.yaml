@@ -2700,7 +2700,7 @@ views:
                     text_only: true
                     content: |
                       {% set hb = state_attr('sensor.wpo_fit_status', 'heat_balance') %}
-                      {% if hb %}**Over a day at {{ hb.target }} °C:** {% if hb.short_below is not none %}the heat pump falls short below **{{ hb.short_below }} °C** outdoors{% if hb.short_below_range %} ({{ hb.short_below_range[1] }} °C on a windy grey day, {{ hb.short_below_range[0] if hb.short_below_range[0] is not none else 'never' }}{% if hb.short_below_range[0] is not none %} °C{% endif %} on a calm sunny day){% endif %}{% if hb.short_below_alt is not none %}, with the alternative outdoor sensor below **{{ hb.short_below_alt }} °C**{% if hb.short_below_alt_range %} ({{ hb.short_below_alt_range[1] }} … {{ hb.short_below_alt_range[0] if hb.short_below_alt_range[0] is not none else 'never' }}){% endif %}{% endif %}{% else %}the heat pump keeps up at every outdoor temperature down to −30 °C{% endif %} (typical day: no sun, {{ hb.wind_kmh[0] | int }} km/h wind; the band runs from a calm day with {{ hb.sun_wm2 | default(80) | int }} W/m² sun to {{ hb.wind_kmh[1] | int }} km/h wind without sun). {% if hb.radiators_kw is not none and hb.short_below is not none %}The radiators give at most {{ hb.radiators_kw }} kW at {{ hb.flow_max | int }} °C water.{% endif %}{% else %}*No fit yet.*{% endif %}
+                                            {% if hb %}{% set alt = hb.short_below_alt_range is not none %}{% set sb = hb.short_below_alt if alt else hb.short_below %}{% set rg = hb.short_below_alt_range if alt else hb.short_below_range %}**Over a day at {{ hb.target }} °C{% if alt %}, with the alternative outdoor sensor{% endif %}:** {% if sb is not none %}the heat pump falls short below **{{ sb }} °C** outdoors on a typical day{% if rg %} ({{ rg[1] }} °C on a windy grey day, {% if rg[0] is not none %}{{ rg[0] }} °C{% else %}never{% endif %} on a calm sunny day){% endif %}{% if alt and hb.short_below is not none %}; without the alternative sensor below {{ hb.short_below }} °C{% endif %}.{% else %}the heat pump keeps up at every outdoor temperature down to −30 °C.{% endif %} (Typical day: no sun, {{ hb.wind_kmh[0] | int }} km/h wind; the band runs from a calm day with {{ hb.sun_wm2 | default(80) | int }} W/m² sun to {{ hb.wind_kmh[1] | int }} km/h wind without sun.) {% if hb.radiators_kw is not none and sb is not none %}The radiators give at most {{ hb.radiators_kw }} kW at {{ hb.flow_max | int }} °C water.{% endif %}{% else %}*No fit yet.*{% endif %}
                   - type: vertical-stack
                     cards:
                       - type: custom:apexcharts-card
@@ -2809,7 +2809,7 @@ views:
                           - entity: sensor.wpo_fit_status
                             extend_to: false
                             yaxis_id: main
-                            name: "Most without alt. sensor"
+                            name: "Most it can give"
                             unit: kW
                             color: "#2a78d6"
                             stroke_width: 3
@@ -2817,23 +2817,26 @@ views:
                             data_generator: |
                               const hb = entity.attributes.heat_balance; if (!hb) return [];
                               const t0 = start.getTime();
-                              return hb.points.filter(p => p[0] >= -10 && p[3] != null).map(p => [t0 + (p[0] + 10) * 3600000, p[3]]);
+                              const alt = hb.short_below_alt_range != null || hb.points.some(p => p[4] != null); const k = alt ? 4 : 3;
+                              return hb.points.filter(p => p[0] >= -10 && p[k] != null).map(p => [t0 + (p[0] + 10) * 3600000, p[k]]);
                             show:
                               in_header: false
                               legend_value: false
                           - entity: sensor.wpo_fit_status
                             extend_to: false
                             yaxis_id: main
-                            name: "Most with alt. sensor"
+                            name: "Most without the alt. sensor (not in use)"
                             unit: kW
-                            color: "#eb6834"
-                            stroke_width: 2
+                            color: "#8d8c86"
+                            stroke_width: 1
                             float_precision: 1
                             stroke_dash: 4
                             data_generator: |
                               const hb = entity.attributes.heat_balance; if (!hb) return [];
                               const t0 = start.getTime();
-                              return hb.points.filter(p => p[0] >= -10 && p[4] != null).map(p => [t0 + (p[0] + 10) * 3600000, p[4]]);
+                              const alt = hb.short_below_alt_range != null || hb.points.some(p => p[4] != null);
+                              if (!alt) return [];
+                              return hb.points.filter(p => p[0] >= -10 && p[3] != null).map(p => [t0 + (p[0] + 10) * 3600000, p[3]]);
                             show:
                               in_header: false
                               legend_value: false
@@ -2864,7 +2867,7 @@ views:
                             data_generator: |
                               const hb = entity.attributes.heat_balance; if (!hb) return [];
                               const t0 = start.getTime(); const X = (t) => t0 + (t + 10) * 3600000; const c = v => Math.max(-10, Math.min(20, v));
-                              const r = hb.short_below_range; if (!r || r[0] == null) return []; return [[X(-10), 1], [X(c(r[0])), 1]];
+                              const alt = hb.short_below_alt_range != null || hb.points.some(p => p[4] != null); const r = alt ? hb.short_below_alt_range : hb.short_below_range; if (!r || r[0] == null) return []; return [[X(-10), 1], [X(c(r[0])), 1]];
                             show:
                               in_header: false
                               legend_value: false
@@ -2879,7 +2882,7 @@ views:
                             data_generator: |
                               const hb = entity.attributes.heat_balance; if (!hb) return [];
                               const t0 = start.getTime(); const X = (t) => t0 + (t + 10) * 3600000; const c = v => Math.max(-10, Math.min(20, v));
-                              const r = hb.short_below_range; if (!r || r[1] == null) return []; const a = r[0] == null ? -10 : c(r[0]); return [[X(a), 1], [X(c(r[1])), 1]];
+                              const alt = hb.short_below_alt_range != null || hb.points.some(p => p[4] != null); const r = alt ? hb.short_below_alt_range : hb.short_below_range; if (!r || r[1] == null) return []; const a = r[0] == null ? -10 : c(r[0]); return [[X(a), 1], [X(c(r[1])), 1]];
                             show:
                               in_header: false
                               legend_value: false
@@ -2893,36 +2896,7 @@ views:
                             data_generator: |
                               const hb = entity.attributes.heat_balance; if (!hb) return [];
                               const t0 = start.getTime(); const X = (t) => t0 + (t + 10) * 3600000; const c = v => Math.max(-10, Math.min(20, v));
-                              if (hb.short_below == null) return []; const x = X(c(hb.short_below)); return [[x, 0], [x, 1]];
-                            show:
-                              in_header: false
-                              legend_value: false
-                          - entity: sensor.wpo_fit_status
-                            extend_to: false
-                            yaxis_id: mark
-                            name: "Short with alt. sensor, depending on the weather"
-                            color: "#eb6834"
-                            type: area
-                            opacity: 0.07
-                            stroke_width: 0
-                            data_generator: |
-                              const hb = entity.attributes.heat_balance; if (!hb) return [];
-                              const t0 = start.getTime(); const X = (t) => t0 + (t + 10) * 3600000; const c = v => Math.max(-10, Math.min(20, v));
-                              const r = hb.short_below_alt_range; if (!r || r[1] == null) return []; const a = r[0] == null ? -10 : c(r[0]); return [[X(a), 1], [X(c(r[1])), 1]];
-                            show:
-                              in_header: false
-                              legend_value: false
-                          - entity: sensor.wpo_fit_status
-                            extend_to: false
-                            yaxis_id: mark
-                            name: "Short with alt. sensor, typical day"
-                            color: "#eb6834"
-                            stroke_width: 2
-                            stroke_dash: 4
-                            data_generator: |
-                              const hb = entity.attributes.heat_balance; if (!hb) return [];
-                              const t0 = start.getTime(); const X = (t) => t0 + (t + 10) * 3600000; const c = v => Math.max(-10, Math.min(20, v));
-                              if (hb.short_below_alt == null) return []; const x = X(c(hb.short_below_alt)); return [[x, 0], [x, 1]];
+                              const alt = hb.short_below_alt_range != null || hb.points.some(p => p[4] != null); const sb = alt ? hb.short_below_alt : hb.short_below; if (sb == null) return []; const x = X(c(sb)); return [[x, 0], [x, 1]];
                             show:
                               in_header: false
                               legend_value: false
