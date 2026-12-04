@@ -216,12 +216,20 @@ def _fit_house(rows: list[dict], p: Params, res: FitResult, msgs: list[str], tm:
     for mass in ((True, False) if tm is not None else (False,)):
         X, y = _house_xy(rows, hd, sun, tm if mass else None, p)
         res.hours_house = len(X)
-        sol = _solve_normal(X, y) if len(X) >= HOUSE_MIN_HOURS else None
+        # an input with no history (a wind source without statistics: every reading 0) gives an all-zero column
+        # and no unique solution: leave such columns out, their coefficient 0
+        zero = [j for j in range(len(X[0])) if all(row[j] == 0.0 for row in X)] if X else []
+        Xu = [[v for j, v in enumerate(row) if j not in zero] for row in X] if zero else X
+        sol = _solve_normal(Xu, y) if len(X) >= HOUSE_MIN_HOURS else None
         if sol is None:
             if len(X) >= HOUSE_MIN_HOURS:
                 tried.append(f"{'with building mass' if mass else 'one node'}: no unique solution (an input does not vary)")
             continue
         coef, se, r2, _ = sol
+        for j in zero:                               # back to the full layout
+            coef, se = coef[:j] + [0.0] + coef[j:], se[:j] + [0.0] + se[j:]
+        if 1 in zero and not any(m.startswith("house: no wind") for m in msgs):
+            msgs.append("house: no wind readings, the wind term is left out")
         if not sun:                                  # same layout as with the sun columns
             coef, se = coef[:4] + [0.0, 0.0] + coef[4:], se[:4] + [0.0, 0.0] + se[4:]
         prof = coef[7:11] if HOUSE_GAIN_PROFILE else [0.0, 0.0, 0.0, 0.0]
