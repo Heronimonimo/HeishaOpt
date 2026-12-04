@@ -57,7 +57,7 @@ On the cloudy day there is nothing to store, so it heats more evenly. The sunny 
    - **HeishaMon:** heat output, power consumption and DHW output for space heating (W or kW), and the outlet temperature.
    - **Heat pump's own outdoor reading and the alternative outdoor sensor switch** (optional, auto-found in HeishaMon): for the compressor's frequency limit and the advice when to switch to the alternative sensor.
 3. Install **apexcharts-card** (HACS → Frontend).
-4. Create a dashboard and paste `dashboards/wp_optimizer_dashboard.yaml` into its raw configuration editor. Replace the house-specific sensors named at its top with yours.
+4. Create a dashboard and paste `dashboards/wp_optimizer_dashboard.yaml` into its raw configuration editor. Replace the house-specific sensors named at its top with yours. It shows the last 6 hours measured (grey) and the plan for the next 48 (blue): price, cost per hour, weather, heat, electricity, COP, frequency, flow and room temperature, with shaded bands where the heat pump runs.
 
 ## Versions and updates
 Stable versions are released from `main` and are what HACS installs; each release's notes and the full history are in [CHANGELOG.md](CHANGELOG.md). Development happens on `dev`; occasional pre-releases (`vX.Y.Z-beta.N`) are offered by HACS only if you enable beta versions. See [CONTRIBUTING.md](CONTRIBUTING.md) for the branch and release process.

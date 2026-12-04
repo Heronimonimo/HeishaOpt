@@ -6,6 +6,8 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+## [0.26.0] - 2026-12-04
+
 ### Changed
 
 - **The house model: the radiators' heat and a daily profile.** The house fit now gives the room, while heating, the radiators' output from the measured flow (the emitter law) instead of the heat pump's heat, which goes into the water first; this matches the plan's water node. And the internal gains get a daily profile (24 and 12 h harmonics, four new fitted parameters *Model internal gains, daily profile*): here about +0.7 kW around 15:00 and −0.7 kW around 03:00. Walk-forward on five periods (60 heating days, a forecast from every hour of each test day) the room error 3/6/24 h ahead went from 0.114/0.140/0.197 to 0.112/0.130/0.177 K; this season at 24 h from 0.255 to 0.220. Tested and not used: a smoothed outdoor temperature (worse at 24 h), wind² (worse), a fixed running overhead in the electricity (worse).
@@ -297,7 +299,9 @@ First public release.
 
 Versions before 0.16.0 were not published as releases; see the git history.
 
-[Unreleased]: https://github.com/Heronimonimo/HeishaOpt/compare/v0.24.7...dev
+[Unreleased]: https://github.com/Heronimonimo/HeishaOpt/compare/v0.26.0...dev
+[0.26.0]: https://github.com/Heronimonimo/HeishaOpt/compare/v0.25.0...v0.26.0
+[0.25.0]: https://github.com/Heronimonimo/HeishaOpt/compare/v0.24.7...v0.25.0
 [0.24.7]: https://github.com/Heronimonimo/HeishaOpt/compare/v0.24.6...v0.24.7
 [0.24.6]: https://github.com/Heronimonimo/HeishaOpt/compare/v0.24.5...v0.24.6
 [0.24.5]: https://github.com/Heronimonimo/HeishaOpt/compare/v0.24.4...v0.24.5
