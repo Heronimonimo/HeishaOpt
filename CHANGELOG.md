@@ -6,8 +6,13 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Added
+
+- **A planned return temperature.** Each plan step has `ret`, the expected return over the step: its mean flow minus the heat pump's heat over the expected pump flow (the duty the pump steering would choose, else your duty on the calibrated curve, else the pump flow measured now). For the dashboard only; the plan doesn't use it.
+
 ### Changed
 
+- **Dashboard, flow graph: one planned water line and a planned return.** *Flow (plan)* and *Radiator water (plan)* were the same quantity (the model's loop water) at two moments; they are now one line, *Flow (plan)*, the mean over each quarter like the measured 15-minute averages, which goes on through off steps as the water cools. *Return (plan)* is new, next to the measured return.
 - **Dashboard: taller graphs on a phone.** Below 700 px wide every graph is 1.4× as tall (ApexCharts `responsive`), so the narrow charts are easier to read; on a wider screen nothing changes. The flow graph's legend no longer lists the running bands (explained in the note above the graphs) and uses a smaller font on a phone, so it no longer squeezes the graph.
 
 ## [0.26.1] - 2026-12-04

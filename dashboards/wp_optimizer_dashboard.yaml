@@ -1345,21 +1345,25 @@ views:
                 color: "#2a78d6"
                 stroke_width: 2
                 data_generator: |
-                  return (entity.attributes.plan || []).map(p => [new Date(p.start).getTime(), p.flow != null ? p.flow : null]);
+                  // mean over each quarter, at its start (like the measured 15-minute averages); off: the water cooling down
+                  const pl = entity.attributes.plan || [];
+                  return pl.map((p, i) => { const w = (i > 0 && pl[i - 1].water != null ? pl[i - 1].water + p.water : 2 * p.water) / 2;
+                    return [new Date(p.start).getTime(), p.flow != null ? p.flow : w]; });
                 show:
                   in_header: false
                   legend_value: false
               - entity: sensor.wpo_plan_heat
                 yaxis_id: main
-                name: Radiator water (plan)
+                name: Return (plan)
                 unit: °C
-                curve: smooth
-                color: "#2a78d6"
+                curve: stepline
+                color: "#8db4e6"
                 stroke_width: 1
-                stroke_dash: 4
                 data_generator: |
-                  const pl = entity.attributes.plan || []; const dt = pl.length > 1 ? new Date(pl[1].start) - new Date(pl[0].start) : 900000;  // a state at the step's end
-                  return pl.filter(p => p.water != null).map(p => [new Date(p.start).getTime() + dt, p.water]);
+                  // mean over each quarter, at its start (like the measured 15-minute averages); off: the water cooling down
+                  const pl = entity.attributes.plan || [];
+                  return pl.map((p, i) => { const w = (i > 0 && pl[i - 1].water != null ? pl[i - 1].water + p.water : 2 * p.water) / 2;
+                    return [new Date(p.start).getTime(), p.ret != null ? p.ret : (p.flow != null ? null : w)]; });
                 show:
                   in_header: false
                   legend_value: false

@@ -28,7 +28,7 @@ from .config import CFG
 from .const import SRC_DHW_INSTALLED, SRC_ELEC, SRC_HP_SWITCH, SRC_PUMP, SRC_PUMP_DUTY, SRC_PUMP_SPEED
 from .hp_tables_data import TABLES
 from .model import table_cop
-from .pumpctl import CAL_MARGIN_S, DUTY_BAND, Calibration, PumpCurve, best_duty
+from .pumpctl import CAL_MARGIN_S, DUTY_BAND, Calibration, PumpCurve, best_duty, delta_t
 from .util import _float
 
 _LOGGER = logging.getLogger(__name__.rpartition(".")[0] + ".coordinator")
@@ -211,6 +211,28 @@ class PumpMixin:
         urgent = state != self._pump_state
         self._pump_state = state
         self.pump_want = (int(duty), urgent, why)
+
+    def plan_return(self, step: dict) -> float | None:
+        """The expected return temperature over a heating step (display only): its mean flow minus the heat
+        pump's heat over the expected pump flow. That flow: the duty the pump steering would choose for the step,
+        else the user's duty on the calibrated curve, else the pump flow measured now (if the pump runs). None
+        when off or with no flow to go by."""
+        q, flow = step.get("q") or 0.0, step.get("flow")
+        if q <= 0 or flow is None:
+            return None
+        c = self.pump_curve
+        lpm = None
+        if c is not None and self.settings.get("control_pump"):
+            d, _ = best_duty(c, q, self._pump_wk(step), float(self.settings["pump_min_flow"]),
+                             float(self.settings["pump_dt_k"]))
+            lpm = c.flow(d)
+        elif c is not None and self.pump_base is not None:
+            lpm = c.flow(self.pump_base)
+        else:
+            lpm = _float(self.hass, self.sources.get(SRC_PUMP))
+        if not lpm or lpm < 1.0:
+            return None
+        return round(flow - delta_t(q, lpm), 1)
 
     def _pump_wk(self, step: dict) -> float | None:
         """Compressor W per K warmer water for the step (COP table), None without a table."""

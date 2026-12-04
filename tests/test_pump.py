@@ -145,6 +145,19 @@ async def main():
     msg = co2.set_pump_curve([list(p) for p in PTS])
     assert co2.pump_curve is not None and co2.pump_curve.floor_duty == 80 and msg.startswith("pump curve set"), msg
     assert "unchanged" in co2.set_pump_curve([[80, 1400, 11.3, None]]) and co2.pump_curve.floor_duty == 80
+    # the expected return temperature of a plan step (dashboard): mean flow − heat / (4.186 · l/min / 60)
+    co2.pump_curve = c; co2.pump_base = 96; co2.settings["control_pump"] = False
+    st = {"q": 2.9, "flow": 31.0, "t_out": 6.0, "rh": 85, "irr": 0, "wind": 10}
+    lpm = c.flow(96)
+    assert abs(co2.plan_return(st) - round(31.0 - 2.9 / (lpm / 60 * 4.186), 1)) < 1e-9, (co2.plan_return(st), lpm)
+    co2.settings["control_pump"] = True                                   # the duty the steering would choose
+    r = co2.plan_return(st)
+    assert r is not None and 26.0 < r < 29.5, r
+    assert co2.plan_return({"q": 0.0, "flow": None}) is None              # off: no return
+    co2.pump_curve = None                                                 # no curve: the measured pump flow
+    hass2.states.set(co2.sources.get("pump_flow") or "sensor.pump_flow", 12.0)
+    co2.sources["pump_flow"] = co2.sources.get("pump_flow") or "sensor.pump_flow"
+    assert abs(co2.plan_return(st) - round(31.0 - 2.9 / (12.0 / 60 * 4.186), 1)) < 1e-9, co2.plan_return(st)
     print("pump steering (coordinator) tests ok")
 
 
