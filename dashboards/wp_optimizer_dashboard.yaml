@@ -2755,6 +2755,7 @@ views:
                             show: false
                         series:
                           - entity: sensor.wpo_fit_status
+                            extend_to: false
                             yaxis_id: main
                             name: "Heat demand, calm and sunny"
                             unit: kW
@@ -2773,6 +2774,7 @@ views:
                               legend_value: false
                               in_legend: false
                           - entity: sensor.wpo_fit_status
+                            extend_to: false
                             yaxis_id: main
                             name: "Heat demand range: calm and sunny … windy and grey"
                             unit: kW
@@ -2790,6 +2792,7 @@ views:
                               in_header: false
                               legend_value: false
                           - entity: sensor.wpo_fit_status
+                            extend_to: false
                             yaxis_id: main
                             name: "Heat demand, typical day"
                             unit: kW
@@ -2804,6 +2807,7 @@ views:
                               in_header: false
                               legend_value: false
                           - entity: sensor.wpo_fit_status
+                            extend_to: false
                             yaxis_id: main
                             name: "Most without alt. sensor"
                             unit: kW
@@ -2818,6 +2822,7 @@ views:
                               in_header: false
                               legend_value: false
                           - entity: sensor.wpo_fit_status
+                            extend_to: false
                             yaxis_id: main
                             name: "Most with alt. sensor"
                             unit: kW
@@ -2833,6 +2838,7 @@ views:
                               in_header: false
                               legend_value: false
                           - entity: sensor.wpo_fit_status
+                            extend_to: false
                             yaxis_id: main
                             name: "Radiators at max water temperature"
                             unit: kW
@@ -2848,6 +2854,7 @@ views:
                               in_header: false
                               legend_value: false
                           - entity: sensor.wpo_fit_status
+                            extend_to: false
                             yaxis_id: mark
                             name: "Short on any day"
                             color: "#2a78d6"
@@ -2862,6 +2869,7 @@ views:
                               in_header: false
                               legend_value: false
                           - entity: sensor.wpo_fit_status
+                            extend_to: false
                             yaxis_id: mark
                             name: "Short depending on the weather"
                             color: "#2a78d6"
@@ -2876,6 +2884,7 @@ views:
                               in_header: false
                               legend_value: false
                           - entity: sensor.wpo_fit_status
+                            extend_to: false
                             yaxis_id: mark
                             name: "Short on a typical day"
                             color: "#2a78d6"
@@ -2889,6 +2898,7 @@ views:
                               in_header: false
                               legend_value: false
                           - entity: sensor.wpo_fit_status
+                            extend_to: false
                             yaxis_id: mark
                             name: "Short with alt. sensor, depending on the weather"
                             color: "#eb6834"
@@ -2903,6 +2913,7 @@ views:
                               in_header: false
                               legend_value: false
                           - entity: sensor.wpo_fit_status
+                            extend_to: false
                             yaxis_id: mark
                             name: "Short with alt. sensor, typical day"
                             color: "#eb6834"
