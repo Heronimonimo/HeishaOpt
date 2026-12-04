@@ -132,7 +132,8 @@ def fit_capacity(rows: list[dict], steps: list | None, min_hours: int = _C["fit_
     for l in levels:                                  # level values for the (possibly clamped) slope
         d = [r["q"] - slope * r["out"] for hz, r in use if hz == l]
         vals[str(int(l))] = sum(d) / len(d)
-    out.update(levels=vals, slope=slope)
+    flows = [r["flow"] for _, r in use if _ok(r.get("flow"))]
+    out.update(levels=vals, slope=slope, flow_ref=round(sum(flows) / len(flows), 1) if flows else None)
     return out
 
 

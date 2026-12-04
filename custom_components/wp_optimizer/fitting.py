@@ -17,7 +17,8 @@ from .fit import FitResult, drop_boiler_hours, fit_all, fit_off_drop, fit_water_
 from .history import fetch_rows, fetch_rows_5min, fetch_rows_5min_house
 from .hp_tables import lookup
 from .hp_tables_data import TABLES
-from .model import WIND_REF, Params, local_air, mass_rows, sun_kw
+from .model import WIND_REF, Params, flow_for, local_air, mass_rows, sun_kw
+from . import hp_tables
 from .optimizer import qmax_at
 
 # the parts of the coordinator log under its name, as before the split into modules
@@ -28,6 +29,9 @@ CAP_FETCH_DAYS = _FIT["capacity_fetch_days"]  # hourly statistics for the freque
 MASS_INIT_H = CFG["house"]["mass_init_h"]   # a building-mass temperature older than this is taken again from the statistics
 RAMP_TRIM = (_LIVE["ramp_trim_heat"], _LIVE["ramp_trim_elec"])  # trailing ramp steps this close to steady are dropped
 STORE_SAVE_FIT_S = CFG["timing"]["store_save_fit_s"]  # store write delay after Apply fit
+
+
+FLOW_REF_DEFAULT = 35.0      # °C: the flow the learned capacity holds for when the fit did not record one
 
 
 class FittingMixin:
@@ -243,10 +247,25 @@ class FittingMixin:
         def demand(t: float, wind: float, sun: float = 0.0) -> float:
             return max(0.0, (p.heat_loss + p.heat_loss_wind * wind) * (tin - t) - p.internal_gain - sun_kw(p, sun, sun))
 
+        # the learned capacity holds for the flow temperatures of the hours it was learned from (flow_ref); at a
+        # warmer flow the heat pump gives less: scaled by the capacity table's ratio between the flow needed for the
+        # typical day's demand (radiator law, at most flow_max) and flow_ref. Not learnable from the hours at the
+        # limit: there the flow follows the heat (radiators), so it rises with the output instead of limiting it.
+        f_ref = (cap or {}).get("flow_ref") or FLOW_REF_DEFAULT
+
+        def flow_scale(t: float) -> float:
+            if not (learned and s.table):
+                return 1.0
+            f = min(s.flow_max, flow_for(p, demand(t, WIND_REF), tin))
+            a, b = hp_tables.capacity_kw(s.table, t, max(f, f_ref)), hp_tables.capacity_kw(s.table, t, f_ref)
+            return min(1.0, a / b) if a and b else 1.0
+
         def most(t: float, on: bool) -> float | None:
             if not learned:
                 return None if on else qmax_at(p, s, t)
             q = capacity_kw(cap, plan_limit(fs, t + local_air(p, 0.0, WIND_REF, on)), t)
+            if q is not None:
+                q *= flow_scale(t)
             if on:
                 off = most(t, False)
                 return None if q is None else max(q, off or 0.0)
@@ -275,7 +294,7 @@ class FittingMixin:
         # alternative sensor, calm sunny day (best)
         pts = [[t, r(demand(t, WIND_REF)), r(demand(t, wh)), r(most(t, False)), r(most(t, True) if alt else None),
                 r(demand(t, 0.0, sh))] for t in range(-20, 21)]
-        return {"target": tin, "wind_kmh": [WIND_REF, wh], "sun_wm2": sh, "radiators_kw": r(rad), "flow_max": s.flow_max,
+        return {"target": tin, "wind_kmh": [WIND_REF, wh], "sun_wm2": sh, "flow_ref": f_ref if learned else None, "radiators_kw": r(rad), "flow_max": s.flow_max,
                 "capacity": "learned" if learned else ("table" if s.table else "settings"),
                 "short_below": crossing(False), "short_below_alt": crossing(True) if alt else None,
                 "short_below_range": [crossing(False, 0.0, sh), crossing(False, wh)],
