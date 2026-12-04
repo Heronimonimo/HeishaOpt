@@ -55,10 +55,10 @@ views:
               - type: template
                 tap_action:
                   action: more-info
-                entity: sensor.wpo_net_heat_power
-                icon: mdi:fire
+                entity: sensor.wpo_radiator_heat
+                icon: mdi:radiator
                 icon_color: red
-                content: "{{ states('sensor.wpo_net_heat_power') | float(0) | round(1) }} kW"
+                content: "{{ states('sensor.wpo_radiator_heat') | float(0) | round(1) }} kW"
               - type: template
                 tap_action:
                   action: more-info
