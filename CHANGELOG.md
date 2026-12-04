@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Added
+
+- **Dashboard: pump flow graph** (l/min), below the flow temperature: measured, and what the pump steering is expected to set per quarter (`pump_lpm` in each plan step: the duty it would choose while heating, the lowest duty in an off step, 0 when the heat pump and its pump are stopped in off steps). The pump speed is not drawn separately: on the calibrated curve the flow follows it linearly.
+
 ## [0.26.2] - 2026-12-04
 
 ### Fixed

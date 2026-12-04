@@ -212,17 +212,26 @@ class PumpMixin:
         self._pump_state = state
         self.pump_want = (int(duty), urgent, why)
 
-    def plan_return(self, step: dict) -> float | None:
-        """The expected return temperature over a heating step (display only): its mean flow minus the heat
-        pump's heat over the expected pump flow. That flow: the duty the pump steering would choose for the step,
-        else the user's duty on the calibrated curve, else the pump flow measured now (if the pump runs). None
-        when off or with no flow to go by."""
+    def plan_pump(self, step: dict) -> tuple[float | None, float | None]:
+        """The expected pump flow (l/min) and return temperature of a plan step (display only).
+        Heating: the duty the pump steering would choose for the step, else the user's duty on the calibrated
+        curve, else the pump flow measured now; the return is the step's mean flow minus the heat pump's heat over
+        that flow. Off: 0 when the heat pump is stopped in off steps (mode on), else the lowest duty the steering
+        sets (not below the minimum flow), else the user's duty; no return. None where there is nothing to go by."""
         q, flow = step.get("q") or 0.0, step.get("flow")
-        if q <= 0 or flow is None:
-            return None
         c = self.pump_curve
-        lpm = None
-        if c is not None and self.settings.get("control_pump"):
+        steer = c is not None and bool(self.settings.get("control_pump"))
+        if q <= 0 or flow is None:
+            if self.settings.get("mode") == "on" and self.hp_stop_active():
+                return 0.0, None
+            if steer:
+                mf = float(self.settings["pump_min_flow"])
+                d = next((d for d in c.duties() if c.flow(d) >= mf), c.duty_max)
+                return round(c.flow(d), 1), None
+            if c is not None and self.pump_base is not None:
+                return round(c.flow(self.pump_base), 1), None
+            return None, None
+        if steer:
             d, _ = best_duty(c, q, self._pump_wk(step), float(self.settings["pump_min_flow"]),
                              float(self.settings["pump_dt_k"]))
             lpm = c.flow(d)
@@ -231,8 +240,12 @@ class PumpMixin:
         else:
             lpm = _float(self.hass, self.sources.get(SRC_PUMP))
         if not lpm or lpm < 1.0:
-            return None
-        return round(flow - delta_t(q, lpm), 1)
+            return None, None
+        return round(lpm, 1), round(flow - delta_t(q, lpm), 1)
+
+    def plan_return(self, step: dict) -> float | None:
+        """The expected return temperature over a heating step (see plan_pump)."""
+        return self.plan_pump(step)[1]
 
     def _pump_wk(self, step: dict) -> float | None:
         """Compressor W per K warmer water for the step (COP table), None without a table."""

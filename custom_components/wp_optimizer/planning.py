@@ -143,7 +143,7 @@ class PlanningMixin:
             st["water_target"] = planned_target(st, qmin_at(p, st["t_out"]), ts)
             if st.get("mode") == "low" and mf is not None:
                 st["hz"] = round(mf)                    # minimum load is the minimum frequency by definition
-            st["ret"] = self.plan_return(st)            # the expected return temperature (dashboard)
+            st["pump_lpm"], st["ret"] = self.plan_pump(st)   # expected pump flow and return temperature (dashboard)
         self._prev_steps = self.plan.steps if self.plan else []
         self.plan, self.plan_at = plan, dt_util.utcnow()
         self.plan_restored = False

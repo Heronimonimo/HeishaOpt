@@ -154,6 +154,9 @@ async def main():
     r = co2.plan_return(st)
     assert r is not None and 26.0 < r < 29.5, r
     assert co2.plan_return({"q": 0.0, "flow": None}) is None              # off: no return
+    lo = co2.plan_pump({"q": 0.0, "flow": None})[0]                       # off, steering: the lowest duty
+    assert lo is not None and lo >= float(co2.settings["pump_min_flow"]) - 0.05, lo
+    assert co2.plan_pump(st)[0] is not None and co2.plan_pump(st)[0] >= lo, co2.plan_pump(st)
     co2.pump_curve = None                                                 # no curve: the measured pump flow
     hass2.states.set(co2.sources.get("pump_flow") or "sensor.pump_flow", 12.0)
     co2.sources["pump_flow"] = co2.sources.get("pump_flow") or "sensor.pump_flow"
