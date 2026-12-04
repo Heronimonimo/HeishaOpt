@@ -128,6 +128,7 @@ def _clamp(v: float, s: TargetSettings) -> int:
 HOLD_KEEP = _T["hold_keep"]        # K: the current target is kept as the hold up to this far below the outlet
 WARMUP_MIN_TARGET = _T["warmup_min_target"]  # °C: after a start the target is at least this ...
 WARMUP_MAX_MIN = _T["warmup_max_min"]        # ... for this long (minutes): a cold loop warms up first
+START_RAMP_MIN = _T["start_ramp_min"]        # minutes after a start: the target follows the rising outlet
 
 
 def _hold(outlet: float, s: TargetSettings, current: float | None = None) -> int:
@@ -157,6 +158,14 @@ def _proj(live: Live) -> float:
 
 def decide(step: dict | None, qmin_now: float, live: Live, s: TargetSettings) -> Decision:
     d = _decide(step, qmin_now, live, s)
+    if (live.running and live.since is not None and live.since < START_RAMP_MIN and d.value is not None
+            and d.kind not in ("off", "none") and live.outlet is not None):
+        # the heat pump's own start ramp: it ignores a lower target until the ramp ends, but the outlet rises
+        # ~4 K a minute, and 5 K above the target it stops (4 Dec 08:00, 08:04: after 55 s). Keep the target at
+        # the hold of the current outlet (at most soft_below under it); the frequency control resumes after.
+        floor = max(_hold(live.outlet, s), _clamp(WARMUP_MIN_TARGET, s))
+        if d.value < floor:
+            return Decision(floor, f"start ramp: at the outlet's hold ({d.reason}: {d.value})", "warmup")
     if (live.running and live.since is not None and live.since < WARMUP_MAX_MIN and d.value is not None
             and d.kind not in ("off", "none") and d.value < WARMUP_MIN_TARGET):
         # a cold loop (the heat pump and its pump were stopped): a target below the outlet during the start

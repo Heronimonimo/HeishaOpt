@@ -27,6 +27,7 @@ async def main():
     print("first:", c.target_now, c.target_reason, {k: info[k] for k in ("control_by", "freq_30s", "freq_wanted", "decision")})
     assert info["control_by"] == "frequency" and info["freq_30s"] == 22.0 and "decision" in info
 
+    c._start_ts = time.time() - 600                      # running for 10 minutes: past the start ramp
     # a big step up: 22 Hz → about 39 Hz wanted (all steps the same: no early start); clock unknown:
     # an aimed target at once, kept until a step shows
     for s in c.plan.steps: s["q_set"], s["mode"] = 6.0, "normal"
