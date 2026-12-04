@@ -2710,7 +2710,7 @@ views:
                           show: true
                           title: Heat demand per day vs the most it can give (kW)
                           show_states: false
-                        graph_span: 40h
+                        graph_span: 30h
                         span:
                           end: hour
                         apex_config:
@@ -2733,10 +2733,10 @@ views:
                           xaxis:
                             tickAmount: 8
                             labels:
-                              formatter: "EVAL:function(value, timestamp, opts) { var t = (timestamp === undefined ? value : timestamp); return Math.round((t - opts.w.globals.minX) / 3600000) - 21 + ' °C'; }"
+                              formatter: "EVAL:function(value, timestamp, opts) { var t = (timestamp === undefined ? value : timestamp); return Math.round((t - opts.w.globals.minX) / 3600000) - 11 + ' °C'; }"
                           tooltip:
                             x:
-                              formatter: "EVAL:function(value, opts) { return 'Outdoor ' + (Math.round((value - opts.w.globals.minX) / 3600000) - 21) + ' °C'; }"
+                              formatter: "EVAL:function(value, opts) { return 'Outdoor ' + (Math.round((value - opts.w.globals.minX) / 3600000) - 11) + ' °C'; }"
                         yaxis:
                           - min: 0
                             max: "~8"
@@ -2753,7 +2753,7 @@ views:
                             data_generator: |
                               const hb = entity.attributes.heat_balance; if (!hb) return [];
                               const t0 = start.getTime();
-                              return hb.points.filter(p => p[1] != null).map(p => [t0 + (p[0] + 21) * 3600000, p[1]]);
+                              return hb.points.filter(p => p[0] >= -10 && p[1] != null).map(p => [t0 + (p[0] + 11) * 3600000, p[1]]);
                             show:
                               in_header: false
                               legend_value: false
@@ -2767,7 +2767,7 @@ views:
                             data_generator: |
                               const hb = entity.attributes.heat_balance; if (!hb) return [];
                               const t0 = start.getTime();
-                              return hb.points.filter(p => p[2] != null).map(p => [t0 + (p[0] + 21) * 3600000, p[2]]);
+                              return hb.points.filter(p => p[0] >= -10 && p[2] != null).map(p => [t0 + (p[0] + 11) * 3600000, p[2]]);
                             show:
                               in_header: false
                               legend_value: false
@@ -2780,7 +2780,7 @@ views:
                             data_generator: |
                               const hb = entity.attributes.heat_balance; if (!hb) return [];
                               const t0 = start.getTime();
-                              return hb.points.filter(p => p[3] != null).map(p => [t0 + (p[0] + 21) * 3600000, p[3]]);
+                              return hb.points.filter(p => p[0] >= -10 && p[3] != null).map(p => [t0 + (p[0] + 11) * 3600000, p[3]]);
                             show:
                               in_header: false
                               legend_value: false
@@ -2794,7 +2794,7 @@ views:
                             data_generator: |
                               const hb = entity.attributes.heat_balance; if (!hb) return [];
                               const t0 = start.getTime();
-                              return hb.points.filter(p => p[4] != null).map(p => [t0 + (p[0] + 21) * 3600000, p[4]]);
+                              return hb.points.filter(p => p[0] >= -10 && p[4] != null).map(p => [t0 + (p[0] + 11) * 3600000, p[4]]);
                             show:
                               in_header: false
                               legend_value: false
@@ -2808,7 +2808,7 @@ views:
                             data_generator: |
                               const hb = entity.attributes.heat_balance; if (!hb || hb.radiators_kw == null) return [];
                               const t0 = start.getTime();
-                              return hb.points.map(p => [t0 + (p[0] + 21) * 3600000, hb.radiators_kw]);
+                              return hb.points.filter(p => p[0] >= -10).map(p => [t0 + (p[0] + 11) * 3600000, hb.radiators_kw]);
                             show:
                               in_header: false
                               legend_value: false
