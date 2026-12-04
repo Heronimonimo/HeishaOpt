@@ -27,6 +27,8 @@ The file must stay inside the YAML subset that the fallback parser in `config.py
 2. Merge `dev` into `main` (fast-forward), tag `vX.Y.Z`, push both branches and the tag.
 3. Publish the GitHub release with the version's changelog block as its notes.
 
+Pushing a `v*` tag runs the *Release check* workflow (`.github/workflows/release-check.yml`): `manifest.json` must be valid and carry the tag's version (`vX.Y.Z` → `X.Y.Z`, `vX.Y.Z-beta.N` → `X.Y.Z.devM`), and all tests must pass. Publish the release only when it is green.
+
 Versions follow semantic versioning: a new minor version for new features or behaviour changes, a patch for fixes only.
 
 ## Pre-releases
