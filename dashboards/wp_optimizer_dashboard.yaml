@@ -4,7 +4,7 @@
 # browser remembers what you opened) with 6 h of measurements next to the 48 h plan: weather (outdoor, sun, wind,
 # humidity), price and cost, heat pump (heat, [heat by source: hybrid only], electricity, COP, compressor, flow
 # temperature, pump flow).
-# Below, each as a fold-out: costs & savings, what the heat pump does, settings (a fold-out per group), what it learned, model checks.
+# Below, each as a fold-out: costs & savings, what the heat pump does, settings (a fold-out per group), advanced (what it learned, model checks).
 # Replace these house-specific sensors with your own:
 #   sensor.average_indoor_temperature             room temperature (the optimiser's room source)
 #   sensor.panasonic_heat_pump_s0_watt_1          heat pump electricity (W), e.g. a HeishaMon S0 meter
@@ -2543,97 +2543,25 @@ views:
                     grid_options:
                       columns: full
       - type: grid
+        column_span: 2
         cards:
           - type: custom:expander-card
-            title: "Advanced: what it learned"
+            title: "Advanced"
             expanded: false
-            storage-id: wpo_advanced_what_it_learned
+            storage-id: wpo_advanced
             padding: "0.2em 0.6em"
             expanded-gap: "0.6em"
             title-card-clickable: true
             title-card:
               type: heading
-              heading: "Advanced: what it learned"
+              heading: "Advanced"
               heading_style: title
-              icon: mdi:school-outline
+              icon: mdi:flask-outline
               badges:
                 - type: entity
                   entity: sensor.wpo_fit_status
                   show_state: true
                   show_icon: true
-            grid_options:
-              columns: full
-            cards:
-              - type: tile
-                entity: sensor.wpo_fit_status
-                name: Last fit
-                grid_options:
-                  columns: 6
-                state_content: state
-              - type: tile
-                entity: sensor.wpo_fit_rmse
-                name: Model error (24 h)
-                grid_options:
-                  columns: 6
-              - type: tile
-                entity: sensor.wpo_model_bias
-                name: Live correction
-                grid_options:
-                  columns: 12
-              - type: markdown
-                content: |
-                  {% macro v(k) %}{% set a = states('number.wpo_p_' ~ k) %}{% set b = states('sensor.wpo_fit_' ~ k) %}{{ a if is_number(a) else (b if is_number(b) else '') }}{% endmacro %}
-                  {% set hl = v('heat_loss') | float(none) %}{% set tm = v('thermal_mass') | float(none) %}
-                  {% set ig = v('internal_gain') | float(none) %}{% set qm = v('qmin') | float(none) %}
-                  {% set f = 'sensor.wpo_fit_status' %}
-                  **Last fit:** {{ states(f) }}{% if state_attr(f, 'fitted_at') %}, {{ relative_time(as_datetime(state_attr(f, 'fitted_at'))) }} ago{% endif %}. Over 24 h the model is typically **{{ states('sensor.wpo_fit_rmse') }} °C** off ({{ state_attr(f, 'hours_house') }} hours of data).
-                  {% if state_attr(f, 'message') %}*{{ state_attr(f, 'message') }}*
-                  {% endif %}
-                  {% if hl is not none %}
-                  - 🏠 **Heat loss:** {{ hl }} kW per °C difference: about **{{ (hl * 21) | round(1) }} kW** at 0 °C outside and 21 °C inside.
-                  {% if tm %}- 🧱 **Stored warmth:** {{ tm | round(1) }} kWh per °C. Without heating at 0 °C outside the house cools about **{{ (hl * 21 / tm) | round(2) }} °C per hour**.
-                  {% endif %}{% if ig is not none %}- 👪 **People and appliances:** {{ ig | round(2) }} kW.
-                  {% endif %}{% if qm is not none %}- 🔥 **Lowest heat pump output:** {{ qm | round(2) }} kW at 0 °C outside.
-                  {% endif %}
-                  {% else %}
-                  The learned house values are hidden by default. Enable the *Model …* number entities of this integration to see them here.
-                  {% endif %}
-                  {% set a = states.sensor.wpo_fit_status.attributes if states.sensor.wpo_fit_status else {} %}
-                  {% if a.get('start_profile') %}🚀 **After a start** (share of full heat): {% for p in a.start_profile %}{{ p.minute }}′ {{ (p.heat * 100) | round(0) | int }} %{{ ' · ' if not loop.last }}{% endfor %}
-                  {% endif %}
-                grid_options:
-                  columns: full
-              - type: entities
-                title: Learning
-                entities:
-                  - entity: button.wpo_fit_now
-                    name: Learn now
-                  - entity: button.wpo_apply_fit
-                    name: Use the learned values
-                  - entity: switch.wpo_fit_auto_apply
-                    name: Use them automatically
-                  - entity: number.wpo_fit_days
-                    name: Learn from the last
-                  - entity: number.wpo_bias_gain
-                    name: Live correction strength (0 = off)
-                grid_options:
-                  columns: full
-      - type: grid
-        column_span: 2
-        cards:
-          - type: custom:expander-card
-            title: "Advanced: model checks"
-            expanded: false
-            storage-id: wpo_advanced_model_checks
-            padding: "0.2em 0.6em"
-            expanded-gap: "0.6em"
-            title-card-clickable: true
-            title-card:
-              type: heading
-              heading: "Advanced: model checks"
-              heading_style: title
-              icon: mdi:chart-bell-curve-cumulative
-              badges:
                 - type: entity
                   entity: sensor.wpo_fit_rmse
                   icon: mdi:target
@@ -2642,107 +2570,187 @@ views:
             grid_options:
               columns: full
             cards:
-              - type: vertical-stack
+              - type: custom:expander-card
+                title: "What it learned"
+                expanded: false
+                storage-id: wpo_adv_what_it_learned
+                padding: "0.2em 0.6em"
+                expanded-gap: "0.6em"
+                title-card-clickable: true
+                title-card:
+                  type: heading
+                  heading: "What it learned"
+                  heading_style: subtitle
+                  icon: mdi:school-outline
                 cards:
-                  - type: custom:apexcharts-card
+                  - type: tile
+                    entity: sensor.wpo_fit_status
+                    name: Last fit
                     grid_options:
-                      columns: full
-                    header:
-                      show: true
-                      title: "Model check: measured vs simulated house temperature (restarted every 24 h)"
-                      show_states: false
-                    graph_span: 7d
-                    span:
-                      end: hour
-                    apex_config:
-                      legend:
-                        position: top
-                        horizontalAlign: left
-                      chart:
-                        height: 260
-                    series:
-                      - entity: sensor.wpo_fit_status
-                        name: Measured
-                        unit: °C
-                        color: "#ffb300"
-                        data_generator: |
-                          return (entity.attributes.validation || []).map(p => [new Date(p.start).getTime(), p.measured]);
-                      - entity: sensor.wpo_fit_status
-                        name: Model
-                        unit: °C
-                        color: "#1e88e5"
-                        data_generator: |
-                          return (entity.attributes.validation || []).map(p => [new Date(p.start).getTime(), p.model]);
-              - type: vertical-stack
-                cards:
-                  - type: custom:apexcharts-card
-                    grid_options:
-                      columns: full
-                    header:
-                      show: true
-                      title: "By outdoor temperature: efficiency (COP, hours without defrost)"
-                      show_states: false
-                    graph_span: 42h
-                    span:
-                      end: hour
-                    apex_config:
-                      legend:
-                        position: top
-                        horizontalAlign: left
-                      chart:
-                        height: 260
-                      markers:
-                        size: 4
-                      xaxis:
-                        labels:
-                          formatter: "EVAL:function(value, timestamp, opts) { var t = (timestamp === undefined ? value : timestamp); return Math.round((t - opts.w.globals.minX) / 3600000) - 20 + ' °C'; }"
-                      tooltip:
-                        x:
-                          formatter: EVAL:function(value, opts) { return 'Outdoor ' + (Math.round((value - opts.w.globals.minX) / 3600000) - 21) + ' … ' + (Math.round((value - opts.w.globals.minX) / 3600000) - 19) + ' °C'; }
-                    yaxis:
-                      - id: cop
-                        min: 0
-                        decimals: 1
-                        apex_config:
-                          title:
-                            text: COP
-                          tickAmount: 4
-                    series:
-                      - entity: sensor.wpo_fit_status
-                        name: COP measured
-                        yaxis_id: cop
-                        color: "#ffb300"
-                        stroke_width: 2
-                        data_generator: |
-                          const pts = entity.attributes.cop_points || [];
-                          const t0 = start.getTime();
-                          const out = [];
-                          for (let b = -16; b < 22; b += 2) {
-                            const sel = pts.filter(p => p.t_out >= b && p.t_out < b + 2);
-                            if (sel.length) out.push([t0 + (b + 21) * 3600000, Math.round(sel.reduce((a, p) => a + p.measured, 0) / sel.length * 100) / 100]);
-                          }
-                          return out;
-                      - entity: sensor.wpo_fit_status
-                        name: COP model
-                        yaxis_id: cop
-                        color: "#1e88e5"
-                        stroke_width: 2
-                        data_generator: |
-                          const pts = entity.attributes.cop_points || [];
-                          const t0 = start.getTime();
-                          const out = [];
-                          for (let b = -16; b < 22; b += 2) {
-                            const sel = pts.filter(p => p.t_out >= b && p.t_out < b + 2);
-                            if (sel.length) out.push([t0 + (b + 21) * 3600000, Math.round(sel.reduce((a, p) => a + p.model, 0) / sel.length * 100) / 100]);
-                          }
-                          return out;
-              - type: history-graph
-                title: Model error and live correction over time
-                hours_to_show: 720
-                entities:
-                  - entity: sensor.wpo_fit_rmse
+                      columns: 6
+                    state_content: state
+                  - type: tile
+                    entity: sensor.wpo_fit_rmse
                     name: Model error (24 h)
-                  - entity: sensor.wpo_model_bias
+                    grid_options:
+                      columns: 6
+                  - type: tile
+                    entity: sensor.wpo_model_bias
                     name: Live correction
-                grid_options:
-                  columns: full
+                    grid_options:
+                      columns: 12
+                  - type: markdown
+                    content: |
+                      {% macro v(k) %}{% set a = states('number.wpo_p_' ~ k) %}{% set b = states('sensor.wpo_fit_' ~ k) %}{{ a if is_number(a) else (b if is_number(b) else '') }}{% endmacro %}
+                      {% set hl = v('heat_loss') | float(none) %}{% set tm = v('thermal_mass') | float(none) %}
+                      {% set ig = v('internal_gain') | float(none) %}{% set qm = v('qmin') | float(none) %}
+                      {% set f = 'sensor.wpo_fit_status' %}
+                      **Last fit:** {{ states(f) }}{% if state_attr(f, 'fitted_at') %}, {{ relative_time(as_datetime(state_attr(f, 'fitted_at'))) }} ago{% endif %}. Over 24 h the model is typically **{{ states('sensor.wpo_fit_rmse') }} °C** off ({{ state_attr(f, 'hours_house') }} hours of data).
+                      {% if state_attr(f, 'message') %}*{{ state_attr(f, 'message') }}*
+                      {% endif %}
+                      {% if hl is not none %}
+                      - 🏠 **Heat loss:** {{ hl }} kW per °C difference: about **{{ (hl * 21) | round(1) }} kW** at 0 °C outside and 21 °C inside.
+                      {% if tm %}- 🧱 **Stored warmth:** {{ tm | round(1) }} kWh per °C. Without heating at 0 °C outside the house cools about **{{ (hl * 21 / tm) | round(2) }} °C per hour**.
+                      {% endif %}{% if ig is not none %}- 👪 **People and appliances:** {{ ig | round(2) }} kW.
+                      {% endif %}{% if qm is not none %}- 🔥 **Lowest heat pump output:** {{ qm | round(2) }} kW at 0 °C outside.
+                      {% endif %}
+                      {% else %}
+                      The learned house values are hidden by default. Enable the *Model …* number entities of this integration to see them here.
+                      {% endif %}
+                      {% set a = states.sensor.wpo_fit_status.attributes if states.sensor.wpo_fit_status else {} %}
+                      {% if a.get('start_profile') %}🚀 **After a start** (share of full heat): {% for p in a.start_profile %}{{ p.minute }}′ {{ (p.heat * 100) | round(0) | int }} %{{ ' · ' if not loop.last }}{% endfor %}
+                      {% endif %}
+                    grid_options:
+                      columns: full
+                  - type: entities
+                    title: Learning
+                    entities:
+                      - entity: button.wpo_fit_now
+                        name: Learn now
+                      - entity: button.wpo_apply_fit
+                        name: Use the learned values
+                      - entity: switch.wpo_fit_auto_apply
+                        name: Use them automatically
+                      - entity: number.wpo_fit_days
+                        name: Learn from the last
+                      - entity: number.wpo_bias_gain
+                        name: Live correction strength (0 = off)
+                    grid_options:
+                      columns: full
+              - type: custom:expander-card
+                title: "Model checks"
+                expanded: false
+                storage-id: wpo_adv_model_checks
+                padding: "0.2em 0.6em"
+                expanded-gap: "0.6em"
+                title-card-clickable: true
+                title-card:
+                  type: heading
+                  heading: "Model checks"
+                  heading_style: subtitle
+                  icon: mdi:chart-bell-curve-cumulative
+                cards:
+                  - type: vertical-stack
+                    cards:
+                      - type: custom:apexcharts-card
+                        grid_options:
+                          columns: full
+                        header:
+                          show: true
+                          title: "Model check: measured vs simulated house temperature (restarted every 24 h)"
+                          show_states: false
+                        graph_span: 7d
+                        span:
+                          end: hour
+                        apex_config:
+                          legend:
+                            position: top
+                            horizontalAlign: left
+                          chart:
+                            height: 260
+                        series:
+                          - entity: sensor.wpo_fit_status
+                            name: Measured
+                            unit: °C
+                            color: "#ffb300"
+                            data_generator: |
+                              return (entity.attributes.validation || []).map(p => [new Date(p.start).getTime(), p.measured]);
+                          - entity: sensor.wpo_fit_status
+                            name: Model
+                            unit: °C
+                            color: "#1e88e5"
+                            data_generator: |
+                              return (entity.attributes.validation || []).map(p => [new Date(p.start).getTime(), p.model]);
+                  - type: vertical-stack
+                    cards:
+                      - type: custom:apexcharts-card
+                        grid_options:
+                          columns: full
+                        header:
+                          show: true
+                          title: "By outdoor temperature: efficiency (COP, hours without defrost)"
+                          show_states: false
+                        graph_span: 42h
+                        span:
+                          end: hour
+                        apex_config:
+                          legend:
+                            position: top
+                            horizontalAlign: left
+                          chart:
+                            height: 260
+                          markers:
+                            size: 4
+                          xaxis:
+                            labels:
+                              formatter: "EVAL:function(value, timestamp, opts) { var t = (timestamp === undefined ? value : timestamp); return Math.round((t - opts.w.globals.minX) / 3600000) - 20 + ' °C'; }"
+                          tooltip:
+                            x:
+                              formatter: EVAL:function(value, opts) { return 'Outdoor ' + (Math.round((value - opts.w.globals.minX) / 3600000) - 21) + ' … ' + (Math.round((value - opts.w.globals.minX) / 3600000) - 19) + ' °C'; }
+                        yaxis:
+                          - id: cop
+                            min: 0
+                            decimals: 1
+                            apex_config:
+                              title:
+                                text: COP
+                              tickAmount: 4
+                        series:
+                          - entity: sensor.wpo_fit_status
+                            name: COP measured
+                            yaxis_id: cop
+                            color: "#ffb300"
+                            stroke_width: 2
+                            data_generator: |
+                              const pts = entity.attributes.cop_points || [];
+                              const t0 = start.getTime();
+                              const out = [];
+                              for (let b = -16; b < 22; b += 2) {
+                                const sel = pts.filter(p => p.t_out >= b && p.t_out < b + 2);
+                                if (sel.length) out.push([t0 + (b + 21) * 3600000, Math.round(sel.reduce((a, p) => a + p.measured, 0) / sel.length * 100) / 100]);
+                              }
+                              return out;
+                          - entity: sensor.wpo_fit_status
+                            name: COP model
+                            yaxis_id: cop
+                            color: "#1e88e5"
+                            stroke_width: 2
+                            data_generator: |
+                              const pts = entity.attributes.cop_points || [];
+                              const t0 = start.getTime();
+                              const out = [];
+                              for (let b = -16; b < 22; b += 2) {
+                                const sel = pts.filter(p => p.t_out >= b && p.t_out < b + 2);
+                                if (sel.length) out.push([t0 + (b + 21) * 3600000, Math.round(sel.reduce((a, p) => a + p.model, 0) / sel.length * 100) / 100]);
+                              }
+                              return out;
+                  - type: history-graph
+                    title: Model error and live correction over time
+                    hours_to_show: 720
+                    entities:
+                      - entity: sensor.wpo_fit_rmse
+                        name: Model error (24 h)
+                      - entity: sensor.wpo_model_bias
+                        name: Live correction
+                    grid_options:
+                      columns: full
