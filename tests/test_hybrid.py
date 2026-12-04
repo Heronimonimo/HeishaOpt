@@ -25,12 +25,9 @@ base = dict(table=TAB, flow_max=45, min_on_steps=2, min_off_steps=2)
 hyb = dict(hybrid=True, gas_eur_kwh=2.0 / (9.77 * 0.95), gas_kwh_m3=9.77, boiler_eff=0.95, boiler_min_kw=7.0,
            boiler_max_kw=20.0, boiler_flow_max=60.0)
 st0 = steps([0.3])[0]
-# hybrid off: exactly the heat pump's actions
-assert O._combos(p, O.Settings(**base), st0) == [(q, 0.0) for q in O._actions(p, O.Settings(**base), st0)]
+# the boiler levels: a modulating boiler in steps between its minimum and maximum, an on/off boiler at its maximum
 assert O._boiler_levels(O.Settings(**base, **hyb)) == [0.0, 7.0, 7.0 + 13 / 3, 7.0 + 26 / 3, 20.0]
 assert O._boiler_levels(O.Settings(**base, **hyb, boiler_modulating=False)) == [0.0, 20.0]
-assert all(q == 0 or b == 0 for q, b in O._combos(p, O.Settings(**base, **hyb), st0))          # one at a time
-assert any(q > 0 and b > 0 for q, b in O._combos(p, O.Settings(**base, **hyb, hybrid_parallel=True), st0))
 
 # expensive electricity (€1.40) for 12 h at 2 °C: gas (€0.215 per kWh heat) is cheaper than the heat pump (COP ~3.5)
 pr = [1.40] * 48

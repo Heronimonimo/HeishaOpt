@@ -38,7 +38,6 @@ FLOOR_RPM = _P["floor_rpm"]            # rpm: points within this of the lowest s
 POWER_MIN_SPAN_W = _P["power_min_span_w"]  # the power curve is used when the pump's watts span at least this ...
 POWER_MAX_RMS_W = _P["power_max_rms_w"]    # ... and the cubic fits within this (else: a fixed ΔT instead)
 DUTY_BAND = _P["duty_band"]            # a running duty is changed only when the best one is this far off ...
-MIN_CHANGE_S = _P["min_change_s"]      # ... and at most this often (off ↔ running always at once)
 WATER_KJ_PER_L_K = 4.186
 RPM_REF = 2000.0
 

@@ -48,7 +48,6 @@ class PumpMixin:
         self._pump_cal_sent: int | None = None
         self.pump_want: tuple | None = None          # (duty, urgent, reason) for the controller
         self._pump_state = "base"
-        self.pump_cal_points: list = []
         self.hp_off_by_us = False                    # the heat pump was switched off by the stop in off steps
         self._no_plan_since: float | None = None
         self.hp_want: bool | None = None
@@ -273,7 +272,6 @@ class PumpMixin:
                                          + ("" if curve.p0 is not None else
                                             "; no usable power curve (electricity meter too coarse?): a fixed ΔT is used"))
                 _LOGGER.info("Pump calibration done: %s", self.pump_curve.summary() if self.pump_curve else cal.points)
-            self.pump_cal_points = cal.points
             self.pump_cal = None
             self.controller.sent.pop("pump", None)
             self.controller.paused.pop("pump", None)

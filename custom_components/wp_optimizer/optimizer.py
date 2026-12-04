@@ -16,7 +16,7 @@ import math
 
 from . import hp_tables
 from .config import CFG, setting_default
-from .model import (Params, cop, drop_step, local_hour, flow_for, hz_at, mass_step, qmax, qmin_at, room_step, sun_kw, table_cop,
+from .model import (Params, cop, local_hour, flow_for, hz_at, mass_step, qmax, qmin_at, room_step, sun_kw, table_cop,
                     water_steady, water_step, OFF_DROP_TAU_H, OFF_DROP_RECOVER_H)
 
 _P = CFG["plan"]
@@ -160,20 +160,6 @@ def _boiler_levels(s: Settings) -> list[float]:
     if not s.boiler_modulating or BOILER_LEVELS <= 1 or hi - lo < 1e-6:
         return [0.0, hi]
     return [0.0] + [lo + (hi - lo) * i / (BOILER_LEVELS - 1) for i in range(BOILER_LEVELS)]
-
-
-def _combos(p: Params, s: Settings, st: Step) -> list[tuple[float, float]]:
-    """(heat pump heat, boiler heat) per step: one at a time unless hybrid_parallel; together only with the heat
-    pump at its highest level (the boiler tops up what the heat pump cannot give: a lower heat pump level with
-    the boiler would cost more and is not searched, which keeps the plan fast)."""
-    qs = _actions(p, s, st)
-    out = []
-    for q in qs:
-        for b in _boiler_levels(s):
-            if q > 0 and b > 0 and not (s.hybrid_parallel and q == qs[-1]):
-                continue
-            out.append((q, b))
-    return out
 
 
 def _is_low(p: Params, s: Settings, st: Step, q: float) -> bool:
