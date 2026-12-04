@@ -8,7 +8,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Changed
 
-- **Dashboard: taller graphs on a phone.** Below 700 px wide every graph is 1.4× as tall (ApexCharts `responsive`), so the narrow charts are easier to read; on a wider screen nothing changes.
+- **Dashboard: taller graphs on a phone.** Below 700 px wide every graph is 1.4× as tall (ApexCharts `responsive`), so the narrow charts are easier to read; on a wider screen nothing changes. The flow graph's legend no longer lists the running bands (explained in the note above the graphs) and uses a smaller font on a phone, so it no longer squeezes the graph.
 
 ## [0.26.1] - 2026-12-04
 

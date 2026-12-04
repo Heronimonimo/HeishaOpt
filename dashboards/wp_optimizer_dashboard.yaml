@@ -1218,6 +1218,11 @@ views:
               responsive:
                 - breakpoint: 700
                   options:
+                    legend:
+                      fontSize: 10px
+                      itemMargin:
+                        horizontal: 4
+                        vertical: 0
                     chart:
                       height: 200
               chart:
@@ -1269,6 +1274,7 @@ views:
                   duration: 15min
                 extend_to: now
                 show:
+                  in_legend: false
                   in_header: false
                   legend_value: false
               - entity: sensor.wpo_plan_heat
@@ -1284,6 +1290,7 @@ views:
                   const on = p => p.q_set > 0 && p.mode !== 'low';
                   return pl.map(p => [new Date(p.start).getTime(), on(p) ? 1 : 0]).concat(pl.length ? [[new Date(pl[pl.length - 1].start).getTime() + dt, 0]] : []);
                 show:
+                  in_legend: false
                   in_header: false
                   legend_value: false
               - entity: sensor.wpo_plan_heat
@@ -1299,6 +1306,7 @@ views:
                   const on = p => p.q_set > 0 && p.mode === 'low';
                   return pl.map(p => [new Date(p.start).getTime(), on(p) ? 1 : 0]).concat(pl.length ? [[new Date(pl[pl.length - 1].start).getTime() + dt, 0]] : []);
                 show:
+                  in_legend: false
                   in_header: false
                   legend_value: false
               - entity: sensor.panasonic_heat_pump_main_main_outlet_temp
@@ -1343,7 +1351,7 @@ views:
                   legend_value: false
               - entity: sensor.wpo_plan_heat
                 yaxis_id: main
-                name: Water in the radiators (plan)
+                name: Radiator water (plan)
                 unit: °C
                 curve: smooth
                 color: "#2a78d6"
