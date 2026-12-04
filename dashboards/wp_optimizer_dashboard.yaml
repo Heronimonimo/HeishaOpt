@@ -47,8 +47,9 @@ views:
               {% set q = states('sensor.wpo_net_heat_power') | float(none) %}
               {% set fl = states('sensor.panasonic_heat_pump_main_main_outlet_temp') | float(none) %}
               {% set rm = states('sensor.average_indoor_temperature') | float(none) %}
+              {% set mn = states('sensor.wpo_comfort_target') | float(none) %}
               {% set plan = state_attr('sensor.wpo_plan_heat', 'plan') or [] %}
-              ### {% if hz > 0 %}🌀 {{ hz | round(0) | int }} Hz{% if q is not none %} · 🔥 {{ q | round(1) }} kW{% endif %}{% else %}💤 Off{% endif %}{% if fl is not none %} · 💧 {{ fl | round(1) }} °C{% endif %}{% if rm is not none %} · 🏠 {{ rm | round(1) }} °C{% endif %}{% if plan %} · ⚡ {{ (plan[0].price * 100) | round(0) | int }} ct{% endif %}
+              ### {% if hz > 0 %}🌀 {{ hz | round(0) | int }} Hz{% if q is not none %} · 🔥 {{ q | round(1) }} kW{% endif %}{% else %}💤 Off{% endif %}{% if fl is not none %} · 💧 {{ fl | round(1) }} °C{% endif %}{% if rm is not none %} · 🏠 {{ rm | round(1) }} °C{% if mn is not none %} (min {{ mn | round(1) }}){% endif %}{% endif %}{% if plan %} · ⚡ {{ (plan[0].price * 100) | round(0) | int }} ct{% endif %}
               {% if plan | count == 0 %}⏳ {{ states('sensor.wpo_plan_status') }}{% endif %}
             grid_options:
               columns: full
