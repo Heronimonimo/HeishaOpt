@@ -56,7 +56,7 @@ views:
               columns: full
             header:
               show: false
-            graph_span: 24h
+            graph_span: 6h
             span:
               start: hour
             now:
@@ -76,11 +76,10 @@ views:
               legend:
                 show: false
               grid:
-                show: false
+                strokeDashArray: 0
+                borderColor: rgba(128,128,128,0.18)
                 padding:
                   top: 14
-                  left: 0
-                  right: 0
               xaxis:
                 labels:
                   datetimeFormatter:
@@ -92,9 +91,18 @@ views:
               - id: heat
                 min: 0
                 max: "~3"
-                show: false
+                decimals: 0
+                apex_config:
+                  tickAmount: 3
+                  labels:
+                    formatter: "EVAL:v => v.toFixed(0) + ' kW'"
               - id: price
-                show: false
+                opposite: true
+                decimals: 2
+                apex_config:
+                  tickAmount: 3
+                  labels:
+                    formatter: "EVAL:v => Math.round(v * 100) + ' ct'"
             series:
               - entity: sensor.wpo_plan_heat
                 yaxis_id: heat
