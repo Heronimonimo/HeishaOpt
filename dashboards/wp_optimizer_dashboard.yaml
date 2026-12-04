@@ -55,6 +55,27 @@ views:
               - type: template
                 tap_action:
                   action: more-info
+                entity: sensor.panasonic_heat_pump_s0_watt_1
+                icon: mdi:flash
+                icon_color: amber
+                content: "{{ (states('sensor.panasonic_heat_pump_s0_watt_1') | float(0) / 1000) | round(2) }} kW"
+              - type: template
+                tap_action:
+                  action: more-info
+                entity: sensor.wpo_net_heat_power
+                icon: mdi:fire
+                icon_color: deep-orange
+                content: "{{ states('sensor.wpo_net_heat_power') | float(0) | round(1) }} kW"
+              - type: template
+                tap_action:
+                  action: more-info
+                entity: sensor.wpo_cop_now
+                icon: mdi:speedometer
+                icon_color: purple
+                content: "COP {{ states('sensor.wpo_cop_now') if is_number(states('sensor.wpo_cop_now')) else '–' }}"
+              - type: template
+                tap_action:
+                  action: more-info
                 entity: sensor.wpo_radiator_heat
                 icon: mdi:radiator
                 icon_color: red
@@ -73,6 +94,13 @@ views:
                 icon: mdi:home-thermometer
                 icon_color: green
                 content: "{{ states('sensor.average_indoor_temperature') | float(0) | round(1) }} °C"
+              - type: template
+                tap_action:
+                  action: more-info
+                entity: sensor.buienradar_temperature
+                icon: mdi:thermometer
+                icon_color: light-blue
+                content: "{{ states('sensor.buienradar_temperature') | float(0) | round(1) }} °C"
           - type: custom:apexcharts-card
             grid_options:
               columns: full
