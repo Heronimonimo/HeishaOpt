@@ -6,6 +6,8 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+## [0.26.1] - 2026-12-04
+
 ### Changed
 
 - **Frequency control is the default** (*Control by* = `frequency`) for new installs. With the water target alone the heat pump chose its own power and delivered 5–8 % more than planned above minimum load; frequency control holds the planned frequency. An existing install keeps the choice it has (the setting is restored), so nothing changes on update; switch *Control by* to `frequency` to use it.
@@ -304,7 +306,8 @@ First public release.
 
 Versions before 0.16.0 were not published as releases; see the git history.
 
-[Unreleased]: https://github.com/Heronimonimo/HeishaOpt/compare/v0.26.0...dev
+[Unreleased]: https://github.com/Heronimonimo/HeishaOpt/compare/v0.26.1...dev
+[0.26.1]: https://github.com/Heronimonimo/HeishaOpt/compare/v0.26.0...v0.26.1
 [0.26.0]: https://github.com/Heronimonimo/HeishaOpt/compare/v0.25.0...v0.26.0
 [0.25.0]: https://github.com/Heronimonimo/HeishaOpt/compare/v0.24.7...v0.25.0
 [0.24.7]: https://github.com/Heronimonimo/HeishaOpt/compare/v0.24.6...v0.24.7
