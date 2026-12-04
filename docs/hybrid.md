@@ -88,7 +88,8 @@ actions:
 
 **Example for an ESPHome OpenTherm controller** (contributed by vajpeters in
 [issue #1](https://github.com/Heronimonimo/HeishaOpt/issues/1); verified in `shadow` mode, the active handover is not
-yet tested). The design points, worth copying whatever controller you use:
+yet tested): [`docs/examples/esphome-opentherm-remeha.yaml`](examples/esphome-opentherm-remeha.yaml). The design
+points, worth copying whatever controller you use:
 
 - **One writer to `t_set`.** The controller's own room PID gives the default request. HeishaOpt's request is an
   override that the controller accepts only while `select.wpo_mode` is `on`, and that expires unless it is renewed
@@ -97,231 +98,38 @@ yet tested). The design points, worth copying whatever controller you use:
   water-temperature limits within that range.
 - **Separate activity signals** for space heating and hot water as 0/1 sensors with statistics; use the space-heating
   one as *Boiler active* (see below).
+- **Things to check on the device:** a sensor mirrors `select.wpo_mode`, so you can see which mode reached the
+  controller; another shows the last central-heating setpoint actually written to the boiler (OpenTherm data id 1),
+  to compare with HeishaOpt's planned water temperature and the measured flow (it does not prove the boiler accepted
+  it); the PID's Kp, Ki, Kd and its live P, I and D terms are exposed.
+- **Hot water and maximum CH temperature** are separate settings, written only after checking the boiler's writable
+  flags and reported limits (OpenTherm readback); they do not touch the live CH setpoint.
 
-The Home Assistant automation that calls `request_hybrid_space_heat` (with `sensor.wpo_boiler_water_temperature`
-while `sensor.wpo_boiler` is `on`, 0 while `off`) every minute, and `release_hybrid_space_heat` otherwise, is separate.
-`ch_min_c` and `ch_max_c` are decimal strings in `secrets.yaml`, because they are also substituted into C++ lambdas.
-
-<details>
-<summary>ESPHome YAML</summary>
+The Home Assistant side renews the request **every minute** (the controller drops it after 2 minutes), and releases it
+when HeishaOpt does not want the boiler or is not in mode `on`. Adapt the device name in the action names:
 
 ```yaml
-substitutions:
-  hostname: "opentherm-controller"
-  room_temperature_entity: !secret room_temperature_entity
-  ch_min_c: !secret ch_min_c
-  ch_max_c: !secret ch_max_c
-  room_max_age_ms: "7200000"
-  wpo_override_ms: "120000"
-
-esphome:
-  name: $hostname
-
-wifi:
-  ssid: !secret wifi_ssid
-  password: !secret wifi_password
-
-api:
-  encryption:
-    key: !secret api_encryption_key
-  reboot_timeout: 0s
-  actions:
-    - action: request_hybrid_space_heat
-      variables:
-        temperature_c: float
-      then:
-        - lambda: |-
-            if (id(wpo_mode).state != "on" ||
-                !std::isfinite(temperature_c) ||
-                (temperature_c != 0.0f &&
-                 (temperature_c < ${ch_min_c}f || temperature_c > ${ch_max_c}f))) {
-              id(wpo_override_requested) = false;
-              return;
-            }
-            id(wpo_request_c) = temperature_c;
-            id(wpo_request_at) = millis();
-            id(wpo_override_requested) = true;
-        - script.execute: update_ch_request
-    - action: release_hybrid_space_heat
-      then:
-        - lambda: id(wpo_override_requested) = false;
-        - script.execute: update_ch_request
-
-ota:
-  - platform: esphome
-    password: !secret ota_password
-
-logger:
-
-esp8266:
-  board: d1_mini
-
-opentherm:
-  in_pin: !secret opentherm_in_pin
-  out_pin: !secret opentherm_out_pin
-  dhw_enable: true
-
-globals:
-  - id: last_room_at
-    type: uint32_t
-    restore_value: false
-    initial_value: '0'
-  - id: room_sample_valid
-    type: bool
-    restore_value: false
-    initial_value: 'false'
-  - id: pid_demand
-    type: float
-    restore_value: false
-    initial_value: '0.0'
-  - id: wpo_override_requested
-    type: bool
-    restore_value: false
-    initial_value: 'false'
-  - id: wpo_request_at
-    type: uint32_t
-    restore_value: false
-    initial_value: '0'
-  - id: wpo_request_c
-    type: float
-    restore_value: false
-    initial_value: '0.0'
-
-text_sensor:
-  - platform: homeassistant
-    id: wpo_mode
-    entity_id: select.wpo_mode
-    internal: true
-    on_value:
-      then:
-        - lambda: |-
-            if (x != "on") id(wpo_override_requested) = false;
-        - script.execute: update_ch_request
-
-output:
-  - platform: opentherm
-    t_set:
-      id: boiler_t_set
-      min_value: 0
-      max_value: ${ch_max_c}
-      zero_means_zero: true
-  - platform: template
-    type: float
-    id: pid_demand_output
-    write_action:
-      - lambda: id(pid_demand) = state;
-
-interval:
-  - interval: 1s
-    then:
-      - if:
-          condition:
-            not:
-              api.connected:
-                state_subscription_only: true
-          then:
-            - lambda: id(wpo_override_requested) = false;
-      - script.execute: update_ch_request
-
-script:
-  - id: update_ch_request
-    then:
-      - lambda: |-
-          const uint32_t now = millis();
-          if (id(room_sample_valid) && now - id(last_room_at) >= ${room_max_age_ms}UL) {
-            id(room_sample_valid) = false;
-          }
-
-          if (id(wpo_mode).state != "on" || !id(room_sample_valid) ||
-              now - id(wpo_request_at) >= ${wpo_override_ms}UL) {
-            id(wpo_override_requested) = false;
-          }
-
-          // Convert the PID's fraction using the configured CH temperature range.
-          float requested_c = 0.0f;
-          if (id(wpo_override_requested)) {
-            requested_c = id(wpo_request_c);
-          } else if (id(room_sample_valid) && std::isfinite(id(pid_demand)) && id(pid_demand) > 0.0f) {
-            requested_c = ${ch_min_c}f + (${ch_max_c}f - ${ch_min_c}f) *
-                std::min(id(pid_demand), 1.0f);
-          }
-
-          id(boiler_t_set).set_level(requested_c / ${ch_max_c}f);
-
-sensor:
-  - platform: opentherm
-    rel_mod_level:
-      name: "Boiler Relative modulation level"
-    t_boiler:
-      name: "Boiler water temperature"
-    t_ret:
-      name: "Boiler Return water temperature"
-
-  - platform: homeassistant
-    id: ch_room_temperature
-    entity_id: ${room_temperature_entity}
-    on_raw_value:
-      then:
-        - lambda: |-
-            id(room_sample_valid) = std::isfinite(x);
-            if (id(room_sample_valid)) id(last_room_at) = millis();
-    filters:
-      # Push room temperature every second to update PID parameters
-      - heartbeat: 1s
-
-  - platform: template
-    name: "Boiler space heating active (history)"
-    state_class: measurement
-    accuracy_decimals: 0
-    update_interval: 5s
-    lambda: |-
-      if (!id(boiler_ch_active).has_state()) return NAN;
-      return id(boiler_ch_active).state ? 1.0f : 0.0f;
-
-  - platform: template
-    name: "Boiler hot water active (history)"
-    state_class: measurement
-    accuracy_decimals: 0
-    update_interval: 5s
-    lambda: |-
-      if (!id(boiler_dhw_active).has_state()) return NAN;
-      return id(boiler_dhw_active).state ? 1.0f : 0.0f;
-
-binary_sensor:
-  - platform: opentherm
-    ch_active:
-      id: boiler_ch_active
-      name: "Boiler Central Heating active"
-    dhw_active:
-      id: boiler_dhw_active
-      name: "Boiler Domestic Hot Water active"
-    flame_on:
-      name: "Boiler Flame on"
-    fault_indication:
-      name: "Boiler Fault indication"
-      entity_category: diagnostic
-    diagnostic_indication:
-      name: "Boiler Diagnostic event"
-      entity_category: diagnostic
-
-switch:
-  - platform: opentherm
-    ch_enable:
-      name: "Boiler Central Heating enabled"
-      restore_mode: RESTORE_DEFAULT_ON
-
-climate:
-  - platform: pid
-    name: "Central heating"
-    heat_output: pid_demand_output
-    default_target_temperature: !secret room_target_c
-    sensor: ch_room_temperature
-    control_parameters:
-      kp: !secret room_pid_kp
-      ki: !secret room_pid_ki
+alias: Boiler request to the ESPHome OpenTherm controller
+mode: restart
+triggers:
+  - trigger: time_pattern
+    minutes: "/1"
+  - trigger: state
+    entity_id: [sensor.wpo_boiler, sensor.wpo_boiler_water_temperature, select.wpo_mode]
+actions:
+  - choose:
+      - conditions: "{{ is_state('select.wpo_mode', 'on') and is_state('sensor.wpo_boiler', 'on') }}"
+        sequence:
+          - action: esphome.opentherm_controller_request_hybrid_space_heat
+            data:
+              temperature_c: "{{ states('sensor.wpo_boiler_water_temperature') | float(0) }}"
+      - conditions: "{{ is_state('select.wpo_mode', 'on') and is_state('sensor.wpo_boiler', 'off') }}"
+        sequence:
+          - action: esphome.opentherm_controller_request_hybrid_space_heat   # 0: no space heating by the boiler
+            data: {temperature_c: 0}
+    default:                                                                  # not mode on, or no plan:
+      - action: esphome.opentherm_controller_release_hybrid_space_heat      # back to the controller's PID
 ```
-
-</details>
 
 **An on/off boiler** (a relay or a thermostat input): switch *Hybrid: the boiler takes a water temperature* off,
 set the maximum output to what the boiler gives, and use only `sensor.wpo_boiler` on/off.

@@ -1,0 +1,507 @@
+# ESPHome OpenTherm controller for a Remeha boiler, as a second heat source for HeishaOpt (hybrid).
+# Contributed by vajpeters in https://github.com/Heronimonimo/HeishaOpt/issues/1 (verified in shadow mode;
+# the active handover is not tested yet). Installation-specific values are !secret placeholders; ch_min_c and
+# ch_max_c are decimal strings because they are substituted into C++ lambdas. See docs/hybrid.md.
+substitutions:
+  # Modify variables based on your settings
+  hostname: "opentherm-controller"
+  ch_min_c: !secret ch_min_c
+  ch_max_c: !secret ch_max_c
+  room_max_age_ms: '7200000'
+  wpo_override_ms: '120000'
+
+esphome:
+  name: $hostname
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  fast_connect: true
+
+api:
+  encryption:
+    key: !secret api_encryption_key
+  reboot_timeout: 0s
+  actions:
+    - action: request_hybrid_space_heat
+      variables:
+        temperature_c: float
+      then:
+        - lambda: |-
+            if (id(wpo_mode).state != "on" ||
+                !std::isfinite(temperature_c) ||
+                (temperature_c != 0.0f &&
+                (temperature_c < ${ch_min_c}f ||
+                 temperature_c > ${ch_max_c}f))) {
+              id(wpo_override_requested) = false;
+              return;
+            }
+
+            id(wpo_request_c) = temperature_c;
+            id(wpo_request_at) = millis();
+            id(wpo_override_requested) = true;
+
+        - script.execute: update_ch_request
+
+    - action: release_hybrid_space_heat
+      then:
+        - lambda: |-
+            id(wpo_override_requested) = false;
+
+        - script.execute: update_ch_request
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+
+logger:
+
+esp8266:
+  board: d1_mini
+
+opentherm:
+  in_pin: !secret opentherm_in_pin
+  out_pin: !secret opentherm_out_pin
+  dhw_enable: true
+  before_send:
+    then:
+      - lambda: |-
+          if (x.type == esphome::opentherm::MessageType::WRITE_DATA &&
+              x.id == esphome::opentherm::MessageId::CH_SETPOINT) {
+            id(last_ot_ch_request_c) = x.get_f88();
+          }
+
+          // Wait for this parameter's existing read slot, then send one write.
+          if (id(ot_write_id) == 0) return;
+          if (millis() - id(ot_write_at) >= 10000UL) {
+            id(ot_write_id) = 0;
+            ESP_LOGW("boiler_ot", "Setpoint request expired before transmission");
+            return;
+          }
+          if (x.type != esphome::opentherm::MessageType::READ_DATA ||
+              x.id != id(ot_write_id)) return;
+          x.type = esphome::opentherm::MessageType::WRITE_DATA;
+          x.set_f88(id(ot_write_value));
+          id(ot_write_id) = 0;
+
+globals:
+  - id: last_ot_ch_request_c
+    type: float
+    restore_value: false
+    initial_value: 'NAN'
+
+  - id: ot_write_id
+    type: uint8_t
+    restore_value: false
+    initial_value: '0'
+
+  - id: ot_write_value
+    type: float
+    restore_value: false
+    initial_value: '0.0'
+
+  - id: ot_write_at
+    type: uint32_t
+    restore_value: false
+    initial_value: '0'
+
+  - id: last_room_at
+    type: uint32_t
+    restore_value: false
+    initial_value: '0'
+
+  - id: room_sample_valid
+    type: bool
+    restore_value: false
+    initial_value: 'false'
+
+  - id: pid_demand
+    type: float
+    restore_value: false
+    initial_value: '0.0'
+
+  - id: wpo_override_requested
+    type: bool
+    restore_value: false
+    initial_value: 'false'
+
+  - id: wpo_request_at
+    type: uint32_t
+    restore_value: false
+    initial_value: '0'
+
+  - id: wpo_request_c
+    type: float
+    restore_value: false
+    initial_value: '0.0'
+
+text_sensor:
+  - platform: homeassistant
+    id: wpo_mode
+    entity_id: select.wpo_mode
+    name: "WP Optimizer Mode"
+    internal: false
+
+    on_value:
+      then:
+        - lambda: |-
+            if (x != "on") {
+              id(wpo_override_requested) = false;
+            }
+
+        - script.execute: update_ch_request
+
+output:
+  - platform: opentherm
+    t_set:
+      id: boiler_t_set
+      min_value: 0
+      max_value: ${ch_max_c}
+      zero_means_zero: true
+
+  - platform: template
+    type: float
+    id: pid_demand_output
+
+    write_action:
+      - lambda: |-
+          id(pid_demand) = state;
+
+      # FIX 1:
+      # Update OpenTherm whenever PID demand changes
+      - script.execute: update_ch_request
+
+interval:
+  - interval: 1s
+    then:
+      - if:
+          condition:
+            not:
+              api.connected:
+                state_subscription_only: true
+          then:
+            - lambda: |-
+                id(wpo_override_requested) = false;
+
+      # FIX 2:
+      # Always update OpenTherm every second
+      - script.execute: update_ch_request
+
+script:
+  - id: update_ch_request
+    then:
+      - lambda: |-
+          const uint32_t now = millis();
+
+          // Check whether room temperature data is too old
+          if (id(room_sample_valid) &&
+              now - id(last_room_at) >= ${room_max_age_ms}UL) {
+            id(room_sample_valid) = false;
+          }
+
+          // Check WPO override conditions and timeout
+          if (id(wpo_mode).state != "on" ||
+              !id(room_sample_valid) ||
+              now - id(wpo_request_at) >= ${wpo_override_ms}UL) {
+            id(wpo_override_requested) = false;
+          }
+
+          // Convert PID output to requested water temperature
+          // Original temperature range: 20-50 degrees Celsius
+
+          float requested_c = 0.0f;
+
+          if (id(wpo_override_requested)) {
+            requested_c = id(wpo_request_c);
+          }
+          else if (id(room_sample_valid) &&
+                   std::isfinite(id(pid_demand)) &&
+                   id(pid_demand) > 0.0f) {
+
+            requested_c =
+                ${ch_min_c}f +
+                (${ch_max_c}f - ${ch_min_c}f) *
+                std::min(id(pid_demand), 1.0f);
+          }
+
+          // Send requested temperature to OpenTherm
+          id(boiler_t_set).set_level(
+              requested_c / ${ch_max_c}f
+          );
+
+sensor:
+  - platform: template
+    name: "Boiler OpenTherm central heating setpoint sent"
+    device_class: temperature
+    state_class: measurement
+    unit_of_measurement: "°C"
+    accuracy_decimals: 1
+    update_interval: 2s
+    lambda: return id(last_ot_ch_request_c);
+
+  - platform: opentherm
+
+    rel_mod_level:
+      name: "Boiler Relative modulation level"
+
+    t_boiler:
+      name: "Boiler water temperature"
+
+    t_ret:
+      name: "Boiler Return water temperature"
+
+    t_dhw:
+      name: "Boiler hot water temperature"
+
+    t_dhw_set:
+      id: dhw_readback
+      name: "Boiler hot water setpoint"
+
+    t_dhw_set_lb:
+      id: dhw_min
+      name: "Boiler hot water setpoint lower limit"
+      entity_category: diagnostic
+
+    t_dhw_set_ub:
+      id: dhw_max
+      name: "Boiler hot water setpoint upper limit"
+      entity_category: diagnostic
+
+    max_t_set:
+      id: ch_limit_readback
+      name: "Boiler maximum central heating temperature"
+
+    max_t_set_lb:
+      id: ch_limit_min
+      name: "Boiler maximum central heating temperature lower limit"
+      entity_category: diagnostic
+
+    max_t_set_ub:
+      id: ch_limit_max
+      name: "Boiler maximum central heating temperature upper limit"
+      entity_category: diagnostic
+
+  - platform: pid
+    climate_id: boiler_pid
+    type: KP
+    name: "PID Kp"
+    accuracy_decimals: 4
+    entity_category: diagnostic
+
+  - platform: pid
+    climate_id: boiler_pid
+    type: KI
+    name: "PID Ki"
+    accuracy_decimals: 4
+    entity_category: diagnostic
+
+  - platform: pid
+    climate_id: boiler_pid
+    type: KD
+    name: "PID Kd"
+    accuracy_decimals: 4
+    entity_category: diagnostic
+
+  - platform: pid
+    climate_id: boiler_pid
+    type: PROPORTIONAL
+    name: "PID proportional term"
+    accuracy_decimals: 3
+    entity_category: diagnostic
+    filters:
+      - throttle: 10s
+
+  - platform: pid
+    climate_id: boiler_pid
+    type: INTEGRAL
+    name: "PID integral term"
+    accuracy_decimals: 3
+    entity_category: diagnostic
+    filters:
+      - throttle: 10s
+
+  - platform: pid
+    climate_id: boiler_pid
+    type: DERIVATIVE
+    name: "PID derivative term"
+    accuracy_decimals: 3
+    entity_category: diagnostic
+    filters:
+      - throttle: 10s
+
+  - platform: homeassistant
+    id: ch_room_temperature
+    entity_id: !secret room_temperature_entity
+
+    on_raw_value:
+      then:
+        - lambda: |-
+            id(room_sample_valid) = std::isfinite(x);
+
+            if (id(room_sample_valid)) {
+              id(last_room_at) = millis();
+            }
+
+    filters:
+      # Push room temperature every second
+      # to update PID parameters
+      - heartbeat: 1s
+
+  - platform: template
+    name: "Boiler space heating active (history)"
+    state_class: measurement
+    accuracy_decimals: 0
+    update_interval: 5s
+
+    lambda: |-
+      if (!id(boiler_ch_active).has_state()) {
+        return NAN;
+      }
+
+      return id(boiler_ch_active).state ? 1.0f : 0.0f;
+
+  - platform: template
+    name: "Boiler hot water active (history)"
+    state_class: measurement
+    accuracy_decimals: 0
+    update_interval: 5s
+
+    lambda: |-
+      if (!id(boiler_dhw_active).has_state()) {
+        return NAN;
+      }
+
+      return id(boiler_dhw_active).state ? 1.0f : 0.0f;
+
+binary_sensor:
+  - platform: opentherm
+
+    ch_active:
+      id: boiler_ch_active
+      name: "Boiler Central Heating active"
+
+    dhw_active:
+      id: boiler_dhw_active
+      name: "Boiler Domestic Hot Water active"
+
+    flame_on:
+      name: "Boiler Flame on"
+
+    fault_indication:
+      name: "Boiler Fault indication"
+      entity_category: diagnostic
+
+    diagnostic_indication:
+      name: "Boiler Diagnostic event"
+      entity_category: diagnostic
+
+    dhw_setpoint_transfer_enabled:
+      id: dhw_transfer_enabled
+      name: "Boiler supports hot water setpoint transfer"
+      entity_category: diagnostic
+
+    dhw_setpoint_rw:
+      id: dhw_read_write
+      name: "Boiler hot water setpoint writable"
+      entity_category: diagnostic
+
+    max_ch_setpoint_transfer_enabled:
+      id: ch_limit_transfer_enabled
+      name: "Boiler supports maximum central heating setpoint transfer"
+      entity_category: diagnostic
+
+    max_ch_setpoint_rw:
+      id: ch_limit_read_write
+      name: "Boiler maximum central heating setpoint writable"
+      entity_category: diagnostic
+
+number:
+  - platform: template
+    name: "Boiler hot water setpoint control"
+    unit_of_measurement: "°C"
+    device_class: temperature
+    entity_category: config
+    mode: box
+    min_value: 40
+    max_value: 65
+    step: 1
+    update_interval: 5s
+    lambda: |-
+      if (!id(dhw_transfer_enabled).has_state() ||
+          !id(dhw_read_write).has_state() ||
+          !id(dhw_transfer_enabled).state || !id(dhw_read_write).state ||
+          !std::isfinite(id(dhw_min).state) || !std::isfinite(id(dhw_max).state)) {
+        return NAN;
+      }
+      return id(dhw_readback).state;
+    set_action:
+      - lambda: |-
+          if (!id(dhw_transfer_enabled).has_state() ||
+              !id(dhw_read_write).has_state() ||
+              !id(dhw_transfer_enabled).state || !id(dhw_read_write).state ||
+              !std::isfinite(id(dhw_readback).state) ||
+              !std::isfinite(id(dhw_min).state) || !std::isfinite(id(dhw_max).state) ||
+              !std::isfinite(x) || x < 40.0f || x > 65.0f ||
+              x < id(dhw_min).state || x > id(dhw_max).state) {
+            ESP_LOGW("boiler_ot", "Setpoint rejected: unavailable or outside boiler bounds");
+            return;
+          }
+          id(ot_write_value) = x;
+          id(ot_write_at) = millis();
+          id(ot_write_id) = esphome::opentherm::MessageId::DHW_SETPOINT;
+
+  - platform: template
+    name: "Boiler maximum central heating temperature control"
+    unit_of_measurement: "°C"
+    device_class: temperature
+    entity_category: config
+    mode: box
+    min_value: 20
+    max_value: 85
+    step: 1
+    update_interval: 5s
+    lambda: |-
+      if (!id(ch_limit_transfer_enabled).has_state() ||
+          !id(ch_limit_read_write).has_state() ||
+          !id(ch_limit_transfer_enabled).state || !id(ch_limit_read_write).state ||
+          !std::isfinite(id(ch_limit_min).state) || !std::isfinite(id(ch_limit_max).state)) {
+        return NAN;
+      }
+      return id(ch_limit_readback).state;
+    set_action:
+      - lambda: |-
+          if (!id(ch_limit_transfer_enabled).has_state() ||
+              !id(ch_limit_read_write).has_state() ||
+              !id(ch_limit_transfer_enabled).state || !id(ch_limit_read_write).state ||
+              !std::isfinite(id(ch_limit_readback).state) ||
+              !std::isfinite(id(ch_limit_min).state) || !std::isfinite(id(ch_limit_max).state) ||
+              !std::isfinite(x) || x < 20.0f || x > 85.0f ||
+              x < id(ch_limit_min).state || x > id(ch_limit_max).state) {
+            ESP_LOGW("boiler_ot", "Setpoint rejected: unavailable or outside boiler bounds");
+            return;
+          }
+          id(ot_write_value) = x;
+          id(ot_write_at) = millis();
+          id(ot_write_id) = esphome::opentherm::MessageId::MAX_CH_SETPOINT;
+
+switch:
+  - platform: opentherm
+
+    ch_enable:
+      name: "Boiler Central Heating enabled"
+      restore_mode: RESTORE_DEFAULT_ON
+
+climate:
+  - platform: pid
+    id: boiler_pid
+    name: "Central heating"
+
+    heat_output: pid_demand_output
+
+    default_target_temperature: !secret pid_target_temperature
+
+    sensor: ch_room_temperature
+
+    control_parameters:
+      kp: !secret pid_kp
+      ki: !secret pid_ki
