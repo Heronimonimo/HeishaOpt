@@ -73,13 +73,6 @@ views:
                 icon: mdi:home-thermometer
                 icon_color: green
                 content: "{{ states('sensor.average_indoor_temperature') | float(0) | round(1) }} °C"
-              - type: template
-                tap_action:
-                  action: more-info
-                entity: sensor.nordpool_kwh_nl_eur_3_10_0
-                icon: "{{ 'mdi:lightning-bolt' if state_attr('sensor.wpo_plan_heat', 'plan') else 'mdi:timer-sand' }}"
-                icon_color: amber
-                content: "{% set p = state_attr('sensor.wpo_plan_heat', 'plan') %}{{ ((p[0].price * 100) | round(0) | int ~ ' ct') if p else states('sensor.wpo_plan_status') }}"
           - type: custom:apexcharts-card
             grid_options:
               columns: full
