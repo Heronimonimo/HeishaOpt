@@ -255,6 +255,98 @@ views:
               columns: full
             header:
               show: true
+              title: Cost (€ per hour)
+              show_states: false
+            graph_span: 54h
+            span:
+              start: hour
+              offset: "-6h"
+            now:
+              show: true
+              label: now
+            apex_config:
+              chart:
+                height: 140
+                events:
+                  mounted: EVAL:function nowLabel(ctx){var g=ctx.el.querySelector('.apexcharts-xaxis-annotations');if(!g)return;var line=g.querySelector('line');var t=g.querySelector('text.apexcharts-xaxis-annotation-label');if(!line||!t)return;var x=parseFloat(line.getAttribute('x1'));t.removeAttribute('transform');t.setAttribute('x',x+6);t.setAttribute('y',-6);t.setAttribute('text-anchor','start');var r=t.previousElementSibling;if(r&&r.tagName.toLowerCase()==='rect'){var b=t.getBBox();r.removeAttribute('transform');r.setAttribute('x',b.x-3);r.setAttribute('y',b.y-1);r.setAttribute('width',b.width+6);r.setAttribute('height',b.height+2);}}
+                  updated: EVAL:function nowLabel(ctx){var g=ctx.el.querySelector('.apexcharts-xaxis-annotations');if(!g)return;var line=g.querySelector('line');var t=g.querySelector('text.apexcharts-xaxis-annotation-label');if(!line||!t)return;var x=parseFloat(line.getAttribute('x1'));t.removeAttribute('transform');t.setAttribute('x',x+6);t.setAttribute('y',-6);t.setAttribute('text-anchor','start');var r=t.previousElementSibling;if(r&&r.tagName.toLowerCase()==='rect'){var b=t.getBBox();r.removeAttribute('transform');r.setAttribute('x',b.x-3);r.setAttribute('y',b.y-1);r.setAttribute('width',b.width+6);r.setAttribute('height',b.height+2);}}
+              legend:
+                show: false
+                position: top
+                horizontalAlign: left
+              stroke:
+                lineCap: round
+              grid:
+                strokeDashArray: 0
+                borderColor: rgba(128,128,128,0.18)
+                padding:
+                  top: 14
+              xaxis:
+                labels:
+                  datetimeFormatter:
+                    hour: HH:mm
+              tooltip:
+                x:
+                  format: ddd HH:mm
+            yaxis:
+              - min: 0
+                max: "~0.5"
+                decimals: 2
+                apex_config:
+                  tickAmount: 4
+            series:
+              - entity: sensor.wpo_plan_heat
+                name: Electricity cost (measured)
+                unit: €/h
+                curve: stepline
+                color: "#8d8c86"
+                stroke_width: 2
+                float_precision: 2
+                data_generator: |
+                  const P = 'sensor.panasonic_heat_pump_s0_watt_1', E = 'sensor.nordpool_kwh_nl_eur_3_10_0', Q = 900000;
+                  const n = (e, d) => { const s = hass.states[e]; const v = s ? parseFloat(s.state) : NaN; return isNaN(v) ? d : v; };
+                  const incl = hass.states['switch.wpo_price_incl'] && hass.states['switch.wpo_price_incl'].state === 'on';
+                  const allIn = v => incl ? v : (v + n('number.wpo_markup', 0) + n('number.wpo_energy_tax', 0)) * (1 + n('number.wpo_vat', 0) / 100);
+                  const now = Date.now(), t0 = Math.floor(start.getTime() / Q) * Q;
+                  const r = await hass.callWS({type: 'history/history_during_period', start_time: new Date(t0).toISOString(), end_time: new Date(now).toISOString(), entity_ids: [P, E], minimal_response: true, no_attributes: true, significant_changes_only: false});
+                  const ser = (id, f) => (r[id] || []).map(s => [s.lu * 1000, f(parseFloat(s.s))]).filter(p => !isNaN(p[1]));
+                  const pw = ser(P, v => v / 1000), pr = ser(E, allIn);
+                  const out = []; let i = 0, j = 0;
+                  for (let b = t0; b + Q <= now + Q; b += Q) {
+                    const e = Math.min(b + Q, now); let sum = 0, dt = 0;
+                    for (let t = b; t < e; t += 30000) {
+                      while (i + 1 < pw.length && pw[i + 1][0] <= t) i++;
+                      while (j + 1 < pr.length && pr[j + 1][0] <= t) j++;
+                      if (pw.length && pr.length && pw[i][0] <= t && pr[j][0] <= t) { sum += pw[i][1] * pr[j][1]; dt++; }
+                    }
+                    if (dt) out.push([b, sum / dt]);
+                  }
+                  return out;
+                show:
+                  in_header: false
+                  legend_value: false
+                extend_to: false
+              - entity: sensor.wpo_plan_heat
+                name: Cost (plan)
+                unit: €/h
+                curve: stepline
+                color: "#2a78d6"
+                stroke_width: 2
+                float_precision: 2
+                type: area
+                opacity: 0.16
+                data_generator: |
+                  const pl = entity.attributes.plan || []; const dt = pl.length > 1 ? new Date(pl[1].start) - new Date(pl[0].start) : 900000;
+                  return pl.filter(p => p.cost != null).map(p => [new Date(p.start).getTime(), p.cost * 3600000 / dt]);
+                show:
+                  in_header: false
+                  legend_value: false
+                extend_to: false
+          - type: custom:apexcharts-card
+            grid_options:
+              columns: full
+            header:
+              show: true
               title: Outdoor temperature (°C)
               show_states: false
             graph_span: 54h
