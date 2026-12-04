@@ -9,6 +9,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 ### Changed
 
 - **Frequency control is the default** (*Control by* = `frequency`) for new installs. With the water target alone the heat pump chose its own power and delivered 5–8 % more than planned above minimum load; frequency control holds the planned frequency. An existing install keeps the choice it has (the setting is restored), so nothing changes on update; switch *Control by* to `frequency` to use it.
+- **New defaults from the developer's running setup**, also for new installs only (existing installs keep their values): *Max planning horizon* 48 h (was 24; without a price forecast the plan still ends at the last known price), *Apply fit automatically* on (a fit is applied only when its 24-hour simulation error is at most *Max fit error*), *Min on time* 15 min (was 30; with the start-ramp hold and the live min on/off guard shorter runs no longer cause false starts; *Min off time* stays 15), *Room temperature filter* 0.5 (was 0.25).
 
 ## [0.26.0] - 2026-12-04
 
