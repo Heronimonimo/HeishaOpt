@@ -144,13 +144,65 @@ views:
                 x:
                   format: ddd HH:mm
             yaxis:
-              - min: 0
+              - id: main
+                min: 0
                 max: "~0.4"
                 decimals: 2
                 apex_config:
                   tickAmount: 4
+              - id: run
+                min: 0
+                max: 1
+                show: false
             series:
+              - entity: sensor.panasonic_heat_pump_main_compressor_freq
+                name: Running (measured)
+                type: area
+                curve: stepline
+                color: "#8d8c86"
+                opacity: 0.15
+                stroke_width: 0
+                yaxis_id: run
+                transform: "return parseFloat(x) > 0 ? 1 : 0;"
+                group_by:
+                  func: max
+                  duration: 15min
+                extend_to: now
+                show:
+                  in_header: false
+                  legend_value: false
+              - entity: sensor.wpo_plan_heat
+                name: Running (plan)
+                type: area
+                curve: stepline
+                color: "#2a78d6"
+                opacity: 0.12
+                stroke_width: 0
+                yaxis_id: run
+                data_generator: |
+                  const pl = entity.attributes.plan || []; const dt = pl.length > 1 ? new Date(pl[1].start) - new Date(pl[0].start) : 900000;
+                  const on = p => p.q_set > 0 && p.mode !== 'low';
+                  return pl.map(p => [new Date(p.start).getTime(), on(p) ? 1 : 0]).concat(pl.length ? [[new Date(pl[pl.length - 1].start).getTime() + dt, 0]] : []);
+                show:
+                  in_header: false
+                  legend_value: false
+              - entity: sensor.wpo_plan_heat
+                name: Minimum load (plan)
+                type: area
+                curve: stepline
+                color: "#eb6834"
+                opacity: 0.15
+                stroke_width: 0
+                yaxis_id: run
+                data_generator: |
+                  const pl = entity.attributes.plan || []; const dt = pl.length > 1 ? new Date(pl[1].start) - new Date(pl[0].start) : 900000;
+                  const on = p => p.q_set > 0 && p.mode === 'low';
+                  return pl.map(p => [new Date(p.start).getTime(), on(p) ? 1 : 0]).concat(pl.length ? [[new Date(pl[pl.length - 1].start).getTime() + dt, 0]] : []);
+                show:
+                  in_header: false
+                  legend_value: false
               - entity: sensor.nordpool_kwh_nl_eur_3_10_0
+                yaxis_id: main
                 name: Price (all-in)
                 color: "#8d8c86"
                 stroke_width: 2
@@ -167,6 +219,7 @@ views:
                 curve: stepline
                 extend_to: now
               - entity: sensor.wpo_plan_heat
+                yaxis_id: main
                 name: Price (plan)
                 unit: €/kWh
                 curve: stepline
@@ -180,6 +233,7 @@ views:
                   legend_value: false
                 extend_to: false
               - entity: sensor.wpo_plan_heat
+                yaxis_id: main
                 name: Price (forecast)
                 unit: €/kWh
                 curve: stepline
@@ -235,11 +289,63 @@ views:
                 x:
                   format: ddd HH:mm
             yaxis:
-              - decimals: 0
+              - id: main
+                decimals: 0
                 apex_config:
                   tickAmount: 4
+              - id: run
+                min: 0
+                max: 1
+                show: false
             series:
+              - entity: sensor.panasonic_heat_pump_main_compressor_freq
+                name: Running (measured)
+                type: area
+                curve: stepline
+                color: "#8d8c86"
+                opacity: 0.15
+                stroke_width: 0
+                yaxis_id: run
+                transform: "return parseFloat(x) > 0 ? 1 : 0;"
+                group_by:
+                  func: max
+                  duration: 15min
+                extend_to: now
+                show:
+                  in_header: false
+                  legend_value: false
+              - entity: sensor.wpo_plan_heat
+                name: Running (plan)
+                type: area
+                curve: stepline
+                color: "#2a78d6"
+                opacity: 0.12
+                stroke_width: 0
+                yaxis_id: run
+                data_generator: |
+                  const pl = entity.attributes.plan || []; const dt = pl.length > 1 ? new Date(pl[1].start) - new Date(pl[0].start) : 900000;
+                  const on = p => p.q_set > 0 && p.mode !== 'low';
+                  return pl.map(p => [new Date(p.start).getTime(), on(p) ? 1 : 0]).concat(pl.length ? [[new Date(pl[pl.length - 1].start).getTime() + dt, 0]] : []);
+                show:
+                  in_header: false
+                  legend_value: false
+              - entity: sensor.wpo_plan_heat
+                name: Minimum load (plan)
+                type: area
+                curve: stepline
+                color: "#eb6834"
+                opacity: 0.15
+                stroke_width: 0
+                yaxis_id: run
+                data_generator: |
+                  const pl = entity.attributes.plan || []; const dt = pl.length > 1 ? new Date(pl[1].start) - new Date(pl[0].start) : 900000;
+                  const on = p => p.q_set > 0 && p.mode === 'low';
+                  return pl.map(p => [new Date(p.start).getTime(), on(p) ? 1 : 0]).concat(pl.length ? [[new Date(pl[pl.length - 1].start).getTime() + dt, 0]] : []);
+                show:
+                  in_header: false
+                  legend_value: false
               - entity: sensor.buienradar_temperature
+                yaxis_id: main
                 name: Outdoor (measured)
                 curve: stepline
                 color: "#8d8c86"
@@ -253,6 +359,7 @@ views:
                 unit: °C
                 extend_to: now
               - entity: sensor.wpo_plan_heat
+                yaxis_id: main
                 name: Outdoor (forecast)
                 unit: °C
                 curve: smooth
@@ -771,13 +878,65 @@ views:
                 x:
                   format: ddd HH:mm
             yaxis:
-              - min: 0
+              - id: main
+                min: 0
                 max: "~7"
                 decimals: 1
                 apex_config:
                   tickAmount: 4
+              - id: run
+                min: 0
+                max: 1
+                show: false
             series:
+              - entity: sensor.panasonic_heat_pump_main_compressor_freq
+                name: Running (measured)
+                type: area
+                curve: stepline
+                color: "#8d8c86"
+                opacity: 0.15
+                stroke_width: 0
+                yaxis_id: run
+                transform: "return parseFloat(x) > 0 ? 1 : 0;"
+                group_by:
+                  func: max
+                  duration: 15min
+                extend_to: now
+                show:
+                  in_header: false
+                  legend_value: false
+              - entity: sensor.wpo_plan_heat
+                name: Running (plan)
+                type: area
+                curve: stepline
+                color: "#2a78d6"
+                opacity: 0.12
+                stroke_width: 0
+                yaxis_id: run
+                data_generator: |
+                  const pl = entity.attributes.plan || []; const dt = pl.length > 1 ? new Date(pl[1].start) - new Date(pl[0].start) : 900000;
+                  const on = p => p.q_set > 0 && p.mode !== 'low';
+                  return pl.map(p => [new Date(p.start).getTime(), on(p) ? 1 : 0]).concat(pl.length ? [[new Date(pl[pl.length - 1].start).getTime() + dt, 0]] : []);
+                show:
+                  in_header: false
+                  legend_value: false
+              - entity: sensor.wpo_plan_heat
+                name: Minimum load (plan)
+                type: area
+                curve: stepline
+                color: "#eb6834"
+                opacity: 0.15
+                stroke_width: 0
+                yaxis_id: run
+                data_generator: |
+                  const pl = entity.attributes.plan || []; const dt = pl.length > 1 ? new Date(pl[1].start) - new Date(pl[0].start) : 900000;
+                  const on = p => p.q_set > 0 && p.mode === 'low';
+                  return pl.map(p => [new Date(p.start).getTime(), on(p) ? 1 : 0]).concat(pl.length ? [[new Date(pl[pl.length - 1].start).getTime() + dt, 0]] : []);
+                show:
+                  in_header: false
+                  legend_value: false
               - entity: sensor.wpo_cop_now
+                yaxis_id: main
                 name: COP (measured)
                 color: "#8d8c86"
                 stroke_width: 2
@@ -790,6 +949,7 @@ views:
                   period: 5minute
                   align: middle
               - entity: sensor.wpo_plan_heat
+                yaxis_id: main
                 name: COP (expected)
                 unit: " "
                 curve: stepline
@@ -932,13 +1092,65 @@ views:
                 x:
                   format: ddd HH:mm
             yaxis:
-              - min: "~20"
+              - id: main
+                min: "~20"
                 max: "~40"
                 decimals: 0
                 apex_config:
                   tickAmount: 3
+              - id: run
+                min: 0
+                max: 1
+                show: false
             series:
+              - entity: sensor.panasonic_heat_pump_main_compressor_freq
+                name: Running (measured)
+                type: area
+                curve: stepline
+                color: "#8d8c86"
+                opacity: 0.15
+                stroke_width: 0
+                yaxis_id: run
+                transform: "return parseFloat(x) > 0 ? 1 : 0;"
+                group_by:
+                  func: max
+                  duration: 15min
+                extend_to: now
+                show:
+                  in_header: false
+                  legend_value: false
+              - entity: sensor.wpo_plan_heat
+                name: Running (plan)
+                type: area
+                curve: stepline
+                color: "#2a78d6"
+                opacity: 0.12
+                stroke_width: 0
+                yaxis_id: run
+                data_generator: |
+                  const pl = entity.attributes.plan || []; const dt = pl.length > 1 ? new Date(pl[1].start) - new Date(pl[0].start) : 900000;
+                  const on = p => p.q_set > 0 && p.mode !== 'low';
+                  return pl.map(p => [new Date(p.start).getTime(), on(p) ? 1 : 0]).concat(pl.length ? [[new Date(pl[pl.length - 1].start).getTime() + dt, 0]] : []);
+                show:
+                  in_header: false
+                  legend_value: false
+              - entity: sensor.wpo_plan_heat
+                name: Minimum load (plan)
+                type: area
+                curve: stepline
+                color: "#eb6834"
+                opacity: 0.15
+                stroke_width: 0
+                yaxis_id: run
+                data_generator: |
+                  const pl = entity.attributes.plan || []; const dt = pl.length > 1 ? new Date(pl[1].start) - new Date(pl[0].start) : 900000;
+                  const on = p => p.q_set > 0 && p.mode === 'low';
+                  return pl.map(p => [new Date(p.start).getTime(), on(p) ? 1 : 0]).concat(pl.length ? [[new Date(pl[pl.length - 1].start).getTime() + dt, 0]] : []);
+                show:
+                  in_header: false
+                  legend_value: false
               - entity: sensor.panasonic_heat_pump_main_main_outlet_temp
+                yaxis_id: main
                 name: Flow (measured)
                 curve: stepline
                 color: "#8d8c86"
@@ -952,6 +1164,7 @@ views:
                 unit: °C
                 extend_to: now
               - entity: sensor.panasonic_heat_pump_main_main_inlet_temp
+                yaxis_id: main
                 name: Return (measured)
                 curve: stepline
                 color: "#c3c2bc"
@@ -965,6 +1178,7 @@ views:
                 unit: °C
                 extend_to: now
               - entity: sensor.wpo_plan_heat
+                yaxis_id: main
                 name: Flow (plan)
                 unit: °C
                 curve: stepline
@@ -976,6 +1190,7 @@ views:
                   in_header: false
                   legend_value: false
               - entity: sensor.wpo_plan_heat
+                yaxis_id: main
                 name: Water in the radiators (plan)
                 unit: °C
                 curve: smooth
