@@ -120,6 +120,11 @@ views:
               show: true
               label: now
             apex_config:
+              responsive:
+                - breakpoint: 700
+                  options:
+                    chart:
+                      height: 210
               chart:
                 height: 150
                 events:
@@ -265,6 +270,11 @@ views:
               show: true
               label: now
             apex_config:
+              responsive:
+                - breakpoint: 700
+                  options:
+                    chart:
+                      height: 200
               chart:
                 height: 140
                 events:
@@ -357,6 +367,11 @@ views:
               show: true
               label: now
             apex_config:
+              responsive:
+                - breakpoint: 700
+                  options:
+                    chart:
+                      height: 210
               chart:
                 height: 150
                 events:
@@ -477,6 +492,11 @@ views:
               show: true
               label: now
             apex_config:
+              responsive:
+                - breakpoint: 700
+                  options:
+                    chart:
+                      height: 170
               chart:
                 height: 120
                 events:
@@ -548,6 +568,11 @@ views:
               show: true
               label: now
             apex_config:
+              responsive:
+                - breakpoint: 700
+                  options:
+                    chart:
+                      height: 170
               chart:
                 height: 120
                 events:
@@ -617,6 +642,11 @@ views:
               show: true
               label: now
             apex_config:
+              responsive:
+                - breakpoint: 700
+                  options:
+                    chart:
+                      height: 170
               chart:
                 height: 120
                 events:
@@ -686,6 +716,11 @@ views:
               show: true
               label: now
             apex_config:
+              responsive:
+                - breakpoint: 700
+                  options:
+                    chart:
+                      height: 240
               chart:
                 height: 170
                 events:
@@ -792,6 +827,11 @@ views:
                     show: true
                     label: now
                   apex_config:
+                    responsive:
+                      - breakpoint: 700
+                        options:
+                          chart:
+                            height: 240
                     chart:
                       height: 170
                       events:
@@ -874,6 +914,11 @@ views:
               show: true
               label: now
             apex_config:
+              responsive:
+                - breakpoint: 700
+                  options:
+                    chart:
+                      height: 200
               chart:
                 height: 140
                 events:
@@ -946,6 +991,11 @@ views:
               show: true
               label: now
             apex_config:
+              responsive:
+                - breakpoint: 700
+                  options:
+                    chart:
+                      height: 200
               chart:
                 height: 140
                 events:
@@ -1067,6 +1117,11 @@ views:
               show: true
               label: now
             apex_config:
+              responsive:
+                - breakpoint: 700
+                  options:
+                    chart:
+                      height: 200
               chart:
                 height: 140
                 events:
@@ -1160,6 +1215,11 @@ views:
               show: true
               label: now
             apex_config:
+              responsive:
+                - breakpoint: 700
+                  options:
+                    chart:
+                      height: 200
               chart:
                 height: 140
                 events:
@@ -1310,6 +1370,11 @@ views:
               show: true
               label: now
             apex_config:
+              responsive:
+                - breakpoint: 700
+                  options:
+                    chart:
+                      height: 280
               chart:
                 height: 200
                 events:
@@ -1623,6 +1688,11 @@ views:
             span:
               end: minute
             apex_config:
+              responsive:
+                - breakpoint: 700
+                  options:
+                    chart:
+                      height: 200
               chart:
                 height: 140
               legend:
@@ -1691,6 +1761,11 @@ views:
             span:
               end: minute
             apex_config:
+              responsive:
+                - breakpoint: 700
+                  options:
+                    chart:
+                      height: 200
               chart:
                 height: 140
               legend:

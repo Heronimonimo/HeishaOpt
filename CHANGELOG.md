@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Changed
+
+- **Dashboard: taller graphs on a phone.** Below 700 px wide every graph is 1.4× as tall (ApexCharts `responsive`), so the narrow charts are easier to read; on a wider screen nothing changes.
+
 ## [0.26.1] - 2026-12-04
 
 ### Changed
