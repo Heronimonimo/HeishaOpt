@@ -2711,6 +2711,7 @@ views:
                           title: Heat demand per day vs the most it can give (kW)
                           show_states: false
                         graph_span: 30h
+                        stacked: true
                         span:
                           end: hour
                         apex_config:
@@ -2727,6 +2728,9 @@ views:
                             horizontalAlign: left
                           stroke:
                             lineCap: round
+                          plotOptions:
+                            bar:
+                              columnWidth: "100%"
                           grid:
                             strokeDashArray: 0
                             borderColor: rgba(128,128,128,0.18)
@@ -2750,7 +2754,7 @@ views:
                             unit: kW
                             color: "#d64545"
                             float_precision: 1
-                            type: area
+                            type: column
                             stack_group: demand
                             opacity: 0
                             stroke_width: 0
@@ -2767,7 +2771,7 @@ views:
                             unit: kW
                             color: "#d64545"
                             float_precision: 1
-                            type: area
+                            type: column
                             stack_group: demand
                             opacity: 0.2
                             stroke_width: 0
