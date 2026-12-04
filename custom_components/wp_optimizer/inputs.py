@@ -142,26 +142,39 @@ def weather_at(fc, ts: float, current: tuple) -> tuple:
 def band_at(local: datetime, settings: dict, periods: list[str]) -> tuple[float, float, float, float, float]:
     """(soft min, reference, soft max, hard min, hard max) at this local time. Free between the soft
     edges; the hard edges are the limits. At night the lower side drops by the night reduction (the
-    free band widens downwards; the maximum stays). The reference (the plain-thermostat comparison
-    and the end of the plan) is the soft minimum."""
+    free band widens downwards; the maximum stays). With a day/night transition the drop changes
+    linearly over that many minutes, centred on each start time (0: a step at the start time). The
+    reference (the plain-thermostat comparison and the end of the plan) is the soft minimum."""
+    red = settings.get("night_reduction", 0.0)
+    down_of = lambda p: red if p == "night" else 0.0
     starts = []
     for p in periods:
         t = settings.get(f"{p}_start")
         if isinstance(t, time):
             starts.append((t.hour * 60 + t.minute, p))
+    m = local.hour * 60 + local.minute + local.second / 60.0
     if not starts:
-        p = periods[0]
+        down = down_of(periods[0])
     else:
         starts.sort()
-        m = local.hour * 60 + local.minute
         p = starts[-1][1]                          # before the first start: last period of the day
         for s, name in starts:
             if m >= s:
                 p = name
+        down = down_of(p)
+        # the transition, capped so neighbouring transitions don't overlap
+        gaps = [(b - a) % 1440 or 1440 for (a, _), (b, _) in zip(starts, starts[1:] + starts[:1])]
+        half = min(max(0.0, settings.get("night_transition_min", 0.0)), min(gaps)) / 2.0
+        if half > 0:
+            for i, (s, name) in enumerate(starts):
+                d = (m - s + 720.0) % 1440.0 - 720.0    # minutes past this start (−720..720)
+                if -half < d < half:
+                    before = down_of(starts[i - 1][1])
+                    down = before + (down_of(name) - before) * (d + half) / (2 * half)
+                    break
     tg = settings["target_temp"]
     soft = max(0.0, settings["soft_band"])
     hard = max(soft + 0.05, settings["hard_band"])
-    down = settings.get("night_reduction", 0.0) if p == "night" else 0.0
     lo, hi = tg - down - soft, tg + soft
     return round(lo, 2), round(lo, 2), round(hi, 2), round(tg - down - hard, 2), round(tg + hard, 2)
 

@@ -1474,6 +1474,8 @@ views:
                 name: Hard limits around the target (±)
               - entity: number.wpo_night_reduction
                 name: Night reduction (lower side only)
+              - entity: number.wpo_night_transition_min
+                name: Day/night transition (centred)
               - entity: time.wpo_day_start
                 name: Day starts at
               - entity: time.wpo_night_start

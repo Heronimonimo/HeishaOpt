@@ -476,7 +476,8 @@ settings_numbers:
     icon: "mdi:clock-alert-outline"
     expert: true
   # comfort: a target with a free band (± soft_band) and hard limits (± hard_band) around it; at night
-  # the lower side drops by night_reduction (the free band widens downwards). Between the soft and the
+  # the lower side drops by night_reduction (the free band widens downwards), linearly over
+  # night_transition_min centred on the start times (0: a step). Between the soft and the
   # hard edge the penalty grows smoothly (quadratic) to its full slope at the hard edge.
   target_temp:
     name: "Comfort target"
@@ -494,6 +495,14 @@ settings_numbers:
     unit: "K"
     default: 0.5
     icon: "mdi:weather-night"
+  night_transition_min:
+    name: "Day/night transition (centred on the start times)"
+    min: 0
+    max: 240
+    step: 15
+    unit: "min"
+    default: 0
+    icon: "mdi:transition"
   soft_band:
     name: "Free band around the target (±)"
     min: 0

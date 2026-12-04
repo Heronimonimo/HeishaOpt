@@ -61,6 +61,21 @@ for hh in ["14:00", "17:00", "23:00", "03:00", "06:00", "09:00"]:
     # target 21.5, free ±0.3, hard ±0.5; at night the lower side drops 0.5; the reference is the soft minimum
     want = (20.5, 20.7, 20.7, 21.8, 22.0) if night else (21.0, 21.2, 21.2, 21.8, 22.0)
     assert (st.hmin, st.tmin, st.target, st.tmax, st.hmax) == want, (hh, st)
+# a day/night transition: the night reduction changes linearly, centred on the start times
+from datetime import time as _time
+bs = {"target_temp": 21.5, "soft_band": 0.3, "hard_band": 0.5, "night_reduction": 0.5,
+      "night_start": _time(22, 0), "day_start": _time(6, 0), "night_transition_min": 60}
+lo = lambda hh, mm: inp.band_at(datetime(2026, 1, 5, hh, mm, tzinfo=tz), bs, const.PERIODS)[0]
+near = lambda got, want: all(abs(a - b) < 0.006 for a, b in zip(got, want)) and len(got) == len(want)
+got = [lo(21, 0), lo(21, 30), lo(21, 45), lo(22, 0), lo(22, 15), lo(22, 30), lo(23, 0)]
+assert near(got, [21.2, 21.2, 21.075, 20.95, 20.825, 20.7, 20.7]), got
+got = [lo(5, 30), lo(5, 45), lo(6, 0), lo(6, 15), lo(6, 30)]
+assert near(got, [20.7, 20.825, 20.95, 21.075, 21.2]), got
+assert inp.band_at(datetime(2026, 1, 5, 22, 0, tzinfo=tz), bs, const.PERIODS)[2:] == (21.8, 20.75, 22.0)  # max unchanged, hard min follows
+bs["night_transition_min"] = 0
+assert (lo(21, 59), lo(22, 0)) == (21.2, 20.7)                    # 0: the old step
+bs.update(night_transition_min=240, night_start=_time(23, 0), day_start=_time(1, 0))   # capped at the 2 h gap
+assert (lo(22, 0), lo(0, 0), lo(2, 0)) == (21.2, 20.7, 21.2), (lo(22, 0), lo(0, 0), lo(2, 0))
 # the old day/night minimum and maximum convert into the same limits
 assert const.comfort_from_old({"day_min": 21.0, "night_min": 20.5, "max_temp": 22.0}) == \
     {"target_temp": 21.5, "hard_band": 0.5, "soft_band": 0.3, "night_reduction": 0.5}
