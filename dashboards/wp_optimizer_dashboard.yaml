@@ -341,6 +341,9 @@ views:
                         show:
                           in_header: false
                           legend_value: false
+              - type: markdown
+                text_only: true
+                content: "Grey: the last 6 hours measured. Blue: the plan for the next 48. Green: the allowed range, from the day or night minimum to the maximum."
           - type: custom:expander-card
             title: "Weather"
             expanded: false
@@ -719,6 +722,9 @@ views:
                         show:
                           in_header: false
                           legend_value: false
+              - type: markdown
+                text_only: true
+                content: "Grey: measured. Blue: the forecast, from [Open-Meteo.com](https://open-meteo.com) (CC BY 4.0) when that is the forecast source."
           - type: custom:expander-card
             title: "Price and cost"
             expanded: false
@@ -1009,6 +1015,9 @@ views:
                           in_header: false
                           legend_value: false
                         extend_to: false
+              - type: markdown
+                text_only: true
+                content: "Grey: measured. Blue: the plan; dashed: a price forecast from [stroomvoorspeller.nl](https://stroomvoorspeller.nl), until the real prices are published."
           - type: custom:expander-card
             title: "Heat pump"
             expanded: false
@@ -1851,9 +1860,9 @@ views:
                         show:
                           in_header: false
                           legend_value: false
-          - type: markdown
-            content: "Last 6 hours measured (grey) and the plan for the next 48 (blue; dashed price: forecast, not yet published). Green: the allowed range, from the day or night minimum to the maximum. Orange: where the plan runs the heat pump at minimum load (lowest compressor frequency). Weather forecast: [Open-Meteo.com](https://open-meteo.com) (CC BY 4.0). Price forecast: [stroomvoorspeller.nl](https://stroomvoorspeller.nl)."
-            text_only: true
+              - type: markdown
+                text_only: true
+                content: "Grey: measured. Blue: the plan. Shaded: when it ran (grey) and when the plan runs it (blue); orange: at minimum load (the lowest compressor frequency)."
       - type: grid
         cards:
           - type: custom:expander-card
