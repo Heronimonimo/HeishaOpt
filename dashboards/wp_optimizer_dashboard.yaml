@@ -185,6 +185,7 @@ views:
                 curve: stepline
                 color: "#2a78d6"
                 stroke_width: 2
+                float_precision: 2
                 data_generator: |
                   const pl = (entity.attributes.plan || []).filter(p => p.price != null);
                   const i = pl.findIndex(p => p.price_est);
