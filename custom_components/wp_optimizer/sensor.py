@@ -53,7 +53,7 @@ class WpoSensor(WpoListeningEntity, SensorEntity):
 
 class WpoBigSensor(WpoSensor):
     """Sensor whose large list attributes are kept out of the recorder (16 KB limit)."""
-    _unrecorded_attributes = frozenset({"plan", "validation", "cop_points", "qmin_points"})
+    _unrecorded_attributes = frozenset({"plan", "validation", "cop_points", "qmin_points", "heat_balance"})
 
 
 class WpoLiveSensor(WpoSensor):
@@ -149,7 +149,8 @@ def _fit_attrs(c) -> dict:
             "capacity_fit": {k: v for k, v in (f.capacity or {}).items() if k != "points"},
             "qmin_points": [{"t_out": t, "flow": fl, "q": q} for t, fl, q in f.qmin_points],
             "starts_used": f.n_starts, "start_profile": f.start_profile,
-            "start_ramp_in_use": c.build_ramp(int(c.settings["step_min"]))}
+            "start_ramp_in_use": c.build_ramp(int(c.settings["step_min"])),
+            "heat_balance": c.heat_balance()}
 
 
 def _control_state(c):

@@ -2696,6 +2696,122 @@ views:
                       {% endif %}
                     grid_options:
                       columns: full
+                  - type: markdown
+                    text_only: true
+                    content: |
+                      {% set hb = state_attr('sensor.wpo_fit_status', 'heat_balance') %}
+                      {% if hb %}**Over a day at {{ hb.target }} °C:** {% if hb.short_below is not none %}the heat pump falls short below **{{ hb.short_below }} °C** outdoors{% if hb.short_below_alt is not none %}, with the alternative outdoor sensor below **{{ hb.short_below_alt }} °C**{% endif %}{% else %}the heat pump keeps up at every outdoor temperature down to −30 °C{% endif %} (no sun, {{ hb.wind_kmh[0] | int }} km/h wind). {% if hb.radiators_kw is not none and hb.short_below is not none %}The radiators give at most {{ hb.radiators_kw }} kW at {{ hb.flow_max | int }} °C water.{% endif %}{% else %}*No fit yet.*{% endif %}
+                  - type: vertical-stack
+                    cards:
+                      - type: custom:apexcharts-card
+                        grid_options:
+                          columns: full
+                        header:
+                          show: true
+                          title: Heat demand per day vs the most it can give (kW)
+                          show_states: false
+                        graph_span: 40h
+                        span:
+                          end: hour
+                        apex_config:
+                          responsive:
+                            - breakpoint: 700
+                              options:
+                                chart:
+                                  height: 300
+                          chart:
+                            height: 240
+                          legend:
+                            show: true
+                            position: top
+                            horizontalAlign: left
+                          stroke:
+                            lineCap: round
+                          grid:
+                            strokeDashArray: 0
+                            borderColor: rgba(128,128,128,0.18)
+                          xaxis:
+                            tickAmount: 8
+                            labels:
+                              formatter: "EVAL:function(value, timestamp, opts) { var t = (timestamp === undefined ? value : timestamp); return Math.round((t - opts.w.globals.minX) / 3600000) - 21 + ' °C'; }"
+                          tooltip:
+                            x:
+                              formatter: "EVAL:function(value, opts) { return 'Outdoor ' + (Math.round((value - opts.w.globals.minX) / 3600000) - 21) + ' °C'; }"
+                        yaxis:
+                          - min: 0
+                            max: "~8"
+                            decimals: 0
+                            apex_config:
+                              tickAmount: 4
+                        series:
+                      - entity: sensor.wpo_fit_status
+                        name: "Heat demand"
+                        unit: kW
+                        color: "#d64545"
+                        stroke_width: 3
+                        float_precision: 1
+                        data_generator: |
+                          const hb = entity.attributes.heat_balance; if (!hb) return [];
+                          const t0 = start.getTime();
+                          return hb.points.filter(p => p[1] != null).map(p => [t0 + (p[0] + 21) * 3600000, p[1]]);
+                        show:
+                          in_header: false
+                          legend_value: false
+                      - entity: sensor.wpo_fit_status
+                        name: "Heat demand, windy"
+                        unit: kW
+                        color: "#d64545"
+                        stroke_width: 1
+                        float_precision: 1
+                        stroke_dash: 4
+                        data_generator: |
+                          const hb = entity.attributes.heat_balance; if (!hb) return [];
+                          const t0 = start.getTime();
+                          return hb.points.filter(p => p[2] != null).map(p => [t0 + (p[0] + 21) * 3600000, p[2]]);
+                        show:
+                          in_header: false
+                          legend_value: false
+                      - entity: sensor.wpo_fit_status
+                        name: "Most without alt. sensor"
+                        unit: kW
+                        color: "#2a78d6"
+                        stroke_width: 3
+                        float_precision: 1
+                        data_generator: |
+                          const hb = entity.attributes.heat_balance; if (!hb) return [];
+                          const t0 = start.getTime();
+                          return hb.points.filter(p => p[3] != null).map(p => [t0 + (p[0] + 21) * 3600000, p[3]]);
+                        show:
+                          in_header: false
+                          legend_value: false
+                      - entity: sensor.wpo_fit_status
+                        name: "Most with alt. sensor"
+                        unit: kW
+                        color: "#eb6834"
+                        stroke_width: 2
+                        float_precision: 1
+                        stroke_dash: 4
+                        data_generator: |
+                          const hb = entity.attributes.heat_balance; if (!hb) return [];
+                          const t0 = start.getTime();
+                          return hb.points.filter(p => p[4] != null).map(p => [t0 + (p[0] + 21) * 3600000, p[4]]);
+                        show:
+                          in_header: false
+                          legend_value: false
+                      - entity: sensor.wpo_fit_status
+                        name: "Radiators at max water temperature"
+                        unit: kW
+                        color: "#8d8c86"
+                        stroke_width: 1
+                        stroke_dash: 2
+                        float_precision: 1
+                        data_generator: |
+                          const hb = entity.attributes.heat_balance; if (!hb || hb.radiators_kw == null) return [];
+                          const t0 = start.getTime();
+                          return hb.points.map(p => [t0 + (p[0] + 21) * 3600000, hb.radiators_kw]);
+                        show:
+                          in_header: false
+                          legend_value: false
                   - type: entities
                     title: Learning
                     entities:

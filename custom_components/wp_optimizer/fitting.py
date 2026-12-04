@@ -17,7 +17,8 @@ from .fit import FitResult, drop_boiler_hours, fit_all, fit_off_drop, fit_water_
 from .history import fetch_rows, fetch_rows_5min, fetch_rows_5min_house
 from .hp_tables import lookup
 from .hp_tables_data import TABLES
-from .model import Params, local_air, mass_rows
+from .model import WIND_REF, Params, local_air, mass_rows
+from .optimizer import qmax_at
 
 # the parts of the coordinator log under its name, as before the split into modules
 _LOGGER = logging.getLogger(__name__.rpartition(".")[0] + ".coordinator")
@@ -216,6 +217,61 @@ class FittingMixin:
         """The compressor's frequency steps: known for the model, else learned by the applied fit."""
         known = FREQ_STEPS.get(self.table_key or "")
         return known or [tuple(x) for x in (self.capacity or {}).get("steps") or []] or None
+
+    def heat_balance(self) -> dict | None:
+        """Heat demand over a day against the most the heat pump can give, per outdoor temperature (the dashboard's
+        What it learned). Demand: the house model's steady heat to hold the comfort target, no sun, the mean internal
+        gains, at the reference wind (WIND_REF km/h) and at twice that. Maximum: the learned capacity at the
+        frequency limit of the expected heat-pump reading, without and with the alternative sensor (calm reference
+        wind), else the capacity table or the min/max output settings; and what the radiators give at the maximum
+        water temperature. Below `short_below` (°C) the demand is more than the heat pump without the alternative
+        sensor gives over a day, below `short_below_alt` more than with it."""
+        p = self.params()
+        try:
+            s = self.opt_settings()
+        except (KeyError, TypeError, ValueError):
+            return None
+        tin = float(self.settings["target_temp"])
+        cap, fs = self.capacity, self.freq_steps()
+        learned = bool(cap and cap.get("levels") and fs and self.sources.get(SRC_OUT_HP))
+        alt = learned and bool(self.sources.get(SRC_ALT))       # the switch is a source only with use_alt on
+
+        def demand(t: float, wind: float) -> float:
+            return max(0.0, (p.heat_loss + p.heat_loss_wind * wind) * (tin - t) - p.internal_gain)
+
+        def most(t: float, on: bool) -> float | None:
+            if not learned:
+                return None if on else qmax_at(p, s, t)
+            q = capacity_kw(cap, plan_limit(fs, t + local_air(p, 0.0, WIND_REF, on)), t)
+            if on:
+                off = most(t, False)
+                return None if q is None else max(q, off or 0.0)
+            return q
+
+        def crossing(on: bool) -> float | None:
+            prev = None
+            for k in range(250, -301, -1):             # from +25 °C down to −30 °C in 0.1 K
+                t = k / 10.0
+                q = most(t, on)
+                if q is None:
+                    return None
+                short = demand(t, WIND_REF) > q
+                if short and prev is not None:
+                    return round(t + 0.05, 1)
+                prev = t
+                if short:
+                    return round(t, 1)
+            return None
+        rad = p.emitter_u * max(0.0, s.flow_max - tin) ** p.emitter_n if p.emitter_u > 0 else None
+
+        def r(v):
+            return None if v is None else round(v, 2)
+        pts = [[t, r(demand(t, WIND_REF)), r(demand(t, 2 * WIND_REF)), r(most(t, False)), r(most(t, True) if alt else None)]
+               for t in range(-20, 19)]
+        return {"target": tin, "wind_kmh": [WIND_REF, 2 * WIND_REF], "radiators_kw": r(rad), "flow_max": s.flow_max,
+                "capacity": "learned" if learned else ("table" if s.table else "settings"),
+                "short_below": crossing(False), "short_below_alt": crossing(True) if alt else None,
+                "points": pts}
 
     def _set_capacity(self, steps: list) -> None:
         """Learned maximum output per step, from the frequency limit at the expected heat-pump reading
