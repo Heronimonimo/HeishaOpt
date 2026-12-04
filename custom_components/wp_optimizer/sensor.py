@@ -13,7 +13,7 @@ from . import hp_tables
 from .const import FIT_UNITS, FITTED_KEYS, NUM_BY_KEY
 from .defrost import OFFSET_MIN_H
 from .hp_tables_data import TABLES
-from .model import t_eff, table_cop
+from .model import emit, t_eff, table_cop
 from .entity import WpoListeningEntity
 
 
@@ -131,6 +131,16 @@ def _cost_attrs(c) -> dict:
             "starts": p.starts, "comfort_kh_below_target": _r(p.comfort_kh_below, 2),
             **({"gas_m3": _r(p.gas_m3 * f, 2), "gas_cost": _r(p.gas_cost * f), "electricity_cost": _r((p.cost - p.gas_cost) * f)}
                if c.settings.get("hybrid") else {})}
+
+
+def _radiator_heat(c):
+    """Heat the radiators give the house now (kW): the emitter law on the live water node (water_x, the heating
+    water's excess over the room). Unlike the heat pump's output it goes on after a stop while the water cools,
+    and lags after a start while the water warms."""
+    p = c.params()
+    if c.water_x is None or p.water_mass <= 0:
+        return None
+    return _r(emit(p, c.water_x), 2)
 
 
 def _fit_attrs(c) -> dict:
@@ -272,6 +282,10 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
                   lambda c: {"hot_water_now": c.dhw_now, "sensor_offset_k": round(c.dt_offset.offset, 3),
                              "offset_learned_hours": round(c.dt_offset.hours, 1),
                              "offset_applied": c.dt_offset.hours >= OFFSET_MIN_H}),
+        WpoSensor(c, "radiator_heat", "Heat into the house (radiators)", _radiator_heat, "kW", "mdi:radiator",
+                  lambda c: {"water_excess_k": None if c.water_x is None else round(c.water_x, 2),
+                             "how": "the radiator law on the heating water's temperature over the room: measured (outlet) "
+                                    "while the pump runs, carried on by the water model when it stands still"}),
         WpoSensor(c, "cop_now", "COP now (measured)", lambda c: c.cop_now, None, "mdi:speedometer"),
         WpoSensor(c, "boiler", "Boiler (hybrid)", _boiler_state, None, "mdi:fire", _boiler_attrs, state_class=None),
         WpoSensor(c, "boiler_water_temperature", "Boiler water temperature request",

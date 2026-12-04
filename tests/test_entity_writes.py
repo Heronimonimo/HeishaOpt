@@ -38,4 +38,11 @@ val["v"] = 2; clock[0] += 1; s._refresh()
 assert len(writes) == 3 and writes[-1][0] == 2               # a new state: at once
 assert {"freq_estimate", "check_clock", "rule", "plan_age_min"} <= SN.WpoLiveSensor._unrecorded_attributes
 assert SN._half(20.26) == 20.5 and SN._half(None) is None
+# heat into the house: the radiator law on the live water node
+M = importlib.import_module("wpo.model")
+c.water_x = None
+assert SN._radiator_heat(c) is None
+c.water_x = 10.0
+_p = c.params()
+assert SN._radiator_heat(c) == (round(M.emit(_p, 10.0), 2) if _p.water_mass > 0 else None), (SN._radiator_heat(c), _p.water_mass)
 print("entity write tests ok")
