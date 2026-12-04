@@ -48,14 +48,7 @@ views:
               {% set fl = states('sensor.panasonic_heat_pump_main_main_outlet_temp') | float(none) %}
               {% set plan = state_attr('sensor.wpo_plan_heat', 'plan') or [] %}
               ### {% if hz > 0 %}🔥 {{ hz | round(0) | int }} Hz{% if q is not none %} · {{ q | round(1) }} kW{% endif %}{% else %}💤 Off{% endif %}{% if fl is not none %} · 💧 {{ fl | round(1) }} °C{% endif %}{% if plan %} · ⚡ {{ (plan[0].price * 100) | round(0) | int }} ct{% endif %}
-              {% if plan | count == 0 %}⏳ {{ states('sensor.wpo_plan_status') }}{% else %}
-              {%- macro kind(p) %}{% if (p.q_set or 0) <= 0 %}off{% elif p.mode == 'low' %}low{% else %}high{% endif %}{% endmacro %}
-              {%- macro hm(ts) %}{{ as_timestamp(ts) | timestamp_custom('%H:%M') }}{% if (as_timestamp(ts) | timestamp_custom('%d')) != now().strftime('%d') %}+1{% endif %}{% endmacro %}
-              {%- set ns = namespace(segs=[], k=none, hi=0) %}
-              {%- for p in plan %}{% set k = kind(p) %}{% if k != ns.k %}{% if ns.segs | count >= 4 %}{% break %}{% endif %}{% set ns.segs = ns.segs + [[k, p.start, p.q_set or 0]] %}{% set ns.k = k %}{% elif k == 'high' and (p.q_set or 0) > ns.segs[-1][2] %}{% set ns.segs = ns.segs[:-1] + [[k, ns.segs[-1][1], p.q_set]] %}{% endif %}{% endfor %}
-              {%- set lab = {'off': '💤 off', 'low': '🟠 minimum', 'high': '🔵 up to '} %}
-              📋 {% for s in ns.segs %}{% if not loop.first %} → **{{ hm(s[1]) }}** {% endif %}{{ lab[s[0]] }}{% if s[0] == 'high' %}{{ s[2] | round(1) }} kW{% endif %}{% endfor %}
-              {% endif %}
+              {% if plan | count == 0 %}⏳ {{ states('sensor.wpo_plan_status') }}{% endif %}
             grid_options:
               columns: full
           - type: custom:apexcharts-card
@@ -74,11 +67,9 @@ views:
                 - breakpoint: 700
                   options:
                     chart:
-                      height: 130
+                      height: 150
               chart:
-                height: 100
-                sparkline:
-                  enabled: false
+                height: 120
                 events:
                   mounted: EVAL:function nowLabel(ctx){var g=ctx.el.querySelector('.apexcharts-xaxis-annotations');if(!g)return;var line=g.querySelector('line');var t=g.querySelector('text.apexcharts-xaxis-annotation-label');if(!line||!t)return;var x=parseFloat(line.getAttribute('x1'));t.removeAttribute('transform');t.setAttribute('x',x+6);t.setAttribute('y',-6);t.setAttribute('text-anchor','start');var r=t.previousElementSibling;if(r&&r.tagName.toLowerCase()==='rect'){var b=t.getBBox();r.removeAttribute('transform');r.setAttribute('x',b.x-3);r.setAttribute('y',b.y-1);r.setAttribute('width',b.width+6);r.setAttribute('height',b.height+2);}}
                   updated: EVAL:function nowLabel(ctx){var g=ctx.el.querySelector('.apexcharts-xaxis-annotations');if(!g)return;var line=g.querySelector('line');var t=g.querySelector('text.apexcharts-xaxis-annotation-label');if(!line||!t)return;var x=parseFloat(line.getAttribute('x1'));t.removeAttribute('transform');t.setAttribute('x',x+6);t.setAttribute('y',-6);t.setAttribute('text-anchor','start');var r=t.previousElementSibling;if(r&&r.tagName.toLowerCase()==='rect'){var b=t.getBBox();r.removeAttribute('transform');r.setAttribute('x',b.x-3);r.setAttribute('y',b.y-1);r.setAttribute('width',b.width+6);r.setAttribute('height',b.height+2);}}
@@ -100,26 +91,11 @@ views:
             yaxis:
               - id: heat
                 min: 0
-                max: "~6"
+                max: "~3"
                 show: false
               - id: price
                 show: false
             series:
-              - entity: sensor.wpo_plan_heat
-                yaxis_id: price
-                name: Price (plan)
-                unit: €/kWh
-                type: area
-                curve: stepline
-                color: "#8d8c86"
-                opacity: 0.18
-                stroke_width: 1
-                float_precision: 2
-                data_generator: |
-                  return (entity.attributes.plan || []).map(p => [new Date(p.start).getTime(), p.price]);
-                show:
-                  in_header: false
-                  legend_value: false
               - entity: sensor.wpo_plan_heat
                 yaxis_id: heat
                 name: Minimum load (plan)
@@ -127,7 +103,7 @@ views:
                 type: area
                 curve: stepline
                 color: "#eb6834"
-                opacity: 0.55
+                opacity: 0.8
                 stroke_width: 0
                 float_precision: 1
                 data_generator: |
@@ -143,12 +119,26 @@ views:
                 type: area
                 curve: stepline
                 color: "#2a78d6"
-                opacity: 0.55
+                opacity: 0.8
                 stroke_width: 0
                 float_precision: 1
                 data_generator: |
                   const pl = entity.attributes.plan || []; const dt = pl.length > 1 ? new Date(pl[1].start) - new Date(pl[0].start) : 900000;
                   return pl.map(p => [new Date(p.start).getTime(), p.q_set > 0 && p.mode !== 'low' ? p.q_set : 0]).concat(pl.length ? [[new Date(pl[pl.length - 1].start).getTime() + dt, 0]] : []);
+                show:
+                  in_header: false
+                  legend_value: false
+              - entity: sensor.wpo_plan_heat
+                yaxis_id: price
+                name: Price (plan)
+                unit: €/kWh
+                type: line
+                curve: stepline
+                color: "#8d8c86"
+                stroke_width: 2
+                float_precision: 2
+                data_generator: |
+                  return (entity.attributes.plan || []).map(p => [new Date(p.start).getTime(), p.price]);
                 show:
                   in_header: false
                   legend_value: false
