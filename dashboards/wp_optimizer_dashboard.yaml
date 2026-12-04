@@ -101,7 +101,8 @@ views:
                 opposite: true
                 decimals: 2
                 apex_config:
-                  tickAmount: 3
+                  stepSize: 0.1
+                  forceNiceScale: true
                   labels:
                     formatter: "EVAL:v => Math.round(v * 100) + ' ct'"
             series:
@@ -812,9 +813,9 @@ views:
                       - id: main
                         min: 0
                         max: "~0.4"
-                        decimals: 2
+                        decimals: 1
                         apex_config:
-                          tickAmount: 4
+                          stepSize: 0.2
                       - id: run
                         min: 0
                         max: 1
@@ -1947,7 +1948,7 @@ views:
                         apex_config:
                           title:
                             text: €/kWh
-                          tickAmount: 4
+                          stepSize: 0.2
                     series:
                       - entity: sensor.wpo_plan_heat
                         name: Planned heat
