@@ -1,4 +1,4 @@
-# Heat pump optimiser dashboard (sections view). Needs apexcharts-card and expander-card (HACS → Frontend).
+# Heat pump optimiser dashboard (sections view). Needs apexcharts-card, expander-card and Mushroom (HACS → Frontend).
 # Settings → Dashboards → Add dashboard → 'New dashboard from scratch' → ⋮ → Raw configuration editor → paste.
 # Top: what happens now and next, and the room temperature, always shown; then fold-outs (closed by default, each
 # browser remembers what you opened) with 6 h of measurements next to the 48 h plan: weather (outdoor, sun, wind,
@@ -40,18 +40,36 @@ views:
                 entity: sensor.wpo_steering
                 show_state: true
                 show_icon: true
-          - type: markdown
-            text_only: true
-            content: |
-              {% set hz = states('sensor.panasonic_heat_pump_main_compressor_freq') | float(0) %}
-              {% set q = states('sensor.wpo_net_heat_power') | float(none) %}
-              {% set fl = states('sensor.panasonic_heat_pump_main_main_outlet_temp') | float(none) %}
-              {% set rm = states('sensor.average_indoor_temperature') | float(none) %}
-              {% set plan = state_attr('sensor.wpo_plan_heat', 'plan') or [] %}
-              ### {% if hz > 0 %}🌀 {{ hz | round(0) | int }} Hz{% if q is not none %} · 🔥 {{ q | round(1) }} kW{% endif %}{% else %}💤 Off{% endif %}{% if fl is not none %} · 💧 {{ fl | round(1) }} °C{% endif %}{% if rm is not none %} · 🏠 {{ rm | round(1) }} °C{% endif %}{% if plan %} · ⚡ {{ (plan[0].price * 100) | round(0) | int }} ct{% endif %}
-              {% if plan | count == 0 %}⏳ {{ states('sensor.wpo_plan_status') }}{% endif %}
+          - type: custom:mushroom-chips-card
+            alignment: center
             grid_options:
               columns: full
+            chips:
+              - type: template
+                entity: sensor.panasonic_heat_pump_main_compressor_freq
+                icon: "{{ 'mdi:fan' if states('sensor.panasonic_heat_pump_main_compressor_freq') | float(0) > 0 else 'mdi:fan-off' }}"
+                icon_color: "{{ 'orange' if states('sensor.panasonic_heat_pump_main_compressor_freq') | float(0) > 0 else 'grey' }}"
+                content: "{{ (states('sensor.panasonic_heat_pump_main_compressor_freq') | float(0) | round(0) | int ~ ' Hz') if states('sensor.panasonic_heat_pump_main_compressor_freq') | float(0) > 0 else 'Off' }}"
+              - type: template
+                entity: sensor.wpo_net_heat_power
+                icon: mdi:fire
+                icon_color: red
+                content: "{{ states('sensor.wpo_net_heat_power') | float(0) | round(1) }} kW"
+              - type: template
+                entity: sensor.panasonic_heat_pump_main_main_outlet_temp
+                icon: mdi:water-thermometer
+                icon_color: blue
+                content: "{{ states('sensor.panasonic_heat_pump_main_main_outlet_temp') | float(0) | round(1) }} °C"
+              - type: template
+                entity: sensor.average_indoor_temperature
+                icon: mdi:home-thermometer
+                icon_color: green
+                content: "{{ states('sensor.average_indoor_temperature') | float(0) | round(1) }} °C"
+              - type: template
+                entity: sensor.wpo_plan_heat
+                icon: "{{ 'mdi:lightning-bolt' if state_attr('sensor.wpo_plan_heat', 'plan') else 'mdi:timer-sand' }}"
+                icon_color: amber
+                content: "{% set p = state_attr('sensor.wpo_plan_heat', 'plan') %}{{ ((p[0].price * 100) | round(0) | int ~ ' ct') if p else states('sensor.wpo_plan_status') }}"
           - type: custom:apexcharts-card
             grid_options:
               columns: full

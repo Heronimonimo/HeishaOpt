@@ -56,7 +56,7 @@ On the cloudy day there is nothing to store, so it heats more evenly. The sunny 
    - **Price:** a sensor with today/tomorrow prices in its attributes: **Nord Pool** (HACS `nordpool`), **ENTSO-e** (`entsoe`), **GE-Spot** (`ge_spot`, its price sensor per kWh), **EPEX Spot** (HACS `epex_spot`), **Energi Data Service** (HACS `energidataservice`), or plain `today`/`tomorrow` lists. 15-minute and hourly prices both work; €/MWh is converted. Energi Data Service's Carnot forecast is not used as a price.
    - **HeishaMon:** heat output, power consumption and DHW output for space heating (W or kW), and the outlet temperature.
    - **Heat pump's own outdoor reading and the alternative outdoor sensor switch** (optional, auto-found in HeishaMon): for the compressor's frequency limit and the advice when to switch to the alternative sensor.
-3. Install **apexcharts-card** and **expander-card** (HACS → Frontend).
+3. Install **apexcharts-card**, **expander-card** and **Mushroom** (HACS → Frontend).
 4. Create a dashboard and paste `dashboards/wp_optimizer_dashboard.yaml` into its raw configuration editor. Replace the house-specific sensors named at its top with yours. It shows the last 6 hours measured (grey) and the plan for the next 48 (blue). The room temperature is always shown; the rest is in fold-outs, closed by default: weather; price and cost per hour; the heat pump (heat, electricity, COP, frequency, flow and return, pump flow), with shaded bands where the heat pump runs; and below them costs and savings, what it does now, the settings and what it learned.
 
 ## Versions and updates
