@@ -110,7 +110,8 @@ views:
             text_only: true
           - type: heading
             heading: House
-            heading_style: subtitle
+            heading_style: title
+            icon: mdi:home-thermometer-outline
             badges: []
           - type: custom:apexcharts-card
             grid_options:
@@ -243,10 +244,14 @@ views:
             title: "Weather"
             expanded: false
             storage-id: wpo_weather
-            clear: true
-            gap: 0.6em
-            padding: 0
-            child-padding: 0
+            padding: "0.2em 0.6em"
+            expanded-gap: "0.6em"
+            title-card-clickable: true
+            title-card:
+              type: heading
+              heading: "Weather"
+              heading_style: title
+              icon: mdi:weather-partly-cloudy
             grid_options:
               columns: full
             cards:
@@ -603,10 +608,14 @@ views:
             title: "Price and cost"
             expanded: false
             storage-id: wpo_price
-            clear: true
-            gap: 0.6em
-            padding: 0
-            child-padding: 0
+            padding: "0.2em 0.6em"
+            expanded-gap: "0.6em"
+            title-card-clickable: true
+            title-card:
+              type: heading
+              heading: "Price and cost"
+              heading_style: title
+              icon: mdi:cash
             grid_options:
               columns: full
             cards:
@@ -861,10 +870,14 @@ views:
             title: "Heat pump"
             expanded: false
             storage-id: wpo_heatpump
-            clear: true
-            gap: 0.6em
-            padding: 0
-            child-padding: 0
+            padding: "0.2em 0.6em"
+            expanded-gap: "0.6em"
+            title-card-clickable: true
+            title-card:
+              type: heading
+              heading: "Heat pump"
+              heading_style: title
+              icon: mdi:heat-pump
             grid_options:
               columns: full
             cards:
@@ -1673,10 +1686,14 @@ views:
             title: "Costs & savings"
             expanded: false
             storage-id: wpo_costs_savings
-            clear: true
-            gap: 0.6em
-            padding: 0
-            child-padding: 0
+            padding: "0.2em 0.6em"
+            expanded-gap: "0.6em"
+            title-card-clickable: true
+            title-card:
+              type: heading
+              heading: "Costs & savings"
+              heading_style: title
+              icon: mdi:piggy-bank-outline
             grid_options:
               columns: full
             cards:
@@ -1804,10 +1821,14 @@ views:
             title: "What the heat pump does now"
             expanded: false
             storage-id: wpo_what_the_heat_pump_does_now
-            clear: true
-            gap: 0.6em
-            padding: 0
-            child-padding: 0
+            padding: "0.2em 0.6em"
+            expanded-gap: "0.6em"
+            title-card-clickable: true
+            title-card:
+              type: heading
+              heading: "What the heat pump does now"
+              heading_style: title
+              icon: mdi:pulse
             grid_options:
               columns: full
             cards:
@@ -2041,10 +2062,14 @@ views:
             title: "Settings"
             expanded: false
             storage-id: wpo_settings
-            clear: true
-            gap: 0.6em
-            padding: 0
-            child-padding: 0
+            padding: "0.2em 0.6em"
+            expanded-gap: "0.6em"
+            title-card-clickable: true
+            title-card:
+              type: heading
+              heading: "Settings"
+              heading_style: title
+              icon: mdi:cog-outline
             grid_options:
               columns: full
             cards:
@@ -2117,10 +2142,14 @@ views:
             title: "Fine-tuning"
             expanded: false
             storage-id: wpo_fine_tuning
-            clear: true
-            gap: 0.6em
-            padding: 0
-            child-padding: 0
+            padding: "0.2em 0.6em"
+            expanded-gap: "0.6em"
+            title-card-clickable: true
+            title-card:
+              type: heading
+              heading: "Fine-tuning"
+              heading_style: title
+              icon: mdi:tune-variant
             grid_options:
               columns: full
             cards:
@@ -2221,10 +2250,14 @@ views:
             title: "Advanced: what it learned"
             expanded: false
             storage-id: wpo_advanced_what_it_learned
-            clear: true
-            gap: 0.6em
-            padding: 0
-            child-padding: 0
+            padding: "0.2em 0.6em"
+            expanded-gap: "0.6em"
+            title-card-clickable: true
+            title-card:
+              type: heading
+              heading: "Advanced: what it learned"
+              heading_style: title
+              icon: mdi:school-outline
             grid_options:
               columns: full
             cards:
@@ -2289,10 +2322,14 @@ views:
             title: "Advanced: model checks"
             expanded: false
             storage-id: wpo_advanced_model_checks
-            clear: true
-            gap: 0.6em
-            padding: 0
-            child-padding: 0
+            padding: "0.2em 0.6em"
+            expanded-gap: "0.6em"
+            title-card-clickable: true
+            title-card:
+              type: heading
+              heading: "Advanced: model checks"
+              heading_style: title
+              icon: mdi:chart-bell-curve-cumulative
             grid_options:
               columns: full
             cards:
