@@ -40,37 +40,6 @@ views:
                 entity: sensor.wpo_steering
                 show_state: true
                 show_icon: true
-          - type: tile
-            entity: sensor.average_indoor_temperature
-            name: House temperature
-            grid_options:
-              columns: 6
-          - type: tile
-            entity: sensor.wpo_comfort_target
-            name: Minimum now
-            grid_options:
-              columns: 6
-          - type: tile
-            entity: sensor.wpo_plan_heat
-            name: Heating now (planned)
-            grid_options:
-              columns: 6
-          - type: tile
-            entity: sensor.wpo_water_target
-            name: Water temperature asked
-            grid_options:
-              columns: 6
-          - type: tile
-            entity: sensor.wpo_plan_cost
-            name: Cost per day (plan)
-            grid_options:
-              columns: 6
-          - type: tile
-            entity: sensor.wpo_plan_saving
-            name: Saving per day (plan)
-            grid_options:
-              columns: 6
-            color: green
           - type: markdown
             content: |
               {% macro hm(ts) %}{% set d = as_timestamp(ts) | timestamp_custom('%Y-%m-%d') %}{{ as_timestamp(ts) | timestamp_custom('%H:%M') }}{% if d == (now() + timedelta(days=1)).strftime('%Y-%m-%d') %} tomorrow{% elif d != now().strftime('%Y-%m-%d') %} {{ as_timestamp(ts) | timestamp_custom('%A') }}{% endif %}{% endmacro %}
@@ -94,25 +63,25 @@ views:
               {% if ns.nxt %}{% set n = ns.nxt %}⏭️ **Next change at {{ hm(n.start) }}:** {% if (n.q_set or 0) == 0 %}heating stops{% elif (c.q_set or 0) == 0 %}heating starts at {{ n.q_set }} kW{% elif n.q_set > c.q_set %}heating goes up to {{ n.q_set }} kW{% else %}heating goes down to {{ n.q_set }} kW{% endif %} (electricity then {{ (n.price * 100) | round(1) }} ct/kWh{{ fc(n) }}).
               {% else %}⏭️ No change planned in the next {{ ((as_timestamp(plan[-1].start) - t_now) / 3600) | round(0) | int }} h.
               {% endif %}
-              {% if ns.lo %}💶 Cheapest electricity: {{ hm(ns.lo.start) }} ({{ (ns.lo.price * 100) | round(1) }} ct{{ fc(ns.lo) }}) · most expensive: {{ hm(ns.hi.start) }} ({{ (ns.hi.price * 100) | round(1) }} ct{{ fc(ns.hi) }}).
               {% endif %}
-              {% set est = plan | selectattr('price_est') | list %}📅 The plan looks {{ ((as_timestamp(plan[-1].start) - t_now) / 3600 + 0.25) | round(0) | int }} h ahead{% if est %}; prices from {{ hm(est[0].start) }} are a forecast until the real ones are published (around 13:00){% endif %}.
-              🌡️ Free between {{ c.tmin }} and {{ c.tmax }} °C now{% if c.hmin is not none %}; allowed down to {{ c.hmin }} and up to {{ c.hmax }} °C at a growing cost{% endif %}.
-              {% endif %}
+            text_only: true
             grid_options:
               columns: full
-          - type: heading
-            heading: Last 6 hours and the plan for the next 48
-            heading_style: title
-            badges: []
-          - type: markdown
-            content: "Grey: measured. Blue: the plan (dashed price: forecast, not yet published). Green: the allowed range, from the day or night minimum to the maximum. Orange: where the plan runs the heat pump at minimum load (lowest compressor frequency). Weather forecast: [Open-Meteo.com](https://open-meteo.com) (CC BY 4.0). Price forecast: [stroomvoorspeller.nl](https://stroomvoorspeller.nl)."
-            text_only: true
           - type: heading
             heading: House
             heading_style: title
             icon: mdi:home-thermometer-outline
-            badges: []
+            badges:
+              - type: entity
+                entity: sensor.average_indoor_temperature
+                icon: mdi:home-thermometer
+                show_state: true
+                show_icon: true
+              - type: entity
+                entity: sensor.wpo_comfort_target
+                icon: mdi:thermometer-chevron-down
+                show_state: true
+                show_icon: true
           - type: custom:apexcharts-card
             grid_options:
               columns: full
@@ -252,6 +221,12 @@ views:
               heading: "Weather"
               heading_style: title
               icon: mdi:weather-partly-cloudy
+              badges:
+                - type: entity
+                  entity: sensor.buienradar_temperature
+                  icon: mdi:thermometer
+                  show_state: true
+                  show_icon: true
             grid_options:
               columns: full
             cards:
@@ -624,9 +599,33 @@ views:
               heading: "Price and cost"
               heading_style: title
               icon: mdi:cash
+              badges:
+                - type: entity
+                  entity: sensor.wpo_plan_cost
+                  icon: mdi:cash
+                  show_state: true
+                  show_icon: true
+                - type: entity
+                  entity: sensor.wpo_plan_saving
+                  icon: mdi:piggy-bank-outline
+                  color: green
+                  show_state: true
+                  show_icon: true
             grid_options:
               columns: full
             cards:
+              - type: markdown
+                text_only: true
+                content: |
+                  {% macro hm(ts) %}{% set d = as_timestamp(ts) | timestamp_custom('%Y-%m-%d') %}{{ as_timestamp(ts) | timestamp_custom('%H:%M') }}{% if d == (now() + timedelta(days=1)).strftime('%Y-%m-%d') %} tomorrow{% elif d != now().strftime('%Y-%m-%d') %} {{ as_timestamp(ts) | timestamp_custom('%A') }}{% endif %}{% endmacro %}
+                  {% macro fc(p) %}{% if p.price_est %}, forecast{% endif %}{% endmacro %}
+                  {% set plan = state_attr('sensor.wpo_plan_heat', 'plan') or [] %}
+                  {% if plan | count > 0 %}{% set t_now = now().timestamp() %}{% set ns = namespace(lo=none, hi=none) %}
+                  {% for p in plan %}{% if as_timestamp(p.start) > t_now - 900 %}{% if ns.lo is none or p.price < ns.lo.price %}{% set ns.lo = p %}{% endif %}{% if ns.hi is none or p.price > ns.hi.price %}{% set ns.hi = p %}{% endif %}{% endif %}{% endfor %}
+                  {% if ns.lo %}💶 Cheapest electricity: {{ hm(ns.lo.start) }} ({{ (ns.lo.price * 100) | round(1) }} ct{{ fc(ns.lo) }}) · most expensive: {{ hm(ns.hi.start) }} ({{ (ns.hi.price * 100) | round(1) }} ct{{ fc(ns.hi) }}).
+                  {% endif %}
+                  {% set est = plan | selectattr('price_est') | list %}📅 The plan looks {{ ((as_timestamp(plan[-1].start) - t_now) / 3600 + 0.25) | round(0) | int }} h ahead{% if est %}; prices from {{ hm(est[0].start) }} are a forecast until the real ones are published (around 13:00){% endif %}.
+                  {% endif %}
               - type: vertical-stack
                 cards:
                   - type: custom:apexcharts-card
@@ -890,6 +889,22 @@ views:
               heading: "Heat pump"
               heading_style: title
               icon: mdi:heat-pump
+              badges:
+                - type: entity
+                  entity: sensor.wpo_plan_heat
+                  icon: mdi:fire
+                  show_state: true
+                  show_icon: true
+                - type: entity
+                  entity: sensor.wpo_water_target
+                  icon: mdi:water-thermometer
+                  show_state: true
+                  show_icon: true
+                - type: entity
+                  entity: sensor.wpo_cop_now
+                  icon: mdi:speedometer
+                  show_state: true
+                  show_icon: true
             grid_options:
               columns: full
             cards:
@@ -1704,6 +1719,9 @@ views:
                         show:
                           in_header: false
                           legend_value: false
+          - type: markdown
+            content: "Last 6 hours measured (grey) and the plan for the next 48 (blue; dashed price: forecast, not yet published). Green: the allowed range, from the day or night minimum to the maximum. Orange: where the plan runs the heat pump at minimum load (lowest compressor frequency). Weather forecast: [Open-Meteo.com](https://open-meteo.com) (CC BY 4.0). Price forecast: [stroomvoorspeller.nl](https://stroomvoorspeller.nl)."
+            text_only: true
       - type: grid
         cards:
           - type: custom:expander-card
@@ -1718,6 +1736,12 @@ views:
               heading: "Costs & savings"
               heading_style: title
               icon: mdi:piggy-bank-outline
+              badges:
+                - type: entity
+                  entity: sensor.wpo_saving_k_day
+                  icon: mdi:thermometer-minus
+                  show_state: true
+                  show_icon: true
             grid_options:
               columns: full
             cards:
@@ -1857,6 +1881,12 @@ views:
               heading: "What the heat pump does now"
               heading_style: title
               icon: mdi:pulse
+              badges:
+                - type: entity
+                  entity: sensor.wpo_net_heat_power
+                  icon: mdi:radiator
+                  show_state: true
+                  show_icon: true
             grid_options:
               columns: full
             cards:
@@ -2102,6 +2132,11 @@ views:
               heading: "Settings"
               heading_style: title
               icon: mdi:cog-outline
+              badges:
+                - type: entity
+                  entity: select.wpo_mode
+                  show_state: true
+                  show_icon: true
             grid_options:
               columns: full
             cards:
@@ -2290,6 +2325,11 @@ views:
               heading: "Advanced: what it learned"
               heading_style: title
               icon: mdi:school-outline
+              badges:
+                - type: entity
+                  entity: sensor.wpo_fit_status
+                  show_state: true
+                  show_icon: true
             grid_options:
               columns: full
             cards:
@@ -2362,6 +2402,12 @@ views:
               heading: "Advanced: model checks"
               heading_style: title
               icon: mdi:chart-bell-curve-cumulative
+              badges:
+                - type: entity
+                  entity: sensor.wpo_fit_rmse
+                  icon: mdi:target
+                  show_state: true
+                  show_icon: true
             grid_options:
               columns: full
             cards:
