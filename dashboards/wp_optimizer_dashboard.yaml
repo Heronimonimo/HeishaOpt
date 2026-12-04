@@ -3,8 +3,8 @@
 # Top: what happens now and next, and the room temperature, always shown; then fold-outs (closed by default, each
 # browser remembers what you opened) with 6 h of measurements next to the 48 h plan: weather (outdoor, sun, wind,
 # humidity), price and cost (with costs & savings), heat pump (heat, [heat by source: hybrid only], electricity, COP, compressor, flow
-# temperature, pump flow).
-# Below, each as a fold-out: what the heat pump does, settings (a fold-out per group), advanced (what it learned, model checks).
+# temperature, pump flow, and what it does now).
+# Below, each as a fold-out: settings (a fold-out per group), advanced (what it learned, model checks).
 # Replace these house-specific sensors with your own:
 #   sensor.average_indoor_temperature             room temperature (the optimiser's room source)
 #   sensor.panasonic_heat_pump_s0_watt_1          heat pump electricity (W), e.g. a HeishaMon S0 meter
@@ -2023,260 +2023,256 @@ views:
                         show:
                           in_header: false
                           legend_value: false
+              - type: custom:expander-card
+                title: "What the heat pump does now"
+                expanded: false
+                storage-id: wpo_hp_now
+                padding: "0.2em 0.6em"
+                expanded-gap: "0.6em"
+                title-card-clickable: true
+                title-card:
+                  type: heading
+                  heading: "What the heat pump does now"
+                  heading_style: subtitle
+                  icon: mdi:pulse
+                  badges:
+                    - type: entity
+                      entity: sensor.wpo_net_heat_power
+                      icon: mdi:radiator
+                      show_state: true
+                      show_icon: true
+                cards:
+                  - type: tile
+                    entity: sensor.wpo_net_heat_power
+                    name: Heat delivered now
+                    grid_options:
+                      columns: 6
+                  - type: tile
+                    entity: sensor.wpo_plan_flow
+                    name: Planned water temperature
+                    grid_options:
+                      columns: 6
+                  - type: tile
+                    entity: sensor.wpo_water_target
+                    name: Compressor (Hz)
+                    grid_options:
+                      columns: 6
+                    state_content: compressor_freq
+                    icon: mdi:sine-wave
+                  - type: tile
+                    entity: sensor.wpo_alt_sensor
+                    name: Alternative outdoor sensor
+                    grid_options:
+                      columns: 12
+                    state_content:
+                      - state
+                      - reason
+                  - type: tile
+                    entity: sensor.wpo_defrost_advice
+                    name: Defrost (deice rule)
+                    grid_options:
+                      columns: 12
+                    state_content:
+                      - state
+                      - reason
+                  - type: tile
+                    entity: sensor.wpo_cop_now
+                    name: Efficiency now (COP)
+                    grid_options:
+                      columns: 6
+                    icon: mdi:speedometer
+                  - type: markdown
+                    title: Frequency control
+                    content: |-
+                      {% set a = states.sensor.wpo_water_target.attributes %}
+                      {% macro n(v, d=1) %}{{ (v | float(0)) | round(d) if v is not none else '–' }}{% endmacro %}
+                      {% if a.control_by == 'frequency' %}
+                      **Control by frequency:** the compressor is steered to the planned output.
+                      Wanted **{{ n(a.freq_wanted) }} Hz** · estimate **{{ n(a.freq_estimate) }} ± {{ n(a.freq_estimate_sd, 1) }} Hz** · reading {{ n(a.compressor_freq, 0) }} Hz{% if a.freq_cap %} · limit {{ n(a.freq_cap, 0) }} Hz{% endif %}
+                      {% set words = {'aimup': '⬆️ Speeding up at this check', 'aimdown': '⬇️ Slowing down at this check', 'await': '⏳ Waiting for the next check',
+                                      'fhold': '⏺️ Holding the frequency', 'minhold': '⏺️ Holding minimum load', 'start': '▶️ Starting',
+                                      'off': '⏹️ Planned off', 'none': 'No change'} %}
+                      {{ words.get(a.decision, a.decision) }} · water target {{ states('sensor.wpo_water_target') }} °C, outlet {{ n(a.outlet) }} °C · *{{ a.reason }}*
+                      {% set ck = a.check_clock or {} %}
+                      The heat pump checks its target once a minute: {% if ck.known %}next check **{{ ck.next_check }}** (in {{ ck.seconds_to_check }} s), learned from {{ ck.steps_seen }} steps{% else %}*check moment not known yet* (found from the next step){% endif %}; heat per Hz correction {{ n(a.heat_per_hz_correction, 2) }}.
+                      {% set moves = (a.recent_moves or []) | reverse | list %}
+                      {% if moves %}
+                      | Start | | From → to | Wanted | Took | Aimed gaps | Overshoot |
+                      |:--|:-:|:--|--:|--:|--:|--:|
+                      {% for m in moves[:6] %}| {{ m.start }} | {{ '⬆️' if m.dir == 'up' else '⬇️' }} | {{ m.from_hz }} → {{ m.to_hz }} Hz | {{ m.wanted_hz }} Hz | {{ m.seconds }} s | {{ (m.push_k or []) | map('round', 1) | join(' → ') }} K | {{ m.overshoot_hz }} Hz |
+                      {% endfor %}
+                      {% else %}
+                      *No moves recorded yet.*
+                      {% endif %}
+                      {% else %}
+                      **Control by water temperature:** the planned water temperature is sent and the heat pump picks its own compressor speed (measured: 5–8 % more heat than planned above minimum load). Set *Control by* to **frequency** under Settings to steer the compressor to the planned output.
+                      {% endif %}
+                    grid_options:
+                      columns: full
+                  - type: vertical-stack
+                    cards:
+                      - type: custom:apexcharts-card
+                        grid_options:
+                          columns: full
+                        header:
+                          show: true
+                          title: Frequency control, last 2 hours (Hz)
+                          show_states: false
+                        graph_span: 2h
+                        span:
+                          end: minute
+                        apex_config:
+                          responsive:
+                            - breakpoint: 700
+                              options:
+                                chart:
+                                  height: 200
+                          chart:
+                            height: 140
+                          legend:
+                            show: true
+                            position: top
+                            horizontalAlign: left
+                          stroke:
+                            lineCap: round
+                          grid:
+                            strokeDashArray: 0
+                            borderColor: rgba(128,128,128,0.18)
+                            padding:
+                              top: 14
+                          xaxis:
+                            labels:
+                              datetimeFormatter:
+                                hour: HH:mm
+                          tooltip:
+                            x:
+                              format: ddd HH:mm
+                        yaxis:
+                          - min: 0
+                            max: "~50"
+                            decimals: 0
+                            apex_config:
+                              tickAmount: 3
+                        series:
+                          - entity: sensor.panasonic_heat_pump_main_compressor_freq
+                            name: Reading
+                            unit: Hz
+                            curve: stepline
+                            color: "#8d8c86"
+                            stroke_width: 1
+                            extend_to: now
+                            show:
+                              in_header: false
+                              legend_value: false
+                          - entity: sensor.wpo_freq_estimate
+                            name: Estimate
+                            unit: Hz
+                            color: "#2a78d6"
+                            stroke_width: 2
+                            extend_to: now
+                            show:
+                              in_header: false
+                              legend_value: false
+                          - entity: sensor.wpo_freq_wanted
+                            name: Wanted
+                            unit: Hz
+                            curve: stepline
+                            color: "#1baf7a"
+                            stroke_width: 2
+                            stroke_dash: 4
+                            extend_to: now
+                            show:
+                              in_header: false
+                              legend_value: false
+                  - type: vertical-stack
+                    cards:
+                      - type: custom:apexcharts-card
+                        grid_options:
+                          columns: full
+                        header:
+                          show: true
+                          title: Water target sent and outlet, last 2 hours (°C)
+                          show_states: false
+                        graph_span: 2h
+                        span:
+                          end: minute
+                        apex_config:
+                          responsive:
+                            - breakpoint: 700
+                              options:
+                                chart:
+                                  height: 200
+                          chart:
+                            height: 140
+                          legend:
+                            show: true
+                            position: top
+                            horizontalAlign: left
+                          stroke:
+                            lineCap: round
+                          grid:
+                            strokeDashArray: 0
+                            borderColor: rgba(128,128,128,0.18)
+                            padding:
+                              top: 14
+                          xaxis:
+                            labels:
+                              datetimeFormatter:
+                                hour: HH:mm
+                          tooltip:
+                            x:
+                              format: ddd HH:mm
+                        yaxis:
+                          - min: "~25"
+                            max: "~45"
+                            decimals: 0
+                            apex_config:
+                              tickAmount: 3
+                        series:
+                          - entity: sensor.panasonic_heat_pump_main_main_outlet_temp
+                            name: Outlet
+                            unit: °C
+                            color: "#eb6834"
+                            stroke_width: 2
+                            extend_to: now
+                            show:
+                              in_header: false
+                              legend_value: false
+                          - entity: sensor.panasonic_heat_pump_main_main_target_temp
+                            name: Water target (heat pump)
+                            unit: °C
+                            curve: stepline
+                            color: "#6250d6"
+                            stroke_width: 2
+                            extend_to: now
+                            show:
+                              in_header: false
+                              legend_value: false
+                  - type: markdown
+                    title: What it sent
+                    content: |
+                      {% set st = states('sensor.wpo_steering') %}
+                      {% set names = {'target': 'Water temperature', 'alt': 'Alternative outdoor sensor', 'defrost': 'Defrost'} %}
+                      {% if st == 'off' %}The optimiser is **off**: it does not plan or send anything.
+                      {% elif st == 'shadow' %}**Shadow mode:** nothing is sent to the heat pump. The list shows what *would* be sent.
+                      {% elif st == 'paused' %}**Paused:** someone else changed a value, so the optimiser waits.
+                      {% else %}**Steering is on:** the optimiser sends these values to the heat pump.
+                      {% endif %}
+                      Water temperature now: **{{ states('sensor.wpo_water_target') }} °C** ({{ state_attr('sensor.wpo_water_target', 'reason') }}).
+                      {% for k, v in (state_attr('sensor.wpo_steering', 'paused_until') or {}).items() %}
+                      ⏸️ {{ names.get(k, k) }} paused until {{ as_timestamp(v) | timestamp_custom('%H:%M') }}.
+                      {% endfor %}
+                      {% set log = state_attr('sensor.wpo_steering', 'log') or [] %}
+                      {% for e in log[:10] %}
+                      - **{{ as_timestamp(e.ts) | timestamp_custom('%a %H:%M') }}** · {{ names.get(e.item, e.item) }}: {% if e.item == 'target' and e.action == 'set' %}set to {{ e.value | round(0) | int }} °C{% elif e.item == 'alt' %}switched {{ e.action }}{% else %}{{ e.action }}{% endif %}{% if e.dry_run %} *(dry run)*{% endif %}
+                      {% else %}
+                      *Nothing sent yet.*
+                      {% endfor %}
+                    grid_options:
+                      columns: full
               - type: markdown
                 text_only: true
                 content: "Grey: measured. Blue: the plan. Shaded: when it ran (grey) and when the plan runs it (blue); orange: at minimum load (the lowest compressor frequency)."
-      - type: grid
-        cards:
-          - type: custom:expander-card
-            title: "What the heat pump does now"
-            expanded: false
-            storage-id: wpo_what_the_heat_pump_does_now
-            padding: "0.2em 0.6em"
-            expanded-gap: "0.6em"
-            title-card-clickable: true
-            title-card:
-              type: heading
-              heading: "What the heat pump does now"
-              heading_style: title
-              icon: mdi:pulse
-              badges:
-                - type: entity
-                  entity: sensor.wpo_net_heat_power
-                  icon: mdi:radiator
-                  show_state: true
-                  show_icon: true
-            grid_options:
-              columns: full
-            cards:
-              - type: tile
-                entity: sensor.wpo_net_heat_power
-                name: Heat delivered now
-                grid_options:
-                  columns: 6
-              - type: tile
-                entity: sensor.wpo_plan_flow
-                name: Planned water temperature
-                grid_options:
-                  columns: 6
-              - type: tile
-                entity: sensor.wpo_water_target
-                name: Compressor (Hz)
-                grid_options:
-                  columns: 6
-                state_content: compressor_freq
-                icon: mdi:sine-wave
-              - type: tile
-                entity: sensor.wpo_alt_sensor
-                name: Alternative outdoor sensor
-                grid_options:
-                  columns: 12
-                state_content:
-                  - state
-                  - reason
-              - type: tile
-                entity: sensor.wpo_defrost_advice
-                name: Defrost (deice rule)
-                grid_options:
-                  columns: 12
-                state_content:
-                  - state
-                  - reason
-              - type: tile
-                entity: sensor.wpo_cop_now
-                name: Efficiency now (COP)
-                grid_options:
-                  columns: 6
-                icon: mdi:speedometer
-              - type: markdown
-                title: Frequency control
-                content: |-
-                  {% set a = states.sensor.wpo_water_target.attributes %}
-                  {% macro n(v, d=1) %}{{ (v | float(0)) | round(d) if v is not none else '–' }}{% endmacro %}
-                  {% if a.control_by == 'frequency' %}
-                  **Control by frequency:** the compressor is steered to the planned output.
-                  Wanted **{{ n(a.freq_wanted) }} Hz** · estimate **{{ n(a.freq_estimate) }} ± {{ n(a.freq_estimate_sd, 1) }} Hz** · reading {{ n(a.compressor_freq, 0) }} Hz{% if a.freq_cap %} · limit {{ n(a.freq_cap, 0) }} Hz{% endif %}
-                  {% set words = {'aimup': '⬆️ Speeding up at this check', 'aimdown': '⬇️ Slowing down at this check', 'await': '⏳ Waiting for the next check',
-                                  'fhold': '⏺️ Holding the frequency', 'minhold': '⏺️ Holding minimum load', 'start': '▶️ Starting',
-                                  'off': '⏹️ Planned off', 'none': 'No change'} %}
-                  {{ words.get(a.decision, a.decision) }} · water target {{ states('sensor.wpo_water_target') }} °C, outlet {{ n(a.outlet) }} °C · *{{ a.reason }}*
-                  {% set ck = a.check_clock or {} %}
-                  The heat pump checks its target once a minute: {% if ck.known %}next check **{{ ck.next_check }}** (in {{ ck.seconds_to_check }} s), learned from {{ ck.steps_seen }} steps{% else %}*check moment not known yet* (found from the next step){% endif %}; heat per Hz correction {{ n(a.heat_per_hz_correction, 2) }}.
-                  {% set moves = (a.recent_moves or []) | reverse | list %}
-                  {% if moves %}
-                  | Start | | From → to | Wanted | Took | Aimed gaps | Overshoot |
-                  |:--|:-:|:--|--:|--:|--:|--:|
-                  {% for m in moves[:6] %}| {{ m.start }} | {{ '⬆️' if m.dir == 'up' else '⬇️' }} | {{ m.from_hz }} → {{ m.to_hz }} Hz | {{ m.wanted_hz }} Hz | {{ m.seconds }} s | {{ (m.push_k or []) | map('round', 1) | join(' → ') }} K | {{ m.overshoot_hz }} Hz |
-                  {% endfor %}
-                  {% else %}
-                  *No moves recorded yet.*
-                  {% endif %}
-                  {% else %}
-                  **Control by water temperature:** the planned water temperature is sent and the heat pump picks its own compressor speed (measured: 5–8 % more heat than planned above minimum load). Set *Control by* to **frequency** under Settings to steer the compressor to the planned output.
-                  {% endif %}
-                grid_options:
-                  columns: full
-              - type: vertical-stack
-                cards:
-                  - type: custom:apexcharts-card
-                    grid_options:
-                      columns: full
-                    header:
-                      show: true
-                      title: Frequency control, last 2 hours (Hz)
-                      show_states: false
-                    graph_span: 2h
-                    span:
-                      end: minute
-                    apex_config:
-                      responsive:
-                        - breakpoint: 700
-                          options:
-                            chart:
-                              height: 200
-                      chart:
-                        height: 140
-                      legend:
-                        show: true
-                        position: top
-                        horizontalAlign: left
-                      stroke:
-                        lineCap: round
-                      grid:
-                        strokeDashArray: 0
-                        borderColor: rgba(128,128,128,0.18)
-                        padding:
-                          top: 14
-                      xaxis:
-                        labels:
-                          datetimeFormatter:
-                            hour: HH:mm
-                      tooltip:
-                        x:
-                          format: ddd HH:mm
-                    yaxis:
-                      - min: 0
-                        max: "~50"
-                        decimals: 0
-                        apex_config:
-                          tickAmount: 3
-                    series:
-                      - entity: sensor.panasonic_heat_pump_main_compressor_freq
-                        name: Reading
-                        unit: Hz
-                        curve: stepline
-                        color: "#8d8c86"
-                        stroke_width: 1
-                        extend_to: now
-                        show:
-                          in_header: false
-                          legend_value: false
-                      - entity: sensor.wpo_freq_estimate
-                        name: Estimate
-                        unit: Hz
-                        color: "#2a78d6"
-                        stroke_width: 2
-                        extend_to: now
-                        show:
-                          in_header: false
-                          legend_value: false
-                      - entity: sensor.wpo_freq_wanted
-                        name: Wanted
-                        unit: Hz
-                        curve: stepline
-                        color: "#1baf7a"
-                        stroke_width: 2
-                        stroke_dash: 4
-                        extend_to: now
-                        show:
-                          in_header: false
-                          legend_value: false
-              - type: vertical-stack
-                cards:
-                  - type: custom:apexcharts-card
-                    grid_options:
-                      columns: full
-                    header:
-                      show: true
-                      title: Water target sent and outlet, last 2 hours (°C)
-                      show_states: false
-                    graph_span: 2h
-                    span:
-                      end: minute
-                    apex_config:
-                      responsive:
-                        - breakpoint: 700
-                          options:
-                            chart:
-                              height: 200
-                      chart:
-                        height: 140
-                      legend:
-                        show: true
-                        position: top
-                        horizontalAlign: left
-                      stroke:
-                        lineCap: round
-                      grid:
-                        strokeDashArray: 0
-                        borderColor: rgba(128,128,128,0.18)
-                        padding:
-                          top: 14
-                      xaxis:
-                        labels:
-                          datetimeFormatter:
-                            hour: HH:mm
-                      tooltip:
-                        x:
-                          format: ddd HH:mm
-                    yaxis:
-                      - min: "~25"
-                        max: "~45"
-                        decimals: 0
-                        apex_config:
-                          tickAmount: 3
-                    series:
-                      - entity: sensor.panasonic_heat_pump_main_main_outlet_temp
-                        name: Outlet
-                        unit: °C
-                        color: "#eb6834"
-                        stroke_width: 2
-                        extend_to: now
-                        show:
-                          in_header: false
-                          legend_value: false
-                      - entity: sensor.panasonic_heat_pump_main_main_target_temp
-                        name: Water target (heat pump)
-                        unit: °C
-                        curve: stepline
-                        color: "#6250d6"
-                        stroke_width: 2
-                        extend_to: now
-                        show:
-                          in_header: false
-                          legend_value: false
-              - type: markdown
-                title: What it sent
-                content: |
-                  {% set st = states('sensor.wpo_steering') %}
-                  {% set names = {'target': 'Water temperature', 'alt': 'Alternative outdoor sensor', 'defrost': 'Defrost'} %}
-                  {% if st == 'off' %}The optimiser is **off**: it does not plan or send anything.
-                  {% elif st == 'shadow' %}**Shadow mode:** nothing is sent to the heat pump. The list shows what *would* be sent.
-                  {% elif st == 'paused' %}**Paused:** someone else changed a value, so the optimiser waits.
-                  {% else %}**Steering is on:** the optimiser sends these values to the heat pump.
-                  {% endif %}
-                  Water temperature now: **{{ states('sensor.wpo_water_target') }} °C** ({{ state_attr('sensor.wpo_water_target', 'reason') }}).
-                  {% for k, v in (state_attr('sensor.wpo_steering', 'paused_until') or {}).items() %}
-                  ⏸️ {{ names.get(k, k) }} paused until {{ as_timestamp(v) | timestamp_custom('%H:%M') }}.
-                  {% endfor %}
-                  {% set log = state_attr('sensor.wpo_steering', 'log') or [] %}
-                  {% for e in log[:10] %}
-                  - **{{ as_timestamp(e.ts) | timestamp_custom('%a %H:%M') }}** · {{ names.get(e.item, e.item) }}: {% if e.item == 'target' and e.action == 'set' %}set to {{ e.value | round(0) | int }} °C{% elif e.item == 'alt' %}switched {{ e.action }}{% else %}{{ e.action }}{% endif %}{% if e.dry_run %} *(dry run)*{% endif %}
-                  {% else %}
-                  *Nothing sent yet.*
-                  {% endfor %}
-                grid_options:
-                  columns: full
       - type: grid
         cards:
           - type: custom:expander-card
