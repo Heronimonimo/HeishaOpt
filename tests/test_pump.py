@@ -95,6 +95,7 @@ async def main():
     assert calls()[-1][2]["value"] == 80, calls()
     st.set("number.pump_duty", 80.0)
     # the plan heats again: the best running duty at once (no COP table here: ΔT ≤ 3.2 K)
+    co._stop_ts = time.time() - 3600                            # past the min off time
     for s in co.plan.steps: s["q_set"], s["mode"] = 3.5, "normal"
     await tick()
     v = calls()[-1][2]["value"]

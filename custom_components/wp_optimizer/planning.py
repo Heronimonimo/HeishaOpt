@@ -30,7 +30,8 @@ TICK_MIN = _TIME["tick_min"]                # tick every 5 min, 30 s before the 
 REPLAN_CATCHUP_S = _TIME["replan_catchup_s"]  # replan anyway when the last plan is older than the interval + this
 MIN_PLAN_STEPS = CFG["plan"]["min_steps"]
 PLAN_EARLY_S = CFG["plan"]["early_after_s"]
-HOLD_FIRST_S = CFG["plan"]["hold_first_after_s"]   # a plan made this long into its first step keeps on/off in it   # a plan that took longer than this is started a tick earlier   # a plan needs this many steps with a known price
+HOLD_FIRST_S = CFG["plan"]["hold_first_after_s"]   # a plan made this long into its first step keeps on/off in it
+STARTED_RUNNING_S = CFG["live"]["started_running_s"]  # a compressor already running at start-up: not our start
 QMIN_FALLBACK_T_OUT = CFG["plan"]["qmin_fallback_t_out"]  # outdoor °C for the minimum output without a plan step
 
 
@@ -61,9 +62,10 @@ class PlanningMixin:
     async def _replan(self) -> None:
         src, hass = self.sources, self.hass
         wait = ROOM_SETTLE_S - (_time.time() - self._started)
-        if self.plan is None and wait > 0:             # after a restart the room average can read low for a while
-            self.plan_message = (f"start-up: the room temperature settles ({max(1, round(wait / 60))} min), then the "
-                                 f"models are fitted and the first plan follows")
+        if (self.plan is None or self.plan_restored) and wait > 0:   # after a restart the room average can read low
+            self.plan_message = (self._restored_note() +                 # for a while
+                                 f"start-up: the room temperature settles ({max(1, round(wait / 60))} min), then the "
+                                 f"models are fitted and the first {'new ' if self.plan_restored else ''}plan follows")
             if not self._replan_timer:
                 self._replan_timer = async_call_later(hass, wait + 2, self._delayed_replan)
             return
@@ -128,6 +130,9 @@ class PlanningMixin:
         # the first step has begun (a catch-up or first plan, not the one made just before its quarter hour): keep the
         # heat pump as it is in it
         hold = _time.time() - steps[0].ts > HOLD_FIRST_S
+        if self.plan is None or self.plan_restored:   # the first plan takes minutes: say so (the old message stood still)
+            self.plan_message = self._restored_note() + "start-up: computing the first plan (2-5 min)"
+            self._notify()
         plan = await hass.async_add_executor_job(optimise, p, s, steps, start, on0, tm, b_on0, self.drop, self.water_x, hold)
         ts = self.target_settings()
         mf = self._min_freq()
@@ -137,6 +142,9 @@ class PlanningMixin:
                 st["hz"] = round(mf)                    # minimum load is the minimum frequency by definition
         self._prev_steps = self.plan.steps if self.plan else []
         self.plan, self.plan_at = plan, dt_util.utcnow()
+        self.plan_restored = False
+        if plan.ok:
+            self.save_plan()
         hours = len(steps) * steps[0].dt_h
         self.plan_message = plan.message if not plan.ok else (
             f"ok, {hours:g} h" + ("" if fc else ", no weather forecast (current values held)") + self._price_note
@@ -242,7 +250,31 @@ class PlanningMixin:
     def current_step(self) -> dict | None:
         if not self.plan or not self.plan.steps or self.plan_stale():
             return None
-        return self.step_at(_time.time())
+        now = _time.time()
+        return self._guard_on_off(self.step_at(now), now)
+
+    def _guard_on_off(self, st: dict | None, now: float) -> dict | None:
+        """Min on and min off time as hard limits on the heat pump itself, whatever the plan says: a compressor that
+        started less than *Min on time* ago keeps running at minimum load, one that stopped less than *Min off time*
+        ago stays off. The plan respects them too, but from the heat pump's state when it started computing, minutes
+        before it arrives (4 Dec 08:26 and 08:30: a plan started with the compressor off stopped it 46-55 s after a
+        start the previous plan had ordered). Starts seen right after the integration started, and hot-water runs,
+        do not count (not ours, or not known)."""
+        if st is None:
+            return None
+        on = (st.get("q_set") or 0) > 0
+        running = getattr(self, "_was_running", False)
+        start, stop = getattr(self, "_start_ts", None), getattr(self, "_stop_ts", None)
+        if running and not on and start is not None and not self.dhw_now \
+                and start - self._started >= STARTED_RUNNING_S and now - start < self.settings["min_on"] * 60:
+            left = (start + self.settings["min_on"] * 60 - now) / 60
+            return {**st, "q_set": round(self._qmin_now(st), 2), "mode": "low", "flow": None,
+                    "guard": f"min on time: {left:.0f} min more at minimum load"}
+        if not running and on and stop is not None and now - stop < self.settings["min_off"] * 60:
+            left = (stop + self.settings["min_off"] * 60 - now) / 60
+            return {**st, "q_set": 0.0, "mode": "off", "flow": None,
+                    "guard": f"min off time: {left:.0f} min more off"}
+        return st
 
     def step_at(self, now: float) -> dict | None:
         """The plan step at this time. A plan made just before a quarter hour starts at it; until

@@ -110,7 +110,7 @@ class PumpMixin:
         """The plan has no heat from now until now + secs."""
         ts = [now + k * PLAN_LOOK_S for k in range(int(secs // PLAN_LOOK_S) + 1)] + [now + secs]
         for t in ts:
-            st = self.step_at(t)
+            st = self._guard_on_off(self.step_at(t), t)    # min on time: a fresh start counts as heat
             if st is None or (st.get("q_set") or 0) > 0 or st.get("mode") not in (None, "off"):
                 return False
         return True

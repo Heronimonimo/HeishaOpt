@@ -7,6 +7,7 @@ health, listeners, settings, start / stop, storage and the clock ticks."""
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 from datetime import datetime, time as dtime
 import logging
 import time as _time
@@ -49,6 +50,7 @@ FIT_FALLBACK_H = CFG["fit"]["fallback_h"]   # learn anyway when no new prices ar
 FREQ_AVG_S = CFG["live"]["freq_avg_s"]      # mean frequency for diagnostics
 TICK_SECOND = _TIME["tick_second"]          # the tick (planning.TICK_MIN) runs at this second
 FIRST_RUN_S = _TIME["first_run_s"]          # the first fit and plan after start-up
+PLAN_SAVE_S = _TIME["plan_save_s"]          # a new plan is stored within this many seconds (restored after a restart)
 REPLAN_DELAY_S = _TIME["replan_delay_s"]    # a changed setting replans after this
 STORE_SAVE_S = _TIME["store_save_s"]        # store write delay at each tick
 HISTORY_SAVE_S = _TIME["history_save_s"]    # the model history is written at most this often
@@ -66,6 +68,7 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self._prev_steps: list = []                    # previous plan: covers the last seconds before a new plan starts
         self.plan_at: datetime | None = None
         self.plan_message = "not run yet"
+        self.plan_restored = False                     # the plan is the stored one from before a restart
         self.saving_k_day: float | None = None
         self.fit: FitResult | None = None
         self.fit_at: datetime | None = None
@@ -84,6 +87,7 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self._start_ts: float | None = None
         self._started = _time.time()                  # integration start: the room sensor may still be settling
         self._was_running = False
+        self._stop_ts: float | None = None            # when the compressor last stopped (min off time)
         self._pulse = Pulse()                        # step-down pulses: at most 2 min, then 1 min at the hold
         self._pulse_timer = None
         self._pulse_at: float | None = None
@@ -145,6 +149,7 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         # named ".defrost" for history: it holds the ΔT offset, capacity, bias, frequency model and moves
         self._store = Store(hass, 1, f"wp_optimizer.{entry.entry_id}.defrost")
         self._hist_store = Store(hass, 1, f"wp_optimizer.{entry.entry_id}.history")   # 5-min model history
+        self._plan_store = Store(hass, 1, f"wp_optimizer.{entry.entry_id}.plan")      # the last plan, for a restart
         self.mhist = ModelHistory()
         self._pump_init()
         self.source_notes: dict = {}
@@ -268,11 +273,15 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
             self._aim_timer = None
 
     async def _first(self, _now=None) -> None:
-        if self.plan is None:
-            self.plan_message = "start-up: fitting the models (1-3 min), then the first plan"
+        if self.plan is None or self.plan_restored:
+            self.plan_message = (self._restored_note() + "start-up: fitting the models (1-3 min), then the first "
+                                 "new plan" if self.plan_restored else "start-up: fitting the models (1-3 min), then the first plan")
             self._notify()
         await self.async_fit(apply=False)
         await self.async_replan()
+
+    def _restored_note(self) -> str:
+        return f"restored plan from {dt_util.as_local(self.plan_at):%H:%M} in use; " if self.plan_restored and self.plan_at else ""
 
     def _stored(self) -> dict:
         return {"dt_offset": self.dt_offset.offset, "dt_offset_hours": self.dt_offset.hours,
@@ -296,6 +305,7 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
             self.mhist = ModelHistory.from_dict(await self._hist_store.async_load())
         except Exception as err:  # noqa: BLE001 - research data only: start a fresh history
             _LOGGER.warning("Model history could not be loaded: %s", err)
+        await self._restore_plan()
         data = await self._store.async_load() or {}
         self.dt_offset.offset = float(data.get("dt_offset", 0.0))
         self.dt_offset.hours = float(data.get("dt_offset_hours", 0.0))
@@ -331,6 +341,39 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         if bias and _time.time() - float(bias.get("ts", 0)) < BIAS_KEEP_H * 3600:   # a restart keeps the correction
             self.observer.bias_kw = float(bias.get("kw", 0.0))
             self.observer.history = [tuple(h) for h in bias.get("history", [])][-BIAS_HISTORY_KEEP:]
+
+    def _plan_stored(self) -> dict:
+        return {"plan": dataclasses.asdict(self.plan) if self.plan else None,
+                "plan_at": self.plan_at.isoformat() if self.plan_at else None}
+
+    def save_plan(self) -> None:
+        """Store the new plan (written within seconds, and at shutdown): after a restart it steers until the
+        first new plan (fit and plan take a few minutes, and the room average settles first)."""
+        self._plan_store.async_delay_save(self._plan_stored, PLAN_SAVE_S)
+
+    async def _restore_plan(self) -> None:
+        """The stored plan, when it is younger than *Plan counts as stale after* and covers the current step:
+        the heat pump follows it until the first new plan, instead of keeping its last target for minutes."""
+        try:
+            data = await self._plan_store.async_load() or {}
+            at = dt_util.parse_datetime(data.get("plan_at") or "")
+            d = data.get("plan")
+            if not d or at is None or not d.get("ok") or not d.get("steps"):
+                return
+            age_min = (dt_util.utcnow() - at).total_seconds() / 60
+            if age_min > self.settings["plan_stale_min"]:
+                return
+            plan = Plan(**{k: v for k, v in d.items() if k in Plan.__dataclass_fields__})
+            now = _time.time()
+            dt = plan.steps[1]["ts"] - plan.steps[0]["ts"] if len(plan.steps) > 1 else 900
+            # it covers now, or starts within a step (a plan made just before its quarter hour)
+            if not (plan.steps[0]["ts"] <= now + dt and now < plan.steps[-1]["ts"] + dt):
+                return
+            self.plan, self.plan_at, self.plan_restored = plan, at, True
+            self.plan_message = f"restored plan from {dt_util.as_local(at):%H:%M}, in use until the first new plan"
+            _LOGGER.info("Plan from %s restored (%.0f min old): it steers until the first new plan", at, age_min)
+        except Exception as err:  # noqa: BLE001 - a broken store only means waiting for the first plan as before
+            _LOGGER.warning("The stored plan could not be restored: %s", err)
 
     async def _tick(self, _now=None) -> None:
         self._record_history()

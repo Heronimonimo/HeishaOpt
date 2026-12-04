@@ -102,6 +102,7 @@ class Live:
     outlet_lo: float | None = None     # lowest / highest outlet reading of the last minute (it jumps by
     outlet_hi: float | None = None     # 0.25-0.5 K at low load; the heat pump may see any of them at its check)
     since: float | None = None         # minutes since the compressor started (None: not known)
+    outlet_rate: float | None = None   # K/min, the outlet's rise over the last minute (None: not known yet)
 
 
 @dataclass
@@ -128,7 +129,9 @@ def _clamp(v: float, s: TargetSettings) -> int:
 HOLD_KEEP = _T["hold_keep"]        # K: the current target is kept as the hold up to this far below the outlet
 WARMUP_MIN_TARGET = _T["warmup_min_target"]  # °C: after a start the target is at least this ...
 WARMUP_MAX_MIN = _T["warmup_max_min"]        # ... for this long (minutes): a cold loop warms up first
-START_RAMP_MIN = _T["start_ramp_min"]        # minutes after a start: the target follows the rising outlet
+START_RAMP_MIN = _T["start_ramp_min"]        # minutes after a start: the target follows the rising outlet ...
+START_RAMP_MIN_MIN = _T["start_ramp_min_min"]  # ... at least this long ...
+START_RAMP_RISE = _T["start_ramp_rise"]      # ... and after that while the outlet rises at least this fast (K/min)
 
 
 def _hold(outlet: float, s: TargetSettings, current: float | None = None) -> int:
@@ -158,8 +161,9 @@ def _proj(live: Live) -> float:
 
 def decide(step: dict | None, qmin_now: float, live: Live, s: TargetSettings) -> Decision:
     d = _decide(step, qmin_now, live, s)
-    if (live.running and live.since is not None and live.since < START_RAMP_MIN and d.value is not None
-            and d.kind not in ("off", "none") and live.outlet is not None):
+    ramp = live.since is not None and live.since < START_RAMP_MIN and (
+        live.since < START_RAMP_MIN_MIN or live.outlet_rate is None or live.outlet_rate >= START_RAMP_RISE)
+    if (live.running and ramp and d.value is not None and d.kind not in ("off", "none") and live.outlet is not None):
         # the heat pump's own start ramp: it ignores a lower target until the ramp ends, but the outlet rises
         # ~4 K a minute, and 5 K above the target it stops (4 Dec 08:00, 08:04: after 55 s). Keep the target at
         # the hold of the current outlet (at most soft_below under it); the frequency control resumes after.

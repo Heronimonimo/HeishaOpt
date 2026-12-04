@@ -133,3 +133,66 @@ async def _pile():
     assert not calls
     print("replan queue ok")
 asyncio.run(_pile())
+
+
+# after a restart the stored plan steers until the first new plan (4 Dec: 10 minutes on the last target, then a stop)
+async def _restore():
+    import time as _t
+    hass, c = setup(fc)
+    await c.async_replan()
+    assert c.plan and c.plan.ok and not c.plan_restored
+    stored = c._plan_store.data
+    assert stored and stored["plan"]["steps"] and stored["plan_at"]
+    _h2, c2 = setup(fc)
+    c2._plan_store.data = stored
+    await c2._restore_plan()
+    assert c2.plan_restored and c2.plan.steps == c.plan.steps and c2.current_step() is not None, c2.plan_message
+    assert c2.plan_message.startswith("restored plan from"), c2.plan_message
+    c2._started = _t.time()                                   # the start-up wait: the restored plan stays in use
+    await c2._replan()
+    assert c2.plan_restored and "restored plan from" in c2.plan_message and "first new plan" in c2.plan_message, c2.plan_message
+    c2._started = _t.time() - 3600                            # the first new plan replaces it
+    await c2.async_replan()
+    assert c2.plan.ok and not c2.plan_restored and c2.plan_message.startswith("ok"), c2.plan_message
+    # a stale stored plan is not restored
+    _h3, c3 = setup(fc)
+    old = dict(stored); old["plan_at"] = (datetime.fromisoformat(stored["plan_at"]) - timedelta(hours=8)).isoformat()
+    c3._plan_store.data = old
+    await c3._restore_plan()
+    assert c3.plan is None and not c3.plan_restored
+    print("plan restore ok")
+
+if __name__ == "__main__":
+    asyncio.run(_restore())
+
+
+# min on / min off time as hard limits on the heat pump, whatever the plan says (4 Dec 08:26, 08:30: a plan computed
+# from the state minutes earlier stopped the compressor 46-55 s after a start)
+async def _guard():
+    import time as _t
+    hass, c = setup(fc)
+    c._started = _t.time() - 3600
+    await c.async_replan()
+    now = _t.time()
+    st = c.step_at(now)
+    assert st is not None
+    st["q_set"], st["mode"] = 0.0, "off"                         # the plan: off now
+    c._was_running, c._start_ts, c.dhw_now = True, now - 120, False   # started 2 minutes ago (by us)
+    g = c.current_step()
+    assert g["q_set"] > 0 and g["mode"] == "low" and g["guard"].startswith("min on time"), g
+    assert not c._plan_off_for(now, 60)                         # the pump and the heat pump switch see the heat too
+    c._start_ts = c._started + 1                                 # already running when the integration started: not ours
+    assert c.current_step()["q_set"] == 0.0
+    c._start_ts = now - 40 * 60                                  # past the min on time
+    assert c.current_step()["q_set"] == 0.0
+    st["q_set"], st["mode"] = 3.0, "normal"                       # the plan: on now
+    c._was_running, c._start_ts, c._stop_ts = False, None, now - 5 * 60   # stopped 5 minutes ago
+    g = c.current_step()
+    assert g["q_set"] == 0.0 and g["guard"].startswith("min off time"), g
+    c._stop_ts = now - 20 * 60
+    assert c.current_step()["q_set"] == 3.0 and "guard" not in c.current_step()
+    c.update_target()
+    print("min on / min off guard ok")
+
+if __name__ == "__main__":
+    asyncio.run(_guard())

@@ -146,6 +146,8 @@ timing:
   tick_second: 30                # s: ... at this second, 30 s before the mark (xx:04:30, xx:09:30, ...)
   room_settle_s: 180             # s: the first plan after start-up waits this long (room averages settle)
   first_run_s: 60                # s after start-up: the first fit and plan
+  plan_save_s: 10                # s: a new plan is stored within this long (and at shutdown); after a restart the
+                                 # stored plan steers until the first new plan, if it is not stale and covers now
   replan_delay_s: 5              # s: a changed setting replans after this (several changes: one plan)
   replan_catchup_s: 60           # s: replan anyway when the last plan is older than the replan interval + this
   store_save_s: 60               # s: delay of the store write at each tick (ΔT offset, capacity, bias, frequency model)
@@ -220,7 +222,10 @@ target:
   warmup_min_target: 25          # °C: after a start the target is at least this ...
   warmup_max_min: 15             # min: ... for this long, so a cold loop warms up first (with the pump stopped in off
                                  # steps the water cools to ~23 °C; a target below it stopped the compressor)
-  start_ramp_min: 5              # min: during the heat pump's own start ramp (to ~35 Hz, the outlet rising ~4 K a
+  start_ramp_min_min: 1.5        # min: the start ramp counts at least this long ...
+  start_ramp_rise: 0.5           # K/min: ... and after that while the outlet rises this fast (4 Dec: 4 K/min during
+                                 # the ramp, < 0.3 after it at 08:23; a fixed 5 min held 30 Hz for 3 minutes)
+  start_ramp_min: 5              # min: at most; during the heat pump's own start ramp (to ~35 Hz, the outlet rising ~4 K a
                                  # minute) the target never falls below the hold of the current outlet: an aim
                                  # 3.5 K below it while the outlet rose stopped the compressor after a minute
                                  # (4 Dec 08:00 and 08:04, outlet − target 5 K)

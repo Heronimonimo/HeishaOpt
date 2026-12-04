@@ -212,12 +212,20 @@ _l = T.Live(outlet=23.5, running=True, freq=26.0, min_freq=19.0, defrost=False, 
 assert T.decide({"q_set": 2.9, "flow": 31.0, "mode": "low"}, 2.9, _l, T.TargetSettings()).kind != "warmup"
 assert T.decide({"q_set": 0.0, "flow": None}, 2.9, T.Live(outlet=23.5, running=True, freq=26.0, min_freq=19.0, defrost=False,
                                                          since=1.0), T.TargetSettings()).kind == "off"   # planned off stays off
+# the ramp ends when the outlet stops rising (4 Dec 08:23: 30 Hz held for 3 minutes by a fixed 5-minute window)
+_l = T.Live(outlet=31.0, running=True, freq=31.0, min_freq=19.0, defrost=False, since=2.5, current=30.0, outlet_rate=0.2)
+_d = T.decide({"q_set": 2.9, "flow": 30.0, "mode": "low"}, 2.9, _l, T.TargetSettings())
+assert not _d.reason.startswith("start ramp"), _d
+_l.since = 1.0                                                                            # but at least 1.5 minutes
+assert T.decide({"q_set": 2.9, "flow": 30.0, "mode": "low"}, 2.9, _l, T.TargetSettings()).reason.startswith("start ramp")
 print("warm-up ok")
 # the start ramp (4 Dec 08:00): outlet rising fast, frequency 35 Hz, minimum load: the target follows the outlet's hold
 for _o in (26.25, 28.0, 30.25):
     _l = T.Live(outlet=_o, running=True, freq=35.0, min_freq=19.0, defrost=False, since=0.8, current=25.0)
     _d = T.decide({"q_set": 2.9, "flow": 30.0, "mode": "low"}, 2.9, _l, T.TargetSettings())
     assert _o - _d.value < 2.0 and _d.value >= 25, (_o, _d)
+    _l.since, _l.outlet_rate = 3.0, 3.5                                                  # still rising fast: the ramp
+    assert T.decide({"q_set": 2.9, "flow": 30.0, "mode": "low"}, 2.9, _l, T.TargetSettings()).value == _d.value
     _l.since = 6.0                                                                       # after the ramp: as before
     assert T.decide({"q_set": 2.9, "flow": 30.0, "mode": "low"}, 2.9, _l, T.TargetSettings()).kind != "warmup" or _o < 26.5
 

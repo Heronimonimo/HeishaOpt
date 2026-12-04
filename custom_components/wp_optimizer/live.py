@@ -149,6 +149,8 @@ class LiveMixin:
         if running and not self._was_running:
             self._start_ts = now
         if not running:
+            if self._was_running:
+                self._stop_ts = now
             self._start_ts = None
         self._was_running = running
         self.check_availability()
@@ -241,9 +243,11 @@ class LiveMixin:
                     model=self.fmodel, est=self.fest, sent=self.target_now, kind_age=now - self._kind_t,
                     clock=self.clock, now=now,
                     outlet_lo=min(ovals) if o_known else None, outlet_hi=max(ovals) if o_known else None,
-                    since=since)
+                    since=since, outlet_rate=_rate(self._outlets))
         qmn = self._qmin_now(step)
         d = decide(step, qmn, live, ts)
+        if step is not None and step.get("guard") and not test:
+            d = Decision(d.value, f"{step['guard']}: {d.reason}", d.kind, d.level)
         if test_hz > 0:
             d = Decision(d.value, f"test {test_hz:.0f} Hz: {d.reason}", d.kind, d.level)
         elif test:
@@ -294,6 +298,7 @@ class LiveMixin:
         ts, live, d, step, hz1, hz30, hz_rate = x.ts, x.live, x.d, x.step, x.hz1, x.hz30, x.hz_rate
         hz_want, hz_cap, by_freq, test, test_hz, qmn = x.hz_want, x.hz_cap, x.by_freq, x.test, x.test_hz, x.qmn
         return {"outlet": live.outlet, "compressor_freq": freq, "running": running,
+               "guard": (step or {}).get("guard"),
                "minutes_since_start": None if since is None else round(since, 1),
                "min_freq": live.min_freq, "control_by": ts.control,
                "freq_estimate": None if hz1 is None else round(hz1, 1),
@@ -531,3 +536,10 @@ class LiveMixin:
     def _on_pulse(self, _now=None) -> None:
         self._pulse_timer, self._pulse_at = None, None
         self.update_target()
+
+
+def _rate(pts: list) -> float | None:
+    """K/min between the oldest and newest outlet reading of the window (None below 30 s of readings)."""
+    if len(pts) < 2 or pts[-1][0] - pts[0][0] < 30:
+        return None
+    return (pts[-1][1] - pts[0][1]) / ((pts[-1][0] - pts[0][0]) / 60.0)
