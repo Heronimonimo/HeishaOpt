@@ -103,9 +103,20 @@ class Services:
         return {data["entity_id"]: {"forecast": self.forecast}}
 
 
+class Config:
+    """hass.config: path() under a temporary directory per test process."""
+    def __init__(self):
+        import tempfile
+        self.config_dir = tempfile.mkdtemp(prefix="wpo_test_")
+    def path(self, *parts):
+        import os
+        return os.path.join(self.config_dir, *parts)
+
+
 class Hass:
     def __init__(self, forecast=None):
         self.states, self.bus, self.services, self.registry = States(), Bus(), Services(forecast), {}
+        self.config = Config()
     async def async_add_executor_job(self, fn, *args):
         return fn(*args)
     def async_create_task(self, coro):

@@ -99,7 +99,7 @@ The integration ignores the alternative sensor until you switch on *Use the alte
 - **[Hybrid](docs/hybrid.md):** a gas boiler as a second heat source: settings, outputs, an OpenTherm example, how the models treat the boiler, and how to test the test version.
 - **[Pump duty](docs/pump-duty.md):** what the max pump duty does (speed, flow, watts: measured and fitted), which duty is best with the compressor off and while heating, and how to calibrate and steer it on your heat pump.
 - **[How the Panasonic decides its frequency](docs/panasonic-direct-mode.md):** the heat pump's own controller in direct mode, measured: a check once a minute, the dead band, the step per gap, the fast route; with scripts to repeat the measurements.
-- **Privacy:** everything runs locally in Home Assistant. Nothing is sent anywhere except the commands to your heat pump, and, only with *Forecast source* `open_meteo`, your home location rounded to 0.1° (about 10 km) to api.open-meteo.com. With the price forecast on, the forecast file is downloaded from stroomvoorspeller.nl (nothing is sent).
+- **Privacy:** everything runs locally in Home Assistant. Nothing is sent anywhere except the commands to your heat pump, and, only with *Forecast source* `open_meteo`, your home location rounded to 0.1° (about 10 km) to api.open-meteo.com. With the price forecast on, the forecast file is downloaded from stroomvoorspeller.nl (nothing is sent). A forecast log (the weather forecast next to your measured outdoor weather, once an hour, 90 days) is kept locally in `wp_optimizer/forecast_log_<entry>.jsonl` in your config folder, for fitting a forecast correction later; about 1 MB a month.
 - **Tests:** plain scripts, `python3 tests/test_*.py`.
 
 ## License

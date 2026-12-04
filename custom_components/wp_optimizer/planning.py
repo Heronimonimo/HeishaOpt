@@ -11,9 +11,9 @@ from homeassistant.core import callback
 from homeassistant.helpers.event import async_call_later
 from homeassistant.util import dt as dt_util
 
-from . import pricefc
+from . import fclog, pricefc
 from .config import CFG
-from .const import PERIODS, SRC_FREQ, SRC_HEAT, SRC_PRICE, SRC_ROOM
+from .const import PERIODS, SRC_FREQ, SRC_HEAT, SRC_HUMIDITY, SRC_IRR, SRC_OUTDOOR, SRC_PRICE, SRC_ROOM, SRC_WIND
 from .hp_tables_data import TABLES
 from .inputs import build_steps, fill_irr_slow, parse_prices
 from .model import mass_step, qmin_at, smooth_irr
@@ -79,6 +79,7 @@ class PlanningMixin:
         if weather is None:
             return
         fc, current = weather
+        await self._log_forecast(fc, current)
 
         pst = hass.states.get(src[SRC_PRICE])
         tz = dt_util.get_default_time_zone()
@@ -248,6 +249,29 @@ class PlanningMixin:
     def plan_stale(self) -> bool:
         age = self.plan_age_min()
         return age is None or age > self.settings["plan_stale_min"]
+
+    async def _log_forecast(self, fc: list, current) -> None:
+        """A snapshot of the weather forecast and the measured weather for the forecast log (fclog.py), at most
+        once per log interval. A failure only logs a warning: the plan goes on."""
+        now = _time.time()
+        if now - getattr(self, "_fclog_ts", 0.0) < fclog.EVERY_S:
+            return
+        self._fclog_ts = now
+        hass, src = self.hass, self.sources
+        wst = hass.states.get(src.get(SRC_WIND) or "")
+        measured = {"temp": _float(hass, src.get(SRC_OUTDOOR)), "wind": _float(hass, src.get(SRC_WIND)),
+                    "wind_unit": wst.attributes.get("unit_of_measurement") if wst else None,
+                    "irr": _float(hass, src.get(SRC_IRR)), "rh": _float(hass, src.get(SRC_HUMIDITY))}
+        line = fclog.snapshot(now, self.settings.get("forecast_source"), getattr(self, "_weather_fallback", None),
+                              fc, current, measured)
+        prune = now - getattr(self, "_fclog_pruned", 0.0) > 86400
+        try:
+            path = hass.config.path("wp_optimizer", f"forecast_log_{self.entry.entry_id}.jsonl")
+            await hass.async_add_executor_job(fclog.write, path, line, prune)
+            if prune:
+                self._fclog_pruned = now
+        except Exception as err:  # noqa: BLE001 - the log is for later analysis only
+            _LOGGER.warning("forecast log: %s", err)
 
     def current_step(self) -> dict | None:
         if not self.plan or not self.plan.steps or self.plan_stale():

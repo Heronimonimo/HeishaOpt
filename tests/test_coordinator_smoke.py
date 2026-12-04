@@ -206,3 +206,30 @@ async def _guard():
 
 if __name__ == "__main__":
     asyncio.run(_guard())
+
+
+# the forecast log: a snapshot at the first plan, none at the next (within the hour), old lines pruned
+async def _fclog():
+    import json, os, time as _t
+    fclog = importlib.import_module("wpo.fclog")
+    hass, c = setup(fc)
+    await c.async_replan()
+    path = hass.config.path("wp_optimizer", f"forecast_log_{c.entry.entry_id}.jsonl")
+    lines = [json.loads(l) for l in open(path)]
+    assert len(lines) == 1, lines
+    ln = lines[0]
+    assert ln["measured"]["temp"] == 3.0 and ln["fc"] and len(ln["fc"][0]) == 5 and ln["current"], ln
+    assert all(ln["t"] - 3600 <= x[0] <= ln["t"] + fclog.LEAD_H * 3600 for x in ln["fc"])
+    await c.async_replan()
+    assert len(open(path).readlines()) == 1                       # within the log interval: no second line
+    old = dict(ln, t=ln["t"] - (fclog.KEEP_DAYS + 1) * 86400)
+    with open(path, "a") as f:
+        f.write(json.dumps(old) + "\n" + "{broken\n")
+    fclog.write(path, dict(ln, t=ln["t"] + 3600), True)          # prune: the old and the broken line go
+    ts = [json.loads(l)["t"] for l in open(path)]
+    assert ts == [ln["t"], ln["t"] + 3600], ts
+    print("forecast log ok")
+
+if __name__ == "__main__":
+    asyncio.run(_fclog())
+

@@ -164,6 +164,10 @@ forecast:
   open_meteo_keep_h: 6           # h: the last Open-Meteo forecast is used this long when it cannot be fetched
   open_meteo_days: 3             # days of Open-Meteo forecast
   location_decimals: 1           # the home location sent to Open-Meteo is rounded to this many decimals (0.1° ≈ 10 km)
+  log_every_min: 60              # min: a snapshot of the weather forecast and the measured weather at most this often
+                                 # (fclog.py: to fit how the forecast error fades with lead time)
+  log_keep_days: 90              # days the forecast log keeps
+  log_lead_h: 48                 # h: forecast hours per snapshot
 
 # ---------------------------------------------------------------- live state and steering (coordinator.py)
 live:
