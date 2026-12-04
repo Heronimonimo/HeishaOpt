@@ -92,7 +92,9 @@ class PlanningMixin:
         if self.settings.get("price_forecast"):
             pfc = await self._price_forecast()
             if pfc:
-                prices, known_end, _shift = pricefc.extend(prices, pfc)
+                st = self.settings                 # the forecast is spot without taxes: to the known prices' basis
+                incl = (lambda v: (v + st["markup"] + st["energy_tax"]) * (1 + st["vat"] / 100.0)) if st.get("price_incl") else None
+                prices, known_end = pricefc.extend(prices, pfc, incl)
             else:
                 self._price_note = ", price forecast unavailable"
         steps = build_steps(now, self.settings, prices, fc, current, tz, PERIODS, known_end,

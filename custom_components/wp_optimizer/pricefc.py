@@ -1,13 +1,9 @@
 """Day-ahead price forecast (stroomvoorspeller.nl, NL) to extend the plan past the last known price."""
 from __future__ import annotations
 
-import statistics
-
-from .config import CFG
 from .inputs import _ts
 
 URL = "https://stroomvoorspeller.nl/data/forecast.json"
-MIN_OVERLAP = CFG["forecast"]["price_min_overlap"]   # hours with both a known and a forecast price needed to correct the level
 
 
 def parse(data: dict) -> list[tuple[float, float, float]]:
@@ -21,22 +17,13 @@ def parse(data: dict) -> list[tuple[float, float, float]]:
     return sorted(out)
 
 
-def extend(prices: list, fc: list) -> tuple[list, float, float]:
-    """Known prices followed by forecast hours after the last known price.
-    The forecast is shifted by the median difference with the known prices in the hours both cover,
-    which also absorbs a price sensor that includes fixed costs. Returns (prices, known end, shift)."""
+def extend(prices: list, fc: list, to_known=None) -> tuple[list, float]:
+    """Known prices followed by forecast hours after the last known price. The forecast is an absolute
+    spot price without taxes, used as it is; `to_known` converts it to the basis of the known prices
+    (with *Price already includes tax and VAT*: plus markup and energy tax, times VAT).
+    Returns (prices, known end)."""
     if not prices:
-        return prices, 0.0, 0.0
+        return prices, 0.0
     known_end = max(e for _, e, _ in prices)
-    diffs = []
-    for s, e, v in fc:
-        inside = [pv for ps, pe, pv in prices if ps < e and pe > s]
-        if len(inside):
-            diffs.append(sum(inside) / len(inside) - v)
-    shift = statistics.median(diffs) if len(diffs) >= MIN_OVERLAP else 0.0
-    extra = []
-    for s, e, v in fc:
-        if e <= known_end:
-            continue
-        extra.append((max(s, known_end), e, v + shift))
-    return prices + extra, known_end, shift
+    extra = [(max(s, known_end), e, to_known(v) if to_known else v) for s, e, v in fc if e > known_end]
+    return prices + extra, known_end

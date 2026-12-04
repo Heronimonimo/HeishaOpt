@@ -161,7 +161,6 @@ forecast:
   min_fetch_s: 60                # s: external forecasts are fetched at every plan, at most once a minute
   http_timeout_s: 20             # s: request timeout
   price_keep_h: 24               # h: the last price forecast is used this long when the site cannot be reached
-  price_min_overlap: 6           # hours with both a known and a forecast price needed to correct the level
   open_meteo_keep_h: 6           # h: the last Open-Meteo forecast is used this long when it cannot be fetched
   open_meteo_days: 3             # days of Open-Meteo forecast
   location_decimals: 1           # the home location sent to Open-Meteo is rounded to this many decimals (0.1° ≈ 10 km)

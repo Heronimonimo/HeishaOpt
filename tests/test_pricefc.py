@@ -13,18 +13,20 @@ data = {"unit": "EUR/MWh", "forecasts": [
 fc = pfc.parse(data)
 assert len(fc) == 48 and abs(fc[0][2] - 0.150) < 1e-9 and fc[1][0] - fc[0][0] == 3600
 
-# known: today in 15-min slots, 2 ct above the forecast (e.g. fixed costs in the sensor)
+# known: today in 15-min slots; the forecast covers today and tomorrow and is used as it is (an absolute
+# forecast, no level shift), only after the last known price
 t0 = mid.timestamp()
 known = [(t0 + i * 900, t0 + (i + 1) * 900, 0.150 + (i // 4) / 1000 + 0.02) for i in range(96)]
-ext, known_end, shift = pfc.extend(known, fc)
-assert known_end == t0 + 86400 and abs(shift - 0.02) < 1e-9, shift
+ext, known_end = pfc.extend(known, fc)
+assert known_end == t0 + 86400
 extra = ext[len(known):]
-assert len(extra) == 24 and extra[0][0] == known_end and abs(extra[0][2] - (0.174 + 0.02)) < 1e-9
+assert len(extra) == 24 and extra[0][0] == known_end and abs(extra[0][2] - 0.174) < 1e-9, extra[0]
+assert pfc.extend([], fc) == ([], 0.0)
 
-# too little overlap: no shift
-_, _, s2 = pfc.extend(known[-8:], fc)
-assert s2 == 0.0
-assert pfc.extend([], fc) == ([], 0.0, 0.0)
+# a price sensor with taxes (*Price already includes tax and VAT* on): the forecast gets them too
+incl = lambda v: (v + 0.02 + 0.1016) * 1.21
+ext2, _ = pfc.extend(known, fc, incl)
+assert abs(ext2[len(known)][2] - incl(0.174)) < 1e-9, ext2[len(known)]
 
 # steps carry the flag
 s = {k: v[2] for k, v in const.SELECTS.items()}
