@@ -46,27 +46,37 @@ views:
               columns: full
             chips:
               - type: template
+                tap_action:
+                  action: more-info
                 entity: sensor.panasonic_heat_pump_main_compressor_freq
                 icon: "{{ 'mdi:fan' if states('sensor.panasonic_heat_pump_main_compressor_freq') | float(0) > 0 else 'mdi:fan-off' }}"
                 icon_color: "{{ 'orange' if states('sensor.panasonic_heat_pump_main_compressor_freq') | float(0) > 0 else 'grey' }}"
                 content: "{{ (states('sensor.panasonic_heat_pump_main_compressor_freq') | float(0) | round(0) | int ~ ' Hz') if states('sensor.panasonic_heat_pump_main_compressor_freq') | float(0) > 0 else 'Off' }}"
               - type: template
+                tap_action:
+                  action: more-info
                 entity: sensor.wpo_net_heat_power
                 icon: mdi:fire
                 icon_color: red
                 content: "{{ states('sensor.wpo_net_heat_power') | float(0) | round(1) }} kW"
               - type: template
+                tap_action:
+                  action: more-info
                 entity: sensor.panasonic_heat_pump_main_main_outlet_temp
                 icon: mdi:water-thermometer
                 icon_color: blue
                 content: "{{ states('sensor.panasonic_heat_pump_main_main_outlet_temp') | float(0) | round(1) }} °C"
               - type: template
+                tap_action:
+                  action: more-info
                 entity: sensor.average_indoor_temperature
                 icon: mdi:home-thermometer
                 icon_color: green
                 content: "{{ states('sensor.average_indoor_temperature') | float(0) | round(1) }} °C"
               - type: template
-                entity: sensor.wpo_plan_heat
+                tap_action:
+                  action: more-info
+                entity: sensor.nordpool_kwh_nl_eur_3_10_0
                 icon: "{{ 'mdi:lightning-bolt' if state_attr('sensor.wpo_plan_heat', 'plan') else 'mdi:timer-sand' }}"
                 icon_color: amber
                 content: "{% set p = state_attr('sensor.wpo_plan_heat', 'plan') %}{{ ((p[0].price * 100) | round(0) | int ~ ' ct') if p else states('sensor.wpo_plan_status') }}"
