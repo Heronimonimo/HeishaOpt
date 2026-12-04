@@ -140,18 +140,20 @@ views:
             yaxis:
               - id: heat
                 decimals: 0
+                min: 0
+                max: "~4"
+                align_to: 2
                 apex_config:
-                  min: 0
-                  max: "EVAL:m => Math.max(4, Math.ceil(m / 2) * 2)"
                   tickAmount: 2
                   labels:
                     formatter: "EVAL:v => Math.round(v) + ' kW'"
               - id: price
                 opposite: true
                 decimals: 2
+                min: auto
+                max: auto
+                align_to: 0.2
                 apex_config:
-                  min: "EVAL:m => Math.floor(m * 5) / 5"
-                  max: "EVAL:m => Math.ceil((m + 0.001) * 5) / 5"
                   tickAmount: 2
                   labels:
                     formatter: "EVAL:v => Math.round(v * 100) + ' ct'"
