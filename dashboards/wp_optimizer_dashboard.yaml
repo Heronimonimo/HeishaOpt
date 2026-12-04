@@ -2095,20 +2095,107 @@ views:
                       {{ words.get(a.decision, a.decision) }} · water target {{ states('sensor.wpo_water_target') }} °C, outlet {{ n(a.outlet) }} °C · *{{ a.reason }}*
                       {% set ck = a.check_clock or {} %}
                       The heat pump checks its target once a minute: {% if ck.known %}next check **{{ ck.next_check }}** (in {{ ck.seconds_to_check }} s), learned from {{ ck.steps_seen }} steps{% else %}*check moment not known yet* (found from the next step){% endif %}; heat per Hz correction {{ n(a.heat_per_hz_correction, 2) }}.
-                      {% set moves = (a.recent_moves or []) | reverse | list %}
-                      {% if moves %}
-                      | Start | | From → to | Wanted | Took | Aimed gaps | Overshoot |
-                      |:--|:-:|:--|--:|--:|--:|--:|
-                      {% for m in moves[:6] %}| {{ m.start }} | {{ '⬆️' if m.dir == 'up' else '⬇️' }} | {{ m.from_hz }} → {{ m.to_hz }} Hz | {{ m.wanted_hz }} Hz | {{ m.seconds }} s | {{ (m.push_k or []) | map('round', 1) | join(' → ') }} K | {{ m.overshoot_hz }} Hz |
-                      {% endfor %}
-                      {% else %}
-                      *No moves recorded yet.*
-                      {% endif %}
                       {% else %}
                       **Control by water temperature:** the planned water temperature is sent and the heat pump picks its own compressor speed (measured: 5–8 % more heat than planned above minimum load). Set *Control by* to **frequency** under Settings to steer the compressor to the planned output.
                       {% endif %}
                     grid_options:
                       columns: full
+                  - type: vertical-stack
+                    cards:
+                      - type: custom:apexcharts-card
+                        grid_options:
+                          columns: full
+                        header:
+                          show: true
+                          title: Frequency moves, last 10 (Hz)
+                          show_states: false
+                        graph_span: 12h
+                        now:
+                          show: true
+                          label: now
+                        apex_config:
+                          responsive:
+                            - breakpoint: 700
+                              options:
+                                chart:
+                                  height: 200
+                          chart:
+                            height: 140
+                            events:
+                              mounted: EVAL:function nowLabel(ctx){var g=ctx.el.querySelector('.apexcharts-xaxis-annotations');if(!g)return;var line=g.querySelector('line');var t=g.querySelector('text.apexcharts-xaxis-annotation-label');if(!line||!t)return;var x=parseFloat(line.getAttribute('x1'));t.removeAttribute('transform');t.setAttribute('x',x+6);t.setAttribute('y',-6);t.setAttribute('text-anchor','start');var r=t.previousElementSibling;if(r&&r.tagName.toLowerCase()==='rect'){var b=t.getBBox();r.removeAttribute('transform');r.setAttribute('x',b.x-3);r.setAttribute('y',b.y-1);r.setAttribute('width',b.width+6);r.setAttribute('height',b.height+2);}}
+                              updated: EVAL:function nowLabel(ctx){var g=ctx.el.querySelector('.apexcharts-xaxis-annotations');if(!g)return;var line=g.querySelector('line');var t=g.querySelector('text.apexcharts-xaxis-annotation-label');if(!line||!t)return;var x=parseFloat(line.getAttribute('x1'));t.removeAttribute('transform');t.setAttribute('x',x+6);t.setAttribute('y',-6);t.setAttribute('text-anchor','start');var r=t.previousElementSibling;if(r&&r.tagName.toLowerCase()==='rect'){var b=t.getBBox();r.removeAttribute('transform');r.setAttribute('x',b.x-3);r.setAttribute('y',b.y-1);r.setAttribute('width',b.width+6);r.setAttribute('height',b.height+2);}}
+                          legend:
+                            show: true
+                            position: top
+                            horizontalAlign: left
+                          stroke:
+                            lineCap: round
+                          markers:
+                            size: 3
+                          grid:
+                            strokeDashArray: 0
+                            borderColor: rgba(128,128,128,0.18)
+                            padding:
+                              top: 14
+                          xaxis:
+                            labels:
+                              datetimeFormatter:
+                                hour: HH:mm
+                          tooltip:
+                            x:
+                              format: ddd HH:mm:ss
+                        yaxis:
+                          - min: "~15"
+                            max: "~35"
+                            decimals: 0
+                            apex_config:
+                              tickAmount: 4
+                        series:
+                          - entity: sensor.wpo_water_target
+                            name: Wanted
+                            unit: Hz
+                            color: "#8d8c86"
+                            stroke_width: 3
+                            float_precision: 1
+                            data_generator: |
+                              const mv = entity.attributes.recent_moves || []; const now = new Date();
+                              const at = (hms) => { const [h, m, s] = hms.split(':').map(Number); const d = new Date(now); d.setHours(h, m, s, 0); if (d > now) d.setDate(d.getDate() - 1); return d.getTime(); };
+                              const out = [];
+                              for (const x of mv) { const t = at(x.start) + 1000 * Math.max(60, x.seconds); out.push([t - 300000, x.wanted_hz], [t + 300000, x.wanted_hz], [t + 300001, null]); }
+                              return out.sort((a, b) => a[0] - b[0]);
+                            show:
+                              in_header: false
+                              legend_value: false
+                          - entity: sensor.wpo_water_target
+                            name: Down
+                            unit: Hz
+                            color: "#2a78d6"
+                            stroke_width: 2
+                            float_precision: 1
+                            data_generator: |
+                              const mv = entity.attributes.recent_moves || []; const now = new Date();
+                              const at = (hms) => { const [h, m, s] = hms.split(':').map(Number); const d = new Date(now); d.setHours(h, m, s, 0); if (d > now) d.setDate(d.getDate() - 1); return d.getTime(); };
+                              const out = [];
+                              for (const x of mv) if (x.dir === 'down') { const t = at(x.start); out.push([t, x.from_hz], [t + 1000 * Math.max(60, x.seconds), x.to_hz], [t + 1000 * Math.max(60, x.seconds) + 1, null]); }
+                              return out;
+                            show:
+                              in_header: false
+                              legend_value: false
+                          - entity: sensor.wpo_water_target
+                            name: Up
+                            unit: Hz
+                            color: "#eb6834"
+                            stroke_width: 2
+                            float_precision: 1
+                            data_generator: |
+                              const mv = entity.attributes.recent_moves || []; const now = new Date();
+                              const at = (hms) => { const [h, m, s] = hms.split(':').map(Number); const d = new Date(now); d.setHours(h, m, s, 0); if (d > now) d.setDate(d.getDate() - 1); return d.getTime(); };
+                              const out = [];
+                              for (const x of mv) if (x.dir === 'up') { const t = at(x.start); out.push([t, x.from_hz], [t + 1000 * Math.max(60, x.seconds), x.to_hz], [t + 1000 * Math.max(60, x.seconds) + 1, null]); }
+                              return out;
+                            show:
+                              in_header: false
+                              legend_value: false
                   - type: vertical-stack
                     cards:
                       - type: custom:apexcharts-card
