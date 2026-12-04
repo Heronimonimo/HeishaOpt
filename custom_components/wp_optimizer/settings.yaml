@@ -1083,7 +1083,7 @@ settings_selects:
   control_by:
     name: "Control by (frequency: steers the compressor to the planned frequency)"
     options: ["water_temperature", "frequency"]
-    default: "water_temperature"
+    default: "frequency"
     icon: "mdi:tune-vertical"
   forecast_source:
     name: "Forecast source (open_meteo: fetched for your home location)"

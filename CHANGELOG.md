@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Changed
+
+- **Frequency control is the default** (*Control by* = `frequency`) for new installs. With the water target alone the heat pump chose its own power and delivered 5–8 % more than planned above minimum load; frequency control holds the planned frequency. An existing install keeps the choice it has (the setting is restored), so nothing changes on update; switch *Control by* to `frequency` to use it.
+
 ## [0.26.0] - 2026-12-04
 
 ### Changed
