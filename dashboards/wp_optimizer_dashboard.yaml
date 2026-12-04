@@ -255,355 +255,363 @@ views:
             grid_options:
               columns: full
             cards:
-              - type: custom:apexcharts-card
-                grid_options:
-                  columns: full
-                header:
-                  show: true
-                  title: Outdoor temperature (°C)
-                  show_states: false
-                graph_span: 54h
-                span:
-                  start: hour
-                  offset: "-6h"
-                now:
-                  show: true
-                  label: now
-                apex_config:
-                  responsive:
-                    - breakpoint: 700
-                      options:
-                        chart:
-                          height: 210
-                  chart:
-                    height: 150
-                    events:
-                      mounted: EVAL:function nowLabel(ctx){var g=ctx.el.querySelector('.apexcharts-xaxis-annotations');if(!g)return;var line=g.querySelector('line');var t=g.querySelector('text.apexcharts-xaxis-annotation-label');if(!line||!t)return;var x=parseFloat(line.getAttribute('x1'));t.removeAttribute('transform');t.setAttribute('x',x+6);t.setAttribute('y',-6);t.setAttribute('text-anchor','start');var r=t.previousElementSibling;if(r&&r.tagName.toLowerCase()==='rect'){var b=t.getBBox();r.removeAttribute('transform');r.setAttribute('x',b.x-3);r.setAttribute('y',b.y-1);r.setAttribute('width',b.width+6);r.setAttribute('height',b.height+2);}}
-                      updated: EVAL:function nowLabel(ctx){var g=ctx.el.querySelector('.apexcharts-xaxis-annotations');if(!g)return;var line=g.querySelector('line');var t=g.querySelector('text.apexcharts-xaxis-annotation-label');if(!line||!t)return;var x=parseFloat(line.getAttribute('x1'));t.removeAttribute('transform');t.setAttribute('x',x+6);t.setAttribute('y',-6);t.setAttribute('text-anchor','start');var r=t.previousElementSibling;if(r&&r.tagName.toLowerCase()==='rect'){var b=t.getBBox();r.removeAttribute('transform');r.setAttribute('x',b.x-3);r.setAttribute('y',b.y-1);r.setAttribute('width',b.width+6);r.setAttribute('height',b.height+2);}}
-                  legend:
-                    show: false
-                    position: top
-                    horizontalAlign: left
-                  stroke:
-                    lineCap: round
-                  grid:
-                    strokeDashArray: 0
-                    borderColor: rgba(128,128,128,0.18)
-                    padding:
-                      top: 14
-                  xaxis:
-                    labels:
-                      datetimeFormatter:
-                        hour: HH:mm
-                  tooltip:
-                    x:
-                      format: ddd HH:mm
-                yaxis:
-                  - id: main
-                    decimals: 0
+              - type: vertical-stack
+                cards:
+                  - type: custom:apexcharts-card
+                    grid_options:
+                      columns: full
+                    header:
+                      show: true
+                      title: Outdoor temperature (°C)
+                      show_states: false
+                    graph_span: 54h
+                    span:
+                      start: hour
+                      offset: "-6h"
+                    now:
+                      show: true
+                      label: now
                     apex_config:
-                      tickAmount: 4
-                  - id: run
-                    min: 0
-                    max: 1
-                    show: false
-                series:
-                  - entity: sensor.panasonic_heat_pump_main_compressor_freq
-                    name: Running (measured)
-                    type: area
-                    curve: stepline
-                    color: "#8d8c86"
-                    opacity: 0.15
-                    stroke_width: 0
-                    yaxis_id: run
-                    transform: "return parseFloat(x) > 0 ? 1 : 0;"
-                    group_by:
-                      func: max
-                      duration: 15min
-                    extend_to: now
-                    show:
-                      in_header: false
-                      legend_value: false
-                  - entity: sensor.wpo_plan_heat
-                    name: Running (plan)
-                    type: area
-                    curve: stepline
-                    color: "#2a78d6"
-                    opacity: 0.12
-                    stroke_width: 0
-                    yaxis_id: run
-                    data_generator: |
-                      const pl = entity.attributes.plan || []; const dt = pl.length > 1 ? new Date(pl[1].start) - new Date(pl[0].start) : 900000;
-                      const on = p => p.q_set > 0 && p.mode !== 'low';
-                      return pl.map(p => [new Date(p.start).getTime(), on(p) ? 1 : 0]).concat(pl.length ? [[new Date(pl[pl.length - 1].start).getTime() + dt, 0]] : []);
-                    show:
-                      in_header: false
-                      legend_value: false
-                  - entity: sensor.wpo_plan_heat
-                    name: Minimum load (plan)
-                    type: area
-                    curve: stepline
-                    color: "#eb6834"
-                    opacity: 0.15
-                    stroke_width: 0
-                    yaxis_id: run
-                    data_generator: |
-                      const pl = entity.attributes.plan || []; const dt = pl.length > 1 ? new Date(pl[1].start) - new Date(pl[0].start) : 900000;
-                      const on = p => p.q_set > 0 && p.mode === 'low';
-                      return pl.map(p => [new Date(p.start).getTime(), on(p) ? 1 : 0]).concat(pl.length ? [[new Date(pl[pl.length - 1].start).getTime() + dt, 0]] : []);
-                    show:
-                      in_header: false
-                      legend_value: false
-                  - entity: sensor.buienradar_temperature
-                    yaxis_id: main
-                    name: Outdoor (measured)
-                    curve: stepline
-                    color: "#8d8c86"
-                    stroke_width: 2
-                    group_by:
-                      func: avg
-                      duration: 15min
-                    show:
-                      in_header: false
-                      legend_value: false
-                    unit: °C
-                    extend_to: now
-                  - entity: sensor.wpo_plan_heat
-                    yaxis_id: main
-                    name: Outdoor (forecast)
-                    unit: °C
-                    curve: smooth
-                    color: "#2a78d6"
-                    stroke_width: 2
-                    data_generator: |
-                      return (entity.attributes.plan || []).filter(p => p.t_out != null).map(p => [new Date(p.start).getTime(), p.t_out]);
-                    show:
-                      in_header: false
-                      legend_value: false
-              - type: custom:apexcharts-card
-                grid_options:
-                  columns: full
-                header:
-                  show: true
-                  title: Sun (W/m²)
-                  show_states: false
-                graph_span: 54h
-                span:
-                  start: hour
-                  offset: "-6h"
-                now:
-                  show: true
-                  label: now
-                apex_config:
-                  responsive:
-                    - breakpoint: 700
-                      options:
-                        chart:
-                          height: 170
-                  chart:
-                    height: 120
-                    events:
-                      mounted: EVAL:function nowLabel(ctx){var g=ctx.el.querySelector('.apexcharts-xaxis-annotations');if(!g)return;var line=g.querySelector('line');var t=g.querySelector('text.apexcharts-xaxis-annotation-label');if(!line||!t)return;var x=parseFloat(line.getAttribute('x1'));t.removeAttribute('transform');t.setAttribute('x',x+6);t.setAttribute('y',-6);t.setAttribute('text-anchor','start');var r=t.previousElementSibling;if(r&&r.tagName.toLowerCase()==='rect'){var b=t.getBBox();r.removeAttribute('transform');r.setAttribute('x',b.x-3);r.setAttribute('y',b.y-1);r.setAttribute('width',b.width+6);r.setAttribute('height',b.height+2);}}
-                      updated: EVAL:function nowLabel(ctx){var g=ctx.el.querySelector('.apexcharts-xaxis-annotations');if(!g)return;var line=g.querySelector('line');var t=g.querySelector('text.apexcharts-xaxis-annotation-label');if(!line||!t)return;var x=parseFloat(line.getAttribute('x1'));t.removeAttribute('transform');t.setAttribute('x',x+6);t.setAttribute('y',-6);t.setAttribute('text-anchor','start');var r=t.previousElementSibling;if(r&&r.tagName.toLowerCase()==='rect'){var b=t.getBBox();r.removeAttribute('transform');r.setAttribute('x',b.x-3);r.setAttribute('y',b.y-1);r.setAttribute('width',b.width+6);r.setAttribute('height',b.height+2);}}
-                  legend:
-                    show: false
-                    position: top
-                    horizontalAlign: left
-                  stroke:
-                    lineCap: round
-                  grid:
-                    strokeDashArray: 0
-                    borderColor: rgba(128,128,128,0.18)
-                    padding:
-                      top: 14
-                  xaxis:
-                    labels:
-                      datetimeFormatter:
-                        hour: HH:mm
-                  tooltip:
-                    x:
-                      format: ddd HH:mm
-                yaxis:
-                  - min: 0
-                    max: "~300"
-                    decimals: 0
+                      responsive:
+                        - breakpoint: 700
+                          options:
+                            chart:
+                              height: 210
+                      chart:
+                        height: 150
+                        events:
+                          mounted: EVAL:function nowLabel(ctx){var g=ctx.el.querySelector('.apexcharts-xaxis-annotations');if(!g)return;var line=g.querySelector('line');var t=g.querySelector('text.apexcharts-xaxis-annotation-label');if(!line||!t)return;var x=parseFloat(line.getAttribute('x1'));t.removeAttribute('transform');t.setAttribute('x',x+6);t.setAttribute('y',-6);t.setAttribute('text-anchor','start');var r=t.previousElementSibling;if(r&&r.tagName.toLowerCase()==='rect'){var b=t.getBBox();r.removeAttribute('transform');r.setAttribute('x',b.x-3);r.setAttribute('y',b.y-1);r.setAttribute('width',b.width+6);r.setAttribute('height',b.height+2);}}
+                          updated: EVAL:function nowLabel(ctx){var g=ctx.el.querySelector('.apexcharts-xaxis-annotations');if(!g)return;var line=g.querySelector('line');var t=g.querySelector('text.apexcharts-xaxis-annotation-label');if(!line||!t)return;var x=parseFloat(line.getAttribute('x1'));t.removeAttribute('transform');t.setAttribute('x',x+6);t.setAttribute('y',-6);t.setAttribute('text-anchor','start');var r=t.previousElementSibling;if(r&&r.tagName.toLowerCase()==='rect'){var b=t.getBBox();r.removeAttribute('transform');r.setAttribute('x',b.x-3);r.setAttribute('y',b.y-1);r.setAttribute('width',b.width+6);r.setAttribute('height',b.height+2);}}
+                      legend:
+                        show: false
+                        position: top
+                        horizontalAlign: left
+                      stroke:
+                        lineCap: round
+                      grid:
+                        strokeDashArray: 0
+                        borderColor: rgba(128,128,128,0.18)
+                        padding:
+                          top: 14
+                      xaxis:
+                        labels:
+                          datetimeFormatter:
+                            hour: HH:mm
+                      tooltip:
+                        x:
+                          format: ddd HH:mm
+                    yaxis:
+                      - id: main
+                        decimals: 0
+                        apex_config:
+                          tickAmount: 4
+                      - id: run
+                        min: 0
+                        max: 1
+                        show: false
+                    series:
+                      - entity: sensor.panasonic_heat_pump_main_compressor_freq
+                        name: Running (measured)
+                        type: area
+                        curve: stepline
+                        color: "#8d8c86"
+                        opacity: 0.15
+                        stroke_width: 0
+                        yaxis_id: run
+                        transform: "return parseFloat(x) > 0 ? 1 : 0;"
+                        group_by:
+                          func: max
+                          duration: 15min
+                        extend_to: now
+                        show:
+                          in_header: false
+                          legend_value: false
+                      - entity: sensor.wpo_plan_heat
+                        name: Running (plan)
+                        type: area
+                        curve: stepline
+                        color: "#2a78d6"
+                        opacity: 0.12
+                        stroke_width: 0
+                        yaxis_id: run
+                        data_generator: |
+                          const pl = entity.attributes.plan || []; const dt = pl.length > 1 ? new Date(pl[1].start) - new Date(pl[0].start) : 900000;
+                          const on = p => p.q_set > 0 && p.mode !== 'low';
+                          return pl.map(p => [new Date(p.start).getTime(), on(p) ? 1 : 0]).concat(pl.length ? [[new Date(pl[pl.length - 1].start).getTime() + dt, 0]] : []);
+                        show:
+                          in_header: false
+                          legend_value: false
+                      - entity: sensor.wpo_plan_heat
+                        name: Minimum load (plan)
+                        type: area
+                        curve: stepline
+                        color: "#eb6834"
+                        opacity: 0.15
+                        stroke_width: 0
+                        yaxis_id: run
+                        data_generator: |
+                          const pl = entity.attributes.plan || []; const dt = pl.length > 1 ? new Date(pl[1].start) - new Date(pl[0].start) : 900000;
+                          const on = p => p.q_set > 0 && p.mode === 'low';
+                          return pl.map(p => [new Date(p.start).getTime(), on(p) ? 1 : 0]).concat(pl.length ? [[new Date(pl[pl.length - 1].start).getTime() + dt, 0]] : []);
+                        show:
+                          in_header: false
+                          legend_value: false
+                      - entity: sensor.buienradar_temperature
+                        yaxis_id: main
+                        name: Outdoor (measured)
+                        curve: stepline
+                        color: "#8d8c86"
+                        stroke_width: 2
+                        group_by:
+                          func: avg
+                          duration: 15min
+                        show:
+                          in_header: false
+                          legend_value: false
+                        unit: °C
+                        extend_to: now
+                      - entity: sensor.wpo_plan_heat
+                        yaxis_id: main
+                        name: Outdoor (forecast)
+                        unit: °C
+                        curve: smooth
+                        color: "#2a78d6"
+                        stroke_width: 2
+                        data_generator: |
+                          return (entity.attributes.plan || []).filter(p => p.t_out != null).map(p => [new Date(p.start).getTime(), p.t_out]);
+                        show:
+                          in_header: false
+                          legend_value: false
+              - type: vertical-stack
+                cards:
+                  - type: custom:apexcharts-card
+                    grid_options:
+                      columns: full
+                    header:
+                      show: true
+                      title: Sun (W/m²)
+                      show_states: false
+                    graph_span: 54h
+                    span:
+                      start: hour
+                      offset: "-6h"
+                    now:
+                      show: true
+                      label: now
                     apex_config:
-                      tickAmount: 3
-                series:
-                  - entity: sensor.buienradar_irradiance
-                    name: Sun (measured)
-                    curve: stepline
-                    color: "#8d8c86"
-                    stroke_width: 2
-                    group_by:
-                      func: avg
-                      duration: 15min
-                    show:
-                      in_header: false
-                      legend_value: false
-                    unit: W/m²
-                    extend_to: now
-                  - entity: sensor.wpo_plan_heat
-                    name: Sun (forecast)
-                    unit: W/m²
-                    curve: smooth
-                    color: "#2a78d6"
-                    stroke_width: 2
-                    data_generator: |
-                      return (entity.attributes.plan || []).filter(p => p.irr != null).map(p => [new Date(p.start).getTime(), p.irr]);
-                    show:
-                      in_header: false
-                      legend_value: false
-                    type: area
-                    opacity: 0.18
-              - type: custom:apexcharts-card
-                grid_options:
-                  columns: full
-                header:
-                  show: true
-                  title: Wind (km/h)
-                  show_states: false
-                graph_span: 54h
-                span:
-                  start: hour
-                  offset: "-6h"
-                now:
-                  show: true
-                  label: now
-                apex_config:
-                  responsive:
-                    - breakpoint: 700
-                      options:
-                        chart:
-                          height: 170
-                  chart:
-                    height: 120
-                    events:
-                      mounted: EVAL:function nowLabel(ctx){var g=ctx.el.querySelector('.apexcharts-xaxis-annotations');if(!g)return;var line=g.querySelector('line');var t=g.querySelector('text.apexcharts-xaxis-annotation-label');if(!line||!t)return;var x=parseFloat(line.getAttribute('x1'));t.removeAttribute('transform');t.setAttribute('x',x+6);t.setAttribute('y',-6);t.setAttribute('text-anchor','start');var r=t.previousElementSibling;if(r&&r.tagName.toLowerCase()==='rect'){var b=t.getBBox();r.removeAttribute('transform');r.setAttribute('x',b.x-3);r.setAttribute('y',b.y-1);r.setAttribute('width',b.width+6);r.setAttribute('height',b.height+2);}}
-                      updated: EVAL:function nowLabel(ctx){var g=ctx.el.querySelector('.apexcharts-xaxis-annotations');if(!g)return;var line=g.querySelector('line');var t=g.querySelector('text.apexcharts-xaxis-annotation-label');if(!line||!t)return;var x=parseFloat(line.getAttribute('x1'));t.removeAttribute('transform');t.setAttribute('x',x+6);t.setAttribute('y',-6);t.setAttribute('text-anchor','start');var r=t.previousElementSibling;if(r&&r.tagName.toLowerCase()==='rect'){var b=t.getBBox();r.removeAttribute('transform');r.setAttribute('x',b.x-3);r.setAttribute('y',b.y-1);r.setAttribute('width',b.width+6);r.setAttribute('height',b.height+2);}}
-                  legend:
-                    show: false
-                    position: top
-                    horizontalAlign: left
-                  stroke:
-                    lineCap: round
-                  grid:
-                    strokeDashArray: 0
-                    borderColor: rgba(128,128,128,0.18)
-                    padding:
-                      top: 14
-                  xaxis:
-                    labels:
-                      datetimeFormatter:
-                        hour: HH:mm
-                  tooltip:
-                    x:
-                      format: ddd HH:mm
-                yaxis:
-                  - min: 0
-                    max: "~30"
-                    decimals: 0
+                      responsive:
+                        - breakpoint: 700
+                          options:
+                            chart:
+                              height: 170
+                      chart:
+                        height: 120
+                        events:
+                          mounted: EVAL:function nowLabel(ctx){var g=ctx.el.querySelector('.apexcharts-xaxis-annotations');if(!g)return;var line=g.querySelector('line');var t=g.querySelector('text.apexcharts-xaxis-annotation-label');if(!line||!t)return;var x=parseFloat(line.getAttribute('x1'));t.removeAttribute('transform');t.setAttribute('x',x+6);t.setAttribute('y',-6);t.setAttribute('text-anchor','start');var r=t.previousElementSibling;if(r&&r.tagName.toLowerCase()==='rect'){var b=t.getBBox();r.removeAttribute('transform');r.setAttribute('x',b.x-3);r.setAttribute('y',b.y-1);r.setAttribute('width',b.width+6);r.setAttribute('height',b.height+2);}}
+                          updated: EVAL:function nowLabel(ctx){var g=ctx.el.querySelector('.apexcharts-xaxis-annotations');if(!g)return;var line=g.querySelector('line');var t=g.querySelector('text.apexcharts-xaxis-annotation-label');if(!line||!t)return;var x=parseFloat(line.getAttribute('x1'));t.removeAttribute('transform');t.setAttribute('x',x+6);t.setAttribute('y',-6);t.setAttribute('text-anchor','start');var r=t.previousElementSibling;if(r&&r.tagName.toLowerCase()==='rect'){var b=t.getBBox();r.removeAttribute('transform');r.setAttribute('x',b.x-3);r.setAttribute('y',b.y-1);r.setAttribute('width',b.width+6);r.setAttribute('height',b.height+2);}}
+                      legend:
+                        show: false
+                        position: top
+                        horizontalAlign: left
+                      stroke:
+                        lineCap: round
+                      grid:
+                        strokeDashArray: 0
+                        borderColor: rgba(128,128,128,0.18)
+                        padding:
+                          top: 14
+                      xaxis:
+                        labels:
+                          datetimeFormatter:
+                            hour: HH:mm
+                      tooltip:
+                        x:
+                          format: ddd HH:mm
+                    yaxis:
+                      - min: 0
+                        max: "~300"
+                        decimals: 0
+                        apex_config:
+                          tickAmount: 3
+                    series:
+                      - entity: sensor.buienradar_irradiance
+                        name: Sun (measured)
+                        curve: stepline
+                        color: "#8d8c86"
+                        stroke_width: 2
+                        group_by:
+                          func: avg
+                          duration: 15min
+                        show:
+                          in_header: false
+                          legend_value: false
+                        unit: W/m²
+                        extend_to: now
+                      - entity: sensor.wpo_plan_heat
+                        name: Sun (forecast)
+                        unit: W/m²
+                        curve: smooth
+                        color: "#2a78d6"
+                        stroke_width: 2
+                        data_generator: |
+                          return (entity.attributes.plan || []).filter(p => p.irr != null).map(p => [new Date(p.start).getTime(), p.irr]);
+                        show:
+                          in_header: false
+                          legend_value: false
+                        type: area
+                        opacity: 0.18
+              - type: vertical-stack
+                cards:
+                  - type: custom:apexcharts-card
+                    grid_options:
+                      columns: full
+                    header:
+                      show: true
+                      title: Wind (km/h)
+                      show_states: false
+                    graph_span: 54h
+                    span:
+                      start: hour
+                      offset: "-6h"
+                    now:
+                      show: true
+                      label: now
                     apex_config:
-                      tickAmount: 3
-                series:
-                  - entity: sensor.buienradar_wind_speed
-                    name: Wind (measured)
-                    curve: stepline
-                    color: "#8d8c86"
-                    stroke_width: 2
-                    group_by:
-                      func: avg
-                      duration: 15min
-                    show:
-                      in_header: false
-                      legend_value: false
-                    unit: km/h
-                    extend_to: now
-                  - entity: sensor.wpo_plan_heat
-                    name: Wind (forecast)
-                    unit: km/h
-                    curve: smooth
-                    color: "#2a78d6"
-                    stroke_width: 2
-                    data_generator: |
-                      return (entity.attributes.plan || []).filter(p => p.wind != null).map(p => [new Date(p.start).getTime(), p.wind]);
-                    show:
-                      in_header: false
-                      legend_value: false
-              - type: custom:apexcharts-card
-                grid_options:
-                  columns: full
-                header:
-                  show: true
-                  title: Humidity (%)
-                  show_states: false
-                graph_span: 54h
-                span:
-                  start: hour
-                  offset: "-6h"
-                now:
-                  show: true
-                  label: now
-                apex_config:
-                  responsive:
-                    - breakpoint: 700
-                      options:
-                        chart:
-                          height: 170
-                  chart:
-                    height: 120
-                    events:
-                      mounted: EVAL:function nowLabel(ctx){var g=ctx.el.querySelector('.apexcharts-xaxis-annotations');if(!g)return;var line=g.querySelector('line');var t=g.querySelector('text.apexcharts-xaxis-annotation-label');if(!line||!t)return;var x=parseFloat(line.getAttribute('x1'));t.removeAttribute('transform');t.setAttribute('x',x+6);t.setAttribute('y',-6);t.setAttribute('text-anchor','start');var r=t.previousElementSibling;if(r&&r.tagName.toLowerCase()==='rect'){var b=t.getBBox();r.removeAttribute('transform');r.setAttribute('x',b.x-3);r.setAttribute('y',b.y-1);r.setAttribute('width',b.width+6);r.setAttribute('height',b.height+2);}}
-                      updated: EVAL:function nowLabel(ctx){var g=ctx.el.querySelector('.apexcharts-xaxis-annotations');if(!g)return;var line=g.querySelector('line');var t=g.querySelector('text.apexcharts-xaxis-annotation-label');if(!line||!t)return;var x=parseFloat(line.getAttribute('x1'));t.removeAttribute('transform');t.setAttribute('x',x+6);t.setAttribute('y',-6);t.setAttribute('text-anchor','start');var r=t.previousElementSibling;if(r&&r.tagName.toLowerCase()==='rect'){var b=t.getBBox();r.removeAttribute('transform');r.setAttribute('x',b.x-3);r.setAttribute('y',b.y-1);r.setAttribute('width',b.width+6);r.setAttribute('height',b.height+2);}}
-                  legend:
-                    show: false
-                    position: top
-                    horizontalAlign: left
-                  stroke:
-                    lineCap: round
-                  grid:
-                    strokeDashArray: 0
-                    borderColor: rgba(128,128,128,0.18)
-                    padding:
-                      top: 14
-                  xaxis:
-                    labels:
-                      datetimeFormatter:
-                        hour: HH:mm
-                  tooltip:
-                    x:
-                      format: ddd HH:mm
-                yaxis:
-                  - min: "~60"
-                    max: 100
-                    decimals: 0
+                      responsive:
+                        - breakpoint: 700
+                          options:
+                            chart:
+                              height: 170
+                      chart:
+                        height: 120
+                        events:
+                          mounted: EVAL:function nowLabel(ctx){var g=ctx.el.querySelector('.apexcharts-xaxis-annotations');if(!g)return;var line=g.querySelector('line');var t=g.querySelector('text.apexcharts-xaxis-annotation-label');if(!line||!t)return;var x=parseFloat(line.getAttribute('x1'));t.removeAttribute('transform');t.setAttribute('x',x+6);t.setAttribute('y',-6);t.setAttribute('text-anchor','start');var r=t.previousElementSibling;if(r&&r.tagName.toLowerCase()==='rect'){var b=t.getBBox();r.removeAttribute('transform');r.setAttribute('x',b.x-3);r.setAttribute('y',b.y-1);r.setAttribute('width',b.width+6);r.setAttribute('height',b.height+2);}}
+                          updated: EVAL:function nowLabel(ctx){var g=ctx.el.querySelector('.apexcharts-xaxis-annotations');if(!g)return;var line=g.querySelector('line');var t=g.querySelector('text.apexcharts-xaxis-annotation-label');if(!line||!t)return;var x=parseFloat(line.getAttribute('x1'));t.removeAttribute('transform');t.setAttribute('x',x+6);t.setAttribute('y',-6);t.setAttribute('text-anchor','start');var r=t.previousElementSibling;if(r&&r.tagName.toLowerCase()==='rect'){var b=t.getBBox();r.removeAttribute('transform');r.setAttribute('x',b.x-3);r.setAttribute('y',b.y-1);r.setAttribute('width',b.width+6);r.setAttribute('height',b.height+2);}}
+                      legend:
+                        show: false
+                        position: top
+                        horizontalAlign: left
+                      stroke:
+                        lineCap: round
+                      grid:
+                        strokeDashArray: 0
+                        borderColor: rgba(128,128,128,0.18)
+                        padding:
+                          top: 14
+                      xaxis:
+                        labels:
+                          datetimeFormatter:
+                            hour: HH:mm
+                      tooltip:
+                        x:
+                          format: ddd HH:mm
+                    yaxis:
+                      - min: 0
+                        max: "~30"
+                        decimals: 0
+                        apex_config:
+                          tickAmount: 3
+                    series:
+                      - entity: sensor.buienradar_wind_speed
+                        name: Wind (measured)
+                        curve: stepline
+                        color: "#8d8c86"
+                        stroke_width: 2
+                        group_by:
+                          func: avg
+                          duration: 15min
+                        show:
+                          in_header: false
+                          legend_value: false
+                        unit: km/h
+                        extend_to: now
+                      - entity: sensor.wpo_plan_heat
+                        name: Wind (forecast)
+                        unit: km/h
+                        curve: smooth
+                        color: "#2a78d6"
+                        stroke_width: 2
+                        data_generator: |
+                          return (entity.attributes.plan || []).filter(p => p.wind != null).map(p => [new Date(p.start).getTime(), p.wind]);
+                        show:
+                          in_header: false
+                          legend_value: false
+              - type: vertical-stack
+                cards:
+                  - type: custom:apexcharts-card
+                    grid_options:
+                      columns: full
+                    header:
+                      show: true
+                      title: Humidity (%)
+                      show_states: false
+                    graph_span: 54h
+                    span:
+                      start: hour
+                      offset: "-6h"
+                    now:
+                      show: true
+                      label: now
                     apex_config:
-                      tickAmount: 4
-                series:
-                  - entity: sensor.buienradar_humidity
-                    name: Humidity (measured)
-                    curve: stepline
-                    color: "#8d8c86"
-                    stroke_width: 2
-                    group_by:
-                      func: avg
-                      duration: 15min
-                    show:
-                      in_header: false
-                      legend_value: false
-                    unit: "%"
-                    extend_to: now
-                  - entity: sensor.wpo_plan_heat
-                    name: Humidity (forecast)
-                    unit: "%"
-                    curve: smooth
-                    color: "#2a78d6"
-                    stroke_width: 2
-                    data_generator: |
-                      return (entity.attributes.plan || []).filter(p => p.rh != null).map(p => [new Date(p.start).getTime(), p.rh]);
-                    show:
-                      in_header: false
-                      legend_value: false
+                      responsive:
+                        - breakpoint: 700
+                          options:
+                            chart:
+                              height: 170
+                      chart:
+                        height: 120
+                        events:
+                          mounted: EVAL:function nowLabel(ctx){var g=ctx.el.querySelector('.apexcharts-xaxis-annotations');if(!g)return;var line=g.querySelector('line');var t=g.querySelector('text.apexcharts-xaxis-annotation-label');if(!line||!t)return;var x=parseFloat(line.getAttribute('x1'));t.removeAttribute('transform');t.setAttribute('x',x+6);t.setAttribute('y',-6);t.setAttribute('text-anchor','start');var r=t.previousElementSibling;if(r&&r.tagName.toLowerCase()==='rect'){var b=t.getBBox();r.removeAttribute('transform');r.setAttribute('x',b.x-3);r.setAttribute('y',b.y-1);r.setAttribute('width',b.width+6);r.setAttribute('height',b.height+2);}}
+                          updated: EVAL:function nowLabel(ctx){var g=ctx.el.querySelector('.apexcharts-xaxis-annotations');if(!g)return;var line=g.querySelector('line');var t=g.querySelector('text.apexcharts-xaxis-annotation-label');if(!line||!t)return;var x=parseFloat(line.getAttribute('x1'));t.removeAttribute('transform');t.setAttribute('x',x+6);t.setAttribute('y',-6);t.setAttribute('text-anchor','start');var r=t.previousElementSibling;if(r&&r.tagName.toLowerCase()==='rect'){var b=t.getBBox();r.removeAttribute('transform');r.setAttribute('x',b.x-3);r.setAttribute('y',b.y-1);r.setAttribute('width',b.width+6);r.setAttribute('height',b.height+2);}}
+                      legend:
+                        show: false
+                        position: top
+                        horizontalAlign: left
+                      stroke:
+                        lineCap: round
+                      grid:
+                        strokeDashArray: 0
+                        borderColor: rgba(128,128,128,0.18)
+                        padding:
+                          top: 14
+                      xaxis:
+                        labels:
+                          datetimeFormatter:
+                            hour: HH:mm
+                      tooltip:
+                        x:
+                          format: ddd HH:mm
+                    yaxis:
+                      - min: "~60"
+                        max: 100
+                        decimals: 0
+                        apex_config:
+                          tickAmount: 4
+                    series:
+                      - entity: sensor.buienradar_humidity
+                        name: Humidity (measured)
+                        curve: stepline
+                        color: "#8d8c86"
+                        stroke_width: 2
+                        group_by:
+                          func: avg
+                          duration: 15min
+                        show:
+                          in_header: false
+                          legend_value: false
+                        unit: "%"
+                        extend_to: now
+                      - entity: sensor.wpo_plan_heat
+                        name: Humidity (forecast)
+                        unit: "%"
+                        curve: smooth
+                        color: "#2a78d6"
+                        stroke_width: 2
+                        data_generator: |
+                          return (entity.attributes.plan || []).filter(p => p.rh != null).map(p => [new Date(p.start).getTime(), p.rh]);
+                        show:
+                          in_header: false
+                          legend_value: false
           - type: custom:expander-card
             title: "Price and cost"
             expanded: false
@@ -619,253 +627,257 @@ views:
             grid_options:
               columns: full
             cards:
-              - type: custom:apexcharts-card
-                grid_options:
-                  columns: full
-                header:
-                  show: true
-                  title: Electricity price, all-in (€/kWh)
-                  show_states: false
-                graph_span: 54h
-                span:
-                  start: hour
-                  offset: "-6h"
-                now:
-                  show: true
-                  label: now
-                apex_config:
-                  responsive:
-                    - breakpoint: 700
-                      options:
-                        chart:
-                          height: 210
-                  chart:
-                    height: 150
-                    events:
-                      mounted: EVAL:function nowLabel(ctx){var g=ctx.el.querySelector('.apexcharts-xaxis-annotations');if(!g)return;var line=g.querySelector('line');var t=g.querySelector('text.apexcharts-xaxis-annotation-label');if(!line||!t)return;var x=parseFloat(line.getAttribute('x1'));t.removeAttribute('transform');t.setAttribute('x',x+6);t.setAttribute('y',-6);t.setAttribute('text-anchor','start');var r=t.previousElementSibling;if(r&&r.tagName.toLowerCase()==='rect'){var b=t.getBBox();r.removeAttribute('transform');r.setAttribute('x',b.x-3);r.setAttribute('y',b.y-1);r.setAttribute('width',b.width+6);r.setAttribute('height',b.height+2);}}
-                      updated: EVAL:function nowLabel(ctx){var g=ctx.el.querySelector('.apexcharts-xaxis-annotations');if(!g)return;var line=g.querySelector('line');var t=g.querySelector('text.apexcharts-xaxis-annotation-label');if(!line||!t)return;var x=parseFloat(line.getAttribute('x1'));t.removeAttribute('transform');t.setAttribute('x',x+6);t.setAttribute('y',-6);t.setAttribute('text-anchor','start');var r=t.previousElementSibling;if(r&&r.tagName.toLowerCase()==='rect'){var b=t.getBBox();r.removeAttribute('transform');r.setAttribute('x',b.x-3);r.setAttribute('y',b.y-1);r.setAttribute('width',b.width+6);r.setAttribute('height',b.height+2);}}
-                  legend:
-                    show: false
-                    position: top
-                    horizontalAlign: left
-                  stroke:
-                    lineCap: round
-                  grid:
-                    strokeDashArray: 0
-                    borderColor: rgba(128,128,128,0.18)
-                    padding:
-                      top: 14
-                  xaxis:
-                    labels:
-                      datetimeFormatter:
-                        hour: HH:mm
-                  tooltip:
-                    x:
-                      format: ddd HH:mm
-                yaxis:
-                  - id: main
-                    min: 0
-                    max: "~0.4"
-                    decimals: 2
+              - type: vertical-stack
+                cards:
+                  - type: custom:apexcharts-card
+                    grid_options:
+                      columns: full
+                    header:
+                      show: true
+                      title: Electricity price, all-in (€/kWh)
+                      show_states: false
+                    graph_span: 54h
+                    span:
+                      start: hour
+                      offset: "-6h"
+                    now:
+                      show: true
+                      label: now
                     apex_config:
-                      tickAmount: 4
-                  - id: run
-                    min: 0
-                    max: 1
-                    show: false
-                series:
-                  - entity: sensor.panasonic_heat_pump_main_compressor_freq
-                    name: Running (measured)
-                    type: area
-                    curve: stepline
-                    color: "#8d8c86"
-                    opacity: 0.15
-                    stroke_width: 0
-                    yaxis_id: run
-                    transform: "return parseFloat(x) > 0 ? 1 : 0;"
-                    group_by:
-                      func: max
-                      duration: 15min
-                    extend_to: now
-                    show:
-                      in_header: false
-                      legend_value: false
-                  - entity: sensor.wpo_plan_heat
-                    name: Running (plan)
-                    type: area
-                    curve: stepline
-                    color: "#2a78d6"
-                    opacity: 0.12
-                    stroke_width: 0
-                    yaxis_id: run
-                    data_generator: |
-                      const pl = entity.attributes.plan || []; const dt = pl.length > 1 ? new Date(pl[1].start) - new Date(pl[0].start) : 900000;
-                      const on = p => p.q_set > 0 && p.mode !== 'low';
-                      return pl.map(p => [new Date(p.start).getTime(), on(p) ? 1 : 0]).concat(pl.length ? [[new Date(pl[pl.length - 1].start).getTime() + dt, 0]] : []);
-                    show:
-                      in_header: false
-                      legend_value: false
-                  - entity: sensor.wpo_plan_heat
-                    name: Minimum load (plan)
-                    type: area
-                    curve: stepline
-                    color: "#eb6834"
-                    opacity: 0.15
-                    stroke_width: 0
-                    yaxis_id: run
-                    data_generator: |
-                      const pl = entity.attributes.plan || []; const dt = pl.length > 1 ? new Date(pl[1].start) - new Date(pl[0].start) : 900000;
-                      const on = p => p.q_set > 0 && p.mode === 'low';
-                      return pl.map(p => [new Date(p.start).getTime(), on(p) ? 1 : 0]).concat(pl.length ? [[new Date(pl[pl.length - 1].start).getTime() + dt, 0]] : []);
-                    show:
-                      in_header: false
-                      legend_value: false
-                  - entity: sensor.nordpool_kwh_nl_eur_3_10_0
-                    yaxis_id: main
-                    name: Price (all-in)
-                    color: "#8d8c86"
-                    stroke_width: 2
-                    float_precision: 2
-                    show:
-                      in_header: false
-                      legend_value: false
-                    transform: |
-                      const v = parseFloat(x);
-                      if (isNaN(v)) return null;
-                      const n = (e, d) => { const s = hass.states[e]; const v = s ? parseFloat(s.state) : NaN; return isNaN(v) ? d : v; };
-                      if (hass.states['switch.wpo_price_incl'] && hass.states['switch.wpo_price_incl'].state === 'on') return v;
-                      return (v + n('number.wpo_markup', 0) + n('number.wpo_energy_tax', 0)) * (1 + n('number.wpo_vat', 0) / 100);
-                    curve: stepline
-                    extend_to: now
-                  - entity: sensor.wpo_plan_heat
-                    yaxis_id: main
-                    name: Price (plan)
-                    unit: €/kWh
-                    curve: stepline
-                    color: "#2a78d6"
-                    stroke_width: 2
-                    float_precision: 2
-                    data_generator: |
-                      return (entity.attributes.plan || []).filter(p => p.price != null && !p.price_est).map(p => [new Date(p.start).getTime(), p.price]);
-                    show:
-                      in_header: false
-                      legend_value: false
-                    extend_to: false
-                  - entity: sensor.wpo_plan_heat
-                    yaxis_id: main
-                    name: Price (forecast)
-                    unit: €/kWh
-                    curve: stepline
-                    color: "#2a78d6"
-                    stroke_width: 2
-                    float_precision: 2
-                    data_generator: |
-                      const pl = (entity.attributes.plan || []).filter(p => p.price != null);
-                      const i = pl.findIndex(p => p.price_est);
-                      if (i < 0) return [];
-                      return pl.slice(Math.max(0, i - 1)).map((p, k) => [new Date(p.start).getTime() + (k === 0 && i > 0 ? 899999 : 0), p.price]);
-                    show:
-                      in_header: false
-                      legend_value: false
-                    stroke_dash: 4
-                    extend_to: false
-              - type: custom:apexcharts-card
-                grid_options:
-                  columns: full
-                header:
-                  show: true
-                  title: Cost (€ per hour)
-                  show_states: false
-                graph_span: 54h
-                span:
-                  start: hour
-                  offset: "-6h"
-                now:
-                  show: true
-                  label: now
-                apex_config:
-                  responsive:
-                    - breakpoint: 700
-                      options:
-                        chart:
-                          height: 200
-                  chart:
-                    height: 140
-                    events:
-                      mounted: EVAL:function nowLabel(ctx){var g=ctx.el.querySelector('.apexcharts-xaxis-annotations');if(!g)return;var line=g.querySelector('line');var t=g.querySelector('text.apexcharts-xaxis-annotation-label');if(!line||!t)return;var x=parseFloat(line.getAttribute('x1'));t.removeAttribute('transform');t.setAttribute('x',x+6);t.setAttribute('y',-6);t.setAttribute('text-anchor','start');var r=t.previousElementSibling;if(r&&r.tagName.toLowerCase()==='rect'){var b=t.getBBox();r.removeAttribute('transform');r.setAttribute('x',b.x-3);r.setAttribute('y',b.y-1);r.setAttribute('width',b.width+6);r.setAttribute('height',b.height+2);}}
-                      updated: EVAL:function nowLabel(ctx){var g=ctx.el.querySelector('.apexcharts-xaxis-annotations');if(!g)return;var line=g.querySelector('line');var t=g.querySelector('text.apexcharts-xaxis-annotation-label');if(!line||!t)return;var x=parseFloat(line.getAttribute('x1'));t.removeAttribute('transform');t.setAttribute('x',x+6);t.setAttribute('y',-6);t.setAttribute('text-anchor','start');var r=t.previousElementSibling;if(r&&r.tagName.toLowerCase()==='rect'){var b=t.getBBox();r.removeAttribute('transform');r.setAttribute('x',b.x-3);r.setAttribute('y',b.y-1);r.setAttribute('width',b.width+6);r.setAttribute('height',b.height+2);}}
-                  legend:
-                    show: false
-                    position: top
-                    horizontalAlign: left
-                  stroke:
-                    lineCap: round
-                  grid:
-                    strokeDashArray: 0
-                    borderColor: rgba(128,128,128,0.18)
-                    padding:
-                      top: 14
-                  xaxis:
-                    labels:
-                      datetimeFormatter:
-                        hour: HH:mm
-                  tooltip:
-                    x:
-                      format: ddd HH:mm
-                yaxis:
-                  - min: 0
-                    max: "~0.5"
-                    decimals: 2
+                      responsive:
+                        - breakpoint: 700
+                          options:
+                            chart:
+                              height: 210
+                      chart:
+                        height: 150
+                        events:
+                          mounted: EVAL:function nowLabel(ctx){var g=ctx.el.querySelector('.apexcharts-xaxis-annotations');if(!g)return;var line=g.querySelector('line');var t=g.querySelector('text.apexcharts-xaxis-annotation-label');if(!line||!t)return;var x=parseFloat(line.getAttribute('x1'));t.removeAttribute('transform');t.setAttribute('x',x+6);t.setAttribute('y',-6);t.setAttribute('text-anchor','start');var r=t.previousElementSibling;if(r&&r.tagName.toLowerCase()==='rect'){var b=t.getBBox();r.removeAttribute('transform');r.setAttribute('x',b.x-3);r.setAttribute('y',b.y-1);r.setAttribute('width',b.width+6);r.setAttribute('height',b.height+2);}}
+                          updated: EVAL:function nowLabel(ctx){var g=ctx.el.querySelector('.apexcharts-xaxis-annotations');if(!g)return;var line=g.querySelector('line');var t=g.querySelector('text.apexcharts-xaxis-annotation-label');if(!line||!t)return;var x=parseFloat(line.getAttribute('x1'));t.removeAttribute('transform');t.setAttribute('x',x+6);t.setAttribute('y',-6);t.setAttribute('text-anchor','start');var r=t.previousElementSibling;if(r&&r.tagName.toLowerCase()==='rect'){var b=t.getBBox();r.removeAttribute('transform');r.setAttribute('x',b.x-3);r.setAttribute('y',b.y-1);r.setAttribute('width',b.width+6);r.setAttribute('height',b.height+2);}}
+                      legend:
+                        show: false
+                        position: top
+                        horizontalAlign: left
+                      stroke:
+                        lineCap: round
+                      grid:
+                        strokeDashArray: 0
+                        borderColor: rgba(128,128,128,0.18)
+                        padding:
+                          top: 14
+                      xaxis:
+                        labels:
+                          datetimeFormatter:
+                            hour: HH:mm
+                      tooltip:
+                        x:
+                          format: ddd HH:mm
+                    yaxis:
+                      - id: main
+                        min: 0
+                        max: "~0.4"
+                        decimals: 2
+                        apex_config:
+                          tickAmount: 4
+                      - id: run
+                        min: 0
+                        max: 1
+                        show: false
+                    series:
+                      - entity: sensor.panasonic_heat_pump_main_compressor_freq
+                        name: Running (measured)
+                        type: area
+                        curve: stepline
+                        color: "#8d8c86"
+                        opacity: 0.15
+                        stroke_width: 0
+                        yaxis_id: run
+                        transform: "return parseFloat(x) > 0 ? 1 : 0;"
+                        group_by:
+                          func: max
+                          duration: 15min
+                        extend_to: now
+                        show:
+                          in_header: false
+                          legend_value: false
+                      - entity: sensor.wpo_plan_heat
+                        name: Running (plan)
+                        type: area
+                        curve: stepline
+                        color: "#2a78d6"
+                        opacity: 0.12
+                        stroke_width: 0
+                        yaxis_id: run
+                        data_generator: |
+                          const pl = entity.attributes.plan || []; const dt = pl.length > 1 ? new Date(pl[1].start) - new Date(pl[0].start) : 900000;
+                          const on = p => p.q_set > 0 && p.mode !== 'low';
+                          return pl.map(p => [new Date(p.start).getTime(), on(p) ? 1 : 0]).concat(pl.length ? [[new Date(pl[pl.length - 1].start).getTime() + dt, 0]] : []);
+                        show:
+                          in_header: false
+                          legend_value: false
+                      - entity: sensor.wpo_plan_heat
+                        name: Minimum load (plan)
+                        type: area
+                        curve: stepline
+                        color: "#eb6834"
+                        opacity: 0.15
+                        stroke_width: 0
+                        yaxis_id: run
+                        data_generator: |
+                          const pl = entity.attributes.plan || []; const dt = pl.length > 1 ? new Date(pl[1].start) - new Date(pl[0].start) : 900000;
+                          const on = p => p.q_set > 0 && p.mode === 'low';
+                          return pl.map(p => [new Date(p.start).getTime(), on(p) ? 1 : 0]).concat(pl.length ? [[new Date(pl[pl.length - 1].start).getTime() + dt, 0]] : []);
+                        show:
+                          in_header: false
+                          legend_value: false
+                      - entity: sensor.nordpool_kwh_nl_eur_3_10_0
+                        yaxis_id: main
+                        name: Price (all-in)
+                        color: "#8d8c86"
+                        stroke_width: 2
+                        float_precision: 2
+                        show:
+                          in_header: false
+                          legend_value: false
+                        transform: |
+                          const v = parseFloat(x);
+                          if (isNaN(v)) return null;
+                          const n = (e, d) => { const s = hass.states[e]; const v = s ? parseFloat(s.state) : NaN; return isNaN(v) ? d : v; };
+                          if (hass.states['switch.wpo_price_incl'] && hass.states['switch.wpo_price_incl'].state === 'on') return v;
+                          return (v + n('number.wpo_markup', 0) + n('number.wpo_energy_tax', 0)) * (1 + n('number.wpo_vat', 0) / 100);
+                        curve: stepline
+                        extend_to: now
+                      - entity: sensor.wpo_plan_heat
+                        yaxis_id: main
+                        name: Price (plan)
+                        unit: €/kWh
+                        curve: stepline
+                        color: "#2a78d6"
+                        stroke_width: 2
+                        float_precision: 2
+                        data_generator: |
+                          return (entity.attributes.plan || []).filter(p => p.price != null && !p.price_est).map(p => [new Date(p.start).getTime(), p.price]);
+                        show:
+                          in_header: false
+                          legend_value: false
+                        extend_to: false
+                      - entity: sensor.wpo_plan_heat
+                        yaxis_id: main
+                        name: Price (forecast)
+                        unit: €/kWh
+                        curve: stepline
+                        color: "#2a78d6"
+                        stroke_width: 2
+                        float_precision: 2
+                        data_generator: |
+                          const pl = (entity.attributes.plan || []).filter(p => p.price != null);
+                          const i = pl.findIndex(p => p.price_est);
+                          if (i < 0) return [];
+                          return pl.slice(Math.max(0, i - 1)).map((p, k) => [new Date(p.start).getTime() + (k === 0 && i > 0 ? 899999 : 0), p.price]);
+                        show:
+                          in_header: false
+                          legend_value: false
+                        stroke_dash: 4
+                        extend_to: false
+              - type: vertical-stack
+                cards:
+                  - type: custom:apexcharts-card
+                    grid_options:
+                      columns: full
+                    header:
+                      show: true
+                      title: Cost (€ per hour)
+                      show_states: false
+                    graph_span: 54h
+                    span:
+                      start: hour
+                      offset: "-6h"
+                    now:
+                      show: true
+                      label: now
                     apex_config:
-                      tickAmount: 4
-                series:
-                  - entity: sensor.wpo_plan_heat
-                    name: Electricity cost (measured)
-                    unit: €/h
-                    curve: stepline
-                    color: "#8d8c86"
-                    stroke_width: 2
-                    float_precision: 2
-                    data_generator: |
-                      const P = 'sensor.panasonic_heat_pump_s0_watt_1', E = 'sensor.nordpool_kwh_nl_eur_3_10_0', Q = 900000;
-                      const n = (e, d) => { const s = hass.states[e]; const v = s ? parseFloat(s.state) : NaN; return isNaN(v) ? d : v; };
-                      const incl = hass.states['switch.wpo_price_incl'] && hass.states['switch.wpo_price_incl'].state === 'on';
-                      const allIn = v => incl ? v : (v + n('number.wpo_markup', 0) + n('number.wpo_energy_tax', 0)) * (1 + n('number.wpo_vat', 0) / 100);
-                      const now = Date.now(), t0 = Math.floor(start.getTime() / Q) * Q;
-                      const r = await hass.callWS({type: 'history/history_during_period', start_time: new Date(t0).toISOString(), end_time: new Date(now).toISOString(), entity_ids: [P, E], minimal_response: true, no_attributes: true, significant_changes_only: false});
-                      const ser = (id, f) => (r[id] || []).map(s => [s.lu * 1000, f(parseFloat(s.s))]).filter(p => !isNaN(p[1]));
-                      const pw = ser(P, v => v / 1000), pr = ser(E, allIn);
-                      const out = []; let i = 0, j = 0;
-                      for (let b = t0; b + Q <= now + Q; b += Q) {
-                        const e = Math.min(b + Q, now); let sum = 0, dt = 0;
-                        for (let t = b; t < e; t += 30000) {
-                          while (i + 1 < pw.length && pw[i + 1][0] <= t) i++;
-                          while (j + 1 < pr.length && pr[j + 1][0] <= t) j++;
-                          if (pw.length && pr.length && pw[i][0] <= t && pr[j][0] <= t) { sum += pw[i][1] * pr[j][1]; dt++; }
-                        }
-                        if (dt) out.push([b, sum / dt]);
-                      }
-                      return out;
-                    show:
-                      in_header: false
-                      legend_value: false
-                    extend_to: false
-                  - entity: sensor.wpo_plan_heat
-                    name: Cost (plan)
-                    unit: €/h
-                    curve: stepline
-                    color: "#2a78d6"
-                    stroke_width: 2
-                    float_precision: 2
-                    type: area
-                    opacity: 0.16
-                    data_generator: |
-                      const pl = entity.attributes.plan || []; const dt = pl.length > 1 ? new Date(pl[1].start) - new Date(pl[0].start) : 900000;
-                      return pl.filter(p => p.cost != null).map(p => [new Date(p.start).getTime(), p.cost * 3600000 / dt]);
-                    show:
-                      in_header: false
-                      legend_value: false
-                    extend_to: false
+                      responsive:
+                        - breakpoint: 700
+                          options:
+                            chart:
+                              height: 200
+                      chart:
+                        height: 140
+                        events:
+                          mounted: EVAL:function nowLabel(ctx){var g=ctx.el.querySelector('.apexcharts-xaxis-annotations');if(!g)return;var line=g.querySelector('line');var t=g.querySelector('text.apexcharts-xaxis-annotation-label');if(!line||!t)return;var x=parseFloat(line.getAttribute('x1'));t.removeAttribute('transform');t.setAttribute('x',x+6);t.setAttribute('y',-6);t.setAttribute('text-anchor','start');var r=t.previousElementSibling;if(r&&r.tagName.toLowerCase()==='rect'){var b=t.getBBox();r.removeAttribute('transform');r.setAttribute('x',b.x-3);r.setAttribute('y',b.y-1);r.setAttribute('width',b.width+6);r.setAttribute('height',b.height+2);}}
+                          updated: EVAL:function nowLabel(ctx){var g=ctx.el.querySelector('.apexcharts-xaxis-annotations');if(!g)return;var line=g.querySelector('line');var t=g.querySelector('text.apexcharts-xaxis-annotation-label');if(!line||!t)return;var x=parseFloat(line.getAttribute('x1'));t.removeAttribute('transform');t.setAttribute('x',x+6);t.setAttribute('y',-6);t.setAttribute('text-anchor','start');var r=t.previousElementSibling;if(r&&r.tagName.toLowerCase()==='rect'){var b=t.getBBox();r.removeAttribute('transform');r.setAttribute('x',b.x-3);r.setAttribute('y',b.y-1);r.setAttribute('width',b.width+6);r.setAttribute('height',b.height+2);}}
+                      legend:
+                        show: false
+                        position: top
+                        horizontalAlign: left
+                      stroke:
+                        lineCap: round
+                      grid:
+                        strokeDashArray: 0
+                        borderColor: rgba(128,128,128,0.18)
+                        padding:
+                          top: 14
+                      xaxis:
+                        labels:
+                          datetimeFormatter:
+                            hour: HH:mm
+                      tooltip:
+                        x:
+                          format: ddd HH:mm
+                    yaxis:
+                      - min: 0
+                        max: "~0.5"
+                        decimals: 2
+                        apex_config:
+                          tickAmount: 4
+                    series:
+                      - entity: sensor.wpo_plan_heat
+                        name: Electricity cost (measured)
+                        unit: €/h
+                        curve: stepline
+                        color: "#8d8c86"
+                        stroke_width: 2
+                        float_precision: 2
+                        data_generator: |
+                          const P = 'sensor.panasonic_heat_pump_s0_watt_1', E = 'sensor.nordpool_kwh_nl_eur_3_10_0', Q = 900000;
+                          const n = (e, d) => { const s = hass.states[e]; const v = s ? parseFloat(s.state) : NaN; return isNaN(v) ? d : v; };
+                          const incl = hass.states['switch.wpo_price_incl'] && hass.states['switch.wpo_price_incl'].state === 'on';
+                          const allIn = v => incl ? v : (v + n('number.wpo_markup', 0) + n('number.wpo_energy_tax', 0)) * (1 + n('number.wpo_vat', 0) / 100);
+                          const now = Date.now(), t0 = Math.floor(start.getTime() / Q) * Q;
+                          const r = await hass.callWS({type: 'history/history_during_period', start_time: new Date(t0).toISOString(), end_time: new Date(now).toISOString(), entity_ids: [P, E], minimal_response: true, no_attributes: true, significant_changes_only: false});
+                          const ser = (id, f) => (r[id] || []).map(s => [s.lu * 1000, f(parseFloat(s.s))]).filter(p => !isNaN(p[1]));
+                          const pw = ser(P, v => v / 1000), pr = ser(E, allIn);
+                          const out = []; let i = 0, j = 0;
+                          for (let b = t0; b + Q <= now + Q; b += Q) {
+                            const e = Math.min(b + Q, now); let sum = 0, dt = 0;
+                            for (let t = b; t < e; t += 30000) {
+                              while (i + 1 < pw.length && pw[i + 1][0] <= t) i++;
+                              while (j + 1 < pr.length && pr[j + 1][0] <= t) j++;
+                              if (pw.length && pr.length && pw[i][0] <= t && pr[j][0] <= t) { sum += pw[i][1] * pr[j][1]; dt++; }
+                            }
+                            if (dt) out.push([b, sum / dt]);
+                          }
+                          return out;
+                        show:
+                          in_header: false
+                          legend_value: false
+                        extend_to: false
+                      - entity: sensor.wpo_plan_heat
+                        name: Cost (plan)
+                        unit: €/h
+                        curve: stepline
+                        color: "#2a78d6"
+                        stroke_width: 2
+                        float_precision: 2
+                        type: area
+                        opacity: 0.16
+                        data_generator: |
+                          const pl = entity.attributes.plan || []; const dt = pl.length > 1 ? new Date(pl[1].start) - new Date(pl[0].start) : 900000;
+                          return pl.filter(p => p.cost != null).map(p => [new Date(p.start).getTime(), p.cost * 3600000 / dt]);
+                        show:
+                          in_header: false
+                          legend_value: false
+                        extend_to: false
           - type: custom:expander-card
             title: "Heat pump"
             expanded: false
@@ -881,107 +893,109 @@ views:
             grid_options:
               columns: full
             cards:
-              - type: custom:apexcharts-card
-                grid_options:
-                  columns: full
-                header:
-                  show: true
-                  title: Heat (kW)
-                  show_states: false
-                graph_span: 54h
-                span:
-                  start: hour
-                  offset: "-6h"
-                now:
-                  show: true
-                  label: now
-                apex_config:
-                  responsive:
-                    - breakpoint: 700
-                      options:
-                        chart:
-                          height: 240
-                  chart:
-                    height: 170
-                    events:
-                      mounted: EVAL:function nowLabel(ctx){var g=ctx.el.querySelector('.apexcharts-xaxis-annotations');if(!g)return;var line=g.querySelector('line');var t=g.querySelector('text.apexcharts-xaxis-annotation-label');if(!line||!t)return;var x=parseFloat(line.getAttribute('x1'));t.removeAttribute('transform');t.setAttribute('x',x+6);t.setAttribute('y',-6);t.setAttribute('text-anchor','start');var r=t.previousElementSibling;if(r&&r.tagName.toLowerCase()==='rect'){var b=t.getBBox();r.removeAttribute('transform');r.setAttribute('x',b.x-3);r.setAttribute('y',b.y-1);r.setAttribute('width',b.width+6);r.setAttribute('height',b.height+2);}}
-                      updated: EVAL:function nowLabel(ctx){var g=ctx.el.querySelector('.apexcharts-xaxis-annotations');if(!g)return;var line=g.querySelector('line');var t=g.querySelector('text.apexcharts-xaxis-annotation-label');if(!line||!t)return;var x=parseFloat(line.getAttribute('x1'));t.removeAttribute('transform');t.setAttribute('x',x+6);t.setAttribute('y',-6);t.setAttribute('text-anchor','start');var r=t.previousElementSibling;if(r&&r.tagName.toLowerCase()==='rect'){var b=t.getBBox();r.removeAttribute('transform');r.setAttribute('x',b.x-3);r.setAttribute('y',b.y-1);r.setAttribute('width',b.width+6);r.setAttribute('height',b.height+2);}}
-                  legend:
-                    show: true
-                    position: top
-                    horizontalAlign: left
-                  stroke:
-                    lineCap: round
-                  grid:
-                    strokeDashArray: 0
-                    borderColor: rgba(128,128,128,0.18)
-                    padding:
-                      top: 14
-                  xaxis:
-                    labels:
-                      datetimeFormatter:
-                        hour: HH:mm
-                  tooltip:
-                    x:
-                      format: ddd HH:mm
-                yaxis:
-                  - min: 0
-                    max: "~6"
-                    decimals: 1
+              - type: vertical-stack
+                cards:
+                  - type: custom:apexcharts-card
+                    grid_options:
+                      columns: full
+                    header:
+                      show: true
+                      title: Heat (kW)
+                      show_states: false
+                    graph_span: 54h
+                    span:
+                      start: hour
+                      offset: "-6h"
+                    now:
+                      show: true
+                      label: now
                     apex_config:
-                      tickAmount: 3
-                series:
-                  - entity: sensor.wpo_net_heat_power
-                    name: Heat (measured)
-                    curve: stepline
-                    color: "#8d8c86"
-                    stroke_width: 2
-                    group_by:
-                      func: avg
-                      duration: 15min
-                    show:
-                      in_header: false
-                      legend_value: false
-                    unit: kW
-                    extend_to: now
-                  - entity: sensor.wpo_plan_heat
-                    name: Heat (plan)
-                    unit: kW
-                    curve: stepline
-                    color: "#2a78d6"
-                    stroke_width: 2
-                    data_generator: |
-                      return (entity.attributes.plan || []).filter(p => p.q_set != null).map(p => [new Date(p.start).getTime(), p.q_set]);
-                    show:
-                      in_header: false
-                      legend_value: false
-                    type: area
-                    opacity: 0.16
-                  - entity: sensor.wpo_plan_heat
-                    name: Minimum load (plan)
-                    unit: kW
-                    type: area
-                    curve: stepline
-                    color: "#eb6834"
-                    opacity: 0.35
-                    stroke_width: 2
-                    data_generator: |
-                      return (entity.attributes.plan || []).map(p => [new Date(p.start).getTime(), p.mode === 'low' ? p.q_set : null]);
-                    show:
-                      in_header: false
-                      legend_value: false
-                  - entity: sensor.wpo_plan_heat
-                    name: Max output
-                    unit: kW
-                    curve: stepline
-                    color: "#8d8c86"
-                    stroke_width: 1
-                    data_generator: |
-                      return (entity.attributes.plan || []).filter(p => p.q_max != null).map(p => [new Date(p.start).getTime(), p.q_max]);
-                    show:
-                      in_header: false
-                      legend_value: false
-                    stroke_dash: 4
+                      responsive:
+                        - breakpoint: 700
+                          options:
+                            chart:
+                              height: 240
+                      chart:
+                        height: 170
+                        events:
+                          mounted: EVAL:function nowLabel(ctx){var g=ctx.el.querySelector('.apexcharts-xaxis-annotations');if(!g)return;var line=g.querySelector('line');var t=g.querySelector('text.apexcharts-xaxis-annotation-label');if(!line||!t)return;var x=parseFloat(line.getAttribute('x1'));t.removeAttribute('transform');t.setAttribute('x',x+6);t.setAttribute('y',-6);t.setAttribute('text-anchor','start');var r=t.previousElementSibling;if(r&&r.tagName.toLowerCase()==='rect'){var b=t.getBBox();r.removeAttribute('transform');r.setAttribute('x',b.x-3);r.setAttribute('y',b.y-1);r.setAttribute('width',b.width+6);r.setAttribute('height',b.height+2);}}
+                          updated: EVAL:function nowLabel(ctx){var g=ctx.el.querySelector('.apexcharts-xaxis-annotations');if(!g)return;var line=g.querySelector('line');var t=g.querySelector('text.apexcharts-xaxis-annotation-label');if(!line||!t)return;var x=parseFloat(line.getAttribute('x1'));t.removeAttribute('transform');t.setAttribute('x',x+6);t.setAttribute('y',-6);t.setAttribute('text-anchor','start');var r=t.previousElementSibling;if(r&&r.tagName.toLowerCase()==='rect'){var b=t.getBBox();r.removeAttribute('transform');r.setAttribute('x',b.x-3);r.setAttribute('y',b.y-1);r.setAttribute('width',b.width+6);r.setAttribute('height',b.height+2);}}
+                      legend:
+                        show: true
+                        position: top
+                        horizontalAlign: left
+                      stroke:
+                        lineCap: round
+                      grid:
+                        strokeDashArray: 0
+                        borderColor: rgba(128,128,128,0.18)
+                        padding:
+                          top: 14
+                      xaxis:
+                        labels:
+                          datetimeFormatter:
+                            hour: HH:mm
+                      tooltip:
+                        x:
+                          format: ddd HH:mm
+                    yaxis:
+                      - min: 0
+                        max: "~6"
+                        decimals: 1
+                        apex_config:
+                          tickAmount: 3
+                    series:
+                      - entity: sensor.wpo_net_heat_power
+                        name: Heat (measured)
+                        curve: stepline
+                        color: "#8d8c86"
+                        stroke_width: 2
+                        group_by:
+                          func: avg
+                          duration: 15min
+                        show:
+                          in_header: false
+                          legend_value: false
+                        unit: kW
+                        extend_to: now
+                      - entity: sensor.wpo_plan_heat
+                        name: Heat (plan)
+                        unit: kW
+                        curve: stepline
+                        color: "#2a78d6"
+                        stroke_width: 2
+                        data_generator: |
+                          return (entity.attributes.plan || []).filter(p => p.q_set != null).map(p => [new Date(p.start).getTime(), p.q_set]);
+                        show:
+                          in_header: false
+                          legend_value: false
+                        type: area
+                        opacity: 0.16
+                      - entity: sensor.wpo_plan_heat
+                        name: Minimum load (plan)
+                        unit: kW
+                        type: area
+                        curve: stepline
+                        color: "#eb6834"
+                        opacity: 0.35
+                        stroke_width: 2
+                        data_generator: |
+                          return (entity.attributes.plan || []).map(p => [new Date(p.start).getTime(), p.mode === 'low' ? p.q_set : null]);
+                        show:
+                          in_header: false
+                          legend_value: false
+                      - entity: sensor.wpo_plan_heat
+                        name: Max output
+                        unit: kW
+                        curve: stepline
+                        color: "#8d8c86"
+                        stroke_width: 1
+                        data_generator: |
+                          return (entity.attributes.plan || []).filter(p => p.q_max != null).map(p => [new Date(p.start).getTime(), p.q_max]);
+                        show:
+                          in_header: false
+                          legend_value: false
+                        stroke_dash: 4
               - type: conditional
                 grid_options:
                   columns: full
@@ -1079,607 +1093,617 @@ views:
                         **Planned per day:** electricity €{{ state_attr('sensor.wpo_plan_cost', 'electricity_cost') }}
                         + gas €{{ state_attr('sensor.wpo_plan_cost', 'gas_cost') }}
                         ({{ c if c is not none else 0 }} m³) = €{{ states('sensor.wpo_plan_cost') }}
-              - type: custom:apexcharts-card
-                grid_options:
-                  columns: full
-                header:
-                  show: true
-                  title: Electricity use (kW)
-                  show_states: false
-                graph_span: 54h
-                span:
-                  start: hour
-                  offset: "-6h"
-                now:
-                  show: true
-                  label: now
-                apex_config:
-                  responsive:
-                    - breakpoint: 700
-                      options:
-                        chart:
-                          height: 200
-                  chart:
-                    height: 140
-                    events:
-                      mounted: EVAL:function nowLabel(ctx){var g=ctx.el.querySelector('.apexcharts-xaxis-annotations');if(!g)return;var line=g.querySelector('line');var t=g.querySelector('text.apexcharts-xaxis-annotation-label');if(!line||!t)return;var x=parseFloat(line.getAttribute('x1'));t.removeAttribute('transform');t.setAttribute('x',x+6);t.setAttribute('y',-6);t.setAttribute('text-anchor','start');var r=t.previousElementSibling;if(r&&r.tagName.toLowerCase()==='rect'){var b=t.getBBox();r.removeAttribute('transform');r.setAttribute('x',b.x-3);r.setAttribute('y',b.y-1);r.setAttribute('width',b.width+6);r.setAttribute('height',b.height+2);}}
-                      updated: EVAL:function nowLabel(ctx){var g=ctx.el.querySelector('.apexcharts-xaxis-annotations');if(!g)return;var line=g.querySelector('line');var t=g.querySelector('text.apexcharts-xaxis-annotation-label');if(!line||!t)return;var x=parseFloat(line.getAttribute('x1'));t.removeAttribute('transform');t.setAttribute('x',x+6);t.setAttribute('y',-6);t.setAttribute('text-anchor','start');var r=t.previousElementSibling;if(r&&r.tagName.toLowerCase()==='rect'){var b=t.getBBox();r.removeAttribute('transform');r.setAttribute('x',b.x-3);r.setAttribute('y',b.y-1);r.setAttribute('width',b.width+6);r.setAttribute('height',b.height+2);}}
-                  legend:
-                    show: false
-                    position: top
-                    horizontalAlign: left
-                  stroke:
-                    lineCap: round
-                  grid:
-                    strokeDashArray: 0
-                    borderColor: rgba(128,128,128,0.18)
-                    padding:
-                      top: 14
-                  xaxis:
-                    labels:
-                      datetimeFormatter:
-                        hour: HH:mm
-                  tooltip:
-                    x:
-                      format: ddd HH:mm
-                yaxis:
-                  - min: 0
-                    max: "~2"
-                    decimals: 1
+              - type: vertical-stack
+                cards:
+                  - type: custom:apexcharts-card
+                    grid_options:
+                      columns: full
+                    header:
+                      show: true
+                      title: Electricity use (kW)
+                      show_states: false
+                    graph_span: 54h
+                    span:
+                      start: hour
+                      offset: "-6h"
+                    now:
+                      show: true
+                      label: now
                     apex_config:
-                      tickAmount: 4
-                series:
-                  - entity: sensor.panasonic_heat_pump_s0_watt_1
-                    name: Electricity (measured)
-                    curve: stepline
-                    color: "#8d8c86"
-                    stroke_width: 2
-                    group_by:
-                      func: avg
-                      duration: 15min
-                    show:
-                      in_header: false
-                      legend_value: false
-                    unit: kW
-                    transform: return x / 1000;
-                    extend_to: now
-                  - entity: sensor.wpo_plan_heat
-                    name: Electricity (plan)
-                    unit: kW
-                    curve: stepline
-                    color: "#2a78d6"
-                    stroke_width: 2
-                    data_generator: |
-                      return (entity.attributes.plan || []).filter(p => p.p_el != null).map(p => [new Date(p.start).getTime(), p.p_el]);
-                    show:
-                      in_header: false
-                      legend_value: false
-                    type: area
-                    opacity: 0.16
-              - type: custom:apexcharts-card
-                grid_options:
-                  columns: full
-                header:
-                  show: true
-                  title: COP (heat ÷ electricity)
-                  show_states: false
-                graph_span: 54h
-                span:
-                  start: hour
-                  offset: "-6h"
-                now:
-                  show: true
-                  label: now
-                apex_config:
-                  responsive:
-                    - breakpoint: 700
-                      options:
-                        chart:
-                          height: 200
-                  chart:
-                    height: 140
-                    events:
-                      mounted: EVAL:function nowLabel(ctx){var g=ctx.el.querySelector('.apexcharts-xaxis-annotations');if(!g)return;var line=g.querySelector('line');var t=g.querySelector('text.apexcharts-xaxis-annotation-label');if(!line||!t)return;var x=parseFloat(line.getAttribute('x1'));t.removeAttribute('transform');t.setAttribute('x',x+6);t.setAttribute('y',-6);t.setAttribute('text-anchor','start');var r=t.previousElementSibling;if(r&&r.tagName.toLowerCase()==='rect'){var b=t.getBBox();r.removeAttribute('transform');r.setAttribute('x',b.x-3);r.setAttribute('y',b.y-1);r.setAttribute('width',b.width+6);r.setAttribute('height',b.height+2);}}
-                      updated: EVAL:function nowLabel(ctx){var g=ctx.el.querySelector('.apexcharts-xaxis-annotations');if(!g)return;var line=g.querySelector('line');var t=g.querySelector('text.apexcharts-xaxis-annotation-label');if(!line||!t)return;var x=parseFloat(line.getAttribute('x1'));t.removeAttribute('transform');t.setAttribute('x',x+6);t.setAttribute('y',-6);t.setAttribute('text-anchor','start');var r=t.previousElementSibling;if(r&&r.tagName.toLowerCase()==='rect'){var b=t.getBBox();r.removeAttribute('transform');r.setAttribute('x',b.x-3);r.setAttribute('y',b.y-1);r.setAttribute('width',b.width+6);r.setAttribute('height',b.height+2);}}
-                  legend:
-                    show: false
-                    position: top
-                    horizontalAlign: left
-                  stroke:
-                    lineCap: round
-                  grid:
-                    strokeDashArray: 0
-                    borderColor: rgba(128,128,128,0.18)
-                    padding:
-                      top: 14
-                  xaxis:
-                    labels:
-                      datetimeFormatter:
-                        hour: HH:mm
-                  tooltip:
-                    x:
-                      format: ddd HH:mm
-                yaxis:
-                  - id: main
-                    min: 0
-                    max: "~7"
-                    decimals: 1
+                      responsive:
+                        - breakpoint: 700
+                          options:
+                            chart:
+                              height: 200
+                      chart:
+                        height: 140
+                        events:
+                          mounted: EVAL:function nowLabel(ctx){var g=ctx.el.querySelector('.apexcharts-xaxis-annotations');if(!g)return;var line=g.querySelector('line');var t=g.querySelector('text.apexcharts-xaxis-annotation-label');if(!line||!t)return;var x=parseFloat(line.getAttribute('x1'));t.removeAttribute('transform');t.setAttribute('x',x+6);t.setAttribute('y',-6);t.setAttribute('text-anchor','start');var r=t.previousElementSibling;if(r&&r.tagName.toLowerCase()==='rect'){var b=t.getBBox();r.removeAttribute('transform');r.setAttribute('x',b.x-3);r.setAttribute('y',b.y-1);r.setAttribute('width',b.width+6);r.setAttribute('height',b.height+2);}}
+                          updated: EVAL:function nowLabel(ctx){var g=ctx.el.querySelector('.apexcharts-xaxis-annotations');if(!g)return;var line=g.querySelector('line');var t=g.querySelector('text.apexcharts-xaxis-annotation-label');if(!line||!t)return;var x=parseFloat(line.getAttribute('x1'));t.removeAttribute('transform');t.setAttribute('x',x+6);t.setAttribute('y',-6);t.setAttribute('text-anchor','start');var r=t.previousElementSibling;if(r&&r.tagName.toLowerCase()==='rect'){var b=t.getBBox();r.removeAttribute('transform');r.setAttribute('x',b.x-3);r.setAttribute('y',b.y-1);r.setAttribute('width',b.width+6);r.setAttribute('height',b.height+2);}}
+                      legend:
+                        show: false
+                        position: top
+                        horizontalAlign: left
+                      stroke:
+                        lineCap: round
+                      grid:
+                        strokeDashArray: 0
+                        borderColor: rgba(128,128,128,0.18)
+                        padding:
+                          top: 14
+                      xaxis:
+                        labels:
+                          datetimeFormatter:
+                            hour: HH:mm
+                      tooltip:
+                        x:
+                          format: ddd HH:mm
+                    yaxis:
+                      - min: 0
+                        max: "~2"
+                        decimals: 1
+                        apex_config:
+                          tickAmount: 4
+                    series:
+                      - entity: sensor.panasonic_heat_pump_s0_watt_1
+                        name: Electricity (measured)
+                        curve: stepline
+                        color: "#8d8c86"
+                        stroke_width: 2
+                        group_by:
+                          func: avg
+                          duration: 15min
+                        show:
+                          in_header: false
+                          legend_value: false
+                        unit: kW
+                        transform: return x / 1000;
+                        extend_to: now
+                      - entity: sensor.wpo_plan_heat
+                        name: Electricity (plan)
+                        unit: kW
+                        curve: stepline
+                        color: "#2a78d6"
+                        stroke_width: 2
+                        data_generator: |
+                          return (entity.attributes.plan || []).filter(p => p.p_el != null).map(p => [new Date(p.start).getTime(), p.p_el]);
+                        show:
+                          in_header: false
+                          legend_value: false
+                        type: area
+                        opacity: 0.16
+              - type: vertical-stack
+                cards:
+                  - type: custom:apexcharts-card
+                    grid_options:
+                      columns: full
+                    header:
+                      show: true
+                      title: COP (heat ÷ electricity)
+                      show_states: false
+                    graph_span: 54h
+                    span:
+                      start: hour
+                      offset: "-6h"
+                    now:
+                      show: true
+                      label: now
                     apex_config:
-                      tickAmount: 4
-                  - id: run
-                    min: 0
-                    max: 1
-                    show: false
-                series:
-                  - entity: sensor.panasonic_heat_pump_main_compressor_freq
-                    name: Running (measured)
-                    type: area
-                    curve: stepline
-                    color: "#8d8c86"
-                    opacity: 0.15
-                    stroke_width: 0
-                    yaxis_id: run
-                    transform: "return parseFloat(x) > 0 ? 1 : 0;"
-                    group_by:
-                      func: max
-                      duration: 15min
-                    extend_to: now
-                    show:
-                      in_header: false
-                      legend_value: false
-                  - entity: sensor.wpo_plan_heat
-                    name: Running (plan)
-                    type: area
-                    curve: stepline
-                    color: "#2a78d6"
-                    opacity: 0.12
-                    stroke_width: 0
-                    yaxis_id: run
-                    data_generator: |
-                      const pl = entity.attributes.plan || []; const dt = pl.length > 1 ? new Date(pl[1].start) - new Date(pl[0].start) : 900000;
-                      const on = p => p.q_set > 0 && p.mode !== 'low';
-                      return pl.map(p => [new Date(p.start).getTime(), on(p) ? 1 : 0]).concat(pl.length ? [[new Date(pl[pl.length - 1].start).getTime() + dt, 0]] : []);
-                    show:
-                      in_header: false
-                      legend_value: false
-                  - entity: sensor.wpo_plan_heat
-                    name: Minimum load (plan)
-                    type: area
-                    curve: stepline
-                    color: "#eb6834"
-                    opacity: 0.15
-                    stroke_width: 0
-                    yaxis_id: run
-                    data_generator: |
-                      const pl = entity.attributes.plan || []; const dt = pl.length > 1 ? new Date(pl[1].start) - new Date(pl[0].start) : 900000;
-                      const on = p => p.q_set > 0 && p.mode === 'low';
-                      return pl.map(p => [new Date(p.start).getTime(), on(p) ? 1 : 0]).concat(pl.length ? [[new Date(pl[pl.length - 1].start).getTime() + dt, 0]] : []);
-                    show:
-                      in_header: false
-                      legend_value: false
-                  - entity: sensor.wpo_cop_now
-                    yaxis_id: main
-                    name: COP (measured)
-                    color: "#8d8c86"
-                    stroke_width: 2
-                    show:
-                      in_header: false
-                      legend_value: false
-                    extend_to: now
-                    statistics:
-                      type: mean
-                      period: 5minute
-                      align: middle
-                  - entity: sensor.wpo_plan_heat
-                    yaxis_id: main
-                    name: COP (expected)
-                    unit: " "
-                    curve: stepline
-                    color: "#2a78d6"
-                    stroke_width: 2
-                    data_generator: |
-                      return (entity.attributes.plan || []).filter(p => p.cop != null).map(p => [new Date(p.start).getTime(), p.cop]);
-                    show:
-                      in_header: false
-                      legend_value: false
-              - type: custom:apexcharts-card
-                grid_options:
-                  columns: full
-                header:
-                  show: true
-                  title: Compressor frequency (Hz)
-                  show_states: false
-                graph_span: 54h
-                span:
-                  start: hour
-                  offset: "-6h"
-                now:
-                  show: true
-                  label: now
-                apex_config:
-                  responsive:
-                    - breakpoint: 700
-                      options:
-                        chart:
-                          height: 200
-                  chart:
-                    height: 140
-                    events:
-                      mounted: EVAL:function nowLabel(ctx){var g=ctx.el.querySelector('.apexcharts-xaxis-annotations');if(!g)return;var line=g.querySelector('line');var t=g.querySelector('text.apexcharts-xaxis-annotation-label');if(!line||!t)return;var x=parseFloat(line.getAttribute('x1'));t.removeAttribute('transform');t.setAttribute('x',x+6);t.setAttribute('y',-6);t.setAttribute('text-anchor','start');var r=t.previousElementSibling;if(r&&r.tagName.toLowerCase()==='rect'){var b=t.getBBox();r.removeAttribute('transform');r.setAttribute('x',b.x-3);r.setAttribute('y',b.y-1);r.setAttribute('width',b.width+6);r.setAttribute('height',b.height+2);}}
-                      updated: EVAL:function nowLabel(ctx){var g=ctx.el.querySelector('.apexcharts-xaxis-annotations');if(!g)return;var line=g.querySelector('line');var t=g.querySelector('text.apexcharts-xaxis-annotation-label');if(!line||!t)return;var x=parseFloat(line.getAttribute('x1'));t.removeAttribute('transform');t.setAttribute('x',x+6);t.setAttribute('y',-6);t.setAttribute('text-anchor','start');var r=t.previousElementSibling;if(r&&r.tagName.toLowerCase()==='rect'){var b=t.getBBox();r.removeAttribute('transform');r.setAttribute('x',b.x-3);r.setAttribute('y',b.y-1);r.setAttribute('width',b.width+6);r.setAttribute('height',b.height+2);}}
-                  legend:
-                    show: false
-                    position: top
-                    horizontalAlign: left
-                  stroke:
-                    lineCap: round
-                  grid:
-                    strokeDashArray: 0
-                    borderColor: rgba(128,128,128,0.18)
-                    padding:
-                      top: 14
-                  xaxis:
-                    labels:
-                      datetimeFormatter:
-                        hour: HH:mm
-                  tooltip:
-                    x:
-                      format: ddd HH:mm
-                yaxis:
-                  - min: 0
-                    max: "~60"
-                    decimals: 0
+                      responsive:
+                        - breakpoint: 700
+                          options:
+                            chart:
+                              height: 200
+                      chart:
+                        height: 140
+                        events:
+                          mounted: EVAL:function nowLabel(ctx){var g=ctx.el.querySelector('.apexcharts-xaxis-annotations');if(!g)return;var line=g.querySelector('line');var t=g.querySelector('text.apexcharts-xaxis-annotation-label');if(!line||!t)return;var x=parseFloat(line.getAttribute('x1'));t.removeAttribute('transform');t.setAttribute('x',x+6);t.setAttribute('y',-6);t.setAttribute('text-anchor','start');var r=t.previousElementSibling;if(r&&r.tagName.toLowerCase()==='rect'){var b=t.getBBox();r.removeAttribute('transform');r.setAttribute('x',b.x-3);r.setAttribute('y',b.y-1);r.setAttribute('width',b.width+6);r.setAttribute('height',b.height+2);}}
+                          updated: EVAL:function nowLabel(ctx){var g=ctx.el.querySelector('.apexcharts-xaxis-annotations');if(!g)return;var line=g.querySelector('line');var t=g.querySelector('text.apexcharts-xaxis-annotation-label');if(!line||!t)return;var x=parseFloat(line.getAttribute('x1'));t.removeAttribute('transform');t.setAttribute('x',x+6);t.setAttribute('y',-6);t.setAttribute('text-anchor','start');var r=t.previousElementSibling;if(r&&r.tagName.toLowerCase()==='rect'){var b=t.getBBox();r.removeAttribute('transform');r.setAttribute('x',b.x-3);r.setAttribute('y',b.y-1);r.setAttribute('width',b.width+6);r.setAttribute('height',b.height+2);}}
+                      legend:
+                        show: false
+                        position: top
+                        horizontalAlign: left
+                      stroke:
+                        lineCap: round
+                      grid:
+                        strokeDashArray: 0
+                        borderColor: rgba(128,128,128,0.18)
+                        padding:
+                          top: 14
+                      xaxis:
+                        labels:
+                          datetimeFormatter:
+                            hour: HH:mm
+                      tooltip:
+                        x:
+                          format: ddd HH:mm
+                    yaxis:
+                      - id: main
+                        min: 0
+                        max: "~7"
+                        decimals: 1
+                        apex_config:
+                          tickAmount: 4
+                      - id: run
+                        min: 0
+                        max: 1
+                        show: false
+                    series:
+                      - entity: sensor.panasonic_heat_pump_main_compressor_freq
+                        name: Running (measured)
+                        type: area
+                        curve: stepline
+                        color: "#8d8c86"
+                        opacity: 0.15
+                        stroke_width: 0
+                        yaxis_id: run
+                        transform: "return parseFloat(x) > 0 ? 1 : 0;"
+                        group_by:
+                          func: max
+                          duration: 15min
+                        extend_to: now
+                        show:
+                          in_header: false
+                          legend_value: false
+                      - entity: sensor.wpo_plan_heat
+                        name: Running (plan)
+                        type: area
+                        curve: stepline
+                        color: "#2a78d6"
+                        opacity: 0.12
+                        stroke_width: 0
+                        yaxis_id: run
+                        data_generator: |
+                          const pl = entity.attributes.plan || []; const dt = pl.length > 1 ? new Date(pl[1].start) - new Date(pl[0].start) : 900000;
+                          const on = p => p.q_set > 0 && p.mode !== 'low';
+                          return pl.map(p => [new Date(p.start).getTime(), on(p) ? 1 : 0]).concat(pl.length ? [[new Date(pl[pl.length - 1].start).getTime() + dt, 0]] : []);
+                        show:
+                          in_header: false
+                          legend_value: false
+                      - entity: sensor.wpo_plan_heat
+                        name: Minimum load (plan)
+                        type: area
+                        curve: stepline
+                        color: "#eb6834"
+                        opacity: 0.15
+                        stroke_width: 0
+                        yaxis_id: run
+                        data_generator: |
+                          const pl = entity.attributes.plan || []; const dt = pl.length > 1 ? new Date(pl[1].start) - new Date(pl[0].start) : 900000;
+                          const on = p => p.q_set > 0 && p.mode === 'low';
+                          return pl.map(p => [new Date(p.start).getTime(), on(p) ? 1 : 0]).concat(pl.length ? [[new Date(pl[pl.length - 1].start).getTime() + dt, 0]] : []);
+                        show:
+                          in_header: false
+                          legend_value: false
+                      - entity: sensor.wpo_cop_now
+                        yaxis_id: main
+                        name: COP (measured)
+                        color: "#8d8c86"
+                        stroke_width: 2
+                        show:
+                          in_header: false
+                          legend_value: false
+                        extend_to: now
+                        statistics:
+                          type: mean
+                          period: 5minute
+                          align: middle
+                      - entity: sensor.wpo_plan_heat
+                        yaxis_id: main
+                        name: COP (expected)
+                        unit: " "
+                        curve: stepline
+                        color: "#2a78d6"
+                        stroke_width: 2
+                        data_generator: |
+                          return (entity.attributes.plan || []).filter(p => p.cop != null).map(p => [new Date(p.start).getTime(), p.cop]);
+                        show:
+                          in_header: false
+                          legend_value: false
+              - type: vertical-stack
+                cards:
+                  - type: custom:apexcharts-card
+                    grid_options:
+                      columns: full
+                    header:
+                      show: true
+                      title: Compressor frequency (Hz)
+                      show_states: false
+                    graph_span: 54h
+                    span:
+                      start: hour
+                      offset: "-6h"
+                    now:
+                      show: true
+                      label: now
                     apex_config:
-                      tickAmount: 3
-                series:
-                  - entity: sensor.wpo_plan_heat
-                    name: Minimum load (plan)
-                    unit: Hz
-                    type: area
-                    curve: stepline
-                    color: "#eb6834"
-                    opacity: 0.35
-                    stroke_width: 2
-                    data_generator: |
-                      return (entity.attributes.plan || []).map(p => [new Date(p.start).getTime(), p.mode === 'low' ? p.hz : null]);
-                    show:
-                      in_header: false
-                      legend_value: false
-                  - entity: sensor.panasonic_heat_pump_main_compressor_freq
-                    name: Compressor (measured)
-                    curve: stepline
-                    color: "#8d8c86"
-                    stroke_width: 2
-                    group_by:
-                      func: avg
-                      duration: 15min
-                    show:
-                      in_header: false
-                      legend_value: false
-                    unit: Hz
-                    extend_to: now
-                  - entity: sensor.wpo_plan_heat
-                    name: Compressor (plan estimate)
-                    unit: Hz
-                    curve: stepline
-                    color: "#2a78d6"
-                    stroke_width: 2
-                    data_generator: |
-                      return (entity.attributes.plan || []).filter(p => p.hz != null).map(p => [new Date(p.start).getTime(), p.hz]);
-                    show:
-                      in_header: false
-                      legend_value: false
-                  - entity: sensor.wpo_freq_wanted
-                    name: Wanted (frequency control)
-                    unit: Hz
-                    curve: stepline
-                    color: "#1baf7a"
-                    stroke_width: 2
-                    stroke_dash: 4
-                    extend_to: now
-                    show:
-                      in_header: false
-                      legend_value: false
-              - type: custom:apexcharts-card
-                grid_options:
-                  columns: full
-                header:
-                  show: true
-                  title: Flow temperature (°C)
-                  show_states: false
-                graph_span: 54h
-                span:
-                  start: hour
-                  offset: "-6h"
-                now:
-                  show: true
-                  label: now
-                apex_config:
-                  responsive:
-                    - breakpoint: 700
-                      options:
-                        legend:
-                          fontSize: 10px
-                          itemMargin:
-                            horizontal: 4
-                            vertical: 0
-                        chart:
-                          height: 200
-                  chart:
-                    height: 140
-                    events:
-                      mounted: EVAL:function nowLabel(ctx){var g=ctx.el.querySelector('.apexcharts-xaxis-annotations');if(!g)return;var line=g.querySelector('line');var t=g.querySelector('text.apexcharts-xaxis-annotation-label');if(!line||!t)return;var x=parseFloat(line.getAttribute('x1'));t.removeAttribute('transform');t.setAttribute('x',x+6);t.setAttribute('y',-6);t.setAttribute('text-anchor','start');var r=t.previousElementSibling;if(r&&r.tagName.toLowerCase()==='rect'){var b=t.getBBox();r.removeAttribute('transform');r.setAttribute('x',b.x-3);r.setAttribute('y',b.y-1);r.setAttribute('width',b.width+6);r.setAttribute('height',b.height+2);}}
-                      updated: EVAL:function nowLabel(ctx){var g=ctx.el.querySelector('.apexcharts-xaxis-annotations');if(!g)return;var line=g.querySelector('line');var t=g.querySelector('text.apexcharts-xaxis-annotation-label');if(!line||!t)return;var x=parseFloat(line.getAttribute('x1'));t.removeAttribute('transform');t.setAttribute('x',x+6);t.setAttribute('y',-6);t.setAttribute('text-anchor','start');var r=t.previousElementSibling;if(r&&r.tagName.toLowerCase()==='rect'){var b=t.getBBox();r.removeAttribute('transform');r.setAttribute('x',b.x-3);r.setAttribute('y',b.y-1);r.setAttribute('width',b.width+6);r.setAttribute('height',b.height+2);}}
-                  legend:
-                    show: true
-                    position: top
-                    horizontalAlign: left
-                  stroke:
-                    lineCap: round
-                  grid:
-                    strokeDashArray: 0
-                    borderColor: rgba(128,128,128,0.18)
-                    padding:
-                      top: 14
-                  xaxis:
-                    labels:
-                      datetimeFormatter:
-                        hour: HH:mm
-                  tooltip:
-                    x:
-                      format: ddd HH:mm
-                yaxis:
-                  - id: main
-                    min: "~20"
-                    max: "~40"
-                    decimals: 0
+                      responsive:
+                        - breakpoint: 700
+                          options:
+                            chart:
+                              height: 200
+                      chart:
+                        height: 140
+                        events:
+                          mounted: EVAL:function nowLabel(ctx){var g=ctx.el.querySelector('.apexcharts-xaxis-annotations');if(!g)return;var line=g.querySelector('line');var t=g.querySelector('text.apexcharts-xaxis-annotation-label');if(!line||!t)return;var x=parseFloat(line.getAttribute('x1'));t.removeAttribute('transform');t.setAttribute('x',x+6);t.setAttribute('y',-6);t.setAttribute('text-anchor','start');var r=t.previousElementSibling;if(r&&r.tagName.toLowerCase()==='rect'){var b=t.getBBox();r.removeAttribute('transform');r.setAttribute('x',b.x-3);r.setAttribute('y',b.y-1);r.setAttribute('width',b.width+6);r.setAttribute('height',b.height+2);}}
+                          updated: EVAL:function nowLabel(ctx){var g=ctx.el.querySelector('.apexcharts-xaxis-annotations');if(!g)return;var line=g.querySelector('line');var t=g.querySelector('text.apexcharts-xaxis-annotation-label');if(!line||!t)return;var x=parseFloat(line.getAttribute('x1'));t.removeAttribute('transform');t.setAttribute('x',x+6);t.setAttribute('y',-6);t.setAttribute('text-anchor','start');var r=t.previousElementSibling;if(r&&r.tagName.toLowerCase()==='rect'){var b=t.getBBox();r.removeAttribute('transform');r.setAttribute('x',b.x-3);r.setAttribute('y',b.y-1);r.setAttribute('width',b.width+6);r.setAttribute('height',b.height+2);}}
+                      legend:
+                        show: false
+                        position: top
+                        horizontalAlign: left
+                      stroke:
+                        lineCap: round
+                      grid:
+                        strokeDashArray: 0
+                        borderColor: rgba(128,128,128,0.18)
+                        padding:
+                          top: 14
+                      xaxis:
+                        labels:
+                          datetimeFormatter:
+                            hour: HH:mm
+                      tooltip:
+                        x:
+                          format: ddd HH:mm
+                    yaxis:
+                      - min: 0
+                        max: "~60"
+                        decimals: 0
+                        apex_config:
+                          tickAmount: 3
+                    series:
+                      - entity: sensor.wpo_plan_heat
+                        name: Minimum load (plan)
+                        unit: Hz
+                        type: area
+                        curve: stepline
+                        color: "#eb6834"
+                        opacity: 0.35
+                        stroke_width: 2
+                        data_generator: |
+                          return (entity.attributes.plan || []).map(p => [new Date(p.start).getTime(), p.mode === 'low' ? p.hz : null]);
+                        show:
+                          in_header: false
+                          legend_value: false
+                      - entity: sensor.panasonic_heat_pump_main_compressor_freq
+                        name: Compressor (measured)
+                        curve: stepline
+                        color: "#8d8c86"
+                        stroke_width: 2
+                        group_by:
+                          func: avg
+                          duration: 15min
+                        show:
+                          in_header: false
+                          legend_value: false
+                        unit: Hz
+                        extend_to: now
+                      - entity: sensor.wpo_plan_heat
+                        name: Compressor (plan estimate)
+                        unit: Hz
+                        curve: stepline
+                        color: "#2a78d6"
+                        stroke_width: 2
+                        data_generator: |
+                          return (entity.attributes.plan || []).filter(p => p.hz != null).map(p => [new Date(p.start).getTime(), p.hz]);
+                        show:
+                          in_header: false
+                          legend_value: false
+                      - entity: sensor.wpo_freq_wanted
+                        name: Wanted (frequency control)
+                        unit: Hz
+                        curve: stepline
+                        color: "#1baf7a"
+                        stroke_width: 2
+                        stroke_dash: 4
+                        extend_to: now
+                        show:
+                          in_header: false
+                          legend_value: false
+              - type: vertical-stack
+                cards:
+                  - type: custom:apexcharts-card
+                    grid_options:
+                      columns: full
+                    header:
+                      show: true
+                      title: Flow temperature (°C)
+                      show_states: false
+                    graph_span: 54h
+                    span:
+                      start: hour
+                      offset: "-6h"
+                    now:
+                      show: true
+                      label: now
                     apex_config:
-                      tickAmount: 3
-                  - id: run
-                    min: 0
-                    max: 1
-                    show: false
-                series:
-                  - entity: sensor.panasonic_heat_pump_main_compressor_freq
-                    name: Running (measured)
-                    type: area
-                    curve: stepline
-                    color: "#8d8c86"
-                    opacity: 0.15
-                    stroke_width: 0
-                    yaxis_id: run
-                    transform: "return parseFloat(x) > 0 ? 1 : 0;"
-                    group_by:
-                      func: max
-                      duration: 15min
-                    extend_to: now
-                    show:
-                      in_legend: false
-                      in_header: false
-                      legend_value: false
-                  - entity: sensor.wpo_plan_heat
-                    name: Running (plan)
-                    type: area
-                    curve: stepline
-                    color: "#2a78d6"
-                    opacity: 0.12
-                    stroke_width: 0
-                    yaxis_id: run
-                    data_generator: |
-                      const pl = entity.attributes.plan || []; const dt = pl.length > 1 ? new Date(pl[1].start) - new Date(pl[0].start) : 900000;
-                      const on = p => p.q_set > 0 && p.mode !== 'low';
-                      return pl.map(p => [new Date(p.start).getTime(), on(p) ? 1 : 0]).concat(pl.length ? [[new Date(pl[pl.length - 1].start).getTime() + dt, 0]] : []);
-                    show:
-                      in_legend: false
-                      in_header: false
-                      legend_value: false
-                  - entity: sensor.wpo_plan_heat
-                    name: Minimum load (plan)
-                    type: area
-                    curve: stepline
-                    color: "#eb6834"
-                    opacity: 0.15
-                    stroke_width: 0
-                    yaxis_id: run
-                    data_generator: |
-                      const pl = entity.attributes.plan || []; const dt = pl.length > 1 ? new Date(pl[1].start) - new Date(pl[0].start) : 900000;
-                      const on = p => p.q_set > 0 && p.mode === 'low';
-                      return pl.map(p => [new Date(p.start).getTime(), on(p) ? 1 : 0]).concat(pl.length ? [[new Date(pl[pl.length - 1].start).getTime() + dt, 0]] : []);
-                    show:
-                      in_legend: false
-                      in_header: false
-                      legend_value: false
-                  - entity: sensor.panasonic_heat_pump_main_main_outlet_temp
-                    yaxis_id: main
-                    name: Flow (measured)
-                    curve: stepline
-                    color: "#8d8c86"
-                    stroke_width: 2
-                    group_by:
-                      func: avg
-                      duration: 15min
-                    show:
-                      in_header: false
-                      legend_value: false
-                    unit: °C
-                    extend_to: now
-                  - entity: sensor.panasonic_heat_pump_main_main_inlet_temp
-                    yaxis_id: main
-                    name: Return (measured)
-                    curve: stepline
-                    color: "#c3c2bc"
-                    stroke_width: 1
-                    group_by:
-                      func: avg
-                      duration: 15min
-                    show:
-                      in_header: false
-                      legend_value: false
-                    unit: °C
-                    extend_to: now
-                  - entity: sensor.wpo_plan_heat
-                    yaxis_id: main
-                    name: Flow (plan)
-                    unit: °C
-                    curve: stepline
-                    color: "#2a78d6"
-                    stroke_width: 2
-                    data_generator: |
-                      // mean over each quarter, at its start (like the measured 15-minute averages); off: the water cooling down
-                      const pl = entity.attributes.plan || [];
-                      return pl.map((p, i) => { const w = (i > 0 && pl[i - 1].water != null ? pl[i - 1].water + p.water : 2 * p.water) / 2;
-                        return [new Date(p.start).getTime(), p.flow != null ? p.flow : w]; });
-                    show:
-                      in_header: false
-                      legend_value: false
-                  - entity: sensor.wpo_plan_heat
-                    yaxis_id: main
-                    name: Return (plan)
-                    unit: °C
-                    curve: stepline
-                    color: "#8db4e6"
-                    stroke_width: 1
-                    data_generator: |
-                      // mean over each quarter, at its start (like the measured 15-minute averages); off: the water cooling down
-                      const pl = entity.attributes.plan || [];
-                      return pl.map((p, i) => { const w = (i > 0 && pl[i - 1].water != null ? pl[i - 1].water + p.water : 2 * p.water) / 2;
-                        return [new Date(p.start).getTime(), p.ret != null ? p.ret : (p.flow != null ? null : w)]; });
-                    show:
-                      in_header: false
-                      legend_value: false
-              - type: custom:apexcharts-card
-                grid_options:
-                  columns: full
-                header:
-                  show: true
-                  title: Pump flow (l/min)
-                  show_states: false
-                graph_span: 54h
-                span:
-                  start: hour
-                  offset: "-6h"
-                now:
-                  show: true
-                  label: now
-                apex_config:
-                  responsive:
-                    - breakpoint: 700
-                      options:
-                        chart:
-                          height: 200
-                  chart:
-                    height: 140
-                    events:
-                      mounted: EVAL:function nowLabel(ctx){var g=ctx.el.querySelector('.apexcharts-xaxis-annotations');if(!g)return;var line=g.querySelector('line');var t=g.querySelector('text.apexcharts-xaxis-annotation-label');if(!line||!t)return;var x=parseFloat(line.getAttribute('x1'));t.removeAttribute('transform');t.setAttribute('x',x+6);t.setAttribute('y',-6);t.setAttribute('text-anchor','start');var r=t.previousElementSibling;if(r&&r.tagName.toLowerCase()==='rect'){var b=t.getBBox();r.removeAttribute('transform');r.setAttribute('x',b.x-3);r.setAttribute('y',b.y-1);r.setAttribute('width',b.width+6);r.setAttribute('height',b.height+2);}}
-                      updated: EVAL:function nowLabel(ctx){var g=ctx.el.querySelector('.apexcharts-xaxis-annotations');if(!g)return;var line=g.querySelector('line');var t=g.querySelector('text.apexcharts-xaxis-annotation-label');if(!line||!t)return;var x=parseFloat(line.getAttribute('x1'));t.removeAttribute('transform');t.setAttribute('x',x+6);t.setAttribute('y',-6);t.setAttribute('text-anchor','start');var r=t.previousElementSibling;if(r&&r.tagName.toLowerCase()==='rect'){var b=t.getBBox();r.removeAttribute('transform');r.setAttribute('x',b.x-3);r.setAttribute('y',b.y-1);r.setAttribute('width',b.width+6);r.setAttribute('height',b.height+2);}}
-                  legend:
-                    show: false
-                    position: top
-                    horizontalAlign: left
-                  stroke:
-                    lineCap: round
-                  grid:
-                    strokeDashArray: 0
-                    borderColor: rgba(128,128,128,0.18)
-                    padding:
-                      top: 14
-                  xaxis:
-                    labels:
-                      datetimeFormatter:
-                        hour: HH:mm
-                  tooltip:
-                    x:
-                      format: ddd HH:mm
-                yaxis:
-                  - id: main
-                    min: 0
-                    max: "~20"
-                    decimals: 0
+                      responsive:
+                        - breakpoint: 700
+                          options:
+                            legend:
+                              fontSize: 10px
+                              itemMargin:
+                                horizontal: 4
+                                vertical: 0
+                            chart:
+                              height: 200
+                      chart:
+                        height: 140
+                        events:
+                          mounted: EVAL:function nowLabel(ctx){var g=ctx.el.querySelector('.apexcharts-xaxis-annotations');if(!g)return;var line=g.querySelector('line');var t=g.querySelector('text.apexcharts-xaxis-annotation-label');if(!line||!t)return;var x=parseFloat(line.getAttribute('x1'));t.removeAttribute('transform');t.setAttribute('x',x+6);t.setAttribute('y',-6);t.setAttribute('text-anchor','start');var r=t.previousElementSibling;if(r&&r.tagName.toLowerCase()==='rect'){var b=t.getBBox();r.removeAttribute('transform');r.setAttribute('x',b.x-3);r.setAttribute('y',b.y-1);r.setAttribute('width',b.width+6);r.setAttribute('height',b.height+2);}}
+                          updated: EVAL:function nowLabel(ctx){var g=ctx.el.querySelector('.apexcharts-xaxis-annotations');if(!g)return;var line=g.querySelector('line');var t=g.querySelector('text.apexcharts-xaxis-annotation-label');if(!line||!t)return;var x=parseFloat(line.getAttribute('x1'));t.removeAttribute('transform');t.setAttribute('x',x+6);t.setAttribute('y',-6);t.setAttribute('text-anchor','start');var r=t.previousElementSibling;if(r&&r.tagName.toLowerCase()==='rect'){var b=t.getBBox();r.removeAttribute('transform');r.setAttribute('x',b.x-3);r.setAttribute('y',b.y-1);r.setAttribute('width',b.width+6);r.setAttribute('height',b.height+2);}}
+                      legend:
+                        show: true
+                        position: top
+                        horizontalAlign: left
+                      stroke:
+                        lineCap: round
+                      grid:
+                        strokeDashArray: 0
+                        borderColor: rgba(128,128,128,0.18)
+                        padding:
+                          top: 14
+                      xaxis:
+                        labels:
+                          datetimeFormatter:
+                            hour: HH:mm
+                      tooltip:
+                        x:
+                          format: ddd HH:mm
+                    yaxis:
+                      - id: main
+                        min: "~20"
+                        max: "~40"
+                        decimals: 0
+                        apex_config:
+                          tickAmount: 3
+                      - id: run
+                        min: 0
+                        max: 1
+                        show: false
+                    series:
+                      - entity: sensor.panasonic_heat_pump_main_compressor_freq
+                        name: Running (measured)
+                        type: area
+                        curve: stepline
+                        color: "#8d8c86"
+                        opacity: 0.15
+                        stroke_width: 0
+                        yaxis_id: run
+                        transform: "return parseFloat(x) > 0 ? 1 : 0;"
+                        group_by:
+                          func: max
+                          duration: 15min
+                        extend_to: now
+                        show:
+                          in_legend: false
+                          in_header: false
+                          legend_value: false
+                      - entity: sensor.wpo_plan_heat
+                        name: Running (plan)
+                        type: area
+                        curve: stepline
+                        color: "#2a78d6"
+                        opacity: 0.12
+                        stroke_width: 0
+                        yaxis_id: run
+                        data_generator: |
+                          const pl = entity.attributes.plan || []; const dt = pl.length > 1 ? new Date(pl[1].start) - new Date(pl[0].start) : 900000;
+                          const on = p => p.q_set > 0 && p.mode !== 'low';
+                          return pl.map(p => [new Date(p.start).getTime(), on(p) ? 1 : 0]).concat(pl.length ? [[new Date(pl[pl.length - 1].start).getTime() + dt, 0]] : []);
+                        show:
+                          in_legend: false
+                          in_header: false
+                          legend_value: false
+                      - entity: sensor.wpo_plan_heat
+                        name: Minimum load (plan)
+                        type: area
+                        curve: stepline
+                        color: "#eb6834"
+                        opacity: 0.15
+                        stroke_width: 0
+                        yaxis_id: run
+                        data_generator: |
+                          const pl = entity.attributes.plan || []; const dt = pl.length > 1 ? new Date(pl[1].start) - new Date(pl[0].start) : 900000;
+                          const on = p => p.q_set > 0 && p.mode === 'low';
+                          return pl.map(p => [new Date(p.start).getTime(), on(p) ? 1 : 0]).concat(pl.length ? [[new Date(pl[pl.length - 1].start).getTime() + dt, 0]] : []);
+                        show:
+                          in_legend: false
+                          in_header: false
+                          legend_value: false
+                      - entity: sensor.panasonic_heat_pump_main_main_outlet_temp
+                        yaxis_id: main
+                        name: Flow (measured)
+                        curve: stepline
+                        color: "#8d8c86"
+                        stroke_width: 2
+                        group_by:
+                          func: avg
+                          duration: 15min
+                        show:
+                          in_header: false
+                          legend_value: false
+                        unit: °C
+                        extend_to: now
+                      - entity: sensor.panasonic_heat_pump_main_main_inlet_temp
+                        yaxis_id: main
+                        name: Return (measured)
+                        curve: stepline
+                        color: "#c3c2bc"
+                        stroke_width: 1
+                        group_by:
+                          func: avg
+                          duration: 15min
+                        show:
+                          in_header: false
+                          legend_value: false
+                        unit: °C
+                        extend_to: now
+                      - entity: sensor.wpo_plan_heat
+                        yaxis_id: main
+                        name: Flow (plan)
+                        unit: °C
+                        curve: stepline
+                        color: "#2a78d6"
+                        stroke_width: 2
+                        data_generator: |
+                          // mean over each quarter, at its start (like the measured 15-minute averages); off: the water cooling down
+                          const pl = entity.attributes.plan || [];
+                          return pl.map((p, i) => { const w = (i > 0 && pl[i - 1].water != null ? pl[i - 1].water + p.water : 2 * p.water) / 2;
+                            return [new Date(p.start).getTime(), p.flow != null ? p.flow : w]; });
+                        show:
+                          in_header: false
+                          legend_value: false
+                      - entity: sensor.wpo_plan_heat
+                        yaxis_id: main
+                        name: Return (plan)
+                        unit: °C
+                        curve: stepline
+                        color: "#8db4e6"
+                        stroke_width: 1
+                        data_generator: |
+                          // mean over each quarter, at its start (like the measured 15-minute averages); off: the water cooling down
+                          const pl = entity.attributes.plan || [];
+                          return pl.map((p, i) => { const w = (i > 0 && pl[i - 1].water != null ? pl[i - 1].water + p.water : 2 * p.water) / 2;
+                            return [new Date(p.start).getTime(), p.ret != null ? p.ret : (p.flow != null ? null : w)]; });
+                        show:
+                          in_header: false
+                          legend_value: false
+              - type: vertical-stack
+                cards:
+                  - type: custom:apexcharts-card
+                    grid_options:
+                      columns: full
+                    header:
+                      show: true
+                      title: Pump flow (l/min)
+                      show_states: false
+                    graph_span: 54h
+                    span:
+                      start: hour
+                      offset: "-6h"
+                    now:
+                      show: true
+                      label: now
                     apex_config:
-                      tickAmount: 4
-                  - id: run
-                    min: 0
-                    max: 1
-                    show: false
-                series:
-                  - entity: sensor.panasonic_heat_pump_main_compressor_freq
-                    name: Running (measured)
-                    type: area
-                    curve: stepline
-                    color: "#8d8c86"
-                    opacity: 0.15
-                    stroke_width: 0
-                    yaxis_id: run
-                    transform: "return parseFloat(x) > 0 ? 1 : 0;"
-                    group_by:
-                      func: max
-                      duration: 15min
-                    extend_to: now
-                    show:
-                      in_legend: false
-                      in_header: false
-                      legend_value: false
-                  - entity: sensor.wpo_plan_heat
-                    name: Running (plan)
-                    type: area
-                    curve: stepline
-                    color: "#2a78d6"
-                    opacity: 0.12
-                    stroke_width: 0
-                    yaxis_id: run
-                    data_generator: |
-                      const pl = entity.attributes.plan || []; const dt = pl.length > 1 ? new Date(pl[1].start) - new Date(pl[0].start) : 900000;
-                      const on = p => p.q_set > 0 && p.mode !== 'low';
-                      return pl.map(p => [new Date(p.start).getTime(), on(p) ? 1 : 0]).concat(pl.length ? [[new Date(pl[pl.length - 1].start).getTime() + dt, 0]] : []);
-                    show:
-                      in_legend: false
-                      in_header: false
-                      legend_value: false
-                  - entity: sensor.wpo_plan_heat
-                    name: Minimum load (plan)
-                    type: area
-                    curve: stepline
-                    color: "#eb6834"
-                    opacity: 0.15
-                    stroke_width: 0
-                    yaxis_id: run
-                    data_generator: |
-                      const pl = entity.attributes.plan || []; const dt = pl.length > 1 ? new Date(pl[1].start) - new Date(pl[0].start) : 900000;
-                      const on = p => p.q_set > 0 && p.mode === 'low';
-                      return pl.map(p => [new Date(p.start).getTime(), on(p) ? 1 : 0]).concat(pl.length ? [[new Date(pl[pl.length - 1].start).getTime() + dt, 0]] : []);
-                    show:
-                      in_legend: false
-                      in_header: false
-                      legend_value: false
-                  - entity: sensor.panasonic_heat_pump_main_pump_flow
-                    yaxis_id: main
-                    name: Pump flow (measured)
-                    curve: stepline
-                    color: "#8d8c86"
-                    stroke_width: 2
-                    float_precision: 1
-                    group_by:
-                      func: avg
-                      duration: 15min
-                    show:
-                      in_header: false
-                      legend_value: false
-                    unit: l/min
-                    extend_to: now
-                  - entity: sensor.wpo_plan_heat
-                    yaxis_id: main
-                    name: Pump flow (plan)
-                    unit: l/min
-                    curve: stepline
-                    color: "#2a78d6"
-                    stroke_width: 2
-                    float_precision: 1
-                    data_generator: |
-                      // the flow the pump steering is expected to set per quarter (0: heat pump and pump stopped in an off step)
-                      return (entity.attributes.plan || []).filter(p => p.pump_lpm != null).map(p => [new Date(p.start).getTime(), p.pump_lpm]);
-                    show:
-                      in_header: false
-                      legend_value: false
+                      responsive:
+                        - breakpoint: 700
+                          options:
+                            chart:
+                              height: 200
+                      chart:
+                        height: 140
+                        events:
+                          mounted: EVAL:function nowLabel(ctx){var g=ctx.el.querySelector('.apexcharts-xaxis-annotations');if(!g)return;var line=g.querySelector('line');var t=g.querySelector('text.apexcharts-xaxis-annotation-label');if(!line||!t)return;var x=parseFloat(line.getAttribute('x1'));t.removeAttribute('transform');t.setAttribute('x',x+6);t.setAttribute('y',-6);t.setAttribute('text-anchor','start');var r=t.previousElementSibling;if(r&&r.tagName.toLowerCase()==='rect'){var b=t.getBBox();r.removeAttribute('transform');r.setAttribute('x',b.x-3);r.setAttribute('y',b.y-1);r.setAttribute('width',b.width+6);r.setAttribute('height',b.height+2);}}
+                          updated: EVAL:function nowLabel(ctx){var g=ctx.el.querySelector('.apexcharts-xaxis-annotations');if(!g)return;var line=g.querySelector('line');var t=g.querySelector('text.apexcharts-xaxis-annotation-label');if(!line||!t)return;var x=parseFloat(line.getAttribute('x1'));t.removeAttribute('transform');t.setAttribute('x',x+6);t.setAttribute('y',-6);t.setAttribute('text-anchor','start');var r=t.previousElementSibling;if(r&&r.tagName.toLowerCase()==='rect'){var b=t.getBBox();r.removeAttribute('transform');r.setAttribute('x',b.x-3);r.setAttribute('y',b.y-1);r.setAttribute('width',b.width+6);r.setAttribute('height',b.height+2);}}
+                      legend:
+                        show: false
+                        position: top
+                        horizontalAlign: left
+                      stroke:
+                        lineCap: round
+                      grid:
+                        strokeDashArray: 0
+                        borderColor: rgba(128,128,128,0.18)
+                        padding:
+                          top: 14
+                      xaxis:
+                        labels:
+                          datetimeFormatter:
+                            hour: HH:mm
+                      tooltip:
+                        x:
+                          format: ddd HH:mm
+                    yaxis:
+                      - id: main
+                        min: 0
+                        max: "~20"
+                        decimals: 0
+                        apex_config:
+                          tickAmount: 4
+                      - id: run
+                        min: 0
+                        max: 1
+                        show: false
+                    series:
+                      - entity: sensor.panasonic_heat_pump_main_compressor_freq
+                        name: Running (measured)
+                        type: area
+                        curve: stepline
+                        color: "#8d8c86"
+                        opacity: 0.15
+                        stroke_width: 0
+                        yaxis_id: run
+                        transform: "return parseFloat(x) > 0 ? 1 : 0;"
+                        group_by:
+                          func: max
+                          duration: 15min
+                        extend_to: now
+                        show:
+                          in_legend: false
+                          in_header: false
+                          legend_value: false
+                      - entity: sensor.wpo_plan_heat
+                        name: Running (plan)
+                        type: area
+                        curve: stepline
+                        color: "#2a78d6"
+                        opacity: 0.12
+                        stroke_width: 0
+                        yaxis_id: run
+                        data_generator: |
+                          const pl = entity.attributes.plan || []; const dt = pl.length > 1 ? new Date(pl[1].start) - new Date(pl[0].start) : 900000;
+                          const on = p => p.q_set > 0 && p.mode !== 'low';
+                          return pl.map(p => [new Date(p.start).getTime(), on(p) ? 1 : 0]).concat(pl.length ? [[new Date(pl[pl.length - 1].start).getTime() + dt, 0]] : []);
+                        show:
+                          in_legend: false
+                          in_header: false
+                          legend_value: false
+                      - entity: sensor.wpo_plan_heat
+                        name: Minimum load (plan)
+                        type: area
+                        curve: stepline
+                        color: "#eb6834"
+                        opacity: 0.15
+                        stroke_width: 0
+                        yaxis_id: run
+                        data_generator: |
+                          const pl = entity.attributes.plan || []; const dt = pl.length > 1 ? new Date(pl[1].start) - new Date(pl[0].start) : 900000;
+                          const on = p => p.q_set > 0 && p.mode === 'low';
+                          return pl.map(p => [new Date(p.start).getTime(), on(p) ? 1 : 0]).concat(pl.length ? [[new Date(pl[pl.length - 1].start).getTime() + dt, 0]] : []);
+                        show:
+                          in_legend: false
+                          in_header: false
+                          legend_value: false
+                      - entity: sensor.panasonic_heat_pump_main_pump_flow
+                        yaxis_id: main
+                        name: Pump flow (measured)
+                        curve: stepline
+                        color: "#8d8c86"
+                        stroke_width: 2
+                        float_precision: 1
+                        group_by:
+                          func: avg
+                          duration: 15min
+                        show:
+                          in_header: false
+                          legend_value: false
+                        unit: l/min
+                        extend_to: now
+                      - entity: sensor.wpo_plan_heat
+                        yaxis_id: main
+                        name: Pump flow (plan)
+                        unit: l/min
+                        curve: stepline
+                        color: "#2a78d6"
+                        stroke_width: 2
+                        float_precision: 1
+                        data_generator: |
+                          // the flow the pump steering is expected to set per quarter (0: heat pump and pump stopped in an off step)
+                          return (entity.attributes.plan || []).filter(p => p.pump_lpm != null).map(p => [new Date(p.start).getTime(), p.pump_lpm]);
+                        show:
+                          in_header: false
+                          legend_value: false
       - type: grid
         cards:
           - type: custom:expander-card
@@ -1724,97 +1748,101 @@ views:
                   columns: 6
                 state_content: heat_kwh
                 icon: mdi:fire
-              - type: custom:apexcharts-card
-                grid_options:
-                  columns: full
-                header:
-                  show: true
-                  title: "When it heats: price and planned heat"
-                  show_states: false
-                graph_span: 48h
-                span:
-                  start: minute
-                apex_config:
-                  legend:
-                    position: top
-                    horizontalAlign: left
-                  chart:
-                    height: 240
-                  tooltip:
-                    x:
-                      format: ddd HH:mm
-                yaxis:
-                  - id: kw
-                    min: 0
-                    decimals: 1
+              - type: vertical-stack
+                cards:
+                  - type: custom:apexcharts-card
+                    grid_options:
+                      columns: full
+                    header:
+                      show: true
+                      title: "When it heats: price and planned heat"
+                      show_states: false
+                    graph_span: 48h
+                    span:
+                      start: minute
                     apex_config:
-                      title:
-                        text: kW
-                      tickAmount: 4
-                  - id: price
-                    opposite: true
-                    decimals: 2
+                      legend:
+                        position: top
+                        horizontalAlign: left
+                      chart:
+                        height: 240
+                      tooltip:
+                        x:
+                          format: ddd HH:mm
+                    yaxis:
+                      - id: kw
+                        min: 0
+                        decimals: 1
+                        apex_config:
+                          title:
+                            text: kW
+                          tickAmount: 4
+                      - id: price
+                        opposite: true
+                        decimals: 2
+                        apex_config:
+                          title:
+                            text: €/kWh
+                          tickAmount: 4
+                    series:
+                      - entity: sensor.wpo_plan_heat
+                        name: Planned heat
+                        unit: kW
+                        yaxis_id: kw
+                        type: column
+                        color: "#fb8c00"
+                        data_generator: |
+                          return (entity.attributes.plan || []).map(p => [new Date(p.start).getTime(), p.q_set]);
+                      - entity: sensor.wpo_plan_heat
+                        name: Electricity price
+                        unit: €/kWh
+                        yaxis_id: price
+                        curve: stepline
+                        color: "#546e7a"
+                        stroke_width: 2
+                        data_generator: |
+                          return (entity.attributes.plan || []).map(p => [new Date(p.start).getTime(), p.price]);
+              - type: vertical-stack
+                cards:
+                  - type: custom:apexcharts-card
+                    grid_options:
+                      columns: full
+                    header:
+                      show: true
+                      title: Expected cost and saving per day (last 2 weeks)
+                      show_states: false
+                    graph_span: 14d
+                    span:
+                      end: day
                     apex_config:
-                      title:
-                        text: €/kWh
-                      tickAmount: 4
-                series:
-                  - entity: sensor.wpo_plan_heat
-                    name: Planned heat
-                    unit: kW
-                    yaxis_id: kw
-                    type: column
-                    color: "#fb8c00"
-                    data_generator: |
-                      return (entity.attributes.plan || []).map(p => [new Date(p.start).getTime(), p.q_set]);
-                  - entity: sensor.wpo_plan_heat
-                    name: Electricity price
-                    unit: €/kWh
-                    yaxis_id: price
-                    curve: stepline
-                    color: "#546e7a"
-                    stroke_width: 2
-                    data_generator: |
-                      return (entity.attributes.plan || []).map(p => [new Date(p.start).getTime(), p.price]);
-              - type: custom:apexcharts-card
-                grid_options:
-                  columns: full
-                header:
-                  show: true
-                  title: Expected cost and saving per day (last 2 weeks)
-                  show_states: false
-                graph_span: 14d
-                span:
-                  end: day
-                apex_config:
-                  legend:
-                    position: top
-                    horizontalAlign: left
-                  chart:
-                    height: 220
-                  tooltip:
-                    x:
-                      format: ddd d MMM
-                yaxis:
-                  - min: 0
-                    decimals: 2
-                series:
-                  - entity: sensor.wpo_plan_cost
-                    name: Cost
-                    type: column
-                    color: "#1e88e5"
-                    statistics:
-                      type: mean
-                      period: day
-                      align: start
-                  - entity: sensor.wpo_plan_saving
-                    name: Saving
-                    type: column
-                    color: "#43a047"
-                    statistics:
-                      type: mean
-                      period: day
-                      align: start
+                      legend:
+                        position: top
+                        horizontalAlign: left
+                      chart:
+                        height: 220
+                      tooltip:
+                        x:
+                          format: ddd d MMM
+                    yaxis:
+                      - min: 0
+                        decimals: 2
+                    series:
+                      - entity: sensor.wpo_plan_cost
+                        name: Cost
+                        type: column
+                        color: "#1e88e5"
+                        statistics:
+                          type: mean
+                          period: day
+                          align: start
+                      - entity: sensor.wpo_plan_saving
+                        name: Saving
+                        type: column
+                        color: "#43a047"
+                        statistics:
+                          type: mean
+                          period: day
+                          align: start
       - type: grid
         cards:
           - type: custom:expander-card
@@ -1899,141 +1927,145 @@ views:
                   {% endif %}
                 grid_options:
                   columns: full
-              - type: custom:apexcharts-card
-                grid_options:
-                  columns: full
-                header:
-                  show: true
-                  title: Frequency control, last 2 hours (Hz)
-                  show_states: false
-                graph_span: 2h
-                span:
-                  end: minute
-                apex_config:
-                  responsive:
-                    - breakpoint: 700
-                      options:
-                        chart:
-                          height: 200
-                  chart:
-                    height: 140
-                  legend:
-                    show: true
-                    position: top
-                    horizontalAlign: left
-                  stroke:
-                    lineCap: round
-                  grid:
-                    strokeDashArray: 0
-                    borderColor: rgba(128,128,128,0.18)
-                    padding:
-                      top: 14
-                  xaxis:
-                    labels:
-                      datetimeFormatter:
-                        hour: HH:mm
-                  tooltip:
-                    x:
-                      format: ddd HH:mm
-                yaxis:
-                  - min: 0
-                    max: "~50"
-                    decimals: 0
+              - type: vertical-stack
+                cards:
+                  - type: custom:apexcharts-card
+                    grid_options:
+                      columns: full
+                    header:
+                      show: true
+                      title: Frequency control, last 2 hours (Hz)
+                      show_states: false
+                    graph_span: 2h
+                    span:
+                      end: minute
                     apex_config:
-                      tickAmount: 3
-                series:
-                  - entity: sensor.panasonic_heat_pump_main_compressor_freq
-                    name: Reading
-                    unit: Hz
-                    curve: stepline
-                    color: "#8d8c86"
-                    stroke_width: 1
-                    extend_to: now
-                    show:
-                      in_header: false
-                      legend_value: false
-                  - entity: sensor.wpo_freq_estimate
-                    name: Estimate
-                    unit: Hz
-                    color: "#2a78d6"
-                    stroke_width: 2
-                    extend_to: now
-                    show:
-                      in_header: false
-                      legend_value: false
-                  - entity: sensor.wpo_freq_wanted
-                    name: Wanted
-                    unit: Hz
-                    curve: stepline
-                    color: "#1baf7a"
-                    stroke_width: 2
-                    stroke_dash: 4
-                    extend_to: now
-                    show:
-                      in_header: false
-                      legend_value: false
-              - type: custom:apexcharts-card
-                grid_options:
-                  columns: full
-                header:
-                  show: true
-                  title: Water target sent and outlet, last 2 hours (°C)
-                  show_states: false
-                graph_span: 2h
-                span:
-                  end: minute
-                apex_config:
-                  responsive:
-                    - breakpoint: 700
-                      options:
-                        chart:
-                          height: 200
-                  chart:
-                    height: 140
-                  legend:
-                    show: true
-                    position: top
-                    horizontalAlign: left
-                  stroke:
-                    lineCap: round
-                  grid:
-                    strokeDashArray: 0
-                    borderColor: rgba(128,128,128,0.18)
-                    padding:
-                      top: 14
-                  xaxis:
-                    labels:
-                      datetimeFormatter:
-                        hour: HH:mm
-                  tooltip:
-                    x:
-                      format: ddd HH:mm
-                yaxis:
-                  - min: "~25"
-                    max: "~45"
-                    decimals: 0
+                      responsive:
+                        - breakpoint: 700
+                          options:
+                            chart:
+                              height: 200
+                      chart:
+                        height: 140
+                      legend:
+                        show: true
+                        position: top
+                        horizontalAlign: left
+                      stroke:
+                        lineCap: round
+                      grid:
+                        strokeDashArray: 0
+                        borderColor: rgba(128,128,128,0.18)
+                        padding:
+                          top: 14
+                      xaxis:
+                        labels:
+                          datetimeFormatter:
+                            hour: HH:mm
+                      tooltip:
+                        x:
+                          format: ddd HH:mm
+                    yaxis:
+                      - min: 0
+                        max: "~50"
+                        decimals: 0
+                        apex_config:
+                          tickAmount: 3
+                    series:
+                      - entity: sensor.panasonic_heat_pump_main_compressor_freq
+                        name: Reading
+                        unit: Hz
+                        curve: stepline
+                        color: "#8d8c86"
+                        stroke_width: 1
+                        extend_to: now
+                        show:
+                          in_header: false
+                          legend_value: false
+                      - entity: sensor.wpo_freq_estimate
+                        name: Estimate
+                        unit: Hz
+                        color: "#2a78d6"
+                        stroke_width: 2
+                        extend_to: now
+                        show:
+                          in_header: false
+                          legend_value: false
+                      - entity: sensor.wpo_freq_wanted
+                        name: Wanted
+                        unit: Hz
+                        curve: stepline
+                        color: "#1baf7a"
+                        stroke_width: 2
+                        stroke_dash: 4
+                        extend_to: now
+                        show:
+                          in_header: false
+                          legend_value: false
+              - type: vertical-stack
+                cards:
+                  - type: custom:apexcharts-card
+                    grid_options:
+                      columns: full
+                    header:
+                      show: true
+                      title: Water target sent and outlet, last 2 hours (°C)
+                      show_states: false
+                    graph_span: 2h
+                    span:
+                      end: minute
                     apex_config:
-                      tickAmount: 3
-                series:
-                  - entity: sensor.panasonic_heat_pump_main_main_outlet_temp
-                    name: Outlet
-                    unit: °C
-                    color: "#eb6834"
-                    stroke_width: 2
-                    extend_to: now
-                    show:
-                      in_header: false
-                      legend_value: false
-                  - entity: sensor.panasonic_heat_pump_main_main_target_temp
-                    name: Water target (heat pump)
-                    unit: °C
-                    curve: stepline
-                    color: "#6250d6"
-                    stroke_width: 2
-                    extend_to: now
-                    show:
-                      in_header: false
-                      legend_value: false
+                      responsive:
+                        - breakpoint: 700
+                          options:
+                            chart:
+                              height: 200
+                      chart:
+                        height: 140
+                      legend:
+                        show: true
+                        position: top
+                        horizontalAlign: left
+                      stroke:
+                        lineCap: round
+                      grid:
+                        strokeDashArray: 0
+                        borderColor: rgba(128,128,128,0.18)
+                        padding:
+                          top: 14
+                      xaxis:
+                        labels:
+                          datetimeFormatter:
+                            hour: HH:mm
+                      tooltip:
+                        x:
+                          format: ddd HH:mm
+                    yaxis:
+                      - min: "~25"
+                        max: "~45"
+                        decimals: 0
+                        apex_config:
+                          tickAmount: 3
+                    series:
+                      - entity: sensor.panasonic_heat_pump_main_main_outlet_temp
+                        name: Outlet
+                        unit: °C
+                        color: "#eb6834"
+                        stroke_width: 2
+                        extend_to: now
+                        show:
+                          in_header: false
+                          legend_value: false
+                      - entity: sensor.panasonic_heat_pump_main_main_target_temp
+                        name: Water target (heat pump)
+                        unit: °C
+                        curve: stepline
+                        color: "#6250d6"
+                        stroke_width: 2
+                        extend_to: now
+                        show:
+                          in_header: false
+                          legend_value: false
               - type: markdown
                 title: What it sent
                 content: |
@@ -2333,96 +2365,100 @@ views:
             grid_options:
               columns: full
             cards:
-              - type: custom:apexcharts-card
-                grid_options:
-                  columns: full
-                header:
-                  show: true
-                  title: "Model check: measured vs simulated house temperature (restarted every 24 h)"
-                  show_states: false
-                graph_span: 7d
-                span:
-                  end: hour
-                apex_config:
-                  legend:
-                    position: top
-                    horizontalAlign: left
-                  chart:
-                    height: 260
-                series:
-                  - entity: sensor.wpo_fit_status
-                    name: Measured
-                    unit: °C
-                    color: "#ffb300"
-                    data_generator: |
-                      return (entity.attributes.validation || []).map(p => [new Date(p.start).getTime(), p.measured]);
-                  - entity: sensor.wpo_fit_status
-                    name: Model
-                    unit: °C
-                    color: "#1e88e5"
-                    data_generator: |
-                      return (entity.attributes.validation || []).map(p => [new Date(p.start).getTime(), p.model]);
-              - type: custom:apexcharts-card
-                grid_options:
-                  columns: full
-                header:
-                  show: true
-                  title: "By outdoor temperature: efficiency (COP, hours without defrost)"
-                  show_states: false
-                graph_span: 42h
-                span:
-                  end: hour
-                apex_config:
-                  legend:
-                    position: top
-                    horizontalAlign: left
-                  chart:
-                    height: 260
-                  markers:
-                    size: 4
-                  xaxis:
-                    labels:
-                      formatter: "EVAL:function(value, timestamp, opts) { var t = (timestamp === undefined ? value : timestamp); return Math.round((t - opts.w.globals.minX) / 3600000) - 20 + ' °C'; }"
-                  tooltip:
-                    x:
-                      formatter: EVAL:function(value, opts) { return 'Outdoor ' + (Math.round((value - opts.w.globals.minX) / 3600000) - 21) + ' … ' + (Math.round((value - opts.w.globals.minX) / 3600000) - 19) + ' °C'; }
-                yaxis:
-                  - id: cop
-                    min: 0
-                    decimals: 1
+              - type: vertical-stack
+                cards:
+                  - type: custom:apexcharts-card
+                    grid_options:
+                      columns: full
+                    header:
+                      show: true
+                      title: "Model check: measured vs simulated house temperature (restarted every 24 h)"
+                      show_states: false
+                    graph_span: 7d
+                    span:
+                      end: hour
                     apex_config:
-                      title:
-                        text: COP
-                      tickAmount: 4
-                series:
-                  - entity: sensor.wpo_fit_status
-                    name: COP measured
-                    yaxis_id: cop
-                    color: "#ffb300"
-                    stroke_width: 2
-                    data_generator: |
-                      const pts = entity.attributes.cop_points || [];
-                      const t0 = start.getTime();
-                      const out = [];
-                      for (let b = -16; b < 22; b += 2) {
-                        const sel = pts.filter(p => p.t_out >= b && p.t_out < b + 2);
-                        if (sel.length) out.push([t0 + (b + 21) * 3600000, Math.round(sel.reduce((a, p) => a + p.measured, 0) / sel.length * 100) / 100]);
-                      }
-                      return out;
-                  - entity: sensor.wpo_fit_status
-                    name: COP model
-                    yaxis_id: cop
-                    color: "#1e88e5"
-                    stroke_width: 2
-                    data_generator: |
-                      const pts = entity.attributes.cop_points || [];
-                      const t0 = start.getTime();
-                      const out = [];
-                      for (let b = -16; b < 22; b += 2) {
-                        const sel = pts.filter(p => p.t_out >= b && p.t_out < b + 2);
-                        if (sel.length) out.push([t0 + (b + 21) * 3600000, Math.round(sel.reduce((a, p) => a + p.model, 0) / sel.length * 100) / 100]);
-                      }
-                      return out;
+                      legend:
+                        position: top
+                        horizontalAlign: left
+                      chart:
+                        height: 260
+                    series:
+                      - entity: sensor.wpo_fit_status
+                        name: Measured
+                        unit: °C
+                        color: "#ffb300"
+                        data_generator: |
+                          return (entity.attributes.validation || []).map(p => [new Date(p.start).getTime(), p.measured]);
+                      - entity: sensor.wpo_fit_status
+                        name: Model
+                        unit: °C
+                        color: "#1e88e5"
+                        data_generator: |
+                          return (entity.attributes.validation || []).map(p => [new Date(p.start).getTime(), p.model]);
+              - type: vertical-stack
+                cards:
+                  - type: custom:apexcharts-card
+                    grid_options:
+                      columns: full
+                    header:
+                      show: true
+                      title: "By outdoor temperature: efficiency (COP, hours without defrost)"
+                      show_states: false
+                    graph_span: 42h
+                    span:
+                      end: hour
+                    apex_config:
+                      legend:
+                        position: top
+                        horizontalAlign: left
+                      chart:
+                        height: 260
+                      markers:
+                        size: 4
+                      xaxis:
+                        labels:
+                          formatter: "EVAL:function(value, timestamp, opts) { var t = (timestamp === undefined ? value : timestamp); return Math.round((t - opts.w.globals.minX) / 3600000) - 20 + ' °C'; }"
+                      tooltip:
+                        x:
+                          formatter: EVAL:function(value, opts) { return 'Outdoor ' + (Math.round((value - opts.w.globals.minX) / 3600000) - 21) + ' … ' + (Math.round((value - opts.w.globals.minX) / 3600000) - 19) + ' °C'; }
+                    yaxis:
+                      - id: cop
+                        min: 0
+                        decimals: 1
+                        apex_config:
+                          title:
+                            text: COP
+                          tickAmount: 4
+                    series:
+                      - entity: sensor.wpo_fit_status
+                        name: COP measured
+                        yaxis_id: cop
+                        color: "#ffb300"
+                        stroke_width: 2
+                        data_generator: |
+                          const pts = entity.attributes.cop_points || [];
+                          const t0 = start.getTime();
+                          const out = [];
+                          for (let b = -16; b < 22; b += 2) {
+                            const sel = pts.filter(p => p.t_out >= b && p.t_out < b + 2);
+                            if (sel.length) out.push([t0 + (b + 21) * 3600000, Math.round(sel.reduce((a, p) => a + p.measured, 0) / sel.length * 100) / 100]);
+                          }
+                          return out;
+                      - entity: sensor.wpo_fit_status
+                        name: COP model
+                        yaxis_id: cop
+                        color: "#1e88e5"
+                        stroke_width: 2
+                        data_generator: |
+                          const pts = entity.attributes.cop_points || [];
+                          const t0 = start.getTime();
+                          const out = [];
+                          for (let b = -16; b < 22; b += 2) {
+                            const sel = pts.filter(p => p.t_out >= b && p.t_out < b + 2);
+                            if (sel.length) out.push([t0 + (b + 21) * 3600000, Math.round(sel.reduce((a, p) => a + p.model, 0) / sel.length * 100) / 100]);
+                          }
+                          return out;
               - type: history-graph
                 title: Model error and live correction over time
                 hours_to_show: 720
