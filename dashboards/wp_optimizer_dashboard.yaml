@@ -2,9 +2,9 @@
 # Settings → Dashboards → Add dashboard → 'New dashboard from scratch' → ⋮ → Raw configuration editor → paste.
 # Top: what happens now and next, and the room temperature, always shown; then fold-outs (closed by default, each
 # browser remembers what you opened) with 6 h of measurements next to the 48 h plan: weather (outdoor, sun, wind,
-# humidity), price and cost, heat pump (heat, [heat by source: hybrid only], electricity, COP, compressor, flow
+# humidity), price and cost (with costs & savings), heat pump (heat, [heat by source: hybrid only], electricity, COP, compressor, flow
 # temperature, pump flow).
-# Below, each as a fold-out: costs & savings, what the heat pump does, settings (a fold-out per group), advanced (what it learned, model checks).
+# Below, each as a fold-out: what the heat pump does, settings (a fold-out per group), advanced (what it learned, model checks).
 # Replace these house-specific sensors with your own:
 #   sensor.average_indoor_temperature             room temperature (the optimiser's room source)
 #   sensor.panasonic_heat_pump_s0_watt_1          heat pump electricity (W), e.g. a HeishaMon S0 meter
@@ -1037,6 +1037,147 @@ views:
                           in_header: false
                           legend_value: false
                         extend_to: false
+              - type: custom:expander-card
+                title: "Costs & savings"
+                expanded: false
+                storage-id: wpo_costs_savings
+                padding: "0.2em 0.6em"
+                expanded-gap: "0.6em"
+                title-card-clickable: true
+                title-card:
+                  type: heading
+                  heading: "Costs & savings"
+                  heading_style: subtitle
+                  icon: mdi:piggy-bank-outline
+                  badges:
+                    - type: entity
+                      entity: sensor.wpo_saving_k_day
+                      icon: mdi:thermometer-minus
+                      show_state: true
+                      show_icon: true
+                cards:
+                  - type: tile
+                    entity: sensor.wpo_plan_cost
+                    name: Plain thermostat, per day
+                    grid_options:
+                      columns: 6
+                    state_content: baseline_cost
+                    icon: mdi:thermostat
+                  - type: tile
+                    entity: sensor.wpo_saving_k_day
+                    name: 1 °C cooler saves per day
+                    grid_options:
+                      columns: 6
+                    icon: mdi:thermometer-minus
+                  - type: tile
+                    entity: sensor.wpo_plan_cost
+                    name: Electricity per day (kWh)
+                    grid_options:
+                      columns: 6
+                    state_content: electricity_kwh
+                    icon: mdi:lightning-bolt
+                  - type: tile
+                    entity: sensor.wpo_plan_cost
+                    name: Heat per day (kWh)
+                    grid_options:
+                      columns: 6
+                    state_content: heat_kwh
+                    icon: mdi:fire
+                  - type: vertical-stack
+                    cards:
+                      - type: custom:apexcharts-card
+                        grid_options:
+                          columns: full
+                        header:
+                          show: true
+                          title: "When it heats: price and planned heat"
+                          show_states: false
+                        graph_span: 48h
+                        span:
+                          start: minute
+                        apex_config:
+                          legend:
+                            position: top
+                            horizontalAlign: left
+                          chart:
+                            height: 240
+                          tooltip:
+                            x:
+                              format: ddd HH:mm
+                        yaxis:
+                          - id: kw
+                            min: 0
+                            decimals: 1
+                            apex_config:
+                              title:
+                                text: kW
+                              tickAmount: 4
+                          - id: price
+                            opposite: true
+                            decimals: 2
+                            apex_config:
+                              title:
+                                text: €/kWh
+                              stepSize: 0.2
+                        series:
+                          - entity: sensor.wpo_plan_heat
+                            name: Planned heat
+                            unit: kW
+                            yaxis_id: kw
+                            type: column
+                            color: "#fb8c00"
+                            data_generator: |
+                              return (entity.attributes.plan || []).map(p => [new Date(p.start).getTime(), p.q_set]);
+                          - entity: sensor.wpo_plan_heat
+                            name: Electricity price
+                            unit: €/kWh
+                            yaxis_id: price
+                            curve: stepline
+                            color: "#546e7a"
+                            stroke_width: 2
+                            data_generator: |
+                              return (entity.attributes.plan || []).map(p => [new Date(p.start).getTime(), p.price]);
+                  - type: vertical-stack
+                    cards:
+                      - type: custom:apexcharts-card
+                        grid_options:
+                          columns: full
+                        header:
+                          show: true
+                          title: Expected cost and saving per day (last 2 weeks)
+                          show_states: false
+                        graph_span: 14d
+                        span:
+                          end: day
+                        apex_config:
+                          legend:
+                            position: top
+                            horizontalAlign: left
+                          chart:
+                            height: 220
+                          tooltip:
+                            x:
+                              format: ddd d MMM
+                        yaxis:
+                          - min: 0
+                            decimals: 2
+                        series:
+                          - entity: sensor.wpo_plan_cost
+                            name: Cost
+                            type: column
+                            color: "#1e88e5"
+                            statistics:
+                              type: mean
+                              period: day
+                              align: start
+                          - entity: sensor.wpo_plan_saving
+                            name: Saving
+                            type: column
+                            color: "#43a047"
+                            statistics:
+                              type: mean
+                              period: day
+                              align: start
               - type: markdown
                 text_only: true
                 content: "Grey: measured. Blue: the plan; dashed: a price forecast from [stroomvoorspeller.nl](https://stroomvoorspeller.nl), until the real prices are published."
@@ -1885,151 +2026,6 @@ views:
               - type: markdown
                 text_only: true
                 content: "Grey: measured. Blue: the plan. Shaded: when it ran (grey) and when the plan runs it (blue); orange: at minimum load (the lowest compressor frequency)."
-      - type: grid
-        cards:
-          - type: custom:expander-card
-            title: "Costs & savings"
-            expanded: false
-            storage-id: wpo_costs_savings
-            padding: "0.2em 0.6em"
-            expanded-gap: "0.6em"
-            title-card-clickable: true
-            title-card:
-              type: heading
-              heading: "Costs & savings"
-              heading_style: title
-              icon: mdi:piggy-bank-outline
-              badges:
-                - type: entity
-                  entity: sensor.wpo_saving_k_day
-                  icon: mdi:thermometer-minus
-                  show_state: true
-                  show_icon: true
-            grid_options:
-              columns: full
-            cards:
-              - type: tile
-                entity: sensor.wpo_plan_cost
-                name: Plain thermostat, per day
-                grid_options:
-                  columns: 6
-                state_content: baseline_cost
-                icon: mdi:thermostat
-              - type: tile
-                entity: sensor.wpo_saving_k_day
-                name: 1 °C cooler saves per day
-                grid_options:
-                  columns: 6
-                icon: mdi:thermometer-minus
-              - type: tile
-                entity: sensor.wpo_plan_cost
-                name: Electricity per day (kWh)
-                grid_options:
-                  columns: 6
-                state_content: electricity_kwh
-                icon: mdi:lightning-bolt
-              - type: tile
-                entity: sensor.wpo_plan_cost
-                name: Heat per day (kWh)
-                grid_options:
-                  columns: 6
-                state_content: heat_kwh
-                icon: mdi:fire
-              - type: vertical-stack
-                cards:
-                  - type: custom:apexcharts-card
-                    grid_options:
-                      columns: full
-                    header:
-                      show: true
-                      title: "When it heats: price and planned heat"
-                      show_states: false
-                    graph_span: 48h
-                    span:
-                      start: minute
-                    apex_config:
-                      legend:
-                        position: top
-                        horizontalAlign: left
-                      chart:
-                        height: 240
-                      tooltip:
-                        x:
-                          format: ddd HH:mm
-                    yaxis:
-                      - id: kw
-                        min: 0
-                        decimals: 1
-                        apex_config:
-                          title:
-                            text: kW
-                          tickAmount: 4
-                      - id: price
-                        opposite: true
-                        decimals: 2
-                        apex_config:
-                          title:
-                            text: €/kWh
-                          stepSize: 0.2
-                    series:
-                      - entity: sensor.wpo_plan_heat
-                        name: Planned heat
-                        unit: kW
-                        yaxis_id: kw
-                        type: column
-                        color: "#fb8c00"
-                        data_generator: |
-                          return (entity.attributes.plan || []).map(p => [new Date(p.start).getTime(), p.q_set]);
-                      - entity: sensor.wpo_plan_heat
-                        name: Electricity price
-                        unit: €/kWh
-                        yaxis_id: price
-                        curve: stepline
-                        color: "#546e7a"
-                        stroke_width: 2
-                        data_generator: |
-                          return (entity.attributes.plan || []).map(p => [new Date(p.start).getTime(), p.price]);
-              - type: vertical-stack
-                cards:
-                  - type: custom:apexcharts-card
-                    grid_options:
-                      columns: full
-                    header:
-                      show: true
-                      title: Expected cost and saving per day (last 2 weeks)
-                      show_states: false
-                    graph_span: 14d
-                    span:
-                      end: day
-                    apex_config:
-                      legend:
-                        position: top
-                        horizontalAlign: left
-                      chart:
-                        height: 220
-                      tooltip:
-                        x:
-                          format: ddd d MMM
-                    yaxis:
-                      - min: 0
-                        decimals: 2
-                    series:
-                      - entity: sensor.wpo_plan_cost
-                        name: Cost
-                        type: column
-                        color: "#1e88e5"
-                        statistics:
-                          type: mean
-                          period: day
-                          align: start
-                      - entity: sensor.wpo_plan_saving
-                        name: Saving
-                        type: column
-                        color: "#43a047"
-                        statistics:
-                          type: mean
-                          period: day
-                          align: start
       - type: grid
         cards:
           - type: custom:expander-card
