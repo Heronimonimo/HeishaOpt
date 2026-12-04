@@ -192,6 +192,16 @@ async def _guard():
     c._stop_ts = now - 20 * 60
     assert c.current_step()["q_set"] == 3.0 and "guard" not in c.current_step()
     c.update_target()
+    c._stop_ts = c._started + 30                                 # a stop seen right after the integration started
+    assert c.current_step()["q_set"] == 3.0 and "guard" not in c.current_step()
+    # an unavailable reading (HeishaMon reconnecting) is not a stop (4 Dec 11:00:49)
+    c._stop_ts = None
+    hass.states.set("sensor.freq", 22); hass.states.set("sensor.hp_heat", 2500, {"unit_of_measurement": "W"})
+    c._measure(); assert c._was_running and c._stop_ts is None
+    hass.states.set("sensor.freq", "unavailable"); hass.states.set("sensor.hp_heat", "unavailable")
+    c._measure(); assert c._was_running and c._stop_ts is None
+    hass.states.set("sensor.freq", 0)
+    c._measure(); assert not c._was_running and c._stop_ts is not None   # a real stop still counts
     print("min on / min off guard ok")
 
 if __name__ == "__main__":

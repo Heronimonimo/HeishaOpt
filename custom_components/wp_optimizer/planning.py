@@ -258,8 +258,8 @@ class PlanningMixin:
         started less than *Min on time* ago keeps running at minimum load, one that stopped less than *Min off time*
         ago stays off. The plan respects them too, but from the heat pump's state when it started computing, minutes
         before it arrives (4 Dec 08:26 and 08:30: a plan started with the compressor off stopped it 46-55 s after a
-        start the previous plan had ordered). Starts seen right after the integration started, and hot-water runs,
-        do not count (not ours, or not known)."""
+        start the previous plan had ordered). Starts and stops seen right after the integration started, and hot-water
+        runs, do not count (not ours, or not known: 4 Dec 11:00 a reconnecting HeishaMon looked like a stop)."""
         if st is None:
             return None
         on = (st.get("q_set") or 0) > 0
@@ -270,7 +270,8 @@ class PlanningMixin:
             left = (start + self.settings["min_on"] * 60 - now) / 60
             return {**st, "q_set": round(self._qmin_now(st), 2), "mode": "low", "flow": None,
                     "guard": f"min on time: {left:.0f} min more at minimum load"}
-        if not running and on and stop is not None and now - stop < self.settings["min_off"] * 60:
+        if not running and on and stop is not None and stop - self._started >= STARTED_RUNNING_S \
+                and now - stop < self.settings["min_off"] * 60:
             left = (stop + self.settings["min_off"] * 60 - now) / 60
             return {**st, "q_set": 0.0, "mode": "off", "flow": None,
                     "guard": f"min off time: {left:.0f} min more off"}

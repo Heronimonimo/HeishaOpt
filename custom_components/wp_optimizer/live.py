@@ -96,6 +96,8 @@ class LiveMixin:
         freq = _float(hass, src.get(SRC_FREQ))
         heat = self._kw(SRC_HEAT)
         running = _running(freq, heat)
+        if freq is None and heat is None:          # no reading (HeishaMon reconnecting, HA starting): the compressor's
+            running = self._was_running            # state is unknown, not a stop or a start (4 Dec 11:00:49)
         now = _time.time()
         wst = hass.states.get(src.get(SRC_WEATHER) or "")
         t_out_now = None
