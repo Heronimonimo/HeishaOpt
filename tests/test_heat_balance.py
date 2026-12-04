@@ -8,7 +8,7 @@ import test_coordinator_smoke as T          # stand-in HA, the package as "wpo"
 hass, co = T.setup(T.fc)
 p = co.params()
 hb = co.heat_balance()
-assert hb and len(hb["points"]) == 39 and hb["points"][0][0] == -20 and hb["points"][-1][0] == 18, hb
+assert hb and len(hb["points"]) == 41 and hb["points"][0][0] == -20 and hb["points"][-1][0] == 20, hb
 tin = co.settings["target_temp"]
 t, d, dw, off, on, _best = hb["points"][20]                    # 0 °C
 assert abs(d - round((p.heat_loss + p.heat_loss_wind * hb["wind_kmh"][0]) * (tin - t) - p.internal_gain, 2)) < 0.011, (d, p)

@@ -274,7 +274,7 @@ class FittingMixin:
         # per °C: typical day (reference wind, no sun), windy grey day (worst), the max without and with the
         # alternative sensor, calm sunny day (best)
         pts = [[t, r(demand(t, WIND_REF)), r(demand(t, wh)), r(most(t, False)), r(most(t, True) if alt else None),
-                r(demand(t, 0.0, sh))] for t in range(-20, 19)]
+                r(demand(t, 0.0, sh))] for t in range(-20, 21)]
         return {"target": tin, "wind_kmh": [WIND_REF, wh], "sun_wm2": sh, "radiators_kw": r(rad), "flow_max": s.flow_max,
                 "capacity": "learned" if learned else ("table" if s.table else "settings"),
                 "short_below": crossing(False), "short_below_alt": crossing(True) if alt else None,
