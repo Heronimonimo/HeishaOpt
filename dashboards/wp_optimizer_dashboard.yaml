@@ -324,7 +324,20 @@ views:
                         stroke_width: 1.5
                         data_generator: |
                           const pl = entity.attributes.plan || []; const dt = pl.length > 1 ? new Date(pl[1].start) - new Date(pl[0].start) : 900000;  // a state at the step's end
-                          return pl.filter(p => p.hmax != null).map(p => [new Date(p.start).getTime() + dt, p.hmax]);
+                          const fut = pl.filter(p => p.hmax != null).map(p => [new Date(p.start).getTime() + dt, p.hmax]);
+                          // the realized part: the band as it was (sensor.wpo_comfort_target's hard_max), per step up to the plan
+                          const upto = fut.length ? fut[0][0] - dt : Date.now(); const past = [];
+                          try {
+                            const r = await hass.callWS({type: 'history/history_during_period', start_time: start.toISOString(), end_time: new Date(upto + 1000).toISOString(),
+                              entity_ids: ['sensor.wpo_comfort_target'], minimal_response: false, no_attributes: false, significant_changes_only: false});
+                            const h = (r['sensor.wpo_comfort_target'] || []).map(x => [1000 * (x.lu || x.lc), x.a ? x.a['hard_max'] : null]).filter(x => typeof x[1] === 'number');
+                            let j = -1;
+                            for (let t = Math.ceil(start.getTime() / dt) * dt; t <= upto; t += dt) {
+                              while (j + 1 < h.length && h[j + 1][0] <= t) j++;
+                              if (j >= 0) past.push([t, h[j][1]]);
+                            }
+                          } catch (e) {}
+                          return past.concat(fut);
                         show:
                           in_header: false
                           legend_value: false
@@ -337,7 +350,20 @@ views:
                         stroke_width: 1.5
                         data_generator: |
                           const pl = entity.attributes.plan || []; const dt = pl.length > 1 ? new Date(pl[1].start) - new Date(pl[0].start) : 900000;  // a state at the step's end
-                          return pl.filter(p => p.hmin != null).map(p => [new Date(p.start).getTime() + dt, p.hmin]);
+                          const fut = pl.filter(p => p.hmin != null).map(p => [new Date(p.start).getTime() + dt, p.hmin]);
+                          // the realized part: the band as it was (sensor.wpo_comfort_target's hard_min), per step up to the plan
+                          const upto = fut.length ? fut[0][0] - dt : Date.now(); const past = [];
+                          try {
+                            const r = await hass.callWS({type: 'history/history_during_period', start_time: start.toISOString(), end_time: new Date(upto + 1000).toISOString(),
+                              entity_ids: ['sensor.wpo_comfort_target'], minimal_response: false, no_attributes: false, significant_changes_only: false});
+                            const h = (r['sensor.wpo_comfort_target'] || []).map(x => [1000 * (x.lu || x.lc), x.a ? x.a['hard_min'] : null]).filter(x => typeof x[1] === 'number');
+                            let j = -1;
+                            for (let t = Math.ceil(start.getTime() / dt) * dt; t <= upto; t += dt) {
+                              while (j + 1 < h.length && h[j + 1][0] <= t) j++;
+                              if (j >= 0) past.push([t, h[j][1]]);
+                            }
+                          } catch (e) {}
+                          return past.concat(fut);
                         show:
                           in_header: false
                           legend_value: false
@@ -350,7 +376,20 @@ views:
                         stroke_width: 0
                         data_generator: |
                           const pl = entity.attributes.plan || []; const dt = pl.length > 1 ? new Date(pl[1].start) - new Date(pl[0].start) : 900000;  // a state at the step's end
-                          return pl.filter(p => p.tmax != null).map(p => [new Date(p.start).getTime() + dt, p.tmax]);
+                          const fut = pl.filter(p => p.tmax != null).map(p => [new Date(p.start).getTime() + dt, p.tmax]);
+                          // the realized part: the band as it was (sensor.wpo_comfort_target's max), per step up to the plan
+                          const upto = fut.length ? fut[0][0] - dt : Date.now(); const past = [];
+                          try {
+                            const r = await hass.callWS({type: 'history/history_during_period', start_time: start.toISOString(), end_time: new Date(upto + 1000).toISOString(),
+                              entity_ids: ['sensor.wpo_comfort_target'], minimal_response: false, no_attributes: false, significant_changes_only: false});
+                            const h = (r['sensor.wpo_comfort_target'] || []).map(x => [1000 * (x.lu || x.lc), x.a ? x.a['max'] : null]).filter(x => typeof x[1] === 'number');
+                            let j = -1;
+                            for (let t = Math.ceil(start.getTime() / dt) * dt; t <= upto; t += dt) {
+                              while (j + 1 < h.length && h[j + 1][0] <= t) j++;
+                              if (j >= 0) past.push([t, h[j][1]]);
+                            }
+                          } catch (e) {}
+                          return past.concat(fut);
                         show:
                           in_header: false
                           legend_value: false
@@ -363,7 +402,20 @@ views:
                         stroke_width: 0
                         data_generator: |
                           const pl = entity.attributes.plan || []; const dt = pl.length > 1 ? new Date(pl[1].start) - new Date(pl[0].start) : 900000;  // a state at the step's end
-                          return pl.filter(p => p.tmin != null).map(p => [new Date(p.start).getTime() + dt, p.tmin]);
+                          const fut = pl.filter(p => p.tmin != null).map(p => [new Date(p.start).getTime() + dt, p.tmin]);
+                          // the realized part: the band as it was (sensor.wpo_comfort_target's min), per step up to the plan
+                          const upto = fut.length ? fut[0][0] - dt : Date.now(); const past = [];
+                          try {
+                            const r = await hass.callWS({type: 'history/history_during_period', start_time: start.toISOString(), end_time: new Date(upto + 1000).toISOString(),
+                              entity_ids: ['sensor.wpo_comfort_target'], minimal_response: false, no_attributes: false, significant_changes_only: false});
+                            const h = (r['sensor.wpo_comfort_target'] || []).map(x => [1000 * (x.lu || x.lc), x.a ? x.a['min'] : null]).filter(x => typeof x[1] === 'number');
+                            let j = -1;
+                            for (let t = Math.ceil(start.getTime() / dt) * dt; t <= upto; t += dt) {
+                              while (j + 1 < h.length && h[j + 1][0] <= t) j++;
+                              if (j >= 0) past.push([t, h[j][1]]);
+                            }
+                          } catch (e) {}
+                          return past.concat(fut);
                         show:
                           in_header: false
                           legend_value: false

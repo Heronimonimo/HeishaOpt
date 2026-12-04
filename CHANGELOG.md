@@ -8,6 +8,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Added
 
+- **Dashboard, room graph: the comfort band and hard limits for the past 6 hours too**, as they were then (the history of `sensor.wpo_comfort_target`), joined to the plan's band.
 - **Heat into the house** (`sensor.wpo_radiator_heat`): what the radiators give the rooms now, from the radiator law on the heating water's temperature over the room (measured while the pump runs, carried on by the water model when it stands still). It differs from the heat pump's output after a start (the water warms first) and after a stop (the radiators keep giving while the water cools). The dashboard's heat chip shows it.
 - **Hybrid docs: the extended ESPHome OpenTherm example** (by vajpeters, #1) as `docs/examples/esphome-opentherm-remeha.yaml` (mode mirror, the CH setpoint actually sent, PID diagnostics, separate hot-water and maximum-CH settings), and a Home Assistant automation that renews the request every minute.
 - **Release check** (GitHub Actions): on every version tag and pull request, `manifest.json` must be valid JSON with the tag's version, and all tests must pass (suggested in #4, after 0.26.1 shipped an empty manifest).
