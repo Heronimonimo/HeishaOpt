@@ -8,6 +8,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Added
 
+- **Dashboard: fold-outs.** The room temperature stays at the top; the graphs are grouped in fold-outs, closed by default: *Weather*, *Price and cost*, *Heat pump*; the parts below (costs & savings, what it does now, settings, fine-tuning, what it learned, model checks) are fold-outs too. Each browser remembers which ones you opened. Needs **expander-card** (HACS → Frontend).
 - **Dashboard: pump flow graph** (l/min), below the flow temperature: measured, and what the pump steering is expected to set per quarter (`pump_lpm` in each plan step: the duty it would choose while heating, the lowest duty in an off step, 0 when the heat pump and its pump are stopped in off steps). The pump speed is not drawn separately: on the calibrated curve the flow follows it linearly.
 
 ## [0.26.2] - 2026-12-04
