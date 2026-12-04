@@ -2743,13 +2743,19 @@ views:
                               formatter: "EVAL:function(value, opts) { return 'Outdoor ' + (Math.round((value - opts.w.globals.minX) / 3600000) - 10) + ' °C'; }"
                             enabledOnSeries: [2, 3, 4, 5]
                         yaxis:
-                          - min: 0
+                          - id: main
+                            min: 0
                             max: "~8"
                             decimals: 0
                             apex_config:
                               tickAmount: 4
+                          - id: mark
+                            min: 0
+                            max: 1
+                            show: false
                         series:
                           - entity: sensor.wpo_fit_status
+                            yaxis_id: main
                             name: "Heat demand, calm and sunny"
                             unit: kW
                             color: "#d64545"
@@ -2767,6 +2773,7 @@ views:
                               legend_value: false
                               in_legend: false
                           - entity: sensor.wpo_fit_status
+                            yaxis_id: main
                             name: "Heat demand range: calm and sunny … windy and grey"
                             unit: kW
                             color: "#d64545"
@@ -2783,6 +2790,7 @@ views:
                               in_header: false
                               legend_value: false
                           - entity: sensor.wpo_fit_status
+                            yaxis_id: main
                             name: "Heat demand, typical day"
                             unit: kW
                             color: "#d64545"
@@ -2796,6 +2804,7 @@ views:
                               in_header: false
                               legend_value: false
                           - entity: sensor.wpo_fit_status
+                            yaxis_id: main
                             name: "Most without alt. sensor"
                             unit: kW
                             color: "#2a78d6"
@@ -2809,6 +2818,7 @@ views:
                               in_header: false
                               legend_value: false
                           - entity: sensor.wpo_fit_status
+                            yaxis_id: main
                             name: "Most with alt. sensor"
                             unit: kW
                             color: "#eb6834"
@@ -2823,6 +2833,7 @@ views:
                               in_header: false
                               legend_value: false
                           - entity: sensor.wpo_fit_status
+                            yaxis_id: main
                             name: "Radiators at max water temperature"
                             unit: kW
                             color: "#8d8c86"
@@ -2833,6 +2844,74 @@ views:
                               const hb = entity.attributes.heat_balance; if (!hb || hb.radiators_kw == null) return [];
                               const t0 = start.getTime();
                               return hb.points.filter(p => p[0] >= -10).map(p => [t0 + (p[0] + 10) * 3600000, hb.radiators_kw]);
+                            show:
+                              in_header: false
+                              legend_value: false
+                          - entity: sensor.wpo_fit_status
+                            yaxis_id: mark
+                            name: "Short on any day"
+                            color: "#2a78d6"
+                            type: area
+                            opacity: 0.16
+                            stroke_width: 0
+                            data_generator: |
+                              const hb = entity.attributes.heat_balance; if (!hb) return [];
+                              const t0 = start.getTime(); const X = (t) => t0 + (t + 10) * 3600000; const c = v => Math.max(-10, Math.min(20, v));
+                              const r = hb.short_below_range; if (!r || r[0] == null) return []; return [[X(-10), 1], [X(c(r[0])), 1]];
+                            show:
+                              in_header: false
+                              legend_value: false
+                          - entity: sensor.wpo_fit_status
+                            yaxis_id: mark
+                            name: "Short depending on the weather"
+                            color: "#2a78d6"
+                            type: area
+                            opacity: 0.07
+                            stroke_width: 0
+                            data_generator: |
+                              const hb = entity.attributes.heat_balance; if (!hb) return [];
+                              const t0 = start.getTime(); const X = (t) => t0 + (t + 10) * 3600000; const c = v => Math.max(-10, Math.min(20, v));
+                              const r = hb.short_below_range; if (!r || r[1] == null) return []; const a = r[0] == null ? -10 : c(r[0]); return [[X(a), 1], [X(c(r[1])), 1]];
+                            show:
+                              in_header: false
+                              legend_value: false
+                          - entity: sensor.wpo_fit_status
+                            yaxis_id: mark
+                            name: "Short on a typical day"
+                            color: "#2a78d6"
+                            stroke_width: 2
+                            stroke_dash: 4
+                            data_generator: |
+                              const hb = entity.attributes.heat_balance; if (!hb) return [];
+                              const t0 = start.getTime(); const X = (t) => t0 + (t + 10) * 3600000; const c = v => Math.max(-10, Math.min(20, v));
+                              if (hb.short_below == null) return []; const x = X(c(hb.short_below)); return [[x, 0], [x, 1]];
+                            show:
+                              in_header: false
+                              legend_value: false
+                          - entity: sensor.wpo_fit_status
+                            yaxis_id: mark
+                            name: "Short with alt. sensor, depending on the weather"
+                            color: "#eb6834"
+                            type: area
+                            opacity: 0.07
+                            stroke_width: 0
+                            data_generator: |
+                              const hb = entity.attributes.heat_balance; if (!hb) return [];
+                              const t0 = start.getTime(); const X = (t) => t0 + (t + 10) * 3600000; const c = v => Math.max(-10, Math.min(20, v));
+                              const r = hb.short_below_alt_range; if (!r || r[1] == null) return []; const a = r[0] == null ? -10 : c(r[0]); return [[X(a), 1], [X(c(r[1])), 1]];
+                            show:
+                              in_header: false
+                              legend_value: false
+                          - entity: sensor.wpo_fit_status
+                            yaxis_id: mark
+                            name: "Short with alt. sensor, typical day"
+                            color: "#eb6834"
+                            stroke_width: 2
+                            stroke_dash: 4
+                            data_generator: |
+                              const hb = entity.attributes.heat_balance; if (!hb) return [];
+                              const t0 = start.getTime(); const X = (t) => t0 + (t + 10) * 3600000; const c = v => Math.max(-10, Math.min(20, v));
+                              if (hb.short_below_alt == null) return []; const x = X(c(hb.short_below_alt)); return [[x, 0], [x, 1]];
                             show:
                               in_header: false
                               legend_value: false
