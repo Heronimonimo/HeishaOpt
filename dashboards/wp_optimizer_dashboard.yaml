@@ -111,19 +111,20 @@ views:
                   format: ddd HH:mm
             yaxis:
               - id: heat
-                min: 0
-                max: "~3"
                 decimals: 0
                 apex_config:
-                  tickAmount: 3
+                  min: 0
+                  max: "EVAL:m => Math.max(4, Math.ceil(m / 2) * 2)"
+                  tickAmount: 2
                   labels:
-                    formatter: "EVAL:v => v.toFixed(0) + ' kW'"
+                    formatter: "EVAL:v => Math.round(v) + ' kW'"
               - id: price
                 opposite: true
                 decimals: 2
                 apex_config:
-                  stepSize: 0.1
-                  forceNiceScale: true
+                  min: "EVAL:m => Math.floor(m * 5) / 5"
+                  max: "EVAL:m => Math.ceil((m + 0.001) * 5) / 5"
+                  tickAmount: 2
                   labels:
                     formatter: "EVAL:v => Math.round(v * 100) + ' ct'"
             series:
