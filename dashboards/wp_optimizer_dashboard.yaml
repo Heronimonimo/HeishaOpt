@@ -56,9 +56,9 @@ views:
               columns: full
             header:
               show: false
-            graph_span: 6h
+            graph_span: 5h
             span:
-              start: hour
+              offset: "+4h"
             now:
               show: true
               label: now
@@ -104,6 +104,40 @@ views:
                   labels:
                     formatter: "EVAL:v => Math.round(v * 100) + ' ct'"
             series:
+              - entity: sensor.wpo_net_heat_power
+                yaxis_id: heat
+                name: Heat (measured)
+                unit: kW
+                type: area
+                curve: stepline
+                color: "#8d8c86"
+                opacity: 0.35
+                stroke_width: 0
+                float_precision: 1
+                group_by:
+                  func: avg
+                  duration: 5min
+                extend_to: now
+                show:
+                  in_header: false
+                  legend_value: false
+              - entity: sensor.nordpool_kwh_nl_eur_3_10_0
+                yaxis_id: price
+                name: Price (measured)
+                color: "#8d8c86"
+                stroke_width: 2
+                float_precision: 2
+                curve: stepline
+                extend_to: now
+                show:
+                  in_header: false
+                  legend_value: false
+                transform: |
+                  const v = parseFloat(x);
+                  if (isNaN(v)) return null;
+                  const n = (e, d) => { const s = hass.states[e]; const v = s ? parseFloat(s.state) : NaN; return isNaN(v) ? d : v; };
+                  if (hass.states['switch.wpo_price_incl'] && hass.states['switch.wpo_price_incl'].state === 'on') return v;
+                  return (v + n('number.wpo_markup', 0) + n('number.wpo_energy_tax', 0)) * (1 + n('number.wpo_vat', 0) / 100);
               - entity: sensor.wpo_plan_heat
                 yaxis_id: heat
                 name: Minimum load (plan)
