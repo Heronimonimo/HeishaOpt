@@ -185,148 +185,161 @@ views:
                 show:
                   in_header: false
                   legend_value: false
-          - type: heading
-            heading: House
-            heading_style: title
-            icon: mdi:home-thermometer-outline
-            badges:
-              - type: entity
-                entity: sensor.average_indoor_temperature
-                icon: mdi:home-thermometer
-                show_state: true
-                show_icon: true
-              - type: entity
-                entity: sensor.wpo_comfort_target
-                icon: mdi:thermometer-chevron-down
-                show_state: true
-                show_icon: true
-          - type: custom:apexcharts-card
+          - type: custom:expander-card
+            title: "House"
+            expanded: true
+            storage-id: wpo_house
+            padding: "0.2em 0.6em"
+            expanded-gap: "0.6em"
+            title-card-clickable: true
+            title-card:
+              type: heading
+              heading: House
+              heading_style: title
+              icon: mdi:home-thermometer-outline
+              badges:
+                - type: entity
+                  entity: sensor.average_indoor_temperature
+                  icon: mdi:home-thermometer
+                  show_state: true
+                  show_icon: true
+                - type: entity
+                  entity: sensor.wpo_comfort_target
+                  icon: mdi:thermometer-chevron-down
+                  show_state: true
+                  show_icon: true
             grid_options:
               columns: full
-            header:
-              show: true
-              title: Room temperature (°C)
-              show_states: false
-            graph_span: 54h
-            span:
-              start: hour
-              offset: "-6h"
-            now:
-              show: true
-              label: now
-            apex_config:
-              responsive:
-                - breakpoint: 700
-                  options:
-                    chart:
-                      height: 280
-              chart:
-                height: 200
-                events:
-                  mounted: EVAL:function(ctx){(function band(ctx){var w=ctx.w,g=w.globals,el=ctx.el;el.querySelectorAll('.wpo-band').forEach(function(o){o.remove();});var idx=function(n){return g.seriesNames.indexOf(n);};var y0=(g.minYArr&&g.minYArr[0]!==undefined)?g.minYArr[0]:g.minY,y1=(g.maxYArr&&g.maxYArr[0]!==undefined)?g.maxYArr[0]:g.maxY;var px=function(x){return (x-g.minX)/(g.maxX-g.minX)*g.gridWidth;};var py=function(y){var v=g.gridHeight-(y-y0)/(y1-y0)*g.gridHeight;return Math.max(0,Math.min(g.gridHeight,v));};var gr=el.querySelector('.apexcharts-inner.apexcharts-graphical')||el.querySelector('.apexcharts-graphical');if(!gr)return;var clip=gr.querySelector('.apexcharts-grid');var fill=function(hn,ln,col,op){var hi=idx(hn),lo=idx(ln);if(hi<0||lo<0)return;var X=g.seriesX[hi]||[],H=g.series[hi]||[],L=g.series[lo]||[];if(X.length<2)return;var dx=X[1]-X[0],top=[],bot=[];for(var i=0;i<X.length;i++){if(H[i]==null||L[i]==null)continue;var a=px(X[i]),b=px(X[i]+dx);top.push(a+','+py(H[i]),b+','+py(H[i]));bot.unshift(b+','+py(L[i]),a+','+py(L[i]));}if(!top.length)return;var ns='http://www.w3.org/2000/svg',p=document.createElementNS(ns,'path');p.setAttribute('d','M'+top.concat(bot).join(' L')+' Z');p.setAttribute('class','wpo-band');p.setAttribute('fill',col);p.setAttribute('fill-opacity',op);p.setAttribute('stroke','none');gr.insertBefore(p,clip?clip.nextSibling:gr.firstChild);};fill('Hard max','Comfort max','#f0a030','0.20');fill('Comfort min','Hard min','#f0a030','0.20');fill('Comfort max','Comfort min','#1baf7a','0.18');})(ctx);(function nowLabel(ctx){var g=ctx.el.querySelector('.apexcharts-xaxis-annotations');if(!g)return;var line=g.querySelector('line');var t=g.querySelector('text.apexcharts-xaxis-annotation-label');if(!line||!t)return;var x=parseFloat(line.getAttribute('x1'));t.removeAttribute('transform');t.setAttribute('x',x+6);t.setAttribute('y',-6);t.setAttribute('text-anchor','start');var r=t.previousElementSibling;if(r&&r.tagName.toLowerCase()==='rect'){var b=t.getBBox();r.removeAttribute('transform');r.setAttribute('x',b.x-3);r.setAttribute('y',b.y-1);r.setAttribute('width',b.width+6);r.setAttribute('height',b.height+2);}})(ctx);}
-                  updated: EVAL:function(ctx){(function band(ctx){var w=ctx.w,g=w.globals,el=ctx.el;el.querySelectorAll('.wpo-band').forEach(function(o){o.remove();});var idx=function(n){return g.seriesNames.indexOf(n);};var y0=(g.minYArr&&g.minYArr[0]!==undefined)?g.minYArr[0]:g.minY,y1=(g.maxYArr&&g.maxYArr[0]!==undefined)?g.maxYArr[0]:g.maxY;var px=function(x){return (x-g.minX)/(g.maxX-g.minX)*g.gridWidth;};var py=function(y){var v=g.gridHeight-(y-y0)/(y1-y0)*g.gridHeight;return Math.max(0,Math.min(g.gridHeight,v));};var gr=el.querySelector('.apexcharts-inner.apexcharts-graphical')||el.querySelector('.apexcharts-graphical');if(!gr)return;var clip=gr.querySelector('.apexcharts-grid');var fill=function(hn,ln,col,op){var hi=idx(hn),lo=idx(ln);if(hi<0||lo<0)return;var X=g.seriesX[hi]||[],H=g.series[hi]||[],L=g.series[lo]||[];if(X.length<2)return;var dx=X[1]-X[0],top=[],bot=[];for(var i=0;i<X.length;i++){if(H[i]==null||L[i]==null)continue;var a=px(X[i]),b=px(X[i]+dx);top.push(a+','+py(H[i]),b+','+py(H[i]));bot.unshift(b+','+py(L[i]),a+','+py(L[i]));}if(!top.length)return;var ns='http://www.w3.org/2000/svg',p=document.createElementNS(ns,'path');p.setAttribute('d','M'+top.concat(bot).join(' L')+' Z');p.setAttribute('class','wpo-band');p.setAttribute('fill',col);p.setAttribute('fill-opacity',op);p.setAttribute('stroke','none');gr.insertBefore(p,clip?clip.nextSibling:gr.firstChild);};fill('Hard max','Comfort max','#f0a030','0.20');fill('Comfort min','Hard min','#f0a030','0.20');fill('Comfort max','Comfort min','#1baf7a','0.18');})(ctx);(function nowLabel(ctx){var g=ctx.el.querySelector('.apexcharts-xaxis-annotations');if(!g)return;var line=g.querySelector('line');var t=g.querySelector('text.apexcharts-xaxis-annotation-label');if(!line||!t)return;var x=parseFloat(line.getAttribute('x1'));t.removeAttribute('transform');t.setAttribute('x',x+6);t.setAttribute('y',-6);t.setAttribute('text-anchor','start');var r=t.previousElementSibling;if(r&&r.tagName.toLowerCase()==='rect'){var b=t.getBBox();r.removeAttribute('transform');r.setAttribute('x',b.x-3);r.setAttribute('y',b.y-1);r.setAttribute('width',b.width+6);r.setAttribute('height',b.height+2);}})(ctx);}
-              legend:
-                show: false
-                position: top
-                horizontalAlign: left
-              stroke:
-                lineCap: round
-              grid:
-                strokeDashArray: 0
-                borderColor: rgba(128,128,128,0.18)
-                padding:
-                  top: 14
-              xaxis:
-                labels:
-                  datetimeFormatter:
-                    hour: HH:mm
-              tooltip:
-                x:
-                  format: ddd HH:mm
-            yaxis:
-              - decimals: 1
-                apex_config:
-                  min: "EVAL:function(m){return Math.floor(m*2)/2;}"
-                  max: "EVAL:function(m){return Math.ceil(m*2)/2;}"
-                  stepSize: 0.5
-            series:
-              - entity: sensor.wpo_plan_heat
-                name: Hard max
-                unit: °C
-                curve: stepline
-                color: "#d64545"
-                stroke_width: 1.5
-                data_generator: |
-                  const pl = entity.attributes.plan || []; const dt = pl.length > 1 ? new Date(pl[1].start) - new Date(pl[0].start) : 900000;  // a state at the step's end
-                  return pl.filter(p => p.hmax != null).map(p => [new Date(p.start).getTime() + dt, p.hmax]);
-                show:
-                  in_header: false
-                  legend_value: false
-                type: line
-              - entity: sensor.wpo_plan_heat
-                name: Hard min
-                unit: °C
-                curve: stepline
-                color: "#d64545"
-                stroke_width: 1.5
-                data_generator: |
-                  const pl = entity.attributes.plan || []; const dt = pl.length > 1 ? new Date(pl[1].start) - new Date(pl[0].start) : 900000;  // a state at the step's end
-                  return pl.filter(p => p.hmin != null).map(p => [new Date(p.start).getTime() + dt, p.hmin]);
-                show:
-                  in_header: false
-                  legend_value: false
-                type: line
-              - entity: sensor.wpo_plan_heat
-                name: Comfort max
-                unit: °C
-                curve: stepline
-                color: "#1baf7a"
-                stroke_width: 0
-                data_generator: |
-                  const pl = entity.attributes.plan || []; const dt = pl.length > 1 ? new Date(pl[1].start) - new Date(pl[0].start) : 900000;  // a state at the step's end
-                  return pl.filter(p => p.tmax != null).map(p => [new Date(p.start).getTime() + dt, p.tmax]);
-                show:
-                  in_header: false
-                  legend_value: false
-                type: line
-              - entity: sensor.wpo_plan_heat
-                name: Comfort min
-                unit: °C
-                curve: stepline
-                color: "#1baf7a"
-                stroke_width: 0
-                data_generator: |
-                  const pl = entity.attributes.plan || []; const dt = pl.length > 1 ? new Date(pl[1].start) - new Date(pl[0].start) : 900000;  // a state at the step's end
-                  return pl.filter(p => p.tmin != null).map(p => [new Date(p.start).getTime() + dt, p.tmin]);
-                show:
-                  in_header: false
-                  legend_value: false
-                type: line
-              - entity: sensor.average_indoor_temperature
-                name: Room (measured)
-                curve: stepline
-                color: "#8d8c86"
-                stroke_width: 2
-                group_by:
-                  func: avg
-                  duration: 15min
-                show:
-                  in_header: false
-                  legend_value: false
-                unit: °C
-                extend_to: now
-              - entity: sensor.wpo_plan_heat
-                name: Room (plan)
-                unit: °C
-                curve: smooth
-                color: "#2a78d6"
-                stroke_width: 2.5
-                data_generator: |
-                  const pl = entity.attributes.plan || []; const dt = pl.length > 1 ? new Date(pl[1].start) - new Date(pl[0].start) : 900000;  // a state at the step's end
-                  return pl.filter(p => p.t_room != null).map(p => [new Date(p.start).getTime() + dt, p.t_room]);
-                show:
-                  in_header: false
-                  legend_value: false
+            cards:
+              - type: vertical-stack
+                cards:
+                  - type: custom:apexcharts-card
+                    grid_options:
+                      columns: full
+                    header:
+                      show: true
+                      title: Room temperature (°C)
+                      show_states: false
+                    graph_span: 54h
+                    span:
+                      start: hour
+                      offset: "-6h"
+                    now:
+                      show: true
+                      label: now
+                    apex_config:
+                      responsive:
+                        - breakpoint: 700
+                          options:
+                            chart:
+                              height: 280
+                      chart:
+                        height: 200
+                        events:
+                          mounted: EVAL:function(ctx){(function band(ctx){var w=ctx.w,g=w.globals,el=ctx.el;el.querySelectorAll('.wpo-band').forEach(function(o){o.remove();});var idx=function(n){return g.seriesNames.indexOf(n);};var y0=(g.minYArr&&g.minYArr[0]!==undefined)?g.minYArr[0]:g.minY,y1=(g.maxYArr&&g.maxYArr[0]!==undefined)?g.maxYArr[0]:g.maxY;var px=function(x){return (x-g.minX)/(g.maxX-g.minX)*g.gridWidth;};var py=function(y){var v=g.gridHeight-(y-y0)/(y1-y0)*g.gridHeight;return Math.max(0,Math.min(g.gridHeight,v));};var gr=el.querySelector('.apexcharts-inner.apexcharts-graphical')||el.querySelector('.apexcharts-graphical');if(!gr)return;var clip=gr.querySelector('.apexcharts-grid');var fill=function(hn,ln,col,op){var hi=idx(hn),lo=idx(ln);if(hi<0||lo<0)return;var X=g.seriesX[hi]||[],H=g.series[hi]||[],L=g.series[lo]||[];if(X.length<2)return;var dx=X[1]-X[0],top=[],bot=[];for(var i=0;i<X.length;i++){if(H[i]==null||L[i]==null)continue;var a=px(X[i]),b=px(X[i]+dx);top.push(a+','+py(H[i]),b+','+py(H[i]));bot.unshift(b+','+py(L[i]),a+','+py(L[i]));}if(!top.length)return;var ns='http://www.w3.org/2000/svg',p=document.createElementNS(ns,'path');p.setAttribute('d','M'+top.concat(bot).join(' L')+' Z');p.setAttribute('class','wpo-band');p.setAttribute('fill',col);p.setAttribute('fill-opacity',op);p.setAttribute('stroke','none');gr.insertBefore(p,clip?clip.nextSibling:gr.firstChild);};fill('Hard max','Comfort max','#f0a030','0.20');fill('Comfort min','Hard min','#f0a030','0.20');fill('Comfort max','Comfort min','#1baf7a','0.18');})(ctx);(function nowLabel(ctx){var g=ctx.el.querySelector('.apexcharts-xaxis-annotations');if(!g)return;var line=g.querySelector('line');var t=g.querySelector('text.apexcharts-xaxis-annotation-label');if(!line||!t)return;var x=parseFloat(line.getAttribute('x1'));t.removeAttribute('transform');t.setAttribute('x',x+6);t.setAttribute('y',-6);t.setAttribute('text-anchor','start');var r=t.previousElementSibling;if(r&&r.tagName.toLowerCase()==='rect'){var b=t.getBBox();r.removeAttribute('transform');r.setAttribute('x',b.x-3);r.setAttribute('y',b.y-1);r.setAttribute('width',b.width+6);r.setAttribute('height',b.height+2);}})(ctx);}
+                          updated: EVAL:function(ctx){(function band(ctx){var w=ctx.w,g=w.globals,el=ctx.el;el.querySelectorAll('.wpo-band').forEach(function(o){o.remove();});var idx=function(n){return g.seriesNames.indexOf(n);};var y0=(g.minYArr&&g.minYArr[0]!==undefined)?g.minYArr[0]:g.minY,y1=(g.maxYArr&&g.maxYArr[0]!==undefined)?g.maxYArr[0]:g.maxY;var px=function(x){return (x-g.minX)/(g.maxX-g.minX)*g.gridWidth;};var py=function(y){var v=g.gridHeight-(y-y0)/(y1-y0)*g.gridHeight;return Math.max(0,Math.min(g.gridHeight,v));};var gr=el.querySelector('.apexcharts-inner.apexcharts-graphical')||el.querySelector('.apexcharts-graphical');if(!gr)return;var clip=gr.querySelector('.apexcharts-grid');var fill=function(hn,ln,col,op){var hi=idx(hn),lo=idx(ln);if(hi<0||lo<0)return;var X=g.seriesX[hi]||[],H=g.series[hi]||[],L=g.series[lo]||[];if(X.length<2)return;var dx=X[1]-X[0],top=[],bot=[];for(var i=0;i<X.length;i++){if(H[i]==null||L[i]==null)continue;var a=px(X[i]),b=px(X[i]+dx);top.push(a+','+py(H[i]),b+','+py(H[i]));bot.unshift(b+','+py(L[i]),a+','+py(L[i]));}if(!top.length)return;var ns='http://www.w3.org/2000/svg',p=document.createElementNS(ns,'path');p.setAttribute('d','M'+top.concat(bot).join(' L')+' Z');p.setAttribute('class','wpo-band');p.setAttribute('fill',col);p.setAttribute('fill-opacity',op);p.setAttribute('stroke','none');gr.insertBefore(p,clip?clip.nextSibling:gr.firstChild);};fill('Hard max','Comfort max','#f0a030','0.20');fill('Comfort min','Hard min','#f0a030','0.20');fill('Comfort max','Comfort min','#1baf7a','0.18');})(ctx);(function nowLabel(ctx){var g=ctx.el.querySelector('.apexcharts-xaxis-annotations');if(!g)return;var line=g.querySelector('line');var t=g.querySelector('text.apexcharts-xaxis-annotation-label');if(!line||!t)return;var x=parseFloat(line.getAttribute('x1'));t.removeAttribute('transform');t.setAttribute('x',x+6);t.setAttribute('y',-6);t.setAttribute('text-anchor','start');var r=t.previousElementSibling;if(r&&r.tagName.toLowerCase()==='rect'){var b=t.getBBox();r.removeAttribute('transform');r.setAttribute('x',b.x-3);r.setAttribute('y',b.y-1);r.setAttribute('width',b.width+6);r.setAttribute('height',b.height+2);}})(ctx);}
+                      legend:
+                        show: false
+                        position: top
+                        horizontalAlign: left
+                      stroke:
+                        lineCap: round
+                      grid:
+                        strokeDashArray: 0
+                        borderColor: rgba(128,128,128,0.18)
+                        padding:
+                          top: 14
+                      xaxis:
+                        labels:
+                          datetimeFormatter:
+                            hour: HH:mm
+                      tooltip:
+                        x:
+                          format: ddd HH:mm
+                    yaxis:
+                      - decimals: 1
+                        apex_config:
+                          min: "EVAL:function(m){return Math.floor(m*2)/2;}"
+                          max: "EVAL:function(m){return Math.ceil(m*2)/2;}"
+                          stepSize: 0.5
+                    series:
+                      - entity: sensor.wpo_plan_heat
+                        name: Hard max
+                        unit: °C
+                        curve: stepline
+                        color: "#d64545"
+                        stroke_width: 1.5
+                        data_generator: |
+                          const pl = entity.attributes.plan || []; const dt = pl.length > 1 ? new Date(pl[1].start) - new Date(pl[0].start) : 900000;  // a state at the step's end
+                          return pl.filter(p => p.hmax != null).map(p => [new Date(p.start).getTime() + dt, p.hmax]);
+                        show:
+                          in_header: false
+                          legend_value: false
+                        type: line
+                      - entity: sensor.wpo_plan_heat
+                        name: Hard min
+                        unit: °C
+                        curve: stepline
+                        color: "#d64545"
+                        stroke_width: 1.5
+                        data_generator: |
+                          const pl = entity.attributes.plan || []; const dt = pl.length > 1 ? new Date(pl[1].start) - new Date(pl[0].start) : 900000;  // a state at the step's end
+                          return pl.filter(p => p.hmin != null).map(p => [new Date(p.start).getTime() + dt, p.hmin]);
+                        show:
+                          in_header: false
+                          legend_value: false
+                        type: line
+                      - entity: sensor.wpo_plan_heat
+                        name: Comfort max
+                        unit: °C
+                        curve: stepline
+                        color: "#1baf7a"
+                        stroke_width: 0
+                        data_generator: |
+                          const pl = entity.attributes.plan || []; const dt = pl.length > 1 ? new Date(pl[1].start) - new Date(pl[0].start) : 900000;  // a state at the step's end
+                          return pl.filter(p => p.tmax != null).map(p => [new Date(p.start).getTime() + dt, p.tmax]);
+                        show:
+                          in_header: false
+                          legend_value: false
+                        type: line
+                      - entity: sensor.wpo_plan_heat
+                        name: Comfort min
+                        unit: °C
+                        curve: stepline
+                        color: "#1baf7a"
+                        stroke_width: 0
+                        data_generator: |
+                          const pl = entity.attributes.plan || []; const dt = pl.length > 1 ? new Date(pl[1].start) - new Date(pl[0].start) : 900000;  // a state at the step's end
+                          return pl.filter(p => p.tmin != null).map(p => [new Date(p.start).getTime() + dt, p.tmin]);
+                        show:
+                          in_header: false
+                          legend_value: false
+                        type: line
+                      - entity: sensor.average_indoor_temperature
+                        name: Room (measured)
+                        curve: stepline
+                        color: "#8d8c86"
+                        stroke_width: 2
+                        group_by:
+                          func: avg
+                          duration: 15min
+                        show:
+                          in_header: false
+                          legend_value: false
+                        unit: °C
+                        extend_to: now
+                      - entity: sensor.wpo_plan_heat
+                        name: Room (plan)
+                        unit: °C
+                        curve: smooth
+                        color: "#2a78d6"
+                        stroke_width: 2.5
+                        data_generator: |
+                          const pl = entity.attributes.plan || []; const dt = pl.length > 1 ? new Date(pl[1].start) - new Date(pl[0].start) : 900000;  // a state at the step's end
+                          return pl.filter(p => p.t_room != null).map(p => [new Date(p.start).getTime() + dt, p.t_room]);
+                        show:
+                          in_header: false
+                          legend_value: false
           - type: custom:expander-card
             title: "Weather"
             expanded: false
