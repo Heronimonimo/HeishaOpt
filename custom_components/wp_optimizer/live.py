@@ -134,7 +134,10 @@ class LiveMixin:
         if bact is not None and bact > BOILER_ACTIVE_MIN and not (bn and bn["on"]):
             all_heat = None                        # the boiler heats unplanned (its own thermostat): heat unknown
         self._track_drop(now, all_heat)
-        self._track_water(now, all_heat, pump, t_o, t_i, dfr or unsafe, _float(hass, src.get(SRC_ROOM)))
+        # into the heating water: without the heat of a room source (pellet stove, airco), which goes into the room
+        room_src = bn["heat_kw"] if bn and bn["on"] and bn.get("room") else 0.0
+        water_heat = None if all_heat is None else all_heat - room_src
+        self._track_water(now, water_heat, pump, t_o, t_i, dfr or unsafe, _float(hass, src.get(SRC_ROOM)))
         self.observer.sample(now, all_heat, t_out_now)
         self.room_filter.sample(now, all_heat, t_out_now)
         elec = self._kw(SRC_ELEC)

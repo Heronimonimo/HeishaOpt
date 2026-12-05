@@ -583,24 +583,24 @@ settings_numbers:
     default: 40
     icon: "mdi:thermometer-water"
   hybrid_gas_price:
-    name: "Hybrid: gas price"
+    name: "Hybrid: fuel price (gas per m³, pellets per kg)"
     min: 0
     max: 10
     step: 0.001
-    unit: "€/m³"
+    unit: "€"
     default: 1.40
     icon: "mdi:fire"
   hybrid_gas_kwh_m3:
-    name: "Hybrid: gas calorific value"
-    min: 5
+    name: "Hybrid: kWh per unit of fuel (gas 9.77 per m³, pellets about 4.8 per kg)"
+    min: 1
     max: 15
     step: 0.01
-    unit: "kWh/m³"
+    unit: "kWh"
     default: 9.77
     icon: "mdi:fire"
     expert: true
   hybrid_boiler_eff:
-    name: "Hybrid: boiler efficiency"
+    name: "Hybrid: efficiency of a fuel source (boiler, pellet stove)"
     min: 50
     max: 110
     step: 1
@@ -608,7 +608,7 @@ settings_numbers:
     default: 90
     icon: "mdi:fire-circle"
   hybrid_boiler_min_kw:
-    name: "Hybrid: boiler minimum output"
+    name: "Hybrid: second source minimum output"
     min: 0
     max: 50
     step: 0.1
@@ -616,7 +616,7 @@ settings_numbers:
     default: 4.0
     icon: "mdi:fire-circle"
   hybrid_boiler_max_kw:
-    name: "Hybrid: boiler maximum output"
+    name: "Hybrid: second source maximum output"
     min: 0
     max: 60
     step: 0.1
@@ -624,13 +624,45 @@ settings_numbers:
     default: 20.0
     icon: "mdi:fire-circle"
   hybrid_boiler_flow_max:
-    name: "Hybrid: highest boiler water temperature"
+    name: "Hybrid: highest water temperature (a source in the water circuit)"
     min: 30
     max: 85
     step: 1
     unit: "°C"
     default: 60
     icon: "mdi:thermometer-high"
+  hybrid_cop_7:
+    name: "Hybrid: COP of an electric source at +7 °C (element 1, airco e.g. 4)"
+    min: 1
+    max: 8
+    step: 0.05
+    unit: ""
+    default: 1.0
+    icon: "mdi:flash"
+  hybrid_cop_m7:
+    name: "Hybrid: COP of an electric source at −7 °C (element 1, airco e.g. 2.5)"
+    min: 1
+    max: 8
+    step: 0.05
+    unit: ""
+    default: 1.0
+    icon: "mdi:flash"
+  hybrid_min_on:
+    name: "Hybrid: second source minimum on time (0: as the heat pump)"
+    min: 0
+    max: 240
+    step: 5
+    unit: "min"
+    default: 0
+    icon: "mdi:timer-play-outline"
+  hybrid_min_off:
+    name: "Hybrid: second source minimum off time (0: as the heat pump)"
+    min: 0
+    max: 240
+    step: 5
+    unit: "min"
+    default: 0
+    icon: "mdi:timer-pause-outline"
   pump_min_flow:
     name: "Pump: minimum flow while running (steer pump duty)"
     min: 5
@@ -1104,11 +1136,11 @@ settings_selects:
     default: "auto"
     icon: "mdi:water-thermometer"
     expert: true
-  control_by:
-    name: "Control by (frequency: steers the compressor to the planned frequency)"
-    options: ["water_temperature", "frequency"]
-    default: "frequency"
-    icon: "mdi:tune-vertical"
+  hybrid_source:
+    name: "Hybrid: the second heat source"
+    options: ["gas_boiler", "electric_element", "pellet_stove", "airco"]
+    default: "gas_boiler"
+    icon: "mdi:fire"
   forecast_source:
     name: "Forecast source (open_meteo: fetched for your home location)"
     options: ["weather", "open_meteo"]
@@ -1150,15 +1182,19 @@ settings_switches:
     default: true
     icon: "mdi:snowflake-melt"
   hybrid:
-    name: "Hybrid: a gas boiler as a second heat source"
+    name: "Hybrid: a second heat source (gas boiler, electric element, pellet stove, airco)"
     default: false
     icon: "mdi:fire"
   hybrid_parallel:
-    name: "Hybrid: heat pump and boiler may run at the same time"
+    name: "Hybrid: heat pump and a water-circuit source may run at the same time (a room source always may)"
     default: false
     icon: "mdi:call-merge"
+  hybrid_available:
+    name: "Hybrid: second source available now (off: the plan leaves it off; for an automation, e.g. home or away)"
+    default: true
+    icon: "mdi:account-check"
   hybrid_modulating:
-    name: "Hybrid: the boiler takes a water temperature (off: on/off only, at its maximum)"
+    name: "Hybrid: the second source takes a level or water temperature (off: on/off only, at its maximum)"
     default: true
     icon: "mdi:tune-vertical"
   control_hp_off:

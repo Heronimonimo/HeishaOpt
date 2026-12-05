@@ -33,6 +33,8 @@ PLAN_EARLY_S = CFG["plan"]["early_after_s"]
 HOLD_FIRST_S = CFG["plan"]["hold_first_after_s"]   # a plan made this long into its first step keeps on/off in it
 STARTED_RUNNING_S = CFG["live"]["started_running_s"]  # a compressor already running at start-up: not our start
 QMIN_FALLBACK_T_OUT = CFG["plan"]["qmin_fallback_t_out"]  # outdoor °C for the minimum output without a plan step
+ROOM_SOURCES = {"pellet_stove", "airco"}      # hybrid: these heat the room directly, not the water ...
+ELEC_SOURCES = {"electric_element", "airco"}  # ... these run on electricity (each step's price ÷ COP)
 
 
 class PlanningMixin:
@@ -161,16 +163,18 @@ class PlanningMixin:
                                              steps[0].irr, steps[0].wind)
 
     def boiler_now(self) -> dict | None:
-        """The boiler request of the current plan step (hybrid): {"on", "heat_kw", "water_temperature", "source"};
-        None without hybrid or a plan."""
+        """The second heat source's request in the current plan step (hybrid; the name is from when it was only a
+        boiler): {"on", "heat_kw", "water_temperature" (a water-circuit source), "source", "kind", "room"}; None
+        without hybrid or a plan."""
         if not self.settings.get("hybrid"):
             return None
         st = self.step_at(_time.time())
         if st is None or "q_boiler" not in st:
             return None
         b = st.get("q_boiler") or 0.0
+        kind = self.settings.get("hybrid_source") or "gas_boiler"
         return {"on": b > 0, "heat_kw": b, "water_temperature": st.get("boiler_flow") if b > 0 else None,
-                "source": st.get("source")}
+                "source": st.get("source"), "kind": kind, "room": kind in ROOM_SOURCES}
 
     def update_mass(self, room: float | None) -> float | None:
         """The building-mass temperature now: the room reading smoothed with the mass time constant
@@ -226,19 +230,30 @@ class PlanningMixin:
                         capacity_learned=self._cap_in_use,
                         ramp=self.build_ramp(step), lowload=bool(s["lowload"]), minload_margin=s["minload_margin"],
                         off_kw=OFF_KW_STOPPED if s["mode"] == "on" and self.hp_stop_active() else OFF_KW,
-                        hybrid=bool(s["hybrid"]), hybrid_parallel=bool(s["hybrid_parallel"]),
+                        hybrid=bool(s["hybrid"]),
+                        # an electric element supplements the heat pump: always alongside it (a room source too)
+                        hybrid_parallel=bool(s["hybrid_parallel"]) or s.get("hybrid_source") == "electric_element",
+                        source_available=bool(s.get("hybrid_available", True)),
                         boiler_modulating=bool(s["hybrid_modulating"]),
                         gas_eur_kwh=float(s["hybrid_gas_price"]) / max(0.1, float(s["hybrid_gas_kwh_m3"])
                                                                         * float(s["hybrid_boiler_eff"]) / 100.0),
                         gas_kwh_m3=float(s["hybrid_gas_kwh_m3"]), boiler_eff=float(s["hybrid_boiler_eff"]) / 100.0,
                         boiler_min_kw=float(s["hybrid_boiler_min_kw"]), boiler_max_kw=float(s["hybrid_boiler_max_kw"]),
-                        boiler_flow_max=float(s["hybrid_boiler_flow_max"]))
+                        boiler_flow_max=float(s["hybrid_boiler_flow_max"]),
+                        source_room=s.get("hybrid_source") in ROOM_SOURCES,
+                        source_elec=s.get("hybrid_source") in ELEC_SOURCES,
+                        src_cop7=float(s.get("hybrid_cop_7") or 1.0), src_copm7=float(s.get("hybrid_cop_m7") or 1.0),
+                        src_min_on_steps=math.ceil(s["hybrid_min_on"] / step) if s.get("hybrid_min_on") else None,
+                        src_min_off_steps=math.ceil(s["hybrid_min_off"] / step) if s.get("hybrid_min_off") else None)
 
     def target_settings(self) -> TargetSettings:
         s = self.settings
         return TargetSettings(start_boost=s["start_boost"], soft_below=s["soft_below"], step_down=s["step_down"],
                               minload_margin=s["minload_margin"], t_low=s["target_low"],
-                              t_high=s["flow_max"], control=s["control_by"])
+                              t_high=s["flow_max"],
+                              # frequency control (the select Control by was removed in 0.28); the water-temperature
+                              # rules remain only for an install without a compressor-frequency source
+                              control="frequency" if self.sources.get(SRC_FREQ) else "water_temperature")
 
     def _min_freq(self) -> float | None:
         if self.settings["soft_freq"] > 0:

@@ -100,24 +100,44 @@ def _boiler_state(c):
     return None if b is None else ("on" if b["on"] else "off")
 
 
+HOW = {
+    "gas_boiler": "'on' → your boiler controller on with 'water_temperature' (OpenTherm: opentherm_gw.set_control_setpoint), "
+                  "'off' → off. An on/off boiler only uses on/off.",
+    "electric_element": "'on' → switch the element on (with a level: 'heat_kw' of its maximum), 'off' → off.",
+    "pellet_stove": "'on' → the stove on at 'heat_kw' (its level or a matching setpoint), 'off' → off. Set its own "
+                    "minimum on/off times (Hybrid: second source minimum on / off time).",
+    "airco": "'on' → the airco to heat at 'heat_kw' (a fan level or a room setpoint that gives it), 'off' → off.",
+}
+
+
 def _boiler_attrs(c) -> dict:
     s = c.settings
     if not s.get("hybrid"):
-        return {"reason": "hybrid off (switch 'Hybrid: a gas boiler as a second heat source')"}
+        return {"reason": "hybrid off (switch 'Hybrid: a second heat source')"}
     b = c.boiler_now() or {}
+    kind = s.get("hybrid_source") or "gas_boiler"
     steps = c.plan.steps if c.plan else []
     now = _time.time()
     cur = next((x for x in steps if x["ts"] <= now < x["ts"] + 900), None)
     nxt = next((x for x in steps if x["ts"] > now and ((x.get("q_boiler") or 0) > 0) != bool(b.get("on"))), None)
-    return {"source": b.get("source"), "heat_kw": b.get("heat_kw"), "water_temperature": b.get("water_temperature"),
-            "modulating": bool(s.get("hybrid_modulating")), "parallel": bool(s.get("hybrid_parallel")),
+    if kind in ("electric_element", "airco"):
+        t = cur.get("t_out") if cur else None
+        cop = None if t is None else max(1.0, float(s.get("hybrid_cop_m7") or 1) + (float(s.get("hybrid_cop_7") or 1)
+                                                                                   - float(s.get("hybrid_cop_m7") or 1)) * (t + 7) / 14)
+        cost = {"cop_now": _r(cop, 2), "eur_kwh_heat_now": _r(cur["price"] / cop, 4) if cur and cop else None}
+    else:
+        cost = {"eur_kwh_heat": _r(float(s["hybrid_gas_price"]) / max(0.1, float(s["hybrid_gas_kwh_m3"])
+                                                                       * float(s["hybrid_boiler_eff"]) / 100), 4)}
+    return {"kind": kind, "in": "room" if b.get("room") else "water", "available": bool(s.get("hybrid_available", True)),
+            "source": b.get("source"),
+            "heat_kw": b.get("heat_kw"), "level": _r(b["heat_kw"] / float(s["hybrid_boiler_max_kw"]), 2)
+            if b.get("heat_kw") and float(s["hybrid_boiler_max_kw"]) > 0 else None,
+            "water_temperature": b.get("water_temperature"),
+            "modulating": bool(s.get("hybrid_modulating")), "parallel": bool(s.get("hybrid_parallel")) or bool(b.get("room")),
             "next_change": _iso(nxt["ts"]) if nxt else None, "mode": s.get("mode"),
-            "gas_price_eur_kwh_heat": _r(float(s["hybrid_gas_price"]) / max(0.1, float(s["hybrid_gas_kwh_m3"])
-                                                                            * float(s["hybrid_boiler_eff"]) / 100), 4),
-            "electricity_price_now": cur.get("price") if cur else None,
-            "how": "wire it yourself: 'on' → your boiler controller on with 'water_temperature' (OpenTherm: "
-                   "opentherm_gw.set_control_setpoint), 'off' → off; unknown (no plan, hybrid off) → hand the boiler "
-                   "back to its own controller. An on/off boiler only uses on/off."}
+            **cost, "electricity_price_now": cur.get("price") if cur else None,
+            "how": "wire it yourself: " + HOW.get(kind, HOW["gas_boiler"]) + " unknown (no plan, hybrid off) → hand it "
+                   "back to its own control."}
 
 
 def _cost_attrs(c) -> dict:
@@ -287,10 +307,10 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
                              "how": "the radiator law on the heating water's temperature over the room: measured (outlet) "
                                     "while the pump runs, carried on by the water model when it stands still"}),
         WpoSensor(c, "cop_now", "COP now (measured)", lambda c: c.cop_now, None, "mdi:speedometer"),
-        WpoSensor(c, "boiler", "Boiler (hybrid)", _boiler_state, None, "mdi:fire", _boiler_attrs, state_class=None),
-        WpoSensor(c, "boiler_water_temperature", "Boiler water temperature request",
+        WpoSensor(c, "boiler", "Second heat source (hybrid)", _boiler_state, None, "mdi:fire", _boiler_attrs, state_class=None),
+        WpoSensor(c, "boiler_water_temperature", "Second source water temperature request",
                   lambda c: (c.boiler_now() or {}).get("water_temperature"), "°C", "mdi:thermometer-water"),
-        WpoSensor(c, "boiler_heat", "Boiler heat (planned)",
+        WpoSensor(c, "boiler_heat", "Second source heat (planned)",
                   lambda c: None if c.boiler_now() is None else _r(c.boiler_now()["heat_kw"], 2), "kW", "mdi:fire"),
         WpoSensor(c, "freq_wanted", "Frequency wanted", lambda c: _r(c.target_info.get("freq_wanted"), 1), "Hz",
                   "mdi:sine-wave"),

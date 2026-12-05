@@ -53,11 +53,19 @@ class Settings:
     lowload: bool = bool(setting_default("lowload"))  # low-load mode: Q_min at minimum frequency (soft-start target)
     minload_margin: float = float(setting_default("minload_margin"))  # kW above Q_min still counted as minimum load (block averages land there)
     off_kw: float = OFF_KW           # kW in an off step: the water pump running, or the unit idle when it is switched off
-    # hybrid: a gas boiler as a second heat source (off: the heat pump alone, as before)
+    # hybrid: a second heat source (off: the heat pump alone, as before). The "boiler" fields hold for every kind:
+    # a gas boiler or an electric element in the water circuit, a pellet stove or an airco in the room
     hybrid: bool = False
-    hybrid_parallel: bool = False    # both may run at the same time (else one at a time)
-    boiler_modulating: bool = True   # the boiler takes a water temperature / output (else on/off at its maximum)
-    gas_eur_kwh: float = 0.0         # € per kWh of heat from the boiler: gas price / (kWh per m³ × efficiency)
+    hybrid_parallel: bool = False    # both may run at the same time (else one at a time; a room source always may)
+    boiler_modulating: bool = True   # the source takes a level / water temperature (else on/off at its maximum)
+    gas_eur_kwh: float = 0.0         # € per kWh of heat from a fuel: fuel price / (kWh per unit × efficiency)
+    source_room: bool = False        # the source heats the room directly (pellet stove, airco), not the water
+    source_elec: bool = False        # the source runs on electricity: each step's price ÷ its COP (src_cop_at)
+    src_cop7: float = 1.0            # COP of an electric source at +7 °C outdoor ...
+    src_copm7: float = 1.0           # ... and at −7 °C (linear in between and beyond; never below 1); element: 1, 1
+    source_available: bool = True    # the source may be used (Hybrid: second source available now; off: the plan leaves it off)
+    src_min_on_steps: int | None = None   # the source's own minimum on / off time in steps (None: the heat pump's)
+    src_min_off_steps: int | None = None
     gas_kwh_m3: float = 9.77         # kWh per m³ (for the m³ in the plan)
     boiler_eff: float = 0.9
     boiler_min_kw: float = 4.0
@@ -98,8 +106,9 @@ class Plan:
     energy_el: float = 0.0
     starts: int = 0
     comfort_kh_below: float = 0.0    # K·h below target
-    gas_cost: float = 0.0            # € of the boiler's gas (included in cost)
-    gas_m3: float = 0.0
+    gas_cost: float = 0.0            # € of the second source (fuel or electricity; included in cost)
+    gas_m3: float = 0.0              # fuel units of the second source (m³ gas, kg pellets)
+    src_el_kwh: float = 0.0          # kWh of electricity of an electric second source (element, airco)
 
 
 def _soft(d: float, w: float) -> float:
@@ -154,12 +163,22 @@ def _actions(p: Params, s: Settings, st: Step) -> list[float]:
 def _boiler_levels(s: Settings) -> list[float]:
     """0 (off) and the boiler's outputs: a modulating boiler BOILER_LEVELS between its minimum and maximum, an
     on/off boiler its maximum."""
-    if not s.hybrid or s.boiler_max_kw <= 0:
+    if not s.hybrid or not s.source_available or s.boiler_max_kw <= 0:
         return [0.0]
     hi, lo = s.boiler_max_kw, min(max(0.0, s.boiler_min_kw), s.boiler_max_kw)
     if not s.boiler_modulating or BOILER_LEVELS <= 1 or hi - lo < 1e-6:
         return [0.0, hi]
     return [0.0] + [lo + (hi - lo) * i / (BOILER_LEVELS - 1) for i in range(BOILER_LEVELS)]
+
+
+def src_cop_at(s: Settings, t_out: float) -> float:
+    """COP of an electric second source at this outdoor temperature: linear through −7 and +7 °C, at least 1."""
+    return max(1.0, s.src_copm7 + (s.src_cop7 - s.src_copm7) * (t_out + 7.0) / 14.0)
+
+
+def src_eur_kwh(s: Settings, st: Step) -> float:
+    """€ per kWh of heat from the second source in this step: electricity (the step's price ÷ COP) or a fuel."""
+    return st.price / src_cop_at(s, st.t_out) if s.source_elec else s.gas_eur_kwh
 
 
 def _is_low(p: Params, s: Settings, st: Step, q: float) -> bool:
@@ -251,7 +270,9 @@ def _optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m
     mon = max(non, R + 1)
     M = noff + mon
     blev = _boiler_levels(s)
-    MB = (noff + non) if len(blev) > 1 else 1          # boiler states (1: no boiler)
+    bnoff = max(1, s.src_min_off_steps) if s.src_min_off_steps else noff   # the source's own timers (else the
+    bnon = max(1, s.src_min_on_steps) if s.src_min_on_steps else non       # heat pump's)
+    MB = (bnoff + bnon) if len(blev) > 1 else 1        # source states (1: no second source)
     A = max(0.0, p.off_drop)
     ND = max(2, int(DROP_LEVELS)) if A > 0 else 1
     DL = [-A * j / (ND - 1) for j in range(ND)] if ND > 1 else [0.0]
@@ -275,14 +296,14 @@ def _optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m
     def btrans(mb: int, turn_on: bool):
         if MB == 1:
             return None if turn_on else 0
-        if mb < noff:
+        if mb < bnoff:
             if turn_on:
-                return noff if mb == noff - 1 else None
-            return min(mb + 1, noff - 1)
-        j = mb - noff
+                return bnoff if mb == bnoff - 1 else None
+            return min(mb + 1, bnoff - 1)
+        j = mb - bnoff
         if not turn_on:
-            return 0 if j + 1 >= non else None
-        return noff + min(j + 1, non - 1)
+            return 0 if j + 1 >= bnon else None
+        return bnoff + min(j + 1, bnon - 1)
 
     def ridx(m2: int) -> int:
         return min(m2 - noff, R) if m2 >= noff else R
@@ -381,6 +402,7 @@ def _optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m
             self.b = room_step(p, 0.0, 1.0, st.t_out, st.wind, st.irr, st.dt_h, st.irr_slow, tm, hr) - g0
             self.c = g0
             self.st = st
+            self.src_eur = src_eur_kwh(s, st) if s.hybrid else 0.0   # € per kWh of second-source heat
             k_off = 1.0 - math.exp(-st.dt_h / OFF_DROP_TAU_H)
             k_on = 1.0 - math.exp(-st.dt_h / OFF_DROP_RECOVER_H)
             self.d_off = lambda d: d + (-A - d) * k_off
@@ -419,12 +441,14 @@ def _optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m
             return c is not None and q <= c + 1e-6
 
     def stage(pr, q: float, r: int, t: float, x: float, d: float, b: float = 0.0):
-        """One step from room t, water excess x, drop d with heat pump heat q (ramp step r) and boiler heat b:
-        (energy cost, comfort, next room, next water excess, next drop, (flow, cop, pel), boiler flow) or None."""
+        """One step from room t, water excess x, drop d with heat pump heat q (ramp step r) and second-source heat b
+        (into the water, or with s.source_room straight into the room): (energy cost, comfort, next room, next water
+        excess, next drop, (flow, cop, pel), source flow) or None."""
         st = pr.st
         hf, ef = factors(r) if q > 0 else (1.0, 1.0)
         qe = q * hf
-        qin = qe + b
+        b_room = b if s.source_room else 0.0
+        qin = qe + (b - b_room)
         rise = outlet_rise(p, qin)                     # the outlet above the water's mean while heating
         if water:
             x2, qroom = wtab(x, qin) if st.dt_h == WT_DT else water_step(p, x, qin, st.dt_h)
@@ -434,7 +458,7 @@ def _optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m
             x2 = water_steady(p, qin)
             qroom = qin
             flow_end = f_cop = t + x2 + rise
-        if qin > 0 and flow_end > (s.boiler_flow_max if b > 0 and q <= 0 else s.flow_max) + 1e-9:
+        if qin > 0 and flow_end > (s.boiler_flow_max if qin - qe > 0 and q <= 0 else s.flow_max) + 1e-9:
             return None
         if q > 0:
             f_cop = max(f_cop, s.flow_min) if not water else f_cop
@@ -444,22 +468,23 @@ def _optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m
             pel = q / c * ef                           # the ramp's electricity fraction of the full heat's
         else:
             c, pel = 0.0, s.off_kw
-        t2 = pr.a * t + pr.b * qroom + pr.c
+        t2 = pr.a * t + pr.b * (qroom + b_room) + pr.c
         d2 = (pr.d_off if q <= 0 and b <= 0 else pr.d_on)(d) if ND > 1 else 0.0
-        cost = st.price * pel * st.dt_h + s.gas_eur_kwh * b * st.dt_h
-        com = _comfort(s, st, t2 + d2, qin)
+        cost = st.price * pel * st.dt_h + pr.src_eur * b * st.dt_h
+        com = _comfort(s, st, t2 + d2, qin + b_room)
         flow_out = max(flow_end, s.flow_min) if q > 0 else None
-        bflow = max(s.flow_min, flow_end) if b > 0 else None
+        bflow = max(s.flow_min, flow_end) if b > 0 and not s.source_room else None
         return cost, com, t2, (t + x2) - t2, d2, (flow_out, c, pel), bflow, qe
 
-    def best_q(pr, r: int, t: float, x: float, d: float, Vn: list, base2: int, tol: float):
-        """The best continuous heat for staying / turning on into state base2: (value, q, stage) or None."""
+    def best_q(pr, r: int, t: float, x: float, d: float, Vn: list, base2: int, tol: float, b: float = 0.0):
+        """The best continuous heat for staying / turning on into state base2 (with second-source heat b alongside):
+        (value, q, stage) or None."""
         qa, qb = pr.qlo, pr.qhi
         if qb <= 0:
             return None
 
         def val(q):
-            sp = stage(pr, q, r, t, x, d)
+            sp = stage(pr, q, r, t, x, d, b)
             if sp is None:
                 return INF, None
             return sp[0] + sp[1] + vat(Vn, base2, sp[4], sp[3], sp[2]), sp
@@ -519,12 +544,15 @@ def _optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m
                 continue
             r = ridx(m2)
             if b > 0:
-                if not s.hybrid_parallel:
+                # both at once: a room source always may, a water source with Hybrid: ... may run at the same time.
+                # The heat pump gets its best heat alongside the source's (until 0.28 it was fixed at its maximum,
+                # which a water source's extra heat made infeasible: the warmer water cut the heat pump's capacity
+                # below it, so "both" never came out)
+                if not (s.source_room or s.hybrid_parallel):
                     continue
-                key = ("par", m2, mb2, b, r)
+                key = ("both", m2, mb2, b, r)
                 if key not in cache:
-                    sp = stage(pr, pr.qhi, r, t, x, d, b)
-                    cache[key] = None if sp is None else (sp[0] + sp[1] + vat(Vn, m2 * MB + mb2, sp[4], sp[3], sp[2]), pr.qhi, sp)
+                    cache[key] = best_q(pr, r, t, x, d, Vn, m2 * MB + mb2, tol, b)
             else:
                 key = ("on", m2, mb2, r)
                 if key not in cache:
@@ -562,7 +590,7 @@ def _optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m
     d_start = min(0.0, d0) if ND > 1 else 0.0
     t = t0 - d_start
     x = x0 if (water and x0 is not None) else (water_steady(p, qmin_at(p, steps[0].t_out)) if on0 else 2.0)
-    m, mb, tm, d = (noff + mon - 1) if on0 else (noff - 1), (0 if MB == 1 else ((noff + non - 1) if b_on0 else (noff - 1))), m0, d_start
+    m, mb, tm, d = (noff + mon - 1) if on0 else (noff - 1), (0 if MB == 1 else ((bnoff + bnon - 1) if b_on0 else (bnoff - 1))), m0, d_start
     rows_out = []
     for k, st in enumerate(steps):
         pr = Pre(st, tm)
@@ -583,8 +611,10 @@ def _optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m
     plan = Plan(ok=True, message="ok")
     for st, q, b, m2, start, t2, qe, f, c, pel, bflow, tm2, d2, x2 in rows_out:
         el = st.price * pel * st.dt_h
-        gas = s.gas_eur_kwh * b * st.dt_h
-        m3 = b * st.dt_h / (s.gas_kwh_m3 * s.boiler_eff) if b > 0 and s.gas_kwh_m3 > 0 and s.boiler_eff > 0 else 0.0
+        gas = src_eur_kwh(s, st) * b * st.dt_h if s.hybrid else 0.0     # the second source's cost (fuel or electricity)
+        m3 = (b * st.dt_h / (s.gas_kwh_m3 * s.boiler_eff) if b > 0 and not s.source_elec and s.gas_kwh_m3 > 0
+              and s.boiler_eff > 0 else 0.0)                               # fuel units (m³, kg)
+        src_el = b * st.dt_h / src_cop_at(s, st.t_out) if b > 0 and s.source_elec else 0.0   # kWh electricity
         r = ridx(m2)
         row = {
             "ts": st.ts, "t_room": round(t2 + d2, 2), "drop": round(d2, 3), "tmin": st.tmin, "target": st.target, "tmax": st.tmax,
@@ -602,12 +632,13 @@ def _optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m
         }
         if s.hybrid:
             row.update({"q_boiler": round(b, 2), "boiler_flow": None if bflow is None else round(bflow, 1),
-                        "gas_m3": round(m3, 4), "gas_cost": round(gas, 4),
+                        "gas_m3": round(m3, 4), "gas_cost": round(gas, 4), "source_el_kwh": round(src_el, 4),
                         "source": "both" if q > 0 and b > 0 else "heat pump" if q > 0 else "boiler" if b > 0 else "off"})
         plan.steps.append(row)
         plan.cost += el + gas
         plan.gas_cost += gas
         plan.gas_m3 += m3
+        plan.src_el_kwh += src_el
         plan.energy_heat += (qe + b) * st.dt_h
         plan.energy_el += pel * st.dt_h
         plan.starts += 1 if start else 0

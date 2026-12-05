@@ -1,55 +1,65 @@
-# Hybrid: a gas boiler as a second heat source (test version)
+# Hybrid: a second heat source (test version)
 
-> **Test version.** This is new in 0.26 and has not been tested on a real hybrid installation yet: the developer
-> has no boiler. Try it in `shadow` mode first, wire the outputs yourself, and please report what you see in
-> [issue #1](https://github.com/Heronimonimo/HeishaOpt/issues/1).
+> **Test version.** New in 0.26 (a gas boiler), generalised in 0.28. It has not been tested on a real hybrid
+> installation yet: the developer has none. Try it in `shadow` mode first, wire the outputs yourself, and please
+> report what you see in [issue #1](https://github.com/Heronimonimo/HeishaOpt/issues/1).
 
-With *Hybrid: a gas boiler as a second heat source* switched on, the plan chooses per quarter hour, over the whole
-48-hour horizon, between:
+With *Hybrid: a second heat source* switched on, the plan chooses per quarter hour, over the whole 48-hour horizon,
+between the heat pump, the second source, both, or neither (letting the building's stored heat carry the room). It
+weighs each step's electricity price and the heat pump's COP against the second source's cost per kWh of heat. It
+does not simply take the cheapest source at each moment: heating earlier, or letting the room drift, is part of the
+same optimisation. Only sources Home Assistant can switch (and, if they modulate, set) are supported.
 
-- the heat pump;
-- the boiler;
-- both (only with *Hybrid: heat pump and boiler may run at the same time*);
-- neither, letting the building's stored heat carry the room.
+| *Hybrid: the second heat source* | Heats | Cost per kWh of heat | Alongside the heat pump |
+|---|---|---|---|
+| `gas_boiler` | the heating water | fuel price ÷ (kWh per unit × efficiency) | only with *... may run at the same time* |
+| `electric_element` | the heating water | the step's electricity price ÷ COP (1) | always: it supplements the heat pump |
+| `pellet_stove` | the room directly | fuel price ÷ (kWh per unit × efficiency) | always |
+| `airco` (air-to-air heat pump) | the room directly | the step's electricity price ÷ its COP | always |
 
-It weighs the electricity price per step and the heat pump's COP against the gas price and the boiler's
-efficiency. It does not simply take the cheapest source at each moment: heating earlier, or letting the room
-drift, is part of the same optimisation.
+A **room source** puts its heat straight into the room: no water temperature, and the radiators' limit does not
+apply. A **water-circuit source** heats the heating water like the heat pump: the radiators must carry its heat, so
+when the radiators are the limit (the water temperature at its maximum), it cannot add heat there. An **electric
+element** costs at least as much per kWh as the heat pump (COP 1 against its COP), so the plan uses it only when the
+heat pump cannot keep up (at its maximum output) and the room would otherwise fall below the comfort band.
 
 ## Settings
 
 | Setting | Meaning | Default |
 |---|---|---|
-| *Hybrid: a gas boiler as a second heat source* | the hybrid part on or off; off is the heat pump alone, as before | off |
-| *Hybrid: heat pump and boiler may run at the same time* | off: one at a time | off |
-| *Hybrid: the boiler takes a water temperature* | off: an on/off boiler, which gives its maximum output when on | on |
-| *Hybrid: gas price* | €/m³, all-in | 1.40 |
-| *Hybrid: boiler efficiency* | % of the gas's calorific value that ends up as heat | 90 |
-| *Hybrid: boiler minimum output* | kW (a modulating boiler is planned at 4 levels from minimum to maximum) | 4 |
-| *Hybrid: boiler maximum output* | kW | 20 |
-| *Hybrid: highest boiler water temperature* | °C | 60 |
-| *Hybrid: gas calorific value* (expert) | kWh/m³ (Dutch gas: 9.77 upper value) | 9.77 |
+| *Hybrid: a second heat source* | the hybrid part on or off; off is the heat pump alone, as before | off |
+| *Hybrid: the second heat source* | `gas_boiler`, `electric_element`, `pellet_stove` or `airco` | `gas_boiler` |
+| *Hybrid: second source available now* | off: the plan leaves the source off (for an automation: e.g. a stove only when someone is home). It holds for now; the plan is made every 15 minutes, so a change applies at once and the plan assumes it stays so | on |
+| *Hybrid: heat pump and a water-circuit source may run at the same time* | for a boiler: off is one at a time (an element and a room source always may) | off |
+| *Hybrid: the second source takes a level or water temperature* | off: on/off only, at its maximum output | on |
+| *Hybrid: fuel price* | € per m³ of gas or per kg of pellets, all-in | 1.40 |
+| *Hybrid: kWh per unit of fuel* (expert) | gas 9.77 per m³ (Dutch upper value), pellets about 4.8 per kg | 9.77 |
+| *Hybrid: efficiency of a fuel source* | % of the fuel's energy that ends up as heat | 90 |
+| *Hybrid: COP of an electric source at +7 °C* / *at −7 °C* | linear in between and beyond, never below 1. Element: 1 and 1; an airco e.g. 4 and 2.5 (from its datasheet) | 1 / 1 |
+| *Hybrid: second source minimum / maximum output* | kW (a modulating source is planned at 4 levels from minimum to maximum) | 4 / 20 |
+| *Hybrid: second source minimum on / off time* | its own, e.g. 60 min for a pellet stove; 0: the heat pump's | 0 / 0 |
+| *Hybrid: highest water temperature* | °C, a water-circuit source | 60 |
 
-From these, the cost of boiler heat is: gas price / (calorific value × efficiency), in € per kWh of heat. For
-example, €2.00/m³ at 95 % is €0.215/kWh.
+For example, gas at €2.00/m³ and 95 % is €0.215 per kWh of heat; pellets at €0.40/kg, 4.8 kWh/kg and 88 % €0.095.
 
 **Rules the plan follows:**
-- The boiler has the same minimum on and off times as the heat pump (*Min on time*, *Min off time*).
-- In parallel mode, the boiler adds to the heat pump only when the heat pump is at its highest planned output.
-- The water temperature asked of the boiler is what the radiators need for the planned heat: the emitter model,
-  the same one the heat pump's water target uses. It is limited by *Highest boiler water temperature*. In parallel
-  mode it is the water temperature for the heat of both together.
+- The second source keeps its own minimum on and off times (else the heat pump's *Min on time*, *Min off time*).
+- Alongside the second source the heat pump gets its own best output (until 0.28 it was fixed at its maximum there,
+  which in practice made "both" impossible for a boiler: the warmer water cut the heat pump's capacity below it).
+- The water temperature asked of a water-circuit source is what the radiators need for the planned heat (the
+  emitter model, as for the heat pump), at most *Highest water temperature*; running together, for the heat of both.
 
-## Outputs: wire them to your own boiler controller
+## Outputs: wire them to your own controller
 
 | Entity | State |
 |---|---|
-| `sensor.wpo_boiler` | `on` / `off` for the current plan step. `unknown` without a valid plan or with hybrid off. Attributes: `water_temperature`, `heat_kw`, `source` (heat pump / boiler / both / off), `next_change`, `mode`, the gas price per kWh of heat |
-| `sensor.wpo_boiler_water_temperature` | °C to ask while on (empty when off) |
-| `sensor.wpo_boiler_heat` | kW planned for the boiler now (0 when off) |
+| `sensor.wpo_boiler` (*Second heat source*) | `on` / `off` for the current plan step. `unknown` without a valid plan or with hybrid off. Attributes: `kind`, `in` (water / room), `available`, `heat_kw`, `level` (share of the maximum output), `water_temperature` (a water-circuit source), `source` (heat pump / boiler / both / off; "boiler" means the second source), `next_change`, `mode`, its cost per kWh of heat (`eur_kwh_heat`, or for an electric source `cop_now` and `eur_kwh_heat_now`), `how` |
+| `sensor.wpo_boiler_water_temperature` | °C to ask while on (a water-circuit source; empty when off) |
+| `sensor.wpo_boiler_heat` | kW planned for the second source now (0 when off) |
 
-`sensor.wpo_plan_cost` also shows the plan's gas use and gas cost per day (`gas_m3`, `gas_cost`,
-`electricity_cost`).
+`sensor.wpo_plan_cost` also shows the second source's use and cost per day (`gas_m3`: m³ or kg of fuel, `gas_cost`:
+its cost, fuel or electricity; `electricity_cost`: the heat pump's). The entity ids keep their *boiler* / *gas* names
+from 0.26, so existing automations keep working. Plan steps also carry `source_el_kwh` (an electric source).
 
 **On the example dashboard** these appear only with *Hybrid* switched on: a chart *Heat by source* (heat pump and
 boiler, planned), the boiler's recommendation now (labelled as such in `shadow` mode) with its water temperature,
@@ -131,7 +141,46 @@ actions:
       - action: esphome.opentherm_controller_release_hybrid_space_heat      # back to the controller's PID
 ```
 
-**An on/off boiler** (a relay or a thermostat input): switch *Hybrid: the boiler takes a water temperature* off,
+**An airco or a pellet stove** (a `climate` entity; adapt the entity and how your device takes a level):
+
+```yaml
+alias: Airco from HeishaOpt
+mode: restart
+triggers:
+  - trigger: state
+    entity_id: [sensor.wpo_boiler, sensor.wpo_boiler_heat, select.wpo_mode]
+actions:
+  - choose:
+      - conditions: "{{ is_state('select.wpo_mode', 'on') and is_state('sensor.wpo_boiler', 'on') }}"
+        sequence:
+          - action: climate.set_hvac_mode
+            target: {entity_id: climate.living_room_airco}
+            data: {hvac_mode: heat}
+          - action: climate.set_fan_mode                    # a level from the planned share of its maximum
+            target: {entity_id: climate.living_room_airco}
+            data:
+              fan_mode: "{{ 'high' if state_attr('sensor.wpo_boiler', 'level') | float(0) > 0.66 else
+                            'medium' if state_attr('sensor.wpo_boiler', 'level') | float(0) > 0.33 else 'low' }}"
+      - conditions: "{{ is_state('select.wpo_mode', 'on') and is_state('sensor.wpo_boiler', 'off') }}"
+        sequence:
+          - action: climate.set_hvac_mode
+            target: {entity_id: climate.living_room_airco}
+            data: {hvac_mode: "off"}
+```
+
+And for *second source available now*, e.g. a stove only when someone is home:
+
+```yaml
+alias: Stove available when home
+triggers:
+  - trigger: state
+    entity_id: zone.home
+actions:
+  - action: "switch.turn_{{ 'on' if states('zone.home') | int(0) > 0 else 'off' }}"
+    target: {entity_id: switch.wpo_hybrid_available}
+```
+
+**An on/off boiler** (a relay or a thermostat input): switch *Hybrid: the second source takes a level or water temperature* off,
 set the maximum output to what the boiler gives, and use only `sensor.wpo_boiler` on/off.
 
 ## Tell it when the boiler really runs: the source *Boiler active*

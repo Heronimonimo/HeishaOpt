@@ -90,7 +90,7 @@ PERIODS = ["night", "day"]
 REMOVED_ENTITIES = (("number", "alt_above_kw"), ("sensor", "next_defrost"), ("sensor", "defrost_model"), ("sensor", "defrost_rate"),
                     ("number", "frost_cop_loss"), ("number", "start_penalty"),
                     ("number", "levels"),
-                    ("select", "cop_source"))
+                    ("select", "cop_source"), ("select", "control_by"))
 OLD_COMFORT = ("day_min", "night_min", "max_temp", "comfort_cost", "margin")
 
 

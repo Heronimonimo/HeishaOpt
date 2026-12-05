@@ -8,6 +8,8 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Added
 
+- **Hybrid: a second heat source, generalised.** Besides the gas boiler: an electric element in the water circuit (each step's electricity price, COP 1; always alongside the heat pump, so it covers what the heat pump cannot), a pellet stove (fuel per kg) or an airco (electricity ÷ its COP at +7 / −7 °C) in the room (heat straight into the room, no water temperature, always alongside the heat pump). New settings: *Hybrid: the second heat source*, *COP of an electric source at +7 °C / −7 °C*, the source's own *minimum on / off time*, and *Hybrid: second source available now* (a switch for an automation, e.g. a stove only when someone is home: off, the plan leaves it off). The settings' names are generic now; the entity ids stay. `sensor.wpo_boiler` shows `kind`, `in`, `available`, `level` and the cost per kWh of heat. Only sources Home Assistant can control.
+
 - **Load balancing: *Power limit now*** (`number.wpo_power_limit`, W; 0 = none). A live cap on the heat pump's electricity, for an automation to set from the house's load: the current step's heat is capped at limit × COP (trimmed by the measured power), so frequency control lowers the frequency and water control the flow; it keeps running down to the minimum load's electricity (learned at the minimum frequency, about 500-580 W here) and only below that goes off (overriding *Min on time*), restarting as soon as the limit allows the minimum load and *Min off time* has passed; no margin (set the limit lower for one). Status in `sensor.wpo_water_target` (`power_limit`). Dashboard: in *Settings → What it may steer*. In the electricity graph the limit is a red dashed line: its history, and the limit now as a horizontal line to the end of the plan.
 
 - Dashboard, *What it learned*: a graph of the warmest room temperature the heat pump can hold as a 24 h average per outdoor temperature (−10…15 °C), as a band from a windy grey day to a calm sunny day with the typical day in the middle, against the comfort target. Fit status `heat_balance` has a new `max_room` list for it.
@@ -16,6 +18,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Changed
 
+- ***Control by* removed:** always frequency control. When HeishaMon drops out, the frequency and the water temperatures go together, so water-temperature control was no fallback; only an install without a compressor-frequency source still sends the planned water temperature. The entity `select.wpo_control_by` is removed at start-up.
 - **Fit window 40 heating days (was 60)** for new installs: retested walk-forward on four periods with the current house model and complete data, the room forecast 24 h ahead came out 9 % better on average and better in every period; a higher heating-day threshold (6–12 h) did not help once days without data no longer fill the window. Existing installs keep their *Fit window* setting (set it to 40 to follow).
 - **The fit uses only days with complete data.** A heating day counts (for the fit window and the house fit) only when every hour has the room, outdoor temperature and heat, and wind, sun and flow where those sources have data. Before, days with heating but missing room data took places in the window and contributed nothing: with the room statistics missing for half a year, a 60-day window at the start of this season held 6 days of data and fitted a heat loss of 1.25 kW/K. Today's unfinished day no longer counts either.
 
@@ -44,6 +47,8 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 ## [0.26.2] - 2026-12-04
 
 ### Fixed
+
+- **Hybrid in parallel mode never ran both:** with a boiler alongside, the heat pump was planned at its maximum output, which the warmer water made infeasible, so no step ever had both. The heat pump now gets its best output alongside the source.
 
 - **0.26.1 did not load:** its `manifest.json` was empty (a release-script error), so Home Assistant skipped the integration. Update to 0.26.2 and restart.
 

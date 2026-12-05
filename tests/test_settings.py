@@ -993,6 +993,49 @@ next(n for n in _nums if n["key"] == "fit_days")["default"] = 40
 # 0.28: the day/night transition ends at the day start and begins at the night start (no longer centred)
 next(n for n in _nums if n["key"] == "night_transition_min")["name"] = \
     "Day/night transition (warm by the day start, cooling from the night start)"
+# 0.28: the hybrid's second heat source generalised (gas boiler, electric element, pellet stove, airco)
+for _k, _n, _lo, _u in (("hybrid_gas_price", "Hybrid: fuel price (gas per m³, pellets per kg)", None, "€"),
+                        ("hybrid_gas_kwh_m3", "Hybrid: kWh per unit of fuel (gas 9.77 per m³, pellets about 4.8 per kg)", 1, "kWh"),
+                        ("hybrid_boiler_eff", "Hybrid: efficiency of a fuel source (boiler, pellet stove)", None, None),
+                        ("hybrid_boiler_min_kw", "Hybrid: second source minimum output", None, None),
+                        ("hybrid_boiler_max_kw", "Hybrid: second source maximum output", None, None),
+                        ("hybrid_boiler_flow_max", "Hybrid: highest water temperature (a source in the water circuit)", None, None)):
+    _e = next(n for n in _nums if n["key"] == _k)
+    _e["name"] = _n
+    if _lo is not None:
+        _e["min"] = _lo
+    if _u is not None:
+        _e["unit"] = _u
+for _k, _n, _lo, _hi, _st, _u, _d, _ic in (
+        ("hybrid_cop_7", "Hybrid: COP of an electric source at +7 °C (element 1, airco e.g. 4)", 1, 8, 0.05, "", 1.0, "mdi:flash"),
+        ("hybrid_cop_m7", "Hybrid: COP of an electric source at −7 °C (element 1, airco e.g. 2.5)", 1, 8, 0.05, "", 1.0, "mdi:flash"),
+        ("hybrid_min_on", "Hybrid: second source minimum on time (0: as the heat pump)", 0, 240, 5, "min", 0, "mdi:timer-play-outline"),
+        ("hybrid_min_off", "Hybrid: second source minimum off time (0: as the heat pump)", 0, 240, 5, "min", 0,
+         "mdi:timer-pause-outline")):
+    _insert_before(_nums, "pump_min_flow", _num(_k, _n, _lo, _hi, _st, _u, _d, _ic))
+SNAPSHOT["const.SWITCHES"]["hybrid"] = ("Hybrid: a second heat source (gas boiler, electric element, pellet stove, airco)", False, "mdi:fire")
+SNAPSHOT["const.SWITCHES"]["hybrid_parallel"] = (
+    "Hybrid: heat pump and a water-circuit source may run at the same time (a room source always may)", False, "mdi:call-merge")
+SNAPSHOT["const.SWITCHES"]["hybrid_modulating"] = (
+    "Hybrid: the second source takes a level or water temperature (off: on/off only, at its maximum)", True, "mdi:tune-vertical")
+_sel = list(SNAPSHOT["const.SELECTS"].items())
+_sel.insert(next(i for i, (k, _) in enumerate(_sel) if k == "forecast_source"),
+            ("hybrid_source", ("Hybrid: the second heat source", ["gas_boiler", "electric_element", "pellet_stove", "airco"],
+                               "gas_boiler", "mdi:fire")))
+SNAPSHOT["const.SELECTS"] = dict(_sel)
+SNAPSHOT["optimizer.Settings()"].update(source_room=False, source_elec=False, src_cop7=1.0, src_copm7=1.0,
+                                        src_min_on_steps=None, src_min_off_steps=None)
+
+# 0.28: Control by removed (always frequency; the water rules only without a frequency source); the second source's
+# availability now
+SNAPSHOT["const.SELECTS"].pop("control_by", None)
+_sw = list(SNAPSHOT["const.SWITCHES"].items())
+_sw.insert(next(i for i, (k, _) in enumerate(_sw) if k == "hybrid_modulating"),
+           ("hybrid_available", ("Hybrid: second source available now (off: the plan leaves it off; for an automation, e.g. "
+                                 "home or away)", True, "mdi:account-check")))
+SNAPSHOT["const.SWITCHES"] = dict(_sw)
+SNAPSHOT["optimizer.Settings()"]["source_available"] = True
+
 # 0.28: load balancing, a live cap on the heat pump's electricity
 _insert_before(_nums, "fallback_target", _num("power_limit", "Power limit now (0: none)", 0, 20000, 50, "W", 0,
                                               "mdi:transmission-tower"))
