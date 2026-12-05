@@ -23,7 +23,8 @@ fit:
   # different house, and fitting it in made the thermal mass come out twice as large. Tested
   # walk-forward over the past year: 1-8 h all about equal, stricter (only cold days left) worse.
   heat_day_min_h: 1              # a day counts for the house fit from this many hours of heating ...
-  heat_hour_kw: 0.3              # kW: ... an hour with at least this much heat
+  heat_hour_kw: 0.3              # kW: ... an hour with at least this much heat ...
+  complete_day_hours: 24         # ... and every fit input (room, outdoor, heat; wind, sun, flow where set) in this many hours
   heating_kw: 0.3                # kW: less heat in an hour (5-min slot for the start-up profile) is not heating: left out of the
                                  # COP, emitter and start-up fits and of the observed heat output
   dhw_max_kw: 0.05               # kW: an hour with more hot-water heat than this is left out of every fit (also capacity)
@@ -852,7 +853,7 @@ settings_numbers:
     max: 365
     step: 1
     unit: "d"
-    default: 60
+    default: 40
     icon: "mdi:calendar-range"
     expert: true
   fit_max_rmse:

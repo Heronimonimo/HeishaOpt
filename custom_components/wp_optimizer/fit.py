@@ -126,17 +126,37 @@ EMITTER_MIN_HOURS = _FIT["emitter_min_hours"]
 EMITTER_MIN_DT = _FIT["emitter_min_dt_k"]  # K: flow − room above this for an emitter-fit hour
 
 
+COMPLETE_KEYS = ("room", "out", "q", "wind", "irr", "flow")   # a fit input; counted where its source has any data
+COMPLETE_DAY_H = _FIT["complete_day_hours"]                    # hours of a day that must have every input
+
+
+def complete_days(rows: list[dict]) -> set[int]:
+    """Days (UTC, as ts // 86400) with every fit input in at least COMPLETE_DAY_H hours: room, outdoor and heat, and
+    wind, sun and flow where those sources have any data in the rows (an input the user has not set stays out of
+    it). The fit and its window count only these: before 0.28 a day with heating but without room data (here 175
+    days, a room sensor without statistics from Nov 2025 to May 2026) took a place in the window and gave
+    nothing, so at the start of a season a 60-day window held 6 days of data (heat loss fitted at 1.25 kW/K)."""
+    keys = [k for k in COMPLETE_KEYS if any(_ok(r.get(k)) for r in rows)]
+    n: dict[int, int] = {}
+    for r in rows:
+        if all(_ok(r.get(k)) for k in keys):
+            d = int(r["ts"]) // 86400
+            n[d] = n.get(d, 0) + 1
+    return {d for d, h in n.items() if h >= COMPLETE_DAY_H}
+
+
 def heating_days(rows: list[dict]) -> set[int]:
-    """Days (UTC, as ts // 86400) with at least HEAT_DAY_MIN_H hours of heating. The house fit only uses
-    these: a summer or autumn without heating (windows open, strong sun, no heat input) is a different
-    house, and fitting it in made the thermal mass come out twice as large. Tested walk-forward over
+    """Days (UTC, as ts // 86400) with at least HEAT_DAY_MIN_H hours of heating and complete data (complete_days).
+    The house fit only uses these: a summer or autumn without heating (windows open, strong sun, no heat input) is
+    a different house, and fitting it in made the thermal mass come out twice as large. Tested walk-forward over
     the past year: 1-8 h all about equal, stricter (only cold days left) worse."""
     n: dict[int, int] = {}
     for r in rows:
         if _ok(r.get("q")) and r["q"] >= HEAT_HOUR_KW:
             d = int(r["ts"]) // 86400
             n[d] = n.get(d, 0) + 1
-    return {d for d, h in n.items() if h >= HEAT_DAY_MIN_H}
+    full = complete_days(rows)
+    return {d for d, h in n.items() if h >= HEAT_DAY_MIN_H and d in full}
 
 
 def last_heating_days(rows: list[dict], n: int | None) -> list[dict]:

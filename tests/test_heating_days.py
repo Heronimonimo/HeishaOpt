@@ -60,3 +60,23 @@ wd = {int(r["ts"]) // 86400 for r in win}
 assert len(wd) == 10 and min(wd) == 70 and all(d in hd for d in wd), sorted(wd)
 assert F.last_heating_days(rows, None) is rows and len(F.last_heating_days(rows, 500)) == 40 * 24   # all heating days
 print("Q_min consistency ok")
+
+# 0.28: only days with complete data count (and fill the window): a day with heating but a missing room hour, or
+# without room data at all, is skipped; an input nobody provides (no rows with it) does not count
+gap = [dict(r) for r in rows]
+for r in gap:
+    d = int(r["ts"]) // 86400
+    if d in (50, 51, 52):                                   # three heating days without room data (a sensor gap)
+        r["room"] = None
+    if d == 60 and r["ts"] % 86400 == 7 * 3600:             # one missing room hour
+        r["room"] = None
+    if d == 61 and r["ts"] % 86400 == 3 * 3600:             # one missing wind hour (wind is provided on other days)
+        r["wind"] = None
+hd_gap = F.heating_days(gap)
+assert hd_gap == hd - {50, 51, 52, 60, 61}, sorted(hd - hd_gap)
+assert F.complete_days([{**r, "irr": None} for r in gap]) >= hd_gap   # sun nowhere: not required
+w10 = {int(r["ts"]) // 86400 for r in F.last_heating_days(gap, 30)}
+assert len(w10) == 30 and not w10 & {50, 51, 52, 60, 61} and min(w10) == 45, sorted(w10)   # reaches back past the gap
+part = [r for r in gap if not (int(r["ts"]) // 86400 == 79 and r["ts"] % 86400 >= 12 * 3600)]   # today: half a day so far
+assert 79 not in F.heating_days(part)
+print("complete-day tests ok")
