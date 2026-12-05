@@ -29,3 +29,84 @@ def dp_internal_kpa(lpm: float) -> float:
     """The heat pump's own pressure drop (service manual) at a flow."""
     dp, q0, n = DP_INT
     return dp * (max(0.0, lpm) / q0) ** n
+
+
+# ------------------------------------------------------------------------------------------ the flow sensor's zero
+# HeishaMon's flow sensor (a vortex sensor; ±0.3–0.5 l/min by spec) can read a creeping zero offset: on the developer's
+# unit it read 0.13 l/min with the pump off for years, then crept to 1.56 l/min over three months (Dec 2023 – Mar
+# 2024, reset on 13 March) and again from July 2026 (0.85–0.95 l/min in December), flow and heat reading 5–8 % high.
+# A vortex sensor cannot sense below ~2 l/min, so a reading with the pump off is an electrical zero shift, which
+# shifts the whole range: corrected flow = (measured − (zero − ZERO_OK)) × gain, the zero measured at every pump stop.
+ZERO_OK = 0.13           # l/min: the sensor's healthy reading with the pump off
+SETTLE_S = 60.0          # s after the pump stops before its zero counts
+STALE_S = 7 * 86400.0    # s: no zero measurement for this long → stale (the last one is held)
+ALERT_LPM = 0.4          # l/min of offset: worth checking the sensor's connector / the filter
+
+
+class FlowZero:
+    """Tracks the flow sensor's zero from the moments the pump is off (compressor off too) and corrects the flow.
+    Each pump stop of at least SETTLE_S gives one zero (the median of its settled samples); between stops the offset
+    is interpolated linearly in time (it creeps), after the last one it is held."""
+
+    def __init__(self, gain: float = 1.0):
+        self.gain = gain
+        self.events: list[tuple[float, float]] = []    # (time, zero reading l/min)
+        self._stop_ts: float | None = None
+        self._samples: list[float] = []
+
+    def sample(self, ts: float, flow: float | None, pump_rpm: float | None, compressor_hz: float | None) -> None:
+        """Feed a live reading. Pump off (0 rpm) and compressor off: a zero sample once settled."""
+        off = pump_rpm is not None and pump_rpm < 1 and (compressor_hz or 0) < 1
+        if off and flow is not None:
+            if self._stop_ts is None:
+                self._stop_ts = ts
+            if ts - self._stop_ts >= SETTLE_S:
+                self._samples.append(flow)
+            return
+        self._close(ts)
+
+    def _close(self, ts: float) -> None:
+        if len(self._samples) >= 3:
+            v = sorted(self._samples)
+            self.add_event(self._stop_ts + SETTLE_S, v[len(v) // 2])
+        self._stop_ts, self._samples = None, []
+
+    def add_event(self, ts: float, zero: float) -> None:
+        self.events.append((ts, zero))
+        self.events.sort()
+
+    def offset(self, ts: float) -> float:
+        """The zero offset (l/min above the healthy zero) at a time: interpolated between pump stops, held after."""
+        if not self.events:
+            return 0.0
+        ev = self.events
+        if ts <= ev[0][0]:
+            z = ev[0][1]
+        elif ts >= ev[-1][0]:
+            z = ev[-1][1]
+        else:
+            import bisect
+            i = bisect.bisect_right([e[0] for e in ev], ts)
+            (t0, z0), (t1, z1) = ev[i - 1], ev[i]
+            z = z0 + (z1 - z0) * (ts - t0) / max(1e-9, t1 - t0)
+        return max(0.0, z - ZERO_OK)
+
+    def corrected(self, ts: float, flow: float | None) -> float | None:
+        if flow is None:
+            return None
+        return max(0.0, (flow - self.offset(ts)) * self.gain)
+
+    def stale(self, now: float) -> bool:
+        return not self.events or now - self.events[-1][0] > STALE_S
+
+    def info(self, now: float) -> dict:
+        off = self.offset(now)
+        return {"zero_offset_lpm": round(off, 3), "last_zero": self.events[-1][0] if self.events else None,
+                "stale": self.stale(now), "check_sensor": off > ALERT_LPM, "gain": self.gain}
+
+
+def zeros_from_hours(rows: list[dict]) -> list[tuple[float, float]]:
+    """Zero events from history: hours (or 5-minute periods) with the pump fully off (max rpm 0) and the compressor
+    off; rows need ts, lpm, rpm_max, hz_max. One event per period, its median flow."""
+    return [(r["ts"], r["lpm"]) for r in rows
+            if r.get("lpm") is not None and r.get("rpm_max") is not None and r["rpm_max"] < 1 and (r.get("hz_max") or 0) < 1]

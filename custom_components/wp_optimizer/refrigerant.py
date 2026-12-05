@@ -280,12 +280,16 @@ W = {"p": 0.015, "q": 0.25, "o": 0.3, "tc": 0.6, "te": 1.2, "liq": 0.6, "hex": 0
 DIS_AFTER_MIN = 60.0   # the discharge temperature counts only after this long running (the shell warms up for an hour)
 
 
-def residuals(p: dict, row: dict, aux_kw: float) -> list[float]:
+def residuals(p: dict, row: dict, aux_kw: float, kf: float = 1.0) -> list[float]:
     """Weighted residuals of one steady period: row has f (Hz), pel (kW, the S0 meter), q (kW), flow (outlet °C),
     inlet (°C), out (°C, the air at the unit), lpm, and optionally rh, fan, php (kPa gauge), pipe, eva, ipipe, hex,
-    dis, ipm, run (minutes running). aux_kw: what the S0 meter sees besides the outdoor unit (the pump)."""
-    pt = heating(p, row["f"], row["inlet"], row["lpm"], row["out"], row.get("rh"), row.get("fan"))
-    r = [(pt.power_kw + aux_kw - row["pel"]) / W["p"], (pt.heat_kw - row["q"]) / W["q"], (pt.outlet - row["flow"]) / W["o"]]
+    dis, ipm, run (minutes running). aux_kw: what the S0 meter sees besides the outdoor unit (the pump). kf: the flow
+    sensor's calibration in that period (true flow = measured × kf; HeishaMon's heat is the measured flow × ΔT, so it
+    reads the true heat ÷ kf). On the developer's unit the measured heat per Hz stepped −9 % in mid-2024 with the
+    refrigerant side (pressures, temperatures, electricity) unchanged: a measurement drift, fitted per period."""
+    pt = heating(p, row["f"], row["inlet"], row["lpm"] * kf, row["out"], row.get("rh"), row.get("fan"))
+    r = [(pt.power_kw + aux_kw - row["pel"]) / W["p"], (pt.heat_kw / kf - row["q"]) / W["q"],
+         (pt.outlet - row["flow"]) / W["o"]]
     opt = (("php", lambda v: (tsat(pt.p_dis) - tsat(v / 1000.0 + G)) / W["tc"]),
            ("pipe", lambda v: (pt.t_evap + p["offe"] - v) / W["te"]),
            ("ipipe", lambda v: (pt.t_liquid + p["offl"] - v) / W["liq"]),
