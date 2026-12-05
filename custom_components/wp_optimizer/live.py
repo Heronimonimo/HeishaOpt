@@ -208,11 +208,13 @@ class LiveMixin:
         hz1 = self.fest.x if running and self.fest.x is not None else freq
         hz_rate = self.fest.rate if running else None
         step = self.current_step()
-        # load balancing: the cap's trim learns from the measured power while it holds the step down and the heat
-        # pump runs steadily (after its own start ramp, no defrost or hot water)
+        # load balancing: the model's correction (measured ÷ expected electricity) and the minimum load's electricity
+        # are learned while the heat pump runs steadily (after its own start ramp, no defrost or hot water)
         steady_now = running and since is not None and since >= CLOCK_SETTLE_MIN and not unsafe and not self.dhw_now
-        self.plimit.sample(now, self.elec_now, float(self.settings.get("power_limit") or 0.0),
-                           (step or {}).get("power_cap") is not None, steady_now)
+        hh = m.house_heat                             # the model's correction: measured ÷ expected for the heat now
+        exp_now = self.pel_model(step)(hh) if step is not None and hh is not None and hh > 0.3 else None
+        self.plimit.sample(now, self.elec_now, exp_now,      # not while the frequency moves: the heat lags behind
+                           steady_now and (hz_rate is None or abs(hz_rate) < 1.0))
         mf_pl = self._min_freq()                      # the minimum load's electricity, learned at the minimum frequency
         self.plimit.learn_pmin(now, self.elec_now, steady_now and freq is not None and mf_pl is not None
                                and freq <= mf_pl + 1.0)
@@ -414,13 +416,13 @@ class LiveMixin:
                 "outdoor_temp_yours": self.heater_outdoor_user}
 
     def _power_limit_info(self, step: dict | None) -> dict | None:
-        """Load balancing now (powerlimit.py): the limit, the electricity measured, the heat cap and its trim."""
+        """Load balancing now (powerlimit.py): the limit, the electricity measured, the heat cap, the model's correction."""
         lim = float(self.settings.get("power_limit") or 0.0)
         if lim <= 0:
             return None
         cap = (step or {}).get("power_cap")
         return {"limit_w": lim, "elec_w": None if self.elec_now is None else round(self.elec_now * 1000),
-                "capped": cap is not None, "heat_cap_kw": cap, "off": self.plimit.off, "trim": round(self.plimit.k, 3),
+                "capped": cap is not None, "heat_cap_kw": cap, "off": self.plimit.off, "model_correction": round(self.plimit.k, 3),
                 "min_load_w": None if self.plimit.pmin_kw is None else round(self.plimit.pmin_kw * 1000)}
 
     @callback

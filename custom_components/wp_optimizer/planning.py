@@ -17,7 +17,7 @@ from .const import PERIODS, SRC_FREQ, SRC_HEAT, SRC_HUMIDITY, SRC_IRR, SRC_OUTDO
 from .hp_tables_data import TABLES
 from .inputs import build_steps, fill_irr_slow, parse_prices
 from .model import flow_for, mass_step, qmin_at, smooth_irr
-from .optimizer import OFF_KW, OFF_KW_STOPPED, Settings, optimise, saving_per_k_day
+from .optimizer import OFF_KW, OFF_KW_STOPPED, Settings, _heat, optimise, saving_per_k_day
 from .target import TargetSettings, planned_target
 from .util import _float, _running
 
@@ -304,11 +304,31 @@ class PlanningMixin:
         if st is None or limit <= 0 or self.dhw_now:
             self.plimit.off = False if limit <= 0 else self.plimit.off
             return st
-        out = self.plimit.apply(st, limit, self.cop_now, self._qmin_now(st))
+        out = self.plimit.apply(st, limit, self._qmin_now(st), self.pel_model(st))
         if out is not st and out.get("q_set") and st.get("flow") is not None and st.get("t_room") is not None:
             f = max(float(self.settings["flow_min"]), flow_for(self.params(), out["q_set"], st["t_room"]))
             out = {**out, "flow": round(min(st["flow"], f), 1)}
         return out
+
+    def pel_model(self, st: dict | None):
+        """The plan's own model of the electricity for heat q in this step (optimizer._heat: heat ÷ COP at the water
+        temperature that heat needs, the outdoor air, the low-output gain): a function q → kW, None where the radiators
+        cannot take that heat. For the power limit. The model's settings are cached for a minute."""
+        now = _time.time()
+        cache = getattr(self, "_pel_cache", None)
+        if cache is None or now - cache[0] > 60:
+            cache = self._pel_cache = (now, self.params(), self.opt_settings())
+        _, p, s = cache
+        st = st or {}
+        room, t_out = st.get("t_room"), st.get("t_out")
+        if room is None or t_out is None:
+            return lambda q: None
+        rh, irr, wind = st.get("rh"), st.get("irr"), st.get("wind")
+
+        def pel(q: float):
+            r = _heat(p, s, q, room, t_out, rh, irr, wind)
+            return None if r is None else r[2]
+        return pel
 
     def _guard_on_off(self, st: dict | None, now: float) -> dict | None:
         """Min on and min off time as hard limits on the heat pump itself, whatever the plan says: a compressor that
