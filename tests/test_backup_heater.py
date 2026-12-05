@@ -107,3 +107,17 @@ async def _coord2():
     print("backup heater start helpers ok")
 
 asyncio.run(_coord2())
+
+
+# an unavailable heater capacity (HeishaMon's installer group off) does not degrade health
+async def _health():
+    saved = dict(T.src)
+    T.src.update(heater_capacity="sensor.heater_cap")
+    hass, c = T.setup(T.fc)
+    hass.states.set("sensor.heater_cap", "unavailable")
+    c.check_availability()
+    assert "heater_capacity" not in c._unavailable, c._unavailable
+    T.src.clear(); T.src.update(saved)
+    print("heater capacity health ok")
+
+asyncio.run(_health())

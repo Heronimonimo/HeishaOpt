@@ -45,6 +45,10 @@ from .power import EnergyRate
 from .testmode import TestModeMixin
 from .util import _float, _is_unknown
 
+
+# sources that only refine something with a fallback: their unavailability is not a health problem. The heater
+# capacity (HeishaMon TOP147) is in HeishaMon's installer group, off by default: then the model code gives it
+INFO_SOURCES = {"heater_capacity"}
 _LOGGER = logging.getLogger(__name__)
 # tunable values: settings.yaml (sections fit, live, timing); the parts' own in their modules
 _TIME = CFG["timing"]
@@ -189,6 +193,8 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
     def check_availability(self) -> None:
         now = _time.time()
         for key, eid in self.sources.items():
+            if key in INFO_SOURCES:                    # informational only (a fallback exists): never degrades health
+                continue
             st = self.hass.states.get(eid) if eid else None
             bad = _is_unknown(st)
             if bad:
