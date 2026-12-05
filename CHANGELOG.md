@@ -25,6 +25,8 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Fixed
 
+- **The early ramp before a quarter hour skipped the guards:** in the last minutes before a step the controller steers toward the next step, which it read straight from the plan, so the power limit (and *Min on / off time*) did not hold there (live test: under an 800 W limit 46 Hz was wanted ahead of 12:30). The next step now goes through the same guards.
+
 - **One-time setting conversions read the restore data again.** Home Assistant (2024 and later; 2026.11 here) no longer has the restore data's `last_states`; reading it failed silently, so the day/night start-time conversion of this release (and the v0.24 comfort conversion) did nothing. They now use `async_get_stored_state()`, with the old dict as a fallback.
 
 ## [0.27.0] - 2026-12-04

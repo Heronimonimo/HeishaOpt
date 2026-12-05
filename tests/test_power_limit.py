@@ -74,3 +74,33 @@ async def _coord():
     print("power limit in the coordinator ok")
 
 asyncio.run(_coord())
+
+
+# the early ramp (the next step, just before a quarter hour) goes through the power limit too (5 Dec 12:28: the
+# next step was read raw, so 46 Hz was wanted under an 800 W limit)
+async def _early():
+    hass, c = T.setup(T.fc)
+    c._started = _t.time() - 3600
+    await c.async_replan()
+    c.settings["control_by"] = "frequency"
+    now = _t.time()
+    cur, nxt = c.step_at(now), None
+    for st in c.plan.steps:
+        if st["ts"] > cur["ts"]:
+            nxt = st; break
+    cur.update(q_set=3.0, mode="normal", cop=4.0); nxt.update(q_set=6.0, mode="normal", cop=4.0)
+    c._was_running, c._start_ts, c._stop_ts, c.dhw_now, c.cop_now = True, now - 3600, None, False, None
+    c._step_end = lambda st: now + 5                              # 5 s before the boundary: the early ramp is on
+    c.step_at = (lambda f: (lambda t: nxt if t > now + 10 else f(t)))(c.step_at)
+    hass.states.set("sensor.freq", 22)
+    c.set_setting("power_limit", 1000.0)                          # 1 kW × COP 4: 4 kW, also for the next step
+    c.update_target()
+    FC = importlib.import_module("wpo.freqctl")
+    hz_cap = FC.hz_for(4.0, nxt.get("t_out"), c.params(), c.hz_corr.value)
+    hz_raw = FC.hz_for(6.0, nxt.get("t_out"), c.params(), c.hz_corr.value)
+    want = c.target_info["freq_wanted"]
+    assert "early" in (c.target_reason or "") or want is not None, c.target_reason
+    assert abs(want - round(hz_cap, 1)) < 0.11 and want < hz_raw - 3, (want, hz_cap, hz_raw, c.target_reason)
+    print(f"early ramp within the power limit ok ({want} Hz wanted; uncapped it would be {hz_raw:.1f})")
+
+asyncio.run(_early())

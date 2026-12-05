@@ -219,7 +219,10 @@ class LiveMixin:
         hz_want = hz_for(q_step, t_step, p, self.hz_corr.value) if q_step > 0 and t_step is not None else None
         early = None
         if ts.control == "frequency" and running and q_step > 0 and hz1 is not None:
-            nxt = self.step_at(now + EARLY_MAX_S)
+            # the next step through the same guards as the current one (min on / off time, the power limit): until
+            # 0.28 the early ramp read it raw, so in the last minutes before a quarter hour the power limit was
+            # bypassed (5 Dec 12:28: 800 W limit, 3.8 kW capped, then 6.4 kW / 46 Hz wanted ahead of 12:30)
+            nxt = self._guard_power(self._guard_on_off(self.step_at(now + EARLY_MAX_S), now))
             if nxt is not None and step is not None and nxt.get("ts") != step.get("ts") and (nxt.get("q_set") or 0) > 0:
                 mf = self._min_freq()
                 low_next = nxt.get("mode") == "low" or (nxt.get("mode") is None and nxt["q_set"] <= self._qmin_now(nxt) + ts.minload_margin)
