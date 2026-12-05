@@ -25,7 +25,7 @@ import logging
 from homeassistant.util import dt as dt_util
 
 from .config import CFG
-from .const import SRC_DHW_INSTALLED, SRC_ELEC, SRC_HP_SWITCH, SRC_PUMP, SRC_PUMP_DUTY, SRC_PUMP_SPEED
+from .const import SRC_DHW_INSTALLED, SRC_ELEC, SRC_HP_SWITCH, SRC_INLET, SRC_PUMP, SRC_PUMP_DUTY, SRC_PUMP_SPEED
 from .hp_tables_data import TABLES
 from .model import table_cop
 from .pumpctl import CAL_MARGIN_S, DUTY_BAND, Calibration, PumpCurve, best_duty, delta_t
@@ -35,6 +35,8 @@ _LOGGER = logging.getLogger(__name__.rpartition(".")[0] + ".coordinator")
 PLAN_LOOK_S = 300.0       # the plan is looked at every 5 minutes ahead to see that it stays off
 HP_ON_LEAD_S = CFG["control"]["hp_on_lead_s"]   # a stopped heat pump is switched on this long before heating
 HP_NO_PLAN_GRACE_S = CFG["control"]["hp_no_plan_grace_s"]   # ... and for a missing plan only after this long without one
+LOOP_DT_Q = [0.5 * k for k in range(1, 25)]     # kW: the heat of the ΔT table (model.Params.loop_dt), 0.5 … 12
+WATER_PUMP_MIN = CFG["house"]["water_pump_min_lpm"]   # l/min: a pump flow this high or more counts as running
 
 
 class PumpMixin:
@@ -247,13 +249,39 @@ class PumpMixin:
         """The expected return temperature over a heating step (see plan_pump)."""
         return self.plan_pump(step)[1]
 
-    def _pump_wk(self, step: dict) -> float | None:
+    def loop_dt_table(self) -> list | None:
+        """The heat pump's ΔT per heat for the plan and the fits (model.Params.loop_dt): [[q kW, ΔT K], ...] at the
+        pump flow it runs at for that heat: the duty the pump steering chooses (the compressor's W per K at the
+        plan's first heating step), else the user's duty on the calibrated curve, else the pump flow last measured
+        while heating, else the ΔT the steering aims for (Pump: ΔT to aim for). None without an inlet reading: the
+        water's mean is then unknown and the outlet stays the water node."""
+        if not self.sources.get(SRC_INLET):
+            return None
+        c = self.pump_curve
+        steer = c is not None and bool(self.settings.get("control_pump"))
+        st0 = next((st for st in (self.plan.steps if getattr(self, "plan", None) else [])
+                    if (st.get("q_set") or 0) > 0 and st.get("flow") is not None), None)
+        mf, dt_k = float(self.settings["pump_min_flow"]), float(self.settings["pump_dt_k"])
+        out = []
+        for q in LOOP_DT_Q:
+            if steer:
+                wk = self._pump_wk({**st0, "q_set": q}, self.params_set()) if st0 else None
+                lpm = c.flow(best_duty(c, q, wk, mf, dt_k)[0])
+            elif c is not None and self.pump_base is not None:
+                lpm = c.flow(self.pump_base)
+            else:
+                lpm = getattr(self, "_lpm_heating", None)
+            dt = delta_t(q, lpm) if lpm and lpm >= WATER_PUMP_MIN else dt_k
+            out.append([q, round(dt, 3)])
+        return out
+
+    def _pump_wk(self, step: dict, p=None) -> float | None:
         """Compressor W per K warmer water for the step (COP table), None without a table."""
         tab = TABLES.get(self.table_key) if getattr(self, "table_key", None) else None
         q, flow, t_out = step.get("q_set"), step.get("flow"), step.get("t_out")
         if tab is None or not q or flow is None or t_out is None:
             return None
-        p = self.params()
+        p = p or self.params()
         a = table_cop(p, tab, t_out, step.get("rh"), flow - 0.5, q, step.get("irr"), step.get("wind"))
         b = table_cop(p, tab, t_out, step.get("rh"), flow + 0.5, q, step.get("irr"), step.get("wind"))
         if not a or not b:

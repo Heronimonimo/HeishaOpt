@@ -21,7 +21,7 @@ from .control import ControlSettings, Controller, Now, Want
 from .defrost import OFFSET_MIN_H, net_heat_kw
 from .freqctl import EARLY_MAX_S, MOVE_KINDS, ONSET_VAR, HzCorrection, early_lead_s, hz_for
 from .history import source_kind
-from .model import drop_step, heat_at, local_air, water_step
+from .model import drop_step, heat_at, local_air, water_reading, water_step
 from .power import EnergyRate
 from .target import DEEP_KINDS, HOLD_KINDS, MIN_AIM_HZ, STEADY_KINDS, Decision, Live, TargetSettings, decide, ramp_ended
 from .util import RUNNING_HZ, _float, _is_unknown, _running
@@ -134,7 +134,7 @@ class LiveMixin:
         if bact is not None and bact > BOILER_ACTIVE_MIN and not (bn and bn["on"]):
             all_heat = None                        # the boiler heats unplanned (its own thermostat): heat unknown
         self._track_drop(now, all_heat)
-        self._track_water(now, all_heat, pump, t_o, dfr or unsafe, _float(hass, src.get(SRC_ROOM)))
+        self._track_water(now, all_heat, pump, t_o, t_i, dfr or unsafe, _float(hass, src.get(SRC_ROOM)))
         self.observer.sample(now, all_heat, t_out_now)
         self.room_filter.sample(now, all_heat, t_out_now)
         elec = self._kw(SRC_ELEC)
@@ -387,19 +387,22 @@ class LiveMixin:
             self.drop = drop_step(self.drop, off, self.params(), (now - self._drop_ts) / 3600)
         self._drop_ts = now
 
-    def _track_water(self, now: float, heat: float | None, pump: float | None, outlet: float | None, unsafe: bool,
-                     room: float | None) -> None:
-        """The heating water's excess over the room (model.water_step) for the plan's start: measured (outlet −
-        room) while the pump moves water through the house (not defrosting, not heating the tank), else carried on
-        by the model from the last measurement with the heat in (0 while the pump stands still or the tank heats)."""
+    def _track_water(self, now: float, heat: float | None, pump: float | None, outlet: float | None,
+                     inlet: float | None, unsafe: bool, room: float | None) -> None:
+        """The heating water's excess over the room (model.water_step) for the plan's start: measured (the water's
+        mean, model.water_reading, − room) while the pump moves water through the house (not defrosting, not
+        heating the tank), else carried on by the model from the last measurement with the heat in (0 while the
+        pump stands still or the tank heats). Also the pump flow while heating (pumping.loop_dt_table)."""
         p = self.params()
+        measured = (pump is not None and pump >= WATER_PUMP_MIN and outlet is not None and room is not None
+                    and not unsafe and not self.dhw_now)
+        if measured and heat is not None and heat >= DROP_OFF_KW:
+            self._lpm_heating = pump
         if p.water_mass <= 0:
             self.water_x, self._water_ts = None, now
             return
-        measured = (pump is not None and pump >= WATER_PUMP_MIN and outlet is not None and room is not None
-                    and not unsafe and not self.dhw_now)
         if measured:
-            self.water_x = max(0.0, outlet - room)
+            self.water_x = max(0.0, water_reading(p, outlet, inlet, heat) - room)
         elif self.water_x is not None and self._water_ts is not None:
             q_in = 0.0 if (self.dhw_now or heat is None or heat < 0) else heat
             self.water_x = water_step(p, self.water_x, q_in, max(0.0, now - self._water_ts) / 3600)[0]

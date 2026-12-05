@@ -16,8 +16,8 @@ import math
 
 from . import hp_tables
 from .config import CFG, setting_default
-from .model import (Params, cop, local_hour, flow_for, hz_at, mass_step, qmax, qmin_at, room_step, sun_kw, table_cop,
-                    water_steady, water_step, OFF_DROP_TAU_H, OFF_DROP_RECOVER_H)
+from .model import (Params, cop, local_hour, flow_for, hz_at, mass_step, outlet_rise, qmax, qmin_at, room_step, sun_kw,
+                    table_cop, water_steady, water_step, OFF_DROP_TAU_H, OFF_DROP_RECOVER_H)
 
 _P = CFG["plan"]
 GRID_STEP = _P["grid_step"]          # K
@@ -425,14 +425,15 @@ def _optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m
         hf, ef = factors(r) if q > 0 else (1.0, 1.0)
         qe = q * hf
         qin = qe + b
+        rise = outlet_rise(p, qin)                     # the outlet above the water's mean while heating
         if water:
             x2, qroom = wtab(x, qin) if st.dt_h == WT_DT else water_step(p, x, qin, st.dt_h)
-            flow_end = t + x2
-            f_cop = t + 0.5 * (x + x2)
+            flow_end = t + x2 + rise
+            f_cop = t + 0.5 * (x + x2) + rise
         else:
             x2 = water_steady(p, qin)
             qroom = qin
-            flow_end = f_cop = t + x2
+            flow_end = f_cop = t + x2 + rise
         if qin > 0 and flow_end > (s.boiler_flow_max if b > 0 and q <= 0 else s.flow_max) + 1e-9:
             return None
         if q > 0:

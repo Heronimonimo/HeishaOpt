@@ -107,6 +107,7 @@ class PlanningMixin:
             return
         self.resolve_table()
         self._set_capacity(steps)
+        self._loop_dt = self.loop_dt_table() or []      # the heat pump's ΔT per heat at the pump flow it will run at
         p, s = self.params(), self.opt_settings()
         st0 = steps[0]
         # smoothed irradiance: carried from replan to replan (after a restart it starts at the

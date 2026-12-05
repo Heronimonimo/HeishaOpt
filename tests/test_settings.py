@@ -986,6 +986,9 @@ for _k, _lab in (("c1", "24 h cos"), ("s1", "24 h sin"), ("c2", "12 h cos"), ("s
     _insert_before(_nums, "p_water_mass", _num("p_gain_" + _k, f"Model internal gains, daily profile ({_lab})", -3, 3, 0.001,
                                                "kW", 0.0, "mdi:home-clock"))
 
+# 0.28: the heating water as the loop's mean: the heat pump's ΔT per heat (not a setting; made with each plan)
+SNAPSHOT["model.Params()"]["loop_dt"] = None
+
 diffs = [d for k in SNAPSHOT for d in same(SNAPSHOT[k], now[k], k)]
 assert not diffs, "\n".join(diffs)
 

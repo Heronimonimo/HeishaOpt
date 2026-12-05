@@ -118,6 +118,8 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self.drop = 0.0                             # the drop of the room reading after the heat stops (model.drop_step)
         self.water_x: float | None = None           # the heating water's excess over the room (model.water_step)
         self._water_ts: float | None = None
+        self._lpm_heating: float | None = None      # pump flow last measured while heating (pumping.loop_dt_table)
+        self._loop_dt: list | None = None           # the heat pump's ΔT per heat (model.Params.loop_dt; [] none)
         self._drop_ts: float | None = None
         self._off_since: float | None = None
         self.alt_decider = AltDecider()             # steering it: needed for the wanted frequency (capacity.alt_need)

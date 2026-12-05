@@ -25,6 +25,7 @@ The fits themselves are in fit.py; this module holds the parameters and the mode
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
+import bisect
 import functools
 import math
 import time
@@ -73,6 +74,11 @@ class Params:
     alt_offset: float = _D["alt_offset"]          # K: the reading with the alternative sensor on − station
     alt_sun: float = _D["alt_sun"]
     alt_wind: float = _D["alt_wind"]
+    # not a setting: the heat pump's ΔT (outlet − inlet, K) at heat q (kW) for the pump flow it runs at, as
+    # [[q, ΔT], ...] rising in q (pumping.loop_dt_table). Set: the water node is the loop's mean temperature and the
+    # outlet reads ΔT/2 above it while the heat pump heats (falls to about the loop's mean when it stops); None:
+    # the outlet is the water node (before 0.28)
+    loop_dt: list | None = None
 
     def as_dict(self) -> dict:
         return asdict(self)
@@ -203,11 +209,39 @@ def table_cop(p: Params, table: dict, t_out: float, rh: float | None, flow: floa
     return c * part_load(p, q, q_ref)
 
 
+def outlet_rise(p: Params, q: float) -> float:
+    """K the outlet reads above the heating water's mean while the heat pump gives q kW: half its ΔT at the pump
+    flow (Params.loop_dt; 0 without it, or without heat). Measured 72 h to 5 Dec: the outlet fell 2.1 K in the
+    minute after a stop (ΔT 3.2 K); after it the water followed the loop-mean model within 0.5 K at 0.16 kWh/K,
+    the outlet model was 1.6-1.7 K warm for 5 minutes."""
+    if q <= 0 or not p.loop_dt:
+        return 0.0
+    t = p.loop_dt
+    if q <= t[0][0]:
+        return 0.5 * t[0][1] * q / t[0][0] if t[0][0] > 0 else 0.5 * t[0][1]
+    if q >= t[-1][0]:
+        return 0.5 * t[-1][1] * q / t[-1][0]          # beyond the table: the last flow
+    i = bisect.bisect_left(t, q, key=lambda r: r[0])   # t[i-1][0] < q <= t[i][0]
+    (q0, d0), (q1, d1) = t[i - 1], t[i]
+    return 0.5 * (d0 + (d1 - d0) * (q - q0) / (q1 - q0))
+
+
+def water_reading(p: Params, outlet: float, inlet: float | None, q: float | None = None) -> float:
+    """The heating water's mean temperature (the water node) from the readings: with Params.loop_dt the mean of
+    outlet and inlet (the outlet less half the ΔT at heat q without an inlet reading), else the outlet."""
+    if not p.loop_dt:
+        return outlet
+    if inlet is not None and math.isfinite(inlet):
+        return 0.5 * (outlet + inlet)
+    return outlet - outlet_rise(p, q or 0.0)
+
+
 def flow_for(p: Params, q: float, t_room: float) -> float:
-    """Flow temperature needed to deliver q kW into the house."""
+    """Flow (outlet) temperature needed to deliver q kW into the house: the water's mean the radiators need for
+    q, plus half the heat pump's ΔT (outlet_rise)."""
     if q <= 0:
         return t_room
-    return t_room + (q / max(1e-6, p.emitter_u)) ** (1.0 / max(0.5, p.emitter_n))
+    return t_room + (q / max(1e-6, p.emitter_u)) ** (1.0 / max(0.5, p.emitter_n)) + outlet_rise(p, q)
 
 
 QMIN_FLOOR_KW = _HP["qmin_floor_kw"]       # the minimum heat output is never taken below this
@@ -314,18 +348,19 @@ WATER_SUBSTEPS = CFG["house"]["water_substeps"]
 
 
 def emit(p: Params, x: float) -> float:
-    """Heat the radiators give the room (kW) at water excess x = flow − room (K): the emitter law."""
+    """Heat the radiators give the room (kW) at water excess x = water − room (K; the water's mean temperature,
+    water_reading): the emitter law."""
     return p.emitter_u * x ** p.emitter_n if x > 0 else 0.0
 
 
 def water_steady(p: Params, q: float) -> float:
-    """The water excess (flow − room) at which the radiators give q: the steady state of water_step."""
+    """The water excess (water − room) at which the radiators give q: the steady state of water_step."""
     return (max(0.0, q) / max(1e-6, p.emitter_u)) ** (1.0 / max(0.5, p.emitter_n)) if q > 0 else 0.0
 
 
 def water_step(p: Params, x: float, q_in: float, dt_h: float) -> tuple[float, float]:
     """The heating water as a node: heat q_in (heat pump + boiler) goes into the water (water_mass, kWh/K), the
-    radiators give emit(x) to the room. x: water excess over the room (flow − room, K) at the start. Returns (x at
+    radiators give emit(x) to the room. x: water excess over the room (water − room, K; water_reading) at the start. Returns (x at
     the end, the radiators' mean heat to the room over the step, kW). Integrated in WATER_SUBSTEPS pieces, each
     exact for the emitter law linearised at its start: the energy balance holds exactly. Without a water mass the
     water follows at once (x = water_steady(q_in)) and the room gets q_in, the model before 0.26.

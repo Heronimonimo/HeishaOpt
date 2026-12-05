@@ -71,6 +71,7 @@ class FittingMixin:
             dh = defrost_hours(rows)
             dts = [h * 3600.0 for h in sorted(dh)]
             self.resolve_table()                       # right after a restart no plan has looked it up yet
+            self._loop_dt = self.loop_dt_table() or []  # the water's mean from outlet and inlet (Params.loop_dt)
             table = TABLES.get(self.table_key) if self.table_key else None
             fit = await self.hass.async_add_executor_job(fit_all, rows, self.params(), rows5, dh, dts, table,
                                                          int(self.settings["fit_days"]))
@@ -170,8 +171,21 @@ class FittingMixin:
         self._notify()
         return True
 
-    def params(self) -> Params:
+    def params_set(self) -> Params:
+        """The model parameters as set (the p_ numbers), without the heat pump's ΔT table."""
         return Params(**{f.removeprefix("p_"): self.settings[f] for f in self.settings if f.startswith("p_")})
+
+    def params(self) -> Params:
+        """The model parameters, with the heat pump's ΔT per heat (Params.loop_dt: made with each plan and each fit,
+        pumping.loop_dt_table)."""
+        p = self.params_set()
+        if getattr(self, "_loop_dt", None) is None:
+            try:
+                self._loop_dt = self.loop_dt_table() or []
+            except AttributeError:                     # during set-up, before the sources and the pump are known
+                return p
+        p.loop_dt = self._loop_dt or None
+        return p
 
     def resolve_table(self) -> None:
         """Pick the capacity table: selected model, or 'auto' from the HeishaMon model sensor."""

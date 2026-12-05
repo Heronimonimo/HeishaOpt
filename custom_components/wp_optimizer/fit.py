@@ -164,7 +164,7 @@ def room_heat(r: dict, p: Params | None) -> float | None:
     if not _ok(r.get("flow"), r.get("room")):
         return q
     from .model import emit
-    return emit(p, r["flow"] - r["room"])
+    return emit(p, _water(p, r) - r["room"])
 
 
 def _profile_cols(ts: float) -> list[float]:
@@ -335,14 +335,20 @@ def _fit_cop(rows: list[dict], p: Params, res: FitResult, msgs: list[str], defro
                               for r in rows if _cop_row(r, defrost_hours)][-500:]
 
 
+def _water(p: Params, r: dict) -> float:
+    """The heating water's mean temperature in a row (model.water_reading: outlet and inlet with Params.loop_dt)."""
+    from .model import water_reading
+    return water_reading(p, r["flow"], r.get("inlet") if _ok(r.get("inlet")) else None, r.get("q"))
+
+
 def _fit_emitters(rows: list[dict], p: Params, res: FitResult, msgs: list[str], n: float) -> None:
-    """log Q = log U + n·log(T_flow − T_room), with n fixed (the setting) and U fitted. A free n is
-    poorly determined from the narrow flow range a heat pump runs at, and wanders (0.94–1.49 on a
-    radiator house); a fixed n predicted the needed flow temperature better."""
+    """log Q = log U + n·log(T_water − T_room), with n fixed (the setting) and U fitted; T_water the water's mean
+    (_water: the outlet before 0.28). A free n is poorly determined from the narrow flow range a heat pump runs at,
+    and wanders (0.94–1.49 on a radiator house); a fixed n predicted the needed flow temperature better."""
     Xe, ye = [], []
     for r in rows:
-        if _ok(r["q"], r["flow"], r["room"]) and r["q"] >= HEATING_KW and r["flow"] - r["room"] > EMITTER_MIN_DT:
-            Xe.append([math.log(r["flow"] - r["room"]), 1.0])
+        if _ok(r["q"], r["flow"], r["room"]) and r["q"] >= HEATING_KW and _water(p, r) - r["room"] > EMITTER_MIN_DT:
+            Xe.append([math.log(_water(p, r) - r["room"]), 1.0])
             ye.append(math.log(r["q"]))
     if len(Xe) < EMITTER_MIN_HOURS:
         msgs.append(f"emitters: too little data ({len(Xe)} hours)")
@@ -526,7 +532,7 @@ def fit_off_drop(rows5: list[dict], p: Params, min_off_min: float = 15, min_on_m
                 e += 1
             t, tmm, g, ok = rr[k]["room"], rr[k]["tm"], 0.0, False
             prev = rr[k - 1]                           # the water from the last reading with the pump running
-            x = (prev["flow"] - prev["room"]) if p.water_mass > 0 and _ok(prev.get("flow"), prev.get("room")) else None
+            x = (_water(p, prev) - prev["room"]) if p.water_mass > 0 and _ok(prev.get("flow"), prev.get("room")) else None
             for j in range(k, min(k + n_h, len(rr) - 1)):
                 r = rr[j]
                 if not _ok(r.get("out"), r.get("q")):
@@ -562,13 +568,16 @@ def fit_water_mass(rows5: list[dict], p: Params, min_off_min: float = 15) -> dic
     """The heating water's heat capacity (Params.water_mass, kWh/K) from all 5-minute rows (room, q, flow = outlet,
     inlet, flow_min, dhw): the water is simulated along the whole series with the measured heat (model.water_step:
     warming while heating, cooling through the radiators while off) and the capacity chosen that gives the least
-    error in the flow temperature over every 5 minutes with the heat pump heating. The simulation restarts from the
+    error in the water's temperature over every 5 minutes with the heat pump heating: its mean from outlet and inlet
+    with Params.loop_dt (_water; measured, so the pump flow of the time counts, not today's ΔT table), else the
+    outlet. On 10 days with a pump-flow change in them, against the outlet + today's half ΔT the capacity came out
+    0.26 kWh/K and the steady error 1.30 → 1.66 K. The simulation restarts from the
     measured flow after a gap, a defrost or hot water (the model is not meant for them). Measured here: 0.88 K rms
     at 0.10 kWh/K against 1.32 K for a flow always at its steady value; fitted only on starts and stops after an off
     block the capacity came out twice as high (the radiators' steel cools along in a long stop) and the flow
     error larger. Returns {"water_mass" (None with fewer than water_min_hours of heating), "rmse", "rmse_steady",
     "hours"}. min_off_min: kept for the signature (the whole series is used)."""
-    from .model import flow_for, water_step
+    from .model import water_steady, water_step
     rr = sorted(rows5, key=lambda r: r["ts"])
     on = lambda r: _ok(r.get("q")) and r["q"] >= HEATING_KW
     skip = lambda r: ((_ok(r.get("flow_min"), r.get("inlet")) and r["flow_min"] < r["inlet"] - 1.0)
@@ -585,11 +594,12 @@ def fit_water_mass(rows5: list[dict], p: Params, min_off_min: float = 15) -> dic
             if x is None:
                 if not (on(prev) and _ok(prev.get("flow"), prev.get("room"))) or skip(prev):
                     continue
-                x = prev["flow"] - prev["room"]
+                x = _water(p, prev) - prev["room"]
             x2 = water_step(pc, x, max(0.0, r["q"]), 1 / 12)[0]
-            if on(r) and _ok(r.get("flow")):
-                se += (r["room"] + 0.5 * (x + x2) - r["flow"]) ** 2
-                ss += (flow_for(p, r["q"], r["room"]) - r["flow"]) ** 2
+            if on(r) and _ok(r.get("flow")):               # the water's mean as measured (_water), against the model's
+                w = _water(p, r)
+                se += (r["room"] + 0.5 * (x + x2) - w) ** 2
+                ss += (r["room"] + water_steady(p, r["q"]) - w) ** 2
                 n += 1
             x = x2
         return se, ss, n
