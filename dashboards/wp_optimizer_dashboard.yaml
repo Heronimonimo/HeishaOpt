@@ -1511,7 +1511,7 @@ views:
                             in_header: false
                             legend_value: false
                         - entity: sensor.wpo_plan_heat
-                          name: Gas boiler (plan)
+                          name: Second source (plan)
                           unit: kW
                           type: area
                           curve: stepline
@@ -1525,15 +1525,17 @@ views:
                             legend_value: false
                     - type: markdown
                       content: >-
-                        {% set c = state_attr('sensor.wpo_plan_cost', 'gas_m3') %}
-                        **Gas boiler {{ 'recommendation (shadow mode)' if is_state('select.wpo_mode', 'shadow') else 'now' }}:**
-                        {{ states('sensor.wpo_boiler') }}{% if is_state('sensor.wpo_boiler', 'on') %},
-                        water {{ states('sensor.wpo_boiler_water_temperature') }} °C,
-                        {{ states('sensor.wpo_boiler_heat') }} kW{% endif %}
+                        {% set c = state_attr('sensor.wpo_plan_cost', 'gas_m3') %}{% set kind = states('select.wpo_hybrid_source') %}
+                        {% set names = {'gas_boiler': 'Gas boiler', 'electric_element': 'Electric element', 'pellet_stove': 'Pellet stove', 'airco': 'Airco'} %}
+                        {% set unit = {'gas_boiler': 'm³', 'pellet_stove': 'kg'} %}
+                        **{{ names.get(kind, 'Second source') }} {{ 'recommendation (shadow mode)' if is_state('select.wpo_mode', 'shadow') else 'now' }}:**
+                        {{ states('sensor.wpo_boiler') }}{% if is_state('sensor.wpo_boiler', 'on') %}{% if state_attr('sensor.wpo_boiler', 'water_temperature') is not none %},
+                        water {{ states('sensor.wpo_boiler_water_temperature') }} °C{% endif %},
+                        {{ states('sensor.wpo_boiler_heat') }} kW{% endif %}{% if is_state('switch.wpo_hybrid_available', 'off') %} (not available now){% endif %}
 
-                        **Planned per day:** electricity €{{ state_attr('sensor.wpo_plan_cost', 'electricity_cost') }}
-                        + gas €{{ state_attr('sensor.wpo_plan_cost', 'gas_cost') }}
-                        ({{ c if c is not none else 0 }} m³) = €{{ states('sensor.wpo_plan_cost') }}
+                        **Planned per day:** heat pump €{{ state_attr('sensor.wpo_plan_cost', 'electricity_cost') }}
+                        + {{ names.get(kind, 'second source') | lower }} €{{ state_attr('sensor.wpo_plan_cost', 'gas_cost') }}{% if kind in unit %}
+                        ({{ c if c is not none else 0 }} {{ unit[kind] }}){% endif %} = €{{ states('sensor.wpo_plan_cost') }}
               - type: vertical-stack
                 cards:
                   - type: custom:apexcharts-card
@@ -2685,7 +2687,7 @@ views:
                   - type: entities
                     entities:
                       - entity: switch.wpo_hybrid
-                        name: "Hybrid: a gas boiler as a second heat source"
+                        name: "Hybrid: a second heat source"
                     grid_options:
                       columns: full
                   - type: conditional
@@ -2697,22 +2699,42 @@ views:
                         state: "on"
                     card:
                       type: entities
-                      title: Gas boiler
+                      title: Second heat source
                       entities:
-                        - entity: switch.wpo_hybrid_parallel
-                          name: Heat pump and boiler may run together
+                        - entity: select.wpo_hybrid_source
+                          name: Kind (gas boiler, electric element, pellet stove, airco)
+                        - entity: switch.wpo_hybrid_available
+                          name: Available now (for an automation, e.g. home / away)
                         - entity: switch.wpo_hybrid_modulating
-                          name: The boiler takes a water temperature
-                        - entity: number.wpo_hybrid_gas_price
-                          name: Gas price
-                        - entity: number.wpo_hybrid_boiler_eff
-                          name: Boiler efficiency
+                          name: Takes a level or water temperature (off = on/off)
                         - entity: number.wpo_hybrid_boiler_min_kw
-                          name: Boiler minimum output
+                          name: Minimum output
                         - entity: number.wpo_hybrid_boiler_max_kw
-                          name: Boiler maximum output
+                          name: Maximum output
+                        - entity: number.wpo_hybrid_min_on
+                          name: Own minimum on time (0 = as the heat pump)
+                        - entity: number.wpo_hybrid_min_off
+                          name: Own minimum off time (0 = as the heat pump)
+                        - type: section
+                          label: Fuel (gas boiler, pellet stove)
+                        - entity: number.wpo_hybrid_gas_price
+                          name: Fuel price (gas per m³, pellets per kg)
+                        - entity: number.wpo_hybrid_gas_kwh_m3
+                          name: kWh per unit (gas 9.77, pellets ~4.8)
+                        - entity: number.wpo_hybrid_boiler_eff
+                          name: Efficiency
+                        - type: section
+                          label: Electric (element, airco)
+                        - entity: number.wpo_hybrid_cop_7
+                          name: COP at +7 °C (element 1)
+                        - entity: number.wpo_hybrid_cop_m7
+                          name: COP at −7 °C (element 1)
+                        - type: section
+                          label: In the water circuit (gas boiler, element)
+                        - entity: switch.wpo_hybrid_parallel
+                          name: A gas boiler may run with the heat pump
                         - entity: number.wpo_hybrid_boiler_flow_max
-                          name: Highest boiler water temperature
+                          name: Highest water temperature
               - type: custom:expander-card
                 title: "Start, minimum load and water temperature mode"
                 expanded: false
