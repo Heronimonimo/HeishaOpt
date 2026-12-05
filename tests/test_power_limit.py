@@ -16,11 +16,26 @@ out = L.apply(step, 1000, None, 2.9)                             # no measured C
 assert out["q_set"] == 4.0
 out = L.apply({**step, "cop": None}, 1000, None, 2.9)            # neither: the fallback COP
 assert out["q_set"] == PL.COP_FALLBACK, out
-off = L.apply(step, 600, 4.0, 2.9)                               # 2.4 kW < minimum load 2.9: off
+# below the minimum load: the minimum load's electricity decides (estimate qmin ÷ COP = 725 W until it is measured)
+off = L.apply(step, 700, 4.0, 2.9)
 assert off["q_set"] == 0 and off["mode"] == "off" and off["flow"] is None and L.off and "off" in off["guard"], off
-assert L.apply(step, 750, 4.0, 2.9)["q_set"] == 0                # 3.0 kW: not yet 2.9 × 1.1 = 3.19 (hysteresis)
-back = L.apply(step, 800, 4.0, 2.9)                              # 3.2 kW: on again, capped
-assert back["q_set"] == 3.2 and not L.off, back
+mn = L.apply(step, 730, 4.0, 2.9)                                # just above it: runs (730 W × 4 = 2.92 kW), no margin
+assert mn["q_set"] == 2.92 and not L.off, mn
+L.pmin_kw = 0.52                                                 # measured at the minimum frequency: 520 W
+mn = L.apply(step, 600, 4.0, 2.9)                                # 600 W runs at minimum load (600 × 4 < 2.9 kW, but it fits)
+assert mn["q_set"] == 2.9 and mn["mode"] == "low" and "minimum load (520 W)" in mn["guard"], mn
+assert L.apply(step, 520, 4.0, 2.9)["q_set"] == 2.9
+assert L.apply(step, 510, 4.0, 2.9)["q_set"] == 0 and L.off      # below it: off ...
+assert L.apply(step, 520, 4.0, 2.9)["q_set"] == 2.9 and not L.off   # ... and on again at once, no margin
+back = L.apply(step, 800, 4.0, 2.9)
+assert back["q_set"] == 3.2 and back["mode"] == "normal", back
+# learning the minimum load's electricity at the minimum frequency
+P = PL.PowerLimiter()
+P.learn_pmin(0, 0.6, True); assert P.pmin_kw == 0.6
+for i in range(1, 200):
+    P.learn_pmin(30 * i, 0.5, True)
+assert abs(P.pmin_kw - 0.5) < 0.01
+P.learn_pmin(7000, 1.2, False); assert abs(P.pmin_kw - 0.5) < 0.01   # not at the minimum frequency: not learned
 assert L.apply({**step, "q_set": 0.0}, 500, 4.0, 2.9)["q_set"] == 0.0    # planned off stays off
 assert L.apply(None, 500, 4.0, 2.9) is None
 
@@ -60,6 +75,7 @@ async def _coord():
     g = c.current_step()
     assert g["q_set"] == 4.0 and g["power_cap"] == 4.0 and g["flow"] < 38.0 and g["guard"].startswith("power limit"), g
     c.set_setting("power_limit", 300.0)
+    c.plimit.pmin_kw = 0.6                                       # the minimum load draws 600 W: 300 W is below it
     c._start_ts = now - 60                                       # just started: min on time would keep it at minimum ...
     g = c.current_step()
     assert g["q_set"] == 0.0 and g["mode"] == "off" and g["guard"].startswith("power limit"), g   # ... the limit wins
