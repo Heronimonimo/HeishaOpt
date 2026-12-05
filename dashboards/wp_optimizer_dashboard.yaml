@@ -1600,6 +1600,22 @@ views:
                         show:
                           in_header: false
                           legend_value: false
+                      - entity: number.wpo_power_limit
+                        name: Power limit (now, ahead)
+                        unit: kW
+                        curve: stepline
+                        color: "#d03b3b"
+                        stroke_width: 2
+                        stroke_dash: 4
+                        data_generator: |
+                          // the limit in force now, as a horizontal line from now to the end of the graph (0: none)
+                          const v = parseFloat(entity.state);
+                          if (!(v > 0)) return [];
+                          const t0 = Date.now(), t1 = new Date(end).getTime();
+                          return [[t0, v / 1000], [t1, v / 1000]];
+                        show:
+                          in_header: false
+                          legend_value: false
                       - entity: sensor.wpo_plan_heat
                         name: Electricity (plan)
                         unit: kW
