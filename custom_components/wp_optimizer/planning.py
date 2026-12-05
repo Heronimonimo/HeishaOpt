@@ -80,6 +80,7 @@ class PlanningMixin:
             return
         fc, current = weather
         await self._log_forecast(fc, current)
+        await self._ensure_climate()
 
         pst = hass.states.get(src[SRC_PRICE])
         tz = dt_util.get_default_time_zone()

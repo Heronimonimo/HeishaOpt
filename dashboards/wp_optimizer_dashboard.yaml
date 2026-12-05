@@ -2823,7 +2823,9 @@ views:
                           tooltip:
                             x:
                               formatter: "EVAL:function(value, opts) { return 'Outdoor ' + (Math.round((value - opts.w.globals.minX) / 3600000) - 10) + ' °C'; }"
-                            enabledOnSeries: [2, 3, 4, 5]
+                            enabledOnSeries: [2, 3, 4, 5, 9]
+                            y:
+                              formatter: "EVAL:function(v, o) { if (v == null) return ''; if (o && o.seriesIndex === 9) { var d = Math.pow(10, v); return (d < 1 ? d.toFixed(2) : d.toFixed(1)) + ' days a year'; } return v.toFixed(1) + ' kW'; }"
                         yaxis:
                           - id: main
                             min: 0
@@ -2835,6 +2837,18 @@ views:
                             min: 0
                             max: 1
                             show: false
+                          - id: clim
+                            opposite: true
+                            min: -1
+                            max: 1
+                            apex_config:
+                              tickAmount: 2
+                              labels:
+                                formatter: "EVAL:function(v) { var d = Math.pow(10, v); return d < 1 ? d.toFixed(1) : d.toFixed(0); }"
+                              title:
+                                text: days a year
+                                style:
+                                  fontWeight: 400
                         series:
                           - entity: sensor.wpo_fit_status
                             extend_to: false
@@ -2992,6 +3006,26 @@ views:
                             show:
                               in_header: false
                               legend_value: false
+                          - entity: sensor.wpo_fit_status
+                            extend_to: false
+                            yaxis_id: clim
+                            name: "Days a year at this outdoor temperature"
+                            color: "#1baf7a"
+                            stroke_width: 2
+                            curve: smooth
+                            float_precision: 1
+                            data_generator: |
+                              // daily mean temperatures of the last 30 winters here (Open-Meteo archive), lightly smoothed over ±1 °C;
+                              // log scale: the axis is log10(days a year), 0.1 … 10 (the labels convert back)
+                              const hb = entity.attributes.heat_balance; if (!hb || !hb.climate) return [];
+                              const t0 = start.getTime(); const d = Object.fromEntries(hb.climate.map(p => [p[0], p[1]]));
+                              const g = t => d[t] == null ? 0 : d[t];
+                              return hb.climate.filter(p => p[0] >= -10 && p[0] <= 20)
+                                .map(p => [t0 + (p[0] + 10) * 3600000, 0.25 * g(p[0] - 1) + 0.5 * g(p[0]) + 0.25 * g(p[0] + 1)])
+                                .filter(p => p[1] > 0).map(p => [p[0], Math.log10(p[1])]);
+                            show:
+                              in_header: false
+                              legend_value: false
                   - type: vertical-stack
                     cards:
                       - type: custom:apexcharts-card
@@ -3032,7 +3066,9 @@ views:
                           tooltip:
                             x:
                               formatter: "EVAL:function(value, opts) { return 'Outdoor ' + (Math.round((value - opts.w.globals.minX) / 3600000) - 10) + ' °C'; }"
-                            enabledOnSeries: [2, 3]
+                            enabledOnSeries: [2, 3, 4]
+                            y:
+                              formatter: "EVAL:function(v, o) { if (v == null) return ''; if (o && o.seriesIndex === 4) { var d = Math.pow(10, v); return (d < 1 ? d.toFixed(2) : d.toFixed(1)) + ' days a year'; } return v.toFixed(1) + ' °C'; }"
                         yaxis:
                           - id: main
                             min: 15
@@ -3040,6 +3076,18 @@ views:
                             decimals: 0
                             apex_config:
                               tickAmount: 5
+                          - id: clim
+                            opposite: true
+                            min: -1
+                            max: 1
+                            apex_config:
+                              tickAmount: 2
+                              labels:
+                                formatter: "EVAL:function(v) { var d = Math.pow(10, v); return d < 1 ? d.toFixed(1) : d.toFixed(0); }"
+                              title:
+                                text: days a year
+                                style:
+                                  fontWeight: 400
                         series:
                           - entity: sensor.wpo_fit_status
                             extend_to: false
@@ -3109,10 +3157,30 @@ views:
                             show:
                               in_header: false
                               legend_value: false
+                          - entity: sensor.wpo_fit_status
+                            extend_to: false
+                            yaxis_id: clim
+                            name: "Days a year at this outdoor temperature"
+                            color: "#1baf7a"
+                            stroke_width: 2
+                            curve: smooth
+                            float_precision: 1
+                            data_generator: |
+                              // daily mean temperatures of the last 30 winters here (Open-Meteo archive), lightly smoothed over ±1 °C;
+                              // log scale: the axis is log10(days a year), 0.1 … 10 (the labels convert back)
+                              const hb = entity.attributes.heat_balance; if (!hb || !hb.climate) return [];
+                              const t0 = start.getTime(); const d = Object.fromEntries(hb.climate.map(p => [p[0], p[1]]));
+                              const g = t => d[t] == null ? 0 : d[t];
+                              return hb.climate.filter(p => p[0] >= -10 && p[0] <= 20)
+                                .map(p => [t0 + (p[0] + 10) * 3600000, 0.25 * g(p[0] - 1) + 0.5 * g(p[0]) + 0.25 * g(p[0] + 1)])
+                                .filter(p => p[1] > 0).map(p => [p[0], Math.log10(p[1])]);
+                            show:
+                              in_header: false
+                              legend_value: false
                   - type: markdown
                     text_only: true
                     content: |
-                      {% set hb = state_attr('sensor.wpo_fit_status', 'heat_balance') %}{% if hb and hb.max_room %}{% set mr = hb.max_room | selectattr(0, 'eq', -10) | first %}{% set m0 = hb.max_room | selectattr(0, 'eq', 0) | first %}The warmest room temperature the heat pump holds as a 24 h average{% if hb.short_below_alt_range is not none %} (with the alternative outdoor sensor){% endif %}: at 0 °C outside about **{{ m0[1] if m0[1] < 25 else '25+' }} °C** on a typical day, at −10 °C about **{{ mr[1] }} °C** ({{ mr[2] }} °C windy and grey, {{ mr[3] if mr[3] < 25 else '25+' }} °C calm and sunny). Limited by the heat pump's maximum at the flow temperature it then needs, and by the radiators at {{ hb.flow_max | int }} °C water.{% endif %}
+                      {% set hb = state_attr('sensor.wpo_fit_status', 'heat_balance') %}{% if hb and hb.max_room %}{% set mr = hb.max_room | selectattr(0, 'eq', -10) | first %}{% set m0 = hb.max_room | selectattr(0, 'eq', 0) | first %}The warmest room temperature the heat pump holds as a 24 h average{% if hb.short_below_alt_range is not none %} (with the alternative outdoor sensor){% endif %}: at 0 °C outside about **{{ m0[1] if m0[1] < 25 else '25+' }} °C** on a typical day, at −10 °C about **{{ mr[1] }} °C** ({{ mr[2] }} °C windy and grey, {{ mr[3] if mr[3] < 25 else '25+' }} °C calm and sunny). Limited by the heat pump's maximum at the flow temperature it then needs, and by the radiators at {{ hb.flow_max | int }} °C water.{% if hb.climate %}{% set ns = namespace(typ=0, worst=0) %}{% for c in hb.climate %}{% set m = hb.max_room | selectattr(0, 'eq', c[0]) | first %}{% if m and c[1] %}{% if m[1] < hb.target %}{% set ns.typ = ns.typ + c[1] %}{% endif %}{% if m[2] < hb.target %}{% set ns.worst = ns.worst + c[1] %}{% endif %}{% endif %}{% endfor %} Here, over the last {{ hb.climate_years | round(0) | int }} years, about **{{ ns.typ | round(0) | int }} days a year** were cold enough that it cannot hold {{ hb.target }} °C on a typical day ({{ ns.worst | round(0) | int }} if every day were windy and grey).{% endif %}{% endif %}
                   - type: entities
                     title: Learning
                     entities:

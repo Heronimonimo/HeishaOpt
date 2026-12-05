@@ -18,7 +18,7 @@ from .history import fetch_rows, fetch_rows_5min, fetch_rows_5min_house
 from .hp_tables import lookup
 from .hp_tables_data import TABLES
 from .model import WIND_REF, Params, flow_for, local_air, mass_rows, sun_kw
-from . import hp_tables
+from . import climate, hp_tables
 from .optimizer import qmax_at
 
 # the parts of the coordinator log under its name, as before the split into modules
@@ -321,7 +321,12 @@ class FittingMixin:
                 "points": pts,
                 # per °C: highest room temperature held over a day, typical / windy grey (worst) / calm sunny (best),
                 # with the alternative sensor when it is in use
-                "max_room": [[t, max_room(t, alt), max_room(t, alt, wh), max_room(t, alt, 0.0, sh)] for t in range(-20, 21)]}
+                "max_room": [[t, max_room(t, alt), max_room(t, alt, wh), max_room(t, alt, 0.0, sh)] for t in range(-20, 21)],
+                # per °C: days per year with that daily mean outdoor temperature here, and the share of winters
+                # with a day that cold or colder (None: not fetched yet)
+                "climate": ([[t, climate.days_per_year(clim, t), climate.winter_chance(clim, t)] for t in range(-20, 21)]
+                            if (clim := getattr(self, "_clim", None)) else None),
+                "climate_years": len((clim or {}).get("winter_min") or []) or (clim or {}).get("years")}
 
     def _set_capacity(self, steps: list) -> None:
         """Learned maximum output per step, from the frequency limit at the expected heat-pump reading

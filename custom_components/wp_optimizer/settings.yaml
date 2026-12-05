@@ -168,6 +168,10 @@ forecast:
                                  # (fclog.py: to fit how the forecast error fades with lead time)
   log_keep_days: 90              # days the forecast log keeps
   log_lead_h: 48                 # h: forecast hours per snapshot
+  climate_years: 30              # years of daily mean temperatures (Open-Meteo archive) for how often each outdoor
+                                 # temperature occurs (climate.py; the dashboard's heat-balance graphs)
+  climate_refresh_days: 365      # days: the climate is fetched again after this long (or when the location changes)
+  climate_retry_h: 24            # h: after a failed fetch, the next try
 
 # ---------------------------------------------------------------- live state and steering (coordinator.py)
 live:

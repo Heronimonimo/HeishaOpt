@@ -146,6 +146,10 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self._pfc: tuple | None = None                # (checked ts, hourly price forecast, ETag)
         self._price_note = ""
         self._om: tuple | None = None                 # (fetched ts, forecast, current) from Open-Meteo
+        self._clim: dict | None = None                # days per year per daily mean °C (climate.py), stored
+        self._clim_loaded = False
+        self._clim_tried = 0.0
+        self._clim_store = Store(hass, 1, f"wp_optimizer.{entry.entry_id}.climate")
         self.dhw_now = False
         # named ".defrost" for history: it holds the ΔT offset, capacity, bias, frequency model and moves
         self._store = Store(hass, 1, f"wp_optimizer.{entry.entry_id}.defrost")

@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 import time as _time
 
-from . import openmeteo, pricefc
+from . import climate, openmeteo, pricefc
 from .config import CFG
 from .const import SRC_HUMIDITY, SRC_OUT_HP, SRC_OUTDOOR, SRC_WEATHER
 from .inputs import WIND_TO_KMH, parse_forecast
@@ -73,6 +73,41 @@ class ForecastMixin:
             return None
         self._om = (now, fc, cur)
         return fc, cur
+
+    async def _ensure_climate(self) -> None:
+        """How often each daily mean outdoor temperature occurs here (climate.py): loaded from the store, fetched
+        when missing, a year old or the location changed; a failure is retried a day later. Never blocks the plan
+        for long (the forecast timeout) and never fails it."""
+        now = _time.time()
+        if self._clim_loaded is False:
+            self._clim_loaded = True
+            try:
+                self._clim = await self._clim_store.async_load() or None
+            except Exception:  # noqa: BLE001 - a broken store only means fetching it again
+                self._clim = None
+        lat, lon = getattr(self.hass.config, "latitude", None), getattr(self.hass.config, "longitude", None)
+        if lat is None or lon is None:
+            return
+        loc = climate.location(lat, lon)
+        c = self._clim
+        if c and c.get("loc") == loc and now - float(c.get("fetched", 0)) < climate.REFRESH_S:
+            return
+        if now - self._clim_tried < climate.RETRY_S:
+            return
+        self._clim_tried = now
+        try:
+            get = self._http_get()
+            async with get(climate.URL, params=climate.query(lat, lon)) as r:
+                r.raise_for_status()
+                res = climate.parse(await r.json())
+        except Exception as err:  # noqa: BLE001 - the graphs only lose their climate line
+            _LOGGER.warning("Climate (Open-Meteo archive) failed: %s", err)
+            return
+        if not res:
+            return
+        self._clim = {**res, "loc": loc, "fetched": now}
+        self._clim_store.async_delay_save(lambda: self._clim, 1)
+        _LOGGER.info("Climate fetched: %s years of daily mean temperatures", res["years"])
 
     def _humidity_now(self) -> float | None:
         """Outdoor relative humidity now: the humidity source, else the weather entity's attribute."""
