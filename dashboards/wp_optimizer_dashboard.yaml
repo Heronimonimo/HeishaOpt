@@ -114,7 +114,7 @@ views:
                   icon: mdi:transmission-tower
                   icon_color: "{{ 'red' if (state_attr('sensor.wpo_water_target', 'power_limit') or {}).get('capped') else 'amber' }}"
                   content: >-
-                    {% set pl = state_attr('sensor.wpo_water_target', 'power_limit') or {} %}≤ {{ (states('number.wpo_power_limit') | float(0) / 1000) | round(2) }} kW{{ ' · off' if pl.get('off') else (' · ' ~ pl.get('heat_cap_kw') ~ ' kW heat' if pl.get('capped') else '') }}
+                    {% set pl = state_attr('sensor.wpo_water_target', 'power_limit') or {} %}≤ {{ (states('number.wpo_power_limit') | float(0) / 1000) | round(2) }} kW{{ ' · off' if pl.get('off') else (' · ≤ ' ~ pl.get('hz_limit') ~ ' Hz' if pl.get('hz_limit') is not none else '') }}
               - type: conditional
                 conditions:
                   - entity: select.panasonic_heat_pump_main_room_heater_state

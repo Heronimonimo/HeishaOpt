@@ -1,17 +1,15 @@
 """Load balancing: a live cap on the heat pump's electricity (*Power limit now*, W; 0: none), e.g. set by an
-automation from the house's total load. Pure logic; the coordinator applies it to the current plan step
-(planning.current_step, and the next step of the early ramp) and feeds it the measured power (live._decide).
-
-The cap is the most heat whose expected electricity fits under the limit: the plan's own model (heat ÷ COP from the
-service-manual tables, the low-output gain, the water temperature that heat needs and the outdoor air; the
-coordinator passes it in as pel(q)), times a correction k = measured ÷ expected electricity, learned while the heat
-pump runs steadily (time constant TRIM_TAU_S, within TRIM_RANGE). In frequency control the lower heat is a lower
-wanted frequency. Not below the minimum load while the limit allows the minimum load's electricity: measured while
-the heat pump runs steadily at its minimum frequency (PMIN_TAU_S), until then expected. Only a limit below it stops
-the heat pump (this overrides *Min on time*: a load limit protects the supply); it starts again as soon as the limit
-allows it (and *Min off time* has passed: planning._guard_on_off). No margin: whoever wants one sets the limit lower.
-Hot water and defrosts are not steered, so not limited either; the heat pump's own start ramp (~35 Hz for 2-4
-minutes) can exceed the limit briefly."""
+automation from the house's total load. Pure logic. It is a frequency limit under the current conditions, applied
+where the heat pump's own frequency limit (from its outdoor reading) is (live._decide): the highest frequency whose
+expected electricity fits under the limit. Expected: the plan's own model, the heat at that frequency (the fitted
+heat per Hz) ÷ COP (the service-manual tables with the low-output gain, at the water temperature that heat needs and
+the outdoor air), times a correction k = measured ÷ expected at the frequency it runs, learned while it runs steadily
+(time constant TRIM_TAU_S, within TRIM_RANGE). The plan and its steps are not touched: the limit is about now.
+Below the minimum load's electricity (measured while it runs steadily at its minimum frequency, PMIN_TAU_S; until
+then expected) the step is off: the heat pump stops (this overrides *Min on time*: a load limit protects the
+supply) and starts again as soon as the limit allows it (and *Min off time* has passed: planning._guard_on_off).
+No margin: whoever wants one sets the limit lower. Hot water and defrosts are not steered, so not limited either;
+the heat pump's own start ramp (~35 Hz for 2-4 minutes) can exceed the limit briefly."""
 from __future__ import annotations
 
 import math
@@ -24,7 +22,7 @@ TRIM_TAU_S = _PL["trim_tau_s"]              # s: the correction follows measured
 TRIM_RANGE = tuple(_PL["trim_range"])       # ... within this range
 TRIM_MAX_GAP_S = _PL["trim_max_gap_s"]      # s: a longer gap between samples restarts the clocks
 PMIN_TAU_S = _PL["pmin_tau_s"]              # s: the minimum load's electricity, smoothed with this time constant
-BISECT_N = 14                               # bisection steps for the cap (heat to within ~0.001 of its range)
+BISECT_N = 14                               # bisection steps for the frequency limit (to ~0.01 Hz)
 
 
 class PowerLimiter:
@@ -49,47 +47,46 @@ class PowerLimiter:
         if 0 < dt <= TRIM_MAX_GAP_S:
             self.pmin_kw += (1.0 - math.exp(-dt / PMIN_TAU_S)) * (elec_kw - self.pmin_kw)
 
-    def apply(self, step: dict | None, limit_w: float, qmin: float, pel: Callable[[float], float | None]) -> dict | None:
-        """The step within the limit: unchanged, with less heat ('power_cap': the heat it was capped to; at least the
-        minimum load while its electricity fits), or off when not even that fits. pel(q): the expected electricity
-        (kW) at heat q in this step, None where the heat cannot be delivered."""
+    def apply(self, step: dict | None, limit_w: float, pmin_expected_kw: float | None) -> dict | None:
+        """The step, or off when the limit is below the minimum load's electricity (measured, else expected)."""
         if step is None or not limit_w or limit_w <= 0:
             self.off = False
             return step
-        q = step.get("q_set") or 0.0
-        if q <= 0:
+        if (step.get("q_set") or 0.0) <= 0:
             return step
-        lim = limit_w / 1000.0
-
-        def exp_kw(x: float) -> float:
-            v = pel(x)
-            return math.inf if v is None else v * self.k
-
-        pmin = self.pmin_kw if self.pmin_kw is not None else exp_kw(qmin)
-        if lim < pmin:
+        pmin = self.pmin_kw if self.pmin_kw is not None else pmin_expected_kw
+        if pmin is not None and limit_w / 1000.0 < pmin:
             self.off = True
             return {**step, "q_set": 0.0, "mode": "off", "flow": None, "power_cap": 0.0,
                     "guard": f"power limit {limit_w:.0f} W: below the minimum load's {pmin * 1000:.0f} W, off"}
         self.off = False
-        if q <= qmin + 1e-6 or exp_kw(q) <= lim:
-            return step
-        lo, hi = qmin, q                             # exp_kw(lo) fits (or lo is the minimum load), exp_kw(hi) does not
+        return step
+
+    def hz_limit(self, limit_w: float, hz_lo: float, hz_hi: float, elec_of_hz: Callable[[float], float | None]) -> float | None:
+        """The highest frequency in [hz_lo, hz_hi] whose expected electricity (× the correction) fits under the limit;
+        hz_lo when none does (the step is then off by apply, or the measured minimum fits), None when all of it fits."""
+        if not limit_w or limit_w <= 0 or hz_hi <= hz_lo:
+            return None
+        lim = limit_w / 1000.0
+
+        def exp_kw(hz: float) -> float:
+            v = elec_of_hz(hz)
+            return math.inf if v is None else v * self.k
+
+        if exp_kw(hz_hi) <= lim:
+            return None
+        lo, hi = hz_lo, hz_hi
         for _ in range(BISECT_N):
             mid = 0.5 * (lo + hi)
             if exp_kw(mid) <= lim:
                 lo = mid
             else:
                 hi = mid
-        cap = lo
-        low = cap <= qmin + 1e-6
-        return {**step, "q_set": round(cap, 2), "power_cap": round(cap, 2), **({"mode": "low"} if low else {}),
-                "guard": (f"power limit {limit_w:.0f} W: minimum load ({pmin * 1000:.0f} W) instead of {q:.1f} kW" if low
-                          else f"power limit {limit_w:.0f} W: {cap:.1f} kW heat (expected {exp_kw(cap) * 1000:.0f} W) "
-                               f"instead of {q:.1f} kW")}
+        return lo
 
     def sample(self, now: float, elec_kw: float | None, expected_kw: float | None, steady: bool) -> None:
         """Learn the correction measured ÷ expected while the heat pump runs steadily (expected: the model's
-        electricity for the heat it gives now)."""
+        electricity at the frequency it runs now)."""
         if not steady or elec_kw is None or elec_kw <= 0.05 or expected_kw is None or expected_kw <= 0.1:
             self._ts = None
             return

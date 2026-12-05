@@ -143,7 +143,8 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self.net_heat: float | None = None
         self.cop_now: float | None = None              # measured: net heat / electricity over 15 min (space heating only)
         self.elec_now: float | None = None             # kW electricity now (the power source)
-        self.plimit = PowerLimiter()                   # *Power limit now*: the cap on the current step (powerlimit.py)
+        self.plimit = PowerLimiter()                   # *Power limit now*: off below the minimum load (powerlimit.py) ...
+        self.hz_power: float | None = None             # ... and above it a frequency limit now (live._decide)
         self.heater = HeaterDecider()                  # *Steer the backup heater*: free / blocked (heaterctl.py)
         self.heater_outdoor_want: float | None = None  # Heater on outdoor temp to set (20 while steered, yours after)
         self.heater_outdoor_user: float | None = None  # your own Heater on outdoor temp, put back when steering stops

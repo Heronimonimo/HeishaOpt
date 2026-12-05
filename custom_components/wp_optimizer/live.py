@@ -45,6 +45,7 @@ COP_MIN_SAMPLES = _LIVE["cop_min_samples"]  # ... from this many readings ...
 COP_MIN_SPAN_S = _LIVE["cop_min_span_s"]    # ... covering this long ...
 COP_MIN_ELEC_KW = _LIVE["cop_min_elec_kw"]  # ... with a mean electricity above this
 COP_MAX = _LIVE["cop_max"]
+HZ_LIMIT_MAX = 90.0                                   # Hz: top of the power limit's range without the heat pump's own limit
 WATER_PUMP_MIN = CFG["house"]["water_pump_min_lpm"]   # l/min: the outlet shows the house's water from this flow
 DROP_OFF_KW = CFG["fit"]["heating_kw"]
 BOILER_ACTIVE_MIN = CFG["hybrid"]["active_min"]      # heat below this counts as off for the drop after the heat stops ...
@@ -211,10 +212,9 @@ class LiveMixin:
         # load balancing: the model's correction (measured ÷ expected electricity) and the minimum load's electricity
         # are learned while the heat pump runs steadily (after its own start ramp, no defrost or hot water)
         steady_now = running and since is not None and since >= CLOCK_SETTLE_MIN and not unsafe and not self.dhw_now
-        hh = m.house_heat                             # the model's correction: measured ÷ expected for the heat now
-        exp_now = self.pel_model(step)(hh) if step is not None and hh is not None and hh > 0.3 else None
-        self.plimit.sample(now, self.elec_now, exp_now,      # not while the frequency moves: the heat lags behind
-                           steady_now and (hz_rate is None or abs(hz_rate) < 1.0))
+        elec_of_hz = self._elec_of_hz(step)            # the model's correction: measured ÷ expected at the frequency now
+        exp_now = elec_of_hz(hz1) if running and hz1 is not None and hz1 > RUNNING_HZ else None
+        self.plimit.sample(now, self.elec_now, exp_now, steady_now and (hz_rate is None or abs(hz_rate) < 1.0))
         mf_pl = self._min_freq()                      # the minimum load's electricity, learned at the minimum frequency
         self.plimit.learn_pmin(now, self.elec_now, steady_now and freq is not None and mf_pl is not None
                                and freq <= mf_pl + 1.0)
@@ -251,6 +251,17 @@ class LiveMixin:
             step = {**step, "mode": "normal"}
             hz_want = test_hz
         hz_cap = cap_now
+        # Power limit now as a frequency limit under the current conditions (powerlimit.py), next to the heat pump's own
+        self.hz_power = None
+        limit_w = float(self.settings.get("power_limit") or 0.0)
+        if limit_w > 0 and step is not None and not test:
+            lo = mf_now if mf_now is not None else 0.0
+            self.hz_power = self.plimit.hz_limit(limit_w, lo, cap_now if cap_now is not None else HZ_LIMIT_MAX,
+                                                 self._elec_of_hz(step))
+            if self.hz_power is not None:
+                hz_cap = self.hz_power if hz_cap is None else min(hz_cap, self.hz_power)
+                if hz_want is not None:
+                    hz_want = min(hz_want, max(self.hz_power, lo))
         o_now = _float(hass, src.get(SRC_OUTLET))
         if o_now is not None:
             self._outlets = [(t, v) for t, v in self._outlets if now - t <= OUTLET_WINDOW_S] + [(now, o_now)]
@@ -348,6 +359,14 @@ class LiveMixin:
                "min_heat_kw_now": round(qmn, 2), "defrost": live.defrost,
                "power_limit": self._power_limit_info(step), "backup_heater": self._heater_info()}
 
+    def _elec_of_hz(self, step: dict | None):
+        """Expected electricity (kW) at a compressor frequency in this step: the heat there (the fitted heat per Hz with
+        its correction) through the plan's model (planning.pel_model)."""
+        if step is None or step.get("t_out") is None:
+            return lambda hz: None
+        p, pel, t_out, corr = self.params(), self.pel_model(step), step["t_out"], self.hz_corr.value
+        return lambda hz: pel(heat_at(p, hz, t_out, corr))
+
     def heater_kw(self) -> float:
         """The backup heater's power: the setting, else from the model code (heaterctl.model_heater_kw), else 3 kW."""
         kw = float(self.settings.get("heater_kw") or 0.0)
@@ -420,9 +439,10 @@ class LiveMixin:
         lim = float(self.settings.get("power_limit") or 0.0)
         if lim <= 0:
             return None
-        cap = (step or {}).get("power_cap")
+        hz = getattr(self, "hz_power", None)
         return {"limit_w": lim, "elec_w": None if self.elec_now is None else round(self.elec_now * 1000),
-                "capped": cap is not None, "heat_cap_kw": cap, "off": self.plimit.off, "model_correction": round(self.plimit.k, 3),
+                "capped": hz is not None or bool(self.plimit.off), "hz_limit": None if hz is None else round(hz, 1),
+                "off": self.plimit.off, "model_correction": round(self.plimit.k, 3),
                 "min_load_w": None if self.plimit.pmin_kw is None else round(self.plimit.pmin_kw * 1000)}
 
     @callback
