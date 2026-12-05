@@ -38,6 +38,7 @@ HP_RULES: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "heater_on": (("TOP60",), (r"internal_heater_state",)),
     "heater_capacity": (("TOP147",), (r"internal_heater_capacity",)),
     "heater_outdoor_set": (("SET46",), ()),
+    "high_pressure": (("TOP64",), (r"high_pressure",)),
     "dhw_installed": (("TOP100",), (r"dhw_installed",)),
     "outdoor_pipe": (("TOP21",), (r"outside_pipe_temp", r"outdoor_pipe_temperature")),
     "model": (("TOP92",), (r"heat_pump_model",)),
@@ -165,7 +166,7 @@ def discover(ents: list[Ent]) -> tuple[dict[str, str], dict[str, str]]:
     for key in ("outlet", "inlet", "pump_flow", "heat_power", "elec_power", "dhw_power", "compressor_freq",
                 "model", "defrost", "three_way_valve", "heater_hours", "outdoor_pipe", "outdoor_hp", "alt_sensor", "water_target_set",
                 "pump_duty_set", "pump_speed", "heatpump_switch", "dhw_installed", "room_heater_set", "heater_on",
-                "heater_capacity", "heater_outdoor_set"):
+                "heater_capacity", "heater_outdoor_set", "high_pressure"):
         if key in hp:
             eid, disabled = hp[key]
             src[key] = eid

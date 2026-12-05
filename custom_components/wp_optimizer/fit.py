@@ -37,6 +37,7 @@ class FitResult:
     local_air: dict = field(default_factory=dict)    # fit_local_air: the air at the unit and the alternative sensor's reading
     off_drop: dict = field(default_factory=dict)     # fit_off_drop: the drop after the heat stops, from 5-minute data
     water: dict = field(default_factory=dict)        # fit_water_mass: the heating water's heat capacity
+    power_model: dict = field(default_factory=dict)  # powermodel.fit_power_model: electricity per Hz and high pressure
     house_diag: dict = field(default_factory=dict)   # a rejected house fit: what it had to work with
     start_profile: list = field(default_factory=list)  # [{"minute", "heat", "elec"}, ...]
     n_starts: int = 0

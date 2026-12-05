@@ -11,13 +11,15 @@ from homeassistant.util import dt as dt_util
 
 from .capacity import FREQ_STEPS, capacity_kw, fit_capacity, learn_steps, plan_limit
 from .config import CFG
-from .const import FITTED_KEYS, NUM_BY_KEY, SRC_ALT, SRC_BOILER_ACTIVE, SRC_BOILER_HEAT, SRC_FREQ, SRC_HEAT, SRC_MODEL, SRC_OUT_HP
+from .const import (FITTED_KEYS, NUM_BY_KEY, SRC_ALT, SRC_BOILER_ACTIVE, SRC_BOILER_HEAT, SRC_FREQ, SRC_HEAT, SRC_HP_PRESSURE,
+                    SRC_MODEL, SRC_OUT_HP)
 from .defrost import defrost_hours
 from .fit import FitResult, drop_boiler_hours, fit_all, fit_off_drop, fit_water_mass, heat_scale, scale_heat
 from .history import fetch_rows, fetch_rows_5min, fetch_rows_5min_house
 from .hp_tables import lookup
 from .hp_tables_data import TABLES
 from .model import WIND_REF, Params, flow_for, local_air, mass_rows, sun_kw
+from .powermodel import fit_power_model
 from . import climate, hp_tables
 from .optimizer import qmax_at
 
@@ -76,6 +78,11 @@ class FittingMixin:
             fit = await self.hass.async_add_executor_job(fit_all, rows, self.params(), rows5, dh, dts, table,
                                                          int(self.settings["fit_days"]))
             fit.message += f"; heat measured with {used}"
+            pm = await self.hass.async_add_executor_job(fit_power_model, rows5) if src.get(SRC_HP_PRESSURE) else None
+            if pm:
+                fit.power_model = pm
+                fit.message += (f"; power per Hz and high pressure from {pm['n']} steady 5-minute periods "
+                                f"({pm['hz'][0]:g}-{pm['hz'][1]:g} Hz, error {pm['rmse_w']} W)")
             if fit.ok:
                 # the drop after the heat stops, from the last week of 5-minute data (the fitted house model)
                 p_fit = Params(**{**self.params().as_dict(), **fit.params})
@@ -164,6 +171,8 @@ class FittingMixin:
             ent = self._entities.get(n.key)
             if ent is not None and ent.hass is not None:
                 ent.async_write_ha_state()
+        if self.fit.power_model:
+            self.power_model = dict(self.fit.power_model)
         if self.fit.capacity.get("levels"):
             self.capacity = {k: self.fit.capacity[k] for k in ("levels", "slope", "hours", "steps", "steps_source")
                              if k in self.fit.capacity}

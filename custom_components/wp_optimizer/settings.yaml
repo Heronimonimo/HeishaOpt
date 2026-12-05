@@ -472,6 +472,13 @@ backup_heater:
   verify_s: 2700                 # s: ... still not running after this long: reported (its delay / start delta)
   outdoor_free_c: 20             # °C: Heater on outdoor temp while steered (its highest: the outdoor rule never blocks)
 
+# ---------------------------------------------------------------- power per frequency and high pressure (powermodel.py)
+power_model:
+  steady_hz: 3.0                 # Hz: a 5-minute period counts as steady with the frequency within this ...
+  min_hz: 15.0                   # Hz: ... and above this all five minutes
+  min_rows: 200                  # steady 5-minute periods needed for a fit (about 17 hours) ...
+  min_spread_hz: 8.0             # ... spanning at least this many Hz (10th to 90th percentile)
+
 settings_numbers:
   # general
   horizon_h:

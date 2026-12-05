@@ -16,7 +16,7 @@ from .capacity import ALT_HOLD_S, alt_need, freq_limit
 from .checkctl import AFTER_S, LATEST_S, LEAD_S
 from .config import CFG
 from .const import (SRC_ALT, SRC_DEFROST, SRC_ELEC, SRC_FREQ, SRC_HEAT, SRC_INLET, SRC_IRR, SRC_OUT_HP, SRC_OUTDOOR, SRC_OUTLET,
-                    SRC_BOILER_ACTIVE, SRC_HEATER_CAP, SRC_HEATER_ON, SRC_HEATER_OUTDOOR, SRC_HEATER_SET, SRC_HP_SWITCH, SRC_MODEL, SRC_PIPE, SRC_PUMP, SRC_PUMP_DUTY,
+                    SRC_BOILER_ACTIVE, SRC_HEATER_CAP, SRC_HEATER_ON, SRC_HEATER_OUTDOOR, SRC_HEATER_SET, SRC_HP_PRESSURE, SRC_HP_SWITCH, SRC_MODEL, SRC_PIPE, SRC_PUMP, SRC_PUMP_DUTY,
                     SRC_ROOM, SRC_TARGET_SET, SRC_VALVE, SRC_WEATHER, SRC_WIND)
 from .control import ControlSettings, Controller, Now, Want
 from .defrost import OFFSET_MIN_H, net_heat_kw
@@ -25,6 +25,7 @@ from .heaterctl import BOOST_K as HEATER_BOOST_K, DEFAULT_KW as HEATER_DEFAULT_K
 from .history import source_kind
 from .model import drop_step, heat_at, local_air, water_reading, water_step
 from .power import EnergyRate
+from .powermodel import power_at
 from .target import DEEP_KINDS, HOLD_KINDS, MIN_AIM_HZ, STEADY_KINDS, Decision, Live, TargetSettings, decide, ramp_ended
 from .util import RUNNING_HZ, _float, _is_unknown, _running
 
@@ -363,8 +364,12 @@ class LiveMixin:
                "power_limit": self._power_limit_info(step), "backup_heater": self._heater_info()}
 
     def _elec_of_hz(self, step: dict | None):
-        """Expected electricity (kW) at a compressor frequency in this step: the heat there (the fitted heat per Hz with
-        its correction) through the plan's model (planning.pel_model)."""
+        """Expected electricity (kW) at a compressor frequency now: with a fitted power model and the high pressure
+        measured now, a + Hz·(b + c·p) (powermodel.py, ~2 % on the developer's unit); else the heat there (the fitted
+        heat per Hz with its correction) through the plan's model (planning.pel_model, ~8 %)."""
+        pm, pr = getattr(self, "power_model", None), _float(self.hass, self.sources.get(SRC_HP_PRESSURE))
+        if pm and pr is not None and pr > 0:
+            return lambda hz: power_at(pm, hz, pr)
         if step is None or step.get("t_out") is None:
             return lambda hz: None
         p, pel, t_out, corr = self.params(), self.pel_model(step), step["t_out"], self.hz_corr.value
@@ -446,7 +451,9 @@ class LiveMixin:
         return {"limit_w": lim, "elec_w": None if self.elec_now is None else round(self.elec_now * 1000),
                 "capped": hz is not None or bool(self.plimit.off), "hz_limit": None if hz is None else round(hz, 1),
                 "off": self.plimit.off, "model_correction": round(self.plimit.k, 3),
-                "min_load_w": None if self.plimit.pmin_kw is None else round(self.plimit.pmin_kw * 1000)}
+                "min_load_w": None if self.plimit.pmin_kw is None else round(self.plimit.pmin_kw * 1000),
+                "power_per_hz": "high pressure" if (getattr(self, "power_model", None) and
+                                                    _float(self.hass, self.sources.get(SRC_HP_PRESSURE))) else "plan model"}
 
     @callback
     def _control(self, now: float, step: dict | None) -> None:
