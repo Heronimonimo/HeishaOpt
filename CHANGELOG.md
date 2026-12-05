@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Added
+
+- Dashboard, *What it learned*: a graph of the warmest room temperature the heat pump can hold as a 24 h average per outdoor temperature (−10…20 °C), as a band from a windy grey day to a calm sunny day with the typical day in the middle, against the comfort target. Fit status `heat_balance` has a new `max_room` list for it.
+
 ## [0.27.0] - 2026-12-04
 
 ### Added

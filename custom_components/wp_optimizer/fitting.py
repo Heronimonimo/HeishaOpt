@@ -244,8 +244,9 @@ class FittingMixin:
         learned = bool(cap and cap.get("levels") and fs and self.sources.get(SRC_OUT_HP))
         alt = learned and bool(self.sources.get(SRC_ALT))       # the switch is a source only with use_alt on
 
-        def demand(t: float, wind: float, sun: float = 0.0) -> float:
-            return max(0.0, (p.heat_loss + p.heat_loss_wind * wind) * (tin - t) - p.internal_gain - sun_kw(p, sun, sun))
+        def demand(t: float, wind: float, sun: float = 0.0, room: float | None = None) -> float:
+            room = tin if room is None else room
+            return max(0.0, (p.heat_loss + p.heat_loss_wind * wind) * (room - t) - p.internal_gain - sun_kw(p, sun, sun))
 
         # the learned capacity holds for the flow temperatures of the hours it was learned from (flow_ref); at a
         # warmer flow the heat pump gives less: scaled by the capacity table's ratio between the flow needed for the
@@ -253,21 +254,22 @@ class FittingMixin:
         # limit: there the flow follows the heat (radiators), so it rises with the output instead of limiting it.
         f_ref = (cap or {}).get("flow_ref") or FLOW_REF_DEFAULT
 
-        def flow_scale(t: float) -> float:
+        def flow_scale(t: float, q: float | None = None, room: float | None = None) -> float:
             if not (learned and s.table):
                 return 1.0
-            f = min(s.flow_max, flow_for(p, demand(t, WIND_REF), tin))
+            room = tin if room is None else room
+            f = min(s.flow_max, flow_for(p, demand(t, WIND_REF) if q is None else q, room))
             a, b = hp_tables.capacity_kw(s.table, t, max(f, f_ref)), hp_tables.capacity_kw(s.table, t, f_ref)
             return min(1.0, a / b) if a and b else 1.0
 
-        def most(t: float, on: bool) -> float | None:
+        def most(t: float, on: bool, q_need: float | None = None, room: float | None = None) -> float | None:
             if not learned:
                 return None if on else qmax_at(p, s, t)
             q = capacity_kw(cap, plan_limit(fs, t + local_air(p, 0.0, WIND_REF, on)), t)
             if q is not None:
-                q *= flow_scale(t)
+                q *= flow_scale(t, q_need, room)
             if on:
-                off = most(t, False)
+                off = most(t, False, q_need, room)
                 return None if q is None else max(q, off or 0.0)
             return q
 
@@ -289,6 +291,23 @@ class FittingMixin:
 
         def r(v):
             return None if v is None else round(v, 2)
+
+        def max_room(t: float, on: bool, wind: float = WIND_REF, sun: float = 0.0) -> float | None:
+            """Highest room temperature (24 h mean, 10…30 °C in 0.1 K) the heat pump holds at outdoor t: the demand at
+            that room temperature within the most it can give at the flow it then needs, and that flow within flow_max."""
+            best = None
+            for k in range(100, 301):
+                room = k / 10.0
+                q = demand(t, wind, sun, room)
+                if p.emitter_u > 0 and q > 0 and flow_for(p, q, room) > s.flow_max + 1e-6:
+                    break
+                m = most(t, on, q, room)
+                if m is None:
+                    return None
+                if q > m:
+                    break
+                best = room
+            return 10.0 if best is None else best
         wh, sh = self.BALANCE_WIND_HIGH, self.BALANCE_SUN_HIGH
         # per °C: typical day (reference wind, no sun), windy grey day (worst), the max without and with the
         # alternative sensor, calm sunny day (best)
@@ -299,7 +318,10 @@ class FittingMixin:
                 "short_below": crossing(False), "short_below_alt": crossing(True) if alt else None,
                 "short_below_range": [crossing(False, 0.0, sh), crossing(False, wh)],
                 "short_below_alt_range": [crossing(True, 0.0, sh), crossing(True, wh)] if alt else None,
-                "points": pts}
+                "points": pts,
+                # per °C: highest room temperature held over a day, typical / windy grey (worst) / calm sunny (best),
+                # with the alternative sensor when it is in use
+                "max_room": [[t, max_room(t, alt), max_room(t, alt, wh), max_room(t, alt, 0.0, sh)] for t in range(-20, 21)]}
 
     def _set_capacity(self, steps: list) -> None:
         """Learned maximum output per step, from the frequency limit at the expected heat-pump reading

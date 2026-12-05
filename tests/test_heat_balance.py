@@ -35,3 +35,16 @@ assert p0[-3][4] is not None and p0[-3][4] >= p0[-3][3], p0[-3]
 if hb2["short_below"] is not None and hb2["short_below_alt"] is not None:
     assert hb2["short_below_alt"] <= hb2["short_below"], hb2
 print("heat balance ok", hb["capacity"], hb["short_below"], "| learned:", hb2["short_below"], hb2["short_below_alt"])
+# the highest room temperature held over a day: per °C, typical / windy grey / calm sunny
+for h in (hb, hb2):
+    mr = h["max_room"]
+    assert len(mr) == 41 and mr[0][0] == -20, mr[:2]
+    for t, typ, worst, best in mr:
+        assert typ is not None and worst <= typ <= best, (t, typ, worst, best)
+    # warmer outside it holds a warmer room, except where the heat pump's own frequency limit steps down
+    assert mr[-1][1] >= mr[0][1], (mr[0], mr[-1])
+    sb = h["short_below_alt"] if h["short_below_alt"] is not None else h["short_below"]
+    if sb is not None and -19 < sb < 19:               # at the shortfall point the most it holds is about the setting
+        x = min(mr, key=lambda r: abs(r[0] - sb))
+        assert abs(x[1] - h["target"]) < 1.5, (sb, x, h["target"])
+print("max room ok", hb["max_room"][10], hb["max_room"][20], hb2["max_room"][20])
