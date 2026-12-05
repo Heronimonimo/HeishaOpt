@@ -470,6 +470,9 @@ backup_heater:
   at_max_frac: 0.97              # ... with the heat pump at this share of the step's maximum output or more
   dwell_s: 600                   # s between free / blocked (blocking for the power limit at once)
   default_kw: 3.0                # kW when neither the setting nor the model code tells
+  boost_k: 6.0                   # K: water target above the outlet while the heater is wanted but not running ...
+  verify_s: 2700                 # s: ... still not running after this long: reported (its delay / start delta)
+  outdoor_free_c: 20             # °C: Heater on outdoor temp while steered (its highest: the outdoor rule never blocks)
 
 settings_numbers:
   # general
@@ -700,7 +703,7 @@ settings_numbers:
     icon: "mdi:transmission-tower"
     no_replan: true
   heater_kw:
-    name: "Backup heater power (0: from the model code, e.g. WH-MDC05J3E5: 3 kW)"
+    name: "Backup heater power (0: from HeishaMon TOP147 or the model code, e.g. WH-MDC05J3E5: 3 kW)"
     min: 0
     max: 12
     step: 0.5

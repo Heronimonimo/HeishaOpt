@@ -71,3 +71,39 @@ async def _coord():
     print("backup heater in the coordinator ok")
 
 asyncio.run(_coord())
+
+
+# making the heat pump really start it: Heater on outdoor temp to 20 °C while steered (yours back after), the water
+# target outlet + 6 K while it is wanted but off, and a report when it still has not started after 45 minutes
+D = HC.HeaterDecider(); D.want = True
+D.check(0, False); assert not D.not_started
+D.check(HC.VERIFY_S - 1, False); assert not D.not_started
+D.check(HC.VERIFY_S, False); assert D.not_started
+D.check(HC.VERIFY_S + 1, True); assert not D.not_started        # running: fine
+
+
+async def _coord2():
+    saved = dict(T.src)
+    T.src.update(room_heater_set="select.heater", heater_on="binary_sensor.heater", model="sensor.model",
+                 heater_outdoor_set="number.heater_out", heater_capacity="sensor.heater_cap")
+    hass, c = T.setup(T.fc)
+    c._started = _t.time() - 3600
+    hass.states.set("select.heater", "blocked"); hass.states.set("binary_sensor.heater", "off")
+    hass.states.set("sensor.model", "WH-MDC09H3E8"); hass.states.set("number.heater_out", 0.0)
+    hass.states.set("sensor.heater_cap", -1)
+    assert c.heater_kw() == 3.0                                    # TOP147 unknown (-1): the model code
+    hass.states.set("sensor.heater_cap", 6); assert c.heater_kw() == 6.0   # the installer menu's setting wins
+    await c.async_replan()
+    c.set_setting("control_heater", True)
+    c._heater_outdoor_update()
+    assert c.heater_outdoor_want == 20.0 and c.heater_outdoor_user == 0.0
+    hass.states.set("number.heater_out", 20.0)
+    c.set_setting("control_heater", False)
+    c._heater_outdoor_update()
+    assert c.heater_outdoor_want == 0.0                            # steering off: yours back
+    hass.states.set("number.heater_out", 0.0); c._heater_outdoor_update()
+    assert c.heater_outdoor_want is None and c.heater_outdoor_user is None
+    T.src.clear(); T.src.update(saved)
+    print("backup heater start helpers ok")
+
+asyncio.run(_coord2())

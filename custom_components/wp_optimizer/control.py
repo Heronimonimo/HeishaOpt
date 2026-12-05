@@ -49,6 +49,7 @@ class Want:
     pump_urgent: bool = False      # off ↔ running, or back to the user's duty: no waiting
     hp_on: bool | None = None      # heat pump switched on (True) / off (False); None: leave it
     heater_free: bool | None = None  # backup heater free (True) / blocked (False); None: leave it (heaterctl.py)
+    heater_outdoor: float | None = None  # Heater on outdoor temp to set (20 while steered, your value after); None: leave
 
 
 @dataclass
@@ -59,6 +60,7 @@ class Now:
     pump: float | None = None
     hp_on: bool | None = None
     heater_free: bool | None = None
+    heater_outdoor: float | None = None
 
 
 @dataclass
@@ -157,6 +159,12 @@ class Controller:
                     out.append(("heater", want.heater_free))
                     self._note(now, "heater", "backup heater free" if want.heater_free else "backup heater blocked",
                                want.heater_free, dry)
+        if "heater_outdoor" in cs.items and want.heater_outdoor is not None and cur.heater_outdoor is not None \
+                and abs(want.heater_outdoor - cur.heater_outdoor) > 0.01:
+            last = self.sent.get("heater_outdoor")
+            if last is None or last[1] != want.heater_outdoor or now - last[0] >= cs.echo_s:
+                out.append(("heater_outdoor", want.heater_outdoor))
+                self._note(now, "heater_outdoor", "Heater on outdoor temp", want.heater_outdoor, dry)
         for item, value in out:
             self.sent[item] = (now, value)
         return out

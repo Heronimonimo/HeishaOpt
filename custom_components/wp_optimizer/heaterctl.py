@@ -1,7 +1,11 @@
 """Steering the backup heater (switch *Steer the backup heater*, mode on): HeishaMon's SetRoomHeaterState (SET45,
 `blocked` / `free`). `free` only allows the heater: the heat pump's own rules (Heater on outdoor temp, its delay and
 start/stop deltas) still decide whether it really runs (read back from Internal heater state, TOP60). Pure logic; the
-coordinator feeds it the current plan step, the room and the power (live.py).
+coordinator feeds it the current plan step, the room and the power (live.py). To make the heat pump really start it
+when it is free and wanted: while steered, *Heater on outdoor temp* (SET46) is set to its highest (20 °C), so its
+outdoor rule never blocks (your own value is put back when steering stops); and the water target goes to outlet +
+BOOST_K (at most the maximum water temperature), past its start delta (the heat pump is at full output then anyway).
+Still off after VERIFY_S: reported (its heater delay time and start delta, SET21/22, decide the rest).
 
 Free only when the heat pump cannot keep up: it runs at (nearly) the most the step allows (AT_MAX_FRAC of the step's
 q_max) and the room is FREE_BELOW_K below the comfort band's lower edge; blocked again once the room is back at the
@@ -20,6 +24,9 @@ FREE_BELOW_K = _H["free_below_k"]       # K below the lower comfort edge before 
 AT_MAX_FRAC = _H["at_max_frac"]         # ... with the heat pump at this share of the step's maximum or more
 DWELL_S = _H["dwell_s"]                 # s between changes (not for blocking for the power limit)
 DEFAULT_KW = _H["default_kw"]           # kW when neither the setting nor the model tells
+BOOST_K = _H["boost_k"]                 # K: the water target above the outlet while the heater is wanted but off ...
+VERIFY_S = _H["verify_s"]               # s: ... and after this long still off: reported (check its delay / start delta)
+OUTDOOR_FREE_C = _H["outdoor_free_c"]   # °C: Heater on outdoor temp while steered (the heat pump's rule never blocks)
 
 
 def model_heater_kw(model: str | None) -> float | None:
@@ -34,6 +41,17 @@ class HeaterDecider:
         self.want: bool | None = None        # True: free, False: blocked, None: leave it
         self.reason = "not steered"
         self._changed: float | None = None
+        self._wanted_off: float | None = None  # since when it is free and wanted but not running
+        self.not_started = False
+
+    def check(self, now: float, heater_on: bool) -> None:
+        """Free and wanted, but the heat pump has not started it for VERIFY_S: not_started (reported)."""
+        if not self.want or heater_on:
+            self._wanted_off, self.not_started = None, False
+            return
+        if self._wanted_off is None:
+            self._wanted_off = now
+        self.not_started = now - self._wanted_off >= VERIFY_S
 
     def update(self, now: float, step: dict | None, room: float | None, heater_kw: float, limit_w: float,
                elec_kw: float | None, heater_on: bool, running: bool, dhw: bool, defrost: bool) -> bool | None:

@@ -41,11 +41,13 @@ SRC_BOILER_HEAT = "boiler_heat"     # internal: the integration's own planned bo
 SRC_BOILER_ACTIVE = "boiler_active"  # optional: the boiler's real activity (flame, modulation, power; > 0: active)
 SRC_HEATER_SET = "room_heater_set"  # optional: HeishaMon SetRoomHeaterState (SET45, a select blocked / free)
 SRC_HEATER_ON = "heater_on"         # optional: the backup heater really on (Internal heater state, TOP60)
+SRC_HEATER_CAP = "heater_capacity"  # optional: the heater capacity set in the installer menu (TOP147, kW; -1 unknown)
+SRC_HEATER_OUTDOOR = "heater_outdoor_set"  # optional: Heater on outdoor temp (SET46, number -15..20 °C)
 REQUIRED_SOURCES = [SRC_ROOM, SRC_OUTDOOR, SRC_WEATHER, SRC_PRICE, SRC_HEAT, SRC_ELEC, SRC_OUTLET]
 OPTIONAL_SOURCES = [SRC_WIND, SRC_IRR, SRC_DHW, SRC_MODEL, SRC_FREQ, SRC_DEFROST, SRC_INLET, SRC_PUMP,
                     SRC_VALVE, SRC_HEATER_H, SRC_PIPE, SRC_OUT_HP, SRC_ALT, SRC_TARGET_SET, SRC_HUMIDITY,
                     SRC_PUMP_DUTY, SRC_PUMP_SPEED, SRC_HP_SWITCH, SRC_DHW_INSTALLED, SRC_BOILER_ACTIVE,
-                    SRC_HEATER_SET, SRC_HEATER_ON]
+                    SRC_HEATER_SET, SRC_HEATER_ON, SRC_HEATER_CAP, SRC_HEATER_OUTDOOR]
 
 
 @dataclass(frozen=True)

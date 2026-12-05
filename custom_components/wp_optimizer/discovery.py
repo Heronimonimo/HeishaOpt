@@ -36,6 +36,8 @@ HP_RULES: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "heatpump_switch": (("SET1",), (r"heatpump_state",)),
     "room_heater_set": (("SET45",), ()),
     "heater_on": (("TOP60",), (r"internal_heater_state",)),
+    "heater_capacity": (("TOP147",), (r"internal_heater_capacity",)),
+    "heater_outdoor_set": (("SET46",), ()),
     "dhw_installed": (("TOP100",), (r"dhw_installed",)),
     "outdoor_pipe": (("TOP21",), (r"outside_pipe_temp", r"outdoor_pipe_temperature")),
     "model": (("TOP92",), (r"heat_pump_model",)),
@@ -70,7 +72,8 @@ def find_heat_pump(ents: list[Ent]) -> dict[str, tuple[str, bool]]:
         domain = {"defrost": ("switch", "sensor", "binary_sensor"), "alt_sensor": ("switch",),
                   "water_target_set": ("number",), "pump_duty_set": ("number",),
                   "heatpump_switch": ("switch",), "dhw_installed": ("binary_sensor", "sensor"),
-                  "room_heater_set": ("select",), "heater_on": ("binary_sensor",)}.get(key, ("sensor",))
+                  "room_heater_set": ("select",), "heater_on": ("binary_sensor",),
+                  "heater_outdoor_set": ("number",)}.get(key, ("sensor",))
         cands = [e for e in hp if e.entity_id.split(".")[0] in domain]
         hit = next((e for e in cands for t in tops if e.unique_id.endswith(f"-{t}")), None)
         if hit is None:
@@ -161,7 +164,8 @@ def discover(ents: list[Ent]) -> tuple[dict[str, str], dict[str, str]]:
     hp = find_heat_pump(ents)
     for key in ("outlet", "inlet", "pump_flow", "heat_power", "elec_power", "dhw_power", "compressor_freq",
                 "model", "defrost", "three_way_valve", "heater_hours", "outdoor_pipe", "outdoor_hp", "alt_sensor", "water_target_set",
-                "pump_duty_set", "pump_speed", "heatpump_switch", "dhw_installed", "room_heater_set", "heater_on"):
+                "pump_duty_set", "pump_speed", "heatpump_switch", "dhw_installed", "room_heater_set", "heater_on",
+                "heater_capacity", "heater_outdoor_set"):
         if key in hp:
             eid, disabled = hp[key]
             src[key] = eid

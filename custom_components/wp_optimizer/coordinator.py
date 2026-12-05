@@ -145,6 +145,8 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self.elec_now: float | None = None             # kW electricity now (the power source)
         self.plimit = PowerLimiter()                   # *Power limit now*: the cap on the current step (powerlimit.py)
         self.heater = HeaterDecider()                  # *Steer the backup heater*: free / blocked (heaterctl.py)
+        self.heater_outdoor_want: float | None = None  # Heater on outdoor temp to set (20 while steered, yours after)
+        self.heater_outdoor_user: float | None = None  # your own Heater on outdoor temp, put back when steering stops
         self._cop_win: list[tuple[float, float, float]] = []
         self.dt_offset = DeltaTOffset()
         self._meters: dict[str, EnergyRate] = {}
@@ -302,7 +304,8 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
                 "price_end": self._price_end, "hz_corr": round(self.hz_corr.value, 4), "hz_model": self._hz_key, "moves": self.moves.done,
                 "fmodel": self.fmodel.to_dict(), "check_clock": self.clock.to_dict(),
                 "t_mass": list(self.t_mass) if self.t_mass else None, "pump": self._pump_stored(),
-                "drop": [self.drop, self._drop_ts], "pmin_kw": self.plimit.pmin_kw}
+                "drop": [self.drop, self._drop_ts], "pmin_kw": self.plimit.pmin_kw,
+                "heater_outdoor_user": self.heater_outdoor_user}
 
     def _record_history(self) -> None:
         """5-minute row for model research (own storage, written at most hourly; flushed on shutdown)."""
@@ -337,6 +340,8 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self._pump_load(data.get("pump"))
         v = data.get("pmin_kw")
         self.plimit.pmin_kw = float(v) if isinstance(v, (int, float)) and v > 0 else None
+        v = data.get("heater_outdoor_user")
+        self.heater_outdoor_user = float(v) if isinstance(v, (int, float)) else None
         try:
             dv, dts = data.get("drop") or (0.0, None)
             if dts is not None and _time.time() - float(dts) < 6 * 3600:
