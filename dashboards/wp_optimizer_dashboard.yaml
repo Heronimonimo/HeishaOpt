@@ -2512,11 +2512,11 @@ views:
                       - entity: number.wpo_night_reduction
                         name: Night reduction (lower side only)
                       - entity: number.wpo_night_transition_min
-                        name: Day/night transition (centred)
+                        name: Day/night transition (minutes)
                       - entity: time.wpo_day_start
-                        name: Day starts at
+                        name: Warm by (day start)
                       - entity: time.wpo_night_start
-                        name: Night starts at
+                        name: Cooling from (night start)
                     grid_options:
                       columns: full
               - type: custom:expander-card

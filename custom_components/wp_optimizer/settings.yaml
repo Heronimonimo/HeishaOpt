@@ -503,7 +503,7 @@ settings_numbers:
     default: 0.5
     icon: "mdi:weather-night"
   night_transition_min:
-    name: "Day/night transition (centred on the start times)"
+    name: "Day/night transition (warm by the day start, cooling from the night start)"
     min: 0
     max: 240
     step: 15

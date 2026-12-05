@@ -988,6 +988,9 @@ for _k, _lab in (("c1", "24 h cos"), ("s1", "24 h sin"), ("c2", "12 h cos"), ("s
 
 # 0.28: the heating water as the loop's mean: the heat pump's ΔT per heat (not a setting; made with each plan)
 SNAPSHOT["model.Params()"]["loop_dt"] = None
+# 0.28: the day/night transition ends at the day start and begins at the night start (no longer centred)
+next(n for n in _nums if n["key"] == "night_transition_min")["name"] = \
+    "Day/night transition (warm by the day start, cooling from the night start)"
 
 diffs = [d for k in SNAPSHOT for d in same(SNAPSHOT[k], now[k], k)]
 assert not diffs, "\n".join(diffs)

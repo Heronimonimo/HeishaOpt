@@ -139,11 +139,38 @@ def weather_at(fc, ts: float, current: tuple) -> tuple:
     return field(1), field(2), field(3), field(4)
 
 
+def start_gaps(starts: list[tuple[float, str]]) -> list[float]:
+    """Minutes from each (sorted) start to the next, around the day."""
+    return [(b - a) % 1440 or 1440 for (a, _), (b, _) in zip(starts, starts[1:] + starts[:1])]
+
+
+def convert_centred(times: dict[str, time], transition_min: float, reduction: float) -> dict[str, time]:
+    """Start times from before 0.28 (the transition centred on them) as the times that give the same ramps now
+    (band_at: warming ends at the start, cooling begins at it): a start into a warmer period moves half the
+    transition later, one into a cooler period half earlier. Only the changed ones are returned."""
+    down_of = lambda p: reduction if p == "night" else 0.0
+    starts = sorted((t.hour * 60 + t.minute, p) for p, t in times.items() if isinstance(t, time))
+    if len(starts) < 2 or transition_min <= 0 or reduction <= 0:
+        return {}
+    half = min(transition_min, min(start_gaps(starts))) / 2.0      # the old cap
+    out = {}
+    for i, (s, name) in enumerate(starts):
+        before, after = down_of(starts[i - 1][1]), down_of(name)
+        if after == before:
+            continue
+        m = int(round(s + (half if after < before else -half))) % 1440
+        out[name] = time(m // 60, m % 60)
+    return out
+
+
 def band_at(local: datetime, settings: dict, periods: list[str]) -> tuple[float, float, float, float, float]:
     """(soft min, reference, soft max, hard min, hard max) at this local time. Free between the soft
     edges; the hard edges are the limits. At night the lower side drops by the night reduction (the
     free band widens downwards; the maximum stays). With a day/night transition the drop changes
-    linearly over that many minutes, centred on each start time (0: a step at the start time). The
+    linearly over that many minutes: towards a warmer period it ends at that period's start (day start:
+    warm by then), towards a cooler one it begins at its start (night start: cooling from then); 0: a step
+    at the start time. Capped at half the shortest period, so both ramps fit in it. Until 0.28 the
+    transition was centred on the start times (time.convert_centred moves stored times once). The
     reference (the plain-thermostat comparison and the end of the plan) is the soft minimum."""
     red = settings.get("night_reduction", 0.0)
     down_of = lambda p: red if p == "night" else 0.0
@@ -162,15 +189,17 @@ def band_at(local: datetime, settings: dict, periods: list[str]) -> tuple[float,
             if m >= s:
                 p = name
         down = down_of(p)
-        # the transition, capped so neighbouring transitions don't overlap
-        gaps = [(b - a) % 1440 or 1440 for (a, _), (b, _) in zip(starts, starts[1:] + starts[:1])]
-        half = min(max(0.0, settings.get("night_transition_min", 0.0)), min(gaps)) / 2.0
-        if half > 0:
+        # the transition: warming ends at the start, cooling begins at it; capped so both fit in a period
+        full = min(max(0.0, settings.get("night_transition_min", 0.0)), min(start_gaps(starts)) / 2.0)
+        if full > 0:
             for i, (s, name) in enumerate(starts):
-                d = (m - s + 720.0) % 1440.0 - 720.0    # minutes past this start (−720..720)
-                if -half < d < half:
-                    before = down_of(starts[i - 1][1])
-                    down = before + (down_of(name) - before) * (d + half) / (2 * half)
+                before, after = down_of(starts[i - 1][1]), down_of(name)
+                if after == before:
+                    continue
+                r0 = s - full if after < before else s  # the ramp's start (minutes of the day)
+                d = (m - r0 + 720.0) % 1440.0 - 720.0   # minutes past it (−720..720)
+                if 0.0 <= d < full:
+                    down = before + (after - before) * d / full
                     break
     tg = settings["target_temp"]
     soft = max(0.0, settings["soft_band"])
