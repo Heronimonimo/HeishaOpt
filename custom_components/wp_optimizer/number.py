@@ -8,6 +8,7 @@ from homeassistant.const import EntityCategory
 
 from .const import DOMAIN, NUMBERS, OLD_COMFORT, Num, comfort_from_old
 from .entity import WpoEntity
+from .util import stored_state
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -16,19 +17,14 @@ def _old_comfort(hass, entry) -> dict:
     """The comfort settings of v0.23 and older (day/night minimum, maximum): their last values for a
     one-time conversion, and their entities removed."""
     from homeassistant.helpers import entity_registry as er
-    from homeassistant.helpers.restore_state import async_get as restore_data
     reg, old = er.async_get(hass), {}
-    try:
-        last = restore_data(hass).last_states
-    except Exception:  # noqa: BLE001 - no restore data: nothing to convert
-        last = {}
     for k in OLD_COMFORT:
         eid = reg.async_get_entity_id("number", DOMAIN, f"{entry.entry_id}_{k}")
         if eid is None:
             continue
-        st = last.get(eid)
+        st = stored_state(hass, eid)
         try:
-            old[k] = float(st.state.state)
+            old[k] = float(st.state)
         except (AttributeError, TypeError, ValueError):
             pass
         reg.async_remove(eid)

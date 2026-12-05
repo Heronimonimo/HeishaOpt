@@ -23,6 +23,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 - **The heating water is the loop's mean temperature, not the outlet.** While the heat pump heats, the outlet reads half its ΔT above the water in the loop; when the compressor stops it falls to about the loop's mean within a minute (measured: 2.1 K at a ΔT of 3.2 K), while the radiators notice no step. The water node, the emitter fit (radiator law on the water's mean), the water-capacity fit and the live water state now use the mean of outlet and inlet; the plan's flow is the outlet: the water's mean + half the ΔT at the pump flow the heat pump runs at for that heat (the duty the pump steering chooses, else the user's duty on the calibrated curve, else the pump flow last measured while heating, else *Pump: ΔT to aim for*). Before, the plan put the water 1.6-1.7 K too warm in the minutes after a stop and the outlet 0.3-0.5 K too warm in the first half hour after a start. The water capacity is fitted against the measured mean (so the pump flow of the time counts). The integration's fit on the last 60 heating days and 10 days of 5-minute data here: water capacity 0.11 → 0.175 kWh/K (error 0.70 K on the outlet → 0.48 K on the mean), radiator coefficient 0.109 → 0.130 (the same heat at a lower mean), the house model's room error 24 h ahead 0.140 → 0.139 K and over the last 7 days 0.144 → 0.138 K (bias +0.064 → +0.049 K; the hourly heat into the rooms no longer counts the half ΔT in the minutes the compressor is off), the drop after the heat stops 0.187 → 0.196 K (error after stops 0.090 → 0.092 K). The next fit refits them; without an inlet reading nothing changes.
 
+### Fixed
+
+- **One-time setting conversions read the restore data again.** Home Assistant (2024 and later; 2026.11 here) no longer has the restore data's `last_states`; reading it failed silently, so the day/night start-time conversion of this release (and the v0.24 comfort conversion) did nothing. They now use `async_get_stored_state()`, with the old dict as a fallback.
+
 ## [0.27.0] - 2026-12-04
 
 ### Added

@@ -35,3 +35,21 @@ def _float(hass: HomeAssistant, eid: str | None) -> float | None:
     except (AttributeError, TypeError, ValueError):
         return None
     return v if math.isfinite(v) else None
+
+
+def stored_state(hass, entity_id: str | None):
+    """The state an entity had before the restart (Home Assistant's restore data), or None. Since HA 2024 the data
+    has async_get_stored_state(); the dict last_states of older versions is gone (on 2026.11 reading it raised an
+    AttributeError, which silently skipped the one-time conversions that read it)."""
+    if not entity_id:
+        return None
+    from homeassistant.helpers.restore_state import async_get as restore_data
+    try:
+        data = restore_data(hass)
+    except Exception:  # noqa: BLE001 - no restore data (a new install)
+        return None
+    if hasattr(data, "async_get_stored_state"):
+        st = data.async_get_stored_state(entity_id)
+    else:
+        st = getattr(data, "last_states", {}).get(entity_id)
+    return st.state if st is not None else None

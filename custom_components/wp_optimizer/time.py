@@ -11,6 +11,7 @@ from homeassistant.helpers.restore_state import RestoreEntity
 from .const import DOMAIN, PERIODS, TIMES
 from .entity import WpoEntity
 from .inputs import convert_centred
+from .util import stored_state
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -23,17 +24,10 @@ def _converted(hass, entry) -> dict:
     begins at the night start. Stored times without the attribute `transition` (saved before) are moved once by half
     the transition, so the ramps stay where they were: {key: time} for the entities to start from."""
     from homeassistant.helpers import entity_registry as er
-    from homeassistant.helpers.restore_state import async_get as restore_data
-    try:
-        last = restore_data(hass).last_states
-    except Exception:  # noqa: BLE001 - no restore data: a new install, nothing to convert
-        return {}
     reg = er.async_get(hass)
 
     def stored(platform: str, key: str):
-        eid = reg.async_get_entity_id(platform, DOMAIN, f"{entry.entry_id}_{key}")
-        st = last.get(eid) if eid else None
-        return st.state if st is not None else None
+        return stored_state(hass, reg.async_get_entity_id(platform, DOMAIN, f"{entry.entry_id}_{key}"))
 
     olds = {k: stored("time", f"{k}_start") for k in PERIODS}
     if any(st is None for st in olds.values()) or any(st.attributes.get("transition") for st in olds.values()):
@@ -46,7 +40,7 @@ def _converted(hass, entry) -> dict:
         return {}
     new = {f"{k}_start": v for k, v in convert_centred(times, trans, red).items()}
     if new:
-        _LOGGER.info("Day/night start times moved once for the new transition (warm by the day start, cooling from the "
+        _LOGGER.warning("Day/night start times moved once for the new transition (warm by the day start, cooling from the "
                      "night start; it was centred on them), so the ramps stay where they were: %s → %s",
                      {k: f"{t:%H:%M}" for k, t in times.items()}, {k: f"{t:%H:%M}" for k, t in new.items()})
     return new
