@@ -70,9 +70,10 @@ async def _coord():
     c.set_setting("power_limit", float(lim))
     assert c.current_step()["q_set"] == 5.0                      # the step itself is not touched
     info = c.target_info
-    assert abs(c.hz_power - 30.0) < 0.2 and info["freq_cap"] is not None and info["freq_cap"] <= c.hz_power + 1e-6, \
+    band = c.target_settings().hz_band                           # aimed the dead band below the limit
+    assert abs(c.hz_power - 30.0) < 0.2 and info["freq_cap"] is not None and abs(info["freq_cap"] - (c.hz_power - band)) < 1e-6, \
         (c.hz_power, info["freq_cap"])
-    assert info["freq_wanted"] is None or info["freq_wanted"] <= round(c.hz_power, 1) + 0.05, info["freq_wanted"]
+    assert info["freq_wanted"] is None or info["freq_wanted"] <= round(c.hz_power - band, 1) + 0.05, info["freq_wanted"]
     assert c._power_limit_info(c.current_step())["hz_limit"] == round(c.hz_power, 1)
     c.set_setting("power_limit", 300.0)
     c.plimit.pmin_kw = 0.6                                       # the minimum load draws 600 W: 300 W is below it
@@ -115,7 +116,7 @@ async def _early():
     FC = importlib.import_module("wpo.freqctl")
     hz_raw = FC.hz_for(6.0, nxt.get("t_out"), c.params(), c.hz_corr.value)
     want = c.target_info["freq_wanted"]
-    assert want <= 28.1 and want < hz_raw - 3, (want, hz_raw, c.target_reason)
+    assert want <= 28.1 - c.target_settings().hz_band and want < hz_raw - 3, (want, hz_raw, c.target_reason)
     print(f"early ramp within the power limit ok ({want} Hz wanted; without the limit {hz_raw:.1f})")
 
 asyncio.run(_early())

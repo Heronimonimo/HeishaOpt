@@ -259,9 +259,13 @@ class LiveMixin:
             self.hz_power = self.plimit.hz_limit(limit_w, lo, cap_now if cap_now is not None else HZ_LIMIT_MAX,
                                                  self._elec_of_hz(step))
             if self.hz_power is not None:
-                hz_cap = self.hz_power if hz_cap is None else min(hz_cap, self.hz_power)
+                # aimed the controller's dead band below it: it only steers down once the frequency is more than
+                # the band above what it wants, so it then settles at the limit at most (live 5 Dec, aimed at the
+                # limit itself: 1-2 Hz above it, 3-14 % over)
+                aim = max(lo, self.hz_power - ts.hz_band)
+                hz_cap = aim if hz_cap is None else min(hz_cap, aim)
                 if hz_want is not None:
-                    hz_want = min(hz_want, max(self.hz_power, lo))
+                    hz_want = min(hz_want, aim)
         o_now = _float(hass, src.get(SRC_OUTLET))
         if o_now is not None:
             self._outlets = [(t, v) for t, v in self._outlets if now - t <= OUTLET_WINDOW_S] + [(now, o_now)]
