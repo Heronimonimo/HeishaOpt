@@ -8,7 +8,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Added
 
-- Dashboard, *What it learned*: a graph of the warmest room temperature the heat pump can hold as a 24 h average per outdoor temperature (−10…20 °C), as a band from a windy grey day to a calm sunny day with the typical day in the middle, against the comfort target. Fit status `heat_balance` has a new `max_room` list for it.
+- Dashboard, *What it learned*: a graph of the warmest room temperature the heat pump can hold as a 24 h average per outdoor temperature (−10…15 °C), as a band from a windy grey day to a calm sunny day with the typical day in the middle, against the comfort target. Fit status `heat_balance` has a new `max_room` list for it.
 - The same graph shows, on a second axis, how many days a year each daily mean outdoor temperature occurs at the home location (last 30 winters of Open-Meteo's historical weather, ERA5; fetched once a year with the location rounded like the forecast); the text says how many days a year it cannot hold the setting. `heat_balance` has `climate` ([°C, days per year, share of winters with a day that cold or colder]) and `climate_years`.
 
 ## [0.27.0] - 2026-12-04
