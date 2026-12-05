@@ -34,9 +34,11 @@ from .fitting import FittingMixin
 from .forecast import ForecastMixin
 from .freqctl import HZ_CORR_RANGE, FreqEstimator, HzAvg, HzCorrection, Model as FreqModel, MoveLog, Pulse
 from .heaterctl import HeaterDecider
+from .hydraulics import FlowZero
 from .live import LiveMixin
 from .powerlimit import PowerLimiter
 from .pumping import PumpMixin
+from .refrigerant_live import RefrigerantMixin
 from .modelhist import ModelHistory
 from .observer import BIAS_KEEP_H, HISTORY_KEEP as BIAS_HISTORY_KEEP, BiasObserver, RoomFilter
 from .optimizer import Plan
@@ -48,7 +50,7 @@ from .util import _float, _is_unknown
 
 # sources that only refine something with a fallback: their unavailability is not a health problem. The heater
 # capacity (HeishaMon TOP147) is in HeishaMon's installer group, off by default: then the model code gives it
-INFO_SOURCES = {"heater_capacity"}
+INFO_SOURCES = {"heater_capacity", "hex_outlet", "discharge_temp", "inside_pipe", "eva_outlet", "ipm_temp", "fan_speed"}
 _LOGGER = logging.getLogger(__name__)
 # tunable values: settings.yaml (sections fit, live, timing); the parts' own in their modules
 _TIME = CFG["timing"]
@@ -63,7 +65,7 @@ HISTORY_SAVE_S = _TIME["history_save_s"]    # the model history is written at mo
 MASS_INIT_H = CFG["house"]["mass_init_h"]    # a stored building-mass temperature older than this is not restored
 
 
-class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, TestModeMixin, PumpMixin):
+class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, TestModeMixin, PumpMixin, RefrigerantMixin):
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
         self.hass, self.entry = hass, entry
         self.settings: dict = {n.key: n.default for n in NUMBERS}
@@ -155,6 +157,9 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self.heater_outdoor_user: float | None = None  # your own Heater on outdoor temp, put back when steering stops
         self._cop_win: list[tuple[float, float, float]] = []
         self.dt_offset = DeltaTOffset()
+        self.flow_zero = FlowZero()                    # the flow sensor's zero offset, measured at every pump stop (hydraulics.py)
+        self.flow_corr_since: float | None = None      # from when the live flow (and so the net heat) is corrected
+        self._refrig_init()                            # the refrigerant model in shadow mode (refrigerant_live.py)
         self._meters: dict[str, EnergyRate] = {}
         self._unavailable: dict[str, float] = {}
         self._weather_fallback: str | None = None
@@ -302,6 +307,11 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         await self.async_fit(apply=False)
         await self.async_replan()
 
+    def flow_lpm(self, now: float | None = None) -> float | None:
+        """The pump flow now, corrected for the flow sensor's zero offset (hydraulics.FlowZero): the flow every model
+        and the pump steering use."""
+        return self.flow_zero.corrected(now if now is not None else _time.time(), _float(self.hass, self.sources.get(SRC_PUMP)))
+
     def _restored_note(self) -> str:
         return f"restored plan from {dt_util.as_local(self.plan_at):%H:%M} in use; " if self.plan_restored and self.plan_at else ""
 
@@ -313,7 +323,9 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
                 "fmodel": self.fmodel.to_dict(), "check_clock": self.clock.to_dict(),
                 "t_mass": list(self.t_mass) if self.t_mass else None, "pump": self._pump_stored(),
                 "drop": [self.drop, self._drop_ts], "pmin_kw": self.plimit.pmin_kw,
-                "heater_outdoor_user": self.heater_outdoor_user}
+                "heater_outdoor_user": self.heater_outdoor_user,
+                "flow_zero": [list(e) for e in self.flow_zero.events[-400:]], "flow_corr_since": self.flow_corr_since,
+                "refrigerant": self.refrig_stored()}
 
     def _record_history(self) -> None:
         """5-minute row for model research (own storage, written at most hourly; flushed on shutdown)."""
@@ -350,6 +362,14 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self._pump_load(data.get("pump"))
         v = data.get("pmin_kw")
         self.plimit.pmin_kw = float(v) if isinstance(v, (int, float)) and v > 0 else None
+        try:
+            for ev in data.get("flow_zero") or []:
+                self.flow_zero.add_event(float(ev[0]), float(ev[1]))
+        except (TypeError, ValueError, IndexError):
+            pass
+        self.refrig_load(data.get("refrigerant"))
+        v = data.get("flow_corr_since")
+        self.flow_corr_since = float(v) if isinstance(v, (int, float)) else _time.time()
         v = data.get("heater_outdoor_user")
         self.heater_outdoor_user = float(v) if isinstance(v, (int, float)) else None
         try:

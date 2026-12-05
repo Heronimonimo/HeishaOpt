@@ -288,8 +288,8 @@ def residuals(p: dict, row: dict, aux_kw: float, kf: float = 1.0) -> list[float]
     reads the true heat ÷ kf). On the developer's unit the measured heat per Hz stepped −9 % in mid-2024 with the
     refrigerant side (pressures, temperatures, electricity) unchanged: a measurement drift, fitted per period."""
     pt = heating(p, row["f"], row["inlet"], row["lpm"] * kf, row["out"], row.get("rh"), row.get("fan"))
-    r = [(pt.power_kw + aux_kw - row["pel"]) / W["p"], (pt.heat_kw / kf - row["q"]) / W["q"],
-         (pt.outlet - row["flow"]) / W["o"]]
+    q_res = (pt.heat_kw / kf - row["q"]) / W["q"] if row.get("q_ok", True) else 0.0   # heat: only with a known flow zero
+    r = [(pt.power_kw + aux_kw - row["pel"]) / W["p"], q_res, (pt.outlet - row["flow"]) / W["o"]]
     opt = (("php", lambda v: (tsat(pt.p_dis) - tsat(v / 1000.0 + G)) / W["tc"]),
            ("pipe", lambda v: (pt.t_evap + p["offe"] - v) / W["te"]),
            ("ipipe", lambda v: (pt.t_liquid + p["offl"] - v) / W["liq"]),

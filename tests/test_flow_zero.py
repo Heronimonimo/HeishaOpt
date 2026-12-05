@@ -30,3 +30,35 @@ ev = HY.zeros_from_hours([{"ts": 1, "lpm": 0.85, "rpm_max": 0, "hz_max": 0}, {"t
                           {"ts": 3, "lpm": 0.8, "rpm_max": 0, "hz_max": 22}])
 assert ev == [(1, 0.85)]
 print("flow zero tracker ok")
+
+# before the first known zero: no correction (an offset found now is never carried back into clean history)
+z3 = HY.FlowZero(); z3.add_event(1000.0, 0.85)
+assert z3.offset(999.0) == 0.0 and abs(z3.offset(1000.0) - 0.72) < 1e-9
+# seeding from history rows (pump fully off and compressor off), skipping near-duplicates of live events
+rows = [{"ts": 0, "lpm": 0.13, "prpm_max": 0, "fmax": 0}, {"ts": 3600, "lpm": 17.0, "prpm_max": 2000, "fmax": 30},
+        {"ts": 7200, "lpm": 0.95, "prpm_max": 0, "fmax": 0}, {"ts": 7300, "lpm": 0.9, "prpm_max": 0, "fmax": 0}]
+z4 = HY.FlowZero()
+assert HY.seed_from_rows(z4, rows) == 2 and [e[0] for e in z4.events] == [0, 7200]
+assert HY.seed_from_rows(z4, rows) == 0                                  # already known
+# correcting history rows: flow and heat scale together; the net heat recorded since the live correction stays
+hist = [{"ts": 7200, "lpm": 17.0, "q": 3.4}, {"ts": 7200, "lpm": 17.0, "q": 3.4, "q_net": True},
+        {"ts": 7200 + 50, "lpm": 17.0, "q": 3.4, "q_net": True}, {"ts": 10, "lpm": 17.0, "q": 3.4}, {"ts": 7200, "lpm": 2.0, "q": 0.4}]
+n = HY.correct_rows(hist, z4, skip_net_since=7200 + 50)
+off = 0.95 - 0.13
+assert n == 4, n                                                         # the ts 10 row: a tiny interpolated offset
+assert abs(hist[0]["lpm"] - (17.0 - off)) < 1e-9 and abs(hist[0]["q"] - 3.4 * (17.0 - off) / 17.0) < 1e-9
+assert abs(hist[1]["q"] - 3.4 * (17.0 - off) / 17.0) < 1e-9             # net heat from before the live correction
+assert hist[2]["q"] == 3.4 and abs(hist[2]["lpm"] - (17.0 - off)) < 1e-9 # net heat recorded corrected already
+o3 = (0.95 - 0.13) * 10 / 7200
+assert abs(hist[3]["q"] - 3.4 * (17.0 - o3) / 17.0) < 1e-9
+assert hist[4]["q"] == 0.4                                                # too little flow to correct
+print("flow zero: history seeding and row correction ok")
+
+# a zero not known well: far from any measurement with an offset around it → the heat is not trusted
+z5 = HY.FlowZero(); z5.add_event(0, 0.80); z5.add_event(40 * 86400, 1.20)       # Dec 0.80 … Feb 1.20, nothing in between
+assert z5.uncertain(20 * 86400) and not z5.uncertain(3 * 86400)
+z6 = HY.FlowZero(); z6.add_event(0, 0.13); z6.add_event(40 * 86400, 0.13)       # a healthy winter without pump stops
+assert not z6.uncertain(20 * 86400)
+rows = [{"ts": 20 * 86400, "lpm": 17.0, "q": 3.4}]; HY.correct_rows(rows, z5)
+assert rows[0]["q_ok"] is False
+print("flow zero: uncertain periods ok")

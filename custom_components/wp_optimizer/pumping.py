@@ -240,7 +240,7 @@ class PumpMixin:
         elif c is not None and self.pump_base is not None:
             lpm = c.flow(self.pump_base)
         else:
-            lpm = _float(self.hass, self.sources.get(SRC_PUMP))
+            lpm = self.flow_lpm()
         if not lpm or lpm < 1.0:
             return None, None
         return round(lpm, 1), round(flow - delta_t(q, lpm), 1)
@@ -291,7 +291,7 @@ class PumpMixin:
     def _pump_calibrate(self, now: float, running: bool, unsafe: bool, live: bool, cur: float | None) -> None:
         cal = self.pump_cal
         rpm = _float(self.hass, self.sources.get(SRC_PUMP_SPEED))
-        flow = _float(self.hass, self.sources.get(SRC_PUMP))
+        flow = self.flow_lpm(now)                      # the corrected flow: the curve is then the true flow
         if cal is None:
             if not self.pump_cal_asked or not live or running or unsafe or self.dhw_now or cur is None:
                 return
@@ -349,7 +349,8 @@ class PumpMixin:
                "wanted": None if self.pump_want is None else self.pump_want[0],
                "reason": None if self.pump_want is None else self.pump_want[2],
                "user_duty": self.pump_base,
-               "flow_now": _float(self.hass, self.sources.get(SRC_PUMP)),
+               "flow_now": self.flow_lpm(now), "flow_raw": _float(self.hass, self.sources.get(SRC_PUMP)),
+               "flow_sensor": self.flow_zero.info(now),
                "speed_now": _float(self.hass, self.sources.get(SRC_PUMP_SPEED)),
                "calibration": self.pump_cal.progress(now) if self.pump_cal is not None else self.pump_cal_msg,
                "stop_in_off_steps": self.hp_stop_active(), "stopped_by_us": self.hp_off_by_us,

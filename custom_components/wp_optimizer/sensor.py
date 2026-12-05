@@ -65,6 +65,12 @@ class WpoLiveSensor(WpoSensor):
                                         "flow_now", "speed_now", "calibration"})
 
 
+class WpoRefrigerantSensor(WpoSensor):
+    """The refrigerant model in shadow mode: its electricity now (model), with the fit, the envelope, the live comparison
+    and the flow sensor's zero; the large attributes stay out of the recorder."""
+    _unrecorded_attributes = frozenset({"params", "envelope", "fit_score", "now", "last_hour", "flow_sensor"})
+
+
 def _now_step(c) -> dict | None:
     return c.step_at(_time.time())
 
@@ -307,6 +313,9 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
                              "how": "the radiator law on the heating water's temperature over the room: measured (outlet) "
                                     "while the pump runs, carried on by the water model when it stands still"}),
         WpoSensor(c, "cop_now", "COP now (measured)", lambda c: c.cop_now, None, "mdi:speedometer"),
+        WpoRefrigerantSensor(c, "refrigerant_model", "Refrigerant model (shadow): power now",
+                             lambda c: (c.refrig_info().get("now") or {}).get("power_kw"), "kW", "mdi:heat-pump-outline",
+                             lambda c: c.refrig_info()),
         WpoSensor(c, "boiler", "Second heat source (hybrid)", _boiler_state, None, "mdi:fire", _boiler_attrs, state_class=None),
         WpoSensor(c, "boiler_water_temperature", "Second source water temperature request",
                   lambda c: (c.boiler_now() or {}).get("water_temperature"), "°C", "mdi:thermometer-water"),

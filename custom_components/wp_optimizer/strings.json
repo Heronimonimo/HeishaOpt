@@ -2,7 +2,7 @@
   "config": {
     "step": {
       "user": {
-        "title": "Heat pump optimiser",
+        "title": "HeishaOpt",
         "description": "Sensors are found automatically from HeishaMon, KNMI and your price integration. Leave a field empty to keep using the automatic choice, or pick another entity.\n\nFound:\n{found}",
         "data": {
           "room": "Room temperature (comfort reference)",
@@ -36,7 +36,13 @@
           "heater_outdoor_set": "Heater on outdoor temp (auto: HeishaMon SET46; set to 20 °C while the backup heater is steered)",
           "high_pressure": "Refrigerant high pressure (auto: HeishaMon TOP64, kPa; for the power limit's power per Hz)",
           "boiler_active": "Boiler active (optional, hybrid or any second heat source: flame, modulation or boiler power, or a 0/1 sensor with a state class; hours with it above 0 are left out of the fits, the live bias correction pauses)",
-          "alt_sensor": "Alternative outdoor sensor switch (auto: HeishaMon 'use external outdoor sensor'; the plan says when to turn it on)"
+          "alt_sensor": "Alternative outdoor sensor switch (auto: HeishaMon 'use external outdoor sensor'; the plan says when to turn it on)",
+          "hex_outlet": "Water after the plate exchanger (auto: HeishaMon TOP49; for the refrigerant model)",
+          "discharge_temp": "Compressor discharge temperature (auto: HeishaMon TOP50; for the refrigerant model)",
+          "inside_pipe": "Refrigerant liquid line temperature (auto: HeishaMon TOP51; for the refrigerant model)",
+          "eva_outlet": "Outdoor coil outlet temperature (auto: HeishaMon TOP53; for the refrigerant model)",
+          "ipm_temp": "Inverter (IPM) temperature (auto: HeishaMon TOP55; for the refrigerant model)",
+          "fan_speed": "Outdoor fan speed (auto: HeishaMon TOP62; for the refrigerant model)"
         }
       }
     },
@@ -83,7 +89,13 @@
           "heater_outdoor_set": "Heater on outdoor temp (auto: HeishaMon SET46; set to 20 °C while the backup heater is steered)",
           "high_pressure": "Refrigerant high pressure (auto: HeishaMon TOP64, kPa; for the power limit's power per Hz)",
           "boiler_active": "Boiler active (optional, hybrid or any second heat source: flame, modulation or boiler power, or a 0/1 sensor with a state class; hours with it above 0 are left out of the fits, the live bias correction pauses)",
-          "alt_sensor": "Alternative outdoor sensor switch (auto: HeishaMon 'use external outdoor sensor'; the plan says when to turn it on)"
+          "alt_sensor": "Alternative outdoor sensor switch (auto: HeishaMon 'use external outdoor sensor'; the plan says when to turn it on)",
+          "hex_outlet": "Water after the plate exchanger (auto: HeishaMon TOP49; for the refrigerant model)",
+          "discharge_temp": "Compressor discharge temperature (auto: HeishaMon TOP50; for the refrigerant model)",
+          "inside_pipe": "Refrigerant liquid line temperature (auto: HeishaMon TOP51; for the refrigerant model)",
+          "eva_outlet": "Outdoor coil outlet temperature (auto: HeishaMon TOP53; for the refrigerant model)",
+          "ipm_temp": "Inverter (IPM) temperature (auto: HeishaMon TOP55; for the refrigerant model)",
+          "fan_speed": "Outdoor fan speed (auto: HeishaMon TOP62; for the refrigerant model)"
         },
         "description": "Sensors are found automatically from HeishaMon, KNMI and your price integration. Leave a field empty to keep using the automatic choice, or pick another entity.\n\nFound:\n{found}"
       }

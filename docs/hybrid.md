@@ -188,7 +188,7 @@ set the maximum output to what the boiler gives, and use only `sensor.wpo_boiler
 In `shadow` mode, or whenever the boiler also runs on its own thermostat, the boiler heats the house without the
 integration knowing. The house model then sees the room stay warm with little measured heat, and the fit can fail
 with *no physical solution* ([issue #2](https://github.com/Heronimonimo/HeishaOpt/issues/2)). Set the optional
-source **Boiler active** (*Settings → Devices & services → Heat pump optimiser → Configure*) to a sensor that shows
+source **Boiler active** (*Settings → Devices & services → HeishaOpt → Configure*) to a sensor that shows
 when the boiler heats:
 
 - with OpenTherm, preferably **central heating active** (`ch_active`): it is on only while the boiler heats the
@@ -222,7 +222,7 @@ has history from the day you create it: the fits get better as it builds up.
 
 ## How to test
 
-1. **Install the test version.** In HACS, open *Heat pump optimiser*, choose *Redownload*, switch on *Show beta
+1. **Install the test version.** In HACS, open *HeishaOpt*, choose *Redownload*, switch on *Show beta
    versions* and select **v0.26.0-beta.1**. Restart Home Assistant.
 2. **Keep *Mode* on `shadow`.** Switch on *Hybrid*, set your gas price, the boiler's efficiency, minimum and
    maximum output and its highest water temperature, and say whether both may run together.

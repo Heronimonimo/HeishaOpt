@@ -1,4 +1,6 @@
-# Heat pump optimiser
+# HeishaOpt
+
+*A heat pump optimiser for Panasonic Aquarea through HeishaMon.*
 
 > **Built for my own home, shared for anyone.** I originally built HeishaOpt for my own house and my own Panasonic heat pump. It is now open for others to use, and feedback is very welcome: open an [issue](https://github.com/Heronimonimo/HeishaOpt/issues) with what works, what doesn't, and what your heat pump and house do differently. Much of this integration was developed and researched with AI tools, and I encourage you to do the same: use your own heat pump's data and an AI assistant to test ideas, measure what your system actually does, and find further improvements. Share what you find, as an issue or a pull request.
 
@@ -35,9 +37,9 @@ On the cloudy day there is nothing to store, so it heats more evenly. The sunny 
 
 ## Install
 1. Install the integration:
-   - **HACS:** HACS → ⋮ → *Custom repositories* → add `https://github.com/Heronimonimo/HeishaOpt`, type *Integration*. Then download *Heat pump optimiser* and restart Home Assistant.
+   - **HACS:** HACS → ⋮ → *Custom repositories* → add `https://github.com/Heronimonimo/HeishaOpt`, type *Integration*. Then download *HeishaOpt* and restart Home Assistant.
    - **By hand:** copy `custom_components/wp_optimizer` to `/config/custom_components/` and restart Home Assistant.
-2. Go to Settings → Devices & services → Add integration → "Heat pump optimiser". The sources are found automatically, and the form shows what was found:
+2. Go to Settings → Devices & services → Add integration → "HeishaOpt". The sources are found automatically, and the form shows what was found:
    - **Heat pump:** every HeishaMon (`aquarea` platform) sensor. Both the older `sensor.aquarea_*` IDs and the newer `sensor.panasonic_heat_pump_main_*` IDs work.
    - **Weather:** the KNMI weather entity, plus the KNMI temperature, wind and irradiance sensors, and an outdoor humidity sensor (KNMI or Buienradar; an enabled sensor wins over a disabled one).
    - **Price:** a price sensor that carries a price list (Nord Pool, ENTSO-e, GE-Spot, EPEX Spot or Energi Data Service).

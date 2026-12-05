@@ -139,7 +139,7 @@ text_sensor:
   - platform: homeassistant
     id: wpo_mode
     entity_id: select.wpo_mode
-    name: "WP Optimizer Mode"
+    name: "HeishaOpt Mode"
     internal: false
 
     on_value:

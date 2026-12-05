@@ -97,9 +97,60 @@ def clip(p: dict) -> dict:
     return q
 
 
+FAN_RATED = {"MDC05J3E5": 520.0, "MDC07J3E5": 560.0, "MDC09J3E5": 670.0}   # rpm in heating (service manual)
+DP_INT_KPA, Q_NOM, PUMP_ETA = 12.0, 14.3, 0.25                            # EN 14511: the pump share for the unit's own 12 kPa
+
+
+def table_points(models=("MDC05J3E5",), warm_only: bool = True) -> list[dict]:
+    """The service manual's full-load points (capacity, input) as fit anchors: the water ΔT 5 K (EN 14511), the
+    rated fan speed; warm_only drops the points at ≤ 2 °C (their values include defrost, the model is steady)."""
+    from .hp_tables_data import TABLES
+    pts = []
+    for mdl in models:
+        t = TABLES.get(mdl)
+        if not t:
+            continue
+        for i, o in enumerate(t["outdoor"]):
+            if warm_only and o <= 2:
+                continue
+            for j, w in enumerate(t["water"]):
+                c, pin = t["cap"][i][j], t["pin"][i][j]
+                if c and pin:
+                    pts.append({"model": mdl, "out": float(o), "water": float(w), "cap": c / 1000.0, "pin": pin / 1000.0,
+                                "ret": w - 5.0, "lpm": c / 1000.0 / (4.18 * 5) * 60, "fan": FAN_RATED.get(mdl, 520.0)})
+    return pts
+
+
+def table_residuals(p: dict, pts: list[dict], weight: float, band: float | None = None) -> list[float]:
+    """(model power at the table's capacity − table power) / 5 %, the pump at its EN 14511 share, × √weight / √n.
+    With a band (e.g. 0.05): a boundary condition instead: no penalty within ± band of the table, a steep one
+    (per 1 % beyond) outside it, so the table bounds the model without pulling it to the table's values."""
+    if not pts or weight <= 0:
+        return []
+    s = math.sqrt(weight / len(pts))
+    out = []
+    for pt in pts:
+        hz = RF.hz_for_heat(p, pt["cap"], pt["ret"], pt["lpm"], pt["out"], 85.0, pt["fan"])
+        if hz is None:
+            out.append(10.0 * s)
+            continue
+        pw = RF.heating(p, hz, pt["ret"], pt["lpm"], pt["out"], 85.0, pt["fan"]).power_kw
+        pw += DP_INT_KPA * (pt["lpm"] / Q_NOM) ** 1.85 * pt["lpm"] / 60000.0 / PUMP_ETA
+        rel = (pw - pt["pin"]) / pt["pin"]
+        if band is None:
+            out.append(rel / 0.05 * s)
+        else:
+            ex = max(0.0, abs(rel) - band)
+            out.append((ex if rel > 0 else -ex) / 0.01 * s)
+    return out
+
+
+_TABLE: tuple = ([], 0.0, None)           # (points, weight, band) for the current fit
+
+
 def residual_vector(p: dict, rows: list[dict]) -> list[float]:
     n = max(1, len(rows))
-    r = []
+    r = table_residuals(p, *_TABLE)
     for row in rows:
         kf = p.get("kf:" + period(row["ts"]), 1.0) if "ts" in row else 1.0
         r += [v / math.sqrt(n) for v in RF.residuals(p, row, pump_kw(row["lpm"]), kf)]
@@ -127,11 +178,13 @@ def _solve(A: list[list[float]], b: list[float]) -> list[float]:
 
 
 def fit(rows: list[dict], start: dict | None = None, iters: int = 30, h: float = 1e-3,
-        log: Callable[[str], None] | None = None, calib_rows: list[dict] | None = None) -> tuple[dict, float]:
+        log: Callable[[str], None] | None = None, calib_rows: list[dict] | None = None,
+        table: list[dict] | None = None, table_weight: float = 0.0, table_band: float | None = None) -> tuple[dict, float]:
     """Fit the free parameters on the rows (steady periods); returns (parameters, cost = Σ residual²). The parameters
     include a flow-sensor factor per half-year ("kf:2024b"), the latest period pinned at 1 (the current measurement)."""
-    global _SPEC
+    global _SPEC, _TABLE
     _SPEC = _spec(calib_rows or rows)
+    _TABLE = (table or [], table_weight, table_band)  # the service manual's points: a light anchor or a band (optional)
     p = clip({**(start or {}), **{k: v[0] for k, v in _SPEC.items() if k.startswith('kf:')}})
     p = clip({**{k: v[0] for k, v in _SPEC.items()}, **p})
     z = to_z(p)
@@ -202,3 +255,33 @@ def score(p: dict, rows: list[dict]) -> dict:
     n = max(1, len(rows))
     rms = lambda v: math.sqrt(sum(e * e for e in v) / n)
     return {"n": len(rows), "power_bias": sum(ep) / n, "power_rms": rms(ep), "heat_bias": sum(eq) / n, "heat_rms": rms(eq)}
+
+
+KGF_TO_KPA = 98.0665     # HeishaMon reported the high pressure in kgf/cm² before ~Feb 2026 (values < 200)
+
+
+def steady_rows(rows: list[dict], local_air=None) -> list[dict]:
+    """Steady heating hours from history rows (history.fetch_refrigerant_rows) for the fit: the compressor ran all hour
+    (≥ 15 Hz, within 6 Hz), no hot water, no defrost (the outlet never fell below the inlet), the pressure never fell
+    below 500 kPa, heat ≥ 0.5 kW, the pump moving water. Pressure in kPa (old kgf/cm² converted). local_air(irr, wind)
+    → K to add to the station's temperature for the air at the unit (model.local_air), or None."""
+    out = []
+    for r in rows:
+        f, fmin, fmax = r.get("f"), r.get("fmin"), r.get("fmax")
+        need = (f, fmin, fmax, r.get("pel"), r.get("q"), r.get("flow"), r.get("inlet"), r.get("out"), r.get("lpm"), r.get("hp_p"))
+        if any(v is None for v in need):
+            continue
+        if fmin < 15 or fmax - fmin > 6 or (r.get("dhw") or 0) > 0.05 or r["q"] < 0.5 or r["lpm"] <= 5:
+            continue
+        if r.get("flow_min") is not None and r["flow_min"] < r["inlet"] - 1:
+            continue
+        php = r["hp_p"] * (KGF_TO_KPA if r["hp_p"] < 200 else 1.0)
+        pmin = r.get("hp_p_min")
+        if pmin is not None and pmin * (KGF_TO_KPA if pmin < 200 else 1.0) < 500:
+            continue
+        air = r["out"] + (local_air(r.get("irr"), r.get("wind")) if local_air else 0.0)
+        out.append({"ts": r["ts"], "f": f, "pel": r["pel"], "q": r["q"], "flow": r["flow"], "inlet": r["inlet"], "out": air,
+                    "rh": r.get("rh"), "lpm": r["lpm"], "php": php, "pipe": r.get("pipe"), "eva": r.get("eva"),
+                    "ipipe": r.get("ipipe"), "hex": r.get("hex"), "dis": r.get("dis"), "fan": r.get("fan"), "ipm": r.get("ipm"),
+                    "run": None, "prpm_max": r.get("prpm_max"), "fmax": fmax})
+    return out

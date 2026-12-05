@@ -12,7 +12,8 @@ from .config import CFG
 from .power import unit_kind
 
 from .const import (SRC_BOILER_ACTIVE, SRC_BOILER_HEAT, SRC_DHW, SRC_ELEC, SRC_FREQ, SRC_HEAT, SRC_INLET, SRC_IRR, SRC_OUTDOOR,
-                    SRC_HEATER_H, SRC_HP_PRESSURE, SRC_OUT_HP, SRC_OUTLET, SRC_ROOM, SRC_WIND, SRC_HUMIDITY)
+                    SRC_HEATER_H, SRC_HP_PRESSURE, SRC_OUT_HP, SRC_OUTLET, SRC_ROOM, SRC_WIND, SRC_HUMIDITY, SRC_PUMP,
+                    SRC_PUMP_SPEED, SRC_PIPE, SRC_HEX_OUT, SRC_DISCHARGE, SRC_INSIDE_PIPE, SRC_EVA_OUT, SRC_IPM, SRC_FAN)
 
 FIVE_MIN_DAYS = CFG["statistics"]["five_min_days"]   # 5-minute statistics fetched (the recorder keeps ~10 days)
 HEATER_MIN_H = CFG["statistics"]["heater_min_h"]     # heater hours rose by more than this: the backup heater ran
@@ -20,7 +21,13 @@ POWER_SOURCES = {SRC_HEAT, SRC_ELEC, SRC_DHW}
 ROW_KEYS = {SRC_ROOM: "room", SRC_OUTDOOR: "out", SRC_WIND: "wind", SRC_IRR: "irr",
             SRC_HEAT: "q", SRC_ELEC: "pel", SRC_DHW: "dhw", SRC_OUTLET: "flow", SRC_FREQ: "f", SRC_INLET: "inlet", SRC_HEATER_H: "hh",
             SRC_OUT_HP: "hp_out", SRC_HUMIDITY: "rh", SRC_BOILER_HEAT: "boiler", SRC_BOILER_ACTIVE: "bact",
-            SRC_HP_PRESSURE: "hp_p"}
+            SRC_HP_PRESSURE: "hp_p", SRC_PUMP: "lpm", SRC_PUMP_SPEED: "prpm"}
+FIT_KEYS = set(ROW_KEYS)                         # the house/heat pump fit's sources (fetch_rows)
+ROW_KEYS.update({SRC_PIPE: "pipe", SRC_HEX_OUT: "hex", SRC_DISCHARGE: "dis", SRC_INSIDE_PIPE: "ipipe",
+                 SRC_EVA_OUT: "eva", SRC_IPM: "ipm", SRC_FAN: "fan"})
+REFRIGERANT_KEYS = {SRC_FREQ, SRC_ELEC, SRC_HEAT, SRC_DHW, SRC_OUTLET, SRC_INLET, SRC_OUTDOOR, SRC_HUMIDITY, SRC_WIND, SRC_IRR,
+                    SRC_PUMP, SRC_PUMP_SPEED, SRC_HP_PRESSURE, SRC_PIPE, SRC_HEX_OUT, SRC_DISCHARGE, SRC_INSIDE_PIPE,
+                    SRC_EVA_OUT, SRC_IPM, SRC_FAN}
 
 
 def source_kind(hass: HomeAssistant, entity_id: str) -> tuple[str, float]:
@@ -64,19 +71,24 @@ async def _fetch(hass: HomeAssistant, sources: dict, keys, start, end, period: s
             if key == SRC_OUT_HP:                       # the reading moved: the alternative sensor switched, or a defrost
                 d["hp_jump"] = (None if r.get("max") is None or r.get("min") is None
                                 else float(r["max"]) - float(r["min"]))
+            if key == SRC_HP_PRESSURE:                  # lowest pressure in the period: a defrost or a stop pulls it down
+                d["hp_p_min"] = None if r.get("min") is None else float(r["min"])
+            if key == SRC_PUMP_SPEED:                   # the pump stood still all period: the flow sensor's zero
+                d["prpm_max"] = None if r.get("max") is None else float(r["max"])
             if key == SRC_FREQ:                         # hourly min/max tell whether it ran all period
                 d["fmin"] = None if r.get("min") is None else float(r["min"])
                 d["fmax"] = None if r.get("max") is None else float(r["max"])
     names = (list(dict.fromkeys(ROW_KEYS[k] for k in ids)) + (["fmin", "fmax"] if SRC_FREQ in ids else [])
              + (["flow_min"] if SRC_OUTLET in ids else []) + (["heater"] if SRC_HEATER_H in ids else [])
-             + (["hp_jump"] if SRC_OUT_HP in ids else []))
+             + (["hp_jump"] if SRC_OUT_HP in ids else []) + (["prpm_max"] if SRC_PUMP_SPEED in ids else [])
+             + (["hp_p_min"] if SRC_HP_PRESSURE in ids else []))
     return [{"ts": ts, **{k: by_ts[ts].get(k) for k in names}} for ts in sorted(by_ts)], missing
 
 
 async def fetch_rows(hass: HomeAssistant, sources: dict, days: int) -> tuple[list[dict], list[str]]:
     """Hourly rows for the fit, plus the list of sources that have no statistics."""
     end = dt_util.utcnow().replace(minute=0, second=0, microsecond=0)
-    rows, missing = await _fetch(hass, sources, ROW_KEYS, end - timedelta(days=int(days)), end, "hour")
+    rows, missing = await _fetch(hass, sources, FIT_KEYS, end - timedelta(days=int(days)), end, "hour")
     for r in rows:
         for k in ROW_KEYS.values():
             r.setdefault(k, None)
@@ -92,7 +104,8 @@ async def fetch_rows_5min_house(hass: HomeAssistant, sources: dict, days: float,
     end = end.replace(minute=end.minute - end.minute % 5, second=0, microsecond=0)
     start = end - timedelta(days=days)
     rows, _ = await _fetch(hass, sources, {SRC_ROOM, SRC_OUTDOOR, SRC_WIND, SRC_IRR, SRC_HEAT, SRC_BOILER_HEAT,
-                                           SRC_OUTLET, SRC_INLET, SRC_FREQ, SRC_DHW, SRC_BOILER_ACTIVE}, start, end, "5minute")
+                                           SRC_OUTLET, SRC_INLET, SRC_FREQ, SRC_DHW, SRC_BOILER_ACTIVE, SRC_PUMP},
+                           start, end, "5minute")
     for r in rows:
         for k in ("room", "out", "wind", "irr", "q", "boiler", "flow", "inlet", "flow_min", "f", "dhw", "bact"):
             r.setdefault(k, None)
@@ -104,6 +117,7 @@ async def fetch_rows_5min_house(hass: HomeAssistant, sources: dict, days: float,
         for r in rows:
             if nq.get(r["ts"]) is not None:
                 r["q"] = nq[r["ts"]]
+                r["q_net"] = True                       # the integration's own net heat (hydraulics.correct_rows)
     return rows
 
 
@@ -113,8 +127,22 @@ async def fetch_rows_5min(hass: HomeAssistant, sources: dict) -> list[dict]:
         return []
     end = dt_util.utcnow()
     end = end.replace(minute=end.minute - end.minute % 5, second=0, microsecond=0)
-    rows, _ = await _fetch(hass, sources, {SRC_HEAT, SRC_ELEC, SRC_DHW, SRC_FREQ, SRC_HP_PRESSURE},
+    rows, _ = await _fetch(hass, sources, {SRC_HEAT, SRC_ELEC, SRC_DHW, SRC_FREQ, SRC_HP_PRESSURE, SRC_PUMP, SRC_PUMP_SPEED},
                            end - timedelta(days=FIVE_MIN_DAYS), end, "5minute")
     return rows
 
 
+
+
+async def fetch_refrigerant_rows(hass: HomeAssistant, sources: dict, start: datetime, end: datetime,
+                                 chunk_days: int = 120) -> list[dict]:
+    """Hourly rows for the refrigerant model (all valid history, in chunks to keep memory low): the cycle's sensors,
+    the electricity, the heat, the water and the air; min/max where the steady filter needs them."""
+    out: list[dict] = []
+    t = start
+    while t < end:
+        t1 = min(end, t + timedelta(days=chunk_days))
+        rows, _ = await _fetch(hass, sources, REFRIGERANT_KEYS, t, t1, "hour")
+        out += rows
+        t = t1
+    return out

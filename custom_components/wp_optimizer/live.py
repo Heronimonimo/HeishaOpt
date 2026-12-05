@@ -16,7 +16,7 @@ from .capacity import ALT_HOLD_S, alt_need, freq_limit
 from .checkctl import AFTER_S, LATEST_S, LEAD_S
 from .config import CFG
 from .const import (SRC_ALT, SRC_DEFROST, SRC_ELEC, SRC_FREQ, SRC_HEAT, SRC_INLET, SRC_IRR, SRC_OUT_HP, SRC_OUTDOOR, SRC_OUTLET,
-                    SRC_BOILER_ACTIVE, SRC_HEATER_CAP, SRC_HEATER_ON, SRC_HEATER_OUTDOOR, SRC_HEATER_SET, SRC_HP_PRESSURE, SRC_HP_SWITCH, SRC_MODEL, SRC_PIPE, SRC_PUMP, SRC_PUMP_DUTY,
+                    SRC_BOILER_ACTIVE, SRC_HEATER_CAP, SRC_HEATER_ON, SRC_HEATER_OUTDOOR, SRC_HEATER_SET, SRC_HP_PRESSURE, SRC_HP_SWITCH, SRC_PUMP_SPEED, SRC_MODEL, SRC_PIPE, SRC_PUMP, SRC_PUMP_DUTY,
                     SRC_ROOM, SRC_TARGET_SET, SRC_VALVE, SRC_WEATHER, SRC_WIND)
 from .control import ControlSettings, Controller, Now, Want
 from .defrost import OFFSET_MIN_H, net_heat_kw
@@ -109,7 +109,9 @@ class LiveMixin:
             t_out_now = float(wst.attributes.get("temperature")) if wst else None
         except (TypeError, ValueError):
             pass
-        pump, t_o, t_i = _float(hass, src.get(SRC_PUMP)), _float(hass, src.get(SRC_OUTLET)), _float(hass, src.get(SRC_INLET))
+        pump_raw, t_o, t_i = _float(hass, src.get(SRC_PUMP)), _float(hass, src.get(SRC_OUTLET)), _float(hass, src.get(SRC_INLET))
+        self.flow_zero.sample(now, pump_raw, _float(hass, src.get(SRC_PUMP_SPEED)), freq)   # the sensor's zero at pump stops
+        pump = self.flow_zero.corrected(now, pump_raw)  # every model uses the corrected flow (hydraulics.FlowZero)
         dstate = self._defrost_state()          # True / False / None (source set, state unknown)
         dfr = dstate is True
         unsafe = dstate is not False            # defrosting or unknown: no learning, the target is left alone
@@ -146,6 +148,7 @@ class LiveMixin:
         self.room_filter.sample(now, all_heat, t_out_now)
         elec = self._kw(SRC_ELEC)
         self.elec_now = elec
+        self.refrig_track(now, running, self.elec_now, self.net_heat)   # the refrigerant model in shadow (refrigerant_live)
         self.mhist.sample(now, self.net_heat, elec, self.dhw_now)
         self.cop_now = self._cop(now, total, elec)
         pipe = _float(hass, src.get(SRC_PIPE))

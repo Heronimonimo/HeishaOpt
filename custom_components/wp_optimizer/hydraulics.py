@@ -76,13 +76,14 @@ class FlowZero:
         self.events.sort()
 
     def offset(self, ts: float) -> float:
-        """The zero offset (l/min above the healthy zero) at a time: interpolated between pump stops, held after."""
+        """The zero offset (l/min above the healthy zero) at a time: interpolated between pump stops, held after the
+        last one, 0 before the first (an offset found now is never carried back into clean history)."""
         if not self.events:
             return 0.0
         ev = self.events
-        if ts <= ev[0][0]:
-            z = ev[0][1]
-        elif ts >= ev[-1][0]:
+        if ts < ev[0][0]:
+            return 0.0                                 # before the first known zero: unknown, not corrected
+        if ts >= ev[-1][0]:
             z = ev[-1][1]
         else:
             import bisect
@@ -90,6 +91,20 @@ class FlowZero:
             (t0, z0), (t1, z1) = ev[i - 1], ev[i]
             z = z0 + (z1 - z0) * (ts - t0) / max(1e-9, t1 - t0)
         return max(0.0, z - ZERO_OK)
+
+    def uncertain(self, ts: float, gap_s: float = 7 * 86400.0, lpm: float = 0.3) -> bool:
+        """The zero at ts is not known well: no measurement within gap_s, and an offset around it (a neighbour above
+        lpm, or the two neighbours differ by more): then the flow-based heat of that time should not be trusted."""
+        if not self.events:
+            return False
+        import bisect
+        ts_list = [e[0] for e in self.events]
+        i = bisect.bisect_left(ts_list, ts)
+        near = [self.events[j] for j in (i - 1, i) if 0 <= j < len(self.events)]
+        if any(abs(t - ts) <= gap_s for t, _ in near):
+            return False
+        offs = [max(0.0, z - ZERO_OK) for _, z in near]
+        return max(offs) > lpm or (len(offs) == 2 and abs(offs[0] - offs[1]) > lpm)
 
     def corrected(self, ts: float, flow: float | None) -> float | None:
         if flow is None:
@@ -110,3 +125,39 @@ def zeros_from_hours(rows: list[dict]) -> list[tuple[float, float]]:
     off; rows need ts, lpm, rpm_max, hz_max. One event per period, its median flow."""
     return [(r["ts"], r["lpm"]) for r in rows
             if r.get("lpm") is not None and r.get("rpm_max") is not None and r["rpm_max"] < 1 and (r.get("hz_max") or 0) < 1]
+
+
+def seed_from_rows(fz: FlowZero, rows: list[dict], min_gap_s: float = 3600.0) -> int:
+    """Add zero events from history rows (pump fully off: prpm_max < 1, compressor off: fmax < 1, a flow reading),
+    skipping any within min_gap_s of an event already known (the live ones). Returns how many were added."""
+    have = [t for t, _ in fz.events]
+    added = 0
+    for ts, z in zeros_from_hours([{"ts": r.get("ts"), "lpm": r.get("lpm"), "rpm_max": r.get("prpm_max"),
+                                    "hz_max": r.get("fmax")} for r in rows if r.get("ts") is not None]):
+        if any(abs(ts - t) < min_gap_s for t in have):
+            continue
+        fz.add_event(ts, z)
+        have.append(ts)
+        added += 1
+    return added
+
+
+def correct_rows(rows: list[dict], fz: FlowZero, skip_net_since: float | None = None) -> int:
+    """Correct the pump flow (lpm) and the flow-based heat (q = flow × cp × ΔT, HeishaMon's and the net heat) of
+    history rows for the flow sensor's zero offset. Rows marked q_net (the integration's own net heat) at or after
+    skip_net_since were recorded with the corrected flow already and keep their heat. Returns rows corrected."""
+    n = 0
+    for r in rows:
+        lpm, ts = r.get("lpm"), r.get("ts")
+        if lpm is None or ts is None:
+            continue
+        r["q_ok"] = not fz.uncertain(ts)               # the heat of a time with an unknown zero: not trusted in fits
+        off = fz.offset(ts)
+        if off <= 0 or lpm <= off + 3.0:
+            continue
+        k = (lpm - off) / lpm
+        r["lpm"] = lpm - off
+        if r.get("q") is not None and not (r.get("q_net") and skip_net_since is not None and ts >= skip_net_since):
+            r["q"] *= k
+        n += 1
+    return n

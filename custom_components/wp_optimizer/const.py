@@ -8,7 +8,7 @@ from .hp_tables_data import TABLES
 from .model import Params
 
 DOMAIN = "wp_optimizer"
-NAME = "Heat pump optimiser"
+NAME = "HeishaOpt"
 
 # config/options flow: source entities
 SRC_ROOM = "room"
@@ -44,11 +44,20 @@ SRC_HEATER_ON = "heater_on"         # optional: the backup heater really on (Int
 SRC_HEATER_CAP = "heater_capacity"  # optional: the heater capacity set in the installer menu (TOP147, kW; -1 unknown)
 SRC_HP_PRESSURE = "high_pressure"   # optional: the refrigerant high pressure (HeishaMon TOP64, kPa): the power limit
 SRC_HEATER_OUTDOOR = "heater_outdoor_set"  # optional: Heater on outdoor temp (SET46, number -15..20 °C)
+# optional, for the refrigerant model (refrigerant.py): the cycle's own sensors (HeishaMon TOP49-62)
+SRC_HEX_OUT = "hex_outlet"          # Main_Hex_Outlet_Temp (TOP49): the WATER after the plate exchanger
+SRC_DISCHARGE = "discharge_temp"    # Discharge_Temp (TOP50)
+SRC_INSIDE_PIPE = "inside_pipe"     # Inside_Pipe_Temp (TOP51): the refrigerant liquid line
+SRC_EVA_OUT = "eva_outlet"          # Eva_Outlet_Temp (TOP53): the outdoor coil's outlet
+SRC_IPM = "ipm_temp"                # IPM_Temp (TOP55): the inverter's heat sink
+SRC_FAN = "fan_speed"               # Fan1_Motor_Speed (TOP62)
+REFRIGERANT_SOURCES = [SRC_HEX_OUT, SRC_DISCHARGE, SRC_INSIDE_PIPE, SRC_EVA_OUT, SRC_IPM, SRC_FAN]
 REQUIRED_SOURCES = [SRC_ROOM, SRC_OUTDOOR, SRC_WEATHER, SRC_PRICE, SRC_HEAT, SRC_ELEC, SRC_OUTLET]
 OPTIONAL_SOURCES = [SRC_WIND, SRC_IRR, SRC_DHW, SRC_MODEL, SRC_FREQ, SRC_DEFROST, SRC_INLET, SRC_PUMP,
                     SRC_VALVE, SRC_HEATER_H, SRC_PIPE, SRC_OUT_HP, SRC_ALT, SRC_TARGET_SET, SRC_HUMIDITY,
                     SRC_PUMP_DUTY, SRC_PUMP_SPEED, SRC_HP_SWITCH, SRC_DHW_INSTALLED, SRC_BOILER_ACTIVE,
-                    SRC_HEATER_SET, SRC_HEATER_ON, SRC_HEATER_CAP, SRC_HEATER_OUTDOOR, SRC_HP_PRESSURE]
+                    SRC_HEATER_SET, SRC_HEATER_ON, SRC_HEATER_CAP, SRC_HEATER_OUTDOOR, SRC_HP_PRESSURE,
+                    *REFRIGERANT_SOURCES]
 
 
 @dataclass(frozen=True)
