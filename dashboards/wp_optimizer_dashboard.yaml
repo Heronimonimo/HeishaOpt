@@ -101,6 +101,20 @@ views:
                 icon: mdi:thermometer
                 icon_color: light-blue
                 content: "{{ states('sensor.buienradar_temperature') | float(0) | round(1) }} °C"
+              - type: template
+                tap_action:
+                  action: more-info
+                entity: sensor.wpo_fit_status
+                icon: mdi:school
+                icon_color: "{% set t = state_attr('sensor.wpo_fit_status', 'fitted_at') %}{{ 'teal' if t and (now() - as_datetime(t)).total_seconds() < 8 * 86400 else 'red' }}"
+                content: "{% set t = state_attr('sensor.wpo_fit_status', 'fitted_at') %}{% if t %}{% set d = as_local(as_datetime(t)) %}Fit {{ d.strftime('%H:%M') if d.date() == now().date() else d.strftime('%a %H:%M') }}{% else %}Fit –{% endif %}"
+              - type: template
+                tap_action:
+                  action: more-info
+                entity: sensor.wpo_plan_status
+                icon: mdi:calendar-clock
+                icon_color: "{% set t = state_attr('sensor.wpo_plan_heat', 'generated_at') %}{{ 'teal' if t and (now() - as_datetime(t)).total_seconds() < 1800 else 'red' }}"
+                content: "{% set t = state_attr('sensor.wpo_plan_heat', 'generated_at') %}{% if t %}{% set d = as_local(as_datetime(t)) %}Plan {{ d.strftime('%H:%M') if d.date() == now().date() else d.strftime('%a %H:%M') }}{% else %}Plan –{% endif %}"
           - type: custom:apexcharts-card
             grid_options:
               columns: full
