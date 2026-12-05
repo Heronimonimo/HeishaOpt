@@ -30,6 +30,8 @@
           "pump_speed": "Pump speed in rpm (auto: HeishaMon; for the pump calibration)",
           "heatpump_switch": "Heat pump on/off switch (auto: HeishaMon SET1; switched off in planned off steps, mode on)",
           "dhw_installed": "Hot-water tank installed (auto: HeishaMon TOP100; with a tank the heat pump is never switched off)",
+          "room_heater_set": "Backup heater blocked / free (auto: HeishaMon SET45 SetRoomHeaterState; for Steer the backup heater)",
+          "heater_on": "Backup heater on (auto: HeishaMon TOP60 Internal heater state)",
           "boiler_active": "Boiler active (optional, hybrid or any second heat source: flame, modulation or boiler power, or a 0/1 sensor with a state class; hours with it above 0 are left out of the fits, the live bias correction pauses)",
           "alt_sensor": "Alternative outdoor sensor switch (auto: HeishaMon 'use external outdoor sensor'; the plan says when to turn it on)"
         }
@@ -72,6 +74,8 @@
           "pump_speed": "Pump speed in rpm (auto: HeishaMon; for the pump calibration)",
           "heatpump_switch": "Heat pump on/off switch (auto: HeishaMon SET1; switched off in planned off steps, mode on)",
           "dhw_installed": "Hot-water tank installed (auto: HeishaMon TOP100; with a tank the heat pump is never switched off)",
+          "room_heater_set": "Backup heater blocked / free (auto: HeishaMon SET45 SetRoomHeaterState; for Steer the backup heater)",
+          "heater_on": "Backup heater on (auto: HeishaMon TOP60 Internal heater state)",
           "boiler_active": "Boiler active (optional, hybrid or any second heat source: flame, modulation or boiler power, or a 0/1 sensor with a state class; hours with it above 0 are left out of the fits, the live bias correction pauses)",
           "alt_sensor": "Alternative outdoor sensor switch (auto: HeishaMon 'use external outdoor sensor'; the plan says when to turn it on)"
         },

@@ -15,11 +15,12 @@ from .capacity import ALT_HOLD_S, alt_need, freq_limit
 from .checkctl import AFTER_S, LATEST_S, LEAD_S
 from .config import CFG
 from .const import (SRC_ALT, SRC_DEFROST, SRC_ELEC, SRC_FREQ, SRC_HEAT, SRC_INLET, SRC_IRR, SRC_OUT_HP, SRC_OUTDOOR, SRC_OUTLET,
-                    SRC_BOILER_ACTIVE, SRC_HP_SWITCH, SRC_PIPE, SRC_PUMP, SRC_PUMP_DUTY, SRC_ROOM, SRC_TARGET_SET, SRC_VALVE, SRC_WEATHER,
-                    SRC_WIND)
+                    SRC_BOILER_ACTIVE, SRC_HEATER_ON, SRC_HEATER_SET, SRC_HP_SWITCH, SRC_MODEL, SRC_PIPE, SRC_PUMP, SRC_PUMP_DUTY,
+                    SRC_ROOM, SRC_TARGET_SET, SRC_VALVE, SRC_WEATHER, SRC_WIND)
 from .control import ControlSettings, Controller, Now, Want
 from .defrost import OFFSET_MIN_H, net_heat_kw
 from .freqctl import EARLY_MAX_S, MOVE_KINDS, ONSET_VAR, HzCorrection, early_lead_s, hz_for
+from .heaterctl import DEFAULT_KW as HEATER_DEFAULT_KW, model_heater_kw
 from .history import source_kind
 from .model import drop_step, heat_at, local_air, water_reading, water_step
 from .power import EnergyRate
@@ -309,6 +310,7 @@ class LiveMixin:
         self._alt_decide(now, step, hz_want)
         self._pump_update(now, running, unsafe, step, test)
         self._hp_update(now, running, unsafe, step, test)
+        self._heater_update(now, running, unsafe, step, test)
         self._control(now, step)
         return Decided(ts=ts, live=live, d=d, step=step, hz1=hz1, hz30=hz30, hz_rate=hz_rate, hz_want=hz_want,
                        hz_cap=hz_cap, by_freq=by_freq, test=test, test_hz=test_hz, qmn=qmn)
@@ -336,7 +338,40 @@ class LiveMixin:
                "heat_per_hz_correction": round(self.hz_corr.value, 3),
                "planned_heat_kw": (step or {}).get("q_set"), "planned_flow": (step or {}).get("flow"),
                "min_heat_kw_now": round(qmn, 2), "defrost": live.defrost,
-               "power_limit": self._power_limit_info(step)}
+               "power_limit": self._power_limit_info(step), "backup_heater": self._heater_info()}
+
+    def heater_kw(self) -> float:
+        """The backup heater's power: the setting, else from the model code (heaterctl.model_heater_kw), else 3 kW."""
+        kw = float(self.settings.get("heater_kw") or 0.0)
+        if kw > 0:
+            return kw
+        st = self.hass.states.get(self.sources.get(SRC_MODEL) or "")
+        return model_heater_kw(st.state if st else None) or HEATER_DEFAULT_KW
+
+    def _heater_free_now(self) -> bool | None:
+        st = self.hass.states.get(self.sources.get(SRC_HEATER_SET) or "")
+        v = str(st.state).lower() if st else None
+        return True if v == "free" else False if v == "blocked" else None
+
+    def _heater_on(self) -> bool:
+        st = self.hass.states.get(self.sources.get(SRC_HEATER_ON) or "")
+        return bool(st) and str(st.state).lower() in ("on", "true", "1")
+
+    def _heater_update(self, now: float, running: bool, unsafe: bool, step: dict | None, test: bool) -> None:
+        """The backup heater's wish (heaterctl.HeaterDecider), with Steer the backup heater on and a source for it."""
+        if not self.settings.get("control_heater") or not self.sources.get(SRC_HEATER_SET) or test:
+            self.heater.want, self.heater.reason = None, "not steered"
+            return
+        room = self.room_filter.value if self.room_filter.value is not None else _float(self.hass, self.sources.get(SRC_ROOM))
+        self.heater.update(now, step, room, self.heater_kw(), float(self.settings.get("power_limit") or 0.0),
+                           self.elec_now, self._heater_on(), running, self.dhw_now, unsafe)
+
+    def _heater_info(self) -> dict | None:
+        if not self.sources.get(SRC_HEATER_SET):
+            return None
+        return {"steered": bool(self.settings.get("control_heater")), "want": None if self.heater.want is None else
+                ("free" if self.heater.want else "blocked"), "now": {True: "free", False: "blocked"}.get(self._heater_free_now()),
+                "on": self._heater_on(), "kw": self.heater_kw(), "reason": self.heater.reason}
 
     def _power_limit_info(self, step: dict | None) -> dict | None:
         """Load balancing now (powerlimit.py): the limit, the electricity measured, the heat cap and its trim."""
@@ -366,16 +401,19 @@ class LiveMixin:
             items += ("pump",)                       # steering, or back to the user's duty after it
         if src.get(SRC_HP_SWITCH) and self.hp_want is not None:
             items += ("hp",)                         # the stop in off steps, or on again after it
+        if src.get(SRC_HEATER_SET) and s.get("control_heater") and self.heater.want is not None:
+            items += ("heater",)
         hst = hass.states.get(src.get(SRC_HP_SWITCH) or "")
         pw = self.pump_want or (None, False, None)
         cur = Now(target=_float(hass, src.get(SRC_TARGET_SET)),
                   alt=None if self.alt.state is None else self.alt.state == "on",
                   defrosting=self._defrost_state() is not False,        # unknown: never force one
                   pump=_float(hass, src.get(SRC_PUMP_DUTY)),
-                  hp_on=None if hst is None or str(hst.state) not in ("on", "off") else hst.state == "on")
+                  hp_on=None if hst is None or str(hst.state) not in ("on", "off") else hst.state == "on",
+                  heater_free=self._heater_free_now())
         want = Want(target=self.target_now if step is not None and self.target_now is not None else None,
                     alt=self.alt_want, defrost_now=self.defrost_now(), pump=pw[0], pump_urgent=pw[1],
-                    hp_on=self.hp_want)
+                    hp_on=self.hp_want, heater_free=self.heater.want if s.get("control_heater") else None)
         cs = ControlSettings(t_low=s["target_low"], flow_max=s["flow_max"], fallback_target=s["fallback_target"], items=items)
         cmds = self.controller.decide(now, want, cur, cs, dry=not live)
         if cmds:
@@ -389,6 +427,8 @@ class LiveMixin:
                 call = ("switch", "turn_on" if value else "turn_off", {"entity_id": src[SRC_ALT]})
             elif item == "pump":
                 call = ("number", "set_value", {"entity_id": src[SRC_PUMP_DUTY], "value": value})
+            elif item == "heater":
+                call = ("select", "select_option", {"entity_id": src[SRC_HEATER_SET], "option": "free" if value else "blocked"})
             elif item == "hp":
                 call = ("switch", "turn_on" if value else "turn_off", {"entity_id": src[SRC_HP_SWITCH]})
                 if value is False:

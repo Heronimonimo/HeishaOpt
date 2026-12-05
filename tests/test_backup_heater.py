@@ -1,0 +1,73 @@
+"""0.28: Steer the backup heater (HeishaMon SET45 blocked / free): free only when the heat pump cannot keep up, within
+the power limit; the heater's power from the model code; the controller's command; the coordinator's wiring."""
+import asyncio, importlib, os, sys, time as _t
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+import test_coordinator_smoke as T          # stand-in HA, the package as "wpo"
+HC = importlib.import_module("wpo.heaterctl")
+C = importlib.import_module("wpo.control")
+
+# the heater's power from the model code
+assert HC.model_heater_kw("WH-MDC05J3E5 5 1ph HP") == 3.0 and HC.model_heater_kw("WH-MDC12H6E5") == 6.0
+assert HC.model_heater_kw("WH-MXC12H9E8") == 9.0 and HC.model_heater_kw("WH-WDG07LE5") is None
+assert HC.model_heater_kw(None) is None
+
+step = {"q_set": 6.1, "q_max": 6.2, "tmin": 21.0}
+D = HC.HeaterDecider()
+up = lambda now, st=step, room=20.8, lim=0.0, elec=1.4, on=False, run=True, dhw=False, dfr=False: \
+    D.update(now, st, room, 3.0, lim, elec, on, run, dhw, dfr)
+assert up(0, room=20.95) is False                                # at its maximum, but only 0.05 below: blocked
+assert up(1) is True and "free" in D.reason                      # 0.2 below with the heat pump at its maximum: free
+assert up(2, room=20.95) is True                                 # still below the edge: stays free
+assert up(3, room=21.0) is True and "after" in D.reason          # back at the edge: blocked, but not within 10 min
+assert up(3 + HC.DWELL_S, room=21.0) is False                    # ... after it
+assert up(4 + HC.DWELL_S, st={**step, "q_set": 4.0}) is False    # not at its maximum: blocked (and dwell)
+assert up(5 + 2 * HC.DWELL_S, st={**step, "q_set": 4.0}) is False and "keeps up" in D.reason
+# the power limit: heat pump 1.4 kW + heater 3 kW = 4.4 kW must fit
+D = HC.HeaterDecider()
+assert up(0, lim=4000) is False and "power limit" in D.reason
+assert up(1, lim=5000) is True
+assert up(2, lim=4000, elec=4.4, on=True) is False               # the limit drops while it heats: blocked at once
+assert up(3, lim=5000, elec=1.4) is False                        # free again only after the dwell
+assert up(3 + HC.DWELL_S, lim=5000, elec=1.4) is True
+# hot water, no plan: blocked; defrost: left as it is
+assert up(10_000, dhw=True) is False
+D2 = HC.HeaterDecider(); D2.want = True
+assert D2.update(0, step, 20.5, 3.0, 0, 1.0, False, True, False, True) is True and "defrost" in D2.reason
+assert HC.HeaterDecider().update(0, None, 20.5, 3.0, 0, 1.0, False, True, False, False) is False
+
+# the controller: a command when the wish differs from the select
+ctl = C.Controller()
+cs = C.ControlSettings(t_low=20, flow_max=40, fallback_target=35, items=("heater",))
+out = ctl.decide(0.0, C.Want(heater_free=True), C.Now(heater_free=False), cs, dry=False)
+assert out == [("heater", True)], out
+assert ctl.decide(1.0, C.Want(heater_free=True), C.Now(heater_free=False), cs, dry=False) == []   # echo pending
+assert ctl.decide(2.0, C.Want(heater_free=True), C.Now(heater_free=True), cs, dry=False) == []
+assert ctl.decide(3.0, C.Want(heater_free=False), C.Now(heater_free=True), cs, dry=False) == [("heater", False)]
+print("backup heater logic ok")
+
+
+async def _coord():
+    saved = dict(T.src)
+    T.src.update(room_heater_set="select.heater", heater_on="binary_sensor.heater", model="sensor.model")
+    hass, c = T.setup(T.fc)
+    c._started = _t.time() - 3600
+    hass.states.set("select.heater", "blocked"); hass.states.set("binary_sensor.heater", "off")
+    hass.states.set("sensor.model", "WH-MDC05J3E5 5 1ph HP")
+    await c.async_replan()
+    assert c.heater_kw() == 3.0
+    c.set_setting("heater_kw", 6.0); assert c.heater_kw() == 6.0; c.set_setting("heater_kw", 0)
+    now = _t.time()
+    st = c.step_at(now)
+    st.update(q_set=6.0, q_max=6.0, tmin=21.0, mode="normal")
+    c._was_running, c._start_ts, c.dhw_now = True, now - 3600, False
+    c.room_filter.value = 20.7
+    c._heater_update(now, True, False, c.current_step(), False)
+    assert c.heater.want is None                                 # not switched on: not steered
+    c.set_setting("control_heater", True)
+    c._heater_update(now, True, False, c.current_step(), False)
+    assert c.heater.want is True, (c.heater.reason, c.settings.get("control_heater"), c.sources.get("room_heater_set"))
+    assert c._heater_free_now() is False and c._heater_info()["want"] == "free" and c._heater_info()["kw"] == 3.0
+    T.src.clear(); T.src.update(saved)                         # the config entry holds this dict: restore at the end
+    print("backup heater in the coordinator ok")
+
+asyncio.run(_coord())

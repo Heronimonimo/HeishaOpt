@@ -464,6 +464,13 @@ power_limit:
   cop_range: [1.5, 9.0]          # a measured or planned COP outside this is not used for the cap
   cop_fallback: 3.0              # COP for the cap when neither is usable
 
+# ---------------------------------------------------------------- the backup heater (heaterctl.py)
+backup_heater:
+  free_below_k: 0.1              # K below the comfort band's lower edge before the heater is freed ...
+  at_max_frac: 0.97              # ... with the heat pump at this share of the step's maximum output or more
+  dwell_s: 600                   # s between free / blocked (blocking for the power limit at once)
+  default_kw: 3.0                # kW when neither the setting nor the model code tells
+
 settings_numbers:
   # general
   horizon_h:
@@ -692,6 +699,15 @@ settings_numbers:
     default: 0
     icon: "mdi:transmission-tower"
     no_replan: true
+  heater_kw:
+    name: "Backup heater power (0: from the model code, e.g. WH-MDC05J3E5: 3 kW)"
+    min: 0
+    max: 12
+    step: 0.5
+    unit: "kW"
+    default: 0
+    icon: "mdi:heating-coil"
+    expert: true
   fallback_target:
     name: "Fallback water target (mode on, no valid plan)"
     min: 20
@@ -1181,6 +1197,10 @@ settings_switches:
     name: "Steer defrosts: the manual's deice rule at the real outdoor temperature (mode on)"
     default: true
     icon: "mdi:snowflake-melt"
+  control_heater:
+    name: "Steer the backup heater (mode on): free only when the heat pump cannot keep up, within the power limit"
+    default: false
+    icon: "mdi:heating-coil"
   hybrid:
     name: "Hybrid: a second heat source (gas boiler, electric element, pellet stove, airco)"
     default: false

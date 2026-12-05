@@ -10,6 +10,7 @@ returns the commands to send. Safety:
   * defrost: only when the advice says "now", not while defrosting, at most one per `defrost_gap_s`
   * pump duty: a running adjustment at most once per `pump_min_s`; off ↔ running (urgent) at once
   * heat pump on/off (stop in off steps): at most one change per `hp_min_dwell_s`
+  * backup heater free / blocked (Steer the backup heater): when heaterctl.HeaterDecider changes its wish
   * a change by someone else (a value we did not send, after `echo_s`) pauses that item for
     `override_pause_s` (live only: in a dry run another controller, e.g. Node-RED, is still at work)
 """
@@ -47,6 +48,7 @@ class Want:
     pump: int | None = None        # max pump duty; None: leave it
     pump_urgent: bool = False      # off ↔ running, or back to the user's duty: no waiting
     hp_on: bool | None = None      # heat pump switched on (True) / off (False); None: leave it
+    heater_free: bool | None = None  # backup heater free (True) / blocked (False); None: leave it (heaterctl.py)
 
 
 @dataclass
@@ -56,6 +58,7 @@ class Now:
     defrosting: bool = False
     pump: float | None = None
     hp_on: bool | None = None
+    heater_free: bool | None = None
 
 
 @dataclass
@@ -145,6 +148,15 @@ class Controller:
                 if not echo_pending and (last is None or now - last[0] >= cs.hp_min_dwell_s):
                     out.append(("hp", want.hp_on))
                     self._note(now, "hp", "switch on" if want.hp_on else "switch off (planned off)", want.hp_on, dry)
+        # ---- backup heater free / blocked (its timing: heaterctl.HeaterDecider)
+        if "heater" in cs.items and want.heater_free is not None and cur.heater_free is not None:
+            if not self.is_paused(now, "heater") and want.heater_free != cur.heater_free:
+                last = self.sent.get("heater")
+                echo_pending = last is not None and last[1] == want.heater_free and now - last[0] < cs.echo_s
+                if not echo_pending:
+                    out.append(("heater", want.heater_free))
+                    self._note(now, "heater", "backup heater free" if want.heater_free else "backup heater blocked",
+                               want.heater_free, dry)
         for item, value in out:
             self.sent[item] = (now, value)
         return out
