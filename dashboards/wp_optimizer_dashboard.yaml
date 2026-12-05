@@ -3093,19 +3093,19 @@ views:
                             show:
                               in_header: false
                               legend_value: false
-                          - entity: sensor.wpo_fit_status
+                          - entity: number.wpo_target_temp
                             extend_to: false
                             yaxis_id: main
-                            name: "Comfort target"
+                            name: "Thermostat setting now"
                             unit: °C
-                            color: "#d64545"
-                            stroke_width: 1
-                            stroke_dash: 4
+                            color: "#8d8c86"
+                            stroke_width: 2
+                            stroke_dash: 2
                             float_precision: 1
                             data_generator: |
-                              const hb = entity.attributes.heat_balance; if (!hb || !hb.max_room) return [];
+                              const v = parseFloat(entity.state); if (isNaN(v)) return [];
                               const t0 = start.getTime();
-                              return hb.max_room.filter(p => p[0] >= -10).map(p => [t0 + (p[0] + 10) * 3600000, hb.target]);
+                              return [-10, 20].map(t => [t0 + (t + 10) * 3600000, v]);
                             show:
                               in_header: false
                               legend_value: false
