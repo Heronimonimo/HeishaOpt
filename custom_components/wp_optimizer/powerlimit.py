@@ -1,8 +1,8 @@
 """Load balancing: a live cap on the heat pump's electricity (*Power limit now*, W; 0: none), e.g. set by an
 automation from the house's total load. Pure logic. It is a frequency limit under the current conditions, applied
 where the heat pump's own frequency limit (from its outdoor reading) is (live._decide): the highest frequency whose
-expected electricity fits under the limit, aimed the controller's dead band below it (it only steers down once the
-frequency is more than the band above what it wants: so it settles at the limit at most). Expected: the plan's own model, the heat at that frequency (the fitted
+expected electricity fits under the limit, aimed half the controller's dead band below it (live: aimed at the limit
+it settled 1-2 Hz above it, a whole band below 6-18 % under it). Expected: the plan's own model, the heat at that frequency (the fitted
 heat per Hz) ÷ COP (the service-manual tables with the low-output gain, at the water temperature that heat needs and
 the outdoor air), times a correction k = measured ÷ expected at the frequency it runs, learned while it runs steadily
 (time constant TRIM_TAU_S, within TRIM_RANGE). The plan and its steps are not touched: the limit is about now.
