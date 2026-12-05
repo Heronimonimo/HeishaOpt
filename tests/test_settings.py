@@ -991,6 +991,10 @@ SNAPSHOT["model.Params()"]["loop_dt"] = None
 # 0.28: the day/night transition ends at the day start and begins at the night start (no longer centred)
 next(n for n in _nums if n["key"] == "night_transition_min")["name"] = \
     "Day/night transition (warm by the day start, cooling from the night start)"
+# 0.28: load balancing, a live cap on the heat pump's electricity
+_insert_before(_nums, "fallback_target", _num("power_limit", "Power limit now (0: none)", 0, 20000, 50, "W", 0,
+                                              "mdi:transmission-tower"))
+SNAPSHOT["const.NO_REPLAN"] = sorted(SNAPSHOT["const.NO_REPLAN"] + ["power_limit"])
 
 diffs = [d for k in SNAPSHOT for d in same(SNAPSHOT[k], now[k], k)]
 assert not diffs, "\n".join(diffs)

@@ -34,6 +34,7 @@ from .fitting import FittingMixin
 from .forecast import ForecastMixin
 from .freqctl import HZ_CORR_RANGE, FreqEstimator, HzAvg, HzCorrection, Model as FreqModel, MoveLog, Pulse
 from .live import LiveMixin
+from .powerlimit import PowerLimiter
 from .pumping import PumpMixin
 from .modelhist import ModelHistory
 from .observer import BIAS_KEEP_H, HISTORY_KEEP as BIAS_HISTORY_KEEP, BiasObserver, RoomFilter
@@ -140,6 +141,8 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self._was_live = False
         self.net_heat: float | None = None
         self.cop_now: float | None = None              # measured: net heat / electricity over 15 min (space heating only)
+        self.elec_now: float | None = None             # kW electricity now (the power source)
+        self.plimit = PowerLimiter()                   # *Power limit now*: the cap on the current step (powerlimit.py)
         self._cop_win: list[tuple[float, float, float]] = []
         self.dt_offset = DeltaTOffset()
         self._meters: dict[str, EnergyRate] = {}

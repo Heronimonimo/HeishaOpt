@@ -16,7 +16,7 @@ from .config import CFG
 from .const import PERIODS, SRC_FREQ, SRC_HEAT, SRC_HUMIDITY, SRC_IRR, SRC_OUTDOOR, SRC_PRICE, SRC_ROOM, SRC_WIND
 from .hp_tables_data import TABLES
 from .inputs import build_steps, fill_irr_slow, parse_prices
-from .model import mass_step, qmin_at, smooth_irr
+from .model import flow_for, mass_step, qmin_at, smooth_irr
 from .optimizer import OFF_KW, OFF_KW_STOPPED, Settings, optimise, saving_per_k_day
 from .target import TargetSettings, planned_target
 from .util import _float, _running
@@ -280,7 +280,20 @@ class PlanningMixin:
         if not self.plan or not self.plan.steps or self.plan_stale():
             return None
         now = _time.time()
-        return self._guard_on_off(self.step_at(now), now)
+        return self._guard_power(self._guard_on_off(self.step_at(now), now))
+
+    def _guard_power(self, st: dict | None) -> dict | None:
+        """*Power limit now* (powerlimit.PowerLimiter): the step's heat capped to stay within it (its flow lowered to
+        match, for water control), or off when not even the minimum load fits. Not while the tank heats."""
+        limit = float(self.settings.get("power_limit") or 0.0)
+        if st is None or limit <= 0 or self.dhw_now:
+            self.plimit.off = False if limit <= 0 else self.plimit.off
+            return st
+        out = self.plimit.apply(st, limit, self.cop_now, self._qmin_now(st))
+        if out is not st and out.get("q_set") and st.get("flow") is not None and st.get("t_room") is not None:
+            f = max(float(self.settings["flow_min"]), flow_for(self.params(), out["q_set"], st["t_room"]))
+            out = {**out, "flow": round(min(st["flow"], f), 1)}
+        return out
 
     def _guard_on_off(self, st: dict | None, now: float) -> dict | None:
         """Min on and min off time as hard limits on the heat pump itself, whatever the plan says: a compressor that

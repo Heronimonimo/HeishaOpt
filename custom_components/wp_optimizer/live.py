@@ -138,6 +138,7 @@ class LiveMixin:
         self.observer.sample(now, all_heat, t_out_now)
         self.room_filter.sample(now, all_heat, t_out_now)
         elec = self._kw(SRC_ELEC)
+        self.elec_now = elec
         self.mhist.sample(now, self.net_heat, elec, self.dhw_now)
         self.cop_now = self._cop(now, total, elec)
         pipe = _float(hass, src.get(SRC_PIPE))
@@ -202,6 +203,11 @@ class LiveMixin:
         hz1 = self.fest.x if running and self.fest.x is not None else freq
         hz_rate = self.fest.rate if running else None
         step = self.current_step()
+        # load balancing: the cap's trim learns from the measured power while it holds the step down and the heat
+        # pump runs steadily (after its own start ramp, no defrost or hot water)
+        self.plimit.sample(now, self.elec_now, float(self.settings.get("power_limit") or 0.0),
+                           (step or {}).get("power_cap") is not None,
+                           running and since is not None and since >= CLOCK_SETTLE_MIN and not unsafe and not self.dhw_now)
         p = self.params()
         key = [round(p.hz_c, 4), round(p.hz_kw0, 5), round(p.hz_kw1, 6)]
         if key != self._hz_key:                       # a new fit: the old correction belongs to the old model
@@ -320,7 +326,17 @@ class LiveMixin:
                "freq_wanted": None if hz_want is None else round(hz_want, 1), "freq_cap": hz_cap,
                "heat_per_hz_correction": round(self.hz_corr.value, 3),
                "planned_heat_kw": (step or {}).get("q_set"), "planned_flow": (step or {}).get("flow"),
-               "min_heat_kw_now": round(qmn, 2), "defrost": live.defrost}
+               "min_heat_kw_now": round(qmn, 2), "defrost": live.defrost,
+               "power_limit": self._power_limit_info(step)}
+
+    def _power_limit_info(self, step: dict | None) -> dict | None:
+        """Load balancing now (powerlimit.py): the limit, the electricity measured, the heat cap and its trim."""
+        lim = float(self.settings.get("power_limit") or 0.0)
+        if lim <= 0:
+            return None
+        cap = (step or {}).get("power_cap")
+        return {"limit_w": lim, "elec_w": None if self.elec_now is None else round(self.elec_now * 1000),
+                "capped": cap is not None, "heat_cap_kw": cap, "off": self.plimit.off, "trim": round(self.plimit.k, 3)}
 
     @callback
     def _control(self, now: float, step: dict | None) -> None:
