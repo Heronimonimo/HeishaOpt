@@ -44,6 +44,12 @@ async def _run():
     d = c._stored()["refrigerant"]
     c2 = T.setup(T.fc)[1]; c2.refrig_load(d)
     old = {**d, "params": {k: v for k, v in d["params"].items() if k not in ("kl", "kf1", "kf2", "uac", "dto")}}
+    c4 = T.setup(T.fc)[1]; c4.settings["refrigerant_shadow"] = True; called = []
+    async def _fake(force=False): called.append(force)
+    c4.async_fit_refrigerant = _fake
+    c4.refrig_track(now, False, None, None); await asyncio.sleep(0)
+    c4.refrig_track(now + 60, False, None, None); await asyncio.sleep(0)
+    assert called == [True], called                                            # no model while on: fit now, once an hour
     c3 = T.setup(T.fc)[1]; c3.refrig_load(old)                                 # stored before pinned parameters were added
     assert c3.refrig_params is not None and c3.refrig_params["kl"] == 0.0
     assert c2.refrig_params == c.refrig_params and c2.refrig_env == c.refrig_env

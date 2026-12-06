@@ -46,7 +46,7 @@ class RefrigerantMixin:
         self._refrig_busy = False
         self._refrig_version = MODEL_VERSION
 
-    def refrig_stored(self) -> dict:
+    def refrig_stored(self) -> dict | None:
         return {"params": self.refrig_params, "at": self.refrig_fit_at, "env": self.refrig_env, "score": self.refrig_score,
                 "note": self.refrig_note, "version": self._refrig_version}   # the setup the stored parameters were fitted with
 
@@ -71,8 +71,8 @@ class RefrigerantMixin:
         if not self.settings.get("refrigerant_shadow"):
             return                                     # off: refrig_info says so; the stored model stays
         changed = getattr(self, "_refrig_version", MODEL_VERSION) != MODEL_VERSION
-        if changed:
-            force = True                               # the fit's setup changed: refit now
+        if changed or not self.refrig_params:
+            force = True                               # the fit's setup changed, or no model stored: refit now
         if self._refrig_busy or (not force and self.refrig_fit_at and _time.time() - self.refrig_fit_at < REFIT_S):
             return
         missing = [k for k in NEEDED if not self.sources.get(k)]
@@ -141,7 +141,12 @@ class RefrigerantMixin:
                 "t_discharge": round(pt.t_dis, 1), "inside_envelope": RF.inside(env, f=hz, out=air, inlet=t_ret, lpm=lpm, rh=rh)}
 
     def refrig_track(self, now: float, running: bool, elec_kw: float | None, heat_kw: float | None) -> None:
-        """Keep an hour of model-vs-measured pairs for the shadow sensor."""
+        """Keep an hour of model-vs-measured pairs for the shadow sensor. Switched on without a model (just switched on,
+        or none stored): fit it now, at most once an hour, not only with the next daily fit."""
+        if (self.settings.get("refrigerant_shadow") and not self.refrig_params and not self._refrig_busy
+                and now - getattr(self, "_refrig_try_at", 0.0) > 3600):
+            self._refrig_try_at = now
+            self.hass.async_create_task(self.async_fit_refrigerant(force=True))
         m = self.refrig_now(now, running)
         self._refrig_track = [t for t in self._refrig_track if now - t[0] < TRACK_S]
         if m and elec_kw is not None:
