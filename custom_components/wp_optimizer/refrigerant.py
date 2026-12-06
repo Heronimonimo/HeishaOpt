@@ -165,6 +165,7 @@ PARAMS: dict[str, tuple[float, float, float, object]] = {
     # ε = 1 − exp(−UA/C_air), UA ∝ airflow^0.6; uac = UA at 520 rpm. 0: the fixed conductance uae instead
     "uac":    (0.0, 0.0, 0.0, "log"),
     "dto":    (0.0, 0.0, 0.0, 0.05),
+    "dpo":    (0.0, 0.0, 0.0, 0.01),             # MPa: the high-pressure transducer's offset (±1-2 % of 0-5 MPa: ±0.05-0.1)
     # start-up (5-minute data with the minutes since the compressor started, row["run"]): heat lags the steady value by
     # su_a·e^(−run/su_tau) (the unit's own water and metal warm first), the discharge pipe warms with dis_tau; 0: off
     "su_a":   (0.0, 0.0, 0.0, 0.05),             # kW of heat missing right after a start
@@ -361,7 +362,7 @@ def residuals(p: dict, row: dict, aux_kw: float, kf: float = 1.0) -> list[float]
         q_meas -= p["su_a"] * math.exp(-run / max(1.0, p.get("su_tau", 15.0)))
     q_res = (q_meas - row["q"]) / W["q"] if row.get("q_ok", True) else 0.0   # heat: only with a known flow zero
     r = [(pt.power_kw + aux_kw - row["pel"]) / W["p"], q_res, (pt.outlet - row["flow"]) / W["o"]]
-    opt = (("php", lambda v: (tsat(pt.p_dis) - tsat(v / 1000.0 + G)) / W["tc"]),
+    opt = (("php", lambda v: (tsat(pt.p_dis) - tsat(v / 1000.0 + G + p.get("dpo", 0.0))) / W["tc"]),
            ("pipe", lambda v: (pt.t_evap + p["offe"] - v) / W["te"]),
            ("ipipe", lambda v: (pt.t_liquid + p["offl"] - v) / W["liq"]),
            ("hex", lambda v: (pt.outlet + p["offh"] - v) / W["hex"]),
