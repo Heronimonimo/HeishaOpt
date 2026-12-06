@@ -68,8 +68,7 @@ class RefrigerantMixin:
     async def async_fit_refrigerant(self, force: bool = False) -> None:
         """Fit the refrigerant model on all valid history (weekly, or when forced), in the executor."""
         if not self.settings.get("refrigerant_shadow"):
-            self.refrig_note = "off (experimental: switch *Refrigerant model* on to fit and compare it)"
-            return
+            return                                     # off: refrig_info says so; the stored model stays
         changed = getattr(self, "_refrig_version", MODEL_VERSION) != MODEL_VERSION
         if changed:
             force = True                               # the fit's setup changed: refit now
@@ -150,7 +149,9 @@ class RefrigerantMixin:
     def refrig_info(self) -> dict:
         now = _time.time()
         tr = [t for t in self._refrig_track if now - t[0] < TRACK_S]
-        info = {"status": self.refrig_note, "fitted_at": dt_util.utc_from_timestamp(self.refrig_fit_at).isoformat()
+        on = bool(self.settings.get("refrigerant_shadow"))
+        info = {"status": self.refrig_note if on else "off (experimental: switch *Refrigerant model* on to fit and compare it)",
+                "fitted_at": dt_util.utc_from_timestamp(self.refrig_fit_at).isoformat()
                 if self.refrig_fit_at else None, "envelope": self.refrig_env, "fit_score": self.refrig_score,
                 "flow_sensor": self.flow_zero.info(now), "now": self.refrig_now(now, bool(getattr(self, "_was_running", False)))}
         if tr:
