@@ -17,7 +17,7 @@ from .const import PERIODS, SRC_FREQ, SRC_HEAT, SRC_HUMIDITY, SRC_IRR, SRC_OUTDO
 from .hp_tables_data import TABLES
 from .inputs import build_steps, fill_irr_slow, parse_prices
 from .model import flow_for, mass_step, qmin_at, smooth_irr
-from .optimizer import OFF_KW, OFF_KW_STOPPED, Settings, _heat, optimise, saving_per_k_day
+from .optimizer import qmax_step, OFF_KW, OFF_KW_STOPPED, Settings, _heat, optimise, saving_per_k_day
 from .target import TargetSettings, planned_target
 from .util import _float, _running
 
@@ -111,6 +111,7 @@ class PlanningMixin:
         self._set_capacity(steps)
         self._loop_dt = self.loop_dt_table() or []      # the heat pump's ΔT per heat at the pump flow it will run at
         p, s = self.params(), self.opt_settings()
+        self._apply_plan_limit(steps, p, s)            # *Power limit for the plan*: each step's maximum output under it
         st0 = steps[0]
         # smoothed irradiance: carried from replan to replan (after a restart it starts at the
         # current value, and is fully settled after a few hours)
@@ -300,11 +301,54 @@ class PlanningMixin:
     def _guard_power(self, st: dict | None) -> dict | None:
         """*Power limit now*: off when the limit is below the minimum load's electricity (powerlimit.PowerLimiter);
         above it the limit is a frequency limit (live._decide), the step itself stays. Not while the tank heats."""
-        limit = float(self.settings.get("power_limit") or 0.0)
+        limit = self.power_limit_w()
         if st is None or limit <= 0 or self.dhw_now:
             self.plimit.off = False if limit <= 0 else self.plimit.off
             return st
         return self.plimit.apply(st, limit, self.pel_model(st)(self._qmin_now(st)))
+
+    def power_limit_w(self) -> float:
+        """The limit in force now: the lower of *Power limit now* and *Power limit for the plan* (0: none)."""
+        lims = [float(self.settings.get(k) or 0.0) for k in ("power_limit", "power_limit_plan")]
+        lims = [v for v in lims if v > 0]
+        return min(lims) if lims else 0.0
+
+    def _apply_plan_limit(self, steps: list, p, s) -> None:
+        """*Power limit for the plan* (W, 0: none): over the whole horizon each step may only plan heat whose expected
+        electricity (the plan's own model: heat ÷ COP at the water temperature it needs, the step's outdoor air) fits
+        under the limit: its maximum output is capped there; a step where even the minimum load does not fit cannot
+        run (maximum 0)."""
+        lim = float(self.settings.get("power_limit_plan") or 0.0) / 1000.0
+        self._plan_limit_steps = 0
+        if lim <= 0:
+            return
+        for st in steps:
+            # at the warmest room the plan may aim for (the band's top): the water, so the electricity, is highest there
+            room = st.tmax if st.tmax is not None else (st.target if st.target is not None else st.tmin)
+            hi = qmax_step(p, s, st)
+            lo = qmin_at(p, st.t_out)
+
+            def pel(q, st=st, room=room):
+                r = _heat(p, s, q, room, st.t_out, st.rh, st.irr, st.wind)
+                return None if r is None else r[2]
+            ph = pel(hi)
+            if ph is not None and ph <= lim:
+                continue                               # the step's whole range fits
+            pl = pel(lo)
+            if pl is None or pl > lim:
+                st.qmax = 0.0                          # not even the minimum load fits: off
+                self._plan_limit_steps += 1
+                continue
+            a, b = lo, hi
+            for _ in range(25):
+                m = 0.5 * (a + b)
+                pm = pel(m)
+                if pm is not None and pm <= lim:
+                    a = m
+                else:
+                    b = m
+            st.qmax = a
+            self._plan_limit_steps += 1
 
     def pel_model(self, st: dict | None):
         """The plan's own model of the electricity for heat q in this step (optimizer._heat: heat ÷ COP at the water

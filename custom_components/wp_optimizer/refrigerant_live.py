@@ -25,10 +25,11 @@ MIN_ROWS = 200               # steady hours needed for a fit
 SAMPLE_ROWS = 480            # rows the fit uses, spread over outdoor-temperature bands
 TRACK_S = 3600               # the live comparison's window
 NEEDED = (SRC_FREQ, SRC_ELEC, SRC_HEAT, SRC_OUTLET, SRC_INLET, SRC_PUMP, SRC_HP_PRESSURE)
-TABLE_WEIGHT = 1.0           # the service manual's warm full-load points ...
-TABLE_BAND = 0.10            # ... as a boundary condition: free within ±10 %, steep outside (best of the sweep: mean 8.4 %,
-                             # worst 9.6 % over five held-out weeks; the table route 8.8 / 10.3 %; heat 5.8 vs 7.4 %)
-MODEL_VERSION = 2            # a change in the fit's setup: refit at the next start
+TABLE_WEIGHT = 0.2           # the service manual's warm full-load points as a light anchor ...
+TABLE_BAND = None            # ... not a band: with the water side's outdoor loss free (kwl) the anchor fits best: power for
+                             # heat mean 7.6 %, worst 9.1 % over five held-out weeks (±10 % band 8.4 / 9.6; the table route
+                             # 8.8 / 10.3); heat at Hz 6.3 % (band 5.8, table route 7.4). A band pins the loss at 0.
+MODEL_VERSION = 3            # a change in the fit's setup: refit at the next start
 
 
 class RefrigerantMixin:
@@ -99,7 +100,7 @@ class RefrigerantMixin:
             self._refrig_version = MODEL_VERSION
             years = sorted({datetime.fromtimestamp(r["ts"], timezone.utc).year for r in steady})
             self.refrig_note = (f"fitted on {len(sample)} of {len(steady)} steady heating hours ({years[0]}-{years[-1]})"
-                                f"{f', service table {key} ({len(table)} points) as a ±{TABLE_BAND:.0%} band' if table else ''}, "
+                                f"{f', service table {key} ({len(table)} points)' + (f' as a ±{TABLE_BAND:.0%} band' if TABLE_BAND else ' as a light anchor') if table else ''}, "
                                 f"flow corrected in {n_corr}; power error {score['power_rms'] * 1000:.0f} W rms, "
                                 f"heat {score['heat_rms']:.2f} kW rms; {_time.time() - t0:.0f} s")
             self._store.async_delay_save(self._stored, 5)

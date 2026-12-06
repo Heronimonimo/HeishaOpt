@@ -257,7 +257,7 @@ class LiveMixin:
         hz_cap = cap_now
         # Power limit now as a frequency limit under the current conditions (powerlimit.py), next to the heat pump's own
         self.hz_power = None
-        limit_w = float(self.settings.get("power_limit") or 0.0)
+        limit_w = self.power_limit_w()               # the lower of *Power limit now* and *Power limit for the plan*
         if limit_w > 0 and step is not None and not test:
             lo = mf_now if mf_now is not None else 0.0
             self.hz_power = self.plimit.hz_limit(limit_w, lo, cap_now if cap_now is not None else HZ_LIMIT_MAX,
@@ -406,7 +406,7 @@ class LiveMixin:
             self.heater.check(now, False)
             return
         room = self.room_filter.value if self.room_filter.value is not None else _float(self.hass, self.sources.get(SRC_ROOM))
-        self.heater.update(now, step, room, self.heater_kw(), float(self.settings.get("power_limit") or 0.0),
+        self.heater.update(now, step, room, self.heater_kw(), self.power_limit_w(),
                            self.elec_now, self._heater_on(), running, self.dhw_now, unsafe)
         was = self.heater.not_started
         self.heater.check(now, self._heater_on())
@@ -447,7 +447,7 @@ class LiveMixin:
 
     def _power_limit_info(self, step: dict | None) -> dict | None:
         """Load balancing now (powerlimit.py): the limit, the electricity measured, the heat cap, the model's correction."""
-        lim = float(self.settings.get("power_limit") or 0.0)
+        lim = self.power_limit_w()
         if lim <= 0:
             return None
         hz = getattr(self, "hz_power", None)

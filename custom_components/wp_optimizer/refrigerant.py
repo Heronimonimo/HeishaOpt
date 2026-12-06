@@ -155,7 +155,8 @@ PARAMS: dict[str, tuple[float, float, float, object]] = {
     "offd":   (3.0, 0.0, 6.0, 1.0),              # K: discharge sensor (on the pipe)
     "ipa":    (12.0, 0.0, 30.0, 2.0),            # K: IPM heat sink over the air without inverter losses
     "ipr":    (0.03, 0.0, 0.5, "log"),           # K/W: IPM heat sink per W of inverter loss
-    "kwl":    (0.0, 0.0, 0.0, 0.002),            # kW/K: the outdoor unit's water side losing heat to the outdoor air
+    "kwl":    (0.012, 0.0, 0.03, 0.002),         # kW/K: the outdoor unit's water side losing heat to the outdoor air
+                                                 # (fitted 12-14 W/K on four of five held-out weeks, 25 in deep frost)
 }                                                 # (a monobloc: exchanger, pipes, heater vessel outdoors); pinned 0 for now
 NAMES = list(PARAMS)
 PRIORS = {"sub": (0.3, 0.15)}                     # soft: counterflow plate exchanger, the liquid leaves near the return

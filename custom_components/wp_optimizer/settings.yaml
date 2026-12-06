@@ -707,6 +707,14 @@ settings_numbers:
     default: 0
     icon: "mdi:transmission-tower"
     no_replan: true
+  power_limit_plan:
+    name: "Power limit for the plan (0: none)"
+    min: 0
+    max: 20000
+    step: 50
+    unit: "W"
+    default: 0
+    icon: "mdi:transmission-tower-export"
   heater_kw:
     name: "Backup heater power (0: from HeishaMon TOP147 or the model code, e.g. WH-MDC05J3E5: 3 kW)"
     min: 0
