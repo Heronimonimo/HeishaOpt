@@ -103,14 +103,9 @@ views:
                 content: "{{ states('sensor.buienradar_temperature') | float(0) | round(1) }} °C"
               - type: conditional
                 conditions:
-                  - condition: or
-                    conditions:
-                      - condition: numeric_state
-                        entity: number.wpo_power_limit
-                        above: 0
-                      - condition: numeric_state
-                        entity: number.wpo_power_limit_plan
-                        above: 0
+                  - condition: numeric_state
+                    entity: number.wpo_power_limit
+                    above: 0
                 chip:
                   type: template
                   tap_action:
@@ -119,7 +114,22 @@ views:
                   icon: mdi:transmission-tower
                   icon_color: "{{ 'red' if (state_attr('sensor.wpo_water_target', 'power_limit') or {}).get('capped') else 'amber' }}"
                   content: >-
-                    {% set pl = state_attr('sensor.wpo_water_target', 'power_limit') or {} %}{% set now_w = states('number.wpo_power_limit') | float(0) %}{% set plan_w = states('number.wpo_power_limit_plan') | float(0) %}{% set lims = [now_w, plan_w] | select('gt', 0) | list %}≤ {{ ((lims | min) / 1000) | round(2) }} kW{{ ' (plan ' ~ (plan_w / 1000) | round(2) ~ ')' if plan_w > 0 and now_w > 0 and plan_w != now_w else (' plan' if plan_w > 0 and now_w == 0 else '') }}{{ ' · off' if pl.get('off') else (' · ≤ ' ~ pl.get('hz_limit') ~ ' Hz' if pl.get('hz_limit') is not none else '') }}
+                    {% set pl = state_attr('sensor.wpo_water_target', 'power_limit') or {} %}{% set now_w = states('number.wpo_power_limit') | float(0) %}{% set plan_w = states('number.wpo_power_limit_plan') | float(0) %}Live ≤ {{ (now_w / 1000) | round(2) }} kW{% if plan_w > 0 and plan_w < now_w %} (plan lower){% elif pl.get('off') %} · off{% elif states('sensor.wpo_power_limit_hz') not in ('unknown', 'unavailable') %} · ≤ {{ states('sensor.wpo_power_limit_hz') | float(0) | round(0) }} Hz{% endif %}
+              - type: conditional
+                conditions:
+                  - condition: numeric_state
+                    entity: number.wpo_power_limit_plan
+                    above: 0
+                chip:
+                  type: template
+                  tap_action:
+                    action: more-info
+                  entity: number.wpo_power_limit_plan
+                  icon: mdi:transmission-tower-export
+                  icon_color: >-
+                    {% set ns = namespace(n=0) %}{% for x in state_attr('sensor.wpo_plan_heat', 'plan') or [] %}{% if x.q_limit is not none and x.q_set >= x.q_limit - 0.05 %}{% set ns.n = ns.n + 1 %}{% endif %}{% endfor %}{{ 'orange' if ns.n > 0 else 'grey' }}
+                  content: >-
+                    {% set ns = namespace(n=0) %}{% for x in state_attr('sensor.wpo_plan_heat', 'plan') or [] %}{% if x.q_limit is not none and x.q_set >= x.q_limit - 0.05 %}{% set ns.n = ns.n + 1 %}{% endif %}{% endfor %}Plan ≤ {{ (states('number.wpo_power_limit_plan') | float(0) / 1000) | round(2) }} kW{{ ' · binds ' ~ (ns.n / 4) | round(1) ~ ' h' if ns.n > 0 else ' · not binding' }}
               - type: conditional
                 conditions:
                   - entity: select.panasonic_heat_pump_main_room_heater_state

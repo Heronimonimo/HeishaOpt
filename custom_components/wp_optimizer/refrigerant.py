@@ -165,6 +165,7 @@ PARAMS: dict[str, tuple[float, float, float, object]] = {
     # ε = 1 − exp(−UA/C_air), UA ∝ airflow^0.6; uac = UA at 520 rpm. 0: the fixed conductance uae instead
     "uac":    (0.0, 0.0, 0.0, "log"),
     "dto":    (0.0, 0.0, 0.0, 0.05),
+    "two":    (0.0, 0.0, 0.0, 0.1),              # K: inlet and outlet sensors both reading this much high (an absolute shift)
     "dpo":    (0.0, 0.0, 0.0, 0.01),             # MPa: the high-pressure transducer's offset (±1-2 % of 0-5 MPa: ±0.05-0.1)
     # start-up (5-minute data with the minutes since the compressor started, row["run"]): heat lags the steady value by
     # su_a·e^(−run/su_tau) (the unit's own water and metal warm first), the discharge pipe warms with dis_tau; 0: off
@@ -351,17 +352,17 @@ def residuals(p: dict, row: dict, aux_kw: float, kf: float = 1.0) -> list[float]
     if frac <= 0.0:                                    # compressor off the whole period: only standby + pump
         return [(STANDBY_KW + aux_kw - row["pel"]) / W["p"]] + [0.0] * 9
     if frac < 1.0:                                     # started or stopped within it: the running share of a run at
-        pt = heating(p, row["f"], row["inlet"], row["lpm"] * kf, row["out"], row.get("rh"), row.get("fan"))   # f = the
+        pt = heating(p, row["f"], row["inlet"] - p.get("two", 0.0), row["lpm"] * kf, row["out"], row.get("rh"), row.get("fan"))   # f = the
         pw = frac * pt.power_kw + (1 - frac) * STANDBY_KW + aux_kw                                          # running Hz
         q_res = (frac * pt.heat_kw / kf - row["q"]) / W["q"] if row.get("q_ok", True) else 0.0
         return [(pw - row["pel"]) / W["p"], q_res] + [0.0] * 8   # temperatures mix on and off: not used
-    pt = heating(p, row["f"], row["inlet"], row["lpm"] * kf, row["out"], row.get("rh"), row.get("fan"))
+    pt = heating(p, row["f"], row["inlet"] - p.get("two", 0.0), row["lpm"] * kf, row["out"], row.get("rh"), row.get("fan"))
     q_meas = pt.heat_kw / kf + p.get("dto", 0.0) * row["lpm"] * CW   # what the sensors' ΔT makes of it
     run = row.get("run")
     if run is not None and p.get("su_a", 0.0) > 0:
         q_meas -= p["su_a"] * math.exp(-run / max(1.0, p.get("su_tau", 15.0)))
     q_res = (q_meas - row["q"]) / W["q"] if row.get("q_ok", True) else 0.0   # heat: only with a known flow zero
-    r = [(pt.power_kw + aux_kw - row["pel"]) / W["p"], q_res, (pt.outlet - row["flow"]) / W["o"]]
+    r = [(pt.power_kw + aux_kw - row["pel"]) / W["p"], q_res, (pt.outlet + p.get("two", 0.0) - row["flow"]) / W["o"]]
     opt = (("php", lambda v: (tsat(pt.p_dis) - tsat(v / 1000.0 + G + p.get("dpo", 0.0))) / W["tc"]),
            ("pipe", lambda v: (pt.t_evap + p["offe"] - v) / W["te"]),
            ("ipipe", lambda v: (pt.t_liquid + p["offl"] - v) / W["liq"]),
