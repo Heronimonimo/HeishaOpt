@@ -327,6 +327,7 @@ class PlanningMixin:
             room = st.tmax if st.tmax is not None else (st.target if st.target is not None else st.tmin)
             hi = qmax_step(p, s, st)
             lo = qmin_at(p, st.t_out)
+            st.qmax_cond = hi                          # the conditions' maximum, before the limit (graphs)
 
             def pel(q, st=st, room=room):
                 r = _heat(p, s, q, room, st.t_out, st.rh, st.irr, st.wind)

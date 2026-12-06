@@ -1431,19 +1431,19 @@ views:
                           in_header: false
                           legend_value: false
                       - entity: sensor.wpo_plan_heat
-                        name: Max output
+                        name: Max heat (weather and capacity)
                         unit: kW
                         curve: stepline
                         color: "#8d8c86"
                         stroke_width: 1
                         data_generator: |
-                          return (entity.attributes.plan || []).filter(p => p.q_max != null).map(p => [new Date(p.start).getTime(), p.q_max]);
+                          return (entity.attributes.plan || []).filter(p => p.q_max != null).map(p => [new Date(p.start).getTime(), p.q_max_cond != null ? p.q_max_cond : p.q_max]);
                         show:
                           in_header: false
                           legend_value: false
                         stroke_dash: 4
                       - entity: sensor.wpo_power_limit_hz
-                        name: Power limit now (as heat)
+                        name: Max heat under Power limit now
                         unit: kW
                         curve: stepline
                         color: "#d03b3b"
@@ -1455,7 +1455,7 @@ views:
                           in_header: false
                           legend_value: false
                       - entity: sensor.wpo_plan_heat
-                        name: Power limit for the plan (as heat)
+                        name: Max heat under the plan power limit
                         unit: kW
                         curve: stepline
                         color: "#e08a1e"
@@ -1632,7 +1632,7 @@ views:
                         transform: return x / 1000;
                         extend_to: now
                       - entity: number.wpo_power_limit
-                        name: Power limit
+                        name: Power limit now (setting)
                         unit: kW
                         curve: stepline
                         color: "#d03b3b"
@@ -1644,7 +1644,7 @@ views:
                           in_header: false
                           legend_value: false
                       - entity: number.wpo_power_limit
-                        name: Power limit (now, ahead)
+                        name: Power limit now (setting, ahead)
                         unit: kW
                         curve: stepline
                         color: "#d03b3b"
@@ -1660,7 +1660,7 @@ views:
                           in_header: false
                           legend_value: false
                       - entity: number.wpo_power_limit_plan
-                        name: Power limit for the plan
+                        name: Plan power limit (setting)
                         unit: kW
                         curve: stepline
                         color: "#e08a1e"
@@ -1671,19 +1671,27 @@ views:
                         show:
                           in_header: false
                           legend_value: false
-                      - entity: number.wpo_power_limit_plan
-                        name: Power limit for the plan (ahead)
+                      - entity: sensor.wpo_plan_heat
+                        name: Max electricity (weather and capacity)
+                        unit: kW
+                        curve: stepline
+                        color: "#8d8c86"
+                        stroke_width: 1
+                        stroke_dash: 4
+                        data_generator: |
+                          return (entity.attributes.plan || []).filter(p => p.p_el_max != null).map(p => [new Date(p.start).getTime(), p.p_el_max]);
+                        show:
+                          in_header: false
+                          legend_value: false
+                      - entity: sensor.wpo_plan_heat
+                        name: Max electricity under the plan power limit
                         unit: kW
                         curve: stepline
                         color: "#e08a1e"
                         stroke_width: 2
                         stroke_dash: 6
                         data_generator: |
-                          // the plan's limit over the whole planning horizon (0: none)
-                          const v = parseFloat(entity.state);
-                          if (!(v > 0)) return [];
-                          const t0 = Date.now(), t1 = new Date(end).getTime();
-                          return [[t0, v / 1000], [t1, v / 1000]];
+                          return (entity.attributes.plan || []).filter(p => p.p_el_limit != null).map(p => [new Date(p.start).getTime(), p.p_el_limit]);
                         show:
                           in_header: false
                           legend_value: false
@@ -1929,7 +1937,7 @@ views:
                           in_header: false
                           legend_value: false
                       - entity: sensor.wpo_power_limit_hz
-                        name: Power limit now (frequency cap)
+                        name: Max frequency under Power limit now
                         unit: Hz
                         curve: stepline
                         color: "#d03b3b"
@@ -1940,7 +1948,19 @@ views:
                           in_header: false
                           legend_value: false
                       - entity: sensor.wpo_plan_heat
-                        name: Power limit for the plan (frequency)
+                        name: Max frequency (weather and capacity)
+                        unit: Hz
+                        curve: stepline
+                        color: "#8d8c86"
+                        stroke_width: 1
+                        stroke_dash: 4
+                        data_generator: |
+                          return (entity.attributes.plan || []).filter(p => p.hz_max != null).map(p => [new Date(p.start).getTime(), p.hz_max]);
+                        show:
+                          in_header: false
+                          legend_value: false
+                      - entity: sensor.wpo_plan_heat
+                        name: Max frequency under the plan power limit
                         unit: Hz
                         curve: stepline
                         color: "#e08a1e"

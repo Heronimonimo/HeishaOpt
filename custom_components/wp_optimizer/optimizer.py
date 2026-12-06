@@ -90,6 +90,7 @@ class Step:
     qmax: float | None = None        # learned max output allowed in this step (with the alternative sensor if any)
     qmax_off: float | None = None    # learned max output without the alternative sensor
     q_limit: float | None = None     # the max output *Power limit for the plan* allows (None: no limit or it fits)
+    qmax_cond: float | None = None   # the max output under the conditions alone, before the plan limit capped qmax
     price_est: bool = False          # price from a forecast, not yet published
     rh: float | None = None          # outdoor relative humidity (%), None: not known (COP at the dry temperature)
     t_nom: float | None = None       # nominal room temperature (the previous plan's) for the building mass in the
@@ -149,6 +150,21 @@ def qmax_at(p: Params, s: Settings, t_out: float) -> float:
     if s.table:
         return max(0.0, hp_tables.max_capacity_kw(s.table, t_out, s.flow_max))
     return qmax(p, t_out)
+
+
+def _max_rows(p: Params, s: Settings, st: Step) -> dict:
+    """The step's maximum under the conditions alone (weather, capacity, emitters) and under *Power limit for the
+    plan*, as heat, electricity and frequency (for the graphs), at the warmest room the plan may aim for."""
+    q_cond = st.qmax_cond if st.qmax_cond is not None else qmax_step(p, s, st)
+    room = st.tmax if st.tmax is not None else st.target
+
+    def pel(q):
+        if q <= 0:
+            return 0.0
+        r = _heat(p, s, q, room, st.t_out, st.rh, st.irr, st.wind)
+        return None if r is None else round(r[2], 3)
+    return {"q_max_cond": round(q_cond, 2), "hz_max": round(hz_at(p, q_cond, st.t_out)) if q_cond > 0 else 0,
+            "p_el_max": pel(q_cond), "p_el_limit": None if st.q_limit is None else pel(st.q_limit)}
 
 
 def _actions(p: Params, s: Settings, st: Step) -> list[float]:
@@ -632,6 +648,7 @@ def _optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m
             "q_max": round(qmax_step(p, s, st), 2), "q_max_off": None if st.qmax_off is None else round(st.qmax_off, 2),
             "q_limit": None if st.q_limit is None else round(st.q_limit, 2),
             "hz_limit": None if st.q_limit is None else (round(hz_at(p, st.q_limit, st.t_out)) if st.q_limit > 0 else 0),
+            **_max_rows(p, s, st),
         }
         if s.hybrid:
             row.update({"q_boiler": round(b, 2), "boiler_flow": None if bflow is None else round(bflow, 1),

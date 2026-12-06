@@ -27,6 +27,10 @@ async def _run():
     capped = [st for st in c.plan.steps if st.get("q_limit") is not None]
     assert capped and all(st["q_set"] <= st["q_limit"] + 1e-6 and st["hz_limit"] is not None for st in capped), capped[:2]
     assert all(st.get("q_limit") is None for st in c.plan.steps if st not in capped)
+    for st in capped:                                    # the graphs: conditions' max (grey) vs the limit's (orange)
+        assert st["q_max_cond"] >= st["q_limit"] - 1e-6 and st["hz_max"] >= st["hz_limit"], st
+        assert st["p_el_limit"] is not None and st["p_el_limit"] <= lim_w / 1000 + 0.005, st
+        assert st["p_el_max"] is None or st["p_el_max"] > lim_w / 1000, st
     # live: the lower of the two limits
     c.set_setting("power_limit", float(lim_w + 500))
     assert c.power_limit_w() == lim_w
