@@ -39,6 +39,8 @@ LOOP_DT_Q = [0.5 * k for k in range(1, 25)]     # kW: the heat of the ΔT table 
 WATER_PUMP_MIN = CFG["house"]["water_pump_min_lpm"]   # l/min: a pump flow this high or more counts as running
 
 
+DUTY_JUDGE_S = 90.0   # s a differing duty reading must stand before the pump's flow judges it (stale or real)
+
 class PumpMixin:
     def _pump_init(self) -> None:
         self.pump_curve: PumpCurve | None = None
@@ -46,6 +48,7 @@ class PumpMixin:
         self.pump_cal_asked = False
         self.pump_cal_msg: str | None = None
         self.pump_base: int | None = None           # the user's own max pump duty
+        self._duty_diff: tuple[float, int] | None = None   # (since, value) of a duty reading that differs from ours
         self._pump_restore: int | None = None        # after a restart during a calibration: put this back
         self._pump_cal_sent: int | None = None
         self.pump_want: tuple | None = None          # (duty, urgent, reason) for the controller
@@ -98,6 +101,34 @@ class PumpMixin:
 
     def _duty_now(self) -> float | None:
         return _float(self.hass, self.sources.get(SRC_PUMP_DUTY))
+
+    def duty_seen(self, now: float) -> float | None:
+        """The max pump duty as it really is: HeishaMon can republish an old duty (its retained MQTT value, after a
+        reconnect: 6 Dec, 96 shown while the pump ran at the 83 sent). A reading that differs from what we sent is
+        judged by the pump itself after DUTY_JUDGE_S: the measured flow nearer the reading's flow on the pump curve
+        than the sent duty's is a real change; otherwise the pump runs at what we sent (returned). None while judging
+        or when the pump is off (cannot tell)."""
+        cur = self._duty_now()
+        sent = self.controller.sent.get("pump")
+        c = self.pump_curve
+        if cur is None or sent is None or c is None or round(cur) == round(sent[1]):
+            self._duty_diff = None
+            return cur
+        if self._duty_diff is None or self._duty_diff[1] != round(cur):
+            self._duty_diff = (now, round(cur))
+        if now - self._duty_diff[0] < DUTY_JUDGE_S:
+            return None
+        rpm = _float(self.hass, self.sources.get(SRC_PUMP_SPEED))
+        flow = self.flow_lpm(now)
+        if rpm is None or rpm < 1 or flow is None:
+            return None
+        try:
+            f_cur, f_sent = c.flow(int(round(cur))), c.flow(int(sent[1]))
+        except Exception:                              # outside the curve: trust the reading
+            return cur
+        if abs(f_cur - flow) < abs(f_sent - flow):
+            return cur
+        return float(sent[1])
 
     def _duty_range(self) -> tuple[float, float]:
         st = self.hass.states.get(self.sources.get(SRC_PUMP_DUTY) or "")
@@ -173,7 +204,7 @@ class PumpMixin:
     def _pump_update(self, now: float, running: bool, unsafe: bool, step: dict | None, test: bool) -> None:
         """Run the calibration, and set pump_want for the controller."""
         live = self.settings["mode"] == "on"
-        cur = self._duty_now()
+        cur = self.duty_seen(now)
         if self._pump_restore is not None and live and cur is not None:
             if round(cur) != self._pump_restore:
                 self._send_duty(int(self._pump_restore), "back to the duty before a calibration that was interrupted")

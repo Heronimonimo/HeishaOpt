@@ -485,7 +485,7 @@ class LiveMixin:
         cur = Now(target=_float(hass, src.get(SRC_TARGET_SET)),
                   alt=None if self.alt.state is None else self.alt.state == "on",
                   defrosting=self._defrost_state() is not False,        # unknown: never force one
-                  pump=_float(hass, src.get(SRC_PUMP_DUTY)),
+                  pump=self.duty_seen(now),          # a stale HeishaMon duty is not someone else's change
                   hp_on=None if hst is None or str(hst.state) not in ("on", "off") else hst.state == "on",
                   heater_free=self._heater_free_now(), heater_outdoor=_float(hass, src.get(SRC_HEATER_OUTDOOR)))
         want = Want(target=self.target_now if step is not None and self.target_now is not None else None,

@@ -29,7 +29,8 @@ TABLE_WEIGHT = 0.2           # the service manual's warm full-load points as a l
 TABLE_BAND = None            # ... not a band: with the water side's outdoor loss free (kwl) the anchor fits best: power for
                              # heat mean 7.6 %, worst 9.1 % over five held-out weeks (±10 % band 8.4 / 9.6; the table route
                              # 8.8 / 10.3); heat at Hz 6.3 % (band 5.8, table route 7.4). A band pins the loss at 0.
-MODEL_VERSION = 4            # a change in the fit's setup: refit at the next start
+RESET_ON_SETUP = ("kwl",)    # at a setup change these start at their default (kwl was pinned at 0 before version 3)
+MODEL_VERSION = 5            # a change in the fit's setup: refit at the next start
 
 
 class RefrigerantMixin:
@@ -66,7 +67,8 @@ class RefrigerantMixin:
 
     async def async_fit_refrigerant(self, force: bool = False) -> None:
         """Fit the refrigerant model on all valid history (weekly, or when forced), in the executor."""
-        if getattr(self, "_refrig_version", MODEL_VERSION) != MODEL_VERSION:
+        changed = getattr(self, "_refrig_version", MODEL_VERSION) != MODEL_VERSION
+        if changed:
             force = True                               # the fit's setup changed: refit now
         if self._refrig_busy or (not force and self.refrig_fit_at and _time.time() - self.refrig_fit_at < REFIT_S):
             return
@@ -89,8 +91,12 @@ class RefrigerantMixin:
             self.resolve_table()
             key = getattr(self, "table_key", None)
             table = RFIT.table_points((key,)) if key else []
+            start = dict(self.refrig_params) if self.refrig_params else None
+            if changed and start:                      # parameters new in this setup start at their default, not the old pin
+                for k in RESET_ON_SETUP:
+                    start[k] = RF.PARAMS[k][0]
             p, cost = await self.hass.async_add_executor_job(
-                lambda: RFIT.fit(sample, self.refrig_params, 30, table=table, table_weight=TABLE_WEIGHT if table else 0.0,
+                lambda: RFIT.fit(sample, start, 30, table=table, table_weight=TABLE_WEIGHT if table else 0.0,
                                  table_band=TABLE_BAND))
             score = await self.hass.async_add_executor_job(RFIT.score, p, sample)
             self.refrig_params = {k: v for k, v in p.items() if k in RF.PARAMS}

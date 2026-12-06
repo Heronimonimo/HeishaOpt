@@ -163,5 +163,23 @@ async def main():
     assert abs(co2.plan_return(st) - round(31.0 - 2.9 / (12.0 / 60 * 4.186), 1)) < 1e-9, co2.plan_return(st)
     print("pump steering (coordinator) tests ok")
 
+    # a stale duty reading (HeishaMon republishing an old value, 6 Dec) is judged by the pump's flow, not taken as a
+    # change by someone else; a real change (the flow follows it) is
+    PM = importlib.import_module("wpo.pumping")
+    co2.pump_curve = c
+    fsrc = co2.sources["pump_flow"]; ssrc = co2.sources.get("pump_speed") or "sensor.pump_rpm"
+    co2.sources["pump_speed"] = ssrc; dsrc = co2.sources.get("pump_duty") or "number.pump_duty"; co2.sources["pump_duty"] = dsrc
+    t0 = 1_000_000.0
+    co2.controller.sent["pump"] = (t0 - 600, 83)
+    hass2.states.set(dsrc, 83.0); assert co2.duty_seen(t0) == 83.0
+    hass2.states.set(dsrc, 96.0); hass2.states.set(ssrc, 1500); hass2.states.set(fsrc, c.flow(83))
+    assert co2.duty_seen(t0) is None and co2.duty_seen(t0 + PM.DUTY_JUDGE_S - 1) is None       # judging
+    assert co2.duty_seen(t0 + PM.DUTY_JUDGE_S + 1) == 83.0                                      # the pump runs at 83: stale
+    hass2.states.set(fsrc, c.flow(96))
+    assert co2.duty_seen(t0 + PM.DUTY_JUDGE_S + 2) == 96.0                                      # the flow follows: real
+    hass2.states.set(ssrc, 0)
+    assert co2.duty_seen(t0 + PM.DUTY_JUDGE_S + 3) is None                                      # pump off: cannot tell
+    print("stale duty reading judged by the pump ok")
+
 
 asyncio.run(main())
