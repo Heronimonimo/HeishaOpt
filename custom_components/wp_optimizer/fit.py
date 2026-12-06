@@ -585,7 +585,7 @@ def fit_off_drop(rows5: list[dict], p: Params, min_off_min: float = 15, min_on_m
     return out
 
 
-def fit_water_mass(rows5: list[dict], p: Params, min_off_min: float = 15) -> dict:
+def fit_water_mass(rows5: list[dict], p: Params, min_off_min: float = 15, only_c: float | None = None) -> dict:
     """The heating water's heat capacity (Params.water_mass, kWh/K) from all 5-minute rows (room, q, flow = outlet,
     inlet, flow_min, dhw): the water is simulated along the whole series with the measured heat (model.water_step:
     warming while heating, cooling through the radiators while off) and the capacity chosen that gives the least
@@ -626,6 +626,13 @@ def fit_water_mass(rows5: list[dict], p: Params, min_off_min: float = 15) -> dic
         return se, ss, n
 
     out = {"water_mass": None, "hours": 0.0}
+    if only_c is not None:                             # one capacity only (fit_water_loop's search): its error
+        se, ss, n = run(only_c)
+        if n:
+            out.update(hours=round(n / 12, 1), rmse=math.sqrt(se / n), rmse_steady=round(math.sqrt(ss / n), 2))
+            if n / 12 >= _HO["water_min_hours"]:
+                out["water_mass"] = only_c
+        return out
     best = None
     c = 0.02
     while c <= 0.6 + 1e-9:                             # coarse, then fine around the best
@@ -647,24 +654,59 @@ def fit_water_mass(rows5: list[dict], p: Params, min_off_min: float = 15) -> dic
     return out
 
 
-def fit_water_loop(rows5: list[dict], p: Params) -> dict:
-    """The hydraulic part's own fit on the short 5-minute window: the water's heat capacity AND the emitter law's U
-    together (the house fit takes U from hourly data over its whole window), by the same simulation as
-    fit_water_mass. Returns {"water_mass", "emitter_u", "rmse", "hours"} (None values with too few hours)."""
-    best = None
-    for f in (0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.25, 1.4, 1.6, 1.8, 2.0):
-        u = p.emitter_u * f
-        r = fit_water_mass(rows5, Params(**{**p.as_dict(), "emitter_u": u}))
-        if r.get("rmse") is not None and (best is None or r["rmse"] < best[1]["rmse"]):
-            best = (u, r)
-    if best is None:
-        return {"water_mass": None, "emitter_u": None, "hours": 0.0}
-    u, r = best
-    for f in (0.94, 0.97, 1.03, 1.06):                 # a finer step around the best U
-        r2 = fit_water_mass(rows5, Params(**{**p.as_dict(), "emitter_u": u * f}))
-        if r2.get("rmse") is not None and r2["rmse"] < r["rmse"]:
-            u, r = u * f, r2
-    return {**r, "emitter_u": round(u, 4) if r.get("water_mass") is not None else None}
+EMITTER_N_GRID = (1.0, 1.1, 1.2, 1.3, 1.4, 1.5)      # fancoils ≈ 1.0, underfloor ≈ 1.1, radiators ≈ 1.3
+
+
+def _golden(f, lo: float, hi: float, steps: int = 12) -> tuple[float, float]:
+    """Minimum of a unimodal f on [lo, hi]: (x, f(x))."""
+    g = 0.6180339887
+    a, b = lo, hi
+    c, d = b - g * (b - a), a + g * (b - a)
+    fc, fd = f(c), f(d)
+    for _ in range(steps):
+        if fc <= fd:
+            b, d, fd = d, c, fc
+            c = b - g * (b - a)
+            fc = f(c)
+        else:
+            a, c, fc = c, d, fd
+            d = a + g * (b - a)
+            fd = f(d)
+    return (c, fc) if fc <= fd else (d, fd)
+
+
+def fit_water_loop(rows5: list[dict], p: Params, fit_n: bool = True) -> dict:
+    """The hydraulic part's own fit on the short 5-minute window: the water's heat capacity, the emitter law's U AND
+    (fit_n) its exponent n together (the house fit takes U from hourly data with n set), by the same simulation as
+    fit_water_mass, searched by golden sections (U as the output at 12 K water excess, in log steps, and the
+    capacity, in turn; ~50 simulations per n instead of ~600 on a grid). On the developer's 7 days (excess
+    5-13 K) the 1 h return error by n: 1.0 0.91 K, 1.1 0.79, 1.3 0.66, 1.4 0.65, 1.5 0.66: the system type separates
+    clearly, the radiators' exact n less (more spread in water temperature sharpens it).
+    Returns {"water_mass", "emitter_u", "emitter_n", "rmse", "hours", "n_scores"} (None values with too few hours)."""
+    q12 = p.emitter_u * 12.0 ** p.emitter_n               # the house fit's output at 12 K, the search's centre
+    out, scores = None, {}
+    for n in (EMITTER_N_GRID if fit_n else (p.emitter_n,)):
+        def err(lq, c):
+            r = fit_water_mass(rows5, Params(**{**p.as_dict(), "emitter_u": q12 * math.exp(lq) / 12.0 ** n,
+                                                "emitter_n": n}), only_c=c)
+            return r.get("rmse") if r.get("rmse") is not None else 1e9
+        lq, c = 0.0, (p.water_mass if p.water_mass and p.water_mass > 0 else 0.16)
+        for _ in range(3):                                  # coordinate search: U, then the capacity, three times
+            lq, _e = _golden(lambda x: err(x, c), math.log(0.33), math.log(3.0))
+            c, e = _golden(lambda x: err(lq, x), 0.02, 0.6)
+        u = q12 * math.exp(lq) / 12.0 ** n
+        r = fit_water_mass(rows5, Params(**{**p.as_dict(), "emitter_u": u, "emitter_n": n}), only_c=c)
+        if r.get("rmse") is None:
+            continue
+        scores[n] = round(r["rmse"], 3)
+        if out is None or r["rmse"] < out[2]["rmse"]:
+            out = (n, u, r, c)
+    if out is None:
+        return {"water_mass": None, "emitter_u": None, "emitter_n": None, "hours": 0.0}
+    n, u, r, c = out
+    ok = r.get("water_mass") is not None
+    return {**r, "rmse": round(r["rmse"], 2), "water_mass": round(c, 3) if ok else None,
+            "emitter_u": round(u, 4) if ok else None, "emitter_n": n if ok else None, "n_scores": scores}
 
 
 MASS_WARM_5MIN = 12 * 12                               # 5-minute steps: the mass temperature settles first (12 h)

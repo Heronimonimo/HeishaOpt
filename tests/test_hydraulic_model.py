@@ -21,12 +21,15 @@ for k in range(12 * 24 * 3):
 start = M.Params(water_mass=0.1, emitter_u=0.11, emitter_n=1.3, loop_dt=[[0.0, 0.0], [3.0, 3.0 / (14 * 4.18 / 60)], [6.0, 6.0 / (14 * 4.18 / 60)]])
 r = F.fit_water_loop(rows, start)
 assert r["water_mass"] is not None and abs(r["water_mass"] - 0.2) < 0.05, r
-assert abs(r["emitter_u"] - 0.16) / 0.16 < 0.15, r
+assert abs(r["emitter_u"] * 12 ** r["emitter_n"] - 0.16 * 12 ** 1.3) / (0.16 * 12 ** 1.3) < 0.15, r   # output at 12 K
+assert r["emitter_n"] in (1.2, 1.3, 1.4), r                                # the radiators' exponent recovered (±0.1)
+r1 = F.fit_water_loop([{**x} for x in rows], M.Params(**{**start.as_dict(), "emitter_n": 1.0}))
+assert r1["n_scores"][1.0] > r1["n_scores"][1.3], r1                       # a fancoil exponent fits worse
 c = HY.circuit_ratio(rows)
 assert abs(c["lpm_per_krpm"] - 10.0) < 0.01 and c["n"] > 24, c
 env = HY.envelope(rows)
 assert env["lpm"] == [14.0, 14.0] and env["days"] > 2.9, env
-print(f"water loop fit ok (capacity {r['water_mass']} vs 0.2, U {r['emitter_u']} vs 0.16)")
+print(f"water loop fit ok (capacity {r['water_mass']} vs 0.2, U {r['emitter_u']} at n {r['emitter_n']} vs 0.16 at 1.3)")
 
 async def _run():
     saved = dict(T.src); T.src.update(pump_speed="sensor.prpm")

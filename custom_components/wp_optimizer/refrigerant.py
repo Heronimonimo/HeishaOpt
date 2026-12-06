@@ -158,12 +158,18 @@ PARAMS: dict[str, tuple[float, float, float, object]] = {
     # speed: leakage back through the clearances (a share of the displaced gas per MPa of lift at 40 Hz, ∝ 1/Hz: the
     # leak per second barely depends on speed) and friction (Coulomb ∝ Hz, viscous ∝ Hz²); pinned 0 until tested
     "kl":     (0.0, 0.0, 0.0, 0.01),
+    "klx":    (1.0, 1.0, 1.0, 0.1),              # the leak's speed exponent: share ∝ (40/Hz)^klx (1: a fixed leak per second)
     "kf1":    (0.0, 0.0, 0.0, 0.005),            # kW at 40 Hz: constant-torque friction (bearings, vanes)
     "kf2":    (0.0, 0.0, 0.0, 0.005),            # kW at 40 Hz: viscous friction (oil film), ∝ Hz²
     # the outdoor coil from its airflow (service manual: 39.8 m³/min at 520 rpm, ∝ rpm): conductance = ε·C_air with
     # ε = 1 − exp(−UA/C_air), UA ∝ airflow^0.6; uac = UA at 520 rpm. 0: the fixed conductance uae instead
     "uac":    (0.0, 0.0, 0.0, "log"),
     "dto":    (0.0, 0.0, 0.0, 0.05),
+    # start-up (5-minute data with the minutes since the compressor started, row["run"]): heat lags the steady value by
+    # su_a·e^(−run/su_tau) (the unit's own water and metal warm first), the discharge pipe warms with dis_tau; 0: off
+    "su_a":   (0.0, 0.0, 0.0, 0.05),             # kW of heat missing right after a start
+    "su_tau": (15.0, 15.0, 15.0, 1.0),           # min
+    "dis_tau": (0.0, 0.0, 0.0, 2.0),             # min (0: the discharge counts only after DIS_AFTER_MIN)
     "nr":     (0.8, 0.8, 0.8, 0.1),              # the refrigerant side's UA ∝ ṁ^nr (0.8 forced convection; ~0 film condensation)
     "shh":    (0.0, 0.0, 0.0, 0.5),              # K: superheat rises by this from 40 Hz to 20 Hz (the valve's control at low load)             # K: the inlet/outlet sensors' offset in the measured ΔT (measurement side)
     "kwl":    (0.012, 0.0, 0.03, 0.002),         # kW/K: the outdoor unit's water side losing heat to the outdoor air
@@ -208,7 +214,7 @@ def _compressor(p: dict, hz: float, tc: float, te: float, tl: float, fan: float,
     pc, pe = psat(tc), psat(te)
     rho = rho_v(te) * (te + 273.15) / (te + sh + 273.15)
     r = pc / pe
-    leak = lambda pcx: max(0.0, min(0.9, p.get("kl", 0.0) * (pcx - pe) / max(0.1, hz / 40.0)))
+    leak = lambda pcx: max(0.0, min(0.9, p.get("kl", 0.0) * (pcx - pe) / max(0.1, hz / 40.0) ** p.get("klx", 1.0)))
     m_disp = p["V"] * hz * rho * max(0.05, 1 - p["kv"] * (r ** (1 / 1.2) - 1))
     m = m_disp * (1 - leak(pc))
     pc = pc + p["dpd"] * m * m                     # the compressor discharges above the condenser
@@ -238,7 +244,7 @@ def comp_eff(p: dict, hz: float, te: float, tc: float, t_suc: float) -> tuple[fl
     s1 = s_v(te) + CPV * math.log((t_suc + 273.15) / (te + 273.15))
     m_geo = p["V"] * hz * rho
     m_disp = m_geo * max(0.05, 1 - p["kv"] * (r ** (1 / 1.2) - 1))
-    m = m_disp * (1 - max(0.0, min(0.9, p.get("kl", 0.0) * (pc - pe) / max(0.1, hz / 40.0))))
+    m = m_disp * (1 - max(0.0, min(0.9, p.get("kl", 0.0) * (pc - pe) / max(0.1, hz / 40.0) ** p.get("klx", 1.0))))
     eff = (p["eta"] - p["e2"] * math.log(r / 3.0) ** 2) * (1 - p["es"] * (hz / 40.0 - 1) ** 2)
     w_is = h_ps(pc, s1) - h1
     x = hz / 40.0
@@ -342,6 +348,9 @@ def residuals(p: dict, row: dict, aux_kw: float, kf: float = 1.0) -> list[float]
     refrigerant side (pressures, temperatures, electricity) unchanged: a measurement drift, fitted per period."""
     pt = heating(p, row["f"], row["inlet"], row["lpm"] * kf, row["out"], row.get("rh"), row.get("fan"))
     q_meas = pt.heat_kw / kf + p.get("dto", 0.0) * row["lpm"] * CW   # what the sensors' ΔT makes of it
+    run = row.get("run")
+    if run is not None and p.get("su_a", 0.0) > 0:
+        q_meas -= p["su_a"] * math.exp(-run / max(1.0, p.get("su_tau", 15.0)))
     q_res = (q_meas - row["q"]) / W["q"] if row.get("q_ok", True) else 0.0   # heat: only with a known flow zero
     r = [(pt.power_kw + aux_kw - row["pel"]) / W["p"], q_res, (pt.outlet - row["flow"]) / W["o"]]
     opt = (("php", lambda v: (tsat(pt.p_dis) - tsat(v / 1000.0 + G)) / W["tc"]),
@@ -355,7 +364,12 @@ def residuals(p: dict, row: dict, aux_kw: float, kf: float = 1.0) -> list[float]
         r.append(f(v) if v is not None else 0.0)
     dis = row.get("dis")
     run = row.get("run")
-    r.append((pt.t_dis - p["offd"] - dis) / W["dis"] if dis is not None and (run is None or run >= DIS_AFTER_MIN) else 0.0)
+    tau = p.get("dis_tau", 0.0)
+    if dis is not None and tau > 0 and run is not None:
+        ss = pt.t_dis - p["offd"]
+        r.append((ss - (ss - row["out"]) * math.exp(-run / tau) - dis) / W["dis"])
+    else:
+        r.append((pt.t_dis - p["offd"] - dis) / W["dis"] if dis is not None and (run is None or run >= DIS_AFTER_MIN) else 0.0)
     return r
 
 

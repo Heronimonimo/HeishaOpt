@@ -124,7 +124,8 @@ class FittingMixin:
                 try:
                     wl = await self.hass.async_add_executor_job(fit_water_loop, rows5h, p_fit)
                     self.hydraulic = {"water_mass": wl.get("water_mass"), "emitter_u": wl.get("emitter_u"),
-                                      "emitter_u_house": round(p_fit.emitter_u, 4), "emitter_n": p_fit.emitter_n,
+                                      "emitter_u_house": round(p_fit.emitter_u, 4), "emitter_n": wl.get("emitter_n"),
+                                      "emitter_n_house": p_fit.emitter_n, "n_scores": wl.get("n_scores"),
                                       "rmse_k": wl.get("rmse"), "hours": wl.get("hours"),
                                       "circuit": circuit_ratio(rows5h), "envelope": hyd_envelope(rows5h),
                                       "fitted_at": _time.time()}

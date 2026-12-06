@@ -125,7 +125,8 @@ class PumpMixin:
         h["inside_envelope"] = all(v is None or r is None or r[0] <= v <= r[1] for v, r in checks)
         if h.get("fitted_at"):
             h["fitted_at"] = dt_util.utc_from_timestamp(h["fitted_at"]).isoformat()
-        h["status"] = (f"water {h.get('water_mass')} kWh/K, emitters U {h.get('emitter_u')} (house fit {h.get('emitter_u_house')}), "
+        h["status"] = (f"water {h.get('water_mass')} kWh/K, emitters U {h.get('emitter_u')} at n {h.get('emitter_n')} "
+                       f"(house fit U {h.get('emitter_u_house')} at n {h.get('emitter_n_house')}), "
                        f"error {h.get('rmse_k')} K over {h.get('hours')} h of heating")
         return h
 
