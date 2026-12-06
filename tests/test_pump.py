@@ -193,6 +193,7 @@ async def main():
     assert len(cal.temps) == len(cal.points) and len(cal.temps) >= 3, (cal.temps, cal.points)
     sm = PM.cal_drop({"at": t, "points": cal.temps})
     assert abs(sm["constant_drop_k"] - 0.3) < 0.05 and sm["loss_w_per_k"] > 0, sm
+    assert sm["inlet_minus_exchanger_change_k"] > 0 and "exchanger_minus_outlet_change_k" in sm, sm
     print("calibration temperatures and the drop per flow ok")
 
 

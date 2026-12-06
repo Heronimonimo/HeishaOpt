@@ -50,9 +50,19 @@ def cal_drop(ct: dict | None) -> dict | None:
     if not ct or not ct.get("points"):
         return None
     pts = [(d, f, i, o, x, a) for d, f, i, o, x, a in ct["points"] if f and f > 3]
-    rows = [{"duty": d, "flow": f, "drop_k": round(i - o, 2), "exchanger_minus_outlet_k": round(x - o, 2),
-             "water_minus_air_k": round(0.5 * (i + o) - a, 1)} for d, f, i, o, x, a in pts]
-    out = {"points": rows}
+    rows = [{"duty": d, "flow": f, "drop_k": round(i - o, 2), "inlet_minus_exchanger_k": round(i - x, 2),
+             "exchanger_minus_outlet_k": round(x - o, 2), "water_minus_air_k": round(0.5 * (i + o) - a, 1)}
+            for d, f, i, o, x, a in pts]
+    # the exchanger as the reference between the two: where the drop happens (before it, or after it: the heater
+    # vessel and pipes to the outlet) and whether it grows at low flow
+    if len(pts) >= 2:
+        lo, hi = min(pts, key=lambda p: p[1]), max(pts, key=lambda p: p[1])
+        out_ = {"inlet_minus_exchanger_change_k": round((lo[2] - lo[4]) - (hi[2] - hi[4]), 2),
+                "exchanger_minus_outlet_change_k": round((lo[4] - lo[3]) - (hi[4] - hi[3]), 2),
+                "from_flow": hi[1], "to_flow": lo[1]}
+    else:
+        out_ = {}
+    out = {"points": rows, **out_}
     if len(pts) >= 3:
         xs = [(0.5 * (i + o) - a) / f for d, f, i, o, x, a in pts]
         ys = [i - o for d, f, i, o, x, a in pts]
