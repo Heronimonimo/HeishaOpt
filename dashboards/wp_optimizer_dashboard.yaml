@@ -2348,6 +2348,10 @@ views:
                     content: |-
                       {% set a = states.sensor.wpo_refrigerant_model.attributes %}
                       {% set fs = a.flow_sensor or {} %}
+                      {% set h = states.sensor.wpo_hydraulic_model.attributes if states.sensor.wpo_hydraulic_model is defined else {} %}
+                      {% set wc = (h.water_calibration if h.water_calibration is defined else {}) %}**Water sensors:** {{ wc.note if wc.note is defined else 'no estimate yet' }}{% if wc.offset_k is not none and wc.offset_k is defined %} · {{ 'corrected by ' ~ wc.offset_k ~ ' K in the models' if wc.applied else 'not corrected (switch off)' }}{% endif %}{% if wc.advice %}
+                      ⚠️ *{{ wc.advice }}*{% endif %}
+
                       **Flow sensor:** zero offset {{ fs.zero_offset_lpm }} l/min{% if fs.check_sensor %} ⚠️ *reads flow with the pump off: check the sensor's plug and the filter*{% endif %}{% if fs.stale %} · no pump stop measured for a week{% endif %} (corrected in every model and the pump steering).
 
                       {% set h = states.sensor.wpo_hydraulic_model.attributes if states.sensor.wpo_hydraulic_model is defined else {} %}

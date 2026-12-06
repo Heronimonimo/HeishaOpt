@@ -84,6 +84,8 @@ class RefrigerantMixin:
             end = dt_util.utcnow().replace(minute=0, second=0, microsecond=0)
             rows = await fetch_refrigerant_rows(self.hass, self.sources, HISTORY_START, end)
             seed_from_rows(self.flow_zero, rows)
+            if self.settings.get("correct_water_temps"):
+                self.watercal.correct_rows(rows)           # the true water temperatures (watercal.py)
             steady = RFIT.steady_rows(rows, self._local_air_fn())
             n_corr = correct_rows(steady, self.flow_zero)
             if len(steady) < MIN_ROWS:
@@ -125,6 +127,8 @@ class RefrigerantMixin:
         if not p or not running or not self.settings.get("refrigerant_shadow"):
             return None
         hz, t_ret, lpm = _float(hass, src.get(SRC_FREQ)), _float(hass, src.get(SRC_INLET)), self.flow_lpm(now)
+        if t_ret is not None:
+            t_ret -= self.water_off(now)                   # the true return (watercal.py)
         out = _float(hass, src.get(SRC_OUTDOOR))
         if hz is None or hz < 15 or t_ret is None or not lpm or lpm < 5 or out is None:
             return None

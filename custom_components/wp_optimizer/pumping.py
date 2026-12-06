@@ -121,6 +121,9 @@ class PumpMixin:
                                 "changed": abs(r / c["lpm_per_krpm"] - 1) > CIRCUIT_SHIFT}
         env = h.get("envelope") or {}
         out, inl = _float(self.hass, self.sources.get(SRC_OUTLET)), _float(self.hass, self.sources.get(SRC_INLET))
+        wo = self.water_off(now)
+        out, inl = (None if out is None else out - wo), (None if inl is None else inl - wo)
+        h["water_calibration"] = self.watercal.info(now) | {"applied": bool(self.settings.get("correct_water_temps"))}
         checks = [(lpm, env.get("lpm")), (out, env.get("outlet")), (inl, env.get("inlet"))]
         h["inside_envelope"] = all(v is None or r is None or r[0] <= v <= r[1] for v, r in checks)
         if h.get("fitted_at"):

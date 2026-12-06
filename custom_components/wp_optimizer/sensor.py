@@ -82,7 +82,10 @@ def _plan_attrs(c) -> dict:
     if st:                                  # the state is the setpoint; this is what is expected to come out (start ramp)
         out["expected_heat_now_kw"] = st.get("q")
     if p:
-        out["plan"] = [{"start": _iso(s["ts"]), **{k: v for k, v in s.items() if k != "ts"}} for s in p.steps]
+        wo = round(c.water_off(), 2)                 # the plan's water is true; shown as the heat pump reads it
+        sh = lambda k, v: round(v + wo, 1) if wo and k in ("water", "flow", "ret") and isinstance(v, (int, float)) else v
+        out["plan"] = [{"start": _iso(s["ts"]), **{k: sh(k, v) for k, v in s.items() if k != "ts"}} for s in p.steps]
+        out["water_offset_k"] = wo
         out["horizon_end"] = _iso(p.steps[-1]["ts"]) if p.steps else None
     return out
 

@@ -128,7 +128,8 @@ async def fetch_rows_5min(hass: HomeAssistant, sources: dict) -> list[dict]:
         return []
     end = dt_util.utcnow()
     end = end.replace(minute=end.minute - end.minute % 5, second=0, microsecond=0)
-    rows, _ = await _fetch(hass, sources, {SRC_HEAT, SRC_ELEC, SRC_DHW, SRC_FREQ, SRC_HP_PRESSURE, SRC_PUMP, SRC_PUMP_SPEED},
+    rows, _ = await _fetch(hass, sources, {SRC_HEAT, SRC_ELEC, SRC_DHW, SRC_FREQ, SRC_HP_PRESSURE, SRC_PUMP, SRC_PUMP_SPEED,
+                                           SRC_OUTLET, SRC_INLET, SRC_HEX_OUT},
                            end - timedelta(days=FIVE_MIN_DAYS), end, "5minute")
     return rows
 

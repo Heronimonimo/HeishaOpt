@@ -1242,6 +1242,11 @@ settings_switches:
     default: true
     icon: "mdi:pump"
     no_replan: true
+  correct_water_temps:
+    name: "Correct the water temperatures for the sensors' offset (the models; the steering keeps the heat pump's readings)"
+    default: true
+    icon: "mdi:thermometer-check"
+    expert: true
   refrigerant_shadow:
     name: "Refrigerant model (experimental, shadow): fit and compare a physical model of the heat pump; steers nothing"
     default: false

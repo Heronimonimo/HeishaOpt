@@ -1,0 +1,67 @@
+"""The water sensors' absolute offset (watercal.py): estimated from circulation with the compressor off against the
+exchanger sensor, checked against the condensing temperature, applied to the models' rows; the steering's water aim
+converted back to the heat pump's readings."""
+import asyncio, importlib, os, sys, time as _t
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+import test_coordinator_smoke as T
+WC = importlib.import_module("wpo.watercal"); RF = importlib.import_module("wpo.refrigerant")
+
+def series(off: float, days: int = 3, outlet_over_tc: float = -1.5):
+    """5-minute rows: per hour 40 min running at 19 Hz then 20 min off with the pump on; readings = true + off."""
+    rows, ts = [], 1.79e9
+    for k in range(12 * 24 * days):
+        on = (k % 12) < 8
+        water = 30.0
+        tc = water + 3.0 - outlet_over_tc - 1.5 if on else None        # true outlet = water + 1.5
+        p_g = (RF.psat(tc) - 0.101325) * 1000 if on else None
+        rows.append({"ts": ts + k * 300, "f": 19.0 if on else 0.0, "lpm": 13.0, "dhw": 0.0,
+                     "flow": (water + 1.5 if on else water) + off, "inlet": (water - 1.5 if on else water) + off,
+                     "hex": (water + 1.5 if on else water), "hp_p": p_g, "flow_min": water + off})
+    return rows
+
+w = WC.WaterCal()
+w.estimate(series(2.0))
+assert w.days and abs(w.offset(1.79e9 + 86400) - 2.0) < 0.05, (w.days, w.note)
+assert w.check["ok"] is True, w.check
+assert "lower both" in w.advice(1.79e9) and "2.0 K" in w.advice(1.79e9), w.advice(1.79e9)
+rows = series(2.0); n = w.correct_rows(rows)
+assert n == len(rows) and abs(rows[0]["flow"] - 31.5) < 1e-9 and abs(rows[0]["inlet"] - 28.5) < 1e-9
+w0 = WC.WaterCal(); w0.estimate(series(0.0)); assert abs(w0.offset(1.79e9)) < 0.05 and w0.advice(1.79e9) is None
+# the physics bound: an offset that leaves the corrected outlet far above the condensing temperature is not used
+wb = WC.WaterCal(); rb = series(2.0)
+for r in rb:
+    if r["hex"] is not None: r["hex"] += 3.0                                   # a wrong exchanger reading
+wb.estimate(rb); assert not wb.days and "not used" in wb.note, wb.note
+# a change (the menu offset altered) is a step, the history before it keeps its own offset
+r1, r2 = series(2.0, 3), series(0.0, 3)
+for r in r2: r["ts"] += 3 * 86400
+wc = WC.WaterCal(); wc.estimate(r1 + r2)
+assert abs(wc.offset(1.79e9 + 86400) - 2.0) < 0.05 and abs(wc.offset(1.79e9 + 5 * 86400)) < 0.05, wc.days
+print("water calibration ok")
+
+async def _run():
+    hass, c = T.setup(T.fc)
+    assert c.settings["correct_water_temps"] is True and c.water_off() == 0.0      # no estimate yet: no correction
+    c.watercal.days = [(_t.time() - 86400, 2.0, 12)]
+    assert abs(c.water_off() - 2.0) < 1e-9
+    c.settings["correct_water_temps"] = False
+    assert c.water_off() == 0.0
+    c.settings["correct_water_temps"] = True
+    assert c._stored()["watercal"][0][1] == 2.0
+    # the steering: the plan's (true) water aim goes to the target decision as the heat pump reads it (+ offset)
+    import importlib as _il
+    L = _il.import_module("wpo.live"); seen = []
+    real = L.decide
+    L.decide = lambda step, qmn, live, ts: (seen.append(step), real(step, qmn, live, ts))[1]
+    c._started = _t.time() - 3600
+    await c.async_replan()
+    c.settings["mode"] = "on"
+    c.update_target()
+    L.decide = real
+    st = c.step_at(_t.time())
+    got = [x for x in seen if x is not None and x.get("flow") is not None]
+    if st is not None and st.get("flow") is not None and got:
+        assert abs(got[-1]["flow"] - (st["flow"] + 2.0)) < 1e-9, (got[-1]["flow"], st["flow"])
+        print("steering aim converted back to the heat pump's readings ok")
+    print("water calibration in the coordinator ok")
+asyncio.run(_run())

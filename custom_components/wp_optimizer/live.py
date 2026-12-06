@@ -143,7 +143,9 @@ class LiveMixin:
         # into the heating water: without the heat of a room source (pellet stove, airco), which goes into the room
         room_src = bn["heat_kw"] if bn and bn["on"] and bn.get("room") else 0.0
         water_heat = None if all_heat is None else all_heat - room_src
-        self._track_water(now, water_heat, pump, t_o, t_i, dfr or unsafe, _float(hass, src.get(SRC_ROOM)))
+        wo = self.water_off(now)                        # the models take the water corrected for the sensors' offset
+        self._track_water(now, water_heat, pump, None if t_o is None else t_o - wo, None if t_i is None else t_i - wo,
+                          dfr or unsafe, _float(hass, src.get(SRC_ROOM)))
         self.observer.sample(now, all_heat, t_out_now)
         self.room_filter.sample(now, all_heat, t_out_now)
         elec = self._kw(SRC_ELEC)
@@ -288,7 +290,9 @@ class LiveMixin:
         elif not self._ramp_done and ramp_ended(live):
             self._ramp_done = live.ramp_done = True             # latched until the next start
         qmn = self._qmin_now(step)
-        d = decide(step, qmn, live, ts)
+        wo = self.water_off(now)                        # the plan's water is true; the heat pump reads it + the offset
+        d = decide({**step, "flow": step["flow"] + wo} if step is not None and wo and step.get("flow") is not None else step,
+                   qmn, live, ts)
         if step is not None and step.get("guard") and not test:
             d = Decision(d.value, f"{step['guard']}: {d.reason}", d.kind, d.level)
         if test_hz > 0:

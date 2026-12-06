@@ -11,7 +11,7 @@ from homeassistant.util import dt as dt_util
 
 from .capacity import FREQ_STEPS, capacity_kw, fit_capacity, learn_steps, plan_limit
 from .config import CFG
-from .const import (FITTED_KEYS, NUM_BY_KEY, SRC_ALT, SRC_BOILER_ACTIVE, SRC_BOILER_HEAT, SRC_FREQ, SRC_HEAT, SRC_HP_PRESSURE,
+from .const import (SRC_HEX_OUT, FITTED_KEYS, NUM_BY_KEY, SRC_ALT, SRC_BOILER_ACTIVE, SRC_BOILER_HEAT, SRC_FREQ, SRC_HEAT, SRC_HP_PRESSURE,
                     SRC_MODEL, SRC_OUT_HP)
 from .defrost import defrost_hours
 from .fit import FitResult, drop_boiler_hours, fit_all, fit_off_drop, fit_water_loop, fit_water_mass, heat_scale, scale_heat
@@ -77,6 +77,14 @@ class FittingMixin:
             rows5 = await fetch_rows_5min(self.hass, src)
             seed_from_rows(self.flow_zero, rows5)
             correct_rows(rows5, self.flow_zero, self.flow_corr_since if used == "net" else None)
+            # the water sensors' absolute offset (watercal.py): estimated from the 5-minute data, then every model takes
+            # the water temperatures corrected (the steering keeps the heat pump's own readings)
+            if src.get(SRC_HEX_OUT):
+                await self.hass.async_add_executor_job(self.watercal.estimate, rows5)
+            if self.settings.get("correct_water_temps") and self.watercal.days:
+                n_w = self.watercal.correct_rows(rows)
+                self.watercal.correct_rows(rows5)
+                used += f"; water temperatures corrected by {self.watercal.offset(_time.time()):+.2f} K in {n_w} h (sensor offset)"
             if n_corr:
                 used += f"; flow corrected for the flow sensor's zero in {n_corr} h (now {self.flow_zero.offset(_time.time()):.2f} l/min)"
             n_boiler = drop_boiler_hours(rows)
@@ -91,8 +99,15 @@ class FittingMixin:
             self.resolve_table()                       # right after a restart no plan has looked it up yet
             self._loop_dt = self.loop_dt_table() or []  # the water's mean from outlet and inlet (Params.loop_dt)
             table = TABLES.get(self.table_key) if self.table_key else None
-            fit = await self.hass.async_add_executor_job(fit_all, rows, self.params(), rows5, dh, dts, table,
+            p_in = self.params()
+            hn = (getattr(self, "hydraulic", None) or {}).get("emitter_n")
+            if self.settings.get("correct_water_temps") and self.watercal.days and hn:
+                p_in.emitter_n = float(hn)                 # true water: the emitter exponent the hydraulic part fitted
+            fit = await self.hass.async_add_executor_job(fit_all, rows, p_in, rows5, dh, dts, table,
                                                          int(self.settings["fit_days"]))
+            if p_in.emitter_n != self.params().emitter_n:
+                fit.params["emitter_n"] = p_in.emitter_n     # applied with the fit, so U and n stay a pair
+                fit.message += f"; emitter exponent {p_in.emitter_n:g} (fitted by the hydraulic part on the true water)"
             fit.message += f"; heat measured with {used}"
             fit.house_envelope = house_envelope(rows, int(self.settings["fit_days"]))   # the house part's own range
             self.hass.async_create_task(self.async_fit_refrigerant())   # weekly, in the background (refrigerant_live)
@@ -103,7 +118,7 @@ class FittingMixin:
                                 f"({pm['hz'][0]:g}-{pm['hz'][1]:g} Hz, error {pm['rmse_w']} W)")
             if fit.ok:
                 # the drop after the heat stops, from the last week of 5-minute data (the fitted house model)
-                p_fit = Params(**{**self.params().as_dict(), **fit.params})
+                p_fit = Params(**{**p_in.as_dict(), **fit.params})
                 # all 5-minute statistics in the fit window: net heat where recorded, before that HeishaMon × ratio
                 if choice == "net":
                     rows5h = await fetch_rows_5min_house(self.hass, {**src, SRC_HEAT: "sensor.wpo_net_heat_power"},
@@ -117,6 +132,8 @@ class FittingMixin:
                     for r in rows5h:
                         r["q_net"] = True
                 correct_rows(rows5h, self.flow_zero, self.flow_corr_since)
+                if self.settings.get("correct_water_temps"):
+                    self.watercal.correct_rows(rows5h)
                 wm = await self.hass.async_add_executor_job(fit_water_mass, rows5h, p_fit, float(self.settings["min_off"]))
                 fit.water = wm
                 # the hydraulic part (shadow): water capacity and emitter law together on the same short window, the
@@ -197,7 +214,7 @@ class FittingMixin:
             return False
         # the bias is kept: a fit averages a year of heating days, so it does not take over what the bias
         # learned in the last days (replayed: keeping it cut the 6 h room forecast error 0.138 → 0.123 K)
-        for k in FITTED_KEYS:
+        for k in FITTED_KEYS + (["emitter_n"] if "emitter_n" in self.fit.params else []):
             if k not in self.fit.params:
                 continue
             n = NUM_BY_KEY[f"p_{k}"]
