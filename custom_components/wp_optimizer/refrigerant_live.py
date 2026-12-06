@@ -23,6 +23,7 @@ REFIT_S = 7 * 86400          # the refrigerant model is refitted weekly (warm st
 HISTORY_START = datetime(2023, 1, 1, tzinfo=timezone.utc)   # all valid history (the recorder's long-term statistics)
 MIN_ROWS = 200               # steady hours needed for a fit
 SAMPLE_ROWS = 480            # rows the fit uses, spread over outdoor-temperature bands
+PARAMS_FREE = lambda k: RF.PARAMS[k][1] < RF.PARAMS[k][2]   # fitted, not pinned
 TRACK_S = 3600               # the live comparison's window
 NEEDED = (SRC_FREQ, SRC_ELEC, SRC_HEAT, SRC_OUTLET, SRC_INLET, SRC_PUMP, SRC_HP_PRESSURE)
 TABLE_WEIGHT = 0.2           # the service manual's warm full-load points as a light anchor ...
@@ -54,8 +55,8 @@ class RefrigerantMixin:
             return
         self._refrig_version = data.get("version", 1)
         p = data.get("params")
-        if isinstance(p, dict) and all(k in p for k in RF.PARAMS):
-            self.refrig_params = p
+        if isinstance(p, dict) and all(k in p for k in RF.PARAMS if PARAMS_FREE(k)):
+            self.refrig_params = {**RF.defaults(), **p}      # parameters added later (pinned) take their default
         self.refrig_fit_at = data.get("at")
         self.refrig_env = data.get("env")
         self.refrig_score = data.get("score")
