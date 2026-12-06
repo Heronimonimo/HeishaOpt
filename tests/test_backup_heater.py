@@ -126,7 +126,15 @@ asyncio.run(_health())
 # after our on/off command, values the heat pump changes itself are not "changed by someone else" (5 Dec 00:20)
 ctl = C.Controller()
 cs = C.ControlSettings(t_low=20, flow_max=40, fallback_target=35, items=("target", "pump", "hp"))
-ctl.sent["target"] = (0.0, 20.0); ctl.sent["hp"] = (100.0, False)
+ctl.sent["target"] = (0.0, 20.0); ctl.sent["hp"] = (100.0, False); ctl._first_check = -1e6
 assert ctl._override(200.0, "target", 28.0, cs, False) is False and "target" not in ctl.paused      # within 5 min of the switch
 assert ctl._override(100.0 + C.HP_SWITCH_SETTLE_S + 1, "target", 28.0, cs, False) is True          # later: a real override
 print("no false override after an on/off switch ok")
+
+# just after a (re)start a differing value may be stale (an MQTT retained state): not someone else (6 Dec 02:30)
+ctl = C.Controller()
+ctl.sent["pump"] = (0.0, 84)
+assert ctl._override(1000.0, "pump", 96.0, cs, False) is False and "pump" not in ctl.paused
+assert ctl._override(1000.0 + C.STARTUP_SETTLE_S - 1, "pump", 96.0, cs, False) is False
+assert ctl._override(1000.0 + C.STARTUP_SETTLE_S + 1, "pump", 96.0, cs, False) is True
+print("no false override just after a restart ok")

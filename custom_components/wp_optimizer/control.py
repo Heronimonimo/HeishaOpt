@@ -63,6 +63,8 @@ class Now:
     heater_outdoor: float | None = None
 
 
+STARTUP_SETTLE_S = 300.0     # s after a (re)start: values may be stale (MQTT retained states, entities restored; 6 Dec
+                             # 02:30: the max pump duty showed an old 96 after a restart) — not someone else
 HP_SWITCH_SETTLE_S = 300.0   # s after our on/off command: changed values are the heat pump's own (5 Dec 00:20: a false 'changed by someone else')
 
 
@@ -72,6 +74,7 @@ class Controller:
     sent: dict = field(default_factory=dict)        # item -> (ts, value) of our last command
     paused: dict = field(default_factory=dict)      # item -> until ts
     _fallback_done: bool = False
+    _first_check: float | None = None               # the first override check since the start
 
     def _note(self, now: float, item: str, what: str, value=None, dry: bool = False) -> None:
         self.log.appendleft({"ts": now, "item": item, "action": what, "value": value, "dry_run": dry})
@@ -79,9 +82,13 @@ class Controller:
     def _override(self, now: float, item: str, value, cs: ControlSettings, dry: bool) -> bool:
         """After our command's echo window, a value on the heat pump that differs from what we sent:
         someone else changed it. During the window the old value may still show: not an override."""
+        if self._first_check is None:
+            self._first_check = now
         sent = self.sent.get(item)
         if value is None or sent is None:
             return False                               # nothing known, or we have not steered it
+        if now - self._first_check <= STARTUP_SETTLE_S:
+            return False                               # just (re)started: the value may be stale; we send ours again
         ts, v = sent
         if value == v or now - ts <= cs.echo_s or item in self.paused:
             return False
