@@ -38,6 +38,10 @@ async def _run():
     d = c._stored()["refrigerant"]
     c2 = T.setup(T.fc)[1]; c2.refrig_load(d)
     assert c2.refrig_params == c.refrig_params and c2.refrig_env == c.refrig_env
+    # parameters from an older setup keep their version through a save before the refit (so the refit still comes)
+    RL = importlib.import_module("wpo.refrigerant_live")
+    c2.refrig_load({**d, "version": RL.MODEL_VERSION - 1})
+    assert c2._stored()["refrigerant"]["version"] == RL.MODEL_VERSION - 1
     c.flow_zero.add_event(now - 100, 0.95)
     assert abs(c.flow_lpm(now) - (17.0 - 0.82)) < 1e-9                       # the corrected flow everywhere
     T.src.clear(); T.src.update(saved)

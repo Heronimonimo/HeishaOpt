@@ -29,7 +29,7 @@ TABLE_WEIGHT = 0.2           # the service manual's warm full-load points as a l
 TABLE_BAND = None            # ... not a band: with the water side's outdoor loss free (kwl) the anchor fits best: power for
                              # heat mean 7.6 %, worst 9.1 % over five held-out weeks (±10 % band 8.4 / 9.6; the table route
                              # 8.8 / 10.3); heat at Hz 6.3 % (band 5.8, table route 7.4). A band pins the loss at 0.
-MODEL_VERSION = 3            # a change in the fit's setup: refit at the next start
+MODEL_VERSION = 4            # a change in the fit's setup: refit at the next start
 
 
 class RefrigerantMixin:
@@ -46,7 +46,7 @@ class RefrigerantMixin:
 
     def refrig_stored(self) -> dict:
         return {"params": self.refrig_params, "at": self.refrig_fit_at, "env": self.refrig_env, "score": self.refrig_score,
-                "note": self.refrig_note, "version": MODEL_VERSION if self.refrig_fit_at else self._refrig_version}
+                "note": self.refrig_note, "version": self._refrig_version}   # the setup the stored parameters were fitted with
 
     def refrig_load(self, data: dict | None) -> None:
         if not isinstance(data, dict):
