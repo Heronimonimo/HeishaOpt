@@ -160,6 +160,7 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self.flow_zero = FlowZero()                    # the flow sensor's zero offset, measured at every pump stop (hydraulics.py)
         self.flow_corr_since: float | None = None      # from when the live flow (and so the net heat) is corrected
         self._refrig_init()                            # the refrigerant model in shadow mode (refrigerant_live.py)
+        self.hydraulic: dict | None = None             # the hydraulic part in shadow mode (fitting: fit_water_loop)
         self._meters: dict[str, EnergyRate] = {}
         self._unavailable: dict[str, float] = {}
         self._weather_fallback: str | None = None
@@ -325,7 +326,7 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
                 "drop": [self.drop, self._drop_ts], "pmin_kw": self.plimit.pmin_kw,
                 "heater_outdoor_user": self.heater_outdoor_user,
                 "flow_zero": [list(e) for e in self.flow_zero.events[-400:]], "flow_corr_since": self.flow_corr_since,
-                "refrigerant": self.refrig_stored()}
+                "refrigerant": self.refrig_stored(), "hydraulic": self.hydraulic}
 
     def _record_history(self) -> None:
         """5-minute row for model research (own storage, written at most hourly; flushed on shutdown)."""
@@ -368,6 +369,8 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         except (TypeError, ValueError, IndexError):
             pass
         self.refrig_load(data.get("refrigerant"))
+        if isinstance(data.get("hydraulic"), dict):
+            self.hydraulic = data["hydraulic"]
         v = data.get("flow_corr_since")
         self.flow_corr_since = float(v) if isinstance(v, (int, float)) else _time.time()
         v = data.get("heater_outdoor_user")

@@ -14,8 +14,8 @@ from .config import CFG
 from .const import (FITTED_KEYS, NUM_BY_KEY, SRC_ALT, SRC_BOILER_ACTIVE, SRC_BOILER_HEAT, SRC_FREQ, SRC_HEAT, SRC_HP_PRESSURE,
                     SRC_MODEL, SRC_OUT_HP)
 from .defrost import defrost_hours
-from .fit import FitResult, drop_boiler_hours, fit_all, fit_off_drop, fit_water_mass, heat_scale, scale_heat
-from .hydraulics import correct_rows, seed_from_rows
+from .fit import FitResult, drop_boiler_hours, fit_all, fit_off_drop, fit_water_loop, fit_water_mass, heat_scale, scale_heat
+from .hydraulics import circuit_ratio, correct_rows, envelope as hyd_envelope, house_envelope, seed_from_rows
 from .history import fetch_rows, fetch_rows_5min, fetch_rows_5min_house
 from .hp_tables import lookup
 from .hp_tables_data import TABLES
@@ -94,6 +94,7 @@ class FittingMixin:
             fit = await self.hass.async_add_executor_job(fit_all, rows, self.params(), rows5, dh, dts, table,
                                                          int(self.settings["fit_days"]))
             fit.message += f"; heat measured with {used}"
+            fit.house_envelope = house_envelope(rows, int(self.settings["fit_days"]))   # the house part's own range
             self.hass.async_create_task(self.async_fit_refrigerant())   # weekly, in the background (refrigerant_live)
             pm = await self.hass.async_add_executor_job(fit_power_model, rows5) if src.get(SRC_HP_PRESSURE) else None
             if pm:
@@ -118,6 +119,17 @@ class FittingMixin:
                 correct_rows(rows5h, self.flow_zero, self.flow_corr_since)
                 wm = await self.hass.async_add_executor_job(fit_water_mass, rows5h, p_fit, float(self.settings["min_off"]))
                 fit.water = wm
+                # the hydraulic part (shadow): water capacity and emitter law together on the same short window, the
+                # circuit (flow per pump rpm) and its range, next to the house fit's emitter law
+                try:
+                    wl = await self.hass.async_add_executor_job(fit_water_loop, rows5h, p_fit)
+                    self.hydraulic = {"water_mass": wl.get("water_mass"), "emitter_u": wl.get("emitter_u"),
+                                      "emitter_u_house": round(p_fit.emitter_u, 4), "emitter_n": p_fit.emitter_n,
+                                      "rmse_k": wl.get("rmse"), "hours": wl.get("hours"),
+                                      "circuit": circuit_ratio(rows5h), "envelope": hyd_envelope(rows5h),
+                                      "fitted_at": _time.time()}
+                except Exception as err:  # noqa: BLE001 - shadow only: never break the fit
+                    _LOGGER.warning("Hydraulic model fit failed: %s", err)
                 if wm.get("water_mass") is not None:
                     fit.params["water_mass"] = wm["water_mass"]
                     p_fit.water_mass = wm["water_mass"]

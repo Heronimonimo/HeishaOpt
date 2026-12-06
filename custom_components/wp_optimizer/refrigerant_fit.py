@@ -60,6 +60,7 @@ def flow_calibration(rows: list[dict]) -> dict:
 
 KF_FREE = False             # test: the flow/heat measurement's gain per period free (prior 1 ± KF_PRIOR_SD), the latest pinned
 KF_PRIOR_SD = 0.03
+KF_PIN_LAST = True         # with KF_FREE: the latest period pinned at 1 (False: all free, the physics sets the scale)
 # the compressor's datasheet point (Panasonic 9KD240, P-JIS, 57.5 Hz: 6845 W, 2489 W): backed out at plausible P-JIS
 # conditions, volumetric efficiency 0.76-0.82 and overall 0.62-0.64; a band (free within, steep outside). Weight 0: off.
 COMP_SPEC = {"hz": 57.5, "te": 7.0, "tc": 54.2, "t_suc": 26.0, "ev": (0.74, 0.84), "eo": (0.60, 0.66)}
@@ -90,7 +91,7 @@ def _spec(rows: list[dict] | None = None) -> dict:
         spec[k] = (min(max(x0, lo), hi) if x0 > 0 else (lo + hi) / 4, lo, hi, sc)
     cal = flow_calibration(rows) if rows else {}
     for g, k in cal.items():
-        spec["kf:" + g] = (k, KF_RANGE[0], KF_RANGE[1], "log") if KF_FREE and g != max(cal) else (k, k, k, "log")
+        spec["kf:" + g] = (k, KF_RANGE[0], KF_RANGE[1], "log") if KF_FREE and (g != max(cal) or not KF_PIN_LAST) else (k, k, k, "log")
     return spec
 
 

@@ -21,11 +21,14 @@ is switched on again, and never with a hot-water tank (HeishaMon TOP100): switch
 from __future__ import annotations
 
 import logging
+import time as _time
 
 from homeassistant.util import dt as dt_util
 
 from .config import CFG
-from .const import SRC_DHW_INSTALLED, SRC_ELEC, SRC_HP_SWITCH, SRC_INLET, SRC_PUMP, SRC_PUMP_DUTY, SRC_PUMP_SPEED
+from .const import (SRC_DHW_INSTALLED, SRC_ELEC, SRC_HP_SWITCH, SRC_INLET, SRC_OUTLET, SRC_PUMP, SRC_PUMP_DUTY,
+                    SRC_PUMP_SPEED)
+from .hydraulics import CIRCUIT_SHIFT
 from .hp_tables_data import TABLES
 from .model import table_cop
 from .pumpctl import CAL_MARGIN_S, DUTY_BAND, Calibration, PumpCurve, best_duty, delta_t
@@ -101,6 +104,30 @@ class PumpMixin:
 
     def _duty_now(self) -> float | None:
         return _float(self.hass, self.sources.get(SRC_PUMP_DUTY))
+
+    def hydraulic_info(self) -> dict:
+        """The hydraulic part (shadow): its fit, the circuit now against the fit (flow per pump rpm; a shift of more
+        than CIRCUIT_SHIFT: the circuit changed, e.g. a fancoil or bypass opened, valves closed) and whether the water
+        side now is inside the range it was fitted on."""
+        h = dict(getattr(self, "hydraulic", None) or {})
+        if not h:
+            return {"status": "not fitted yet (with the daily fit, from the 5-minute data)"}
+        now = _time.time()
+        lpm, rpm = self.flow_lpm(now), _float(self.hass, self.sources.get(SRC_PUMP_SPEED))
+        c = h.get("circuit") or {}
+        if lpm and rpm and rpm > 500 and c.get("lpm_per_krpm"):
+            r = lpm / rpm * 1000
+            h["circuit_now"] = {"lpm_per_krpm": round(r, 2), "shift": round(r / c["lpm_per_krpm"] - 1, 3),
+                                "changed": abs(r / c["lpm_per_krpm"] - 1) > CIRCUIT_SHIFT}
+        env = h.get("envelope") or {}
+        out, inl = _float(self.hass, self.sources.get(SRC_OUTLET)), _float(self.hass, self.sources.get(SRC_INLET))
+        checks = [(lpm, env.get("lpm")), (out, env.get("outlet")), (inl, env.get("inlet"))]
+        h["inside_envelope"] = all(v is None or r is None or r[0] <= v <= r[1] for v, r in checks)
+        if h.get("fitted_at"):
+            h["fitted_at"] = dt_util.utc_from_timestamp(h["fitted_at"]).isoformat()
+        h["status"] = (f"water {h.get('water_mass')} kWh/K, emitters U {h.get('emitter_u')} (house fit {h.get('emitter_u_house')}), "
+                       f"error {h.get('rmse_k')} K over {h.get('hours')} h of heating")
+        return h
 
     def duty_seen(self, now: float) -> float | None:
         """The max pump duty as it really is: HeishaMon can republish an old duty (its retained MQTT value, after a

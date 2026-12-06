@@ -161,3 +161,40 @@ def correct_rows(rows: list[dict], fz: FlowZero, skip_net_since: float | None = 
             r["q"] *= k
         n += 1
     return n
+
+
+# ------------------------------------------------------------------------------------------ the hydraulic part (shadow)
+# The water side as its own model with its own short window (the last days of 5-minute data; the circuit changes:
+# valves, a fancoil on or off, the pump steering): the water's heat capacity and the emitter law (model.water_step),
+# the circuit as flow per pump rpm (a bypass or closing valves shift it), and the range it was fitted on.
+CIRCUIT_SHIFT = 0.10     # a relative change of flow per rpm against the fit's median: the circuit has changed
+
+
+def circuit_ratio(rows: list[dict]) -> dict | None:
+    """Flow (l/min, corrected) per 1000 pump rpm over the rows with the pump running: median, spread, n."""
+    v = sorted(r["lpm"] / r["prpm"] * 1000 for r in rows
+               if r.get("lpm") is not None and r.get("prpm") and r["prpm"] > 500 and r["lpm"] > 3)
+    if len(v) < 24:
+        return None
+    return {"lpm_per_krpm": round(v[len(v) // 2], 2), "p10": round(v[len(v) // 10], 2), "p90": round(v[9 * len(v) // 10], 2),
+            "n": len(v)}
+
+
+def house_envelope(rows: list[dict], days: int) -> dict:
+    """The range the house fit saw (hourly rows of its window, the heat on): outdoor, heat, room, wind, sun."""
+    def rng(k, on=False):
+        v = sorted(r[k] for r in rows if r.get(k) is not None and (not on or (r.get("q") or 0) > 0.2))
+        return [round(v[len(v) // 50], 1), round(v[-1 - len(v) // 50], 1)] if len(v) >= 24 else None
+    return {"outdoor": rng("out"), "heat_kw": rng("q", True), "room": rng("room"), "wind": rng("wind"), "sun": rng("irr"),
+            "window_days": days, "hours": len(rows)}
+
+
+def envelope(rows: list[dict]) -> dict:
+    """The range the hydraulic fit saw (5-minute rows heating): flow, water (outlet/inlet), heat, room, days."""
+    on = [r for r in rows if (r.get("q") or 0) >= 0.5]
+    def rng(k):
+        v = sorted(r[k] for r in on if r.get(k) is not None)
+        return [round(v[len(v) // 50], 1), round(v[-1 - len(v) // 50], 1)] if len(v) >= 20 else None
+    ts = [r["ts"] for r in rows if r.get("ts")]
+    return {"lpm": rng("lpm"), "outlet": rng("flow"), "inlet": rng("inlet"), "heat_kw": rng("q"), "room": rng("room"),
+            "days": round((max(ts) - min(ts)) / 86400, 1) if ts else 0.0}

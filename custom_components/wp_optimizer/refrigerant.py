@@ -163,7 +163,9 @@ PARAMS: dict[str, tuple[float, float, float, object]] = {
     # the outdoor coil from its airflow (service manual: 39.8 m³/min at 520 rpm, ∝ rpm): conductance = ε·C_air with
     # ε = 1 − exp(−UA/C_air), UA ∝ airflow^0.6; uac = UA at 520 rpm. 0: the fixed conductance uae instead
     "uac":    (0.0, 0.0, 0.0, "log"),
-    "dto":    (0.0, 0.0, 0.0, 0.05),             # K: the inlet/outlet sensors' offset in the measured ΔT (measurement side)
+    "dto":    (0.0, 0.0, 0.0, 0.05),
+    "nr":     (0.8, 0.8, 0.8, 0.1),              # the refrigerant side's UA ∝ ṁ^nr (0.8 forced convection; ~0 film condensation)
+    "shh":    (0.0, 0.0, 0.0, 0.5),              # K: superheat rises by this from 40 Hz to 20 Hz (the valve's control at low load)             # K: the inlet/outlet sensors' offset in the measured ΔT (measurement side)
     "kwl":    (0.012, 0.0, 0.03, 0.002),         # kW/K: the outdoor unit's water side losing heat to the outdoor air
                                                  # (fitted 12-14 W/K on four of five held-out weeks, 25 in deep frost)
 }                                                 # (a monobloc: exchanger, pipes, heater vessel outdoors); pinned 0 for now
@@ -196,8 +198,13 @@ class Point:
     p_inv: float           # kW lost in the inverter
 
 
+def sh_at(p: dict, hz: float) -> float:
+    """Suction superheat (K) at a frequency: sh at 40 Hz, + shh per 20 Hz lower."""
+    return p["sh"] + p.get("shh", 0.0) * (40.0 - hz) / 20.0
+
+
 def _compressor(p: dict, hz: float, tc: float, te: float, tl: float, fan: float, t_air: float):
-    sh = p["sh"]
+    sh = sh_at(p, hz)
     pc, pe = psat(tc), psat(te)
     rho = rho_v(te) * (te + 273.15) / (te + sh + 273.15)
     r = pc / pe
@@ -241,7 +248,7 @@ def comp_eff(p: dict, hz: float, te: float, tc: float, t_suc: float) -> tuple[fl
 
 def _ua_water(p: dict, lpm: float, m: float, frac: float = 1.0) -> float:
     hw = p["uaw"] * (max(1.0, lpm) / 15.0) ** 0.7
-    hr = p["uar"] * frac * (max(1e-4, m) / 0.012) ** 0.8
+    hr = p["uar"] * frac * (max(1e-4, m) / 0.012) ** p.get("nr", 0.8)
     return 1.0 / (1.0 / hw + 1.0 / hr)
 
 
@@ -341,7 +348,7 @@ def residuals(p: dict, row: dict, aux_kw: float, kf: float = 1.0) -> list[float]
            ("pipe", lambda v: (pt.t_evap + p["offe"] - v) / W["te"]),
            ("ipipe", lambda v: (pt.t_liquid + p["offl"] - v) / W["liq"]),
            ("hex", lambda v: (pt.outlet + p["offh"] - v) / W["hex"]),
-           ("eva", lambda v: (tsat(pt.p_suc) + p["sh"] + p["offe"] - v) / W["eva"]),
+           ("eva", lambda v: (tsat(pt.p_suc) + sh_at(p, row["f"]) + p["offe"] - v) / W["eva"]),
            ("ipm", lambda v: (v - row["out"] - p["ipa"] - p["ipr"] * 1000 * pt.p_inv) / W["ipm"]))
     for key, f in opt:
         v = row.get(key)

@@ -604,8 +604,8 @@ def fit_water_mass(rows5: list[dict], p: Params, min_off_min: float = 15) -> dic
     skip = lambda r: ((_ok(r.get("flow_min"), r.get("inlet")) and r["flow_min"] < r["inlet"] - 1.0)
                       or (_ok(r.get("dhw")) and r["dhw"] > DHW_MAX_KW) or not _ok(r.get("room"), r.get("q")))
 
-    def run(c: float):
-        pc = Params(**{**p.as_dict(), "water_mass": c})
+    def run(c: float, u: float | None = None):
+        pc = Params(**{**p.as_dict(), "water_mass": c, **({"emitter_u": u} if u is not None else {})})
         x, se, ss, n = None, 0.0, 0.0, 0
         for k in range(1, len(rr)):
             r, prev = rr[k], rr[k - 1]
@@ -645,6 +645,26 @@ def fit_water_mass(rows5: list[dict], p: Params, min_off_min: float = 15) -> dic
     if n / 12 >= _HO["water_min_hours"]:
         out["water_mass"] = round(c, 3)
     return out
+
+
+def fit_water_loop(rows5: list[dict], p: Params) -> dict:
+    """The hydraulic part's own fit on the short 5-minute window: the water's heat capacity AND the emitter law's U
+    together (the house fit takes U from hourly data over its whole window), by the same simulation as
+    fit_water_mass. Returns {"water_mass", "emitter_u", "rmse", "hours"} (None values with too few hours)."""
+    best = None
+    for f in (0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.25, 1.4, 1.6, 1.8, 2.0):
+        u = p.emitter_u * f
+        r = fit_water_mass(rows5, Params(**{**p.as_dict(), "emitter_u": u}))
+        if r.get("rmse") is not None and (best is None or r["rmse"] < best[1]["rmse"]):
+            best = (u, r)
+    if best is None:
+        return {"water_mass": None, "emitter_u": None, "hours": 0.0}
+    u, r = best
+    for f in (0.94, 0.97, 1.03, 1.06):                 # a finer step around the best U
+        r2 = fit_water_mass(rows5, Params(**{**p.as_dict(), "emitter_u": u * f}))
+        if r2.get("rmse") is not None and r2["rmse"] < r["rmse"]:
+            u, r = u * f, r2
+    return {**r, "emitter_u": round(u, 4) if r.get("water_mass") is not None else None}
 
 
 MASS_WARM_5MIN = 12 * 12                               # 5-minute steps: the mass temperature settles first (12 h)

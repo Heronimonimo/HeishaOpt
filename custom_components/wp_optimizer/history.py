@@ -104,7 +104,8 @@ async def fetch_rows_5min_house(hass: HomeAssistant, sources: dict, days: float,
     end = end.replace(minute=end.minute - end.minute % 5, second=0, microsecond=0)
     start = end - timedelta(days=days)
     rows, _ = await _fetch(hass, sources, {SRC_ROOM, SRC_OUTDOOR, SRC_WIND, SRC_IRR, SRC_HEAT, SRC_BOILER_HEAT,
-                                           SRC_OUTLET, SRC_INLET, SRC_FREQ, SRC_DHW, SRC_BOILER_ACTIVE, SRC_PUMP},
+                                           SRC_OUTLET, SRC_INLET, SRC_FREQ, SRC_DHW, SRC_BOILER_ACTIVE, SRC_PUMP,
+                                           SRC_PUMP_SPEED},
                            start, end, "5minute")
     for r in rows:
         for k in ("room", "out", "wind", "irr", "q", "boiler", "flow", "inlet", "flow_min", "f", "dhw", "bact"):

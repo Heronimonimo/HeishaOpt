@@ -2340,6 +2340,9 @@ views:
                       {% set fs = a.flow_sensor or {} %}
                       **Flow sensor:** zero offset {{ fs.zero_offset_lpm }} l/min{% if fs.check_sensor %} ⚠️ *reads flow with the pump off: check the sensor's plug and the filter*{% endif %}{% if fs.stale %} · no pump stop measured for a week{% endif %} (corrected in every model and the pump steering).
 
+                      {% set h = states.sensor.wpo_hydraulic_model.attributes if states.sensor.wpo_hydraulic_model is defined else {} %}
+                      **Hydraulic model (shadow):** {{ h.status if h.status is defined else 'not loaded' }}{% if h.circuit_now is defined %} · circuit {{ h.circuit_now.lpm_per_krpm }} l/min per 1000 rpm ({{ (h.circuit_now.shift * 100) | round(0) }} % vs the fit){% if h.circuit_now.changed %} ⚠️ *the circuit changed (a valve, fancoil or bypass?)*{% endif %}{% endif %}{% if h.inside_envelope is defined and not h.inside_envelope %} · outside the range it was fitted on{% endif %}
+
                       {% if is_state('switch.wpo_refrigerant_shadow', 'on') %}
                       **Refrigerant model (experimental, shadow):**                       *{{ a.status }}*{% if a.fitted_at %} · fitted {{ relative_time(as_datetime(a.fitted_at)) }} ago{% endif %}
                       {% if a.now %}

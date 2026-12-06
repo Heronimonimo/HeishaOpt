@@ -1,0 +1,47 @@
+"""The hydraulic part (shadow): the water capacity and emitter law fitted together on 5-minute rows, the circuit as
+flow per pump rpm, the envelope, and the live info (circuit shift, inside the range)."""
+import asyncio, importlib, math, os, sys, time as _t
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+import test_coordinator_smoke as T
+F = importlib.import_module("wpo.fit"); M = importlib.import_module("wpo.model"); HY = importlib.import_module("wpo.hydraulics")
+
+# synthetic 5-minute series from a known water node: capacity 0.2 kWh/K, U 0.16 kW/K^1.3, room 20.5, the heat pump
+# switching between 3 kW (2 h) and off (1 h)
+truth = M.Params(water_mass=0.2, emitter_u=0.16, emitter_n=1.3)
+rows, x, ts = [], 12.0, 1.79e9
+for k in range(12 * 24 * 3):
+    q = 3.0 if (k // 12) % 3 != 2 else 0.0
+    x2, _ = M.water_step(truth, x, q, 1 / 12)
+    w = 20.5 + 0.5 * (x + x2)
+    lpm = 14.0 if q > 0 else 14.0
+    dt = q / (lpm * 4.18 / 60) if q > 0 else 0.0
+    rows.append({"ts": ts + k * 300, "room": 20.5, "q": q, "flow": w + dt / 2, "inlet": w - dt / 2, "flow_min": w + dt / 2 - 0.1,
+                 "dhw": 0.0, "lpm": lpm, "prpm": 1400.0})
+    x = x2
+start = M.Params(water_mass=0.1, emitter_u=0.11, emitter_n=1.3, loop_dt=[[0.0, 0.0], [3.0, 3.0 / (14 * 4.18 / 60)], [6.0, 6.0 / (14 * 4.18 / 60)]])
+r = F.fit_water_loop(rows, start)
+assert r["water_mass"] is not None and abs(r["water_mass"] - 0.2) < 0.05, r
+assert abs(r["emitter_u"] - 0.16) / 0.16 < 0.15, r
+c = HY.circuit_ratio(rows)
+assert abs(c["lpm_per_krpm"] - 10.0) < 0.01 and c["n"] > 24, c
+env = HY.envelope(rows)
+assert env["lpm"] == [14.0, 14.0] and env["days"] > 2.9, env
+print(f"water loop fit ok (capacity {r['water_mass']} vs 0.2, U {r['emitter_u']} vs 0.16)")
+
+async def _run():
+    saved = dict(T.src); T.src.update(pump_speed="sensor.prpm")
+    hass, co = T.setup(T.fc)
+    assert co.hydraulic_info()["status"].startswith("not fitted")
+    co.hydraulic = {"water_mass": 0.2, "emitter_u": 0.16, "emitter_u_house": 0.15, "emitter_n": 1.3, "rmse_k": 0.4,
+                    "hours": 40, "circuit": c, "envelope": {"lpm": [10, 18], "outlet": [25, 40], "inlet": [22, 36]},
+                    "fitted_at": _t.time()}
+    hass.states.set("sensor.prpm", 1400); hass.states.set(T.src["pump_flow"], 17.0)
+    info = co.hydraulic_info()
+    assert info["circuit_now"]["changed"] is True and info["circuit_now"]["shift"] > 0.1, info   # 17/1.4 = 12.1 vs 10
+    hass.states.set(T.src["pump_flow"], 14.0)
+    assert co.hydraulic_info()["circuit_now"]["changed"] is False
+    d = co._stored()
+    assert d["hydraulic"]["water_mass"] == 0.2
+    T.src.clear(); T.src.update(saved)
+    print("hydraulic info ok")
+asyncio.run(_run())
