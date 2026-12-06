@@ -393,7 +393,9 @@ class PumpMixin:
             lo, hi = self._duty_range()
             base = int(self.pump_base) if self.pump_base is not None else int(round(cur))
             probe = Calibration.start(now, base, lo, hi)
-            if len(probe.grid) < 4 or not self._plan_off_for(now, Calibration.duration_s(len(probe.grid)) + CAL_MARGIN_S):
+            # in a planned off block long enough, or now in test mode (the user holds the heat pump at its test target)
+            if len(probe.grid) < 4 or not (self.settings.get("test_mode")
+                                           or self._plan_off_for(now, Calibration.duration_s(len(probe.grid)) + CAL_MARGIN_S)):
                 return
             self.pump_cal, self.pump_cal_asked, self._pump_cal_sent = probe, False, None
             self.pump_base = base
