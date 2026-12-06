@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 380" width="880" height="380" role="img" aria-label="Backup heater steering"><title>Backup heater steering</title><style>
+  .bg{fill:#fcfcfb} .t{fill:#0b0b0b;font:600 15px system-ui,-apple-system,Segoe UI,sans-serif}
+  .s{fill:#52514e;font:12px system-ui,-apple-system,Segoe UI,sans-serif} .l{font:600 12px system-ui,sans-serif}
+  .ax{stroke:#c9c8c2;stroke-width:1} .gr{stroke:#e6e5e0;stroke-width:1} .box{fill:#f3f2ee;stroke:#c9c8c2}
+  .ink{fill:#0b0b0b} .blue{stroke:#2a78d6} .blueF{fill:#2a78d6} .orange{stroke:#c4710c} .orangeF{fill:#c4710c}
+  .red{stroke:#d03b3b} .redF{fill:#d03b3b} .grey{stroke:#8d8c86} .greyF{fill:#6f6e69}
+  @media (prefers-color-scheme: dark){
+    .bg{fill:#1a1a19} .t{fill:#f0efec} .s{fill:#c3c2b7} .ax{stroke:#55544f} .gr{stroke:#2e2d2a}
+    .box{fill:#252522;stroke:#55544f} .ink{fill:#f0efec} .blue{stroke:#3987e5} .blueF{fill:#3987e5}
+    .orange{stroke:#e08a1e} .orangeF{fill:#e08a1e} .greyF{fill:#a9a89f}}
+</style><rect class="bg" width="880" height="380" rx="10"/><defs><marker id="ah" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#8d8c86"/></marker></defs>
+<text class="t" x="24" y="32">Steer the backup heater: blocked unless the heat pump cannot keep up</text>
+<text class="s" x="24" y="52">Checked every minute (mode on). Heat from the heat pump costs a fraction of the heater's per kWh,</text>
+<text class="s" x="24" y="68">so the heater only comes in at the edge.</text>
+<rect class="box" x="24" y="84" width="200" height="64" rx="8"/><text class="s ink" x="124.0" y="106" text-anchor="middle">Heat pump at ≥ 97 %</text><text class="s ink" x="124.0" y="122" text-anchor="middle">of the step's maximum?</text>
+<rect class="box" x="280" y="84" width="200" height="64" rx="8"/><text class="s ink" x="380.0" y="106" text-anchor="middle">Room ≥ 0.1 K below the</text><text class="s ink" x="380.0" y="122" text-anchor="middle">comfort band's lower edge?</text>
+<rect class="box" x="536" y="84" width="200" height="64" rx="8"/><text class="s ink" x="636.0" y="106" text-anchor="middle">Heat pump + heater fit</text><text class="s ink" x="636.0" y="122" text-anchor="middle">under the power limit?</text>
+<rect class="box" x="536" y="236" width="200" height="76" rx="8"/><text class="s ink" x="636.0" y="258" text-anchor="middle">FREE</text><text class="s ink" x="636.0" y="274" text-anchor="middle">outdoor temp for the heater 20 °C,</text><text class="s ink" x="636.0" y="290" text-anchor="middle">target +6 K: it really starts</text>
+<rect class="box" x="24" y="236" width="456" height="76" rx="8"/><text class="s ink" x="252.0" y="258" text-anchor="middle">BLOCKED</text><text class="s ink" x="252.0" y="274" text-anchor="middle">the default; also during hot water. Over the power limit: blocked at once.</text><text class="s ink" x="252.0" y="290" text-anchor="middle">Otherwise at most one change per 10 minutes.</text>
+<line class="ax" x1="224" y1="116" x2="278" y2="116" stroke-width="1.5" marker-end="url(#ah)"/><text class="s" x="251.0" y="110.0" text-anchor="middle">yes</text>
+<line class="ax" x1="480" y1="116" x2="534" y2="116" stroke-width="1.5" marker-end="url(#ah)"/><text class="s" x="507.0" y="110.0" text-anchor="middle">yes</text>
+<line class="ax" x1="636" y1="148" x2="636" y2="234" stroke-width="1.5" marker-end="url(#ah)"/><text class="s" x="652.0" y="191.0" text-anchor="middle">yes</text>
+<line class="ax" x1="124" y1="148" x2="124" y2="234" stroke-width="1.5" marker-end="url(#ah)"/><text class="s" x="138.0" y="191.0" text-anchor="middle">no</text>
+<line class="ax" x1="380" y1="148" x2="380" y2="234" stroke-width="1.5" marker-end="url(#ah)"/><text class="s" x="394.0" y="191.0" text-anchor="middle">no</text>
+<line class="ax" x1="560" y1="148" x2="470" y2="234" stroke-width="1.5" marker-end="url(#ah)"/><text class="s" x="513.0" y="187.0" text-anchor="middle">no</text>
+<text class="s" x="24" y="344">Still off 45 minutes after being freed: reported in the status and the log</text>
+<text class="s" x="24" y="360">(the heater's own delay time and start delta decide the rest).</text></svg>
