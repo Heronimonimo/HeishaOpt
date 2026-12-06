@@ -16,13 +16,27 @@ BANDS = ((-30, 0), (0, 3), (3, 6), (6, 9), (9, 12), (12, 40))   # °C: outdoor-t
 
 
 def sample_rows(rows: list[dict], n: int = 480, seed: int = 3) -> list[dict]:
-    """At most n rows, spread evenly over the outdoor-temperature bands."""
+    """The rows for the fit, balanced over the outdoor-temperature bands (so the many mild hours do not drown the few
+    cold ones). Up to n rows: all of them, each weighted (_w, mean 1) by 1 / its band's count; more: sampled evenly
+    per band, a band's unused share passed on to the others (all bands then weigh about the same)."""
+    bands = [[r for r in rows if lo <= r["out"] < hi] for lo, hi in BANDS]
+    bands = [b for b in bands if b]
+    if not bands:
+        return []
+    if len(rows) <= n:                                 # few rows (e.g. a new install's 5-minute data): keep them all
+        k = len(bands)
+        out = []
+        for b in bands:
+            w = len(rows) / (k * len(b))
+            out += [{**r, "_w": w} for r in b]
+        return out
     rnd = random.Random(seed)
-    per = max(1, n // len(BANDS))
-    out = []
-    for lo, hi in BANDS:
-        b = [r for r in rows if lo <= r["out"] < hi]
-        out += rnd.sample(b, min(per, len(b)))
+    out, left = [], n
+    for i, b in enumerate(sorted(bands, key=len)):     # the sparse bands first, their unused share to the rest
+        per = left // (len(bands) - i)
+        take = rnd.sample(b, min(per, len(b)))
+        out += take
+        left -= len(take)
     return out
 
 
@@ -186,7 +200,8 @@ def residual_vector(p: dict, rows: list[dict]) -> list[float]:
     r = table_residuals(p, *_TABLE) + table_residuals(p, *COLD_TABLE)
     for row in rows:
         kf = p.get("kf:" + period(row["ts"]), 1.0) if "ts" in row else 1.0
-        r += [v / math.sqrt(n) for v in RF.residuals(p, row, pump_kw(row["lpm"]), kf)]
+        w = math.sqrt(row.get("_w", 1.0) / n)          # the band weight (sample_rows), the rows' mean
+        r += [v * w for v in RF.residuals(p, row, pump_kw(row["lpm"]), kf)]
     for k, (mu, sd) in RF.PRIORS.items():
         r.append((p[k] - mu) / sd)
     if KF_FREE:
