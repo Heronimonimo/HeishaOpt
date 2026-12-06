@@ -346,6 +346,14 @@ def residuals(p: dict, row: dict, aux_kw: float, kf: float = 1.0) -> list[float]
     sensor's calibration in that period (true flow = measured × kf; HeishaMon's heat is the measured flow × ΔT, so it
     reads the true heat ÷ kf). On the developer's unit the measured heat per Hz stepped −9 % in mid-2024 with the
     refrigerant side (pressures, temperatures, electricity) unchanged: a measurement drift, fitted per period."""
+    frac = row.get("frac", 1.0)                       # the share of the period the compressor ran (5-minute data)
+    if frac <= 0.0:                                    # compressor off the whole period: only standby + pump
+        return [(STANDBY_KW + aux_kw - row["pel"]) / W["p"]] + [0.0] * 9
+    if frac < 1.0:                                     # started or stopped within it: the running share of a run at
+        pt = heating(p, row["f"], row["inlet"], row["lpm"] * kf, row["out"], row.get("rh"), row.get("fan"))   # f = the
+        pw = frac * pt.power_kw + (1 - frac) * STANDBY_KW + aux_kw                                          # running Hz
+        q_res = (frac * pt.heat_kw / kf - row["q"]) / W["q"] if row.get("q_ok", True) else 0.0
+        return [(pw - row["pel"]) / W["p"], q_res] + [0.0] * 8   # temperatures mix on and off: not used
     pt = heating(p, row["f"], row["inlet"], row["lpm"] * kf, row["out"], row.get("rh"), row.get("fan"))
     q_meas = pt.heat_kw / kf + p.get("dto", 0.0) * row["lpm"] * CW   # what the sensors' ΔT makes of it
     run = row.get("run")

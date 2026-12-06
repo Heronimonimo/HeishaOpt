@@ -65,4 +65,11 @@ print(f"fit recovers synthetic parameters ok (power rms {before['power_rms'] * 1
       f"η {got['eta']:.3f} vs 0.82, coil UA {got['uae']:.3f} vs 0.40)")
 s = FIT.sample_rows([{"out": t} for t in range(-10, 20)], n=12)
 assert len(s) <= 12 and min(r["out"] for r in s) < 0 and max(r["out"] for r in s) >= 12
+# every valid 5-minute period: off (standby + pump only), partly running (the running share), running: same length
+row = dict(syn[0]); full = RF.residuals(truth, row, HY.pump_kw(row["lpm"]))
+part = RF.residuals(truth, {**row, "frac": 0.5, "pel": 0.5 * row["pel"] + 0.5 * RF.STANDBY_KW, "q": 0.5 * row["q"]}, HY.pump_kw(row["lpm"]))
+off = RF.residuals(truth, {**row, "frac": 0.0, "pel": RF.STANDBY_KW}, 0.0)
+assert len(full) == len(part) == len(off) and abs(off[0]) < 1e-9 and max(abs(v) for v in off[1:]) == 0, (off, part)
+assert abs(part[1]) < 1e-6, part                      # half the heat in half a period
+print("all valid periods (off, partly running) ok")
 print("refrigerant model ok")
