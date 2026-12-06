@@ -58,6 +58,27 @@ def flow_calibration(rows: list[dict]) -> dict:
     return {g: min(KF_RANGE[1], max(KF_RANGE[0], med[last] / med[g])) if g in med else 1.0 for g in grps}
 
 
+KF_FREE = False             # test: the flow/heat measurement's gain per period free (prior 1 ± KF_PRIOR_SD), the latest pinned
+KF_PRIOR_SD = 0.03
+# the compressor's datasheet point (Panasonic 9KD240, P-JIS, 57.5 Hz: 6845 W, 2489 W): backed out at plausible P-JIS
+# conditions, volumetric efficiency 0.76-0.82 and overall 0.62-0.64; a band (free within, steep outside). Weight 0: off.
+COMP_SPEC = {"hz": 57.5, "te": 7.0, "tc": 54.2, "t_suc": 26.0, "ev": (0.74, 0.84), "eo": (0.60, 0.66)}
+COMP_WEIGHT = 0.0
+# physical ranges from specs and literature (free within, steep outside: 1 per 5 % of the range beyond it). Off: {}.
+SPEC_BANDS_ON = False
+SPEC_BANDS = {
+    "kinv": (0.02, 0.07),   # inverter + PFC of a 1-3 kW drive: 93-98 % efficient
+    "sh":   (0.5, 8.0),     # K: suction superheat under the electronic expansion valve
+    "ksh":  (0.003, 0.02),  # kW/K: a rotary compressor's shell (~0.5 m², 10-30 W/m²K with the fan)
+    "dpd":  (40.0, 500.0),  # MPa/(kg/s)²: 0.01-0.1 MPa discharge-line drop at 0.015 kg/s
+    "offe": (-1.0, 1.0),    # K: NTC sensors, ±1 K class
+    "offl": (-1.5, 1.5),
+}
+# the water side of the plate exchanger (36 brazed plates, 68.3 × 121 × 333 mm, ~1.0 m²; at 15 l/min ~0.09 m/s in 18
+# channels of 1.4 mm, Re ~330: h 3000-7000 W/m²K): with SPEC_BANDS_HEX on
+SPEC_BANDS_HEX = {"uaw": (2.5, 8.0)}
+SPEC_BANDS_COIL = {"uac": (0.5, 1.8)}   # kW/K at 520 rpm: 2 rows × 30 × 17 FPI, 762 × 874 mm, ~35 m² of fin (with SPEC_BANDS_HEX_ON)
+SPEC_BANDS_HEX_ON = False
 UNPIN: dict = {}            # name → (low, high): parameters freed for a fit (tests of new physics)
 
 
@@ -67,8 +88,9 @@ def _spec(rows: list[dict] | None = None) -> dict:
     for k, (lo, hi) in UNPIN.items():
         x0, _, _, sc = spec[k]
         spec[k] = (min(max(x0, lo), hi) if x0 > 0 else (lo + hi) / 4, lo, hi, sc)
-    for g, k in (flow_calibration(rows) if rows else {}).items():
-        spec["kf:" + g] = (k, k, k, "log")
+    cal = flow_calibration(rows) if rows else {}
+    for g, k in cal.items():
+        spec["kf:" + g] = (k, KF_RANGE[0], KF_RANGE[1], "log") if KF_FREE and g != max(cal) else (k, k, k, "log")
     return spec
 
 
@@ -107,7 +129,7 @@ FAN_RATED = {"MDC05J3E5": 520.0, "MDC07J3E5": 560.0, "MDC09J3E5": 670.0}   # rpm
 DP_INT_KPA, Q_NOM, PUMP_ETA = 12.0, 14.3, 0.25                            # EN 14511: the pump share for the unit's own 12 kPa
 
 
-def table_points(models=("MDC05J3E5",), warm_only: bool = True) -> list[dict]:
+def table_points(models=("MDC05J3E5",), warm_only: bool = True, cold_only: bool = False) -> list[dict]:
     """The service manual's full-load points (capacity, input) as fit anchors: the water ΔT 5 K (EN 14511), the
     rated fan speed; warm_only drops the points at ≤ 2 °C (their values include defrost, the model is steady)."""
     from .hp_tables_data import TABLES
@@ -117,7 +139,7 @@ def table_points(models=("MDC05J3E5",), warm_only: bool = True) -> list[dict]:
         if not t:
             continue
         for i, o in enumerate(t["outdoor"]):
-            if warm_only and o <= 2:
+            if (warm_only and o <= 2) or (cold_only and o > -7):
                 continue
             for j, w in enumerate(t["water"]):
                 c, pin = t["cap"][i][j], t["pin"][i][j]
@@ -154,14 +176,29 @@ def table_residuals(p: dict, pts: list[dict], weight: float, band: float | None 
 _TABLE: tuple = ([], 0.0, None)           # (points, weight, band) for the current fit
 
 
+# the table's cold points (−7, −15, −20 °C; they include defrost, the model does not): a wider band, optional
+COLD_TABLE: tuple = ([], 0.0, 0.15)
+
+
 def residual_vector(p: dict, rows: list[dict]) -> list[float]:
     n = max(1, len(rows))
-    r = table_residuals(p, *_TABLE)
+    r = table_residuals(p, *_TABLE) + table_residuals(p, *COLD_TABLE)
     for row in rows:
         kf = p.get("kf:" + period(row["ts"]), 1.0) if "ts" in row else 1.0
         r += [v / math.sqrt(n) for v in RF.residuals(p, row, pump_kw(row["lpm"]), kf)]
     for k, (mu, sd) in RF.PRIORS.items():
         r.append((p[k] - mu) / sd)
+    if KF_FREE:
+        r += [(v - 1.0) / KF_PRIOR_SD for k, v in p.items() if k.startswith("kf:")]
+    if SPEC_BANDS_ON:
+        for k, (lo, hi) in {**SPEC_BANDS, **(SPEC_BANDS_HEX if SPEC_BANDS_HEX_ON else {}),
+                              **(SPEC_BANDS_COIL if SPEC_BANDS_HEX_ON and p.get("uac", 0) > 0 else {})}.items():
+            r.append(max(0.0, lo - p[k], p[k] - hi) / (0.05 * (hi - lo)))
+    if COMP_WEIGHT > 0:
+        c = COMP_SPEC
+        ev, eo = RF.comp_eff(p, c["hz"], c["te"], c["tc"], c["t_suc"])
+        for v, (lo, hi) in ((ev, c["ev"]), (eo, c["eo"])):
+            r.append(math.sqrt(COMP_WEIGHT) * max(0.0, lo - v, v - hi) / (0.01 * 0.5 * (lo + hi)))
     return r
 
 

@@ -155,6 +155,15 @@ PARAMS: dict[str, tuple[float, float, float, object]] = {
     "offd":   (3.0, 0.0, 6.0, 1.0),              # K: discharge sensor (on the pipe)
     "ipa":    (12.0, 0.0, 30.0, 2.0),            # K: IPM heat sink over the air without inverter losses
     "ipr":    (0.03, 0.0, 0.5, "log"),           # K/W: IPM heat sink per W of inverter loss
+    # speed: leakage back through the clearances (a share of the displaced gas per MPa of lift at 40 Hz, ∝ 1/Hz: the
+    # leak per second barely depends on speed) and friction (Coulomb ∝ Hz, viscous ∝ Hz²); pinned 0 until tested
+    "kl":     (0.0, 0.0, 0.0, 0.01),
+    "kf1":    (0.0, 0.0, 0.0, 0.005),            # kW at 40 Hz: constant-torque friction (bearings, vanes)
+    "kf2":    (0.0, 0.0, 0.0, 0.005),            # kW at 40 Hz: viscous friction (oil film), ∝ Hz²
+    # the outdoor coil from its airflow (service manual: 39.8 m³/min at 520 rpm, ∝ rpm): conductance = ε·C_air with
+    # ε = 1 − exp(−UA/C_air), UA ∝ airflow^0.6; uac = UA at 520 rpm. 0: the fixed conductance uae instead
+    "uac":    (0.0, 0.0, 0.0, "log"),
+    "dto":    (0.0, 0.0, 0.0, 0.05),             # K: the inlet/outlet sensors' offset in the measured ΔT (measurement side)
     "kwl":    (0.012, 0.0, 0.03, 0.002),         # kW/K: the outdoor unit's water side losing heat to the outdoor air
                                                  # (fitted 12-14 W/K on four of five held-out weeks, 25 in deep frost)
 }                                                 # (a monobloc: exchanger, pipes, heater vessel outdoors); pinned 0 for now
@@ -192,20 +201,42 @@ def _compressor(p: dict, hz: float, tc: float, te: float, tl: float, fan: float,
     pc, pe = psat(tc), psat(te)
     rho = rho_v(te) * (te + 273.15) / (te + sh + 273.15)
     r = pc / pe
-    m = p["V"] * hz * rho * max(0.05, 1 - p["kv"] * (r ** (1 / 1.2) - 1))
+    leak = lambda pcx: max(0.0, min(0.9, p.get("kl", 0.0) * (pcx - pe) / max(0.1, hz / 40.0)))
+    m_disp = p["V"] * hz * rho * max(0.05, 1 - p["kv"] * (r ** (1 / 1.2) - 1))
+    m = m_disp * (1 - leak(pc))
     pc = pc + p["dpd"] * m * m                     # the compressor discharges above the condenser
     r = pc / pe
-    m = p["V"] * hz * rho * max(0.05, 1 - p["kv"] * (r ** (1 / 1.2) - 1))
+    m_disp = p["V"] * hz * rho * max(0.05, 1 - p["kv"] * (r ** (1 / 1.2) - 1))
+    m = m_disp * (1 - leak(pc))                    # delivered: the leaked gas was compressed too, and is lost
     h1 = h_v(te) + CPV * sh
     s1 = s_v(te) + CPV * math.log((te + sh + 273.15) / (te + 273.15))
     eff = (p["eta"] - p["e2"] * math.log(r / 3.0) ** 2) * (1 - p["es"] * (hz / 40.0 - 1) ** 2)
-    pcomp = m * (h_ps(pc, s1) - h1) / max(0.2, eff)
+    x = hz / 40.0
+    pcomp = m_disp * (h_ps(pc, s1) - h1) / max(0.2, eff) + p.get("kf1", 0.0) * x + p.get("kf2", 0.0) * x * x
     p_inv = p["kinv"] * pcomp / max(1e-6, 1 - p["kinv"])
     h2 = h1 + pcomp / max(1e-6, m)                 # the motor sits in the discharge gas: all input into the refrigerant
     h2 = max(h1 + 1.0, h2 - p["ksh"] * max(0.0, t_ph(pc, h2) - t_air) / max(1e-6, m))   # ... less the housing's loss
     hl = h_l(tl)
     power = pcomp + p_inv + STANDBY_KW + p["fan700"] * (fan / 700.0) ** 3
     return power, m * (h1 - hl), m * (h2 - hl), m, h2, pc, pe, p_inv
+
+
+def comp_eff(p: dict, hz: float, te: float, tc: float, t_suc: float) -> tuple[float, float]:
+    """The compressor at its ports (a datasheet point, driven by its inverter): (volumetric efficiency, overall
+    efficiency = isentropic work ÷ electrical input of the inverter, motor and compressor)."""
+    pe, pc = psat(te), psat(tc)
+    r = pc / pe
+    rho = rho_v(te) * (te + 273.15) / (t_suc + 273.15)
+    h1 = h_v(te) + CPV * (t_suc - te)
+    s1 = s_v(te) + CPV * math.log((t_suc + 273.15) / (te + 273.15))
+    m_geo = p["V"] * hz * rho
+    m_disp = m_geo * max(0.05, 1 - p["kv"] * (r ** (1 / 1.2) - 1))
+    m = m_disp * (1 - max(0.0, min(0.9, p.get("kl", 0.0) * (pc - pe) / max(0.1, hz / 40.0))))
+    eff = (p["eta"] - p["e2"] * math.log(r / 3.0) ** 2) * (1 - p["es"] * (hz / 40.0 - 1) ** 2)
+    w_is = h_ps(pc, s1) - h1
+    x = hz / 40.0
+    pcomp = m_disp * w_is / max(0.2, eff) + p.get("kf1", 0.0) * x + p.get("kf2", 0.0) * x * x
+    return m / m_geo, m * w_is * (1 - p["kinv"]) / pcomp
 
 
 def _ua_water(p: dict, lpm: float, m: float, frac: float = 1.0) -> float:
@@ -217,6 +248,18 @@ def _ua_water(p: dict, lpm: float, m: float, frac: float = 1.0) -> float:
 def _lmtd(a: float, b: float) -> float:
     a, b = max(0.05, a), max(0.05, b)
     return a if abs(a - b) < 1e-6 else (a - b) / math.log(a / b)
+
+
+AIR_520 = 39.8 / 60.0      # m³/s at 520 rpm (heating; 51.0 m³/min at 650 rpm cooling)
+
+
+def coil_g(p: dict, fan: float, t_air: float) -> float:
+    """kW/K between the inlet air and the evaporating refrigerant: the fixed uae, or from the airflow (uac > 0)."""
+    if p.get("uac", 0.0) <= 0:
+        return p["uae"]
+    x = max(0.2, fan / 520.0)
+    c_air = AIR_520 * x * 1.2754 * 273.15 / (t_air + 273.15) * 1.006   # kW/K: ρ(T)·cp·V̇
+    return c_air * (1.0 - math.exp(-p["uac"] * x ** 0.6 / c_air))
 
 
 def _coil_te(t_air: float, rh: float | None, qe: float, uae: float, flat: float) -> float:
@@ -254,7 +297,7 @@ def heating(p: dict, hz: float, t_ret: float, lpm: float, t_air: float, rh: floa
         q_w = max(0.0, qc - p.get("kwl", 0.0) * max(0.0, t_ret + 0.5 * qc / mc - t_air))   # less the water side's loss outdoors
         out = Point(power, q_w, t_ret + q_w / mc, tc, te, tl, tdis, pc, pe, m, p_inv)
         tc = tc + max(-3.0, min(3.0, 0.7 * step))
-        te = 0.5 * te + 0.5 * _coil_te(t_air, rh, qe, p["uae"], p["flat"])
+        te = 0.5 * te + 0.5 * _coil_te(t_air, rh, qe, coil_g(p, fan, t_air), p["flat"])
     return out
 
 
@@ -291,7 +334,8 @@ def residuals(p: dict, row: dict, aux_kw: float, kf: float = 1.0) -> list[float]
     reads the true heat ÷ kf). On the developer's unit the measured heat per Hz stepped −9 % in mid-2024 with the
     refrigerant side (pressures, temperatures, electricity) unchanged: a measurement drift, fitted per period."""
     pt = heating(p, row["f"], row["inlet"], row["lpm"] * kf, row["out"], row.get("rh"), row.get("fan"))
-    q_res = (pt.heat_kw / kf - row["q"]) / W["q"] if row.get("q_ok", True) else 0.0   # heat: only with a known flow zero
+    q_meas = pt.heat_kw / kf + p.get("dto", 0.0) * row["lpm"] * CW   # what the sensors' ΔT makes of it
+    q_res = (q_meas - row["q"]) / W["q"] if row.get("q_ok", True) else 0.0   # heat: only with a known flow zero
     r = [(pt.power_kw + aux_kw - row["pel"]) / W["p"], q_res, (pt.outlet - row["flow"]) / W["o"]]
     opt = (("php", lambda v: (tsat(pt.p_dis) - tsat(v / 1000.0 + G)) / W["tc"]),
            ("pipe", lambda v: (pt.t_evap + p["offe"] - v) / W["te"]),
