@@ -336,7 +336,7 @@ class PlanningMixin:
                 continue                               # the step's whole range fits
             pl = pel(lo)
             if pl is None or pl > lim:
-                st.qmax = 0.0                          # not even the minimum load fits: off
+                st.qmax = st.q_limit = 0.0             # not even the minimum load fits: off
                 self._plan_limit_steps += 1
                 continue
             a, b = lo, hi
@@ -347,7 +347,7 @@ class PlanningMixin:
                     a = m
                 else:
                     b = m
-            st.qmax = a
+            st.qmax = st.q_limit = a
             self._plan_limit_steps += 1
 
     def pel_model(self, st: dict | None):

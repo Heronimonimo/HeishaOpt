@@ -1442,6 +1442,30 @@ views:
                           in_header: false
                           legend_value: false
                         stroke_dash: 4
+                      - entity: sensor.wpo_power_limit_hz
+                        name: Power limit now (as heat)
+                        unit: kW
+                        curve: stepline
+                        color: "#d03b3b"
+                        stroke_width: 2
+                        stroke_dash: 6
+                        attribute: heat_kw
+                        extend_to: now
+                        show:
+                          in_header: false
+                          legend_value: false
+                      - entity: sensor.wpo_plan_heat
+                        name: Power limit for the plan (as heat)
+                        unit: kW
+                        curve: stepline
+                        color: "#e08a1e"
+                        stroke_width: 2
+                        stroke_dash: 6
+                        data_generator: |
+                          return (entity.attributes.plan || []).filter(p => p.q_limit != null).map(p => [new Date(p.start).getTime(), p.q_limit]);
+                        show:
+                          in_header: false
+                          legend_value: false
               - type: conditional
                 grid_options:
                   columns: full
@@ -1901,6 +1925,29 @@ views:
                         stroke_width: 2
                         stroke_dash: 4
                         extend_to: now
+                        show:
+                          in_header: false
+                          legend_value: false
+                      - entity: sensor.wpo_power_limit_hz
+                        name: Power limit now (frequency cap)
+                        unit: Hz
+                        curve: stepline
+                        color: "#d03b3b"
+                        stroke_width: 2
+                        stroke_dash: 6
+                        extend_to: now
+                        show:
+                          in_header: false
+                          legend_value: false
+                      - entity: sensor.wpo_plan_heat
+                        name: Power limit for the plan (frequency)
+                        unit: Hz
+                        curve: stepline
+                        color: "#e08a1e"
+                        stroke_width: 2
+                        stroke_dash: 6
+                        data_generator: |
+                          return (entity.attributes.plan || []).filter(p => p.hz_limit != null).map(p => [new Date(p.start).getTime(), p.hz_limit]);
                         show:
                           in_header: false
                           legend_value: false

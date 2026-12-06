@@ -445,6 +445,14 @@ class LiveMixin:
                 "not_started": self.heater.not_started, "outdoor_temp_setting": _float(self.hass, self.sources.get(SRC_HEATER_OUTDOOR)),
                 "outdoor_temp_yours": self.heater_outdoor_user}
 
+    def power_limit_heat(self) -> float | None:
+        """The heat (kW) at the live frequency limit from the power limit (None: not capped)."""
+        hz = getattr(self, "hz_power", None)
+        t_out = _float(self.hass, self.sources.get(SRC_OUTDOOR))
+        if hz is None or t_out is None:
+            return None
+        return round(heat_at(self.params(), hz, t_out), 2)
+
     def _power_limit_info(self, step: dict | None) -> dict | None:
         """Load balancing now (powerlimit.py): the limit, the electricity measured, the heat cap, the model's correction."""
         lim = self.power_limit_w()

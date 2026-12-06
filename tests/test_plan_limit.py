@@ -24,6 +24,9 @@ async def _run():
     over = [st for st in c.plan.steps if st["q_set"] > 0 and st["p_el"] * 1000 > lim_w + 5]
     assert not over, [(st.get("ts"), st["q_set"], st["p_el"], st.get("q_max"), st.get("mode"), st.get("t_room"), st.get("target")) for st in over[:4]] + [lim_w]
     assert max(st["q_set"] for st in c.plan.steps) <= base + 1e-6
+    capped = [st for st in c.plan.steps if st.get("q_limit") is not None]
+    assert capped and all(st["q_set"] <= st["q_limit"] + 1e-6 and st["hz_limit"] is not None for st in capped), capped[:2]
+    assert all(st.get("q_limit") is None for st in c.plan.steps if st not in capped)
     # live: the lower of the two limits
     c.set_setting("power_limit", float(lim_w + 500))
     assert c.power_limit_w() == lim_w
@@ -34,7 +37,11 @@ async def _run():
     c.set_setting("power_limit_plan", 50.0)
     await c.async_replan()
     assert all(st["q_set"] == 0 for st in c.plan.steps), [st["q_set"] for st in c.plan.steps[:4]]
+    assert all(st["q_limit"] == 0 and st["hz_limit"] == 0 for st in c.plan.steps)
     c.set_setting("power_limit_plan", 0.0)
+    await c.async_replan()
+    assert all(st.get("q_limit") is None for st in c.plan.steps)
+    assert c.power_limit_heat() is None
     print("plan power limit ok")
 
 asyncio.run(_run())
