@@ -181,5 +181,19 @@ async def main():
     assert co2.duty_seen(t0 + PM.DUTY_JUDGE_S + 3) is None                                      # pump off: cannot tell
     print("stale duty reading judged by the pump ok")
 
+    # the calibration records the water temperatures per step: the drop over the unit per flow
+    PC2 = importlib.import_module("wpo.pumpctl")
+    cal = PC2.Calibration.start(0.0, 96, 64, 254)
+    t = 0.0
+    while not cal.done:
+        d = cal.duty_now(); f = 8.0 + (d - 64) * 0.2
+        drop = 0.3 + 0.6 * (12.0 / f)                      # a constant 0.3 K plus a loss ∝ 1/flow
+        cal.update(t, 1000 + 10 * d, f, 20.0, (30.0 + drop / 2, 30.0 - drop / 2, 29.5, 18.0))
+        t += 10.0
+    assert len(cal.temps) == len(cal.points) and len(cal.temps) >= 3, (cal.temps, cal.points)
+    sm = PM.cal_drop({"at": t, "points": cal.temps})
+    assert abs(sm["constant_drop_k"] - 0.3) < 0.05 and sm["loss_w_per_k"] > 0, sm
+    print("calibration temperatures and the drop per flow ok")
+
 
 asyncio.run(main())

@@ -26,7 +26,7 @@ import time as _time
 from homeassistant.util import dt as dt_util
 
 from .config import CFG
-from .const import (SRC_DHW_INSTALLED, SRC_ELEC, SRC_HP_SWITCH, SRC_INLET, SRC_OUTLET, SRC_PUMP, SRC_PUMP_DUTY,
+from .const import (SRC_HEX_OUT, SRC_OUTDOOR, SRC_DHW_INSTALLED, SRC_ELEC, SRC_HP_SWITCH, SRC_INLET, SRC_OUTLET, SRC_PUMP, SRC_PUMP_DUTY,
                     SRC_PUMP_SPEED)
 from .hydraulics import CIRCUIT_SHIFT
 from .hp_tables_data import TABLES
@@ -43,6 +43,27 @@ WATER_PUMP_MIN = CFG["house"]["water_pump_min_lpm"]   # l/min: a pump flow this 
 
 
 DUTY_JUDGE_S = 90.0   # s a differing duty reading must stand before the pump's flow judges it (stale or real)
+
+def cal_drop(ct: dict | None) -> dict | None:
+    """The water's drop over the unit (inlet − outlet) per calibration point and its fit against (water − air) / flow:
+    a heat loss in the outdoor unit grows with that, a sensor difference does not."""
+    if not ct or not ct.get("points"):
+        return None
+    pts = [(d, f, i, o, x, a) for d, f, i, o, x, a in ct["points"] if f and f > 3]
+    rows = [{"duty": d, "flow": f, "drop_k": round(i - o, 2), "exchanger_minus_outlet_k": round(x - o, 2),
+             "water_minus_air_k": round(0.5 * (i + o) - a, 1)} for d, f, i, o, x, a in pts]
+    out = {"points": rows}
+    if len(pts) >= 3:
+        xs = [(0.5 * (i + o) - a) / f for d, f, i, o, x, a in pts]
+        ys = [i - o for d, f, i, o, x, a in pts]
+        mx, my = sum(xs) / len(xs), sum(ys) / len(ys)
+        sxx = sum((x - mx) ** 2 for x in xs)
+        if sxx > 1e-9:
+            k = sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / sxx
+            out["loss_w_per_k"] = round(k * 4.18 / 60 * 1000)      # W/K: heat lost from the water to the air
+            out["constant_drop_k"] = round(my - k * mx, 2)          # K: a difference independent of flow (sensors)
+    return out
+
 
 class PumpMixin:
     def _pump_init(self) -> None:
@@ -65,10 +86,12 @@ class PumpMixin:
     def _pump_stored(self) -> dict:
         return {"curve": self.pump_curve.to_dict() if self.pump_curve else None, "base": self.pump_base,
                 "state": self._pump_state, "hp_off_by_us": self.hp_off_by_us,
-                "restore": self.pump_cal.base if self.pump_cal is not None and not self.pump_cal.done else None}
+                "restore": self.pump_cal.base if self.pump_cal is not None and not self.pump_cal.done else None,
+                "cal_temps": getattr(self, "pump_cal_temps", None)}
 
     def _pump_load(self, d: dict | None) -> None:
         d = d or {}
+        self.pump_cal_temps = d.get("cal_temps")
         self.pump_curve = PumpCurve.from_dict(d.get("curve"))
         self.pump_base = d.get("base")
         self._pump_restore = d.get("restore")
@@ -379,7 +402,10 @@ class PumpMixin:
         if self.sources.get(SRC_ELEC):
             kw = self._kw(SRC_ELEC)
             watts = None if kw is None else kw * 1000.0
-        duty = cal.update(now, rpm, flow, watts) if not cal.done else cal.base
+        temps = (_float(self.hass, self.sources.get(SRC_INLET)), _float(self.hass, self.sources.get(SRC_OUTLET)),
+                 _float(self.hass, self.sources.get(SRC_HEX_OUT)), _float(self.hass, self.sources.get(SRC_OUTDOOR)))
+        duty = cal.update(now, rpm, flow, watts, temps if temps[2] is not None else temps[:2] + (temps[0], temps[3]))\
+            if not cal.done else cal.base
         if live and duty != self._pump_cal_sent:
             self._send_duty(duty, "calibration" if not cal.done else "calibration done: back to the user's duty")
             self._pump_cal_sent = duty
@@ -397,6 +423,8 @@ class PumpMixin:
                                          + ("" if curve.p0 is not None else
                                             "; no usable power curve (electricity meter too coarse?): a fixed ΔT is used"))
                 _LOGGER.info("Pump calibration done: %s", self.pump_curve.summary() if self.pump_curve else cal.points)
+            if cal.temps and not cal.why:
+                self.pump_cal_temps = {"at": now, "points": cal.temps}   # the water's drop over the unit per flow
             self.pump_cal = None
             self.controller.sent.pop("pump", None)
             self.controller.paused.pop("pump", None)
@@ -415,6 +443,7 @@ class PumpMixin:
                "flow_sensor": self.flow_zero.info(now),
                "speed_now": _float(self.hass, self.sources.get(SRC_PUMP_SPEED)),
                "calibration": self.pump_cal.progress(now) if self.pump_cal is not None else self.pump_cal_msg,
+               "calibration_temperatures": cal_drop(getattr(self, "pump_cal_temps", None)),
                "stop_in_off_steps": self.hp_stop_active(), "stopped_by_us": self.hp_off_by_us,
                "stop_reason": self.hp_reason,
                "curve": c.summary() if c else None,

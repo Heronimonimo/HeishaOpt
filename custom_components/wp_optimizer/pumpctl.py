@@ -170,6 +170,8 @@ class Calibration:
     since: float = 0.0
     acc: list = field(default_factory=list)
     points: list = field(default_factory=list)
+    tacc: list = field(default_factory=list)
+    temps: list = field(default_factory=list)   # per point: (duty, flow, inlet, outlet, exchanger, air) means
     done: bool = False
     why: str | None = None
 
@@ -189,20 +191,29 @@ class Calibration:
     def duty_now(self) -> int:
         return self.base if self.done else self.grid[self.k]
 
-    def update(self, now: float, rpm: float | None, flow: float | None, watts: float | None) -> int:
+    def update(self, now: float, rpm: float | None, flow: float | None, watts: float | None,
+               temps: tuple | None = None) -> int:
+        """temps: (inlet, outlet, exchanger, air) readings: their means per point show the water's drop over the unit
+        at each flow (a heat loss grows at low flow, a sensor difference stays the same)."""
         if self.done:
             return self.base
         t = now - self.since
         if t >= CAL_SETTLE_S and rpm is not None and flow is not None:
             self.acc.append((rpm, flow, watts))
+            if temps is not None and all(v is not None for v in temps):
+                self.tacc.append(temps)
         if t >= CAL_SETTLE_S + CAL_MEASURE_S:
             a = self.acc
             if a:
                 w = [x[2] for x in a if x[2] is not None]
                 self.points.append((self.grid[self.k], sum(x[0] for x in a) / len(a), sum(x[1] for x in a) / len(a),
                                     sum(w) / len(w) if len(w) >= len(a) / 2 else None))
+                if len(self.tacc) >= len(a) / 2:
+                    tt = self.tacc
+                    self.temps.append((self.grid[self.k], round(sum(x[1] for x in a) / len(a), 2),
+                                       *(round(sum(x[i] for x in tt) / len(tt), 3) for i in range(4))))
             self.k += 1
-            self.acc, self.since = [], now
+            self.acc, self.tacc, self.since = [], [], now
             if self.k >= len(self.grid):
                 self.done = True
         return self.duty_now()
