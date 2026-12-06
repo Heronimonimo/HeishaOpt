@@ -31,7 +31,7 @@ from .const import (SRC_HEX_OUT, SRC_OUTDOOR, SRC_DHW_INSTALLED, SRC_ELEC, SRC_H
 from .hydraulics import CIRCUIT_SHIFT
 from .hp_tables_data import TABLES
 from .model import table_cop
-from .pumpctl import CAL_MARGIN_S, DUTY_BAND, Calibration, PumpCurve, best_duty, delta_t
+from .pumpctl import CAL_GAP_S, CAL_MARGIN_S, DUTY_BAND, Calibration, PumpCurve, best_duty, delta_t
 from .util import _float
 
 _LOGGER = logging.getLogger(__name__.rpartition(".")[0] + ".coordinator")
@@ -137,6 +137,14 @@ class PumpMixin:
 
     def _duty_now(self) -> float | None:
         return _float(self.hass, self.sources.get(SRC_PUMP_DUTY))
+
+    def _cal_gap(self, now: float) -> bool:
+        """A pump reading has been missing longer than CAL_GAP_S (a short gap, e.g. a slow update, is skipped)."""
+        since = getattr(self, "_cal_missing_since", None)
+        if since is None:
+            self._cal_missing_since = now
+            return False
+        return now - since > CAL_GAP_S
 
     def hydraulic_info(self) -> dict:
         """The hydraulic part (shadow): its fit, the circuit now against the fit (flow per pump rpm; a shift of more
@@ -392,7 +400,7 @@ class PumpMixin:
                 return
             lo, hi = self._duty_range()
             base = int(self.pump_base) if self.pump_base is not None else int(round(cur))
-            probe = Calibration.start(now, base, lo, hi)
+            probe = Calibration.start(now, base, lo, hi, wide=bool(self.settings.get("test_mode")))
             # in a planned off block long enough, or now in test mode (the user holds the heat pump at its test target)
             if len(probe.grid) < 4 or not (self.settings.get("test_mode")
                                            or self._plan_off_for(now, Calibration.duration_s(len(probe.grid)) + CAL_MARGIN_S)):
@@ -406,10 +414,12 @@ class PumpMixin:
         if not cal.done:
             why = ("the compressor started" if running else "a defrost or its state unknown" if unsafe
                    else "hot water" if self.dhw_now else "mode is no longer on" if not live
-                   else "a pump reading is missing" if rpm is None or flow is None else None)
+                   else "a pump reading is missing" if (rpm is None or flow is None) and self._cal_gap(now) else None)
             if why:
                 cal.abort(why)
                 _LOGGER.warning("Pump calibration stopped: %s", why)
+        if rpm is not None and flow is not None:
+            self._cal_missing_since = None
         watts = None
         if self.sources.get(SRC_ELEC):
             kw = self._kw(SRC_ELEC)

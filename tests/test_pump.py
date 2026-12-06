@@ -194,6 +194,8 @@ async def main():
     sm = PM.cal_drop({"at": t, "points": cal.temps})
     assert abs(sm["constant_drop_k"] - 0.3) < 0.05 and sm["loss_w_per_k"] > 0, sm
     assert sm["inlet_minus_exchanger_change_k"] > 0 and "exchanger_minus_outlet_change_k" in sm, sm
+    assert PC2.Calibration.make_grid(96, 64, 254, wide=True) == [76, 84, 92, 100, 108, 116, 124, 132, 140, 148], \
+        PC2.Calibration.make_grid(96, 64, 254, wide=True)
     print("calibration temperatures and the drop per flow ok")
 
 

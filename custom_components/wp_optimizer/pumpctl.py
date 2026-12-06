@@ -31,6 +31,8 @@ _P = CFG["pump"]
 CAL_STEP = _P["cal_step"]              # duty step of the calibration
 CAL_BELOW = _P["cal_below"]            # from this far below the user's duty ...
 CAL_ABOVE = _P["cal_above"]            # ... to this far above it
+CAL_WIDE_ABOVE = _P["cal_wide_above"]  # in test mode: to this far above it, in steps twice as large
+CAL_GAP_S = _P["cal_gap_s"]            # a missing reading for longer than this stops the calibration
 CAL_SETTLE_S = _P["cal_settle_s"]      # per duty: wait this long (the pump ramps; an S0 meter lags 1-2 min) ...
 CAL_MEASURE_S = _P["cal_measure_s"]    # ... then average this long
 CAL_MARGIN_S = _P["cal_margin_s"]      # the plan must stay off this much longer than the calibration takes
@@ -176,7 +178,11 @@ class Calibration:
     why: str | None = None
 
     @staticmethod
-    def make_grid(base: int, lo: float, hi: float) -> list[int]:
+    def make_grid(base: int, lo: float, hi: float, wide: bool = False) -> list[int]:
+        """The duties around the user's: CAL_BELOW below to CAL_ABOVE above in CAL_STEP; wide (test mode): twice the
+        step to well above (CAL_WIDE_ABOVE), for the high-flow end of the curve and the drop over the unit."""
+        if wide:
+            return [d for d in range(int(base - CAL_BELOW), int(base + CAL_WIDE_ABOVE) + 1, int(2 * CAL_STEP)) if lo <= d <= hi]
         start = base - CAL_BELOW
         return [d for d in range(int(start), int(base + CAL_ABOVE) + 1, int(CAL_STEP)) if lo <= d <= hi]
 
@@ -185,8 +191,8 @@ class Calibration:
         return n * (CAL_SETTLE_S + CAL_MEASURE_S)
 
     @classmethod
-    def start(cls, now: float, base: int, lo: float, hi: float) -> "Calibration":
-        return cls(base=int(base), grid=cls.make_grid(int(base), lo, hi), started=now, since=now)
+    def start(cls, now: float, base: int, lo: float, hi: float, wide: bool = False) -> "Calibration":
+        return cls(base=int(base), grid=cls.make_grid(int(base), lo, hi, wide), started=now, since=now)
 
     def duty_now(self) -> int:
         return self.base if self.done else self.grid[self.k]
