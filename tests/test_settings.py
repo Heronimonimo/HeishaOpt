@@ -1052,6 +1052,14 @@ _sw.insert(next(i for i, (k, _) in enumerate(_sw) if k == "hybrid"),
            ("control_heater", ("Steer the backup heater (mode on): free only when the heat pump cannot keep up, within the "
                                "power limit", False, "mdi:heating-coil")))
 SNAPSHOT["const.SWITCHES"] = dict(_sw)
+# 0.28: the refrigerant model (experimental, shadow), off by default
+_sw = list(SNAPSHOT["const.SWITCHES"].items())
+_sw.insert(next(i for i, (k, _) in enumerate(_sw) if k == "test_mode"),
+           ("refrigerant_shadow", ("Refrigerant model (experimental, shadow): fit and compare a physical model of the heat "
+                                   "pump; steers nothing", False, "mdi:molecule")))
+SNAPSHOT["const.SWITCHES"] = dict(_sw)
+SNAPSHOT["const.EXPERT"] = sorted(SNAPSHOT["const.EXPERT"] + ["refrigerant_shadow"])
+SNAPSHOT["const.NO_REPLAN"] = sorted(SNAPSHOT["const.NO_REPLAN"] + ["refrigerant_shadow"])
 
 
 diffs = [d for k in SNAPSHOT for d in same(SNAPSHOT[k], now[k], k)]

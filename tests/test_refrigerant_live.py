@@ -25,6 +25,11 @@ async def _run():
     c._started = _t.time() - 3600
     assert c.refrig_info()["status"] == "not fitted yet" and c.refrig_now(_t.time(), True) is None
     c.refrig_params = RF.defaults()
+    assert c.settings.get("refrigerant_shadow") is False                      # off by default (experimental)
+    assert c.refrig_now(_t.time(), True) is None
+    await c.async_fit_refrigerant()
+    assert c.refrig_note.startswith("off"), c.refrig_note
+    c.settings["refrigerant_shadow"] = True
     c.refrig_env = {"f": [19, 50], "out": [-3, 12], "inlet": [26, 36], "lpm": [11, 20]}
     hass.states.set(T.src["compressor_freq"], 30); hass.states.set(T.src["inlet"], 31.0)
     hass.states.set(T.src["pump_flow"], 17.0); hass.states.set(T.src["outdoor"], 5.0)

@@ -67,6 +67,9 @@ class RefrigerantMixin:
 
     async def async_fit_refrigerant(self, force: bool = False) -> None:
         """Fit the refrigerant model on all valid history (weekly, or when forced), in the executor."""
+        if not self.settings.get("refrigerant_shadow"):
+            self.refrig_note = "off (experimental: switch *Refrigerant model* on to fit and compare it)"
+            return
         changed = getattr(self, "_refrig_version", MODEL_VERSION) != MODEL_VERSION
         if changed:
             force = True                               # the fit's setup changed: refit now
@@ -119,7 +122,7 @@ class RefrigerantMixin:
     def refrig_now(self, now: float, running: bool) -> dict | None:
         """The model at this moment's operating point vs the measurement (running only)."""
         p, src, hass = self.refrig_params, self.sources, self.hass
-        if not p or not running:
+        if not p or not running or not self.settings.get("refrigerant_shadow"):
             return None
         hz, t_ret, lpm = _float(hass, src.get(SRC_FREQ)), _float(hass, src.get(SRC_INLET)), self.flow_lpm(now)
         out = _float(hass, src.get(SRC_OUTDOOR))

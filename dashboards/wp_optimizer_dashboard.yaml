@@ -1443,7 +1443,7 @@ views:
                           legend_value: false
                         stroke_dash: 4
                       - entity: sensor.wpo_power_limit_hz
-                        name: Max heat under Power limit now
+                        name: Live cap (the lower limit in force)
                         unit: kW
                         curve: stepline
                         color: "#d03b3b"
@@ -1462,7 +1462,7 @@ views:
                         stroke_width: 2
                         stroke_dash: 6
                         data_generator: |
-                          return (entity.attributes.plan || []).filter(p => p.q_limit != null).map(p => [new Date(p.start).getTime(), p.q_limit]);
+                          return (entity.attributes.plan || []).map(p => [new Date(p.start).getTime(), p.q_limit != null ? p.q_limit : null]);
                         show:
                           in_header: false
                           legend_value: false
@@ -1691,7 +1691,7 @@ views:
                         stroke_width: 2
                         stroke_dash: 6
                         data_generator: |
-                          return (entity.attributes.plan || []).filter(p => p.p_el_limit != null).map(p => [new Date(p.start).getTime(), p.p_el_limit]);
+                          return (entity.attributes.plan || []).map(p => [new Date(p.start).getTime(), p.p_el_limit != null ? p.p_el_limit : null]);
                         show:
                           in_header: false
                           legend_value: false
@@ -1937,7 +1937,7 @@ views:
                           in_header: false
                           legend_value: false
                       - entity: sensor.wpo_power_limit_hz
-                        name: Max frequency under Power limit now
+                        name: Live cap (the lower limit in force)
                         unit: Hz
                         curve: stepline
                         color: "#d03b3b"
@@ -1967,7 +1967,7 @@ views:
                         stroke_width: 2
                         stroke_dash: 6
                         data_generator: |
-                          return (entity.attributes.plan || []).filter(p => p.hz_limit != null).map(p => [new Date(p.start).getTime(), p.hz_limit]);
+                          return (entity.attributes.plan || []).map(p => [new Date(p.start).getTime(), p.hz_limit != null ? p.hz_limit : null]);
                         show:
                           in_header: false
                           legend_value: false
@@ -2334,19 +2334,23 @@ views:
                       columns: 6
                     icon: mdi:speedometer
                   - type: markdown
-                    title: Refrigerant model (shadow)
+                    title: Flow sensor and refrigerant model
                     content: |-
                       {% set a = states.sensor.wpo_refrigerant_model.attributes %}
                       {% set fs = a.flow_sensor or {} %}
-                      *{{ a.status }}*{% if a.fitted_at %} · fitted {{ relative_time(as_datetime(a.fitted_at)) }} ago{% endif %}
+                      **Flow sensor:** zero offset {{ fs.zero_offset_lpm }} l/min{% if fs.check_sensor %} ⚠️ *reads flow with the pump off: check the sensor's plug and the filter*{% endif %}{% if fs.stale %} · no pump stop measured for a week{% endif %} (corrected in every model and the pump steering).
+
+                      {% if is_state('switch.wpo_refrigerant_shadow', 'on') %}
+                      **Refrigerant model (experimental, shadow):**                       *{{ a.status }}*{% if a.fitted_at %} · fitted {{ relative_time(as_datetime(a.fitted_at)) }} ago{% endif %}
                       {% if a.now %}
                       **Now:** the model expects **{{ (a.now.power_kw * 1000) | round(0) | int }} W** for **{{ a.now.heat_kw }} kW** of heat (COP {{ a.now.cop }}), measured {{ (states('sensor.wpo_cop_now') | float(0)) | round(2) }} COP · condensing {{ a.now.t_cond }} °C, coil {{ a.now.t_evap }} °C, discharge {{ a.now.t_discharge }} °C · {{ 'inside' if a.now.inside_envelope else '**outside**' }} the range it was fitted on
                       {% else %}
                       **Now:** compressor off or not steady.
                       {% endif %}
                       {% if a.last_hour %}**Last hour** ({{ a.last_hour.samples }} readings): electricity model {{ (a.last_hour.power_model_kw * 1000) | round(0) | int }} W vs measured {{ (a.last_hour.power_measured_kw * 1000) | round(0) | int }} W{% if a.last_hour.heat_model_kw is defined %} · heat model {{ a.last_hour.heat_model_kw }} vs measured {{ a.last_hour.heat_measured_kw }} kW{% endif %}{% endif %}
-
-                      **Flow sensor:** zero offset {{ fs.zero_offset_lpm }} l/min{% if fs.check_sensor %} ⚠️ *reads flow with the pump off: check the sensor's plug and the filter*{% endif %}{% if fs.stale %} · no pump stop measured for a week{% endif %} (corrected in every model and the pump steering).
+                      {% else %}
+                      *Refrigerant model: off (experimental; Settings → Entities → "Refrigerant model" to switch it on).*
+                      {% endif %}
                     grid_options:
                       columns: full
                   - type: markdown
@@ -2716,12 +2720,26 @@ views:
                         name: Switch the alternative outdoor sensor
                       - entity: switch.wpo_lowload
                         name: Allow lowest-output running
+                      - entity: switch.wpo_control_heater
+                        name: Backup heater (free only when needed)
+                    grid_options:
+                      columns: full
+                  - type: entities
+                    title: Power limits
+                    entities:
                       - entity: number.wpo_power_limit
                         name: Power limit now (W, 0 = none)
                       - entity: number.wpo_power_limit_plan
                         name: Power limit for the whole plan (W, 0 = none)
-                      - entity: switch.wpo_control_heater
-                        name: Backup heater (free only when needed)
+                    grid_options:
+                      columns: full
+                  - type: markdown
+                    content: >-
+                      ℹ️ **How the limits work.** Live, the lower of the two is in force.
+                      **Not limited:** the compressor's start (its first minutes, the heat pump's own ramp), defrosts and hot water.
+                      ***Power limit for the plan*** takes effect with the **next plan** (within about 15 minutes; a plan being computed finishes first) — the current plan was made at
+                      {{ as_local(as_datetime(state_attr('sensor.wpo_plan_heat', 'generated_at'))).strftime('%H:%M') if state_attr('sensor.wpo_plan_heat', 'generated_at') else '–' }}.
+                      ***Power limit now*** is applied at once, but the heat pump changes its frequency in steps about once a minute, so it takes **a few minutes** to settle under a new limit.
                     grid_options:
                       columns: full
               - type: custom:expander-card
