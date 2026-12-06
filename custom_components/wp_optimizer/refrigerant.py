@@ -155,7 +155,8 @@ PARAMS: dict[str, tuple[float, float, float, object]] = {
     "offd":   (3.0, 0.0, 6.0, 1.0),              # K: discharge sensor (on the pipe)
     "ipa":    (12.0, 0.0, 30.0, 2.0),            # K: IPM heat sink over the air without inverter losses
     "ipr":    (0.03, 0.0, 0.5, "log"),           # K/W: IPM heat sink per W of inverter loss
-}
+    "kwl":    (0.0, 0.0, 0.0, 0.002),            # kW/K: the outdoor unit's water side losing heat to the outdoor air
+}                                                 # (a monobloc: exchanger, pipes, heater vessel outdoors); pinned 0 for now
 NAMES = list(PARAMS)
 PRIORS = {"sub": (0.3, 0.15)}                     # soft: counterflow plate exchanger, the liquid leaves near the return
 FAN = (336.88, 7.2, -5.05)                         # fan rpm = a + b·Hz + c·T_air when not measured (±16 rpm)
@@ -249,7 +250,8 @@ def heating(p: dict, hz: float, t_ret: float, lpm: float, t_air: float, rh: floa
         s_ds = q_ds / (_lmtd(tdis - w3, tc - w2) * _ua_water(p, lpm, m, p["fg"])) if q_ds > 1e-6 else 0.0
         need = s_sc + s_cd + s_ds                  # share of the plate area the three duties need: 1 at the solution
         step = (need - 1.0) * max(0.3, tc - 0.5 * (w1 + w2)) / max(0.2, s_cd + s_ds)
-        out = Point(power, qc, t_ret + qc / mc, tc, te, tl, tdis, pc, pe, m, p_inv)
+        q_w = max(0.0, qc - p.get("kwl", 0.0) * max(0.0, t_ret + 0.5 * qc / mc - t_air))   # less the water side's loss outdoors
+        out = Point(power, q_w, t_ret + q_w / mc, tc, te, tl, tdis, pc, pe, m, p_inv)
         tc = tc + max(-3.0, min(3.0, 0.7 * step))
         te = 0.5 * te + 0.5 * _coil_te(t_air, rh, qe, p["uae"], p["flat"])
     return out

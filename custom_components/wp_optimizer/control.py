@@ -63,6 +63,9 @@ class Now:
     heater_outdoor: float | None = None
 
 
+HP_SWITCH_SETTLE_S = 300.0   # s after our on/off command: changed values are the heat pump's own (5 Dec 00:20: a false 'changed by someone else')
+
+
 @dataclass
 class Controller:
     log: deque = field(default_factory=lambda: deque(maxlen=30))
@@ -82,6 +85,9 @@ class Controller:
         ts, v = sent
         if value == v or now - ts <= cs.echo_s or item in self.paused:
             return False
+        hp = self.sent.get("hp")
+        if item != "hp" and hp is not None and now - hp[0] <= HP_SWITCH_SETTLE_S:
+            return False                               # the heat pump switching on/off changes its own values: not someone else
         self.paused[item] = now + cs.override_pause_s
         self._note(now, item, f"changed by someone else to {value}: paused for {cs.override_pause_s / 3600:g} h", value, dry)
         return True

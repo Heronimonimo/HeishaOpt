@@ -58,9 +58,15 @@ def flow_calibration(rows: list[dict]) -> dict:
     return {g: min(KF_RANGE[1], max(KF_RANGE[0], med[last] / med[g])) if g in med else 1.0 for g in grps}
 
 
+UNPIN: dict = {}            # name → (low, high): parameters freed for a fit (tests of new physics)
+
+
 def _spec(rows: list[dict] | None = None) -> dict:
     """The model's parameters plus one flow-sensor factor per period in the rows, pinned at its calibration."""
     spec = dict(RF.PARAMS)
+    for k, (lo, hi) in UNPIN.items():
+        x0, _, _, sc = spec[k]
+        spec[k] = (min(max(x0, lo), hi) if x0 > 0 else (lo + hi) / 4, lo, hi, sc)
     for g, k in (flow_calibration(rows) if rows else {}).items():
         spec["kf:" + g] = (k, k, k, "log")
     return spec

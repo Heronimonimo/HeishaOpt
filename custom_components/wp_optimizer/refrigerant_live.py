@@ -25,7 +25,10 @@ MIN_ROWS = 200               # steady hours needed for a fit
 SAMPLE_ROWS = 480            # rows the fit uses, spread over outdoor-temperature bands
 TRACK_S = 3600               # the live comparison's window
 NEEDED = (SRC_FREQ, SRC_ELEC, SRC_HEAT, SRC_OUTLET, SRC_INLET, SRC_PUMP, SRC_HP_PRESSURE)
-TABLE_WEIGHT = 0.2           # the service manual's warm full-load points as a light anchor (tested best so far)
+TABLE_WEIGHT = 1.0           # the service manual's warm full-load points ...
+TABLE_BAND = 0.10            # ... as a boundary condition: free within ±10 %, steep outside (best of the sweep: mean 8.4 %,
+                             # worst 9.6 % over five held-out weeks; the table route 8.8 / 10.3 %; heat 5.8 vs 7.4 %)
+MODEL_VERSION = 2            # a change in the fit's setup: refit at the next start
 
 
 class RefrigerantMixin:
@@ -38,14 +41,16 @@ class RefrigerantMixin:
     def _refrig_init(self) -> None:
         self._refrig_track: list[tuple[float, float, float, float | None, float | None]] = []
         self._refrig_busy = False
+        self._refrig_version = MODEL_VERSION
 
     def refrig_stored(self) -> dict:
         return {"params": self.refrig_params, "at": self.refrig_fit_at, "env": self.refrig_env, "score": self.refrig_score,
-                "note": self.refrig_note}
+                "note": self.refrig_note, "version": MODEL_VERSION if self.refrig_fit_at else self._refrig_version}
 
     def refrig_load(self, data: dict | None) -> None:
         if not isinstance(data, dict):
             return
+        self._refrig_version = data.get("version", 1)
         p = data.get("params")
         if isinstance(p, dict) and all(k in p for k in RF.PARAMS):
             self.refrig_params = p
@@ -60,6 +65,8 @@ class RefrigerantMixin:
 
     async def async_fit_refrigerant(self, force: bool = False) -> None:
         """Fit the refrigerant model on all valid history (weekly, or when forced), in the executor."""
+        if getattr(self, "_refrig_version", MODEL_VERSION) != MODEL_VERSION:
+            force = True                               # the fit's setup changed: refit now
         if self._refrig_busy or (not force and self.refrig_fit_at and _time.time() - self.refrig_fit_at < REFIT_S):
             return
         missing = [k for k in NEEDED if not self.sources.get(k)]
@@ -82,15 +89,17 @@ class RefrigerantMixin:
             key = getattr(self, "table_key", None)
             table = RFIT.table_points((key,)) if key else []
             p, cost = await self.hass.async_add_executor_job(
-                lambda: RFIT.fit(sample, self.refrig_params, 30, table=table, table_weight=TABLE_WEIGHT if table else 0.0))
+                lambda: RFIT.fit(sample, self.refrig_params, 30, table=table, table_weight=TABLE_WEIGHT if table else 0.0,
+                                 table_band=TABLE_BAND))
             score = await self.hass.async_add_executor_job(RFIT.score, p, sample)
             self.refrig_params = {k: v for k, v in p.items() if k in RF.PARAMS}
             self.refrig_env = {k: [round(a, 1), round(b, 1)] for k, (a, b) in RF.envelope(steady).items()}
             self.refrig_score = {k: round(v, 4) if isinstance(v, float) else v for k, v in score.items()}
             self.refrig_fit_at = _time.time()
+            self._refrig_version = MODEL_VERSION
             years = sorted({datetime.fromtimestamp(r["ts"], timezone.utc).year for r in steady})
             self.refrig_note = (f"fitted on {len(sample)} of {len(steady)} steady heating hours ({years[0]}-{years[-1]})"
-                                f"{f', service table {key} ({len(table)} points) as a light anchor' if table else ''}, "
+                                f"{f', service table {key} ({len(table)} points) as a ±{TABLE_BAND:.0%} band' if table else ''}, "
                                 f"flow corrected in {n_corr}; power error {score['power_rms'] * 1000:.0f} W rms, "
                                 f"heat {score['heat_rms']:.2f} kW rms; {_time.time() - t0:.0f} s")
             self._store.async_delay_save(self._stored, 5)
