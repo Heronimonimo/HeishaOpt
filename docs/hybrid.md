@@ -220,6 +220,30 @@ has history from the day you create it: the fits get better as it builds up.
   so the models stay those of the heat pump and the house.
 - **Hot water by the boiler is out of scope.**
 
+## Monitoring the boiler's output (estimated)
+
+HeishaOpt does not measure the boiler's heat, and it does not need to. To see what the boiler delivers next to the
+plan, the ESPHome example (suggested by vajpeters in [issue #1](https://github.com/Heronimonimo/HeishaOpt/issues/1))
+has two template sensors, **Boiler space heating power (estimated)** and **Boiler hot water power (estimated)**, in kW:
+
+- **From the modulation level during a confirmed burn** (`flame_on`): P = P<sub>min</sub> + (P<sub>max</sub> −
+  P<sub>min</sub>) × modulation / 100. A reported 0 % with the flame on is minimum fire, not zero.
+- **Per circuit, with its own limits:** `ch_kw_min` / `ch_kw_max` and `dhw_kw_min` / `dhw_kw_max` (substitutions, kW
+  of heat). Take them from the boiler's ratings and any power limit set in its installer menu. Boilers that support
+  OpenTherm data id 15 report their maximum capacity and minimum modulation (ESPHome `max_capacity`,
+  `min_mod_level`): a useful check.
+- **Attributed with `ch_active` and `dhw_active`.** On a combi boiler with hot-water priority a burn during a
+  hot-water run counts as hot water. A circuit that is confirmed inactive (or the flame off) reads 0; the value is
+  *unknown* when the needed telemetry is missing or more than a minute old.
+- **kWh:** add a *Riemann sum integral* helper (method *left*) in Home Assistant on each sensor.
+
+These are **estimates**: label them so when you show them next to the plan or next to a heat meter. A water-side
+measurement needs the circuit's own flow and its temperature difference, P ≈ 0.0697 × flow (l/min) × ΔT (K) for
+water. OpenTherm gives the boiler's supply and return (`t_boiler`, data id 25; `t_ret`, id 28) but no central-heating
+flow; `dhw_flow_rate` (id 19) is tap-water flow on boilers that expose it, to pair with the hot-water outlet and the
+cold inlet temperature. HeishaOpt does not use these sensors (yet): *Boiler active* still leaves the boiler's hours
+out of the fits.
+
 ## How to test
 
 1. **Install the test version.** In HACS, open *HeishaOpt*, choose *Redownload*, switch on *Show beta

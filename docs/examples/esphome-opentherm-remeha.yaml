@@ -9,6 +9,13 @@ substitutions:
   ch_max_c: !secret ch_max_c
   room_max_age_ms: '7200000'
   wpo_override_ms: '120000'
+  # Estimated boiler output (monitoring only): thermal output in kW at minimum and maximum modulation, per circuit,
+  # from the boiler's ratings and any power limit set in its installer menu (decimal strings, used in C++ lambdas)
+  ch_kw_min: !secret ch_kw_min
+  ch_kw_max: !secret ch_kw_max
+  dhw_kw_min: !secret dhw_kw_min
+  dhw_kw_max: !secret dhw_kw_max
+  mod_max_age_ms: '60000'
 
 esphome:
   name: $hostname
@@ -106,6 +113,11 @@ globals:
     initial_value: '0'
 
   - id: last_room_at
+    type: uint32_t
+    restore_value: false
+    initial_value: '0'
+
+  - id: last_mod_at
     type: uint32_t
     restore_value: false
     initial_value: '0'
@@ -242,7 +254,12 @@ sensor:
   - platform: opentherm
 
     rel_mod_level:
+      id: boiler_rel_mod
       name: "Boiler Relative modulation level"
+      on_raw_value:
+        then:
+          - lambda: |-
+              if (std::isfinite(x)) id(last_mod_at) = millis();
 
     t_boiler:
       name: "Boiler water temperature"
@@ -373,6 +390,56 @@ sensor:
 
       return id(boiler_dhw_active).state ? 1.0f : 0.0f;
 
+  # Estimated thermal output per circuit, from the modulation level during a confirmed burn:
+  #   P = P_min + (P_max - P_min) * rel_mod_level / 100   (0 % with the flame on is minimum fire)
+  # An ESTIMATE, not a heat-meter reading. 0 for a circuit that is confirmed inactive or with the flame off; unknown
+  # when the needed telemetry is missing or older than mod_max_age_ms. A hot-water run (DHW priority on a combi boiler)
+  # counts as hot water. For kWh, add a Riemann sum integral helper in Home Assistant (method left) on each.
+  - platform: template
+    name: "Boiler space heating power (estimated)"
+    id: boiler_ch_power_est
+    device_class: power
+    state_class: measurement
+    unit_of_measurement: "kW"
+    accuracy_decimals: 2
+    update_interval: 10s
+    lambda: |-
+      if (!id(boiler_flame_on).has_state() || !id(boiler_ch_active).has_state() ||
+          !id(boiler_dhw_active).has_state()) {
+        return NAN;
+      }
+      if (!id(boiler_flame_on).state || !id(boiler_ch_active).state || id(boiler_dhw_active).state) {
+        return 0.0f;
+      }
+      if (!id(boiler_rel_mod).has_state() || !std::isfinite(id(boiler_rel_mod).state) ||
+          millis() - id(last_mod_at) > ${mod_max_age_ms}) {
+        return NAN;
+      }
+      const float m = std::min(100.0f, std::max(0.0f, id(boiler_rel_mod).state)) / 100.0f;
+      return ${ch_kw_min} + (${ch_kw_max} - ${ch_kw_min}) * m;
+
+  - platform: template
+    name: "Boiler hot water power (estimated)"
+    id: boiler_dhw_power_est
+    device_class: power
+    state_class: measurement
+    unit_of_measurement: "kW"
+    accuracy_decimals: 2
+    update_interval: 10s
+    lambda: |-
+      if (!id(boiler_flame_on).has_state() || !id(boiler_dhw_active).has_state()) {
+        return NAN;
+      }
+      if (!id(boiler_flame_on).state || !id(boiler_dhw_active).state) {
+        return 0.0f;
+      }
+      if (!id(boiler_rel_mod).has_state() || !std::isfinite(id(boiler_rel_mod).state) ||
+          millis() - id(last_mod_at) > ${mod_max_age_ms}) {
+        return NAN;
+      }
+      const float m = std::min(100.0f, std::max(0.0f, id(boiler_rel_mod).state)) / 100.0f;
+      return ${dhw_kw_min} + (${dhw_kw_max} - ${dhw_kw_min}) * m;
+
 binary_sensor:
   - platform: opentherm
 
@@ -385,6 +452,7 @@ binary_sensor:
       name: "Boiler Domestic Hot Water active"
 
     flame_on:
+      id: boiler_flame_on
       name: "Boiler Flame on"
 
     fault_indication:
