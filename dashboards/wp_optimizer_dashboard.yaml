@@ -1517,10 +1517,13 @@ views:
                         {% set c = state_attr('sensor.wpo_plan_cost', 'gas_m3') %}{% set kind = states('select.wpo_hybrid_source') %}
                         {% set names = {'gas_boiler': 'Gas boiler', 'electric_element': 'Electric element', 'pellet_stove': 'Pellet stove', 'airco': 'Airco'} %}
                         {% set unit = {'gas_boiler': 'm³', 'pellet_stove': 'kg'} %}
-                        **{{ names.get(kind, 'Second source') }} {{ 'recommendation (shadow mode)' if is_state('select.wpo_mode', 'shadow') else 'now' }}:**
-                        {{ states('sensor.wpo_boiler') }}{% if is_state('sensor.wpo_boiler', 'on') %}{% if state_attr('sensor.wpo_boiler', 'water_temperature') is not none %},
-                        water {{ states('sensor.wpo_boiler_water_temperature') }} °C{% endif %},
-                        {{ states('sensor.wpo_boiler_heat') }} kW{% endif %}{% if is_state('switch.wpo_hybrid_available', 'off') %} (not available now){% endif %}
+                        {% set b = states('sensor.wpo_boiler') %}{% set nc = state_attr('sensor.wpo_boiler', 'next_change') %}
+                        {% set src = names.get(kind, 'Second source') %}{% set wt = state_attr('sensor.wpo_boiler', 'water_temperature') %}
+                        {% set kw = state_attr('sensor.wpo_boiler', 'heat_kw') %}
+                        **{{ src }} {{ 'recommendation (shadow mode)' if is_state('select.wpo_mode', 'shadow') else 'now' }}:**
+                        {% if b == 'on' %}{{ src | lower }} heat is planned for this interval{% if wt is not none %}, water {{ wt }} °C{% endif %}{% if kw is not none %}, {{ kw }} kW{% endif %}{% if nc %}, until {{ as_timestamp(nc) | timestamp_custom('%H:%M') }}{% endif %}.
+                        {%- elif b == 'off' %}no {{ src | lower }} heat is planned for this interval{% if is_state('switch.wpo_hybrid_available', 'off') %} (the source is marked not available now){% endif %}{% if nc %}; next planned at {{ as_timestamp(nc) | timestamp_custom('%H:%M') }}{% else %}; none in the rest of the plan{% endif %}.
+                        {%- else %}no current recommendation: {{ state_attr('sensor.wpo_boiler', 'reason') or 'no valid plan yet (check the plan and fit status)' }}.{% endif %}
 
                         **Planned per day:** heat pump €{{ state_attr('sensor.wpo_plan_cost', 'electricity_cost') }}
                         + {{ names.get(kind, 'second source') | lower }} €{{ state_attr('sensor.wpo_plan_cost', 'gas_cost') }}{% if kind in unit %}
