@@ -38,8 +38,21 @@ FLOW_REF_DEFAULT = 35.0      # °C: the flow the learned capacity holds for when
 
 
 class FittingMixin:
-    async def async_fit(self, apply: bool | None) -> None:
-        """apply: True/False, or None = follow the 'Apply fit automatically' switch."""
+    async def async_fit(self, apply: bool | None) -> bool:
+        """apply: True/False, or None = follow the 'Apply fit automatically' switch. False when a fit already runs
+        (this request is dropped)."""
+        if self.activity.running("fit"):
+            return False
+        self.activity.start("fit")
+        self._notify()
+        try:
+            await self._async_fit(apply)
+        finally:
+            self.activity.end("fit", self.fit.message if self.fit else "no result")
+            self._notify()
+        return True
+
+    async def _async_fit(self, apply: bool | None) -> None:
         self._fit_tried = _time.time()
         try:
             src = dict(self.sources)

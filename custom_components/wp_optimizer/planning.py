@@ -47,15 +47,21 @@ class PlanningMixin:
             if getattr(self, "_replan_waiting", False):
                 return
             self._replan_waiting = True
+            self.activity.queue("plan")
+            self._notify()
         async with self._lock:
             self._replan_waiting = False
             self._last_plan = _time.time()
+            self.activity.start("plan")
+            self._notify()
             try:
                 await self._replan()
                 self._plan_secs = _time.time() - self._last_plan
             except Exception as err:  # noqa: BLE001 - report every failure on the sensor
                 _LOGGER.exception("Replan failed")
                 self.plan_message = f"error: {err}"
+            finally:
+                self.activity.end("plan", getattr(self, "plan_message", None))
             self.update_target()
         if self._fit_due:                              # new prices: fit (and apply, if switched on), then replan
             self._fit_due = False

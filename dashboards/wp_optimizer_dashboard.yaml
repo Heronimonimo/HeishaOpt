@@ -2852,6 +2852,8 @@ views:
                         name: Sources in use
                       - entity: button.wpo_replan_now
                         name: Plan again now
+                      - entity: sensor.wpo_activity
+                        name: Busy with
                     grid_options:
                       columns: full
           - type: custom:expander-card
@@ -3327,6 +3329,8 @@ views:
                   - type: entities
                     title: Learning
                     entities:
+                      - entity: sensor.wpo_activity
+                        name: Busy with
                       - entity: button.wpo_fit_now
                         name: Learn now
                       - entity: button.wpo_apply_fit
@@ -3337,8 +3341,19 @@ views:
                         name: Learn from the last
                       - entity: number.wpo_bias_gain
                         name: Live correction strength (0 = off)
+                      - entity: button.wpo_calibrate_pump
+                        name: Calibrate the pump (at the next off block, mode on)
                     grid_options:
                       columns: full
+                  - type: markdown
+                    text_only: true
+                    content: >-
+                      {% set a = state_attr('sensor.wpo_activity', 'fit') or {} %}{% set p = state_attr('sensor.wpo_activity', 'plan') or {} %}{% set c = state_attr('sensor.wpo_activity', 'pump_calibration') or {} %}
+                      {% if a.state == 'running' %}**Learning…** since {{ as_timestamp(a.started) | timestamp_custom('%H:%M') }}; a second press is refused until it is done.
+                      {%- elif a.finished %}Last learned {{ as_timestamp(a.finished) | timestamp_custom('%d-%m %H:%M') }} in {{ (a.duration_s or 0) | round(0) | int }} s: {{ (a.result or '')[:120] }}{% endif %}
+                      {% if c.state == 'running' %}<br>**Pump calibration running:** {{ c.message }}
+                      {%- elif c.state == 'requested' %}<br>**Pump calibration requested:** {{ c.message }}
+                      {%- elif c.message %}<br>Pump calibration: {{ c.message }}{% endif %}
               - type: custom:expander-card
                 title: "Model checks"
                 expanded: false

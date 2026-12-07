@@ -20,6 +20,7 @@ from homeassistant.helpers.event import (async_call_later, async_track_state_cha
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
+from .activity import Activity
 from .capacity import AltDecider, AltState
 from .checkctl import CheckClock
 from .config import CFG
@@ -86,6 +87,7 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self._listeners: list[Callable[[], None]] = []
         self._entities: dict = {}
         self._lock = asyncio.Lock()
+        self.activity = Activity()                       # what it is busy with (fit, plan): sensor.wpo_activity
         self._unsubs: list[Callable[[], None]] = []
         self._replan_timer: Callable[[], None] | None = None
         self._last_plan = 0.0

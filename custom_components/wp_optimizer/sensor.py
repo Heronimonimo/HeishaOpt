@@ -104,6 +104,27 @@ def _per_day(p) -> float:
     return 24.0 / h if h > 0 else 0.0
 
 
+def _activity_state(c) -> str:
+    """What it is busy with now (issue #6): a fit, a plan, a pump calibration, or idle."""
+    a = c.activity
+    if a.running("fit"):
+        return "fitting"
+    if a.running("plan"):
+        return "planning"
+    if c.pump_cal is not None:
+        return "calibrating the pump"
+    if c.pump_cal_asked:
+        return "pump calibration requested"
+    return "idle"
+
+
+def _activity_attrs(c) -> dict:
+    a = c.activity
+    return {"fit": a.info("fit"), "plan": a.info("plan"),
+            "pump_calibration": {"state": "running" if c.pump_cal is not None else "requested" if c.pump_cal_asked
+                                 else "idle", "message": c.pump_cal_msg}}
+
+
 def _boiler_state(c):
     b = c.boiler_now()
     return None if b is None else ("on" if b["on"] else "off")
@@ -355,6 +376,7 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
                   _alt_attrs, state_class=None),
         WpoSensor(c, "capacity_table", "Capacity table", lambda c: c.table_key or "none", None, "mdi:table",
                   _table_attrs, state_class=None),
+        WpoSensor(c, "activity", "Activity", _activity_state, None, "mdi:progress-clock", _activity_attrs, state_class=None),
         WpoBigSensor(c, "fit_status", "Fit status",
                   lambda c: "not run" if not c.fit else ("ok" if c.fit.ok else "failed"), None,
                   "mdi:check-decagram", _fit_attrs, state_class=None),
