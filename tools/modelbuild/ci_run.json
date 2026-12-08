@@ -1,24 +1,16 @@
 {
-  "note": "Defrost hours kept in the hourly plan test (net heat): level + kWh per start + kWh per defrost, fitted on the first 14 days, scored on the rest; defrost rate by outdoor temperature. Model: series_W.json (no fit).",
+  "note": "Max compressor frequency per outdoor temperature from the Hz-anchored Y model: manual tables (05/07/09; 05 steps as check) and the OEM upper envelope by the units' own outdoor reading.",
   "series": "J",
   "rows": 600,
   "outer": 3,
   "jobs": [
     {
+      "name": "M-maxhz",
       "units": "607,159,548,731",
       "interval": 60,
       "python": "3.12",
       "module": "ml",
-      "name": "D-defrost-nov26",
-      "flags": "--plan-only tools/modelbuild/series_W.json --plan-from 2026-11-01 --plan-days 38"
-    },
-    {
-      "units": "607,159,548,731",
-      "interval": 60,
-      "python": "3.12",
-      "module": "ml",
-      "name": "D-defrost-win25",
-      "flags": "--plan-only tools/modelbuild/series_W.json --plan-from 2025-12-01 --plan-days 90"
+      "flags": "--maxhz tools/modelbuild/series_Y.json"
     }
   ]
 }
