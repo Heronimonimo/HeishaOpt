@@ -1,5 +1,5 @@
 {
-  "note": "Unit 607 (1 min, PyPy 3.11, 4 cores, 10000 rows): flow calibration on/off, level per half-year, efficiency/leak ridge anchor, condenser-side tilt candidates (sub, sbh, kwl, nw); unit 159: data-requirement check.",
+  "note": "Unit 607 (MID meter: no flow calibration), converged cycle (Newton): a constant running power (prun) and the tilt terms on top.",
   "series": "J",
   "rows": 600,
   "outer": 3,
@@ -9,155 +9,99 @@
       "interval": 60,
       "python": "pypy3.11",
       "rows": 10000,
-      "name": "v0-ref",
-      "flags": "--par 4"
+      "flags": "--par 4 --newton --no-flowcal",
+      "name": "A0-base",
+      "extra": ""
     },
     {
       "units": "607",
       "interval": 60,
       "python": "pypy3.11",
       "rows": 10000,
-      "name": "v1-noflowcal",
-      "flags": "--par 4 --no-flowcal"
+      "flags": "--par 4 --newton --no-flowcal",
+      "name": "A1-prun",
+      "extra": "prun=-0.1:0.2"
     },
     {
       "units": "607",
       "interval": 60,
       "python": "pypy3.11",
       "rows": 10000,
-      "name": "v2-periodgain",
-      "flags": "--par 4 --period-gain"
+      "flags": "--par 4 --newton --no-flowcal",
+      "name": "A2-prun-klpin",
+      "extra": "prun=-0.1:0.2,kl=0.086:0.086"
     },
     {
       "units": "607",
       "interval": 60,
       "python": "pypy3.11",
       "rows": 10000,
-      "name": "v3-pg-klpin",
-      "flags": "--par 4 --period-gain",
-      "extra": "kl=0.086:0.086"
+      "flags": "--par 4 --newton --no-flowcal",
+      "name": "A3-prun-kwl",
+      "extra": "prun=-0.1:0.2,kwl=0:0.05"
     },
     {
       "units": "607",
       "interval": 60,
       "python": "pypy3.11",
       "rows": 10000,
-      "name": "v4-pg-etapin",
-      "flags": "--par 4 --period-gain",
-      "extra": "eta=0.893:0.893"
+      "flags": "--par 4 --newton --no-flowcal",
+      "name": "A4-prun-sbh",
+      "extra": "prun=-0.1:0.2,sbh=-0.5:0.5"
     },
     {
       "units": "607",
       "interval": 60,
       "python": "pypy3.11",
       "rows": 10000,
-      "name": "t-sub",
-      "flags": "--par 4 --period-gain",
-      "extra": "kl=0.086:0.086,sub=0:1"
+      "flags": "--par 4 --newton --no-flowcal",
+      "name": "A5-prun-dps",
+      "extra": "prun=-0.1:0.2,dps=0:10"
     },
     {
       "units": "607",
       "interval": 60,
       "python": "pypy3.11",
       "rows": 10000,
-      "name": "t-sbh",
-      "flags": "--par 4 --period-gain",
-      "extra": "kl=0.086:0.086,sbh=-0.5:0.5"
+      "flags": "--par 4 --newton --no-flowcal",
+      "name": "A6-prun-e1wide",
+      "extra": "prun=-0.1:0.2,e1=-0.6:0.6"
     },
     {
       "units": "607",
       "interval": 60,
       "python": "pypy3.11",
       "rows": 10000,
-      "name": "t-kwl",
-      "flags": "--par 4 --period-gain",
-      "extra": "kl=0.086:0.086,kwl=0:0.05"
+      "flags": "--par 4 --newton --no-flowcal",
+      "name": "A7-prun-fan",
+      "extra": "prun=-0.1:0.2,fan700=0:0.25"
     },
     {
       "units": "607",
       "interval": 60,
       "python": "pypy3.11",
       "rows": 10000,
-      "name": "t-nw",
-      "flags": "--par 4 --period-gain",
-      "extra": "kl=0.086:0.086,nw=0.3:1.2"
+      "flags": "--par 4 --newton --no-flowcal",
+      "name": "A8-prun-kinv",
+      "extra": "prun=-0.1:0.2,kinv=0:0.15"
     },
     {
       "units": "607",
       "interval": 60,
       "python": "pypy3.11",
       "rows": 10000,
-      "name": "t-combo",
-      "flags": "--par 4 --period-gain",
-      "extra": "kl=0.086:0.086,sbh=-0.5:0.5,kwl=0:0.05,dps=0:10,klx=0.05:1.5"
+      "flags": "--par 4 --newton --no-flowcal",
+      "name": "A10-prun-all",
+      "extra": "prun=-0.1:0.2,kwl=0:0.05,sbh=-0.5:0.5,dps=0:10,kinv=0:0.15,fan700=0:0.25"
     },
     {
-      "name": "u159-days-7-s1",
-      "units": "159",
-      "interval": 60,
-      "python": "pypy3.11",
-      "rows": 3000,
-      "seed": 1,
-      "days": 7,
-      "flags": "--par 4"
-    },
-    {
-      "name": "u159-days-7-s2",
-      "units": "159",
-      "interval": 60,
-      "python": "pypy3.11",
-      "rows": 3000,
-      "seed": 2,
-      "days": 7,
-      "flags": "--par 4"
-    },
-    {
-      "name": "u159-days-7-s3",
-      "units": "159",
-      "interval": 60,
-      "python": "pypy3.11",
-      "rows": 3000,
-      "seed": 3,
-      "days": 7,
-      "flags": "--par 4"
-    },
-    {
-      "name": "u159-days-14-s1",
-      "units": "159",
-      "interval": 60,
-      "python": "pypy3.11",
-      "rows": 3000,
-      "seed": 1,
-      "days": 14,
-      "flags": "--par 4"
-    },
-    {
-      "name": "u159-days-14-s2",
-      "units": "159",
-      "interval": 60,
-      "python": "pypy3.11",
-      "rows": 3000,
-      "seed": 2,
-      "days": 14,
-      "flags": "--par 4"
-    },
-    {
-      "name": "u159-days-14-s3",
-      "units": "159",
-      "interval": 60,
-      "python": "pypy3.11",
-      "rows": 3000,
-      "seed": 3,
-      "days": 14,
-      "flags": "--par 4"
-    },
-    {
-      "name": "u159-all",
-      "units": "159",
+      "units": "607",
       "interval": 60,
       "python": "pypy3.11",
       "rows": 10000,
-      "flags": "--par 4"
+      "flags": "--par 4 --no-flowcal",
+      "name": "A9-prun-legacy",
+      "extra": "prun=-0.1:0.2"
     }
   ]
 }
