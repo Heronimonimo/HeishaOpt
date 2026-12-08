@@ -1,5 +1,5 @@
 {
-  "note": "Defrost cost and backup heater per unit (model-free, 1-minute; heater = COP-1 step in electricity and heat), and the local level rule (series_live) walked forward over the public J units.",
+  "note": "Defrost cost v2: heater during and after the defrost, cost against the clean-coil COP, ice penalty per interval, full cycle cost (J MID units).",
   "series": "J",
   "rows": 600,
   "outer": 3,
@@ -9,16 +9,8 @@
       "interval": 60,
       "python": "pypy3.11",
       "module": "defrostdiag",
-      "name": "DFR",
+      "name": "DFR2",
       "flags": "--plan-from 2024-11-01 --plan-days 800"
-    },
-    {
-      "units": "607,159,548,731",
-      "interval": 60,
-      "python": "pypy3.11",
-      "module": "levelconv",
-      "name": "LVL",
-      "flags": "--params tools/modelbuild/series_Y.json --loo 607:tools/modelbuild/series_no607.json --plan-from 2025-11-01 --plan-days 400"
     }
   ]
 }
