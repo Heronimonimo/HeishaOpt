@@ -1,5 +1,5 @@
 {
-  "note": "Iteration W: J series over the MID units with one level per unit; a fixed running loss prun free (with es, kinv); load-trend check; start-up cost per compressor start in the hourly model; leave one out.",
+  "note": "Iteration Y: J series with a soft 19.5 Hz floor (lowest steady heat at air >= 7 C = model heat at the J minimum), hzs free at series level; control without the floor; leave one out.",
   "series": "J",
   "rows": 600,
   "outer": 3,
@@ -8,55 +8,37 @@
       "interval": 60,
       "python": "pypy3.11",
       "rows": 8000,
-      "name": "W-es-kinv",
+      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,e1=0.057:0.057,dps=0:10,uac=0.05:10,es=0:0.6,kinv=0:0.15,prun=0:0.15,hzs=0.7:1.2",
+      "name": "Y-floor",
       "units": "607,159,548,731",
-      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,e1=0.057:0.057,es=0:0.6,kinv=0:0.15,dps=0:10,uac=0.05:10",
+      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-11-01 --plan-from 2026-11-01 --hz-floor 0.03 --plan-units 607,159,548,731"
+    },
+    {
+      "interval": 60,
+      "python": "pypy3.11",
+      "rows": 8000,
+      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,e1=0.057:0.057,dps=0:10,uac=0.05:10,es=0:0.6,kinv=0:0.15,prun=0:0.15,hzs=0.7:1.2",
+      "name": "Y-nofloor-hzs",
+      "units": "607,159,548,731",
       "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-11-01 --plan-from 2026-11-01 --plan-units 607,159,548,731"
     },
     {
       "interval": 60,
       "python": "pypy3.11",
       "rows": 8000,
-      "name": "W-prun",
-      "units": "607,159,548,731",
-      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,e1=0.057:0.057,es=0:0.6,kinv=0:0.15,prun=0:0.15,dps=0:10,uac=0.05:10",
-      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-11-01 --plan-from 2026-11-01 --plan-units 607,159,548,731"
-    },
-    {
-      "interval": 60,
-      "python": "pypy3.11",
-      "rows": 8000,
-      "name": "W-prun-loo-607",
+      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,e1=0.057:0.057,dps=0:10,uac=0.05:10,es=0:0.6,kinv=0:0.15,prun=0:0.15,hzs=0.7:1.2",
+      "name": "Y-floor-loo-607",
       "units": "159,548,731",
-      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,e1=0.057:0.057,es=0:0.6,kinv=0:0.15,prun=0:0.15,dps=0:10,uac=0.05:10",
-      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-11-01 --plan-from 2026-11-01 --plan-units 607"
+      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-11-01 --plan-from 2026-11-01 --hz-floor 0.03 --plan-units 607"
     },
     {
       "interval": 60,
       "python": "pypy3.11",
       "rows": 8000,
-      "name": "W-prun-loo-159",
-      "units": "607,548,731",
-      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,e1=0.057:0.057,es=0:0.6,kinv=0:0.15,prun=0:0.15,dps=0:10,uac=0.05:10",
-      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-11-01 --plan-from 2026-11-01 --plan-units 159"
-    },
-    {
-      "interval": 60,
-      "python": "pypy3.11",
-      "rows": 8000,
-      "name": "W-prun-loo-548",
-      "units": "607,159,731",
-      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,e1=0.057:0.057,es=0:0.6,kinv=0:0.15,prun=0:0.15,dps=0:10,uac=0.05:10",
-      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-11-01 --plan-from 2026-11-01 --plan-units 548"
-    },
-    {
-      "interval": 60,
-      "python": "pypy3.11",
-      "rows": 8000,
-      "name": "W-prun-loo-731",
+      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,e1=0.057:0.057,dps=0:10,uac=0.05:10,es=0:0.6,kinv=0:0.15,prun=0:0.15,hzs=0.7:1.2",
+      "name": "Y-floor-loo-731",
       "units": "607,159,548",
-      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,e1=0.057:0.057,es=0:0.6,kinv=0:0.15,prun=0:0.15,dps=0:10,uac=0.05:10",
-      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-11-01 --plan-from 2026-11-01 --plan-units 731"
+      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-11-01 --plan-from 2026-11-01 --hz-floor 0.03 --plan-units 731"
     }
   ]
 }
