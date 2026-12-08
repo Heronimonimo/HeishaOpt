@@ -22,6 +22,7 @@ FREE = {'eta': (0.6, 0.98), 'es': (0.0, 0.6), 'e1': (-0.3, 0.3), 'kl': (0.0, 0.5
         'ksh': (0.0, 0.02), 'k4w': (0.0, 0.02)}
 
 
+OPTS = {'period_gain': False, 'no_flowcal': False}         # set by main before the fits (inherited by forked workers)
 UNIT_OF: dict[float, str] = {}       # row ts (made unique per unit) → 'u<id>': the fit's per-period factor, keyed by unit
 
 
@@ -163,6 +164,11 @@ def fit_set(args):
     if unit_gain:                                            # one heat gain per unit: installation / meter differences
         FIT.period = lambda ts: UNIT_OF.get(ts, 'u?')
         FIT.KF_FREE, FIT.KF_PIN_LAST, FIT.KF_PRIOR_SD, FIT.KF_RANGE = True, False, 0.10, (0.7, 1.3)
+    if OPTS.get('no_flowcal') and not unit_gain:              # no per-period flow calibration: one level for all data
+        FIT.flow_calibration = lambda rows: {}
+    elif OPTS['period_gain']:                                # one heat gain per half-year, the latest pinned at 1
+        FIT.KF_FREE, FIT.KF_PIN_LAST, FIT.KF_PRIOR_SD, FIT.KF_RANGE = True, True, 0.10, (0.7, 1.3)
+    gain_on = unit_gain or OPTS['period_gain']
     p = dict(start)
     for k, v in RF.PARAMS.items():
         if k not in free:
@@ -181,7 +187,7 @@ def fit_set(args):
         t_inf = time.time() - t_o
         if _PAR['n'] > 1:
             _install_par_residuals(FIT, rows)
-        p, cost = FIT.fit(rows, {k: v for k, v in p.items() if not k.startswith('kf:')} | ({k: v for k, v in p.items() if k.startswith('kf:')} if unit_gain else {}), iters=iters)
+        p, cost = FIT.fit(rows, {k: v for k, v in p.items() if not k.startswith('kf:')} | ({k: v for k, v in p.items() if k.startswith('kf:')} if gain_on else {}), iters=iters)
         print(f'  outer {o + 1}: infer {t_inf:.1f} s, fit {time.time() - t_o - t_inf:.1f} s on {len(rows)} rows', flush=True)
     if _PAR['pool'] is not None:
         _PAR['pool'].terminate(); _PAR['pool'] = None
@@ -189,17 +195,23 @@ def fit_set(args):
     # validation on all rows (inferred Hz under the final p): heat error by inferred Hz and return temperature
     stats = {}
     for i, raw in enumerate(val_raws):
-        kf = p.get(f'kf:u{unit_ids[i]}', 1.0) if unit_gain else 1.0
-        e = []
+        kfu = p.get(f'kf:u{unit_ids[i]}', 1.0) if unit_gain else 1.0
+        kfp = lambda ts: kfu if unit_gain else p.get('kf:' + FIT.period(ts), 1.0)   # the same factor per period as in the fit
+        kf = kfu
+        e, per_bias = [], {}
         vr = raw[::max(1, len(raw) // 5000)]
         for r, hz in zip(vr, _par_hz(RF, HY, p, 0, [vr], list(range(len(vr))))):
             if hz is None:
                 continue
-            q = RF.heating(p, hz, r['retT'], r['lpm'] * kf, r['out'], r['rh'], None).heat_kw / kf   # the meter reads true ÷ kf
+            k_ = kfp(r['ts'])
+            q = RF.heating(p, hz, r['retT'], r['lpm'] * k_, r['out'], r['rh'], None).heat_kw / k_   # the meter reads true ÷ kf
             e.append((100 * (r['q'] - q) / r['q'], hz, r['retT']))
+            per_bias.setdefault(FIT.period(r['ts']) if not unit_gain else 'all', []).append(e[-1][0])
         tilt = _tilt(e)
         print(f'  validation {time.time() - t_v:.1f} s', flush=True)
-        stats[str(unit_ids[i])] = {'gain': round(kf, 4), 'n': len(e), 'pct_per_Hz': tilt[0], 'pct_per_K_return': tilt[1], 'bias_pct': round(S.median(x[0] for x in e), 2) if e else None,
+        stats[str(unit_ids[i])] = {'bias_by_period': {k: round(S.median(v), 2) for k, v in sorted(per_bias.items()) if len(v) > 50},
+                                   'period_gains': {k: round(v, 4) for k, v in p.items() if k.startswith('kf:')},
+                                   'gain': round(kf, 4), 'n': len(e), 'pct_per_Hz': tilt[0], 'pct_per_K_return': tilt[1], 'bias_pct': round(S.median(x[0] for x in e), 2) if e else None,
                              'abs_pct': round(S.median(abs(x[0]) for x in e), 2) if e else None,
                              'lt25Hz_pct': round(S.median([x[0] for x in e if x[1] < 25] or [math.nan]), 2),
                              'ge35Hz_pct': round(S.median([x[0] for x in e if x[1] >= 35] or [math.nan]), 2)}
@@ -223,6 +235,8 @@ def main(argv=None) -> None:
     ap.add_argument('--seed', type=int, default=0, help='row-sampling seed (and, with --days, the window)')
     ap.add_argument('--days', type=float, default=0, help='fit on this many consecutive heating days per unit '
                     '(placed by --seed); validation stays on all data: how much data a unit needs')
+    ap.add_argument('--no-flowcal', action='store_true', help='no per-period flow calibration (the integration pins one per half-year)')
+    ap.add_argument('--period-gain', action='store_true', help='one heat gain per half-year (latest pinned): level drift over time')
     ap.add_argument('--par', type=int, default=1, help='split rows over N forked workers inside one fit (same result)')
     ap.add_argument('--profile', action='store_true', help='cProfile the fit; prints the top functions')
     ap.add_argument('--name', default='', help='output models/<name>.json (default <series>_stage2)')
@@ -265,6 +279,8 @@ def main(argv=None) -> None:
     t0 = time.time()
     res = None
     _PAR['n'] = max(1, a.par)
+    OPTS['period_gain'] = a.period_gain
+    OPTS['no_flowcal'] = a.no_flowcal
     if a.par > 1 or a.profile:
         a.workers = 1                                        # in-job parallelism / profiling: the fits one by one
     prof = None

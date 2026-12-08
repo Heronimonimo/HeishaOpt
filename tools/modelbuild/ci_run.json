@@ -1,157 +1,162 @@
 {
-  "note": "Data-requirement study on unit 607 (1 min): fit on N consecutive heating days (3 placements), validated on all data.",
+  "note": "Unit 607 (1 min, PyPy 3.11, 4 cores, 10000 rows): flow calibration on/off, level per half-year, efficiency/leak ridge anchor, condenser-side tilt candidates (sub, sbh, kwl, nw); unit 159: data-requirement check.",
   "series": "J",
   "rows": 600,
   "outer": 3,
   "jobs": [
     {
-      "name": "days-3-s1",
       "units": "607",
       "interval": 60,
-      "python": "pypy3.10",
-      "rows": 3000,
-      "seed": 1,
-      "days": 3,
+      "python": "pypy3.11",
+      "rows": 10000,
+      "name": "v0-ref",
       "flags": "--par 4"
     },
     {
-      "name": "days-3-s2",
       "units": "607",
       "interval": 60,
-      "python": "pypy3.10",
-      "rows": 3000,
-      "seed": 2,
-      "days": 3,
-      "flags": "--par 4"
+      "python": "pypy3.11",
+      "rows": 10000,
+      "name": "v1-noflowcal",
+      "flags": "--par 4 --no-flowcal"
     },
     {
-      "name": "days-3-s3",
       "units": "607",
       "interval": 60,
-      "python": "pypy3.10",
-      "rows": 3000,
-      "seed": 3,
-      "days": 3,
-      "flags": "--par 4"
+      "python": "pypy3.11",
+      "rows": 10000,
+      "name": "v2-periodgain",
+      "flags": "--par 4 --period-gain"
     },
     {
-      "name": "days-7-s1",
       "units": "607",
       "interval": 60,
-      "python": "pypy3.10",
+      "python": "pypy3.11",
+      "rows": 10000,
+      "name": "v3-pg-klpin",
+      "flags": "--par 4 --period-gain",
+      "extra": "kl=0.086:0.086"
+    },
+    {
+      "units": "607",
+      "interval": 60,
+      "python": "pypy3.11",
+      "rows": 10000,
+      "name": "v4-pg-etapin",
+      "flags": "--par 4 --period-gain",
+      "extra": "eta=0.893:0.893"
+    },
+    {
+      "units": "607",
+      "interval": 60,
+      "python": "pypy3.11",
+      "rows": 10000,
+      "name": "t-sub",
+      "flags": "--par 4 --period-gain",
+      "extra": "kl=0.086:0.086,sub=0:1"
+    },
+    {
+      "units": "607",
+      "interval": 60,
+      "python": "pypy3.11",
+      "rows": 10000,
+      "name": "t-sbh",
+      "flags": "--par 4 --period-gain",
+      "extra": "kl=0.086:0.086,sbh=-0.5:0.5"
+    },
+    {
+      "units": "607",
+      "interval": 60,
+      "python": "pypy3.11",
+      "rows": 10000,
+      "name": "t-kwl",
+      "flags": "--par 4 --period-gain",
+      "extra": "kl=0.086:0.086,kwl=0:0.05"
+    },
+    {
+      "units": "607",
+      "interval": 60,
+      "python": "pypy3.11",
+      "rows": 10000,
+      "name": "t-nw",
+      "flags": "--par 4 --period-gain",
+      "extra": "kl=0.086:0.086,nw=0.3:1.2"
+    },
+    {
+      "units": "607",
+      "interval": 60,
+      "python": "pypy3.11",
+      "rows": 10000,
+      "name": "t-combo",
+      "flags": "--par 4 --period-gain",
+      "extra": "kl=0.086:0.086,sbh=-0.5:0.5,kwl=0:0.05,dps=0:10,klx=0.05:1.5"
+    },
+    {
+      "name": "u159-days-7-s1",
+      "units": "159",
+      "interval": 60,
+      "python": "pypy3.11",
       "rows": 3000,
       "seed": 1,
       "days": 7,
       "flags": "--par 4"
     },
     {
-      "name": "days-7-s2",
-      "units": "607",
+      "name": "u159-days-7-s2",
+      "units": "159",
       "interval": 60,
-      "python": "pypy3.10",
+      "python": "pypy3.11",
       "rows": 3000,
       "seed": 2,
       "days": 7,
       "flags": "--par 4"
     },
     {
-      "name": "days-7-s3",
-      "units": "607",
+      "name": "u159-days-7-s3",
+      "units": "159",
       "interval": 60,
-      "python": "pypy3.10",
+      "python": "pypy3.11",
       "rows": 3000,
       "seed": 3,
       "days": 7,
       "flags": "--par 4"
     },
     {
-      "name": "days-14-s1",
-      "units": "607",
+      "name": "u159-days-14-s1",
+      "units": "159",
       "interval": 60,
-      "python": "pypy3.10",
+      "python": "pypy3.11",
       "rows": 3000,
       "seed": 1,
       "days": 14,
       "flags": "--par 4"
     },
     {
-      "name": "days-14-s2",
-      "units": "607",
+      "name": "u159-days-14-s2",
+      "units": "159",
       "interval": 60,
-      "python": "pypy3.10",
+      "python": "pypy3.11",
       "rows": 3000,
       "seed": 2,
       "days": 14,
       "flags": "--par 4"
     },
     {
-      "name": "days-14-s3",
-      "units": "607",
+      "name": "u159-days-14-s3",
+      "units": "159",
       "interval": 60,
-      "python": "pypy3.10",
+      "python": "pypy3.11",
       "rows": 3000,
       "seed": 3,
       "days": 14,
       "flags": "--par 4"
     },
     {
-      "name": "days-30-s1",
-      "units": "607",
+      "name": "u159-all",
+      "units": "159",
       "interval": 60,
-      "python": "pypy3.10",
-      "rows": 3000,
-      "seed": 1,
-      "days": 30,
-      "flags": "--par 4"
-    },
-    {
-      "name": "days-30-s2",
-      "units": "607",
-      "interval": 60,
-      "python": "pypy3.10",
-      "rows": 3000,
-      "seed": 2,
-      "days": 30,
-      "flags": "--par 4"
-    },
-    {
-      "name": "days-30-s3",
-      "units": "607",
-      "interval": 60,
-      "python": "pypy3.10",
-      "rows": 3000,
-      "seed": 3,
-      "days": 30,
-      "flags": "--par 4"
-    },
-    {
-      "name": "days-60-s1",
-      "units": "607",
-      "interval": 60,
-      "python": "pypy3.10",
-      "rows": 3000,
-      "seed": 1,
-      "days": 60,
-      "flags": "--par 4"
-    },
-    {
-      "name": "days-60-s2",
-      "units": "607",
-      "interval": 60,
-      "python": "pypy3.10",
-      "rows": 3000,
-      "seed": 2,
-      "days": 60,
-      "flags": "--par 4"
-    },
-    {
-      "name": "days-60-s3",
-      "units": "607",
-      "interval": 60,
-      "python": "pypy3.10",
-      "rows": 3000,
-      "seed": 3,
-      "days": 60,
+      "python": "pypy3.11",
+      "rows": 10000,
       "flags": "--par 4"
     }
   ]
