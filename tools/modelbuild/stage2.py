@@ -237,6 +237,9 @@ def fit_set(args):
             rr = rows_for(RF, HY, p, raw[(seed * 7919) % stride::stride], per, unit=f'u{unit_ids[i]}' if unit_gain else None, idx=i)
             rows += FIT.sample_rows(rr, per, seed=3 + seed) if len(rr) > per else rr
         t_inf = time.time() - t_o
+        if not rows:                                         # no row with a solvable frequency: report, don't crash
+            print(f'  outer {o + 1}: no usable fit rows (the frequency could not be inferred for any row)', flush=True)
+            break
         if OPTS['direct']:
             _add_slopes(RF, FIT, p, rows)
         if _PAR['n'] > 1:
