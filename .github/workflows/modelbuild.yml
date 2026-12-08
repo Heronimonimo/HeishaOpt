@@ -93,10 +93,13 @@ jobs:
       - name: Fetch what is missing (heatpumpmonitor.org, CC BY 4.0)
         run: |
           python - <<'PY'
-          import json, subprocess, sys
+          import json, os, subprocess, sys
+          # the current month is NOT re-downloaded when cached, unless ci_run.json says "refresh": true
+          cfg = "tools/modelbuild/ci_run.json"
+          refresh = os.path.exists(cfg) and bool(json.load(open(cfg)).get("refresh"))
           for d in json.loads('${{ needs.units.outputs.data }}'):
               subprocess.run([sys.executable, "-m", "tools.modelbuild.oem", "--cache", "tools/modelbuild/cache",
-                              "--units", d["units"], "--interval", d["interval"]], check=True)
+                              "--units", d["units"], "--interval", d["interval"]] + ([] if refresh else ["--no-refresh"]), check=True)
           PY
           du -sh tools/modelbuild/cache
       - uses: actions/cache/save@v4

@@ -83,10 +83,12 @@ def _backfill_weather(path: str, lat, lon) -> None:
     time.sleep(0.5)
 
 
-def fetch(sid: int, cache_dir: str, months=None, pace_s: float = 0.5, interval: int = 300, offline: bool = False) -> list[str]:
+def fetch(sid: int, cache_dir: str, months=None, pace_s: float = 0.5, interval: int = 300, offline: bool = False,
+          refresh: bool = True) -> list[str]:
     """Download what is missing of system sid at `interval` seconds (averages) into one gzip file per month:
     {ts: {feed: value, wx_T, wx_rh, wx_wind}}. A month that ended more than 2 days ago is complete and never fetched
-    again; the current month (and the one just ended) is refreshed. Below 5 minutes a month is requested a week at a
+    again; the current month (and the one just ended) is refreshed, unless refresh=False (then a cached month is used as
+    it is and only a month not cached at all is fetched). Below 5 minutes a month is requested a week at a
     time. Weather from the Open-Meteo archive only when the system has no outdoor sensor. Returns the month files."""
     os.makedirs(cache_dir, exist_ok=True)
     if offline:                                              # only what is cached (CI fit jobs: the data job fetched it)
@@ -99,7 +101,7 @@ def fetch(sid: int, cache_dir: str, months=None, pace_s: float = 0.5, interval: 
         if s >= now:
             continue
         path = month_path(cache_dir, sid, interval, y, m)
-        if os.path.exists(path) and e < now - 2 * 86400:
+        if os.path.exists(path) and (e < now - 2 * 86400 or not refresh):
             if lat is not None:
                 _backfill_weather(path, lat, lon)            # months cached before weather was always fetched
             paths.append(path)                               # complete and cached
@@ -225,10 +227,11 @@ def main(argv=None) -> None:
     ap.add_argument('--cache', required=True)
     ap.add_argument('--units', required=True)
     ap.add_argument('--interval', type=int, default=300)
+    ap.add_argument('--no-refresh', action='store_true', help='use cached current months as they are (no re-download)')
     a = ap.parse_args(argv)
     for sid in (int(u) for u in a.units.split(',') if u):
         t = time.time()
-        paths = fetch(sid, a.cache, interval=a.interval)
+        paths = fetch(sid, a.cache, interval=a.interval, refresh=not a.no_refresh)
         print(f'system {sid} @ {a.interval} s: {len(paths)} month files ready ({time.time() - t:.0f} s)', flush=True)
 
 
