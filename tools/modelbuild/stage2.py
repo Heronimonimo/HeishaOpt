@@ -38,6 +38,8 @@ def _direct_part(RF, FIT, p, rows, n):
         pt = RF.heating(p, row['f'], row['inlet'], row['lpm'], row['out'], row.get('rh'), None)
         dP = pt.power_kw + FIT.pump_kw(row['lpm']) - row['pel']
         q = pt.heat_kw - row['sQ'] / row['sP'] * dP if row['sP'] > 1e-6 else pt.heat_kw
+        if 'ts' in row:                                      # the level factor (per unit / period): the meter reads heat ÷ kf
+            q /= p.get('kf:' + FIT.period(row['ts']), 1.0)
         q += p.get('dto', 0.0) * row['lpm'] * RF.CW             # the meter's ΔT offset (K): reads flow × (ΔT + dto)
         r = (q - row['q']) / (Q_REL * max(0.3, row['q']))
         k = _W.get('huber', HUBER)
@@ -321,6 +323,9 @@ def main(argv=None) -> None:
     ap.add_argument('--test-from', default='', help='YYYY-MM-DD: fit on the rows before, validate on the rows from it')
     ap.add_argument('--par', type=int, default=1, help='split rows over N forked workers inside one fit (same result)')
     ap.add_argument('--profile', action='store_true', help='cProfile the fit; prints the top functions')
+    ap.add_argument('--plan-units', default='', help='after the fit: score the plan way round (power from heat, flow '
+                    'temperature, flow, weather) on these units from --plan-from (physplan.py)')
+    ap.add_argument('--plan-from', default='2026-11-01')
     ap.add_argument('--name', default='', help='output models/<name>.json (default <series>_stage2)')
     a = ap.parse_args(argv)
     RF, FIT, HY, TAB = core.load()
@@ -409,6 +414,15 @@ def main(argv=None) -> None:
            'sources': st1['sources'] + [f"{oem.ATTRIBUTION}; systems {', '.join(map(str, units))}; winters from Nov 2024; "
                                         '5-minute averages, steady space-heating rows, compressor frequency inferred from the '
                                         'electricity with the model']}
+    if a.plan_units:                                         # the plan way round, on (held-out) units' month
+        from . import physplan
+        import json as _j
+        doc['plan_eval'] = {}
+        for u in (int(x) for x in a.plan_units.split(',')):
+            g = (doc['validation_pooled'].get(str(u)) or {}).get('gain') if u in units else None
+            t_p = time.time()
+            doc['plan_eval'][str(u)] = r_ = physplan.evaluate(RF, HY, doc['params'] | {k: v for k, v in RF.defaults().items() if k not in doc['params']}, u, a, g)
+            print(f'plan {u} (kf {g}, {time.time() - t_p:.0f} s):', _j.dumps(r_), flush=True)
     print(f"fit time {doc['fit_seconds']} s on {doc['python']}", flush=True)
     print('saved', core.save_model(a.name or f'{a.series}_stage2', doc))
     for k, v in out.items():

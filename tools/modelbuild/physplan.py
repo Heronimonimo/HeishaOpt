@@ -1,0 +1,89 @@
+"""The physics model the way the plan uses it: electricity from (heat, flow temperature, flow, the weather), scored on
+a unit's month from --plan-from (Open-Meteo air), next to the pooled LightGBM test (ml_power.pooled).
+
+Per row: the return temperature = flow − q / (flow × c); the frequency that gives the heat (refrigerant.hz_for_heat,
+the heat at the unit = the meter's heat × kf); the electricity = the cycle's + the pump. Variants:
+  as_is      kf = 1: the series model, the unit unknown (a new user's unit);
+  unit_kf    the unit's own level factor from the pooled fit (only when the unit was in it);
+  scaled     as_is × one local power factor (energy ratio on the first 7 days), scored on the rest of the month.
+Hourly rows (defrost and cycling in the data): 'continuous' runs the hour's mean heat continuously; 'cycling' below
+the heat at HZ_MIN runs on/off at HZ_MIN with standby in between (no start-up or defrost cost yet)."""
+import datetime as D
+
+from . import ml_power, oem
+
+HZ_MIN = 18.0          # the lowest compressor frequency (J series, about; on/off below the heat it gives)
+MAX_STEADY = 4000      # steady rows scored per unit (the frequency solve costs ~10 cycle evaluations per row)
+
+
+def _power(RF, HY, p, q, flowT, lpm, air, rh, kf=1.0):
+    """kW electricity for the metered heat q (kW), or None when the unit cannot deliver it (or not solvable)."""
+    ret = flowT - q / (RF.CW * max(0.5, lpm))
+    try:
+        hz = RF.hz_for_heat(p, q * kf, ret, lpm, air, rh)
+        if hz is None:
+            return None, None
+        return RF.heating(p, hz, ret, lpm, air, rh, None).power_kw + HY.pump_kw(lpm), hz
+    except Exception:
+        return None, None
+
+
+def _power_cycling(RF, HY, p, q, flowT, lpm, air, rh, kf=1.0):
+    ret_min = flowT                                          # the heat at HZ_MIN for this water and air
+    try:
+        qmin = RF.heating(p, HZ_MIN, flowT - 2.0, lpm, air, rh, None).heat_kw / kf
+    except Exception:
+        qmin = None
+    if qmin is None or q >= qmin:
+        return _power(RF, HY, p, q, flowT, lpm, air, rh, kf)[0]
+    pon, _ = _power(RF, HY, p, qmin, flowT, lpm, air, rh, kf)
+    if pon is None:
+        return None
+    duty = q / qmin
+    return duty * pon + (1 - duty) * RF.STANDBY_KW
+
+
+def _score(rows, preds, extra=None):
+    keep = [i for i, v in enumerate(preds) if v is not None]
+    if len(keep) < 10:
+        return {'n': len(keep), 'unsolved': len(rows) - len(keep)}
+    m = ml_power.metrics([rows[i] for i in keep], [preds[i] for i in keep])
+    m['unsolved'] = len(rows) - len(keep)
+    return m | (extra or {})
+
+
+def evaluate(RF, HY, p, sid, a, kf_unit=None) -> dict:
+    cut = D.datetime.fromisoformat(a.plan_from).replace(tzinfo=D.timezone.utc).timestamp()
+    end = cut + 30 * 86400
+    paths = oem.fetch(sid, a.cache, interval=a.interval, offline=a.offline)
+    st = [dict(r, out=r['wxT']) for r in oem.steady_rows(paths, RF.CW, interval=a.interval)
+          if r.get('wxT') is not None and cut <= r['ts'] < end]
+    st = st[::max(1, len(st) // MAX_STEADY)]
+    hr = [r for r in ml_power.hourly_rows(paths, a.interval, RF.CW) if r['lpm'] == r['lpm'] and cut <= r['ts'] < end]
+    res = {'n_steady': len(st), 'n_hourly': len(hr)}
+    for kind, rows in (('steady', st), ('hourly', hr)):
+        if len(rows) < 20:
+            continue
+        variants = {'as_is': 1.0} | ({'unit_kf': kf_unit} if kf_unit else {})
+        out = {}
+        for vname, kf in variants.items():
+            if kind == 'steady':
+                pr = [_power(RF, HY, p, r['q'], r['flowT'], r['lpm'], r['out'], r['rh'], kf)[0] for r in rows]
+                out[vname] = _score(rows, pr)
+            else:
+                pc = [_power(RF, HY, p, r['q'], r['flowT'], r['lpm'], r['out'], r['rh'], kf)[0] for r in rows]
+                py = [_power_cycling(RF, HY, p, r['q'], r['flowT'], r['lpm'], r['out'], r['rh'], kf) for r in rows]
+                out[vname + '_continuous'] = _score(rows, pc)
+                out[vname + '_cycling'] = _score(rows, py)
+                pr = py
+            if vname == 'as_is':                             # one local power factor from the first 7 days
+                d0 = min(int(r['ts'] // 86400) for r in rows)
+                cal = [i for i, r in enumerate(rows) if int(r['ts'] // 86400) < d0 + 7 and pr[i] is not None]
+                rest = [i for i, r in enumerate(rows) if int(r['ts'] // 86400) >= d0 + 7]
+                if len(cal) >= 10 and len(rest) >= 10:
+                    k = sum(rows[i]['pel'] for i in cal) / sum(pr[i] for i in cal)
+                    out['scaled'] = _score([rows[i] for i in rest], [None if pr[i] is None else k * pr[i] for i in rest],
+                                           {'scale': round(k, 3)})
+                    out['as_is_same_rows'] = _score([rows[i] for i in rest], [pr[i] for i in rest])
+        res[kind] = out
+    return res
