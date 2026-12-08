@@ -1,44 +1,24 @@
 {
-  "note": "Iteration Y: J series with a soft 19.5 Hz floor (lowest steady heat at air >= 7 C = model heat at the J minimum), hzs free at series level; control without the floor; leave one out.",
+  "note": "Defrost hours kept in the hourly plan test (net heat): level + kWh per start + kWh per defrost, fitted on the first 14 days, scored on the rest; defrost rate by outdoor temperature. Model: series_W.json (no fit).",
   "series": "J",
   "rows": 600,
   "outer": 3,
   "jobs": [
     {
-      "interval": 60,
-      "python": "pypy3.11",
-      "rows": 8000,
-      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,e1=0.057:0.057,dps=0:10,uac=0.05:10,es=0:0.6,kinv=0:0.15,prun=0:0.15,hzs=0.7:1.2",
-      "name": "Y-floor",
       "units": "607,159,548,731",
-      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-11-01 --plan-from 2026-11-01 --hz-floor 0.03 --plan-units 607,159,548,731"
+      "interval": 60,
+      "python": "3.12",
+      "module": "ml",
+      "name": "D-defrost-nov26",
+      "flags": "--plan-only tools/modelbuild/series_W.json --plan-from 2026-11-01 --plan-days 38"
     },
     {
-      "interval": 60,
-      "python": "pypy3.11",
-      "rows": 8000,
-      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,e1=0.057:0.057,dps=0:10,uac=0.05:10,es=0:0.6,kinv=0:0.15,prun=0:0.15,hzs=0.7:1.2",
-      "name": "Y-nofloor-hzs",
       "units": "607,159,548,731",
-      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-11-01 --plan-from 2026-11-01 --plan-units 607,159,548,731"
-    },
-    {
       "interval": 60,
-      "python": "pypy3.11",
-      "rows": 8000,
-      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,e1=0.057:0.057,dps=0:10,uac=0.05:10,es=0:0.6,kinv=0:0.15,prun=0:0.15,hzs=0.7:1.2",
-      "name": "Y-floor-loo-607",
-      "units": "159,548,731",
-      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-11-01 --plan-from 2026-11-01 --hz-floor 0.03 --plan-units 607"
-    },
-    {
-      "interval": 60,
-      "python": "pypy3.11",
-      "rows": 8000,
-      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,e1=0.057:0.057,dps=0:10,uac=0.05:10,es=0:0.6,kinv=0:0.15,prun=0:0.15,hzs=0.7:1.2",
-      "name": "Y-floor-loo-731",
-      "units": "607,159,548",
-      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-11-01 --plan-from 2026-11-01 --hz-floor 0.03 --plan-units 731"
+      "python": "3.12",
+      "module": "ml",
+      "name": "D-defrost-win25",
+      "flags": "--plan-only tools/modelbuild/series_W.json --plan-from 2025-12-01 --plan-days 90"
     }
   ]
 }

@@ -55,6 +55,56 @@ def _score(rows, preds, extra=None):
     return m | (extra or {})
 
 
+def _lsq2(X, y):
+    """y ≈ c1·x1 + c2·x2 (no intercept), 2×2 normal equations; c ≥ 0."""
+    a11 = sum(x[0] * x[0] for x in X); a12 = sum(x[0] * x[1] for x in X); a22 = sum(x[1] * x[1] for x in X)
+    b1 = sum(x[0] * v for x, v in zip(X, y)); b2 = sum(x[1] * v for x, v in zip(X, y))
+    det = a11 * a22 - a12 * a12
+    if abs(det) < 1e-12:
+        return (b1 / a11 if a11 else 0.0), 0.0
+    return max(0.0, (a22 * b1 - a12 * b2) / det), max(0.0, (a11 * b2 - a12 * b1) / det)
+
+
+def defrost_eval(RF, HY, p, paths, a, cut, end, kf=1.0) -> dict:
+    """Hourly plan with the defrost hours kept (net heat): a local level factor (median, clean hours of the first 14
+    days) + kWh per compressor start + kWh per defrost (least squares on the first 14 days); scored on the rest,
+    split by hours with / without a defrost. Also the defrost rate per running hour by outdoor temperature."""
+    rows = [r for r in ml_power.hourly_rows(paths, a.interval, RF.CW, keep_defrost=True)
+            if r['lpm'] == r['lpm'] and cut <= r['ts'] < end]
+    if len(rows) < 50:
+        return {'n': len(rows)}
+    py = [_power_cycling(RF, HY, p, r['q'], r['flowT'], r['lpm'], r['out'], r['rh'], kf) for r in rows]
+    keep = [(r, v) for r, v in zip(rows, py) if v]
+    d0 = min(int(r['ts'] // 86400) for r, _ in keep)
+    cal = [(r, v) for r, v in keep if int(r['ts'] // 86400) < d0 + 14]
+    rest = [(r, v) for r, v in keep if int(r['ts'] // 86400) >= d0 + 14]
+    clean = [r['pel'] / v for r, v in cal if not r['starts'] and not r['defrosts'] and not r['near_defrost']]
+    km = S.median(clean) if len(clean) >= 10 else 1.0
+    cs, cd = _lsq2([(r['starts'], r['defrosts']) for r, _ in cal], [r['pel'] - km * v for r, v in cal])
+    cs_only = _lsq2([(r['starts'], 0.0) for r, _ in cal], [r['pel'] - km * v for r, v in cal])[0]
+    out = {'n': len(keep), 'level': round(km, 3), 'kwh_per_start': round(cs, 4), 'kwh_per_defrost': round(cd, 4),
+           'kwh_per_start_without_defrost_term': round(cs_only, 4)}
+    variants = {'level': lambda r, v: km * v, 'level_starts': lambda r, v: km * v + cs_only * r['starts'],
+                'level_starts_defrost': lambda r, v: km * v + cs * r['starts'] + cd * r['defrosts']}
+    for name, f in variants.items():
+        for part, sel in (('all', lambda r: True), ('defrost_hours', lambda r: r['defrosts'] > 0),
+                          ('other_hours', lambda r: r['defrosts'] == 0)):
+            rr = [(r, v) for r, v in rest if sel(r)]
+            if len(rr) >= 10:
+                out[f'{name}:{part}'] = _score([r for r, _ in rr], [f(r, v) for r, v in rr])
+    run_h, nd, qn, dm = {}, {}, {}, {}
+    for r in rows:                                           # defrosts per running hour by outdoor temperature (weather)
+        b = '<0' if r['out'] < 0 else '0-3' if r['out'] < 3 else '3-6' if r['out'] < 6 else '>=6'
+        run_h[b] = run_h.get(b, 0.0) + r['duty']; nd[b] = nd.get(b, 0) + r['defrosts']
+        qn[b] = qn.get(b, 0.0) + r['q_neg_kwh']; dm[b] = dm.get(b, 0.0) + r['defrost_min']
+    out['by_air'] = {b: {'run_h': round(run_h[b], 1), 'defrosts_per_run_h': round(nd[b] / run_h[b], 3) if run_h[b] else None,
+                         'min_per_defrost': round(dm[b] / nd[b], 1) if nd[b] else None,
+                         'kwh_back_per_defrost': round(qn[b] / nd[b], 3) if nd[b] else None}
+                     for b in sorted(run_h)}
+    out['share_hours_with_defrost'] = round(sum(1 for r in rows if r['defrosts']) / len(rows), 3)
+    return out
+
+
 def evaluate(RF, HY, p, sid, a, kf_unit=None) -> dict:
     cut = D.datetime.fromisoformat(a.plan_from).replace(tzinfo=D.timezone.utc).timestamp()
     end = cut + getattr(a, 'plan_days', 30) * 86400
@@ -64,6 +114,10 @@ def evaluate(RF, HY, p, sid, a, kf_unit=None) -> dict:
     st = st[::max(1, len(st) // MAX_STEADY)]
     hr = [r for r in ml_power.hourly_rows(paths, a.interval, RF.CW) if r['lpm'] == r['lpm'] and cut <= r['ts'] < end]
     res = {'n_steady': len(st), 'n_hourly': len(hr)}
+    try:
+        res['hourly_defrost'] = defrost_eval(RF, HY, p, paths, a, cut, end)
+    except Exception as e:                                   # diagnostics only: never lose the main evaluation
+        res['hourly_defrost'] = {'error': repr(e)}
     for kind, rows in (('steady', st), ('hourly', hr)):
         if len(rows) < 20:
             continue

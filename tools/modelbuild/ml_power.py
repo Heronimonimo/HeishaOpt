@@ -18,7 +18,9 @@ from . import oem
 FEATS = ('q', 'flowT', 'lpm', 'out', 'rh', 'wind')
 
 
-def hourly_rows(paths, interval: int = 60, cw: float = 4.18 / 60) -> list[dict]:
+def hourly_rows(paths, interval: int = 60, cw: float = 4.18 / 60, keep_defrost: bool = False) -> list[dict]:
+    """Hourly sums for the plan. keep_defrost: keep the hours with negative heat (defrosts; cooling hours stay out
+    through the cooling flag); the heat is then the net heat, and 'defrosts' counts the negative-heat episodes."""
     raw = oem.load(paths)
     neg = [t for t, r in raw.items() if (r.get('heatpump_heat') or 0) < 0]    # defrost or cooling minutes
     bad = {h for t in neg for h in (t // 3600 * 3600, (t + 600) // 3600 * 3600)}   # their hour and, if within the last 10 min, the next
@@ -27,7 +29,7 @@ def hourly_rows(paths, interval: int = 60, cw: float = 4.18 / 60) -> list[dict]:
         hours.setdefault(t // 3600 * 3600, []).append(r)
     out = []
     for h, rr in sorted(hours.items()):
-        if h in bad:                                         # no negative heat (defrost / cooling) in or just before the hour
+        if h in bad and not keep_defrost:                    # no negative heat (defrost / cooling) in or just before the hour
             continue
         if len(rr) < 0.9 * 3600 / interval:                # ≥ 90 % of the hour covered
             continue
@@ -39,6 +41,9 @@ def hourly_rows(paths, interval: int = 60, cw: float = 4.18 / 60) -> list[dict]:
         run = [r for r in rr if (r.get('heatpump_elec') or 0) > 200 and r.get('heatpump_flowT') is not None]
         on = [(r.get('heatpump_elec') or 0) > 200 for r in rr]
         starts = sum(1 for i in range(1, len(on)) if on[i] and not on[i - 1])
+        ng = [(r.get('heatpump_heat') or 0) < 0 for r in rr]
+        defrosts = sum(1 for i in range(len(ng)) if ng[i] and (i == 0 or not ng[i - 1]))
+        q_neg = -sum(min(0.0, r.get('heatpump_heat') or 0) for r in rr) * interval / 3.6e6      # kWh taken back from the water
         wx = [r for r in rr if r.get('wx_T') is not None]
         if not run or not wx:
             continue
@@ -55,7 +60,8 @@ def hourly_rows(paths, interval: int = 60, cw: float = 4.18 / 60) -> list[dict]:
                     'lpm': S.fmean(lp) if lp else float('nan'),
                     'out': S.fmean(r['wx_T'] for r in wx), 'rh': S.fmean(r.get('wx_rh') or 85.0 for r in wx),
                     'wind': S.fmean(r.get('wx_wind') if r.get('wx_wind') is not None else 3.0 for r in wx),
-                    'duty': len(run) / len(rr), 'starts': starts})
+                    'duty': len(run) / len(rr), 'starts': starts, 'defrosts': defrosts, 'q_neg_kwh': q_neg,
+                    'defrost_min': sum(ng) * interval / 60, 'near_defrost': h in bad})
     return out
 
 

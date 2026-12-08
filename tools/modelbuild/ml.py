@@ -115,6 +115,10 @@ def main(argv=None) -> None:
     ap.add_argument('--stable', type=float, default=None, help='as stage2 --stable')
     ap.add_argument('--min-air', type=float, default=None, help='°C: steady rows only at or above this Open-Meteo air')
     ap.add_argument('--diag', action='store_true', help='model-free diagnostics per unit (diag.py)')
+    ap.add_argument('--plan-only', default='', help='params file: only the plan-mode evaluation (physplan) of --units, '
+                    'from --plan-from for --plan-days; the level factor kf:u<id> from the file when present')
+    ap.add_argument('--plan-from', default='2026-11-01')
+    ap.add_argument('--plan-days', type=int, default=30)
     ap.add_argument('--hzscan', default='', help='params file: which single parameter matches both power and the '
                     '19-20 Hz minimum (hzscan.py)')
     ap.add_argument('--diag607', default='', help='params file: is --ref really different or only run differently? '
@@ -137,6 +141,25 @@ def main(argv=None) -> None:
     import numpy as np
     RF, _FIT, HY, _TAB = core.load()
     cut = D.datetime.fromisoformat(a.test_from).replace(tzinfo=D.timezone.utc).timestamp()
+    if a.plan_only:
+        import json as _j
+        from . import core as _c, physplan
+        RF_, _F, HY, _T = _c.load()
+        with open(a.plan_only) as f:
+            doc = _j.load(f)
+        p = {**RF_.defaults(), **doc['params']}
+        RF_.SOLVER_NEWTON = bool(doc.get('newton'))
+        out = {}
+        for u in a.units.split(','):
+            kfu = doc.get('levels', {}).get(f'kf:u{u}')
+            r = physplan.evaluate(RF_, HY, p, int(u), a, kfu)
+            out[u] = r
+            print(f'plan {u} (kf {kfu}, 0 s): {_j.dumps(r)}', flush=True)
+        import os as _o
+        _o.makedirs('models', exist_ok=True)
+        with open(_o.path.join('models', a.name + '.json'), 'w') as f:
+            _j.dump(out, f, indent=1)
+        return
     if a.hzscan:
         from . import hzscan
         return hzscan.main(a, RF)
