@@ -113,6 +113,7 @@ def main(argv=None) -> None:
     ap.add_argument('--power', action='store_true', help='the plan model: power from heat, flow temperature, flow and '
                     'the weather archive (ml_power.py)')
     ap.add_argument('--stable', type=float, default=None, help='as stage2 --stable')
+    ap.add_argument('--min-air', type=float, default=None, help='°C: steady rows only at or above this Open-Meteo air')
     ap.add_argument('--diag', action='store_true', help='model-free diagnostics per unit (diag.py)')
     ap.add_argument('--confound', action='store_true', help='with --diag: microclimate offsets and the matched COP ratio '
                     'with ΔT matched / air corrected / per month / night only')
@@ -125,6 +126,7 @@ def main(argv=None) -> None:
                     'physics residual, and the physics alone on the same test rows')
     a, _ = ap.parse_known_args(argv)                         # the workflow passes stage2's options too
     oem.STABLE_K = a.stable
+    oem.MIN_AIR = a.min_air
     import numpy as np
     RF, _FIT, HY, _TAB = core.load()
     cut = D.datetime.fromisoformat(a.test_from).replace(tzinfo=D.timezone.utc).timestamp()

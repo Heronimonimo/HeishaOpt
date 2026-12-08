@@ -1,16 +1,24 @@
 {
-  "note": "Confounders behind 'the same conditions': microclimate offset (unit sensor \u2212 Open-Meteo while off), matched COP with \u0394T matched / air corrected / both, per month, night only.",
+  "note": "Warm bins only (Open-Meteo air \u2265 7 \u00b0C): matched COP, Carnot efficiency, minimum load and confounders, against 731 and 607.",
   "series": "J",
   "rows": 600,
   "outer": 3,
   "jobs": [
     {
-      "name": "C-confound",
+      "name": "W-warm-731",
       "units": "607,159,548,731,1554,15",
       "interval": 60,
       "python": "3.12",
       "module": "ml",
-      "flags": "--diag --ref 607 --stable 1.0 --confound"
+      "flags": "--diag --ref 731 --stable 1.0 --min-air 7 --confound --minload tools/modelbuild/series_R.json"
+    },
+    {
+      "name": "W-warm-607",
+      "units": "607,159,548,731,1554,15",
+      "interval": 60,
+      "python": "3.12",
+      "module": "ml",
+      "flags": "--diag --ref 607 --stable 1.0 --min-air 7 --confound"
     }
   ]
 }

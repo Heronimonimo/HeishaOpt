@@ -163,6 +163,7 @@ def load(paths) -> dict[int, dict]:
 SIZE_KW = {607: 7, 159: 7, 548: 7, 731: 7, 1554: 5, 15: 5}     # hp_output from the public system list
 STABLE_K = None        # K: --stable: the flow temperature may move at most this much over 5 minutes (None: no check)
 HEAT_CAP = 1.3         # with --stable: heat above HEAT_CAP × the rated size is a transient (defrost / hot-water recovery)
+MIN_AIR = None         # °C: --min-air: steady rows only at or above this weather-archive air temperature (None: all)
 
 
 def steady_rows(paths, cw: float, min_run_min: int = 30, interval: int = 300) -> list[dict]:
@@ -194,6 +195,8 @@ def steady_rows(paths, cw: float, min_run_min: int = 30, interval: int = 300) ->
                 continue
         out_t = r.get('heatpump_outsideT') if r.get('heatpump_outsideT') is not None else r.get('wx_T')
         if out_t is None:
+            continue
+        if MIN_AIR is not None and (r.get('wx_T') is None or r['wx_T'] < MIN_AIR):
             continue
         fr = r.get('heatpump_flowrate')
         lpm = fr if (fr is not None and 3 < fr < 60) else q / 1000 / (cw * (fT - rT))
