@@ -29,6 +29,8 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Changed
 
+- Dashboard, the top graph: the electricity is drawn as a dark area in front of the heat, both from zero (measured behind *now*, planned ahead), so the heat above the electricity is what the outdoor air gave.
+
 - Dashboard, hybrid: the second-source line says what the plan means instead of a bare `on` / `off`: *heat is planned for this interval* (water temperature, output, until when), *no heat is planned for this interval* (marked not available, next planned time or none in the rest of the plan), or *no current recommendation* with the reason (hybrid off, no valid plan); still labelled *recommendation (shadow mode)* in shadow ([#5](https://github.com/Heronimonimo/HeishaOpt/issues/5)).
 - ***Control by* removed:** always frequency control. When HeishaMon drops out, the frequency and the water temperatures go together, so water-temperature control was no fallback; only an install without a compressor-frequency source still sends the planned water temperature. The entity `select.wpo_control_by` is removed at start-up.
 - **Fit window 40 heating days (was 60)** for new installs: retested walk-forward on four periods with the current house model and complete data, the room forecast 24 h ahead came out 9 % better on average and better in every period; a higher heating-day threshold (6–12 h) did not help once days without data no longer fill the window. Existing installs keep their *Fit window* setting (set it to 40 to follow).

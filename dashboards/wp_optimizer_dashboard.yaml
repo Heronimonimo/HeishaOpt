@@ -225,6 +225,24 @@ views:
                 show:
                   in_header: false
                   legend_value: false
+              - entity: sensor.panasonic_heat_pump_s0_watt_1
+                yaxis_id: heat
+                name: Electricity (measured)
+                unit: kW
+                type: area
+                curve: stepline
+                color: "#3d3c38"
+                opacity: 0.7
+                stroke_width: 0
+                float_precision: 2
+                group_by:
+                  func: avg
+                  duration: 5min
+                extend_to: now
+                transform: return x / 1000;
+                show:
+                  in_header: false
+                  legend_value: false
               - entity: sensor.nordpool_kwh_nl_eur_3_10_0
                 yaxis_id: price
                 name: Price (measured)
@@ -271,6 +289,22 @@ views:
                 data_generator: |
                   const pl = entity.attributes.plan || []; const dt = pl.length > 1 ? new Date(pl[1].start) - new Date(pl[0].start) : 900000;
                   return pl.map(p => [new Date(p.start).getTime(), p.q_set > 0 && p.mode !== 'low' ? p.q_set : 0]).concat(pl.length ? [[new Date(pl[pl.length - 1].start).getTime() + dt, 0]] : []);
+                show:
+                  in_header: false
+                  legend_value: false
+              - entity: sensor.wpo_plan_heat
+                yaxis_id: heat
+                name: Electricity (plan)
+                unit: kW
+                type: area
+                curve: stepline
+                color: "#3d3c38"
+                opacity: 0.7
+                stroke_width: 0
+                float_precision: 2
+                data_generator: |
+                  const pl = entity.attributes.plan || []; const dt = pl.length > 1 ? new Date(pl[1].start) - new Date(pl[0].start) : 900000;
+                  return pl.map(p => [new Date(p.start).getTime(), p.q_set > 0 ? (p.p_el || 0) : 0]).concat(pl.length ? [[new Date(pl[pl.length - 1].start).getTime() + dt, 0]] : []);
                 show:
                   in_header: false
                   legend_value: false
