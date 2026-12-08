@@ -25,6 +25,7 @@ permissions:
 
 jobs:
   stage1:
+    needs: [units]
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -33,11 +34,11 @@ jobs:
         with:
           python-version: "3.12"
       - name: Stage 1 (service-manual tables)
-        run: python -m tools.modelbuild.stage1 ${{ inputs.series || 'J' }}
+        run: python -m tools.modelbuild.stage1 ${{ needs.units.outputs.series }}
       - uses: actions/upload-artifact@v4
         with:
-          name: stage1-${{ inputs.series || 'J' }}
-          path: models/${{ inputs.series || 'J' }}_stage1.json
+          name: stage1-${{ needs.units.outputs.series }}
+          path: models/${{ needs.units.outputs.series }}_stage1.json
 
   units:
     runs-on: ubuntu-latest
@@ -121,7 +122,7 @@ jobs:
           python-version: ${{ matrix.python }}
       - uses: actions/download-artifact@v4
         with:
-          name: stage1-${{ inputs.series || 'J' }}
+          name: stage1-${{ needs.units.outputs.series }}
           path: models
       - uses: actions/cache/restore@v4
         with:

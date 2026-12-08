@@ -22,6 +22,7 @@ saturation properties, 0.35 kJ/kg on the isentropic enthalpy and 0.2 K on the di
 from __future__ import annotations
 
 import math
+import threading
 from dataclasses import dataclass
 
 # ---------------------------------------------------------------------------------------------------- R32 properties
@@ -50,8 +51,26 @@ _WET = (165.9825683683724, [-5.79240286636, 111.283079487, -138.196223276, 55.84
                             -588.056570448, 516.8013209, -166.765895673])   # T (°C) of saturated air from h (kJ/kg)
 
 
+# Other refrigerants: the same forms, fitted by tools/modelbuild/props.py (CoolProp). A parameter set picks its
+# refrigerant with "_fluid" (default R32); heating() / cooling() switch the property set for the calling thread.
+FLUIDS: dict[str, dict] = {
+    "R32": {"P1": _P1, "hps": _HPS, "tph": _TPH, "s0": 2.0, "h0": 500.0, "cpv": 1.1, "m_ref": 0.012},
+}
+_R32 = FLUIDS["R32"]
+_TL = threading.local()
+
+
+def use_fluid(name: str | None) -> None:
+    """Switch the property set of the calling thread (heating() and cooling() do this from p["_fluid"])."""
+    _TL.f = FLUIDS[name or "R32"]
+
+
+def _F() -> dict:
+    return getattr(_TL, "f", _R32)
+
+
 def _poly(key: str, x: float) -> float:
-    sc, c = _P1[key] if key in _P1 else _WET
+    sc, c = _F()["P1"][key] if key != "wet" else _WET
     u = x / sc
     v = 0.0
     for k in reversed(c):
@@ -91,12 +110,14 @@ def _2d(c: list, a: float, b: float) -> float:
 
 def h_ps(p: float, s: float) -> float:
     """Superheated R32 enthalpy (kJ/kg) at p MPa and entropy s kJ/kgK: the isentropic discharge."""
-    return _2d(_HPS, p, s - 2.0)
+    f = _F()
+    return _2d(f["hps"], p, s - f["s0"])
 
 
 def t_ph(p: float, h: float) -> float:
     """Superheated R32 temperature (°C) at p MPa and enthalpy h kJ/kg: the discharge temperature."""
-    return _2d(_TPH, p, (h - 500.0) / 50.0)
+    f = _F()
+    return _2d(f["tph"], p, (h - f["h0"]) / 50.0)
 
 
 # ------------------------------------------------------------------------------------------------------ moist air
@@ -252,11 +273,11 @@ def _compressor(p: dict, hz: float, tc: float, te: float, tl: float, fan: float,
     dq = 0.0
     for _ in range(3):
         m, h2, pc = out[3], out[4], out[5]
-        dq = k4 * max(0.0, t_ph(pc, h2) - (te + sh0 + dq / max(1e-6, m * CPV)))
-        out = _compressor_at(p, hz, tc, te, tl, fan, t_air, sh0 + dq / max(1e-6, out[3] * CPV))
+        dq = k4 * max(0.0, t_ph(pc, h2) - (te + sh0 + dq / max(1e-6, m * _F()["cpv"])))
+        out = _compressor_at(p, hz, tc, te, tl, fan, t_air, sh0 + dq / max(1e-6, out[3] * _F()["cpv"]))
     power, qe, qc, m, h2, pc, pe, p_inv = out
     hl = h_l(tl)
-    h1c = h_v(te) + CPV * sh0                        # the coil's outlet: the evaporator's heat is set before the valve
+    h1c = h_v(te) + _F()["cpv"] * sh0                        # the coil's outlet: the evaporator's heat is set before the valve
     h2c = h2 - dq / max(1e-6, m)                     # the gas leaves the valve for the condenser cooler by dq
     return power, m * (h1c - hl), m * (h2c - hl), m, h2c, pc, pe, p_inv, h2
 
@@ -272,8 +293,8 @@ def _compressor_at(p: dict, hz: float, tc: float, te: float, tl: float, fan: flo
     r = pc / pe
     m_disp = p["V"] * hz * rho * p.get("ev0", 1.0) * max(0.05, 1 - p["kv"] * (r ** (1 / 1.2) - 1))
     m = m_disp * (1 - leak(pc))                    # delivered: the leaked gas was compressed too, and is lost
-    h1 = h_v(te) + CPV * sh
-    s1 = s_v(te) + CPV * math.log((te + sh + 273.15) / (te + 273.15))
+    h1 = h_v(te) + _F()["cpv"] * sh
+    s1 = s_v(te) + _F()["cpv"] * math.log((te + sh + 273.15) / (te + 273.15))
     eff = (p["eta"] - p.get("e1", 0.0) * math.log(r / 3.0) - p["e2"] * math.log(r / 3.0) ** 2) * (1 - p["es"] * (hz / 40.0 - 1) ** 2)
     x = hz / 40.0
     pcomp = m_disp * (h_ps(pc, s1) - h1) / max(0.2, eff) + p.get("kf1", 0.0) * x + p.get("kf2", 0.0) * x * x
@@ -290,11 +311,12 @@ def _compressor_at(p: dict, hz: float, tc: float, te: float, tl: float, fan: flo
 def comp_eff(p: dict, hz: float, te: float, tc: float, t_suc: float) -> tuple[float, float]:
     """The compressor at its ports (a datasheet point, driven by its inverter): (volumetric efficiency, overall
     efficiency = isentropic work ÷ electrical input of the inverter, motor and compressor)."""
+    _TL.f = FLUIDS[p.get("_fluid") or "R32"]
     pe, pc = psat(te), psat(tc)
     r = pc / pe
     rho = rho_v(te) * (te + 273.15) / (t_suc + 273.15)
-    h1 = h_v(te) + CPV * (t_suc - te)
-    s1 = s_v(te) + CPV * math.log((t_suc + 273.15) / (te + 273.15))
+    h1 = h_v(te) + _F()["cpv"] * (t_suc - te)
+    s1 = s_v(te) + _F()["cpv"] * math.log((t_suc + 273.15) / (te + 273.15))
     m_geo = p["V"] * hz * rho
     m_disp = m_geo * p.get("ev0", 1.0) * max(0.05, 1 - p["kv"] * (r ** (1 / 1.2) - 1))
     m = m_disp * (1 - max(0.0, min(0.9, p.get("kl", 0.0) * (pc - pe) / max(0.1, hz / 40.0) ** p.get("klx", 1.0))))
@@ -307,7 +329,7 @@ def comp_eff(p: dict, hz: float, te: float, tc: float, t_suc: float) -> tuple[fl
 
 def _ua_water(p: dict, lpm: float, m: float, frac: float = 1.0) -> float:
     hw = p["uaw"] * (max(1.0, lpm) / 15.0) ** p.get("nw", 0.7)   # water side of the plate exchanger ∝ flow^nw
-    hr = p["uar"] * frac * (max(1e-4, m) / 0.012) ** p.get("nr", 0.8)
+    hr = p["uar"] * frac * (max(1e-4, m) / _F()["m_ref"]) ** p.get("nr", 0.8)
     return 1.0 / (1.0 / hw + 1.0 / hr)
 
 
@@ -352,7 +374,7 @@ def _heat_eval(p, hz, t_ret, lpm, t_air, rh, fan, ice, mc, tc, te, m_prev):
     """One evaluation of the heating cycle at (tc, te): the point, the condenser step (K, 0 at the solution), the coil's
     evaporating temperature for this duty (= te at the solution) and the mass flow."""
     tl = min(tc, t_ret + sub_at(p, hz) * (tc - t_ret))
-    dts = p.get("dps", 0.0) * (m_prev / 0.012) ** 2 if p.get("dps", 0.0) > 0 else 0.0   # suction line + 4-way valve
+    dts = p.get("dps", 0.0) * (m_prev / _F()["m_ref"]) ** 2 if p.get("dps", 0.0) > 0 else 0.0   # suction line + 4-way valve
     power, qe, qc, m, h2, pc, pe, p_inv, h2d = _compressor(p, max(1.0, hz * p.get("hzs", 1.0) + p.get("hzo", 0.0)), tc, te - dts, tl, fan, t_air)
     q_sc = m * (h_l(tc) - h_l(tl))
     q_cd = m * (h_v(tc) - h_l(tc))
@@ -388,6 +410,7 @@ SOLVER_MAX = 30
 def heating(p: dict, hz: float, t_ret: float, lpm: float, t_air: float, rh: float | None = None,
             fan: float | None = None, it: int = 10, ice: float = 0.0) -> Point:
     """The cycle at a frequency, a return temperature, a pump flow (l/min) and the air at the unit."""
+    _TL.f = FLUIDS[p.get("_fluid") or "R32"]
     fan = fan or fan_of(hz, t_air)
     mc = max(0.5, lpm) * CW
     tc, te = t_ret + 5.0, t_air - 5.0
@@ -446,6 +469,7 @@ def cooling(p: dict, hz: float, t_ret: float, lpm: float, t_air: float, fan: flo
     """The reversed cycle (cooling): the plate exchanger evaporates (the water cools), the outdoor coil condenses (dry,
     to the air). Same compressor and parameters as heating; the liquid leaves the coil between the air and the
     condensing temperature (sub). heat_kw is the cooling delivered to the water (positive); outlet the cooled water."""
+    _TL.f = FLUIDS[p.get("_fluid") or "R32"]
     fan = fan or 650.0
     mc = max(0.5, lpm) * CW
     te, tc = t_ret - 6.0, t_air + 8.0
@@ -455,7 +479,7 @@ def cooling(p: dict, hz: float, t_ret: float, lpm: float, t_air: float, fan: flo
         te = max(-20.0, min(t_ret - 0.2, te))
         tc = max(t_air + 0.5, min(70.0, tc))
         tl = t_air + p["sub"] * (tc - t_air)
-        dts = p.get("dps", 0.0) * (m_prev / 0.012) ** 2 if p.get("dps", 0.0) > 0 else 0.0
+        dts = p.get("dps", 0.0) * (m_prev / _F()["m_ref"]) ** 2 if p.get("dps", 0.0) > 0 else 0.0
         power, qe, qc, m, h2, pc, pe, p_inv, h2d = _compressor(p, max(1.0, hz * p.get("hzs", 1.0) + p.get("hzo", 0.0)), tc, te - dts, tl, fan, t_air)
         m_prev = m
         eps = 1.0 - math.exp(-_ua_water(p, lpm, m) / mc)          # evaporating refrigerant: one temperature
