@@ -54,6 +54,35 @@ def month_path(cache_dir: str, sid: int, interval: int, y: int, m: int) -> str:
     return os.path.join(cache_dir, f'oem_{sid}_{interval}_{y:04d}-{m:02d}.json.gz')
 
 
+def _weather(lat, lon, a, b) -> dict:
+    """Open-Meteo archive, hourly: {hour ts: (T, rh, wind)} for the dates a..b."""
+    q = urllib.parse.urlencode(dict(latitude=lat, longitude=lon, start_date=a, end_date=b,
+                                    hourly='temperature_2m,relative_humidity_2m,wind_speed_10m', timezone='UTC'))
+    w = _get('https://archive-api.open-meteo.com/v1/archive?' + q)['hourly']
+    return {int(D.datetime.fromisoformat(t).replace(tzinfo=D.timezone.utc).timestamp()): (T, H, V)
+            for t, T, H, V in zip(w['time'], w['temperature_2m'], w['relative_humidity_2m'], w['wind_speed_10m'])}
+
+
+def _backfill_weather(path: str, lat, lon) -> None:
+    with gzip.open(path, 'rt') as f:
+        data = json.load(f)
+    if not data or any('wx_rh' in r for r in data.values()):
+        return
+    ts = [int(k) for k in data]
+    a = D.datetime.fromtimestamp(min(ts), D.timezone.utc).date(); b = D.datetime.fromtimestamp(max(ts), D.timezone.utc).date()
+    try:
+        W = _weather(lat, lon, a, b)
+    except Exception:
+        return
+    for k, r in data.items():
+        x = W.get(int(k) - int(k) % 3600)
+        if x and x[0] is not None:
+            r['wx_T'], r['wx_rh'], r['wx_wind'] = x
+    with gzip.open(path, 'wt') as f:
+        json.dump(data, f)
+    time.sleep(0.5)
+
+
 def fetch(sid: int, cache_dir: str, months=None, pace_s: float = 0.5, interval: int = 300, offline: bool = False) -> list[str]:
     """Download what is missing of system sid at `interval` seconds (averages) into one gzip file per month:
     {ts: {feed: value, wx_T, wx_rh, wx_wind}}. A month that ended more than 2 days ago is complete and never fetched
@@ -71,6 +100,8 @@ def fetch(sid: int, cache_dir: str, months=None, pace_s: float = 0.5, interval: 
             continue
         path = month_path(cache_dir, sid, interval, y, m)
         if os.path.exists(path) and e < now - 2 * 86400:
+            if lat is not None:
+                _backfill_weather(path, lat, lon)            # months cached before weather was always fetched
             paths.append(path)                               # complete and cached
             continue
         e = min(now, e)
@@ -92,7 +123,7 @@ def fetch(sid: int, cache_dir: str, months=None, pace_s: float = 0.5, interval: 
                         if x is not None:
                             data.setdefault(t0 + interval * i, {})[f] = x
                 time.sleep(pace_s)
-        if data and lat is not None and not any('heatpump_outsideT' in r for r in data.values()):
+        if data and lat is not None:                         # weather always: humidity and wind (also with an outdoor sensor)
             a = D.datetime.fromtimestamp(min(data), D.timezone.utc).date()
             b = min(D.datetime.fromtimestamp(max(data), D.timezone.utc).date(), D.date.today() - D.timedelta(days=2))
             if a <= b:
@@ -149,7 +180,8 @@ def steady_rows(paths, cw: float, min_run_min: int = 30, interval: int = 300) ->
         fr = r.get('heatpump_flowrate')
         lpm = fr if (fr is not None and 3 < fr < 60) else q / 1000 / (cw * (fT - rT))
         out.append({'ts': t, 'pel': P / 1000, 'q': q / 1000, 'flowT': fT, 'retT': rT, 'out': out_t,
-                    'rh': r.get('wx_rh') or 85.0, 'lpm': lpm, 'run': run})
+                    'rh': r.get('wx_rh') or 85.0, 'wind': r.get('wx_wind') if r.get('wx_wind') is not None else 3.0,
+                    'wxT': r.get('wx_T') if r.get('wx_T') is not None else out_t, 'lpm': lpm, 'run': run})
     return out
 
 

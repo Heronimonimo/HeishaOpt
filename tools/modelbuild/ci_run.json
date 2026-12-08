@@ -1,5 +1,5 @@
 {
-  "note": "Unit 607 around H1 (stage-1 map, plate fixed, one \u221d m\u00b2 pressure-loss term, robust loss, hold-out): the coil at its bound, airflow, water-side loss, robust loss and Newton needed?, 7/14-day windows.",
+  "note": "Unit 607 with real humidity and wind (Open-Meteo archive, now for every unit): physics H1 and LightGBM.",
   "series": "J",
   "rows": 600,
   "outer": 3,
@@ -9,7 +9,7 @@
       "interval": 60,
       "python": "pypy3.11",
       "rows": 5000,
-      "name": "I1-H1-coilwide",
+      "name": "W-H1-weather",
       "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,es=0.158:0.158,e1=0.057:0.057,dps=0:10,uac=0.05:3",
       "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --test-from 2025-07-01"
     },
@@ -17,65 +17,9 @@
       "units": "607",
       "interval": 60,
       "python": "pypy3.11",
-      "rows": 5000,
-      "name": "I2-H1-coil-uax",
-      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,es=0.158:0.158,e1=0.057:0.057,dps=0:10,uac=0.05:3,uax=0.3:1.2",
-      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --test-from 2025-07-01"
-    },
-    {
-      "units": "607",
-      "interval": 60,
-      "python": "pypy3.11",
-      "rows": 5000,
-      "name": "I3-H1-fx0",
-      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,es=0.158:0.158,e1=0.057:0.057,dps=0:10,fx0=0:0.5",
-      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --test-from 2025-07-01"
-    },
-    {
-      "units": "607",
-      "interval": 60,
-      "python": "pypy3.11",
-      "rows": 5000,
-      "name": "I4-H1-kwl",
-      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,es=0.158:0.158,e1=0.057:0.057,dps=0:10,kwl=0:0.05",
-      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --test-from 2025-07-01"
-    },
-    {
-      "units": "607",
-      "interval": 60,
-      "python": "pypy3.11",
-      "rows": 5000,
-      "name": "I10-H1-nohuber",
-      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,es=0.158:0.158,e1=0.057:0.057,dps=0:10",
-      "flags": "--par 4 --newton --no-flowcal --direct --test-from 2025-07-01"
-    },
-    {
-      "units": "607",
-      "interval": 60,
-      "python": "pypy3.11",
-      "rows": 5000,
-      "name": "I11-H1-legacy",
-      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,es=0.158:0.158,e1=0.057:0.057,dps=0:10",
-      "flags": "--par 4 --no-flowcal --direct --huber 2 --test-from 2025-07-01"
-    },
-    {
-      "units": "607",
-      "interval": 60,
-      "python": "pypy3.11",
       "rows": 3000,
-      "name": "I-H1-7d-s1",
-      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,es=0.158:0.158,e1=0.057:0.057,dps=0:10",
-      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --test-from 2025-07-01",
-      "days": 7,
-      "seed": 1
-    },
-    {
-      "units": "607",
-      "interval": 60,
-      "python": "pypy3.11",
-      "rows": 3000,
-      "name": "I-H1-7d-s2",
-      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,es=0.158:0.158,e1=0.057:0.057,dps=0:10",
+      "name": "W-H1-weather-7d",
+      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,es=0.158:0.158,e1=0.057:0.057,dps=0:10,uac=0.05:3",
       "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --test-from 2025-07-01",
       "days": 7,
       "seed": 2
@@ -84,34 +28,18 @@
       "units": "607",
       "interval": 60,
       "python": "pypy3.11",
-      "rows": 3000,
-      "name": "I-H1-7d-s3",
-      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,es=0.158:0.158,e1=0.057:0.057,dps=0:10",
-      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --test-from 2025-07-01",
-      "days": 7,
-      "seed": 3
+      "rows": 5000,
+      "name": "W-H1-weather-frost",
+      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,es=0.158:0.158,e1=0.057:0.057,dps=0:10,uac=0.05:3,kfr=0:0.5",
+      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --test-from 2025-07-01"
     },
     {
+      "name": "W-ml-607-weather",
       "units": "607",
       "interval": 60,
-      "python": "pypy3.11",
-      "rows": 3000,
-      "name": "I-H1-14d-s2",
-      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,es=0.158:0.158,e1=0.057:0.057,dps=0:10",
-      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --test-from 2025-07-01",
-      "days": 14,
-      "seed": 2
-    },
-    {
-      "units": "607",
-      "interval": 60,
-      "python": "pypy3.11",
-      "rows": 3000,
-      "name": "I-H1-14d-s3",
-      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,es=0.158:0.158,e1=0.057:0.057,dps=0:10",
-      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --test-from 2025-07-01",
-      "days": 14,
-      "seed": 3
+      "python": "3.12",
+      "module": "ml",
+      "flags": " --test-from 2025-07-01"
     }
   ]
 }

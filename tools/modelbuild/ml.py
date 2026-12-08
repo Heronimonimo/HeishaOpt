@@ -13,7 +13,7 @@ import time
 
 from . import core, oem
 
-FEATS = ('pel', 'retT', 'lpm', 'out', 'rh')
+FEATS = ('pel', 'retT', 'lpm', 'out', 'rh', 'wind', 'wxT')   # wxT: the weather station's air (the unit's own sensor is 'out')
 
 
 def _lstsq3(rows):
