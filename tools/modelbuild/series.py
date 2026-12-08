@@ -11,8 +11,9 @@ SERIES = {
         # heatpumpmonitor.org systems used: MID class-2 heat meter AND a class-1 electricity meter only (owner's choice,
         # 8 Dec 2026). The tests showed non-MID units read ~10-25 % off (15: a step between winters; 1554: 'other' meters)
         'oem': {159: 'MDC07J3E5', 548: 'MDC07J3E5', 607: 'MDC07J3E5', 731: 'MDC07J3E5'},
-        # minimum compressor frequency (Hz) for stage2 --hz-floor. J monoblocks MDC05/07/09J3E5: 19-20 Hz. Only set
-        # this where it is documented or measured for the series: every other type needs its own point (no default).
+        # minimum compressor frequency (Hz) for stage2 --hz-floor. J monoblocks MDC05/07/09J3E5: 19-20 Hz on all three
+        # (the owner's HeishaMon experience, 8 Dec 2026; not found in the extracted service-manual tables). Only set this
+        # where it is known for the series: every other type needs its own point (no default).
         'hz_min': 19.5,
         # left out (not MID): 15 (EmonTx electricity, metering step around Dec 2025), 1554 (pulse + 'other' heat meter),
         # 1501 / 1511 (heat-pump integration readings). Unidentified: 407 ('Aquarea' 9 kW R32, MID; J or K?)
