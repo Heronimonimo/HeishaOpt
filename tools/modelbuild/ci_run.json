@@ -1,5 +1,5 @@
 {
-  "note": "Unit 607: around F4 (scale fixed, part-load/pressure-ratio shape + suction drop free), hold-out on the second winter; coil/airflow/frost for the cold low-Hz excess; seeds; learning curve.",
+  "note": "Unit 607, hold-out on winter 2, robust loss: one shape mechanism at a time with the scale and plate exchanger fixed; seeds; physics+LightGBM hybrid on the G4 parameters.",
   "series": "J",
   "rows": 600,
   "outer": 3,
@@ -9,45 +9,63 @@
       "interval": 60,
       "python": "pypy3.11",
       "rows": 5000,
-      "name": "G1-F4-holdout",
-      "extra": "eta=0.893:0.893,es=0:0.6,e1=-0.6:0.6,kl=0.086:0.086,uaw=4:14,dps=0:10",
-      "flags": "--par 4 --newton --no-flowcal --direct --test-from 2025-07-01"
+      "name": "H1-dps",
+      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,es=0.158:0.158,e1=0.057:0.057,dps=0:10",
+      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --test-from 2025-07-01"
     },
     {
       "units": "607",
       "interval": 60,
       "python": "pypy3.11",
       "rows": 5000,
-      "name": "G2-F4-coil",
-      "extra": "eta=0.893:0.893,es=0:0.6,e1=-0.6:0.6,kl=0.086:0.086,uaw=4:14,dps=0:10,uac=0.1:3,uax=0.3:1.2",
-      "flags": "--par 4 --newton --no-flowcal --direct --test-from 2025-07-01"
+      "name": "H2-e1",
+      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,es=0.158:0.158,e1=-0.6:0.6",
+      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --test-from 2025-07-01"
     },
     {
       "units": "607",
       "interval": 60,
       "python": "pypy3.11",
       "rows": 5000,
-      "name": "G3-F4-coil-frost",
-      "extra": "eta=0.893:0.893,es=0:0.6,e1=-0.6:0.6,kl=0.086:0.086,uaw=4:14,dps=0:10,uac=0.1:3,uax=0.3:1.2,kfr=0:0.5",
-      "flags": "--par 4 --newton --no-flowcal --direct --test-from 2025-07-01"
+      "name": "H3-es",
+      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,es=0:0.6,e1=0.057:0.057",
+      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --test-from 2025-07-01"
     },
     {
       "units": "607",
       "interval": 60,
       "python": "pypy3.11",
       "rows": 5000,
-      "name": "G4-F4-huber",
-      "extra": "eta=0.893:0.893,es=0:0.6,e1=-0.6:0.6,kl=0.086:0.086,uaw=4:14,dps=0:10",
-      "flags": "--par 4 --newton --no-flowcal --direct --test-from 2025-07-01 --huber 2"
+      "name": "H4-dps-e1",
+      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,es=0.158:0.158,e1=-0.6:0.6,dps=0:10",
+      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --test-from 2025-07-01"
     },
     {
       "units": "607",
       "interval": 60,
       "python": "pypy3.11",
       "rows": 5000,
-      "name": "G5-F4-s1",
-      "extra": "eta=0.893:0.893,es=0:0.6,e1=-0.6:0.6,kl=0.086:0.086,uaw=4:14,dps=0:10",
-      "flags": "--par 4 --newton --no-flowcal --direct --test-from 2025-07-01",
+      "name": "H5-dps-es",
+      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,es=0:0.6,e1=0.057:0.057,dps=0:10",
+      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --test-from 2025-07-01"
+    },
+    {
+      "units": "607",
+      "interval": 60,
+      "python": "pypy3.11",
+      "rows": 5000,
+      "name": "H6-dps-e1-es",
+      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,es=0:0.6,e1=-0.6:0.6,dps=0:10",
+      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --test-from 2025-07-01"
+    },
+    {
+      "units": "607",
+      "interval": 60,
+      "python": "pypy3.11",
+      "rows": 5000,
+      "name": "H7-dps-s1",
+      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,es=0.158:0.158,e1=0.057:0.057,dps=0:10",
+      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --test-from 2025-07-01",
       "seed": 1
     },
     {
@@ -55,50 +73,38 @@
       "interval": 60,
       "python": "pypy3.11",
       "rows": 5000,
-      "name": "G6-F4-s2",
-      "extra": "eta=0.893:0.893,es=0:0.6,e1=-0.6:0.6,kl=0.086:0.086,uaw=4:14,dps=0:10",
-      "flags": "--par 4 --newton --no-flowcal --direct --test-from 2025-07-01",
+      "name": "H7-dps-s2",
+      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,es=0.158:0.158,e1=0.057:0.057,dps=0:10",
+      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --test-from 2025-07-01",
       "seed": 2
     },
     {
       "units": "607",
       "interval": 60,
       "python": "pypy3.11",
-      "rows": 3000,
-      "name": "G7-F4-7d",
-      "extra": "eta=0.893:0.893,es=0:0.6,e1=-0.6:0.6,kl=0.086:0.086,uaw=4:14,dps=0:10",
-      "flags": "--par 4 --newton --no-flowcal --direct --test-from 2025-07-01",
-      "days": 7,
+      "rows": 5000,
+      "name": "H8-dps-e1-s1",
+      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,es=0.158:0.158,e1=-0.6:0.6,dps=0:10",
+      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --test-from 2025-07-01",
       "seed": 1
-    },
-    {
-      "units": "607",
-      "interval": 60,
-      "python": "pypy3.11",
-      "rows": 3000,
-      "name": "G8-F4-14d",
-      "extra": "eta=0.893:0.893,es=0:0.6,e1=-0.6:0.6,kl=0.086:0.086,uaw=4:14,dps=0:10",
-      "flags": "--par 4 --newton --no-flowcal --direct --test-from 2025-07-01",
-      "days": 14,
-      "seed": 1
-    },
-    {
-      "units": "607",
-      "interval": 60,
-      "python": "pypy3.11",
-      "rows": 10000,
-      "name": "G9-F4-10000",
-      "extra": "eta=0.893:0.893,es=0:0.6,e1=-0.6:0.6,kl=0.086:0.086,uaw=4:14,dps=0:10",
-      "flags": "--par 4 --newton --no-flowcal --direct --test-from 2025-07-01"
     },
     {
       "units": "607",
       "interval": 60,
       "python": "pypy3.11",
       "rows": 5000,
-      "name": "G10-F4-coil-frost-uawwide",
-      "extra": "eta=0.893:0.893,es=0:0.6,e1=-0.6:0.6,kl=0.086:0.086,uaw=4:25,dps=0:10,uac=0.1:3,uax=0.3:1.2,kfr=0:0.5",
-      "flags": "--par 4 --newton --no-flowcal --direct --test-from 2025-07-01"
+      "name": "H8-dps-e1-s2",
+      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,es=0.158:0.158,e1=-0.6:0.6,dps=0:10",
+      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --test-from 2025-07-01",
+      "seed": 2
+    },
+    {
+      "name": "H-hybrid-607",
+      "units": "607",
+      "interval": 60,
+      "python": "3.12",
+      "module": "ml",
+      "flags": " --test-from 2025-07-01 --physics tools/modelbuild/hybrid_base_607.json"
     }
   ]
 }
