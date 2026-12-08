@@ -12,6 +12,7 @@ import datetime as D
 import statistics as S
 
 from . import ml_power, oem
+from .oem import SIZE_KW as SIZE
 
 HZ_MIN = 20.0          # the lowest compressor frequency: 19-20 Hz on all J units (5, 7 and 9 kW); on/off below the heat it gives
 RC_GRID = (0.0, 0.05, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5, 0.6)   # the recirculation shares tried locally
@@ -73,6 +74,14 @@ def evaluate(RF, HY, p, sid, a, kf_unit=None) -> dict:
                 ph = [_power(RF, HY, p, r['q'], r['flowT'], r['lpm'], r['out'], r['rh'], kf) for r in rows]
                 pr = [x[0] for x in ph]
                 out[vname] = _score(rows, pr)
+                if vname == 'as_is':                         # the load trend: measured / model per load band (relative)
+                    rat = [(r['q'] / SIZE.get(sid, 7), r['pel'] / v) for r, v in zip(rows, pr) if v]
+                    if rat:
+                        lv = S.median(x for _, x in rat)
+                        bands = {}
+                        for L, x in rat:
+                            bands.setdefault('<0.35' if L < 0.35 else '0.35-0.5' if L < 0.5 else '0.5-0.75' if L < 0.75 else '>=0.75', []).append(x / lv)
+                        out[vname]['by_load'] = {k: (round(S.median(v), 3), len(v)) for k, v in sorted(bands.items()) if len(v) >= 30}
                 hz = sorted(x[1] for x in ph if x[1] is not None)
                 if len(hz) >= 50:                            # the Hz check: the lower edge should sit at ~19-20 Hz
                     pc = lambda f: round(hz[min(len(hz) - 1, int(f * len(hz)))], 1)
@@ -84,6 +93,19 @@ def evaluate(RF, HY, p, sid, a, kf_unit=None) -> dict:
                 out[vname + '_continuous'] = _score(rows, pc)
                 out[vname + '_cycling'] = _score(rows, py)
                 pr = py
+                if vname == 'as_is':                         # start-up cost: extra kWh per compressor start (first 14 days)
+                    d0_ = min(int(r['ts'] // 86400) for r in rows)
+                    cal = [(r['starts'], r['pel'] - v) for r, v in zip(rows, py) if v is not None and int(r['ts'] // 86400) < d0_ + 14]
+                    base = [e for n_, e in cal if n_ == 0]
+                    b0 = S.median(base) if len(base) >= 10 else 0.0
+                    pts = [(n_, e - b0) for n_, e in cal if n_ > 0]
+                    if len(pts) >= 10:
+                        es_ = sum(n_ * e for n_, e in pts) / sum(n_ * n_ for n_, _ in pts)      # kWh per start (1-h rows: kW = kWh)
+                        rest = [(r, v) for r, v in zip(rows, py) if v is not None and int(r['ts'] // 86400) >= d0_ + 14]
+                        if len(rest) >= 10:
+                            out['as_is_cycling_starts'] = _score([r for r, _ in rest], [v + es_ * r['starts'] for r, v in rest],
+                                                                 {'kwh_per_start': round(es_, 4), 'starts_per_h': round(S.fmean(r['starts'] for r, _ in rest), 2)})
+                            out['as_is_cycling_last16d'] = _score([r for r, _ in rest], [v for _, v in rest])
             if vname == 'as_is':                             # one local power factor from the first 7 days
                 d0 = min(int(r['ts'] // 86400) for r in rows)
                 cal = [i for i, r in enumerate(rows) if int(r['ts'] // 86400) < d0 + 7 and pr[i] is not None]

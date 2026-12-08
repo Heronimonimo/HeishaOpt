@@ -37,6 +37,8 @@ def hourly_rows(paths, interval: int = 60, cw: float = 4.18 / 60) -> list[dict]:
         if any(x is None for x in P + Q):
             continue
         run = [r for r in rr if (r.get('heatpump_elec') or 0) > 200 and r.get('heatpump_flowT') is not None]
+        on = [(r.get('heatpump_elec') or 0) > 200 for r in rr]
+        starts = sum(1 for i in range(1, len(on)) if on[i] and not on[i - 1])
         wx = [r for r in rr if r.get('wx_T') is not None]
         if not run or not wx:
             continue
@@ -53,7 +55,7 @@ def hourly_rows(paths, interval: int = 60, cw: float = 4.18 / 60) -> list[dict]:
                     'lpm': S.fmean(lp) if lp else float('nan'),
                     'out': S.fmean(r['wx_T'] for r in wx), 'rh': S.fmean(r.get('wx_rh') or 85.0 for r in wx),
                     'wind': S.fmean(r.get('wx_wind') if r.get('wx_wind') is not None else 3.0 for r in wx),
-                    'duty': len(run) / len(rr)})
+                    'duty': len(run) / len(rr), 'starts': starts})
     return out
 
 
