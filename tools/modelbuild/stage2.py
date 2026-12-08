@@ -218,6 +218,8 @@ def fit_set(args):
         FIT.KF_FREE, FIT.KF_PIN_LAST, FIT.KF_PRIOR_SD, FIT.KF_RANGE = True, False, 0.10, (0.7, 1.3)
     if OPTS.get('no_flowcal'):                               # no per-period flow calibration (MID meters)
         FIT.flow_calibration = lambda rows: {}
+    if unit_gain:                                            # the level factors are made from these groups: one per unit, start 1
+        FIT.flow_calibration = lambda rows: {g: 1.0 for g in {FIT.period(r['ts']) for r in rows if 'ts' in r}}
     if OPTS['period_gain'] and not unit_gain:                                # one heat gain per half-year, the latest pinned at 1
         FIT.KF_FREE, FIT.KF_PIN_LAST, FIT.KF_PRIOR_SD, FIT.KF_RANGE = True, True, 0.10, (0.7, 1.3)
     gain_on = unit_gain or OPTS['period_gain']
