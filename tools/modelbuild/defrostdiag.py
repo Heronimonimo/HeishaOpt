@@ -24,6 +24,8 @@ import statistics as S
 from . import ml_power, oem
 
 AFTER_MIN = 30
+CLEAN_FROM, CLEAN_TO = 30, 45     # min after the defrost's end: the clean-coil reference (recovered, before new ice)
+MAX_DRIFT_K = 2.0                 # the ice penalty only over intervals whose flow temperature and air moved <= this
 PRE_MIN = 15
 HEATER_STEP_KW = 1.5
 
@@ -105,12 +107,42 @@ def unit_diag(sid: int, cache: str, interval: int, ta: float, tb: float) -> dict
         hk += [H.get(ts[k], 0.0) for k in range(i, j)]
         heater = sum(1 for x in hk if x > 0)
         heater_kwh = sum(hk) / 60
+        cl = [raw.get(t1 + 60 * k) for k in range(CLEAN_FROM, CLEAN_TO)]
+        cop_clean = flow_ref = air_ref = None
+        if all(r is not None and (r.get('heatpump_elec') or 0) > 200 and (r.get('heatpump_heat') or 0) > 0 and not dhw(r)
+               and (t1 + 60 * k) not in H for k, r in zip(range(CLEAN_FROM, CLEAN_TO), cl)):
+            cop_clean = sum(r['heatpump_heat'] for r in cl) / sum(r['heatpump_elec'] for r in cl)
+            fl = [r.get('heatpump_flowT') for r in cl if r.get('heatpump_flowT') is not None]
+            ar = [r.get('wx_T') for r in cl if r.get('wx_T') is not None]
+            flow_ref, air_ref = (S.fmean(fl) if fl else None), (S.fmean(ar) if ar else None)
         off_after = sum(1 for r in aft if r['heatpump_elec'] < 200)
         air = [r.get('wx_T') for r in pre if r.get('wx_T') is not None]
         rows.append({'min': (j - i) * interval / 60, 'back': back, 'el_d': el_d, 'el_a': el_a, 'q_a': q_a,
                      'cost': el_d + el_a - q_net / cop, 'cop': cop, 'pre_el': pe, 'heater_min': heater, 'heater_kwh': heater_kwh,
                      'off_after': off_after, 'air': S.fmean(air) if air else None,
-                     'recover_min': next((k for k, r in enumerate(aft) if r['heatpump_heat'] / 1000 >= 0.9 * pq), None)})
+                     'recover_min': next((k for k, r in enumerate(aft) if r['heatpump_heat'] / 1000 >= 0.9 * pq), None),
+                     'cost_clean': (el_d + el_a - q_net / cop_clean) if cop_clean else None,
+                     'cop_drop_pct': (100 * (cop / cop_clean - 1)) if cop_clean else None,
+                     't0': t0, 't1': t1, 'cop_clean': cop_clean, 'flow_ref': flow_ref, 'air_ref': air_ref, 'ice_kwh': None})
+    # the ice penalty of the interval before each defrost: from the previous defrost's clean reference to this defrost,
+    # running throughout (no stop, hot water or heater), electricity beyond delivering the same heat at the clean COP
+    for a_, b_ in zip(rows, rows[1:]):
+        if not a_['cop_clean'] or b_['t0'] - a_['t1'] > 6 * 3600:
+            continue
+        mins = [raw.get(t) for t in range(int(a_['t1'] + 60 * CLEAN_TO), int(b_['t0']), 60)]
+        if not mins or any(r is None or (r.get('heatpump_elec') or 0) < 200 or (r.get('heatpump_heat') or 0) <= 0 or dhw(r) for r in mins):
+            continue
+        if any(t in H for t in range(int(a_['t1'] + 60 * CLEAN_TO), int(b_['t0']), 60)):
+            continue
+        last = mins[-15:]
+        fl = [r.get('heatpump_flowT') for r in last if r.get('heatpump_flowT') is not None]
+        ar = [r.get('wx_T') for r in last if r.get('wx_T') is not None]
+        if a_['flow_ref'] is None or not fl or abs(S.fmean(fl) - a_['flow_ref']) > MAX_DRIFT_K or \
+                (a_['air_ref'] is not None and ar and abs(S.fmean(ar) - a_['air_ref']) > MAX_DRIFT_K):
+            continue
+        b_['ice_kwh'] = sum(r['heatpump_elec'] - r['heatpump_heat'] / a_['cop_clean'] for r in mins) / 6e4
+        b_['interval_min'] = len(mins) + CLEAN_TO
+        b_['cycle_kwh'] = b_['ice_kwh'] + b_['cost_clean'] if b_['cost_clean'] is not None else None
 
     def summ(rr):
         if not rr:
@@ -120,7 +152,12 @@ def unit_diag(sid: int, cache: str, interval: int, ta: float, tb: float) -> dict
                 'cost_kwh_p25': _q(g('cost'), .25), 'cost_kwh_p50': _q(g('cost'), .5), 'cost_kwh_p75': _q(g('cost'), .75),
                 'cost_kwh_mean': round(S.fmean(g('cost')), 3), 'pre_el_kw_p50': _q(g('pre_el'), .5), 'pre_cop_p50': _q(g('cop'), .5),
                 'recover_min_p50': _q(g('recover_min'), .5), 'stopped_after_share': round(sum(1 for r in rr if r['off_after'] > 2) / len(rr), 2),
-                'heater_kwh_mean': round(S.fmean(g('heater_kwh')), 3)}
+                'heater_kwh_mean': round(S.fmean(g('heater_kwh')), 3),
+                'cost_clean_kwh_p25': _q(g('cost_clean'), .25), 'cost_clean_kwh_p50': _q(g('cost_clean'), .5), 'cost_clean_kwh_p75': _q(g('cost_clean'), .75),
+                'cop_pre_vs_clean_pct_p50': _q(g('cop_drop_pct'), .5),
+                'ice_penalty': {'n': len(g('ice_kwh')), 'kwh_p25': _q(g('ice_kwh'), .25), 'kwh_p50': _q(g('ice_kwh'), .5), 'kwh_p75': _q(g('ice_kwh'), .75),
+                                'interval_min_p50': _q([r['interval_min'] for r in rr if r.get('interval_min')], .5),
+                                'cycle_kwh_p50': _q([r['cycle_kwh'] for r in rr if r.get('cycle_kwh') is not None], .5)}}
     with_h = [r for r in rows if r['heater_min'] >= 2]
     no_h = [r for r in rows if r['heater_min'] < 2]
     clean = [r for r in no_h if r['off_after'] <= 2]
@@ -129,7 +166,7 @@ def unit_diag(sid: int, cache: str, interval: int, ta: float, tb: float) -> dict
         if r['air'] is None:
             continue
         b = '<-3' if r['air'] < -3 else '-3-0' if r['air'] < 0 else '0-3' if r['air'] < 3 else '>=3'
-        by_air.setdefault(b, []).append(r['cost'])
+        by_air.setdefault(b, []).append(r['cost_clean'] if r['cost_clean'] is not None else r['cost'])
     heater_kw = [H[t] for t in h_heat]
     return {'minutes': len(ts), 'heating_min': len(heat_min), 'defrost_episodes': len(eps), 'usable': len(rows),
             'heater': {'heating_min': len(h_heat), 'share_of_heating': round(len(h_heat) / max(1, len(heat_min)), 4),
