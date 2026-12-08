@@ -41,9 +41,10 @@ def winter_months(first_year: int = 2024) -> list[tuple[int, int]]:
     return sorted(set(out))
 
 
-def fetch(sid: int, cache_dir: str, months=None, pace_s: float = 0.5) -> str:
-    """Download (or reuse) system sid: {ts: {feed: value, wx_T, wx_rh, wx_wind}} in cache_dir/oem_<sid>.json."""
-    path = os.path.join(cache_dir, f'oem_{sid}.json')
+def fetch(sid: int, cache_dir: str, months=None, pace_s: float = 0.5, interval: int = 300) -> str:
+    """Download (or reuse) system sid at `interval` seconds (averages): {ts: {feed: value, wx_T, wx_rh, wx_wind}} in
+    cache_dir/oem_<sid>[_<interval>].json. Below 5 minutes the months are requested a week at a time."""
+    path = os.path.join(cache_dir, f'oem_{sid}.json' if interval == 300 else f'oem_{sid}_{interval}.json')
     if os.path.exists(path):
         return path
     systems = {s['id']: s for s in system_list(cache_dir)}
@@ -55,19 +56,23 @@ def fetch(sid: int, cache_dir: str, months=None, pace_s: float = 0.5) -> str:
         e = min(now, D.datetime(y + (m == 12), m % 12 + 1, 1, tzinfo=D.timezone.utc).timestamp())
         if s >= now:
             continue
-        for f in FEEDS:
-            q = urllib.parse.urlencode(dict(id=sid, feeds=f, start=int(s), end=int(e), interval=300, average=1, delta=0,
-                                            timeformat='notime'))
-            try:
-                d = _get(API + '/timeseries/data.json?' + q)
-            except Exception:
-                continue
-            v = d.get(f) if isinstance(d, dict) else None
-            if isinstance(v, list):
-                for i, x in enumerate(v):
-                    if x is not None:
-                        data.setdefault(int(s) + 300 * i, {})[f] = x
-            time.sleep(pace_s)
+        step = 7 * 86400 if interval < 300 else int(e - s)
+        for cs in range(int(s), int(e), step):
+            ce = min(int(e), cs + step)
+            for f in FEEDS:
+                q = urllib.parse.urlencode(dict(id=sid, feeds=f, start=cs, end=ce, interval=interval, average=1, delta=0,
+                                                timeformat='notime'))
+                try:
+                    d = _get(API + '/timeseries/data.json?' + q)
+                except Exception:
+                    continue
+                v = d.get(f) if isinstance(d, dict) else None
+                if isinstance(v, list):
+                    t0 = cs - cs % interval
+                    for i, x in enumerate(v):
+                        if x is not None:
+                            data.setdefault(t0 + interval * i, {})[f] = x
+                time.sleep(pace_s)
     if data and lat is not None and not any('heatpump_outsideT' in r for r in data.values()):
         a = D.datetime.fromtimestamp(min(data), D.timezone.utc).date()
         b = min(D.datetime.fromtimestamp(max(data), D.timezone.utc).date(), D.date.today() - D.timedelta(days=2))
@@ -88,7 +93,7 @@ def fetch(sid: int, cache_dir: str, months=None, pace_s: float = 0.5) -> str:
     return path
 
 
-def steady_rows(path: str, cw: float, min_run_min: int = 30) -> list[dict]:
+def steady_rows(path: str, cw: float, min_run_min: int = 30, interval: int = 300) -> list[dict]:
     """Steady space-heating rows: running ≥ min_run_min, > 250 W, heat > 300 W, ΔT > 0.5 K, no hot water / cooling, not
     within 15 min before or 10 after a defrost (negative heat). Water temperatures from the heat meter's sensor pair."""
     D_ = {int(k): v for k, v in json.load(open(path)).items()}
@@ -96,14 +101,15 @@ def steady_rows(path: str, cw: float, min_run_min: int = 30) -> list[dict]:
     for t in sorted(D_):
         r = D_[t]
         on = (r.get('heatpump_elec') or 0) > 200
-        run = run + 5 if (on and last is not None and t - last == 300) else (5 if on else 0)
+        dm = interval / 60.0
+        run = run + dm if (on and last is not None and t - last == interval) else (dm if on else 0)
         last = t
         P, q, fT, rT = (r.get(k) for k in ('heatpump_elec', 'heatpump_heat', 'heatpump_flowT', 'heatpump_returnT'))
         if None in (P, q, fT, rT) or run < min_run_min or P < 250 or q < 300 or fT - rT < 0.5:
             continue
         if (r.get('heatpump_dhw') or 0) > 0.01 or (r.get('heatpump_cooling') or 0) > 0.01:
             continue
-        if any((D_.get(t + k * 300, {}).get('heatpump_heat') or 0) < 0 for k in (-3, -2, -1, 1, 2)):
+        if any((D_.get(t + k, {}).get('heatpump_heat') or 0) < 0 for k in range(-900, 601, max(interval, 60)) if k):
             continue
         out_t = r.get('heatpump_outsideT') if r.get('heatpump_outsideT') is not None else r.get('wx_T')
         if out_t is None:
@@ -115,10 +121,24 @@ def steady_rows(path: str, cw: float, min_run_min: int = 30) -> list[dict]:
     return out
 
 
-def infer_hz(RF, HY, p: dict, row: dict, lo: float = 14.0, hi: float = 100.0) -> float | None:
-    """The compressor frequency whose modelled electricity (+ pump + standby) equals the measured one."""
+def infer_hz(RF, HY, p: dict, row: dict, lo: float = 14.0, hi: float = 100.0, hint: float | None = None) -> float | None:
+    """The compressor frequency whose modelled electricity (+ pump + standby) equals the measured one. With a hint (the
+    previous row's frequency): secant steps from there (usually 3-4 model evaluations), else / on failure bisection."""
     def pw(hz):
         return RF.heating(p, hz, row['retT'], row['lpm'], row['out'], row['rh'], None).power_kw + HY.pump_kw(row['lpm']) + RF.STANDBY_KW
+    if hint is not None and lo < hint < hi:
+        try:
+            x0, x1 = hint, min(hi - 0.1, hint + 2.0)
+            f0, f1 = pw(x0) - row['pel'], pw(x1) - row['pel']
+            for _ in range(6):
+                if abs(f1) < 0.002 or f1 == f0:
+                    break
+                x0, x1, f0 = x1, max(lo, min(hi, x1 - f1 * (x1 - x0) / (f1 - f0))), f1
+                f1 = pw(x1) - row['pel']
+            if abs(f1) < 0.002:
+                return x1
+        except Exception:
+            pass
     try:
         if pw(lo) > row['pel'] or pw(hi) < row['pel']:
             return None

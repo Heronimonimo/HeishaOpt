@@ -43,16 +43,27 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.m.outputs.matrix }}
+      series: ${{ steps.m.outputs.series }}
     steps:
       - uses: actions/checkout@v4
       - id: m
-        name: Units of the series
+        name: Jobs (tools/modelbuild/ci_run.json on a push, else pooled + per unit)
         run: |
           python - <<'PY' >> "$GITHUB_OUTPUT"
-          import json
+          import json, os
           from tools.modelbuild.series import SERIES
-          units = sorted(SERIES["${{ inputs.series || 'J' }}"]["oem"])
-          jobs = [{"name": "pooled", "units": ",".join(map(str, units))}] + [{"name": f"unit{u}", "units": str(u)} for u in units]
+          series = "${{ inputs.series || 'J' }}"
+          rows, outer = "${{ inputs.rows || '600' }}", "${{ inputs.outer || '3' }}"
+          if "${{ github.event_name }}" == "push" and os.path.exists("tools/modelbuild/ci_run.json"):
+              c = json.load(open("tools/modelbuild/ci_run.json"))
+              series, rows, outer = c.get("series", series), str(c.get("rows", rows)), str(c.get("outer", outer))
+              jobs = [{"name": j["name"], "units": j["units"], "interval": str(j.get("interval", 300)),
+                       "python": j.get("python", "3.12"), "rows": rows, "outer": outer} for j in c["jobs"]]
+          else:
+              units = sorted(SERIES[series]["oem"])
+              base = {"interval": "300", "python": "3.12", "rows": rows, "outer": outer}
+              jobs = [dict(base, name="pooled", units=",".join(map(str, units)))] + [dict(base, name=f"unit{u}", units=str(u)) for u in units]
+          print("series=" + series)
           print("matrix=" + json.dumps({"include": jobs}))
           PY
 
@@ -67,7 +78,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: ${{ matrix.python }}
       - uses: actions/download-artifact@v4
         with:
           name: stage1-${{ inputs.series || 'J' }}
@@ -78,12 +89,12 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: tools/modelbuild/cache
-          key: oem-${{ inputs.series || 'J' }}-${{ matrix.name }}-${{ steps.date.outputs.month }}
-      - name: Stage 2 (${{ matrix.name }})
+          key: oem-${{ needs.units.outputs.series }}-${{ matrix.units }}-${{ matrix.interval }}-${{ steps.date.outputs.month }}
+      - name: Stage 2 (${{ matrix.name }}, ${{ matrix.python }}, ${{ matrix.interval }} s)
         run: >
-          python -m tools.modelbuild.stage2 ${{ inputs.series || 'J' }} --units ${{ matrix.units }}
-          --name ${{ inputs.series || 'J' }}_stage2_${{ matrix.name }} --rows ${{ inputs.rows || '600' }} --outer ${{ inputs.outer || '3' }} --workers 4
+          python -m tools.modelbuild.stage2 ${{ needs.units.outputs.series }} --units ${{ matrix.units }} --interval ${{ matrix.interval }}
+          --name ${{ needs.units.outputs.series }}_stage2_${{ matrix.name }} --rows ${{ matrix.rows }} --outer ${{ matrix.outer }} --workers 4
       - uses: actions/upload-artifact@v4
         with:
-          name: stage2-${{ inputs.series || 'J' }}-${{ matrix.name }}
-          path: models/${{ inputs.series || 'J' }}_stage2_${{ matrix.name }}.json
+          name: stage2-${{ needs.units.outputs.series }}-${{ matrix.name }}
+          path: models/${{ needs.units.outputs.series }}_stage2_${{ matrix.name }}.json

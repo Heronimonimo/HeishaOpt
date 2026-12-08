@@ -24,9 +24,10 @@ FREE = {'eta': (0.6, 0.98), 'es': (0.0, 0.6), 'e1': (-0.3, 0.3), 'kl': (0.0, 0.5
 
 def rows_for(RF, HY, p, raw, n, seed=3):
     """Fit rows with the frequency inferred under p; a stratified sample of n (by outdoor temperature)."""
-    out = []
+    out, hint = [], None
     for r in raw:
-        hz = oem.infer_hz(RF, HY, p, r)
+        hz = oem.infer_hz(RF, HY, p, r, hint=hint)
+        hint = hz if hz is not None else hint
         if hz is None:
             continue
         out.append({'ts': r['ts'], 'f': hz, 'pel': r['pel'], 'q': r['q'], 'flow': r['flowT'], 'inlet': r['retT'],
@@ -57,9 +58,10 @@ def fit_set(args):
     # validation on all rows (inferred Hz under the final p): heat error by inferred Hz and return temperature
     stats = {}
     for raw in raws:
-        e = []
-        for r in raw[::3]:
-            hz = oem.infer_hz(RF, HY, p, r)
+        e, hint = [], None
+        for r in raw[::max(1, len(raw) // 5000)]:
+            hz = oem.infer_hz(RF, HY, p, r, hint=hint)
+            hint = hz if hz is not None else hint
             if hz is None:
                 continue
             q = RF.heating(p, hz, r['retT'], r['lpm'], r['out'], r['rh'], None).heat_kw
@@ -81,6 +83,7 @@ def main(argv=None) -> None:
     ap.add_argument('--iters', type=int, default=12)
     ap.add_argument('--workers', type=int, default=os.cpu_count() or 2)
     ap.add_argument('--units', default='')
+    ap.add_argument('--interval', type=int, default=300, help='data resolution in seconds (300 or 60)')
     ap.add_argument('--name', default='', help='output models/<name>.json (default <series>_stage2)')
     a = ap.parse_args(argv)
     RF, FIT, HY, TAB = core.load()
@@ -90,8 +93,10 @@ def main(argv=None) -> None:
     units = [int(u) for u in a.units.split(',')] if a.units else sorted(ser['oem'])
     raws = {}
     for sid in units:
-        path = oem.fetch(sid, a.cache)
-        raws[sid] = oem.steady_rows(path, RF.CW)
+        t_dl = time.time()
+        path = oem.fetch(sid, a.cache, interval=a.interval)
+        raws[sid] = oem.steady_rows(path, RF.CW, interval=a.interval)
+        print(f'  data {a.interval} s ready in {time.time() - t_dl:.0f} s', flush=True)
         print(f'unit {sid} ({ser["oem"].get(sid)}): {len(raws[sid])} steady rows', flush=True)
     jobs = [('pooled', [raws[s] for s in units], start, a.rows, a.outer, a.iters)]
     if a.per_unit:
@@ -107,7 +112,8 @@ def main(argv=None) -> None:
     if res is None:
         res = [fit_set(j) for j in jobs]
     out = {name: {'params': p, 'cost': c, 'validation': st} for name, p, c, st in res}
-    doc = {'series': a.series, 'stage': 2, 'built': time.strftime('%Y-%m-%d %H:%M'), 'fit_seconds': round(time.time() - t0),
+    import platform
+    doc = {'series': a.series, 'stage': 2, 'interval_s': a.interval, 'python': platform.python_implementation() + ' ' + platform.python_version(), 'built': time.strftime('%Y-%m-%d %H:%M'), 'fit_seconds': round(time.time() - t0),
            'params': out['pooled']['params'], 'free_in_stage': sorted(FREE), 'fan_rated': ser['fan_rated'],
            'freq_steps': ser['freq_steps'], 'units': {str(s): ser['oem'].get(s) for s in units},
            'validation_pooled': out['pooled']['validation'],
@@ -115,6 +121,7 @@ def main(argv=None) -> None:
            'sources': st1['sources'] + [f"{oem.ATTRIBUTION}; systems {', '.join(map(str, units))}; winters from Nov 2024; "
                                         '5-minute averages, steady space-heating rows, compressor frequency inferred from the '
                                         'electricity with the model']}
+    print(f"fit time {doc['fit_seconds']} s on {doc['python']}", flush=True)
     print('saved', core.save_model(a.name or f'{a.series}_stage2', doc))
     for k, v in out.items():
         print(k, {q: v['params'][q] for q in sorted(FREE)}, v['validation'])

@@ -1,0 +1,10 @@
+{
+  "note": "What a push to the branch 'modelbuild' builds. Test run: one unit at 1-minute resolution, CPython vs PyPy.",
+  "series": "J",
+  "jobs": [
+    {"name": "unit607-1min-cpython", "units": "607", "interval": 60, "python": "3.12"},
+    {"name": "unit607-1min-pypy", "units": "607", "interval": 60, "python": "pypy3.10"}
+  ],
+  "rows": 600,
+  "outer": 3
+}
