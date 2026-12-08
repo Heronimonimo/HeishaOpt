@@ -1,12 +1,13 @@
 {
-  "note": "What a push to the branch 'modelbuild' builds. Test run: one unit at 1-minute resolution on PyPy (the CPython twin ran in run 48105645711).",
+  "note": "What a push to the branch 'modelbuild' builds. Unit 607 at 1-minute resolution with 5000 fit rows on PyPy (first run with the month cache).",
   "series": "J",
   "jobs": [
     {
-      "name": "unit607-1min-pypy",
+      "name": "unit607-1min-5000",
       "units": "607",
       "interval": 60,
-      "python": "pypy3.10"
+      "python": "pypy3.10",
+      "rows": 5000
     }
   ],
   "rows": 600,
