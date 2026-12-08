@@ -298,6 +298,10 @@ checkctl:
   # expected step (Hz) per gap (K), interpolated; inside the dead band 0
   up_steps: [[1.0, 0.0], [1.25, 0.5], [1.5, 1.0], [1.75, 2.0], [2.0, 3.0], [2.25, 6.0], [2.5, 7.0], [3.0, 7.0], [3.5, 7.5]]
   down_steps: [[-1.25, 0.0], [-1.5, -2.5], [-1.75, -3.0], [-2.0, -3.0], [-2.25, -5.0], [-2.5, -7.0], [-3.0, -8.0]]
+  step_gain_range: [0.5, 3.0]     # the steps seen ÷ the table, per direction, learned within this range (8 Dec 03:30-04:00 at
+                                 # 33-44 Hz: -1.5 K gave -8 Hz, +2.0 K +11 Hz: 2-4x the table, set from tests at low load)
+  step_gain_rate: 0.5            # share of each new step's ratio taken into the learned one
+  step_settle_s: 30.0            # s: a step's size is read this long after its onset (it shows over 6-15 s)
 
 # ---------------------------------------------------------------- the heat pump's circulation pump (pumpctl.py, pumping.py)
 # Measured on a WH-MDC05J3E5 (3 Dec 2026, compressor off): duty 80 → 1400 rpm 11.3 l/min 10 W (the floor: lower
@@ -463,6 +467,10 @@ power_limit:
   trim_max_gap_s: 120            # s: a longer gap between samples restarts the clocks
   pmin_tau_s: 600                # s: the minimum load's measured electricity smoothed with this time constant (no margin:
                                  # below it the heat pump goes off, at or above it runs; a margin is a lower limit)
+  pressure_per_hz_kpa: 7.3       # kPa: the high pressure at another frequency, from the one now (developer's unit, 2440
+                                 # 5-min points Nov-Dec 2026 at the same outlet and outdoor air: +7.3 kPa/Hz). With the
+                                 # pressure now at every frequency the limit moved against the compressor (8 Dec: 40.6 Hz
+                                 # at 33 Hz, 38.9 at 44 Hz) and widened every step
 
 # ---------------------------------------------------------------- the backup heater (heaterctl.py)
 backup_heater:

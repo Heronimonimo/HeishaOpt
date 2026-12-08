@@ -96,6 +96,9 @@ class Controller:
         if item != "hp" and hp is not None and now - hp[0] <= HP_SWITCH_SETTLE_S:
             return False                               # the heat pump switching on/off changes its own values: not someone else
         self.paused[item] = now + cs.override_pause_s
+        # their value becomes the reference: compared with our old command it would count as a new change at the end of
+        # every pause (7-8 Dec: pump duty 80 after a calibration, ours 83 → paused again at 23:19, 01:19, 03:19, ...)
+        self.sent[item] = (now, value)
         self._note(now, item, f"changed by someone else to {value}: paused for {cs.override_pause_s / 3600:g} h", value, dry)
         return True
 

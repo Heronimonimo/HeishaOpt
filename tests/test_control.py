@@ -33,6 +33,15 @@ assert not c.is_paused(60, "target")
 assert c.decide(400, C.Want(target=30.0), C.Now(target=37.0), CS, dry=False) == []       # 37 by someone else
 assert c.is_paused(400, "target") and any("someone else" in e["action"] for e in c.log)
 assert c.decide(400 + 7300, C.Want(target=30.0), C.Now(target=37.0), CS, dry=False) == [("target", 30.0)]   # after the pause
+# the pause does not re-arm itself: their value is the new reference (7-8 Dec: pump 83 sent, 80 set by a calibration
+# script → "changed by someone else" again at the end of every pause, pump steering never came back)
+c, PS = C.Controller(), C.ControlSettings(items=("pump",))
+c.decide(0, C.Want(pump=83), C.Now(pump=80), PS, dry=False)                              # sent 83
+c.decide(400, C.Want(pump=80), C.Now(pump=80), PS, dry=False)                            # 80 by someone else
+assert c.is_paused(400, "pump")
+assert c.decide(400 + 7300, C.Want(pump=80), C.Now(pump=80), PS, dry=False) == []          # pause over, want = theirs
+assert c.decide(400 + 7400, C.Want(pump=80), C.Now(pump=80), PS, dry=False) == [] and not c.is_paused(400 + 7400, "pump")
+assert c.decide(400 + 9000, C.Want(pump=98), C.Now(pump=80), PS, dry=False) == [("pump", 98)]   # steering resumes
 # in a dry run (Node-RED still steering) other changes are not overrides
 d = C.Controller()
 d.decide(0, C.Want(target=30.0), C.Now(target=35.0), CS, dry=True)

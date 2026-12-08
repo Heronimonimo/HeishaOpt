@@ -4,6 +4,7 @@ import importlib, os, random, sys, asyncio, time as _t
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import test_coordinator_smoke as T
 PMOD = importlib.import_module("wpo.powermodel")
+LV = importlib.import_module("wpo.live")
 
 rnd = random.Random(7)
 rows = []
@@ -36,7 +37,16 @@ async def _coord():
     plan_route = c._elec_of_hz(st)(30.0)
     c.power_model = m
     hass.states.set("sensor.hp_pressure", 2200)
-    assert abs(c._elec_of_hz(st)(30.0) - PMOD.power_at(m, 30.0, 2200)) < 1e-12
+    assert c._elec_of_hz(st)(30.0) == plan_route                  # not running: the standstill pressure says nothing
+    el = c._elec_of_hz(st, 30.0)                                   # running at 30 Hz
+    assert abs(el(30.0) - PMOD.power_at(m, 30.0, 2200)) < 1e-12
+    # another frequency at the pressure it would bring (+7.3 kPa/Hz), not the one now (8 Dec: the limit moved against
+    # the compressor and widened every step)
+    assert abs(el(40.0) - PMOD.power_at(m, 40.0, 2200 + 10 * LV.PRESSURE_PER_HZ_KPA)) < 1e-12
+    hz_a = c.plimit.hz_limit(1200, 19, 70, c._elec_of_hz(st, 33.0))
+    hass.states.set("sensor.hp_pressure", 2200 + 11 * LV.PRESSURE_PER_HZ_KPA)          # 11 Hz higher, its pressure with it
+    hz_b = c.plimit.hz_limit(1200, 19, 70, c._elec_of_hz(st, 44.0))
+    assert abs(hz_a - hz_b) < 0.05, (hz_a, hz_b)                   # the same limit from either side
     hass.states.set("sensor.hp_pressure", "unavailable")          # no reading now: the plan model
     assert c._elec_of_hz(st)(30.0) == plan_route
     T.src.clear(); T.src.update(saved)

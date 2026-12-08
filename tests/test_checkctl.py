@@ -286,3 +286,17 @@ assert c.reading(chk + 6, 31, 1.75, True) and c.last_move is not None and c.last
 s_ = CK.control(c, chk + 45, 30.5, 26.8, 35.25, 35, 20, 55, lo=35.25, hi=35.25)
 assert s_.kind == "hold", s_                      # 3.7 Hz over: not straight back down within REVERSE_S
 print("check clock robustness tests ok")
+
+# 8) steps far larger than the table (8 Dec 03:30-04:00 at 33-44 Hz under a 1200 W limit: -1.5 K gave -8 Hz, +2.0 K +11):
+# with the table alone it bounced between the two levels every check; the learned step size settles it
+hp = Panasonic(42, 36.0, 36, phase=11.0, scale=3.0, seed=21)
+log, ch, clk, mg = run(hp, lambda t: (normal(4.9), 38.0), 2400)
+tail = [hz for t, hz, *_ in log if t >= 1200]
+jumps = sum(1 for a, b in zip(tail, tail[1:]) if abs(b - a) >= 5)
+print(f"steps 3x, want 38 Hz: last 20 min {min(tail)}-{max(tail)} Hz, {jumps} jumps of 5+ Hz, step gain {clk.gain}")
+assert jumps <= 2 and abs(sum(tail) / len(tail) - 38) <= 2 and clk.gain["up"] > 1.3 and clk.gain["down"] > 1.3, (tail, clk.gain)
+# a step the expected way but small, or the other way, is learned within the range / not at all
+c = CK.CheckClock(); c._step = ["down", -5.0, 44.0, 0.0, 44.0]
+c._measure(10.0, 43.0); c._measure(40.0, 43.0); assert c.gain["down"] == 1.0 + CK.GAIN_RATE * (CK.GAIN_MIN - 1.0)
+c._step = ["up", 6.0, 30.0, 0.0, 30.0]; c._measure(5.0, 28.0); c._measure(40.0, 28.0); assert c.gain["up"] == 1.0
+print("learned step size ok")

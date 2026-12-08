@@ -46,6 +46,7 @@ COP_MIN_SAMPLES = _LIVE["cop_min_samples"]  # ... from this many readings ...
 COP_MIN_SPAN_S = _LIVE["cop_min_span_s"]    # ... covering this long ...
 COP_MIN_ELEC_KW = _LIVE["cop_min_elec_kw"]  # ... with a mean electricity above this
 COP_MAX = _LIVE["cop_max"]
+PRESSURE_PER_HZ_KPA = CFG["power_limit"]["pressure_per_hz_kpa"]   # kPa/Hz: the high pressure at another frequency
 HZ_LIMIT_MAX = 90.0                                   # Hz: top of the power limit's range without the heat pump's own limit
 WATER_PUMP_MIN = CFG["house"]["water_pump_min_lpm"]   # l/min: the outlet shows the house's water from this flow
 DROP_OFF_KW = CFG["fit"]["heating_kw"]
@@ -218,7 +219,7 @@ class LiveMixin:
         # load balancing: the model's correction (measured ÷ expected electricity) and the minimum load's electricity
         # are learned while the heat pump runs steadily (after its own start ramp, no defrost or hot water)
         steady_now = running and since is not None and since >= CLOCK_SETTLE_MIN and not unsafe and not self.dhw_now
-        elec_of_hz = self._elec_of_hz(step)            # the model's correction: measured ÷ expected at the frequency now
+        elec_of_hz = self._elec_of_hz(step, hz1 if running else None)   # the model's correction: measured ÷ expected at the frequency now
         exp_now = elec_of_hz(hz1) if running and hz1 is not None and hz1 > RUNNING_HZ else None
         self.plimit.sample(now, self.elec_now, exp_now, steady_now and (hz_rate is None or abs(hz_rate) < 1.0))
         mf_pl = self._min_freq()                      # the minimum load's electricity, learned at the minimum frequency
@@ -263,7 +264,7 @@ class LiveMixin:
         if limit_w > 0 and step is not None and not test:
             lo = mf_now if mf_now is not None else 0.0
             self.hz_power = self.plimit.hz_limit(limit_w, lo, cap_now if cap_now is not None else HZ_LIMIT_MAX,
-                                                 self._elec_of_hz(step))
+                                                 self._elec_of_hz(step, hz1 if running else None))
             if self.hz_power is not None:
                 # aimed half the controller's dead band below it (live 5 Dec: aimed at the limit itself it settled 1-2 Hz
                 # above it, 3-14 % over; a whole band below, 6-18 % under it; the model was within ~5 % throughout)
@@ -370,13 +371,15 @@ class LiveMixin:
                "min_heat_kw_now": round(qmn, 2), "defrost": live.defrost,
                "power_limit": self._power_limit_info(step), "backup_heater": self._heater_info()}
 
-    def _elec_of_hz(self, step: dict | None):
-        """Expected electricity (kW) at a compressor frequency now: with a fitted power model and the high pressure
-        measured now, a + Hz·(b + c·p) (powermodel.py, ~2 % on the developer's unit); else the heat there (the fitted
-        heat per Hz with its correction) through the plan's model (planning.pel_model, ~8 %)."""
+    def _elec_of_hz(self, step: dict | None, hz_now: float | None = None):
+        """Expected electricity (kW) at a compressor frequency now: running (hz_now) with a fitted power model, a +
+        Hz·(b + c·p) (powermodel.py, ~2 % on the developer's unit) with the high pressure measured now moved to that
+        frequency (PRESSURE_PER_HZ_KPA per Hz: the pressure now at every frequency made the limit move against the
+        compressor); else the heat there (the fitted heat per Hz with its correction) through the plan's model
+        (planning.pel_model, ~8 %; also when off: the pressure then is the standstill's)."""
         pm, pr = getattr(self, "power_model", None), _float(self.hass, self.sources.get(SRC_HP_PRESSURE))
-        if pm and pr is not None and pr > 0:
-            return lambda hz: power_at(pm, hz, pr)
+        if pm and pr is not None and pr > 0 and hz_now is not None:
+            return lambda hz: power_at(pm, hz, max(0.0, pr + PRESSURE_PER_HZ_KPA * (hz - hz_now)))
         if step is None or step.get("t_out") is None:
             return lambda hz: None
         p, pel, t_out, corr = self.params(), self.pel_model(step), step["t_out"], self.hz_corr.value
