@@ -42,19 +42,38 @@ def rows_for(RF, HY, p, raw, n, seed=3, unit=None, idx=0):
     return out
 
 
+def _tilt(e):
+    """Least squares of the heat error (%) on the inferred Hz and the return temperature: (% per Hz, % per K)."""
+    if len(e) < 30:
+        return None, None
+    X = [(1.0, h, t) for _, h, t in e]; y = [x[0] for x in e]
+    A = [[sum(a[i] * a[j] for a in X) for j in range(3)] for i in range(3)]; b = [sum(a[i] * v for a, v in zip(X, y)) for i in range(3)]
+    M = [A[i] + [b[i]] for i in range(3)]
+    for i in range(3):
+        pv = max(range(i, 3), key=lambda k: abs(M[k][i])); M[i], M[pv] = M[pv], M[i]
+        if abs(M[i][i]) < 1e-12:
+            return None, None
+        for k in range(3):
+            if k != i:
+                fc = M[k][i] / M[i][i]; M[k] = [u - fc * v for u, v in zip(M[k], M[i])]
+    c = [M[i][3] / M[i][i] for i in range(3)]
+    return round(c[1], 3), round(c[2], 3)
+
+
 def fit_set(args):
     """One fit (pooled or one unit): outer iterations of infer-Hz → fit."""
-    name, raws, start, n_rows, outer, iters, unit_gain, unit_ids = args
+    name, raws, start, n_rows, outer, iters, unit_gain, unit_ids, extra = args
     RF, FIT, HY, TAB = core.load()
+    free = {**FREE, **extra}
     RF.Q_SIGMA_MEAS = True
     if unit_gain:                                            # one heat gain per unit: installation / meter differences
         FIT.period = lambda ts: UNIT_OF.get(ts, 'u?')
         FIT.KF_FREE, FIT.KF_PIN_LAST, FIT.KF_PRIOR_SD, FIT.KF_RANGE = True, False, 0.10, (0.7, 1.3)
     p = dict(start)
     for k, v in RF.PARAMS.items():
-        if k not in FREE:
+        if k not in free:
             FIT.UNPIN[k] = (p.get(k, v[0]), p.get(k, v[0]))
-    FIT.UNPIN.update(FREE)
+    FIT.UNPIN.update(free)
     FIT.SPEC_BANDS_ON = False
     per = max(50, n_rows // max(1, len(raws)))
     cost = None
@@ -76,7 +95,8 @@ def fit_set(args):
                 continue
             q = RF.heating(p, hz, r['retT'], r['lpm'] * kf, r['out'], r['rh'], None).heat_kw / kf   # the meter reads true ÷ kf
             e.append((100 * (r['q'] - q) / r['q'], hz, r['retT']))
-        stats[str(unit_ids[i])] = {'gain': round(kf, 4), 'n': len(e), 'bias_pct': round(S.median(x[0] for x in e), 2) if e else None,
+        tilt = _tilt(e)
+        stats[str(unit_ids[i])] = {'gain': round(kf, 4), 'n': len(e), 'pct_per_Hz': tilt[0], 'pct_per_K_return': tilt[1], 'bias_pct': round(S.median(x[0] for x in e), 2) if e else None,
                              'abs_pct': round(S.median(abs(x[0]) for x in e), 2) if e else None,
                              'lt25Hz_pct': round(S.median([x[0] for x in e if x[1] < 25] or [math.nan]), 2),
                              'ge35Hz_pct': round(S.median([x[0] for x in e if x[1] >= 35] or [math.nan]), 2)}
@@ -96,6 +116,7 @@ def main(argv=None) -> None:
     ap.add_argument('--interval', type=int, default=300, help='data resolution in seconds (300 or 60)')
     ap.add_argument('--offline', action='store_true', help='use only cached data (no downloads)')
     ap.add_argument('--unit-gain', action='store_true', help='pooled fit with one heat gain per unit (prior 1 ± 0.10)')
+    ap.add_argument('--extra', default='', help='extra free parameters: k=lo:hi,... (e.g. kinv2=0:0.15,dps=0:10)')
     ap.add_argument('--name', default='', help='output models/<name>.json (default <series>_stage2)')
     a = ap.parse_args(argv)
     RF, FIT, HY, TAB = core.load()
@@ -115,6 +136,8 @@ def main(argv=None) -> None:
     jobs = [('pooled', [raws[s] for s in units], start, a.rows, a.outer, a.iters, a.unit_gain and len(units) > 1, units)]
     if a.per_unit:
         jobs += [(str(s), [raws[s]], start, max(200, a.rows // 2), a.outer, a.iters, False, [s]) for s in units]
+    extra = {kv.split('=')[0]: tuple(float(x) for x in kv.split('=')[1].split(':')) for kv in a.extra.split(',') if kv}
+    jobs = [j + (extra,) for j in jobs]
     t0 = time.time()
     res = None
     if a.workers > 1 and len(jobs) > 1:
@@ -128,7 +151,7 @@ def main(argv=None) -> None:
     out = {name: {'params': p, 'cost': c, 'validation': st} for name, p, c, st in res}
     import platform
     doc = {'unit_gain': bool(a.unit_gain), 'series': a.series, 'stage': 2, 'interval_s': a.interval, 'python': platform.python_implementation() + ' ' + platform.python_version(), 'built': time.strftime('%Y-%m-%d %H:%M'), 'fit_seconds': round(time.time() - t0),
-           'params': out['pooled']['params'], 'free_in_stage': sorted(FREE), 'fan_rated': ser['fan_rated'],
+           'params': out['pooled']['params'], 'free_in_stage': sorted({**FREE, **extra}), 'fan_rated': ser['fan_rated'],
            'freq_steps': ser['freq_steps'], 'units': {str(s): ser['oem'].get(s) for s in units},
            'validation_pooled': out['pooled']['validation'],
            'per_unit': {k: v for k, v in out.items() if k != 'pooled'},
@@ -138,7 +161,7 @@ def main(argv=None) -> None:
     print(f"fit time {doc['fit_seconds']} s on {doc['python']}", flush=True)
     print('saved', core.save_model(a.name or f'{a.series}_stage2', doc))
     for k, v in out.items():
-        print(k, {q: v['params'][q] for q in sorted(FREE)}, v['validation'])
+        print(k, {q: v['params'].get(q) for q in sorted({**FREE, **extra})}, v['validation'])
 
 
 if __name__ == '__main__':

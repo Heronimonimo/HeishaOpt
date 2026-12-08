@@ -1,15 +1,64 @@
 {
-  "note": "What a push to the branch 'modelbuild' builds. Unit 607 at 1-minute resolution with 5000 fit rows on PyPy (first run with the month cache).",
+  "note": "Tilt candidates on unit 607 (1 min, 5000 rows, PyPy): each job frees extra physics terms; the validation reports % per Hz and % per K return.",
   "series": "J",
+  "rows": 600,
+  "outer": 3,
   "jobs": [
     {
-      "name": "unit607-1min-5000",
+      "name": "tilt-A-ref",
       "units": "607",
       "interval": 60,
       "python": "pypy3.10",
-      "rows": 5000
+      "rows": 5000,
+      "extra": ""
+    },
+    {
+      "name": "tilt-B-kinv2",
+      "units": "607",
+      "interval": 60,
+      "python": "pypy3.10",
+      "rows": 5000,
+      "extra": "kinv2=0:0.15"
+    },
+    {
+      "name": "tilt-C-dps",
+      "units": "607",
+      "interval": 60,
+      "python": "pypy3.10",
+      "rows": 5000,
+      "extra": "dps=0:10"
+    },
+    {
+      "name": "tilt-D-klx",
+      "units": "607",
+      "interval": 60,
+      "python": "pypy3.10",
+      "rows": 5000,
+      "extra": "klx=0.2:1.5"
+    },
+    {
+      "name": "tilt-E-e2",
+      "units": "607",
+      "interval": 60,
+      "python": "pypy3.10",
+      "rows": 5000,
+      "extra": "e2=0:1"
+    },
+    {
+      "name": "tilt-F-uax",
+      "units": "607",
+      "interval": 60,
+      "python": "pypy3.10",
+      "rows": 5000,
+      "extra": "uax=0.3:1.5"
+    },
+    {
+      "name": "tilt-G-combo",
+      "units": "607",
+      "interval": 60,
+      "python": "pypy3.10",
+      "rows": 5000,
+      "extra": "kinv2=0:0.15,dps=0:10,klx=0.2:1.5,e2=0:1"
     }
-  ],
-  "rows": 600,
-  "outer": 3
+  ]
 }

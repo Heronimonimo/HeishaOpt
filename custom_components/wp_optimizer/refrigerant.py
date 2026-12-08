@@ -139,9 +139,9 @@ PARAMS: dict[str, tuple[float, float, float, object]] = {
     "kice":   (0.0, 0.0, 0.0, 0.2),                   # ice state (0..1, since the last defrost): coil conductance ÷ (1 + kice·ice)
     "uax":    (0.6, 0.6, 0.6, 0.1),                   # the coil's UA ∝ airflow^uax (0.6: fin-tube correlations; 0.4-0.8)
     "fx0":    (0.0, 0.0, 0.0, 0.1),                   # share of 520 rpm that moves no air (fan curve offset; research)
-    "nw":     (0.7, 0.7, 0.7, 0.1),
-    "khx":    (0.0, 0.0, 0.0, 0.05),
-    "kinv2":  (0.0, 0.0, 0.0, 0.02),                  # 1/kW: inverter loss growing with load, kinv2·P² (research; literature: losses ∝ current²)                  # exchanger-outlet sensor pulled toward the condensing temperature (8 Dec: +0.017 K/Hz)                   # water-side flow exponent of the plate exchanger (research; 8 Dec flow steps)
+    "nw":     (0.7, 0.7, 0.7, 0.1),                   # water-side flow exponent of the plate exchanger (research; 8 Dec flow steps)
+    "khx":    (0.0, 0.0, 0.0, 0.05),                  # exchanger-outlet sensor pulled toward the condensing temperature (8 Dec: +0.017 K/Hz)
+    "kinv2":  (0.0, 0.0, 0.0, 0.02),                  # 1/kW: inverter loss growing with load, kinv2·P² (research; literature: losses ∝ current²)
     "prun":   (0.0, 0.0, 0.0, 0.01),                  # kW drawn while the compressor runs beyond the compressor and fan (PFC/inverter idle, control board, valve coils)
     "gmc":    (0.0, 0.0, 0.0, 0.05),                  # share of the off-period microclimate δ (air at the unit − weather station, from wind) that holds while running
     "rc":     (0.0, 0.0, 0.0, 0.05),                  # recirculation: share of the coil's cold exhaust air drawn back into its intake (0: free-standing; a badly placed unit 0.1-0.3)
