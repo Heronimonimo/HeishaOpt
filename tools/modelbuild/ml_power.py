@@ -109,3 +109,71 @@ def main(a, RF) -> None:
     with open(os.path.join('models', a.name + '.json'), 'w') as f:
         json.dump(out, f, indent=1)
     print('saved', a.name)
+
+
+def pooled(a, RF) -> None:
+    """Pooled power models over all --units, trained before --test-from (default 2026-11-01), scored on the month from
+    it (November 2026), per unit:
+      A  pooled, the unit unknown to the model;
+      B  pooled with the unit as a categorical feature (the unit was seen in training);
+      C  leave one unit out (a new user's unit): as is, and with one local power scale factor (energy ratio) fitted on
+         the unit's first 7 test days and scored on the rest of the month."""
+    import lightgbm as lgb
+    import numpy as np
+    cut = D.datetime.fromisoformat(a.test_from).replace(tzinfo=D.timezone.utc).timestamp()
+    end = cut + 30 * 86400
+    units = [int(u) for u in a.units.split(',')]
+    out = {'kind': 'lightgbm-power-pooled', 'features': FEATS, 'air': 'weather', 'units': units, 'test_from': a.test_from,
+           'targets': {}}
+
+    def rows_of(sid, kind):
+        paths = oem.fetch(sid, a.cache, interval=a.interval, offline=a.offline)
+        if kind == 'hourly':
+            return [r for r in hourly_rows(paths, a.interval, RF.CW) if r['lpm'] == r['lpm']]
+        return [dict(r, out=r['wxT']) for r in oem.steady_rows(paths, RF.CW, interval=a.interval) if r.get('wxT') is not None]
+
+    def fit(tr, kind, with_unit):
+        X = np.array([[r[f] for f in FEATS] + ([float(r['unit'])] if with_unit else []) for r in tr])
+        params = dict(objective='regression', learning_rate=0.03, num_leaves=31,
+                      min_data_in_leaf=50 if kind == 'steady' else 20, bagging_fraction=0.8, bagging_freq=1,
+                      seed=a.seed, verbose=-1)
+        ds = lgb.Dataset(X, np.array([r['pel'] for r in tr]),
+                         categorical_feature=[len(FEATS)] if with_unit else 'auto')
+        m = lgb.train(params, ds, num_boost_round=600)
+        return lambda rr: list(m.predict(np.array([[r[f] for f in FEATS] + ([float(r['unit'])] if with_unit else []) for r in rr])))
+
+    for kind in ('steady', 'hourly'):
+        data = {}
+        for sid in units:
+            rr = [dict(r, unit=sid) for r in rows_of(sid, kind)]
+            if kind == 'steady':                             # keep the pooled training balanced and fast: ≤ 40000 rows per unit
+                tr_ = [r for r in rr if r['ts'] < cut]; te_ = [r for r in rr if cut <= r['ts'] < end]
+                rr = tr_[::max(1, len(tr_) // 40000)] + te_
+            data[sid] = rr
+        train_all = [r for sid in units for r in data[sid] if r['ts'] < cut]
+        test = {sid: [r for r in data[sid] if cut <= r['ts'] < end] for sid in units}
+        res = {'train_rows': {str(s): sum(1 for r in data[s] if r['ts'] < cut) for s in units}, 'units': {}}
+        print(f'{kind}: train rows per unit', res['train_rows'], '| test rows', {s: len(v) for s, v in test.items()}, flush=True)
+        pa, pb = fit(train_all, kind, False), fit(train_all, kind, True)
+        for sid in units:
+            te = test[sid]
+            if len(te) < 30:
+                continue
+            u = {'A_pooled': metrics(te, pa(te)), 'B_pooled_unit_id': metrics(te, pb(te))}
+            others = [r for r in train_all if r['unit'] != sid]
+            pc = fit(others, kind, False)
+            u['C_leave_out'] = metrics(te, pc(te))
+            d0 = min(int(r['ts'] // 86400) for r in te)
+            cal = [r for r in te if int(r['ts'] // 86400) < d0 + 7]; rest = [r for r in te if int(r['ts'] // 86400) >= d0 + 7]
+            if len(cal) >= 10 and len(rest) >= 10:
+                k = sum(r['pel'] for r in cal) / sum(pc(cal))
+                u['C_leave_out_scaled'] = dict(metrics(rest, [k * x for x in pc(rest)]), scale=round(k, 3))
+                u['C_leave_out_same_rows'] = metrics(rest, pc(rest))
+            res['units'][str(sid)] = u
+            print(f'{kind} unit {sid}:', json.dumps({k: {x: v[x] for x in ('n', 'bias_pct', 'abs_pct', 'energy_pct', 'by_heat')}
+                                                     | ({'scale': v['scale']} if 'scale' in v else {}) for k, v in u.items()}), flush=True)
+        out['targets'][kind] = res
+    os.makedirs('models', exist_ok=True)
+    with open(os.path.join('models', a.name + '.json'), 'w') as f:
+        json.dump(out, f, indent=1)
+    print('saved', a.name)

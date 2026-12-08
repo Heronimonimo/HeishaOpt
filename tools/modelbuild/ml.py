@@ -112,6 +112,8 @@ def main(argv=None) -> None:
                     'every other unit of --units (each in full), next to the physics of --physics')
     ap.add_argument('--power', action='store_true', help='the plan model: power from heat, flow temperature, flow and '
                     'the weather archive (ml_power.py)')
+    ap.add_argument('--pool', action='store_true', help='with --power: pooled over --units, scored on the month from '
+                    '--test-from (A pooled, B + unit id, C leave one unit out, as is and with a local scale factor)')
     ap.add_argument('--physics', default='', help='models/<file>.json (a stage 2 result): also a hybrid, LightGBM on the '
                     'physics residual, and the physics alone on the same test rows')
     a, _ = ap.parse_known_args(argv)                         # the workflow passes stage2's options too
@@ -120,7 +122,7 @@ def main(argv=None) -> None:
     cut = D.datetime.fromisoformat(a.test_from).replace(tzinfo=D.timezone.utc).timestamp()
     if a.power:
         from . import ml_power
-        return ml_power.main(a, RF)
+        return (ml_power.pooled if a.pool else ml_power.main)(a, RF)
     out = {'series': a.series, 'kind': 'lightgbm', 'features': FEATS, 'test_from': a.test_from, 'units': {}}
     if a.train_units:
         return transfer(a, RF, HY, out)
