@@ -37,6 +37,7 @@ def _direct_part(RF, FIT, p, rows, n):
         pt = RF.heating(p, row['f'], row['inlet'], row['lpm'], row['out'], row.get('rh'), None)
         dP = pt.power_kw + FIT.pump_kw(row['lpm']) - row['pel']
         q = pt.heat_kw - row['sQ'] / row['sP'] * dP if row['sP'] > 1e-6 else pt.heat_kw
+        q += p.get('dto', 0.0) * row['lpm'] * RF.CW             # the meter's ΔT offset (K): reads flow × (ΔT + dto)
         r = (q - row['q']) / (Q_REL * max(0.3, row['q']))
         k = _W.get('huber', HUBER)
         if k > 0 and abs(r) > k:                             # Huber: r² → 2k|r| − k² beyond k
@@ -252,20 +253,23 @@ def fit_set(args):
         kfu = p.get(f'kf:u{unit_ids[i]}', 1.0) if unit_gain else 1.0
         kfp = lambda ts: kfu if unit_gain else p.get('kf:' + FIT.period(ts), 1.0)   # the same factor per period as in the fit
         kf = kfu
-        e, per_bias = [], {}
+        e, per_bias, inv = [], {}, []
         vr = raw[::max(1, len(raw) // 5000)]
         for r, hz in zip(vr, _par_hz(RF, HY, p, 0, [vr], list(range(len(vr))))):
             if hz is None:
                 continue
             k_ = kfp(r['ts'])
             q = RF.heating(p, hz, r['retT'], r['lpm'] * k_, r['out'], r['rh'], None).heat_kw / k_   # the meter reads true ÷ kf
+            q += p.get('dto', 0.0) * r['lpm'] * RF.CW
             e.append((100 * (r['q'] - q) / r['q'], hz, r['retT']))
+            inv.append((100 * (r['q'] - q) / r['q'], hz, 1.0 / max(0.5, r['flowT'] - r['retT'])))
             per_bias.setdefault(FIT.period(r['ts']) if not unit_gain else 'all', []).append(e[-1][0])
         tilt = _tilt(e)
+        tdt = _tilt(inv)                                     # the same on (Hz, 1/ΔT): measurement offset vs physics
         print(f'  validation {time.time() - t_v:.1f} s', flush=True)
         stats[str(unit_ids[i])] = {'bias_by_period': {k: round(S.median(v), 2) for k, v in sorted(per_bias.items()) if len(v) > 50},
                                    'period_gains': {k: round(v, 4) for k, v in p.items() if k.startswith('kf:')},
-                                   'gain': round(kf, 4), 'n': len(e), 'pct_per_Hz': tilt[0], 'pct_per_K_return': tilt[1], 'bias_pct': round(S.median(x[0] for x in e), 2) if e else None, 'mean_pct': round(S.fmean(x[0] for x in e), 2) if e else None,
+                                   'gain': round(kf, 4), 'n': len(e), 'pct_per_Hz': tilt[0], 'pct_per_K_return': tilt[1], 'joint_pct_per_Hz': tdt[0], 'pct_per_invdT': tdt[1], 'bias_pct': round(S.median(x[0] for x in e), 2) if e else None, 'mean_pct': round(S.fmean(x[0] for x in e), 2) if e else None,
                              'abs_pct': round(S.median(abs(x[0]) for x in e), 2) if e else None,
                              'lt25Hz_pct': round(S.median([x[0] for x in e if x[1] < 25] or [math.nan]), 2),
                              'ge35Hz_pct': round(S.median([x[0] for x in e if x[1] >= 35] or [math.nan]), 2)}

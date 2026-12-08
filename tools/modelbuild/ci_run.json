@@ -1,5 +1,5 @@
 {
-  "note": "Unit 607, --direct: compressor map pinned at stage 1 (no frequency in OEM data), unit terms free (running power, coil, plate) + one tilt term each.",
+  "note": "Unit 607, --direct, compressor map pinned: the heat meter's \u0394T offset (dto, within MID tolerance) as the low-load tilt; validation also regresses on Hz and 1/\u0394T.",
   "series": "J",
   "rows": 600,
   "outer": 3,
@@ -10,52 +10,7 @@
       "python": "pypy3.11",
       "rows": 5000,
       "flags": "--par 4 --newton --no-flowcal --direct",
-      "name": "C1-map-prun",
-      "extra": "eta=0.893:0.893,es=0.158:0.158,e1=0.057:0.057,kl=0.086:0.086,prun=-0.1:0.2"
-    },
-    {
-      "units": "607",
-      "interval": 60,
-      "python": "pypy3.11",
-      "rows": 5000,
-      "flags": "--par 4 --newton --no-flowcal --direct --huber 2",
-      "name": "C2-map-prun-huber",
-      "extra": "eta=0.893:0.893,es=0.158:0.158,e1=0.057:0.057,kl=0.086:0.086,prun=-0.1:0.2"
-    },
-    {
-      "units": "607",
-      "interval": 60,
-      "python": "pypy3.11",
-      "rows": 5000,
-      "flags": "--par 4 --newton --no-flowcal --direct",
-      "name": "C3-map-prun-dps",
-      "extra": "eta=0.893:0.893,es=0.158:0.158,e1=0.057:0.057,kl=0.086:0.086,prun=-0.1:0.2,dps=0:10"
-    },
-    {
-      "units": "607",
-      "interval": 60,
-      "python": "pypy3.11",
-      "rows": 5000,
-      "flags": "--par 4 --newton --no-flowcal --direct",
-      "name": "C4-map-prun-kwl",
-      "extra": "eta=0.893:0.893,es=0.158:0.158,e1=0.057:0.057,kl=0.086:0.086,prun=-0.1:0.2,kwl=0:0.05"
-    },
-    {
-      "units": "607",
-      "interval": 60,
-      "python": "pypy3.11",
-      "rows": 5000,
-      "flags": "--par 4 --newton --no-flowcal --direct",
-      "name": "C5-map-prun-fan",
-      "extra": "eta=0.893:0.893,es=0.158:0.158,e1=0.057:0.057,kl=0.086:0.086,prun=-0.1:0.2,fan700=0.03:0.25"
-    },
-    {
-      "units": "607",
-      "interval": 60,
-      "python": "pypy3.11",
-      "rows": 5000,
-      "flags": "--par 4 --newton --no-flowcal --direct",
-      "name": "C6-map-only",
+      "name": "D0-map",
       "extra": "eta=0.893:0.893,es=0.158:0.158,e1=0.057:0.057,kl=0.086:0.086"
     },
     {
@@ -64,8 +19,8 @@
       "python": "pypy3.11",
       "rows": 5000,
       "flags": "--par 4 --newton --no-flowcal --direct",
-      "name": "C7-map-prun-sbh",
-      "extra": "eta=0.893:0.893,es=0.158:0.158,e1=0.057:0.057,kl=0.086:0.086,prun=-0.1:0.2,sbh=-0.5:0.5"
+      "name": "D1-map-dto",
+      "extra": "eta=0.893:0.893,es=0.158:0.158,e1=0.057:0.057,kl=0.086:0.086,dto=-0.3:0.3"
     },
     {
       "units": "607",
@@ -73,17 +28,8 @@
       "python": "pypy3.11",
       "rows": 5000,
       "flags": "--par 4 --newton --no-flowcal --direct",
-      "name": "C8-map-prun-ksh",
-      "extra": "eta=0.893:0.893,es=0.158:0.158,e1=0.057:0.057,kl=0.086:0.086,prun=-0.1:0.2,ksh=0:0.02,k4w=0:0.02"
-    },
-    {
-      "units": "607",
-      "interval": 60,
-      "python": "pypy3.11",
-      "rows": 5000,
-      "flags": "--par 4 --newton --no-flowcal --direct",
-      "name": "C9-mapfree-prun0",
-      "extra": "prun=0:0"
+      "name": "D2-map-dto-prun",
+      "extra": "eta=0.893:0.893,es=0.158:0.158,e1=0.057:0.057,kl=0.086:0.086,dto=-0.3:0.3,prun=-0.03:0.1"
     },
     {
       "units": "607",
@@ -91,8 +37,64 @@
       "python": "pypy3.11",
       "rows": 5000,
       "flags": "--par 4 --newton --no-flowcal --direct --huber 2",
-      "name": "C10-map-prun-all",
-      "extra": "eta=0.893:0.893,es=0.158:0.158,e1=0.057:0.057,kl=0.086:0.086,prun=-0.1:0.2,dps=0:10,kwl=0:0.05,fan700=0.03:0.25,sbh=-0.5:0.5"
+      "name": "D4-map-dto-huber",
+      "extra": "eta=0.893:0.893,es=0.158:0.158,e1=0.057:0.057,kl=0.086:0.086,dto=-0.3:0.3"
+    },
+    {
+      "units": "607",
+      "interval": 60,
+      "python": "pypy3.11",
+      "rows": 5000,
+      "flags": "--par 4 --newton --no-flowcal --direct",
+      "name": "D5-free-dto",
+      "extra": "dto=-0.3:0.3,prun=-0.03:0.1"
+    },
+    {
+      "units": "607",
+      "interval": 60,
+      "python": "pypy3.11",
+      "rows": 5000,
+      "flags": "--par 4 --newton --no-flowcal --direct",
+      "name": "D6-map-dto-dps",
+      "extra": "eta=0.893:0.893,es=0.158:0.158,e1=0.057:0.057,kl=0.086:0.086,dto=-0.3:0.3,dps=0:10"
+    },
+    {
+      "units": "607",
+      "interval": 60,
+      "python": "pypy3.11",
+      "rows": 5000,
+      "flags": "--par 4 --newton --no-flowcal --direct",
+      "name": "D7-map-dto-kwl",
+      "extra": "eta=0.893:0.893,es=0.158:0.158,e1=0.057:0.057,kl=0.086:0.086,dto=-0.3:0.3,kwl=0:0.05"
+    },
+    {
+      "units": "607",
+      "interval": 60,
+      "python": "pypy3.11",
+      "rows": 5000,
+      "flags": "--par 4 --newton --no-flowcal --direct",
+      "name": "D8-map-dto-es",
+      "extra": "eta=0.893:0.893,es=0:0.6,e1=0.057:0.057,kl=0.086:0.086,dto=-0.3:0.3"
+    },
+    {
+      "units": "607",
+      "interval": 60,
+      "python": "pypy3.11",
+      "rows": 5000,
+      "flags": "--par 4 --newton --no-flowcal --direct",
+      "name": "D9-map-dto-s1",
+      "extra": "eta=0.893:0.893,es=0.158:0.158,e1=0.057:0.057,kl=0.086:0.086,dto=-0.3:0.3",
+      "seed": 1
+    },
+    {
+      "units": "607",
+      "interval": 60,
+      "python": "pypy3.11",
+      "rows": 5000,
+      "flags": "--par 4 --newton --no-flowcal --direct",
+      "name": "D9-map-dto-s2",
+      "extra": "eta=0.893:0.893,es=0.158:0.158,e1=0.057:0.057,kl=0.086:0.086,dto=-0.3:0.3",
+      "seed": 2
     }
   ]
 }
