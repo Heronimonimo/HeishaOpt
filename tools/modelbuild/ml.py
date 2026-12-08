@@ -110,12 +110,17 @@ def main(argv=None) -> None:
     ap.add_argument('--air', default='sensor', choices=('sensor', 'weather'))
     ap.add_argument('--train-units', default='', help='transfer test: train on these units (all their rows), score on '
                     'every other unit of --units (each in full), next to the physics of --physics')
+    ap.add_argument('--power', action='store_true', help='the plan model: power from heat, flow temperature, flow and '
+                    'the weather archive (ml_power.py)')
     ap.add_argument('--physics', default='', help='models/<file>.json (a stage 2 result): also a hybrid, LightGBM on the '
                     'physics residual, and the physics alone on the same test rows')
     a, _ = ap.parse_known_args(argv)                         # the workflow passes stage2's options too
     import numpy as np
     RF, _FIT, HY, _TAB = core.load()
     cut = D.datetime.fromisoformat(a.test_from).replace(tzinfo=D.timezone.utc).timestamp()
+    if a.power:
+        from . import ml_power
+        return ml_power.main(a, RF)
     out = {'series': a.series, 'kind': 'lightgbm', 'features': FEATS, 'test_from': a.test_from, 'units': {}}
     if a.train_units:
         return transfer(a, RF, HY, out)

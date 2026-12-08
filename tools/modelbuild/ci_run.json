@@ -1,105 +1,16 @@
 {
-  "note": "Local calibration test on J units (Open-Meteo air, 7 heating days): the 607 series model + one heat level factor, and + level + coil/pressure loss; 731 own fit rerun.",
+  "note": "LightGBM plan model on unit 607 (Open-Meteo air): power from heat, flow temperature, flow and weather; steady 1-minute and hourly (defrost/cycling included); in-sample, hold-out and the other J units.",
   "series": "J",
   "rows": 600,
   "outer": 3,
   "jobs": [
     {
+      "name": "P-ml-power-607",
+      "units": "607,159,548,731,15,1554",
       "interval": 60,
-      "python": "pypy3.11",
-      "rows": 3000,
-      "days": 7,
-      "seed": 1,
-      "units": "159",
-      "name": "K-159-level7d",
-      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,es=0.158:0.158,e1=0.057:0.057,ksh=0:0,k4w=0:0,dps=4.13456:4.13456,uac=0.27448:0.27448",
-      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --start tools/modelbuild/h1_607.json --test-from 2025-07-01 --air weather --unit-gain"
-    },
-    {
-      "interval": 60,
-      "python": "pypy3.11",
-      "rows": 3000,
-      "days": 7,
-      "seed": 1,
-      "units": "159",
-      "name": "K-159-level-coil7d",
-      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,es=0.158:0.158,e1=0.057:0.057,ksh=0:0,k4w=0:0,dps=0:10,uac=0.05:3",
-      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --start tools/modelbuild/h1_607.json --test-from 2025-07-01 --air weather --unit-gain"
-    },
-    {
-      "interval": 60,
-      "python": "pypy3.11",
-      "rows": 3000,
-      "days": 7,
-      "seed": 1,
-      "units": "548",
-      "name": "K-548-level7d",
-      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,es=0.158:0.158,e1=0.057:0.057,ksh=0:0,k4w=0:0,dps=4.13456:4.13456,uac=0.27448:0.27448",
-      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --start tools/modelbuild/h1_607.json --test-from 2025-07-01 --air weather --unit-gain"
-    },
-    {
-      "interval": 60,
-      "python": "pypy3.11",
-      "rows": 3000,
-      "days": 7,
-      "seed": 1,
-      "units": "548",
-      "name": "K-548-level-coil7d",
-      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,es=0.158:0.158,e1=0.057:0.057,ksh=0:0,k4w=0:0,dps=0:10,uac=0.05:3",
-      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --start tools/modelbuild/h1_607.json --test-from 2025-07-01 --air weather --unit-gain"
-    },
-    {
-      "interval": 60,
-      "python": "pypy3.11",
-      "rows": 3000,
-      "days": 7,
-      "seed": 1,
-      "units": "731",
-      "name": "K-731-level7d",
-      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,es=0.158:0.158,e1=0.057:0.057,ksh=0:0,k4w=0:0,dps=4.13456:4.13456,uac=0.27448:0.27448",
-      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --start tools/modelbuild/h1_607.json --test-from 2025-07-01 --air weather --unit-gain"
-    },
-    {
-      "interval": 60,
-      "python": "pypy3.11",
-      "rows": 3000,
-      "days": 7,
-      "seed": 1,
-      "units": "731",
-      "name": "K-731-level-coil7d",
-      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,es=0.158:0.158,e1=0.057:0.057,ksh=0:0,k4w=0:0,dps=0:10,uac=0.05:3",
-      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --start tools/modelbuild/h1_607.json --test-from 2025-07-01 --air weather --unit-gain"
-    },
-    {
-      "interval": 60,
-      "python": "pypy3.11",
-      "rows": 3000,
-      "days": 7,
-      "seed": 1,
-      "units": "1554",
-      "name": "K-1554-level7d",
-      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,es=0.158:0.158,e1=0.057:0.057,ksh=0:0,k4w=0:0,dps=4.13456:4.13456,uac=0.27448:0.27448",
-      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --start tools/modelbuild/h1_607.json --test-from 2026-11-26 --air weather --unit-gain"
-    },
-    {
-      "interval": 60,
-      "python": "pypy3.11",
-      "rows": 3000,
-      "days": 7,
-      "seed": 1,
-      "units": "1554",
-      "name": "K-1554-level-coil7d",
-      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,es=0.158:0.158,e1=0.057:0.057,ksh=0:0,k4w=0:0,dps=0:10,uac=0.05:3",
-      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --start tools/modelbuild/h1_607.json --test-from 2026-11-26 --air weather --unit-gain"
-    },
-    {
-      "units": "731",
-      "interval": 60,
-      "python": "pypy3.11",
-      "rows": 5000,
-      "name": "K-731-ownfit",
-      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,es=0.158:0.158,e1=0.057:0.057,dps=0:10,uac=0.05:3",
-      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --test-from 2025-07-01 --air weather"
+      "python": "3.12",
+      "module": "ml",
+      "flags": "--power --train-units 607 --test-from 2025-07-01"
     }
   ]
 }
