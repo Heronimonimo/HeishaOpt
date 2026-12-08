@@ -38,13 +38,13 @@ def metrics(rows, pred):
 
 
 def train(tr, target, seed):
+    """LightGBM (native API, no scikit-learn): returns a predictor with .predict(X) and .importance()."""
     import lightgbm as lgb
     import numpy as np
     X = np.array([[r[f] for f in FEATS] for r in tr]); y = np.array([target(r) for r in tr])
-    m = lgb.LGBMRegressor(n_estimators=600, learning_rate=0.03, num_leaves=31, min_child_samples=50,
-                          subsample=0.8, subsample_freq=1, colsample_bytree=1.0, random_state=seed, verbose=-1)
-    m.fit(X, y)
-    return m
+    params = dict(objective='regression', learning_rate=0.03, num_leaves=31, min_data_in_leaf=50,
+                  bagging_fraction=0.8, bagging_freq=1, seed=seed, verbose=-1)
+    return lgb.train(params, lgb.Dataset(X, y), num_boost_round=600)
 
 
 def main(argv=None) -> None:
@@ -80,7 +80,7 @@ def main(argv=None) -> None:
                 pred = [back(r, y) for r, y in zip(te, m.predict(Xte))]
                 k = f"{'all' if nd is None else str(nd) + 'd'}-{tname}"
                 res[k] = {**metrics(te, pred), 'train_rows': len(sub), 'seconds': round(time.time() - t0, 1),
-                          'importance': dict(zip(FEATS, map(int, m.feature_importances_)))}
+                          'importance': dict(zip(FEATS, map(int, m.feature_importance(importance_type='gain'))))}
                 print(k, json.dumps(res[k]), flush=True)
         out['units'][str(sid)] = res
     os.makedirs('models', exist_ok=True)

@@ -1,71 +1,16 @@
 {
-  "note": "Unit 607: error grids (Hz \u00d7 \u0394T/outdoor/return/flow) for the pinned map, physical plate-exchanger bounds, Hz-shape terms (es, e1) with the scale (eta, kl) fixed.",
+  "note": "Unit 607: LightGBM rerun (native API).",
   "series": "J",
   "rows": 600,
   "outer": 3,
   "jobs": [
     {
+      "name": "E-ml-607",
       "units": "607",
       "interval": 60,
-      "python": "pypy3.11",
-      "rows": 5000,
-      "flags": "--par 4 --newton --no-flowcal --direct",
-      "name": "F0-map",
-      "extra": "eta=0.893:0.893,es=0.158:0.158,e1=0.057:0.057,kl=0.086:0.086"
-    },
-    {
-      "units": "607",
-      "interval": 60,
-      "python": "pypy3.11",
-      "rows": 5000,
-      "flags": "--par 4 --newton --no-flowcal --direct",
-      "name": "F1-map-uawphys",
-      "extra": "eta=0.893:0.893,es=0.158:0.158,e1=0.057:0.057,kl=0.086:0.086,uaw=4:14"
-    },
-    {
-      "units": "607",
-      "interval": 60,
-      "python": "pypy3.11",
-      "rows": 5000,
-      "flags": "--par 4 --newton --no-flowcal --direct",
-      "name": "F2-map-uawphys-nw",
-      "extra": "eta=0.893:0.893,es=0.158:0.158,e1=0.057:0.057,kl=0.086:0.086,uaw=4:14,nw=0.3:1.2"
-    },
-    {
-      "units": "607",
-      "interval": 60,
-      "python": "pypy3.11",
-      "rows": 5000,
-      "flags": "--par 4 --newton --no-flowcal --direct",
-      "name": "F3-shape-es-e1",
-      "extra": "eta=0.893:0.893,es=0:0.6,e1=-0.6:0.6,kl=0.086:0.086,uaw=4:14"
-    },
-    {
-      "units": "607",
-      "interval": 60,
-      "python": "pypy3.11",
-      "rows": 5000,
-      "flags": "--par 4 --newton --no-flowcal --direct",
-      "name": "F4-shape-es-e1-dps",
-      "extra": "eta=0.893:0.893,es=0:0.6,e1=-0.6:0.6,kl=0.086:0.086,uaw=4:14,dps=0:10"
-    },
-    {
-      "units": "607",
-      "interval": 60,
-      "python": "pypy3.11",
-      "rows": 5000,
-      "flags": "--par 4 --newton --no-flowcal --direct",
-      "name": "F5-free-uawphys",
-      "extra": "uaw=4:14"
-    },
-    {
-      "units": "607",
-      "interval": 60,
-      "python": "pypy3.11",
-      "rows": 5000,
-      "flags": "--par 4 --newton --no-flowcal",
-      "name": "F6-old-objective",
-      "extra": ""
+      "python": "3.12",
+      "module": "ml",
+      "flags": "--test-from 2025-07-01"
     }
   ]
 }
