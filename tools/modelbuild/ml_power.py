@@ -174,6 +174,15 @@ def pooled(a, RF) -> None:
                 k = sum(r['pel'] for r in cal) / sum(pc(cal))
                 u['C_leave_out_scaled'] = dict(metrics(rest, [k * x for x in pc(rest)]), scale=round(k, 3))
                 u['C_leave_out_same_rows'] = metrics(rest, pc(rest))
+            pt = pc(te)
+            r_ = [i for i, r in enumerate(te) if int(r['ts'] // 86400) >= d0 + 14]
+            for nd in (7, 14):                               # robust local factor: the median ratio on the first nd days
+                c_ = [i for i, r in enumerate(te) if int(r['ts'] // 86400) < d0 + nd]
+                if len(c_) >= 10 and len(r_) >= 10:
+                    km = S.median(te[i]['pel'] / pt[i] for i in c_ if pt[i] > 0)
+                    u[f'C_median_{nd}d'] = dict(metrics([te[i] for i in r_], [km * pt[i] for i in r_]), scale=round(km, 3))
+            if len(r_) >= 10:
+                u['C_leave_out_last16d'] = metrics([te[i] for i in r_], [pt[i] for i in r_])
             res['units'][str(sid)] = u
             print(f'{kind} unit {sid}:', json.dumps({k: {x: v[x] for x in ('n', 'bias_pct', 'abs_pct', 'energy_pct', 'by_heat')}
                                                      | ({'scale': v['scale']} if 'scale' in v else {}) for k, v in u.items()}), flush=True)

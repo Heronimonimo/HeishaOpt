@@ -9,6 +9,7 @@ the heat at the unit = the meter's heat × kf); the electricity = the cycle's + 
 Hourly rows (defrost and cycling in the data): 'continuous' runs the hour's mean heat continuously; 'cycling' below
 the heat at HZ_MIN runs on/off at HZ_MIN with standby in between (no start-up or defrost cost yet)."""
 import datetime as D
+import statistics as S
 
 from . import ml_power, oem
 
@@ -91,6 +92,15 @@ def evaluate(RF, HY, p, sid, a, kf_unit=None) -> dict:
                     k = sum(rows[i]['pel'] for i in cal) / sum(pr[i] for i in cal)
                     out['scaled'] = _score([rows[i] for i in rest], [None if pr[i] is None else k * pr[i] for i in rest],
                                            {'scale': round(k, 3)})
+                    for nd in (7, 14):                       # robust: the median ratio measured / model (not the energy ratio)
+                        c_ = [i for i, r in enumerate(rows) if int(r['ts'] // 86400) < d0 + nd and pr[i] is not None]
+                        r_ = [i for i, r in enumerate(rows) if int(r['ts'] // 86400) >= d0 + 14]       # the same test days for both
+                        if len(c_) >= 10 and len(r_) >= 10:
+                            km = S.median(rows[i]['pel'] / pr[i] for i in c_)
+                            out[f'median_{nd}d'] = _score([rows[i] for i in r_], [None if pr[i] is None else km * pr[i] for i in r_],
+                                                          {'scale': round(km, 3)})
+                    r_ = [i for i, r in enumerate(rows) if int(r['ts'] // 86400) >= d0 + 14]
+                    out['as_is_last16d'] = _score([rows[i] for i in r_], [pr[i] for i in r_])
                     # physical local calibration: recirculation rc (cold exhaust air drawn back in) chosen on the same days
                     best = None
                     for rc in RC_GRID:

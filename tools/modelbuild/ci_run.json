@@ -1,5 +1,5 @@
 {
-  "note": "Iteration R: steady rows without transients (--stable 1.0: flow temperature \u00b11 K over 5 min, heat \u2264 1.3 \u00d7 rated), coil bound 10; physics plan-mode pooled + leave one out with local power scale and local recirculation rc; pooled LightGBM and diagnostics with the same filter.",
+  "note": "Iteration S: as R (stable filter), hourly rows without negative heat (defrost / cooling), robust local factor (median ratio on 7 / 14 days, scored on the last 16 days of November) for physics and LightGBM.",
   "series": "J",
   "rows": 600,
   "outer": 3,
@@ -8,7 +8,7 @@
       "interval": 60,
       "python": "pypy3.11",
       "rows": 6000,
-      "name": "R-phys-pooled-all",
+      "name": "S-phys-pooled-all",
       "units": "607,159,548,731",
       "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,es=0.158:0.158,e1=0.057:0.057,dps=0:10,uac=0.05:10",
       "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-11-01 --plan-from 2026-11-01 --plan-units 607,159,548,731,1554"
@@ -17,7 +17,7 @@
       "interval": 60,
       "python": "pypy3.11",
       "rows": 6000,
-      "name": "R-phys-loo-607",
+      "name": "S-phys-loo-607",
       "units": "159,548,731",
       "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,es=0.158:0.158,e1=0.057:0.057,dps=0:10,uac=0.05:10",
       "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-11-01 --plan-from 2026-11-01 --plan-units 607"
@@ -26,7 +26,7 @@
       "interval": 60,
       "python": "pypy3.11",
       "rows": 6000,
-      "name": "R-phys-loo-159",
+      "name": "S-phys-loo-159",
       "units": "607,548,731",
       "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,es=0.158:0.158,e1=0.057:0.057,dps=0:10,uac=0.05:10",
       "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-11-01 --plan-from 2026-11-01 --plan-units 159"
@@ -35,7 +35,7 @@
       "interval": 60,
       "python": "pypy3.11",
       "rows": 6000,
-      "name": "R-phys-loo-548",
+      "name": "S-phys-loo-548",
       "units": "607,159,731",
       "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,es=0.158:0.158,e1=0.057:0.057,dps=0:10,uac=0.05:10",
       "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-11-01 --plan-from 2026-11-01 --plan-units 548"
@@ -44,26 +44,18 @@
       "interval": 60,
       "python": "pypy3.11",
       "rows": 6000,
-      "name": "R-phys-loo-731",
+      "name": "S-phys-loo-731",
       "units": "607,159,548",
       "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,es=0.158:0.158,e1=0.057:0.057,dps=0:10,uac=0.05:10",
       "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-11-01 --plan-from 2026-11-01 --plan-units 731"
     },
     {
-      "name": "R-ml-power-pooled-stable",
+      "name": "S-ml-power-pooled-stable",
       "units": "607,159,548,731,1554",
       "interval": 60,
       "python": "3.12",
       "module": "ml",
       "flags": "--power --pool --stable 1.0 --test-from 2026-11-01"
-    },
-    {
-      "name": "R-diag-stable",
-      "units": "607,159,548,731,1554,15",
-      "interval": 60,
-      "python": "3.12",
-      "module": "ml",
-      "flags": "--diag --ref 607 --stable 1.0"
     }
   ]
 }
