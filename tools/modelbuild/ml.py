@@ -47,6 +47,56 @@ def train(tr, target, seed):
     return lgb.train(params, lgb.Dataset(X, y), num_boost_round=600)
 
 
+def _physics(RF, HY, a):
+    if not a.physics:
+        return None
+    with open(a.physics) as f:
+        doc = json.load(f)
+    pp = {**RF.defaults(), **doc['params']}
+    RF.SOLVER_NEWTON = bool(doc.get('newton'))
+    def phys(rr):
+        res, hint = [], None
+        for r in rr:
+            hz = oem.infer_hz(RF, HY, pp, r, hint=hint); hint = hz if hz is not None else hint
+            res.append(None if hz is None else RF.heating(pp, hz, r['retT'], r['lpm'], r['out'], r['rh'], None).heat_kw
+                       + pp.get('dto', 0.0) * r['lpm'] * RF.CW)
+        return res
+    return phys
+
+
+def transfer(a, RF, HY, out):
+    """Train LightGBM on the --train-units, score it (and the physics) on each other unit."""
+    import numpy as np
+    load = lambda sid: oem.steady_rows(oem.fetch(sid, a.cache, interval=a.interval, offline=a.offline), RF.CW, interval=a.interval)
+    trn = [int(u) for u in a.train_units.split(',')]
+    tr = [r for sid in trn for r in load(sid)]
+    phys = _physics(RF, HY, a)
+    models = {k: train(tr, tgt, a.seed) for k, tgt in (('heat', lambda r: r['q']), ('cop', lambda r: r['q'] / r['pel']))}
+    print(f'trained on {trn}: {len(tr)} rows', flush=True)
+    out['transfer'] = {'train_units': trn, 'units': {}}
+    for sid in (int(u) for u in a.units.split(',')):
+        if sid in trn:
+            continue
+        te = load(sid)
+        te = te[::max(1, len(te) // 20000)]                 # at most ~20000 rows per unit
+        X = np.array([[r[f] for f in FEATS] for r in te])
+        res = {'heat': metrics(te, list(models['heat'].predict(X))),
+               'cop': metrics(te, [y * r['pel'] for r, y in zip(te, models['cop'].predict(X))])}
+        if phys:
+            pr = phys(te)
+            keep = [i for i, v in enumerate(pr) if v is not None]
+            sub = [te[i] for i in keep]
+            res['physics'] = metrics(sub, [pr[i] for i in keep])
+            res['heat_same_rows'] = metrics(sub, [list(models['heat'].predict(X[keep]))[j] for j in range(len(keep))])
+        res['ranges'] = {f: [round(min(r[f] for r in te), 2), round(max(r[f] for r in te), 2)] for f in FEATS}
+        out['transfer']['units'][str(sid)] = res
+        print(f'unit {sid}:', json.dumps({k: (v if k == 'ranges' else {x: v[x] for x in ('n', 'bias_pct', 'abs_pct', 'by_power')}) for k, v in res.items()}), flush=True)
+    os.makedirs('models', exist_ok=True)
+    with open(os.path.join('models', a.name + '.json'), 'w') as f:
+        json.dump(out, f, indent=1)
+    print('saved', a.name)
+
+
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument('series')
@@ -57,6 +107,8 @@ def main(argv=None) -> None:
     ap.add_argument('--test-from', default='2025-07-01')
     ap.add_argument('--seed', type=int, default=0)
     ap.add_argument('--name', required=True)
+    ap.add_argument('--train-units', default='', help='transfer test: train on these units (all their rows), score on '
+                    'every other unit of --units (each in full), next to the physics of --physics')
     ap.add_argument('--physics', default='', help='models/<file>.json (a stage 2 result): also a hybrid, LightGBM on the '
                     'physics residual, and the physics alone on the same test rows')
     a, _ = ap.parse_known_args(argv)                         # the workflow passes stage2's options too
@@ -64,6 +116,8 @@ def main(argv=None) -> None:
     RF, _FIT, HY, _TAB = core.load()
     cut = D.datetime.fromisoformat(a.test_from).replace(tzinfo=D.timezone.utc).timestamp()
     out = {'series': a.series, 'kind': 'lightgbm', 'features': FEATS, 'test_from': a.test_from, 'units': {}}
+    if a.train_units:
+        return transfer(a, RF, HY, out)
     for sid in (int(u) for u in a.units.split(',')):
         rows = oem.steady_rows(oem.fetch(sid, a.cache, interval=a.interval, offline=a.offline), RF.CW, interval=a.interval)
         tr = [r for r in rows if r['ts'] < cut]; te = [r for r in rows if r['ts'] >= cut]
