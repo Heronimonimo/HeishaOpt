@@ -216,9 +216,9 @@ def fit_set(args):
     if unit_gain:                                            # one heat gain per unit: installation / meter differences
         FIT.period = lambda ts: UNIT_OF.get(ts, 'u?')
         FIT.KF_FREE, FIT.KF_PIN_LAST, FIT.KF_PRIOR_SD, FIT.KF_RANGE = True, False, 0.10, (0.7, 1.3)
-    if OPTS.get('no_flowcal') and not unit_gain:              # no per-period flow calibration: one level for all data
+    if OPTS.get('no_flowcal'):                               # no per-period flow calibration (MID meters)
         FIT.flow_calibration = lambda rows: {}
-    elif OPTS['period_gain']:                                # one heat gain per half-year, the latest pinned at 1
+    if OPTS['period_gain'] and not unit_gain:                                # one heat gain per half-year, the latest pinned at 1
         FIT.KF_FREE, FIT.KF_PIN_LAST, FIT.KF_PRIOR_SD, FIT.KF_RANGE = True, True, 0.10, (0.7, 1.3)
     gain_on = unit_gain or OPTS['period_gain']
     p = dict(start)
@@ -366,7 +366,7 @@ def main(argv=None) -> None:
             valraws[sid] = [x for x in raws[sid] if x['ts'] >= cut]
             print(f'unit {sid}: fit on {len(r)} rows before {a.test_from}, test on {len(valraws[sid])} rows from it', flush=True)
         fitraws[sid] = r
-    jobs = [('pooled', [fitraws[s] for s in units], start, a.rows, a.outer, a.iters, a.unit_gain and len(units) > 1, units)]
+    jobs = [('pooled', [fitraws[s] for s in units], start, a.rows, a.outer, a.iters, a.unit_gain, units)]   # one unit + gain: the local level calibration
     if a.per_unit:
         jobs += [(str(s), [fitraws[s]], start, max(200, a.rows // 2), a.outer, a.iters, False, [s]) for s in units]
     extra = {kv.split('=')[0]: tuple(float(x) for x in kv.split('=')[1].split(':')) for kv in a.extra.split(',') if kv}
