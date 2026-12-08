@@ -151,12 +151,18 @@ def pooled(a, RF) -> None:
         data = {}
         for sid in units:
             rr = [dict(r, unit=sid) for r in rows_of(sid, kind)]
-            if kind == 'steady':                             # keep the pooled training balanced and fast: ≤ 40000 rows per unit
+            if kind == 'steady' and getattr(a, 'cross', False):
+                rr = rr[::max(1, len(rr) // 60000)]             # all history, ≤ 60000 rows per unit (both roles)
+            elif kind == 'steady':                           # keep the pooled training balanced and fast: ≤ 40000 rows per unit
                 tr_ = [r for r in rr if r['ts'] < cut]; te_ = [r for r in rr if cut <= r['ts'] < end]
                 rr = tr_[::max(1, len(tr_) // 40000)] + te_
             data[sid] = rr
-        train_all = [r for sid in units for r in data[sid] if r['ts'] < cut]
-        test = {sid: [r for r in data[sid] if cut <= r['ts'] < end] for sid in units}
+        if getattr(a, 'cross', False):                       # all history of the others → all history of the held-out unit
+            train_all = [r for sid in units for r in data[sid]]
+            test = {sid: list(data[sid]) for sid in units}
+        else:
+            train_all = [r for sid in units for r in data[sid] if r['ts'] < cut]
+            test = {sid: [r for r in data[sid] if cut <= r['ts'] < end] for sid in units}
         res = {'train_rows': {str(s): sum(1 for r in data[s] if r['ts'] < cut) for s in units}, 'units': {}}
         print(f'{kind}: train rows per unit', res['train_rows'], '| test rows', {s: len(v) for s, v in test.items()}, flush=True)
         pa, pb = fit(train_all, kind, False), fit(train_all, kind, True)

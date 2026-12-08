@@ -120,6 +120,8 @@ def main(argv=None) -> None:
     ap.add_argument('--minload', default='', help='with --diag: also the minimum-load comparison, with this params file '
                     '(the model heat at 20 Hz next to the observed minimum)')
     ap.add_argument('--ref', default='', help='with --diag: the reference unit for the matched-bin COP ratios')
+    ap.add_argument('--cross', action='store_true', help='with --pool: no time split: all history of the other units → '
+                    'all history of the held-out unit (A and B are then in-sample)')
     ap.add_argument('--test-days', type=int, default=30, help='with --pool: the test window from --test-from (days)')
     ap.add_argument('--pool', action='store_true', help='with --power: pooled over --units, scored on the month from '
                     '--test-from (A pooled, B + unit id, C leave one unit out, as is and with a local scale factor)')
