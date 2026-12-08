@@ -24,6 +24,7 @@ FREE = {'eta': (0.6, 0.98), 'es': (0.0, 0.6), 'e1': (-0.3, 0.3), 'kl': (0.0, 0.5
 
 OPTS = {'period_gain': False, 'no_flowcal': False, 'newton': False, 'direct': False}
 Q_REL = 0.03                          # --direct: the heat's relative sigma (class-2 meter + 1-minute noise)
+HUBER = 0.0                           # --huber k: residuals beyond k sigma count linearly (robust to transients)
 
 
 def _direct_part(RF, FIT, p, rows, n):
@@ -36,7 +37,11 @@ def _direct_part(RF, FIT, p, rows, n):
         pt = RF.heating(p, row['f'], row['inlet'], row['lpm'], row['out'], row.get('rh'), None)
         dP = pt.power_kw + FIT.pump_kw(row['lpm']) - row['pel']
         q = pt.heat_kw - row['sQ'] / row['sP'] * dP if row['sP'] > 1e-6 else pt.heat_kw
-        out.append((q - row['q']) / (Q_REL * max(0.3, row['q'])) * _m.sqrt(row.get('_w', 1.0) / n))
+        r = (q - row['q']) / (Q_REL * max(0.3, row['q']))
+        k = _W.get('huber', HUBER)
+        if k > 0 and abs(r) > k:                             # Huber: r² → 2k|r| − k² beyond k
+            r = _m.copysign(_m.sqrt(2 * k * abs(r) - k * k), r)
+        out.append(r * _m.sqrt(row.get('_w', 1.0) / n))
     return out
 
 
@@ -286,6 +291,7 @@ def main(argv=None) -> None:
                     '(placed by --seed); validation stays on all data: how much data a unit needs')
     ap.add_argument('--no-flowcal', action='store_true', help='no per-period flow calibration (the integration pins one per half-year)')
     ap.add_argument('--direct', action='store_true', help='fit the heat at the measured electricity (frequency eliminated per row)')
+    ap.add_argument('--huber', type=float, default=0.0, help='--direct: robust loss, linear beyond k sigma (e.g. 2)')
     ap.add_argument('--newton', action='store_true', help='solve the cycle to convergence (Newton) instead of 10 relaxation steps')
     ap.add_argument('--period-gain', action='store_true', help='one heat gain per half-year (latest pinned): level drift over time')
     ap.add_argument('--par', type=int, default=1, help='split rows over N forked workers inside one fit (same result)')
@@ -334,6 +340,7 @@ def main(argv=None) -> None:
     OPTS['no_flowcal'] = a.no_flowcal
     OPTS['newton'] = a.newton
     OPTS['direct'] = a.direct
+    _W['huber'] = a.huber
     if a.par > 1 or a.profile:
         a.workers = 1                                        # in-job parallelism / profiling: the fits one by one
     prof = None
@@ -354,7 +361,7 @@ def main(argv=None) -> None:
         sio = io.StringIO(); pstats.Stats(prof, stream=sio).sort_stats('tottime').print_stats(25); print(sio.getvalue()[:6000])
     out = {name: {'params': p, 'cost': c, 'validation': st} for name, p, c, st in res}
     import platform
-    doc = {'direct': a.direct, 'newton': a.newton, 'par': a.par, 'iters': a.iters, 'outer': a.outer, 'seed': a.seed, 'days': a.days, 'rows': a.rows, 'unit_gain': bool(a.unit_gain), 'series': a.series, 'stage': 2, 'interval_s': a.interval, 'python': platform.python_implementation() + ' ' + platform.python_version(), 'built': time.strftime('%Y-%m-%d %H:%M'), 'fit_seconds': round(time.time() - t0),
+    doc = {'huber': a.huber, 'direct': a.direct, 'newton': a.newton, 'par': a.par, 'iters': a.iters, 'outer': a.outer, 'seed': a.seed, 'days': a.days, 'rows': a.rows, 'unit_gain': bool(a.unit_gain), 'series': a.series, 'stage': 2, 'interval_s': a.interval, 'python': platform.python_implementation() + ' ' + platform.python_version(), 'built': time.strftime('%Y-%m-%d %H:%M'), 'fit_seconds': round(time.time() - t0),
            'params': out['pooled']['params'], 'free_in_stage': sorted({**FREE, **extra}), 'fan_rated': ser['fan_rated'],
            'freq_steps': ser['freq_steps'], 'units': {str(s): ser['oem'].get(s) for s in units},
            'validation_pooled': out['pooled']['validation'],
