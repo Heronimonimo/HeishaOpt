@@ -119,6 +119,8 @@ def main(argv=None) -> None:
                     'from --plan-from for --plan-days; the level factor kf:u<id> from the file when present')
     ap.add_argument('--plan-from', default='2026-11-01')
     ap.add_argument('--plan-days', type=int, default=30)
+    ap.add_argument('--q15', default='', help='params file: the 15-minute plan-step evaluation with start (off time) and '
+                    'defrost costs (q15.py); uses --plan-from / --plan-days')
     ap.add_argument('--maxhz', default='', help='params file: the maximum frequency per outdoor temperature from the '
                     'manual tables and the OEM upper envelope (maxhz.py)')
     ap.add_argument('--hzscan', default='', help='params file: which single parameter matches both power and the '
@@ -143,6 +145,9 @@ def main(argv=None) -> None:
     import numpy as np
     RF, _FIT, HY, _TAB = core.load()
     cut = D.datetime.fromisoformat(a.test_from).replace(tzinfo=D.timezone.utc).timestamp()
+    if a.q15:
+        from . import q15
+        return q15.main(a, RF)
     if a.maxhz:
         from . import maxhz
         return maxhz.main(a, RF)
