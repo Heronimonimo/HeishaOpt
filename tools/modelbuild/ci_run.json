@@ -1,16 +1,53 @@
 {
-  "note": "Model-free diagnostics on the J units (Open-Meteo air): matched-bin COP vs 607, COP / Carnot by outdoor temperature and load, defrost, standby, \u0394T offset.",
+  "note": "Physics model the plan way round (power from heat, flow temperature, flow, Open-Meteo weather): pooled H1 fit with a level factor per unit on 607/159/548/731 before 2026-11-01; scored on November 2026: pooled (as is / own level), and leave one unit out (as is / one local power scale from 7 days). 1554 only as a test unit. Compare with the pooled LightGBM run.",
   "series": "J",
   "rows": 600,
   "outer": 3,
   "jobs": [
     {
-      "name": "D-diag-J",
-      "units": "607,159,548,731,1554,15",
       "interval": 60,
-      "python": "3.12",
-      "module": "ml",
-      "flags": "--diag --ref 607"
+      "python": "pypy3.11",
+      "rows": 6000,
+      "name": "Q-phys-pooled-all",
+      "units": "607,159,548,731",
+      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,es=0.158:0.158,e1=0.057:0.057,dps=0:10,uac=0.05:3",
+      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --test-from 2026-11-01 --plan-from 2026-11-01 --plan-units 607,159,548,731,1554"
+    },
+    {
+      "interval": 60,
+      "python": "pypy3.11",
+      "rows": 6000,
+      "name": "Q-phys-loo-607",
+      "units": "159,548,731",
+      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,es=0.158:0.158,e1=0.057:0.057,dps=0:10,uac=0.05:3",
+      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --test-from 2026-11-01 --plan-from 2026-11-01 --plan-units 607"
+    },
+    {
+      "interval": 60,
+      "python": "pypy3.11",
+      "rows": 6000,
+      "name": "Q-phys-loo-159",
+      "units": "607,548,731",
+      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,es=0.158:0.158,e1=0.057:0.057,dps=0:10,uac=0.05:3",
+      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --test-from 2026-11-01 --plan-from 2026-11-01 --plan-units 159"
+    },
+    {
+      "interval": 60,
+      "python": "pypy3.11",
+      "rows": 6000,
+      "name": "Q-phys-loo-548",
+      "units": "607,159,731",
+      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,es=0.158:0.158,e1=0.057:0.057,dps=0:10,uac=0.05:3",
+      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --test-from 2026-11-01 --plan-from 2026-11-01 --plan-units 548"
+    },
+    {
+      "interval": 60,
+      "python": "pypy3.11",
+      "rows": 6000,
+      "name": "Q-phys-loo-731",
+      "units": "607,159,548",
+      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,es=0.158:0.158,e1=0.057:0.057,dps=0:10,uac=0.05:3",
+      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --test-from 2026-11-01 --plan-from 2026-11-01 --plan-units 731"
     }
   ]
 }
