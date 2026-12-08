@@ -1,16 +1,16 @@
 {
-  "note": "Pooled LightGBM power models (Open-Meteo air) over the J units (15 left out: suspect metering), trained before 2026-11-01, scored on November 2026: A pooled, B + unit id, C leave one unit out (as is and with one local power scale from the first 7 days).",
+  "note": "Model-free diagnostics on the J units (Open-Meteo air): matched-bin COP vs 607, COP / Carnot by outdoor temperature and load, defrost, standby, \u0394T offset.",
   "series": "J",
   "rows": 600,
   "outer": 3,
   "jobs": [
     {
-      "name": "P-ml-power-pooled",
-      "units": "607,159,548,731,1554",
+      "name": "D-diag-J",
+      "units": "607,159,548,731,1554,15",
       "interval": 60,
       "python": "3.12",
       "module": "ml",
-      "flags": "--power --pool --test-from 2026-11-01"
+      "flags": "--diag --ref 607"
     }
   ]
 }

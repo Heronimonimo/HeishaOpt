@@ -112,6 +112,8 @@ def main(argv=None) -> None:
                     'every other unit of --units (each in full), next to the physics of --physics')
     ap.add_argument('--power', action='store_true', help='the plan model: power from heat, flow temperature, flow and '
                     'the weather archive (ml_power.py)')
+    ap.add_argument('--diag', action='store_true', help='model-free diagnostics per unit (diag.py)')
+    ap.add_argument('--ref', default='', help='with --diag: the reference unit for the matched-bin COP ratios')
     ap.add_argument('--pool', action='store_true', help='with --power: pooled over --units, scored on the month from '
                     '--test-from (A pooled, B + unit id, C leave one unit out, as is and with a local scale factor)')
     ap.add_argument('--physics', default='', help='models/<file>.json (a stage 2 result): also a hybrid, LightGBM on the '
@@ -120,6 +122,9 @@ def main(argv=None) -> None:
     import numpy as np
     RF, _FIT, HY, _TAB = core.load()
     cut = D.datetime.fromisoformat(a.test_from).replace(tzinfo=D.timezone.utc).timestamp()
+    if a.diag:
+        from . import diag
+        return diag.main(a, RF)
     if a.power:
         from . import ml_power
         return (ml_power.pooled if a.pool else ml_power.main)(a, RF)
