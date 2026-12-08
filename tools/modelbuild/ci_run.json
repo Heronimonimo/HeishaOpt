@@ -1,5 +1,5 @@
 {
-  "note": "Unit 607: --direct (heat at the measured electricity, frequency eliminated per row), converged cycle, no flow calibration.",
+  "note": "Unit 607, --direct: compressor map pinned at stage 1 (no frequency in OEM data), unit terms free (running power, coil, plate) + one tilt term each.",
   "series": "J",
   "rows": 600,
   "outer": 3,
@@ -10,8 +10,17 @@
       "python": "pypy3.11",
       "rows": 5000,
       "flags": "--par 4 --newton --no-flowcal --direct",
-      "name": "B0-direct",
-      "extra": ""
+      "name": "C1-map-prun",
+      "extra": "eta=0.893:0.893,es=0.158:0.158,e1=0.057:0.057,kl=0.086:0.086,prun=-0.1:0.2"
+    },
+    {
+      "units": "607",
+      "interval": 60,
+      "python": "pypy3.11",
+      "rows": 5000,
+      "flags": "--par 4 --newton --no-flowcal --direct --huber 2",
+      "name": "C2-map-prun-huber",
+      "extra": "eta=0.893:0.893,es=0.158:0.158,e1=0.057:0.057,kl=0.086:0.086,prun=-0.1:0.2"
     },
     {
       "units": "607",
@@ -19,8 +28,8 @@
       "python": "pypy3.11",
       "rows": 5000,
       "flags": "--par 4 --newton --no-flowcal --direct",
-      "name": "B1-direct-prun",
-      "extra": "prun=-0.1:0.2"
+      "name": "C3-map-prun-dps",
+      "extra": "eta=0.893:0.893,es=0.158:0.158,e1=0.057:0.057,kl=0.086:0.086,prun=-0.1:0.2,dps=0:10"
     },
     {
       "units": "607",
@@ -28,8 +37,8 @@
       "python": "pypy3.11",
       "rows": 5000,
       "flags": "--par 4 --newton --no-flowcal --direct",
-      "name": "B2-direct-prun-klpin",
-      "extra": "prun=-0.1:0.2,kl=0.086:0.086"
+      "name": "C4-map-prun-kwl",
+      "extra": "eta=0.893:0.893,es=0.158:0.158,e1=0.057:0.057,kl=0.086:0.086,prun=-0.1:0.2,kwl=0:0.05"
     },
     {
       "units": "607",
@@ -37,8 +46,8 @@
       "python": "pypy3.11",
       "rows": 5000,
       "flags": "--par 4 --newton --no-flowcal --direct",
-      "name": "B3-direct-prun-e1wide",
-      "extra": "prun=-0.1:0.2,e1=-0.6:0.6"
+      "name": "C5-map-prun-fan",
+      "extra": "eta=0.893:0.893,es=0.158:0.158,e1=0.057:0.057,kl=0.086:0.086,prun=-0.1:0.2,fan700=0.03:0.25"
     },
     {
       "units": "607",
@@ -46,8 +55,8 @@
       "python": "pypy3.11",
       "rows": 5000,
       "flags": "--par 4 --newton --no-flowcal --direct",
-      "name": "B4-direct-prun-kwl",
-      "extra": "prun=-0.1:0.2,kwl=0:0.05"
+      "name": "C6-map-only",
+      "extra": "eta=0.893:0.893,es=0.158:0.158,e1=0.057:0.057,kl=0.086:0.086"
     },
     {
       "units": "607",
@@ -55,8 +64,8 @@
       "python": "pypy3.11",
       "rows": 5000,
       "flags": "--par 4 --newton --no-flowcal --direct",
-      "name": "B5-direct-prun-sbh",
-      "extra": "prun=-0.1:0.2,sbh=-0.5:0.5"
+      "name": "C7-map-prun-sbh",
+      "extra": "eta=0.893:0.893,es=0.158:0.158,e1=0.057:0.057,kl=0.086:0.086,prun=-0.1:0.2,sbh=-0.5:0.5"
     },
     {
       "units": "607",
@@ -64,8 +73,8 @@
       "python": "pypy3.11",
       "rows": 5000,
       "flags": "--par 4 --newton --no-flowcal --direct",
-      "name": "B6-direct-prun-dps",
-      "extra": "prun=-0.1:0.2,dps=0:10"
+      "name": "C8-map-prun-ksh",
+      "extra": "eta=0.893:0.893,es=0.158:0.158,e1=0.057:0.057,kl=0.086:0.086,prun=-0.1:0.2,ksh=0:0.02,k4w=0:0.02"
     },
     {
       "units": "607",
@@ -73,37 +82,17 @@
       "python": "pypy3.11",
       "rows": 5000,
       "flags": "--par 4 --newton --no-flowcal --direct",
-      "name": "B7-direct-prun-s1",
-      "extra": "prun=-0.1:0.2",
-      "seed": 1
+      "name": "C9-mapfree-prun0",
+      "extra": "prun=0:0"
     },
     {
       "units": "607",
       "interval": 60,
       "python": "pypy3.11",
       "rows": 5000,
-      "flags": "--par 4 --newton --no-flowcal --direct",
-      "name": "B7-direct-prun-s2",
-      "extra": "prun=-0.1:0.2",
-      "seed": 2
-    },
-    {
-      "units": "607",
-      "interval": 60,
-      "python": "pypy3.11",
-      "rows": 5000,
-      "flags": "--par 4 --no-flowcal --direct",
-      "name": "B8-direct-prun-legacy",
-      "extra": "prun=-0.1:0.2"
-    },
-    {
-      "units": "607",
-      "interval": 60,
-      "python": "pypy3.11",
-      "rows": 10000,
-      "flags": "--par 4 --newton --no-flowcal --direct",
-      "name": "B9-direct-prun-10000",
-      "extra": "prun=-0.1:0.2"
+      "flags": "--par 4 --newton --no-flowcal --direct --huber 2",
+      "name": "C10-map-prun-all",
+      "extra": "eta=0.893:0.893,es=0.158:0.158,e1=0.057:0.057,kl=0.086:0.086,prun=-0.1:0.2,dps=0:10,kwl=0:0.05,fan700=0.03:0.25,sbh=-0.5:0.5"
     }
   ]
 }
