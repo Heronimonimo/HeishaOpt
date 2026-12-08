@@ -3,8 +3,9 @@ water-loop model and the cost. The air is the weather archive (Open-Meteo), as i
 
 Two targets:
   steady  1-minute steady space-heating rows (oem.steady_rows): the power of the running cycle;
-  hourly  1-hour means over all minutes (defrost, start-up and on/off cycling included; hours with hot water or
-          cooling, or < 90 % of the hour covered, left out): the power a plan step really costs.
+  hourly  1-hour means over all minutes (start-up and on/off cycling included); hours with hot water, cooling, any
+          negative heat (defrost / cooling, also in the 10 min before), or < 90 % covered left out. The defrost cost
+          is a separate term of the plan model.
 Trained on --train-units before --test-from; scored in-sample, on the hold-out after --test-from, and on every other
 unit of --units (all its rows). Run through ml.py --power."""
 import datetime as D
@@ -19,11 +20,15 @@ FEATS = ('q', 'flowT', 'lpm', 'out', 'rh', 'wind')
 
 def hourly_rows(paths, interval: int = 60, cw: float = 4.18 / 60) -> list[dict]:
     raw = oem.load(paths)
+    neg = [t for t, r in raw.items() if (r.get('heatpump_heat') or 0) < 0]    # defrost or cooling minutes
+    bad = {h for t in neg for h in (t // 3600 * 3600, (t + 600) // 3600 * 3600)}   # their hour and, if within the last 10 min, the next
     hours: dict[int, list] = {}
     for t, r in raw.items():
         hours.setdefault(t // 3600 * 3600, []).append(r)
     out = []
     for h, rr in sorted(hours.items()):
+        if h in bad:                                         # no negative heat (defrost / cooling) in or just before the hour
+            continue
         if len(rr) < 0.9 * 3600 / interval:                # ≥ 90 % of the hour covered
             continue
         if any((r.get('heatpump_dhw') or 0) > 0.01 or (r.get('heatpump_cooling') or 0) > 0.01 for r in rr):
