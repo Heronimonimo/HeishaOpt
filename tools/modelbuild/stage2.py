@@ -24,6 +24,7 @@ FREE = {'eta': (0.6, 0.98), 'es': (0.0, 0.6), 'e1': (-0.3, 0.3), 'kl': (0.0, 0.5
 
 OPTS = {'period_gain': False, 'no_flowcal': False, 'newton': False, 'direct': False}
 Q_REL = 0.03                          # --direct: the heat's relative sigma (class-2 meter + 1-minute noise)
+VAL_ROWS = 5000
 HUBER = 0.0                           # --huber k: residuals beyond k sigma count linearly (robust to transients)
 
 
@@ -253,8 +254,8 @@ def fit_set(args):
         kfu = p.get(f'kf:u{unit_ids[i]}', 1.0) if unit_gain else 1.0
         kfp = lambda ts: kfu if unit_gain else p.get('kf:' + FIT.period(ts), 1.0)   # the same factor per period as in the fit
         kf = kfu
-        e, per_bias, inv, pbin = [], {}, [], {}
-        vr = raw[::max(1, len(raw) // 5000)]
+        e, per_bias, inv, pbin, grid = [], {}, [], {}, {}
+        vr = raw[::max(1, len(raw) // VAL_ROWS)]
         for r, hz in zip(vr, _par_hz(RF, HY, p, 0, [vr], list(range(len(vr))))):
             if hz is None:
                 continue
@@ -263,6 +264,13 @@ def fit_set(args):
             q += p.get('dto', 0.0) * r['lpm'] * RF.CW
             e.append((100 * (r['q'] - q) / r['q'], hz, r['retT']))
             inv.append((100 * (r['q'] - q) / r['q'], hz, 1.0 / max(0.5, r['flowT'] - r['retT'])))
+            dT = r['flowT'] - r['retT']
+            for gname, bx in (('hz_x_dT', ('<3' if dT < 3 else '3-4' if dT < 4 else '4-5' if dT < 5 else '5-7' if dT < 7 else '7+')),
+                              ('hz_x_out', ('<-2' if r['out'] < -2 else '-2..3' if r['out'] < 3 else '3..8' if r['out'] < 8 else '8+')),
+                              ('hz_x_ret', ('<28' if r['retT'] < 28 else '28-32' if r['retT'] < 32 else '32-36' if r['retT'] < 36 else '36+')),
+                              ('hz_x_lpm', ('<12' if r['lpm'] < 12 else '12-16' if r['lpm'] < 16 else '16-20' if r['lpm'] < 20 else '20+'))):
+                hb = '<25' if hz < 25 else '25-35' if hz < 35 else '35-45' if hz < 45 else '45+'
+                grid.setdefault(gname, {}).setdefault(hb + '|' + bx, []).append(e[-1][0])
             pbin.setdefault('<0.6kW' if r['pel'] < 0.6 else '0.6-1.2kW' if r['pel'] < 1.2 else '>1.2kW', []).append(e[-1][0])
             per_bias.setdefault(FIT.period(r['ts']) if not unit_gain else 'all', []).append(e[-1][0])
         tilt = _tilt(e)
@@ -271,7 +279,9 @@ def fit_set(args):
         stats[str(unit_ids[i])] = {'bias_by_period': {k: round(S.median(v), 2) for k, v in sorted(per_bias.items()) if len(v) > 50},
                                    'period_gains': {k: round(v, 4) for k, v in p.items() if k.startswith('kf:')},
                                    'gain': round(kf, 4), 'n': len(e), 'pct_per_Hz': tilt[0], 'pct_per_K_return': tilt[1], 'joint_pct_per_Hz': tdt[0], 'pct_per_invdT': tdt[1],
-                                   'by_power': {k: round(S.median(v), 2) for k, v in sorted(pbin.items())}, 'bias_pct': round(S.median(x[0] for x in e), 2) if e else None, 'mean_pct': round(S.fmean(x[0] for x in e), 2) if e else None,
+                                   'by_power': {k: round(S.median(v), 2) for k, v in sorted(pbin.items())},
+                                   'grids': {g: {k: [round(S.median(v), 1), len(v)] for k, v in sorted(d.items()) if len(v) >= 20}
+                                             for g, d in grid.items()}, 'bias_pct': round(S.median(x[0] for x in e), 2) if e else None, 'mean_pct': round(S.fmean(x[0] for x in e), 2) if e else None,
                              'abs_pct': round(S.median(abs(x[0]) for x in e), 2) if e else None,
                              'lt25Hz_pct': round(S.median([x[0] for x in e if x[1] < 25] or [math.nan]), 2),
                              'ge35Hz_pct': round(S.median([x[0] for x in e if x[1] >= 35] or [math.nan]), 2)}
