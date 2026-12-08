@@ -1,0 +1,89 @@
+name: Model build (refrigerant series models)
+
+# Builds the series models offline (stage 1 from the service-manual tables, stage 2 from public heat-pump monitoring
+# data with class-2 heat meters, heatpumpmonitor.org, CC BY 4.0). Results are uploaded as an artifact; review them and
+# commit the model files you want to ship. Manual trigger (needs the workflow on the default branch), or a push to the
+# branch 'modelbuild' (defaults: series J).
+on:
+  push:
+    branches: [modelbuild]
+  workflow_dispatch:
+    inputs:
+      series:
+        description: "Series (see tools/modelbuild/series.py)"
+        default: "J"
+        required: true
+      rows:
+        description: "Stage 2: fit rows per fit"
+        default: "600"
+      outer:
+        description: "Stage 2: outer iterations (infer Hz → fit)"
+        default: "3"
+
+permissions:
+  contents: read
+
+jobs:
+  stage1:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Stage 1 (service-manual tables)
+        run: python -m tools.modelbuild.stage1 ${{ inputs.series || 'J' }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stage1-${{ inputs.series || 'J' }}
+          path: models/${{ inputs.series || 'J' }}_stage1.json
+
+  units:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.m.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: m
+        name: Units of the series
+        run: |
+          python - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          from tools.modelbuild.series import SERIES
+          units = sorted(SERIES["${{ inputs.series || 'J' }}"]["oem"])
+          jobs = [{"name": "pooled", "units": ",".join(map(str, units))}] + [{"name": f"unit{u}", "units": str(u)} for u in units]
+          print("matrix=" + json.dumps({"include": jobs}))
+          PY
+
+  stage2:
+    needs: [stage1, units]
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.units.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          name: stage1-${{ inputs.series || 'J' }}
+          path: models
+      - name: Cache the public monitoring data (refreshed monthly)
+        id: date
+        run: echo "month=$(date +%Y-%m)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: tools/modelbuild/cache
+          key: oem-${{ inputs.series || 'J' }}-${{ matrix.name }}-${{ steps.date.outputs.month }}
+      - name: Stage 2 (${{ matrix.name }})
+        run: >
+          python -m tools.modelbuild.stage2 ${{ inputs.series || 'J' }} --units ${{ matrix.units }}
+          --name ${{ inputs.series || 'J' }}_stage2_${{ matrix.name }} --rows ${{ inputs.rows || '600' }} --outer ${{ inputs.outer || '3' }} --workers 4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stage2-${{ inputs.series || 'J' }}-${{ matrix.name }}
+          path: models/${{ inputs.series || 'J' }}_stage2_${{ matrix.name }}.json
