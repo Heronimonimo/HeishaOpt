@@ -323,11 +323,14 @@ def main(argv=None) -> None:
     ap.add_argument('--test-from', default='', help='YYYY-MM-DD: fit on the rows before, validate on the rows from it')
     ap.add_argument('--par', type=int, default=1, help='split rows over N forked workers inside one fit (same result)')
     ap.add_argument('--profile', action='store_true', help='cProfile the fit; prints the top functions')
+    ap.add_argument('--stable', type=float, default=None, help='K: steady rows only where the flow temperature moved ≤ this '
+                    'over 5 min and the heat ≤ 1.3 × the rated size (drops defrost / hot-water recovery transients)')
     ap.add_argument('--plan-units', default='', help='after the fit: score the plan way round (power from heat, flow '
                     'temperature, flow, weather) on these units from --plan-from (physplan.py)')
     ap.add_argument('--plan-from', default='2026-11-01')
     ap.add_argument('--name', default='', help='output models/<name>.json (default <series>_stage2)')
     a = ap.parse_args(argv)
+    oem.STABLE_K = a.stable
     RF, FIT, HY, TAB = core.load()
     ser = SERIES[a.series]
     st1 = core.load_model(f'{a.series}_stage1')

@@ -151,6 +151,7 @@ PARAMS: dict[str, tuple[float, float, float, object]] = {
     "paf":    (0.0, 0.0, 0.0, 0.01),                  # kW anti-freeze heater on the expansion vessel: on while the unit's own outdoor sensor < 3 °C, off > 4 °C, compressor on or off (measured ~0.029)
     "pref":   (0.0, 0.0, 0.0, 0.01),                  # kW fixed running loss whose heat the refrigerant carries (refrigerant-cooled inverter heat sink)
     "hzo":    (0.0, 0.0, 0.0, 0.5),                   # Hz: the compressor's true speed above the reported frequency (0: as reported)
+    "hzs":    (1.0, 1.0, 1.0, 0.05),                  # the compressor's effective speed per reported Hz (displacement relative to the series; 1: as the series)
     "e1":     (0.0, 0.0, 0.0, 0.05),                  # η falls by e1·ln(r/3) (asymmetric: the peak shifts to lower ratios for e1 > 0)
     "k4w":    (0.0, 0.0, 0.0, 0.002),                 # kW/K: heat exchange in the 4-way valve between the discharge and suction gas (0: none)
     "pcold":  (0.0, 0.0, 0.0, 0.02),                  # kW: heaters switched on in frost (base-pan, ...), fading in from +2 to −2 °C air
@@ -352,7 +353,7 @@ def _heat_eval(p, hz, t_ret, lpm, t_air, rh, fan, ice, mc, tc, te, m_prev):
     evaporating temperature for this duty (= te at the solution) and the mass flow."""
     tl = min(tc, t_ret + sub_at(p, hz) * (tc - t_ret))
     dts = p.get("dps", 0.0) * (m_prev / 0.012) ** 2 if p.get("dps", 0.0) > 0 else 0.0   # suction line + 4-way valve
-    power, qe, qc, m, h2, pc, pe, p_inv, h2d = _compressor(p, max(1.0, hz + p.get("hzo", 0.0)), tc, te - dts, tl, fan, t_air)
+    power, qe, qc, m, h2, pc, pe, p_inv, h2d = _compressor(p, max(1.0, hz * p.get("hzs", 1.0) + p.get("hzo", 0.0)), tc, te - dts, tl, fan, t_air)
     q_sc = m * (h_l(tc) - h_l(tl))
     q_cd = m * (h_v(tc) - h_l(tc))
     q_ds = max(0.0, m * (h2 - h_v(tc)))
@@ -454,7 +455,7 @@ def cooling(p: dict, hz: float, t_ret: float, lpm: float, t_air: float, fan: flo
         tc = max(t_air + 0.5, min(70.0, tc))
         tl = t_air + p["sub"] * (tc - t_air)
         dts = p.get("dps", 0.0) * (m_prev / 0.012) ** 2 if p.get("dps", 0.0) > 0 else 0.0
-        power, qe, qc, m, h2, pc, pe, p_inv, h2d = _compressor(p, max(1.0, hz + p.get("hzo", 0.0)), tc, te - dts, tl, fan, t_air)
+        power, qe, qc, m, h2, pc, pe, p_inv, h2d = _compressor(p, max(1.0, hz * p.get("hzs", 1.0) + p.get("hzo", 0.0)), tc, te - dts, tl, fan, t_air)
         m_prev = m
         eps = 1.0 - math.exp(-_ua_water(p, lpm, m) / mc)          # evaporating refrigerant: one temperature
         q_w = max(0.0, qe - p.get("kwl", 0.0) * max(0.0, t_air - (t_ret - 0.5 * qe / mc)))   # less the warm air's gain

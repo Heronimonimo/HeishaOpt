@@ -160,10 +160,20 @@ def load(paths) -> dict[int, dict]:
     return out
 
 
+SIZE_KW = {607: 7, 159: 7, 548: 7, 731: 7, 1554: 5, 15: 5}     # hp_output from the public system list
+STABLE_K = None        # K: --stable: the flow temperature may move at most this much over 5 minutes (None: no check)
+HEAT_CAP = 1.3         # with --stable: heat above HEAT_CAP × the rated size is a transient (defrost / hot-water recovery)
+
+
 def steady_rows(paths, cw: float, min_run_min: int = 30, interval: int = 300) -> list[dict]:
     """Steady space-heating rows: running ≥ min_run_min, > 250 W, heat > 300 W, ΔT > 0.5 K, no hot water / cooling, not
     within 15 min before or 10 after a defrost (negative heat). Water temperatures from the heat meter's sensor pair."""
     D_ = load(paths)
+    first = paths if isinstance(paths, str) else (paths[0] if paths else '')
+    try:
+        q_cap = HEAT_CAP * SIZE_KW[int(os.path.basename(first).split('_')[1])] * 1000 if STABLE_K is not None else None
+    except (ValueError, IndexError, KeyError):
+        q_cap = None
     out, run, last = [], 0, None
     for t in sorted(D_):
         r = D_[t]
@@ -178,6 +188,10 @@ def steady_rows(paths, cw: float, min_run_min: int = 30, interval: int = 300) ->
             continue
         if any((D_.get(t + k, {}).get('heatpump_heat') or 0) < 0 for k in range(-900, 601, max(interval, 60)) if k):
             continue
+        if STABLE_K is not None:                             # --stable: no transients (flow temperature moving, heat beyond the size)
+            f5 = D_.get(t - 300, {}).get('heatpump_flowT')
+            if f5 is None or abs(fT - f5) > STABLE_K or (q_cap is not None and q > q_cap):
+                continue
         out_t = r.get('heatpump_outsideT') if r.get('heatpump_outsideT') is not None else r.get('wx_T')
         if out_t is None:
             continue

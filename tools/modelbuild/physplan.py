@@ -13,6 +13,7 @@ import datetime as D
 from . import ml_power, oem
 
 HZ_MIN = 20.0          # the lowest compressor frequency: 19-20 Hz on all J units (5, 7 and 9 kW); on/off below the heat it gives
+RC_GRID = (0.0, 0.05, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5, 0.6)   # the recirculation shares tried locally
 MAX_STEADY = 4000      # steady rows scored per unit (the frequency solve costs ~10 cycle evaluations per row)
 
 
@@ -90,6 +91,28 @@ def evaluate(RF, HY, p, sid, a, kf_unit=None) -> dict:
                     k = sum(rows[i]['pel'] for i in cal) / sum(pr[i] for i in cal)
                     out['scaled'] = _score([rows[i] for i in rest], [None if pr[i] is None else k * pr[i] for i in rest],
                                            {'scale': round(k, 3)})
+                    # physical local calibration: recirculation rc (cold exhaust air drawn back in) chosen on the same days
+                    best = None
+                    for rc in RC_GRID:
+                        prc = dict(p, rc=rc)
+                        e = []
+                        for i in cal:
+                            r = rows[i]
+                            v = _power(RF, HY, prc, r['q'], r['flowT'], r['lpm'], r['out'], r['rh'], kf)[0]
+                            if v is not None:
+                                e.append(abs(v - r['pel']) / r['pel'])
+                        if len(e) >= 10:
+                            m_ = sorted(e)[len(e) // 2]
+                            if best is None or m_ < best[0]:
+                                best = (m_, rc)
+                    if best:
+                        prc = dict(p, rc=best[1])
+                        f = _power if kind == 'steady' else None
+                        pr2 = [(_power(RF, HY, prc, rows[i]['q'], rows[i]['flowT'], rows[i]['lpm'], rows[i]['out'], rows[i]['rh'], kf)[0]
+                                if kind == 'steady' else
+                                _power_cycling(RF, HY, prc, rows[i]['q'], rows[i]['flowT'], rows[i]['lpm'], rows[i]['out'], rows[i]['rh'], kf))
+                               for i in rest]
+                        out['rc_local'] = _score([rows[i] for i in rest], pr2, {'rc': best[1]})
                     out['as_is_same_rows'] = _score([rows[i] for i in rest], [pr[i] for i in rest])
         res[kind] = out
     return res

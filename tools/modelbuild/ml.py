@@ -112,6 +112,7 @@ def main(argv=None) -> None:
                     'every other unit of --units (each in full), next to the physics of --physics')
     ap.add_argument('--power', action='store_true', help='the plan model: power from heat, flow temperature, flow and '
                     'the weather archive (ml_power.py)')
+    ap.add_argument('--stable', type=float, default=None, help='as stage2 --stable')
     ap.add_argument('--diag', action='store_true', help='model-free diagnostics per unit (diag.py)')
     ap.add_argument('--ref', default='', help='with --diag: the reference unit for the matched-bin COP ratios')
     ap.add_argument('--pool', action='store_true', help='with --power: pooled over --units, scored on the month from '
@@ -119,6 +120,7 @@ def main(argv=None) -> None:
     ap.add_argument('--physics', default='', help='models/<file>.json (a stage 2 result): also a hybrid, LightGBM on the '
                     'physics residual, and the physics alone on the same test rows')
     a, _ = ap.parse_known_args(argv)                         # the workflow passes stage2's options too
+    oem.STABLE_K = a.stable
     import numpy as np
     RF, _FIT, HY, _TAB = core.load()
     cut = D.datetime.fromisoformat(a.test_from).replace(tzinfo=D.timezone.utc).timestamp()
