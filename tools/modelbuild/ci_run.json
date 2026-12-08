@@ -1,80 +1,40 @@
 {
-  "note": "Iteration V: one J series model over the MID units (607, 159, 548, 731) with one level factor per unit; load-shape terms (es, e1, kinv) tested; leave-one-out with a local level factor.",
+  "note": "Which single parameter (meter kf, recirculation rc, air offset dta, coil UA, compressor Hz scale) makes a unit match both its power and the 19-20 Hz J minimum? Against the series model fitted without 607.",
   "series": "J",
   "rows": 600,
   "outer": 3,
   "jobs": [
     {
+      "name": "H-hzscan-607",
+      "units": "607",
       "interval": 60,
-      "python": "pypy3.11",
-      "rows": 8000,
-      "name": "V-base",
-      "units": "607,159,548,731",
-      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,es=0.158:0.158,e1=0.057:0.057,dps=0:10,uac=0.05:10",
-      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-11-01 --plan-from 2026-11-01 --plan-units 607,159,548,731"
+      "python": "3.12",
+      "module": "ml",
+      "flags": "--hzscan tools/modelbuild/series_no607.json --stable 1.0"
     },
     {
+      "name": "H-hzscan-731",
+      "units": "731",
       "interval": 60,
-      "python": "pypy3.11",
-      "rows": 8000,
-      "name": "V-es",
-      "units": "607,159,548,731",
-      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,es=0:0.6,e1=0.057:0.057,dps=0:10,uac=0.05:10",
-      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-11-01 --plan-from 2026-11-01 --plan-units 607,159,548,731"
+      "python": "3.12",
+      "module": "ml",
+      "flags": "--hzscan tools/modelbuild/series_no607.json --stable 1.0"
     },
     {
+      "name": "H-hzscan-548",
+      "units": "548",
       "interval": 60,
-      "python": "pypy3.11",
-      "rows": 8000,
-      "name": "V-es-e1",
-      "units": "607,159,548,731",
-      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,es=0:0.6,e1=-0.2:0.3,dps=0:10,uac=0.05:10",
-      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-11-01 --plan-from 2026-11-01 --plan-units 607,159,548,731"
+      "python": "3.12",
+      "module": "ml",
+      "flags": "--hzscan tools/modelbuild/series_no607.json --stable 1.0"
     },
     {
+      "name": "H-hzscan-159",
+      "units": "159",
       "interval": 60,
-      "python": "pypy3.11",
-      "rows": 8000,
-      "name": "V-es-kinv",
-      "units": "607,159,548,731",
-      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,es=0:0.6,e1=0.057:0.057,kinv=0:0.15,dps=0:10,uac=0.05:10",
-      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-11-01 --plan-from 2026-11-01 --plan-units 607,159,548,731"
-    },
-    {
-      "interval": 60,
-      "python": "pypy3.11",
-      "rows": 8000,
-      "name": "V-es-loo-607",
-      "units": "159,548,731",
-      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,es=0:0.6,e1=0.057:0.057,dps=0:10,uac=0.05:10",
-      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-11-01 --plan-from 2026-11-01 --plan-units 607"
-    },
-    {
-      "interval": 60,
-      "python": "pypy3.11",
-      "rows": 8000,
-      "name": "V-es-loo-159",
-      "units": "607,548,731",
-      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,es=0:0.6,e1=0.057:0.057,dps=0:10,uac=0.05:10",
-      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-11-01 --plan-from 2026-11-01 --plan-units 159"
-    },
-    {
-      "interval": 60,
-      "python": "pypy3.11",
-      "rows": 8000,
-      "name": "V-es-loo-548",
-      "units": "607,159,731",
-      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,es=0:0.6,e1=0.057:0.057,dps=0:10,uac=0.05:10",
-      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-11-01 --plan-from 2026-11-01 --plan-units 548"
-    },
-    {
-      "interval": 60,
-      "python": "pypy3.11",
-      "rows": 8000,
-      "name": "V-es-loo-731",
-      "units": "607,159,548",
-      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,es=0:0.6,e1=0.057:0.057,dps=0:10,uac=0.05:10",
-      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-11-01 --plan-from 2026-11-01 --plan-units 731"
+      "python": "3.12",
+      "module": "ml",
+      "flags": "--hzscan tools/modelbuild/series_no607.json --stable 1.0"
     }
   ]
 }
