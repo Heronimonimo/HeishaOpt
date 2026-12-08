@@ -2,6 +2,7 @@
 compressor-frequency steps (on the unit's own outdoor reading), and the public monitored systems per series."""
 SERIES = {
     'J': {
+        'hw': {'_fluid': 'R32', 'V': 2.4e-05, 'fan700': 0.103},
         'name': 'Aquarea J generation monobloc (WH-MDC05/07/09J3E5), R32, 24 cm³ twin rotary',
         'models': ['MDC05J3E5', 'MDC07J3E5', 'MDC09J3E5'],
         # the three variants share the outdoor unit (the tables fit one hardware model: f5ice579, 7 Dec 2026);
@@ -20,6 +21,7 @@ SERIES = {
         'oem_excluded': {15: 'MDC05J3E5', 1554: 'MDC05J3E5'},
     },
     'TC': {
+        'hw': {'_fluid': 'R32', 'V': 4.2e-05, 'fan700': 0.206},   # 2 fans
         'name': 'Aquarea T-CAP J generation monobloc (WH-MXC09/12J), R32, 42 cm³ twin rotary 9JD420XBA22, 1.60 kg',
         # 09 and 12 share compressor, charge, coil and the 38-plate exchanger (service manual PAPAMY2110029CE); they differ
         # in fan speeds (two fans, heating 440/480 vs 490/530 rpm: the mean used) and the current limit. The E5 (1-phase)
@@ -34,6 +36,7 @@ SERIES = {
         'oem_excluded': {407: 'unknown (Aquarea R32 9 kW: J monobloc or T-CAP?)', 622: '25 kW T-Cap (cascade?)'},
     },
     'L': {
+        'hw': {'_fluid': 'R290', 'V': 4.2e-05, 'fan700': 0.103},  # V inferred from the part number
         'name': 'Aquarea L generation (WH-WDG05/07/09LE5, hydraulic split: the refrigerant circuit outdoors), R290, 7JD420XAA62',
         # service manual PAPAMY2307068CE: one compressor for all three, charge 0.96/0.96/1.00 kg, 05 and 07 identical
         # but for the main board, the 09 has another plate exchanger part; the pump is in the indoor unit

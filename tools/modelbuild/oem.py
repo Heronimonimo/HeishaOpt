@@ -210,6 +210,7 @@ def steady_rows(paths, cw: float, min_run_min: int = 30, interval: int = 300) ->
 def infer_hz(RF, HY, p: dict, row: dict, lo: float = 14.0, hi: float = 100.0, hint: float | None = None) -> float | None:
     """The compressor frequency whose modelled electricity (+ pump + standby) equals the measured one. With a hint (the
     previous row's frequency): secant steps from there (usually 3-4 model evaluations), else / on failure bisection."""
+    p = RF.for_hw(p, row.get('hw'))
     def pw(hz):
         return RF.heating(p, hz, row['retT'], row['lpm'], row['out'], row['rh'], None).power_kw + HY.pump_kw(row['lpm'])   # heating() includes standby
     if hint is not None and lo < hint < hi:
@@ -226,10 +227,19 @@ def infer_hz(RF, HY, p: dict, row: dict, lo: float = 14.0, hi: float = 100.0, hi
         except Exception:
             pass
     try:
-        if pw(lo) > row['pel'] or pw(hi) < row['pel']:
+        if pw(lo) > row['pel']:
             return None
     except Exception:
         return None
+    while True:                                              # the top: shrink it where the cycle leaves its range
+        try:                                                 # (a large compressor at 100 Hz in mild weather)
+            if pw(hi) < row['pel']:
+                return None
+            break
+        except Exception:
+            hi -= 10.0
+            if hi <= lo + 5:
+                return None
     for _ in range(18):
         mid = 0.5 * (lo + hi)
         if pw(mid) < row['pel']:

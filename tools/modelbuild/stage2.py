@@ -18,6 +18,7 @@ from concurrent.futures import ProcessPoolExecutor
 from . import core, oem
 from .series import SERIES
 
+HW_FREE: dict = {}                    # --multi: 'name@series' → bounds (per hardware type)
 FREE = {'eta': (0.6, 0.98), 'es': (0.0, 0.6), 'e1': (-0.3, 0.3), 'kl': (0.0, 0.5), 'uac': (0.3, 3.0), 'uaw': (2.0, 20.0),
         'ksh': (0.0, 0.02), 'k4w': (0.0, 0.02)}
 
@@ -34,12 +35,14 @@ def _direct_part(RF, FIT, p, rows, n):
     measured electricity (to first order; exact as the rounds converge)."""
     import math as _m
     out = []
+    p0 = p
     for row in rows:
+        p = RF.for_hw(p0, row.get('hw'))
         pt = RF.heating(p, row['f'], row['inlet'], row['lpm'], row['out'], row.get('rh'), None)
         dP = pt.power_kw + FIT.pump_kw(row['lpm']) - row['pel']
         q = pt.heat_kw - row['sQ'] / row['sP'] * dP if row['sP'] > 1e-6 else pt.heat_kw
         if 'ts' in row:                                      # the level factor (per unit / period): the meter reads heat ÷ kf
-            q /= p.get('kf:' + FIT.period(row['ts']), 1.0)
+            q /= p0.get('kf:' + FIT.period(row['ts']), 1.0)
         q += p.get('dto', 0.0) * row['lpm'] * RF.CW             # the meter's ΔT offset (K): reads flow × (ΔT + dto)
         r = (q - row['q']) / (Q_REL * max(0.3, row['q']))
         k = _W.get('huber', HUBER)
@@ -86,8 +89,9 @@ def _floor_part(RF, p):
     return out
 
 
-def _add_slopes(RF, FIT, p, rows):
+def _add_slopes(RF, FIT, p0, rows):
     for row in rows:
+        p = RF.for_hw(p0, row.get('hw'))
         a = RF.heating(p, row['f'], row['inlet'], row['lpm'], row['out'], row.get('rh'), None)
         b = RF.heating(p, row['f'] + 1.0, row['inlet'], row['lpm'], row['out'], row.get('rh'), None)
         row['sP'], row['sQ'] = b.power_kw - a.power_kw, b.heat_kw - a.heat_kw
@@ -128,7 +132,7 @@ def rows_for(RF, HY, p, raw, n, seed=3, unit=None, idx=0):
             UNIT_OF[ts] = unit
         out.append({'ts': ts, 'f': hz, 'pel': r['pel'], 'q': r['q'], 'flow': r['flowT'], 'inlet': r['retT'],
                     'out': r['out'], 'rh': r['rh'], 'lpm': r['lpm'], 'run': r['run'],
-                    'qs_t': 0.05, 'qs_f': 0.01 * r['lpm']})       # class-2 meter: matched pair, ultrasonic flow
+                    'qs_t': 0.05, 'qs_f': 0.01 * r['lpm'], 'hw': r.get('hw')})   # class-2 meter: matched pair, ultrasonic flow
     return out
 
 
@@ -249,7 +253,7 @@ def fit_set(args):
     name, raws, start, n_rows, outer, iters, unit_gain, unit_ids, extra, seed, val_raws = args
     val_raws = val_raws or raws
     RF, FIT, HY, TAB = core.load()
-    free = {**FREE, **extra}
+    free = {**FREE, **HW_FREE, **extra}
     RF.Q_SIGMA_MEAS = True
     RF.SOLVER_NEWTON = OPTS['newton']                        # converged cycle (the default: 10 relaxation steps)
     global _MODS
@@ -317,7 +321,7 @@ def fit_set(args):
             if hz is None:
                 continue
             k_ = kfp(r['ts'])
-            q = RF.heating(p, hz, r['retT'], r['lpm'] * k_, r['out'], r['rh'], None).heat_kw / k_   # the meter reads true ÷ kf
+            q = RF.heating(RF.for_hw(p, r.get('hw')), hz, r['retT'], r['lpm'] * k_, r['out'], r['rh'], None).heat_kw / k_   # the meter reads true ÷ kf
             q += p.get('dto', 0.0) * r['lpm'] * RF.CW
             e.append((100 * (r['q'] - q) / r['q'], hz, r['retT']))
             inv.append((100 * (r['q'] - q) / r['q'], hz, 1.0 / max(0.5, r['flowT'] - r['retT'])))
@@ -383,6 +387,9 @@ def main(argv=None) -> None:
                     'steady heat in mild weather = the model heat at 19-20 Hz (the J minimum); 0 = off')
     ap.add_argument('--hz-floor-air', type=float, default=7.0, help='°C: mild weather for --hz-floor')
     ap.add_argument('--name', default='', help='output models/<name>.json (default <series>_stage2)')
+    ap.add_argument('--multi', default='', help='one generalized model: also the units of these series (e.g. TC,L), each '
+                    'with its hardware constants (series.py hw) and its own --hw-free sizes ("name@series")')
+    ap.add_argument('--hw-free', default='uae,uaw,eta', help='with --multi: parameters fitted per hardware type')
     a = ap.parse_args(argv)
     oem.STABLE_K = a.stable
     RF, FIT, HY, TAB = core.load()
@@ -395,18 +402,33 @@ def main(argv=None) -> None:
     else:                                                    # a parameter file (e.g. the live model's parameters)
         with open(a.start) as f:
             start = {**RF.defaults(), **json.load(f)['params']}
-    units = [int(u) for u in a.units.split(',')] if a.units else sorted(ser['oem'])
+    series_list = [a.series] + [x for x in a.multi.split(',') if x]
+    member = {u: sk for sk in reversed(series_list) for u in SERIES[sk]['oem']}
+    units = [int(u) for u in a.units.split(',')] if a.units else sorted(member)
+    hw_of = {u: member.get(u, a.series) for u in units}
+    for sk in series_list:
+        RF.HARDWARE[sk] = dict(SERIES[sk].get('hw', {}))
+        if sk == a.series:
+            continue
+        prior = os.path.join(os.path.dirname(__file__), f'{sk}_prior.json')
+        pr = json.load(open(prior))['params'] if os.path.exists(prior) else {}
+        for k in (x for x in a.hw_free.split(',') if x):
+            start[k + '@' + sk] = pr.get(k, start.get(k, RF.PARAMS[k][0]))
+            RF.PARAMS[k + '@' + sk] = RF.PARAMS[k]
+            HW_FREE[k + '@' + sk] = FREE.get(k, (RF.PARAMS[k][1], RF.PARAMS[k][2]))
+    if a.multi:
+        print('generalized model:', {sk: RF.HARDWARE[sk] for sk in series_list}, 'per hardware:', sorted(HW_FREE), flush=True)
     raws = {}
     for sid in units:
         t_dl = time.time()
         paths = oem.fetch(sid, a.cache, interval=a.interval, offline=a.offline)
         if not paths:
             raise SystemExit(f'no data for unit {sid} at {a.interval} s' + (' in the cache' if a.offline else ''))
-        raws[sid] = oem.steady_rows(paths, RF.CW, interval=a.interval)
+        raws[sid] = [dict(r, hw=hw_of[sid]) for r in oem.steady_rows(paths, RF.CW, interval=a.interval)]
         if a.air == 'weather':                               # the weather archive's air instead of the unit's sensor
             raws[sid] = [dict(r, out=r['wxT']) for r in raws[sid] if r.get('wxT') is not None]
         print(f'  data {a.interval} s ready in {time.time() - t_dl:.0f} s', flush=True)
-        print(f'unit {sid} ({ser["oem"].get(sid)}): {len(raws[sid])} steady rows', flush=True)
+        print(f'unit {sid} ({SERIES[hw_of[sid]]["oem"].get(sid)}, {hw_of[sid]}): {len(raws[sid])} steady rows', flush=True)
     fitraws, valraws = {}, {}
     cut = None
     if a.test_from:
@@ -473,7 +495,8 @@ def main(argv=None) -> None:
     import platform
     doc = {'start': a.start, 'air': a.air, 'huber': a.huber, 'direct': a.direct, 'newton': a.newton, 'par': a.par, 'iters': a.iters, 'outer': a.outer, 'seed': a.seed, 'days': a.days, 'rows': a.rows, 'unit_gain': bool(a.unit_gain), 'series': a.series, 'stage': 2, 'interval_s': a.interval, 'python': platform.python_implementation() + ' ' + platform.python_version(), 'built': time.strftime('%Y-%m-%d %H:%M'), 'fit_seconds': round(time.time() - t0),
            'params': out['pooled']['params'], 'free_in_stage': sorted({**FREE, **extra}), 'fan_rated': ser['fan_rated'],
-           'freq_steps': ser['freq_steps'], 'units': {str(s): ser['oem'].get(s) for s in units},
+           'freq_steps': ser['freq_steps'], 'units': {str(s): SERIES[hw_of[s]]['oem'].get(s) for s in units},
+           'hardware': {str(s): hw_of[s] for s in units}, 'hardware_constants': RF.HARDWARE,
            'validation_pooled': out['pooled']['validation'],
            'per_unit': {k: v for k, v in out.items() if k != 'pooled'},
            'sources': st1['sources'] + [f"{oem.ATTRIBUTION}; systems {', '.join(map(str, units))}; winters from Nov 2024; "

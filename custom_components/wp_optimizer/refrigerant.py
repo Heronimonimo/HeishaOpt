@@ -60,6 +60,29 @@ _R32 = FLUIDS["R32"]
 _TL = threading.local()
 
 
+# One physical model for all hardware: shared physics parameters, per hardware type its constants from the service
+# manual (refrigerant "_fluid", displacement V, fan power fan700) and fitted sizes as "name@hw" entries (e.g. "uae@TC").
+HARDWARE: dict[str, dict] = {}
+_HWC: dict = {}
+
+
+def for_hw(p: dict, hw: str | None) -> dict:
+    """The parameters of one hardware type: the shared set, its "name@hw" entries and its constants (cached per p)."""
+    if not hw:
+        return p
+    c = _HWC.get(hw)
+    if c is not None and c[0] is p:
+        return c[1]
+    suf = "@" + hw
+    q = {k: v for k, v in p.items() if "@" not in k}
+    for k, v in p.items():
+        if k.endswith(suf):
+            q[k[:-len(suf)]] = v
+    q.update(HARDWARE.get(hw, {}))
+    _HWC[hw] = (p, q)
+    return q
+
+
 def use_fluid(name: str | None) -> None:
     """Switch the property set of the calling thread (heating() and cooling() do this from p["_fluid"])."""
     _TL.f = FLUIDS[name or "R32"]
@@ -546,6 +569,7 @@ def residuals(p: dict, row: dict, aux_kw: float, kf: float = 1.0) -> list[float]
     sensor's calibration in that period (true flow = measured × kf; HeishaMon's heat is the measured flow × ΔT, so it
     reads the true heat ÷ kf). On the developer's unit the measured heat per Hz stepped −9 % in mid-2024 with the
     refrigerant side (pressures, temperatures, electricity) unchanged: a measurement drift, fitted per period."""
+    p = for_hw(p, row.get("hw"))
     if p.get("gmc", 0.0) and row.get("dmc") is not None:   # the air at the unit: weather station + gmc × microclimate δ
         row = dict(row, out=row["out"] + p["gmc"] * row["dmc"])
     if row.get("mode") == "cool":                     # a cooling period: the reversed cycle, measured cooling (positive)
