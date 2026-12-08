@@ -1,0 +1,5 @@
+{
+ "note": "Pooled series fit (iteration R, run 48146252099, job R-phys-pooled-all): J 7 kW units 607, 159, 548, 731 (OEM, CC BY 4.0), trained before 2026-11-01, --direct --newton --huber 2 --air weather --unit-gain --stable 1.0. Level factors kf: 607 1.041, 159 1.000, 548 0.984, 731 0.966.",
+ "newton": true,
+ "params": {"dps": 2.422135, "e1": 0.057, "es": 0.158, "eta": 0.893, "k4w": 0.001938, "kl": 0.086, "ksh": 0.000836, "uac": 2.410268, "uaw": 7.7}
+}

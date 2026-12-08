@@ -110,7 +110,64 @@ def main(a, RF) -> None:
              'by_heat': {k: (_med(v), len(v)) for k, v in sorted(by_q.items())}}
         out['units'][str(sid)]['matched_vs_ref'] = m
         print(f'matched {sid} vs {ref}:', json.dumps(m), flush=True)
+    if a.minload:                                            # each unit at its minimum load, same weather and flow temperature
+        minload(a, RF, units, ref, out)
     os.makedirs('models', exist_ok=True)
     with open(os.path.join('models', a.name + '.json'), 'w') as f:
         json.dump(out, f, indent=1)
     print('saved', a.name)
+
+
+def minload(a, RF, units, ref, out) -> None:
+    """Per unit and bin (flow temperature 2 K, Open-Meteo outdoor 2 K, steady continuous running ≥ 60 min): the minimum
+    load = the rows with the lowest 10 % of power in the bin. Reported: heat, power and COP there, and the physics model's
+    heat at 20 Hz (the J units' lowest frequency) for the same conditions (--minload-params, newton): if the model's
+    Q(20 Hz) matches the observed minimum heat, its Hz scale is right for that unit."""
+    from . import core
+    RF_, _F, HY, _T = core.load()
+    with open(a.minload) as f:
+        doc = json.load(f)
+    p = {**RF_.defaults(), **doc['params']}
+    RF_.SOLVER_NEWTON = bool(doc.get('newton'))
+    tabs = {}
+    for sid in units:
+        paths = oem.fetch(sid, a.cache, interval=a.interval, offline=a.offline)
+        st = [r for r in oem.steady_rows(paths, RF_.CW, interval=a.interval) if r.get('wxT') is not None and r['run'] >= 60]
+        b = {}
+        for r in st:
+            b.setdefault((2 * round(r['flowT'] / 2), 2 * round(r['wxT'] / 2)), []).append(r)
+        t = {}
+        for k, rr in b.items():
+            if len(rr) < 100:
+                continue
+            rr = sorted(rr, key=lambda r: r['pel'])[:max(10, len(rr) // 10)]
+            q, pe = S.median(r['q'] for r in rr), S.median(r['pel'] for r in rr)
+            lpm, ret, rh = S.median(r['lpm'] for r in rr), S.median(r['retT'] for r in rr), S.median(r['rh'] for r in rr)
+            try:
+                pt = RF_.heating(p, 20.0, ret, lpm, k[1], rh, None)
+                q20, p20 = pt.heat_kw, pt.power_kw + HY.pump_kw(lpm)
+            except Exception:
+                q20 = p20 = None
+            t[k] = {'q_min': round(q, 2), 'p_min': round(pe, 3), 'cop_min': round(q / pe, 2), 'n': len(rr),
+                    'q20_model': None if q20 is None else round(q20, 2), 'p20_model': None if p20 is None else round(p20, 3)}
+        tabs[sid] = t
+        rq = [v['q_min'] / v['q20_model'] for v in t.values() if v['q20_model']]
+        rp = [v['p_min'] / v['p20_model'] for v in t.values() if v['p20_model']]
+        summ = {'bins': len(t), 'q_min_over_q20_model': _med(rq), 'p_min_over_p20_model': _med(rp),
+                'q_min_median': _med([v['q_min'] for v in t.values()], 2), 'cop_min_median': _med([v['cop_min'] for v in t.values()], 2)}
+        out['units'][str(sid)]['minload'] = {'summary': summ, 'bins': {f'{k[0]}|{k[1]}': v for k, v in sorted(t.items())}}
+        print(f'minload {sid}:', json.dumps(summ), flush=True)
+    for sid in units:                                        # side by side with the reference on common bins
+        if sid == ref:
+            continue
+        common = [k for k in tabs[sid] if k in tabs[ref]]
+        if not common:
+            continue
+        cmp_ = {'bins': len(common),
+                'q_min_ratio': _med([tabs[sid][k]['q_min'] / tabs[ref][k]['q_min'] for k in common]),
+                'p_min_ratio': _med([tabs[sid][k]['p_min'] / tabs[ref][k]['p_min'] for k in common]),
+                'cop_min_ratio': _med([tabs[sid][k]['cop_min'] / tabs[ref][k]['cop_min'] for k in common]),
+                'examples': {f'{k[0]}|{k[1]}': [tabs[ref][k]['q_min'], tabs[sid][k]['q_min'], tabs[ref][k]['cop_min'], tabs[sid][k]['cop_min']]
+                             for k in sorted(common)[:6]}}
+        out['units'][str(sid)]['minload_vs_ref'] = cmp_
+        print(f'minload {sid} vs {ref}:', json.dumps(cmp_), flush=True)
