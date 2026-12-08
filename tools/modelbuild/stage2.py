@@ -253,7 +253,7 @@ def fit_set(args):
         kfu = p.get(f'kf:u{unit_ids[i]}', 1.0) if unit_gain else 1.0
         kfp = lambda ts: kfu if unit_gain else p.get('kf:' + FIT.period(ts), 1.0)   # the same factor per period as in the fit
         kf = kfu
-        e, per_bias, inv = [], {}, []
+        e, per_bias, inv, pbin = [], {}, [], {}
         vr = raw[::max(1, len(raw) // 5000)]
         for r, hz in zip(vr, _par_hz(RF, HY, p, 0, [vr], list(range(len(vr))))):
             if hz is None:
@@ -263,13 +263,15 @@ def fit_set(args):
             q += p.get('dto', 0.0) * r['lpm'] * RF.CW
             e.append((100 * (r['q'] - q) / r['q'], hz, r['retT']))
             inv.append((100 * (r['q'] - q) / r['q'], hz, 1.0 / max(0.5, r['flowT'] - r['retT'])))
+            pbin.setdefault('<0.6kW' if r['pel'] < 0.6 else '0.6-1.2kW' if r['pel'] < 1.2 else '>1.2kW', []).append(e[-1][0])
             per_bias.setdefault(FIT.period(r['ts']) if not unit_gain else 'all', []).append(e[-1][0])
         tilt = _tilt(e)
         tdt = _tilt(inv)                                     # the same on (Hz, 1/ΔT): measurement offset vs physics
         print(f'  validation {time.time() - t_v:.1f} s', flush=True)
         stats[str(unit_ids[i])] = {'bias_by_period': {k: round(S.median(v), 2) for k, v in sorted(per_bias.items()) if len(v) > 50},
                                    'period_gains': {k: round(v, 4) for k, v in p.items() if k.startswith('kf:')},
-                                   'gain': round(kf, 4), 'n': len(e), 'pct_per_Hz': tilt[0], 'pct_per_K_return': tilt[1], 'joint_pct_per_Hz': tdt[0], 'pct_per_invdT': tdt[1], 'bias_pct': round(S.median(x[0] for x in e), 2) if e else None, 'mean_pct': round(S.fmean(x[0] for x in e), 2) if e else None,
+                                   'gain': round(kf, 4), 'n': len(e), 'pct_per_Hz': tilt[0], 'pct_per_K_return': tilt[1], 'joint_pct_per_Hz': tdt[0], 'pct_per_invdT': tdt[1],
+                                   'by_power': {k: round(S.median(v), 2) for k, v in sorted(pbin.items())}, 'bias_pct': round(S.median(x[0] for x in e), 2) if e else None, 'mean_pct': round(S.fmean(x[0] for x in e), 2) if e else None,
                              'abs_pct': round(S.median(abs(x[0]) for x in e), 2) if e else None,
                              'lt25Hz_pct': round(S.median([x[0] for x in e if x[1] < 25] or [math.nan]), 2),
                              'ge35Hz_pct': round(S.median([x[0] for x in e if x[1] >= 35] or [math.nan]), 2)}
@@ -298,6 +300,7 @@ def main(argv=None) -> None:
     ap.add_argument('--huber', type=float, default=0.0, help='--direct: robust loss, linear beyond k sigma (e.g. 2)')
     ap.add_argument('--newton', action='store_true', help='solve the cycle to convergence (Newton) instead of 10 relaxation steps')
     ap.add_argument('--period-gain', action='store_true', help='one heat gain per half-year (latest pinned): level drift over time')
+    ap.add_argument('--test-from', default='', help='YYYY-MM-DD: fit on the rows before, validate on the rows from it')
     ap.add_argument('--par', type=int, default=1, help='split rows over N forked workers inside one fit (same result)')
     ap.add_argument('--profile', action='store_true', help='cProfile the fit; prints the top functions')
     ap.add_argument('--name', default='', help='output models/<name>.json (default <series>_stage2)')
@@ -316,9 +319,13 @@ def main(argv=None) -> None:
         raws[sid] = oem.steady_rows(paths, RF.CW, interval=a.interval)
         print(f'  data {a.interval} s ready in {time.time() - t_dl:.0f} s', flush=True)
         print(f'unit {sid} ({ser["oem"].get(sid)}): {len(raws[sid])} steady rows', flush=True)
-    fitraws = {}
+    fitraws, valraws = {}, {}
+    cut = None
+    if a.test_from:
+        import datetime as _dt
+        cut = _dt.datetime.fromisoformat(a.test_from).replace(tzinfo=_dt.timezone.utc).timestamp()
     for sid in units:
-        r = raws[sid]
+        r = raws[sid] if cut is None else [x for x in raws[sid] if x['ts'] < cut]
         if a.days and r:
             import random
             # N consecutive *heating days* (days with steady rows; summers and gaps skipped), placed by the seed
@@ -331,12 +338,15 @@ def main(argv=None) -> None:
             print(f'unit {sid}: {len(keep)} heating days from {time.strftime("%Y-%m-%d", time.gmtime(days[i0] * 86400))} '
                   f'to {time.strftime("%Y-%m-%d", time.gmtime(days[min(len(days), i0 + nd) - 1] * 86400))}: {len(r)} steady rows, '
                   f'outdoor {min(outs):.0f}..{max(outs):.0f} °C', flush=True)
+        if cut is not None:                                  # fit before the date, validate from it (a true hold-out)
+            valraws[sid] = [x for x in raws[sid] if x['ts'] >= cut]
+            print(f'unit {sid}: fit on {len(r)} rows before {a.test_from}, test on {len(valraws[sid])} rows from it', flush=True)
         fitraws[sid] = r
     jobs = [('pooled', [fitraws[s] for s in units], start, a.rows, a.outer, a.iters, a.unit_gain and len(units) > 1, units)]
     if a.per_unit:
         jobs += [(str(s), [fitraws[s]], start, max(200, a.rows // 2), a.outer, a.iters, False, [s]) for s in units]
     extra = {kv.split('=')[0]: tuple(float(x) for x in kv.split('=')[1].split(':')) for kv in a.extra.split(',') if kv}
-    jobs = [j + (extra, a.seed, [raws[int(u)] for u in j[7]] if a.days else None) for j in jobs]
+    jobs = [j + (extra, a.seed, [valraws.get(int(u), raws[int(u)]) for u in j[7]] if (a.days or a.test_from) else None) for j in jobs]
     t0 = time.time()
     res = None
     _PAR['n'] = max(1, a.par)

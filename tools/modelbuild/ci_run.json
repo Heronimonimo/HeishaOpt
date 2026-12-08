@@ -1,100 +1,76 @@
 {
-  "note": "Unit 607, --direct, compressor map pinned: the heat meter's \u0394T offset (dto, within MID tolerance) as the low-load tilt; validation also regresses on Hz and 1/\u0394T.",
+  "note": "Unit 607: LightGBM vs physics on the same inputs; train before 2025-07-01, test after (second winter); learning curve 7/14/30 heating days.",
   "series": "J",
   "rows": 600,
   "outer": 3,
   "jobs": [
     {
+      "name": "E-ml-607",
       "units": "607",
       "interval": 60,
-      "python": "pypy3.11",
-      "rows": 5000,
-      "flags": "--par 4 --newton --no-flowcal --direct",
-      "name": "D0-map",
-      "extra": "eta=0.893:0.893,es=0.158:0.158,e1=0.057:0.057,kl=0.086:0.086"
+      "python": "3.12",
+      "module": "ml",
+      "flags": " --test-from 2025-07-01"
     },
     {
       "units": "607",
       "interval": 60,
       "python": "pypy3.11",
       "rows": 5000,
-      "flags": "--par 4 --newton --no-flowcal --direct",
-      "name": "D1-map-dto",
-      "extra": "eta=0.893:0.893,es=0.158:0.158,e1=0.057:0.057,kl=0.086:0.086,dto=-0.3:0.3"
+      "name": "E-phys-free",
+      "extra": "prun=-0.03:0.1,dto=-0.3:0.3",
+      "flags": "--par 4 --newton --no-flowcal --direct --test-from 2025-07-01"
     },
     {
       "units": "607",
       "interval": 60,
       "python": "pypy3.11",
       "rows": 5000,
-      "flags": "--par 4 --newton --no-flowcal --direct",
-      "name": "D2-map-dto-prun",
-      "extra": "eta=0.893:0.893,es=0.158:0.158,e1=0.057:0.057,kl=0.086:0.086,dto=-0.3:0.3,prun=-0.03:0.1"
-    },
-    {
-      "units": "607",
-      "interval": 60,
-      "python": "pypy3.11",
-      "rows": 5000,
-      "flags": "--par 4 --newton --no-flowcal --direct --huber 2",
-      "name": "D4-map-dto-huber",
-      "extra": "eta=0.893:0.893,es=0.158:0.158,e1=0.057:0.057,kl=0.086:0.086,dto=-0.3:0.3"
-    },
-    {
-      "units": "607",
-      "interval": 60,
-      "python": "pypy3.11",
-      "rows": 5000,
-      "flags": "--par 4 --newton --no-flowcal --direct",
-      "name": "D5-free-dto",
-      "extra": "dto=-0.3:0.3,prun=-0.03:0.1"
-    },
-    {
-      "units": "607",
-      "interval": 60,
-      "python": "pypy3.11",
-      "rows": 5000,
-      "flags": "--par 4 --newton --no-flowcal --direct",
-      "name": "D6-map-dto-dps",
-      "extra": "eta=0.893:0.893,es=0.158:0.158,e1=0.057:0.057,kl=0.086:0.086,dto=-0.3:0.3,dps=0:10"
-    },
-    {
-      "units": "607",
-      "interval": 60,
-      "python": "pypy3.11",
-      "rows": 5000,
-      "flags": "--par 4 --newton --no-flowcal --direct",
-      "name": "D7-map-dto-kwl",
-      "extra": "eta=0.893:0.893,es=0.158:0.158,e1=0.057:0.057,kl=0.086:0.086,dto=-0.3:0.3,kwl=0:0.05"
-    },
-    {
-      "units": "607",
-      "interval": 60,
-      "python": "pypy3.11",
-      "rows": 5000,
-      "flags": "--par 4 --newton --no-flowcal --direct",
-      "name": "D8-map-dto-es",
-      "extra": "eta=0.893:0.893,es=0:0.6,e1=0.057:0.057,kl=0.086:0.086,dto=-0.3:0.3"
-    },
-    {
-      "units": "607",
-      "interval": 60,
-      "python": "pypy3.11",
-      "rows": 5000,
-      "flags": "--par 4 --newton --no-flowcal --direct",
-      "name": "D9-map-dto-s1",
+      "name": "E-phys-map-dto",
       "extra": "eta=0.893:0.893,es=0.158:0.158,e1=0.057:0.057,kl=0.086:0.086,dto=-0.3:0.3",
+      "flags": "--par 4 --newton --no-flowcal --direct --test-from 2025-07-01"
+    },
+    {
+      "units": "607",
+      "interval": 60,
+      "python": "pypy3.11",
+      "rows": 5000,
+      "name": "E-phys-map-all",
+      "extra": "eta=0.893:0.893,es=0.158:0.158,e1=0.057:0.057,kl=0.086:0.086,prun=-0.03:0.1,dto=-0.3:0.3,dps=0:10,kwl=0:0.05",
+      "flags": "--par 4 --newton --no-flowcal --direct --test-from 2025-07-01 --huber 2"
+    },
+    {
+      "units": "607",
+      "interval": 60,
+      "python": "pypy3.11",
+      "rows": 3000,
+      "name": "E-phys-map-dto-7d",
+      "extra": "eta=0.893:0.893,es=0.158:0.158,e1=0.057:0.057,kl=0.086:0.086,dto=-0.3:0.3",
+      "flags": "--par 4 --newton --no-flowcal --direct --test-from 2025-07-01",
+      "days": 7,
       "seed": 1
     },
     {
       "units": "607",
       "interval": 60,
       "python": "pypy3.11",
-      "rows": 5000,
-      "flags": "--par 4 --newton --no-flowcal --direct",
-      "name": "D9-map-dto-s2",
+      "rows": 3000,
+      "name": "E-phys-map-dto-14d",
       "extra": "eta=0.893:0.893,es=0.158:0.158,e1=0.057:0.057,kl=0.086:0.086,dto=-0.3:0.3",
-      "seed": 2
+      "flags": "--par 4 --newton --no-flowcal --direct --test-from 2025-07-01",
+      "days": 14,
+      "seed": 1
+    },
+    {
+      "units": "607",
+      "interval": 60,
+      "python": "pypy3.11",
+      "rows": 3000,
+      "name": "E-phys-map-dto-30d",
+      "extra": "eta=0.893:0.893,es=0.158:0.158,e1=0.057:0.057,kl=0.086:0.086,dto=-0.3:0.3",
+      "flags": "--par 4 --newton --no-flowcal --direct --test-from 2025-07-01",
+      "days": 30,
+      "seed": 1
     }
   ]
 }

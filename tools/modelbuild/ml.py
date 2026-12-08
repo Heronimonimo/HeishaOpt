@@ -1,0 +1,93 @@
+"""A data-driven comparison for the physics model: LightGBM on the same public 1-minute rows and the same inputs
+(measured electricity, return temperature, flow, outdoor temperature and humidity; never the flow temperature, which
+with the flow gives the heat directly). Trained before --test-from, scored from it, with the same metrics as
+stage2's validation. Also a learning curve: the first N heating days of the training period.
+
+python -m tools.modelbuild.ml J --units 607 --interval 60 --offline --test-from 2025-07-01 --name J_ml_607"""
+import argparse
+import datetime as D
+import json
+import os
+import statistics as S
+import time
+
+from . import core, oem
+
+FEATS = ('pel', 'retT', 'lpm', 'out', 'rh')
+
+
+def _lstsq3(rows):
+    """Least squares y ~ 1 + a + b for rows (y, a, b): (coef a, coef b)."""
+    import numpy as np
+    A = np.array([[1.0, a, b] for _, a, b in rows]); y = np.array([r[0] for r in rows])
+    c = np.linalg.lstsq(A, y, rcond=None)[0]
+    return round(float(c[1]), 3), round(float(c[2]), 3)
+
+
+def metrics(rows, pred):
+    e = [100 * (r['q'] - q) / r['q'] for r, q in zip(rows, pred)]
+    pb = {}
+    for r, x in zip(rows, e):
+        pb.setdefault('<0.6kW' if r['pel'] < 0.6 else '0.6-1.2kW' if r['pel'] < 1.2 else '>1.2kW', []).append(x)
+    return {'n': len(e), 'bias_pct': round(S.median(e), 2), 'mean_pct': round(S.fmean(e), 2),
+            'abs_pct': round(S.median(abs(x) for x in e), 2),
+            'rmse_kw': round((S.fmean((r['q'] - q) ** 2 for r, q in zip(rows, pred))) ** 0.5, 4),
+            'pct_per_kW_and_K_return': _lstsq3([(x, r['pel'], r['retT']) for r, x in zip(rows, e)]),
+            'pct_per_kW_and_invdT': _lstsq3([(x, r['pel'], 1 / max(0.5, r['flowT'] - r['retT'])) for r, x in zip(rows, e)]),
+            'by_power': {k: round(S.median(v), 2) for k, v in sorted(pb.items())}}
+
+
+def train(tr, target, seed):
+    import lightgbm as lgb
+    import numpy as np
+    X = np.array([[r[f] for f in FEATS] for r in tr]); y = np.array([target(r) for r in tr])
+    m = lgb.LGBMRegressor(n_estimators=600, learning_rate=0.03, num_leaves=31, min_child_samples=50,
+                          subsample=0.8, subsample_freq=1, colsample_bytree=1.0, random_state=seed, verbose=-1)
+    m.fit(X, y)
+    return m
+
+
+def main(argv=None) -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument('series')
+    ap.add_argument('--cache', default=os.path.join(os.path.dirname(__file__), 'cache'))
+    ap.add_argument('--units', required=True)
+    ap.add_argument('--interval', type=int, default=60)
+    ap.add_argument('--offline', action='store_true')
+    ap.add_argument('--test-from', default='2025-07-01')
+    ap.add_argument('--seed', type=int, default=0)
+    ap.add_argument('--name', required=True)
+    a, _ = ap.parse_known_args(argv)                         # the workflow passes stage2's options too
+    import numpy as np
+    RF, *_ = core.load()
+    cut = D.datetime.fromisoformat(a.test_from).replace(tzinfo=D.timezone.utc).timestamp()
+    out = {'series': a.series, 'kind': 'lightgbm', 'features': FEATS, 'test_from': a.test_from, 'units': {}}
+    for sid in (int(u) for u in a.units.split(',')):
+        rows = oem.steady_rows(oem.fetch(sid, a.cache, interval=a.interval, offline=a.offline), RF.CW, interval=a.interval)
+        tr = [r for r in rows if r['ts'] < cut]; te = [r for r in rows if r['ts'] >= cut]
+        days = sorted({int(r['ts'] // 86400) for r in tr})
+        print(f'unit {sid}: train {len(tr)} rows ({len(days)} heating days), test {len(te)} rows', flush=True)
+        res = {}
+        Xte = np.array([[r[f] for f in FEATS] for r in te])
+        for nd in (7, 14, 30, None):                         # learning curve: the first N heating days of the training period
+            sub = tr if nd is None else [r for r in tr if int(r['ts'] // 86400) in set(days[:nd])]
+            if len(sub) < 200:
+                continue
+            for tname, tgt, back in (('heat', lambda r: r['q'], lambda r, y: y),
+                                     ('cop', lambda r: r['q'] / r['pel'], lambda r, y: y * r['pel'])):
+                t0 = time.time()
+                m = train(sub, tgt, a.seed)
+                pred = [back(r, y) for r, y in zip(te, m.predict(Xte))]
+                k = f"{'all' if nd is None else str(nd) + 'd'}-{tname}"
+                res[k] = {**metrics(te, pred), 'train_rows': len(sub), 'seconds': round(time.time() - t0, 1),
+                          'importance': dict(zip(FEATS, map(int, m.feature_importances_)))}
+                print(k, json.dumps(res[k]), flush=True)
+        out['units'][str(sid)] = res
+    os.makedirs('models', exist_ok=True)
+    with open(os.path.join('models', a.name + '.json'), 'w') as f:
+        json.dump(out, f, indent=1)
+    print('saved', a.name)
+
+
+if __name__ == '__main__':
+    main()
