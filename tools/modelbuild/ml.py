@@ -107,6 +107,7 @@ def main(argv=None) -> None:
     ap.add_argument('--test-from', default='2025-07-01')
     ap.add_argument('--seed', type=int, default=0)
     ap.add_argument('--name', required=True)
+    ap.add_argument('--air', default='sensor', choices=('sensor', 'weather'))
     ap.add_argument('--train-units', default='', help='transfer test: train on these units (all their rows), score on '
                     'every other unit of --units (each in full), next to the physics of --physics')
     ap.add_argument('--physics', default='', help='models/<file>.json (a stage 2 result): also a hybrid, LightGBM on the '
@@ -120,6 +121,8 @@ def main(argv=None) -> None:
         return transfer(a, RF, HY, out)
     for sid in (int(u) for u in a.units.split(',')):
         rows = oem.steady_rows(oem.fetch(sid, a.cache, interval=a.interval, offline=a.offline), RF.CW, interval=a.interval)
+        if a.air == 'weather':                               # the weather archive's air instead of the unit's sensor
+            rows = [dict(r, out=r['wxT']) for r in rows if r.get('wxT') is not None]
         tr = [r for r in rows if r['ts'] < cut]; te = [r for r in rows if r['ts'] >= cut]
         days = sorted({int(r['ts'] // 86400) for r in tr})
         print(f'unit {sid}: train {len(tr)} rows ({len(days)} heating days), test {len(te)} rows', flush=True)

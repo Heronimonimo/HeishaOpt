@@ -310,6 +310,7 @@ def main(argv=None) -> None:
     ap.add_argument('--huber', type=float, default=0.0, help='--direct: robust loss, linear beyond k sigma (e.g. 2)')
     ap.add_argument('--newton', action='store_true', help='solve the cycle to convergence (Newton) instead of 10 relaxation steps')
     ap.add_argument('--period-gain', action='store_true', help='one heat gain per half-year (latest pinned): level drift over time')
+    ap.add_argument('--air', default='sensor', choices=('sensor', 'weather'), help="the air temperature: the unit's sensor or the weather archive")
     ap.add_argument('--test-from', default='', help='YYYY-MM-DD: fit on the rows before, validate on the rows from it')
     ap.add_argument('--par', type=int, default=1, help='split rows over N forked workers inside one fit (same result)')
     ap.add_argument('--profile', action='store_true', help='cProfile the fit; prints the top functions')
@@ -327,6 +328,8 @@ def main(argv=None) -> None:
         if not paths:
             raise SystemExit(f'no data for unit {sid} at {a.interval} s' + (' in the cache' if a.offline else ''))
         raws[sid] = oem.steady_rows(paths, RF.CW, interval=a.interval)
+        if a.air == 'weather':                               # the weather archive's air instead of the unit's sensor
+            raws[sid] = [dict(r, out=r['wxT']) for r in raws[sid] if r.get('wxT') is not None]
         print(f'  data {a.interval} s ready in {time.time() - t_dl:.0f} s', flush=True)
         print(f'unit {sid} ({ser["oem"].get(sid)}): {len(raws[sid])} steady rows', flush=True)
     fitraws, valraws = {}, {}
@@ -385,7 +388,7 @@ def main(argv=None) -> None:
         sio = io.StringIO(); pstats.Stats(prof, stream=sio).sort_stats('tottime').print_stats(25); print(sio.getvalue()[:6000])
     out = {name: {'params': p, 'cost': c, 'validation': st} for name, p, c, st in res}
     import platform
-    doc = {'huber': a.huber, 'direct': a.direct, 'newton': a.newton, 'par': a.par, 'iters': a.iters, 'outer': a.outer, 'seed': a.seed, 'days': a.days, 'rows': a.rows, 'unit_gain': bool(a.unit_gain), 'series': a.series, 'stage': 2, 'interval_s': a.interval, 'python': platform.python_implementation() + ' ' + platform.python_version(), 'built': time.strftime('%Y-%m-%d %H:%M'), 'fit_seconds': round(time.time() - t0),
+    doc = {'air': a.air, 'huber': a.huber, 'direct': a.direct, 'newton': a.newton, 'par': a.par, 'iters': a.iters, 'outer': a.outer, 'seed': a.seed, 'days': a.days, 'rows': a.rows, 'unit_gain': bool(a.unit_gain), 'series': a.series, 'stage': 2, 'interval_s': a.interval, 'python': platform.python_implementation() + ' ' + platform.python_version(), 'built': time.strftime('%Y-%m-%d %H:%M'), 'fit_seconds': round(time.time() - t0),
            'params': out['pooled']['params'], 'free_in_stage': sorted({**FREE, **extra}), 'fan_rated': ser['fan_rated'],
            'freq_steps': ser['freq_steps'], 'units': {str(s): ser['oem'].get(s) for s in units},
            'validation_pooled': out['pooled']['validation'],

@@ -1,5 +1,5 @@
 {
-  "note": "Unit 607 with real humidity and wind (Open-Meteo archive, now for every unit): physics H1 and LightGBM.",
+  "note": "Unit 607 with the Open-Meteo air temperature instead of the unit's own sensor (as in planning on forecasts): physics H1 and LightGBM.",
   "series": "J",
   "rows": 600,
   "outer": 3,
@@ -9,37 +9,28 @@
       "interval": 60,
       "python": "pypy3.11",
       "rows": 5000,
-      "name": "W-H1-weather",
+      "name": "M-H1-meteo",
       "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,es=0.158:0.158,e1=0.057:0.057,dps=0:10,uac=0.05:3",
-      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --test-from 2025-07-01"
+      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --test-from 2025-07-01 --air weather"
     },
     {
       "units": "607",
       "interval": 60,
       "python": "pypy3.11",
       "rows": 3000,
-      "name": "W-H1-weather-7d",
+      "name": "M-H1-meteo-7d",
       "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,es=0.158:0.158,e1=0.057:0.057,dps=0:10,uac=0.05:3",
-      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --test-from 2025-07-01",
+      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --test-from 2025-07-01 --air weather",
       "days": 7,
       "seed": 2
     },
     {
-      "units": "607",
-      "interval": 60,
-      "python": "pypy3.11",
-      "rows": 5000,
-      "name": "W-H1-weather-frost",
-      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,es=0.158:0.158,e1=0.057:0.057,dps=0:10,uac=0.05:3,kfr=0:0.5",
-      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --test-from 2025-07-01"
-    },
-    {
-      "name": "W-ml-607-weather",
+      "name": "M-ml-607-meteo",
       "units": "607",
       "interval": 60,
       "python": "3.12",
       "module": "ml",
-      "flags": " --test-from 2025-07-01"
+      "flags": " --test-from 2025-07-01 --air weather"
     }
   ]
 }
