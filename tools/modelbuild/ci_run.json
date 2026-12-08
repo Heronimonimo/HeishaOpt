@@ -1,16 +1,24 @@
 {
-  "note": "Max compressor frequency per outdoor temperature from the Hz-anchored Y model: manual tables (05/07/09; 05 steps as check) and the OEM upper envelope by the units' own outdoor reading.",
+  "note": "Defrost cost refit with a cleaner defrost count (>= 2 min and >= 0.05 kWh taken back), on the Y model.",
   "series": "J",
   "rows": 600,
   "outer": 3,
   "jobs": [
     {
-      "name": "M-maxhz",
       "units": "607,159,548,731",
       "interval": 60,
       "python": "3.12",
       "module": "ml",
-      "flags": "--maxhz tools/modelbuild/series_Y.json"
+      "name": "D2-defrost-nov26",
+      "flags": "--plan-only tools/modelbuild/series_Y.json --plan-from 2026-11-01 --plan-days 38"
+    },
+    {
+      "units": "607,159,548,731",
+      "interval": 60,
+      "python": "3.12",
+      "module": "ml",
+      "name": "D2-defrost-win25",
+      "flags": "--plan-only tools/modelbuild/series_Y.json --plan-from 2025-12-01 --plan-days 90"
     }
   ]
 }

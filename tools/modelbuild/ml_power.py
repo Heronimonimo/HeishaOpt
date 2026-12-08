@@ -18,6 +18,10 @@ from . import oem
 FEATS = ('q', 'flowT', 'lpm', 'out', 'rh', 'wind')
 
 
+DEF_MIN_S = 120          # a defrost lasts at least 2 minutes ...
+DEF_MIN_KWH = 0.05       # ... and takes at least 0.05 kWh back from the water
+
+
 def hourly_rows(paths, interval: int = 60, cw: float = 4.18 / 60, keep_defrost: bool = False) -> list[dict]:
     """Hourly sums for the plan. keep_defrost: keep the hours with negative heat (defrosts; cooling hours stay out
     through the cooling flag); the heat is then the net heat, and 'defrosts' counts the negative-heat episodes."""
@@ -42,8 +46,19 @@ def hourly_rows(paths, interval: int = 60, cw: float = 4.18 / 60, keep_defrost: 
         on = [(r.get('heatpump_elec') or 0) > 200 for r in rr]
         starts = sum(1 for i in range(1, len(on)) if on[i] and not on[i - 1])
         ng = [(r.get('heatpump_heat') or 0) < 0 for r in rr]
-        defrosts = sum(1 for i in range(len(ng)) if ng[i] and (i == 0 or not ng[i - 1]))
-        q_neg = -sum(min(0.0, r.get('heatpump_heat') or 0) for r in rr) * interval / 3.6e6      # kWh taken back from the water
+        # a defrost: a negative-heat episode of >= DEF_MIN_S that takes back >= DEF_MIN_KWH (short blips are not counted)
+        defrosts, q_neg, dmin, i = 0, 0.0, 0.0, 0
+        while i < len(ng):
+            if ng[i]:
+                j = i
+                while j < len(ng) and ng[j]:
+                    j += 1
+                e = -sum(rr[k].get('heatpump_heat') or 0 for k in range(i, j)) * interval / 3.6e6
+                if (j - i) * interval >= DEF_MIN_S and e >= DEF_MIN_KWH:
+                    defrosts += 1; q_neg += e; dmin += (j - i) * interval / 60
+                i = j
+            else:
+                i += 1
         wx = [r for r in rr if r.get('wx_T') is not None]
         if not run or not wx:
             continue
@@ -61,7 +76,7 @@ def hourly_rows(paths, interval: int = 60, cw: float = 4.18 / 60, keep_defrost: 
                     'out': S.fmean(r['wx_T'] for r in wx), 'rh': S.fmean(r.get('wx_rh') or 85.0 for r in wx),
                     'wind': S.fmean(r.get('wx_wind') if r.get('wx_wind') is not None else 3.0 for r in wx),
                     'duty': len(run) / len(rr), 'starts': starts, 'defrosts': defrosts, 'q_neg_kwh': q_neg,
-                    'defrost_min': sum(ng) * interval / 60, 'near_defrost': h in bad})
+                    'defrost_min': dmin, 'near_defrost': h in bad})
     return out
 
 
