@@ -49,6 +49,43 @@ def _direct_part(RF, FIT, p, rows, n):
     return out
 
 
+HZ_FLOOR = 19.5                       # J series minimum compressor frequency (19-20 Hz, service manual / HeishaMon)
+FLOOR_BAND = 0.025                    # dead band on ln(heat): ≈ the heat between 19 and 20 Hz
+FLOOR = {'sigma': 0.0, 'air': 7.0, 'rows': {}}   # --hz-floor sigma (0 = off), --hz-floor-air °C; rows per unit kf key
+
+
+def floor_rows(raw, air_min, n=150):
+    """Rows where a unit runs at its minimum frequency: steady rows in mild weather (demand below the minimum
+    modulation), the lower band of their heat (10th-35th percentile: drops start-up / transient lows)."""
+    mild = sorted((r for r in raw if r.get('out') is not None and r['out'] >= air_min and r['q'] > 0.3), key=lambda r: r['q'])
+    if len(mild) < 40:
+        return []
+    band = mild[int(0.10 * len(mild)):int(0.35 * len(mild))]
+    return band[::max(1, len(band) // n)]
+
+
+def floor_ratio(RF, p, rows, kfkey):
+    """Mean ln(true heat / model heat at HZ_FLOOR) over a unit's floor rows (true heat = metered × kf)."""
+    import math as _m
+    kf = p.get(kfkey, 1.0)
+    v = []
+    for r in rows:
+        qm = RF.heating(p, HZ_FLOOR, r['retT'], r['lpm'], r['out'], r.get('rh'), None).heat_kw
+        if qm > 0:
+            v.append(_m.log(r['q'] * kf / qm))
+    return sum(v) / len(v) if v else 0.0
+
+
+def _floor_part(RF, p):
+    """One residual per unit: its floor heat should be the model heat at 19-20 Hz (dead band ±FLOOR_BAND)."""
+    out = []
+    for kfkey, rows in FLOOR['rows'].items():
+        m = floor_ratio(RF, p, rows, kfkey)
+        d = max(0.0, abs(m) - FLOOR_BAND)
+        out.append((d if m > 0 else -d) / FLOOR['sigma'])
+    return out
+
+
 def _add_slopes(RF, FIT, p, rows):
     for row in rows:
         a = RF.heating(p, row['f'], row['inlet'], row['lpm'], row['out'], row.get('rh'), None)
@@ -68,6 +105,8 @@ def _install_direct(FIT, RF, rows):
             mid = [v for part in parts for v in part]
         else:
             mid = _direct_part(RF, FIT, p, rr, n)
+        if FLOOR['sigma'] > 0 and FLOOR['rows']:
+            mid = mid + _floor_part(RF, p)
         return tail[:nt] + mid + tail[nt:]
     FIT.residual_vector = rv
 
@@ -233,6 +272,15 @@ def fit_set(args):
     FIT.SPEC_BANDS_ON = False
     per = max(50, n_rows // max(1, len(raws)))
     cost = None
+    FLOOR['rows'] = {}
+    if FLOOR['sigma'] > 0:
+        for i, raw in enumerate(raws):
+            fr = floor_rows(raw, FLOOR['air'])
+            key = f'kf:u{unit_ids[i]}' if unit_gain else 'kf:none'
+            if fr:
+                FLOOR['rows'][key] = fr
+            print(f'  hz floor {key}: {len(fr)} rows (air >= {FLOOR["air"]} C), heat {S.median(r["q"] for r in fr) if fr else 0:.2f} kW, '
+                  f'ln(heat / model at {HZ_FLOOR} Hz) at start {floor_ratio(RF, p, fr, key):+.3f}', flush=True)
     for o in range(outer):
         t_o = time.time()
         rows = []
@@ -254,6 +302,8 @@ def fit_set(args):
         print(f'  outer {o + 1}: infer {t_inf:.1f} s, fit {time.time() - t_o - t_inf:.1f} s on {len(rows)} rows', flush=True)
     if _PAR['pool'] is not None:
         _PAR['pool'].terminate(); _PAR['pool'] = None
+    for key, fr in FLOOR['rows'].items():
+        print(f'  hz floor {key}: ln(heat / model at {HZ_FLOOR} Hz) after the fit {floor_ratio(RF, p, fr, key):+.3f}', flush=True)
     t_v = time.time()
     # validation on all rows (inferred Hz under the final p): heat error by inferred Hz and return temperature
     stats = {}
@@ -329,6 +379,9 @@ def main(argv=None) -> None:
                     'temperature, flow, weather) on these units from --plan-from (physplan.py)')
     ap.add_argument('--plan-from', default='2026-11-01')
     ap.add_argument('--plan-days', type=int, default=30, help='the plan-mode test window from --plan-from (days)')
+    ap.add_argument('--hz-floor', type=float, default=0.0, help='sigma (ln heat) of a soft constraint per unit: its lowest '
+                    'steady heat in mild weather = the model heat at 19-20 Hz (the J minimum); 0 = off')
+    ap.add_argument('--hz-floor-air', type=float, default=7.0, help='°C: mild weather for --hz-floor')
     ap.add_argument('--name', default='', help='output models/<name>.json (default <series>_stage2)')
     a = ap.parse_args(argv)
     oem.STABLE_K = a.stable
@@ -390,6 +443,7 @@ def main(argv=None) -> None:
     OPTS['newton'] = a.newton
     OPTS['direct'] = a.direct
     _W['huber'] = a.huber
+    FLOOR['sigma'], FLOOR['air'] = a.hz_floor, a.hz_floor_air
     if a.par > 1 or a.profile:
         a.workers = 1                                        # in-job parallelism / profiling: the fits one by one
     prof = None
