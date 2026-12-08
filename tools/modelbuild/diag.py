@@ -42,6 +42,18 @@ def main(a, RF) -> None:
         u['carnot_eff'] = _med([car(r) for r in st])
         u['carnot_by_outdoor'] = {k: (_med(v), len(v)) for k, v in sorted(by_out.items()) if len(v) >= 100}
         u['carnot_by_load'] = {k: (_med(v), len(v)) for k, v in sorted(by_load.items()) if len(v) >= 100}
+        # COP vs heat delivered at fixed reference conditions (one curve per unit): flow 30-36 °C, outdoor 0-5 °C,
+        # and a second window flow 30-36 °C, outdoor 5-10 °C; per 0.5 kW of heat, also per share of the rated size
+        for wname, (t_lo, t_hi) in (('out0_5', (0.0, 5.0)), ('out5_10', (5.0, 10.0))):
+            cq = {}
+            for r in st:
+                if 30.0 <= r['flowT'] < 36.0 and t_lo <= r['wxT'] < t_hi:
+                    cq.setdefault(round(r['q'] * 2) / 2, []).append(r)
+            u[f'cop_vs_heat_{wname}'] = {f'{k:.1f}': {'cop': _med([r['q'] / r['pel'] for r in v], 2),
+                                                     'carnot': _med([car(r) for r in v]),
+                                                     'flowT': _med([r['flowT'] for r in v], 1), 'out': _med([r['wxT'] for r in v], 1),
+                                                     'load': round(k / size, 2), 'n': len(v)}
+                                         for k, v in sorted(cq.items()) if len(v) >= 30}
         u['flowT_median'] = _med([r['flowT'] for r in st], 1); u['lpm_median'] = _med([r['lpm'] for r in st], 1)
         u['dT_median'] = _med([r['flowT'] - r['retT'] for r in st], 2)
         # raw rows: defrost, standby, ΔT offset
