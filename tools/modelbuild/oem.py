@@ -108,6 +108,7 @@ def fetch(sid: int, cache_dir: str, months=None, pace_s: float = 0.5, interval: 
             continue
         e = min(now, e)
         data: dict[int, dict] = {}
+        failed = False
         step = 7 * 86400 if interval < 300 else int(e - s)
         for cs in range(int(s), int(e), step):
             ce = min(int(e), cs + step)
@@ -117,6 +118,7 @@ def fetch(sid: int, cache_dir: str, months=None, pace_s: float = 0.5, interval: 
                 try:
                     d = _get(API + '/timeseries/data.json?' + q)
                 except Exception:
+                    failed = True
                     continue
                 v = d.get(f) if isinstance(d, dict) else None
                 if isinstance(v, list):
@@ -141,7 +143,7 @@ def fetch(sid: int, cache_dir: str, months=None, pace_s: float = 0.5, interval: 
                             r['wx_T'], r['wx_rh'], r['wx_wind'] = x
                 except Exception:
                     pass
-        if data:
+        if data or (e < now - 2 * 86400 and not failed):    # a complete month without data is cached empty: not asked again
             with gzip.open(path, 'wt') as f:
                 json.dump(data, f)
             paths.append(path)
