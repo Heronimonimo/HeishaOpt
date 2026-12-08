@@ -221,7 +221,7 @@ def main(argv=None) -> None:
     ap.add_argument('--unit-gain', action='store_true', help='pooled fit with one heat gain per unit (prior 1 ± 0.10)')
     ap.add_argument('--extra', default='', help='extra free parameters: k=lo:hi,... (e.g. kinv2=0:0.15,dps=0:10)')
     ap.add_argument('--seed', type=int, default=0, help='row-sampling seed (and, with --days, the window)')
-    ap.add_argument('--days', type=float, default=0, help='fit on one contiguous window of this many days per unit '
+    ap.add_argument('--days', type=float, default=0, help='fit on this many consecutive heating days per unit '
                     '(placed by --seed); validation stays on all data: how much data a unit needs')
     ap.add_argument('--par', type=int, default=1, help='split rows over N forked workers inside one fit (same result)')
     ap.add_argument('--profile', action='store_true', help='cProfile the fit; prints the top functions')
@@ -246,10 +246,16 @@ def main(argv=None) -> None:
         r = raws[sid]
         if a.days and r:
             import random
-            t0_, t1_ = r[0]['ts'], r[-1]['ts']
-            w0 = random.Random(a.seed * 1000 + sid).uniform(t0_, max(t0_, t1_ - a.days * 86400))
-            r = [x for x in r if w0 <= x['ts'] < w0 + a.days * 86400]
-            print(f'unit {sid}: window of {a.days:g} days from {time.strftime("%Y-%m-%d", time.gmtime(w0))}: {len(r)} steady rows', flush=True)
+            # N consecutive *heating days* (days with steady rows; summers and gaps skipped), placed by the seed
+            days = sorted({int(x['ts'] // 86400) for x in r})
+            nd = max(1, int(a.days))
+            i0 = random.Random(a.seed * 1000 + sid).randrange(0, max(1, len(days) - nd + 1))
+            keep = set(days[i0:i0 + nd])
+            r = [x for x in r if int(x['ts'] // 86400) in keep]
+            outs = [x['out'] for x in r]
+            print(f'unit {sid}: {len(keep)} heating days from {time.strftime("%Y-%m-%d", time.gmtime(days[i0] * 86400))} '
+                  f'to {time.strftime("%Y-%m-%d", time.gmtime(days[min(len(days), i0 + nd) - 1] * 86400))}: {len(r)} steady rows, '
+                  f'outdoor {min(outs):.0f}..{max(outs):.0f} °C', flush=True)
         fitraws[sid] = r
     jobs = [('pooled', [fitraws[s] for s in units], start, a.rows, a.outer, a.iters, a.unit_gain and len(units) > 1, units)]
     if a.per_unit:

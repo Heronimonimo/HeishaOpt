@@ -1,78 +1,157 @@
 {
-  "note": "Speed study on unit 607 (1 min, 5000 rows): in-job parallelism (--par, identical result), PyPy 3.11, CPython 3.13, fewer rounds/iterations, a profile.",
+  "note": "Data-requirement study on unit 607 (1 min): fit on N consecutive heating days (3 placements), validated on all data.",
   "series": "J",
   "rows": 600,
   "outer": 3,
   "jobs": [
     {
+      "name": "days-3-s1",
       "units": "607",
       "interval": 60,
       "python": "pypy3.10",
-      "rows": 5000,
-      "name": "sp-base"
-    },
-    {
-      "units": "607",
-      "interval": 60,
-      "python": "pypy3.10",
-      "rows": 5000,
-      "name": "sp-par4",
+      "rows": 3000,
+      "seed": 1,
+      "days": 3,
       "flags": "--par 4"
     },
     {
+      "name": "days-3-s2",
       "units": "607",
       "interval": 60,
-      "python": "pypy3.11",
-      "rows": 5000,
-      "name": "sp-pypy311"
-    },
-    {
-      "units": "607",
-      "interval": 60,
-      "python": "pypy3.11",
-      "rows": 5000,
-      "name": "sp-pypy311-par4",
+      "python": "pypy3.10",
+      "rows": 3000,
+      "seed": 2,
+      "days": 3,
       "flags": "--par 4"
     },
     {
+      "name": "days-3-s3",
       "units": "607",
       "interval": 60,
-      "python": "3.13",
-      "rows": 5000,
-      "name": "sp-cpy313-par4",
+      "python": "pypy3.10",
+      "rows": 3000,
+      "seed": 3,
+      "days": 3,
       "flags": "--par 4"
     },
     {
+      "name": "days-7-s1",
       "units": "607",
       "interval": 60,
       "python": "pypy3.10",
-      "rows": 5000,
-      "name": "sp-profile",
-      "flags": "--profile"
-    },
-    {
-      "units": "607",
-      "interval": 60,
-      "python": "pypy3.10",
-      "rows": 5000,
-      "name": "sp-outer2-par4",
-      "outer": 2,
+      "rows": 3000,
+      "seed": 1,
+      "days": 7,
       "flags": "--par 4"
     },
     {
+      "name": "days-7-s2",
       "units": "607",
       "interval": 60,
       "python": "pypy3.10",
-      "rows": 5000,
-      "name": "sp-iters6-par4",
-      "flags": "--par 4 --iters 6"
+      "rows": 3000,
+      "seed": 2,
+      "days": 7,
+      "flags": "--par 4"
     },
     {
+      "name": "days-7-s3",
       "units": "607",
       "interval": 60,
       "python": "pypy3.10",
-      "rows": 10000,
-      "name": "sp-rows10000-par4",
+      "rows": 3000,
+      "seed": 3,
+      "days": 7,
+      "flags": "--par 4"
+    },
+    {
+      "name": "days-14-s1",
+      "units": "607",
+      "interval": 60,
+      "python": "pypy3.10",
+      "rows": 3000,
+      "seed": 1,
+      "days": 14,
+      "flags": "--par 4"
+    },
+    {
+      "name": "days-14-s2",
+      "units": "607",
+      "interval": 60,
+      "python": "pypy3.10",
+      "rows": 3000,
+      "seed": 2,
+      "days": 14,
+      "flags": "--par 4"
+    },
+    {
+      "name": "days-14-s3",
+      "units": "607",
+      "interval": 60,
+      "python": "pypy3.10",
+      "rows": 3000,
+      "seed": 3,
+      "days": 14,
+      "flags": "--par 4"
+    },
+    {
+      "name": "days-30-s1",
+      "units": "607",
+      "interval": 60,
+      "python": "pypy3.10",
+      "rows": 3000,
+      "seed": 1,
+      "days": 30,
+      "flags": "--par 4"
+    },
+    {
+      "name": "days-30-s2",
+      "units": "607",
+      "interval": 60,
+      "python": "pypy3.10",
+      "rows": 3000,
+      "seed": 2,
+      "days": 30,
+      "flags": "--par 4"
+    },
+    {
+      "name": "days-30-s3",
+      "units": "607",
+      "interval": 60,
+      "python": "pypy3.10",
+      "rows": 3000,
+      "seed": 3,
+      "days": 30,
+      "flags": "--par 4"
+    },
+    {
+      "name": "days-60-s1",
+      "units": "607",
+      "interval": 60,
+      "python": "pypy3.10",
+      "rows": 3000,
+      "seed": 1,
+      "days": 60,
+      "flags": "--par 4"
+    },
+    {
+      "name": "days-60-s2",
+      "units": "607",
+      "interval": 60,
+      "python": "pypy3.10",
+      "rows": 3000,
+      "seed": 2,
+      "days": 60,
+      "flags": "--par 4"
+    },
+    {
+      "name": "days-60-s3",
+      "units": "607",
+      "interval": 60,
+      "python": "pypy3.10",
+      "rows": 3000,
+      "seed": 3,
+      "days": 60,
       "flags": "--par 4"
     }
   ]
