@@ -157,7 +157,7 @@ def infer_hz(RF, HY, p: dict, row: dict, lo: float = 14.0, hi: float = 100.0, hi
     """The compressor frequency whose modelled electricity (+ pump + standby) equals the measured one. With a hint (the
     previous row's frequency): secant steps from there (usually 3-4 model evaluations), else / on failure bisection."""
     def pw(hz):
-        return RF.heating(p, hz, row['retT'], row['lpm'], row['out'], row['rh'], None).power_kw + HY.pump_kw(row['lpm']) + RF.STANDBY_KW
+        return RF.heating(p, hz, row['retT'], row['lpm'], row['out'], row['rh'], None).power_kw + HY.pump_kw(row['lpm'])   # heating() includes standby
     if hint is not None and lo < hint < hi:
         try:
             x0, x1 = hint, min(hi - 0.1, hint + 2.0)

@@ -22,7 +22,50 @@ FREE = {'eta': (0.6, 0.98), 'es': (0.0, 0.6), 'e1': (-0.3, 0.3), 'kl': (0.0, 0.5
         'ksh': (0.0, 0.02), 'k4w': (0.0, 0.02)}
 
 
-OPTS = {'period_gain': False, 'no_flowcal': False, 'newton': False}         # set by main before the fits (inherited by forked workers)
+OPTS = {'period_gain': False, 'no_flowcal': False, 'newton': False, 'direct': False}
+Q_REL = 0.03                          # --direct: the heat's relative sigma (class-2 meter + 1-minute noise)
+
+
+def _direct_part(RF, FIT, p, rows, n):
+    """--direct residuals: the heat error along the line of equal measured power. Per row (slopes from the round's
+    start, rows' sP, sQ): q(f) − sQ/sP·(P(f) − P_meas) − q_meas, i.e. the heat at the frequency that matches the
+    measured electricity (to first order; exact as the rounds converge)."""
+    import math as _m
+    out = []
+    for row in rows:
+        pt = RF.heating(p, row['f'], row['inlet'], row['lpm'], row['out'], row.get('rh'), None)
+        dP = pt.power_kw + FIT.pump_kw(row['lpm']) - row['pel']
+        q = pt.heat_kw - row['sQ'] / row['sP'] * dP if row['sP'] > 1e-6 else pt.heat_kw
+        out.append((q - row['q']) / (Q_REL * max(0.3, row['q'])) * _m.sqrt(row.get('_w', 1.0) / n))
+    return out
+
+
+def _add_slopes(RF, FIT, p, rows):
+    for row in rows:
+        a = RF.heating(p, row['f'], row['inlet'], row['lpm'], row['out'], row.get('rh'), None)
+        b = RF.heating(p, row['f'] + 1.0, row['inlet'], row['lpm'], row['out'], row.get('rh'), None)
+        row['sP'], row['sQ'] = b.power_kw - a.power_kw, b.heat_kw - a.heat_kw
+
+
+def _install_direct(FIT, RF, rows):
+    """FIT.residual_vector → priors/bands (from the original, without rows) + the --direct heat residuals."""
+    orig = _PAR.setdefault('orig', FIT.residual_vector)
+    def rv(p, rr):
+        tail = orig(p, [])
+        nt = len(FIT.table_residuals(p, *FIT._TABLE) + FIT.table_residuals(p, *FIT.COLD_TABLE))
+        n = max(1, len(rr))
+        if _PAR['pool'] is not None and rr is _PAR['rows']:
+            parts = _PAR['pool'].map(_w_direct, [(p, ci, n) for ci in range(len(_W['chunks_parent']))])
+            mid = [v for part in parts for v in part]
+        else:
+            mid = _direct_part(RF, FIT, p, rr, n)
+        return tail[:nt] + mid + tail[nt:]
+    FIT.residual_vector = rv
+
+
+def _w_direct(args):
+    p, ci, n = args
+    return _direct_part(_W['RF'], _W['FIT'], p, _W['chunks'][ci], n)         # set by main before the fits (inherited by forked workers)
 UNIT_OF: dict[float, str] = {}       # row ts (made unique per unit) → 'u<id>': the fit's per-period factor, keyed by unit
 
 
@@ -134,6 +177,7 @@ def _install_par_residuals(FIT, rows):
         _PAR['pool'].terminate()
     step = -(-len(rows) // n)
     chunks = [rows[a:a + step] for a in range(0, len(rows), step)]
+    _W['chunks_parent'] = chunks
     try:
         _PAR['pool'] = mp.get_context('fork').Pool(len(chunks), initializer=_par_init_rows, initargs=(chunks,))
     except (PermissionError, OSError) as e:
@@ -186,8 +230,12 @@ def fit_set(args):
             rr = rows_for(RF, HY, p, raw[(seed * 7919) % stride::stride], per, unit=f'u{unit_ids[i]}' if unit_gain else None, idx=i)
             rows += FIT.sample_rows(rr, per, seed=3 + seed) if len(rr) > per else rr
         t_inf = time.time() - t_o
+        if OPTS['direct']:
+            _add_slopes(RF, FIT, p, rows)
         if _PAR['n'] > 1:
             _install_par_residuals(FIT, rows)
+        if OPTS['direct']:
+            _install_direct(FIT, RF, rows)
         p, cost = FIT.fit(rows, {k: v for k, v in p.items() if not k.startswith('kf:')} | ({k: v for k, v in p.items() if k.startswith('kf:')} if gain_on else {}), iters=iters)
         print(f'  outer {o + 1}: infer {t_inf:.1f} s, fit {time.time() - t_o - t_inf:.1f} s on {len(rows)} rows', flush=True)
     if _PAR['pool'] is not None:
@@ -212,7 +260,7 @@ def fit_set(args):
         print(f'  validation {time.time() - t_v:.1f} s', flush=True)
         stats[str(unit_ids[i])] = {'bias_by_period': {k: round(S.median(v), 2) for k, v in sorted(per_bias.items()) if len(v) > 50},
                                    'period_gains': {k: round(v, 4) for k, v in p.items() if k.startswith('kf:')},
-                                   'gain': round(kf, 4), 'n': len(e), 'pct_per_Hz': tilt[0], 'pct_per_K_return': tilt[1], 'bias_pct': round(S.median(x[0] for x in e), 2) if e else None,
+                                   'gain': round(kf, 4), 'n': len(e), 'pct_per_Hz': tilt[0], 'pct_per_K_return': tilt[1], 'bias_pct': round(S.median(x[0] for x in e), 2) if e else None, 'mean_pct': round(S.fmean(x[0] for x in e), 2) if e else None,
                              'abs_pct': round(S.median(abs(x[0]) for x in e), 2) if e else None,
                              'lt25Hz_pct': round(S.median([x[0] for x in e if x[1] < 25] or [math.nan]), 2),
                              'ge35Hz_pct': round(S.median([x[0] for x in e if x[1] >= 35] or [math.nan]), 2)}
@@ -237,6 +285,7 @@ def main(argv=None) -> None:
     ap.add_argument('--days', type=float, default=0, help='fit on this many consecutive heating days per unit '
                     '(placed by --seed); validation stays on all data: how much data a unit needs')
     ap.add_argument('--no-flowcal', action='store_true', help='no per-period flow calibration (the integration pins one per half-year)')
+    ap.add_argument('--direct', action='store_true', help='fit the heat at the measured electricity (frequency eliminated per row)')
     ap.add_argument('--newton', action='store_true', help='solve the cycle to convergence (Newton) instead of 10 relaxation steps')
     ap.add_argument('--period-gain', action='store_true', help='one heat gain per half-year (latest pinned): level drift over time')
     ap.add_argument('--par', type=int, default=1, help='split rows over N forked workers inside one fit (same result)')
@@ -284,6 +333,7 @@ def main(argv=None) -> None:
     OPTS['period_gain'] = a.period_gain
     OPTS['no_flowcal'] = a.no_flowcal
     OPTS['newton'] = a.newton
+    OPTS['direct'] = a.direct
     if a.par > 1 or a.profile:
         a.workers = 1                                        # in-job parallelism / profiling: the fits one by one
     prof = None
@@ -304,7 +354,7 @@ def main(argv=None) -> None:
         sio = io.StringIO(); pstats.Stats(prof, stream=sio).sort_stats('tottime').print_stats(25); print(sio.getvalue()[:6000])
     out = {name: {'params': p, 'cost': c, 'validation': st} for name, p, c, st in res}
     import platform
-    doc = {'newton': a.newton, 'par': a.par, 'iters': a.iters, 'outer': a.outer, 'seed': a.seed, 'days': a.days, 'rows': a.rows, 'unit_gain': bool(a.unit_gain), 'series': a.series, 'stage': 2, 'interval_s': a.interval, 'python': platform.python_implementation() + ' ' + platform.python_version(), 'built': time.strftime('%Y-%m-%d %H:%M'), 'fit_seconds': round(time.time() - t0),
+    doc = {'direct': a.direct, 'newton': a.newton, 'par': a.par, 'iters': a.iters, 'outer': a.outer, 'seed': a.seed, 'days': a.days, 'rows': a.rows, 'unit_gain': bool(a.unit_gain), 'series': a.series, 'stage': 2, 'interval_s': a.interval, 'python': platform.python_implementation() + ' ' + platform.python_version(), 'built': time.strftime('%Y-%m-%d %H:%M'), 'fit_seconds': round(time.time() - t0),
            'params': out['pooled']['params'], 'free_in_stage': sorted({**FREE, **extra}), 'fan_rated': ser['fan_rated'],
            'freq_steps': ser['freq_steps'], 'units': {str(s): ser['oem'].get(s) for s in units},
            'validation_pooled': out['pooled']['validation'],
