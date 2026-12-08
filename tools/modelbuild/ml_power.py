@@ -126,7 +126,7 @@ def pooled(a, RF) -> None:
     import lightgbm as lgb
     import numpy as np
     cut = D.datetime.fromisoformat(a.test_from).replace(tzinfo=D.timezone.utc).timestamp()
-    end = cut + 30 * 86400
+    end = cut + getattr(a, 'test_days', 30) * 86400
     units = [int(u) for u in a.units.split(',')]
     out = {'kind': 'lightgbm-power-pooled', 'features': FEATS, 'air': 'weather', 'units': units, 'test_from': a.test_from,
            'targets': {}}

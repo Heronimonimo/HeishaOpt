@@ -1,24 +1,78 @@
 {
-  "note": "Warm bins only (Open-Meteo air \u2265 7 \u00b0C): matched COP, Carnot efficiency, minimum load and confounders, against 731 and 607.",
+  "note": "Leave one out over the three closest MID units (159, 548, 731): train on two, predict the third; LightGBM and physics; November 2026 and winter 2025/26 (trained on 2024/25).",
   "series": "J",
   "rows": 600,
   "outer": 3,
   "jobs": [
     {
-      "name": "W-warm-731",
-      "units": "607,159,548,731,1554,15",
+      "name": "T-ml-loo3-nov26",
+      "units": "159,548,731",
       "interval": 60,
       "python": "3.12",
       "module": "ml",
-      "flags": "--diag --ref 731 --stable 1.0 --min-air 7 --confound --minload tools/modelbuild/series_R.json"
+      "flags": "--power --pool --stable 1.0 --test-from 2026-11-01 --test-days 30"
     },
     {
-      "name": "W-warm-607",
-      "units": "607,159,548,731,1554,15",
+      "name": "T-ml-loo3-winter2526",
+      "units": "159,548,731",
       "interval": 60,
       "python": "3.12",
       "module": "ml",
-      "flags": "--diag --ref 607 --stable 1.0 --min-air 7 --confound"
+      "flags": "--power --pool --stable 1.0 --test-from 2025-11-01 --test-days 150"
+    },
+    {
+      "name": "T-phys-loo3-159-nov26",
+      "units": "548,731",
+      "interval": 60,
+      "python": "pypy3.11",
+      "rows": 6000,
+      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,es=0.158:0.158,e1=0.057:0.057,dps=0:10,uac=0.05:10",
+      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-11-01 --plan-from 2026-11-01 --plan-days 30 --plan-units 159"
+    },
+    {
+      "name": "T-phys-loo3-159-winter2526",
+      "units": "548,731",
+      "interval": 60,
+      "python": "pypy3.11",
+      "rows": 6000,
+      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,es=0.158:0.158,e1=0.057:0.057,dps=0:10,uac=0.05:10",
+      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2025-11-01 --plan-from 2025-11-01 --plan-days 150 --plan-units 159"
+    },
+    {
+      "name": "T-phys-loo3-548-nov26",
+      "units": "159,731",
+      "interval": 60,
+      "python": "pypy3.11",
+      "rows": 6000,
+      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,es=0.158:0.158,e1=0.057:0.057,dps=0:10,uac=0.05:10",
+      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-11-01 --plan-from 2026-11-01 --plan-days 30 --plan-units 548"
+    },
+    {
+      "name": "T-phys-loo3-548-winter2526",
+      "units": "159,731",
+      "interval": 60,
+      "python": "pypy3.11",
+      "rows": 6000,
+      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,es=0.158:0.158,e1=0.057:0.057,dps=0:10,uac=0.05:10",
+      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2025-11-01 --plan-from 2025-11-01 --plan-days 150 --plan-units 548"
+    },
+    {
+      "name": "T-phys-loo3-731-nov26",
+      "units": "159,548",
+      "interval": 60,
+      "python": "pypy3.11",
+      "rows": 6000,
+      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,es=0.158:0.158,e1=0.057:0.057,dps=0:10,uac=0.05:10",
+      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-11-01 --plan-from 2026-11-01 --plan-days 30 --plan-units 731"
+    },
+    {
+      "name": "T-phys-loo3-731-winter2526",
+      "units": "159,548",
+      "interval": 60,
+      "python": "pypy3.11",
+      "rows": 6000,
+      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,es=0.158:0.158,e1=0.057:0.057,dps=0:10,uac=0.05:10",
+      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2025-11-01 --plan-from 2025-11-01 --plan-days 150 --plan-units 731"
     }
   ]
 }

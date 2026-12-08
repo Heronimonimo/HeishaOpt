@@ -328,6 +328,7 @@ def main(argv=None) -> None:
     ap.add_argument('--plan-units', default='', help='after the fit: score the plan way round (power from heat, flow '
                     'temperature, flow, weather) on these units from --plan-from (physplan.py)')
     ap.add_argument('--plan-from', default='2026-11-01')
+    ap.add_argument('--plan-days', type=int, default=30, help='the plan-mode test window from --plan-from (days)')
     ap.add_argument('--name', default='', help='output models/<name>.json (default <series>_stage2)')
     a = ap.parse_args(argv)
     oem.STABLE_K = a.stable

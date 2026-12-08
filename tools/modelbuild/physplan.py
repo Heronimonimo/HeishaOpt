@@ -56,7 +56,7 @@ def _score(rows, preds, extra=None):
 
 def evaluate(RF, HY, p, sid, a, kf_unit=None) -> dict:
     cut = D.datetime.fromisoformat(a.plan_from).replace(tzinfo=D.timezone.utc).timestamp()
-    end = cut + 30 * 86400
+    end = cut + getattr(a, 'plan_days', 30) * 86400
     paths = oem.fetch(sid, a.cache, interval=a.interval, offline=a.offline)
     st = [dict(r, out=r['wxT']) for r in oem.steady_rows(paths, RF.CW, interval=a.interval)
           if r.get('wxT') is not None and cut <= r['ts'] < end]
