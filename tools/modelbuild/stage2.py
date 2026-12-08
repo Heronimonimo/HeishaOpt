@@ -49,7 +49,7 @@ def _direct_part(RF, FIT, p, rows, n):
     return out
 
 
-HZ_FLOOR = 19.5                       # J series minimum compressor frequency (19-20 Hz, service manual / HeishaMon)
+HZ_FLOOR = None                       # the series' minimum compressor frequency: series.py 'hz_min' (J: 19.5); no default
 FLOOR_BAND = 0.025                    # dead band on ln(heat): ≈ the heat between 19 and 20 Hz
 FLOOR = {'sigma': 0.0, 'air': 7.0, 'rows': {}}   # --hz-floor sigma (0 = off), --hz-floor-air °C; rows per unit kf key
 
@@ -444,6 +444,13 @@ def main(argv=None) -> None:
     OPTS['direct'] = a.direct
     _W['huber'] = a.huber
     FLOOR['sigma'], FLOOR['air'] = a.hz_floor, a.hz_floor_air
+    if a.hz_floor > 0:
+        global HZ_FLOOR
+        HZ_FLOOR = ser.get('hz_min')
+        if HZ_FLOOR is None:
+            raise SystemExit(f'--hz-floor: series {a.series} has no documented minimum frequency (series.py hz_min); '
+                             'find that point for this type first')
+        print(f'hz floor: series {a.series} minimum {HZ_FLOOR} Hz', flush=True)
     if a.par > 1 or a.profile:
         a.workers = 1                                        # in-job parallelism / profiling: the fits one by one
     prof = None
