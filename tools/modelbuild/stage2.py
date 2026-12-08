@@ -27,10 +27,8 @@ UNIT_OF: dict[float, str] = {}       # row ts (made unique per unit) → 'u<id>'
 
 def rows_for(RF, HY, p, raw, n, seed=3, unit=None, idx=0):
     """Fit rows with the frequency inferred under p; a stratified sample of n (by outdoor temperature)."""
-    out, hint = [], None
-    for r in raw:
-        hz = oem.infer_hz(RF, HY, p, r, hint=hint)
-        hint = hz if hz is not None else hint
+    out = []
+    for r, hz in zip(raw, _par_hz(RF, HY, p, 0, [raw], list(range(len(raw))))):
         if hz is None:
             continue
         ts = r['ts'] + idx * 1e-3                       # unique across units (same clock times)
@@ -60,6 +58,99 @@ def _tilt(e):
     return round(c[1], 3), round(c[2], 3)
 
 
+# ---- in-job parallelism (--par N): rows split over N forked workers; the result is identical (same order) ----
+_PAR = {'n': 1, 'pool': None, 'rows': None, 'chunks': None}
+_W: dict = {}
+
+
+def _w_init(chunks, raws):
+    _W['chunks'], _W['raws'] = chunks, raws
+
+
+def _w_resid(args):
+    import math as _m
+    p, ci, n = args
+    RF, FIT = _W['RF'], _W['FIT']
+    out = []
+    for row in _W['chunks'][ci]:
+        kf = p.get("kf:" + FIT.period(row["ts"]), 1.0) if "ts" in row else 1.0
+        w = _m.sqrt(row.get("_w", 1.0) / n)
+        out += [v * w for v in RF.residuals(p, row, FIT.pump_kw(row["lpm"]), kf)]
+    return out
+
+
+def _w_hz(args):
+    p, ri, a, b = args
+    RF, HY = _W['RF'], _W['HY']
+    hz, hint = [], None
+    for r in _W['raws'][ri][a:b]:
+        x = oem.infer_hz(RF, HY, p, r, hint=hint)
+        hint = x if x is not None else hint
+        hz.append(x)
+    return hz
+
+
+def _par_hz(RF, HY, p, ri, raw_list, idx):
+    """Inferred Hz for raw_list[ri][i] for i in idx (list of indices, increasing); in parallel when --par > 1."""
+    n = _PAR['n']
+    if n <= 1 or len(idx) < 200:
+        out, hint = [], None
+        for i in idx:
+            x = oem.infer_hz(RF, HY, p, raw_list[ri][i], hint=hint)
+            hint = x if x is not None else hint
+            out.append(x)
+        return out
+    import multiprocessing as mp
+    sub = [[raw_list[ri][i] for i in idx]]
+    step = -(-len(idx) // n)
+    try:
+        with mp.get_context('fork').Pool(n, initializer=_par_init_hz, initargs=(sub,)) as pool:
+            parts = pool.map(_w_hz, [(p, 0, a, min(len(idx), a + step)) for a in range(0, len(idx), step)])
+    except (PermissionError, OSError) as e:              # no semaphores (e.g. a container): serial from now on
+        print('in-job parallelism not available:', e, flush=True); _PAR['n'] = 1
+        return _par_hz(RF, HY, p, ri, raw_list, idx)
+    return [x for part in parts for x in part]
+
+
+def _par_init_hz(raws):
+    _W['raws'] = raws
+    _W['RF'], _W['FIT'], _W['HY'], _ = _MODS
+
+
+def _par_init_rows(chunks):
+    _W['chunks'] = chunks
+    _W['RF'], _W['FIT'], _W['HY'], _ = _MODS
+
+
+_MODS: tuple = ()
+
+
+def _install_par_residuals(FIT, rows):
+    """Replace FIT.residual_vector by a version that computes the per-row part of `rows` in the worker pool."""
+    import multiprocessing as mp
+    n = _PAR['n']
+    if _PAR['pool'] is not None:
+        _PAR['pool'].terminate()
+    step = -(-len(rows) // n)
+    chunks = [rows[a:a + step] for a in range(0, len(rows), step)]
+    try:
+        _PAR['pool'] = mp.get_context('fork').Pool(len(chunks), initializer=_par_init_rows, initargs=(chunks,))
+    except (PermissionError, OSError) as e:
+        print('in-job parallelism not available:', e, flush=True); _PAR['n'] = 1; _PAR['pool'] = None
+        return
+    _PAR['rows'] = rows
+    orig = _PAR.setdefault('orig', FIT.residual_vector)
+
+    def rv(p, rr):
+        if rr is not _PAR['rows']:
+            return orig(p, rr)
+        tail = orig(p, [])                                   # tables + priors + bands (no rows)
+        nt = len(FIT.table_residuals(p, *FIT._TABLE) + FIT.table_residuals(p, *FIT.COLD_TABLE))
+        parts = _PAR['pool'].map(_w_resid, [(p, ci, max(1, len(rr))) for ci in range(len(chunks))])
+        return tail[:nt] + [v for part in parts for v in part] + tail[nt:]
+    FIT.residual_vector = rv
+
+
 def fit_set(args):
     """One fit (pooled or one unit): outer iterations of infer-Hz → fit."""
     name, raws, start, n_rows, outer, iters, unit_gain, unit_ids, extra, seed, val_raws = args
@@ -67,6 +158,8 @@ def fit_set(args):
     RF, FIT, HY, TAB = core.load()
     free = {**FREE, **extra}
     RF.Q_SIGMA_MEAS = True
+    global _MODS
+    _MODS = (RF, FIT, HY, TAB)
     if unit_gain:                                            # one heat gain per unit: installation / meter differences
         FIT.period = lambda ts: UNIT_OF.get(ts, 'u?')
         FIT.KF_FREE, FIT.KF_PIN_LAST, FIT.KF_PRIOR_SD, FIT.KF_RANGE = True, False, 0.10, (0.7, 1.3)
@@ -79,25 +172,33 @@ def fit_set(args):
     per = max(50, n_rows // max(1, len(raws)))
     cost = None
     for o in range(outer):
+        t_o = time.time()
         rows = []
         for i, raw in enumerate(raws):
             stride = max(1, len(raw) // (3 * per))
             rr = rows_for(RF, HY, p, raw[(seed * 7919) % stride::stride], per, unit=f'u{unit_ids[i]}' if unit_gain else None, idx=i)
             rows += FIT.sample_rows(rr, per, seed=3 + seed) if len(rr) > per else rr
+        t_inf = time.time() - t_o
+        if _PAR['n'] > 1:
+            _install_par_residuals(FIT, rows)
         p, cost = FIT.fit(rows, {k: v for k, v in p.items() if not k.startswith('kf:')} | ({k: v for k, v in p.items() if k.startswith('kf:')} if unit_gain else {}), iters=iters)
+        print(f'  outer {o + 1}: infer {t_inf:.1f} s, fit {time.time() - t_o - t_inf:.1f} s on {len(rows)} rows', flush=True)
+    if _PAR['pool'] is not None:
+        _PAR['pool'].terminate(); _PAR['pool'] = None
+    t_v = time.time()
     # validation on all rows (inferred Hz under the final p): heat error by inferred Hz and return temperature
     stats = {}
     for i, raw in enumerate(val_raws):
         kf = p.get(f'kf:u{unit_ids[i]}', 1.0) if unit_gain else 1.0
-        e, hint = [], None
-        for r in raw[::max(1, len(raw) // 5000)]:
-            hz = oem.infer_hz(RF, HY, p, r, hint=hint)
-            hint = hz if hz is not None else hint
+        e = []
+        vr = raw[::max(1, len(raw) // 5000)]
+        for r, hz in zip(vr, _par_hz(RF, HY, p, 0, [vr], list(range(len(vr))))):
             if hz is None:
                 continue
             q = RF.heating(p, hz, r['retT'], r['lpm'] * kf, r['out'], r['rh'], None).heat_kw / kf   # the meter reads true ÷ kf
             e.append((100 * (r['q'] - q) / r['q'], hz, r['retT']))
         tilt = _tilt(e)
+        print(f'  validation {time.time() - t_v:.1f} s', flush=True)
         stats[str(unit_ids[i])] = {'gain': round(kf, 4), 'n': len(e), 'pct_per_Hz': tilt[0], 'pct_per_K_return': tilt[1], 'bias_pct': round(S.median(x[0] for x in e), 2) if e else None,
                              'abs_pct': round(S.median(abs(x[0]) for x in e), 2) if e else None,
                              'lt25Hz_pct': round(S.median([x[0] for x in e if x[1] < 25] or [math.nan]), 2),
@@ -122,6 +223,8 @@ def main(argv=None) -> None:
     ap.add_argument('--seed', type=int, default=0, help='row-sampling seed (and, with --days, the window)')
     ap.add_argument('--days', type=float, default=0, help='fit on one contiguous window of this many days per unit '
                     '(placed by --seed); validation stays on all data: how much data a unit needs')
+    ap.add_argument('--par', type=int, default=1, help='split rows over N forked workers inside one fit (same result)')
+    ap.add_argument('--profile', action='store_true', help='cProfile the fit; prints the top functions')
     ap.add_argument('--name', default='', help='output models/<name>.json (default <series>_stage2)')
     a = ap.parse_args(argv)
     RF, FIT, HY, TAB = core.load()
@@ -155,6 +258,13 @@ def main(argv=None) -> None:
     jobs = [j + (extra, a.seed, [raws[int(u)] for u in j[7]] if a.days else None) for j in jobs]
     t0 = time.time()
     res = None
+    _PAR['n'] = max(1, a.par)
+    if a.par > 1 or a.profile:
+        a.workers = 1                                        # in-job parallelism / profiling: the fits one by one
+    prof = None
+    if a.profile:
+        import cProfile
+        prof = cProfile.Profile(); prof.enable()
     if a.workers > 1 and len(jobs) > 1:
         try:
             with ProcessPoolExecutor(max_workers=min(a.workers, len(jobs))) as ex:
@@ -163,9 +273,13 @@ def main(argv=None) -> None:
             print('parallel run not available here:', e, '- sequential', flush=True)
     if res is None:
         res = [fit_set(j) for j in jobs]
+    if prof:
+        prof.disable()
+        import io, pstats
+        sio = io.StringIO(); pstats.Stats(prof, stream=sio).sort_stats('tottime').print_stats(25); print(sio.getvalue()[:6000])
     out = {name: {'params': p, 'cost': c, 'validation': st} for name, p, c, st in res}
     import platform
-    doc = {'seed': a.seed, 'days': a.days, 'rows': a.rows, 'unit_gain': bool(a.unit_gain), 'series': a.series, 'stage': 2, 'interval_s': a.interval, 'python': platform.python_implementation() + ' ' + platform.python_version(), 'built': time.strftime('%Y-%m-%d %H:%M'), 'fit_seconds': round(time.time() - t0),
+    doc = {'par': a.par, 'iters': a.iters, 'outer': a.outer, 'seed': a.seed, 'days': a.days, 'rows': a.rows, 'unit_gain': bool(a.unit_gain), 'series': a.series, 'stage': 2, 'interval_s': a.interval, 'python': platform.python_implementation() + ' ' + platform.python_version(), 'built': time.strftime('%Y-%m-%d %H:%M'), 'fit_seconds': round(time.time() - t0),
            'params': out['pooled']['params'], 'free_in_stage': sorted({**FREE, **extra}), 'fan_rated': ser['fan_rated'],
            'freq_steps': ser['freq_steps'], 'units': {str(s): ser['oem'].get(s) for s in units},
            'validation_pooled': out['pooled']['validation'],

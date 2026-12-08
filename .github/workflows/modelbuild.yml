@@ -60,11 +60,11 @@ jobs:
               series, rows, outer = c.get("series", series), str(c.get("rows", rows)), str(c.get("outer", outer))
               jobs = [{"name": j["name"], "units": j["units"], "interval": str(j.get("interval", 300)),
                        "python": j.get("python", "pypy3.10"), "rows": str(j.get("rows", rows)), "outer": str(j.get("outer", outer)),
-                       "extra": j.get("extra", ""), "seed": str(j.get("seed", 0)), "days": str(j.get("days", 0))}
+                       "extra": j.get("extra", ""), "seed": str(j.get("seed", 0)), "days": str(j.get("days", 0)), "flags": j.get("flags", "")}
                       for j in c["jobs"]]
           else:
               units = sorted(SERIES[series]["oem"])
-              base = {"interval": "300", "python": "pypy3.10", "rows": rows, "outer": outer, "extra": "", "seed": "0", "days": "0"}   # PyPy: 5.3x faster fit, same result
+              base = {"interval": "300", "python": "pypy3.10", "rows": rows, "outer": outer, "extra": "", "seed": "0", "days": "0", "flags": ""}   # PyPy: 5.3x faster fit, same result
               jobs = [dict(base, name="pooled", units=",".join(map(str, units)))] + [dict(base, name=f"unit{u}", units=str(u)) for u in units]
           need = {}
           for j in jobs:
@@ -128,7 +128,7 @@ jobs:
       - name: Stage 2 (${{ matrix.name }}, ${{ matrix.python }}, ${{ matrix.interval }} s)
         run: >
           python -m tools.modelbuild.stage2 ${{ needs.units.outputs.series }} --units ${{ matrix.units }} --interval ${{ matrix.interval }}
-          --name ${{ needs.units.outputs.series }}_stage2_${{ matrix.name }} --rows ${{ matrix.rows }} --outer ${{ matrix.outer }} --workers 4 --offline --seed ${{ matrix.seed }} --days ${{ matrix.days }} ${{ matrix.extra && format('--extra {0}', matrix.extra) || '' }}
+          --name ${{ needs.units.outputs.series }}_stage2_${{ matrix.name }} --rows ${{ matrix.rows }} --outer ${{ matrix.outer }} --workers 4 --offline --seed ${{ matrix.seed }} --days ${{ matrix.days }} ${{ matrix.flags }} ${{ matrix.extra && format('--extra {0}', matrix.extra) || '' }}
       - uses: actions/upload-artifact@v4
         with:
           name: stage2-${{ needs.units.outputs.series }}-${{ matrix.name }}

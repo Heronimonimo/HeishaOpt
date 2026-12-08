@@ -1,268 +1,79 @@
 {
-  "note": "Unit 607, 1 min, PyPy. tilt-*: extra physics terms (validation reports % per Hz and % per K return). rows-*: fit rows sampled from all data, 3 seeds (sampling noise). days-*: fit on one window of N days (3 seeds = 3 windows), validated on all data: how much data a unit needs to be included.",
+  "note": "Speed study on unit 607 (1 min, 5000 rows): in-job parallelism (--par, identical result), PyPy 3.11, CPython 3.13, fewer rounds/iterations, a profile.",
   "series": "J",
   "rows": 600,
   "outer": 3,
   "jobs": [
     {
-      "name": "tilt-A-ref",
       "units": "607",
       "interval": 60,
       "python": "pypy3.10",
       "rows": 5000,
-      "extra": ""
+      "name": "sp-base"
     },
     {
-      "name": "tilt-B-kinv2",
       "units": "607",
       "interval": 60,
       "python": "pypy3.10",
       "rows": 5000,
-      "extra": "kinv2=0:0.15"
+      "name": "sp-par4",
+      "flags": "--par 4"
     },
     {
-      "name": "tilt-C-dps",
+      "units": "607",
+      "interval": 60,
+      "python": "pypy3.11",
+      "rows": 5000,
+      "name": "sp-pypy311"
+    },
+    {
+      "units": "607",
+      "interval": 60,
+      "python": "pypy3.11",
+      "rows": 5000,
+      "name": "sp-pypy311-par4",
+      "flags": "--par 4"
+    },
+    {
+      "units": "607",
+      "interval": 60,
+      "python": "3.13",
+      "rows": 5000,
+      "name": "sp-cpy313-par4",
+      "flags": "--par 4"
+    },
+    {
       "units": "607",
       "interval": 60,
       "python": "pypy3.10",
       "rows": 5000,
-      "extra": "dps=0:10"
+      "name": "sp-profile",
+      "flags": "--profile"
     },
     {
-      "name": "tilt-D-klx",
       "units": "607",
       "interval": 60,
       "python": "pypy3.10",
       "rows": 5000,
-      "extra": "klx=0.2:1.5"
+      "name": "sp-outer2-par4",
+      "outer": 2,
+      "flags": "--par 4"
     },
     {
-      "name": "tilt-E-e2",
       "units": "607",
       "interval": 60,
       "python": "pypy3.10",
       "rows": 5000,
-      "extra": "e2=0:1"
+      "name": "sp-iters6-par4",
+      "flags": "--par 4 --iters 6"
     },
     {
-      "name": "tilt-F-uax",
-      "units": "607",
-      "interval": 60,
-      "python": "pypy3.10",
-      "rows": 5000,
-      "extra": "uax=0.3:1.5"
-    },
-    {
-      "name": "tilt-G-combo",
-      "units": "607",
-      "interval": 60,
-      "python": "pypy3.10",
-      "rows": 5000,
-      "extra": "kinv2=0:0.15,dps=0:10,klx=0.2:1.5,e2=0:1"
-    },
-    {
-      "name": "rows-300-s1",
-      "units": "607",
-      "interval": 60,
-      "python": "pypy3.10",
-      "rows": 300,
-      "seed": 1
-    },
-    {
-      "name": "rows-300-s2",
-      "units": "607",
-      "interval": 60,
-      "python": "pypy3.10",
-      "rows": 300,
-      "seed": 2
-    },
-    {
-      "name": "rows-300-s3",
-      "units": "607",
-      "interval": 60,
-      "python": "pypy3.10",
-      "rows": 300,
-      "seed": 3
-    },
-    {
-      "name": "rows-1000-s1",
-      "units": "607",
-      "interval": 60,
-      "python": "pypy3.10",
-      "rows": 1000,
-      "seed": 1
-    },
-    {
-      "name": "rows-1000-s2",
-      "units": "607",
-      "interval": 60,
-      "python": "pypy3.10",
-      "rows": 1000,
-      "seed": 2
-    },
-    {
-      "name": "rows-1000-s3",
-      "units": "607",
-      "interval": 60,
-      "python": "pypy3.10",
-      "rows": 1000,
-      "seed": 3
-    },
-    {
-      "name": "rows-3000-s1",
-      "units": "607",
-      "interval": 60,
-      "python": "pypy3.10",
-      "rows": 3000,
-      "seed": 1
-    },
-    {
-      "name": "rows-3000-s2",
-      "units": "607",
-      "interval": 60,
-      "python": "pypy3.10",
-      "rows": 3000,
-      "seed": 2
-    },
-    {
-      "name": "rows-3000-s3",
-      "units": "607",
-      "interval": 60,
-      "python": "pypy3.10",
-      "rows": 3000,
-      "seed": 3
-    },
-    {
-      "name": "rows-10000-s1",
       "units": "607",
       "interval": 60,
       "python": "pypy3.10",
       "rows": 10000,
-      "seed": 1
-    },
-    {
-      "name": "rows-10000-s2",
-      "units": "607",
-      "interval": 60,
-      "python": "pypy3.10",
-      "rows": 10000,
-      "seed": 2
-    },
-    {
-      "name": "rows-10000-s3",
-      "units": "607",
-      "interval": 60,
-      "python": "pypy3.10",
-      "rows": 10000,
-      "seed": 3
-    },
-    {
-      "name": "days-7-s1",
-      "units": "607",
-      "interval": 60,
-      "python": "pypy3.10",
-      "rows": 3000,
-      "seed": 1,
-      "days": 7
-    },
-    {
-      "name": "days-7-s2",
-      "units": "607",
-      "interval": 60,
-      "python": "pypy3.10",
-      "rows": 3000,
-      "seed": 2,
-      "days": 7
-    },
-    {
-      "name": "days-7-s3",
-      "units": "607",
-      "interval": 60,
-      "python": "pypy3.10",
-      "rows": 3000,
-      "seed": 3,
-      "days": 7
-    },
-    {
-      "name": "days-14-s1",
-      "units": "607",
-      "interval": 60,
-      "python": "pypy3.10",
-      "rows": 3000,
-      "seed": 1,
-      "days": 14
-    },
-    {
-      "name": "days-14-s2",
-      "units": "607",
-      "interval": 60,
-      "python": "pypy3.10",
-      "rows": 3000,
-      "seed": 2,
-      "days": 14
-    },
-    {
-      "name": "days-14-s3",
-      "units": "607",
-      "interval": 60,
-      "python": "pypy3.10",
-      "rows": 3000,
-      "seed": 3,
-      "days": 14
-    },
-    {
-      "name": "days-30-s1",
-      "units": "607",
-      "interval": 60,
-      "python": "pypy3.10",
-      "rows": 3000,
-      "seed": 1,
-      "days": 30
-    },
-    {
-      "name": "days-30-s2",
-      "units": "607",
-      "interval": 60,
-      "python": "pypy3.10",
-      "rows": 3000,
-      "seed": 2,
-      "days": 30
-    },
-    {
-      "name": "days-30-s3",
-      "units": "607",
-      "interval": 60,
-      "python": "pypy3.10",
-      "rows": 3000,
-      "seed": 3,
-      "days": 30
-    },
-    {
-      "name": "days-60-s1",
-      "units": "607",
-      "interval": 60,
-      "python": "pypy3.10",
-      "rows": 3000,
-      "seed": 1,
-      "days": 60
-    },
-    {
-      "name": "days-60-s2",
-      "units": "607",
-      "interval": 60,
-      "python": "pypy3.10",
-      "rows": 3000,
-      "seed": 2,
-      "days": 60
-    },
-    {
-      "name": "days-60-s3",
-      "units": "607",
-      "interval": 60,
-      "python": "pypy3.10",
-      "rows": 3000,
-      "seed": 3,
-      "days": 60
+      "name": "sp-rows10000-par4",
+      "flags": "--par 4"
     }
   ]
 }
