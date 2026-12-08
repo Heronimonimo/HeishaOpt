@@ -124,6 +124,7 @@ class FittingMixin:
             fit.message += f"; heat measured with {used}"
             fit.house_envelope = house_envelope(rows, int(self.settings["fit_days"]))   # the house part's own range
             self.hass.async_create_task(self.async_fit_refrigerant())   # weekly, in the background (refrigerant_live)
+            self.hass.async_create_task(self.async_calibrate_series())  # daily, the series model's level (series_live)
             pm = await self.hass.async_add_executor_job(fit_power_model, rows5) if src.get(SRC_HP_PRESSURE) else None
             if pm:
                 fit.power_model = pm

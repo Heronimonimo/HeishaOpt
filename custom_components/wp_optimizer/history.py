@@ -122,6 +122,18 @@ async def fetch_rows_5min_house(hass: HomeAssistant, sources: dict, days: float,
     return rows
 
 
+async def fetch_rows_5min_series(hass: HomeAssistant, sources: dict) -> list[dict]:
+    """5-minute rows (short-term statistics, kept ~10 days) for the series model's local level (series_live.py)."""
+    if not sources.get(SRC_FREQ) or not sources.get(SRC_ELEC) or not sources.get(SRC_HEAT):
+        return []
+    end = dt_util.utcnow()
+    end = end.replace(minute=end.minute - end.minute % 5, second=0, microsecond=0)
+    rows, _ = await _fetch(hass, sources, {SRC_HEAT, SRC_ELEC, SRC_DHW, SRC_FREQ, SRC_PUMP, SRC_OUTLET, SRC_INLET,
+                                           SRC_OUTDOOR, SRC_HUMIDITY},
+                           end - timedelta(days=FIVE_MIN_DAYS), end, "5minute")
+    return rows
+
+
 async def fetch_rows_5min(hass: HomeAssistant, sources: dict) -> list[dict]:
     """5-minute rows (short-term statistics, kept ~10 days) for the start-up profile."""
     if not sources.get(SRC_FREQ):

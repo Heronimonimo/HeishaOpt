@@ -152,6 +152,7 @@ class LiveMixin:
         elec = self._kw(SRC_ELEC)
         self.elec_now = elec
         self.refrig_track(now, running, self.elec_now, self.net_heat)   # the refrigerant model in shadow (refrigerant_live)
+        self.series_track(now, running, self.elec_now, self.net_heat)   # the series model in shadow (series_live)
         self.mhist.sample(now, self.net_heat, elec, self.dhw_now)
         self.cop_now = self._cop(now, total, elec)
         pipe = _float(hass, src.get(SRC_PIPE))

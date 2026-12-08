@@ -41,6 +41,7 @@ from .live import LiveMixin
 from .powerlimit import PowerLimiter
 from .pumping import PumpMixin
 from .refrigerant_live import RefrigerantMixin
+from .series_live import SeriesMixin
 from .modelhist import ModelHistory
 from .observer import BIAS_KEEP_H, HISTORY_KEEP as BIAS_HISTORY_KEEP, BiasObserver, RoomFilter
 from .optimizer import Plan
@@ -67,7 +68,7 @@ HISTORY_SAVE_S = _TIME["history_save_s"]    # the model history is written at mo
 MASS_INIT_H = CFG["house"]["mass_init_h"]    # a stored building-mass temperature older than this is not restored
 
 
-class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, TestModeMixin, PumpMixin, RefrigerantMixin):
+class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, TestModeMixin, PumpMixin, RefrigerantMixin, SeriesMixin):
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
         self.hass, self.entry = hass, entry
         self.settings: dict = {n.key: n.default for n in NUMBERS}
@@ -163,6 +164,7 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self.flow_zero = FlowZero()                    # the flow sensor's zero offset, measured at every pump stop (hydraulics.py)
         self.watercal = WaterCal()                     # the water sensors' absolute offset (watercal.py)
         self.flow_corr_since: float | None = None      # from when the live flow (and so the net heat) is corrected
+        self._series_init()                            # the series model in shadow mode (series_live.py)
         self._refrig_init()                            # the refrigerant model in shadow mode (refrigerant_live.py)
         self.hydraulic: dict | None = None             # the hydraulic part in shadow mode (fitting: fit_water_loop)
         self._meters: dict[str, EnergyRate] = {}
@@ -338,7 +340,8 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
                 "heater_outdoor_user": self.heater_outdoor_user,
                 "flow_zero": [list(e) for e in self.flow_zero.events[-400:]], "flow_corr_since": self.flow_corr_since,
                 "watercal": [list(d) for d in self.watercal.days[-60:]],
-                "refrigerant": self.refrig_stored(), "hydraulic": self.hydraulic}
+                "refrigerant": self.refrig_stored(), "hydraulic": self.hydraulic,
+                "series": self.series_stored()}
 
     def _record_history(self) -> None:
         """5-minute row for model research (own storage, written at most hourly; flushed on shutdown)."""
@@ -386,6 +389,7 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         except (TypeError, ValueError, IndexError):
             pass
         self.refrig_load(data.get("refrigerant"))
+        self.series_load(data.get("series"))
         if isinstance(data.get("hydraulic"), dict):
             self.hydraulic = data["hydraulic"]
         v = data.get("flow_corr_since")

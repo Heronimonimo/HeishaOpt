@@ -68,7 +68,8 @@ class WpoLiveSensor(WpoSensor):
 class WpoRefrigerantSensor(WpoSensor):
     """The refrigerant model in shadow mode: its electricity now (model), with the fit, the envelope, the live comparison
     and the flow sensor's zero; the large attributes stay out of the recorder."""
-    _unrecorded_attributes = frozenset({"params", "envelope", "fit_score", "now", "last_hour", "flow_sensor"})
+    _unrecorded_attributes = frozenset({"params", "envelope", "fit_score", "now", "last_hour", "flow_sensor", "calibration",
+                                        "last_day", "source"})
 
 
 def _now_step(c) -> dict | None:
@@ -340,6 +341,9 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
         WpoRefrigerantSensor(c, "refrigerant_model", "Refrigerant model (shadow): power now",
                              lambda c: (c.refrig_info().get("now") or {}).get("power_kw"), "kW", "mdi:heat-pump-outline",
                              lambda c: c.refrig_info()),
+        WpoRefrigerantSensor(c, "series_model", "Series model (shadow): power now",
+                             lambda c: (c.series_info().get("now") or {}).get("power_kw"), "kW", "mdi:heat-pump",
+                             lambda c: c.series_info()),
         WpoSensor(c, "hydraulic_model", "Hydraulic model (shadow): water capacity",
                   lambda c: (c.hydraulic or {}).get("water_mass"), "kWh/K", "mdi:pipe",
                   lambda c: c.hydraulic_info()),

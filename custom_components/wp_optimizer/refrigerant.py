@@ -394,13 +394,14 @@ def heating(p: dict, hz: float, t_ret: float, lpm: float, t_air: float, rh: floa
     out = None
     m_prev = 0.010
     lo_tc, hi_tc, lo_te, hi_te = t_ret + 0.3, 70.0, -45.0, t_air - 0.1
-    for _ in range(min(it, 6) if SOLVER_NEWTON else it):
+    newton = SOLVER_NEWTON or bool(p.get("_newton"))       # per call: a parameter set fitted with the converged solver
+    for _ in range(min(it, 6) if newton else it):
         tc = min(hi_tc, max(lo_tc, tc))
         te = max(lo_te, min(hi_te, te))
         out, step, te_coil, m_prev = _heat_eval(p, hz, t_ret, lpm, t_air, rh, fan, ice, mc, tc, te, m_prev)
         tc = tc + max(-3.0, min(3.0, 0.7 * step))
         te = 0.5 * te + 0.5 * te_coil
-    if not SOLVER_NEWTON:
+    if not newton:
         return out
     # damped Newton on F(tc, te) = (need − 1, te_coil − te): the plate area the duties need, the coil's balance
     global _NEED

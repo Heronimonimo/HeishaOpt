@@ -1264,6 +1264,12 @@ settings_switches:
     default: true
     icon: "mdi:thermometer-check"
     expert: true
+  series_shadow:
+    name: "Series model (shadow): the refrigerant model fitted on public units of the same hardware, with one local power level; steers nothing"
+    default: true
+    icon: "mdi:heat-pump"
+    expert: true
+    no_replan: true
   refrigerant_shadow:
     name: "Refrigerant model (experimental, shadow): fit and compare a physical model of the heat pump; steers nothing"
     default: false

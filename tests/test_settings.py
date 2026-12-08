@@ -1058,11 +1058,14 @@ _sw.insert(next(i for i, (k, _) in enumerate(_sw) if k == "test_mode"),
            ("correct_water_temps", ("Correct the water temperatures for the sensors' offset (the models; the steering keeps "
                                     "the heat pump's readings)", True, "mdi:thermometer-check")))
 _sw.insert(next(i for i, (k, _) in enumerate(_sw) if k == "test_mode"),
+           ("series_shadow", ("Series model (shadow): the refrigerant model fitted on public units of the same hardware, "
+                              "with one local power level; steers nothing", True, "mdi:heat-pump")))
+_sw.insert(next(i for i, (k, _) in enumerate(_sw) if k == "test_mode"),
            ("refrigerant_shadow", ("Refrigerant model (experimental, shadow): fit and compare a physical model of the heat "
                                    "pump; steers nothing", False, "mdi:molecule")))
 SNAPSHOT["const.SWITCHES"] = dict(_sw)
-SNAPSHOT["const.EXPERT"] = sorted(SNAPSHOT["const.EXPERT"] + ["refrigerant_shadow", "correct_water_temps"])
-SNAPSHOT["const.NO_REPLAN"] = sorted(SNAPSHOT["const.NO_REPLAN"] + ["refrigerant_shadow"])
+SNAPSHOT["const.EXPERT"] = sorted(SNAPSHOT["const.EXPERT"] + ["refrigerant_shadow", "correct_water_temps", "series_shadow"])
+SNAPSHOT["const.NO_REPLAN"] = sorted(SNAPSHOT["const.NO_REPLAN"] + ["refrigerant_shadow", "series_shadow"])
 
 
 diffs = [d for k in SNAPSHOT for d in same(SNAPSHOT[k], now[k], k)]
