@@ -19,4 +19,31 @@ SERIES = {
         # 1501 / 1511 (heat-pump integration readings). Unidentified: 407 ('Aquarea' 9 kW R32, MID; J or K?)
         'oem_excluded': {15: 'MDC05J3E5', 1554: 'MDC05J3E5'},
     },
+    'TC': {
+        'name': 'Aquarea T-CAP J generation monobloc (WH-MXC09/12J), R32, 42 cm³ twin rotary 9JD420XBA22, 1.60 kg',
+        # 09 and 12 share compressor, charge, coil and the 38-plate exchanger (service manual PAPAMY2110029CE); they differ
+        # in fan speeds (two fans, heating 440/480 vs 490/530 rpm: the mean used) and the current limit. The E5 (1-phase)
+        # variants have the same charge and COPs (no E5 manual found): their tables are taken as the E8 ones.
+        'models': ['MXC09J3E8', 'MXC12J9E8'],
+        'fan_rated': {'MXC09J3E8': 460.0, 'MXC12J9E8': 510.0},
+        'freq_steps': {},                                   # not documented in the service manual: learned
+        # heatpumpmonitor.org, MID class-2 heat + class-1 electricity: 354 says MXC09J3E5, 229 MXC12J6E5; 682 'J series
+        # TCAP' 12 kW; 241 and 440 'Aquarea T-Cap' 12 kW R32 (the H T-CAP is R410A, so J generation)
+        'oem': {354: 'MXC09J3E8', 229: 'MXC12J9E8', 682: 'MXC12J9E8', 241: 'MXC12J9E8', 440: 'MXC12J9E8'},
+        # no 'hz_min': not documented for the T-CAP; find it before using --hz-floor
+        'oem_excluded': {407: 'unknown (Aquarea R32 9 kW: J monobloc or T-CAP?)', 622: '25 kW T-Cap (cascade?)'},
+    },
+    'L': {
+        'name': 'Aquarea L generation (WH-WDG05/07/09LE5, hydraulic split: the refrigerant circuit outdoors), R290, 7JD420XAA62',
+        # service manual PAPAMY2307068CE: one compressor for all three, charge 0.96/0.96/1.00 kg, 05 and 07 identical
+        # but for the main board, the 09 has another plate exchanger part; the pump is in the indoor unit
+        'models': ['WDG05LE5', 'WDG07LE5', 'WDG09LE5'],
+        'fan_rated': {'WDG05LE5': 440.0, 'WDG07LE5': 490.0, 'WDG09LE5': 560.0},
+        'freq_steps': {},
+        'oem': {375: 'WDG05LE5', 644: 'WDG05LE5', 648: 'WDG05LE5', 405: 'WDG07LE5', 429: 'WDG09LE5', 672: 'WDG09LE5',
+                936: 'WDG09LE5'},
+        'fluid': 'R290',
+        'oem_excluded': {},
+    },
+
 }

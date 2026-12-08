@@ -141,6 +141,8 @@ def clip(p: dict) -> dict:
 
 
 FAN_RATED = {"MDC05J3E5": 520.0, "MDC07J3E5": 560.0, "MDC09J3E5": 670.0}   # rpm in heating (service manual)
+FAN_RATED.update({"MXC09J3E8": 460.0, "MXC12J9E8": 510.0,                     # T-CAP J: two fans, mean (manual)
+                  "WDG05LE5": 440.0, "WDG07LE5": 490.0, "WDG09LE5": 560.0})    # L (manual)
 DP_INT_KPA, Q_NOM, PUMP_ETA = 12.0, 14.3, 0.25                            # EN 14511: the pump share for the unit's own 12 kPa
 
 

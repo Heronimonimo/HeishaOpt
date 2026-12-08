@@ -1,0 +1,30 @@
+{
+ "note": "L (WH-WDG05/07/09LE5, R290) prior: the J-series generic building blocks with R290 properties (refrigerant.py FLUIDS, CoolProp fit) and compressor 7JD420XAA62; displacement NOT published: 42 cm\u00b3 inferred from the part number (as 9JD420 = 42.0 cm\u00b3), so the frequency scale is provisional. Everything else as the J prior.",
+ "params": {
+  "V": 4.2e-05,
+  "kv": 2.478752176666359e-07,
+  "kice": 0.2691284349382312,
+  "uax": 1.261375455172273,
+  "dps": 0.0,
+  "eta": 0.8446666419286729,
+  "es": 0.13646843258445515,
+  "kinv": 0.0700254605262817,
+  "ksh": 0.002,
+  "dpd": 502.56565849863745,
+  "uaw": 7.988546943996063,
+  "uar": 6.410816932309276,
+  "fg": 1.0,
+  "fl": 1.0,
+  "uae": 0.36714847751316054,
+  "flat": 1.0,
+  "sub": 0.3009157397144084,
+  "sh": 0.9867352862977136,
+  "fan700": 0.103,
+  "kl": 0.08596111985240878,
+  "klx": 0.5467792128412822,
+  "uac": 0.742934267775145,
+  "nr": 0.8,
+  "kwl": 0.005,
+  "_fluid": "R290"
+ }
+}

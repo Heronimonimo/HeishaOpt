@@ -160,7 +160,8 @@ def load(paths) -> dict[int, dict]:
     return out
 
 
-SIZE_KW = {607: 7, 159: 7, 548: 7, 731: 7, 1554: 5, 15: 5}     # hp_output from the public system list
+SIZE_KW = {607: 7, 159: 7, 548: 7, 731: 7, 1554: 5, 15: 5, 354: 9, 229: 12, 682: 12, 241: 12, 440: 12,
+           375: 5, 644: 5, 648: 5, 405: 7, 429: 9, 672: 9, 936: 9}     # hp_output from the public system list
 STABLE_K = None        # K: --stable: the flow temperature may move at most this much over 5 minutes (None: no check)
 HEAT_CAP = 1.3         # with --stable: heat above HEAT_CAP × the rated size is a transient (defrost / hot-water recovery)
 MIN_AIR = None         # °C: --min-air: steady rows only at or above this weather-archive air temperature (None: all)

@@ -1,29 +1,24 @@
 {
-  "note": "Expansion to other Panasonic monoblocs: data probe of the MID units (L R290, T-CAP R32, M R290) and the R290 property fit (CoolProp; R32 fitted too as a check against the shipped fits).",
+  "note": "Defrost cost and backup heater per unit (model-free, 1-minute; heater = COP-1 step in electricity and heat), and the local level rule (series_live) walked forward over the public J units.",
   "series": "J",
   "rows": 600,
   "outer": 3,
   "jobs": [
     {
-      "units": "375,644,648,405,429,672,936,441,605,1461",
-      "interval": 300,
-      "python": "3.12",
-      "module": "probe",
-      "name": "P-L-M"
+      "units": "607,159,548,731",
+      "interval": 60,
+      "python": "pypy3.11",
+      "module": "defrostdiag",
+      "name": "DFR",
+      "flags": "--plan-from 2024-11-01 --plan-days 800"
     },
     {
-      "units": "354,241,440,622,229,682,407",
-      "interval": 300,
-      "python": "3.12",
-      "module": "probe",
-      "name": "P-TCAP"
-    },
-    {
-      "units": "375",
-      "interval": 300,
-      "python": "3.12",
-      "module": "props",
-      "name": "PROPS"
+      "units": "607,159,548,731",
+      "interval": 60,
+      "python": "pypy3.11",
+      "module": "levelconv",
+      "name": "LVL",
+      "flags": "--params tools/modelbuild/series_Y.json --loo 607:tools/modelbuild/series_no607.json --plan-from 2025-11-01 --plan-days 400"
     }
   ]
 }
