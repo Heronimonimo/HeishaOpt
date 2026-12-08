@@ -1,0 +1,124 @@
+"""Stage 2: refine the series model on public monitoring data with class-2 heat meters (heatpumpmonitor.org, CC BY 4.0).
+No compressor frequency in that data: per row it is inferred from the measured electricity with the current model, then
+the model is fitted on the heat at that frequency; the two alternate (outer iterations). Pooled over the series' units
+(the series model) and, with --per-unit, per unit (the unit-to-unit spread).
+
+    python -m tools.modelbuild.stage2 J --cache tools/modelbuild/cache [--per-unit] [--rows 400] [--outer 3]
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import os
+import statistics as S
+import time
+from concurrent.futures import ProcessPoolExecutor
+
+from . import core, oem
+from .series import SERIES
+
+FREE = {'eta': (0.6, 0.98), 'es': (0.0, 0.6), 'e1': (-0.3, 0.3), 'kl': (0.0, 0.5), 'uac': (0.3, 3.0), 'uaw': (2.0, 20.0),
+        'ksh': (0.0, 0.02), 'k4w': (0.0, 0.02)}
+
+
+def rows_for(RF, HY, p, raw, n, seed=3):
+    """Fit rows with the frequency inferred under p; a stratified sample of n (by outdoor temperature)."""
+    out = []
+    for r in raw:
+        hz = oem.infer_hz(RF, HY, p, r)
+        if hz is None:
+            continue
+        out.append({'ts': r['ts'], 'f': hz, 'pel': r['pel'], 'q': r['q'], 'flow': r['flowT'], 'inlet': r['retT'],
+                    'out': r['out'], 'rh': r['rh'], 'lpm': r['lpm'], 'run': r['run'],
+                    'qs_t': 0.05, 'qs_f': 0.01 * r['lpm']})       # class-2 meter: matched pair, ultrasonic flow
+    return out
+
+
+def fit_set(args):
+    """One fit (pooled or one unit): outer iterations of infer-Hz → fit."""
+    name, raws, start, n_rows, outer, iters = args
+    RF, FIT, HY, TAB = core.load()
+    RF.Q_SIGMA_MEAS = True
+    p = dict(start)
+    for k, v in RF.PARAMS.items():
+        if k not in FREE:
+            FIT.UNPIN[k] = (p.get(k, v[0]), p.get(k, v[0]))
+    FIT.UNPIN.update(FREE)
+    FIT.SPEC_BANDS_ON = False
+    per = max(50, n_rows // max(1, len(raws)))
+    cost = None
+    for o in range(outer):
+        rows = []
+        for raw in raws:
+            rr = rows_for(RF, HY, p, raw[::max(1, len(raw) // (3 * per))], per)
+            rows += FIT.sample_rows(rr, per) if len(rr) > per else rr
+        p, cost = FIT.fit(rows, p, iters=iters)
+    # validation on all rows (inferred Hz under the final p): heat error by inferred Hz and return temperature
+    stats = {}
+    for raw in raws:
+        e = []
+        for r in raw[::3]:
+            hz = oem.infer_hz(RF, HY, p, r)
+            if hz is None:
+                continue
+            q = RF.heating(p, hz, r['retT'], r['lpm'], r['out'], r['rh'], None).heat_kw
+            e.append((100 * (r['q'] - q) / r['q'], hz, r['retT']))
+        stats[len(stats)] = {'n': len(e), 'bias_pct': round(S.median(x[0] for x in e), 2) if e else None,
+                             'abs_pct': round(S.median(abs(x[0]) for x in e), 2) if e else None,
+                             'lt25Hz_pct': round(S.median([x[0] for x in e if x[1] < 25] or [math.nan]), 2),
+                             'ge35Hz_pct': round(S.median([x[0] for x in e if x[1] >= 35] or [math.nan]), 2)}
+    return name, {k: (round(v, 6) if isinstance(v, float) else v) for k, v in p.items() if not k.startswith('kf:')}, cost, stats
+
+
+def main(argv=None) -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument('series')
+    ap.add_argument('--cache', default=os.path.join(os.path.dirname(__file__), 'cache'))
+    ap.add_argument('--per-unit', action='store_true')
+    ap.add_argument('--rows', type=int, default=600)
+    ap.add_argument('--outer', type=int, default=3)
+    ap.add_argument('--iters', type=int, default=12)
+    ap.add_argument('--workers', type=int, default=os.cpu_count() or 2)
+    ap.add_argument('--units', default='')
+    ap.add_argument('--name', default='', help='output models/<name>.json (default <series>_stage2)')
+    a = ap.parse_args(argv)
+    RF, FIT, HY, TAB = core.load()
+    ser = SERIES[a.series]
+    st1 = core.load_model(f'{a.series}_stage1')
+    start = {**RF.defaults(), **st1['params']}
+    units = [int(u) for u in a.units.split(',')] if a.units else sorted(ser['oem'])
+    raws = {}
+    for sid in units:
+        path = oem.fetch(sid, a.cache)
+        raws[sid] = oem.steady_rows(path, RF.CW)
+        print(f'unit {sid} ({ser["oem"].get(sid)}): {len(raws[sid])} steady rows', flush=True)
+    jobs = [('pooled', [raws[s] for s in units], start, a.rows, a.outer, a.iters)]
+    if a.per_unit:
+        jobs += [(str(s), [raws[s]], start, max(200, a.rows // 2), a.outer, a.iters) for s in units]
+    t0 = time.time()
+    res = None
+    if a.workers > 1 and len(jobs) > 1:
+        try:
+            with ProcessPoolExecutor(max_workers=min(a.workers, len(jobs))) as ex:
+                res = list(ex.map(fit_set, jobs))
+        except (PermissionError, OSError) as e:              # e.g. a container without semaphores: run them one by one
+            print('parallel run not available here:', e, '- sequential', flush=True)
+    if res is None:
+        res = [fit_set(j) for j in jobs]
+    out = {name: {'params': p, 'cost': c, 'validation': st} for name, p, c, st in res}
+    doc = {'series': a.series, 'stage': 2, 'built': time.strftime('%Y-%m-%d %H:%M'), 'fit_seconds': round(time.time() - t0),
+           'params': out['pooled']['params'], 'free_in_stage': sorted(FREE), 'fan_rated': ser['fan_rated'],
+           'freq_steps': ser['freq_steps'], 'units': {str(s): ser['oem'].get(s) for s in units},
+           'validation_pooled': out['pooled']['validation'],
+           'per_unit': {k: v for k, v in out.items() if k != 'pooled'},
+           'sources': st1['sources'] + [f"{oem.ATTRIBUTION}; systems {', '.join(map(str, units))}; winters from Nov 2024; "
+                                        '5-minute averages, steady space-heating rows, compressor frequency inferred from the '
+                                        'electricity with the model']}
+    print('saved', core.save_model(a.name or f'{a.series}_stage2', doc))
+    for k, v in out.items():
+        print(k, {q: v['params'][q] for q in sorted(FREE)}, v['validation'])
+
+
+if __name__ == '__main__':
+    main()
