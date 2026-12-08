@@ -22,7 +22,7 @@ FREE = {'eta': (0.6, 0.98), 'es': (0.0, 0.6), 'e1': (-0.3, 0.3), 'kl': (0.0, 0.5
         'ksh': (0.0, 0.02), 'k4w': (0.0, 0.02)}
 
 
-OPTS = {'period_gain': False, 'no_flowcal': False}         # set by main before the fits (inherited by forked workers)
+OPTS = {'period_gain': False, 'no_flowcal': False, 'newton': False}         # set by main before the fits (inherited by forked workers)
 UNIT_OF: dict[float, str] = {}       # row ts (made unique per unit) → 'u<id>': the fit's per-period factor, keyed by unit
 
 
@@ -159,6 +159,7 @@ def fit_set(args):
     RF, FIT, HY, TAB = core.load()
     free = {**FREE, **extra}
     RF.Q_SIGMA_MEAS = True
+    RF.SOLVER_NEWTON = OPTS['newton']                        # converged cycle (the default: 10 relaxation steps)
     global _MODS
     _MODS = (RF, FIT, HY, TAB)
     if unit_gain:                                            # one heat gain per unit: installation / meter differences
@@ -236,6 +237,7 @@ def main(argv=None) -> None:
     ap.add_argument('--days', type=float, default=0, help='fit on this many consecutive heating days per unit '
                     '(placed by --seed); validation stays on all data: how much data a unit needs')
     ap.add_argument('--no-flowcal', action='store_true', help='no per-period flow calibration (the integration pins one per half-year)')
+    ap.add_argument('--newton', action='store_true', help='solve the cycle to convergence (Newton) instead of 10 relaxation steps')
     ap.add_argument('--period-gain', action='store_true', help='one heat gain per half-year (latest pinned): level drift over time')
     ap.add_argument('--par', type=int, default=1, help='split rows over N forked workers inside one fit (same result)')
     ap.add_argument('--profile', action='store_true', help='cProfile the fit; prints the top functions')
@@ -281,6 +283,7 @@ def main(argv=None) -> None:
     _PAR['n'] = max(1, a.par)
     OPTS['period_gain'] = a.period_gain
     OPTS['no_flowcal'] = a.no_flowcal
+    OPTS['newton'] = a.newton
     if a.par > 1 or a.profile:
         a.workers = 1                                        # in-job parallelism / profiling: the fits one by one
     prof = None
@@ -301,7 +304,7 @@ def main(argv=None) -> None:
         sio = io.StringIO(); pstats.Stats(prof, stream=sio).sort_stats('tottime').print_stats(25); print(sio.getvalue()[:6000])
     out = {name: {'params': p, 'cost': c, 'validation': st} for name, p, c, st in res}
     import platform
-    doc = {'par': a.par, 'iters': a.iters, 'outer': a.outer, 'seed': a.seed, 'days': a.days, 'rows': a.rows, 'unit_gain': bool(a.unit_gain), 'series': a.series, 'stage': 2, 'interval_s': a.interval, 'python': platform.python_implementation() + ' ' + platform.python_version(), 'built': time.strftime('%Y-%m-%d %H:%M'), 'fit_seconds': round(time.time() - t0),
+    doc = {'newton': a.newton, 'par': a.par, 'iters': a.iters, 'outer': a.outer, 'seed': a.seed, 'days': a.days, 'rows': a.rows, 'unit_gain': bool(a.unit_gain), 'series': a.series, 'stage': 2, 'interval_s': a.interval, 'python': platform.python_implementation() + ' ' + platform.python_version(), 'built': time.strftime('%Y-%m-%d %H:%M'), 'fit_seconds': round(time.time() - t0),
            'params': out['pooled']['params'], 'free_in_stage': sorted({**FREE, **extra}), 'fan_rated': ser['fan_rated'],
            'freq_steps': ser['freq_steps'], 'units': {str(s): ser['oem'].get(s) for s in units},
            'validation_pooled': out['pooled']['validation'],

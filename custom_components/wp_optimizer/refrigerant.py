@@ -343,6 +343,47 @@ def _coil_te(t_air: float, rh: float | None, qe: float, uae: float, flat: float,
     return dry + (flat * (1.0 - ice) - kfr * ice) * lat
 
 
+SOLVER_TOL = 0.0      # K: > 0 iterates heating() until tc and te move less than this (up to SOLVER_MAX); 0: the fixed `it` steps
+SOLVER_MAX = 80
+
+
+def _heat_eval(p, hz, t_ret, lpm, t_air, rh, fan, ice, mc, tc, te, m_prev):
+    """One evaluation of the heating cycle at (tc, te): the point, the condenser step (K, 0 at the solution), the coil's
+    evaporating temperature for this duty (= te at the solution) and the mass flow."""
+    tl = min(tc, t_ret + sub_at(p, hz) * (tc - t_ret))
+    dts = p.get("dps", 0.0) * (m_prev / 0.012) ** 2 if p.get("dps", 0.0) > 0 else 0.0   # suction line + 4-way valve
+    power, qe, qc, m, h2, pc, pe, p_inv, h2d = _compressor(p, max(1.0, hz + p.get("hzo", 0.0)), tc, te - dts, tl, fan, t_air)
+    q_sc = m * (h_l(tc) - h_l(tl))
+    q_cd = m * (h_v(tc) - h_l(tc))
+    q_ds = max(0.0, m * (h2 - h_v(tc)))
+    w1 = t_ret + q_sc / mc
+    w2 = w1 + q_cd / mc
+    w3 = w2 + q_ds / mc
+    tdis = t_ph(pc, h2)
+    s_sc = q_sc / (_lmtd(tc - w1, tl - t_ret) * _ua_water(p, lpm, m, p["fl"])) if q_sc > 1e-6 else 0.0
+    s_cd = q_cd / (_lmtd(tc - w2, tc - w1) * _ua_water(p, lpm, m))
+    s_ds = q_ds / (_lmtd(tdis - w3, tc - w2) * _ua_water(p, lpm, m, p["fg"])) if q_ds > 1e-6 else 0.0
+    need = s_sc + s_cd + s_ds                  # share of the plate area the three duties need: 1 at the solution
+    step = (need - 1.0) * max(0.3, tc - 0.5 * (w1 + w2)) / max(0.2, s_cd + s_ds)
+    q_w = max(0.0, qc - p.get("kwl", 0.0) * max(0.0, t_ret + 0.5 * qc / mc - t_air))   # less the water side's loss outdoors
+    out = Point(power, q_w, t_ret + q_w / mc, tc, te, tl, tdis if h2d == h2 else t_ph(pc, h2d), pc, pe, m, p_inv)
+    g = coil_g(p, fan, t_air) / (1.0 + p.get("kice", 0.0) * max(0.0, min(3.0, ice)))   # ice on the coil (0..1; the coil-ice research form up to 3)
+    t_in = t_air
+    if p.get("rc", 0.0) > 0:                   # a share of the cold exhaust air drawn back in (placement)
+        x = max(0.2, fan / 520.0)
+        t_in = t_air - p["rc"] * qe / (AIR_520 * x * 1.2754 * 273.15 / (t_air + 273.15) * 1.006)
+    te_coil = _coil_te(t_in, rh, qe, g, p["flat"], p.get("kfr", 0.0))
+    if _NEED:
+        return out, need - 1.0, te_coil, m
+    return out, step, te_coil, m
+
+
+_NEED = False          # internal: _heat_eval returns the plate-area balance (need − 1) instead of the relaxation step
+SOLVER_NEWTON = False  # True: solve (tc, te) with damped Newton after a few relaxation steps (converged; research/model build)
+SOLVER_TOL = 1e-3      # K, the Newton solver's tolerance on tc and te
+SOLVER_MAX = 30
+
+
 def heating(p: dict, hz: float, t_ret: float, lpm: float, t_air: float, rh: float | None = None,
             fan: float | None = None, it: int = 10, ice: float = 0.0) -> Point:
     """The cycle at a frequency, a return temperature, a pump flow (l/min) and the air at the unit."""
@@ -351,34 +392,51 @@ def heating(p: dict, hz: float, t_ret: float, lpm: float, t_air: float, rh: floa
     tc, te = t_ret + 5.0, t_air - 5.0
     out = None
     m_prev = 0.010
-    for _ in range(it):
-        tc = min(70.0, max(t_ret + 0.3, tc))
-        te = max(-45.0, min(t_air - 0.1, te))
-        tl = min(tc, t_ret + sub_at(p, hz) * (tc - t_ret))
-        dts = p.get("dps", 0.0) * (m_prev / 0.012) ** 2 if p.get("dps", 0.0) > 0 else 0.0   # suction line + 4-way valve
-        power, qe, qc, m, h2, pc, pe, p_inv, h2d = _compressor(p, max(1.0, hz + p.get("hzo", 0.0)), tc, te - dts, tl, fan, t_air)
-        m_prev = m
-        q_sc = m * (h_l(tc) - h_l(tl))
-        q_cd = m * (h_v(tc) - h_l(tc))
-        q_ds = max(0.0, m * (h2 - h_v(tc)))
-        w1 = t_ret + q_sc / mc
-        w2 = w1 + q_cd / mc
-        w3 = w2 + q_ds / mc
-        tdis = t_ph(pc, h2)
-        s_sc = q_sc / (_lmtd(tc - w1, tl - t_ret) * _ua_water(p, lpm, m, p["fl"])) if q_sc > 1e-6 else 0.0
-        s_cd = q_cd / (_lmtd(tc - w2, tc - w1) * _ua_water(p, lpm, m))
-        s_ds = q_ds / (_lmtd(tdis - w3, tc - w2) * _ua_water(p, lpm, m, p["fg"])) if q_ds > 1e-6 else 0.0
-        need = s_sc + s_cd + s_ds                  # share of the plate area the three duties need: 1 at the solution
-        step = (need - 1.0) * max(0.3, tc - 0.5 * (w1 + w2)) / max(0.2, s_cd + s_ds)
-        q_w = max(0.0, qc - p.get("kwl", 0.0) * max(0.0, t_ret + 0.5 * qc / mc - t_air))   # less the water side's loss outdoors
-        out = Point(power, q_w, t_ret + q_w / mc, tc, te, tl, tdis if h2d == h2 else t_ph(pc, h2d), pc, pe, m, p_inv)
+    lo_tc, hi_tc, lo_te, hi_te = t_ret + 0.3, 70.0, -45.0, t_air - 0.1
+    for _ in range(min(it, 6) if SOLVER_NEWTON else it):
+        tc = min(hi_tc, max(lo_tc, tc))
+        te = max(lo_te, min(hi_te, te))
+        out, step, te_coil, m_prev = _heat_eval(p, hz, t_ret, lpm, t_air, rh, fan, ice, mc, tc, te, m_prev)
         tc = tc + max(-3.0, min(3.0, 0.7 * step))
-        g = coil_g(p, fan, t_air) / (1.0 + p.get("kice", 0.0) * max(0.0, min(3.0, ice)))   # ice on the coil (0..1; the coil-ice research form up to 3)
-        t_in = t_air
-        if p.get("rc", 0.0) > 0:                   # a share of the cold exhaust air drawn back in (placement)
-            x = max(0.2, fan / 520.0)
-            t_in = t_air - p["rc"] * qe / (AIR_520 * x * 1.2754 * 273.15 / (t_air + 273.15) * 1.006)
-        te = 0.5 * te + 0.5 * _coil_te(t_in, rh, qe, g, p["flat"], p.get("kfr", 0.0))
+        te = 0.5 * te + 0.5 * te_coil
+    if not SOLVER_NEWTON:
+        return out
+    # damped Newton on F(tc, te) = (need − 1, te_coil − te): the plate area the duties need, the coil's balance
+    global _NEED
+    def F(a, b):
+        o, st, tco, mm = _heat_eval(p, hz, t_ret, lpm, t_air, rh, fan, ice, mc, a, b, m_prev)
+        return o, st, tco - b, mm
+    tc = min(hi_tc, max(lo_tc, tc)); te = max(lo_te, min(hi_te, te))
+    _NEED = True
+    try:
+        return _newton(F, tc, te, lo_tc, hi_tc, lo_te, hi_te)
+    finally:
+        _NEED = False
+
+
+def _newton(F, tc, te, lo_tc, hi_tc, lo_te, hi_te):
+    out, f1, f2, m_prev = F(tc, te)
+    for _ in range(SOLVER_MAX):
+        h = 0.01
+        _, a1, a2, _ = F(tc + h, te)
+        _, b1, b2, _ = F(tc, te + h)
+        j11, j21, j12, j22 = (a1 - f1) / h, (a2 - f2) / h, (b1 - f1) / h, (b2 - f2) / h
+        det = j11 * j22 - j12 * j21
+        if abs(det) < 1e-12:
+            break
+        dtc = -(f1 * j22 - f2 * j12) / det
+        dte = -(j11 * f2 - j21 * f1) / det
+        lam, n0 = 1.0, f1 * f1 + f2 * f2
+        while True:                            # backtracking: accept a step that lowers |F|
+            ntc = min(hi_tc, max(lo_tc, tc + lam * dtc)); nte = max(lo_te, min(hi_te, te + lam * dte))
+            o, g1, g2, mm = F(ntc, nte)
+            if g1 * g1 + g2 * g2 < n0 or lam < 0.05:
+                break
+            lam *= 0.5
+        moved = max(abs(ntc - tc), abs(nte - te))
+        tc, te, out, f1, f2, m_prev = ntc, nte, o, g1, g2, mm
+        if moved < SOLVER_TOL and abs(f1) < 1e-4 and abs(f2) < SOLVER_TOL:
+            break
     return out
 
 
