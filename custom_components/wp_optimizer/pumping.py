@@ -31,7 +31,7 @@ from .const import (SRC_HEX_OUT, SRC_OUTDOOR, SRC_DHW_INSTALLED, SRC_ELEC, SRC_H
 from .hydraulics import CIRCUIT_SHIFT
 from .hp_tables_data import TABLES
 from .model import table_cop
-from .pumpctl import CAL_GAP_S, CAL_MARGIN_S, DUTY_BAND, Calibration, PumpCurve, best_duty, delta_t
+from .pumpctl import CAL_GAP_S, CAL_MARGIN_S, DUTY_BAND, Calibration, LiveTrim, PumpCurve, best_duty, delta_t
 from .util import _float
 
 _LOGGER = logging.getLogger(__name__.rpartition(".")[0] + ".coordinator")
@@ -78,6 +78,7 @@ def cal_drop(ct: dict | None) -> dict | None:
 class PumpMixin:
     def _pump_init(self) -> None:
         self.pump_curve: PumpCurve | None = None
+        self.pump_live = LiveTrim()                    # the curve corrected while running (pumpctl.LiveTrim)
         self.pump_cal: Calibration | None = None
         self.pump_cal_asked = False
         self.pump_cal_msg: str | None = None
@@ -97,12 +98,13 @@ class PumpMixin:
         return {"curve": self.pump_curve.to_dict() if self.pump_curve else None, "base": self.pump_base,
                 "state": self._pump_state, "hp_off_by_us": self.hp_off_by_us,
                 "restore": self.pump_cal.base if self.pump_cal is not None and not self.pump_cal.done else None,
-                "cal_temps": getattr(self, "pump_cal_temps", None)}
+                "cal_temps": getattr(self, "pump_cal_temps", None), "live": self.pump_live.to_dict()}
 
     def _pump_load(self, d: dict | None) -> None:
         d = d or {}
         self.pump_cal_temps = d.get("cal_temps")
         self.pump_curve = PumpCurve.from_dict(d.get("curve"))
+        self.pump_live = LiveTrim.from_dict(d.get("live"))
         self.pump_base = d.get("base")
         self._pump_restore = d.get("restore")
         self._pump_state = d.get("state") if d.get("state") in ("base", "off", "run") else "base"
@@ -121,6 +123,7 @@ class PumpMixin:
         if curve is None:
             return "the points show no pump curve (need 4 or more, 3 above the floor speed): unchanged"
         self.pump_curve = curve
+        self.pump_live.flow_k = 1.0                    # a new calibration measured the flow per speed
         self.pump_cal_msg = f"{dt_util.now().strftime('%d-%m %H:%M')}: set from {len(pts)} measured points"
         self._store.async_delay_save(self._stored, 1.0)
         self._notify()
@@ -264,6 +267,13 @@ class PumpMixin:
         else:
             self.hp_reason = f"not switched off yet: {busy}"
 
+    def pump_curve_now(self, now: float | None = None) -> PumpCurve | None:
+        """The calibrated curve as the pump runs now: corrected by its speed per duty and flow per speed measured
+        while the compressor runs (pumpctl.LiveTrim); None without a calibration."""
+        if self.pump_curve is None:
+            return None
+        return self.pump_live.apply(self.pump_curve, _time.time() if now is None else now)
+
     def _send_duty(self, value: int, why: str) -> None:
         eid = self.sources.get(SRC_PUMP_DUTY)
         if not eid:
@@ -285,12 +295,15 @@ class PumpMixin:
         self.pump_want = None
         if self.pump_cal is not None or cur is None:
             return
+        if self.pump_curve is not None:                 # learn the curve as it runs (steady, compressor on)
+            self.pump_live.update(now, self.pump_curve, cur, _float(self.hass, self.sources.get(SRC_PUMP_SPEED)),
+                                  self.flow_lpm(now), running and not unsafe and not self.dhw_now)
         if self.pump_base is None:
             self.pump_base = int(round(cur))
         if self.controller.is_paused(now, "pump") and round(cur) != self.pump_base:
             self.pump_base = int(round(cur))          # changed by hand: that is the user's duty now
         base = int(self.pump_base)
-        c = self.pump_curve
+        c = self.pump_curve_now(now)
         if not self.settings.get("control_pump") or c is None:
             if round(cur) != base and self._pump_state != "base":
                 self.pump_want = (base, True, "steering off: back to the user's duty")
@@ -324,7 +337,7 @@ class PumpMixin:
         that flow. Off: 0 when the heat pump is stopped in off steps (mode on), else the lowest duty the steering
         sets (not below the minimum flow), else the user's duty; no return. None where there is nothing to go by."""
         q, flow = step.get("q") or 0.0, step.get("flow")
-        c = self.pump_curve
+        c = self.pump_curve_now()
         steer = c is not None and bool(self.settings.get("control_pump"))
         if q <= 0 or flow is None:
             if self.settings.get("mode") == "on" and self.hp_stop_active():
@@ -360,7 +373,7 @@ class PumpMixin:
         water's mean is then unknown and the outlet stays the water node."""
         if not self.sources.get(SRC_INLET):
             return None
-        c = self.pump_curve
+        c = self.pump_curve_now()
         steer = c is not None and bool(self.settings.get("control_pump"))
         st0 = next((st for st in (self.plan.steps if getattr(self, "plan", None) else [])
                     if (st.get("q_set") or 0) > 0 and st.get("flow") is not None), None)
@@ -441,6 +454,7 @@ class PumpMixin:
                     self.pump_cal_msg = f"{stamp}: done, but the readings show no pump curve (unchanged)"
                 else:
                     self.pump_curve = curve
+                    self.pump_live.flow_k = 1.0                    # a new calibration measured the flow per speed
                     self.pump_cal_msg = (f"{stamp}: done, {len(cal.points)} points"
                                          + ("" if curve.p0 is not None else
                                             "; no usable power curve (electricity meter too coarse?): a fixed ΔT is used"))
@@ -456,6 +470,7 @@ class PumpMixin:
     def pump_attrs(self) -> dict:
         now = dt_util.utcnow().timestamp()
         c = self.pump_curve
+        cl = self.pump_curve_now(now)
         cur = self._duty_now()
         out = {"steering": bool(self.settings.get("control_pump")), "state": self._pump_state,
                "wanted": None if self.pump_want is None else self.pump_want[0],
@@ -471,6 +486,7 @@ class PumpMixin:
                "curve": c.summary() if c else None,
                "calibrated": dt_util.as_local(dt_util.utc_from_timestamp(c.ts)).isoformat() if c and c.ts else None,
                "points": [[p[0], round(p[1]), round(p[2], 2), None if p[3] is None else round(p[3], 1)] for p in c.points] if c else None}
-        if c is not None and cur is not None:
-            out["flow_at_duty_now"] = round(c.flow(cur), 1)
+        if cl is not None and cur is not None:
+            out["flow_at_duty_now"] = round(cl.flow(cur), 1)
+        out["live_correction"] = self.pump_live.info(c, now)
         return out

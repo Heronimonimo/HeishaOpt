@@ -321,6 +321,13 @@ pump:
   power_max_rms_w: 2.5           # W: ... and the cubic fits within this (a meter in 200 W steps fails: a fixed ΔT then)
   duty_band: 2                   # a running duty is changed only when the best one is this far off ...
   min_change_s: 300              # s: ... and at most this often (off ↔ running at once)
+  live_tau_s: 600                # s: live correction of the curve (steady running): the speed per duty and the flow per
+                                 # speed follow the readings with this time constant (8 Dec, compressor running: duty 94
+                                 # gave 1888 rpm, the calibration 1955; duty 130 stopped at 3100 rpm, the line said 3276)
+  live_steady_s: 180             # s: a duty must stand this long before its speed counts
+  live_max_age_d: 14             # days: a duty's measured speed is used this long
+  live_cap_rpm: 80               # rpm: a duty this far below the others' offset marks a ceiling (8 Dec: 130 was 107 below)
+  live_flow_range: [0.8, 1.25]   # the flow per speed (measured ÷ calibrated) learned within this range
 
 # ---------------------------------------------------------------- hybrid: a gas boiler as a second heat source (optimizer.py)
 hybrid:

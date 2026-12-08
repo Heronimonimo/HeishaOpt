@@ -200,3 +200,35 @@ async def main():
 
 
 asyncio.run(main())
+
+# ---- live correction while running (8 Dec flow steps, compressor on): duty 94 1888 rpm, 112 2546, 130 3100 (a ceiling)
+L = P.LiveTrim()
+t = 0.0
+def hold(duty, rpm, flow, mins=10):
+    global t
+    for _ in range(int(mins * 6)):
+        L.update(t, c, duty, rpm, flow, True); t += 10.0
+for d, r in ((94, 1888), (112, 2546), (130, 3100)):
+    hold(d, r, c.flow_c * r + c.flow_f0)
+off, cap = L.offset_cap(c, t)
+line = lambda d: c.rpm_a + c.rpm_b * d
+assert abs(off - ((1888 - line(94)) + (2546 - line(112))) / 2) < 60 and cap is not None and abs(cap - 3100) < 5, (off, cap)
+cl = L.apply(c, t)
+assert abs(cl.rpm(94) - 1888) < 2 and abs(cl.rpm(130) - 3100) < 2 and cl.rpm(150) <= 3100.5    # no more speed above the ceiling
+assert abs(cl.rpm(100) - (line(100) + off)) < 1                                          # an unmeasured duty: line + offset
+assert abs(L.flow_k - 1.0) < 0.01
+# the steering then asks a higher duty for the same flow when the pump runs slower than calibrated
+want = 18.0
+d_cal = next(d for d in c.duties() if c.flow(d) >= want); d_live = next(d for d in cl.duties() if cl.flow(d) >= want)
+assert d_live >= d_cal, (d_cal, d_live)
+# the circuit: 10 % less flow per speed (a valve closed) is followed, within the range
+L2 = P.LiveTrim(); t = 0.0
+for _ in range(600):
+    L2.update(t, c, 96, 2049, 0.9 * (c.flow_c * 2049 + c.flow_f0), True); t += 10.0
+assert abs(L2.flow_k - 0.9) < 0.02 and abs(L2.apply(c, t).flow(96) - 0.9 * c.flow(96)) < 0.3
+# not learned while off, a duty just changed, or a stale reading; stored and restored
+L3 = P.LiveTrim(); L3.update(0, c, 96, 2049, 18.0, False); L3.update(10, c, 96, 2049, 18.0, True); L3.update(100, c, 96, 2049, 18.0, True)
+assert not L3.seen
+assert P.LiveTrim.from_dict(L.to_dict()).to_dict() == L.to_dict() and P.LiveTrim.from_dict({"seen": {"x": 1}}).seen == {}
+assert L.apply(c, t + 15 * 86400).rpm_seen == {}                                          # forgotten after 14 days
+print("live pump correction ok")
