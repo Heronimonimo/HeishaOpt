@@ -310,6 +310,8 @@ def main(argv=None) -> None:
     ap.add_argument('--huber', type=float, default=0.0, help='--direct: robust loss, linear beyond k sigma (e.g. 2)')
     ap.add_argument('--newton', action='store_true', help='solve the cycle to convergence (Newton) instead of 10 relaxation steps')
     ap.add_argument('--period-gain', action='store_true', help='one heat gain per half-year (latest pinned): level drift over time')
+    ap.add_argument('--start', default='stage1',
+                    help="start from stage 1, or from the integration's own defaults (the live model; with --outer 0: no fit)")
     ap.add_argument('--air', default='sensor', choices=('sensor', 'weather'), help="the air temperature: the unit's sensor or the weather archive")
     ap.add_argument('--test-from', default='', help='YYYY-MM-DD: fit on the rows before, validate on the rows from it')
     ap.add_argument('--par', type=int, default=1, help='split rows over N forked workers inside one fit (same result)')
@@ -319,7 +321,13 @@ def main(argv=None) -> None:
     RF, FIT, HY, TAB = core.load()
     ser = SERIES[a.series]
     st1 = core.load_model(f'{a.series}_stage1')
-    start = {**RF.defaults(), **st1['params']}
+    if a.start == 'stage1':
+        start = {**RF.defaults(), **st1['params']}
+    elif a.start == 'defaults':
+        start = RF.defaults()
+    else:                                                    # a parameter file (e.g. the live model's parameters)
+        with open(a.start) as f:
+            start = {**RF.defaults(), **json.load(f)['params']}
     units = [int(u) for u in a.units.split(',')] if a.units else sorted(ser['oem'])
     raws = {}
     for sid in units:
@@ -388,7 +396,7 @@ def main(argv=None) -> None:
         sio = io.StringIO(); pstats.Stats(prof, stream=sio).sort_stats('tottime').print_stats(25); print(sio.getvalue()[:6000])
     out = {name: {'params': p, 'cost': c, 'validation': st} for name, p, c, st in res}
     import platform
-    doc = {'air': a.air, 'huber': a.huber, 'direct': a.direct, 'newton': a.newton, 'par': a.par, 'iters': a.iters, 'outer': a.outer, 'seed': a.seed, 'days': a.days, 'rows': a.rows, 'unit_gain': bool(a.unit_gain), 'series': a.series, 'stage': 2, 'interval_s': a.interval, 'python': platform.python_implementation() + ' ' + platform.python_version(), 'built': time.strftime('%Y-%m-%d %H:%M'), 'fit_seconds': round(time.time() - t0),
+    doc = {'start': a.start, 'air': a.air, 'huber': a.huber, 'direct': a.direct, 'newton': a.newton, 'par': a.par, 'iters': a.iters, 'outer': a.outer, 'seed': a.seed, 'days': a.days, 'rows': a.rows, 'unit_gain': bool(a.unit_gain), 'series': a.series, 'stage': 2, 'interval_s': a.interval, 'python': platform.python_implementation() + ' ' + platform.python_version(), 'built': time.strftime('%Y-%m-%d %H:%M'), 'fit_seconds': round(time.time() - t0),
            'params': out['pooled']['params'], 'free_in_stage': sorted({**FREE, **extra}), 'fan_rated': ser['fan_rated'],
            'freq_steps': ser['freq_steps'], 'units': {str(s): ser['oem'].get(s) for s in units},
            'validation_pooled': out['pooled']['validation'],

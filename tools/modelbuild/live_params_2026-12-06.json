@@ -1,0 +1,7 @@
+{
+ "note": "The refrigerant parameters of the integration's live (shadow) model as fitted by HeishaOpt on the developer's own unit (WH-MDC05J3E5) on 2026-12-06; parameter values only, published with the owner's consent, for comparison on public data. Unlisted parameters: the integration's defaults.",
+ "newton": false,
+ "params": {"kv": 0.0021, "eta": 0.93199, "e2": 0.59827, "es": 0.0, "kinv": 0.15, "ksh": 0.00247, "dpd": 115.63863,
+            "uaw": 9.33143, "fg": 0.36667, "fl": 1.0, "uae": 0.52379, "flat": 0.00202, "sub": 0.31249, "sh": 1.26619,
+            "offe": 1.18968, "offh": -1.85188, "offl": -2.44073, "offd": 0.0, "ipa": 10.14524, "ipr": 0.04743, "kwl": 0.01907}
+}
