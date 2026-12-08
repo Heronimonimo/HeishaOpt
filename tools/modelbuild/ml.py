@@ -57,9 +57,11 @@ def main(argv=None) -> None:
     ap.add_argument('--test-from', default='2025-07-01')
     ap.add_argument('--seed', type=int, default=0)
     ap.add_argument('--name', required=True)
+    ap.add_argument('--physics', default='', help='models/<file>.json (a stage 2 result): also a hybrid, LightGBM on the '
+                    'physics residual, and the physics alone on the same test rows')
     a, _ = ap.parse_known_args(argv)                         # the workflow passes stage2's options too
     import numpy as np
-    RF, *_ = core.load()
+    RF, _FIT, HY, _TAB = core.load()
     cut = D.datetime.fromisoformat(a.test_from).replace(tzinfo=D.timezone.utc).timestamp()
     out = {'series': a.series, 'kind': 'lightgbm', 'features': FEATS, 'test_from': a.test_from, 'units': {}}
     for sid in (int(u) for u in a.units.split(',')):
@@ -69,12 +71,36 @@ def main(argv=None) -> None:
         print(f'unit {sid}: train {len(tr)} rows ({len(days)} heating days), test {len(te)} rows', flush=True)
         res = {}
         Xte = np.array([[r[f] for f in FEATS] for r in te])
+        if a.physics:                                        # the physics prediction at the measured electricity
+            with open(a.physics) as f:
+                doc = json.load(f)
+            pp = {**RF.defaults(), **doc['params']}
+            RF.SOLVER_NEWTON = bool(doc.get('newton'))           # the same cycle solver as the physics fit
+            def phys(rr):
+                out, hint = [], None
+                for r in rr:
+                    hz = oem.infer_hz(RF, HY, pp, r, hint=hint); hint = hz if hz is not None else hint
+                    out.append(None if hz is None else RF.heating(pp, hz, r['retT'], r['lpm'], r['out'], r['rh'], None).heat_kw
+                               + pp.get('dto', 0.0) * r['lpm'] * RF.CW)
+                return out
+            t0 = time.time()
+            ptr, pte = phys(tr), phys(te)
+            for r, v in zip(tr, ptr): r['phys'] = v
+            for r, v in zip(te, pte): r['phys'] = v
+            tr = [r for r in tr if r['phys'] is not None]; te = [r for r in te if r['phys'] is not None]
+            Xte = np.array([[r[f] for f in FEATS] for r in te])
+            res['physics'] = {**metrics(te, [r['phys'] for r in te]), 'seconds': round(time.time() - t0, 1)}
+            print('physics', json.dumps(res['physics']), flush=True)
+            days = sorted({int(r['ts'] // 86400) for r in tr})
         for nd in (7, 14, 30, None):                         # learning curve: the first N heating days of the training period
             sub = tr if nd is None else [r for r in tr if int(r['ts'] // 86400) in set(days[:nd])]
             if len(sub) < 200:
                 continue
-            for tname, tgt, back in (('heat', lambda r: r['q'], lambda r, y: y),
-                                     ('cop', lambda r: r['q'] / r['pel'], lambda r, y: y * r['pel'])):
+            kinds = [('heat', lambda r: r['q'], lambda r, y: y),
+                     ('cop', lambda r: r['q'] / r['pel'], lambda r, y: y * r['pel'])]
+            if a.physics:                                    # hybrid: the physics + a learnt correction of its residual
+                kinds.append(('hybrid', lambda r: r['q'] - r['phys'], lambda r, y: r['phys'] + y))
+            for tname, tgt, back in kinds:
                 t0 = time.time()
                 m = train(sub, tgt, a.seed)
                 pred = [back(r, y) for r, y in zip(te, m.predict(Xte))]
