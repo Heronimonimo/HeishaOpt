@@ -13,6 +13,14 @@ correction. Pure Python ≥ 3.10, no Home Assistant; run from the repository roo
 - **GitHub Actions** — *Model build* (manual trigger): stage 1, then stage 2 pooled and per unit in parallel jobs;
   results as artifacts to review.
 
+## Data cache
+
+`python -m tools.modelbuild.oem --cache tools/modelbuild/cache --units 607,159 --interval 60` fetches what is missing:
+one gzip file per system, resolution and month (`oem_<id>_<interval>_<YYYY-MM>.json.gz`). A month that ended more than
+two days ago is complete and never fetched again; the current month is refreshed. In CI a single `data` job restores the
+previous cache, fetches the missing days and saves it once; the fit jobs only restore it (`stage2 --offline`). The
+system list is refreshed monthly.
+
 ## Data and attribution
 
 Monitoring data: **HeatpumpMonitor.org / OpenEnergyMonitor community, CC BY 4.0**

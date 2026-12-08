@@ -5,6 +5,7 @@ system has no outdoor sensor). Raw data is cached locally and NOT committed (it 
 from __future__ import annotations
 
 import datetime as D
+import gzip
 import json
 import os
 import time
@@ -25,7 +26,7 @@ def _get(url: str):
 
 def system_list(cache_dir: str) -> list[dict]:
     path = os.path.join(cache_dir, 'systems.json')
-    if not os.path.exists(path):
+    if not os.path.exists(path) or time.time() - os.path.getmtime(path) > 30 * 86400:   # refreshed monthly: new systems
         os.makedirs(cache_dir, exist_ok=True)
         with open(path, 'w') as f:                       # closed before reading (PyPy does not close on refcount)
             json.dump(_get(API + '/system/list/public.json'), f)
@@ -43,21 +44,37 @@ def winter_months(first_year: int = 2024) -> list[tuple[int, int]]:
     return sorted(set(out))
 
 
-def fetch(sid: int, cache_dir: str, months=None, pace_s: float = 0.5, interval: int = 300) -> str:
-    """Download (or reuse) system sid at `interval` seconds (averages): {ts: {feed: value, wx_T, wx_rh, wx_wind}} in
-    cache_dir/oem_<sid>[_<interval>].json. Below 5 minutes the months are requested a week at a time."""
-    path = os.path.join(cache_dir, f'oem_{sid}.json' if interval == 300 else f'oem_{sid}_{interval}.json')
-    if os.path.exists(path):
-        return path
+def _month_bounds(y: int, m: int) -> tuple[float, float]:
+    s = D.datetime(y, m, 1, tzinfo=D.timezone.utc).timestamp()
+    e = D.datetime(y + (m == 12), m % 12 + 1, 1, tzinfo=D.timezone.utc).timestamp()
+    return s, e
+
+
+def month_path(cache_dir: str, sid: int, interval: int, y: int, m: int) -> str:
+    return os.path.join(cache_dir, f'oem_{sid}_{interval}_{y:04d}-{m:02d}.json.gz')
+
+
+def fetch(sid: int, cache_dir: str, months=None, pace_s: float = 0.5, interval: int = 300, offline: bool = False) -> list[str]:
+    """Download what is missing of system sid at `interval` seconds (averages) into one gzip file per month:
+    {ts: {feed: value, wx_T, wx_rh, wx_wind}}. A month that ended more than 2 days ago is complete and never fetched
+    again; the current month (and the one just ended) is refreshed. Below 5 minutes a month is requested a week at a
+    time. Weather from the Open-Meteo archive only when the system has no outdoor sensor. Returns the month files."""
+    os.makedirs(cache_dir, exist_ok=True)
+    if offline:                                              # only what is cached (CI fit jobs: the data job fetched it)
+        return [p for y, m in (months or winter_months()) for p in [month_path(cache_dir, sid, interval, y, m)] if os.path.exists(p)]
     systems = {s['id']: s for s in system_list(cache_dir)}
     lat, lon = (round(float(systems[sid][k]), 1) if systems.get(sid, {}).get(k) else None for k in ('latitude', 'longitude'))
-    data: dict[int, dict] = {}
-    now = time.time()
+    now, paths = time.time(), []
     for y, m in months or winter_months():
-        s = D.datetime(y, m, 1, tzinfo=D.timezone.utc).timestamp()
-        e = min(now, D.datetime(y + (m == 12), m % 12 + 1, 1, tzinfo=D.timezone.utc).timestamp())
+        s, e = _month_bounds(y, m)
         if s >= now:
             continue
+        path = month_path(cache_dir, sid, interval, y, m)
+        if os.path.exists(path) and e < now - 2 * 86400:
+            paths.append(path)                               # complete and cached
+            continue
+        e = min(now, e)
+        data: dict[int, dict] = {}
         step = 7 * 86400 if interval < 300 else int(e - s)
         for cs in range(int(s), int(e), step):
             ce = min(int(e), cs + step)
@@ -75,32 +92,43 @@ def fetch(sid: int, cache_dir: str, months=None, pace_s: float = 0.5, interval: 
                         if x is not None:
                             data.setdefault(t0 + interval * i, {})[f] = x
                 time.sleep(pace_s)
-    if data and lat is not None and not any('heatpump_outsideT' in r for r in data.values()):
-        a = D.datetime.fromtimestamp(min(data), D.timezone.utc).date()
-        b = min(D.datetime.fromtimestamp(max(data), D.timezone.utc).date(), D.date.today() - D.timedelta(days=2))
-        q = urllib.parse.urlencode(dict(latitude=lat, longitude=lon, start_date=a, end_date=b,
-                                        hourly='temperature_2m,relative_humidity_2m,wind_speed_10m', timezone='UTC'))
-        try:
-            w = _get('https://archive-api.open-meteo.com/v1/archive?' + q)['hourly']
-            W = {int(D.datetime.fromisoformat(t).replace(tzinfo=D.timezone.utc).timestamp()): (T, H, V)
-                 for t, T, H, V in zip(w['time'], w['temperature_2m'], w['relative_humidity_2m'], w['wind_speed_10m'])}
-            for t, r in data.items():
-                x = W.get(t - t % 3600)
-                if x and x[0] is not None:
-                    r['wx_T'], r['wx_rh'], r['wx_wind'] = x
-        except Exception:
-            pass
-    os.makedirs(cache_dir, exist_ok=True)
-    with open(path, 'w') as f:
-        json.dump(data, f)
-    return path
+        if data and lat is not None and not any('heatpump_outsideT' in r for r in data.values()):
+            a = D.datetime.fromtimestamp(min(data), D.timezone.utc).date()
+            b = min(D.datetime.fromtimestamp(max(data), D.timezone.utc).date(), D.date.today() - D.timedelta(days=2))
+            if a <= b:
+                q = urllib.parse.urlencode(dict(latitude=lat, longitude=lon, start_date=a, end_date=b,
+                                                hourly='temperature_2m,relative_humidity_2m,wind_speed_10m', timezone='UTC'))
+                try:
+                    w = _get('https://archive-api.open-meteo.com/v1/archive?' + q)['hourly']
+                    W = {int(D.datetime.fromisoformat(t).replace(tzinfo=D.timezone.utc).timestamp()): (T, H, V)
+                         for t, T, H, V in zip(w['time'], w['temperature_2m'], w['relative_humidity_2m'], w['wind_speed_10m'])}
+                    for t, r in data.items():
+                        x = W.get(t - t % 3600)
+                        if x and x[0] is not None:
+                            r['wx_T'], r['wx_rh'], r['wx_wind'] = x
+                except Exception:
+                    pass
+        if data:
+            with gzip.open(path, 'wt') as f:
+                json.dump(data, f)
+            paths.append(path)
+    return paths
 
 
-def steady_rows(path: str, cw: float, min_run_min: int = 30, interval: int = 300) -> list[dict]:
+def load(paths) -> dict[int, dict]:
+    """The month files (or one legacy .json file) merged: {ts: row}."""
+    out: dict[int, dict] = {}
+    for path in ([paths] if isinstance(paths, str) else paths):
+        opener = gzip.open if path.endswith('.gz') else open
+        with opener(path, 'rt') as f:
+            out.update({int(k): v for k, v in json.load(f).items()})
+    return out
+
+
+def steady_rows(paths, cw: float, min_run_min: int = 30, interval: int = 300) -> list[dict]:
     """Steady space-heating rows: running ≥ min_run_min, > 250 W, heat > 300 W, ΔT > 0.5 K, no hot water / cooling, not
     within 15 min before or 10 after a defrost (negative heat). Water temperatures from the heat meter's sensor pair."""
-    with open(path) as f:
-        D_ = {int(k): v for k, v in json.load(f).items()}
+    D_ = load(paths)
     out, run, last = [], 0, None
     for t in sorted(D_):
         r = D_[t]
@@ -155,3 +183,22 @@ def infer_hz(RF, HY, p: dict, row: dict, lo: float = 14.0, hi: float = 100.0, hi
         else:
             hi = mid
     return 0.5 * (lo + hi)
+
+
+def main(argv=None) -> None:
+    """python -m tools.modelbuild.oem --cache DIR --units 607,159 --interval 60: fetch what is missing (one process,
+    polite pacing), e.g. once per CI run before the fit jobs."""
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--cache', required=True)
+    ap.add_argument('--units', required=True)
+    ap.add_argument('--interval', type=int, default=300)
+    a = ap.parse_args(argv)
+    for sid in (int(u) for u in a.units.split(',') if u):
+        t = time.time()
+        paths = fetch(sid, a.cache, interval=a.interval)
+        print(f'system {sid} @ {a.interval} s: {len(paths)} month files ready ({time.time() - t:.0f} s)', flush=True)
+
+
+if __name__ == '__main__':
+    main()

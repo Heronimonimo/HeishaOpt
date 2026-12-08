@@ -84,6 +84,7 @@ def main(argv=None) -> None:
     ap.add_argument('--workers', type=int, default=os.cpu_count() or 2)
     ap.add_argument('--units', default='')
     ap.add_argument('--interval', type=int, default=300, help='data resolution in seconds (300 or 60)')
+    ap.add_argument('--offline', action='store_true', help='use only cached data (no downloads)')
     ap.add_argument('--name', default='', help='output models/<name>.json (default <series>_stage2)')
     a = ap.parse_args(argv)
     RF, FIT, HY, TAB = core.load()
@@ -94,8 +95,10 @@ def main(argv=None) -> None:
     raws = {}
     for sid in units:
         t_dl = time.time()
-        path = oem.fetch(sid, a.cache, interval=a.interval)
-        raws[sid] = oem.steady_rows(path, RF.CW, interval=a.interval)
+        paths = oem.fetch(sid, a.cache, interval=a.interval, offline=a.offline)
+        if not paths:
+            raise SystemExit(f'no data for unit {sid} at {a.interval} s' + (' in the cache' if a.offline else ''))
+        raws[sid] = oem.steady_rows(paths, RF.CW, interval=a.interval)
         print(f'  data {a.interval} s ready in {time.time() - t_dl:.0f} s', flush=True)
         print(f'unit {sid} ({ser["oem"].get(sid)}): {len(raws[sid])} steady rows', flush=True)
     jobs = [('pooled', [raws[s] for s in units], start, a.rows, a.outer, a.iters)]
