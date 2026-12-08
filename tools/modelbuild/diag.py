@@ -112,6 +112,8 @@ def main(a, RF) -> None:
         print(f'matched {sid} vs {ref}:', json.dumps(m), flush=True)
     if a.minload:                                            # each unit at its minimum load, same weather and flow temperature
         minload(a, RF, units, ref, out)
+    if getattr(a, 'confound', False):                        # hidden differences behind "the same conditions"
+        confound(a, RF, units, ref, out)
     os.makedirs('models', exist_ok=True)
     with open(os.path.join('models', a.name + '.json'), 'w') as f:
         json.dump(out, f, indent=1)
@@ -171,3 +173,67 @@ def minload(a, RF, units, ref, out) -> None:
                              for k in sorted(common)[:6]}}
         out['units'][str(sid)]['minload_vs_ref'] = cmp_
         print(f'minload {sid} vs {ref}:', json.dumps(cmp_), flush=True)
+
+
+def confound(a, RF, units, ref, out) -> None:
+    """Are units really different under the same conditions? Hidden differences tested per unit:
+      micro    the unit's own outdoor sensor − Open-Meteo with the unit off ≥ 60 min (no self-influence): the site's
+               microclimate offset, at night (0-5 UTC) and by day (11-15 UTC);
+      matched  COP / ref's COP in the same bins, four ways: (flow T, air, heat) as before; + ΔT matched (heat-meter
+               accuracy depends on ΔT); air corrected by each unit's night offset; both;
+      stable   the plain ratio per month and at night only (a unit difference is constant; weather / meter drift is not)."""
+    import datetime as _D
+    data, offs = {}, {}
+    for sid in units:
+        paths = oem.fetch(sid, a.cache, interval=a.interval, offline=a.offline)
+        raw = oem.load(paths)
+        last_on, night, day = None, [], []
+        for t in sorted(raw):
+            r = raw[t]
+            P = r.get('heatpump_elec')
+            if P is None:
+                continue
+            if P > 150:
+                last_on = t
+                continue
+            o, w = r.get('heatpump_outsideT'), r.get('wx_T')
+            if o is None or w is None or (last_on is not None and t - last_on < 3600):
+                continue
+            h = _D.datetime.fromtimestamp(t, _D.timezone.utc).hour
+            (night if h < 6 else day if 11 <= h < 16 else []).append(o - w)
+        offs[sid] = _med(night, 2) if len(night) >= 50 else 0.0
+        out['units'][str(sid)]['microclimate'] = {'night_K': _med(night, 2), 'n_night': len(night), 'day_K': _med(day, 2), 'n_day': len(day)}
+        print(f'micro {sid}: night {_med(night, 2)} K (n {len(night)}), day {_med(day, 2)} K (n {len(day)})', flush=True)
+        st = [r for r in oem.steady_rows(paths, RF.CW, interval=a.interval) if r.get('wxT') is not None]
+        for r in st:
+            r['dT'] = r['flowT'] - r['retT']
+            r['month'] = _D.datetime.fromtimestamp(r['ts'], _D.timezone.utc).strftime('%Y-%m')
+            r['night'] = _D.datetime.fromtimestamp(r['ts'], _D.timezone.utc).hour < 6
+        data[sid] = st
+
+    def bins(rows, air_off, with_dt, sel=lambda r: True):
+        b = {}
+        for r in rows:
+            if not sel(r):
+                continue
+            k = (round(r['flowT']), round(r['wxT'] + air_off), round(r['q'] * 2) / 2) + ((round(r['dT'] * 2) / 2,) if with_dt else ())
+            b.setdefault(k, []).append(r['q'] / r['pel'])
+        return {k: S.median(v) for k, v in b.items() if len(v) >= 20}
+
+    def ratio(sid, air, with_dt, sel=lambda r: True):
+        x = bins(data[sid], offs[sid] if air else 0.0, with_dt, sel); y = bins(data[ref], offs[ref] if air else 0.0, with_dt, sel)
+        c = [k for k in x if k in y]
+        return {'ratio': _med([x[k] / y[k] for k in c]), 'bins': len(c)}
+
+    months = sorted({r['month'] for r in data[ref]})
+    for sid in units:
+        if sid == ref:
+            continue
+        res = {'plain': ratio(sid, False, False), 'dT_matched': ratio(sid, False, True),
+               'air_corrected': ratio(sid, True, False), 'both': ratio(sid, True, True),
+               'night_only': ratio(sid, False, False, lambda r: r['night']),
+               'per_month': {m: ratio(sid, False, False, lambda r, m=m: r['month'] == m) for m in months},
+               'dT_median': [_med([r['dT'] for r in data[sid]], 2), _med([r['dT'] for r in data[ref]], 2)]}
+        res['per_month'] = {m: v for m, v in res['per_month'].items() if v['bins'] >= 5}
+        out['units'][str(sid)]['confound_vs_ref'] = res
+        print(f'confound {sid} vs {ref}:', json.dumps(res), flush=True)

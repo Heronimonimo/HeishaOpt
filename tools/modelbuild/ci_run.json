@@ -1,16 +1,16 @@
 {
-  "note": "Minimum load per unit (lowest 10 % of power per flow temperature / outdoor bin, continuous running): heat, power, COP, and the pooled series model's heat at 20 Hz; side by side with 731.",
+  "note": "Confounders behind 'the same conditions': microclimate offset (unit sensor \u2212 Open-Meteo while off), matched COP with \u0394T matched / air corrected / both, per month, night only.",
   "series": "J",
   "rows": 600,
   "outer": 3,
   "jobs": [
     {
-      "name": "M-minload",
+      "name": "C-confound",
       "units": "607,159,548,731,1554,15",
       "interval": 60,
       "python": "3.12",
       "module": "ml",
-      "flags": "--diag --ref 731 --stable 1.0 --minload tools/modelbuild/series_R.json"
+      "flags": "--diag --ref 607 --stable 1.0 --confound"
     }
   ]
 }
