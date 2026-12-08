@@ -12,7 +12,7 @@ import datetime as D
 
 from . import ml_power, oem
 
-HZ_MIN = 18.0          # the lowest compressor frequency (J series, about; on/off below the heat it gives)
+HZ_MIN = 20.0          # the lowest compressor frequency: 19-20 Hz on all J units (5, 7 and 9 kW); on/off below the heat it gives
 MAX_STEADY = 4000      # steady rows scored per unit (the frequency solve costs ~10 cycle evaluations per row)
 
 
@@ -68,8 +68,14 @@ def evaluate(RF, HY, p, sid, a, kf_unit=None) -> dict:
         out = {}
         for vname, kf in variants.items():
             if kind == 'steady':
-                pr = [_power(RF, HY, p, r['q'], r['flowT'], r['lpm'], r['out'], r['rh'], kf)[0] for r in rows]
+                ph = [_power(RF, HY, p, r['q'], r['flowT'], r['lpm'], r['out'], r['rh'], kf) for r in rows]
+                pr = [x[0] for x in ph]
                 out[vname] = _score(rows, pr)
+                hz = sorted(x[1] for x in ph if x[1] is not None)
+                if len(hz) >= 50:                            # the Hz check: the lower edge should sit at ~19-20 Hz
+                    pc = lambda f: round(hz[min(len(hz) - 1, int(f * len(hz)))], 1)
+                    out[vname]['hz_pct'] = {'p01': pc(0.01), 'p05': pc(0.05), 'p10': pc(0.10), 'p50': pc(0.5), 'p95': pc(0.95), 'p99': pc(0.99)}
+                    out[vname]['hz_below_19'] = round(sum(1 for x in hz if x < 19) / len(hz), 3)
             else:
                 pc = [_power(RF, HY, p, r['q'], r['flowT'], r['lpm'], r['out'], r['rh'], kf)[0] for r in rows]
                 py = [_power_cycling(RF, HY, p, r['q'], r['flowT'], r['lpm'], r['out'], r['rh'], kf) for r in rows]
