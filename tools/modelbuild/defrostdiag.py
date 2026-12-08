@@ -104,7 +104,11 @@ def unit_diag(sid: int, cache: str, interval: int, ta: float, tb: float) -> dict
             dq = r['heatpump_heat'] / 1000 - pq
             base = de if de >= HEATER_STEP_KW and 0.6 * de <= dq <= 1.6 * de else 0.0
             hk.append(max(H.get(t1 + 60 * k, 0.0), base))
-        hk += [H.get(ts[k], 0.0) for k in range(i, j)]
+        # during the defrost the heat is negative (no COP-1 step to see): the heater shows as electricity well above the
+        # compressor's own draw (the pre-defrost level); per minute the excess over pre + 0.3 kW when >= HEATER_STEP_KW
+        hd = [max(H.get(ts[k], 0.0), (lambda x: x if x >= HEATER_STEP_KW else 0.0)((raw[ts[k]].get('heatpump_elec') or 0) / 1000 - pe - 0.3))
+              for k in range(i, j)]
+        hk += hd
         heater = sum(1 for x in hk if x > 0)
         heater_kwh = sum(hk) / 60
         cl = [raw.get(t1 + 60 * k) for k in range(CLEAN_FROM, CLEAN_TO)]
@@ -117,7 +121,8 @@ def unit_diag(sid: int, cache: str, interval: int, ta: float, tb: float) -> dict
             flow_ref, air_ref = (S.fmean(fl) if fl else None), (S.fmean(ar) if ar else None)
         off_after = sum(1 for r in aft if r['heatpump_elec'] < 200)
         air = [r.get('wx_T') for r in pre if r.get('wx_T') is not None]
-        rows.append({'min': (j - i) * interval / 60, 'back': back, 'el_d': el_d, 'el_a': el_a, 'q_a': q_a,
+        rows.append({'heater_during_min': sum(1 for x in hd if x > 0), 'el_d_kw': el_d * 60 / max(1, (j - i) * interval / 60),
+                     'min': (j - i) * interval / 60, 'back': back, 'el_d': el_d, 'el_a': el_a, 'q_a': q_a,
                      'cost': el_d + el_a - q_net / cop, 'cop': cop, 'pre_el': pe, 'heater_min': heater, 'heater_kwh': heater_kwh,
                      'off_after': off_after, 'air': S.fmean(air) if air else None,
                      'recover_min': next((k for k, r in enumerate(aft) if r['heatpump_heat'] / 1000 >= 0.9 * pq), None),
@@ -152,7 +157,8 @@ def unit_diag(sid: int, cache: str, interval: int, ta: float, tb: float) -> dict
                 'cost_kwh_p25': _q(g('cost'), .25), 'cost_kwh_p50': _q(g('cost'), .5), 'cost_kwh_p75': _q(g('cost'), .75),
                 'cost_kwh_mean': round(S.fmean(g('cost')), 3), 'pre_el_kw_p50': _q(g('pre_el'), .5), 'pre_cop_p50': _q(g('cop'), .5),
                 'recover_min_p50': _q(g('recover_min'), .5), 'stopped_after_share': round(sum(1 for r in rr if r['off_after'] > 2) / len(rr), 2),
-                'heater_kwh_mean': round(S.fmean(g('heater_kwh')), 3),
+                'heater_kwh_mean': round(S.fmean(g('heater_kwh')), 3), 'el_during_kw_p50': _q(g('el_d_kw'), .5),
+                'heater_during_share': round(sum(1 for r in rr if r['heater_during_min'] >= 1) / len(rr), 3),
                 'cost_clean_kwh_p25': _q(g('cost_clean'), .25), 'cost_clean_kwh_p50': _q(g('cost_clean'), .5), 'cost_clean_kwh_p75': _q(g('cost_clean'), .75),
                 'cop_pre_vs_clean_pct_p50': _q(g('cop_drop_pct'), .5),
                 'ice_penalty': {'n': len(g('ice_kwh')), 'kwh_p25': _q(g('ice_kwh'), .25), 'kwh_p50': _q(g('ice_kwh'), .5), 'kwh_p75': _q(g('ice_kwh'), .75),
