@@ -62,7 +62,8 @@ def _tilt(e):
 
 def fit_set(args):
     """One fit (pooled or one unit): outer iterations of infer-Hz → fit."""
-    name, raws, start, n_rows, outer, iters, unit_gain, unit_ids, extra = args
+    name, raws, start, n_rows, outer, iters, unit_gain, unit_ids, extra, seed, val_raws = args
+    val_raws = val_raws or raws
     RF, FIT, HY, TAB = core.load()
     free = {**FREE, **extra}
     RF.Q_SIGMA_MEAS = True
@@ -80,12 +81,13 @@ def fit_set(args):
     for o in range(outer):
         rows = []
         for i, raw in enumerate(raws):
-            rr = rows_for(RF, HY, p, raw[::max(1, len(raw) // (3 * per))], per, unit=f'u{unit_ids[i]}' if unit_gain else None, idx=i)
-            rows += FIT.sample_rows(rr, per) if len(rr) > per else rr
+            stride = max(1, len(raw) // (3 * per))
+            rr = rows_for(RF, HY, p, raw[(seed * 7919) % stride::stride], per, unit=f'u{unit_ids[i]}' if unit_gain else None, idx=i)
+            rows += FIT.sample_rows(rr, per, seed=3 + seed) if len(rr) > per else rr
         p, cost = FIT.fit(rows, {k: v for k, v in p.items() if not k.startswith('kf:')} | ({k: v for k, v in p.items() if k.startswith('kf:')} if unit_gain else {}), iters=iters)
     # validation on all rows (inferred Hz under the final p): heat error by inferred Hz and return temperature
     stats = {}
-    for i, raw in enumerate(raws):
+    for i, raw in enumerate(val_raws):
         kf = p.get(f'kf:u{unit_ids[i]}', 1.0) if unit_gain else 1.0
         e, hint = [], None
         for r in raw[::max(1, len(raw) // 5000)]:
@@ -117,6 +119,9 @@ def main(argv=None) -> None:
     ap.add_argument('--offline', action='store_true', help='use only cached data (no downloads)')
     ap.add_argument('--unit-gain', action='store_true', help='pooled fit with one heat gain per unit (prior 1 ± 0.10)')
     ap.add_argument('--extra', default='', help='extra free parameters: k=lo:hi,... (e.g. kinv2=0:0.15,dps=0:10)')
+    ap.add_argument('--seed', type=int, default=0, help='row-sampling seed (and, with --days, the window)')
+    ap.add_argument('--days', type=float, default=0, help='fit on one contiguous window of this many days per unit '
+                    '(placed by --seed); validation stays on all data: how much data a unit needs')
     ap.add_argument('--name', default='', help='output models/<name>.json (default <series>_stage2)')
     a = ap.parse_args(argv)
     RF, FIT, HY, TAB = core.load()
@@ -133,11 +138,21 @@ def main(argv=None) -> None:
         raws[sid] = oem.steady_rows(paths, RF.CW, interval=a.interval)
         print(f'  data {a.interval} s ready in {time.time() - t_dl:.0f} s', flush=True)
         print(f'unit {sid} ({ser["oem"].get(sid)}): {len(raws[sid])} steady rows', flush=True)
-    jobs = [('pooled', [raws[s] for s in units], start, a.rows, a.outer, a.iters, a.unit_gain and len(units) > 1, units)]
+    fitraws = {}
+    for sid in units:
+        r = raws[sid]
+        if a.days and r:
+            import random
+            t0_, t1_ = r[0]['ts'], r[-1]['ts']
+            w0 = random.Random(a.seed * 1000 + sid).uniform(t0_, max(t0_, t1_ - a.days * 86400))
+            r = [x for x in r if w0 <= x['ts'] < w0 + a.days * 86400]
+            print(f'unit {sid}: window of {a.days:g} days from {time.strftime("%Y-%m-%d", time.gmtime(w0))}: {len(r)} steady rows', flush=True)
+        fitraws[sid] = r
+    jobs = [('pooled', [fitraws[s] for s in units], start, a.rows, a.outer, a.iters, a.unit_gain and len(units) > 1, units)]
     if a.per_unit:
-        jobs += [(str(s), [raws[s]], start, max(200, a.rows // 2), a.outer, a.iters, False, [s]) for s in units]
+        jobs += [(str(s), [fitraws[s]], start, max(200, a.rows // 2), a.outer, a.iters, False, [s]) for s in units]
     extra = {kv.split('=')[0]: tuple(float(x) for x in kv.split('=')[1].split(':')) for kv in a.extra.split(',') if kv}
-    jobs = [j + (extra,) for j in jobs]
+    jobs = [j + (extra, a.seed, [raws[int(u)] for u in j[7]] if a.days else None) for j in jobs]
     t0 = time.time()
     res = None
     if a.workers > 1 and len(jobs) > 1:
@@ -150,7 +165,7 @@ def main(argv=None) -> None:
         res = [fit_set(j) for j in jobs]
     out = {name: {'params': p, 'cost': c, 'validation': st} for name, p, c, st in res}
     import platform
-    doc = {'unit_gain': bool(a.unit_gain), 'series': a.series, 'stage': 2, 'interval_s': a.interval, 'python': platform.python_implementation() + ' ' + platform.python_version(), 'built': time.strftime('%Y-%m-%d %H:%M'), 'fit_seconds': round(time.time() - t0),
+    doc = {'seed': a.seed, 'days': a.days, 'rows': a.rows, 'unit_gain': bool(a.unit_gain), 'series': a.series, 'stage': 2, 'interval_s': a.interval, 'python': platform.python_implementation() + ' ' + platform.python_version(), 'built': time.strftime('%Y-%m-%d %H:%M'), 'fit_seconds': round(time.time() - t0),
            'params': out['pooled']['params'], 'free_in_stage': sorted({**FREE, **extra}), 'fan_rated': ser['fan_rated'],
            'freq_steps': ser['freq_steps'], 'units': {str(s): ser['oem'].get(s) for s in units},
            'validation_pooled': out['pooled']['validation'],
