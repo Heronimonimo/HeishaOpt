@@ -1,43 +1,16 @@
 {
-  "note": "Cross-unit test over the three closest MID units (159, 548, 731): all history of two \u2192 all history of the third; LightGBM (C = the held-out unit) and physics.",
+  "note": "Is 607 really different or only run differently? Measured / model power (series fitted without 607) by operating condition, regression on conditions, 607's ratio at the other units' conditions, nearest-neighbour matching adding one condition at a time.",
   "series": "J",
   "rows": 600,
   "outer": 3,
   "jobs": [
     {
-      "name": "X-ml-cross3",
-      "units": "159,548,731",
+      "name": "D607-deep",
+      "units": "607,159,548,731",
       "interval": 60,
       "python": "3.12",
       "module": "ml",
-      "flags": "--power --pool --cross --stable 1.0 --test-from 2024-01-01"
-    },
-    {
-      "name": "X-phys-cross3-159",
-      "units": "548,731",
-      "interval": 60,
-      "python": "pypy3.11",
-      "rows": 6000,
-      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,es=0.158:0.158,e1=0.057:0.057,dps=0:10,uac=0.05:10",
-      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --plan-from 2024-01-01 --plan-days 1500 --plan-units 159"
-    },
-    {
-      "name": "X-phys-cross3-548",
-      "units": "159,731",
-      "interval": 60,
-      "python": "pypy3.11",
-      "rows": 6000,
-      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,es=0.158:0.158,e1=0.057:0.057,dps=0:10,uac=0.05:10",
-      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --plan-from 2024-01-01 --plan-days 1500 --plan-units 548"
-    },
-    {
-      "name": "X-phys-cross3-731",
-      "units": "159,548",
-      "interval": 60,
-      "python": "pypy3.11",
-      "rows": 6000,
-      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,es=0.158:0.158,e1=0.057:0.057,dps=0:10,uac=0.05:10",
-      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --plan-from 2024-01-01 --plan-days 1500 --plan-units 731"
+      "flags": "--diag607 tools/modelbuild/series_no607.json --ref 607 --stable 1.0"
     }
   ]
 }

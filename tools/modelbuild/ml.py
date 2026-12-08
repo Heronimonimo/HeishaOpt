@@ -115,6 +115,8 @@ def main(argv=None) -> None:
     ap.add_argument('--stable', type=float, default=None, help='as stage2 --stable')
     ap.add_argument('--min-air', type=float, default=None, help='°C: steady rows only at or above this Open-Meteo air')
     ap.add_argument('--diag', action='store_true', help='model-free diagnostics per unit (diag.py)')
+    ap.add_argument('--diag607', default='', help='params file: is --ref really different or only run differently? '
+                    '(diag607.py: measured / model power by condition, regression, nearest-neighbour matching)')
     ap.add_argument('--confound', action='store_true', help='with --diag: microclimate offsets and the matched COP ratio '
                     'with ΔT matched / air corrected / per month / night only')
     ap.add_argument('--minload', default='', help='with --diag: also the minimum-load comparison, with this params file '
@@ -133,6 +135,9 @@ def main(argv=None) -> None:
     import numpy as np
     RF, _FIT, HY, _TAB = core.load()
     cut = D.datetime.fromisoformat(a.test_from).replace(tzinfo=D.timezone.utc).timestamp()
+    if a.diag607:
+        from . import diag607
+        return diag607.main(a, RF)
     if a.diag:
         from . import diag
         return diag.main(a, RF)
