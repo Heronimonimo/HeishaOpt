@@ -99,6 +99,24 @@ calibration would; *Steer the pump duty* then uses it at once.
 the smallest duty during long off periods, and while heating the duty that gives a ΔT of about 3–3.5 K at your
 usual load.
 
+## While the compressor runs: the curve corrects itself
+
+The calibration runs with the compressor off. Running, the same duty can give another speed: on 8 December 2026
+(flow steps at 20 and 35 Hz) duty 94 gave 1888 rpm against 1955 calibrated, about −70 rpm over the whole range,
+and duty 130 stopped at 3100 rpm where the line said 3276 (a ceiling while running). The flow per speed (the
+circuit) stayed the same as in the calibrations of 3 and 7 December within 1-2 %.
+
+So the steering keeps, per duty, the speed it measures while that duty stands for 3 minutes with the compressor
+running (a 10-minute average, kept 14 days). Duties it has not seen take the calibrated line moved by the median
+offset of the ones it has; a duty that runs clearly slower than that offset (80 rpm) marks a ceiling, and no duty
+above it is expected to give more flow. The flow per speed follows measured ÷ calibrated (0.8-1.25: a closed
+valve or an opened bypass). `sensor.wpo_pump` shows it under `live_correction`.
+
+Measured at the same time: more flow at the minimum load (20 Hz) bought about 4 % heat for about 6 % more
+electricity (pump +40 W, compressor −5 to −10 W from the lower condensing pressure), so no gain there; at 35 Hz
+the high pressure fell by 200 kPa from 11 to 29 l/min, where more flow does pay. The steering's own choice
+(the least pump + compressor) covers both.
+
 ## Caveats
 
 - A plate heat exchanger transfers heat a little worse at low flow, which would favour a higher flow than the
