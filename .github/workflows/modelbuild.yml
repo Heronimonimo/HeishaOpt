@@ -131,6 +131,9 @@ jobs:
       - name: ML packages (comparison jobs)
         if: matrix.module == 'ml'
         run: pip install -q lightgbm numpy
+      - name: Property packages (refrigerant fits)
+        if: matrix.module == 'props'
+        run: pip install -q CoolProp numpy
       - name: Stage 2 (${{ matrix.name }}, ${{ matrix.python }}, ${{ matrix.interval }} s)
         run: >
           python -m tools.modelbuild.${{ matrix.module }} ${{ needs.units.outputs.series }} --units ${{ matrix.units }} --interval ${{ matrix.interval }}

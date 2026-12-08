@@ -1,24 +1,29 @@
 {
-  "note": "15-minute plan-step evaluation: Y steady physics for the running minutes + standby + start cost A(1-exp(-t_off/tau)) + defrost cost; fitted on the first 14 days, scored on the rest; defrost rate by air, humidity, run time since last defrost.",
+  "note": "Expansion to other Panasonic monoblocs: data probe of the MID units (L R290, T-CAP R32, M R290) and the R290 property fit (CoolProp; R32 fitted too as a check against the shipped fits).",
   "series": "J",
   "rows": 600,
   "outer": 3,
   "jobs": [
     {
-      "units": "607,159,548,731",
-      "interval": 60,
+      "units": "375,644,648,405,429,672,936,441,605,1461",
+      "interval": 300,
       "python": "3.12",
-      "module": "ml",
-      "name": "Q15-nov26",
-      "flags": "--q15 tools/modelbuild/series_Y.json --plan-from 2026-11-01 --plan-days 38"
+      "module": "probe",
+      "name": "P-L-M"
     },
     {
-      "units": "607,159,548,731",
-      "interval": 60,
+      "units": "354,241,440,622,229,682,407",
+      "interval": 300,
       "python": "3.12",
-      "module": "ml",
-      "name": "Q15-win25",
-      "flags": "--q15 tools/modelbuild/series_Y.json --plan-from 2025-12-01 --plan-days 90"
+      "module": "probe",
+      "name": "P-TCAP"
+    },
+    {
+      "units": "375",
+      "interval": 300,
+      "python": "3.12",
+      "module": "props",
+      "name": "PROPS"
     }
   ]
 }
