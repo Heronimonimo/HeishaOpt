@@ -27,7 +27,8 @@ def main(argv=None) -> None:
     a = ap.parse_args(argv)
     RF, FIT, HY, TAB = core.load()
     ser = SERIES[a.series]
-    prior = json.load(open(os.path.join(os.path.dirname(__file__), f'{a.series}_prior.json')))['params']
+    with open(os.path.join(os.path.dirname(__file__), f'{a.series}_prior.json')) as f:
+        prior = json.load(f)['params']
     start = {**RF.defaults(), **prior}
     for k, v in RF.PARAMS.items():                       # pin everything except the free set at the prior
         if k not in FREE:

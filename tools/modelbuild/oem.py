@@ -27,8 +27,10 @@ def system_list(cache_dir: str) -> list[dict]:
     path = os.path.join(cache_dir, 'systems.json')
     if not os.path.exists(path):
         os.makedirs(cache_dir, exist_ok=True)
-        json.dump(_get(API + '/system/list/public.json'), open(path, 'w'))
-    return json.load(open(path))
+        with open(path, 'w') as f:                       # closed before reading (PyPy does not close on refcount)
+            json.dump(_get(API + '/system/list/public.json'), f)
+    with open(path) as f:
+        return json.load(f)
 
 
 def winter_months(first_year: int = 2024) -> list[tuple[int, int]]:
@@ -89,14 +91,16 @@ def fetch(sid: int, cache_dir: str, months=None, pace_s: float = 0.5, interval: 
         except Exception:
             pass
     os.makedirs(cache_dir, exist_ok=True)
-    json.dump(data, open(path, 'w'))
+    with open(path, 'w') as f:
+        json.dump(data, f)
     return path
 
 
 def steady_rows(path: str, cw: float, min_run_min: int = 30, interval: int = 300) -> list[dict]:
     """Steady space-heating rows: running ≥ min_run_min, > 250 W, heat > 300 W, ΔT > 0.5 K, no hot water / cooling, not
     within 15 min before or 10 after a defrost (negative heat). Water temperatures from the heat meter's sensor pair."""
-    D_ = {int(k): v for k, v in json.load(open(path)).items()}
+    with open(path) as f:
+        D_ = {int(k): v for k, v in json.load(f).items()}
     out, run, last = [], 0, None
     for t in sorted(D_):
         r = D_[t]
