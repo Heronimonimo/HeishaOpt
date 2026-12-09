@@ -38,6 +38,7 @@ from .fitting import FittingMixin
 from .forecast import ForecastMixin
 from .freqctl import HZ_CORR_RANGE, FreqEstimator, HzAvg, HzCorrection, Model as FreqModel, MoveLog, Pulse
 from .heaterctl import HeaterDecider
+from .heatsources import HeatSourcesMixin
 from .measured_history import FlowZero, HeatCounters, ModelHistory, WaterCal, correct_history_rows
 from .hplink import HpLinkMixin
 from .weather_history import WeatherHistory
@@ -71,7 +72,7 @@ MASS_INIT_H = CFG["house"]["mass_init_h"]    # a stored building-mass temperatur
 
 
 class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, TestModeMixin, PumpMixin, UnitFactorsMixin,
-                     HpLinkMixin, ErrorsMixin, ModelReportMixin):
+                     HpLinkMixin, HeatSourcesMixin, ErrorsMixin, ModelReportMixin):
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
         self.hass, self.entry = hass, entry
         self.settings: dict = {n.key: n.default for n in NUMBERS}
@@ -196,6 +197,7 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self._plan_store = Store(hass, 1, f"wp_optimizer.{entry.entry_id}.plan")      # the last plan, for a restart
         self.mhist = ModelHistory()
         self._pump_init()
+        self._heat_sources_init()                      # Other heat sources: observed, not steered (heatsources.py)
         self.source_notes: dict = {}
 
     # ------------------------------------------------------------ plumbing
@@ -377,7 +379,7 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
                 "flow_zero": [list(e) for e in self.flow_zero.events[-400:]], "flow_corr_since": self.flow_corr_since,
                 "watercal": [list(d) for d in self.watercal.days[-60:]], "heat_counters": self.heat_counters.to_list(),
                 "water_loop": self.water_loop, "unit_factors": self.unit_factors_stored(),
-                "hplink": self.hplink_stored(),
+                "hplink": self.hplink_stored(), "other_heat": self.heat_sources_stored(),
                 "learned": {k: self.settings[k] for k in LEARNED_KEYS if k in self.settings},
                 "errors": self.errors.to_dict()}
 
@@ -446,6 +448,7 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self.fmodel.load(data.get("fmodel"))
         self._pump_load(data.get("pump"))
         self.hplink_load(data.get("hplink"))
+        self.heat_sources_load(data.get("other_heat"))
         v = data.get("pmin_kw")
         self.plimit.pmin_kw = float(v) if isinstance(v, (int, float)) and v > 0 else None
         try:

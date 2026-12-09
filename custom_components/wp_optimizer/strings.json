@@ -116,6 +116,16 @@
           "offpeak_end": "Off-peak until",
           "weekend_offpeak": "Off-peak all weekend"
         }
+      },
+      "other_heat": {
+        "title": "Other heat sources",
+        "description": "Heat in the house that is not on the heat pump's water loop: a wood stove, fireplace, airco or electric heater. HeishaOpt does not steer them; it counts their heat in the plan. Leave empty if there are none.",
+        "data": {
+          "heat_sources": "Other heat sources: a stove, fireplace, airco or electric heater HeishaOpt does not steer (optional)"
+        },
+        "data_description": {
+          "heat_sources": "Heat in the house that is not on the heat pump's water loop. With a power sensor (electric heater, airco) its heat is measured (power × COP); otherwise the House model fit learns its output while it is on. While it heats, the plan counts its heat and lets it fade out."
+        }
       }
     },
     "abort": {
@@ -137,7 +147,8 @@
           "settings": "Expert settings (water limits, controller, pump, backup heater, alternative sensor, fitting)",
           "learned": "Learned values (manual override)",
           "heishamon": "HeishaMon setup (Installer settings, rule executions)",
-          "panel": "Sidebar panel"
+          "panel": "Sidebar panel",
+          "schedules": "Power limit schedules"
         }
       },
       "settings": {
@@ -228,6 +239,16 @@
         "data": {
           "confirm": "Turn them on on HeishaMon",
           "host": "HeishaMon address (IP or host name)"
+        }
+      },
+      "schedules": {
+        "title": "Power limit schedules",
+        "description": "Link Home Assistant *schedule* helpers, each with a kW limit while it is on.",
+        "data": {
+          "power_schedules": "Power limit schedules: a schedule helper and a kW limit while it is on (optional)"
+        },
+        "data_description": {
+          "power_schedules": "While a linked schedule helper is on, the heat pump's electricity is kept under its limit (the lowest of the power limits in force). The plan reads each helper's weekly blocks, so it heats ahead of them."
         }
       }
     },

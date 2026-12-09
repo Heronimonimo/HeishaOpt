@@ -143,7 +143,11 @@ assert r["step_id"] == "hybrid", r
 hyf = flow_stub.fields(r)
 assert set(CF.HYBRID_SETTINGS) <= set(hyf), set(CF.HYBRID_SETTINGS) - set(hyf)
 r = run(f.async_step_hybrid({"hybrid": True, "hybrid_source": "pellet_stove", "hybrid_boiler_max_kw": 12}))
+assert r["step_id"] == "other_heat" and list(flow_stub.fields(r)) == ["heat_sources"], r      # More settings: other heat sources
+r = run(f.async_step_other_heat({"heat_sources": [{"name": "Stove", "on_entity": "binary_sensor.stove", "kind": "fuel"},
+                                                  {"name": "no entity"}]}))
 assert r["type"] == "create_entry", r
+assert [e["name"] for e in r["options"]["heat_sources"]] == ["Stove"], r["options"]["heat_sources"]
 o = r["options"]
 assert o["outlet"] == "sensor.other_outlet" and o["settings"]["hp_model"] == "MDC07J3E5" and o["settings"]["price_forecast"] is True
 assert o["settings"]["hybrid"] is True and o["settings"]["hybrid_source"] == "pellet_stove" and o["settings"]["hybrid_boiler_max_kw"] == 12
@@ -189,7 +193,7 @@ assert sorted(setup_keys) == sorted(C.SETUP_KEYS), set(setup_keys) ^ set(C.SETUP
 assert len(C.ENTITY_KEYS) == 17, sorted(C.ENTITY_KEYS)
 of = CF.WpoOptionsFlow(); of.hass = hass; of.config_entry = entry
 r = run(of.async_step_init())
-assert r["type"] == "menu" and r["menu_options"] == ["settings", "learned", "heishamon", "panel"], r
+assert r["type"] == "menu" and r["menu_options"] == ["settings", "schedules", "learned", "heishamon", "panel"], r
 r = run(of.async_step_settings())
 sf = flow_stub.fields(r)
 assert sf["water.flow_max"][0] == 45.0 and sf["alt_sensor.use_alt"][0] is False, sf["water.flow_max"]
@@ -199,6 +203,8 @@ assert r["type"] == "create_entry" and r["data"]["settings"]["flow_max"] == 50 a
 assert r["data"]["settings"]["markup"] == 0.04 and r["data"]["room"] == "sensor.living_room_temperature"   # the rest kept
 r = run(of.async_step_panel({"hide_panel": False}))
 assert r["data"]["hide_panel"] is False and r["data"]["settings"]["markup"] == 0.04
+r = run(of.async_step_schedules({"power_schedules": [{"entity_id": "schedule.cook", "kw": 1.5}]}))
+assert r["data"]["power_schedules"] and r["data"]["settings"]["markup"] == 0.04, r["data"]
 
 
 class FakeCoord:
@@ -268,7 +274,8 @@ assert set(S["selector"]["tariff_kind"]["options"]) == set(CF.TARIFF_KINDS)
 for g, keys in CF.OPTION_GROUPS.items():
     assert set(keys) <= set(os_["settings"]["sections"][g]["data"]), g
 assert set(C.LEARNED_KEYS) <= set(os_["learned"]["data"])
-assert set(os_["init"]["menu_options"]) == {"settings", "learned", "heishamon", "panel"}
+assert set(os_["init"]["menu_options"]) == {"settings", "schedules", "learned", "heishamon", "panel"}
+assert "heat_sources" in cs["other_heat"]["data"] and "power_schedules" in os_["schedules"]["data"]
 for reason in ("reconfigure_successful", "single_instance_allowed"):
     assert reason in S["config"]["abort"]
 assert "{model}" in cs["main"]["description"]

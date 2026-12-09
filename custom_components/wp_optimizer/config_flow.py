@@ -28,6 +28,8 @@ from .const import (DOMAIN, LEARNED_KEYS, NAME, NUM_BY_KEY, OPT_DEVICE, OPT_SETT
 from .discovery import entities_from_hass, heishamon_devices, resolve
 from .panel import OPT_HIDE_PANEL
 from .settings_migrate import coerce, entry_settings
+from .otherheat import KINDS, OPT_KEY as OPT_HEAT_SOURCES
+from .powersched import OPT_KEY as OPT_SCHEDULES, parse_links
 
 ORDER = ["room", "price", "weather", "outdoor", "wind", "irradiance", "humidity", "heat_power", "elec_power", "dhw_power",
          "outlet", "inlet", "pump_flow", "compressor_freq", "model", "defrost", "three_way_valve", "heater_hours",
@@ -132,6 +134,17 @@ def _take_settings(keys, user_input: dict, settings: dict) -> None:
             settings[k] = v
 
 
+def _schedule_selector():
+    """*Power limit schedules*: a list of {schedule helper, kW} (an object selector with fields, HA 2025.6+)."""
+    return selector.ObjectSelector(selector.ObjectSelectorConfig(
+        multiple=True, label_field="entity_id",
+        fields={"entity_id": {"label": "Schedule helper", "required": True,
+                              "selector": {"entity": {"domain": "schedule"}}},
+                "kw": {"label": "Power limit while it is on (kW)", "required": True,
+                       "selector": {"number": {"min": 0.1, "max": 20, "step": 0.1, "unit_of_measurement": "kW",
+                                               "mode": "box"}}}}))
+
+
 def _summary(notes: dict[str, str]) -> str:
     lines = [f"- {k}: {notes[k]}" for k in ORDER if k in notes]
     if "s0_meters" in notes:
@@ -144,6 +157,42 @@ def missing_sources(hass, options: dict) -> list[str]:
     merged, _ = resolve(hass, options)
     dynamic = tariff_of(options)["kind"] == "dynamic"
     return [k for k in REQUIRED_SOURCES if not merged.get(k) and (dynamic or k != SRC_PRICE)]
+
+
+def _heat_source_selector():
+    """*Other heat sources* (otherheat.py): heat not on the water loop that HeishaOpt does not steer, observed only."""
+    return selector.ObjectSelector(selector.ObjectSelectorConfig(
+        multiple=True, label_field="name",
+        fields={"name": {"label": "Name", "required": True, "selector": {"text": {}}},
+                "on_entity": {"label": "On when (switch, binary sensor, climate heating, or a power / temperature sensor "
+                                       "above the threshold)", "required": True,
+                              "selector": {"entity": {"domain": ["switch", "binary_sensor", "input_boolean", "climate",
+                                                                 "sensor"]}}},
+                "kind": {"label": "Kind", "required": True,
+                         "selector": {"select": {"options": [
+                             {"value": "electric", "label": "Electric heater (COP 1)"},
+                             {"value": "airco", "label": "Airco / split unit (COP from the outdoor temperature)"},
+                             {"value": "fuel", "label": "Stove, fireplace, other fuel (output learned)"}],
+                             "mode": "dropdown"}}},
+                "power_entity": {"label": "Its electricity (optional; electric heater or airco: then its heat is "
+                                          "measured, else learned)", "required": False,
+                                 "selector": {"entity": {"domain": "sensor", "device_class": "power"}}},
+                "threshold": {"label": "Threshold for a sensor as 'on when' (W or °C; empty: 50 W / 40 °C)",
+                              "required": False, "selector": {"number": {"min": -50, "max": 100000, "step": 1,
+                                                                         "mode": "box"}}}}))
+
+
+def _clean_heat_sources(raw) -> list[dict]:
+    """The list as stored: entries with a name and an on-entity, a known kind."""
+    out = []
+    for e in raw or ():
+        if isinstance(e, dict) and e.get("on_entity"):
+            out.append({"name": str(e.get("name") or e["on_entity"]), "on_entity": e["on_entity"],
+                        "kind": e.get("kind") if e.get("kind") in KINDS else "fuel",
+                        "power_entity": e.get("power_entity") or None, "threshold": e.get("threshold")})
+    return out
+
+
 
 
 def model_text(hass, options: dict) -> str:
@@ -216,7 +265,7 @@ class SetupSteps:
                                     description_placeholders={"model": model_text(self.hass, self._opts)})
 
     def _after_tariff(self, price_parts: bool) -> list[str]:
-        more = (["sources", "hybrid"] if getattr(self, "_advanced", False)
+        more = (["sources", "hybrid", "other_heat"] if getattr(self, "_advanced", False)
                 else ["sources"] if missing_sources(self.hass, self._opts) else [])   # a required one not found
         return (["prices"] if price_parts else []) + more
 
@@ -297,6 +346,15 @@ class SetupSteps:
         fields[vol.Optional("boiler_active", **_suggest(self._opts.get("boiler_active")))] = _entity_selector("boiler_active")
         return self.async_show_form(step_id="hybrid", data_schema=vol.Schema(fields))
 
+    async def async_step_other_heat(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Other heat sources (otherheat.py): stoves, aircos, heaters not on the water loop; observed, never steered
+        (they describe the installation: setup, settings placement)."""
+        if user_input is not None:
+            self._opts[OPT_HEAT_SOURCES] = _clean_heat_sources(user_input.get(OPT_HEAT_SOURCES))
+            return await self._next()
+        return self.async_show_form(step_id="other_heat", data_schema=vol.Schema(
+            {vol.Optional(OPT_HEAT_SOURCES, default=list(self._opts.get(OPT_HEAT_SOURCES) or [])): _heat_source_selector()}))
+
     async def _next(self) -> ConfigFlowResult:
         if self._queue:
             step = self._queue.pop(0)
@@ -349,7 +407,16 @@ class WpoOptionsFlow(OptionsFlow):
         return getattr(self.config_entry, "runtime_data", None)
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        return self.async_show_menu(step_id="init", menu_options=["settings", "learned", "heishamon", "panel"])
+        return self.async_show_menu(step_id="init", menu_options=["settings", "schedules", "learned", "heishamon", "panel"])
+
+    async def async_step_schedules(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Power limit schedules (powersched.py): HA schedule helpers, each with a kW limit while it is on."""
+        opts = self._entry_options()
+        if user_input is not None:
+            opts[OPT_SCHEDULES] = parse_links(user_input.get(OPT_SCHEDULES) or [])
+            return self.async_create_entry(data=opts)
+        return self.async_show_form(step_id="schedules", data_schema=vol.Schema(
+            {vol.Optional(OPT_SCHEDULES, default=list(opts.get(OPT_SCHEDULES) or [])): _schedule_selector()}))
 
     async def async_step_settings(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         from homeassistant.data_entry_flow import section
