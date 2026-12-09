@@ -455,23 +455,39 @@ model_defaults:
   gain_s2: 0.0
   water_mass: 0.16               # kWh/K: heat capacity of the heating water and radiators until a fit finds it
                                  # (measured here 0.14-0.25 from starts and stops); 0 stored: this default is used
-  cop_k: 0.45                    # fraction of Carnot
-  cop_defrost: -0.4              # COP change in the defrost zone
-  cop_m: 0.3                     # COP offset
   emitter_u: 0.35                # kW per K^n
   emitter_n: 1.3                 # radiators ≈ 1.3, underfloor ≈ 1.1, fancoils ≈ 1.0 (set, not fitted)
-  qmin: 1.2                      # kW heat at lowest frequency, 0 °C outdoor
-  qmin_out: 0.0                  # kW per K outdoor
-  qmax0: 5.0                     # kW heat at 0 °C outdoor
-  qmax1: 0.08                    # kW per K outdoor
-  cop_part: 0.12                 # table COP gain at low output, below the smallest table point
-  hz_kw0: 0.14                   # kW heat per Hz at 0 °C outdoor (heat = hz_c + Hz·(hz_kw0 + hz_kw1·T_out))
-  hz_kw1: 0.0046                 # change of kW per Hz per K outdoor
-  hz_c: 0.0                      # kW heat offset of that line (heat per Hz falls as the speed rises)
   air_offset: 0.0                # K: the air at the outdoor unit (its own reading) − the station, no sun, reference wind
   air_sun: 0.0                   # K per 100 W/m² irradiance
   air_wind: 0.0                  # K per 10 km/h wind above air_wind_ref_kmh
 
+
+# ---------------------------------------------------------------- the heat pump's numbers (unitmap.py, step 7)
+# One source per install for heat per Hz, the electricity (COP), the minimum and maximum output: the fitted Cycle model
+# × the Unit heat factor on a grid (unit_map), else the reference table, else these defaults (unit_defaults).
+unit_map:
+  air_c: [-20, -15, -10, -5, 0, 5, 10, 15, 20]   # °C: the grid's air (the weather's temperature)
+  return_c: [20, 28, 36, 44, 52]                 # °C: the grid's return water
+  hz_points: 8                   # frequencies, evenly from the lowest minimum to the highest maximum of the limits
+  hz_range_default: [15, 90]     # Hz: the grid's range without frequency limits
+  rh: 85.0                       # % RH the grid is solved at
+  ref_flow_c: 35.0               # °C outlet for a lookup without one
+  default_lpm: 12.0              # l/min when the pump's usual flow is unknown
+  table_flow_max_c: 55.0         # °C: the table's maximum output without frequency limits, up to this water
+  rebuild_factor_change: 0.01    # the grid is rebuilt when the Unit heat factor moved more than this (relative)
+unit_defaults:                   # the former code defaults (no table, no fitted model)
+  cop_k: 0.45                    # fraction of Carnot
+  cop_defrost: -0.4              # COP change in the defrost zone
+  cop_m: 0.3                     # COP offset
+  qmin: 1.2                      # kW heat at the lowest frequency, 0 °C outdoor (no frequency limits)
+  qmin_out: 0.0                  # kW per K outdoor
+  qmax0: 5.0                     # kW heat at 0 °C outdoor (no frequency limits)
+  qmax1: 0.08                    # kW per K outdoor
+  cop_part: 0.12                 # the table COP's gain at low output, below the smallest table point
+  hz_kw0: 0.14                   # kW heat per Hz at 0 °C outdoor (heat = hz_c + Hz·(hz_kw0 + hz_kw1·T_out))
+  hz_kw1: 0.0046                 # change of kW per Hz per K outdoor
+  hz_c: 0.0                      # kW heat offset of that line
+  min_hz: 18.0                   # Hz: the minimum stable frequency without frequency limits
 # ---------------------------------------------------------------- setting entities
 # One entity each. Fields: name, min, max, step, unit (null: none), default, icon; expert: true hides the
 # entity by default (Settings → Entities still shows it; it works and is restored); learned model
@@ -878,20 +894,6 @@ settings_numbers:
     default: 20
     icon: "mdi:thermometer-low"
     expert: true
-  p_qmax0:
-    name: "Max heat output at 0 °C"
-    min: 1
-    max: 30
-    step: 0.1
-    unit: "kW"
-    icon: "mdi:fire"
-  p_qmax1:
-    name: "Max heat output change per K outdoor"
-    min: -1
-    max: 1
-    step: 0.01
-    unit: "kW/K"
-    icon: "mdi:fire"
   # price
   markup:
     name: "Supplier markup"
@@ -1056,55 +1058,6 @@ settings_numbers:
     step: 0.01
     unit: "kW"
     icon: "mdi:account-group"
-  p_cop_k:
-    name: "Model COP Carnot fraction"
-    min: 0.05
-    max: 1
-    step: 0.001
-    unit: null
-    icon: "mdi:heat-pump"
-  p_cop_defrost:
-    name: "Model COP change below +1 °C (frost zone)"
-    min: -3
-    max: 1
-    step: 0.01
-    unit: null
-    icon: "mdi:snowflake-melt"
-  p_cop_m:
-    name: "Model COP offset"
-    min: -5
-    max: 8
-    step: 0.01
-    unit: null
-    icon: "mdi:heat-pump"
-  p_cop_part:
-    name: "Table COP gain at low output (below the smallest table point)"
-    min: 0
-    max: 0.5
-    step: 0.001
-    unit: null
-    icon: "mdi:leaf"
-  p_hz_kw0:
-    name: "Heat per Hz at 0 °C (compressor speed estimate)"
-    min: 0.03
-    max: 0.5
-    step: 0.0001
-    unit: "kW/Hz"
-    icon: "mdi:sine-wave"
-  p_hz_kw1:
-    name: "Heat per Hz change per K outdoor"
-    min: -0.05
-    max: 0.05
-    step: 0.0001
-    unit: "kW/Hz/K"
-    icon: "mdi:sine-wave"
-  p_hz_c:
-    name: "Heat offset of the heat-per-Hz line"
-    min: -1
-    max: 2
-    step: 0.001
-    unit: "kW"
-    icon: "mdi:sine-wave"
   p_air_offset:
     name: "Air at the outdoor unit: offset to the station"
     min: -5
@@ -1140,20 +1093,6 @@ settings_numbers:
     step: 0.01
     unit: null
     icon: "mdi:radiator"
-  p_qmin:
-    name: "Model min heat output (0 °C outdoor)"
-    min: 0.2
-    max: 10
-    step: 0.01
-    unit: "kW"
-    icon: "mdi:fire"
-  p_qmin_out:
-    name: "Model min heat output change per K outdoor"
-    min: -0.5
-    max: 0.5
-    step: 0.001
-    unit: "kW/K"
-    icon: "mdi:fire"
 
 # options are strings; append_tables: true appends the capacity-table models (reference_tables_data.TABLES, sorted)
 settings_selects:

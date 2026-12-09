@@ -9,15 +9,12 @@ C is the air and furnishings (the fast part); the structure exchanges heat with 
 Hm (Cm = Hm·τ). A long pre-heat warms the walls too, so it stores less in the room than a single node says.
 I_slow is the irradiance smoothed with a 3 h time constant (SUN_TAU_H): sun warms the room
 quickly, but part of that heat goes into the building mass and comes back later.
-Heat pump COP:
-    COP = k·COP_carnot(T_flow, T_out) + d·defrost_zone(T_out) + m   (fallback without a service-manual table)
-    with a table: COP = series table(min(t_eff, A), T_flow, q) · exp(s·(t_eff − A))⁺ · env(sun, wind) · (1 + a·max(0, 1 − q/q_ref)),
-    t_eff the wet-bulb effective temperature (base_cop, local_air, part_load)
+Heat pump: heat per Hz, the electricity (COP), the minimum and maximum output come from one source per install
+(unitmap.py, Params.unit): the fitted Cycle model × the Unit heat factor, else the reference table, else defaults.
 Emitters (radiators, underfloor, fancoils), exponent n set (not fitted), U fitted:
     Q = U · (T_flow − T_room)^n
-Capacity: Q_max from the service-manual table (or settings). Q_min, the heat output at the
-lowest compressor frequency, is learned from hours that ran steadily at that frequency:
-    Q_min(T_out) = qmin + qmin_out·T_out
+Capacity: Q_max is the heat at the frequency limit for the reading, Q_min the heat at the minimum stable frequency
+(the Model's frequency limits; unitmap.py).
 Start-up: heat and electricity as a fraction of steady state per 5 min after a compressor
 start, learned from the 5-minute statistics.
 The fits themselves are in fit.py; this module holds the parameters and the model the plan uses.
@@ -55,19 +52,8 @@ class Params:
     gain_s1: float = _D["gain_s1"]                # ... 24 h sin
     gain_c2: float = _D["gain_c2"]                # ... 12 h cos
     gain_s2: float = _D["gain_s2"]                # ... 12 h sin
-    cop_k: float = _D["cop_k"]                    # fraction of Carnot
-    cop_defrost: float = _D["cop_defrost"]        # COP change in the defrost zone
-    cop_m: float = _D["cop_m"]
     emitter_u: float = _D["emitter_u"]            # kW per K^n
     emitter_n: float = _D["emitter_n"]            # radiators ≈ 1.3, underfloor ≈ 1.1, fancoils ≈ 1.0 (set, not fitted)
-    qmin: float = _D["qmin"]                      # kW heat at lowest frequency, 0 °C outdoor
-    qmin_out: float = _D["qmin_out"]              # kW per K outdoor
-    qmax0: float = _D["qmax0"]                    # kW heat at 0 °C outdoor
-    qmax1: float = _D["qmax1"]                    # kW per K outdoor
-    cop_part: float = _D["cop_part"]              # table COP bonus at low compressor speed
-    hz_kw0: float = _D["hz_kw0"]                  # kW heat per Hz at 0 °C outdoor (heat = hz_c + Hz·(hz_kw0 + hz_kw1·T_out))
-    hz_kw1: float = _D["hz_kw1"]                  # change of kW per Hz per K outdoor
-    hz_c: float = _D["hz_c"]                      # kW heat offset of that line (heat per Hz falls as the speed rises)
     air_offset: float = _D["air_offset"]          # K: air at the outdoor unit − station (its own reading, alternative sensor off)
     air_sun: float = _D["air_sun"]                # K per 100 W/m² irradiance
     air_wind: float = _D["air_wind"]              # K per 10 km/h wind above WIND_REF
@@ -76,6 +62,9 @@ class Params:
     # outlet reads ΔT/2 above it while the heat pump heats (falls to about the loop's mean when it stops); None:
     # the outlet is the water node (before 0.28)
     loop_dt: list | None = None
+    # not a setting: the heat pump's numbers (unitmap.py: the fitted Cycle model's grid, the reference table or the
+    # defaults); None: the defaults. Heat per Hz, the electricity, the minimum and maximum output all come from it.
+    unit: object | None = None
 
     def as_dict(self) -> dict:
         return asdict(self)
@@ -98,21 +87,29 @@ def defrost_zone(t_out: float) -> float:
     return max(0.0, min(1.0, 1.0 - (t_out - FROST_ZONE[0]) / (FROST_ZONE[1] - FROST_ZONE[0])))
 
 
-def cop(p: Params, t_flow: float, t_out: float) -> float:
-    v = p.cop_k * cop_carnot(t_flow, t_out) + p.cop_defrost * defrost_zone(t_out) + p.cop_m
-    return min(COP_RANGE[1], max(COP_RANGE[0], v))
+def unit_of(p: Params):
+    """The heat pump's numbers in use (unitmap.py): Params.unit, else the defaults."""
+    if p.unit is not None:
+        return p.unit
+    from .unitmap import defaults
+    return defaults()
 
 
-def heat_at(p: Params, hz: float, t_out: float, corr: float = 1.0) -> float:
-    """Heat output (kW) at a compressor frequency: hz_c + Hz·(hz_kw0 + hz_kw1·T_out), times a
-    measured correction. The offset makes the heat per Hz fall as the speed rises (measured this
-    season: about 4 % more than a line through zero at 19-22 Hz, 10 % less above 40 Hz)."""
-    return (p.hz_c + hz * max(0.03, p.hz_kw0 + p.hz_kw1 * t_out)) * max(0.5, corr)
+def cop(p: Params, t_flow: float, t_out: float, q: float = 3.0, rh: float | None = None, irr: float | None = None,
+        wind: float | None = None) -> float:
+    """COP for heat q at this outlet and outdoor temperature (unitmap: the fitted model's grid, the table or defaults)."""
+    return unit_of(p).cop(q, t_out, t_flow, rh, irr, wind)
 
 
-def hz_at(p: Params, q: float, t_out: float, corr: float = 1.0) -> float:
+def heat_at(p: Params, hz: float, t_out: float, corr: float = 1.0, flow: float | None = None) -> float:
+    """Heat output (kW) at a compressor frequency and outdoor temperature (and outlet: unitmap.REF_FLOW without one),
+    times a measured correction (the live trim, freqctl.HzCorrection)."""
+    return unit_of(p).heat(hz, t_out, flow) * max(0.5, corr)
+
+
+def hz_at(p: Params, q: float, t_out: float, corr: float = 1.0, flow: float | None = None) -> float:
     """Compressor frequency for q kW heat: the inverse of heat_at."""
-    return max(0.0, (q / max(0.5, corr) - p.hz_c) / max(0.03, p.hz_kw0 + p.hz_kw1 * t_out))
+    return unit_of(p).hz_for(q / max(0.5, corr), t_out, flow)
 
 
 RH_RATED = _HP["rh_rated"]                 # % RH of the table's rating points: A7(6) and A2(1) °C dry (wet-bulb)
@@ -150,14 +147,6 @@ def t_eff(t_out: float, rh: float | None) -> float:
     return t_out + wet_bulb(t_out, rh) - wet_bulb(t_out, RH_RATED)
 
 
-def part_load(p: Params, q: float, q_ref: float) -> float:
-    """Low-output gain on the table COP: 1 + cop_part · max(0, 1 − q / q_ref), q_ref the output of the series'
-    smallest table point at that condition (about 5 kW for the J monobloc). The tables have no points below
-    it; at lower output the heat pump does better (smaller temperature differences in both heat exchangers).
-    The gain did not depend on the outdoor temperature (tested), so it is one number."""
-    return 1.0 + p.cop_part * max(0.0, 1.0 - q / max(0.1, q_ref))
-
-
 COP_ANCHOR = _HP["cop_anchor_c"]           # °C t_eff: above this the table is read here and scaled by ...
 COP_SLOPE = _HP["cop_slope_per_k"]         # ... exp(slope·(t_eff − anchor)) ...
 COP_SLOPE_CAP = _HP["cop_slope_cap_c"]     # ... up to this t_eff (no extrapolation beyond the measured range)
@@ -189,19 +178,12 @@ def local_air(p: Params, irr: float | None, wind: float | None) -> float:
 
 def table_cop(p: Params, table: dict, t_out: float, rh: float | None, flow: float, q: float,
               irr: float | None = None, wind: float | None = None) -> float | None:
-    """COP from the service-manual tables for heat q: the series COP (reference_tables.series_cop; above the smallest
-    model's point the larger models' points of the same machine) at the wet-bulb effective outdoor
-    temperature of the air at the outdoor unit (station + local_air: sun, wind, the spot) with the temperature
-    shape of base_cop, times the fitted low-output gain. None outside the tables."""
-    # the air the unit draws in: the spot and the wind, not the sun. The sun warms the heat pump's own outdoor sensor (so
-    # the frequency limit, which goes by that reading, keeps it), not the air through the coil: with the sun shift the
-    # electricity on sunny hours came out 3-6 % above the model, without it 1-4 %, and the daily error 2.63 → 2.60 %
-    # and 3.16 → 3.10 % (winter 24/25, this season); without the wind shift as well it was clearly worse (3.0, 3.8 %)
-    sc = base_cop(table, t_eff(t_out + local_air(p, None, wind), rh), flow, q)
-    if sc is None:
+    """COP from the service-manual tables for heat q (unitmap.TableUnit: the series COP at the wet-bulb effective
+    temperature of the air at the unit, with the tables' low-output gain). None outside the tables."""
+    from .unitmap import TableUnit
+    if base_cop(table, t_eff(t_out + local_air(p, None, wind), rh), flow, q) is None:
         return None
-    c, q_ref = sc
-    return c * part_load(p, q, q_ref)
+    return TableUnit(table, None, lambda i, w: local_air(p, i, w)).cop(q, t_out, flow, rh, irr, wind)
 
 
 def outlet_rise(p: Params, q: float) -> float:
@@ -242,12 +224,14 @@ def flow_for(p: Params, q: float, t_room: float) -> float:
 QMIN_FLOOR_KW = _HP["qmin_floor_kw"]       # the minimum heat output is never taken below this
 
 
-def qmin_at(p: Params, t_out: float) -> float:
-    return max(QMIN_FLOOR_KW, p.qmin + p.qmin_out * t_out)
+def qmin_at(p: Params, t_out: float, flow: float | None = None) -> float:
+    """The minimum heat output: the heat at the Model's minimum stable frequency (unitmap)."""
+    return max(QMIN_FLOOR_KW, unit_of(p).qmin(t_out, flow))
 
 
-def qmax(p: Params, t_out: float) -> float:
-    return max(p.qmin, p.qmax0 + p.qmax1 * t_out)
+def qmax(p: Params, t_out: float, flow: float | None = None, reading: float | None = None) -> float:
+    """The maximum heat output: the heat at the frequency limit for the reading (unitmap)."""
+    return max(qmin_at(p, t_out, flow), unit_of(p).qmax(t_out, flow, reading))
 
 
 SUN_TAU_H = CFG["house"]["sun_tau_h"]      # time constant of the smoothed irradiance, h

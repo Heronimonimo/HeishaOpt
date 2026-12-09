@@ -265,6 +265,11 @@ class PlanningMixin:
     def _min_freq(self) -> float | None:
         if self.settings["soft_freq"] > 0:
             return float(self.settings["soft_freq"])
+        try:                                           # the Model's minimum stable frequency (frequency limits)
+            if self._limit_rows():
+                return self.unit_model().min_hz(None)
+        except AttributeError:
+            pass
         mf = self.fit.min_freq if self.fit else None
         return mf if mf is not None and math.isfinite(mf) else None
 

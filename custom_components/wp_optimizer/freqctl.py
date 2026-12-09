@@ -272,9 +272,9 @@ class MoveLog:
             self.after, self.cur = c, None
 
 
-def hz_for(q: float, t_out: float, p: Params, corr: float = 1.0) -> float:
-    """Compressor frequency for q kW heat (the fitted heat per Hz, corrected)."""
-    return hz_at(p, q, t_out, corr)
+def hz_for(q: float, t_out: float, p: Params, corr: float = 1.0, flow: float | None = None) -> float:
+    """Compressor frequency for q kW heat at this outlet (the heat pump's numbers in use, unitmap; live-corrected)."""
+    return hz_at(p, q, t_out, corr, flow)
 
 
 RISE_HZ_MIN = _T["rise_hz_min"]    # aimed at the checks: up to ~7 Hz per check (one a minute), less at the end

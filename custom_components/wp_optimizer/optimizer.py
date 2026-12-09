@@ -146,10 +146,9 @@ def alt_needed(s: Settings, st: Step, q: float) -> bool | None:
 
 
 def qmax_at(p: Params, s: Settings, t_out: float) -> float:
-    """Highest heat output from the capacity table when known, else the linear settings."""
-    if s.table:
-        return max(0.0, reference_tables.max_capacity_kw(s.table, t_out, s.flow_max))
-    return qmax(p, t_out)
+    """Highest heat output: the heat pump's numbers in use (unitmap: the fitted model's heat at the frequency limit for
+    the reading, the table's capacity, else the defaults) at the warmest water allowed."""
+    return qmax(p, t_out, s.flow_max)
 
 
 def _max_rows(p: Params, s: Settings, st: Step) -> dict:
@@ -206,16 +205,10 @@ def _is_low(p: Params, s: Settings, st: Step, q: float) -> bool:
 
 def _cop_at(p: Params, s: Settings, q: float, flow: float, t_out: float, rh: float | None = None,
             irr: float | None = None, wind: float | None = None) -> float:
-    """COP for heat q at this flow temperature: the service-manual tables whenever the heat pump has one
-    (model.table_cop: the series COP at the wet-bulb effective temperature of the air at the unit × the low-output
-    gain, above 3 °C the measured slope); the fitted Carnot model only without a table or outside it. The plan and
-    the saving per K both use this, so they agree. (Until 0.26 a setting chose between the two, default the model:
-    the table with its fitted corrections predicted the daily electricity better in every tested period.)"""
-    if s.table:
-        c = table_cop(p, s.table, t_out, rh, flow, q, irr, wind)
-        if c:
-            return c
-    return cop(p, flow, t_out)
+    """COP for heat q at this flow temperature from the heat pump's numbers in use (unitmap, Params.unit: the fitted
+    Cycle model × the Unit heat factor, else the service-manual table at the wet-bulb effective air, else the
+    defaults). The plan and the saving per K both use this, so they agree."""
+    return cop(p, flow, t_out, q, rh, irr, wind)
 
 
 def _heat(p: Params, s: Settings, q: float, t: float, t_out: float, rh: float | None = None,
@@ -641,13 +634,13 @@ def _optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m
             "mode": "off" if q <= 0 else ("low" if _is_low(p, s, st, q) else "normal"),
             "cop": round(qe / pel, 2) if q > 0 and pel > 0 else None, "start_ramp": q > 0 and r < R,
             "p_el": round(pel, 3), "price": round(st.price, 4), "price_est": st.price_est, "cost": round(el + gas, 4), "t_out": round(st.t_out, 1), "irr": round(st.irr), "wind": round(st.wind, 1),
-            "hz": round(hz_at(p, q, st.t_out)) if q > 0 else 0,
+            "hz": round(hz_at(p, q, st.t_out, 1.0, f)) if q > 0 else 0,
             "rh": None if st.rh is None else round(st.rh),
             "t_mass": None if tm2 is None else round(tm2, 2),
             "alt_sensor": alt_needed(s, st, q),
             "q_max": round(qmax_step(p, s, st), 2), "q_max_off": None if st.qmax_off is None else round(st.qmax_off, 2),
             "q_limit": None if st.q_limit is None else round(st.q_limit, 2),
-            "hz_limit": None if st.q_limit is None else (round(hz_at(p, st.q_limit, st.t_out)) if st.q_limit > 0 else 0),
+            "hz_limit": None if st.q_limit is None else (round(hz_at(p, st.q_limit, st.t_out, 1.0, f)) if st.q_limit > 0 else 0),
             **_max_rows(p, s, st),
         }
         if s.hybrid:

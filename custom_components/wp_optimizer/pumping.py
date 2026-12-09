@@ -30,7 +30,7 @@ from .const import (SRC_HEX_OUT, SRC_OUTDOOR, SRC_DHW_INSTALLED, SRC_ELEC, SRC_H
                     SRC_PUMP_SPEED)
 from .measured_history import CIRCUIT_SHIFT
 from .reference_tables_data import TABLES
-from .model import table_cop
+from .model import unit_of
 from .pumpctl import CAL_GAP_S, CAL_MARGIN_S, DUTY_BAND, Calibration, LiveTrim, PumpCurve, best_duty, delta_t
 from .util import _float
 
@@ -393,14 +393,14 @@ class PumpMixin:
         return out
 
     def _pump_wk(self, step: dict, p=None) -> float | None:
-        """Compressor W per K warmer water for the step (COP table), None without a table."""
-        tab = TABLES.get(self.table_key) if getattr(self, "table_key", None) else None
+        """Compressor W per K warmer water for the step (the heat pump's COP in use, unitmap), None without a step."""
         q, flow, t_out = step.get("q_set"), step.get("flow"), step.get("t_out")
-        if tab is None or not q or flow is None or t_out is None:
+        if not q or flow is None or t_out is None:
             return None
         p = p or self.params()
-        a = table_cop(p, tab, t_out, step.get("rh"), flow - 0.5, q, step.get("irr"), step.get("wind"))
-        b = table_cop(p, tab, t_out, step.get("rh"), flow + 0.5, q, step.get("irr"), step.get("wind"))
+        u = unit_of(p)
+        a = u.cop(q, t_out, flow - 0.5, step.get("rh"), step.get("irr"), step.get("wind"))
+        b = u.cop(q, t_out, flow + 0.5, step.get("rh"), step.get("irr"), step.get("wind"))
         if not a or not b:
             return None
         return max(0.0, (q / b - q / a) * 1000.0)

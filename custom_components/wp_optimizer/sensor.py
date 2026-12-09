@@ -13,7 +13,7 @@ from . import reference_tables
 from .const import FIT_UNITS, FITTED_KEYS, NUM_BY_KEY
 from .defrost import OFFSET_MIN_H
 from .reference_tables_data import TABLES
-from .model import emit, t_eff, table_cop
+from .model import emit, t_eff, table_cop, unit_of
 from .entity import WpoListeningEntity
 
 
@@ -304,7 +304,8 @@ def _table_attrs(c) -> dict:
     t = TABLES.get(c.table_key) if c.table_key else None
     out = {"reason": c.table_reason, "name": t["name"] if t else None,
            "source": "Panasonic service manual, Heating Capacity Table" if t else None,
-           "capacity_in_use": "learned (frequency limit)" if c._cap_in_use else ("table" if t else "settings (qmax0/qmax1)"),
+           "capacity_in_use": "the heat pump's numbers at the frequency limit" if c._cap_in_use else ("table" if t else "defaults"),
+           "unit_model": c.unit_model().info(),
            "learned_capacity": c.capacity,
            "frequency_steps": [{"reading_up_to": th, "max_hz": hz} for th, hz in (c.freq_steps() or [])]}
     lim = c.frequency_limits()
@@ -321,6 +322,12 @@ def _table_attrs(c) -> dict:
                    t_eff=_r(t_eff(st["t_out"], st.get("rh")), 1),
                    cop_table=_r(table_cop(c.params(), t, st["t_out"], st.get("rh"), flow, st.get("q_set") or 0.0), 2),
                    series=[x["name"] for x in reference_tables.series_of(t)])
+    if st and st.get("t_out") is not None:
+        p, flow = c.params(), st.get("flow") or c.settings["flow_min"]
+        q = st.get("q_set") or 0.0
+        out.update(unit_source=unit_of(p).source,
+                   cop_now=_r(unit_of(p).cop(q or 1.0, st["t_out"], flow, st.get("rh")), 2),
+                   heat_per_hz_kw=_r(unit_of(p).heat(30.0, st["t_out"], flow) / 30.0, 3))
     return out
 
 

@@ -1112,6 +1112,12 @@ _sw.insert(next(i for i, (k, _) in enumerate(_sw) if k == "control_target"),
 SNAPSHOT["const.SWITCHES"] = dict(_sw)
 SNAPSHOT["const.NO_REPLAN"] = sorted(SNAPSHOT["const.NO_REPLAN"] + ["control_curve"])
 
+# step 7 option B: the heat pump's numbers from unitmap.py (the fitted model's grid, the table, the defaults)
+_nums[:] = [n for n in _nums if n["key"] not in ("p_cop_k", "p_cop_defrost", "p_cop_m", "p_cop_part", "p_hz_kw0", "p_hz_kw1",
+                                                "p_hz_c", "p_qmin", "p_qmin_out", "p_qmax0", "p_qmax1")]
+for _k in ("cop_k", "cop_defrost", "cop_m", "cop_part", "hz_kw0", "hz_kw1", "hz_c", "qmin", "qmin_out", "qmax0", "qmax1"):
+    SNAPSHOT["model.Params()"].pop(_k, None)
+SNAPSHOT["model.Params()"]["unit"] = None
 # step 7 (after step 4): one House model fit; no local COP / table / Q_min / power-model fits, no fitted alt reading
 _nums[:] = [n for n in _nums if n["key"] not in ("p_alt_offset", "p_alt_sun", "p_alt_wind")]
 for _k in ("alt_offset", "alt_sun", "alt_wind"):

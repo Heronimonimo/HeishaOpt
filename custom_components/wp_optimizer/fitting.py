@@ -10,6 +10,7 @@ from homeassistant.core import callback
 from homeassistant.util import dt as dt_util
 
 from .capacity import FREQ_STEPS, capacity_kw, fit_capacity, learn_steps, plan_limit
+from .capacity import capacity_kw as _capacity_kw
 from . import frequency_limits as FL
 from .config import CFG
 from .const import (SRC_HEX_OUT, FITTED_KEYS, NUM_BY_KEY, SRC_ALT, SRC_BOILER_ACTIVE, SRC_BOILER_HEAT, SRC_FREQ, SRC_HEAT, SRC_HP_PRESSURE,
@@ -20,7 +21,8 @@ from .measured_history import (house_rows_own, merge_house_rows, HOUSE_HEAT_POWE
                                fetch_rows_5min, fetch_rows_5min_house, house_envelope, seed_from_rows)
 from .reference_tables import lookup
 from .reference_tables_data import TABLES
-from .model import WIND_REF, Params, flow_for, local_air, mass_rows, sun_kw
+from .model import WIND_REF, Params, flow_for, local_air, mass_rows, sun_kw, unit_of
+from .unitmap import SOURCE_DEFAULTS as UM_DEFAULTS
 from . import climate, reference_tables
 from .optimizer import qmax_at
 
@@ -282,6 +284,10 @@ class FittingMixin:
             except AttributeError:                     # during set-up, before the sources and the pump are known
                 return p
         p.loop_dt = self._loop_dt or None
+        try:
+            p.unit = self.unit_model()                 # the heat pump's numbers (unitmap.py)
+        except Exception as err:  # noqa: BLE001 - before the hardware files are read: the defaults
+            _LOGGER.debug("Unit model not available yet: %s", err)
         return p
 
     def resolve_table(self) -> None:
@@ -366,6 +372,14 @@ class FittingMixin:
         rows = self._history_rows()
         learned = await self.hass.async_add_executor_job(FL.learn, rows, grid)
         res = FL.resolve(mrows, srows, learned, grid)
+        # the unit's own electricity per Hz from the same rows (the heat per Hz with the COP of the unit map, unitmap.py);
+        # rows with the alternative sensor on taken back to the real air with the settings' offset + slope
+        from .capacity import alt_real
+        a, b = float(self.settings.get("alt_offset_k", -6.0)), float(self.settings.get("alt_slope", -0.16))
+        pw = await self.hass.async_add_executor_job(lambda: FL.learn_power(rows, grid, lambda r: alt_real(r, a, b)))
+        if pw is not None or getattr(self, "unit_power", None) is None:
+            self.unit_power = pw
+            self._store.async_delay_save(self._stored, 5)
         self.freq_limits = {"rows": res, "learned": learned, "status": FL.status(res), "at": _time.time(),
                             "period": (dt_util.utc_from_timestamp(rows[0]["ts"]).date().isoformat(),
                                        dt_util.utc_from_timestamp(rows[-1]["ts"]).date().isoformat()) if rows else None}
@@ -413,7 +427,8 @@ class FittingMixin:
             return None
         tin = float(self.settings["target_temp"])
         cap, fs = self.capacity, self.freq_steps()
-        learned = bool(cap and cap.get("levels") and fs and self.sources.get(SRC_OUT_HP))
+        by_unit = self._unit_caps(p)
+        learned = bool((by_unit or (cap and cap.get("levels"))) and fs and self.sources.get(SRC_OUT_HP))
         alt = learned and bool(self.sources.get(SRC_ALT))       # the switch is a source only with use_alt on
 
         def demand(t: float, wind: float, sun: float = 0.0, room: float | None = None) -> float:
@@ -427,7 +442,7 @@ class FittingMixin:
         f_ref = (cap or {}).get("flow_ref") or FLOW_REF_DEFAULT
 
         def flow_scale(t: float, q: float | None = None, room: float | None = None) -> float:
-            if not (learned and s.table):
+            if not (learned and s.table) or by_unit:   # the unit's numbers take the outlet themselves
                 return 1.0
             room = tin if room is None else room
             f = min(s.flow_max, flow_for(p, demand(t, WIND_REF) if q is None else q, room))
@@ -437,7 +452,13 @@ class FittingMixin:
         def most(t: float, on: bool, q_need: float | None = None, room: float | None = None) -> float | None:
             if not learned:
                 return None if on else qmax_at(p, s, t)
-            q = capacity_kw(cap, plan_limit(fs, self.alt_expect(t) if on else t + local_air(p, 0.0, WIND_REF)), t)
+            hz = plan_limit(fs, self.alt_expect(t) if on else t + local_air(p, 0.0, WIND_REF))
+            if by_unit:
+                room_ = tin if room is None else room
+                f = min(s.flow_max, flow_for(p, demand(t, WIND_REF) if q_need is None else q_need, room_))
+                q = None if hz is None else unit_of(p).heat(hz, t, f)
+            else:
+                q = capacity_kw(cap, hz, t)
             if q is not None:
                 q *= flow_scale(t, q_need, room)
             if on:
@@ -505,11 +526,17 @@ class FittingMixin:
         (real forecast + learned offset), without and (if the switch is a source) with the alternative sensor."""
         cap = self.capacity
         fs = self.freq_steps()
-        self._cap_in_use = bool(cap and cap.get("levels") and fs and self.sources.get(SRC_OUT_HP))
+        p = self.params()
+        by_unit = self._unit_caps(p)
+        self._cap_in_use = bool((by_unit or (cap and cap.get("levels"))) and fs and self.sources.get(SRC_OUT_HP))
         if not self._cap_in_use:
             return
         has_alt = bool(self.sources.get(SRC_ALT))
-        p = self.params()
+
+        def capacity_kw(cap_, hz, t):              # the unit's heat at the limit (its outlet at the warmest allowed)
+            if not by_unit:
+                return _capacity_kw(cap_, hz, t)
+            return None if hz is None else unit_of(p).heat(hz, t, float(self.settings["flow_max"]))
         for st in steps:                           # the reading expected per step: off the air at the unit, on the sensor
             q_off = capacity_kw(cap, plan_limit(fs, st.t_out + local_air(p, st.irr, st.wind)), st.t_out)
             if q_off is None:
@@ -518,6 +545,11 @@ class FittingMixin:
                     if has_alt else None)
             st.qmax_off = q_off if has_alt else None
             st.qmax = max(q_off, q_on or 0.0)
+
+    def _unit_caps(self, p) -> bool:
+        """Whether the maximum output comes from the heat pump's numbers (unitmap: the fitted model or the table, with
+        the local electricity per Hz) rather than the hourly capacity levels (only with the defaults)."""
+        return unit_of(p).source != UM_DEFAULTS
 
     def emitter_n_choice(self) -> tuple[float, bool, str]:
         """The emitter exponent until the Water loop model fits it to ± 0.1, and whether it may fit it: the emitter

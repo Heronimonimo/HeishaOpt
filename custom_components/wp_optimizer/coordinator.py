@@ -302,6 +302,7 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self._unsubs.append(self.hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, _on_stop))
         if self.alt_on_by_us:
             self.hass.async_create_task(self.async_alt_failsafe("start-up: left on by HeishaOpt"))
+        self.hass.async_create_task(self.async_update_unit_map())   # only when none is stored for this Model / version
 
     @callback
     def stop(self) -> None:
