@@ -242,7 +242,10 @@ def _dump_scalar(v) -> str:
         return '"' + v.replace("\\", "\\\\").replace('"', '\\"') + '"'
     if isinstance(v, (list, tuple)) and all(not isinstance(x, (dict, list, tuple)) for x in v):
         return "[" + ", ".join(_dump_scalar(x) for x in v) + "]"
-    raise ValueError(f"not a scalar or flat list: {v!r}")
+    if isinstance(v, (list, tuple)) and v and all(isinstance(x, (list, tuple)) and
+                                                  all(not isinstance(y, (dict, list, tuple)) for y in x) for x in v):
+        return "[" + ", ".join(_dump_scalar(x) for x in v) + "]"     # a list of flat lists (e.g. [[-20, -26], [5, -6]])
+    raise ValueError(f"not a scalar, a flat list or a list of flat lists: {v!r}")
 
 
 def dump(obj, indent: int = 0) -> str:
