@@ -164,6 +164,22 @@ def unit_diag(sid: int, cache: str, interval: int, ta: float, tb: float) -> dict
                 'ice_penalty': {'n': len(g('ice_kwh')), 'kwh_p25': _q(g('ice_kwh'), .25), 'kwh_p50': _q(g('ice_kwh'), .5), 'kwh_p75': _q(g('ice_kwh'), .75),
                                 'interval_min_p50': _q([r['interval_min'] for r in rr if r.get('interval_min')], .5),
                                 'cycle_kwh_p50': _q([r['cycle_kwh'] for r in rr if r.get('cycle_kwh') is not None], .5)}}
+    # defrost mode 2 (T-CAP: hot-gas bypass, the water pump stopped, no heat from the water, up to 30 min): compressor
+    # on with no flow and ~no heat for >= 3 minutes inside a heating run (not visible as negative heat)
+    m2, k = [], 0
+    while k < len(ts):
+        r = raw[ts[k]]
+        if (r.get('heatpump_elec') or 0) > 300 and r.get('heatpump_flowrate') is not None and r['heatpump_flowrate'] < 2 \
+                and abs(r.get('heatpump_heat') or 0) < 200 and not dhw(r):
+            k2 = k
+            while k2 < len(ts) and ts[k2] - ts[k] < 3600 and (raw[ts[k2]].get('heatpump_elec') or 0) > 300 \
+                    and (raw[ts[k2]].get('heatpump_flowrate') if raw[ts[k2]].get('heatpump_flowrate') is not None else 99) < 2:
+                k2 += 1
+            if (k2 - k) * interval >= 180:
+                m2.append(((k2 - k) * interval / 60, sum(raw[ts[x]].get('heatpump_elec') or 0 for x in range(k, k2)) * interval / 3.6e6))
+            k = k2 + 1
+        else:
+            k += 1
     with_h = [r for r in rows if r['heater_min'] >= 2]
     no_h = [r for r in rows if r['heater_min'] < 2]
     clean = [r for r in no_h if r['off_after'] <= 2]
@@ -174,7 +190,8 @@ def unit_diag(sid: int, cache: str, interval: int, ta: float, tb: float) -> dict
         b = '<-3' if r['air'] < -3 else '-3-0' if r['air'] < 0 else '0-3' if r['air'] < 3 else '>=3'
         by_air.setdefault(b, []).append(r['cost_clean'] if r['cost_clean'] is not None else r['cost'])
     heater_kw = [H[t] for t in h_heat]
-    return {'minutes': len(ts), 'heating_min': len(heat_min), 'defrost_episodes': len(eps), 'usable': len(rows),
+    return {'mode2_no_flow_episodes': {'n': len(m2), 'min_p50': _q([x[0] for x in m2], .5), 'el_kwh_p50': _q([x[1] for x in m2], .5)},
+            'minutes': len(ts), 'heating_min': len(heat_min), 'defrost_episodes': len(eps), 'usable': len(rows),
             'heater': {'heating_min': len(h_heat), 'share_of_heating': round(len(h_heat) / max(1, len(heat_min)), 4),
                        'kwh_in_heating': round(sum(heater_kw) / 60, 1), 'step_kw_p50': _q(heater_kw, .5), 'dhw_min': len(h_dhw),
                        'defrosts_with_heater_share': round(len(with_h) / max(1, len(rows)), 3)},
