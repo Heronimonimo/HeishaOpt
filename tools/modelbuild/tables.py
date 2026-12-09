@@ -93,6 +93,17 @@ def keymark_points(models, cache: str) -> list[dict]:
     return keymark.points(models, cache)
 
 
+TABLE_DEFROST = 'table_defrost_loss_share'   # a fit round's parameter (joint_fit --table-defrost), not the cycle model's
+
+
+def defrost_factor(p: dict, t_out: float) -> float:
+    """A table point's electricity relative to the steady cycle: the rating integrates the defrosts (EN 14511 / 14825),
+    the steady model and the OEM rows (defrost minutes dropped) do not. 1 + d·w(T), w a triangle peaking at +1 °C
+    (wettest frost) and 0 at +8 and -6 °C."""
+    d = p.get(TABLE_DEFROST, 0.0)
+    return 1.0 + d * max(0.0, 1.0 - abs(t_out - 1.0) / 7.0) if d else 1.0
+
+
 def residual_pct(RF, p: dict, pt: dict) -> float | None:
     """The model's electricity at the point's heat, against the point's (%), with the pump's EN 14511 share."""
     from .cycle_fit import DP_INT_KPA, Q_NOM, PUMP_ETA
@@ -106,7 +117,7 @@ def residual_pct(RF, p: dict, pt: dict) -> float | None:
         return None
     if not pw > 0:                                            # the cycle did not solve (e.g. outside the fluid fit)
         return None
-    pw += DP_INT_KPA * (pt['lpm'] / Q_NOM) ** 1.85 * pt['lpm'] / 60000.0 / PUMP_ETA
+    pw = pw * defrost_factor(p, pt['out']) + DP_INT_KPA * (pt['lpm'] / Q_NOM) ** 1.85 * pt['lpm'] / 60000.0 / PUMP_ETA
     return 100.0 * (pw - pt['pin']) / pt['pin']
 
 

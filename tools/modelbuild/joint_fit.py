@@ -174,6 +174,7 @@ def _edge_sample(FIT, rr, per, seed, extra=frozenset()):
 
 TABLE_FIT: dict = {}                  # --tables: {'panasonic': points, 'keymark': points, 'weight': w}
 TABLE_HELD: dict = {}                 # --table-holdout: source → indices (into TABLE_ALL[source]) not fitted, scored apart
+TB_DEFROST = 'table_defrost_loss_share'
 RESID = {'on': False, 't0': 0.0, 'train_rows': 1500}   # --resid: residual analysis of the held-out rows (resid.py)
 TABLE_ALL: dict = {}                  # every table source available (scored after the fit: the cross-check)
 REPORT: dict = {}                     # sid → the units report (registry status and reason, window, rows, exclusions)
@@ -674,11 +675,18 @@ def main(argv=None) -> None:
                     'fitted and is scored apart (table_scores_held)')
     ap.add_argument('--eval', default='', help='no fit: score this result file\'s parameters (and Unit heat factors) with '
                     'the round\'s setup (same flags as the fit it came from)')
+    ap.add_argument('--table-defrost', default='', help='lo:hi — the table points\' integrated defrost loss: their '
+                    'electricity = steady model × (1 + d·w(T)), w peaking at +1 °C (tables.defrost_factor), d fitted')
     ap.add_argument('--startup-clock', default='run', choices=('run', 'defrost'), help='the start-up heat deficit '
                     '(startup_heat_deficit_kw, startup_time_constant_min; free with --extra) counts from the start, or '
                     'from the start or the last defrost')
     a = ap.parse_args(argv)
     RESID['on'] = a.resid
+    if a.table_defrost:                                      # the table points' integrated defrost loss (tables.defrost_factor)
+        lo, hi = (float(x) for x in a.table_defrost.split(':'))
+        RF.PARAMS[TB_DEFROST] = (0.5 * (lo + hi), lo, hi, 0.02)
+        FREE[TB_DEFROST] = (lo, hi)
+        print(f'tables: defrost loss share free in [{lo}, {hi}]', flush=True)
     SU['clock'] = a.startup_clock
     oem.STABLE_K = a.stable
     oem.NO_HEATER = a.no_heater
@@ -926,6 +934,8 @@ def main(argv=None) -> None:
                 start[FIT.FACTOR_KEY + g] = fac
         a.outer = 0
         print(f'eval: {a.eval} ({sum(k.startswith(FIT.FACTOR_KEY) for k in start)} unit heat factors), no fit', flush=True)
+    if a.table_defrost:
+        start.setdefault(TB_DEFROST, RF.PARAMS[TB_DEFROST][0])
     jobs = [('pooled', [fitraws[s] for s in units], start, a.rows, a.outer, a.iters, a.unit_gain, units)]   # one unit + gain: the local level calibration
     if a.per_unit:
         jobs += [(str(s), [fitraws[s]], start, max(200, a.rows // 2), a.outer, a.iters, False, [s]) for s in units]

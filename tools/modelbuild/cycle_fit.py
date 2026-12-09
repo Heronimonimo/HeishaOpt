@@ -197,6 +197,9 @@ def table_residuals(p: dict, pts: list[dict], weight: float, band: float | None 
         if pw is None or not pw > 0:                           # no positive power: unsolved as well
             out.append(10.0 * s)
             continue
+        d = p.get("table_defrost_loss_share", 0.0)            # joint_fit --table-defrost (tables.defrost_factor)
+        if d:
+            pw *= 1.0 + d * max(0.0, 1.0 - abs(pt["out"] - 1.0) / 7.0)
         pw += DP_INT_KPA * (pt["lpm"] / Q_NOM) ** 1.85 * pt["lpm"] / 60000.0 / PUMP_ETA
         rel = (pw - pt["pin"]) / pt["pin"]
         if band is None:
