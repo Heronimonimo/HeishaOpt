@@ -514,6 +514,25 @@ power_limit:
   pmin_tau_s: 600                # s: the minimum load's measured electricity smoothed with this time constant (no margin:
                                  # below it the heat pump goes off, at or above it runs; a margin is a lower limit)
 
+# ---------------------------------------------------------------- other heat sources, observed only (otherheat.py)
+other_heat:
+  on_power_w: 50                 # W: a power sensor as the on-entity counts as on above this (a heater's standby or an
+                                 # airco's fan stays below it; set the source's own threshold otherwise)
+  on_temp_c: 40.0                # °C: a temperature sensor near a stove counts as on above this (a stove's surface or
+                                 # flue is far above, the room never)
+  airco_cop_7: 4.0               # the default airco (split unit) COP at +7 °C outdoor: typical seasonal A7 rating ...
+  airco_cop_m7: 2.6              # ... and at −7 °C (linear, never below 1); the fit refines it with a scale
+  min_on_hours: 12               # on-hours in the House model fit's usable hours needed to learn a source's heat
+                                 # (12 h over a few evenings gives about ±0.3 kW); fewer: those hours are left out
+  max_kw: 15.0                   # kW: a learned heat output is bounded to 0..this (a large wood stove gives ~10 kW)
+  scale_range: [0.5, 1.6]        # an airco's fitted scale on its default COP curve, bounded
+  decay_h_fuel: 1.5              # h: the plan lets a stove's heat fade with this time constant (its mass keeps giving
+                                 # heat) from now while it is on, from when it went off after
+  decay_h_electric: 0.25         # h: the same for an electric heater or an airco (stops at once; within one step)
+  keep_days: 120                 # days of the own hourly log (on time, heat) kept for the fit
+  backfill_days: 14              # days of the recorder's state history read for hours the own log does not hold
+  max_gap_s: 600                 # s: a longer gap between live samples is not counted
+
 # ---------------------------------------------------------------- the backup heater (heaterctl.py)
 backup_heater:
   free_below_k: 0.1              # K below the comfort band's lower edge before the heater is freed ...

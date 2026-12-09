@@ -1,0 +1,239 @@
+"""Other heat sources: heat in the house that is not on the heat pump's water loop and that the plan does not steer,
+only observes (a wood stove, a fireplace, an airco / split unit, an electric heater). Pure logic; the coordinator's
+part is heatsources.py, the House model fit's in fit.py.
+
+Linked in the options flow (*Other heat sources*), stored in the options as a list ``[{name, on_entity, kind,
+power_entity, threshold}]``:
+
+* ``on_entity``: when it is on: a switch / binary_sensor / input_boolean (state on), a climate entity (``hvac_action``
+  heating; without that attribute its state ``heat``), or a sensor above ``threshold``: a power sensor (W or kW;
+  default ON_POWER_W) or a temperature sensor near a stove (°C; default ON_TEMP_C).
+* ``kind``: ``electric`` (an electric heater: COP 1), ``airco`` (COP from a default curve over the outdoor temperature,
+  refined by the fit's scale), ``fuel`` (wood, pellets, gas: no electricity, output unknown).
+* ``power_entity`` (optional, electric and airco): the electricity it uses. Then its heat is measured: power × COP.
+  Otherwise the House model fit learns its heat output (kW while on) as a gain term.
+
+The plan does not forecast what people do: while a source is on its heat goes into the live state, and the plan lets
+it fade out from now (on) or from when it went off, with the kind's time constant (DECAY_H: a stove's mass keeps
+giving heat, an electric heater or airco stops at once, within the step)."""
+from __future__ import annotations
+
+import math
+import re
+
+from .config import CFG
+
+OPT_KEY = "heat_sources"
+KINDS = ("electric", "airco", "fuel")
+_C = CFG["other_heat"]
+ON_POWER_W = _C["on_power_w"]          # W: a power sensor as the on-entity counts as on above this
+ON_TEMP_C = _C["on_temp_c"]            # °C: a temperature sensor near a stove counts as on above this
+AIRCO_COP_7 = _C["airco_cop_7"]        # the default airco COP at +7 °C outdoor ...
+AIRCO_COP_M7 = _C["airco_cop_m7"]      # ... and at −7 °C (linear in between and beyond, never below 1)
+MIN_ON_HOURS = _C["min_on_hours"]      # on-hours in the fit's usable hours needed to learn a source
+MAX_KW = _C["max_kw"]                  # kW: the learned heat output is bounded to 0..this
+SCALE_RANGE = tuple(_C["scale_range"])  # an airco's fitted scale on its default COP curve, bounded
+DECAY_H = {"fuel": _C["decay_h_fuel"], "electric": _C["decay_h_electric"], "airco": _C["decay_h_electric"]}
+KEEP_DAYS = _C["keep_days"]            # the own hourly log kept this long
+BACKFILL_DAYS = _C["backfill_days"]    # the recorder's state history read for hours the own log does not hold
+MAX_GAP_S = _C["max_gap_s"]            # a longer gap between live samples is not counted
+ON_FRAC = 0.5                          # an hour counts as an on-hour from this share on (for MIN_ON_HOURS)
+
+_POWER_UNITS = {"W": 0.001, "kW": 1.0, "MW": 1000.0}
+_TEMP_UNITS = {"°C", "°F", "K"}
+
+
+def _slug(s: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "_", s.lower()).strip("_") or "source"
+
+
+def parse_sources(raw) -> list[dict]:
+    """The options' list as [{"id", "name", "on_entity", "power_entity", "kind", "threshold", "mode"}]: entries
+    without an on-entity are dropped; mode "measured" with a power sensor for an electric heater or airco, else
+    "learned"."""
+    out, ids = [], set()
+    for i, e in enumerate(raw or ()):
+        if not isinstance(e, dict) or not e.get("on_entity"):
+            continue
+        name = str(e.get("name") or e["on_entity"]).strip()
+        kind = e.get("kind") if e.get("kind") in KINDS else "fuel"
+        sid = _slug(name)
+        while sid in ids:
+            sid += f"_{i + 1}"
+        ids.add(sid)
+        power = e.get("power_entity") or None
+        try:
+            thr = float(e["threshold"]) if e.get("threshold") not in (None, "") else None
+        except (TypeError, ValueError):
+            thr = None
+        out.append({"id": sid, "name": name, "on_entity": str(e["on_entity"]), "power_entity": power, "kind": kind,
+                    "threshold": thr, "mode": "measured" if power and kind in ("electric", "airco") else "learned"})
+    return out
+
+
+def power_kw(state: str | None, unit: str | None) -> float | None:
+    """A power reading in kW (W, kW, MW; no unit: W)."""
+    try:
+        v = float(state)
+    except (TypeError, ValueError):
+        return None
+    if not math.isfinite(v):
+        return None
+    return max(0.0, v * _POWER_UNITS.get(unit or "W", 0.001))
+
+
+def is_on(entity_id: str, state: str | None, attrs: dict | None, threshold: float | None = None) -> bool | None:
+    """Whether the on-entity says the source heats (None: unknown or unavailable)."""
+    s = "" if state is None else str(state).strip().lower()
+    if s in ("", "unknown", "unavailable", "none"):
+        return None
+    attrs = attrs or {}
+    domain = entity_id.split(".", 1)[0]
+    if domain in ("switch", "binary_sensor", "input_boolean", "fan", "light"):
+        return s == "on"
+    if domain == "climate":
+        act = attrs.get("hvac_action")
+        if act is not None:
+            return str(act).lower() == "heating"
+        return s == "heat"
+    try:
+        v = float(s)
+    except ValueError:
+        return s in ("on", "heat", "heating", "true")
+    unit = attrs.get("unit_of_measurement")
+    if unit in _POWER_UNITS:
+        return v * _POWER_UNITS[unit] * 1000.0 > (ON_POWER_W if threshold is None else threshold)
+    if unit in _TEMP_UNITS:
+        return v > (ON_TEMP_C if threshold is None else threshold)
+    return v > (0.0 if threshold is None else threshold)
+
+
+def airco_cop(t_out: float | None) -> float:
+    """The default airco COP at this outdoor temperature: linear through −7 and +7 °C, never below 1."""
+    if t_out is None:
+        t_out = 0.0
+    return max(1.0, AIRCO_COP_M7 + (AIRCO_COP_7 - AIRCO_COP_M7) * (t_out + 7.0) / 14.0)
+
+
+def heat_from_power(kind: str, elec_kw: float | None, t_out: float | None, scale: float = 1.0) -> float | None:
+    """The heat (kW) of an electric source from its electricity: × 1 (electric heater), × the airco COP × scale."""
+    if elec_kw is None or kind not in ("electric", "airco"):
+        return None
+    return elec_kw if kind == "electric" else elec_kw * airco_cop(t_out) * scale
+
+
+def heat_now(src: dict, on: bool | None, elec_kw: float | None, t_out: float | None,
+             learned: dict | None) -> tuple[float | None, str]:
+    """(heat kW now, how): "measured" from the power sensor, "learned" from the fit's kW while on, "off", or
+    (None, "unknown") when it is on and its heat is not known (not measured, not learned yet)."""
+    learned = learned or {}
+    if src["mode"] == "measured" and elec_kw is not None:
+        scale = learned.get("scale") or 1.0
+        return heat_from_power(src["kind"], elec_kw, t_out, scale), "measured"
+    if on is None:
+        return None, "unknown"
+    if not on:
+        return 0.0, "off"
+    if learned.get("kw") is not None:
+        return float(learned["kw"]), "learned"
+    return None, "unknown"
+
+
+def plan_heat(q_ref: float, t_ref: float, tau_h: float, step_ts: list[float], dt_s: float) -> list[float]:
+    """Per step the mean heat (kW) of q_ref fading with time constant tau_h from t_ref (now while it is on, the
+    moment it went off after): q_ref · exp(−(t − t_ref)/τ), the step's mean. Before t_ref it holds q_ref."""
+    out = []
+    tau = max(1e-6, tau_h * 3600.0)
+    for ts in step_ts:
+        a, b = ts - t_ref, ts + dt_s - t_ref
+        if b <= 0:
+            out.append(q_ref)
+            continue
+        hold = max(0.0, -a)                      # the part of the step before t_ref
+        a = max(0.0, a)
+        fade = tau * (math.exp(-a / tau) - math.exp(-b / tau))
+        out.append(q_ref * (hold + fade) / dt_s)
+    return out
+
+
+class HeatSourceLog:
+    """Per source an hourly log: [on seconds, seconds seen, heat kWh from its power sensor (None without one)], from the
+    live samples; the House model fit reads it (and the recorder's state history for hours it does not hold)."""
+
+    def __init__(self) -> None:
+        self.hours: dict[str, dict[int, list]] = {}
+        self._last: dict[str, tuple[float, bool | None, float | None]] = {}
+
+    def sample(self, now: float, sid: str, on: bool | None, heat_kw: float | None) -> None:
+        prev = self._last.get(sid)
+        self._last[sid] = (now, on, heat_kw)
+        if prev is None:
+            return
+        t0, on0, q0 = prev
+        dt = now - t0
+        if dt <= 0 or dt > MAX_GAP_S or on0 is None:
+            return
+        while t0 < now:                          # split at hour boundaries
+            h = int(t0 // 3600 * 3600)
+            t1 = min(now, h + 3600.0)
+            b = self.hours.setdefault(sid, {}).setdefault(h, [0.0, 0.0, None])
+            b[0] += (t1 - t0) if on0 else 0.0
+            b[1] += t1 - t0
+            if q0 is not None:
+                b[2] = (b[2] or 0.0) + q0 * (t1 - t0) / 3600.0
+            t0 = t1
+
+    def prune(self, now: float) -> None:
+        cut = now - KEEP_DAYS * 86400
+        for sid in list(self.hours):
+            self.hours[sid] = {h: v for h, v in self.hours[sid].items() if h >= cut}
+
+    def to_dict(self) -> dict:
+        return {sid: [[h, round(v[0]), round(v[1]), None if v[2] is None else round(v[2], 4)] for h, v in sorted(d.items())]
+                for sid, d in self.hours.items()}
+
+    @classmethod
+    def from_dict(cls, data) -> "HeatSourceLog":
+        log = cls()
+        for sid, rows in (data or {}).items():
+            try:
+                log.hours[str(sid)] = {int(r[0]): [float(r[1]), float(r[2]), None if r[3] is None else float(r[3])]
+                                       for r in rows}
+            except (TypeError, ValueError, IndexError):
+                continue
+        return log
+
+
+def hourly_from_timeline(events: list[tuple[float, bool | None, float | None]], start: float, end: float) -> dict[int, list]:
+    """Hourly [on s, seen s, heat kWh] from a step timeline [(ts, on, heat kW), ...] (sorted; each value holds until the
+    next event; on None: not seen) over [start, end)."""
+    out: dict[int, list] = {}
+    ev = sorted(events, key=lambda e: e[0])
+    for k, (t, on, q) in enumerate(ev):
+        t0 = max(t, start)
+        t1 = min(ev[k + 1][0] if k + 1 < len(ev) else end, end)
+        if on is None:
+            continue
+        while t0 < t1:
+            h = int(t0 // 3600 * 3600)
+            t2 = min(t1, h + 3600.0)
+            b = out.setdefault(h, [0.0, 0.0, None])
+            b[0] += (t2 - t0) if on else 0.0
+            b[1] += t2 - t0
+            if q is not None:
+                b[2] = (b[2] or 0.0) + q * (t2 - t0) / 3600.0
+            t0 = t2
+    return out
+
+
+def row_values(bucket: list | None, kind: str, t_out: float | None, airco_heat_from_cop: bool = False) -> tuple:
+    """(on share of the hour, the mean heat kW from the power sensor or None) of one hourly bucket; an hour seen for
+    less than half is not known (None, None). airco_heat_from_cop: the bucket holds electricity (the recorder
+    backfill), turned into heat at this hour's outdoor temperature."""
+    if not bucket or bucket[1] < 1800:
+        return None, None
+    frac = min(1.0, bucket[0] / bucket[1])
+    q = None if bucket[2] is None else bucket[2] * 3600.0 / bucket[1]
+    if q is not None and airco_heat_from_cop:
+        q = heat_from_power(kind, q, t_out)
+    return frac, q
