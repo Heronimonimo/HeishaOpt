@@ -73,7 +73,7 @@ print("min run with min_on/off=4 steps:", min(r for _, r in runs[1:]) if len(run
 print("saving per K·day €%.3f" % opt.saving_per_k_day(fp, s, 3.0, 20.5, 0.25))
 
 print("--- mild weather (12 °C), true capacity, cheap 2-5h / expensive 17-21h")
-fp2 = P(**{**fp.as_dict(), "qmin": 1.0, "qmax0": 5.5, "qmax1": 0.1})
+fp2 = P(**{**fp.as_dict(), "unit": model.DefaultUnit(qmin=1.0, qmax0=5.5, qmax1=0.1)})
 steps2 = [opt.Step(**{**st.__dict__, "t_out": 16.5}) for st in steps]
 print("observed q:", fit.observed_q)
 for mo, mf in [(1, 1), (4, 4), (8, 6)]:

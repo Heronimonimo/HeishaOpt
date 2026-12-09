@@ -181,10 +181,10 @@ def table_cop(p: Params, table: dict, t_out: float, rh: float | None, flow: floa
               irr: float | None = None, wind: float | None = None) -> float | None:
     """COP from the service-manual tables for heat q (unitmap.TableUnit: the series COP at the wet-bulb effective
     temperature of the air at the unit, with the tables' low-output gain). None outside the tables."""
-    from .unitmap import TableUnit
     if base_cop(table, t_eff(t_out + local_air(p, None, wind), rh), flow, q) is None:
         return None
-    return TableUnit(table, None, lambda i, w: local_air(p, i, w)).cop(q, t_out, flow, rh, irr, wind)
+    cp = p.unit.v["cop_part"] if isinstance(p.unit, DefaultUnit) else None   # the low-output gain (tests may set it)
+    return TableUnit(table, None, lambda i, w: local_air(p, i, w), cp).cop(q, t_out, flow, rh, irr, wind)
 
 
 def outlet_rise(p: Params, q: float) -> float:

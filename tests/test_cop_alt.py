@@ -31,10 +31,9 @@ assert HT.series_cop(HT.TABLES["MDC09J3E5"], 7.0, 35.0, 6.0) == HT.series_cop(T,
 cold = HT.series_points(T, -20.0, 35.0)                                          # the 07 limit near the 05 in the cold: merged
 assert all(b[0] - a[0] >= HT.MERGE_KW for a, b in zip(cold, cold[1:])), cold
 
-# ---- low-output gain: 1 + a·max(0, 1 − q/q_ref), none at and above the smallest table point
-p = M.Params(unit=M.DefaultUnit(cop_part=0.12, hz_kw0=0.14, hz_kw1=0.0046))
-assert abs(M.part_load(p, 0.0, 5.0) - 1.12) < 1e-9 and M.part_load(p, 5.0, 5.0) == 1.0 == M.part_load(p, 8.0, 5.0)
-assert abs(M.part_load(p, 2.5, 5.0) - 1.06) < 1e-9
+# ---- low-output gain of the table COP: 1 + a·max(0, 1 − q/q_ref) (unit_defaults.cop_part 0.12), none at and above the
+# smallest table point
+p = M.Params(unit=M.DefaultUnit(hz_kw0=0.14, hz_kw1=0.0046))
 c3 = M.table_cop(p, T, 7.0, None, 35.0, 3.0)
 b3 = M.base_cop(T, 7.0, 35.0, 3.0)
 assert abs(c3 - b3[0] * (1 + 0.12 * (1 - 3.0 / b3[1]))) < 1e-9

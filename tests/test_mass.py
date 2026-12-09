@@ -63,7 +63,7 @@ def steps(n=96, price=lambda k: 0.25 + 0.1 * math.sin(k / 8)):
 
 
 s = O.Settings(min_on_steps=2, min_off_steps=1)
-pa = M.Params(**{**pt.as_dict(), "emitter_u": 0.35, "qmin": 1.5, "qmin_out": 0.0, "qmax0": 6.0, "qmax1": 0.0})
+pa = M.Params(**{**pt.as_dict(), "emitter_u": 0.35, "unit": M.DefaultUnit(qmin=1.5, qmin_out=0.0, qmax0=6.0, qmax1=0.0)})
 plan0 = O.optimise(M.Params(**{**pa.as_dict(), "mass_coupling": 0.0}), s, steps(), 20.8, False, 20.0)
 plan_none = O.optimise(pa, s, steps(), 20.8, False, None)
 assert plan0.ok and plan_none.ok and all(st["t_mass"] is None for st in plan0.steps + plan_none.steps)
