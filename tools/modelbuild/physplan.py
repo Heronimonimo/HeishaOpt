@@ -2,9 +2,10 @@
 a unit's month from --plan-from (Open-Meteo air), next to the pooled LightGBM test (ml_power.pooled).
 
 Per row: the return temperature = flow − q / (flow × c); the frequency that gives the heat (refrigerant.hz_for_heat,
-the heat at the unit = the meter's heat × kf); the electricity = the cycle's + the pump. Variants:
-  as_is      kf = 1: the series model, the unit unknown (a new user's unit);
-  unit_kf    the unit's own level factor from the pooled fit (only when the unit was in it);
+the heat at the unit = the meter's heat × kf, kf = 1 / the Unit heat factor); the electricity = the cycle's + the pump.
+Variants:
+  as_is        factor 1: the fitted model, the unit unknown (a new user's unit);
+  unit_factor  the unit's own Unit heat factor from the pooled fit (only when the unit was in it);
   scaled     as_is × one local power factor (energy ratio on the first 7 days), scored on the rest of the month.
 Hourly rows (defrost and cycling in the data): 'continuous' runs the hour's mean heat continuously; 'cycling' below
 the heat at HZ_MIN runs on/off at HZ_MIN with standby in between (no start-up or defrost cost yet)."""
@@ -105,7 +106,8 @@ def defrost_eval(RF, HY, p, paths, a, cut, end, kf=1.0) -> dict:
     return out
 
 
-def evaluate(RF, HY, p, sid, a, kf_unit=None) -> dict:
+def evaluate(RF, HY, p, sid, a, unit_factor=None) -> dict:
+    kf_unit = 1.0 / unit_factor if unit_factor else None    # measured heat = model × factor: the unit's heat = metered ÷ factor
     cut = D.datetime.fromisoformat(a.plan_from).replace(tzinfo=D.timezone.utc).timestamp()
     end = cut + getattr(a, 'plan_days', 30) * 86400
     paths = oem.fetch(sid, a.cache, interval=a.interval, offline=a.offline)
@@ -121,7 +123,7 @@ def evaluate(RF, HY, p, sid, a, kf_unit=None) -> dict:
     for kind, rows in (('steady', st), ('hourly', hr)):
         if len(rows) < 20:
             continue
-        variants = {'as_is': 1.0} | ({'unit_kf': kf_unit} if kf_unit else {})
+        variants = {'as_is': 1.0} | ({'unit_factor': kf_unit} if kf_unit else {})
         out = {}
         for vname, kf in variants.items():
             if kind == 'steady':

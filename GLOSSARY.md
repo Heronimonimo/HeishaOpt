@@ -66,6 +66,10 @@ _Avoid_: min Hz (when the steady floor is meant)
 The unit's electric heater in the water circuit, switched in stages (e.g. 3, 6, 9 kW); in metered data a simultaneous step in electricity and heat of about one stage, heat ÷ electricity ≈ 1.
 _Avoid_: booster, immersion heater (that heats the hot-water tank), electric heater (alone)
 
+**Hybrid boiler**:
+The gas boiler of a hybrid installation, a second heat source next to the heat pump.
+_Avoid_: boiler (alone: in English it can mean the hot-water tank or any heat source), second source (for this one)
+
 **Other load**:
 Electricity on the unit's meter that adds no heat to the measured water: an immersion heater, or a heater outside the heat meter.
 _Avoid_: parasitic load, heater (when the source is unknown)
@@ -73,7 +77,7 @@ _Avoid_: parasitic load, heater (when the source is unknown)
 ## Calibration
 
 **Unit heat factor**:
-Per unit, the ratio of the heat its meter measures to the heat the shared physics model calculates, taken as the median over steady periods.
+Per unit, the ratio of the heat its meter measures (Heat power, house and hot-water tank alike) to the heat the shared physics model calculates at the measured compressor speed, taken as the median over steady periods.
 _Avoid_: kf, level, level factor, gain, unit gain, heat gain, power level, flow calibration factor
 
 **Unit defrost factor**:
@@ -95,12 +99,28 @@ A flow temperature, return temperature, flow rate or heat reading after the inte
 _Avoid_: true value, calibrated reading, net value
 
 **Heat power**:
-The corrected flow rate times the corrected temperature difference, in kW; positive when heat goes into the water, negative when it is taken out (cooling, defrost).
+The corrected flow rate times the corrected temperature difference, in kW, for all water the unit heats, the hot-water tank included; positive when heat goes into the water, negative when it is taken out (cooling, defrost). It is House heat power plus Hot water heat power. The Cycle model and the Unit heat factor use it.
 _Avoid_: net heat, heat output (for the signed quantity)
 
+**House heat power**:
+The heat power while the valve is on the house, zero while it is on the hot-water tank. The Water loop model's emitter fit, the House model's fallback heat and the heating-day selection use it.
+_Avoid_: net heat, space heat, heating power
+
+**Hot water heat power**:
+The heat power while the valve is on the hot-water tank, zero otherwise.
+_Avoid_: DHW heat, boiler heat, tank power
+
 **Heat delivered**:
-The energy of the positive part of the heat power: heating and hot water.
+The energy of the positive part of the heat power: heating and hot water. It is Heat delivered to house plus Heat delivered to hot water.
 _Avoid_: heat produced, net heat energy
+
+**Heat delivered to house**:
+The energy of the positive part of the house heat power.
+_Avoid_: space heating energy, net heat energy
+
+**Heat delivered to hot water**:
+The energy of the positive part of the hot water heat power.
+_Avoid_: DHW energy, boiler energy
 
 **Heat removed**:
 The energy of the negative part of the heat power, split into cooling heat and defrost heat.

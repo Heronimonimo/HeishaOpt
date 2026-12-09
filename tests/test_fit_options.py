@@ -4,8 +4,9 @@ with the parameters (p["_newton"])."""
 import importlib, os, random, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import test_coordinator_smoke as _T          # stand-in HA, the package as "wpo"
-RF = importlib.import_module("wpo.cycle_model")
-FIT = importlib.import_module("wpo.refrigerant_fit")
+sys.path.insert(0, os.path.dirname(HERE))   # the repository: the model build's cycle fit (tools/modelbuild)
+FIT = importlib.import_module("tools.modelbuild.cycle_fit")
+RF = FIT.RF                                    # the cycle model as the build loads it
 HY = importlib.import_module("wpo.measured_history")
 
 truth = RF.defaults()
@@ -35,14 +36,30 @@ seam = FIT.residual_vector(truth, rows, FIT.FitOptions(row_residuals=marker))
 assert seam.count(7.0) == len(rows) and len(seam) == len(rows) + len(RF.PRIORS)
 assert seam[len(rows):] == base[-len(RF.PRIORS):]
 
-# the per-row part sees the options it was given (e.g. the build's own residuals reading opts.period)
+# the per-row part sees the options it was given (e.g. the build's own residuals reading opts.group)
 seen = []
-FIT.residual_vector(truth, rows[:2], FIT.FitOptions(period=lambda ts: "x", row_residuals=lambda p, rr, o: seen.append(o.period(0)) or []))
+FIT.residual_vector(truth, rows[:2], FIT.FitOptions(group=lambda r: "x", row_residuals=lambda p, rr, o: seen.append(o.group({})) or []))
 assert seen == ["x"]
+
+# Unit heat factors: one per group, measured heat = model heat × factor; the mean ln(factor) anchored at 0, no prior each
+grp = FIT.FitOptions(group=lambda r: "a" if r["ts"] % 2 == 0 else "b")
+for i, r in enumerate(rows):
+    r["ts"] = float(i)
+spec = FIT.make_spec(rows, grp)
+assert spec[FIT.FACTOR_KEY + "a"][:3] == (1.0, 0.7, 1.3) and FIT.FACTOR_KEY + "b" in spec
+pf = dict(truth, **{FIT.FACTOR_KEY + "a": 1.1, FIT.FACTOR_KEY + "b": 1 / 1.1})
+assert abs(grp.factor(pf, rows[0]) - 1.1) < 1e-12 and abs(grp.factor(pf, rows[1]) - 1 / 1.1) < 1e-12
+assert abs(FIT.residual_vector(pf, rows, grp)[-1]) < 1e-9                  # mean ln = 0: the anchor costs nothing
+assert abs(FIT.residual_vector(dict(pf, **{FIT.FACTOR_KEY + "b": 1.1}), rows, grp)[-1] - 0.0953 / FIT.ANCHOR_SD) < 0.01
+# the heat on a row with factor 1.1 is 1.1 × the model's
+pt = RF.heating(truth, rows[0]["f"], rows[0]["inlet"], rows[0]["lpm"], rows[0]["out"], rows[0].get("rh"), rows[0].get("fan"))
+sc = FIT.score(pf, [dict(rows[0], q=pt.heat_kw * 1.1)], grp)
+assert abs(sc["heat_bias"]) < 1e-9, sc
+print("unit heat factors in the fit ok")
 
 # a fit with freed parameters does not change the default spec
 spec0 = FIT.make_spec(rows)
-FIT.fit(rows, truth, iters=1, opts=FIT.FitOptions(unpin={"compressor_efficiency": (0.4, 0.98)}, kf_free=True))
+FIT.fit(rows, truth, iters=1, opts=FIT.FitOptions(unpin={"compressor_efficiency": (0.4, 0.98)}, group=lambda r: "u1"))
 assert FIT.make_spec(rows) == spec0
 
 # the solver choice travels with the parameters

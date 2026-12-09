@@ -16,7 +16,7 @@ from .const import (SRC_HEX_OUT, FITTED_KEYS, NUM_BY_KEY, SRC_ALT, SRC_BOILER_AC
                     SRC_MODEL, SRC_OUT_HP)
 from .defrost import defrost_hours
 from .fit import FitResult, drop_boiler_hours, fit_all, fit_off_drop, fit_water_loop, fit_water_mass, heat_scale, scale_heat
-from .measured_history import (HEAT_POWER_ENTITY, circuit_ratio, correct_rows, envelope as hyd_envelope, fetch_rows,
+from .measured_history import (HOUSE_HEAT_POWER_ENTITY, circuit_ratio, correct_rows, envelope as hyd_envelope, fetch_rows,
                                fetch_rows_5min, fetch_rows_5min_house, house_envelope, seed_from_rows)
 from .reference_tables import lookup
 from .reference_tables_data import TABLES
@@ -61,7 +61,7 @@ class FittingMixin:
             net_q: dict = {}
             ratio = 1.0
             if choice in ("auto", "net"):
-                net_src = {**src, SRC_HEAT: HEAT_POWER_ENTITY}
+                net_src = {**src, SRC_HEAT: HOUSE_HEAT_POWER_ENTITY}
                 net_rows, _ = await fetch_rows(self.hass, net_src, FIT_FETCH_DAYS)
                 n_zero = seed_from_rows(self.flow_zero, net_rows)
                 for r in net_rows:
@@ -125,8 +125,7 @@ class FittingMixin:
                 fit.message += f"; emitter exponent {p_in.emitter_n:g} (fitted by the hydraulic part on the true water)"
             fit.message += f"; heat measured with {used}"
             fit.house_envelope = house_envelope(rows, int(self.settings["fit_days"]))   # the house part's own range
-            self.hass.async_create_task(self.async_fit_refrigerant())   # weekly, in the background (refrigerant_live)
-            self.hass.async_create_task(self.async_calibrate_series())  # daily, the series model's level (series_live)
+            self.hass.async_create_task(self.async_update_unit_factors())   # daily: the unit factors (unit_factors.py)
             self.hass.async_create_task(self.async_learn_frequency_limits())   # the blanks of the Model file's limits
             pm = await self.hass.async_add_executor_job(fit_power_model, rows5) if src.get(SRC_HP_PRESSURE) else None
             if pm:
@@ -138,12 +137,12 @@ class FittingMixin:
                 p_fit = Params(**{**p_in.as_dict(), **fit.params})
                 # all 5-minute statistics in the fit window: net heat where recorded, before that HeishaMon × ratio
                 if choice == "net":
-                    rows5h = await fetch_rows_5min_house(self.hass, {**src, SRC_HEAT: HEAT_POWER_ENTITY},
+                    rows5h = await fetch_rows_5min_house(self.hass, {**src, SRC_HEAT: HOUSE_HEAT_POWER_ENTITY},
                                                          int(self.settings["fit_days"]))
                 else:
                     rows5h = await fetch_rows_5min_house(
                         self.hass, src, int(self.settings["fit_days"]),
-                        HEAT_POWER_ENTITY if choice == "auto" else None,
+                        HOUSE_HEAT_POWER_ENTITY if choice == "auto" else None,
                         ratio if choice == "auto" and net_q else 1.0)
                 if choice == "net":
                     for r in rows5h:

@@ -128,11 +128,13 @@ class LiveMixin:
             p, irr_now, wind_now = self.params(), _float(hass, src.get(SRC_IRR)), _float(hass, src.get(SRC_WIND))
             self.alt.update(reading, real, {"off": local_air(p, irr_now, wind_now), "on": local_air(p, irr_now, wind_now, True)},
                             self.alt_reported)
-        self.heat_power = None if total is None else (0.0 if self.dhw_now else total)   # heat into the house
+        self.heat_power = total                    # Heat power: all heat into the water, the tank included (signed)
+        self.house_heat_power = None if total is None else (0.0 if self.dhw_now else total)      # into the house
+        self.hot_water_heat_power = None if total is None else (total if self.dhw_now else 0.0)  # into the tank
         # heat into the house for the live models: calculated (flow × ΔT: negative while defrosting, 0 while
         # heating the tank); HeishaMon's heat sensor only without pump flow, outlet or inlet (it reports the
         # defrost's reversed run as positive heat)
-        house_heat = self.heat_power if self.heat_power is not None else heat
+        house_heat = self.house_heat_power if self.house_heat_power is not None else heat
         bn = self.boiler_now()
         all_heat = house_heat                      # into the house from both sources (the boiler's is not
         if bn and bn["on"] and all_heat is not None:   # measured: its planned heat); the heat pump's alone stays
@@ -148,7 +150,7 @@ class LiveMixin:
         self.water_corrected = {"flow": None if t_o is None else t_o - wo, "inlet": None if t_i is None else t_i - wo,
                                 "lpm": pump, "water_offset_k": wo,
                                 "flow_zero_lpm": round(self.flow_zero.offset(now), 3), "flow_factor": self.flow_zero.gain}
-        self.heat_counters.sample(now, total, running, dfr)   # into the water incl. the tank; < 0: cooling or a defrost
+        self.heat_counters.sample(now, total, running, dfr, self.dhw_now)   # incl. the tank; < 0: cooling or a defrost
         self.mhist.sample_water(now, self.water_corrected["flow"], self.water_corrected["inlet"], pump)
         self._track_water(now, water_heat, pump, None if t_o is None else t_o - wo, None if t_i is None else t_i - wo,
                           dfr or unsafe, _float(hass, src.get(SRC_ROOM)))
@@ -156,9 +158,8 @@ class LiveMixin:
         self.room_filter.sample(now, all_heat, t_out_now)
         elec = self._kw(SRC_ELEC)
         self.elec_now = elec
-        self.refrig_track(now, running, self.elec_now, self.heat_power)   # the refrigerant model in shadow (refrigerant_live)
-        self.series_track(now, running, self.elec_now, self.heat_power)   # the series model in shadow (series_live)
-        self.mhist.sample(now, self.heat_power, elec, self.dhw_now)
+        self.fitted_track(now, running, self.elec_now, self.heat_power)   # unit factors; fitted model in shadow (unit_factors)
+        self.mhist.sample(now, self.house_heat_power, elec, self.dhw_now, self.heat_power)
         self.cop_now = self._cop(now, total, elec)
         pipe = _float(hass, src.get(SRC_PIPE))
         self.mhist.sample_hp(now, (freq or 0.0) if running else 0.0, pipe, dfr, reading,

@@ -24,13 +24,13 @@ FREE = {'compressor_efficiency': (0.6, 0.98), 'efficiency_speed_curvature': (0.0
         'compressor_shell_loss_kw_per_k': (0.0, 0.02), 'reversing_valve_exchange_kw_per_k': (0.0, 0.02)}
 
 
-OPTS = {'period_gain': False, 'no_flowcal': False, 'newton': False, 'direct': False}
+OPTS = {'newton': False, 'direct': False}
 Q_REL = 0.03                          # --direct: the heat's relative sigma (class-2 meter + 1-minute noise)
 VAL_ROWS = 5000
 HUBER = 0.0                           # --huber k: residuals beyond k sigma count linearly (robust to transients)
 
 
-def _direct_part(RF, FIT, p, rows, n, period):
+def _direct_part(RF, FIT, p, rows, n, opts):
     """--direct residuals: the heat error along the line of equal measured power. Per row (slopes from the round's
     start, rows' sP, sQ): q(f) − sQ/sP·(P(f) − P_meas) − q_meas, i.e. the heat at the frequency that matches the
     measured electricity (to first order; exact as the rounds converge)."""
@@ -48,8 +48,7 @@ def _direct_part(RF, FIT, p, rows, n, period):
             continue
         dP = pt.power_kw + FIT.pump_kw(row['lpm']) - row['pel']
         q = pt.heat_kw - row['sQ'] / row['sP'] * dP if row['sP'] > 1e-6 else pt.heat_kw
-        if 'ts' in row:                                      # the level factor (per unit / period): the meter reads heat ÷ kf
-            q /= p0.get('kf:' + period(row['ts']), 1.0)
+        q *= opts.factor(p0, row)                            # the unit's Unit heat factor: measured heat = model heat × factor
         q += p.get('delta_t_sensor_offset_k', 0.0) * row['lpm'] * RF.CW             # the meter's ΔT offset (K): reads flow × (ΔT + dto)
         r = (q - row['q']) / (Q_REL * max(0.3, row['q']))
         k = _W.get('huber', HUBER)
@@ -61,7 +60,7 @@ def _direct_part(RF, FIT, p, rows, n, period):
 
 HZ_FLOOR = None                       # the series' minimum compressor frequency: series.py 'hz_min' (J: 19.5); no default
 FLOOR_BAND = 0.025                    # dead band on ln(heat): ≈ the heat between 19 and 20 Hz
-FLOOR = {'sigma': 0.0, 'air': 7.0, 'rows': {}}   # --hz-floor sigma (0 = off), --hz-floor-air °C; rows per unit kf key
+FLOOR = {'sigma': 0.0, 'air': 7.0, 'rows': {}}   # --hz-floor sigma (0 = off), --hz-floor-air °C; rows per unit factor key
 
 
 def floor_rows(raw, air_min, n=150):
@@ -74,23 +73,23 @@ def floor_rows(raw, air_min, n=150):
     return band[::max(1, len(band) // n)]
 
 
-def floor_ratio(RF, p, rows, kfkey):
-    """Mean ln(true heat / model heat at HZ_FLOOR) over a unit's floor rows (true heat = metered × kf)."""
+def floor_ratio(RF, p, rows, fkey):
+    """Mean ln(true heat / model heat at HZ_FLOOR) over a unit's floor rows (true heat = metered ÷ the Unit heat factor)."""
     import math as _m
-    kf = p.get(kfkey, 1.0)
+    uf = p.get(fkey, 1.0)
     v = []
     for r in rows:
         qm = RF.heating(p, HZ_FLOOR, r['retT'], r['lpm'], r['out'], r.get('rh'), None).heat_kw
         if qm > 0:
-            v.append(_m.log(r['q'] * kf / qm))
+            v.append(_m.log(r['q'] / uf / qm))
     return sum(v) / len(v) if v else 0.0
 
 
 def _floor_part(RF, p):
     """One residual per unit: its floor heat should be the model heat at 19-20 Hz (dead band ±FLOOR_BAND)."""
     out = []
-    for kfkey, rows in FLOOR['rows'].items():
-        m = floor_ratio(RF, p, rows, kfkey)
+    for fkey, rows in FLOOR['rows'].items():
+        m = floor_ratio(RF, p, rows, fkey)
         d = max(0.0, abs(m) - FLOOR_BAND)
         out.append((d if m > 0 else -d) / FLOOR['sigma'])
     return out
@@ -113,7 +112,7 @@ def _direct_rows(p, rows, opts):
         parts = _PAR['pool'].map(_w_direct, [(p, ci, n) for ci in range(len(_W['chunks_parent']))])
         mid = [v for part in parts for v in part]
     else:
-        mid = _direct_part(RF, FIT, p, rows, n, opts.period)
+        mid = _direct_part(RF, FIT, p, rows, n, opts)
     if FLOOR['sigma'] > 0 and FLOOR['rows']:
         mid = mid + _floor_part(RF, p)
     return mid
@@ -121,8 +120,8 @@ def _direct_rows(p, rows, opts):
 
 def _w_direct(args):
     p, ci, n = args
-    return _direct_part(_W['RF'], _W['FIT'], p, _W['chunks'][ci], n, _W['opts'].period)   # set by main before the fits (inherited by forked workers)
-UNIT_OF: dict[float, str] = {}       # row ts (made unique per unit) → 'u<id>': the fit's per-period factor, keyed by unit
+    return _direct_part(_W['RF'], _W['FIT'], p, _W['chunks'][ci], n, _W['opts'])   # set by main before the fits (inherited by forked workers)
+UNIT_OF: dict[float, str] = {}       # row ts (made unique per unit) → 'u<id>': the group of the unit's Unit heat factor
 
 
 EDGE = {'share': 0.0, 'hz': 45.0, 'air': 0.0}           # --edge-weight: a guaranteed share of each unit's sample from the edges
@@ -243,9 +242,8 @@ def _w_resid(args):
     RF, FIT, o = _W['RF'], _W['FIT'], _W['opts']
     out = []
     for row in _W['chunks'][ci]:
-        kf = p.get("kf:" + o.period(row["ts"]), 1.0) if "ts" in row else 1.0
         w = _m.sqrt(row.get("_w", 1.0) / n)
-        out += [v * w for v in RF.residuals(p, row, FIT.pump_kw(row["lpm"]), kf, o.q_sigma_meas, o.cool_sensors)]
+        out += [v * w for v in RF.residuals(p, row, FIT.pump_kw(row["lpm"]), o.factor(p, row), o.q_sigma_meas, o.cool_sensors)]
     return out
 
 
@@ -332,28 +330,20 @@ def fit_set(args):
     if OPTS['newton']:                                       # converged cycle (the default: 10 relaxation steps); travels with p
         p['_newton'] = True
     o = dict(q_sigma_meas=True, unpin={**{k: (p.get(k, v[0]), p.get(k, v[0])) for k, v in RF.PARAMS.items() if k not in free}, **free})
-    if unit_gain:                                            # one heat gain per unit: installation / meter differences
-        o.update(period=lambda ts: UNIT_OF.get(ts, 'u?'), kf_free=True, kf_pin_last=False, kf_prior_sd=0.10, kf_range=(0.7, 1.3))
-    if OPTS.get('no_flowcal'):                               # no per-period flow calibration (MID meters)
-        o['flow_calibration'] = lambda rows: {}
-    if unit_gain:                                            # the level factors are made from these groups: one per unit, start 1
-        o['flow_calibration'] = lambda rows: {g: 1.0 for g in {UNIT_OF.get(r['ts'], 'u?') for r in rows if 'ts' in r}}
-    if OPTS['period_gain'] and not unit_gain:                # one heat gain per half-year, the latest pinned at 1
-        o.update(kf_free=True, kf_pin_last=True, kf_prior_sd=0.10, kf_range=(0.7, 1.3))
+    if unit_gain:                                            # one Unit heat factor per unit (meter / installation), no prior
+        o['group'] = lambda row: UNIT_OF.get(row.get('ts'), 'u?')   # each; their mean ln held at 0 (cycle_fit.ANCHOR_SD)
     if OPTS['direct']:
         o['row_residuals'] = _direct_rows
     elif _PAR['n'] > 1:
         o['row_residuals'] = _pool_rows
     opts = FIT.FitOptions(**o)
-    period = opts.period
-    gain_on = unit_gain or OPTS['period_gain']
     per = max(50, n_rows // max(1, len(raws)))
     cost = None
     FLOOR['rows'] = {}
     if FLOOR['sigma'] > 0:
         for i, raw in enumerate(raws):
             fr = floor_rows(raw, FLOOR['air'])
-            key = f'kf:u{unit_ids[i]}' if unit_gain else 'kf:none'
+            key = f'{FIT.FACTOR_KEY}u{unit_ids[i]}' if unit_gain else 'none'
             if fr:
                 FLOOR['rows'][key] = fr
             print(f'  hz floor {key}: {len(fr)} rows (air >= {FLOOR["air"]} C), heat {S.median(r["q"] for r in fr) if fr else 0:.2f} kW, '
@@ -387,34 +377,39 @@ def fit_set(args):
             _add_slopes(RF, FIT, p, rows)
         if _PAR['n'] > 1:
             _start_pool(rows, opts)
-        p, cost = FIT.fit(rows, {k: v for k, v in p.items() if not k.startswith('kf:')} | ({k: v for k, v in p.items() if k.startswith('kf:')} if gain_on else {}), iters=iters, opts=opts)
+        p, cost = FIT.fit(rows, {k: v for k, v in p.items() if not k.startswith(FIT.FACTOR_KEY)} | ({k: v for k, v in p.items() if k.startswith(FIT.FACTOR_KEY)} if unit_gain else {}), iters=iters, opts=opts)
         print(f'  outer {o + 1}: infer {t_inf:.1f} s, fit {time.time() - t_o - t_inf:.1f} s on {len(rows)} rows', flush=True)
     if _PAR['pool'] is not None:
         _PAR['pool'].terminate(); _PAR['pool'] = None
     for key, fr in FLOOR['rows'].items():
         print(f'  hz floor {key}: ln(heat / model at {HZ_FLOOR} Hz) after the fit {floor_ratio(RF, p, fr, key):+.3f}', flush=True)
+    train_bias = {}                                          # in-sample: the last round's fit rows, heat at their Hz × factor
+    for r in rows:
+        try:
+            qm = RF.heating(RF.for_hw(p, r.get('hw')), r['f'], r['inlet'], r['lpm'], r['out'], r.get('rh'), None).heat_kw
+        except (ValueError, OverflowError, ZeroDivisionError):
+            continue
+        if r['q'] > 0.3 and qm > 0:
+            g = UNIT_OF.get(r['ts'], 'u?')
+            train_bias.setdefault(g, []).append(100 * (r['q'] - qm * opts.factor(p, r)) / r['q'])
     t_v = time.time()
     # validation on all rows (inferred Hz under the final p): heat error by inferred Hz and return temperature
     stats = {}
     for i, raw in enumerate(val_raws):
-        kfu = p.get(f'kf:u{unit_ids[i]}', 1.0) if unit_gain else 1.0
-        kfp = lambda ts: kfu if unit_gain else p.get('kf:' + period(ts), 1.0)   # the same factor per period as in the fit
-        kf = kfu
-        e, per_bias, inv, pbin, grid, months, dhw_e = [], {}, [], {}, {}, {}, {}
+        uf = p.get(f'{FIT.FACTOR_KEY}u{unit_ids[i]}', 1.0) if unit_gain else 1.0   # the unit's Unit heat factor
+        e, inv, pbin, grid, months, dhw_e = [], [], {}, {}, {}, {}
         vr = raw[::max(1, len(raw) // VAL_ROWS)]
         for r, hz in zip(vr, _par_hz(RF, HY, p, 0, [vr], list(range(len(vr))))):
             if hz is None:
                 continue
             if r.get('dhw'):                                 # hot-water rows: scored apart (the heating score stays comparable)
-                k_ = kfp(r['ts'])
-                qd = RF.heating(RF.for_hw(p, r.get('hw')), hz, r['retT'], r['lpm'] * k_, r['out'], r['rh'], None).heat_kw / k_
+                qd = RF.heating(RF.for_hw(p, r.get('hw')), hz, r['retT'], r['lpm'], r['out'], r['rh'], None).heat_kw * uf
                 ed = 100 * (r['q'] - qd) / r['q']
                 fb = '<45' if r['flowT'] < 45 else '45-50' if r['flowT'] < 50 else '50-55' if r['flowT'] < 55 else '55+'
                 dhw_e.setdefault('all', []).append(ed); dhw_e.setdefault(fb, []).append(ed)
                 dhw_e.setdefault('m:' + time.strftime('%Y-%m', time.gmtime(r['ts'])), []).append(ed)
                 continue
-            k_ = kfp(r['ts'])
-            q = RF.heating(RF.for_hw(p, r.get('hw')), hz, r['retT'], r['lpm'] * k_, r['out'], r['rh'], None).heat_kw / k_   # the meter reads true ÷ kf
+            q = RF.heating(RF.for_hw(p, r.get('hw')), hz, r['retT'], r['lpm'], r['out'], r['rh'], None).heat_kw * uf   # measured = model × factor
             q += p.get('delta_t_sensor_offset_k', 0.0) * r['lpm'] * RF.CW
             e.append((100 * (r['q'] - q) / r['q'], hz, r['retT']))
             inv.append((100 * (r['q'] - q) / r['q'], hz, 1.0 / max(0.5, r['flowT'] - r['retT'])))
@@ -426,14 +421,14 @@ def fit_set(args):
                 hb = '<25' if hz < 25 else '25-35' if hz < 35 else '35-45' if hz < 45 else '45+'
                 grid.setdefault(gname, {}).setdefault(hb + '|' + bx, []).append(e[-1][0])
             pbin.setdefault('<0.6kW' if r['pel'] < 0.6 else '0.6-1.2kW' if r['pel'] < 1.2 else '>1.2kW', []).append(e[-1][0])
-            per_bias.setdefault(period(r['ts']) if not unit_gain else 'all', []).append(e[-1][0])
             months.setdefault(time.strftime('%Y-%m', time.gmtime(r['ts'])), []).append(e[-1][0])
         tilt = _tilt(e)
         tdt = _tilt(inv)                                     # the same on (Hz, 1/ΔT): measurement offset vs physics
         print(f'  validation {time.time() - t_v:.1f} s', flush=True)
-        stats[str(unit_ids[i])] = {'bias_by_period': {k: round(S.median(v), 2) for k, v in sorted(per_bias.items()) if len(v) > 50},
-                                   'period_gains': {k: round(v, 4) for k, v in p.items() if k.startswith('kf:')},
-                                   'gain': round(kf, 4), 'n': len(e), 'pct_per_Hz': tilt[0], 'pct_per_K_return': tilt[1], 'joint_pct_per_Hz': tdt[0], 'pct_per_invdT': tdt[1],
+        tb = train_bias.get(f'u{unit_ids[i]}', [])
+        stats[str(unit_ids[i])] = {'unit_heat_factor': round(uf, 4),
+                                   'unit_heat_factors': {k[len(FIT.FACTOR_KEY):]: round(v, 4) for k, v in p.items() if k.startswith(FIT.FACTOR_KEY)},
+                                   'train_bias_pct': round(S.median(tb), 2) if tb else None, 'train_n': len(tb), 'n': len(e), 'pct_per_Hz': tilt[0], 'pct_per_K_return': tilt[1], 'joint_pct_per_Hz': tdt[0], 'pct_per_invdT': tdt[1],
                                    'by_power': {k: round(S.median(v), 2) for k, v in sorted(pbin.items())},
                                    'by_month': {k: [round(S.median(v), 2), round(S.median(abs(x) for x in v), 2), len(v)] for k, v in sorted(months.items())},   # [bias %, abs %, n]
                                    'dhw': {k: [round(S.median(v), 2), round(S.median(abs(x) for x in v), 2), len(v)] for k, v in sorted(dhw_e.items())},   # hot-water rows: [bias %, abs %, n] all / by flow °C / by month
@@ -442,7 +437,7 @@ def fit_set(args):
                              'abs_pct': round(S.median(abs(x[0]) for x in e), 2) if e else None,
                              'lt25Hz_pct': round(S.median([x[0] for x in e if x[1] < 25] or [math.nan]), 2),
                              'ge35Hz_pct': round(S.median([x[0] for x in e if x[1] >= 35] or [math.nan]), 2)}
-    return name, {k: (round(v, 6) if isinstance(v, float) else v) for k, v in p.items() if not k.startswith('kf:')}, cost, stats
+    return name, {k: (round(v, 6) if isinstance(v, float) else v) for k, v in p.items() if not k.startswith(FIT.FACTOR_KEY)}, cost, stats
 
 
 def main(argv=None) -> None:
@@ -463,16 +458,15 @@ def main(argv=None) -> None:
     ap.add_argument('--units', default='')
     ap.add_argument('--interval', type=int, default=300, help='data resolution in seconds (300 or 60)')
     ap.add_argument('--offline', action='store_true', help='use only cached data (no downloads)')
-    ap.add_argument('--unit-gain', action='store_true', help='pooled fit with one heat gain per unit (prior 1 ± 0.10)')
+    ap.add_argument('--unit-gain', action='store_true', help='pooled fit with one Unit heat factor per unit (no prior; their mean ln held at 0)')
     ap.add_argument('--extra', default='', help='extra free parameters: k=lo:hi,... (e.g. kinv2=0:0.15,dps=0:10)')
     ap.add_argument('--seed', type=int, default=0, help='row-sampling seed (and, with --days, the window)')
     ap.add_argument('--days', type=float, default=0, help='fit on this many consecutive heating days per unit '
                     '(placed by --seed); validation stays on all data: how much data a unit needs')
-    ap.add_argument('--no-flowcal', action='store_true', help='no per-period flow calibration (the integration pins one per half-year)')
+    ap.add_argument('--no-flowcal', action='store_true', help='no effect (kept for old fit rounds): the flow calibration factor was removed')
     ap.add_argument('--direct', action='store_true', help='fit the heat at the measured electricity (frequency eliminated per row)')
     ap.add_argument('--huber', type=float, default=0.0, help='--direct: robust loss, linear beyond k sigma (e.g. 2)')
     ap.add_argument('--newton', action='store_true', help='solve the cycle to convergence (Newton) instead of 10 relaxation steps')
-    ap.add_argument('--period-gain', action='store_true', help='one heat gain per half-year (latest pinned): level drift over time')
     ap.add_argument('--start', default='stage1',
                     help="start from stage 1, or from the integration's own defaults (the live model; with --outer 0: no fit)")
     ap.add_argument('--air', default='sensor', choices=('sensor', 'weather'), help="the air temperature: the unit's sensor or the weather archive")
@@ -684,8 +678,8 @@ def main(argv=None) -> None:
     t0 = time.time()
     res = None
     _PAR['n'] = max(1, a.par)
-    OPTS['period_gain'] = a.period_gain
-    OPTS['no_flowcal'] = a.no_flowcal
+    if a.no_flowcal:                                         # the flow calibration factor was removed (ADR-0003): accepted, no effect
+        print('note: --no-flowcal has no effect any more (no flow calibration factor)', flush=True)
     OPTS['newton'] = a.newton
     OPTS['direct'] = a.direct
     EDGE.update(share=max(0.0, min(1.0, a.edge_weight)), hz=a.edge_hz, air=a.edge_air)
@@ -735,10 +729,10 @@ def main(argv=None) -> None:
         import json as _j
         doc['plan_eval'] = {}
         for u in (int(x) for x in a.plan_units.split(',')):
-            g = (doc['validation_pooled'].get(str(u)) or {}).get('gain') if u in units else None
+            g = (doc['validation_pooled'].get(str(u)) or {}).get('unit_heat_factor') if u in units else None
             t_p = time.time()
             doc['plan_eval'][str(u)] = r_ = physplan.evaluate(RF, HY, doc['params'] | {k: v for k, v in RF.defaults().items() if k not in doc['params']}, u, a, g)
-            print(f'plan {u} (kf {g}, {time.time() - t_p:.0f} s):', _j.dumps(r_), flush=True)
+            print(f'plan {u} (unit heat factor {g}, {time.time() - t_p:.0f} s):', _j.dumps(r_), flush=True)
     print(f"fit time {doc['fit_seconds']} s on {doc['python']}", flush=True)
     print('saved', core.save_model(a.name or f'{a.series}_stage2', doc))
     for k, v in out.items():

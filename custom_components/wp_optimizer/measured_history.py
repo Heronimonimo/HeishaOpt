@@ -22,7 +22,10 @@ from .const import (SRC_BOILER_ACTIVE, SRC_BOILER_HEAT, SRC_DHW, SRC_ELEC, SRC_F
                     SRC_HEATER_H, SRC_HP_PRESSURE, SRC_OUT_HP, SRC_OUTLET, SRC_ROOM, SRC_WIND, SRC_HUMIDITY, SRC_PUMP,
                     SRC_PUMP_SPEED, SRC_PIPE, SRC_HEX_OUT, SRC_DISCHARGE, SRC_INSIDE_PIPE, SRC_EVA_OUT, SRC_IPM, SRC_FAN)
 
-HEAT_POWER_ENTITY = "sensor.wpo_heat_power"   # the integration's own heat power (flow × ΔT, corrected; sensor.py)
+HEAT_POWER_ENTITY = "sensor.wpo_heat_power"   # the integration's own Heat power: all heat into the water incl. the tank
+# (flow × ΔT, corrected; sensor.py). Until 0.28 it held the heat into the house only (0 while heating the tank).
+HOUSE_HEAT_POWER_ENTITY = "sensor.wpo_house_heat_power"   # the House heat power: into the house only (the house fits);
+# its statistics are completed before they begin from HEAT_POWER_ENTITY, which then had this meaning (_fetch)
 
 
 # ========================================================================================== the pump and the circuit
@@ -408,9 +411,6 @@ ROW_KEYS = {SRC_ROOM: "room", SRC_OUTDOOR: "out", SRC_WIND: "wind", SRC_IRR: "ir
 FIT_KEYS = set(ROW_KEYS)                         # the house/heat pump fit's sources (fetch_rows)
 ROW_KEYS.update({SRC_PIPE: "pipe", SRC_HEX_OUT: "hex", SRC_DISCHARGE: "dis", SRC_INSIDE_PIPE: "ipipe",
                  SRC_EVA_OUT: "eva", SRC_IPM: "ipm", SRC_FAN: "fan"})
-REFRIGERANT_KEYS = {SRC_FREQ, SRC_ELEC, SRC_HEAT, SRC_DHW, SRC_OUTLET, SRC_INLET, SRC_OUTDOOR, SRC_HUMIDITY, SRC_WIND, SRC_IRR,
-                    SRC_PUMP, SRC_PUMP_SPEED, SRC_HP_PRESSURE, SRC_PIPE, SRC_HEX_OUT, SRC_DISCHARGE, SRC_INSIDE_PIPE,
-                    SRC_EVA_OUT, SRC_IPM, SRC_FAN}
 
 
 def source_kind(hass, entity_id: str) -> tuple[str, float]:
@@ -423,8 +423,14 @@ async def _fetch(hass, sources: dict, keys, start, end, period: str) -> tuple[li
     from homeassistant.components.recorder import get_instance
     from homeassistant.components.recorder.statistics import statistics_during_period
     ids = {k: v for k, v in sources.items() if v and k in keys}
+    legacy = ids.get(SRC_HEAT) == HOUSE_HEAT_POWER_ENTITY       # the house heat before its own sensor existed
     stats = await get_instance(hass).async_add_executor_job(
-        statistics_during_period, hass, start, end, set(ids.values()), period, None, {"mean", "min", "max", "change"})
+        statistics_during_period, hass, start, end, set(ids.values()) | ({HEAT_POWER_ENTITY} if legacy else set()),
+        period, None, {"mean", "min", "max", "change"})
+    if legacy:
+        stats = dict(stats)
+        stats[HOUSE_HEAT_POWER_ENTITY] = house_heat_stats(stats.get(HOUSE_HEAT_POWER_ENTITY) or [],
+                                                         stats.get(HEAT_POWER_ENTITY) or [])
     period_h = {"5minute": 1 / 12, "hour": 1.0, "day": 24.0}.get(period, 1.0)
     by_ts: dict[int, dict] = {}
     missing = []
@@ -470,6 +476,20 @@ async def _fetch(hass, sources: dict, keys, start, end, period: str) -> tuple[li
     return [{"ts": ts, **{k: by_ts[ts].get(k) for k in names}} for ts in sorted(by_ts)], missing
 
 
+def _start_ts(r: dict) -> float:
+    ts = r.get("start")
+    return ts.timestamp() if isinstance(ts, datetime) else float(ts)
+
+
+def house_heat_stats(house: list[dict], heat: list[dict]) -> list[dict]:
+    """The House heat power's statistics, completed before its first one by the Heat power's: until 0.28 that sensor
+    held the heat into the house (0 while heating the tank), the same meaning; from the House heat power's first
+    statistic on (the update) only its own count."""
+    first = min((_start_ts(r) for r in house), default=None)
+    old = [r for r in heat if first is None or _start_ts(r) < first]
+    return sorted(old + list(house), key=_start_ts)
+
+
 async def fetch_rows(hass, sources: dict, days: int) -> tuple[list[dict], list[str]]:
     """Hourly rows for the fit, plus the list of sources that have no statistics."""
     from homeassistant.util import dt as dt_util
@@ -510,7 +530,8 @@ async def fetch_rows_5min_house(hass, sources: dict, days: float, net_heat: str 
 
 
 async def fetch_rows_5min_series(hass, sources: dict) -> list[dict]:
-    """5-minute rows (short-term statistics, kept ~10 days) for the series model's local level (series_live.py)."""
+    """5-minute rows (short-term statistics, kept ~10 days) for the Unit heat factor's days before the own history kept
+    the corrected water (unit_factors.py)."""
     from homeassistant.util import dt as dt_util
     if not sources.get(SRC_FREQ) or not sources.get(SRC_ELEC) or not sources.get(SRC_HEAT):
         return []
@@ -535,20 +556,6 @@ async def fetch_rows_5min(hass, sources: dict) -> list[dict]:
     return rows
 
 
-async def fetch_refrigerant_rows(hass, sources: dict, start: datetime, end: datetime,
-                                 chunk_days: int = 120) -> list[dict]:
-    """Hourly rows for the refrigerant model (all valid history, in chunks to keep memory low): the cycle's sensors,
-    the electricity, the heat, the water and the air; min/max where the steady filter needs them."""
-    out: list[dict] = []
-    t = start
-    while t < end:
-        t1 = min(end, t + timedelta(days=chunk_days))
-        rows, _ = await _fetch(hass, sources, REFRIGERANT_KEYS, t, t1, "hour")
-        out += rows
-        t = t1
-    return out
-
-
 # ========================================================================================== the integration's own 5-minute history
 # Compact 5-minute history for model research, kept apart from the recorder (which may keep only days).
 #
@@ -564,8 +571,8 @@ async def fetch_refrigerant_rows(hass, sources: dict, start: datetime, end: date
 _S = CFG["statistics"]
 KEEP_DAYS = _S["history_keep_days"]
 FIELDS = ["ts", "room", "out", "wind", "irr", "heat", "elec", "dhw", "rh", "hz", "pipe", "dfr", "dfr_n", "hp_out", "alt",
-          "flow", "inlet", "lpm"]
-OLD_LENS = (8, 13, 15)         # rows before 0.25, of 0.25, and before the corrected water (outlet, inlet, flow)
+          "flow", "inlet", "lpm", "heat_all"]
+OLD_LENS = (8, 13, 15, 18)     # rows before 0.25, of 0.25, before the corrected water (outlet, inlet, flow), before heat_all
 MAX_GAP_S = _S["history_max_gap_s"]   # a longer gap between samples is not integrated (HA was down)
 COVER_S = _S["history_cover_s"]       # a 5-minute value needs at least this much sampled (half the slot)
 
@@ -603,11 +610,14 @@ class ModelHistory:
         self._hz, self._pipe, self._dfr = _Mean(), _Mean(), _Mean()
         self._hp_out, self._alt = _Mean(), _Mean()
         self._flow, self._inlet, self._lpm = _Mean(), _Mean(), _Mean()
+        self._heat_all = _Mean()
         self._dfr_n, self._was_dfr = 0, False
 
-    def sample(self, now: float, heat: float | None, elec: float | None, dhw: bool) -> None:
-        """Called with every live update (heat: into the house, 0 during hot water)."""
+    def sample(self, now: float, heat: float | None, elec: float | None, dhw: bool, heat_all: float | None = None) -> None:
+        """Called with every live update (heat: into the house, 0 during hot water; heat_all: the Heat power, all heat
+        into the water incl. the tank)."""
         self._heat.add(now, heat)
+        self._heat_all.add(now, heat_all)
         self._elec.add(now, elec)
         self._dhw.add(now, 1.0 if dhw else 0.0)
 
@@ -640,7 +650,8 @@ class ModelHistory:
                _r(rh, 0), _r(self._hz.take(now, cover), 1), _r(self._pipe.take(now, cover), 2),
                _r(self._dfr.take(now, cover), 2), self._dfr_n, _r(self._hp_out.take(now, cover), 2),
                _r(self._alt.take(now, cover), 2), _r(self._flow.take(now, cover), 2),
-               _r(self._inlet.take(now, cover), 2), _r(self._lpm.take(now, cover), 2)]
+               _r(self._inlet.take(now, cover), 2), _r(self._lpm.take(now, cover), 2),
+               _r(self._heat_all.take(now, cover), 3)]
         self._dfr_n = 0
         if room is None and row[5] is None:
             return None
@@ -676,18 +687,24 @@ class HeatCounters:
     defrosting) and defrost (the defrost state on). Negative heat with the compressor off and no defrost (a few
     watts of circulation through a cold unit) is counted in neither. Each sample's power is held until the next."""
 
-    def __init__(self, delivered: float = 0.0, cooling: float = 0.0, defrost: float = 0.0) -> None:
+    def __init__(self, delivered: float = 0.0, cooling: float = 0.0, defrost: float = 0.0, house: float = 0.0,
+                 hot_water: float = 0.0) -> None:
         self.delivered, self.cooling, self.defrost = delivered, cooling, defrost
-        self._last: tuple[float, float, str | None] | None = None   # (ts, kW, where a negative part goes)
+        self.house, self.hot_water = house, hot_water      # delivered = house + hot water (from 0.28 on)
+        self._last: tuple[float, float, str | None, bool] | None = None   # (ts, kW, where a negative part goes, tank)
 
-    def sample(self, now: float, heat_kw: float | None, running: bool, defrosting: bool) -> None:
+    def sample(self, now: float, heat_kw: float | None, running: bool, defrosting: bool, tank: bool = False) -> None:
         if self._last is not None:
-            t0, kw, sink = self._last
+            t0, kw, sink, to_tank = self._last
             dt = now - t0
             if 0 < dt <= COUNTER_MAX_GAP_S:
                 kwh = kw * dt / 3600.0
                 if kwh > 0:
                     self.delivered += kwh
+                    if to_tank:
+                        self.hot_water += kwh
+                    else:
+                        self.house += kwh
                 elif kwh < 0 and sink == "defrost":
                     self.defrost -= kwh
                 elif kwh < 0 and sink == "cooling":
@@ -695,15 +712,18 @@ class HeatCounters:
         if heat_kw is None:
             self._last = None
             return
-        self._last = (now, heat_kw, "defrost" if defrosting else ("cooling" if running else None))
+        self._last = (now, heat_kw, "defrost" if defrosting else ("cooling" if running else None), tank)
 
     def to_list(self) -> list[float]:
-        return [round(self.delivered, 4), round(self.cooling, 4), round(self.defrost, 4)]
+        return [round(self.delivered, 4), round(self.cooling, 4), round(self.defrost, 4), round(self.house, 4),
+                round(self.hot_water, 4)]
 
     @classmethod
     def from_list(cls, v) -> "HeatCounters":
         try:
-            d, c, f = (float(x) for x in v)
-            return cls(max(0.0, d), max(0.0, c), max(0.0, f))
+            vals = [float(x) for x in v]
+            if len(vals) not in (3, 5):                # 3: before the house / hot water split (they start at 0)
+                raise ValueError(vals)
+            return cls(*(max(0.0, x) for x in vals))
         except (TypeError, ValueError):
             return cls()

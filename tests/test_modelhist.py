@@ -44,13 +44,19 @@ assert abs(row[13] - 1.5) < 0.01 and abs(row[14] - 0.5) < 0.01, row
 # older 8- and 13-field rows are kept and padded
 r13 = [int(t), 21, 1, 0, 0, 1, 0.3, 0, 90, 20.0, -5.0, 0.0, 0]
 mixed = MH.ModelHistory.from_dict({"rows": [[int(t), 21, 1, 0, 0, 1, 0.3, 0], r13] + h2.rows})
-assert len(mixed.rows) == 4 and mixed.rows[0][8:] == [None] * 10 and mixed.rows[1][13:] == [None] * 5
+assert len(mixed.rows) == 4 and mixed.rows[0][8:] == [None] * 11 and mixed.rows[1][13:] == [None] * 6
 # the corrected water (step 3): outlet, inlet and flow per 5-minute row; 15-field rows (0.26) padded
 h4 = MH.ModelHistory()
 h4.sample(t, 3.0, 0.8, False); h4.sample_water(t, 30.0, 26.0, 14.0)
 h4.sample_water(t + 150, 32.0, 27.0, 16.0)
 row = h4.close(t + 300, 21.0, 2.0, 10.0, 0.0)
-assert len(row) == 18 and abs(row[15] - 31.0) < 0.01 and abs(row[16] - 26.5) < 0.01 and abs(row[17] - 15.0) < 0.01, row
+assert len(row) == 19 and row[18] is None and abs(row[15] - 31.0) < 0.01 and abs(row[16] - 26.5) < 0.01 and abs(row[17] - 15.0) < 0.01, row
 r15 = r13 + [1.5, 0.0]
-assert MH.ModelHistory.from_dict({"rows": [r15]}).rows[0][15:] == [None, None, None]
+assert MH.ModelHistory.from_dict({"rows": [r15]}).rows[0][15:] == [None, None, None, None]
+# the Heat power (all water, the tank included) next to the house's heat (0 while heating the tank)
+h5 = MH.ModelHistory()
+h5.sample(t, 0.0, 0.8, True, 4.0); h5.sample(t + 150, 0.0, 0.8, True, 5.0)
+row = h5.close(t + 300, 21.0, 2.0, 10.0, 0.0)
+assert row[5] == 0.0 and abs(row[18] - 4.5) < 0.01 and row[7] == 1.0, row
+assert MH.ModelHistory.from_dict({"rows": [row[:18]]}).rows[0][18] is None          # 18-field rows (0.28 dev) padded
 print("ok")
