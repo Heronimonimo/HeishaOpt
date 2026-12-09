@@ -8,7 +8,7 @@ from homeassistant.components.time import TimeEntity
 from homeassistant.const import EntityCategory
 from homeassistant.helpers.restore_state import RestoreEntity
 
-from .const import DOMAIN, PERIODS, TIMES
+from .const import DOMAIN, ENTRY_SETTING_KEYS, PERIODS, TIMES
 from .entity import WpoEntity
 from .inputs import convert_centred
 from .util import stored_state
@@ -49,7 +49,8 @@ def _converted(hass, entry) -> dict:
 async def async_setup_entry(hass, entry, async_add_entities) -> None:
     coord = entry.runtime_data
     conv = _converted(hass, entry)
-    async_add_entities(WpoTime(coord, k, name, default, conv.get(k)) for k, (name, default) in TIMES.items())
+    async_add_entities(WpoTime(coord, k, name, default, conv.get(k)) for k, (name, default) in TIMES.items()
+                       if k not in ENTRY_SETTING_KEYS)
 
 
 class WpoTime(WpoEntity, TimeEntity, RestoreEntity):

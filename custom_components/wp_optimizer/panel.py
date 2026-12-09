@@ -137,7 +137,8 @@ def panel_data(hass, entry) -> dict:
             attrs[key] = {"entity_id": eid, "state": st.state, "attributes": dict(st.attributes)}
     settings = {}
     if coord is not None:
-        for k in ("price_incl", "markup", "energy_tax", "vat", "hybrid", "use_alt", "mode", "target_temp", "flow_max"):
+        for k in ("price_incl", "markup", "energy_tax", "vat", "hybrid", "use_alt", "mode", "target_temp", "flow_max",
+                  "tariff", "tariff_price", "tariff_offpeak_price"):
             try:
                 settings[k] = coord.settings.get(k)
             except Exception:  # noqa: BLE001
@@ -150,6 +151,20 @@ def panel_data(hass, entry) -> dict:
             air = {"offset": p.air_offset, "sun": p.air_sun, "wind": p.air_wind, "wind_ref": WIND_REF}
         except Exception:  # noqa: BLE001 - the panel shows the station's forecast then
             air = None
+    tariff_info = None
+    if coord is not None:
+        try:                                  # fixed / two-rate: the panel prices every hour from this (no price sensor)
+            import time as _t
+            from . import tariff
+            from .inputs import effective_price
+            from homeassistant.util import dt as dt_util
+            st = coord.settings
+            hol = getattr(coord, "_holiday", None)
+            now = _t.time()
+            tariff_info = tariff.panel_info(st, lambda v: effective_price(v, st), dt_util.get_default_time_zone(),
+                                            hol[1] if hol else None, now - 400 * 86400, now + 3 * 86400)
+        except Exception:  # noqa: BLE001 - the panel reads the price sensor then
+            tariff_info = None
     saving = None
     try:
         from .saving import tracker
@@ -165,6 +180,8 @@ def panel_data(hass, entry) -> dict:
             guard = None
     return {"version": _version(), "entry_id": entry.entry_id, "sources": sources, "entities": ents,
             "attributes": attrs, "settings": settings,
+            # the tariff (tariff.panel_info): kind, all-in prices, off-peak windows, weekend and holidays
+            "tariff": tariff_info,
             # the local air shift's parameters (model.local_air), for the forecast of the air at the outdoor unit
             "air": air,
             # the measured saving per day against the plain-thermostat baseline (saving.py; None: not running)

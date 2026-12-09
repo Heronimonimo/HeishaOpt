@@ -1,5 +1,9 @@
 """Config and options flow. HeishaMon, KNMI and price entities are found automatically;
-every field can be left empty (auto) or overridden. Only the room sensor normally needs a look."""
+every field can be left empty (auto) or overridden. Only the room sensor normally needs a look.
+
+The tariff (tariff.py) is asked on the first screen; a fixed or two-rate tariff then asks its prices and hours on a
+second screen ("tariff") and needs no price sensor. Its values go into entry.options["settings"] (const.OPT_SETTINGS),
+where step 8 keeps every setup setting."""
 from __future__ import annotations
 
 from typing import Any
@@ -10,7 +14,8 @@ from homeassistant.config_entries import ConfigFlow, ConfigFlowResult, OptionsFl
 from homeassistant.core import callback
 from homeassistant.helpers import selector
 
-from .const import DOMAIN, NAME, OPTIONAL_SOURCES, REQUIRED_SOURCES, SRC_WEATHER
+from . import tariff
+from .const import DOMAIN, NAME, NUM_BY_KEY, OPT_SETTINGS, OPTIONAL_SOURCES, REQUIRED_SOURCES, SRC_WEATHER, entry_setting_defaults
 from .discovery import resolve
 from .heishamon_rules import OPT_HOST
 from .panel import OPT_HIDE_PANEL
@@ -24,8 +29,9 @@ ORDER = ["room", "price", "weather", "outdoor", "wind", "irradiance", "heat_powe
          "hex_outlet", "discharge_temp", "inside_pipe", "eva_outlet", "ipm_temp", "fan_speed"]
 
 
-def _schema(cur: dict[str, Any], found: dict[str, str], panel: bool = False) -> vol.Schema:
-    fields: dict = {}
+def _schema(cur: dict[str, Any], found: dict[str, str], panel: bool = False, kind: str = tariff.DYNAMIC) -> vol.Schema:
+    fields: dict = {vol.Required("tariff", default=kind): selector.SelectSelector(selector.SelectSelectorConfig(
+        options=list(tariff.KINDS), mode=selector.SelectSelectorMode.LIST, translation_key="tariff"))}
     keys = [k for k in ORDER if k in REQUIRED_SOURCES + OPTIONAL_SOURCES]
     for key in keys:
         if key == SRC_WEATHER:
@@ -111,14 +117,42 @@ def _clean_heat_sources(raw) -> list[dict]:
 
 
 def _check(hass, user_input: dict) -> tuple[dict, dict, list[str]]:
-    clean = {k: v for k, v in user_input.items() if v}
+    """(the sources entered, notes, required sources still missing: the price sensor only with a dynamic tariff)."""
+    clean = {k: v for k, v in user_input.items() if v and k != "tariff"}
     if OPT_SCHEDULES in clean:                         # normalised: schedule helpers with a limit > 0
         clean[OPT_SCHEDULES] = parse_links(clean[OPT_SCHEDULES])
     if OPT_HEAT_SOURCES in clean:
         clean[OPT_HEAT_SOURCES] = _clean_heat_sources(clean[OPT_HEAT_SOURCES])
     merged, notes = resolve(hass, clean)
-    missing = [k for k in REQUIRED_SOURCES if not merged.get(k)]
+    missing = tariff.missing_sources(REQUIRED_SOURCES, merged, {"tariff": user_input.get("tariff")})
     return clean, notes, missing
+
+
+def _tariff_values(options) -> dict:
+    return tariff.entry_values(options, entry_setting_defaults())
+
+
+def _tariff_schema(kind: str, cur: dict) -> vol.Schema:
+    """The second screen of a fixed or two-rate tariff: its prices (on the basis of *Price already includes tax and
+    VAT*), the off-peak hours, weekends and holidays."""
+    fields: dict = {}
+    keys = ("tariff_price",) if kind == "fixed" else tariff.KEYS[1:]
+    for k in keys:
+        if k in tariff.TIME_KEYS:
+            sel = selector.TimeSelector()
+        elif k in tariff.SWITCH_KEYS:
+            sel = selector.BooleanSelector()
+        else:
+            n = NUM_BY_KEY[k]
+            sel = selector.NumberSelector(selector.NumberSelectorConfig(min=n.min, max=n.max, step=n.step,
+                                                                        unit_of_measurement=n.unit,
+                                                                        mode=selector.NumberSelectorMode.BOX))
+        fields[vol.Required(k, default=cur[k])] = sel
+    return vol.Schema(fields)
+
+
+def _with_tariff(options: dict, values: dict) -> dict:
+    return tariff.with_values(options, values)
 
 
 class WpoConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -130,15 +164,26 @@ class WpoConfigFlow(ConfigFlow, domain=DOMAIN):
         errors, placeholders = {}, {}
         if user_input is not None:
             clean, notes, missing = _check(self.hass, user_input)
+            kind = user_input.get("tariff") if user_input.get("tariff") in tariff.KINDS else tariff.DYNAMIC
             if not missing:
-                return self.async_create_entry(title=NAME, data={}, options=clean)
+                self._opts = _with_tariff(clean, {"tariff": kind})
+                if kind == tariff.DYNAMIC:
+                    return self.async_create_entry(title=NAME, data={}, options=self._opts)
+                return await self.async_step_tariff()
             errors["base"] = "missing"
             placeholders["missing"] = ", ".join(missing)
         found, notes = resolve(self.hass, {})
         placeholders["found"] = _summary(notes)
         placeholders.setdefault("missing", "")
-        return self.async_show_form(step_id="user", data_schema=_schema(user_input or {}, found),
+        return self.async_show_form(step_id="user", data_schema=_schema(user_input or {}, found,
+                                                                        kind=(user_input or {}).get("tariff", tariff.DYNAMIC)),
                                     errors=errors, description_placeholders=placeholders)
+
+    async def async_step_tariff(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        cur = _tariff_values(self._opts)
+        if user_input is not None:
+            return self.async_create_entry(title=NAME, data={}, options=_with_tariff(self._opts, user_input))
+        return self.async_show_form(step_id="tariff", data_schema=_tariff_schema(cur["tariff"], cur))
 
     @staticmethod
     @callback
@@ -149,14 +194,29 @@ class WpoConfigFlow(ConfigFlow, domain=DOMAIN):
 class WpoOptionsFlow(OptionsFlow):
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         errors, placeholders = {}, {}
+        old = dict(self.config_entry.options)
         if user_input is not None:
             clean, notes, missing = _check(self.hass, user_input)
+            kind = user_input.get("tariff") if user_input.get("tariff") in tariff.KINDS else tariff.DYNAMIC
             if not missing:
-                return self.async_create_entry(data=clean)
+                # the settings kept in the entry (the tariff) stay; the sources and the panel switch are as entered
+                if OPT_SETTINGS in old:
+                    clean[OPT_SETTINGS] = old[OPT_SETTINGS]
+                self._opts = _with_tariff(clean, {"tariff": kind})
+                if kind == tariff.DYNAMIC:
+                    return self.async_create_entry(data=self._opts)
+                return await self.async_step_tariff()
             errors["base"] = "missing"
             placeholders["missing"] = ", ".join(missing)
         found, notes = resolve(self.hass, {})
         placeholders["found"] = _summary(notes)
         placeholders.setdefault("missing", "")
-        return self.async_show_form(step_id="init", data_schema=_schema(dict(self.config_entry.options), found, panel=True),
+        return self.async_show_form(step_id="init", data_schema=_schema(old, found, panel=True,
+                                                                        kind=_tariff_values(old)["tariff"]),
                                     errors=errors, description_placeholders=placeholders)
+
+    async def async_step_tariff(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        cur = _tariff_values(self._opts)
+        if user_input is not None:
+            return self.async_create_entry(data=_with_tariff(self._opts, user_input))
+        return self.async_show_form(step_id="tariff", data_schema=_tariff_schema(cur["tariff"], cur))
