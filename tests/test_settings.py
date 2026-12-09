@@ -24,8 +24,8 @@ SNAPSHOT = {'fitting.FIT_FETCH_DAYS': 400,
  'planning.TICK_MIN': 5,
  'coordinator.FIT_FALLBACK_H': 36,
  'capacity.LEARN_MAX_READING': 15,
- 'modelhist.KEEP_DAYS': 180,
- 'modelhist.MAX_GAP_S': 600,
+ 'measured_history.KEEP_DAYS': 180,
+ 'measured_history.MAX_GAP_S': 600,
  'model.RH_RATED': 85.0,
  'model.SUN_TAU_H': 3.0,
  'fit.HEAT_DAY_MIN_H': 1,
@@ -828,9 +828,9 @@ LIFTED = {'fit.HEATING_KW': 0.3,
  'capacity.FIT_ABOVE_HZ': 1,
  'capacity.SLOPE_MIN_TEMPS': 3,
  'capacity.SLOPE_RANGE': (0.0, 0.4),
- 'modelhist.COVER_S': 150.0,
- 'history.FIVE_MIN_DAYS': 10,
- 'history.HEATER_MIN_H': 0.01,
+ 'measured_history.COVER_S': 150.0,
+ 'measured_history.FIVE_MIN_DAYS': 10,
+ 'measured_history.HEATER_MIN_H': 0.01,
  "openmeteo.query(52.1234, 5.1789)['latitude']": 52.1,
  "openmeteo.query(0.0, 0.0)['forecast_days']": 3}
 
@@ -852,7 +852,7 @@ def same(a, b, path="") -> list[str]:
 
 # ---------------------------------------------------------------- 1. the values are unchanged
 names = {n: M(n) for n in ("capacity", "checkctl", "config", "const", "control", "coordinator", "defrost", "fit",
-                           "fitting", "forecast", "freqctl", "history", "inputs", "live", "model", "modelhist",
+                           "fitting", "forecast", "freqctl", "measured_history", "inputs", "live", "model",
                            "observer", "openmeteo", "optimizer", "planning", "power", "pricefc", "target", "testmode",
                            "util")}
 c = names["const"]

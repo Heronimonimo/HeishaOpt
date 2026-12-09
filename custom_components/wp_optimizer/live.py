@@ -22,7 +22,7 @@ from .control import ControlSettings, Controller, Now, Want
 from .defrost import OFFSET_MIN_H, net_heat_kw
 from .freqctl import EARLY_MAX_S, MOVE_KINDS, ONSET_VAR, HzCorrection, early_lead_s, hz_for
 from .heaterctl import BOOST_K as HEATER_BOOST_K, DEFAULT_KW as HEATER_DEFAULT_KW, OUTDOOR_FREE_C, model_heater_kw
-from .history import source_kind
+from .measured_history import source_kind
 from .model import drop_step, heat_at, local_air, water_reading, water_step
 from .power import EnergyRate
 from .powermodel import power_at
@@ -112,7 +112,7 @@ class LiveMixin:
             pass
         pump_raw, t_o, t_i = _float(hass, src.get(SRC_PUMP)), _float(hass, src.get(SRC_OUTLET)), _float(hass, src.get(SRC_INLET))
         self.flow_zero.sample(now, pump_raw, _float(hass, src.get(SRC_PUMP_SPEED)), freq)   # the sensor's zero at pump stops
-        pump = self.flow_zero.corrected(now, pump_raw)  # every model uses the corrected flow (hydraulics.FlowZero)
+        pump = self.flow_zero.corrected(now, pump_raw)  # every model uses the corrected flow (measured_history.FlowZero)
         dstate = self._defrost_state()          # True / False / None (source set, state unknown)
         dfr = dstate is True
         unsafe = dstate is not False            # defrosting or unknown: no learning, the target is left alone
@@ -128,11 +128,11 @@ class LiveMixin:
             p, irr_now, wind_now = self.params(), _float(hass, src.get(SRC_IRR)), _float(hass, src.get(SRC_WIND))
             self.alt.update(reading, real, {"off": local_air(p, irr_now, wind_now), "on": local_air(p, irr_now, wind_now, True)},
                             self.alt_reported)
-        self.net_heat = None if total is None else (0.0 if self.dhw_now else total)   # heat into the house
+        self.heat_power = None if total is None else (0.0 if self.dhw_now else total)   # heat into the house
         # heat into the house for the live models: calculated (flow × ΔT: negative while defrosting, 0 while
         # heating the tank); HeishaMon's heat sensor only without pump flow, outlet or inlet (it reports the
         # defrost's reversed run as positive heat)
-        house_heat = self.net_heat if self.net_heat is not None else heat
+        house_heat = self.heat_power if self.heat_power is not None else heat
         bn = self.boiler_now()
         all_heat = house_heat                      # into the house from both sources (the boiler's is not
         if bn and bn["on"] and all_heat is not None:   # measured: its planned heat); the heat pump's alone stays
@@ -145,15 +145,20 @@ class LiveMixin:
         room_src = bn["heat_kw"] if bn and bn["on"] and bn.get("room") else 0.0
         water_heat = None if all_heat is None else all_heat - room_src
         wo = self.water_off(now)                        # the models take the water corrected for the sensors' offset
+        self.water_corrected = {"flow": None if t_o is None else t_o - wo, "inlet": None if t_i is None else t_i - wo,
+                                "lpm": pump, "water_offset_k": wo,
+                                "flow_zero_lpm": round(self.flow_zero.offset(now), 3), "flow_factor": self.flow_zero.gain}
+        self.heat_counters.sample(now, total, running, dfr)   # into the water incl. the tank; < 0: cooling or a defrost
+        self.mhist.sample_water(now, self.water_corrected["flow"], self.water_corrected["inlet"], pump)
         self._track_water(now, water_heat, pump, None if t_o is None else t_o - wo, None if t_i is None else t_i - wo,
                           dfr or unsafe, _float(hass, src.get(SRC_ROOM)))
         self.observer.sample(now, all_heat, t_out_now)
         self.room_filter.sample(now, all_heat, t_out_now)
         elec = self._kw(SRC_ELEC)
         self.elec_now = elec
-        self.refrig_track(now, running, self.elec_now, self.net_heat)   # the refrigerant model in shadow (refrigerant_live)
-        self.series_track(now, running, self.elec_now, self.net_heat)   # the series model in shadow (series_live)
-        self.mhist.sample(now, self.net_heat, elec, self.dhw_now)
+        self.refrig_track(now, running, self.elec_now, self.heat_power)   # the refrigerant model in shadow (refrigerant_live)
+        self.series_track(now, running, self.elec_now, self.heat_power)   # the series model in shadow (series_live)
+        self.mhist.sample(now, self.heat_power, elec, self.dhw_now)
         self.cop_now = self._cop(now, total, elec)
         pipe = _float(hass, src.get(SRC_PIPE))
         self.mhist.sample_hp(now, (freq or 0.0) if running else 0.0, pipe, dfr, reading,

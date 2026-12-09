@@ -1,9 +1,9 @@
-"""The flow sensor's zero tracker (hydraulics.FlowZero): zero samples only with the pump and compressor off and
+"""The flow sensor's zero tracker (measured_history.FlowZero): zero samples only with the pump and compressor off and
 settled; one event per stop; linear interpolation between stops, held after; the corrected flow; stale and alert."""
 import importlib, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import test_coordinator_smoke as _T
-HY = importlib.import_module("wpo.hydraulics")
+HY = importlib.import_module("wpo.measured_history")
 
 z = HY.FlowZero()
 assert z.offset(0) == 0.0 and z.corrected(0, 17.0) == 17.0 and z.stale(0)

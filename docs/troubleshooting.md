@@ -17,7 +17,7 @@ hours were used, how many of them had heat, and the ranges of room, outdoor and 
    [hybrid.md](hybrid.md)) so its hours are left out. The message hints at this when fewer than 30 % of the hours had
    heat.
 2. **The heat measurement.** `heat_power` must be the heat into the house in kW (HeishaMon's heat production, or the
-   integration's own `sensor.wpo_net_heat_power`), with statistics. Hot water must not count as house heat: set the
+   integration's own `sensor.wpo_heat_power`), with statistics. Hot water must not count as house heat: set the
    three-way valve or `dhw_power` so tank hours are left out.
 3. **The room temperature.** One sensor, or an average of several, that follows the whole house. A sensor in a
    room the heating barely reaches, or one in the sun, gives a room that does not respond to the heat.

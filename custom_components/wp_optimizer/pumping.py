@@ -28,7 +28,7 @@ from homeassistant.util import dt as dt_util
 from .config import CFG
 from .const import (SRC_HEX_OUT, SRC_OUTDOOR, SRC_DHW_INSTALLED, SRC_ELEC, SRC_HP_SWITCH, SRC_INLET, SRC_OUTLET, SRC_PUMP, SRC_PUMP_DUTY,
                     SRC_PUMP_SPEED)
-from .hydraulics import CIRCUIT_SHIFT
+from .measured_history import CIRCUIT_SHIFT
 from .reference_tables_data import TABLES
 from .model import table_cop
 from .pumpctl import CAL_GAP_S, CAL_MARGIN_S, DUTY_BAND, Calibration, LiveTrim, PumpCurve, best_duty, delta_t

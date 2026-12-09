@@ -1,10 +1,10 @@
-"""The water sensors' absolute offset (watercal.py): estimated from circulation with the compressor off against the
+"""The water sensors' absolute offset (measured_history.WaterCal): estimated from circulation with the compressor off against the
 exchanger sensor, checked against the condensing temperature, applied to the models' rows; the steering's water aim
 converted back to the heat pump's readings."""
 import asyncio, importlib, os, sys, time as _t
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import test_coordinator_smoke as T
-WC = importlib.import_module("wpo.watercal"); RF = importlib.import_module("wpo.cycle_model")
+WC = importlib.import_module("wpo.measured_history"); RF = importlib.import_module("wpo.cycle_model")
 
 def series(off: float, days: int = 3, outlet_over_tc: float = -1.5):
     """5-minute rows: per hour 40 min running at 19 Hz then 20 min off with the pump on; readings = true + off."""

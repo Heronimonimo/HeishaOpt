@@ -1,4 +1,4 @@
-"""Load the integration's pure-Python model modules without Home Assistant (cycle_model, refrigerant_fit, hydraulics,
+"""Load the integration's pure-Python model modules without Home Assistant (cycle_model, refrigerant_fit, measured_history,
 reference_tables_data, hardware_config) as the package 'wpocore', and common helpers."""
 from __future__ import annotations
 
@@ -23,9 +23,9 @@ def load_module(name: str):
 
 
 def load():
-    """(cycle_model, refrigerant_fit, hydraulics, reference_tables_data) from the integration's source tree, with the
+    """(cycle_model, refrigerant_fit, measured_history, reference_tables_data) from the integration's source tree, with the
     hardware (Series and Model files) registered in the cycle model."""
-    mods = tuple(load_module(m) for m in ('cycle_model', 'refrigerant_fit', 'hydraulics', 'reference_tables_data'))
+    mods = tuple(load_module(m) for m in ('cycle_model', 'refrigerant_fit', 'measured_history', 'reference_tables_data'))
     load_module('hardware_config').register_all()
     return mods
 

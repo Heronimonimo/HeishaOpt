@@ -15,8 +15,7 @@ from homeassistant.util import dt as dt_util
 from . import cycle_model as RF
 from .hardware_config import FittedModel
 from .const import SRC_FREQ, SRC_HEAT, SRC_HUMIDITY, SRC_OUTDOOR, SRC_OUTLET
-from .history import fetch_rows_5min_series
-from .hydraulics import correct_rows, pump_kw
+from .measured_history import HEAT_POWER_ENTITY, fetch_rows_5min_series, pump_kw
 from .util import _float
 
 _LOGGER = logging.getLogger(__name__)
@@ -32,7 +31,6 @@ MIN_HEAT_KW = 0.3
 MIN_HZ = 16.0
 MAX_HZ_SPREAD = 6.0          # Hz: max − min within a 5-minute period (a start, a stop or a defrost is not steady)
 MAX_FLOW_STEP_K = 1.0        # K: the outlet moved at most this from the previous period
-NET_HEAT_ENTITY = "sensor.wpo_net_heat_power"   # the integration's net heat (sensor.py)
 BANDS = (0.0, 3.0, 6.0, 9.0)  # °C: the outdoor bands the calibration reports
 HZ_SEARCH_MAX = 100.0         # Hz: the frequency search's top (the J compressor stays below ~90; at 130 Hz the cycle
                               # leaves its range in mild weather and the search gave up on ordinary loads)
@@ -184,21 +182,21 @@ class SeriesMixin:
         sid, spec = found
         self._series_busy = True
         try:
-            # the integration's own net heat (flow × ΔT with the corrected sensors; negative while defrosting), as the
+            # the integration's own heat power (flow × ΔT with the corrected sensors; negative while defrosting), as the
             # live comparison uses; the flow (and the net heat recorded before the live flow correction) corrected for
             # the flow sensor's zero. HeishaMon's heat only where no net heat was recorded yet (a new installation).
-            rows = await fetch_rows_5min_series(self.hass, {**self.sources, SRC_HEAT: NET_HEAT_ENTITY})
-            heat_src = "net"
+            rows = await fetch_rows_5min_series(self.hass, {**self.sources, SRC_HEAT: HEAT_POWER_ENTITY})
+            heat_src = "heat power"
             if sum(1 for r in rows if r.get("q") is not None) < 4 * MIN_ROWS:
                 rows = await fetch_rows_5min_series(self.hass, self.sources)
                 heat_src = "heishamon"
             else:
                 for r in rows:
                     r["q_net"] = True
-            fz = getattr(self, "flow_zero", None)
-            if fz is not None:
-                correct_rows(rows, fz, getattr(self, "flow_corr_since", None))
-            periods = steady_periods(rows, self.water_off())
+            # the one correction (measured_history.correct_history_rows): the flow sensor's zero, and the water sensors'
+            # offset of each row's own day on outlet, inlet and lowest outlet (before: only the outlet, by today's offset)
+            self.correct_history(rows, getattr(self, "flow_corr_since", None))
+            periods = steady_periods(rows)
             p = self._series_params(spec)
             res = await self.hass.async_add_executor_job(calibrate, p, periods)
             res.update(series=sid, model=self.table_key, at=_time.time(), periods_steady=len(periods), periods_all=len(rows),

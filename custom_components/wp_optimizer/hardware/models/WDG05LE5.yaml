@@ -120,5 +120,5 @@ reference_table:
 pump:
   max_flow_l_per_min:
     value: null
-    note: "the pump curve is in hydraulics.py / a measured curve (docs/pump-duty.md)"
+    note: "the pump curve is in measured_history.py / a measured curve (docs/pump-duty.md)"
 own_fit: []

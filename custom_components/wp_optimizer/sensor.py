@@ -51,6 +51,51 @@ class WpoSensor(WpoListeningEntity, SensorEntity):
         return self._attrs(self.coordinator) if self._attrs else None
 
 
+try:                                                   # restore the counters' last state (not in every stand-in HA)
+    from homeassistant.components.sensor import RestoreSensor as _RestoreBase
+except ImportError:                                    # pragma: no cover - the tests' stand-in
+    _RestoreBase = SensorEntity
+
+TOTAL_INCREASING = getattr(SensorStateClass, "TOTAL_INCREASING", "total_increasing")
+
+
+def _corrections(c) -> dict:
+    """The corrections applied to the water readings now (measured_history), as attributes."""
+    w = getattr(c, "water_corrected", None) or {}
+    return {"water_offset_k": w.get("water_offset_k"), "flow_zero_lpm": w.get("flow_zero_lpm"),
+            "flow_factor": w.get("flow_factor")}
+
+
+class WpoEnergySensor(WpoListeningEntity, _RestoreBase):
+    """An energy counter (kWh, only increasing) from the coordinator's HeatCounters, for the Energy dashboard; on
+    start it takes the larger of the stored counter and the sensor's last state, so a restart never looks like a
+    meter reset."""
+    _attr_device_class = "energy"
+    _attr_native_unit_of_measurement = "kWh"
+    _attr_state_class = TOTAL_INCREASING
+
+    def __init__(self, coord, key: str, name: str, field: str, icon: str) -> None:
+        super().__init__(coord, "sensor", key, name)
+        self._field = field
+        self._attr_icon = icon
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        get_last = getattr(self, "async_get_last_sensor_data", None)
+        last = await get_last() if get_last else None
+        try:
+            v = float(last.native_value) if last is not None and last.native_value is not None else None
+        except (TypeError, ValueError):
+            v = None
+        hc = self.coordinator.heat_counters
+        if v is not None and v > getattr(hc, self._field):
+            setattr(hc, self._field, v)
+
+    @property
+    def native_value(self):
+        return round(getattr(self.coordinator.heat_counters, self._field), 2)
+
+
 class WpoBigSensor(WpoSensor):
     """Sensor whose large list attributes are kept out of the recorder (16 KB limit)."""
     _unrecorded_attributes = frozenset({"plan", "validation", "cop_points", "qmin_points", "heat_balance"})
@@ -329,10 +374,22 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
                                                       for t, e, b in c.observer.history]}),
         WpoSensor(c, "sources", "Sources", lambda c: sum(1 for v in c.sources.values() if v), None, "mdi:link-variant",
                   lambda c: {"in_use": c.sources, "notes": c.source_notes}, state_class=None),
-        WpoSensor(c, "net_heat_power", "Net heat (flow × ΔT)", lambda c: _r(c.net_heat, 3), "kW", "mdi:water-thermometer",
+        WpoSensor(c, "heat_power", "Heat power", lambda c: _r(c.heat_power, 3), "kW", "mdi:water-thermometer",
                   lambda c: {"hot_water_now": c.dhw_now, "sensor_offset_k": round(c.dt_offset.offset, 3),
                              "offset_learned_hours": round(c.dt_offset.hours, 1),
-                             "offset_applied": c.dt_offset.hours >= OFFSET_MIN_H}),
+                             "offset_applied": c.dt_offset.hours >= OFFSET_MIN_H,
+                             "how": "corrected flow × corrected ΔT into the heating water for the house: negative in a "
+                                    "defrost or cooling, 0 while heating the tank (the heat counters include the tank)",
+                             **_corrections(c)}),
+        WpoSensor(c, "corrected_flow_temperature", "Corrected flow temperature",
+                  lambda c: _r(c.water_corrected.get("flow"), 2), "°C", "mdi:thermometer-chevron-up", _corrections),
+        WpoSensor(c, "corrected_return_temperature", "Corrected return temperature",
+                  lambda c: _r(c.water_corrected.get("inlet"), 2), "°C", "mdi:thermometer-chevron-down", _corrections),
+        WpoSensor(c, "corrected_flow_rate", "Corrected flow rate",
+                  lambda c: _r(c.water_corrected.get("lpm"), 2), "L/min", "mdi:pump", _corrections),
+        WpoEnergySensor(c, "heat_delivered", "Heat delivered", "delivered", "mdi:heat-wave"),
+        WpoEnergySensor(c, "heat_removed_cooling", "Heat removed by cooling", "cooling", "mdi:snowflake"),
+        WpoEnergySensor(c, "heat_removed_defrost", "Heat removed by defrost", "defrost", "mdi:snowflake-melt"),
         WpoSensor(c, "radiator_heat", "Heat into the house (radiators)", _radiator_heat, "kW", "mdi:radiator",
                   lambda c: {"water_excess_k": None if c.water_x is None else round(c.water_x, 2),
                              "how": "the radiator law on the heating water's temperature over the room: measured (outlet) "

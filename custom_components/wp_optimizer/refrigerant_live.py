@@ -13,8 +13,7 @@ from . import cycle_model as RF
 from . import refrigerant_fit as RFIT
 from .const import (SRC_ELEC, SRC_FAN, SRC_FREQ, SRC_HEAT, SRC_HP_PRESSURE, SRC_HUMIDITY, SRC_INLET, SRC_IRR, SRC_OUTDOOR,
                     SRC_OUTLET, SRC_PUMP, SRC_WIND)
-from .history import fetch_refrigerant_rows
-from .hydraulics import correct_rows, pump_kw, seed_from_rows
+from .measured_history import correct_rows, fetch_refrigerant_rows, pump_kw, seed_from_rows
 from .model import local_air
 from .util import _float
 
@@ -86,7 +85,7 @@ class RefrigerantMixin:
             rows = await fetch_refrigerant_rows(self.hass, self.sources, HISTORY_START, end)
             seed_from_rows(self.flow_zero, rows)
             if self.settings.get("correct_water_temps"):
-                self.watercal.correct_rows(rows)           # the true water temperatures (watercal.py)
+                self.watercal.correct_rows(rows)           # the true water temperatures (measured_history.WaterCal)
             steady = RFIT.steady_rows(rows, self._local_air_fn())
             n_corr = correct_rows(steady, self.flow_zero)
             if len(steady) < MIN_ROWS:
@@ -129,7 +128,7 @@ class RefrigerantMixin:
             return None
         hz, t_ret, lpm = _float(hass, src.get(SRC_FREQ)), _float(hass, src.get(SRC_INLET)), self.flow_lpm(now)
         if t_ret is not None:
-            t_ret -= self.water_off(now)                   # the true return (watercal.py)
+            t_ret -= self.water_off(now)                   # the true return (measured_history.WaterCal)
         out = _float(hass, src.get(SRC_OUTDOOR))
         if hz is None or hz < 15 or t_ret is None or not lpm or lpm < 5 or out is None:
             return None

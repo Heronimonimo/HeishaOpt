@@ -108,7 +108,8 @@ REMOVED_ENTITIES = (("number", "alt_above_kw"), ("sensor", "next_defrost"), ("se
                     ("select", "cop_source"), ("select", "control_by"))
 # Entities renamed to the glossary's terms (0.28): (platform, old key, new key). The unique id and, when it was the
 # default, the entity id move to the new key at setup (history and statistics stay); a repair issue lists them.
-RENAMED_ENTITIES = (("sensor", "series_model", "fitted_model"), ("sensor", "capacity_table", "reference_table"))
+RENAMED_ENTITIES = (("sensor", "series_model", "fitted_model"), ("sensor", "capacity_table", "reference_table"),
+                    ("sensor", "net_heat_power", "heat_power"))
 OLD_COMFORT = ("day_min", "night_min", "max_temp", "comfort_cost", "margin")
 
 

@@ -57,7 +57,10 @@ async def main():
     print("plan:", c.plan_message, "| steps", len(c.plan.steps) if c.plan else 0, "| target", c.target_now,
           f"({c.target_reason}) | health", c.health()[0])
     assert c.plan and c.plan.ok and c.target_now is not None and c.health()[0] == "ok", c.health()
-    assert abs(c.net_heat - 14 / 60 * 4.186 * 3) < 0.01
+    assert abs(c.heat_power - 14 / 60 * 4.186 * 3) < 0.01
+    # the corrected water now and the heat counters (measured_history): stored with the rest
+    assert c.water_corrected["flow"] == 28.0 and c.water_corrected["inlet"] == 25.0 and c.water_corrected["lpm"] == 14.0
+    assert c._stored()["heat_counters"] == c.heat_counters.to_list()
 
     # defrost state unknown → water target left unchanged, health degraded
     before = c.target_now
@@ -72,7 +75,7 @@ async def main():
 
     # hot water: house net heat 0
     hass.states.set("sensor.valve", "Tank"); c.update_target()
-    assert c.net_heat == 0.0 and c.dhw_now
+    assert c.heat_power == 0.0 and c.dhw_now
     hass.states.set("sensor.valve", "Room"); c.update_target()
 
     # weather fully unavailable → the real outdoor sensor (not the heat pump's, which may be lowered), not 0 °C
@@ -102,7 +105,7 @@ async def main():
 
     # HeishaMon's heat sensor missing: the calculated heat (flow × ΔT) carries on, no gap
     hass.states.set("sensor.hp_heat", "unavailable"); c.update_target()
-    assert not c.observer._gap and c.net_heat is not None
+    assert not c.observer._gap and c.heat_power is not None
     # no heat at all (pump flow missing too): the bias window is skipped, not counted as zero heat
     hass.states.set("sensor.flow", "unavailable"); c.update_target()
     assert c.observer._gap and c.room_filter._gap

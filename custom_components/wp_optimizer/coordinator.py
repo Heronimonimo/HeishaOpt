@@ -35,14 +35,12 @@ from .fitting import FittingMixin
 from .forecast import ForecastMixin
 from .freqctl import HZ_CORR_RANGE, FreqEstimator, HzAvg, HzCorrection, Model as FreqModel, MoveLog, Pulse
 from .heaterctl import HeaterDecider
-from .watercal import WaterCal
-from .hydraulics import FlowZero
+from .measured_history import FlowZero, HeatCounters, ModelHistory, WaterCal, correct_history_rows
 from .live import LiveMixin
 from .powerlimit import PowerLimiter
 from .pumping import PumpMixin
 from .refrigerant_live import RefrigerantMixin
 from .series_live import SeriesMixin
-from .modelhist import ModelHistory
 from .observer import BIAS_KEEP_H, HISTORY_KEEP as BIAS_HISTORY_KEEP, BiasObserver, RoomFilter
 from .optimizer import Plan
 from .planning import TICK_MIN, PlanningMixin
@@ -150,7 +148,9 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self.controller = Controller()
         self.control_last: list = []                 # commands of the last decision (sent in mode on, else would-send)
         self._was_live = False
-        self.net_heat: float | None = None
+        self.heat_power: float | None = None           # kW into the heating water for the house: flow × ΔT, corrected; < 0 in a defrost
+        self.water_corrected: dict = {}                # the corrected water now: flow / inlet (°C), lpm (measured_history)
+        self.heat_counters = HeatCounters()            # heat delivered, removed by cooling, removed by defrost (kWh)
         self.cop_now: float | None = None              # measured: net heat / electricity over 15 min (space heating only)
         self.elec_now: float | None = None             # kW electricity now (the power source)
         self.plimit = PowerLimiter()                   # *Power limit now*: off below the minimum load (powerlimit.py) ...
@@ -161,8 +161,8 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self.heater_outdoor_user: float | None = None  # your own Heater on outdoor temp, put back when steering stops
         self._cop_win: list[tuple[float, float, float]] = []
         self.dt_offset = DeltaTOffset()
-        self.flow_zero = FlowZero()                    # the flow sensor's zero offset, measured at every pump stop (hydraulics.py)
-        self.watercal = WaterCal()                     # the water sensors' absolute offset (watercal.py)
+        self.flow_zero = FlowZero()                    # the flow sensor's zero offset, measured at every pump stop (measured_history.FlowZero)
+        self.watercal = WaterCal()                     # the water sensors' absolute offset (measured_history.WaterCal)
         self.flow_corr_since: float | None = None      # from when the live flow (and so the net heat) is corrected
         self._series_init()                            # the series model in shadow mode (series_live.py)
         self._refrig_init()                            # the refrigerant model in shadow mode (refrigerant_live.py)
@@ -226,7 +226,7 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
             reduced.append("defrost state unknown: water target left unchanged")
         if not src.get(SRC_FREQ) or SRC_FREQ in self._unavailable:
             reduced.append("compressor running judged from heat output")
-        if any(k in self._unavailable for k in (SRC_PUMP, SRC_OUTLET, SRC_INLET)) or self.net_heat is None:
+        if any(k in self._unavailable for k in (SRC_PUMP, SRC_OUTLET, SRC_INLET)) or self.heat_power is None:
             reduced.append("net heat unavailable: HeishaMon heat sensor used")
         if SRC_HEAT in self._unavailable:
             reduced.append("heat output unavailable: bias correction pauses")
@@ -315,14 +315,21 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         await self.async_replan()
 
     def water_off(self, now: float | None = None) -> float:
-        """K to subtract from an inlet/outlet reading for the models (the sensors' absolute offset, watercal.py); 0
+        """K to subtract from an inlet/outlet reading for the models (the sensors' absolute offset, measured_history.WaterCal); 0
         with *Correct the water temperatures* off or no estimate. The steering keeps the heat pump's own readings."""
         if not self.settings.get("correct_water_temps"):
             return 0.0
         return self.watercal.offset(_time.time() if now is None else now)
 
+    def correct_history(self, rows: list[dict], net_since: float | None = None) -> dict:
+        """The one correction of history rows (measured_history.correct_history_rows): the flow sensor's zero on the
+        flow and the flow-based heat, the water sensors' offset of each row's day on outlet, inlet and lowest outlet
+        (with *Correct the water temperatures* on)."""
+        wc = self.watercal if self.settings.get("correct_water_temps") and self.watercal.days else None
+        return correct_history_rows(rows, self.flow_zero, wc, net_since=net_since)
+
     def flow_lpm(self, now: float | None = None) -> float | None:
-        """The pump flow now, corrected for the flow sensor's zero offset (hydraulics.FlowZero): the flow every model
+        """The pump flow now, corrected for the flow sensor's zero offset (measured_history.FlowZero): the flow every model
         and the pump steering use."""
         return self.flow_zero.corrected(now if now is not None else _time.time(), _float(self.hass, self.sources.get(SRC_PUMP)))
 
@@ -339,7 +346,7 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
                 "drop": [self.drop, self._drop_ts], "pmin_kw": self.plimit.pmin_kw,
                 "heater_outdoor_user": self.heater_outdoor_user,
                 "flow_zero": [list(e) for e in self.flow_zero.events[-400:]], "flow_corr_since": self.flow_corr_since,
-                "watercal": [list(d) for d in self.watercal.days[-60:]],
+                "watercal": [list(d) for d in self.watercal.days[-60:]], "heat_counters": self.heat_counters.to_list(),
                 "refrigerant": self.refrig_stored(), "hydraulic": self.hydraulic,
                 "series": self.series_stored()}
 
@@ -350,6 +357,7 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
                             _float(hass, src.get(SRC_WIND)), _float(hass, src.get(SRC_IRR)),
                             self._humidity_now()) is not None:
             self._hist_store.async_delay_save(self.mhist.to_dict, HISTORY_SAVE_S)
+        self._store.async_delay_save(self._stored, HISTORY_SAVE_S)   # the heat counters with it (flushed on shutdown)
 
     async def async_load(self) -> None:
         try:
@@ -388,6 +396,8 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
                 self.flow_zero.add_event(float(ev[0]), float(ev[1]))
         except (TypeError, ValueError, IndexError):
             pass
+        if data.get("heat_counters") is not None:
+            self.heat_counters = HeatCounters.from_list(data["heat_counters"])
         self.refrig_load(data.get("refrigerant"))
         self.series_load(data.get("series"))
         if isinstance(data.get("hydraulic"), dict):

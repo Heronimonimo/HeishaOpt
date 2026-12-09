@@ -94,6 +94,7 @@ class Stub(PM.PumpMixin):
         self.sources = {"inlet": "sensor.inlet"}
         self.settings = {"control_pump": True, "pump_min_flow": 10.0, "pump_dt_k": 3.2}
         self.pump_curve, self.pump_base, self.plan, self.table_key, self._lpm_heating = None, None, None, None, None
+        self.pump_live = PC.LiveTrim()             # the running correction (0.27, PumpMixin.__init__): none learned yet
         self.__dict__.update(kw)
 
     def params_set(self):

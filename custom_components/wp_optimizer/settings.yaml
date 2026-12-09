@@ -412,7 +412,7 @@ capacity:
   alt_hold_s: 3600               # s: kept on while needed within this ...
   alt_min_on_s: 3600             # s: ... and at least this long once on
 
-# ---------------------------------------------------------------- statistics and history (history.py, modelhist.py)
+# ---------------------------------------------------------------- statistics and history (measured_history.py)
 statistics:
   five_min_days: 10              # d of 5-minute statistics fetched for the start-up profile (the recorder keeps ~10)
   heater_min_h: 0.01             # h: heater hours that rose by more than this in an hour: the backup heater ran

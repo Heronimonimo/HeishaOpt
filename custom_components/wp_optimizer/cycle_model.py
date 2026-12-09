@@ -1,5 +1,5 @@
 """The refrigerant side of the heat pump: one physical cycle model of the machine (R32), separate from the water side
-(hydraulics.py: pump, circuit) and the house. Inputs: compressor frequency, return water temperature, pump flow, the
+(measured_history.py: pump, circuit) and the house. Inputs: compressor frequency, return water temperature, pump flow, the
 air at the outdoor unit (temperature, humidity), fan speed. Outputs: the outdoor unit's electricity (compressor,
 inverter, fan, electronics), the heat to the water, the outlet temperature and the cycle's states (condensing,
 evaporating, liquid, discharge), so the fit can check them against HeishaMon's sensors.
@@ -358,7 +358,7 @@ def fan_of(hz: float, t_air: float) -> float:
 @dataclass
 class Point:
     """One steady operating point."""
-    power_kw: float        # the outdoor unit and electronics (no pump: hydraulics.py)
+    power_kw: float        # the outdoor unit and electronics (no pump: measured_history.py)
     heat_kw: float         # to the water
     outlet: float          # °C
     t_cond: float          # °C, in the condenser

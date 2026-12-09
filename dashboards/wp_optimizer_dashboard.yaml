@@ -62,10 +62,10 @@ views:
               - type: template
                 tap_action:
                   action: more-info
-                entity: sensor.wpo_net_heat_power
+                entity: sensor.wpo_heat_power
                 icon: mdi:fire
                 icon_color: deep-orange
-                content: "{{ states('sensor.wpo_net_heat_power') | float(0) | round(1) }} kW"
+                content: "{{ states('sensor.wpo_heat_power') | float(0) | round(1) }} kW"
               - type: template
                 tap_action:
                   action: more-info
@@ -208,7 +208,7 @@ views:
                   labels:
                     formatter: "EVAL:v => Math.round(v * 100) + ' ct'"
             series:
-              - entity: sensor.wpo_net_heat_power
+              - entity: sensor.wpo_heat_power
                 yaxis_id: heat
                 name: Heat (measured)
                 unit: kW
@@ -1406,7 +1406,7 @@ views:
                         apex_config:
                           tickAmount: 3
                     series:
-                      - entity: sensor.wpo_net_heat_power
+                      - entity: sensor.wpo_heat_power
                         name: Heat (measured)
                         curve: stepline
                         color: "#8d8c86"
@@ -2272,13 +2272,13 @@ views:
                   icon: mdi:pulse
                   badges:
                     - type: entity
-                      entity: sensor.wpo_net_heat_power
+                      entity: sensor.wpo_heat_power
                       icon: mdi:radiator
                       show_state: true
                       show_icon: true
                 cards:
                   - type: tile
-                    entity: sensor.wpo_net_heat_power
+                    entity: sensor.wpo_heat_power
                     name: Heat delivered now
                     grid_options:
                       columns: 6

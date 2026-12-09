@@ -6,7 +6,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import test_coordinator_smoke as _T          # stand-in HA, the package as "wpo"
 RF = importlib.import_module("wpo.cycle_model")
 FIT = importlib.import_module("wpo.refrigerant_fit")
-HY = importlib.import_module("wpo.hydraulics")
+HY = importlib.import_module("wpo.measured_history")
 
 truth = RF.defaults()
 rnd = random.Random(5)
