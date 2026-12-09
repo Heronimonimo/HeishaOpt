@@ -109,10 +109,10 @@ def install():
     sel = _mod("homeassistant.helpers.selector", EntitySelector=type("EntitySelector", (_Sel,), {}),
                DeviceSelector=type("DeviceSelector", (_Sel,), {}), NumberSelector=type("NumberSelector", (_Sel,), {}),
                SelectSelector=type("SelectSelector", (_Sel,), {}), BooleanSelector=type("BooleanSelector", (_Sel,), {}),
-               TextSelector=type("TextSelector", (_Sel,), {}),
+               TextSelector=type("TextSelector", (_Sel,), {}), TimeSelector=type("TimeSelector", (_Sel,), {}),
                EntitySelectorConfig=_cfg, DeviceSelectorConfig=_cfg, NumberSelectorConfig=_cfg, SelectSelectorConfig=_cfg,
                NumberSelectorMode=types.SimpleNamespace(BOX="box"),
-               SelectSelectorMode=types.SimpleNamespace(DROPDOWN="dropdown"))
+               SelectSelectorMode=types.SimpleNamespace(DROPDOWN="dropdown", LIST="list"))
     sys.modules["homeassistant.helpers"].selector = sel
 
     class Section:

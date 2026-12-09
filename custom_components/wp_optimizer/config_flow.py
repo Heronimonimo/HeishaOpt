@@ -38,9 +38,39 @@ ORDER = ["room", "price", "weather", "outdoor", "wind", "irradiance", "humidity"
 SOURCE_KEYS = [k for k in ORDER if k in REQUIRED_SOURCES + OPTIONAL_SOURCES]
 
 # the setup's settings per step (settings_placement: "setup")
-MAIN_SETTINGS = ("hp_model", "price_incl")
+MAIN_SETTINGS = ("hp_model",)
+DYNAMIC_SETTINGS = ("price_incl", "price_forecast")   # tariff "dynamic": with the price sensor
 PRICE_SETTINGS = ("markup", "energy_tax", "vat")
-SOURCES_SETTINGS = ("price_forecast",)
+SOURCES_SETTINGS = ()
+
+# The tariff (user requirement 10 Dec 2026): dynamic (a price sensor with today's prices), fixed (one price per kWh) or
+# two-rate time-of-use (peak and off-peak price, off-peak hours, weekends off-peak). The price sensor is needed only
+# for dynamic.
+# TODO(fixed-tariff): the backend (branch fixed-tariff) defines the setting keys and reads them; until it lands on dev
+# the answers are kept as they are in entry.options["tariff"] (keys below) and the planner still uses the price
+# sensor. When it lands: map these keys to its settings (settings.yaml place "setup") and drop OPT_TARIFF. Existing
+# installs (no "tariff") are "dynamic".
+OPT_TARIFF = "tariff"
+TARIFF_KINDS = ["dynamic", "fixed", "two_rate"]
+TARIFF_FIELDS = {"fixed": ("price_kwh",),
+                 "two_rate": ("peak_price_kwh", "offpeak_price_kwh", "offpeak_start", "offpeak_end", "weekend_offpeak")}
+TARIFF_DEFAULTS = {"price_kwh": 0.30, "peak_price_kwh": 0.32, "offpeak_price_kwh": 0.26, "offpeak_start": "23:00",
+                   "offpeak_end": "07:00", "weekend_offpeak": True}
+
+
+def tariff_of(options) -> dict:
+    t = dict((options or {}).get(OPT_TARIFF) or {})
+    t.setdefault("kind", "dynamic")
+    return t
+
+
+def _tariff_selector(key: str):
+    if key in ("offpeak_start", "offpeak_end"):
+        return selector.TimeSelector()
+    if key == "weekend_offpeak":
+        return selector.BooleanSelector()
+    return selector.NumberSelector(selector.NumberSelectorConfig(min=0, max=5, step=0.0001, unit_of_measurement="€/kWh",
+                                                                 mode=selector.NumberSelectorMode.BOX))
 HYBRID_SETTINGS = ("hybrid", "hybrid_source", "hybrid_modulating", "hybrid_parallel", "hybrid_boiler_min_kw",
                    "hybrid_boiler_max_kw", "hybrid_boiler_flow_max", "hybrid_gas_kwh_m3", "hybrid_boiler_eff",
                    "hybrid_cop_7", "hybrid_cop_m7", "hybrid_min_on", "hybrid_min_off")
@@ -110,8 +140,10 @@ def _summary(notes: dict[str, str]) -> str:
 
 
 def missing_sources(hass, options: dict) -> list[str]:
+    """Required sources not found; the price sensor only for a dynamic tariff."""
     merged, _ = resolve(hass, options)
-    return [k for k in REQUIRED_SOURCES if not merged.get(k)]
+    dynamic = tariff_of(options)["kind"] == "dynamic"
+    return [k for k in REQUIRED_SOURCES if not merged.get(k) and (dynamic or k != SRC_PRICE)]
 
 
 def model_text(hass, options: dict) -> str:
@@ -156,17 +188,17 @@ class SetupSteps:
         errors: dict[str, str] = {}
         if user_input is not None:
             self._set_source(OPT_DEVICE, user_input.get(OPT_DEVICE))
-            for k in (SRC_ROOM, SRC_PRICE):
-                self._set_source(k, user_input.get(k))
+            self._set_source(SRC_ROOM, user_input.get(SRC_ROOM))
             s = self._settings()
             _take_settings(MAIN_SETTINGS, user_input, s)
             self._put_settings(s)
+            kind = user_input.get("tariff_kind") if user_input.get("tariff_kind") in TARIFF_KINDS else "dynamic"
+            self._opts[OPT_TARIFF] = {**tariff_of(self._opts), "kind": kind}
             if not user_input.get(SRC_ROOM) and not resolve(self.hass, self._opts)[0].get(SRC_ROOM):
                 errors[SRC_ROOM] = "room_needed"
             else:
-                more = (["sources", "hybrid"] if user_input.get(ADVANCED)
-                        else ["sources"] if missing_sources(self.hass, self._opts) else [])   # a required one not found
-                self._queue = ([] if s["price_incl"] else ["prices"]) + more
+                self._advanced = bool(user_input.get(ADVANCED))
+                self._queue = [f"tariff_{kind}"]          # then the price parts / sources / hybrid (_after_tariff)
                 return await self._next()
         s = self._settings()
         dev = self._opts.get(OPT_DEVICE) or default_device(self.hass)
@@ -175,12 +207,53 @@ class SetupSteps:
         fields[vol.Optional(OPT_DEVICE, **_suggest(dev))] = selector.DeviceSelector(selector.DeviceSelectorConfig(
             filter=[{"integration": i} for i in HEISHAMON_INTEGRATIONS]))
         fields[vol.Required("hp_model", default=s["hp_model"])] = setting_selector("hp_model")
-        for k in (SRC_ROOM, SRC_PRICE):
-            fields[vol.Optional(k, **_suggest(self._opts.get(k) or found.get(k)))] = _entity_selector(k)
-        fields[vol.Required("price_incl", default=s["price_incl"])] = setting_selector("price_incl")
+        fields[vol.Optional(SRC_ROOM, **_suggest(self._opts.get(SRC_ROOM) or found.get(SRC_ROOM)))] = _entity_selector(SRC_ROOM)
+        fields[vol.Required("tariff_kind", default=tariff_of(self._opts)["kind"])] = selector.SelectSelector(
+            selector.SelectSelectorConfig(options=TARIFF_KINDS, mode=selector.SelectSelectorMode.LIST,
+                                          translation_key="tariff_kind"))
         fields[vol.Optional(ADVANCED, default=False)] = selector.BooleanSelector()
         return self.async_show_form(step_id="main", data_schema=vol.Schema(fields), errors=errors,
                                     description_placeholders={"model": model_text(self.hass, self._opts)})
+
+    def _after_tariff(self, price_parts: bool) -> list[str]:
+        more = (["sources", "hybrid"] if getattr(self, "_advanced", False)
+                else ["sources"] if missing_sources(self.hass, self._opts) else [])   # a required one not found
+        return (["prices"] if price_parts else []) + more
+
+    async def async_step_tariff_dynamic(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Dynamic tariff: the price sensor (found automatically), whether it includes tax, the price forecast."""
+        s = self._settings()
+        if user_input is not None:
+            self._set_source(SRC_PRICE, user_input.get(SRC_PRICE))
+            _take_settings(DYNAMIC_SETTINGS, user_input, s)
+            self._put_settings(s)
+            self._queue = self._after_tariff(not s["price_incl"]) + self._queue
+            return await self._next()
+        found, _ = resolve(self.hass, self._opts)
+        fields = {vol.Optional(SRC_PRICE, **_suggest(self._opts.get(SRC_PRICE) or found.get(SRC_PRICE))):
+                  _entity_selector(SRC_PRICE)}
+        fields.update(_setting_fields(DYNAMIC_SETTINGS, s))
+        return self.async_show_form(step_id="tariff_dynamic", data_schema=vol.Schema(fields))
+
+    async def _tariff_step(self, kind: str, user_input) -> ConfigFlowResult:
+        t = tariff_of(self._opts)
+        if user_input is not None:
+            for k in TARIFF_FIELDS[kind]:
+                if k in user_input:
+                    t[k] = user_input[k]
+            self._opts[OPT_TARIFF] = t
+            self._queue = self._after_tariff(False) + self._queue
+            return await self._next()
+        fields = {vol.Required(k, default=t.get(k, TARIFF_DEFAULTS[k])): _tariff_selector(k) for k in TARIFF_FIELDS[kind]}
+        return self.async_show_form(step_id=f"tariff_{kind}", data_schema=vol.Schema(fields))
+
+    async def async_step_tariff_fixed(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Fixed tariff: one all-in price per kWh (tax included); no price sensor needed."""
+        return await self._tariff_step("fixed", user_input)
+
+    async def async_step_tariff_two_rate(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Two-rate time-of-use: peak and off-peak all-in prices, the off-peak hours, weekends off-peak or not."""
+        return await self._tariff_step("two_rate", user_input)
 
     async def async_step_prices(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         s = self._settings()

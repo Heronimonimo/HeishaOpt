@@ -3,18 +3,17 @@
     "step": {
       "main": {
         "title": "HeishaOpt",
-        "description": "{model}\n\nPick your HeishaMon, the room temperature HeishaOpt keeps comfortable and your electricity price. Everything else is found automatically; tick **More settings** to check the sources or set up a second heat source (hybrid).",
+        "description": "{model}\n\nPick your HeishaMon, the room temperature HeishaOpt keeps comfortable and your electricity tariff. Everything else is found automatically; tick **More settings** to check the sources or set up a second heat source (hybrid).",
         "data": {
           "heishamon_device": "HeishaMon (heat pump)",
           "hp_model": "Model (auto: the one HeishaMon reports)",
           "room": "Room temperature (comfort reference)",
-          "price": "Electricity price with a price list (auto: found from Nord Pool, ENTSO-e, Tibber, ...)",
-          "price_incl": "Price already includes tax and VAT",
-          "advanced": "More settings: sources, price forecast, a second heat source (hybrid)"
+          "advanced": "More settings: sources, price forecast, a second heat source (hybrid)",
+          "tariff_kind": "Electricity tariff"
         },
         "data_description": {
           "hp_model": "The Model decides the capacity table and the fitted model. Its support level says how well HeishaOpt knows it.",
-          "price_incl": "Off: the next step asks for the supplier markup, energy tax and VAT."
+          "tariff_kind": "Dynamic: a price sensor with today's (and tomorrow's) prices. Fixed: one price per kWh. Two-rate: a peak and an off-peak price."
         }
       },
       "prices": {
@@ -68,7 +67,6 @@
           "eva_outlet": "Outdoor coil outlet temperature (auto: HeishaMon TOP53; for the refrigerant model)",
           "ipm_temp": "Inverter (IPM) temperature (auto: HeishaMon TOP55; for the refrigerant model)",
           "fan_speed": "Outdoor fan speed (auto: HeishaMon TOP62; for the refrigerant model)",
-          "price_forecast": "Plan past the last known price with a price forecast (stroomvoorspeller.nl, NL)",
           "error": "Heat pump error (auto: HeishaMon TOP44 Error; shown at the top of the panel when a new error appears)"
         }
       },
@@ -90,6 +88,33 @@
           "hybrid_min_on": "Hybrid: second source minimum on time (0: as the heat pump)",
           "hybrid_min_off": "Hybrid: second source minimum off time (0: as the heat pump)",
           "boiler_active": "Boiler active (optional, hybrid or any second heat source: flame, modulation or boiler power, or a 0/1 sensor with a state class; hours with it above 0 are left out of the fits, the live bias correction pauses)"
+        }
+      },
+      "tariff_dynamic": {
+        "title": "Dynamic tariff",
+        "description": "The price sensor with the price list (found automatically). Off for *Price already includes tax and VAT*: the next step asks the supplier markup, energy tax and VAT.",
+        "data": {
+          "price": "Electricity price with a price list (auto: Nord Pool, ENTSO-e, Tibber, ...)",
+          "price_incl": "Price already includes tax and VAT",
+          "price_forecast": "Plan past the last known price with a price forecast (stroomvoorspeller.nl, NL)"
+        }
+      },
+      "tariff_fixed": {
+        "title": "Fixed tariff",
+        "description": "The all-in price per kWh (supplier price, energy tax and VAT included). With one price HeishaOpt still saves by heating when the heat pump is most efficient.",
+        "data": {
+          "price_kwh": "Price per kWh (all-in)"
+        }
+      },
+      "tariff_two_rate": {
+        "title": "Two-rate tariff (peak / off-peak)",
+        "description": "All-in prices per kWh (tax and VAT included) and when the off-peak rate applies.",
+        "data": {
+          "peak_price_kwh": "Peak price per kWh (all-in)",
+          "offpeak_price_kwh": "Off-peak price per kWh (all-in)",
+          "offpeak_start": "Off-peak from",
+          "offpeak_end": "Off-peak until",
+          "weekend_offpeak": "Off-peak all weekend"
         }
       }
     },
@@ -261,6 +286,15 @@
     "heat_pump_error": {
       "title": "Heat pump error {code}",
       "description": "The heat pump reported error **{code}**: {meaning} (first seen {first_seen}).\n\nSource of the meaning: {source}. Check the heat pump's remote control and the service manual; HeishaOpt does not change its steering because of it. This message goes away 24 hours after the error was first seen; the history is in sensor.wpo_heat_pump_error."
+    }
+  },
+  "selector": {
+    "tariff_kind": {
+      "options": {
+        "dynamic": "Dynamic (hourly or 15-minute prices from a price sensor)",
+        "fixed": "Fixed (one price per kWh)",
+        "two_rate": "Two-rate (peak and off-peak)"
+      }
     }
   }
 }
