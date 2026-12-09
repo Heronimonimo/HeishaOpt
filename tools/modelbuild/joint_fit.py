@@ -380,6 +380,18 @@ def _pool_rows(p, rows, opts):
     return [v for part in parts for v in part]
 
 
+DPD = 'discharge_pressure_drop_coefficient'
+LOG_PRIORS: dict = {}   # --dpd-per-series: name → (ref, scale, sd) (cycle_fit.FitOptions.log_priors)
+
+
+def dpd_scale(RF, base_hw: str, hw: str) -> float:
+    """The discharge drop's hardware scaling from the base Series to another: k ∝ 1/A² of the discharge line, its
+    cross-section sized with the capacity, i.e. the compressor displacement: k_hw = k_base · (V_base / V_hw)²."""
+    vb = RF.for_hw({}, base_hw).get('compressor_displacement_m3')
+    vh = RF.for_hw({}, hw).get('compressor_displacement_m3')
+    return (vb / vh) ** 2 if vb and vh else 1.0
+
+
 def fit_set(args):
     """One fit (pooled or one unit): outer iterations of infer-Hz → fit."""
     name, raws, start, n_rows, outer, iters, unit_gain, unit_ids, extra, seed, val_raws = args
@@ -398,6 +410,8 @@ def fit_set(args):
         o['row_residuals'] = _direct_rows
     elif _PAR['n'] > 1:
         o['row_residuals'] = _pool_rows
+    if LOG_PRIORS:
+        o['log_priors'] = dict(LOG_PRIORS)
     if TABLE_FIT.get('panasonic'):                           # --tables: the manufacturer points as extra residuals
         o['table'] = (TABLE_FIT['panasonic'], TABLE_FIT['weight'], None)
     if TABLE_FIT.get('keymark'):
@@ -510,6 +524,7 @@ def fit_set(args):
                              'abs_pct': round(S.median(abs(x[0]) for x in e), 2) if e else None,
                              'lt25Hz_pct': round(S.median([x[0] for x in e if x[1] < 25] or [math.nan]), 2),
                              'ge35Hz_pct': round(S.median([x[0] for x in e if x[1] >= 35] or [math.nan]), 2)}
+    stats['_se'] = {k: v for k, v in FIT.LAST.items() if not k.startswith(FIT.FACTOR_KEY)}   # Gauss–Newton standard errors
     return name, {k: (round(v, 6) if isinstance(v, float) else v) for k, v in p.items() if not k.startswith(FIT.FACTOR_KEY)}, cost, stats
 
 
@@ -576,6 +591,9 @@ def main(argv=None) -> None:
     ap.add_argument('--holdout', default='', help='units scored but not fitted (no rows, no level: 1); a hardware type with all '
                     'its units held out keeps its prior sizes (only its manual constants): leave one type out')
     ap.add_argument('--hw-free', default='uac,uaw,eta', help='with --multi: parameters fitted per hardware type')
+    ap.add_argument('--dpd-per-series', type=float, default=0.0, help='with --multi: each Series its own discharge drop k '
+                    '(Δp = k·ṁ²/ρ), soft prior (this sd of ln k) around the base Series\' k × (V_base/V_hw)²; the base k '
+                    'free with --extra dpd=lo:hi')
     ap.add_argument('--set', default='', help='name=value,...: fixed parameter values (not fitted), e.g. '
                     'pin_volumetric_to_rated=1 (the leak from the datasheet\'s volumetric efficiency, ADR-0002)')
     ap.add_argument('--stratify', default='', help='"temp", "temp,hz", "temp:soft[,hz]": stratified fit rows per Series (see '
@@ -664,6 +682,14 @@ def main(argv=None) -> None:
             start[k + '@' + hwn] = pr.get(k, start.get(k, RF.PARAMS[k][0]))
             RF.PARAMS[k + '@' + hwn] = RF.PARAMS[k]
             HW_FREE[k + '@' + hwn] = FREE.get(k, (RF.PARAMS[k][1], RF.PARAMS[k][2]))
+        if a.dpd_per_series > 0 and (own is None or DPD in own):
+            sc = dpd_scale(RF, LABEL_HW.get(a.series, a.series), hwn)
+            k0 = start.get(DPD, RF.PARAMS[DPD][0]) * sc
+            start[DPD + '@' + hwn] = k0
+            RF.PARAMS[DPD + '@' + hwn] = RF.PARAMS[DPD]
+            HW_FREE[DPD + '@' + hwn] = (k0 / 30.0, k0 * 30.0)
+            LOG_PRIORS[DPD + '@' + hwn] = (DPD, sc, a.dpd_per_series)
+            print(f'discharge drop {hwn}: own k, prior {sc:.3f} x the {a.series} value (sd ln {a.dpd_per_series})', flush=True)
     for spec in (x for x in a.hw_group.split(',') if x):          # --hw-group: parameters shared by a group of Series
         gname, members, keys = spec.split(':')
         ex = {RF.legacy_name(kv.split('=')[0]): tuple(float(x) for x in kv.split('=')[1].split(':'))
@@ -860,10 +886,12 @@ def main(argv=None) -> None:
         import io, pstats
         sio = io.StringIO(); pstats.Stats(prof, stream=sio).sort_stats('tottime').print_stats(25); print(sio.getvalue()[:6000])
     sample = {name: st.pop('_sample', None) for name, p, c, st in res}
+    param_se = {name: st.pop('_se', None) for name, p, c, st in res}
     out = {name: {'params': p, 'cost': c, 'validation': st} for name, p, c, st in res}
     import platform
     doc = {'start': a.start, 'air': a.air, 'huber': a.huber, 'direct': a.direct, 'newton': a.newton, 'par': a.par, 'iters': a.iters, 'outer': a.outer, 'seed': a.seed, 'days': a.days, 'rows': a.rows, 'unit_gain': bool(a.unit_gain), 'series': a.series, 'stage': 2, 'interval_s': a.interval, 'score_interval_s': a.score_interval or a.interval, 'test_rows': {str(u): len(valraws.get(u, [])) for u in units}, 'python': platform.python_implementation() + ' ' + platform.python_version(), 'built': time.strftime('%Y-%m-%d %H:%M'), 'fit_seconds': round(time.time() - t0),
-           'params': out['pooled']['params'], 'free_in_stage': sorted({**FREE, **extra}), 'fan_rated': ser['fan_rated'],
+           'params': out['pooled']['params'], 'param_se': param_se.get('pooled'),
+           'dpd_per_series': {'sd_ln': a.dpd_per_series, 'priors': LOG_PRIORS} if LOG_PRIORS else None, 'free_in_stage': sorted({**FREE, **extra}), 'fan_rated': ser['fan_rated'],
            'freq_steps': ser['freq_steps'], 'units': {str(s): SERIES[hw_of[s]]['oem'].get(s) for s in units},
            'hardware': {str(s): hw_of[s] for s in units}, 'hardware_constants': RF.HARDWARE,
            'validation_pooled': out['pooled']['validation'],

@@ -290,7 +290,7 @@ PARAMS: dict[str, tuple[float, float, float, object]] = {
     "efficiency_speed_curvature":     (0.0, 0.0, 0.6, 0.1),              # η falls with (Hz/40 − 1)² (Li 2013)
     "inverter_loss_share":   (0.04, 0.0, 0.15, "log"),          # share of the input lost in the inverter (to the IPM heat sink)
     "compressor_shell_loss_kw_per_k":    (0.004, 0.0, 0.03, "log"),         # kW/K: the housing's loss to the outdoor air
-    "discharge_pressure_drop_coefficient":    (100.0, 0.0, 2000.0, "log"),       # MPa/(kg/s)²: discharge pressure drop (sensor → condenser)
+    "discharge_pressure_drop_coefficient":    (100.0, 0.0, 2000.0, "log"),       # MPa/(kg/s)² at ρ_ref: discharge pressure drop (sensor → condenser), Δp = k·ṁ²·ρ_ref/ρ_d (discharge_drop)
     "plate_hex_water_ua_kw_per_k":    (3.0, 0.5, 30.0, "log"),           # kW/K: water side of the plate exchanger at 15 l/min
     "plate_hex_refrigerant_ua_kw_per_k":    (5.0, 5.0, 5.0, "log"),            # kW/K: refrigerant side at ṁ 0.012 kg/s (pinned: 36 plates)
     "plate_hex_gas_zone_share":     (0.3, 0.03, 1.0, "log"),           # gas-zone share of the refrigerant-side transfer
@@ -498,6 +498,23 @@ def _compressor(p: dict, hz: float, tc: float, te: float, tl: float, fan: float,
     return power, m * (h1c - hl), m * (h2c - hl), m, h2c, pc, pe, p_inv, h2
 
 
+DPD_RHO_REF_KG_M3 = 66.0    # kg/m³: the density k is quoted at (R32: the J's ṁ²-weighted discharge density over its tables)
+
+
+def discharge_drop(p: dict, m: float, tc: float, s1: float) -> float:
+    """The discharge line's pressure drop (MPa, compressor → condenser: line, 4-way valve, exchanger inlet), turbulent:
+    Δp = k·ṁ²/ρ_d (Darcy–Weisbach at a fixed geometry). k ("discharge_pressure_drop_coefficient", MPa/(kg/s)² at
+    ρ_d = DPD_RHO_REF_KG_M3) is the circuit's geometry, a hardware parameter per Series; the refrigerant enters through
+    ṁ and the discharge gas density ρ_d: saturated vapour at the condensing temperature, warmed (ideal gas, constant
+    pressure) to the isentropic discharge temperature."""
+    k = p["discharge_pressure_drop_coefficient"]
+    if k <= 0:
+        return 0.0
+    td = max(tc + 1.0, t_ph(psat(tc), h_ps(psat(tc), s1)))
+    rho = rho_v(tc) * (tc + 273.15) / (td + 273.15)
+    return k * m * m * DPD_RHO_REF_KG_M3 / max(1.0, rho)
+
+
 def _compressor_at(p: dict, hz: float, tc: float, te: float, tl: float, fan: float, t_air: float, sh: float):
     pc, pe = psat(tc), psat(te)
     rho = rho_v(te) * (te + 273.15) / (te + sh + 273.15)
@@ -505,12 +522,12 @@ def _compressor_at(p: dict, hz: float, tc: float, te: float, tl: float, fan: flo
     leak = lambda pcx: max(0.0, min(0.9, p.get("compressor_leakage_share", 0.0) * (pcx - pe) / max(0.1, hz / 40.0) ** p.get("compressor_leakage_speed_exponent", 1.0)))
     m_disp = p["compressor_displacement_m3"] * hz * rho * p.get("volumetric_efficiency_factor", 1.0) * max(0.05, 1 - p["volumetric_loss"] * (r ** (1 / 1.2) - 1))
     m = m_disp * (1 - leak(pc))
-    pc = pc + p["discharge_pressure_drop_coefficient"] * m * m                     # the compressor discharges above the condenser
+    s1 = s_v(te) + _F()["cpv"] * math.log((te + sh + 273.15) / (te + 273.15))
+    pc = pc + discharge_drop(p, m, tc, s1)                                         # the compressor discharges above the condenser
     r = pc / pe
     m_disp = p["compressor_displacement_m3"] * hz * rho * p.get("volumetric_efficiency_factor", 1.0) * max(0.05, 1 - p["volumetric_loss"] * (r ** (1 / 1.2) - 1))
     m = m_disp * (1 - leak(pc))                    # delivered: the leaked gas was compressed too, and is lost
     h1 = h_v(te) + _F()["cpv"] * sh
-    s1 = s_v(te) + _F()["cpv"] * math.log((te + sh + 273.15) / (te + 273.15))
     eff = (p["compressor_efficiency"] - p.get("efficiency_ratio_slope", 0.0) * math.log(r / 3.0) - p["efficiency_ratio_curvature"] * math.log(r / 3.0) ** 2) * (1 - p["efficiency_speed_curvature"] * (hz / 40.0 - 1) ** 2)
     x = hz / 40.0
     pcomp = m_disp * (h_ps(pc, s1) - h1) / max(0.2, eff) + p.get("friction_constant_kw", 0.0) * x + p.get("friction_viscous_kw", 0.0) * x * x
@@ -584,7 +601,7 @@ def _scroll_at(p: dict, hz: float, tc: float, te: float, tl: float, fan: float, 
                 x = u * p.get("economiser_effectiveness", 0.7) * max(0.0, hl - h_l(ti)) / max(1.0, h_inj - hl)
                 h_sub = hl - x * (h_inj - hl)
         m_t = m_s * (1 + x)
-        pc = pc0 + p["discharge_pressure_drop_coefficient"] * m_t * m_t
+        pc = pc0 + discharge_drop(p, m_t, tc, s1)
     r = pc / pe
     if x > 0:
         h_a = h_ps(pi, s1)                     # suction gas compressed isentropically to p_i
