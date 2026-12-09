@@ -25,3 +25,15 @@ assert max(c) - min(c) <= 1, c
 small, rs = JF.stratified_rows(pool[:50], 1200)                      # fewer rows than the budget: all of them
 assert len(small) == 50
 print("stratified rows ok", rep)
+
+# soft: shares ∝ sqrt(rows) (a bin smaller than its share keeps all), the budget met; the mild bins keep more than with
+# equal shares, the cold ones far more than their natural share
+import math
+take3, rep3 = JF.stratified_rows(pool, 1200, power=0.5)
+assert len(take3) == 1200, len(take3)
+assert rep3['2..7'][1] > rep['2..7'][1] and rep3['<-7'][1] > 30 * 1200 / len(pool) * 5
+r = rep3['2..7'][1] / rep3['>12'][1]
+assert abs(r - math.sqrt(9000 / 2000)) < 0.05, r
+_, rep4 = JF.stratified_rows(pool, 6000, power=0.5)                 # a larger budget: the small bins keep all
+assert rep4['<-7'] == (30, 30) and rep4['-7..-2'] == (200, 200), rep4
+print("soft stratified rows ok", rep3)

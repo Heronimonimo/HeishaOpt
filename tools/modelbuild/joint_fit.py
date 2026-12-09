@@ -161,27 +161,42 @@ STRATA: dict = {}                     # --stratify: per Series {bin: (rows avail
 STRAT_BINS = ((-99, -7, '<-7'), (-7, -2, '-7..-2'), (-2, 2, '-2..2'), (2, 7, '2..7'), (7, 12, '7..12'), (12, 99, '>12'))
 
 
-def _fill(groups, budget, rnd):
-    """Water filling: each group an equal share of the budget; a group with fewer rows keeps all of them and its unused
-    share goes to the others (sparse groups first). Returns the rows taken per group."""
-    out, left, gs = {}, budget, sorted((k for k in groups if groups[k]), key=lambda k: len(groups[k]))
-    for i, k in enumerate(gs):
-        share = left // (len(gs) - i)
-        out[k] = groups[k] if len(groups[k]) <= share else rnd.sample(groups[k], share)
-        left -= len(out[k])
+def _fill(groups, budget, rnd, power=0.0):
+    """Water filling: each group a share of the budget ∝ its row count ** power (0: equal shares, 0.5: square-root
+    allocation); a group with fewer rows than its share keeps all of them and the rest goes to the others in the same
+    proportion. Returns the rows taken per group."""
+    out, left = {}, budget
+    gs = [k for k in groups if groups[k]]
+    w = {k: len(groups[k]) ** power for k in gs}
+    while gs:
+        tot = sum(w[k] for k in gs)
+        small = [k for k in gs if len(groups[k]) <= left * w[k] / tot]
+        if not small:
+            break
+        for k in small:                                   # these keep all their rows
+            out[k] = groups[k]
+            left -= len(groups[k])
+            gs.remove(k)
+    tot = sum(w[k] for k in gs)
+    shares = {k: int(left * w[k] / tot) for k in gs} if gs else {}
+    for k in sorted(gs, key=lambda k: -w[k])[:left - sum(shares.values())]:   # the rounding remainder
+        shares[k] += 1
+    for k in gs:
+        out[k] = rnd.sample(groups[k], min(len(groups[k]), shares[k]))
     return out
 
 
-def stratified_rows(pool, budget, by_hz=False, seed=0):
+def stratified_rows(pool, budget, by_hz=False, seed=0, power=0.0):
     """The fit rows of one Series from all its units' rows ((unit, row) pairs): budget rows spread evenly over the
     outdoor-temperature bins (STRAT_BINS on the row's 'out', the fit's air temperature). Budget rule: every bin an equal
     share; a bin with fewer rows than its share keeps all of them and passes the rest on (sparse bins first), so the
     cold and warm regimes weigh about as much as the many mild hours. With by_hz the same inside each bin over the
-    terciles of the electrical power (the frequency's proxy before it is inferred). Returns (rows, {bin: (n, taken)})."""
+    terciles of the electrical power (the frequency's proxy before it is inferred). power 0.5 ("soft"): a bin's share
+    ∝ the square root of its row count instead of equal, so the mild bins keep more rows. Returns (rows, {bin: (n, taken)})."""
     import random
     rnd = random.Random(5000 + seed)
     bins = {name: [x for x in pool if lo <= x[1]['out'] < hi] for lo, hi, name in STRAT_BINS}
-    per_bin = _fill(bins, budget, rnd)
+    per_bin = _fill(bins, budget, rnd, power)
     take, rep = [], {}
     for _, _, name in STRAT_BINS:
         got = per_bin.get(name, [])
@@ -189,7 +204,7 @@ def stratified_rows(pool, budget, by_hz=False, seed=0):
             xs = sorted(bins[name], key=lambda x: x[1]['pel'])
             n = len(xs)
             ters = {t: xs[t * n // 3:(t + 1) * n // 3] for t in range(3)}
-            got = [x for g in _fill(ters, len(got), rnd).values() for x in g]
+            got = [x for g in _fill(ters, len(got), rnd).values() for x in g]   # equal terciles
         take += got
         rep[name] = (len(bins[name]), len(got))
     return take, rep
@@ -543,10 +558,10 @@ def main(argv=None) -> None:
     ap.add_argument('--hw-free', default='uac,uaw,eta', help='with --multi: parameters fitted per hardware type')
     ap.add_argument('--set', default='', help='name=value,...: fixed parameter values (not fitted), e.g. '
                     'pin_volumetric_to_rated=1 (the leak from the datasheet\'s volumetric efficiency, ADR-0002)')
-    ap.add_argument('--stratify', default='', help='"temp" or "temp,hz": stratified fit rows per Series (see '
+    ap.add_argument('--stratify', default='', help='"temp", "temp,hz", "temp:soft[,hz]": stratified fit rows per Series (see '
                     'stratified_rows): outdoor bins <-7, -7..-2, -2..2, 2..7, 7..12, >12 C on the fit\'s air '
                     'temperature, each with an equal share of the Series\' row budget, a sparse bin keeps all its rows '
-                    'and passes the rest on (water filling); "hz": inside a bin the same again over the terciles of the '
+                    'and passes the rest on (water filling); "soft": shares ∝ the square root of the bin\'s rows; "hz": inside a bin the same again over the terciles of the '
                     'electrical power (the frequency proxy: the frequency is inferred later)')
     ap.add_argument('--unit-until', default='', help='sid:YYYY-MM-DD,...: only rows before this date for that unit '
                     '(fit and test); overrides the registry\'s window (config/units.yaml: from / until)')
@@ -744,7 +759,7 @@ def main(argv=None) -> None:
             mem = [s for s in fitted if grp[s] == g]
             budget = round(a.rows * len(mem) / len(fitted))
             pool = [(s, r) for s in mem for r in fitraws[s]]
-            take, rep = stratified_rows(pool, budget, 'hz' in a.stratify, a.seed)
+            take, rep = stratified_rows(pool, budget, 'hz' in a.stratify, a.seed, 0.5 if 'soft' in a.stratify else 0.0)
             STRATA[g] = rep
             print(f'stratified rows {g} (units {mem}, budget {budget}): ' + ', '.join(
                 f'{b} {n0}->{n1}' for b, (n0, n1) in rep.items()), flush=True)
