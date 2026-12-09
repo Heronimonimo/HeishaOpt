@@ -66,9 +66,25 @@ _Avoid_: min Hz (when the steady floor is meant)
 The unit's electric heater in the water circuit, switched in stages (e.g. 3, 6, 9 kW); in metered data a simultaneous step in electricity and heat of about one stage, heat ÷ electricity ≈ 1.
 _Avoid_: booster, immersion heater (that heats the hot-water tank), electric heater (alone)
 
+**Second heat source**:
+The heat source of a hybrid installation next to the heat pump, one of four kinds: Hybrid boiler, Electric element, Pellet stove, Airco. Wherever the kind is known (the *Hybrid: the second heat source* setting) it is named by its kind; the generic term only where it holds for every kind. Entity IDs and plan fields keep their older *boiler* / *gas* names.
+_Avoid_: boiler (for every kind), second source (when the kind is known)
+
 **Hybrid boiler**:
 The gas boiler of a hybrid installation, a second heat source next to the heat pump.
 _Avoid_: boiler (alone: in English it can mean the hot-water tank or any heat source), second source (for this one)
+
+**Electric element**:
+An electric heating element in the heating water circuit, set up as the hybrid's second heat source (COP 1). Not the unit's own Backup heater.
+_Avoid_: booster, backup heater (for this one), electric heater (alone)
+
+**Pellet stove**:
+A pellet stove that heats the room directly, set up as the hybrid's second heat source (fuel in kg).
+_Avoid_: stove (alone), boiler
+
+**Airco**:
+An air-to-air heat pump that heats the room directly, set up as the hybrid's second heat source (its own COP at +7 and −7 °C).
+_Avoid_: air conditioner (in UI text), second heat pump
 
 **Other load**:
 Electricity on the unit's meter that adds no heat to the measured water: an immersion heater, or a heater outside the heat meter.
@@ -129,3 +145,18 @@ _Avoid_: negative heat, cooling energy (for the total)
 **Defrost heat**:
 The heat removed from the water while the unit defrosts its outdoor coil.
 _Avoid_: defrost loss, negative heat
+
+## Savings
+
+**Plain-thermostat baseline**:
+What a heat pump without HeishaOpt would have done on an actual past day: a weather-compensated heating curve that holds the comfort reference (the soft minimum of the comfort band, night reduction included) in steady state, with the house's typical wind and internal heat gains but without sun, a room influence of 2 K of water per K the room is below the reference, off at the comfort band's soft maximum, within the heat pump's own limits; simulated with the House model on the day's measured weather and all-in prices, from the measured room temperature at midnight; hot water left out.
+_Avoid_: thermostat baseline (for the plan's own comparison, which holds the target step by step on the forecast), reference run
+
+**Model factor**:
+Per day, the heat pump's measured electricity outside hot water divided by the electricity the model computes for the heat it actually delivered; it scales the Plain-thermostat baseline so a model error does not count as saving.
+_Avoid_: correction factor, calibration factor, gain
+
+**Measured saving**:
+Per past day, the Plain-thermostat baseline's cost (scaled by the Model factor) minus the measured cost of the heat pump's electricity outside hot water, plus the value of the heat the house holds above the baseline's room at the end of the day; days with too little data, the hybrid's second heat source running, a missing price or a Model factor outside 0.6–1.6 are not compared.
+_Avoid_: actual saving, real saving, plan saving (that is the plans' expected saving against their own comparison)
+

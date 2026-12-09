@@ -126,6 +126,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     entry.async_on_unload(entry.add_update_listener(_reload))
     from .panel import async_setup_panel
     await async_setup_panel(hass, entry)
+    from .saving import async_setup_saving
+    await async_setup_saving(hass, entry)
     return True
 
 

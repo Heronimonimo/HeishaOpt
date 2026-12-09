@@ -140,6 +140,17 @@ assert data["attributes"]["plan_heat"]["attributes"]["plan"][0]["q_set"] == 1.0
 assert data["attributes"]["fit_status"]["entity_id"] == "sensor.my_fit"
 assert "water_target" not in data["attributes"]    # no such entity: left out, not an error
 assert data["settings"]["mode"] == "shadow" and data["notices"] == []
+assert data["saving"] is None                      # the measured saving not running: None, not an error
+
+
+class Tracker:
+    def panel(self):
+        return {"version": 1, "days": [{"date": "2026-12-01", "status": "ok", "saving": 0.5}]}
+entry0 = hass.config_entries.async_entries(P.DOMAIN)[0]
+hass.data["wp_optimizer_saving"] = {entry0.entry_id: Tracker()}
+conn = Conn()
+asyncio.run(P._ws_panel_data(hass, conn, {"id": 9, "type": P.WS_PANEL_DATA}))
+assert conn.result[1]["saving"]["days"][0]["saving"] == 0.5
 
 hass.config_entries = ConfigEntries([])
 conn = Conn()

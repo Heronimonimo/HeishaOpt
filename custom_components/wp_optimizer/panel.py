@@ -139,8 +139,17 @@ def panel_data(hass, entry) -> dict:
                 settings[k] = coord.settings.get(k)
             except Exception:  # noqa: BLE001
                 pass
+    saving = None
+    try:
+        from .saving import tracker
+        t = tracker(hass, entry)
+        saving = t.panel() if t is not None else None
+    except Exception:  # noqa: BLE001 - the panel works without it
+        saving = None
     return {"version": _version(), "entry_id": entry.entry_id, "sources": sources, "entities": ents,
             "attributes": attrs, "settings": settings,
+            # the measured saving per day against the plain-thermostat baseline (saving.py; None: not running)
+            "saving": saving,
             # step 8 hooks: heat-pump errors and the HeishaMon setup status fill these (the panel shows a banner)
             "notices": []}
 
