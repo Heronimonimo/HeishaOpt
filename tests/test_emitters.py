@@ -122,12 +122,12 @@ sd3, edge3 = F.emitter_n_spread(days_at(1.7, 0.01))
 assert edge3, (sd3, edge3)                                  # best beyond the range: at the edge
 assert F.emitter_n_spread({1.0: {0: [1, 1]}, 1.1: {0: [1, 1]}, 1.2: {0: [1, 1]}})[0] is None   # one day: not determinable
 assert abs(F._best_n({1.1: 1.0, 1.2: 0.5, 1.3: 1.0}) - 1.2) < 1e-9
-assert F.EMITTER_TYPE_N == {"radiators": 1.3, "underfloor": 1.1, "fancoil": 1.0} and F.EMITTER_N_START == 1.2
+assert not hasattr(F, "EMITTER_TYPE_N") and F.EMITTER_N_START == 1.2
 assert max(F.EMITTER_N_GRID) == 1.6 and min(F.EMITTER_N_GRID) == 1.0
 
 # 5. the coordinator's choice of n
 hass, c = T.setup(T.fc)
-assert c.settings["emitter_type"] == "auto"                    # the type is fitted, not asked
+assert "emitter_type" not in c.settings                       # the type is fitted, not asked (the override: removed)
 c.settings["correct_water_temps"] = True
 c.watercal.days = [(0.0, 1.0, 10)]
 c.water_loop = None
@@ -139,6 +139,4 @@ assert c.emitter_n_choice()[:2] == (1.2, True)
 c.settings["correct_water_temps"] = False
 n, fit_n, why = c.emitter_n_choice()
 assert n == 1.2 and not fit_n and "not corrected" in why, why
-c.settings["emitter_type"] = "underfloor"                     # the advanced override pins n
-assert c.emitter_n_choice()[:2] == (1.1, False)
 print("emitter exponent choice ok")

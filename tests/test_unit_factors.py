@@ -145,8 +145,8 @@ print("unit outdoor offset ok (per hour, jump, alternative sensor apart)")
 async def _run():
     hass, c = T.setup(T.fc)
     c._started = _t.time() - 3600
-    SW = importlib.import_module("wpo.const").SWITCHES
-    assert SW["series_shadow"][1] is True and "refrigerant_shadow" not in SW
+    K = importlib.import_module("wpo.const")
+    assert K.INTERNAL_SETTINGS["series_shadow"] is True and "series_shadow" not in K.SWITCHES and "refrigerant_shadow" not in K.SWITCHES
     c.settings["series_shadow"] = True                                    # (the shared test setup turns it off)
     c.table_key = "MDC05J3E5"
     c.resolve_table = lambda: None

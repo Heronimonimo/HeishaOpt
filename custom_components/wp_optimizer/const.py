@@ -93,23 +93,37 @@ def is_expert(key: str) -> bool:
 
 
 FITTED_KEYS = ["heat_loss", "heat_loss_wind", "thermal_mass", "mass_coupling", "sun_gain", "sun_gain_slow", "internal_gain",
-               "cop_k", "cop_defrost", "cop_m", "cop_part", "hz_kw0", "hz_kw1", "hz_c", "air_offset", "air_sun", "air_wind",
-               "alt_offset", "alt_sun", "alt_wind", "off_drop", "water_mass", "gain_c1", "gain_s1", "gain_c2", "gain_s2",
-               "emitter_u", "qmin", "qmin_out"]
+               "air_offset", "air_sun", "air_wind",
+               "off_drop", "water_mass", "gain_c1", "gain_s1", "gain_c2", "gain_s2",
+               "emitter_u"]
 FIT_UNITS = {k: NUM_BY_KEY[f"p_{k}"].unit for k in FITTED_KEYS}
 
 PERIODS = ["night", "day"]
 # settings replaced in v0.24.0 (comfort band): their last values convert once into the new ones
 # entities a later version no longer provides: removed from the entity registry at start-up
 # (platform, key); the old comfort numbers are converted first (number.py) and removed there
-REMOVED_ENTITIES = (("number", "alt_above_kw"), ("sensor", "next_defrost"), ("sensor", "defrost_model"), ("sensor", "defrost_rate"),
+# step 7 settings cleanup: fixed (internal_settings) or removed settings, and the test mode's four (the test_run service)
+STEP7_SETTINGS = (("select", "forecast_source"), ("switch", "series_shadow"), ("select", "step_min"),
+                  ("switch", "lowload"), ("select", "heat_source"), ("select", "emitter_type"),
+                  *(("number", k) for k in ("horizon_h", "replan_min", "plan_stale_min", "room_filter",
+                                            "below_min_penalty", "terminal_below", "start_ramp_min", "start_boost",
+                                            "soft_below", "step_down", "soft_freq", "minload_margin", "bias_gain",
+                                            "bias_max", "bias_window_min", "fit_max_rmse")),
+                  ("switch", "test_mode"), ("number", "test_target"), ("number", "test_max_min"), ("number", "test_freq"))
+REMOVED_ENTITIES = (*STEP7_SETTINGS, ("number", "p_cop_k"), ("number", "p_cop_defrost"), ("number", "p_cop_m"), ("number", "p_cop_part"),
+                    ("number", "p_hz_kw0"), ("number", "p_hz_kw1"), ("number", "p_hz_c"), ("number", "p_qmin"),
+                    ("number", "p_qmin_out"), ("number", "p_qmax0"), ("number", "p_qmax1"),
+                    ("number", "p_alt_offset"), ("number", "p_alt_sun"), ("number", "p_alt_wind"),
+                    ("sensor", "defrost_advice"), ("switch", "control_defrost"), ("number", "alt_above_kw"), ("sensor", "next_defrost"), ("sensor", "defrost_model"), ("sensor", "defrost_rate"),
                     ("number", "frost_cop_loss"), ("number", "start_penalty"),
                     ("number", "levels"),
                     ("select", "cop_source"), ("select", "control_by"),
                     ("sensor", "refrigerant_model"), ("switch", "refrigerant_shadow"))
 # removed entities with a successor: a repair issue points to it (key → the successors' entity ids)
 REPLACED_ENTITIES = {"refrigerant_model": "sensor.wpo_unit_heat_factor, sensor.wpo_unit_defrost_factor, "
-                                          "sensor.wpo_unit_outdoor_offset (and sensor.wpo_fitted_model)"}
+                                          "sensor.wpo_unit_outdoor_offset (and sensor.wpo_fitted_model)",
+                     **{k: "the service wp_optimizer.test_run (target, hz, minutes)"
+                        for k in ("test_mode", "test_target", "test_max_min", "test_freq")}}
 # Entities renamed to the glossary's terms (0.28): (platform, old key, new key). The unique id and, when it was the
 # default, the entity id move to the new key at setup (history and statistics stay); a repair issue lists them.
 # net_heat_power (into the house only) moves to house_heat_power, its meaning; heat_power is all heat incl. the tank
@@ -130,6 +144,8 @@ def comfort_from_old(old: dict) -> dict:
     if night is not None:
         out["night_reduction"] = round(max(0.0, day - night), 2)
     return out
+# former settings, fixed since step 7 (no entity): in coordinator.settings like the others, so the code reads them alike
+INTERNAL_SETTINGS = dict(CFG["internal_settings"])
 TIMES = {k: (e["name"], e["default"]) for k, e in CFG["settings_times"].items()}   # key: (name, default "HH:MM")
 SELECTS = {  # key: (name, options, default, icon); append_tables: the capacity-table models after the options
     k: (e["name"], [*e["options"], *(sorted(TABLES) if e.get("append_tables") else [])], e["default"], e["icon"])

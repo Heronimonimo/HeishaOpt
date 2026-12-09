@@ -22,6 +22,10 @@ def install():
     ir.ISSUES = []
     ir.IssueSeverity = types.SimpleNamespace(WARNING="warning", ERROR="error")
     ir.async_create_issue = lambda hass, domain, issue_id, **kw: ir.ISSUES.append((domain, issue_id, kw))
+    ir.DELETED = []
+    ir.async_delete_issue = lambda hass, domain, issue_id: ir.DELETED.append((domain, issue_id))
+    hconst = sys.modules.get("homeassistant.const") or mod("homeassistant.const")
+    hconst.EVENT_HOMEASSISTANT_STOP = "homeassistant_stop"
     util = mod("homeassistant.util")
     dtm = mod("homeassistant.util.dt")
     comps = mod("homeassistant.components")
@@ -90,7 +94,12 @@ class States:
 
 
 class Bus:
+    def __init__(self):
+        self.once = []                                 # (event, callback) of async_listen_once
     def async_listen(self, event, cb):
+        return lambda: None
+    def async_listen_once(self, event, cb):
+        self.once.append((event, cb))
         return lambda: None
 
 

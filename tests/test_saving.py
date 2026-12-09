@@ -25,8 +25,8 @@ HT = importlib.import_module("wpo.reference_tables")
 TZ = ZoneInfo("Europe/Amsterdam")
 I = {k: n for n, k in enumerate(MH.FIELDS)}
 p = M.Params(heat_loss=0.23, heat_loss_wind=0.0, thermal_mass=25.0, mass_coupling=0.0, internal_gain=1.0,
-             emitter_u=0.104, emitter_n=1.4, qmin=2.3, qmin_out=0.08, hz_kw0=0.0975, hz_kw1=0.004, hz_c=0.49,
-             cop_part=0.2, sun_gain=0.0, sun_gain_slow=0.0)
+             emitter_u=0.104, emitter_n=1.4, sun_gain=0.0, sun_gain_slow=0.0,
+             unit=M.DefaultUnit(qmin=2.3, qmin_out=0.08, hz_kw0=0.0975, hz_kw1=0.004, hz_c=0.49, cop_part=0.2))
 s = O.Settings(table=HT.TABLES["MDC05J3E5"], flow_max=50)
 SET = {"target_temp": 20.9, "soft_band": 0.3, "hard_band": 1.0, "night_reduction": 0.0}
 DAY = date(2026, 12, 1)

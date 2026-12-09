@@ -31,28 +31,13 @@ fit:
   house_min_hours: 72            # usable hours needed for the house fit
   validate_reset_h: 24           # h: the free-running validation simulation is reset to the measurement this often
                                  # (the fit error "24 h simulation", fit_max_rmse)
-  cop_min_hours: 48              # usable hours needed for the COP fit
-  cop_min_elec_kw: 0.1           # kW: an hour with less electricity is left out of the COP fit
-  cop_range: [0.8, 10]           # a measured hourly COP outside (lo, hi) is not plausible: left out (COP and table fits)
-  # table COP × low-load factor (the COP whenever the heat pump has a table): hours the compressor ran the whole hour
-  cop_table:
-    min_hours: 24                # hours needed
-    min_fmin_hz: 15              # Hz: the hour's lowest frequency at least this (ran the whole hour, no start in it)
-    min_heat_kw: 1.0             # kW heat at least
-    min_elec_kw: 0.2             # kW electricity at least
-    hz_spread_min: 8.0           # Hz between the 10th and 90th percentile hour, to fit the offset
-    hz_spread_pct: [0.1, 0.9]    # ... those percentiles
-    hz_c_range: [-1.0, 2.0]      # kW: a fitted offset outside this is not believed
-    min_kw_per_hz: 0.03          # kW/Hz: a fitted heat per Hz at or below this is not believed
-    cop_part_max: 0.4            # the low-output COP gain (model.part_load) is clamped to 0 .. this
   # the air at the outdoor unit (model.local_air): the heat pump's own outdoor reading − the station, regressed on
-  # [1, sun/100, (wind − ref)/10] over every hour of the fit window. Hours with the alternative sensor fully on
-  # (reading clearly low) fit its own offset; hours with a jump inside them (switched, defrost) are left out.
+  # [1, sun/100, (wind − ref)/10] over the hours of the fit window with the alternative sensor off (reading clearly low:
+  # on, left out; its reading is the settings' offset + slope); hours with a jump inside them (switched, defrost) are left out.
   # Walk-forward the COP read at that air: daily electricity error 2.91 / 3.64 / 3.42 %, hour-to-hour 5.44 /
   # 4.69 / 5.79 % (against 2.84 / 3.72 / 3.51 and 5.57 / 4.70 / 6.04 % for a fitted sun / wind COP factor).
   local_air:
     min_hours_off: 200           # hours with the alternative sensor off needed (else the values in use stay)
-    min_hours_on: 24             # hours with it fully on needed for its offset
     on_below_k: 2.5              # K: a reading this far below the window's median difference: the sensor on
     above_k: 4.0                 # K: this far above it: left out (a glitch)
     jump_k: 2.5                  # K: an hour whose reading moved this much: left out (switched, defrost)
@@ -63,7 +48,6 @@ fit:
     min_hours: 6                 # steady hours needed
     line_min_hours: 12           # a line in the outdoor temperature from this many hours ...
     line_min_spread_k: 4         # ... spanning at least this many K outdoor (else a constant, the median)
-    tol_kw: 0.3                  # kW: a fitted Q_min this far from the heat per Hz at the minimum is not believed
                                  # (a year window once gave 2.36 kW at 8.6 °C, 16 Hz, against 2.8-2.95 kW measured)
   # start-up profile from the 5-minute statistics: heat / electricity relative to steady running
   start_profile:
@@ -205,13 +189,37 @@ live:
 # ---------------------------------------------------------------- steering safety (control.py)
 control:
   alt_min_dwell_s: 900.0         # s: at most one change of the alternative outdoor sensor per this
-  defrost_gap_s: 2700.0          # s: at most one forced defrost per this
   override_pause_s: 7200.0       # s: a change by someone else pauses that item this long
   hp_on_lead_s: 180.0            # s: a stopped heat pump is switched on this long before the next heating step
   hp_min_dwell_s: 60.0           # s: at most one on/off change of the heat pump per this long
   hp_no_plan_grace_s: 900.0      # s: a heat pump stopped in an off step is switched on for a missing plan only after
                                  # this long without one (after a restart the first plan takes 3-5 minutes)
   echo_s: 300.0                  # s: HeishaMon reports a sent value back within this time
+  heartbeat_s: 7200.0            # s: mode on with a valid plan: the water target changes at least this often (±1 K inside
+                                 # the dead band), so the HeishaMon fallback rules (180 min unchanged) stay quiet
+  fallback_quiet_s: 10200.0      # s: no target write by us this long: the fallback rules may have taken over, so their
+                                 # values are not "changed by someone else" (no pause); just under their 180 min
+
+# ---------------------------------------------------------------- the local weather history (weather_history.py)
+weather_history:
+  past_days_first: 92            # days asked back from Open-Meteo when the history is empty or has a gap (its maximum)
+  past_days: 1                   # days asked back otherwise (every forecast fetch adds its past hours)
+  keep_days: 400                 # days kept
+  gap_h: 36                      # h: newest hour older than this: ask past_days_first again
+
+# ---------------------------------------------------------------- the heat pump's own heating curve (heatcurve.py)
+heat_curve:
+  cold_floor_c: -20.0            # °C: the cold point is the coldest outdoor temperature in the local weather history, not below this
+  floor_margin_k: 0.5            # K: the warm point's water temperature is room + Heat_Delta (TOP23) + this
+  min_move_k: 0.5                # K: a point is written only when it moves at least this
+  default_heat_delta_k: 5.0      # K: Heat_Delta when HeishaMon does not report it
+  default_flow_lpm: 12.0         # l/min: the flow rate for the curve's ΔT until one is seen while running
+
+# ---------------------------------------------------------------- writes to the heat pump (hplink.py)
+writes:
+  limit_per_hour: 20             # writes (commands + HeishaMon resends) in a rolling hour above which a repair issue appears
+  clear_after_s: 3600            # s: ... which clears after this long under it (nothing is throttled)
+  installer_grace_s: 1800        # s: after a start, HeishaMon has published its Installer topics within this
 
 # ---------------------------------------------------------------- water target (target.py)
 target:
@@ -221,11 +229,13 @@ target:
   pulse_s: 120.0                 # s: a step-down target at most this long ...
   rest_s: 60.0                   # s: ... then this long at the hold (the 3-minute stop rule never completes)
   t_high: 55.0                   # °C: highest direct target
-  hz_band: 2.0                   # Hz: aim at a check when the frequency is further off than this ...
-  up_band_max: 1.5               # Hz: ... going up at most this
+  hz_band: 2.5                   # Hz: aim at a check when the frequency is further off than this ...
+  up_band_max: 2.5               # Hz: ... going up at most this
   min_aim_hz: 0.5                # Hz: minimum load aims this far above the learned minimum frequency
   cmd_delay_s: 10.0              # s: the command delay: the frequency is projected this far ahead
   warmup_min_target: 25          # °C: after a start the target is at least this ...
+  warmup_reset_k: 3.0            # K: write reduction: a start / warm-up target is re-set only when the outlet is this far above it
+  start_keep_k: 1.5              # K: ... and a start target (outlet + boost) is kept while it would move at most this
   warmup_max_min: 15             # min: ... for this long, so a cold loop warms up first (with the pump stopped in off
                                  # steps the water cools to ~23 °C; a target below it stopped the compressor)
   start_ramp_min_min: 1.5        # min: the start ramp counts at least this long ...
@@ -262,6 +272,8 @@ checkctl:
   find_max_down: 2.25            # K: clock unknown: at most this far below the outlet (whole degrees and an outlet in
                                  # 0.25 K steps leave nothing between −1.25 and −2.0 K at an outlet of x.25)
   fast_gap: 3.75                 # K: from this gap the heat pump reacts at once and restarts its clock
+  stop_gap: 2.0                  # K: outlet − target above this for 3 minutes stops the compressor (a kept down-aim stays within)
+  keep_up_margin: 0.25           # K: a kept up-aim stays this far below fast_gap at the lowest outlet of the last minute
   max_up: 3.0                    # K: strongest aimed gap up (stays below fast_gap if the outlet reads 0.5 K lower)
   max_down: 3.0                  # K: strongest aimed gap down
   dead_up: 1.0                   # K: dead band: no change at a gap up to this ...
@@ -360,10 +372,10 @@ frequency:
   onset_var: 9.0                 # Hz²: added when a step starts (the estimate follows the readings at once)
   # hold_target: the current target is kept while it is between hold_below below and hold_above above the outlet,
   # and at least the edge margins inside the dead band
-  hold_below: 1.0                # K
-  hold_edge_down: 0.25           # K
-  hold_above: 0.5                # K
-  hold_edge_up: 0.5              # K
+  hold_below: 1.15               # K
+  hold_edge_down: 0.1            # K
+  hold_above: 0.9                # K
+  hold_edge_up: 0.1              # K
 
 # ---------------------------------------------------------------- model-bias correction and room filter (observer.py)
 observer:
@@ -398,6 +410,9 @@ capacity:
   slope_range: [0.0, 0.4]        # kW/K: the shared slope is clamped to this ...
   slope_min_temps: 3             # ... and fitted only over at least this many whole-degree outdoor temperatures
   alt_hyst: 1.0                  # K: hysteresis around the midpoint of the two offsets (whole-degree reading)
+  alt_jump_k: 4.0                # K: the outdoor reading moving this much within alt_jump_window_s: the sensor switched
+                                 # (6-7 K on the developer's unit; the real temperature never moves that fast)
+  alt_jump_window_s: 900         # s
   # steering the alternative sensor: on only when the wanted frequency is above the limit the heat pump would apply
   # at its reading without it (and the lower reading with it gives a higher limit). Before (on above 4 kW or above
   # the learned output without it, per plan step) 23 of 32 on-periods in a week were shorter than 30 minutes.
@@ -440,26 +455,43 @@ model_defaults:
   gain_s2: 0.0
   water_mass: 0.16               # kWh/K: heat capacity of the heating water and radiators until a fit finds it
                                  # (measured here 0.14-0.25 from starts and stops); 0 stored: this default is used
-  cop_k: 0.45                    # fraction of Carnot
-  cop_defrost: -0.4              # COP change in the defrost zone
-  cop_m: 0.3                     # COP offset
   emitter_u: 0.35                # kW per K^n
   emitter_n: 1.3                 # radiators ≈ 1.3, underfloor ≈ 1.1, fancoils ≈ 1.0 (set, not fitted)
-  qmin: 1.2                      # kW heat at lowest frequency, 0 °C outdoor
-  qmin_out: 0.0                  # kW per K outdoor
-  qmax0: 5.0                     # kW heat at 0 °C outdoor
-  qmax1: 0.08                    # kW per K outdoor
-  cop_part: 0.12                 # table COP gain at low output, below the smallest table point
-  hz_kw0: 0.14                   # kW heat per Hz at 0 °C outdoor (heat = hz_c + Hz·(hz_kw0 + hz_kw1·T_out))
-  hz_kw1: 0.0046                 # change of kW per Hz per K outdoor
-  hz_c: 0.0                      # kW heat offset of that line (heat per Hz falls as the speed rises)
   air_offset: 0.0                # K: the air at the outdoor unit (its own reading) − the station, no sun, reference wind
   air_sun: 0.0                   # K per 100 W/m² irradiance
   air_wind: 0.0                  # K per 10 km/h wind above air_wind_ref_kmh
-  alt_offset: -5.0               # K: the reading with the alternative outdoor sensor on − the station
-  alt_sun: 0.0                   # K per 100 W/m²
-  alt_wind: 0.0                  # K per 10 km/h
 
+
+# ---------------------------------------------------------------- the heat pump's numbers (unitmap.py, step 7)
+# One source per install for heat per Hz, the electricity (COP), the minimum and maximum output: the fitted Cycle model
+# × the Unit heat factor on a grid (unit_map), else the reference table, else these defaults (unit_defaults).
+unit_map:
+  air_c: [-20, -15, -10, -5, 0, 5, 10, 15, 20]   # °C: the grid's air (the weather's temperature)
+  return_c: [20, 28, 36, 44, 52]                 # °C: the grid's return water
+  hz_points: 8                   # frequencies from the lowest minimum to the highest maximum of the limits ...
+  hz_dense_below: null           # ... half of them below this many Hz (null: evenly)
+  hz_range_default: [15, 90]     # Hz: the grid's range without frequency limits
+  rh_points: [70, 100]           # % RH: the grid's humidity layers (the outdoor humidity changes the heat ~2 % per 10 %)
+  rh_default: 85.0               # % RH for a lookup without the outdoor humidity
+  ref_flow_c: 35.0               # °C outlet for a lookup without one
+  default_lpm: 12.0              # l/min when the pump's usual flow is unknown
+  table_flow_max_c: 55.0         # °C: the table's maximum output without frequency limits, up to this water
+  rebuild_factor_change: 0.01    # the grid is rebuilt when the Unit heat factor moved more than this (relative)
+  freq_factor_min_rows: 200      # the Unit frequency factor (a drift diagnostic only): steady rows needed ...
+  freq_factor_min_days: 7        # ... over at least this many days
+unit_defaults:                   # the former code defaults (no table, no fitted model)
+  cop_k: 0.45                    # fraction of Carnot
+  cop_defrost: -0.4              # COP change in the defrost zone
+  cop_m: 0.3                     # COP offset
+  qmin: 1.2                      # kW heat at the lowest frequency, 0 °C outdoor (no frequency limits)
+  qmin_out: 0.0                  # kW per K outdoor
+  qmax0: 5.0                     # kW heat at 0 °C outdoor (no frequency limits)
+  qmax1: 0.08                    # kW per K outdoor
+  cop_part: 0.12                 # the table COP's gain at low output, below the smallest table point
+  hz_kw0: 0.14                   # kW heat per Hz at 0 °C outdoor (heat = hz_c + Hz·(hz_kw0 + hz_kw1·T_out))
+  hz_kw1: 0.0046                 # change of kW per Hz per K outdoor
+  hz_c: 0.0                      # kW heat offset of that line
+  min_hz: 18.0                   # Hz: the minimum stable frequency without frequency limits
 # ---------------------------------------------------------------- setting entities
 # One entity each. Fields: name, min, max, step, unit (null: none), default, icon; expert: true hides the
 # entity by default (Settings → Entities still shows it; it works and is restored); learned model
@@ -472,10 +504,6 @@ power_limit:
   trim_max_gap_s: 120            # s: a longer gap between samples restarts the clocks
   pmin_tau_s: 600                # s: the minimum load's measured electricity smoothed with this time constant (no margin:
                                  # below it the heat pump goes off, at or above it runs; a margin is a lower limit)
-  pressure_per_hz_kpa: 7.3       # kPa: the high pressure at another frequency, from the one now (developer's unit, 2440
-                                 # 5-min points Nov-Dec 2026 at the same outlet and outdoor air: +7.3 kPa/Hz). With the
-                                 # pressure now at every frequency the limit moved against the compressor (8 Dec: 40.6 Hz
-                                 # at 33 Hz, 38.9 at 44 Hz) and widened every step
 
 # ---------------------------------------------------------------- the backup heater (heaterctl.py)
 backup_heater:
@@ -487,42 +515,29 @@ backup_heater:
   verify_s: 2700                 # s: ... still not running after this long: reported (its delay / start delta)
   outdoor_free_c: 20             # °C: Heater on outdoor temp while steered (its highest: the outdoor rule never blocks)
 
-# ---------------------------------------------------------------- power per frequency and high pressure (powermodel.py)
-power_model:
-  steady_hz: 3.0                 # Hz: a 5-minute period counts as steady with the frequency within this ...
-  min_hz: 15.0                   # Hz: ... and above this all five minutes
-  min_rows: 200                  # steady 5-minute periods needed for a fit (about 17 hours) ...
-  min_spread_hz: 8.0             # ... spanning at least this many Hz (10th to 90th percentile)
+internal_settings:              # former settings, fixed since step 7 (no entity; tuning constants)
+  horizon_h: 48                 # Max planning horizon (the plan also ends at the forecast) [h]
+  replan_min: 15                # Replan interval [min]
+  plan_stale_min: 60            # Plan counts as stale after [min]
+  room_filter: 0.5              # Room temperature filter (share of the reading per 15 min; 1 = raw)
+  below_min_penalty: 5          # Penalty slope at and beyond the hard limits [€/K·h]
+  terminal_below: 0.0           # End of horizon allowed below target [K]
+  start_ramp_min: 10            # Start-up ramp (linear profile) [min]
+  start_boost: 5                # Start: target above outlet [K]
+  soft_below: 1.5               # Hold: target below outlet [K]
+  step_down: 3.0                # Step down: max below the outlet (above the minimum frequency) [K]
+  soft_freq: 0                  # Soft start ends at frequency (0 = learned minimum) [Hz]
+  minload_margin: 0.2           # Minimum-load margin [kW]
+  bias_gain: 0.05               # Bias correction gain (0 = off)
+  bias_max: 1.0                 # Bias correction limit [kW]
+  bias_window_min: 120          # Bias correction window [min]
+  fit_max_rmse: 0.4             # Max fit error (24 h simulation) [K]
+  step_min: 15                  # plan step [min]
+  lowload: true                 # low-load mode: the minimum load at the minimum frequency
+  series_shadow: true           # the fitted model against the measurements, live once a minute (sensor.wpo_fitted_model)
 
 settings_numbers:
   # general
-  horizon_h:
-    name: "Max planning horizon (the plan also ends at the forecast)"
-    min: 6
-    max: 48
-    step: 1
-    unit: "h"
-    default: 48
-    icon: "mdi:timeline-clock"
-    expert: true
-  replan_min:
-    name: "Replan interval"
-    min: 5
-    max: 60
-    step: 5
-    unit: "min"
-    default: 15
-    icon: "mdi:refresh"
-    expert: true
-  plan_stale_min:
-    name: "Plan counts as stale after"
-    min: 30
-    max: 360
-    step: 15
-    unit: "min"
-    default: 60
-    icon: "mdi:clock-alert-outline"
-    expert: true
   # comfort: a target with a free band (± soft_band) and hard limits (± hard_band) around it; at night
   # the lower side drops by night_reduction (the free band widens downwards), linearly over
   # night_transition_min centred on the start times (0: a step). Between the soft and the
@@ -567,33 +582,6 @@ settings_numbers:
     unit: "K"
     default: 0.5
     icon: "mdi:arrow-collapse-horizontal"
-  below_min_penalty:
-    name: "Penalty slope at and beyond the hard limits"
-    min: 0.5
-    max: 50
-    step: 0.5
-    unit: "€/K·h"
-    default: 5
-    icon: "mdi:alert-octagon"
-    expert: true
-  room_filter:
-    name: "Room temperature filter (share of the reading per 15 min; 1 = raw)"
-    min: 0.05
-    max: 1
-    step: 0.05
-    unit: null
-    default: 0.5
-    icon: "mdi:filter-variant"
-    expert: true
-  terminal_below:
-    name: "End of horizon allowed below target"
-    min: 0
-    max: 2
-    step: 0.1
-    unit: "K"
-    default: 0.0
-    icon: "mdi:flag-checkered"
-    expert: true
   # heat pump limits
   flow_min:
     name: "Min flow temperature"
@@ -747,6 +735,24 @@ settings_numbers:
     unit: "°C"
     default: 35
     icon: "mdi:thermometer-alert"
+  alt_offset_k:
+    name: "Alternative sensor: reading offset at 0 °C (reading = T + offset + slope × T)"
+    min: -15
+    max: 5
+    step: 0.1
+    unit: "K"
+    default: -6.0
+    icon: "mdi:thermometer-chevron-down"
+    expert: true
+  alt_slope:
+    name: "Alternative sensor: slope of the offset per K outdoor"
+    min: -1
+    max: 1
+    step: 0.01
+    unit: "K/K"
+    default: -0.16
+    icon: "mdi:thermometer-chevron-down"
+    expert: true
   min_on:
     name: "Min on time"
     min: 0
@@ -765,91 +771,7 @@ settings_numbers:
     default: 15
     icon: "mdi:timer-stop"
     expert: true
-  start_ramp_min:
-    name: "Start-up ramp (linear profile)"
-    min: 0
-    max: 60
-    step: 5
-    unit: "min"
-    default: 10
-    icon: "mdi:chart-line-variant"
-    expert: true
   # water target output (direct mode) with soft start
-  start_boost:
-    name: "Start: target above outlet"
-    min: 0
-    max: 10
-    step: 0.5
-    unit: "K"
-    default: 5
-    icon: "mdi:arrow-up-bold"
-    expert: true
-  test_target:
-    name: "Test mode: water target to send"
-    min: 20
-    max: 55
-    step: 1
-    unit: "°C"
-    default: 30
-    icon: "mdi:test-tube"
-    expert: true
-    no_replan: true
-  test_max_min:
-    name: "Test mode: switch off after"
-    min: 5
-    max: 240
-    step: 5
-    unit: "min"
-    default: 60
-    icon: "mdi:timer-off-outline"
-    expert: true
-    no_replan: true
-  test_freq:
-    name: "Test mode: frequency to steer to (0: send the test water target)"
-    min: 0
-    max: 70
-    step: 0.5
-    unit: "Hz"
-    default: 0
-    icon: "mdi:sine-wave"
-    expert: true
-    no_replan: true
-  soft_below:
-    name: "Hold: target below outlet"
-    min: 0.5
-    max: 1.9
-    step: 0.1
-    unit: "K"
-    default: 1.5
-    icon: "mdi:arrow-down-bold"
-    expert: true
-  step_down:
-    name: "Step down: max below the outlet (above the minimum frequency)"
-    min: 1
-    max: 8
-    step: 0.5
-    unit: "K"
-    default: 3.0
-    icon: "mdi:arrow-down-bold-box"
-    expert: true
-  soft_freq:
-    name: "Soft start ends at frequency (0 = learned minimum)"
-    min: 0
-    max: 60
-    step: 1
-    unit: "Hz"
-    default: 0
-    icon: "mdi:sine-wave"
-    expert: true
-  minload_margin:
-    name: "Minimum-load margin"
-    min: 0
-    max: 1
-    step: 0.05
-    unit: "kW"
-    default: 0.2
-    icon: "mdi:fire"
-    expert: true
   target_low:
     name: "Lowest water target"
     min: 20
@@ -859,20 +781,6 @@ settings_numbers:
     default: 20
     icon: "mdi:thermometer-low"
     expert: true
-  p_qmax0:
-    name: "Max heat output at 0 °C"
-    min: 1
-    max: 30
-    step: 0.1
-    unit: "kW"
-    icon: "mdi:fire"
-  p_qmax1:
-    name: "Max heat output change per K outdoor"
-    min: -1
-    max: 1
-    step: 0.01
-    unit: "kW/K"
-    icon: "mdi:fire"
   # price
   markup:
     name: "Supplier markup"
@@ -899,33 +807,6 @@ settings_numbers:
     default: 21
     icon: "mdi:percent"
   # online model-bias correction
-  bias_gain:
-    name: "Bias correction gain (0 = off)"
-    min: 0
-    max: 1
-    step: 0.01
-    unit: null
-    default: 0.05
-    icon: "mdi:tune-variant"
-    expert: true
-  bias_max:
-    name: "Bias correction limit"
-    min: 0
-    max: 3
-    step: 0.1
-    unit: "kW"
-    default: 1.0
-    icon: "mdi:arrow-expand-vertical"
-    expert: true
-  bias_window_min:
-    name: "Bias correction window"
-    min: 30
-    max: 240
-    step: 15
-    unit: "min"
-    default: 120
-    icon: "mdi:timer-outline"
-    expert: true
   # fit
   fit_days:
     name: "Fit window: the last ... heating days (house and heat pump)"
@@ -935,15 +816,6 @@ settings_numbers:
     unit: "d"
     default: 40
     icon: "mdi:calendar-range"
-    expert: true
-  fit_max_rmse:
-    name: "Max fit error (24 h simulation)"
-    min: 0.05
-    max: 2
-    step: 0.05
-    unit: "K"
-    default: 0.4
-    icon: "mdi:check-decagram"
     expert: true
   # model parameters (written by "Apply fit", editable by hand); no default here: model_defaults
   p_heat_loss:
@@ -1037,55 +909,6 @@ settings_numbers:
     step: 0.01
     unit: "kW"
     icon: "mdi:account-group"
-  p_cop_k:
-    name: "Model COP Carnot fraction"
-    min: 0.05
-    max: 1
-    step: 0.001
-    unit: null
-    icon: "mdi:heat-pump"
-  p_cop_defrost:
-    name: "Model COP change below +1 °C (frost zone)"
-    min: -3
-    max: 1
-    step: 0.01
-    unit: null
-    icon: "mdi:snowflake-melt"
-  p_cop_m:
-    name: "Model COP offset"
-    min: -5
-    max: 8
-    step: 0.01
-    unit: null
-    icon: "mdi:heat-pump"
-  p_cop_part:
-    name: "Table COP gain at low output (below the smallest table point)"
-    min: 0
-    max: 0.5
-    step: 0.001
-    unit: null
-    icon: "mdi:leaf"
-  p_hz_kw0:
-    name: "Heat per Hz at 0 °C (compressor speed estimate)"
-    min: 0.03
-    max: 0.5
-    step: 0.0001
-    unit: "kW/Hz"
-    icon: "mdi:sine-wave"
-  p_hz_kw1:
-    name: "Heat per Hz change per K outdoor"
-    min: -0.05
-    max: 0.05
-    step: 0.0001
-    unit: "kW/Hz/K"
-    icon: "mdi:sine-wave"
-  p_hz_c:
-    name: "Heat offset of the heat-per-Hz line"
-    min: -1
-    max: 2
-    step: 0.001
-    unit: "kW"
-    icon: "mdi:sine-wave"
   p_air_offset:
     name: "Air at the outdoor unit: offset to the station"
     min: -5
@@ -1107,27 +930,6 @@ settings_numbers:
     step: 0.01
     unit: "K"
     icon: "mdi:weather-windy"
-  p_alt_offset:
-    name: "Alternative sensor reading: offset to the station"
-    min: -15
-    max: 5
-    step: 0.01
-    unit: "K"
-    icon: "mdi:thermometer-chevron-down"
-  p_alt_sun:
-    name: "Alternative sensor reading: change per 100 W/m² sun"
-    min: -3
-    max: 3
-    step: 0.01
-    unit: "K"
-    icon: "mdi:weather-sunny"
-  p_alt_wind:
-    name: "Alternative sensor reading: change per 10 km/h wind"
-    min: -3
-    max: 3
-    step: 0.01
-    unit: "K"
-    icon: "mdi:weather-windy"
   p_emitter_u:
     name: "Model emitter coefficient"
     min: 0.01
@@ -1142,40 +944,14 @@ settings_numbers:
     step: 0.01
     unit: null
     icon: "mdi:radiator"
-  p_qmin:
-    name: "Model min heat output (0 °C outdoor)"
-    min: 0.2
-    max: 10
-    step: 0.01
-    unit: "kW"
-    icon: "mdi:fire"
-  p_qmin_out:
-    name: "Model min heat output change per K outdoor"
-    min: -0.5
-    max: 0.5
-    step: 0.001
-    unit: "kW/K"
-    icon: "mdi:fire"
 
 # options are strings; append_tables: true appends the capacity-table models (reference_tables_data.TABLES, sorted)
 settings_selects:
-  emitter_type:
-    name: "Emitter type (auto: fitted by the Water loop model; a type pins the emitter exponent: radiators 1.3, underfloor 1.1, fancoil 1.0)"
-    options: ["auto", "radiators", "underfloor", "fancoil"]
-    default: "auto"
-    icon: "mdi:radiator"
-    expert: true
   mode:
     name: "Mode (shadow: advice and what it would send; on: steers the heat pump)"
     options: ["off", "shadow", "on"]
     default: "shadow"
     icon: "mdi:state-machine"
-  step_min:
-    name: "Step size"
-    options: ["15", "30", "60"]
-    default: "15"
-    icon: "mdi:timer-outline"
-    expert: true
   hp_model:
     name: "Heat pump model (capacity table)"
     options: ["auto", "none"]
@@ -1183,22 +959,11 @@ settings_selects:
     default: "auto"
     icon: "mdi:heat-pump"
     expert: true
-  heat_source:
-    name: "Heat measurement for the fit"
-    options: ["auto", "heishamon", "net"]
-    default: "auto"
-    icon: "mdi:water-thermometer"
-    expert: true
   hybrid_source:
     name: "Hybrid: the second heat source"
     options: ["gas_boiler", "electric_element", "pellet_stove", "airco"]
     default: "gas_boiler"
     icon: "mdi:fire"
-  forecast_source:
-    name: "Forecast source (open_meteo: fetched for your home location)"
-    options: ["weather", "open_meteo"]
-    default: "weather"
-    icon: "mdi:weather-partly-cloudy"
 
 settings_switches:
   price_incl:
@@ -1213,27 +978,25 @@ settings_switches:
     name: "Apply fit automatically"
     default: true
     icon: "mdi:auto-fix"
-  lowload:
-    name: "Low-load mode (minimum frequency, soft-start target)"
+  control_curve:
+    name: "Set the heat pump's heating curve from the House model after each fit (mode on)"
     default: true
-    icon: "mdi:leaf"
-    expert: true
+    icon: "mdi:chart-bell-curve-cumulative"
+    no_replan: true
   control_target:
     name: "Steer the water target (mode on)"
     default: true
     icon: "mdi:thermometer-water"
   use_alt:
-    name: "Use the alternative outdoor sensor (wired to the heat pump, see README)"
+    name: "Use the alternative outdoor sensor to boost capacity (expert: risk of late defrosts without the HeishaMon fallback rules, see README)"
     default: false
     icon: "mdi:thermometer-chevron-down"
+    expert: true
   control_alt:
-    name: "Steer the alternative outdoor sensor (mode on)"
-    default: true
+    name: "Steer the alternative outdoor sensor (mode on; expert, see README)"
+    default: false
     icon: "mdi:thermometer-chevron-down"
-  control_defrost:
-    name: "Steer defrosts: the manual's deice rule at the real outdoor temperature (mode on)"
-    default: true
-    icon: "mdi:snowflake-melt"
+    expert: true
   control_heater:
     name: "Steer the backup heater (mode on): free only when the heat pump cannot keep up, within the power limit"
     default: false
@@ -1268,18 +1031,6 @@ settings_switches:
     default: true
     icon: "mdi:thermometer-check"
     expert: true
-  series_shadow:
-    name: "Series model (shadow): compare the fitted model (scaled by the Unit heat factor) with the measured electricity live; steers nothing"
-    default: true
-    icon: "mdi:heat-pump"
-    expert: true
-    no_replan: true
-  test_mode:
-    name: "Test mode: ignore the plan, send the test water target (mode on)"
-    default: false
-    icon: "mdi:test-tube"
-    expert: true
-    no_replan: true
 
 # default: local time "HH:MM"
 settings_times:

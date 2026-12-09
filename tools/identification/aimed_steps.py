@@ -80,8 +80,7 @@ try:
     s = R.state()
     print('start', {k: s[k] for k in ('hz', 'outlet', 'reported')}, flush=True)
     assert s['hz'] and s['hz'] > 1, 'compressor not running'
-    R.set_target(math.floor(s['outlet'] + 0.5))
-    R.call('switch', 'turn_on', {'entity_id': 'switch.wpo_test_mode'}); time.sleep(3)
+    R.set_target(math.floor(s['outlet'] + 0.5)); time.sleep(3)     # starts the test (wp_optimizer.test_run)
     find_check()
     for gap, base in PLAN:
         if t0[0] is None:
@@ -120,7 +119,7 @@ try:
     print('results (gap, from Hz, to Hz, s after the check)', results, flush=True)
 finally:
     try:
-        R.call('switch', 'turn_off', {'entity_id': 'switch.wpo_test_mode'}); print('test mode off', flush=True)
+        R.call('wp_optimizer', 'test_run', {'minutes': 0}); print('test mode off', flush=True)
     except Exception as e:  # noqa: BLE001
         print('could not switch test mode off:', e, flush=True)
     R.log.close()

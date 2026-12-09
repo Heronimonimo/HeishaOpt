@@ -167,11 +167,11 @@ def compute_day(p, s, rows: list[list], price, t0: float, t1: float, settings: d
             need = max(0.0, (p.heat_loss + p.heat_loss_wind * wind_ref) * (ref - out) - p.internal_gain)
             water = ref + water_steady(p, need) + ROOM_INFLUENCE * max(0.0, ref - t_room)
             q = p.emitter_u * max(0.0, water - t_room) ** p.emitter_n if water > t_room else 0.0
-            q = min(q, qmax_at(p, s, out))
+            q = min(q, qmax_at(p, s, out, rh))
         if q <= 0:
             pel = s.off_kw
         else:
-            qmn = qmin_at(p, out)
+            qmn = qmin_at(p, out, None, rh)
             run = max(q, qmn)
             res = _heat(p, s, run, t_room, out, rh, irr, wind)
             while res is None and run > qmn:          # the emitters or the capacity limit it: back off

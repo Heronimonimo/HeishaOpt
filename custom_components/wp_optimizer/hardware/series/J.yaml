@@ -33,6 +33,26 @@ plate_hex:
   plate_length_mm:
     value: 333
     source: "Panasonic service manual, Aquarea J generation monobloc WH-MDC05/07/09J3E5 (as in tools/modelbuild/series.py)"
+# The deice (defrost) judging condition from the service manual. The integration does not steer defrosts: this is what
+# the HeishaMon rules (the fallback rules snippet) use to force a defrost at the real outdoor temperature while the
+# alternative outdoor sensor lowers the heat pump's own reading. pipe_line_c: [outdoor °C, outdoor pipe °C] points,
+# linear between them and flat beyond the ends.
+deice:
+  pipe_line_c:
+    value: [[-20, -26], [5, -6]]
+    source: "Panasonic service manual PAPAMY2003034CE (WH-MDC05/07/09J3E5) §15.2.2 p143 (MDC05) and §16.2.2 p147 (MDC07/09), read visually from the judging chart: -26 °C flat at outdoor <= -20 °C, linear to -6 °C at +5 °C, flat above"
+  min_heating_min:
+    value: 35
+    source: "Panasonic service manual PAPAMY2003034CE §15.2.2 p143, chart box: 'When Heating Time > 35 minutes and Pipe Temperature below this line for continuous 3 minutes'"
+  pipe_below_min:
+    value: 3
+    source: "Panasonic service manual PAPAMY2003034CE §15.2.2 p143, chart box (as min_heating_min)"
+  auto_force_after_h:
+    value: 3
+    source: "Panasonic service manual PAPAMY2003034CE §15.2.2/§15.2.3 p143: with Force defrost set to Auto, a force deice 'after heat pump operate for 3 hours without deice at below outdoor temperature 5°C'"
+  auto_force_below_outdoor_c:
+    value: 5
+    source: "Panasonic service manual PAPAMY2003034CE §15.2.3 p143 (as auto_force_after_h)"
 deice_rule:
   value: "a defrost starts after more than 35 min of heating when the outdoor pipe has been below clamp(-10 + 0.8 x outdoor, -26, -6) C for 3 min"
   source: "Panasonic service manual WH-MDC05/07/09J3E5, 15.2.2 Deice judging condition (read from the graph; defrost.py)"

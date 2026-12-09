@@ -82,7 +82,7 @@ print("sun delay tests ok")
 # ---------------------------------------------------------------- COP frost zone
 assert model.defrost_zone(-15) == model.defrost_zone(1) == 1.0 and model.defrost_zone(7) == 0.0
 assert abs(model.defrost_zone(4) - 0.5) < 1e-9
-pc = P(cop_k=0.36, cop_defrost=-0.95, cop_m=1.7)
+pc = P(unit=model.DefaultUnit(cop_k=0.36, cop_defrost=-0.95, cop_m=1.7))
 cops = [model.cop(pc, 35.0, t) for t in range(-10, 12, 2)]
 assert all(a <= b + 1e-9 for a, b in zip(cops, cops[1:])), cops          # never rises as it gets colder
 print("frost zone tests ok")

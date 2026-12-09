@@ -242,7 +242,10 @@ def _dump_scalar(v) -> str:
         return '"' + v.replace("\\", "\\\\").replace('"', '\\"') + '"'
     if isinstance(v, (list, tuple)) and all(not isinstance(x, (dict, list, tuple)) for x in v):
         return "[" + ", ".join(_dump_scalar(x) for x in v) + "]"
-    raise ValueError(f"not a scalar or flat list: {v!r}")
+    if isinstance(v, (list, tuple)) and v and all(isinstance(x, (list, tuple)) and
+                                                  all(not isinstance(y, (dict, list, tuple)) for y in x) for x in v):
+        return "[" + ", ".join(_dump_scalar(x) for x in v) + "]"     # a list of flat lists (e.g. [[-20, -26], [5, -6]])
+    raise ValueError(f"not a scalar, a flat list or a list of flat lists: {v!r}")
 
 
 def dump(obj, indent: int = 0) -> str:
@@ -288,8 +291,11 @@ CFG: dict = load()
 
 
 def setting_default(key: str):
-    """Default of a setting entity (number or switch) as defined in settings.yaml: for code defaults
-    that the coordinator always fills from that setting (one source for the value)."""
+    """Default of a setting entity (number or switch) as defined in settings.yaml, or the value of an internal setting
+    (internal_settings: former settings, fixed since step 7): for code defaults that the coordinator always fills from
+    that setting (one source for the value)."""
+    if key in CFG.get("internal_settings", {}):
+        return CFG["internal_settings"][key]
     for sec in ("settings_numbers", "settings_switches"):
         if key in CFG[sec]:
             return CFG[sec][key]["default"]

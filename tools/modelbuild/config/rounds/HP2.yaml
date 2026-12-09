@@ -1,0 +1,15 @@
+# Fit round HP2 (see note): the refrigerant property fits extended to real operation. No monitoring data is used: the
+# job's unit only satisfies the workflow's data step.
+round: "HP2"
+note: "HP2 (9 Dec 2026): R410A, R32 and R290 property fits (CoolProp, same forms) extended to the discharge pressures in real operation: saturation fits up to 68 / 72 / 90 C, superheated fits up to 4.8 / 5.0 / 3.9 MPa (condensing at the units' highest water temperature plus the discharge line's drop). Error check: the job fails (no yaml) above 1.5 kJ/kg or 1.5 K on the superheated fits, 1.5 kJ/kg on the saturated enthalpies, 0.2 % on the saturation pressure. Output: models/J_stage2_HP2-props.json."
+series: "J"
+data_from:
+  - interval: 60
+    from: "2026-12"
+jobs:
+  - name: "HP2-props"
+    units: [607]
+    interval: 60
+    python: "3.12"
+    module: "refrigerant_props"
+    flags: "--fluids R410A,R32,R290 --yaml"

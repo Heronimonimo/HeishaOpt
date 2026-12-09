@@ -123,6 +123,7 @@ def first_within(log, want, tol=1.0):
     return None
 
 
+BAND = T.UP_BAND_MAX     # Hz: the bands (2.5 since step 7's write reduction): a frequency within them is not moved
 normal = lambda q: {"q_set": q, "flow": 34.0, "mode": "normal"}
 low = {"q_set": 2.7, "flow": 31.0, "mode": "low"}
 
@@ -183,12 +184,12 @@ for name, scale, phase in (("as identified", 1.0, 17.0), ("steps 0.7x", 0.7, 41.
     # 1) up 19.5 → 30 Hz from an unknown clock, hold 10 min
     hp = Panasonic(20, 31.0, 31, phase=phase, scale=scale, seed=2)
     log, ch, clk, mg = run(hp, lambda t: (normal(4.2), 30.0), 900)
-    tr = first_within(log, 30.0, 1.5)
+    tr = first_within(log, 30.0, BAND)
     tail = [hz for t, hz, *_ in log if t >= 600]
     print(f"[{name}] up 20→30: within 1.5 Hz after {tr} s, {ch} target changes, last 5 min {min(tail)}-{max(tail)} Hz, "
           f"clock {'known' if clk.known(900) else 'unknown'} (error {((clk.next_check(800) - phase) % CK.PERIOD_S + 30) % CK.PERIOD_S - 30:+.1f} s), max gap {mg:+.2f}")
     # the last ≤ 2 Hz of a rise waits up to SMALL_WAIT_S for a +1.5 K target (the simulated outlet stands still)
-    assert tr is not None and tr <= 300 + CK.SMALL_WAIT_S and abs(sum(tail) / len(tail) - 30) <= 2.0 and hp.fast_routes == 0, (tr, tail)
+    assert tr is not None and tr <= 300 + CK.SMALL_WAIT_S and abs(sum(tail) / len(tail) - 30) <= BAND and hp.fast_routes == 0, (tr, tail)
     assert clk.known(900) and mg < CK.FAST_GAP
     # 2) up 20 → 44 Hz, known clock
     hp = Panasonic(20, 31.0, 31, phase=phase, scale=scale, seed=3)
@@ -300,3 +301,37 @@ c = CK.CheckClock(); c._step = ["down", -5.0, 44.0, 0.0, 44.0]
 c._measure(10.0, 43.0); c._measure(40.0, 43.0); assert c.gain["down"] == 1.0 + CK.GAIN_RATE * (CK.GAIN_MIN - 1.0)
 c._step = ["up", 6.0, 30.0, 0.0, 30.0]; c._measure(5.0, 28.0); c._measure(40.0, 28.0); assert c.gain["up"] == 1.0
 print("learned step size ok")
+
+# step 7 write reduction: a move keeps its aimed target between checks (no return to the hold and out again), safely
+# (never the stop rule, never the fast route); fewer writes for the same moves
+def moves(t):
+    return (normal(4.2), 30.0) if t < 900 else (normal(6.0), 44.0) if t < 1800 else (normal(3.5), 22.0)
+
+
+res = {}
+orig = CK._kept
+for keep in (False, True):
+    CK._kept = orig if keep else (lambda *a, **k: None)
+    tot = 0
+    for seed, phase in ((2, 17.0), (5, 41.0), (7, 3.0)):
+        hp = Panasonic(20, 31.0, 31, phase=phase, seed=seed)
+        log, ch, clk, mg = run(hp, moves, 2700)
+        assert not hp.stopped and hp.fast_routes == 0 and mg < CK.FAST_GAP, (keep, seed, hp.stopped, hp.fast_routes, mg)
+        e44 = [hz for t, hz, *_ in log if 1500 <= t < 1800]
+        assert abs(sum(e44) / len(e44) - 44) <= BAND + 1, (keep, seed, e44[-5:])
+        tot += ch
+    res[keep] = tot
+CK._kept = orig
+print(f"write reduction: {res[False]} target changes without keeping the aim, {res[True]} with it (3 × 45 min)")
+assert res[True] < res[False], res
+# kept down-aims respect the stop rule: never more than STOP_GAP below the highest outlet of the last minute
+c = CK.CheckClock(); c.t0, c.confirmed = 0.0, 0.0
+c.moving = CK.Aim(30, -6.0, 50.0, CK.PERIOD_S, "down")
+assert CK._kept(c, CK.PERIOD_S + 20, "down", 31.75, 31.5, 32.0, 20, 55) == 30
+assert CK._kept(c, CK.PERIOD_S + 20, "down", 31.75, 31.5, 32.25, 20, 55) is None           # 2.25 K: the stop rule
+assert CK._kept(c, CK.PERIOD_S + 20, "up", 31.75, 31.5, 32.0, 20, 55) is None              # the other direction
+assert CK._kept(c, 2 * CK.PERIOD_S + 1, "down", 31.75, 31.5, 32.0, 20, 55) is None         # more than a period on
+c.moving = CK.Aim(35, 6.0, 50.0, CK.PERIOD_S, "up")
+assert CK._kept(c, CK.PERIOD_S + 20, "up", 32.0, 31.75, 32.0, 20, 55) == 35
+assert CK._kept(c, CK.PERIOD_S + 20, "up", 32.0, 31.5, 32.0, 20, 55) is None               # 3.5 K: near the fast route
+print("kept aims ok")

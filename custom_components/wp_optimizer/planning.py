@@ -151,7 +151,7 @@ class PlanningMixin:
         ts = self.target_settings()
         mf = self._min_freq()
         for st in plan.steps:
-            st["water_target"] = planned_target(st, qmin_at(p, st["t_out"]), ts)
+            st["water_target"] = planned_target(st, qmin_at(p, st["t_out"], None, st.get("rh")), ts)
             if st.get("mode") == "low" and mf is not None:
                 st["hz"] = round(mf)                    # minimum load is the minimum frequency by definition
             st["pump_lpm"], st["ret"] = self.plan_pump(st)   # expected pump flow and return temperature (dashboard)
@@ -265,6 +265,11 @@ class PlanningMixin:
     def _min_freq(self) -> float | None:
         if self.settings["soft_freq"] > 0:
             return float(self.settings["soft_freq"])
+        try:                                           # the Model's minimum stable frequency (frequency limits)
+            if self._limit_rows():
+                return self.unit_model().min_hz(None)
+        except AttributeError:
+            pass
         mf = self.fit.min_freq if self.fit else None
         return mf if mf is not None and math.isfinite(mf) else None
 
@@ -287,7 +292,8 @@ class PlanningMixin:
         measured = {"temp": _float(hass, src.get(SRC_OUTDOOR)), "wind": _float(hass, src.get(SRC_WIND)),
                     "wind_unit": wst.attributes.get("unit_of_measurement") if wst else None,
                     "irr": _float(hass, src.get(SRC_IRR)), "rh": _float(hass, src.get(SRC_HUMIDITY))}
-        line = fclog.snapshot(now, self.settings.get("forecast_source"), getattr(self, "_weather_fallback", None),
+        fb = getattr(self, "_weather_fallback", None)
+        line = fclog.snapshot(now, "open_meteo" if fb is None else "weather", fb,
                               fc, current, measured)
         prune = now - getattr(self, "_fclog_pruned", 0.0) > 86400
         try:
@@ -332,7 +338,7 @@ class PlanningMixin:
             # at the warmest room the plan may aim for (the band's top): the water, so the electricity, is highest there
             room = st.tmax if st.tmax is not None else (st.target if st.target is not None else st.tmin)
             hi = qmax_step(p, s, st)
-            lo = qmin_at(p, st.t_out)
+            lo = qmin_at(p, st.t_out, None, st.rh)
             st.qmax_cond = hi                          # the conditions' maximum, before the limit (graphs)
 
             def pel(q, st=st, room=room):
@@ -431,4 +437,4 @@ class PlanningMixin:
 
     def _qmin_now(self, step: dict | None) -> float:
         p = self.params()
-        return qmin_at(p, (step or {}).get("t_out", QMIN_FALLBACK_T_OUT))
+        return qmin_at(p, (step or {}).get("t_out", QMIN_FALLBACK_T_OUT), None, (step or {}).get("rh"))

@@ -24,11 +24,11 @@ from .activity import Activity
 from .capacity import AltDecider, AltState
 from .checkctl import CheckClock
 from .config import CFG
-from .const import (NUMBERS, SELECTS, SRC_ALT, SRC_DEFROST, SRC_ELEC, SRC_FREQ, SRC_HEAT, SRC_INLET, SRC_IRR, SRC_OUT_HP,
+from .const import (INTERNAL_SETTINGS, NUMBERS, SELECTS, SRC_ALT, SRC_DEFROST, SRC_ELEC, SRC_FREQ, SRC_HEAT, SRC_INLET, SRC_IRR, SRC_OUT_HP,
                     SRC_OUTDOOR, SRC_OUTLET, SRC_PIPE, SRC_PUMP, SRC_ROOM, SRC_VALVE, SRC_WIND, SWITCHES, TIMES,
                     NO_REPLAN)
 from .control import Controller
-from .defrost import DeiceRule, DeltaTOffset
+from .defrost import DeltaTOffset
 from .discovery import resolve
 from .fit import FitResult
 from .fitting import FittingMixin
@@ -36,6 +36,8 @@ from .forecast import ForecastMixin
 from .freqctl import HZ_CORR_RANGE, FreqEstimator, HzAvg, HzCorrection, Model as FreqModel, MoveLog, Pulse
 from .heaterctl import HeaterDecider
 from .measured_history import FlowZero, HeatCounters, ModelHistory, WaterCal, correct_history_rows
+from .hplink import HpLinkMixin
+from .weather_history import WeatherHistory
 from .live import LiveMixin
 from .powerlimit import PowerLimiter
 from .pumping import PumpMixin
@@ -65,13 +67,16 @@ HISTORY_SAVE_S = _TIME["history_save_s"]    # the model history is written at mo
 MASS_INIT_H = CFG["house"]["mass_init_h"]    # a stored building-mass temperature older than this is not restored
 
 
-class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, TestModeMixin, PumpMixin, UnitFactorsMixin):
+class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, TestModeMixin, PumpMixin, UnitFactorsMixin,
+                     HpLinkMixin):
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
         self.hass, self.entry = hass, entry
         self.settings: dict = {n.key: n.default for n in NUMBERS}
         self.settings.update({k: dtime.fromisoformat(v[1]) for k, v in TIMES.items()})
         self.settings.update({k: v[2] for k, v in SELECTS.items()})
         self.settings.update({k: v[1] for k, v in SWITCHES.items()})
+        self.settings.update(INTERNAL_SETTINGS)                 # fixed since step 7 (no entity)
+        self.settings.update(test_mode=False, test_target=None, test_freq=0.0, test_max_min=0.0)   # test_run service
         self.plan: Plan | None = None
         self._prev_steps: list = []                    # previous plan: covers the last seconds before a new plan starts
         self.plan_at: datetime | None = None
@@ -140,11 +145,10 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self.t_mass: tuple | None = None             # (ts, building-mass temperature at ts): planning.update_mass
         self.mass_seeded = False                     # t_mass from the statistics or the store, not just the reading
         self._sources: dict | None = None
-        self.defrost_rule: dict = {}                 # the manual's deice rule at the real outdoor temperature, live
-        self._deice = DeiceRule()                    # the deice rule's state (outdoor pipe below the line since)
         self._defrost_end: float | None = None
         self._was_defrost = False
         self.controller = Controller()
+        self._hplink_init()
         self.control_last: list = []                 # commands of the last decision (sent in mode on, else would-send)
         self._was_live = False
         self.heat_power: float | None = None           # kW Heat power: all into the water incl. the tank, flow × ΔT corrected; < 0 in a defrost
@@ -156,7 +160,6 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self.elec_now: float | None = None             # kW electricity now (the power source)
         self.plimit = PowerLimiter()                   # *Power limit now*: off below the minimum load (powerlimit.py) ...
         self.hz_power: float | None = None             # ... and above it a frequency limit now (live._decide)
-        self.power_model: dict | None = None           # electricity per Hz and high pressure (powermodel.py; from the fit)
         self.heater = HeaterDecider()                  # *Steer the backup heater*: free / blocked (heaterctl.py)
         self.heater_outdoor_want: float | None = None  # Heater on outdoor temp to set (20 while steered, yours after)
         self.heater_outdoor_user: float | None = None  # your own Heater on outdoor temp, put back when steering stops
@@ -177,6 +180,8 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self._clim_loaded = False
         self._clim_tried = 0.0
         self._clim_store = Store(hass, 1, f"wp_optimizer.{entry.entry_id}.climate")
+        self._wx_store = Store(hass, 1, f"wp_optimizer.{entry.entry_id}.weather")     # the local weather history
+        self.wx_hist = WeatherHistory()
         self.dhw_now = False
         # named ".defrost" for history: it holds the ΔT offset, capacity, bias, frequency model and moves
         self._store = Store(hass, 1, f"wp_optimizer.{entry.entry_id}.defrost")
@@ -291,6 +296,15 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
                                                     second=TICK_SECOND))
         self._unsubs.append(async_track_time_change(self.hass, self._on_quarter, minute=[0, 15, 30, 45], second=0))
         self._unsubs.append(async_call_later(self.hass, FIRST_RUN_S, self._first))
+        # the alternative sensor's fail-safe: off when Home Assistant stops, and now if HeishaOpt left it on
+        from homeassistant.const import EVENT_HOMEASSISTANT_STOP
+
+        async def _on_stop(_event) -> None:
+            await self.async_alt_failsafe("Home Assistant stops")
+        self._unsubs.append(self.hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, _on_stop))
+        if self.alt_on_by_us:
+            self.hass.async_create_task(self.async_alt_failsafe("start-up: left on by HeishaOpt"))
+        self.hass.async_create_task(self.async_update_unit_map())   # only when none is stored for this Model / version
 
     @callback
     def stop(self) -> None:
@@ -338,7 +352,7 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
 
     def _stored(self) -> dict:
         return {"dt_offset": self.dt_offset.offset, "dt_offset_hours": self.dt_offset.hours,
-                "capacity": self.capacity, "power_model": self.power_model,
+                "capacity": self.capacity,
                 "bias": {"kw": self.observer.bias_kw, "history": self.observer.history, "ts": _time.time()},
                 "price_end": self._price_end, "hz_corr": round(self.hz_corr.value, 4), "hz_model": self._hz_key, "moves": self.moves.done,
                 "fmodel": self.fmodel.to_dict(), "check_clock": self.clock.to_dict(),
@@ -347,7 +361,8 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
                 "heater_outdoor_user": self.heater_outdoor_user,
                 "flow_zero": [list(e) for e in self.flow_zero.events[-400:]], "flow_corr_since": self.flow_corr_since,
                 "watercal": [list(d) for d in self.watercal.days[-60:]], "heat_counters": self.heat_counters.to_list(),
-                "water_loop": self.water_loop, "unit_factors": self.unit_factors_stored()}
+                "water_loop": self.water_loop, "unit_factors": self.unit_factors_stored(),
+                "hplink": self.hplink_stored()}
 
     def _record_history(self) -> None:
         """5-minute row for model research (own storage, written at most hourly; flushed on shutdown)."""
@@ -364,12 +379,14 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         except Exception as err:  # noqa: BLE001 - research data only: start a fresh history
             _LOGGER.warning("Model history could not be loaded: %s", err)
         await self._restore_plan()
+        try:
+            self.wx_hist.load(await self._wx_store.async_load())
+        except Exception as err:  # noqa: BLE001 - rebuilt from Open-Meteo's past days
+            _LOGGER.warning("Weather history could not be loaded: %s", err)
         data = await self._store.async_load() or {}
         self.dt_offset.offset = float(data.get("dt_offset", 0.0))
         self.dt_offset.hours = float(data.get("dt_offset_hours", 0.0))
         self.capacity = data.get("capacity")
-        pm = data.get("power_model")
-        self.power_model = pm if isinstance(pm, dict) and all(k in pm for k in ("a", "b", "c")) else None
         self._price_end = data.get("price_end")
         try:
             v = data.get("hz_corr", 1.0)
@@ -383,6 +400,7 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
             self.moves = MoveLog(done=data["moves"])
         self.fmodel.load(data.get("fmodel"))
         self._pump_load(data.get("pump"))
+        self.hplink_load(data.get("hplink"))
         v = data.get("pmin_kw")
         self.plimit.pmin_kw = float(v) if isinstance(v, (int, float)) and v > 0 else None
         try:
@@ -461,6 +479,7 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self._record_history()
         self.update_mass(_float(self.hass, self.sources.get(SRC_ROOM)))
         self.refresh_sources()
+        self.hplink_tick(_time.time())
         self._store.async_delay_save(self._stored, STORE_SAVE_S)
         local = dt_util.now()
         last = max(self.fit_at.timestamp() if self.fit_at else 0.0, self._fit_tried)

@@ -9,8 +9,7 @@ opt = importlib.import_module("wpo.optimizer")
 P = model.Params
 
 random.seed(1)
-true = P(heat_loss=0.18, heat_loss_wind=0.002, thermal_mass=8.0, sun_gain=0.005, internal_gain=0.25,
-         cop_k=0.5, cop_defrost=-0.5, cop_m=0.2, emitter_u=0.4, emitter_n=1.3, qmin=1.0, qmax0=5.5, qmax1=0.1)
+true = P(heat_loss=0.18, heat_loss_wind=0.002, thermal_mass=8.0, sun_gain=0.005, internal_gain=0.25, emitter_u=0.4, emitter_n=1.3, unit=model.DefaultUnit(cop_k=0.5, cop_defrost=-0.5, cop_m=0.2, qmin=1.0, qmax0=5.5, qmax1=0.1))
 
 # ---------------------------------------------------------------- synthetic 30 days
 rows, t, on = [], 20.5, False
@@ -24,7 +23,7 @@ for h in range(24 * 30):
     if t < target - 0.15: on = True
     elif t > target + 0.15: on = False
     q = min(model.qmax(true, out), 1.0 + 2.0 * max(0, target + 0.3 - t) + 0.12 * (target - out)) if on else 0.0
-    q = max(q, true.qmin) if on else 0.0
+    q = max(q, model.qmin_at(true, out)) if on else 0.0
     if random.random() < 0.05: q = 0.0           # DHW hours: no space heating
     flow = model.flow_for(true, q, t) if q else t + 2
     pel = q / (model.cop(true, flow, out) * (1 + random.gauss(0, 0.05))) if q else 0.01
@@ -34,12 +33,11 @@ for h in range(24 * 30):
 
 fit = F.fit_all(rows, P())
 print("fit ok:", fit.ok, "|", fit.message)
-for k in ["heat_loss", "heat_loss_wind", "thermal_mass", "sun_gain", "internal_gain", "cop_k", "cop_defrost",
-          "cop_m", "emitter_u", "emitter_n", "qmin", "qmax0", "qmax1"]:
+for k in ["heat_loss", "heat_loss_wind", "thermal_mass", "sun_gain", "internal_gain", "emitter_u", "emitter_n"]:
     print(f"  {k:15s} true {getattr(true, k):8.4f}  fit {fit.params.get(k, float('nan')):8.4f}"
           f"  ± {fit.stderr.get(k, float('nan')):.4f}")
-print(f"  house R² {fit.house_r2:.3f}  rmse24h {fit.house_rmse_24h:.3f} K  cop R² {fit.cop_r2:.3f}"
-      f"  hours {fit.hours_house}/{fit.hours_cop}  validation pts {len(fit.validation)}")
+print(f"  house R² {fit.house_r2:.3f}  rmse24h {fit.house_rmse_24h:.3f} K"
+      f"  hours {fit.hours_house}  validation pts {len(fit.validation)}")
 
 # ---------------------------------------------------------------- optimiser, 36 h, 15 min
 fp = P(**{**P().as_dict(), **fit.params})
@@ -75,7 +73,7 @@ print("min run with min_on/off=4 steps:", min(r for _, r in runs[1:]) if len(run
 print("saving per K·day €%.3f" % opt.saving_per_k_day(fp, s, 3.0, 20.5, 0.25))
 
 print("--- mild weather (12 °C), true capacity, cheap 2-5h / expensive 17-21h")
-fp2 = P(**{**fp.as_dict(), "qmin": 1.0, "qmax0": 5.5, "qmax1": 0.1})
+fp2 = P(**{**fp.as_dict(), "unit": model.DefaultUnit(qmin=1.0, qmax0=5.5, qmax1=0.1)})
 steps2 = [opt.Step(**{**st.__dict__, "t_out": 16.5}) for st in steps]
 print("observed q:", fit.observed_q)
 for mo, mf in [(1, 1), (4, 4), (8, 6)]:

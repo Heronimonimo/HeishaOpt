@@ -1,5 +1,6 @@
 """Steering: settle and spacing of the water target, big steps at once, limits, fallback, override
-pause (live only), alternative-sensor dwell, defrost gap, and dry run sending nothing harmful."""
+pause (live only), alternative-sensor dwell, no defrost commands, the heartbeat for the HeishaMon
+fallback rules, their takeover not counted as someone else's change, and dry run sending nothing harmful."""
 import importlib, os, sys, types
 
 PKG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "custom_components", "wp_optimizer")
@@ -65,15 +66,83 @@ assert c.decide(300, C.Want(alt=False), C.Now(alt=True), CS, dry=False) == []
 assert c.decide(1000, C.Want(alt=False), C.Now(alt=True), CS, dry=False) == [("alt", False)]
 assert c.decide(1000, C.Want(alt=None), C.Now(alt=True), CS, dry=False) == []            # no advice: leave it
 
-# ---- defrost: only on "now", not while defrosting, at most one per 45 min
+# ---- no defrost commands any more (the HeishaMon rules force defrosts)
+assert not hasattr(C.Want(), "defrost_now") and "defrost" not in C.ControlSettings().items
+
+# ---- heartbeat (live): the target changes at least every 2 h, ±1 K, kept until the plan's target moves
+H = 7200
 c = C.Controller()
-assert c.decide(0, C.Want(defrost_now=True), C.Now(defrosting=True), CS, dry=False) == []
-assert c.decide(10, C.Want(defrost_now=True), C.Now(), CS, dry=False) == [("defrost", True)]
-assert c.decide(600, C.Want(defrost_now=True), C.Now(), CS, dry=False) == []
-assert c.decide(2800, C.Want(defrost_now=True), C.Now(), CS, dry=False) == [("defrost", True)]
+assert c.decide(0, C.Want(target=20.0), C.Now(target=30.0, running=False), CS, dry=False) == [("target", 20.0)]
+assert c.decide(60, C.Want(target=20.0), C.Now(target=20.0, running=False), CS, dry=False) == []
+assert c.decide(60 + H - 10, C.Want(target=20.0), C.Now(target=20.0, running=False), CS, dry=False) == []
+hb = c.decide(60 + H, C.Want(target=20.0), C.Now(target=20.0, running=False), CS, dry=False)
+assert hb == [("target", 21.0)], hb                     # stopped at the lowest target: down is not allowed, so up
+assert c.heartbeats == 1 and "heartbeat" in c.log[0]["action"]
+# the plan still wants 20: the heartbeat value stands (no return write) until the next heartbeat
+assert c.decide(60 + H + 400, C.Want(target=20.0), C.Now(target=21.0, running=False), CS, dry=False) == []
+assert c.decide(60 + H + 400 + H - 10, C.Want(target=20.0), C.Now(target=21.0, running=False), CS, dry=False) == []
+assert c.decide(60 + H + 400 + H, C.Want(target=20.0), C.Now(target=21.0, running=False), CS, dry=False) == [("target", 20.0)]
+# stopped above the lowest target: down (no start)
+c = C.Controller()
+c.decide(0, C.Want(target=30.0), C.Now(target=25.0, running=False), CS, dry=False)
+c.decide(60, C.Want(target=30.0), C.Now(target=30.0, running=False), CS, dry=False)
+assert c.decide(60 + H, C.Want(target=30.0), C.Now(target=30.0, running=False), CS, dry=False) == [("target", 29.0)]
+# a new plan value replaces the heartbeat at once
+assert c.decide(60 + H + 400, C.Want(target=32.0), C.Now(target=29.0, running=False), CS, dry=False) == [("target", 32.0)]
+# running: the side that stays in the heat pump's dead band (target − outlet −1.25..+1.0 K: no frequency step)
+c = C.Controller()
+c.decide(0, C.Want(target=33.0), C.Now(target=32.0, running=True, outlet=33.5), CS, dry=False)
+c.decide(60, C.Want(target=33.0), C.Now(target=33.0, running=True, outlet=33.5), CS, dry=False)
+assert c.decide(60 + H, C.Want(target=33.0), C.Now(target=33.0, running=True, outlet=33.5), CS, dry=False) == [("target", 34.0)]
+c = C.Controller()
+c.decide(0, C.Want(target=33.0), C.Now(target=32.0, running=True, outlet=33.0), CS, dry=False)
+c.decide(60, C.Want(target=33.0), C.Now(target=33.0, running=True, outlet=33.0), CS, dry=False)
+# +1 (gap +1.0) and −1 (−1.0) both fit: the one nearer the outlet first (equal: down)
+assert c.decide(60 + H, C.Want(target=33.0), C.Now(target=33.0, running=True, outlet=33.0), CS, dry=False) == [("target", 32.0)]
+c = C.Controller()
+c.decide(0, C.Want(target=33.0), C.Now(target=32.0, running=True, outlet=35.5), CS, dry=False)
+c.decide(60, C.Want(target=33.0), C.Now(target=33.0, running=True, outlet=35.5), CS, dry=False)
+assert c.decide(60 + H, C.Want(target=33.0), C.Now(target=33.0, running=True, outlet=35.5), CS, dry=False) == []  # no safe side
+# no heartbeat in a dry run (mode shadow: the rules taking over is intended), nor without a valid plan
+d = C.Controller()
+d.decide(0, C.Want(target=30.0), C.Now(target=30.0), CS, dry=True)
+assert d.decide(3 * H, C.Want(target=30.0), C.Now(target=30.0), CS, dry=True) == []
+c = C.Controller()
+c.decide(0, C.Want(target=30.0), C.Now(target=30.0), CS, dry=False)
+assert c.decide(3 * H, C.Want(target=None), C.Now(target=30.0), CS, dry=False) == []
+# the target changing by itself (another write) restarts the 2 h
+c = C.Controller()
+c.decide(0, C.Want(target=30.0), C.Now(target=30.0, running=False), CS, dry=False)
+c.decide(H - 100, C.Want(target=31.0), C.Now(target=30.0, running=False), CS, dry=False)
+assert c.decide(H + 10, C.Want(target=31.0), C.Now(target=31.0, running=False), CS, dry=False) == []
+
+# ---- the fallback rules taking over are not "someone else": alternative sensor off, heat pump on, pump duty back
+c, AS = C.Controller(), C.ControlSettings(items=("alt", "hp", "pump"), user_pump=94)
+c.decide(0, C.Want(alt=True, hp_on=False, pump=60), C.Now(alt=False, hp_on=True, pump=94), AS, dry=False)
+c.decide(400, C.Want(alt=True, hp_on=False, pump=60), C.Now(alt=True, hp_on=False, pump=60), AS, dry=False)
+out = c.decide(2000, C.Want(alt=True, hp_on=False, pump=60), C.Now(alt=False, hp_on=True, pump=94), AS, dry=False)
+assert not any(c.is_paused(2000, k) for k in ("alt", "hp", "pump")), c.paused
+assert sorted(out) == [("alt", True), ("hp", False), ("pump", 60)], out     # we simply take control again
+assert any("fallback rules" in e["action"] for e in c.log)
+# ... while the opposite direction by hand still pauses
+c = C.Controller()
+c.decide(0, C.Want(alt=False), C.Now(alt=True), AS, dry=False)
+c.decide(400, C.Want(alt=False), C.Now(alt=False), AS, dry=False)
+c.decide(2000, C.Want(alt=False), C.Now(alt=True), AS, dry=False)
+assert c.is_paused(2000, "alt")
+# the rules' curve target after our 3 h of silence (e.g. the plan was stale): taken back, not paused
+c = C.Controller()
+c.decide(0, C.Want(target=25.0), C.Now(target=30.0), CS, dry=False)
+c.decide(100, C.Want(target=None), C.Now(target=25.0), CS, dry=False)    # fallback target 35 sent at 100
+c.decide(200, C.Want(target=None), C.Now(target=35.0), CS, dry=False)
+out = c.decide(200 + 10800, C.Want(target=28.0), C.Now(target=33.0), CS, dry=False)
+assert out == [("target", 28.0)] and not c.is_paused(200 + 10800, "target"), (out, c.paused)
+# a restart or going live is a fresh Controller (live.py): nothing paused, it takes control at once
+c = C.Controller()
+assert c.decide(0, C.Want(target=28.0, alt=False), C.Now(target=33.0, alt=False), CS, dry=False) == [("target", 28.0)]
 
 # ---- items switched off are left alone
 c = C.Controller()
 only_target = C.ControlSettings(items=("target",))
-assert c.decide(0, C.Want(target=20.0, alt=True, defrost_now=True), C.Now(target=34.0, alt=False), only_target, dry=False) == [("target", 20.0)]
+assert c.decide(0, C.Want(target=20.0, alt=True), C.Now(target=34.0, alt=False), only_target, dry=False) == [("target", 20.0)]
 print("control tests ok")

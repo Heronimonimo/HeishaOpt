@@ -1,7 +1,8 @@
 """The hardware files and the fitted model (ADR-0001, ADR-0002, ADR-0004).
 
-hardware/series/<id>.yaml    one Series: refrigerant, compressor, the outdoor-temperature grid of the frequency limits
-                             and the constants its Models share (each value with its source)
+hardware/series/<id>.yaml    one Series: refrigerant, compressor, the outdoor-temperature grid of the frequency limits,
+                             the constants its Models share and the service manual's deice condition (each value with
+                             its source)
 hardware/models/<code>.yaml  one Model: what differs from its Series (a Model overrides its Series one level deep),
                              capacity, charge, backup heater, frequency limits on the Series grid, reference points
 hardware/refrigerants/       one file per refrigerant (cycle_model.py reads them)
@@ -133,6 +134,66 @@ def _check_block(doc: dict, keys: tuple, where: str, errors: list[str]) -> None:
                 _sourced(doc[k], f"{where}.{k}", errors)
 
 
+DEICE_KEYS = ("pipe_line_c", "min_heating_min", "pipe_below_min", "auto_force_after_h", "auto_force_below_outdoor_c")
+# used where a Series leaves a deice value unknown: the trigger all Series' manuals share
+DEICE_FALLBACK = {"min_heating_min": 35, "pipe_below_min": 3}
+
+
+def check_deice(block, where: str, errors: list[str]) -> None:
+    """The deice block: known keys, each sourced; pipe_line_c [[outdoor, pipe], ...] with the outdoor ascending."""
+    if block is None:
+        return
+    if not isinstance(block, dict):
+        errors.append(f"{where}.deice: expected a mapping")
+        return
+    for k, v in block.items():
+        if k not in DEICE_KEYS:
+            errors.append(f"{where}.deice.{k}: unknown key (known: {', '.join(DEICE_KEYS)})")
+            continue
+        _sourced(v, f"{where}.deice.{k}", errors)
+        val = value(v)
+        if val is None:
+            continue
+        if k == "pipe_line_c":
+            ok = isinstance(val, list) and len(val) >= 1 and all(
+                isinstance(p, list) and len(p) == 2 and all(isinstance(x, (int, float)) for x in p) for p in val)
+            if not ok:
+                errors.append(f"{where}.deice.pipe_line_c: a list of [outdoor °C, pipe °C] points")
+            elif [p[0] for p in val] != sorted({p[0] for p in val}):
+                errors.append(f"{where}.deice.pipe_line_c: the outdoor temperatures must be ascending")
+            elif any(b[1] < a[1] for a, b in zip(val, val[1:])):
+                errors.append(f"{where}.deice.pipe_line_c: the pipe line must not fall as it gets warmer")
+        elif not isinstance(val, (int, float)) or (k != "auto_force_below_outdoor_c" and val <= 0):
+            errors.append(f"{where}.deice.{k}: a number" + ("" if k == "auto_force_below_outdoor_c" else " above 0"))
+
+
+def deice_condition(doc: dict | None) -> dict:
+    """The deice condition of a resolved Model (or a Series file): {key: value} for DEICE_KEYS, None when unknown; the
+    J manual's minutes where a Series leaves them unknown (marked in 'fallback')."""
+    block = (doc or {}).get("deice") or {}
+    out = {k: value(block.get(k)) for k in DEICE_KEYS}
+    out["fallback"] = sorted(k for k, v in DEICE_FALLBACK.items() if out[k] is None)
+    for k in out["fallback"]:
+        out[k] = DEICE_FALLBACK[k]
+    return out
+
+
+def deice_line(cond: dict, t_out: float) -> float | None:
+    """The outdoor pipe temperature below which a defrost is due at this (real) outdoor temperature: linear between the
+    points of pipe_line_c, flat beyond its ends. None without a line."""
+    pts = cond.get("pipe_line_c") if cond else None
+    if not pts:
+        return None
+    if t_out <= pts[0][0]:
+        return float(pts[0][1])
+    if t_out >= pts[-1][0]:
+        return float(pts[-1][1])
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        if x0 <= t_out <= x1:
+            return y0 + (y1 - y0) * (t_out - x0) / (x1 - x0)
+    return float(pts[-1][1])
+
+
 def check_frequency_limits(rows, grid: list, where: str, errors: list[str]) -> None:
     if rows is None:
         return
@@ -180,6 +241,7 @@ def validate(directory: str = DIR) -> list[str]:
         if not isinstance(grid, list) or not grid or grid != sorted(set(grid)):
             errors.append(f"{w}: frequency_grid_outdoor_c must be an ascending list")
         _check_block(s, ("refrigerant", "compressor", "constants", "plate_hex", "refrigerant_charge_kg", "deice_rule"), w, errors)
+        check_deice(s.get("deice"), w, errors)
         if value(s.get("refrigerant")) not in RF.FLUIDS:
             errors.append(f"{w}: refrigerant {value(s.get('refrigerant'))!r} has no file in hardware/refrigerants")
         for k in (s.get("constants") or {}):
@@ -208,6 +270,7 @@ def validate(directory: str = DIR) -> list[str]:
             other = owners.get(_code_key(c))
             if other not in (None, code):
                 errors.append(f"{w}: heishamon_codes {c} is also claimed by models/{other}.yaml")
+        check_deice(m.get("deice"), w, errors)
         if "refrigerant" in m and value(m["refrigerant"]) != value(s.get("refrigerant")):
             errors.append(f"{w}: warning: refrigerant differs from its Series (another Series?)")
         for k in (m.get("constants") or {}):

@@ -14,8 +14,7 @@ PM = importlib.import_module("wpo.pumping")
 
 LPM = 12.3
 TAB = [[q, PC.delta_t(q, LPM)] for q in PM.LOOP_DT_Q]
-p = M.Params(heat_loss=0.22, thermal_mass=25.0, mass_coupling=2.7, internal_gain=1.0, emitter_u=0.137, emitter_n=1.4,
-             qmin=2.3, qmin_out=0.08, water_mass=0.16, loop_dt=TAB)
+p = M.Params(heat_loss=0.22, thermal_mass=25.0, mass_coupling=2.7, internal_gain=1.0, emitter_u=0.137, emitter_n=1.4, water_mass=0.16, loop_dt=TAB, unit=M.DefaultUnit(qmin=2.3, qmin_out=0.08))
 p_old = M.Params(**{**p.as_dict(), "loop_dt": None})
 
 # outlet_rise: half the ΔT at the pump flow, 0 without heat or without the table; between the points linear

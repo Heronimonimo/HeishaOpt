@@ -121,6 +121,18 @@
     "fitted_model_refused": {
       "title": "HeishaOpt fitted model not used",
       "description": "The fitted model shipped with HeishaOpt does not match this version, so HeishaOpt uses the reference tables instead (less accurate). Problems found:\n\n{problems}\n\nPlease report it with **Learn more**: the issue form is prefilled with the version and the mismatch only, no personal data."
+    },
+    "too_many_writes": {
+      "title": "HeishaOpt: many writes to the heat pump",
+      "description": "{count} writes to the heat pump in the last hour (more than {limit}): {items}.\n\nEvery value HeishaMon sends ends up in the heat pump's memory, which takes a limited number of writes (HeishaMon asks for a few per hour per setting). Resends are the HeishaMon integration repeating a command the heat pump did not confirm: turn on HeishaMon's **Installer settings** topics (Advanced settings). HeishaOpt does not throttle; this clears after an hour under the limit."
+    },
+    "heishamon_installer_topics": {
+      "title": "HeishaMon Installer settings topics missing",
+      "description": "{problem}.\n\nHeishaMon publishes the max pump duty (TOP95), the alternative outdoor sensor (TOP108) and 32 more settings only with its **Installer settings** topic group on (HeishaMon web page, Settings, Advanced). Without them the HeishaMon integration cannot confirm a command, resends it three times (extra writes to the heat pump) and its switches show only the last command."
+    },
+    "removed_entities_in_use": {
+      "title": "HeishaOpt: automations or scripts use removed entities",
+      "description": "These automations and scripts still use HeishaOpt entities that were removed. Settings that became fixed values have no successor (remove the action); the test mode's switch and numbers are now the service wp_optimizer.test_run:\n\n{used}\n\nThis clears after a restart once none uses them."
     }
   }
 }

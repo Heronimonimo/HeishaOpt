@@ -137,6 +137,7 @@ def learn(rows: list[dict], grid: list, row_s: float = ROW_S) -> list[dict]:
     return enforce_monotonic(out)
 
 
+
 def enforce_monotonic(rows: list[dict], key: str = "max_hz") -> list[dict]:
     """Rows ascending by outdoor_c: a maximum below a warmer point's takes the warmer one (never lower when colder)."""
     warm = None

@@ -1,5 +1,6 @@
 """Test mode (identification): the plan is ignored and the test water target (or frequency) is sent as set,
-with the safety rules kept here. A mixin of WpoCoordinator (coordinator.py)."""
+with the safety rules kept here. Started and stopped with the service wp_optimizer.test_run (since step 7; before it
+four entities: switch test_mode, numbers test_target, test_max_min, test_freq). A mixin of WpoCoordinator."""
 from __future__ import annotations
 
 import logging
@@ -18,9 +19,47 @@ _LIVE = CFG["live"]
 TEST_ROOM_MARGIN = _LIVE["test_room_margin_k"]  # test mode stops when the room leaves its range by this ...
 TEST_STOP_S = _LIVE["test_stop_s"]          # ... or the compressor does not run this long after the start
 TEST_DEEP = (_LIVE["test_deep_on_k"], _LIVE["test_deep_off_k"])  # a test target this far below the outlet is deep (latched)
+TEST_TARGET_RANGE = (20, 55)                # °C: the test water target (whole degrees)
+TEST_HZ_RANGE = (15.0, 70.0)                # Hz: a test frequency (0: the water target)
+TEST_MINUTES_RANGE = (5, 240)               # min: the safety time limit (0: stop)
 
 
 class TestModeMixin:
+    def test_run(self, target: float | None, hz: float = 0.0, minutes: float = 60) -> str:
+        """wp_optimizer.test_run: start a test (send the water target, or with hz > 0 and frequency control steer to
+        that frequency) for at most `minutes`; minutes 0 stops it. The safety rules of _test_check stay. Applied at
+        once, without a new plan. Returns what it did (for the log)."""
+        if not minutes:
+            was = bool(self.settings.get("test_mode"))
+            self._test_stop("stopped by the service" if was else None)
+            self.update_target()
+            return "test stopped" if was else "no test running"
+        if target is None:
+            raise ValueError("test_run: a water target is needed")
+        if not TEST_TARGET_RANGE[0] <= float(target) <= TEST_TARGET_RANGE[1]:
+            raise ValueError(f"test_run: target {target} outside {TEST_TARGET_RANGE[0]}..{TEST_TARGET_RANGE[1]} °C")
+        if hz and not TEST_HZ_RANGE[0] <= float(hz) <= TEST_HZ_RANGE[1]:
+            raise ValueError(f"test_run: frequency {hz} outside {TEST_HZ_RANGE[0]:g}..{TEST_HZ_RANGE[1]:g} Hz (0: none)")
+        if not TEST_MINUTES_RANGE[0] <= float(minutes) <= TEST_MINUTES_RANGE[1]:
+            raise ValueError(f"test_run: minutes {minutes} outside {TEST_MINUTES_RANGE[0]}..{TEST_MINUTES_RANGE[1]}")
+        restart = not self.settings.get("test_mode")
+        self.settings.update(test_mode=True, test_target=float(target), test_freq=float(hz or 0.0),
+                             test_max_min=float(minutes))
+        if restart:
+            self._test_since = None                     # the time limit counts from the first check
+        self.update_target()
+        return (f"test {'started' if restart else 'changed'}: water target {float(target):g} °C"
+                + (f", {float(hz):g} Hz" if hz else "") + f", at most {float(minutes):g} min")
+
+    def _test_stop(self, why: str | None) -> None:
+        if why:
+            self._test_msg = f"{dt_util.now().strftime('%H:%M')}: {why}"
+        self.settings["test_mode"] = False
+        self._test_since = None
+        notify = getattr(self, "_notify", None)
+        if notify is not None:
+            notify()
+
     def _test_check(self, now: float, running: bool, step: dict | None) -> bool:
         """Test mode on and safe to go on; else switch it off with the reason."""
         s = self.settings
@@ -41,13 +80,8 @@ class TestModeMixin:
         elif not running and now - self._test_since > TEST_STOP_S:
             why = "compressor not running"
         if why:
-            self._test_msg = f"{dt_util.now().strftime('%H:%M')}: {why}"
             _LOGGER.warning("Test mode switched off: %s", why)
-            self.settings["test_mode"] = False
-            ent = self._entities.get("test_mode")
-            if ent is not None:
-                ent.async_write_ha_state()
-            self._test_since = None
+            self._test_stop(why)
             return False
         return True
 

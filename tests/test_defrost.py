@@ -27,8 +27,7 @@ rows += [dict(ts=200 * 3600, f=3.0, fmin=0, inlet=25.0, flow_min=19.0)]         
 dh = D.defrost_hours(rows)
 assert dh == {h for h in range(100) if h % 5 == 0}, sorted(dh)[:5]
 
-# the manual's deice line (read from the graph): −26 below −20, −10 + 0.8·T between, −6 above +5
-for t, want in ((-30, -26.0), (-20, -26.0), (0, -10.0), (2.5, -8.0), (5, -6.0), (12, -6.0)):
-    assert abs(D.deice_line(t) - want) < 1e-9, (t, D.deice_line(t))
-assert D.DEICE_HEAT_MIN == 35.0 and D.DEICE_BELOW_MIN == 3.0
+# the deice rule is no longer in the integration (the HeishaMon rules force defrosts; the condition is in the hardware
+# files, tests/test_hardware_config.py)
+assert not hasattr(D, "DeiceRule") and not hasattr(D, "deice_line")
 print("defrost helper tests ok")

@@ -58,8 +58,9 @@ async def _run():
     c.settings["mode"] = "on"
     c.update_target()
     L.decide = real
-    st = c.step_at(_t.time())
     got = [x for x in seen if x is not None and x.get("flow") is not None]
+    # the step decided on (the current one, or the next near its boundary: the early ramp)
+    st = c.step_at(got[-1]["ts"]) if got and got[-1].get("ts") is not None else c.step_at(_t.time())
     if st is not None and st.get("flow") is not None and got:
         assert abs(got[-1]["flow"] - (st["flow"] + 2.0)) < 1e-9, (got[-1]["flow"], st["flow"])
         print("steering aim converted back to the heat pump's readings ok")

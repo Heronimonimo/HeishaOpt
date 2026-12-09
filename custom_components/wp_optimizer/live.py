@@ -1,5 +1,5 @@
 """Live control: each heat-pump reading is measured (net heat, measured COP, the alternative-sensor state, the
-histories, the deice rule, starts and defrosts), the water target is decided from the plan step, and the heat
+histories, starts and defrosts), the water target is decided from the plan step, and the heat
 pump is steered (mode on) or what would be sent is recorded (shadow). A mixin of WpoCoordinator (coordinator.py)."""
 from __future__ import annotations
 
@@ -12,10 +12,10 @@ from homeassistant.core import callback
 from homeassistant.helpers.event import async_call_later
 from homeassistant.util import dt as dt_util
 
-from .capacity import ALT_HOLD_S, alt_need, freq_limit
+from .capacity import ALT_HOLD_S, alt_need, alt_reading, freq_limit
 from .checkctl import AFTER_S, LATEST_S, LEAD_S
 from .config import CFG
-from .const import (SRC_ALT, SRC_DEFROST, SRC_ELEC, SRC_FREQ, SRC_HEAT, SRC_INLET, SRC_IRR, SRC_OUT_HP, SRC_OUTDOOR, SRC_OUTLET,
+from .const import (SRC_ALT, SRC_DEFROST, SRC_ELEC, SRC_FREQ, SRC_HEAT, SRC_HUMIDITY, SRC_INLET, SRC_IRR, SRC_OUT_HP, SRC_OUTDOOR, SRC_OUTLET,
                     SRC_BOILER_ACTIVE, SRC_HEATER_CAP, SRC_HEATER_ON, SRC_HEATER_OUTDOOR, SRC_HEATER_SET, SRC_HP_PRESSURE, SRC_HP_SWITCH, SRC_PUMP_SPEED, SRC_MODEL, SRC_PIPE, SRC_PUMP, SRC_PUMP_DUTY,
                     SRC_ROOM, SRC_TARGET_SET, SRC_VALVE, SRC_WEATHER, SRC_WIND)
 from .control import ControlSettings, Controller, Now, Want
@@ -23,9 +23,8 @@ from .defrost import OFFSET_MIN_H, net_heat_kw
 from .freqctl import EARLY_MAX_S, MOVE_KINDS, ONSET_VAR, HzCorrection, early_lead_s, hz_for
 from .heaterctl import BOOST_K as HEATER_BOOST_K, DEFAULT_KW as HEATER_DEFAULT_KW, OUTDOOR_FREE_C, model_heater_kw
 from .measured_history import source_kind
-from .model import drop_step, heat_at, local_air, water_reading, water_step
+from .model import drop_step, heat_at, local_air, unit_of, water_reading, water_step
 from .power import EnergyRate
-from .powermodel import power_at
 from .target import DEEP_KINDS, HOLD_KINDS, MIN_AIM_HZ, STEADY_KINDS, Decision, Live, TargetSettings, decide, ramp_ended
 from .util import RUNNING_HZ, _float, _is_unknown, _running
 
@@ -46,7 +45,7 @@ COP_MIN_SAMPLES = _LIVE["cop_min_samples"]  # ... from this many readings ...
 COP_MIN_SPAN_S = _LIVE["cop_min_span_s"]    # ... covering this long ...
 COP_MIN_ELEC_KW = _LIVE["cop_min_elec_kw"]  # ... with a mean electricity above this
 COP_MAX = _LIVE["cop_max"]
-PRESSURE_PER_HZ_KPA = CFG["power_limit"]["pressure_per_hz_kpa"]   # kPa/Hz: the high pressure at another frequency
+   # kPa/Hz: the high pressure at another frequency
 HZ_LIMIT_MAX = 90.0                                   # Hz: top of the power limit's range without the heat pump's own limit
 WATER_PUMP_MIN = CFG["house"]["water_pump_min_lpm"]   # l/min: the outlet shows the house's water from this flow
 DROP_OFF_KW = CFG["fit"]["heating_kw"]
@@ -95,7 +94,7 @@ class LiveMixin:
         self._notify()
 
     def _measure(self) -> Measured:
-        """Read the heat pump: net heat, measured COP, the alternative-sensor state, the histories, the deice rule,
+        """Read the heat pump: net heat, measured COP, the alternative-sensor state, the histories,
         and the start and defrost tracking."""
         src, hass = self.sources, self.hass
         freq = _float(hass, src.get(SRC_FREQ))
@@ -126,8 +125,9 @@ class LiveMixin:
         reading, real = _float(hass, src.get(SRC_OUT_HP)), _float(hass, src.get(SRC_OUTDOOR))
         if src.get(SRC_ALT):                      # the two readings expected now (fitted on the window, with sun and wind)
             p, irr_now, wind_now = self.params(), _float(hass, src.get(SRC_IRR)), _float(hass, src.get(SRC_WIND))
-            self.alt.update(reading, real, {"off": local_air(p, irr_now, wind_now), "on": local_air(p, irr_now, wind_now, True)},
-                            self.alt_reported)
+            self.alt.update(reading, real, {"off": local_air(p, irr_now, wind_now),
+                                            "on": self.alt_expect(real) - real if real is not None else 0.0},
+                            self.alt_top108() or self.alt_reported, now=now, trusted=self.alt_top108() is not None)
         self.heat_power = total                    # Heat power: all heat into the water, the tank included (signed)
         self.house_heat_power = None if total is None else (0.0 if self.dhw_now else total)      # into the house
         self.hot_water_heat_power = None if total is None else (total if self.dhw_now else 0.0)  # into the tank
@@ -166,8 +166,6 @@ class LiveMixin:
         pipe = _float(hass, src.get(SRC_PIPE))
         self.mhist.sample_hp(now, (freq or 0.0) if running else 0.0, pipe, dfr, reading,
                              (self.alt.state == "on") if src.get(SRC_ALT) and self.alt.state in ("on", "off") else None)
-        t_real = t_out_now if t_out_now is not None else _float(hass, src.get(SRC_OUTDOOR))
-        self._check_deice_rule(now, running, dfr, pipe, t_real)
         if self._was_defrost and not dfr:
             self._defrost_end = now
         self._was_defrost = dfr
@@ -235,14 +233,15 @@ class LiveMixin:
         self.plimit.learn_pmin(now, self.elec_now, steady_now and freq is not None and mf_pl is not None
                                and freq <= mf_pl + 1.0)
         p = self.params()
-        key = [round(p.hz_c, 4), round(p.hz_kw0, 5), round(p.hz_kw1, 6)]
-        if key != self._hz_key:                       # a new fit: the old correction belongs to the old model
+        key = list(unit_of(p).key())
+        if key != self._hz_key:                       # new numbers (a new grid): the old correction belongs to the old ones
             if self._hz_key is not None:
                 self.hz_corr = HzCorrection()
             self._hz_key = key
         t_step = (step or {}).get("t_out")
         q_step = (step or {}).get("q_set") or 0.0
-        hz_want = hz_for(q_step, t_step, p, self.hz_corr.value) if q_step > 0 and t_step is not None else None
+        hz_want = (hz_for(q_step, t_step, p, self.hz_corr.value, (step or {}).get("flow"), (step or {}).get("rh"))
+                   if q_step > 0 and t_step is not None else None)
         early = None
         if ts.control == "frequency" and running and q_step > 0 and hz1 is not None:
             # the next step through the same guards as the current one (min on / off time, the power limit): until
@@ -252,12 +251,12 @@ class LiveMixin:
             if nxt is not None and step is not None and nxt.get("ts") != step.get("ts") and (nxt.get("q_set") or 0) > 0:
                 mf = self._min_freq()
                 low_next = nxt.get("mode") == "low" or (nxt.get("mode") is None and nxt["q_set"] <= self._qmin_now(nxt) + ts.minload_margin)
-                hz_next = mf if (low_next and mf is not None) else hz_for(nxt["q_set"], nxt.get("t_out", t_step), p, self.hz_corr.value)
+                hz_next = mf if (low_next and mf is not None) else hz_for(nxt["q_set"], nxt.get("t_out", t_step), p, self.hz_corr.value, nxt.get("flow"), nxt.get("rh"))
                 left = self._step_end(step) - now
                 lead = early_lead_s(hz1, hz_next, ts.hz_band)
                 if 0 < left <= lead:            # the ramp centred on the step boundary
                     early, step, q_step, t_step = nxt, nxt, nxt["q_set"], nxt.get("t_out", t_step)
-                    hz_want = hz_for(q_step, t_step, p, self.hz_corr.value)
+                    hz_want = hz_for(q_step, t_step, p, self.hz_corr.value, step.get("flow"), step.get("rh"))
         test = self._test_check(now, running, step)
         test_hz = float(self.settings.get("test_freq") or 0.0) if test and ts.control == "frequency" else 0.0
         if test:                                      # test mode: the plan is ignored
@@ -341,7 +340,9 @@ class LiveMixin:
                   and freq is not None and abs(freq - hz1) <= STEADY_HZ_TOL and d.kind in STEADY_KINDS)
         t_real = t_out_now if t_out_now is not None else t_step
         if steady and t_real is not None:
-            self.hz_corr.sample(now, house_heat, heat_at(p, hz1, t_real))
+            rh_now = _float(self.hass, self.sources.get(SRC_HUMIDITY))
+            self.hz_corr.sample(now, house_heat, heat_at(p, hz1, t_real, 1.0, o_now,
+                                                         rh_now if rh_now is not None else (step or {}).get("rh")))
         else:
             self.hz_corr.pause()
         if value is not None:
@@ -372,6 +373,7 @@ class LiveMixin:
                "decision": d.kind,
                "test": {"on": test, "target": self.settings.get("test_target"), "freq": test_hz or None,
                         "minutes": round((now - self._test_since) / 60, 1) if self._test_since else None,
+                        "max_minutes": self.settings.get("test_max_min") if test else None,
                         "last_stop": self._test_msg},
                "recent_moves": [self._move_row(m) for m in self.moves.done[-10:]],
                "freq_wanted": None if hz_want is None else round(hz_want, 1), "freq_cap": hz_cap,
@@ -381,18 +383,13 @@ class LiveMixin:
                "power_limit": self._power_limit_info(step), "backup_heater": self._heater_info()}
 
     def _elec_of_hz(self, step: dict | None, hz_now: float | None = None):
-        """Expected electricity (kW) at a compressor frequency now: running (hz_now) with a fitted power model, a +
-        Hz·(b + c·p) (powermodel.py, ~2 % on the developer's unit) with the high pressure measured now moved to that
-        frequency (PRESSURE_PER_HZ_KPA per Hz: the pressure now at every frequency made the limit move against the
-        compressor); else the heat there (the fitted heat per Hz with its correction) through the plan's model
-        (planning.pel_model, ~8 %; also when off: the pressure then is the standstill's)."""
-        pm, pr = getattr(self, "power_model", None), _float(self.hass, self.sources.get(SRC_HP_PRESSURE))
-        if pm and pr is not None and pr > 0 and hz_now is not None:
-            return lambda hz: power_at(pm, hz, max(0.0, pr + PRESSURE_PER_HZ_KPA * (hz - hz_now)))
+        """Expected electricity (kW) at a compressor frequency now: the heat there (the heat per Hz with its correction)
+        through the plan's model (planning.pel_model, ~8 %). The local power model fit (electricity per Hz and high
+        pressure) was removed in step 7 with the other local heat-pump fits."""
         if step is None or step.get("t_out") is None:
             return lambda hz: None
         p, pel, t_out, corr = self.params(), self.pel_model(step), step["t_out"], self.hz_corr.value
-        return lambda hz: pel(heat_at(p, hz, t_out, corr))
+        return lambda hz: pel(heat_at(p, hz, t_out, corr, step.get("flow"), step.get("rh")))
 
     def heater_kw(self) -> float:
         """The backup heater's power: the setting, else from the model code (heaterctl.model_heater_kw), else 3 kW."""
@@ -467,7 +464,7 @@ class LiveMixin:
         t_out = _float(self.hass, self.sources.get(SRC_OUTDOOR))
         if hz is None or t_out is None:
             return None
-        return round(heat_at(self.params(), hz, t_out), 2)
+        return round(heat_at(self.params(), hz, t_out, 1.0, None, _float(self.hass, self.sources.get(SRC_HUMIDITY))), 2)
 
     def _power_limit_info(self, step: dict | None) -> dict | None:
         """Load balancing now (powerlimit.py): the limit, the electricity measured, the heat cap, the model's correction."""
@@ -479,8 +476,7 @@ class LiveMixin:
                 "capped": hz is not None or bool(self.plimit.off), "hz_limit": None if hz is None else round(hz, 1),
                 "off": self.plimit.off, "model_correction": round(self.plimit.k, 3),
                 "min_load_w": None if self.plimit.pmin_kw is None else round(self.plimit.pmin_kw * 1000),
-                "power_per_hz": "high pressure" if (getattr(self, "power_model", None) and
-                                                    _float(self.hass, self.sources.get(SRC_HP_PRESSURE))) else "plan model"}
+                "power_per_hz": "plan model"}
 
     @callback
     def _control(self, now: float, step: dict | None) -> None:
@@ -494,8 +490,8 @@ class LiveMixin:
             self.controller = Controller()           # a clean start when going live (or back)
             self._was_live = live
         src, hass, s = self.sources, self.hass, self.settings
-        items = tuple(k for k, key, sw in (("target", SRC_TARGET_SET, "control_target"), ("alt", SRC_ALT, "control_alt"),
-                                           ("defrost", SRC_DEFROST, "control_defrost")) if src.get(key) and s[sw])
+        items = tuple(k for k, key, sw in (("target", SRC_TARGET_SET, "control_target"), ("alt", SRC_ALT, "control_alt"))
+                      if src.get(key) and s[sw])
         if src.get(SRC_PUMP_DUTY) and self.pump_want is not None:
             items += ("pump",)                       # steering, or back to the user's duty after it
         if src.get(SRC_HP_SWITCH) and self.hp_want is not None:
@@ -511,12 +507,14 @@ class LiveMixin:
                   defrosting=self._defrost_state() is not False,        # unknown: never force one
                   pump=self.duty_seen(now),          # a stale HeishaMon duty is not someone else's change
                   hp_on=None if hst is None or str(hst.state) not in ("on", "off") else hst.state == "on",
-                  heater_free=self._heater_free_now(), heater_outdoor=_float(hass, src.get(SRC_HEATER_OUTDOOR)))
+                  heater_free=self._heater_free_now(), heater_outdoor=_float(hass, src.get(SRC_HEATER_OUTDOOR)),
+                  outlet=_float(hass, src.get(SRC_OUTLET)), running=self._was_running)
         want = Want(target=self.target_now if step is not None and self.target_now is not None else None,
-                    alt=self.alt_want, defrost_now=self.defrost_now(), pump=pw[0], pump_urgent=pw[1],
+                    alt=self.alt_want, pump=pw[0], pump_urgent=pw[1],
                     hp_on=self.hp_want, heater_free=self.heater.want if s.get("control_heater") else None,
                     heater_outdoor=self.heater_outdoor_want)
-        cs = ControlSettings(t_low=s["target_low"], flow_max=s["flow_max"], fallback_target=s["fallback_target"], items=items)
+        cs = ControlSettings(t_low=s["target_low"], flow_max=s["flow_max"], fallback_target=s["fallback_target"], items=items,
+                             user_pump=getattr(self, "pump_base", None))
         cmds = self.controller.decide(now, want, cur, cs, dry=not live)
         if cmds:
             self.control_last = [{"ts": now, "item": i, "value": v, "sent": live} for i, v in cmds]
@@ -539,8 +537,9 @@ class LiveMixin:
                     self.hp_off_by_us = True
                 self._store.async_delay_save(self._stored, 1.0)
             else:
-                call = ("switch", "turn_on", {"entity_id": src[SRC_DEFROST]})
+                continue
             _LOGGER.info("Steering the heat pump: %s %s.%s %s", item, call[0], call[1], call[2])
+            self.count_command(now, item, value)
             hass.async_create_task(hass.services.async_call(call[0], call[1], call[2], blocking=False))
 
     def _track_drop(self, now: float, heat: float | None) -> None:
@@ -583,7 +582,7 @@ class LiveMixin:
         mf = self._min_freq()
         if st.get("mode") == "low" and mf is not None:
             return mf
-        return hz_for(q, t_out, p, self.hz_corr.value)
+        return hz_for(q, t_out, p, self.hz_corr.value, st.get("flow"), st.get("rh"))
 
     def _alt_decide(self, now: float, step: dict | None, hz_now: float | None) -> None:
         """alt_want: the alternative sensor on when the wanted frequency, now or in the plan's next hour, is above
@@ -600,7 +599,9 @@ class LiveMixin:
         irr, wind = _float(hass, src.get(SRC_IRR)), _float(hass, src.get(SRC_WIND))
 
         def expect(t_out, ir, wi, on):
-            return None if t_out is None else t_out + local_air(p, ir, wi, on)
+            if t_out is None:
+                return None
+            return self.alt_expect(t_out) if on else t_out + local_air(p, ir, wi)
         r_off = reading if cur is False and reading is not None else expect(real, irr, wind, False)
         r_on = reading if cur is True and reading is not None else expect(real, irr, wind, True)
         hz = hz_now if hz_now is not None and (step.get("q_set") or 0) > 0 else self._hz_of_step(step, p)
@@ -617,15 +618,25 @@ class LiveMixin:
         self.alt_want = self.alt_decider.decide(now, cur, needs)
         self.alt_needs = needs
 
-    def defrost_now(self) -> bool:
-        """The deice rule at the real outdoor temperature is met (not while a defrost runs)."""
-        r = self.defrost_rule or {}
-        return bool(r.get("due")) and not r.get("defrosting")
+    def alt_expect(self, t_real: float | None) -> float | None:
+        """The heat pump's outdoor reading with the alternative sensor on at a real outdoor temperature (the settings'
+        offset + slope, capacity.alt_reading)."""
+        return alt_reading(t_real, float(self.settings.get("alt_offset_k", -6.0)), float(self.settings.get("alt_slope", -0.16)))
 
-    def _check_deice_rule(self, now: float, running: bool, dfr: bool, pipe: float | None, t_real: float | None) -> None:
-        """The service manual's deice rule at the REAL outdoor temperature (defrost.DeiceRule), live: defrost_rule,
-        and defrost_now() for steering."""
-        self.defrost_rule = self._deice.update(now, running, dfr, pipe, t_real, self._start_ts, self._defrost_end)
+    def alt_top108(self) -> str | None:
+        """The sensor's state as the heat pump reports it ('on' / 'off'), when HeishaMon publishes TOP108 (its
+        "Installer settings" topics are on): the read-only twin of the switch (binary_sensor with the switch's object
+        id, "(readonly)") has a state then. Without it the switch shows only the last command. None: not published."""
+        eid = self._alt_readonly_id()
+        st = self.hass.states.get(eid) if eid else None
+        return str(st.state) if st is not None and str(st.state) in ("on", "off") else None
+
+    def _alt_readonly_id(self) -> str | None:
+        self.sources                                  # noqa: B018  (refreshes the discovery once)
+        sw = (self._sources or {}).get(SRC_ALT) or ""
+        if not sw.startswith("switch."):
+            return None
+        return "binary_sensor." + sw.split(".", 1)[1]
 
     def _defrost_state(self) -> bool | None:
         """True / False, or None when a defrost source is set but its state is unknown."""

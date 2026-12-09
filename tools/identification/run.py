@@ -52,11 +52,16 @@ def open_log(path):
     W.writerow(['t', 'phase', 'cmd', 'hz', 'outlet', 'inlet', 'reported', 'sent', 'test', 'reason'])
 
 
+TEST_MINUTES = 240   # the test's safety time limit (wp_optimizer.test_run; the first call starts the test)
+
+
 def set_target(t):
+    """The test water target through wp_optimizer.test_run (since 0.29; before it number.wpo_test_target and
+    switch.wpo_test_mode): the first call starts the test, later ones change the target."""
     global cmd, last_set
     t = int(t)
     if t != last_set:
-        call('number', 'set_value', {'entity_id': 'number.wpo_test_target', 'value': t})
+        call('wp_optimizer', 'test_run', {'target': t, 'minutes': TEST_MINUTES})
         last_set = t
     cmd = t
 
@@ -79,8 +84,7 @@ if __name__ == '__main__':
         s = state()
         print('start', {k: s[k] for k in ('hz', 'outlet', 'reported')}, flush=True)
         assert s['hz'] and s['hz'] > 1, 'compressor not running'
-        set_target(math.floor(s['outlet'] + 0.5))
-        call('switch', 'turn_on', {'entity_id': 'switch.wpo_test_mode'})
+        set_target(math.floor(s['outlet'] + 0.5))          # starts the test
         time.sleep(3)
         for seg in SEG:
             phase = seg['name']
@@ -112,7 +116,7 @@ if __name__ == '__main__':
         print('done', flush=True)
     finally:
         try:
-            call('switch', 'turn_off', {'entity_id': 'switch.wpo_test_mode'}); print('test mode off', flush=True)
+            call('wp_optimizer', 'test_run', {'minutes': 0}); print('test mode off', flush=True)
         except Exception as e:  # noqa: BLE001
             print('could not switch test mode off:', e, flush=True)
         log.close()

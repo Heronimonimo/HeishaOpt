@@ -31,10 +31,9 @@ assert HT.series_cop(HT.TABLES["MDC09J3E5"], 7.0, 35.0, 6.0) == HT.series_cop(T,
 cold = HT.series_points(T, -20.0, 35.0)                                          # the 07 limit near the 05 in the cold: merged
 assert all(b[0] - a[0] >= HT.MERGE_KW for a, b in zip(cold, cold[1:])), cold
 
-# ---- low-output gain: 1 + a·max(0, 1 − q/q_ref), none at and above the smallest table point
-p = M.Params(cop_part=0.12, hz_kw0=0.14, hz_kw1=0.0046)
-assert abs(M.part_load(p, 0.0, 5.0) - 1.12) < 1e-9 and M.part_load(p, 5.0, 5.0) == 1.0 == M.part_load(p, 8.0, 5.0)
-assert abs(M.part_load(p, 2.5, 5.0) - 1.06) < 1e-9
+# ---- low-output gain of the table COP: 1 + a·max(0, 1 − q/q_ref) (unit_defaults.cop_part 0.12), none at and above the
+# smallest table point
+p = M.Params(unit=M.DefaultUnit(hz_kw0=0.14, hz_kw1=0.0046))
 c3 = M.table_cop(p, T, 7.0, None, 35.0, 3.0)
 b3 = M.base_cop(T, 7.0, 35.0, 3.0)
 assert abs(c3 - b3[0] * (1 + 0.12 * (1 - 3.0 / b3[1]))) < 1e-9
@@ -50,15 +49,15 @@ assert M.base_cop(T, TCAP + 5.0, 35.0, 4.0) == M.base_cop(T, TCAP, 35.0, 4.0)   
 assert abs(M.base_cop(T, A + 1e-9, 35.0, 4.0)[0] - ra[0]) < 1e-6                  # continuous at the anchor
 
 # ---- the air at the unit (local_air): the table read at station + offset + sun / wind shift
-pe = M.Params(air_offset=0.4, air_sun=0.3, air_wind=-0.5, alt_offset=-5.0, alt_sun=0.1, alt_wind=-0.2, cop_part=0.0)
+pe = M.Params(air_offset=0.4, air_sun=0.3, air_wind=-0.5, unit=M.DefaultUnit(cop_part=0.0))
 assert M.local_air(M.Params(), 300.0, 40.0) == 0.0                                  # defaults: the station
 assert abs(M.local_air(pe, 0.0, M.WIND_REF) - 0.4) < 1e-12 and abs(M.local_air(pe, None, None) - 0.4) < 1e-12
 assert abs(M.local_air(pe, 200.0, M.WIND_REF + 10.0) - (0.4 + 0.6 - 0.5)) < 1e-12
-assert abs(M.local_air(pe, 100.0, M.WIND_REF, True) - (-4.9)) < 1e-12
+assert not hasattr(M.Params(), "alt_offset")                                       # step 7: no fitted alt reading
 assert abs(M.table_cop(pe, T, 7.0, None, 35.0, 3.0, 200.0, M.WIND_REF + 10.0)
            - M.base_cop(T, M.t_eff(6.9, None), 35.0, 3.0)[0]) < 1e-9      # the spot and the wind, not the sun
 
-# ---- fit_local_air: reading − station on sun and wind; the sensor-on hours fitted apart; jumps left out
+# ---- fit_local_air: reading − station on sun and wind from the sensor-OFF hours only; jumps left out
 import random
 rnd = random.Random(3)
 la_rows = []
@@ -71,9 +70,10 @@ for h in range(1440):
                     "hp_jump": jump})
 la = F.fit_local_air(la_rows)
 assert abs(la["air"]["offset"] - 0.45) < 0.05 and abs(la["air"]["sun"] - 0.3) < 0.05 and abs(la["air"]["wind"] + 0.55) < 0.05, la
-assert abs(la["alt"]["offset"] + 5.2) < 0.15 and 90 <= la["alt"]["hours"] <= 105, la
+assert set(la) == {"air"}                                                           # no alt fit (settings' offset + slope)
+assert F.fit_local_air([{**r, "alt_on": True} for r in la_rows])["air"] is None      # hours flagged on: never learned from
 assert F.fit_local_air([r for r in la_rows[:100]])["air"] is None                  # too few hours: the values in use stay
-assert F.fit_local_air([{**r, "hp_out": None} for r in la_rows]) == {"air": None, "alt": None}
+assert F.fit_local_air([{**r, "hp_out": None} for r in la_rows]) == {"air": None}
 
 # ---- heat scale: the net heat where recorded, before that HeishaMon's heat × net / HeishaMon over the hours with both
 hrs = [{"ts": k * 3600, "q": 3.0, "dhw": 0.0} for k in range(100)]
@@ -89,37 +89,19 @@ s = O.Settings(table=T, flow_max=45)
 f, c, pel = O._heat(p, s, 2.5, 21.0, 3.0)
 assert abs(c - M.table_cop(p, T, 3.0, None, f, 2.5)) < 1e-9 and abs(pel - 2.5 / c) < 1e-9
 
-# ---- fit: synthetic hours made with a known gain (0.15) and kW per Hz are recovered; output up to 8 kW
-random.seed(1)
-rows = []
-true = M.Params(cop_part=0.15, hz_kw0=0.10, hz_kw1=0.004, hz_c=0.5)
-for k in range(300):
-    out, flow, q = random.uniform(-3, 10), random.uniform(30, 39), random.uniform(1.5, 8.0)
-    hz = M.hz_at(true, q, out)
-    cm = M.table_cop(true, T, out, None, flow, q) * random.uniform(0.97, 1.03)
-    rows.append({"ts": k * 3600.0, "q": q * random.uniform(0.97, 1.03), "pel": q / cm, "out": out, "flow": flow,
-                 "f": hz, "fmin": max(15.0, hz - 2), "dhw": 0.0})
-rows.append({**rows[0], "ts": 1e6, "fmin": 0.0, "pel": 5.0})          # a start-stop hour: left out
-tab = F.fit_cop_table(rows, T)
-print("table fit:", {k: (round(v, 4) if isinstance(v, float) else v) for k, v in tab.items()})
-assert tab["hours"] == 300 and abs(tab["cop_part"] - 0.15) < 0.03 and abs(tab["hz_kw0"] - 0.10) < 0.005
-assert abs(tab["hz_c"] - 0.5) < 0.08 and abs(tab["hz_kw1"] - 0.004) < 0.0006, tab
-assert tab["series"][0].startswith("WH-MDC05J3E5")
-# hours at nearly one speed cannot tell the offset from the slope: a line through zero
-narrow = [r for r in rows if 24 <= r["f"] <= 30]
-tn = F.fit_cop_table(narrow, T)
-assert tn is not None and tn["hz_c"] == 0.0, tn
-assert abs(tab["electricity_fitted"] - 1.0) < 0.01 < abs(tab["electricity_table"] - 1.0)     # the gain matters below 5 kW
-assert F.fit_cop_table(rows[:10], T) is None
+# ---- step 7: no local COP / heat-per-Hz / Q_min fits (the cycle model with the unit factors instead)
+assert not hasattr(F, "fit_cop_table") and not hasattr(F, "_fit_cop") and not hasattr(F, "_qmin_consistent")
 
-# ---- alternative sensor: judged from reading − real (on ≈ −4.5, off ≈ +1), with hysteresis
+# ---- alternative sensor: at the start judged from reading − real (on ≈ −4.5, off ≈ +1) with hysteresis, then kept
+# until a jump of the reading or TOP108 (tests/test_hplink.py)
 off = {"off": 1.0, "on": -4.5}
 a = CAP.AltState()
 assert a.update(-2.0, 3.0, off, "on") == "on"            # −5: on
+a = CAP.AltState()
 assert a.update(3.0, 3.0, off, "on") == "off"            # 0 while HeishaMon still says on: off
-assert a.update(1.0, 3.0, off, "on") == "off"            # −2: inside the band, stays off
-assert a.update(-1.0, 3.0, off, "off") == "on"           # −4: on
-assert a.update(None, 3.0, off, "off") == "off" and a.source.startswith("reported")
+a = CAP.AltState()
+assert a.update(1.0, 3.0, off, "on") == "on"             # −2: inside the band: the switch's state
+assert a.update(None, 3.0, off, "off") == "on"   # kept
 
 # ---- steering the alternative sensor by the wanted frequency against the frequency limit (MDC05: 35 Hz above a
 # reading of 4, 47 Hz up to 4, 59 up to −4)

@@ -19,7 +19,7 @@ The Daily values of the two factors carry the fitted model's version; after an u
 recomputed from the integration's own 5-minute history (measured_history.ModelHistory, 180 days, with the corrected
 outlet, inlet and flow), so the factors are valid at once. Days before those fields were kept come from the
 recorder's 5-minute statistics (kept ~7-10 days). The live comparison (shadow) of the model's electricity with the
-measured one stays behind the *Series model* switch."""
+measured one is always on (the *Series model* switch was removed in step 7; internal_settings.series_shadow)."""
 from __future__ import annotations
 
 import logging
@@ -28,6 +28,7 @@ import time as _time
 from typing import Callable, Iterable
 
 from . import cycle_model as RF
+from . import unitmap as UM
 from . import defrost_plan as DP
 from .const import SRC_FREQ, SRC_HEAT, SRC_HUMIDITY, SRC_OUTDOOR, SRC_OUTLET
 from .hardware_config import FittedModel
@@ -55,6 +56,7 @@ SWITCH_SETTLE_S = 600        # s: the live comparison waits this long after the 
 RUN_HZ = 10.0                # a 5-minute mean at or above this counts as running (defrost factor)
 JUMP_K = 2.0                 # K: two days in a row this far from the period's median: the outdoor offset jumped
 MIN_ROWS_HOUR = 6            # 5-minute rows per hour of the day before that hour has its own offset
+REBUILD_FACTOR = UM._U["rebuild_factor_change"]   # the grid is rebuilt when the heat factor moved more than this
 HZ_SEARCH_MAX = 100.0        # Hz: the frequency search's top (the J compressor stays below ~90)
 
 
@@ -288,6 +290,11 @@ class UnitFactorsMixin:
         self._track_at = 0.0
         self._track_last: dict | None = None
         self._track_tank, self._track_switch_at = False, 0.0
+        self.unit_grid: dict | None = None     # the fitted model's grid (unitmap.build), stored
+        self.unit_freq: dict = {"value": None, "status": "not computed yet"}   # the Unit frequency factor (diagnostic)
+        self._unit_obj, self._unit_obj_key = None, None
+        self._map_busy = False
+        self._map_note = "not built yet"
 
     # ---------------------------------------------------------------------------------------------- the fitted model
     def fitted_model(self) -> FittedModel:
@@ -366,7 +373,8 @@ class UnitFactorsMixin:
         return (o.get("by_hour") or {}).get(h, (o.get("by_hour") or {}).get(str(h), o["value"]))
 
     def unit_factors_stored(self) -> dict:
-        return {"daily": self.unit_daily, "offset": self.unit_offset, "at": self._unit_at}
+        return {"daily": self.unit_daily, "offset": self.unit_offset, "at": self._unit_at, "grid": self.unit_grid,
+                "freq": self.unit_freq}
 
     def unit_factors_load(self, data: dict | None) -> None:
         if not isinstance(data, dict):
@@ -377,6 +385,10 @@ class UnitFactorsMixin:
         if isinstance(data.get("offset"), dict):
             self.unit_offset = data["offset"]
         self._unit_at = float(data.get("at") or 0.0)
+        if UM.usable(data.get("grid")):
+            self.unit_grid = data["grid"]
+        if isinstance(data.get("freq"), dict):
+            self.unit_freq = data["freq"]
 
     async def async_update_unit_factors(self, force: bool = False) -> None:
         """Add the missing Daily values (daily; all stored days again after an update of the fitted model) and the
@@ -426,15 +438,84 @@ class UnitFactorsMixin:
                                f"{'' if h['value'] is None else f' ({h['value']:.3f})'}; defrost factor {d['status']}")
             self._unit_at = now
             self._store.async_delay_save(self._stored, 5)
+            self.hass.async_create_task(self.async_update_unit_map(force=force))   # nightly / a changed factor
         except Exception as err:  # noqa: BLE001 - never break the integration
             _LOGGER.warning("Unit factors failed: %s", err)
             self._unit_note = f"failed: {err}"
         finally:
             self._unit_busy = False
 
+    # ---------------------------------------------------------------------------------------------- the unit map
+    def _usual_lpm(self) -> float:
+        """The pump's usual flow while the compressor runs (the own history's median), else unitmap.DEFAULT_LPM."""
+        v = [r["lpm"] for r in history_rows(getattr(self, "mhist").rows)[-12 * 24 * 30:]
+             if r.get("lpm") is not None and (r.get("hz") or 0) >= MIN_HZ and r["lpm"] >= MIN_LPM]
+        return float(S.median(v)) if len(v) >= 12 else UM.DEFAULT_LPM
+
+    def _limit_rows(self) -> list[dict] | None:
+        try:
+            lim = self.frequency_limits()
+        except Exception:  # noqa: BLE001 - the limits are optional
+            return None
+        return (lim or {}).get("rows")
+
+    def unit_model(self):
+        """The heat pump's numbers in use (unitmap; Params.unit): the fitted model's grid of this Model and version, else
+        the reference table, else the defaults."""
+        from .model import local_air
+        from .reference_tables import TABLES
+        rows = self._limit_rows()
+        g, key_t = self.unit_grid, getattr(self, "table_key", None)
+        key = (id(g), key_t, id(rows), self.fitted_version() if g else None)
+        if key == self._unit_obj_key and self._unit_obj is not None:
+            return self._unit_obj
+        found = self.fitted_spec() if g else None
+        if found and UM.usable(g) and g.get("version") == self.fitted_version() and g.get("model") == key_t:
+            u = UM.FittedUnit(g, rows, g["version"])
+        elif key_t and TABLES.get(key_t):
+            u = UM.TableUnit(TABLES[key_t], rows, lambda irr, wind: local_air(self.params_set(), irr, wind))
+        else:
+            u = UM.DefaultUnit(rows)
+        self._unit_obj, self._unit_obj_key = u, key
+        return u
+
+    async def async_update_unit_map(self, force: bool = False) -> None:
+        """Build the fitted model's grid (unitmap.build) in the executor when there is none for this Model and version,
+        when the Unit heat factor moved more than REBUILD_FACTOR, or (force) after the nightly fit; stored."""
+        if self._map_busy:
+            return
+        found = self.fitted_spec()
+        if not found:
+            self._map_note = "no fitted model for this heat pump: the table or the defaults"
+            return
+        factor = self.unit_heat_factor() or 1.0
+        ver, g = self.fitted_version(), self.unit_grid
+        same = UM.usable(g) and g.get("version") == ver and g.get("model") == self.table_key
+        if same and not force and abs(g.get("heat_factor", 1.0) / factor - 1.0) <= REBUILD_FACTOR:
+            return
+        self._map_busy = True
+        try:
+            rows = self._limit_rows()
+            lo, hi = UM.hz_range(rows)
+            d = await self.hass.async_add_executor_job(
+                lambda: UM.build(self.fitted_params(found[1]), self._usual_lpm(), factor, lo, hi, pump_kw=pump_kw))
+            d.update(version=ver, model=self.table_key)
+            if UM.usable(d):
+                self.unit_grid = d
+                self._map_note = (f"built in {d['build_s']} s ({d['solves']} solves, {d['unsolved']} left out), "
+                                  f"heat factor {factor:.3f}, {d['lpm']} l/min")
+                self._store.async_delay_save(self._stored, 5)
+            else:
+                self._map_note = f"grid not usable ({d['unsolved']} of {d['solves']} points did not solve): the table"
+        except Exception as err:  # noqa: BLE001 - never break the integration
+            _LOGGER.warning("Unit map failed: %s", err)
+            self._map_note = f"failed: {err}"
+        finally:
+            self._map_busy = False
+
     # ---------------------------------------------------------------------------------------------- live comparison
     def fitted_track(self, now: float, running: bool, elec_kw: float | None, heat_kw: float | None) -> None:
-        """Daily: the unit factors. With *Series model* on, once a minute while heating steadily (house or tank, not
+        """Daily: the unit factors. Once a minute while heating steadily (house or tank, not
         in the first minutes after the valve switched): the model's electricity and frequency for the measured Heat
         power (all water), outlet, flow and outdoor air, against the measured ones."""
         if now - self._unit_at > (UPDATE_S if self._unit_at else RETRY_S) and not self._unit_busy:
@@ -500,12 +581,14 @@ class UnitFactorsMixin:
         found = self.fitted_spec()
         fm = self.fitted_model()
         last = self._track_last
-        return {"status": self._unit_note, "comparison": "on" if on else "off (switch *Series model* on to compare it live)",
+        return {"status": self._unit_note, "comparison": "on" if on else "off",
                 "series": found[0] if found else None, "model": getattr(self, "table_key", None),
                 "source": found[1]["source"] if found else None,
                 "fitted_model": {"in_use": fm.ok, "version": self.fitted_version(), "header": fm.header,
                                  "problems": fm.problems or None},
                 "unit_heat_factor": self.unit_heat_factor(),
+                "unit_model": {**self.unit_model().info(), "note": self._map_note},
+                "unit_frequency_factor": self.unit_freq,
                 "now": last if last and now - dt_util.parse_datetime(last["at"]).timestamp() < 3 * EVAL_S else None,
                 "last_hour": self._track_stats(now - 3600), "last_day": self._track_stats(now - 86400)}
 

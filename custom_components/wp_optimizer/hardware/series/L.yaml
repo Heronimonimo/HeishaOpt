@@ -30,6 +30,24 @@ plate_hex:
   plate_length_mm:
     value: 524
     source: "Panasonic service manual PAPAMY2307068CE (Aquarea L generation WH-WDG05/07/09LE5)"
+# The deice (defrost) judging condition from the service manual (see series/J.yaml): used by the HeishaMon rules, not
+# by the integration.
+deice:
+  pipe_line_c:
+    value: [[-18, -27.5], [5, -6]]
+    source: "Panasonic service manual PAPAMY2307068CE (L generation WH-WDG05/07/09LE5) §15.2.2 p171, read visually from the judging chart: about -27.5 °C flat at outdoor <= -18 °C, linear to -6 °C at +5 °C, flat above"
+  min_heating_min:
+    value: 35
+    source: "Panasonic service manual PAPAMY2307068CE §15.2.2 p171, chart box: 'When Heating Time > 35 minutes and Pipe Temperature below this line for continuous 3 minutes'"
+  pipe_below_min:
+    value: 3
+    source: "Panasonic service manual PAPAMY2307068CE §15.2.2 p171, chart box (as min_heating_min)"
+  auto_force_after_h:
+    value: null
+    note: "Installer menu item 21 (p119): with 'auto' the outdoor unit runs a defrost 'if heat pump have long hour of heating without any defrost operation before at low ambient condition'; the hours and the temperature are not stated."
+  auto_force_below_outdoor_c:
+    value: null
+    note: "Not stated (see auto_force_after_h)."
 deice_rule:
   value: null
   note: "not read from the L service manual yet; the integration uses the J rule"

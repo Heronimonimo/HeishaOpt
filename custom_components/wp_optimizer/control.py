@@ -6,13 +6,19 @@ returns the commands to send. Safety:
     a change is sent at once (a late correction can stop the compressor: outlet − target > 2 K for
     3 min); the same value is not sent again while its echo is pending; nothing while the plan is
     stale or a needed sensor is missing, then once the fallback target
+  * heartbeat (live only): the HeishaMon fallback rules take over with the heating curve when the water target has
+    not changed for 180 min, so with a valid plan the target changes at least every `heartbeat_s` (120 min): one
+    write of ±1 K inside the controller's dead band (down while stopped), kept until the plan's target changes
   * alternative outdoor sensor: at most one change per `alt_min_dwell_s`
-  * defrost: only when the advice says "now", not while defrosting, at most one per `defrost_gap_s`
+  * no defrost commands: forced defrosts are the HeishaMon rules' job (step 7); a defrost is a defrost for the model
   * pump duty: a running adjustment at most once per `pump_min_s`; off ↔ running (urgent) at once
   * heat pump on/off (stop in off steps): at most one change per `hp_min_dwell_s`
   * backup heater free / blocked (Steer the backup heater): when heaterctl.HeaterDecider changes its wish
   * a change by someone else (a value we did not send, after `echo_s`) pauses that item for
-    `override_pause_s` (live only: in a dry run another controller, e.g. Node-RED, is still at work)
+    `override_pause_s` (live only: in a dry run another controller, e.g. Node-RED, is still at work). Not a pause:
+    what the fallback rules do when they take over (alternative sensor off, heat pump on, pump duty back to the
+    user's), and any change once our last target write is older than `fallback_quiet_s` (the rules have taken over:
+    we simply take control again)
 """
 from __future__ import annotations
 
@@ -31,20 +37,21 @@ class ControlSettings:
     t_low: float = float(setting_default("target_low"))
     flow_max: float = float(setting_default("flow_max"))
     alt_min_dwell_s: float = _C["alt_min_dwell_s"]
-    defrost_gap_s: float = _C["defrost_gap_s"]
     override_pause_s: float = _C["override_pause_s"]
     echo_s: float = _C["echo_s"]   # HeishaMon reports a sent value back within this time
     fallback_target: float | None = float(setting_default("fallback_target"))
     pump_min_s: float = CFG["pump"]["min_change_s"]
     hp_min_dwell_s: float = _C["hp_min_dwell_s"]
-    items: tuple = ("target", "alt", "defrost")
+    heartbeat_s: float = _C["heartbeat_s"]          # the target changes at least this often (live, valid plan)
+    fallback_quiet_s: float = _C["fallback_quiet_s"]  # no target write by us this long: the rules may have taken over
+    user_pump: int | None = None                    # the user's own max pump duty (the rules set it back)
+    items: tuple = ("target", "alt")
 
 
 @dataclass
 class Want:
     target: float | None = None    # water target (°C); None: no valid plan
     alt: bool | None = None        # alternative outdoor sensor on/off; None: no advice
-    defrost_now: bool = False
     pump: int | None = None        # max pump duty; None: leave it
     pump_urgent: bool = False      # off ↔ running, or back to the user's duty: no waiting
     hp_on: bool | None = None      # heat pump switched on (True) / off (False); None: leave it
@@ -58,6 +65,8 @@ class Now:
     alt: bool | None = None
     defrosting: bool = False
     pump: float | None = None
+    outlet: float | None = None    # for the heartbeat's direction
+    running: bool | None = None
     hp_on: bool | None = None
     heater_free: bool | None = None
     heater_outdoor: float | None = None
@@ -75,6 +84,9 @@ class Controller:
     paused: dict = field(default_factory=dict)      # item -> until ts
     _fallback_done: bool = False
     _first_check: float | None = None               # the first override check since the start
+    _target_seen: tuple | None = None               # (value, since): the heat pump's target and when it last changed
+    _nudge: tuple | None = None                     # (plan value, heartbeat value) while a heartbeat stands
+    heartbeats: int = 0
 
     def _note(self, now: float, item: str, what: str, value=None, dry: bool = False) -> None:
         self.log.appendleft({"ts": now, "item": item, "action": what, "value": value, "dry_run": dry})
@@ -92,6 +104,11 @@ class Controller:
         ts, v = sent
         if value == v or now - ts <= cs.echo_s or item in self.paused:
             return False
+        if self._fallback_like(now, item, value, cs):
+            self.sent[item] = (ts, value)              # the rules' value as the reference (our spacing still counts
+                                                       # from our own command): the next command takes control again
+            self._note(now, item, f"set to {value} by the fallback rules (not paused)", value, dry)
+            return False
         hp = self.sent.get("hp")
         if item != "hp" and hp is not None and now - hp[0] <= HP_SWITCH_SETTLE_S:
             return False                               # the heat pump switching on/off changes its own values: not someone else
@@ -102,6 +119,33 @@ class Controller:
         self._note(now, item, f"changed by someone else to {value}: paused for {cs.override_pause_s / 3600:g} h", value, dry)
         return True
 
+    def _fallback_like(self, now: float, item: str, value, cs: ControlSettings) -> bool:
+        """What the HeishaMon fallback rules do when they take over, or any change once we have been quiet long enough
+        for them to take over: not someone else's change to respect."""
+        if item == "alt" and value is False:
+            return True
+        if item == "hp" and value is True:
+            return True
+        if item == "pump" and cs.user_pump is not None and round(value) == round(cs.user_pump):
+            return True
+        last = self.sent.get("target")
+        return last is not None and now - last[0] >= cs.fallback_quiet_s
+
+    @staticmethod
+    def _beat_ok(x: float, cur: Now, cs: ControlSettings) -> bool:
+        """A heartbeat value: within the targets allowed and, running, inside the heat pump's dead band (target −
+        outlet −1.25..+1.0 K: no frequency step)."""
+        if not cs.t_low <= x <= cs.flow_max:
+            return False
+        return not cur.running or cur.outlet is None or -1.25 <= x - cur.outlet <= 1.0
+
+    def _heartbeat(self, base: float, cur: Now, cs: ControlSettings) -> float | None:
+        """±1 K from the target now: down first while stopped (no start), else the one nearer the outlet."""
+        options = [base - 1, base + 1]
+        if cur.running and cur.outlet is not None:
+            options.sort(key=lambda x: abs(x - cur.outlet))
+        return next((float(x) for x in options if self._beat_ok(x, cur, cs)), None)
+
     def is_paused(self, now: float, item: str) -> bool:
         until = self.paused.get(item)
         if until is not None and now >= until:
@@ -110,8 +154,10 @@ class Controller:
         return until is not None
 
     def decide(self, now: float, want: Want, cur: Now, cs: ControlSettings, dry: bool) -> list[tuple]:
-        """Commands as (item, value): ("target", 34.0), ("alt", True), ("defrost", True)."""
+        """Commands as (item, value): ("target", 34.0), ("alt", True), ("pump", 80), ..."""
         out: list[tuple] = []
+        if cur.target is not None and (self._target_seen is None or self._target_seen[0] != cur.target):
+            self._target_seen = (cur.target, now)
         # ---- water target
         if "target" in cs.items:
             if not dry:
@@ -126,11 +172,26 @@ class Controller:
                 else:
                     self._fallback_done = False
                     v = float(round(min(max(want.target, cs.t_low), cs.flow_max)))
+                    if self._nudge is not None and self._nudge[0] != v:
+                        self._nudge = None                 # the plan moved on: its own value again
+                    goal = self._nudge[1] if self._nudge is not None else v
                     last = self.sent.get("target")
-                    echo_pending = last is not None and last[1] == v and now - last[0] < cs.echo_s
-                    if (cur.target is None or v != cur.target) and not echo_pending:
-                        out.append(("target", v))
-                        self._note(now, "target", "set", v, dry)
+                    echo_pending = last is not None and last[1] == goal and now - last[0] < cs.echo_s
+                    if (cur.target is None or goal != cur.target) and not echo_pending:
+                        out.append(("target", goal))
+                        self._note(now, "target", "set" if self._nudge is None else "heartbeat (kept)", goal, dry)
+                    elif (not dry and cur.target is not None and self._target_seen is not None
+                          and now - self._target_seen[1] >= cs.heartbeat_s and not echo_pending):
+                        if self._nudge is not None and self._beat_ok(v, cur, cs):
+                            hb = v                           # back to the plan's own value
+                        else:
+                            hb = self._heartbeat(cur.target, cur, cs)
+                        if hb is not None:
+                            self._nudge = None if hb == v else (v, hb)
+                            out.append(("target", hb))
+                            self.heartbeats += 1
+                            self._note(now, "target", f"heartbeat: unchanged for {cs.heartbeat_s / 60:.0f} min "
+                                       "(the HeishaMon fallback rules wait for 180 min)", hb, dry)
         # ---- alternative outdoor sensor
         if "alt" in cs.items and want.alt is not None and cur.alt is not None:
             if not dry:
@@ -140,12 +201,6 @@ class Controller:
                 if last is None or now - last[0] >= cs.alt_min_dwell_s:
                     out.append(("alt", want.alt))
                     self._note(now, "alt", "on" if want.alt else "off", want.alt, dry)
-        # ---- defrost
-        if "defrost" in cs.items and want.defrost_now and not cur.defrosting and not self.is_paused(now, "defrost"):
-            last = self.sent.get("defrost")
-            if last is None or now - last[0] >= cs.defrost_gap_s:
-                out.append(("defrost", True))
-                self._note(now, "defrost", "force a defrost", True, dry)
         # ---- pump duty
         if "pump" in cs.items and want.pump is not None and cur.pump is not None:
             if not dry:

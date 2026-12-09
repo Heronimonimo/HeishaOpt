@@ -872,6 +872,10 @@ for _k in ("optimizer.CALM_STEPS", "optimizer.CALM_PRICE", "optimizer.CALM_EUR")
 for _k in ("fit.EMITTER_MIN_HOURS", "fit.EMITTER_MIN_DT"):
     LIFTED.pop(_k, None)
 
+# step 7: constants of the removed local fits (COP, table, Q_min tolerance, power model, fitted alt reading)
+for _k in [k for k in SNAPSHOT if k.startswith(("fit.COP_", "fit.CT_", "fit.HZ_", "powermodel.", "fit.AIR_MIN_ON"))
+           or k in ("fit.QMIN_TOL_KW", "live.PRESSURE_PER_HZ_KPA")]:
+    del SNAPSHOT[_k]
 now = {}
 for key in SNAPSHOT:
     if key.endswith("()"):
@@ -1079,6 +1083,67 @@ SNAPSHOT["const.SELECTS"] = {"emitter_type": (
 SNAPSHOT["const.EXPERT"] = sorted(SNAPSHOT["const.EXPERT"] + ["emitter_type"])
 SNAPSHOT["model.Params()"]["water_mass"] = 0.16
 
+# ---- step 7 (0.29): no defrost steering, the heartbeat for the HeishaMon fallback rules, the alternative sensor expert
+_cs = SNAPSHOT["control.ControlSettings()"]
+_cs.pop("defrost_gap_s", None)
+_cs["items"] = ("target", "alt")
+_cs.update(heartbeat_s=7200.0, fallback_quiet_s=10200.0, user_pump=None)
+SNAPSHOT["const.SWITCHES"].pop("control_defrost", None)
+SNAPSHOT["const.SWITCHES"]["use_alt"] = (
+    "Use the alternative outdoor sensor to boost capacity (expert: risk of late defrosts without the HeishaMon fallback "
+    "rules, see README)", False, "mdi:thermometer-chevron-down")
+SNAPSHOT["const.SWITCHES"]["control_alt"] = ("Steer the alternative outdoor sensor (mode on; expert, see README)", False,
+                                             "mdi:thermometer-chevron-down")
+SNAPSHOT["const.EXPERT"] = sorted(SNAPSHOT["const.EXPERT"] + ["use_alt", "control_alt"])
+SNAPSHOT["const.SELECTS"]["forecast_source"] = (*SNAPSHOT["const.SELECTS"]["forecast_source"][:2], "open_meteo",
+                                                *SNAPSHOT["const.SELECTS"]["forecast_source"][3:])
+SNAPSHOT["target.TargetSettings()"]["hz_band"] = 2.5            # write reduction: wider bands (up_band_max 2.5)
+_i = next(i for i, n in enumerate(_nums) if n["key"] == "fallback_target") + 1
+_nums[_i:_i] = [_num("alt_offset_k", "Alternative sensor: reading offset at 0 °C (reading = T + offset + slope × T)", -15, 5,
+                     0.1, "K", -6.0, "mdi:thermometer-chevron-down"),
+                _num("alt_slope", "Alternative sensor: slope of the offset per K outdoor", -1, 1, 0.01, "K/K", -0.16,
+                     "mdi:thermometer-chevron-down")]
+SNAPSHOT["const.EXPERT"] = sorted(SNAPSHOT["const.EXPERT"] + ["alt_offset_k", "alt_slope"])
+
+_sw = list(SNAPSHOT["const.SWITCHES"].items())
+_sw.insert(next(i for i, (k, _) in enumerate(_sw) if k == "control_target"),
+           ("control_curve", ("Set the heat pump's heating curve from the House model after each fit (mode on)", True,
+                              "mdi:chart-bell-curve-cumulative")))
+SNAPSHOT["const.SWITCHES"] = dict(_sw)
+SNAPSHOT["const.NO_REPLAN"] = sorted(SNAPSHOT["const.NO_REPLAN"] + ["control_curve"])
+
+# step 7 option B: the heat pump's numbers from unitmap.py (the fitted model's grid, the table, the defaults)
+_nums[:] = [n for n in _nums if n["key"] not in ("p_cop_k", "p_cop_defrost", "p_cop_m", "p_cop_part", "p_hz_kw0", "p_hz_kw1",
+                                                "p_hz_c", "p_qmin", "p_qmin_out", "p_qmax0", "p_qmax1")]
+for _k in ("cop_k", "cop_defrost", "cop_m", "cop_part", "hz_kw0", "hz_kw1", "hz_c", "qmin", "qmin_out", "qmax0", "qmax1"):
+    SNAPSHOT["model.Params()"].pop(_k, None)
+SNAPSHOT["model.Params()"]["unit"] = None
+# step 7 (after step 4): one House model fit; no local COP / table / Q_min / power-model fits, no fitted alt reading
+_nums[:] = [n for n in _nums if n["key"] not in ("p_alt_offset", "p_alt_sun", "p_alt_wind")]
+for _k in ("alt_offset", "alt_sun", "alt_wind"):
+    SNAPSHOT["model.Params()"].pop(_k, None)
+
+# step 7 settings cleanup: settings fixed as internal values (internal_settings: the same values as the entities'
+# defaults, so the dataclass defaults are unchanged) or removed, and the test mode's four entities (test_run service)
+_gone = {"horizon_h", "replan_min", "plan_stale_min", "room_filter", "below_min_penalty", "terminal_below",
+         "start_ramp_min", "start_boost", "soft_below", "step_down", "soft_freq", "minload_margin", "bias_gain",
+         "bias_max", "bias_window_min", "fit_max_rmse", "test_target", "test_max_min", "test_freq",
+         "forecast_source", "step_min", "heat_source", "emitter_type", "series_shadow", "lowload", "test_mode"}
+_internal = {n["key"]: n["default"] for n in _nums if n["key"] in _gone}
+_internal.update({k: v[2] for k, v in SNAPSHOT["const.SELECTS"].items() if k in _gone})
+_internal.update({k: v[1] for k, v in SNAPSHOT["const.SWITCHES"].items() if k in _gone})
+_internal["step_min"] = int(_internal["step_min"])                 # the select's "15", as the number it is read as
+for _k, _v in c.INTERNAL_SETTINGS.items():
+    assert _k in _internal and _internal[_k] == _v and type(_internal[_k]) is type(_v), (_k, _v, _internal.get(_k))
+assert set(_internal) - set(c.INTERNAL_SETTINGS) == {"test_target", "test_max_min", "test_freq", "test_mode",
+                                                     "forecast_source", "heat_source", "emitter_type"}, _internal
+_nums[:] = [n for n in _nums if n["key"] not in _gone]
+for _sec in ("const.SELECTS", "const.SWITCHES"):
+    SNAPSHOT[_sec] = {k: v for k, v in SNAPSHOT[_sec].items() if k not in _gone}
+for _sec in ("const.EXPERT", "const.NO_REPLAN"):
+    SNAPSHOT[_sec] = [k for k in SNAPSHOT[_sec] if k not in _gone]
+assert {("number", "horizon_h"), ("switch", "test_mode"), ("select", "forecast_source")} <= set(c.REMOVED_ENTITIES)
+assert all((p, k) in c.REMOVED_ENTITIES for p, k in c.STEP7_SETTINGS) and len(c.STEP7_SETTINGS) == len(_gone)
 
 diffs = [d for k in SNAPSHOT for d in same(SNAPSHOT[k], now[k], k)]
 assert not diffs, "\n".join(diffs)
@@ -1089,6 +1154,15 @@ def sig(fn, arg):
 
 
 ns = {**names, "sig": sig}
+# step 7: the removed local fits' literals
+for _k in [k for k in LIFTED if k.startswith(("fit.COP_", "fit.CT_", "fit.HZ_", "powermodel.", "fit.AIR_MIN_ON"))
+           or k in ("fit.QMIN_TOL_KW", "live.PRESSURE_PER_HZ_KPA")]:
+    del LIFTED[_k]
+# step 7 write reduction: wider frequency bands, the hold kept over a wider range of the outlet
+LIFTED["target.UP_BAND_MAX"] = 2.5
+LIFTED["freqctl.HZ_BAND"] = 2.5
+LIFTED["(checkctl.UP_BAND, checkctl.DOWN_BAND)"] = (2.5, 2.5)
+LIFTED["(freqctl.HOLD_BELOW, freqctl.HOLD_EDGE_DOWN, freqctl.HOLD_ABOVE, freqctl.HOLD_EDGE_UP)"] = (1.15, 0.1, 0.9, 0.1)
 diffs = [d for expr, v in LIFTED.items() for d in same(v, eval(expr.strip(), ns), expr.strip())]
 assert not diffs, "\n".join(diffs)
 print(f"values: {len(SNAPSHOT)} snapshot entries ({len(c.NUMBERS)} numbers, {len(c.SELECTS)} selects, "

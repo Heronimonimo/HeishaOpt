@@ -26,8 +26,6 @@ class WpoSwitch(WpoEntity, SwitchEntity, RestoreEntity):
         await super().async_added_to_hass()
         last = await self.async_get_last_state()
         v = (last.state == "on") if last and last.state in ("on", "off") else self._default
-        if self.key == "test_mode":
-            v = False                                  # a test never survives a restart
         self.coordinator.set_setting(self.key, v, replan=False)
         self.coordinator.register_entity(self.key, self)
 

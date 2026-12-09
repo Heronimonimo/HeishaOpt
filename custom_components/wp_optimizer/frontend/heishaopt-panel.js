@@ -1012,7 +1012,6 @@
       { label: 'Planned water temperature', icon: 'mdi:thermometer-water', value: () => fmtU(p.sv(p.E('plan_flow')), '°C'), eid: () => p.E('plan_flow') },
       { label: 'Compressor', icon: 'mdi:sine-wave', value: () => fmtU(num(p.attr('water_target').compressor_freq), 'Hz'), eid: () => p.E('water_target') },
       { label: 'Efficiency now (COP)', icon: 'mdi:gauge', value: () => fx(p.sv(p.E('cop_now')), 1), eid: () => p.E('cop_now') },
-      { label: 'Defrost (deice rule)', icon: 'mdi:snowflake-melt', when: () => !!p.st(p.E('defrost_advice')), value: () => ((p.st(p.E('defrost_advice')) || {}).state || '–') + (p.attr('defrost_advice').reason ? ' · ' + p.attr('defrost_advice').reason : ''), eid: () => p.E('defrost_advice') },
       { label: 'Alternative outdoor sensor', icon: 'mdi:thermometer-chevron-down', value: () => ((p.st(p.E('alt_sensor')) || {}).state || '–') + (p.attr('alt_sensor').reason ? ' · ' + p.attr('alt_sensor').reason : ''), eid: () => p.E('alt_sensor') },
     ]), p.text(() => freqText(p)), p.text(() => steeringText(p)), p.details('Water sensors, flow sensor, Water loop model and unit factors', [p.text(() => sensorsText(p))], false, 'sensors'));
     pg.append(now);
@@ -1222,18 +1221,30 @@
   }
   function pv(p, k) { const a = p.sv(p.Ed('p_' + k, 'number')); return a != null ? a : p.sv(p.E('fit_' + k)); }
   function learnedText(p) {
-    const f = p.attr('fit_status'), fs = (p.st(p.E('fit_status')) || {}).state || '–', hl = pv(p, 'heat_loss'), tm = pv(p, 'thermal_mass'), ig = pv(p, 'internal_gain'), qm = pv(p, 'qmin');
+    const f = p.attr('fit_status'), fs = (p.st(p.E('fit_status')) || {}).state || '–', hl = pv(p, 'heat_loss'), tm = pv(p, 'thermal_mass'), ig = pv(p, 'internal_gain');
     let s = '**Last fit:** ' + fs + (f.fitted_at ? ', ' + ago(isoS(f.fitted_at)) : '') + '. Over 24 h the House model is typically **' + ((p.st(p.E('fit_rmse')) || {}).state || '–') + ' °C** off (' + (f.hours_house || '–') + ' hours of data).' + (f.message ? '\n*' + f.message + '*' : '');
     let html = md(s);
     if (hl != null) {
       html += '<ul><li>' + md('🏠 **Heat loss:** ' + hl + ' kW per °C difference: about **' + fx(hl * 21, 1) + ' kW** at 0 °C outside and 21 °C inside.') + '</li>';
       if (tm) html += '<li>' + md('🧱 **Stored warmth:** ' + fx(tm, 1) + ' kWh per °C. Without heating at 0 °C outside the house cools about **' + fx(hl * 21 / tm, 2) + ' °C per hour**.') + '</li>';
       if (ig != null) html += '<li>' + md('👪 **People and appliances:** ' + fx(ig, 2) + ' kW.') + '</li>';
-      if (qm != null) html += '<li>' + md('🔥 **Lowest heat pump output:** ' + fx(qm, 2) + ' kW at 0 °C outside.') + '</li>';
       html += '</ul>';
     } else html += md('\nThe learned house values are hidden by default. Enable the *Model …* number entities of this integration to see them here.');
+    html += unitMapText(p);
     if (f.start_profile) html += md('🚀 **After a start** (share of full heat): ' + f.start_profile.map((x) => x.minute + '′ ' + Math.round(x.heat * 100) + ' %').join(' · '));
     return html;
+  }
+  // the heat pump's numbers (unitmap.py): their source, and the Unit frequency factor (a drift diagnostic, not used)
+  function unitMapText(p) {
+    const a = p.attr('fitted_model'), u = a.unit_model, ff = a.unit_frequency_factor || {};
+    if (!u) return '';
+    const src = u.source === 'fitted model' ? 'the fitted Cycle model' + (u.fitted_model ? ' ' + u.fitted_model : '') + ' × the Unit heat factor' + (u.heat_factor != null ? ' (' + fx(u.heat_factor, 3) + ')' : '')
+      + (u.build_s != null ? ', grid of ' + u.solves + ' points built in ' + u.build_s + ' s' : '')
+      : u.source === 'table' ? 'the reference table (no fitted model for this Model)' : 'the built-in defaults (no fitted model, no table)';
+    let s = '⚙️ **Heat per Hz, COP, lowest and highest output from:** ' + src + '.' + (u.note ? ' *' + u.note + '*' : '');
+    s += '\n📈 **Unit frequency factor** (measured ÷ the model\'s frequency at the same electricity; a drift check, not used): '
+      + (ff.value != null ? '**' + fx(ff.value, 3) + '** (p10–p90 ' + fx(ff.p10, 3) + '–' + fx(ff.p90, 3) + ', ' + ff.rows + ' rows over ' + ff.days + ' days)' : (ff.status || '–')) + '.';
+    return md(s);
   }
   function balanceText(p) {
     const hb = p.attr('fit_status').heat_balance; if (!hb) return md('*No fit yet.*');

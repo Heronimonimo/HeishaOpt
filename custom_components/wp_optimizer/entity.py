@@ -23,7 +23,7 @@ class WpoEntity(Entity):
         self.key = key
         self._attr_name = name
         self._attr_unique_id = f"{coordinator.entry.entry_id}_{key}"
-        # stable entity ids so the supplied dashboard works: number.wpo_horizon_h etc.
+        # stable entity ids so the supplied dashboard works: number.wpo_target_temp etc.
         self.entity_id = f"{platform}.wpo_{key}"
         if is_expert(key):
             self._attr_entity_registry_visible_default = False

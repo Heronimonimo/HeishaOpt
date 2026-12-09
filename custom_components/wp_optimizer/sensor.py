@@ -13,7 +13,7 @@ from . import reference_tables
 from .const import FIT_UNITS, FITTED_KEYS, NUM_BY_KEY
 from .defrost import OFFSET_MIN_H
 from .reference_tables_data import TABLES
-from .model import emit, t_eff, table_cop
+from .model import emit, t_eff, table_cop, unit_of
 from .entity import WpoListeningEntity
 
 
@@ -98,7 +98,7 @@ class WpoEnergySensor(WpoListeningEntity, _RestoreBase):
 
 class WpoBigSensor(WpoSensor):
     """Sensor whose large list attributes are kept out of the recorder (16 KB limit)."""
-    _unrecorded_attributes = frozenset({"plan", "validation", "cop_points", "qmin_points", "heat_balance"})
+    _unrecorded_attributes = frozenset({"plan", "validation", "qmin_points", "heat_balance"})
 
 
 class WpoLiveSensor(WpoSensor):
@@ -244,11 +244,10 @@ def _fit_attrs(c) -> dict:
         return {}
     return {"message": f.message, "fitted_at": c.fit_at.isoformat() if c.fit_at else None,
             "model_history_days": c.mhist.days(), "model_history_rows": len(c.mhist.rows),
-            "house_r2": _r(f.house_r2), "house_rmse_24h": _r(f.house_rmse_24h), "cop_r2": _r(f.cop_r2),
-            "hours_house": f.hours_house, "hours_cop": f.hours_cop, "observed_heat_kw": f.observed_q,
+            "house_r2": _r(f.house_r2), "house_rmse_24h": _r(f.house_rmse_24h),
+            "hours_house": f.hours_house, "observed_heat_kw": f.observed_q,
             "validation": [{"start": _iso(ts), "measured": m, "model": s} for ts, m, s in f.validation],
-            "cop_points": [{"t_out": t, "measured": m, "model": s} for t, m, s in f.cop_points],
-            "cop_table_fit": f.cop_table, "local_air": f.local_air, "off_drop": f.off_drop, "water_loop": getattr(f, "water_loop", None), "power_model": c.power_model,
+            "local_air": f.local_air, "off_drop": f.off_drop, "water_loop": getattr(f, "water_loop", None),
             "house_diag": f.house_diag, "house_envelope": getattr(f, "house_envelope", None),
             "min_compressor_freq": _r(f.min_freq, 1), "qmin_hours": f.qmin_hours,
             "capacity_fit": {k: v for k, v in (f.capacity or {}).items() if k != "points"},
@@ -272,26 +271,8 @@ def _control_attrs(c) -> dict:
     return {"log": [{**e, "ts": _iso(e["ts"])} for e in list(ctl.log)[:20]],
             "paused_until": {k: _iso(v) for k, v in ctl.paused.items()},
             "last_commands": [{**e, "ts": _iso(e["ts"])} for e in c.control_last],
-            "items": {k: c.settings.get(f"control_{k}") for k in ("target", "alt", "defrost", "pump")},
+            "items": {k: c.settings.get(f"control_{k}") for k in ("target", "alt", "pump")},
             "note": "mode shadow: the log shows what would be sent (dry run); mode on: what was sent"}
-
-
-def _defrost_now(c):
-    rule = c.defrost_rule or {}
-    if rule.get("defrosting"):
-        return "defrosting"
-    return "now" if rule.get("due") else "not needed"
-
-
-def _defrost_attrs(c) -> dict:
-    rule = c.defrost_rule or {}
-    reason = ("defrost running" if rule.get("defrosting") else
-              "deice rule met at the real outdoor temperature" if rule.get("due") else
-              "deice rule not met at the real outdoor temperature")
-    return {"reason": reason, "rule": rule,
-            "why": "the heat pump judges the rule at its own outdoor reading; with the alternative outdoor sensor "
-                   "that reading is lowered, so its own defrost comes too late",
-            "how": "mode on with 'Steer defrosts': the heat pump's Defrost routine is turned on when the state is 'now' (once)"}
 
 
 def _alt_now(c):
@@ -312,7 +293,9 @@ def _alt_attrs(c) -> dict:
             "needed_now": c.alt_needs[0][1] if c.alt_needs else None,
             "next_need": _iso(nxt[0]) if nxt else None,
             "planned_kw": st.get("q_set"), "max_without_kw": st.get("q_max_off"), "max_with_kw": st.get("q_max"),
-            "reading_offset_off": round(c.params().air_offset, 2), "reading_offset_on": round(c.params().alt_offset, 2),
+            "reading_offset_off": round(c.params().air_offset, 2),
+            "sensor_on_reading": f"T {c.settings.get('alt_offset_k'):+g} {c.settings.get('alt_slope'):+g}·T (settings)",
+            "top108": c.alt_top108(), "on_by_heishaopt": c.alt_on_by_us,
             "actual_state": c.alt.state, "actual_from": c.alt.source, "reported_state": c.alt_reported,
             "reading_minus_real": None if c.alt.diff is None else round(c.alt.diff, 1)}
 
@@ -321,7 +304,8 @@ def _table_attrs(c) -> dict:
     t = TABLES.get(c.table_key) if c.table_key else None
     out = {"reason": c.table_reason, "name": t["name"] if t else None,
            "source": "Panasonic service manual, Heating Capacity Table" if t else None,
-           "capacity_in_use": "learned (frequency limit)" if c._cap_in_use else ("table" if t else "settings (qmax0/qmax1)"),
+           "capacity_in_use": "the heat pump's numbers at the frequency limit" if c._cap_in_use else ("table" if t else "defaults"),
+           "unit_model": c.unit_model().info(),
            "learned_capacity": c.capacity,
            "frequency_steps": [{"reading_up_to": th, "max_hz": hz} for th, hz in (c.freq_steps() or [])]}
     lim = c.frequency_limits()
@@ -338,6 +322,12 @@ def _table_attrs(c) -> dict:
                    t_eff=_r(t_eff(st["t_out"], st.get("rh")), 1),
                    cop_table=_r(table_cop(c.params(), t, st["t_out"], st.get("rh"), flow, st.get("q_set") or 0.0), 2),
                    series=[x["name"] for x in reference_tables.series_of(t)])
+    if st and st.get("t_out") is not None:
+        p, flow = c.params(), st.get("flow") or c.settings["flow_min"]
+        q = st.get("q_set") or 0.0
+        out.update(unit_source=unit_of(p).source,
+                   cop_now=_r(unit_of(p).cop(q or 1.0, st["t_out"], flow, st.get("rh")), 2),
+                   heat_per_hz_kw=_r(unit_of(p).heat(30.0, st["t_out"], flow, st.get("rh")) / 30.0, 3))
     return out
 
 
@@ -447,9 +437,12 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
         WpoSensor(c, "comfort_target", "Comfort minimum now", lambda c: _now_step(c)["target"], "°C",
                   "mdi:thermometer", _comfort_attrs),
         WpoSensor(c, "steering", "Steering", _control_state, None, "mdi:steering", _control_attrs, state_class=None),
+        WpoSensor(c, "heat_curve", "Heating curve (for the heat pump)", lambda c: None if c.curve is None else
+                  f"{c.curve.target_low:g} °C at {c.curve.outside_low:g} °C, {c.curve.target_high:g} °C from {c.curve.outside_high:g} °C",
+                  None, "mdi:chart-bell-curve-cumulative", lambda c: c.curve_info, state_class=None),
+        WpoSensor(c, "hp_writes", "Heat pump writes (last hour)", lambda c: c.writes.last_hour(_time.time()), None,
+                  "mdi:counter", lambda c: c.writes_info()),
         WpoLiveSensor(c, "pump", "Pump duty", lambda c: c._duty_now(), None, "mdi:pump", lambda c: c.pump_attrs()),
-        WpoLiveSensor(c, "defrost_advice", "Defrost (deice rule)", _defrost_now, None, "mdi:snowflake-melt", _defrost_attrs,
-                  state_class=None),
         WpoSensor(c, "alt_sensor", "Alternative outdoor sensor (advice)", _alt_now, None, "mdi:thermometer-chevron-down",
                   _alt_attrs, state_class=None),
         WpoSensor(c, "reference_table", "Reference table", lambda c: c.table_key or "none", None, "mdi:table",
