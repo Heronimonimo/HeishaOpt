@@ -121,6 +121,16 @@ def _F() -> dict:
     return getattr(_TL, "f", _R32)
 
 
+V_REF = 2.4e-5   # m³/rev: the J's displacement, the reference of the refrigerant-side scales below
+
+
+def _mref(p: dict) -> float:
+    """kg/s: the reference refrigerant mass flow of the machine: the fluid's (the latent heat of R32 at 0.012 kg/s) times
+    the displacement relative to the J. Pipes, valves and the plate exchanger's refrigerant side are sized with the
+    compressor, so their pressure drop (dps) and film coefficient (uar) scale with the machine's own flow, not the J's."""
+    return _F()["m_ref"] * p.get("V", V_REF) / V_REF
+
+
 def _poly(key: str, x: float) -> float:
     sc, c = _F()["P1"][key] if key != "wet" else _WET
     u = x / sc
@@ -381,7 +391,7 @@ def comp_eff(p: dict, hz: float, te: float, tc: float, t_suc: float) -> tuple[fl
 
 def _ua_water(p: dict, lpm: float, m: float, frac: float = 1.0) -> float:
     hw = p["uaw"] * (max(1.0, lpm) / 15.0) ** p.get("nw", 0.7)   # water side of the plate exchanger ∝ flow^nw
-    hr = p["uar"] * frac * (max(1e-4, m) / _F()["m_ref"]) ** p.get("nr", 0.8)
+    hr = p["uar"] * frac * (max(1e-4, m) / _mref(p)) ** p.get("nr", 0.8)
     return 1.0 / (1.0 / hw + 1.0 / hr)
 
 
@@ -426,7 +436,7 @@ def _heat_eval(p, hz, t_ret, lpm, t_air, rh, fan, ice, mc, tc, te, m_prev):
     """One evaluation of the heating cycle at (tc, te): the point, the condenser step (K, 0 at the solution), the coil's
     evaporating temperature for this duty (= te at the solution) and the mass flow."""
     tl = min(tc, t_ret + sub_at(p, hz) * (tc - t_ret))
-    dts = p.get("dps", 0.0) * (m_prev / _F()["m_ref"]) ** 2 if p.get("dps", 0.0) > 0 else 0.0   # suction line + 4-way valve
+    dts = p.get("dps", 0.0) * (m_prev / _mref(p)) ** 2 if p.get("dps", 0.0) > 0 else 0.0   # suction line + 4-way valve
     power, qe, qc, m, h2, pc, pe, p_inv, h2d = _compressor(p, max(1.0, hz * p.get("hzs", 1.0) + p.get("hzo", 0.0)), tc, te - dts, tl, fan, t_air)
     q_sc = m * (h_l(tc) - h_l(tl))
     q_cd = m * (h_v(tc) - h_l(tc))
@@ -531,7 +541,7 @@ def cooling(p: dict, hz: float, t_ret: float, lpm: float, t_air: float, fan: flo
         te = max(-20.0, min(t_ret - 0.2, te))
         tc = max(t_air + 0.5, min(70.0, tc))
         tl = t_air + p["sub"] * (tc - t_air)
-        dts = p.get("dps", 0.0) * (m_prev / _F()["m_ref"]) ** 2 if p.get("dps", 0.0) > 0 else 0.0
+        dts = p.get("dps", 0.0) * (m_prev / _mref(p)) ** 2 if p.get("dps", 0.0) > 0 else 0.0
         power, qe, qc, m, h2, pc, pe, p_inv, h2d = _compressor(p, max(1.0, hz * p.get("hzs", 1.0) + p.get("hzo", 0.0)), tc, te - dts, tl, fan, t_air)
         m_prev = m
         eps = 1.0 - math.exp(-_ua_water(p, lpm, m) / mc)          # evaporating refrigerant: one temperature

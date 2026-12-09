@@ -1,5 +1,5 @@
 {
-  "note": "Generalized model G5: the suction-line pressure drop (dps, scaled by the J's 0.012 kg/s reference mass flow) per hardware type; 1-minute data without backup-heater minutes; J fixed. B also the inverter loss per hardware.",
+  "note": "G6: refrigerant-side scales (pipe pressure drop dps, film uar) now follow the machine's displacement (J unchanged); collapsed cycles rejected. CAP: capacity check (J physics, displacement / whole machine scaled, no fit) on T-CAP J, L and J. LVL159: why 159 drops out of the local level walk.",
   "series": "J",
   "rows": 600,
   "outer": 3,
@@ -8,7 +8,7 @@
   },
   "jobs": [
     {
-      "name": "G5-dps",
+      "name": "G6-dps",
       "units": "607,159,548,731,354,241,440,229,682,375,644,648,405,429,672,936",
       "interval": 60,
       "python": "pypy3.11",
@@ -17,13 +17,20 @@
       "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-11-01 --start tools/modelbuild/series_Y.json --plan-from 2026-11-01 --plan-units 607,159,548,731 --multi TC,L --hw-free uac,uaw,eta,hzs,dps --no-heater"
     },
     {
-      "name": "G5-dps-kinv",
-      "units": "607,159,548,731,354,241,440,229,682,375,644,648,405,429,672,936",
+      "name": "CAP",
+      "units": "607,548,731,354,241,440,229,682,644,429,672,936",
+      "interval": 300,
+      "python": "pypy3.11",
+      "module": "capcheck",
+      "flags": "--params tools/modelbuild/series_Y.json --sample 300 --scales 0.7,0.85,1,1.2,1.4,1.7,2"
+    },
+    {
+      "name": "LVL159",
+      "units": "159,548",
       "interval": 60,
       "python": "pypy3.11",
-      "rows": 4000,
-      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,e1=0.057:0.057,dps=2.842851:2.842851,uac=0.681725:0.681725,es=0:0,kinv=0.028816:0.028816,prun=0:0,hzs=1.044152:1.044152,k4w=0.003055:0.003055,ksh=0:0,hzs@TC=0.6:1.6,hzs@L=0.6:1.6,dps@TC=0:10,dps@L=0:10,kinv@TC=0:0.15,kinv@L=0:0.15",
-      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-11-01 --start tools/modelbuild/series_Y.json --plan-from 2026-11-01 --plan-units 607,159,548,731 --multi TC,L --hw-free uac,uaw,eta,hzs,dps,kinv --no-heater"
+      "module": "levelconv",
+      "flags": "--params tools/modelbuild/series_Y.json --plan-from 2025-11-01 --plan-days 150"
     }
   ]
 }

@@ -22,6 +22,7 @@ import time
 
 from . import core, oem
 
+WHY: dict = {}         # why 5-minute periods were dropped (counts per reason; reset per unit)
 MAX_SPREAD = 0.15      # the 1-minute electricity may move ±15 % around the period mean (a frequency step is ~5-10 %)
 
 
@@ -43,32 +44,40 @@ def periods_5min(D_: dict, a: float, b: float, step_k: float, min_heat: float) -
         rr = [D_.get(s + 60 * k) for k in range(5)]
         if any(r is None for r in rr):
             prev_flow = None
+            WHY['missing'] = WHY.get('missing', 0) + 1
             continue
         el = [r.get('heatpump_elec') for r in rr]
         if any(x is None or x < 200 for x in el):
             prev_flow = None
+            WHY['elec<200'] = WHY.get('elec<200', 0) + 1
             continue
         m = S.mean(el)
         g = lambda k: [r.get(k) for r in rr]
         q, fT, rT = g('heatpump_heat'), g('heatpump_flowT'), g('heatpump_returnT')
         if any(x is None for x in q + fT + rT):
             prev_flow = None
+            WHY['none_q_T'] = WHY.get('none_q_T', 0) + 1
             continue
         flow = S.mean(fT)
         pf, prev_flow = prev_flow, flow
         if max(el) > m * (1 + MAX_SPREAD) or min(el) < m * (1 - MAX_SPREAD) or min(q) < 0:
+            WHY['spread_or_negq'] = WHY.get('spread_or_negq', 0) + 1
             continue
         if any((r.get('heatpump_dhw') or 0) > 0.01 for r in rr) or any((D_.get(s + k, {}).get('heatpump_heat') or 0) < 0
                                                                        for k in range(-900, 900, 60)):
+            WHY['dhw_or_defrost'] = WHY.get('dhw_or_defrost', 0) + 1
             continue
         qm = S.mean(q) / 1000
         if pf is None or abs(flow - pf) > step_k or qm < min_heat:
+            WHY['flowstep_or_lowheat'] = WHY.get('flowstep_or_lowheat', 0) + 1
             continue
         fr = [r.get('heatpump_flowrate') for r in rr]
         lpm = S.mean(fr) if all(x is not None for x in fr) else qm / (4.18 / 60 * max(0.5, flow - S.mean(rT)))
         air = [r.get('heatpump_outsideT') if r.get('heatpump_outsideT') is not None else r.get('wx_T') for r in rr]
         if any(x is None for x in air) or lpm < 5:
+            WHY['air_or_lpm'] = WHY.get('air_or_lpm', 0) + 1
             continue
+        WHY['kept'] = WHY.get('kept', 0) + 1
         out.append({'ts': s, 'q': qm, 'pel': m / 1000, 'flow': flow, 'lpm': lpm, 'out': S.mean(air),
                     'rh': rr[0].get('wx_rh') or 85.0})
     return out
@@ -99,6 +108,7 @@ def main(argv=None) -> None:
         t0 = time.time()
         p = {**RF.defaults(), **(loo.get(u) or base), '_newton': True}
         D_ = oem.load(oem.fetch(u, a.cache, interval=a.interval, offline=True))
+        WHY.clear()
         per = periods_5min(D_, ta, tb, C.get('MAX_FLOW_STEP_K', 1.0), C.get('MIN_HEAT_KW', 0.3))
         del D_
         for r in per:                                     # model power at level 1 (the level only scales it)
@@ -108,9 +118,12 @@ def main(argv=None) -> None:
                 r['m'] = RF.heating(p, hz, ret, r['lpm'], r['out'], r['rh'], None).power_kw + HY.pump_kw(r['lpm']) if hz else None
             except (ValueError, OverflowError, ZeroDivisionError):
                 r['m'] = None
+        n_all = len(per)
         per = [r for r in per if r.get('m')]
+        why = dict(WHY, kept=n_all, model_solved=len(per))
         if len(per) < C['MIN_ROWS']:
-            doc['units'][str(u)] = {'periods': len(per)}
+            doc['units'][str(u)] = {'periods': len(per), 'why': why}
+            print(f'levelconv {u}: too few periods ' + json.dumps(why), flush=True)
             continue
         final = S.median(r['pel'] / r['m'] for r in per)
         days = sorted({int((r['ts'] - ta) // 86400) for r in per})
@@ -151,6 +164,7 @@ def main(argv=None) -> None:
                                           'abs_p90': round(sorted(abs(e) for e in errd)[int(0.9 * len(errd))], 2),
                                           'bias_p50': round(S.median(errd), 2)} if errd else None,
                'params': 'loo' if u in loo else 'all', 'seconds': round(time.time() - t0)}
+        res['why'] = why
         doc['units'][str(u)] = res
         print(f'levelconv {u}: ' + json.dumps(res), flush=True)
     os.makedirs('models', exist_ok=True)

@@ -221,7 +221,10 @@ def infer_hz(RF, HY, p: dict, row: dict, lo: float = 14.0, hi: float = 100.0, hi
     previous row's frequency): secant steps from there (usually 3-4 model evaluations), else / on failure bisection."""
     p = RF.for_hw(p, row.get('hw'))
     def pw(hz):
-        return RF.heating(p, hz, row['retT'], row['lpm'], row['out'], row['rh'], None).power_kw + HY.pump_kw(row['lpm'])   # heating() includes standby
+        pt = RF.heating(p, hz, row['retT'], row['lpm'], row['out'], row['rh'], None)
+        if pt.power_kw <= 0 or pt.heat_kw <= 0:              # the cycle collapsed (outside its range): no answer here
+            raise ValueError('cycle collapsed')
+        return pt.power_kw + HY.pump_kw(row['lpm'])          # heating() includes standby
     if hint is not None and lo < hint < hi:
         try:
             x0, x1 = hint, min(hi - 0.1, hint + 2.0)

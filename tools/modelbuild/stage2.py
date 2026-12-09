@@ -40,6 +40,8 @@ def _direct_part(RF, FIT, p, rows, n):
         p = RF.for_hw(p0, row.get('hw'))
         try:
             pt = RF.heating(p, row['f'], row['inlet'], row['lpm'], row['out'], row.get('rh'), None)
+            if pt.power_kw <= 0 or pt.heat_kw <= 0:
+                raise ValueError('cycle collapsed')
         except (OverflowError, ValueError, ZeroDivisionError):   # the cycle left its range at these parameters: a large,
             out.append(10.0 * _m.sqrt(row.get('_w', 1.0) / n))   # bounded residual instead of failing the whole fit
             continue
