@@ -157,8 +157,12 @@ class LiveMixin:
         self.mhist.sample_water(now, self.water_corrected["flow"], self.water_corrected["inlet"], pump)
         self._track_water(now, water_heat, pump, None if t_o is None else t_o - wo, None if t_i is None else t_i - wo,
                           dfr or unsafe, _float(hass, src.get(SRC_ROOM)))
-        self.observer.sample(now, all_heat, t_out_now)
-        self.room_filter.sample(now, all_heat, t_out_now)
+        # the Other heat sources' heat into the room (heatsources.py): with the heat pump's into the bias observer and
+        # the room filter, so the bias does not learn it (the plan has it in its steps); unknown while on: a gap
+        oh = self.sample_heat_sources(now, t_out_now)
+        room_heat = None if all_heat is None or oh is None else all_heat + oh
+        self.observer.sample(now, room_heat, t_out_now)
+        self.room_filter.sample(now, room_heat, t_out_now)
         elec = self._kw(SRC_ELEC)
         self.elec_now = elec
         self.fitted_track(now, running, self.elec_now, self.heat_power)   # unit factors; fitted model in shadow (unit_factors)
@@ -477,7 +481,7 @@ class LiveMixin:
                 "capped": hz is not None or bool(self.plimit.off), "hz_limit": None if hz is None else round(hz, 1),
                 "off": self.plimit.off, "model_correction": round(self.plimit.k, 3),
                 "min_load_w": None if self.plimit.pmin_kw is None else round(self.plimit.pmin_kw * 1000),
-                "power_per_hz": "plan model"}
+                "power_per_hz": "plan model", "schedules_on": [e for e, _ in self.schedules_on_now()]}
 
     @callback
     def _control(self, now: float, step: dict | None) -> None:
