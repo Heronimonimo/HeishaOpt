@@ -16,7 +16,7 @@ import statistics as S
 import time
 from concurrent.futures import ProcessPoolExecutor
 
-from . import registry as REG, core, oem_data as oem
+from . import registry as REG, core, keymark as KM, oem_data as oem
 from .units import LABEL_HW, SERIES
 
 HW_FREE: dict = {}                    # --multi: 'name@series' → bounds (per hardware type)
@@ -696,8 +696,9 @@ def main(argv=None) -> None:
     t_models = [m for sk in series_list for m in SERIES[sk]['models']]
     TABLE_ALL.clear()
     TABLE_ALL['panasonic'] = TB.panasonic_points(t_models)
-    try:
-        TABLE_ALL['keymark'] = TB.keymark_points(t_models, a.cache)
+    try:                                                      # fetched only for table rounds (HP KEYMARK site)
+        if a.tables:
+            TABLE_ALL['keymark'] = TB.keymark_points(t_models, a.cache)
     except Exception as e:                                    # no Keymark data here (offline, not fetched): reported
         print(f'keymark: not available ({e})', flush=True)
     for src in TABLE_ALL:
@@ -868,10 +869,12 @@ def main(argv=None) -> None:
            'validation_pooled': out['pooled']['validation'],
            'strata': {g: {b: list(v) for b, v in rep.items()} for g, rep in STRATA.items()},
            'units_report': {str(k): v for k, v in REPORT.items()},
-           'fit_sample': sample.get('pooled'),
+           'fit_sample': sample.get('pooled'),   # per outdoor bin: rows, distinct hours and days (effective size)
            'tables_fitted': sorted(k for k in TABLE_FIT if k != 'weight'), 'table_weight': a.table_weight, 'no_oem': a.no_oem,
            'table_scores': {src: TB.score(RF, out['pooled']['params'], pts, lambda hw: RF.SERIES_OF.get(hw, hw))
-                            for src, pts in TABLE_ALL.items() if pts},   # every source, fitted or not (cross-check)                  # per outdoor bin: rows, distinct hours and days (effective size)
+                            for src, pts in TABLE_ALL.items() if pts},   # every source, fitted or not (cross-check)
+           'table_points': {src: len(pts) for src, pts in TABLE_ALL.items()},
+           'keymark_provenance': KM.PROVENANCE if TABLE_ALL.get('keymark') else {},
            'per_unit': {k: v for k, v in out.items() if k != 'pooled'},
            'sources': st1['sources'] + [f"{oem.ATTRIBUTION}; systems {', '.join(map(str, units))}; winters from Nov 2024; "
                                         '5-minute averages, steady space-heating rows, compressor frequency inferred from the '
