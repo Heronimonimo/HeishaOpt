@@ -38,7 +38,7 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   p.panel = { config: { static: '/wp_optimizer_panel', version: 'test' } };
   p.narrow = false;
   w.document.body.append(p);
-  const hass = w.makeFakeHass({ onChange: (hs) => { p.hass = Object.assign({}, hs); } });
+  const hass = w.makeFakeHass({ hybridSource: 'pellet_stove', onChange: (hs) => { p.hass = Object.assign({}, hs); } });
   p.hass = hass;
   await sleep(1500);
   const root = p.shadowRoot;
@@ -73,6 +73,25 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   p.showTab('explore'); await sleep(500);
   const dis = [...root.querySelectorAll('.picker .chipbtn[disabled]')];
   check(dis.length > 0, 'explore: chips of a third unit disabled (' + dis.length + ')');
+  // the second heat source by its kind's name (glossary), in the plan graph's legend and the Explore chips
+  p.showTab('hp'); await sleep(800);
+  const hy = p.charts.get('hybrid');
+  check(hy && hy.u && hy.u.series.some((s) => s.label === 'Pellet stove (plan)'), 'hybrid graph: the source named by its kind (Pellet stove)');
+  check(root.textContent.includes('Pellet stove now'), 'hybrid settings: named by the kind');
+  // the measured saving in Cost and saving: bars, missing days, cumulative
+  p.showTab('cost'); await sleep(1500);
+  const cs = (p.xy || []).find((c) => c.spec.title === 'Cost and saving');
+  const labels = cs && cs.u ? cs.u.series.map((s) => s.label) : [];
+  check(labels.includes('Measured saving vs plain thermostat') && labels.includes('Not compared (data missing)') && labels.includes('Measured saving, cumulative'), 'cost graph: measured saving, missing days, cumulative (' + labels.join(', ') + ')');
+  check(/Measured saving, last 30 days/.test(root.textContent) && /€ \d+\.\d\d \(\d+ d/.test(root.textContent), 'measured saving tiles');
+  // a plain wheel over a graph: the one-time hint how to zoom
+  p.showTab('now'); await sleep(500);
+  const over = root.querySelector('.u-over');
+  over.dispatchEvent(new w.WheelEvent('wheel', { deltaY: 40, bubbles: true, cancelable: true }));
+  check(!!root.querySelector('.wheelhint'), 'plain wheel: the zoom hint shows');
+  root.querySelectorAll('.wheelhint').forEach((e) => e.remove());
+  over.dispatchEvent(new w.WheelEvent('wheel', { deltaY: 40, bubbles: true, cancelable: true }));
+  check(!root.querySelector('.wheelhint'), 'the hint shows once');
   check(errors.length === 0, 'no errors (' + errors.length + ')');
   p.remove();
   setTimeout(() => process.exit(process.exitCode || 0), 50);

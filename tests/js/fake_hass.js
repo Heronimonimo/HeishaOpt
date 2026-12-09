@@ -66,7 +66,7 @@
     return rows;
   }
 
-  function states(now) {
+  function states(now, opts = {}) {
     const S = {}, iso = (t) => new Date(t * 1000).toISOString();
     const set = (id, state, attributes = {}) => { S[id] = { entity_id: id, state: state == null ? 'unknown' : String(state), attributes, last_changed: iso(now), last_updated: iso(now) }; };
     for (const [id, f] of Object.entries(FN)) { const v = f(now); set(id, typeof v === 'number' ? +v.toFixed(3) : v, { unit_of_measurement: UNITS[id] || undefined, state_class: 'measurement' }); }
@@ -122,9 +122,9 @@
       ['p_emitter_u', 0.267, 0, 5, 0.001, ''], ['p_emitter_n', 1.2, 1, 2, 0.05, ''], ['p_air_offset', 0.39, -5, 5, 0.01, 'K'], ['p_air_sun', 0.15, -5, 5, 0.01, 'K'], ['p_air_wind', -0.58, -5, 5, 0.01, 'K']])
       set('number.wpo_' + k, v, { min: mn, max: mx, step: st, mode: 'box', unit_of_measurement: u || undefined });
     for (const [k, v] of [['price_incl', 'off'], ['price_forecast', 'on'], ['fit_auto_apply', 'on'], ['control_target', 'on'], ['control_curve', 'on'], ['control_hp_off', 'on'], ['control_pump', 'on'],
-      ['control_heater', 'off'], ['use_alt', 'on'], ['control_alt', 'on'], ['correct_water_temps', 'on'], ['hybrid', 'off'], ['hybrid_parallel', 'off'], ['hybrid_available', 'on'], ['hybrid_modulating', 'on']]) set('switch.wpo_' + k, v);
+      ['control_heater', 'off'], ['use_alt', 'on'], ['control_alt', 'on'], ['correct_water_temps', 'on'], ['hybrid', opts.hybridSource ? 'on' : 'off'], ['hybrid_parallel', 'off'], ['hybrid_available', 'on'], ['hybrid_modulating', 'on']]) set('switch.wpo_' + k, v);
     set('select.wpo_mode', 'shadow', { options: ['off', 'shadow', 'on'] }); set('select.wpo_hp_model', 'auto', { options: ['auto', 'MDC05J3E5', 'MDC07J3E5', 'MDC09J3E5'] });
-    set('select.wpo_hybrid_source', 'gas_boiler', { options: ['gas_boiler', 'electric_element', 'pellet_stove', 'airco'] });
+    set('select.wpo_hybrid_source', opts.hybridSource || 'gas_boiler', { options: ['gas_boiler', 'electric_element', 'pellet_stove', 'airco'] });
     set('time.wpo_day_start', '07:00:00'); set('time.wpo_night_start', '22:00:00');
     for (const k of ['fit_now', 'apply_fit', 'replan_now', 'calibrate_pump']) set('button.wpo_' + k, iso(now - D));
     return S;
@@ -133,16 +133,27 @@
     price: 'sensor.nordpool_kwh', heat_power: 'sensor.wpo_heat_power', elec_power: 'sensor.hp_s0_watt', outlet: 'sensor.hp_main_outlet_temp', inlet: 'sensor.hp_main_inlet_temp',
     pump_flow: 'sensor.hp_pump_flow', compressor_freq: 'sensor.hp_compressor_freq', three_way_valve: 'sensor.hp_three_way_valve', defrost: 'switch.hp_defrost' };
 
+  // the measured saving per day (saving.py) for the last 60 days: a few days not compared
+  function savingDays(now) {
+    const days = [];
+    for (let k = 60; k >= 1; k--) {
+      const t = now - k * D, date = new Date(t * 1000 + H * 1000).toISOString().slice(0, 10), o = out(t);
+      if (k % 17 === 5) { days.push({ date, status: 'missing', reason: k % 2 ? 'only 64 % of the day measured' : 'no price for 13:00' }); continue; }
+      const base = 3.2 + 0.35 * Math.max(0, 12 - o), sv = +(base * (0.09 + 0.03 * Math.sin(t / 200000))).toFixed(3);
+      days.push({ date, status: 'ok', saving: sv, baseline_cost: +base.toFixed(3), measured_cost: +(base - sv).toFixed(3), factor: 1.02 });
+    }
+    return { version: 1, updated_at: new Date(now * 1000).toISOString(), message: '1 day(s) computed, 1 compared', days };
+  }
   function sample(eid, t) { const f = FN[eid]; if (!f) return null; const v = f(t); return typeof v === 'number' ? +v.toFixed(3) : v; }
   function makeFakeHass(opts = {}) {
     const now = () => Date.now() / 1000;
     const hass = {
-      states: states(now()), config: { time_zone: 'Europe/Amsterdam', unit_system: { temperature: '°C' } }, themes: { darkMode: !!opts.dark }, user: { is_admin: true }, language: 'en',
+      states: states(now(), opts), config: { time_zone: 'Europe/Amsterdam', unit_system: { temperature: '°C' } }, themes: { darkMode: !!opts.dark }, user: { is_admin: true }, language: 'en',
       calls: [],
       async callWS(msg) {
         if (msg.type === 'wp_optimizer/panel_data') {
           const ents = {}; for (const id of Object.keys(hass.states)) { const m = id.match(/^\w+\.wpo_(.+)$/); if (m) ents[m[1]] = id; }
-          return { version: 'preview', entry_id: 'preview', sources: SOURCES, entities: ents, attributes: {}, settings: {}, notices: opts.notices || [] };
+          return { version: 'preview', entry_id: 'preview', sources: SOURCES, entities: ents, attributes: {}, settings: {}, notices: opts.notices || [], saving: savingDays(now()) };
         }
         if (msg.type === 'history/history_during_period') {
           const a = Date.parse(msg.start_time) / 1000, b = Math.min(Date.parse(msg.end_time) / 1000, now()), r = {}, step = b - a > 3 * D ? 300 : 60;

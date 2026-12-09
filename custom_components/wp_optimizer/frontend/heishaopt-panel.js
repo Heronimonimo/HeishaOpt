@@ -17,6 +17,12 @@
   const nowS = () => Date.now() / 1000;
   const fx = (v, d = 1) => (v == null || !Number.isFinite(+v)) ? '–' : (+v).toFixed(d);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  // the hybrid's second heat source by its glossary name (GLOSSARY.md: Hybrid boiler, Electric element, Pellet stove, Airco);
+  // '{src}' in a label, chip or setting name becomes the configured kind's name
+  const SRC_KINDS = { gas_boiler: ['Hybrid boiler', 'mdi:fire', 'm³'], electric_element: ['Electric element', 'mdi:flash', null], pellet_stove: ['Pellet stove', 'mdi:fireplace', 'kg'], airco: ['Airco', 'mdi:air-conditioner', null] };
+  const SRC = { kind: null, name: 'Second heat source', icon: 'mdi:fire', fuel: null };
+  function setSrc(kind) { const k = SRC_KINDS[kind]; Object.assign(SRC, k ? { kind, name: k[0], icon: k[1], fuel: k[2] } : { kind: null, name: 'Second heat source', icon: 'mdi:fire', fuel: null }); }
+  const L = (t) => typeof t === 'string' ? t.split('{src}').join(SRC.name) : t;
   const LS = {
     get(k, d) { try { const v = localStorage.getItem('heishaopt.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem('heishaopt.' + k, JSON.stringify(v)); } catch (e) { /* private mode */ } },
@@ -201,7 +207,7 @@
   S('plimit_now', { label: 'Power limit now (setting)', unit: 'kW', q: 'plimit', kind: 'l', color: PAL.cap, dash: [4, 3], src: { hist: 'E:power_limit', zeroNull: true, extend: true } });
   S('plimit_plan', { label: 'Plan power limit (setting)', unit: 'kW', q: 'plimit', kind: 'l', color: PAL.plimit, dash: [2, 3], src: { hist: 'E:power_limit_plan', zeroNull: true, extend: true } });
   S('hyb_hp_p', { label: 'Heat pump (plan)', unit: 'kW', q: 'hybrid', kind: 'p', area: 0.5, src: { plan: (r) => r.q_set || 0 } });
-  S('hyb_b_p', { label: 'Second source (plan)', unit: 'kW', q: 'hybrid', kind: 'p', color: PAL.cap, area: 0.5, src: { plan: (r) => r.q_boiler || 0 } });
+  S('hyb_b_p', { label: '{src} (plan)', unit: 'kW', q: 'hybrid', kind: 'p', color: PAL.cap, area: 0.5, src: { plan: (r) => r.q_boiler || 0 } });
   // temperatures
   S('room_m', { label: 'Room (measured)', unit: '°C', q: 'room', src: { hist: 'S:room' } });
   S('room_p', { label: 'Room (plan)', unit: '°C', q: 'room', kind: 'p', linear: true, src: { plan: (r) => r.t_room, atEnd: true } });
@@ -256,7 +262,7 @@
     ['Prices & cost', [['price', 'Price', ['price_m', 'price_p', 'price_fc']], ['cost', 'Cost per hour', ['cost_m', 'cost_p']]]],
     ['Pump', [['pump', 'Pump flow', ['pump_m', 'pump_p']]]],
     ['Weather', [['sun', 'Sun', ['sun_m', 'sun_p']], ['wind', 'Wind', ['wind_m', 'wind_p']], ['rh', 'Humidity', ['rh_m', 'rh_p']]]],
-    ['Hybrid', [['hybrid', 'Heat by source (plan)', ['hyb_hp_p', 'hyb_b_p']]]],
+    ['Hybrid', [['hybrid', 'Heat pump and {src} (plan)', ['hyb_hp_p', 'hyb_b_p']]]],
   ];
   const QMAP = {}; for (const [, qs] of QUANT) for (const [id, label, ser] of qs) QMAP[id] = { id, label, ser, unit: SERIES[ser[0]].unit };
   const EXPLORE_PRESETS = { 'Overview': ['heat', 'elec', 'price'], 'Plan & price': ['heat', 'cost', 'price'], 'Water & room': ['room', 'flow', 'ret', 'target', 'out'], 'Compressor': ['hz', 'hzctl', 'hzlim', 'elec'] };
@@ -274,7 +280,7 @@
     price: { title: 'Electricity price, all-in (€/kWh)', h: 190, series: ['price_m', 'price_p', 'price_fc'], shade: true, priceBands: true },
     cost: { title: 'Cost (€ per hour)', h: 160, series: ['cost_m', 'cost_p'] },
     heat: { title: 'Heat (kW)', h: 200, series: ['heat_m', 'hw_m', 'heat_p', 'heat_low_p', 'heat_max_p', 'heat_cap_l', 'heat_plim_p'], marks: ['starts', 'events'] },
-    hybrid: { title: 'Heat by source, plan (kW)', h: 170, series: ['hyb_hp_p', 'hyb_b_p'] },
+    hybrid: { title: 'Heat pump and {src}, plan (kW)', h: 170, series: ['hyb_hp_p', 'hyb_b_p'] },
     elec: { title: 'Electricity use (kW)', h: 190, series: ['elec_m', 'elec_p', 'plimit_now', 'plimit_plan', 'elec_max_p', 'elec_plim_p'] },
     cop: { title: 'COP (heat ÷ electricity)', h: 170, series: ['cop_m', 'cop_p'], shade: true },
     hz: { title: 'Compressor frequency (Hz)', h: 220, series: ['hz_low_p', 'hz_m', 'hz_p', 'hz_est', 'hz_want', 'hz_cap', 'hz_max_p', 'hz_plim_p'], marks: ['moves'] },
@@ -285,12 +291,21 @@
   const VIEW_PRESETS = [['4 h', -2 * H, 2 * H], ['24 h', -6 * H, 18 * H], ['48 h plan', -6 * H, null], ['7 d', -7 * D, 0.5 * D], ['30 d', -30 * D, 0.5 * D]];
   function bucketFor(span) { return span <= 5 * H ? 60 : span <= 36 * H ? 300 : span <= 10 * D ? 900 : 3600; }
 
+  // the first plain wheel over a graph (it scrolls the page) shows once, per browser, how to zoom
+  const WHEEL_HINT = { shown: false };
+  function wheelHint(over) {
+    WHEEL_HINT.shown = true; LS.set('wheelHint', true);
+    const mac = /Mac|iPhone|iPad/.test(navigator.platform || ''), el = h('div', { class: 'wheelhint', role: 'status' }, (mac ? '⌘' : 'Ctrl') + ' + scroll or pinch to zoom · drag to select a period · double-click resets');
+    over.parentNode.appendChild(el);
+    setTimeout(() => el.classList.add('out'), 3500); setTimeout(() => el.remove(), 4200);
+  }
+
   // ------------------------------------------------------------------ uPlot chart wrappers
   class TimeChart {
     constructor(panel, id, spec) { this.p = panel; this.id = id; this.spec = spec; this.u = null; this.el = h('div', { class: 'chart' }); this.info = h('div', { class: 'derived' }); }
     defs() { return this.spec.series.map((s) => SERIES[s]).filter((d) => d && this.p.seriesAvailable(d)); }
     build(ctx) {
-      const defs = this.defs(), key = defs.map((d) => d.id).join(',');
+      const defs = this.defs(), key = defs.map((d) => d.id).join(',') + '|' + SRC.name;
       const data = [ctx.grid].concat(defs.map((d) => ctx.get(d.id)));
       this.ctx = ctx;
       if (!this.u || this.key !== key || this.themeKey !== this.p.themeKey) { this.create(defs, data); this.key = key; this.themeKey = this.p.themeKey; }
@@ -303,7 +318,7 @@
       const units = [...new Set(defs.map((d) => d.unit))].slice(0, 2);
       const series = [{ value: (u, v) => v == null ? '–' : tf(v, 'dhm') }].concat(defs.map((d) => {
         const col = d.color || (d.kind === 'p' ? PAL.plan : d.kind === 'l' && !d.color ? th.meas : d.dark ? th.measDark : d.light ? th.measLight : th.meas);
-        const o = { label: d.label, scale: units.includes(d.unit) ? d.unit : units[0], stroke: col, width: d.width, spanGaps: false,
+        const o = { label: L(d.label), scale: units.includes(d.unit) ? d.unit : units[0], stroke: col, width: d.width, spanGaps: false,
           value: (u, v) => fmtU(v, d.unit), points: { show: false } };
         if (d.dash) o.dash = d.dash;
         if (d.area) o.fill = alpha(col, d.area);
@@ -412,6 +427,7 @@
         const x = u.posToVal(e.offsetX, 'x'), { x0, x1 } = p.view;
         if (e.ctrlKey || e.metaKey) { e.preventDefault(); const f = e.deltaY > 0 ? 1.25 : 0.8; p.view.set(x - (x - x0) * f, x + (x1 - x) * f); }
         else if (Math.abs(e.deltaX) > Math.abs(e.deltaY) * 1.5) { e.preventDefault(); const dx = (x1 - x0) * e.deltaX / over.clientWidth; p.view.set(x0 + dx, x1 + dx); }
+        else if (e.deltaY && !WHEEL_HINT.shown && !LS.get('wheelHint', false)) wheelHint(over);   // plain wheel scrolls the page: say how to zoom, once
       }, { passive: false });
       let pinch = null;
       over.addEventListener('touchstart', (e) => {
@@ -450,7 +466,7 @@
       this.r = r; this.destroy(); this.el.innerHTML = '';
       const units = r.units || [...new Set(r.series.map((s) => s.unit))];
       const series = [{ label: r.xLabel, value: (u, v) => v == null ? '–' : (r.xFmt ? r.xFmt(v) : fx(v, 1)) }].concat(r.series.map((s) => {
-        const col = s.color || th.meas, o = { label: s.label, scale: s.unit, stroke: col, width: s.width == null ? 2 : s.width, spanGaps: !!s.spanGaps, value: (u, v) => v == null ? '–' : (s.fmt ? s.fmt(v) : fmtU(v, s.unit)) };
+        const col = s.color || th.meas, o = { label: L(s.label), scale: s.unit, stroke: col, width: s.width == null ? 2 : s.width, spanGaps: !!s.spanGaps, value: (u, v, si, i) => v == null ? '–' : (s.fmt ? s.fmt(v, i) : fmtU(v, s.unit)) };
         if (s.dash) o.dash = s.dash;
         if (s.area) o.fill = alpha(col, s.area);
         if (s.points) { o.paths = () => null; o.points = { show: false }; o.width = 0; }
@@ -576,6 +592,9 @@
     .picker .grp { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; } .picker .gl { font-size: 12px; color: var(--secondary-text-color); width: 110px; }
     details.sub { border-top: 1px solid var(--divider-color); margin-top: 8px; padding-top: 4px; } details.sub > summary { cursor: pointer; font-weight: 500; padding: 4px 0; }
     .chart { width: 100%; min-width: 0; }
+    .wheelhint { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); z-index: 5; pointer-events: none; max-width: 90%; text-align: center;
+      background: var(--primary-text-color); color: var(--card-background-color, #fff); opacity: 0.88; border-radius: 8px; padding: 6px 12px; font-size: 13px; transition: opacity 0.6s; }
+    .wheelhint.out { opacity: 0; }
     .uplot { font-family: inherit; width: 100% !important; }
     .u-legend { font-size: 12px; text-align: left; color: var(--secondary-text-color); margin: 2px 0 0; }
     .u-legend .u-series > * { padding: 1px 4px; } .u-legend tr { margin-right: 6px; } .u-legend .u-marker { width: .9em; height: .9em; }
@@ -663,7 +682,9 @@
       try { this.ws = Object.assign({ sources: {}, entities: {}, attributes: {}, notices: [] }, await this._hass.callWS({ type: 'wp_optimizer/panel_data' })); }
       catch (e) { this.ws.error = String(e && e.message || e); }
       this._planAt = this.attr('plan_heat').generated_at; this._fitAt = this.attr('fit_status').fitted_at;
+      setSrc(this.srcKind());
     }
+    srcKind() { const k = (this.st(this.Ed('hybrid_source', 'select')) || {}).state; return k in SRC_KINDS ? k : null; }
     _onHass(force) {
       if (this._menu) this._menu.hass = this._hass;
       if (!this._built) return;
@@ -671,6 +692,7 @@
       if (this._theme && this._theme.dark !== dark) { this._theme = null; this.refreshCharts(true); this.refreshXY(); }
       const t = Date.now(); if (!force && t - (this._lastUi || 0) < 2000) { clearTimeout(this._uiT); this._uiT = setTimeout(() => this._onHass(true), 2000); return; }
       this._lastUi = t;
+      if (this.srcKind() !== SRC.kind) { setSrc(this.srcKind()); this.refreshCharts(); }
       this.renderStatus();
       for (const b of this.blocks) if (b.isConnected !== false) b.update();
       const pa = this.attr('plan_heat').generated_at, fa = this.attr('fit_status').fitted_at;
@@ -843,6 +865,8 @@
         const nb = (this.attr('plan_heat').plan || []).filter((x) => x.q_limit != null && x.q_set >= x.q_limit - 0.05).length;
         chips.push(mk('mdi:transmission-tower-export', 'Plan ≤ ' + fx(plp / 1000, 2) + ' kW' + (nb ? ' · binds ' + fx(nb / 4, 1) + ' h' : ' · not binding'), this.Ed('power_limit_plan', 'number'), nb ? 'warn' : '', 'Power limit for the plan'));
       }
+      const bo = this.st(this.E('boiler'));
+      if (bo && bo.state === 'on' && (this.st(this.Ed('hybrid', 'switch')) || {}).state === 'on') { const ba = bo.attributes || {}; chips.push(mk(SRC.icon, SRC.name + (ba.heat_kw != null ? ' ' + fx(ba.heat_kw, 1) + ' kW' : ''), this.E('boiler'), 'on', SRC.name + ': heat planned for this interval')); }
       const hs = this.st(this.S('room_heater_set'));
       if (hs && hs.state === 'free') { const on = (this.st(this.S('heater_on')) || {}).state === 'on'; chips.push(mk('mdi:heating-coil', 'Heater ' + (on ? 'on' : 'free'), this.S('heater_on'), on ? 'bad' : 'warn', 'Backup heater: ' + (on ? 'on now' : 'free to switch on'))); }
       const fa = isoS(this.attr('fit_status').fitted_at), pa = isoS(this.attr('plan_heat').generated_at), when = (t) => tf(t, 'ymd') === tf(n, 'ymd') ? tf(t, 'hm') : tf(t, 'dhm');
@@ -885,7 +909,8 @@
     chartCard(id, opts = {}) {
       const spec = CHARTS[id]; let c = this.charts.get(id);
       if (!c) { c = new TimeChart(this, id, spec); this.charts.set(id, c); }
-      return h('div', { class: 'card' }, h('h2', {}, spec.title, opts.badge || null), c.el, opts.note ? h('div', { class: 'note', html: md(opts.note) }) : null);
+      const t = h('span', {}, L(spec.title)); if (spec.title.includes('{src}')) this.blocks.push({ update: () => { t.textContent = L(spec.title); } });
+      return h('div', { class: 'card' }, h('h2', {}, t, opts.badge || null), c.el, opts.note ? h('div', { class: 'note', html: md(opts.note) }) : null);
     }
     xyCard(spec) {
       const c = new XYChart(this, spec); (this.xy = this.xy || []).push(c);
@@ -910,11 +935,12 @@
     // settings rows: inline controls (number, switch, select, time, button); the name opens the entity's own dialog
     settings(title, rows, opts = {}) {
       const el = h('div', { class: 'settings' }), self = this;
-      const head = title ? h('h3', {}, title) : null;
+      const head = title ? h('h3', {}, L(title)) : null;
       const b = { update() {
+        if (head) head.textContent = L(title);
         if (el.contains(self.shadowRoot.activeElement)) return;      // do not disturb typing
         el.replaceChildren(...rows.map((r) => {
-          if (r.section) return h('div', { class: 'ssec' }, r.section);
+          if (r.section) return h('div', { class: 'ssec' }, L(r.section));
           const eid = self.Ed(r.key, r.dom), s = self.st(eid);
           if (!s) return null;
           const a = s.attributes || {}, call = (dom, svc, data) => self._hass.callService(dom, svc, Object.assign({ entity_id: eid }, data));
@@ -924,13 +950,13 @@
           } else if (r.dom === 'switch') {
             ctl = h('input', { type: 'checkbox', checked: s.state === 'on', onchange: (e) => call('switch', e.target.checked ? 'turn_on' : 'turn_off', {}) });
           } else if (r.dom === 'select') {
-            ctl = h('select', { onchange: (e) => call('select', 'select_option', { option: e.target.value }) }, (a.options || []).map((o) => h('option', { value: o, selected: o === s.state }, o)));
+            ctl = h('select', { onchange: (e) => call('select', 'select_option', { option: e.target.value }) }, (a.options || []).map((o) => h('option', { value: o, selected: o === s.state }, r.key === 'hybrid_source' && SRC_KINDS[o] ? SRC_KINDS[o][0] : o)));
           } else if (r.dom === 'time') {
             ctl = h('input', { type: 'time', value: String(s.state).slice(0, 5), onchange: (e) => call('time', 'set_value', { time: e.target.value + ':00' }) });
           } else if (r.dom === 'button') {
             ctl = h('button', { class: 'chipbtn', onclick: () => call('button', 'press', {}) }, 'Press');
           } else ctl = h('span', {}, s.state);
-          return h('div', { class: 'srow' }, h('span', { class: 'sname', onclick: () => self.moreInfo(eid) }, r.name), ctl, h('span', { class: 'unit' }, a.unit_of_measurement || ''));
+          return h('div', { class: 'srow' }, h('span', { class: 'sname', onclick: () => self.moreInfo(eid) }, L(r.name)), ctl, h('span', { class: 'unit' }, a.unit_of_measurement || ''));
         }).filter(Boolean));
       } };
       this.blocks.push(b); b.update();
@@ -971,7 +997,7 @@
   function buildHp(p) {
     const pg = p.$pages.hp;
     pg.append(p.chartCard('heat', { note: 'Grey: the House heat power (measured); pink: the Hot water heat power. Blue: the plan, orange: at minimum load. Dashed: the most it can give (grey), the live cap (red) and the most under the plan power limit (purple).' }));
-    const hy = h('div', { class: 'row2' }, p.chartCard('hybrid'), h('div', { class: 'card' }, p.text(() => hybridText(p)), p.settings('Second source now', HYBRID_NOW_ROWS)));
+    const hy = h('div', { class: 'row2' }, p.chartCard('hybrid'), h('div', { class: 'card' }, p.text(() => hybridText(p)), p.settings('{src} now', HYBRID_NOW_ROWS)));
     p.blocks.push({ update: () => hy.classList.toggle('hide', (p.st(p.Ed('hybrid', 'switch')) || {}).state !== 'on') });
     pg.append(hy);
     pg.append(inline(p, 'elec', h('div', {}, p.settings('Power limits', POWER_ROWS),
@@ -996,7 +1022,9 @@
     pg.append(h('div', { class: 'card' }, h('h2', {}, 'Costs & savings'), p.tiles([
       { label: 'Plan cost per day', icon: 'mdi:cash', value: () => '€ ' + fx(p.sv(p.E('plan_cost')), 2), eid: () => p.E('plan_cost') },
       { label: 'Plain thermostat, per day', icon: 'mdi:thermostat', value: () => '€ ' + fx(p.attr('plan_cost').baseline_cost, 2), eid: () => p.E('plan_cost') },
-      { label: 'Plan saving per day', icon: 'mdi:piggy-bank', value: () => '€ ' + fx(p.sv(p.E('plan_saving')), 2), eid: () => p.E('plan_saving') },
+      { label: 'Plan saving per day (expected)', icon: 'mdi:piggy-bank-outline', value: () => '€ ' + fx(p.sv(p.E('plan_saving')), 2), eid: () => p.E('plan_saving') },
+      { label: 'Measured saving, last 30 days', icon: 'mdi:piggy-bank', value: () => measuredSaving(p, 30) },
+      { label: 'Measured saving, all days', icon: 'mdi:sigma', value: () => measuredSaving(p, 9999) },
       { label: '1 °C cooler saves per day', icon: 'mdi:thermometer-minus', value: () => '€ ' + fx(p.sv(p.E('saving_k_day')), 2), eid: () => p.E('saving_k_day') },
       { label: 'Electricity per day (plan)', icon: 'mdi:lightning-bolt', value: () => fx(p.attr('plan_cost').electricity_kwh, 1) + ' kWh', eid: () => p.E('plan_cost') },
       { label: 'Heat per day (plan)', icon: 'mdi:fire', value: () => fx(p.attr('plan_cost').heat_kwh, 1) + ' kWh', eid: () => p.E('plan_cost') },
@@ -1007,7 +1035,7 @@
     const e = p.xyCard({ title: 'Energy', h: 220, data: (pp) => energyBars(pp, 'energy'), empty: 'No long-term statistics yet.',
       note: 'From the recorder\'s long-term statistics. Bars: Heat delivered to house (grey) and to hot water (pink, on top); dark bar inside: electricity. Line: the measured COP of the period.' });
     const c = p.xyCard({ title: 'Cost and saving', h: 200, data: (pp) => energyBars(pp, 'cost'), empty: 'No long-term statistics yet.',
-      note: 'Bars: the measured electricity × the all-in price, hour by hour. Lines: what the plans expected per day (cost) and their saving against a plain thermostat.' });
+      note: 'Grey bars: the measured electricity × the all-in price, hour by hour. Green bars: the **Measured saving**: what a plain thermostat (a weather-compensated heating curve that holds your comfort reference, no optimisation) would have cost on the same days, simulated with the House model on the measured weather and prices, less what it cost (heating only; hot water left out). Green line (right axis): the saving added up. Red dots: days not compared (too little data, the second heat source ran, no price or the model disagrees with the meter); hover for the reason. Blue line: what the plans expected per day. Computed every night for the day before.' });
     p.costCharts = p.xy.slice(-2);
     pg.append(e, c);
   }
@@ -1051,7 +1079,7 @@
         ...QUANT.map(([g, qs]) => h('div', { class: 'grp' }, h('span', { class: 'gl' }, g), qs.map(([id, label]) => {
           const on = sel.includes(id), unit = QMAP[id].unit, third = !on && u.length >= 2 && !u.includes(unit);
           return h('button', { class: 'chipbtn' + (on ? ' on' : ''), disabled: third, title: third ? 'A third unit (' + unit + '): remove a graph in ' + u.join(' or ') + ' first' : unit,
-            onclick: () => { sel = on ? sel.filter((x) => x !== id) : sel.concat(id); apply(); } }, label);
+            onclick: () => { sel = on ? sel.filter((x) => x !== id) : sel.concat(id); apply(); } }, L(label));
         }))));
     };
     card.append(h('h2', {}, 'Explore: pick any series'), h('div', { class: 'note' }, 'Combine series in one graph. Measured and plan of a quantity come together; at most two units (left and right axis). The choice is kept in this browser; "Copy link" shares it.'), picker, chart.el);
@@ -1066,7 +1094,7 @@
     { key: 'day_start', dom: 'time', name: 'Day start (warm by)' }, { key: 'night_start', dom: 'time', name: 'Night start (cooling from)' },
     { key: 'night_transition_min', dom: 'number', name: 'Day/night transition' }];
   const POWER_ROWS = [{ key: 'power_limit', dom: 'number', name: 'Power limit now (0: none)' }, { key: 'power_limit_plan', dom: 'number', name: 'Power limit for the plan (0: none)' }];
-  const HYBRID_NOW_ROWS = [{ key: 'hybrid_available', dom: 'switch', name: 'Second source available now' }, { key: 'hybrid_gas_price', dom: 'number', name: 'Fuel price (gas per m³, pellets per kg)' }];
+  const HYBRID_NOW_ROWS = [{ key: 'hybrid_available', dom: 'switch', name: '{src} available now' }, { key: 'hybrid_gas_price', dom: 'number', name: 'Fuel price (gas per m³, pellets per kg)' }];
   const STEER_ROWS = [{ key: 'control_target', dom: 'switch', name: 'Steer the water target' }, { key: 'control_curve', dom: 'switch', name: 'Set the heating curve from the House model after each fit' },
     { key: 'control_hp_off', dom: 'switch', name: 'Stop the heat pump and its pump in planned off steps' }, { key: 'control_pump', dom: 'switch', name: 'Steer the pump duty (needs a pump calibration)' },
     { key: 'control_heater', dom: 'switch', name: 'Steer the Backup heater (free only when the heat pump cannot keep up)' }];
@@ -1146,14 +1174,13 @@
     return md('**How the limits work.** Live, the lower of the two is in force. **Not limited:** the compressor\'s start (its first minutes, the heat pump\'s own ramp), defrosts and hot water. ***Power limit for the plan*** takes effect with the **next plan** (within about 15 minutes; a plan being computed finishes first) — the current plan was made at ' + (ga ? tf(ga, 'hm') : '–') + '. ***Power limit now*** is applied at once, but the heat pump changes its frequency in steps about once a minute, so it takes **a few minutes** to settle under a new limit.');
   }
   function hybridText(p) {
-    const kind = (p.st(p.Ed('hybrid_source', 'select')) || {}).state, names = { gas_boiler: 'Hybrid boiler', electric_element: 'Electric element', pellet_stove: 'Pellet stove', airco: 'Airco' };
-    const unit = { gas_boiler: 'm³', pellet_stove: 'kg' }, src = names[kind] || 'Second source', b = p.st(p.E('boiler')) || {}, a = b.attributes || {}, pc = p.attr('plan_cost');
+    const src = SRC.name, b = p.st(p.E('boiler')) || {}, a = b.attributes || {}, pc = p.attr('plan_cost');
     const shadow = (p.st(p.Ed('mode', 'select')) || {}).state === 'shadow';
     let s = '**' + src + ' ' + (shadow ? 'recommendation (shadow mode)' : 'now') + ':** ';
     if (b.state === 'on') s += src.toLowerCase() + ' heat is planned for this interval' + (a.water_temperature != null ? ', water ' + a.water_temperature + ' °C' : '') + (a.heat_kw != null ? ', ' + a.heat_kw + ' kW' : '') + (a.next_change ? ', until ' + tf(isoS(a.next_change), 'hm') : '') + '.';
     else if (b.state === 'off') s += 'no ' + src.toLowerCase() + ' heat is planned for this interval' + ((p.st(p.Ed('hybrid_available', 'switch')) || {}).state === 'off' ? ' (the source is marked not available now)' : '') + (a.next_change ? '; next planned at ' + tf(isoS(a.next_change), 'hm') : '; none in the rest of the plan') + '.';
     else s += 'no current recommendation: ' + (a.reason || 'no valid plan yet (check the plan and fit status)') + '.';
-    s += '\n**Planned per day:** heat pump €' + fx(pc.electricity_cost, 2) + ' + ' + (names[kind] || 'second source').toLowerCase() + ' €' + fx(pc.gas_cost, 2) + (unit[kind] ? ' (' + fx(pc.gas_m3 || 0, 2) + ' ' + unit[kind] + ')' : '') + ' = €' + fx(p.sv(p.E('plan_cost')), 2);
+    s += '\n**Planned per day:** heat pump €' + fx(pc.electricity_cost, 2) + ' + ' + src.toLowerCase() + ' €' + fx(pc.gas_cost, 2) + (SRC.fuel ? ' (' + fx(pc.gas_m3 || 0, 2) + ' ' + SRC.fuel + ')' : '') + ' = €' + fx(p.sv(p.E('plan_cost')), 2);
     return md(s);
   }
   function freqText(p) {
@@ -1380,6 +1407,13 @@
       return { time: true, x: rows.map((r) => r[0]), xLabel: 'Time', units: ['K'], series: [{ label: 'Model error (24 h)', unit: 'K', color: PAL.cap, values: rows.map((r) => r[1][0] ? r[1][0].mean : null), spanGaps: true },
         { label: 'Live correction', unit: 'K', color: PAL.plan, values: rows.map((r) => r[1][1] ? r[1][1].mean : null), spanGaps: true }] };
     } };
+  // the measured saving over the last n days: the sum over the compared days, and how many were not compared
+  function measuredSaving(p, n) {
+    const ds = ((p.ws.saving || {}).days || []), cut = tf(nowS() - n * D, 'ymd'), sel = ds.filter((d) => d.date >= cut);
+    const ok = sel.filter((d) => d.status !== 'missing'), miss = sel.length - ok.length;
+    if (!ok.length) return p.ws.saving ? (p.ws.saving.message || 'no days yet') : '–';
+    return '€ ' + fx(ok.reduce((s, d) => s + (d.saving || 0), 0), 2) + ' (' + ok.length + ' d' + (miss ? ', ' + miss + ' not compared' : '') + ')';
+  }
   async function energyBars(p, which) {
     const per = LS.get('costPer', 'day'), days = per === 'day' ? 14 : per === 'week' ? 84 : 365;
     const rows = await hourly(p, ['E:house_heat_power', 'E:hot_water_heat_power', 'S:elec_power', 'S:price', 'E:plan_cost', 'E:plan_saving'], days);
@@ -1394,6 +1428,15 @@
       if (q != null) a.house += Math.max(0, q); if (w != null) a.hw += Math.max(0, w); if (e != null) { a.el += e; if (pr != null) a.cost += e * pr; }
       if (c[4] && c[4].mean != null) a.pc.push(c[4].mean); if (c[5] && c[5].mean != null) a.ps.push(c[5].mean);
     }
+    if (which === 'cost') {                          // the measured saving per day (saving.py): ok, no heating or missing
+      const first = [...agg.keys()].sort()[0] || '9999';
+      for (const d of ((p.ws.saving || {}).days || [])) {
+        const k = key(isoS(d.date + 'T12:00:00Z')); if (k < first) continue;
+        if (!agg.has(k)) agg.set(k, { house: 0, hw: 0, el: 0, cost: 0, pc: [], ps: [] });
+        const a = agg.get(k); a.sv = a.sv || 0; a.nOk = a.nOk || 0; a.miss = a.miss || [];
+        if (d.status === 'missing') a.miss.push(d.date.slice(5) + ': ' + d.reason); else { a.sv += d.saving || 0; a.nOk++; }
+      }
+    }
     const ks = [...agg.keys()].sort(), x = ks.map((k) => isoS(k + 'T00:00:00Z') - tzOffset(isoS(k + 'T00:00:00Z'))), A = ks.map((k) => agg.get(k));
     const mean = (l) => l.length ? l.reduce((s, v) => s + v, 0) / l.length : null, nd = (k) => per === 'day' ? 1 : per === 'week' ? 7 : 30.4;
     const xFmt = (v) => per === 'month' ? tf(v + 2 * D, 'mon') : (per === 'week' ? 'week of ' : '') + tf(v, 'day');
@@ -1405,10 +1448,15 @@
           { label: 'Electricity', unit: 'kWh', color: p.theme.measDark, bars: sz * 0.45, area: 1, width: 0, values: A.map((a) => a.el), fmt: (v) => fx(v, 1) + ' kWh' },
           { label: 'COP', unit: 'COP', color: PAL.plan, width: 2, values: A.map((a) => a.el > 0.1 ? (a.house + a.hw) / a.el : null), spanGaps: true }] };
     }
-    return { time: true, x, xLabel: per, xFmt, units: ['€'], scales: { '€': { range: (u, a, b) => [Math.min(0, a), b * 1.1 || 1] } },
+    const hasSv = A.some((a) => a.nOk || (a.miss && a.miss.length));
+    return { time: true, x, xLabel: per, xFmt, units: hasSv ? ['€', '€ total'] : ['€'], scales: { '€': { range: (u, a, b) => [Math.min(0, a), b * 1.1 || 1] }, '€ total': { range: (u, a, b) => [Math.min(0, a), Math.max(0, b) * 1.1 || 1] } },
       series: [{ label: 'Electricity cost (measured)', unit: '€', color: p.theme.meas, bars: sz, area: 0.85, width: 0, values: A.map((a) => a.el > 0 ? a.cost : null), fmt: (v) => '€ ' + fx(v, 2) },
         { label: 'Plan cost (expected)', unit: '€', color: PAL.plan, width: 2, values: A.map((a) => { const m = mean(a.pc); return m == null ? null : m * nd(); }), fmt: (v) => '€ ' + fx(v, 2), spanGaps: true },
-        { label: 'Plan saving vs thermostat', unit: '€', color: PAL.wanted, width: 2, values: A.map((a) => { const m = mean(a.ps); return m == null ? null : m * nd(); }), fmt: (v) => '€ ' + fx(v, 2), spanGaps: true }] };
+        { label: 'Measured saving vs plain thermostat', unit: '€', color: PAL.wanted, bars: sz * 0.45, area: 0.9, width: 0, values: A.map((a) => a.nOk ? a.sv : null),
+          fmt: (v, i) => '€ ' + fx(v, 2) + (A[i] && A[i].miss && A[i].miss.length ? ' (' + A[i].nOk + ' day' + (A[i].nOk === 1 ? '' : 's') + ' compared, ' + A[i].miss.length + ' not)' : '') },
+        { label: 'Not compared (data missing)', unit: '€', color: PAL.cap, points: true, size: 3.5, values: A.map((a) => a.miss && a.miss.length ? 0 : null),
+          fmt: (v, i) => (A[i].miss || []).join('; ') || '–' },
+        { label: 'Measured saving, cumulative', unit: '€ total', color: PAL.wanted, width: 2, spanGaps: true, values: (() => { let c = 0, any = false; return A.map((a) => { if (a.nOk) { c += a.sv; any = true; } return any ? c : null; }); })(), fmt: (v) => '€ ' + fx(v, 2) }] };
   }
 
   customElements.define(TAG, HeishaOptPanel);
