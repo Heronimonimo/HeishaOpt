@@ -2,13 +2,17 @@ name: Model build (the fitted model of the cycle model)
 
 # Builds the fitted model offline (start values from the service-manual tables, then the joint fit on public heat-pump
 # monitoring data with class-2 heat meters, heatpumpmonitor.org, CC BY 4.0). Results are uploaded as an artifact; review them and
-# commit the model files you want to ship. Manual trigger (needs the workflow on the default branch), or a push to the
-# branch 'modelbuild' (defaults: series J).
+# commit the model files you want to ship. A push to the branch 'modelbuild' (or 'modelbuild-*') runs the fit round named
+# in tools/modelbuild/config/run.yaml (rounds/<name>.yaml on top of config/base.yaml); a manual trigger (needs the
+# workflow on the default branch) runs a named round, or pooled + per unit.
 on:
   push:
     branches: [modelbuild, "modelbuild-*"]   # modelbuild-*: side runs (smoke tests) that leave modelbuild alone
   workflow_dispatch:
     inputs:
+      round:
+        description: "Fit round (tools/modelbuild/config/rounds/<round>.yaml); empty: pooled + per unit with the inputs below"
+        default: ""
       series:
         description: "Build label (see tools/modelbuild/units.py)"
         default: "J"
@@ -49,33 +53,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - id: m
-        name: Jobs (tools/modelbuild/ci_run.json on a push, else pooled + per unit)
+        name: Jobs (the fit round of tools/modelbuild/config/run.yaml on a push, or the round input; else pooled + per unit)
         run: |
+          ROUND="${{ inputs.round }}"
+          if [ "${{ github.event_name }}" = "push" ] || [ -n "$ROUND" ]; then
+            python -m tools.modelbuild.rounds --ci $ROUND >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           python - <<'PY' >> "$GITHUB_OUTPUT"
-          import json, os
+          import json
           from tools.modelbuild.units import UNITS
-          RENAMED = {"stage2": "joint_fit", "stage1": "start_values", "props": "refrigerant_props", "oem": "oem_data"}
-          def module(m):   # old names still accepted; one-off studies live in tools/modelbuild/studies
-              m = RENAMED.get(m, m)
-              return "studies." + m if os.path.exists(f"tools/modelbuild/studies/{m}.py") else m
           series = "${{ inputs.series || 'J' }}"
           rows, outer = "${{ inputs.rows || '600' }}", "${{ inputs.outer || '3' }}"
-          if "${{ github.event_name }}" == "push" and os.path.exists("tools/modelbuild/ci_run.json"):
-              c = json.load(open("tools/modelbuild/ci_run.json"))
-              series, rows, outer = c.get("series", series), str(c.get("rows", rows)), str(c.get("outer", outer))
-              jobs = [{"name": j["name"], "units": j["units"], "interval": str(j.get("interval", 300)),
-                       "python": j.get("python", "pypy3.10"), "rows": str(j.get("rows", rows)), "outer": str(j.get("outer", outer)),
-                       "extra": j.get("extra", ""), "seed": str(j.get("seed", 0)), "days": str(j.get("days", 0)), "flags": j.get("flags", ""), "module": module(j.get("module", "joint_fit"))}
-                      for j in c["jobs"]]
-          else:
-              units = sorted(UNITS[series]["oem"])
-              base = {"interval": "300", "python": "pypy3.10", "rows": rows, "outer": outer, "extra": "", "seed": "0", "days": "0", "flags": "", "module": "joint_fit"}   # PyPy: 5.3x faster fit, same result
-              jobs = [dict(base, name="pooled", units=",".join(map(str, units)))] + [dict(base, name=f"unit{u}", units=str(u)) for u in units]
-          need = {}
-          for j in jobs:
-              need.setdefault(j["interval"], set()).update(j["units"].split(","))
+          units = sorted(UNITS[series]["oem"])
+          base = {"interval": "300", "python": "pypy3.10", "rows": rows, "outer": outer, "extra": "", "seed": "0", "days": "0", "flags": "", "module": "joint_fit"}   # PyPy: 5.3x faster fit, same result
+          jobs = [dict(base, name="pooled", units=",".join(map(str, units)))] + [dict(base, name=f"unit{u}", units=str(u)) for u in units]
           print("series=" + series)
-          print("data=" + json.dumps([{"interval": i, "units": ",".join(sorted(u, key=int))} for i, u in sorted(need.items())]))
+          print("data=" + json.dumps([{"interval": "300", "units": ",".join(map(str, units)), "from": None, "refresh": False}]))
           print("matrix=" + json.dumps({"include": jobs}))
           PY
 
@@ -98,15 +92,13 @@ jobs:
       - name: Fetch what is missing (heatpumpmonitor.org, CC BY 4.0)
         run: |
           python - <<'PY'
-          import json, os, subprocess, sys
-          # the current month is NOT re-downloaded when cached, unless ci_run.json says "refresh": true
-          cfg = "tools/modelbuild/ci_run.json"
-          refresh = os.path.exists(cfg) and bool(json.load(open(cfg)).get("refresh"))
-          frm = json.load(open(cfg)).get("data_from", {}) if os.path.exists(cfg) else {}   # {"60": "2025-11"}: months per interval
+          import json, subprocess, sys
+          # per interval: the units, the first month ("from") and whether the current month is fetched again ("refresh",
+          # a round's refresh: true; otherwise a cached current month is kept)
           for d in json.loads('${{ needs.units.outputs.data }}'):
               subprocess.run([sys.executable, "-m", "tools.modelbuild.oem_data", "--cache", "tools/modelbuild/cache",
-                              "--units", d["units"], "--interval", d["interval"]] + ([] if refresh else ["--no-refresh"])
-                             + (["--from", frm[d["interval"]]] if d["interval"] in frm else []), check=True)
+                              "--units", d["units"], "--interval", d["interval"]] + ([] if d.get("refresh") else ["--no-refresh"])
+                             + (["--from", d["from"]] if d.get("from") else []), check=True)
           PY
           du -sh tools/modelbuild/cache
       - uses: actions/cache/save@v4

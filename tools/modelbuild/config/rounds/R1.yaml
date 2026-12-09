@@ -1,0 +1,57 @@
+# Historical fit round R1: converted from the old ci_run.json; ran as recorded.
+round: "R1"
+historical: true
+note: "R1 resolution test: unit 548 (J 7 kW, MID) fitted alone on 10 s, 30 s, 1, 5, 15 and 60 min averages of the same months; same fitted row count; scored on the same hourly plan test (Nov-Dec 2026) and on its own steady test rows. [from tools/modelbuild/ci_run.json at 01d3720 2026-12-09 08:46; legacy short parameter names]"
+series: "J"
+rows: 600
+outer: 3
+data_from:
+  - interval: 10
+    from: "2025-11"
+  - interval: 30
+    from: "2025-11"
+  - interval: 60
+    from: "2025-11"
+  - interval: 300
+    from: "2025-11"
+  - interval: 900
+    from: "2025-11"
+  - interval: 3600
+    from: "2025-11"
+jobs:
+  - name: "R1-10s"
+    units: [548]
+    interval: 10
+    python: "pypy3.11"
+    rows: 4000
+    flags: "--par 4 --newton --direct --huber 2 --air weather --stable 1.0 --test-from 2026-11-01 --start tools/modelbuild/series_Y.json --plan-from 2026-11-01 --plan-days 38 --plan-units 548"
+  - name: "R1-30s"
+    units: [548]
+    interval: 30
+    python: "pypy3.11"
+    rows: 4000
+    flags: "--par 4 --newton --direct --huber 2 --air weather --stable 1.0 --test-from 2026-11-01 --start tools/modelbuild/series_Y.json --plan-from 2026-11-01 --plan-days 38 --plan-units 548"
+  - name: "R1-60s"
+    units: [548]
+    interval: 60
+    python: "pypy3.11"
+    rows: 4000
+    flags: "--par 4 --newton --direct --huber 2 --air weather --stable 1.0 --test-from 2026-11-01 --start tools/modelbuild/series_Y.json --plan-from 2026-11-01 --plan-days 38 --plan-units 548"
+  - name: "R1-300s"
+    units: [548]
+    interval: 300
+    python: "pypy3.11"
+    rows: 4000
+    flags: "--par 4 --newton --direct --huber 2 --air weather --stable 1.0 --test-from 2026-11-01 --start tools/modelbuild/series_Y.json --plan-from 2026-11-01 --plan-days 38 --plan-units 548"
+  - name: "R1-900s"
+    units: [548]
+    interval: 900
+    python: "pypy3.11"
+    rows: 4000
+    flags: "--par 4 --newton --direct --huber 2 --air weather --stable 1.0 --test-from 2026-11-01 --start tools/modelbuild/series_Y.json --plan-from 2026-11-01 --plan-days 38 --plan-units 548"
+  - name: "R1-3600s"
+    units: [548]
+    interval: 3600
+    python: "pypy3.11"
+    rows: 4000
+    flags: "--par 4 --newton --direct --huber 2 --air weather --stable 1.0 --test-from 2026-11-01 --start tools/modelbuild/series_Y.json --plan-from 2026-11-01 --plan-days 38 --plan-units 548"

@@ -1,0 +1,53 @@
+# Historical fit round EW: converted from the old ci_run.json; ran as recorded.
+round: "EW"
+historical: true
+note: "EW: follow-ups on G11 (uaw from plates, 241 held out) with --no-backup-heater. C = control (Oct 2025-Apr 2026 as G11). E = edge weighting: at least 25 % of each unit's fit sample from rows at >= 45 Hz or outdoor < 0 C. W = earlier winter: Oct 2024-Apr 2025 added (1-min, Oct-Apr only). Test set unchanged (from 2026-10-01). Jfixed: J pinned as G11-spec-Jfixed; free: all shared physics free as G11-spec. [from tools/modelbuild/ci_run.json at 3f4e787 2026-12-09 11:53; legacy short parameter names]"
+series: "J"
+rows: 600
+outer: 3
+data_from:
+  - interval: 60
+    from: "2024-10"
+jobs:
+  - name: "C-Jfixed"
+    units: [607, 159, 548, 731, 354, 241, 440, 229, 682, 644, 648, 405, 429, 672, 936]
+    interval: 60
+    python: "pypy3.11"
+    rows: 4000
+    flags: "--par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-10-01 --start tools/modelbuild/series_Y.json --plan-from 2026-11-01 --plan-units 607,159,548,731 --multi TC,L,L9 --hw-free uac,eta --hw-base L9:L --no-heater --idle-heat --uaw-area J:1.36993,TC:1.45051,L:1.47139,L9:1.47139 --holdout 241 --no-backup-heater --data-from 2025-10"
+    extra: "eta=0.893:0.893,kl=0.086:0.086,e1=0.057:0.057,dps=2.842851:2.842851,uac=0.681725:0.681725,es=0:0,kinv=0.028816:0.028816,prun=0:0,k4w=0.003055:0.003055,hzs=1.044152:1.044152,ksh=0:0,kplate=5.62073:5.62073"
+  - name: "C-free"
+    units: [607, 159, 548, 731, 354, 241, 440, 229, 682, 644, 648, 405, 429, 672, 936]
+    interval: 60
+    python: "pypy3.11"
+    rows: 4000
+    flags: "--par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-10-01 --start tools/modelbuild/series_Y.json --plan-from 2026-11-01 --plan-units 607,159,548,731 --multi TC,L,L9 --hw-free uac,eta --hw-base L9:L --no-heater --idle-heat --uaw-area J:1.36993,TC:1.45051,L:1.47139,L9:1.47139 --holdout 241 --no-backup-heater --data-from 2025-10"
+    extra: "eta=0.7:0.98,kl=0.02:0.3,e1=0.02:0.15,dps=0:10,uac=0.3:3,es=0:0.6,kinv=0:0.15,prun=0:0.15,k4w=0:0.05,hzs=1.044152:1.044152,ksh=0:0,kplate=1.6862:16.8622"
+  - name: "E-Jfixed"
+    units: [607, 159, 548, 731, 354, 241, 440, 229, 682, 644, 648, 405, 429, 672, 936]
+    interval: 60
+    python: "pypy3.11"
+    rows: 4000
+    flags: "--par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-10-01 --start tools/modelbuild/series_Y.json --plan-from 2026-11-01 --plan-units 607,159,548,731 --multi TC,L,L9 --hw-free uac,eta --hw-base L9:L --no-heater --idle-heat --uaw-area J:1.36993,TC:1.45051,L:1.47139,L9:1.47139 --holdout 241 --no-backup-heater --data-from 2025-10 --edge-weight 0.25"
+    extra: "eta=0.893:0.893,kl=0.086:0.086,e1=0.057:0.057,dps=2.842851:2.842851,uac=0.681725:0.681725,es=0:0,kinv=0.028816:0.028816,prun=0:0,k4w=0.003055:0.003055,hzs=1.044152:1.044152,ksh=0:0,kplate=5.62073:5.62073"
+  - name: "E-free"
+    units: [607, 159, 548, 731, 354, 241, 440, 229, 682, 644, 648, 405, 429, 672, 936]
+    interval: 60
+    python: "pypy3.11"
+    rows: 4000
+    flags: "--par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-10-01 --start tools/modelbuild/series_Y.json --plan-from 2026-11-01 --plan-units 607,159,548,731 --multi TC,L,L9 --hw-free uac,eta --hw-base L9:L --no-heater --idle-heat --uaw-area J:1.36993,TC:1.45051,L:1.47139,L9:1.47139 --holdout 241 --no-backup-heater --data-from 2025-10 --edge-weight 0.25"
+    extra: "eta=0.7:0.98,kl=0.02:0.3,e1=0.02:0.15,dps=0:10,uac=0.3:3,es=0:0.6,kinv=0:0.15,prun=0:0.15,k4w=0:0.05,hzs=1.044152:1.044152,ksh=0:0,kplate=1.6862:16.8622"
+  - name: "W-Jfixed"
+    units: [607, 159, 548, 731, 354, 241, 440, 229, 682, 644, 648, 405, 429, 672, 936]
+    interval: 60
+    python: "pypy3.11"
+    rows: 4000
+    flags: "--par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-10-01 --start tools/modelbuild/series_Y.json --plan-from 2026-11-01 --plan-units 607,159,548,731 --multi TC,L,L9 --hw-free uac,eta --hw-base L9:L --no-heater --idle-heat --uaw-area J:1.36993,TC:1.45051,L:1.47139,L9:1.47139 --holdout 241 --no-backup-heater --data-from 2024-10"
+    extra: "eta=0.893:0.893,kl=0.086:0.086,e1=0.057:0.057,dps=2.842851:2.842851,uac=0.681725:0.681725,es=0:0,kinv=0.028816:0.028816,prun=0:0,k4w=0.003055:0.003055,hzs=1.044152:1.044152,ksh=0:0,kplate=5.62073:5.62073"
+  - name: "W-free"
+    units: [607, 159, 548, 731, 354, 241, 440, 229, 682, 644, 648, 405, 429, 672, 936]
+    interval: 60
+    python: "pypy3.11"
+    rows: 4000
+    flags: "--par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-10-01 --start tools/modelbuild/series_Y.json --plan-from 2026-11-01 --plan-units 607,159,548,731 --multi TC,L,L9 --hw-free uac,eta --hw-base L9:L --no-heater --idle-heat --uaw-area J:1.36993,TC:1.45051,L:1.47139,L9:1.47139 --holdout 241 --no-backup-heater --data-from 2024-10"
+    extra: "eta=0.7:0.98,kl=0.02:0.3,e1=0.02:0.15,dps=0:10,uac=0.3:3,es=0:0.6,kinv=0:0.15,prun=0:0.15,k4w=0:0.05,hzs=1.044152:1.044152,ksh=0:0,kplate=1.6862:16.8622"

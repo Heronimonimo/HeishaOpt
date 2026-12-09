@@ -1,0 +1,25 @@
+# Historical fit round G9: converted from the old ci_run.json; ran as recorded.
+round: "G9"
+historical: true
+note: "G9: G7-sizes (J fixed; per type coil, plate exchanger, efficiency) without the faulty 375. A: + idle-heat filter (rows within 3 h of heat metered while the heat pump is idle are dropped: a second heat source in the loop, H3). B: A + L9 tied to L (same compressor and coil per the parts lists; own plate exchanger only, H2) and wide plate-exchanger bounds (is uaw flat? H1). [from tools/modelbuild/ci_run.json at 94b1535 2026-12-09 07:56; legacy short parameter names]"
+series: "J"
+rows: 600
+outer: 3
+data_from:
+  - interval: 60
+    from: "2025-11"
+jobs:
+  - name: "G9-idle"
+    units: [607, 159, 548, 731, 354, 241, 440, 229, 682, 644, 648, 405, 429, 672, 936]
+    interval: 60
+    python: "pypy3.11"
+    rows: 4000
+    flags: "--par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-11-01 --start tools/modelbuild/series_Y.json --plan-from 2026-11-01 --plan-units 607,159,548,731 --multi TC,L,L9 --hw-free uac,uaw,eta --no-heater --idle-heat"
+    extra: "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,e1=0.057:0.057,dps=2.842851:2.842851,uac=0.681725:0.681725,es=0:0,kinv=0.028816:0.028816,prun=0:0,hzs=1.044152:1.044152,k4w=0.003055:0.003055,ksh=0:0"
+  - name: "G9-tie"
+    units: [607, 159, 548, 731, 354, 241, 440, 229, 682, 644, 648, 405, 429, 672, 936]
+    interval: 60
+    python: "pypy3.11"
+    rows: 4000
+    flags: "--par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-11-01 --start tools/modelbuild/series_Y.json --plan-from 2026-11-01 --plan-units 607,159,548,731 --multi TC,L,L9 --hw-free uac,uaw,eta --no-heater --idle-heat --hw-base L9:L:uaw"
+    extra: "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,e1=0.057:0.057,dps=2.842851:2.842851,uac=0.681725:0.681725,es=0:0,kinv=0.028816:0.028816,prun=0:0,hzs=1.044152:1.044152,k4w=0.003055:0.003055,ksh=0:0,uaw@TC=2:80,uaw@L=2:80,uaw@L9=2:80"

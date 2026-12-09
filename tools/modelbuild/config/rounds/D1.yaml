@@ -1,0 +1,17 @@
+# Historical fit round D1: converted from the old ci_run.json; ran as recorded.
+round: "D1"
+historical: true
+note: "D1: defrost cost by data resolution: the same defrost episodes at 10 s and in 1- and 5-minute averages of those samples (count, negative heat, electricity, heat deficit incl. recovery). J 548, 731; T-CAP 440; L9 429. [from tools/modelbuild/ci_run.json at ddafe6b 2026-12-09 08:51; legacy short parameter names]"
+series: "J"
+rows: 600
+outer: 3
+data_from:
+  - interval: 10
+    from: "2025-11"
+jobs:
+  - name: "D1-defrost-res"
+    units: [548, 731, 440, 429]
+    interval: 10
+    python: "3.12"
+    module: "defrostres"
+    flags: ""

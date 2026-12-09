@@ -1,0 +1,17 @@
+# Historical fit round DFR3: converted from the old ci_run.json; ran as recorded.
+round: "DFR3"
+historical: true
+note: "Defrost diagnostics on the new hardware: T-CAP J (mode 2 hot-gas bypass?), L and M (R290, DHW defrost), defrost frequency per heating hour by air and humidity band, backup heater during/after, clean-coil cost, ice penalty; 60 s data from 2025-11. [from tools/modelbuild/ci_run.json at fa37c1e 2026-12-09 03:58; legacy short parameter names]"
+series: "J"
+rows: 600
+outer: 3
+data_from:
+  - interval: 60
+    from: "2025-11"
+jobs:
+  - name: "DFR3"
+    units: [607, 159, 548, 731, 354, 241, 440, 229, 682, 375, 644, 405, 429, 672, 936, 441, 605]
+    interval: 60
+    python: "pypy3.11"
+    module: "defrostdiag"
+    flags: "--plan-from 2025-11-01 --plan-days 800"

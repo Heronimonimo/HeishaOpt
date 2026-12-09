@@ -1,0 +1,20 @@
+# Defaults of every fit round (tools/modelbuild/rounds.py). A round file (rounds/<name>.yaml) states only what
+# differs. Strict YAML subset (custom_components/wp_optimizer/config.py): identifier keys, double-quoted strings.
+series: "J"                 # build label of units.py (the start values' tables)
+rows: 4000                  # fit rows per fit, spread over the units
+outer: 3                    # outer rounds (infer the compressor frequency, then fit)
+seed: 0                     # row sample
+interval: 60                # s: 1-minute data (joint fits, decided 9 Dec 2026)
+python: "pypy3.11"          # PyPy: ~5x faster fit, same result
+module: "joint_fit"
+days: 0
+test_from: "2026-10-01"     # rows from here on are scored, not fitted
+start: "tools/modelbuild/series_Y.json"
+data_from:                  # months fetched per interval; only heating months (October to April) are used
+  - interval: 60
+    from: "2025-10"
+flags: ["--par", "4", "--newton", "--no-flowcal", "--direct", "--huber", "2", "--air", "weather", "--unit-gain", "--stable", "1.0", "--no-heater", "--idle-heat", "--no-backup-heater", "--multi", "TC,L,L9", "--uaw-area", "spec"]
+unit_sets:
+  joint: ["J", "TC", "L", "L9"]          # every MID-metered unit of the four labels (units.py)
+  joint_fit_units: [607, 159, 548, 731, 354, 241, 440, 229, 682, 644, 648, 405, 429, 672, 936]   # as fitted 9 Dec
+  extra_mid: [407, 622, 441, 605, 1461]  # other Panasonic MID units (not fitted: 407 type unclear, 622 cascade, M)

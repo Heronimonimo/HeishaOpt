@@ -18,10 +18,29 @@ monitored units belong to which build label (J, TC, L, and L9 = the WDG09LE5 Mod
 - **Refrigerant properties** — `python -m tools.modelbuild.refrigerant_props --yaml` (needs CoolProp) rewrites
   `hardware/refrigerants/<name>.yaml`.
 - **Studies** — one-off investigations in `studies/` (`python -m tools.modelbuild.studies.<name>`).
-- **GitHub Actions** — *Model build*: start values, then the joint fit (or a study, `"module"` in `ci_run.json`) in
-  parallel jobs; results as artifacts to review.
+- **GitHub Actions** — *Model build*: start values, then the joint fit (or a study: a job's `module`) in parallel jobs
+  of one fit round; results as artifacts to review.
 
-The old module names (`stage1`, `stage2`, `oem`, and in `ci_run.json` `props` and the study names) still work. Older
+## Fit rounds
+
+What a run on GitHub Actions does is a **fit round**, in YAML (`rounds.py`):
+
+- `config/base.yaml`: the defaults (rows, outer rounds, seed, 1-minute data, data months, test start, start values, the
+  standard flags, unit sets).
+- `config/rounds/<name>.yaml`: one round, only what differs: its `jobs` (each a `name` and optionally `units`, `rows`,
+  `seed`, `module`, `add_flags`, `drop_flags`, `bounds`, …), round-wide `units`, `add_flags`, `bounds`
+  (`- name: "compressor_efficiency"` / `range: [0.7, 0.98]`; equal ends pin) and `data_from`. Units are unit ids, build
+  labels of `units.py` (`"J"`, `"TC"`, `"L"`, `"L9"`) or unit sets of `base.yaml` (`"joint"`).
+- `config/run.yaml`: `round: "<name>"`, the round a push to the branch `modelbuild` (or a side branch `modelbuild-*`)
+  runs. A manual run of the workflow takes a `round` input.
+
+To launch a round: add `config/rounds/<name>.yaml`, set `config/run.yaml` to it, commit on `dev`, then
+`git push origin dev && git push origin dev:modelbuild`. `python -m tools.modelbuild.rounds <name>` shows the jobs it
+resolves to; `--list` lists the rounds. Rounds marked `historical: true` (G1 … P1, converted from the old
+`ci_run.json` with `--from-json`) record a past run in full, with the short parameter names of their time, and ignore
+`base.yaml`. Files stay in the integration's strict YAML subset (identifier keys, double-quoted strings).
+
+The old module names (`stage1`, `stage2`, `oem`, and as a job module `props` and the study names) still work. Older
 result files with the short parameter names (`uaw`, `eta`, ...) are converted on reading (`cycle_model.from_legacy`).
 
 ## Data cache
