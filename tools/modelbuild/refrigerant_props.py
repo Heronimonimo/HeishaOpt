@@ -8,10 +8,9 @@ coefficient table. R32 is fitted too, as a check that the generator reproduces t
 integration; never edited by hand) with a header: source and CoolProp version, date, valid range and the fits' errors.
 
 Forms (x: °C / 70 for saturation; ln p / sc for tsat):
-  lnp, hl, hv, sv, lnrho(sat. vapour): degree-7 polynomials in t/70 over −45..70 °C (R290 −45..80, R410A −45..65:
-                                        its critical point is 71.3 °C)
+  lnp, hl, hv, sv, lnrho(sat. vapour): degree-7 polynomials in t/70 over −45..TMAX_C (R290 90, R410A 68, R32 72 °C)
   tsat: degree-7 in ln(p)/sc
-  hps: h of superheated vapour from (p MPa, s − s0), total degree ≤ 4 (15 terms)
+  hps: h of superheated vapour from (p MPa, s − s0), total degree ≤ 4 (15 terms), p up to PMAX_MPA (the discharge)
   tph: T of superheated vapour from (p MPa, (h − h0)/50), total degree ≤ 4
   cpv: mean cp of the suction vapour (te −25..15 °C, superheat 0..10 K)
   m_ref: the refrigerant mass flow carrying the same latent heat as R32 at 0.012 kg/s (35 °C), for the exchanger's
@@ -39,7 +38,11 @@ def _fit2(np, a, b, y):
     return c, float(np.max(np.abs(A @ c - y))), float(np.sqrt(np.mean((A @ c - y) ** 2)))
 
 
-TMAX_C = {'R290': 80.0, 'R410A': 65.0}   # top of the fitted range (°C); others 70. R410A: 6 K below its critical point
+TMAX_C = {'R290': 90.0, 'R410A': 68.0, 'R32': 72.0}   # top of the saturation fits (°C); others 70. Critical points: R290
+#   96.7, R410A 71.3, R32 78.1 °C. Real operation: condensing up to ~63 °C (R32, the J at 60 °C water), ~80 °C (R290,
+#   the L/M at 75 °C water), ~60 °C (R410A at 55 °C water) plus the discharge line's drop above it.
+PMAX_MPA = {'R290': 3.9, 'R410A': 4.8, 'R32': 5.0}   # top of the superheated (discharge) fits: condensing + the drop
+SH_MAX_ERR = {'hps_kJkg': 1.5, 'tph_K': 1.5, 'hl': 1.5, 'hv': 1.5, 'lnp': 0.002, 'tsat_K': 0.2}   # the fit fails above these (max over the grid)
 
 
 def fluid_table(fluid: str) -> dict:
@@ -64,10 +67,14 @@ def fluid_table(fluid: str) -> dict:
     c, e = _fit1(np, lp / sc, t)
     out['tsat'] = [sc, [float(v) for v in c]]
     err['tsat_K'] = e
-    # superheated vapour at condensing pressures: tsat 10..(tmax − 5) °C, superheat 0.5..90 K
+    # superheated vapour at discharge pressures: from saturation at 10 °C up to PMAX_MPA (above the critical pressure:
+    #   from 0.5 K above the critical temperature), superheat 0.5..90 K
     ps, ss, hs, ts = [], [], [], []
-    for tc in np.linspace(10.0, tmax - 5.0, 30):
-        p = P('P', 'T', tc + 273.15, 'Q', 1, fluid)
+    pcrit, tcrit = P('Pcrit', fluid), P('Tcrit', fluid) - 273.15
+    p_lo = P('P', 'T', 283.15, 'Q', 1, fluid)
+    p_hi = PMAX_MPA.get(fluid, P('P', 'T', tmax - 5.0 + 273.15, 'Q', 1, fluid) / 1e6) * 1e6
+    for p in np.linspace(p_lo, p_hi, 30):
+        tc = P('T', 'P', p, 'Q', 1, fluid) - 273.15 if p < 0.995 * pcrit else tcrit
         for dt in np.linspace(0.5, 90.0, 40):
             Tx = tc + dt + 273.15
             ps.append(p / 1e6)
@@ -90,6 +97,7 @@ def fluid_table(fluid: str) -> dict:
     hfg = lambda f: (P('H', 'T', 308.15, 'Q', 1, f) - P('H', 'T', 308.15, 'Q', 0, f)) / 1e3
     out['m_ref'] = round(0.012 * hfg('R32') / hfg(fluid), 5)
     out['p_range_MPa'] = [round(float(ps.min()), 3), round(float(ps.max()), 3)]
+    out['check_failed'] = {k: round(err[k], 3) for k, lim in SH_MAX_ERR.items() if err[k] > lim}
     out['critical_C'] = round(P('Tcrit', fluid) - 273.15, 2)
     return {'coef': out, 'max_err': {k: round(v, 4) for k, v in err.items()}}
 
@@ -167,7 +175,9 @@ def main(argv=None) -> None:
         doc['coolprop'] = CoolProp.__version__
     except Exception:
         pass
-    if a.yaml:
+    failed = {fl: t['coef']['check_failed'] for fl, t in doc['fluids'].items() if t['coef'].get('check_failed')}
+    doc['check_failed'] = failed
+    if a.yaml and not failed:
         for fl, tab in doc['fluids'].items():
             c = tab['coef']
             header = {'source': f"CoolProp {doc.get('coolprop', '?')} (REFPROP-grade equations of state, IIR reference state)",
@@ -179,6 +189,8 @@ def main(argv=None) -> None:
     with open(os.path.join('models', a.name + '.json'), 'w') as f:
         json.dump(doc, f, indent=1)
     print('props: ' + json.dumps(doc))
+    if failed:
+        raise SystemExit(f'error check failed (limits {SH_MAX_ERR}): {failed}')
 
 
 if __name__ == '__main__':
