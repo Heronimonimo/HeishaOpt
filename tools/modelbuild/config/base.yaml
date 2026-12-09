@@ -12,7 +12,7 @@ test_from: "2026-10-01"     # rows from here on are scored, not fitted
 start: "tools/modelbuild/series_Y.json"
 data_from:                  # months fetched per interval; only heating months (October to April) are used
   - interval: 60
-    from: "2025-10"
+    from: "2023-10"           # every winter (decided 9 Dec 2026 after rounds VW / V: overall not worse, T-CAP better)
 flags: ["--par", "4", "--newton", "--no-flowcal", "--direct", "--huber", "2", "--air", "weather", "--unit-gain", "--stable", "1.0", "--no-heater", "--idle-heat", "--no-backup-heater", "--multi", "TC,L,L9", "--uaw-area", "spec", "--weather", "hist-forecast"]
 unit_sets:
   joint: ["J", "TC", "L", "L9"]          # every MID-metered unit of the four labels (units.py)
