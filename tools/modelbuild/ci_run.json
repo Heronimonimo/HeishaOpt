@@ -1,26 +1,17 @@
 {
-  "note": "Generalized model G1: one physics for J (R32 24 cm3), T-CAP J (R32 42 cm3, fan 0.206) and L (R290 42 cm3); per hardware uae/uaw/eta fitted, per unit level; 5-min data, test from 2026-11-01.",
+  "note": "Defrost diagnostics on the new hardware: T-CAP J (mode 2 hot-gas bypass?), L and M (R290, DHW defrost), defrost frequency per heating hour by air and humidity band, backup heater during/after, clean-coil cost, ice penalty; 60 s data from 2025-11.",
   "series": "J",
   "rows": 600,
   "outer": 3,
+  "data_from": {"60": "2025-11"},
   "jobs": [
     {
-      "name": "G1-J-TC",
-      "units": "607,159,548,731,354,241,440,229,682",
-      "interval": 300,
+      "units": "607,159,548,731,354,241,440,229,682,375,644,405,429,672,936,441,605",
+      "interval": 60,
       "python": "pypy3.11",
-      "rows": 6000,
-      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,e1=0.057:0.057,dps=0:10,uac=0.05:10,es=0:0.6,kinv=0:0.15,prun=0:0.15,hzs=0.7:1.2",
-      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-11-01 --start tools/modelbuild/series_Y.json --plan-from 2026-11-01 --plan-units 607,159,548,731 --multi TC"
-    },
-    {
-      "name": "G1-J-TC-L",
-      "units": "607,159,548,731,354,241,440,229,682,375,644,648,405,429,672,936",
-      "interval": 300,
-      "python": "pypy3.11",
-      "rows": 4000,
-      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,e1=0.057:0.057,dps=0:10,uac=0.05:10,es=0:0.6,kinv=0:0.15,prun=0:0.15,hzs=0.7:1.2",
-      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-11-01 --start tools/modelbuild/series_Y.json --plan-from 2026-11-01 --plan-units 607,159,548,731 --multi TC,L"
+      "module": "defrostdiag",
+      "name": "DFR3",
+      "flags": "--plan-from 2025-11-01 --plan-days 800"
     }
   ]
 }
