@@ -164,6 +164,7 @@ SIZE_KW = {607: 7, 159: 7, 548: 7, 731: 7, 1554: 5, 15: 5, 354: 9, 229: 12, 682:
            375: 5, 644: 5, 648: 5, 405: 7, 429: 9, 672: 9, 936: 9}     # hp_output from the public system list
 STABLE_K = None        # K: --stable: the flow temperature may move at most this much over 5 minutes (None: no check)
 HEAT_CAP = 1.3         # with --stable: heat above HEAT_CAP × the rated size is a transient (defrost / hot-water recovery)
+NO_HEATER = False      # --no-heater: drop rows with the backup heater on (1-minute data: COP-1 steps, defrostdiag) and 10 min after
 MIN_AIR = None         # °C: --min-air: steady rows only at or above this weather-archive air temperature (None: all)
 
 
@@ -176,9 +177,17 @@ def steady_rows(paths, cw: float, min_run_min: int = 30, interval: int = 300) ->
         q_cap = HEAT_CAP * SIZE_KW[int(os.path.basename(first).split('_')[1])] * 1000 if STABLE_K is not None else None
     except (ValueError, IndexError, KeyError):
         q_cap = None
+    heater = set()
+    if NO_HEATER and interval == 60:
+        from .defrostdiag import heater_minutes
+        ts_ = sorted(D_)
+        for t in heater_minutes(D_, ts_):
+            heater.update(range(int(t), int(t) + 660, 60))
     out, run, last = [], 0, None
     for t in sorted(D_):
         r = D_[t]
+        if t in heater:
+            continue
         on = (r.get('heatpump_elec') or 0) > 200
         dm = interval / 60.0
         run = run + dm if (on and last is not None and t - last == interval) else (dm if on else 0)
