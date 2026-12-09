@@ -147,6 +147,15 @@ FAN_RATED.update({"MXC09J3E8": 460.0, "MXC12J9E8": 510.0,                     # 
 DP_INT_KPA, Q_NOM, PUMP_ETA = 12.0, 14.3, 0.25                            # EN 14511: the pump share for the unit's own 12 kPa
 
 
+def _fan_rated(mdl: str) -> float:
+    """rpm in heating: FAN_RATED (as fitted so far), else the Model file's fan_rated_rpm (e.g. the H generation), else 520."""
+    if mdl in FAN_RATED:
+        return FAN_RATED[mdl]
+    HC = core.load_module("hardware_config")
+    v = HC.value((HC.load_models().get(mdl) or {}).get("fan_rated_rpm"))
+    return float(v) if v else 520.0
+
+
 def table_points(models=("MDC05J3E5",), warm_only: bool = True, cold_only: bool = False) -> list[dict]:
     """The service manual's full-load points (capacity, input) as fit anchors: the water ΔT 5 K (EN 14511), the
     rated fan speed; warm_only drops the points at ≤ 2 °C (their values include defrost, the model is steady)."""
@@ -163,7 +172,7 @@ def table_points(models=("MDC05J3E5",), warm_only: bool = True, cold_only: bool 
                 c, pin = t["cap"][i][j], t["pin"][i][j]
                 if c and pin:
                     pts.append({"model": mdl, "out": float(o), "water": float(w), "cap": c / 1000.0, "pin": pin / 1000.0,
-                                "ret": w - 5.0, "lpm": c / 1000.0 / (4.18 * 5) * 60, "fan": FAN_RATED.get(mdl, 520.0)})
+                                "ret": w - 5.0, "lpm": c / 1000.0 / (4.18 * 5) * 60, "fan": _fan_rated(mdl)})
     return pts
 
 

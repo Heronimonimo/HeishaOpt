@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from . import core, registry
 
-LABEL_HW = {'J': 'J', 'TC': 'TC', 'L': 'L', 'L9': 'WDG09LE5', 'M': 'M'}
+LABEL_HW = {'J': 'J', 'TC': 'TC', 'L': 'L', 'L9': 'WDG09LE5', 'M': 'M', 'H': 'H', 'H5': 'H5', 'TCH': 'TCH', 'TCH16': 'TCH16'}
 
 UNITS = {
     'J': {
@@ -62,6 +62,37 @@ UNITS = {
         'models': ['WXG09ME5', 'WXG12ME5', 'WXG09ME8', 'WXG12ME8', 'WXG16ME8'],
         'freq_steps': {},
         'oem': {},                                          # from the registry (441, 605, 1461: out until M1/M1U decide)
+        'oem_excluded': {},
+    },
+    # The H generation (R410A): no public monitored unit (heatpumpmonitor.org public list, 9 Dec 2026: no Panasonic
+    # R410A system), so these labels are fitted on the service manual's capacity tables only (start_values, plain from
+    # <label>_prior.json or --anchored on the shipped fitted model; fit round H1).
+    'H': {
+        'name': 'Aquarea H generation monobloc (WH-MDC07/09H3E5), R410A, 5KD240XCC21 24 cm³ twin rotary, 1.35 kg',
+        'models': ['MDC07H3E5', 'MDC09H3E5'],
+        'freq_steps': {},
+        'oem': {},
+        'oem_excluded': {},
+    },
+    'H5': {
+        'name': 'Aquarea H generation monobloc WH-MDC05H3E5, R410A, 5RD132XBE21 (13.2 cm³ from the part code), 1.3 kg',
+        'models': ['MDC05H3E5'],
+        'freq_steps': {},
+        'oem': {},
+        'oem_excluded': {},
+    },
+    'TCH': {
+        'name': 'Aquarea T-CAP H generation monobloc (WH-MXC09H3E8, MXC12H9E8), R410A, 5JD420XBA22 (42 cm³), 2.30 kg',
+        'models': ['MXC09H3E8', 'MXC12H9E8'],
+        'freq_steps': {},
+        'oem': {},
+        'oem_excluded': {},
+    },
+    'TCH16': {
+        'name': 'Aquarea T-CAP H generation monobloc WH-MXC16H9E8, R410A, 5JD650XBA22 (65 cm³), 2.35 kg',
+        'models': ['MXC16H9E8'],
+        'freq_steps': {},
+        'oem': {},
         'oem_excluded': {},
     },
 }

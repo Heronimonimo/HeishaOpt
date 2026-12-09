@@ -3,6 +3,13 @@ Free: what a full-load table can identify (compressor efficiency level and its p
 the plate condenser); everything else from the series prior (generic building blocks: part load, humidity, frost).
 
     python -m tools.modelbuild.start_values J        (from the repository root)
+
+--anchored: a Series without public monitored units (the H generation): start from the shipped fitted model
+(hardware/fitted_model.yaml) with the label's hardware (Series and Model files: refrigerant, displacement, fans, plate
+exchanger) and free only what the fitted model keeps per hardware (--free, default compressor efficiency, outdoor coil
+and plate exchanger), so the result can join the fitted model as per_hardware entries. The table errors before and
+after are reported per Model. As a job of a fit round (module start_values): --label picks the build label (the round's
+series is the positional argument) and --name the output file; other job arguments are ignored.
 """
 from __future__ import annotations
 
@@ -20,12 +27,85 @@ FREE = {'compressor_efficiency': (0.6, 0.98), 'efficiency_ratio_slope': (-0.3, 0
 HEAT_MAX_OUT = 15.0   # table rows warmer than this (25 °C) are outside the heating range: left out (one 5 kW point is an outlier)
 
 
+ANCHORED_FREE = ('compressor_efficiency', 'coil_ua_kw_per_k', 'plate_hex_water_ua_kw_per_k')
+
+
+def _errors(RF, FIT, p: dict, models, per_model_hw: bool) -> dict:
+    """Per Model: (outdoor, water, power error %, Hz) at every table point and the warm points' mean |error|; with
+    per_model_hw the Model file's own constants (fan airflow etc.) on top of p."""
+    rep = {}
+    for mdl in models:
+        q = RF.for_hw(p, mdl) if per_model_hw else p
+        errs = []
+        for pt in FIT.table_points((mdl,), warm_only=False):
+            hz = RF.hz_for_heat(q, pt['cap'], pt['ret'], pt['lpm'], pt['out'], 85.0, pt['fan'])
+            if hz is None:
+                errs.append((pt['out'], pt['water'], None, None))
+                continue
+            pw = RF.heating(q, hz, pt['ret'], pt['lpm'], pt['out'], 85.0, pt['fan']).power_kw
+            errs.append((pt['out'], pt['water'], round(100 * (pw - pt['pin']) / pt['pin'], 1), round(hz, 1)))
+        warm_e = [e[2] for e in errs if e[2] is not None and 2 < e[0] <= HEAT_MAX_OUT]
+        cold_e = [e[2] for e in errs if e[2] is not None and e[0] <= 2]
+        rep[mdl] = {'points': errs, 'warm_mean_abs_pct': round(S.mean(abs(x) for x in warm_e), 2) if warm_e else None,
+                    'cold_mean_abs_pct': round(S.mean(abs(x) for x in cold_e), 2) if cold_e else None,
+                    'unsolved': sum(1 for e in errs if e[2] is None)}
+    return rep
+
+
+def anchored(a, RF, FIT) -> None:
+    """Fit the label's per-hardware parameters on its tables, the shared physics as shipped (see the module doc)."""
+    HC = core.load_module('hardware_config')
+    ser = SERIES[a.label]
+    fm = HC.FittedModel()
+    if not fm.ok:
+        raise SystemExit('fitted model refused: ' + '; '.join(fm.problems))
+    shared = {k: v for k, v in fm.params.items() if '@' not in k}
+    start = RF.for_hw(shared, ser['hw_name'])          # the label's hardware constants folded in (flat set)
+    free = [x for x in (a.free.split(',') if a.free else ANCHORED_FREE) if x]
+    bounds = {**FREE, 'compressor_efficiency': (0.5, 0.98)}
+    unpin = {**{k: (start.get(k, v[0]), start.get(k, v[0])) for k, v in RF.PARAMS.items() if k not in free},
+             **{k: bounds.get(k, RF.PARAMS[k][1:3]) for k in free}}
+    warm = [x for x in FIT.table_points(tuple(ser['models'])) if x['out'] <= HEAT_MAX_OUT]
+    opts = FIT.FitOptions(unpin=unpin, cold_table=(FIT.table_points(tuple(ser['models']), warm_only=False, cold_only=True), 1.0, 0.15))
+    t0 = time.time()
+    before = _errors(RF, FIT, start, ser['models'], False)
+    p, cost = FIT.fit([], start, iters=a.iters, table=warm, table_weight=1.0, log=lambda m: print(m, flush=True), opts=opts)
+    after = _errors(RF, FIT, p, ser['models'], False)
+    hw_name = ser['hw_name']
+    per_hw = {k: round(p[k], 6) for k in free}
+    doc = {'label': a.label, 'name': ser['name'], 'models': ser['models'], 'stage': 'anchored',
+           'built': time.strftime('%Y-%m-%d %H:%M'), 'fit_seconds': round(time.time() - t0),
+           'anchor': {'fit_round': fm.header.get('fit_round'), 'date': fm.header.get('date'),
+                      'series': fm.doc.get('series')},
+           'free': free, 'start': {k: round(start[k], 6) for k in free},
+           'per_hardware': {hw_name: per_hw},
+           'table_fit_before': before, 'table_fit': after, 'cost': round(cost, 4),
+           'confidence': 'lower: fitted on the service manual\'s capacity tables only (no public monitored unit)',
+           'sources': ['Panasonic Aquarea service manuals, Heating Capacity Tables (reference_tables_data.py)',
+                       'shared physics: hardware/fitted_model.yaml', 'hardware: hardware/series + hardware/models']}
+    print('saved', core.save_model(a.name or f'{a.label}_anchored', doc))
+    print('per_hardware', hw_name, json.dumps(per_hw))
+    for mdl in ser['models']:
+        b, r = before[mdl], after[mdl]
+        print(f"  {mdl}: warm |power error| {b['warm_mean_abs_pct']} -> {r['warm_mean_abs_pct']} %, "
+              f"cold {b['cold_mean_abs_pct']} -> {r['cold_mean_abs_pct']} %, unsolved {r['unsolved']}")
+
+
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument('series')
     ap.add_argument('--iters', type=int, default=25)
-    a = ap.parse_args(argv)
+    ap.add_argument('--label', default='', help='the build label to fit (default: the positional series)')
+    ap.add_argument('--name', default='', help='output models/<name>.json (default <label>_stage1 / _anchored)')
+    ap.add_argument('--anchored', action='store_true', help='per-hardware parameters on top of the shipped fitted model')
+    ap.add_argument('--free', default='', help='--anchored: the free parameters (comma-separated)')
+    a, _ = ap.parse_known_args(argv)
+    a.label = a.label or a.series
     RF, FIT, HY, TAB = core.load()
+    if a.anchored:
+        anchored(a, RF, FIT)
+        return
+    a.series = a.label
     ser = SERIES[a.series]
     with open(os.path.join(os.path.dirname(__file__), f'{a.series}_prior.json')) as f:
         prior = RF.from_legacy(json.load(f)['params'])
@@ -57,7 +137,7 @@ def main(argv=None) -> None:
         'sources': ['Panasonic Aquarea service manuals, Heating Capacity Tables (custom_components/wp_optimizer/reference_tables_data.py)',
                     'generic building blocks: tools/modelbuild/' + f'{a.series}_prior.json'],
     }
-    print('saved', core.save_model(f'{a.series}_stage1', doc))
+    print('saved', core.save_model(a.name or f'{a.series}_stage1', doc))
     for mdl, r in rep.items():
         print(f"  {mdl}: warm points mean |power error| {r['warm_mean_abs_pct']} %")
 

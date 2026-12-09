@@ -18,7 +18,7 @@ for root, _, files in os.walk(HC.DIR):
             assert CFG.parse(open(path, encoding="utf-8").read()) == CFG.load(path), path
 assert HC.validate() == [], HC.validate()
 series, models = HC.load_series(), HC.load_models()
-assert set(series) == {"J", "TC", "L", "M"} and {"MDC05J3E5", "WDG09LE5"} <= set(models)
+assert set(series) == {"J", "TC", "L", "M", "H", "H5", "TCH", "TCH16"} and {"MDC05J3E5", "WDG09LE5"} <= set(models)
 print("shipped hardware files ok")
 
 # a Model overrides its Series one level deep: the L 09's airflow, the L's displacement and refrigerant
@@ -37,8 +37,10 @@ assert abs(HC.plate_area_m2(r["plate_hex"]) - 24 * 117 * 524 / 1e6) < 1e-12
 print("Model over Series ok")
 
 # the refrigerant files: NIST Chemistry WebBook saturation pressures (REFPROP; R32 Tillner-Roth and Yokozeki 1997,
-# R290 Lemmon et al. 2009), rounded to 4 digits, and the IIR reference state (liquid 200 kJ/kg at 0 °C)
-NIST = {"R32": ((0.0, 0.8131), (20.0, 1.4746), (40.0, 2.4783)), "R290": ((0.0, 0.4745), (20.0, 0.8364), (40.0, 1.3694))}
+# R290 Lemmon et al. 2009), rounded to 4 digits; R410A: bubble-point pressures of Arkema's Forane 410A saturation table
+# (REFPROP); and the IIR reference state (liquid 200 kJ/kg at 0 °C)
+NIST = {"R32": ((0.0, 0.8131), (20.0, 1.4746), (40.0, 2.4783)), "R290": ((0.0, 0.4745), (20.0, 0.8364), (40.0, 1.3694)),
+        "R410A": ((0.0, 0.801), (40.0, 2.426))}
 for fl, pts in NIST.items():
     RF.use_fluid(fl)
     for t, mpa in pts:

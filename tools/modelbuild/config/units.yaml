@@ -18,6 +18,12 @@
 #   revisit      optional: the condition under which the decision is to be looked at again (listed in docs/units.md
 #                and in every run's units report)
 #   notes        optional
+#
+# The H generation and T-CAP H (R410A; Series H, H5, TCH, TCH16): searched 9 Dec 2026 in the public system list (889
+# systems): the 25 Panasonic systems are all R32 or R290, the 33 R410A systems all other makes, and no listing names an
+# H model code (H3E5/HE5/HE8/MDC..H/UD..H/UX..H/MXC..H) or "T-CAP H". No H unit to record; the H labels are fitted on
+# the service manual's capacity tables only (fit round H1). Revisit when an H unit with MID heat and class-1
+# electricity meters is published.
 units:
   - id: 159
     series: "J"
