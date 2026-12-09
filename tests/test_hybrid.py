@@ -9,7 +9,7 @@ import importlib
 O = importlib.import_module("wpo.optimizer")
 M = importlib.import_module("wpo.model")
 F = importlib.import_module("wpo.fit")
-HT = importlib.import_module("wpo.hp_tables")
+HT = importlib.import_module("wpo.reference_tables")
 
 p = M.Params(heat_loss=0.23, thermal_mass=25.0, mass_coupling=0.0, internal_gain=1.0, emitter_u=0.104, emitter_n=1.4,
              qmin=2.3, qmin_out=0.08, hz_kw0=0.0975, hz_kw1=0.004, hz_c=0.49, cop_part=0.2)

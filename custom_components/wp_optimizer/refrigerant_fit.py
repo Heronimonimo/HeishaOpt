@@ -1,4 +1,4 @@
-"""Fitting the refrigerant model (refrigerant.py) on the heat pump's own steady periods: weighted least squares by a
+"""Fitting the refrigerant model (cycle_model.py) on the heat pump's own steady periods: weighted least squares by a
 projected Levenberg–Marquardt (bounds by projection: a parameter at a bound whose gradient pushes it outwards is held
 for that step; pinned parameters never move), with soft priors. The machine hardly changes, so the fit may use all
 valid history; the rows are sampled evenly over outdoor-temperature bands so the many mild hours do not dominate.
@@ -10,7 +10,7 @@ import random
 from dataclasses import dataclass, field, replace
 from typing import Callable
 
-from . import refrigerant as RF
+from . import cycle_model as RF
 from .hydraulics import pump_kw
 
 BANDS = ((-30, 0), (0, 3), (3, 6), (6, 9), (9, 12), (12, 40))   # °C: outdoor-temperature bands for the sample
@@ -78,17 +78,17 @@ def flow_calibration(rows: list[dict], period: Callable[[float], str] = period, 
 COMP_SPEC = {"hz": 57.5, "te": 7.0, "tc": 54.2, "t_suc": 26.0, "ev": (0.74, 0.84), "eo": (0.60, 0.66)}
 # physical ranges from specs and literature (free within, steep outside: 1 per 5 % of the range beyond it). Off: {}.
 SPEC_BANDS = {
-    "kinv": (0.02, 0.07),   # inverter + PFC of a 1-3 kW drive: 93-98 % efficient
-    "sh":   (0.5, 8.0),     # K: suction superheat under the electronic expansion valve
-    "ksh":  (0.003, 0.02),  # kW/K: a rotary compressor's shell (~0.5 m², 10-30 W/m²K with the fan)
-    "dpd":  (40.0, 500.0),  # MPa/(kg/s)²: 0.01-0.1 MPa discharge-line drop at 0.015 kg/s
-    "offe": (-1.0, 1.0),    # K: NTC sensors, ±1 K class
-    "offl": (-1.5, 1.5),
+    "inverter_loss_share": (0.02, 0.07),   # inverter + PFC of a 1-3 kW drive: 93-98 % efficient
+    "suction_superheat_k":   (0.5, 8.0),     # K: suction superheat under the electronic expansion valve
+    "compressor_shell_loss_kw_per_k":  (0.003, 0.02),  # kW/K: a rotary compressor's shell (~0.5 m², 10-30 W/m²K with the fan)
+    "discharge_pressure_drop_coefficient":  (40.0, 500.0),  # MPa/(kg/s)²: 0.01-0.1 MPa discharge-line drop at 0.015 kg/s
+    "outside_pipe_sensor_offset_k": (-1.0, 1.0),    # K: NTC sensors, ±1 K class
+    "inside_pipe_sensor_offset_k": (-1.5, 1.5),
 }
 # the water side of the plate exchanger (36 brazed plates, 68.3 × 121 × 333 mm, ~1.0 m²; at 15 l/min ~0.09 m/s in 18
 # channels of 1.4 mm, Re ~330: h 3000-7000 W/m²K): with SPEC_BANDS_HEX on
-SPEC_BANDS_HEX = {"uaw": (2.5, 8.0)}
-SPEC_BANDS_COIL = {"uac": (0.5, 1.8)}   # kW/K at 520 rpm: 2 rows × 30 × 17 FPI, 762 × 874 mm, ~35 m² of fin (with opts.spec_bands_hex)
+SPEC_BANDS_HEX = {"plate_hex_water_ua_kw_per_k": (2.5, 8.0)}
+SPEC_BANDS_COIL = {"coil_ua_kw_per_k": (0.5, 1.8)}   # kW/K at 520 rpm: 2 rows × 30 × 17 FPI, 762 × 874 mm, ~35 m² of fin (with opts.spec_bands_hex)
 
 
 @dataclass
@@ -175,7 +175,7 @@ DP_INT_KPA, Q_NOM, PUMP_ETA = 12.0, 14.3, 0.25                            # EN 1
 def table_points(models=("MDC05J3E5",), warm_only: bool = True, cold_only: bool = False) -> list[dict]:
     """The service manual's full-load points (capacity, input) as fit anchors: the water ΔT 5 K (EN 14511), the
     rated fan speed; warm_only drops the points at ≤ 2 °C (their values include defrost, the model is steady)."""
-    from .hp_tables_data import TABLES
+    from .reference_tables_data import TABLES
     pts = []
     for mdl in models:
         t = TABLES.get(mdl)
@@ -237,7 +237,7 @@ def residual_vector(p: dict, rows: list[dict], opts: FitOptions = DEFAULT) -> li
         r += [(v - 1.0) / opts.kf_prior_sd for k, v in p.items() if k.startswith("kf:")]
     if opts.spec_bands:
         for k, (lo, hi) in {**SPEC_BANDS, **(SPEC_BANDS_HEX if opts.spec_bands_hex else {}),
-                              **(SPEC_BANDS_COIL if opts.spec_bands_hex and p.get("uac", 0) > 0 else {})}.items():
+                              **(SPEC_BANDS_COIL if opts.spec_bands_hex and p.get("coil_ua_kw_per_k", 0) > 0 else {})}.items():
             r.append(max(0.0, lo - p[k], p[k] - hi) / (0.05 * (hi - lo)))
     if opts.comp_weight > 0:
         c = COMP_SPEC

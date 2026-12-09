@@ -1,0 +1,31 @@
+name: Fitted model refused
+description: HeishaOpt refused its fitted model (a Home Assistant repair issue links here, prefilled)
+title: "Fitted model refused"
+labels: ["fitted model"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        HeishaOpt fell back to the reference tables because the shipped fitted model did not match the code.
+        The fields below are prefilled by the repair issue; they contain no personal data. Please keep it that way.
+  - type: input
+    id: integration_version
+    attributes:
+      label: Integration version
+    validations:
+      required: true
+  - type: input
+    id: fitted_model
+    attributes:
+      label: Fitted model (round, date, format)
+  - type: input
+    id: model
+    attributes:
+      label: Model
+  - type: textarea
+    id: mismatch
+    attributes:
+      label: Mismatch
+      description: What the integration found
+    validations:
+      required: true

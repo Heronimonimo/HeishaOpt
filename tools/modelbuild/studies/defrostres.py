@@ -13,7 +13,7 @@ import json
 import os
 import statistics as S
 
-from . import oem
+from .. import oem_data as oem
 
 PRE, POST = 600, 1800
 

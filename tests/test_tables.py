@@ -3,8 +3,8 @@ import importlib, os, sys, types
 
 PKG = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), "..", "custom_components", "wp_optimizer")
 pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG]; sys.modules["wpo"] = pkg
-ht = importlib.import_module("wpo.hp_tables"); opt = importlib.import_module("wpo.optimizer")
-model = importlib.import_module("wpo.model"); T = importlib.import_module("wpo.hp_tables_data").TABLES
+ht = importlib.import_module("wpo.reference_tables"); opt = importlib.import_module("wpo.optimizer")
+model = importlib.import_module("wpo.model"); T = importlib.import_module("wpo.reference_tables_data").TABLES
 
 for s, want in [("WH-MDC05J3E5", "MDC05J3E5"), ("IDU:WH-SDC0305J3E5, ODU:WH-UD05JE5", "UD05JE5"),
                 ("wh-ud09je5-1", "UD09JE5"), ("WH-ADC0309J3E5 / WH-UD07JE5", "UD07JE5"),

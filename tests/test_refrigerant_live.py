@@ -3,7 +3,7 @@
 import asyncio, importlib, os, sys, time as _t
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import test_coordinator_smoke as T
-RF = importlib.import_module("wpo.refrigerant")
+RF = importlib.import_module("wpo.cycle_model")
 RFIT = importlib.import_module("wpo.refrigerant_fit")
 
 base = {"ts": 0, "f": 30, "fmin": 29, "fmax": 31, "pel": 0.9, "q": 4.0, "flow": 34.0, "inlet": 31.0, "out": 5.0, "lpm": 17.0,
@@ -43,7 +43,7 @@ async def _run():
     assert info["last_hour"]["samples"] == 1 and info["last_hour"]["power_measured_kw"] == 0.9 and "params" in info
     d = c._stored()["refrigerant"]
     c2 = T.setup(T.fc)[1]; c2.refrig_load(d)
-    old = {**d, "params": {k: v for k, v in d["params"].items() if k not in ("kl", "kf1", "kf2", "uac", "dto")}}
+    old = {**d, "params": {k: v for k, v in d["params"].items() if k not in ("compressor_leakage_share", "friction_constant_kw", "friction_viscous_kw", "coil_ua_kw_per_k", "delta_t_sensor_offset_k")}}
     c4 = T.setup(T.fc)[1]; c4.settings["refrigerant_shadow"] = True; called = []
     async def _fake(force=False): called.append(force)
     c4.async_fit_refrigerant = _fake
@@ -51,7 +51,7 @@ async def _run():
     c4.refrig_track(now + 60, False, None, None); await asyncio.sleep(0)
     assert called == [True], called                                            # no model while on: fit now, once an hour
     c3 = T.setup(T.fc)[1]; c3.refrig_load(old)                                 # stored before pinned parameters were added
-    assert c3.refrig_params is not None and c3.refrig_params["kl"] == 0.0
+    assert c3.refrig_params is not None and c3.refrig_params["compressor_leakage_share"] == 0.0
     assert c2.refrig_params == c.refrig_params and c2.refrig_env == c.refrig_env
     # parameters from an older setup keep their version through a save before the refit (so the refit still comes)
     RL = importlib.import_module("wpo.refrigerant_live")

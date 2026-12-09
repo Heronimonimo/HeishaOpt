@@ -3,7 +3,7 @@ condenser's plate-area balance and the coil's balance, and stays close to the de
 import importlib, os, random, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import test_coordinator_smoke as _T          # stand-in HA, the package as "wpo"
-RF = importlib.import_module("wpo.refrigerant")
+RF = importlib.import_module("wpo.cycle_model")
 
 p = RF.defaults()
 rnd = random.Random(1)

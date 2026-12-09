@@ -11,7 +11,7 @@ pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG]; sys.modules["wpo"] = pkg
 M = importlib.import_module("wpo.model")
 F = importlib.import_module("wpo.fit")
 O = importlib.import_module("wpo.optimizer")
-HT = importlib.import_module("wpo.hp_tables")
+HT = importlib.import_module("wpo.reference_tables")
 CAP = importlib.import_module("wpo.capacity")
 C = importlib.import_module("wpo.coordinator")
 T = HT.TABLES["MDC05J3E5"]

@@ -11,7 +11,7 @@ import os
 import statistics as S
 import time
 
-from . import core, oem
+from .. import core, oem_data as oem
 
 FEATS = ('pel', 'retT', 'lpm', 'out', 'rh', 'wind', 'wxT')   # wxT: the weather station's air (the unit's own sensor is 'out')
 
@@ -52,7 +52,7 @@ def _physics(RF, HY, a):
         return None
     with open(a.physics) as f:
         doc = json.load(f)
-    pp = {**RF.defaults(), **doc['params']}
+    pp = {**RF.defaults(), **RF.from_legacy(doc['params'])}
     if doc.get('newton'):                                   # the converged solver travels with the parameters
         pp['_newton'] = True
     def phys(rr):
@@ -60,7 +60,7 @@ def _physics(RF, HY, a):
         for r in rr:
             hz = oem.infer_hz(RF, HY, pp, r, hint=hint); hint = hz if hz is not None else hint
             res.append(None if hz is None else RF.heating(pp, hz, r['retT'], r['lpm'], r['out'], r['rh'], None).heat_kw
-                       + pp.get('dto', 0.0) * r['lpm'] * RF.CW)
+                       + pp.get('delta_t_sensor_offset_k', 0.0) * r['lpm'] * RF.CW)
         return res
     return phys
 
@@ -154,11 +154,11 @@ def main(argv=None) -> None:
         return maxhz.main(a, RF)
     if a.plan_only:
         import json as _j
-        from . import core as _c, physplan
+        from .. import core as _c, physplan
         RF_, _F, HY, _T = _c.load()
         with open(a.plan_only) as f:
             doc = _j.load(f)
-        p = {**RF_.defaults(), **doc['params']}
+        p = {**RF_.defaults(), **RF_.from_legacy(doc['params'])}
         if doc.get('newton'):                                   # the converged solver travels with the parameters
             p['_newton'] = True
         out = {}
@@ -182,7 +182,7 @@ def main(argv=None) -> None:
         from . import diag
         return diag.main(a, RF)
     if a.power:
-        from . import ml_power
+        from .. import ml_power
         return (ml_power.pooled if a.pool else ml_power.main)(a, RF)
     out = {'series': a.series, 'kind': 'lightgbm', 'features': FEATS, 'test_from': a.test_from, 'units': {}}
     if a.train_units:
@@ -199,7 +199,7 @@ def main(argv=None) -> None:
         if a.physics:                                        # the physics prediction at the measured electricity
             with open(a.physics) as f:
                 doc = json.load(f)
-            pp = {**RF.defaults(), **doc['params']}
+            pp = {**RF.defaults(), **RF.from_legacy(doc['params'])}
             if doc.get('newton'):                                   # the converged solver travels with the parameters
                 pp['_newton'] = True
             def phys(rr):
@@ -207,7 +207,7 @@ def main(argv=None) -> None:
                 for r in rr:
                     hz = oem.infer_hz(RF, HY, pp, r, hint=hint); hint = hz if hz is not None else hint
                     out.append(None if hz is None else RF.heating(pp, hz, r['retT'], r['lpm'], r['out'], r['rh'], None).heat_kw
-                               + pp.get('dto', 0.0) * r['lpm'] * RF.CW)
+                               + pp.get('delta_t_sensor_offset_k', 0.0) * r['lpm'] * RF.CW)
                 return out
             t0 = time.time()
             ptr, pte = phys(tr), phys(te)

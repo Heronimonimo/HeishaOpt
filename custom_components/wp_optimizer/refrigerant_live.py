@@ -1,4 +1,4 @@
-"""Coordinator mixin: the refrigerant model (refrigerant.py) in the integration, in shadow mode: fitted weekly on all
+"""Coordinator mixin: the refrigerant model (cycle_model.py) in the integration, in shadow mode: fitted weekly on all
 valid history (the machine hardly changes: refrigerant_fit), compared live with the measured electricity and heat,
 reported with its envelope (the range it was fitted on). It does not steer or plan yet."""
 from __future__ import annotations
@@ -9,7 +9,7 @@ from datetime import datetime, timedelta, timezone
 
 from homeassistant.util import dt as dt_util
 
-from . import refrigerant as RF
+from . import cycle_model as RF
 from . import refrigerant_fit as RFIT
 from .const import (SRC_ELEC, SRC_FAN, SRC_FREQ, SRC_HEAT, SRC_HP_PRESSURE, SRC_HUMIDITY, SRC_INLET, SRC_IRR, SRC_OUTDOOR,
                     SRC_OUTLET, SRC_PUMP, SRC_WIND)
@@ -30,7 +30,7 @@ TABLE_WEIGHT = 0.2           # the service manual's warm full-load points as a l
 TABLE_BAND = None            # ... not a band: with the water side's outdoor loss free (kwl) the anchor fits best: power for
                              # heat mean 7.6 %, worst 9.1 % over five held-out weeks (±10 % band 8.4 / 9.6; the table route
                              # 8.8 / 10.3); heat at Hz 6.3 % (band 5.8, table route 7.4). A band pins the loss at 0.
-RESET_ON_SETUP = ("kwl",)    # at a setup change these start at their default (kwl was pinned at 0 before version 3)
+RESET_ON_SETUP = ("water_side_loss_kw_per_k",)    # at a setup change these start at their default (water_side_loss_kw_per_k, formerly kwl, was pinned at 0 before version 3)
 MODEL_VERSION = 5            # a change in the fit's setup: refit at the next start
 
 
@@ -55,7 +55,8 @@ class RefrigerantMixin:
             return
         self._refrig_version = data.get("version", 1)
         p = data.get("params")
-        if isinstance(p, dict) and all(k in p for k in RF.PARAMS if PARAMS_FREE(k)):
+        p = RF.from_legacy(p) if isinstance(p, dict) else None   # stored with the short names before 0.28
+        if p is not None and all(k in p for k in RF.PARAMS if PARAMS_FREE(k)):
             self.refrig_params = {**RF.defaults(), **p}      # parameters added later (pinned) take their default
         self.refrig_fit_at = data.get("at")
         self.refrig_env = data.get("env")

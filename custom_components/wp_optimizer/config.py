@@ -219,6 +219,61 @@ def parse(text: str):
     return result
 
 
+def _dump_scalar(v) -> str:
+    if v is None:
+        return "null"
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    if isinstance(v, int):
+        return str(v)
+    if isinstance(v, float):
+        if v != v or v in (float("inf"), float("-inf")):
+            raise ValueError("no NaN or infinity in the YAML subset")
+        r = repr(v)
+        if "e" in r or "E" in r:                       # 1e-05 → 1.0e-05 (the subset needs digits.digits and a signed exponent)
+            m, e = r.lower().split("e")
+            if "." not in m:
+                m += ".0"
+            r = m + "e" + (e if e[0] in "+-" else "+" + e)
+        elif "." not in r:
+            r += ".0"
+        return r
+    if isinstance(v, str):
+        return '"' + v.replace("\\", "\\\\").replace('"', '\\"') + '"'
+    if isinstance(v, (list, tuple)) and all(not isinstance(x, (dict, list, tuple)) for x in v):
+        return "[" + ", ".join(_dump_scalar(x) for x in v) + "]"
+    raise ValueError(f"not a scalar or flat list: {v!r}")
+
+
+def dump(obj, indent: int = 0) -> str:
+    """YAML text inside the strict subset (parse(dump(x)) == x): mappings with identifier keys, flat lists inline,
+    lists of mappings as blocks, numbers, true / false / null and double-quoted strings."""
+    pad = " " * indent
+    out = []
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            if not _KEY.match(str(k)) or str(k).lower() in _BAD_KEYS:
+                raise ValueError(f"unsupported key {k!r}")
+            if isinstance(v, dict) and v:
+                out.append(f"{pad}{k}:\n" + dump(v, indent + 2))
+            elif isinstance(v, (list, tuple)) and any(isinstance(x, dict) for x in v):
+                out.append(f"{pad}{k}:\n" + dump(list(v), indent + 2))
+            elif isinstance(v, dict):
+                raise ValueError(f"empty mapping for {k!r} (use null)")
+            else:
+                out.append(f"{pad}{k}: {_dump_scalar(v)}\n")
+        return "".join(out)
+    if isinstance(obj, (list, tuple)):
+        for item in obj:
+            if isinstance(item, dict):
+                body = dump(item, indent + 2)
+                out.append(pad + "- " + body[indent + 2:])
+            else:
+                out.append(f"{pad}- {_dump_scalar(item)}\n")
+        return "".join(out)
+    return pad + _dump_scalar(obj) + "\n"
+
+
 def load(path: str = PATH) -> dict:
     with open(path, encoding="utf-8") as f:
         text = f.read()

@@ -10,7 +10,7 @@ import json
 import os
 import statistics as S
 
-from . import oem
+from .. import oem_data as oem
 
 SIZE_KW = {607: 7, 159: 7, 548: 7, 731: 7, 1554: 5, 15: 5}       # hp_output from the public system list
 
@@ -125,11 +125,11 @@ def minload(a, RF, units, ref, out) -> None:
     load = the rows with the lowest 10 % of power in the bin. Reported: heat, power and COP there, and the physics model's
     heat at 20 Hz (the J units' lowest frequency) for the same conditions (--minload-params, newton): if the model's
     Q(20 Hz) matches the observed minimum heat, its Hz scale is right for that unit."""
-    from . import core
+    from .. import core
     RF_, _F, HY, _T = core.load()
     with open(a.minload) as f:
         doc = json.load(f)
-    p = {**RF_.defaults(), **doc['params']}
+    p = {**RF_.defaults(), **RF_.from_legacy(doc['params'])}
     if doc.get('newton'):                                   # the converged solver travels with the parameters
         p['_newton'] = True
     tabs = {}

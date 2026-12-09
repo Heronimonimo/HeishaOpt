@@ -4,7 +4,7 @@ with the parameters (p["_newton"])."""
 import importlib, os, random, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import test_coordinator_smoke as _T          # stand-in HA, the package as "wpo"
-RF = importlib.import_module("wpo.refrigerant")
+RF = importlib.import_module("wpo.cycle_model")
 FIT = importlib.import_module("wpo.refrigerant_fit")
 HY = importlib.import_module("wpo.hydraulics")
 
@@ -42,7 +42,7 @@ assert seen == ["x"]
 
 # a fit with freed parameters does not change the default spec
 spec0 = FIT.make_spec(rows)
-FIT.fit(rows, truth, iters=1, opts=FIT.FitOptions(unpin={"eta": (0.4, 0.98)}, kf_free=True))
+FIT.fit(rows, truth, iters=1, opts=FIT.FitOptions(unpin={"compressor_efficiency": (0.4, 0.98)}, kf_free=True))
 assert FIT.make_spec(rows) == spec0
 
 # the solver choice travels with the parameters
@@ -51,10 +51,10 @@ b = RF.heating({**truth, "_newton": True}, 45, 30.0, 15.0, 2.0, 85.0)
 assert a.heat_kw != b.heat_kw and RF.heating(truth, 45, 30.0, 15.0, 2.0, 85.0).heat_kw == a.heat_kw
 
 # a hardware type registered with its plate area: the plate exchanger from one coefficient × the area
-RF.register_hardware("TEST", {"hex_area": 1.5})
-q = RF.for_hw({**truth, "kplate": 4.0}, "TEST")
-assert abs(q["uaw"] - 6.0) < 1e-12 and RF.for_hw(truth, "TEST")["uaw"] == truth["uaw"]
-RF.register_hardware("TEST", {"hex_area": 2.0})            # re-registering refreshes the cached view
-assert abs(RF.for_hw({**truth, "kplate": 4.0}, "TEST")["uaw"] - 8.0) < 1e-12
+RF.register_hardware("TEST", {"plate_hex_area_m2": 1.5})
+q = RF.for_hw({**truth, "plate_hex_ua_per_area_kw_per_k_m2": 4.0}, "TEST")
+assert abs(q["plate_hex_water_ua_kw_per_k"] - 6.0) < 1e-12 and RF.for_hw(truth, "TEST")["plate_hex_water_ua_kw_per_k"] == truth["plate_hex_water_ua_kw_per_k"]
+RF.register_hardware("TEST", {"plate_hex_area_m2": 2.0})            # re-registering refreshes the cached view
+assert abs(RF.for_hw({**truth, "plate_hex_ua_per_area_kw_per_k_m2": 4.0}, "TEST")["plate_hex_water_ua_kw_per_k"] - 8.0) < 1e-12
 RF.HARDWARE.pop("TEST"); RF._HWC.clear()
 print("fit options ok (no module state; per-row seam; solver and plate area travel with the parameters / hardware)")

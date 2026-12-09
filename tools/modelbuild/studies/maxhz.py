@@ -8,16 +8,16 @@ import json
 import os
 import statistics as S
 
-from . import oem
-from .series import SERIES
+from .. import oem_data as oem
+from ..units import SERIES
 
 
 def main(a, RF_unused=None) -> None:
-    from . import core
+    from .. import core
     RF, FIT, HY, _T = core.load()
     with open(a.maxhz) as f:
         doc = json.load(f)
-    p = {**RF.defaults(), **doc['params']}
+    p = {**RF.defaults(), **RF.from_legacy(doc['params'])}
     if doc.get('newton'):                                   # the converged solver travels with the parameters
         p['_newton'] = True
     levels = doc.get('levels', {})

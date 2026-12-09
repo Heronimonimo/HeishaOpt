@@ -1,16 +1,16 @@
-name: Model build (refrigerant series models)
+name: Model build (the fitted model of the cycle model)
 
-# Builds the series models offline (stage 1 from the service-manual tables, stage 2 from public heat-pump monitoring
-# data with class-2 heat meters, heatpumpmonitor.org, CC BY 4.0). Results are uploaded as an artifact; review them and
+# Builds the fitted model offline (start values from the service-manual tables, then the joint fit on public heat-pump
+# monitoring data with class-2 heat meters, heatpumpmonitor.org, CC BY 4.0). Results are uploaded as an artifact; review them and
 # commit the model files you want to ship. Manual trigger (needs the workflow on the default branch), or a push to the
 # branch 'modelbuild' (defaults: series J).
 on:
   push:
-    branches: [modelbuild]
+    branches: [modelbuild, "modelbuild-*"]   # modelbuild-*: side runs (smoke tests) that leave modelbuild alone
   workflow_dispatch:
     inputs:
       series:
-        description: "Series (see tools/modelbuild/series.py)"
+        description: "Build label (see tools/modelbuild/units.py)"
         default: "J"
         required: true
       rows:
@@ -33,8 +33,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Stage 1 (service-manual tables)
-        run: python -m tools.modelbuild.stage1 ${{ needs.units.outputs.series }}
+      - name: Start values (service-manual tables)
+        run: python -m tools.modelbuild.start_values ${{ needs.units.outputs.series }}
       - uses: actions/upload-artifact@v4
         with:
           name: stage1-${{ needs.units.outputs.series }}
@@ -53,7 +53,11 @@ jobs:
         run: |
           python - <<'PY' >> "$GITHUB_OUTPUT"
           import json, os
-          from tools.modelbuild.series import SERIES
+          from tools.modelbuild.units import UNITS
+          RENAMED = {"stage2": "joint_fit", "stage1": "start_values", "props": "refrigerant_props", "oem": "oem_data"}
+          def module(m):   # old names still accepted; one-off studies live in tools/modelbuild/studies
+              m = RENAMED.get(m, m)
+              return "studies." + m if os.path.exists(f"tools/modelbuild/studies/{m}.py") else m
           series = "${{ inputs.series || 'J' }}"
           rows, outer = "${{ inputs.rows || '600' }}", "${{ inputs.outer || '3' }}"
           if "${{ github.event_name }}" == "push" and os.path.exists("tools/modelbuild/ci_run.json"):
@@ -61,11 +65,11 @@ jobs:
               series, rows, outer = c.get("series", series), str(c.get("rows", rows)), str(c.get("outer", outer))
               jobs = [{"name": j["name"], "units": j["units"], "interval": str(j.get("interval", 300)),
                        "python": j.get("python", "pypy3.10"), "rows": str(j.get("rows", rows)), "outer": str(j.get("outer", outer)),
-                       "extra": j.get("extra", ""), "seed": str(j.get("seed", 0)), "days": str(j.get("days", 0)), "flags": j.get("flags", ""), "module": j.get("module", "stage2")}
+                       "extra": j.get("extra", ""), "seed": str(j.get("seed", 0)), "days": str(j.get("days", 0)), "flags": j.get("flags", ""), "module": module(j.get("module", "joint_fit"))}
                       for j in c["jobs"]]
           else:
-              units = sorted(SERIES[series]["oem"])
-              base = {"interval": "300", "python": "pypy3.10", "rows": rows, "outer": outer, "extra": "", "seed": "0", "days": "0", "flags": "", "module": "stage2"}   # PyPy: 5.3x faster fit, same result
+              units = sorted(UNITS[series]["oem"])
+              base = {"interval": "300", "python": "pypy3.10", "rows": rows, "outer": outer, "extra": "", "seed": "0", "days": "0", "flags": "", "module": "joint_fit"}   # PyPy: 5.3x faster fit, same result
               jobs = [dict(base, name="pooled", units=",".join(map(str, units)))] + [dict(base, name=f"unit{u}", units=str(u)) for u in units]
           need = {}
           for j in jobs:
@@ -100,7 +104,7 @@ jobs:
           refresh = os.path.exists(cfg) and bool(json.load(open(cfg)).get("refresh"))
           frm = json.load(open(cfg)).get("data_from", {}) if os.path.exists(cfg) else {}   # {"60": "2025-11"}: months per interval
           for d in json.loads('${{ needs.units.outputs.data }}'):
-              subprocess.run([sys.executable, "-m", "tools.modelbuild.oem", "--cache", "tools/modelbuild/cache",
+              subprocess.run([sys.executable, "-m", "tools.modelbuild.oem_data", "--cache", "tools/modelbuild/cache",
                               "--units", d["units"], "--interval", d["interval"]] + ([] if refresh else ["--no-refresh"])
                              + (["--from", frm[d["interval"]]] if d["interval"] in frm else []), check=True)
           PY
@@ -132,12 +136,12 @@ jobs:
           key: oem-v2-${{ github.run_id }}
           fail-on-cache-miss: true
       - name: ML packages (comparison jobs)
-        if: matrix.module == 'ml'
+        if: matrix.module == 'studies.ml'
         run: pip install -q lightgbm numpy
       - name: Property packages (refrigerant fits)
-        if: matrix.module == 'props'
+        if: matrix.module == 'refrigerant_props'
         run: pip install -q CoolProp numpy
-      - name: Stage 2 (${{ matrix.name }}, ${{ matrix.python }}, ${{ matrix.interval }} s)
+      - name: Joint fit or study (${{ matrix.name }}, ${{ matrix.module }}, ${{ matrix.python }}, ${{ matrix.interval }} s)
         run: >
           python -m tools.modelbuild.${{ matrix.module }} ${{ needs.units.outputs.series }} --units ${{ matrix.units }} --interval ${{ matrix.interval }}
           --name ${{ needs.units.outputs.series }}_stage2_${{ matrix.name }} --rows ${{ matrix.rows }} --outer ${{ matrix.outer }} --workers 4 --offline --seed ${{ matrix.seed }} --days ${{ matrix.days }} ${{ matrix.flags }} ${{ matrix.extra && format('--extra {0}', matrix.extra) || '' }}

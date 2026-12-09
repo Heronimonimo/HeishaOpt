@@ -11,21 +11,21 @@ import json
 import os
 import statistics as S
 
-from . import oem, physplan
+from .. import oem_data as oem, physplan
 
 GRID = {'kf': (1.0, 1.04, 1.08, 1.12, 1.16, 1.2),
-        'rc': (0.0, 0.1, 0.2, 0.3, 0.45, 0.6),
+        'exhaust_recirculation_share': (0.0, 0.1, 0.2, 0.3, 0.45, 0.6),
         'dta': (0.0, 1.0, 2.0, 3.0, 4.0, 6.0),
-        'uae': (1.0, 0.85, 0.7, 0.55, 0.4),
-        'hzs': (1.0, 0.95, 0.9, 0.85, 0.8)}
+        'coil_conductance_kw_per_k': (1.0, 0.85, 0.7, 0.55, 0.4),
+        'speed_scale': (1.0, 0.95, 0.9, 0.85, 0.8)}
 
 
 def main(a, RF) -> None:
-    from . import core
+    from .. import core
     RF_, _F, HY, _T = core.load()
     with open(a.hzscan) as f:
         doc = json.load(f)
-    base = {**RF_.defaults(), **doc['params']}
+    base = {**RF_.defaults(), **RF_.from_legacy(doc['params'])}
     if doc.get('newton'):                                   # the converged solver travels with the parameters
         base['_newton'] = True
     out = {'kind': 'hzscan', 'params_from': a.hzscan, 'units': {}}
@@ -41,9 +41,9 @@ def main(a, RF) -> None:
                 kf = 1.0
                 if name == 'kf':
                     kf = v
-                elif name == 'uae':
-                    p['uae'] = base['uae'] * v
-                elif name in ('rc', 'hzs'):
+                elif name == 'coil_conductance_kw_per_k':
+                    p['coil_conductance_kw_per_k'] = base['coil_conductance_kw_per_k'] * v
+                elif name in ('exhaust_recirculation_share', 'speed_scale'):
                     p[name] = v
                 rat, hz = [], []
                 for r in st:

@@ -34,7 +34,7 @@ G_MPA = 0.101325
 
 
 def _tsat(p_mpa: float) -> float:
-    from .refrigerant import tsat
+    from .cycle_model import tsat
     return tsat(p_mpa)
 
 

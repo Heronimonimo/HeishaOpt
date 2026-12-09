@@ -6,7 +6,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 import math
 
-from . import hp_tables
+from . import reference_tables
 from .config import CFG
 from .linalg import _ok, _pct, _solve_normal
 from .model import (Params, base_cop, cop, cop_carnot, defrost_zone, heat_at, local_air, local_hour, mass_rows,
@@ -486,7 +486,7 @@ def fit_cop_table(rows: list[dict], table: dict, defrost_hours: set | None = Non
     el = sum(r["pel"] for r, _, _ in pts)
     return {"cop_part": a, "hz_kw0": k0, "hz_kw1": k1, "hz_c": c, "hours": len(pts),
             "with_humidity": sum(1 for r, _, _ in pts if r.get("rh") is not None),
-            "series": [t["name"] for t in hp_tables.series_of(table)],
+            "series": [t["name"] for t in reference_tables.series_of(table)],
             "electricity_table": round(sum(r["q"] / ct for r, ct, _ in pts) / el, 3),
             "electricity_fitted": round(sum(r["q"] / (ct * (1 + a * gi)) for r, ct, gi in pts) / el, 3)}
 

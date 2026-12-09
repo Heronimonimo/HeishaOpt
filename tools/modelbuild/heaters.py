@@ -25,7 +25,7 @@ import json
 import os
 import statistics as S
 
-from . import oem
+from . import oem_data as oem
 
 # Backup heater per Model code (kW per stage; the installer may select a lower stage). Panasonic Aquarea model codes
 # carry the backup-heater size as the digit before the supply suffix (E5 1-phase / E8 3-phase): WH-MDC07J3E5 = 3 kW,
@@ -63,8 +63,8 @@ META = ('uses_backup_heater', 'metering_inc_boost', 'metering_inc_immersion', 'l
 def unit_code(sid: int) -> str | None:
     if sid in UNIT_CODE:
         return UNIT_CODE[sid]
-    from .series import SERIES
-    for s in SERIES.values():
+    from .units import UNITS
+    for s in UNITS.values():
         if sid in s.get('oem', {}):
             return s['oem'][sid]
     return None
@@ -236,3 +236,29 @@ def main(argv=None):
 
 if __name__ == '__main__':
     main()
+
+
+HEATER_STEP_KW = 1.5
+
+
+def heater_minutes(raw: dict, ts: list) -> dict:
+    """{t: heater kW} for the minutes the backup heater is judged on (COP-1 step up ... step down)."""
+    on, level, start_el = {}, 0.0, 0.0
+    for i in range(2, len(ts)):
+        t, a = ts[i], ts[i - 2]
+        if t - a != 120:
+            level = 0.0
+            continue
+        r, r0 = raw[t], raw[a]
+        e, e0, q, q0 = r.get('heatpump_elec'), r0.get('heatpump_elec'), r.get('heatpump_heat'), r0.get('heatpump_heat')
+        if None in (e, e0, q, q0):
+            level = 0.0
+            continue
+        de, dq = (e - e0) / 1000, (q - q0) / 1000
+        if level == 0.0 and de >= HEATER_STEP_KW and 0.6 * de <= dq <= 1.4 * de:
+            level, start_el = de, e0 / 1000
+        elif level > 0.0 and (de <= -0.6 * level and dq <= -0.4 * level or e / 1000 < start_el + 0.5 * level):
+            level = 0.0
+        if level > 0.0:
+            on[t] = level
+    return on

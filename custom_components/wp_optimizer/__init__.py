@@ -9,7 +9,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 
-from .const import DOMAIN, REMOVED_ENTITIES
+from .const import DOMAIN, REMOVED_ENTITIES, RENAMED_ENTITIES
 from .coordinator import WpoCoordinator
 
 PLATFORMS = [Platform.NUMBER, Platform.SELECT, Platform.TIME, Platform.SWITCH, Platform.SENSOR, Platform.BUTTON]
@@ -44,8 +44,39 @@ def _remove_old_entities(hass: HomeAssistant, entry: ConfigEntry) -> list[str]:
     return gone
 
 
+def _rename_entities(hass: HomeAssistant, entry: ConfigEntry) -> tuple[list[tuple[str, str]], list[str]]:
+    """Entities renamed to the glossary's terms (RENAMED_ENTITIES): the unique id and the entity id move to the new
+    key, so the history and statistics stay with the entity. ([(old id, new id)], [old ids skipped: the new id taken])"""
+    from homeassistant.helpers import entity_registry as er
+    reg, moved, skipped = er.async_get(hass), [], []
+    for platform, old_key, new_key in RENAMED_ENTITIES:
+        eid = reg.async_get_entity_id(platform, DOMAIN, f"{entry.entry_id}_{old_key}")
+        if eid is None:
+            continue
+        new_eid = f"{platform}.wpo_{new_key}"
+        if reg.async_get_entity_id(platform, DOMAIN, f"{entry.entry_id}_{new_key}") is not None or reg.async_get(new_eid):
+            skipped.append(eid)
+            continue
+        reg.async_update_entity(eid, new_unique_id=f"{entry.entry_id}_{new_key}",
+                                new_entity_id=new_eid if eid == f"{platform}.wpo_{old_key}" else eid)
+        moved.append((eid, new_eid if eid == f"{platform}.wpo_{old_key}" else eid))
+    return moved, skipped
+
+
+def _renamed_issue(hass: HomeAssistant, moved: list[tuple[str, str]], skipped: list[str]) -> None:
+    """A repair issue listing the renamed entity ids, so automations, scripts and cards can follow."""
+    if not moved and not skipped:
+        return
+    from homeassistant.helpers import issue_registry as ir
+    lines = [f"{a} → {b}" for a, b in moved] + [f"{a}: not renamed (the new id already exists)" for a in skipped]
+    ir.async_create_issue(hass, DOMAIN, "entities_renamed", is_fixable=False, is_persistent=True,
+                          severity=ir.IssueSeverity.WARNING, translation_key="entities_renamed",
+                          translation_placeholders={"renamed": "\n".join(lines)})
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     _remove_old_entities(hass, entry)
+    _renamed_issue(hass, *_rename_entities(hass, entry))
     coord = WpoCoordinator(hass, entry)
     entry.runtime_data = coord
     await coord.async_load()

@@ -5,9 +5,9 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import ha_stub; ha_stub.install()
 pkg = types.ModuleType("wpo"); pkg.__path__ = [os.path.join(HERE, "..", "custom_components", "wp_optimizer")]; sys.modules["wpo"] = pkg
 I = importlib.import_module("wpo.inputs"); O = importlib.import_module("wpo.optimizer")
-M = importlib.import_module("wpo.model"); HT = importlib.import_module("wpo.hp_tables")
+M = importlib.import_module("wpo.model"); HT = importlib.import_module("wpo.reference_tables")
 F = importlib.import_module("wpo.fit")
-TD = importlib.import_module("wpo.hp_tables_data")
+TD = importlib.import_module("wpo.reference_tables_data")
 random.seed(5)
 
 # wet-bulb (Stull): known points within 0.3 K

@@ -1,10 +1,12 @@
-"""Model lookup and interpolation in the service-manual capacity tables."""
+"""The reference tables: lookup and interpolation in the service-manual capacity tables. Reference data (ADR-0004):
+the plan still takes its COP and capacity from them while the fitted model runs in shadow, and they stay the fallback
+for a Series without a fitted model, or when the fitted model is refused."""
 from __future__ import annotations
 
 import re
 
 from .config import CFG
-from .hp_tables_data import TABLES
+from .reference_tables_data import TABLES
 
 # Models that are the same machine with a different maximum compressor frequency per outdoor temperature:
 # per condition their tables are points of one COP curve over the heat output (smallest model first).

@@ -1,0 +1,13 @@
+## What changes
+
+<!-- one or two lines -->
+
+## Sources (hardware files)
+
+<!-- Changing anything under custom_components/wp_optimizer/hardware? Every value needs a source: name the document
+(service manual, data book, Keymark certificate: edition and page) or describe the measurement. Unknown values stay
+null with a note. Do not hand-edit hardware/fitted_model.yaml: it is written by the model build. -->
+
+- [ ] every new or changed value has a `source` (or is `null` with a `note`)
+- [ ] `python3 tests/test_hardware_config.py` passes
+- [ ] no personal data (location, addresses, serial numbers, account names)

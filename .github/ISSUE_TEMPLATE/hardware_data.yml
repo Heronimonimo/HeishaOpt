@@ -1,0 +1,38 @@
+name: Hardware data
+description: Add or correct a value in the hardware files (custom_components/wp_optimizer/hardware)
+title: "Hardware data: <Model or Series> <what>"
+labels: ["hardware data"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Every value in the hardware files needs a source: a service manual, data book, Keymark certificate or a
+        measurement you describe. Please do not paste personal data (address, location, serial numbers, account names).
+  - type: input
+    id: model
+    attributes:
+      label: Model or Series
+      description: The Model code (e.g. MDC05J3E5, WDG09LE5) or the Series (J, TC, L)
+    validations:
+      required: true
+  - type: input
+    id: field
+    attributes:
+      label: Field
+      description: The key in the file, e.g. refrigerant_charge_kg, frequency_limits, backup_heater.stages_kw
+    validations:
+      required: true
+  - type: textarea
+    id: value
+    attributes:
+      label: Value(s) with units
+      description: For frequency limits, the Series grid (outdoor -20, -15, -10, -7, -2, 2, 7, 12, 15, 20 °C)
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: Source
+      description: Document name, edition and page, or a link; for a measurement, how it was measured
+    validations:
+      required: true

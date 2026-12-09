@@ -1,5 +1,5 @@
-"""Load the integration's pure-Python model modules without Home Assistant (refrigerant, refrigerant_fit, hydraulics,
-hp_tables_data) as the package 'wpocore', and common helpers."""
+"""Load the integration's pure-Python model modules without Home Assistant (cycle_model, refrigerant_fit, hydraulics,
+reference_tables_data, hardware_config) as the package 'wpocore', and common helpers."""
 from __future__ import annotations
 
 import importlib
@@ -13,13 +13,21 @@ PKG_DIR = os.path.join(REPO, 'custom_components', 'wp_optimizer')
 MODELS_DIR = os.path.join(REPO, 'models')
 
 
-def load():
-    """(refrigerant, refrigerant_fit, hydraulics, hp_tables_data) from the integration's source tree."""
+def load_module(name: str):
+    """One of the integration's pure-Python modules (e.g. 'config', 'hardware_config') as wpocore.<name>."""
     if 'wpocore' not in sys.modules:
         pkg = types.ModuleType('wpocore')
         pkg.__path__ = [PKG_DIR]                      # a namespace for the relative imports; __init__ (HA) is not run
         sys.modules['wpocore'] = pkg
-    return tuple(importlib.import_module(f'wpocore.{m}') for m in ('refrigerant', 'refrigerant_fit', 'hydraulics', 'hp_tables_data'))
+    return importlib.import_module(f'wpocore.{name}')
+
+
+def load():
+    """(cycle_model, refrigerant_fit, hydraulics, reference_tables_data) from the integration's source tree, with the
+    hardware (Series and Model files) registered in the cycle model."""
+    mods = tuple(load_module(m) for m in ('cycle_model', 'refrigerant_fit', 'hydraulics', 'reference_tables_data'))
+    load_module('hardware_config').register_all()
+    return mods
 
 
 def save_model(name: str, doc: dict) -> str:

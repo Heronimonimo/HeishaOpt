@@ -14,7 +14,7 @@ from dataclasses import dataclass, field, replace
 import bisect
 import math
 
-from . import hp_tables
+from . import reference_tables
 from .config import CFG, setting_default
 from .model import (Params, cop, local_hour, flow_for, hz_at, mass_step, outlet_rise, qmax, qmin_at, room_step, sun_kw,
                     table_cop, water_steady, water_step, OFF_DROP_TAU_H, OFF_DROP_RECOVER_H)
@@ -47,7 +47,7 @@ class Settings:
     flow_max: float = float(setting_default("flow_max"))
     min_on_steps: int = 2
     min_off_steps: int = 1
-    table: dict | None = None        # service-manual capacity table (hp_tables), or None
+    table: dict | None = None        # service-manual capacity table (reference_tables), or None
     capacity_learned: bool = False   # steps carry a learned Q_max: the table does not limit the output
     ramp: list | None = None         # [(heat fraction, electricity fraction)] per step after a start
     lowload: bool = bool(setting_default("lowload"))  # low-load mode: Q_min at minimum frequency (soft-start target)
@@ -148,7 +148,7 @@ def alt_needed(s: Settings, st: Step, q: float) -> bool | None:
 def qmax_at(p: Params, s: Settings, t_out: float) -> float:
     """Highest heat output from the capacity table when known, else the linear settings."""
     if s.table:
-        return max(0.0, hp_tables.max_capacity_kw(s.table, t_out, s.flow_max))
+        return max(0.0, reference_tables.max_capacity_kw(s.table, t_out, s.flow_max))
     return qmax(p, t_out)
 
 
@@ -231,7 +231,7 @@ def _heat(p: Params, s: Settings, q: float, t: float, t_out: float, rh: float | 
         return None
     f = max(f, s.flow_min)
     if s.table and not s.capacity_learned:
-        cap = hp_tables.capacity_kw(s.table, t_out, f)
+        cap = reference_tables.capacity_kw(s.table, t_out, f)
         if cap is None or q > cap + 1e-6:              # beyond the table capacity at this flow
             return None
     c = _cop_at(p, s, q, f, t_out, rh, irr, wind)
@@ -434,7 +434,7 @@ def _optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m
             self.cop = [[_cop_at(p, s, q, f, st.t_out, st.rh, st.irr, st.wind) for f in self.fs] for q in self.qs]
             self.cap = None
             if s.table and not s.capacity_learned:
-                self.cap = [hp_tables.capacity_kw(s.table, st.t_out, f) for f in self.fs]
+                self.cap = [reference_tables.capacity_kw(s.table, st.t_out, f) for f in self.fs]
 
         def cop_at(self, q: float, f: float) -> float:
             qs = self.qs

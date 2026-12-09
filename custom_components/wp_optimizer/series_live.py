@@ -1,5 +1,5 @@
-"""Coordinator mixin: the series model in shadow mode. A refrigerant model (refrigerant.py) fitted off this machine on
-public monitored units of the same hardware (series_data.py) predicts, the way the plan needs it, the electricity and
+"""Coordinator mixin: the fitted model in shadow mode. The cycle model (cycle_model.py) with the one parameter set
+fitted off this machine on public monitored units (hardware/fitted_model.yaml, read by hardware_config.py) predicts, the way the plan needs it, the electricity and
 the compressor frequency for a given heat, flow temperature, flow and outdoor air. Locally only ONE number is
 calibrated: the power level (measured ÷ model), the median over the steady 5-minute periods the recorder keeps
 (~10 days), refreshed daily. It steers and plans nothing yet: it is compared live with the measured electricity and
@@ -12,8 +12,8 @@ import time as _time
 
 from homeassistant.util import dt as dt_util
 
-from . import refrigerant as RF
-from . import series_data
+from . import cycle_model as RF
+from .hardware_config import FittedModel
 from .const import SRC_FREQ, SRC_HEAT, SRC_HUMIDITY, SRC_OUTDOOR, SRC_OUTLET
 from .history import fetch_rows_5min_series
 from .hydraulics import correct_rows, pump_kw
@@ -104,6 +104,16 @@ def calibrate(p: dict, periods: list[dict]) -> dict:
             "to": dt_util.utc_from_timestamp(max(r["ts"] for r, _, _ in ev)).isoformat()}
 
 
+def _integration_version() -> str:
+    import json
+    import os
+    try:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "manifest.json"), encoding="utf-8") as f:
+            return json.load(f).get("version", "?")
+    except (OSError, ValueError):
+        return "?"
+
+
 class SeriesMixin:
     series_cal: dict | None = None
     series_note: str = "not calibrated yet"
@@ -116,11 +126,33 @@ class SeriesMixin:
         self._series_try_at = 0.0
         self._series_last: dict | None = None
 
+    def fitted_model(self) -> FittedModel:
+        """The fitted model and the hardware files, read once (in the executor at the first use: a few small files)."""
+        fm = getattr(self, "_fitted_model", None)
+        if fm is None:
+            fm = self._fitted_model = FittedModel()
+            if not fm.ok:
+                _LOGGER.warning("Fitted model refused (the reference tables stay in use): %s", "; ".join(fm.problems))
+                self._fitted_model_issue(fm)
+        return fm
+
+    def _fitted_model_issue(self, fm: FittedModel) -> None:
+        """A repair issue for a refused fitted model, with a prefilled GitHub issue (versions and the mismatch only)."""
+        try:
+            from homeassistant.helpers import issue_registry as ir
+            from .const import DOMAIN
+            url = fm.issue_url_for(getattr(self, "table_key", None), _integration_version())
+            ir.async_create_issue(self.hass, DOMAIN, "fitted_model_refused", is_fixable=False, is_persistent=False,
+                                  severity=ir.IssueSeverity.WARNING, translation_key="fitted_model_refused",
+                                  learn_more_url=url, translation_placeholders={"problems": "; ".join(fm.problems)})
+        except Exception as err:  # noqa: BLE001 - a diagnostic: never break the integration
+            _LOGGER.debug("Repair issue for the fitted model failed: %s", err)
+
     def series_spec(self) -> tuple[str, dict] | None:
-        return series_data.for_model(getattr(self, "table_key", None))
+        return self.fitted_model().for_model(getattr(self, "table_key", None))
 
     def _series_params(self, spec: dict) -> dict:
-        """The series parameters; '_newton': solved to convergence as fitted (per call, refrigerant.heating)."""
+        """The fitted parameters of this Model; '_newton': solved to convergence as fitted (per call, cycle_model)."""
         return {**RF.defaults(), **spec["params"], "_newton": bool(spec.get("newton", True))}
 
     def series_level(self) -> float | None:
@@ -145,7 +177,9 @@ class SeriesMixin:
         self.resolve_table()
         found = self.series_spec()
         if not found:
-            self.series_note = f"no series model for {getattr(self, 'table_key', None) or 'this heat pump (model unknown)'}"
+            fm = self.fitted_model()
+            self.series_note = (f"fitted model refused: {'; '.join(fm.problems)}" if not fm.ok else
+                                f"no fitted model for {getattr(self, 'table_key', None) or 'this heat pump (model unknown)'}")
             return
         sid, spec = found
         self._series_busy = True
@@ -245,9 +279,11 @@ class SeriesMixin:
         now = _time.time()
         on = bool(self.settings.get("series_shadow"))
         found = self.series_spec()
+        fm = self.fitted_model()
         info = {"status": self.series_note if on else "off (switch *Series model* on to calibrate and compare it)",
                 "series": found[0] if found else None, "model": getattr(self, "table_key", None),
                 "source": found[1]["source"] if found else None,
+                "fitted_model": {"in_use": fm.ok, "header": fm.header, "problems": fm.problems or None},
                 "level_in_use": self.series_level(), "calibration": self.series_cal,
                 "now": self._series_last if self._series_last and now - dt_util.parse_datetime(
                     self._series_last["at"]).timestamp() < 3 * EVAL_S else None,

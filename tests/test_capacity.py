@@ -7,7 +7,7 @@ pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG]; sys.modules["wpo"] = pkg
 cap = importlib.import_module("wpo.capacity")
 model = importlib.import_module("wpo.model")
 opt = importlib.import_module("wpo.optimizer")
-hp_tables = importlib.import_module("wpo.hp_tables")
+reference_tables = importlib.import_module("wpo.reference_tables")
 K = cap.FREQ_STEPS["MDC05J3E5"]
 
 # ---- step table (reading in whole °C)
@@ -48,7 +48,7 @@ assert abs(cap.capacity_kw(one, 47, 0) - 6.0 * 47 / 59) < 1e-9 and cap.capacity_
 
 # ---- the plan: capacity per step, and advice on the alternative sensor
 p = model.Params(heat_loss=0.22, thermal_mass=30, qmin=2.0, emitter_u=0.103, emitter_n=1.4)
-tab = hp_tables.TABLES["MDC05J3E5"]
+tab = reference_tables.TABLES["MDC05J3E5"]
 steps = []
 for i in range(96):
     price = 0.15 if i < 16 else 0.40                          # cheap first 4 h: preheat
@@ -70,7 +70,7 @@ print(f"plan: max {max(qs):.2f} kW (without sensor {steps[0].qmax_off:.2f}, with
 # no learned capacity: no advice, the table limits
 st0 = opt.Step(ts=0, dt_h=0.25, price=0.3, t_out=6.0, wind=10, irr=0, tmin=20, target=20.5, tmax=21.5)
 assert opt.alt_needed(opt.Settings(), st0, 3.0) is None
-assert abs(opt.qmax_step(p, opt.Settings(table=tab), st0) - hp_tables.max_capacity_kw(tab, 6.0, 40)) < 1e-9
+assert abs(opt.qmax_step(p, opt.Settings(table=tab), st0) - reference_tables.max_capacity_kw(tab, 6.0, 40)) < 1e-9
 print("capacity tests ok")
 
 # ---- learned steps (models without known steps): a 9 kW-like heat pump with other steps

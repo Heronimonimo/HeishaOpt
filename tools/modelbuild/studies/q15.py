@@ -12,7 +12,7 @@ import math
 import os
 import statistics as S
 
-from . import ml_power, oem, physplan
+from .. import ml_power, oem_data as oem, physplan
 
 SLOT = 900
 CAL_DAYS = 14
@@ -196,11 +196,11 @@ def evaluate(RF, HY, p, sid, a):
 
 
 def main(a, RF_unused=None):
-    from . import core
+    from .. import core
     RF, _F, HY, _T = core.load()
     with open(a.q15) as f:
         doc = json.load(f)
-    p = {**RF.defaults(), **doc['params']}
+    p = {**RF.defaults(), **RF.from_legacy(doc['params'])}
     if doc.get('newton'):                                   # the converged solver travels with the parameters
         p['_newton'] = True
     out = {}

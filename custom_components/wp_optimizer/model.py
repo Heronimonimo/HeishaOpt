@@ -30,7 +30,7 @@ import functools
 import math
 import time
 
-from . import hp_tables
+from . import reference_tables
 from .config import CFG
 from .linalg import _ok
 
@@ -174,7 +174,7 @@ def base_cop(table: dict, te: float, flow: float, q: float) -> tuple[float, floa
     at winter part load gains the same 4.6 %/K over the whole range (measured: three seasons 4.5-4.7 %/K,
     about 1.6 × the Carnot slope, normal for an inverter unit). Walk-forward the daily electricity error fell
     3.9 → 3.1 % and 4.6 → 3.9 % in two winters, the hour-to-hour error 9-15 % in every period."""
-    sc = hp_tables.series_cop(table, min(te, COP_ANCHOR), flow, q)
+    sc = reference_tables.series_cop(table, min(te, COP_ANCHOR), flow, q)
     if sc is None or te <= COP_ANCHOR:
         return sc
     return sc[0] * math.exp(COP_SLOPE * (min(te, COP_SLOPE_CAP) - COP_ANCHOR)), sc[1]
@@ -194,7 +194,7 @@ def local_air(p: Params, irr: float | None, wind: float | None, alt: bool = Fals
 
 def table_cop(p: Params, table: dict, t_out: float, rh: float | None, flow: float, q: float,
               irr: float | None = None, wind: float | None = None) -> float | None:
-    """COP from the service-manual tables for heat q: the series COP (hp_tables.series_cop; above the smallest
+    """COP from the service-manual tables for heat q: the series COP (reference_tables.series_cop; above the smallest
     model's point the larger models' points of the same machine) at the wet-bulb effective outdoor
     temperature of the air at the outdoor unit (station + local_air: sun, wind, the spot) with the temperature
     shape of base_cop, times the fitted low-output gain. None outside the tables."""

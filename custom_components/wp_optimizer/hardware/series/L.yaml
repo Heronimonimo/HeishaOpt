@@ -1,0 +1,32 @@
+# A Series file (ADR-0001, ADR-0004): every value with its source; an unknown value is null with a note.
+# Contribute a missing value with the "Hardware data" issue form or a pull request (sources required).
+series: "L"
+name: "Aquarea L generation (hydraulic split, refrigerant circuit outdoors)"
+models: ["WDG05LE5", "WDG07LE5", "WDG09LE5"]
+refrigerant:
+  value: "R290"
+  source: "Panasonic service manual PAPAMY2307068CE (Aquarea L generation WH-WDG05/07/09LE5)"
+compressor:
+  value: "Panasonic 7JD420XAA62"
+  source: "Panasonic service manual PAPAMY2307068CE (Aquarea L generation WH-WDG05/07/09LE5)"
+frequency_grid_outdoor_c: [-20, -15, -10, -7, -2, 2, 7, 12, 15, 20]
+constants:
+  compressor_displacement_m3:
+    value: 4.2e-05
+    source: "inferred from the part number 7JD420XAA62 (42 cm3)"
+  fan_power_700rpm_kw:
+    value: 0.103
+    source: "as the J fan (one fan): an estimate"
+  coil_airflow_520rpm_m3_per_s:
+    value: 0.8933333333333333
+    source: "Panasonic service manual PAPAMY2307068CE (Aquarea L generation WH-WDG05/07/09LE5): 45.0 m3/min at 440 rpm (05), 51.0 at 490 (07); 53.6 m3/min at 520 rpm"
+plate_hex:
+  plates:
+    value: 26
+    source: "Panasonic service manual PAPAMY2307068CE (Aquarea L generation WH-WDG05/07/09LE5)"
+  plate_width_mm:
+    value: 117
+    source: "Panasonic service manual PAPAMY2307068CE (Aquarea L generation WH-WDG05/07/09LE5)"
+  plate_length_mm:
+    value: 524
+    source: "Panasonic service manual PAPAMY2307068CE (Aquarea L generation WH-WDG05/07/09LE5)"

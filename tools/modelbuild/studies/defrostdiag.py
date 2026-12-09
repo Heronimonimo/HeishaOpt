@@ -21,7 +21,8 @@ import json
 import os
 import statistics as S
 
-from . import ml_power, oem
+from .. import ml_power, oem_data as oem
+from ..heaters import heater_minutes  # noqa: F401  (moved to the pipeline: oem_data --no-heater)
 
 AFTER_MIN = 30
 CLEAN_FROM, CLEAN_TO = 30, 45     # min after the defrost's end: the clean-coil reference (recovered, before new ice)
@@ -33,29 +34,6 @@ HEATER_STEP_KW = 1.5
 def _q(v, x):
     v = sorted(v)
     return round(v[min(len(v) - 1, int(x * len(v)))], 3) if v else None
-
-
-def heater_minutes(raw: dict, ts: list) -> dict:
-    """{t: heater kW} for the minutes the backup heater is judged on (COP-1 step up ... step down)."""
-    on, level, start_el = {}, 0.0, 0.0
-    for i in range(2, len(ts)):
-        t, a = ts[i], ts[i - 2]
-        if t - a != 120:
-            level = 0.0
-            continue
-        r, r0 = raw[t], raw[a]
-        e, e0, q, q0 = r.get('heatpump_elec'), r0.get('heatpump_elec'), r.get('heatpump_heat'), r0.get('heatpump_heat')
-        if None in (e, e0, q, q0):
-            level = 0.0
-            continue
-        de, dq = (e - e0) / 1000, (q - q0) / 1000
-        if level == 0.0 and de >= HEATER_STEP_KW and 0.6 * de <= dq <= 1.4 * de:
-            level, start_el = de, e0 / 1000
-        elif level > 0.0 and (de <= -0.6 * level and dq <= -0.4 * level or e / 1000 < start_el + 0.5 * level):
-            level = 0.0
-        if level > 0.0:
-            on[t] = level
-    return on
 
 
 def _bin(r: dict):

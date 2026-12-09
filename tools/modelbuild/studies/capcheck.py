@@ -1,5 +1,5 @@
 """Capacity check per unit, no fit: the J physics (a fixed parameter file) with only the compressor displacement V of
-the unit's hardware scaled ('V': the displacement alone; 'size': the displacement, outdoor coil (uac) and plate
+the unit's hardware scaled ('compressor_displacement_m3': the displacement alone; 'size': the displacement, outdoor coil (uac) and plate
 exchanger (uaw) together, relative to the J's per cm³, i.e. the same machine built bigger). Per steady row the frequency that matches the measured electricity is inferred; the
 model heat at that frequency against the measured heat tells whether the hardware constants fit:
   level   median(model heat / measured heat) — a per-unit level absorbs this
@@ -17,8 +17,8 @@ import json
 import os
 import statistics as S
 
-from . import core, oem
-from .series import SERIES
+from .. import core, oem_data as oem
+from ..units import SERIES
 
 
 def _q(v, x):
@@ -38,7 +38,7 @@ def main(argv=None) -> None:
     ap.add_argument('--sample', type=int, default=400)
     a, _ = ap.parse_known_args(argv)
     RF, FIT, HY, TAB = core.load()
-    p = {**RF.defaults(), **json.load(open(a.params))['params']}
+    p = {**RF.defaults(), **RF.from_legacy(json.load(open(a.params))['params'])}
     hw_of = {u: sk for sk in SERIES for u in SERIES[sk].get('oem', {})}
     scales = [float(x) for x in a.scales.split(',')]
     doc = {'what': 'capacity check: J physics, displacement scaled per hardware (no fit)', 'params': a.params, 'units': {}}
@@ -53,13 +53,13 @@ def main(argv=None) -> None:
             continue
         rows = rows[::max(1, len(rows) // a.sample)]
         t1, t2 = _q([r['pel'] for r in rows], 1 / 3), _q([r['pel'] for r in rows], 2 / 3)
-        res = {'hw': sk, 'V0': hw0.get('V'), 'rows': len(rows), 'pel_terciles_kw': [t1, t2],
+        res = {'hw': sk, 'V0': hw0.get('compressor_displacement_m3'), 'rows': len(rows), 'pel_terciles_kw': [t1, t2],
                'q_kw_p50': _q([r['q'] for r in rows], .5), 'q_kw_p98': _q([r['q'] for r in rows], .98), 'by_scale': {}}
-        for mode, s in [(m, x) for m in ('V', 'size') for x in scales]:
-            hw = dict(hw0, V=hw0.get('V', p.get('V')) * s)
+        for mode, s in [(m, x) for m in ('displacement', 'size') for x in scales]:
+            hw = dict(hw0, compressor_displacement_m3=hw0.get('compressor_displacement_m3', p.get('compressor_displacement_m3')) * s)
             if mode == 'size':                               # the whole machine scaled: coil and plate exchanger with it
-                hw.update(uac=p['uac'] * s * hw0.get('V', p['V']) / p['V'], uaw=p['uaw'] * s * hw0.get('V', p['V']) / p['V'])
-            RF.register_hardware(sk, hw, RF.HW_BASE.get(sk))
+                hw.update(coil_ua_kw_per_k=p['coil_ua_kw_per_k'] * s * hw0.get('compressor_displacement_m3', p['compressor_displacement_m3']) / p['compressor_displacement_m3'], plate_hex_water_ua_kw_per_k=p['plate_hex_water_ua_kw_per_k'] * s * hw0.get('compressor_displacement_m3', p['compressor_displacement_m3']) / p['compressor_displacement_m3'])
+            RF.register_hardware(sk, hw)
             rat, hz, miss, band = [], [], 0, {'low': [], 'mid': [], 'high': []}
             for r in rows:
                 try:
@@ -83,7 +83,7 @@ def main(argv=None) -> None:
                 'level': round(lvl, 3) if lvl else None, 'unsolved': miss,
                 'shape': {k: round(S.median(v) / lvl, 3) if v and lvl else None for k, v in band.items()},
                 'spread_p10_p90': [_q(rat, .1), _q(rat, .9)], 'hz': [_q(hz, .05), _q(hz, .5), _q(hz, .95)]}
-        RF.register_hardware(sk, hw0, RF.HW_BASE.get(sk))
+        RF.register_hardware(sk, hw0)
         doc['units'][str(u)] = res
         print(f'capcheck {u}: ' + json.dumps(res), flush=True)
     os.makedirs('models', exist_ok=True)

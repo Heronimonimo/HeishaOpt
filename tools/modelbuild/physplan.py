@@ -11,8 +11,8 @@ the heat at HZ_MIN runs on/off at HZ_MIN with standby in between (no start-up or
 import datetime as D
 import statistics as S
 
-from . import ml_power, oem
-from .oem import SIZE_KW as SIZE
+from . import ml_power, oem_data as oem
+from .oem_data import SIZE_KW as SIZE
 
 HZ_MIN = 20.0          # the lowest compressor frequency: 19-20 Hz on all J units (5, 7 and 9 kW); on/off below the heat it gives
 RC_GRID = (0.0, 0.05, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5, 0.6)   # the recirculation shares tried locally
@@ -198,7 +198,7 @@ def evaluate(RF, HY, p, sid, a, kf_unit=None) -> dict:
                                 if kind == 'steady' else
                                 _power_cycling(RF, HY, prc, rows[i]['q'], rows[i]['flowT'], rows[i]['lpm'], rows[i]['out'], rows[i]['rh'], kf))
                                for i in rest]
-                        out['rc_local'] = _score([rows[i] for i in rest], pr2, {'rc': best[1]})
+                        out['rc_local'] = _score([rows[i] for i in rest], pr2, {'exhaust_recirculation_share': best[1]})
                     out['as_is_same_rows'] = _score([rows[i] for i in rest], [pr[i] for i in rest])
         res[kind] = out
     return res

@@ -1159,7 +1159,7 @@ settings_numbers:
     unit: "kW/K"
     icon: "mdi:fire"
 
-# options are strings; append_tables: true appends the capacity-table models (hp_tables_data.TABLES, sorted)
+# options are strings; append_tables: true appends the capacity-table models (reference_tables_data.TABLES, sorted)
 settings_selects:
   mode:
     name: "Mode (shadow: advice and what it would send; on: steers the heat pump)"

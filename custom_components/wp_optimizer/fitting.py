@@ -17,11 +17,11 @@ from .defrost import defrost_hours
 from .fit import FitResult, drop_boiler_hours, fit_all, fit_off_drop, fit_water_loop, fit_water_mass, heat_scale, scale_heat
 from .hydraulics import circuit_ratio, correct_rows, envelope as hyd_envelope, house_envelope, seed_from_rows
 from .history import fetch_rows, fetch_rows_5min, fetch_rows_5min_house
-from .hp_tables import lookup
-from .hp_tables_data import TABLES
+from .reference_tables import lookup
+from .reference_tables_data import TABLES
 from .model import WIND_REF, Params, flow_for, local_air, mass_rows, sun_kw
 from .powermodel import fit_power_model
-from . import climate, hp_tables
+from . import climate, reference_tables
 from .optimizer import qmax_at
 
 # the parts of the coordinator log under its name, as before the split into modules
@@ -351,7 +351,7 @@ class FittingMixin:
                 return 1.0
             room = tin if room is None else room
             f = min(s.flow_max, flow_for(p, demand(t, WIND_REF) if q is None else q, room))
-            a, b = hp_tables.capacity_kw(s.table, t, max(f, f_ref)), hp_tables.capacity_kw(s.table, t, f_ref)
+            a, b = reference_tables.capacity_kw(s.table, t, max(f, f_ref)), reference_tables.capacity_kw(s.table, t, f_ref)
             return min(1.0, a / b) if a and b else 1.0
 
         def most(t: float, on: bool, q_need: float | None = None, room: float | None = None) -> float | None:

@@ -1,17 +1,20 @@
-"""The series model in the coordinator (series_live.py, shadow mode): the shipped J model, the per-call converged
+"""The fitted model in the coordinator (series_live.py, shadow mode): the shipped J model (hardware/fitted_model.yaml), the per-call converged
 solver (no change to the module-wide one), the steady filter on 5-minute rows, the local level, the live comparison
 and the store round trip."""
 import asyncio, importlib, os, sys, time as _t
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import test_coordinator_smoke as T
-RF = importlib.import_module("wpo.refrigerant")
-SD = importlib.import_module("wpo.series_data")
+RF = importlib.import_module("wpo.cycle_model")
+HC = importlib.import_module("wpo.hardware_config")
 SL = importlib.import_module("wpo.series_live")
 
-# the shipped series covers the J monoblocs only, and every parameter is a model parameter
-sid, spec = SD.for_model("MDC05J3E5")
-assert sid == "J" and SD.for_model("MDC07J3E5")[0] == "J" and SD.for_model("MDC07H3E5") is None and SD.for_model(None) is None
-assert set(spec["params"]) <= set(RF.PARAMS), set(spec["params"]) - set(RF.PARAMS)
+# the shipped fitted model covers the J monoblocs only, and every parameter is a model parameter
+FM = HC.FittedModel()
+assert FM.ok, FM.problems
+sid, spec = FM.for_model("MDC05J3E5")
+assert sid == "J" and FM.for_model("MDC07J3E5")[0] == "J" and FM.for_model("MDC07H3E5") is None and FM.for_model(None) is None
+assert FM.for_model("WDG05LE5") is None                         # an L: no fitted model for its Series yet
+assert set(FM.doc["parameters"]) == set(RF.PARAMS), set(FM.doc["parameters"]) ^ set(RF.PARAMS)
 p = {**RF.defaults(), **spec["params"]}
 
 # the solver is chosen per parameter set: '_newton' converges, without it the relaxation steps (no module flag)

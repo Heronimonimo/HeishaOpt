@@ -4,7 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from .config import CFG
-from .hp_tables_data import TABLES
+from .reference_tables_data import TABLES
 from .model import Params
 
 DOMAIN = "wp_optimizer"
@@ -44,7 +44,7 @@ SRC_HEATER_ON = "heater_on"         # optional: the backup heater really on (Int
 SRC_HEATER_CAP = "heater_capacity"  # optional: the heater capacity set in the installer menu (TOP147, kW; -1 unknown)
 SRC_HP_PRESSURE = "high_pressure"   # optional: the refrigerant high pressure (HeishaMon TOP64, kPa): the power limit
 SRC_HEATER_OUTDOOR = "heater_outdoor_set"  # optional: Heater on outdoor temp (SET46, number -15..20 °C)
-# optional, for the refrigerant model (refrigerant.py): the cycle's own sensors (HeishaMon TOP49-62)
+# optional, for the refrigerant model (cycle_model.py): the cycle's own sensors (HeishaMon TOP49-62)
 SRC_HEX_OUT = "hex_outlet"          # Main_Hex_Outlet_Temp (TOP49): the WATER after the plate exchanger
 SRC_DISCHARGE = "discharge_temp"    # Discharge_Temp (TOP50)
 SRC_INSIDE_PIPE = "inside_pipe"     # Inside_Pipe_Temp (TOP51): the refrigerant liquid line
@@ -106,6 +106,9 @@ REMOVED_ENTITIES = (("number", "alt_above_kw"), ("sensor", "next_defrost"), ("se
                     ("number", "frost_cop_loss"), ("number", "start_penalty"),
                     ("number", "levels"),
                     ("select", "cop_source"), ("select", "control_by"))
+# Entities renamed to the glossary's terms (0.28): (platform, old key, new key). The unique id and, when it was the
+# default, the entity id move to the new key at setup (history and statistics stay); a repair issue lists them.
+RENAMED_ENTITIES = (("sensor", "series_model", "fitted_model"), ("sensor", "capacity_table", "reference_table"))
 OLD_COMFORT = ("day_min", "night_min", "max_temp", "comfort_cost", "margin")
 
 

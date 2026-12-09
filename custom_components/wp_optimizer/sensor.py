@@ -9,10 +9,10 @@ from typing import Any, Callable
 from homeassistant.components.sensor import SensorEntity, SensorStateClass
 from homeassistant.const import EntityCategory
 
-from . import hp_tables
+from . import reference_tables
 from .const import FIT_UNITS, FITTED_KEYS, NUM_BY_KEY
 from .defrost import OFFSET_MIN_H
-from .hp_tables_data import TABLES
+from .reference_tables_data import TABLES
 from .model import emit, t_eff, table_cop
 from .entity import WpoListeningEntity
 
@@ -69,7 +69,7 @@ class WpoRefrigerantSensor(WpoSensor):
     """The refrigerant model in shadow mode: its electricity now (model), with the fit, the envelope, the live comparison
     and the flow sensor's zero; the large attributes stay out of the recorder."""
     _unrecorded_attributes = frozenset({"params", "envelope", "fit_score", "now", "last_hour", "flow_sensor", "calibration",
-                                        "last_day", "source"})
+                                        "last_day", "source", "fitted_model"})
 
 
 def _now_step(c) -> dict | None:
@@ -284,10 +284,10 @@ def _table_attrs(c) -> dict:
     if t and st:
         flow = st.get("flow") or c.settings["flow_min"]
         out.update(t_out=st["t_out"], flow=flow,
-                   max_heat_kw=_r(hp_tables.capacity_kw(t, st["t_out"], flow), 2),
+                   max_heat_kw=_r(reference_tables.capacity_kw(t, st["t_out"], flow), 2),
                    t_eff=_r(t_eff(st["t_out"], st.get("rh")), 1),
                    cop_table=_r(table_cop(c.params(), t, st["t_out"], st.get("rh"), flow, st.get("q_set") or 0.0), 2),
-                   series=[x["name"] for x in hp_tables.series_of(t)])
+                   series=[x["name"] for x in reference_tables.series_of(t)])
     return out
 
 
@@ -341,7 +341,7 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
         WpoRefrigerantSensor(c, "refrigerant_model", "Refrigerant model (shadow): power now",
                              lambda c: (c.refrig_info().get("now") or {}).get("power_kw"), "kW", "mdi:heat-pump-outline",
                              lambda c: c.refrig_info()),
-        WpoRefrigerantSensor(c, "series_model", "Series model (shadow): power now",
+        WpoRefrigerantSensor(c, "fitted_model", "Fitted model (shadow): power now",
                              lambda c: (c.series_info().get("now") or {}).get("power_kw"), "kW", "mdi:heat-pump",
                              lambda c: c.series_info()),
         WpoSensor(c, "hydraulic_model", "Hydraulic model (shadow): water capacity",
@@ -378,7 +378,7 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
                   state_class=None),
         WpoSensor(c, "alt_sensor", "Alternative outdoor sensor (advice)", _alt_now, None, "mdi:thermometer-chevron-down",
                   _alt_attrs, state_class=None),
-        WpoSensor(c, "capacity_table", "Capacity table", lambda c: c.table_key or "none", None, "mdi:table",
+        WpoSensor(c, "reference_table", "Reference table", lambda c: c.table_key or "none", None, "mdi:table",
                   _table_attrs, state_class=None),
         WpoSensor(c, "activity", "Activity", _activity_state, None, "mdi:progress-clock", _activity_attrs, state_class=None),
         WpoBigSensor(c, "fit_status", "Fit status",

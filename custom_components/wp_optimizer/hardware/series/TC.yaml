@@ -1,0 +1,35 @@
+# A Series file (ADR-0001, ADR-0004): every value with its source; an unknown value is null with a note.
+# Contribute a missing value with the "Hardware data" issue form or a pull request (sources required).
+series: "TC"
+name: "Aquarea T-CAP J generation monobloc"
+models: ["MXC09J3E8", "MXC12J9E8"]
+refrigerant:
+  value: "R32"
+  source: "Panasonic service manual PAPAMY2110029CE (T-CAP J generation WH-MXC09/12J)"
+compressor:
+  value: "Panasonic 9JD420XBA22 twin rotary, 42 cm3"
+  source: "Panasonic service manual PAPAMY2110029CE (T-CAP J generation WH-MXC09/12J)"
+frequency_grid_outdoor_c: [-20, -15, -10, -7, -2, 2, 7, 12, 15, 20]
+constants:
+  compressor_displacement_m3:
+    value: 4.2e-05
+    source: "Panasonic service manual PAPAMY2110029CE (T-CAP J generation WH-MXC09/12J): 9JD420XBA22, 42 cm3"
+  fan_power_700rpm_kw:
+    value: 0.206
+    source: "Panasonic service manual PAPAMY2110029CE (T-CAP J generation WH-MXC09/12J): 2 fans (60 W each, top / bottom), scaled as the J fan"
+  coil_airflow_520rpm_m3_per_s:
+    value: 1.3033333333333335
+    source: "Panasonic service manual PAPAMY2110029CE (T-CAP J generation WH-MXC09/12J): 69.2 m3/min at 440/480 rpm (09), 76.8 at 490/530 (12); 78.2 m3/min at 520 rpm"
+refrigerant_charge_kg:
+  value: 1.6
+  source: "Panasonic service manual PAPAMY2110029CE (T-CAP J generation WH-MXC09/12J)"
+plate_hex:
+  plates:
+    value: 38
+    source: "Panasonic service manual PAPAMY2110029CE (T-CAP J generation WH-MXC09/12J) p.13"
+  plate_width_mm:
+    value: 121
+    source: "Panasonic service manual PAPAMY2110029CE (T-CAP J generation WH-MXC09/12J) p.13"
+  plate_length_mm:
+    value: 333
+    source: "Panasonic service manual PAPAMY2110029CE (T-CAP J generation WH-MXC09/12J) p.13"

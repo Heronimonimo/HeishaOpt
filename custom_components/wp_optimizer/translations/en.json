@@ -103,5 +103,15 @@
     "error": {
       "missing": "Still missing (pick them below): {missing}"
     }
+  },
+  "issues": {
+    "entities_renamed": {
+      "title": "HeishaOpt entities renamed",
+      "description": "HeishaOpt renamed these entities to the terms of its glossary. Their history is kept; update dashboards, automations and scripts that use the old IDs:\n\n{renamed}"
+    },
+    "fitted_model_refused": {
+      "title": "HeishaOpt fitted model not used",
+      "description": "The fitted model shipped with HeishaOpt does not match this version, so HeishaOpt uses the reference tables instead (less accurate). Problems found:\n\n{problems}\n\nPlease report it with **Learn more**: the issue form is prefilled with the version and the mismatch only, no personal data."
+    }
   }
 }

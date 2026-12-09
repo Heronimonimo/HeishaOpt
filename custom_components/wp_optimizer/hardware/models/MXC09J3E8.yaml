@@ -1,0 +1,124 @@
+# A Model file (ADR-0001, ADR-0004): every value with its source; an unknown value is null with a note.
+# Contribute a missing value with the "Hardware data" issue form or a pull request (sources required).
+model: "WH-MXC09J3E8"
+code: "MXC09J3E8"
+series: "TC"
+capacity_kw:
+  value: 9
+  source: "model code"
+fan_rated_rpm:
+  value: 460.0
+  source: "Panasonic service manual PAPAMY2110029CE (T-CAP J generation WH-MXC09/12J): two fans 440/480 rpm, the mean"
+backup_heater:
+  stages_kw:
+    value: [3]
+    source: "Panasonic model code: the digit before E5/E8 is the backup heater kW (J3)"
+frequency_limits:
+  - outdoor_c: -20
+    min_hz: null
+    max_hz: null
+    note: "not known yet (learned at runtime; contributions welcome)"
+  - outdoor_c: -15
+    min_hz: null
+    max_hz: null
+    note: "not known yet (learned at runtime; contributions welcome)"
+  - outdoor_c: -10
+    min_hz: null
+    max_hz: null
+    note: "not known yet (learned at runtime; contributions welcome)"
+  - outdoor_c: -7
+    min_hz: null
+    max_hz: null
+    note: "not known yet (learned at runtime; contributions welcome)"
+  - outdoor_c: -2
+    min_hz: null
+    max_hz: null
+    note: "not known yet (learned at runtime; contributions welcome)"
+  - outdoor_c: 2
+    min_hz: null
+    max_hz: null
+    note: "not known yet (learned at runtime; contributions welcome)"
+  - outdoor_c: 7
+    min_hz: null
+    max_hz: null
+    note: "not known yet (learned at runtime; contributions welcome)"
+  - outdoor_c: 12
+    min_hz: null
+    max_hz: null
+    note: "not known yet (learned at runtime; contributions welcome)"
+  - outdoor_c: 15
+    min_hz: null
+    max_hz: null
+    note: "not known yet (learned at runtime; contributions welcome)"
+  - outdoor_c: 20
+    min_hz: null
+    max_hz: null
+    note: "not known yet (learned at runtime; contributions welcome)"
+reference_points:
+  - standard: "EN 14825 average climate"
+    point: "A"
+    outdoor_c: -7
+    flow_c: 34
+    heat_kw: 8.0
+    cop: 3.04
+    source: "Heat Pump Keymark (EN 14825, average climate) via the FZJ hplib input CSV \"Aquarea_Monobloc_9-12_kW_T-CAP_(J_Series)_+_TD20.csv\" (first model of the 9-12 kW file)"
+  - standard: "EN 14825 average climate"
+    point: "B"
+    outdoor_c: 2
+    flow_c: 30
+    heat_kw: 4.9
+    cop: 4.93
+    source: "Heat Pump Keymark (EN 14825, average climate) via the FZJ hplib input CSV \"Aquarea_Monobloc_9-12_kW_T-CAP_(J_Series)_+_TD20.csv\" (first model of the 9-12 kW file)"
+  - standard: "EN 14825 average climate"
+    point: "C"
+    outdoor_c: 7
+    flow_c: 27
+    heat_kw: 5.4
+    cop: 6.26
+    source: "Heat Pump Keymark (EN 14825, average climate) via the FZJ hplib input CSV \"Aquarea_Monobloc_9-12_kW_T-CAP_(J_Series)_+_TD20.csv\" (first model of the 9-12 kW file)"
+  - standard: "EN 14825 average climate"
+    point: "D"
+    outdoor_c: 12
+    flow_c: 24
+    heat_kw: 6.3
+    cop: 8.19
+    source: "Heat Pump Keymark (EN 14825, average climate) via the FZJ hplib input CSV \"Aquarea_Monobloc_9-12_kW_T-CAP_(J_Series)_+_TD20.csv\" (first model of the 9-12 kW file)"
+  - standard: "EN 14825 average climate"
+    point: "A"
+    outdoor_c: -7
+    flow_c: 52
+    heat_kw: 8.0
+    cop: 2.33
+    source: "Heat Pump Keymark (EN 14825, average climate) via the FZJ hplib input CSV \"Aquarea_Monobloc_9-12_kW_T-CAP_(J_Series)_+_TD20.csv\" (first model of the 9-12 kW file)"
+  - standard: "EN 14825 average climate"
+    point: "B"
+    outdoor_c: 2
+    flow_c: 42
+    heat_kw: 4.9
+    cop: 3.46
+    source: "Heat Pump Keymark (EN 14825, average climate) via the FZJ hplib input CSV \"Aquarea_Monobloc_9-12_kW_T-CAP_(J_Series)_+_TD20.csv\" (first model of the 9-12 kW file)"
+  - standard: "EN 14825 average climate"
+    point: "C"
+    outdoor_c: 7
+    flow_c: 36
+    heat_kw: 5.1
+    cop: 4.48
+    source: "Heat Pump Keymark (EN 14825, average climate) via the FZJ hplib input CSV \"Aquarea_Monobloc_9-12_kW_T-CAP_(J_Series)_+_TD20.csv\" (first model of the 9-12 kW file)"
+  - standard: "EN 14825 average climate"
+    point: "D"
+    outdoor_c: 12
+    flow_c: 30
+    heat_kw: 6.1
+    cop: 6.02
+    source: "Heat Pump Keymark (EN 14825, average climate) via the FZJ hplib input CSV \"Aquarea_Monobloc_9-12_kW_T-CAP_(J_Series)_+_TD20.csv\" (first model of the 9-12 kW file)"
+reference_table:
+  value: "MXC09J3E8"
+  source: "service-manual capacity table in reference_tables_data.py (fallback only)"
+refrigerant_charge_kg:
+  value: null
+  note: "not in the extracted service-manual notes yet"
+pump:
+  max_flow_l_per_min:
+    value: null
+    note: "the pump curve is in hydraulics.py / a measured curve (docs/pump-duty.md)"
+own_fit: []

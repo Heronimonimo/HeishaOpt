@@ -20,7 +20,7 @@ import os
 import statistics as S
 import time
 
-from . import core, oem
+from .. import core, oem_data as oem
 
 WHY: dict = {}         # why 5-minute periods were dropped (counts per reason; reset per unit)
 MAX_SPREAD = 0.15      # the 1-minute electricity may move ±15 % around the period mean (a frequency step is ~5-10 %)
@@ -101,8 +101,8 @@ def main(argv=None) -> None:
     RF, FIT, HY, TAB = core.load()
     C = live_constants()
     hz_max = C.get('HZ_SEARCH_MAX', 100.0)
-    base = json.load(open(a.params))['params']
-    loo = {int(x.split(':')[0]): json.load(open(x.split(':')[1]))['params'] for x in a.loo.split(',') if x}
+    base = RF.from_legacy(json.load(open(a.params))['params'])
+    loo = {int(x.split(':')[0]): RF.from_legacy(json.load(open(x.split(':')[1]))['params']) for x in a.loo.split(',') if x}
     ta = D.datetime.fromisoformat(a.plan_from).replace(tzinfo=D.timezone.utc).timestamp()
     tb = ta + a.plan_days * 86400
     doc = {'what': 'local level calibration, walk-forward (series_live rule)', 'constants': C, 'units': {}}

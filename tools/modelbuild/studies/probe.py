@@ -12,7 +12,7 @@ import os
 import statistics as S
 import time
 
-from . import oem
+from .. import oem_data as oem
 
 CW = 4.18 / 60.0
 FEEDS = ('heatpump_elec', 'heatpump_heat', 'heatpump_flowT', 'heatpump_returnT', 'heatpump_flowrate',

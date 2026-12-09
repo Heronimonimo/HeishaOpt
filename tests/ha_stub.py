@@ -18,6 +18,10 @@ def install():
     ev = mod("homeassistant.helpers.event")
     storage = mod("homeassistant.helpers.storage")
     er = mod("homeassistant.helpers.entity_registry")
+    ir = mod("homeassistant.helpers.issue_registry")
+    ir.ISSUES = []
+    ir.IssueSeverity = types.SimpleNamespace(WARNING="warning", ERROR="error")
+    ir.async_create_issue = lambda hass, domain, issue_id, **kw: ir.ISSUES.append((domain, issue_id, kw))
     util = mod("homeassistant.util")
     dtm = mod("homeassistant.util.dt")
     comps = mod("homeassistant.components")
@@ -25,7 +29,7 @@ def install():
     stats = mod("homeassistant.components.recorder.statistics")
     hist = mod("homeassistant.components.recorder.history")
     ha.config_entries, ha.core, ha.helpers, ha.util, ha.components = ce, core, helpers, util, comps
-    helpers.event, helpers.storage, helpers.entity_registry = ev, storage, er
+    helpers.event, helpers.storage, helpers.entity_registry, helpers.issue_registry = ev, storage, er, ir
     util.dt = dtm
     comps.recorder = rec
     rec.statistics, rec.history = stats, hist

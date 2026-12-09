@@ -9,7 +9,7 @@ import json
 import os
 import statistics as S
 
-from . import oem, physplan
+from .. import oem_data as oem, physplan
 
 COND = {   # condition: (row → value, bin edges)
     'load': (lambda r: r['q'] / r['size'], (0.35, 0.5, 0.75)),
@@ -47,12 +47,12 @@ def _bin(v, edges):
 
 
 def main(a, RF) -> None:
-    from . import core
+    from .. import core
     import math
     RF_, _F, HY, _T = core.load()
     with open(a.diag607) as f:
         doc = json.load(f)
-    p = {**RF_.defaults(), **doc['params']}
+    p = {**RF_.defaults(), **RF_.from_legacy(doc['params'])}
     if doc.get('newton'):                                   # the converged solver travels with the parameters
         p['_newton'] = True
     units = [int(u) for u in a.units.split(',')]

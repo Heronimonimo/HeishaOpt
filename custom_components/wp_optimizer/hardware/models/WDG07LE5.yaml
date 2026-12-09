@@ -1,0 +1,68 @@
+# A Model file (ADR-0001, ADR-0004): every value with its source; an unknown value is null with a note.
+# Contribute a missing value with the "Hardware data" issue form or a pull request (sources required).
+model: "WH-WDG07LE5"
+code: "WDG07LE5"
+series: "L"
+capacity_kw:
+  value: 7
+  source: "model code"
+fan_rated_rpm:
+  value: 490.0
+  source: "Panasonic service manual PAPAMY2307068CE (Aquarea L generation WH-WDG05/07/09LE5)"
+refrigerant_charge_kg:
+  value: 0.96
+  source: "Panasonic service manual PAPAMY2307068CE (Aquarea L generation WH-WDG05/07/09LE5)"
+backup_heater:
+  stages_kw:
+    value: null
+    note: "in the indoor unit (hydraulic split): its code is not part of the outdoor model"
+frequency_limits:
+  - outdoor_c: -20
+    min_hz: null
+    max_hz: null
+    note: "not known yet (learned at runtime; contributions welcome)"
+  - outdoor_c: -15
+    min_hz: null
+    max_hz: null
+    note: "not known yet (learned at runtime; contributions welcome)"
+  - outdoor_c: -10
+    min_hz: null
+    max_hz: null
+    note: "not known yet (learned at runtime; contributions welcome)"
+  - outdoor_c: -7
+    min_hz: null
+    max_hz: null
+    note: "not known yet (learned at runtime; contributions welcome)"
+  - outdoor_c: -2
+    min_hz: null
+    max_hz: null
+    note: "not known yet (learned at runtime; contributions welcome)"
+  - outdoor_c: 2
+    min_hz: null
+    max_hz: null
+    note: "not known yet (learned at runtime; contributions welcome)"
+  - outdoor_c: 7
+    min_hz: null
+    max_hz: null
+    note: "not known yet (learned at runtime; contributions welcome)"
+  - outdoor_c: 12
+    min_hz: null
+    max_hz: null
+    note: "not known yet (learned at runtime; contributions welcome)"
+  - outdoor_c: 15
+    min_hz: null
+    max_hz: null
+    note: "not known yet (learned at runtime; contributions welcome)"
+  - outdoor_c: 20
+    min_hz: null
+    max_hz: null
+    note: "not known yet (learned at runtime; contributions welcome)"
+reference_table:
+  value: "WDG07LE5"
+  source: "service-manual capacity table in reference_tables_data.py (fallback only)"
+pump:
+  max_flow_l_per_min:
+    value: null
+    note: "the pump curve is in hydraulics.py / a measured curve (docs/pump-duty.md)"
+reference_points: []
+own_fit: []

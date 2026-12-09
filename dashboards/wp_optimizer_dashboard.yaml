@@ -2766,7 +2766,7 @@ views:
                     entities:
                       - entity: select.wpo_hp_model
                         name: Heat pump model
-                      - entity: sensor.wpo_capacity_table
+                      - entity: sensor.wpo_reference_table
                         name: Capacity table in use
                       - entity: number.wpo_flow_min
                         name: Lowest water temperature (plan)

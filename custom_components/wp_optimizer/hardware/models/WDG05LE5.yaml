@@ -1,0 +1,124 @@
+# A Model file (ADR-0001, ADR-0004): every value with its source; an unknown value is null with a note.
+# Contribute a missing value with the "Hardware data" issue form or a pull request (sources required).
+model: "WH-WDG05LE5"
+code: "WDG05LE5"
+series: "L"
+capacity_kw:
+  value: 5
+  source: "model code"
+fan_rated_rpm:
+  value: 440.0
+  source: "Panasonic service manual PAPAMY2307068CE (Aquarea L generation WH-WDG05/07/09LE5)"
+refrigerant_charge_kg:
+  value: 0.96
+  source: "Panasonic service manual PAPAMY2307068CE (Aquarea L generation WH-WDG05/07/09LE5)"
+backup_heater:
+  stages_kw:
+    value: null
+    note: "in the indoor unit (hydraulic split): its code is not part of the outdoor model"
+frequency_limits:
+  - outdoor_c: -20
+    min_hz: null
+    max_hz: null
+    note: "not known yet (learned at runtime; contributions welcome)"
+  - outdoor_c: -15
+    min_hz: null
+    max_hz: null
+    note: "not known yet (learned at runtime; contributions welcome)"
+  - outdoor_c: -10
+    min_hz: null
+    max_hz: null
+    note: "not known yet (learned at runtime; contributions welcome)"
+  - outdoor_c: -7
+    min_hz: null
+    max_hz: null
+    note: "not known yet (learned at runtime; contributions welcome)"
+  - outdoor_c: -2
+    min_hz: null
+    max_hz: null
+    note: "not known yet (learned at runtime; contributions welcome)"
+  - outdoor_c: 2
+    min_hz: null
+    max_hz: null
+    note: "not known yet (learned at runtime; contributions welcome)"
+  - outdoor_c: 7
+    min_hz: null
+    max_hz: null
+    note: "not known yet (learned at runtime; contributions welcome)"
+  - outdoor_c: 12
+    min_hz: null
+    max_hz: null
+    note: "not known yet (learned at runtime; contributions welcome)"
+  - outdoor_c: 15
+    min_hz: null
+    max_hz: null
+    note: "not known yet (learned at runtime; contributions welcome)"
+  - outdoor_c: 20
+    min_hz: null
+    max_hz: null
+    note: "not known yet (learned at runtime; contributions welcome)"
+reference_points:
+  - standard: "EN 14825 average climate"
+    point: "A"
+    outdoor_c: -7
+    flow_c: 34
+    heat_kw: 4.4
+    cop: 3.25
+    source: "Heat Pump Keymark (EN 14825, average climate) via the FZJ hplib input CSV \"Aquarea_Hydro_Split_5-7_kW_STD_(L_Series).csv\" (WH-ADC0509L3E5 / WH-WDG05LE5)"
+  - standard: "EN 14825 average climate"
+    point: "B"
+    outdoor_c: 2
+    flow_c: 30
+    heat_kw: 2.7
+    cop: 5.01
+    source: "Heat Pump Keymark (EN 14825, average climate) via the FZJ hplib input CSV \"Aquarea_Hydro_Split_5-7_kW_STD_(L_Series).csv\" (WH-ADC0509L3E5 / WH-WDG05LE5)"
+  - standard: "EN 14825 average climate"
+    point: "C"
+    outdoor_c: 7
+    flow_c: 27
+    heat_kw: 2.6
+    cop: 6.44
+    source: "Heat Pump Keymark (EN 14825, average climate) via the FZJ hplib input CSV \"Aquarea_Hydro_Split_5-7_kW_STD_(L_Series).csv\" (WH-ADC0509L3E5 / WH-WDG05LE5)"
+  - standard: "EN 14825 average climate"
+    point: "D"
+    outdoor_c: 12
+    flow_c: 24
+    heat_kw: 3.0
+    cop: 8.28
+    source: "Heat Pump Keymark (EN 14825, average climate) via the FZJ hplib input CSV \"Aquarea_Hydro_Split_5-7_kW_STD_(L_Series).csv\" (WH-ADC0509L3E5 / WH-WDG05LE5)"
+  - standard: "EN 14825 average climate"
+    point: "A"
+    outdoor_c: -7
+    flow_c: 52
+    heat_kw: 4.4
+    cop: 2.27
+    source: "Heat Pump Keymark (EN 14825, average climate) via the FZJ hplib input CSV \"Aquarea_Hydro_Split_5-7_kW_STD_(L_Series).csv\" (WH-ADC0509L3E5 / WH-WDG05LE5)"
+  - standard: "EN 14825 average climate"
+    point: "B"
+    outdoor_c: 2
+    flow_c: 42
+    heat_kw: 2.7
+    cop: 3.55
+    source: "Heat Pump Keymark (EN 14825, average climate) via the FZJ hplib input CSV \"Aquarea_Hydro_Split_5-7_kW_STD_(L_Series).csv\" (WH-ADC0509L3E5 / WH-WDG05LE5)"
+  - standard: "EN 14825 average climate"
+    point: "C"
+    outdoor_c: 7
+    flow_c: 36
+    heat_kw: 2.4
+    cop: 4.69
+    source: "Heat Pump Keymark (EN 14825, average climate) via the FZJ hplib input CSV \"Aquarea_Hydro_Split_5-7_kW_STD_(L_Series).csv\" (WH-ADC0509L3E5 / WH-WDG05LE5)"
+  - standard: "EN 14825 average climate"
+    point: "D"
+    outdoor_c: 12
+    flow_c: 30
+    heat_kw: 2.9
+    cop: 6.08
+    source: "Heat Pump Keymark (EN 14825, average climate) via the FZJ hplib input CSV \"Aquarea_Hydro_Split_5-7_kW_STD_(L_Series).csv\" (WH-ADC0509L3E5 / WH-WDG05LE5)"
+reference_table:
+  value: "WDG05LE5"
+  source: "service-manual capacity table in reference_tables_data.py (fallback only)"
+pump:
+  max_flow_l_per_min:
+    value: null
+    note: "the pump curve is in hydraulics.py / a measured curve (docs/pump-duty.md)"
+own_fit: []
