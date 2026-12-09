@@ -6,7 +6,11 @@
   ],
   "config_flow": true,
   "dependencies": [
-    "recorder"
+    "frontend",
+    "http",
+    "panel_custom",
+    "recorder",
+    "websocket_api"
   ],
   "documentation": "https://github.com/Heronimonimo/HeishaOpt",
   "integration_type": "service",

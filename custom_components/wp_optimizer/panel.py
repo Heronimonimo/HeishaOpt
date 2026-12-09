@@ -1,0 +1,182 @@
+"""The HeishaOpt sidebar panel: a web component served by the integration itself (frontend/), so it works on every
+Home Assistant install type without pasting a dashboard or installing HACS cards.
+
+* one sidebar entry "HeishaOpt" (mdi:heat-pump), visible to every user (admin not required); hidden with the
+  option *Hide the HeishaOpt panel* (Settings → Devices & services → HeishaOpt → Configure);
+* static files under PANEL_STATIC (the panel's JS, the vendored uPlot chart library and its licence);
+* websocket command ``wp_optimizer/panel_data``: the sources in use (configured or found), this entry's entity ids by
+  key, and the large attributes the panel draws (plan, fit results, water loop model, frequency limits, …). The
+  panel reads everything else from the ``hass`` object it gets (states, history, statistics).
+
+Home Assistant imports stay inside the functions so the module can be tested with the stubs in tests/ha_stub.py."""
+from __future__ import annotations
+
+import logging
+import os
+
+from .const import DOMAIN, NAME
+
+_LOGGER = logging.getLogger(__name__)
+
+PANEL_URL_PATH = "heishaopt"                 # /heishaopt in the browser
+PANEL_COMPONENT = "heishaopt-panel"          # the custom element's tag
+PANEL_ICON = "mdi:heat-pump"
+PANEL_STATIC = "/wp_optimizer_panel"         # static files: frontend/
+PANEL_DIR = os.path.join(os.path.dirname(__file__), "frontend")
+PANEL_JS = "heishaopt-panel.js"
+OPT_HIDE_PANEL = "hide_panel"                # options flow: True hides the sidebar entry
+WS_PANEL_DATA = f"{DOMAIN}/panel_data"
+_DATA_KEY = f"{DOMAIN}_panel"                # hass.data: {"static": bool, "ws": bool, "registered": bool}
+
+# the entities whose (large) attributes the panel draws, by key: the attributes are taken from the state machine
+# as they are, so the panel and the entities never disagree
+PANEL_ATTR_KEYS = ("plan_heat", "fit_status", "water_target", "water_loop_model", "reference_table", "comfort_target",
+                   "plan_cost", "steering", "health", "activity", "fitted_model", "unit_heat_factor",
+                   "unit_defrost_factor", "unit_outdoor_offset", "corrected_flow_rate", "boiler", "heat_curve",
+                   "heat_pump_error", "power_limit_hz", "pump", "alt_sensor")
+
+
+def _version() -> str:
+    import json
+    try:
+        with open(os.path.join(os.path.dirname(__file__), "manifest.json"), encoding="utf-8") as f:
+            return str(json.load(f).get("version", "0"))
+    except (OSError, ValueError):
+        return "0"
+
+
+def panel_hidden(entry) -> bool:
+    return bool((getattr(entry, "options", None) or {}).get(OPT_HIDE_PANEL))
+
+
+def panel_config(entry) -> dict:
+    """The config the panel element gets (panel.config): small, the rest comes from the websocket command."""
+    return {"entry_id": entry.entry_id, "version": _version(), "static": PANEL_STATIC}
+
+
+async def _register_static(hass) -> None:
+    data = hass.data.setdefault(_DATA_KEY, {})
+    if data.get("static"):                    # static paths cannot be registered twice in one HA run
+        return
+    from homeassistant.components.http import StaticPathConfig
+    await hass.http.async_register_static_paths([StaticPathConfig(PANEL_STATIC, PANEL_DIR, False)])
+    data["static"] = True
+
+
+def _register_ws(hass) -> None:
+    data = hass.data.setdefault(_DATA_KEY, {})
+    if data.get("ws"):
+        return
+    from homeassistant.components import websocket_api
+    websocket_api.async_register_command(hass, ws_panel_data)
+    data["ws"] = True
+
+
+async def async_setup_panel(hass, entry) -> bool:
+    """Register the static files, the websocket command and (unless hidden) the sidebar panel. False: not shown.
+    A failure here never stops the integration: the entities work without the panel."""
+    try:
+        _register_ws(hass)
+        if panel_hidden(entry):
+            async_remove_panel(hass)
+            return False
+        await _register_static(hass)
+        from homeassistant.components import panel_custom
+        async_remove_panel(hass)              # a reload: register again with the new config
+        await panel_custom.async_register_panel(
+            hass, webcomponent_name=PANEL_COMPONENT, frontend_url_path=PANEL_URL_PATH,
+            module_url=f"{PANEL_STATIC}/{PANEL_JS}?v={_version()}", sidebar_title=NAME, sidebar_icon=PANEL_ICON,
+            require_admin=False, config=panel_config(entry), embed_iframe=False)
+        hass.data.setdefault(_DATA_KEY, {})["registered"] = True
+        return True
+    except Exception as err:  # noqa: BLE001 - the panel is optional
+        _LOGGER.warning("HeishaOpt panel not registered: %s", err)
+        return False
+
+
+def async_remove_panel(hass) -> None:
+    data = hass.data.setdefault(_DATA_KEY, {})
+    if not data.get("registered"):
+        return
+    from homeassistant.components import frontend
+    try:
+        frontend.async_remove_panel(hass, PANEL_URL_PATH)
+    except Exception:  # noqa: BLE001 - already gone
+        pass
+    data["registered"] = False
+
+
+def entity_ids(hass, entry) -> dict[str, str]:
+    """This entry's entity ids by key (the unique id is '<entry id>_<key>'); renamed entities keep working."""
+    from homeassistant.helpers import entity_registry as er
+    reg, out, pre = er.async_get(hass), {}, f"{entry.entry_id}_"
+    try:
+        items = er.async_entries_for_config_entry(reg, entry.entry_id)
+    except Exception:  # noqa: BLE001
+        items = []
+    for e in items:
+        uid = getattr(e, "unique_id", "") or ""
+        if uid.startswith(pre):
+            out[uid[len(pre):]] = e.entity_id
+    return out
+
+
+def panel_data(hass, entry) -> dict:
+    """What the panel needs beyond hass.states: sources, entity ids, and the attributes of PANEL_ATTR_KEYS."""
+    coord = getattr(entry, "runtime_data", None)
+    sources = dict(getattr(coord, "sources", None) or {}) if coord is not None else {}
+    ents = entity_ids(hass, entry)
+    attrs = {}
+    for key in PANEL_ATTR_KEYS:
+        eid = ents.get(key) or f"sensor.wpo_{key}"
+        st = hass.states.get(eid)
+        if st is not None:
+            attrs[key] = {"entity_id": eid, "state": st.state, "attributes": dict(st.attributes)}
+    settings = {}
+    if coord is not None:
+        for k in ("price_incl", "markup", "energy_tax", "vat", "hybrid", "use_alt", "mode", "target_temp", "flow_max"):
+            try:
+                settings[k] = coord.settings.get(k)
+            except Exception:  # noqa: BLE001
+                pass
+    return {"version": _version(), "entry_id": entry.entry_id, "sources": sources, "entities": ents,
+            "attributes": attrs, "settings": settings,
+            # step 8 hooks: heat-pump errors and the HeishaMon setup status fill these (the panel shows a banner)
+            "notices": []}
+
+
+def _entry(hass):
+    for e in hass.config_entries.async_entries(DOMAIN):
+        if getattr(e, "runtime_data", None) is not None:
+            return e
+    return None
+
+
+def _ws_decorators():
+    import voluptuous as vol
+    from homeassistant.components import websocket_api
+    return websocket_api.websocket_command({vol.Required("type"): WS_PANEL_DATA}), websocket_api.async_response
+
+
+def _make_ws():
+    try:
+        cmd, asyncr = _ws_decorators()
+    except Exception:  # noqa: BLE001 - no HA (tests import the plain function)
+        return _ws_panel_data
+
+    @cmd
+    @asyncr
+    async def handler(hass, connection, msg):
+        await _ws_panel_data(hass, connection, msg)
+    return handler
+
+
+async def _ws_panel_data(hass, connection, msg) -> None:
+    entry = _entry(hass)
+    if entry is None:
+        connection.send_error(msg["id"], "not_loaded", f"{NAME} is not loaded")
+        return
+    connection.send_result(msg["id"], panel_data(hass, entry))
+
+
+ws_panel_data = _make_ws()

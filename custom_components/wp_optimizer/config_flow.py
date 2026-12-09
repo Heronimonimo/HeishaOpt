@@ -12,6 +12,7 @@ from homeassistant.helpers import selector
 
 from .const import DOMAIN, NAME, OPTIONAL_SOURCES, REQUIRED_SOURCES, SRC_WEATHER
 from .discovery import resolve
+from .panel import OPT_HIDE_PANEL
 
 ORDER = ["room", "price", "weather", "outdoor", "wind", "irradiance", "heat_power", "elec_power", "dhw_power",
          "outlet", "inlet", "pump_flow", "compressor_freq", "model", "defrost", "three_way_valve", "heater_hours",
@@ -20,7 +21,7 @@ ORDER = ["room", "price", "weather", "outdoor", "wind", "irradiance", "heat_powe
          "hex_outlet", "discharge_temp", "inside_pipe", "eva_outlet", "ipm_temp", "fan_speed"]
 
 
-def _schema(cur: dict[str, Any], found: dict[str, str]) -> vol.Schema:
+def _schema(cur: dict[str, Any], found: dict[str, str], panel: bool = False) -> vol.Schema:
     fields: dict = {}
     keys = [k for k in ORDER if k in REQUIRED_SOURCES + OPTIONAL_SOURCES]
     for key in keys:
@@ -44,6 +45,8 @@ def _schema(cur: dict[str, Any], found: dict[str, str]) -> vol.Schema:
         value = cur.get(key) or found.get(key)
         opts = {"description": {"suggested_value": value}} if value else {}
         fields[vol.Optional(key, **opts)] = sel
+    if panel:                                          # options only: the sidebar panel (panel.py)
+        fields[vol.Optional(OPT_HIDE_PANEL, default=bool(cur.get(OPT_HIDE_PANEL)))] = bool
     return vol.Schema(fields)
 
 
@@ -98,5 +101,5 @@ class WpoOptionsFlow(OptionsFlow):
         found, notes = resolve(self.hass, {})
         placeholders["found"] = _summary(notes)
         placeholders.setdefault("missing", "")
-        return self.async_show_form(step_id="init", data_schema=_schema(dict(self.config_entry.options), found),
+        return self.async_show_form(step_id="init", data_schema=_schema(dict(self.config_entry.options), found, panel=True),
                                     errors=errors, description_placeholders=placeholders)

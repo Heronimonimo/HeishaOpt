@@ -37,3 +37,25 @@ jobs:
             i=$((i + 1))
           done
           exit $fail
+  panel-js:
+    # The sidebar panel (custom_components/wp_optimizer/frontend): a syntax check and a jsdom smoke test with synthetic
+    # data (tests/js). Node runs here only; the panel ships as plain JS without a build step.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Syntax
+        run: node --check custom_components/wp_optimizer/frontend/heishaopt-panel.js && node --check tests/js/fake_hass.js
+      - name: Smoke test (jsdom)
+        run: |
+          mkdir -p /tmp/jsdom && cd /tmp/jsdom && npm init -y > /dev/null && npm install --silent jsdom@24
+          cd "$GITHUB_WORKSPACE" && NODE_PATH=/tmp/jsdom/node_modules node tests/js/panel_smoke.cjs
+      - name: Preview (artifact)
+        run: node tests/js/build_preview.mjs panel_preview.html
+      - uses: actions/upload-artifact@v4
+        with:
+          name: panel-preview
+          path: panel_preview.html
