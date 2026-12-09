@@ -92,10 +92,13 @@ def residual_pct(RF, p: dict, pt: dict) -> float | None:
     """The model's electricity at the point's heat, against the point's (%), with the pump's EN 14511 share."""
     from .cycle_fit import DP_INT_KPA, Q_NOM, PUMP_ETA
     q = RF.for_hw(p, pt.get('hw'))
-    hz = RF.hz_for_heat(q, pt['cap'], pt['ret'], pt['lpm'], pt['out'], 85.0, pt.get('fan'))
-    if hz is None:
+    try:
+        hz = RF.hz_for_heat(q, pt['cap'], pt['ret'], pt['lpm'], pt['out'], 85.0, pt.get('fan'))
+        if hz is None:
+            return None
+        pw = RF.heating(q, hz, pt['ret'], pt['lpm'], pt['out'], 85.0, pt.get('fan')).power_kw
+    except (OverflowError, ValueError, ZeroDivisionError):    # the cycle did not solve here
         return None
-    pw = RF.heating(q, hz, pt['ret'], pt['lpm'], pt['out'], 85.0, pt.get('fan')).power_kw
     if not pw > 0:                                            # the cycle did not solve (e.g. outside the fluid fit)
         return None
     pw += DP_INT_KPA * (pt['lpm'] / Q_NOM) ** 1.85 * pt['lpm'] / 60000.0 / PUMP_ETA
