@@ -18,10 +18,11 @@ from .. import core
 
 CELLS = {   # name: (grid, test on the cell key 'hz band|other band')
     '>=45 Hz': ('hz_x_out', lambda c: c.startswith('45+')),
-    '<-2 C': ('hz_x_out', lambda c: c.endswith('|<-2')),
+    '<-2 C': ('hz_x_out', lambda c: c.endswith('|<-2') or c.endswith('|<-7')),   # '<-7': results from 9 Dec 2026 on
+    '<-7 C': ('hz_x_out', lambda c: c.endswith('|<-7')),
     '>8 C': ('hz_x_out', lambda c: c.endswith('|8+')),
     '<25 Hz': ('hz_x_out', lambda c: c.startswith('<25')),
-    '>=45 Hz & <3 C': ('hz_x_out', lambda c: c.startswith('45+') and (c.endswith('|<-2') or c.endswith('|-2..3'))),
+    '>=45 Hz & <3 C': ('hz_x_out', lambda c: c.startswith('45+') and (c.endswith('|<-7') or c.endswith('|<-2') or c.endswith('|-2..3'))),
     '>=45 Hz & flow 36+': ('hz_x_ret', lambda c: c.startswith('45+') and c.endswith('36+')),
 }
 

@@ -379,7 +379,7 @@ def fit_set(args):
             inv.append((100 * (r['q'] - q) / r['q'], hz, 1.0 / max(0.5, r['flowT'] - r['retT'])))
             dT = r['flowT'] - r['retT']
             for gname, bx in (('hz_x_dT', ('<3' if dT < 3 else '3-4' if dT < 4 else '4-5' if dT < 5 else '5-7' if dT < 7 else '7+')),
-                              ('hz_x_out', ('<-2' if r['out'] < -2 else '-2..3' if r['out'] < 3 else '3..8' if r['out'] < 8 else '8+')),
+                              ('hz_x_out', ('<-7' if r['out'] < -7 else '<-2' if r['out'] < -2 else '-2..3' if r['out'] < 3 else '3..8' if r['out'] < 8 else '8+')),
                               ('hz_x_ret', ('<28' if r['retT'] < 28 else '28-32' if r['retT'] < 32 else '32-36' if r['retT'] < 36 else '36+')),
                               ('hz_x_lpm', ('<12' if r['lpm'] < 12 else '12-16' if r['lpm'] < 16 else '16-20' if r['lpm'] < 20 else '20+'))):
                 hb = '<25' if hz < 25 else '25-35' if hz < 35 else '35-45' if hz < 45 else '45+'
