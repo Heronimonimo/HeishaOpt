@@ -176,11 +176,12 @@ def table_residuals(p: dict, pts: list[dict], weight: float, band: float | None 
     s = math.sqrt(weight / len(pts))
     out = []
     for pt in pts:
-        hz = RF.hz_for_heat(p, pt["cap"], pt["ret"], pt["lpm"], pt["out"], 85.0, pt["fan"])
+        q = RF.for_hw(p, pt["hw"]) if pt.get("hw") else p      # a Model's point: its Series' and its own sizes
+        hz = RF.hz_for_heat(q, pt["cap"], pt["ret"], pt["lpm"], pt["out"], 85.0, pt.get("fan"))
         if hz is None:
             out.append(10.0 * s)
             continue
-        pw = RF.heating(p, hz, pt["ret"], pt["lpm"], pt["out"], 85.0, pt["fan"]).power_kw
+        pw = RF.heating(q, hz, pt["ret"], pt["lpm"], pt["out"], 85.0, pt.get("fan")).power_kw
         pw += DP_INT_KPA * (pt["lpm"] / Q_NOM) ** 1.85 * pt["lpm"] / 60000.0 / PUMP_ETA
         rel = (pw - pt["pin"]) / pt["pin"]
         if band is None:
