@@ -1,0 +1,74 @@
+# Fit round HT3 (see note): table-only fits of the H family with the fixed discharge drop and refrigerant fits. module start_values.
+round: "HT3"
+note: "HT3 (9 Dec 2026): as HT2 (warm held-out points every 3rd per Model and source as the Silver bar, points at or below 2 C as a +/-15 % band) on the fixed code: the discharge drop in its physical form (dp = k*m^2/rho_d) with the Series' own k fitted from the tables under a soft prior (sd ln 2) around the live-data k's of round DP scaled by displacement^2 (tools/modelbuild/dpd_live.json), and the R410A fits extended to 4.8 MPa (round HP2). Controls (-d0): the drop at 0."
+series: "J"
+data_from:
+  - interval: 60
+    from: "2026-12"
+jobs:
+  - name: "HT3-H-P"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label H --tables panasonic --holdout 3 --dpd-sd 0.69 --dpd-from tools/modelbuild/dpd_live.json"
+  - name: "HT3-H-P-d0"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label H --tables panasonic --holdout 3 --set discharge_pressure_drop_coefficient=0"
+  - name: "HT3-H5-P"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label H5 --tables panasonic --holdout 3 --dpd-sd 0.69 --dpd-from tools/modelbuild/dpd_live.json"
+  - name: "HT3-H5-P-d0"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label H5 --tables panasonic --holdout 3 --set discharge_pressure_drop_coefficient=0"
+  - name: "HT3-TCH-P"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label TCH --tables panasonic --holdout 3 --dpd-sd 0.69 --dpd-from tools/modelbuild/dpd_live.json"
+  - name: "HT3-TCH-P-d0"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label TCH --tables panasonic --holdout 3 --set discharge_pressure_drop_coefficient=0"
+  - name: "HT3-TCH-K"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label TCH --tables keymark --holdout 3 --dpd-sd 0.69 --dpd-from tools/modelbuild/dpd_live.json"
+  - name: "HT3-TCH-PK"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label TCH --tables panasonic,keymark --holdout 3 --dpd-sd 0.69 --dpd-from tools/modelbuild/dpd_live.json"
+  - name: "HT3-TCH-PK-d0"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label TCH --tables panasonic,keymark --holdout 3 --set discharge_pressure_drop_coefficient=0"
+  - name: "HT3-TCH16-P"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label TCH16 --tables panasonic --holdout 3 --dpd-sd 0.69 --dpd-from tools/modelbuild/dpd_live.json"
+  - name: "HT3-TCH16-P-d0"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label TCH16 --tables panasonic --holdout 3 --set discharge_pressure_drop_coefficient=0"
