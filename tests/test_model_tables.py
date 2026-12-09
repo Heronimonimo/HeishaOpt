@@ -45,5 +45,5 @@ def test_keymark_parse_and_points():
     a7, m7 = pts
     assert a7['out'] == 7.0 and a7['water'] == 35.0 and abs(a7['pin'] - 0.99) < 1e-9
     assert m7['out'] == -7.0 and m7['water'] == 34.0 and abs(m7['pin'] - 4.4 / 2.76) < 1e-9
-    assert abs(m7['ret'] - (34.0 - 4.4 / 5.0 * 5.0)) < 0.01           # design flow (ΔT 5 K at Prated)
+    assert abs(m7['ret'] - (34.0 - 4.4 / 5.0 * 5.0)) < 0.01           # the A7 rating point's flow (ΔT 5 K)
     assert K._water(2, 5, -18.5) == 52.0

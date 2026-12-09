@@ -9,7 +9,9 @@ The CSV is long: modelID, varName, value, temperature, climate, ... per row. tem
 044/045 at −15 (colder); EN14511_2_001/002 heat output / electricity input (kW) at the rated point (A7).
 
 The declared points are part load on the climate's load line: the water-out temperature follows EN 14825's reduced
-schedule (variable outlet), the flow is fixed at the design point's (ΔT 5 K low, 8 K medium temperature), and COPd
+schedule (variable outlet; SCHEDULE below), the flow is the one found at the EN 14511 rating point A7/W30-35 (low) or
+A7/W47-55 (medium), i.e. the A7 rated heat at ΔT 5 K / 8 K, kept fixed at part load (EN 14825 table footnotes, as
+reproduced in RISE test report 4P01457-02 (2014) Tables 1-2, footnote a, and its measured flows), and COPd
 includes cycling losses (Cdh) where the unit's minimum capacity is above the load. Points at +12 °C (cycling almost
 always) are left out; the warmer climate too (mild, cycling, and not certified for every unit).
 """
@@ -36,7 +38,12 @@ SUBTYPES = {
     5982: ('011-1W0924', '2024-11-27', ['WXG16ME8']),
     4133: ('011-1W0206', '2020-01-08', ['MXC09H3E8', 'MXC12H9E8']),   # T-CAP H monobloc (Series TCH, branch hseries)
 }
-# EN 14825 water-out temperature (°C) by outdoor Tj, variable outlet: {climate: {temperature code: [(Tj, out)]}}
+# EN 14825 water-out temperature (°C) by outdoor Tj, variable outlet: {climate: {temperature code: [(Tj, out)]}}.
+# Sources: average climate: EN 14825:2013 Tables 12 and 18 as reproduced in RISE/SP test report 4P01457-02 (2014,
+# heatpumpsireland.ie) p.2-3; every climate: Danish Technological Institute, "Calculation of SCOP for heat pumps
+# according to EN 14825" (2011), Annex 1 Table 6 (colder −15 °C → 49 °C also in an EN 14825 copy). The design point
+# (Tdesign → 35 / 55 °C) is the definition; TOL and Tbiv are interpolated (the standard: from the closest points).
+# Verified 9 Dec 2026: all part-load values agree.
 SCHEDULE = {
     3: {4: [(-10, 35), (-7, 34), (2, 30), (7, 27), (12, 24)], 5: [(-10, 55), (-7, 52), (2, 42), (7, 36), (12, 30)]},
     2: {4: [(-22, 35), (-15, 32), (-7, 30), (2, 27), (7, 25), (12, 24)],
@@ -108,7 +115,8 @@ def model_points(groups: dict, model: str, fan_of=lambda m: None) -> list[dict]:
             prated = v.get(('EN14825_002', temp, climate))
             if not prated:
                 continue
-            lpm = prated / (4.18 * DT_DESIGN[temp]) * 60
+            rated = v.get(('EN14511_2_001', temp, 10)) or prated  # the flow of the A7 rating point (else Prated)
+            lpm = rated / (4.18 * DT_DESIGN[temp]) * 60
             bins = list(BINS)
             for a, b, code in (('016', '017', '004'), ('018', '019', '005')):   # Tbiv, TOL
                 tj = v.get((f'EN14825_{code}', temp, climate))
