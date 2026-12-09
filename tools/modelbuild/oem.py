@@ -169,6 +169,7 @@ STABLE_K = None        # K: --stable: the flow temperature may move at most this
 HEAT_CAP = 1.3         # with --stable: heat above HEAT_CAP × the rated size is a transient (defrost / hot-water recovery)
 IDLE_HEAT = False      # --idle-heat: drop rows within 3 h of heat metered while the heat pump is idle (another heat source in the loop)
 NO_HEATER = False      # --no-heater: drop rows with the backup heater on (1-minute data: COP-1 steps, defrostdiag) and 10 min after
+BACKUP_HEATER = False  # --no-backup-heater: drop rows around backup-heater and other-load steps (heaters.py, any interval)
 MIN_AIR = None         # °C: --min-air: steady rows only at or above this weather-archive air temperature (None: all)
 
 
@@ -204,6 +205,17 @@ def steady_rows(paths, cw: float, min_run_min: int = 30, interval: int = 300) ->
                 for u in ts_[bisect.bisect_left(ts_, t - 10800):bisect.bisect_right(ts_, t + 10800)]:
                     heater.add(u)
             print(f'  idle-heat filter: {len(idle)} idle samples with heat > 250 W, {len(heater) - n0} samples dropped', flush=True)
+    if BACKUP_HEATER:
+        from . import heaters as HT
+        try:
+            sid = int(os.path.basename(first).split('_')[1])
+        except (ValueError, IndexError):
+            sid = None
+        eps = HT.episodes(D_, interval, HT.stages_for(sid) if sid else None)
+        n0 = len(heater)
+        heater |= HT.flagged(D_, interval, eps)
+        print(f'  backup-heater filter: {sum(x["kind"] == "a" for x in eps)} heater + {sum(x["kind"] == "b" for x in eps)} '
+              f'other-load episodes, {len(heater) - n0} samples dropped', flush=True)
     import bisect
     ts_all = sorted(D_)
     neg = [t for t in ts_all if (D_[t].get('heatpump_heat') or 0) < 0]   # defrost (negative heat) samples

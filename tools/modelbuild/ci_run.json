@@ -1,29 +1,39 @@
 {
-  "note": "G11: physical specs pin the plate exchanger. uaw per type = kplate x heat-transfer area ((plates-2) x plate width x length from the service manuals: J 36 plates 121x333 mm, T-CAP J 38 plates 121x333 mm, L/L9 26 plates 117x524 mm) with one shared kplate; per type only uac and eta free (L9 tied to L). 241 held out (scored, not fitted): its >=45 Hz rows read about half the model heat (excess electricity, likely a heater or other load on the meter). A: all shared physics free (as G10-joint). B: J and the shared physics fixed at series_Y, kplate from the J (7.7 kW/K / 1.370 m2).",
+  "note": "BH: backup-heater / other-load detection (tools/modelbuild/heaters.py, model-free) on all 21 Panasonic MID units, 1-minute Oct-Apr data from 2025-10: episodes of kind a (electricity and heat step together, ~ a heater stage) and b (electricity step without heat), step sizes, hours, outdoor temperatures, and the steady rows the G11 filters keep without / with --no-backup-heater. Aggregates only.",
   "series": "J",
   "rows": 600,
-  "outer": 3,
+  "outer": 1,
   "data_from": {
     "60": "2025-10"
   },
   "jobs": [
     {
-      "name": "G11-spec",
-      "units": "607,159,548,731,354,241,440,229,682,644,648,405,429,672,936",
+      "name": "BH-J",
+      "units": "607,159,548,731,407",
       "interval": 60,
       "python": "pypy3.11",
-      "rows": 4000,
-      "extra": "eta=0.7:0.98,kl=0.02:0.3,e1=0.02:0.15,dps=0:10,uac=0.3:3,es=0:0.6,kinv=0:0.15,prun=0:0.15,k4w=0:0.05,hzs=1.044152:1.044152,ksh=0:0,kplate=1.6862:16.8622",
-      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-10-01 --start tools/modelbuild/series_Y.json --plan-from 2026-11-01 --plan-units 607,159,548,731 --multi TC,L,L9 --hw-free uac,eta --hw-base L9:L --no-heater --idle-heat --uaw-area J:1.36993,TC:1.45051,L:1.47139,L9:1.47139 --holdout 241"
+      "module": "heaters"
     },
     {
-      "name": "G11-spec-Jfixed",
-      "units": "607,159,548,731,354,241,440,229,682,644,648,405,429,672,936",
+      "name": "BH-TC",
+      "units": "354,241,440,229,682,622",
       "interval": 60,
       "python": "pypy3.11",
-      "rows": 4000,
-      "extra": "eta=0.893:0.893,kl=0.086:0.086,e1=0.057:0.057,dps=2.842851:2.842851,uac=0.681725:0.681725,es=0:0,kinv=0.028816:0.028816,prun=0:0,k4w=0.003055:0.003055,hzs=1.044152:1.044152,ksh=0:0,kplate=5.62073:5.62073",
-      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-10-01 --start tools/modelbuild/series_Y.json --plan-from 2026-11-01 --plan-units 607,159,548,731 --multi TC,L,L9 --hw-free uac,eta --hw-base L9:L --no-heater --idle-heat --uaw-area J:1.36993,TC:1.45051,L:1.47139,L9:1.47139 --holdout 241"
+      "module": "heaters"
+    },
+    {
+      "name": "BH-L",
+      "units": "644,648,405,375,429,672,936",
+      "interval": 60,
+      "python": "pypy3.11",
+      "module": "heaters"
+    },
+    {
+      "name": "BH-M",
+      "units": "441,605,1461",
+      "interval": 60,
+      "python": "pypy3.11",
+      "module": "heaters"
     }
   ]
 }

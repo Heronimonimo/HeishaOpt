@@ -390,6 +390,7 @@ def main(argv=None) -> None:
     ap.add_argument('--test-from', default='', help='YYYY-MM-DD: fit on the rows before, validate on the rows from it')
     ap.add_argument('--par', type=int, default=1, help='split rows over N forked workers inside one fit (same result)')
     ap.add_argument('--profile', action='store_true', help='cProfile the fit; prints the top functions')
+    ap.add_argument('--no-backup-heater', action='store_true', help='drop rows around backup-heater and other-load steps (heaters.py, any interval)')
     ap.add_argument('--no-heater', action='store_true', help='drop rows with the backup heater on (1-minute data only)')
     ap.add_argument('--stable', type=float, default=None, help='K: steady rows only where the flow temperature moved ≤ this '
                     'over 5 min and the heat ≤ 1.3 × the rated size (drops defrost / hot-water recovery transients)')
@@ -410,6 +411,7 @@ def main(argv=None) -> None:
     oem.STABLE_K = a.stable
     oem.NO_HEATER = a.no_heater
     oem.IDLE_HEAT = a.idle_heat
+    oem.BACKUP_HEATER = a.no_backup_heater
     RF, FIT, HY, TAB = core.load()
     ser = SERIES[a.series]
     st1 = core.load_model(f'{a.series}_stage1')
