@@ -18,6 +18,20 @@ assert 69 < RF.t_ph(RF.psat(40), RF.h_v(0) + w) < 72        # discharge ~70.6 °
 assert abs(RF.t_of_hsat(RF.h_air(5.0, 100.0)) - 5.0) < 0.2  # saturated air round trip
 print("R32 and moist air ok")
 
+# R290 (CoolProp / NIST): 0.4745 MPa at 0 °C, 1.3694 MPa at 40 °C, h_l(0) 200.0, h_v(0) 574.9 kJ/kg; a parameter set
+# picks it with "_fluid", the default stays R32
+RF.use_fluid("R290")
+assert abs(RF.psat(0) - 0.4745) < 0.002 and abs(RF.psat(40) - 1.3694) < 0.005 and abs(RF.tsat(1.3694) - 40) < 0.05
+assert abs(RF.h_l(0) - 200.0) < 0.5 and abs(RF.h_v(0) - 574.9) < 0.5
+RF.use_fluid(None)
+assert abs(RF.psat(0) - 0.8131) < 0.001
+b32 = RF.heating({**RF.defaults()}, 40, 35.0, 15.0, 2.0, 85.0)
+b290 = RF.heating({**RF.defaults(), "_fluid": "R290", "V": RF.defaults()["V"] * 1.75}, 40, 35.0, 15.0, 2.0, 85.0)
+assert b290.p_dis < 0.6 * b32.p_dis and b290.t_dis < b32.t_dis - 15, (b32, b290)   # propane: low pressure, cool discharge
+assert 0.8 < b290.heat_kw / b32.heat_kw < 1.25, (b32, b290)                  # ~0.57× volumetric capacity
+assert abs(RF.psat(0) - 0.8131) < 0.001                                     # heating() restores the caller's set
+print("R290 ok")
+
 p = RF.defaults()
 a = RF.heating(p, 30, 30.0, 15.0, 5.0, 85.0)
 assert 2.0 < a.heat_kw < 6.0 and 0.4 < a.power_kw < 1.8, a

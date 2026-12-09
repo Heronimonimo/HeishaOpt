@@ -53,8 +53,22 @@ _WET = (165.9825683683724, [-5.79240286636, 111.283079487, -138.196223276, 55.84
 
 # Other refrigerants: the same forms, fitted by tools/modelbuild/props.py (CoolProp). A parameter set picks its
 # refrigerant with "_fluid" (default R32); heating() / cooling() switch the property set for the calling thread.
+_R290 = {   # tools/modelbuild/props.py, CoolProp 8.1.0 (2026-12-09): max error 0.05 kJ/kg saturated, 0.35 kJ/kg h(p,s)
+    "P1": {
+        "lnp": (70.0, [-0.745582805789, 2.137599443069, -0.583208181867, 0.17902131442, -0.049097928727, 0.013922977384, -0.003442909093, 0.001194890278]),
+        "hl": (70.0, [200.005680946581, 175.04886922882, 17.974048020169, 5.28717966742, 3.210421868914, -1.194312770418, -2.139910493693, 3.56388865817]),
+        "hv": (70.0, [574.85820742512, 77.230061404327, -9.538877983041, -6.793599117835, -4.792326627129, 1.830353970166, 2.989658515826, -5.41668163162]),
+        "sv": (70.0, [2.372361586157, -0.076022902069, 0.05918631095, -0.043563655842, -0.003583464552, 0.002556647918, 0.008375845376, -0.014152824203]),
+        "lnrho": (70.0, [2.337093488673, 2.064280130826, -0.450362346188, 0.208481719412, -0.016821120637, 0.001863207793, -0.024385760838, 0.037458347891]),
+        "tsat": (2.418544650023958, [26.941910423624, 96.276283167333, 31.143052328255, 7.683150681533, -0.337888972514, -3.230453232313, -3.120589591877, -1.103901214263]),
+    },
+    "hps": [583.514563600673, 280.28687208053, 87.411127005448, 5.297844925584, -9.762662997869, 157.636472402572, 79.968491539578, -3.293966818221, 4.649593361281, -77.423983228266, -23.914845660257, -0.300083192575, 21.411677397244, 3.180536224724, -2.384178079053],
+    "tph": [73.896567709704, 26.488847227991, -0.879603097068, 0.109386388653, 0.025193255565, 10.916109597973, -2.323945865912, 0.398748850491, -0.125019309798, -0.110997194681, -0.089369441271, 0.058341046301, 0.105500132123, 0.002991532743, -0.018562618397],
+    "s0": 2.6, "h0": 720.0, "cpv": 1.712, "m_ref": 0.00943,
+}
 FLUIDS: dict[str, dict] = {
     "R32": {"P1": _P1, "hps": _HPS, "tph": _TPH, "s0": 2.0, "h0": 500.0, "cpv": 1.1, "m_ref": 0.012},
+    "R290": _R290,
 }
 _R32 = FLUIDS["R32"]
 _TL = threading.local()
@@ -84,8 +98,23 @@ def for_hw(p: dict, hw: str | None) -> dict:
 
 
 def use_fluid(name: str | None) -> None:
-    """Switch the property set of the calling thread (heating() and cooling() do this from p["_fluid"])."""
+    """Switch the property set of the calling thread (heating(), cooling() and comp_eff() use p["_fluid"] and restore it)."""
     _TL.f = FLUIDS[name or "R32"]
+
+
+def _with_fluid(fn):
+    """Run fn with the property set of its parameter set p["_fluid"] and restore the caller's set afterwards."""
+    import functools
+
+    @functools.wraps(fn)
+    def run(p, *a, **k):
+        prev = getattr(_TL, "f", _R32)
+        _TL.f = FLUIDS[p.get("_fluid") or "R32"]
+        try:
+            return fn(p, *a, **k)
+        finally:
+            _TL.f = prev
+    return run
 
 
 def _F() -> dict:
@@ -331,10 +360,10 @@ def _compressor_at(p: dict, hz: float, tc: float, te: float, tl: float, fan: flo
     return power, m * (h1 - hl), m * (h2 - hl), m, h2, pc, pe, p_inv
 
 
+@_with_fluid
 def comp_eff(p: dict, hz: float, te: float, tc: float, t_suc: float) -> tuple[float, float]:
     """The compressor at its ports (a datasheet point, driven by its inverter): (volumetric efficiency, overall
     efficiency = isentropic work ÷ electrical input of the inverter, motor and compressor)."""
-    _TL.f = FLUIDS[p.get("_fluid") or "R32"]
     pe, pc = psat(te), psat(tc)
     r = pc / pe
     rho = rho_v(te) * (te + 273.15) / (t_suc + 273.15)
@@ -430,10 +459,10 @@ SOLVER_TOL = 1e-3      # K, the Newton solver's tolerance on tc and te
 SOLVER_MAX = 30
 
 
+@_with_fluid
 def heating(p: dict, hz: float, t_ret: float, lpm: float, t_air: float, rh: float | None = None,
             fan: float | None = None, it: int = 10, ice: float = 0.0) -> Point:
     """The cycle at a frequency, a return temperature, a pump flow (l/min) and the air at the unit."""
-    _TL.f = FLUIDS[p.get("_fluid") or "R32"]
     fan = fan or fan_of(hz, t_air)
     mc = max(0.5, lpm) * CW
     tc, te = t_ret + 5.0, t_air - 5.0
@@ -488,11 +517,11 @@ def _newton(F, tc, te, lo_tc, hi_tc, lo_te, hi_te):
     return out
 
 
+@_with_fluid
 def cooling(p: dict, hz: float, t_ret: float, lpm: float, t_air: float, fan: float | None = None, it: int = 14) -> Point:
     """The reversed cycle (cooling): the plate exchanger evaporates (the water cools), the outdoor coil condenses (dry,
     to the air). Same compressor and parameters as heating; the liquid leaves the coil between the air and the
     condensing temperature (sub). heat_kw is the cooling delivered to the water (positive); outlet the cooled water."""
-    _TL.f = FLUIDS[p.get("_fluid") or "R32"]
     fan = fan or 650.0
     mc = max(0.5, lpm) * CW
     te, tc = t_ret - 6.0, t_air + 8.0
