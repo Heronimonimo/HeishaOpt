@@ -937,11 +937,12 @@
       const out = [];
       for (const x of this.ws.notices || []) out.push([x.level || 'warning', x.text || String(x), x.icon]);
       if (this.ws.error) out.push(['error', 'HeishaOpt did not answer the panel (' + this.ws.error + '). Is the integration loaded?']);
-      // step 8: heat-pump errors (sensor.wpo_heat_pump_error: code and meaning, shown when active or seen in the last 24 h)
+      // heat-pump errors (sensor.wpo_heat_pump_error, errors.py): a new code shows for 24 h with its meaning from the
+      // Series' service manual, first and last seen
       const er = this.st(this.E('heat_pump_error'));
       if (er) {
-        const a = er.attributes || {}, seen = isoS(a.last_seen), active = er.state && !['ok', 'none', 'no error', 'unknown', 'unavailable', 'off', 'H00'].includes(er.state);
-        if (active || (seen && nowS() - seen < D)) out.push(['error', 'Heat pump error ' + (a.code || er.state) + (a.meaning ? ': ' + a.meaning : '') + (active ? '' : ' (seen ' + ago(seen) + ')')]);
+        const a = er.attributes || {}, first = isoS(a.first_seen), last = isoS(a.last_seen), active = er.state && !['ok', 'none', 'no error', 'unknown', 'unavailable', 'off', 'H00'].includes(er.state);
+        if (active) out.push(['error', '**Heat pump error ' + (a.code || er.state) + '**' + (a.meaning ? ': ' + a.meaning : '') + (first ? ' · first seen ' + tf(first, 'dmhm') + ' (' + ago(first) + ')' : '') + (last ? ', last seen ' + ago(last) : '') + (a.reported && a.reported !== a.code ? ' · HeishaMon now reports ' + a.reported : '') + (a.source ? '. *Source: ' + a.source + '*' : ''), 'mdi:alert-circle']);
       }
       const hl = this.st(this.E('health'));
       if (hl && hl.state !== 'ok') out.push(['warning', 'Sensor health: ' + hl.state + ((hl.attributes.reduced || []).length ? ' — ' + hl.attributes.reduced.join('; ') : ''), 'mdi:heart-pulse']);
@@ -1098,6 +1099,9 @@
     pg.append(h('div', { class: 'grid2' }, p.xyCard(HEAT_CURVE), p.xyCard(WATER_LOOP)));
     pg.append(h('div', { class: 'grid2' }, p.xyCard(FREQ_LIMITS), p.xyCard(COP_SCATTER)));
     pg.append(h('div', { class: 'grid2' }, p.xyCard(MODEL_CHECK), p.xyCard(MODEL_ERROR)));
+    const rep = h('a', { class: 'chipbtn', target: '_blank', rel: 'noopener', title: 'Opens a prefilled GitHub issue (Model report) with only the local accuracy numbers, the Model and the HeishaOpt version; you review and submit it yourself' }, 'Report model accuracy');
+    p.blocks.push({ update: () => { const r = p.ws.model_report; if (r && r.url) rep.href = r.url; else rep.removeAttribute('href'); rep.classList.toggle('hide', !(r && r.url)); } });
+    pg.append(h('div', { class: 'card' }, h('h3', {}, 'Your Model'), p.text(() => md('The Model and how well HeishaOpt knows it' + (supportBadge(p) || ': not known yet') + '. A report of your local accuracy helps it become *verified by users*.'), 'note'), h('div', { class: 'chips', style: 'margin-top:8px' }, rep)));
     pg.append(h('div', { class: 'card' }, p.settings('Learning', [
       { key: 'activity', dom: 'sensor', name: 'Busy with' }, { key: 'fit_now', dom: 'button', name: 'Learn now' }, { key: 'apply_fit', dom: 'button', name: 'Use the learned values' },
       { key: 'calibrate_pump', dom: 'button', name: 'Calibrate the pump (at the next off block, mode on)' }, { key: 'replan_now', dom: 'button', name: 'Plan again now' }]),
@@ -1194,8 +1198,8 @@
       grp('Costs', PRICE_ROWS, h('div', { class: 'note' }, 'The all-in price per kWh = (price + markup + energy tax) × (1 + VAT). Change them with Reconfigure (the setup questions).')),
       grp('Power limits', POWER_ROWS, p.text(() => limitsText(p), 'note')),
       grp('Hybrid', HYBRID_NOW_ROWS.concat([{ section: 'Setup (Reconfigure)' }], HYBRID_SETUP_ROWS)),
-      h('div', { class: 'card' }, p.settings('Heat pump', [{ key: 'hp_model', dom: 'select', name: 'Heat pump model' }, { key: 'reference_table', dom: 'sensor', name: 'Reference table in use' }]),
-        h('div', { class: 'note' }, 'The Model comes from HeishaMon; confirm or override it with Reconfigure. Its Frequency limits are drawn under What it learned.')),
+      h('div', { class: 'card' }, p.settings('Heat pump', [{ key: 'hp_model', dom: 'select', name: 'Heat pump model (auto: from HeishaMon)' }, { key: 'reference_table', dom: 'sensor', name: 'Reference table in use' }]),
+        h('div', { class: 'note' }, 'The Model comes from HeishaMon; confirm or override it with Reconfigure. Its Frequency limits are drawn under What it learned.'), p.text(() => md(supportBadge(p).replace(/^ · /, '')), 'note')),
       h('div', { class: 'card' }, h('h3', {}, 'Learned values (read-only)'), learnedTable(p),
         h('div', { class: 'note' }, 'Fitted from your own history; a manual override: Configure → Learned values. Use the buttons under What it learned to learn now.'))));
     const exp = h('div', { class: 'card' + (LS.get('expert', false) ? '' : ' hide') }, p.settings('Advanced (Configure)', OPTIONS_ROWS),
@@ -1262,10 +1266,18 @@
     s += '\n**Unit defrost factor:** ' + stv('unit_defrost_factor') + ' · *' + (df.status || '–') + '*' + (df.expected != null ? ' (' + df.counted + ' defrosts counted, ' + df.expected + ' expected)' : '');
     s += '\n**Unit outdoor offset:** ' + stv('unit_outdoor_offset') + ' K (' + (oo.days_used || 0) + ' days)' + (oo.last_jump ? ' · jump on ' + oo.last_jump : '');
     const a = p.attr('fitted_model');
-    s += '\n\n**Fitted model (shadow):** ' + (a.status || 'not loaded');
+    s += '\n\n**Fitted model (shadow):** ' + (a.status || 'not loaded') + supportBadge(p);
     if (a.now) s += '\n**Now:** the model expects **' + Math.round(a.now.power_kw * 1000) + ' W** at ' + a.now.hz + ' Hz for **' + a.now.heat_kw + ' kW** of heat, measured ' + Math.round(a.now.power_measured_kw * 1000) + ' W at ' + a.now.hz_measured + ' Hz';
     if (a.last_day) s += '\n**Last day** (' + a.last_day.minutes + ' min): electricity model ' + a.last_day.power_model_kwh + ' vs measured ' + a.last_day.power_measured_kwh + ' kWh · bias ' + a.last_day.bias_pct + ' %';
     return md(s);
+  }
+  // the Model's support level (hardware/support.yaml via sensor.wpo_reference_table) and its user reports
+  function supportBadge(p) {
+    const su = p.attr('reference_table').support || {};
+    if (!su.model) return '';
+    const icon = { platinum: '🏆', gold: '🥇', silver: '🥈', bronze: '🥉' }[su.level] || '';
+    return ' · Model **' + su.model + '**: ' + icon + ' support level **' + (su.level_text || su.level) + '**' + (su.level_means ? ' (' + su.level_means + ')' : '')
+      + (su.verified_by ? ', verified by ' + su.verified_by + ' user' + (su.verified_by === 1 ? '' : 's') : '') + (su.help_url ? ' · [what this means](' + su.help_url + ')' : '');
   }
   function pv(p, k) { const l = (p.ws.learned || {})[k]; if (typeof l === 'number') return l; const a = p.sv(p.Ed('p_' + k, 'number')); return a != null ? a : p.sv(p.E('fit_' + k)); }
   function learnedText(p) {
@@ -1277,7 +1289,7 @@
       if (tm) html += '<li>' + md('🧱 **Stored warmth:** ' + fx(tm, 1) + ' kWh per °C. Without heating at 0 °C outside the house cools about **' + fx(hl * 21 / tm, 2) + ' °C per hour**.') + '</li>';
       if (ig != null) html += '<li>' + md('👪 **People and appliances:** ' + fx(ig, 2) + ' kW.') + '</li>';
       html += '</ul>';
-    } else html += md('\nThe learned house values are hidden by default. Enable the *Model …* number entities of this integration to see them here.');
+    } else html += md('\nNo learned house values yet (they appear after the first fit).');
     html += unitMapText(p);
     if (f.start_profile) html += md('🚀 **After a start** (share of full heat): ' + f.start_profile.map((x) => x.minute + '′ ' + Math.round(x.heat * 100) + ' %').join(' · '));
     return html;

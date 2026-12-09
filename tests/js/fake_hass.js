@@ -107,7 +107,7 @@
     set('sensor.wpo_water_loop_model', 0.205, { unit_of_measurement: 'kWh/K', water_mass: 0.205, emitter_u: 0.225, emitter_u_house: 0.2667, emitter_n: 1.3, emitter_n_house: 1.2, fitted_at: iso(now - 5.1 * H),
       status: 'water 0.205 kWh/K, emitters U 0.225 at n 1.3, error 0.33 K over 154 h of heating', water_calibration: { offset_k: 2.35, note: 'water readings +2.5 K against the exchanger sensor', applied: true },
       circuit_now: { lpm_per_krpm: 7.9, shift: 0.01, changed: false }, inside_envelope: true });
-    set('sensor.wpo_reference_table', 'MDC05J3E5', { name: 'WH-MDC05J3E5 (Monobloc J, 5 kW)', frequency_steps: [{ reading_up_to: -11, max_hz: 69 }, { reading_up_to: -4, max_hz: 59 }, { reading_up_to: 4, max_hz: 47 }, { reading_up_to: null, max_hz: 35 }],
+    set('sensor.wpo_reference_table', 'MDC05J3E5', { name: 'WH-MDC05J3E5 (Monobloc J, 5 kW)', support: { model: 'MDC05J3E5', series: 'J', level: 'platinum', level_text: 'Platinum', level_means: 'live data, verified by users', verified_by: 1, help_url: 'https://github.com/Heronimonimo/HeishaOpt/blob/main/docs/support-levels.md#platinum' }, frequency_steps: [{ reading_up_to: -11, max_hz: 69 }, { reading_up_to: -4, max_hz: 59 }, { reading_up_to: 4, max_hz: 47 }, { reading_up_to: null, max_hz: 35 }],
       frequency_limits: [-20, -15, -10, -7, -2, 2, 7, 12, 15, 20].map((t) => ({ outdoor_c: t, max_hz: t < -11 ? 69 : t < -4 ? 59 : t < 4 ? 47 : 35, min_hz: 16 + (t < 0 ? 2 : 0), min_stable_hz: 19 + (t < 0 ? 2 : 0), origin: t === 2 || t === 7 ? 'learned' : t > 12 ? 'interpolated' : 'model' })) });
     set('sensor.wpo_heat_curve', '36 °C at -10 °C, 24 °C from 16 °C', { curve: { outside_low: -10, target_low: 36, outside_high: 16, target_high: 24 }, flow_lpm: 13, room: 21.25, coldest_outdoor: -10 });
     for (const [k, v] of Object.entries({ outside_low: -12, target_low: 40, outside_high: 15, target_high: 28 })) set('number.hp_z1_heat_curve_' + k + '_temp', v, { unit_of_measurement: '°C', min: -20, max: 60, step: 1 });
@@ -117,6 +117,7 @@
     set('sensor.wpo_fitted_model', 'in use', { status: 'fitted model J (round VWS), in use', now: running(now) ? { power_kw: 0.81, hz: 31, heat_kw: 3.4, power_measured_kw: 0.84, hz_measured: 32 } : null, last_day: { minutes: 620, power_model_kwh: 9.8, power_measured_kwh: 10.1, bias_pct: -3 } });
     set('sensor.wpo_alt_sensor', 'off', { reason: 'not needed: the plan stays under the limit without it' });
     set('sensor.wpo_sources', 37, {}); set('sensor.wpo_boiler', 'off', {});
+    set('sensor.wpo_heat_pump_error', opts.hpError ? 'H62' : 'ok', opts.hpError ? { code: 'H62', meaning: 'Water flow switch abnormality', reported: 'H62', first_seen: iso(now - 2 * H), last_seen: iso(now - 60), source: 'Panasonic service manual PAPAMY2003034CE, 19.4 Error Codes Table, p.164-165' } : { reported: 'no error', history: [] });
     for (const [k, v, mn, mx, st, u] of [['target_temp', 21.25, 15, 25, 0.25, '°C'], ['soft_band', 0.25, 0, 2, 0.05, 'K'], ['hard_band', 0.75, 0, 3, 0.05, 'K'], ['night_reduction', 0.5, 0, 5, 0.1, 'K'],
       ['night_transition_min', 120, 0, 480, 15, 'min'], ['power_limit', 0, 0, 10000, 50, 'W'], ['power_limit_plan', 0, 0, 10000, 50, 'W'], ['hybrid_gas_price', 1.4, 0, 5, 0.01, '€'],
       ['markup', 0.02, 0, 1, 0.001, '€/kWh'], ['energy_tax', 0.1016, 0, 1, 0.0001, '€/kWh'], ['vat', 21, 0, 50, 1, '%'], ['flow_min', 20, 15, 40, 1, '°C'], ['flow_max', 45, 25, 60, 1, '°C'],
@@ -163,11 +164,11 @@
     const now = () => Date.now() / 1000;
     const hass = {
       states: states(now(), opts), config: { time_zone: 'Europe/Amsterdam', unit_system: { temperature: '°C' } }, themes: { darkMode: !!opts.dark }, user: { is_admin: true }, language: 'en',
-      calls: [],
+      calls: [], wsSettings: WS_SETTINGS,
       async callWS(msg) {
         if (msg.type === 'wp_optimizer/panel_data') {
           const ents = {}; for (const id of Object.keys(hass.states)) { const m = id.match(/^\w+\.wpo_(.+)$/); if (m) ents[m[1]] = id; }
-          return { version: 'preview', entry_id: 'preview', sources: SOURCES, entities: ents, attributes: {}, settings: Object.assign({ mode: 'shadow' }, WS_SETTINGS), learned: LEARNED, air: AIR, notices: opts.notices || [], saving: savingDays(now()) };
+          return { version: 'preview', entry_id: 'preview', sources: SOURCES, entities: ents, attributes: {}, settings: Object.assign({ mode: 'shadow' }, WS_SETTINGS), learned: LEARNED, model_report: { url: 'https://github.com/Heronimonimo/HeishaOpt/issues/new?template=model_report.yml&labels=model-report', report: { model: 'MDC05J3E5' } }, air: AIR, notices: opts.notices || [], saving: savingDays(now()) };
         }
         if (msg.type === 'history/history_during_period') {
           const a = Date.parse(msg.start_time) / 1000, b = Math.min(Date.parse(msg.end_time) / 1000, now()), r = {}, step = b - a > 3 * D ? 300 : 60;

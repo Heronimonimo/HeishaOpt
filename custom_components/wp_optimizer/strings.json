@@ -68,7 +68,8 @@
           "eva_outlet": "Outdoor coil outlet temperature (auto: HeishaMon TOP53; for the refrigerant model)",
           "ipm_temp": "Inverter (IPM) temperature (auto: HeishaMon TOP55; for the refrigerant model)",
           "fan_speed": "Outdoor fan speed (auto: HeishaMon TOP62; for the refrigerant model)",
-          "price_forecast": "Plan past the last known price with a price forecast (stroomvoorspeller.nl, NL)"
+          "price_forecast": "Plan past the last known price with a price forecast (stroomvoorspeller.nl, NL)",
+          "error": "Heat pump error (auto: HeishaMon TOP44 Error; shown at the top of the panel when a new error appears)"
         }
       },
       "hybrid": {
@@ -256,6 +257,10 @@
     "removed_entities_in_use": {
       "title": "HeishaOpt: automations or scripts use removed entities",
       "description": "These automations and scripts still use HeishaOpt entities that were removed. Settings that became fixed values have no successor (remove the action); the test mode's switch and numbers are now the service wp_optimizer.test_run:\n\n{used}\n\nThis clears after a restart once none uses them."
+    },
+    "heat_pump_error": {
+      "title": "Heat pump error {code}",
+      "description": "The heat pump reported error **{code}**: {meaning} (first seen {first_seen}).\n\nSource of the meaning: {source}. Check the heat pump's remote control and the service manual; HeishaOpt does not change its steering because of it. This message goes away 24 hours after the error was first seen; the history is in sensor.wpo_heat_pump_error."
     }
   }
 }

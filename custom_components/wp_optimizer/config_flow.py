@@ -34,7 +34,7 @@ ORDER = ["room", "price", "weather", "outdoor", "wind", "irradiance", "humidity"
          "outdoor_pipe", "outdoor_hp", "alt_sensor", "water_target_set", "pump_duty_set", "pump_speed",
          "heatpump_switch", "dhw_installed", "room_heater_set", "heater_on", "heater_capacity", "heater_outdoor_set",
          "high_pressure", "boiler_active", "hex_outlet", "discharge_temp", "inside_pipe", "eva_outlet", "ipm_temp",
-         "fan_speed"]
+         "fan_speed", "error"]
 SOURCE_KEYS = [k for k in ORDER if k in REQUIRED_SOURCES + OPTIONAL_SOURCES]
 
 # the setup's settings per step (settings_placement: "setup")

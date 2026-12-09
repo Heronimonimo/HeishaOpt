@@ -10,6 +10,7 @@ from homeassistant.components.sensor import SensorEntity, SensorStateClass
 from homeassistant.const import EntityCategory
 
 from . import reference_tables
+from .model_support import support_of
 from .const import FIT_UNITS, FITTED_KEYS, NUM_BY_KEY
 from .defrost import OFFSET_MIN_H
 from .reference_tables_data import TABLES
@@ -307,7 +308,8 @@ def _table_attrs(c) -> dict:
            "capacity_in_use": "the heat pump's numbers at the frequency limit" if c._cap_in_use else ("table" if t else "defaults"),
            "unit_model": c.unit_model().info(),
            "learned_capacity": c.capacity,
-           "frequency_steps": [{"reading_up_to": th, "max_hz": hz} for th, hz in (c.freq_steps() or [])]}
+           "frequency_steps": [{"reading_up_to": th, "max_hz": hz} for th, hz in (c.freq_steps() or [])],
+           "support": support_of(c.table_key)}         # the Model's support level and its user reports (badge)
     lim = c.frequency_limits()
     if lim:
         out["frequency_limits"] = [{k: r.get(k) for k in ("outdoor_c", "min_hz", "max_hz", "min_stable_hz", "origin",
@@ -450,6 +452,8 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
                   _alt_attrs, state_class=None),
         WpoSensor(c, "reference_table", "Reference table", lambda c: c.table_key or "none", None, "mdi:table",
                   _table_attrs, state_class=None),
+        WpoSensor(c, "heat_pump_error", "Heat pump error", lambda c: c.error_state(), None, "mdi:alert-circle",
+                  lambda c: c.error_attrs(), state_class=None),
         WpoSensor(c, "activity", "Activity", _activity_state, None, "mdi:progress-clock", _activity_attrs, state_class=None),
         WpoBigSensor(c, "fit_status", "Fit status",
                   lambda c: "not run" if not c.fit else ("ok" if c.fit.ok else "failed"), None,

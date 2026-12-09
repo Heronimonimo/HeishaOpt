@@ -1,4 +1,4 @@
-"""Buttons: fit now, apply fit, replan now, calibrate the pump, export hardware data."""
+"""Buttons: fit now, apply fit, replan now, calibrate the pump, export hardware data, report model accuracy."""
 from __future__ import annotations
 
 from homeassistant.components.button import ButtonEntity
@@ -15,6 +15,7 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
         WpoButton(c, "replan_now", "Replan now", "mdi:refresh", _replan),
         WpoButton(c, "calibrate_pump", "Calibrate the pump (at the next off block, mode on)", "mdi:pump", _calibrate),
         WpoButton(c, "export_hardware_data", "Export hardware data", "mdi:export", _export),
+        WpoButton(c, "report_model_accuracy", "Report model accuracy", "mdi:clipboard-check-outline", _report),
     ])
 
 
@@ -51,6 +52,18 @@ async def _export(c) -> None:
         c.hass, "Review this draft, then paste it into the 'Hardware data' issue form on "
         "github.com/Heronimonimo/HeishaOpt (it holds aggregated values per outdoor point only):\n\n```yaml\n"
         f"{text}```", title="HeishaOpt hardware-data export", notification_id="wp_optimizer_hardware_export")
+
+
+async def _report(c) -> None:
+    """Report model accuracy (opt-in): a notification with the prefilled GitHub issue link and the text it holds
+    (local accuracy numbers, the Model and the version; no location, no raw data). The user reviews and submits it."""
+    from homeassistant.components import persistent_notification
+    r = c.model_report()
+    persistent_notification.async_create(
+        c.hass, "Thank you! [Open the prefilled Model report on GitHub](" + r["url"] + ") , review it and submit it "
+        "yourself (a GitHub account is needed). It holds only these local numbers, the Model and the HeishaOpt version "
+        "(no location, no entity names, no raw data; docs/support-levels.md):\n\n```yaml\n" + r["yaml"] + "```",
+        title="HeishaOpt: report model accuracy", notification_id="wp_optimizer_model_report")
 
 
 async def _apply(c) -> None:

@@ -48,6 +48,7 @@ HP_RULES: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "dhw_installed": (("TOP100",), (r"dhw_installed",)),
     "outdoor_pipe": (("TOP21",), (r"outside_pipe_temp", r"outdoor_pipe_temperature")),
     "model": (("TOP92",), (r"heat_pump_model",)),
+    "error": (("TOP44",), (r"error",)),
     # "Aquarea Defrost routine" is a switch whose state IS main/Defrosting_State (TOP26) and whose
     # command is SetForceDefrost; older versions exposed the state as a sensor.
     "defrost": (("TOP26", "SET12"), (r"defrosting_state", r"defrost_state", r"defrost_routine")),
@@ -202,7 +203,7 @@ def discover(ents: list[Ent], entries: set[str] | None = None) -> tuple[dict[str
                 "model", "defrost", "three_way_valve", "heater_hours", "outdoor_pipe", "outdoor_hp", "alt_sensor", "water_target_set",
                 "pump_duty_set", "pump_speed", "heatpump_switch", "dhw_installed", "room_heater_set", "heater_on",
                 "heater_capacity", "heater_outdoor_set", "high_pressure", "hex_outlet", "discharge_temp", "inside_pipe",
-                "eva_outlet", "ipm_temp", "fan_speed"):
+                "eva_outlet", "ipm_temp", "fan_speed", "error"):
         if key in hp:
             eid, disabled = hp[key]
             src[key] = eid

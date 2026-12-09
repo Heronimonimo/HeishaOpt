@@ -163,7 +163,15 @@ def panel_data(hass, entry) -> dict:
         saving = t.panel() if t is not None else None
     except Exception:  # noqa: BLE001 - the panel works without it
         saving = None
+    report = None
+    if coord is not None:
+        try:                                  # the prefilled Model report (opened only when the user clicks)
+            r = coord.model_report()
+            report = {"url": r["url"], "report": r["report"]}
+        except Exception:  # noqa: BLE001 - the panel works without it
+            report = None
     return {"version": _version(), "entry_id": entry.entry_id, "sources": sources, "entities": ents,
+            "model_report": report,
             "attributes": attrs, "settings": settings, "learned": learned,
             # the local air shift's parameters (model.local_air), for the forecast of the air at the outdoor unit
             "air": air,

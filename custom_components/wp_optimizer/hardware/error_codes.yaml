@@ -1,0 +1,92 @@
+# Heat pump error codes (HeishaMon TOP44 main/Error: "H62", "F12", or "No error"), from the Panasonic service manuals'
+# Error Codes Table (column "Abnormality/Protection control"; numbers and short meanings only). The codes are common
+# to the Aquarea generations; a Series lists the codes its own manual has (a code missing there still shows, marked
+# as not in that manual). Read by errors.py; shown at the top of the HeishaOpt panel and in a repair issue.
+codes:
+  H00: "No abnormality detected"
+  H12: "Indoor/outdoor capacity unmatched"
+  H15: "Outdoor compressor temperature sensor abnormality"
+  H20: "Water pump abnormality"
+  H21: "Abnormal water pressure"
+  H22: "Abnormal tank 2 sensor"
+  H23: "Indoor refrigerant liquid temperature sensor abnormality"
+  H27: "Service valve error"
+  H28: "Abnormal solar sensor"
+  H31: "Abnormal swimming pool sensor"
+  H36: "Abnormal buffer tank sensor"
+  H38: "Brand code not match"
+  H42: "Compressor low pressure abnormality"
+  H43: "Abnormal Zone 1 sensor"
+  H44: "Abnormal Zone 2 sensor"
+  H62: "Water flow switch abnormality"
+  H63: "Abnormal low pressure sensor"
+  H64: "Refrigerant high pressure abnormality"
+  H65: "Abnormal deice water circulation"
+  H67: "Abnormal external thermistor 1"
+  H68: "Abnormal external thermistor 2"
+  H70: "Back-up heater OLP abnormality"
+  H72: "Tank sensor abnormal"
+  H74: "PCB communication error"
+  H75: "Low water temperature control (deice with too cold water while the room heater is disabled)"
+  H76: "Indoor - control panel communication abnormality"
+  H90: "Indoor/outdoor abnormal communication"
+  H91: "Tank heater OLP abnormality"
+  H95: "Indoor/outdoor wrong connection"
+  H98: "Outdoor high pressure overload protection"
+  H99: "Indoor heat exchanger freeze prevention"
+  F12: "Pressure switch activate"
+  F14: "Outdoor compressor abnormal revolution"
+  F15: "Outdoor fan motor lock abnormality"
+  F16: "Total running current protection"
+  F20: "Outdoor compressor overheating protection"
+  F22: "IPM (power transistor) overheating protection"
+  F23: "Outdoor DC peak detection"
+  F24: "Refrigeration cycle abnormality"
+  F25: "Cooling/heating cycle changeover abnormality"
+  F27: "Pressure switch abnormality"
+  F29: "Low discharge superheat"
+  F30: "Water outlet sensor 2 abnormality"
+  F32: "Abnormal internal thermostat"
+  F35: "External meter communication error"
+  F36: "Outdoor air temperature sensor abnormality"
+  F37: "Indoor water inlet temperature sensor abnormality"
+  F40: "Outdoor discharge pipe temperature sensor abnormality"
+  F41: "PFC control"
+  F42: "Outdoor heat exchanger temperature sensor abnormality"
+  F43: "Outdoor defrost sensor abnormality"
+  F45: "Indoor water outlet temperature sensor abnormality"
+  F46: "Outdoor current transformer open circuit"
+  F48: "Outdoor EVA outlet temperature sensor abnormality"
+  F49: "Outdoor bypass outlet temperature sensor abnormality"
+  F50: "Water inlet 2 sensor error"
+  F53: "Main expansion valve overcurrent protection"
+  F95: "Cooling high pressure overload protection"
+# per Series: the manual's table (source) and its codes; series not listed use "default"
+manuals:
+  j_mono:
+    source: "Panasonic service manual PAPAMY2003034CE (Mono Bloc Unit WH-MDC05/07/09J3E5), 19.4 Error Codes Table, p.164-165"
+    codes: ["H00", "H12", "H15", "H20", "H23", "H27", "H28", "H31", "H36", "H38", "H42", "H43", "H44", "H62", "H63", "H64", "H65", "H67", "H68", "H70", "H72", "H74", "H75", "H76", "H90", "H91", "H95", "H98", "H99", "F12", "F14", "F15", "F16", "F20", "F22", "F23", "F24", "F25", "F27", "F29", "F30", "F32", "F36", "F37", "F40", "F41", "F42", "F43", "F45", "F46", "F48", "F49", "F95"]
+  tcap_j_mono:
+    source: "Panasonic service manual PAPAMY2110029CE (Mono Bloc Unit WH-MXC09J3E8 / WH-MXC12J9E8), Error Codes Table, p.148"
+    codes: ["H00", "H12", "H15", "H20", "H23", "H27", "H28", "H31", "H36", "H38", "H42", "H43", "H44", "H62", "H63", "H64", "H65", "H67", "H68", "H70", "H72", "H74", "H75", "H76", "H90", "H91", "H95", "H98", "H99", "F12", "F14", "F15", "F16", "F20", "F22", "F23", "F24", "F25", "F27", "F30", "F32", "F36", "F37", "F40", "F41", "F42", "F43", "F45", "F46", "F48", "F49", "F95"]
+  h_mono:
+    source: "Panasonic service manual PAPAMY1709003CE (Mono Bloc Unit WH-MDC05/07/09H3E5), Error Codes Table, p.145"
+    codes: ["H00", "H12", "H15", "H20", "H23", "H27", "H28", "H31", "H36", "H38", "H42", "H43", "H44", "H62", "H63", "H64", "H65", "H67", "H68", "H70", "H72", "H74", "H75", "H76", "H90", "H91", "H95", "H98", "H99", "F12", "F14", "F15", "F16", "F20", "F22", "F23", "F24", "F25", "F27", "F29", "F30", "F32", "F36", "F37", "F40", "F41", "F42", "F43", "F45", "F46", "F48", "F49", "F95"]
+  tcap_h_mono:
+    source: "Panasonic service manual PAPAMY1803051CE (Mono Bloc Unit WH-MXC09H3E8 / MXC12H9E8 / MXC16H9E8), Error Codes Table, p.143"
+    codes: ["H00", "H12", "H15", "H20", "H23", "H27", "H28", "H31", "H36", "H38", "H42", "H43", "H44", "H62", "H63", "H64", "H65", "H67", "H68", "H70", "H72", "H74", "H75", "H76", "H90", "H91", "H95", "H98", "H99", "F12", "F14", "F15", "F16", "F20", "F22", "F23", "F24", "F25", "F27", "F29", "F30", "F32", "F36", "F37", "F40", "F41", "F42", "F43", "F45", "F46", "F48", "F49", "F95"]
+  l:
+    source: "Panasonic service manual PAPAMY2307068CE (L generation WH-SDC0509L3E5 / WH-WDG05/07/09LE5), 18.4 Error Codes Table, p.189 (H22 and H65 marked with *)"
+    codes: ["H00", "H12", "H15", "H20", "H21", "H22", "H23", "H27", "H28", "H31", "H36", "H38", "H42", "H43", "H44", "H62", "H63", "H64", "H65", "H67", "H68", "H70", "H72", "H74", "H75", "H76", "H90", "H91", "H95", "H98", "H99", "F12", "F14", "F15", "F16", "F20", "F22", "F23", "F24", "F25", "F27", "F30", "F32", "F35", "F36", "F37", "F40", "F41", "F42", "F43", "F45", "F46", "F48", "F49", "F50", "F53"]
+  default:
+    source: "the J monobloc's table (PAPAMY2003034CE p.164-165); this Series' own manual not checked (the codes are common to the Aquarea generations)"
+    codes: ["H00", "H12", "H15", "H20", "H23", "H27", "H28", "H31", "H36", "H38", "H42", "H43", "H44", "H62", "H63", "H64", "H65", "H67", "H68", "H70", "H72", "H74", "H75", "H76", "H90", "H91", "H95", "H98", "H99", "F12", "F14", "F15", "F16", "F20", "F22", "F23", "F24", "F25", "F27", "F29", "F30", "F32", "F36", "F37", "F40", "F41", "F42", "F43", "F45", "F46", "F48", "F49", "F95"]
+series:
+  J: "j_mono"
+  TC: "tcap_j_mono"
+  TC16: "tcap_j_mono"
+  H: "h_mono"
+  H5: "h_mono"
+  TCH: "tcap_h_mono"
+  TCH16: "tcap_h_mono"
+  L: "l"

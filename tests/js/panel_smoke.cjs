@@ -113,10 +113,21 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   check(chips.some((t) => /^Outdoor air at the unit \(corrected: station/.test(t) && /heat pump outdoor sensor \(raw HeishaMon\)/.test(t)), 'chip: the air at the outdoor unit, the heat pump sensor in the tooltip');
   check(!chips.some((t) => /^Outdoor temperature/.test(t)), 'chip: no plain "Outdoor temperature" from a raw source');
   // the correction switched off: the graphs and the chip say so
-  await hass.callService('switch', 'turn_off', { entity_id: 'switch.wpo_correct_water_temps' });
-  await sleep(2600); p._onHass(true); p.showTab('hp'); await sleep(1200);
+  hass.wsSettings.correct_water_temps = false;              // a Configure setting since step 8 (panel_data settings)
+  await p.fetchPanelData(); await sleep(2600); p._onHass(true); p.showTab('hp'); await sleep(1200);
   check(lab('water', 'Flow (uncorrected: correction off)'), 'correction off: the water graph says so (' + ser('water').map((s) => s.label).join(', ') + ')');
   check([...root.querySelectorAll('.chip')].some((c) => /^Flow temperature \(uncorrected: correction off\)/.test(c.title)), 'correction off: the chip says so');
+  // a heat-pump error: a banner at the top with the code, meaning and when it was seen
+  hass.states['sensor.wpo_heat_pump_error'] = { entity_id: 'sensor.wpo_heat_pump_error', state: 'H62', attributes: { code: 'H62', meaning: 'Water flow switch abnormality', first_seen: new Date(Date.now() - 7200e3).toISOString(), last_seen: new Date().toISOString(), source: 'service manual' } };
+  p._onHass(true); await sleep(200);
+  const ban = root.querySelector('.banner.error');
+  check(ban && /Heat pump error H62/.test(ban.textContent) && /Water flow switch/.test(ban.textContent) && /first seen/.test(ban.textContent), 'heat pump error: the banner at the top');
+  // the setup / Configure settings: read-only rows from panel_data
+  p.showTab('settings'); await sleep(300);
+  check([...root.querySelectorAll('.settings .ro')].length >= 10, 'setup and Configure settings: read-only rows');
+  p.showTab('learned'); await sleep(300);
+  const repl = [...root.querySelectorAll('a.chipbtn')].find((a) => a.textContent === 'Report model accuracy');
+  check(repl && /issues\/new\?template=model_report\.yml/.test(repl.href) && /Platinum/.test(root.textContent) && /verified by 1 user/.test(root.textContent), 'Your Model: support badge and the Report model accuracy link');
   check(errors.length === 0, 'no errors (' + errors.length + ')');
   p.remove();
   setTimeout(() => process.exit(process.exitCode || 0), 50);

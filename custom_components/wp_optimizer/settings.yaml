@@ -515,6 +515,10 @@ backup_heater:
   verify_s: 2700                 # s: ... still not running after this long: reported (its delay / start delta)
   outdoor_free_c: 20             # °C: Heater on outdoor temp while steered (its highest: the outdoor rule never blocks)
 
+errors:                         # heat-pump errors (errors.py: HeishaMon TOP44)
+  show_h: 24                    # h: a new error shows this long at the top of the panel and as a repair issue
+  keep: 20                      # errors kept in the history (attribute history of sensor.wpo_heat_pump_error)
+
 internal_settings:              # former settings, fixed since step 7 (no entity; tuning constants)
   horizon_h: 48                 # Max planning horizon (the plan also ends at the forecast) [h]
   replan_min: 15                # Replan interval [min]
