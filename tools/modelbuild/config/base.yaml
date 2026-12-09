@@ -10,6 +10,13 @@ module: "joint_fit"
 days: 0
 test_from: "2026-10-01"     # rows from here on are scored, not fitted
 start: "tools/modelbuild/series_Y.json"
+levels:                     # support levels per Model (support.py, docs/support-levels.md; decided 9 Dec 2026)
+  silver_holdout_max_pct: 5.0  # Silver, fitted: the table fit's mean abs error on held-out table points at most this
+  gold_min_units: 2            # Gold: at least this many qualifying public units in the Series (units.yaml)
+  gold_min_winters: 1          # Gold: at least this many full heating seasons (mid Oct - mid Apr) of one unit's data
+                               # Platinum: Gold + verified (>= 1 accepted user report that does not contradict the model)
+  demote_factor_drift: 0.15    # a report whose unit heat factor is off 1 by more than this contradicts the model
+  demote_bias_pct: 15.0        # ... or whose electricity bias is beyond +/- this (%): no verification, note added
 gate:                       # the selection gate (gate.py): live-data model only if it beats the table-data model
   mape_gain_min: 0.3          # points: test MAPE of level 1 at least this much below level 2's
   cold_margin: 1.0            # points: level 1's MAPE below cold_below_c at most this much above level 2's

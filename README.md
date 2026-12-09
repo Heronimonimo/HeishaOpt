@@ -130,7 +130,7 @@ The hardware files (`custom_components/wp_optimizer/hardware/`) hold what is kno
 2. Review it and paste it into the **Hardware data** issue form on GitHub, or open a pull request on the Model file. Values from a service manual or the heat pump's menu are welcome too; please name the source.
 
 ## More
-- **[Supported Models and their accuracy](docs/supported-models.md):** every Model, its Series, how it is covered (Model and Series file, reference table, cycle model), whether it is trained on live data or on the manufacturer's tables (and the gate that decides), its sources, and the out-of-sample accuracy per Series and per public unit.
+- **[Supported Models and their accuracy](docs/supported-models.md):** every Model, its Series, how it is covered (Model and Series file, reference table, cycle model), its support level (Bronze, Silver, Gold, Platinum; [what they mean](docs/support-levels.md)), its sources, and the out-of-sample accuracy per Series and per public unit.
 - **[How it works](docs/how-it-works.md):** the house and COP fits, the plan, the water-target rules, capacity and frequency limits, humidity and defrosts, and how model errors are handled.
 - **[Hybrid](docs/hybrid.md):** a gas boiler as a second heat source: settings, outputs, an OpenTherm example, how the models treat the boiler, and how to test the test version.
 - **[Pump duty](docs/pump-duty.md):** what the max pump duty does (speed, flow, watts: measured and fitted), which duty is best with the compressor off and while heating, and how to calibrate and steer it on your heat pump.

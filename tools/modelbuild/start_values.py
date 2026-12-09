@@ -104,6 +104,97 @@ def anchored(a, RF, FIT) -> None:
               f"cold {b['cold_mean_abs_pct']} -> {r['cold_mean_abs_pct']} %, unsolved {r['unsolved']}")
 
 
+def _split(pts: list[dict], every: int) -> tuple[list, list]:
+    """Every n-th point per Model and source (ordered by outdoor, water) held out of the fit; (fit, held out)."""
+    if every <= 1:
+        return pts, []
+    fit, hold, k = [], [], {}
+    for pt in sorted(pts, key=lambda x: (x['model'], x['src'], x['out'], x['water'])):
+        i = k[(pt['model'], pt['src'])] = k.get((pt['model'], pt['src']), -1) + 1
+        (hold if i % every == every // 2 else fit).append(pt)
+    return fit, hold
+
+
+def _per_model(RF, TB, p: dict, pts: list[dict]) -> dict:
+    """Per Model: mean |error|, mean error (%) and the unsolved count."""
+    by: dict = {}
+    for pt in pts:
+        try:
+            e = TB.residual_pct(RF, p, pt)
+        except (OverflowError, ValueError, ZeroDivisionError):
+            e = None
+        d = by.setdefault(pt['model'], {'e': [], 'unsolved': 0})
+        if e is None:
+            d['unsolved'] += 1
+        else:
+            d['e'].append(e)
+    return {m: {'n': len(d['e']), 'abs_pct': round(S.mean(abs(x) for x in d['e']), 2) if d['e'] else None,
+                'bias_pct': round(S.mean(d['e']), 2) if d['e'] else None, 'unsolved': d['unsolved']}
+            for m, d in by.items()}
+
+
+def table_fit(a, RF, FIT) -> None:
+    """--tables: the label fitted on manufacturer tables (tables.py: Panasonic and/or HP KEYMARK), all its Models
+    together with their own hardware, free the stage-1 set; with --holdout N every N-th point per Model and source is
+    held out and scored (the sanity bar for shipping a table-trained Series). Every source is scored (cross-check)."""
+    from . import tables as TB
+    ser = SERIES[a.label]
+    if a.start_file:
+        with open(a.start_file) as f:
+            prior = RF.from_legacy(json.load(f)['params'])
+    else:
+        with open(os.path.join(os.path.dirname(__file__), f'{a.label}_prior.json')) as f:
+            prior = RF.from_legacy(json.load(f)['params'])
+    start = RF.for_hw({**RF.defaults(), **prior}, ser['hw_name'])
+    for kv in (x for x in a.set.split(',') if x):              # --set: fixed values (a diagnostic, e.g. dpd=0)
+        k, v = kv.split('=')
+        start[RF.legacy_name(k)] = float(v)
+    free_b = {**FREE, **_bounds(a.bounds)}
+    unpin = {**{k: (start.get(k, v[0]), start.get(k, v[0])) for k, v in RF.PARAMS.items() if k not in free_b}, **free_b}
+    allp = {'panasonic': TB.panasonic_points(ser['models'])}
+    try:
+        allp['keymark'] = TB.keymark_points(ser['models'], a.cache)
+    except Exception as e:                                    # offline: reported
+        print(f'keymark: not available ({e})', flush=True)
+    srcs = [x for x in a.tables.split(',') if x]
+    fitp, hold = [], []
+    for src in srcs:
+        if not allp.get(src):
+            raise SystemExit(f'--tables {src}: no points for {ser["models"]} (fetch failed or no data)')
+        f_, h_ = _split(allp[src], a.holdout)
+        fitp += f_
+        hold += h_
+    # Points at or below 2 °C include defrosts (tables and EN 14825 bins alike), the model is steady: they bound the
+    # fit (band ±15 %, as stage 1) instead of pulling it; the sanity bar is on the warm held-out points.
+    warm = [x for x in fitp if x['out'] > 2]
+    cold = [x for x in fitp if x['out'] <= 2]
+    opts = FIT.FitOptions(unpin=unpin, table=(warm, 1.0, None), cold_table=(cold, 1.0, 0.15) if cold else ([], 0.0, None))
+    t0 = time.time()
+    before = {src: _per_model(RF, TB, start, pts) for src, pts in allp.items()}
+    p, cost = FIT.fit([], start, iters=a.iters, log=lambda m: print(m, flush=True), opts=opts)
+    at_bounds = sorted(k for k, (lo, hi) in free_b.items() if lo < hi and (abs(p[k] - lo) < 1e-6 * max(1, abs(lo)) or abs(p[k] - hi) < 1e-6 * max(1, abs(hi))))
+    doc = {'label': a.label, 'name': ser['name'], 'models': ser['models'], 'stage': 'tables',
+           'built': time.strftime('%Y-%m-%d %H:%M'), 'fit_seconds': round(time.time() - t0),
+           'tables_fitted': srcs, 'holdout_every': a.holdout, 'points_fitted': len(fitp), 'points_held_out': len(hold),
+           'start': a.start_file or f'{a.label}_prior.json', 'set': a.set, 'free': sorted(free_b), 'at_bounds': at_bounds,
+           'params': {k: (round(v, 6) if isinstance(v, float) else v) for k, v in p.items() if not k.startswith(('kf:', 'unit_heat_factor:'))},
+           'table_scores_before': before,
+           'table_scores': {src: _per_model(RF, TB, p, pts) for src, pts in allp.items()},
+           'table_scores_fitted': _per_model(RF, TB, p, [x for x in fitp if x['out'] > 2]),
+           'table_scores_holdout': _per_model(RF, TB, p, [x for x in hold if x['out'] > 2]),
+           'table_scores_holdout_cold': _per_model(RF, TB, p, [x for x in hold if x['out'] <= 2]),
+           'scores_note': 'fitted / holdout: points above 2 °C; holdout_cold: at or below 2 °C (with defrosts)',
+           'keymark_provenance': __import__('tools.modelbuild.keymark', fromlist=['P']).PROVENANCE, 'cost': round(cost, 4),
+           'confidence': 'table data only (no public monitored unit)',
+           'sources': ['Panasonic Aquarea service manuals, Heating Capacity Tables (reference_tables_data.py, tables.py)',
+                       'HP KEYMARK (heatpumpkeymark.com; fetched at build time, not redistributed)',
+                       'hardware: hardware/series + hardware/models']}
+    print('saved', core.save_model(a.name or f'{a.label}_tables', doc))
+    for m in ser['models']:
+        print(f"  {m}: fitted {doc['table_scores_fitted'].get(m)}, held out {doc['table_scores_holdout'].get(m)}", flush=True)
+    print('  at bounds:', at_bounds, flush=True)
+
+
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument('series')
@@ -115,9 +206,17 @@ def main(argv=None) -> None:
     ap.add_argument('--bounds', default='', help='name=lo:hi,...: bounds of free parameters (both modes)')
     ap.add_argument('--hw', action='store_true', help='plain mode: the label\'s hardware files (refrigerant, displacement, '
                     'fans, airflow, plate exchanger, subcooler) on top of the prior')
+    ap.add_argument('--tables', default='', help='panasonic, keymark or both: fit on these table sources (table_fit)')
+    ap.add_argument('--holdout', type=int, default=0, help='--tables: hold out every N-th point per Model and source')
+    ap.add_argument('--start-file', default='', help='--tables: start parameters (default: the label\'s prior)')
+    ap.add_argument('--set', default='', help='--tables: name=value,...: fixed parameter values')
+    ap.add_argument('--cache', default=os.path.join(os.path.dirname(__file__), 'cache'))
     a, _ = ap.parse_known_args(argv)
     a.label = a.label or a.series
     RF, FIT, HY, TAB = core.load()
+    if a.tables:
+        table_fit(a, RF, FIT)
+        return
     if a.anchored:
         anchored(a, RF, FIT)
         return

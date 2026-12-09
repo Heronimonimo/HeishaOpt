@@ -1,18 +1,18 @@
-"""Support level per Model, derived (never hand-entered) from the hardware files, the unit registry and the table
-sources, and written for the integration (custom_components/wp_optimizer/hardware/support.yaml) and the docs
-(docs/supported-models.md):
+"""Support level per Model (decided 9 Dec 2026; docs/support-levels.md), derived (never hand-entered) from the hardware
+files, the unit registry, the table fits, the selection gate and the user reports, written for the integration
+(custom_components/wp_optimizer/hardware/support.yaml) and the docs (docs/supported-models.md):
 
-    live     level 1, "trained on live data": the Model's Series has qualifying public units in the registry
-             (config/units.yaml: status in / partial / holdout; MID class-2 heat and class-1 electricity meters)
-             and passed the selection gate
-    tables   level 2, "trained on table data": no qualifying units, but manufacturer tables (Panasonic service-manual
-             capacity tables, HP KEYMARK EN 14825 / EN 14511 points)
-    none     neither
+    bronze    basic: no table for the Model; Series defaults and local learning only
+    silver    tables only (Panasonic and/or HP KEYMARK): the table fit when its held-out mean abs error is at most
+              levels.silver_holdout_max_pct (table_fits.py, config/table_fits.yaml), else the raw reference table
+              ("table, not fitted")
+    gold      live data: the Series' OEM fit passed the selection gate (gate.py: beats Silver on held-out OEM data),
+              with at least levels.gold_min_units qualifying units and levels.gold_min_winters full winters
+    platinum  Gold and verified: at least one accepted user report for this Model that does not contradict the model
+              (user_reports.py)
 
-A Model moves from level 2 to level 1 by itself once its Series gets a qualifying unit in the registry (the next
-`--write`; the test fails while the generated files are stale) — but only through the selection gate
-(gate.py, config/gate.yaml): level 1 ships only where it beats level 2 on held-out data. The expected accuracy per
-Model is its Series' score at the shipped level in that gate.
+A "verified by N users" badge shows at every level; a contradicting report removes the verification and adds a note.
+A Model moves up only through these files (thresholds in config/base.yaml, levels: and gate:).
 
     python -m tools.modelbuild.support --write      (from the repository root)
     python -m tools.modelbuild.support --check
@@ -23,14 +23,17 @@ import argparse
 import os
 import sys
 
-from . import core, gate, keymark, registry, tables
+from . import core, gate, keymark, registry, table_fits, tables, user_reports
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(__file__), '..', '..'))
 HW_OUT = os.path.join(ROOT, 'custom_components', 'wp_optimizer', 'hardware', 'support.yaml')
 DOC_OUT = os.path.join(ROOT, 'docs', 'supported-models.md')
 HEISHAMON = os.path.join(ROOT, 'custom_components', 'wp_optimizer', 'hardware', 'heishamon_models.yaml')
 QUALIFYING = ('in', 'partial', 'holdout')
-LEVEL_TEXT = {'live': 'trained on live data', 'tables': 'trained on table data', 'none': 'not supported'}
+LEVEL_TEXT = {'platinum': 'Platinum', 'gold': 'Gold', 'silver': 'Silver', 'bronze': 'Bronze'}
+LEVEL_MEANS = {'platinum': 'live data, verified by users', 'gold': 'trained on live data',
+               'silver': 'table data', 'bronze': 'basic: Series defaults and local learning'}
+LEVELS_DOC = 'support-levels.md'
 
 
 def _q(s) -> str:
@@ -43,14 +46,28 @@ def _parse(path: str) -> dict:
         return C.parse(f.read())
 
 
+def _levels_cfg() -> dict:
+    lv = _parse(os.path.join(os.path.dirname(__file__), 'config', 'base.yaml')).get('levels') or {}
+    return {'gold_min_units': int(lv.get('gold_min_units', 2)), 'gold_min_winters': int(lv.get('gold_min_winters', 1))}
+
+
 def build() -> list[dict]:
     HC = core.load_module('hardware_config')
     series, models = HC.load_series(), HC.load_models()
-    fitted = set(HC.load_fitted_model().get('series') or [])
+    fm = HC.load_fitted_model()
+    fitted = set(fm.get('series') or [])
+    per_hw = set((fm.get('per_hardware') or {}).keys())
     reg = registry.load()
     T = core.load_module('reference_tables_data').TABLES
     km = {m: (sid, cert, date) for sid, (cert, date, ms) in keymark.SUBTYPES.items() for m in ms}
-    gates = (gate.load().get('series') or {})
+    gd = gate.load()
+    gates = gd.get('series') or {}
+    tfl = table_fits.load()
+    tf = {m: dict(v, label=lab, job=r.get('job'), run=tfl.get('run')) for lab, r in (tfl.get('labels') or {}).items()
+          for m, v in (r.get('models') or {}).items()}
+    ur = user_reports.per_model()
+    cfg = _levels_cfg()
+    est = level2_estimate(gates)
     out = []
     for code in sorted(models, key=lambda c: (models[c].get('series') or '', c)):
         m = models[code]
@@ -59,6 +76,7 @@ def build() -> list[dict]:
         units = [u for u in reg if u['series'] == sk and u['status'] in QUALIFYING]
         own = [int(u['id']) for u in units if u.get('model') == code]
         src = []
+        has_table = code in T or code in tables.SUPPLEMENT
         if code in T:
             src.append({'kind': 'panasonic_table',
                         'ref': T[code].get('source') or f'service manual capacity table ({T[code]["name"]})'})
@@ -67,42 +85,77 @@ def build() -> list[dict]:
         if code in km:
             sid, cert, date = km[code]
             src.append({'kind': 'keymark', 'ref': f'HP KEYMARK certificate {cert} ({date}), subtype {sid}'})
-        g = (gates.get(sk) or {})
-        if units and g.get('decision') == 'live':               # level 1 only through the gate (gate.py)
-            level, why = 'live', g.get('reason')
-        elif src:
-            level = 'tables'
-            why = g.get('reason') if g else ('live data not gated yet' if units else 'no qualifying public units')
+        g = gates.get(sk) or {}
+        t = tf.get(code)
+        # Silver / Bronze from the tables
+        if t and t.get('passed'):
+            level, why = 'silver', f"table fit: {t['holdout_abs_pct']} % on held-out table points ({t['job']})"
+            expected = {'mape_pct': None, 'table_holdout_abs_pct': t['holdout_abs_pct']}
+        elif has_table:
+            level = 'silver'
+            why = 'table, not fitted' + (f" (table fit {t['holdout_abs_pct']} % on held-out points, above the bar)"
+                                         if t and t.get('holdout_abs_pct') is not None else '')
+            expected = {}
         else:
-            level, why = 'none', 'no qualifying public units and no tables'
-        shipped = g.get(level) if level in ('live', 'tables') and g else None
+            level, why, expected = 'bronze', ('HP KEYMARK data, not fitted yet' if code in km else 'no table'), {}
+        # Gold through the gate, the units and the winters
+        gold_pending = None
+        if units:
+            if not g:
+                gold_pending = 'live data not gated yet'
+            elif g.get('decision') != 'gold':
+                gold_pending = None
+                why += f"; live data not better than table data ({g.get('reason')})"
+            elif len(units) < cfg['gold_min_units']:
+                gold_pending = f"gate passed, but {len(units)} qualifying unit(s) (needs {cfg['gold_min_units']})"
+            elif (g.get('full_winters') or 0) < cfg['gold_min_winters']:
+                gold_pending = f"gate passed, but no full winter of data yet (needs {cfg['gold_min_winters']})"
+            else:
+                level, why = 'gold', g.get('reason')
+        rep = ur.get(code) or {}
+        verified = bool(rep.get('verified'))
+        if level == 'gold' and verified:
+            level = 'platinum'
+        if level == 'gold' or level == 'platinum':
+            sc = g.get('live') or {}
+            exp_src = f"held-out OEM test data of the {sk} Series' units, gate run {gd.get('live_run')}"
+        elif level == 'silver' and g.get('tables'):
+            sc = g['tables']
+            exp_src = f"held-out OEM test data of the {sk} Series' units, table fit {gd.get('tables_run')}"
+        elif level == 'silver' and est:
+            sc = est
+            exp_src = f"estimated from the table fits of Series {', '.join(est['series'])} on their held-out OEM test data"
+        else:
+            sc, exp_src = {}, None
         fl = m.get('frequency_limits') or []
         fsrc = next((r.get('source') for r in fl if r.get('source')), None)
         deice = s.get('deice_rule') or {}
+        if deice.get('value') is None and isinstance(s.get('deice'), dict):   # the H files' deice block (pipe line)
+            line = s['deice'].get('pipe_line_c') or {}
+            if line.get('value') is not None:
+                deice = {'value': line['value'], 'source': line.get('source')}
         name = (s.get('name') or '').lower()
         out.append({
-            'model': code, 'series': sk, 'level': level, 'level_text': LEVEL_TEXT[level], 'gate': why,
+            'model': code, 'series': sk, 'level': level, 'level_text': LEVEL_TEXT[level], 'level_means': LEVEL_MEANS[level],
+            'gate': why, 'gold_pending': gold_pending, 'verified_by': rep.get('n', 0), 'verification_note': rep.get('note'),
+            'help': f'docs/{LEVELS_DOC}#{level}',
             'type': 'hydraulic split' if 'hydraulic split' in name else 'split' if 'split' in name else
                     'monobloc' if 'monobloc' in name else None,
             'refrigerant': HC.value(s.get('refrigerant')),
-            'coverage': {'model_file': True, 'series_file': bool(s), 'reference_table': code in T or code in tables.SUPPLEMENT,
-                         'cycle_model': sk in fitted or sk in gates},
+            'coverage': {'model_file': True, 'series_file': bool(s), 'reference_table': has_table,
+                         'cycle_model': sk in fitted or code in per_hw or sk in per_hw},
             'gate_live': g.get('live') if g else None, 'gate_tables': g.get('tables') if g else None,
             'series_units': sorted(int(u['id']) for u in units), 'own_units': sorted(own),
-            'in_fitted_model': sk in fitted, 'table_sources': src,
-            'expected_mape_pct': (shipped or {}).get('mape_pct'), 'expected_bias_pct': (shipped or {}).get('bias_pct'),
-            'expected_cold_mape_pct': (shipped or {}).get('cold_mape_pct'),
-            'expected_source': (f"held-out OEM test data of the {sk} Series' units, gate run "
-                                f"{gate.load().get('live_run' if level == 'live' else 'tables_run')}") if shipped else None,
+            'in_fitted_model': sk in fitted or code in per_hw, 'table_sources': src,
+            'table_fit_holdout_abs_pct': (t or {}).get('holdout_abs_pct'),
+            'expected_mape_pct': sc.get('mape_pct'), 'expected_bias_pct': sc.get('bias_pct'),
+            'expected_cold_mape_pct': sc.get('cold_mape_pct'), 'expected_source': exp_src,
+            'reported_unit_heat_factor': rep.get('unit_heat_factor_median'),
+            'reported_frequency_limits': rep.get('frequency_limits_median') or {},
             'deice_rule': deice.get('value') is not None,
             'deice_source': deice.get('source') or deice.get('note'),
             'frequency_limits_source': fsrc,
         })
-    est = level2_estimate(gates)
-    for r in out:
-        if r['level'] == 'tables' and r['expected_mape_pct'] is None and est:
-            r['expected_mape_pct'], r['expected_bias_pct'], r['expected_cold_mape_pct'] = est['mape_pct'], est['bias_pct'], est['cold_mape_pct']
-            r['expected_source'] = f"estimated from the table-data fits of Series {', '.join(est['series'])} on their held-out OEM test data"
     return out
 
 
@@ -133,13 +186,17 @@ def heishamon_models() -> list[dict]:
 
 def to_yaml(rows: list[dict]) -> str:
     L = ['# Generated by tools/modelbuild/support.py (python -m tools.modelbuild.support --write); do not edit.',
-         '# Support level per Model: live (trained on live data: qualifying public units of its Series in the',
-         '# model build\'s unit registry), tables (trained on table data: manufacturer tables only), none.',
+         '# Support level per Model: bronze, silver, gold, platinum (docs/support-levels.md), the gate and table-fit',
+         '# results behind it, the user-report badge and the expected accuracy.',
          'models:']
     for r in rows:
         L.append(f'  {r["model"]}:')
-        for k in ('series', 'level', 'level_text', 'gate', 'type', 'refrigerant'):
+        for k in ('series', 'level', 'level_text', 'level_means', 'gate', 'gold_pending', 'verification_note', 'help',
+                  'type', 'refrigerant'):
             L.append(f'    {k}: {"null" if r[k] is None else _q(r[k])}')
+        L.append(f'    verified_by: {r["verified_by"]}')
+        L.append(f'    table_fit_holdout_abs_pct: {"null" if r["table_fit_holdout_abs_pct"] is None else r["table_fit_holdout_abs_pct"]}')
+        L.append(f'    reported_unit_heat_factor: {"null" if r["reported_unit_heat_factor"] is None else r["reported_unit_heat_factor"]}')
         L.append(f'    series_units: [{", ".join(map(str, r["series_units"]))}]')
         L.append(f'    own_units: [{", ".join(map(str, r["own_units"]))}]')
         L.append(f'    in_fitted_model: {"true" if r["in_fitted_model"] else "false"}')
@@ -179,30 +236,33 @@ def to_markdown(rows: list[dict]) -> str:
            '<!-- generated from the hardware files, tools/modelbuild/config/units.yaml, config/gate.yaml and '
            'hardware/heishamon_models.yaml by `python -m tools.modelbuild.support --write`; do not edit (the Tests '
            'workflow fails when this file is stale) -->', '',
-           'HeishaOpt\'s cycle model is fitted per Series. A Model has one of two support levels:', '',
-           '- **Trained on live data** (level 1): its Series is fitted on public units with MID-metered heat and '
-           'electricity ([units](units.md)).',
-           '- **Trained on table data** (level 2): fitted on the manufacturer\'s tables only (Panasonic service-manual '
-           'capacity tables, HP KEYMARK EN 14825 / EN 14511 points).', '',
-           'Level 1 is used only where it beats level 2 on held-out data (the selection gate, '
-           '`tools/modelbuild/gate.py`, thresholds under `gate:` in `tools/modelbuild/config/base.yaml`): both are '
-           'scored on the same public test data never used for fitting (the newest winter and held-out units), and '
-           'the level-2 fit never saw that Series\' live data. A Model moves to level 1 only through this gate.', '',
-           '**Out-of-sample accuracy**: the electricity at the measured heat on that test data, mean abs error (MAPE) '
-           'and mean bias, and the MAPE below −2 °C outdoor.', '']
+           'Every Model has a support level ([what the levels mean and how to help](support-levels.md)):', '',
+           '- **Bronze**: basic. No table for the Model; Series defaults and local learning only.',
+           '- **Silver**: trained on table data (Panasonic tables and/or HP KEYMARK): the table fit when it reproduces '
+           'held-out table points within the bar, else the raw reference table ("table, not fitted").',
+           '- **Gold**: trained on live data from public MID-metered units ([units](units.md)), and shown to beat '
+           'Silver on held-out data (the selection gate), with enough units and a full winter of data.',
+           '- **Platinum**: Gold, and verified by users: at least one accepted user report that does not contradict '
+           'the model.', '',
+           '"Verified by N users" counts accepted user reports for that Model at any level; a report that shows the '
+           'model is off removes the verification and adds a note. Thresholds: `levels:` and `gate:` in '
+           '`tools/modelbuild/config/base.yaml`.', '',
+           '**Out-of-sample accuracy**: the electricity at the measured heat on public test data never used for '
+           'fitting (the newest winter and held-out units): mean abs error (MAPE), mean bias, and the MAPE below '
+           '−2 °C outdoor.', '']
     if gs:
         out += [f"Gate: live-data run {gd.get('live_run')}, table-data run {gd.get('tables_run')}, test data from "
                 f"{gd.get('test_from')}, decided {gd.get('decided')}.", '',
-                '| Series | Level 1 (live data) | Level 2 (table data) | Shipped | Why |', '|---|---|---|---|---|']
+                '| Series | Gold (live data) | Silver (table data) | Gate | Why |', '|---|---|---|---|---|']
         for sk, r in gs.items():
             out.append(f"| {sk} | {_score(r.get('live'))} | {_score(r.get('tables'))} | {LEVEL_TEXT[r['decision']]} | "
                        f"{r['reason'].replace('|', '/')} |")
         est = level2_estimate(gs)
         if est:
-            out += ['', f"Expected for a Model trained on table data only: {_score(est)} (estimated from Series "
+            out += ['', f"Expected for a Silver Model (table data only): {_score(est)} (estimated from Series "
                         f"{', '.join(est['series'])})."]
     else:
-        out.append('Not gated yet: every Model ships table data until the gate has run.')
+        out.append('Not gated yet: no Model is Gold until the gate has run (shown as "Gold pending").')
     out += ['', '## Models', '',
             'Coverage: **M** Model file, **S** Series file, **T** reference table, **C** cycle model fitted.', '',
             '| Model | Series | Type | Refrigerant | HeishaMon | Coverage | Support level | Sources | '
@@ -215,14 +275,24 @@ def to_markdown(rows: list[dict]) -> str:
         src += [t['ref'] for t in r['table_sources']]
         acc = _score({'mape_pct': r['expected_mape_pct'], 'bias_pct': r['expected_bias_pct'],
                       'cold_mape_pct': r['expected_cold_mape_pct'], 'cold_n': '…'})
-        if r['expected_source'] and r['expected_source'].startswith('estimated'):
+        if r['expected_source'] and r['expected_source'].startswith('estimated') and acc != '—':
             acc += ' (' + r['expected_source'] + ')'
         deice = 'yes' if r['deice_rule'] else 'no'
         fq = r['frequency_limits_source'] or '—'
         fq = fq if len(fq) <= 100 else fq[:99].rstrip() + '…'
         heisha = ('yes' if r['model'] in hm_codes else 'no') if hm else '—'
-        cells = [r['model'], r['series'], r['type'] or '—', r['refrigerant'] or '—', heisha, cov,
-                 r['level_text'] + (f" ({r['gate']})" if r['gate'] else ''), '; '.join(src) or '—', acc, deice, fq]
+        lvl = f"**{r['level_text']}** ([?]({LEVELS_DOC}#{r['level']})): {r['level_means']}"
+        if r['gold_pending']:
+            lvl += f"; Gold pending ({r['gold_pending']})"
+        if r['verified_by']:
+            lvl += f"; ✔ verified by {r['verified_by']} user{'s' if r['verified_by'] > 1 else ''}"
+        if r['verification_note']:
+            lvl += f"; note: {r['verification_note']}"
+        lvl += f" — {r['gate']}" if r['gate'] else ''
+        if r['table_fit_holdout_abs_pct'] is not None and r['level'] == 'silver':
+            acc = f"table fit {r['table_fit_holdout_abs_pct']} % on held-out table points; OEM: " + acc
+        cells = [r['model'], r['series'], r['type'] or '—', r['refrigerant'] or '—', heisha, cov, lvl,
+                 '; '.join(src) or '—', acc, deice, fq]
         out.append('| ' + ' | '.join(str(c).replace('|', '/') for c in cells) + ' |')
     have = {r['model'] for r in rows}
     for m in hm:
@@ -233,12 +303,12 @@ def to_markdown(rows: list[dict]) -> str:
             gaps = ', '.join(str(g) for g in (m.get('gaps') or []))
             cov = 'T' if (m.get('heishaopt') or {}).get('reference_table') else '—'
             cells = [code, m.get('series') or '—', m.get('type') or '—', m.get('refrigerant') or '—', 'yes', cov,
-                     LEVEL_TEXT['none'] + (f' ({gaps})' if gaps else ''), src, '—', '—', '—']
+                     f"**Bronze** ([?]({LEVELS_DOC}#bronze)): not covered yet" + (f' ({gaps})' if gaps else ''), src, '—', '—', '—']
             out.append('| ' + ' | '.join(str(c).replace('|', '/') for c in cells) + ' |')
     out += ['', '## Units', '',
             'Every public Panasonic system looked at ([units](units.md) has the meters and decisions). Test scores: '
-            'out of sample (from the gate run), level 1 / level 2.', '',
-            '| Unit | Series | Model | Status | Reason | Level 1 (live data) | Level 2 (table data) |', '|---:|---|---|---|---|---|---|']
+            'out of sample (from the gate run): the Gold fit (live data) and the Silver fit (table data).', '',
+            '| Unit | Series | Model | Status | Reason | Gold fit (live data) | Silver fit (table data) |', '|---:|---|---|---|---|---|---|']
     gu = gd.get('units') or {}
     for u in sorted(registry.load(), key=lambda u: (u['series'], int(u['id']))):
         sc = gu.get(f"u{u['id']}") or {}
