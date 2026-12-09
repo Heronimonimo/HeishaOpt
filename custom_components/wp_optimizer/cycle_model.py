@@ -326,12 +326,12 @@ PARAMS: dict[str, tuple[float, float, float, object]] = {
     "plate_hex_refrigerant_flow_exponent":     (0.8, 0.8, 0.8, 0.1),              # the refrigerant side's UA ∝ ṁ^nr (0.8 forced convection; ~0 film condensation)
     "superheat_rise_low_speed_k":    (0.0, 0.0, 0.0, 0.5),                   # K: superheat rises by this from 40 Hz to 20 Hz (the valve's control at low load)
     "subcooling_rise_low_speed_share":    (0.0, 0.0, 0.0, 0.05),                  # the liquid's subcooling share grows by this per 20 Hz below 40 (part load)
-    "rated_volumetric_efficiency":  (0.0, 0.0, 1.0, 0.01),               # the compressor datasheet's at P-JIS (Series constant; 0: unknown)
-    "pin_volumetric_to_rated":  (0.0, 0.0, 1.0, 1.0),                   # 1: the leak share follows from the rated value (ADR-0002)
-    "subcooler_present":  (0.0, 0.0, 1.0, 1.0),                         # 1: a liquid subcooler fed by a bypass EEV (Series constant, T-CAP)
-    "subcooler_bypass_share":  (0.0, 0.0, 0.3, 0.02),                   # share of the compressor flow through the bypass EEV at 7 °C and above
-    "subcooler_bypass_cold_rise":  (0.0, 0.0, 0.3, 0.02),               # ... more per 10 K below 7 °C outdoors (discharge-temperature control)
-    "subcooler_effectiveness":  (0.5, 0.0, 1.0, 0.1),                   # the subcooler: share of the main liquid's cooling down to te
+    "rated_volumetric_efficiency":  (0.0, 0.0, 0.0, 0.01),               # the compressor datasheet's at P-JIS (Series constant; 0: unknown)
+    "pin_volumetric_to_rated":  (0.0, 0.0, 0.0, 1.0),                   # 1: the leak share follows from the rated value (ADR-0002)
+    "subcooler_present":  (0.0, 0.0, 0.0, 1.0),                         # 1: a liquid subcooler fed by a bypass EEV (Series constant, T-CAP)
+    "subcooler_bypass_share":  (0.0, 0.0, 0.0, 0.02),                   # share of the compressor flow through the bypass EEV at 7 °C and above
+    "subcooler_bypass_cold_rise":  (0.0, 0.0, 0.0, 0.02),               # ... more per 10 K below 7 °C outdoors (discharge-temperature control)
+    "subcooler_effectiveness":  (0.5, 0.5, 0.5, 0.1),                   # the subcooler: share of the main liquid's cooling down to te
     "water_side_loss_kw_per_k":    (0.012, 0.0, 0.03, 0.002),         # kW/K: the outdoor unit's water side losing heat to the outdoor air
                                                  # (fitted 12-14 W/K on four of five held-out weeks, 25 in deep frost)
 }                                                 # (a monobloc: exchanger, pipes, heater vessel outdoors); pinned 0 for now
@@ -372,7 +372,8 @@ LEGACY_NAMES = {
     "vr": "rated_volumetric_efficiency", "vpin": "pin_volumetric_to_rated", "scp": "subcooler_present", "scb": "subcooler_bypass_share", "scr": "subcooler_bypass_cold_rise",
     "sce": "subcooler_effectiveness", "air520": "coil_airflow_520rpm_m3_per_s", "hex_area": "plate_hex_area_m2", "kplate": "plate_hex_ua_per_area_kw_per_k_m2",
 }
-# parameters added after a fitted model was built: one without them uses their default (off), so it stays valid
+# parameters added after a fitted model was built: one without them uses their default (off), so it stays valid; they
+# are pinned here (off everywhere: the integration's local fits never free them) and freed only by a fit round (--extra)
 OPTIONAL_PARAMS = frozenset({"rated_volumetric_efficiency", "pin_volumetric_to_rated", "subcooler_present", "subcooler_bypass_share", "subcooler_bypass_cold_rise",
                              "subcooler_effectiveness"})
 LEGACY_HARDWARE = {"L9": "WDG09LE5"}   # the build's old hardware label for the L 09 (now a Model of the L Series)

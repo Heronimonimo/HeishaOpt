@@ -55,7 +55,7 @@ class RefrigerantMixin:
         self._refrig_version = data.get("version", 1)
         p = data.get("params")
         p = RF.from_legacy(p) if isinstance(p, dict) else None   # stored with the short names before 0.28
-        if p is not None and all(k in p for k in RF.PARAMS if PARAMS_FREE(k)):
+        if p is not None and all(k in p for k in RF.PARAMS if PARAMS_FREE(k) and k not in RF.OPTIONAL_PARAMS):
             self.refrig_params = {**RF.defaults(), **p}      # parameters added later (pinned) take their default
         self.refrig_fit_at = data.get("at")
         self.refrig_env = data.get("env")

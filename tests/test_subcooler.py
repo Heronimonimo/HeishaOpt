@@ -82,3 +82,7 @@ print("volumetric pin ok")
 # a volumetric loss that alone is below the rated value: no leak (never a negative one)
 assert RF.for_hw({**base, "volumetric_loss": 0.1, "pin_volumetric_to_rated": 1.0}, "J")["compressor_leakage_share"] == 0.0
 print("volumetric pin clamp ok")
+
+# the optional parameters are pinned in the table (the integration's local fits never free them; a fit round does)
+assert all(RF.PARAMS[k][1] == RF.PARAMS[k][2] for k in RF.OPTIONAL_PARAMS)
+print("optional parameters pinned")
