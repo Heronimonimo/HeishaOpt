@@ -210,6 +210,18 @@ def stratified_rows(pool, budget, by_hz=False, seed=0, power=0.0):
     return take, rep
 
 
+def sample_cover(rows) -> dict:
+    """The fit sample per outdoor bin (STRAT_BINS): rows, distinct hours and distinct days (per unit): 1-minute rows
+    within an hour are strongly correlated, so the hours and days are the effective sample size."""
+    out = {}
+    for lo, hi, name in STRAT_BINS:
+        rr = [r for r in rows if lo <= r['out'] < hi]
+        unit = lambda r: round((r['ts'] % 1) * 1000)          # rows_for: ts + unit index × 1e-3
+        out[name] = {'rows': len(rr), 'hours': len({(unit(r), int(r['ts'] // 3600)) for r in rr}),
+                     'days': len({(unit(r), int(r['ts'] // 86400)) for r in rr})}
+    return out
+
+
 def units_report_md(name: str, report: dict, strata: dict) -> str:
     """The units report of one run (markdown): per unit the registry's status and reason, the window, the rows
     before and after cleaning and per temperature bin, the exclusions found in the run, and what is to be revisited."""
@@ -442,7 +454,7 @@ def fit_set(args):
             train_bias.setdefault(g, []).append(100 * (r['q'] - qm * opts.factor(p, r)) / r['q'])
     t_v = time.time()
     # validation on all rows (inferred Hz under the final p): heat error by inferred Hz and return temperature
-    stats = {}
+    stats = {'_sample': sample_cover(rows)}                    # the last fit sample per outdoor bin (taken out in main)
     for i, raw in enumerate(val_raws):
         uf = p.get(f'{FIT.FACTOR_KEY}u{unit_ids[i]}', 1.0) if unit_gain else 1.0   # the unit's Unit heat factor
         e, inv, pbin, grid, months, dhw_e, obins = [], [], {}, {}, {}, {}, {}
@@ -816,6 +828,7 @@ def main(argv=None) -> None:
         prof.disable()
         import io, pstats
         sio = io.StringIO(); pstats.Stats(prof, stream=sio).sort_stats('tottime').print_stats(25); print(sio.getvalue()[:6000])
+    sample = {name: st.pop('_sample', None) for name, p, c, st in res}
     out = {name: {'params': p, 'cost': c, 'validation': st} for name, p, c, st in res}
     import platform
     doc = {'start': a.start, 'air': a.air, 'huber': a.huber, 'direct': a.direct, 'newton': a.newton, 'par': a.par, 'iters': a.iters, 'outer': a.outer, 'seed': a.seed, 'days': a.days, 'rows': a.rows, 'unit_gain': bool(a.unit_gain), 'series': a.series, 'stage': 2, 'interval_s': a.interval, 'score_interval_s': a.score_interval or a.interval, 'test_rows': {str(u): len(valraws.get(u, [])) for u in units}, 'python': platform.python_implementation() + ' ' + platform.python_version(), 'built': time.strftime('%Y-%m-%d %H:%M'), 'fit_seconds': round(time.time() - t0),
@@ -825,6 +838,7 @@ def main(argv=None) -> None:
            'validation_pooled': out['pooled']['validation'],
            'strata': {g: {b: list(v) for b, v in rep.items()} for g, rep in STRATA.items()},
            'units_report': {str(k): v for k, v in REPORT.items()},
+           'fit_sample': sample.get('pooled'),                  # per outdoor bin: rows, distinct hours and days (effective size)
            'per_unit': {k: v for k, v in out.items() if k != 'pooled'},
            'sources': st1['sources'] + [f"{oem.ATTRIBUTION}; systems {', '.join(map(str, units))}; winters from Nov 2024; "
                                         '5-minute averages, steady space-heating rows, compressor frequency inferred from the '
