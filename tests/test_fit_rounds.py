@@ -41,7 +41,7 @@ base = R.read(os.path.join(R.DIR, "base.yaml"))
 p2 = R.resolve("P2")
 pool, serial = p2["jobs"]
 assert pool["flags"].split()[:2] == ["--par", "4"] and "--par 4" not in serial["flags"] and serial["flags"].endswith("--par 1")
-assert "--test-from " + base["test_from"] in pool["flags"] and "--hw-free uac,eta" in pool["flags"]
+assert "--test-from 2026-11-20" in pool["flags"] and "--test-from " + base["test_from"] not in pool["flags"] and "--hw-free uac,eta" in pool["flags"]
 assert pool["extra"].startswith("compressor_efficiency=0.893:0.893")
 assert set(R._units(["J", 936], {}).split(",")) == {"159", "548", "607", "731", "936"}
 assert set(R._units(["joint"], base["unit_sets"]).split(",")) >= {"607", "354", "644", "429"}

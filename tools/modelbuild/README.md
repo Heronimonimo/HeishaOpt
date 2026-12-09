@@ -40,6 +40,11 @@ resolves to; `--list` lists the rounds. Rounds marked `historical: true` (G1 …
 `ci_run.json` with `--from-json`) record a past run in full, with the short parameter names of their time, and ignore
 `base.yaml`. Files stay in the integration's strict YAML subset (identifier keys, double-quoted strings).
 
+A side branch `modelbuild-*` starts with a **cold data cache**: GitHub Actions caches are branch-scoped, so it can only
+restore caches of its own branch or of `main`, not of `modelbuild`, and fetches all its data again (about 15-20 s per
+unit and month at 1 minute). Smoke rounds there use a tiny window (a few units, `data_from` and `--data-from` the
+latest month, `test_from` within it), like `P2`.
+
 The old module names (`stage1`, `stage2`, `oem`, and as a job module `props` and the study names) still work. Older
 result files with the short parameter names (`uaw`, `eta`, ...) are converted on reading (`cycle_model.from_legacy`).
 
