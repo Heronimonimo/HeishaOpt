@@ -1,0 +1,134 @@
+# Fit round HT (see note): table-only fits per label with held-out table points. module start_values.
+round: "HT"
+note: "HT (9 Dec 2026): table-only fits per label with the stage-1 start (the label's prior, its hardware files), on the Panasonic tables (P), HP KEYMARK (K) or both (PK), every 4th point per Model and source held out and scored (the sanity bar for shipping a table-trained Series: held-out mean abs error <= 5 %). Controls J and TC (T-CAP J). TCH diagnosis: the shared discharge pressure-drop coefficient (502, fitted on R32 J) pushes the R410A discharge pressure above the R410A property fit's range (3.835 MPa) at 55 C water, where the extrapolated properties give nonsense (negative power): -d0 fixes it at 0, -dfree fits it (0..1000). No monitoring data is used: the jobs' unit only satisfies the workflow's data step."
+series: "J"
+data_from:
+  - interval: 60
+    from: "2026-12"
+jobs:
+  - name: "HT-J-P"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label J --tables panasonic --holdout 4"
+  - name: "HT-J-K"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label J --tables keymark --holdout 4"
+  - name: "HT-J-PK"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label J --tables panasonic,keymark --holdout 4"
+  - name: "HT-TC-P"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label TC --tables panasonic --holdout 4"
+  - name: "HT-TC-K"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label TC --tables keymark --holdout 4"
+  - name: "HT-TC-PK"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label TC --tables panasonic,keymark --holdout 4"
+  - name: "HT-TC-P-d0"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label TC --tables panasonic --holdout 4 --set discharge_pressure_drop_coefficient=0"
+  - name: "HT-TC-PK-d0"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label TC --tables panasonic,keymark --holdout 4 --set discharge_pressure_drop_coefficient=0"
+  - name: "HT-H-P"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label H --tables panasonic --holdout 4"
+  - name: "HT-H-P-d0"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label H --tables panasonic --holdout 4 --set discharge_pressure_drop_coefficient=0"
+  - name: "HT-H5-P"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label H5 --tables panasonic --holdout 4"
+  - name: "HT-H5-P-d0"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label H5 --tables panasonic --holdout 4 --set discharge_pressure_drop_coefficient=0"
+  - name: "HT-TCH-P"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label TCH --tables panasonic --holdout 4"
+  - name: "HT-TCH-K"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label TCH --tables keymark --holdout 4"
+  - name: "HT-TCH-PK"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label TCH --tables panasonic,keymark --holdout 4"
+  - name: "HT-TCH-P-d0"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label TCH --tables panasonic --holdout 4 --set discharge_pressure_drop_coefficient=0"
+  - name: "HT-TCH-PK-d0"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label TCH --tables panasonic,keymark --holdout 4 --set discharge_pressure_drop_coefficient=0"
+  - name: "HT-TCH16-P"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label TCH16 --tables panasonic --holdout 4"
+  - name: "HT-TCH16-P-d0"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label TCH16 --tables panasonic --holdout 4 --set discharge_pressure_drop_coefficient=0"
+  - name: "HT-TCH-P-dfree"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label TCH --tables panasonic --holdout 4 --bounds discharge_pressure_drop_coefficient=0:1000"
+  - name: "HT-TC-P-dfree"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label TC --tables panasonic --holdout 4 --bounds discharge_pressure_drop_coefficient=0:1000"

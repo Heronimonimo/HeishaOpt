@@ -78,6 +78,10 @@ def build() -> list[dict]:
         fl = m.get('frequency_limits') or []
         fsrc = next((r.get('source') for r in fl if r.get('source')), None)
         deice = s.get('deice_rule') or {}
+        if deice.get('value') is None and isinstance(s.get('deice'), dict):   # the H files' deice block (pipe line)
+            line = s['deice'].get('pipe_line_c') or {}
+            if line.get('value') is not None:
+                deice = {'value': line['value'], 'source': line.get('source')}
         name = (s.get('name') or '').lower()
         out.append({
             'model': code, 'series': sk, 'level': level, 'level_text': LEVEL_TEXT[level], 'gate': why,

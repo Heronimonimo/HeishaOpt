@@ -96,6 +96,8 @@ def residual_pct(RF, p: dict, pt: dict) -> float | None:
     if hz is None:
         return None
     pw = RF.heating(q, hz, pt['ret'], pt['lpm'], pt['out'], 85.0, pt.get('fan')).power_kw
+    if not pw > 0:                                            # the cycle did not solve (e.g. outside the fluid fit)
+        return None
     pw += DP_INT_KPA * (pt['lpm'] / Q_NOM) ** 1.85 * pt['lpm'] / 60000.0 / PUMP_ETA
     return 100.0 * (pw - pt['pin']) / pt['pin']
 

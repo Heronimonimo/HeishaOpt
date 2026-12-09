@@ -19,8 +19,8 @@ models:
     expected_bias_pct: null
     expected_cold_mape_pct: null
     expected_source: null
-    deice_rule: false
-    deice_source: null
+    deice_rule: true
+    deice_source: "Panasonic service manual PAPAMY1709003CE (Mono Bloc Unit WH-MDC05H3E5 / WH-MDC07H3E5 / WH-MDC09H3E5, 2017) §14.2.2 p.127, read visually from the judging chart: -26 °C flat at outdoor <= -20 °C, linear to -6 °C at +5 °C, flat above (the J monobloc's line)"
     frequency_limits_source: null
   MDC09H3E5:
     series: "H"
@@ -39,8 +39,8 @@ models:
     expected_bias_pct: null
     expected_cold_mape_pct: null
     expected_source: null
-    deice_rule: false
-    deice_source: null
+    deice_rule: true
+    deice_source: "Panasonic service manual PAPAMY1709003CE (Mono Bloc Unit WH-MDC05H3E5 / WH-MDC07H3E5 / WH-MDC09H3E5, 2017) §14.2.2 p.127, read visually from the judging chart: -26 °C flat at outdoor <= -20 °C, linear to -6 °C at +5 °C, flat above (the J monobloc's line)"
     frequency_limits_source: null
   MDC05H3E5:
     series: "H5"
@@ -59,8 +59,8 @@ models:
     expected_bias_pct: null
     expected_cold_mape_pct: null
     expected_source: null
-    deice_rule: false
-    deice_source: null
+    deice_rule: true
+    deice_source: "Panasonic service manual PAPAMY1709003CE (Mono Bloc Unit WH-MDC05H3E5 / WH-MDC07H3E5 / WH-MDC09H3E5, 2017) §13.2.2 p.122, read visually from the judging chart: -26 °C flat at outdoor <= -20 °C, linear to -6 °C at +5 °C, flat above (the J monobloc's line)"
     frequency_limits_source: null
   MDC05J3E5:
     series: "J"
@@ -367,8 +367,8 @@ models:
     expected_bias_pct: null
     expected_cold_mape_pct: null
     expected_source: null
-    deice_rule: false
-    deice_source: null
+    deice_rule: true
+    deice_source: "Panasonic service manual PAPAMY1803051CE (T-CAP Mono bloc WH-MXC09H3E8 / WH-MXC12H9E8 / WH-MXC16H9E8, 2018) §13.2.2 p.125, read visually from the judging chart: -26 °C flat at outdoor <= -20 °C, linear to -6 °C at +5 °C, flat above (the J monobloc's line)"
     frequency_limits_source: null
   MXC12H9E8:
     series: "TCH"
@@ -389,8 +389,8 @@ models:
     expected_bias_pct: null
     expected_cold_mape_pct: null
     expected_source: null
-    deice_rule: false
-    deice_source: null
+    deice_rule: true
+    deice_source: "Panasonic service manual PAPAMY1803051CE (T-CAP Mono bloc WH-MXC09H3E8 / WH-MXC12H9E8 / WH-MXC16H9E8, 2018) §13.2.2 p.125, read visually from the judging chart: -26 °C flat at outdoor <= -20 °C, linear to -6 °C at +5 °C, flat above (the J monobloc's line)"
     frequency_limits_source: null
   MXC16H9E8:
     series: "TCH16"
@@ -409,6 +409,6 @@ models:
     expected_bias_pct: null
     expected_cold_mape_pct: null
     expected_source: null
-    deice_rule: false
-    deice_source: null
+    deice_rule: true
+    deice_source: "Panasonic service manual PAPAMY1803051CE (T-CAP Mono bloc WH-MXC09H3E8 / WH-MXC12H9E8 / WH-MXC16H9E8, 2018) §13.2.2 p.125, read visually from the judging chart: -26 °C flat at outdoor <= -20 °C, linear to -6 °C at +5 °C, flat above (the J monobloc's line)"
     frequency_limits_source: null
