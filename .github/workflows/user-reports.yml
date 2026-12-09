@@ -1,0 +1,40 @@
+# Model reports (issues labelled model-report) → tools/modelbuild/config/user_reports.yaml and the generated support
+# files (hardware/support.yaml, docs/supported-models.md), committed to dev. Only accepted reports count (label
+# "accepted"); the parsed entries are anonymised (issue number, Model, version, numbers; no author, no free text but
+# the report's own short note).
+name: User model reports
+on:
+  issues:
+    types: [labeled, unlabeled, edited, closed, reopened]
+  workflow_dispatch:
+permissions:
+  contents: write
+  issues: read
+concurrency:
+  group: user-reports
+  cancel-in-progress: false
+jobs:
+  aggregate:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.issue.labels.*.name, 'model-report')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: dev
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Parse the reports
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh issue list --repo "${{ github.repository }}" --label model-report --state all --limit 500 \
+            --json number,body,labels,createdAt > "$RUNNER_TEMP/issues.json"
+          python -m tools.modelbuild.user_reports --from-issues "$RUNNER_TEMP/issues.json" --write
+      - name: Commit when changed
+        run: |
+          git add tools/modelbuild/config/user_reports.yaml custom_components/wp_optimizer/hardware/support.yaml docs/supported-models.md
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -m "User model reports: update from the model-report issues"
+          git push origin HEAD:dev
