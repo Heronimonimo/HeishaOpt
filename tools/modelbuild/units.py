@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from . import core
 
-LABEL_HW = {'J': 'J', 'TC': 'TC', 'L': 'L', 'L9': 'WDG09LE5'}
+LABEL_HW = {'J': 'J', 'TC': 'TC', 'L': 'L', 'L9': 'WDG09LE5', 'M': 'M'}
 
 UNITS = {
     'J': {
@@ -54,6 +54,18 @@ UNITS = {
         'models': ['WDG09LE5'],
         'freq_steps': {},
         'oem': {429: 'WDG09LE5', 672: 'WDG09LE5', 936: 'WDG09LE5'},
+        'oem_excluded': {},
+    },
+    'M': {
+        'name': 'Aquarea T-CAP M generation (WH-WXG09/12ME5, WXG09/12/16ME8, hydraulic split), R290, scroll with vapour '
+                'injection through an economiser (compressor model and displacement not published)',
+        # 09/12 share compressor, charge, coil and the 36-plate exchanger (service manual PCZ2411004CE); the 16 has 44 plates
+        'models': ['WXG09ME5', 'WXG12ME5', 'WXG09ME8', 'WXG12ME8', 'WXG16ME8'],
+        'freq_steps': {},
+        # MID class-2 heat + class-1 electricity, 'Aquarea M' 9 kW / 'T-Cap M' 12 kW (the non-T-CAP WDG M exists only as
+        # 12/16 kW, so a 9 kW M is a WXG). The phase from the electricity meter: SDM630 (3-phase) -> ME8, SDM120 -> ME5.
+        # 1461: about 31 % data coverage. 441: data_flag 1 ('does this system have a booster heater').
+        'oem': {441: 'WXG09ME8', 605: 'WXG09ME5', 1461: 'WXG12ME8'},
         'oem_excluded': {},
     },
 }

@@ -1,0 +1,50 @@
+# A Series file (ADR-0001, ADR-0004): every value with its source; an unknown value is null with a note.
+# Contribute a missing value with the "Hardware data" issue form or a pull request (sources required).
+# The M generation T-CAP (WH-WXG..ME5/ME8, hydraulic split: the R290 circuit outdoors). Its refrigerant circuit: a
+# Panasonic scroll compressor with vapour injection through an economiser (a bypass EEV feeds part of the liquid to
+# the economiser and an injection 2-way valve to the scroll's injection port), a liquid receiver, no accumulator,
+# 2 DC fans, a 2-row coil, a brazed plate exchanger. Not published: the compressor model and displacement, the
+# minimum and maximum frequency, the injection control law (fitted: injection_on_below_air_c,
+# injection_on_above_ratio, injection_pressure_factor, economiser_effectiveness) and the economiser's size.
+# No deice section: the manuals give the deice start (> 35 min heating and the outdoor pipe below a judging line for
+# 3 min; mode 1 / mode 2 by water temperature, at most 9.5 / 30 min; PCZ2411004CE p.194/196, ME5 PCZ2503004CE) but
+# the judging line's values are only in a chart that was not readable as text.
+series: "M"
+name: "Aquarea T-CAP M generation (hydraulic split, R290 circuit outdoors, scroll with vapour injection)"
+models: ["WXG09ME5", "WXG12ME5", "WXG09ME8", "WXG12ME8", "WXG16ME8"]
+refrigerant:
+  value: "R290"
+  source: "Panasonic service manual PCZ2411004CE (WH-SDC0316M9E8 + WH-WXG09/12/16ME8) p.12/15/18"
+compressor:
+  value: "Panasonic involute scroll with vapour injection (spare part ACXB09-09930; model code and displacement not published)"
+  source: "Panasonic service manual PCZ2411004CE p.12/15/18 (scroll), p.60 and p.315-318 (economiser, bypass EEV, injection 2-way valve); T-CAP M sheet (izi-by-edf.fr): 'compresseur scroll Panasonic ... technologie T-CAP incluant l'injection'"
+frequency_grid_outdoor_c: [-20, -15, -10, -7, -2, 2, 7, 12, 15, 20]
+constants:
+  compressor_displacement_m3:
+    value: 8.5e-05
+    source: "an estimate (not published; low confidence): about 80-120 cm3 from the minimum heat at the reported minimum frequency (ME5 manual PCZ2503004CE p.299: 4.3-5.0 kW at W35, 2-7 C, 9 kW unit; about 16-17 Hz minimum on a 12 kW M unit, forum report) with R290 properties. The model build infers the frequency from the electricity (no frequency in the public data), so the displacement only scales the inferred frequency"
+  scroll_compressor:
+    value: 1
+    source: "Panasonic service manual PCZ2411004CE p.12/15/18: hermetic motor compressor, involute scroll"
+  injection_present:
+    value: 1
+    source: "Panasonic service manual PCZ2411004CE p.60 (refrigerant cycle: economiser, sensors TH10/TH11/TH12), p.315-318 (bypass EEV ACXB05-01580, injection 2-way valve coil ACXA43C08130)"
+  fan_power_700rpm_kw:
+    value: 0.206
+    source: "Panasonic service manual PCZ2411004CE p.13/16/19: 2 DC fans; scaled as the J fan per fan, as the T-CAP J (an estimate)"
+  coil_airflow_520rpm_m3_per_s:
+    value: 1.8984126984126983
+    source: "Panasonic service manual PCZ2411004CE p.15: 92.0 m3/min at 420 rpm heating (12 kW); 113.9 m3/min at 520 rpm"
+refrigerant_charge_kg:
+  value: 1.78
+  source: "Panasonic service manual PCZ2411004CE p.12/15/18; Panasonic Aquarea catalogue 2025/26 p.57"
+plate_hex:
+  plates:
+    value: 36
+    source: "Panasonic service manual PCZ2411004CE p.13 (09/12, part ACXB90C02140; the 16 has 44 plates)"
+  plate_width_mm:
+    value: 117
+    source: "Panasonic service manual PCZ2411004CE p.13: 76.2 x 524 x 117 mm"
+  plate_length_mm:
+    value: 524
+    source: "Panasonic service manual PCZ2411004CE p.13: 76.2 x 524 x 117 mm"

@@ -1,0 +1,38 @@
+# Fit round M1 (see note): the M Series with the scroll + vapour-injection compressor. Full flag lists per job.
+round: "M1"
+note: "M1 (9 Dec 2026): the M Series (T-CAP M, R290, scroll with vapour injection through an economiser; units 441 WXG09ME8, 605 WXG09ME5, 1461 WXG12ME8) on every heating season back to October 2023, stratified rows, test from 2026-10-01 (as VWS). Own-M fits side by side: (a) M1-rot the M as the plain rotary (--hw-set M:scroll_compressor=0+injection_present=0: clearance term, efficiency centred on r=3), (b) M1-scroll the scroll without injection (built-in ratio free), (c) M1-inj scroll + injection (intermediate pressure factor, economiser effectiveness and the on thresholds by air temperature and pressure ratio fitted; the ratio threshold starts at 5). M1-unified: J+TC+L+L9+M with (c), rows 4857 = VWS-unified's 4000 x 17/14 fitted units so each Series keeps its VWS row budget; control for the other Series: VWS-unified (same flags without M). The M displacement is an estimate (85 cm3): it only scales the inferred frequency."
+series: "J"
+rows: 600
+outer: 3
+data_from:
+  - interval: 60
+    from: "2023-10"
+jobs:
+  - name: "M1-rot"
+    units: [441, 605, 1461]
+    interval: 60
+    python: "pypy3.11"
+    rows: 800
+    flags: "--weather hist-forecast --par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-10-01 --start tools/modelbuild/series_Y.json --no-heater --idle-heat --uaw-area J:1.36993,TC:1.45051,L:1.47139,L9:1.47139,M:2.08447 --no-backup-heater --data-from 2023-10 --multi M --hw-free= --set pin_volumetric_to_rated=1 --stratify temp,hz --hw-set M:scroll_compressor=0+injection_present=0"
+    extra: "eta=0.7:0.98,kl=0.02:0.3,e1=0.02:0.15,dps=0:10,uac=0.3:3,es=0:0.6,kinv=0:0.15,prun=0:0.15,k4w=0:0.05,hzs=1.044152:1.044152,ksh=0:0,kplate=1.6862:16.8622,kv=0:0.06,klx=0.3:2"
+  - name: "M1-scroll"
+    units: [441, 605, 1461]
+    interval: 60
+    python: "pypy3.11"
+    rows: 800
+    flags: "--weather hist-forecast --par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-10-01 --start tools/modelbuild/series_Y.json --no-heater --idle-heat --uaw-area J:1.36993,TC:1.45051,L:1.47139,L9:1.47139,M:2.08447 --no-backup-heater --data-from 2023-10 --multi M --hw-free= --set pin_volumetric_to_rated=1 --stratify temp,hz --hw-set M:injection_present=0"
+    extra: "eta=0.7:0.98,kl=0.02:0.3,e1=0.02:0.15,dps=0:10,uac=0.3:3,es=0:0.6,kinv=0:0.15,prun=0:0.15,k4w=0:0.05,hzs=1.044152:1.044152,ksh=0:0,kplate=1.6862:16.8622,kv=0:0.06,klx=0.3:2,scroll_builtin_ratio=1.8:5"
+  - name: "M1-inj"
+    units: [441, 605, 1461]
+    interval: 60
+    python: "pypy3.11"
+    rows: 800
+    flags: "--weather hist-forecast --par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-10-01 --start tools/modelbuild/series_Y.json --no-heater --idle-heat --uaw-area J:1.36993,TC:1.45051,L:1.47139,L9:1.47139,M:2.08447 --no-backup-heater --data-from 2023-10 --multi M --hw-free= --set pin_volumetric_to_rated=1,injection_on_above_ratio=5 --stratify temp,hz"
+    extra: "eta=0.7:0.98,kl=0.02:0.3,e1=0.02:0.15,dps=0:10,uac=0.3:3,es=0:0.6,kinv=0:0.15,prun=0:0.15,k4w=0:0.05,hzs=1.044152:1.044152,ksh=0:0,kplate=1.6862:16.8622,kv=0:0.06,klx=0.3:2,scroll_builtin_ratio=1.8:5,injection_pressure_factor=0.7:1.4,economiser_effectiveness=0.2:1,injection_on_below_air_c=-15:15,injection_on_above_ratio=2:8"
+  - name: "M1-unified"
+    units: [607, 159, 548, 731, 354, 241, 440, 229, 682, 644, 648, 405, 429, 672, 936, 441, 605, 1461]
+    interval: 60
+    python: "pypy3.11"
+    rows: 4857
+    flags: "--weather hist-forecast --par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-10-01 --start tools/modelbuild/series_Y.json --no-heater --idle-heat --uaw-area J:1.36993,TC:1.45051,L:1.47139,L9:1.47139,M:2.08447 --no-backup-heater --data-from 2023-10 --plan-from 2026-11-01 --plan-units 607,159,548,731 --multi TC,L,L9,M --hw-free uac,eta --hw-base L9:L --holdout 241 --set pin_volumetric_to_rated=1,injection_on_above_ratio=5 --stratify temp,hz"
+    extra: "eta=0.7:0.98,kl=0.02:0.3,e1=0.02:0.15,dps=0:10,uac=0.3:3,es=0:0.6,kinv=0:0.15,prun=0:0.15,k4w=0:0.05,hzs=1.044152:1.044152,ksh=0:0,kplate=1.6862:16.8622,kv=0:0.06,klx=0.3:2,scroll_builtin_ratio=1.8:5,injection_pressure_factor=0.7:1.4,economiser_effectiveness=0.2:1,injection_on_below_air_c=-15:15,injection_on_above_ratio=2:8"

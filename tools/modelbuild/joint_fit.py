@@ -397,7 +397,7 @@ def fit_set(args):
     stats = {}
     for i, raw in enumerate(val_raws):
         uf = p.get(f'{FIT.FACTOR_KEY}u{unit_ids[i]}', 1.0) if unit_gain else 1.0   # the unit's Unit heat factor
-        e, inv, pbin, grid, months, dhw_e = [], [], {}, {}, {}, {}
+        e, inv, pbin, grid, months, dhw_e, obins = [], [], {}, {}, {}, {}, {}
         vr = raw[::max(1, len(raw) // VAL_ROWS)]
         for r, hz in zip(vr, _par_hz(RF, HY, p, 0, [vr], list(range(len(vr))))):
             if hz is None:
@@ -422,6 +422,8 @@ def fit_set(args):
                 grid.setdefault(gname, {}).setdefault(hb + '|' + bx, []).append(e[-1][0])
             pbin.setdefault('<0.6kW' if r['pel'] < 0.6 else '0.6-1.2kW' if r['pel'] < 1.2 else '>1.2kW', []).append(e[-1][0])
             months.setdefault(time.strftime('%Y-%m', time.gmtime(r['ts'])), []).append(e[-1][0])
+            t_o = r['out']
+            obins.setdefault('<-7' if t_o < -7 else '-7..-2' if t_o < -2 else '-2..2' if t_o < 2 else '2..7' if t_o <= 7 else '>7', []).append(e[-1][0])
         tilt = _tilt(e)
         tdt = _tilt(inv)                                     # the same on (Hz, 1/ΔT): measurement offset vs physics
         print(f'  validation {time.time() - t_v:.1f} s', flush=True)
@@ -431,6 +433,9 @@ def fit_set(args):
                                    'train_bias_pct': round(S.median(tb), 2) if tb else None, 'train_n': len(tb), 'n': len(e), 'pct_per_Hz': tilt[0], 'pct_per_K_return': tilt[1], 'joint_pct_per_Hz': tdt[0], 'pct_per_invdT': tdt[1],
                                    'by_power': {k: round(S.median(v), 2) for k, v in sorted(pbin.items())},
                                    'by_month': {k: [round(S.median(v), 2), round(S.median(abs(x) for x in v), 2), len(v)] for k, v in sorted(months.items())},   # [bias %, abs %, n]
+                                   'by_out_mean': {k: [round(S.fmean(v), 2), round(S.fmean(abs(x) for x in v), 2), len(v)] for k, v in obins.items()},   # outdoor °C bins: [mean bias %, MAPE %, n]
+                                   'by_month_mean': {k: [round(S.fmean(v), 2), round(S.fmean(abs(x) for x in v), 2), len(v)] for k, v in sorted(months.items())},
+                                   'mape_pct': round(S.fmean(abs(x[0]) for x in e), 2) if e else None,
                                    'dhw': {k: [round(S.median(v), 2), round(S.median(abs(x) for x in v), 2), len(v)] for k, v in sorted(dhw_e.items())},   # hot-water rows: [bias %, abs %, n] all / by flow °C / by month
                                    'grids': {g: {k: [round(S.median(v), 1), len(v)] for k, v in sorted(d.items()) if len(v) >= 20}
                                              for g, d in grid.items()}, 'bias_pct': round(S.median(x[0] for x in e), 2) if e else None, 'mean_pct': round(S.fmean(x[0] for x in e), 2) if e else None,
@@ -512,6 +517,8 @@ def main(argv=None) -> None:
                     'electrical power (the frequency proxy: the frequency is inferred later)')
     ap.add_argument('--unit-until', default='', help='sid:YYYY-MM-DD,...: only rows before this date for that unit '
                     '(fit and test; e.g. a unit whose performance changed)')
+    ap.add_argument('--hw-set', default='', help='hw:name=value+name=value,...: override hardware constants of a Series or '
+                    'Model for this fit (e.g. M:scroll_compressor=0+injection_present=0: the M as a rotary, a baseline)')
     ap.add_argument('--hw-group', default='', help='name:series+series:param+param — with --multi: these parameters are '
                     'shared by a group of Series (e.g. one compressor family, JD:TC+L:compressor_efficiency+...) as '
                     '"param@name", fitted on the group\'s rows; the other Series keep the shared value')
@@ -525,6 +532,12 @@ def main(argv=None) -> None:
     print(f'weather: {a.weather}', flush=True)
     oem.BACKUP_HEATER = a.no_backup_heater
     RF, FIT, HY, TAB = core.load()
+    for spec in (x for x in a.hw_set.split(',') if x):         # --hw-set: hardware constants overridden for this fit
+        hwn, kvs = spec.split(':')
+        hwn = LABEL_HW.get(hwn, hwn)
+        RF.register_hardware(hwn, {**RF.HARDWARE.get(hwn, {}), **{RF.legacy_name(k): float(v) for k, v in
+                                                                    (kv.split('=') for kv in kvs.split('+'))}}, RF.SERIES_OF.get(hwn))
+        print(f'hardware {hwn}: constants set {kvs}', flush=True)
     ser = SERIES[a.series]
     st1 = core.load_model(f'{a.series}_stage1')
     if a.start == 'stage1':
