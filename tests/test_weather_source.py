@@ -63,3 +63,17 @@ def test_reason_has_no_url():
     import urllib.error
     r = oem._reason(urllib.error.URLError(TimeoutError('timed out')))
     assert r == 'URLError TimeoutError: timed out' and 'http' not in r
+
+
+def test_offline_months_follow_data_from(tmp_path):
+    for ym in [(2024, 11), (2025, 11)]:
+        with gzip.open(oem.month_path(str(tmp_path), 1, 60, *ym), 'wt') as f:
+            json.dump({}, f)
+    old = oem.DATA_FROM
+    try:
+        assert len(oem.fetch(1, str(tmp_path), interval=60, offline=True)) == 2
+        oem.DATA_FROM = '2025-10'
+        assert [os.path.basename(p) for p in oem.fetch(1, str(tmp_path), interval=60, offline=True)] == \
+            ['oem_1_60_2025-11.json.gz']
+    finally:
+        oem.DATA_FROM = old

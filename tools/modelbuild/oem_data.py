@@ -26,6 +26,7 @@ ATTRIBUTION = 'HeatpumpMonitor.org / OpenEnergyMonitor community, data CC BY 4.0
 
 WEATHER = 'hist-forecast'   # --weather: 'hist-forecast' (Historical Forecast API) or 'era5' (Historical Weather API)
 WEATHER_SOURCES = ('hist-forecast', 'era5')
+DATA_FROM = ''              # 'YYYY-MM' (joint_fit --data-from): offline, every consumer in the process sees only these months
 HF_URL = 'https://historical-forecast-api.open-meteo.com/v1/forecast'
 HF_MODEL = 'best_match'   # as the integration's forecast call (openmeteo.py: no models= -> best_match); in the cache name
 HOURLY = 'temperature_2m,relative_humidity_2m,wind_speed_10m'
@@ -223,7 +224,8 @@ def fetch(sid: int, cache_dir: str, months=None, pace_s: float = 0.5, interval: 
     time. Weather from the Open-Meteo archive only when the system has no outdoor sensor. Returns the month files."""
     os.makedirs(cache_dir, exist_ok=True)
     if offline:                                              # only what is cached (CI fit jobs: the data job fetched it)
-        return [p for y, m in (months or winter_months()) for p in [month_path(cache_dir, sid, interval, y, m)] if os.path.exists(p)]
+        return [p for y, m in (months or winter_months()) for p in [month_path(cache_dir, sid, interval, y, m)]
+                if os.path.exists(p) and (not DATA_FROM or f'{y:04d}-{m:02d}' >= DATA_FROM)]
     systems = {s['id']: s for s in system_list(cache_dir)}
     lat, lon = (round(float(systems[sid][k]), 1) if systems.get(sid, {}).get(k) else None for k in ('latitude', 'longitude'))
     now, paths = time.time(), []

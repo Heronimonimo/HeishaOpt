@@ -479,6 +479,7 @@ def main(argv=None) -> None:
     oem.IDLE_HEAT = a.idle_heat
     oem.INCLUDE_DHW = a.include_dhw
     oem.WEATHER = a.weather
+    oem.DATA_FROM = a.data_from or ''                       # also the heater detection and the plan scoring
     print(f'weather: {a.weather}', flush=True)
     oem.BACKUP_HEATER = a.no_backup_heater
     RF, FIT, HY, TAB = core.load()
