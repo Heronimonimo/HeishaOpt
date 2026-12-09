@@ -33,55 +33,65 @@ plate_hex:
 own_fit: ["plate_hex_water_ua_kw_per_k"]
 frequency_limits:
   - outdoor_c: -20
-    min_hz: null
-    max_hz: null
+    min_hz: 19.5
+    max_hz: 94.0
     min_stable_hz: null
-    note: "not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: owner reports, 3 measured (photovoltaikforum.com threads 219455 p.3-4, 256526 and 189605 #33.886-890): 19-20 Hz; maximum: owner reports (photovoltaikforum.com threads 219455 p.3-4, 256526 (HeishaMon: 72 Hz held at 1 C, 82 Hz colder) and 189605 #33.886-890): 75 Hz above -10 C, 94 Hz at -10 C and colder"
+    confidence: "medium"
   - outdoor_c: -15
-    min_hz: null
-    max_hz: null
+    min_hz: 19.5
+    max_hz: 94.0
     min_stable_hz: null
-    note: "not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: owner reports, 3 measured (photovoltaikforum.com threads 219455 p.3-4, 256526 and 189605 #33.886-890): 19-20 Hz; maximum: owner reports (photovoltaikforum.com threads 219455 p.3-4, 256526 (HeishaMon: 72 Hz held at 1 C, 82 Hz colder) and 189605 #33.886-890): 75 Hz above -10 C, 94 Hz at -10 C and colder"
+    confidence: "medium"
   - outdoor_c: -10
-    min_hz: null
-    max_hz: null
+    min_hz: 19.5
+    max_hz: 94.0
     min_stable_hz: null
-    note: "not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: owner reports, 3 measured (photovoltaikforum.com threads 219455 p.3-4, 256526 and 189605 #33.886-890): 19-20 Hz; maximum: owner reports (photovoltaikforum.com threads 219455 p.3-4, 256526 (HeishaMon: 72 Hz held at 1 C, 82 Hz colder) and 189605 #33.886-890): 75 Hz above -10 C, 94 Hz at -10 C and colder"
+    confidence: "medium"
   - outdoor_c: -7
-    min_hz: null
-    max_hz: null
+    min_hz: 19.5
+    max_hz: 75.0
     min_stable_hz: null
-    note: "not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: owner reports, 3 measured (photovoltaikforum.com threads 219455 p.3-4, 256526 and 189605 #33.886-890): 19-20 Hz; maximum: owner reports (photovoltaikforum.com threads 219455 p.3-4, 256526 (HeishaMon: 72 Hz held at 1 C, 82 Hz colder) and 189605 #33.886-890): 75 Hz above -10 C, 94 Hz at -10 C and colder"
+    confidence: "medium"
   - outdoor_c: -2
-    min_hz: null
-    max_hz: null
+    min_hz: 19.5
+    max_hz: 75.0
     min_stable_hz: null
-    note: "not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: owner reports, 3 measured (photovoltaikforum.com threads 219455 p.3-4, 256526 and 189605 #33.886-890): 19-20 Hz; maximum: owner reports (photovoltaikforum.com threads 219455 p.3-4, 256526 (HeishaMon: 72 Hz held at 1 C, 82 Hz colder) and 189605 #33.886-890): 75 Hz above -10 C, 94 Hz at -10 C and colder"
+    confidence: "medium"
   - outdoor_c: 2
-    min_hz: null
-    max_hz: null
+    min_hz: 19.5
+    max_hz: 75.0
     min_stable_hz: null
-    note: "not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: owner reports, 3 measured (photovoltaikforum.com threads 219455 p.3-4, 256526 and 189605 #33.886-890): 19-20 Hz; maximum: owner reports (photovoltaikforum.com threads 219455 p.3-4, 256526 (HeishaMon: 72 Hz held at 1 C, 82 Hz colder) and 189605 #33.886-890): 75 Hz above -10 C, 94 Hz at -10 C and colder"
+    confidence: "medium"
   - outdoor_c: 7
-    min_hz: null
-    max_hz: null
+    min_hz: 19.5
+    max_hz: 75.0
     min_stable_hz: null
-    note: "not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: owner reports, 3 measured (photovoltaikforum.com threads 219455 p.3-4, 256526 and 189605 #33.886-890): 19-20 Hz; maximum: owner reports (photovoltaikforum.com threads 219455 p.3-4, 256526 (HeishaMon: 72 Hz held at 1 C, 82 Hz colder) and 189605 #33.886-890): 75 Hz above -10 C, 94 Hz at -10 C and colder"
+    confidence: "medium"
   - outdoor_c: 12
-    min_hz: null
-    max_hz: null
+    min_hz: 19.5
+    max_hz: 75.0
     min_stable_hz: null
-    note: "not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: owner reports, 3 measured (photovoltaikforum.com threads 219455 p.3-4, 256526 and 189605 #33.886-890): 19-20 Hz; maximum: owner reports (photovoltaikforum.com threads 219455 p.3-4, 256526 (HeishaMon: 72 Hz held at 1 C, 82 Hz colder) and 189605 #33.886-890): 75 Hz above -10 C, 94 Hz at -10 C and colder"
+    confidence: "medium"
   - outdoor_c: 15
-    min_hz: null
-    max_hz: null
+    min_hz: 19.5
+    max_hz: 75.0
     min_stable_hz: null
-    note: "not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: owner reports, 3 measured (photovoltaikforum.com threads 219455 p.3-4, 256526 and 189605 #33.886-890): 19-20 Hz; maximum: owner reports (photovoltaikforum.com threads 219455 p.3-4, 256526 (HeishaMon: 72 Hz held at 1 C, 82 Hz colder) and 189605 #33.886-890): 75 Hz above -10 C, 94 Hz at -10 C and colder"
+    confidence: "medium"
   - outdoor_c: 20
-    min_hz: null
-    max_hz: null
+    min_hz: 19.5
+    max_hz: 75.0
     min_stable_hz: null
-    note: "not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: owner reports, 3 measured (photovoltaikforum.com threads 219455 p.3-4, 256526 and 189605 #33.886-890): 19-20 Hz; maximum: owner reports (photovoltaikforum.com threads 219455 p.3-4, 256526 (HeishaMon: 72 Hz held at 1 C, 82 Hz colder) and 189605 #33.886-890): 75 Hz above -10 C, 94 Hz at -10 C and colder"
+    confidence: "medium"
 reference_points:
   - standard: "EN 14825 average climate"
     point: "A"
@@ -146,3 +156,6 @@ pump:
   max_flow_l_per_min:
     value: null
     note: "the pump curve is in measured_history.py / a measured curve (docs/pump-duty.md)"
+top92_labels:
+  value: ["WH-SDC0509L3E5 9 1 ph HP - split L-series 3kW elec heating", "WH-ADC0509L3E5 9 1ph HP - All-In-One L-series", "WH-SDC0509L6E5 9 1 ph HP - split L-series 6kW elec heating", "WH-SDC0509L3E5 9 1 ph HP - split L-series 3kW elec heating - revised model", "WH-ADC0509L3E5AN 9 1ph HP - All-In-One L-series"]
+  source: "HeishaMon HeatPumpType.md entries #38, #64, #71, #78, #88 as the Home Assistant aquarea integration labels them (hardware/heishamon_models.yaml)"

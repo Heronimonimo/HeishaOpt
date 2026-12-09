@@ -1,0 +1,18 @@
+# A Series file (ADR-0001, ADR-0004): every value with its source; an unknown value is null with a note.
+# Contribute a missing value with the "Hardware data" issue form or a pull request (sources required).
+series: "TCHS"
+name: "Aquarea T-CAP H generation split 9/12 kW (WH-UX09/12HE5/HE8, Super Quiet UQ09/12HE8 outdoor unit), R410A"
+models: ["UX09HE5", "UX12HE5", "UX09HE8", "UX12HE8", "UQ09HE8", "UQ12HE8"]
+refrigerant:
+  value: "R410A"
+  source: "Panasonic service manual PAPAMY1611081CE / PAPAMY1711064CE / PAPAMY2104016CE"
+compressor:
+  value: null
+  note: "not read from the service manual yet (the split H outdoor units; contributions welcome)"
+frequency_grid_outdoor_c: [-20, -15, -10, -7, -2, 2, 7, 12, 15, 20]
+refrigerant_charge_kg:
+  value: 2.85
+  source: "Panasonic service manual PAPAMY1611081CE / PAPAMY1711064CE / PAPAMY2104016CE (as grouped in reference_tables.SERIES)"
+deice_rule:
+  value: null
+  note: "not known for this Series; the integration uses the J rule"

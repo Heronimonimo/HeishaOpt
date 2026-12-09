@@ -55,7 +55,7 @@ One installed heat pump of one Model: a public monitored system or a user's own.
 _Avoid_: system, installation, machine, heat pump (for one specific installed one)
 
 **Frequency limits**:
-Per Model, the minimum and maximum compressor frequency at each point of the Series' outdoor-temperature grid (the unit's own outdoor sensor); the maximum never decreases as it gets colder.
+Per Model, the minimum and maximum compressor frequency at each point of the Series' outdoor-temperature grid (the unit's own outdoor sensor); the maximum never decreases as it gets colder. A value in a Model file has a confidence (high, medium, low); what is learned from the unit's own history overrules it after fewer running hours the lower the confidence.
 _Avoid_: maxhz, Hz envelope, speed limits
 
 **Minimum stable frequency**:

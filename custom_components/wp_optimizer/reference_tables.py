@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import re
 
+from . import heishamon_models
 from .config import CFG
 from .reference_tables_data import TABLES
 
@@ -28,10 +29,15 @@ MERGE_KW = CFG["heat_pump"]["series_merge_kw"]   # series points closer than thi
 
 
 def lookup(model: str | None) -> str | None:
-    """Table key for a model string as reported by HeishaMon, e.g. 'WH-MDC05J3E5' or
-    'IDU:WH-SDC0305J3E5, ODU:WH-UD05JE5'. Split systems match on the outdoor unit."""
+    """Table key (= the Model code) for a model string as reported by HeishaMon: the TOP92 signature or the Home
+    Assistant aquarea label ('WH-MDC05J3E5 5 1ph HP', 'WH-SDC0509L3E5 9 1 ph HP - split L-series …': a split's label
+    names its indoor unit, heishamon_models.py finds the outdoor unit), else an outdoor code anywhere in the string
+    ('IDU:WH-SDC0305J3E5, ODU:WH-UD05JE5')."""
     if not model:
         return None
+    code = heishamon_models.model_code(model)
+    if code in TABLES:
+        return code
     s = re.sub(r"[^A-Z0-9]", "", str(model).upper())
     hits = [k for k in TABLES if k in s]
     return max(hits, key=len) if hits else None

@@ -26,55 +26,75 @@ heishamon_codes:
 own_fit: []
 frequency_limits:
   - outdoor_c: -20
-    min_hz: null
+    min_hz: 17.0
     max_hz: null
     min_stable_hz: null
-    note: "not in the service manual (only the running-current limits X/Y); learned at runtime; contributions welcome"
+    source: "minimum: older H generation reports (haustechnikdialog.de 262869 search snippet: an H 5 kW monobloc at 16 Hz; photovoltaikforum.com thread 164577 p.294, p.303: an H 5 kW split at 18 Hz, about 220 W): 16-18 Hz; not reported for this Model"
+    confidence: "low"
+    note: "maximum not known yet (learned at runtime; contributions welcome)"
   - outdoor_c: -15
-    min_hz: null
+    min_hz: 17.0
     max_hz: null
     min_stable_hz: null
-    note: "not in the service manual (only the running-current limits X/Y); learned at runtime; contributions welcome"
+    source: "minimum: older H generation reports (haustechnikdialog.de 262869 search snippet: an H 5 kW monobloc at 16 Hz; photovoltaikforum.com thread 164577 p.294, p.303: an H 5 kW split at 18 Hz, about 220 W): 16-18 Hz; not reported for this Model"
+    confidence: "low"
+    note: "maximum not known yet (learned at runtime; contributions welcome)"
   - outdoor_c: -10
-    min_hz: null
+    min_hz: 17.0
     max_hz: null
     min_stable_hz: null
-    note: "not in the service manual (only the running-current limits X/Y); learned at runtime; contributions welcome"
+    source: "minimum: older H generation reports (haustechnikdialog.de 262869 search snippet: an H 5 kW monobloc at 16 Hz; photovoltaikforum.com thread 164577 p.294, p.303: an H 5 kW split at 18 Hz, about 220 W): 16-18 Hz; not reported for this Model"
+    confidence: "low"
+    note: "maximum not known yet (learned at runtime; contributions welcome)"
   - outdoor_c: -7
-    min_hz: null
+    min_hz: 17.0
     max_hz: null
     min_stable_hz: null
-    note: "not in the service manual (only the running-current limits X/Y); learned at runtime; contributions welcome"
+    source: "minimum: older H generation reports (haustechnikdialog.de 262869 search snippet: an H 5 kW monobloc at 16 Hz; photovoltaikforum.com thread 164577 p.294, p.303: an H 5 kW split at 18 Hz, about 220 W): 16-18 Hz; not reported for this Model"
+    confidence: "low"
+    note: "maximum not known yet (learned at runtime; contributions welcome)"
   - outdoor_c: -2
-    min_hz: null
+    min_hz: 17.0
     max_hz: null
     min_stable_hz: null
-    note: "not in the service manual (only the running-current limits X/Y); learned at runtime; contributions welcome"
+    source: "minimum: older H generation reports (haustechnikdialog.de 262869 search snippet: an H 5 kW monobloc at 16 Hz; photovoltaikforum.com thread 164577 p.294, p.303: an H 5 kW split at 18 Hz, about 220 W): 16-18 Hz; not reported for this Model"
+    confidence: "low"
+    note: "maximum not known yet (learned at runtime; contributions welcome)"
   - outdoor_c: 2
-    min_hz: null
+    min_hz: 17.0
     max_hz: null
     min_stable_hz: null
-    note: "not in the service manual (only the running-current limits X/Y); learned at runtime; contributions welcome"
+    source: "minimum: older H generation reports (haustechnikdialog.de 262869 search snippet: an H 5 kW monobloc at 16 Hz; photovoltaikforum.com thread 164577 p.294, p.303: an H 5 kW split at 18 Hz, about 220 W): 16-18 Hz; not reported for this Model"
+    confidence: "low"
+    note: "maximum not known yet (learned at runtime; contributions welcome)"
   - outdoor_c: 7
-    min_hz: null
+    min_hz: 17.0
     max_hz: null
     min_stable_hz: null
-    note: "not in the service manual (only the running-current limits X/Y); learned at runtime; contributions welcome"
+    source: "minimum: older H generation reports (haustechnikdialog.de 262869 search snippet: an H 5 kW monobloc at 16 Hz; photovoltaikforum.com thread 164577 p.294, p.303: an H 5 kW split at 18 Hz, about 220 W): 16-18 Hz; not reported for this Model"
+    confidence: "low"
+    note: "maximum not known yet (learned at runtime; contributions welcome)"
   - outdoor_c: 12
-    min_hz: null
+    min_hz: 17.0
     max_hz: null
     min_stable_hz: null
-    note: "not in the service manual (only the running-current limits X/Y); learned at runtime; contributions welcome"
+    source: "minimum: older H generation reports (haustechnikdialog.de 262869 search snippet: an H 5 kW monobloc at 16 Hz; photovoltaikforum.com thread 164577 p.294, p.303: an H 5 kW split at 18 Hz, about 220 W): 16-18 Hz; not reported for this Model"
+    confidence: "low"
+    note: "maximum not known yet (learned at runtime; contributions welcome)"
   - outdoor_c: 15
-    min_hz: null
+    min_hz: 17.0
     max_hz: null
     min_stable_hz: null
-    note: "not in the service manual (only the running-current limits X/Y); learned at runtime; contributions welcome"
+    source: "minimum: older H generation reports (haustechnikdialog.de 262869 search snippet: an H 5 kW monobloc at 16 Hz; photovoltaikforum.com thread 164577 p.294, p.303: an H 5 kW split at 18 Hz, about 220 W): 16-18 Hz; not reported for this Model"
+    confidence: "low"
+    note: "maximum not known yet (learned at runtime; contributions welcome)"
   - outdoor_c: 20
-    min_hz: null
+    min_hz: 17.0
     max_hz: null
     min_stable_hz: null
-    note: "not in the service manual (only the running-current limits X/Y); learned at runtime; contributions welcome"
+    source: "minimum: older H generation reports (haustechnikdialog.de 262869 search snippet: an H 5 kW monobloc at 16 Hz; photovoltaikforum.com thread 164577 p.294, p.303: an H 5 kW split at 18 Hz, about 220 W): 16-18 Hz; not reported for this Model"
+    confidence: "low"
+    note: "maximum not known yet (learned at runtime; contributions welcome)"
 reference_points: []
 reference_table:
   value: "MDC09H3E5"

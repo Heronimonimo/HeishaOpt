@@ -18,55 +18,75 @@ backup_heater:
     note: "in the indoor unit (hydraulic split): its code is not part of the outdoor model"
 frequency_limits:
   - outdoor_c: -20
-    min_hz: null
-    max_hz: null
+    min_hz: 16.0
+    max_hz: 64.0
     min_stable_hz: null
-    note: "not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: owner reports, 5+ independent (photovoltaikforum.com threads 219455 p.7-10 and 189605 #33.705; akkudoktor.net 35024 #144): 16 Hz; set per board in software (an L7 with an L5 board runs at 16 Hz); maximum: one well-informed owner (photovoltaikforum.com threads 219455 and 189605 #33.886-890): 55 Hz above -10 C, 64 Hz at -10 C and colder"
+    min_hz_confidence: "high"
+    max_hz_confidence: "medium"
   - outdoor_c: -15
-    min_hz: null
-    max_hz: null
+    min_hz: 16.0
+    max_hz: 64.0
     min_stable_hz: null
-    note: "not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: owner reports, 5+ independent (photovoltaikforum.com threads 219455 p.7-10 and 189605 #33.705; akkudoktor.net 35024 #144): 16 Hz; set per board in software (an L7 with an L5 board runs at 16 Hz); maximum: one well-informed owner (photovoltaikforum.com threads 219455 and 189605 #33.886-890): 55 Hz above -10 C, 64 Hz at -10 C and colder"
+    min_hz_confidence: "high"
+    max_hz_confidence: "medium"
   - outdoor_c: -10
-    min_hz: null
-    max_hz: null
+    min_hz: 16.0
+    max_hz: 64.0
     min_stable_hz: null
-    note: "not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: owner reports, 5+ independent (photovoltaikforum.com threads 219455 p.7-10 and 189605 #33.705; akkudoktor.net 35024 #144): 16 Hz; set per board in software (an L7 with an L5 board runs at 16 Hz); maximum: one well-informed owner (photovoltaikforum.com threads 219455 and 189605 #33.886-890): 55 Hz above -10 C, 64 Hz at -10 C and colder"
+    min_hz_confidence: "high"
+    max_hz_confidence: "medium"
   - outdoor_c: -7
-    min_hz: null
-    max_hz: null
+    min_hz: 16.0
+    max_hz: 55.0
     min_stable_hz: null
-    note: "not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: owner reports, 5+ independent (photovoltaikforum.com threads 219455 p.7-10 and 189605 #33.705; akkudoktor.net 35024 #144): 16 Hz; set per board in software (an L7 with an L5 board runs at 16 Hz); maximum: one well-informed owner (photovoltaikforum.com threads 219455 and 189605 #33.886-890): 55 Hz above -10 C, 64 Hz at -10 C and colder"
+    min_hz_confidence: "high"
+    max_hz_confidence: "medium"
   - outdoor_c: -2
-    min_hz: null
-    max_hz: null
+    min_hz: 16.0
+    max_hz: 55.0
     min_stable_hz: null
-    note: "not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: owner reports, 5+ independent (photovoltaikforum.com threads 219455 p.7-10 and 189605 #33.705; akkudoktor.net 35024 #144): 16 Hz; set per board in software (an L7 with an L5 board runs at 16 Hz); maximum: one well-informed owner (photovoltaikforum.com threads 219455 and 189605 #33.886-890): 55 Hz above -10 C, 64 Hz at -10 C and colder"
+    min_hz_confidence: "high"
+    max_hz_confidence: "medium"
   - outdoor_c: 2
-    min_hz: null
-    max_hz: null
+    min_hz: 16.0
+    max_hz: 55.0
     min_stable_hz: null
-    note: "not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: owner reports, 5+ independent (photovoltaikforum.com threads 219455 p.7-10 and 189605 #33.705; akkudoktor.net 35024 #144): 16 Hz; set per board in software (an L7 with an L5 board runs at 16 Hz); maximum: one well-informed owner (photovoltaikforum.com threads 219455 and 189605 #33.886-890): 55 Hz above -10 C, 64 Hz at -10 C and colder"
+    min_hz_confidence: "high"
+    max_hz_confidence: "medium"
   - outdoor_c: 7
-    min_hz: null
-    max_hz: null
+    min_hz: 16.0
+    max_hz: 55.0
     min_stable_hz: null
-    note: "not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: owner reports, 5+ independent (photovoltaikforum.com threads 219455 p.7-10 and 189605 #33.705; akkudoktor.net 35024 #144): 16 Hz; set per board in software (an L7 with an L5 board runs at 16 Hz); maximum: one well-informed owner (photovoltaikforum.com threads 219455 and 189605 #33.886-890): 55 Hz above -10 C, 64 Hz at -10 C and colder"
+    min_hz_confidence: "high"
+    max_hz_confidence: "medium"
   - outdoor_c: 12
-    min_hz: null
-    max_hz: null
+    min_hz: 16.0
+    max_hz: 55.0
     min_stable_hz: null
-    note: "not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: owner reports, 5+ independent (photovoltaikforum.com threads 219455 p.7-10 and 189605 #33.705; akkudoktor.net 35024 #144): 16 Hz; set per board in software (an L7 with an L5 board runs at 16 Hz); maximum: one well-informed owner (photovoltaikforum.com threads 219455 and 189605 #33.886-890): 55 Hz above -10 C, 64 Hz at -10 C and colder"
+    min_hz_confidence: "high"
+    max_hz_confidence: "medium"
   - outdoor_c: 15
-    min_hz: null
-    max_hz: null
+    min_hz: 16.0
+    max_hz: 55.0
     min_stable_hz: null
-    note: "not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: owner reports, 5+ independent (photovoltaikforum.com threads 219455 p.7-10 and 189605 #33.705; akkudoktor.net 35024 #144): 16 Hz; set per board in software (an L7 with an L5 board runs at 16 Hz); maximum: one well-informed owner (photovoltaikforum.com threads 219455 and 189605 #33.886-890): 55 Hz above -10 C, 64 Hz at -10 C and colder"
+    min_hz_confidence: "high"
+    max_hz_confidence: "medium"
   - outdoor_c: 20
-    min_hz: null
-    max_hz: null
+    min_hz: 16.0
+    max_hz: 55.0
     min_stable_hz: null
-    note: "not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: owner reports, 5+ independent (photovoltaikforum.com threads 219455 p.7-10 and 189605 #33.705; akkudoktor.net 35024 #144): 16 Hz; set per board in software (an L7 with an L5 board runs at 16 Hz); maximum: one well-informed owner (photovoltaikforum.com threads 219455 and 189605 #33.886-890): 55 Hz above -10 C, 64 Hz at -10 C and colder"
+    min_hz_confidence: "high"
+    max_hz_confidence: "medium"
 reference_points:
   - standard: "EN 14825 average climate"
     point: "A"
@@ -132,3 +152,6 @@ pump:
     value: null
     note: "the pump curve is in measured_history.py / a measured curve (docs/pump-duty.md)"
 own_fit: []
+top92_labels:
+  value: ["WH-ADC0509L3E5AN 5 1ph HP - split L-series 3kW elec heating - AN", "WH-SDC0509L3E5 5 1ph HP - split L-series 3kW elec heating"]
+  source: "HeishaMon HeatPumpType.md entries #51, #52 as the Home Assistant aquarea integration labels them (hardware/heishamon_models.yaml)"

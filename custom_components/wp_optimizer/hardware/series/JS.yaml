@@ -1,0 +1,18 @@
+# A Series file (ADR-0001, ADR-0004): every value with its source; an unknown value is null with a note.
+# Contribute a missing value with the "Hardware data" issue form or a pull request (sources required).
+series: "JS"
+name: "Aquarea J generation split 7/9 kW (WH-UD07/09JE5 outdoor unit, refrigerant circuit split)"
+models: ["UD07JE5", "UD09JE5"]
+refrigerant:
+  value: "R32"
+  source: "Panasonic service manual PAPAMY1905037CE (J generation split)"
+compressor:
+  value: null
+  note: "not known (not read from PAPAMY1905037CE yet); owners report the monobloc's compressor (not confirmed)"
+frequency_grid_outdoor_c: [-20, -15, -10, -7, -2, 2, 7, 12, 15, 20]
+refrigerant_charge_kg:
+  value: 1.27
+  source: "HP KEYMARK certificate 011-1W0208 / 011-1W0209 (heatpumpkeymark.com, Panasonic Marketing Europe GmbH): refrigerant charge"
+deice_rule:
+  value: null
+  note: "not known for this Series; the integration uses the J rule"

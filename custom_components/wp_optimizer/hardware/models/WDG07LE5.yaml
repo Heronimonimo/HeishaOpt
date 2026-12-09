@@ -18,55 +18,78 @@ backup_heater:
     note: "in the indoor unit (hydraulic split): its code is not part of the outdoor model"
 frequency_limits:
   - outdoor_c: -20
-    min_hz: null
-    max_hz: null
+    min_hz: 19.0
+    max_hz: 77.0
     min_stable_hz: null
-    note: "not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: owner reports, 6+ independent (photovoltaikforum.com threads 219455 p.7, p.10, p.12, p.16 and 189605 #33.483-509): 19-20 Hz, held below 5 C too; maximum: owner reports (photovoltaikforum.com threads 219455 p.7, p.16 and 189605 #33.483, #33.886-890): 68 Hz above -10 C, 77 Hz at -10 C and colder; 80 Hz seen at -16 C"
+    min_hz_confidence: "high"
+    max_hz_confidence: "medium"
   - outdoor_c: -15
-    min_hz: null
-    max_hz: null
+    min_hz: 19.0
+    max_hz: 77.0
     min_stable_hz: null
-    note: "not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: owner reports, 6+ independent (photovoltaikforum.com threads 219455 p.7, p.10, p.12, p.16 and 189605 #33.483-509): 19-20 Hz, held below 5 C too; maximum: owner reports (photovoltaikforum.com threads 219455 p.7, p.16 and 189605 #33.483, #33.886-890): 68 Hz above -10 C, 77 Hz at -10 C and colder; 80 Hz seen at -16 C"
+    min_hz_confidence: "high"
+    max_hz_confidence: "medium"
   - outdoor_c: -10
-    min_hz: null
-    max_hz: null
+    min_hz: 19.0
+    max_hz: 77.0
     min_stable_hz: null
-    note: "not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: owner reports, 6+ independent (photovoltaikforum.com threads 219455 p.7, p.10, p.12, p.16 and 189605 #33.483-509): 19-20 Hz, held below 5 C too; maximum: owner reports (photovoltaikforum.com threads 219455 p.7, p.16 and 189605 #33.483, #33.886-890): 68 Hz above -10 C, 77 Hz at -10 C and colder; 80 Hz seen at -16 C"
+    min_hz_confidence: "high"
+    max_hz_confidence: "medium"
   - outdoor_c: -7
-    min_hz: null
-    max_hz: null
+    min_hz: 19.0
+    max_hz: 68.0
     min_stable_hz: null
-    note: "not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: owner reports, 6+ independent (photovoltaikforum.com threads 219455 p.7, p.10, p.12, p.16 and 189605 #33.483-509): 19-20 Hz, held below 5 C too; maximum: owner reports (photovoltaikforum.com threads 219455 p.7, p.16 and 189605 #33.483, #33.886-890): 68 Hz above -10 C, 77 Hz at -10 C and colder; 80 Hz seen at -16 C"
+    min_hz_confidence: "high"
+    max_hz_confidence: "medium"
+    note: "about 62-63 Hz seen at -3..0 C with quiet mode off: the real cap at -7..2 C may be below 68 Hz"
   - outdoor_c: -2
-    min_hz: null
-    max_hz: null
+    min_hz: 19.0
+    max_hz: 68.0
     min_stable_hz: null
-    note: "not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: owner reports, 6+ independent (photovoltaikforum.com threads 219455 p.7, p.10, p.12, p.16 and 189605 #33.483-509): 19-20 Hz, held below 5 C too; maximum: owner reports (photovoltaikforum.com threads 219455 p.7, p.16 and 189605 #33.483, #33.886-890): 68 Hz above -10 C, 77 Hz at -10 C and colder; 80 Hz seen at -16 C"
+    min_hz_confidence: "high"
+    max_hz_confidence: "medium"
+    note: "about 62-63 Hz seen at -3..0 C with quiet mode off: the real cap at -7..2 C may be below 68 Hz"
   - outdoor_c: 2
-    min_hz: null
-    max_hz: null
+    min_hz: 19.0
+    max_hz: 68.0
     min_stable_hz: null
-    note: "not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: owner reports, 6+ independent (photovoltaikforum.com threads 219455 p.7, p.10, p.12, p.16 and 189605 #33.483-509): 19-20 Hz, held below 5 C too; maximum: owner reports (photovoltaikforum.com threads 219455 p.7, p.16 and 189605 #33.483, #33.886-890): 68 Hz above -10 C, 77 Hz at -10 C and colder; 80 Hz seen at -16 C"
+    min_hz_confidence: "high"
+    max_hz_confidence: "medium"
+    note: "about 62-63 Hz seen at -3..0 C with quiet mode off: the real cap at -7..2 C may be below 68 Hz"
   - outdoor_c: 7
-    min_hz: null
-    max_hz: null
+    min_hz: 19.0
+    max_hz: 68.0
     min_stable_hz: null
-    note: "not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: owner reports, 6+ independent (photovoltaikforum.com threads 219455 p.7, p.10, p.12, p.16 and 189605 #33.483-509): 19-20 Hz, held below 5 C too; maximum: owner reports (photovoltaikforum.com threads 219455 p.7, p.16 and 189605 #33.483, #33.886-890): 68 Hz above -10 C, 77 Hz at -10 C and colder; 80 Hz seen at -16 C"
+    min_hz_confidence: "high"
+    max_hz_confidence: "medium"
   - outdoor_c: 12
-    min_hz: null
-    max_hz: null
+    min_hz: 19.0
+    max_hz: 68.0
     min_stable_hz: null
-    note: "not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: owner reports, 6+ independent (photovoltaikforum.com threads 219455 p.7, p.10, p.12, p.16 and 189605 #33.483-509): 19-20 Hz, held below 5 C too; maximum: owner reports (photovoltaikforum.com threads 219455 p.7, p.16 and 189605 #33.483, #33.886-890): 68 Hz above -10 C, 77 Hz at -10 C and colder; 80 Hz seen at -16 C"
+    min_hz_confidence: "high"
+    max_hz_confidence: "medium"
   - outdoor_c: 15
-    min_hz: null
-    max_hz: null
+    min_hz: 19.0
+    max_hz: 68.0
     min_stable_hz: null
-    note: "not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: owner reports, 6+ independent (photovoltaikforum.com threads 219455 p.7, p.10, p.12, p.16 and 189605 #33.483-509): 19-20 Hz, held below 5 C too; maximum: owner reports (photovoltaikforum.com threads 219455 p.7, p.16 and 189605 #33.483, #33.886-890): 68 Hz above -10 C, 77 Hz at -10 C and colder; 80 Hz seen at -16 C"
+    min_hz_confidence: "high"
+    max_hz_confidence: "medium"
   - outdoor_c: 20
-    min_hz: null
-    max_hz: null
+    min_hz: 19.0
+    max_hz: 68.0
     min_stable_hz: null
-    note: "not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: owner reports, 6+ independent (photovoltaikforum.com threads 219455 p.7, p.10, p.12, p.16 and 189605 #33.483-509): 19-20 Hz, held below 5 C too; maximum: owner reports (photovoltaikforum.com threads 219455 p.7, p.16 and 189605 #33.483, #33.886-890): 68 Hz above -10 C, 77 Hz at -10 C and colder; 80 Hz seen at -16 C"
+    min_hz_confidence: "high"
+    max_hz_confidence: "medium"
 reference_table:
   value: "WDG07LE5"
   source: "service-manual capacity table in reference_tables_data.py (fallback only)"
@@ -76,3 +99,6 @@ pump:
     note: "the pump curve is in measured_history.py / a measured curve (docs/pump-duty.md)"
 reference_points: []
 own_fit: []
+top92_labels:
+  value: ["WH-ADC0509L3E5 7 1ph HP - All-In-One L-series", "WH-SDC0509L3E5 7 1 ph HP - split L-series 3kW elec heating", "WH-ADC0509L3E5AN 7 1ph HP - All-In-One L-series - AN"]
+  source: "HeishaMon HeatPumpType.md entries #34, #48, #59 as the Home Assistant aquarea integration labels them (hardware/heishamon_models.yaml)"

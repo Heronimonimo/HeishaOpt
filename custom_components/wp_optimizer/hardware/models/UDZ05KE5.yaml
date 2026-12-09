@@ -1,0 +1,101 @@
+# A Model file (ADR-0001, ADR-0004): every value with its source; an unknown value is null with a note.
+# Contribute a missing value with the "Hardware data" issue form or a pull request (sources required).
+model: "WH-UDZ05KE5"
+code: "UDZ05KE5"
+series: "K"
+capacity_kw:
+  value: 5
+  source: "model code"
+fan_rated_rpm:
+  value: null
+  note: "not known (no service manual read for this unit)"
+backup_heater:
+  stages_kw:
+    value: null
+    note: "in the indoor unit (split): its code is not part of the outdoor model"
+top92_labels:
+  value: ["WH-SDC0309K3E5 5 1ph HP - split K-series", "WH-ADC0309K3E5AN 5 1ph HP - All-In-One K-series - AN"]
+  source: "HeishaMon HeatPumpType.md entries #37, #57 as the Home Assistant aquarea integration labels them (hardware/heishamon_models.yaml)"
+keymark_certificates:
+  value: ["011-1W0605"]
+  source: "heatpumpkeymark.com, holder Panasonic Marketing Europe GmbH (9 Dec 2026)"
+own_fit: []
+frequency_limits:
+  - outdoor_c: -20
+    min_hz: 19.5
+    max_hz: null
+    min_stable_hz: null
+    source: "minimum: owner reports, 3 independent (photovoltaikforum.com threads 189605 #32.505 and 219455 p.15; haustechnikdialog.de 290039): 19-20 Hz"
+    confidence: "high"
+    note: "maximum not known yet (learned at runtime; contributions welcome)"
+  - outdoor_c: -15
+    min_hz: 19.5
+    max_hz: null
+    min_stable_hz: null
+    source: "minimum: owner reports, 3 independent (photovoltaikforum.com threads 189605 #32.505 and 219455 p.15; haustechnikdialog.de 290039): 19-20 Hz"
+    confidence: "high"
+    note: "maximum not known yet (learned at runtime; contributions welcome)"
+  - outdoor_c: -10
+    min_hz: 19.5
+    max_hz: null
+    min_stable_hz: null
+    source: "minimum: owner reports, 3 independent (photovoltaikforum.com threads 189605 #32.505 and 219455 p.15; haustechnikdialog.de 290039): 19-20 Hz"
+    confidence: "high"
+    note: "maximum not known yet (learned at runtime; contributions welcome)"
+  - outdoor_c: -7
+    min_hz: 19.5
+    max_hz: null
+    min_stable_hz: null
+    source: "minimum: owner reports, 3 independent (photovoltaikforum.com threads 189605 #32.505 and 219455 p.15; haustechnikdialog.de 290039): 19-20 Hz"
+    confidence: "high"
+    note: "maximum not known yet (learned at runtime; contributions welcome)"
+  - outdoor_c: -2
+    min_hz: 19.5
+    max_hz: null
+    min_stable_hz: null
+    source: "minimum: owner reports, 3 independent (photovoltaikforum.com threads 189605 #32.505 and 219455 p.15; haustechnikdialog.de 290039): 19-20 Hz"
+    confidence: "high"
+    note: "maximum not known yet (learned at runtime; contributions welcome)"
+  - outdoor_c: 2
+    min_hz: 19.5
+    max_hz: null
+    min_stable_hz: null
+    source: "minimum: owner reports, 3 independent (photovoltaikforum.com threads 189605 #32.505 and 219455 p.15; haustechnikdialog.de 290039): 19-20 Hz"
+    confidence: "high"
+    note: "maximum not known yet (learned at runtime; contributions welcome)"
+  - outdoor_c: 7
+    min_hz: 19.5
+    max_hz: null
+    min_stable_hz: null
+    source: "minimum: owner reports, 3 independent (photovoltaikforum.com threads 189605 #32.505 and 219455 p.15; haustechnikdialog.de 290039): 19-20 Hz"
+    confidence: "high"
+    note: "maximum not known yet (learned at runtime; contributions welcome)"
+  - outdoor_c: 12
+    min_hz: 19.5
+    max_hz: null
+    min_stable_hz: null
+    source: "minimum: owner reports, 3 independent (photovoltaikforum.com threads 189605 #32.505 and 219455 p.15; haustechnikdialog.de 290039): 19-20 Hz"
+    confidence: "high"
+    note: "maximum not known yet (learned at runtime; contributions welcome)"
+  - outdoor_c: 15
+    min_hz: 19.5
+    max_hz: null
+    min_stable_hz: null
+    source: "minimum: owner reports, 3 independent (photovoltaikforum.com threads 189605 #32.505 and 219455 p.15; haustechnikdialog.de 290039): 19-20 Hz"
+    confidence: "high"
+    note: "maximum not known yet (learned at runtime; contributions welcome)"
+  - outdoor_c: 20
+    min_hz: 19.5
+    max_hz: null
+    min_stable_hz: null
+    source: "minimum: owner reports, 3 independent (photovoltaikforum.com threads 189605 #32.505 and 219455 p.15; haustechnikdialog.de 290039): 19-20 Hz"
+    confidence: "high"
+    note: "maximum not known yet (learned at runtime; contributions welcome)"
+reference_points: []
+reference_table:
+  value: "UDZ05KE5"
+  source: "service-manual capacity table in reference_tables_data.py (PAPAMY2306062CE / PAPAMY2302047CE; the same as Panasonic Aquarea range 2025/2026 catalogue p.125)"
+pump:
+  max_flow_l_per_min:
+    value: null
+    note: "the pump curve is in measured_history.py / a measured curve (docs/pump-duty.md)"

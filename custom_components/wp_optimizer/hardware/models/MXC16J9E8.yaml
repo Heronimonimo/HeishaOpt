@@ -1,0 +1,101 @@
+# A Model file (ADR-0001, ADR-0004): every value with its source; an unknown value is null with a note.
+# Contribute a missing value with the "Hardware data" issue form or a pull request (sources required).
+model: "WH-MXC16J9E8"
+code: "MXC16J9E8"
+series: "TC16"
+capacity_kw:
+  value: 16
+  source: "model code"
+fan_rated_rpm:
+  value: 650.0
+  source: "Panasonic service manual PAPAMY2112029CE (WH-MXC16J9E8): two fans 630/670 rpm heating, the mean"
+backup_heater:
+  stages_kw:
+    value: [3, 6, 9]
+    source: "Panasonic model code: the digit before E5/E8 is the backup heater kW (J9); 3 kW steps assumed"
+top92_labels:
+  value: ["WH-MXC16J9E8 16 3ph T-CAP"]
+  source: "HeishaMon HeatPumpType.md entries #43 as the Home Assistant aquarea integration labels them (hardware/heishamon_models.yaml)"
+keymark_certificates:
+  value: ["011-1W0562", "011-1W0563", "011-1W0564"]
+  source: "heatpumpkeymark.com, holder Panasonic Marketing Europe GmbH (9 Dec 2026)"
+own_fit: []
+frequency_limits:
+  - outdoor_c: -20
+    min_hz: 35.0
+    max_hz: null
+    min_stable_hz: null
+    source: "minimum: owner reports, 6+ independent on 9 and 12 kW (photovoltaikforum.com threads 254523, 164577 p.316, 189605 #32.672-674 and #33.167; akkudoktor.net 35024 #51; github.com/heishamon/HeishaMon issue 465): 19 Hz above about +4 C, 34-35 Hz at and below about +4 C (the unit's own outdoor reading); the 16 kW taken as the 9/12 kW (no report for the 16 kW)"
+    confidence: "low"
+    note: "maximum not known yet (learned at runtime; contributions welcome); the 34-35 Hz floor follows the unit's own outdoor sensor: an installer offset on that sensor (up to +2 K) or a resistor moves the step"
+  - outdoor_c: -15
+    min_hz: 35.0
+    max_hz: null
+    min_stable_hz: null
+    source: "minimum: owner reports, 6+ independent on 9 and 12 kW (photovoltaikforum.com threads 254523, 164577 p.316, 189605 #32.672-674 and #33.167; akkudoktor.net 35024 #51; github.com/heishamon/HeishaMon issue 465): 19 Hz above about +4 C, 34-35 Hz at and below about +4 C (the unit's own outdoor reading); the 16 kW taken as the 9/12 kW (no report for the 16 kW)"
+    confidence: "low"
+    note: "maximum not known yet (learned at runtime; contributions welcome); the 34-35 Hz floor follows the unit's own outdoor sensor: an installer offset on that sensor (up to +2 K) or a resistor moves the step"
+  - outdoor_c: -10
+    min_hz: 35.0
+    max_hz: null
+    min_stable_hz: null
+    source: "minimum: owner reports, 6+ independent on 9 and 12 kW (photovoltaikforum.com threads 254523, 164577 p.316, 189605 #32.672-674 and #33.167; akkudoktor.net 35024 #51; github.com/heishamon/HeishaMon issue 465): 19 Hz above about +4 C, 34-35 Hz at and below about +4 C (the unit's own outdoor reading); the 16 kW taken as the 9/12 kW (no report for the 16 kW)"
+    confidence: "low"
+    note: "maximum not known yet (learned at runtime; contributions welcome); the 34-35 Hz floor follows the unit's own outdoor sensor: an installer offset on that sensor (up to +2 K) or a resistor moves the step"
+  - outdoor_c: -7
+    min_hz: 35.0
+    max_hz: null
+    min_stable_hz: null
+    source: "minimum: owner reports, 6+ independent on 9 and 12 kW (photovoltaikforum.com threads 254523, 164577 p.316, 189605 #32.672-674 and #33.167; akkudoktor.net 35024 #51; github.com/heishamon/HeishaMon issue 465): 19 Hz above about +4 C, 34-35 Hz at and below about +4 C (the unit's own outdoor reading); the 16 kW taken as the 9/12 kW (no report for the 16 kW)"
+    confidence: "low"
+    note: "maximum not known yet (learned at runtime; contributions welcome); the 34-35 Hz floor follows the unit's own outdoor sensor: an installer offset on that sensor (up to +2 K) or a resistor moves the step"
+  - outdoor_c: -2
+    min_hz: 35.0
+    max_hz: null
+    min_stable_hz: null
+    source: "minimum: owner reports, 6+ independent on 9 and 12 kW (photovoltaikforum.com threads 254523, 164577 p.316, 189605 #32.672-674 and #33.167; akkudoktor.net 35024 #51; github.com/heishamon/HeishaMon issue 465): 19 Hz above about +4 C, 34-35 Hz at and below about +4 C (the unit's own outdoor reading); the 16 kW taken as the 9/12 kW (no report for the 16 kW)"
+    confidence: "low"
+    note: "maximum not known yet (learned at runtime; contributions welcome); the 34-35 Hz floor follows the unit's own outdoor sensor: an installer offset on that sensor (up to +2 K) or a resistor moves the step"
+  - outdoor_c: 2
+    min_hz: 35.0
+    max_hz: null
+    min_stable_hz: null
+    source: "minimum: owner reports, 6+ independent on 9 and 12 kW (photovoltaikforum.com threads 254523, 164577 p.316, 189605 #32.672-674 and #33.167; akkudoktor.net 35024 #51; github.com/heishamon/HeishaMon issue 465): 19 Hz above about +4 C, 34-35 Hz at and below about +4 C (the unit's own outdoor reading); the 16 kW taken as the 9/12 kW (no report for the 16 kW)"
+    confidence: "low"
+    note: "maximum not known yet (learned at runtime; contributions welcome); the 34-35 Hz floor follows the unit's own outdoor sensor: an installer offset on that sensor (up to +2 K) or a resistor moves the step"
+  - outdoor_c: 7
+    min_hz: 19.0
+    max_hz: null
+    min_stable_hz: null
+    source: "minimum: owner reports, 6+ independent on 9 and 12 kW (photovoltaikforum.com threads 254523, 164577 p.316, 189605 #32.672-674 and #33.167; akkudoktor.net 35024 #51; github.com/heishamon/HeishaMon issue 465): 19 Hz above about +4 C, 34-35 Hz at and below about +4 C (the unit's own outdoor reading); the 16 kW taken as the 9/12 kW (no report for the 16 kW)"
+    confidence: "low"
+    note: "maximum not known yet (learned at runtime; contributions welcome); the 34-35 Hz floor follows the unit's own outdoor sensor: an installer offset on that sensor (up to +2 K) or a resistor moves the step"
+  - outdoor_c: 12
+    min_hz: 19.0
+    max_hz: null
+    min_stable_hz: null
+    source: "minimum: owner reports, 6+ independent on 9 and 12 kW (photovoltaikforum.com threads 254523, 164577 p.316, 189605 #32.672-674 and #33.167; akkudoktor.net 35024 #51; github.com/heishamon/HeishaMon issue 465): 19 Hz above about +4 C, 34-35 Hz at and below about +4 C (the unit's own outdoor reading); the 16 kW taken as the 9/12 kW (no report for the 16 kW)"
+    confidence: "low"
+    note: "maximum not known yet (learned at runtime; contributions welcome); the 34-35 Hz floor follows the unit's own outdoor sensor: an installer offset on that sensor (up to +2 K) or a resistor moves the step"
+  - outdoor_c: 15
+    min_hz: 19.0
+    max_hz: null
+    min_stable_hz: null
+    source: "minimum: owner reports, 6+ independent on 9 and 12 kW (photovoltaikforum.com threads 254523, 164577 p.316, 189605 #32.672-674 and #33.167; akkudoktor.net 35024 #51; github.com/heishamon/HeishaMon issue 465): 19 Hz above about +4 C, 34-35 Hz at and below about +4 C (the unit's own outdoor reading); the 16 kW taken as the 9/12 kW (no report for the 16 kW)"
+    confidence: "low"
+    note: "maximum not known yet (learned at runtime; contributions welcome); the 34-35 Hz floor follows the unit's own outdoor sensor: an installer offset on that sensor (up to +2 K) or a resistor moves the step"
+  - outdoor_c: 20
+    min_hz: 19.0
+    max_hz: null
+    min_stable_hz: null
+    source: "minimum: owner reports, 6+ independent on 9 and 12 kW (photovoltaikforum.com threads 254523, 164577 p.316, 189605 #32.672-674 and #33.167; akkudoktor.net 35024 #51; github.com/heishamon/HeishaMon issue 465): 19 Hz above about +4 C, 34-35 Hz at and below about +4 C (the unit's own outdoor reading); the 16 kW taken as the 9/12 kW (no report for the 16 kW)"
+    confidence: "low"
+    note: "maximum not known yet (learned at runtime; contributions welcome); the 34-35 Hz floor follows the unit's own outdoor sensor: an installer offset on that sensor (up to +2 K) or a resistor moves the step"
+reference_points: []
+reference_table:
+  value: "MXC16J9E8"
+  source: "service-manual capacity table PAPAMY2112029CE p.201 (identical in Panasonic Aquarea range 2025/2026 catalogue p.124), in reference_tables_catalogue.py"
+pump:
+  max_flow_l_per_min:
+    value: null
+    note: "the pump curve is in measured_history.py / a measured curve (docs/pump-duty.md)"

@@ -1,0 +1,85 @@
+# A Model file (ADR-0001, ADR-0004): every value with its source; an unknown value is null with a note.
+# Contribute a missing value with the "Hardware data" issue form or a pull request (sources required).
+model: "WH-UX09HE5"
+code: "UX09HE5"
+series: "TCHS"
+capacity_kw:
+  value: 9
+  source: "model code"
+fan_rated_rpm:
+  value: null
+  note: "not known (no service manual read for this unit)"
+backup_heater:
+  stages_kw:
+    value: null
+    note: "in the indoor unit (split): its code is not part of the outdoor model"
+top92_labels:
+  value: ["WH-SXC09H3E5 9 1ph T-CAP"]
+  source: "HeishaMon HeatPumpType.md entries #2, #49, #73 as the Home Assistant aquarea integration labels them (hardware/heishamon_models.yaml)"
+keymark_certificates:
+  value: ["011-1W0511"]
+  source: "heatpumpkeymark.com, holder Panasonic Marketing Europe GmbH (9 Dec 2026)"
+own_fit: []
+frequency_limits:
+  - outdoor_c: -20
+    min_hz: null
+    max_hz: null
+    min_stable_hz: null
+    note: "maximum not known yet (learned at runtime; contributions welcome); minimum not known yet (learned at runtime; contributions welcome)"
+  - outdoor_c: -15
+    min_hz: null
+    max_hz: null
+    min_stable_hz: null
+    note: "maximum not known yet (learned at runtime; contributions welcome); minimum not known yet (learned at runtime; contributions welcome)"
+  - outdoor_c: -10
+    min_hz: null
+    max_hz: null
+    min_stable_hz: null
+    note: "maximum not known yet (learned at runtime; contributions welcome); minimum not known yet (learned at runtime; contributions welcome)"
+  - outdoor_c: -7
+    min_hz: null
+    max_hz: null
+    min_stable_hz: null
+    note: "maximum not known yet (learned at runtime; contributions welcome); minimum not known yet (learned at runtime; contributions welcome)"
+  - outdoor_c: -2
+    min_hz: null
+    max_hz: null
+    min_stable_hz: null
+    note: "maximum not known yet (learned at runtime; contributions welcome); minimum not known yet (learned at runtime; contributions welcome)"
+  - outdoor_c: 2
+    min_hz: null
+    max_hz: null
+    min_stable_hz: null
+    note: "maximum not known yet (learned at runtime; contributions welcome); minimum not known yet (learned at runtime; contributions welcome)"
+  - outdoor_c: 7
+    min_hz: 35.0
+    max_hz: null
+    min_stable_hz: null
+    source: "minimum: single owner report (github.com/heishamon/HeishaMon discussion 1159, WH-UX09HE5): every start at 34-35 Hz at 8-10 C outdoor, never lower (its service manual names a 'Low Frequency Protection 2' without a value)"
+    confidence: "low"
+    note: "maximum not known yet (learned at runtime; contributions welcome); the 8-10 C report only; the floor may follow the T-CAP J's step (35 Hz at and below about +4 C)"
+  - outdoor_c: 12
+    min_hz: 35.0
+    max_hz: null
+    min_stable_hz: null
+    source: "minimum: single owner report (github.com/heishamon/HeishaMon discussion 1159, WH-UX09HE5): every start at 34-35 Hz at 8-10 C outdoor, never lower (its service manual names a 'Low Frequency Protection 2' without a value)"
+    confidence: "low"
+    note: "maximum not known yet (learned at runtime; contributions welcome); the 8-10 C report only; the floor may follow the T-CAP J's step (35 Hz at and below about +4 C)"
+  - outdoor_c: 15
+    min_hz: null
+    max_hz: null
+    min_stable_hz: null
+    note: "maximum not known yet (learned at runtime; contributions welcome); minimum not known yet (learned at runtime; contributions welcome)"
+  - outdoor_c: 20
+    min_hz: null
+    max_hz: null
+    min_stable_hz: null
+    note: "maximum not known yet (learned at runtime; contributions welcome); minimum not known yet (learned at runtime; contributions welcome)"
+reference_points: []
+reference_table:
+  value: "UX09HE5"
+  source: "service-manual capacity table in reference_tables_data.py (PAPAMY2104016CE)"
+pump:
+  max_flow_l_per_min:
+    value: null
+    note: "the pump curve is in measured_history.py / a measured curve (docs/pump-duty.md)"

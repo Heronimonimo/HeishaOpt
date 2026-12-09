@@ -1,0 +1,158 @@
+# A Model file (ADR-0001, ADR-0004): every value with its source; an unknown value is null with a note.
+# Contribute a missing value with the "Hardware data" issue form or a pull request (sources required).
+model: "WH-MXC09J3E5"
+code: "MXC09J3E5"
+series: "TC"
+capacity_kw:
+  value: 9
+  source: "model code"
+fan_rated_rpm:
+  value: 460.0
+  source: "as the 3-phase WH-MXC09J3E8 (the 1-phase E5: same refrigerant charge, KEYMARK subtype and catalogue figures; no E5 service manual found). Panasonic service manual PAPAMY2110029CE (T-CAP J generation WH-MXC09/12J): two fans 440/480 rpm, the mean"
+backup_heater:
+  stages_kw:
+    value: [3]
+    source: "Panasonic model code: the digit before E5/E8 is the backup heater kW (J3); 3 kW steps assumed"
+frequency_limits:
+  - outdoor_c: -20
+    min_hz: 35.0
+    max_hz: null
+    min_stable_hz: null
+    source: "minimum: owner reports, 6+ independent on 9 and 12 kW (photovoltaikforum.com threads 254523, 164577 p.316, 189605 #32.672-674 and #33.167; akkudoktor.net 35024 #51; github.com/heishamon/HeishaMon issue 465): 19 Hz above about +4 C, 34-35 Hz at and below about +4 C (the unit's own outdoor reading); the 1-phase E5 taken as the E8 (no E5 report)"
+    confidence: "medium"
+    note: "maximum not known yet (learned at runtime; contributions welcome); the 34-35 Hz floor follows the unit's own outdoor sensor: an installer offset on that sensor (up to +2 K) or a resistor moves the step"
+  - outdoor_c: -15
+    min_hz: 35.0
+    max_hz: null
+    min_stable_hz: null
+    source: "minimum: owner reports, 6+ independent on 9 and 12 kW (photovoltaikforum.com threads 254523, 164577 p.316, 189605 #32.672-674 and #33.167; akkudoktor.net 35024 #51; github.com/heishamon/HeishaMon issue 465): 19 Hz above about +4 C, 34-35 Hz at and below about +4 C (the unit's own outdoor reading); the 1-phase E5 taken as the E8 (no E5 report)"
+    confidence: "medium"
+    note: "maximum not known yet (learned at runtime; contributions welcome); the 34-35 Hz floor follows the unit's own outdoor sensor: an installer offset on that sensor (up to +2 K) or a resistor moves the step"
+  - outdoor_c: -10
+    min_hz: 35.0
+    max_hz: null
+    min_stable_hz: null
+    source: "minimum: owner reports, 6+ independent on 9 and 12 kW (photovoltaikforum.com threads 254523, 164577 p.316, 189605 #32.672-674 and #33.167; akkudoktor.net 35024 #51; github.com/heishamon/HeishaMon issue 465): 19 Hz above about +4 C, 34-35 Hz at and below about +4 C (the unit's own outdoor reading); the 1-phase E5 taken as the E8 (no E5 report)"
+    confidence: "medium"
+    note: "maximum not known yet (learned at runtime; contributions welcome); the 34-35 Hz floor follows the unit's own outdoor sensor: an installer offset on that sensor (up to +2 K) or a resistor moves the step"
+  - outdoor_c: -7
+    min_hz: 35.0
+    max_hz: null
+    min_stable_hz: null
+    source: "minimum: owner reports, 6+ independent on 9 and 12 kW (photovoltaikforum.com threads 254523, 164577 p.316, 189605 #32.672-674 and #33.167; akkudoktor.net 35024 #51; github.com/heishamon/HeishaMon issue 465): 19 Hz above about +4 C, 34-35 Hz at and below about +4 C (the unit's own outdoor reading); the 1-phase E5 taken as the E8 (no E5 report)"
+    confidence: "medium"
+    note: "maximum not known yet (learned at runtime; contributions welcome); the 34-35 Hz floor follows the unit's own outdoor sensor: an installer offset on that sensor (up to +2 K) or a resistor moves the step"
+  - outdoor_c: -2
+    min_hz: 35.0
+    max_hz: 48.0
+    min_stable_hz: null
+    source: "minimum: owner reports, 6+ independent on 9 and 12 kW (photovoltaikforum.com threads 254523, 164577 p.316, 189605 #32.672-674 and #33.167; akkudoktor.net 35024 #51; github.com/heishamon/HeishaMon issue 465): 19 Hz above about +4 C, 34-35 Hz at and below about +4 C (the unit's own outdoor reading); the 1-phase E5 taken as the E8 (no E5 report); maximum: single unconfirmed report (haustechnikdialog.de 271892 / 259732, search snippets): 48 Hz released at -2 / -3 C (46 with quiet mode 2); the E5 taken as the E8"
+    min_hz_confidence: "medium"
+    max_hz_confidence: "low"
+    note: "the 34-35 Hz floor follows the unit's own outdoor sensor: an installer offset on that sensor (up to +2 K) or a resistor moves the step"
+  - outdoor_c: 2
+    min_hz: 35.0
+    max_hz: null
+    min_stable_hz: null
+    source: "minimum: owner reports, 6+ independent on 9 and 12 kW (photovoltaikforum.com threads 254523, 164577 p.316, 189605 #32.672-674 and #33.167; akkudoktor.net 35024 #51; github.com/heishamon/HeishaMon issue 465): 19 Hz above about +4 C, 34-35 Hz at and below about +4 C (the unit's own outdoor reading); the 1-phase E5 taken as the E8 (no E5 report)"
+    confidence: "medium"
+    note: "maximum not known yet (learned at runtime; contributions welcome); the 34-35 Hz floor follows the unit's own outdoor sensor: an installer offset on that sensor (up to +2 K) or a resistor moves the step"
+  - outdoor_c: 7
+    min_hz: 19.0
+    max_hz: null
+    min_stable_hz: null
+    source: "minimum: owner reports, 6+ independent on 9 and 12 kW (photovoltaikforum.com threads 254523, 164577 p.316, 189605 #32.672-674 and #33.167; akkudoktor.net 35024 #51; github.com/heishamon/HeishaMon issue 465): 19 Hz above about +4 C, 34-35 Hz at and below about +4 C (the unit's own outdoor reading); the 1-phase E5 taken as the E8 (no E5 report)"
+    confidence: "medium"
+    note: "maximum not known yet (learned at runtime; contributions welcome); the 34-35 Hz floor follows the unit's own outdoor sensor: an installer offset on that sensor (up to +2 K) or a resistor moves the step"
+  - outdoor_c: 12
+    min_hz: 19.0
+    max_hz: null
+    min_stable_hz: null
+    source: "minimum: owner reports, 6+ independent on 9 and 12 kW (photovoltaikforum.com threads 254523, 164577 p.316, 189605 #32.672-674 and #33.167; akkudoktor.net 35024 #51; github.com/heishamon/HeishaMon issue 465): 19 Hz above about +4 C, 34-35 Hz at and below about +4 C (the unit's own outdoor reading); the 1-phase E5 taken as the E8 (no E5 report)"
+    confidence: "medium"
+    note: "maximum not known yet (learned at runtime; contributions welcome); the 34-35 Hz floor follows the unit's own outdoor sensor: an installer offset on that sensor (up to +2 K) or a resistor moves the step"
+  - outdoor_c: 15
+    min_hz: 19.0
+    max_hz: null
+    min_stable_hz: null
+    source: "minimum: owner reports, 6+ independent on 9 and 12 kW (photovoltaikforum.com threads 254523, 164577 p.316, 189605 #32.672-674 and #33.167; akkudoktor.net 35024 #51; github.com/heishamon/HeishaMon issue 465): 19 Hz above about +4 C, 34-35 Hz at and below about +4 C (the unit's own outdoor reading); the 1-phase E5 taken as the E8 (no E5 report)"
+    confidence: "medium"
+    note: "maximum not known yet (learned at runtime; contributions welcome); the 34-35 Hz floor follows the unit's own outdoor sensor: an installer offset on that sensor (up to +2 K) or a resistor moves the step"
+  - outdoor_c: 20
+    min_hz: 19.0
+    max_hz: null
+    min_stable_hz: null
+    source: "minimum: owner reports, 6+ independent on 9 and 12 kW (photovoltaikforum.com threads 254523, 164577 p.316, 189605 #32.672-674 and #33.167; akkudoktor.net 35024 #51; github.com/heishamon/HeishaMon issue 465): 19 Hz above about +4 C, 34-35 Hz at and below about +4 C (the unit's own outdoor reading); the 1-phase E5 taken as the E8 (no E5 report)"
+    confidence: "medium"
+    note: "maximum not known yet (learned at runtime; contributions welcome); the 34-35 Hz floor follows the unit's own outdoor sensor: an installer offset on that sensor (up to +2 K) or a resistor moves the step"
+reference_points:
+  - standard: "EN 14825 average climate"
+    point: "A"
+    outdoor_c: -7
+    flow_c: 34
+    heat_kw: 8.0
+    cop: 3.04
+    source: "Heat Pump Keymark (EN 14825, average climate) via the FZJ hplib input CSV \"Aquarea_Monobloc_9-12_kW_T-CAP_(J_Series)_+_TD20.csv\" (first model of the 9-12 kW file)"
+  - standard: "EN 14825 average climate"
+    point: "B"
+    outdoor_c: 2
+    flow_c: 30
+    heat_kw: 4.9
+    cop: 4.93
+    source: "Heat Pump Keymark (EN 14825, average climate) via the FZJ hplib input CSV \"Aquarea_Monobloc_9-12_kW_T-CAP_(J_Series)_+_TD20.csv\" (first model of the 9-12 kW file)"
+  - standard: "EN 14825 average climate"
+    point: "C"
+    outdoor_c: 7
+    flow_c: 27
+    heat_kw: 5.4
+    cop: 6.26
+    source: "Heat Pump Keymark (EN 14825, average climate) via the FZJ hplib input CSV \"Aquarea_Monobloc_9-12_kW_T-CAP_(J_Series)_+_TD20.csv\" (first model of the 9-12 kW file)"
+  - standard: "EN 14825 average climate"
+    point: "D"
+    outdoor_c: 12
+    flow_c: 24
+    heat_kw: 6.3
+    cop: 8.19
+    source: "Heat Pump Keymark (EN 14825, average climate) via the FZJ hplib input CSV \"Aquarea_Monobloc_9-12_kW_T-CAP_(J_Series)_+_TD20.csv\" (first model of the 9-12 kW file)"
+  - standard: "EN 14825 average climate"
+    point: "A"
+    outdoor_c: -7
+    flow_c: 52
+    heat_kw: 8.0
+    cop: 2.33
+    source: "Heat Pump Keymark (EN 14825, average climate) via the FZJ hplib input CSV \"Aquarea_Monobloc_9-12_kW_T-CAP_(J_Series)_+_TD20.csv\" (first model of the 9-12 kW file)"
+  - standard: "EN 14825 average climate"
+    point: "B"
+    outdoor_c: 2
+    flow_c: 42
+    heat_kw: 4.9
+    cop: 3.46
+    source: "Heat Pump Keymark (EN 14825, average climate) via the FZJ hplib input CSV \"Aquarea_Monobloc_9-12_kW_T-CAP_(J_Series)_+_TD20.csv\" (first model of the 9-12 kW file)"
+  - standard: "EN 14825 average climate"
+    point: "C"
+    outdoor_c: 7
+    flow_c: 36
+    heat_kw: 5.1
+    cop: 4.48
+    source: "Heat Pump Keymark (EN 14825, average climate) via the FZJ hplib input CSV \"Aquarea_Monobloc_9-12_kW_T-CAP_(J_Series)_+_TD20.csv\" (first model of the 9-12 kW file)"
+  - standard: "EN 14825 average climate"
+    point: "D"
+    outdoor_c: 12
+    flow_c: 30
+    heat_kw: 6.1
+    cop: 6.02
+    source: "Heat Pump Keymark (EN 14825, average climate) via the FZJ hplib input CSV \"Aquarea_Monobloc_9-12_kW_T-CAP_(J_Series)_+_TD20.csv\" (first model of the 9-12 kW file)"
+reference_table:
+  value: "MXC09J3E5"
+  source: "catalogue capacity table in reference_tables_catalogue.py (Panasonic Aquarea range 2025/2026 catalogue p.124)"
+refrigerant_charge_kg:
+  value: null
+  note: "not in the extracted service-manual notes yet"
+pump:
+  max_flow_l_per_min:
+    value: null
+    note: "the pump curve is in measured_history.py / a measured curve (docs/pump-duty.md)"
+own_fit: []
+top92_labels:
+  value: ["WH-MXC09J3E5 9 1ph T-CAP"]
+  source: "HeishaMon HeatPumpType.md entries #32 as the Home Assistant aquarea integration labels them (hardware/heishamon_models.yaml)"

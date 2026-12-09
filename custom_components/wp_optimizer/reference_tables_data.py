@@ -278,3 +278,8 @@ TABLES = {
         'pin': [[3120, 3430, 3280, 3150, None, None], [3200, 3560, 3500, 3430, None, None], [2920, 3200, 3400, 3550, 3550, None], [2150, 2500, 2980, 3290, 3530, 3560], [1650, 2050, 2500, 2900, 3350, 3400], [1580, 1980, 2580, 2940, 3560, 3560], [850, 1280, 1730, 2200, 2700, 2900]],
     },
 }
+
+# the catalogue tables for the outdoor units without a service-manual table (reference_tables_catalogue.py)
+from .reference_tables_catalogue import CATALOGUE as _CATALOGUE  # noqa: E402
+
+TABLES = dict(sorted({**_CATALOGUE, **TABLES}.items()))   # by model code (the model choice lists them so)
