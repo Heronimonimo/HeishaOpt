@@ -1,6 +1,6 @@
-"""The selection gate between the two support levels (user rule, 9 Dec 2026): a Series ships the model trained on live
-data (level 1) only when that model beats the model trained on table data (level 2) on the same held-out OEM test
-data; otherwise it ships level 2. Both fits are scored on the same test rows (the newest winter, from base.yaml's
+"""The selection gate between Gold and Silver (user rule, 9 Dec 2026): a Series ships the model trained on live data
+(Gold) only when that model beats the model trained on table data (Silver) on the same held-out OEM test data;
+otherwise it ships Silver (decision: gold / silver). Gold also needs enough units and a full winter (support.py). Both fits are scored on the same test rows (the newest winter, from base.yaml's
 test_from, never fitted, plus the held-out units), per unit; a Series' score is the mean over its units.
 
 Level 1 passes when, for the Series,
@@ -42,6 +42,14 @@ def thresholds() -> dict:
             'cold_below_c': float(g.get('cold_below_c', -2.0)), 'cold_min_rows': int(g.get('cold_min_rows', 30))}
 
 
+def full_winters(first: str | None, last: str | None) -> int | None:
+    """Heating seasons fully covered by a unit's data span (from 15 Oct to 15 Apr)."""
+    if not first or not last:
+        return None
+    a, b = dt.date.fromisoformat(first[:10]), dt.date.fromisoformat(last[:10])
+    return sum(1 for y in range(a.year - 1, b.year + 1) if a <= dt.date(y, 10, 15) and b >= dt.date(y + 1, 4, 15))
+
+
 def unit_scores(doc: dict, cold_below: float) -> dict[int, dict]:
     """Per test unit: MAPE and mean bias (%), and the cold cell's MAPE and row count."""
     out = {}
@@ -78,21 +86,21 @@ def series_scores(us: dict[int, dict], series_of: dict[int, str]) -> dict[str, d
 
 def decide(live: dict, tab: dict, th: dict) -> tuple[str, str]:
     if live.get('mape_pct') is None or tab.get('mape_pct') is None:
-        return 'tables', 'not scored on both levels'
+        return 'silver', 'not scored on both levels'
     gain = round(tab['mape_pct'] - live['mape_pct'], 2)
     if gain < th['mape_gain_min']:
-        return 'tables', f'live data not better: MAPE {live["mape_pct"]} % vs {tab["mape_pct"]} % on table data ' \
+        return 'silver', f'live data not better: MAPE {live["mape_pct"]} % vs {tab["mape_pct"]} % on table data ' \
                          f'(gain {gain:+} points, needs ≥ {th["mape_gain_min"]})'
     cold_ok = (live.get('cold_n') or 0) >= th['cold_min_rows'] and (tab.get('cold_n') or 0) >= th['cold_min_rows']
     if cold_ok:
         worse = round(live['cold_mape_pct'] - tab['cold_mape_pct'], 2)
         if worse > th['cold_margin']:
-            return 'tables', f'live data worse below {th["cold_below_c"]:g} °C: {live["cold_mape_pct"]} % vs ' \
+            return 'silver', f'live data worse below {th["cold_below_c"]:g} °C: {live["cold_mape_pct"]} % vs ' \
                              f'{tab["cold_mape_pct"]} % (by {worse} points, margin {th["cold_margin"]})'
         cold = f'; below {th["cold_below_c"]:g} °C {live["cold_mape_pct"]} % vs {tab["cold_mape_pct"]} %'
     else:
         cold = f'; cold cell not testable (< {th["cold_min_rows"]} test rows)'
-    return 'live', f'live data beats table data by {gain} points: MAPE {live["mape_pct"]} % vs {tab["mape_pct"]} %{cold}'
+    return 'gold', f'live data beats table data by {gain} points: MAPE {live["mape_pct"]} % vs {tab["mape_pct"]} %{cold}'
 
 
 def run(live_doc: dict, tab_doc: dict, live_run: str, tab_run: str, th: dict | None = None) -> dict:
@@ -109,8 +117,15 @@ def run(live_doc: dict, tab_doc: dict, live_run: str, tab_run: str, th: dict | N
     for sk in sorted(set(ls) | set(ts)):
         d, why = decide(ls.get(sk, {}), ts.get(sk, {}), th)
         res['series'][sk] = {'decision': d, 'reason': why, 'live': ls.get(sk), 'tables': ts.get(sk)}
+    rep = live_doc.get('units_report') or {}
     for u in sorted(common):
-        res['units'][u] = {'series': series_of.get(u), 'model': model_of.get(u), 'live': lu[u], 'tables': tu[u]}
+        r = rep.get(str(u)) or {}
+        res['units'][u] = {'series': series_of.get(u), 'model': model_of.get(u), 'live': lu[u], 'tables': tu[u],
+                           'first': r.get('first'), 'last': r.get('last'), 'days': r.get('days_with_rows'),
+                           'full_winters': full_winters(r.get('first'), r.get('last'))}
+    for sk, r in res['series'].items():                     # the Series' data depth (Gold needs a full winter)
+        ws = [v['full_winters'] for v in res['units'].values() if v['series'] == sk and v['full_winters'] is not None]
+        r['full_winters'] = max(ws) if ws else None
     return res
 
 
@@ -130,7 +145,8 @@ def to_yaml(res: dict) -> str:
     L += [f'  {k}: {v}' for k, v in res['thresholds'].items()]
     L.append('series:')
     for sk, r in res['series'].items():
-        L += [f'  {sk}:', f'    decision: {_q(r["decision"])}', f'    reason: {_q(r["reason"])}']
+        L += [f'  {sk}:', f'    decision: {_q(r["decision"])}', f'    reason: {_q(r["reason"])}',
+              f'    full_winters: {_v(r.get("full_winters"))}']
         for lv in ('live', 'tables'):
             s = r[lv]
             if not s:
@@ -142,6 +158,7 @@ def to_yaml(res: dict) -> str:
     L.append('units:')
     for u, r in res['units'].items():
         L += [f'  u{u}:', f'    series: {_v(r["series"])}', f'    model: {_v(r["model"])}']
+        L += [f'    {k}: {_v(r.get(k))}' for k in ('first', 'last', 'days', 'full_winters')]
         for lv in ('live', 'tables'):
             s = r[lv]
             L.append(f'    {lv}:')

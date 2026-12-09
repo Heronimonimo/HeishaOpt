@@ -159,12 +159,16 @@ def table_fit(a, RF, FIT) -> None:
     srcs = [x for x in a.tables.split(',') if x]
     fitp, hold = [], []
     for src in srcs:
-        f_, h_ = _split(allp.get(src) or [], a.holdout)
+        if not allp.get(src):
+            raise SystemExit(f'--tables {src}: no points for {ser["models"]} (fetch failed or no data)')
+        f_, h_ = _split(allp[src], a.holdout)
         fitp += f_
         hold += h_
-    if not fitp:
-        raise SystemExit(f'no table points for {ser["models"]} from {srcs}')
-    opts = FIT.FitOptions(unpin=unpin, table=(fitp, 1.0, None), cold_table=([], 0.0, None))
+    # Points at or below 2 °C include defrosts (tables and EN 14825 bins alike), the model is steady: they bound the
+    # fit (band ±15 %, as stage 1) instead of pulling it; the sanity bar is on the warm held-out points.
+    warm = [x for x in fitp if x['out'] > 2]
+    cold = [x for x in fitp if x['out'] <= 2]
+    opts = FIT.FitOptions(unpin=unpin, table=(warm, 1.0, None), cold_table=(cold, 1.0, 0.15) if cold else ([], 0.0, None))
     t0 = time.time()
     before = {src: _per_model(RF, TB, start, pts) for src, pts in allp.items()}
     p, cost = FIT.fit([], start, iters=a.iters, log=lambda m: print(m, flush=True), opts=opts)
@@ -176,7 +180,10 @@ def table_fit(a, RF, FIT) -> None:
            'params': {k: (round(v, 6) if isinstance(v, float) else v) for k, v in p.items() if not k.startswith(('kf:', 'unit_heat_factor:'))},
            'table_scores_before': before,
            'table_scores': {src: _per_model(RF, TB, p, pts) for src, pts in allp.items()},
-           'table_scores_fitted': _per_model(RF, TB, p, fitp), 'table_scores_holdout': _per_model(RF, TB, p, hold),
+           'table_scores_fitted': _per_model(RF, TB, p, [x for x in fitp if x['out'] > 2]),
+           'table_scores_holdout': _per_model(RF, TB, p, [x for x in hold if x['out'] > 2]),
+           'table_scores_holdout_cold': _per_model(RF, TB, p, [x for x in hold if x['out'] <= 2]),
+           'scores_note': 'fitted / holdout: points above 2 °C; holdout_cold: at or below 2 °C (with defrosts)',
            'keymark_provenance': __import__('tools.modelbuild.keymark', fromlist=['P']).PROVENANCE, 'cost': round(cost, 4),
            'confidence': 'table data only (no public monitored unit)',
            'sources': ['Panasonic Aquarea service manuals, Heating Capacity Tables (reference_tables_data.py, tables.py)',

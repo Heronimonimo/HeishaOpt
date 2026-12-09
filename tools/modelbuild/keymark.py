@@ -89,8 +89,17 @@ def fetch(sid: int, cache: str) -> str:
     if not os.path.exists(path):
         os.makedirs(os.path.dirname(path), exist_ok=True)
         req = urllib.request.Request(CSV_URL.format(sid=sid), headers={'User-Agent': 'HeishaOpt-modelbuild'})
-        with urllib.request.urlopen(req, timeout=60) as r:
-            data = r.read()
+        for attempt in range(4):                             # parallel jobs: retry politely (5, 20, 60 s)
+            try:
+                with urllib.request.urlopen(req, timeout=60) as r:
+                    data = r.read()
+                if b'varName' not in data[:2000]:
+                    raise ValueError('not a KEYMARK CSV export')
+                break
+            except Exception:
+                if attempt == 3:
+                    raise
+                time.sleep((5, 20, 60)[attempt])
         with open(path, 'wb') as f:
             f.write(data)
         time.sleep(2.0)                                     # politely: one request at a time

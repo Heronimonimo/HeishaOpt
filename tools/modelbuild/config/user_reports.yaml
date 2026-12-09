@@ -1,0 +1,20 @@
+# User model reports (tools/modelbuild/user_reports.py; docs/support-levels.md). Generated from the GitHub issues
+# labelled model-report, plus entries without an issue (e.g. the developer's own unit). Anonymised: no names,
+# no location, no raw data. accepted: a maintainer accepted the report (issue label "accepted").
+reports:
+  - model: "MDC05J3E5"
+    source: "developer unit, HeishaOpt step 7 unit map, 7.6 days, Dec 2026"
+    date: "2026-12-09"
+    accepted: true
+    heating_days: 7.6
+    electricity_mae_pct: 2.4
+    electricity_bias_pct: 0.0
+    heat_mae_pct: 5.3
+    heat_bias_pct: 0.5
+    frequency_limits:
+      - outdoor_c: [-2, 2]
+        min_hz: 19.5
+        min_stable_hz: 19.5
+        max_hz: 46.5
+      - outdoor_c: 7
+        max_hz_at_least: 32.6

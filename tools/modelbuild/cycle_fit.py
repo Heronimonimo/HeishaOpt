@@ -191,7 +191,7 @@ def table_residuals(p: dict, pts: list[dict], weight: float, band: float | None 
             pw = None if hz is None else RF.heating(q, hz, pt["ret"], pt["lpm"], pt["out"], 85.0, pt.get("fan")).power_kw
         except (OverflowError, ValueError, ZeroDivisionError):   # the cycle did not solve (far outside the range)
             pw = None
-        if pw is None:
+        if pw is None or not pw > 0:                           # no positive power: unsolved as well
             out.append(10.0 * s)
             continue
         pw += DP_INT_KPA * (pt["lpm"] / Q_NOM) ** 1.85 * pt["lpm"] / 60000.0 / PUMP_ETA
