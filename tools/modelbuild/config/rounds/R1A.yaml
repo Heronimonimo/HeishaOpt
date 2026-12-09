@@ -1,0 +1,38 @@
+# Residual-improvement round (see note). Full flag lists per job.
+round: "R1A"
+note: "R1A (10 Dec 2026): residual iteration 1 on JD (T-CAP J, L, L9), from DP-JD with --resid (reference: RES). Options from the RES tilts: e1w (efficiency_ratio_slope -0.1..0.4 and curvature 0..1 free: lift/outdoor tilt, e1 at its bound in J), dto (the meter's dT offset -0.3..0.3 K: dT tilt), nw (plate exchanger water-side flow exponent 0.3..1.2: flow tilt), su (start-up heat deficit 0..1 kW with tau 20..240 min in the direct fit: run-time and defrost-proximity tilt)."
+series: "J"
+rows: 600
+outer: 3
+data_from:
+  - interval: 60
+    from: "2023-10"
+jobs:
+  - name: "R1A-e1w"
+    units: [354, 241, 440, 229, 682, 644, 648, 405, 429, 672, 936]
+    interval: 60
+    python: "pypy3.11"
+    rows: 2933
+    flags: "--weather hist-forecast --par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-10-01 --start tools/modelbuild/series_Y.json --no-heater --idle-heat --uaw-area J:1.36993,TC:1.45051,L:1.47139,L9:1.47139 --no-backup-heater --data-from 2023-10 --multi TC,L,L9 --hw-free uac --hw-base L9:L --holdout 241 --dpd-per-series 1.1 --set pin_volumetric_to_rated=1 --resid"
+    extra: "eta=0.7:0.98,kl=0.02:0.3,e1=-0.1:0.4,dps=0:10,uac=0.3:3,es=0:0.6,kinv=0:0.15,prun=0:0.15,k4w=0:0.05,hzs=1.044152:1.044152,ksh=0:0,kplate=1.6862:16.8622,kv=0:0.06,klx=0.3:2,dpd=20:5000,e2=0:1"
+  - name: "R1A-dto"
+    units: [354, 241, 440, 229, 682, 644, 648, 405, 429, 672, 936]
+    interval: 60
+    python: "pypy3.11"
+    rows: 2933
+    flags: "--weather hist-forecast --par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-10-01 --start tools/modelbuild/series_Y.json --no-heater --idle-heat --uaw-area J:1.36993,TC:1.45051,L:1.47139,L9:1.47139 --no-backup-heater --data-from 2023-10 --multi TC,L,L9 --hw-free uac --hw-base L9:L --holdout 241 --dpd-per-series 1.1 --set pin_volumetric_to_rated=1 --resid"
+    extra: "eta=0.7:0.98,kl=0.02:0.3,e1=0.02:0.15,dps=0:10,uac=0.3:3,es=0:0.6,kinv=0:0.15,prun=0:0.15,k4w=0:0.05,hzs=1.044152:1.044152,ksh=0:0,kplate=1.6862:16.8622,kv=0:0.06,klx=0.3:2,dpd=20:5000,dto=-0.3:0.3"
+  - name: "R1A-nw"
+    units: [354, 241, 440, 229, 682, 644, 648, 405, 429, 672, 936]
+    interval: 60
+    python: "pypy3.11"
+    rows: 2933
+    flags: "--weather hist-forecast --par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-10-01 --start tools/modelbuild/series_Y.json --no-heater --idle-heat --uaw-area J:1.36993,TC:1.45051,L:1.47139,L9:1.47139 --no-backup-heater --data-from 2023-10 --multi TC,L,L9 --hw-free uac --hw-base L9:L --holdout 241 --dpd-per-series 1.1 --set pin_volumetric_to_rated=1 --resid"
+    extra: "eta=0.7:0.98,kl=0.02:0.3,e1=0.02:0.15,dps=0:10,uac=0.3:3,es=0:0.6,kinv=0:0.15,prun=0:0.15,k4w=0:0.05,hzs=1.044152:1.044152,ksh=0:0,kplate=1.6862:16.8622,kv=0:0.06,klx=0.3:2,dpd=20:5000,nw=0.3:1.2"
+  - name: "R1A-su"
+    units: [354, 241, 440, 229, 682, 644, 648, 405, 429, 672, 936]
+    interval: 60
+    python: "pypy3.11"
+    rows: 2933
+    flags: "--weather hist-forecast --par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-10-01 --start tools/modelbuild/series_Y.json --no-heater --idle-heat --uaw-area J:1.36993,TC:1.45051,L:1.47139,L9:1.47139 --no-backup-heater --data-from 2023-10 --multi TC,L,L9 --hw-free uac --hw-base L9:L --holdout 241 --dpd-per-series 1.1 --set pin_volumetric_to_rated=1 --resid"
+    extra: "eta=0.7:0.98,kl=0.02:0.3,e1=0.02:0.15,dps=0:10,uac=0.3:3,es=0:0.6,kinv=0:0.15,prun=0:0.15,k4w=0:0.05,hzs=1.044152:1.044152,ksh=0:0,kplate=1.6862:16.8622,kv=0:0.06,klx=0.3:2,dpd=20:5000,su_a=0:1,su_tau=20:240"

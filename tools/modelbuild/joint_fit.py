@@ -30,6 +30,21 @@ VAL_ROWS = 5000
 HUBER = 0.0                           # --huber k: residuals beyond k sigma count linearly (robust to transients)
 
 
+SU = {'clock': 'run'}                 # --startup-clock: the start-up deficit's clock: minutes running, or also since a defrost
+
+
+def startup_kw(p: dict, row: dict) -> float:
+    """The heat still missing after a start (startup_heat_deficit_kw · e^(−t/τ)), t the minutes since the compressor
+    started ('run'), with --startup-clock defrost the minutes since the start or the last defrost, whichever is later."""
+    a = p.get('startup_heat_deficit_kw', 0.0)
+    t = row.get('run')
+    if a <= 0 or t is None:
+        return 0.0
+    if SU['clock'] == 'defrost' and row.get('dfr_since') is not None:
+        t = min(t, row['dfr_since'])
+    return a * math.exp(-t / max(1.0, p.get('startup_time_constant_min', 15.0)))
+
+
 def _direct_part(RF, FIT, p, rows, n, opts):
     """--direct residuals: the heat error along the line of equal measured power. Per row (slopes from the round's
     start, rows' sP, sQ): q(f) − sQ/sP·(P(f) − P_meas) − q_meas, i.e. the heat at the frequency that matches the
@@ -50,6 +65,7 @@ def _direct_part(RF, FIT, p, rows, n, opts):
         q = pt.heat_kw - row['sQ'] / row['sP'] * dP if row['sP'] > 1e-6 else pt.heat_kw
         q *= opts.factor(p0, row)                            # the unit's Unit heat factor: measured heat = model heat × factor
         q += p.get('delta_t_sensor_offset_k', 0.0) * row['lpm'] * RF.CW             # the meter's ΔT offset (K): reads flow × (ΔT + dto)
+        q -= startup_kw(p, row)                              # the heat still missing after a start (0 unless freed)
         r = (q - row['q']) / (Q_REL * max(0.3, row['q']))
         k = _W.get('huber', HUBER)
         if k > 0 and abs(r) > k:                             # Huber: r² → 2k|r| − k² beyond k
@@ -268,7 +284,7 @@ def rows_for(RF, HY, p, raw, n, seed=3, unit=None, idx=0):
         if unit is not None:
             UNIT_OF[ts] = unit
         out.append({'ts': ts, 'f': hz, 'pel': r['pel'], 'q': r['q'], 'flow': r['flowT'], 'inlet': r['retT'],
-                    'out': r['out'], 'rh': r['rh'], 'lpm': r['lpm'], 'run': r['run'],
+                    'out': r['out'], 'rh': r['rh'], 'lpm': r['lpm'], 'run': r['run'], 'dfr_since': r.get('dfr_since'),
                     'qs_t': 0.05, 'qs_f': 0.01 * r['lpm'], 'hw': r.get('hw')})   # class-2 meter: matched pair, ultrasonic flow
     return out
 
@@ -402,7 +418,7 @@ def _resid_row(RF, p, col, r, hz, pt, uf, sid, e_q):
         pt1 = RF.heating(RF.for_hw(p, r.get('hw')), hz + 1.0, r['retT'], r['lpm'], r['out'], r['rh'], None)
         sq, sp = pt1.heat_kw - pt.heat_kw, pt1.power_kw - pt.power_kw
         if sq > 1e-4:
-            q_true = (r['q'] - p.get('delta_t_sensor_offset_k', 0.0) * r['lpm'] * RF.CW) / uf
+            q_true = (r['q'] - p.get('delta_t_sensor_offset_k', 0.0) * r['lpm'] * RF.CW + startup_kw(RF.for_hw(p, r.get('hw')), r)) / uf
             e_p = -100.0 * (q_true - pt.heat_kw) / sq * sp / r['pel']
     except (ValueError, OverflowError, ZeroDivisionError):
         pass
@@ -514,6 +530,7 @@ def fit_set(args):
             pt_ = RF.heating(RF.for_hw(p, r.get('hw')), hz, r['retT'], r['lpm'], r['out'], r['rh'], None)
             q = pt_.heat_kw * uf                             # measured = model × factor
             q += p.get('delta_t_sensor_offset_k', 0.0) * r['lpm'] * RF.CW
+            q -= startup_kw(RF.for_hw(p, r.get('hw')), r)
             e.append((100 * (r['q'] - q) / r['q'], hz, r['retT']))
             if col is not None:
                 _resid_row(RF, p, col, r, hz, pt_, uf, unit_ids[i], e[-1][0])
@@ -538,7 +555,7 @@ def fit_set(args):
                     qt = RF.heating(RF.for_hw(p, r.get('hw')), hz, r['retT'], r['lpm'], r['out'], r['rh'], None).heat_kw * uf
                 except (ValueError, OverflowError, ZeroDivisionError):
                     continue
-                qt += p.get('delta_t_sensor_offset_k', 0.0) * r['lpm'] * RF.CW
+                qt += p.get('delta_t_sensor_offset_k', 0.0) * r['lpm'] * RF.CW - startup_kw(RF.for_hw(p, r.get('hw')), r)
                 col.add_train(str(unit_ids[i]), r['ts'], 100 * (r['q'] - qt) / r['q'])
         tilt = _tilt(e)
         tdt = _tilt(inv)                                     # the same on (Hz, 1/ΔT): measurement offset vs physics
@@ -657,8 +674,12 @@ def main(argv=None) -> None:
                     'fitted and is scored apart (table_scores_held)')
     ap.add_argument('--eval', default='', help='no fit: score this result file\'s parameters (and Unit heat factors) with '
                     'the round\'s setup (same flags as the fit it came from)')
+    ap.add_argument('--startup-clock', default='run', choices=('run', 'defrost'), help='the start-up heat deficit '
+                    '(startup_heat_deficit_kw, startup_time_constant_min; free with --extra) counts from the start, or '
+                    'from the start or the last defrost')
     a = ap.parse_args(argv)
     RESID['on'] = a.resid
+    SU['clock'] = a.startup_clock
     oem.STABLE_K = a.stable
     oem.NO_HEATER = a.no_heater
     oem.IDLE_HEAT = a.idle_heat
