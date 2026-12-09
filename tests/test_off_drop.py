@@ -9,8 +9,7 @@ M = importlib.import_module("wpo.model")
 F = importlib.import_module("wpo.fit")
 O = importlib.import_module("wpo.optimizer")
 
-p = M.Params(heat_loss=0.22, thermal_mass=25.0, mass_coupling=2.7, internal_gain=1.0, sun_gain=0.02, sun_gain_slow=-0.018,
-             emitter_u=0.104, emitter_n=1.4, qmin=2.3, qmin_out=0.08, off_drop=0.25)
+p = M.Params(heat_loss=0.22, thermal_mass=25.0, mass_coupling=2.7, internal_gain=1.0, sun_gain=0.02, sun_gain_slow=-0.018, emitter_u=0.104, emitter_n=1.4, off_drop=0.25, unit=M.DefaultUnit(qmin=2.3, qmin_out=0.08))
 # drop_step: towards −off_drop while off (1 h), back slowly while on (8 h); nothing without off_drop
 d = 0.0
 for _ in range(12):

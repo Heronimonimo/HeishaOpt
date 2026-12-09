@@ -69,4 +69,15 @@ assert abs(t.hz_for(t.heat(30.0, 2.0, 35.0), 2.0, 35.0) - 30.0) < 1e-6
 df = U.defaults()
 assert df.source == "defaults" and abs(df.heat(30.0, 0.0) - 30 * 0.14) < 1e-9 and df.qmin(0.0) == 1.2
 assert abs(df.qmax(0.0) - 5.0) < 1e-9 and 1.0 <= df.cop(3.0, 2.0, 35.0) <= 8.0
+# ---- the Unit frequency factor (a drift diagnostic only): measured Hz ÷ the model's Hz at the measured electricity
+rows = []
+for k in range(8 * 288):                                   # 8 days of steady 5-minute rows
+    hz_m, air, ret = 25.0 + 10 * ((k // 12) % 3), 2.0 + (k % 7), 30.0
+    e = sum(w * U._interp(h, ee, hz_m) for (h, _q, ee), w in u._corners(air, ret) if w)
+    rows.append({"ts": 1_000_000.0 + k * 300, "hz": 1.05 * hz_m, "hp_out": air, "out": air, "inlet": ret, "elec": e,
+                 "heat": 3.0, "dfr": 0, "dhw": 0})
+ff = U.frequency_factor(u, rows)
+assert abs(ff["value"] - 1.05) < 0.01 and ff["days"] >= 7 and ff["status"].startswith("diagnostic"), ff
+assert U.frequency_factor(u, rows[:288])["value"] is None                         # a day: still learning
+assert U.frequency_factor(t, rows)["value"] is None                               # no fitted model: nothing to scale
 print("unit map tests ok")

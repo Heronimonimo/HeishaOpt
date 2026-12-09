@@ -475,6 +475,8 @@ unit_map:
   default_lpm: 12.0              # l/min when the pump's usual flow is unknown
   table_flow_max_c: 55.0         # °C: the table's maximum output without frequency limits, up to this water
   rebuild_factor_change: 0.01    # the grid is rebuilt when the Unit heat factor moved more than this (relative)
+  freq_factor_min_rows: 200      # the Unit frequency factor (a drift diagnostic only): steady rows needed ...
+  freq_factor_min_days: 7        # ... over at least this many days
 unit_defaults:                   # the former code defaults (no table, no fitted model)
   cop_k: 0.45                    # fraction of Carnot
   cop_defrost: -0.4              # COP change in the defrost zone

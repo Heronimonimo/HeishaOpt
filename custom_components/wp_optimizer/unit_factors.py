@@ -291,7 +291,7 @@ class UnitFactorsMixin:
         self._track_last: dict | None = None
         self._track_tank, self._track_switch_at = False, 0.0
         self.unit_grid: dict | None = None     # the fitted model's grid (unitmap.build), stored
-        self.unit_power: dict | None = None    # the unit's own electricity per Hz (frequency_limits.learn_power), stored
+        self.unit_freq: dict = {"value": None, "status": "not computed yet"}   # the Unit frequency factor (diagnostic)
         self._unit_obj, self._unit_obj_key = None, None
         self._map_busy = False
         self._map_note = "not built yet"
@@ -374,7 +374,7 @@ class UnitFactorsMixin:
 
     def unit_factors_stored(self) -> dict:
         return {"daily": self.unit_daily, "offset": self.unit_offset, "at": self._unit_at, "grid": self.unit_grid,
-                "power": self.unit_power}
+                "freq": self.unit_freq}
 
     def unit_factors_load(self, data: dict | None) -> None:
         if not isinstance(data, dict):
@@ -387,8 +387,8 @@ class UnitFactorsMixin:
         self._unit_at = float(data.get("at") or 0.0)
         if UM.usable(data.get("grid")):
             self.unit_grid = data["grid"]
-        if isinstance(data.get("power"), dict) and data["power"].get("coef"):
-            self.unit_power = data["power"]
+        if isinstance(data.get("freq"), dict):
+            self.unit_freq = data["freq"]
 
     async def async_update_unit_factors(self, force: bool = False) -> None:
         """Add the missing Daily values (daily; all stored days again after an update of the fitted model) and the
@@ -461,29 +461,21 @@ class UnitFactorsMixin:
 
     def unit_model(self):
         """The heat pump's numbers in use (unitmap; Params.unit): the fitted model's grid of this Model and version, else
-        the reference table, else the defaults; with the unit's own electricity per Hz on top where it holds."""
-        from .model import Params, local_air
+        the reference table, else the defaults."""
+        from .model import local_air
         from .reference_tables import TABLES
         rows = self._limit_rows()
         g, key_t = self.unit_grid, getattr(self, "table_key", None)
-        key = (id(g), key_t, id(rows), id(self.unit_power), self.fitted_version() if g else None)
+        key = (id(g), key_t, id(rows), self.fitted_version() if g else None)
         if key == self._unit_obj_key and self._unit_obj is not None:
             return self._unit_obj
         found = self.fitted_spec() if g else None
         if found and UM.usable(g) and g.get("version") == self.fitted_version() and g.get("model") == key_t:
-            base = UM.FittedUnit(g, rows, g["version"])
+            u = UM.FittedUnit(g, rows, g["version"])
         elif key_t and TABLES.get(key_t):
-            base = UM.TableUnit(TABLES[key_t], rows,
-                                lambda irr, wind: local_air(self.params_set(), irr, wind))
+            u = UM.TableUnit(TABLES[key_t], rows, lambda irr, wind: local_air(self.params_set(), irr, wind))
         else:
-            base = UM.DefaultUnit(rows)
-
-        def shift(t: float) -> float:              # the air at the unit (the local fit's T)
-            try:
-                return t + local_air(self.params_set(), None, None)
-            except Exception:  # noqa: BLE001 - during set-up
-                return t
-        u = UM.LocalPowerUnit(base, self.unit_power, rows, shift) if self.unit_power else base
+            u = UM.DefaultUnit(rows)
         self._unit_obj, self._unit_obj_key = u, key
         return u
 
@@ -596,6 +588,7 @@ class UnitFactorsMixin:
                                  "problems": fm.problems or None},
                 "unit_heat_factor": self.unit_heat_factor(),
                 "unit_model": {**self.unit_model().info(), "note": self._map_note},
+                "unit_frequency_factor": self.unit_freq,
                 "now": last if last and now - dt_util.parse_datetime(last["at"]).timestamp() < 3 * EVAL_S else None,
                 "last_hour": self._track_stats(now - 3600), "last_day": self._track_stats(now - 86400)}
 

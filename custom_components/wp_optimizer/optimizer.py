@@ -16,7 +16,7 @@ import math
 
 from . import reference_tables
 from .config import CFG, setting_default
-from .model import (Params, water_mass, cop, local_hour, flow_for, hz_at, mass_step, outlet_rise, qmax, qmin_at, room_step, sun_kw,
+from .model import (Params, water_mass, cop, local_air, local_hour, unit_of, flow_for, hz_at, mass_step, outlet_rise, qmax, qmin_at, room_step, sun_kw,
                     table_cop, water_steady, water_step, OFF_DROP_TAU_H, OFF_DROP_RECOVER_H)
 
 _P = CFG["plan"]
@@ -148,7 +148,7 @@ def alt_needed(s: Settings, st: Step, q: float) -> bool | None:
 def qmax_at(p: Params, s: Settings, t_out: float) -> float:
     """Highest heat output: the heat pump's numbers in use (unitmap: the fitted model's heat at the frequency limit for
     the reading, the table's capacity, else the defaults) at the warmest water allowed."""
-    return qmax(p, t_out, s.flow_max)
+    return max(qmin_at(p, t_out), _unit(p, s).qmax(t_out, s.flow_max))
 
 
 def _max_rows(p: Params, s: Settings, st: Step) -> dict:
@@ -203,12 +203,30 @@ def _is_low(p: Params, s: Settings, st: Step, q: float) -> bool:
     return s.lowload and q > 0 and len(a) > 1 and q <= a[1] + s.minload_margin + 1e-9
 
 
+_TABLE_UNITS: dict[int, object] = {}
+
+
+def _unit(p: Params, s: Settings):
+    """The heat pump's numbers: Params.unit (the coordinator sets it: the fitted model's grid or the table), else with
+    the Settings' table its TableUnit (the defaults' low-output gain), else the defaults."""
+    from .unitmap import DefaultUnit, TableUnit
+    if not s.table or (p.unit is not None and not isinstance(p.unit, DefaultUnit)):
+        return unit_of(p)
+    cp = p.unit.v["cop_part"] if p.unit is not None else None
+    key = (id(s.table), p.air_offset, p.air_sun, p.air_wind, cp)
+    u = _TABLE_UNITS.get(key)
+    if u is None or u.table is not s.table:
+        a = Params(air_offset=p.air_offset, air_sun=p.air_sun, air_wind=p.air_wind)
+        u = _TABLE_UNITS[key] = TableUnit(s.table, None, lambda irr, wind: local_air(a, irr, wind), cp)
+    return u
+
+
 def _cop_at(p: Params, s: Settings, q: float, flow: float, t_out: float, rh: float | None = None,
             irr: float | None = None, wind: float | None = None) -> float:
     """COP for heat q at this flow temperature from the heat pump's numbers in use (unitmap, Params.unit: the fitted
     Cycle model × the Unit heat factor, else the service-manual table at the wet-bulb effective air, else the
     defaults). The plan and the saving per K both use this, so they agree."""
-    return cop(p, flow, t_out, q, rh, irr, wind)
+    return _unit(p, s).cop(q, t_out, flow, rh, irr, wind)
 
 
 def _heat(p: Params, s: Settings, q: float, t: float, t_out: float, rh: float | None = None,

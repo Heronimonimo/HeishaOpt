@@ -30,6 +30,7 @@ import time
 from . import reference_tables
 from .config import CFG
 from .linalg import _ok
+from .unitmap import DefaultUnit, TableUnit  # noqa: F401  (re-exported: Params(unit=DefaultUnit(...)))
 
 _HP, _D = CFG["heat_pump"], CFG["model_defaults"]
 

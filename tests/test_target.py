@@ -176,9 +176,9 @@ for k in range(4 * 3600, 30 * 3600, 30):
     c.sample(k, 9.0, 4.0)
 assert 1.249 < c.value <= 1.25, c.value
 M = importlib.import_module("wpo.model")
-pl = M.Params(hz_kw0=0.1097, hz_kw1=0.0048)                  # a line through zero
+pl = M.Params(unit=M.DefaultUnit(hz_kw0=0.1097, hz_kw1=0.0048))                  # a line through zero
 assert abs(FC.hz_for(4.2, 6.0, pl) - 30.32) < 0.05 and abs(FC.hz_for(4.2, 6.0, pl, 1.08) - 28.08) < 0.05
-po = M.Params(hz_kw0=0.0932, hz_kw1=0.0037, hz_c=0.4786)     # with the offset (fitted this season)
+po = M.Params(unit=M.DefaultUnit(hz_kw0=0.0932, hz_kw1=0.0037, hz_c=0.4786))     # with the offset (fitted this season)
 assert abs(M.heat_at(po, 19.0, 6.8) - 2.728) < 0.005                         # minimum load ≈ 2.7-2.9 kW measured
 for hz in (19.0, 30.0, 45.0):
     assert abs(FC.hz_for(M.heat_at(po, hz, 6.8, 0.95), 6.8, po, 0.95) - hz) < 1e-9   # the inverse

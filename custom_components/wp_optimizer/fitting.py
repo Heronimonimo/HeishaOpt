@@ -22,6 +22,7 @@ from .measured_history import (house_rows_own, merge_house_rows, HOUSE_HEAT_POWE
 from .reference_tables import lookup
 from .reference_tables_data import TABLES
 from .model import WIND_REF, Params, flow_for, local_air, mass_rows, sun_kw, unit_of
+from . import unitmap as UM
 from .unitmap import SOURCE_DEFAULTS as UM_DEFAULTS
 from . import climate, reference_tables
 from .optimizer import qmax_at
@@ -372,14 +373,10 @@ class FittingMixin:
         rows = self._history_rows()
         learned = await self.hass.async_add_executor_job(FL.learn, rows, grid)
         res = FL.resolve(mrows, srows, learned, grid)
-        # the unit's own electricity per Hz from the same rows (the heat per Hz with the COP of the unit map, unitmap.py);
-        # rows with the alternative sensor on taken back to the real air with the settings' offset + slope
-        from .capacity import alt_real
-        a, b = float(self.settings.get("alt_offset_k", -6.0)), float(self.settings.get("alt_slope", -0.16))
-        pw = await self.hass.async_add_executor_job(lambda: FL.learn_power(rows, grid, lambda r: alt_real(r, a, b)))
-        if pw is not None or getattr(self, "unit_power", None) is None:
-            self.unit_power = pw
-            self._store.async_delay_save(self._stored, 5)
+        # the Unit frequency factor (unitmap.frequency_factor): a drift diagnostic only, on the same rows
+        unit = self.unit_model()
+        self.unit_freq = await self.hass.async_add_executor_job(UM.frequency_factor, unit, rows)
+        self._store.async_delay_save(self._stored, 5)
         self.freq_limits = {"rows": res, "learned": learned, "status": FL.status(res), "at": _time.time(),
                             "period": (dt_util.utc_from_timestamp(rows[0]["ts"]).date().isoformat(),
                                        dt_util.utc_from_timestamp(rows[-1]["ts"]).date().isoformat()) if rows else None}

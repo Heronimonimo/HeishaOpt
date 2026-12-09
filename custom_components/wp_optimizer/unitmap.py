@@ -10,9 +10,10 @@ Sources, in order (``source`` names the one in use; sensor attribute ``unit_mode
                 the heat per Hz taken as the table's capacity ÷ the Model's maximum frequency there (frequency limits)
   defaults      the former code defaults (settings.yaml ``unit_defaults``): a heat-per-Hz line, a Carnot-share COP,
                 fixed minimum / maximum output
-On top of the one in use: the unit's OWN electricity per Hz (frequency_limits.learn_power, nightly from its 5-minute
-history, with the frequency limits) where its data covers the conditions; the heat at a frequency is then that
-electricity × the COP above (LocalPowerUnit), elsewhere the source alone (the blanks filled by the prior).
+No further local fit: tested on the developer's unit (7.6 days, holdout), the fitted model × the Unit heat factor gave
+the electricity at a given frequency within 1.7 % (bias +0.1 %) and the heat within 5.0 %; a unit frequency factor
+(F1) or a full local regression added nothing (the latter could not even be fitted: the unit runs mostly at its minimum
+frequency). F1 is computed as a drift diagnostic only (frequency_factor; not used by the plan or the steering).
 
 The minimum output is the heat at the Model's minimum stable frequency (frequency limits, else its minimum frequency,
 else ``unit_defaults.min_hz``); the maximum the heat at the frequency limit for the reading (the heat pump's own outdoor
@@ -228,6 +229,10 @@ class FittedUnit(_Unit):
                 e += w * _interp(qq, ee, q)
         return hz, (e if e > 0 else None)
 
+    def hz_for_elec(self, e: float, air: float, ret: float) -> float:
+        """The model's frequency for an electricity at this air and return water (the diagnostic below)."""
+        return sum(w * _interp(ee, h, e) for (h, _q, ee), w in self._corners(air, ret) if w)
+
     def key(self) -> tuple:
         return (self.source, self.d.get("built_at"))
 
@@ -241,8 +246,10 @@ class FittedUnit(_Unit):
 class TableUnit(_Unit):
     source = SOURCE_TABLE
 
-    def __init__(self, table: dict, limits: list[dict] | None = None, air_shift=None) -> None:
+    def __init__(self, table: dict, limits: list[dict] | None = None, air_shift=None, cop_part: float | None = None
+                 ) -> None:
         self.table, self.limits = table, limits
+        self.cop_part = float(_UD["cop_part"]) if cop_part is None else cop_part
         self.air_shift = air_shift or (lambda irr, wind: 0.0)   # the air at the unit for the COP (model.local_air)
 
     def _kw_per_hz(self, air: float, flow: float) -> float:
@@ -262,7 +269,7 @@ class TableUnit(_Unit):
         if sc is None:
             return hz, _DEFAULTS.by_heat(q, air, f)[1]
         c, q_ref = sc
-        c *= 1.0 + float(_UD["cop_part"]) * max(0.0, 1.0 - q / max(0.1, q_ref))   # the tables' low-output gain
+        c *= 1.0 + self.cop_part * max(0.0, 1.0 - q / max(0.1, q_ref))   # the tables' low-output gain
         return hz, q / max(0.5, c)
 
     def qmax(self, air, flow=None, reading=None):
@@ -275,88 +282,79 @@ class TableUnit(_Unit):
 
 # ------------------------------------------------------------------------------------------------ the code defaults
 class DefaultUnit(_Unit):
-    """The former code defaults: heat = hz_c + Hz·(hz_kw0 + hz_kw1·T), COP = k·Carnot + d·frost zone + m, fixed
-    minimum / maximum output lines."""
+    """The former code defaults (settings.yaml unit_defaults; keyword arguments replace them, e.g. in tests): heat =
+    hz_c + Hz·(hz_kw0 + hz_kw1·T), COP = k·Carnot + d·frost zone + m, fixed minimum / maximum output lines."""
     source = SOURCE_DEFAULTS
 
-    def __init__(self, limits: list[dict] | None = None) -> None:
-        self.limits = limits
+    def __init__(self, limits: list[dict] | None = None, **numbers) -> None:
+        unknown = set(numbers) - set(_UD)
+        if unknown:
+            raise TypeError(f"unknown unit numbers: {sorted(unknown)}")
+        self.limits, self.v = limits, {**_UD, **numbers}
 
-    @staticmethod
-    def _kw(air: float) -> float:
-        return max(0.03, _UD["hz_kw0"] + _UD["hz_kw1"] * air)
+    def _kw(self, air: float) -> float:
+        return max(0.03, self.v["hz_kw0"] + self.v["hz_kw1"] * air)
 
     def heat(self, hz, air, flow=None):
-        return max(0.0, _UD["hz_c"] + hz * self._kw(air)) if hz > 0 else 0.0
+        return max(0.0, self.v["hz_c"] + hz * self._kw(air)) if hz > 0 else 0.0
 
     def by_heat(self, q, air, flow=None, rh=None, irr=None, wind=None):
         from .model import cop_carnot, defrost_zone
+        v = self.v
         f = REF_FLOW if flow is None else flow
-        c = _UD["cop_k"] * cop_carnot(f, air) + _UD["cop_defrost"] * defrost_zone(air) + _UD["cop_m"]
+        c = v["cop_k"] * cop_carnot(f, air) + v["cop_defrost"] * defrost_zone(air) + v["cop_m"]
         c = max(COP_RANGE[0], min(COP_RANGE[1], c))
-        return max(0.0, (q - _UD["hz_c"]) / self._kw(air)), q / c
+        return max(0.0, (q - v["hz_c"]) / self._kw(air)), q / c
 
     def qmin(self, air, flow=None, reading=None):
         if self.limits:
             return super().qmin(air, flow, reading)
-        return _UD["qmin"] + _UD["qmin_out"] * air
+        return self.v["qmin"] + self.v["qmin_out"] * air
 
     def qmax(self, air, flow=None, reading=None):
         if self.limits and self.max_hz(air if reading is None else reading):
             return super().qmax(air, flow, reading)
-        return max(self.qmin(air, flow, reading), _UD["qmax0"] + _UD["qmax1"] * air)
-
-
-
-# ------------------------------------------------------------------------------------------------ the local power fit
-class LocalPowerUnit(_Unit):
-    """The unit's own electricity per Hz (frequency_limits.learn_power, from its 5-minute history) with the COP of the
-    base (the fitted model's grid, the table or the defaults): heat at a frequency = local P(Hz) × the base's COP there.
-    Where the local fit does not hold (a band without enough rows, outside the frequencies / outlets seen) the base
-    alone: the blanks filled by the prior. air_shift(t) -> the air at the unit (the local fit's T)."""
-
-    def __init__(self, base: _Unit, power: dict | None, limits: list[dict] | None = None, air_shift=None) -> None:
-        self.base, self.power, self.limits = base, power, limits
-        self.air_shift = air_shift or (lambda t: t)
-        self.source = f"local electricity per Hz × {base.source} COP" if power else base.source
-
-    def top_hz(self) -> float:
-        return self.base.top_hz()
-
-    def _p(self, hz: float, air: float, flow: float | None) -> float | None:
-        from .frequency_limits import power_at
-        return power_at(self.power, hz, self.air_shift(air), REF_FLOW if flow is None else flow)
-
-    def heat(self, hz, air, flow=None):
-        qb = self.base.heat(hz, air, flow)
-        pl = self._p(hz, air, flow) if qb > 0 else None
-        if pl is None:
-            return qb
-        eb = self.base.by_heat(qb, air, flow)[1]
-        return qb * pl / eb if eb else qb
-
-    def by_heat(self, q, air, flow=None, rh=None, irr=None, wind=None):
-        """q = k·q_base at the same frequency (k = local P ÷ the base's electricity there): two fixed-point steps."""
-        k = 1.0
-        hz, e = self.base.by_heat(q, air, flow, rh, irr, wind)
-        for _ in range(2):
-            pl = self._p(hz, air, flow)
-            if pl is None or not e:
-                return hz, (None if e is None else e * k)
-            k = max(0.5, min(2.0, pl / e * k))
-            hz, e = self.base.by_heat(q / k, air, flow, rh, irr, wind)
-        return hz, (None if e is None else e * k)
+        return max(self.qmin(air, flow, reading), self.v["qmax0"] + self.v["qmax1"] * air)
 
     def key(self) -> tuple:
-        return self.base.key() + ((self.power or {}).get("n"), tuple((self.power or {}).get("coef") or ()))
+        return (self.source, tuple(sorted(self.v.items())))
 
-    def info(self) -> dict:
-        pw = self.power or {}
-        return {**self.base.info(), "source": self.source, "base": self.base.source,
-                "electricity_per_hz": {"rows": pw.get("n"), "rmse_w": pw.get("rmse_w"), "bias_w": pw.get("bias_w"),
-                                       "hz": pw.get("hz"), "outlet": pw.get("flow"),
-                                       "regions": {r["outdoor_c"]: r["origin"] for r in pw.get("regions") or []}}
-                if pw else None}
+
+
+
+# ------------------------------------------------------------------------------------------------ drift diagnostic
+FF_MIN_ROWS = int(_U["freq_factor_min_rows"])
+FF_MIN_DAYS = int(_U["freq_factor_min_days"])
+
+
+def frequency_factor(unit: _Unit, rows: list[dict]) -> dict:
+    """The Unit frequency factor (F1), a diagnostic only: the median of the measured frequency ÷ the fitted model's
+    frequency at the measured electricity, over steady running rows (frequency_limits.steady_rows: no start, stop,
+    defrost or hot water) with outlet, inlet and electricity. 1.0: the unit runs at the frequency the model expects;
+    a drift away from it says the model or the unit changed. Not used by the plan or the steering. Rows: the own
+    5-minute history as dicts (measured_history.FIELDS)."""
+    from .frequency_limits import steady_rows
+    if not isinstance(unit, FittedUnit):
+        return {"value": None, "status": f"no fitted model ({unit.source})"}
+    by_ts = {r.get("ts"): r for r in rows}
+    ratios, days = [], set()
+    for s in steady_rows(rows):
+        r = by_ts.get(s["ts"]) or {}
+        e, ret, out = r.get("elec"), r.get("inlet"), r.get("out")
+        if not all(isinstance(v, (int, float)) for v in (e, ret, out)) or e < 0.1:
+            continue
+        hz_m = unit.hz_for_elec(e, out, ret)
+        if hz_m > 5:
+            ratios.append(s["hz"] / hz_m)
+            days.add(int(s["ts"] // 86400))
+    if len(ratios) < FF_MIN_ROWS or len(days) < FF_MIN_DAYS:
+        return {"value": None, "rows": len(ratios), "days": len(days),
+                "status": f"learning ({len(days)} of {FF_MIN_DAYS} days, {len(ratios)} rows)"}
+    ratios.sort()
+    m = ratios[len(ratios) // 2]
+    return {"value": round(m, 4), "rows": len(ratios), "days": len(days), "status": "diagnostic (not used)",
+            "p10": round(ratios[len(ratios) // 10], 4), "p90": round(ratios[9 * len(ratios) // 10], 4)}
+
 
 _DEFAULTS = DefaultUnit()
 
