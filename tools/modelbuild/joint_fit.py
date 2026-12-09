@@ -757,7 +757,7 @@ def main(argv=None) -> None:
         for k in (x for x in hw_free if own is None or x in own):
             start[k + '@' + hwn] = pr.get(k, start.get(k, RF.PARAMS[k][0]))
             RF.PARAMS[k + '@' + hwn] = RF.PARAMS[k]
-            HW_FREE[k + '@' + hwn] = EXB.get(k, FREE.get(k, (RF.PARAMS[k][1], RF.PARAMS[k][2])))   # --extra's bounds when given
+            HW_FREE[k + '@' + hwn] = FREE[k] if k in FREE else EXB.get(k, (RF.PARAMS[k][1], RF.PARAMS[k][2]))   # else --extra's bounds
         if a.dpd_per_series > 0 and (own is None or DPD in own):
             sc = dpd_scale(RF, LABEL_HW.get(a.series, a.series), hwn)
             k0 = start.get(DPD, RF.PARAMS[DPD][0]) * sc
