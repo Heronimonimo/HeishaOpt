@@ -34,11 +34,14 @@ def system_list(cache_dir: str) -> list[dict]:
         return json.load(f)
 
 
+HEATING_MONTHS = (10, 11, 12, 1, 2, 3, 4)   # October to April (the joint fits since 2026-12-09)
+
+
 def winter_months(first_year: int = 2024) -> list[tuple[int, int]]:
     out, today = [], D.date.today()
     for y in range(first_year, today.year + 1):
-        for m in (11, 12, 1, 2, 3):
-            yy = y if m >= 11 else y + 1
+        for m in HEATING_MONTHS:
+            yy = y if m >= 10 else y + 1
             if D.date(yy, m, 1) <= today:
                 out.append((yy, m))
     return sorted(set(out))
