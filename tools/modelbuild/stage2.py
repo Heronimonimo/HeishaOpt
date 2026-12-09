@@ -38,7 +38,11 @@ def _direct_part(RF, FIT, p, rows, n):
     p0 = p
     for row in rows:
         p = RF.for_hw(p0, row.get('hw'))
-        pt = RF.heating(p, row['f'], row['inlet'], row['lpm'], row['out'], row.get('rh'), None)
+        try:
+            pt = RF.heating(p, row['f'], row['inlet'], row['lpm'], row['out'], row.get('rh'), None)
+        except (OverflowError, ValueError, ZeroDivisionError):   # the cycle left its range at these parameters: a large,
+            out.append(10.0 * _m.sqrt(row.get('_w', 1.0) / n))   # bounded residual instead of failing the whole fit
+            continue
         dP = pt.power_kw + FIT.pump_kw(row['lpm']) - row['pel']
         q = pt.heat_kw - row['sQ'] / row['sP'] * dP if row['sP'] > 1e-6 else pt.heat_kw
         if 'ts' in row:                                      # the level factor (per unit / period): the meter reads heat ÷ kf

@@ -1,5 +1,5 @@
 {
-  "note": "Generalized model G4: G2-fixJ on 1-minute data (from 2025-11 for the new units), with and without dropping backup-heater minutes (COP-1 steps).",
+  "note": "Generalized model G5: the suction-line pressure drop (dps, scaled by the J's 0.012 kg/s reference mass flow) per hardware type; 1-minute data without backup-heater minutes; J fixed. B also the inverter loss per hardware.",
   "series": "J",
   "rows": 600,
   "outer": 3,
@@ -8,22 +8,22 @@
   },
   "jobs": [
     {
-      "name": "G4-fixJ-noheater",
+      "name": "G5-dps",
       "units": "607,159,548,731,354,241,440,229,682,375,644,648,405,429,672,936",
       "interval": 60,
       "python": "pypy3.11",
       "rows": 4000,
-      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,e1=0.057:0.057,dps=2.842851:2.842851,uac=0.681725:0.681725,es=0:0,kinv=0.028816:0.028816,prun=0:0,hzs=1.044152:1.044152,k4w=0.003055:0.003055,ksh=0:0,hzs@TC=0.6:1.6,hzs@L=0.6:1.6",
-      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-11-01 --start tools/modelbuild/series_Y.json --plan-from 2026-11-01 --plan-units 607,159,548,731 --multi TC,L --hw-free uac,uaw,eta,hzs --no-heater"
+      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,e1=0.057:0.057,dps=2.842851:2.842851,uac=0.681725:0.681725,es=0:0,kinv=0.028816:0.028816,prun=0:0,hzs=1.044152:1.044152,k4w=0.003055:0.003055,ksh=0:0,hzs@TC=0.6:1.6,hzs@L=0.6:1.6,dps@TC=0:10,dps@L=0:10",
+      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-11-01 --start tools/modelbuild/series_Y.json --plan-from 2026-11-01 --plan-units 607,159,548,731 --multi TC,L --hw-free uac,uaw,eta,hzs,dps --no-heater"
     },
     {
-      "name": "G4-fixJ-60s",
+      "name": "G5-dps-kinv",
       "units": "607,159,548,731,354,241,440,229,682,375,644,648,405,429,672,936",
       "interval": 60,
       "python": "pypy3.11",
       "rows": 4000,
-      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,e1=0.057:0.057,dps=2.842851:2.842851,uac=0.681725:0.681725,es=0:0,kinv=0.028816:0.028816,prun=0:0,hzs=1.044152:1.044152,k4w=0.003055:0.003055,ksh=0:0,hzs@TC=0.6:1.6,hzs@L=0.6:1.6",
-      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-11-01 --start tools/modelbuild/series_Y.json --plan-from 2026-11-01 --plan-units 607,159,548,731 --multi TC,L --hw-free uac,uaw,eta,hzs"
+      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,e1=0.057:0.057,dps=2.842851:2.842851,uac=0.681725:0.681725,es=0:0,kinv=0.028816:0.028816,prun=0:0,hzs=1.044152:1.044152,k4w=0.003055:0.003055,ksh=0:0,hzs@TC=0.6:1.6,hzs@L=0.6:1.6,dps@TC=0:10,dps@L=0:10,kinv@TC=0:0.15,kinv@L=0:0.15",
+      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-11-01 --start tools/modelbuild/series_Y.json --plan-from 2026-11-01 --plan-units 607,159,548,731 --multi TC,L --hw-free uac,uaw,eta,hzs,dps,kinv --no-heater"
     }
   ]
 }
