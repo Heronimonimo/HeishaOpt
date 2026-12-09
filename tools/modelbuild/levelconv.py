@@ -72,7 +72,9 @@ def periods_5min(D_: dict, a: float, b: float, step_k: float, min_heat: float) -
             WHY['flowstep_or_lowheat'] = WHY.get('flowstep_or_lowheat', 0) + 1
             continue
         fr = [r.get('heatpump_flowrate') for r in rr]
-        lpm = S.mean(fr) if all(x is not None for x in fr) else qm / (4.18 / 60 * max(0.5, flow - S.mean(rT)))
+        lpm = S.mean(fr) if all(x is not None for x in fr) else None
+        if lpm is None or not 3 < lpm < 60:                  # no or implausible flow reading (159: none usable): from
+            lpm = qm / (4.18 / 60 * max(0.5, flow - S.mean(rT)))   # the heat and ΔT, as oem.steady_rows
         air = [r.get('heatpump_outsideT') if r.get('heatpump_outsideT') is not None else r.get('wx_T') for r in rr]
         if any(x is None for x in air) or lpm < 5:
             WHY['air_or_lpm'] = WHY.get('air_or_lpm', 0) + 1
