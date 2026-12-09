@@ -1,6 +1,6 @@
 # Supported Models and their accuracy
 
-<!-- generated from the hardware files, tools/modelbuild/config/units.yaml, config/gate.yaml and config/heishamon_models.yaml by `python -m tools.modelbuild.support --write`; do not edit (the Tests workflow fails when this file is stale) -->
+<!-- generated from the hardware files, tools/modelbuild/config/units.yaml, config/gate.yaml and hardware/heishamon_models.yaml by `python -m tools.modelbuild.support --write`; do not edit (the Tests workflow fails when this file is stale) -->
 
 HeishaOpt's cycle model is fitted per Series. A Model has one of two support levels:
 
