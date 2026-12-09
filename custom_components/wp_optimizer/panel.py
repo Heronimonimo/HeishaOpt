@@ -5,7 +5,10 @@ Home Assistant install type without pasting a dashboard or installing HACS cards
   option *Hide the HeishaOpt panel* (Settings → Devices & services → HeishaOpt → Configure);
 * static files under PANEL_STATIC (the panel's JS, the vendored uPlot chart library and its licence);
 * websocket command ``wp_optimizer/panel_data``: the sources in use (configured or found), this entry's entity ids by
-  key, and the large attributes the panel draws (plan, fit results, water loop model, frequency limits, …). The
+  key, the large attributes the panel draws (plan, fit results, water loop model, frequency limits, …) and the local
+  air shift's parameters (the forecast of the air at the outdoor unit). The panel shows the integration's own
+  corrected values where it has them (corrected water temperatures and flow, the heat powers, the air at the
+  outdoor unit), the raw readings as optional series. The
   panel reads everything else from the ``hass`` object it gets (states, history, statistics).
 
 Home Assistant imports stay inside the functions so the module can be tested with the stubs in tests/ha_stub.py."""
@@ -139,6 +142,14 @@ def panel_data(hass, entry) -> dict:
                 settings[k] = coord.settings.get(k)
             except Exception:  # noqa: BLE001
                 pass
+    air = None
+    if coord is not None:
+        try:                                  # the air at the outdoor unit = station + this shift (model.local_air):
+            from .model import WIND_REF       # the panel adds it to the forecast, as the sensor does to the station
+            p = coord.params()
+            air = {"offset": p.air_offset, "sun": p.air_sun, "wind": p.air_wind, "wind_ref": WIND_REF}
+        except Exception:  # noqa: BLE001 - the panel shows the station's forecast then
+            air = None
     saving = None
     try:
         from .saving import tracker
@@ -148,6 +159,8 @@ def panel_data(hass, entry) -> dict:
         saving = None
     return {"version": _version(), "entry_id": entry.entry_id, "sources": sources, "entities": ents,
             "attributes": attrs, "settings": settings,
+            # the local air shift's parameters (model.local_air), for the forecast of the air at the outdoor unit
+            "air": air,
             # the measured saving per day against the plain-thermostat baseline (saving.py; None: not running)
             "saving": saving,
             # step 8 hooks: heat-pump errors and the HeishaMon setup status fill these (the panel shows a banner)

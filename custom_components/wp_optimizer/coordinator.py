@@ -155,6 +155,7 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self.house_heat_power: float | None = None     # kW House heat power: into the house only (0 while heating the tank)
         self.hot_water_heat_power: float | None = None   # kW Hot water heat power: into the tank only
         self.water_corrected: dict = {}                # the corrected water now: flow / inlet (°C), lpm (measured_history)
+        self.outdoor_air: dict = {}                    # the air at the outdoor unit now (live.outdoor_air_now)
         self.heat_counters = HeatCounters()            # heat delivered, removed by cooling, removed by defrost (kWh)
         self.cop_now: float | None = None              # measured: net heat / electricity over 15 min (space heating only)
         self.elec_now: float | None = None             # kW electricity now (the power source)

@@ -92,6 +92,31 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   root.querySelectorAll('.wheelhint').forEach((e) => e.remove());
   over.dispatchEvent(new w.WheelEvent('wheel', { deltaY: 40, bubbles: true, cancelable: true }));
   check(!root.querySelector('.wheelhint'), 'the hint shows once');
+  // the own corrected values first, the raw readings as hidden legend series (and in the chips' tooltips)
+  p.showTab('hp'); await sleep(1000);
+  const ser = (id) => { const c = p.charts.get(id); return c && c.u ? c.u.series.slice(1) : []; };
+  const lab = (id, l) => ser(id).find((s) => s.label === l);
+  check(lab('water', 'Flow (corrected)') && lab('water', 'Flow (corrected)').show && lab('water', 'Return (corrected)'), 'water graph: corrected flow and return shown');
+  check(lab('water', 'Flow (raw HeishaMon)') && !lab('water', 'Flow (raw HeishaMon)').show && lab('water', 'Return (raw HeishaMon)'), 'water graph: raw HeishaMon readings in the legend, off');
+  const wc = p.charts.get('water'), fi = ser('water').findIndex((s) => s.label === 'Flow (corrected)') + 1, ri = ser('water').findIndex((s) => s.label === 'Flow (raw HeishaMon)') + 1;
+  const diffs = wc.u.data[fi].map((v, i) => v != null && wc.u.data[ri][i] != null ? wc.u.data[ri][i] - v : null).filter((v) => v != null);
+  check(diffs.length > 0 && diffs.every((d) => Math.abs(d - 2.3) < 0.05), 'water graph: the corrected flow is the corrected sensor (raw − 2.3 K)');
+  check(lab('pump', 'Pump flow (corrected)') && lab('pump', 'Pump flow (raw HeishaMon)') && !lab('pump', 'Pump flow (raw HeishaMon)').show, 'pump graph: corrected, raw off');
+  check(lab('heat', 'House heat (measured, corrected)'), 'heat graph: the corrected house heat');
+  p.showTab('now'); await sleep(1000);
+  check(lab('outdoor', 'Outdoor air at the unit (corrected)') && lab('outdoor', 'Outdoor air at the unit (forecast)'), 'outdoor graph: the air at the outdoor unit, measured and forecast');
+  const hpo = lab('outdoor', 'Heat pump outdoor sensor (raw HeishaMon, ~5 K low with the alt. sensor on)');
+  check(hpo && !hpo.show && lab('outdoor', 'Outdoor (station, raw)') && !lab('outdoor', 'Outdoor (station, raw)').show, 'outdoor graph: station and the heat pump sensor in the legend, off');
+  check(lab('room', 'Room (measured)') && lab('room', 'Room (HeishaOpt estimate the plan starts from)'), 'room graph: measured and the estimate');
+  const chips = [...root.querySelectorAll('.chip')].map((c) => c.title);
+  check(chips.some((t) => /^Flow temperature \(corrected\) · raw HeishaMon/.test(t)), 'chip: the corrected flow temperature, raw in the tooltip');
+  check(chips.some((t) => /^Outdoor air at the unit \(corrected: station/.test(t) && /heat pump outdoor sensor \(raw HeishaMon\)/.test(t)), 'chip: the air at the outdoor unit, the heat pump sensor in the tooltip');
+  check(!chips.some((t) => /^Outdoor temperature/.test(t)), 'chip: no plain "Outdoor temperature" from a raw source');
+  // the correction switched off: the graphs and the chip say so
+  await hass.callService('switch', 'turn_off', { entity_id: 'switch.wpo_correct_water_temps' });
+  await sleep(2600); p._onHass(true); p.showTab('hp'); await sleep(1200);
+  check(lab('water', 'Flow (uncorrected: correction off)'), 'correction off: the water graph says so (' + ser('water').map((s) => s.label).join(', ') + ')');
+  check([...root.querySelectorAll('.chip')].some((c) => /^Flow temperature \(uncorrected: correction off\)/.test(c.title)), 'correction off: the chip says so');
   check(errors.length === 0, 'no errors (' + errors.length + ')');
   p.remove();
   setTimeout(() => process.exit(process.exitCode || 0), 50);
