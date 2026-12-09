@@ -1,0 +1,42 @@
+# Residual-improvement round (see note). Full flag lists per job.
+round: "RT2"
+note: "RT2 (10 Dec 2026): table-only fits (TI2-PK setup: Panasonic + HP KEYMARK, every 3rd point held out, --resid) with the part-load terms freed (running base power prun 0..0.15 kW, speed curvature es 0..0.6), identifiable only from the KEYMARK part-load bins: the table fits are 10-25 % too optimistic at minimum frequency / low lift on the OEM units (REST). One job also with the table defrost loss (RT1)."
+series: "J"
+rows: 600
+outer: 3
+data_from:
+  - interval: 60
+    from: "2023-10"
+jobs:
+  - name: "RT2-TIPK-JD-prun"
+    units: [354, 241, 440, 229, 682, 644, 648, 405, 429, 672, 936]
+    interval: 60
+    python: "pypy3.11"
+    rows: 2933
+    outer: 1
+    flags: "--weather hist-forecast --par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-10-01 --start tools/modelbuild/start_onlyJ.json --no-heater --idle-heat --uaw-area J:1.36993,TC:1.45051,L:1.47139,L9:1.47139,M:2.08447 --no-backup-heater --data-from 2023-10 --multi TC,L,L9 --hw-free uac --hw-base L9:L --holdout 241 --dpd-per-series 1.1 --set pin_volumetric_to_rated=1 --no-oem --tables panasonic,keymark --resid --table-holdout 3"
+    extra: "eta=0.7:0.98,kl=0.02:0.3,e1=0.02:0.15,uac=0.3:3,hzs=1.044152:1.044152,ksh=0:0,kplate=1.6862:16.8622,dpd=20:5000,prun=0:0.15,es=0:0.6"
+  - name: "RT2-TIPK-JD-prun-dfr"
+    units: [354, 241, 440, 229, 682, 644, 648, 405, 429, 672, 936]
+    interval: 60
+    python: "pypy3.11"
+    rows: 2933
+    outer: 1
+    flags: "--weather hist-forecast --par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-10-01 --start tools/modelbuild/start_onlyJ.json --no-heater --idle-heat --uaw-area J:1.36993,TC:1.45051,L:1.47139,L9:1.47139,M:2.08447 --no-backup-heater --data-from 2023-10 --multi TC,L,L9 --hw-free uac --hw-base L9:L --holdout 241 --dpd-per-series 1.1 --set pin_volumetric_to_rated=1 --no-oem --tables panasonic,keymark --resid --table-holdout 3 --table-defrost 0:0.3"
+    extra: "eta=0.7:0.98,kl=0.02:0.3,e1=0.02:0.15,uac=0.3:3,hzs=1.044152:1.044152,ksh=0:0,kplate=1.6862:16.8622,dpd=20:5000,prun=0:0.15,es=0:0.6"
+  - name: "RT2-TIPK-J-prun"
+    units: [607, 159, 548, 731]
+    interval: 60
+    python: "pypy3.11"
+    rows: 1067
+    outer: 1
+    flags: "--weather hist-forecast --par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-10-01 --start tools/modelbuild/start_noJ.json --no-heater --idle-heat --uaw-area J:1.36993,TC:1.45051,L:1.47139,L9:1.47139,M:2.08447 --no-backup-heater --data-from 2023-10 --plan-from 2026-11-01 --plan-units 607,159,548,731 --dpd-per-series 1.1 --set pin_volumetric_to_rated=1 --no-oem --tables panasonic,keymark --resid --table-holdout 3"
+    extra: "eta=0.7:0.98,e1=0.02:0.15,uac=0.3:3,hzs=1.044152:1.044152,ksh=0:0,kplate=1.6862:16.8622,dpd=20:5000,prun=0:0.15,es=0:0.6"
+  - name: "RT2-TIPK-M-prun"
+    units: [441, 605, 1461]
+    interval: 60
+    python: "pypy3.11"
+    rows: 857
+    outer: 1
+    flags: "--weather hist-forecast --par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-10-01 --start tools/modelbuild/start_onlyJ.json --no-heater --idle-heat --uaw-area J:1.36993,TC:1.45051,L:1.47139,L9:1.47139,M:2.08447 --no-backup-heater --data-from 2023-10 --multi M --hw-free= --dpd-per-series 1.1 --set pin_volumetric_to_rated=1,injection_on_above_ratio=5 --include-out 441,605,1461 --no-oem --tables panasonic,keymark --resid --table-holdout 3"
+    extra: "eta=0.7:0.98,kl=0.02:0.3,e1=0.02:0.15,uac=0.3:3,hzs=1.044152:1.044152,ksh=0:0,kplate=1.6862:16.8622,scroll_builtin_ratio=1.8:5,injection_pressure_factor=0.7:1.4,economiser_effectiveness=0.2:1,injection_on_below_air_c=-15:15,injection_on_above_ratio=2:8,dpd=20:5000,prun=0:0.15,es=0:0.6"
