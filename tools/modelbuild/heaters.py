@@ -2,12 +2,13 @@
 
 Two kinds of episode, both found from a STEEP change, compared over LAG_S (at least two samples):
   (a) metered backup heater: electricity and heat step up TOGETHER by about the same amount (a COP-1 element: the heat
-      step is 0.75-1.25x the electricity step, now or after PERSIST_S), the step about one of the Model's heater stages
+      step is 0.75-1.25x the electricity step, both now AND after PERSIST_S), the step about one of the Model's heater stages
       (within ±25 %; >= MIN_STEP_KW where the stages are unknown). A compressor step changes the heat by COP x the
       electricity (2-5x), so the ratio separates the two without the compressor frequency (not in the public feeds).
   (b) electricity without heat: electricity steps up by >= MIN_STEP_KW and PERSIST_S later the heat has risen by less
       than 0.4x that step: a heater outside the heat meter (an immersion in the tank, a heater upstream of the meter)
       or another load on the heat pump's electricity meter. A compressor start fails this test (its heat follows).
+  elec_glitch: an electricity step above max(GLITCH_KW, 2 x the rated kW): a bad reading, flagged and dropped too.
 An episode lasts until the electricity falls back below the level before the step + 0.4 x the step (or a gap
 > MAX_GAP_S, or MAX_EPISODE_S). Rows from MARGIN_BEFORE_S before to MARGIN_AFTER_S after an episode are flagged.
 
@@ -47,6 +48,7 @@ BACKUP_HEATER_KW = {
 UNIT_CODE = {229: 'MXC12J6E5', 354: 'MXC09J3E5'}
 
 MIN_STEP_KW = 1.5
+GLITCH_KW = 12.0       # a step above max(GLITCH_KW, 2 x the unit's rated kW) is a bad electricity reading ('elec_glitch')
 STAGE_TOL = 0.25
 RATIO_A = (0.75, 1.25)
 RATIO_B_MAX = 0.4
@@ -78,8 +80,13 @@ def _at(ts: list, t: float, tol: float):
     return i if i < len(ts) and ts[i] - t <= tol else None
 
 
-def episodes(D: dict, interval: int, stages: list[float] | None = None) -> list[dict]:
-    """Heater / other-load episodes [{kind 'a'|'b', start, end, step_kw, heat_ratio, air}] in the rows D {ts: row}."""
+def glitch_kw(sid: int | None) -> float:
+    return max(GLITCH_KW, 2.0 * oem.SIZE_KW.get(sid, 0)) if sid else GLITCH_KW
+
+
+def episodes(D: dict, interval: int, stages: list[float] | None = None, glitch: float = GLITCH_KW) -> list[dict]:
+    """Heater / other-load / bad-reading episodes [{kind 'a'|'b'|'elec_glitch', start, end, step_kw, heat_ratio, air}]
+    in the rows D {ts: row}. 'elec_glitch': an electricity step above glitch kW (no heater or load that size)."""
     ts = sorted(D)
     lag = max(120, 2 * interval)
     tol = max(interval, 60)
@@ -109,6 +116,11 @@ def episodes(D: dict, interval: int, stages: list[float] | None = None) -> list[
         de, dq = (e - e0) / 1000, (q - q0) / 1000
         if de < MIN_STEP_KW:
             continue
+        if de > glitch:                                          # a bad reading: flagged as such, not judged further
+            air = r.get('wx_T') if r.get('wx_T') is not None else r.get('heatpump_outsideT')
+            cur = {'kind': 'elec_glitch', 'start': ts[j], 'last': t, 'base': e0 / 1000, 'step_kw': round(de, 3),
+                   'heat_ratio': round(dq / de, 3), 'air': air, 'hp_on_before': e0 > 200}
+            continue
         k = bisect.bisect_left(neg, ts[j] - interval)            # a defrost around the step: not judged
         if k < len(neg) and neg[k] <= t + PERSIST_S:
             continue
@@ -123,7 +135,8 @@ def episodes(D: dict, interval: int, stages: list[float] | None = None) -> list[
         r_now, r_10 = dq / de, dQ / dE
         stage_ok = (stages is None) or any(abs(de - s) <= STAGE_TOL * s for s in stages)
         kind = None
-        if stage_ok and (RATIO_A[0] <= r_now <= RATIO_A[1] or RATIO_A[0] <= r_10 <= RATIO_A[1]):
+        if stage_ok and RATIO_A[0] <= r_now <= RATIO_A[1] and RATIO_A[0] <= r_10 <= RATIO_A[1]:   # both: a compressor
+            # ramp can match now, but its heat rises to 2-5x the electricity within 10 minutes
             kind = 'a'
         elif r_10 < RATIO_B_MAX:
             kind = 'b'
@@ -166,10 +179,10 @@ def unit(sid: int, cache: str, interval: int, meta: dict) -> dict:
     paths = oem.fetch(sid, cache, interval=interval, offline=True)
     D = oem.load(paths)
     stages = stages_for(sid)
-    eps = episodes(D, interval, stages)
+    eps = episodes(D, interval, stages, glitch_kw(sid))
     res = {'code': unit_code(sid), 'stages_kw': stages, 'samples': len(D),
            'metadata': {k: meta.get(k) for k in META}, 'hp_model_text': meta.get('hp_model'), 'size_kw': meta.get('hp_output')}
-    for kind in ('a', 'b'):
+    for kind in ('a', 'b', 'elec_glitch'):
         ee = [x for x in eps if x['kind'] == kind]
         hrs = [(x['end'] - x['start']) / 3600 for x in ee]
         air = [x['air'] for x in ee if x['air'] is not None]
@@ -208,7 +221,7 @@ def main(argv=None):
     systems = {int(s['id']): s for s in oem.system_list(a.cache)}
     doc = {'what': 'backup heaters and other loads (model-free step detection), aggregates only',
            'interval': a.interval, 'heater_kw_by_model': BACKUP_HEATER_KW,
-           'rules': {'min_step_kw': MIN_STEP_KW, 'stage_tol': STAGE_TOL, 'ratio_a': RATIO_A, 'ratio_b_max': RATIO_B_MAX,
+           'rules': {'min_step_kw': MIN_STEP_KW, 'glitch_kw': f'max({GLITCH_KW}, 2 x rated kW)', 'stage_tol': STAGE_TOL, 'ratio_a': RATIO_A, 'ratio_b_max': RATIO_B_MAX,
                      'persist_s': PERSIST_S}, 'units': {}}
     for u in (int(x) for x in a.units.split(',') if x):
         try:

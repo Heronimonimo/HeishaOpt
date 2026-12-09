@@ -164,7 +164,7 @@ def load(paths) -> dict[int, dict]:
 
 
 SIZE_KW = {607: 7, 159: 7, 548: 7, 731: 7, 1554: 5, 15: 5, 354: 9, 229: 12, 682: 12, 241: 12, 440: 12,
-           375: 5, 644: 5, 648: 5, 405: 7, 429: 9, 672: 9, 936: 9}     # hp_output from the public system list
+           375: 5, 644: 5, 648: 5, 405: 7, 429: 9, 672: 9, 936: 9, 407: 9, 622: 25, 441: 9, 605: 9, 1461: 12}     # hp_output from the public system list
 STABLE_K = None        # K: --stable: the flow temperature may move at most this much over 5 minutes (None: no check)
 HEAT_CAP = 1.3         # with --stable: heat above HEAT_CAP × the rated size is a transient (defrost / hot-water recovery)
 IDLE_HEAT = False      # --idle-heat: drop rows within 3 h of heat metered while the heat pump is idle (another heat source in the loop)
@@ -211,11 +211,12 @@ def steady_rows(paths, cw: float, min_run_min: int = 30, interval: int = 300) ->
             sid = int(os.path.basename(first).split('_')[1])
         except (ValueError, IndexError):
             sid = None
-        eps = HT.episodes(D_, interval, HT.stages_for(sid) if sid else None)
+        eps = HT.episodes(D_, interval, HT.stages_for(sid) if sid else None, HT.glitch_kw(sid))
         n0 = len(heater)
         heater |= HT.flagged(D_, interval, eps)
         print(f'  backup-heater filter: {sum(x["kind"] == "a" for x in eps)} heater + {sum(x["kind"] == "b" for x in eps)} '
-              f'other-load episodes, {len(heater) - n0} samples dropped', flush=True)
+              f'other-load + {sum(x["kind"] == "elec_glitch" for x in eps)} electricity-glitch episodes, '
+              f'{len(heater) - n0} samples dropped', flush=True)
     import bisect
     ts_all = sorted(D_)
     neg = [t for t in ts_all if (D_[t].get('heatpump_heat') or 0) < 0]   # defrost (negative heat) samples

@@ -1,5 +1,5 @@
 {
-  "note": "BH: backup-heater / other-load detection (tools/modelbuild/heaters.py, model-free) on all 21 Panasonic MID units, 1-minute Oct-Apr data from 2025-10: episodes of kind a (electricity and heat step together, ~ a heater stage) and b (electricity step without heat), step sizes, hours, outdoor temperatures, and the steady rows the G11 filters keep without / with --no-backup-heater. Aggregates only.",
+  "note": "BH2: backup-heater / other-load detection (tools/modelbuild/heaters.py, model-free) on all 21 Panasonic MID units, 1-minute Oct-Apr data from 2025-10: episodes of kind a (electricity and heat step together, ~ a heater stage) and b (electricity step without heat), step sizes, hours, outdoor temperatures, and the steady rows the G11 filters keep without / with --no-backup-heater. Aggregates only. Rerun after two fixes: electricity steps above max(12 kW, 2x rated kW) are bad readings (elec_glitch, flagged and dropped); a heater step needs heat/electricity 0.75-1.25 both immediately and 10 minutes later.",
   "series": "J",
   "rows": 600,
   "outer": 1,
@@ -8,28 +8,28 @@
   },
   "jobs": [
     {
-      "name": "BH-J",
+      "name": "BH2-J",
       "units": "607,159,548,731,407",
       "interval": 60,
       "python": "pypy3.11",
       "module": "heaters"
     },
     {
-      "name": "BH-TC",
+      "name": "BH2-TC",
       "units": "354,241,440,229,682,622",
       "interval": 60,
       "python": "pypy3.11",
       "module": "heaters"
     },
     {
-      "name": "BH-L",
+      "name": "BH2-L",
       "units": "644,648,405,375,429,672,936",
       "interval": 60,
       "python": "pypy3.11",
       "module": "heaters"
     },
     {
-      "name": "BH-M",
+      "name": "BH2-M",
       "units": "441,605,1461",
       "interval": 60,
       "python": "pypy3.11",
