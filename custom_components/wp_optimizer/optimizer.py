@@ -91,6 +91,8 @@ class Step:
     qmax_off: float | None = None    # learned max output without the alternative sensor
     q_limit: float | None = None     # the max output *Power limit for the plan* allows (None: no limit or it fits)
     qmax_cond: float | None = None   # the max output under the conditions alone, before the plan limit capped qmax
+    p_limit: float | None = None     # kW: the step's power limit (*Power limit for the plan* and the schedules on in it)
+    limit_by: tuple = ()             # what sets it: "plan" and / or schedule entity ids
     price_est: bool = False          # price from a forecast, not yet published
     rh: float | None = None          # outdoor relative humidity (%), None: not known (COP at the dry temperature)
     t_nom: float | None = None       # nominal room temperature (the previous plan's) for the building mass in the
@@ -658,6 +660,8 @@ def _optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m
             "alt_sensor": alt_needed(s, st, q),
             "q_max": round(qmax_step(p, s, st), 2), "q_max_off": None if st.qmax_off is None else round(st.qmax_off, 2),
             "q_limit": None if st.q_limit is None else round(st.q_limit, 2),
+            "p_limit": None if st.p_limit is None else round(st.p_limit, 3),
+            "limit_by": list(st.limit_by) or None,
             "hz_limit": None if st.q_limit is None else (round(hz_at(p, st.q_limit, st.t_out, 1.0, f, st.rh)) if st.q_limit > 0 else 0),
             **_max_rows(p, s, st),
         }

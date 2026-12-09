@@ -96,9 +96,13 @@
           "eva_outlet": "Outdoor coil outlet temperature (auto: HeishaMon TOP53; for the refrigerant model)",
           "ipm_temp": "Inverter (IPM) temperature (auto: HeishaMon TOP55; for the refrigerant model)",
           "fan_speed": "Outdoor fan speed (auto: HeishaMon TOP62; for the refrigerant model)",
-          "hide_panel": "Hide the HeishaOpt panel in the sidebar"
+          "hide_panel": "Hide the HeishaOpt panel in the sidebar",
+          "power_schedules": "Power limit schedules: a schedule helper and a kW limit while it is on (optional)"
         },
-        "description": "Sensors are found automatically from HeishaMon, KNMI and your price integration. Leave a field empty to keep using the automatic choice, or pick another entity.\n\nFound:\n{found}"
+        "description": "Sensors are found automatically from HeishaMon, KNMI and your price integration. Leave a field empty to keep using the automatic choice, or pick another entity.\n\nFound:\n{found}",
+        "data_description": {
+          "power_schedules": "While a linked schedule helper is on, the heat pump's electricity is kept under its limit (the lowest of the power limits in force). The plan reads each helper's weekly blocks, so it heats ahead of them."
+        }
       }
     },
     "error": {

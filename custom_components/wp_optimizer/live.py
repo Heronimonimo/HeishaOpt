@@ -477,7 +477,7 @@ class LiveMixin:
                 "capped": hz is not None or bool(self.plimit.off), "hz_limit": None if hz is None else round(hz, 1),
                 "off": self.plimit.off, "model_correction": round(self.plimit.k, 3),
                 "min_load_w": None if self.plimit.pmin_kw is None else round(self.plimit.pmin_kw * 1000),
-                "power_per_hz": "plan model"}
+                "power_per_hz": "plan model", "schedules_on": [e for e, _ in self.schedules_on_now()]}
 
     @callback
     def _control(self, now: float, step: dict | None) -> None:

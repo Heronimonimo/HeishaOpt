@@ -90,6 +90,16 @@ _Avoid_: air conditioner (in UI text), second heat pump
 Electricity on the unit's meter that adds no heat to the measured water: an immersion heater, or a heater outside the heat meter.
 _Avoid_: parasitic load, heater (when the source is unknown)
 
+## Planning
+
+**Power limit schedule**:
+A Home Assistant schedule helper linked with a kW limit: while it is on, the heat pump's electricity stays under that limit, live and in the plan steps it overlaps.
+_Avoid_: time-of-day limit, cooking limit, schedule (alone)
+
+**Step limit**:
+A plan step's power limit: the lowest of *Power limit for the plan* and every Power limit schedule on at any moment of the step (plan field `p_limit`).
+_Avoid_: plan limit (for the per-step value)
+
 ## Calibration
 
 **Unit heat factor**:

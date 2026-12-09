@@ -212,6 +212,7 @@
   S('elec_plim_p', { label: 'Max electricity under the plan power limit', unit: 'kW', q: 'plimit', kind: 'l', color: PAL.plimit, dash: [6, 4], src: { plan: (r) => r.p_el_limit } });
   S('plimit_now', { label: 'Power limit now (setting)', unit: 'kW', q: 'plimit', kind: 'l', color: PAL.cap, dash: [4, 3], src: { hist: 'E:power_limit', zeroNull: true, extend: true } });
   S('plimit_plan', { label: 'Plan power limit (setting)', unit: 'kW', q: 'plimit', kind: 'l', color: PAL.plimit, dash: [2, 3], src: { hist: 'E:power_limit_plan', zeroNull: true, extend: true } });
+  S('plimit_step', { label: 'Plan power limit per step (setting and schedules)', unit: 'kW', q: 'plimit', kind: 'l', color: PAL.plimit, width: 2, src: { plan: (r) => r.p_limit } });
   S('hyb_hp_p', { label: 'Heat pump (plan)', unit: 'kW', q: 'hybrid', kind: 'p', area: 0.5, src: { plan: (r) => r.q_set || 0 } });
   S('hyb_b_p', { label: '{src} (plan)', unit: 'kW', q: 'hybrid', kind: 'p', color: PAL.cap, area: 0.5, src: { plan: (r) => r.q_boiler || 0 } });
   // temperatures
@@ -271,7 +272,7 @@
   // the series selector: quantities (measured and plan together) by kind
   const QUANT = [
     ['Heat & power', [['heat', 'House heat', ['heat_m', 'heat_p']], ['hw', 'Hot water heat', ['hw_m']], ['heatall', 'Heat power (all)', ['heat_all_m']], ['heatraw', 'Heat power (raw)', ['heat_raw']],
-      ['elec', 'Electricity', ['elec_m', 'elec_p']], ['heatlim', 'Heat limits', ['heat_max_p', 'heat_cap_l', 'heat_plim_p']], ['plimit', 'Power limits', ['plimit_now', 'plimit_plan', 'elec_max_p', 'elec_plim_p']]]],
+      ['elec', 'Electricity', ['elec_m', 'elec_p']], ['heatlim', 'Heat limits', ['heat_max_p', 'heat_cap_l', 'heat_plim_p']], ['plimit', 'Power limits', ['plimit_now', 'plimit_plan', 'plimit_step', 'elec_max_p', 'elec_plim_p']]]],
     ['Temperatures', [['room', 'Room', ['room_m', 'room_p']], ['roomest', 'Room (estimate)', ['room_est']], ['comfort', 'Comfort band', ['hmax', 'cmax', 'cmin', 'hmin']], ['out', 'Outdoor', ['out_m', 'out_p']],
       ['outraw', 'Outdoor (raw: station, heat pump sensor)', ['out_st', 'out_st_p', 'out_hp']],
       ['flow', 'Flow', ['flow_m', 'flow_p']], ['ret', 'Return', ['ret_m', 'ret_p']], ['flowraw', 'Flow (raw)', ['flow_raw']], ['retraw', 'Return (raw)', ['ret_raw']], ['target', 'Water target', ['tgt_hp', 'tgt_sent', 'tgt_p']]]],
@@ -298,7 +299,7 @@
     cost: { title: 'Cost (€ per hour)', h: 160, series: ['cost_m', 'cost_p'] },
     heat: { title: 'Heat (kW)', h: 200, series: ['heat_m', 'hw_m', 'heat_p', 'heat_low_p', 'heat_max_p', 'heat_cap_l', 'heat_plim_p', 'heat_raw'], marks: ['starts', 'events'] },
     hybrid: { title: 'Heat pump and {src}, plan (kW)', h: 170, series: ['hyb_hp_p', 'hyb_b_p'] },
-    elec: { title: 'Electricity use (kW)', h: 190, series: ['elec_m', 'elec_p', 'plimit_now', 'plimit_plan', 'elec_max_p', 'elec_plim_p'] },
+    elec: { title: 'Electricity use (kW)', h: 190, series: ['elec_m', 'elec_p', 'plimit_now', 'plimit_plan', 'plimit_step', 'elec_max_p', 'elec_plim_p'] },
     cop: { title: 'COP (heat ÷ electricity)', h: 170, series: ['cop_m', 'cop_p'], shade: true },
     hz: { title: 'Compressor frequency (Hz)', h: 220, series: ['hz_low_p', 'hz_m', 'hz_p', 'hz_est', 'hz_want', 'hz_cap', 'hz_max_p', 'hz_plim_p'], marks: ['moves'] },
     water: { title: 'Water temperatures (°C)', h: 210, series: ['flow_m', 'ret_m', 'flow_p', 'ret_p', 'tgt_hp', 'tgt_sent', 'flow_raw', 'ret_raw'], shade: true, marks: ['events'] },
@@ -1211,7 +1212,14 @@
   }
   function limitsText(p) {
     const ga = isoS(p.attr('plan_heat').generated_at);
-    return md('**How the limits work.** Live, the lower of the two is in force. **Not limited:** the compressor\'s start (its first minutes, the heat pump\'s own ramp), defrosts and hot water. ***Power limit for the plan*** takes effect with the **next plan** (within about 15 minutes; a plan being computed finishes first) — the current plan was made at ' + (ga ? tf(ga, 'hm') : '–') + '. ***Power limit now*** is applied at once, but the heat pump changes its frequency in steps about once a minute, so it takes **a few minutes** to settle under a new limit.');
+    const sch = p.attr('power_limit_hz').schedules || [];
+    let st = '';
+    if (sch.length) {
+      st = '\n**Power limit schedules** (Settings → Devices & services → HeishaOpt → Configure): ' + sch.map((x) => x.entity_id + ' ≤ ' + fx(x.kw, 1) + ' kW' + (x.on === true ? ' (**on now**)' : x.on === false ? ' (off now)' : '') + (x.note ? ' · *' + x.note + '*' : '')).join('; ') + '. Each plan step takes the lowest limit of the plan\'s limit and every schedule on in that step (the thick purple line in the graph); live, a schedule counts while it is on.';
+      const bl = (p.attr('plan_heat').plan || []).filter((r) => (r.limit_by || []).some((b) => b !== 'plan'));
+      if (bl.length) st += ' In this plan the schedules set the limit from ' + tf(isoS(bl[0].start), 'dhm') + ' (' + fx(bl.length / 4, 1) + ' h in all).';
+    }
+    return md('**How the limits work.** Live, the lowest of the limits is in force (the two settings and the schedules that are on). **Not limited:** the compressor\'s start (its first minutes, the heat pump\'s own ramp), defrosts and hot water. ***Power limit for the plan*** takes effect with the **next plan** (within about 15 minutes; a plan being computed finishes first) — the current plan was made at ' + (ga ? tf(ga, 'hm') : '–') + '. ***Power limit now*** is applied at once, but the heat pump changes its frequency in steps about once a minute, so it takes **a few minutes** to settle under a new limit.' + st);
   }
   function hybridText(p) {
     const src = SRC.name, b = p.st(p.E('boiler')) || {}, a = b.attributes || {}, pc = p.attr('plan_cost');

@@ -13,6 +13,7 @@ from homeassistant.helpers import selector
 from .const import DOMAIN, NAME, OPTIONAL_SOURCES, REQUIRED_SOURCES, SRC_WEATHER
 from .discovery import resolve
 from .panel import OPT_HIDE_PANEL
+from .powersched import OPT_KEY as OPT_SCHEDULES, parse_links
 
 ORDER = ["room", "price", "weather", "outdoor", "wind", "irradiance", "heat_power", "elec_power", "dhw_power",
          "outlet", "inlet", "pump_flow", "compressor_freq", "model", "defrost", "three_way_valve", "heater_hours",
@@ -45,9 +46,21 @@ def _schema(cur: dict[str, Any], found: dict[str, str], panel: bool = False) -> 
         value = cur.get(key) or found.get(key)
         opts = {"description": {"suggested_value": value}} if value else {}
         fields[vol.Optional(key, **opts)] = sel
-    if panel:                                          # options only: the sidebar panel (panel.py)
+    if panel:                                          # options only: linked lists and the sidebar panel (panel.py)
+        fields[vol.Optional(OPT_SCHEDULES, default=list(cur.get(OPT_SCHEDULES) or []))] = _schedule_selector()
         fields[vol.Optional(OPT_HIDE_PANEL, default=bool(cur.get(OPT_HIDE_PANEL)))] = bool
     return vol.Schema(fields)
+
+
+def _schedule_selector():
+    """*Power limit schedules*: a list of {schedule helper, kW} (an object selector with fields, HA 2025.6+)."""
+    return selector.ObjectSelector(selector.ObjectSelectorConfig(
+        multiple=True, label_field="entity_id",
+        fields={"entity_id": {"label": "Schedule helper", "required": True,
+                              "selector": {"entity": {"domain": "schedule"}}},
+                "kw": {"label": "Power limit while it is on (kW)", "required": True,
+                       "selector": {"number": {"min": 0.1, "max": 20, "step": 0.1, "unit_of_measurement": "kW",
+                                               "mode": "box"}}}}))
 
 
 def _summary(notes: dict[str, str]) -> str:
@@ -59,6 +72,8 @@ def _summary(notes: dict[str, str]) -> str:
 
 def _check(hass, user_input: dict) -> tuple[dict, dict, list[str]]:
     clean = {k: v for k, v in user_input.items() if v}
+    if OPT_SCHEDULES in clean:                         # normalised: schedule helpers with a limit > 0
+        clean[OPT_SCHEDULES] = parse_links(clean[OPT_SCHEDULES])
     merged, notes = resolve(hass, clean)
     missing = [k for k in REQUIRED_SOURCES if not merged.get(k)]
     return clean, notes, missing
