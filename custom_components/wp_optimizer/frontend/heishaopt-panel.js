@@ -22,7 +22,11 @@
   const SRC_KINDS = { gas_boiler: ['Hybrid boiler', 'mdi:fire', 'm³'], electric_element: ['Electric element', 'mdi:flash', null], pellet_stove: ['Pellet stove', 'mdi:fireplace', 'kg'], airco: ['Airco', 'mdi:air-conditioner', null] };
   const SRC = { kind: null, name: 'Second heat source', icon: 'mdi:fire', fuel: null };
   function setSrc(kind) { const k = SRC_KINDS[kind]; Object.assign(SRC, k ? { kind, name: k[0], icon: k[1], fuel: k[2] } : { kind: null, name: 'Second heat source', icon: 'mdi:fire', fuel: null }); }
-  const L = (t) => typeof t === 'string' ? t.split('{src}').join(SRC.name) : t;
+  const L = (t, p) => typeof t === 'function' ? L(p ? t(p) : '') : typeof t === 'string' ? t.split('{src}').join(SRC.name) : t;
+  // the local air shift (model.local_air, from panel_data): the forecast of the air at the outdoor unit = the
+  // station's forecast + this; null: not known or no *Outdoor air at the unit* sensor (the station's forecast then)
+  const AIR = { p: null };
+  const airShift = (irr, wind) => { const a = AIR.p; if (!a) return 0; const w = wind == null ? a.wind_ref : wind; return a.offset + a.sun * (irr || 0) / 100 + a.wind * (w - a.wind_ref) / 10; };
   const LS = {
     get(k, d) { try { const v = localStorage.getItem('heishaopt.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem('heishaopt.' + k, JSON.stringify(v)); } catch (e) { /* private mode */ } },
@@ -189,11 +193,13 @@
   function S(id, o) { SERIES[id] = Object.assign({ id, width: 2, kind: 'm' }, o); }
   const notLow = (r) => r.q_set > 0 && r.mode !== 'low', isLow = (r) => r.q_set > 0 && r.mode === 'low';
   // heat & power
-  S('heat_m', { label: 'House heat (measured)', unit: 'kW', q: 'heat', area: 0.35, src: { hist: 'E:house_heat_power', alt: 'S:heat_power' } });
+  // own corrected values first (the raw readings as optional series, hidden in the curated graphs: click the legend)
+  S('heat_m', { label: (p) => p.st(p.E('house_heat_power')) ? 'House heat (measured, corrected)' : 'Heat (raw source, house + hot water)', unit: 'kW', q: 'heat', area: 0.35, src: { hist: 'E:house_heat_power', alt: 'S:heat_power' } });
+  S('heat_raw', { label: 'Heat power (raw source: HeishaMon)', unit: 'kW', q: 'heatraw', color: '#9e9e9e', width: 1, hidden: true, when: (p) => p.resolve('S:heat_power') !== p.resolve('E:heat_power') && !!p.st(p.E('heat_power')), src: { hist: 'S:heat_power' } });
   S('heat_p', { label: 'Heat (plan)', unit: 'kW', q: 'heat', kind: 'p', area: 0.25, src: { plan: (r) => r.q_set } });
   S('heat_run_p', { label: 'Heating (plan)', unit: 'kW', q: 'heat', kind: 'p', area: 0.55, width: 0, src: { plan: (r) => notLow(r) ? r.q_set : 0 } });
   S('heat_low_p', { label: 'Minimum load (plan)', unit: 'kW', q: 'heat', kind: 'p', color: PAL.low, area: 0.55, width: 0, src: { plan: (r) => isLow(r) ? r.q_set : 0 } });
-  S('heat_all_m', { label: 'Heat power (house + hot water)', unit: 'kW', q: 'heatall', src: { hist: 'E:heat_power' } });
+  S('heat_all_m', { label: 'Heat power (house + hot water, corrected)', unit: 'kW', q: 'heatall', src: { hist: 'E:heat_power' } });
   S('hw_m', { label: 'Hot water heat power', unit: 'kW', q: 'hw', color: PAL.hw, area: 0.3, src: { hist: 'E:hot_water_heat_power' } });
   S('heat_max_p', { label: 'Max heat (weather and capacity)', unit: 'kW', q: 'heatlim', kind: 'l', dash: [6, 4], src: { plan: (r) => r.q_max_cond != null ? r.q_max_cond : r.q_max } });
   S('heat_cap_l', { label: 'Live cap (the lower limit in force)', unit: 'kW', q: 'heatlim', kind: 'l', color: PAL.cap, dash: [4, 3], src: { ahist: 'E:power_limit_hz', a: 'heat_kw' } });
@@ -210,15 +216,24 @@
   S('hyb_b_p', { label: '{src} (plan)', unit: 'kW', q: 'hybrid', kind: 'p', color: PAL.cap, area: 0.5, src: { plan: (r) => r.q_boiler || 0 } });
   // temperatures
   S('room_m', { label: 'Room (measured)', unit: '°C', q: 'room', src: { hist: 'S:room' } });
+  S('room_est', { label: 'Room (HeishaOpt estimate the plan starts from)', unit: '°C', q: 'roomest', color: PAL.plan2, width: 1.5, dash: [3, 3], hidden: true, src: { ahist: 'E:comfort_target', a: 'room_estimate' } });
   S('room_p', { label: 'Room (plan)', unit: '°C', q: 'room', kind: 'p', linear: true, src: { plan: (r) => r.t_room, atEnd: true } });
   S('hmax', { label: 'Hard max', unit: '°C', q: 'comfort', kind: 'l', color: PAL.hard, width: 1, src: { ahist: 'E:comfort_target', a: 'hard_max', plan: (r) => r.hmax, atEnd: true } });
   S('cmax', { label: 'Comfort max', unit: '°C', q: 'comfort', kind: 'l', color: PAL.comfort, width: 1, src: { ahist: 'E:comfort_target', a: 'max', plan: (r) => r.tmax, atEnd: true } });
   S('cmin', { label: 'Comfort min', unit: '°C', q: 'comfort', kind: 'l', color: PAL.comfort, width: 1, src: { ahist: 'E:comfort_target', a: 'min', plan: (r) => r.tmin, atEnd: true } });
   S('hmin', { label: 'Hard min', unit: '°C', q: 'comfort', kind: 'l', color: PAL.hard, width: 1, src: { ahist: 'E:comfort_target', a: 'hard_min', plan: (r) => r.hmin, atEnd: true } });
-  S('out_m', { label: 'Outdoor (measured)', unit: '°C', q: 'out', src: { hist: 'S:outdoor' } });
-  S('out_p', { label: 'Outdoor (forecast)', unit: '°C', q: 'out', kind: 'p', linear: true, src: { plan: (r) => r.t_out } });
-  S('flow_m', { label: 'Flow (measured)', unit: '°C', q: 'flow', src: { hist: 'S:outlet' } });
-  S('ret_m', { label: 'Return (measured)', unit: '°C', q: 'ret', light: true, src: { hist: 'S:inlet' } });
+  // outdoor: the air at the outdoor unit (station + the learned local shift), never the heat pump's own reading (it
+  // reads ~5 K low with the alternative sensor on); without the sensor the station, uncorrected
+  S('out_m', { label: (p) => p.airOn() ? 'Outdoor air at the unit (corrected)' : 'Outdoor (station, uncorrected)', unit: '°C', q: 'out', src: { hist: 'E:outdoor_air', alt: 'X:station' } });
+  S('out_p', { label: (p) => p.airOn() && AIR.p ? 'Outdoor air at the unit (forecast)' : 'Outdoor (forecast)', unit: '°C', q: 'out', kind: 'p', linear: true, src: { plan: (r) => r.t_out == null ? null : r.t_out + airShift(r.irr, r.wind) } });
+  S('out_st', { label: 'Outdoor (station, raw)', unit: '°C', q: 'outraw', color: '#9e9e9e', width: 1, hidden: true, when: (p) => p.airOn(), src: { hist: 'X:station' } });
+  S('out_st_p', { label: 'Outdoor (forecast, station)', unit: '°C', q: 'outraw', kind: 'p', color: PAL.plan2, width: 1, dash: [2, 3], hidden: true, linear: true, when: (p) => p.airOn() && !!AIR.p, src: { plan: (r) => r.t_out } });
+  S('out_hp', { label: 'Heat pump outdoor sensor (raw HeishaMon, ~5 K low with the alt. sensor on)', unit: '°C', q: 'outraw', color: '#b07a5a', width: 1, hidden: true, src: { hist: 'S:outdoor_hp' } });
+  // water: the readings corrected for the sensors' offset (*Correct the water temperatures*), the raw ones optional
+  S('flow_m', { label: (p) => p.waterLabel('Flow'), unit: '°C', q: 'flow', src: { hist: 'E:corrected_flow_temperature', alt: 'S:outlet' } });
+  S('ret_m', { label: (p) => p.waterLabel('Return'), unit: '°C', q: 'ret', light: true, src: { hist: 'E:corrected_return_temperature', alt: 'S:inlet' } });
+  S('flow_raw', { label: 'Flow (raw HeishaMon)', unit: '°C', q: 'flowraw', color: '#9e9e9e', width: 1, hidden: true, when: (p) => p.waterCorr() != null, src: { hist: 'S:outlet' } });
+  S('ret_raw', { label: 'Return (raw HeishaMon)', unit: '°C', q: 'retraw', color: '#bdbdbd', width: 1, hidden: true, when: (p) => p.waterCorr() != null, src: { hist: 'S:inlet' } });
   S('flow_p', { label: 'Flow (plan)', unit: '°C', q: 'flow', kind: 'p', src: { plan: (r, i, rows) => r.flow != null ? r.flow : ((i > 0 && rows[i - 1].water != null ? rows[i - 1].water + r.water : 2 * r.water) / 2) } });
   S('ret_p', { label: 'Return (plan)', unit: '°C', q: 'ret', kind: 'p', color: PAL.plan2, src: { plan: (r, i, rows) => r.ret != null ? r.ret : (r.flow != null ? null : ((i > 0 && rows[i - 1].water != null ? rows[i - 1].water + r.water : 2 * r.water) / 2)) } });
   S('tgt_hp', { label: 'Water target (heat pump)', unit: '°C', q: 'target', color: '#6250d6', width: 1.5, src: { hist: 'X:hp_target' } });
@@ -249,18 +264,20 @@
   S('cop_m', { label: 'COP (measured)', unit: 'COP', q: 'cop', src: { hist: 'E:cop_now' } });
   S('cop_p', { label: 'COP (expected)', unit: 'COP', q: 'cop', kind: 'p', src: { plan: (r) => r.cop } });
   // pump
-  S('pump_m', { label: 'Pump flow (measured)', unit: 'l/min', q: 'pump', src: { hist: 'S:pump_flow' } });
+  S('pump_m', { label: (p) => p.st(p.E('corrected_flow_rate')) ? 'Pump flow (corrected)' : 'Pump flow (raw HeishaMon)', unit: 'l/min', q: 'pump', src: { hist: 'E:corrected_flow_rate', alt: 'S:pump_flow' } });
+  S('pump_raw', { label: 'Pump flow (raw HeishaMon)', unit: 'l/min', q: 'pumpraw', color: '#9e9e9e', width: 1, hidden: true, when: (p) => !!p.st(p.E('corrected_flow_rate')), src: { hist: 'S:pump_flow' } });
   S('pump_p', { label: 'Pump flow (plan)', unit: 'l/min', q: 'pump', kind: 'p', src: { plan: (r) => r.pump_lpm } });
 
   // the series selector: quantities (measured and plan together) by kind
   const QUANT = [
-    ['Heat & power', [['heat', 'House heat', ['heat_m', 'heat_p']], ['hw', 'Hot water heat', ['hw_m']], ['heatall', 'Heat power (all)', ['heat_all_m']],
+    ['Heat & power', [['heat', 'House heat', ['heat_m', 'heat_p']], ['hw', 'Hot water heat', ['hw_m']], ['heatall', 'Heat power (all)', ['heat_all_m']], ['heatraw', 'Heat power (raw)', ['heat_raw']],
       ['elec', 'Electricity', ['elec_m', 'elec_p']], ['heatlim', 'Heat limits', ['heat_max_p', 'heat_cap_l', 'heat_plim_p']], ['plimit', 'Power limits', ['plimit_now', 'plimit_plan', 'elec_max_p', 'elec_plim_p']]]],
-    ['Temperatures', [['room', 'Room', ['room_m', 'room_p']], ['comfort', 'Comfort band', ['hmax', 'cmax', 'cmin', 'hmin']], ['out', 'Outdoor', ['out_m', 'out_p']],
-      ['flow', 'Flow', ['flow_m', 'flow_p']], ['ret', 'Return', ['ret_m', 'ret_p']], ['target', 'Water target', ['tgt_hp', 'tgt_sent', 'tgt_p']]]],
+    ['Temperatures', [['room', 'Room', ['room_m', 'room_p']], ['roomest', 'Room (estimate)', ['room_est']], ['comfort', 'Comfort band', ['hmax', 'cmax', 'cmin', 'hmin']], ['out', 'Outdoor', ['out_m', 'out_p']],
+      ['outraw', 'Outdoor (raw: station, heat pump sensor)', ['out_st', 'out_st_p', 'out_hp']],
+      ['flow', 'Flow', ['flow_m', 'flow_p']], ['ret', 'Return', ['ret_m', 'ret_p']], ['flowraw', 'Flow (raw)', ['flow_raw']], ['retraw', 'Return (raw)', ['ret_raw']], ['target', 'Water target', ['tgt_hp', 'tgt_sent', 'tgt_p']]]],
     ['Compressor', [['hz', 'Frequency', ['hz_m', 'hz_p']], ['hzctl', 'Frequency control', ['hz_want', 'hz_est']], ['hzlim', 'Frequency limits', ['hz_cap', 'hz_max_p', 'hz_plim_p']], ['cop', 'COP', ['cop_m', 'cop_p']]]],
     ['Prices & cost', [['price', 'Price', ['price_m', 'price_p', 'price_fc']], ['cost', 'Cost per hour', ['cost_m', 'cost_p']]]],
-    ['Pump', [['pump', 'Pump flow', ['pump_m', 'pump_p']]]],
+    ['Pump', [['pump', 'Pump flow', ['pump_m', 'pump_p']], ['pumpraw', 'Pump flow (raw)', ['pump_raw']]]],
     ['Weather', [['sun', 'Sun', ['sun_m', 'sun_p']], ['wind', 'Wind', ['wind_m', 'wind_p']], ['rh', 'Humidity', ['rh_m', 'rh_p']]]],
     ['Hybrid', [['hybrid', 'Heat pump and {src} (plan)', ['hyb_hp_p', 'hyb_b_p']]]],
   ];
@@ -271,21 +288,21 @@
   const CHARTS = {
     overview: { title: 'Heat, electricity and price', h: 230, series: ['heat_m', 'heat_run_p', 'heat_low_p', 'elec_m', 'elec_run_p', 'elec_low_p', 'price_m', 'price_p', 'price_fc'],
       marks: ['starts', 'events'], derived: 'cop_cost' },
-    room: { title: 'Room temperature (°C)', h: 230, series: ['hmax', 'cmax', 'cmin', 'hmin', 'room_m', 'room_p'],
+    room: { title: 'Room temperature (°C)', h: 230, series: ['hmax', 'cmax', 'cmin', 'hmin', 'room_m', 'room_p', 'room_est'],
       bands: [['hmax', 'cmax', PAL.hard, 0.18], ['cmax', 'cmin', PAL.comfort, 0.16], ['cmin', 'hmin', PAL.hard, 0.18]] },
-    outdoor: { title: 'Outdoor temperature (°C)', h: 170, series: ['out_m', 'out_p'], shade: true },
+    outdoor: { title: 'Outdoor temperature (°C)', h: 170, series: ['out_m', 'out_p', 'out_st', 'out_st_p', 'out_hp'], shade: true },
     sun: { title: 'Sun (W/m²)', h: 130, series: ['sun_m', 'sun_p'] },
     wind: { title: 'Wind (km/h)', h: 130, series: ['wind_m', 'wind_p'] },
     rh: { title: 'Humidity (%)', h: 130, series: ['rh_m', 'rh_p'] },
     price: { title: 'Electricity price, all-in (€/kWh)', h: 190, series: ['price_m', 'price_p', 'price_fc'], shade: true, priceBands: true },
     cost: { title: 'Cost (€ per hour)', h: 160, series: ['cost_m', 'cost_p'] },
-    heat: { title: 'Heat (kW)', h: 200, series: ['heat_m', 'hw_m', 'heat_p', 'heat_low_p', 'heat_max_p', 'heat_cap_l', 'heat_plim_p'], marks: ['starts', 'events'] },
+    heat: { title: 'Heat (kW)', h: 200, series: ['heat_m', 'hw_m', 'heat_p', 'heat_low_p', 'heat_max_p', 'heat_cap_l', 'heat_plim_p', 'heat_raw'], marks: ['starts', 'events'] },
     hybrid: { title: 'Heat pump and {src}, plan (kW)', h: 170, series: ['hyb_hp_p', 'hyb_b_p'] },
     elec: { title: 'Electricity use (kW)', h: 190, series: ['elec_m', 'elec_p', 'plimit_now', 'plimit_plan', 'elec_max_p', 'elec_plim_p'] },
     cop: { title: 'COP (heat ÷ electricity)', h: 170, series: ['cop_m', 'cop_p'], shade: true },
     hz: { title: 'Compressor frequency (Hz)', h: 220, series: ['hz_low_p', 'hz_m', 'hz_p', 'hz_est', 'hz_want', 'hz_cap', 'hz_max_p', 'hz_plim_p'], marks: ['moves'] },
-    water: { title: 'Water temperatures (°C)', h: 210, series: ['flow_m', 'ret_m', 'flow_p', 'ret_p', 'tgt_hp', 'tgt_sent'], shade: true, marks: ['events'] },
-    pump: { title: 'Pump flow (l/min)', h: 160, series: ['pump_m', 'pump_p'], shade: true },
+    water: { title: 'Water temperatures (°C)', h: 210, series: ['flow_m', 'ret_m', 'flow_p', 'ret_p', 'tgt_hp', 'tgt_sent', 'flow_raw', 'ret_raw'], shade: true, marks: ['events'] },
+    pump: { title: 'Pump flow (l/min)', h: 160, series: ['pump_m', 'pump_p', 'pump_raw'], shade: true },
   };
 
   const VIEW_PRESETS = [['4 h', -2 * H, 2 * H], ['24 h', -6 * H, 18 * H], ['48 h plan', -6 * H, null], ['7 d', -7 * D, 0.5 * D], ['30 d', -30 * D, 0.5 * D]];
@@ -305,7 +322,7 @@
     constructor(panel, id, spec) { this.p = panel; this.id = id; this.spec = spec; this.u = null; this.el = h('div', { class: 'chart' }); this.info = h('div', { class: 'derived' }); }
     defs() { return this.spec.series.map((s) => SERIES[s]).filter((d) => d && this.p.seriesAvailable(d)); }
     build(ctx) {
-      const defs = this.defs(), key = defs.map((d) => d.id).join(',') + '|' + SRC.name;
+      const defs = this.defs(), key = defs.map((d) => d.id + '=' + L(d.label, this.p)).join(',') + '|' + SRC.name;
       const data = [ctx.grid].concat(defs.map((d) => ctx.get(d.id)));
       this.ctx = ctx;
       if (!this.u || this.key !== key || this.themeKey !== this.p.themeKey) { this.create(defs, data); this.key = key; this.themeKey = this.p.themeKey; }
@@ -318,7 +335,7 @@
       const units = [...new Set(defs.map((d) => d.unit))].slice(0, 2);
       const series = [{ value: (u, v) => v == null ? '–' : tf(v, 'dhm') }].concat(defs.map((d) => {
         const col = d.color || (d.kind === 'p' ? PAL.plan : d.kind === 'l' && !d.color ? th.meas : d.dark ? th.measDark : d.light ? th.measLight : th.meas);
-        const o = { label: L(d.label), scale: units.includes(d.unit) ? d.unit : units[0], stroke: col, width: d.width, spanGaps: false,
+        const o = { label: L(d.label, p), show: !(d.hidden && this.id !== 'explore'), scale: units.includes(d.unit) ? d.unit : units[0], stroke: col, width: d.width, spanGaps: false,
           value: (u, v) => fmtU(v, d.unit), points: { show: false } };
         if (d.dash) o.dash = d.dash;
         if (d.area) o.fill = alpha(col, d.area);
@@ -627,14 +644,28 @@
       if (!ref) return null; const [k, v] = [ref.slice(0, 1), ref.slice(2)];
       if (k === 'S') return this.S(v);
       if (k === 'E') { const id = (this.ws.entities || {})[v]; if (id) return id; for (const d of ['sensor', 'number']) if (this.st(d + '.wpo_' + v)) return d + '.wpo_' + v; return 'sensor.wpo_' + v; }
+      if (k === 'X' && v === 'station') { const o = this.S('outdoor'); return o && o !== this.S('outdoor_hp') ? o : null; }
       if (k === 'X' && v === 'hp_target') { const o = this.S('outlet'); const t = o && o.replace(/outlet_temp$/, 'target_temp'); return t && t !== o && this.st(t) ? t : null; }
       return null;
     }
     seriesAvailable(d) {
+      if (d.when && !d.when(this)) return false;
       const s = d.src; if (s.plan || s.derived) return true;
       const e = this.resolve(s.hist || s.ahist); return !!(e && this.st(e)) || !!(s.alt && this.st(this.resolve(s.alt)));
     }
     moreInfo(eid) { if (eid) this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: eid }, bubbles: true, composed: true })); }
+    // the own corrected values: the water readings' correction now ('on', 'off' with the switch off, 'none' before
+    // an offset estimate; null: no Corrected flow temperature sensor), the air at the outdoor unit
+    waterCorr() {
+      const s = this.st(this.E('corrected_flow_temperature')); if (!s || num(s.state) == null) return null;
+      if ((this.st(this.Ed('correct_water_temps', 'switch')) || {}).state === 'off') return 'off';
+      return num((s.attributes || {}).water_offset_k) ? 'on' : 'none';
+    }
+    waterLabel(name) {
+      const c = this.waterCorr();
+      return name + (c === 'on' ? ' (corrected)' : c === 'off' ? ' (uncorrected: correction off)' : c === 'none' ? ' (uncorrected: no offset estimate yet)' : ' (raw HeishaMon)');
+    }
+    airOn() { const s = this.st(this.E('outdoor_air')); return !!s && num(s.state) != null; }
     get narrowScreen() { return (this.clientWidth || 1000) < 600; }
     get theme() {
       if (this._theme) return this._theme;
@@ -681,9 +712,11 @@
     async fetchPanelData() {
       try { this.ws = Object.assign({ sources: {}, entities: {}, attributes: {}, notices: [] }, await this._hass.callWS({ type: 'wp_optimizer/panel_data' })); }
       catch (e) { this.ws.error = String(e && e.message || e); }
+      this.setAir();
       this._planAt = this.attr('plan_heat').generated_at; this._fitAt = this.attr('fit_status').fitted_at;
       setSrc(this.srcKind());
     }
+    setAir() { const a = this.ws.air; AIR.p = a && this.airOn() && ['offset', 'sun', 'wind', 'wind_ref'].every((k) => num(a[k]) != null) ? a : null; }
     srcKind() { const k = (this.st(this.Ed('hybrid_source', 'select')) || {}).state; return k in SRC_KINDS ? k : null; }
     _onHass(force) {
       if (this._menu) this._menu.hass = this._hass;
@@ -693,6 +726,8 @@
       const t = Date.now(); if (!force && t - (this._lastUi || 0) < 2000) { clearTimeout(this._uiT); this._uiT = setTimeout(() => this._onHass(true), 2000); return; }
       this._lastUi = t;
       if (this.srcKind() !== SRC.kind) { setSrc(this.srcKind()); this.refreshCharts(); }
+      const air = AIR.p, ck = this.waterCorr() + '|' + this.airOn(); this.setAir();   // corrected or raw: relabel the graphs
+      if (air !== AIR.p || (this._corrKey !== undefined && ck !== this._corrKey)) this.refreshCharts(); this._corrKey = ck;
       this.renderStatus();
       for (const b of this.blocks) if (b.isConnected !== false) b.update();
       const pa = this.attr('plan_heat').generated_at, fa = this.attr('fit_status').fitted_at;
@@ -849,9 +884,15 @@
       chips.push(mk('mdi:fire', fx(this.sv(this.E('heat_power')), 1) + ' kW', this.E('heat_power'), '', 'Heat power (house + hot water)'));
       const cop = this.sv(this.E('cop_now')); chips.push(mk('mdi:gauge', 'COP ' + (cop == null ? '–' : fx(cop, 1)), this.E('cop_now'), '', 'COP now (measured, 15 min)'));
       chips.push(mk('mdi:radiator', fx(this.sv(this.E('radiator_heat')), 1) + ' kW', this.E('radiator_heat'), '', 'Radiator heat (what the radiators give the house now)'));
-      chips.push(mk('mdi:waves-arrow-right', fx(this.sv(this.S('outlet')), 1) + ' °C', this.S('outlet'), '', 'Flow temperature (outlet)'));
-      chips.push(mk('mdi:home-thermometer', fx(this.sv(this.S('room')), 1) + ' °C', this.S('room'), '', 'Room temperature'));
-      chips.push(mk('mdi:thermometer', fx(this.sv(this.S('outdoor')), 1) + ' °C', this.S('outdoor'), '', 'Outdoor temperature'));
+      const fl = this.waterCorr() != null ? this.E('corrected_flow_temperature') : this.S('outlet'), flRaw = this.sv(this.S('outlet'));
+      chips.push(mk('mdi:waves-arrow-right', fx(this.sv(fl), 1) + ' °C', fl, '', this.waterLabel('Flow temperature') + (fl !== this.S('outlet') && flRaw != null ? ' · raw HeishaMon ' + fx(flRaw, 1) + ' °C' : '')));
+      const est = num(this.attr('comfort_target').room_estimate);
+      chips.push(mk('mdi:home-thermometer', fx(this.sv(this.S('room')), 1) + ' °C', this.S('room'), '', 'Room temperature (measured)' + (est != null ? ' · HeishaOpt estimate ' + fx(est, 2) + ' °C' : '')));
+      const hpOut = this.sv(this.S('outdoor_hp')), hpTip = hpOut != null ? ' · heat pump outdoor sensor (raw HeishaMon) ' + fx(hpOut, 1) + ' °C' : '';
+      if (this.airOn()) {
+        const a = (this.st(this.E('outdoor_air')) || {}).attributes || {};
+        chips.push(mk('mdi:thermometer', fx(this.sv(this.E('outdoor_air')), 1) + ' °C', this.E('outdoor_air'), '', 'Outdoor air at the unit (corrected: ' + (a.base || 'station') + ' ' + fx(a.base_c, 1) + ' °C ' + (num(a.offset_k) < 0 ? '− ' : '+ ') + fx(Math.abs(num(a.offset_k) || 0), 1) + ' K local shift)' + hpTip));
+      } else if (this.resolve('X:station')) chips.push(mk('mdi:thermometer', fx(this.sv(this.resolve('X:station')), 1) + ' °C', this.resolve('X:station'), '', 'Outdoor (station, uncorrected)' + hpTip));
       const valve = this.st(this.S('three_way_valve')), dfr = this.st(this.S('defrost'));
       if (valve && /^(tank|dhw|hot.?water|on|1|true)$/i.test(valve.state)) chips.push(mk('mdi:water-boiler', 'Hot water', this.S('three_way_valve'), 'on', 'Heating the hot-water tank now'));
       if (dfr && /^(on|1|true|defrost.*)$/i.test(dfr.state)) chips.push(mk('mdi:snowflake-melt', 'Defrost', this.S('defrost'), 'on', 'Defrosting the outdoor coil now'));
@@ -987,16 +1028,16 @@
     const pg = p.$pages.now;
     pg.append(p.chartCard('overview', { note: 'Grey: measured. Blue: the plan (heating), orange: the plan at minimum load (the lowest compressor frequency); dark: its electricity. Line: the all-in price (right axis), dashed where it is a price forecast. ▼ a planned start; along the bottom: hot water (pink) and defrosts (light blue). Hover or tap for the values; COP and cost at that moment appear under the graph.' }));
     pg.append(inline(p, 'room', p.settings('Comfort', COMFORT_ROWS),
-      'Grey: measured. Blue: the plan. Green: the allowed range, from the day or night minimum to the maximum; orange: the hard limits.'));
+      'Grey: measured (the room sensor). Blue: the plan; dotted in the legend: HeishaOpt\'s estimate the plan starts from (the reading filtered through the House model), off until clicked. Green: the allowed range, from the day or night minimum to the maximum; orange: the hard limits.'));
     pg.append(inline(p, 'price', h('div', {}, p.text(() => priceSummary(p)), h('div', { class: 'note', style: 'margin-top:8px' }, 'Price settings: Settings → Costs.')),
       'Grey: measured. Blue: the plan; dashed: a price forecast from [stroomvoorspeller.nl](https://stroomvoorspeller.nl), until the real prices are published. Green background: the cheapest third of the plan\'s hours, red: the dearest third. Shaded: when it ran (grey) and when the plan runs it (blue; orange at minimum load).'));
     pg.append(p.chartCard('cost', { note: 'Grey: the measured electricity × the all-in price. Blue: the plan.' }));
     const w = h('div', { class: 'grid2' }, p.chartCard('outdoor'), p.chartCard('sun'), p.chartCard('wind'), p.chartCard('rh'));
-    pg.append(h('div', { class: 'card' }, h('h2', {}, 'Weather'), h('div', { class: 'note', html: md('Grey: measured. Blue: the forecast, from [Open-Meteo.com](https://open-meteo.com) (CC BY 4.0) when that is the forecast source.') }), w));
+    pg.append(h('div', { class: 'card' }, h('h2', {}, 'Weather'), h('div', { class: 'note', html: md('Grey: measured. Blue: the forecast, from [Open-Meteo.com](https://open-meteo.com) (CC BY 4.0) when that is the forecast source. Outdoor: the air at the outdoor unit (the station + the learned local shift for sun and wind), measured and forecast alike; the station and the heat pump\'s own outdoor sensor (raw HeishaMon: about 5 K low with the alternative sensor on) are in the legend, off until clicked.') }), w));
   }
   function buildHp(p) {
     const pg = p.$pages.hp;
-    pg.append(p.chartCard('heat', { note: 'Grey: the House heat power (measured); pink: the Hot water heat power. Blue: the plan, orange: at minimum load. Dashed: the most it can give (grey), the live cap (red) and the most under the plan power limit (purple).' }));
+    pg.append(p.chartCard('heat', { note: 'Grey: the House heat power (measured: corrected flow × corrected ΔT); pink: the Hot water heat power; the raw heat reading of the source is in the legend, off until clicked. Blue: the plan, orange: at minimum load. Dashed: the most it can give (grey), the live cap (red) and the most under the plan power limit (purple).' }));
     const hy = h('div', { class: 'row2' }, p.chartCard('hybrid'), h('div', { class: 'card' }, p.text(() => hybridText(p)), p.settings('{src} now', HYBRID_NOW_ROWS)));
     p.blocks.push({ update: () => hy.classList.toggle('hide', (p.st(p.Ed('hybrid', 'switch')) || {}).state !== 'on') });
     pg.append(hy);
@@ -1004,8 +1045,8 @@
       p.text(() => limitsText(p), 'note')), 'Grey: measured. Blue: the plan. Dashed: the power limits and the most it can use.'));
     pg.append(p.chartCard('cop', { note: 'Grey: measured COP (15 min, space heating). Blue: the plan\'s expected COP. Shaded: when it ran and when the plan runs it.' }));
     pg.append(p.chartCard('hz', { note: 'Grey: the reading. Blue: the plan\'s estimate and the frequency control\'s estimate (light blue); green dashed: wanted. Red dashed: the live cap, grey dashed: the Frequency limits, purple: under the plan power limit. Short strokes: the last frequency moves (blue down, orange up; the green tick is the wanted frequency). Zoom in to see the frequency control minute by minute.' }));
-    pg.append(h('div', { class: 'row2' }, p.chartCard('water', { note: 'Grey: flow and return (measured). Blue: the plan (off: the water cooling down). Purple: the water target the heat pump has; green dashed: the target HeishaOpt sends. Along the bottom: hot water (pink), defrosts (light blue).' }), h('div', { class: 'card' }, p.settings('Steering (mode on)', STEER_ROWS))));
-    pg.append(p.chartCard('pump', { note: 'Grey: measured. Blue: the flow the pump steering is expected to set (0: heat pump and pump stopped in an off step).' }));
+    pg.append(h('div', { class: 'row2' }, p.chartCard('water', { note: 'Grey: flow and return, corrected for the sensors\' offset (the label says when the correction is off or not estimated yet); the raw HeishaMon readings are in the legend, off until clicked. Blue: the plan (off: the water cooling down). Purple: the water target the heat pump has; green dashed: the target HeishaOpt sends. Along the bottom: hot water (pink), defrosts (light blue).' }), h('div', { class: 'card' }, p.settings('Steering (mode on)', STEER_ROWS))));
+    pg.append(p.chartCard('pump', { note: 'Grey: measured, corrected for the flow sensor\'s zero (the raw reading in the legend, off until clicked). Blue: the flow the pump steering is expected to set (0: heat pump and pump stopped in an off step).' }));
     const now = h('div', { class: 'card' }, h('h2', {}, 'What the heat pump does now'), p.tiles([
       { label: 'Heat power now (house + hot water)', icon: 'mdi:fire', value: () => fmtU(p.sv(p.E('heat_power')), 'kW'), eid: () => p.E('heat_power') },
       { label: 'Hot water heat power', icon: 'mdi:water-boiler', value: () => fmtU(p.sv(p.E('hot_water_heat_power')), 'kW'), eid: () => p.E('hot_water_heat_power') },
@@ -1315,11 +1356,14 @@
         scales: { '°C': { range: () => [15, 25] }, days: logDays }, axisValues: { days: daysAxis }, axisLabels: { days: 'days a year' } };
     } };
   async function hourly(p, refs, days) {           // hourly statistics of several entities over the last days, by hour
-    const n = nowS(), t0 = Math.floor((n - days * D) / H) * H, ids = refs.map((r) => p.resolve(r)).filter(Boolean);
+    // a ref may be a list [own corrected, fallback]: per hour the first that has a value (e.g. the corrected flow
+    // temperature, and the raw reading for hours before that sensor existed)
+    const n = nowS(), t0 = Math.floor((n - days * D) / H) * H, ids = refs.flat().map((r) => p.resolve(r)).filter(Boolean);
     await p.store.stats(ids, t0, n, 'hour');
     const by = new Map();
-    refs.forEach((r, k) => { const e = p.resolve(r); if (!e) return; const st = p.st(e), u = st && st.attributes ? st.attributes.unit_of_measurement : '';
-      for (const row of p.store.stat(e, 'hour')) { if (row[0] < t0) continue; if (!by.has(row[0])) by.set(row[0], new Array(refs.length).fill(null)); by.get(row[0])[k] = { mean: row[1], max: row[2], change: row[4], unit: u }; } });
+    refs.forEach((rr, k) => { for (const r of (Array.isArray(rr) ? rr : [rr]).slice().reverse()) {
+      const e = p.resolve(r); if (!e) continue; const st = p.st(e), u = st && st.attributes ? st.attributes.unit_of_measurement : '';
+      for (const row of p.store.stat(e, 'hour')) { if (row[0] < t0 || row[1] == null && row[4] == null) continue; if (!by.has(row[0])) by.set(row[0], new Array(refs.length).fill(null)); by.get(row[0])[k] = { mean: row[1], max: row[2], change: row[4], unit: u }; } } });
     return [...by.entries()].sort((a, b) => a[0] - b[0]);
   }
   const kwOf = (c) => c == null ? null : isEnergy(c.unit) ? (c.change == null ? null : c.change * energyToKwh(c.unit)) : (c.mean == null ? null : c.mean * convFactor(c.unit, 'kW'));
@@ -1328,7 +1372,7 @@
     return room + Math.pow(q / Math.max(1e-6, u), 1 / Math.max(0.5, n)) + (lpm > 0 ? q / (4.186 / 60 * lpm) / 2 : 0);
   }
   const HEAT_CURVE = { title: 'Heating curve (flow temperature per outdoor temperature)', h: 240, empty: 'No House model or heating curve yet.',
-    note: 'Purple: the heat pump\'s own heating curve now (HeishaMon). Blue: the curve HeishaOpt computes from the House model (written after each fit in mode on, with *Set the heating curve*). Green dashed: the flow temperature the house needs in steady state at the thermostat setting. Points: measured hourly flow temperature while heating (last 30 days), coloured by compressor frequency (dark: low, yellow: high).',
+    note: 'Purple: the heat pump\'s own heating curve now (HeishaMon). Blue: the curve HeishaOpt computes from the House model (written after each fit in mode on, with *Set the heating curve*). Green dashed: the flow temperature the house needs in steady state at the thermostat setting. Points: measured hourly flow temperature while heating (last 30 days; corrected for the sensors\' offset, raw before the corrected sensor existed), coloured by compressor frequency (dark: low, yellow: high).',
     data: async (p) => {
       const hp = {}; for (const k of ['outside_low', 'target_low', 'outside_high', 'target_high']) {
         const eid = Object.keys(p._hass.states).find((e) => e.startsWith('number.') && e.endsWith('z1_heat_curve_' + k + '_temp')); hp[k] = eid ? p.sv(eid) : null; }
@@ -1341,7 +1385,7 @@
       if (hp.outside_low != null && hp.target_low != null) { sets.push(grid.map((t) => [t, curveVal(hp, t)])); series.push({ label: 'Heat pump curve now', unit: '°C', color: '#6250d6', width: 2 }); }
       if (hc) { sets.push(grid.map((t) => [t, curveVal(hc, t)])); series.push({ label: 'HeishaOpt curve (House model)', unit: '°C', color: PAL.plan, width: 2.5 }); }
       if (hl && u) { sets.push(grid.map((t) => [t, neededFlow(t, hl, gain, room, u, n, lpm)]).filter((q) => q[1] <= 60)); series.push({ label: 'Needed (steady state)', unit: '°C', color: PAL.wanted, dash: [5, 4], width: 2 }); }
-      const rows = await hourly(p, ['S:outdoor', 'S:outlet', 'S:compressor_freq', 'E:house_heat_power', 'E:hot_water_heat_power'], 30);
+      const rows = await hourly(p, [['X:station', 'E:outdoor_air'], ['E:corrected_flow_temperature', 'S:outlet'], 'S:compressor_freq', 'E:house_heat_power', 'E:hot_water_heat_power'], 30);
       const meas = rows.filter(([, c]) => c[0] && c[1] && c[0].mean != null && c[1].mean != null && (c[3] ? (c[3].mean || 0) > 0.3 : c[2] && c[2].mean > 5) && !(c[4] && c[4].mean > 0.05))
         .map(([, c]) => [c[0].mean, c[1].mean, ramp(c[2] ? c[2].mean : null, 15, 55)]);
       if (meas.length) { sets.push(meas); series.push({ label: 'Measured flow (hourly)', unit: '°C', color: p.theme.meas, points: true, size: 2.5 }); }
@@ -1357,7 +1401,7 @@
       const sets = [], series = [];
       if (u && n) { sets.push(grid.map((d) => [d, u * Math.pow(d, n)])); series.push({ label: 'Water loop model U·ΔT^n (U ' + u + ', n ' + n + ')', unit: 'kW', color: PAL.plan, width: 2.5 }); }
       if (uh && nh) { sets.push(grid.map((d) => [d, uh * Math.pow(d, nh)])); series.push({ label: 'House model fit (U ' + uh + ', n ' + nh + ')', unit: 'kW', color: PAL.plan2, dash: [5, 4], width: 2 }); }
-      const rows = await hourly(p, ['E:corrected_flow_temperature', 'E:corrected_return_temperature', 'S:room', 'E:house_heat_power', 'E:hot_water_heat_power', 'S:outdoor'], 30);
+      const rows = await hourly(p, ['E:corrected_flow_temperature', 'E:corrected_return_temperature', 'S:room', 'E:house_heat_power', 'E:hot_water_heat_power', ['X:station', 'E:outdoor_air']], 30);
       const meas = rows.filter(([, c]) => c[0] && c[1] && c[2] && c[3] && c[0].mean != null && c[1].mean != null && c[2].mean != null && c[3].mean > 0.3 && !(c[4] && c[4].mean > 0.05))
         .map(([, c]) => [(c[0].mean + c[1].mean) / 2 - c[2].mean, kwOf(c[3]), ramp(c[5] ? c[5].mean : null, -5, 15)]).filter((q) => q[0] > 0 && q[0] < 40);
       if (meas.length) { sets.push(meas); series.push({ label: 'Measured (hourly)', unit: 'kW', color: p.theme.meas, points: true, size: 2.5 }); }
@@ -1383,7 +1427,7 @@
         for (const s of steps) { const hi = s.reading_up_to == null ? 25 : s.reading_up_to; pts.push([lo, s.max_hz], [hi - 0.01, s.max_hz]); lo = hi; }
         sets.push(pts); series.push({ label: 'Steps in use (by the unit\'s reading)', unit: 'Hz', color: p.theme.meas, width: 1.5 });
       }
-      const rows = await hourly(p, ['S:outdoor', 'S:compressor_freq'], 30);
+      const rows = await hourly(p, [['E:outdoor_air', 'X:station'], 'S:compressor_freq'], 30);
       const meas = rows.filter(([, c]) => c[0] && c[1] && c[0].mean != null && c[1].max > 0).map(([, c]) => [c[0].mean, c[1].max]);
       if (meas.length) { sets.push(meas); series.push({ label: 'Highest per hour (measured)', unit: 'Hz', color: p.theme.measLight, points: true, size: 2 }); }
       if (!series.length) return null;
@@ -1393,7 +1437,7 @@
   const COP_SCATTER = { title: 'COP per outdoor temperature', h: 240, empty: 'No long-term statistics yet.',
     note: 'Points: measured hourly COP (House heat power ÷ electricity, hours of space heating only, last 30 days), coloured by compressor frequency (dark: low, yellow: high). Blue: what the plan expects (its steps that heat). Low COP at the same temperature usually means a high frequency, a high flow temperature or defrosts.',
     data: async (p) => {
-      const rows = await hourly(p, ['S:outdoor', 'E:house_heat_power', 'S:elec_power', 'S:compressor_freq', 'E:hot_water_heat_power'], 30);
+      const rows = await hourly(p, [['X:station', 'E:outdoor_air'], 'E:house_heat_power', 'S:elec_power', 'S:compressor_freq', 'E:hot_water_heat_power'], 30);
       const meas = rows.map(([, c]) => { if (!c[0] || c[0].mean == null) return null; const q = kwOf(c[1]), e = kwOf(c[2]); if (!(q > 0.3 && e > 0.1) || (c[4] && c[4].mean > 0.05)) return null; const cop = q / e; return cop > 0.8 && cop < 10 ? [c[0].mean, cop, ramp(c[3] ? c[3].mean : null, 15, 55)] : null; }).filter(Boolean);
       const plan = (p.attr('plan_heat').plan || []).filter((r) => r.cop != null && r.q_set > 0).map((r) => [r.t_out, r.cop]);
       if (!meas.length && !plan.length) return null;

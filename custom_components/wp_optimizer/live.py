@@ -128,6 +128,7 @@ class LiveMixin:
             self.alt.update(reading, real, {"off": local_air(p, irr_now, wind_now),
                                             "on": self.alt_expect(real) - real if real is not None else 0.0},
                             self.alt_top108() or self.alt_reported, now=now, trusted=self.alt_top108() is not None)
+        self.outdoor_air = self.outdoor_air_now(real, t_out_now, _float(hass, src.get(SRC_IRR)), _float(hass, src.get(SRC_WIND)))
         self.heat_power = total                    # Heat power: all heat into the water, the tank included (signed)
         self.house_heat_power = None if total is None else (0.0 if self.dhw_now else total)      # into the house
         self.hot_water_heat_power = None if total is None else (total if self.dhw_now else 0.0)  # into the tank
@@ -659,6 +660,23 @@ class LiveMixin:
             return v * f
         rate = self._meters.setdefault(eid, EnergyRate())
         return rate.update(_time.time(), v * f)
+
+    def outdoor_air_now(self, station: float | None, weather_t: float | None, irr: float | None,
+                        wind: float | None) -> dict:
+        """The air at the outdoor unit now (sensor *Outdoor air at the unit*, the panel's outdoor temperature): the
+        station's temperature + the learned local shift (model.local_air: offset, sun, wind). Never the heat pump's
+        own outdoor reading, which reads ~5 K low with the alternative sensor on: when the outdoor source is that
+        reading, the weather entity's temperature is the base; without either, None."""
+        src = self.sources
+        own = bool(src.get(SRC_OUTDOOR)) and src.get(SRC_OUTDOOR) == src.get(SRC_OUT_HP)
+        if station is not None and not own:
+            base, kind = station, "station"
+        elif weather_t is not None:
+            base, kind = weather_t, "weather entity"
+        else:
+            return {"value": None, "base": None, "base_c": None, "offset_k": None}
+        off = local_air(self.params(), irr, wind)
+        return {"value": round(base + off, 2), "base": kind, "base_c": round(base, 2), "offset_k": round(off, 2)}
 
     def _cop(self, now: float, total: float | None, elec: float | None) -> float | None:
         """Heat / electricity over the last 15 minutes of space heating, to 0.1."""

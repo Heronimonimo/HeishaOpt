@@ -25,11 +25,16 @@
   const rawPrice = (t) => { const h = Math.floor(hod(t)); return +(0.06 + 0.07 * Math.max(0, Math.sin(TAU * (h - 4) / 24)) + 0.09 * (h >= 17 && h < 21) - 0.05 * (h >= 11 && h < 15) + 0.02 * Math.sin(Math.floor(t / D))).toFixed(4); };
   const allIn = (v) => (v + 0.02 + 0.1016) * 1.21;
   const pump = (t) => running(t) ? 12.5 + 3 * duty(t) : 0;
+  const AIR = { offset: 0.39, sun: 0.15, wind: -0.58, wind_ref: 15 };          // the local air shift (model.local_air)
+  const air = (t) => out(t) + AIR.offset + AIR.sun * irr(t) / 100 + AIR.wind * (wind(t) - AIR.wind_ref) / 10;
+  const altOn = (t) => out(t) < 2;                                             // the alternative sensor on when cold
+  const roomEst = (t) => 21.1 + 0.25 * Math.sin(TAU * (hod(t) - 15) / 24);     // the filter: the room without the noise
   const FN = {
     'sensor.hp_compressor_freq': hz, 'sensor.hp_s0_watt': (t) => elec(t) * 1000, 'sensor.wpo_heat_power': heat,
     'sensor.wpo_house_heat_power': (t) => dhw(t) ? 0 : heat(t), 'sensor.wpo_hot_water_heat_power': (t) => dhw(t) ? heat(t) : 0,
     'sensor.hp_main_outlet_temp': outlet, 'sensor.hp_main_inlet_temp': inlet, 'sensor.hp_main_target_temp': (t) => running(t) ? Math.round(outlet(t) + 1) : 20,
     'sensor.wpo_corrected_flow_temperature': (t) => outlet(t) - 2.3, 'sensor.wpo_corrected_return_temperature': (t) => inlet(t) - 2.3,
+    'sensor.wpo_corrected_flow_rate': (t) => running(t) ? pump(t) - 0.72 : 0, 'sensor.wpo_outdoor_air': air, 'sensor.hp_outside_temp': (t) => air(t) - (altOn(t) ? 5.5 : 0),
     'sensor.living_room_temperature': room, 'sensor.knmi_temperature': out, 'sensor.knmi_irradiance': irr, 'sensor.knmi_wind_speed': wind, 'sensor.knmi_humidity': rh,
     'sensor.nordpool_kwh': rawPrice, 'sensor.hp_pump_flow': pump, 'sensor.wpo_cop_now': (t) => running(t) && !dhw(t) ? +cop(t).toFixed(2) : null,
     'sensor.wpo_freq_wanted': (t) => running(t) ? hz(t) + Math.round(Math.sin(t / 900) * 2) : null, 'sensor.wpo_freq_estimate': (t) => running(t) ? hz(t) + 0.6 * Math.sin(t / 400) : 0,
@@ -40,7 +45,7 @@
     'sensor.hp_three_way_valve': (t) => dhw(t) ? 'Tank' : 'Room', 'switch.hp_defrost': (t) => defrost(t) ? 'on' : 'off',
   };
   const UNITS = { 'sensor.hp_compressor_freq': 'Hz', 'sensor.hp_s0_watt': 'W', 'sensor.nordpool_kwh': 'EUR/kWh', 'sensor.knmi_wind_speed': 'km/h', 'sensor.knmi_irradiance': 'W/m²',
-    'sensor.knmi_humidity': '%', 'sensor.hp_pump_flow': 'L/min', 'number.wpo_power_limit': 'W', 'number.wpo_power_limit_plan': 'W', 'sensor.wpo_fit_rmse': 'K', 'sensor.wpo_model_bias': 'K', 'sensor.wpo_plan_cost': '€', 'sensor.wpo_plan_saving': '€' };
+    'sensor.knmi_humidity': '%', 'sensor.hp_pump_flow': 'L/min', 'sensor.wpo_corrected_flow_rate': 'L/min', 'sensor.wpo_outdoor_air': '°C', 'number.wpo_power_limit': 'W', 'number.wpo_power_limit_plan': 'W', 'sensor.wpo_fit_rmse': 'K', 'sensor.wpo_model_bias': 'K', 'sensor.wpo_plan_cost': '€', 'sensor.wpo_plan_saving': '€' };
   for (const k of Object.keys(FN)) if (!UNITS[k]) UNITS[k] = /temp|temperature|target/.test(k) ? '°C' : /power|heat/.test(k) ? 'kW' : '';
 
   function plan(now) {
@@ -70,6 +75,8 @@
     const S = {}, iso = (t) => new Date(t * 1000).toISOString();
     const set = (id, state, attributes = {}) => { S[id] = { entity_id: id, state: state == null ? 'unknown' : String(state), attributes, last_changed: iso(now), last_updated: iso(now) }; };
     for (const [id, f] of Object.entries(FN)) { const v = f(now); set(id, typeof v === 'number' ? +v.toFixed(3) : v, { unit_of_measurement: UNITS[id] || undefined, state_class: 'measurement' }); }
+    for (const k of ['flow_temperature', 'return_temperature']) S['sensor.wpo_corrected_' + k].attributes.water_offset_k = 2.3;
+    Object.assign(S['sensor.wpo_outdoor_air'].attributes, { base: 'station', base_c: +out(now).toFixed(2), offset_k: +(air(now) - out(now)).toFixed(2) });
     const pl = plan(now);
     const hb = { target: 21.25, wind_kmh: [15, 30], sun_wm2: 80, flow_ref: 35, radiators_kw: 11.95, flow_max: 45, capacity: 'learned', short_below: -0.2, short_below_alt: -3.5,
       short_below_range: [-4.2, 4.8], short_below_alt_range: [-10.6, 1.9], climate_years: 30, points: [], max_room: [], climate: [] };
@@ -88,7 +95,7 @@
     set('sensor.wpo_plan_status', 'ok, 48 h, 18.25 h on forecast');
     set('sensor.wpo_fit_status', 'ok', { message: 'ok; heat measured with House heat power (231 h)', fitted_at: fittedAt, hours_house: 958, house_rmse_24h: 0.124, validation: val, heat_balance: hb,
       start_profile: [0, 5, 10, 15, 20, 30].map((m, i) => ({ minute: m, heat: [0.72, 1.05, 0.93, 0.93, 0.94, 0.96][i], elec: 1 })) });
-    set('sensor.wpo_comfort_target', 21.0, { unit_of_measurement: '°C', min: 21, max: 21.5, hard_min: 20.5, hard_max: 22, target: 21.25 });
+    set('sensor.wpo_comfort_target', 21.0, { unit_of_measurement: '°C', min: 21, max: 21.5, hard_min: 20.5, hard_max: 22, target: 21.25, room_reading: +room(now).toFixed(3), room_estimate: +roomEst(now).toFixed(3) });
     set('sensor.wpo_water_target', FN['sensor.wpo_water_target'](now), { unit_of_measurement: '°C', reason: 'planned heat 3.1 kW at minimum load', outlet: +outlet(now).toFixed(1),
       compressor_freq: hz(now), control_by: 'frequency', freq_estimate: hz(now), freq_estimate_sd: 0.8, freq_wanted: hz(now), freq_cap: null, decision: running(now) ? 'fhold' : 'off',
       check_clock: { known: true, next_check: '18:31:12', seconds_to_check: 23, steps_seen: 41 }, heat_per_hz_correction: 1.02, power_limit: {},
@@ -106,7 +113,7 @@
     for (const [k, v] of Object.entries({ outside_low: -12, target_low: 40, outside_high: 15, target_high: 28 })) set('number.hp_z1_heat_curve_' + k + '_temp', v, { unit_of_measurement: '°C', min: -20, max: 60, step: 1 });
     set('sensor.wpo_activity', 'idle', { fit: { state: 'done', finished: fittedAt, duration_s: 41, result: 'ok' }, pump_calibration: {} });
     set('sensor.wpo_unit_heat_factor', 1.016, { status: 'in use', days_used: 30 }); set('sensor.wpo_unit_defrost_factor', 0.92, { status: 'in use', counted: 212, expected: 230 });
-    set('sensor.wpo_unit_outdoor_offset', 0.4, { days_used: 30 }); set('sensor.wpo_corrected_flow_rate', 13.1, { flow_sensor: { zero_offset_lpm: 0.72 } });
+    set('sensor.wpo_unit_outdoor_offset', 0.4, { days_used: 30 }); Object.assign(S['sensor.wpo_corrected_flow_rate'].attributes, { flow_sensor: { zero_offset_lpm: 0.72 } });
     set('sensor.wpo_fitted_model', 'in use', { status: 'fitted model J (round VWS), in use', now: running(now) ? { power_kw: 0.81, hz: 31, heat_kw: 3.4, power_measured_kw: 0.84, hz_measured: 32 } : null, last_day: { minutes: 620, power_model_kwh: 9.8, power_measured_kwh: 10.1, bias_pct: -3 } });
     set('sensor.wpo_alt_sensor', 'off', { reason: 'not needed: the plan stays under the limit without it' });
     set('sensor.wpo_sources', 37, {}); set('sensor.wpo_boiler', 'off', {});
@@ -131,7 +138,8 @@
   }
   const SOURCES = { room: 'sensor.living_room_temperature', outdoor: 'sensor.knmi_temperature', irradiance: 'sensor.knmi_irradiance', wind: 'sensor.knmi_wind_speed', humidity: 'sensor.knmi_humidity',
     price: 'sensor.nordpool_kwh', heat_power: 'sensor.wpo_heat_power', elec_power: 'sensor.hp_s0_watt', outlet: 'sensor.hp_main_outlet_temp', inlet: 'sensor.hp_main_inlet_temp',
-    pump_flow: 'sensor.hp_pump_flow', compressor_freq: 'sensor.hp_compressor_freq', three_way_valve: 'sensor.hp_three_way_valve', defrost: 'switch.hp_defrost' };
+    pump_flow: 'sensor.hp_pump_flow', compressor_freq: 'sensor.hp_compressor_freq', three_way_valve: 'sensor.hp_three_way_valve', defrost: 'switch.hp_defrost',
+    outdoor_hp: 'sensor.hp_outside_temp' };
 
   // the measured saving per day (saving.py) for the last 60 days: a few days not compared
   function savingDays(now) {
@@ -153,12 +161,12 @@
       async callWS(msg) {
         if (msg.type === 'wp_optimizer/panel_data') {
           const ents = {}; for (const id of Object.keys(hass.states)) { const m = id.match(/^\w+\.wpo_(.+)$/); if (m) ents[m[1]] = id; }
-          return { version: 'preview', entry_id: 'preview', sources: SOURCES, entities: ents, attributes: {}, settings: {}, notices: opts.notices || [], saving: savingDays(now()) };
+          return { version: 'preview', entry_id: 'preview', sources: SOURCES, entities: ents, attributes: {}, settings: {}, air: AIR, notices: opts.notices || [], saving: savingDays(now()) };
         }
         if (msg.type === 'history/history_during_period') {
           const a = Date.parse(msg.start_time) / 1000, b = Math.min(Date.parse(msg.end_time) / 1000, now()), r = {}, step = b - a > 3 * D ? 300 : 60;
           for (const id of msg.entity_ids) {
-            if (id === 'sensor.wpo_comfort_target' && !msg.no_attributes) { const rows = []; for (let t = a; t < b; t += 900) { const n = hod(t) >= 22 || hod(t) < 6, mn = n ? 20.5 : 21; rows.push({ s: String(mn), a: { min: mn, max: mn + 0.5, hard_min: mn - 0.5, hard_max: mn + 1 }, lu: t }); } r[id] = rows; continue; }
+            if (id === 'sensor.wpo_comfort_target' && !msg.no_attributes) { const rows = []; for (let t = a; t < b; t += 900) { const n = hod(t) >= 22 || hod(t) < 6, mn = n ? 20.5 : 21; rows.push({ s: String(mn), a: { min: mn, max: mn + 0.5, hard_min: mn - 0.5, hard_max: mn + 1, room_estimate: +roomEst(t).toFixed(3) }, lu: t }); } r[id] = rows; continue; }
             if (!FN[id]) continue;
             const rows = []; let last;
             for (let t = Math.floor(a / step) * step; t < b; t += step) { const v = sample(id, Math.max(t, a)); if (v !== last) { rows.push({ s: v == null ? 'unknown' : String(v), lu: Math.max(t, a) }); last = v; } }

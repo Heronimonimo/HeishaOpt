@@ -151,6 +151,26 @@ hass.data["wp_optimizer_saving"] = {entry0.entry_id: Tracker()}
 conn = Conn()
 asyncio.run(P._ws_panel_data(hass, conn, {"id": 9, "type": P.WS_PANEL_DATA}))
 assert conn.result[1]["saving"]["days"][0]["saving"] == 0.5
+assert conn.result[1]["air"] is None               # no params(): the panel shows the station's forecast
+
+
+# the local air shift's parameters, for the forecast of the air at the outdoor unit (model.local_air)
+class Params:
+    air_offset, air_sun, air_wind = 0.4, 0.3, -0.6
+Coord.params = lambda self: Params()
+conn = Conn()
+asyncio.run(P._ws_panel_data(hass, conn, {"id": 10, "type": P.WS_PANEL_DATA}))
+air = conn.result[1]["air"]
+assert air["offset"] == 0.4 and air["sun"] == 0.3 and air["wind"] == -0.6 and air["wind_ref"] > 0, air
+json.dumps(conn.result[1])
+del Coord.params
+
+# the panel shows the own corrected values (raw readings optional): its series read these entities
+JS = open(os.path.join(PKG, "frontend", "heishaopt-panel.js"), encoding="utf-8").read()
+for key in ("corrected_flow_temperature", "corrected_return_temperature", "corrected_flow_rate", "house_heat_power",
+            "outdoor_air"):
+    assert f"hist: 'E:{key}'" in JS, key
+assert "S('out_m'" in JS and "hist: 'S:outdoor' }" not in JS   # never the outdoor source as such (may be the HP's)
 
 hass.config_entries = ConfigEntries([])
 conn = Conn()
