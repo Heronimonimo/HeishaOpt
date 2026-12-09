@@ -34,6 +34,7 @@ SUBTYPES = {
     3813: ('011-1W0632', '2023-05-22', ['WDG09LE5']),
     7184: ('011-1W0850', '2024-07-22', ['WXG09ME5', 'WXG12ME5', 'WXG09ME8', 'WXG12ME8']),
     5982: ('011-1W0924', '2024-11-27', ['WXG16ME8']),
+    4133: ('011-1W0206', '2020-01-08', ['MXC09H3E8', 'MXC12H9E8']),   # T-CAP H monobloc (Series TCH, branch hseries)
 }
 # EN 14825 water-out temperature (°C) by outdoor Tj, variable outlet: {climate: {temperature code: [(Tj, out)]}}
 SCHEDULE = {

@@ -30,3 +30,6 @@ plate_hex:
   plate_length_mm:
     value: 524
     source: "Panasonic service manual PAPAMY2307068CE (Aquarea L generation WH-WDG05/07/09LE5)"
+deice_rule:
+  value: null
+  note: "not read from the L service manual yet; the integration uses the J rule"

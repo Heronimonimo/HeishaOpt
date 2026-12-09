@@ -10,6 +10,11 @@ module: "joint_fit"
 days: 0
 test_from: "2026-10-01"     # rows from here on are scored, not fitted
 start: "tools/modelbuild/series_Y.json"
+gate:                       # the selection gate (gate.py): live-data model only if it beats the table-data model
+  mape_gain_min: 0.3          # points: test MAPE of level 1 at least this much below level 2's
+  cold_margin: 1.0            # points: level 1's MAPE below cold_below_c at most this much above level 2's
+  cold_below_c: -2.0          # the cold cell (-2.0: all test rows below -2 C; -7.0: below -7 C)
+  cold_min_rows: 30           # the cold check counts only with this many test rows in the cell
 data_from:                  # months fetched per interval; only heating months (October to April) are used
   - interval: 60
     from: "2023-10"           # every winter (decided 9 Dec 2026 after rounds VW / V: overall not worse, T-CAP better)
