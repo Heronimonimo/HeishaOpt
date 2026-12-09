@@ -1,16 +1,29 @@
 {
-  "note": "Probe: monobloc vs refrigerant split from the outdoor loss during idle circulation (all 21 Panasonic MID units); 407 as a J candidate.",
+  "note": "G9: G7-sizes (J fixed; per type coil, plate exchanger, efficiency) without the faulty 375. A: + idle-heat filter (rows within 3 h of heat metered while the heat pump is idle are dropped: a second heat source in the loop, H3). B: A + L9 tied to L (same compressor and coil per the parts lists; own plate exchanger only, H2) and wide plate-exchanger bounds (is uaw flat? H1).",
   "series": "J",
   "rows": 600,
   "outer": 3,
+  "data_from": {
+    "60": "2025-11"
+  },
   "jobs": [
     {
-      "name": "P-SPLIT",
-      "units": "159,548,607,731,407,354,241,440,229,682,622,375,644,648,405,429,672,936,441,605,1461",
-      "interval": 300,
-      "python": "3.12",
-      "module": "probe",
-      "flags": ""
+      "name": "G9-idle",
+      "units": "607,159,548,731,354,241,440,229,682,644,648,405,429,672,936",
+      "interval": 60,
+      "python": "pypy3.11",
+      "rows": 4000,
+      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,e1=0.057:0.057,dps=2.842851:2.842851,uac=0.681725:0.681725,es=0:0,kinv=0.028816:0.028816,prun=0:0,hzs=1.044152:1.044152,k4w=0.003055:0.003055,ksh=0:0",
+      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-11-01 --start tools/modelbuild/series_Y.json --plan-from 2026-11-01 --plan-units 607,159,548,731 --multi TC,L,L9 --hw-free uac,uaw,eta --no-heater --idle-heat"
+    },
+    {
+      "name": "G9-tie",
+      "units": "607,159,548,731,354,241,440,229,682,644,648,405,429,672,936",
+      "interval": 60,
+      "python": "pypy3.11",
+      "rows": 4000,
+      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,e1=0.057:0.057,dps=2.842851:2.842851,uac=0.681725:0.681725,es=0:0,kinv=0.028816:0.028816,prun=0:0,hzs=1.044152:1.044152,k4w=0.003055:0.003055,ksh=0:0,uaw@TC=2:80,uaw@L=2:80,uaw@L9=2:80",
+      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-11-01 --start tools/modelbuild/series_Y.json --plan-from 2026-11-01 --plan-units 607,159,548,731 --multi TC,L,L9 --hw-free uac,uaw,eta --no-heater --idle-heat --hw-base L9:L:uaw"
     }
   ]
 }
