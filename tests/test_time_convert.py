@@ -68,5 +68,6 @@ assert run(saved) == {}                                         # saved since 0.
 assert run({}) == {}                                            # a new install
 assert run({**old, "number.night_transition_min": St("0.0")}) == {}
 assert run({**old, "number.night_reduction": St("unavailable")}) == {}
-assert set(TM.TIMES) == {f"{p}_start" for p in K.PERIODS}
+assert set(TM.TIMES) - TM.ENTRY_SETTING_KEYS == {f"{p}_start" for p in K.PERIODS}   # the time entities (the tariff's
+assert all(k.startswith("tariff_") for k in set(TM.TIMES) & TM.ENTRY_SETTING_KEYS)   # are setup settings, no entities)
 print("time conversion tests ok")

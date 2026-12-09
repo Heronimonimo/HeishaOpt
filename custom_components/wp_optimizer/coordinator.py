@@ -53,6 +53,8 @@ from .optimizer import Plan
 from .planning import TICK_MIN, PlanningMixin
 from .power import EnergyRate
 from .testmode import TestModeMixin
+from . import tariff
+from .const import entry_setting_defaults
 from .util import _float, _is_unknown
 
 
@@ -86,6 +88,8 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self.settings.update(entry_settings(getattr(entry, "options", None)))   # setup and Configure (step 8)
         self.errors = ErrorWatch()                     # heat-pump errors (HeishaMon TOP44; errors.py)
         self.learned_migrated: dict = {}               # learned values from the old p_* entities (first start, step 8)
+        # the tariff, asked in the setup (config entry, not entities; tariff.py); none stored: dynamic
+        self.settings.update(tariff.entry_values(getattr(entry, "options", None), entry_setting_defaults()))
         self.settings.update(test_mode=False, test_target=None, test_freq=0.0, test_max_min=0.0)   # test_run service
         self.plan: Plan | None = None
         self._prev_steps: list = []                    # previous plan: covers the last seconds before a new plan starts
@@ -226,6 +230,9 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         now = _time.time()
         for key, eid in self.sources.items():
             if key in INFO_SOURCES:                    # informational only (a fallback exists): never degrades health
+                continue
+            if key == "price" and not tariff.is_dynamic(self.settings):   # fixed / two-rate: the sensor is ignored
+                self._unavailable.pop(key, None)
                 continue
             st = self.hass.states.get(eid) if eid else None
             bad = _is_unknown(st)

@@ -838,6 +838,7 @@
               const t0f = fut.length ? fut[0][0] : n, pts = past.filter((p) => p[0] < t0f).concat(fut);
               v = resample(pts, grid, step, s.plan ? planEnd + (s.atEnd ? dt : 0) : n);
             } else if (s.plan) v = resample(planPts(s.plan, s.atEnd), grid, step, planEnd + (s.atEnd ? dt : 0));
+            else if (s.price && self.tariffKind() !== 'dynamic') v = grid.map((t) => t < n ? self.tariffPrice(Math.min(t + step / 2, n - 1)) : null);
             else if (s.hist) {
               let hp = histPts(self.resolve(s.hist), d);
               if ((!hp || !hp.pts.length) && s.alt) hp = histPts(self.resolve(s.alt), d);
@@ -860,9 +861,20 @@
       ctx.starts = []; for (let i = 1; i < rows.length; i++) if (rows[i].q_set > 0 && !(rows[i - 1].q_set > 0)) ctx.starts.push(isoS(rows[i].start));
       const prices = rows.map((r) => num(r.price)).filter((v) => v != null).sort((a, b) => a - b);
       const lo = prices[Math.floor(prices.length / 3)], hi = prices[Math.floor(prices.length * 2 / 3)];
-      ctx.priceBand = resample(planPts((r) => r.price == null ? null : r.price <= lo ? -1 : r.price >= hi ? 1 : 0), grid, step, planEnd);
+      ctx.priceBand = resample(planPts((r) => r.price == null || !(hi > lo) ? null : r.price <= lo ? -1 : r.price >= hi ? 1 : 0), grid, step, planEnd);   // flat (fixed tariff): none
       ctx.moves = this.freqMoves();
       return ctx;
+    }
+    // the tariff (tariff.py, panel_data "tariff"): dynamic reads the price sensor; fixed and two-rate are priced here
+    tariffKind() { return (this.ws.tariff && this.ws.tariff.kind) || 'dynamic'; }
+    tariffPrice(t) {                                 // all-in €/kWh at unix time t; null with a dynamic tariff
+      const tr = this.ws.tariff; if (!tr || tr.kind === 'dynamic' || tr.price == null) return null;
+      if (tr.kind === 'fixed') return tr.price;
+      const lt = t + tzOffset(t), day = Math.floor(lt / D), wd = (day + 3) % 7, m = (lt - day * D) / 60;   // wd: 0 = Monday
+      if (tr.weekend && wd >= 5) return tr.offpeak;
+      if ((tr.holidays || []).includes(new Date(day * D * 1000).toISOString().slice(0, 10))) return tr.offpeak;
+      for (const [a, b] of tr.windows || []) if (a < b ? (m >= a && m < b) : (m >= a || m < b)) return tr.offpeak;
+      return tr.price;
     }
     priceAllIn() {
       const incl = this.setting('price_incl', 'switch') === true;
@@ -981,7 +993,7 @@
     text(fn, cls = 'text') { const el = h('div', { class: cls }); const b = { el, update: () => { try { el.innerHTML = fn() || ''; } catch (e) { el.textContent = ''; } } }; this.blocks.push(b); b.update(); return el; }
     tiles(list) {
       const el = h('div', { class: 'tiles' });
-      const b = { update: () => el.replaceChildren(...list.filter((t) => !t.when || t.when()).map((t) => { const v = t.value(); return h('div', { class: 'tile', onclick: () => this.moreInfo(t.eid && t.eid()) }, h('ha-icon', { icon: t.icon || 'mdi:information-outline' }), h('div', { style: 'min-width:0' }, h('div', { class: 'v' }, v), h('div', { class: 'l' }, t.label))); })) };
+      const b = { update: () => el.replaceChildren(...list.filter((t) => !t.when || t.when()).map((t) => { const v = t.value(); return h('div', { class: 'tile', onclick: () => this.moreInfo(t.eid && t.eid()) }, h('ha-icon', { icon: t.icon || 'mdi:information-outline' }), h('div', { style: 'min-width:0' }, h('div', { class: 'v' }, v), h('div', { class: 'l' }, typeof t.label === 'function' ? t.label() : t.label))); })) };
       this.blocks.push(b); b.update(); return el;
     }
     // settings rows: inline controls (number, switch, select, time, button); the name opens the entity's own dialog
@@ -993,6 +1005,7 @@
         if (el.contains(self.shadowRoot.activeElement)) return;      // do not disturb typing
         el.replaceChildren(...rows.map((r) => {
           if (r.section) return h('div', { class: 'ssec' }, L(r.section));
+          if (r.when && !r.when(self)) return null;
           const eid = self.Ed(r.key, r.dom), s = self.st(eid);
           if (!s) {                                 // a setup / Configure setting (no entity since step 8): read-only
             const v = (self.ws.settings || {})[r.key];
@@ -1081,8 +1094,8 @@
       { label: 'Plan cost per day', icon: 'mdi:cash', value: () => '€ ' + fx(p.sv(p.E('plan_cost')), 2), eid: () => p.E('plan_cost') },
       { label: 'Plain thermostat, per day', icon: 'mdi:thermostat', value: () => '€ ' + fx(p.attr('plan_cost').baseline_cost, 2), eid: () => p.E('plan_cost') },
       { label: 'Plan saving per day (expected)', icon: 'mdi:piggy-bank-outline', value: () => '€ ' + fx(p.sv(p.E('plan_saving')), 2), eid: () => p.E('plan_saving') },
-      { label: 'Measured saving, last 30 days', icon: 'mdi:piggy-bank', value: () => measuredSaving(p, 30) },
-      { label: 'Measured saving, all days', icon: 'mdi:sigma', value: () => measuredSaving(p, 9999) },
+      { label: () => p.tariffKind() === 'fixed' ? 'kWh saved (measured), last 30 days' : 'Measured saving, last 30 days', icon: 'mdi:piggy-bank', value: () => measuredSaving(p, 30) },
+      { label: () => p.tariffKind() === 'fixed' ? 'kWh saved (measured), all days' : 'Measured saving, all days', icon: 'mdi:sigma', value: () => measuredSaving(p, 9999) },
       { label: '1 °C cooler saves per day', icon: 'mdi:thermometer-minus', value: () => '€ ' + fx(p.sv(p.E('saving_k_day')), 2), eid: () => p.E('saving_k_day') },
       { label: 'Electricity per day (plan)', icon: 'mdi:lightning-bolt', value: () => fx(p.attr('plan_cost').electricity_kwh, 1) + ' kWh', eid: () => p.E('plan_cost') },
       { label: 'Heat per day (plan)', icon: 'mdi:fire', value: () => fx(p.attr('plan_cost').heat_kwh, 1) + ' kWh', eid: () => p.E('plan_cost') },
@@ -1160,7 +1173,7 @@
     { key: 'control_hp_off', dom: 'switch', name: 'Stop the heat pump and its pump in planned off steps' }, { key: 'control_pump', dom: 'switch', name: 'Steer the pump duty (needs a pump calibration)' },
     { key: 'control_heater', dom: 'switch', name: 'Steer the Backup heater (free only when the heat pump cannot keep up)' }];
   const PRICE_ROWS = [{ key: 'price_incl', dom: 'switch', name: 'Price already includes tax and VAT' }, { key: 'markup', dom: 'number', name: 'Supplier markup' },
-    { key: 'energy_tax', dom: 'number', name: 'Energy tax' }, { key: 'vat', dom: 'number', name: 'VAT' }, { key: 'price_forecast', dom: 'switch', name: 'Plan past the last known price with a price forecast (NL)' }];
+    { key: 'energy_tax', dom: 'number', name: 'Energy tax' }, { key: 'vat', dom: 'number', name: 'VAT' }, { key: 'price_forecast', dom: 'switch', name: 'Plan past the last known price with a price forecast (NL)', when: (p) => p.tariffKind() === 'dynamic' }];
   const HYBRID_SETUP_ROWS = [{ key: 'hybrid', dom: 'switch', name: 'Hybrid: a second heat source' }, { key: 'hybrid_source', dom: 'select', name: 'Kind (gas boiler, electric element, pellet stove, airco)' },
     { key: 'hybrid_modulating', dom: 'switch', name: 'Takes a level or water temperature (off: on/off)' }, { key: 'hybrid_boiler_min_kw', dom: 'number', name: 'Minimum output' },
     { key: 'hybrid_boiler_max_kw', dom: 'number', name: 'Maximum output' }, { key: 'hybrid_min_on', dom: 'number', name: 'Own minimum on time (0: as the heat pump)' },
@@ -1205,7 +1218,7 @@
     pg.append(h('div', { class: 'grid2' },
       grp('Comfort', COMFORT_ROWS),
       grp('Steering (mode on)', STEER_ROWS, h('div', { class: 'note' }, 'What HeishaOpt may send to the heat pump in mode on. In mode shadow nothing is sent; the Heat pump tab shows what would be.')),
-      grp('Costs', PRICE_ROWS, h('div', { class: 'note' }, 'The all-in price per kWh = (price + markup + energy tax) × (1 + VAT). Change them with Reconfigure (the setup questions).')),
+      grp('Costs', PRICE_ROWS, h('div', { class: 'note' }, p.text(() => md('**Tariff**: ' + ((p.ws.tariff || {}).text || 'dynamic tariff') + ' (Reconfigure; dynamic: the price sensor). '), 'note'), 'The all-in price per kWh = (price + markup + energy tax) × (1 + VAT); with *Price already includes tax and VAT* on, the price as it is. This holds for a fixed or two-rate price too. Change them with Reconfigure (the setup questions).')),
       grp('Power limits', POWER_ROWS, p.text(() => limitsText(p), 'note')),
       grp('Hybrid', HYBRID_NOW_ROWS.concat([{ section: 'Setup (Reconfigure)' }], HYBRID_SETUP_ROWS)),
       h('div', { class: 'card' }, p.settings('Heat pump', [{ key: 'hp_model', dom: 'select', name: 'Heat pump model (auto: from HeishaMon)' }, { key: 'reference_table', dom: 'sensor', name: 'Reference table in use' }]),
@@ -1248,6 +1261,9 @@
   // ------------------------------------------------------------------ texts (from the YAML dashboard's markdown cards)
   function priceSummary(p) {
     const plan = p.attr('plan_heat').plan || []; if (!plan.length) return '<span class="note">No plan yet.</span>';
+    const tr = p.ws.tariff || {};
+    if (tr.kind === 'fixed') return md('**Fixed tariff**: ' + fx(tr.price * 100, 2) + ' ct/kWh all-in. The plan uses as little electricity as the comfort band allows: it heats more in the mild hours (higher COP), at the lowest water temperature and with few starts, and lets the house\'s thermal mass carry it through the cold ones. Change the tariff: Settings → Devices & services → HeishaOpt → Configure.');
+    if (tr.kind === 'two_rate') return md('**' + (tr.text || 'Two-rate tariff') + '** (all-in). The plan shifts heat to the off-peak hours as far as the comfort band and the COP make it worth it. Change the tariff: Settings → Devices & services → HeishaOpt → Configure.');
     const n = nowS(), fut = plan.filter((x) => isoS(x.start) > n - 900 && x.price != null);
     const lo = fut.reduce((a, x) => (!a || x.price < a.price ? x : a), null), hi = fut.reduce((a, x) => (!a || x.price > a.price ? x : a), null);
     const fc = (x) => x.price_est ? ', forecast' : '';
@@ -1560,11 +1576,23 @@
         { label: 'Live correction', unit: 'K', color: PAL.plan, values: rows.map((r) => r[1][1] ? r[1][1].mean : null), spanGaps: true }] };
     } };
   // the measured saving over the last n days: the sum over the compared days, and how many were not compared
+  // (in electricity too: kWh saved, first with a fixed tariff, where the € only follow from it)
   function measuredSaving(p, n) {
     const ds = ((p.ws.saving || {}).days || []), cut = tf(nowS() - n * D, 'ymd'), sel = ds.filter((d) => d.date >= cut);
     const ok = sel.filter((d) => d.status !== 'missing'), miss = sel.length - ok.length;
     if (!ok.length) return p.ws.saving ? (p.ws.saving.message || 'no days yet') : '–';
-    return '€ ' + fx(ok.reduce((s, d) => s + (d.saving || 0), 0), 2) + ' (' + ok.length + ' d' + (miss ? ', ' + miss + ' not compared' : '') + ')';
+    const eur = '€ ' + fx(ok.reduce((s, d) => s + (d.saving || 0), 0), 2), ks = ok.map(savingKwh).filter((v) => v != null);
+    const kwh = ks.length ? fx(ks.reduce((s, v) => s + v, 0), 1) + ' kWh' : null;
+    const main = p.tariffKind() === 'fixed' && kwh ? kwh + ' (' + eur + ')' : eur + (kwh ? ' · ' + kwh : '');
+    return main + ' (' + ok.length + ' d' + (miss ? ', ' + miss + ' not compared' : '') + ')';
+  }
+  // a day's saving in kWh of electricity (saving.py saving_kwh; days stored before it: from the € and kWh fields)
+  function savingKwh(d) {
+    if (d.saving_kwh != null) return d.saving_kwh;
+    if (d.status === 'no_heating') return 0;
+    if (d.baseline_kwh == null || d.measured_kwh == null) return null;
+    const per = d.baseline_cost > 0 && d.baseline_kwh > 0 ? d.baseline_kwh / d.baseline_cost : 0;
+    return d.baseline_kwh - d.measured_kwh + (d.stored_heat_credit || 0) * per;
   }
   async function energyBars(p, which) {
     const per = LS.get('costPer', 'day'), days = per === 'day' ? 14 : per === 'week' ? 84 : 365;
@@ -1576,7 +1604,8 @@
     const agg = new Map();
     for (const [t, c] of rows) {
       const k = key(t); if (!agg.has(k)) agg.set(k, { house: 0, hw: 0, el: 0, cost: 0, pc: [], ps: [] }); const a = agg.get(k);
-      const q = kwOf(c[0]), w = kwOf(c[1]), e = kwOf(c[2]), pr = c[3] && c[3].mean != null ? allIn(c[3].mean * convFactor(pu, '€/kWh')) : null;
+      const tp = p.tariffPrice(t + H / 2);           // fixed / two-rate: the tariff's price, not the sensor's
+      const q = kwOf(c[0]), w = kwOf(c[1]), e = kwOf(c[2]), pr = tp != null ? tp : c[3] && c[3].mean != null ? allIn(c[3].mean * convFactor(pu, '€/kWh')) : null;
       if (q != null) a.house += Math.max(0, q); if (w != null) a.hw += Math.max(0, w); if (e != null) { a.el += e; if (pr != null) a.cost += e * pr; }
       if (c[4] && c[4].mean != null) a.pc.push(c[4].mean); if (c[5] && c[5].mean != null) a.ps.push(c[5].mean);
     }
@@ -1585,8 +1614,8 @@
       for (const d of ((p.ws.saving || {}).days || [])) {
         const k = key(isoS(d.date + 'T12:00:00Z')); if (k < first) continue;
         if (!agg.has(k)) agg.set(k, { house: 0, hw: 0, el: 0, cost: 0, pc: [], ps: [] });
-        const a = agg.get(k); a.sv = a.sv || 0; a.nOk = a.nOk || 0; a.miss = a.miss || [];
-        if (d.status === 'missing') a.miss.push(d.date.slice(5) + ': ' + d.reason); else { a.sv += d.saving || 0; a.nOk++; }
+        const a = agg.get(k); a.sv = a.sv || 0; a.svk = a.svk || 0; a.nOk = a.nOk || 0; a.miss = a.miss || [];
+        if (d.status === 'missing') a.miss.push(d.date.slice(5) + ': ' + d.reason); else { a.sv += d.saving || 0; a.svk += savingKwh(d) || 0; a.nOk++; }
       }
     }
     const ks = [...agg.keys()].sort(), x = ks.map((k) => isoS(k + 'T00:00:00Z') - tzOffset(isoS(k + 'T00:00:00Z'))), A = ks.map((k) => agg.get(k));
@@ -1605,7 +1634,7 @@
       series: [{ label: 'Electricity cost (measured)', unit: '€', color: p.theme.meas, bars: sz, area: 0.85, width: 0, values: A.map((a) => a.el > 0 ? a.cost : null), fmt: (v) => '€ ' + fx(v, 2) },
         { label: 'Plan cost (expected)', unit: '€', color: PAL.plan, width: 2, values: A.map((a) => { const m = mean(a.pc); return m == null ? null : m * nd(); }), fmt: (v) => '€ ' + fx(v, 2), spanGaps: true },
         { label: 'Measured saving vs plain thermostat', unit: '€', color: PAL.wanted, bars: sz * 0.45, area: 0.9, width: 0, values: A.map((a) => a.nOk ? a.sv : null),
-          fmt: (v, i) => '€ ' + fx(v, 2) + (A[i] && A[i].miss && A[i].miss.length ? ' (' + A[i].nOk + ' day' + (A[i].nOk === 1 ? '' : 's') + ' compared, ' + A[i].miss.length + ' not)' : '') },
+          fmt: (v, i) => '€ ' + fx(v, 2) + (A[i] && A[i].svk != null ? ', ' + fx(A[i].svk, 1) + ' kWh' : '') + (A[i] && A[i].miss && A[i].miss.length ? ' (' + A[i].nOk + ' day' + (A[i].nOk === 1 ? '' : 's') + ' compared, ' + A[i].miss.length + ' not)' : '') },
         { label: 'Not compared (data missing)', unit: '€', color: PAL.cap, points: true, size: 3.5, values: A.map((a) => a.miss && a.miss.length ? 0 : null),
           fmt: (v, i) => (A[i].miss || []).join('; ') || '–' },
         { label: 'Measured saving, cumulative', unit: '€ total', color: PAL.wanted, width: 2, spanGaps: true, values: (() => { let c = 0, any = false; return A.map((a) => { if (a.nOk) { c += a.sv; any = true; } return any ? c : null; }); })(), fmt: (v) => '€ ' + fx(v, 2) }] };

@@ -112,6 +112,17 @@ def platform_of(key: str) -> str:
         if key in CFG[sec]:
             return platform
     raise KeyError(key)
+# the settings kept in the config entry (setup and Configure; the entity platforms skip them)
+ENTRY_SETTING_KEYS = frozenset((*SETUP_KEYS, *OPTION_KEYS))
+# settings that were never entities (added after step 8 started): not in REMOVED_ENTITIES
+NEVER_ENTITIES = frozenset(("tariff", "tariff_price", "tariff_offpeak_price", "tariff_offpeak_start", "tariff_offpeak_end",
+                            "tariff_offpeak2_start", "tariff_offpeak2_end", "tariff_offpeak_weekend",
+                            "tariff_offpeak_holidays"))
+
+
+def entry_setting_defaults() -> dict:
+    """{key: default} of the settings kept in the config entry (times as "HH:MM")."""
+    return {k: e["default"] for k, e in _ALL.items() if k in ENTRY_SETTING_KEYS}
 
 
 FITTED_KEYS = ["heat_loss", "heat_loss_wind", "thermal_mass", "mass_coupling", "sun_gain", "sun_gain_slow", "internal_gain",
@@ -134,7 +145,8 @@ STEP7_SETTINGS = (("select", "forecast_source"), ("switch", "series_shadow"), ("
                   ("switch", "test_mode"), ("number", "test_target"), ("number", "test_max_min"), ("number", "test_freq"))
 # step 8: the setup, options and learned settings are no entities any more (their values move into the config entry's
 # options and the integration's store once, at the first start: settings_migrate.py)
-STEP8_MOVED = tuple((platform_of(k), k) for k in (*SETUP_KEYS, *OPTION_KEYS, *LEARNED_KEYS))
+STEP8_MOVED = tuple((platform_of(k), k) for k in (*SETUP_KEYS, *OPTION_KEYS, *LEARNED_KEYS)
+                    if k not in NEVER_ENTITIES)
 REMOVED_ENTITIES = (*STEP7_SETTINGS, *STEP8_MOVED, ("number", "p_cop_k"), ("number", "p_cop_defrost"), ("number", "p_cop_m"), ("number", "p_cop_part"),
                     ("number", "p_hz_kw0"), ("number", "p_hz_kw1"), ("number", "p_hz_c"), ("number", "p_qmin"),
                     ("number", "p_qmin_out"), ("number", "p_qmax0"), ("number", "p_qmax1"),
@@ -149,7 +161,8 @@ REPLACED_ENTITIES = {"refrigerant_model": "sensor.wpo_unit_heat_factor, sensor.w
                                           "sensor.wpo_unit_outdoor_offset (and sensor.wpo_fitted_model)",
                      **{k: "the service wp_optimizer.test_run (target, hz, minutes)"
                         for k in ("test_mode", "test_target", "test_max_min", "test_freq")},
-                     **{k: "Settings → Devices & services → HeishaOpt → Reconfigure (the value is kept)" for k in SETUP_KEYS},
+                     **{k: "Settings → Devices & services → HeishaOpt → Reconfigure (the value is kept)" for k in SETUP_KEYS
+                        if k not in NEVER_ENTITIES},
                      **{k: "Settings → Devices & services → HeishaOpt → Configure → Expert settings (the value is kept)"
                         for k in OPTION_KEYS},
                      **{k: "read-only in the HeishaOpt panel (What it learned); a manual override: Configure → Learned "

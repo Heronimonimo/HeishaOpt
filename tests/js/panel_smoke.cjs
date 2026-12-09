@@ -83,7 +83,7 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   const cs = (p.xy || []).find((c) => c.spec.title === 'Cost and saving');
   const labels = cs && cs.u ? cs.u.series.map((s) => s.label) : [];
   check(labels.includes('Measured saving vs plain thermostat') && labels.includes('Not compared (data missing)') && labels.includes('Measured saving, cumulative'), 'cost graph: measured saving, missing days, cumulative (' + labels.join(', ') + ')');
-  check(/Measured saving, last 30 days/.test(root.textContent) && /€ \d+\.\d\d \(\d+ d/.test(root.textContent), 'measured saving tiles');
+  check(/Measured saving, last 30 days/.test(root.textContent) && /€ \d+\.\d\d · -?\d+\.\d kWh \(\d+ d/.test(root.textContent), 'measured saving tiles (€ and kWh saved)');
   // a plain wheel over a graph: the one-time hint how to zoom
   p.showTab('now'); await sleep(500);
   const over = root.querySelector('.u-over');
@@ -130,6 +130,19 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   }
   const hzs = (p.charts.get('hz') || {}).u;
   check(!hzs || hzs.series.some((s) => s.label === 'Max frequency without the alternative sensor'), 'frequency graph: the max without the sensor');
+  // a fixed tariff: kWh saved first in the cost tiles, the measured price from the tariff, no price bands
+  p.ws.tariff = { kind: 'fixed', price: 0.3, offpeak: 0.3, windows: [], weekend: false, holidays: [], text: 'fixed tariff 0.3 €/kWh' };
+  p.showTab('cost'); await sleep(1500); p.blocks.forEach((b) => { try { b.update(); } catch (e) { errors.push(String(e)); } });
+  check(/kWh saved \(measured\), last 30 days/.test(root.textContent) && /\d+\.\d kWh \(€ \d+\.\d\d\) \(\d+ d/.test(root.textContent), 'fixed tariff: kWh saved first in the tiles');
+  check(p.tariffPrice(Date.now() / 1000) === 0.3, 'fixed tariff: the price at any time');
+  // a two-rate tariff (NL: 23-07 and the weekend off-peak) in the server's time zone (Europe/Amsterdam)
+  p.ws.tariff = { kind: 'two_rate', price: 0.32, offpeak: 0.26, windows: [[1380, 420]], weekend: true, holidays: ['2026-12-25'], text: 'two-rate' };
+  const at = (iso) => p.tariffPrice(Date.parse(iso) / 1000);
+  check(at('2026-12-09T22:30:00Z') === 0.26 && at('2026-12-09T21:30:00Z') === 0.32 && at('2026-12-10T05:59:00Z') === 0.26 && at('2026-12-10T06:00:00Z') === 0.32,
+    'two-rate: 23:00-07:00 local off-peak on a Wednesday/Thursday');
+  check(at('2026-12-12T12:00:00Z') === 0.26 && at('2026-12-25T12:00:00Z') === 0.26 && at('2026-12-24T12:00:00Z') === 0.32, 'two-rate: Saturday and the holiday off-peak, a weekday peak');
+  check(at('2026-07-01T21:30:00Z') === 0.26 && at('2026-07-01T20:30:00Z') === 0.32, 'two-rate: summer time (23:30 CEST off-peak, 22:30 peak)');
+  p.ws.tariff = { kind: 'dynamic', text: 'dynamic tariff' };
   // a heat-pump error: a banner at the top with the code, meaning and when it was seen
   hass.states['sensor.wpo_heat_pump_error'] = { entity_id: 'sensor.wpo_heat_pump_error', state: 'H62', attributes: { code: 'H62', meaning: 'Water flow switch abnormality', first_seen: new Date(Date.now() - 7200e3).toISOString(), last_seen: new Date().toISOString(), source: 'service manual' } };
   p._onHass(true); await sleep(200);

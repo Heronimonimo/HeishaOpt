@@ -9,11 +9,11 @@
           "hp_model": "Model (auto: the one HeishaMon reports)",
           "room": "Room temperature (comfort reference)",
           "advanced": "More settings: sources, price forecast, a second heat source (hybrid)",
-          "tariff_kind": "Electricity tariff"
+          "tariff": "Electricity tariff"
         },
         "data_description": {
           "hp_model": "The Model decides the capacity table and the fitted model. Its support level says how well HeishaOpt knows it.",
-          "tariff_kind": "Dynamic: a price sensor with today's (and tomorrow's) prices. Fixed: one price per kWh. Two-rate: a peak and an off-peak price."
+          "tariff": "Dynamic: a price sensor with today's (and tomorrow's) prices. Fixed: one price per kWh. Two-rate: a peak and an off-peak price by the clock. Fixed and two-rate need no price sensor."
         }
       },
       "prices": {
@@ -102,20 +102,25 @@
       },
       "tariff_fixed": {
         "title": "Fixed tariff",
-        "description": "The all-in price per kWh (supplier price, energy tax and VAT included). With one price HeishaOpt still saves by heating when the heat pump is most efficient.",
+        "description": "One price per kWh. With one price HeishaOpt still saves by heating when the heat pump is most efficient. The prices on the same basis as a price sensor: with *Price already includes tax and VAT* off, the next screen asks the markup, energy tax and VAT, which are added; for an all-in contract price turn it on.",
         "data": {
-          "price_kwh": "Price per kWh (all-in)"
+          "tariff_price": "Price per kWh",
+          "price_incl": "Price already includes tax and VAT"
         }
       },
       "tariff_two_rate": {
         "title": "Two-rate tariff (peak / off-peak)",
-        "description": "All-in prices per kWh (tax and VAT included) and when the off-peak rate applies.",
+        "description": "A normal (peak) and an off-peak price, the off-peak hours in local time (crossing midnight is fine; an optional second window: the same time as until means none), and whether weekends and public holidays are off-peak all day. The prices on the same basis as a price sensor: with *Price already includes tax and VAT* off, the next screen asks the markup, energy tax and VAT, which are added; for an all-in contract price turn it on.",
         "data": {
-          "peak_price_kwh": "Peak price per kWh (all-in)",
-          "offpeak_price_kwh": "Off-peak price per kWh (all-in)",
-          "offpeak_start": "Off-peak from",
-          "offpeak_end": "Off-peak until",
-          "weekend_offpeak": "Off-peak all weekend"
+          "tariff_price": "Normal (peak) price per kWh",
+          "tariff_offpeak_price": "Off-peak price per kWh",
+          "tariff_offpeak_start": "Off-peak from",
+          "tariff_offpeak_end": "Off-peak until",
+          "tariff_offpeak2_start": "Second off-peak window from (same as until: none)",
+          "tariff_offpeak2_end": "Second off-peak window until",
+          "tariff_offpeak_weekend": "Saturday and Sunday off-peak all day",
+          "tariff_offpeak_holidays": "Public holidays off-peak all day (the country set in Home Assistant)",
+          "price_incl": "Price already includes tax and VAT"
         }
       },
       "other_heat": {
@@ -360,11 +365,11 @@
     }
   },
   "selector": {
-    "tariff_kind": {
+    "tariff": {
       "options": {
-        "dynamic": "Dynamic (hourly or 15-minute prices from a price sensor)",
-        "fixed": "Fixed (one price per kWh)",
-        "two_rate": "Two-rate (peak and off-peak)"
+        "dynamic": "Dynamic (a price sensor, e.g. Nord Pool)",
+        "fixed": "Fixed: one price per kWh",
+        "two_rate": "Two-rate: peak and off-peak by the clock (e.g. normaal / dal)"
       }
     }
   }

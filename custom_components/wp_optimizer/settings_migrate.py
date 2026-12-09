@@ -12,7 +12,7 @@ from __future__ import annotations
 import logging
 
 from .const import (DOMAIN, LEARNED_KEYS, NUM_BY_KEY, OPT_SETTINGS, OPTION_KEYS, SELECTS, SETUP_KEYS, SWITCHES,
-                    platform_of)
+                    TIMES, platform_of)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -26,6 +26,8 @@ def default(key: str):
         return SELECTS[key][2]
     if key in SWITCHES:
         return SWITCHES[key][1]
+    if key in TIMES:
+        return TIMES[key][1]
     raise KeyError(key)
 
 
@@ -34,6 +36,12 @@ def coerce(key: str, value):
     option, a bool), or None when it is not a valid value."""
     if value is None:
         return None
+    from . import tariff
+    if key in tariff.KEYS:                         # the tariff's own checks (times "HH:MM", prices in range)
+        return tariff.check(key, value)
+    if key in TIMES:
+        m = tariff._minutes(value)
+        return None if m is None else f"{int(m // 60):02d}:{int(m % 60):02d}"
     if key in NUM_BY_KEY:
         n = NUM_BY_KEY[key]
         try:

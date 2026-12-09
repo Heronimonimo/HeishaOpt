@@ -6,6 +6,7 @@ from homeassistant.const import EntityCategory
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.restore_state import RestoreEntity
 
+from . import tariff
 from .const import ENTITY_KEYS, SWITCHES
 from .entity import WpoEntity
 
@@ -29,6 +30,12 @@ class WpoSwitch(WpoEntity, SwitchEntity, RestoreEntity):
         v = (last.state == "on") if last and last.state in ("on", "off") else self._default
         self.coordinator.set_setting(self.key, v, replan=False)
         self.coordinator.register_entity(self.key, self)
+
+    @property
+    def available(self) -> bool:
+        if self.key == "price_forecast":               # extends a dynamic price list only: unavailable otherwise
+            return tariff.is_dynamic(self.coordinator.settings)
+        return True
 
     @property
     def is_on(self) -> bool:

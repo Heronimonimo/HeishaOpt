@@ -106,6 +106,10 @@ plan:
                                  # of 0.2 K needs this: at 0.1 K the plan started with a burst from just inside it)
   drop_levels: 3                 # levels of the drop after the heat stops (model.drop_step) in the plan, 0 … −off_drop
   tie_break: 0.0001              # €/kWh heat: makes equal-cost plans unique (prefers less heat)
+  start_tie_kwh: 0.02            # kWh of electricity (at the step's price) a compressor start costs in the plan: an extra
+                                 # stop and start that saves less than this is not planned. The model's water node makes a
+                                 # short stop look slightly cheaper (the cooled water restarts at a lower flow); with a flat
+                                 # price (fixed tariff) that alone gave stop/starts every ~2 h at minimum load
   terminal_hours: 6              # end-of-horizon shortfall is weighted as this many hours
   search_tol_kw: 0.2             # kW: the continuous heat per state is searched to this precision
   cop_q_points: 6                # the plan reads the COP between this many heats (minimum load … maximum) ...
@@ -122,6 +126,11 @@ plan:
   hold_first_after_s: 60         # s: a plan made this long after its first step began keeps the heat pump on or off in it
   early_after_s: 45              # s: a scheduled replan that took longer than this starts a tick (5 min) earlier next time
   qmin_fallback_t_out: 5.0       # °C: outdoor temperature for the minimum heat output when there is no plan step
+
+# ---------------------------------------------------------------- tariff (tariff.py)
+tariff:
+  publish_hour: 13               # local hour: with a fixed or two-rate tariff the next day counts as "published" from
+                                 # then, so the daily fit runs once a day as with day-ahead prices (~13:00 in Europe)
 
 # ---------------------------------------------------------------- schedule (coordinator.py)
 timing:
@@ -876,6 +885,26 @@ settings_numbers:
     unit: "%"
     default: 21
     icon: "mdi:percent"
+  # tariff (tariff.py): place "setup" = asked in the setup (config entry), no entity. The prices are on the basis of
+  # *Price already includes tax and VAT* (price_incl), like a dynamic price
+  tariff_price:
+    place: "setup"
+    name: "Electricity price (fixed tariff; the normal / peak price of a two-rate tariff)"
+    min: 0
+    max: 2
+    step: 0.0001
+    unit: "€/kWh"
+    default: 0.25
+    icon: "mdi:cash"
+  tariff_offpeak_price:
+    place: "setup"
+    name: "Off-peak price (two-rate tariff)"
+    min: 0
+    max: 2
+    step: 0.0001
+    unit: "€/kWh"
+    default: 0.22
+    icon: "mdi:cash-clock"
   # online model-bias correction
   # fit
   fit_days:
@@ -1037,6 +1066,12 @@ settings_selects:
     options: ["gas_boiler", "electric_element", "pellet_stove", "airco"]
     default: "gas_boiler"
     icon: "mdi:fire"
+  tariff:
+    place: "setup"
+    name: "Tariff (dynamic: a price sensor; fixed: one price; two_rate: peak and off-peak by the clock)"
+    options: ["dynamic", "fixed", "two_rate"]
+    default: "dynamic"
+    icon: "mdi:cash-multiple"
 
 settings_switches:
   price_incl:
@@ -1049,6 +1084,16 @@ settings_switches:
     name: "Plan past the last known price with a price forecast (stroomvoorspeller.nl, NL)"
     default: false
     icon: "mdi:crystal-ball"
+  tariff_offpeak_weekend:
+    place: "setup"
+    name: "Two-rate tariff: Saturday and Sunday off-peak all day"
+    default: true
+    icon: "mdi:calendar-weekend"
+  tariff_offpeak_holidays:
+    place: "setup"
+    name: "Two-rate tariff: public holidays off-peak all day"
+    default: false
+    icon: "mdi:calendar-star"
   fit_auto_apply:
     place: "options"
     name: "Apply fit automatically"
@@ -1122,3 +1167,19 @@ settings_times:
   day_start:
     name: "Day start"
     default: "06:00"
+  tariff_offpeak_start:
+    place: "setup"
+    name: "Two-rate tariff: off-peak from"
+    default: "23:00"
+  tariff_offpeak_end:
+    place: "setup"
+    name: "Two-rate tariff: off-peak until"
+    default: "07:00"
+  tariff_offpeak2_start:
+    place: "setup"
+    name: "Two-rate tariff: second off-peak window from (the same time as until: none)"
+    default: "00:00"
+  tariff_offpeak2_end:
+    place: "setup"
+    name: "Two-rate tariff: second off-peak window until"
+    default: "00:00"

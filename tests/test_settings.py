@@ -1145,6 +1145,29 @@ for _sec in ("const.EXPERT", "const.NO_REPLAN"):
 assert {("number", "horizon_h"), ("switch", "test_mode"), ("select", "forecast_source")} <= set(c.REMOVED_ENTITIES)
 assert all((p, k) in c.REMOVED_ENTITIES for p, k in c.STEP7_SETTINGS) and len(c.STEP7_SETTINGS) == len(_gone)
 
+# the tariff (fixed / two-rate, tariff.py): setup settings in the config entry (place "setup"), no entities
+_i = next(i for i, n in enumerate(_nums) if n["key"] == "vat") + 1
+_nums[_i:_i] = [_num("tariff_price", "Electricity price (fixed tariff; the normal / peak price of a two-rate tariff)", 0, 2,
+                     0.0001, "€/kWh", 0.25, "mdi:cash"),
+                _num("tariff_offpeak_price", "Off-peak price (two-rate tariff)", 0, 2, 0.0001, "€/kWh", 0.22,
+                     "mdi:cash-clock")]
+SNAPSHOT["const.SELECTS"]["tariff"] = ("Tariff (dynamic: a price sensor; fixed: one price; two_rate: peak and off-peak by the "
+                                       "clock)", ["dynamic", "fixed", "two_rate"], "dynamic", "mdi:cash-multiple")
+SNAPSHOT["const.SWITCHES"]["tariff_offpeak_weekend"] = ("Two-rate tariff: Saturday and Sunday off-peak all day", True,
+                                                        "mdi:calendar-weekend")
+SNAPSHOT["const.SWITCHES"]["tariff_offpeak_holidays"] = ("Two-rate tariff: public holidays off-peak all day", False,
+                                                         "mdi:calendar-star")
+SNAPSHOT["const.TIMES"].update(tariff_offpeak_start=("Two-rate tariff: off-peak from", "23:00"),
+                               tariff_offpeak_end=("Two-rate tariff: off-peak until", "07:00"),
+                               tariff_offpeak2_start=("Two-rate tariff: second off-peak window from (the same time as "
+                                                      "until: none)", "00:00"),
+                               tariff_offpeak2_end=("Two-rate tariff: second off-peak window until", "00:00"))
+TARIFF_KEYS = {"tariff", "tariff_price", "tariff_offpeak_price", "tariff_offpeak_weekend", "tariff_offpeak_holidays",
+               "tariff_offpeak_start", "tariff_offpeak_end", "tariff_offpeak2_start", "tariff_offpeak2_end"}
+# the config entry holds the setup and Configure settings (step 8); the tariff is part of the setup
+assert TARIFF_KEYS <= c.ENTRY_SETTING_KEYS == set(c.SETUP_KEYS) | set(c.OPTION_KEYS), c.ENTRY_SETTING_KEYS
+assert TARIFF_KEYS <= set(c.SETUP_KEYS) and c.NEVER_ENTITIES == TARIFF_KEYS
+
 diffs = [d for k in SNAPSHOT for d in same(SNAPSHOT[k], now[k], k)]
 assert not diffs, "\n".join(diffs)
 
