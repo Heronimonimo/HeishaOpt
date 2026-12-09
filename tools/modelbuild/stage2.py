@@ -11,6 +11,7 @@ import argparse
 import json
 import math
 import os
+import random
 import statistics as S
 import time
 from concurrent.futures import ProcessPoolExecutor
@@ -125,6 +126,38 @@ def _w_direct(args):
     p, ci, n = args
     return _direct_part(_W['RF'], _W['FIT'], p, _W['chunks'][ci], n)         # set by main before the fits (inherited by forked workers)
 UNIT_OF: dict[float, str] = {}       # row ts (made unique per unit) → 'u<id>': the fit's per-period factor, keyed by unit
+
+
+EDGE = {'share': 0.0, 'hz': 45.0, 'air': 0.0}           # --edge-weight: a guaranteed share of each unit's sample from the edges
+
+
+def _is_edge(r):
+    return r['f'] >= EDGE['hz'] or r['out'] < EDGE['air']
+
+
+def _edge_candidates(raw, have, n, seed):
+    """Raw rows likely at an edge (outdoor below EDGE air, or electricity in the unit's top 15 %: the frequency is
+    inferred later), up to n, not already in the pool."""
+    if not raw:
+        return []
+    pels = sorted(r['pel'] for r in raw)
+    hi = pels[int(0.85 * (len(pels) - 1))]
+    cand = [r for r in raw if id(r) not in have and (r['out'] < EDGE['air'] or r['pel'] >= hi)]
+    rnd = random.Random(1000 + seed)
+    return rnd.sample(cand, min(n, len(cand)))
+
+
+def _edge_sample(FIT, rr, per, seed, extra=frozenset()):
+    """per rows: EDGE share (when available) from the edge rows (>= EDGE hz or outdoor < EDGE air), the rest
+    band-balanced from the ordinary pool (all rows but the added edge candidates `extra`, by ts), so the edges get at
+    least the share and keep their natural part in the rest."""
+    edge = [r for r in rr if _is_edge(r)]
+    k = min(len(edge), int(EDGE['share'] * per))
+    take = random.Random(2000 + seed).sample(edge, k) if k < len(edge) else edge
+    got = {r['ts'] for r in take}
+    rest = [r for r in rr if r['ts'] not in got and r['ts'] not in extra]
+    left = per - len(take)
+    return take + (FIT.sample_rows(rest, left, seed=3 + seed) if len(rest) > left else rest)
 
 
 def rows_for(RF, HY, p, raw, n, seed=3, unit=None, idx=0):
@@ -296,8 +329,19 @@ def fit_set(args):
         rows = []
         for i, raw in enumerate(raws):
             stride = max(1, len(raw) // (3 * per))
-            rr = rows_for(RF, HY, p, raw[(seed * 7919) % stride::stride], per, unit=f'u{unit_ids[i]}' if unit_gain else None, idx=i)
-            rows += FIT.sample_rows(rr, per, seed=3 + seed) if len(rr) > per else rr
+            pool = raw[(seed * 7919) % stride::stride]
+            extra = []
+            if EDGE['share'] > 0:                            # add edge candidates: cold air, or high power (a high-Hz proxy)
+                extra = _edge_candidates(raw, set(id(r) for r in pool), 2 * per, seed + o)
+            rr = rows_for(RF, HY, p, pool + extra, per, unit=f'u{unit_ids[i]}' if unit_gain else None, idx=i)
+            if EDGE['share'] > 0 and len(rr) > per:
+                ex = frozenset(r['ts'] + i * 1e-3 for r in extra)
+                rows += (sr := _edge_sample(FIT, rr, per, seed + o, ex))
+                if o == 0:
+                    print(f'  edge u{unit_ids[i]}: {sum(map(_is_edge, sr))} of {len(sr)} sampled rows at an edge '
+                          f'({sum(map(_is_edge, rr))} edge rows found)', flush=True)
+            else:
+                rows += FIT.sample_rows(rr, per, seed=3 + seed) if len(rr) > per else rr
         t_inf = time.time() - t_o
         if not rows:                                         # no row with a solvable frequency: report, don't crash
             print(f'  outer {o + 1}: no usable fit rows (the frequency could not be inferred for any row)', flush=True)
@@ -404,6 +448,11 @@ def main(argv=None) -> None:
     ap.add_argument('--name', default='', help='output models/<name>.json (default <series>_stage2)')
     ap.add_argument('--multi', default='', help='one generalized model: also the units of these series (e.g. TC,L), each '
                     'with its hardware constants (series.py hw) and its own --hw-free sizes ("name@series")')
+    ap.add_argument('--data-from', default='', help='YYYY-MM: fit and score only on cached months from this one')
+    ap.add_argument('--edge-weight', type=float, default=0.0, help='share (0-1) of each unit\'s fit sample taken from edge '
+                    'rows (inferred Hz >= --edge-hz or outdoor < --edge-air), when available')
+    ap.add_argument('--edge-hz', type=float, default=45.0)
+    ap.add_argument('--edge-air', type=float, default=0.0)
     ap.add_argument('--holdout', default='', help='units scored but not fitted (no rows, no level: 1); a hardware type with all '
                     'its units held out keeps its prior sizes (only its manual constants): leave one type out')
     ap.add_argument('--hw-free', default='uac,uaw,eta', help='with --multi: parameters fitted per hardware type')
@@ -466,6 +515,8 @@ def main(argv=None) -> None:
     for sid in units:
         t_dl = time.time()
         paths = oem.fetch(sid, a.cache, interval=a.interval, offline=a.offline)
+        if a.data_from:                                      # only months from this one (the cache may hold older ones)
+            paths = [x for x in paths if os.path.basename(x).split('_')[-1][:7] >= a.data_from]
         if not paths:
             raise SystemExit(f'no data for unit {sid} at {a.interval} s' + (' in the cache' if a.offline else ''))
         raws[sid] = [dict(r, hw=hw_of[sid]) for r in oem.steady_rows(paths, RF.CW, interval=a.interval)]
@@ -525,6 +576,9 @@ def main(argv=None) -> None:
     OPTS['no_flowcal'] = a.no_flowcal
     OPTS['newton'] = a.newton
     OPTS['direct'] = a.direct
+    EDGE.update(share=max(0.0, min(1.0, a.edge_weight)), hz=a.edge_hz, air=a.edge_air)
+    if EDGE['share'] > 0:
+        print(f"edge weighting: {EDGE['share']:.0%} of each unit's sample from Hz >= {EDGE['hz']:g} or outdoor < {EDGE['air']:g} C", flush=True)
     _W['huber'] = a.huber
     FLOOR['sigma'], FLOOR['air'] = a.hz_floor, a.hz_floor_air
     if a.hz_floor > 0:
