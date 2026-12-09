@@ -58,6 +58,15 @@ def heater_minutes(raw: dict, ts: list) -> dict:
     return on
 
 
+def _bin(r: dict):
+    """(air band, humidity band) of a minute from the weather archive, or None."""
+    t, h = r.get('wx_T'), r.get('wx_rh')
+    if t is None:
+        return None
+    a = '<-6' if t < -6 else '>=10' if t >= 10 else f'{int((t + 6) // 2) * 2 - 6}..{int((t + 6) // 2) * 2 - 4}'
+    return a, ('na' if h is None else '<80' if h < 80 else '80-90' if h < 90 else '>=90')
+
+
 def unit_diag(sid: int, cache: str, interval: int, ta: float, tb: float) -> dict:
     raw = {t: r for t, r in oem.load(oem.fetch(sid, cache, interval=interval, offline=True)).items() if ta <= t < tb}
     ts = sorted(raw)
@@ -166,7 +175,7 @@ def unit_diag(sid: int, cache: str, interval: int, ta: float, tb: float) -> dict
                                 'cycle_kwh_p50': _q([r['cycle_kwh'] for r in rr if r.get('cycle_kwh') is not None], .5)}}
     # defrost mode 2 (T-CAP: hot-gas bypass, the water pump stopped, no heat from the water, up to 30 min): compressor
     # on with no flow and ~no heat for >= 3 minutes inside a heating run (not visible as negative heat)
-    m2, k = [], 0
+    m2, m2_t, k = [], [], 0
     while k < len(ts):
         r = raw[ts[k]]
         if (r.get('heatpump_elec') or 0) > 300 and r.get('heatpump_flowrate') is not None and r['heatpump_flowrate'] < 2 \
@@ -176,10 +185,31 @@ def unit_diag(sid: int, cache: str, interval: int, ta: float, tb: float) -> dict
                     and (raw[ts[k2]].get('heatpump_flowrate') if raw[ts[k2]].get('heatpump_flowrate') is not None else 99) < 2:
                 k2 += 1
             if (k2 - k) * interval >= 180:
+                m2_t.append(ts[k])
                 m2.append(((k2 - k) * interval / 60, sum(raw[ts[x]].get('heatpump_elec') or 0 for x in range(k, k2)) * interval / 3.6e6))
             k = k2 + 1
         else:
             k += 1
+    # defrost frequency: defrosts (negative-heat episodes and mode-2 episodes) per heating hour by air and humidity band,
+    # the hazard the plan needs (how many defrosts an hour of running at this weather brings)
+    run_b, dfr_b, m2_b = {}, {}, {}
+    for t in heat_min:
+        b = _bin(raw[t])
+        if b:
+            run_b[b] = run_b.get(b, 0) + interval / 3600
+    for i, _j, _e in eps:
+        b = _bin(raw[ts[i]])
+        if b:
+            dfr_b[b] = dfr_b.get(b, 0) + 1
+    for t0m in m2_t:
+        b = _bin(raw[t0m])
+        if b:
+            m2_b[b] = m2_b.get(b, 0) + 1
+    freq = {}
+    for (ab, hb), hrs in sorted(run_b.items()):
+        if hrs >= 5:
+            freq.setdefault(ab, {})[hb] = {'run_h': round(hrs, 1), 'per_h': round(dfr_b.get((ab, hb), 0) / hrs, 3),
+                                           'mode2_per_h': round(m2_b.get((ab, hb), 0) / hrs, 3)}
     with_h = [r for r in rows if r['heater_min'] >= 2]
     no_h = [r for r in rows if r['heater_min'] < 2]
     clean = [r for r in no_h if r['off_after'] <= 2]
@@ -191,6 +221,7 @@ def unit_diag(sid: int, cache: str, interval: int, ta: float, tb: float) -> dict
         by_air.setdefault(b, []).append(r['cost_clean'] if r['cost_clean'] is not None else r['cost'])
     heater_kw = [H[t] for t in h_heat]
     return {'mode2_no_flow_episodes': {'n': len(m2), 'min_p50': _q([x[0] for x in m2], .5), 'el_kwh_p50': _q([x[1] for x in m2], .5)},
+            'defrost_per_run_h': freq,
             'minutes': len(ts), 'heating_min': len(heat_min), 'defrost_episodes': len(eps), 'usable': len(rows),
             'heater': {'heating_min': len(h_heat), 'share_of_heating': round(len(h_heat) / max(1, len(heat_min)), 4),
                        'kwh_in_heating': round(sum(heater_kw) / 60, 1), 'step_kw_p50': _q(heater_kw, .5), 'dhw_min': len(h_dhw),
