@@ -170,11 +170,15 @@ HEAT_CAP = 1.3         # with --stable: heat above HEAT_CAP × the rated size is
 IDLE_HEAT = False      # --idle-heat: drop rows within 3 h of heat metered while the heat pump is idle (another heat source in the loop)
 NO_HEATER = False      # --no-heater: drop rows with the backup heater on (1-minute data: COP-1 steps, defrostdiag) and 10 min after
 BACKUP_HEATER = False  # --no-backup-heater: drop rows around backup-heater and other-load steps (heaters.py, any interval)
+INCLUDE_DHW = False    # --include-dhw: also steady rows within hot-water runs (row 'dhw': True), where the meter sees DHW heat
+DHW_SKIP_S = 600       # s: skipped after each switch of the 3-way valve (into and out of a hot-water run)
+DHW_MIN_COP = 1.5      # the meter sees DHW heat when the median heat ÷ electricity during hot-water runs is at least this
 MIN_AIR = None         # °C: --min-air: steady rows only at or above this weather-archive air temperature (None: all)
 
 
 def steady_rows(paths, cw: float, min_run_min: int = 30, interval: int = 300) -> list[dict]:
-    """Steady space-heating rows: running ≥ min_run_min, > 250 W, heat > 300 W, ΔT > 0.5 K, no hot water / cooling, not
+    """Steady space-heating rows (with INCLUDE_DHW also hot-water rows, 'dhw': True, past the valve switch, where the
+    meter sees hot-water heat): running ≥ min_run_min, > 250 W, heat > 300 W, ΔT > 0.5 K, no cooling, not
     within 15 min before or 10 after a defrost (negative heat). Water temperatures from the heat meter's sensor pair."""
     D_ = load(paths)
     first = paths if isinstance(paths, str) else (paths[0] if paths else '')
@@ -224,9 +228,22 @@ def steady_rows(paths, cw: float, min_run_min: int = 30, interval: int = 300) ->
     gap_ok = max(2 * interval, 120)                      # s: a gap up to this keeps a run going (missing samples)
     stab_win = max(300, interval)                        # s: --stable compares with the flow temperature this long before
     stab_k = None if STABLE_K is None else STABLE_K * max(1.0, interval / 300.0)
+    dhw_ok = False
+    if INCLUDE_DHW:                                      # does the heat meter see the hot-water heat? (not ~0 during runs)
+        rat = sorted((D_[t].get('heatpump_heat') or 0) / D_[t]['heatpump_elec'] for t in ts_all
+                     if (D_[t].get('heatpump_dhw') or 0) > 0.01 and (D_[t].get('heatpump_elec') or 0) > 500)
+        med = rat[len(rat) // 2] if rat else None
+        dhw_ok = med is not None and med >= DHW_MIN_COP
+        print(f'  dhw: {len(rat)} hot-water samples, median heat/electricity {med if med is None else round(med, 2)}: '
+              + ('included' if dhw_ok else 'EXCLUDED (the meter misses hot-water heat or no hot-water runs)'), flush=True)
+    sw_last, prev_dhw = None, None                       # the last 3-way valve switch (into or out of hot water)
     out, run, last_on = [], 0.0, None
     for t in ts_all:
         r = D_[t]
+        is_dhw = (r.get('heatpump_dhw') or 0) > 0.01
+        if prev_dhw is not None and is_dhw != prev_dhw:
+            sw_last = t
+        prev_dhw = is_dhw
         if t in heater:
             continue
         P0 = r.get('heatpump_elec')
@@ -241,7 +258,9 @@ def steady_rows(paths, cw: float, min_run_min: int = 30, interval: int = 300) ->
         P, q, fT, rT = (r.get(k) for k in ('heatpump_elec', 'heatpump_heat', 'heatpump_flowT', 'heatpump_returnT'))
         if None in (P, q, fT, rT) or run < min_run_min or P < 250 or q < 300 or fT - rT < 0.5:
             continue
-        if (r.get('heatpump_dhw') or 0) > 0.01 or (r.get('heatpump_cooling') or 0) > 0.01:
+        if (r.get('heatpump_cooling') or 0) > 0.01 or (is_dhw and not dhw_ok):
+            continue
+        if dhw_ok and sw_last is not None and t - sw_last < DHW_SKIP_S:   # the valve switch and the minutes after it
             continue
         i = bisect.bisect_left(neg, t - pre)
         if i < len(neg) and neg[i] <= t + post:          # a defrost within the window (any resolution)
@@ -249,7 +268,7 @@ def steady_rows(paths, cw: float, min_run_min: int = 30, interval: int = 300) ->
         if stab_k is not None:                           # --stable: no transients (flow temperature moving, heat beyond the size)
             j = bisect.bisect_left(ts_all, t - stab_win)
             f5 = D_[ts_all[j]].get('heatpump_flowT') if j < len(ts_all) and ts_all[j] < t and ts_all[j] <= t - stab_win + gap_ok else None
-            if f5 is None or abs(fT - f5) > stab_k or (q_cap is not None and q > q_cap):
+            if f5 is None or abs(fT - f5) > stab_k * (2.0 if is_dhw else 1.0) or (q_cap is not None and q > q_cap):   # a hot-water run warms steadily
                 continue
         out_t = r.get('heatpump_outsideT') if r.get('heatpump_outsideT') is not None else r.get('wx_T')
         if out_t is None:
@@ -260,7 +279,7 @@ def steady_rows(paths, cw: float, min_run_min: int = 30, interval: int = 300) ->
         lpm = fr if (fr is not None and 3 < fr < 60) else q / 1000 / (cw * (fT - rT))
         out.append({'ts': t, 'pel': P / 1000, 'q': q / 1000, 'flowT': fT, 'retT': rT, 'out': out_t,
                     'rh': r.get('wx_rh') or 85.0, 'wind': r.get('wx_wind') if r.get('wx_wind') is not None else 3.0,
-                    'wxT': r.get('wx_T') if r.get('wx_T') is not None else out_t, 'lpm': lpm, 'run': run})
+                    'wxT': r.get('wx_T') if r.get('wx_T') is not None else out_t, 'lpm': lpm, 'run': run, 'dhw': is_dhw})
     return out
 
 

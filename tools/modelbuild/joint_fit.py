@@ -359,10 +359,18 @@ def fit_set(args):
         kfu = p.get(f'kf:u{unit_ids[i]}', 1.0) if unit_gain else 1.0
         kfp = lambda ts: kfu if unit_gain else p.get('kf:' + period(ts), 1.0)   # the same factor per period as in the fit
         kf = kfu
-        e, per_bias, inv, pbin, grid, months = [], {}, [], {}, {}, {}
+        e, per_bias, inv, pbin, grid, months, dhw_e = [], {}, [], {}, {}, {}, {}
         vr = raw[::max(1, len(raw) // VAL_ROWS)]
         for r, hz in zip(vr, _par_hz(RF, HY, p, 0, [vr], list(range(len(vr))))):
             if hz is None:
+                continue
+            if r.get('dhw'):                                 # hot-water rows: scored apart (the heating score stays comparable)
+                k_ = kfp(r['ts'])
+                qd = RF.heating(RF.for_hw(p, r.get('hw')), hz, r['retT'], r['lpm'] * k_, r['out'], r['rh'], None).heat_kw / k_
+                ed = 100 * (r['q'] - qd) / r['q']
+                fb = '<45' if r['flowT'] < 45 else '45-50' if r['flowT'] < 50 else '50-55' if r['flowT'] < 55 else '55+'
+                dhw_e.setdefault('all', []).append(ed); dhw_e.setdefault(fb, []).append(ed)
+                dhw_e.setdefault('m:' + time.strftime('%Y-%m', time.gmtime(r['ts'])), []).append(ed)
                 continue
             k_ = kfp(r['ts'])
             q = RF.heating(RF.for_hw(p, r.get('hw')), hz, r['retT'], r['lpm'] * k_, r['out'], r['rh'], None).heat_kw / k_   # the meter reads true ÷ kf
@@ -387,6 +395,7 @@ def fit_set(args):
                                    'gain': round(kf, 4), 'n': len(e), 'pct_per_Hz': tilt[0], 'pct_per_K_return': tilt[1], 'joint_pct_per_Hz': tdt[0], 'pct_per_invdT': tdt[1],
                                    'by_power': {k: round(S.median(v), 2) for k, v in sorted(pbin.items())},
                                    'by_month': {k: [round(S.median(v), 2), round(S.median(abs(x) for x in v), 2), len(v)] for k, v in sorted(months.items())},   # [bias %, abs %, n]
+                                   'dhw': {k: [round(S.median(v), 2), round(S.median(abs(x) for x in v), 2), len(v)] for k, v in sorted(dhw_e.items())},   # hot-water rows: [bias %, abs %, n] all / by flow °C / by month
                                    'grids': {g: {k: [round(S.median(v), 1), len(v)] for k, v in sorted(d.items()) if len(v) >= 20}
                                              for g, d in grid.items()}, 'bias_pct': round(S.median(x[0] for x in e), 2) if e else None, 'mean_pct': round(S.fmean(x[0] for x in e), 2) if e else None,
                              'abs_pct': round(S.median(abs(x[0]) for x in e), 2) if e else None,
@@ -450,6 +459,9 @@ def main(argv=None) -> None:
                     'rows (inferred Hz >= --edge-hz or outdoor < --edge-air), when available')
     ap.add_argument('--edge-hz', type=float, default=45.0)
     ap.add_argument('--edge-air', type=float, default=0.0)
+    ap.add_argument('--include-dhw', action='store_true', help='also fit on steady rows within hot-water runs (units whose meter sees '
+                    'hot-water heat; 10 min after each valve switch skipped); the test is scored on heating rows (validation_pooled) and on '
+                    'hot-water rows (per unit "dhw") separately')
     ap.add_argument('--holdout', default='', help='units scored but not fitted (no rows, no level: 1); a hardware type with all '
                     'its units held out keeps its prior sizes (only its manual constants): leave one type out')
     ap.add_argument('--hw-free', default='uac,uaw,eta', help='with --multi: parameters fitted per hardware type')
@@ -457,6 +469,7 @@ def main(argv=None) -> None:
     oem.STABLE_K = a.stable
     oem.NO_HEATER = a.no_heater
     oem.IDLE_HEAT = a.idle_heat
+    oem.INCLUDE_DHW = a.include_dhw
     oem.BACKUP_HEATER = a.no_backup_heater
     RF, FIT, HY, TAB = core.load()
     ser = SERIES[a.series]
