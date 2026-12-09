@@ -1,64 +1,29 @@
 {
-  "note": "R2 resolution test: unit 548 (J 7 kW, MID) fitted alone on 10 s, 30 s, 1, 5, 15 and 60 min averages of the same Oct-Apr months (resolution-independent steady rows); same fitted row count; every model scored on the SAME 5-minute steady test rows from 2026-10-01 (--score-interval 300).",
+  "note": "G10: the joint fit by the new rule (Oct-Apr, 1-minute data, every type fitted jointly). A: J sizes and the shared physics free with the T-CAP, L/L9 sizes (L9 tied to L, own plate exchanger). B: the same data with the J fixed at series_Y (G9-tie set-up) as the baseline. Fit Oct 2025-Apr 2026, test from 2026-10-01.",
   "series": "J",
   "rows": 600,
   "outer": 3,
   "data_from": {
-    "10": "2025-10",
-    "30": "2025-10",
-    "60": "2025-10",
-    "300": "2025-10",
-    "900": "2025-10",
-    "3600": "2025-10"
+    "60": "2025-10"
   },
   "jobs": [
     {
-      "name": "R2-10s",
-      "units": "548",
-      "interval": 10,
-      "python": "pypy3.11",
-      "rows": 4000,
-      "flags": "--par 4 --newton --direct --huber 2 --air weather --stable 1.0 --test-from 2026-10-01 --start tools/modelbuild/series_Y.json --plan-from 2026-11-01 --plan-days 38 --plan-units 548 --score-interval 300"
-    },
-    {
-      "name": "R2-30s",
-      "units": "548",
-      "interval": 30,
-      "python": "pypy3.11",
-      "rows": 4000,
-      "flags": "--par 4 --newton --direct --huber 2 --air weather --stable 1.0 --test-from 2026-10-01 --start tools/modelbuild/series_Y.json --plan-from 2026-11-01 --plan-days 38 --plan-units 548 --score-interval 300"
-    },
-    {
-      "name": "R2-60s",
-      "units": "548",
+      "name": "G10-joint",
+      "units": "607,159,548,731,354,241,440,229,682,644,648,405,429,672,936",
       "interval": 60,
       "python": "pypy3.11",
       "rows": 4000,
-      "flags": "--par 4 --newton --direct --huber 2 --air weather --stable 1.0 --test-from 2026-10-01 --start tools/modelbuild/series_Y.json --plan-from 2026-11-01 --plan-days 38 --plan-units 548 --score-interval 300"
+      "extra": "eta=0.7:0.98,kl=0.02:0.3,uaw=2:40,e1=0.02:0.15,dps=0:10,uac=0.3:3,es=0:0.6,kinv=0:0.15,prun=0:0.15,k4w=0:0.05,hzs=1.044152:1.044152,ksh=0:0,uaw@TC=2:80,uaw@L=2:80,uaw@L9=2:80",
+      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-10-01 --start tools/modelbuild/series_Y.json --plan-from 2026-11-01 --plan-units 607,159,548,731 --multi TC,L,L9 --hw-free uac,uaw,eta --hw-base L9:L:uaw --no-heater --idle-heat"
     },
     {
-      "name": "R2-300s",
-      "units": "548",
-      "interval": 300,
+      "name": "G10-Jfixed",
+      "units": "607,159,548,731,354,241,440,229,682,644,648,405,429,672,936",
+      "interval": 60,
       "python": "pypy3.11",
       "rows": 4000,
-      "flags": "--par 4 --newton --direct --huber 2 --air weather --stable 1.0 --test-from 2026-10-01 --start tools/modelbuild/series_Y.json --plan-from 2026-11-01 --plan-days 38 --plan-units 548 --score-interval 300"
-    },
-    {
-      "name": "R2-900s",
-      "units": "548",
-      "interval": 900,
-      "python": "pypy3.11",
-      "rows": 4000,
-      "flags": "--par 4 --newton --direct --huber 2 --air weather --stable 1.0 --test-from 2026-10-01 --start tools/modelbuild/series_Y.json --plan-from 2026-11-01 --plan-days 38 --plan-units 548 --score-interval 300"
-    },
-    {
-      "name": "R2-3600s",
-      "units": "548",
-      "interval": 3600,
-      "python": "pypy3.11",
-      "rows": 4000,
-      "flags": "--par 4 --newton --direct --huber 2 --air weather --stable 1.0 --test-from 2026-10-01 --start tools/modelbuild/series_Y.json --plan-from 2026-11-01 --plan-days 38 --plan-units 548 --score-interval 300"
+      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,e1=0.057:0.057,dps=2.842851:2.842851,uac=0.681725:0.681725,es=0:0,kinv=0.028816:0.028816,prun=0:0,k4w=0.003055:0.003055,hzs=1.044152:1.044152,ksh=0:0,uaw@TC=2:80,uaw@L=2:80,uaw@L9=2:80",
+      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-10-01 --start tools/modelbuild/series_Y.json --plan-from 2026-11-01 --plan-units 607,159,548,731 --multi TC,L,L9 --hw-free uac,uaw,eta --hw-base L9:L:uaw --no-heater --idle-heat"
     }
   ]
 }
