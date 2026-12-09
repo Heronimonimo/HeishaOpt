@@ -275,6 +275,14 @@ class FittingMixin:
 
     def resolve_table(self) -> None:
         """Pick the capacity table: selected model, or 'auto' from the HeishaMon model sensor."""
+        before = getattr(self, "table_key", None)
+        self._resolve_table()
+        if self.table_key != before and self.table_key and hasattr(self, "async_update_unit_factors"):
+            # The model became known (or changed) after the start, e.g. HeishaMon's model sensor loaded later than
+            # HeishaOpt: work out the unit factors and the unit map now instead of after the daily update.
+            self.hass.async_create_task(self.async_update_unit_factors(force=True))
+
+    def _resolve_table(self) -> None:
         choice = self.settings["hp_model"]
         if choice == "none":
             self.table_key, self.table_reason = None, "off: min/max heat output settings are used"
