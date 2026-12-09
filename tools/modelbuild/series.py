@@ -21,7 +21,8 @@ SERIES = {
         'oem_excluded': {15: 'MDC05J3E5', 1554: 'MDC05J3E5'},
     },
     'TC': {
-        'hw': {'_fluid': 'R32', 'V': 4.2e-05, 'fan700': 0.206},   # 2 fans
+        'hw': {'_fluid': 'R32', 'V': 4.2e-05, 'fan700': 0.206,   # 2 fans (60 W each, top / bottom)
+               'air520': 78.2 / 60.0},     # m³/s at 520 rpm: 69.2 m³/min at 440/480 (09), 76.8 at 490/530 (12)
         'name': 'Aquarea T-CAP J generation monobloc (WH-MXC09/12J), R32, 42 cm³ twin rotary 9JD420XBA22, 1.60 kg',
         # 09 and 12 share compressor, charge, coil and the 38-plate exchanger (service manual PAPAMY2110029CE); they differ
         # in fan speeds (two fans, heating 440/480 vs 490/530 rpm: the mean used) and the current limit. The E5 (1-phase)
@@ -36,15 +37,27 @@ SERIES = {
         'oem_excluded': {407: 'unknown (Aquarea R32 9 kW: J monobloc or T-CAP?)', 622: '25 kW T-Cap (cascade?)'},
     },
     'L': {
-        'hw': {'_fluid': 'R290', 'V': 4.2e-05, 'fan700': 0.103},  # V inferred from the part number
-        'name': 'Aquarea L generation (WH-WDG05/07/09LE5, hydraulic split: the refrigerant circuit outdoors), R290, 7JD420XAA62',
+        'hw': {'_fluid': 'R290', 'V': 4.2e-05, 'fan700': 0.103,  # V inferred from the part number
+               'air520': 53.6 / 60.0},     # m³/s at 520 rpm: 45.0 m³/min at 440 (05), 51.0 at 490 (07)
+        'name': 'Aquarea L generation (WH-WDG05/07LE5, hydraulic split: the refrigerant circuit outdoors), R290, 7JD420XAA62',
         # service manual PAPAMY2307068CE: one compressor for all three, charge 0.96/0.96/1.00 kg, 05 and 07 identical
         # but for the main board, the 09 has another plate exchanger part; the pump is in the indoor unit
-        'models': ['WDG05LE5', 'WDG07LE5', 'WDG09LE5'],
-        'fan_rated': {'WDG05LE5': 440.0, 'WDG07LE5': 490.0, 'WDG09LE5': 560.0},
+        'models': ['WDG05LE5', 'WDG07LE5'],
+        'fan_rated': {'WDG05LE5': 440.0, 'WDG07LE5': 490.0},
         'freq_steps': {},
-        'oem': {375: 'WDG05LE5', 644: 'WDG05LE5', 648: 'WDG05LE5', 405: 'WDG07LE5', 429: 'WDG09LE5', 672: 'WDG09LE5',
-                936: 'WDG09LE5'},
+        'oem': {375: 'WDG05LE5', 644: 'WDG05LE5', 648: 'WDG05LE5', 405: 'WDG07LE5'},
+        'fluid': 'R290',
+        'oem_excluded': {},
+    },
+    'L9': {
+        'hw': {'_fluid': 'R290', 'V': 4.2e-05, 'fan700': 0.103,
+               'air520': 68.7 / 60.0},     # m³/s at 520 rpm: 74.0 m³/min at 560 (another fan duty than the 05/07)
+        'name': 'Aquarea L generation WH-WDG09LE5, R290, 7JD420XAA62: the L compressor and coil with its own plate '
+                'exchanger part, 0.04 kg more charge and a stronger fan (74 m³/min)',
+        'models': ['WDG09LE5'],
+        'fan_rated': {'WDG09LE5': 560.0},
+        'freq_steps': {},
+        'oem': {429: 'WDG09LE5', 672: 'WDG09LE5', 936: 'WDG09LE5'},
         'fluid': 'R290',
         'oem_excluded': {},
     },

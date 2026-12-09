@@ -400,7 +400,8 @@ def _lmtd(a: float, b: float) -> float:
     return a if abs(a - b) < 1e-6 else (a - b) / math.log(a / b)
 
 
-AIR_520 = 39.8 / 60.0      # m³/s at 520 rpm (heating; 51.0 m³/min at 650 rpm cooling)
+AIR_520 = 39.8 / 60.0      # m³/s at 520 rpm (J: heating; 51.0 m³/min at 650 rpm cooling); other hardware: p["air520"]
+                           # (its manual's airflow per rpm, e.g. the T-CAP J's two fans: 69.2 m³/min at 440/480 rpm)
 
 
 def coil_g(p: dict, fan: float, t_air: float) -> float:
@@ -411,7 +412,7 @@ def coil_g(p: dict, fan: float, t_air: float) -> float:
     x0 = p.get("fx0", 0.0)                       # airflow offset: V̇ ∝ (rpm − x0·520) / (1 − x0) (fan against system resistance)
     if x0 > 0:
         x = max(0.05, (x - x0) / (1.0 - x0))
-    c_air = AIR_520 * x * 1.2754 * 273.15 / (t_air + 273.15) * 1.006   # kW/K: ρ(T)·cp·V̇
+    c_air = p.get("air520", AIR_520) * x * 1.2754 * 273.15 / (t_air + 273.15) * 1.006   # kW/K: ρ(T)·cp·V̇
     return c_air * (1.0 - math.exp(-p["uac"] * x ** p.get("uax", 0.6) / c_air))
 
 
@@ -456,7 +457,7 @@ def _heat_eval(p, hz, t_ret, lpm, t_air, rh, fan, ice, mc, tc, te, m_prev):
     t_in = t_air
     if p.get("rc", 0.0) > 0:                   # a share of the cold exhaust air drawn back in (placement)
         x = max(0.2, fan / 520.0)
-        t_in = t_air - p["rc"] * qe / (AIR_520 * x * 1.2754 * 273.15 / (t_air + 273.15) * 1.006)
+        t_in = t_air - p["rc"] * qe / (p.get("air520", AIR_520) * x * 1.2754 * 273.15 / (t_air + 273.15) * 1.006)
     te_coil = _coil_te(t_in, rh, qe, g, p["flat"], p.get("kfr", 0.0))
     if _NEED:
         return out, need - 1.0, te_coil, m
