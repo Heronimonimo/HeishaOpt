@@ -23,12 +23,12 @@ On the cloudy day there is nothing to store, so it heats more evenly. The sunny 
 
 ## What you need
 - **A Panasonic Aquarea heat pump with HeishaMon**, whose entities are in Home Assistant. It was developed on a J-series WH-MDC05J3E5. Service-manual capacity tables (heat output and COP over outdoor and water temperature) are included for 39 outdoor units:
-  - **H** (R410A): monobloc WH-MDC05/07/09H3E5; split WH-UD03/05/07/09HE5, UD12/16HE5, UD09/12/16HE8; T-CAP WH-UX09/12HE5, UX09/12/16HE8, Super Quiet WH-UQ09/12/16HE8, T-CAP monobloc WH-MXC09H3E8, MXC12/16H9E8.
+  - **H** (R410A): monobloc WH-MDC05/07/09H3E5; split WH-UD03/05/07/09HE5, UD12/16HE5, UD09/12/16HE8; T-CAP WH-UX09/12HE5, UX09/12/16HE8, Super Quiet WH-UQ09/12/16HE8, T-CAP monobloc WH-MXC09H3E8, MXC12/16H9E8 (the 1-phase WH-MXC09H3E5 and MXC12H6E5 use the 3-phase tables). The H monoblocs and T-CAP H monoblocs also have hardware files (R410A); no public monitored H unit exists yet, so their Cycle-model parameters come from the service-manual tables only (lower confidence) and they are not in the shipped fitted model yet.
   - **J** (R32): monobloc WH-MDC05/07/09J3E5; split WH-UD03/05/07/09JE5; T-CAP monobloc WH-MXC09J3E8, MXC12J9E8.
   - **K** (R32): split WH-UDZ03/05/07/09KE5.
   - **L** (R290): WH-WDG05/07/09LE5.
 
-  Models that are the same machine (same refrigerant charge and compressor, tables that agree) share one COP curve over the output. Other models (K T-CAP, M, MXC09H3E5) work with the fitted COP model and the learned limits or the min/max output settings.
+  Models that are the same machine (same refrigerant charge and compressor, tables that agree) share one COP curve over the output. Other models (K T-CAP, M) work with the fitted COP model and the learned limits or the min/max output settings.
 - **A price sensor with today's and tomorrow's prices** in its attributes, e.g. Nord Pool.
 - **A weather entity with an hourly forecast**, e.g. KNMI or Met.no. Or use the built-in Open-Meteo forecast (see *Forecast* below).
 - **A room temperature sensor**, ideally an average over the main rooms.

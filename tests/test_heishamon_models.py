@@ -55,20 +55,22 @@ print("corrections ok")
 # ------------------------------------------------------------------ 3. Model files for the HeishaMon units
 series, models = HC.load_series(), HC.load_models()
 assert HC.validate() == [], HC.validate()
-H_PENDING = {"MDC05H3E5", "MDC07H3E5", "MDC09H3E5", "MXC09H3E5", "MXC12H9E8", "UD05HE5", "UD07HE5", "UD09HE5",
-             "UD09HE8", "UD12HE5", "UD12HE8", "UQ09HE8", "UQ12HE8", "UQ16HE8", "UX09HE5", "UX09HE8", "UX12HE5",
-             "UX12HE8", "UX16HE8"}         # the H generation: R410A, its Series files come with the H branch
+H_PENDING = set()                             # every HeishaMon unit with a table has a Model file
 for code in {m["outdoor_code"] for m in E} - H_PENDING - NO_TABLE:
     assert code in models, code
     mdl = models[code]
     assert HC.value(mdl["reference_table"]) == code and code in TABLES, code
-    labs = HC.value(mdl.get("top92_labels")) or []
-    assert set(labs) == {m["top92_label"] for m in E if m["outdoor_code"] == code}, code
+    if "top92_labels" in mdl:                 # (the H monobloc files carry heishamon_codes instead)
+        labs = HC.value(mdl.get("top92_labels")) or []
+        assert set(labs) == {m["top92_label"] for m in E if m["outdoor_code"] == code}, code
     assert code in (series[mdl["series"]].get("models") or []), code
 want = {"K": ["UDZ03KE5", "UDZ05KE5", "UDZ07KE5", "UDZ09KE5"], "TCK": ["UXZ09KE5", "UXZ12KE5", "UXZ09KE8", "UXZ12KE8"],
-        "JS": ["UD07JE5", "UD09JE5"], "JS5": ["UD03JE5", "UD05JE5"], "TC16": ["MXC16J9E8"]}
+        "JS": ["UD07JE5", "UD09JE5"], "JS5": ["UD03JE5", "UD05JE5"], "TC16": ["MXC16J9E8"],
+        "HS5": ["UD03HE5", "UD05HE5"], "HS": ["UD07HE5", "UD09HE5"],
+        "HS12": ["UD09HE8", "UD12HE8", "UD16HE8", "UD12HE5", "UD16HE5"],
+        "TCHS": ["UX09HE5", "UX12HE5", "UX09HE8", "UX12HE8", "UQ09HE8", "UQ12HE8"], "TCHS16": ["UX16HE8", "UQ16HE8"]}
 for sid, codes in want.items():
-    assert series[sid]["models"] == codes and HC.value(series[sid]["refrigerant"]) == "R32", sid
+    assert series[sid]["models"] == codes and HC.value(series[sid]["refrigerant"]) == ("R410A" if "H" in sid else "R32"), sid
 assert {"MXC09J3E5", "MXC12J6E5"} <= set(series["TC"]["models"])
 assert HC.value(HC.resolve(models["UDZ03KE5"], series["K"])["refrigerant_charge_kg"]) == 0.9
 assert HC.value(HC.resolve(models["UDZ07KE5"], series["K"])["refrigerant_charge_kg"]) == 1.3
@@ -131,4 +133,8 @@ r = {x["outdoor_c"]: x for x in FL.resolve(models["UDZ03KE5"]["frequency_limits"
 assert r[2]["min_hz"] == 25.0 and r[2]["origin"]["min_hz"] == FL.ORIGIN_LEARNED
 r = {x["outdoor_c"]: x for x in FL.resolve(models["UDZ05KE5"]["frequency_limits"], None, lr, grid)}
 assert r[2]["min_hz"] == 19.5                                                             # high: not after 3 h
+h = {c: models[c]["frequency_limits"][0] for c in ("MDC05H3E5", "UD05HE5", "UD09HE8")}
+assert [h[c]["min_hz"] for c in h] == [16.0, 18.0, 17.0] and FL.confidence(h["UD09HE8"], "min_hz") == "low"
+ux = {r["outdoor_c"]: r for r in models["UX09HE5"]["frequency_limits"]}
+assert ux[7]["min_hz"] == 35.0 and ux[2]["min_hz"] is None and FL.confidence(ux[7], "min_hz") == "low"
 print("frequency limits ok")

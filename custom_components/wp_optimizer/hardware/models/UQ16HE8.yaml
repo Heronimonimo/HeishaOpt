@@ -1,0 +1,81 @@
+# A Model file (ADR-0001, ADR-0004): every value with its source; an unknown value is null with a note.
+# Contribute a missing value with the "Hardware data" issue form or a pull request (sources required).
+model: "WH-UQ16HE8"
+code: "UQ16HE8"
+series: "TCHS16"
+capacity_kw:
+  value: 16
+  source: "model code"
+fan_rated_rpm:
+  value: null
+  note: "not known (no service manual read for this unit)"
+backup_heater:
+  stages_kw:
+    value: null
+    note: "in the indoor unit (split): its code is not part of the outdoor model"
+top92_labels:
+  value: ["WH-SQC16H9E8 16 3ph T-CAP - Bi-bloc H Serie"]
+  source: "HeishaMon HeatPumpType.md entries #70 as the Home Assistant aquarea integration labels them (hardware/heishamon_models.yaml)"
+keymark_certificates:
+  value: ["011-1W0510"]
+  source: "heatpumpkeymark.com, holder Panasonic Marketing Europe GmbH (9 Dec 2026)"
+own_fit: []
+frequency_limits:
+  - outdoor_c: -20
+    min_hz: null
+    max_hz: null
+    min_stable_hz: null
+    note: "maximum not known yet (learned at runtime; contributions welcome); minimum not known yet (learned at runtime; contributions welcome)"
+  - outdoor_c: -15
+    min_hz: null
+    max_hz: null
+    min_stable_hz: null
+    note: "maximum not known yet (learned at runtime; contributions welcome); minimum not known yet (learned at runtime; contributions welcome)"
+  - outdoor_c: -10
+    min_hz: null
+    max_hz: null
+    min_stable_hz: null
+    note: "maximum not known yet (learned at runtime; contributions welcome); minimum not known yet (learned at runtime; contributions welcome)"
+  - outdoor_c: -7
+    min_hz: null
+    max_hz: null
+    min_stable_hz: null
+    note: "maximum not known yet (learned at runtime; contributions welcome); minimum not known yet (learned at runtime; contributions welcome)"
+  - outdoor_c: -2
+    min_hz: null
+    max_hz: null
+    min_stable_hz: null
+    note: "maximum not known yet (learned at runtime; contributions welcome); minimum not known yet (learned at runtime; contributions welcome)"
+  - outdoor_c: 2
+    min_hz: null
+    max_hz: null
+    min_stable_hz: null
+    note: "maximum not known yet (learned at runtime; contributions welcome); minimum not known yet (learned at runtime; contributions welcome)"
+  - outdoor_c: 7
+    min_hz: null
+    max_hz: null
+    min_stable_hz: null
+    note: "maximum not known yet (learned at runtime; contributions welcome); minimum not known yet (learned at runtime; contributions welcome)"
+  - outdoor_c: 12
+    min_hz: null
+    max_hz: null
+    min_stable_hz: null
+    note: "maximum not known yet (learned at runtime; contributions welcome); minimum not known yet (learned at runtime; contributions welcome)"
+  - outdoor_c: 15
+    min_hz: null
+    max_hz: null
+    min_stable_hz: null
+    note: "maximum not known yet (learned at runtime; contributions welcome); minimum not known yet (learned at runtime; contributions welcome)"
+  - outdoor_c: 20
+    min_hz: null
+    max_hz: null
+    min_stable_hz: null
+    note: "maximum not known yet (learned at runtime; contributions welcome); minimum not known yet (learned at runtime; contributions welcome)"
+reference_points: []
+reference_table:
+  value: "UQ16HE8"
+  source: "service-manual capacity table in reference_tables_data.py (PAPAMY1611081CE / PAPAMY1711064CE); the same as Panasonic Aquarea range 2025/2026 catalogue p.128"
+pump:
+  max_flow_l_per_min:
+    value: null
+    note: "the pump curve is in measured_history.py / a measured curve (docs/pump-duty.md)"

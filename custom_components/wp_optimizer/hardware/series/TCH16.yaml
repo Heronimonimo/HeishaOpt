@@ -1,0 +1,59 @@
+# A Series file (ADR-0001, ADR-0004): every value with its source; an unknown value is null with a note.
+# Contribute a missing value with the "Hardware data" issue form or a pull request (sources required).
+# The T-CAP H monobloc 16 kW (R410A): the 9/12 kW's circuit (series/TCH.yaml) with a larger compressor (5JD650XBA22,
+# rated output 4.60 kW), a 52-plate exchanger, a thicker coil (898.8 x 1295.4 x 44 mm) and 2.35 kg. Lower confidence:
+# fitted on its capacity table only (fit round H1).
+series: "TCH16"
+name: "Aquarea T-CAP H generation monobloc 16 kW (WH-MXC16H9E8), R410A"
+models: ["MXC16H9E8"]
+refrigerant:
+  value: "R410A"
+  source: "Panasonic service manual PAPAMY1803051CE (T-CAP Mono bloc WH-MXC09H3E8 / WH-MXC12H9E8 / WH-MXC16H9E8, 2018) p.12"
+compressor:
+  value: "Panasonic 5JD650XBA22 twin rotary, 65.0 cm3 (from the part code)"
+  source: "Panasonic service manual PAPAMY1803051CE (T-CAP Mono bloc WH-MXC09H3E8 / WH-MXC12H9E8 / WH-MXC16H9E8, 2018) p.224 (parts list, ref. 2); p.12: rated output 4.60 kW"
+frequency_grid_outdoor_c: [-20, -15, -10, -7, -2, 2, 7, 12, 15, 20]
+constants:
+  compressor_displacement_m3:
+    value: 6.5e-05
+    source: "Panasonic service manual PAPAMY1803051CE (T-CAP Mono bloc WH-MXC09H3E8 / WH-MXC12H9E8 / WH-MXC16H9E8, 2018) p.224: 5JD650XBA22; 65.0 cm3 read from the Panasonic part code (sibling 5JD650XCA22: 65.00 cm3 on Panasonic's compressor page, J2P R410A); not confirmed for XBA22"
+  fan_power_700rpm_kw:
+    value: 0.206
+    source: "Panasonic service manual PAPAMY1803051CE (T-CAP Mono bloc WH-MXC09H3E8 / WH-MXC12H9E8 / WH-MXC16H9E8, 2018) p.13: 2 fans (60 W each), scaled as the J fan (as the T-CAP J)"
+  coil_airflow_520rpm_m3_per_s:
+    value: 1.0977777777777777
+    source: "Panasonic service manual PAPAMY1803051CE (T-CAP Mono bloc WH-MXC09H3E8 / WH-MXC12H9E8 / WH-MXC16H9E8, 2018) p.12/13: 76.0 m3/min at 580/620 rpm heating; scaled to 520 rpm"
+  subcooler_present:
+    value: 1
+    source: "Panasonic service manual PAPAMY1803051CE (T-CAP Mono bloc WH-MXC09H3E8 / WH-MXC12H9E8 / WH-MXC16H9E8, 2018) p.35 (the 9/12/16 share the cycle diagram; as series/TCH.yaml)"
+refrigerant_charge_kg:
+  value: 2.35
+  source: "Panasonic service manual PAPAMY1803051CE (T-CAP Mono bloc WH-MXC09H3E8 / WH-MXC12H9E8 / WH-MXC16H9E8, 2018) p.12"
+plate_hex:
+  plates:
+    value: 52
+    source: "Panasonic service manual PAPAMY1803051CE (T-CAP Mono bloc WH-MXC09H3E8 / WH-MXC12H9E8 / WH-MXC16H9E8, 2018) p.14"
+  plate_width_mm:
+    value: 120
+    source: "Panasonic service manual PAPAMY1803051CE (T-CAP Mono bloc WH-MXC09H3E8 / WH-MXC12H9E8 / WH-MXC16H9E8, 2018) p.14: 93 x 120 x 375 mm (H x W x L)"
+  plate_length_mm:
+    value: 375
+    source: "Panasonic service manual PAPAMY1803051CE (T-CAP Mono bloc WH-MXC09H3E8 / WH-MXC12H9E8 / WH-MXC16H9E8, 2018) p.14: 93 x 120 x 375 mm (H x W x L)"
+# The deice (defrost) judging condition from the service manual, in the format of series/J.yaml (used by the HeishaMon
+# rules, not by the integration).
+deice:
+  pipe_line_c:
+    value: [[-20, -26], [5, -6]]
+    source: "Panasonic service manual PAPAMY1803051CE (T-CAP Mono bloc WH-MXC09H3E8 / WH-MXC12H9E8 / WH-MXC16H9E8, 2018) §13.2.2 p.125, read visually from the judging chart: -26 °C flat at outdoor <= -20 °C, linear to -6 °C at +5 °C, flat above (the J monobloc's line)"
+  min_heating_min:
+    value: 35
+    source: "Panasonic service manual PAPAMY1803051CE (T-CAP Mono bloc WH-MXC09H3E8 / WH-MXC12H9E8 / WH-MXC16H9E8, 2018) §13.2.2 p.125, chart box: 'When Heating Time > 35 minutes and Pipe Temperature below this line for continuous 3 minutes'"
+  pipe_below_min:
+    value: 3
+    source: "Panasonic service manual PAPAMY1803051CE (T-CAP Mono bloc WH-MXC09H3E8 / WH-MXC12H9E8 / WH-MXC16H9E8, 2018) §13.2.2 p.125 (as min_heating_min)"
+  auto_force_after_h:
+    value: null
+    note: "no automatic force defrost in the manual's deice section (§13.2.2, p.125-126)"
+  auto_force_below_outdoor_c:
+    value: null
+    note: "no automatic force defrost in the manual's deice section (§13.2.2, p.125-126)"
