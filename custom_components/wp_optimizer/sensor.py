@@ -326,8 +326,8 @@ def _table_attrs(c) -> dict:
            "frequency_steps": [{"reading_up_to": th, "max_hz": hz} for th, hz in (c.freq_steps() or [])]}
     lim = c.frequency_limits()
     if lim:
-        out["frequency_limits"] = [{k: r.get(k) for k in ("outdoor_c", "min_hz", "max_hz", "min_stable_hz", "origin")}
-                                   for r in lim["rows"]]
+        out["frequency_limits"] = [{k: r.get(k) for k in ("outdoor_c", "min_hz", "max_hz", "min_stable_hz", "origin",
+                                                          "confidence")} for r in lim["rows"]]
         out["frequency_limits_estimated_locally_c"] = lim["status"]["estimated_locally_c"]
         out["frequency_limits_note"] = lim["status"]["note"]
     st = _now_step(c)

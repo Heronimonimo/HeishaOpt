@@ -33,6 +33,11 @@ MIN_HOURS = 3.0         # running hours at a grid point before its learned value
 ROW_S = 300
 MAX_ROW_GAP_S = 330     # consecutive rows: at most this apart
 
+# A file value's confidence (the row's `confidence`, or `<key>_confidence` for one value): how many locally learned
+# running hours at that grid point overrule it. Owner reports and hearsay (low) yield as soon as the unit has its own
+# value; a value without a confidence counts as high.
+CONFIDENCE = ("high", "medium", "low")
+YIELD_HOURS = {"high": 48.0, "medium": 12.0, "low": MIN_HOURS}
 ORIGIN_MODEL, ORIGIN_SERIES, ORIGIN_LEARNED, ORIGIN_INTERP = "model file", "series file", "learned locally", \
     "interpolated"
 EXPORT_KEYS = ("min_hz", "max_hz", "min_stable_hz")
@@ -145,19 +150,36 @@ def enforce_monotonic(rows: list[dict], key: str = "max_hz") -> list[dict]:
     return rows
 
 
+def confidence(row: dict | None, key: str) -> str:
+    """A file value's confidence: `<key>_confidence`, else the row's `confidence`, else high."""
+    row = row or {}
+    c = row.get(f"{key}_confidence") or row.get("confidence")
+    return c if c in CONFIDENCE else "high"
+
+
 def resolve(model_rows: list | None, series_rows: list | None, learned: list[dict] | None, grid: list) -> list[dict]:
     """The limits in use per grid point, each value with its origin: the Model file, else the Series file, else the
-    locally learned value, else interpolation between known neighbours; then the maximum made monotonic."""
+    locally learned value, else interpolation between known neighbours; then the maximum made monotonic. A locally
+    learned value overrules a file value once its grid point has YIELD_HOURS[the file value's confidence] running hours
+    (row["overruled"]: the keys where it did)."""
     by = lambda rows: {r.get("outdoor_c"): r for r in rows or [] if isinstance(r, dict)}
     m, s, lr = by(model_rows), by(series_rows), by(learned)
     out = []
     for g in grid:
         row: dict = {"outdoor_c": g, "origin": {}}
+        own = lr.get(g) or {}
+        hours = own.get("hours") if _num(own.get("hours")) else 0.0
         for k in EXPORT_KEYS:
             for src, origin in ((m, ORIGIN_MODEL), (s, ORIGIN_SERIES), (lr, ORIGIN_LEARNED)):
                 v = (src.get(g) or {}).get(k)
                 if _num(v):
                     row[k], row["origin"][k] = float(v), origin
+                    if origin != ORIGIN_LEARNED:
+                        conf = confidence(src.get(g), k)
+                        row.setdefault("confidence", {})[k] = conf
+                        if _num(own.get(k)) and hours >= YIELD_HOURS[conf]:
+                            row[k], row["origin"][k] = float(own[k]), ORIGIN_LEARNED
+                            row.setdefault("overruled", []).append(k)
                     break
             else:
                 row[k] = None

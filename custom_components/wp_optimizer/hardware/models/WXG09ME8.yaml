@@ -23,60 +23,82 @@ constants:
 own_fit: []
 frequency_limits:
   - outdoor_c: -20
-    min_hz: null
+    min_hz: 16.0
     max_hz: null
     min_stable_hz: null
-    note: "not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: owner reports, 3 (one second-hand; photovoltaikforum.com thread 253868 p.1, p.2, p.27, p.30-31): 16 Hz at about 800 W electrical, held to about 4 C"
+    confidence: "medium"
+    note: "maximum not known yet (learned at runtime; contributions welcome)"
   - outdoor_c: -15
-    min_hz: null
+    min_hz: 16.0
     max_hz: null
     min_stable_hz: null
-    note: "not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: owner reports, 3 (one second-hand; photovoltaikforum.com thread 253868 p.1, p.2, p.27, p.30-31): 16 Hz at about 800 W electrical, held to about 4 C"
+    confidence: "medium"
+    note: "maximum not known yet (learned at runtime; contributions welcome)"
   - outdoor_c: -10
-    min_hz: null
+    min_hz: 16.0
     max_hz: null
     min_stable_hz: null
-    note: "not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: owner reports, 3 (one second-hand; photovoltaikforum.com thread 253868 p.1, p.2, p.27, p.30-31): 16 Hz at about 800 W electrical, held to about 4 C"
+    confidence: "medium"
+    note: "maximum not known yet (learned at runtime; contributions welcome)"
   - outdoor_c: -7
-    min_hz: null
+    min_hz: 16.0
     max_hz: null
     min_stable_hz: null
-    note: "not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: owner reports, 3 (one second-hand; photovoltaikforum.com thread 253868 p.1, p.2, p.27, p.30-31): 16 Hz at about 800 W electrical, held to about 4 C"
+    confidence: "medium"
+    note: "maximum not known yet (learned at runtime; contributions welcome)"
   - outdoor_c: -2
-    min_hz: null
+    min_hz: 16.0
     max_hz: null
     min_stable_hz: null
-    note: "not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: owner reports, 3 (one second-hand; photovoltaikforum.com thread 253868 p.1, p.2, p.27, p.30-31): 16 Hz at about 800 W electrical, held to about 4 C"
+    confidence: "medium"
+    note: "maximum not known yet (learned at runtime; contributions welcome)"
   - outdoor_c: 2
-    min_hz: null
-    max_hz: null
+    min_hz: 16.0
+    max_hz: 94.0
     min_stable_hz: null
-    note: "not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: owner reports, 3 (one second-hand; photovoltaikforum.com thread 253868 p.1, p.2, p.27, p.30-31): 16 Hz at about 800 W electrical, held to about 4 C; maximum: owner reports (photovoltaikforum.com thread 253868): 82-94 Hz seen at about 0..+1 C (an observed level: the cap may be higher)"
+    confidence: "medium"
   - outdoor_c: 7
-    min_hz: null
+    min_hz: 16.0
     max_hz: null
     min_stable_hz: null
-    note: "not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: owner reports, 3 (one second-hand; photovoltaikforum.com thread 253868 p.1, p.2, p.27, p.30-31): 16 Hz at about 800 W electrical, held to about 4 C"
+    confidence: "medium"
+    note: "maximum not known yet (learned at runtime; contributions welcome)"
   - outdoor_c: 12
-    min_hz: null
+    min_hz: 16.0
     max_hz: null
     min_stable_hz: null
-    note: "not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: owner reports, 3 (one second-hand; photovoltaikforum.com thread 253868 p.1, p.2, p.27, p.30-31): 16 Hz at about 800 W electrical, held to about 4 C"
+    confidence: "medium"
+    note: "maximum not known yet (learned at runtime; contributions welcome)"
   - outdoor_c: 15
-    min_hz: null
+    min_hz: 16.0
     max_hz: null
     min_stable_hz: null
-    note: "not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: owner reports, 3 (one second-hand; photovoltaikforum.com thread 253868 p.1, p.2, p.27, p.30-31): 16 Hz at about 800 W electrical, held to about 4 C"
+    confidence: "medium"
+    note: "maximum not known yet (learned at runtime; contributions welcome)"
   - outdoor_c: 20
-    min_hz: null
+    min_hz: 16.0
     max_hz: null
     min_stable_hz: null
-    note: "not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: owner reports, 3 (one second-hand; photovoltaikforum.com thread 253868 p.1, p.2, p.27, p.30-31): 16 Hz at about 800 W electrical, held to about 4 C"
+    confidence: "medium"
+    note: "maximum not known yet (learned at runtime; contributions welcome)"
 reference_points: []
 reference_table:
-  value: null
-  note: "the service manual's capacity tables (PCZ2411004CE p.291-293) are not extracted yet"
+  value: "WXG09ME8"
+  source: "catalogue capacity table in reference_tables_catalogue.py (Panasonic Aquarea range 2025/2026 catalogue p.122; PCZ2411004CE p.291-293 not extracted)"
 pump:
   max_flow_l_per_min:
     value: null
     note: "the pump curve is in measured_history.py / a measured curve (docs/pump-duty.md)"
+top92_labels:
+  value: ["WH-ADC0316M9E8AN2 9 2ph T-CAP - M-series DHW 185l", "WH-SDC0316M9E8 9 3ph T-CAP - M-series", "WH-ADC0316M9E83 9 3ph T-CAP - M-series DHW 260l", "WH-SDC0316M9E8 9 3ph T-CAP - M-series; alt 61"]
+  source: "HeishaMon HeatPumpType.md entries #55, #61, #68, #72, #80, #87 as the Home Assistant aquarea integration labels them (hardware/heishamon_models.yaml)"

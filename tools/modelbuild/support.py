@@ -60,7 +60,8 @@ def build() -> list[dict]:
         own = [int(u['id']) for u in units if u.get('model') == code]
         src = []
         if code in T:
-            src.append({'kind': 'panasonic_table', 'ref': f'service manual capacity table ({T[code]["name"]})'})
+            src.append({'kind': 'panasonic_table',
+                        'ref': T[code].get('source') or f'service manual capacity table ({T[code]["name"]})'})
         elif code in tables.SUPPLEMENT:
             src.append({'kind': 'panasonic_table', 'ref': tables.SUPPLEMENT[code]['source']})
         if code in km:

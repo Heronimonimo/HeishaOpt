@@ -1,0 +1,18 @@
+# A Series file (ADR-0001, ADR-0004): every value with its source; an unknown value is null with a note.
+# Contribute a missing value with the "Hardware data" issue form or a pull request (sources required).
+series: "K"
+name: "Aquarea K generation split STD (WH-UDZ..KE5 outdoor unit, refrigerant circuit split: plate exchanger indoors)"
+models: ["UDZ03KE5", "UDZ05KE5", "UDZ07KE5", "UDZ09KE5"]
+refrigerant:
+  value: "R32"
+  source: "Panasonic Aquarea range 2025/2026 catalogue (K Series, R32)"
+compressor:
+  value: null
+  note: "not known (no K service manual read yet): learned / contributions welcome"
+frequency_grid_outdoor_c: [-20, -15, -10, -7, -2, 2, 7, 12, 15, 20]
+refrigerant_charge_kg:
+  value: 1.3
+  source: "HP KEYMARK certificate 011-1W0605 (heatpumpkeymark.com, Panasonic Marketing Europe GmbH): refrigerant charge of UDZ05/07/09KE5"
+deice_rule:
+  value: null
+  note: "not known for this Series; the integration uses the J rule"

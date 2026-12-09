@@ -22,7 +22,7 @@ from .reference_tables import lookup
 from .reference_tables_data import TABLES
 from .model import WIND_REF, Params, flow_for, local_air, mass_rows, sun_kw
 from .powermodel import fit_power_model
-from . import climate, reference_tables
+from . import climate, heishamon_models, reference_tables
 from .optimizer import qmax_at
 
 # the parts of the coordinator log under its name, as before the split into modules
@@ -290,7 +290,10 @@ class FittingMixin:
             elif not eid:
                 self.table_reason = "auto: no model sensor configured; min/max heat output settings are used"
             else:
-                self.table_reason = f"auto: model '{raw}' has no table; min/max heat output settings are used"
+                unit = heishamon_models.outdoor_code(raw)
+                self.table_reason = (f"auto: model '{raw}' (outdoor unit WH-{unit}) has no table; min/max heat output "
+                                     f"settings are used" if unit else
+                                     f"auto: model '{raw}' has no table; min/max heat output settings are used")
 
     def build_ramp(self, step: int) -> list[tuple[float, float]]:
         """(heat, electricity) fraction of steady state per plan step after a compressor start."""

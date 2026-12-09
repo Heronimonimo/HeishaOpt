@@ -147,6 +147,9 @@ def check_frequency_limits(rows, grid: list, where: str, errors: list[str]) -> N
             errors.append(f"{where}.frequency_limits at {r['outdoor_c']} °C: a source (or a note when unknown)")
         if (r.get("min_hz") is not None or r.get("max_hz") is not None) and not r.get("source"):
             errors.append(f"{where}.frequency_limits at {r['outdoor_c']} °C: a value needs a source")
+        for ck in ("confidence", "min_hz_confidence", "max_hz_confidence", "min_stable_hz_confidence"):
+            if ck in r and r[ck] not in ("high", "medium", "low"):
+                errors.append(f"{where}.frequency_limits at {r['outdoor_c']} °C: {ck} must be high, medium or low")
         mn, mx, ms = r.get("min_hz"), r.get("max_hz"), r.get("min_stable_hz")
         if mn is not None and mx is not None and mn > mx:
             errors.append(f"{where}.frequency_limits at {r['outdoor_c']} °C: min_hz above max_hz")

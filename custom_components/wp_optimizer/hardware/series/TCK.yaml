@@ -1,0 +1,18 @@
+# A Series file (ADR-0001, ADR-0004): every value with its source; an unknown value is null with a note.
+# Contribute a missing value with the "Hardware data" issue form or a pull request (sources required).
+series: "TCK"
+name: "Aquarea T-CAP K generation split (WH-UXZ..KE5/KE8 outdoor unit, refrigerant circuit split)"
+models: ["UXZ09KE5", "UXZ12KE5", "UXZ09KE8", "UXZ12KE8"]
+refrigerant:
+  value: "R32"
+  source: "Panasonic Aquarea range 2025/2026 catalogue (T-CAP K Series, R32)"
+compressor:
+  value: null
+  note: "not known (no T-CAP K service manual read yet): learned / contributions welcome"
+frequency_grid_outdoor_c: [-20, -15, -10, -7, -2, 2, 7, 12, 15, 20]
+refrigerant_charge_kg:
+  value: 1.6
+  source: "HP KEYMARK certificate 011-1W0606 (heatpumpkeymark.com, Panasonic Marketing Europe GmbH): refrigerant charge of UXZ09/12KE5/KE8"
+deice_rule:
+  value: null
+  note: "not known for this Series; the integration uses the J rule"

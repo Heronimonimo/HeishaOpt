@@ -70,6 +70,30 @@ assert 2 in s["estimated_locally_c"] and -20 in s["unknown_c"] and "issue #9" in
 assert FL.status(FL.resolve([{"outdoor_c": g, "min_hz": 19.5, "max_hz": 40.0, "source": "x"} for g in GRID],
                             None, None, GRID))["note"] is None
 
+# --- a file value's confidence: locally learned values overrule it after YIELD_HOURS (low: as soon as learned)
+def one(conf_row, hours, **extra):
+    m = [{"outdoor_c": g, "min_hz": 19.0, "max_hz": 60.0, "source": "owner reports", **conf_row} for g in GRID]
+    lr = [{"outdoor_c": g, "min_hz": 22.0, "max_hz": 55.0, "min_stable_hz": None, "hours": hours} for g in GRID]
+    return {r["outdoor_c"]: r for r in FL.resolve(m, None, lr, GRID)}[2]
+
+
+assert FL.YIELD_HOURS["low"] == FL.MIN_HOURS < FL.YIELD_HOURS["medium"] < FL.YIELD_HOURS["high"]
+r = one({"confidence": "low"}, FL.MIN_HOURS)
+assert r["min_hz"] == 22.0 and r["max_hz"] == 55.0 and r["origin"]["min_hz"] == FL.ORIGIN_LEARNED
+assert set(r["overruled"]) == {"min_hz", "max_hz"} and r["confidence"]["min_hz"] == "low"
+r = one({"confidence": "medium"}, FL.MIN_HOURS)                       # medium: not yet
+assert r["min_hz"] == 19.0 and r["origin"]["min_hz"] == FL.ORIGIN_MODEL and "overruled" not in r
+r = one({"confidence": "medium"}, FL.YIELD_HOURS["medium"])
+assert r["min_hz"] == 22.0
+r = one({}, FL.YIELD_HOURS["medium"])                                 # no confidence: high
+assert r["min_hz"] == 19.0 and r["confidence"]["min_hz"] == "high"
+r = one({}, FL.YIELD_HOURS["high"])                                   # ... but learned values always win in the end
+assert r["min_hz"] == 22.0
+r = one({"confidence": "high", "max_hz_confidence": "low"}, FL.MIN_HOURS)   # per value
+assert r["min_hz"] == 19.0 and r["max_hz"] == 55.0 and r["overruled"] == ["max_hz"]
+assert FL.confidence({"confidence": "bogus"}, "min_hz") == "high"
+print("confidence ok")
+
 # conservative lookup between grid points: the warmer neighbour's maximum
 rows_known = [{"outdoor_c": -7, "max_hz": 59.0}, {"outdoor_c": -2, "max_hz": 47.0}, {"outdoor_c": 7, "max_hz": 35.0}]
 assert FL.max_hz_at(rows_known, -5) == 47.0 and FL.max_hz_at(rows_known, -9) == 59.0

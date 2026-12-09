@@ -1,0 +1,1951 @@
+# HeishaMon's heat pump models (HeatPumpType.md, heishamon/HeishaMon main @ e2b065e, 12 Nov 2026: 91 entries, index
+# 0-90) and the outdoor / monobloc unit (the Model) each one is. Identifiers only: no KEYMARK values, no manual content.
+# Read by heishamon_models.py: the integration resolves the Model from the TOP92 model string (the 10-byte signature,
+# the label the Home Assistant aquarea integration shows, or the indoor-unit code + kW); and by
+# tools/modelbuild/support.py (docs/supported-models.md).
+#   top92_bytes  the 10 bytes HeishaMon publishes on TOP92 (Heat_Pump_Model, HeishaMon 3.9 and later)
+#   top92_label  the Home Assistant aquarea integration's label for them: the first of IDU / ODU / KIT that is not
+#                "Monoblock", kW, phase, type (heishamon-homeassistant models.py HEATPUMP_MODELS_39)
+#   outdoor_code the outdoor / monobloc unit without WH- (= the Model file and reference table name)
+#   same_as      a Model whose table stands in for this unit (when it has none of its own)
+#   correction   where HeishaMon's table is wrong
+#   keymark      HP KEYMARK certificates (heatpumpkeymark.com, holder Panasonic Marketing Europe GmbH; validity
+#                from the KEYMARK DB API, null where not listed there), 9 Dec 2026
+#   panasonic_table  the Panasonic capacity-table source; gaps: what no public source has
+models:
+  - index: 0
+    top92_bytes: "E2 CF 0B 13 33 32 D1 0C 16 33"
+    top92_label: "WH-MDC05H3E5 5 1ph HP"
+    indoor: null
+    outdoor: "WH-MDC05H3E5"
+    kit: null
+    outdoor_code: "MDC05H3E5"
+    series: "H"
+    refrigerant: "R410A"
+    type: "monobloc"
+    kw: 5
+    phase: "1ph"
+    tcap: false
+    keymark: []
+    panasonic_table: "PAPAMY1709003CE Heating Capacity Table"
+    heishaopt:
+      reference_table: "MDC05H3E5"
+    gaps: ["no KEYMARK certificate"]
+  - index: 1
+    top92_bytes: "E2 CF 0B 14 33 42 D1 0B 17 33"
+    top92_label: "WH-MDC07H3E5 7 1ph HP"
+    indoor: null
+    outdoor: "WH-MDC07H3E5"
+    kit: null
+    outdoor_code: "MDC07H3E5"
+    series: "H"
+    refrigerant: "R410A"
+    type: "monobloc"
+    kw: 7
+    phase: "1ph"
+    tcap: false
+    keymark: []
+    panasonic_table: "PAPAMY1709003CE Heating Capacity Table"
+    heishaopt:
+      reference_table: "MDC07H3E5"
+    gaps: ["no KEYMARK certificate"]
+  - index: 2
+    top92_bytes: "E2 CF 0D 77 09 12 D0 0B 05 11"
+    top92_label: "WH-SXC09H3E5 9 1ph T-CAP"
+    indoor: "WH-SXC09H3E5"
+    outdoor: "WH-UX09HE5"
+    kit: "KIT-WXC09H3E5"
+    outdoor_code: "UX09HE5"
+    series: "H (T-CAP)"
+    refrigerant: "R410A"
+    type: "split"
+    kw: 9
+    phase: "1ph"
+    tcap: true
+    keymark:
+      - certificate: "011-1W0511"
+        subtype: "Aquarea Split 9-12 kW T-CAP (H Series)"
+        valid_until: "2031-12-31"
+    panasonic_table: "PAPAMY2104016CE Heating Capacity Table"
+    heishaopt:
+      reference_table: "UX09HE5"
+    gaps: []
+  - index: 3
+    top92_bytes: "E2 CF 0C 88 05 12 D0 0B 97 05"
+    top92_label: "WH-SDC09H3E8 9 3ph HP"
+    indoor: "WH-SDC09H3E8"
+    outdoor: "WH-UD09HE8"
+    kit: "KIT-WC09H3E8"
+    outdoor_code: "UD09HE8"
+    series: "H"
+    refrigerant: "R410A"
+    type: "split"
+    kw: 9
+    phase: "3ph"
+    tcap: false
+    keymark: []
+    panasonic_table: "PAPAMY1611081CE / PAPAMY1711064CE Heating Capacity Table"
+    heishaopt:
+      reference_table: "UD09HE8"
+    gaps: ["no KEYMARK certificate"]
+  - index: 4
+    top92_bytes: "E2 CF 0D 85 05 12 D0 0C 94 05"
+    top92_label: "WH-SXC09H3E8 9 3ph T-CAP"
+    indoor: "WH-SXC09H3E8"
+    outdoor: "WH-UX09HE8"
+    kit: "KIT-WXC09H9E8"
+    outdoor_code: "UX09HE8"
+    series: "H (T-CAP)"
+    refrigerant: "R410A"
+    type: "split"
+    kw: 9
+    phase: "3ph"
+    tcap: true
+    keymark:
+      - certificate: "011-1W0511"
+        subtype: "Aquarea Split 9-12 kW T-CAP (H Series)"
+        valid_until: "2031-12-31"
+    panasonic_table: "PAPAMY1611081CE / PAPAMY1711064CE Heating Capacity Table"
+    heishaopt:
+      reference_table: "UX09HE8"
+    gaps: []
+  - index: 5
+    top92_bytes: "E2 CF 0D 86 05 12 D0 0C 95 05"
+    top92_label: "WH-SXC12H9E8 12 3ph T-CAP"
+    indoor: "WH-SXC12H9E8"
+    outdoor: "WH-UX12HE8"
+    kit: "KIT-WXC12H9E8"
+    outdoor_code: "UX12HE8"
+    series: "H (T-CAP)"
+    refrigerant: "R410A"
+    type: "split"
+    kw: 12
+    phase: "3ph"
+    tcap: true
+    keymark:
+      - certificate: "011-1W0511"
+        subtype: "Aquarea Split 9-12 kW T-CAP (H Series)"
+        valid_until: "2031-12-31"
+    panasonic_table: "PAPAMY1611081CE / PAPAMY1711064CE Heating Capacity Table"
+    heishaopt:
+      reference_table: "UX12HE8"
+    gaps: []
+  - index: 6
+    top92_bytes: "E2 CF 0D 87 05 12 D0 0C 96 05"
+    top92_label: "WH-SXC16H9E8 16 3ph T-CAP"
+    indoor: "WH-SXC16H9E8"
+    outdoor: "WH-UX16HE8"
+    kit: "KIT-WXC16H9E8"
+    outdoor_code: "UX16HE8"
+    series: "H (T-CAP)"
+    refrigerant: "R410A"
+    type: "split"
+    kw: 16
+    phase: "3ph"
+    tcap: true
+    keymark:
+      - certificate: "011-1W0510"
+        subtype: "Aquarea Split 16 kW T-CAP (H Series)"
+        valid_until: "2031-12-31"
+    panasonic_table: "PAPAMY1611081CE / PAPAMY1711064CE Heating Capacity Table"
+    heishaopt:
+      reference_table: "UX16HE8"
+    gaps: []
+  - index: 7
+    top92_bytes: "E2 CE 0D 71 81 72 CE 0C 92 81"
+    top92_label: "WH-SDC05H3E5 5 1ph HP"
+    indoor: "WH-SDC05H3E5"
+    outdoor: "WH-UD05HE5"
+    kit: "KIT-WC05H3E5"
+    outdoor_code: "UD05HE5"
+    series: "H"
+    refrigerant: "R410A"
+    type: "split"
+    kw: 5
+    phase: "1ph"
+    tcap: false
+    keymark: []
+    panasonic_table: "PAPAMY1703036CE Heating Capacity Table"
+    heishaopt:
+      reference_table: "UD05HE5"
+    gaps: ["no KEYMARK certificate"]
+  - index: 8
+    top92_bytes: "62 D2 0B 43 54 42 D2 0B 72 66"
+    top92_label: "WH-SDC0709J3E5 9 1ph HP"
+    indoor: "WH-SDC0709J3E5"
+    outdoor: "WH-UD09JE5"
+    kit: "KIT-WC09J3E5"
+    outdoor_code: "UD09JE5"
+    series: "J"
+    refrigerant: "R32"
+    type: "split"
+    kw: 9
+    phase: "1ph"
+    tcap: false
+    keymark:
+      - certificate: "011-1W0209"
+        subtype: "Aquarea Split 9 kW STD (J Series)"
+        valid_until: "2030-01-31"
+    panasonic_table: "PAPAMY1905037CE Heating Capacity Table"
+    heishaopt:
+      reference_table: "UD09JE5"
+    gaps: []
+  - index: 9
+    top92_bytes: "C2 D3 0B 33 65 B2 D3 0B 94 65"
+    top92_label: "WH-MDC05J3E5 5 1ph HP"
+    indoor: null
+    outdoor: "WH-MDC05J3E5"
+    kit: null
+    outdoor_code: "MDC05J3E5"
+    series: "J"
+    refrigerant: "R32"
+    type: "monobloc"
+    kw: 5
+    phase: "1ph"
+    tcap: false
+    keymark:
+      - certificate: "011-1W0398"
+        subtype: "Aquarea Monobloc 5 kW STD (J Series)"
+        valid_until: "2030-08-31"
+    panasonic_table: "PAPAMY1904027CE Heating Capacity Table; Panasonic Aquarea range 2025/2026 catalogue p.121"
+    heishaopt:
+      reference_table: "MDC05J3E5"
+    gaps: []
+  - index: 10
+    top92_bytes: "E2 CF 0B 15 33 42 D1 0B 18 33"
+    top92_label: "WH-MDC09H3E5 9 1ph HP"
+    indoor: null
+    outdoor: "WH-MDC09H3E5"
+    kit: null
+    outdoor_code: "MDC09H3E5"
+    series: "H"
+    refrigerant: "R410A"
+    type: "monobloc"
+    kw: 9
+    phase: "1ph"
+    tcap: false
+    keymark: []
+    panasonic_table: "PAPAMY1709003CE Heating Capacity Table"
+    heishaopt:
+      reference_table: "MDC09H3E5"
+    gaps: ["no KEYMARK certificate"]
+  - index: 11
+    top92_bytes: "E2 CF 0B 41 34 82 D1 0B 31 35"
+    top92_label: "WH-MXC09H3E5 9 1ph T-CAP"
+    indoor: null
+    outdoor: "WH-MXC09H3E5"
+    kit: null
+    outdoor_code: "MXC09H3E5"
+    series: "H (T-CAP)"
+    refrigerant: "R410A"
+    type: "monobloc"
+    kw: 9
+    phase: "1ph"
+    tcap: true
+    keymark:
+      - certificate: "011-1W0206"
+        subtype: "Aquarea Monobloc 9-12 kW T-CAP (H Series)"
+        valid_until: "2030-01-31"
+    panasonic_table: "none for the E5 (PAPAMY1803051CE has the 3-phase WH-MXC09H3E8)"
+    heishaopt:
+      reference_table: null
+    gaps: []
+  - index: 12
+    top92_bytes: "62 D2 0B 45 54 42 D2 0B 47 55"
+    top92_label: "WH-ADC0309J3E5 9 1ph HP - All-In-One"
+    indoor: "WH-ADC0309J3E5"
+    outdoor: "WH-UD09JE5"
+    kit: "KIT-ADC09JE5"
+    outdoor_code: "UD09JE5"
+    series: "J"
+    refrigerant: "R32"
+    type: "split (all-in-one indoor)"
+    kw: 9
+    phase: "1ph"
+    tcap: false
+    keymark:
+      - certificate: "011-1W0209"
+        subtype: "Aquarea Split 9 kW STD (J Series)"
+        valid_until: "2030-01-31"
+    panasonic_table: "PAPAMY1905037CE Heating Capacity Table"
+    heishaopt:
+      reference_table: "UD09JE5"
+    gaps: []
+  - index: 13
+    top92_bytes: "E2 CF 0C 74 09 12 D0 0D 95 05"
+    top92_label: "WH-ADC0916H9E8 12 3ph T-CAP - All-In-One"
+    indoor: "WH-ADC0916H9E8"
+    outdoor: "WH-UX12HE8"
+    kit: "KIT-AXC12HE8"
+    outdoor_code: "UX12HE8"
+    series: "H (T-CAP)"
+    refrigerant: "R410A"
+    type: "split (all-in-one indoor)"
+    kw: 12
+    phase: "3ph"
+    tcap: true
+    keymark:
+      - certificate: "011-1W0511"
+        subtype: "Aquarea Split 9-12 kW T-CAP (H Series)"
+        valid_until: "2031-12-31"
+    panasonic_table: "PAPAMY1611081CE / PAPAMY1711064CE Heating Capacity Table"
+    heishaopt:
+      reference_table: "UX12HE8"
+    gaps: []
+  - index: 14
+    top92_bytes: "E2 CF 0B 82 05 12 D0 0C 91 05"
+    top92_label: "WH-SQC09H3E8 9 3ph T-CAP - Super Quiet"
+    indoor: "WH-SQC09H3E8"
+    outdoor: "WH-UQ09HE8"
+    kit: "KIT-WQC09H3E8"
+    outdoor_code: "UQ09HE8"
+    series: "H (T-CAP Super Quiet)"
+    refrigerant: "R410A"
+    type: "split"
+    kw: 9
+    phase: "3ph"
+    tcap: true
+    keymark:
+      - certificate: "011-1W0511"
+        subtype: "Aquarea Split 9-12 kW T-CAP (H Series)"
+        valid_until: "2031-12-31"
+    panasonic_table: "PAPAMY1611081CE / PAPAMY1711064CE Heating Capacity Table; Panasonic Aquarea range 2025/2026 catalogue p.128"
+    heishaopt:
+      reference_table: "UQ09HE8"
+    gaps: []
+  - index: 15
+    top92_bytes: "E2 CF 0C 55 14 12 D0 0B 15 08"
+    top92_label: "WH-SDC09H3E5 9 1 ph HP"
+    indoor: "WH-SDC09H3E5"
+    outdoor: "WH-UD09HE5"
+    kit: "KIT-WC09H3E5"
+    outdoor_code: "UD09HE5"
+    series: "H"
+    refrigerant: "R410A"
+    type: "split"
+    kw: 9
+    phase: "1ph"
+    tcap: false
+    keymark: []
+    panasonic_table: "PAPAMY1703036CE Heating Capacity Table"
+    heishaopt:
+      reference_table: "UD09HE5"
+    gaps: ["no KEYMARK certificate"]
+  - index: 16
+    top92_bytes: "E2 CF 0C 43 00 12 D0 0B 15 08"
+    top92_label: "WH-ADC0309H3E5 9 1 ph HP - All-In-One"
+    indoor: "WH-ADC0309H3E5"
+    outdoor: "WH-UD09HE5"
+    kit: "KIT-ADC09HE5"
+    outdoor_code: "UD09HE5"
+    series: "H"
+    refrigerant: "R410A"
+    type: "split (all-in-one indoor)"
+    kw: 9
+    phase: "1ph"
+    tcap: false
+    keymark: []
+    panasonic_table: "PAPAMY1703036CE Heating Capacity Table"
+    heishaopt:
+      reference_table: "UD09HE5"
+    gaps: ["no KEYMARK certificate"]
+  - index: 17
+    top92_bytes: "62 D2 0B 45 54 32 D2 0C 45 55"
+    top92_label: "WH-ADC0309J3E5 5 1ph HP - All-In-One"
+    indoor: "WH-ADC0309J3E5"
+    outdoor: "WH-UD05JE5"
+    kit: "KIT-ADC05JE5"
+    outdoor_code: "UD05JE5"
+    series: "J"
+    refrigerant: "R32"
+    type: "split (all-in-one indoor)"
+    kw: 5
+    phase: "1ph"
+    tcap: false
+    keymark:
+      - certificate: "011-1W0207"
+        subtype: "Aquarea Split 3-5 kW STD (J Series)"
+        valid_until: "2030-01-31"
+    panasonic_table: "PAPAMY1905037CE Heating Capacity Table"
+    heishaopt:
+      reference_table: "UD05JE5"
+    gaps: []
+  - index: 18
+    top92_bytes: "62 D2 0B 43 54 42 D2 0C 46 55"
+    top92_label: "WH-SDC0709J3E5 7 1 ph HP"
+    indoor: "WH-SDC0709J3E5"
+    outdoor: "WH-UD07JE5"
+    kit: "KIT-WC07J3E5"
+    outdoor_code: "UD07JE5"
+    series: "J"
+    refrigerant: "R32"
+    type: "split"
+    kw: 7
+    phase: "1ph"
+    tcap: false
+    keymark:
+      - certificate: "011-1W0208"
+        subtype: "Aquarea Split 7 kW STD (J Series)"
+        valid_until: "2030-01-31"
+    panasonic_table: "PAPAMY1905037CE Heating Capacity Table"
+    heishaopt:
+      reference_table: "UD07JE5"
+    gaps: []
+  - index: 19
+    top92_bytes: "E2 CF 0C 54 14 12 D0 0B 14 08"
+    top92_label: "WH-SDC07H3E5-1 7 1 ph HP"
+    indoor: "WH-SDC07H3E5-1"
+    outdoor: "WH-UD07HE5-1"
+    kit: "KIT-WC07H3E5-1"
+    outdoor_code: "UD07HE5"
+    series: "H"
+    refrigerant: "R410A"
+    type: "split"
+    kw: 7
+    phase: "1ph"
+    tcap: false
+    keymark: []
+    panasonic_table: "PAPAMY1703036CE Heating Capacity Table"
+    heishaopt:
+      reference_table: "UD07HE5"
+    gaps: ["no KEYMARK certificate"]
+  - index: 20
+    top92_bytes: "C2 D3 0B 34 65 B2 D3 0B 95 65"
+    top92_label: "WH-MDC07J3E5 7 1ph HP"
+    indoor: null
+    outdoor: "WH-MDC07J3E5"
+    kit: null
+    outdoor_code: "MDC07J3E5"
+    series: "J"
+    refrigerant: "R32"
+    type: "monobloc"
+    kw: 7
+    phase: "1ph"
+    tcap: false
+    keymark:
+      - certificate: "011-1W0399"
+        subtype: "Aquarea Monobloc 7 kW STD (J Series)"
+        valid_until: "2030-08-31"
+    panasonic_table: "PAPAMY1904027CE Heating Capacity Table; Panasonic Aquarea range 2025/2026 catalogue p.121"
+    heishaopt:
+      reference_table: "MDC07J3E5"
+    gaps: []
+  - index: 21
+    top92_bytes: "C2 D3 0B 35 65 B2 D3 0B 96 65"
+    top92_label: "WH-MDC09J3E5 9 1ph HP"
+    indoor: null
+    outdoor: "WH-MDC09J3E5"
+    kit: null
+    outdoor_code: "MDC09J3E5"
+    series: "J"
+    refrigerant: "R32"
+    type: "monobloc"
+    kw: 9
+    phase: "1ph"
+    tcap: false
+    keymark:
+      - certificate: "011-1W0400"
+        subtype: "Aquarea Monobloc 9 kW STD (J Series)"
+        valid_until: "2030-08-31"
+    panasonic_table: "PAPAMY1904027CE Heating Capacity Table; Panasonic Aquarea range 2025/2026 catalogue p.121"
+    heishaopt:
+      reference_table: "MDC09J3E5"
+    gaps: []
+  - index: 22
+    top92_bytes: "62 D2 0B 41 54 32 D2 0C 45 55"
+    top92_label: "WH-SDC0305J3E5 5 1ph HP"
+    indoor: "WH-SDC0305J3E5"
+    outdoor: "WH-UD05JE5"
+    kit: "KIT-WC05J3E5"
+    outdoor_code: "UD05JE5"
+    series: "J"
+    refrigerant: "R32"
+    type: "split"
+    kw: 5
+    phase: "1ph"
+    tcap: false
+    keymark:
+      - certificate: "011-1W0207"
+        subtype: "Aquarea Split 3-5 kW STD (J Series)"
+        valid_until: "2030-01-31"
+    panasonic_table: "PAPAMY1905037CE Heating Capacity Table"
+    heishaopt:
+      reference_table: "UD05JE5"
+    gaps: []
+  - index: 23
+    top92_bytes: "32 D4 0B 87 84 73 90 0C 84 84"
+    top92_label: "WH-MXC09J3E8 9 3ph T-CAP"
+    indoor: null
+    outdoor: "WH-MXC09J3E8"
+    kit: null
+    outdoor_code: "MXC09J3E8"
+    series: "J (T-CAP)"
+    refrigerant: "R32"
+    type: "monobloc"
+    kw: 9
+    phase: "3ph"
+    tcap: true
+    keymark:
+      - certificate: "011-1W0463"
+        subtype: "Aquarea Monobloc 9-12 kW T-CAP (J Series) + TD20"
+        valid_until: "2031-11-30"
+      - certificate: "011-1W0464"
+        subtype: "Aquarea Monobloc 9-12 kW T-CAP (J Series) + TD30"
+        valid_until: "2031-11-30"
+      - certificate: "011-1W0565"
+        subtype: "Aquarea Monobloc 9-12 kW T-CAP (J Series) + TD23"
+        valid_until: "2032-12-31"
+    panasonic_table: "PAPAMY2110029CE p.211-212; Panasonic Aquarea range 2025/2026 catalogue p.124"
+    heishaopt:
+      reference_table: "MXC09J3E8"
+    gaps: []
+  - index: 24
+    top92_bytes: "32 D4 0B 88 84 73 90 0C 85 84"
+    top92_label: "WH-MXC12J9E8 12 3ph T-CAP"
+    indoor: null
+    outdoor: "WH-MXC12J9E8"
+    kit: null
+    outdoor_code: "MXC12J9E8"
+    series: "J (T-CAP)"
+    refrigerant: "R32"
+    type: "monobloc"
+    kw: 12
+    phase: "3ph"
+    tcap: true
+    keymark:
+      - certificate: "011-1W0463"
+        subtype: "Aquarea Monobloc 9-12 kW T-CAP (J Series) + TD20"
+        valid_until: "2031-11-30"
+      - certificate: "011-1W0464"
+        subtype: "Aquarea Monobloc 9-12 kW T-CAP (J Series) + TD30"
+        valid_until: "2031-11-30"
+      - certificate: "011-1W0565"
+        subtype: "Aquarea Monobloc 9-12 kW T-CAP (J Series) + TD23"
+        valid_until: "2032-12-31"
+    panasonic_table: "PAPAMY2110029CE p.211-212; Panasonic Aquarea range 2025/2026 catalogue p.124"
+    heishaopt:
+      reference_table: "MXC12J9E8"
+    gaps: []
+  - index: 25
+    top92_bytes: "E2 CF 0B 75 09 12 D0 0C 06 11"
+    top92_label: "WH-ADC1216H6E5 12 1ph T-CAP"
+    indoor: "WH-ADC1216H6E5"
+    outdoor: "WH-UD12HE5"
+    kit: "KIT-ADC12HE5"
+    outdoor_code: "UD12HE5"
+    series: "H"
+    refrigerant: "R410A"
+    type: "split (all-in-one indoor)"
+    kw: 12
+    phase: "1ph"
+    tcap: false
+    correction: "HeishaMon lists it as T-CAP, but WH-UD12HE5 is the STD (non-T-CAP) 12 kW outdoor unit"
+    keymark:
+      - certificate: "011-1W0515"
+        subtype: "Aquarea Split 12-16 kW STD (H Series)"
+        valid_until: "2031-12-31"
+    panasonic_table: "PAPAMY2104016CE Heating Capacity Table"
+    heishaopt:
+      reference_table: "UD12HE5"
+    gaps: []
+  - index: 26
+    top92_bytes: "42 D4 0B 83 71 42 D2 0C 46 55"
+    top92_label: "WH-ADC0309J3E5C 7 1ph HP - All-In-One Compact"
+    indoor: "WH-ADC0309J3E5C"
+    outdoor: "WH-UD07JE5"
+    kit: "KIT-ADC07JE5C"
+    outdoor_code: "UD07JE5"
+    series: "J"
+    refrigerant: "R32"
+    type: "split (all-in-one indoor)"
+    kw: 7
+    phase: "1ph"
+    tcap: false
+    keymark:
+      - certificate: "011-1W0208"
+        subtype: "Aquarea Split 7 kW STD (J Series)"
+        valid_until: "2030-01-31"
+    panasonic_table: "PAPAMY1905037CE Heating Capacity Table"
+    heishaopt:
+      reference_table: "UD07JE5"
+    gaps: []
+  - index: 27
+    top92_bytes: "C2 D3 0C 34 65 B2 D3 0B 95 65"
+    top92_label: "WH-MDC07J3E5 7 1ph HP (new version)"
+    indoor: null
+    outdoor: "WH-MDC07J3E5"
+    kit: null
+    outdoor_code: "MDC07J3E5"
+    series: "J"
+    refrigerant: "R32"
+    type: "monobloc"
+    kw: 7
+    phase: "1ph"
+    tcap: false
+    keymark:
+      - certificate: "011-1W0399"
+        subtype: "Aquarea Monobloc 7 kW STD (J Series)"
+        valid_until: "2030-08-31"
+    panasonic_table: "PAPAMY1904027CE Heating Capacity Table; Panasonic Aquarea range 2025/2026 catalogue p.121"
+    heishaopt:
+      reference_table: "MDC07J3E5"
+    gaps: []
+  - index: 28
+    top92_bytes: "C2 D3 0C 33 65 B2 D3 0B 94 65"
+    top92_label: "WH-MDC05J3E5 5 1ph HP (new version)"
+    indoor: null
+    outdoor: "WH-MDC05J3E5"
+    kit: null
+    outdoor_code: "MDC05J3E5"
+    series: "J"
+    refrigerant: "R32"
+    type: "monobloc"
+    kw: 5
+    phase: "1ph"
+    tcap: false
+    keymark:
+      - certificate: "011-1W0398"
+        subtype: "Aquarea Monobloc 5 kW STD (J Series)"
+        valid_until: "2030-08-31"
+    panasonic_table: "PAPAMY1904027CE Heating Capacity Table; Panasonic Aquarea range 2025/2026 catalogue p.121"
+    heishaopt:
+      reference_table: "MDC05J3E5"
+    gaps: []
+  - index: 29
+    top92_bytes: "E2 CF 0B 83 05 12 D0 0D 92 05"
+    top92_label: "WH-SQC12H9E8 12 3ph T-CAP - Super Quiet"
+    indoor: "WH-SQC12H9E8"
+    outdoor: "WH-UQ12HE8"
+    kit: "KIT-WQC12H9E8"
+    outdoor_code: "UQ12HE8"
+    series: "H (T-CAP Super Quiet)"
+    refrigerant: "R410A"
+    type: "split"
+    kw: 12
+    phase: "3ph"
+    tcap: true
+    keymark:
+      - certificate: "011-1W0511"
+        subtype: "Aquarea Split 9-12 kW T-CAP (H Series)"
+        valid_until: "2031-12-31"
+    panasonic_table: "PAPAMY1611081CE / PAPAMY1711064CE Heating Capacity Table; Panasonic Aquarea range 2025/2026 catalogue p.128"
+    heishaopt:
+      reference_table: "UQ12HE8"
+    gaps: []
+  - index: 30
+    top92_bytes: "E2 CF 0C 78 09 12 D0 0B 06 11"
+    top92_label: "WH-SXC12H6E5 12 1ph T-CAP"
+    indoor: "WH-SXC12H6E5"
+    outdoor: "WH-UX12HE5"
+    kit: "KIT-WXC12H6E5"
+    outdoor_code: "UX12HE5"
+    series: "H (T-CAP)"
+    refrigerant: "R410A"
+    type: "split"
+    kw: 12
+    phase: "1ph"
+    tcap: true
+    keymark:
+      - certificate: "011-1W0511"
+        subtype: "Aquarea Split 9-12 kW T-CAP (H Series)"
+        valid_until: "2031-12-31"
+    panasonic_table: "PAPAMY2104016CE Heating Capacity Table"
+    heishaopt:
+      reference_table: "UX12HE5"
+    gaps: []
+  - index: 31
+    top92_bytes: "C2 D3 0C 35 65 B2 D3 0B 96 65"
+    top92_label: "WH-MDC09J3E5 9 1ph HP (new version?)"
+    indoor: null
+    outdoor: "WH-MDC09J3E5"
+    kit: null
+    outdoor_code: "MDC09J3E5"
+    series: "J"
+    refrigerant: "R32"
+    type: "monobloc"
+    kw: 9
+    phase: "1ph"
+    tcap: false
+    keymark:
+      - certificate: "011-1W0400"
+        subtype: "Aquarea Monobloc 9 kW STD (J Series)"
+        valid_until: "2030-08-31"
+    panasonic_table: "PAPAMY1904027CE Heating Capacity Table; Panasonic Aquarea range 2025/2026 catalogue p.121"
+    heishaopt:
+      reference_table: "MDC09J3E5"
+    gaps: []
+  - index: 32
+    top92_bytes: "32 D4 0B 99 77 62 90 0B 01 78"
+    top92_label: "WH-MXC09J3E5 9 1ph T-CAP"
+    indoor: null
+    outdoor: "WH-MXC09J3E5"
+    kit: null
+    outdoor_code: "MXC09J3E5"
+    series: "J (T-CAP)"
+    refrigerant: "R32"
+    type: "monobloc"
+    kw: 9
+    phase: "1ph"
+    tcap: true
+    keymark:
+      - certificate: "011-1W0463"
+        subtype: "Aquarea Monobloc 9-12 kW T-CAP (J Series) + TD20"
+        valid_until: "2031-11-30"
+      - certificate: "011-1W0464"
+        subtype: "Aquarea Monobloc 9-12 kW T-CAP (J Series) + TD30"
+        valid_until: "2031-11-30"
+      - certificate: "011-1W0565"
+        subtype: "Aquarea Monobloc 9-12 kW T-CAP (J Series) + TD23"
+        valid_until: "2032-12-31"
+    panasonic_table: "Panasonic Aquarea range 2025/2026 catalogue p.124 (the same heating table as the WH-MXC09J3E8)"
+    heishaopt:
+      reference_table: "MXC09J3E5"
+    gaps: []
+  - index: 33
+    top92_bytes: "42 D4 0B 15 76 12 D0 0B 10 11"
+    top92_label: "WH-ADC1216H6E5C 12 1ph HP - All-In-One Compact"
+    indoor: "WH-ADC1216H6E5C"
+    outdoor: "WH-UD12HE5"
+    kit: "KIT-ADC12HE5C-CL"
+    outdoor_code: "UD12HE5"
+    series: "H"
+    refrigerant: "R410A"
+    type: "split (all-in-one indoor)"
+    kw: 12
+    phase: "1ph"
+    tcap: false
+    keymark:
+      - certificate: "011-1W0515"
+        subtype: "Aquarea Split 12-16 kW STD (H Series)"
+        valid_until: "2031-12-31"
+    panasonic_table: "PAPAMY2104016CE Heating Capacity Table"
+    heishaopt:
+      reference_table: "UD12HE5"
+    gaps: []
+  - index: 34
+    top92_bytes: "E2 D5 0C 29 99 83 92 0C 28 98"
+    top92_label: "WH-ADC0509L3E5 7 1ph HP - All-In-One L-series"
+    indoor: "WH-ADC0509L3E5"
+    outdoor: "WH-WDG07LE5"
+    kit: "KIT-ADC07L3E5"
+    outdoor_code: "WDG07LE5"
+    series: "L"
+    refrigerant: "R290"
+    type: "hydro split (all-in-one indoor)"
+    kw: 7
+    phase: "1ph"
+    tcap: false
+    keymark:
+      - certificate: "011-1W0631"
+        subtype: "Aquarea Hydro Split 5-7 kW STD (L Series)"
+        valid_until: "2033-05-31"
+    panasonic_table: "PAPAMY2307068CE Heating Capacity Table; Panasonic Aquarea range 2025/2026 catalogue p.120"
+    heishaopt:
+      reference_table: "WDG07LE5"
+    gaps: []
+  - index: 35
+    top92_bytes: "E2 CF 0D 85 05 12 D0 0E 94 05"
+    top92_label: "WH-SXC09H3E8 9 3ph T-CAP - new version"
+    indoor: "WH-SXC09H3E8"
+    outdoor: "WH-UX09HE8"
+    kit: "KIT-WXC09H3E8"
+    outdoor_code: "UX09HE8"
+    series: "H (T-CAP)"
+    refrigerant: "R410A"
+    type: "split"
+    kw: 9
+    phase: "3ph"
+    tcap: true
+    keymark:
+      - certificate: "011-1W0511"
+        subtype: "Aquarea Split 9-12 kW T-CAP (H Series)"
+        valid_until: "2031-12-31"
+    panasonic_table: "PAPAMY1611081CE / PAPAMY1711064CE Heating Capacity Table"
+    heishaopt:
+      reference_table: "UX09HE8"
+    gaps: []
+  - index: 36
+    top92_bytes: "E2 D5 0D 36 99 02 D6 0F 67 95"
+    top92_label: "WH-ADC0309K3E5AN 7 1ph HP - All-In-One K-series - AN"
+    indoor: "WH-ADC0309K3E5AN"
+    outdoor: "WH-UDZ07KE5"
+    kit: "KIT-ADC07K3E5AN"
+    outdoor_code: "UDZ07KE5"
+    series: "K"
+    refrigerant: "R32"
+    type: "split (all-in-one indoor)"
+    kw: 7
+    phase: "1ph"
+    tcap: false
+    keymark:
+      - certificate: "011-1W0605"
+        subtype: "Aquarea Split 5-9 kW STD (K Series)"
+        valid_until: "2033-04-30"
+    panasonic_table: "PAPAMY2306062CE / PAPAMY2302047CE Heating Capacity Table; Panasonic Aquarea range 2025/2026 catalogue p.125"
+    heishaopt:
+      reference_table: "UDZ07KE5"
+    gaps: []
+  - index: 37
+    top92_bytes: "E2 D5 0B 08 95 02 D6 0E 66 95"
+    top92_label: "WH-SDC0309K3E5 5 1ph HP - split K-series"
+    indoor: "WH-SDC0309K3E5"
+    outdoor: "WH-UDZ05KE5"
+    kit: "KIT-WC05K3E5"
+    outdoor_code: "UDZ05KE5"
+    series: "K"
+    refrigerant: "R32"
+    type: "split"
+    kw: 5
+    phase: "1ph"
+    tcap: false
+    keymark:
+      - certificate: "011-1W0605"
+        subtype: "Aquarea Split 5-9 kW STD (K Series)"
+        valid_until: "2033-04-30"
+    panasonic_table: "PAPAMY2306062CE / PAPAMY2302047CE Heating Capacity Table; Panasonic Aquarea range 2025/2026 catalogue p.125"
+    heishaopt:
+      reference_table: "UDZ05KE5"
+    gaps: []
+  - index: 38
+    top92_bytes: "E2 D5 0B 34 99 83 92 0C 29 98"
+    top92_label: "WH-SDC0509L3E5 9 1 ph HP - split L-series 3kW elec heating"
+    indoor: "WH-SDC0509L3E5"
+    outdoor: "WH-WDG09LE5"
+    kit: "KIT-WC09L3E5"
+    outdoor_code: "WDG09LE5"
+    series: "L"
+    refrigerant: "R290"
+    type: "hydro split"
+    kw: 9
+    phase: "1ph"
+    tcap: false
+    keymark:
+      - certificate: "011-1W0632"
+        subtype: "Aquarea Hydro Split 9 kW STD (L Series)"
+        valid_until: "2033-05-31"
+    panasonic_table: "PAPAMY2307068CE Heating Capacity Table; Panasonic Aquarea range 2025/2026 catalogue p.120"
+    heishaopt:
+      reference_table: "WDG09LE5"
+    gaps: []
+  - index: 39
+    top92_bytes: "E2 CF 0C 89 05 12 D0 0C 98 05"
+    top92_label: "WH-SDC12H9E8 12 3ph HP"
+    indoor: "WH-SDC12H9E8"
+    outdoor: "WH-UD12HE8"
+    kit: "KIT-WC12H9E8"
+    outdoor_code: "UD12HE8"
+    series: "H"
+    refrigerant: "R410A"
+    type: "split"
+    kw: 12
+    phase: "3ph"
+    tcap: false
+    keymark:
+      - certificate: "011-1W0515"
+        subtype: "Aquarea Split 12-16 kW STD (H Series)"
+        valid_until: "2031-12-31"
+    panasonic_table: "PAPAMY1611081CE / PAPAMY1711064CE Heating Capacity Table"
+    heishaopt:
+      reference_table: "UD12HE8"
+    gaps: []
+  - index: 40
+    top92_bytes: "E2 D5 0B 08 95 02 D6 0E 67 95"
+    top92_label: "WH-SDC0309K3E5 7 1ph HP - split K-series"
+    indoor: "WH-SDC0309K3E5"
+    outdoor: "WH-UDZ07KE5"
+    kit: "KIT-WC07K3E5"
+    outdoor_code: "UDZ07KE5"
+    series: "K"
+    refrigerant: "R32"
+    type: "split"
+    kw: 7
+    phase: "1ph"
+    tcap: false
+    keymark:
+      - certificate: "011-1W0605"
+        subtype: "Aquarea Split 5-9 kW STD (K Series)"
+        valid_until: "2033-04-30"
+    panasonic_table: "PAPAMY2306062CE / PAPAMY2302047CE Heating Capacity Table; Panasonic Aquarea range 2025/2026 catalogue p.125"
+    heishaopt:
+      reference_table: "UDZ07KE5"
+    gaps: []
+  - index: 41
+    top92_bytes: "E2 CF 0C 74 09 12 D0 0C 96 05"
+    top92_label: "WH-ADC0916H9E8 16 3ph T-CAP - All-In-One"
+    indoor: "WH-ADC0916H9E8"
+    outdoor: "WH-UX16HE8"
+    kit: "KIT-AXC16HE8"
+    outdoor_code: "UX16HE8"
+    series: "H (T-CAP)"
+    refrigerant: "R410A"
+    type: "split (all-in-one indoor)"
+    kw: 16
+    phase: "3ph"
+    tcap: true
+    keymark:
+      - certificate: "011-1W0510"
+        subtype: "Aquarea Split 16 kW T-CAP (H Series)"
+        valid_until: "2031-12-31"
+    panasonic_table: "PAPAMY1611081CE / PAPAMY1711064CE Heating Capacity Table"
+    heishaopt:
+      reference_table: "UX16HE8"
+    gaps: []
+  - index: 42
+    top92_bytes: "E2 CF 0C 74 09 12 D0 0E 95 05"
+    top92_label: "WH-ADC0912H9E8 12 3ph T-CAP - All-In-One"
+    indoor: "WH-ADC0912H9E8"
+    outdoor: "WH-UX12HE8"
+    kit: "KIT-AXC12HE8"
+    outdoor_code: "UX12HE8"
+    series: "H (T-CAP)"
+    refrigerant: "R410A"
+    type: "split (all-in-one indoor)"
+    kw: 12
+    phase: "3ph"
+    tcap: true
+    keymark:
+      - certificate: "011-1W0511"
+        subtype: "Aquarea Split 9-12 kW T-CAP (H Series)"
+        valid_until: "2031-12-31"
+    panasonic_table: "PAPAMY1611081CE / PAPAMY1711064CE Heating Capacity Table"
+    heishaopt:
+      reference_table: "UX12HE8"
+    gaps: []
+  - index: 43
+    top92_bytes: "32 D4 0B 89 84 73 90 0C 86 84"
+    top92_label: "WH-MXC16J9E8 16 3ph T-CAP"
+    indoor: null
+    outdoor: "WH-MXC16J9E8"
+    kit: null
+    outdoor_code: "MXC16J9E8"
+    series: "J (T-CAP)"
+    refrigerant: "R32"
+    type: "monobloc"
+    kw: 16
+    phase: "3ph"
+    tcap: true
+    keymark:
+      - certificate: "011-1W0562"
+        subtype: "Aquarea Monobloc 16 kW T-CAP (J Series) + TD20"
+        valid_until: "2032-12-31"
+      - certificate: "011-1W0563"
+        subtype: "Aquarea Monobloc 16 kW T-CAP (J Series) + TD23"
+        valid_until: "2032-12-31"
+      - certificate: "011-1W0564"
+        subtype: "Aquarea Monobloc 16 kW T-CAP (J Series) + TD30"
+        valid_until: "2032-12-31"
+    panasonic_table: "PAPAMY2112029CE p.201 Heating Capacity Table; Panasonic Aquarea range 2025/2026 catalogue p.124"
+    heishaopt:
+      reference_table: "MXC16J9E8"
+    gaps: []
+  - index: 44
+    top92_bytes: "32 D4 0B 00 78 62 90 0B 02 78"
+    top92_label: "WH-MXC12J6E5 12 1ph T-CAP"
+    indoor: null
+    outdoor: "WH-MXC12J6E5"
+    kit: null
+    outdoor_code: "MXC12J6E5"
+    series: "J (T-CAP)"
+    refrigerant: "R32"
+    type: "monobloc"
+    kw: 12
+    phase: "1ph"
+    tcap: true
+    keymark:
+      - certificate: "011-1W0463"
+        subtype: "Aquarea Monobloc 9-12 kW T-CAP (J Series) + TD20"
+        valid_until: "2031-11-30"
+      - certificate: "011-1W0464"
+        subtype: "Aquarea Monobloc 9-12 kW T-CAP (J Series) + TD30"
+        valid_until: "2031-11-30"
+      - certificate: "011-1W0565"
+        subtype: "Aquarea Monobloc 9-12 kW T-CAP (J Series) + TD23"
+        valid_until: "2032-12-31"
+    panasonic_table: "Panasonic Aquarea range 2025/2026 catalogue p.124 (as the WH-MXC12J9E8 except at -20/-15 °C, 45-55 °C water)"
+    heishaopt:
+      reference_table: "MXC12J6E5"
+    gaps: []
+  - index: 45
+    top92_bytes: "E2 CF 0B 82 05 12 D0 0D 91 05"
+    top92_label: "WH-SQC09H3E8 9 3ph T-CAP - Super Quiet revised model"
+    indoor: "WH-SQC09H3E8"
+    outdoor: "WH-UQ09HE8"
+    kit: "KIT-WQC09H3E8"
+    outdoor_code: "UQ09HE8"
+    series: "H (T-CAP Super Quiet)"
+    refrigerant: "R410A"
+    type: "split"
+    kw: 9
+    phase: "3ph"
+    tcap: true
+    keymark:
+      - certificate: "011-1W0511"
+        subtype: "Aquarea Split 9-12 kW T-CAP (H Series)"
+        valid_until: "2031-12-31"
+    panasonic_table: "PAPAMY1611081CE / PAPAMY1711064CE Heating Capacity Table; Panasonic Aquarea range 2025/2026 catalogue p.128"
+    heishaopt:
+      reference_table: "UQ09HE8"
+    gaps: []
+  - index: 46
+    top92_bytes: "E2 D5 0D 99 94 02 D6 0D 68 95"
+    top92_label: "WH-ADC0309K3E5 9 1ph HP - K-series All-in-One R32"
+    indoor: "WH-ADC0309K3E5"
+    outdoor: "WH-UDZ09KE5"
+    kit: "KIT-ADC09K3E5"
+    outdoor_code: "UDZ09KE5"
+    series: "K"
+    refrigerant: "R32"
+    type: "split (all-in-one indoor)"
+    kw: 9
+    phase: "1ph"
+    tcap: false
+    keymark:
+      - certificate: "011-1W0605"
+        subtype: "Aquarea Split 5-9 kW STD (K Series)"
+        valid_until: "2033-04-30"
+    panasonic_table: "PAPAMY2306062CE / PAPAMY2302047CE Heating Capacity Table; Panasonic Aquarea range 2025/2026 catalogue p.125"
+    heishaopt:
+      reference_table: "UDZ09KE5"
+    gaps: []
+  - index: 47
+    top92_bytes: "E2 CF 0C 74 09 12 D0 0C 95 05"
+    top92_label: "WH-ADC0916H9E8 12 3ph T-CAP - All-In-One"
+    indoor: "WH-ADC0916H9E8"
+    outdoor: "WH-UX12HE8"
+    kit: "KIT-AXC12HE8"
+    outdoor_code: "UX12HE8"
+    series: "H (T-CAP)"
+    refrigerant: "R410A"
+    type: "split (all-in-one indoor)"
+    kw: 12
+    phase: "3ph"
+    tcap: true
+    keymark:
+      - certificate: "011-1W0511"
+        subtype: "Aquarea Split 9-12 kW T-CAP (H Series)"
+        valid_until: "2031-12-31"
+    panasonic_table: "PAPAMY1611081CE / PAPAMY1711064CE Heating Capacity Table"
+    heishaopt:
+      reference_table: "UX12HE8"
+    gaps: []
+  - index: 48
+    top92_bytes: "E2 D5 0B 34 99 83 92 0C 28 98"
+    top92_label: "WH-SDC0509L3E5 7 1 ph HP - split L-series 3kW elec heating"
+    indoor: "WH-SDC0509L3E5"
+    outdoor: "WH-WDG07LE5"
+    kit: "KIT-WC07L3E5"
+    outdoor_code: "WDG07LE5"
+    series: "L"
+    refrigerant: "R290"
+    type: "hydro split"
+    kw: 7
+    phase: "1ph"
+    tcap: false
+    keymark:
+      - certificate: "011-1W0631"
+        subtype: "Aquarea Hydro Split 5-7 kW STD (L Series)"
+        valid_until: "2033-05-31"
+    panasonic_table: "PAPAMY2307068CE Heating Capacity Table; Panasonic Aquarea range 2025/2026 catalogue p.120"
+    heishaopt:
+      reference_table: "WDG07LE5"
+    gaps: []
+  - index: 49
+    top92_bytes: "E2 CF 0D 77 09 12 D0 0C 05 11"
+    top92_label: "WH-SXC09H3E5 9 1ph T-CAP"
+    indoor: "WH-SXC09H3E5"
+    outdoor: "WH-UX09HE5"
+    kit: "KIT-WXC09H3E5"
+    outdoor_code: "UX09HE5"
+    series: "H (T-CAP)"
+    refrigerant: "R410A"
+    type: "split"
+    kw: 9
+    phase: "1ph"
+    tcap: true
+    keymark:
+      - certificate: "011-1W0511"
+        subtype: "Aquarea Split 9-12 kW T-CAP (H Series)"
+        valid_until: "2031-12-31"
+    panasonic_table: "PAPAMY2104016CE Heating Capacity Table"
+    heishaopt:
+      reference_table: "UX09HE5"
+    gaps: []
+  - index: 50
+    top92_bytes: "E2 CF 0B 44 34 12 D0 0C 34 35"
+    top92_label: "WH-MXC12H9E8 12 3ph T-CAP"
+    indoor: null
+    outdoor: "WH-MXC12H9E8"
+    kit: null
+    outdoor_code: "MXC12H9E8"
+    series: "H (T-CAP)"
+    refrigerant: "R410A"
+    type: "monobloc"
+    kw: 12
+    phase: "3ph"
+    tcap: true
+    keymark:
+      - certificate: "011-1W0206"
+        subtype: "Aquarea Monobloc 9-12 kW T-CAP (H Series)"
+        valid_until: "2030-01-31"
+    panasonic_table: "PAPAMY1803051CE Heating Capacity Table"
+    heishaopt:
+      reference_table: "MXC12H9E8"
+    gaps: []
+  - index: 51
+    top92_bytes: "E2 D5 0C 67 00 83 92 0C 27 98"
+    top92_label: "WH-ADC0509L3E5AN 5 1ph HP - split L-series 3kW elec heating - AN"
+    indoor: "WH-ADC0509L3E5AN"
+    outdoor: "WH-WDG05LE5"
+    kit: "KIT-ADC05L3E5AN"
+    outdoor_code: "WDG05LE5"
+    series: "L"
+    refrigerant: "R290"
+    type: "hydro split (all-in-one indoor)"
+    kw: 5
+    phase: "1ph"
+    tcap: false
+    keymark:
+      - certificate: "011-1W0631"
+        subtype: "Aquarea Hydro Split 5-7 kW STD (L Series)"
+        valid_until: "2033-05-31"
+    panasonic_table: "PAPAMY2307068CE Heating Capacity Table; Panasonic Aquarea range 2025/2026 catalogue p.120"
+    heishaopt:
+      reference_table: "WDG05LE5"
+    gaps: []
+  - index: 52
+    top92_bytes: "E2 D5 0B 34 99 83 92 0C 27 98"
+    top92_label: "WH-SDC0509L3E5 5 1ph HP - split L-series 3kW elec heating"
+    indoor: "WH-SDC0509L3E5"
+    outdoor: "WH-WDG05LE5"
+    kit: "KIT-WC05L3E5"
+    outdoor_code: "WDG05LE5"
+    series: "L"
+    refrigerant: "R290"
+    type: "hydro split"
+    kw: 5
+    phase: "1ph"
+    tcap: false
+    keymark:
+      - certificate: "011-1W0631"
+        subtype: "Aquarea Hydro Split 5-7 kW STD (L Series)"
+        valid_until: "2033-05-31"
+    panasonic_table: "PAPAMY2307068CE Heating Capacity Table; Panasonic Aquarea range 2025/2026 catalogue p.120"
+    heishaopt:
+      reference_table: "WDG05LE5"
+    gaps: []
+  - index: 53
+    top92_bytes: "42 D4 0B 83 71 32 D2 0C 44 55"
+    top92_label: "WH-ADC0309J3E5C 3.2 1ph HP - All-In-One Compact"
+    indoor: "WH-ADC0309J3E5C"
+    outdoor: "WH-UD03JE5"
+    kit: "KIT-ADC03JE5C-S"
+    outdoor_code: "UD03JE5"
+    series: "J"
+    refrigerant: "R32"
+    type: "split (all-in-one indoor)"
+    kw: 3.2
+    phase: "1ph"
+    tcap: false
+    keymark:
+      - certificate: "011-1W0207"
+        subtype: "Aquarea Split 3-5 kW STD (J Series)"
+        valid_until: "2030-01-31"
+    panasonic_table: "PAPAMY1905037CE Heating Capacity Table"
+    heishaopt:
+      reference_table: "UD03JE5"
+    gaps: []
+  - index: 54
+    top92_bytes: "E2 CF 0C 74 09 12 D0 0E 94 05"
+    top92_label: "WH-ADC0916H9E8 9 3ph T-CAP - All-In-One"
+    indoor: "WH-ADC0916H9E8"
+    outdoor: "WH-UX09HE8"
+    kit: "KIT-AXC9HE8"
+    outdoor_code: "UX09HE8"
+    series: "H (T-CAP)"
+    refrigerant: "R410A"
+    type: "split (all-in-one indoor)"
+    kw: 9
+    phase: "3ph"
+    tcap: true
+    keymark:
+      - certificate: "011-1W0511"
+        subtype: "Aquarea Split 9-12 kW T-CAP (H Series)"
+        valid_until: "2031-12-31"
+    panasonic_table: "PAPAMY1611081CE / PAPAMY1711064CE Heating Capacity Table"
+    heishaopt:
+      reference_table: "UX09HE8"
+    gaps: []
+  - index: 55
+    top92_bytes: "12 D7 0D 98 11 33 94 0C 83 10"
+    top92_label: "WH-ADC0316M9E8AN2 9 2ph T-CAP - M-series DHW 185l"
+    indoor: "WH-ADC0316M9E8AN2"
+    outdoor: "WH-WXG09ME8"
+    kit: null
+    outdoor_code: "WXG09ME8"
+    series: "M (T-CAP)"
+    refrigerant: "R290"
+    type: "hydro split (all-in-one indoor)"
+    kw: 9
+    phase: "2ph"
+    tcap: true
+    correction: "HeishaMon says \"2ph\"; the WXG09ME8 is 3-phase"
+    keymark:
+      - certificate: "011-1W0850"
+        subtype: "Aquarea T-CAP 9-12 kW (M Series)"
+        valid_until: "2034-07-31"
+    panasonic_table: "Panasonic Aquarea range 2025/2026 catalogue p.122; PCZ2411004CE p.291-293 (not extracted)"
+    heishaopt:
+      reference_table: "WXG09ME8"
+    gaps: []
+  - index: 56
+    top92_bytes: "E2 D5 0B 08 95 02 D6 0F 67 95"
+    top92_label: "WH-SDC0309K3E5 7 1ph HP - split K-series (sold in Poland)"
+    indoor: "WH-SDC0309K3E5"
+    outdoor: "WH-UDZ07KE5"
+    kit: "KIT-SDC07KE5"
+    outdoor_code: "UDZ07KE5"
+    series: "K"
+    refrigerant: "R32"
+    type: "split"
+    kw: 7
+    phase: "1ph"
+    tcap: false
+    keymark:
+      - certificate: "011-1W0605"
+        subtype: "Aquarea Split 5-9 kW STD (K Series)"
+        valid_until: "2033-04-30"
+    panasonic_table: "PAPAMY2306062CE / PAPAMY2302047CE Heating Capacity Table; Panasonic Aquarea range 2025/2026 catalogue p.125"
+    heishaopt:
+      reference_table: "UDZ07KE5"
+    gaps: []
+  - index: 57
+    top92_bytes: "E2 D5 0D 36 99 02 D6 10 66 95"
+    top92_label: "WH-ADC0309K3E5AN 5 1ph HP - All-In-One K-series - AN"
+    indoor: "WH-ADC0309K3E5AN"
+    outdoor: "WH-UDZ05KE5"
+    kit: "KIT-ADC05K3E5AN"
+    outdoor_code: "UDZ05KE5"
+    series: "K"
+    refrigerant: "R32"
+    type: "split (all-in-one indoor)"
+    kw: 5
+    phase: "1ph"
+    tcap: false
+    keymark:
+      - certificate: "011-1W0605"
+        subtype: "Aquarea Split 5-9 kW STD (K Series)"
+        valid_until: "2033-04-30"
+    panasonic_table: "PAPAMY2306062CE / PAPAMY2302047CE Heating Capacity Table; Panasonic Aquarea range 2025/2026 catalogue p.125"
+    heishaopt:
+      reference_table: "UDZ05KE5"
+    gaps: []
+  - index: 58
+    top92_bytes: "E2 D5 0F 99 94 02 D6 10 68 95"
+    top92_label: "WH-ADC0309K3E5 9 1ph HP - split K-series 9KW"
+    indoor: "WH-ADC0309K3E5"
+    outdoor: "WH-UDZ09KE5"
+    kit: "KIT-ADC09K3E5"
+    outdoor_code: "UDZ09KE5"
+    series: "K"
+    refrigerant: "R32"
+    type: "split (all-in-one indoor)"
+    kw: 9
+    phase: "1ph"
+    tcap: false
+    keymark:
+      - certificate: "011-1W0605"
+        subtype: "Aquarea Split 5-9 kW STD (K Series)"
+        valid_until: "2033-04-30"
+    panasonic_table: "PAPAMY2306062CE / PAPAMY2302047CE Heating Capacity Table; Panasonic Aquarea range 2025/2026 catalogue p.125"
+    heishaopt:
+      reference_table: "UDZ09KE5"
+    gaps: []
+  - index: 59
+    top92_bytes: "E2 D5 0C 67 00 83 92 0C 28 98"
+    top92_label: "WH-ADC0509L3E5AN 7 1ph HP - All-In-One L-series - AN"
+    indoor: "WH-ADC0509L3E5AN"
+    outdoor: "WH-WDG07LE5"
+    kit: "KIT-ADC07L3E5AN"
+    outdoor_code: "WDG07LE5"
+    series: "L"
+    refrigerant: "R290"
+    type: "hydro split (all-in-one indoor)"
+    kw: 7
+    phase: "1ph"
+    tcap: false
+    keymark:
+      - certificate: "011-1W0631"
+        subtype: "Aquarea Hydro Split 5-7 kW STD (L Series)"
+        valid_until: "2033-05-31"
+    panasonic_table: "PAPAMY2307068CE Heating Capacity Table; Panasonic Aquarea range 2025/2026 catalogue p.120"
+    heishaopt:
+      reference_table: "WDG07LE5"
+    gaps: []
+  - index: 60
+    top92_bytes: "E2 CF 0D 86 05 12 D0 0E 95 05"
+    top92_label: "WH-SXC12H9E8 12 3ph T-CAP"
+    indoor: "WH-SXC12H9E8"
+    outdoor: "WH-UX12HE8"
+    kit: "KIT-WXC12H9E8"
+    outdoor_code: "UX12HE8"
+    series: "H (T-CAP)"
+    refrigerant: "R410A"
+    type: "split"
+    kw: 12
+    phase: "3ph"
+    tcap: true
+    keymark:
+      - certificate: "011-1W0511"
+        subtype: "Aquarea Split 9-12 kW T-CAP (H Series)"
+        valid_until: "2031-12-31"
+    panasonic_table: "PAPAMY1611081CE / PAPAMY1711064CE Heating Capacity Table"
+    heishaopt:
+      reference_table: "UX12HE8"
+    gaps: []
+  - index: 61
+    top92_bytes: "12 D7 0C 98 14 35 94 0D 83 10"
+    top92_label: "WH-SDC0316M9E8 9 3ph T-CAP - M-series"
+    indoor: "WH-SDC0316M9E8"
+    outdoor: "WH-WXG09ME8"
+    kit: "KIT-SDCWXG09"
+    outdoor_code: "WXG09ME8"
+    series: "M (T-CAP)"
+    refrigerant: "R290"
+    type: "hydro split"
+    kw: 9
+    phase: "3ph"
+    tcap: true
+    keymark:
+      - certificate: "011-1W0850"
+        subtype: "Aquarea T-CAP 9-12 kW (M Series)"
+        valid_until: "2034-07-31"
+    panasonic_table: "Panasonic Aquarea range 2025/2026 catalogue p.122; PCZ2411004CE p.291-293 (not extracted)"
+    heishaopt:
+      reference_table: "WXG09ME8"
+    gaps: []
+  - index: 62
+    top92_bytes: "E2 D5 0C 08 95 02 D6 10 67 95"
+    top92_label: "WH-SDC0309K3E5 7 1ph HP - split K-series 3kW elec heating"
+    indoor: "WH-SDC0309K3E5"
+    outdoor: "WH-UDZ07KE5"
+    kit: "KIT-SDC07KE5"
+    outdoor_code: "UDZ07KE5"
+    series: "K"
+    refrigerant: "R32"
+    type: "split"
+    kw: 7
+    phase: "1ph"
+    tcap: false
+    keymark:
+      - certificate: "011-1W0605"
+        subtype: "Aquarea Split 5-9 kW STD (K Series)"
+        valid_until: "2033-04-30"
+    panasonic_table: "PAPAMY2306062CE / PAPAMY2302047CE Heating Capacity Table; Panasonic Aquarea range 2025/2026 catalogue p.125"
+    heishaopt:
+      reference_table: "UDZ07KE5"
+    gaps: []
+  - index: 63
+    top92_bytes: "C2 D3 0D 35 65 B2 D3 0B 96 65"
+    top92_label: "WH-MDC09J3E5-1 9 1ph HP"
+    indoor: null
+    outdoor: "WH-MDC09J3E5-1"
+    kit: null
+    outdoor_code: "MDC09J3E5"
+    series: "J"
+    refrigerant: "R32"
+    type: "monobloc"
+    kw: 9
+    phase: "1ph"
+    tcap: false
+    keymark:
+      - certificate: "011-1W0400"
+        subtype: "Aquarea Monobloc 9 kW STD (J Series)"
+        valid_until: "2030-08-31"
+    panasonic_table: "PAPAMY1904027CE Heating Capacity Table; Panasonic Aquarea range 2025/2026 catalogue p.121"
+    heishaopt:
+      reference_table: "MDC09J3E5"
+    gaps: []
+  - index: 64
+    top92_bytes: "E2 D5 0C 29 99 83 92 0C 29 98"
+    top92_label: "WH-ADC0509L3E5 9 1ph HP - All-In-One L-series"
+    indoor: "WH-ADC0509L3E5"
+    outdoor: "WH-WDG09LE5"
+    kit: "KIT-ADC09L3E5"
+    outdoor_code: "WDG09LE5"
+    series: "L"
+    refrigerant: "R290"
+    type: "hydro split (all-in-one indoor)"
+    kw: 9
+    phase: "1ph"
+    tcap: false
+    keymark:
+      - certificate: "011-1W0632"
+        subtype: "Aquarea Hydro Split 9 kW STD (L Series)"
+        valid_until: "2033-05-31"
+    panasonic_table: "PAPAMY2307068CE Heating Capacity Table; Panasonic Aquarea range 2025/2026 catalogue p.120"
+    heishaopt:
+      reference_table: "WDG09LE5"
+    gaps: []
+  - index: 65
+    top92_bytes: "62 D2 0B 45 54 42 D2 0B 72 66"
+    top92_label: "WH-ADC0309J3E5 9 1ph HP - All-In-One J-series"
+    indoor: "WH-ADC0309J3E5"
+    outdoor: "WH-UD09JE5-1"
+    kit: "KIT-ADC09JE5"
+    outdoor_code: "UD09JE5"
+    series: "J"
+    refrigerant: "R32"
+    type: "split (all-in-one indoor)"
+    kw: 9
+    phase: "1ph"
+    tcap: false
+    keymark:
+      - certificate: "011-1W0209"
+        subtype: "Aquarea Split 9 kW STD (J Series)"
+        valid_until: "2030-01-31"
+    panasonic_table: "PAPAMY1905037CE Heating Capacity Table"
+    heishaopt:
+      reference_table: "UD09JE5"
+    gaps: []
+  - index: 66
+    top92_bytes: "E2 CF 0B 82 09 12 D0 0B 10 11"
+    top92_label: "WH-SDC12H6E5 12 1ph HP"
+    indoor: "WH-SDC12H6E5"
+    outdoor: "WH-UD12HE5"
+    kit: "KIT-WC012H6E5"
+    outdoor_code: "UD12HE5"
+    series: "H"
+    refrigerant: "R410A"
+    type: "split"
+    kw: 12
+    phase: "1ph"
+    tcap: false
+    correction: "kit code KIT-WC012H6E5 in HeishaMon is a typo for KIT-WC12H6E5"
+    keymark:
+      - certificate: "011-1W0515"
+        subtype: "Aquarea Split 12-16 kW STD (H Series)"
+        valid_until: "2031-12-31"
+    panasonic_table: "PAPAMY2104016CE Heating Capacity Table"
+    heishaopt:
+      reference_table: "UD12HE5"
+    gaps: []
+  - index: 67
+    top92_bytes: "42 D4 0B 83 71 32 D2 0C 45 55"
+    top92_label: "WH-ADC0309J3E5C 5 1ph HP - All-In-One J-series"
+    indoor: "WH-ADC0309J3E5C"
+    outdoor: "WH-UD05JE5"
+    kit: "KIT-ADC05JE5C"
+    outdoor_code: "UD05JE5"
+    series: "J"
+    refrigerant: "R32"
+    type: "split (all-in-one indoor)"
+    kw: 5
+    phase: "1ph"
+    tcap: false
+    keymark:
+      - certificate: "011-1W0207"
+        subtype: "Aquarea Split 3-5 kW STD (J Series)"
+        valid_until: "2030-01-31"
+    panasonic_table: "PAPAMY1905037CE Heating Capacity Table"
+    heishaopt:
+      reference_table: "UD05JE5"
+    gaps: []
+  - index: 68
+    top92_bytes: "12 D7 0B 47 19 37 94 0E 83 10"
+    top92_label: "WH-ADC0316M9E83 9 3ph T-CAP - M-series DHW 260l"
+    indoor: "WH-ADC0316M9E83"
+    outdoor: "WH-WXG09ME8"
+    kit: null
+    outdoor_code: "WXG09ME8"
+    series: "M (T-CAP)"
+    refrigerant: "R290"
+    type: "hydro split (all-in-one indoor)"
+    kw: 9
+    phase: "3ph"
+    tcap: true
+    keymark:
+      - certificate: "011-1W0850"
+        subtype: "Aquarea T-CAP 9-12 kW (M Series)"
+        valid_until: "2034-07-31"
+    panasonic_table: "Panasonic Aquarea range 2025/2026 catalogue p.122; PCZ2411004CE p.291-293 (not extracted)"
+    heishaopt:
+      reference_table: "WXG09ME8"
+    gaps: []
+  - index: 69
+    top92_bytes: "E2 D5 0D 00 09 43 D6 0E 07 09"
+    top92_label: "WH-SDC09K3E8 9 3ph HP"
+    indoor: "WH-SDC09K3E8"
+    outdoor: "WH-UDZ09KE8"
+    kit: "KIT-WC09K3E8"
+    outdoor_code: "UDZ09KE8"
+    series: "K"
+    refrigerant: "R32"
+    type: "split"
+    kw: 9
+    phase: "3ph"
+    tcap: false
+    keymark:
+      - certificate: "011-1W1108"
+        subtype: "Aquarea Split 9-16 kW STD (K Series)"
+        valid_until: null
+      - certificate: "011-1W1261"
+        subtype: "Aquarea Split 9-16 kW STD 260L (K Series)"
+        valid_until: null
+    panasonic_table: null
+    heishaopt:
+      reference_table: null
+    gaps: ["no Panasonic capacity table found (the 2025/26 catalogue tables have only the KE5; no KE8 service manual found)"]
+  - index: 70
+    top92_bytes: "E2 CF 0B 84 05 12 D0 0B 93 05"
+    top92_label: "WH-SQC16H9E8 16 3ph T-CAP - Bi-bloc H Serie"
+    indoor: "WH-SQC16H9E8"
+    outdoor: "WH-UQ16HE8"
+    kit: "KIT-WQC16H9E8"
+    outdoor_code: "UQ16HE8"
+    series: "H (T-CAP Super Quiet)"
+    refrigerant: "R410A"
+    type: "split"
+    kw: 16
+    phase: "3ph"
+    tcap: true
+    keymark:
+      - certificate: "011-1W0510"
+        subtype: "Aquarea Split 16 kW T-CAP (H Series)"
+        valid_until: "2031-12-31"
+    panasonic_table: "PAPAMY1611081CE / PAPAMY1711064CE Heating Capacity Table; Panasonic Aquarea range 2025/2026 catalogue p.128"
+    heishaopt:
+      reference_table: "UQ16HE8"
+    gaps: []
+  - index: 71
+    top92_bytes: "E2 D5 0B 35 99 83 92 0D 29 98"
+    top92_label: "WH-SDC0509L6E5 9 1 ph HP - split L-series 6kW elec heating"
+    indoor: "WH-SDC0509L6E5"
+    outdoor: "WH-WDG09LE5"
+    kit: "KIT-WC09L6E5"
+    outdoor_code: "WDG09LE5"
+    series: "L"
+    refrigerant: "R290"
+    type: "hydro split"
+    kw: 9
+    phase: "1ph"
+    tcap: false
+    keymark:
+      - certificate: "011-1W0632"
+        subtype: "Aquarea Hydro Split 9 kW STD (L Series)"
+        valid_until: "2033-05-31"
+    panasonic_table: "PAPAMY2307068CE Heating Capacity Table; Panasonic Aquarea range 2025/2026 catalogue p.120"
+    heishaopt:
+      reference_table: "WDG09LE5"
+    gaps: []
+  - index: 72
+    top92_bytes: "12 D7 0B 98 14 35 94 0D 83 10"
+    top92_label: "WH-SDC0316M9E8 9 3ph T-CAP - M-series"
+    indoor: "WH-SDC0316M9E8"
+    outdoor: "WH-WXG09ME8"
+    kit: null
+    outdoor_code: "WXG09ME8"
+    series: "M (T-CAP)"
+    refrigerant: "R290"
+    type: "hydro split"
+    kw: 9
+    phase: "3ph"
+    tcap: true
+    keymark:
+      - certificate: "011-1W0850"
+        subtype: "Aquarea T-CAP 9-12 kW (M Series)"
+        valid_until: "2034-07-31"
+    panasonic_table: "Panasonic Aquarea range 2025/2026 catalogue p.122; PCZ2411004CE p.291-293 (not extracted)"
+    heishaopt:
+      reference_table: "WXG09ME8"
+    gaps: []
+  - index: 73
+    top92_bytes: "E2 CF 0C 77 09 12 D0 0B 05 11"
+    top92_label: "WH-SXC09H3E5 9 1ph T-CAP"
+    indoor: "WH-SXC09H3E5"
+    outdoor: "WH-UX09HE5"
+    kit: "KIT-WXC09H3E5"
+    outdoor_code: "UX09HE5"
+    series: "H (T-CAP)"
+    refrigerant: "R410A"
+    type: "split"
+    kw: 9
+    phase: "1ph"
+    tcap: true
+    keymark:
+      - certificate: "011-1W0511"
+        subtype: "Aquarea Split 9-12 kW T-CAP (H Series)"
+        valid_until: "2031-12-31"
+    panasonic_table: "PAPAMY2104016CE Heating Capacity Table"
+    heishaopt:
+      reference_table: "UX09HE5"
+    gaps: []
+  - index: 74
+    top92_bytes: "C2 D3 0D 33 65 B2 D3 0B 94 65"
+    top92_label: "WH-MDC05J3E5 5 1ph HP - J Series"
+    indoor: null
+    outdoor: "WH-MDC05J3E5"
+    kit: null
+    outdoor_code: "MDC05J3E5"
+    series: "J"
+    refrigerant: "R32"
+    type: "monobloc"
+    kw: 5
+    phase: "1ph"
+    tcap: false
+    keymark:
+      - certificate: "011-1W0398"
+        subtype: "Aquarea Monobloc 5 kW STD (J Series)"
+        valid_until: "2030-08-31"
+    panasonic_table: "PAPAMY1904027CE Heating Capacity Table; Panasonic Aquarea range 2025/2026 catalogue p.121"
+    heishaopt:
+      reference_table: "MDC05J3E5"
+    gaps: []
+  - index: 75
+    top92_bytes: "12 D7 0D 98 14 37 94 0E 84 10"
+    top92_label: "WH-SDC0316M9E8 12 3ph T-CAP - M-series"
+    indoor: "WH-SDC0316M9E8"
+    outdoor: "WH-WXG12ME8"
+    kit: "KIT-SDCWXG12"
+    outdoor_code: "WXG12ME8"
+    series: "M (T-CAP)"
+    refrigerant: "R290"
+    type: "hydro split"
+    kw: 12
+    phase: "3ph"
+    tcap: true
+    keymark:
+      - certificate: "011-1W0850"
+        subtype: "Aquarea T-CAP 9-12 kW (M Series)"
+        valid_until: "2034-07-31"
+    panasonic_table: "Panasonic Aquarea range 2025/2026 catalogue p.122; PCZ2411004CE p.291-293 (not extracted)"
+    heishaopt:
+      reference_table: "WXG12ME8"
+    gaps: []
+  - index: 76
+    top92_bytes: "12 D7 0D 98 11 39 94 0F 84 10"
+    top92_label: "WH-ADC0316M9E8AN2 12 3ph T-CAP - M-series DHW 185l"
+    indoor: "WH-ADC0316M9E8AN2"
+    outdoor: "WH-WXG12ME8"
+    kit: null
+    outdoor_code: "WXG12ME8"
+    series: "M (T-CAP)"
+    refrigerant: "R290"
+    type: "hydro split (all-in-one indoor)"
+    kw: 12
+    phase: "3ph"
+    tcap: true
+    keymark:
+      - certificate: "011-1W0850"
+        subtype: "Aquarea T-CAP 9-12 kW (M Series)"
+        valid_until: "2034-07-31"
+    panasonic_table: "Panasonic Aquarea range 2025/2026 catalogue p.122; PCZ2411004CE p.291-293 (not extracted)"
+    heishaopt:
+      reference_table: "WXG12ME8"
+    gaps: []
+  - index: 77
+    top92_bytes: "12 D7 0D 85 11 37 94 0E 84 10"
+    top92_label: "WH-WXG12ME8 12 3ph T-CAP - M-series"
+    indoor: null
+    outdoor: "WH-WXG12ME8"
+    kit: null
+    outdoor_code: "WXG12ME8"
+    series: "M (T-CAP)"
+    refrigerant: "R290"
+    type: "hydro split"
+    kw: 12
+    phase: "3ph"
+    tcap: true
+    keymark:
+      - certificate: "011-1W0850"
+        subtype: "Aquarea T-CAP 9-12 kW (M Series)"
+        valid_until: "2034-07-31"
+    panasonic_table: "Panasonic Aquarea range 2025/2026 catalogue p.122; PCZ2411004CE p.291-293 (not extracted)"
+    heishaopt:
+      reference_table: "WXG12ME8"
+    gaps: []
+  - index: 78
+    top92_bytes: "E2 D5 0B 34 99 83 92 0D 29 98"
+    top92_label: "WH-SDC0509L3E5 9 1 ph HP - split L-series 3kW elec heating - revised model"
+    indoor: "WH-SDC0509L3E5"
+    outdoor: "WH-WDG09LE5"
+    kit: "KIT-WC09L3E5"
+    outdoor_code: "WDG09LE5"
+    series: "L"
+    refrigerant: "R290"
+    type: "hydro split"
+    kw: 9
+    phase: "1ph"
+    tcap: false
+    keymark:
+      - certificate: "011-1W0632"
+        subtype: "Aquarea Hydro Split 9 kW STD (L Series)"
+        valid_until: "2033-05-31"
+    panasonic_table: "PAPAMY2307068CE Heating Capacity Table; Panasonic Aquarea range 2025/2026 catalogue p.120"
+    heishaopt:
+      reference_table: "WDG09LE5"
+    gaps: []
+  - index: 79
+    top92_bytes: "E2 D5 0B 12 95 02 D6 0F 70 95"
+    top92_label: "WH-SXC12K6E5 12 1 ph T-CAP Bi-bloc K-series"
+    indoor: "WH-SXC12K6E5"
+    outdoor: "WH-UXZ12KE5"
+    kit: "KIT-WXC12K6E5"
+    outdoor_code: "UXZ12KE5"
+    series: "K (T-CAP)"
+    refrigerant: "R32"
+    type: "split"
+    kw: 12
+    phase: "1ph"
+    tcap: true
+    keymark:
+      - certificate: "011-1W0606"
+        subtype: "Aquarea Split 9-12 kW T-CAP (K Series)"
+        valid_until: "2033-04-30"
+      - certificate: "011-1W1204"
+        subtype: "Aquarea Split 9-12 kW T-CAP AiO 260L (K Series)"
+        valid_until: null
+    panasonic_table: "Panasonic Aquarea range 2025/2026 catalogue p.127; PAPAMY2302058CE p.255 / PAPAMY2302049CE p.281 (not extracted)"
+    heishaopt:
+      reference_table: "UXZ12KE5"
+    gaps: []
+  - index: 80
+    top92_bytes: "12 D7 0C 98 14 33 94 0C 83 10"
+    top92_label: "WH-SDC0316M9E8 9 3ph T-CAP - M-series"
+    indoor: "WH-SDC0316M9E8"
+    outdoor: "WH-WXG09ME8"
+    kit: null
+    outdoor_code: "WXG09ME8"
+    series: "M (T-CAP)"
+    refrigerant: "R290"
+    type: "hydro split"
+    kw: 9
+    phase: "3ph"
+    tcap: true
+    keymark:
+      - certificate: "011-1W0850"
+        subtype: "Aquarea T-CAP 9-12 kW (M Series)"
+        valid_until: "2034-07-31"
+    panasonic_table: "Panasonic Aquarea range 2025/2026 catalogue p.122; PCZ2411004CE p.291-293 (not extracted)"
+    heishaopt:
+      reference_table: "WXG09ME8"
+    gaps: []
+  - index: 81
+    top92_bytes: "E2 D5 0D 99 94 02 D6 10 67 95"
+    top92_label: "WH-ADC0309K3E5 7 1ph HP - All-In-One K-series"
+    indoor: "WH-ADC0309K3E5"
+    outdoor: "WH-UDZ07KE5"
+    kit: "KIT-ADC07K3E5"
+    outdoor_code: "UDZ07KE5"
+    series: "K"
+    refrigerant: "R32"
+    type: "split (all-in-one indoor)"
+    kw: 7
+    phase: "1ph"
+    tcap: false
+    keymark:
+      - certificate: "011-1W0605"
+        subtype: "Aquarea Split 5-9 kW STD (K Series)"
+        valid_until: "2033-04-30"
+    panasonic_table: "PAPAMY2306062CE / PAPAMY2302047CE Heating Capacity Table; Panasonic Aquarea range 2025/2026 catalogue p.125"
+    heishaopt:
+      reference_table: "UDZ07KE5"
+    gaps: []
+  - index: 82
+    top92_bytes: "E2 D5 0F 36 99 02 D6 10 68 95"
+    top92_label: "WH-ADC0309K3E5AN 9 1ph HP - All-In-One K-series - DHW 185l - AN"
+    indoor: "WH-ADC0309K3E5AN"
+    outdoor: "WH-UDZ09KE5"
+    kit: "KIT-ADC09K3E5AN"
+    outdoor_code: "UDZ09KE5"
+    series: "K"
+    refrigerant: "R32"
+    type: "split (all-in-one indoor)"
+    kw: 9
+    phase: "1ph"
+    tcap: false
+    keymark:
+      - certificate: "011-1W0605"
+        subtype: "Aquarea Split 5-9 kW STD (K Series)"
+        valid_until: "2033-04-30"
+    panasonic_table: "PAPAMY2306062CE / PAPAMY2302047CE Heating Capacity Table; Panasonic Aquarea range 2025/2026 catalogue p.125"
+    heishaopt:
+      reference_table: "UDZ09KE5"
+    gaps: []
+  - index: 83
+    top92_bytes: "42 D4 0B 83 71 42 D2 0B 72 66"
+    top92_label: "WH-ADC0309J3E5C 9 1ph HP - All-In-One Compact J-series"
+    indoor: "WH-ADC0309J3E5C"
+    outdoor: "WH-UD09JE5-1"
+    kit: "KIT-ADC09JE5C-1"
+    outdoor_code: "UD09JE5"
+    series: "J"
+    refrigerant: "R32"
+    type: "split (all-in-one indoor)"
+    kw: 9
+    phase: "1ph"
+    tcap: false
+    keymark:
+      - certificate: "011-1W0209"
+        subtype: "Aquarea Split 9 kW STD (J Series)"
+        valid_until: "2030-01-31"
+    panasonic_table: "PAPAMY1905037CE Heating Capacity Table"
+    heishaopt:
+      reference_table: "UD09JE5"
+    gaps: []
+  - index: 84
+    top92_bytes: "E2 D5 0D 13 95 43 D6 0D 71 95"
+    top92_label: "WH-SXC09K3E8 9 3ph T-CAP"
+    indoor: "WH-SXC09K3E8"
+    outdoor: "WH-UXZ09KE8"
+    kit: null
+    outdoor_code: "UXZ09KE8"
+    series: "K (T-CAP)"
+    refrigerant: "R32"
+    type: "split"
+    kw: 9
+    phase: "3ph"
+    tcap: true
+    note: "no kit code in HeishaMon"
+    keymark:
+      - certificate: "011-1W0606"
+        subtype: "Aquarea Split 9-12 kW T-CAP (K Series)"
+        valid_until: "2033-04-30"
+      - certificate: "011-1W1204"
+        subtype: "Aquarea Split 9-12 kW T-CAP AiO 260L (K Series)"
+        valid_until: null
+    panasonic_table: "Panasonic Aquarea range 2025/2026 catalogue p.127 (the same heating table as the WH-UXZ09KE5)"
+    heishaopt:
+      reference_table: "UXZ09KE8"
+    gaps: []
+  - index: 85
+    top92_bytes: "E2 D5 0B 15 95 43 D6 0D 72 95"
+    top92_label: "WH-SXC12K9E8 12 3ph T-CAP - split K-series R32"
+    indoor: "WH-SXC12K9E8"
+    outdoor: "WH-UXZ12KE8"
+    kit: "KIT-WXC12K9E8"
+    outdoor_code: "UXZ12KE8"
+    series: "K (T-CAP)"
+    refrigerant: "R32"
+    type: "split"
+    kw: 12
+    phase: "3ph"
+    tcap: true
+    keymark:
+      - certificate: "011-1W0606"
+        subtype: "Aquarea Split 9-12 kW T-CAP (K Series)"
+        valid_until: "2033-04-30"
+      - certificate: "011-1W1204"
+        subtype: "Aquarea Split 9-12 kW T-CAP AiO 260L (K Series)"
+        valid_until: null
+    panasonic_table: "Panasonic Aquarea range 2025/2026 catalogue p.127"
+    heishaopt:
+      reference_table: "UXZ12KE8"
+    gaps: []
+  - index: 86
+    top92_bytes: "E2 D5 0C 00 09 43 D6 0D 07 09"
+    top92_label: "WH-SDC09K3E8 9 3ph HP"
+    indoor: "WH-SDC09K3E8"
+    outdoor: "WH-UDZ09KE8"
+    kit: "KIT-WC09K3E8"
+    outdoor_code: "UDZ09KE8"
+    series: "K"
+    refrigerant: "R32"
+    type: "split"
+    kw: 9
+    phase: "3ph"
+    tcap: false
+    keymark:
+      - certificate: "011-1W1108"
+        subtype: "Aquarea Split 9-16 kW STD (K Series)"
+        valid_until: null
+      - certificate: "011-1W1261"
+        subtype: "Aquarea Split 9-16 kW STD 260L (K Series)"
+        valid_until: null
+    panasonic_table: null
+    heishaopt:
+      reference_table: null
+    gaps: ["no Panasonic capacity table found (the 2025/26 catalogue tables have only the KE5; no KE8 service manual found)"]
+  - index: 87
+    top92_bytes: "12 D7 0D 98 14 39 94 0F 83 10"
+    top92_label: "WH-SDC0316M9E8 9 3ph T-CAP - M-series; alt 61"
+    indoor: "WH-SDC0316M9E8"
+    outdoor: "WH-WXG09ME8"
+    kit: "KIT-SDCWXG09"
+    outdoor_code: "WXG09ME8"
+    series: "M (T-CAP)"
+    refrigerant: "R290"
+    type: "hydro split"
+    kw: 9
+    phase: "3ph"
+    tcap: true
+    keymark:
+      - certificate: "011-1W0850"
+        subtype: "Aquarea T-CAP 9-12 kW (M Series)"
+        valid_until: "2034-07-31"
+    panasonic_table: "Panasonic Aquarea range 2025/2026 catalogue p.122; PCZ2411004CE p.291-293 (not extracted)"
+    heishaopt:
+      reference_table: "WXG09ME8"
+    gaps: []
+  - index: 88
+    top92_bytes: "E2 D5 0C 67 00 83 92 0D 29 98"
+    top92_label: "WH-ADC0509L3E5AN 9 1ph HP - All-In-One L-series"
+    indoor: "WH-ADC0509L3E5AN"
+    outdoor: "WH-WDG09LE5"
+    kit: "KIT-ADC09L3E5AN"
+    outdoor_code: "WDG09LE5"
+    series: "L"
+    refrigerant: "R290"
+    type: "hydro split (all-in-one indoor)"
+    kw: 9
+    phase: "1ph"
+    tcap: false
+    keymark:
+      - certificate: "011-1W0632"
+        subtype: "Aquarea Hydro Split 9 kW STD (L Series)"
+        valid_until: "2033-05-31"
+    panasonic_table: "PAPAMY2307068CE Heating Capacity Table; Panasonic Aquarea range 2025/2026 catalogue p.120"
+    heishaopt:
+      reference_table: "WDG09LE5"
+    gaps: []
+  - index: 89
+    top92_bytes: "12 D7 0C 98 14 35 94 0D 84 10"
+    top92_label: "WH-SDC0316M9E8 12 3ph T-CAP - M-series"
+    indoor: "WH-SDC0316M9E8"
+    outdoor: "WH-WXG12ME8"
+    kit: "KIT-SDCWXG12"
+    outdoor_code: "WXG12ME8"
+    series: "M (T-CAP)"
+    refrigerant: "R290"
+    type: "hydro split"
+    kw: 12
+    phase: "3ph"
+    tcap: true
+    keymark:
+      - certificate: "011-1W0850"
+        subtype: "Aquarea T-CAP 9-12 kW (M Series)"
+        valid_until: "2034-07-31"
+    panasonic_table: "Panasonic Aquarea range 2025/2026 catalogue p.122; PCZ2411004CE p.291-293 (not extracted)"
+    heishaopt:
+      reference_table: "WXG12ME8"
+    gaps: []
+  - index: 90
+    top92_bytes: "E2 D5 0D 99 94 02 D6 0F 68 95"
+    top92_label: "WH-ADC0309K3E5 9 1ph HP - All-In-One K-series"
+    indoor: "WH-ADC0309K3E5"
+    outdoor: "WH-UDZ09KE5"
+    kit: "KIT-ADC09K3E5"
+    outdoor_code: "UDZ09KE5"
+    series: "K"
+    refrigerant: "R32"
+    type: "split (all-in-one indoor)"
+    kw: 9
+    phase: "1ph"
+    tcap: false
+    keymark:
+      - certificate: "011-1W0605"
+        subtype: "Aquarea Split 5-9 kW STD (K Series)"
+        valid_until: "2033-04-30"
+    panasonic_table: "PAPAMY2306062CE / PAPAMY2302047CE Heating Capacity Table; Panasonic Aquarea range 2025/2026 catalogue p.125"
+    heishaopt:
+      reference_table: "UDZ09KE5"
+    gaps: []
