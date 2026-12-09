@@ -38,11 +38,14 @@ def _errors(RF, FIT, p: dict, models, per_model_hw: bool) -> dict:
         q = RF.for_hw(p, mdl) if per_model_hw else p
         errs = []
         for pt in FIT.table_points((mdl,), warm_only=False):
-            hz = RF.hz_for_heat(q, pt['cap'], pt['ret'], pt['lpm'], pt['out'], 85.0, pt['fan'])
-            if hz is None:
+            try:
+                hz = RF.hz_for_heat(q, pt['cap'], pt['ret'], pt['lpm'], pt['out'], 85.0, pt['fan'])
+                pw = None if hz is None else RF.heating(q, hz, pt['ret'], pt['lpm'], pt['out'], 85.0, pt['fan']).power_kw
+            except (OverflowError, ValueError, ZeroDivisionError):   # the cycle did not solve
+                pw = None
+            if pw is None:
                 errs.append((pt['out'], pt['water'], None, None))
                 continue
-            pw = RF.heating(q, hz, pt['ret'], pt['lpm'], pt['out'], 85.0, pt['fan']).power_kw
             errs.append((pt['out'], pt['water'], round(100 * (pw - pt['pin']) / pt['pin'], 1), round(hz, 1)))
         warm_e = [e[2] for e in errs if e[2] is not None and 2 < e[0] <= HEAT_MAX_OUT]
         cold_e = [e[2] for e in errs if e[2] is not None and e[0] <= 2]
@@ -50,6 +53,16 @@ def _errors(RF, FIT, p: dict, models, per_model_hw: bool) -> dict:
                     'cold_mean_abs_pct': round(S.mean(abs(x) for x in cold_e), 2) if cold_e else None,
                     'unsolved': sum(1 for e in errs if e[2] is None)}
     return rep
+
+
+def _bounds(spec: str) -> dict:
+    """'name=lo:hi,...' → {name: (lo, hi)}."""
+    out = {}
+    for part in filter(None, (spec or '').split(',')):
+        k, _, r = part.partition('=')
+        lo, _, hi = r.partition(':')
+        out[k.strip()] = (float(lo), float(hi))
+    return out
 
 
 def anchored(a, RF, FIT) -> None:
@@ -62,7 +75,7 @@ def anchored(a, RF, FIT) -> None:
     shared = {k: v for k, v in fm.params.items() if '@' not in k}
     start = RF.for_hw(shared, ser['hw_name'])          # the label's hardware constants folded in (flat set)
     free = [x for x in (a.free.split(',') if a.free else ANCHORED_FREE) if x]
-    bounds = {**FREE, 'compressor_efficiency': (0.5, 0.98)}
+    bounds = {**FREE, 'compressor_efficiency': (0.5, 0.98), **_bounds(a.bounds)}
     unpin = {**{k: (start.get(k, v[0]), start.get(k, v[0])) for k, v in RF.PARAMS.items() if k not in free},
              **{k: bounds.get(k, RF.PARAMS[k][1:3]) for k in free}}
     warm = [x for x in FIT.table_points(tuple(ser['models'])) if x['out'] <= HEAT_MAX_OUT]
@@ -99,6 +112,9 @@ def main(argv=None) -> None:
     ap.add_argument('--name', default='', help='output models/<name>.json (default <label>_stage1 / _anchored)')
     ap.add_argument('--anchored', action='store_true', help='per-hardware parameters on top of the shipped fitted model')
     ap.add_argument('--free', default='', help='--anchored: the free parameters (comma-separated)')
+    ap.add_argument('--bounds', default='', help='name=lo:hi,...: bounds of free parameters (both modes)')
+    ap.add_argument('--hw', action='store_true', help='plain mode: the label\'s hardware files (refrigerant, displacement, '
+                    'fans, airflow, plate exchanger, subcooler) on top of the prior')
     a, _ = ap.parse_known_args(argv)
     a.label = a.label or a.series
     RF, FIT, HY, TAB = core.load()
@@ -110,7 +126,10 @@ def main(argv=None) -> None:
     with open(os.path.join(os.path.dirname(__file__), f'{a.series}_prior.json')) as f:
         prior = RF.from_legacy(json.load(f)['params'])
     start = {**RF.defaults(), **prior}
-    unpin = {**{k: (start.get(k, v[0]), start.get(k, v[0])) for k, v in RF.PARAMS.items() if k not in FREE}, **FREE}
+    if a.hw:
+        start = RF.for_hw(start, ser['hw_name'])
+    free_b = {**FREE, **_bounds(a.bounds)}
+    unpin = {**{k: (start.get(k, v[0]), start.get(k, v[0])) for k, v in RF.PARAMS.items() if k not in free_b}, **free_b}
     warm = [x for x in FIT.table_points(tuple(ser['models'])) if x['out'] <= HEAT_MAX_OUT]   # pin all but the free set
     opts = FIT.FitOptions(unpin=unpin, cold_table=(FIT.table_points(tuple(ser['models']), warm_only=False, cold_only=True), 1.0, 0.15))
     t0 = time.time()
@@ -132,7 +151,7 @@ def main(argv=None) -> None:
         'series': a.series, 'name': ser['name'], 'models': ser['models'], 'stage': 1,
         'built': time.strftime('%Y-%m-%d %H:%M'), 'fit_seconds': round(time.time() - t0),
         'params': {k: (round(v, 6) if isinstance(v, float) else v) for k, v in p.items() if not k.startswith(('kf:', 'unit_heat_factor:'))},
-        'free_in_stage': sorted(FREE), 'fan_rated': ser['fan_rated'], 'freq_steps': ser['freq_steps'],
+        'free_in_stage': sorted(free_b), 'hardware_files': bool(a.hw), 'fan_rated': ser['fan_rated'], 'freq_steps': ser['freq_steps'],
         'table_fit': rep, 'cost': round(cost, 4),
         'sources': ['Panasonic Aquarea service manuals, Heating Capacity Tables (custom_components/wp_optimizer/reference_tables_data.py)',
                     'generic building blocks: tools/modelbuild/' + f'{a.series}_prior.json'],
