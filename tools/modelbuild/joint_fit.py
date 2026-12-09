@@ -359,7 +359,7 @@ def fit_set(args):
         kfu = p.get(f'kf:u{unit_ids[i]}', 1.0) if unit_gain else 1.0
         kfp = lambda ts: kfu if unit_gain else p.get('kf:' + period(ts), 1.0)   # the same factor per period as in the fit
         kf = kfu
-        e, per_bias, inv, pbin, grid = [], {}, [], {}, {}
+        e, per_bias, inv, pbin, grid, months = [], {}, [], {}, {}, {}
         vr = raw[::max(1, len(raw) // VAL_ROWS)]
         for r, hz in zip(vr, _par_hz(RF, HY, p, 0, [vr], list(range(len(vr))))):
             if hz is None:
@@ -378,6 +378,7 @@ def fit_set(args):
                 grid.setdefault(gname, {}).setdefault(hb + '|' + bx, []).append(e[-1][0])
             pbin.setdefault('<0.6kW' if r['pel'] < 0.6 else '0.6-1.2kW' if r['pel'] < 1.2 else '>1.2kW', []).append(e[-1][0])
             per_bias.setdefault(period(r['ts']) if not unit_gain else 'all', []).append(e[-1][0])
+            months.setdefault(time.strftime('%Y-%m', time.gmtime(r['ts'])), []).append(e[-1][0])
         tilt = _tilt(e)
         tdt = _tilt(inv)                                     # the same on (Hz, 1/ΔT): measurement offset vs physics
         print(f'  validation {time.time() - t_v:.1f} s', flush=True)
@@ -385,6 +386,7 @@ def fit_set(args):
                                    'period_gains': {k: round(v, 4) for k, v in p.items() if k.startswith('kf:')},
                                    'gain': round(kf, 4), 'n': len(e), 'pct_per_Hz': tilt[0], 'pct_per_K_return': tilt[1], 'joint_pct_per_Hz': tdt[0], 'pct_per_invdT': tdt[1],
                                    'by_power': {k: round(S.median(v), 2) for k, v in sorted(pbin.items())},
+                                   'by_month': {k: [round(S.median(v), 2), round(S.median(abs(x) for x in v), 2), len(v)] for k, v in sorted(months.items())},   # [bias %, abs %, n]
                                    'grids': {g: {k: [round(S.median(v), 1), len(v)] for k, v in sorted(d.items()) if len(v) >= 20}
                                              for g, d in grid.items()}, 'bias_pct': round(S.median(x[0] for x in e), 2) if e else None, 'mean_pct': round(S.fmean(x[0] for x in e), 2) if e else None,
                              'abs_pct': round(S.median(abs(x[0]) for x in e), 2) if e else None,
