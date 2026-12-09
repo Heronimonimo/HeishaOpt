@@ -133,6 +133,8 @@ async def forecast_tests():
     assert cur == (4.3, 14.0, None, 90) and fc == OM.parse(om_data())[0] and c._weather_fallback is None, (cur, c._weather_fallback)
     url, kw = hass.session.calls[0]
     assert url == OM.URL and kw["params"]["latitude"] == 52.1 and kw["params"]["longitude"] == 5.2, kw
+    # the local weather history: Open-Meteo's past days on the first fetch, its past hours kept (step 7)
+    assert kw["params"]["past_days"] == 92 and c.wx_hist.rows == {}, kw     # (these 1970 hours: past the 400 days kept)
     # within a minute: from the cache, no new request
     assert await c._weather() == (fc, cur) and len(hass.session.calls) == 1
     # Open-Meteo without a current temperature: the first forecast hour stands in; the humidity source overrides

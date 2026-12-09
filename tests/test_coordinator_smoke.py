@@ -34,6 +34,7 @@ def setup(forecast, settled=True):
     s.set("sensor.outlet", 28.0); s.set("sensor.inlet", 25.0); s.set("sensor.flow", 14.0); s.set("sensor.freq", 22)
     s.set("switch.defrost_routine", "off"); s.set("sensor.valve", "Room")
     coord = C.WpoCoordinator(hass, ha_stub.sys.modules["homeassistant.config_entries"].ConfigEntry(src))
+    coord.settings["forecast_source"] = "weather"      # the weather entity (Open-Meteo, the default: test_coordinator_parts)
     coord.settings["series_shadow"] = False            # on by default; its once-a-minute solve slows long simulations
     if settled:
         coord._started -= importlib.import_module("wpo.planning").ROOM_SETTLE_S              # as if started a while ago

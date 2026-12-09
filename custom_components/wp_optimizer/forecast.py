@@ -68,7 +68,6 @@ class ForecastMixin:
                 fc, cur = openmeteo.parse(await r.json())
             if self.wx_hist.add(fc, now):                # the local weather history (weather_history.py)
                 self._wx_store.async_delay_save(self.wx_hist.to_list, 60)
-            fc = [x for x in fc if x[0] >= now - 3600]   # the plan: from the current hour on
         except Exception as err:  # noqa: BLE001 - fall back to the weather entity
             _LOGGER.warning("Open-Meteo forecast failed: %s", err)
             if self._om and now - self._om[0] < OPEN_METEO_KEEP_S:
