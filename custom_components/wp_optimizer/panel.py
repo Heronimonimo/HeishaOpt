@@ -135,13 +135,19 @@ def panel_data(hass, entry) -> dict:
         st = hass.states.get(eid)
         if st is not None:
             attrs[key] = {"entity_id": eid, "state": st.state, "attributes": dict(st.attributes)}
-    settings = {}
+    settings, learned = {}, {}
     if coord is not None:
-        for k in ("price_incl", "markup", "energy_tax", "vat", "hybrid", "use_alt", "mode", "target_temp", "flow_max"):
+        from .const import LEARNED_KEYS, OPTION_KEYS, SETUP_KEYS
+        for k in ("mode", "target_temp", *SETUP_KEYS, *OPTION_KEYS):   # the setup and Configure values: read-only rows
             try:
-                settings[k] = coord.settings.get(k)
+                v = coord.settings.get(k)
+                settings[k] = v if isinstance(v, (int, float, str, bool)) or v is None else str(v)
             except Exception:  # noqa: BLE001
                 pass
+        for k in LEARNED_KEYS:                       # the learned values (no entities since step 8)
+            v = coord.settings.get(k)
+            if isinstance(v, (int, float)):
+                learned[k.removeprefix("p_")] = v
     air = None
     if coord is not None:
         try:                                  # the air at the outdoor unit = station + this shift (model.local_air):
@@ -158,7 +164,7 @@ def panel_data(hass, entry) -> dict:
     except Exception:  # noqa: BLE001 - the panel works without it
         saving = None
     return {"version": _version(), "entry_id": entry.entry_id, "sources": sources, "entities": ents,
-            "attributes": attrs, "settings": settings,
+            "attributes": attrs, "settings": settings, "learned": learned,
             # the local air shift's parameters (model.local_air), for the forecast of the air at the outdoor unit
             "air": air,
             # the measured saving per day against the plain-thermostat baseline (saving.py; None: not running)

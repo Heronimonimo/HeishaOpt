@@ -1,5 +1,18 @@
-"""Config and options flow. HeishaMon, KNMI and price entities are found automatically;
-every field can be left empty (auto) or overridden. Only the room sensor normally needs a look."""
+"""Setup, Reconfigure and Configure (step 8, docs/settings-placement.md).
+
+Setup (also Reconfigure, for an existing install: the same questions with its values; entity ids and data are kept):
+  1. main: the HeishaMon device, confirm the Model it reports (with its support level), the room sensor, the price
+     sensor and whether that price includes tax; a box for more (Advanced);
+  2. prices: markup, energy tax and VAT (only when the price excludes them);
+  3. sources (Advanced, or when a required source was not found): every source, empty = automatic, and the price forecast;
+  4. hybrid (Advanced): a second heat source.
+Everything else is found automatically (discovery.py).
+
+Configure (the options flow, expert): the expert settings in groups, a manual override of the learned values, the
+HeishaMon setup (Installer settings, rule executions; hmweb.py) and hiding the panel.
+
+The values live in the config entry: the sources at the top level of entry.options (as before), the settings in
+entry.options["settings"] (settings_migrate.py), the HeishaMon device in entry.options["heishamon_device"]."""
 from __future__ import annotations
 
 from typing import Any
@@ -10,44 +23,83 @@ from homeassistant.config_entries import ConfigFlow, ConfigFlowResult, OptionsFl
 from homeassistant.core import callback
 from homeassistant.helpers import selector
 
-from .const import DOMAIN, NAME, OPTIONAL_SOURCES, REQUIRED_SOURCES, SRC_WEATHER
-from .discovery import resolve
+from .const import (DOMAIN, LEARNED_KEYS, NAME, NUM_BY_KEY, OPT_DEVICE, OPT_SETTINGS, OPTIONAL_SOURCES, REQUIRED_SOURCES,
+                    SELECTS, SRC_MODEL, SRC_PRICE, SRC_ROOM, SRC_WEATHER, SWITCHES)
+from .discovery import entities_from_hass, heishamon_devices, resolve
 from .panel import OPT_HIDE_PANEL
+from .settings_migrate import coerce, entry_settings
 
-ORDER = ["room", "price", "weather", "outdoor", "wind", "irradiance", "heat_power", "elec_power", "dhw_power",
+ORDER = ["room", "price", "weather", "outdoor", "wind", "irradiance", "humidity", "heat_power", "elec_power", "dhw_power",
          "outlet", "inlet", "pump_flow", "compressor_freq", "model", "defrost", "three_way_valve", "heater_hours",
          "outdoor_pipe", "outdoor_hp", "alt_sensor", "water_target_set", "pump_duty_set", "pump_speed",
-         "heatpump_switch", "dhw_installed", "room_heater_set", "heater_on", "heater_capacity", "heater_outdoor_set", "high_pressure", "boiler_active",
-         "hex_outlet", "discharge_temp", "inside_pipe", "eva_outlet", "ipm_temp", "fan_speed"]
+         "heatpump_switch", "dhw_installed", "room_heater_set", "heater_on", "heater_capacity", "heater_outdoor_set",
+         "high_pressure", "boiler_active", "hex_outlet", "discharge_temp", "inside_pipe", "eva_outlet", "ipm_temp",
+         "fan_speed"]
+SOURCE_KEYS = [k for k in ORDER if k in REQUIRED_SOURCES + OPTIONAL_SOURCES]
+
+# the setup's settings per step (settings_placement: "setup")
+MAIN_SETTINGS = ("hp_model", "price_incl")
+PRICE_SETTINGS = ("markup", "energy_tax", "vat")
+SOURCES_SETTINGS = ("price_forecast",)
+HYBRID_SETTINGS = ("hybrid", "hybrid_source", "hybrid_modulating", "hybrid_parallel", "hybrid_boiler_min_kw",
+                   "hybrid_boiler_max_kw", "hybrid_boiler_flow_max", "hybrid_gas_kwh_m3", "hybrid_boiler_eff",
+                   "hybrid_cop_7", "hybrid_cop_m7", "hybrid_min_on", "hybrid_min_off")
+# Configure → Expert settings, in groups (settings_placement: "options")
+OPTION_GROUPS = {
+    "water": ("flow_min", "flow_max", "target_low", "fallback_target"),
+    "controller": ("min_on", "min_off"),
+    "pump": ("pump_min_flow", "pump_dt_k"),
+    "backup_heater": ("heater_kw",),
+    "alt_sensor": ("use_alt", "control_alt", "alt_offset_k", "alt_slope"),
+    "fitting": ("fit_days", "fit_auto_apply", "correct_water_temps"),
+}
+ADVANCED = "advanced"
+HEISHAMON_INTEGRATIONS = ("aquarea", "heishamon")
 
 
-def _schema(cur: dict[str, Any], found: dict[str, str], panel: bool = False) -> vol.Schema:
-    fields: dict = {}
-    keys = [k for k in ORDER if k in REQUIRED_SOURCES + OPTIONAL_SOURCES]
-    for key in keys:
-        if key == SRC_WEATHER:
-            domain = "weather"
-        elif key == "defrost":
-            domain = ["switch", "sensor", "binary_sensor"]
-        elif key == "heatpump_switch":
-            domain = ["switch"]
-        elif key in ("dhw_installed", "heater_on"):
-            domain = ["binary_sensor", "sensor"]
-        elif key == "room_heater_set":
-            domain = ["select", "input_select"]
-        elif key == "alt_sensor":
-            domain = ["switch", "binary_sensor", "input_boolean"]
-        elif key in ("water_target_set", "pump_duty_set", "heater_outdoor_set"):
-            domain = ["number", "input_number"]
-        else:
-            domain = "sensor"
-        sel = selector.EntitySelector(selector.EntitySelectorConfig(domain=domain))
-        value = cur.get(key) or found.get(key)
-        opts = {"description": {"suggested_value": value}} if value else {}
-        fields[vol.Optional(key, **opts)] = sel
-    if panel:                                          # options only: the sidebar panel (panel.py)
-        fields[vol.Optional(OPT_HIDE_PANEL, default=bool(cur.get(OPT_HIDE_PANEL)))] = bool
-    return vol.Schema(fields)
+def _source_domain(key: str):
+    if key == SRC_WEATHER:
+        return "weather"
+    return {"defrost": ["switch", "sensor", "binary_sensor"], "heatpump_switch": ["switch"],
+            "dhw_installed": ["binary_sensor", "sensor"], "heater_on": ["binary_sensor", "sensor"],
+            "room_heater_set": ["select", "input_select"], "alt_sensor": ["switch", "binary_sensor", "input_boolean"],
+            "water_target_set": ["number", "input_number"], "pump_duty_set": ["number", "input_number"],
+            "heater_outdoor_set": ["number", "input_number"]}.get(key, "sensor")
+
+
+def _entity_selector(key: str):
+    return selector.EntitySelector(selector.EntitySelectorConfig(domain=_source_domain(key)))
+
+
+def setting_selector(key: str):
+    """The form field of a setting, from its definition in settings.yaml."""
+    if key in NUM_BY_KEY:
+        n = NUM_BY_KEY[key]
+        cfg = {"min": n.min, "max": n.max, "step": n.step, "mode": selector.NumberSelectorMode.BOX}
+        if n.unit:
+            cfg["unit_of_measurement"] = n.unit
+        return selector.NumberSelector(selector.NumberSelectorConfig(**cfg))
+    if key in SELECTS:
+        return selector.SelectSelector(selector.SelectSelectorConfig(
+            options=list(SELECTS[key][1]), mode=selector.SelectSelectorMode.DROPDOWN))
+    if key in SWITCHES:
+        return selector.BooleanSelector()
+    raise KeyError(key)
+
+
+def _setting_fields(keys, values: dict) -> dict:
+    return {vol.Required(k, default=values[k]): setting_selector(k) for k in keys}
+
+
+def _suggest(value) -> dict:
+    return {"description": {"suggested_value": value}} if value not in (None, "") else {}
+
+
+def _take_settings(keys, user_input: dict, settings: dict) -> None:
+    for k in keys:
+        v = coerce(k, user_input.get(k))
+        if v is not None:
+            settings[k] = v
 
 
 def _summary(notes: dict[str, str]) -> str:
@@ -57,31 +109,156 @@ def _summary(notes: dict[str, str]) -> str:
     return "\n".join(lines)
 
 
-def _check(hass, user_input: dict) -> tuple[dict, dict, list[str]]:
-    clean = {k: v for k, v in user_input.items() if v}
-    merged, notes = resolve(hass, clean)
-    missing = [k for k in REQUIRED_SOURCES if not merged.get(k)]
-    return clean, notes, missing
+def missing_sources(hass, options: dict) -> list[str]:
+    merged, _ = resolve(hass, options)
+    return [k for k in REQUIRED_SOURCES if not merged.get(k)]
 
 
-class WpoConfigFlow(ConfigFlow, domain=DOMAIN):
+def model_text(hass, options: dict) -> str:
+    """The Model paragraph of the first screen: what HeishaMon reports and its support level."""
+    from . import model_support
+    merged, _ = resolve(hass, options)
+    eid = merged.get(SRC_MODEL)
+    st = hass.states.get(eid) if eid else None
+    raw = st.state if st is not None and st.state not in ("unknown", "unavailable", "") else None
+    choice = entry_settings(options).get("hp_model", "auto")
+    return model_support.summary(model_support.describe(raw, choice))
+
+
+def default_device(hass) -> str | None:
+    try:
+        devs = heishamon_devices(entities_from_hass(hass))
+    except Exception:  # noqa: BLE001 - no registry: no suggestion
+        return None
+    return devs[0] if devs else None
+
+
+class SetupSteps:
+    """The setup questions, shared by the first setup and Reconfigure. self._opts: the options being built."""
+
+    _opts: dict
+    _queue: list[str]
+    _reconf = None
+
+    def _settings(self) -> dict:
+        return entry_settings(self._opts)
+
+    def _put_settings(self, s: dict) -> None:
+        self._opts[OPT_SETTINGS] = s
+
+    def _set_source(self, key: str, value) -> None:
+        if value:
+            self._opts[key] = value
+        else:
+            self._opts.pop(key, None)
+
+    async def async_step_main(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            self._set_source(OPT_DEVICE, user_input.get(OPT_DEVICE))
+            for k in (SRC_ROOM, SRC_PRICE):
+                self._set_source(k, user_input.get(k))
+            s = self._settings()
+            _take_settings(MAIN_SETTINGS, user_input, s)
+            self._put_settings(s)
+            if not user_input.get(SRC_ROOM) and not resolve(self.hass, self._opts)[0].get(SRC_ROOM):
+                errors[SRC_ROOM] = "room_needed"
+            else:
+                more = (["sources", "hybrid"] if user_input.get(ADVANCED)
+                        else ["sources"] if missing_sources(self.hass, self._opts) else [])   # a required one not found
+                self._queue = ([] if s["price_incl"] else ["prices"]) + more
+                return await self._next()
+        s = self._settings()
+        dev = self._opts.get(OPT_DEVICE) or default_device(self.hass)
+        found, _ = resolve(self.hass, self._opts)
+        fields: dict = {}
+        fields[vol.Optional(OPT_DEVICE, **_suggest(dev))] = selector.DeviceSelector(selector.DeviceSelectorConfig(
+            filter=[{"integration": i} for i in HEISHAMON_INTEGRATIONS]))
+        fields[vol.Required("hp_model", default=s["hp_model"])] = setting_selector("hp_model")
+        for k in (SRC_ROOM, SRC_PRICE):
+            fields[vol.Optional(k, **_suggest(self._opts.get(k) or found.get(k)))] = _entity_selector(k)
+        fields[vol.Required("price_incl", default=s["price_incl"])] = setting_selector("price_incl")
+        fields[vol.Optional(ADVANCED, default=False)] = selector.BooleanSelector()
+        return self.async_show_form(step_id="main", data_schema=vol.Schema(fields), errors=errors,
+                                    description_placeholders={"model": model_text(self.hass, self._opts)})
+
+    async def async_step_prices(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        s = self._settings()
+        if user_input is not None:
+            _take_settings(PRICE_SETTINGS, user_input, s)
+            self._put_settings(s)
+            return await self._next()
+        return self.async_show_form(step_id="prices", data_schema=vol.Schema(_setting_fields(PRICE_SETTINGS, s)))
+
+    async def async_step_sources(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        errors: dict[str, str] = {}
+        placeholders = {"missing": ""}
+        if user_input is not None:
+            for k in SOURCE_KEYS:
+                if k not in (SRC_ROOM, SRC_PRICE) or k in user_input:
+                    self._set_source(k, user_input.get(k))
+            s = self._settings()
+            _take_settings(SOURCES_SETTINGS, user_input, s)
+            self._put_settings(s)
+            missing = missing_sources(self.hass, self._opts)
+            if not missing:
+                return await self._next()
+            errors["base"] = "missing"
+            placeholders["missing"] = ", ".join(missing)
+        found, notes = resolve(self.hass, {})
+        placeholders["found"] = _summary(notes)
+        fields: dict = {}
+        for k in SOURCE_KEYS:
+            fields[vol.Optional(k, **_suggest(self._opts.get(k) or found.get(k)))] = _entity_selector(k)
+        fields.update(_setting_fields(SOURCES_SETTINGS, self._settings()))
+        return self.async_show_form(step_id="sources", data_schema=vol.Schema(fields), errors=errors,
+                                    description_placeholders=placeholders)
+
+    async def async_step_hybrid(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        s = self._settings()
+        if user_input is not None:
+            _take_settings(HYBRID_SETTINGS, user_input, s)
+            self._put_settings(s)
+            return await self._next()
+        fields = _setting_fields(HYBRID_SETTINGS, s)
+        fields[vol.Optional("boiler_active", **_suggest(self._opts.get("boiler_active")))] = _entity_selector("boiler_active")
+        return self.async_show_form(step_id="hybrid", data_schema=vol.Schema(fields))
+
+    async def _next(self) -> ConfigFlowResult:
+        if self._queue:
+            step = self._queue.pop(0)
+            return await getattr(self, f"async_step_{step}")()
+        return await self._finish()
+
+    async def _finish(self) -> ConfigFlowResult:
+        raise NotImplementedError
+
+
+class WpoConfigFlow(SetupSteps, ConfigFlow, domain=DOMAIN):
     VERSION = 1
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         if self._async_current_entries():
             return self.async_abort(reason="single_instance_allowed")
-        errors, placeholders = {}, {}
-        if user_input is not None:
-            clean, notes, missing = _check(self.hass, user_input)
-            if not missing:
-                return self.async_create_entry(title=NAME, data={}, options=clean)
-            errors["base"] = "missing"
-            placeholders["missing"] = ", ".join(missing)
-        found, notes = resolve(self.hass, {})
-        placeholders["found"] = _summary(notes)
-        placeholders.setdefault("missing", "")
-        return self.async_show_form(step_id="user", data_schema=_schema(user_input or {}, found),
-                                    errors=errors, description_placeholders=placeholders)
+        self._opts, self._queue, self._reconf = {OPT_SETTINGS: entry_settings({})}, [], None
+        return await self.async_step_main()
+
+    async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """The same questions for an existing install (Settings → Devices & services → HeishaOpt → Reconfigure)."""
+        entry = self.hass.config_entries.async_get_entry(self.context.get("entry_id"))
+        if entry is None:
+            return self.async_abort(reason="not_found")
+        self._reconf, self._queue = entry, []
+        self._opts = dict(entry.options or {})
+        self._opts[OPT_SETTINGS] = entry_settings(entry.options)
+        return await self.async_step_main()
+
+    async def _finish(self) -> ConfigFlowResult:
+        if self._reconf is not None:
+            # the options change: the update listener reloads the integration (entities and their ids stay)
+            self.hass.config_entries.async_update_entry(self._reconf, options=dict(self._opts))
+            return self.async_abort(reason="reconfigure_successful")
+        return self.async_create_entry(title=NAME, data={}, options=dict(self._opts))
 
     @staticmethod
     @callback
@@ -90,16 +267,50 @@ class WpoConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 class WpoOptionsFlow(OptionsFlow):
+    """Configure: the expert settings, the learned values, the HeishaMon setup and the panel."""
+
+    def _entry_options(self) -> dict:
+        return dict(self.config_entry.options or {})
+
+    def _coord(self):
+        return getattr(self.config_entry, "runtime_data", None)
+
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        errors, placeholders = {}, {}
+        return self.async_show_menu(step_id="init", menu_options=["settings", "learned", "heishamon", "panel"])
+
+    async def async_step_settings(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        from homeassistant.data_entry_flow import section
+        opts = self._entry_options()
+        s = entry_settings(opts)
         if user_input is not None:
-            clean, notes, missing = _check(self.hass, user_input)
-            if not missing:
-                return self.async_create_entry(data=clean)
-            errors["base"] = "missing"
-            placeholders["missing"] = ", ".join(missing)
-        found, notes = resolve(self.hass, {})
-        placeholders["found"] = _summary(notes)
-        placeholders.setdefault("missing", "")
-        return self.async_show_form(step_id="init", data_schema=_schema(dict(self.config_entry.options), found, panel=True),
-                                    errors=errors, description_placeholders=placeholders)
+            for group, keys in OPTION_GROUPS.items():
+                _take_settings(keys, user_input.get(group) or {}, s)
+            opts[OPT_SETTINGS] = s
+            return self.async_create_entry(data=opts)
+        fields = {vol.Required(group): section(vol.Schema(_setting_fields(keys, s)), {"collapsed": group != "water"})
+                  for group, keys in OPTION_GROUPS.items()}
+        return self.async_show_form(step_id="settings", data_schema=vol.Schema(fields))
+
+    async def async_step_learned(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """A manual override of the learned model values: stored at once (no reload); the next fit (with Apply fit
+        automatically on) replaces them again."""
+        coord = self._coord()
+        if coord is None:
+            return self.async_abort(reason="not_loaded")
+        if user_input is not None:
+            await coord.async_set_learned({k: v for k, v in user_input.items() if k in LEARNED_KEYS})
+            return self.async_create_entry(data=self._entry_options())       # options unchanged: no reload
+        fields = {vol.Optional(k, **_suggest(coord.settings.get(k))): setting_selector(k) for k in LEARNED_KEYS}
+        return self.async_show_form(step_id="learned", data_schema=vol.Schema(fields))
+
+    async def async_step_panel(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        opts = self._entry_options()
+        if user_input is not None:
+            opts[OPT_HIDE_PANEL] = bool(user_input.get(OPT_HIDE_PANEL))
+            return self.async_create_entry(data=opts)
+        return self.async_show_form(step_id="panel", data_schema=vol.Schema(
+            {vol.Required(OPT_HIDE_PANEL, default=bool(opts.get(OPT_HIDE_PANEL))): selector.BooleanSelector()}))
+
+    async def async_step_heishamon(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        from .hmweb import options_step
+        return await options_step(self, user_input)

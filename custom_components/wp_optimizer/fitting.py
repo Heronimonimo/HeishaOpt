@@ -249,7 +249,7 @@ class FittingMixin:
         if self.fit.capacity.get("levels"):
             self.capacity = {k: self.fit.capacity[k] for k in ("levels", "slope", "hours", "steps", "steps_source")
                              if k in self.fit.capacity}
-            self._store.async_delay_save(self._stored, STORE_SAVE_FIT_S)
+        self._store.async_delay_save(self._stored, STORE_SAVE_FIT_S)   # the learned values (no entities since step 8)
         self._notify()
         return True
 

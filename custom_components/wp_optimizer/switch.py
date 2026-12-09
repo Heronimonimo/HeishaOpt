@@ -1,17 +1,17 @@
-"""On/off settings."""
+"""On/off settings of daily use (steering, hybrid available); the others are in the setup / Configure (step 8)."""
 from __future__ import annotations
 
 from homeassistant.components.switch import SwitchEntity
 from homeassistant.const import EntityCategory
 from homeassistant.helpers.restore_state import RestoreEntity
 
-from .const import SWITCHES
+from .const import ENTITY_KEYS, SWITCHES
 from .entity import WpoEntity
 
 
 async def async_setup_entry(hass, entry, async_add_entities) -> None:
     coord = entry.runtime_data
-    async_add_entities(WpoSwitch(coord, k, *v) for k, v in SWITCHES.items())
+    async_add_entities(WpoSwitch(coord, k, *v) for k, v in SWITCHES.items() if k in ENTITY_KEYS)
 
 
 class WpoSwitch(WpoEntity, SwitchEntity, RestoreEntity):

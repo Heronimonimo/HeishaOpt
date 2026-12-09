@@ -658,7 +658,7 @@
     // an offset estimate; null: no Corrected flow temperature sensor), the air at the outdoor unit
     waterCorr() {
       const s = this.st(this.E('corrected_flow_temperature')); if (!s || num(s.state) == null) return null;
-      if ((this.st(this.Ed('correct_water_temps', 'switch')) || {}).state === 'off') return 'off';
+      if (this.setting('correct_water_temps', 'switch') === false) return 'off';
       return num((s.attributes || {}).water_offset_k) ? 'on' : 'none';
     }
     waterLabel(name) {
@@ -717,7 +717,9 @@
       setSrc(this.srcKind());
     }
     setAir() { const a = this.ws.air; AIR.p = a && this.airOn() && ['offset', 'sun', 'wind', 'wind_ref'].every((k) => num(a[k]) != null) ? a : null; }
-    srcKind() { const k = (this.st(this.Ed('hybrid_source', 'select')) || {}).state; return k in SRC_KINDS ? k : null; }
+    // a setting: its entity's state, else (setup / Configure settings, no entity since step 8) the value from panel_data
+    setting(key, dom) { const st = this.st(this.Ed(key, dom)); if (st) return dom === 'switch' ? st.state === 'on' : st.state; const v = (this.ws.settings || {})[key]; return v === undefined ? null : v; }
+    srcKind() { const k = this.setting('hybrid_source', 'select'); return k in SRC_KINDS ? k : null; }
     _onHass(force) {
       if (this._menu) this._menu.hass = this._hass;
       if (!this._built) return;
@@ -855,7 +857,7 @@
       return ctx;
     }
     priceAllIn() {
-      const incl = (this.st(this.Ed('price_incl', 'switch')) || {}).state === 'on';
+      const incl = this.setting('price_incl', 'switch') === true;
       const n = (k, d) => { const v = this.sv(this.Ed(k, 'number')); return v == null ? d : v; };
       const mk = n('markup', 0), tx = n('energy_tax', 0), vat = n('vat', 0);
       return (v) => incl ? v : (v + mk + tx) * (1 + vat / 100);
@@ -907,7 +909,7 @@
         chips.push(mk('mdi:transmission-tower-export', 'Plan ≤ ' + fx(plp / 1000, 2) + ' kW' + (nb ? ' · binds ' + fx(nb / 4, 1) + ' h' : ' · not binding'), this.Ed('power_limit_plan', 'number'), nb ? 'warn' : '', 'Power limit for the plan'));
       }
       const bo = this.st(this.E('boiler'));
-      if (bo && bo.state === 'on' && (this.st(this.Ed('hybrid', 'switch')) || {}).state === 'on') { const ba = bo.attributes || {}; chips.push(mk(SRC.icon, SRC.name + (ba.heat_kw != null ? ' ' + fx(ba.heat_kw, 1) + ' kW' : ''), this.E('boiler'), 'on', SRC.name + ': heat planned for this interval')); }
+      if (bo && bo.state === 'on' && this.setting('hybrid', 'switch') === true) { const ba = bo.attributes || {}; chips.push(mk(SRC.icon, SRC.name + (ba.heat_kw != null ? ' ' + fx(ba.heat_kw, 1) + ' kW' : ''), this.E('boiler'), 'on', SRC.name + ': heat planned for this interval')); }
       const hs = this.st(this.S('room_heater_set'));
       if (hs && hs.state === 'free') { const on = (this.st(this.S('heater_on')) || {}).state === 'on'; chips.push(mk('mdi:heating-coil', 'Heater ' + (on ? 'on' : 'free'), this.S('heater_on'), on ? 'bad' : 'warn', 'Backup heater: ' + (on ? 'on now' : 'free to switch on'))); }
       const fa = isoS(this.attr('fit_status').fitted_at), pa = isoS(this.attr('plan_heat').generated_at), when = (t) => tf(t, 'ymd') === tf(n, 'ymd') ? tf(t, 'hm') : tf(t, 'dhm');
@@ -983,7 +985,12 @@
         el.replaceChildren(...rows.map((r) => {
           if (r.section) return h('div', { class: 'ssec' }, L(r.section));
           const eid = self.Ed(r.key, r.dom), s = self.st(eid);
-          if (!s) return null;
+          if (!s) {                                 // a setup / Configure setting (no entity since step 8): read-only
+            const v = (self.ws.settings || {})[r.key];
+            if (v === undefined || v === null) return null;
+            const txt = v === true ? 'on' : v === false ? 'off' : (r.key === 'hybrid_source' && SRC_KINDS[v] ? SRC_KINDS[v][0] : String(v));
+            return h('div', { class: 'srow' }, h('span', { class: 'sname', title: 'Change it under Settings → Devices & services → HeishaOpt' }, L(r.name)), h('span', { class: 'ro' }, txt), h('span', { class: 'unit' }, r.unit || ''));
+          }
           const a = s.attributes || {}, call = (dom, svc, data) => self._hass.callService(dom, svc, Object.assign({ entity_id: eid }, data));
           let ctl;
           if (r.dom === 'number' || r.dom === 'input_number') {
@@ -1039,7 +1046,7 @@
     const pg = p.$pages.hp;
     pg.append(p.chartCard('heat', { note: 'Grey: the House heat power (measured: corrected flow × corrected ΔT); pink: the Hot water heat power; the raw heat reading of the source is in the legend, off until clicked. Blue: the plan, orange: at minimum load. Dashed: the most it can give (grey), the live cap (red) and the most under the plan power limit (purple).' }));
     const hy = h('div', { class: 'row2' }, p.chartCard('hybrid'), h('div', { class: 'card' }, p.text(() => hybridText(p)), p.settings('{src} now', HYBRID_NOW_ROWS)));
-    p.blocks.push({ update: () => hy.classList.toggle('hide', (p.st(p.Ed('hybrid', 'switch')) || {}).state !== 'on') });
+    p.blocks.push({ update: () => hy.classList.toggle('hide', p.setting('hybrid', 'switch') !== true) });
     pg.append(hy);
     pg.append(inline(p, 'elec', h('div', {}, p.settings('Power limits', POWER_ROWS),
       p.text(() => limitsText(p), 'note')), 'Grey: measured. Blue: the plan. Dashed: the power limits and the most it can use.'));
@@ -1127,8 +1134,8 @@
     spec.series = sel.flatMap((q) => QMAP[q].ser); drawPicker();
     spec.series = spec.series.filter((s) => show === 'both' || (show === 'm' ? SERIES[s].kind !== 'p' : SERIES[s].kind !== 'm'));
   }
-  // settings by place (settings placement, 9 Dec 2026): daily-use entities next to their graphs and in the groups below;
-  // the setup-flow and options-flow settings are entities until step 8 moves them into Reconfigure / Configure
+  // settings by place (settings placement, 9 Dec 2026; docs/settings-placement.md): daily-use entities next to their
+  // graphs and in the groups below; the setup (Reconfigure) and expert (Configure) settings are shown read-only
   const COMFORT_ROWS = [{ key: 'target_temp', dom: 'number', name: 'Comfort target' }, { key: 'soft_band', dom: 'number', name: 'Free band around the target (±)' },
     { key: 'hard_band', dom: 'number', name: 'Hard limits around the target (±)' }, { key: 'night_reduction', dom: 'number', name: 'Night reduction (lower side)' },
     { key: 'day_start', dom: 'time', name: 'Day start (warm by)' }, { key: 'night_start', dom: 'time', name: 'Night start (cooling from)' },
@@ -1184,15 +1191,15 @@
     pg.append(h('div', { class: 'grid2' },
       grp('Comfort', COMFORT_ROWS),
       grp('Steering (mode on)', STEER_ROWS, h('div', { class: 'note' }, 'What HeishaOpt may send to the heat pump in mode on. In mode shadow nothing is sent; the Heat pump tab shows what would be.')),
-      grp('Costs', PRICE_ROWS, h('div', { class: 'note' }, 'The all-in price per kWh = (price + markup + energy tax) × (1 + VAT). Moves to the setup questions (Reconfigure) in a later version.')),
+      grp('Costs', PRICE_ROWS, h('div', { class: 'note' }, 'The all-in price per kWh = (price + markup + energy tax) × (1 + VAT). Change them with Reconfigure (the setup questions).')),
       grp('Power limits', POWER_ROWS, p.text(() => limitsText(p), 'note')),
-      grp('Hybrid', HYBRID_NOW_ROWS.concat([{ section: 'Setup (moves to Reconfigure later)' }], HYBRID_SETUP_ROWS)),
+      grp('Hybrid', HYBRID_NOW_ROWS.concat([{ section: 'Setup (Reconfigure)' }], HYBRID_SETUP_ROWS)),
       h('div', { class: 'card' }, p.settings('Heat pump', [{ key: 'hp_model', dom: 'select', name: 'Heat pump model' }, { key: 'reference_table', dom: 'sensor', name: 'Reference table in use' }]),
-        h('div', { class: 'note' }, 'The Model comes from HeishaMon; confirm or override it here. Its Frequency limits are drawn under What it learned.')),
+        h('div', { class: 'note' }, 'The Model comes from HeishaMon; confirm or override it with Reconfigure. Its Frequency limits are drawn under What it learned.')),
       h('div', { class: 'card' }, h('h3', {}, 'Learned values (read-only)'), learnedTable(p),
-        h('div', { class: 'note' }, 'Fitted from your own history; a manual override goes through Configure. Use the buttons under What it learned to learn now.'))));
+        h('div', { class: 'note' }, 'Fitted from your own history; a manual override: Configure → Learned values. Use the buttons under What it learned to learn now.'))));
     const exp = h('div', { class: 'card' + (LS.get('expert', false) ? '' : ' hide') }, p.settings('Advanced (Configure)', OPTIONS_ROWS),
-      h('div', { class: 'note' }, 'These move into Configure (the options flow) in a later version; until then they are entities.'));
+      h('div', { class: 'note' }, 'Change these under Configure → Expert settings.'));
     pg.append(h('label', { class: 'note', style: 'display:flex;gap:6px;align-items:center' }, h('input', { type: 'checkbox', checked: LS.get('expert', false), onchange: (e) => { LS.set('expert', e.target.checked); exp.classList.toggle('hide', !e.target.checked); } }), 'Show advanced settings'), exp);
     pg.append(h('div', { class: 'note' }, 'The panel itself: Configure → "Hide the HeishaOpt panel in the sidebar".'));
   }
@@ -1260,7 +1267,7 @@
     if (a.last_day) s += '\n**Last day** (' + a.last_day.minutes + ' min): electricity model ' + a.last_day.power_model_kwh + ' vs measured ' + a.last_day.power_measured_kwh + ' kWh · bias ' + a.last_day.bias_pct + ' %';
     return md(s);
   }
-  function pv(p, k) { const a = p.sv(p.Ed('p_' + k, 'number')); return a != null ? a : p.sv(p.E('fit_' + k)); }
+  function pv(p, k) { const l = (p.ws.learned || {})[k]; if (typeof l === 'number') return l; const a = p.sv(p.Ed('p_' + k, 'number')); return a != null ? a : p.sv(p.E('fit_' + k)); }
   function learnedText(p) {
     const f = p.attr('fit_status'), fs = (p.st(p.E('fit_status')) || {}).state || '–', hl = pv(p, 'heat_loss'), tm = pv(p, 'thermal_mass'), ig = pv(p, 'internal_gain');
     let s = '**Last fit:** ' + fs + (f.fitted_at ? ', ' + ago(isoS(f.fitted_at)) : '') + '. Over 24 h the House model is typically **' + ((p.st(p.E('fit_rmse')) || {}).state || '–') + ' °C** off (' + (f.hours_house || '–') + ' hours of data).' + (f.message ? '\n*' + f.message + '*' : '');

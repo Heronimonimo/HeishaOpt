@@ -24,12 +24,13 @@ from .activity import Activity
 from .capacity import AltDecider, AltState
 from .checkctl import CheckClock
 from .config import CFG
-from .const import (INTERNAL_SETTINGS, NUMBERS, SELECTS, SRC_ALT, SRC_DEFROST, SRC_ELEC, SRC_FREQ, SRC_HEAT, SRC_INLET, SRC_IRR, SRC_OUT_HP,
+from .const import (INTERNAL_SETTINGS, LEARNED_KEYS, NUMBERS, SELECTS, SRC_ALT, SRC_DEFROST, SRC_ELEC, SRC_FREQ, SRC_HEAT, SRC_INLET, SRC_IRR, SRC_OUT_HP,
                     SRC_OUTDOOR, SRC_OUTLET, SRC_PIPE, SRC_PUMP, SRC_ROOM, SRC_VALVE, SRC_WIND, SWITCHES, TIMES,
                     NO_REPLAN)
 from .control import Controller
 from .defrost import DeltaTOffset
 from .discovery import resolve
+from .settings_migrate import coerce, entry_settings
 from .fit import FitResult
 from .fitting import FittingMixin
 from .forecast import ForecastMixin
@@ -76,6 +77,8 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self.settings.update({k: v[2] for k, v in SELECTS.items()})
         self.settings.update({k: v[1] for k, v in SWITCHES.items()})
         self.settings.update(INTERNAL_SETTINGS)                 # fixed since step 7 (no entity)
+        self.settings.update(entry_settings(getattr(entry, "options", None)))   # setup and Configure (step 8)
+        self.learned_migrated: dict = {}               # learned values from the old p_* entities (first start, step 8)
         self.settings.update(test_mode=False, test_target=None, test_freq=0.0, test_max_min=0.0)   # test_run service
         self.plan: Plan | None = None
         self._prev_steps: list = []                    # previous plan: covers the last seconds before a new plan starts
@@ -363,7 +366,34 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
                 "flow_zero": [list(e) for e in self.flow_zero.events[-400:]], "flow_corr_since": self.flow_corr_since,
                 "watercal": [list(d) for d in self.watercal.days[-60:]], "heat_counters": self.heat_counters.to_list(),
                 "water_loop": self.water_loop, "unit_factors": self.unit_factors_stored(),
-                "hplink": self.hplink_stored()}
+                "hplink": self.hplink_stored(),
+                "learned": {k: self.settings[k] for k in LEARNED_KEYS if k in self.settings}}
+
+    def learned_load(self, stored: dict | None) -> None:
+        """The learned model values (p_*) from the store; before step 8 they were number entities: their old values
+        (settings_migrate.migrate) are used once."""
+        src = stored if isinstance(stored, dict) and stored else self.learned_migrated
+        for k, v in (src or {}).items():
+            v = coerce(k, v) if k in LEARNED_KEYS else None
+            if v is not None:
+                self.settings[k] = v
+
+    async def async_set_learned(self, values: dict) -> list[str]:
+        """A manual override of learned values (Configure → Learned values): set, stored at once, and a new plan.
+        The keys changed."""
+        changed = []
+        for k, v in values.items():
+            v = coerce(k, v) if k in LEARNED_KEYS else None
+            if v is not None and v != self.settings.get(k):
+                self.settings[k] = v
+                changed.append(k)
+        if changed:
+            _LOGGER.info("Learned values set by hand: %s", ", ".join(f"{k}={self.settings[k]}" for k in changed))
+            await self._store.async_save(self._stored())
+            self._notify()
+            if self.settings["mode"] != "off":
+                self.hass.async_create_task(self.async_replan())
+        return changed
 
     def _record_history(self) -> None:
         """5-minute row for model research (own storage, written at most hourly; flushed on shutdown)."""
@@ -385,6 +415,7 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         except Exception as err:  # noqa: BLE001 - rebuilt from Open-Meteo's past days
             _LOGGER.warning("Weather history could not be loaded: %s", err)
         data = await self._store.async_load() or {}
+        self.learned_load(data.get("learned"))
         self.dt_offset.offset = float(data.get("dt_offset", 0.0))
         self.dt_offset.hours = float(data.get("dt_offset_hours", 0.0))
         self.capacity = data.get("capacity")

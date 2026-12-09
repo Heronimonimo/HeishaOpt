@@ -127,15 +127,21 @@
       ['p_heat_loss', 0.233, 0, 1, 0.001, 'kW/K'], ['p_heat_loss_wind', 0.003, 0, 1, 0.0001, ''], ['p_thermal_mass', 19.3, 0, 100, 0.1, 'kWh/K'], ['p_internal_gain', 1.1, -5, 5, 0.01, 'kW'],
       ['p_sun_gain', 0.017, 0, 1, 0.001, ''], ['p_mass_coupling', 4.4, 0, 20, 0.01, ''], ['p_water_mass', 0.21, 0, 2, 0.01, ''], ['p_off_drop', 0.19, 0, 2, 0.01, 'K'],
       ['p_emitter_u', 0.267, 0, 5, 0.001, ''], ['p_emitter_n', 1.2, 1, 2, 0.05, ''], ['p_air_offset', 0.39, -5, 5, 0.01, 'K'], ['p_air_sun', 0.15, -5, 5, 0.01, 'K'], ['p_air_wind', -0.58, -5, 5, 0.01, 'K']])
-      set('number.wpo_' + k, v, { min: mn, max: mx, step: st, mode: 'box', unit_of_measurement: u || undefined });
+      if (NUM_ENTITIES.includes(k)) set('number.wpo_' + k, v, { min: mn, max: mx, step: st, mode: 'box', unit_of_measurement: u || undefined });
+      else if (k.startsWith('p_')) LEARNED[k.slice(2)] = v; else WS_SETTINGS[k] = v;
     for (const [k, v] of [['price_incl', 'off'], ['price_forecast', 'on'], ['fit_auto_apply', 'on'], ['control_target', 'on'], ['control_curve', 'on'], ['control_hp_off', 'on'], ['control_pump', 'on'],
-      ['control_heater', 'off'], ['use_alt', 'on'], ['control_alt', 'on'], ['correct_water_temps', 'on'], ['hybrid', opts.hybridSource ? 'on' : 'off'], ['hybrid_parallel', 'off'], ['hybrid_available', 'on'], ['hybrid_modulating', 'on']]) set('switch.wpo_' + k, v);
-    set('select.wpo_mode', 'shadow', { options: ['off', 'shadow', 'on'] }); set('select.wpo_hp_model', 'auto', { options: ['auto', 'MDC05J3E5', 'MDC07J3E5', 'MDC09J3E5'] });
-    set('select.wpo_hybrid_source', opts.hybridSource || 'gas_boiler', { options: ['gas_boiler', 'electric_element', 'pellet_stove', 'airco'] });
+      ['control_heater', 'off'], ['use_alt', 'on'], ['control_alt', 'on'], ['correct_water_temps', 'on'], ['hybrid', opts.hybridSource ? 'on' : 'off'], ['hybrid_parallel', 'off'], ['hybrid_available', 'on'], ['hybrid_modulating', 'on']]) { if (SW_ENTITIES.includes(k)) set('switch.wpo_' + k, v); else WS_SETTINGS[k] = v === 'on'; }
+    // step 8: the Model and the hybrid source are setup settings (Reconfigure), no entities
+    set('select.wpo_mode', 'shadow', { options: ['off', 'shadow', 'on'] }); WS_SETTINGS.hp_model = 'auto'; WS_SETTINGS.hybrid_source = opts.hybridSource || 'gas_boiler';
     set('time.wpo_day_start', '07:00:00'); set('time.wpo_night_start', '22:00:00');
     for (const k of ['fit_now', 'apply_fit', 'replan_now', 'calibrate_pump']) set('button.wpo_' + k, iso(now - D));
     return S;
   }
+  // step 8 (docs/settings-placement.md): only the daily-use settings are entities; the setup and Configure settings
+  // come with panel_data (settings), the learned values too (learned)
+  const NUM_ENTITIES = ['target_temp', 'soft_band', 'hard_band', 'night_reduction', 'night_transition_min', 'power_limit', 'power_limit_plan', 'hybrid_gas_price'];
+  const SW_ENTITIES = ['control_target', 'control_curve', 'control_hp_off', 'control_pump', 'control_heater', 'hybrid_available'];
+  const WS_SETTINGS = {}, LEARNED = {};
   const SOURCES = { room: 'sensor.living_room_temperature', outdoor: 'sensor.knmi_temperature', irradiance: 'sensor.knmi_irradiance', wind: 'sensor.knmi_wind_speed', humidity: 'sensor.knmi_humidity',
     price: 'sensor.nordpool_kwh', heat_power: 'sensor.wpo_heat_power', elec_power: 'sensor.hp_s0_watt', outlet: 'sensor.hp_main_outlet_temp', inlet: 'sensor.hp_main_inlet_temp',
     pump_flow: 'sensor.hp_pump_flow', compressor_freq: 'sensor.hp_compressor_freq', three_way_valve: 'sensor.hp_three_way_valve', defrost: 'switch.hp_defrost',
@@ -161,7 +167,7 @@
       async callWS(msg) {
         if (msg.type === 'wp_optimizer/panel_data') {
           const ents = {}; for (const id of Object.keys(hass.states)) { const m = id.match(/^\w+\.wpo_(.+)$/); if (m) ents[m[1]] = id; }
-          return { version: 'preview', entry_id: 'preview', sources: SOURCES, entities: ents, attributes: {}, settings: {}, air: AIR, notices: opts.notices || [], saving: savingDays(now()) };
+          return { version: 'preview', entry_id: 'preview', sources: SOURCES, entities: ents, attributes: {}, settings: Object.assign({ mode: 'shadow' }, WS_SETTINGS), learned: LEARNED, air: AIR, notices: opts.notices || [], saving: savingDays(now()) };
         }
         if (msg.type === 'history/history_during_period') {
           const a = Date.parse(msg.start_time) / 1000, b = Math.min(Date.parse(msg.end_time) / 1000, now()), r = {}, step = b - a > 3 * D ? 300 : 60;

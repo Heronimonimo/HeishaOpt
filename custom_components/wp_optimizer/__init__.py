@@ -168,12 +168,15 @@ def _heat_power_issue(hass: HomeAssistant, entry: ConfigEntry) -> None:
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    from .settings_migrate import async_migrate
+    learned = await async_migrate(hass, entry)     # step 8: settings out of the entities (before they are removed)
     _heat_power_issue(hass, entry)
     gone = _remove_old_entities(hass, entry)
     _replaced_issue(hass, gone)
     _removed_in_use_issue(hass, gone)
     _renamed_issue(hass, *_rename_entities(hass, entry))
     coord = WpoCoordinator(hass, entry)
+    coord.learned_migrated = learned
     entry.runtime_data = coord
     await coord.async_load()
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)

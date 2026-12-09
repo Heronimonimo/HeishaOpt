@@ -536,6 +536,9 @@ internal_settings:              # former settings, fixed since step 7 (no entity
   lowload: true                 # low-load mode: the minimum load at the minimum frequency
   series_shadow: true           # the fitted model against the measurements, live once a minute (sensor.wpo_fitted_model)
 
+# place (step 8, docs/settings-placement.md): "setup" = the setup questions (also Reconfigure), "options" = Configure
+# (the options flow, expert); without it the setting is an entity (daily use, automations). The learned model values
+# (p_*) are no entities either: read-only in the panel, a manual override under Configure → Learned values.
 settings_numbers:
   # general
   # comfort: a target with a free band (± soft_band) and hard limits (± hard_band) around it; at night
@@ -584,6 +587,7 @@ settings_numbers:
     icon: "mdi:arrow-collapse-horizontal"
   # heat pump limits
   flow_min:
+    place: "options"
     name: "Min flow temperature"
     min: 15
     max: 40
@@ -593,6 +597,7 @@ settings_numbers:
     icon: "mdi:thermometer-water"
     expert: true
   flow_max:
+    place: "options"
     name: "Max flow temperature"
     min: 25
     max: 60
@@ -609,6 +614,7 @@ settings_numbers:
     default: 1.40
     icon: "mdi:fire"
   hybrid_gas_kwh_m3:
+    place: "setup"
     name: "Hybrid: kWh per unit of fuel (gas 9.77 per m³, pellets about 4.8 per kg)"
     min: 1
     max: 15
@@ -618,6 +624,7 @@ settings_numbers:
     icon: "mdi:fire"
     expert: true
   hybrid_boiler_eff:
+    place: "setup"
     name: "Hybrid: efficiency of a fuel source (boiler, pellet stove)"
     min: 50
     max: 110
@@ -626,6 +633,7 @@ settings_numbers:
     default: 90
     icon: "mdi:fire-circle"
   hybrid_boiler_min_kw:
+    place: "setup"
     name: "Hybrid: second source minimum output"
     min: 0
     max: 50
@@ -634,6 +642,7 @@ settings_numbers:
     default: 4.0
     icon: "mdi:fire-circle"
   hybrid_boiler_max_kw:
+    place: "setup"
     name: "Hybrid: second source maximum output"
     min: 0
     max: 60
@@ -642,6 +651,7 @@ settings_numbers:
     default: 20.0
     icon: "mdi:fire-circle"
   hybrid_boiler_flow_max:
+    place: "setup"
     name: "Hybrid: highest water temperature (a source in the water circuit)"
     min: 30
     max: 85
@@ -650,6 +660,7 @@ settings_numbers:
     default: 60
     icon: "mdi:thermometer-high"
   hybrid_cop_7:
+    place: "setup"
     name: "Hybrid: COP of an electric source at +7 °C (element 1, airco e.g. 4)"
     min: 1
     max: 8
@@ -658,6 +669,7 @@ settings_numbers:
     default: 1.0
     icon: "mdi:flash"
   hybrid_cop_m7:
+    place: "setup"
     name: "Hybrid: COP of an electric source at −7 °C (element 1, airco e.g. 2.5)"
     min: 1
     max: 8
@@ -666,6 +678,7 @@ settings_numbers:
     default: 1.0
     icon: "mdi:flash"
   hybrid_min_on:
+    place: "setup"
     name: "Hybrid: second source minimum on time (0: as the heat pump)"
     min: 0
     max: 240
@@ -674,6 +687,7 @@ settings_numbers:
     default: 0
     icon: "mdi:timer-play-outline"
   hybrid_min_off:
+    place: "setup"
     name: "Hybrid: second source minimum off time (0: as the heat pump)"
     min: 0
     max: 240
@@ -682,6 +696,7 @@ settings_numbers:
     default: 0
     icon: "mdi:timer-pause-outline"
   pump_min_flow:
+    place: "options"
     name: "Pump: minimum flow while running (steer pump duty)"
     min: 5
     max: 30
@@ -692,6 +707,7 @@ settings_numbers:
     expert: true
     no_replan: true
   pump_dt_k:
+    place: "options"
     name: "Pump: ΔT to aim for without a usable power curve (steer pump duty)"
     min: 2
     max: 8
@@ -719,6 +735,7 @@ settings_numbers:
     default: 0
     icon: "mdi:transmission-tower-export"
   heater_kw:
+    place: "options"
     name: "Backup heater power (0: from HeishaMon TOP147 or the model code, e.g. WH-MDC05J3E5: 3 kW)"
     min: 0
     max: 12
@@ -728,6 +745,7 @@ settings_numbers:
     icon: "mdi:heating-coil"
     expert: true
   fallback_target:
+    place: "options"
     name: "Fallback water target (mode on, no valid plan)"
     min: 20
     max: 55
@@ -736,6 +754,7 @@ settings_numbers:
     default: 35
     icon: "mdi:thermometer-alert"
   alt_offset_k:
+    place: "options"
     name: "Alternative sensor: reading offset at 0 °C (reading = T + offset + slope × T)"
     min: -15
     max: 5
@@ -745,6 +764,7 @@ settings_numbers:
     icon: "mdi:thermometer-chevron-down"
     expert: true
   alt_slope:
+    place: "options"
     name: "Alternative sensor: slope of the offset per K outdoor"
     min: -1
     max: 1
@@ -754,6 +774,7 @@ settings_numbers:
     icon: "mdi:thermometer-chevron-down"
     expert: true
   min_on:
+    place: "options"
     name: "Min on time"
     min: 0
     max: 120
@@ -763,6 +784,7 @@ settings_numbers:
     icon: "mdi:timer-play"
     expert: true
   min_off:
+    place: "options"
     name: "Min off time"
     min: 0
     max: 120
@@ -773,6 +795,7 @@ settings_numbers:
     expert: true
   # water target output (direct mode) with soft start
   target_low:
+    place: "options"
     name: "Lowest water target"
     min: 20
     max: 30
@@ -783,6 +806,7 @@ settings_numbers:
     expert: true
   # price
   markup:
+    place: "setup"
     name: "Supplier markup"
     min: 0
     max: 0.5
@@ -791,6 +815,7 @@ settings_numbers:
     default: 0.02
     icon: "mdi:cash-plus"
   energy_tax:
+    place: "setup"
     name: "Energy tax"
     min: 0
     max: 0.5
@@ -799,6 +824,7 @@ settings_numbers:
     default: 0.1016
     icon: "mdi:bank"
   vat:
+    place: "setup"
     name: "VAT"
     min: 0
     max: 30
@@ -809,6 +835,7 @@ settings_numbers:
   # online model-bias correction
   # fit
   fit_days:
+    place: "options"
     name: "Fit window: the last ... heating days (house and heat pump)"
     min: 14
     max: 365
@@ -953,6 +980,7 @@ settings_selects:
     default: "shadow"
     icon: "mdi:state-machine"
   hp_model:
+    place: "setup"
     name: "Heat pump model (capacity table)"
     options: ["auto", "none"]
     append_tables: true
@@ -960,6 +988,7 @@ settings_selects:
     icon: "mdi:heat-pump"
     expert: true
   hybrid_source:
+    place: "setup"
     name: "Hybrid: the second heat source"
     options: ["gas_boiler", "electric_element", "pellet_stove", "airco"]
     default: "gas_boiler"
@@ -967,14 +996,17 @@ settings_selects:
 
 settings_switches:
   price_incl:
+    place: "setup"
     name: "Price already includes tax and VAT"
     default: false
     icon: "mdi:cash-check"
   price_forecast:
+    place: "setup"
     name: "Plan past the last known price with a price forecast (stroomvoorspeller.nl, NL)"
     default: false
     icon: "mdi:crystal-ball"
   fit_auto_apply:
+    place: "options"
     name: "Apply fit automatically"
     default: true
     icon: "mdi:auto-fix"
@@ -988,11 +1020,13 @@ settings_switches:
     default: true
     icon: "mdi:thermometer-water"
   use_alt:
+    place: "options"
     name: "Use the alternative outdoor sensor to boost capacity (expert: risk of late defrosts without the HeishaMon fallback rules, see README)"
     default: false
     icon: "mdi:thermometer-chevron-down"
     expert: true
   control_alt:
+    place: "options"
     name: "Steer the alternative outdoor sensor (mode on; expert, see README)"
     default: false
     icon: "mdi:thermometer-chevron-down"
@@ -1002,10 +1036,12 @@ settings_switches:
     default: false
     icon: "mdi:heating-coil"
   hybrid:
+    place: "setup"
     name: "Hybrid: a second heat source (gas boiler, electric element, pellet stove, airco)"
     default: false
     icon: "mdi:fire"
   hybrid_parallel:
+    place: "setup"
     name: "Hybrid: heat pump and a water-circuit source may run at the same time (a room source always may)"
     default: false
     icon: "mdi:call-merge"
@@ -1014,6 +1050,7 @@ settings_switches:
     default: true
     icon: "mdi:account-check"
   hybrid_modulating:
+    place: "setup"
     name: "Hybrid: the second source takes a level or water temperature (off: on/off only, at its maximum)"
     default: true
     icon: "mdi:tune-vertical"
@@ -1027,6 +1064,7 @@ settings_switches:
     icon: "mdi:pump"
     no_replan: true
   correct_water_temps:
+    place: "options"
     name: "Correct the water temperatures for the sensors' offset (the models; the steering keeps the heat pump's readings)"
     default: true
     icon: "mdi:thermometer-check"

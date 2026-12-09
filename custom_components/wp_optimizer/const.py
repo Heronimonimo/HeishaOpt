@@ -92,6 +92,27 @@ def is_expert(key: str) -> bool:
     return key in EXPERT or key.startswith("p_")
 
 
+# Where each setting lives since step 8 (settings.yaml `place`, docs/settings-placement.md): "setup" (the setup
+# questions, also Reconfigure), "options" (Configure, expert), "learned" (the p_* model values: read-only in the panel,
+# a manual override under Configure) or "entity" (daily use and automations: only these are entities).
+PLACE = {k: ("learned" if k.startswith("p_") else e.get("place", "entity")) for k, e in _ALL.items()}
+ENTITY_KEYS = frozenset(k for k, v in PLACE.items() if v == "entity")
+SETUP_KEYS = tuple(k for k, v in PLACE.items() if v == "setup")
+OPTION_KEYS = tuple(k for k, v in PLACE.items() if v == "options")
+LEARNED_KEYS = tuple(k for k, v in PLACE.items() if v == "learned")
+OPT_SETTINGS = "settings"          # entry.options[OPT_SETTINGS]: {key: value} of the setup and options settings
+OPT_DEVICE = "heishamon_device"    # entry.options: the HeishaMon device (device registry id) picked in the setup
+
+
+def platform_of(key: str) -> str:
+    """The entity platform a setting has (or had before step 8)."""
+    for platform, sec in (("number", "settings_numbers"), ("select", "settings_selects"),
+                          ("switch", "settings_switches"), ("time", "settings_times")):
+        if key in CFG[sec]:
+            return platform
+    raise KeyError(key)
+
+
 FITTED_KEYS = ["heat_loss", "heat_loss_wind", "thermal_mass", "mass_coupling", "sun_gain", "sun_gain_slow", "internal_gain",
                "air_offset", "air_sun", "air_wind",
                "off_drop", "water_mass", "gain_c1", "gain_s1", "gain_c2", "gain_s2",
@@ -110,7 +131,10 @@ STEP7_SETTINGS = (("select", "forecast_source"), ("switch", "series_shadow"), ("
                                             "soft_below", "step_down", "soft_freq", "minload_margin", "bias_gain",
                                             "bias_max", "bias_window_min", "fit_max_rmse")),
                   ("switch", "test_mode"), ("number", "test_target"), ("number", "test_max_min"), ("number", "test_freq"))
-REMOVED_ENTITIES = (*STEP7_SETTINGS, ("number", "p_cop_k"), ("number", "p_cop_defrost"), ("number", "p_cop_m"), ("number", "p_cop_part"),
+# step 8: the setup, options and learned settings are no entities any more (their values move into the config entry's
+# options and the integration's store once, at the first start: settings_migrate.py)
+STEP8_MOVED = tuple((platform_of(k), k) for k in (*SETUP_KEYS, *OPTION_KEYS, *LEARNED_KEYS))
+REMOVED_ENTITIES = (*STEP7_SETTINGS, *STEP8_MOVED, ("number", "p_cop_k"), ("number", "p_cop_defrost"), ("number", "p_cop_m"), ("number", "p_cop_part"),
                     ("number", "p_hz_kw0"), ("number", "p_hz_kw1"), ("number", "p_hz_c"), ("number", "p_qmin"),
                     ("number", "p_qmin_out"), ("number", "p_qmax0"), ("number", "p_qmax1"),
                     ("number", "p_alt_offset"), ("number", "p_alt_sun"), ("number", "p_alt_wind"),
@@ -123,7 +147,12 @@ REMOVED_ENTITIES = (*STEP7_SETTINGS, ("number", "p_cop_k"), ("number", "p_cop_de
 REPLACED_ENTITIES = {"refrigerant_model": "sensor.wpo_unit_heat_factor, sensor.wpo_unit_defrost_factor, "
                                           "sensor.wpo_unit_outdoor_offset (and sensor.wpo_fitted_model)",
                      **{k: "the service wp_optimizer.test_run (target, hz, minutes)"
-                        for k in ("test_mode", "test_target", "test_max_min", "test_freq")}}
+                        for k in ("test_mode", "test_target", "test_max_min", "test_freq")},
+                     **{k: "Settings → Devices & services → HeishaOpt → Reconfigure (the value is kept)" for k in SETUP_KEYS},
+                     **{k: "Settings → Devices & services → HeishaOpt → Configure → Expert settings (the value is kept)"
+                        for k in OPTION_KEYS},
+                     **{k: "read-only in the HeishaOpt panel (What it learned); a manual override: Configure → Learned "
+                           "values (the value is kept)" for k in LEARNED_KEYS}}
 # Entities renamed to the glossary's terms (0.28): (platform, old key, new key). The unique id and, when it was the
 # default, the entity id move to the new key at setup (history and statistics stay); a repair issue lists them.
 # net_heat_power (into the house only) moves to house_heat_power, its meaning; heat_power is all heat incl. the tank

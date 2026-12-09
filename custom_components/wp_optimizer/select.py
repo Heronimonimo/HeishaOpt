@@ -1,17 +1,17 @@
-"""Choice settings (mode, step size, model, COP and heat sources, fit day)."""
+"""Choice settings of daily use: the mode (the Model and the hybrid source moved into the setup in step 8)."""
 from __future__ import annotations
 
 from homeassistant.components.select import SelectEntity
 from homeassistant.const import EntityCategory
 from homeassistant.helpers.restore_state import RestoreEntity
 
-from .const import SELECTS
+from .const import ENTITY_KEYS, SELECTS
 from .entity import WpoEntity
 
 
 async def async_setup_entry(hass, entry, async_add_entities) -> None:
     coord = entry.runtime_data
-    async_add_entities(WpoSelect(coord, k, *v) for k, v in SELECTS.items())
+    async_add_entities(WpoSelect(coord, k, *v) for k, v in SELECTS.items() if k in ENTITY_KEYS)
 
 
 class WpoSelect(WpoEntity, SelectEntity, RestoreEntity):
