@@ -551,14 +551,19 @@
     .chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px 3px 6px; border-radius: 16px; background: var(--secondary-background-color, rgba(127,127,127,.1));
       font-size: 13px; cursor: pointer; white-space: nowrap; border: 1px solid transparent; }
     .chip ha-icon { --mdc-icon-size: 18px; }
-    .chip.bad { border-color: var(--error-color, #db4437); color: var(--error-color, #db4437); }
-    .chip.warn { border-color: var(--warning-color, #ffa600); }
-    .banner { border-radius: 10px; padding: 10px 14px; font-size: 14px; border: 1px solid; }
+    .tile ha-icon { --mdc-icon-size: 22px; color: var(--state-icon-color, var(--primary-color)); flex: none; }
+    .chip ha-icon { color: var(--state-icon-color, var(--secondary-text-color)); }
+    .chip.on ha-icon { color: var(--state-active-color, var(--primary-color)); }
+    .chip.warn { border-color: var(--warning-color, #ffa600); } .chip.warn ha-icon { color: var(--warning-color, #ffa600); }
+    .chip.bad { border-color: var(--error-color, #db4437); color: var(--error-color, #db4437); } .chip.bad ha-icon { color: var(--error-color, #db4437); }
+    .chip.modechip select { border: 0; background: none; color: inherit; font: inherit; padding: 0; }
+    .banner { border-radius: 10px; padding: 10px 14px; font-size: 14px; border: 1px solid; display: flex; gap: 10px; align-items: flex-start; }
+    .banner.error ha-icon { color: var(--error-color, #db4437); } .banner.warning ha-icon { color: var(--warning-color, #ffa600); }
     .banner.error { border-color: var(--error-color, #db4437); background: rgba(219,68,55,.08); }
     .banner.warning { border-color: var(--warning-color, #ffa600); background: rgba(255,166,0,.08); }
     .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
     .tile { border: 1px solid var(--divider-color); border-radius: 10px; padding: 8px 10px; cursor: pointer; display: flex; gap: 8px; align-items: center; min-width: 0; }
-    .tile .v { font-size: 16px; font-weight: 500; } .tile .l { font-size: 12px; color: var(--secondary-text-color); overflow: hidden; text-overflow: ellipsis; }
+    .tile .v { font-size: 16px; font-weight: 500; overflow-wrap: anywhere; } .tile .l { font-size: 12px; color: var(--secondary-text-color); overflow: hidden; text-overflow: ellipsis; }
     .settings .srow { display: flex; align-items: center; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--divider-color); font-size: 14px; }
     .settings .srow:last-child { border-bottom: 0; }
     .settings .sname { flex: 1; min-width: 0; cursor: pointer; }
@@ -807,54 +812,68 @@
 
     // ---- status block, banners
     renderStatus() {
-      const p = this, chips = [], mk = (icon, text, eid, cls, title) => h('span', { class: 'chip ' + (cls || ''), title: title || '', onclick: () => p.moreInfo(eid) }, h('ha-icon', { icon }), text);
+      // chips: an MDI icon (HA's <ha-icon>), the value, the full name as tooltip; the colour follows the state
+      // (on: accent, warn: amber, bad: red when stale or an error); a click opens the entity
+      const p = this, chips = [], n = nowS();
+      const mk = (icon, text, eid, cls, title) => h('span', { class: 'chip ' + (cls || ''), title: title || '', onclick: () => p.moreInfo(eid) }, h('ha-icon', { icon }), text);
       const fz = this.sv(this.S('compressor_freq')), el = this.sv(this.S('elec_power')), elU = ((this.st(this.S('elec_power')) || {}).attributes || {}).unit_of_measurement;
-      chips.push(mk(fz > 0 ? 'mdi:fan' : 'mdi:fan-off', fz > 0 ? Math.round(fz) + ' Hz' : 'Off', this.S('compressor_freq'), fz > 0 ? 'warn' : ''));
-      if (el != null && !isEnergy(elU)) chips.push(mk('mdi:flash', fx(el * convFactor(elU, 'kW'), 2) + ' kW', this.S('elec_power'), '', 'Electricity'));
+      chips.push(mk('mdi:sine-wave', fz > 0 ? Math.round(fz) + ' Hz' : 'Off', this.S('compressor_freq'), fz > 0 ? 'on' : '', 'Compressor frequency' + (fz > 0 ? '' : ': off')));
+      if (el != null && !isEnergy(elU)) chips.push(mk('mdi:flash', fx(el * convFactor(elU, 'kW'), 2) + ' kW', this.S('elec_power'), '', 'Electricity (heat pump)'));
       chips.push(mk('mdi:fire', fx(this.sv(this.E('heat_power')), 1) + ' kW', this.E('heat_power'), '', 'Heat power (house + hot water)'));
-      const cop = this.sv(this.E('cop_now')); chips.push(mk('mdi:speedometer', 'COP ' + (cop == null ? '–' : fx(cop, 1)), this.E('cop_now')));
-      chips.push(mk('mdi:radiator', fx(this.sv(this.E('radiator_heat')), 1) + ' kW', this.E('radiator_heat'), '', 'Radiator heat'));
-      chips.push(mk('mdi:water-thermometer', fx(this.sv(this.S('outlet')), 1) + ' °C', this.S('outlet'), '', 'Flow temperature'));
-      chips.push(mk('mdi:home-thermometer', fx(this.sv(this.S('room')), 1) + ' °C', this.S('room'), '', 'Room'));
-      chips.push(mk('mdi:thermometer', fx(this.sv(this.S('outdoor')), 1) + ' °C', this.S('outdoor'), '', 'Outdoor'));
+      const cop = this.sv(this.E('cop_now')); chips.push(mk('mdi:gauge', 'COP ' + (cop == null ? '–' : fx(cop, 1)), this.E('cop_now'), '', 'COP now (measured, 15 min)'));
+      chips.push(mk('mdi:radiator', fx(this.sv(this.E('radiator_heat')), 1) + ' kW', this.E('radiator_heat'), '', 'Radiator heat (what the radiators give the house now)'));
+      chips.push(mk('mdi:waves-arrow-right', fx(this.sv(this.S('outlet')), 1) + ' °C', this.S('outlet'), '', 'Flow temperature (outlet)'));
+      chips.push(mk('mdi:home-thermometer', fx(this.sv(this.S('room')), 1) + ' °C', this.S('room'), '', 'Room temperature'));
+      chips.push(mk('mdi:thermometer', fx(this.sv(this.S('outdoor')), 1) + ' °C', this.S('outdoor'), '', 'Outdoor temperature'));
+      const valve = this.st(this.S('three_way_valve')), dfr = this.st(this.S('defrost'));
+      if (valve && /^(tank|dhw|hot.?water|on|1|true)$/i.test(valve.state)) chips.push(mk('mdi:water-boiler', 'Hot water', this.S('three_way_valve'), 'on', 'Heating the hot-water tank now'));
+      if (dfr && /^(on|1|true|defrost.*)$/i.test(dfr.state)) chips.push(mk('mdi:snowflake-melt', 'Defrost', this.S('defrost'), 'on', 'Defrosting the outdoor coil now'));
       const pl = this.sv(this.Ed('power_limit', 'number')), plp = this.sv(this.Ed('power_limit_plan', 'number')), wt = this.attr('water_target').power_limit || {};
       if (pl > 0) {
         let t = 'Live ≤ ' + fx(pl / 1000, 2) + ' kW'; const hz = this.sv(this.E('power_limit_hz'));
         if (plp > 0 && plp < pl) t += ' (plan lower)'; else if (wt.off) t += ' · off'; else if (hz != null) t += ' · ≤ ' + Math.round(hz) + ' Hz';
-        chips.push(mk('mdi:transmission-tower', t, this.Ed('power_limit', 'number'), wt.capped ? 'bad' : 'warn'));
+        chips.push(mk('mdi:transmission-tower', t, this.Ed('power_limit', 'number'), wt.capped ? 'bad' : 'warn', 'Power limit now' + (wt.capped ? ': limiting the compressor' : '')));
       }
       if (plp > 0) {
         const nb = (this.attr('plan_heat').plan || []).filter((x) => x.q_limit != null && x.q_set >= x.q_limit - 0.05).length;
-        chips.push(mk('mdi:transmission-tower-export', 'Plan ≤ ' + fx(plp / 1000, 2) + ' kW' + (nb ? ' · binds ' + fx(nb / 4, 1) + ' h' : ' · not binding'), this.Ed('power_limit_plan', 'number'), nb ? 'warn' : ''));
+        chips.push(mk('mdi:transmission-tower-export', 'Plan ≤ ' + fx(plp / 1000, 2) + ' kW' + (nb ? ' · binds ' + fx(nb / 4, 1) + ' h' : ' · not binding'), this.Ed('power_limit_plan', 'number'), nb ? 'warn' : '', 'Power limit for the plan'));
       }
       const hs = this.st(this.S('room_heater_set'));
-      if (hs && hs.state === 'free') { const on = (this.st(this.S('heater_on')) || {}).state === 'on'; chips.push(mk('mdi:heating-coil', 'Backup heater ' + (on ? 'on' : 'free'), this.S('heater_on'), on ? 'bad' : 'warn')); }
-      const fa = isoS(this.attr('fit_status').fitted_at), pa = isoS(this.attr('plan_heat').generated_at), n = nowS();
-      chips.push(mk('mdi:school', 'Fit ' + (fa ? (tf(fa, 'ymd') === tf(n, 'ymd') ? tf(fa, 'hm') : tf(fa, 'dhm')) : '–'), this.E('fit_status'), fa && n - fa < 8 * D ? '' : 'bad', 'Red: no House model fit for more than 8 days'));
-      chips.push(mk('mdi:calendar-clock', 'Plan ' + (pa ? (tf(pa, 'ymd') === tf(n, 'ymd') ? tf(pa, 'hm') : tf(pa, 'dhm')) : '–'), this.E('plan_status'), pa && n - pa < 1800 ? '' : 'bad', 'Red: the plan is older than 30 minutes'));
+      if (hs && hs.state === 'free') { const on = (this.st(this.S('heater_on')) || {}).state === 'on'; chips.push(mk('mdi:heating-coil', 'Heater ' + (on ? 'on' : 'free'), this.S('heater_on'), on ? 'bad' : 'warn', 'Backup heater: ' + (on ? 'on now' : 'free to switch on'))); }
+      const fa = isoS(this.attr('fit_status').fitted_at), pa = isoS(this.attr('plan_heat').generated_at), when = (t) => tf(t, 'ymd') === tf(n, 'ymd') ? tf(t, 'hm') : tf(t, 'dhm');
+      const fitOld = !(fa && n - fa < 8 * D), planOld = !(pa && n - pa < 1800);
+      chips.push(mk('mdi:chart-bell-curve', 'Fit ' + (fa ? when(fa) : '–'), this.E('fit_status'), fitOld ? 'bad' : '', 'Last House model fit' + (fitOld ? ': more than 8 days ago (red)' : '')));
+      chips.push(mk('mdi:calendar-clock', 'Plan ' + (pa ? when(pa) : '–'), this.E('plan_status'), planOld ? 'bad' : '', 'Last plan' + (planOld ? ': older than 30 minutes (red)' : '')));
       this.$status.replaceChildren(h('div', { class: 'chips' }, chips));
-      // header badges: mode, health, steering
-      const b = (key, dom, icon) => { const eid = this.Ed(key, dom), s = this.st(eid); return s ? mk(icon, s.state, eid, key === 'health' && s.state !== 'ok' ? 'bad' : '') : null; };
+      // top bar: Mode (a choice), Sensor health, Steering
+      const b = (key, icon, name, bad) => { const eid = this.E(key), s = this.st(eid); return s ? mk(icon, s.state, eid, bad(s.state) ? 'bad' : '', name + ': ' + s.state) : null; };
       const ms = this.st(this.Ed('mode', 'select'));
-      if (ms && !this.$mode) this.$mode = h('select', { class: 'mode', title: 'Mode: off, shadow (advice only) or on (steers the heat pump)',
-        onchange: (e) => this._hass.callService('select', 'select_option', { entity_id: this.Ed('mode', 'select'), option: e.target.value }) });
-      if (ms && this.shadowRoot.activeElement !== this.$mode) this.$mode.replaceChildren(...(ms.attributes.options || []).map((o) => h('option', { value: o, selected: o === ms.state }, 'Mode: ' + o)));
-      this.$badges.replaceChildren(...[ms ? this.$mode : null, b('health', 'sensor', 'mdi:heart-pulse'), b('steering', 'sensor', 'mdi:steering')].filter(Boolean));
+      if (ms && !this.$mode) {
+        this.$modeSel = h('select', { class: 'mode', title: 'Mode: off, shadow (advice only) or on (steers the heat pump)',
+          onchange: (e) => this._hass.callService('select', 'select_option', { entity_id: this.Ed('mode', 'select'), option: e.target.value }) });
+        this.$mode = h('span', { class: 'chip modechip', title: 'Mode' }, h('ha-icon', { icon: 'mdi:heat-pump' }), this.$modeSel);
+      }
+      if (ms && this.shadowRoot.activeElement !== this.$modeSel) {
+        this.$modeSel.replaceChildren(...(ms.attributes.options || []).map((o) => h('option', { value: o, selected: o === ms.state }, o)));
+        this.$mode.className = 'chip modechip ' + (ms.state === 'on' ? 'on' : ms.state === 'off' ? 'warn' : '');
+      }
+      this.$badges.replaceChildren(...[ms ? this.$mode : null, b('health', 'mdi:heart-pulse', 'Sensor health', (v) => v !== 'ok'),
+        b('steering', 'mdi:steering', 'Steering', (v) => v === 'paused')].filter(Boolean));
       this.renderBanners();
     }
     renderBanners() {
-      const out = [], n = nowS();
-      for (const x of this.ws.notices || []) out.push([x.level || 'warning', x.text || String(x)]);
+      const out = [];
+      for (const x of this.ws.notices || []) out.push([x.level || 'warning', x.text || String(x), x.icon]);
       if (this.ws.error) out.push(['error', 'HeishaOpt did not answer the panel (' + this.ws.error + '). Is the integration loaded?']);
       // step 8: heat-pump errors (sensor.wpo_heat_pump_error: code and meaning, shown when active or seen in the last 24 h)
       const er = this.st(this.E('heat_pump_error'));
       if (er) {
         const a = er.attributes || {}, seen = isoS(a.last_seen), active = er.state && !['ok', 'none', 'no error', 'unknown', 'unavailable', 'off', 'H00'].includes(er.state);
-        if (active || (seen && n - seen < D)) out.push(['error', 'Heat pump error ' + (a.code || er.state) + (a.meaning ? ': ' + a.meaning : '') + (active ? '' : ' (seen ' + ago(seen) + ')')]);
+        if (active || (seen && nowS() - seen < D)) out.push(['error', 'Heat pump error ' + (a.code || er.state) + (a.meaning ? ': ' + a.meaning : '') + (active ? '' : ' (seen ' + ago(seen) + ')')]);
       }
       const hl = this.st(this.E('health'));
-      if (hl && hl.state !== 'ok') out.push(['warning', 'Sensor health: ' + hl.state + ((hl.attributes.reduced || []).length ? ' — ' + hl.attributes.reduced.join('; ') : '')]);
-      this.$banner.replaceChildren(...out.map(([lvl, t]) => h('div', { class: 'banner ' + lvl, html: md(t) })));
+      if (hl && hl.state !== 'ok') out.push(['warning', 'Sensor health: ' + hl.state + ((hl.attributes.reduced || []).length ? ' — ' + hl.attributes.reduced.join('; ') : ''), 'mdi:heart-pulse']);
+      this.$banner.replaceChildren(...out.map(([lvl, t, icon]) => h('div', { class: 'banner ' + lvl }, h('ha-icon', { icon: icon || (lvl === 'error' ? 'mdi:alert-circle' : 'mdi:alert') }), h('span', { html: md(t) }))));
     }
 
     // ---- blocks
@@ -880,7 +899,7 @@
     text(fn, cls = 'text') { const el = h('div', { class: cls }); const b = { el, update: () => { try { el.innerHTML = fn() || ''; } catch (e) { el.textContent = ''; } } }; this.blocks.push(b); b.update(); return el; }
     tiles(list) {
       const el = h('div', { class: 'tiles' });
-      const b = { update: () => el.replaceChildren(...list.map((t) => { const v = t.value(); return h('div', { class: 'tile', onclick: () => this.moreInfo(t.eid && t.eid()) }, h('ha-icon', { icon: t.icon || 'mdi:information-outline' }), h('div', { style: 'min-width:0' }, h('div', { class: 'v' }, v), h('div', { class: 'l' }, t.label))); })) };
+      const b = { update: () => el.replaceChildren(...list.filter((t) => !t.when || t.when()).map((t) => { const v = t.value(); return h('div', { class: 'tile', onclick: () => this.moreInfo(t.eid && t.eid()) }, h('ha-icon', { icon: t.icon || 'mdi:information-outline' }), h('div', { style: 'min-width:0' }, h('div', { class: 'v' }, v), h('div', { class: 'l' }, t.label))); })) };
       this.blocks.push(b); b.update(); return el;
     }
     // settings rows: inline controls (number, switch, select, time, button); the name opens the entity's own dialog
@@ -961,7 +980,8 @@
       { label: 'Hot water heat power', icon: 'mdi:water-boiler', value: () => fmtU(p.sv(p.E('hot_water_heat_power')), 'kW'), eid: () => p.E('hot_water_heat_power') },
       { label: 'Planned water temperature', icon: 'mdi:thermometer-water', value: () => fmtU(p.sv(p.E('plan_flow')), '°C'), eid: () => p.E('plan_flow') },
       { label: 'Compressor', icon: 'mdi:sine-wave', value: () => fmtU(num(p.attr('water_target').compressor_freq), 'Hz'), eid: () => p.E('water_target') },
-      { label: 'Efficiency now (COP)', icon: 'mdi:speedometer', value: () => fx(p.sv(p.E('cop_now')), 1), eid: () => p.E('cop_now') },
+      { label: 'Efficiency now (COP)', icon: 'mdi:gauge', value: () => fx(p.sv(p.E('cop_now')), 1), eid: () => p.E('cop_now') },
+      { label: 'Defrost (deice rule)', icon: 'mdi:snowflake-melt', when: () => !!p.st(p.E('defrost_advice')), value: () => ((p.st(p.E('defrost_advice')) || {}).state || '–') + (p.attr('defrost_advice').reason ? ' · ' + p.attr('defrost_advice').reason : ''), eid: () => p.E('defrost_advice') },
       { label: 'Alternative outdoor sensor', icon: 'mdi:thermometer-chevron-down', value: () => ((p.st(p.E('alt_sensor')) || {}).state || '–') + (p.attr('alt_sensor').reason ? ' · ' + p.attr('alt_sensor').reason : ''), eid: () => p.E('alt_sensor') },
     ]), p.text(() => freqText(p)), p.text(() => steeringText(p)), p.details('Water sensors, flow sensor, Water loop model and unit factors', [p.text(() => sensorsText(p))], false, 'sensors'));
     pg.append(now);
@@ -989,7 +1009,7 @@
   function buildLearned(p) {
     const pg = p.$pages.learned;
     pg.append(h('div', { class: 'card' }, h('h2', {}, 'What it learned'), p.tiles([
-      { label: 'Last fit', icon: 'mdi:school', value: () => ((p.st(p.E('fit_status')) || {}).state || '–') + (p.attr('fit_status').fitted_at ? ' · ' + ago(isoS(p.attr('fit_status').fitted_at)) : ''), eid: () => p.E('fit_status') },
+      { label: 'Last fit', icon: 'mdi:chart-bell-curve', value: () => ((p.st(p.E('fit_status')) || {}).state || '–') + (p.attr('fit_status').fitted_at ? ' · ' + ago(isoS(p.attr('fit_status').fitted_at)) : ''), eid: () => p.E('fit_status') },
       { label: 'Model error (24 h)', icon: 'mdi:target', value: () => fmtU(p.sv(p.E('fit_rmse')), 'K'), eid: () => p.E('fit_rmse') },
       { label: 'Live correction', icon: 'mdi:tune-variant', value: () => fmtU(p.sv(p.E('model_bias')), 'K'), eid: () => p.E('model_bias') },
     ]), p.text(() => learnedText(p)), p.text(() => balanceText(p))));
@@ -1013,7 +1033,6 @@
     const apply = () => {
       spec.series = sel.flatMap((q) => QMAP[q].ser).filter((s) => show === 'both' || (show === 'm' ? SERIES[s].kind !== 'p' : SERIES[s].kind !== 'm'));
       LS.set('explore', sel); LS.set('exploreShow', show);
-      history.replaceState(null, '', location.pathname + location.search + '#explore=' + sel.join(','));
       drawPicker(); chart.key = null; p.refreshCharts();
     };
     const drawPicker = () => {
@@ -1022,7 +1041,7 @@
         h('div', { class: 'grp' }, h('span', { class: 'gl' }, 'Presets'), Object.entries(EXPLORE_PRESETS).map(([n, qs]) => h('button', { class: 'chipbtn' + (qs.join() === sel.join() ? ' on' : ''), onclick: () => { sel = qs.slice(); apply(); } }, n)),
           h('button', { class: 'chipbtn', onclick: () => { sel = LS.get('exploreCustom', []); apply(); } }, 'Custom'),
           h('button', { class: 'chipbtn', title: 'Save this choice as Custom (this browser)', onclick: () => LS.set('exploreCustom', sel) }, 'Save as Custom'),
-          h('button', { class: 'chipbtn', title: 'Copy a link to this choice', onclick: () => navigator.clipboard && navigator.clipboard.writeText(location.href) }, 'Copy link')),
+          h('button', { class: 'chipbtn', title: 'Copy a link to this choice', onclick: () => navigator.clipboard && navigator.clipboard.writeText(location.origin + location.pathname + '#explore=' + sel.join(',')) }, 'Copy link')),
         h('div', { class: 'grp' }, h('span', { class: 'gl' }, 'Show'), [['both', 'Measured + plan'], ['m', 'Measured'], ['p', 'Plan']].map(([k, l]) => h('button', { class: 'chipbtn' + (show === k ? ' on' : ''), onclick: () => { show = k; apply(); } }, l))),
         ...QUANT.map(([g, qs]) => h('div', { class: 'grp' }, h('span', { class: 'gl' }, g), qs.map(([id, label]) => {
           const on = sel.includes(id), unit = QMAP[id].unit, third = !on && u.length >= 2 && !u.includes(unit);

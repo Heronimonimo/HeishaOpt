@@ -29,7 +29,11 @@ const html = `<!DOCTYPE html>
 <div class="frame" id="frame"></div>
 <script>${read(join(fe, 'vendor', 'uPlot.iife.min.js'))}</script>
 <script>
-customElements.define('ha-icon', class extends HTMLElement { connectedCallback() { this.style.cssText = 'display:inline-block;width:8px;height:8px;border-radius:50%;background:currentColor;opacity:.5;margin:0 2px'; } });
+${read(join(here, 'mdi_icons.js'))}
+customElements.define('ha-icon', class extends HTMLElement { connectedCallback() {   // HA's <ha-icon>, from the icon paths
+  const d = MDI_ICONS[this.getAttribute('icon')] || ''; const sz = 'var(--mdc-icon-size, 24px)';
+  this.style.cssText = 'display:inline-flex;width:' + sz + ';height:' + sz + ';flex:none';
+  this.innerHTML = '<svg viewBox="0 0 24 24" width="100%" height="100%" fill="currentColor"><path d="' + d + '"/></svg>'; } });
 customElements.define('ha-menu-button', class extends HTMLElement {});
 ${read(join(here, 'fake_hass.js'))}
 ${read(join(fe, 'heishaopt-panel.js'))}
