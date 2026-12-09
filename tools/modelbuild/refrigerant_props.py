@@ -8,7 +8,8 @@ coefficient table. R32 is fitted too, as a check that the generator reproduces t
 integration; never edited by hand) with a header: source and CoolProp version, date, valid range and the fits' errors.
 
 Forms (x: °C / 70 for saturation; ln p / sc for tsat):
-  lnp, hl, hv, sv, lnrho(sat. vapour): degree-7 polynomials in t/70 over −45..70 °C (R290 −45..80)
+  lnp, hl, hv, sv, lnrho(sat. vapour): degree-7 polynomials in t/70 over −45..70 °C (R290 −45..80, R410A −45..65:
+                                        its critical point is 71.3 °C)
   tsat: degree-7 in ln(p)/sc
   hps: h of superheated vapour from (p MPa, s − s0), total degree ≤ 4 (15 terms)
   tph: T of superheated vapour from (p MPa, (h − h0)/50), total degree ≤ 4
@@ -38,10 +39,13 @@ def _fit2(np, a, b, y):
     return c, float(np.max(np.abs(A @ c - y))), float(np.sqrt(np.mean((A @ c - y) ** 2)))
 
 
+TMAX_C = {'R290': 80.0, 'R410A': 65.0}   # top of the fitted range (°C); others 70. R410A: 6 K below its critical point
+
+
 def fluid_table(fluid: str) -> dict:
     import numpy as np
     from CoolProp.CoolProp import PropsSI as P
-    tmax = 80.0 if fluid == 'R290' else 70.0
+    tmax = TMAX_C.get(fluid, 70.0)
     t = np.linspace(-45.0, tmax, 400)
     T = t + 273.15
     psat = np.array([P('P', 'T', x, 'Q', 0, fluid) for x in T]) / 1e6
@@ -167,7 +171,7 @@ def main(argv=None) -> None:
         for fl, tab in doc['fluids'].items():
             c = tab['coef']
             header = {'source': f"CoolProp {doc.get('coolprop', '?')} (REFPROP-grade equations of state, IIR reference state)",
-                      'generated': time.strftime('%Y-%m-%d'), 'valid_range_c': [-45.0, 80.0 if fl == 'R290' else 70.0],
+                      'generated': time.strftime('%Y-%m-%d'), 'valid_range_c': [-45.0, TMAX_C.get(fl, 70.0)],
                       'valid_range_mpa': c['p_range_MPa'], 'max_error': tab['max_err']}
             print('wrote', write_yaml(fl, c, header), flush=True)
     doc['seconds'] = round(time.time() - t0)
