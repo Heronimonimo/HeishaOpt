@@ -100,6 +100,14 @@ _Avoid_: time-of-day limit, cooking limit, schedule (alone)
 A plan step's power limit: the lowest of *Power limit for the plan* and every Power limit schedule on at any moment of the step (plan field `p_limit`).
 _Avoid_: plan limit (for the per-step value)
 
+**Other heat source**:
+Heat in the house outside the heat pump's water loop that HeishaOpt observes but does not steer: an electric heater, an airco, a stove (wood, pellets, gas). Its heat is measured (its electricity × COP) or learned by the House model fit (its kW while on).
+_Avoid_: uncontrolled source, extra source, second heat source (that is the steered hybrid one)
+
+**Learned heat output**:
+An Other heat source's heat while on (kW), fitted as a gain term of the House model when it has no electricity sensor.
+_Avoid_: stove gain, gain (alone)
+
 ## Calibration
 
 **Unit heat factor**:

@@ -252,7 +252,7 @@ def _fit_attrs(c) -> dict:
             "min_compressor_freq": _r(f.min_freq, 1), "qmin_hours": f.qmin_hours,
             "capacity_fit": {k: v for k, v in (f.capacity or {}).items() if k != "points"},
             "qmin_points": [{"t_out": t, "flow": fl, "q": q} for t, fl, q in f.qmin_points],
-            "starts_used": f.n_starts, "start_profile": f.start_profile,
+            "starts_used": f.n_starts, "start_profile": f.start_profile, "other_heat": getattr(f, "other_heat", None),
             "start_ramp_in_use": c.build_ramp(int(c.settings["step_min"])),
             "heat_balance": c.heat_balance()}
 
@@ -402,6 +402,8 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
                              "how": "the radiator law on the heating water's temperature over the room: measured (outlet) "
                                     "while the pump runs, carried on by the water model when it stands still"}),
         WpoSensor(c, "cop_now", "COP now (measured)", lambda c: c.cop_now, None, "mdi:speedometer"),
+        WpoSensor(c, "other_heat", "Other heat sources (observed)", lambda c: c.other_heat_kw, "kW", "mdi:fireplace",
+                  lambda c: c.heat_sources_info()),
         WpoFittedSensor(c, "fitted_model", "Fitted model (shadow): power now",
                         lambda c: (c.fitted_info().get("now") or {}).get("power_kw"), "kW", "mdi:heat-pump",
                         lambda c: c.fitted_info()),

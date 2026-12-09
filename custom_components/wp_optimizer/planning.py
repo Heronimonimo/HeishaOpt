@@ -138,6 +138,7 @@ class PlanningMixin:
         p.internal_gain += self.observer.bias_kw
         start = self.room_filter.update(p, _time.time(), room, st0.wind, st0.irr, float(self.settings["room_filter"]),
                                         irr_slow=st0.irr_slow, t_mass=tm, delta=self.drop)
+        self.apply_other_heat(steps)                   # Other heat sources: their heat now, fading out (heatsources.py)
         nominal = {st["ts"]: st["t_room"] - st.get("drop", 0.0) for st in (self.plan.steps if self.plan else [])}
         for st in steps:                               # the previous plan's room path for the building mass
             st.t_nom = nominal.get(st.ts)

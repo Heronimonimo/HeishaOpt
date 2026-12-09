@@ -97,11 +97,13 @@
           "ipm_temp": "Inverter (IPM) temperature (auto: HeishaMon TOP55; for the refrigerant model)",
           "fan_speed": "Outdoor fan speed (auto: HeishaMon TOP62; for the refrigerant model)",
           "hide_panel": "Hide the HeishaOpt panel in the sidebar",
-          "power_schedules": "Power limit schedules: a schedule helper and a kW limit while it is on (optional)"
+          "power_schedules": "Power limit schedules: a schedule helper and a kW limit while it is on (optional)",
+          "heat_sources": "Other heat sources: a stove, fireplace, airco or electric heater HeishaOpt does not steer (optional)"
         },
         "description": "Sensors are found automatically from HeishaMon, KNMI and your price integration. Leave a field empty to keep using the automatic choice, or pick another entity.\n\nFound:\n{found}",
         "data_description": {
-          "power_schedules": "While a linked schedule helper is on, the heat pump's electricity is kept under its limit (the lowest of the power limits in force). The plan reads each helper's weekly blocks, so it heats ahead of them."
+          "power_schedules": "While a linked schedule helper is on, the heat pump's electricity is kept under its limit (the lowest of the power limits in force). The plan reads each helper's weekly blocks, so it heats ahead of them.",
+          "heat_sources": "Heat in the house that is not on the heat pump's water loop. With a power sensor (electric heater, airco) its heat is measured (power × COP); otherwise the House model fit learns its output while it is on. While it heats, the plan counts its heat and lets it fade out."
         }
       }
     },
