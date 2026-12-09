@@ -30,19 +30,19 @@ VAL_ROWS = 5000
 HUBER = 0.0                           # --huber k: residuals beyond k sigma count linearly (robust to transients)
 
 
-SU = {'clock': 'run'}                 # --startup-clock: the start-up deficit's clock: minutes running, or also since a defrost
+SU = {'clock': 'run', 'rel': False}                 # --startup-clock: the start-up deficit's clock: minutes running, or also since a defrost
 
 
-def startup_kw(p: dict, row: dict) -> float:
+def startup_kw(p: dict, row: dict, q: float = 1.0) -> float:
     """The heat still missing after a start (startup_heat_deficit_kw · e^(−t/τ)), t the minutes since the compressor
-    started ('run'), with --startup-clock defrost the minutes since the start or the last defrost, whichever is later."""
+    started ('run'; with --startup-rel the share of the model heat q instead of kW), with --startup-clock defrost the minutes since the start or the last defrost, whichever is later."""
     a = p.get('startup_heat_deficit_kw', 0.0)
     t = row.get('run')
     if a <= 0 or t is None:
         return 0.0
     if SU['clock'] == 'defrost' and row.get('dfr_since') is not None:
         t = min(t, row['dfr_since'])
-    return a * math.exp(-t / max(1.0, p.get('startup_time_constant_min', 15.0)))
+    return a * math.exp(-t / max(1.0, p.get('startup_time_constant_min', 15.0))) * (q if SU['rel'] else 1.0)
 
 
 def _direct_part(RF, FIT, p, rows, n, opts):
@@ -65,7 +65,7 @@ def _direct_part(RF, FIT, p, rows, n, opts):
         q = pt.heat_kw - row['sQ'] / row['sP'] * dP if row['sP'] > 1e-6 else pt.heat_kw
         q *= opts.factor(p0, row)                            # the unit's Unit heat factor: measured heat = model heat × factor
         q += p.get('delta_t_sensor_offset_k', 0.0) * row['lpm'] * RF.CW             # the meter's ΔT offset (K): reads flow × (ΔT + dto)
-        q -= startup_kw(p, row)                              # the heat still missing after a start (0 unless freed)
+        q -= startup_kw(p, row, q)                              # the heat still missing after a start (0 unless freed)
         r = (q - row['q']) / (Q_REL * max(0.3, row['q']))
         k = _W.get('huber', HUBER)
         if k > 0 and abs(r) > k:                             # Huber: r² → 2k|r| − k² beyond k
@@ -419,7 +419,7 @@ def _resid_row(RF, p, col, r, hz, pt, uf, sid, e_q):
         pt1 = RF.heating(RF.for_hw(p, r.get('hw')), hz + 1.0, r['retT'], r['lpm'], r['out'], r['rh'], None)
         sq, sp = pt1.heat_kw - pt.heat_kw, pt1.power_kw - pt.power_kw
         if sq > 1e-4:
-            q_true = (r['q'] - p.get('delta_t_sensor_offset_k', 0.0) * r['lpm'] * RF.CW + startup_kw(RF.for_hw(p, r.get('hw')), r)) / uf
+            q_true = (r['q'] - p.get('delta_t_sensor_offset_k', 0.0) * r['lpm'] * RF.CW + startup_kw(RF.for_hw(p, r.get('hw')), r, pt.heat_kw * uf)) / uf
             e_p = -100.0 * (q_true - pt.heat_kw) / sq * sp / r['pel']
     except (ValueError, OverflowError, ZeroDivisionError):
         pass
@@ -531,7 +531,7 @@ def fit_set(args):
             pt_ = RF.heating(RF.for_hw(p, r.get('hw')), hz, r['retT'], r['lpm'], r['out'], r['rh'], None)
             q = pt_.heat_kw * uf                             # measured = model × factor
             q += p.get('delta_t_sensor_offset_k', 0.0) * r['lpm'] * RF.CW
-            q -= startup_kw(RF.for_hw(p, r.get('hw')), r)
+            q -= startup_kw(RF.for_hw(p, r.get('hw')), r, pt_.heat_kw * uf)
             e.append((100 * (r['q'] - q) / r['q'], hz, r['retT']))
             if col is not None:
                 _resid_row(RF, p, col, r, hz, pt_, uf, unit_ids[i], e[-1][0])
@@ -556,7 +556,7 @@ def fit_set(args):
                     qt = RF.heating(RF.for_hw(p, r.get('hw')), hz, r['retT'], r['lpm'], r['out'], r['rh'], None).heat_kw * uf
                 except (ValueError, OverflowError, ZeroDivisionError):
                     continue
-                qt += p.get('delta_t_sensor_offset_k', 0.0) * r['lpm'] * RF.CW - startup_kw(RF.for_hw(p, r.get('hw')), r)
+                qt += p.get('delta_t_sensor_offset_k', 0.0) * r['lpm'] * RF.CW - startup_kw(RF.for_hw(p, r.get('hw')), r, qt)
                 col.add_train(str(unit_ids[i]), r['ts'], 100 * (r['q'] - qt) / r['q'])
         tilt = _tilt(e)
         tdt = _tilt(inv)                                     # the same on (Hz, 1/ΔT): measurement offset vs physics
@@ -677,12 +677,15 @@ def main(argv=None) -> None:
                     'the round\'s setup (same flags as the fit it came from)')
     ap.add_argument('--table-defrost', default='', help='lo:hi — the table points\' integrated defrost loss: their '
                     'electricity = steady model × (1 + d·w(T)), w peaking at +1 °C (tables.defrost_factor), d fitted')
+    ap.add_argument('--startup-rel', action='store_true', help='the start-up deficit as a share of the model heat '
+                    '(startup_heat_deficit_kw read as a share) instead of kW')
     ap.add_argument('--startup-clock', default='run', choices=('run', 'defrost'), help='the start-up heat deficit '
                     '(startup_heat_deficit_kw, startup_time_constant_min; free with --extra) counts from the start, or '
                     'from the start or the last defrost')
     a = ap.parse_args(argv)
     RESID['on'] = a.resid
     SU['clock'] = a.startup_clock
+    SU['rel'] = a.startup_rel
     oem.STABLE_K = a.stable
     oem.NO_HEATER = a.no_heater
     oem.IDLE_HEAT = a.idle_heat
@@ -735,6 +738,7 @@ def main(argv=None) -> None:
     else:
         area = {k: float(v) for k, v in (x.split(':') for x in a.uaw_area.split(',') if x)} if a.uaw_area else {}
     hw_free = [RF.legacy_name(x) for x in a.hw_free.split(',') if x]
+    EXB = {RF.legacy_name(kv.split('=')[0]): tuple(float(x) for x in kv.split('=')[1].split(':')) for kv in a.extra.split(',') if kv}
     for sk in series_list:
         hwn = LABEL_HW.get(sk, sk)                           # the cycle model's hardware name (L9 → the WDG09LE5 Model)
         own = None                                           # --hw-base: a Model's own sizes; the rest from its Series
@@ -753,7 +757,7 @@ def main(argv=None) -> None:
         for k in (x for x in hw_free if own is None or x in own):
             start[k + '@' + hwn] = pr.get(k, start.get(k, RF.PARAMS[k][0]))
             RF.PARAMS[k + '@' + hwn] = RF.PARAMS[k]
-            HW_FREE[k + '@' + hwn] = FREE.get(k, (RF.PARAMS[k][1], RF.PARAMS[k][2]))
+            HW_FREE[k + '@' + hwn] = EXB.get(k, FREE.get(k, (RF.PARAMS[k][1], RF.PARAMS[k][2])))   # --extra's bounds when given
         if a.dpd_per_series > 0 and (own is None or DPD in own):
             sc = dpd_scale(RF, LABEL_HW.get(a.series, a.series), hwn)
             k0 = start.get(DPD, RF.PARAMS[DPD][0]) * sc

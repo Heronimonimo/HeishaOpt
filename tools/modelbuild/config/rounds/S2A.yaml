@@ -1,0 +1,38 @@
+# Residual-improvement round (see note). Full flag lists per job.
+round: "S2A"
+note: "S2A (10 Dec 2026): residual iteration 2 on JD: the start-up deficit (R1A-su: L 6.09 -> 5.04, TC 10.5 -> 9.79, L9 3.45 -> 3.58 with one shared 0.56 kW, tau 54 min) per Series (suhw: own a and tau for L, L9 and TC), as a share of the heat (surel, shared), the share per Series (surelhw), and the share with the clock restarted by a defrost (sureld)."
+series: "J"
+rows: 600
+outer: 3
+data_from:
+  - interval: 60
+    from: "2023-10"
+jobs:
+  - name: "S2A-JD-suhw"
+    units: [354, 241, 440, 229, 682, 644, 648, 405, 429, 672, 936]
+    interval: 60
+    python: "pypy3.11"
+    rows: 2933
+    flags: "--weather hist-forecast --par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-10-01 --start tools/modelbuild/series_Y.json --no-heater --idle-heat --uaw-area J:1.36993,TC:1.45051,L:1.47139,L9:1.47139 --no-backup-heater --data-from 2023-10 --multi TC,L,L9 --hw-free uac,su_a,su_tau --hw-base L9:L:su_a+su_tau --holdout 241 --dpd-per-series 1.1 --set pin_volumetric_to_rated=1 --resid"
+    extra: "eta=0.7:0.98,kl=0.02:0.3,e1=0.02:0.15,dps=0:10,uac=0.3:3,es=0:0.6,kinv=0:0.15,prun=0:0.15,k4w=0:0.05,hzs=1.044152:1.044152,ksh=0:0,kplate=1.6862:16.8622,kv=0:0.06,klx=0.3:2,dpd=20:5000,su_a=0:1,su_tau=20:240"
+  - name: "S2A-JD-surel"
+    units: [354, 241, 440, 229, 682, 644, 648, 405, 429, 672, 936]
+    interval: 60
+    python: "pypy3.11"
+    rows: 2933
+    flags: "--weather hist-forecast --par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-10-01 --start tools/modelbuild/series_Y.json --no-heater --idle-heat --uaw-area J:1.36993,TC:1.45051,L:1.47139,L9:1.47139 --no-backup-heater --data-from 2023-10 --multi TC,L,L9 --hw-free uac --hw-base L9:L --holdout 241 --dpd-per-series 1.1 --set pin_volumetric_to_rated=1 --resid --startup-rel"
+    extra: "eta=0.7:0.98,kl=0.02:0.3,e1=0.02:0.15,dps=0:10,uac=0.3:3,es=0:0.6,kinv=0:0.15,prun=0:0.15,k4w=0:0.05,hzs=1.044152:1.044152,ksh=0:0,kplate=1.6862:16.8622,kv=0:0.06,klx=0.3:2,dpd=20:5000,su_a=0:0.3,su_tau=20:240"
+  - name: "S2A-JD-surelhw"
+    units: [354, 241, 440, 229, 682, 644, 648, 405, 429, 672, 936]
+    interval: 60
+    python: "pypy3.11"
+    rows: 2933
+    flags: "--weather hist-forecast --par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-10-01 --start tools/modelbuild/series_Y.json --no-heater --idle-heat --uaw-area J:1.36993,TC:1.45051,L:1.47139,L9:1.47139 --no-backup-heater --data-from 2023-10 --multi TC,L,L9 --hw-free uac,su_a,su_tau --hw-base L9:L:su_a+su_tau --holdout 241 --dpd-per-series 1.1 --set pin_volumetric_to_rated=1 --resid --startup-rel"
+    extra: "eta=0.7:0.98,kl=0.02:0.3,e1=0.02:0.15,dps=0:10,uac=0.3:3,es=0:0.6,kinv=0:0.15,prun=0:0.15,k4w=0:0.05,hzs=1.044152:1.044152,ksh=0:0,kplate=1.6862:16.8622,kv=0:0.06,klx=0.3:2,dpd=20:5000,su_a=0:0.3,su_tau=20:240"
+  - name: "S2A-JD-sureld"
+    units: [354, 241, 440, 229, 682, 644, 648, 405, 429, 672, 936]
+    interval: 60
+    python: "pypy3.11"
+    rows: 2933
+    flags: "--weather hist-forecast --par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-10-01 --start tools/modelbuild/series_Y.json --no-heater --idle-heat --uaw-area J:1.36993,TC:1.45051,L:1.47139,L9:1.47139 --no-backup-heater --data-from 2023-10 --multi TC,L,L9 --hw-free uac --hw-base L9:L --holdout 241 --dpd-per-series 1.1 --set pin_volumetric_to_rated=1 --resid --startup-rel --startup-clock defrost"
+    extra: "eta=0.7:0.98,kl=0.02:0.3,e1=0.02:0.15,dps=0:10,uac=0.3:3,es=0:0.6,kinv=0:0.15,prun=0:0.15,k4w=0:0.05,hzs=1.044152:1.044152,ksh=0:0,kplate=1.6862:16.8622,kv=0:0.06,klx=0.3:2,dpd=20:5000,su_a=0:0.3,su_tau=20:240"
