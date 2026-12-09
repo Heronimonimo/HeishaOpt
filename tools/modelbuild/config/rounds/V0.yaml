@@ -1,0 +1,38 @@
+# Fit round V0 (see note): V with the leak's speed exponent fixed. Full flag lists per job.
+round: "V0"
+note: "V0 (9 Dec 2026): round V (the compressor's mass flow pinned to its datasheet: J 0.857, T-CAP 0.89 at P-JIS) with the leak's speed exponent fixed at its U2H value (0.546779 from tools/modelbuild/series_Y.json, not freed): separates the pin's effect from the freed speed exponent. Volumetric loss stays free (0-0.06). Pair: V0-unified beside V0-J, V0-TC, V0-L; controls V (48330427987) and U2H (48329992922). Weather hist-forecast. Report the J edge cells (>=45 Hz regressed under V) and the rated-point check."
+series: "J"
+rows: 600
+outer: 3
+data_from:
+  - interval: 60
+    from: "2025-10"
+jobs:
+  - name: "V0-unified"
+    units: [607, 159, 548, 731, 354, 241, 440, 229, 682, 644, 648, 405, 429, 672, 936]
+    interval: 60
+    python: "pypy3.11"
+    rows: 4000
+    flags: "--weather hist-forecast --par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-10-01 --start tools/modelbuild/series_Y.json --no-heater --idle-heat --uaw-area J:1.36993,TC:1.45051,L:1.47139,L9:1.47139 --no-backup-heater --data-from 2025-10 --plan-from 2026-11-01 --plan-units 607,159,548,731 --multi TC,L,L9 --hw-free uac,eta --hw-base L9:L --holdout 241 --set pin_volumetric_to_rated=1"
+    extra: "eta=0.7:0.98,kl=0.02:0.3,e1=0.02:0.15,dps=0:10,uac=0.3:3,es=0:0.6,kinv=0:0.15,prun=0:0.15,k4w=0:0.05,hzs=1.044152:1.044152,ksh=0:0,kplate=1.6862:16.8622,kv=0:0.06"
+  - name: "V0-J"
+    units: [607, 159, 548, 731]
+    interval: 60
+    python: "pypy3.11"
+    rows: 1067
+    flags: "--weather hist-forecast --par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-10-01 --start tools/modelbuild/series_Y.json --no-heater --idle-heat --uaw-area J:1.36993,TC:1.45051,L:1.47139,L9:1.47139 --no-backup-heater --data-from 2025-10 --plan-from 2026-11-01 --plan-units 607,159,548,731 --set pin_volumetric_to_rated=1"
+    extra: "eta=0.7:0.98,e1=0.02:0.15,dps=0:10,uac=0.3:3,es=0:0.6,kinv=0:0.15,prun=0:0.15,k4w=0:0.05,hzs=1.044152:1.044152,ksh=0:0,kplate=1.6862:16.8622,kv=0:0.06"
+  - name: "V0-TC"
+    units: [354, 241, 440, 229, 682]
+    interval: 60
+    python: "pypy3.11"
+    rows: 1333
+    flags: "--weather hist-forecast --par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-10-01 --start tools/modelbuild/series_Y.json --no-heater --idle-heat --uaw-area J:1.36993,TC:1.45051,L:1.47139,L9:1.47139 --no-backup-heater --data-from 2025-10 --multi TC --hw-free= --holdout 241 --set pin_volumetric_to_rated=1"
+    extra: "eta=0.7:0.98,e1=0.02:0.15,dps=0:10,uac=0.3:3,es=0:0.6,kinv=0:0.15,prun=0:0.15,k4w=0:0.05,hzs=1.044152:1.044152,ksh=0:0,kplate=1.6862:16.8622,kv=0:0.06"
+  - name: "V0-L"
+    units: [644, 648, 405, 429, 672, 936]
+    interval: 60
+    python: "pypy3.11"
+    rows: 1600
+    flags: "--weather hist-forecast --par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-10-01 --start tools/modelbuild/series_Y.json --no-heater --idle-heat --uaw-area J:1.36993,TC:1.45051,L:1.47139,L9:1.47139 --no-backup-heater --data-from 2025-10 --multi L,L9 --hw-free= --hw-base L9:L --set pin_volumetric_to_rated=1"
+    extra: "eta=0.7:0.98,kl=0.02:0.3,e1=0.02:0.15,dps=0:10,uac=0.3:3,es=0:0.6,kinv=0:0.15,prun=0:0.15,k4w=0:0.05,hzs=1.044152:1.044152,ksh=0:0,kplate=1.6862:16.8622,kv=0:0.06"
