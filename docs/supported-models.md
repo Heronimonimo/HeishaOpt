@@ -19,9 +19,9 @@ Coverage: **M** Model file, **S** Series file, **T** reference table, **C** cycl
 
 | Model | Series | Type | Refrigerant | HeishaMon | Coverage | Support level | Sources | Out-of-sample accuracy (shipped level) | Deice rule | Frequency limits source |
 |---|---|---|---|---|---|---|---|---|---|---|
-| MDC07H3E5 | H | monobloc | R410A | — | M S T | trained on table data (no qualifying public units) | service manual capacity table (WH-MDC07H3E5 (Monobloc H, 7 kW)) | — | no | — |
-| MDC09H3E5 | H | monobloc | R410A | — | M S T | trained on table data (no qualifying public units) | service manual capacity table (WH-MDC09H3E5 (Monobloc H, 9 kW)) | — | no | — |
-| MDC05H3E5 | H5 | monobloc | R410A | — | M S T | trained on table data (no qualifying public units) | service manual capacity table (WH-MDC05H3E5 (Monobloc H, 5 kW)) | — | no | — |
+| MDC07H3E5 | H | monobloc | R410A | — | M S T | trained on table data (no qualifying public units) | service manual capacity table (WH-MDC07H3E5 (Monobloc H, 7 kW)) | — | yes | — |
+| MDC09H3E5 | H | monobloc | R410A | — | M S T | trained on table data (no qualifying public units) | service manual capacity table (WH-MDC09H3E5 (Monobloc H, 9 kW)) | — | yes | — |
+| MDC05H3E5 | H5 | monobloc | R410A | — | M S T | trained on table data (no qualifying public units) | service manual capacity table (WH-MDC05H3E5 (Monobloc H, 5 kW)) | — | yes | — |
 | MDC05J3E5 | J | monobloc | R32 | — | M S T C | trained on table data (live data not gated yet) | 4 public units (0 of this Model); service manual capacity table (WH-MDC05J3E5 (Monobloc J, 5 kW)); HP KEYMARK certificate 011-1W0398 (2020-08-06), subtype 4130 | — | yes | capacity.py FREQ_STEPS (WH-MDC05J3E5: confirmed on the developer's history; reading <= -11 C: 69 Hz… |
 | MDC07J3E5 | J | monobloc | R32 | — | M S T C | trained on table data (live data not gated yet) | 4 public units (4 of this Model); service manual capacity table (WH-MDC07J3E5 (Monobloc J, 7 kW)); HP KEYMARK certificate 011-1W0399 (2020-08-06), subtype 7170 | — | yes | minimum: the J minimum compressor frequency 19-20 Hz on all three J models (the owner's HeishaMon e… |
 | MDC09J3E5 | J | monobloc | R32 | — | M S T C | trained on table data (live data not gated yet) | 4 public units (0 of this Model); service manual capacity table (WH-MDC09J3E5 (Monobloc J, 9 kW)); HP KEYMARK certificate 011-1W0400 (2020-08-06), subtype 6889 | — | yes | minimum: the J minimum compressor frequency 19-20 Hz on all three J models (the owner's HeishaMon e… |
@@ -35,9 +35,9 @@ Coverage: **M** Model file, **S** Series file, **T** reference table, **C** cycl
 | WXG16ME8 | M | hydraulic split | R290 | — | M S T | trained on table data (no qualifying public units) | Panasonic T-CAP M product sheet (French), EN 14511: A7/W35 16.00 kW COP 4.89, A7/W55 3.20, A2/W35 3.30, A2/W55 2.37, A-7/W35 2.53, A-7/W55 1.97; HP KEYMARK certificate 011-1W0924 (2024-11-27), subtype 5982 | — | no | — |
 | MXC09J3E8 | TC | monobloc | R32 | — | M S T | trained on table data (live data not gated yet) | 5 public units (1 of this Model); service manual capacity table (WH-MXC09J3E8 (T-CAP monobloc J, 9 kW)); HP KEYMARK certificate 011-1W0463 (2021-11-10), subtype 7523 | — | no | — |
 | MXC12J9E8 | TC | monobloc | R32 | — | M S T | trained on table data (live data not gated yet) | 5 public units (4 of this Model); service manual capacity table (WH-MXC12J9E8 (T-CAP monobloc J, 12 kW)); HP KEYMARK certificate 011-1W0463 (2021-11-10), subtype 7523 | — | no | — |
-| MXC09H3E8 | TCH | monobloc | R410A | — | M S T | trained on table data (no qualifying public units) | service manual capacity table (WH-MXC09H3E8 (T-CAP monobloc H, 9 kW)); HP KEYMARK certificate 011-1W0206 (2020-01-08), subtype 4133 | — | no | — |
-| MXC12H9E8 | TCH | monobloc | R410A | — | M S T | trained on table data (no qualifying public units) | service manual capacity table (WH-MXC12H9E8 (T-CAP monobloc H, 12 kW)); HP KEYMARK certificate 011-1W0206 (2020-01-08), subtype 4133 | — | no | — |
-| MXC16H9E8 | TCH16 | monobloc | R410A | — | M S T | trained on table data (no qualifying public units) | service manual capacity table (WH-MXC16H9E8 (T-CAP monobloc H, 16 kW)) | — | no | — |
+| MXC09H3E8 | TCH | monobloc | R410A | — | M S T | trained on table data (no qualifying public units) | service manual capacity table (WH-MXC09H3E8 (T-CAP monobloc H, 9 kW)); HP KEYMARK certificate 011-1W0206 (2020-01-08), subtype 4133 | — | yes | — |
+| MXC12H9E8 | TCH | monobloc | R410A | — | M S T | trained on table data (no qualifying public units) | service manual capacity table (WH-MXC12H9E8 (T-CAP monobloc H, 12 kW)); HP KEYMARK certificate 011-1W0206 (2020-01-08), subtype 4133 | — | yes | — |
+| MXC16H9E8 | TCH16 | monobloc | R410A | — | M S T | trained on table data (no qualifying public units) | service manual capacity table (WH-MXC16H9E8 (T-CAP monobloc H, 16 kW)) | — | yes | — |
 
 ## Units
 
