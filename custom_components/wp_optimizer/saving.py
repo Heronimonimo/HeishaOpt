@@ -25,6 +25,7 @@ FACTOR_RANGE; otherwise it is stored with status "missing" and the reason. Pure 
 them nightly in the executor and keeps the days (Store), the panel reads them through `wp_optimizer/panel_data`."""
 from __future__ import annotations
 
+import bisect
 from datetime import date, datetime, time, timedelta
 import logging
 
@@ -133,9 +134,12 @@ def compute_day(p, s, rows: list[list], price, t0: float, t1: float, settings: d
 
     # the baseline: 15-minute steps with the measured weather of each step
     steps = []
-    t = t0
+    t, j, ok = t0, 0, sorted(ok, key=lambda r: r[0])
     while t < t1 - 1:
-        rs = [r for r in ok if t < r[0] <= t + STEP_S]
+        rs = []
+        while j < len(ok) and ok[j][0] <= t + STEP_S:
+            rs.append(ok[j])
+            j += 1
         steps.append((t, min(STEP_S, t1 - t), rs))
         t += STEP_S
     first = min(ok, key=lambda r: r[0])
@@ -237,10 +241,13 @@ def compute_days(p, s, rows: list[list], prices: list, days: list[date], setting
                  hybrid: bool) -> dict[str, dict]:
     """Every day in `days` (the executor job)."""
     at, wind_ref, out = price_lookup(prices), typical_wind(rows), {}
+    rows = sorted(rows, key=lambda r: r[0])
+    ts = [r[0] for r in rows]
     for d in days:
         t0, t1 = day_bounds(d, tz)
+        part = rows[bisect.bisect_right(ts, t0):bisect.bisect_right(ts, t1)]
         try:
-            out[d.isoformat()] = compute_day(p, s, rows, at, t0, t1, settings, tz, wind_ref, hybrid, d.isoformat())
+            out[d.isoformat()] = compute_day(p, s, part, at, t0, t1, settings, tz, wind_ref, hybrid, d.isoformat())
         except Exception as err:  # noqa: BLE001 - one bad day must not stop the rest
             _LOGGER.warning("Measured saving for %s failed: %s", d, err)
             out[d.isoformat()] = _missing(d.isoformat(), f"computation failed: {err}")
