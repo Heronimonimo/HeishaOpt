@@ -124,6 +124,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         hass.services.async_register(DOMAIN, "export_hardware_data", export, supports_response=SupportsResponse.ONLY)
     entry.async_on_unload(coord.stop)
     entry.async_on_unload(entry.add_update_listener(_reload))
+    from .panel import async_setup_panel
+    await async_setup_panel(hass, entry)
     return True
 
 
@@ -132,4 +134,6 @@ async def _reload(hass: HomeAssistant, entry: ConfigEntry) -> None:
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    from .panel import async_remove_panel
+    async_remove_panel(hass)
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)

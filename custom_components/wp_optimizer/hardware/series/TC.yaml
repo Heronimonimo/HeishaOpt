@@ -39,3 +39,6 @@ plate_hex:
   plate_length_mm:
     value: 333
     source: "Panasonic service manual PAPAMY2110029CE (T-CAP J generation WH-MXC09/12J) p.13"
+deice_rule:
+  value: null
+  note: "not read from the T-CAP J service manual yet; the integration uses the J rule"

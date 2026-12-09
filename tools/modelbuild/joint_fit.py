@@ -16,7 +16,7 @@ import statistics as S
 import time
 from concurrent.futures import ProcessPoolExecutor
 
-from . import registry as REG, core, oem_data as oem
+from . import registry as REG, core, keymark as KM, oem_data as oem
 from .units import LABEL_HW, SERIES
 
 HW_FREE: dict = {}                    # --multi: 'name@series' → bounds (per hardware type)
@@ -156,6 +156,8 @@ def _edge_sample(FIT, rr, per, seed, extra=frozenset()):
     return take + (FIT.sample_rows(rest, left, seed=3 + seed) if len(rest) > left else rest)
 
 
+TABLE_FIT: dict = {}                  # --tables: {'panasonic': points, 'keymark': points, 'weight': w}
+TABLE_ALL: dict = {}                  # every table source available (scored after the fit: the cross-check)
 REPORT: dict = {}                     # sid → the units report (registry status and reason, window, rows, exclusions)
 STRATA: dict = {}                     # --stratify: per Series {bin: (rows available, rows taken)} (in the result)
 STRAT_BINS = ((-99, -7, '<-7'), (-7, -2, '-7..-2'), (-2, 2, '-2..2'), (2, 7, '2..7'), (7, 12, '7..12'), (12, 99, '>12'))
@@ -396,6 +398,10 @@ def fit_set(args):
         o['row_residuals'] = _direct_rows
     elif _PAR['n'] > 1:
         o['row_residuals'] = _pool_rows
+    if TABLE_FIT.get('panasonic'):                           # --tables: the manufacturer points as extra residuals
+        o['table'] = (TABLE_FIT['panasonic'], TABLE_FIT['weight'], None)
+    if TABLE_FIT.get('keymark'):
+        o['cold_table'] = (TABLE_FIT['keymark'], TABLE_FIT['weight'], None)
     opts = FIT.FitOptions(**o)
     per = max(50, n_rows // max(1, len(raws)))
     cost = None
@@ -412,6 +418,8 @@ def fit_set(args):
         t_o = time.time()
         rows = []
         for i, raw in enumerate(raws):
+            if OPTS.get('no_oem'):                               # --no-oem: the tables only
+                break
             if OPTS.get('stratified'):                       # --stratify: the rows are already the sample
                 rows += rows_for(RF, HY, p, raw, len(raw), unit=f'u{unit_ids[i]}' if unit_gain else None, idx=i)
                 continue
@@ -430,12 +438,12 @@ def fit_set(args):
             else:
                 rows += FIT.sample_rows(rr, per, seed=3 + seed) if len(rr) > per else rr
         t_inf = time.time() - t_o
-        if not rows:                                         # no row with a solvable frequency: report, don't crash
+        if not rows and not OPTS.get('no_oem'):              # no row with a solvable frequency: report, don't crash
             print(f'  outer {o + 1}: no usable fit rows (the frequency could not be inferred for any row)', flush=True)
             break
         if OPTS['direct']:
             _add_slopes(RF, FIT, p, rows)
-        if _PAR['n'] > 1:
+        if _PAR['n'] > 1 and rows:
             _start_pool(rows, opts)
         p, cost = FIT.fit(rows, {k: v for k, v in p.items() if not k.startswith(FIT.FACTOR_KEY)} | ({k: v for k, v in p.items() if k.startswith(FIT.FACTOR_KEY)} if unit_gain else {}), iters=iters, opts=opts)
         print(f'  outer {o + 1}: infer {t_inf:.1f} s, fit {time.time() - t_o - t_inf:.1f} s on {len(rows)} rows', flush=True)
@@ -581,6 +589,11 @@ def main(argv=None) -> None:
                     '(a round\'s override; the report says so)')
     ap.add_argument('--hw-set', default='', help='hw:name=value+name=value,...: override hardware constants of a Series or '
                     'Model for this fit (e.g. M:scroll_compressor=0+injection_present=0: the M as a rotary, a baseline)')
+    ap.add_argument('--tables', default='', help='panasonic, keymark or panasonic,keymark: manufacturer tables as fit '
+                    'points (tables.py) for the Models of the fitted Series; each source weighs --table-weight against '
+                    'the OEM rows (whose residuals sum to about 1)')
+    ap.add_argument('--table-weight', type=float, default=1.0, help='weight of each table source (default 1: as the OEM rows)')
+    ap.add_argument('--no-oem', action='store_true', help='fit on the tables only (no OEM rows; still scored on the OEM test set)')
     ap.add_argument('--hw-group', default='', help='name:series+series:param+param — with --multi: these parameters are '
                     'shared by a group of Series (e.g. one compressor family, JD:TC+L:compressor_efficiency+...) as '
                     '"param@name", fitted on the group\'s rows; the other Series keep the shared value')
@@ -679,6 +692,24 @@ def main(argv=None) -> None:
     if a.multi:
         print('generalized model:', {sk: RF.HARDWARE[LABEL_HW.get(sk, sk)] for sk in series_list}, 'per hardware:',
               sorted(HW_FREE), flush=True)
+    from . import tables as TB
+    t_models = [m for sk in series_list for m in SERIES[sk]['models']]
+    TABLE_ALL.clear()
+    TABLE_ALL['panasonic'] = TB.panasonic_points(t_models)
+    try:                                                      # fetched only for table rounds (HP KEYMARK site)
+        if a.tables:
+            TABLE_ALL['keymark'] = TB.keymark_points(t_models, a.cache)
+    except Exception as e:                                    # no Keymark data here (offline, not fetched): reported
+        print(f'keymark: not available ({e})', flush=True)
+    for src in TABLE_ALL:
+        print(f'tables {src}: {len(TABLE_ALL[src])} points for ' + ', '.join(sorted({x["model"] for x in TABLE_ALL[src]})), flush=True)
+    TABLE_FIT.clear()
+    for src in (x for x in a.tables.split(',') if x):
+        if not TABLE_ALL.get(src):
+            raise SystemExit(f'--tables {src}: no points for these Models')
+        TABLE_FIT[src] = TABLE_ALL[src]
+    TABLE_FIT['weight'] = a.table_weight
+    OPTS['no_oem'] = a.no_oem
     import datetime as _dtu
     _ts = lambda v: _dtu.datetime.fromisoformat(v).replace(tzinfo=_dtu.timezone.utc).timestamp()
     win = {}                                                  # sid → (from, until) dates: the registry, then --unit-until
@@ -838,7 +869,12 @@ def main(argv=None) -> None:
            'validation_pooled': out['pooled']['validation'],
            'strata': {g: {b: list(v) for b, v in rep.items()} for g, rep in STRATA.items()},
            'units_report': {str(k): v for k, v in REPORT.items()},
-           'fit_sample': sample.get('pooled'),                  # per outdoor bin: rows, distinct hours and days (effective size)
+           'fit_sample': sample.get('pooled'),   # per outdoor bin: rows, distinct hours and days (effective size)
+           'tables_fitted': sorted(k for k in TABLE_FIT if k != 'weight'), 'table_weight': a.table_weight, 'no_oem': a.no_oem,
+           'table_scores': {src: TB.score(RF, out['pooled']['params'], pts, lambda hw: RF.SERIES_OF.get(hw, hw))
+                            for src, pts in TABLE_ALL.items() if pts},   # every source, fitted or not (cross-check)
+           'table_points': {src: len(pts) for src, pts in TABLE_ALL.items()},
+           'keymark_provenance': KM.PROVENANCE if TABLE_ALL.get('keymark') else {},
            'per_unit': {k: v for k, v in out.items() if k != 'pooled'},
            'sources': st1['sources'] + [f"{oem.ATTRIBUTION}; systems {', '.join(map(str, units))}; winters from Nov 2024; "
                                         '5-minute averages, steady space-heating rows, compressor frequency inferred from the '

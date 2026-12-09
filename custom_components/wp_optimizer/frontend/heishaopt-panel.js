@@ -1,0 +1,1416 @@
+/* HeishaOpt sidebar panel (custom element <heishaopt-panel>), served by the integration (panel.py).
+ * Plain JavaScript, no build step and no CDN: the charts use the vendored uPlot (vendor/, MIT licence).
+ * Data: the `hass` object the panel gets (states, history, statistics, services) and the websocket command
+ * wp_optimizer/panel_data (sources in use, entity ids by key, the large attributes).
+ * Layout: status block and banner, then tabs. Every time graph shares one zoomable time axis (presets, drag-select,
+ * Ctrl/⌘ + wheel or pinch, double-click resets; remembered per browser) and one crosshair. */
+(function () {
+  'use strict';
+  const TAG = 'heishaopt-panel';
+  if (customElements.get(TAG)) return;
+
+  // ------------------------------------------------------------------ helpers
+  const H = 3600, D = 86400;
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const num = (v) => { if (v === null || v === undefined || v === '' || typeof v === 'boolean') return null; const f = Number(v); return Number.isFinite(f) ? f : null; };
+  const isoS = (v) => { if (v == null) return null; if (typeof v === 'number') return v > 1e11 ? v / 1000 : v; const t = Date.parse(v); return Number.isFinite(t) ? t / 1000 : null; };
+  const nowS = () => Date.now() / 1000;
+  const fx = (v, d = 1) => (v == null || !Number.isFinite(+v)) ? '–' : (+v).toFixed(d);
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const LS = {
+    get(k, d) { try { const v = localStorage.getItem('heishaopt.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem('heishaopt.' + k, JSON.stringify(v)); } catch (e) { /* private mode */ } },
+  };
+  function h(tag, props, ...kids) {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(props || {})) {
+      if (v === undefined || v === null || v === false) continue;
+      if (k === 'class') e.className = v;
+      else if (k === 'style') e.style.cssText = v;
+      else if (k === 'html') e.innerHTML = v;
+      else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+      else if (k in e && typeof v !== 'string') e[k] = v;
+      else e.setAttribute(k, v === true ? '' : v);
+    }
+    for (const c of kids.flat()) if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(String(c)));
+    return e;
+  }
+  const md = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\*(.+?)\*/g, '<i>$1</i>')
+    .replace(/\[(.+?)\]\((https?:[^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>').replace(/\n/g, '<br>');
+
+  let TZ;                                            // the server's time zone (hass.config.time_zone)
+  const fmts = {};
+  function tf(t, kind) {
+    const k = kind + '|' + TZ;
+    if (!fmts[k]) {
+      const o = { hm: { hour: '2-digit', minute: '2-digit', hour12: false }, dhm: { weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false },
+        day: { weekday: 'short', day: 'numeric', month: 'short' }, dm: { day: 'numeric', month: 'short' }, ymd: { year: 'numeric', month: '2-digit', day: '2-digit' },
+        wd: { weekday: 'long' }, dmhm: { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }, mon: { month: 'short', year: 'numeric' } }[kind];
+      try { fmts[k] = new Intl.DateTimeFormat(kind === 'ymd' ? 'en-US' : undefined, Object.assign({ timeZone: TZ || undefined }, o)); } catch (e) { fmts[k] = new Intl.DateTimeFormat(undefined, o); }
+    }
+    if (kind === 'ymd') { const o = {}; for (const x of fmts[k].formatToParts(new Date(t * 1000))) o[x.type] = x.value; return o.year + '-' + o.month + '-' + o.day; }
+    return fmts[k].format(new Date(t * 1000));
+  }
+  function whenText(t) {                              // 14:00 · 14:00 tomorrow · 14:00 Friday
+    const d = tf(t, 'ymd'), today = tf(nowS(), 'ymd'), tom = tf(nowS() + D, 'ymd');
+    return tf(t, 'hm') + (d === today ? '' : d === tom ? ' tomorrow' : ' ' + tf(t, 'wd'));
+  }
+  function ago(t) {
+    const s = nowS() - t; if (s < 90) return 'just now';
+    if (s < 5400) return Math.round(s / 60) + ' min ago'; if (s < 2 * D) return Math.round(s / H) + ' h ago'; return Math.round(s / D) + ' days ago';
+  }
+
+  // colour-blind safe (Okabe-Ito); measured data in grey, the plan in blue
+  const PAL = { plan: '#0072B2', plan2: '#56B4E9', low: '#E69F00', cap: '#D55E00', plimit: '#CC79A7', wanted: '#009E73',
+    hw: '#CC79A7', defrost: '#56B4E9', comfort: '#009E73', hard: '#E69F00', yellow: '#F0E442' };
+  const VIRIDIS = ['#440154', '#3b528b', '#21918c', '#5ec962', '#fde725'];
+  function ramp(v, lo, hi, cols = VIRIDIS) {
+    if (v == null) return '#888';
+    const x = clamp((v - lo) / ((hi - lo) || 1), 0, 1) * (cols.length - 1), i = Math.min(cols.length - 2, Math.floor(x)), f = x - i;
+    const p = (c) => [1, 3, 5].map((k) => parseInt(c.slice(k, k + 2), 16));
+    const a = p(cols[i]), b = p(cols[i + 1]);
+    return 'rgb(' + a.map((q, j) => Math.round(q + (b[j] - q) * f)).join(',') + ')';
+  }
+  const alpha = (c, a) => { if (c.startsWith('rgb(')) return c.replace('rgb(', 'rgba(').replace(')', ',' + a + ')');
+    const p = [1, 3, 5].map((k) => parseInt(c.slice(k, k + 2), 16)); return 'rgba(' + p.join(',') + ',' + a + ')'; };
+
+  // units: what a value is shown in, and how readings in other units convert
+  const UNIT_DEC = { 'kW': 2, '°C': 1, 'K': 2, 'Hz': 0, '€/kWh': 3, '€/h': 3, '€': 2, 'l/min': 1, '%': 0, 'W/m²': 0, 'km/h': 0, 'COP': 2, 'kWh': 1 };
+  const fmtU = (v, u) => v == null ? '–' : fx(v, UNIT_DEC[u] ?? 2) + (u === 'COP' ? '' : ' ' + u);
+  const fmtAxis = (v, u) => u === '€/kWh' ? Math.round(v * 100) + ' ct' : u === '€/h' ? fx(v, 2) : (Math.abs(v) < 10 && v % 1 ? fx(v, 1) : fx(v, 0));
+  function convFactor(unit, q) {
+    const u = (unit || '').trim();
+    if (q === 'kW') return u === 'W' ? 0.001 : u === 'MW' ? 1000 : 1;
+    if (q === '€/kWh') return /MWh/i.test(u) ? 0.001 : /^(ct|c|cent)/i.test(u) ? 0.01 : 1;
+    if (q === 'km/h') return { 'm/s': 3.6, mph: 1.609344, kn: 1.852, 'ft/s': 1.09728 }[u] || 1;
+    return 1;
+  }
+  const isEnergy = (u) => /^(W|k|M)?Wh$/.test((u || '').trim());
+  const energyToKwh = (u) => ({ Wh: 0.001, kWh: 1, MWh: 1000 }[(u || '').trim()] || 1);
+
+  // step functions [[t, v], ...] (each value holds until the next point, tEnd, or maxHold) onto a grid of buckets
+  function resample(pts, grid, step, tEnd, maxHold = Infinity, agg = 'mean') {
+    const n = grid.length, out = new Array(n).fill(null);
+    if (!pts || !pts.length) return out;
+    let j = 0;
+    for (let i = 0; i < n; i++) {
+      const a = grid[i], b = a + step;
+      while (j + 1 < pts.length && pts[j + 1][0] <= a) j++;
+      let k = j, acc = 0, w = 0, mx = null;
+      while (k < pts.length && pts[k][0] < b) {
+        const end = Math.min(k + 1 < pts.length ? pts[k + 1][0] : tEnd, pts[k][0] + maxHold, tEnd);
+        const t0 = Math.max(a, pts[k][0]), t1 = Math.min(b, end), v = pts[k][1];
+        if (t1 > t0 && v != null) { acc += v * (t1 - t0); w += t1 - t0; if (mx == null || v > mx) mx = v; }
+        k++;
+      }
+      if (w > 0) out[i] = agg === 'max' ? mx : acc / w;
+    }
+    return out;
+  }
+
+  // ------------------------------------------------------------------ data: history and statistics, cached per range
+  class DataStore {
+    constructor(panel) { this.p = panel; this.h = new Map(); this.s = new Map(); this.noStats = new Set(); }
+    get hass() { return this.p._hass; }
+    _missing(map, key, a, b) {
+      const c = map.get(key); if (!c) return [[a, b]];
+      const need = []; if (a < c.lo - 1) need.push([a, c.lo]); if (b > c.hi + 1) need.push([c.hi, b]); return need;
+    }
+    _merge(map, key, a, b, rows) {
+      const c = map.get(key);
+      if (!c) { map.set(key, { lo: a, hi: b, pts: rows }); return; }
+      const all = c.pts.concat(rows).sort((x, y) => x[0] - y[0]), pts = [];
+      for (const r of all) if (!pts.length || r[0] > pts[pts.length - 1][0]) pts.push(r);
+      c.pts = pts; c.lo = Math.min(c.lo, a); c.hi = Math.max(c.hi, b);
+    }
+    async history(eids, t0, t1, attrs = false) {
+      t1 = Math.min(t1, nowS()); if (t1 <= t0) return;
+      const groups = new Map();
+      for (const eid of new Set(eids)) {
+        if (!eid) continue;
+        for (const [a, b] of this._missing(this.h, attrs ? eid + '#a' : eid, t0, t1)) {
+          const k = a + '|' + b; if (!groups.has(k)) groups.set(k, { a, b, ids: [] }); groups.get(k).ids.push(eid);
+        }
+      }
+      await Promise.all([...groups.values()].map(async (g) => {
+        let r = {};
+        try {
+          r = await this.hass.callWS({ type: 'history/history_during_period', start_time: new Date(g.a * 1000).toISOString(),
+            end_time: new Date(g.b * 1000).toISOString(), entity_ids: g.ids, minimal_response: !attrs, no_attributes: !attrs,
+            significant_changes_only: false }) || {};
+        } catch (e) { r = {}; }
+        for (const eid of g.ids) {
+          const rows = (r[eid] || []).map((x) => [x.lu != null ? x.lu : (x.lc != null ? x.lc : isoS(x.last_updated)), attrs ? (x.a || x.attributes || {}) : (x.s != null ? x.s : x.state)]).filter((x) => x[0] != null);
+          this._merge(this.h, attrs ? eid + '#a' : eid, g.a, g.b, rows);
+        }
+      }));
+    }
+    async stats(eids, t0, t1, period = 'hour') {
+      const groups = new Map();
+      for (const eid of new Set(eids)) {
+        if (!eid || this.noStats.has(eid)) continue;
+        for (const [a, b] of this._missing(this.s, eid + '|' + period, t0, t1)) {
+          const k = a + '|' + b; if (!groups.has(k)) groups.set(k, { a, b, ids: [] }); groups.get(k).ids.push(eid);
+        }
+      }
+      await Promise.all([...groups.values()].map(async (g) => {
+        let r = {};
+        try {
+          r = await this.hass.callWS({ type: 'recorder/statistics_during_period', start_time: new Date(g.a * 1000).toISOString(),
+            end_time: new Date(g.b * 1000).toISOString(), statistic_ids: g.ids, period, types: ['mean', 'max', 'min', 'change', 'state'] }) || {};
+        } catch (e) { r = {}; }
+        for (const eid of g.ids) {
+          const rows = (r[eid] || []).map((x) => [isoS(x.start), num(x.mean), num(x.max), num(x.min), num(x.change), num(x.state)]).filter((x) => x[0] != null);
+          if (!rows.length && !this.s.has(eid + '|' + period)) this.noStats.add(eid);
+          this._merge(this.s, eid + '|' + period, g.a, g.b, rows);
+        }
+      }));
+    }
+    hist(eid, attrs = false) { const c = this.h.get(attrs ? eid + '#a' : eid); return c ? c.pts : []; }
+    stat(eid, period = 'hour') { const c = this.s.get(eid + '|' + period); return c ? c.pts : []; }
+    async tail() {                                     // new readings since the last fetch, for every cached entity
+      const now = nowS(), ids = [];
+      for (const [k, c] of this.h) if (!k.endsWith('#a') && now - c.hi < 2 * H) ids.push(k);
+      if (ids.length) await this.history(ids, now - 60, now);
+    }
+  }
+
+  // ------------------------------------------------------------------ the time series (measured, plan, settings)
+  // kind: m measured (grey), p plan (blue), l limit or setting (dashed); src: hist (S: source, E: own entity),
+  // plan (a plan row field), ahist (an attribute's history, then the plan), derived
+  const rowDt = (rows) => rows.length > 1 ? isoS(rows[1].start) - isoS(rows[0].start) : 900;
+  const SERIES = {};
+  function S(id, o) { SERIES[id] = Object.assign({ id, width: 2, kind: 'm' }, o); }
+  const notLow = (r) => r.q_set > 0 && r.mode !== 'low', isLow = (r) => r.q_set > 0 && r.mode === 'low';
+  // heat & power
+  S('heat_m', { label: 'House heat (measured)', unit: 'kW', q: 'heat', area: 0.35, src: { hist: 'E:house_heat_power', alt: 'S:heat_power' } });
+  S('heat_p', { label: 'Heat (plan)', unit: 'kW', q: 'heat', kind: 'p', area: 0.25, src: { plan: (r) => r.q_set } });
+  S('heat_run_p', { label: 'Heating (plan)', unit: 'kW', q: 'heat', kind: 'p', area: 0.55, width: 0, src: { plan: (r) => notLow(r) ? r.q_set : 0 } });
+  S('heat_low_p', { label: 'Minimum load (plan)', unit: 'kW', q: 'heat', kind: 'p', color: PAL.low, area: 0.55, width: 0, src: { plan: (r) => isLow(r) ? r.q_set : 0 } });
+  S('heat_all_m', { label: 'Heat power (house + hot water)', unit: 'kW', q: 'heatall', src: { hist: 'E:heat_power' } });
+  S('hw_m', { label: 'Hot water heat power', unit: 'kW', q: 'hw', color: PAL.hw, area: 0.3, src: { hist: 'E:hot_water_heat_power' } });
+  S('heat_max_p', { label: 'Max heat (weather and capacity)', unit: 'kW', q: 'heatlim', kind: 'l', dash: [6, 4], src: { plan: (r) => r.q_max_cond != null ? r.q_max_cond : r.q_max } });
+  S('heat_cap_l', { label: 'Live cap (the lower limit in force)', unit: 'kW', q: 'heatlim', kind: 'l', color: PAL.cap, dash: [4, 3], src: { ahist: 'E:power_limit_hz', a: 'heat_kw' } });
+  S('heat_plim_p', { label: 'Max heat under the plan power limit', unit: 'kW', q: 'heatlim', kind: 'l', color: PAL.plimit, dash: [6, 4], src: { plan: (r) => r.q_limit } });
+  S('elec_m', { label: 'Electricity (measured)', unit: 'kW', q: 'elec', area: 0.7, dark: true, src: { hist: 'S:elec_power' } });
+  S('elec_p', { label: 'Electricity (plan)', unit: 'kW', q: 'elec', kind: 'p', area: 0.3, src: { plan: (r) => r.p_el } });
+  S('elec_run_p', { label: 'Electricity, heating (plan)', unit: 'kW', q: 'elec', kind: 'p', color: '#00507d', area: 0.9, width: 0, src: { plan: (r) => notLow(r) ? r.p_el : 0 } });
+  S('elec_low_p', { label: 'Electricity, minimum load (plan)', unit: 'kW', q: 'elec', kind: 'p', color: '#a86f00', area: 0.9, width: 0, src: { plan: (r) => isLow(r) ? r.p_el : 0 } });
+  S('elec_max_p', { label: 'Max electricity (weather and capacity)', unit: 'kW', q: 'plimit', kind: 'l', dash: [6, 4], src: { plan: (r) => r.p_el_max } });
+  S('elec_plim_p', { label: 'Max electricity under the plan power limit', unit: 'kW', q: 'plimit', kind: 'l', color: PAL.plimit, dash: [6, 4], src: { plan: (r) => r.p_el_limit } });
+  S('plimit_now', { label: 'Power limit now (setting)', unit: 'kW', q: 'plimit', kind: 'l', color: PAL.cap, dash: [4, 3], src: { hist: 'E:power_limit', zeroNull: true, extend: true } });
+  S('plimit_plan', { label: 'Plan power limit (setting)', unit: 'kW', q: 'plimit', kind: 'l', color: PAL.plimit, dash: [2, 3], src: { hist: 'E:power_limit_plan', zeroNull: true, extend: true } });
+  S('hyb_hp_p', { label: 'Heat pump (plan)', unit: 'kW', q: 'hybrid', kind: 'p', area: 0.5, src: { plan: (r) => r.q_set || 0 } });
+  S('hyb_b_p', { label: 'Second source (plan)', unit: 'kW', q: 'hybrid', kind: 'p', color: PAL.cap, area: 0.5, src: { plan: (r) => r.q_boiler || 0 } });
+  // temperatures
+  S('room_m', { label: 'Room (measured)', unit: '°C', q: 'room', src: { hist: 'S:room' } });
+  S('room_p', { label: 'Room (plan)', unit: '°C', q: 'room', kind: 'p', linear: true, src: { plan: (r) => r.t_room, atEnd: true } });
+  S('hmax', { label: 'Hard max', unit: '°C', q: 'comfort', kind: 'l', color: PAL.hard, width: 1, src: { ahist: 'E:comfort_target', a: 'hard_max', plan: (r) => r.hmax, atEnd: true } });
+  S('cmax', { label: 'Comfort max', unit: '°C', q: 'comfort', kind: 'l', color: PAL.comfort, width: 1, src: { ahist: 'E:comfort_target', a: 'max', plan: (r) => r.tmax, atEnd: true } });
+  S('cmin', { label: 'Comfort min', unit: '°C', q: 'comfort', kind: 'l', color: PAL.comfort, width: 1, src: { ahist: 'E:comfort_target', a: 'min', plan: (r) => r.tmin, atEnd: true } });
+  S('hmin', { label: 'Hard min', unit: '°C', q: 'comfort', kind: 'l', color: PAL.hard, width: 1, src: { ahist: 'E:comfort_target', a: 'hard_min', plan: (r) => r.hmin, atEnd: true } });
+  S('out_m', { label: 'Outdoor (measured)', unit: '°C', q: 'out', src: { hist: 'S:outdoor' } });
+  S('out_p', { label: 'Outdoor (forecast)', unit: '°C', q: 'out', kind: 'p', linear: true, src: { plan: (r) => r.t_out } });
+  S('flow_m', { label: 'Flow (measured)', unit: '°C', q: 'flow', src: { hist: 'S:outlet' } });
+  S('ret_m', { label: 'Return (measured)', unit: '°C', q: 'ret', light: true, src: { hist: 'S:inlet' } });
+  S('flow_p', { label: 'Flow (plan)', unit: '°C', q: 'flow', kind: 'p', src: { plan: (r, i, rows) => r.flow != null ? r.flow : ((i > 0 && rows[i - 1].water != null ? rows[i - 1].water + r.water : 2 * r.water) / 2) } });
+  S('ret_p', { label: 'Return (plan)', unit: '°C', q: 'ret', kind: 'p', color: PAL.plan2, src: { plan: (r, i, rows) => r.ret != null ? r.ret : (r.flow != null ? null : ((i > 0 && rows[i - 1].water != null ? rows[i - 1].water + r.water : 2 * r.water) / 2)) } });
+  S('tgt_hp', { label: 'Water target (heat pump)', unit: '°C', q: 'target', color: '#6250d6', width: 1.5, src: { hist: 'X:hp_target' } });
+  S('tgt_sent', { label: 'Water target sent (HeishaOpt)', unit: '°C', q: 'target', kind: 'l', color: PAL.wanted, dash: [4, 3], src: { hist: 'E:water_target' } });
+  S('tgt_p', { label: 'Water target (plan)', unit: '°C', q: 'target', kind: 'p', dash: [2, 3], src: { plan: (r) => r.water_target } });
+  // weather
+  S('sun_m', { label: 'Sun (measured)', unit: 'W/m²', q: 'sun', src: { hist: 'S:irradiance' } });
+  S('sun_p', { label: 'Sun (forecast)', unit: 'W/m²', q: 'sun', kind: 'p', area: 0.25, src: { plan: (r) => r.irr } });
+  S('wind_m', { label: 'Wind (measured)', unit: 'km/h', q: 'wind', src: { hist: 'S:wind' } });
+  S('wind_p', { label: 'Wind (forecast)', unit: 'km/h', q: 'wind', kind: 'p', linear: true, src: { plan: (r) => r.wind } });
+  S('rh_m', { label: 'Humidity (measured)', unit: '%', q: 'rh', src: { hist: 'S:humidity' } });
+  S('rh_p', { label: 'Humidity (forecast)', unit: '%', q: 'rh', kind: 'p', linear: true, src: { plan: (r) => r.rh } });
+  // compressor
+  S('hz_m', { label: 'Compressor (measured)', unit: 'Hz', q: 'hz', src: { hist: 'S:compressor_freq' } });
+  S('hz_p', { label: 'Compressor (plan estimate)', unit: 'Hz', q: 'hz', kind: 'p', src: { plan: (r) => r.hz } });
+  S('hz_low_p', { label: 'Minimum load (plan)', unit: 'Hz', q: 'hz', kind: 'p', color: PAL.low, area: 0.35, width: 0, src: { plan: (r) => r.mode === 'low' ? r.hz : null } });
+  S('hz_want', { label: 'Wanted (frequency control)', unit: 'Hz', q: 'hzctl', kind: 'l', color: PAL.wanted, dash: [5, 3], src: { hist: 'E:freq_wanted' } });
+  S('hz_est', { label: 'Estimate (frequency control)', unit: 'Hz', q: 'hzctl', kind: 'p', color: PAL.plan2, width: 1.5, src: { hist: 'E:freq_estimate' } });
+  S('hz_cap', { label: 'Live cap (the lower limit in force)', unit: 'Hz', q: 'hzlim', kind: 'l', color: PAL.cap, dash: [4, 3], src: { hist: 'E:power_limit_hz' } });
+  S('hz_max_p', { label: 'Max frequency (weather and capacity)', unit: 'Hz', q: 'hzlim', kind: 'l', dash: [6, 4], src: { plan: (r) => r.hz_max } });
+  S('hz_plim_p', { label: 'Max frequency under the plan power limit', unit: 'Hz', q: 'hzlim', kind: 'l', color: PAL.plimit, dash: [6, 4], src: { plan: (r) => r.hz_limit } });
+  // price and cost
+  S('price_m', { label: 'Price (all-in, measured)', unit: '€/kWh', q: 'price', src: { hist: 'S:price', price: true } });
+  S('price_p', { label: 'Price (plan)', unit: '€/kWh', q: 'price', kind: 'p', src: { plan: (r) => r.price_est ? null : r.price } });
+  S('price_fc', { label: 'Price (forecast)', unit: '€/kWh', q: 'price', kind: 'p', dash: [5, 4], src: { plan: (r, i, rows) => (r.price_est || (rows[i + 1] && rows[i + 1].price_est)) ? r.price : null } });
+  S('cost_m', { label: 'Electricity cost (measured)', unit: '€/h', q: 'cost', src: { derived: (c) => c.get('elec_m').map((e, i) => { const p = c.get('price_m')[i]; return e == null || p == null ? null : e * p; }) } });
+  S('cost_p', { label: 'Cost (plan)', unit: '€/h', q: 'cost', kind: 'p', area: 0.25, src: { plan: (r, i, rows) => r.cost == null ? null : r.cost * H / rowDt(rows) } });
+  S('cop_m', { label: 'COP (measured)', unit: 'COP', q: 'cop', src: { hist: 'E:cop_now' } });
+  S('cop_p', { label: 'COP (expected)', unit: 'COP', q: 'cop', kind: 'p', src: { plan: (r) => r.cop } });
+  // pump
+  S('pump_m', { label: 'Pump flow (measured)', unit: 'l/min', q: 'pump', src: { hist: 'S:pump_flow' } });
+  S('pump_p', { label: 'Pump flow (plan)', unit: 'l/min', q: 'pump', kind: 'p', src: { plan: (r) => r.pump_lpm } });
+
+  // the series selector: quantities (measured and plan together) by kind
+  const QUANT = [
+    ['Heat & power', [['heat', 'House heat', ['heat_m', 'heat_p']], ['hw', 'Hot water heat', ['hw_m']], ['heatall', 'Heat power (all)', ['heat_all_m']],
+      ['elec', 'Electricity', ['elec_m', 'elec_p']], ['heatlim', 'Heat limits', ['heat_max_p', 'heat_cap_l', 'heat_plim_p']], ['plimit', 'Power limits', ['plimit_now', 'plimit_plan', 'elec_max_p', 'elec_plim_p']]]],
+    ['Temperatures', [['room', 'Room', ['room_m', 'room_p']], ['comfort', 'Comfort band', ['hmax', 'cmax', 'cmin', 'hmin']], ['out', 'Outdoor', ['out_m', 'out_p']],
+      ['flow', 'Flow', ['flow_m', 'flow_p']], ['ret', 'Return', ['ret_m', 'ret_p']], ['target', 'Water target', ['tgt_hp', 'tgt_sent', 'tgt_p']]]],
+    ['Compressor', [['hz', 'Frequency', ['hz_m', 'hz_p']], ['hzctl', 'Frequency control', ['hz_want', 'hz_est']], ['hzlim', 'Frequency limits', ['hz_cap', 'hz_max_p', 'hz_plim_p']], ['cop', 'COP', ['cop_m', 'cop_p']]]],
+    ['Prices & cost', [['price', 'Price', ['price_m', 'price_p', 'price_fc']], ['cost', 'Cost per hour', ['cost_m', 'cost_p']]]],
+    ['Pump', [['pump', 'Pump flow', ['pump_m', 'pump_p']]]],
+    ['Weather', [['sun', 'Sun', ['sun_m', 'sun_p']], ['wind', 'Wind', ['wind_m', 'wind_p']], ['rh', 'Humidity', ['rh_m', 'rh_p']]]],
+    ['Hybrid', [['hybrid', 'Heat by source (plan)', ['hyb_hp_p', 'hyb_b_p']]]],
+  ];
+  const QMAP = {}; for (const [, qs] of QUANT) for (const [id, label, ser] of qs) QMAP[id] = { id, label, ser, unit: SERIES[ser[0]].unit };
+  const EXPLORE_PRESETS = { 'Overview': ['heat', 'elec', 'price'], 'Plan & price': ['heat', 'cost', 'price'], 'Water & room': ['room', 'flow', 'ret', 'target', 'out'], 'Compressor': ['hz', 'hzctl', 'hzlim', 'elec'] };
+
+  // the curated time graphs
+  const CHARTS = {
+    overview: { title: 'Heat, electricity and price', h: 230, series: ['heat_m', 'heat_run_p', 'heat_low_p', 'elec_m', 'elec_run_p', 'elec_low_p', 'price_m', 'price_p', 'price_fc'],
+      marks: ['starts', 'events'], derived: 'cop_cost' },
+    room: { title: 'Room temperature (°C)', h: 230, series: ['hmax', 'cmax', 'cmin', 'hmin', 'room_m', 'room_p'],
+      bands: [['hmax', 'cmax', PAL.hard, 0.18], ['cmax', 'cmin', PAL.comfort, 0.16], ['cmin', 'hmin', PAL.hard, 0.18]] },
+    outdoor: { title: 'Outdoor temperature (°C)', h: 170, series: ['out_m', 'out_p'], shade: true },
+    sun: { title: 'Sun (W/m²)', h: 130, series: ['sun_m', 'sun_p'] },
+    wind: { title: 'Wind (km/h)', h: 130, series: ['wind_m', 'wind_p'] },
+    rh: { title: 'Humidity (%)', h: 130, series: ['rh_m', 'rh_p'] },
+    price: { title: 'Electricity price, all-in (€/kWh)', h: 190, series: ['price_m', 'price_p', 'price_fc'], shade: true, priceBands: true },
+    cost: { title: 'Cost (€ per hour)', h: 160, series: ['cost_m', 'cost_p'] },
+    heat: { title: 'Heat (kW)', h: 200, series: ['heat_m', 'hw_m', 'heat_p', 'heat_low_p', 'heat_max_p', 'heat_cap_l', 'heat_plim_p'], marks: ['starts', 'events'] },
+    hybrid: { title: 'Heat by source, plan (kW)', h: 170, series: ['hyb_hp_p', 'hyb_b_p'] },
+    elec: { title: 'Electricity use (kW)', h: 190, series: ['elec_m', 'elec_p', 'plimit_now', 'plimit_plan', 'elec_max_p', 'elec_plim_p'] },
+    cop: { title: 'COP (heat ÷ electricity)', h: 170, series: ['cop_m', 'cop_p'], shade: true },
+    hz: { title: 'Compressor frequency (Hz)', h: 220, series: ['hz_low_p', 'hz_m', 'hz_p', 'hz_est', 'hz_want', 'hz_cap', 'hz_max_p', 'hz_plim_p'], marks: ['moves'] },
+    water: { title: 'Water temperatures (°C)', h: 210, series: ['flow_m', 'ret_m', 'flow_p', 'ret_p', 'tgt_hp', 'tgt_sent'], shade: true, marks: ['events'] },
+    pump: { title: 'Pump flow (l/min)', h: 160, series: ['pump_m', 'pump_p'], shade: true },
+  };
+
+  const VIEW_PRESETS = [['4 h', -2 * H, 2 * H], ['24 h', -6 * H, 18 * H], ['48 h plan', -6 * H, null], ['7 d', -7 * D, 0.5 * D], ['30 d', -30 * D, 0.5 * D]];
+  function bucketFor(span) { return span <= 5 * H ? 60 : span <= 36 * H ? 300 : span <= 10 * D ? 900 : 3600; }
+
+  // ------------------------------------------------------------------ uPlot chart wrappers
+  class TimeChart {
+    constructor(panel, id, spec) { this.p = panel; this.id = id; this.spec = spec; this.u = null; this.el = h('div', { class: 'chart' }); this.info = h('div', { class: 'derived' }); }
+    defs() { return this.spec.series.map((s) => SERIES[s]).filter((d) => d && this.p.seriesAvailable(d)); }
+    build(ctx) {
+      const defs = this.defs(), key = defs.map((d) => d.id).join(',');
+      const data = [ctx.grid].concat(defs.map((d) => ctx.get(d.id)));
+      this.ctx = ctx;
+      if (!this.u || this.key !== key || this.themeKey !== this.p.themeKey) { this.create(defs, data); this.key = key; this.themeKey = this.p.themeKey; }
+      else { this.u.setData(data, false); if (this.el.clientWidth && Math.abs(this.u.width - this.el.clientWidth) > 2) this.resize(); }
+      this.p.syncing = true; this.u.setScale('x', { min: this.p.view.x0, max: this.p.view.x1 }); this.p.syncing = false;
+    }
+    create(defs, data) {
+      const uPlot = window.uPlot, p = this.p, th = p.theme;
+      if (this.u) { this.u.destroy(); this.u = null; }
+      const units = [...new Set(defs.map((d) => d.unit))].slice(0, 2);
+      const series = [{ value: (u, v) => v == null ? '–' : tf(v, 'dhm') }].concat(defs.map((d) => {
+        const col = d.color || (d.kind === 'p' ? PAL.plan : d.kind === 'l' && !d.color ? th.meas : d.dark ? th.measDark : d.light ? th.measLight : th.meas);
+        const o = { label: d.label, scale: units.includes(d.unit) ? d.unit : units[0], stroke: col, width: d.width, spanGaps: false,
+          value: (u, v) => fmtU(v, d.unit), points: { show: false } };
+        if (d.dash) o.dash = d.dash;
+        if (d.area) o.fill = alpha(col, d.area);
+        if (!d.linear) o.paths = uPlot.paths.stepped({ align: 1 });
+        if (d.width === 0) o.width = 0;
+        return o;
+      }));
+      const bands = (this.spec.bands || []).map(([a, b, c, al]) => {
+        const i = defs.findIndex((d) => d.id === a), j = defs.findIndex((d) => d.id === b);
+        return i >= 0 && j >= 0 ? { series: [i + 1, j + 1], fill: alpha(c, al) } : null;
+      }).filter(Boolean);
+      const axes = [{ stroke: th.text, grid: { stroke: th.grid, width: 1 }, ticks: { stroke: th.grid, width: 1, size: 4 }, size: 34, font: '11px ' + th.font }]
+        .concat(units.map((un, i) => ({ scale: un, side: i ? 1 : 3, stroke: th.text, size: 46, font: '11px ' + th.font, grid: { show: i === 0, stroke: th.grid, width: 1 },
+          ticks: { show: false }, values: (u, vals) => vals.map((v) => fmtAxis(v, un)), label: units.length > 1 ? un : undefined, labelSize: 14, labelFont: '11px ' + th.font })));
+      const scales = { x: { time: true } };
+      for (const un of units) scales[un] = { range: (u, mn, mx) => rangeFor(un, mn, mx) };
+      const self = this;
+      const opts = {
+        width: Math.max(280, this.el.clientWidth || 600), height: this.height(), series, axes, scales, bands,
+        tzDate: (ts) => TZ ? uPlot.tzDate(new Date(ts * 1e3), TZ) : new Date(ts * 1e3),
+        legend: { live: true }, padding: [8, 4, 0, 4],
+        cursor: { sync: { key: 'wpo-time', setSeries: false }, drag: { x: true, y: false, setScale: false }, points: { size: 6 },
+          bind: { dblclick: () => () => { p.view.reset(); return null; } } },
+        hooks: {
+          setSelect: [(u) => { if (u.select.width > 8) { const a = u.posToVal(u.select.left, 'x'), b = u.posToVal(u.select.left + u.select.width, 'x'); p.view.set(a, b); }
+            u.setSelect({ left: 0, top: 0, width: 0, height: 0 }, false); }],
+          setScale: [(u, k) => { if (k === 'x' && !p.syncing) p.view.set(u.scales.x.min, u.scales.x.max, self); }],
+          drawClear: [(u) => self.drawUnder(u)],
+          draw: [(u) => self.drawOver(u)],
+          setCursor: [(u) => self.showDerived(u)],
+          ready: [(u) => self.bindGestures(u)],
+        },
+      };
+      this.el.innerHTML = '';
+      this.u = new uPlot(opts, data, this.el);
+      this.el.append(this.info);
+    }
+    height() { return Math.round(this.spec.h * (this.p.narrowScreen ? 0.85 : 1)); }
+    resize() { if (this.u && this.el.clientWidth) this.u.setSize({ width: this.el.clientWidth, height: this.height() }); }
+    destroy() { if (this.u) this.u.destroy(); this.u = null; }
+    // shading under the series: when it ran (grey), when the plan runs it (blue), minimum load (orange), cheap / dear hours
+    drawUnder(u) {
+      const c = this.ctx; if (!c) return;
+      const g = c.grid, st = c.step, ctx = u.ctx, { left, top, width, height } = u.bbox;
+      ctx.save(); ctx.beginPath(); ctx.rect(left, top, width, height); ctx.clip();
+      const span = (i, col) => { const a = u.valToPos(g[i], 'x', true), b = u.valToPos(g[i] + st, 'x', true); ctx.fillStyle = col; ctx.fillRect(a, top, Math.max(1, b - a), height); };
+      if (this.spec.priceBands && c.priceBand) for (let i = 0; i < g.length; i++) { const b = c.priceBand[i]; if (b) span(i, b < 0 ? 'rgba(0,158,115,0.10)' : 'rgba(213,94,0,0.08)'); }
+      if (this.spec.shade) {
+        for (let i = 0; i < g.length; i++) {
+          if (c.runM[i]) span(i, this.p.theme.shadeMeas);
+          if (c.runP[i]) span(i, 'rgba(0,114,178,0.10)');
+          if (c.lowP[i]) span(i, 'rgba(230,159,0,0.14)');
+        }
+      }
+      ctx.restore();
+    }
+    drawOver(u) {
+      const c = this.ctx; if (!c) return;
+      const ctx = u.ctx, { left, top, width, height } = u.bbox, th = this.p.theme, dpr = devicePixelRatio || 1;
+      ctx.save(); ctx.beginPath(); ctx.rect(left, top, width, height); ctx.clip();
+      const marks = this.spec.marks || [];
+      if (marks.includes('events')) {                // hot water (pink) and defrost (light blue) as a strip along the bottom
+        const g = c.grid, st = c.step, y = top + height - 5 * dpr;
+        for (let i = 0; i < g.length; i++) {
+          const a = u.valToPos(g[i], 'x', true), b = u.valToPos(g[i] + st, 'x', true);
+          if (c.hw[i]) { ctx.fillStyle = PAL.hw; ctx.fillRect(a, y, Math.max(1, b - a), 5 * dpr); }
+          if (c.defrost[i]) { ctx.fillStyle = PAL.defrost; ctx.fillRect(a, y - 5 * dpr, Math.max(1, b - a), 5 * dpr); }
+        }
+      }
+      if (marks.includes('starts')) {                // planned starts: a small triangle at the top
+        ctx.fillStyle = PAL.plan;
+        for (const t of c.starts) { const x = u.valToPos(t, 'x', true); ctx.beginPath(); ctx.moveTo(x - 4 * dpr, top); ctx.lineTo(x + 4 * dpr, top); ctx.lineTo(x, top + 7 * dpr); ctx.fill(); }
+      }
+      if (marks.includes('moves') && c.moves.length && u.scales.Hz) {   // the last frequency moves: from → to
+        ctx.lineWidth = 2 * dpr;
+        for (const m of c.moves) {
+          ctx.strokeStyle = m.dir === 'up' ? PAL.low : PAL.plan;
+          ctx.beginPath(); ctx.moveTo(u.valToPos(m.t0, 'x', true), u.valToPos(m.from, 'Hz', true)); ctx.lineTo(u.valToPos(m.t1, 'x', true), u.valToPos(m.to, 'Hz', true)); ctx.stroke();
+          ctx.fillStyle = PAL.wanted; const xw = u.valToPos(m.t1, 'x', true), yw = u.valToPos(m.wanted, 'Hz', true); ctx.fillRect(xw - 3 * dpr, yw - 1 * dpr, 6 * dpr, 2 * dpr);
+        }
+      }
+      const tn = nowS(), xn = u.valToPos(tn, 'x', true);   // now
+      if (xn >= left && xn <= left + width) {
+        ctx.strokeStyle = th.text; ctx.lineWidth = 1 * dpr; ctx.setLineDash([3 * dpr, 3 * dpr]);
+        ctx.beginPath(); ctx.moveTo(xn, top); ctx.lineTo(xn, top + height); ctx.stroke(); ctx.setLineDash([]);
+        ctx.fillStyle = th.text; ctx.font = (10 * dpr) + 'px ' + th.font; ctx.fillText('now', xn + 3 * dpr, top + 10 * dpr);
+      }
+      ctx.restore();
+    }
+    showDerived(u) {
+      const i = u.cursor.idx, c = this.ctx; if (i == null || !c) { this.info.textContent = ''; return; }
+      const bits = [];
+      if (this.spec.derived === 'cop_cost') {
+        const q = c.get('heat_m')[i], e = c.get('elec_m')[i], pr = c.get('price_m')[i];
+        if (q != null && e > 0.05) bits.push('COP ' + fx(q / e, 1));
+        if (e != null && pr != null) bits.push('cost ' + fx(e * pr, 3) + ' €/h');
+        const row = c.planAt(c.grid[i]);
+        if (row) { if (row.cop) bits.push('plan COP ' + fx(row.cop, 1)); if (row.hz) bits.push('plan ' + fx(row.hz, 0) + ' Hz'); if (row.hz_max) bits.push('max ' + fx(row.hz_max, 0) + ' Hz');
+          bits.push('plan: ' + (row.mode === 'low' ? 'minimum load' : row.q_set > 0 ? 'heating' : 'off') + (row.price_est ? ', price forecast' : '')); }
+      }
+      this.info.textContent = bits.join(' · ');
+    }
+    bindGestures(u) {
+      const p = this.p, over = u.over;
+      over.addEventListener('wheel', (e) => {                // Ctrl/⌘ + wheel (or a trackpad pinch) zooms; a sideways swipe pans
+        const x = u.posToVal(e.offsetX, 'x'), { x0, x1 } = p.view;
+        if (e.ctrlKey || e.metaKey) { e.preventDefault(); const f = e.deltaY > 0 ? 1.25 : 0.8; p.view.set(x - (x - x0) * f, x + (x1 - x) * f); }
+        else if (Math.abs(e.deltaX) > Math.abs(e.deltaY) * 1.5) { e.preventDefault(); const dx = (x1 - x0) * e.deltaX / over.clientWidth; p.view.set(x0 + dx, x1 + dx); }
+      }, { passive: false });
+      let pinch = null;
+      over.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 2) { const [a, b] = e.touches; pinch = { d: Math.abs(a.clientX - b.clientX) || 1, m: (a.clientX + b.clientX) / 2, x0: p.view.x0, x1: p.view.x1 }; }
+        else if (e.touches.length === 1) { const r = over.getBoundingClientRect(); u.setCursor({ left: e.touches[0].clientX - r.left, top: e.touches[0].clientY - r.top }); }
+      }, { passive: true });
+      over.addEventListener('touchmove', (e) => {
+        if (e.touches.length === 2 && pinch) {
+          e.preventDefault();
+          const [a, b] = e.touches, r = over.getBoundingClientRect(), d = Math.abs(a.clientX - b.clientX) || 1, f = pinch.d / d;
+          const xm = pinch.x0 + (pinch.x1 - pinch.x0) * (pinch.m - r.left) / r.width, shift = ((a.clientX + b.clientX) / 2 - pinch.m) / r.width * (pinch.x1 - pinch.x0);
+          p.view.set(xm - (xm - pinch.x0) * f - shift, xm + (pinch.x1 - xm) * f - shift);
+        } else if (e.touches.length === 1) { const r = over.getBoundingClientRect(); u.setCursor({ left: e.touches[0].clientX - r.left, top: e.touches[0].clientY - r.top }); }
+      }, { passive: false });
+      over.addEventListener('touchend', () => { pinch = null; });
+    }
+  }
+  function rangeFor(un, mn, mx) {
+    if (mn == null || mx == null || !Number.isFinite(mn)) return [0, 1];
+    const zero = ['kW', 'Hz', 'l/min', 'W/m²', 'km/h', 'COP', '€/h'].includes(un);
+    let lo = zero ? Math.min(0, mn) : mn, hi = mx;
+    if (un === '%') { hi = 100; lo = Math.min(lo, 60); }
+    if (un === '°C') { lo = Math.floor(lo * 2) / 2 - 0.5; hi = Math.ceil(hi * 2) / 2 + 0.5; }
+    if (un === '€/kWh') { lo = Math.min(0, lo); }
+    if (hi - lo < 1e-6) hi = lo + 1;
+    return [lo, hi + (zero || un === '€/kWh' ? (hi - lo) * 0.08 : 0)];
+  }
+
+  // x–y graphs (outdoor temperature, ΔT, …) and bar graphs: one uPlot each, own x axis
+  class XYChart {
+    constructor(panel, spec) { this.p = panel; this.spec = spec; this.el = h('div', { class: 'chart' }); this.u = null; }
+    async build() {
+      const r = await this.spec.data(this.p);
+      if (!r) { this.destroy(); this.el.innerHTML = '<div class="empty">' + esc(this.spec.empty || 'No data yet.') + '</div>'; return; }
+      const uPlot = window.uPlot, th = this.p.theme, self = this;
+      this.r = r; this.destroy(); this.el.innerHTML = '';
+      const units = r.units || [...new Set(r.series.map((s) => s.unit))];
+      const series = [{ label: r.xLabel, value: (u, v) => v == null ? '–' : (r.xFmt ? r.xFmt(v) : fx(v, 1)) }].concat(r.series.map((s) => {
+        const col = s.color || th.meas, o = { label: s.label, scale: s.unit, stroke: col, width: s.width == null ? 2 : s.width, spanGaps: !!s.spanGaps, value: (u, v) => v == null ? '–' : (s.fmt ? s.fmt(v) : fmtU(v, s.unit)) };
+        if (s.dash) o.dash = s.dash;
+        if (s.area) o.fill = alpha(col, s.area);
+        if (s.points) { o.paths = () => null; o.points = { show: false }; o.width = 0; }
+        else { o.points = { show: false }; if (s.step) o.paths = uPlot.paths.stepped({ align: 1 }); if (s.bars) o.paths = uPlot.paths.bars({ size: [s.bars, Infinity], align: 0 }); }
+        return o;
+      }));
+      const axes = [{ stroke: th.text, grid: { stroke: th.grid, width: 1 }, ticks: { show: false }, font: '11px ' + th.font, size: 36, label: r.xAxis, labelSize: 16, labelFont: '11px ' + th.font,
+        values: r.xValues || undefined }]
+        .concat(units.map((un, i) => ({ scale: un, side: i ? 1 : 3, stroke: th.text, size: 46, font: '11px ' + th.font, grid: { show: i === 0, stroke: th.grid, width: 1 }, ticks: { show: false },
+          label: (r.axisLabels || {})[un] || un, labelSize: 14, labelFont: '11px ' + th.font, values: (r.axisValues || {})[un] || ((u, vals) => vals.map((v) => fmtAxis(v, un))) })));
+      const scales = Object.assign({ x: { time: !!r.time, range: r.xRange ? () => r.xRange : undefined } }, r.scales || {});
+      const opts = { width: Math.max(280, this.el.clientWidth || 600), height: this.spec.h || 220, series, axes, scales, padding: [8, 4, 0, 4],
+        bands: (r.bands || []).map(([a, b, c, al]) => ({ series: [a + 1, b + 1], fill: alpha(c, al) })),
+        tzDate: r.time ? (ts) => TZ ? uPlot.tzDate(new Date(ts * 1e3), TZ) : new Date(ts * 1e3) : undefined,
+        legend: { live: true }, cursor: { points: { size: 6 }, drag: { x: !!r.time, y: false } },
+        hooks: { drawClear: [(u) => r.under && r.under(u, th)], draw: [(u) => self.drawPoints(u)] } };
+      this.u = new uPlot(opts, [r.x].concat(r.series.map((s) => s.values)), this.el);
+      if (r.note) this.el.append(h('div', { class: 'derived', html: md(r.note) }));
+    }
+    drawPoints(u) {                                  // point series: each point its own colour (e.g. by Hz)
+      const ctx = u.ctx, dpr = devicePixelRatio || 1, { left, top, width, height } = u.bbox;
+      ctx.save(); ctx.beginPath(); ctx.rect(left, top, width, height); ctx.clip();
+      this.r.series.forEach((s, k) => {
+        if (!s.points || !u.series[k + 1].show) return;
+        const xs = u.data[0], ys = u.data[k + 1], rad = (s.size || 3) * dpr;
+        for (let i = 0; i < xs.length; i++) {
+          if (ys[i] == null) continue;
+          ctx.fillStyle = s.colors ? s.colors[i] || s.color : s.color; ctx.globalAlpha = s.opacity || 0.75;
+          ctx.beginPath(); ctx.arc(u.valToPos(xs[i], 'x', true), u.valToPos(ys[i], s.unit, true), rad, 0, 2 * Math.PI); ctx.fill();
+        }
+      });
+      ctx.restore();
+      if (this.r.over) this.r.over(u, this.p.theme);
+    }
+    resize() { if (this.u && this.el.clientWidth) this.u.setSize({ width: this.el.clientWidth, height: this.spec.h || 220 }); }
+    destroy() { if (this.u) this.u.destroy(); this.u = null; }
+  }
+  // merge x–y point sets into one sorted x array (uPlot needs one x per graph)
+  function xyMerge(sets) {
+    const xs = [...new Set(sets.flatMap((s) => s.map((p) => Math.round(p[0] * 100) / 100)))].sort((a, b) => a - b), idx = new Map(xs.map((x, i) => [x, i]));
+    return { x: xs, ys: sets.map((s) => { const y = new Array(xs.length).fill(null); for (const p of s) y[idx.get(Math.round(p[0] * 100) / 100)] = p[1]; return y; }),
+      cs: sets.map((s) => { const c = new Array(xs.length).fill(null); for (const p of s) if (p[2] != null) c[idx.get(Math.round(p[0] * 100) / 100)] = p[2]; return c; }) };
+  }
+
+  // ------------------------------------------------------------------ the shared time view (zoom)
+  class View {
+    constructor(panel) { this.p = panel; const s = LS.get('view', null); this.preset = s ? s.preset : '48 h plan'; this.rel = s && s.rel; this.apply(); }
+    planEnd() { const a = this.p.attr('plan_heat'); return isoS(a.horizon_end) || (nowS() + 48 * H); }
+    apply() {
+      const n = nowS(), pr = VIEW_PRESETS.find((x) => x[0] === this.preset);
+      if (pr) { this.x0 = n + pr[1]; this.x1 = pr[2] == null ? this.planEnd() : Math.max(n + pr[2], pr[0] === '7 d' || pr[0] === '30 d' ? this.planEnd() : 0); }
+      else if (this.rel) { this.x0 = n + this.rel[0]; this.x1 = n + this.rel[1]; }
+      else { this.preset = '48 h plan'; return this.apply(); }
+    }
+    setPreset(name) { this.preset = name; this.rel = null; this.apply(); this.changed(null); }
+    reset() { this.setPreset('48 h plan'); }
+    set(a, b, src) {
+      if (!(b > a)) return;
+      const span = clamp(b - a, 20 * 60, 400 * D), m = (a + b) / 2;
+      this.x0 = m - span / 2; this.x1 = m + span / 2; this.preset = null; this.rel = [this.x0 - nowS(), this.x1 - nowS()];
+      this.changed(src);
+    }
+    changed(src) {
+      LS.set('view', { preset: this.preset, rel: this.rel });
+      this.p.onView(src);
+    }
+  }
+
+  // ------------------------------------------------------------------ the panel
+  const STYLE = `
+    /* uPlot 1.6.31 (MIT, vendor/uPlot.LICENSE) */ .uplot, .uplot *, .uplot *::before, .uplot *::after {box-sizing: border-box;}.uplot {line-height: 1.5;width: min-content;}.u-title {text-align: center;font-size: 18px;font-weight: bold;}.u-wrap {position: relative;user-select: none;}.u-over, .u-under {position: absolute;}.u-under {overflow: hidden;}.uplot canvas {display: block;position: relative;width: 100%;height: 100%;}.u-axis {position: absolute;}.u-legend {font-size: 14px;margin: auto;text-align: center;}.u-inline {display: block;}.u-inline * {display: inline-block;}.u-inline tr {margin-right: 16px;}.u-legend th {font-weight: 600;}.u-legend th > * {vertical-align: middle;display: inline-block;}.u-legend .u-marker {width: 1em;height: 1em;margin-right: 4px;background-clip: padding-box !important;}.u-inline.u-live th::after {content: ":";vertical-align: middle;}.u-inline:not(.u-live) .u-value {display: none;}.u-series > * {padding: 4px;}.u-series th {cursor: pointer;}.u-legend .u-off > * {opacity: 0.3;}.u-select {background: rgba(0,0,0,0.07);position: absolute;pointer-events: none;}.u-cursor-x, .u-cursor-y {position: absolute;left: 0;top: 0;pointer-events: none;will-change: transform;}.u-hz .u-cursor-x, .u-vt .u-cursor-y {height: 100%;border-right: 1px dashed #607D8B;}.u-hz .u-cursor-y, .u-vt .u-cursor-x {width: 100%;border-bottom: 1px dashed #607D8B;}.u-cursor-pt {position: absolute;top: 0;left: 0;border-radius: 50%;border: 0 solid;pointer-events: none;will-change: transform;/*this has to be !important since we set inline "background" shorthand */background-clip: padding-box !important;}.u-axis.u-off, .u-select.u-off, .u-cursor-x.u-off, .u-cursor-y.u-off, .u-cursor-pt.u-off {display: none;}
+    :host { display: block; min-height: 100%; background: var(--primary-background-color); color: var(--primary-text-color);
+      font-family: var(--paper-font-body1_-_font-family, var(--ha-font-family-body, Roboto, sans-serif)); --gap: 12px; }
+    .top { position: sticky; top: 0; z-index: 4; background: var(--app-header-background-color, var(--primary-background-color));
+      color: var(--app-header-text-color, var(--primary-text-color)); border-bottom: 1px solid var(--divider-color); }
+    .bar { display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 4px 12px; flex-wrap: wrap; }
+    .bar .title { font-size: 20px; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tabs { display: flex; gap: 2px; overflow-x: auto; padding: 0 8px; scrollbar-width: none; }
+    .tab { padding: 10px 14px; cursor: pointer; border: 0; background: none; color: inherit; font: inherit; font-size: 14px; opacity: .75; border-bottom: 2px solid transparent; white-space: nowrap; }
+    .tab.on { opacity: 1; border-bottom-color: var(--primary-color); color: var(--primary-color); }
+    .zoom { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 6px 12px; border-top: 1px solid var(--divider-color); font-size: 13px; }
+    .zoom button, .chipbtn { border: 1px solid var(--divider-color); background: var(--card-background-color); color: var(--primary-text-color); border-radius: 14px; padding: 3px 10px; font: inherit; font-size: 12px; cursor: pointer; }
+    .zoom button.on, .chipbtn.on { background: var(--primary-color); color: var(--text-primary-color, #fff); border-color: var(--primary-color); }
+    .chipbtn[disabled] { opacity: .4; cursor: not-allowed; }
+    .zoom .range { color: var(--secondary-text-color); margin-left: auto; }
+    .wrap { max-width: 1400px; margin: 0 auto; padding: var(--gap); display: flex; flex-direction: column; gap: var(--gap); container-type: inline-size; }
+    .card { background: var(--card-background-color, #fff); border-radius: var(--ha-card-border-radius, 12px); border: 1px solid var(--divider-color);
+      box-shadow: var(--ha-card-box-shadow, none); padding: 12px 14px; min-width: 0; }
+    .card h2 { margin: 0 0 6px; font-size: 16px; font-weight: 500; display: flex; align-items: center; gap: 8px; }
+    .card h3 { margin: 10px 0 4px; font-size: 14px; font-weight: 500; }
+    .note, .derived, .empty { color: var(--secondary-text-color); font-size: 13px; line-height: 1.45; }
+    .derived { min-height: 1.4em; margin-top: 2px; }
+    .text { font-size: 14px; line-height: 1.5; }
+    .text ul { margin: 4px 0; padding-left: 20px; }
+    .row2 { display: grid; grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr); gap: var(--gap); align-items: start; }
+    .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: var(--gap); }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px 3px 6px; border-radius: 16px; background: var(--secondary-background-color, rgba(127,127,127,.1));
+      font-size: 13px; cursor: pointer; white-space: nowrap; border: 1px solid transparent; }
+    .chip ha-icon { --mdc-icon-size: 18px; }
+    .tile ha-icon { --mdc-icon-size: 22px; color: var(--state-icon-color, var(--primary-color)); flex: none; }
+    .chip ha-icon { color: var(--state-icon-color, var(--secondary-text-color)); }
+    .chip.on ha-icon { color: var(--state-active-color, var(--primary-color)); }
+    .chip.warn { border-color: var(--warning-color, #ffa600); } .chip.warn ha-icon { color: var(--warning-color, #ffa600); }
+    .chip.bad { border-color: var(--error-color, #db4437); color: var(--error-color, #db4437); } .chip.bad ha-icon { color: var(--error-color, #db4437); }
+    .chip.modechip select { border: 0; background: none; color: inherit; font: inherit; padding: 0; }
+    .banner { border-radius: 10px; padding: 10px 14px; font-size: 14px; border: 1px solid; display: flex; gap: 10px; align-items: flex-start; }
+    .banner.error ha-icon { color: var(--error-color, #db4437); } .banner.warning ha-icon { color: var(--warning-color, #ffa600); }
+    .banner.error { border-color: var(--error-color, #db4437); background: rgba(219,68,55,.08); }
+    .banner.warning { border-color: var(--warning-color, #ffa600); background: rgba(255,166,0,.08); }
+    .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+    .tile { border: 1px solid var(--divider-color); border-radius: 10px; padding: 8px 10px; cursor: pointer; display: flex; gap: 8px; align-items: center; min-width: 0; }
+    .tile .v { font-size: 16px; font-weight: 500; overflow-wrap: anywhere; } .tile .l { font-size: 12px; color: var(--secondary-text-color); overflow: hidden; text-overflow: ellipsis; }
+    .settings .srow { display: flex; align-items: center; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--divider-color); font-size: 14px; }
+    .settings .srow:last-child { border-bottom: 0; }
+    .settings .sname { flex: 1; min-width: 0; cursor: pointer; }
+    .settings .ssec { font-size: 12px; color: var(--secondary-text-color); margin-top: 8px; text-transform: uppercase; letter-spacing: .04em; }
+    .settings input[type=number] { width: 84px; } .settings input, .settings select { font: inherit; color: var(--primary-text-color); background: var(--card-background-color); border: 1px solid var(--divider-color); border-radius: 6px; padding: 2px 4px; }
+    .settings .unit { color: var(--secondary-text-color); font-size: 12px; min-width: 32px; }
+    select.mode { font: inherit; font-size: 13px; border-radius: 14px; padding: 3px 6px; border: 1px solid var(--divider-color); background: var(--card-background-color); color: var(--primary-text-color); }
+    .example { font-size: 11px; color: var(--secondary-text-color); border: 1px dashed var(--divider-color); border-radius: 8px; padding: 1px 6px; margin-left: auto; }
+    .picker { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+    .picker .grp { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; } .picker .gl { font-size: 12px; color: var(--secondary-text-color); width: 110px; }
+    details.sub { border-top: 1px solid var(--divider-color); margin-top: 8px; padding-top: 4px; } details.sub > summary { cursor: pointer; font-weight: 500; padding: 4px 0; }
+    .chart { width: 100%; min-width: 0; }
+    .uplot { font-family: inherit; width: 100% !important; }
+    .u-legend { font-size: 12px; text-align: left; color: var(--secondary-text-color); margin: 2px 0 0; }
+    .u-legend .u-series > * { padding: 1px 4px; } .u-legend tr { margin-right: 6px; } .u-legend .u-marker { width: .9em; height: .9em; }
+    .u-select { background: rgba(127,127,127,.15); }
+    .hide { display: none !important; }
+    @container (max-width: 860px) { .row2 { grid-template-columns: 1fr; } .grid2 { grid-template-columns: 1fr; } .picker .gl { width: 100%; } .card { padding: 10px; } }
+    @media (max-width: 600px) { .wrap { padding: 8px; --gap: 8px; } .bar .title { font-size: 18px; } }
+  `;
+
+  const TABS = [['now', 'Now & plan'], ['hp', 'Heat pump'], ['cost', 'Costs'], ['learned', 'What it learned'], ['explore', 'Explore'], ['settings', 'Settings']];
+
+  class HeishaOptPanel extends HTMLElement {
+    constructor() { super(); this._hass = null; this.ws = { sources: {}, entities: {}, attributes: {}, notices: [] }; this.charts = new Map(); this.blocks = []; this.syncing = false; this.tab = LS.get('tab', 'now'); }
+    set hass(hs) { const first = !this._hass; this._hass = hs; if (hs && hs.config) TZ = hs.config.time_zone; if (first) this._init(); else this._onHass(); }
+    get hass() { return this._hass; }
+    set narrow(v) { this._narrow = v; if (this._menu) this._menu.narrow = v; }
+    set panel(p) { this._panelInfo = p; }
+    set route(r) { /* one page */ }
+    connectedCallback() { if (this._built && !this._timer) this._startTimers(); }
+    disconnectedCallback() { clearInterval(this._timer); this._timer = null; if (this._ro) this._ro.disconnect(); }
+
+    // ---- lookups
+    E(key) { return (this.ws.entities || {})[key] || 'sensor.wpo_' + key; }
+    Ed(key, dom) { return (this.ws.entities || {})[key] || dom + '.wpo_' + key; }
+    S(key) { return (this.ws.sources || {})[key]; }
+    st(eid) { return eid && this._hass ? this._hass.states[eid] : undefined; }
+    sv(eid) { const s = this.st(eid); return s ? num(s.state) : null; }
+    attr(key) { const s = this.st(this.E(key)); if (s && s.attributes) return s.attributes; const w = (this.ws.attributes || {})[key]; return (w && w.attributes) || {}; }
+    resolve(ref) {
+      if (!ref) return null; const [k, v] = [ref.slice(0, 1), ref.slice(2)];
+      if (k === 'S') return this.S(v);
+      if (k === 'E') { const id = (this.ws.entities || {})[v]; if (id) return id; for (const d of ['sensor', 'number']) if (this.st(d + '.wpo_' + v)) return d + '.wpo_' + v; return 'sensor.wpo_' + v; }
+      if (k === 'X' && v === 'hp_target') { const o = this.S('outlet'); const t = o && o.replace(/outlet_temp$/, 'target_temp'); return t && t !== o && this.st(t) ? t : null; }
+      return null;
+    }
+    seriesAvailable(d) {
+      const s = d.src; if (s.plan || s.derived) return true;
+      const e = this.resolve(s.hist || s.ahist); return !!(e && this.st(e)) || !!(s.alt && this.st(this.resolve(s.alt)));
+    }
+    moreInfo(eid) { if (eid) this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: eid }, bubbles: true, composed: true })); }
+    get narrowScreen() { return (this.clientWidth || 1000) < 600; }
+    get theme() {
+      if (this._theme) return this._theme;
+      const cs = getComputedStyle(this), v = (n, d) => (cs.getPropertyValue(n) || '').trim() || d;
+      const dark = !!(this._hass && this._hass.themes && this._hass.themes.darkMode);
+      this._theme = { dark, text: v('--secondary-text-color', dark ? '#aaa' : '#666'), grid: dark ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.08)', font: v('--ha-font-family-body', 'Roboto, sans-serif'),
+        meas: dark ? '#b4b3ad' : '#76756f', measDark: dark ? '#e0dfd9' : '#4a4944', measLight: dark ? '#7c7b76' : '#b3b2ac', shadeMeas: dark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.06)' };
+      return this._theme;
+    }
+    get themeKey() { return this.theme.dark ? 'd' : 'l'; }
+
+    // ---- build
+    async _init() {
+      this.attachShadow({ mode: 'open' });
+      const base = (this._panelInfo && this._panelInfo.config && this._panelInfo.config.static) || '/wp_optimizer_panel';
+      const ver = (this._panelInfo && this._panelInfo.config && this._panelInfo.config.version) || '';
+      this.shadowRoot.append(h('style', {}, STYLE));
+      this._menu = h('ha-menu-button'); this._menu.hass = this._hass; this._menu.narrow = this._narrow;
+      this.$badges = h('div', { class: 'chips' });
+      this.$tabs = h('div', { class: 'tabs' }, TABS.map(([id, l]) => h('button', { class: 'tab', 'data-tab': id, onclick: () => this.showTab(id) }, l)));
+      this.$zoom = this.zoomBar();
+      this.shadowRoot.append(h('div', { class: 'top' }, h('div', { class: 'bar' }, this._menu, h('div', { class: 'title' }, 'HeishaOpt'), this.$badges), this.$tabs, this.$zoom));
+      this.$wrap = h('div', { class: 'wrap' });
+      this.shadowRoot.append(this.$wrap);
+      this.store = new DataStore(this);
+      this.view = new View(this);
+      try { await loadUPlot(base, ver); } catch (e) { this.$wrap.append(h('div', { class: 'banner error' }, 'The chart library could not be loaded: ' + e)); }
+      await this.fetchPanelData();
+      this.view.apply();
+      this.$banner = h('div', { class: 'banners' }); this.$status = h('div', { class: 'card' });
+      this.$pages = {}; for (const [id] of TABS) this.$pages[id] = h('div', { class: 'page hide', style: 'display:flex;flex-direction:column;gap:var(--gap)' });
+      this.$wrap.append(this.$banner, this.$status, ...Object.values(this.$pages));
+      this.buildPages();
+      this._built = true;
+      this._ro = new ResizeObserver(() => { for (const c of this.charts.values()) c.resize(); for (const x of this.xy || []) x.resize(); });
+      this._ro.observe(this.$wrap);
+      this.showTab(TABS.some((t) => t[0] === this.tab) ? this.tab : 'now');
+      this._onHass(true);
+      this._startTimers();
+    }
+    _startTimers() {
+      this._timer = setInterval(async () => { await this.store.tail(); this.refreshCharts(); }, 60000);
+    }
+    async fetchPanelData() {
+      try { this.ws = Object.assign({ sources: {}, entities: {}, attributes: {}, notices: [] }, await this._hass.callWS({ type: 'wp_optimizer/panel_data' })); }
+      catch (e) { this.ws.error = String(e && e.message || e); }
+      this._planAt = this.attr('plan_heat').generated_at; this._fitAt = this.attr('fit_status').fitted_at;
+    }
+    _onHass(force) {
+      if (this._menu) this._menu.hass = this._hass;
+      if (!this._built) return;
+      const dark = !!(this._hass.themes && this._hass.themes.darkMode);
+      if (this._theme && this._theme.dark !== dark) { this._theme = null; this.refreshCharts(true); this.refreshXY(); }
+      const t = Date.now(); if (!force && t - (this._lastUi || 0) < 2000) { clearTimeout(this._uiT); this._uiT = setTimeout(() => this._onHass(true), 2000); return; }
+      this._lastUi = t;
+      this.renderStatus();
+      for (const b of this.blocks) if (b.isConnected !== false) b.update();
+      const pa = this.attr('plan_heat').generated_at, fa = this.attr('fit_status').fitted_at;
+      if (pa !== this._planAt || fa !== this._fitAt) { this._planAt = pa; this._fitAt = fa; this.fetchPanelData().then(() => { this.refreshCharts(); this.refreshXY(); }); }
+    }
+    showTab(id) {
+      this.tab = id; LS.set('tab', id);
+      for (const b of this.$tabs.children) b.classList.toggle('on', b.dataset.tab === id);
+      for (const [k, el] of Object.entries(this.$pages)) el.classList.toggle('hide', k !== id);
+      this.$zoom.classList.toggle('hide', !['now', 'hp', 'explore'].includes(id));
+      this.refreshCharts(); this.refreshXY();
+    }
+
+    zoomBar() {
+      this.$range = h('span', { class: 'range' });
+      const bar = h('div', { class: 'zoom' }, h('span', { class: 'note' }, 'Zoom:'),
+        VIEW_PRESETS.map(([n]) => h('button', { 'data-p': n, onclick: () => this.view.setPreset(n) }, n)),
+        h('button', { onclick: () => this.view.reset(), title: 'Back to the default view (double-click a graph does the same)' }, 'Reset'),
+        h('span', { class: 'note', title: 'Drag across a graph to zoom in. Ctrl/⌘ + wheel or a trackpad pinch zooms, a sideways swipe pans; two fingers pinch on a phone.' }, 'ⓘ'),
+        this.$range);
+      return bar;
+    }
+    onView(src) {
+      for (const b of this.$zoom.querySelectorAll('button[data-p]')) b.classList.toggle('on', b.dataset.p === this.view.preset);
+      this.$range.textContent = tf(this.view.x0, 'dhm') + ' – ' + tf(this.view.x1, 'dhm');
+      this.syncing = true;
+      for (const c of this.charts.values()) if (c !== src && c.u && c.el.isConnected && c.el.offsetParent !== null) c.u.setScale('x', { min: this.view.x0, max: this.view.x1 });
+      this.syncing = false;
+      const need = this._ctx ? (bucketFor(this.view.x1 - this.view.x0) !== this._ctx.step || this.view.x0 < this._ctx.g0 || this.view.x1 > this._ctx.g1) : true;
+      if (need) { clearTimeout(this._vT); this._vT = setTimeout(() => this.refreshCharts(), 250); }
+    }
+
+    // ---- data for the time graphs: one grid for all, refreshed when the zoom needs it
+    visibleCharts() { return [...this.charts.values()].filter((c) => c.el.isConnected && c.el.closest('.page') && !c.el.closest('.page').classList.contains('hide') && !(c.el.closest('details') && !c.el.closest('details').open)); }
+    async refreshCharts(rebuild) {
+      if (!window.uPlot || !this._built) return;
+      const charts = this.visibleCharts(); if (!charts.length) return;
+      if (rebuild) for (const c of this.charts.values()) c.destroy();
+      const { x0, x1 } = this.view, span = x1 - x0, step = bucketFor(span), n = nowS();
+      const g0 = Math.floor((x0 - span * 0.25) / step) * step, g1 = Math.ceil((x1 + span * 0.25) / step) * step;
+      // raw history when zoomed in; the recorder's 5-minute statistics (kept ~10 days) for 15-minute buckets; hourly
+      // statistics beyond; the last 2 hours from history on top of statistics (they lag up to an hour)
+      const tier = step <= 300 ? 'hist' : step === 900 ? '5minute' : 'hour';
+      const ids = new Set();
+      for (const c of charts) for (const d of c.defs()) for (const s of [d, ...(d.src.derived ? [SERIES.elec_m, SERIES.price_m] : [])]) {
+        if (s.src.hist) { ids.add(this.resolve(s.src.hist)); if (s.src.alt) ids.add(this.resolve(s.src.alt)); }
+      }
+      for (const r of ['S:compressor_freq', 'S:three_way_valve', 'S:defrost', 'E:house_heat_power']) ids.add(this.resolve(r));
+      ids.delete(null); ids.delete(undefined);
+      const ahist = new Set(); for (const c of charts) for (const d of c.defs()) if (d.src.ahist) ahist.add(this.resolve(d.src.ahist));
+      const tasks = [];
+      if (tier === 'hist') tasks.push(this.store.history([...ids], g0, Math.min(g1, n)));
+      else tasks.push(this.store.stats([...ids], g0, Math.min(g1, n), tier), this.store.history([...ids], n - 2 * H, n));
+      if (span <= 10 * D) tasks.push(this.store.history([...ahist], g0, Math.min(g1, n), true));
+      await Promise.all(tasks);
+      if (tier !== 'hist') {                          // entities without statistics (settings, text states): their history
+        const no = [...ids].filter((e) => this.store.noStats.has(e)); if (no.length) await this.store.history(no, Math.max(g0, n - 10 * D), Math.min(g1, n));
+      }
+      const grid = []; for (let t = g0; t < g1; t += step) grid.push(t);
+      this._ctx = this.makeCtx(grid, step, tier, g0, g1);
+      for (const c of charts) { try { c.build(this._ctx); } catch (e) { console.error('HeishaOpt chart', c.id, e); } }
+      this.onView(null);
+    }
+    makeCtx(grid, step, tier, g0, g1) {
+      const self = this, cache = new Map(), rows = this.attr('plan_heat').plan || [], dt = rowDt(rows), n = nowS();
+      const planEnd = rows.length ? isoS(rows[rows.length - 1].start) + dt : 0;
+      const planPts = (f, atEnd) => rows.map((r, i) => [isoS(r.start) + (atEnd ? dt : 0), num(f(r, i, rows))]);
+      const histPts = (eid, d) => {
+        if (!eid) return null;
+        const st = this.st(eid), unit = st && st.attributes ? st.attributes.unit_of_measurement : '', src = d.src;
+        const allIn = this.priceAllIn();
+        const conv = (v) => { let x = num(v); if (x == null) return null; x *= convFactor(unit, d.unit); if (src.price) x = allIn(x); if (src.zeroNull && !(x > 0)) return null; return x; };
+        let raw = this.store.hist(eid);
+        if (tier !== 'hist' && !this.store.noStats.has(eid)) {
+          const per = tier === 'hour' ? H : 300, sp = this.store.stat(eid, tier), end = sp.length ? sp[sp.length - 1][0] + per : -Infinity;
+          const pts = isEnergy(unit) ? sp.map((p) => [p[0], p[4] == null ? null : p[4] * energyToKwh(unit) * H / per]) : sp.map((p) => [p[0], conv(p[1])]);
+          raw = raw.filter((p) => p[0] >= end);
+          if (isEnergy(unit) || !raw.length) return { pts, hold: per };
+          return { pts, hold: per, tail: raw.map((p) => [p[0], conv(p[1])]) };   // the readings after the last statistic
+        }
+        if (isEnergy(unit)) {                        // a kWh counter: its rate in kW
+          const out = []; for (let i = 1; i < raw.length; i++) { const a = num(raw[i - 1][1]), b = num(raw[i][1]), dtt = raw[i][0] - raw[i - 1][0]; if (a != null && b != null && dtt > 0 && b >= a) out.push([raw[i - 1][0], (b - a) * energyToKwh(unit) * H / dtt]); }
+          return { pts: out, hold: 1800 };
+        }
+        return { pts: raw.map((p) => [p[0], conv(p[1])]), hold: Infinity };
+      };
+      const ctx = {
+        grid, step, tier, g0, g1, rows,
+        get(id) {
+          if (cache.has(id)) return cache.get(id);
+          const d = SERIES[id]; let v = new Array(grid.length).fill(null);
+          try {
+            const s = d.src;
+            if (s.derived) v = s.derived(ctx);
+            else if (s.ahist) {
+              const eid = self.resolve(s.ahist), past = self.store.hist(eid, true).map((p) => [p[0], num(p[1] && p[1][s.a])]);
+              const fut = s.plan ? planPts(s.plan, s.atEnd) : [];
+              const t0f = fut.length ? fut[0][0] : n, pts = past.filter((p) => p[0] < t0f).concat(fut);
+              v = resample(pts, grid, step, s.plan ? planEnd + (s.atEnd ? dt : 0) : n);
+            } else if (s.plan) v = resample(planPts(s.plan, s.atEnd), grid, step, planEnd + (s.atEnd ? dt : 0));
+            else if (s.hist) {
+              let hp = histPts(self.resolve(s.hist), d);
+              if ((!hp || !hp.pts.length) && s.alt) hp = histPts(self.resolve(s.alt), d);
+              if (hp) v = resample(hp.pts, grid, step, s.extend ? Math.max(n, planEnd) : n, hp.hold);
+              if (hp && hp.tail) { const t = resample(hp.tail, grid, step, s.extend ? Math.max(n, planEnd) : n); v = v.map((x, i) => t[i] != null && (x == null || grid[i] + step > hp.tail[0][0]) ? t[i] : x); }
+            }
+          } catch (e) { console.error('HeishaOpt series', id, e); }
+          cache.set(id, v); return v;
+        },
+        planAt(t) { for (let i = rows.length - 1; i >= 0; i--) if (isoS(rows[i].start) <= t) return t < isoS(rows[i].start) + dt ? rows[i] : null; return null; },
+      };
+      // shading and marks
+      const fe = this.resolve('S:compressor_freq'), fhp = fe ? histPts(fe, { src: {}, unit: 'Hz' }) : null;
+      ctx.runM = fhp ? resample(fhp.pts, grid, step, n, fhp.hold, 'max').map((v) => v > 0 ? 1 : 0) : ctx.get('heat_m').map((v) => v > 0.3 ? 1 : 0);
+      ctx.runP = resample(planPts((r) => notLow(r) ? 1 : 0), grid, step, planEnd, Infinity, 'max');
+      ctx.lowP = resample(planPts((r) => isLow(r) ? 1 : 0), grid, step, planEnd, Infinity, 'max');
+      const flag = (ref, re) => { const e = this.resolve(ref); if (!e || tier === 'hour') return grid.map(() => 0); return resample(this.store.hist(e).map((p) => [p[0], re.test(String(p[1])) ? 1 : 0]), grid, step, n, Infinity, 'max'); };
+      ctx.hw = flag('S:three_way_valve', /^(tank|dhw|hot.?water|on|1|true)$/i);
+      ctx.defrost = flag('S:defrost', /^(on|1|true|defrost.*)$/i);
+      ctx.starts = []; for (let i = 1; i < rows.length; i++) if (rows[i].q_set > 0 && !(rows[i - 1].q_set > 0)) ctx.starts.push(isoS(rows[i].start));
+      const prices = rows.map((r) => num(r.price)).filter((v) => v != null).sort((a, b) => a - b);
+      const lo = prices[Math.floor(prices.length / 3)], hi = prices[Math.floor(prices.length * 2 / 3)];
+      ctx.priceBand = resample(planPts((r) => r.price == null ? null : r.price <= lo ? -1 : r.price >= hi ? 1 : 0), grid, step, planEnd);
+      ctx.moves = this.freqMoves();
+      return ctx;
+    }
+    priceAllIn() {
+      const incl = (this.st(this.Ed('price_incl', 'switch')) || {}).state === 'on';
+      const n = (k, d) => { const v = this.sv(this.Ed(k, 'number')); return v == null ? d : v; };
+      const mk = n('markup', 0), tx = n('energy_tax', 0), vat = n('vat', 0);
+      return (v) => incl ? v : (v + mk + tx) * (1 + vat / 100);
+    }
+    freqMoves() {
+      const mv = this.attr('water_target').recent_moves || [], n = nowS(), out = [];
+      for (const x of mv) {
+        if (!x.start) continue;
+        const [hh, mm, ss] = String(x.start).split(':').map(Number);
+        let t = isoS(tf(n, 'ymd') + 'T' + String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0') + ':' + String(ss || 0).padStart(2, '0') + 'Z');
+        if (t == null) continue; t -= tzOffset(n); if (t > n) t -= D;
+        out.push({ t0: t, t1: t + Math.max(60, x.seconds || 60), from: x.from_hz, to: x.to_hz, wanted: x.wanted_hz, dir: x.dir });
+      }
+      return out;
+    }
+
+    // ---- status block, banners
+    renderStatus() {
+      // chips: an MDI icon (HA's <ha-icon>), the value, the full name as tooltip; the colour follows the state
+      // (on: accent, warn: amber, bad: red when stale or an error); a click opens the entity
+      const p = this, chips = [], n = nowS();
+      const mk = (icon, text, eid, cls, title) => h('span', { class: 'chip ' + (cls || ''), title: title || '', onclick: () => p.moreInfo(eid) }, h('ha-icon', { icon }), text);
+      const fz = this.sv(this.S('compressor_freq')), el = this.sv(this.S('elec_power')), elU = ((this.st(this.S('elec_power')) || {}).attributes || {}).unit_of_measurement;
+      chips.push(mk('mdi:sine-wave', fz > 0 ? Math.round(fz) + ' Hz' : 'Off', this.S('compressor_freq'), fz > 0 ? 'on' : '', 'Compressor frequency' + (fz > 0 ? '' : ': off')));
+      if (el != null && !isEnergy(elU)) chips.push(mk('mdi:flash', fx(el * convFactor(elU, 'kW'), 2) + ' kW', this.S('elec_power'), '', 'Electricity (heat pump)'));
+      chips.push(mk('mdi:fire', fx(this.sv(this.E('heat_power')), 1) + ' kW', this.E('heat_power'), '', 'Heat power (house + hot water)'));
+      const cop = this.sv(this.E('cop_now')); chips.push(mk('mdi:gauge', 'COP ' + (cop == null ? '–' : fx(cop, 1)), this.E('cop_now'), '', 'COP now (measured, 15 min)'));
+      chips.push(mk('mdi:radiator', fx(this.sv(this.E('radiator_heat')), 1) + ' kW', this.E('radiator_heat'), '', 'Radiator heat (what the radiators give the house now)'));
+      chips.push(mk('mdi:waves-arrow-right', fx(this.sv(this.S('outlet')), 1) + ' °C', this.S('outlet'), '', 'Flow temperature (outlet)'));
+      chips.push(mk('mdi:home-thermometer', fx(this.sv(this.S('room')), 1) + ' °C', this.S('room'), '', 'Room temperature'));
+      chips.push(mk('mdi:thermometer', fx(this.sv(this.S('outdoor')), 1) + ' °C', this.S('outdoor'), '', 'Outdoor temperature'));
+      const valve = this.st(this.S('three_way_valve')), dfr = this.st(this.S('defrost'));
+      if (valve && /^(tank|dhw|hot.?water|on|1|true)$/i.test(valve.state)) chips.push(mk('mdi:water-boiler', 'Hot water', this.S('three_way_valve'), 'on', 'Heating the hot-water tank now'));
+      if (dfr && /^(on|1|true|defrost.*)$/i.test(dfr.state)) chips.push(mk('mdi:snowflake-melt', 'Defrost', this.S('defrost'), 'on', 'Defrosting the outdoor coil now'));
+      const pl = this.sv(this.Ed('power_limit', 'number')), plp = this.sv(this.Ed('power_limit_plan', 'number')), wt = this.attr('water_target').power_limit || {};
+      if (pl > 0) {
+        let t = 'Live ≤ ' + fx(pl / 1000, 2) + ' kW'; const hz = this.sv(this.E('power_limit_hz'));
+        if (plp > 0 && plp < pl) t += ' (plan lower)'; else if (wt.off) t += ' · off'; else if (hz != null) t += ' · ≤ ' + Math.round(hz) + ' Hz';
+        chips.push(mk('mdi:transmission-tower', t, this.Ed('power_limit', 'number'), wt.capped ? 'bad' : 'warn', 'Power limit now' + (wt.capped ? ': limiting the compressor' : '')));
+      }
+      if (plp > 0) {
+        const nb = (this.attr('plan_heat').plan || []).filter((x) => x.q_limit != null && x.q_set >= x.q_limit - 0.05).length;
+        chips.push(mk('mdi:transmission-tower-export', 'Plan ≤ ' + fx(plp / 1000, 2) + ' kW' + (nb ? ' · binds ' + fx(nb / 4, 1) + ' h' : ' · not binding'), this.Ed('power_limit_plan', 'number'), nb ? 'warn' : '', 'Power limit for the plan'));
+      }
+      const hs = this.st(this.S('room_heater_set'));
+      if (hs && hs.state === 'free') { const on = (this.st(this.S('heater_on')) || {}).state === 'on'; chips.push(mk('mdi:heating-coil', 'Heater ' + (on ? 'on' : 'free'), this.S('heater_on'), on ? 'bad' : 'warn', 'Backup heater: ' + (on ? 'on now' : 'free to switch on'))); }
+      const fa = isoS(this.attr('fit_status').fitted_at), pa = isoS(this.attr('plan_heat').generated_at), when = (t) => tf(t, 'ymd') === tf(n, 'ymd') ? tf(t, 'hm') : tf(t, 'dhm');
+      const fitOld = !(fa && n - fa < 8 * D), planOld = !(pa && n - pa < 1800);
+      chips.push(mk('mdi:chart-bell-curve', 'Fit ' + (fa ? when(fa) : '–'), this.E('fit_status'), fitOld ? 'bad' : '', 'Last House model fit' + (fitOld ? ': more than 8 days ago (red)' : '')));
+      chips.push(mk('mdi:calendar-clock', 'Plan ' + (pa ? when(pa) : '–'), this.E('plan_status'), planOld ? 'bad' : '', 'Last plan' + (planOld ? ': older than 30 minutes (red)' : '')));
+      this.$status.replaceChildren(h('div', { class: 'chips' }, chips));
+      // top bar: Mode (a choice), Sensor health, Steering
+      const b = (key, icon, name, bad) => { const eid = this.E(key), s = this.st(eid); return s ? mk(icon, s.state, eid, bad(s.state) ? 'bad' : '', name + ': ' + s.state) : null; };
+      const ms = this.st(this.Ed('mode', 'select'));
+      if (ms && !this.$mode) {
+        this.$modeSel = h('select', { class: 'mode', title: 'Mode: off, shadow (advice only) or on (steers the heat pump)',
+          onchange: (e) => this._hass.callService('select', 'select_option', { entity_id: this.Ed('mode', 'select'), option: e.target.value }) });
+        this.$mode = h('span', { class: 'chip modechip', title: 'Mode' }, h('ha-icon', { icon: 'mdi:heat-pump' }), this.$modeSel);
+      }
+      if (ms && this.shadowRoot.activeElement !== this.$modeSel) {
+        this.$modeSel.replaceChildren(...(ms.attributes.options || []).map((o) => h('option', { value: o, selected: o === ms.state }, o)));
+        this.$mode.className = 'chip modechip ' + (ms.state === 'on' ? 'on' : ms.state === 'off' ? 'warn' : '');
+      }
+      this.$badges.replaceChildren(...[ms ? this.$mode : null, b('health', 'mdi:heart-pulse', 'Sensor health', (v) => v !== 'ok'),
+        b('steering', 'mdi:steering', 'Steering', (v) => v === 'paused')].filter(Boolean));
+      this.renderBanners();
+    }
+    renderBanners() {
+      const out = [];
+      for (const x of this.ws.notices || []) out.push([x.level || 'warning', x.text || String(x), x.icon]);
+      if (this.ws.error) out.push(['error', 'HeishaOpt did not answer the panel (' + this.ws.error + '). Is the integration loaded?']);
+      // step 8: heat-pump errors (sensor.wpo_heat_pump_error: code and meaning, shown when active or seen in the last 24 h)
+      const er = this.st(this.E('heat_pump_error'));
+      if (er) {
+        const a = er.attributes || {}, seen = isoS(a.last_seen), active = er.state && !['ok', 'none', 'no error', 'unknown', 'unavailable', 'off', 'H00'].includes(er.state);
+        if (active || (seen && nowS() - seen < D)) out.push(['error', 'Heat pump error ' + (a.code || er.state) + (a.meaning ? ': ' + a.meaning : '') + (active ? '' : ' (seen ' + ago(seen) + ')')]);
+      }
+      const hl = this.st(this.E('health'));
+      if (hl && hl.state !== 'ok') out.push(['warning', 'Sensor health: ' + hl.state + ((hl.attributes.reduced || []).length ? ' — ' + hl.attributes.reduced.join('; ') : ''), 'mdi:heart-pulse']);
+      this.$banner.replaceChildren(...out.map(([lvl, t, icon]) => h('div', { class: 'banner ' + lvl }, h('ha-icon', { icon: icon || (lvl === 'error' ? 'mdi:alert-circle' : 'mdi:alert') }), h('span', { html: md(t) }))));
+    }
+
+    // ---- blocks
+    chartCard(id, opts = {}) {
+      const spec = CHARTS[id]; let c = this.charts.get(id);
+      if (!c) { c = new TimeChart(this, id, spec); this.charts.set(id, c); }
+      return h('div', { class: 'card' }, h('h2', {}, spec.title, opts.badge || null), c.el, opts.note ? h('div', { class: 'note', html: md(opts.note) }) : null);
+    }
+    xyCard(spec) {
+      const c = new XYChart(this, spec); (this.xy = this.xy || []).push(c);
+      return h('div', { class: 'card' }, h('h2', {}, spec.title), c.el, spec.note ? h('div', { class: 'note', html: md(spec.note) }) : null);
+    }
+    async refreshXY() {
+      if (!window.uPlot) return;
+      for (const c of this.xy || []) {
+        if (!c.el.isConnected || !c.el.closest('.page') || c.el.closest('.page').classList.contains('hide')) continue;
+        if (c.el.closest('details') && !c.el.closest('details').open) continue;
+        if (c.builtFor === this._fitAt + this._planAt + this.themeKey && c.u) continue;
+        c.builtFor = this._fitAt + this._planAt + this.themeKey;
+        try { await c.build(); } catch (e) { console.error('HeishaOpt graph', c.spec.title, e); }
+      }
+    }
+    text(fn, cls = 'text') { const el = h('div', { class: cls }); const b = { el, update: () => { try { el.innerHTML = fn() || ''; } catch (e) { el.textContent = ''; } } }; this.blocks.push(b); b.update(); return el; }
+    tiles(list) {
+      const el = h('div', { class: 'tiles' });
+      const b = { update: () => el.replaceChildren(...list.filter((t) => !t.when || t.when()).map((t) => { const v = t.value(); return h('div', { class: 'tile', onclick: () => this.moreInfo(t.eid && t.eid()) }, h('ha-icon', { icon: t.icon || 'mdi:information-outline' }), h('div', { style: 'min-width:0' }, h('div', { class: 'v' }, v), h('div', { class: 'l' }, t.label))); })) };
+      this.blocks.push(b); b.update(); return el;
+    }
+    // settings rows: inline controls (number, switch, select, time, button); the name opens the entity's own dialog
+    settings(title, rows, opts = {}) {
+      const el = h('div', { class: 'settings' }), self = this;
+      const head = title ? h('h3', {}, title) : null;
+      const b = { update() {
+        if (el.contains(self.shadowRoot.activeElement)) return;      // do not disturb typing
+        el.replaceChildren(...rows.map((r) => {
+          if (r.section) return h('div', { class: 'ssec' }, r.section);
+          const eid = self.Ed(r.key, r.dom), s = self.st(eid);
+          if (!s) return null;
+          const a = s.attributes || {}, call = (dom, svc, data) => self._hass.callService(dom, svc, Object.assign({ entity_id: eid }, data));
+          let ctl;
+          if (r.dom === 'number' || r.dom === 'input_number') {
+            ctl = h('input', { type: 'number', value: s.state, min: a.min, max: a.max, step: a.step || 'any', onchange: (e) => call(r.dom, 'set_value', { value: Number(e.target.value) }) });
+          } else if (r.dom === 'switch') {
+            ctl = h('input', { type: 'checkbox', checked: s.state === 'on', onchange: (e) => call('switch', e.target.checked ? 'turn_on' : 'turn_off', {}) });
+          } else if (r.dom === 'select') {
+            ctl = h('select', { onchange: (e) => call('select', 'select_option', { option: e.target.value }) }, (a.options || []).map((o) => h('option', { value: o, selected: o === s.state }, o)));
+          } else if (r.dom === 'time') {
+            ctl = h('input', { type: 'time', value: String(s.state).slice(0, 5), onchange: (e) => call('time', 'set_value', { time: e.target.value + ':00' }) });
+          } else if (r.dom === 'button') {
+            ctl = h('button', { class: 'chipbtn', onclick: () => call('button', 'press', {}) }, 'Press');
+          } else ctl = h('span', {}, s.state);
+          return h('div', { class: 'srow' }, h('span', { class: 'sname', onclick: () => self.moreInfo(eid) }, r.name), ctl, h('span', { class: 'unit' }, a.unit_of_measurement || ''));
+        }).filter(Boolean));
+      } };
+      this.blocks.push(b); b.update();
+      return h('div', {}, head, el);
+    }
+    details(title, kids, open = false, id) {
+      const key = 'open.' + (id || title), d = h('details', { class: 'sub', open: LS.get(key, open) }, h('summary', {}, title), ...kids);
+      d.addEventListener('toggle', () => { LS.set(key, d.open); if (d.open) { this.refreshCharts(); this.refreshXY(); } });
+      return d;
+    }
+
+    buildPages() { buildNow(this); buildHp(this); buildCost(this); buildLearned(this); buildExplore(this); buildSettings(this); }
+  }
+
+  function tzOffset(t) {                              // the server time zone's offset from UTC at t (s)
+    try { const s = new Date(t * 1000).toLocaleString('en-US', { timeZone: TZ }); return (Date.parse(s + ' UTC') - Math.floor(t) * 1000) / 1000; } catch (e) { return -new Date(t * 1000).getTimezoneOffset() * 60; }
+  }
+  function loadUPlot(base, ver) {
+    if (window.uPlot) return Promise.resolve(window.uPlot);
+    return new Promise((res, rej) => { const s = document.createElement('script'); s.src = base + '/vendor/uPlot.iife.min.js?v=' + ver; s.onload = () => res(window.uPlot); s.onerror = () => rej(new Error('uPlot')); document.head.appendChild(s); });
+  }
+
+  // ------------------------------------------------------------------ pages
+  function inline(p, chartId, side, note) {         // a graph with its settings next to it (stacked on a phone)
+    return h('div', { class: 'row2' }, p.chartCard(chartId, { note }), h('div', { class: 'card' }, side));
+  }
+  function buildNow(p) {
+    const pg = p.$pages.now;
+    pg.append(p.chartCard('overview', { note: 'Grey: measured. Blue: the plan (heating), orange: the plan at minimum load (the lowest compressor frequency); dark: its electricity. Line: the all-in price (right axis), dashed where it is a price forecast. ▼ a planned start; along the bottom: hot water (pink) and defrosts (light blue). Hover or tap for the values; COP and cost at that moment appear under the graph.' }));
+    pg.append(inline(p, 'room', p.settings('Comfort', COMFORT_ROWS),
+      'Grey: measured. Blue: the plan. Green: the allowed range, from the day or night minimum to the maximum; orange: the hard limits.'));
+    pg.append(inline(p, 'price', h('div', {}, p.text(() => priceSummary(p)), h('div', { class: 'note', style: 'margin-top:8px' }, 'Price settings: Settings → Costs.')),
+      'Grey: measured. Blue: the plan; dashed: a price forecast from [stroomvoorspeller.nl](https://stroomvoorspeller.nl), until the real prices are published. Green background: the cheapest third of the plan\'s hours, red: the dearest third. Shaded: when it ran (grey) and when the plan runs it (blue; orange at minimum load).'));
+    pg.append(p.chartCard('cost', { note: 'Grey: the measured electricity × the all-in price. Blue: the plan.' }));
+    const w = h('div', { class: 'grid2' }, p.chartCard('outdoor'), p.chartCard('sun'), p.chartCard('wind'), p.chartCard('rh'));
+    pg.append(h('div', { class: 'card' }, h('h2', {}, 'Weather'), h('div', { class: 'note', html: md('Grey: measured. Blue: the forecast, from [Open-Meteo.com](https://open-meteo.com) (CC BY 4.0) when that is the forecast source.') }), w));
+  }
+  function buildHp(p) {
+    const pg = p.$pages.hp;
+    pg.append(p.chartCard('heat', { note: 'Grey: the House heat power (measured); pink: the Hot water heat power. Blue: the plan, orange: at minimum load. Dashed: the most it can give (grey), the live cap (red) and the most under the plan power limit (purple).' }));
+    const hy = h('div', { class: 'row2' }, p.chartCard('hybrid'), h('div', { class: 'card' }, p.text(() => hybridText(p)), p.settings('Second source now', HYBRID_NOW_ROWS)));
+    p.blocks.push({ update: () => hy.classList.toggle('hide', (p.st(p.Ed('hybrid', 'switch')) || {}).state !== 'on') });
+    pg.append(hy);
+    pg.append(inline(p, 'elec', h('div', {}, p.settings('Power limits', POWER_ROWS),
+      p.text(() => limitsText(p), 'note')), 'Grey: measured. Blue: the plan. Dashed: the power limits and the most it can use.'));
+    pg.append(p.chartCard('cop', { note: 'Grey: measured COP (15 min, space heating). Blue: the plan\'s expected COP. Shaded: when it ran and when the plan runs it.' }));
+    pg.append(p.chartCard('hz', { note: 'Grey: the reading. Blue: the plan\'s estimate and the frequency control\'s estimate (light blue); green dashed: wanted. Red dashed: the live cap, grey dashed: the Frequency limits, purple: under the plan power limit. Short strokes: the last frequency moves (blue down, orange up; the green tick is the wanted frequency). Zoom in to see the frequency control minute by minute.' }));
+    pg.append(h('div', { class: 'row2' }, p.chartCard('water', { note: 'Grey: flow and return (measured). Blue: the plan (off: the water cooling down). Purple: the water target the heat pump has; green dashed: the target HeishaOpt sends. Along the bottom: hot water (pink), defrosts (light blue).' }), h('div', { class: 'card' }, p.settings('Steering (mode on)', STEER_ROWS))));
+    pg.append(p.chartCard('pump', { note: 'Grey: measured. Blue: the flow the pump steering is expected to set (0: heat pump and pump stopped in an off step).' }));
+    const now = h('div', { class: 'card' }, h('h2', {}, 'What the heat pump does now'), p.tiles([
+      { label: 'Heat power now (house + hot water)', icon: 'mdi:fire', value: () => fmtU(p.sv(p.E('heat_power')), 'kW'), eid: () => p.E('heat_power') },
+      { label: 'Hot water heat power', icon: 'mdi:water-boiler', value: () => fmtU(p.sv(p.E('hot_water_heat_power')), 'kW'), eid: () => p.E('hot_water_heat_power') },
+      { label: 'Planned water temperature', icon: 'mdi:thermometer-water', value: () => fmtU(p.sv(p.E('plan_flow')), '°C'), eid: () => p.E('plan_flow') },
+      { label: 'Compressor', icon: 'mdi:sine-wave', value: () => fmtU(num(p.attr('water_target').compressor_freq), 'Hz'), eid: () => p.E('water_target') },
+      { label: 'Efficiency now (COP)', icon: 'mdi:gauge', value: () => fx(p.sv(p.E('cop_now')), 1), eid: () => p.E('cop_now') },
+      { label: 'Defrost (deice rule)', icon: 'mdi:snowflake-melt', when: () => !!p.st(p.E('defrost_advice')), value: () => ((p.st(p.E('defrost_advice')) || {}).state || '–') + (p.attr('defrost_advice').reason ? ' · ' + p.attr('defrost_advice').reason : ''), eid: () => p.E('defrost_advice') },
+      { label: 'Alternative outdoor sensor', icon: 'mdi:thermometer-chevron-down', value: () => ((p.st(p.E('alt_sensor')) || {}).state || '–') + (p.attr('alt_sensor').reason ? ' · ' + p.attr('alt_sensor').reason : ''), eid: () => p.E('alt_sensor') },
+    ]), p.text(() => freqText(p)), p.text(() => steeringText(p)), p.details('Water sensors, flow sensor, Water loop model and unit factors', [p.text(() => sensorsText(p))], false, 'sensors'));
+    pg.append(now);
+  }
+  function buildCost(p) {
+    const pg = p.$pages.cost;
+    pg.append(h('div', { class: 'card' }, h('h2', {}, 'Costs & savings'), p.tiles([
+      { label: 'Plan cost per day', icon: 'mdi:cash', value: () => '€ ' + fx(p.sv(p.E('plan_cost')), 2), eid: () => p.E('plan_cost') },
+      { label: 'Plain thermostat, per day', icon: 'mdi:thermostat', value: () => '€ ' + fx(p.attr('plan_cost').baseline_cost, 2), eid: () => p.E('plan_cost') },
+      { label: 'Plan saving per day', icon: 'mdi:piggy-bank', value: () => '€ ' + fx(p.sv(p.E('plan_saving')), 2), eid: () => p.E('plan_saving') },
+      { label: '1 °C cooler saves per day', icon: 'mdi:thermometer-minus', value: () => '€ ' + fx(p.sv(p.E('saving_k_day')), 2), eid: () => p.E('saving_k_day') },
+      { label: 'Electricity per day (plan)', icon: 'mdi:lightning-bolt', value: () => fx(p.attr('plan_cost').electricity_kwh, 1) + ' kWh', eid: () => p.E('plan_cost') },
+      { label: 'Heat per day (plan)', icon: 'mdi:fire', value: () => fx(p.attr('plan_cost').heat_kwh, 1) + ' kWh', eid: () => p.E('plan_cost') },
+    ])));
+    const per = h('div', { class: 'chips' }), sel = LS.get('costPer', 'day');
+    for (const [k, l] of [['day', 'Per day, 14 days'], ['week', 'Per week, 12 weeks'], ['month', 'Per month, 12 months']]) per.append(h('button', { class: 'chipbtn' + (k === sel ? ' on' : ''), onclick: () => { LS.set('costPer', k); for (const b of per.children) b.classList.toggle('on', b === event.target); for (const c of p.costCharts) { c.builtFor = null; } p.refreshXY(); } }, l));
+    pg.append(per);
+    const e = p.xyCard({ title: 'Energy', h: 220, data: (pp) => energyBars(pp, 'energy'), empty: 'No long-term statistics yet.',
+      note: 'From the recorder\'s long-term statistics. Bars: Heat delivered to house (grey) and to hot water (pink, on top); dark bar inside: electricity. Line: the measured COP of the period.' });
+    const c = p.xyCard({ title: 'Cost and saving', h: 200, data: (pp) => energyBars(pp, 'cost'), empty: 'No long-term statistics yet.',
+      note: 'Bars: the measured electricity × the all-in price, hour by hour. Lines: what the plans expected per day (cost) and their saving against a plain thermostat.' });
+    p.costCharts = p.xy.slice(-2);
+    pg.append(e, c);
+  }
+  function buildLearned(p) {
+    const pg = p.$pages.learned;
+    pg.append(h('div', { class: 'card' }, h('h2', {}, 'What it learned'), p.tiles([
+      { label: 'Last fit', icon: 'mdi:chart-bell-curve', value: () => ((p.st(p.E('fit_status')) || {}).state || '–') + (p.attr('fit_status').fitted_at ? ' · ' + ago(isoS(p.attr('fit_status').fitted_at)) : ''), eid: () => p.E('fit_status') },
+      { label: 'Model error (24 h)', icon: 'mdi:target', value: () => fmtU(p.sv(p.E('fit_rmse')), 'K'), eid: () => p.E('fit_rmse') },
+      { label: 'Live correction', icon: 'mdi:tune-variant', value: () => fmtU(p.sv(p.E('model_bias')), 'K'), eid: () => p.E('model_bias') },
+    ]), p.text(() => learnedText(p)), p.text(() => balanceText(p))));
+    pg.append(h('div', { class: 'grid2' }, p.xyCard(HEAT_DEMAND), p.xyCard(MAX_ROOM)));
+    pg.append(h('div', { class: 'card note', html: '' }, p.text(() => maxRoomText(p))));
+    pg.append(h('div', { class: 'grid2' }, p.xyCard(HEAT_CURVE), p.xyCard(WATER_LOOP)));
+    pg.append(h('div', { class: 'grid2' }, p.xyCard(FREQ_LIMITS), p.xyCard(COP_SCATTER)));
+    pg.append(h('div', { class: 'grid2' }, p.xyCard(MODEL_CHECK), p.xyCard(MODEL_ERROR)));
+    pg.append(h('div', { class: 'card' }, p.settings('Learning', [
+      { key: 'activity', dom: 'sensor', name: 'Busy with' }, { key: 'fit_now', dom: 'button', name: 'Learn now' }, { key: 'apply_fit', dom: 'button', name: 'Use the learned values' },
+      { key: 'calibrate_pump', dom: 'button', name: 'Calibrate the pump (at the next off block, mode on)' }, { key: 'replan_now', dom: 'button', name: 'Plan again now' }]),
+      p.text(() => activityText(p), 'note')));
+  }
+  function buildExplore(p) {
+    const pg = p.$pages.explore, card = h('div', { class: 'card' }), picker = h('div', { class: 'picker' });
+    const hash = (location.hash.match(/explore=([\w,]+)/) || [])[1];
+    let sel = hash ? hash.split(',').filter((q) => QMAP[q]) : LS.get('explore', EXPLORE_PRESETS.Overview), show = LS.get('exploreShow', 'both');
+    const spec = { title: 'Explore', h: 280, series: [], marks: ['events'], shade: false };
+    const chart = new TimeChart(p, 'explore', spec); p.charts.set('explore', chart);
+    const units = () => [...new Set(sel.map((q) => QMAP[q].unit))];
+    const apply = () => {
+      spec.series = sel.flatMap((q) => QMAP[q].ser).filter((s) => show === 'both' || (show === 'm' ? SERIES[s].kind !== 'p' : SERIES[s].kind !== 'm'));
+      LS.set('explore', sel); LS.set('exploreShow', show);
+      drawPicker(); chart.key = null; p.refreshCharts();
+    };
+    const drawPicker = () => {
+      const u = units();
+      picker.replaceChildren(
+        h('div', { class: 'grp' }, h('span', { class: 'gl' }, 'Presets'), Object.entries(EXPLORE_PRESETS).map(([n, qs]) => h('button', { class: 'chipbtn' + (qs.join() === sel.join() ? ' on' : ''), onclick: () => { sel = qs.slice(); apply(); } }, n)),
+          h('button', { class: 'chipbtn', onclick: () => { sel = LS.get('exploreCustom', []); apply(); } }, 'Custom'),
+          h('button', { class: 'chipbtn', title: 'Save this choice as Custom (this browser)', onclick: () => LS.set('exploreCustom', sel) }, 'Save as Custom'),
+          h('button', { class: 'chipbtn', title: 'Copy a link to this choice', onclick: () => navigator.clipboard && navigator.clipboard.writeText(location.origin + location.pathname + '#explore=' + sel.join(',')) }, 'Copy link')),
+        h('div', { class: 'grp' }, h('span', { class: 'gl' }, 'Show'), [['both', 'Measured + plan'], ['m', 'Measured'], ['p', 'Plan']].map(([k, l]) => h('button', { class: 'chipbtn' + (show === k ? ' on' : ''), onclick: () => { show = k; apply(); } }, l))),
+        ...QUANT.map(([g, qs]) => h('div', { class: 'grp' }, h('span', { class: 'gl' }, g), qs.map(([id, label]) => {
+          const on = sel.includes(id), unit = QMAP[id].unit, third = !on && u.length >= 2 && !u.includes(unit);
+          return h('button', { class: 'chipbtn' + (on ? ' on' : ''), disabled: third, title: third ? 'A third unit (' + unit + '): remove a graph in ' + u.join(' or ') + ' first' : unit,
+            onclick: () => { sel = on ? sel.filter((x) => x !== id) : sel.concat(id); apply(); } }, label);
+        }))));
+    };
+    card.append(h('h2', {}, 'Explore: pick any series'), h('div', { class: 'note' }, 'Combine series in one graph. Measured and plan of a quantity come together; at most two units (left and right axis). The choice is kept in this browser; "Copy link" shares it.'), picker, chart.el);
+    pg.append(card);
+    spec.series = sel.flatMap((q) => QMAP[q].ser); drawPicker();
+    spec.series = spec.series.filter((s) => show === 'both' || (show === 'm' ? SERIES[s].kind !== 'p' : SERIES[s].kind !== 'm'));
+  }
+  // settings by place (settings placement, 9 Dec 2026): daily-use entities next to their graphs and in the groups below;
+  // the setup-flow and options-flow settings are entities until step 8 moves them into Reconfigure / Configure
+  const COMFORT_ROWS = [{ key: 'target_temp', dom: 'number', name: 'Comfort target' }, { key: 'soft_band', dom: 'number', name: 'Free band around the target (±)' },
+    { key: 'hard_band', dom: 'number', name: 'Hard limits around the target (±)' }, { key: 'night_reduction', dom: 'number', name: 'Night reduction (lower side)' },
+    { key: 'day_start', dom: 'time', name: 'Day start (warm by)' }, { key: 'night_start', dom: 'time', name: 'Night start (cooling from)' },
+    { key: 'night_transition_min', dom: 'number', name: 'Day/night transition' }];
+  const POWER_ROWS = [{ key: 'power_limit', dom: 'number', name: 'Power limit now (0: none)' }, { key: 'power_limit_plan', dom: 'number', name: 'Power limit for the plan (0: none)' }];
+  const HYBRID_NOW_ROWS = [{ key: 'hybrid_available', dom: 'switch', name: 'Second source available now' }, { key: 'hybrid_gas_price', dom: 'number', name: 'Fuel price (gas per m³, pellets per kg)' }];
+  const STEER_ROWS = [{ key: 'control_target', dom: 'switch', name: 'Steer the water target' }, { key: 'control_curve', dom: 'switch', name: 'Set the heating curve from the House model after each fit' },
+    { key: 'control_hp_off', dom: 'switch', name: 'Stop the heat pump and its pump in planned off steps' }, { key: 'control_pump', dom: 'switch', name: 'Steer the pump duty (needs a pump calibration)' },
+    { key: 'control_heater', dom: 'switch', name: 'Steer the Backup heater (free only when the heat pump cannot keep up)' }];
+  const PRICE_ROWS = [{ key: 'price_incl', dom: 'switch', name: 'Price already includes tax and VAT' }, { key: 'markup', dom: 'number', name: 'Supplier markup' },
+    { key: 'energy_tax', dom: 'number', name: 'Energy tax' }, { key: 'vat', dom: 'number', name: 'VAT' }, { key: 'price_forecast', dom: 'switch', name: 'Plan past the last known price with a price forecast (NL)' }];
+  const HYBRID_SETUP_ROWS = [{ key: 'hybrid', dom: 'switch', name: 'Hybrid: a second heat source' }, { key: 'hybrid_source', dom: 'select', name: 'Kind (gas boiler, electric element, pellet stove, airco)' },
+    { key: 'hybrid_modulating', dom: 'switch', name: 'Takes a level or water temperature (off: on/off)' }, { key: 'hybrid_boiler_min_kw', dom: 'number', name: 'Minimum output' },
+    { key: 'hybrid_boiler_max_kw', dom: 'number', name: 'Maximum output' }, { key: 'hybrid_min_on', dom: 'number', name: 'Own minimum on time (0: as the heat pump)' },
+    { key: 'hybrid_min_off', dom: 'number', name: 'Own minimum off time (0: as the heat pump)' }, { section: 'Fuel (Hybrid boiler, pellet stove)' },
+    { key: 'hybrid_gas_kwh_m3', dom: 'number', name: 'kWh per unit (gas 9.77, pellets ~4.8)' }, { key: 'hybrid_boiler_eff', dom: 'number', name: 'Efficiency' },
+    { section: 'Electric (element, airco)' }, { key: 'hybrid_cop_7', dom: 'number', name: 'COP at +7 °C (element 1)' }, { key: 'hybrid_cop_m7', dom: 'number', name: 'COP at −7 °C (element 1)' },
+    { section: 'In the water circuit (Hybrid boiler, element)' }, { key: 'hybrid_parallel', dom: 'switch', name: 'May run with the heat pump' }, { key: 'hybrid_boiler_flow_max', dom: 'number', name: 'Highest water temperature' }];
+  const OPTIONS_ROWS = [{ section: 'Water limits' }, { key: 'flow_min', dom: 'number', name: 'Lowest flow temperature' }, { key: 'flow_max', dom: 'number', name: 'Highest flow temperature' },
+    { key: 'target_low', dom: 'number', name: 'Lowest water target' }, { key: 'fallback_target', dom: 'number', name: 'Fallback water target (mode on, no valid plan)' },
+    { section: 'Controller' }, { key: 'min_on', dom: 'number', name: 'Run at least' }, { key: 'min_off', dom: 'number', name: 'Stay off at least' },
+    { section: 'Pump' }, { key: 'pump_min_flow', dom: 'number', name: 'Minimum flow while running' }, { key: 'pump_dt_k', dom: 'number', name: 'ΔT to aim for without a pump curve' },
+    { section: 'Backup heater' }, { key: 'heater_kw', dom: 'number', name: 'Backup heater power (0: from HeishaMon or the model code)' },
+    { section: 'Alternative outdoor sensor' }, { key: 'use_alt', dom: 'switch', name: 'Use the alternative outdoor sensor (see README)' }, { key: 'control_alt', dom: 'switch', name: 'Steer the alternative outdoor sensor' },
+    { key: 'alt_offset_k', dom: 'number', name: 'Reading offset at 0 °C' }, { key: 'alt_slope', dom: 'number', name: 'Offset slope per K outdoor' },
+    { section: 'Fitting' }, { key: 'fit_days', dom: 'number', name: 'Fit window: the last … heating days' }, { key: 'fit_auto_apply', dom: 'switch', name: 'Apply a fit automatically' },
+    { key: 'correct_water_temps', dom: 'switch', name: 'Correct the water temperatures for the sensors\' offset (models)' }];
+  const LEARNED = [['House model', [['heat_loss', 'Heat loss', 'kW/K'], ['heat_loss_wind', 'Extra heat loss per km/h wind', 'kW/K/(km/h)'], ['thermal_mass', 'Thermal mass (room air and furnishings)', 'kWh/K'],
+    ['mass_coupling', 'Building-mass coupling', 'kW/K'], ['internal_gain', 'Internal gain', 'kW'], ['sun_gain', 'Sun gain', 'kW/(W/m²)'], ['sun_gain_slow', 'Delayed sun gain (3 h)', 'kW/(W/m²)'],
+    ['gain_c1', 'Internal gains, daily profile (24 h cos)', 'kW'], ['gain_s1', '… (24 h sin)', 'kW'], ['gain_c2', '… (12 h cos)', 'kW'], ['gain_s2', '… (12 h sin)', 'kW']], 'fit_status'],
+    ['Water loop model', [['water_mass', 'Heating water heat capacity', 'kWh/K'], ['emitter_u', 'Emitter coefficient U', 'kW/K^n'], ['emitter_n', 'Emitter exponent n', ''], ['off_drop', 'Drop after the heat stops', 'K']], 'water_loop_model'],
+    ['Air at the outdoor unit', [['air_offset', 'Offset to the station', 'K'], ['air_sun', 'Change per 100 W/m² sun', 'K'], ['air_wind', 'Change per 10 km/h wind', 'K']], 'fit_status']];
+  function learnedTable(p) {
+    return p.text(() => {
+      let s = '';
+      for (const [g, rows, src] of LEARNED) {
+        const at = isoS(p.attr(src).fitted_at), ok = rows.some(([k]) => pv(p, k) != null); if (!ok) continue;
+        s += '<div class="ssec">' + esc(g) + ' · ' + (at ? 'fitted ' + esc(tf(at, 'dmhm')) + ' (' + esc(ago(at)) + ')' : 'not fitted yet') + '</div>';
+        for (const [k, n, u] of rows) { const v = pv(p, k); if (v == null) continue; s += '<div class="srow"><span class="sname">' + esc(n) + '</span><span>' + esc(fx(v, Math.abs(v) < 0.1 ? 4 : 3)) + '</span><span class="unit">' + esc(u) + '</span></div>'; }
+      }
+      return s || '<span class="note">No learned values yet (they appear after the first fit).</span>';
+    }, 'settings');
+  }
+  function buildSettings(p) {
+    const pg = p.$pages.settings, grp = (title, rows, extra) => h('div', { class: 'card' }, p.settings(title, rows), extra || null);
+    const cfg = '/config/integrations/integration/wp_optimizer';
+    pg.append(h('div', { class: 'card' }, h('h2', {}, 'Settings'),
+      h('div', { class: 'note', html: md('**Off**: does nothing. **Shadow**: only plans and shows what it would do (safe to try). **On**: steers the heat pump through HeishaMon (the Mode is also in the top bar). The plan uses the whole comfort range to heat when electricity is cheap. Settings used every day are also next to their graphs.') }),
+      p.settings(null, [{ key: 'mode', dom: 'select', name: 'Mode' }]),
+      h('div', { class: 'chips', style: 'margin-top:8px' },
+        h('a', { class: 'chipbtn', href: cfg, title: 'Sources, prices, heat pump and hybrid: the setup questions (Reconfigure)' }, 'Reconfigure (setup)'),
+        h('a', { class: 'chipbtn', href: cfg, title: 'Water limits, controller, pump, backup heater, alternative sensor, fitting; hide this panel (Configure)' }, 'Configure (options)'))));
+    pg.append(h('div', { class: 'grid2' },
+      grp('Comfort', COMFORT_ROWS),
+      grp('Steering (mode on)', STEER_ROWS, h('div', { class: 'note' }, 'What HeishaOpt may send to the heat pump in mode on. In mode shadow nothing is sent; the Heat pump tab shows what would be.')),
+      grp('Costs', PRICE_ROWS, h('div', { class: 'note' }, 'The all-in price per kWh = (price + markup + energy tax) × (1 + VAT). Moves to the setup questions (Reconfigure) in a later version.')),
+      grp('Power limits', POWER_ROWS, p.text(() => limitsText(p), 'note')),
+      grp('Hybrid', HYBRID_NOW_ROWS.concat([{ section: 'Setup (moves to Reconfigure later)' }], HYBRID_SETUP_ROWS)),
+      h('div', { class: 'card' }, p.settings('Heat pump', [{ key: 'hp_model', dom: 'select', name: 'Heat pump model' }, { key: 'reference_table', dom: 'sensor', name: 'Reference table in use' }]),
+        h('div', { class: 'note' }, 'The Model comes from HeishaMon; confirm or override it here. Its Frequency limits are drawn under What it learned.')),
+      h('div', { class: 'card' }, h('h3', {}, 'Learned values (read-only)'), learnedTable(p),
+        h('div', { class: 'note' }, 'Fitted from your own history; a manual override goes through Configure. Use the buttons under What it learned to learn now.'))));
+    const exp = h('div', { class: 'card' + (LS.get('expert', false) ? '' : ' hide') }, p.settings('Advanced (Configure)', OPTIONS_ROWS),
+      h('div', { class: 'note' }, 'These move into Configure (the options flow) in a later version; until then they are entities.'));
+    pg.append(h('label', { class: 'note', style: 'display:flex;gap:6px;align-items:center' }, h('input', { type: 'checkbox', checked: LS.get('expert', false), onchange: (e) => { LS.set('expert', e.target.checked); exp.classList.toggle('hide', !e.target.checked); } }), 'Show advanced settings'), exp);
+    pg.append(h('div', { class: 'note' }, 'The panel itself: Configure → "Hide the HeishaOpt panel in the sidebar".'));
+  }
+
+  // ------------------------------------------------------------------ texts (from the YAML dashboard's markdown cards)
+  function priceSummary(p) {
+    const plan = p.attr('plan_heat').plan || []; if (!plan.length) return '<span class="note">No plan yet.</span>';
+    const n = nowS(), fut = plan.filter((x) => isoS(x.start) > n - 900 && x.price != null);
+    const lo = fut.reduce((a, x) => (!a || x.price < a.price ? x : a), null), hi = fut.reduce((a, x) => (!a || x.price > a.price ? x : a), null);
+    const fc = (x) => x.price_est ? ', forecast' : '';
+    const est = plan.filter((x) => x.price_est);
+    let s = '';
+    if (lo) s += md('Cheapest electricity: **' + whenText(isoS(lo.start)) + '** (' + fx(lo.price * 100, 1) + ' ct' + fc(lo) + ') · most expensive: **' + whenText(isoS(hi.start)) + '** (' + fx(hi.price * 100, 1) + ' ct' + fc(hi) + ').') + '<br>';
+    s += md('The plan looks ' + Math.round((isoS(plan[plan.length - 1].start) - n) / H + 0.25) + ' h ahead' + (est.length ? '; prices from ' + whenText(isoS(est[0].start)) + ' are a forecast until the real ones are published (around 13:00)' : '') + '.');
+    return s;
+  }
+  function limitsText(p) {
+    const ga = isoS(p.attr('plan_heat').generated_at);
+    return md('**How the limits work.** Live, the lower of the two is in force. **Not limited:** the compressor\'s start (its first minutes, the heat pump\'s own ramp), defrosts and hot water. ***Power limit for the plan*** takes effect with the **next plan** (within about 15 minutes; a plan being computed finishes first) — the current plan was made at ' + (ga ? tf(ga, 'hm') : '–') + '. ***Power limit now*** is applied at once, but the heat pump changes its frequency in steps about once a minute, so it takes **a few minutes** to settle under a new limit.');
+  }
+  function hybridText(p) {
+    const kind = (p.st(p.Ed('hybrid_source', 'select')) || {}).state, names = { gas_boiler: 'Hybrid boiler', electric_element: 'Electric element', pellet_stove: 'Pellet stove', airco: 'Airco' };
+    const unit = { gas_boiler: 'm³', pellet_stove: 'kg' }, src = names[kind] || 'Second source', b = p.st(p.E('boiler')) || {}, a = b.attributes || {}, pc = p.attr('plan_cost');
+    const shadow = (p.st(p.Ed('mode', 'select')) || {}).state === 'shadow';
+    let s = '**' + src + ' ' + (shadow ? 'recommendation (shadow mode)' : 'now') + ':** ';
+    if (b.state === 'on') s += src.toLowerCase() + ' heat is planned for this interval' + (a.water_temperature != null ? ', water ' + a.water_temperature + ' °C' : '') + (a.heat_kw != null ? ', ' + a.heat_kw + ' kW' : '') + (a.next_change ? ', until ' + tf(isoS(a.next_change), 'hm') : '') + '.';
+    else if (b.state === 'off') s += 'no ' + src.toLowerCase() + ' heat is planned for this interval' + ((p.st(p.Ed('hybrid_available', 'switch')) || {}).state === 'off' ? ' (the source is marked not available now)' : '') + (a.next_change ? '; next planned at ' + tf(isoS(a.next_change), 'hm') : '; none in the rest of the plan') + '.';
+    else s += 'no current recommendation: ' + (a.reason || 'no valid plan yet (check the plan and fit status)') + '.';
+    s += '\n**Planned per day:** heat pump €' + fx(pc.electricity_cost, 2) + ' + ' + (names[kind] || 'second source').toLowerCase() + ' €' + fx(pc.gas_cost, 2) + (unit[kind] ? ' (' + fx(pc.gas_m3 || 0, 2) + ' ' + unit[kind] + ')' : '') + ' = €' + fx(p.sv(p.E('plan_cost')), 2);
+    return md(s);
+  }
+  function freqText(p) {
+    const a = p.attr('water_target'), n1 = (v, d = 1) => fx(num(v), d);
+    if (a.control_by !== 'frequency') return md('**No compressor frequency source:** the planned water temperature is sent and the heat pump picks its own compressor speed (measured: 5–8 % more heat than planned above minimum load). Add the HeishaMon compressor frequency as a source to steer the compressor to the planned output.');
+    const words = { aimup: '⬆️ Speeding up at this check', aimdown: '⬇️ Slowing down at this check', await: '⏳ Waiting for the next check', fhold: '⏺️ Holding the frequency', minhold: '⏺️ Holding minimum load', start: '▶️ Starting', off: '⏹️ Planned off', none: 'No change' };
+    const ck = a.check_clock || {};
+    return md('**Frequency control:** the compressor is steered to the planned output.\nWanted **' + n1(a.freq_wanted) + ' Hz** · estimate **' + n1(a.freq_estimate) + ' ± ' + n1(a.freq_estimate_sd) + ' Hz** · reading ' + n1(a.compressor_freq, 0) + ' Hz' + (a.freq_cap ? ' · limit ' + n1(a.freq_cap, 0) + ' Hz' : '') +
+      '\n' + (words[a.decision] || a.decision || '') + ' · water target ' + ((p.st(p.E('water_target')) || {}).state || '–') + ' °C, outlet ' + n1(a.outlet) + ' °C · *' + (a.reason || '') + '*' +
+      '\nThe heat pump checks its target once a minute: ' + (ck.known ? 'next check **' + ck.next_check + '** (in ' + ck.seconds_to_check + ' s), learned from ' + ck.steps_seen + ' steps' : '*check moment not known yet* (found from the next step)') + '; heat per Hz correction ' + n1(a.heat_per_hz_correction, 2) + '.');
+  }
+  function steeringText(p) {
+    const s = p.st(p.E('steering')) || {}, a = s.attributes || {}, names = { target: 'Water temperature', alt: 'Alternative outdoor sensor', defrost: 'Defrost', pump: 'Pump', curve: 'Heating curve' };
+    let t = s.state === 'off' ? 'The optimiser is **off**: it does not plan or send anything.' : s.state === 'shadow' ? '**Shadow mode:** nothing is sent to the heat pump. The list shows what *would* be sent.'
+      : s.state === 'paused' ? '**Paused:** someone else changed a value, so the optimiser waits.' : '**Steering is on:** the optimiser sends these values to the heat pump.';
+    t += '\nWater temperature now: **' + ((p.st(p.E('water_target')) || {}).state || '–') + ' °C** (' + (p.attr('water_target').reason || '') + ').';
+    for (const [k, v] of Object.entries(a.paused_until || {})) t += '\n⏸️ ' + (names[k] || k) + ' paused until ' + tf(isoS(v), 'hm') + '.';
+    const log = (a.log || []).slice(0, 10);
+    let html = md(t) + '<ul>';
+    for (const e of log) html += '<li><b>' + esc(tf(isoS(e.ts), 'dhm')) + '</b> · ' + esc(names[e.item] || e.item) + ': ' + esc(e.item === 'target' && e.action === 'set' ? 'set to ' + Math.round(e.value) + ' °C' : e.item === 'alt' ? 'switched ' + e.action : e.action) + (e.dry_run ? ' <i>(dry run)</i>' : '') + '</li>';
+    if (!log.length) html += '<li><i>Nothing sent yet.</i></li>';
+    return html + '</ul>';
+  }
+  function sensorsText(p) {
+    const fs = p.attr('corrected_flow_rate').flow_sensor || {}, h2 = p.attr('water_loop_model'), wc = h2.water_calibration || {};
+    let s = '**Water sensors:** ' + (wc.note || 'no estimate yet') + (wc.offset_k != null ? ' · ' + (wc.applied ? 'corrected by ' + wc.offset_k + ' K in the models' : 'not corrected (switch off)') : '') + (wc.advice ? '\n⚠️ *' + wc.advice + '*' : '');
+    s += '\n\n**Flow sensor:** zero offset ' + (fs.zero_offset_lpm != null ? fs.zero_offset_lpm : '–') + ' l/min' + (fs.check_sensor ? ' ⚠️ *reads flow with the pump off: check the sensor\'s plug and the filter*' : '') + (fs.stale ? ' · no pump stop measured for a week' : '') + ' (corrected in every model and the pump steering).';
+    const cn = h2.circuit_now;
+    s += '\n\n**Water loop model:** ' + (h2.status || 'not loaded') + (cn ? ' · circuit ' + cn.lpm_per_krpm + ' l/min per 1000 rpm (' + Math.round(cn.shift * 100) + ' % vs the fit)' + (cn.changed ? ' ⚠️ *the circuit changed (a valve, fancoil or bypass?)*' : '') : '') + (h2.inside_envelope === false ? ' · outside the range it was fitted on' : '');
+    const hf = p.attr('unit_heat_factor'), df = p.attr('unit_defrost_factor'), oo = p.attr('unit_outdoor_offset'), stv = (k) => (p.st(p.E(k)) || {}).state || '–';
+    s += '\n\n**Unit heat factor:** ' + stv('unit_heat_factor') + ' · *' + (hf.status || '–') + '* (' + (hf.days_used || 0) + ' days; measured heat ÷ the fitted model\'s heat)';
+    s += '\n**Unit defrost factor:** ' + stv('unit_defrost_factor') + ' · *' + (df.status || '–') + '*' + (df.expected != null ? ' (' + df.counted + ' defrosts counted, ' + df.expected + ' expected)' : '');
+    s += '\n**Unit outdoor offset:** ' + stv('unit_outdoor_offset') + ' K (' + (oo.days_used || 0) + ' days)' + (oo.last_jump ? ' · jump on ' + oo.last_jump : '');
+    const a = p.attr('fitted_model');
+    s += '\n\n**Fitted model (shadow):** ' + (a.status || 'not loaded');
+    if (a.now) s += '\n**Now:** the model expects **' + Math.round(a.now.power_kw * 1000) + ' W** at ' + a.now.hz + ' Hz for **' + a.now.heat_kw + ' kW** of heat, measured ' + Math.round(a.now.power_measured_kw * 1000) + ' W at ' + a.now.hz_measured + ' Hz';
+    if (a.last_day) s += '\n**Last day** (' + a.last_day.minutes + ' min): electricity model ' + a.last_day.power_model_kwh + ' vs measured ' + a.last_day.power_measured_kwh + ' kWh · bias ' + a.last_day.bias_pct + ' %';
+    return md(s);
+  }
+  function pv(p, k) { const a = p.sv(p.Ed('p_' + k, 'number')); return a != null ? a : p.sv(p.E('fit_' + k)); }
+  function learnedText(p) {
+    const f = p.attr('fit_status'), fs = (p.st(p.E('fit_status')) || {}).state || '–', hl = pv(p, 'heat_loss'), tm = pv(p, 'thermal_mass'), ig = pv(p, 'internal_gain'), qm = pv(p, 'qmin');
+    let s = '**Last fit:** ' + fs + (f.fitted_at ? ', ' + ago(isoS(f.fitted_at)) : '') + '. Over 24 h the House model is typically **' + ((p.st(p.E('fit_rmse')) || {}).state || '–') + ' °C** off (' + (f.hours_house || '–') + ' hours of data).' + (f.message ? '\n*' + f.message + '*' : '');
+    let html = md(s);
+    if (hl != null) {
+      html += '<ul><li>' + md('🏠 **Heat loss:** ' + hl + ' kW per °C difference: about **' + fx(hl * 21, 1) + ' kW** at 0 °C outside and 21 °C inside.') + '</li>';
+      if (tm) html += '<li>' + md('🧱 **Stored warmth:** ' + fx(tm, 1) + ' kWh per °C. Without heating at 0 °C outside the house cools about **' + fx(hl * 21 / tm, 2) + ' °C per hour**.') + '</li>';
+      if (ig != null) html += '<li>' + md('👪 **People and appliances:** ' + fx(ig, 2) + ' kW.') + '</li>';
+      if (qm != null) html += '<li>' + md('🔥 **Lowest heat pump output:** ' + fx(qm, 2) + ' kW at 0 °C outside.') + '</li>';
+      html += '</ul>';
+    } else html += md('\nThe learned house values are hidden by default. Enable the *Model …* number entities of this integration to see them here.');
+    if (f.start_profile) html += md('🚀 **After a start** (share of full heat): ' + f.start_profile.map((x) => x.minute + '′ ' + Math.round(x.heat * 100) + ' %').join(' · '));
+    return html;
+  }
+  function balanceText(p) {
+    const hb = p.attr('fit_status').heat_balance; if (!hb) return md('*No fit yet.*');
+    const alt = hb.short_below_alt_range != null, sb = alt ? hb.short_below_alt : hb.short_below, rg = alt ? hb.short_below_alt_range : hb.short_below_range;
+    let s = '**Over a day at ' + hb.target + ' °C' + (alt ? ', with the alternative outdoor sensor' : '') + ':** ';
+    s += sb != null ? 'the heat pump falls short below **' + sb + ' °C** outdoors on a typical day' + (rg ? ' (' + rg[1] + ' °C on a windy grey day, ' + (rg[0] != null ? rg[0] + ' °C' : 'never') + ' on a calm sunny day)' : '') + (alt && hb.short_below != null ? '; without the alternative sensor below ' + hb.short_below + ' °C' : '') + '.' : 'the heat pump keeps up at every outdoor temperature down to −30 °C.';
+    s += ' (Typical day: no sun, ' + Math.round(hb.wind_kmh[0]) + ' km/h wind; the band runs from a calm day with ' + Math.round(hb.sun_wm2 || 80) + ' W/m² sun to ' + Math.round(hb.wind_kmh[1]) + ' km/h wind without sun.)';
+    if (hb.radiators_kw != null && sb != null) s += ' The radiators give at most ' + hb.radiators_kw + ' kW at ' + Math.round(hb.flow_max) + ' °C water.';
+    return md(s);
+  }
+  function maxRoomText(p) {
+    const hb = p.attr('fit_status').heat_balance; if (!hb || !hb.max_room) return '';
+    const at = (t) => hb.max_room.find((x) => x[0] === t); const m0 = at(0), mr = at(-10); if (!m0 || !mr) return '';
+    const c25 = (v) => v < 25 ? v : '25+';
+    let s = 'The warmest room temperature the heat pump holds as a 24 h average' + (hb.short_below_alt_range != null ? ' (with the alternative outdoor sensor)' : '') + ': at 0 °C outside about **' + c25(m0[1]) + ' °C** on a typical day, at −10 °C about **' + mr[1] + ' °C** (' + mr[2] + ' °C windy and grey, ' + c25(mr[3]) + ' °C calm and sunny). Limited by the heat pump\'s maximum at the flow temperature it then needs, and by the radiators at ' + Math.round(hb.flow_max) + ' °C water.';
+    if (hb.climate) {
+      let typ = 0, worst = 0;
+      for (const c of hb.climate) { const m = at(c[0]); if (m && c[1]) { if (m[1] < hb.target) typ += c[1]; if (m[2] < hb.target) worst += c[1]; } }
+      s += ' Here, over the last ' + Math.round(hb.climate_years) + ' years, about **' + Math.round(typ) + ' days a year** were cold enough that it cannot hold ' + hb.target + ' °C on a typical day (' + Math.round(worst) + ' if every day were windy and grey).';
+    }
+    return md(s);
+  }
+  function activityText(p) {
+    const at = p.attr('activity'), a = at.fit || {}, c = at.pump_calibration || {};
+    let s = a.state === 'running' ? '**Learning…** since ' + tf(isoS(a.started), 'hm') + '; a second press is refused until it is done.' : a.finished ? 'Last learned ' + tf(isoS(a.finished), 'dmhm') + ' in ' + Math.round(a.duration_s || 0) + ' s: ' + String(a.result || '').slice(0, 120) : '';
+    if (c.state === 'running') s += '\n**Pump calibration running:** ' + c.message; else if (c.state === 'requested') s += '\n**Pump calibration requested:** ' + c.message; else if (c.message) s += '\nPump calibration: ' + c.message;
+    return md(s);
+  }
+
+  // ------------------------------------------------------------------ x–y graphs
+  const logDays = { distr: 3, log: 10, range: () => [0.1, 10] };
+  const daysAxis = (u, vals) => vals.map((v) => v < 1 ? fx(v, 1) : fx(v, 0));
+  function climate(hb, x) {
+    if (!hb.climate) return null; const d = Object.fromEntries(hb.climate.map((c) => [c[0], c[1]])), g = (t) => d[t] || 0;
+    return x.map((t) => { const v = 0.25 * g(t - 1) + 0.5 * g(t) + 0.25 * g(t + 1); return v > 0 ? clamp(v, 0.1, 10) : null; });
+  }
+  const HEAT_DEMAND = { title: 'Heat demand per day vs the most it can give (kW)', h: 240, empty: 'No fit yet.',
+    note: 'Per outdoor temperature (daily mean). Red: the heat the house needs at the thermostat setting, the band from a calm sunny day to a windy grey one. Blue: the most the heat pump gives (Frequency limits, at the flow temperature needed). Shaded blue: where it falls short. Green (right axis, log): how many days a year have this outdoor temperature here.',
+    data: (p) => {
+      const hb = p.attr('fit_status').heat_balance; if (!hb || !hb.points) return null;
+      const pts = hb.points.filter((q) => q[0] >= -15 && q[0] <= 15), x = pts.map((q) => q[0]);
+      const alt = hb.short_below_alt_range != null || pts.some((q) => q[4] != null), k = alt ? 4 : 3;
+      const r = alt ? hb.short_below_alt_range : hb.short_below_range, sb = alt ? hb.short_below_alt : hb.short_below;
+      const series = [
+        { label: 'Heat demand, windy and grey', unit: 'kW', color: '#d64545', width: 1, values: pts.map((q) => q[2]) },
+        { label: 'Heat demand, calm and sunny', unit: 'kW', color: '#d64545', width: 1, values: pts.map((q) => q[5]) },
+        { label: 'Heat demand, typical day', unit: 'kW', color: '#d64545', width: 2.5, values: pts.map((q) => q[1]) },
+        { label: 'Most it can give', unit: 'kW', color: PAL.plan, width: 2.5, values: pts.map((q) => q[k]) },
+      ];
+      if (alt) series.push({ label: 'Most without the alt. sensor (not in use)', unit: 'kW', color: p.theme.meas, dash: [5, 4], width: 1.5, values: pts.map((q) => q[3]) });
+      if (hb.radiators_kw != null) series.push({ label: 'Radiators at max water temperature', unit: 'kW', color: p.theme.meas, dash: [2, 3], width: 1.5, values: x.map(() => hb.radiators_kw) });
+      const cl = climate(hb, x); if (cl) series.push({ label: 'Days a year at this outdoor temperature', unit: 'days', color: PAL.wanted, width: 1.5, values: cl, fmt: (v) => fx(v, 1) + ' d' });
+      return { x, xLabel: 'Outdoor', xAxis: 'Outdoor temperature (°C)', xFmt: (v) => fx(v, 0) + ' °C', series, units: ['kW'].concat(cl ? ['days'] : []), bands: [[0, 1, '#d64545', 0.15]],
+        scales: { kW: { range: (u, a, b) => [0, Math.max(4, b * 1.05)] }, days: logDays }, axisValues: { days: daysAxis }, axisLabels: { days: 'days a year' },
+        under: (u) => { const ctx = u.ctx, { top, height } = u.bbox, fill = (a, b, al) => { if (a == null || b == null || b <= a) return; const xa = u.valToPos(a, 'x', true), xb = u.valToPos(b, 'x', true); ctx.fillStyle = 'rgba(0,114,178,' + al + ')'; ctx.fillRect(xa, top, xb - xa, height); };
+          const lo = x[0]; if (r && r[0] != null) fill(lo, r[0], 0.22); if (sb != null) fill(r && r[0] != null ? r[0] : lo, sb, 0.14); if (r && r[1] != null) fill(sb != null ? sb : (r[0] != null ? r[0] : lo), r[1], 0.07); } };
+    } };
+  const MAX_ROOM = { title: 'Warmest room it can hold over a day (°C)', h: 240, empty: 'No fit yet.',
+    note: 'Blue: the 24 h mean room temperature the heat pump can hold, the band from a windy grey day to a calm sunny one (capped at 25 °C). Dashed: the thermostat setting now. Green (right axis, log): days a year at this outdoor temperature.',
+    data: (p) => {
+      const hb = p.attr('fit_status').heat_balance; if (!hb || !hb.max_room) return null;
+      const pts = hb.max_room.filter((q) => q[0] >= -15 && q[0] <= 15), x = pts.map((q) => q[0]), c = (v) => v == null ? null : Math.min(25, v), tgt = p.sv(p.Ed('target_temp', 'number'));
+      const series = [{ label: 'Windy grey day', unit: '°C', color: PAL.plan, width: 1, values: pts.map((q) => c(q[2])) }, { label: 'Calm sunny day', unit: '°C', color: PAL.plan, width: 1, values: pts.map((q) => c(q[3])) },
+        { label: 'Typical day', unit: '°C', color: PAL.plan, width: 2.5, values: pts.map((q) => c(q[1])) }];
+      if (tgt != null) series.push({ label: 'Thermostat setting now', unit: '°C', color: p.theme.meas, dash: [5, 4], width: 1.5, values: x.map(() => tgt) });
+      const cl = climate(hb, x); if (cl) series.push({ label: 'Days a year at this outdoor temperature', unit: 'days', color: PAL.wanted, width: 1.5, values: cl, fmt: (v) => fx(v, 1) + ' d' });
+      return { x, xLabel: 'Outdoor', xAxis: 'Outdoor temperature (°C)', xFmt: (v) => fx(v, 0) + ' °C', series, units: ['°C'].concat(cl ? ['days'] : []), bands: [[1, 0, PAL.plan, 0.15]],
+        scales: { '°C': { range: () => [15, 25] }, days: logDays }, axisValues: { days: daysAxis }, axisLabels: { days: 'days a year' } };
+    } };
+  async function hourly(p, refs, days) {           // hourly statistics of several entities over the last days, by hour
+    const n = nowS(), t0 = Math.floor((n - days * D) / H) * H, ids = refs.map((r) => p.resolve(r)).filter(Boolean);
+    await p.store.stats(ids, t0, n, 'hour');
+    const by = new Map();
+    refs.forEach((r, k) => { const e = p.resolve(r); if (!e) return; const st = p.st(e), u = st && st.attributes ? st.attributes.unit_of_measurement : '';
+      for (const row of p.store.stat(e, 'hour')) { if (row[0] < t0) continue; if (!by.has(row[0])) by.set(row[0], new Array(refs.length).fill(null)); by.get(row[0])[k] = { mean: row[1], max: row[2], change: row[4], unit: u }; } });
+    return [...by.entries()].sort((a, b) => a[0] - b[0]);
+  }
+  const kwOf = (c) => c == null ? null : isEnergy(c.unit) ? (c.change == null ? null : c.change * energyToKwh(c.unit)) : (c.mean == null ? null : c.mean * convFactor(c.unit, 'kW'));
+  function neededFlow(t, hl, gain, room, u, n, lpm) {
+    const q = hl * (room - t) - gain; if (q <= 0) return room;
+    return room + Math.pow(q / Math.max(1e-6, u), 1 / Math.max(0.5, n)) + (lpm > 0 ? q / (4.186 / 60 * lpm) / 2 : 0);
+  }
+  const HEAT_CURVE = { title: 'Heating curve (flow temperature per outdoor temperature)', h: 240, empty: 'No House model or heating curve yet.',
+    note: 'Purple: the heat pump\'s own heating curve now (HeishaMon). Blue: the curve HeishaOpt computes from the House model (written after each fit in mode on, with *Set the heating curve*). Green dashed: the flow temperature the house needs in steady state at the thermostat setting. Points: measured hourly flow temperature while heating (last 30 days), coloured by compressor frequency (dark: low, yellow: high).',
+    data: async (p) => {
+      const hp = {}; for (const k of ['outside_low', 'target_low', 'outside_high', 'target_high']) {
+        const eid = Object.keys(p._hass.states).find((e) => e.startsWith('number.') && e.endsWith('z1_heat_curve_' + k + '_temp')); hp[k] = eid ? p.sv(eid) : null; }
+      const curveVal = (c, t) => t <= c.outside_low ? c.target_low : t >= c.outside_high ? c.target_high : c.target_low + (c.target_high - c.target_low) * (t - c.outside_low) / (c.outside_high - c.outside_low);
+      const hc = (p.attr('heat_curve') || {}).curve, info = p.attr('heat_curve') || {};
+      const hl = pv(p, 'heat_loss'), gain = pv(p, 'internal_gain') || 0, wl = p.attr('water_loop_model'), u = num(wl.emitter_u) || pv(p, 'emitter_u'), n = num(wl.emitter_n) || pv(p, 'emitter_n') || 1.2;
+      const room = p.sv(p.Ed('target_temp', 'number')) || 21, lpm = num(info.flow_lpm) || 12;
+      const grid = []; for (let t = -15; t <= 20; t += 1) grid.push(t);
+      const sets = [], series = [];
+      if (hp.outside_low != null && hp.target_low != null) { sets.push(grid.map((t) => [t, curveVal(hp, t)])); series.push({ label: 'Heat pump curve now', unit: '°C', color: '#6250d6', width: 2 }); }
+      if (hc) { sets.push(grid.map((t) => [t, curveVal(hc, t)])); series.push({ label: 'HeishaOpt curve (House model)', unit: '°C', color: PAL.plan, width: 2.5 }); }
+      if (hl && u) { sets.push(grid.map((t) => [t, neededFlow(t, hl, gain, room, u, n, lpm)]).filter((q) => q[1] <= 60)); series.push({ label: 'Needed (steady state)', unit: '°C', color: PAL.wanted, dash: [5, 4], width: 2 }); }
+      const rows = await hourly(p, ['S:outdoor', 'S:outlet', 'S:compressor_freq', 'E:house_heat_power', 'E:hot_water_heat_power'], 30);
+      const meas = rows.filter(([, c]) => c[0] && c[1] && c[0].mean != null && c[1].mean != null && (c[3] ? (c[3].mean || 0) > 0.3 : c[2] && c[2].mean > 5) && !(c[4] && c[4].mean > 0.05))
+        .map(([, c]) => [c[0].mean, c[1].mean, ramp(c[2] ? c[2].mean : null, 15, 55)]);
+      if (meas.length) { sets.push(meas); series.push({ label: 'Measured flow (hourly)', unit: '°C', color: p.theme.meas, points: true, size: 2.5 }); }
+      if (!series.length) return null;
+      const m = xyMerge(sets); series.forEach((s, i) => { s.values = m.ys[i]; if (s.points) s.colors = m.cs[i]; s.spanGaps = !s.points; });
+      return { x: m.x, xLabel: 'Outdoor', xAxis: 'Outdoor temperature (°C)', xFmt: (v) => fx(v, 1) + ' °C', series, units: ['°C'], scales: { '°C': { range: (uu, a, b) => [Math.min(20, a), Math.max(40, b + 1)] } } };
+    } };
+  const WATER_LOOP = { title: 'Water loop model: emitter output vs water − room (kW)', h: 240, empty: 'No Water loop model fit yet.',
+    note: 'Lines: the emitter law Q = U·ΔT^n of the Water loop model (blue) and of the House model\'s own fit (dashed), ΔT = the water\'s mean temperature − the room. Points: measured hourly House heat power while heating steadily (last 30 days, corrected water temperatures), coloured by outdoor temperature (dark: cold, yellow: mild).',
+    data: async (p) => {
+      const wl = p.attr('water_loop_model'), u = num(wl.emitter_u), n = num(wl.emitter_n), uh = num(wl.emitter_u_house), nh = num(wl.emitter_n_house);
+      const grid = []; for (let d = 0; d <= 30; d += 0.5) grid.push(d);
+      const sets = [], series = [];
+      if (u && n) { sets.push(grid.map((d) => [d, u * Math.pow(d, n)])); series.push({ label: 'Water loop model U·ΔT^n (U ' + u + ', n ' + n + ')', unit: 'kW', color: PAL.plan, width: 2.5 }); }
+      if (uh && nh) { sets.push(grid.map((d) => [d, uh * Math.pow(d, nh)])); series.push({ label: 'House model fit (U ' + uh + ', n ' + nh + ')', unit: 'kW', color: PAL.plan2, dash: [5, 4], width: 2 }); }
+      const rows = await hourly(p, ['E:corrected_flow_temperature', 'E:corrected_return_temperature', 'S:room', 'E:house_heat_power', 'E:hot_water_heat_power', 'S:outdoor'], 30);
+      const meas = rows.filter(([, c]) => c[0] && c[1] && c[2] && c[3] && c[0].mean != null && c[1].mean != null && c[2].mean != null && c[3].mean > 0.3 && !(c[4] && c[4].mean > 0.05))
+        .map(([, c]) => [(c[0].mean + c[1].mean) / 2 - c[2].mean, kwOf(c[3]), ramp(c[5] ? c[5].mean : null, -5, 15)]).filter((q) => q[0] > 0 && q[0] < 40);
+      if (meas.length) { sets.push(meas); series.push({ label: 'Measured (hourly)', unit: 'kW', color: p.theme.meas, points: true, size: 2.5 }); }
+      if (!series.length) return null;
+      const m = xyMerge(sets); series.forEach((s, i) => { s.values = m.ys[i]; if (s.points) s.colors = m.cs[i]; s.spanGaps = !s.points; });
+      return { x: m.x, xLabel: 'ΔT', xAxis: 'Water mean − room (K)', xFmt: (v) => fx(v, 1) + ' K', series, units: ['kW'], scales: { kW: { range: (uu, a, b) => [0, Math.max(2, b * 1.05)] } } };
+    } };
+  const FREQ_LIMITS = { title: 'Frequency limits per outdoor temperature (Hz)', h: 240, empty: 'No Frequency limits known for this Model.',
+    note: 'From the Reference table in use: maximum (blue), minimum (orange) and Minimum stable frequency (dashed) per outdoor point; the dot colour says where a value came from (dark: Model file, blue-green: Series file, green: learned here, yellow: interpolated). Grey steps: the frequency steps the plan uses now. Points: the highest frequency measured per hour (last 30 days).',
+    data: async (p) => {
+      const a = p.attr('reference_table'), lim = a.frequency_limits || [], steps = a.frequency_steps || [];
+      const sets = [], series = [];
+      if (lim.length) {
+        const by = (k) => lim.filter((r) => r[k] != null).map((r) => [r.outdoor_c, r[k]]);
+        sets.push(by('max_hz')); series.push({ label: 'Maximum', unit: 'Hz', color: PAL.plan, width: 2.5 });
+        sets.push(by('min_hz')); series.push({ label: 'Minimum', unit: 'Hz', color: PAL.low, width: 2 });
+        sets.push(by('min_stable_hz')); series.push({ label: 'Minimum stable frequency', unit: 'Hz', color: PAL.low, dash: [5, 4], width: 1.5 });
+        const oc = { model: VIRIDIS[0], series: VIRIDIS[2], learned: VIRIDIS[3], interpolated: VIRIDIS[4] };
+        sets.push(lim.filter((r) => r.max_hz != null).map((r) => [r.outdoor_c, r.max_hz, oc[String(r.origin || '').split(/[ :]/)[0]] || '#888'])); series.push({ label: 'Origin (maximum)', unit: 'Hz', color: '#888', points: true, size: 4, opacity: 1 });
+      }
+      if (steps.length) {
+        const pts = []; let lo = -20;
+        for (const s of steps) { const hi = s.reading_up_to == null ? 25 : s.reading_up_to; pts.push([lo, s.max_hz], [hi - 0.01, s.max_hz]); lo = hi; }
+        sets.push(pts); series.push({ label: 'Steps in use (by the unit\'s reading)', unit: 'Hz', color: p.theme.meas, width: 1.5 });
+      }
+      const rows = await hourly(p, ['S:outdoor', 'S:compressor_freq'], 30);
+      const meas = rows.filter(([, c]) => c[0] && c[1] && c[0].mean != null && c[1].max > 0).map(([, c]) => [c[0].mean, c[1].max]);
+      if (meas.length) { sets.push(meas); series.push({ label: 'Highest per hour (measured)', unit: 'Hz', color: p.theme.measLight, points: true, size: 2 }); }
+      if (!series.length) return null;
+      const m = xyMerge(sets); series.forEach((s, i) => { s.values = m.ys[i]; if (s.points) s.colors = m.cs[i]; s.spanGaps = !s.points; });
+      return { x: m.x, xLabel: 'Outdoor', xAxis: 'Outdoor temperature (°C)', xFmt: (v) => fx(v, 1) + ' °C', series, units: ['Hz'], scales: { Hz: { range: (u, a, b) => [0, Math.max(60, b + 5)] } } };
+    } };
+  const COP_SCATTER = { title: 'COP per outdoor temperature', h: 240, empty: 'No long-term statistics yet.',
+    note: 'Points: measured hourly COP (House heat power ÷ electricity, hours of space heating only, last 30 days), coloured by compressor frequency (dark: low, yellow: high). Blue: what the plan expects (its steps that heat). Low COP at the same temperature usually means a high frequency, a high flow temperature or defrosts.',
+    data: async (p) => {
+      const rows = await hourly(p, ['S:outdoor', 'E:house_heat_power', 'S:elec_power', 'S:compressor_freq', 'E:hot_water_heat_power'], 30);
+      const meas = rows.map(([, c]) => { if (!c[0] || c[0].mean == null) return null; const q = kwOf(c[1]), e = kwOf(c[2]); if (!(q > 0.3 && e > 0.1) || (c[4] && c[4].mean > 0.05)) return null; const cop = q / e; return cop > 0.8 && cop < 10 ? [c[0].mean, cop, ramp(c[3] ? c[3].mean : null, 15, 55)] : null; }).filter(Boolean);
+      const plan = (p.attr('plan_heat').plan || []).filter((r) => r.cop != null && r.q_set > 0).map((r) => [r.t_out, r.cop]);
+      if (!meas.length && !plan.length) return null;
+      const m = xyMerge([meas, plan]);
+      return { x: m.x, xLabel: 'Outdoor', xAxis: 'Outdoor temperature (°C)', xFmt: (v) => fx(v, 1) + ' °C', units: ['COP'], scales: { COP: { range: (u, a, b) => [0, Math.max(6, b + 0.5)] } },
+        series: [{ label: 'Measured (hourly)', unit: 'COP', color: p.theme.meas, points: true, size: 2.5, values: m.ys[0], colors: m.cs[0] }, { label: 'Plan (expected)', unit: 'COP', color: PAL.plan, points: true, size: 2, values: m.ys[1], opacity: 0.6 }] };
+    } };
+  const MODEL_CHECK = { title: 'Model check: measured vs simulated room temperature', h: 220, empty: 'No fit yet.',
+    note: 'The House model run freely over the last week, restarted from the measurement every 24 h. Grey: measured, blue: the model; the band is ± the model error (24 h). Drag to zoom.',
+    data: (p) => {
+      const v = p.attr('fit_status').validation || []; if (!v.length) return null;
+      const e = p.sv(p.E('fit_rmse')) || 0, x = v.map((r) => isoS(r.start));
+      return { time: true, x, xLabel: 'Time', series: [{ label: 'Measured + error', unit: '°C', color: p.theme.measLight, width: 0, values: v.map((r) => r.measured == null ? null : r.measured + e) },
+        { label: 'Measured − error', unit: '°C', color: p.theme.measLight, width: 0, values: v.map((r) => r.measured == null ? null : r.measured - e) },
+        { label: 'Measured', unit: '°C', color: p.theme.meas, values: v.map((r) => r.measured) }, { label: 'Model', unit: '°C', color: PAL.plan, values: v.map((r) => r.model) }],
+        bands: [[0, 1, '#888888', 0.15]], units: ['°C'] };
+    } };
+  const MODEL_ERROR = { title: 'Model error and live correction over time (K)', h: 220, empty: 'No long-term statistics yet.',
+    note: 'Hourly means over the last 30 days. Model error: the House model\'s 24 h simulation error after each fit. Live correction: what the plan adds to the model now (0: the model is right).',
+    data: async (p) => {
+      const rows = await hourly(p, ['E:fit_rmse', 'E:model_bias'], 30); if (!rows.length) return null;
+      return { time: true, x: rows.map((r) => r[0]), xLabel: 'Time', units: ['K'], series: [{ label: 'Model error (24 h)', unit: 'K', color: PAL.cap, values: rows.map((r) => r[1][0] ? r[1][0].mean : null), spanGaps: true },
+        { label: 'Live correction', unit: 'K', color: PAL.plan, values: rows.map((r) => r[1][1] ? r[1][1].mean : null), spanGaps: true }] };
+    } };
+  async function energyBars(p, which) {
+    const per = LS.get('costPer', 'day'), days = per === 'day' ? 14 : per === 'week' ? 84 : 365;
+    const rows = await hourly(p, ['E:house_heat_power', 'E:hot_water_heat_power', 'S:elec_power', 'S:price', 'E:plan_cost', 'E:plan_saving'], days);
+    if (!rows.length) return null;
+    const allIn = p.priceAllIn(), pu = ((p.st(p.S('price')) || {}).attributes || {}).unit_of_measurement;
+    const key = (t) => { const d = tf(t, 'ymd'); if (per === 'day') return d; if (per === 'month') return d.slice(0, 7) + '-01';
+      const dt = new Date(d + 'T12:00:00Z'), wd = (dt.getUTCDay() + 6) % 7; dt.setUTCDate(dt.getUTCDate() - wd); return dt.toISOString().slice(0, 10); };
+    const agg = new Map();
+    for (const [t, c] of rows) {
+      const k = key(t); if (!agg.has(k)) agg.set(k, { house: 0, hw: 0, el: 0, cost: 0, pc: [], ps: [] }); const a = agg.get(k);
+      const q = kwOf(c[0]), w = kwOf(c[1]), e = kwOf(c[2]), pr = c[3] && c[3].mean != null ? allIn(c[3].mean * convFactor(pu, '€/kWh')) : null;
+      if (q != null) a.house += Math.max(0, q); if (w != null) a.hw += Math.max(0, w); if (e != null) { a.el += e; if (pr != null) a.cost += e * pr; }
+      if (c[4] && c[4].mean != null) a.pc.push(c[4].mean); if (c[5] && c[5].mean != null) a.ps.push(c[5].mean);
+    }
+    const ks = [...agg.keys()].sort(), x = ks.map((k) => isoS(k + 'T00:00:00Z') - tzOffset(isoS(k + 'T00:00:00Z'))), A = ks.map((k) => agg.get(k));
+    const mean = (l) => l.length ? l.reduce((s, v) => s + v, 0) / l.length : null, nd = (k) => per === 'day' ? 1 : per === 'week' ? 7 : 30.4;
+    const xFmt = (v) => per === 'month' ? tf(v + 2 * D, 'mon') : (per === 'week' ? 'week of ' : '') + tf(v, 'day');
+    const sz = per === 'day' ? 0.7 : 0.75;
+    if (which === 'energy') {
+      return { time: true, x, xLabel: per, xFmt, units: ['kWh', 'COP'], scales: { kWh: { range: (u, a, b) => [0, b * 1.08] }, COP: { range: (u, a, b) => [0, Math.max(6, b)] } },
+        series: [{ label: 'Heat delivered to hot water', unit: 'kWh', color: PAL.hw, bars: sz, area: 0.8, width: 0, values: A.map((a) => a.house + a.hw), fmt: (v) => fx(v, 1) + ' kWh (with house)' },
+          { label: 'Heat delivered to house', unit: 'kWh', color: p.theme.meas, bars: sz, area: 0.85, width: 0, values: A.map((a) => a.house), fmt: (v) => fx(v, 1) + ' kWh' },
+          { label: 'Electricity', unit: 'kWh', color: p.theme.measDark, bars: sz * 0.45, area: 1, width: 0, values: A.map((a) => a.el), fmt: (v) => fx(v, 1) + ' kWh' },
+          { label: 'COP', unit: 'COP', color: PAL.plan, width: 2, values: A.map((a) => a.el > 0.1 ? (a.house + a.hw) / a.el : null), spanGaps: true }] };
+    }
+    return { time: true, x, xLabel: per, xFmt, units: ['€'], scales: { '€': { range: (u, a, b) => [Math.min(0, a), b * 1.1 || 1] } },
+      series: [{ label: 'Electricity cost (measured)', unit: '€', color: p.theme.meas, bars: sz, area: 0.85, width: 0, values: A.map((a) => a.el > 0 ? a.cost : null), fmt: (v) => '€ ' + fx(v, 2) },
+        { label: 'Plan cost (expected)', unit: '€', color: PAL.plan, width: 2, values: A.map((a) => { const m = mean(a.pc); return m == null ? null : m * nd(); }), fmt: (v) => '€ ' + fx(v, 2), spanGaps: true },
+        { label: 'Plan saving vs thermostat', unit: '€', color: PAL.wanted, width: 2, values: A.map((a) => { const m = mean(a.ps); return m == null ? null : m * nd(); }), fmt: (v) => '€ ' + fx(v, 2), spanGaps: true }] };
+  }
+
+  customElements.define(TAG, HeishaOptPanel);
+  window.HeishaOptPanel = { SERIES, QUANT, CHARTS, resample, bucketFor, tf, isoS, tzOffset };   // for the smoke test
+})();

@@ -185,9 +185,10 @@ def table_residuals(p: dict, pts: list[dict], weight: float, band: float | None 
     s = math.sqrt(weight / len(pts))
     out = []
     for pt in pts:
+        q = RF.for_hw(p, pt["hw"]) if pt.get("hw") else p      # a Model's point: its Series' and its own sizes
         try:
-            hz = RF.hz_for_heat(p, pt["cap"], pt["ret"], pt["lpm"], pt["out"], 85.0, pt["fan"])
-            pw = None if hz is None else RF.heating(p, hz, pt["ret"], pt["lpm"], pt["out"], 85.0, pt["fan"]).power_kw
+            hz = RF.hz_for_heat(q, pt["cap"], pt["ret"], pt["lpm"], pt["out"], 85.0, pt.get("fan"))
+            pw = None if hz is None else RF.heating(q, hz, pt["ret"], pt["lpm"], pt["out"], 85.0, pt.get("fan")).power_kw
         except (OverflowError, ValueError, ZeroDivisionError):   # the cycle did not solve (far outside the range)
             pw = None
         if pw is None:
