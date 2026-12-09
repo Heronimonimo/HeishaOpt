@@ -44,19 +44,38 @@ assert abs(row[13] - 1.5) < 0.01 and abs(row[14] - 0.5) < 0.01, row
 # older 8- and 13-field rows are kept and padded
 r13 = [int(t), 21, 1, 0, 0, 1, 0.3, 0, 90, 20.0, -5.0, 0.0, 0]
 mixed = MH.ModelHistory.from_dict({"rows": [[int(t), 21, 1, 0, 0, 1, 0.3, 0], r13] + h2.rows})
-assert len(mixed.rows) == 4 and mixed.rows[0][8:] == [None] * 11 and mixed.rows[1][13:] == [None] * 6
+assert len(mixed.rows) == 4 and mixed.rows[0][8:] == [None] * 13 and mixed.rows[1][13:] == [None] * 8
 # the corrected water (step 3): outlet, inlet and flow per 5-minute row; 15-field rows (0.26) padded
 h4 = MH.ModelHistory()
 h4.sample(t, 3.0, 0.8, False); h4.sample_water(t, 30.0, 26.0, 14.0)
 h4.sample_water(t + 150, 32.0, 27.0, 16.0)
 row = h4.close(t + 300, 21.0, 2.0, 10.0, 0.0)
-assert len(row) == 19 and row[18] is None and abs(row[15] - 31.0) < 0.01 and abs(row[16] - 26.5) < 0.01 and abs(row[17] - 15.0) < 0.01, row
+assert len(row) == 21 and row[18] is None and abs(row[15] - 31.0) < 0.01 and abs(row[16] - 26.5) < 0.01 and abs(row[17] - 15.0) < 0.01, row
 r15 = r13 + [1.5, 0.0]
-assert MH.ModelHistory.from_dict({"rows": [r15]}).rows[0][15:] == [None, None, None, None]
+assert MH.ModelHistory.from_dict({"rows": [r15]}).rows[0][15:] == [None] * 6
 # the Heat power (all water, the tank included) next to the house's heat (0 while heating the tank)
 h5 = MH.ModelHistory()
 h5.sample(t, 0.0, 0.8, True, 4.0); h5.sample(t + 150, 0.0, 0.8, True, 5.0)
 row = h5.close(t + 300, 21.0, 2.0, 10.0, 0.0)
 assert row[5] == 0.0 and abs(row[18] - 4.5) < 0.01 and row[7] == 1.0, row
 assert MH.ModelHistory.from_dict({"rows": [row[:18]]}).rows[0][18] is None          # 18-field rows (0.28 dev) padded
+# the hybrid's second source: planned heat and Boiler active per row
+h6 = MH.ModelHistory()
+h6.sample(t, 3.0, 0.8, False, 3.0); h6.sample_boiler(t, 0.0, 0.0); h6.sample_boiler(t + 150, 4.0, 1.0)
+row = h6.close(t + 300, 21.0, 2.0, 10.0, 0.0)
+assert abs(row[19] - 2.0) < 0.01 and abs(row[20] - 0.5) < 0.01, row
+# the Water loop model's rows from the own history: only rows with the corrected water (and, hybrid, the source)
+D = 86400
+own = [[int(5 * D + k * 300), 21.0, 3.0, 5.0, 0.0, 2.5, 0.7, 0.0, 85.0, 30.0, -2.0, 0.0, 0, 2.0, 0.0, 33.0, 30.0, 15.0, 2.5,
+        0.0, 0.0] for k in range(3)]
+own[1][11] = 0.5                                                           # a defrost: flow_min below the inlet
+own[2][7], own[2][18] = 1.0, 4.0                                           # on the tank: dhw = the tank's heat
+old = [[int(4 * D), 21.0, 3.0, 5.0, 0.0, 2.5, 0.7, 0.0]]                   # an old row: no water, not used
+rr, days = MH.house_rows_own(old + own, 3, 6 * D, False)
+assert len(rr) == 3 and days == {5} and rr[0]["q"] == 2.5 and rr[0]["flow"] == 33.0 and rr[0]["lpm"] == 15.0, rr
+assert rr[1]["flow_min"] < rr[1]["inlet"] and rr[0]["flow_min"] == 33.0 and rr[2]["dhw"] == 4.0
+assert MH.house_rows_own(own, 3, 6 * D, True)[0] and not MH.house_rows_own([r[:19] for r in own], 3, 6 * D, True)[0]
+rec = [{"ts": 4 * D + 600, "q": 1.0}, {"ts": 5 * D + 600, "q": 9.9}]       # the recorder only fills day 4
+m = MH.merge_house_rows(rr, days, rec)
+assert [r["q"] for r in m] == [1.0, 2.5, 2.5, 2.5], m
 print("ok")

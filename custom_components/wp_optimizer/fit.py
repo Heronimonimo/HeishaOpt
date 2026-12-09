@@ -36,8 +36,7 @@ class FitResult:
     cop_table: dict = field(default_factory=dict)    # table COP × low-load factor: fit summary
     local_air: dict = field(default_factory=dict)    # fit_local_air: the air at the unit and the alternative sensor's reading
     off_drop: dict = field(default_factory=dict)     # fit_off_drop: the drop after the heat stops, from 5-minute data
-    water: dict = field(default_factory=dict)        # fit_water_mass: the heating water's heat capacity
-    emitters: dict = field(default_factory=dict)     # _fit_emitters: U, its uncertainty, the range, in use or why not
+    water_loop: dict = field(default_factory=dict)   # fit_water_loop: capacity, emitter U and n, in use or why not
     power_model: dict = field(default_factory=dict)  # powermodel.fit_power_model: electricity per Hz and high pressure
     house_diag: dict = field(default_factory=dict)   # a rejected house fit: what it had to work with
     start_profile: list = field(default_factory=list)  # [{"minute", "heat", "elec"}, ...]
@@ -46,7 +45,7 @@ class FitResult:
 
 def fit_all(rows: list[dict], defaults: Params, rows5: list[dict] | None = None,
             defrost_hours: set | None = None, defrost_ts: list[float] | None = None,
-            table: dict | None = None, heat_days: int | None = None) -> FitResult:
+            table: dict | None = None, heat_days: int | None = None, emitters_ok: bool = False) -> FitResult:
     """rows: hourly dicts sorted by ts with keys
     ts, room, out, wind, irr, q (kW heat), pel (kW el), dhw (kW), flow (°C outlet),
     and optionally fmin / fmax (hourly min / max compressor frequency, Hz).
@@ -57,12 +56,11 @@ def fit_all(rows: list[dict], defaults: Params, rows5: list[dict] | None = None,
     tm = dict(zip((r["ts"] for r in rows), mass_rows(rows)))   # building-mass temperature, warmed up before the window
     rows = last_heating_days(rows, heat_days)          # one window for the house and the heat pump
 
-    # first: the house fit uses the emitters' output, once the emitter law is fitted within a logical range (bootstrap:
-    # the measured house heat until then)
-    ok = _fit_emitters(rows, p, res, msgs, defaults.emitter_n, defaults)
-    ph = p if ok else Params(**{**p.as_dict(), "emitter_u": 0.0})
+    # the emitter law and the water's capacity come from the Water loop model (fit_water_loop, run first); the House
+    # model takes its room heat from the water node, or the measured heat until the emitter law is usable (emitters_ok)
+    ph = p if emitters_ok else Params(**{**p.as_dict(), "emitter_u": 0.0})
     _fit_house(rows, ph, res, msgs, tm, rows5)
-    if not ok:                                         # the house fit's own parameters back on p, the emitters' kept
+    if not emitters_ok:                                # the house fit's own parameters back on p, the emitters' kept
         p = Params(**{**ph.as_dict(), "emitter_u": p.emitter_u})
     _fit_cop(rows, p, res, msgs, defrost_hours)
 
@@ -129,8 +127,6 @@ VALIDATE_RESET_H = _FIT["validate_reset_h"]  # the validation simulation is rese
 COP_MIN_HOURS = _FIT["cop_min_hours"]      # usable hours needed for the COP fit
 COP_MIN_ELEC_KW = _FIT["cop_min_elec_kw"]  # an hour with less electricity is left out of the COP fit
 COP_PLAUSIBLE = tuple(_FIT["cop_range"])   # a measured hourly COP outside (lo, hi) is left out
-EMITTER_MIN_HOURS = _FIT["emitter_min_hours"]
-EMITTER_MIN_DT = _FIT["emitter_min_dt_k"]  # K: flow − room above this for an emitter-fit hour
 
 
 COMPLETE_KEYS = ("room", "out", "q", "wind", "irr", "flow")   # a fit input; counted where its source has any data
@@ -407,6 +403,11 @@ EMITTER_DESIGN_DT = (5.0, 40.0)  # K: the mean water − room at the design heat
 EMITTER_EN442 = (2.0, 60.0)      # kW at 50 K (EN 442 rating) without a house model yet
 
 
+def house_known(p: Params) -> bool:
+    """A house model in use (its heat loss differs from the default): the emitter range then from its design heat."""
+    return p.heat_loss > 0 and abs(p.heat_loss - CFG["model_defaults"]["heat_loss"]) > 1e-9
+
+
 def emitter_range(p: Params, n: float, house_known: bool) -> tuple[float, float, str]:
     """The logical range of U (kW/K^n) for this house: the design heat Q_design (heat loss at −10 °C) delivered at
     a mean water 5–40 K above the room; without a house model yet the emitters' rating 2–60 kW at 50 K (EN 442)."""
@@ -416,46 +417,6 @@ def emitter_range(p: Params, n: float, house_known: bool) -> tuple[float, float,
         return q / hi ** n, q / lo ** n, f"Q_design {q:.1f} kW at {lo:g}-{hi:g} K"
     lo, hi = EMITTER_EN442
     return lo / 50.0 ** n, hi / 50.0 ** n, f"{lo:g}-{hi:g} kW at 50 K (EN 442; no house model yet)"
-
-
-def _fit_emitters(rows: list[dict], p: Params, res: FitResult, msgs: list[str], n: float,
-                  prior: Params | None = None) -> bool:
-    """log Q = log U + n·log(T_water − T_room), with n set (the Water loop model's fitted n when certain, else the
-    emitter type's) and U fitted; T_water the water's mean (_water: the outlet before 0.28). Accepted (returns True,
-    p.emitter_u set) only within the logical range for the house (emitter_range; the house model in use: prior,
-    the fit's defaults) and with U's relative standard error ≤ 10 %; otherwise the house fit takes the measured house
-    heat (the bootstrap) and res.emitters says why."""
-    Xe, ye = [], []
-    for r in rows:
-        if _ok(r["q"], r["flow"], r["room"]) and r["q"] >= HEATING_KW and _water(p, r) - r["room"] > EMITTER_MIN_DT:
-            Xe.append([math.log(_water(p, r) - r["room"]), 1.0])
-            ye.append(math.log(r["q"]))
-    if len(Xe) < EMITTER_MIN_HOURS:
-        msgs.append(f"emitters: too little data ({len(Xe)} hours)")
-        res.emitters = {"in_use": False, "hours": len(Xe), "n": n, "why": f"too little data ({len(Xe)} hours)"}
-        return False
-    dev = [yy - n * xx[0] for xx, yy in zip(Xe, ye)]
-    lu = sum(dev) / len(dev)
-    sd = math.sqrt(sum((v - lu) ** 2 for v in dev) / (len(dev) - 1))
-    u, rel = math.exp(lu), sd / math.sqrt(len(dev))           # the standard error of ln U = U's relative error
-    from .config import CFG as _C
-    known = prior is not None and abs(prior.heat_loss - _C["model_defaults"]["heat_loss"]) > 1e-9
-    lo, hi, what = emitter_range(prior or p, n, known)
-    why = None
-    if rel > EMITTER_U_REL_SD:
-        why = f"U uncertain (±{100 * rel:.0f} % > {100 * EMITTER_U_REL_SD:.0f} %)"
-    elif not lo <= u <= hi:
-        why = f"U {u:.3f} outside {lo:.3f}-{hi:.3f} ({what})"
-    res.emitters = {"u": round(u, 4), "u_rel_sd": round(rel, 4), "n": n, "hours": len(dev),
-                    "range": [round(lo, 4), round(hi, 4)], "range_from": what, "in_use": why is None, "why": why}
-    if why is not None:
-        msgs.append(f"emitters: not used, {why}: the house fit takes the measured house heat")
-        return False
-    p.emitter_u = u
-    res.params.update(emitter_u=p.emitter_u)
-    res.stderr.update(emitter_u=p.emitter_u * rel)
-    return True
-
 
 def _validate(rows: list[dict], p: Params, days: set[int] | None = None, tm: dict | None = None,
               rh: dict | None = None):
@@ -666,19 +627,16 @@ def fit_off_drop(rows5: list[dict], p: Params, min_off_min: float = 15, min_on_m
     return out
 
 
-def fit_water_mass(rows5: list[dict], p: Params, min_off_min: float = 15, only_c: float | None = None) -> dict:
-    """The heating water's heat capacity (Params.water_mass, kWh/K) from all 5-minute rows (room, q, flow = outlet,
-    inlet, flow_min, dhw): the water is simulated along the whole series with the measured heat (model.water_step:
-    warming while heating, cooling through the radiators while off) and the capacity chosen that gives the least
-    error in the water's temperature over every 5 minutes with the heat pump heating: its mean from outlet and inlet
-    with Params.loop_dt (_water; measured, so the pump flow of the time counts, not today's ΔT table), else the
-    outlet. On 10 days with a pump-flow change in them, against the outlet + today's half ΔT the capacity came out
-    0.26 kWh/K and the steady error 1.30 → 1.66 K. The simulation restarts from the
-    measured flow after a gap, a defrost or hot water (the model is not meant for them). Measured here: 0.88 K rms
-    at 0.10 kWh/K against 1.32 K for a flow always at its steady value; fitted only on starts and stops after an off
-    block the capacity came out twice as high (the radiators' steel cools along in a long stop) and the flow
-    error larger. Returns {"water_mass" (None with fewer than water_min_hours of heating), "rmse", "rmse_steady",
-    "hours"}. min_off_min: kept for the signature (the whole series is used)."""
+def water_loop_error(rows5: list[dict], p: Params, c: float) -> dict:
+    """The Water loop model's error at capacity c (kWh/K) with p's emitter law, on 5-minute rows (room, q = the
+    house heat, flow = outlet, inlet, flow_min, dhw): the water is simulated along the whole series with the measured
+    heat (model.water_step: warming while heating, cooling through the emitters while off) and compared every 5
+    minutes with the heat pump heating against the water's mean as measured (_water: from outlet and inlet with
+    Params.loop_dt, so the pump flow of the time counts). The simulation restarts from the measured water after a
+    gap, a defrost or hot water (the model is not meant for them). Measured here: 0.88 K rms at 0.10 kWh/K against
+    1.32 K for a water always at its steady value. → {"rmse", "rmse_steady" (the steady water's error), "hours"
+    (of heating compared), "enough" (at least water_min_hours), "days" ({day: [squared error sum, points]}, for the
+    leave-one-day-out spread)}"""
     from .model import water_steady, water_step
     rr = sorted(rows5, key=lambda r: r["ts"])
     on = lambda r: _ok(r.get("q")) and r["q"] >= HEATING_KW
@@ -687,7 +645,7 @@ def fit_water_mass(rows5: list[dict], p: Params, min_off_min: float = 15, only_c
 
     def run(c: float, u: float | None = None):
         pc = Params(**{**p.as_dict(), "water_mass": c, **({"emitter_u": u} if u is not None else {})})
-        x, se, ss, n = None, 0.0, 0.0, 0
+        x, se, ss, n, days = None, 0.0, 0.0, 0, {}
         for k in range(1, len(rr)):
             r, prev = rr[k], rr[k - 1]
             if skip(r) or r["ts"] - prev["ts"] > 600:
@@ -700,62 +658,72 @@ def fit_water_mass(rows5: list[dict], p: Params, min_off_min: float = 15, only_c
             x2 = water_step(pc, x, max(0.0, r["q"]), 1 / 12)[0]
             if on(r) and _ok(r.get("flow")):               # the water's mean as measured (_water), against the model's
                 w = _water(p, r)
-                se += (r["room"] + 0.5 * (x + x2) - w) ** 2
+                e2 = (r["room"] + 0.5 * (x + x2) - w) ** 2
+                se += e2
                 ss += (r["room"] + water_steady(p, r["q"]) - w) ** 2
                 n += 1
+                d = days.setdefault(int(r["ts"]) // 86400, [0.0, 0])
+                d[0] += e2
+                d[1] += 1
             x = x2
-        return se, ss, n
+        return se, ss, n, days
 
-    out = {"water_mass": None, "hours": 0.0}
-    if only_c is not None:                             # one capacity only (fit_water_loop's search): its error
-        se, ss, n = run(only_c)
-        if n:
-            out.update(hours=round(n / 12, 1), rmse=math.sqrt(se / n), rmse_steady=round(math.sqrt(ss / n), 2))
-            if n / 12 >= _HO["water_min_hours"]:
-                out["water_mass"] = only_c
-        return out
-    best = None
-    c = 0.02
-    while c <= 0.6 + 1e-9:                             # coarse, then fine around the best
-        se, ss, n = run(c)
-        if n and (best is None or se < best[1]):
-            best = (c, se, ss, n)
-        c += 0.02
-    if best is None:
-        return out
-    for c in [best[0] + d / 1000 for d in range(-15, 16, 5)]:
-        if c > 0:
-            se, ss, n = run(c)
-            if n and se < best[1]:
-                best = (c, se, ss, n)
-    c, se, ss, n = best
-    out.update(hours=round(n / 12, 1), rmse=round(math.sqrt(se / n), 2), rmse_steady=round(math.sqrt(ss / n), 2))
-    if n / 12 >= _HO["water_min_hours"]:
-        out["water_mass"] = round(c, 3)
-    return out
+    se, ss, n, days = run(c)
+    if not n:
+        return {"rmse": None, "rmse_steady": None, "hours": 0.0, "enough": False, "days": {}}
+    return {"rmse": math.sqrt(se / n), "rmse_steady": round(math.sqrt(ss / n), 2), "hours": round(n / 12, 1),
+            "enough": n / 12 >= _HO["water_min_hours"], "days": days}
+
+EMITTER_N_GRID = (1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6)   # fancoils ≈ 1.0, underfloor ≈ 1.1, radiators ≈ 1.3; on the
+                                                        # developer's house the best n sat at 1.4, the old edge (9 Dec)
+EMITTER_N_MAX_SD = 0.1     # the fitted n is used only when this certain (leave-one-day-out spread), else the start
+EMITTER_N_START = 1.2      # n until the Water loop model fits it to ±0.1 (the type is fitted, not asked)
+EMITTER_TYPE_N = {"radiators": 1.3, "underfloor": 1.1, "fancoil": 1.0}   # the advanced override only: it pins n
 
 
-EMITTER_N_GRID = (1.0, 1.1, 1.2, 1.3, 1.4)           # fancoils ≈ 1.0, underfloor ≈ 1.1, radiators ≈ 1.3, mixed between
-EMITTER_N_MAX_SD = 0.1                                # the fitted n is used only when this certain (else the type's)
-EMITTER_TYPE_N = {"radiators": 1.3, "underfloor": 1.1, "fancoil": 1.0, "mixed": 1.15}
-
-
-def emitter_n_sd(scores: dict, hours: float) -> float | None:
-    """The fitted n's standard error from the return error's profile over n: rmse²(n) ≈ rmse²_min + a·(n − n₀)²
-    (a parabola through the best grid point and its neighbours), sd = rmse_min / √(hours · a) (hours: the
-    independent samples; 5-minute errors within an hour are correlated). None when not determinable (a flat
-    profile or the best at the grid's edge: n is then as uncertain as the range)."""
+def _best_n(scores: dict) -> float:
+    """The n of the least error over the grid, refined by a parabola through the best point and its neighbours
+    (at the grid's edge: the edge)."""
     ns = sorted(scores)
-    if len(ns) < 3 or hours <= 0:
-        return None
     k = min(range(len(ns)), key=lambda i: scores[ns[i]])
     if k == 0 or k == len(ns) - 1:
-        return None
-    (x0, x1, x2), (y0, y1, y2) = ns[k - 1:k + 2], [scores[x] ** 2 for x in ns[k - 1:k + 2]]
-    a = ((y2 - y1) / (x2 - x1) - (y1 - y0) / (x1 - x0)) / (x2 - x0)
-    if a <= 0:
-        return None
-    return math.sqrt(y1) / math.sqrt(hours * a)
+        return ns[k]
+    (x0, x1, x2), (y0, y1, y2) = ns[k - 1:k + 2], [scores[x] for x in ns[k - 1:k + 2]]
+    den = (y0 - 2 * y1 + y2)
+    return x1 if den <= 0 else x1 + 0.5 * (x1 - x0) * (y0 - y2) / den
+
+
+def emitter_n_spread(days_by_n: dict) -> tuple[float | None, bool]:
+    """The fitted n's uncertainty by leaving one day out (jackknife): per day the best n (_best_n) on the other days'
+    errors (days_by_n: {n: {day: [squared error sum, points]}} at each n's fit), sd = √((D−1)/D · Σ(n_i − n̄)²).
+    → (sd, at_edge): sd None with fewer than 3 days; at_edge when the best n over all days lies at the grid's edge
+    (then n is not determined: the gate fails)."""
+    ns = sorted(days_by_n)
+    if len(ns) < 3:
+        return None, False
+    tot = {n: [sum(v[0] for v in days_by_n[n].values()), sum(v[1] for v in days_by_n[n].values())] for n in ns}
+    if any(t[1] == 0 for t in tot.values()):
+        return None, False
+    full = {n: tot[n][0] / tot[n][1] for n in ns}
+    k = min(ns, key=full.get)
+    at_edge = k in (ns[0], ns[-1])
+    days = sorted(set().union(*[set(days_by_n[n]) for n in ns]))
+    if len(days) < 3:
+        return None, at_edge
+    est = []
+    for d in days:
+        sc = {}
+        for n in ns:
+            e, c = days_by_n[n].get(d, [0.0, 0])
+            if tot[n][1] - c <= 0:
+                break
+            sc[n] = (tot[n][0] - e) / (tot[n][1] - c)
+        else:
+            est.append(_best_n(sc))
+    if len(est) < 3:
+        return None, at_edge
+    m = sum(est) / len(est)
+    return math.sqrt((len(est) - 1) / len(est) * sum((x - m) ** 2 for x in est)), at_edge
 
 
 def _golden(f, lo: float, hi: float, steps: int = 12) -> tuple[float, float]:
@@ -776,42 +744,85 @@ def _golden(f, lo: float, hi: float, steps: int = 12) -> tuple[float, float]:
     return (c, fc) if fc <= fd else (d, fd)
 
 
-def fit_water_loop(rows5: list[dict], p: Params, fit_n: bool = True) -> dict:
-    """The hydraulic part's own fit on the short 5-minute window: the water's heat capacity, the emitter law's U AND
-    (fit_n) its exponent n together (the house fit takes U from hourly data with n set), by the same simulation as
-    fit_water_mass, searched by golden sections (U as the output at 12 K water excess, in log steps, and the
-    capacity, in turn; ~50 simulations per n instead of ~600 on a grid). On the developer's 7 days (excess
-    5-13 K) the 1 h return error by n: 1.0 0.91 K, 1.1 0.79, 1.3 0.66, 1.4 0.65, 1.5 0.66: the system type separates
-    clearly, the radiators' exact n less (more spread in water temperature sharpens it).
-    Returns {"water_mass", "emitter_u", "emitter_n", "rmse", "hours", "n_scores"} (None values with too few hours)."""
-    q12 = p.emitter_u * 12.0 ** p.emitter_n               # the house fit's output at 12 K, the search's centre
-    out, scores = None, {}
-    for n in (EMITTER_N_GRID if fit_n else (p.emitter_n,)):
-        def err(lq, c):
-            r = fit_water_mass(rows5, Params(**{**p.as_dict(), "emitter_u": q12 * math.exp(lq) / 12.0 ** n,
-                                                "emitter_n": n}), only_c=c)
-            return r.get("rmse") if r.get("rmse") is not None else 1e9
-        lq, c = 0.0, (p.water_mass if p.water_mass and p.water_mass > 0 else 0.16)
-        for _ in range(3):                                  # coordinate search: U, then the capacity, three times
-            lq, _e = _golden(lambda x: err(x, c), math.log(0.33), math.log(3.0))
-            c, e = _golden(lambda x: err(lq, x), 0.02, 0.6)
-        u = q12 * math.exp(lq) / 12.0 ** n
-        r = fit_water_mass(rows5, Params(**{**p.as_dict(), "emitter_u": u, "emitter_n": n}), only_c=c)
-        if r.get("rmse") is None:
-            continue
-        scores[n] = round(r["rmse"], 3)
-        if out is None or r["rmse"] < out[2]["rmse"]:
-            out = (n, u, r, c)
-    if out is None:
-        return {"water_mass": None, "emitter_u": None, "emitter_n": None, "hours": 0.0}
-    n, u, r, c = out
-    ok = r.get("water_mass") is not None
-    sd = emitter_n_sd(scores, r.get("hours") or 0.0) if fit_n and ok else None
-    return {**r, "rmse": round(r["rmse"], 2), "water_mass": round(c, 3) if ok else None,
-            "emitter_u": round(u, 4) if ok else None, "emitter_n": n if ok else None, "n_scores": scores,
-            "emitter_n_sd": None if sd is None else round(sd, 3),
-            "emitter_n_ok": bool(fit_n and ok and sd is not None and sd <= EMITTER_N_MAX_SD)}
+def _profile_sd(f, x0: float, h: float, hours: float) -> float | None:
+    """The standard error of a parameter at its best x0 from the error profile f (rmse): a parabola in rmse² through
+    x0 ± h, sd = rmse / √(hours · a); None when flat."""
+    y0, ym, yp = f(x0) ** 2, f(x0 - h) ** 2, f(x0 + h) ** 2
+    a = (yp + ym - 2 * y0) / (2 * h * h)
+    return math.sqrt(y0) / math.sqrt(hours * a) if a > 0 and hours > 0 else None
 
+
+def fit_water_loop(rows5: list[dict], p: Params, n_default: float | None = None, fit_n: bool = True,
+                   house_known: bool = False) -> dict:
+    """The Water loop model's one fit: the water's heat capacity, the emitter law's U and its exponent n together on
+    5-minute rows (the integration's own history over the House model's window), by the same simulation
+    (water_loop_error), searched by golden sections (U as the output at 12 K water excess in log steps, and the
+    capacity, in turn). n: over 1.0-1.6 (fit_n), used when certain to ±EMITTER_N_MAX_SD (emitter_n_spread: leave one day out) and not
+    at the range's edge, else
+    n_default (EMITTER_N_START, the last certain fit, or the override's), and U and the capacity are fitted again at it; the
+    range check for U uses that n. U: used only within the logical
+    range for the house (emitter_range: the design heat at 5-40 K, or EN 442 without a house model, house_known) and
+    certain to ±EMITTER_U_REL_SD; else not in use (the House model takes the measured heat: the bootstrap). On the
+    developer's 7 days (excess 5-13 K) the 1 h return error by n: 1.0 0.91 K, 1.1 0.79, 1.3 0.66, 1.4 0.65.
+    Returns {"water_mass", "emitter_u", "emitter_n" (None where not usable), "emitter_u_fitted", "emitter_u_rel_sd",
+    "emitter_u_ok", "range", "range_from", "why", "emitter_n_fitted", "emitter_n_sd", "emitter_n_at_edge", "emitter_n_ok", "n_from",
+    "n_scores", "rmse", "rmse_steady", "hours"}."""
+    n_default = p.emitter_n if n_default is None else n_default
+    q12 = p.emitter_u * 12.0 ** p.emitter_n if p.emitter_u > 0 else 0.35 * 12.0 ** 1.3   # the search's centre
+
+    def search(n: float):
+        def err(lq, c):
+            r = water_loop_error(rows5, Params(**{**p.as_dict(), "emitter_u": q12 * math.exp(lq) / 12.0 ** n,
+                                                  "emitter_n": n}), c)
+            return r["rmse"] if r["rmse"] is not None else 1e9
+        lq, c = 0.0, (p.water_mass if p.water_mass and p.water_mass > 0 else 0.16)
+        # coordinate search: U, then the capacity; then once more in a narrow range around both (a daily fit over
+        # 30 days of 5-minute rows: about 50 simulations per n)
+        lq, _e = _golden(lambda x: err(x, c), math.log(0.2), math.log(5.0))
+        c, _e = _golden(lambda x: err(lq, x), 0.02, 0.6)
+        lq, _e = _golden(lambda x: err(x, c), lq - 0.3, lq + 0.3, 9)
+        c, _e = _golden(lambda x: err(lq, x), max(0.02, c - 0.08), c + 0.08, 9)
+        u = q12 * math.exp(lq) / 12.0 ** n
+        return u, c, lq, err, water_loop_error(rows5, Params(**{**p.as_dict(), "emitter_u": u, "emitter_n": n}), c)
+
+    none = {"water_mass": None, "emitter_u": None, "emitter_n": None, "emitter_u_ok": False, "emitter_n_ok": False,
+            "hours": 0.0, "why": "no heating in the 5-minute history"}
+    fits, scores = {}, {}
+    for n in (EMITTER_N_GRID if fit_n else ()):
+        u, c, lq, err, r = search(n)
+        if r["rmse"] is not None:
+            fits[n], scores[n] = (u, c, lq, err, r), round(r["rmse"], 3)
+    n_fit = min(scores, key=scores.get) if scores else None
+    sd, at_edge = emitter_n_spread({k: v[4]["days"] for k, v in fits.items()}) if n_fit is not None else (None, False)
+    n_ok = n_fit is not None and not at_edge and sd is not None and sd <= EMITTER_N_MAX_SD
+    if n_ok:
+        n, n_from = n_fit, f"fitted, ± {sd:.2f} (leave one day out)"
+    else:
+        n = n_default
+        n_from = (f"{n_default:g}, not fitted" if not fit_n else
+                  f"{n_default:g} until fitted; fitted n {n_fit} not used: " +
+                  ("at the range's edge" if at_edge else "uncertain" if sd is None else f"± {sd:.2f} > {EMITTER_N_MAX_SD:g}"))
+    if n not in fits:
+        u, c, lq, err, r = search(n)
+        if r["rmse"] is None:
+            return {**none, "n_scores": scores}
+        fits[n] = (u, c, lq, err, r)
+    u, c, lq, err, r = fits[n]
+    rel = _profile_sd(lambda x: err(x, c), lq, 0.05, r["hours"])
+    lo, hi, what = emitter_range(p, n, house_known)
+    why = None
+    if not r["enough"]:
+        why = f"too little heating ({r['hours']} h)"
+    elif rel is None or rel > EMITTER_U_REL_SD:
+        why = "U uncertain" + ("" if rel is None else f" (±{100 * rel:.0f} % > {100 * EMITTER_U_REL_SD:.0f} %)")
+    elif not lo <= u <= hi:
+        why = f"U {u:.3f} outside {lo:.3f}-{hi:.3f} ({what})"
+    return {"water_mass": round(c, 3) if r["enough"] else None, "emitter_u": round(u, 4) if why is None else None,
+            "emitter_n": n, "emitter_u_fitted": round(u, 4), "emitter_u_rel_sd": None if rel is None else round(rel, 4),
+            "emitter_u_ok": why is None, "range": [round(lo, 4), round(hi, 4)], "range_from": what, "why": why,
+            "emitter_n_fitted": n_fit, "emitter_n_sd": None if sd is None else round(sd, 3), "emitter_n_at_edge": at_edge, "emitter_n_ok": n_ok,
+            "n_from": n_from, "n_scores": scores, "rmse": round(r["rmse"], 2), "rmse_steady": r["rmse_steady"],
+            "hours": r["hours"]}
 
 MASS_WARM_5MIN = 12 * 12                               # 5-minute steps: the mass temperature settles first (12 h)
 NET_RATIO_MIN_HOURS = _FIT["net_ratio_min_hours"]

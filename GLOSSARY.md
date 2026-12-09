@@ -21,8 +21,8 @@ The thermal model of the house: heat loss, thermal mass, sun and internal heat g
 _Avoid_: thermal model (alone), building model
 
 **Water loop model**:
-The model of the heating water circuit: emitters, water mass and flow, fitted locally.
-_Avoid_: hydraulics model, emitter model (for the whole loop)
+The model of the heating water circuit: emitters (U and exponent n), water mass and flow, fitted locally in one fit (`fit_water_loop`) before the House model, which takes its emitter law and water mass from it.
+_Avoid_: hydraulics model, hydraulic part, hydraulic model, emitter model (for the whole loop)
 
 **Heat gain**:
 Heat entering the house other than from the heating system: sun heat gain and internal heat gain; always written in full, in names too (`sun_heat_gain`, `internal_heat_gain`).

@@ -191,7 +191,7 @@ def correct_rows(rows: list[dict], fz: FlowZero, skip_net_since: float | None = 
     return n
 
 
-# ------------------------------------------------------------------------------------------ the hydraulic part (shadow)
+# ----------------------------------------------------------------------------------------------- the Water loop model
 # The water side as its own model with its own short window (the last days of 5-minute data; the circuit changes:
 # valves, a fancoil on or off, the pump steering): the water's heat capacity and the emitter law (model.water_step),
 # the circuit as flow per pump rpm (a bypass or closing valves shift it), and the range it was fitted on.
@@ -218,7 +218,7 @@ def house_envelope(rows: list[dict], days: int) -> dict:
 
 
 def envelope(rows: list[dict]) -> dict:
-    """The range the hydraulic fit saw (5-minute rows heating): flow, water (outlet/inlet), heat, room, days."""
+    """The range the Water loop fit saw (5-minute rows heating): flow, water (outlet/inlet), heat, room, days."""
     on = [r for r in rows if (r.get("q") or 0) >= 0.5]
     def rng(k):
         v = sorted(r[k] for r in on if r.get(k) is not None)
@@ -501,6 +501,34 @@ async def fetch_rows(hass, sources: dict, days: int) -> tuple[list[dict], list[s
     return rows, missing
 
 
+def house_rows_own(rows: list[list], days: float, now: float, hybrid: bool) -> tuple[list[dict], set[int]]:
+    """The Water loop model's and the off-drop fit's 5-minute rows from the integration's own history (ModelHistory
+    rows, 180 days, the water already corrected) over the last `days`, in the recorder rows' keys: q the house heat,
+    f the compressor, dhw the tank's heat (kW), flow_min below the inlet in a defrost, boiler / bact the second
+    source. A row counts only with the corrected water (flow, inlet, lpm) and, with a hybrid source, its boiler
+    fields. → (rows, the UTC days (ts // 86400) they cover: the recorder fills only the others)"""
+    i = {k: n for n, k in enumerate(FIELDS)}
+    cut, out, days_ok = now - days * 86400, [], set()
+    for r in rows:
+        r = list(r) + [None] * (len(FIELDS) - len(r))
+        if r[0] < cut or None in (r[i["flow"]], r[i["inlet"]], r[i["lpm"]]) or (hybrid and r[i["boiler"]] is None):
+            continue
+        share, dfr = r[i["dhw"]] or 0.0, r[i["dfr"]] or 0.0
+        ha = r[i["heat_all"]]
+        out.append({"ts": r[0], "room": r[i["room"]], "out": r[i["out"]], "wind": r[i["wind"]], "irr": r[i["irr"]],
+                    "q": r[i["heat"]], "f": r[i["hz"]], "flow": r[i["flow"]], "inlet": r[i["inlet"]], "lpm": r[i["lpm"]],
+                    "dhw": share * max(0.0, ha) if ha is not None else (share * 10.0 if share else 0.0),
+                    "flow_min": r[i["inlet"]] - 2.0 if dfr > 0 else r[i["flow"]],
+                    "boiler": r[i["boiler"]], "bact": r[i["bact"]]})
+        days_ok.add(int(r[0]) // 86400)
+    return out, days_ok
+
+
+def merge_house_rows(own: list[dict], own_days: set[int], rec: list[dict]) -> list[dict]:
+    """The own rows, the recorder's 5-minute rows on the days the own history does not cover (sorted by ts)."""
+    return sorted(own + [r for r in rec if int(r["ts"]) // 86400 not in own_days], key=lambda r: r["ts"])
+
+
 async def fetch_rows_5min_house(hass, sources: dict, days: float, net_heat: str | None = None,
                                 ratio: float = 1.0) -> list[dict]:
     """5-minute rows (short-term statistics, all there are in `days`) for the drop after the heat stops: room,
@@ -571,8 +599,10 @@ async def fetch_rows_5min(hass, sources: dict) -> list[dict]:
 _S = CFG["statistics"]
 KEEP_DAYS = _S["history_keep_days"]
 FIELDS = ["ts", "room", "out", "wind", "irr", "heat", "elec", "dhw", "rh", "hz", "pipe", "dfr", "dfr_n", "hp_out", "alt",
-          "flow", "inlet", "lpm", "heat_all"]
+          "flow", "inlet", "lpm", "heat_all", "boiler", "bact"]
 OLD_LENS = (8, 13, 15, 18)     # rows before 0.25, of 0.25, before the corrected water (outlet, inlet, flow), before heat_all
+# (heat_all: the Heat power, all water; boiler: the second source's planned heat kW, bact: its Boiler active share,
+# both None without a hybrid source)
 MAX_GAP_S = _S["history_max_gap_s"]   # a longer gap between samples is not integrated (HA was down)
 COVER_S = _S["history_cover_s"]       # a 5-minute value needs at least this much sampled (half the slot)
 
@@ -610,7 +640,7 @@ class ModelHistory:
         self._hz, self._pipe, self._dfr = _Mean(), _Mean(), _Mean()
         self._hp_out, self._alt = _Mean(), _Mean()
         self._flow, self._inlet, self._lpm = _Mean(), _Mean(), _Mean()
-        self._heat_all = _Mean()
+        self._heat_all, self._boiler, self._bact = _Mean(), _Mean(), _Mean()
         self._dfr_n, self._was_dfr = 0, False
 
     def sample(self, now: float, heat: float | None, elec: float | None, dhw: bool, heat_all: float | None = None) -> None:
@@ -620,6 +650,12 @@ class ModelHistory:
         self._heat_all.add(now, heat_all)
         self._elec.add(now, elec)
         self._dhw.add(now, 1.0 if dhw else 0.0)
+
+    def sample_boiler(self, now: float, heat_kw: float | None, active: float | None) -> None:
+        """The hybrid's second source with every live update: its planned heat now (kW, 0 when off; None: no hybrid)
+        and the source Boiler active (None: not set)."""
+        self._boiler.add(now, heat_kw)
+        self._bact.add(now, active)
 
     def sample_water(self, now: float, flow: float | None, inlet: float | None, lpm: float | None) -> None:
         """The corrected water with every live update: outlet and inlet °C (less the sensors' offset), pump flow l/min
@@ -651,7 +687,8 @@ class ModelHistory:
                _r(self._dfr.take(now, cover), 2), self._dfr_n, _r(self._hp_out.take(now, cover), 2),
                _r(self._alt.take(now, cover), 2), _r(self._flow.take(now, cover), 2),
                _r(self._inlet.take(now, cover), 2), _r(self._lpm.take(now, cover), 2),
-               _r(self._heat_all.take(now, cover), 3)]
+               _r(self._heat_all.take(now, cover), 3), _r(self._boiler.take(now, cover), 3),
+               _r(self._bact.take(now, cover), 2)]
         self._dfr_n = 0
         if room is None and row[5] is None:
             return None

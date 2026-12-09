@@ -868,6 +868,9 @@ SNAPSHOT["const.SELECTS"]["hp_model"] = (SNAPSHOT["const.SELECTS"]["hp_model"][0
 # 0.26: the calm averaging is gone (continuous heat)
 for _k in ("optimizer.CALM_STEPS", "optimizer.CALM_PRICE", "optimizer.CALM_EUR"):
     SNAPSHOT.pop(_k, None)
+# 0.28: the hourly emitter fit is gone (one Water loop model fit, fit_water_loop)
+for _k in ("fit.EMITTER_MIN_HOURS", "fit.EMITTER_MIN_DT"):
+    LIFTED.pop(_k, None)
 
 now = {}
 for key in SNAPSHOT:
@@ -1063,6 +1066,18 @@ _sw.insert(next(i for i, (k, _) in enumerate(_sw) if k == "test_mode"),
 SNAPSHOT["const.SWITCHES"] = dict(_sw)      # (the refrigerant model's switch and local fit are gone: unit factors)
 SNAPSHOT["const.EXPERT"] = sorted(SNAPSHOT["const.EXPERT"] + ["correct_water_temps", "series_shadow"])
 SNAPSHOT["const.NO_REPLAN"] = sorted(SNAPSHOT["const.NO_REPLAN"] + ["series_shadow"])
+
+# 0.28: one Water loop model fit (fit_water_loop): the emitter exponent fitted there (or the emitter type's), the
+# water's capacity defaults to 0.16 kWh/K (the House model's room heat always from the water node)
+next(n for n in _nums if n["key"] == "p_emitter_n")["name"] = (
+    "Model emitter exponent (in use: the Water loop model's fit when certain, else 1.2 or the set emitter type's)")
+next(n for n in _nums if n["key"] == "p_water_mass")["default"] = 0.16
+SNAPSHOT["const.SELECTS"] = {"emitter_type": (
+    "Emitter type (auto: fitted by the Water loop model; a type pins the emitter exponent: radiators 1.3, underfloor 1.1, "
+    "fancoil 1.0)", ["auto", "radiators", "underfloor", "fancoil"], "auto", "mdi:radiator"),
+    **SNAPSHOT["const.SELECTS"]}
+SNAPSHOT["const.EXPERT"] = sorted(SNAPSHOT["const.EXPERT"] + ["emitter_type"])
+SNAPSHOT["model.Params()"]["water_mass"] = 0.16
 
 
 diffs = [d for k in SNAPSHOT for d in same(SNAPSHOT[k], now[k], k)]

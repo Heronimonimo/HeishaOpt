@@ -114,7 +114,8 @@ REPLACED_ENTITIES = {"refrigerant_model": "sensor.wpo_unit_heat_factor, sensor.w
 # default, the entity id move to the new key at setup (history and statistics stay); a repair issue lists them.
 # net_heat_power (into the house only) moves to house_heat_power, its meaning; heat_power is all heat incl. the tank
 RENAMED_ENTITIES = (("sensor", "series_model", "fitted_model"), ("sensor", "capacity_table", "reference_table"),
-                    ("sensor", "net_heat_power", "house_heat_power"))
+                    ("sensor", "net_heat_power", "house_heat_power"),
+                    ("sensor", "hydraulic_model", "water_loop_model"))
 OLD_COMFORT = ("day_min", "night_min", "max_temp", "comfort_cost", "margin")
 
 

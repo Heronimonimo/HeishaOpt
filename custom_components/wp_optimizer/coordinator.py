@@ -166,7 +166,7 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self.watercal = WaterCal()                     # the water sensors' absolute offset (measured_history.WaterCal)
         self.flow_corr_since: float | None = None      # from when the live flow (and so the net heat) is corrected
         self._unit_factors_init()                      # the fitted model's unit factors and live comparison (unit_factors.py)
-        self.hydraulic: dict | None = None             # the hydraulic part in shadow mode (fitting: fit_water_loop)
+        self.water_loop: dict | None = None            # the Water loop model's last fit (fitting: fit_water_loop)
         self._meters: dict[str, EnergyRate] = {}
         self._unavailable: dict[str, float] = {}
         self._weather_fallback: str | None = None
@@ -347,7 +347,7 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
                 "heater_outdoor_user": self.heater_outdoor_user,
                 "flow_zero": [list(e) for e in self.flow_zero.events[-400:]], "flow_corr_since": self.flow_corr_since,
                 "watercal": [list(d) for d in self.watercal.days[-60:]], "heat_counters": self.heat_counters.to_list(),
-                "hydraulic": self.hydraulic, "unit_factors": self.unit_factors_stored()}
+                "water_loop": self.water_loop, "unit_factors": self.unit_factors_stored()}
 
     def _record_history(self) -> None:
         """5-minute row for model research (own storage, written at most hourly; flushed on shutdown)."""
@@ -398,8 +398,9 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         if data.get("heat_counters") is not None:
             self.heat_counters = HeatCounters.from_list(data["heat_counters"])
         self.unit_factors_load(data.get("unit_factors"))   # (the old "refrigerant" and "series" fits are dropped)
-        if isinstance(data.get("hydraulic"), dict):
-            self.hydraulic = data["hydraulic"]
+        wl = data.get("water_loop", data.get("hydraulic"))   # stored as "hydraulic" before 0.28
+        if isinstance(wl, dict):
+            self.water_loop = wl
         v = data.get("flow_corr_since")
         self.flow_corr_since = float(v) if isinstance(v, (int, float)) else _time.time()
         v = data.get("heater_outdoor_user")

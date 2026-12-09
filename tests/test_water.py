@@ -24,10 +24,10 @@ for _ in range(15):
 assert abs(xe - x2) < 0.1, (xe, x2)
 x_off, q_off = M.water_step(p, 11.0, 0.0, 0.5)                                   # a stop: the radiators keep heating
 assert 0 < x_off < 11.0 and q_off > 0.5
-p0 = M.Params(**{**p.as_dict(), "water_mass": 0.0})
-assert M.water_step(p0, 2.0, 3.0, 0.25) == (xs, 3.0)
+p0 = M.Params(**{**p.as_dict(), "water_mass": 0.0})                             # unset: the default capacity, never "at once"
+assert M.water_step(p0, 2.0, 3.0, 0.25) == M.water_step(M.Params(**{**p.as_dict(), "water_mass": M.WATER_MASS_DEFAULT}), 2.0, 3.0, 0.25)
 
-# fit_water_mass: synthetic 5-minute data with a known capacity (the flow along the whole series)
+# the Water loop fit: synthetic 5-minute data with a known capacity (the flow along the whole series)
 rnd = random.Random(3)
 rows, t, x = [], 21.0, 8.0
 for k in range(6 * 288):
@@ -41,10 +41,10 @@ for k in range(6 * 288):
 for r, nxt in zip(rows, rows[1:]):                                               # the return after a stop: the mean water
     if r["q"] == 0 and nxt["q"] > 0:
         nxt["inlet"] = round(nxt["room"] + (nxt["flow"] - nxt["room"]) - 1.2, 2)
-wm = F.fit_water_mass(rows, M.Params(**{**p.as_dict(), "water_mass": 0.0}), 15)
-print("fit_water_mass:", {k: v for k, v in wm.items() if k != "per_event"})
+wm = F.fit_water_loop(rows, M.Params(**{**p.as_dict(), "water_mass": 0.0}), p.emitter_n, False)
+print("fit_water_loop:", {k: wm[k] for k in ("water_mass", "emitter_u_fitted", "rmse", "rmse_steady")})
 assert wm["water_mass"] is not None and abs(wm["water_mass"] - 0.2) < 0.03 and wm["rmse"] < wm["rmse_steady"], wm
-assert F.fit_water_mass(rows[:200], M.Params(**{**p.as_dict(), "water_mass": 0.0}), 15)["water_mass"] is None   # < 24 h
+assert F.fit_water_loop(rows[:200], M.Params(**{**p.as_dict(), "water_mass": 0.0}), p.emitter_n, False)["water_mass"] is None   # < 24 h
 
 # the plan with the water: continuous heat, the water path physical (cools in off steps, warms after a start)
 steps = [O.Step(ts=k * 900.0, dt_h=0.25, price=(0.20 if 16 <= k < 32 else 0.45), t_out=4.0, wind=10.0, irr=0.0,

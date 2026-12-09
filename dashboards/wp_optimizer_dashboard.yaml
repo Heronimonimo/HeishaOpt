@@ -2325,14 +2325,14 @@ views:
                     title: Flow sensor, fitted model and unit factors
                     content: |-
                       {% set fs = state_attr('sensor.wpo_corrected_flow_rate', 'flow_sensor') or {} %}
-                      {% set h = states.sensor.wpo_hydraulic_model.attributes if states.sensor.wpo_hydraulic_model is defined else {} %}
+                      {% set h = states.sensor.wpo_water_loop_model.attributes if states.sensor.wpo_water_loop_model is defined else {} %}
                       {% set wc = (h.water_calibration if h.water_calibration is defined else {}) %}**Water sensors:** {{ wc.note if wc.note is defined else 'no estimate yet' }}{% if wc.offset_k is not none and wc.offset_k is defined %} · {{ 'corrected by ' ~ wc.offset_k ~ ' K in the models' if wc.applied else 'not corrected (switch off)' }}{% endif %}{% if wc.advice %}
                       ⚠️ *{{ wc.advice }}*{% endif %}
 
                       **Flow sensor:** zero offset {{ fs.zero_offset_lpm }} l/min{% if fs.check_sensor %} ⚠️ *reads flow with the pump off: check the sensor's plug and the filter*{% endif %}{% if fs.stale %} · no pump stop measured for a week{% endif %} (corrected in every model and the pump steering).
 
-                      {% set h = states.sensor.wpo_hydraulic_model.attributes if states.sensor.wpo_hydraulic_model is defined else {} %}
-                      **Hydraulic model (shadow):** {{ h.status if h.status is defined else 'not loaded' }}{% if h.circuit_now is defined %} · circuit {{ h.circuit_now.lpm_per_krpm }} l/min per 1000 rpm ({{ (h.circuit_now.shift * 100) | round(0) }} % vs the fit){% if h.circuit_now.changed %} ⚠️ *the circuit changed (a valve, fancoil or bypass?)*{% endif %}{% endif %}{% if h.inside_envelope is defined and not h.inside_envelope %} · outside the range it was fitted on{% endif %}
+                      {% set h = states.sensor.wpo_water_loop_model.attributes if states.sensor.wpo_water_loop_model is defined else {} %}
+                      **Water loop model:** {{ h.status if h.status is defined else 'not loaded' }}{% if h.circuit_now is defined %} · circuit {{ h.circuit_now.lpm_per_krpm }} l/min per 1000 rpm ({{ (h.circuit_now.shift * 100) | round(0) }} % vs the fit){% if h.circuit_now.changed %} ⚠️ *the circuit changed (a valve, fancoil or bypass?)*{% endif %}{% endif %}{% if h.inside_envelope is defined and not h.inside_envelope %} · outside the range it was fitted on{% endif %}
 
                       {% set hf = states.sensor.wpo_unit_heat_factor.attributes if states.sensor.wpo_unit_heat_factor is defined else {} %}
                       {% set df = states.sensor.wpo_unit_defrost_factor.attributes if states.sensor.wpo_unit_defrost_factor is defined else {} %}

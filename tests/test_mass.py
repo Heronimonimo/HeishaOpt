@@ -71,9 +71,10 @@ t0 = time.time()
 plan = O.optimise(pa, s, steps(), 20.8, False, 20.0)                  # first plan: two passes (target path, its own)
 dt = time.time() - t0
 assert plan.ok and all(st["t_mass"] is not None for st in plan.steps)
-T, Tm = 20.8, 20.0                                   # the plan's room path is the model's, with the mass carried exactly
-for st, step in zip(plan.steps, steps()):
-    T = M.room_step(pa, T, st["q"], step.t_out, step.wind, step.irr, step.dt_h, None, Tm)
+T, Tm, X = 20.8, 20.0, 2.0                           # the plan's room path is the model's, with the mass carried exactly
+for st, step in zip(plan.steps, steps()):                # (the room heat through the water node, as the plan and the fit)
+    X, e = M.water_step(pa, X, st["q"], step.dt_h)
+    T = M.room_step(pa, T, e, step.t_out, step.wind, step.irr, step.dt_h, None, Tm)
     Tm = M.mass_step(Tm, T, step.dt_h)
     assert abs(T - st["t_room"]) < 0.01 and abs(Tm - st["t_mass"]) < 0.01, (T, st["t_room"], Tm, st["t_mass"])
 # a cold structure costs heat: the plan from a mass 1 K below the room needs more heat than from one at the room
@@ -98,7 +99,7 @@ for st, prev in zip(st2, plan.steps):
 plan_n = O.optimise(pa, s, st2, 20.8, False, 20.0)
 o_t, o_1, o_n = objective(only_target, steps()), objective(plan, steps()), objective(plan_n, st2)
 print(f"objective: target path €{o_t:.2f}, first plan (two passes) €{o_1:.2f}, from the previous plan €{o_n:.2f}")
-assert plan_n.ok and o_1 < o_t and abs(o_n - o_1) < 0.03 * o_1
+assert plan_n.ok and o_1 < o_t and o_n < 1.03 * o_1    # from its own path: as good or better (water node: €5.47 vs €5.65)
 
 # ---- off steps draw the water pump's OFF_KW (priced); on steps as before
 hot = O.optimise(pa, s, steps(price=lambda k: 0.6 if k < 32 else 0.2), 21.4, False, 21.4)   # warm, dear first

@@ -140,6 +140,8 @@ class LiveMixin:
         if bn and bn["on"] and all_heat is not None:   # measured: its planned heat); the heat pump's alone stays
             all_heat += bn["heat_kw"]              # house_heat (heat per Hz)
         bact = _float(hass, src.get(SRC_BOILER_ACTIVE))
+        self.mhist.sample_boiler(now, None if bn is None and not self.settings.get("hybrid") else
+                                 (bn["heat_kw"] if bn and bn["on"] else 0.0), bact)
         if bact is not None and bact > BOILER_ACTIVE_MIN and not (bn and bn["on"]):
             all_heat = None                        # the boiler heats unplanned (its own thermostat): heat unknown
         self._track_drop(now, all_heat)

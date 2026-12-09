@@ -1,7 +1,7 @@
-"""The emitter law's inputs (9 Dec): the House model takes the emitters' output only once the emitter law is fitted
-within a logical range for the house (else the measured house heat: the bootstrap); heating hours without a flow
-reading are gaps; the exponent n from the Water loop model only when certain (± ≤ 0.1, 1.0-1.4), else the emitter
-type's default."""
+"""The emitter law (9 Dec): one Water loop model fit (fit_water_loop: capacity, U and n together); U used only
+within a logical range for the house and certain to ±10 % (else the House model takes the measured house heat: the
+bootstrap); heating hours without a flow reading are gaps; n only when certain (± ≤ 0.1, 1.0-1.4), else the emitter
+type's default, with U and the capacity fitted again at it."""
 import importlib, math, os, random, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import test_coordinator_smoke as T          # stand-in HA, the package as "wpo"
@@ -25,20 +25,48 @@ assert abs(lo - q / 40 ** 1.3) < 1e-9 and abs(hi - q / 5 ** 1.3) < 1e-9 and "Q_d
 lo2, hi2, what2 = F.emitter_range(p, 1.3, False)
 assert abs(lo2 * 50 ** 1.3 - 2.0) < 1e-9 and abs(hi2 * 50 ** 1.3 - 60.0) < 1e-9 and "EN 442" in what2
 
-# 2. accepted: U set, the diagnostic in res.emitters
-for prior in (None, p):
-    res, pe = F.FitResult(), M.Params(**{**p.as_dict(), "emitter_u": 0.3})
-    assert F._fit_emitters(hours(0.137, 1.3), pe, res, [], 1.3, prior)
-    assert abs(pe.emitter_u - 0.137) / 0.137 < 0.03 and res.emitters["in_use"] and res.emitters["u_rel_sd"] < 0.01, res.emitters
-# rejected: outside the range (emitters far too big for this house: a wrong heat or water reading) → U kept, the house fit gets the measured heat
-res, pe = F.FitResult(), M.Params(**{**p.as_dict(), "emitter_u": 0.3})
-assert not F._fit_emitters(hours(3.0, 1.3), pe, res, [], 1.3, p)
-assert pe.emitter_u == 0.3 and not res.emitters["in_use"] and "outside" in res.emitters["why"], res.emitters
-# rejected: too uncertain (> 10 %)
-res = F.FitResult()
-assert not F._fit_emitters(hours(0.137, 1.3, noise=1.5, k=50), M.Params(**p.as_dict()), res, [], 1.3, p)
-assert "uncertain" in res.emitters["why"], res.emitters
-print("emitter fit: range and uncertainty ok")
+# 2. the one Water loop fit on 5-minute rows from a known water node (capacity 0.2, U 0.16 at n 1.3)
+truth = M.Params(water_mass=0.2, emitter_u=0.16, emitter_n=1.3)
+def series(days=3, noise=0.0, seed=1):
+    g, out, x = random.Random(seed), [], 12.0
+    for k in range(12 * 24 * days):
+        q = 3.0 if (k // 12) % 3 != 2 else 0.0
+        x2, _ = M.water_step(truth, x, q, 1 / 12)
+        w = 20.5 + 0.5 * (x + x2) + g.gauss(0, noise)
+        dt = q / (14.0 * 4.18 / 60)
+        out.append({"ts": 1.79e9 + k * 300, "room": 20.5, "q": q, "flow": w + dt / 2, "inlet": w - dt / 2,
+                    "flow_min": w + dt / 2 - 0.1, "dhw": 0.0, "lpm": 14.0})
+        x = x2
+    return out
+start = M.Params(water_mass=0.1, emitter_u=0.11, emitter_n=1.3, heat_loss=0.22,
+                 loop_dt=[[0.0, 0.0], [3.0, 3.0 / (14 * 4.18 / 60)], [6.0, 6.0 / (14 * 4.18 / 60)]])
+rows5 = series()
+wl = F.fit_water_loop(rows5, start, 1.2, True, False)                       # accepted: EN 442 range, certain
+assert wl["emitter_u_ok"] and wl["emitter_u"] is not None and wl["emitter_u_rel_sd"] < 0.10, wl
+assert abs(wl["water_mass"] - 0.2) < 0.05 and wl["emitter_n"] in (1.2, 1.3, 1.4), wl
+assert "EN 442" in wl["range_from"], wl
+# a best n at the range's edge (fancoils, n 1.0, at the lower edge) fails the gate: the start value, U refitted at it
+truth_f = truth
+truth = M.Params(water_mass=0.2, emitter_u=0.16 * 12 ** 0.3, emitter_n=1.0)
+we = F.fit_water_loop(series(), start, 1.2, True, False)
+truth = truth_f
+assert we["emitter_n_at_edge"] and not we["emitter_n_ok"] and we["emitter_n"] == 1.2 and "edge" in we["n_from"], we
+# n not fitted (water not corrected): the type's default, U and the capacity fitted at it
+w0 = F.fit_water_loop(rows5, start, 1.2, False, False)
+assert w0["emitter_n"] == 1.2 and not w0["n_scores"] and not w0["emitter_n_ok"] and "not fitted" in w0["n_from"], w0
+assert w0["emitter_u_fitted"] != wl["emitter_u_fitted"], (w0, wl)
+# rejected: outside the range (emitters far too big for this house: Q_design 0.6 kW) → not used, the reason given
+small = M.Params(**{**start.as_dict(), "heat_loss": 0.02})
+wr = F.fit_water_loop(rows5, small, 1.3, False, True)
+assert wr["emitter_u"] is None and not wr["emitter_u_ok"] and "outside" in wr["why"], wr
+assert wr["water_mass"] is not None                                          # the capacity is still usable
+# rejected: too uncertain (> 10 %): noisy water readings over a short window
+wn = F.fit_water_loop(series(days=1, noise=3.0, seed=4), start, 1.3, False, False)
+assert wn["emitter_u"] is None and ("uncertain" in wn["why"] or "too little" in wn["why"]), wn
+# too little heating
+assert F.fit_water_loop(rows5[:100], start, 1.3, False, False)["water_mass"] is None
+assert not hasattr(F, "fit_water_mass") and not hasattr(F, "_fit_emitters")   # the one fit only
+print("water loop fit: range, uncertainty and the n gate ok")
 
 # 3. the room heat from the water node in every hour: a heating hour without a flow reading is a gap; without an
 #    accepted emitter law the measured heat (the bootstrap); after a stop the cooling water keeps warming the room
@@ -71,29 +99,46 @@ for h in range(24 * 20):
     t += (qh - 0.2 * (t - out) + 0.6) / 20.0
     rows.append({"ts": 1.7e9 + h * 3600, "room": t, "out": out, "wind": 0.0, "irr": 0.0, "q": qh, "pel": 0.6, "dhw": 0.0,
                  "flow": None})
-fr = F.fit_all(rows, M.Params(**p.as_dict()))
-assert fr.emitters and not fr.emitters.get("in_use"), fr.emitters
+fr = F.fit_all(rows, M.Params(**p.as_dict()), emitters_ok=False)
+assert fr.ok and "emitter_u" not in fr.params, fr.params          # U and n only from the Water loop model
 print("room heat: gaps and the bootstrap ok")
 
-# 4. the fitted n's uncertainty from the profile over n
-sc = {1.0: 1.0, 1.1: 0.8, 1.2: 0.7, 1.3: 0.68, 1.4: 0.72}
-sd = F.emitter_n_sd(sc, 100.0)
-assert sd is not None and 0 < sd < 0.1, sd
-assert F.emitter_n_sd(sc, 1.0) > 0.1                      # one hour: uncertain
-assert F.emitter_n_sd({1.0: 0.9, 1.1: 0.8, 1.2: 0.7}, 100.0) is None    # best at the edge: not determinable
-assert F.EMITTER_TYPE_N == {"radiators": 1.3, "underfloor": 1.1, "fancoil": 1.0, "mixed": 1.15}
-assert max(F.EMITTER_N_GRID) == 1.4 and min(F.EMITTER_N_GRID) == 1.0
+# 4. the fitted n's uncertainty: leave one day out (jackknife over the days' errors at each n's fit); a best n at the
+#    grid's edge always fails the gate
+def days_at(best, spread, k=6):
+    g = random.Random(7)
+    out = {}
+    for n in F.EMITTER_N_GRID:
+        out[n] = {}
+        for d in range(k):
+            b = best + g.gauss(0, spread)
+            out[n][d] = [(0.25 + (n - b) ** 2) * 100, 100]
+    return out
+sd, edge = F.emitter_n_spread(days_at(1.3, 0.02))
+assert sd is not None and sd < 0.1 and not edge, sd
+sd2, _ = F.emitter_n_spread(days_at(1.3, 0.4))
+assert sd2 > 0.1, sd2                                      # the days disagree: uncertain
+sd3, edge3 = F.emitter_n_spread(days_at(1.7, 0.01))
+assert edge3, (sd3, edge3)                                  # best beyond the range: at the edge
+assert F.emitter_n_spread({1.0: {0: [1, 1]}, 1.1: {0: [1, 1]}, 1.2: {0: [1, 1]}})[0] is None   # one day: not determinable
+assert abs(F._best_n({1.1: 1.0, 1.2: 0.5, 1.3: 1.0}) - 1.2) < 1e-9
+assert F.EMITTER_TYPE_N == {"radiators": 1.3, "underfloor": 1.1, "fancoil": 1.0} and F.EMITTER_N_START == 1.2
+assert max(F.EMITTER_N_GRID) == 1.6 and min(F.EMITTER_N_GRID) == 1.0
 
 # 5. the coordinator's choice of n
 hass, c = T.setup(T.fc)
-c.settings["emitter_type"] = "mixed"
+assert c.settings["emitter_type"] == "auto"                    # the type is fitted, not asked
 c.settings["correct_water_temps"] = True
 c.watercal.days = [(0.0, 1.0, 10)]
-c.hydraulic = {"emitter_n": 1.2, "emitter_n_sd": 0.05, "emitter_n_ok": True}
-assert c.emitter_n_choice()[0] == 1.2
-c.hydraulic = {"emitter_n": 1.2, "emitter_n_sd": 0.2, "emitter_n_ok": False}
-n, why = c.emitter_n_choice()
-assert n == 1.15 and "0.2" in why, why
+c.water_loop = None
+assert c.emitter_n_choice()[:2] == (1.2, True)                  # the neutral start until fitted
+c.water_loop = {"emitter_n_fitted": 1.3, "emitter_n_ok": True}
+assert c.emitter_n_choice()[:2] == (1.3, True)                  # then the last certain fit
+c.water_loop = {"emitter_n_fitted": 1.0, "emitter_n_ok": False}
+assert c.emitter_n_choice()[:2] == (1.2, True)
 c.settings["correct_water_temps"] = False
-assert c.emitter_n_choice()[0] == 1.15
+n, fit_n, why = c.emitter_n_choice()
+assert n == 1.2 and not fit_n and "not corrected" in why, why
+c.settings["emitter_type"] = "underfloor"                     # the advanced override pins n
+assert c.emitter_n_choice()[:2] == (1.1, False)
 print("emitter exponent choice ok")
