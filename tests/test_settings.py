@@ -1079,6 +1079,8 @@ SNAPSHOT["const.SWITCHES"]["use_alt"] = (
 SNAPSHOT["const.SWITCHES"]["control_alt"] = ("Steer the alternative outdoor sensor (mode on; expert, see README)", False,
                                              "mdi:thermometer-chevron-down")
 SNAPSHOT["const.EXPERT"] = sorted(SNAPSHOT["const.EXPERT"] + ["use_alt", "control_alt"])
+SNAPSHOT["const.SELECTS"]["forecast_source"] = (*SNAPSHOT["const.SELECTS"]["forecast_source"][:2], "open_meteo",
+                                                *SNAPSHOT["const.SELECTS"]["forecast_source"][3:])
 SNAPSHOT["target.TargetSettings()"]["hz_band"] = 2.5            # write reduction: wider bands (up_band_max 2.5)
 _i = next(i for i, n in enumerate(_nums) if n["key"] == "fallback_target") + 1
 _nums[_i:_i] = [_num("alt_offset_k", "Alternative sensor: reading offset at 0 °C (reading = T + offset + slope × T)", -15, 5,

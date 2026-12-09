@@ -218,6 +218,13 @@ control:
   fallback_quiet_s: 10200.0      # s: no target write by us this long: the fallback rules may have taken over, so their
                                  # values are not "changed by someone else" (no pause); just under their 180 min
 
+# ---------------------------------------------------------------- the local weather history (weather_history.py)
+weather_history:
+  past_days_first: 92            # days asked back from Open-Meteo when the history is empty or has a gap (its maximum)
+  past_days: 1                   # days asked back otherwise (every forecast fetch adds its past hours)
+  keep_days: 400                 # days kept
+  gap_h: 36                      # h: newest hour older than this: ask past_days_first again
+
 # ---------------------------------------------------------------- the heat pump's own heating curve (heatcurve.py)
 heat_curve:
   cold_floor_c: -20.0            # °C: the cold point is the coldest outdoor temperature in the local weather history, not below this
@@ -1234,7 +1241,7 @@ settings_selects:
   forecast_source:
     name: "Forecast source (open_meteo: fetched for your home location)"
     options: ["weather", "open_meteo"]
-    default: "weather"
+    default: "open_meteo"
     icon: "mdi:weather-partly-cloudy"
 
 settings_switches:

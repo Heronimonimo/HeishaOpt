@@ -7,13 +7,14 @@ URL = "https://api.open-meteo.com/v1/forecast"
 _F = CFG["forecast"]
 
 
-def query(lat: float, lon: float) -> dict:
+def query(lat: float, lon: float, past_days: int = 0) -> dict:
     """Request parameters. The location is rounded to 0.1° (~10 km): enough for the weather."""
     d = _F["location_decimals"]
     return {"latitude": round(lat, d), "longitude": round(lon, d),
             "hourly": "temperature_2m,wind_speed_10m,shortwave_radiation,relative_humidity_2m",
             "current": "temperature_2m,wind_speed_10m,relative_humidity_2m",
-            "wind_speed_unit": "kmh", "timeformat": "unixtime", "forecast_days": _F["open_meteo_days"]}
+            "wind_speed_unit": "kmh", "timeformat": "unixtime", "forecast_days": _F["open_meteo_days"],
+            **({"past_days": int(past_days)} if past_days else {})}
 
 
 def parse(data: dict) -> tuple[list, tuple]:

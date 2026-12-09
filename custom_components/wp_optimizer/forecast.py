@@ -61,9 +61,14 @@ class ForecastMixin:
             return self._om[1], self._om[2]
         get = self._http_get()
         try:
-            async with get(openmeteo.URL, params=openmeteo.query(self.hass.config.latitude, self.hass.config.longitude)) as r:
+            past = self.wx_hist.past_days(now)
+            async with get(openmeteo.URL, params=openmeteo.query(self.hass.config.latitude, self.hass.config.longitude,
+                                                                 past)) as r:
                 r.raise_for_status()
                 fc, cur = openmeteo.parse(await r.json())
+            if self.wx_hist.add(fc, now):                # the local weather history (weather_history.py)
+                self._wx_store.async_delay_save(self.wx_hist.to_list, 60)
+            fc = [x for x in fc if x[0] >= now - 3600]   # the plan: from the current hour on
         except Exception as err:  # noqa: BLE001 - fall back to the weather entity
             _LOGGER.warning("Open-Meteo forecast failed: %s", err)
             if self._om and now - self._om[0] < OPEN_METEO_KEEP_S:

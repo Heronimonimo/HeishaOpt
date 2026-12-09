@@ -37,6 +37,7 @@ from .freqctl import HZ_CORR_RANGE, FreqEstimator, HzAvg, HzCorrection, Model as
 from .heaterctl import HeaterDecider
 from .measured_history import FlowZero, HeatCounters, ModelHistory, WaterCal, correct_history_rows
 from .hplink import HpLinkMixin
+from .weather_history import WeatherHistory
 from .live import LiveMixin
 from .powerlimit import PowerLimiter
 from .pumping import PumpMixin
@@ -178,6 +179,8 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self._clim_loaded = False
         self._clim_tried = 0.0
         self._clim_store = Store(hass, 1, f"wp_optimizer.{entry.entry_id}.climate")
+        self._wx_store = Store(hass, 1, f"wp_optimizer.{entry.entry_id}.weather")     # the local weather history
+        self.wx_hist = WeatherHistory()
         self.dhw_now = False
         # named ".defrost" for history: it holds the ΔT offset, capacity, bias, frequency model and moves
         self._store = Store(hass, 1, f"wp_optimizer.{entry.entry_id}.defrost")
@@ -374,6 +377,10 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         except Exception as err:  # noqa: BLE001 - research data only: start a fresh history
             _LOGGER.warning("Model history could not be loaded: %s", err)
         await self._restore_plan()
+        try:
+            self.wx_hist.load(await self._wx_store.async_load())
+        except Exception as err:  # noqa: BLE001 - rebuilt from Open-Meteo's past days
+            _LOGGER.warning("Weather history could not be loaded: %s", err)
         data = await self._store.async_load() or {}
         self.dt_offset.offset = float(data.get("dt_offset", 0.0))
         self.dt_offset.hours = float(data.get("dt_offset_hours", 0.0))
