@@ -34,12 +34,11 @@ for h in range(24 * 30):
 
 fit = F.fit_all(rows, P())
 print("fit ok:", fit.ok, "|", fit.message)
-for k in ["heat_loss", "heat_loss_wind", "thermal_mass", "sun_gain", "internal_gain", "cop_k", "cop_defrost",
-          "cop_m", "emitter_u", "emitter_n", "qmin", "qmax0", "qmax1"]:
+for k in ["heat_loss", "heat_loss_wind", "thermal_mass", "sun_gain", "internal_gain", "emitter_u", "emitter_n"]:
     print(f"  {k:15s} true {getattr(true, k):8.4f}  fit {fit.params.get(k, float('nan')):8.4f}"
           f"  ± {fit.stderr.get(k, float('nan')):.4f}")
-print(f"  house R² {fit.house_r2:.3f}  rmse24h {fit.house_rmse_24h:.3f} K  cop R² {fit.cop_r2:.3f}"
-      f"  hours {fit.hours_house}/{fit.hours_cop}  validation pts {len(fit.validation)}")
+print(f"  house R² {fit.house_r2:.3f}  rmse24h {fit.house_rmse_24h:.3f} K"
+      f"  hours {fit.hours_house}  validation pts {len(fit.validation)}")
 
 # ---------------------------------------------------------------- optimiser, 36 h, 15 min
 fp = P(**{**P().as_dict(), **fit.params})

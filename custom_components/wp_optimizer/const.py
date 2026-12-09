@@ -94,7 +94,7 @@ def is_expert(key: str) -> bool:
 
 FITTED_KEYS = ["heat_loss", "heat_loss_wind", "thermal_mass", "mass_coupling", "sun_gain", "sun_gain_slow", "internal_gain",
                "cop_k", "cop_defrost", "cop_m", "cop_part", "hz_kw0", "hz_kw1", "hz_c", "air_offset", "air_sun", "air_wind",
-               "alt_offset", "alt_sun", "alt_wind", "off_drop", "water_mass", "gain_c1", "gain_s1", "gain_c2", "gain_s2",
+               "off_drop", "water_mass", "gain_c1", "gain_s1", "gain_c2", "gain_s2",
                "emitter_u", "qmin", "qmin_out"]
 FIT_UNITS = {k: NUM_BY_KEY[f"p_{k}"].unit for k in FITTED_KEYS}
 
@@ -102,7 +102,8 @@ PERIODS = ["night", "day"]
 # settings replaced in v0.24.0 (comfort band): their last values convert once into the new ones
 # entities a later version no longer provides: removed from the entity registry at start-up
 # (platform, key); the old comfort numbers are converted first (number.py) and removed there
-REMOVED_ENTITIES = (("sensor", "defrost_advice"), ("switch", "control_defrost"), ("number", "alt_above_kw"), ("sensor", "next_defrost"), ("sensor", "defrost_model"), ("sensor", "defrost_rate"),
+REMOVED_ENTITIES = (("number", "p_alt_offset"), ("number", "p_alt_sun"), ("number", "p_alt_wind"),
+                    ("sensor", "defrost_advice"), ("switch", "control_defrost"), ("number", "alt_above_kw"), ("sensor", "next_defrost"), ("sensor", "defrost_model"), ("sensor", "defrost_rate"),
                     ("number", "frost_cop_loss"), ("number", "start_penalty"),
                     ("number", "levels"),
                     ("select", "cop_source"), ("select", "control_by"),

@@ -44,22 +44,11 @@ print(f"fitted on all days: C {p2.thermal_mass:.1f}, loss {p2.heat_loss:.3f}, ga
 assert abs(p2.heat_loss - 0.21) > abs(p.heat_loss - 0.21) or abs(p2.thermal_mass - 32) > abs(p.thermal_mass - 32)
 print("heating-day fit tests ok")
 
-# heat-pump fits: Q_min must agree with the heat per Hz at the minimum frequency
-tab = {"hz_c": 0.472, "hz_kw0": 0.0893, "hz_kw1": 0.0035}
-pts = [[t, 32.0, 2.36] for t in (2, 5, 8, 9)]
-bad = {"min_freq": 19.0, "hours": 40, "points": pts, "qmin": 3.58, "qmin_out": -0.142}       # the year-window fit
-msgs = []; fixed = F._qmin_consistent(bad, tab, msgs)
-q86 = fixed["qmin"] + fixed["qmin_out"] * 8.6
-print(f"Q_min at 8.6 °C: fitted {3.58 - 0.142 * 8.6:.2f} kW → used {q86:.2f} kW ({msgs[0][:60]}...)")
-assert abs(q86 - (0.472 + 19 * (0.0893 + 0.0035 * 8.6))) < 1e-9 and fixed["qmin_out"] > 0
-good = {"min_freq": 19.0, "hours": 40, "points": pts, "qmin": 2.25, "qmin_out": 0.08}       # close to the line: kept
-assert F._qmin_consistent(good, tab, [])["qmin"] == 2.25
 # one window: the last n heating days (summer days without heating are skipped, so it reaches back further)
 win = F.last_heating_days(rows, 10)
 wd = {int(r["ts"]) // 86400 for r in win}
 assert len(wd) == 10 and min(wd) == 70 and all(d in hd for d in wd), sorted(wd)
 assert F.last_heating_days(rows, None) is rows and len(F.last_heating_days(rows, 500)) == 40 * 24   # all heating days
-print("Q_min consistency ok")
 
 # 0.28: only days with complete data count (and fill the window): a day with heating but a missing room hour, or
 # without room data at all, is skipped; an input nobody provides (no rows with it) does not count

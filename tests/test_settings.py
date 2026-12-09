@@ -872,6 +872,10 @@ for _k in ("optimizer.CALM_STEPS", "optimizer.CALM_PRICE", "optimizer.CALM_EUR")
 for _k in ("fit.EMITTER_MIN_HOURS", "fit.EMITTER_MIN_DT"):
     LIFTED.pop(_k, None)
 
+# step 7: constants of the removed local fits (COP, table, Q_min tolerance, power model, fitted alt reading)
+for _k in [k for k in SNAPSHOT if k.startswith(("fit.COP_", "fit.CT_", "fit.HZ_", "powermodel.", "fit.AIR_MIN_ON"))
+           or k in ("fit.QMIN_TOL_KW", "live.PRESSURE_PER_HZ_KPA")]:
+    del SNAPSHOT[_k]
 now = {}
 for key in SNAPSHOT:
     if key.endswith("()"):
@@ -1108,6 +1112,11 @@ _sw.insert(next(i for i, (k, _) in enumerate(_sw) if k == "control_target"),
 SNAPSHOT["const.SWITCHES"] = dict(_sw)
 SNAPSHOT["const.NO_REPLAN"] = sorted(SNAPSHOT["const.NO_REPLAN"] + ["control_curve"])
 
+# step 7 (after step 4): one House model fit; no local COP / table / Q_min / power-model fits, no fitted alt reading
+_nums[:] = [n for n in _nums if n["key"] not in ("p_alt_offset", "p_alt_sun", "p_alt_wind")]
+for _k in ("alt_offset", "alt_sun", "alt_wind"):
+    SNAPSHOT["model.Params()"].pop(_k, None)
+
 diffs = [d for k in SNAPSHOT for d in same(SNAPSHOT[k], now[k], k)]
 assert not diffs, "\n".join(diffs)
 
@@ -1117,6 +1126,10 @@ def sig(fn, arg):
 
 
 ns = {**names, "sig": sig}
+# step 7: the removed local fits' literals
+for _k in [k for k in LIFTED if k.startswith(("fit.COP_", "fit.CT_", "fit.HZ_", "powermodel.", "fit.AIR_MIN_ON"))
+           or k in ("fit.QMIN_TOL_KW", "live.PRESSURE_PER_HZ_KPA")]:
+    del LIFTED[_k]
 # step 7 write reduction: wider frequency bands, the hold kept over a wider range of the outlet
 LIFTED["target.UP_BAND_MAX"] = 2.5
 LIFTED["freqctl.HZ_BAND"] = 2.5

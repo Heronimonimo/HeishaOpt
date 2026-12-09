@@ -160,3 +160,17 @@ async def curve():
 
 asyncio.run(curve())
 print("heating curve writer ok")
+
+# ---- one weather source: the fit takes the local weather history only with Open-Meteo as the source and hours in it
+FM = importlib.import_module("wpo.fitting")
+WH = importlib.import_module("wpo.weather_history")
+class _F:
+    settings = {"forecast_source": "open_meteo"}
+    wx_hist = WH.WeatherHistory()
+f = _F()
+assert FM.FittingMixin._fit_weather(f) is None                     # empty history: the measured weather
+f.wx_hist.rows[3600] = [1.0, 2.0, 0.0, 80.0]
+assert FM.FittingMixin._fit_weather(f) is f.wx_hist
+f.settings = {"forecast_source": "weather"}
+assert FM.FittingMixin._fit_weather(f) is None                     # the weather entity chosen: its sensors
+print("fit weather source ok")

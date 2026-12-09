@@ -44,6 +44,42 @@ class WeatherHistory:
     def span_days(self) -> float:
         return (max(self.rows) - min(self.rows)) / 86400 if len(self.rows) > 1 else 0.0
 
+    def _at(self, i: int, t: float) -> float | None:
+        """Field i (0 temperature, 1 wind) linearly between the hourly values (instantaneous at the hour)."""
+        h0 = int(t // 3600 * 3600)
+        a, b = self.rows.get(h0), self.rows.get(h0 + 3600)
+        va, vb = (a or [None])[i] if a else None, (b or [None])[i] if b else None
+        if va is None or vb is None:
+            return va if vb is None else (vb if va is None else None)
+        f = (t - h0) / 3600.0
+        return va + (vb - va) * f
+
+    def apply(self, rows: list[dict], step_s: float) -> int:
+        """The fit's weather from this history (one weather source, step 7): each row's out / wind / irr (and rh)
+        replaced by the history's over the row's period [ts, ts + step_s): temperature and wind are Open-Meteo's
+        values at the hour (their mean over the period: the value at its middle), radiation is the mean over the
+        hour before its time stamp. The measured values move to out_sensor / wind_sensor / irr_sensor (diagnostics).
+        Rows the history does not cover keep the measured weather. Returns the number of rows replaced."""
+        n = 0
+        for r in rows:
+            mid = r["ts"] + step_s / 2.0
+            t = self._at(0, mid)
+            if t is None:
+                continue
+            irr_row = self.rows.get(int(r["ts"] // 3600 * 3600) + 3600)
+            for k in ("out", "wind", "irr"):
+                r.setdefault(k + "_sensor", r.get(k))
+            r["out"] = t
+            w = self._at(1, mid)
+            if w is not None:
+                r["wind"] = w
+            if irr_row is not None and irr_row[2] is not None:
+                r["irr"] = irr_row[2]
+            if irr_row is not None and len(irr_row) > 3 and irr_row[3] is not None and "rh" in r:
+                r["rh"] = irr_row[3]
+            n += 1
+        return n
+
     def to_list(self) -> list:
         return [[t, *r] for t, r in sorted(self.rows.items())]
 

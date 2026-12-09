@@ -158,7 +158,6 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self.elec_now: float | None = None             # kW electricity now (the power source)
         self.plimit = PowerLimiter()                   # *Power limit now*: off below the minimum load (powerlimit.py) ...
         self.hz_power: float | None = None             # ... and above it a frequency limit now (live._decide)
-        self.power_model: dict | None = None           # electricity per Hz and high pressure (powermodel.py; from the fit)
         self.heater = HeaterDecider()                  # *Steer the backup heater*: free / blocked (heaterctl.py)
         self.heater_outdoor_want: float | None = None  # Heater on outdoor temp to set (20 while steered, yours after)
         self.heater_outdoor_user: float | None = None  # your own Heater on outdoor temp, put back when steering stops
@@ -350,7 +349,7 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
 
     def _stored(self) -> dict:
         return {"dt_offset": self.dt_offset.offset, "dt_offset_hours": self.dt_offset.hours,
-                "capacity": self.capacity, "power_model": self.power_model,
+                "capacity": self.capacity,
                 "bias": {"kw": self.observer.bias_kw, "history": self.observer.history, "ts": _time.time()},
                 "price_end": self._price_end, "hz_corr": round(self.hz_corr.value, 4), "hz_model": self._hz_key, "moves": self.moves.done,
                 "fmodel": self.fmodel.to_dict(), "check_clock": self.clock.to_dict(),
@@ -385,8 +384,6 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self.dt_offset.offset = float(data.get("dt_offset", 0.0))
         self.dt_offset.hours = float(data.get("dt_offset_hours", 0.0))
         self.capacity = data.get("capacity")
-        pm = data.get("power_model")
-        self.power_model = pm if isinstance(pm, dict) and all(k in pm for k in ("a", "b", "c")) else None
         self._price_end = data.get("price_end")
         try:
             v = data.get("hz_corr", 1.0)

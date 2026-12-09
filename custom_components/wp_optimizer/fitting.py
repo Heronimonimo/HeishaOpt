@@ -21,7 +21,6 @@ from .measured_history import (house_rows_own, merge_house_rows, HOUSE_HEAT_POWE
 from .reference_tables import lookup
 from .reference_tables_data import TABLES
 from .model import WIND_REF, Params, flow_for, local_air, mass_rows, sun_kw
-from .powermodel import fit_power_model
 from . import climate, reference_tables
 from .optimizer import qmax_at
 
@@ -39,6 +38,13 @@ FLOW_REF_DEFAULT = 35.0      # °C: the flow the learned capacity holds for when
 
 
 class FittingMixin:
+    def _fit_weather(self):
+        """The local weather history for the fits when Open-Meteo is the weather source and it holds any hours."""
+        wx = getattr(self, "wx_hist", None)
+        if self.settings.get("forecast_source") != "open_meteo" or wx is None or not wx.rows:
+            return None
+        return wx
+
     async def async_fit(self, apply: bool | None) -> bool:
         """apply: True/False, or None = follow the 'Apply fit automatically' switch. False when a fit already runs
         (this request is dropped)."""
@@ -107,6 +113,13 @@ class FittingMixin:
                 used += f"; {n_boiler} hours with the boiler on left out"
             if src.get(SRC_BOILER_ACTIVE) and src[SRC_BOILER_ACTIVE] in self.fit_missing:
                 used += f"; Boiler active ({src[SRC_BOILER_ACTIVE]}) has no statistics (it needs a state class)"
+            # one weather source (step 7): the fit's outdoor temperature, wind and sun from the local weather history
+            # (Open-Meteo, weather_history.py) where it covers the hours; the user's sensors are diagnostics only
+            wx = self._fit_weather()
+            if wx is not None:
+                n_wx = wx.apply(rows, 3600.0)
+                wx.apply(rows5, 300.0)
+                used += f"; weather from Open-Meteo's history in {n_wx} of {len(rows)} h"
             self.mass_from_rows(rows)
             # hours with a defrost (from the long-term statistics): left out of the COP fit and the start-up profile
             dh = defrost_hours(rows)
@@ -136,6 +149,8 @@ class FittingMixin:
             own, own_days = house_rows_own(self.mhist.rows, span, _time.time(), bool(self.settings.get("hybrid")))
             keep = set(hd)
             rows5h = [r for r in merge_house_rows(own, own_days, rows5h) if not keep or int(r["ts"]) // 86400 in keep]
+            if wx is not None:
+                wx.apply(rows5h, 300.0)
             wl_days = (f"water loop on {len(own_days & keep) if keep else len(own_days)} days of own 5-minute history")
             # first the Water loop model (fit_water_loop: the water's capacity, the emitter law's U and n together),
             # then the House model with its room heat from the water node (the bootstrap: the measured heat until
@@ -168,11 +183,6 @@ class FittingMixin:
             fit.house_envelope = house_envelope(rows, int(self.settings["fit_days"]))   # the house part's own range
             self.hass.async_create_task(self.async_update_unit_factors())   # daily: the unit factors (unit_factors.py)
             self.hass.async_create_task(self.async_learn_frequency_limits())   # the blanks of the Model file's limits
-            pm = await self.hass.async_add_executor_job(fit_power_model, rows5) if src.get(SRC_HP_PRESSURE) else None
-            if pm:
-                fit.power_model = pm
-                fit.message += (f"; power per Hz and high pressure from {pm['n']} steady 5-minute periods "
-                                f"({pm['hz'][0]:g}-{pm['hz'][1]:g} Hz, error {pm['rmse_w']} W)")
             if fit.ok:
                 # the drop after the heat stops, on the same 5-minute rows (the fitted house model)
                 p_fit = Params(**{**p_in.as_dict(), **fit.params})
@@ -251,8 +261,6 @@ class FittingMixin:
             ent = self._entities.get(n.key)
             if ent is not None and ent.hass is not None:
                 ent.async_write_ha_state()
-        if self.fit.power_model:
-            self.power_model = dict(self.fit.power_model)
         if self.fit.capacity.get("levels"):
             self.capacity = {k: self.fit.capacity[k] for k in ("levels", "slope", "hours", "steps", "steps_source")
                              if k in self.fit.capacity}

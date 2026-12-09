@@ -71,9 +71,6 @@ class Params:
     air_offset: float = _D["air_offset"]          # K: air at the outdoor unit − station (its own reading, alternative sensor off)
     air_sun: float = _D["air_sun"]                # K per 100 W/m² irradiance
     air_wind: float = _D["air_wind"]              # K per 10 km/h wind above WIND_REF
-    alt_offset: float = _D["alt_offset"]          # K: the reading with the alternative sensor on − station
-    alt_sun: float = _D["alt_sun"]
-    alt_wind: float = _D["alt_wind"]
     # not a setting: the heat pump's ΔT (outlet − inlet, K) at heat q (kW) for the pump flow it runs at, as
     # [[q, ΔT], ...] rising in q (pumping.loop_dt_table). Set: the water node is the loop's mean temperature and the
     # outlet reads ΔT/2 above it while the heat pump heats (falls to about the loop's mean when it stops); None:
@@ -180,15 +177,13 @@ def base_cop(table: dict, te: float, flow: float, q: float) -> tuple[float, floa
     return sc[0] * math.exp(COP_SLOPE * (min(te, COP_SLOPE_CAP) - COP_ANCHOR)), sc[1]
 
 
-def local_air(p: Params, irr: float | None, wind: float | None, alt: bool = False) -> float:
-    """K to add to the station temperature for the air at the outdoor unit (alt False: what its own sensor reads,
-    the air it draws in) or for the heat pump's reading with the alternative sensor on (alt True). Learned on the
-    fit window from the heat pump's outdoor reading (fit.fit_local_air): measured here +0.3-0.5 K, +0.2-0.4 K per
-    100 W/m² sun, −0.5-0.8 K per 10 km/h wind; the sensor on reads about 5 K lower. Both are in the forecast.
+def local_air(p: Params, irr: float | None, wind: float | None) -> float:
+    """K to add to the station temperature for the air at the outdoor unit (what its own sensor reads, the air it
+    draws in), learned from the heat pump's outdoor reading in hours with the alternative sensor off
+    (fit.fit_local_air): measured here +0.3-0.5 K, +0.2-0.4 K per 100 W/m² sun, −0.5-0.8 K per 10 km/h wind.
+    The reading with the alternative sensor on is the settings' offset + slope (capacity.alt_reading).
     Unknown: no sun, WIND_REF."""
     w = WIND_REF if wind is None else wind            # unknown: neutral
-    if alt:
-        return p.alt_offset + p.alt_sun * (irr or 0.0) / 100.0 + p.alt_wind * (w - WIND_REF) / 10.0
     return p.air_offset + p.air_sun * (irr or 0.0) / 100.0 + p.air_wind * (w - WIND_REF) / 10.0
 
 

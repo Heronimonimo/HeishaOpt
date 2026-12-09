@@ -98,7 +98,7 @@ class WpoEnergySensor(WpoListeningEntity, _RestoreBase):
 
 class WpoBigSensor(WpoSensor):
     """Sensor whose large list attributes are kept out of the recorder (16 KB limit)."""
-    _unrecorded_attributes = frozenset({"plan", "validation", "cop_points", "qmin_points", "heat_balance"})
+    _unrecorded_attributes = frozenset({"plan", "validation", "qmin_points", "heat_balance"})
 
 
 class WpoLiveSensor(WpoSensor):
@@ -244,11 +244,10 @@ def _fit_attrs(c) -> dict:
         return {}
     return {"message": f.message, "fitted_at": c.fit_at.isoformat() if c.fit_at else None,
             "model_history_days": c.mhist.days(), "model_history_rows": len(c.mhist.rows),
-            "house_r2": _r(f.house_r2), "house_rmse_24h": _r(f.house_rmse_24h), "cop_r2": _r(f.cop_r2),
-            "hours_house": f.hours_house, "hours_cop": f.hours_cop, "observed_heat_kw": f.observed_q,
+            "house_r2": _r(f.house_r2), "house_rmse_24h": _r(f.house_rmse_24h),
+            "hours_house": f.hours_house, "observed_heat_kw": f.observed_q,
             "validation": [{"start": _iso(ts), "measured": m, "model": s} for ts, m, s in f.validation],
-            "cop_points": [{"t_out": t, "measured": m, "model": s} for t, m, s in f.cop_points],
-            "cop_table_fit": f.cop_table, "local_air": f.local_air, "off_drop": f.off_drop, "water_loop": getattr(f, "water_loop", None), "power_model": c.power_model,
+            "local_air": f.local_air, "off_drop": f.off_drop, "water_loop": getattr(f, "water_loop", None),
             "house_diag": f.house_diag, "house_envelope": getattr(f, "house_envelope", None),
             "min_compressor_freq": _r(f.min_freq, 1), "qmin_hours": f.qmin_hours,
             "capacity_fit": {k: v for k, v in (f.capacity or {}).items() if k != "points"},

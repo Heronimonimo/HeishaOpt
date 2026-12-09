@@ -40,19 +40,6 @@ wet = [x["cop"] for x in on if x["rh"] == 95]; dry = [x["cop"] for x in on if x[
 if wet and dry:
     print(f"plan COP: humid {max(wet):.2f}, dry {max(dry):.2f}")
 
-# the low-output fit reads the table at t_eff: data made that way gives the gain back, whatever the humidity
-a_true = 0.15
-rows = []
-for h in range(400):
-    t_out, rh, f = random.uniform(3, 11), random.uniform(60, 99), random.uniform(18, 50)
-    flow = random.uniform(28, 36)
-    q = 0.4 + f * (0.09 + 0.004 * t_out)
-    cop = M.table_cop(M.Params(cop_part=a_true), tab, t_out, rh, flow, q)
-    rows.append(dict(ts=h * 3600, q=q, pel=q / cop, out=t_out, flow=flow, f=f, fmin=f - 1, dhw=0.0, rh=rh))
-fit = F.fit_cop_table(rows, tab)
-fit_dry = F.fit_cop_table([{**r, "rh": None} for r in rows], tab)
-print(f"low-speed bonus: {fit['cop_part']:.3f} with humidity (true {a_true}), {fit_dry['cop_part']:.3f} without; hours with humidity {fit['with_humidity']}")
-assert abs(fit["cop_part"] - a_true) < 0.01 and fit["with_humidity"] == 400
 # the saving per K reads the COP the same way as the plan (wet-bulb)
 sd, sw = O.saving_per_k_day(p, s, 6.0, 21.0, 0.3, 65.0), O.saving_per_k_day(p, s, 6.0, 21.0, 0.3, 97.0)
 assert sw < sd and O.saving_per_k_day(p, s, 6.0, 21.0, 0.3, None) == O.saving_per_k_day(p, s, 6.0, 21.0, 0.3, 85.0)
