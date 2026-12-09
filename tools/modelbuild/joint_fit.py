@@ -16,7 +16,7 @@ import statistics as S
 import time
 from concurrent.futures import ProcessPoolExecutor
 
-from . import core, oem_data as oem
+from . import registry as REG, core, oem_data as oem
 from .units import LABEL_HW, SERIES
 
 HW_FREE: dict = {}                    # --multi: 'name@series' → bounds (per hardware type)
@@ -156,6 +156,7 @@ def _edge_sample(FIT, rr, per, seed, extra=frozenset()):
     return take + (FIT.sample_rows(rest, left, seed=3 + seed) if len(rest) > left else rest)
 
 
+REPORT: dict = {}                     # sid → the units report (registry status and reason, window, rows, exclusions)
 STRATA: dict = {}                     # --stratify: per Series {bin: (rows available, rows taken)} (in the result)
 STRAT_BINS = ((-99, -7, '<-7'), (-7, -2, '-7..-2'), (-2, 2, '-2..2'), (2, 7, '2..7'), (7, 12, '7..12'), (12, 99, '>12'))
 
@@ -192,6 +193,38 @@ def stratified_rows(pool, budget, by_hz=False, seed=0):
         take += got
         rep[name] = (len(bins[name]), len(got))
     return take, rep
+
+
+def units_report_md(name: str, report: dict, strata: dict) -> str:
+    """The units report of one run (markdown): per unit the registry's status and reason, the window, the rows
+    before and after cleaning and per temperature bin, the exclusions found in the run, and what is to be revisited."""
+    bins = [b[2] for b in STRAT_BINS]
+    out = [f'## Units of {name}', '',
+           '| Unit | Label | Status | Window | Steady rows | In window | Fit | Test | Coverage | Fit rows ' + ' / '.join(bins)
+           + ' °C | Reason |', '|---:|---|---|---|---:|---:|---:|---:|---:|---|---|']
+    for sid, r in report.items():
+        w = r.get('window') or {}
+        win = ' '.join(x for x in (f"from {w['from']}" if w.get('from') else '', f"before {w['until']}" if w.get('until') else '',
+                                   f"(data from {w['data_from']})" if w.get('data_from') else '') if x)
+        st = r['status'] + (', held out' if r.get('held_out') and r['status'] != 'holdout' else '')
+        cov = f"{100 * r['coverage']:.0f} %" if r.get('coverage') is not None else ''
+        fb = ' / '.join(str((r.get('fit_rows_by_bin') or {}).get(b, 0)) for b in bins)
+        out.append(f"| {sid} | {r.get('label', '')} | {st} | {win} | {r.get('rows_steady', '')} | {r.get('rows_window', '')} | "
+                   f"{r.get('rows_fit', '')} | {r.get('rows_test', '')} | {cov} | {fb} | {r.get('reason', '').replace('|', '/')} |")
+    exc = [(sid, e) for sid, r in report.items() for e in (r.get('cleaning') or {}).get('exclusions', [])]
+    out += ['', '### Exclusions found in this run', '']
+    out += [f"- {sid}: {e['reason']}" + ''.join(f", {k} {e[k]}" for k in ('events', 'samples') if k in e) for sid, e in exc] or ['- none']
+    if strata:
+        out += ['', '### Stratified fit rows per Series (available → taken)', '']
+        out += [f'- {g}: ' + ', '.join(f'{b} {n0}→{n1}' for b, (n0, n1) in rep.items()) for g, rep in strata.items()]
+    rv = [(sid, r['revisit']) for sid, r in report.items() if r.get('revisit')]
+    try:
+        rv += [(int(u['id']), u['revisit']) for u in REG.revisits() if int(u['id']) not in report]
+    except Exception:                                          # the report never fails the run
+        pass
+    if rv:
+        out += ['', '### To revisit (unit registry)', ''] + [f'- {sid}: {t}' for sid, t in rv]
+    return '\n'.join(out) + '\n'
 
 
 def rows_for(RF, HY, p, raw, n, seed=3, unit=None, idx=0):
@@ -516,7 +549,9 @@ def main(argv=None) -> None:
                     'and passes the rest on (water filling); "hz": inside a bin the same again over the terciles of the '
                     'electrical power (the frequency proxy: the frequency is inferred later)')
     ap.add_argument('--unit-until', default='', help='sid:YYYY-MM-DD,...: only rows before this date for that unit '
-                    '(fit and test; e.g. a unit whose performance changed)')
+                    '(fit and test); overrides the registry\'s window (config/units.yaml: from / until)')
+    ap.add_argument('--include-out', default='', help='sid,...: use these units although the registry has them out '
+                    '(a round\'s override; the report says so)')
     ap.add_argument('--hw-set', default='', help='hw:name=value+name=value,...: override hardware constants of a Series or '
                     'Model for this fit (e.g. M:scroll_compressor=0+injection_present=0: the M as a rotary, a baseline)')
     ap.add_argument('--hw-group', default='', help='name:series+series:param+param — with --multi: these parameters are '
@@ -554,6 +589,16 @@ def main(argv=None) -> None:
         print(f'fixed: {RF.legacy_name(k)} = {float(v)}', flush=True)
     member = {u: sk for sk in reversed(series_list) for u in SERIES[sk]['oem']}
     units = [int(u) for u in a.units.split(',')] if a.units else sorted(member)
+    REGU = REG.by_id()
+    forced = {int(x) for x in a.include_out.split(',') if x}
+    for u in units:                                           # the registry decides; a round may override (--include-out)
+        st = (REGU.get(u) or {}).get('status')
+        if u not in member and u not in forced:
+            raise SystemExit(f'unit {u}: ' + (f'out in the unit registry ({REGU[u]["reason"]}); --include-out {u} to use it anyway'
+                                              if st == 'out' else 'not in the unit registry (tools/modelbuild/config/units.yaml)'))
+    for u in forced & set(units) - set(member):               # an out unit: its Series' label (the L 09 Model: L9)
+        r = REGU.get(u) or {}
+        member[u] = 'L9' if r.get('model') == 'WDG09LE5' else r.get('series', a.series)
     hw_of = {u: member.get(u, a.series) for u in units}
     if a.uaw_area == 'spec':                                 # the areas from the hardware files (plates × plate size)
         area = {sk: RF.for_hw({}, LABEL_HW.get(sk, sk))['plate_hex_area_m2'] for sk in series_list}
@@ -608,8 +653,21 @@ def main(argv=None) -> None:
         print('generalized model:', {sk: RF.HARDWARE[LABEL_HW.get(sk, sk)] for sk in series_list}, 'per hardware:',
               sorted(HW_FREE), flush=True)
     import datetime as _dtu
-    until = {k: (v, _dtu.datetime.fromisoformat(v).replace(tzinfo=_dtu.timezone.utc).timestamp())
-             for k, v in (x.split(':') for x in a.unit_until.split(',') if x)}
+    _ts = lambda v: _dtu.datetime.fromisoformat(v).replace(tzinfo=_dtu.timezone.utc).timestamp()
+    win = {}                                                  # sid → (from, until) dates: the registry, then --unit-until
+    for sid in units:
+        f_, u_ = REG.window(sid)
+        if f_ or u_:
+            win[sid] = (f_, u_)
+    for k, v in (x.split(':') for x in a.unit_until.split(',') if x):
+        win[int(k)] = (win.get(int(k), (None, None))[0], v)
+    REPORT.clear()
+    for sid in units:
+        r = REGU.get(sid) or {}
+        REPORT[sid] = {'status': r.get('status', 'unregistered') + (' (included by the round)' if sid in forced else ''),
+                       'reason': r.get('reason', ''), 'revisit': r.get('revisit'), 'label': hw_of[sid],
+                       'window': {'from': win.get(sid, (None, None))[0], 'until': win.get(sid, (None, None))[1],
+                                  'data_from': a.data_from or None}}
     raws = {}
     for sid in units:
         t_dl = time.time()
@@ -621,10 +679,21 @@ def main(argv=None) -> None:
         raws[sid] = [dict(r, hw=LABEL_HW.get(hw_of[sid], hw_of[sid])) for r in oem.steady_rows(paths, RF.CW, interval=a.interval)]
         if a.air == 'weather':                               # the weather archive's air instead of the unit's sensor
             raws[sid] = [dict(r, out=r['wxT']) for r in raws[sid] if r.get('wxT') is not None]
-        if str(sid) in until:
-            n0 = len(raws[sid])
-            raws[sid] = [r for r in raws[sid] if r['ts'] < until[str(sid)][1]]
-            print(f'unit {sid}: rows before {until[str(sid)][0]} only: {len(raws[sid])} of {n0}', flush=True)
+        rep = REPORT[sid]
+        rep['cleaning'] = oem.CLEAN_LOG.get(sid, {})
+        rep['rows_steady'] = len(raws[sid])
+        if sid in win:
+            f_, u_ = win[sid]
+            raws[sid] = [r for r in raws[sid] if (not f_ or r['ts'] >= _ts(f_)) and (not u_ or r['ts'] < _ts(u_))]
+            print(f'unit {sid}: window {f_ or "..."} to before {u_ or "..."}: {len(raws[sid])} of {rep["rows_steady"]} rows', flush=True)
+        rep['rows_window'] = len(raws[sid])
+        days = sorted({int(r['ts'] // 86400) for r in raws[sid]})
+        rep['days_with_rows'] = len(days)
+        if days:
+            span = sum(1 for d in range(days[0], days[-1] + 1)
+                       if time.gmtime(d * 86400).tm_mon in (10, 11, 12, 1, 2, 3, 4))
+            rep['coverage'] = round(len(days) / max(1, span), 3)     # heating days with steady rows / heating days spanned
+            rep['first'], rep['last'] = (time.strftime('%Y-%m-%d', time.gmtime(d * 86400)) for d in (days[0], days[-1]))
         print(f'  data {a.interval} s ready in {time.time() - t_dl:.0f} s', flush=True)
         print(f'unit {sid} ({SERIES[hw_of[sid]]["oem"].get(sid)}, {hw_of[sid]}): {len(raws[sid])} steady rows', flush=True)
     fitraws, valraws = {}, {}
@@ -658,7 +727,7 @@ def main(argv=None) -> None:
             valraws[sid] = [x for x in src if x['ts'] >= cut]
             print(f'unit {sid}: fit on {len(r)} rows before {a.test_from}, test on {len(valraws[sid])} rows from it', flush=True)
         fitraws[sid] = r
-    hold = {int(x) for x in a.holdout.split(',') if x}
+    hold = {int(x) for x in a.holdout.split(',') if x} | (REG.holdouts() & set(units))   # the registry's held-out units too
     for sid in hold & set(units):
         print(f'unit {sid}: held out (scored only, level 1)', flush=True)
         fitraws[sid] = []
@@ -682,6 +751,13 @@ def main(argv=None) -> None:
             for s in mem:
                 fitraws[s] = [r for (u, r) in take if u == s]
         OPTS['stratified'] = True
+    for sid in units:                                         # the units report: rows used, per temperature bin
+        rep = REPORT[sid]
+        rep['held_out'] = sid in hold
+        rep['rows_fit'] = len(fitraws[sid])
+        rep['rows_test'] = len(valraws.get(sid, []))
+        rep['fit_rows_by_bin'] = {name: sum(lo <= r['out'] < hi for r in fitraws[sid]) for lo, hi, name in STRAT_BINS}
+        rep['stratified'] = bool(a.stratify)
     jobs = [('pooled', [fitraws[s] for s in units], start, a.rows, a.outer, a.iters, a.unit_gain, units)]   # one unit + gain: the local level calibration
     if a.per_unit:
         jobs += [(str(s), [fitraws[s]], start, max(200, a.rows // 2), a.outer, a.iters, False, [s]) for s in units]
@@ -733,6 +809,7 @@ def main(argv=None) -> None:
            'hardware': {str(s): hw_of[s] for s in units}, 'hardware_constants': RF.HARDWARE,
            'validation_pooled': out['pooled']['validation'],
            'strata': {g: {b: list(v) for b, v in rep.items()} for g, rep in STRATA.items()},
+           'units_report': {str(k): v for k, v in REPORT.items()},
            'per_unit': {k: v for k, v in out.items() if k != 'pooled'},
            'sources': st1['sources'] + [f"{oem.ATTRIBUTION}; systems {', '.join(map(str, units))}; winters from Nov 2024; "
                                         '5-minute averages, steady space-heating rows, compressor frequency inferred from the '
@@ -747,7 +824,14 @@ def main(argv=None) -> None:
             doc['plan_eval'][str(u)] = r_ = physplan.evaluate(RF, HY, doc['params'] | {k: v for k, v in RF.defaults().items() if k not in doc['params']}, u, a, g)
             print(f'plan {u} (unit heat factor {g}, {time.time() - t_p:.0f} s):', _j.dumps(r_), flush=True)
     print(f"fit time {doc['fit_seconds']} s on {doc['python']}", flush=True)
-    print('saved', core.save_model(a.name or f'{a.series}_stage2', doc))
+    saved = core.save_model(a.name or f'{a.series}_stage2', doc)
+    print('saved', saved)
+    md = units_report_md(a.name or f'{a.series}_stage2', REPORT, STRATA)
+    with open(os.path.splitext(saved)[0] + '_units.md', 'w', encoding='utf-8') as f:
+        f.write(md)
+    if os.environ.get('GITHUB_STEP_SUMMARY'):                # the job summary on GitHub Actions
+        with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as f:
+            f.write(md + '\n')
     for k, v in out.items():
         print(k, {q: v['params'].get(q) for q in sorted({**FREE, **extra})}, v['validation'])
 
