@@ -53,7 +53,8 @@ def _physics(RF, HY, a):
     with open(a.physics) as f:
         doc = json.load(f)
     pp = {**RF.defaults(), **doc['params']}
-    RF.SOLVER_NEWTON = bool(doc.get('newton'))
+    if doc.get('newton'):                                   # the converged solver travels with the parameters
+        pp['_newton'] = True
     def phys(rr):
         res, hint = [], None
         for r in rr:
@@ -158,7 +159,8 @@ def main(argv=None) -> None:
         with open(a.plan_only) as f:
             doc = _j.load(f)
         p = {**RF_.defaults(), **doc['params']}
-        RF_.SOLVER_NEWTON = bool(doc.get('newton'))
+        if doc.get('newton'):                                   # the converged solver travels with the parameters
+            p['_newton'] = True
         out = {}
         for u in a.units.split(','):
             kfu = doc.get('levels', {}).get(f'kf:u{u}')
@@ -198,7 +200,8 @@ def main(argv=None) -> None:
             with open(a.physics) as f:
                 doc = json.load(f)
             pp = {**RF.defaults(), **doc['params']}
-            RF.SOLVER_NEWTON = bool(doc.get('newton'))           # the same cycle solver as the physics fit
+            if doc.get('newton'):                                   # the converged solver travels with the parameters
+                pp['_newton'] = True
             def phys(rr):
                 out, hint = [], None
                 for r in rr:

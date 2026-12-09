@@ -130,7 +130,8 @@ def minload(a, RF, units, ref, out) -> None:
     with open(a.minload) as f:
         doc = json.load(f)
     p = {**RF_.defaults(), **doc['params']}
-    RF_.SOLVER_NEWTON = bool(doc.get('newton'))
+    if doc.get('newton'):                                   # the converged solver travels with the parameters
+        p['_newton'] = True
     tabs = {}
     for sid in units:
         paths = oem.fetch(sid, a.cache, interval=a.interval, offline=a.offline)

@@ -53,7 +53,8 @@ def main(a, RF) -> None:
     with open(a.diag607) as f:
         doc = json.load(f)
     p = {**RF_.defaults(), **doc['params']}
-    RF_.SOLVER_NEWTON = bool(doc.get('newton'))
+    if doc.get('newton'):                                   # the converged solver travels with the parameters
+        p['_newton'] = True
     units = [int(u) for u in a.units.split(',')]
     target = int(a.ref or units[0])
     out = {'kind': 'diag607', 'target': target, 'params_from': a.diag607, 'units': {}}

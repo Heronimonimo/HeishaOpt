@@ -18,7 +18,8 @@ def main(a, RF_unused=None) -> None:
     with open(a.maxhz) as f:
         doc = json.load(f)
     p = {**RF.defaults(), **doc['params']}
-    RF.SOLVER_NEWTON = bool(doc.get('newton'))
+    if doc.get('newton'):                                   # the converged solver travels with the parameters
+        p['_newton'] = True
     levels = doc.get('levels', {})
     ser = SERIES[getattr(a, 'series', 'J') or 'J']
     out = {'kind': 'maxhz', 'params_from': a.maxhz, 'tables': {}, 'units': {}}

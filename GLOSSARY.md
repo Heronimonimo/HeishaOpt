@@ -1,0 +1,111 @@
+# HeishaOpt
+
+A Home Assistant integration that plans and steers a Panasonic Aquarea heat pump on a physical model of its refrigerant cycle, fitted on public monitored units and calibrated locally.
+
+## Models
+
+**Cycle model**:
+The physical computation of the heat pump's refrigerant cycle: from compressor frequency, water and air conditions to heat and electricity.
+_Avoid_: refrigerant model, power model, series model
+
+**Fitted model**:
+The one parameter set for the Cycle model, fitted jointly by the model build on all public MID-metered units and shipped with the integration; never fitted locally, only scaled per unit by the unit factors.
+_Avoid_: series model, series parameters
+
+**Local fit**:
+The fit the integration runs on the user's own data: only the House model and the Water loop model; the Cycle model is never fitted locally, only scaled by the unit factors.
+_Avoid_: weekly fit (for the Cycle model), local refrigerant fit
+
+**House model**:
+The thermal model of the house: heat loss, thermal mass, sun and internal heat gains, fitted locally.
+_Avoid_: thermal model (alone), building model
+
+**Water loop model**:
+The model of the heating water circuit: emitters, water mass and flow, fitted locally.
+_Avoid_: hydraulics model, emitter model (for the whole loop)
+
+**Heat gain**:
+Heat entering the house other than from the heating system: sun heat gain and internal heat gain; always written in full, in names too (`sun_heat_gain`, `internal_heat_gain`).
+_Avoid_: gain (alone), solar gain, internal gain
+
+**Frequency step ratio**:
+The observed compressor frequency step divided by the step the step table expects, learned separately up and down.
+_Avoid_: step gain, gain_up, gain_down
+
+**Correction weight**:
+The share of the gap between reading and estimate the room observer takes per 15 minutes.
+_Avoid_: gain, filter gain
+
+**Meter scale error**:
+A meter's proportional deviation from the true value.
+_Avoid_: gain, meter gain
+
+## Hardware
+
+**Series**:
+A hardware generation that shares compressor and refrigerant circuit, e.g. J, T-CAP J, L, M.
+_Avoid_: hardware type, hw, type, generation
+
+**Model**:
+One outdoor-unit code, e.g. WH-WDG09LE5, belonging to exactly one Series.
+_Avoid_: variant, size, L9 (as a type)
+
+**Unit**:
+One installed heat pump of one Model: a public monitored system or a user's own.
+_Avoid_: system, installation, machine, heat pump (for one specific installed one)
+
+**Frequency limits**:
+Per Model, the minimum and maximum compressor frequency at each point of the Series' outdoor-temperature grid (the unit's own outdoor sensor); the maximum never decreases as it gets colder.
+_Avoid_: maxhz, Hz envelope, speed limits
+
+**Minimum stable frequency**:
+The lowest compressor frequency a Unit holds steadily, without stopping or stepping, at a given outdoor temperature.
+_Avoid_: min Hz (when the steady floor is meant)
+
+**Backup heater**:
+The unit's electric heater in the water circuit, switched in stages (e.g. 3, 6, 9 kW); in metered data a simultaneous step in electricity and heat of about one stage, heat ÷ electricity ≈ 1.
+_Avoid_: booster, immersion heater (that heats the hot-water tank), electric heater (alone)
+
+**Other load**:
+Electricity on the unit's meter that adds no heat to the measured water: an immersion heater, or a heater outside the heat meter.
+_Avoid_: parasitic load, heater (when the source is unknown)
+
+## Calibration
+
+**Unit heat factor**:
+Per unit, the ratio of the heat its meter measures to the heat the shared physics model calculates, taken as the median over steady periods.
+_Avoid_: kf, level, level factor, gain, unit gain, heat gain, power level, flow calibration factor
+
+**Unit defrost factor**:
+Per unit, the ratio of the defrosts it actually does to the defrosts the series defrost rate predicts for the same running hours and weather; it scales the number of defrosts, not their energy.
+_Avoid_: defrost level, defrost gain
+
+**Unit outdoor offset**:
+Per unit and hour of the day, the median of the unit's own outdoor sensor minus the forecast or station temperature, used to look up Frequency limits from a forecast.
+_Avoid_: outdoor correction, sensor bias
+
+**Daily value**:
+One day's median of a unit factor's ratio over that day's steady 5-minute periods, tagged with the fitted-model version it was computed with.
+_Avoid_: daily level, daily ratio
+
+## Measured water side
+
+**Corrected value**:
+A flow temperature, return temperature, flow rate or heat reading after the integration's sensor corrections (water-temperature offset, flow zero, flow factor) in force at that moment.
+_Avoid_: true value, calibrated reading, net value
+
+**Heat power**:
+The corrected flow rate times the corrected temperature difference, in kW; positive when heat goes into the water, negative when it is taken out (cooling, defrost).
+_Avoid_: net heat, heat output (for the signed quantity)
+
+**Heat delivered**:
+The energy of the positive part of the heat power: heating and hot water.
+_Avoid_: heat produced, net heat energy
+
+**Heat removed**:
+The energy of the negative part of the heat power, split into cooling heat and defrost heat.
+_Avoid_: negative heat, cooling energy (for the total)
+
+**Defrost heat**:
+The heat removed from the water while the unit defrosts its outdoor coil.
+_Avoid_: defrost loss, negative heat

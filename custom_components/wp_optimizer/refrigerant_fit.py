@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import math
 import random
+from dataclasses import dataclass, field, replace
 from typing import Callable
 
 from . import refrigerant as RF
@@ -54,7 +55,7 @@ REF = dict(hz=(19.0, 24.0), out=(4.0, 9.0), outlet=(29.0, 34.0))   # the referen
 MIN_REF_ROWS = 30
 
 
-def flow_calibration(rows: list[dict]) -> dict:
+def flow_calibration(rows: list[dict], period: Callable[[float], str] = period, kf_range: tuple = KF_RANGE) -> dict:
     """The flow sensor's factor per period from a fixed operating point, independent of the model: the measured heat
     per Hz at the reference point, the latest period = 1 (true flow = measured × factor). A period with too few
     reference rows gets 1. Fitting these freely lets the fit use them as knobs; this keeps them a calibration."""
@@ -69,18 +70,13 @@ def flow_calibration(rows: list[dict]) -> dict:
     last = next((g for g in reversed(grps) if g in med), None)
     if last is None:
         return {g: 1.0 for g in grps}
-    return {g: min(KF_RANGE[1], max(KF_RANGE[0], med[last] / med[g])) if g in med else 1.0 for g in grps}
+    return {g: min(kf_range[1], max(kf_range[0], med[last] / med[g])) if g in med else 1.0 for g in grps}
 
 
-KF_FREE = False             # test: the flow/heat measurement's gain per period free (prior 1 ± KF_PRIOR_SD), the latest pinned
-KF_PRIOR_SD = 0.03
-KF_PIN_LAST = True         # with KF_FREE: the latest period pinned at 1 (False: all free, the physics sets the scale)
 # the compressor's datasheet point (Panasonic 9KD240, P-JIS, 57.5 Hz: 6845 W, 2489 W): backed out at plausible P-JIS
 # conditions, volumetric efficiency 0.76-0.82 and overall 0.62-0.64; a band (free within, steep outside). Weight 0: off.
 COMP_SPEC = {"hz": 57.5, "te": 7.0, "tc": 54.2, "t_suc": 26.0, "ev": (0.74, 0.84), "eo": (0.60, 0.66)}
-COMP_WEIGHT = 0.0
 # physical ranges from specs and literature (free within, steep outside: 1 per 5 % of the range beyond it). Off: {}.
-SPEC_BANDS_ON = False
 SPEC_BANDS = {
     "kinv": (0.02, 0.07),   # inverter + PFC of a 1-3 kW drive: 93-98 % efficient
     "sh":   (0.5, 8.0),     # K: suction superheat under the electronic expansion valve
@@ -92,50 +88,80 @@ SPEC_BANDS = {
 # the water side of the plate exchanger (36 brazed plates, 68.3 × 121 × 333 mm, ~1.0 m²; at 15 l/min ~0.09 m/s in 18
 # channels of 1.4 mm, Re ~330: h 3000-7000 W/m²K): with SPEC_BANDS_HEX on
 SPEC_BANDS_HEX = {"uaw": (2.5, 8.0)}
-SPEC_BANDS_COIL = {"uac": (0.5, 1.8)}   # kW/K at 520 rpm: 2 rows × 30 × 17 FPI, 762 × 874 mm, ~35 m² of fin (with SPEC_BANDS_HEX_ON)
-SPEC_BANDS_HEX_ON = False
-UNPIN: dict = {}            # name → (low, high): parameters freed for a fit (tests of new physics)
+SPEC_BANDS_COIL = {"uac": (0.5, 1.8)}   # kW/K at 520 rpm: 2 rows × 30 × 17 FPI, 762 × 874 mm, ~35 m² of fin (with opts.spec_bands_hex)
 
 
-def _spec(rows: list[dict] | None = None) -> dict:
-    """The model's parameters plus one flow-sensor factor per period in the rows, pinned at its calibration."""
+@dataclass
+class FitOptions:
+    """How one fit runs: everything a caller may change, passed to fit() / residual_vector() (no module state).
+    unpin: name → (low, high), parameters freed (or pinned with low == high) for this fit; kf_*: the flow/heat
+    measurement's gain per group ("kf:<group>"): free with a prior 1 ± kf_prior_sd, the latest pinned unless
+    kf_pin_last is False; period: the group of a row's timestamp; flow_calibration: rows → {group: start factor}
+    (None: the reference-point calibration); spec_bands / spec_bands_hex: the physical ranges as soft bands;
+    comp_weight: the compressor datasheet band (0: off); table / cold_table: (points, weight, band) of the service
+    manual's capacity tables; q_sigma_meas: the heat residual's noise from the measurement instead of a fixed weight;
+    cool_sensors: cooling rows also fit the refrigerant sensors; row_residuals: (p, rows, opts) → the per-row residuals,
+    already weighted (None: the default per-row model residuals) — the seam the model build uses for its direct-heat
+    residuals and worker pool. The solver choice is not an option here: it travels with the parameters (p["_newton"])."""
+    unpin: dict = field(default_factory=dict)
+    kf_free: bool = False
+    kf_prior_sd: float = 0.03
+    kf_pin_last: bool = True
+    kf_range: tuple = KF_RANGE
+    period: Callable[[float], str] = period
+    flow_calibration: Callable[[list], dict] | None = None
+    spec_bands: bool = False
+    spec_bands_hex: bool = False
+    comp_weight: float = 0.0
+    table: tuple = ([], 0.0, None)
+    cold_table: tuple = ([], 0.0, 0.15)
+    q_sigma_meas: bool = False
+    cool_sensors: bool = False
+    row_residuals: Callable[[dict, list, "FitOptions"], list] | None = None
+
+    def calibration(self, rows: list[dict]) -> dict:
+        if self.flow_calibration is not None:
+            return self.flow_calibration(rows)
+        return flow_calibration(rows, self.period, self.kf_range)
+
+
+DEFAULT = FitOptions()
+
+
+def make_spec(rows: list[dict] | None = None, opts: FitOptions = DEFAULT) -> dict:
+    """The model's parameters (bounds per opts.unpin) plus one gain factor per group in the rows, at its calibration."""
     spec = dict(RF.PARAMS)
-    for k, (lo, hi) in UNPIN.items():
+    for k, (lo, hi) in opts.unpin.items():
         x0, _, _, sc = spec[k]
         spec[k] = (min(max(x0, lo), hi) if x0 > 0 else (lo + hi) / 4, lo, hi, sc)
-    cal = flow_calibration(rows) if rows else {}
+    cal = opts.calibration(rows) if rows else {}
+    lo_k, hi_k = opts.kf_range
     for g, k in cal.items():
-        spec["kf:" + g] = (k, KF_RANGE[0], KF_RANGE[1], "log") if KF_FREE and (g != max(cal) or not KF_PIN_LAST) else (k, k, k, "log")
+        free = opts.kf_free and (g != max(cal) or not opts.kf_pin_last)
+        spec["kf:" + g] = (k, lo_k, hi_k, "log") if free else (k, k, k, "log")
     return spec
 
 
-_SPEC = dict(RF.PARAMS)
-
-
-def _free() -> list[str]:
-    return [k for k, (_, lo, hi, _) in _SPEC.items() if lo < hi]
-
-
-def to_z(p: dict) -> dict:
+def to_z(p: dict, spec: dict) -> dict:
     z = {}
-    for k in _free():
-        x0, lo, hi, sc = _SPEC[k]
-        z[k] = math.log(max(1e-12, p[k]) / x0) if sc == "log" else (p[k] - x0) / sc
+    for k, (x0, lo, hi, sc) in spec.items():
+        if lo < hi:
+            z[k] = math.log(max(1e-12, p[k]) / x0) if sc == "log" else (p[k] - x0) / sc
     return z
 
 
-def from_z(z: dict, base: dict) -> dict:
+def from_z(z: dict, base: dict, spec: dict) -> dict:
     p = dict(base)
     for k, v in z.items():
-        x0, lo, hi, sc = _SPEC[k]
+        x0, lo, hi, sc = spec[k]
         x = x0 * math.exp(max(-30.0, min(30.0, v))) if sc == "log" else x0 + v * sc
         p[k] = min(hi, max(lo, x))
     return p
 
 
-def clip(p: dict) -> dict:
+def clip(p: dict, spec: dict) -> dict:
     q = dict(p)
-    for k, (x0, lo, hi, _) in _SPEC.items():
+    for k, (x0, lo, hi, _) in spec.items():
         q[k] = min(hi, max(lo, q.get(k, x0)))
     return q
 
@@ -190,33 +216,34 @@ def table_residuals(p: dict, pts: list[dict], weight: float, band: float | None 
     return out
 
 
-_TABLE: tuple = ([], 0.0, None)           # (points, weight, band) for the current fit
-
-
-# the table's cold points (−7, −15, −20 °C; they include defrost, the model does not): a wider band, optional
-COLD_TABLE: tuple = ([], 0.0, 0.15)
-
-
-def residual_vector(p: dict, rows: list[dict]) -> list[float]:
+def row_residuals(p: dict, rows: list[dict], opts: FitOptions = DEFAULT) -> list[float]:
+    """The default per-row part: the model's residuals per row, weighted by the band weight over the rows' count."""
     n = max(1, len(rows))
-    r = table_residuals(p, *_TABLE) + table_residuals(p, *COLD_TABLE)
+    r = []
     for row in rows:
-        kf = p.get("kf:" + period(row["ts"]), 1.0) if "ts" in row else 1.0
+        kf = p.get("kf:" + opts.period(row["ts"]), 1.0) if "ts" in row else 1.0
         w = math.sqrt(row.get("_w", 1.0) / n)          # the band weight (sample_rows), the rows' mean
-        r += [v * w for v in RF.residuals(p, row, pump_kw(row["lpm"]), kf)]
+        r += [v * w for v in RF.residuals(p, row, pump_kw(row["lpm"]), kf, opts.q_sigma_meas, opts.cool_sensors)]
+    return r
+
+
+def residual_vector(p: dict, rows: list[dict], opts: FitOptions = DEFAULT) -> list[float]:
+    """Tables, then the rows (opts.row_residuals or the default), then priors and bands."""
+    r = table_residuals(p, *opts.table) + table_residuals(p, *opts.cold_table)
+    r += (opts.row_residuals or row_residuals)(p, rows, opts)
     for k, (mu, sd) in RF.PRIORS.items():
         r.append((p[k] - mu) / sd)
-    if KF_FREE:
-        r += [(v - 1.0) / KF_PRIOR_SD for k, v in p.items() if k.startswith("kf:")]
-    if SPEC_BANDS_ON:
-        for k, (lo, hi) in {**SPEC_BANDS, **(SPEC_BANDS_HEX if SPEC_BANDS_HEX_ON else {}),
-                              **(SPEC_BANDS_COIL if SPEC_BANDS_HEX_ON and p.get("uac", 0) > 0 else {})}.items():
+    if opts.kf_free:
+        r += [(v - 1.0) / opts.kf_prior_sd for k, v in p.items() if k.startswith("kf:")]
+    if opts.spec_bands:
+        for k, (lo, hi) in {**SPEC_BANDS, **(SPEC_BANDS_HEX if opts.spec_bands_hex else {}),
+                              **(SPEC_BANDS_COIL if opts.spec_bands_hex and p.get("uac", 0) > 0 else {})}.items():
             r.append(max(0.0, lo - p[k], p[k] - hi) / (0.05 * (hi - lo)))
-    if COMP_WEIGHT > 0:
+    if opts.comp_weight > 0:
         c = COMP_SPEC
         ev, eo = RF.comp_eff(p, c["hz"], c["te"], c["tc"], c["t_suc"])
         for v, (lo, hi) in ((ev, c["ev"]), (eo, c["eo"])):
-            r.append(math.sqrt(COMP_WEIGHT) * max(0.0, lo - v, v - hi) / (0.01 * 0.5 * (lo + hi)))
+            r.append(math.sqrt(opts.comp_weight) * max(0.0, lo - v, v - hi) / (0.01 * 0.5 * (lo + hi)))
     return r
 
 
@@ -240,17 +267,21 @@ def _solve(A: list[list[float]], b: list[float]) -> list[float]:
 
 def fit(rows: list[dict], start: dict | None = None, iters: int = 30, h: float = 1e-3,
         log: Callable[[str], None] | None = None, calib_rows: list[dict] | None = None,
-        table: list[dict] | None = None, table_weight: float = 0.0, table_band: float | None = None) -> tuple[dict, float]:
+        table: list[dict] | None = None, table_weight: float = 0.0, table_band: float | None = None,
+        opts: FitOptions | None = None) -> tuple[dict, float]:
     """Fit the free parameters on the rows (steady periods); returns (parameters, cost = Σ residual²). The parameters
-    include a flow-sensor factor per half-year ("kf:2024b"), the latest period pinned at 1 (the current measurement)."""
-    global _SPEC, _TABLE
-    _SPEC = _spec(calib_rows or rows)
-    _TABLE = (table or [], table_weight, table_band)  # the service manual's points: a light anchor or a band (optional)
-    p = clip({**(start or {}), **{k: v[0] for k, v in _SPEC.items() if k.startswith('kf:')}})
-    p = clip({**{k: v[0] for k, v in _SPEC.items()}, **p})
-    z = to_z(p)
+    include a flow-sensor factor per half-year ("kf:2024b"), the latest period pinned at 1 (the current measurement).
+    table/table_weight/table_band: the service manual's points as a light anchor or a band (shorthand for opts.table)."""
+    opts = opts or DEFAULT
+    if table is not None or table_weight or table_band is not None:
+        opts = replace(opts, table=(table or [], table_weight, table_band))
+    spec = make_spec(calib_rows or rows, opts)
+    p = clip({**(start or {}), **{k: v[0] for k, v in spec.items() if k.startswith('kf:')}}, spec)
+    p = clip({**{k: v[0] for k, v in spec.items()}, **p}, spec)
+    z = to_z(p, spec)
     keys = list(z)
-    r = residual_vector(p, rows)
+    rv = lambda q: residual_vector(q, rows, opts)
+    r = rv(p)
     f = sum(v * v for v in r)
     lam, fails = 1e-2, 0
     for it in range(iters):
@@ -258,12 +289,12 @@ def fit(rows: list[dict], start: dict | None = None, iters: int = 30, h: float =
         for k in keys:
             zz = dict(z)
             zz[k] += h
-            rk = residual_vector(from_z(zz, p), rows)
+            rk = rv(from_z(zz, p, spec))
             J[k] = [(a - b) / h for a, b in zip(rk, r)]
         g = {k: sum(a * b for a, b in zip(J[k], r)) for k in keys}
         free = []
         for k in keys:
-            _, lo, hi, _ = _SPEC[k]
+            _, lo, hi, _ = spec[k]
             at_lo, at_hi = p[k] <= lo + 1e-12, p[k] >= hi - 1e-12
             if (at_lo and g[k] > 0) or (at_hi and g[k] < 0):
                 continue                               # at a bound and pushed outwards: hold for this step
@@ -283,9 +314,9 @@ def fit(rows: list[dict], start: dict | None = None, iters: int = 30, h: float =
             zn = dict(z)
             for k, d in zip(free, dz):
                 zn[k] += max(-1.0, min(1.0, d))
-            pn = from_z(zn, p)
-            zn = to_z(pn)
-            rn = residual_vector(pn, rows)
+            pn = from_z(zn, p, spec)
+            zn = to_z(pn, spec)
+            rn = rv(pn)
             fn = sum(v * v for v in rn)
             if fn < f - 1e-9:
                 p, z, r, f = pn, zn, rn, fn
@@ -305,7 +336,7 @@ def fit(rows: list[dict], start: dict | None = None, iters: int = 30, h: float =
     return p, f
 
 
-def score(p: dict, rows: list[dict]) -> dict:
+def score(p: dict, rows: list[dict], period: Callable[[float], str] = period) -> dict:
     """Mean error (bias) and RMS of the electricity (S0) and heat on rows, kW."""
     ep, eq = [], []
     for row in rows:

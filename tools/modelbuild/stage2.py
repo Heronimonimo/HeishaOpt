@@ -30,7 +30,7 @@ VAL_ROWS = 5000
 HUBER = 0.0                           # --huber k: residuals beyond k sigma count linearly (robust to transients)
 
 
-def _direct_part(RF, FIT, p, rows, n):
+def _direct_part(RF, FIT, p, rows, n, period):
     """--direct residuals: the heat error along the line of equal measured power. Per row (slopes from the round's
     start, rows' sP, sQ): q(f) − sQ/sP·(P(f) − P_meas) − q_meas, i.e. the heat at the frequency that matches the
     measured electricity (to first order; exact as the rounds converge)."""
@@ -49,7 +49,7 @@ def _direct_part(RF, FIT, p, rows, n):
         dP = pt.power_kw + FIT.pump_kw(row['lpm']) - row['pel']
         q = pt.heat_kw - row['sQ'] / row['sP'] * dP if row['sP'] > 1e-6 else pt.heat_kw
         if 'ts' in row:                                      # the level factor (per unit / period): the meter reads heat ÷ kf
-            q /= p0.get('kf:' + FIT.period(row['ts']), 1.0)
+            q /= p0.get('kf:' + period(row['ts']), 1.0)
         q += p.get('dto', 0.0) * row['lpm'] * RF.CW             # the meter's ΔT offset (K): reads flow × (ΔT + dto)
         r = (q - row['q']) / (Q_REL * max(0.3, row['q']))
         k = _W.get('huber', HUBER)
@@ -104,27 +104,24 @@ def _add_slopes(RF, FIT, p0, rows):
         row['sP'], row['sQ'] = b.power_kw - a.power_kw, b.heat_kw - a.heat_kw
 
 
-def _install_direct(FIT, RF, rows):
-    """FIT.residual_vector → priors/bands (from the original, without rows) + the --direct heat residuals."""
-    orig = _PAR.setdefault('orig', FIT.residual_vector)
-    def rv(p, rr):
-        tail = orig(p, [])
-        nt = len(FIT.table_residuals(p, *FIT._TABLE) + FIT.table_residuals(p, *FIT.COLD_TABLE))
-        n = max(1, len(rr))
-        if _PAR['pool'] is not None and rr is _PAR['rows']:
-            parts = _PAR['pool'].map(_w_direct, [(p, ci, n) for ci in range(len(_W['chunks_parent']))])
-            mid = [v for part in parts for v in part]
-        else:
-            mid = _direct_part(RF, FIT, p, rr, n)
-        if FLOOR['sigma'] > 0 and FLOOR['rows']:
-            mid = mid + _floor_part(RF, p)
-        return tail[:nt] + mid + tail[nt:]
-    FIT.residual_vector = rv
+def _direct_rows(p, rows, opts):
+    """FitOptions.row_residuals for --direct: the heat residuals along the line of equal power (in the worker pool when
+    these are the round's rows), plus the --hz-floor residuals."""
+    RF, FIT = _MODS[0], _MODS[1]
+    n = max(1, len(rows))
+    if _PAR['pool'] is not None and rows is _PAR['rows']:
+        parts = _PAR['pool'].map(_w_direct, [(p, ci, n) for ci in range(len(_W['chunks_parent']))])
+        mid = [v for part in parts for v in part]
+    else:
+        mid = _direct_part(RF, FIT, p, rows, n, opts.period)
+    if FLOOR['sigma'] > 0 and FLOOR['rows']:
+        mid = mid + _floor_part(RF, p)
+    return mid
 
 
 def _w_direct(args):
     p, ci, n = args
-    return _direct_part(_W['RF'], _W['FIT'], p, _W['chunks'][ci], n)         # set by main before the fits (inherited by forked workers)
+    return _direct_part(_W['RF'], _W['FIT'], p, _W['chunks'][ci], n, _W['opts'].period)   # set by main before the fits (inherited by forked workers)
 UNIT_OF: dict[float, str] = {}       # row ts (made unique per unit) → 'u<id>': the fit's per-period factor, keyed by unit
 
 
@@ -205,12 +202,12 @@ def _w_init(chunks, raws):
 def _w_resid(args):
     import math as _m
     p, ci, n = args
-    RF, FIT = _W['RF'], _W['FIT']
+    RF, FIT, o = _W['RF'], _W['FIT'], _W['opts']
     out = []
     for row in _W['chunks'][ci]:
-        kf = p.get("kf:" + FIT.period(row["ts"]), 1.0) if "ts" in row else 1.0
+        kf = p.get("kf:" + o.period(row["ts"]), 1.0) if "ts" in row else 1.0
         w = _m.sqrt(row.get("_w", 1.0) / n)
-        out += [v * w for v in RF.residuals(p, row, FIT.pump_kw(row["lpm"]), kf)]
+        out += [v * w for v in RF.residuals(p, row, FIT.pump_kw(row["lpm"]), kf, o.q_sigma_meas, o.cool_sensors)]
     return out
 
 
@@ -260,31 +257,29 @@ def _par_init_rows(chunks):
 _MODS: tuple = ()
 
 
-def _install_par_residuals(FIT, rows):
-    """Replace FIT.residual_vector by a version that computes the per-row part of `rows` in the worker pool."""
+def _start_pool(rows, opts):
+    """The worker pool for this round's rows (forked: the workers inherit the modules and opts); None when not available."""
     import multiprocessing as mp
     n = _PAR['n']
     if _PAR['pool'] is not None:
-        _PAR['pool'].terminate()
+        _PAR['pool'].terminate(); _PAR['pool'] = None
     step = -(-len(rows) // n)
     chunks = [rows[a:a + step] for a in range(0, len(rows), step)]
-    _W['chunks_parent'] = chunks
+    _W['chunks_parent'], _W['opts'] = chunks, opts
     try:
         _PAR['pool'] = mp.get_context('fork').Pool(len(chunks), initializer=_par_init_rows, initargs=(chunks,))
     except (PermissionError, OSError) as e:
         print('in-job parallelism not available:', e, flush=True); _PAR['n'] = 1; _PAR['pool'] = None
         return
     _PAR['rows'] = rows
-    orig = _PAR.setdefault('orig', FIT.residual_vector)
 
-    def rv(p, rr):
-        if rr is not _PAR['rows']:
-            return orig(p, rr)
-        tail = orig(p, [])                                   # tables + priors + bands (no rows)
-        nt = len(FIT.table_residuals(p, *FIT._TABLE) + FIT.table_residuals(p, *FIT.COLD_TABLE))
-        parts = _PAR['pool'].map(_w_resid, [(p, ci, max(1, len(rr))) for ci in range(len(chunks))])
-        return tail[:nt] + [v for part in parts for v in part] + tail[nt:]
-    FIT.residual_vector = rv
+
+def _pool_rows(p, rows, opts):
+    """FitOptions.row_residuals with the worker pool: the default per-row residuals, computed in parallel."""
+    if _PAR['pool'] is None or rows is not _PAR['rows']:
+        return _MODS[1].row_residuals(p, rows, opts)
+    parts = _PAR['pool'].map(_w_resid, [(p, ci, max(1, len(rows))) for ci in range(len(_W['chunks_parent']))])
+    return [v for part in parts for v in part]
 
 
 def fit_set(args):
@@ -293,26 +288,27 @@ def fit_set(args):
     val_raws = val_raws or raws
     RF, FIT, HY, TAB = core.load()
     free = {**FREE, **HW_FREE, **extra}
-    RF.Q_SIGMA_MEAS = True
-    RF.SOLVER_NEWTON = OPTS['newton']                        # converged cycle (the default: 10 relaxation steps)
     global _MODS
     _MODS = (RF, FIT, HY, TAB)
-    if unit_gain:                                            # one heat gain per unit: installation / meter differences
-        FIT.period = lambda ts: UNIT_OF.get(ts, 'u?')
-        FIT.KF_FREE, FIT.KF_PIN_LAST, FIT.KF_PRIOR_SD, FIT.KF_RANGE = True, False, 0.10, (0.7, 1.3)
-    if OPTS.get('no_flowcal'):                               # no per-period flow calibration (MID meters)
-        FIT.flow_calibration = lambda rows: {}
-    if unit_gain:                                            # the level factors are made from these groups: one per unit, start 1
-        FIT.flow_calibration = lambda rows: {g: 1.0 for g in {FIT.period(r['ts']) for r in rows if 'ts' in r}}
-    if OPTS['period_gain'] and not unit_gain:                                # one heat gain per half-year, the latest pinned at 1
-        FIT.KF_FREE, FIT.KF_PIN_LAST, FIT.KF_PRIOR_SD, FIT.KF_RANGE = True, True, 0.10, (0.7, 1.3)
-    gain_on = unit_gain or OPTS['period_gain']
     p = dict(start)
-    for k, v in RF.PARAMS.items():
-        if k not in free:
-            FIT.UNPIN[k] = (p.get(k, v[0]), p.get(k, v[0]))
-    FIT.UNPIN.update(free)
-    FIT.SPEC_BANDS_ON = False
+    if OPTS['newton']:                                       # converged cycle (the default: 10 relaxation steps); travels with p
+        p['_newton'] = True
+    o = dict(q_sigma_meas=True, unpin={**{k: (p.get(k, v[0]), p.get(k, v[0])) for k, v in RF.PARAMS.items() if k not in free}, **free})
+    if unit_gain:                                            # one heat gain per unit: installation / meter differences
+        o.update(period=lambda ts: UNIT_OF.get(ts, 'u?'), kf_free=True, kf_pin_last=False, kf_prior_sd=0.10, kf_range=(0.7, 1.3))
+    if OPTS.get('no_flowcal'):                               # no per-period flow calibration (MID meters)
+        o['flow_calibration'] = lambda rows: {}
+    if unit_gain:                                            # the level factors are made from these groups: one per unit, start 1
+        o['flow_calibration'] = lambda rows: {g: 1.0 for g in {UNIT_OF.get(r['ts'], 'u?') for r in rows if 'ts' in r}}
+    if OPTS['period_gain'] and not unit_gain:                # one heat gain per half-year, the latest pinned at 1
+        o.update(kf_free=True, kf_pin_last=True, kf_prior_sd=0.10, kf_range=(0.7, 1.3))
+    if OPTS['direct']:
+        o['row_residuals'] = _direct_rows
+    elif _PAR['n'] > 1:
+        o['row_residuals'] = _pool_rows
+    opts = FIT.FitOptions(**o)
+    period = opts.period
+    gain_on = unit_gain or OPTS['period_gain']
     per = max(50, n_rows // max(1, len(raws)))
     cost = None
     FLOOR['rows'] = {}
@@ -349,10 +345,8 @@ def fit_set(args):
         if OPTS['direct']:
             _add_slopes(RF, FIT, p, rows)
         if _PAR['n'] > 1:
-            _install_par_residuals(FIT, rows)
-        if OPTS['direct']:
-            _install_direct(FIT, RF, rows)
-        p, cost = FIT.fit(rows, {k: v for k, v in p.items() if not k.startswith('kf:')} | ({k: v for k, v in p.items() if k.startswith('kf:')} if gain_on else {}), iters=iters)
+            _start_pool(rows, opts)
+        p, cost = FIT.fit(rows, {k: v for k, v in p.items() if not k.startswith('kf:')} | ({k: v for k, v in p.items() if k.startswith('kf:')} if gain_on else {}), iters=iters, opts=opts)
         print(f'  outer {o + 1}: infer {t_inf:.1f} s, fit {time.time() - t_o - t_inf:.1f} s on {len(rows)} rows', flush=True)
     if _PAR['pool'] is not None:
         _PAR['pool'].terminate(); _PAR['pool'] = None
@@ -363,7 +357,7 @@ def fit_set(args):
     stats = {}
     for i, raw in enumerate(val_raws):
         kfu = p.get(f'kf:u{unit_ids[i]}', 1.0) if unit_gain else 1.0
-        kfp = lambda ts: kfu if unit_gain else p.get('kf:' + FIT.period(ts), 1.0)   # the same factor per period as in the fit
+        kfp = lambda ts: kfu if unit_gain else p.get('kf:' + period(ts), 1.0)   # the same factor per period as in the fit
         kf = kfu
         e, per_bias, inv, pbin, grid = [], {}, [], {}, {}
         vr = raw[::max(1, len(raw) // VAL_ROWS)]
@@ -383,7 +377,7 @@ def fit_set(args):
                 hb = '<25' if hz < 25 else '25-35' if hz < 35 else '35-45' if hz < 45 else '45+'
                 grid.setdefault(gname, {}).setdefault(hb + '|' + bx, []).append(e[-1][0])
             pbin.setdefault('<0.6kW' if r['pel'] < 0.6 else '0.6-1.2kW' if r['pel'] < 1.2 else '>1.2kW', []).append(e[-1][0])
-            per_bias.setdefault(FIT.period(r['ts']) if not unit_gain else 'all', []).append(e[-1][0])
+            per_bias.setdefault(period(r['ts']) if not unit_gain else 'all', []).append(e[-1][0])
         tilt = _tilt(e)
         tdt = _tilt(inv)                                     # the same on (Hz, 1/ΔT): measurement offset vs physics
         print(f'  validation {time.time() - t_v:.1f} s', flush=True)
@@ -475,39 +469,35 @@ def main(argv=None) -> None:
     member = {u: sk for sk in reversed(series_list) for u in SERIES[sk]['oem']}
     units = [int(u) for u in a.units.split(',')] if a.units else sorted(member)
     hw_of = {u: member.get(u, a.series) for u in units}
+    area = {k: float(v) for k, v in (x.split(':') for x in a.uaw_area.split(',') if x)} if a.uaw_area else {}
     for sk in series_list:
-        RF.HARDWARE[sk] = dict(SERIES[sk].get('hw', {}))
+        base, own = None, None
+        for spec in (x for x in a.hw_base.split(',') if x.count(':') >= 1):
+            v_, b_, *o_ = spec.split(':')
+            if v_ == sk and b_ in series_list and sk != a.series:
+                base = b_
+                own = set(o_[0].split('+')) if o_ and o_[0] else set()
+        hw = dict(SERIES[sk].get('hw', {}))
+        if sk in area:                                       # the plate exchanger's heat-transfer area (m²), from its spec
+            hw['hex_area'] = area[sk]
+        RF.register_hardware(sk, hw, base)
         if sk == a.series:
             continue
         prior = os.path.join(os.path.dirname(__file__), f'{sk}_prior.json')
         pr = json.load(open(prior))['params'] if os.path.exists(prior) else {}
-        own = None
-        for spec in (x for x in a.hw_base.split(',') if x.count(':') >= 1):
-            v_, b_, *o_ = spec.split(':')
-            if v_ == sk and b_ in series_list:
-                RF.HW_BASE[sk] = b_
-                own = set(o_[0].split('+')) if o_ and o_[0] else set()
         for k in (x for x in a.hw_free.split(',') if x and (own is None or x in own)):
             start[k + '@' + sk] = pr.get(k, start.get(k, RF.PARAMS[k][0]))
             RF.PARAMS[k + '@' + sk] = RF.PARAMS[k]
             HW_FREE[k + '@' + sk] = FREE.get(k, (RF.PARAMS[k][1], RF.PARAMS[k][2]))
-    if a.uaw_area:
-        area = {k: float(v) for k, v in (x.split(':') for x in a.uaw_area.split(',') if x)}
+    if area:
         for sk, A in area.items():
-            RF.HARDWARE.setdefault(sk, {})['hex_area'] = A
+            if sk not in series_list:                        # a type only named in --uaw-area: its area all the same
+                RF.register_hardware(sk, {**RF.HARDWARE.get(sk, {}), 'hex_area': A}, RF.HW_BASE.get(sk))
         k0 = start.get('uaw', RF.PARAMS['uaw'][0]) / area.get(a.series, 1.0)
         RF.PARAMS['kplate'] = (k0, 0.3 * k0, 3.0 * k0, 'log')
         start['kplate'] = k0
         for k in [k for k in HW_FREE if k.startswith('uaw@')]:
             del HW_FREE[k]
-        _orig_for_hw = RF.for_hw
-
-        def _for_hw_area(p, hw, _o=_orig_for_hw, _a=area):
-            q = _o(p, hw)
-            if hw and hw in _a and 'kplate' in p:
-                q['uaw'] = p['kplate'] * _a[hw]
-            return q
-        RF.for_hw = _for_hw_area                             # module global: heating() and the residuals use it (fork-inherited)
         print(f'plate exchanger from spec: area {area} m2, kplate start {k0:.3f} kW/K/m2', flush=True)
     if a.multi:
         print('generalized model:', {sk: RF.HARDWARE[sk] for sk in series_list}, 'per hardware:', sorted(HW_FREE), flush=True)

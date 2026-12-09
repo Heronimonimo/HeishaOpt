@@ -76,9 +76,22 @@ _TL = threading.local()
 
 # One physical model for all hardware: shared physics parameters, per hardware type its constants from the service
 # manual (refrigerant "_fluid", displacement V, fan power fan700) and fitted sizes as "name@hw" entries (e.g. "uae@TC").
+# The registry is filled through register_hardware() only (it keeps the per-p cache consistent).
 HARDWARE: dict[str, dict] = {}
-_HWC: dict = {}
 HW_BASE: dict = {}      # hw → base hw: a close variant inherits the base's "name@base" parameters unless it has its own
+_HWC: dict = {}
+_HW_VER = [0]
+
+
+def register_hardware(name: str, constants: dict, base: str | None = None) -> None:
+    """Add or replace a hardware type: its constants and optionally the base type whose fitted sizes it inherits."""
+    HARDWARE[name] = dict(constants)
+    if base:
+        HW_BASE[name] = base
+    else:
+        HW_BASE.pop(name, None)
+    _HW_VER[0] += 1
+    _HWC.clear()
 
 
 def for_hw(p: dict, hw: str | None) -> dict:
@@ -86,7 +99,7 @@ def for_hw(p: dict, hw: str | None) -> dict:
     if not hw:
         return p
     c = _HWC.get(hw)
-    if c is not None and c[0] is p:
+    if c is not None and c[0] is p and c[2] == _HW_VER[0]:
         return c[1]
     q = {k: v for k, v in p.items() if "@" not in k}
     for h in ([HW_BASE[hw]] if hw in HW_BASE else []) + [hw]:
@@ -95,7 +108,9 @@ def for_hw(p: dict, hw: str | None) -> dict:
             if k.endswith(suf):
                 q[k[:-len(suf)]] = v
     q.update(HARDWARE.get(hw, {}))
-    _HWC[hw] = (p, q)
+    if "hex_area" in q and "kplate" in q:      # the plate exchanger from its spec: one coefficient × the type's area
+        q["uaw"] = q["kplate"] * q["hex_area"]
+    _HWC[hw] = (p, q, _HW_VER[0])
     return q
 
 
@@ -431,13 +446,10 @@ def _coil_te(t_air: float, rh: float | None, qe: float, uae: float, flat: float,
     return dry + (flat * (1.0 - ice) - kfr * ice) * lat
 
 
-SOLVER_TOL = 0.0      # K: > 0 iterates heating() until tc and te move less than this (up to SOLVER_MAX); 0: the fixed `it` steps
-SOLVER_MAX = 80
-
-
-def _heat_eval(p, hz, t_ret, lpm, t_air, rh, fan, ice, mc, tc, te, m_prev):
-    """One evaluation of the heating cycle at (tc, te): the point, the condenser step (K, 0 at the solution), the coil's
-    evaporating temperature for this duty (= te at the solution) and the mass flow."""
+def _heat_eval(p, hz, t_ret, lpm, t_air, rh, fan, ice, mc, tc, te, m_prev, need_form=False):
+    """One evaluation of the heating cycle at (tc, te): the point, the condenser step (K, 0 at the solution; with
+    need_form the plate-area balance need − 1 instead, for the Newton solver), the coil's evaporating temperature for
+    this duty (= te at the solution) and the mass flow."""
     tl = min(tc, t_ret + sub_at(p, hz) * (tc - t_ret))
     dts = p.get("dps", 0.0) * (m_prev / _mref(p)) ** 2 if p.get("dps", 0.0) > 0 else 0.0   # suction line + 4-way valve
     power, qe, qc, m, h2, pc, pe, p_inv, h2d = _compressor(p, max(1.0, hz * p.get("hzs", 1.0) + p.get("hzo", 0.0)), tc, te - dts, tl, fan, t_air)
@@ -461,13 +473,11 @@ def _heat_eval(p, hz, t_ret, lpm, t_air, rh, fan, ice, mc, tc, te, m_prev):
         x = max(0.2, fan / 520.0)
         t_in = t_air - p["rc"] * qe / (p.get("air520", AIR_520) * x * 1.2754 * 273.15 / (t_air + 273.15) * 1.006)
     te_coil = _coil_te(t_in, rh, qe, g, p["flat"], p.get("kfr", 0.0))
-    if _NEED:
+    if need_form:
         return out, need - 1.0, te_coil, m
     return out, step, te_coil, m
 
 
-_NEED = False          # internal: _heat_eval returns the plate-area balance (need − 1) instead of the relaxation step
-SOLVER_NEWTON = False  # True: solve (tc, te) with damped Newton after a few relaxation steps (converged; research/model build)
 SOLVER_TOL = 1e-3      # K, the Newton solver's tolerance on tc and te
 SOLVER_MAX = 30
 
@@ -482,7 +492,7 @@ def heating(p: dict, hz: float, t_ret: float, lpm: float, t_air: float, rh: floa
     out = None
     m_prev = 0.010
     lo_tc, hi_tc, lo_te, hi_te = t_ret + 0.3, 70.0, -45.0, t_air - 0.1
-    newton = SOLVER_NEWTON or bool(p.get("_newton"))       # per call: a parameter set fitted with the converged solver
+    newton = bool(p.get("_newton"))       # p["_newton"]: damped Newton after a few relaxation steps (converged; as fitted)
     for _ in range(min(it, 6) if newton else it):
         tc = min(hi_tc, max(lo_tc, tc))
         te = max(lo_te, min(hi_te, te))
@@ -492,16 +502,11 @@ def heating(p: dict, hz: float, t_ret: float, lpm: float, t_air: float, rh: floa
     if not newton:
         return out
     # damped Newton on F(tc, te) = (need − 1, te_coil − te): the plate area the duties need, the coil's balance
-    global _NEED
-    def F(a, b):
-        o, st, tco, mm = _heat_eval(p, hz, t_ret, lpm, t_air, rh, fan, ice, mc, a, b, m_prev)
+    def F(a, b):                               # no shared state: solves may run in parallel threads
+        o, st, tco, mm = _heat_eval(p, hz, t_ret, lpm, t_air, rh, fan, ice, mc, a, b, m_prev, need_form=True)
         return o, st, tco - b, mm
     tc = min(hi_tc, max(lo_tc, tc)); te = max(lo_te, min(hi_te, te))
-    _NEED = True
-    try:
-        return _newton(F, tc, te, lo_tc, hi_tc, lo_te, hi_te)
-    finally:
-        _NEED = False
+    return _newton(F, tc, te, lo_tc, hi_tc, lo_te, hi_te)
 
 
 def _newton(F, tc, te, lo_tc, hi_tc, lo_te, hi_te):
@@ -577,7 +582,6 @@ def hz_for_heat(p: dict, q: float, t_ret: float, lpm: float, t_air: float, rh: f
 # ------------------------------------------------------------------------------------------------ fit residuals
 # Weights: the noise each measurement is trusted to (power: S0, 1 W steps → the most precise and important).
 W = {"p": 0.015, "q": 0.25, "o": 0.3, "tc": 0.6, "te": 1.2, "liq": 0.6, "hex": 0.3, "eva": 1.0, "dis": 8.0, "ipm": 1.4}
-COOL_SENSORS = False   # True: cooling rows also fit the refrigerant sensors (pressure, coil pipe, liquid line, discharge)
 def dto_eff(p: dict, row: dict) -> float:
     """K: the outlet reading high while running: a fixed part (dto) plus a coupling to the unit's compartment
     (bwc × ((air + tcr) − water)): a sensor picking up the warm compressor compartment reads the water too warm,
@@ -586,12 +590,10 @@ def dto_eff(p: dict, row: dict) -> float:
     return p.get("dto", 0.0) + p.get("bwc", 0.0) * ((row.get("out") or 0.0) + p.get("tcr", 0.0) - w)
 
 
-Q_SIGMA_MEAS = False   # True: the heat residual's noise from the measurement (flow and ΔT resolution, 5 % gain) instead of W["q"]
-
-
-def q_sigma(row: dict) -> float:
-    """kW: the measured heat's uncertainty from its parts: ΔT ±0.15 K at the flow, flow ±0.3 l/min at the ΔT, 5 % gain."""
-    if not Q_SIGMA_MEAS:
+def q_sigma(row: dict, meas: bool = False) -> float:
+    """kW: the measured heat's uncertainty. W["q"], or with meas (a fit option) from its parts: ΔT ±0.15 K at the flow,
+    flow ±0.3 l/min at the ΔT, 5 % meter scale error."""
+    if not meas:
         return W["q"]
     lpm = max(1.0, row.get("lpm") or 0.0)
     dt = abs((row.get("flow") or 0.0) - (row.get("inlet") or 0.0))
@@ -604,13 +606,16 @@ def q_sigma(row: dict) -> float:
 DIS_AFTER_MIN = 60.0   # the discharge temperature counts only after this long running (the shell warms up for an hour)
 
 
-def residuals(p: dict, row: dict, aux_kw: float, kf: float = 1.0) -> list[float]:
+def residuals(p: dict, row: dict, aux_kw: float, kf: float = 1.0, q_sigma_meas: bool = False,
+              cool_sensors: bool = False) -> list[float]:
     """Weighted residuals of one steady period: row has f (Hz), pel (kW, the S0 meter), q (kW), flow (outlet °C),
     inlet (°C), out (°C, the air at the unit), lpm, and optionally rh, fan, php (kPa gauge), pipe, eva, ipipe, hex,
     dis, ipm, run (minutes running). aux_kw: what the S0 meter sees besides the outdoor unit (the pump). kf: the flow
     sensor's calibration in that period (true flow = measured × kf; HeishaMon's heat is the measured flow × ΔT, so it
     reads the true heat ÷ kf). On the developer's unit the measured heat per Hz stepped −9 % in mid-2024 with the
-    refrigerant side (pressures, temperatures, electricity) unchanged: a measurement drift, fitted per period."""
+    refrigerant side (pressures, temperatures, electricity) unchanged: a measurement drift, fitted per period.
+    q_sigma_meas: the heat residual's noise from the measurement (q_sigma) instead of W["q"]; cool_sensors: cooling rows
+    also fit the refrigerant sensors (pressure, coil pipe, liquid line, discharge). Both are fit options (FitOptions)."""
     p = for_hw(p, row.get("hw"))
     if p.get("gmc", 0.0) and row.get("dmc") is not None:   # the air at the unit: weather station + gmc × microclimate δ
         row = dict(row, out=row["out"] + p["gmc"] * row["dmc"])
@@ -618,9 +623,9 @@ def residuals(p: dict, row: dict, aux_kw: float, kf: float = 1.0) -> list[float]
         kf_ = kf
         pt = cooling(p, row["f"], row["inlet"] - p.get("two", 0.0), row["lpm"] * kf_, row["out"], row.get("fan"))
         q_meas = pt.heat_kw / kf_ - dto_eff(p, row) * row["lpm"] * CW      # the outlet reading high shrinks the cooling ΔT
-        r = [(pt.power_kw + aux_kw - row["pel"]) / W["p"], (q_meas - row["q"]) / q_sigma(row),
+        r = [(pt.power_kw + aux_kw - row["pel"]) / W["p"], (q_meas - row["q"]) / q_sigma(row, q_sigma_meas),
              (pt.outlet + p.get("two", 0.0) - row["flow"]) / W["o"]]
-        if COOL_SENSORS:                              # the sensors in their cooling roles
+        if cool_sensors:                              # the sensors in their cooling roles
             g = lambda k, fn: fn(row[k]) if row.get(k) is not None else 0.0
             r += [g("php", lambda v: (tsat(pt.p_dis) - tsat(v / 1000.0 + G + p.get("dpo", 0.0))) / W["tc"]),   # discharge pressure
                   g("pipe", lambda v: (pt.t_cond + p["offe"] - v) / W["te"]),          # coil pipe: condensing in the coil
@@ -634,14 +639,14 @@ def residuals(p: dict, row: dict, aux_kw: float, kf: float = 1.0) -> list[float]
     if frac < 1.0:                                     # started or stopped within it: the running share of a run at
         pt = heating(p, row["f"], row["inlet"] - p.get("two", 0.0), row["lpm"] * kf, row["out"], row.get("rh"), row.get("fan"), ice=row.get("ice") or 0.0)   # f = the
         pw = frac * pt.power_kw + (1 - frac) * STANDBY_KW + aux_kw                                          # running Hz
-        q_res = (frac * pt.heat_kw / kf - row["q"]) / q_sigma(row) if row.get("q_ok", True) else 0.0
+        q_res = (frac * pt.heat_kw / kf - row["q"]) / q_sigma(row, q_sigma_meas) if row.get("q_ok", True) else 0.0
         return [(pw - row["pel"]) / W["p"], q_res] + [0.0] * 8   # temperatures mix on and off: not used
     pt = heating(p, row["f"], row["inlet"] - p.get("two", 0.0), row["lpm"] * kf, row["out"], row.get("rh"), row.get("fan"), ice=row.get("ice") or 0.0)
     q_meas = pt.heat_kw / kf + dto_eff(p, row) * row["lpm"] * CW     # what the sensors' ΔT makes of it
     run = row.get("run")
     if run is not None and p.get("su_a", 0.0) > 0:
         q_meas -= p["su_a"] * math.exp(-run / max(1.0, p.get("su_tau", 15.0)))
-    q_res = (q_meas - row["q"]) / q_sigma(row) if row.get("q_ok", True) else 0.0   # heat: only with a known flow zero
+    q_res = (q_meas - row["q"]) / q_sigma(row, q_sigma_meas) if row.get("q_ok", True) else 0.0   # heat: only with a known flow zero
     r = [(pt.power_kw + aux_kw - row["pel"]) / W["p"], q_res, (pt.outlet + p.get("two", 0.0) - row["flow"]) / W["o"]]
     opt = (("php", lambda v: (tsat(pt.p_dis) - tsat(v / 1000.0 + G + p.get("dpo", 0.0))) / W["tc"]),
            ("pipe", lambda v: (pt.t_evap + p["offe"] - v) / W["te"]),

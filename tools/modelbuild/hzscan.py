@@ -26,7 +26,8 @@ def main(a, RF) -> None:
     with open(a.hzscan) as f:
         doc = json.load(f)
     base = {**RF_.defaults(), **doc['params']}
-    RF_.SOLVER_NEWTON = bool(doc.get('newton'))
+    if doc.get('newton'):                                   # the converged solver travels with the parameters
+        base['_newton'] = True
     out = {'kind': 'hzscan', 'params_from': a.hzscan, 'units': {}}
     for sid in (int(u) for u in a.units.split(',')):
         st = [dict(r, out=r['wxT']) for r in oem.steady_rows(oem.fetch(sid, a.cache, interval=a.interval, offline=a.offline), RF_.CW, interval=a.interval)

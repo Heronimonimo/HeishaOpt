@@ -14,15 +14,11 @@ assert sid == "J" and SD.for_model("MDC07J3E5")[0] == "J" and SD.for_model("MDC0
 assert set(spec["params"]) <= set(RF.PARAMS), set(spec["params"]) - set(RF.PARAMS)
 p = {**RF.defaults(), **spec["params"]}
 
-# '_newton' in the parameters = the module flag, without touching the module flag
-assert RF.SOLVER_NEWTON is False
+# the solver is chosen per parameter set: '_newton' converges, without it the relaxation steps (no module flag)
+assert not hasattr(RF, "SOLVER_NEWTON")
 a = RF.heating({**p, "_newton": True}, 30.0, 30.0, 15.0, 5.0, 85.0)
-RF.SOLVER_NEWTON = True
-b = RF.heating(p, 30.0, 30.0, 15.0, 5.0, 85.0)
-RF.SOLVER_NEWTON = False
 c = RF.heating(p, 30.0, 30.0, 15.0, 5.0, 85.0)
-assert abs(a.power_kw - b.power_kw) < 1e-12 and abs(a.heat_kw - b.heat_kw) < 1e-12
-assert RF.SOLVER_NEWTON is False and abs(c.power_kw - RF.heating(p, 30.0, 30.0, 15.0, 5.0, 85.0).power_kw) < 1e-12
+assert a.heat_kw > 0 and c.heat_kw > 0 and abs(a.heat_kw - c.heat_kw) / a.heat_kw < 0.02
 print("per-call solver ok")
 
 # the plan's way round: heat → (power, Hz); more heat needs more of both; the J floor sits near 19.5 Hz at low heat

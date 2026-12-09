@@ -30,15 +30,11 @@ def main(argv=None) -> None:
     with open(os.path.join(os.path.dirname(__file__), f'{a.series}_prior.json')) as f:
         prior = json.load(f)['params']
     start = {**RF.defaults(), **prior}
-    for k, v in RF.PARAMS.items():                       # pin everything except the free set at the prior
-        if k not in FREE:
-            FIT.UNPIN[k] = (start.get(k, v[0]), start.get(k, v[0]))
-    FIT.UNPIN.update(FREE)
-    FIT.SPEC_BANDS_ON = False
-    warm = [x for x in FIT.table_points(tuple(ser['models'])) if x['out'] <= HEAT_MAX_OUT]
-    FIT.COLD_TABLE = (FIT.table_points(tuple(ser['models']), warm_only=False, cold_only=True), 1.0, 0.15)
+    unpin = {**{k: (start.get(k, v[0]), start.get(k, v[0])) for k, v in RF.PARAMS.items() if k not in FREE}, **FREE}
+    warm = [x for x in FIT.table_points(tuple(ser['models'])) if x['out'] <= HEAT_MAX_OUT]   # pin all but the free set
+    opts = FIT.FitOptions(unpin=unpin, cold_table=(FIT.table_points(tuple(ser['models']), warm_only=False, cold_only=True), 1.0, 0.15))
     t0 = time.time()
-    p, cost = FIT.fit([], start, iters=a.iters, table=warm, table_weight=1.0, log=lambda m: print(m, flush=True))
+    p, cost = FIT.fit([], start, iters=a.iters, table=warm, table_weight=1.0, log=lambda m: print(m, flush=True), opts=opts)
     # table residuals per variant (model power at the table's capacity vs the table's power)
     rep = {}
     for mdl in ser['models']:

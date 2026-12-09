@@ -56,10 +56,10 @@ def main(argv=None) -> None:
         res = {'hw': sk, 'V0': hw0.get('V'), 'rows': len(rows), 'pel_terciles_kw': [t1, t2],
                'q_kw_p50': _q([r['q'] for r in rows], .5), 'q_kw_p98': _q([r['q'] for r in rows], .98), 'by_scale': {}}
         for mode, s in [(m, x) for m in ('V', 'size') for x in scales]:
-            RF.HARDWARE[sk] = dict(hw0, V=hw0.get('V', p.get('V')) * s)
+            hw = dict(hw0, V=hw0.get('V', p.get('V')) * s)
             if mode == 'size':                               # the whole machine scaled: coil and plate exchanger with it
-                RF.HARDWARE[sk].update(uac=p['uac'] * s * hw0.get('V', p['V']) / p['V'], uaw=p['uaw'] * s * hw0.get('V', p['V']) / p['V'])
-            RF._HWC.clear()
+                hw.update(uac=p['uac'] * s * hw0.get('V', p['V']) / p['V'], uaw=p['uaw'] * s * hw0.get('V', p['V']) / p['V'])
+            RF.register_hardware(sk, hw, RF.HW_BASE.get(sk))
             rat, hz, miss, band = [], [], 0, {'low': [], 'mid': [], 'high': []}
             for r in rows:
                 try:
@@ -83,8 +83,7 @@ def main(argv=None) -> None:
                 'level': round(lvl, 3) if lvl else None, 'unsolved': miss,
                 'shape': {k: round(S.median(v) / lvl, 3) if v and lvl else None for k, v in band.items()},
                 'spread_p10_p90': [_q(rat, .1), _q(rat, .9)], 'hz': [_q(hz, .05), _q(hz, .5), _q(hz, .95)]}
-        RF.HARDWARE[sk] = hw0
-        RF._HWC.clear()
+        RF.register_hardware(sk, hw0, RF.HW_BASE.get(sk))
         doc['units'][str(u)] = res
         print(f'capcheck {u}: ' + json.dumps(res), flush=True)
     os.makedirs('models', exist_ok=True)

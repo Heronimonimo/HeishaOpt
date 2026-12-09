@@ -201,7 +201,8 @@ def main(a, RF_unused=None):
     with open(a.q15) as f:
         doc = json.load(f)
     p = {**RF.defaults(), **doc['params']}
-    RF.SOLVER_NEWTON = bool(doc.get('newton'))
+    if doc.get('newton'):                                   # the converged solver travels with the parameters
+        p['_newton'] = True
     out = {}
     for u in a.units.split(','):
         out[u] = evaluate(RF, HY, p, int(u), a)
