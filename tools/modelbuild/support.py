@@ -78,7 +78,8 @@ def build() -> list[dict]:
         src = []
         has_table = code in T or code in tables.SUPPLEMENT
         if code in T:
-            src.append({'kind': 'panasonic_table', 'ref': f'service manual capacity table ({T[code]["name"]})'})
+            src.append({'kind': 'panasonic_table',
+                        'ref': T[code].get('source') or f'service manual capacity table ({T[code]["name"]})'})
         elif code in tables.SUPPLEMENT:
             src.append({'kind': 'panasonic_table', 'ref': tables.SUPPLEMENT[code]['source']})
         if code in km:

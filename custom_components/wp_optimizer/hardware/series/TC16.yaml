@@ -1,0 +1,38 @@
+# A Series file (ADR-0001, ADR-0004): every value with its source; an unknown value is null with a note.
+# Contribute a missing value with the "Hardware data" issue form or a pull request (sources required).
+series: "TC16"
+name: "Aquarea T-CAP J generation monobloc 16 kW (WH-MXC16J9E8: larger compressor and plate exchanger than the 9/12)"
+models: ["MXC16J9E8"]
+refrigerant:
+  value: "R32"
+  source: "Panasonic service manual PAPAMY2112029CE (WH-MXC16J9E8)"
+compressor:
+  value: "Panasonic 9JD650XAA22, 65 cm3"
+  source: "Panasonic service manual PAPAMY2112029CE (WH-MXC16J9E8) parts list"
+frequency_grid_outdoor_c: [-20, -15, -10, -7, -2, 2, 7, 12, 15, 20]
+constants:
+  compressor_displacement_m3:
+    value: 6.5e-05
+    source: "Panasonic service manual PAPAMY2112029CE (WH-MXC16J9E8): compressor 9JD650XAA22, 65 cm3 (from the part number, as 9JD420 = 42 cm3)"
+  fan_power_700rpm_kw:
+    value: 0.206
+    source: "Panasonic service manual PAPAMY2112029CE (WH-MXC16J9E8): 2 fans (60 W each, top / bottom), scaled as the J fan"
+  coil_airflow_520rpm_m3_per_s:
+    value: 1.268
+    source: "Panasonic service manual PAPAMY2112029CE (WH-MXC16J9E8): 95.1 m3/min heating at 630/670 rpm (mean 650); scaled to 520 rpm"
+plate_hex:
+  plates:
+    value: 56
+    source: "Panasonic service manual PAPAMY2112029CE (WH-MXC16J9E8) (hot water coil: brazed plate, 56 plates, 99.3 x 121 x 333 mm)"
+  plate_width_mm:
+    value: 121
+    source: "Panasonic service manual PAPAMY2112029CE (WH-MXC16J9E8)"
+  plate_length_mm:
+    value: 333
+    source: "Panasonic service manual PAPAMY2112029CE (WH-MXC16J9E8)"
+refrigerant_charge_kg:
+  value: 1.8
+  source: "Panasonic service manual PAPAMY2112029CE (WH-MXC16J9E8) (1.80 kg R32)"
+deice_rule:
+  value: null
+  note: "not read from PAPAMY2112029CE yet; the integration uses the J rule"

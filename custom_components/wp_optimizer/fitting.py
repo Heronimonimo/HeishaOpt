@@ -24,7 +24,7 @@ from .reference_tables_data import TABLES
 from .model import WIND_REF, Params, flow_for, local_air, mass_rows, sun_kw, unit_of
 from . import unitmap as UM
 from .unitmap import SOURCE_DEFAULTS as UM_DEFAULTS
-from . import climate, hardware_config, reference_tables
+from . import climate, hardware_config, heishamon_models, reference_tables
 from .optimizer import qmax_at
 
 # the parts of the coordinator log under its name, as before the split into modules
@@ -304,7 +304,10 @@ class FittingMixin:
             elif not eid:
                 self.table_reason = "auto: no model sensor configured; min/max heat output settings are used"
             else:
-                self.table_reason = f"auto: model '{raw}' has no table; min/max heat output settings are used"
+                unit = heishamon_models.outdoor_code(raw)
+                self.table_reason = (f"auto: model '{raw}' (outdoor unit WH-{unit}) has no table; min/max heat output "
+                                     f"settings are used" if unit else
+                                     f"auto: model '{raw}' has no table; min/max heat output settings are used")
 
     def _model_alias(self, raw: str) -> str | None:
         """The Model (and its reference table) for a HeishaMon model code that has no table of its own, from the Model

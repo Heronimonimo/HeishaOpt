@@ -28,7 +28,7 @@ models:
     expected_source: null
     deice_rule: true
     deice_source: "Panasonic service manual PAPAMY1709003CE (Mono Bloc Unit WH-MDC05H3E5 / WH-MDC07H3E5 / WH-MDC09H3E5, 2017) §14.2.2 p.127, read visually from the judging chart: -26 °C flat at outdoor <= -20 °C, linear to -6 °C at +5 °C, flat above (the J monobloc's line)"
-    frequency_limits_source: null
+    frequency_limits_source: "minimum: older H generation reports (haustechnikdialog.de 262869 search snippet: an H 5 kW monobloc at 16 Hz; photovoltaikforum.com thread 164577 p.294, p.303: an H 5 kW split at 18 Hz, about 220 W): 16-18 Hz; not reported for this Model"
   MDC09H3E5:
     series: "H"
     level: "silver"
@@ -55,7 +55,7 @@ models:
     expected_source: null
     deice_rule: true
     deice_source: "Panasonic service manual PAPAMY1709003CE (Mono Bloc Unit WH-MDC05H3E5 / WH-MDC07H3E5 / WH-MDC09H3E5, 2017) §14.2.2 p.127, read visually from the judging chart: -26 °C flat at outdoor <= -20 °C, linear to -6 °C at +5 °C, flat above (the J monobloc's line)"
-    frequency_limits_source: null
+    frequency_limits_source: "minimum: older H generation reports (haustechnikdialog.de 262869 search snippet: an H 5 kW monobloc at 16 Hz; photovoltaikforum.com thread 164577 p.294, p.303: an H 5 kW split at 18 Hz, about 220 W): 16-18 Hz; not reported for this Model"
   MDC05H3E5:
     series: "H5"
     level: "silver"
@@ -82,7 +82,258 @@ models:
     expected_source: null
     deice_rule: true
     deice_source: "Panasonic service manual PAPAMY1709003CE (Mono Bloc Unit WH-MDC05H3E5 / WH-MDC07H3E5 / WH-MDC09H3E5, 2017) §13.2.2 p.122, read visually from the judging chart: -26 °C flat at outdoor <= -20 °C, linear to -6 °C at +5 °C, flat above (the J monobloc's line)"
-    frequency_limits_source: null
+    frequency_limits_source: "minimum: older H generation reports (haustechnikdialog.de 262869 search snippet: an H 5 kW monobloc at 16 Hz; photovoltaikforum.com thread 164577 p.294, p.303: an H 5 kW split at 18 Hz, about 220 W): 16-18 Hz; 16 Hz read on the remote of this Model (single unconfirmed report)"
+  UD07HE5:
+    series: "HS"
+    level: "silver"
+    level_text: "Silver"
+    level_means: "table data"
+    gate: "table, not fitted"
+    gold_pending: null
+    verification_note: null
+    help: "docs/support-levels.md#silver"
+    type: "split"
+    refrigerant: "R410A"
+    verified_by: 0
+    table_fit_holdout_abs_pct: null
+    reported_unit_heat_factor: null
+    series_units: []
+    own_units: []
+    in_fitted_model: false
+    table_sources:
+      - kind: "panasonic_table"
+        ref: "service manual capacity table (WH-UD07HE5 (split H outdoor unit, 7 kW))"
+    expected_mape_pct: null
+    expected_bias_pct: null
+    expected_cold_mape_pct: null
+    expected_source: null
+    deice_rule: false
+    deice_source: "not known for this Series; the integration uses the J rule"
+    frequency_limits_source: "minimum: older H generation reports (haustechnikdialog.de 262869 search snippet: an H 5 kW monobloc at 16 Hz; photovoltaikforum.com thread 164577 p.294, p.303: an H 5 kW split at 18 Hz, about 220 W): 16-18 Hz; not reported for this Model"
+  UD09HE5:
+    series: "HS"
+    level: "silver"
+    level_text: "Silver"
+    level_means: "table data"
+    gate: "table, not fitted"
+    gold_pending: null
+    verification_note: null
+    help: "docs/support-levels.md#silver"
+    type: "split"
+    refrigerant: "R410A"
+    verified_by: 0
+    table_fit_holdout_abs_pct: null
+    reported_unit_heat_factor: null
+    series_units: []
+    own_units: []
+    in_fitted_model: false
+    table_sources:
+      - kind: "panasonic_table"
+        ref: "service manual capacity table (WH-UD09HE5 (split H outdoor unit, 9 kW))"
+    expected_mape_pct: null
+    expected_bias_pct: null
+    expected_cold_mape_pct: null
+    expected_source: null
+    deice_rule: false
+    deice_source: "not known for this Series; the integration uses the J rule"
+    frequency_limits_source: "minimum: older H generation reports (haustechnikdialog.de 262869 search snippet: an H 5 kW monobloc at 16 Hz; photovoltaikforum.com thread 164577 p.294, p.303: an H 5 kW split at 18 Hz, about 220 W): 16-18 Hz; not reported for this Model"
+  UD09HE8:
+    series: "HS12"
+    level: "silver"
+    level_text: "Silver"
+    level_means: "table data"
+    gate: "table, not fitted"
+    gold_pending: null
+    verification_note: null
+    help: "docs/support-levels.md#silver"
+    type: "split"
+    refrigerant: "R410A"
+    verified_by: 0
+    table_fit_holdout_abs_pct: null
+    reported_unit_heat_factor: null
+    series_units: []
+    own_units: []
+    in_fitted_model: false
+    table_sources:
+      - kind: "panasonic_table"
+        ref: "service manual capacity table (WH-UD09HE8 (split H outdoor unit, 3-phase, 9 kW))"
+    expected_mape_pct: null
+    expected_bias_pct: null
+    expected_cold_mape_pct: null
+    expected_source: null
+    deice_rule: false
+    deice_source: "not known for this Series; the integration uses the J rule"
+    frequency_limits_source: "minimum: older H generation reports (haustechnikdialog.de 262869 search snippet: an H 5 kW monobloc at 16 Hz; photovoltaikforum.com thread 164577 p.294, p.303: an H 5 kW split at 18 Hz, about 220 W): 16-18 Hz; not reported for this Model"
+  UD12HE5:
+    series: "HS12"
+    level: "silver"
+    level_text: "Silver"
+    level_means: "table data"
+    gate: "table, not fitted"
+    gold_pending: null
+    verification_note: null
+    help: "docs/support-levels.md#silver"
+    type: "split"
+    refrigerant: "R410A"
+    verified_by: 0
+    table_fit_holdout_abs_pct: null
+    reported_unit_heat_factor: null
+    series_units: []
+    own_units: []
+    in_fitted_model: false
+    table_sources:
+      - kind: "panasonic_table"
+        ref: "service manual capacity table (WH-UD12HE5 (split H outdoor unit, 12 kW))"
+      - kind: "keymark"
+        ref: "HP KEYMARK certificate 011-1W0515 (2021-12-08), subtype 4134"
+    expected_mape_pct: null
+    expected_bias_pct: null
+    expected_cold_mape_pct: null
+    expected_source: null
+    deice_rule: false
+    deice_source: "not known for this Series; the integration uses the J rule"
+    frequency_limits_source: "minimum: older H generation reports (haustechnikdialog.de 262869 search snippet: an H 5 kW monobloc at 16 Hz; photovoltaikforum.com thread 164577 p.294, p.303: an H 5 kW split at 18 Hz, about 220 W): 16-18 Hz; not reported for this Model"
+  UD12HE8:
+    series: "HS12"
+    level: "silver"
+    level_text: "Silver"
+    level_means: "table data"
+    gate: "table, not fitted"
+    gold_pending: null
+    verification_note: null
+    help: "docs/support-levels.md#silver"
+    type: "split"
+    refrigerant: "R410A"
+    verified_by: 0
+    table_fit_holdout_abs_pct: null
+    reported_unit_heat_factor: null
+    series_units: []
+    own_units: []
+    in_fitted_model: false
+    table_sources:
+      - kind: "panasonic_table"
+        ref: "service manual capacity table (WH-UD12HE8 (split H outdoor unit, 3-phase, 12 kW))"
+      - kind: "keymark"
+        ref: "HP KEYMARK certificate 011-1W0515 (2021-12-08), subtype 4134"
+    expected_mape_pct: null
+    expected_bias_pct: null
+    expected_cold_mape_pct: null
+    expected_source: null
+    deice_rule: false
+    deice_source: "not known for this Series; the integration uses the J rule"
+    frequency_limits_source: "minimum: older H generation reports (haustechnikdialog.de 262869 search snippet: an H 5 kW monobloc at 16 Hz; photovoltaikforum.com thread 164577 p.294, p.303: an H 5 kW split at 18 Hz, about 220 W): 16-18 Hz; not reported for this Model"
+  UD16HE5:
+    series: "HS12"
+    level: "silver"
+    level_text: "Silver"
+    level_means: "table data"
+    gate: "table, not fitted"
+    gold_pending: null
+    verification_note: null
+    help: "docs/support-levels.md#silver"
+    type: "split"
+    refrigerant: "R410A"
+    verified_by: 0
+    table_fit_holdout_abs_pct: null
+    reported_unit_heat_factor: null
+    series_units: []
+    own_units: []
+    in_fitted_model: false
+    table_sources:
+      - kind: "panasonic_table"
+        ref: "service manual capacity table (WH-UD16HE5 (split H outdoor unit, 16 kW))"
+      - kind: "keymark"
+        ref: "HP KEYMARK certificate 011-1W0515 (2021-12-08), subtype 4134"
+    expected_mape_pct: null
+    expected_bias_pct: null
+    expected_cold_mape_pct: null
+    expected_source: null
+    deice_rule: false
+    deice_source: "not known for this Series; the integration uses the J rule"
+    frequency_limits_source: "minimum: older H generation reports (haustechnikdialog.de 262869 search snippet: an H 5 kW monobloc at 16 Hz; photovoltaikforum.com thread 164577 p.294, p.303: an H 5 kW split at 18 Hz, about 220 W): 16-18 Hz; not reported for this Model"
+  UD16HE8:
+    series: "HS12"
+    level: "silver"
+    level_text: "Silver"
+    level_means: "table data"
+    gate: "table, not fitted"
+    gold_pending: null
+    verification_note: null
+    help: "docs/support-levels.md#silver"
+    type: "split"
+    refrigerant: "R410A"
+    verified_by: 0
+    table_fit_holdout_abs_pct: null
+    reported_unit_heat_factor: null
+    series_units: []
+    own_units: []
+    in_fitted_model: false
+    table_sources:
+      - kind: "panasonic_table"
+        ref: "service manual capacity table (WH-UD16HE8 (split H outdoor unit, 3-phase, 16 kW))"
+      - kind: "keymark"
+        ref: "HP KEYMARK certificate 011-1W0515 (2021-12-08), subtype 4134"
+    expected_mape_pct: null
+    expected_bias_pct: null
+    expected_cold_mape_pct: null
+    expected_source: null
+    deice_rule: false
+    deice_source: "not known for this Series; the integration uses the J rule"
+    frequency_limits_source: "minimum: older H generation reports (haustechnikdialog.de 262869 search snippet: an H 5 kW monobloc at 16 Hz; photovoltaikforum.com thread 164577 p.294, p.303: an H 5 kW split at 18 Hz, about 220 W): 16-18 Hz; not reported for this Model"
+  UD03HE5:
+    series: "HS5"
+    level: "silver"
+    level_text: "Silver"
+    level_means: "table data"
+    gate: "table, not fitted"
+    gold_pending: null
+    verification_note: null
+    help: "docs/support-levels.md#silver"
+    type: "split"
+    refrigerant: "R410A"
+    verified_by: 0
+    table_fit_holdout_abs_pct: null
+    reported_unit_heat_factor: null
+    series_units: []
+    own_units: []
+    in_fitted_model: false
+    table_sources:
+      - kind: "panasonic_table"
+        ref: "service manual capacity table (WH-UD03HE5 (split H outdoor unit, 3.2 kW))"
+    expected_mape_pct: null
+    expected_bias_pct: null
+    expected_cold_mape_pct: null
+    expected_source: null
+    deice_rule: false
+    deice_source: "not known for this Series; the integration uses the J rule"
+    frequency_limits_source: "minimum: as the UD05HE5 (the same outdoor unit family, 1.20 kg): one measured owner report of the 5 kW (photovoltaikforum.com thread 164577 p.294, p.303), 18 Hz"
+  UD05HE5:
+    series: "HS5"
+    level: "silver"
+    level_text: "Silver"
+    level_means: "table data"
+    gate: "table, not fitted"
+    gold_pending: null
+    verification_note: null
+    help: "docs/support-levels.md#silver"
+    type: "split"
+    refrigerant: "R410A"
+    verified_by: 0
+    table_fit_holdout_abs_pct: null
+    reported_unit_heat_factor: null
+    series_units: []
+    own_units: []
+    in_fitted_model: false
+    table_sources:
+      - kind: "panasonic_table"
+        ref: "service manual capacity table (WH-UD05HE5 (split H outdoor unit, 5 kW))"
+    expected_mape_pct: null
+    expected_bias_pct: null
+    expected_cold_mape_pct: null
+    expected_source: null
+    deice_rule: false
+    deice_source: "not known for this Series; the integration uses the J rule"
+    frequency_limits_source: "minimum: one measured owner report (photovoltaikforum.com thread 164577 p.294, p.303): 18 Hz at about 220 W (H 5 kW split)"
   MDC05J3E5:
     series: "J"
     level: "silver"
@@ -111,7 +362,7 @@ models:
     expected_source: null
     deice_rule: true
     deice_source: "Panasonic service manual WH-MDC05/07/09J3E5, 15.2.2 Deice judging condition (read from the graph; defrost.py)"
-    frequency_limits_source: "capacity.py FREQ_STEPS (WH-MDC05J3E5: confirmed on the developer's history; reading <= -11 C: 69 Hz, <= -4: 59, <= 4: 47, above: 35), sampled at the grid point; minimum: the J minimum compressor frequency 19-20 Hz on all three J models (the owner's HeishaMon experience, 8 Dec 2026), not yet per outdoor point"
+    frequency_limits_source: "minimum: owner reports (HeishaMon / Service Cloud readings; photovoltaikforum.com thread 164577, akkudoktor.net 35202, github.com/heishamon/HeishaMon issues 465, 1152, 1157), 5+ independent: 19-20 Hz on all three J monobloc sizes; maximum: owner reports, 2 independent (photovoltaikforum.com thread 189605 #33.159; akkudoktor.net 35202): 35 Hz at 5 C and warmer, 47-48 Hz below; the colder steps (59 Hz at -4 C and colder, 69 at -11 C and colder) from the developer's own history (capacity.py FREQ_STEPS)"
   MDC07J3E5:
     series: "J"
     level: "silver"
@@ -140,7 +391,7 @@ models:
     expected_source: null
     deice_rule: true
     deice_source: "Panasonic service manual WH-MDC05/07/09J3E5, 15.2.2 Deice judging condition (read from the graph; defrost.py)"
-    frequency_limits_source: "minimum: the J minimum compressor frequency 19-20 Hz on all three J models (the owner's HeishaMon experience, 8 Dec 2026), not yet per outdoor point"
+    frequency_limits_source: "minimum: owner reports (HeishaMon / Service Cloud readings; photovoltaikforum.com thread 164577, akkudoktor.net 35202, github.com/heishamon/HeishaMon issues 465, 1152, 1157), 5+ independent: 19-20 Hz on all three J monobloc sizes; maximum: single unconfirmed report (haustechnikdialog.de 271553, search snippet only; mono or split not stated): 68 Hz at -3 C, 78 Hz at -4 C and colder"
   MDC09J3E5:
     series: "J"
     level: "silver"
@@ -169,7 +420,239 @@ models:
     expected_source: null
     deice_rule: true
     deice_source: "Panasonic service manual WH-MDC05/07/09J3E5, 15.2.2 Deice judging condition (read from the graph; defrost.py)"
-    frequency_limits_source: "minimum: the J minimum compressor frequency 19-20 Hz on all three J models (the owner's HeishaMon experience, 8 Dec 2026), not yet per outdoor point"
+    frequency_limits_source: "minimum: owner reports (HeishaMon / Service Cloud readings; photovoltaikforum.com thread 164577, akkudoktor.net 35202, github.com/heishamon/HeishaMon issues 465, 1152, 1157), 5+ independent: 19-20 Hz on all three J monobloc sizes; maximum: single unconfirmed report (haustechnikdialog.de 262750 / 257328, search snippets only): 77 Hz, rising to 89 Hz at -10 C and colder"
+  UD07JE5:
+    series: "JS"
+    level: "silver"
+    level_text: "Silver"
+    level_means: "table data"
+    gate: "table, not fitted"
+    gold_pending: null
+    verification_note: null
+    help: "docs/support-levels.md#silver"
+    type: "split"
+    refrigerant: "R32"
+    verified_by: 0
+    table_fit_holdout_abs_pct: null
+    reported_unit_heat_factor: null
+    series_units: []
+    own_units: []
+    in_fitted_model: false
+    table_sources:
+      - kind: "panasonic_table"
+        ref: "service manual capacity table (WH-UD07JE5 (split J outdoor unit, 7 kW))"
+      - kind: "keymark"
+        ref: "HP KEYMARK certificate 011-1W0208 (2020-01-08), subtype 4137"
+    expected_mape_pct: null
+    expected_bias_pct: null
+    expected_cold_mape_pct: null
+    expected_source: null
+    deice_rule: false
+    deice_source: "not known for this Series; the integration uses the J rule"
+    frequency_limits_source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.298, p.396, p.419): 19 Hz at about 450 W; maximum: single unconfirmed report (haustechnikdialog.de 262869, search snippet): 86 Hz maximum in heating for the 7 kW split, outdoor temperature not stated (taken for the cold points)"
+  UD09JE5:
+    series: "JS"
+    level: "silver"
+    level_text: "Silver"
+    level_means: "table data"
+    gate: "table, not fitted"
+    gold_pending: null
+    verification_note: null
+    help: "docs/support-levels.md#silver"
+    type: "split"
+    refrigerant: "R32"
+    verified_by: 0
+    table_fit_holdout_abs_pct: null
+    reported_unit_heat_factor: null
+    series_units: []
+    own_units: []
+    in_fitted_model: false
+    table_sources:
+      - kind: "panasonic_table"
+        ref: "service manual capacity table (WH-UD09JE5 (split J outdoor unit, 9 kW))"
+      - kind: "keymark"
+        ref: "HP KEYMARK certificate 011-1W0209 (2020-01-08), subtype 4138"
+    expected_mape_pct: null
+    expected_bias_pct: null
+    expected_cold_mape_pct: null
+    expected_source: null
+    deice_rule: false
+    deice_source: "not known for this Series; the integration uses the J rule"
+    frequency_limits_source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.298, p.396, p.419): 19 Hz at about 450 W"
+  UD03JE5:
+    series: "JS5"
+    level: "silver"
+    level_text: "Silver"
+    level_means: "table data"
+    gate: "table, not fitted"
+    gold_pending: null
+    verification_note: null
+    help: "docs/support-levels.md#silver"
+    type: "split"
+    refrigerant: "R32"
+    verified_by: 0
+    table_fit_holdout_abs_pct: null
+    reported_unit_heat_factor: null
+    series_units: []
+    own_units: []
+    in_fitted_model: false
+    table_sources:
+      - kind: "panasonic_table"
+        ref: "service manual capacity table (WH-UD03JE5 (split J outdoor unit, 3.2 kW))"
+      - kind: "keymark"
+        ref: "HP KEYMARK certificate 011-1W0207 (2020-01-08), subtype 4136"
+    expected_mape_pct: null
+    expected_bias_pct: null
+    expected_cold_mape_pct: null
+    expected_source: null
+    deice_rule: false
+    deice_source: "not known for this Series; the integration uses the J rule"
+    frequency_limits_source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.179, p.298, p.301): 15 Hz at about 230-260 W"
+  UD05JE5:
+    series: "JS5"
+    level: "silver"
+    level_text: "Silver"
+    level_means: "table data"
+    gate: "table, not fitted"
+    gold_pending: null
+    verification_note: null
+    help: "docs/support-levels.md#silver"
+    type: "split"
+    refrigerant: "R32"
+    verified_by: 0
+    table_fit_holdout_abs_pct: null
+    reported_unit_heat_factor: null
+    series_units: []
+    own_units: []
+    in_fitted_model: false
+    table_sources:
+      - kind: "panasonic_table"
+        ref: "service manual capacity table (WH-UD05JE5 (split J outdoor unit, 5 kW))"
+      - kind: "keymark"
+        ref: "HP KEYMARK certificate 011-1W0207 (2020-01-08), subtype 4136"
+    expected_mape_pct: null
+    expected_bias_pct: null
+    expected_cold_mape_pct: null
+    expected_source: null
+    deice_rule: false
+    deice_source: "not known for this Series; the integration uses the J rule"
+    frequency_limits_source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.179, p.298, p.301): 15 Hz at about 230-260 W"
+  UDZ03KE5:
+    series: "K"
+    level: "silver"
+    level_text: "Silver"
+    level_means: "table data"
+    gate: "table, not fitted"
+    gold_pending: null
+    verification_note: null
+    help: "docs/support-levels.md#silver"
+    type: "split"
+    refrigerant: "R32"
+    verified_by: 0
+    table_fit_holdout_abs_pct: null
+    reported_unit_heat_factor: null
+    series_units: []
+    own_units: []
+    in_fitted_model: false
+    table_sources:
+      - kind: "panasonic_table"
+        ref: "service manual capacity table (WH-UDZ03KE5 (split K outdoor unit, 3.2 kW))"
+      - kind: "keymark"
+        ref: "HP KEYMARK certificate 011-1W0604 (2023-04-28), subtype 3802"
+    expected_mape_pct: null
+    expected_bias_pct: null
+    expected_cold_mape_pct: null
+    expected_source: null
+    deice_rule: false
+    deice_source: "not known for this Series; the integration uses the J rule"
+    frequency_limits_source: "minimum: conflicting owner reports (photovoltaikforum.com thread 219455 p.7: 15 Hz measured at 164 W; thread 189605 #32.507: 'same compressor as the 5 kW', 19 Hz, a claim): 15-16 Hz"
+  UDZ05KE5:
+    series: "K"
+    level: "silver"
+    level_text: "Silver"
+    level_means: "table data"
+    gate: "table, not fitted"
+    gold_pending: null
+    verification_note: null
+    help: "docs/support-levels.md#silver"
+    type: "split"
+    refrigerant: "R32"
+    verified_by: 0
+    table_fit_holdout_abs_pct: null
+    reported_unit_heat_factor: null
+    series_units: []
+    own_units: []
+    in_fitted_model: false
+    table_sources:
+      - kind: "panasonic_table"
+        ref: "service manual capacity table (WH-UDZ05KE5 (split K outdoor unit, 5 kW))"
+      - kind: "keymark"
+        ref: "HP KEYMARK certificate 011-1W0605 (2023-04-28), subtype 4685"
+    expected_mape_pct: null
+    expected_bias_pct: null
+    expected_cold_mape_pct: null
+    expected_source: null
+    deice_rule: false
+    deice_source: "not known for this Series; the integration uses the J rule"
+    frequency_limits_source: "minimum: owner reports, 3 independent (photovoltaikforum.com threads 189605 #32.505 and 219455 p.15; haustechnikdialog.de 290039): 19-20 Hz"
+  UDZ07KE5:
+    series: "K"
+    level: "silver"
+    level_text: "Silver"
+    level_means: "table data"
+    gate: "table, not fitted"
+    gold_pending: null
+    verification_note: null
+    help: "docs/support-levels.md#silver"
+    type: "split"
+    refrigerant: "R32"
+    verified_by: 0
+    table_fit_holdout_abs_pct: null
+    reported_unit_heat_factor: null
+    series_units: []
+    own_units: []
+    in_fitted_model: false
+    table_sources:
+      - kind: "panasonic_table"
+        ref: "service manual capacity table (WH-UDZ07KE5 (split K outdoor unit, 7 kW))"
+      - kind: "keymark"
+        ref: "HP KEYMARK certificate 011-1W0605 (2023-04-28), subtype 4685"
+    expected_mape_pct: null
+    expected_bias_pct: null
+    expected_cold_mape_pct: null
+    expected_source: null
+    deice_rule: false
+    deice_source: "not known for this Series; the integration uses the J rule"
+    frequency_limits_source: "minimum: one measured owner report and one unconfirmed (github.com/heishamon/HeishaMon issue 718; haustechnikdialog.de 290039): 19-20 Hz"
+  UDZ09KE5:
+    series: "K"
+    level: "silver"
+    level_text: "Silver"
+    level_means: "table data"
+    gate: "table, not fitted"
+    gold_pending: null
+    verification_note: null
+    help: "docs/support-levels.md#silver"
+    type: "split"
+    refrigerant: "R32"
+    verified_by: 0
+    table_fit_holdout_abs_pct: null
+    reported_unit_heat_factor: null
+    series_units: []
+    own_units: []
+    in_fitted_model: false
+    table_sources:
+      - kind: "panasonic_table"
+        ref: "service manual capacity table (WH-UDZ09KE5 (split K outdoor unit, 9 kW))"
+      - kind: "keymark"
+        ref: "HP KEYMARK certificate 011-1W0605 (2023-04-28), subtype 4685"
+    expected_mape_pct: null
+    expected_bias_pct: null
+    expected_cold_mape_pct: null
+    expected_source: null
+    deice_rule: false
+    deice_source: "not known for this Series; the integration uses the J rule"
+    frequency_limits_source: "minimum: one measured owner report (photovoltaikforum.com thread 245049 p.6-10): 19-20 Hz, held for hours"
   WDG05LE5:
     series: "L"
     level: "silver"
@@ -196,9 +679,9 @@ models:
     expected_bias_pct: null
     expected_cold_mape_pct: null
     expected_source: null
-    deice_rule: false
-    deice_source: "not read from the L service manual yet; the integration uses the J rule"
-    frequency_limits_source: null
+    deice_rule: true
+    deice_source: "Panasonic service manual PAPAMY2307068CE (L generation WH-WDG05/07/09LE5) §15.2.2 p171, read visually from the judging chart: about -27.5 °C flat at outdoor <= -18 °C, linear to -6 °C at +5 °C, flat above"
+    frequency_limits_source: "minimum: owner reports, 5+ independent (photovoltaikforum.com threads 219455 p.7-10 and 189605 #33.705; akkudoktor.net 35024 #144): 16 Hz; set per board in software (an L7 with an L5 board runs at 16 Hz); maximum: one well-informed owner (photovoltaikforum.com threads 219455 and 189605 #33.886-890): 55 Hz above -10 C, 64 Hz at -10 C and colder"
   WDG07LE5:
     series: "L"
     level: "silver"
@@ -225,9 +708,9 @@ models:
     expected_bias_pct: null
     expected_cold_mape_pct: null
     expected_source: null
-    deice_rule: false
-    deice_source: "not read from the L service manual yet; the integration uses the J rule"
-    frequency_limits_source: null
+    deice_rule: true
+    deice_source: "Panasonic service manual PAPAMY2307068CE (L generation WH-WDG05/07/09LE5) §15.2.2 p171, read visually from the judging chart: about -27.5 °C flat at outdoor <= -18 °C, linear to -6 °C at +5 °C, flat above"
+    frequency_limits_source: "minimum: owner reports, 6+ independent (photovoltaikforum.com threads 219455 p.7, p.10, p.12, p.16 and 189605 #33.483-509): 19-20 Hz, held below 5 C too; maximum: owner reports (photovoltaikforum.com threads 219455 p.7, p.16 and 189605 #33.483, #33.886-890): 68 Hz above -10 C, 77 Hz at -10 C and colder; 80 Hz seen at -16 C"
   WDG09LE5:
     series: "L"
     level: "silver"
@@ -254,9 +737,9 @@ models:
     expected_bias_pct: null
     expected_cold_mape_pct: null
     expected_source: null
-    deice_rule: false
-    deice_source: "not read from the L service manual yet; the integration uses the J rule"
-    frequency_limits_source: null
+    deice_rule: true
+    deice_source: "Panasonic service manual PAPAMY2307068CE (L generation WH-WDG05/07/09LE5) §15.2.2 p171, read visually from the judging chart: about -27.5 °C flat at outdoor <= -18 °C, linear to -6 °C at +5 °C, flat above"
+    frequency_limits_source: "minimum: owner reports, 3 measured (photovoltaikforum.com threads 219455 p.3-4, 256526 and 189605 #33.886-890): 19-20 Hz; maximum: owner reports (photovoltaikforum.com threads 219455 p.3-4, 256526 (HeishaMon: 72 Hz held at 1 C, 82 Hz colder) and 189605 #33.886-890): 75 Hz above -10 C, 94 Hz at -10 C and colder"
   WXG09ME5:
     series: "M"
     level: "silver"
@@ -305,7 +788,7 @@ models:
     in_fitted_model: false
     table_sources:
       - kind: "panasonic_table"
-        ref: "Panasonic service manual PCZ2503004CE p.299 (heating capacity table, rating frequency; read from the manualslib text view, columns by position: medium confidence); the ME8 as the ME5 (catalogue: same performance)"
+        ref: "Panasonic Aquarea range 2025/2026 catalogue, heating capacity tables p.122"
       - kind: "keymark"
         ref: "HP KEYMARK certificate 011-1W0850 (2024-07-22), subtype 7184"
     expected_mape_pct: null
@@ -314,7 +797,7 @@ models:
     expected_source: null
     deice_rule: false
     deice_source: "the manuals give the start (> 35 min heating, outdoor pipe below a judging line for 3 min; PCZ2411004CE p.194/196) but the line's values are only in a chart not readable as text; the integration uses the J rule"
-    frequency_limits_source: null
+    frequency_limits_source: "minimum: owner reports, 3 (one second-hand; photovoltaikforum.com thread 253868 p.1, p.2, p.27, p.30-31): 16 Hz at about 800 W electrical, held to about 4 C"
   WXG12ME5:
     series: "M"
     level: "silver"
@@ -363,7 +846,7 @@ models:
     in_fitted_model: false
     table_sources:
       - kind: "panasonic_table"
-        ref: "Panasonic T-CAP M product sheet (French), EN 14511: A7/W35 12.00 kW COP 5.06, A7/W55 3.23, A2/W35 3.54, A2/W55 2.42, A-7/W35 3.00, A-7/W55 2.17"
+        ref: "Panasonic Aquarea range 2025/2026 catalogue, heating capacity tables p.122"
       - kind: "keymark"
         ref: "HP KEYMARK certificate 011-1W0850 (2024-07-22), subtype 7184"
     expected_mape_pct: null
@@ -372,7 +855,7 @@ models:
     expected_source: null
     deice_rule: false
     deice_source: "the manuals give the start (> 35 min heating, outdoor pipe below a judging line for 3 min; PCZ2411004CE p.194/196) but the line's values are only in a chart not readable as text; the integration uses the J rule"
-    frequency_limits_source: null
+    frequency_limits_source: "minimum: assumed as the 9 kW (same compressor family, unconfirmed; photovoltaikforum.com threads 253868 and 258110: the 16 kW about 1,000 W electrical minimum, no Hz)"
   WXG16ME8:
     series: "M"
     level: "silver"
@@ -392,7 +875,7 @@ models:
     in_fitted_model: false
     table_sources:
       - kind: "panasonic_table"
-        ref: "Panasonic T-CAP M product sheet (French), EN 14511: A7/W35 16.00 kW COP 4.89, A7/W55 3.20, A2/W35 3.30, A2/W55 2.37, A-7/W35 2.53, A-7/W55 1.97"
+        ref: "Panasonic Aquarea range 2025/2026 catalogue, heating capacity tables p.122"
       - kind: "keymark"
         ref: "HP KEYMARK certificate 011-1W0924 (2024-11-27), subtype 5982"
     expected_mape_pct: null
@@ -401,7 +884,36 @@ models:
     expected_source: null
     deice_rule: false
     deice_source: "the manuals give the start (> 35 min heating, outdoor pipe below a judging line for 3 min; PCZ2411004CE p.194/196) but the line's values are only in a chart not readable as text; the integration uses the J rule"
-    frequency_limits_source: null
+    frequency_limits_source: "minimum: assumed as the 9 kW (same compressor family, unconfirmed; photovoltaikforum.com threads 253868 and 258110: the 16 kW about 1,000 W electrical minimum, no Hz)"
+  MXC09J3E5:
+    series: "TC"
+    level: "silver"
+    level_text: "Silver"
+    level_means: "table data"
+    gate: "table, not fitted"
+    gold_pending: "live data not gated yet"
+    verification_note: null
+    help: "docs/support-levels.md#silver"
+    type: "monobloc"
+    refrigerant: "R32"
+    verified_by: 0
+    table_fit_holdout_abs_pct: null
+    reported_unit_heat_factor: null
+    series_units: [229, 241, 354, 440, 682]
+    own_units: []
+    in_fitted_model: false
+    table_sources:
+      - kind: "panasonic_table"
+        ref: "Panasonic Aquarea range 2025/2026 catalogue, heating capacity tables p.124"
+      - kind: "keymark"
+        ref: "HP KEYMARK certificate 011-1W0463 (2021-11-10), subtype 7523"
+    expected_mape_pct: null
+    expected_bias_pct: null
+    expected_cold_mape_pct: null
+    expected_source: null
+    deice_rule: true
+    deice_source: "Panasonic service manual PAPAMY2110029CE (T-CAP J WH-MXC09J3E8/12J9E8) §14.2.2 p130, read visually from the judging chart ('Beta' line): -28 °C flat at outdoor <= -20 °C, linear to -6 °C at +5 °C, flat above"
+    frequency_limits_source: "minimum: owner reports, 6+ independent on 9 and 12 kW (photovoltaikforum.com threads 254523, 164577 p.316, 189605 #32.672-674 and #33.167; akkudoktor.net 35024 #51; github.com/heishamon/HeishaMon issue 465): 19 Hz above about +4 C, 34-35 Hz at and below about +4 C (the unit's own outdoor reading); the 1-phase E5 taken as the E8 (no E5 report)"
   MXC09J3E8:
     series: "TC"
     level: "silver"
@@ -428,9 +940,38 @@ models:
     expected_bias_pct: null
     expected_cold_mape_pct: null
     expected_source: null
-    deice_rule: false
-    deice_source: "not read from the T-CAP J service manual yet; the integration uses the J rule"
-    frequency_limits_source: null
+    deice_rule: true
+    deice_source: "Panasonic service manual PAPAMY2110029CE (T-CAP J WH-MXC09J3E8/12J9E8) §14.2.2 p130, read visually from the judging chart ('Beta' line): -28 °C flat at outdoor <= -20 °C, linear to -6 °C at +5 °C, flat above"
+    frequency_limits_source: "minimum: owner reports, 6+ independent on 9 and 12 kW (photovoltaikforum.com threads 254523, 164577 p.316, 189605 #32.672-674 and #33.167; akkudoktor.net 35024 #51; github.com/heishamon/HeishaMon issue 465): 19 Hz above about +4 C, 34-35 Hz at and below about +4 C (the unit's own outdoor reading)"
+  MXC12J6E5:
+    series: "TC"
+    level: "silver"
+    level_text: "Silver"
+    level_means: "table data"
+    gate: "table, not fitted"
+    gold_pending: "live data not gated yet"
+    verification_note: null
+    help: "docs/support-levels.md#silver"
+    type: "monobloc"
+    refrigerant: "R32"
+    verified_by: 0
+    table_fit_holdout_abs_pct: null
+    reported_unit_heat_factor: null
+    series_units: [229, 241, 354, 440, 682]
+    own_units: []
+    in_fitted_model: false
+    table_sources:
+      - kind: "panasonic_table"
+        ref: "Panasonic Aquarea range 2025/2026 catalogue, heating capacity tables p.124"
+      - kind: "keymark"
+        ref: "HP KEYMARK certificate 011-1W0463 (2021-11-10), subtype 7523"
+    expected_mape_pct: null
+    expected_bias_pct: null
+    expected_cold_mape_pct: null
+    expected_source: null
+    deice_rule: true
+    deice_source: "Panasonic service manual PAPAMY2110029CE (T-CAP J WH-MXC09J3E8/12J9E8) §14.2.2 p130, read visually from the judging chart ('Beta' line): -28 °C flat at outdoor <= -20 °C, linear to -6 °C at +5 °C, flat above"
+    frequency_limits_source: "minimum: owner reports, 6+ independent on 9 and 12 kW (photovoltaikforum.com threads 254523, 164577 p.316, 189605 #32.672-674 and #33.167; akkudoktor.net 35024 #51; github.com/heishamon/HeishaMon issue 465): 19 Hz above about +4 C, 34-35 Hz at and below about +4 C (the unit's own outdoor reading); the 1-phase E5 taken as the E8 (no E5 report); maximum: single unconfirmed report (one commercial user; size not stated, probably 12 or 16 kW): 42 Hz above +4 C, 67 Hz below, 81 Hz from 0 C; the E5 taken as the E8"
   MXC12J9E8:
     series: "TC"
     level: "silver"
@@ -457,9 +998,38 @@ models:
     expected_bias_pct: null
     expected_cold_mape_pct: null
     expected_source: null
+    deice_rule: true
+    deice_source: "Panasonic service manual PAPAMY2110029CE (T-CAP J WH-MXC09J3E8/12J9E8) §14.2.2 p130, read visually from the judging chart ('Beta' line): -28 °C flat at outdoor <= -20 °C, linear to -6 °C at +5 °C, flat above"
+    frequency_limits_source: "minimum: owner reports, 6+ independent on 9 and 12 kW (photovoltaikforum.com threads 254523, 164577 p.316, 189605 #32.672-674 and #33.167; akkudoktor.net 35024 #51; github.com/heishamon/HeishaMon issue 465): 19 Hz above about +4 C, 34-35 Hz at and below about +4 C (the unit's own outdoor reading); maximum: single unconfirmed report (one commercial user; size not stated, probably 12 or 16 kW): 42 Hz above +4 C, 67 Hz below, 81 Hz from 0 C"
+  MXC16J9E8:
+    series: "TC16"
+    level: "silver"
+    level_text: "Silver"
+    level_means: "table data"
+    gate: "table, not fitted"
+    gold_pending: null
+    verification_note: null
+    help: "docs/support-levels.md#silver"
+    type: "monobloc"
+    refrigerant: "R32"
+    verified_by: 0
+    table_fit_holdout_abs_pct: null
+    reported_unit_heat_factor: null
+    series_units: []
+    own_units: []
+    in_fitted_model: false
+    table_sources:
+      - kind: "panasonic_table"
+        ref: "Panasonic Aquarea range 2025/2026 catalogue, heating capacity tables p.124; the same table in service manual PAPAMY2112029CE p.201 (19.2 Heating Capacity Table)"
+      - kind: "keymark"
+        ref: "HP KEYMARK certificate 011-1W0562 (2022-12-22), subtype 3378"
+    expected_mape_pct: null
+    expected_bias_pct: null
+    expected_cold_mape_pct: null
+    expected_source: null
     deice_rule: false
-    deice_source: "not read from the T-CAP J service manual yet; the integration uses the J rule"
-    frequency_limits_source: null
+    deice_source: "not read from PAPAMY2112029CE yet; the integration uses the J rule"
+    frequency_limits_source: "minimum: owner reports, 6+ independent on 9 and 12 kW (photovoltaikforum.com threads 254523, 164577 p.316, 189605 #32.672-674 and #33.167; akkudoktor.net 35024 #51; github.com/heishamon/HeishaMon issue 465): 19 Hz above about +4 C, 34-35 Hz at and below about +4 C (the unit's own outdoor reading); the 16 kW taken as the 9/12 kW (no report for the 16 kW)"
   MXC09H3E8:
     series: "TCH"
     level: "silver"
@@ -544,4 +1114,352 @@ models:
     expected_source: null
     deice_rule: true
     deice_source: "Panasonic service manual PAPAMY1803051CE (T-CAP Mono bloc WH-MXC09H3E8 / WH-MXC12H9E8 / WH-MXC16H9E8, 2018) §13.2.2 p.125, read visually from the judging chart: -26 °C flat at outdoor <= -20 °C, linear to -6 °C at +5 °C, flat above (the J monobloc's line)"
+    frequency_limits_source: null
+  UQ09HE8:
+    series: "TCHS"
+    level: "silver"
+    level_text: "Silver"
+    level_means: "table data"
+    gate: "table, not fitted"
+    gold_pending: null
+    verification_note: null
+    help: "docs/support-levels.md#silver"
+    type: "split"
+    refrigerant: "R410A"
+    verified_by: 0
+    table_fit_holdout_abs_pct: null
+    reported_unit_heat_factor: null
+    series_units: []
+    own_units: []
+    in_fitted_model: false
+    table_sources:
+      - kind: "panasonic_table"
+        ref: "service manual capacity table (WH-UQ09HE8 (T-CAP Super Quiet split H outdoor unit, 3-phase, 9 kW))"
+      - kind: "keymark"
+        ref: "HP KEYMARK certificate 011-1W0511 (2021-11-09), subtype 4139"
+    expected_mape_pct: null
+    expected_bias_pct: null
+    expected_cold_mape_pct: null
+    expected_source: null
+    deice_rule: false
+    deice_source: "not known for this Series; the integration uses the J rule"
+    frequency_limits_source: null
+  UQ12HE8:
+    series: "TCHS"
+    level: "silver"
+    level_text: "Silver"
+    level_means: "table data"
+    gate: "table, not fitted"
+    gold_pending: null
+    verification_note: null
+    help: "docs/support-levels.md#silver"
+    type: "split"
+    refrigerant: "R410A"
+    verified_by: 0
+    table_fit_holdout_abs_pct: null
+    reported_unit_heat_factor: null
+    series_units: []
+    own_units: []
+    in_fitted_model: false
+    table_sources:
+      - kind: "panasonic_table"
+        ref: "service manual capacity table (WH-UQ12HE8 (T-CAP Super Quiet split H outdoor unit, 3-phase, 12 kW))"
+      - kind: "keymark"
+        ref: "HP KEYMARK certificate 011-1W0511 (2021-11-09), subtype 4139"
+    expected_mape_pct: null
+    expected_bias_pct: null
+    expected_cold_mape_pct: null
+    expected_source: null
+    deice_rule: false
+    deice_source: "not known for this Series; the integration uses the J rule"
+    frequency_limits_source: null
+  UX09HE5:
+    series: "TCHS"
+    level: "silver"
+    level_text: "Silver"
+    level_means: "table data"
+    gate: "table, not fitted"
+    gold_pending: null
+    verification_note: null
+    help: "docs/support-levels.md#silver"
+    type: "split"
+    refrigerant: "R410A"
+    verified_by: 0
+    table_fit_holdout_abs_pct: null
+    reported_unit_heat_factor: null
+    series_units: []
+    own_units: []
+    in_fitted_model: false
+    table_sources:
+      - kind: "panasonic_table"
+        ref: "service manual capacity table (WH-UX09HE5 (T-CAP split H outdoor unit, 1-phase, 9 kW))"
+      - kind: "keymark"
+        ref: "HP KEYMARK certificate 011-1W0511 (2021-11-09), subtype 4139"
+    expected_mape_pct: null
+    expected_bias_pct: null
+    expected_cold_mape_pct: null
+    expected_source: null
+    deice_rule: false
+    deice_source: "not known for this Series; the integration uses the J rule"
+    frequency_limits_source: "minimum: single owner report (github.com/heishamon/HeishaMon discussion 1159, WH-UX09HE5): every start at 34-35 Hz at 8-10 C outdoor, never lower (its service manual names a 'Low Frequency Protection 2' without a value)"
+  UX09HE8:
+    series: "TCHS"
+    level: "silver"
+    level_text: "Silver"
+    level_means: "table data"
+    gate: "table, not fitted"
+    gold_pending: null
+    verification_note: null
+    help: "docs/support-levels.md#silver"
+    type: "split"
+    refrigerant: "R410A"
+    verified_by: 0
+    table_fit_holdout_abs_pct: null
+    reported_unit_heat_factor: null
+    series_units: []
+    own_units: []
+    in_fitted_model: false
+    table_sources:
+      - kind: "panasonic_table"
+        ref: "service manual capacity table (WH-UX09HE8 (T-CAP split H outdoor unit, 3-phase, 9 kW))"
+      - kind: "keymark"
+        ref: "HP KEYMARK certificate 011-1W0511 (2021-11-09), subtype 4139"
+    expected_mape_pct: null
+    expected_bias_pct: null
+    expected_cold_mape_pct: null
+    expected_source: null
+    deice_rule: false
+    deice_source: "not known for this Series; the integration uses the J rule"
+    frequency_limits_source: null
+  UX12HE5:
+    series: "TCHS"
+    level: "silver"
+    level_text: "Silver"
+    level_means: "table data"
+    gate: "table, not fitted"
+    gold_pending: null
+    verification_note: null
+    help: "docs/support-levels.md#silver"
+    type: "split"
+    refrigerant: "R410A"
+    verified_by: 0
+    table_fit_holdout_abs_pct: null
+    reported_unit_heat_factor: null
+    series_units: []
+    own_units: []
+    in_fitted_model: false
+    table_sources:
+      - kind: "panasonic_table"
+        ref: "service manual capacity table (WH-UX12HE5 (T-CAP split H outdoor unit, 1-phase, 12 kW))"
+      - kind: "keymark"
+        ref: "HP KEYMARK certificate 011-1W0511 (2021-11-09), subtype 4139"
+    expected_mape_pct: null
+    expected_bias_pct: null
+    expected_cold_mape_pct: null
+    expected_source: null
+    deice_rule: false
+    deice_source: "not known for this Series; the integration uses the J rule"
+    frequency_limits_source: null
+  UX12HE8:
+    series: "TCHS"
+    level: "silver"
+    level_text: "Silver"
+    level_means: "table data"
+    gate: "table, not fitted"
+    gold_pending: null
+    verification_note: null
+    help: "docs/support-levels.md#silver"
+    type: "split"
+    refrigerant: "R410A"
+    verified_by: 0
+    table_fit_holdout_abs_pct: null
+    reported_unit_heat_factor: null
+    series_units: []
+    own_units: []
+    in_fitted_model: false
+    table_sources:
+      - kind: "panasonic_table"
+        ref: "service manual capacity table (WH-UX12HE8 (T-CAP split H outdoor unit, 3-phase, 12 kW))"
+      - kind: "keymark"
+        ref: "HP KEYMARK certificate 011-1W0511 (2021-11-09), subtype 4139"
+    expected_mape_pct: null
+    expected_bias_pct: null
+    expected_cold_mape_pct: null
+    expected_source: null
+    deice_rule: false
+    deice_source: "not known for this Series; the integration uses the J rule"
+    frequency_limits_source: null
+  UQ16HE8:
+    series: "TCHS16"
+    level: "silver"
+    level_text: "Silver"
+    level_means: "table data"
+    gate: "table, not fitted"
+    gold_pending: null
+    verification_note: null
+    help: "docs/support-levels.md#silver"
+    type: "split"
+    refrigerant: "R410A"
+    verified_by: 0
+    table_fit_holdout_abs_pct: null
+    reported_unit_heat_factor: null
+    series_units: []
+    own_units: []
+    in_fitted_model: false
+    table_sources:
+      - kind: "panasonic_table"
+        ref: "service manual capacity table (WH-UQ16HE8 (T-CAP Super Quiet split H outdoor unit, 3-phase, 16 kW))"
+      - kind: "keymark"
+        ref: "HP KEYMARK certificate 011-1W0510 (2021-12-08), subtype 4135"
+    expected_mape_pct: null
+    expected_bias_pct: null
+    expected_cold_mape_pct: null
+    expected_source: null
+    deice_rule: false
+    deice_source: "not known for this Series; the integration uses the J rule"
+    frequency_limits_source: null
+  UX16HE8:
+    series: "TCHS16"
+    level: "silver"
+    level_text: "Silver"
+    level_means: "table data"
+    gate: "table, not fitted"
+    gold_pending: null
+    verification_note: null
+    help: "docs/support-levels.md#silver"
+    type: "split"
+    refrigerant: "R410A"
+    verified_by: 0
+    table_fit_holdout_abs_pct: null
+    reported_unit_heat_factor: null
+    series_units: []
+    own_units: []
+    in_fitted_model: false
+    table_sources:
+      - kind: "panasonic_table"
+        ref: "service manual capacity table (WH-UX16HE8 (T-CAP split H outdoor unit, 3-phase, 16 kW))"
+      - kind: "keymark"
+        ref: "HP KEYMARK certificate 011-1W0510 (2021-12-08), subtype 4135"
+    expected_mape_pct: null
+    expected_bias_pct: null
+    expected_cold_mape_pct: null
+    expected_source: null
+    deice_rule: false
+    deice_source: "not known for this Series; the integration uses the J rule"
+    frequency_limits_source: null
+  UXZ09KE5:
+    series: "TCK"
+    level: "silver"
+    level_text: "Silver"
+    level_means: "table data"
+    gate: "table, not fitted"
+    gold_pending: null
+    verification_note: null
+    help: "docs/support-levels.md#silver"
+    type: "split"
+    refrigerant: "R32"
+    verified_by: 0
+    table_fit_holdout_abs_pct: null
+    reported_unit_heat_factor: null
+    series_units: []
+    own_units: []
+    in_fitted_model: false
+    table_sources:
+      - kind: "panasonic_table"
+        ref: "Panasonic Aquarea range 2025/2026 catalogue, heating capacity tables p.127"
+      - kind: "keymark"
+        ref: "HP KEYMARK certificate 011-1W0606 (2023-04-28), subtype 7236"
+    expected_mape_pct: null
+    expected_bias_pct: null
+    expected_cold_mape_pct: null
+    expected_source: null
+    deice_rule: false
+    deice_source: "not known for this Series; the integration uses the J rule"
+    frequency_limits_source: null
+  UXZ09KE8:
+    series: "TCK"
+    level: "silver"
+    level_text: "Silver"
+    level_means: "table data"
+    gate: "table, not fitted"
+    gold_pending: null
+    verification_note: null
+    help: "docs/support-levels.md#silver"
+    type: "split"
+    refrigerant: "R32"
+    verified_by: 0
+    table_fit_holdout_abs_pct: null
+    reported_unit_heat_factor: null
+    series_units: []
+    own_units: []
+    in_fitted_model: false
+    table_sources:
+      - kind: "panasonic_table"
+        ref: "Panasonic Aquarea range 2025/2026 catalogue, heating capacity tables p.127"
+      - kind: "keymark"
+        ref: "HP KEYMARK certificate 011-1W0606 (2023-04-28), subtype 7236"
+    expected_mape_pct: null
+    expected_bias_pct: null
+    expected_cold_mape_pct: null
+    expected_source: null
+    deice_rule: false
+    deice_source: "not known for this Series; the integration uses the J rule"
+    frequency_limits_source: null
+  UXZ12KE5:
+    series: "TCK"
+    level: "silver"
+    level_text: "Silver"
+    level_means: "table data"
+    gate: "table, not fitted"
+    gold_pending: null
+    verification_note: null
+    help: "docs/support-levels.md#silver"
+    type: "split"
+    refrigerant: "R32"
+    verified_by: 0
+    table_fit_holdout_abs_pct: null
+    reported_unit_heat_factor: null
+    series_units: []
+    own_units: []
+    in_fitted_model: false
+    table_sources:
+      - kind: "panasonic_table"
+        ref: "Panasonic Aquarea range 2025/2026 catalogue, heating capacity tables p.127"
+      - kind: "keymark"
+        ref: "HP KEYMARK certificate 011-1W0606 (2023-04-28), subtype 7236"
+    expected_mape_pct: null
+    expected_bias_pct: null
+    expected_cold_mape_pct: null
+    expected_source: null
+    deice_rule: false
+    deice_source: "not known for this Series; the integration uses the J rule"
+    frequency_limits_source: null
+  UXZ12KE8:
+    series: "TCK"
+    level: "silver"
+    level_text: "Silver"
+    level_means: "table data"
+    gate: "table, not fitted"
+    gold_pending: null
+    verification_note: null
+    help: "docs/support-levels.md#silver"
+    type: "split"
+    refrigerant: "R32"
+    verified_by: 0
+    table_fit_holdout_abs_pct: null
+    reported_unit_heat_factor: null
+    series_units: []
+    own_units: []
+    in_fitted_model: false
+    table_sources:
+      - kind: "panasonic_table"
+        ref: "Panasonic Aquarea range 2025/2026 catalogue, heating capacity tables p.127"
+      - kind: "keymark"
+        ref: "HP KEYMARK certificate 011-1W0606 (2023-04-28), subtype 7236"
+    expected_mape_pct: null
+    expected_bias_pct: null
+    expected_cold_mape_pct: null
+    expected_source: null
+    deice_rule: false
+    deice_source: "not known for this Series; the integration uses the J rule"
     frequency_limits_source: null

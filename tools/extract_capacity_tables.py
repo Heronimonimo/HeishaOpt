@@ -26,6 +26,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "..", "custom_components", "wp_optimizer", "reference_tables_data.py")
 # misprints: (model, field, outdoor, water) -> value
 FIXES = {("UD16HE8", "pin", 25, 35): 2690}   # PAPAMY1711064CE prints 2960; PAPAMY1611081CE 2690, the row rises 380 W per column
+# the tables of the outdoor units without a service-manual table: tools/extract_catalogue_tables.py
+HOOK = ["", "# the catalogue tables for the outdoor units without a service-manual table (reference_tables_catalogue.py)",
+        "from .reference_tables_catalogue import CATALOGUE as _CATALOGUE  # noqa: E402", "",
+        "TABLES = dict(sorted({**_CATALOGUE, **TABLES}.items()))   # by model code (the model choice lists them so)"]
 KW = {"03": "3.2", "05": "5", "07": "7", "09": "9", "12": "12", "16": "16"}
 
 
@@ -132,6 +136,7 @@ def main(args):
         lines += [f"    '{k}': {{", f"        'name': '{describe(k)}',", f"        'water': {t['water']},",
                   f"        'outdoor': {t['outdoor']},", f"        'cap': {t['cap']},", f"        'pin': {t['pin']},", "    },"]
     lines.append("}")
+    lines += HOOK
     with open(OUT, "w") as f:
         f.write("\n".join(lines) + "\n")
     print(f"{len(found)} tables written to {OUT}")

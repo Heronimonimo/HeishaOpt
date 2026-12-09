@@ -18,7 +18,7 @@ for root, _, files in os.walk(HC.DIR):
             assert CFG.parse(open(path, encoding="utf-8").read()) == CFG.load(path), path
 assert HC.validate() == [], HC.validate()
 series, models = HC.load_series(), HC.load_models()
-assert set(series) == {"J", "TC", "L", "M", "H", "H5", "TCH", "TCH16"} and {"MDC05J3E5", "WDG09LE5"} <= set(models)
+assert {"J", "TC", "L", "M", "H", "H5", "TCH", "TCH16", "K", "TCK", "JS", "JS5", "TC16"} <= set(series) and {"MDC05J3E5", "WDG09LE5"} <= set(models)
 print("shipped hardware files ok")
 
 # a Model overrides its Series one level deep: the L 09's airflow, the L's displacement and refrigerant

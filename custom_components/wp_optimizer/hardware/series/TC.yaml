@@ -1,8 +1,8 @@
 # A Series file (ADR-0001, ADR-0004): every value with its source; an unknown value is null with a note.
 # Contribute a missing value with the "Hardware data" issue form or a pull request (sources required).
 series: "TC"
-name: "Aquarea T-CAP J generation monobloc"
-models: ["MXC09J3E8", "MXC12J9E8"]
+name: "Aquarea T-CAP J generation monobloc 9/12 kW (1-phase E5 taken as the 3-phase E8)"
+models: ["MXC09J3E8", "MXC12J9E8", "MXC09J3E5", "MXC12J6E5"]
 refrigerant:
   value: "R32"
   source: "Panasonic service manual PAPAMY2110029CE (T-CAP J generation WH-MXC09/12J)"

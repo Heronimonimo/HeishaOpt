@@ -1,0 +1,18 @@
+# A Series file (ADR-0001, ADR-0004): every value with its source; an unknown value is null with a note.
+# Contribute a missing value with the "Hardware data" issue form or a pull request (sources required).
+series: "HS12"
+name: "Aquarea H generation split 9-16 kW STD (WH-UD09/12/16HE8 3-phase, UD12/16HE5 1-phase outdoor unit), R410A"
+models: ["UD09HE8", "UD12HE8", "UD16HE8", "UD12HE5", "UD16HE5"]
+refrigerant:
+  value: "R410A"
+  source: "Panasonic service manual PAPAMY1611081CE / PAPAMY1711064CE / PAPAMY2104016CE"
+compressor:
+  value: null
+  note: "not read from the service manual yet (the split H outdoor units; contributions welcome)"
+frequency_grid_outdoor_c: [-20, -15, -10, -7, -2, 2, 7, 12, 15, 20]
+refrigerant_charge_kg:
+  value: 2.55
+  source: "Panasonic service manual PAPAMY1611081CE / PAPAMY1711064CE / PAPAMY2104016CE (as grouped in reference_tables.SERIES)"
+deice_rule:
+  value: null
+  note: "not known for this Series; the integration uses the J rule"
