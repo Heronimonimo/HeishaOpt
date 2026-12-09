@@ -24,6 +24,46 @@ def _pct(v, q):
     return round(v[min(len(v) - 1, int(q * len(v)))], 3) if v else None
 
 
+def idle_loss(D: dict, ts: list, interval: int) -> dict:
+    """Monobloc or refrigerant split: with the pump moving water and the compressor off (>= 15 min after a stop, no hot
+    water), the metered heat against (mean water - outdoor air). In a monobloc the water runs through the outdoor
+    unit and loses heat there (the J: ~12 W/K fitted), so the slope is clearly negative; in a split the water stays
+    indoors (slope ~0). Independent of where the meter sits: its two sensors always bracket the heat pump."""
+    xs, ys, last_on = [], [], None
+    for t in ts:
+        r = D[t]
+        if (r.get('heatpump_elec') or 0) > 200:
+            last_on = t
+            continue
+        fr, q, fT, rT = r.get('heatpump_flowrate'), r.get('heatpump_heat'), r.get('heatpump_flowT'), r.get('heatpump_returnT')
+        air = r.get('wx_T') if r.get('wx_T') is not None else r.get('heatpump_outsideT')
+        if None in (fr, q, fT, rT, air) or fr < 5 or (r.get('heatpump_elec') or 0) > 150 or (r.get('heatpump_dhw') or 0) > 0.01:
+            continue
+        if last_on is None or t - last_on < 900:
+            continue
+        xs.append(0.5 * (fT + rT) - air)
+        ys.append(q)
+    n = len(xs)
+    out = {'idle_h': round(n * interval / 3600, 1)}
+    if n < 24 or max(xs) - min(xs) < 6:
+        out['verdict'] = 'not decidable (too little idle circulation)'
+        return out
+    mx, my = S.fmean(xs), S.fmean(ys)
+    sxx = sum((x - mx) ** 2 for x in xs)
+    b = sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / sxx
+    a = my - b * mx
+    bins = {}
+    for x, y in zip(xs, ys):
+        bins.setdefault(f'{int(x // 5) * 5}-{int(x // 5) * 5 + 5}K', []).append(y)
+    out.update({'zero_share': round(sum(1 for y in ys if abs(y) < 1) / n, 2),   # a meter that does not integrate small ΔT reads 0
+                'slope_w_per_k': round(b, 1), 'intercept_w': round(a, 1), 'mean_dT_k': round(mx, 1), 'mean_heat_w': round(my, 1),
+                'heat_w_by_dT': {k: [round(S.median(v)), len(v)] for k, v in sorted(bins.items()) if len(v) >= 6},
+                'verdict': 'monobloc (water through the outdoor unit)' if b <= -6 else
+                           ('meter reads ~0 at small ΔT: not decidable' if sum(1 for y in ys if abs(y) < 1) > 0.5 * n
+                            else 'refrigerant split? (no outdoor loss)') if abs(b) < 3 else 'unclear'})
+    return out
+
+
 def unit_probe(sid: int, cache: str, interval: int) -> dict:
     paths = oem.fetch(sid, cache, interval=interval, offline=True)
     D = oem.load(paths)
@@ -58,6 +98,10 @@ def unit_probe(sid: int, cache: str, interval: int) -> dict:
     res.update({'run_h': round(run_h), 'starts_per_run_h': round(starts / max(1, run_h), 2), 'dhw_share_run': round(dhw_h / max(1, run_h), 3),
                 'defrost_episodes_per_run_h': round(defrosts / max(1, run_h), 3), 'span_days': round(days),
                 'monthly_cop': {k: (round(v[2] / v[1], 2) if v[1] > 5 else None, round(v[1])) for k, v in sorted(by_month.items())}})
+    try:
+        res['idle_loss'] = idle_loss(D, ts, interval)
+    except Exception as e:                                 # a diagnostic: never fail the probe for it
+        res['idle_loss'] = {'error': repr(e)}
     st = oem.steady_rows(paths, CW, interval=interval)
     res['steady_rows'] = len(st)
     if st:
