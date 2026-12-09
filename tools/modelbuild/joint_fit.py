@@ -157,6 +157,44 @@ def _edge_sample(FIT, rr, per, seed, extra=frozenset()):
     return take + (FIT.sample_rows(rest, left, seed=3 + seed) if len(rest) > left else rest)
 
 
+STRATA: dict = {}                     # --stratify: per Series {bin: (rows available, rows taken)} (in the result)
+STRAT_BINS = ((-99, -7, '<-7'), (-7, -2, '-7..-2'), (-2, 2, '-2..2'), (2, 7, '2..7'), (7, 12, '7..12'), (12, 99, '>12'))
+
+
+def _fill(groups, budget, rnd):
+    """Water filling: each group an equal share of the budget; a group with fewer rows keeps all of them and its unused
+    share goes to the others (sparse groups first). Returns the rows taken per group."""
+    out, left, gs = {}, budget, sorted((k for k in groups if groups[k]), key=lambda k: len(groups[k]))
+    for i, k in enumerate(gs):
+        share = left // (len(gs) - i)
+        out[k] = groups[k] if len(groups[k]) <= share else rnd.sample(groups[k], share)
+        left -= len(out[k])
+    return out
+
+
+def stratified_rows(pool, budget, by_hz=False, seed=0):
+    """The fit rows of one Series from all its units' rows ((unit, row) pairs): budget rows spread evenly over the
+    outdoor-temperature bins (STRAT_BINS on the row's 'out', the fit's air temperature). Budget rule: every bin an equal
+    share; a bin with fewer rows than its share keeps all of them and passes the rest on (sparse bins first), so the
+    cold and warm regimes weigh about as much as the many mild hours. With by_hz the same inside each bin over the
+    terciles of the electrical power (the frequency's proxy before it is inferred). Returns (rows, {bin: (n, taken)})."""
+    import random
+    rnd = random.Random(5000 + seed)
+    bins = {name: [x for x in pool if lo <= x[1]['out'] < hi] for lo, hi, name in STRAT_BINS}
+    per_bin = _fill(bins, budget, rnd)
+    take, rep = [], {}
+    for _, _, name in STRAT_BINS:
+        got = per_bin.get(name, [])
+        if by_hz and len(got) < len(bins[name]):             # a dense bin: resample over the power terciles
+            xs = sorted(bins[name], key=lambda x: x[1]['pel'])
+            n = len(xs)
+            ters = {t: xs[t * n // 3:(t + 1) * n // 3] for t in range(3)}
+            got = [x for g in _fill(ters, len(got), rnd).values() for x in g]
+        take += got
+        rep[name] = (len(bins[name]), len(got))
+    return take, rep
+
+
 def rows_for(RF, HY, p, raw, n, seed=3, unit=None, idx=0):
     """Fit rows with the frequency inferred under p; a stratified sample of n (by outdoor temperature)."""
     out = []
@@ -324,6 +362,9 @@ def fit_set(args):
         t_o = time.time()
         rows = []
         for i, raw in enumerate(raws):
+            if OPTS.get('stratified'):                       # --stratify: the rows are already the sample
+                rows += rows_for(RF, HY, p, raw, len(raw), unit=f'u{unit_ids[i]}' if unit_gain else None, idx=i)
+                continue
             stride = max(1, len(raw) // (3 * per))
             pool = raw[(seed * 7919) % stride::stride]
             extra = []
@@ -470,6 +511,13 @@ def main(argv=None) -> None:
     ap.add_argument('--hw-free', default='uac,uaw,eta', help='with --multi: parameters fitted per hardware type')
     ap.add_argument('--set', default='', help='name=value,...: fixed parameter values (not fitted), e.g. '
                     'pin_volumetric_to_rated=1 (the leak from the datasheet\'s volumetric efficiency, ADR-0002)')
+    ap.add_argument('--stratify', default='', help='"temp" or "temp,hz": stratified fit rows per Series (see '
+                    'stratified_rows): outdoor bins <-7, -7..-2, -2..2, 2..7, 7..12, >12 C on the fit\'s air '
+                    'temperature, each with an equal share of the Series\' row budget, a sparse bin keeps all its rows '
+                    'and passes the rest on (water filling); "hz": inside a bin the same again over the terciles of the '
+                    'electrical power (the frequency proxy: the frequency is inferred later)')
+    ap.add_argument('--unit-until', default='', help='sid:YYYY-MM-DD,...: only rows before this date for that unit '
+                    '(fit and test; e.g. a unit whose performance changed)')
     ap.add_argument('--hw-group', default='', help='name:series+series:param+param — with --multi: these parameters are '
                     'shared by a group of Series (e.g. one compressor family, JD:TC+L:compressor_efficiency+...) as '
                     '"param@name", fitted on the group\'s rows; the other Series keep the shared value')
@@ -552,6 +600,9 @@ def main(argv=None) -> None:
     if a.multi:
         print('generalized model:', {sk: RF.HARDWARE[LABEL_HW.get(sk, sk)] for sk in series_list}, 'per hardware:',
               sorted(HW_FREE), flush=True)
+    import datetime as _dtu
+    until = {k: (v, _dtu.datetime.fromisoformat(v).replace(tzinfo=_dtu.timezone.utc).timestamp())
+             for k, v in (x.split(':') for x in a.unit_until.split(',') if x)}
     raws = {}
     for sid in units:
         t_dl = time.time()
@@ -563,6 +614,10 @@ def main(argv=None) -> None:
         raws[sid] = [dict(r, hw=LABEL_HW.get(hw_of[sid], hw_of[sid])) for r in oem.steady_rows(paths, RF.CW, interval=a.interval)]
         if a.air == 'weather':                               # the weather archive's air instead of the unit's sensor
             raws[sid] = [dict(r, out=r['wxT']) for r in raws[sid] if r.get('wxT') is not None]
+        if str(sid) in until:
+            n0 = len(raws[sid])
+            raws[sid] = [r for r in raws[sid] if r['ts'] < until[str(sid)][1]]
+            print(f'unit {sid}: rows before {until[str(sid)][0]} only: {len(raws[sid])} of {n0}', flush=True)
         print(f'  data {a.interval} s ready in {time.time() - t_dl:.0f} s', flush=True)
         print(f'unit {sid} ({SERIES[hw_of[sid]]["oem"].get(sid)}, {hw_of[sid]}): {len(raws[sid])} steady rows', flush=True)
     fitraws, valraws = {}, {}
@@ -605,6 +660,21 @@ def main(argv=None) -> None:
             for k in [k for k in HW_FREE if k.endswith('@' + LABEL_HW.get(sk, sk))]:
                 del HW_FREE[k]                               # an unseen type: its prior sizes and its manual constants only
             print(f'hardware {sk}: all units held out, prior sizes', flush=True)
+    if a.stratify:
+        fitted = [s for s in units if fitraws[s]]
+        grp = {s: RF.SERIES_OF.get(LABEL_HW.get(hw_of[s], hw_of[s]), LABEL_HW.get(hw_of[s], hw_of[s])) for s in fitted}
+        STRATA.clear()
+        for g in sorted(set(grp.values())):
+            mem = [s for s in fitted if grp[s] == g]
+            budget = round(a.rows * len(mem) / len(fitted))
+            pool = [(s, r) for s in mem for r in fitraws[s]]
+            take, rep = stratified_rows(pool, budget, 'hz' in a.stratify, a.seed)
+            STRATA[g] = rep
+            print(f'stratified rows {g} (units {mem}, budget {budget}): ' + ', '.join(
+                f'{b} {n0}->{n1}' for b, (n0, n1) in rep.items()), flush=True)
+            for s in mem:
+                fitraws[s] = [r for (u, r) in take if u == s]
+        OPTS['stratified'] = True
     jobs = [('pooled', [fitraws[s] for s in units], start, a.rows, a.outer, a.iters, a.unit_gain, units)]   # one unit + gain: the local level calibration
     if a.per_unit:
         jobs += [(str(s), [fitraws[s]], start, max(200, a.rows // 2), a.outer, a.iters, False, [s]) for s in units]
@@ -655,6 +725,7 @@ def main(argv=None) -> None:
            'freq_steps': ser['freq_steps'], 'units': {str(s): SERIES[hw_of[s]]['oem'].get(s) for s in units},
            'hardware': {str(s): hw_of[s] for s in units}, 'hardware_constants': RF.HARDWARE,
            'validation_pooled': out['pooled']['validation'],
+           'strata': {g: {b: list(v) for b, v in rep.items()} for g, rep in STRATA.items()},
            'per_unit': {k: v for k, v in out.items() if k != 'pooled'},
            'sources': st1['sources'] + [f"{oem.ATTRIBUTION}; systems {', '.join(map(str, units))}; winters from Nov 2024; "
                                         '5-minute averages, steady space-heating rows, compressor frequency inferred from the '
