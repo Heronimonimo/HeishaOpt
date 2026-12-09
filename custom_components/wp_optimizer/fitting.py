@@ -118,6 +118,9 @@ class FittingMixin:
                 wx.apply(rows5, 300.0)
                 used += f"; weather from Open-Meteo's history in {n_wx} of {len(rows)} h"
             self.mass_from_rows(rows)
+            oh_note = await self.other_heat_rows(rows)   # Other heat sources: on share and heat per hour (heatsources.py)
+            if oh_note:
+                used += "; " + oh_note
             # hours with a defrost (from the long-term statistics): left out of the COP fit and the start-up profile
             dh = defrost_hours(rows)
             dts = [h * 3600.0 for h in sorted(dh)]
@@ -152,7 +155,8 @@ class FittingMixin:
             self.water_loop = {**wl, "circuit": circuit_ratio(rows5h), "envelope": hyd_envelope(rows5h),
                                "n_note": n_note, "fitted_at": _time.time()}
             fit = await self.hass.async_add_executor_job(fit_all, rows, p_in, rows5, dh, dts, table,
-                                                         int(self.settings["fit_days"]), wl.get("emitter_u") is not None)
+                                                         int(self.settings["fit_days"]), wl.get("emitter_u") is not None,
+                                                         self.heat_sources())
             fit.water_loop = wl
             fit.message += "; " + wl_days
             if wl.get("water_mass") is not None:
@@ -249,6 +253,9 @@ class FittingMixin:
         if self.fit.capacity.get("levels"):
             self.capacity = {k: self.fit.capacity[k] for k in ("levels", "slope", "hours", "steps", "steps_source")
                              if k in self.fit.capacity}
+            self._store.async_delay_save(self._stored, STORE_SAVE_FIT_S)
+        if getattr(self.fit, "other_heat", None):      # the Other heat sources' learned kW (heatsources.py)
+            self.learn_heat_sources(self.fit.other_heat)
             self._store.async_delay_save(self._stored, STORE_SAVE_FIT_S)
         self._notify()
         return True
