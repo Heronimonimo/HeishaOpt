@@ -18,7 +18,7 @@ for root, _, files in os.walk(HC.DIR):
             assert CFG.parse(open(path, encoding="utf-8").read()) == CFG.load(path), path
 assert HC.validate() == [], HC.validate()
 series, models = HC.load_series(), HC.load_models()
-assert set(series) == {"J", "TC", "L"} and {"MDC05J3E5", "WDG09LE5"} <= set(models)
+assert set(series) == {"J", "TC", "L", "M"} and {"MDC05J3E5", "WDG09LE5"} <= set(models)
 print("shipped hardware files ok")
 
 # a Model overrides its Series one level deep: the L 09's airflow, the L's displacement and refrigerant
@@ -108,7 +108,7 @@ fm = HC.FittedModel()
 assert fm.ok and fm.problems == [] and fm.params["_newton"] is True and fm.header["format"] == HC.FITTED_MODEL_FORMAT
 doc = HC.load_fitted_model()
 for change, why in ((lambda x: x["header"].update(format=99), "format"),
-                    (lambda x: x["series"].append("M"), "series 'M' unknown"),
+                    (lambda x: x["series"].append("X"), "series 'X' unknown"),
                     (lambda x: x["parameters"].pop("compressor_efficiency"), "missing parameters"),
                     (lambda x: x["parameters"].update(eta=0.9), "unknown parameters")):
     bad = copy.deepcopy(doc)

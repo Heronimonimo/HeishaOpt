@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from . import core, registry
 
-LABEL_HW = {'J': 'J', 'TC': 'TC', 'L': 'L', 'L9': 'WDG09LE5'}
+LABEL_HW = {'J': 'J', 'TC': 'TC', 'L': 'L', 'L9': 'WDG09LE5', 'M': 'M'}
 
 UNITS = {
     'J': {
@@ -54,6 +54,15 @@ UNITS = {
         'freq_steps': {},
         'oem': {},                                          # from the registry
         'oem_excluded': {},                                 # from the registry: {id: reason}
+    },
+    'M': {
+        'name': 'Aquarea T-CAP M generation (WH-WXG09/12ME5, WXG09/12/16ME8, hydraulic split), R290, scroll with vapour '
+                'injection through an economiser (compressor model and displacement not published)',
+        # 09/12 share compressor, charge, coil and the 36-plate exchanger (service manual PCZ2411004CE); the 16 has 44 plates
+        'models': ['WXG09ME5', 'WXG12ME5', 'WXG09ME8', 'WXG12ME8', 'WXG16ME8'],
+        'freq_steps': {},
+        'oem': {},                                          # from the registry (441, 605, 1461: out until M1/M1U decide)
+        'oem_excluded': {},
     },
 }
 

@@ -332,6 +332,14 @@ PARAMS: dict[str, tuple[float, float, float, object]] = {
     "subcooler_bypass_share":  (0.0, 0.0, 0.0, 0.02),                   # share of the compressor flow through the bypass EEV at 7 °C and above
     "subcooler_bypass_cold_rise":  (0.0, 0.0, 0.0, 0.02),               # ... more per 10 K below 7 °C outdoors (discharge-temperature control)
     "subcooler_effectiveness":  (0.5, 0.5, 0.5, 0.1),                   # the subcooler: share of the main liquid's cooling down to te
+    # the scroll compressor with vapour injection through an economiser (the M Series; off everywhere else): see _scroll_at
+    "scroll_compressor":  (0.0, 0.0, 0.0, 1.0),                         # 1: a scroll (Series constant): no clearance re-expansion, efficiency peak at its built-in ratio
+    "scroll_builtin_ratio":  (3.0, 3.0, 3.0, 0.1),                      # the pressure ratio of the scroll's built-in volume ratio (the efficiency peak; 3: as the rotary's centre)
+    "injection_present":  (0.0, 0.0, 0.0, 1.0),                         # 1: vapour injection through an economiser (Series constant; needs scroll_compressor)
+    "injection_pressure_factor":  (1.0, 1.0, 1.0, 0.05),                # intermediate (injection) pressure = factor x sqrt(p_evap x p_cond)
+    "economiser_effectiveness":  (0.7, 0.7, 0.7, 0.05),                 # the economiser: share of the main liquid's cooling down to the injection saturation temperature
+    "injection_on_below_air_c":  (2.0, 2.0, 2.0, 1.0),                  # °C: injection on below this air temperature (ramped over 2 K; the control law is not published)
+    "injection_on_above_ratio":  (99.0, 99.0, 99.0, 0.2),               # ... or above this pressure ratio (ramped over 0.5; 99: off)
     "water_side_loss_kw_per_k":    (0.012, 0.0, 0.03, 0.002),         # kW/K: the outdoor unit's water side losing heat to the outdoor air
                                                  # (fitted 12-14 W/K on four of five held-out weeks, 25 in deep frost)
 }                                                 # (a monobloc: exchanger, pipes, heater vessel outdoors); pinned 0 for now
@@ -371,10 +379,14 @@ LEGACY_NAMES = {
     "shh": "superheat_rise_low_speed_k", "sbh": "subcooling_rise_low_speed_share", "kwl": "water_side_loss_kw_per_k",
     "vr": "rated_volumetric_efficiency", "vpin": "pin_volumetric_to_rated", "scp": "subcooler_present", "scb": "subcooler_bypass_share", "scr": "subcooler_bypass_cold_rise",
     "sce": "subcooler_effectiveness", "air520": "coil_airflow_520rpm_m3_per_s", "hex_area": "plate_hex_area_m2", "kplate": "plate_hex_ua_per_area_kw_per_k_m2",
+    "scl": "scroll_compressor", "sbr": "scroll_builtin_ratio", "inj": "injection_present", "ipf": "injection_pressure_factor",
+    "eco": "economiser_effectiveness", "ita": "injection_on_below_air_c", "itr": "injection_on_above_ratio",
 }
 # parameters added after a fitted model was built: one without them uses their default (off), so it stays valid; they
 # are pinned here (off everywhere: the integration's local fits never free them) and freed only by a fit round (--extra)
 OPTIONAL_PARAMS = frozenset({"rated_volumetric_efficiency", "pin_volumetric_to_rated", "subcooler_present", "subcooler_bypass_share", "subcooler_bypass_cold_rise",
+                             "scroll_compressor", "scroll_builtin_ratio", "injection_present", "injection_pressure_factor",
+                             "economiser_effectiveness", "injection_on_below_air_c", "injection_on_above_ratio",
                              "subcooler_effectiveness"})
 LEGACY_HARDWARE = {"L9": "WDG09LE5"}   # the build's old hardware label for the L 09 (now a Model of the L Series)
 
@@ -465,6 +477,8 @@ def _compressor(p: dict, hz: float, tc: float, te: float, tl: float, fan: float,
     gas in the valve body): the suction gas reaches the compressor warmer (more superheat, less density, a hotter
     discharge) and the discharge gas gives that heat back before the condenser. Returns the condenser-inlet enthalpy
     and, last, the compressor's own discharge enthalpy (for the discharge sensor)."""
+    if p.get("scroll_compressor", 0.0) > 0:
+        return _scroll(p, hz, tc, te, tl, fan, t_air)
     sh0 = sh_at(p, hz)
     if p.get("subcooler_present", 0.0) > 0:
         sh0 = _subcooler_sh(p, sh0, te, tl, t_air)
@@ -508,6 +522,107 @@ def _compressor_at(p: dict, hz: float, tc: float, te: float, tl: float, fan: flo
     power = (pcomp + p_inv + STANDBY_KW + p.get("running_base_power_kw", 0.0) + p.get("refrigerant_cooled_loss_kw", 0.0) + p["fan_power_700rpm_kw"] * (fan / 700.0) ** 3
              + p.get("frost_heaters_kw", 0.0) * max(0.0, min(1.0, (2.0 - t_air) / 4.0)))   # heaters in frost (base pan, ...)
     return power, m * (h1 - hl), m * (h2 - hl), m, h2, pc, pe, p_inv
+
+
+INJ_SH_K = 2.0      # K: the injected vapour's superheat at the economiser outlet (the bypass EEV's target; not published)
+
+
+def injection_share(p: dict, t_air: float, r: float) -> float:
+    """0..1: how far the injection is on (the injection 2-way valve and the bypass EEV): below an air temperature
+    (ramped over 2 K) or above a pressure ratio (ramped over 0.5). 0 without injection. The control law is not in the
+    service manual, so both thresholds are fitted."""
+    if p.get("injection_present", 0.0) <= 0:
+        return 0.0
+    ua = (p.get("injection_on_below_air_c", 2.0) - t_air) / 2.0 + 0.5
+    ur = (r - p.get("injection_on_above_ratio", 99.0)) / 0.5 + 0.5
+    return max(0.0, min(1.0, max(ua, ur)))
+
+
+def s_ph(pr: float, h: float, s0: float) -> float:
+    """Entropy (kJ/kgK) of superheated vapour at pr MPa and enthalpy h: h_ps inverted by Newton from s0."""
+    s = s0
+    for _ in range(4):
+        e = h_ps(pr, s) - h
+        d = (h_ps(pr, s + 1e-4) - h_ps(pr, s - 1e-4)) / 2e-4
+        if d <= 1e-6:
+            break
+        s -= e / d
+        if abs(e) < 1e-7:
+            break
+    return s
+
+
+def _scroll_at(p: dict, hz: float, tc: float, te: float, tl: float, fan: float, t_air: float, sh: float):
+    """A scroll compressor with vapour injection through an economiser (the M Series). Suction: ṁ_s = V·Hz·ρ·ev0 less
+    the leak (a scroll has no clearance volume: no re-expansion term). A share of the condenser's liquid (at tl) is
+    throttled by the bypass EEV to the intermediate pressure p_i = f·√(p_e·p_c), evaporates in the economiser
+    (to INJ_SH_K superheat) and cools the main liquid toward the saturation temperature at p_i (effectiveness ε);
+    it enters the scroll at p_i. Per kg of suction gas the injected mass x = u·ε·(h_l(tl) − h_l(t_i))/(h_inj − h_l(tl))
+    (the economiser's energy balance, u the injection's on-share). Work: isentropic suction → p_i, adiabatic mixing
+    with the injected vapour, isentropic → p_c, ÷ η (η's ratio terms centred on the built-in ratio). Returns the
+    rotary path's tuple plus the suction mass flow and the main liquid's enthalpy after the economiser."""
+    F = _F()
+    pc0, pe = psat(tc), psat(te)
+    rho = rho_v(te) * (te + 273.15) / (te + sh + 273.15)
+    ev0 = p.get("volumetric_efficiency_factor", 1.0)
+    h1 = h_v(te) + F["cpv"] * sh
+    s1 = s_v(te) + F["cpv"] * math.log((te + sh + 273.15) / (te + 273.15))
+    hl = h_l(tl)
+    m_geo = p["compressor_displacement_m3"] * hz * rho * ev0
+    pc = pc0
+    for _ in range(2):                         # the discharge pressure drop ∝ (total flow)²: once more at its pressure
+        leak = max(0.0, min(0.9, p.get("compressor_leakage_share", 0.0) * (pc - pe) / max(0.1, hz / 40.0) ** p.get("compressor_leakage_speed_exponent", 1.0)))
+        m_s = m_geo * (1 - leak)
+        r = pc / pe
+        u = injection_share(p, t_air, r)
+        x, pi, h_inj, h_sub = 0.0, pe, hl, hl
+        if u > 0:
+            pi = max(1.05 * pe, min(0.95 * pc, p.get("injection_pressure_factor", 1.0) * math.sqrt(pe * pc)))
+            ti = tsat(pi)
+            if tl > ti:
+                h_inj = h_v(ti) + F["cpv"] * INJ_SH_K
+                x = u * p.get("economiser_effectiveness", 0.7) * max(0.0, hl - h_l(ti)) / max(1.0, h_inj - hl)
+                h_sub = hl - x * (h_inj - hl)
+        m_t = m_s * (1 + x)
+        pc = pc0 + p["discharge_pressure_drop_coefficient"] * m_t * m_t
+    r = pc / pe
+    if x > 0:
+        h_a = h_ps(pi, s1)                     # suction gas compressed isentropically to p_i
+        h_m = (h_a + x * h_inj) / (1 + x)      # mixed with the injected vapour
+        w_is = (h_a - h1) + (1 + x) * (h_ps(pc, s_ph(pi, h_m, s1)) - h_m)    # per kg of suction gas
+    else:
+        w_is = h_ps(pc, s1) - h1
+    lr = math.log(r / p.get("scroll_builtin_ratio", 3.0))
+    eff = (p["compressor_efficiency"] - p.get("efficiency_ratio_slope", 0.0) * lr - p["efficiency_ratio_curvature"] * lr ** 2) * (1 - p["efficiency_speed_curvature"] * (hz / 40.0 - 1) ** 2)
+    xh = hz / 40.0
+    pcomp = m_s * w_is / max(0.2, eff) + p.get("friction_constant_kw", 0.0) * xh + p.get("friction_viscous_kw", 0.0) * xh * xh
+    p_inv = p["inverter_loss_share"] * pcomp / max(1e-6, 1 - p["inverter_loss_share"]) + p.get("inverter_loss_quadratic_per_kw", 0.0) * pcomp * pcomp
+    h2 = (m_s * h1 + m_s * x * h_inj + pcomp + p.get("refrigerant_cooled_loss_kw", 0.0)) / max(1e-6, m_t)
+    h2 = max(h1 + 1.0, h2 - p["compressor_shell_loss_kw_per_k"] * max(0.0, t_ph(pc, h2) - t_air) / max(1e-6, m_t))
+    power = (pcomp + p_inv + STANDBY_KW + p.get("running_base_power_kw", 0.0) + p.get("refrigerant_cooled_loss_kw", 0.0) + p["fan_power_700rpm_kw"] * (fan / 700.0) ** 3
+             + p.get("frost_heaters_kw", 0.0) * max(0.0, min(1.0, (2.0 - t_air) / 4.0)))
+    return power, m_s * (h1 - h_sub), m_t * (h2 - hl), m_t, h2, pc, pe, p_inv, m_s, h_sub
+
+
+def _scroll(p: dict, hz: float, tc: float, te: float, tl: float, fan: float, t_air: float):
+    """_compressor for a scroll (with or without injection): the same 4-way valve exchange on the suction flow; the
+    returned mass flow is the condenser's (suction + injected)."""
+    sh0 = sh_at(p, hz)
+    out = _scroll_at(p, hz, tc, te, tl, fan, t_air, sh0)
+    k4 = p.get("reversing_valve_exchange_kw_per_k", 0.0)
+    if k4 <= 0:
+        return out[:8] + (out[4],)
+    dq = 0.0
+    cpv = _F()["cpv"]
+    for _ in range(3):
+        m_s, h2, pc = out[8], out[4], out[5]
+        dq = k4 * max(0.0, t_ph(pc, h2) - (te + sh0 + dq / max(1e-6, m_s * cpv)))
+        out = _scroll_at(p, hz, tc, te, tl, fan, t_air, sh0 + dq / max(1e-6, out[8] * cpv))
+    power, qe, qc, m_t, h2, pc, pe, p_inv, m_s, h_sub = out
+    hl = h_l(tl)
+    h1c = h_v(te) + cpv * sh0
+    h2c = h2 - dq / max(1e-6, m_t)
+    return power, m_s * (h1c - h_sub), m_t * (h2c - hl), m_t, h2c, pc, pe, p_inv, h2
 
 
 @_with_fluid
