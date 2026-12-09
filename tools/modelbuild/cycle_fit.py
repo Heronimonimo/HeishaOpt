@@ -95,6 +95,9 @@ class FitOptions:
     q_sigma_meas: bool = False
     cool_sensors: bool = False
     row_residuals: Callable[[dict, list, "FitOptions"], list] | None = None
+    log_priors: dict = field(default_factory=dict)   # name → (ref name or None, centre, sd): soft prior on ln p[name]
+    #   around ln(centre · p[ref]) (ref None: around ln centre), e.g. a Series' discharge drop around the base Series'
+    #   value scaled by the hardware
 
     def factor(self, p: dict, row: dict) -> float:
         """The Unit heat factor of a row's group (1 without groups)."""
@@ -221,6 +224,9 @@ def residual_vector(p: dict, rows: list[dict], opts: FitOptions = DEFAULT) -> li
     r += (opts.row_residuals or row_residuals)(p, rows, opts)
     for k, (mu, sd) in RF.PRIORS.items():
         r.append((p[k] - mu) / sd)
+    for k, (ref, c, sd) in opts.log_priors.items():
+        mu = c * (p[ref] if ref else 1.0)
+        r.append((math.log(max(1e-9, p[k])) - math.log(max(1e-9, mu))) / sd)
     logs = [math.log(v) for k, v in p.items() if k.startswith(FACTOR_KEY) and v > 0]
     if logs:                                           # the common level stays in the shared model
         r.append(sum(logs) / len(logs) / opts.anchor_sd)
@@ -322,7 +328,32 @@ def fit(rows: list[dict], start: dict | None = None, iters: int = 30, h: float =
                 break
         else:
             fails = 0
+    LAST.clear()
+    try:                                               # Gauss–Newton standard errors (last Jacobian, free parameters)
+        LAST.update(stderr(JTJ, free, spec, p, f, len(r)))
+    except (NameError, ZeroDivisionError, ValueError):
+        pass
     return p, f
+
+
+LAST: dict = {}   # the last fit's standard errors: name → (value, se) — se relative (of ln) for "log" parameters
+
+
+def stderr(JTJ: list, free: list, spec: dict, p: dict, cost: float, n: int) -> dict:
+    """Standard errors of the free parameters from the Gauss–Newton covariance s²·(JᵀJ)⁻¹, s² = cost / (n − k) (the
+    residuals' scale estimated from the fit): name → {"value", "se", "relative"} (for "log" parameters se is of ln p,
+    i.e. relative; else absolute). Approximate: the Jacobian of the last step, bounds and priors ignored."""
+    k = len(free)
+    s2 = cost / max(1, n - k)
+    out = {}
+    for i, name in enumerate(free):
+        e = [0.0] * k
+        e[i] = 1.0
+        var = _solve(JTJ, e)[i] * s2
+        sc = spec[name][3]
+        se = math.sqrt(max(0.0, var)) * (1.0 if sc == "log" else sc)
+        out[name] = {"value": p[name], "se": round(se, 6), "relative": sc == "log"}
+    return out
 
 
 def score(p: dict, rows: list[dict], opts: FitOptions = None) -> dict:

@@ -150,6 +150,18 @@ def table_fit(a, RF, FIT) -> None:
         k, v = kv.split('=')
         start[RF.legacy_name(k)] = float(v)
     free_b = {**FREE, **_bounds(a.bounds)}
+    log_priors, dpd_prior = {}, None
+    if a.dpd_sd > 0 and DPD not in {RF.legacy_name(kv.split('=')[0]) for kv in a.set.split(',') if kv}:
+        src = prior
+        if a.dpd_from:                                          # the live-data k's of a joint fit (models/<name>.json)
+            with open(a.dpd_from) as f:
+                src = RF.from_legacy(json.load(f)['params'])
+        dpd_prior = dpd_centre(RF, src, a.dpd_ref, ser['hw_name'])       # the live-data k's, hardware-scaled
+        dpd_prior['file'] = a.dpd_from or 'start parameters'
+        start[DPD] = dpd_prior['centre']
+        free_b.setdefault(DPD, (dpd_prior['centre'] / 30.0, dpd_prior['centre'] * 30.0))
+        log_priors[DPD] = (None, dpd_prior['centre'], a.dpd_sd)
+        print(f"discharge drop: prior {dpd_prior['centre']:.1f} (sd ln {a.dpd_sd}) from {dpd_prior['from']}", flush=True)
     unpin = {**{k: (start.get(k, v[0]), start.get(k, v[0])) for k, v in RF.PARAMS.items() if k not in free_b}, **free_b}
     allp = {'panasonic': TB.panasonic_points(ser['models'])}
     try:
@@ -168,16 +180,19 @@ def table_fit(a, RF, FIT) -> None:
     # fit (band ±15 %, as stage 1) instead of pulling it; the sanity bar is on the warm held-out points.
     warm = [x for x in fitp if x['out'] > 2]
     cold = [x for x in fitp if x['out'] <= 2]
-    opts = FIT.FitOptions(unpin=unpin, table=(warm, 1.0, None), cold_table=(cold, 1.0, 0.15) if cold else ([], 0.0, None))
+    opts = FIT.FitOptions(unpin=unpin, table=(warm, 1.0, None), cold_table=(cold, 1.0, 0.15) if cold else ([], 0.0, None),
+                          log_priors=log_priors)
     t0 = time.time()
     before = {src: _per_model(RF, TB, start, pts) for src, pts in allp.items()}
     p, cost = FIT.fit([], start, iters=a.iters, log=lambda m: print(m, flush=True), opts=opts)
+    se = dict(FIT.LAST)
     at_bounds = sorted(k for k, (lo, hi) in free_b.items() if lo < hi and (abs(p[k] - lo) < 1e-6 * max(1, abs(lo)) or abs(p[k] - hi) < 1e-6 * max(1, abs(hi))))
     doc = {'label': a.label, 'name': ser['name'], 'models': ser['models'], 'stage': 'tables',
            'built': time.strftime('%Y-%m-%d %H:%M'), 'fit_seconds': round(time.time() - t0),
            'tables_fitted': srcs, 'holdout_every': a.holdout, 'points_fitted': len(fitp), 'points_held_out': len(hold),
            'start': a.start_file or f'{a.label}_prior.json', 'set': a.set, 'free': sorted(free_b), 'at_bounds': at_bounds,
            'params': {k: (round(v, 6) if isinstance(v, float) else v) for k, v in p.items() if not k.startswith(('kf:', 'unit_heat_factor:'))},
+           'param_se': se, 'dpd_prior': dpd_prior,
            'table_scores_before': before,
            'table_scores': {src: _per_model(RF, TB, p, pts) for src, pts in allp.items()},
            'table_scores_fitted': _per_model(RF, TB, p, [x for x in fitp if x['out'] > 2]),
@@ -193,6 +208,28 @@ def table_fit(a, RF, FIT) -> None:
     for m in ser['models']:
         print(f"  {m}: fitted {doc['table_scores_fitted'].get(m)}, held out {doc['table_scores_holdout'].get(m)}", flush=True)
     print('  at bounds:', at_bounds, flush=True)
+    if DPD in se:
+        print(f"  discharge drop k {se[DPD]['value']:.1f} (se ln {se[DPD]['se']:.3f}), prior {dpd_prior and dpd_prior['centre']}", flush=True)
+
+
+DPD = 'discharge_pressure_drop_coefficient'
+
+
+def dpd_centre(RF, params: dict, ref_series: str, hw: str) -> dict:
+    """The prior centre of a table-only Series' discharge drop k: the live-data k's in the start parameters (the plain
+    one belongs to ref_series, "k@hw" ones to their hardware), each scaled to this hardware by (V_i/V_hw)² (k ∝ 1/A²
+    of the discharge line, sized with the displacement; the refrigerant is in ṁ and ρ), their geometric mean."""
+    vh = RF.for_hw({}, hw).get('compressor_displacement_m3')
+    ks = {ref_series: params.get(DPD)} | {k.split('@', 1)[1]: v for k, v in params.items() if k.startswith(DPD + '@')}
+    logs, used = [], {}
+    for src, k in ks.items():
+        vs = RF.for_hw({}, RF.SERIES_OF.get(src, src) if src not in RF.HARDWARE else src).get('compressor_displacement_m3')
+        if k and k > 0 and vs and vh:
+            used[src] = round(k * (vs / vh) ** 2, 3)
+            logs.append(math.log(used[src]))
+    if not logs:
+        raise SystemExit(f'no live-data discharge drop in the start parameters for the prior ({ks})')
+    return {'centre': round(math.exp(sum(logs) / len(logs)), 3), 'from': used}
 
 
 def main(argv=None) -> None:
@@ -210,6 +247,10 @@ def main(argv=None) -> None:
     ap.add_argument('--holdout', type=int, default=0, help='--tables: hold out every N-th point per Model and source')
     ap.add_argument('--start-file', default='', help='--tables: start parameters (default: the label\'s prior)')
     ap.add_argument('--set', default='', help='--tables: name=value,...: fixed parameter values')
+    ap.add_argument('--dpd-sd', type=float, default=0.0, help='--tables: fit the discharge drop k with a soft prior (sd of ln k) '
+                    'around the hardware-scaled live-data k of the start parameters (dpd_centre)')
+    ap.add_argument('--dpd-from', default='', help='--tables --dpd-sd: take the live-data k\'s from this model json')
+    ap.add_argument('--dpd-ref', default='J', help='--tables: the Series the start parameters\' plain discharge drop belongs to')
     ap.add_argument('--cache', default=os.path.join(os.path.dirname(__file__), 'cache'))
     a, _ = ap.parse_known_args(argv)
     a.label = a.label or a.series
