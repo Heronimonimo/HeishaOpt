@@ -398,7 +398,7 @@ class UnitFactorsMixin:
         now = _time.time()
         if not force and now - self._unit_at < UPDATE_S:
             return
-        self.resolve_table()
+        self._resolve_table()                          # (not resolve_table: that schedules this update on a change)
         found = self.fitted_spec()
         self._unit_busy = True
         try:
@@ -410,7 +410,7 @@ class UnitFactorsMixin:
                 fm = self.fitted_model()
                 self._unit_note = (f"fitted model refused: {'; '.join(fm.problems)}" if not fm.ok else
                                    f"no fitted model for {getattr(self, 'table_key', None) or 'this heat pump (model unknown)'}")
-                self._unit_at = now
+                self._unit_at = now if getattr(self, "table_key", None) else 0.0   # model unknown: retry soon
                 return
             sid, spec = found
             p = self.fitted_params(spec)

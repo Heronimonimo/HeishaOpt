@@ -10,7 +10,7 @@ from homeassistant.components.sensor import SensorEntity, SensorStateClass
 from homeassistant.const import EntityCategory
 
 from . import reference_tables
-from .const import FIT_UNITS, FITTED_KEYS, NUM_BY_KEY
+from .const import FIT_UNITS, FITTED_KEYS, NUM_BY_KEY, SRC_ALT
 from .defrost import OFFSET_MIN_H
 from .reference_tables_data import TABLES
 from .model import emit, t_eff, table_cop, unit_of
@@ -302,6 +302,23 @@ def _alt_attrs(c) -> dict:
             "defrost_guard": c.guard_info()}
 
 
+def _alt_reading_attrs(c) -> dict:
+    """The reading the unit's frequency steps go by: without the alternative sensor the air at the unit (+ the learned
+    offset), with it T + offset + slope·T (the settings); whether the sensor is there, in use and on now."""
+    def num(k, d):
+        try:
+            return float(c.settings.get(k, d))
+        except (TypeError, ValueError):
+            return d
+    try:
+        off = round(c.params().air_offset, 2)
+    except Exception:  # noqa: BLE001  (no parameters yet)
+        off = None
+    return {"available": bool(c.sources.get(SRC_ALT)), "in_use": bool(c.settings.get("use_alt")),
+            "offset_k": num("alt_offset_k", -6.0), "slope": num("alt_slope", -0.16), "reading_offset_off": off,
+            "state": getattr(getattr(c, "alt", None), "state", None)}
+
+
 def _table_attrs(c) -> dict:
     t = TABLES.get(c.table_key) if c.table_key else None
     out = {"reason": c.table_reason, "name": t["name"] if t else None,
@@ -309,7 +326,10 @@ def _table_attrs(c) -> dict:
            "capacity_in_use": "the heat pump's numbers at the frequency limit" if c._cap_in_use else ("table" if t else "defaults"),
            "unit_model": c.unit_model().info(),
            "learned_capacity": c.capacity,
-           "frequency_steps": [{"reading_up_to": th, "max_hz": hz} for th, hz in (c.freq_steps() or [])]}
+           "frequency_steps": [{"reading_up_to": th, "max_hz": hz} for th, hz in (c.freq_steps() or [])],
+           # the steps go by the unit's own reading; with the alternative sensor on it reads T + offset + slope·T
+           # (the panel draws the steps against the real air both ways)
+           "alt_reading": _alt_reading_attrs(c)}
     lim = c.frequency_limits()
     if lim:
         out["frequency_limits"] = [{k: r.get(k) for k in ("outdoor_c", "min_hz", "max_hz", "min_stable_hz", "origin",
