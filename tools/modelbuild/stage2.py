@@ -396,7 +396,9 @@ def main(argv=None) -> None:
     ap.add_argument('--name', default='', help='output models/<name>.json (default <series>_stage2)')
     ap.add_argument('--multi', default='', help='one generalized model: also the units of these series (e.g. TC,L), each '
                     'with its hardware constants (series.py hw) and its own --hw-free sizes ("name@series")')
-    ap.add_argument('--hw-free', default='uae,uaw,eta', help='with --multi: parameters fitted per hardware type')
+    ap.add_argument('--holdout', default='', help='units scored but not fitted (no rows, no level: 1); a hardware type with all '
+                    'its units held out keeps its prior sizes (only its manual constants): leave one type out')
+    ap.add_argument('--hw-free', default='uac,uaw,eta', help='with --multi: parameters fitted per hardware type')
     a = ap.parse_args(argv)
     oem.STABLE_K = a.stable
     oem.NO_HEATER = a.no_heater
@@ -460,6 +462,15 @@ def main(argv=None) -> None:
             valraws[sid] = [x for x in raws[sid] if x['ts'] >= cut]
             print(f'unit {sid}: fit on {len(r)} rows before {a.test_from}, test on {len(valraws[sid])} rows from it', flush=True)
         fitraws[sid] = r
+    hold = {int(x) for x in a.holdout.split(',') if x}
+    for sid in hold & set(units):
+        print(f'unit {sid}: held out (scored only, level 1)', flush=True)
+        fitraws[sid] = []
+    for sk in series_list:
+        if sk != a.series and all(u in hold for u in units if hw_of[u] == sk):
+            for k in [k for k in HW_FREE if k.endswith('@' + sk)]:
+                del HW_FREE[k]                               # an unseen type: its prior sizes and its manual constants only
+            print(f'hardware {sk}: all units held out, prior sizes', flush=True)
     jobs = [('pooled', [fitraws[s] for s in units], start, a.rows, a.outer, a.iters, a.unit_gain, units)]   # one unit + gain: the local level calibration
     if a.per_unit:
         jobs += [(str(s), [fitraws[s]], start, max(200, a.rows // 2), a.outer, a.iters, False, [s]) for s in units]
