@@ -141,4 +141,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: stage2-${{ needs.units.outputs.series }}-${{ matrix.name }}
-          path: models/${{ needs.units.outputs.series }}_stage2_${{ matrix.name }}.json
+          path: |
+            models/${{ needs.units.outputs.series }}_stage2_${{ matrix.name }}.json
+            models/${{ needs.units.outputs.series }}_stage2_${{ matrix.name }}_units.md

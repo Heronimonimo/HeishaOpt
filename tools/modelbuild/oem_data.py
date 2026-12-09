@@ -308,6 +308,7 @@ BACKUP_HEATER = False  # --no-backup-heater: drop rows around backup-heater and 
 INCLUDE_DHW = False    # --include-dhw: also steady rows within hot-water runs (row 'dhw': True), where the meter sees DHW heat
 DHW_SKIP_S = 600       # s: skipped after each switch of the 3-way valve (into and out of a hot-water run)
 DHW_MIN_COP = 1.5      # the meter sees DHW heat when the median heat ÷ electricity during hot-water runs is at least this
+CLEAN_LOG: dict = {}   # sid → what steady_rows dropped and why (the units report of joint_fit)
 MIN_AIR = None         # °C: --min-air: steady rows only at or above this weather-archive air temperature (None: all)
 
 
@@ -321,12 +322,19 @@ def steady_rows(paths, cw: float, min_run_min: int = 30, interval: int = 300) ->
         q_cap = HEAT_CAP * SIZE_KW[int(os.path.basename(first).split('_')[1])] * 1000 if STABLE_K is not None else None
     except (ValueError, IndexError, KeyError):
         q_cap = None
+    try:
+        sid_ = int(os.path.basename(first).split('_')[1])
+    except (ValueError, IndexError):
+        sid_ = None
+    log = {'samples': len(D_), 'exclusions': []}
     heater = set()
     if NO_HEATER and interval == 60:
         from .heaters import heater_minutes
         ts_ = sorted(D_)
         for t in heater_minutes(D_, ts_):
             heater.update(range(int(t), int(t) + 660, 60))
+        if heater:
+            log['exclusions'].append({'reason': 'backup heater on (COP-1 steps) and 10 min after', 'samples': len(heater)})
     if IDLE_HEAT:
         idle, last_on = [], None
         for t in sorted(D_):
@@ -344,6 +352,8 @@ def steady_rows(paths, cw: float, min_run_min: int = 30, interval: int = 300) ->
                 for u in ts_[bisect.bisect_left(ts_, t - 10800):bisect.bisect_right(ts_, t + 10800)]:
                     heater.add(u)
             print(f'  idle-heat filter: {len(idle)} idle samples with heat > 250 W, {len(heater) - n0} samples dropped', flush=True)
+            log['exclusions'].append({'reason': 'heat metered while the heat pump is idle (another heat source in the '
+                                      'loop): 3 h around it', 'events': len(idle), 'samples': len(heater) - n0})
     if BACKUP_HEATER:
         from . import heaters as HT
         try:
@@ -356,6 +366,13 @@ def steady_rows(paths, cw: float, min_run_min: int = 30, interval: int = 300) ->
         print(f'  backup-heater filter: {sum(x["kind"] == "a" for x in eps)} heater + {sum(x["kind"] == "b" for x in eps)} '
               f'other-load + {sum(x["kind"] == "elec_glitch" for x in eps)} electricity-glitch episodes, '
               f'{len(heater) - n0} samples dropped', flush=True)
+        for kind, why in (('a', 'backup-heater episodes'), ('b', 'other load on the electricity meter'),
+                          ('elec_glitch', 'electricity-meter glitches')):
+            k = sum(x['kind'] == kind for x in eps)
+            if k:
+                log['exclusions'].append({'reason': why, 'events': k})
+        if len(heater) > n0:
+            log['exclusions'].append({'reason': 'samples around those episodes', 'samples': len(heater) - n0})
     import bisect
     ts_all = sorted(D_)
     neg = [t for t in ts_all if (D_[t].get('heatpump_heat') or 0) < 0]   # defrost (negative heat) samples
@@ -371,6 +388,8 @@ def steady_rows(paths, cw: float, min_run_min: int = 30, interval: int = 300) ->
         dhw_ok = med is not None and med >= DHW_MIN_COP
         print(f'  dhw: {len(rat)} hot-water samples, median heat/electricity {med if med is None else round(med, 2)}: '
               + ('included' if dhw_ok else 'EXCLUDED (the meter misses hot-water heat or no hot-water runs)'), flush=True)
+        if not dhw_ok:
+            log['exclusions'].append({'reason': 'hot-water rows: the meter misses hot-water heat (or no hot-water runs)'})
     sw_last, prev_dhw = None, None                       # the last 3-way valve switch (into or out of hot water)
     out, run, last_on = [], 0.0, None
     for t in ts_all:
@@ -415,6 +434,9 @@ def steady_rows(paths, cw: float, min_run_min: int = 30, interval: int = 300) ->
         out.append({'ts': t, 'pel': P / 1000, 'q': q / 1000, 'flowT': fT, 'retT': rT, 'out': out_t,
                     'rh': r.get('wx_rh') or 85.0, 'wind': r.get('wx_wind') if r.get('wx_wind') is not None else 3.0,
                     'wxT': r.get('wx_T') if r.get('wx_T') is not None else out_t, 'lpm': lpm, 'run': run, 'dhw': is_dhw})
+    log['steady_rows'] = len(out)
+    if sid_ is not None:
+        CLEAN_LOG[sid_] = log
     return out
 
 

@@ -1,6 +1,6 @@
-# Fit round VWS (see note): VW with stratified fit rows and the L unit 375 (before its 2026 drop). Full flag lists per job.
+# Fit round VWS (see note): VW with stratified fit rows. Full flag lists per job.
 round: "VWS"
-note: "VWS (9 Dec 2026): round VW (the datasheet pin, every heating season back to October 2023) with stratified fit rows (--stratify temp,hz: per Series the bins <-7, -7..-2, -2..2, 2..7, 7..12, >12 C on the fit's air temperature each an equal share of the row budget, a sparse bin keeps all its rows and passes the rest on; inside a dense bin the same over the electrical-power terciles; rows per bin before/after in the log and the result's strata) and the L unit 375 (WDG05LE5) added with its rows before 2026-01-01 only (--unit-until 375:2026-01-01): its COP dropped from 4 Jan 2026 (daily COP 2.6-3.0 before, 1.8-2.3 after at the same outdoor temperatures, then gaps and erratic data); so it has no test rows. 441 (M) stays out. Same test set as VW and V (from 2026-10-01). Pair: VWS-unified beside VWS-J, VWS-TC, VWS-L; control VW. If VWS is not worse overall and better at the cold edges, stratified rows + all winters become the default in config/base.yaml."
+note: "VWS (9 Dec 2026): round VW (the datasheet pin, every heating season back to October 2023) with stratified fit rows (--stratify temp,hz: per Series the bins <-7, -7..-2, -2..2, 2..7, 7..12, >12 C on the fit's air temperature each an equal share of the row budget, a sparse bin keeps all its rows and passes the rest on; inside a dense bin the same over the electrical-power terciles; rows per bin before/after in the log and the result's strata). Units as VW (375 and 441 out: tools/modelbuild/config/units.yaml). Same test set as VW and V (from 2026-10-01). Pair: VWS-unified beside VWS-J, VWS-TC, VWS-L; control VW. If VWS is not worse overall and better at the cold edges, stratified rows + all winters become the default in config/base.yaml."
 series: "J"
 rows: 600
 outer: 3
@@ -9,11 +9,11 @@ data_from:
     from: "2023-10"
 jobs:
   - name: "VWS-unified"
-    units: [607, 159, 548, 731, 354, 241, 440, 229, 682, 375, 644, 648, 405, 429, 672, 936]
+    units: [607, 159, 548, 731, 354, 241, 440, 229, 682, 644, 648, 405, 429, 672, 936]
     interval: 60
     python: "pypy3.11"
     rows: 4000
-    flags: "--weather hist-forecast --par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-10-01 --start tools/modelbuild/series_Y.json --no-heater --idle-heat --uaw-area J:1.36993,TC:1.45051,L:1.47139,L9:1.47139 --no-backup-heater --data-from 2023-10 --plan-from 2026-11-01 --plan-units 607,159,548,731 --multi TC,L,L9 --hw-free uac,eta --hw-base L9:L --holdout 241 --set pin_volumetric_to_rated=1 --stratify temp,hz --unit-until 375:2026-01-01"
+    flags: "--weather hist-forecast --par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-10-01 --start tools/modelbuild/series_Y.json --no-heater --idle-heat --uaw-area J:1.36993,TC:1.45051,L:1.47139,L9:1.47139 --no-backup-heater --data-from 2023-10 --plan-from 2026-11-01 --plan-units 607,159,548,731 --multi TC,L,L9 --hw-free uac,eta --hw-base L9:L --holdout 241 --set pin_volumetric_to_rated=1 --stratify temp,hz"
     extra: "eta=0.7:0.98,kl=0.02:0.3,e1=0.02:0.15,dps=0:10,uac=0.3:3,es=0:0.6,kinv=0:0.15,prun=0:0.15,k4w=0:0.05,hzs=1.044152:1.044152,ksh=0:0,kplate=1.6862:16.8622,kv=0:0.06,klx=0.3:2"
   - name: "VWS-J"
     units: [607, 159, 548, 731]
@@ -30,9 +30,9 @@ jobs:
     flags: "--weather hist-forecast --par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-10-01 --start tools/modelbuild/series_Y.json --no-heater --idle-heat --uaw-area J:1.36993,TC:1.45051,L:1.47139,L9:1.47139 --no-backup-heater --data-from 2023-10 --multi TC --hw-free= --holdout 241 --set pin_volumetric_to_rated=1 --stratify temp,hz"
     extra: "eta=0.7:0.98,e1=0.02:0.15,dps=0:10,uac=0.3:3,es=0:0.6,kinv=0:0.15,prun=0:0.15,k4w=0:0.05,hzs=1.044152:1.044152,ksh=0:0,kplate=1.6862:16.8622,kv=0:0.06,klx=0.3:2"
   - name: "VWS-L"
-    units: [375, 644, 648, 405, 429, 672, 936]
+    units: [644, 648, 405, 429, 672, 936]
     interval: 60
     python: "pypy3.11"
     rows: 1600
-    flags: "--weather hist-forecast --par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-10-01 --start tools/modelbuild/series_Y.json --no-heater --idle-heat --uaw-area J:1.36993,TC:1.45051,L:1.47139,L9:1.47139 --no-backup-heater --data-from 2023-10 --multi L,L9 --hw-free= --hw-base L9:L --set pin_volumetric_to_rated=1 --stratify temp,hz --unit-until 375:2026-01-01"
+    flags: "--weather hist-forecast --par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-10-01 --start tools/modelbuild/series_Y.json --no-heater --idle-heat --uaw-area J:1.36993,TC:1.45051,L:1.47139,L9:1.47139 --no-backup-heater --data-from 2023-10 --multi L,L9 --hw-free= --hw-base L9:L --set pin_volumetric_to_rated=1 --stratify temp,hz"
     extra: "eta=0.7:0.98,kl=0.02:0.3,e1=0.02:0.15,dps=0:10,uac=0.3:3,es=0:0.6,kinv=0:0.15,prun=0:0.15,k4w=0:0.05,hzs=1.044152:1.044152,ksh=0:0,kplate=1.6862:16.8622,kv=0:0.06,klx=0.3:2"
