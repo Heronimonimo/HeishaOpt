@@ -36,6 +36,37 @@ def _get(url: str):
         return json.loads(r.read().decode())
 
 
+def _reason(err: Exception) -> str:
+    """The underlying reason of a failed request, without the URL (it holds coordinates)."""
+    import urllib.error
+    if isinstance(err, urllib.error.HTTPError):
+        try:
+            body = err.read().decode(errors='replace')[:160]
+        except Exception:
+            body = ''
+        return f'HTTP {err.code} {err.reason} {body}'.strip()
+    if isinstance(err, urllib.error.URLError):
+        return f'URLError {type(err.reason).__name__}: {err.reason}'
+    return f'{type(err).__name__}: {err}'
+
+
+def _get_retry(url: str, tries: int = 7, base_s: float = 2.0, cap_s: float = 90.0):
+    """_get with retries: exponential backoff with full jitter (2, 4, 8 ... s, at most cap_s), the reason printed per
+    failure (never the URL). Raises the last error."""
+    import random
+    for k in range(tries):
+        try:
+            return _get(url)
+        except Exception as err:                              # noqa: BLE001 - every failure is retried, then raised
+            last = err
+            if k == tries - 1:
+                break
+            wait = random.uniform(0.5, 1.0) * min(cap_s, base_s * 2 ** k)
+            print(f'    retry {k + 1}/{tries - 1} in {wait:.0f} s: {_reason(err)}', flush=True)
+            time.sleep(wait)
+    raise last
+
+
 def system_list(cache_dir: str) -> list[dict]:
     path = os.path.join(cache_dir, 'systems.json')
     if not os.path.exists(path) or time.time() - os.path.getmtime(path) > 30 * 86400:   # refreshed monthly: new systems
@@ -88,7 +119,7 @@ def _hf_weather(lat, lon, a, b) -> dict:
     if HF_MODEL != 'best_match':
         q['models'] = HF_MODEL
     q = urllib.parse.urlencode(q)
-    w = _get(HF_URL + '?' + q)['hourly']
+    w = _get_retry(HF_URL + '?' + q)['hourly']
     return {int(D.datetime.fromisoformat(t).replace(tzinfo=D.timezone.utc).timestamp()): (T, H, V)
             for t, T, H, V in zip(w['time'], w['temperature_2m'], w['relative_humidity_2m'], w['wind_speed_10m'])}
 
@@ -108,7 +139,7 @@ def fetch_hf_weather(sid: int, cache_dir: str, y: int, m: int, lat, lon, pace_s:
     try:
         W = _hf_weather(lat, lon, a, b)
     except Exception as err:                                  # no coordinates in the message
-        print(f'  system {sid} {y:04d}-{m:02d}: forecast-model weather not fetched ({type(err).__name__})', flush=True)
+        print(f'  system {sid} {y:04d}-{m:02d}: forecast-model weather not fetched ({_reason(err)})', flush=True)
         return path if os.path.exists(path) else None
     with gzip.open(path, 'wt') as f:
         json.dump({str(t): list(v) for t, v in W.items() if v[0] is not None}, f)
@@ -116,9 +147,34 @@ def fetch_hf_weather(sid: int, cache_dir: str, y: int, m: int, lat, lon, pace_s:
     return path
 
 
+class MissingWeather(RuntimeError):
+    """A month of monitoring data without its forecast-model weather: never fitted (the data job fetches it)."""
+
+
+def missing_hf(paths) -> list[str]:
+    """Month files with data whose forecast-model weather file is missing."""
+    out = []
+    for path in paths:
+        b = os.path.basename(path)
+        if not b.startswith('oem_') or not os.path.exists(path) or os.path.getsize(path) < 64:
+            continue
+        try:
+            _, sid, _, ym = b.split('.')[0].split('_')
+            y, m = (int(x) for x in ym.split('-'))
+        except ValueError:
+            continue
+        if not os.path.exists(hf_path(os.path.dirname(path), int(sid), y, m)):
+            out.append(f'{sid} {y:04d}-{m:02d}')
+    return out
+
+
 def _overlay_hf(paths, out: dict[int, dict]) -> None:
     """WEATHER == 'hist-forecast': the rows' wx_T / wx_rh / wx_wind from the forecast-model files next to the month
-    files (an hour without one gets None: no ERA5 value leaks in)."""
+    files (an hour without one gets None: no ERA5 value leaks in). A month with data but without its weather file
+    raises MissingWeather: such a month is never fitted with half its weather."""
+    miss = missing_hf(paths)
+    if miss:
+        raise MissingWeather('forecast-model weather missing for: ' + ', '.join(miss))
     W: dict[int, list] = {}
     for path in paths:
         b = os.path.basename(path)
@@ -421,10 +477,24 @@ def main(argv=None) -> None:
     if a.frm:
         y0, m0 = (int(x) for x in a.frm.split('-'))
         months = [(y, m) for y, m in winter_months() if (y, m) >= (y0, m0)]
+    allp: dict[int, list] = {}
     for sid in (int(u) for u in a.units.split(',') if u):
         t = time.time()
         paths = fetch(sid, a.cache, months=months, interval=a.interval, refresh=not a.no_refresh)
+        allp[sid] = paths
         print(f'system {sid} @ {a.interval} s: {len(paths)} month files ready ({time.time() - t:.0f} s)', flush=True)
+    # the forecast models' weather: a second, slower pass for what failed, then fail loudly (no month is fitted
+    # without its weather)
+    systems = {s['id']: s for s in system_list(a.cache)}
+    miss = [(sid, x) for sid, ps in allp.items() for x in missing_hf(ps)]
+    for sid, x in miss:
+        y, m = (int(v) for v in x.split()[1].split('-'))
+        lat, lon = (round(float(systems[sid][k]), 1) if systems.get(sid, {}).get(k) else None for k in ('latitude', 'longitude'))
+        time.sleep(5)
+        fetch_hf_weather(sid, a.cache, y, m, lat, lon, pace_s=2.0)
+    left = [x for ps in allp.values() for x in missing_hf(ps)]
+    if left:
+        raise SystemExit(f'forecast-model weather still missing after retries for {len(left)} unit-months: ' + ', '.join(left))
 
 
 if __name__ == '__main__':

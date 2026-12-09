@@ -102,6 +102,7 @@ jobs:
           PY
           du -sh tools/modelbuild/cache
       - uses: actions/cache/save@v4
+        if: always()           # keep what was fetched even when the step failed (e.g. weather still missing)
         with:
           path: tools/modelbuild/cache
           key: oem-v2-${{ github.run_id }}

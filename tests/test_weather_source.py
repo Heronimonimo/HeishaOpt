@@ -44,3 +44,22 @@ def test_compare(tmp_path):
     assert r['hours'] == 2
     assert r['all']['T_K'] == {'n': 2, 'mean': -3.5, 'rms': round((((-1) ** 2 + (-6) ** 2) / 2) ** 0.5, 2)}
     assert r['cold_below_0C']['T_K']['n'] == 1 and r['fog_rh_95']['rh_pct']['mean'] == 17.0
+
+
+def test_month_without_weather_is_never_fitted(tmp_path):
+    sid, y, m, t0 = _setup(tmp_path)
+    os.remove(oem.hf_path(str(tmp_path), sid, y, m))
+    p = [oem.month_path(str(tmp_path), sid, 60, y, m)]
+    assert oem.missing_hf(p) == [f'{sid} {y:04d}-{m:02d}']
+    try:
+        oem.load(p, weather='hist-forecast')
+        raise AssertionError('a month without its weather was loaded')
+    except oem.MissingWeather:
+        pass
+    assert len(oem.load(p, weather='era5')) == 180     # ERA5 needs no extra file
+
+
+def test_reason_has_no_url():
+    import urllib.error
+    r = oem._reason(urllib.error.URLError(TimeoutError('timed out')))
+    assert r == 'URLError TimeoutError: timed out' and 'http' not in r
