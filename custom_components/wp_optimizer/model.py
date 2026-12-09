@@ -102,15 +102,18 @@ def cop(p: Params, t_flow: float, t_out: float, q: float = 3.0, rh: float | None
     return unit_of(p).cop(q, t_out, t_flow, rh, irr, wind)
 
 
-def heat_at(p: Params, hz: float, t_out: float, corr: float = 1.0, flow: float | None = None) -> float:
-    """Heat output (kW) at a compressor frequency and outdoor temperature (and outlet: unitmap.REF_FLOW without one),
-    times a measured correction (the live trim, freqctl.HzCorrection)."""
-    return unit_of(p).heat(hz, t_out, flow) * max(0.5, corr)
+def heat_at(p: Params, hz: float, t_out: float, corr: float = 1.0, flow: float | None = None,
+            rh: float | None = None) -> float:
+    """Heat output (kW) at a compressor frequency and outdoor temperature (and outlet: unitmap.REF_FLOW without one;
+    outdoor humidity: unitmap.RH_DEFAULT without one), times a measured correction (the live trim,
+    freqctl.HzCorrection)."""
+    return unit_of(p).heat(hz, t_out, flow, rh) * max(0.5, corr)
 
 
-def hz_at(p: Params, q: float, t_out: float, corr: float = 1.0, flow: float | None = None) -> float:
+def hz_at(p: Params, q: float, t_out: float, corr: float = 1.0, flow: float | None = None,
+          rh: float | None = None) -> float:
     """Compressor frequency for q kW heat: the inverse of heat_at."""
-    return unit_of(p).hz_for(q / max(0.5, corr), t_out, flow)
+    return unit_of(p).hz_for(q / max(0.5, corr), t_out, flow, rh)
 
 
 RH_RATED = _HP["rh_rated"]                 # % RH of the table's rating points: A7(6) and A2(1) °C dry (wet-bulb)
@@ -225,14 +228,15 @@ def flow_for(p: Params, q: float, t_room: float) -> float:
 QMIN_FLOOR_KW = _HP["qmin_floor_kw"]       # the minimum heat output is never taken below this
 
 
-def qmin_at(p: Params, t_out: float, flow: float | None = None) -> float:
+def qmin_at(p: Params, t_out: float, flow: float | None = None, rh: float | None = None) -> float:
     """The minimum heat output: the heat at the Model's minimum stable frequency (unitmap)."""
-    return max(QMIN_FLOOR_KW, unit_of(p).qmin(t_out, flow))
+    return max(QMIN_FLOOR_KW, unit_of(p).qmin(t_out, flow, None, rh))
 
 
-def qmax(p: Params, t_out: float, flow: float | None = None, reading: float | None = None) -> float:
+def qmax(p: Params, t_out: float, flow: float | None = None, reading: float | None = None,
+         rh: float | None = None) -> float:
     """The maximum heat output: the heat at the frequency limit for the reading (unitmap)."""
-    return max(qmin_at(p, t_out, flow), unit_of(p).qmax(t_out, flow, reading))
+    return max(qmin_at(p, t_out, flow, rh), unit_of(p).qmax(t_out, flow, reading, rh))
 
 
 SUN_TAU_H = CFG["house"]["sun_tau_h"]      # time constant of the smoothed irradiance, h

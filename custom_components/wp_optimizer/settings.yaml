@@ -468,9 +468,11 @@ model_defaults:
 unit_map:
   air_c: [-20, -15, -10, -5, 0, 5, 10, 15, 20]   # °C: the grid's air (the weather's temperature)
   return_c: [20, 28, 36, 44, 52]                 # °C: the grid's return water
-  hz_points: 8                   # frequencies, evenly from the lowest minimum to the highest maximum of the limits
+  hz_points: 8                   # frequencies from the lowest minimum to the highest maximum of the limits ...
+  hz_dense_below: null           # ... half of them below this many Hz (null: evenly)
   hz_range_default: [15, 90]     # Hz: the grid's range without frequency limits
-  rh: 85.0                       # % RH the grid is solved at
+  rh_points: [70, 100]           # % RH: the grid's humidity layers (the outdoor humidity changes the heat ~2 % per 10 %)
+  rh_default: 85.0               # % RH for a lookup without the outdoor humidity
   ref_flow_c: 35.0               # °C outlet for a lookup without one
   default_lpm: 12.0              # l/min when the pump's usual flow is unknown
   table_flow_max_c: 55.0         # °C: the table's maximum output without frequency limits, up to this water

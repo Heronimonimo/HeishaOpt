@@ -151,7 +151,7 @@ class PlanningMixin:
         ts = self.target_settings()
         mf = self._min_freq()
         for st in plan.steps:
-            st["water_target"] = planned_target(st, qmin_at(p, st["t_out"]), ts)
+            st["water_target"] = planned_target(st, qmin_at(p, st["t_out"], None, st.get("rh")), ts)
             if st.get("mode") == "low" and mf is not None:
                 st["hz"] = round(mf)                    # minimum load is the minimum frequency by definition
             st["pump_lpm"], st["ret"] = self.plan_pump(st)   # expected pump flow and return temperature (dashboard)
@@ -337,7 +337,7 @@ class PlanningMixin:
             # at the warmest room the plan may aim for (the band's top): the water, so the electricity, is highest there
             room = st.tmax if st.tmax is not None else (st.target if st.target is not None else st.tmin)
             hi = qmax_step(p, s, st)
-            lo = qmin_at(p, st.t_out)
+            lo = qmin_at(p, st.t_out, None, st.rh)
             st.qmax_cond = hi                          # the conditions' maximum, before the limit (graphs)
 
             def pel(q, st=st, room=room):
@@ -436,4 +436,4 @@ class PlanningMixin:
 
     def _qmin_now(self, step: dict | None) -> float:
         p = self.params()
-        return qmin_at(p, (step or {}).get("t_out", QMIN_FALLBACK_T_OUT))
+        return qmin_at(p, (step or {}).get("t_out", QMIN_FALLBACK_T_OUT), None, (step or {}).get("rh"))

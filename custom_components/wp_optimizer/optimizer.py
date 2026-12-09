@@ -133,7 +133,7 @@ def _comfort(s: Settings, st: Step, t: float, q: float) -> float:
 
 def qmax_step(p: Params, s: Settings, st: Step) -> float:
     """Highest heat output in this step: learned (carried by the step) when known, else qmax_at."""
-    return st.qmax if st.qmax is not None else qmax_at(p, s, st.t_out)
+    return st.qmax if st.qmax is not None else qmax_at(p, s, st.t_out, st.rh)
 
 
 def alt_needed(s: Settings, st: Step, q: float) -> bool | None:
@@ -145,10 +145,10 @@ def alt_needed(s: Settings, st: Step, q: float) -> bool | None:
     return q > st.qmax_off + 1e-6
 
 
-def qmax_at(p: Params, s: Settings, t_out: float) -> float:
+def qmax_at(p: Params, s: Settings, t_out: float, rh: float | None = None) -> float:
     """Highest heat output: the heat pump's numbers in use (unitmap: the fitted model's heat at the frequency limit for
     the reading, the table's capacity, else the defaults) at the warmest water allowed."""
-    return max(qmin_at(p, t_out), _unit(p, s).qmax(t_out, s.flow_max))
+    return max(qmin_at(p, t_out, None, rh), _unit(p, s).qmax(t_out, s.flow_max, None, rh))
 
 
 def _max_rows(p: Params, s: Settings, st: Step) -> dict:
@@ -162,7 +162,7 @@ def _max_rows(p: Params, s: Settings, st: Step) -> dict:
             return 0.0
         r = _heat(p, s, q, room, st.t_out, st.rh, st.irr, st.wind)
         return None if r is None else round(r[2], 3)
-    return {"q_max_cond": round(q_cond, 2), "hz_max": round(hz_at(p, q_cond, st.t_out)) if q_cond > 0 else 0,
+    return {"q_max_cond": round(q_cond, 2), "hz_max": round(hz_at(p, q_cond, st.t_out, 1.0, None, st.rh)) if q_cond > 0 else 0,
             "p_el_max": pel(q_cond), "p_el_limit": None if st.q_limit is None else pel(st.q_limit)}
 
 
@@ -172,7 +172,7 @@ def _actions(p: Params, s: Settings, st: Step) -> list[float]:
     hi = qmax_step(p, s, st)
     if hi <= 0:
         return [0.0]
-    lo = min(qmin_at(p, st.t_out), hi)
+    lo = min(qmin_at(p, st.t_out, None, st.rh), hi)
     return [0.0, lo] if hi - lo < 1e-6 else [0.0, lo, hi]
 
 
@@ -437,7 +437,7 @@ def _optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m
             self.d_on = lambda d: d - d * k_on
             hi_q = qmax_step(p, s, st)
             self.qhi = max(0.0, hi_q)
-            self.qlo = min(qmin_at(p, st.t_out), self.qhi)
+            self.qlo = min(qmin_at(p, st.t_out, None, st.rh), self.qhi)
             self.qs = [self.qlo + (self.qhi - self.qlo) * k / (COP_Q_POINTS - 1) for k in range(COP_Q_POINTS)] \
                 if self.qhi > self.qlo + 1e-6 else [self.qlo, self.qlo + 1e-3]
             self.f0 = COP_FLOW_LO
@@ -617,7 +617,7 @@ def _optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m
     # forward pass at the actual state: the heat per step
     d_start = min(0.0, d0) if ND > 1 else 0.0
     t = t0 - d_start
-    x = x0 if (water and x0 is not None) else (water_steady(p, qmin_at(p, steps[0].t_out)) if on0 else 2.0)
+    x = x0 if (water and x0 is not None) else (water_steady(p, qmin_at(p, steps[0].t_out, None, steps[0].rh)) if on0 else 2.0)
     m, mb, tm, d = (noff + mon - 1) if on0 else (noff - 1), (0 if MB == 1 else ((bnoff + bnon - 1) if b_on0 else (bnoff - 1))), m0, d_start
     rows_out = []
     for k, st in enumerate(steps):
@@ -652,13 +652,13 @@ def _optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m
             "mode": "off" if q <= 0 else ("low" if _is_low(p, s, st, q) else "normal"),
             "cop": round(qe / pel, 2) if q > 0 and pel > 0 else None, "start_ramp": q > 0 and r < R,
             "p_el": round(pel, 3), "price": round(st.price, 4), "price_est": st.price_est, "cost": round(el + gas, 4), "t_out": round(st.t_out, 1), "irr": round(st.irr), "wind": round(st.wind, 1),
-            "hz": round(hz_at(p, q, st.t_out, 1.0, f)) if q > 0 else 0,
+            "hz": round(hz_at(p, q, st.t_out, 1.0, f, st.rh)) if q > 0 else 0,
             "rh": None if st.rh is None else round(st.rh),
             "t_mass": None if tm2 is None else round(tm2, 2),
             "alt_sensor": alt_needed(s, st, q),
             "q_max": round(qmax_step(p, s, st), 2), "q_max_off": None if st.qmax_off is None else round(st.qmax_off, 2),
             "q_limit": None if st.q_limit is None else round(st.q_limit, 2),
-            "hz_limit": None if st.q_limit is None else (round(hz_at(p, st.q_limit, st.t_out, 1.0, f)) if st.q_limit > 0 else 0),
+            "hz_limit": None if st.q_limit is None else (round(hz_at(p, st.q_limit, st.t_out, 1.0, f, st.rh)) if st.q_limit > 0 else 0),
             **_max_rows(p, s, st),
         }
         if s.hybrid:
@@ -688,7 +688,7 @@ def baseline(p: Params, s: Settings, steps: list[Step], t0: float, m0: float | N
         need = p.thermal_mass * (st.target - t) / st.dt_h - (h * (st.t_out - t) + sun_kw(p, st.irr, st.irr_slow)
                                                              + p.internal_gain + mass)
         q = min(st.qmax_off if st.qmax_off is not None else qmax_step(p, s, st), max(0.0, need))   # thermostat: no alternative sensor
-        qmn = qmin_at(p, st.t_out)
+        qmn = qmin_at(p, st.t_out, None, st.rh)
         if 0 < q < qmn:
             q = qmn if t < st.target else 0.0
         r = _heat(p, s, q, t, st.t_out, st.rh, st.irr, st.wind)
@@ -705,7 +705,7 @@ def saving_per_k_day(p: Params, s: Settings, t_out: float, target: float, price:
                      irr: float | None = None, wind: float | None = None) -> float:
     """What lowering the room 1 K for a day saves (€), at these conditions."""
     q = p.heat_loss * max(0.0, target - t_out)
-    f = flow_for(p, max(q, qmin_at(p, t_out)), target)
-    f = max(s.flow_min, min(s.flow_max, f))
-    c = _cop_at(p, s, max(q, qmin_at(p, t_out)), f, t_out, rh, irr, wind)
+    q = max(q, qmin_at(p, t_out, None, rh))
+    f = max(s.flow_min, min(s.flow_max, flow_for(p, q, target)))
+    c = _cop_at(p, s, q, f, t_out, rh, irr, wind)
     return p.heat_loss * 24.0 / c * price

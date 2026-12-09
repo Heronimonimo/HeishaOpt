@@ -34,10 +34,13 @@ _UD = CFG["unit_defaults"]
 GRID_AIR = tuple(_U["air_c"])              # °C: the air (the weather's temperature, as the cycle model was fitted on)
 GRID_RET = tuple(_U["return_c"])           # °C: the return water
 GRID_HZ_N = int(_U["hz_points"])           # frequencies from the lowest to the highest, evenly spaced
-GRID_RH = float(_U["rh"])                  # % RH the grid is solved at
+GRID_HZ_DENSE = _U.get("hz_dense_below")   # Hz: half the frequencies below this (None: evenly)
+GRID_RH = tuple(float(x) for x in _U["rh_points"])   # % RH: the grid's humidity layers (linear between them)
+RH_DEFAULT = float(_U["rh_default"])       # % RH for a lookup without the outdoor humidity
 REF_FLOW = float(_U["ref_flow_c"])         # °C outlet when a caller has none
 DEFAULT_LPM = float(_U["default_lpm"])     # l/min when the pump's usual flow is unknown
 HZ_RANGE_DEFAULT = tuple(_U["hz_range_default"])   # Hz: the grid's range without frequency limits
+BY_HEAT_ITER = 4                           # Newton steps for the frequency at a heat (by_heat)
 CW = 4.186 / 60.0                          # kW per (l/min · K)
 
 SOURCE_FITTED, SOURCE_TABLE, SOURCE_DEFAULTS = "fitted model", "table", "defaults"
@@ -59,6 +62,16 @@ def _interp(xs: list[float], ys: list[float], x: float) -> float:
         return ys[0] * x / xs[0] if xs[0] else ys[0]
     i = min(len(xs) - 2, max(0, bisect.bisect_right(xs, x) - 1))
     return ys[i] + (ys[i + 1] - ys[i]) * (x - xs[i]) / (xs[i + 1] - xs[i])
+
+
+def _interp_d(xs: list[float], ys: list[float], x: float) -> tuple[float, float]:
+    """_interp and its slope dy/dx at x."""
+    if len(xs) == 1:
+        k = ys[0] / xs[0] if xs[0] else 0.0
+        return k * x if xs[0] else ys[0], k
+    i = min(len(xs) - 2, max(0, bisect.bisect_right(xs, x) - 1))
+    k = (ys[i + 1] - ys[i]) / (xs[i + 1] - xs[i])
+    return ys[i] + k * (x - xs[i]), k
 
 
 def _limit_at(rows: list[dict] | None, reading: float | None, key: str) -> float | None:
@@ -105,7 +118,7 @@ class _Unit:
     def max_hz(self, reading: float | None) -> float | None:
         return _limit_at(self.limits, reading, "max_hz")
 
-    def heat(self, hz: float, air: float, flow: float | None = None) -> float:
+    def heat(self, hz: float, air: float, flow: float | None = None, rh: float | None = None) -> float:
         raise NotImplementedError
 
     def by_heat(self, q: float, air: float, flow: float | None = None, rh=None, irr=None, wind=None
@@ -113,20 +126,22 @@ class _Unit:
         """(Hz, electricity kW or None) for heat q."""
         raise NotImplementedError
 
-    def hz_for(self, q: float, air: float, flow: float | None = None) -> float:
-        return max(0.0, self.by_heat(q, air, flow)[0]) if q > 0 else 0.0
+    def hz_for(self, q: float, air: float, flow: float | None = None, rh: float | None = None) -> float:
+        return max(0.0, self.by_heat(q, air, flow, rh)[0]) if q > 0 else 0.0
 
     def cop(self, q: float, air: float, flow: float | None = None, rh=None, irr=None, wind=None) -> float:
         q = max(q or 0.0, 0.05)
         e = self.by_heat(q, air, flow, rh, irr, wind)[1]
         return max(COP_RANGE[0], min(COP_RANGE[1], q / e)) if e and e > 0 else COP_RANGE[0]
 
-    def qmin(self, air: float, flow: float | None = None, reading: float | None = None) -> float:
-        return self.heat(self.min_hz(air if reading is None else reading), air, flow)
+    def qmin(self, air: float, flow: float | None = None, reading: float | None = None, rh: float | None = None
+             ) -> float:
+        return self.heat(self.min_hz(air if reading is None else reading), air, flow, rh)
 
-    def qmax(self, air: float, flow: float | None = None, reading: float | None = None) -> float:
+    def qmax(self, air: float, flow: float | None = None, reading: float | None = None, rh: float | None = None
+             ) -> float:
         hz = self.max_hz(air if reading is None else reading)
-        return max(0.0, self.heat(hz if hz else self.top_hz(), air, flow))
+        return max(0.0, self.heat(hz if hz else self.top_hz(), air, flow, rh))
 
     def top_hz(self) -> float:
         return HZ_RANGE_DEFAULT[1]
@@ -143,44 +158,62 @@ COP_RANGE = tuple(CFG["heat_pump"]["model_cop_range"])
 
 
 # ------------------------------------------------------------------------------------------------ the fitted model
+def hz_axis(hz_lo: float, hz_hi: float, n: int = GRID_HZ_N, dense_below: float | None = None) -> list[float]:
+    """The grid's frequencies: evenly from hz_lo to hz_hi, or (dense_below) half of them below that frequency."""
+    if not dense_below or not hz_lo < dense_below < hz_hi or n < 4:
+        return [hz_lo + (hz_hi - hz_lo) * k / max(1, n - 1) for k in range(n)]
+    a = n // 2
+    low = [hz_lo + (dense_below - hz_lo) * k / a for k in range(a)]
+    return low + [dense_below + (hz_hi - dense_below) * k / max(1, n - a - 1) for k in range(n - a)]
+
+
 def build(p_cycle: dict, lpm: float, heat_factor: float, hz_lo: float, hz_hi: float,
-          airs=GRID_AIR, rets=GRID_RET, n_hz: int = GRID_HZ_N, rh: float = GRID_RH, pump_kw=None) -> dict:
-    """Solve the fitted Cycle model on the grid (in the executor: ~len(airs)·len(rets)·n_hz cycle solves). Per (air,
-    return) a column over Hz of [Hz, heat kW (× the Unit heat factor), electricity kW (+ the pump)]; points that do not
+          airs=GRID_AIR, rets=GRID_RET, n_hz: int = GRID_HZ_N, rhs=GRID_RH, pump_kw=None,
+          hzs: list[float] | None = None) -> dict:
+    """Solve the fitted Cycle model on the grid (in the executor: len(rhs)·len(airs)·len(rets)·n_hz cycle solves). Per
+    (humidity, air, return) a column over Hz of [Hz, heat kW (× the Unit heat factor), electricity kW (+ the pump)]; points that do not
     solve (or give no heat) are left out; a column keeps only rising heat. Returns the stored form."""
     from . import cycle_model as RF
-    hzs = [hz_lo + (hz_hi - hz_lo) * k / max(1, n_hz - 1) for k in range(n_hz)]
+    hzs = list(hzs) if hzs else hz_axis(hz_lo, hz_hi, n_hz, GRID_HZ_DENSE)
     pk = pump_kw(lpm) if pump_kw else 0.0
     t0 = _time.time()
-    cols, bad = [], 0
-    for a in airs:
-        row = []
-        for r in rets:
-            col = []
-            for hz in hzs:
-                try:
-                    pt = RF.heating(p_cycle, hz, r, lpm, a, rh)
-                    q, e = pt.heat_kw * heat_factor, pt.power_kw + pk
-                except (ValueError, OverflowError, ZeroDivisionError, TypeError):
-                    q = e = None
-                if q is None or e is None or not (math.isfinite(q) and math.isfinite(e)) or q <= 0.05 or e <= 0:
-                    bad += 1
-                    continue
-                if col and q <= col[-1][1] + 1e-6:     # heat must rise with the frequency
-                    bad += 1
-                    continue
-                col.append([round(hz, 2), round(q, 4), round(e, 4)])
-            row.append(col)
-        cols.append(row)
-    return {"air": list(airs), "ret": list(rets), "cols": cols, "lpm": round(lpm, 2), "heat_factor": heat_factor,
-            "rh": rh, "hz": [round(hz_lo, 1), round(hz_hi, 1)], "unsolved": bad, "solves": len(airs) * len(rets) * n_hz,
+    layers, bad = [], 0
+    for rh in rhs:
+        cols = []
+        for a in airs:
+            row = []
+            for r in rets:
+                col = []
+                for hz in hzs:
+                    try:
+                        pt = RF.heating(p_cycle, hz, r, lpm, a, rh)
+                        q, e = pt.heat_kw * heat_factor, pt.power_kw + pk
+                    except (ValueError, OverflowError, ZeroDivisionError, TypeError):
+                        q = e = None
+                    if q is None or e is None or not (math.isfinite(q) and math.isfinite(e)) or q <= 0.05 or e <= 0:
+                        bad += 1
+                        continue
+                    if col and q <= col[-1][1] + 1e-6:     # heat must rise with the frequency
+                        bad += 1
+                        continue
+                    col.append([round(hz, 2), round(q, 4), round(e, 4)])
+                row.append(col)
+            cols.append(row)
+        layers.append(cols)
+    return {"rh": [float(x) for x in rhs], "air": list(airs), "ret": list(rets), "cols": layers, "lpm": round(lpm, 2),
+            "heat_factor": heat_factor, "hz": [round(hz_lo, 1), round(hz_hi, 1)], "unsolved": bad,
+            "solves": len(rhs) * len(airs) * len(rets) * len(hzs),
             "build_s": round(_time.time() - t0, 2), "built_at": _time.time()}
 
 
 def usable(d: dict | None) -> bool:
-    """A stored grid every column of which has at least two points."""
+    """A stored grid (humidity layers × air × return) every column of which has at least two points. A grid stored
+    before the humidity layers (one "rh" number) is not usable: it is rebuilt."""
     try:
-        return bool(d) and all(len(c) >= 2 for row in d["cols"] for c in row) and len(d["air"]) == len(d["cols"])
+        return (bool(d) and isinstance(d["rh"], list) and len(d["rh"]) == len(d["cols"])
+                and all(len(d["air"]) == len(layer) and all(len(row) == len(d["ret"]) for row in layer)
+                        for layer in d["cols"])
+                and all(len(c) >= 2 for layer in d["cols"] for row in layer for c in row))
     except (KeyError, TypeError):
         return False
 
@@ -190,48 +223,68 @@ class FittedUnit(_Unit):
 
     def __init__(self, d: dict, limits: list[dict] | None = None, version: str = "") -> None:
         self.d, self.limits, self.version = d, limits, version
-        self.air, self.ret, self.lpm = list(d["air"]), list(d["ret"]), float(d["lpm"])
-        # per column: Hz, heat and electricity lists
-        self.c = [[(tuple(p[0] for p in col), tuple(p[1] for p in col), tuple(p[2] for p in col)) for col in row]
-                  for row in d["cols"]]
+        self.rh, self.air, self.ret, self.lpm = list(d["rh"]), list(d["air"]), list(d["ret"]), float(d["lpm"])
+        # per humidity layer, air and return: the column's Hz, heat and electricity lists
+        self.c = [[[(tuple(p[0] for p in col), tuple(p[1] for p in col), tuple(p[2] for p in col)) for col in row]
+                   for row in layer] for layer in d["cols"]]
 
     def top_hz(self) -> float:
         return float(self.d["hz"][1])
 
-    def _corners(self, air: float, ret: float):
-        i, wa = _seg(self.air, air)
-        j, wr = _seg(self.ret, ret)
-        return ((self.c[i][j], (1 - wa) * (1 - wr)), (self.c[i + 1][j], wa * (1 - wr)),
-                (self.c[i][j + 1], (1 - wa) * wr), (self.c[i + 1][j + 1], wa * wr)) if len(self.air) > 1 and len(self.ret) > 1 \
-            else ((self.c[0][0], 1.0),)
+    @staticmethod
+    def _axis(xs: list[float], x: float) -> tuple[tuple[int, float], ...]:
+        """(index, weight) pairs for x on one axis (one point: that point; humidity is clamped, not extrapolated)."""
+        if len(xs) == 1:
+            return ((0, 1.0),)
+        i, w = _seg(xs, x)
+        return ((i, 1.0 - w), (i + 1, w))
 
-    def _heat_ret(self, hz: float, air: float, ret: float) -> float:
-        return sum(w * _interp(h, q, hz) for (h, q, _e), w in self._corners(air, ret) if w)
+    def _corners(self, air: float, ret: float, rh: float | None = None):
+        h = RH_DEFAULT if rh is None else rh
+        hs = self._axis(self.rh, min(max(self.rh), max(min(self.rh), h)))
+        return tuple((self.c[k][i][j], wk * wi * wj) for k, wk in hs for i, wi in self._axis(self.air, air)
+                     for j, wj in self._axis(self.ret, ret))
 
-    def heat(self, hz: float, air: float, flow: float | None = None) -> float:
+    def _heat_ret(self, hz: float, air: float, ret: float, rh: float | None = None) -> float:
+        return sum(w * _interp(h, q, hz) for (h, q, _e), w in self._corners(air, ret, rh) if w)
+
+    def heat(self, hz: float, air: float, flow: float | None = None, rh: float | None = None) -> float:
         if hz <= 0:
             return 0.0
         f = REF_FLOW if flow is None else flow
         mc = CW * max(0.5, self.lpm)
         ret, q = f - 3.0, 0.0
         for _ in range(4):                       # the return water from the outlet and the heat
-            q = max(0.0, self._heat_ret(hz, air, ret))
+            q = max(0.0, self._heat_ret(hz, air, ret, rh))
             ret = f - q / mc
         return q
 
     def by_heat(self, q, air, flow=None, rh=None, irr=None, wind=None):
+        """The frequency at which the corners' heat (weighted at one frequency, as heat() does) is q, and the
+        electricity at that frequency. Combining the corners at one frequency rather than at one heat follows the
+        cycle model more closely: the electricity at a fixed heat is convex in the air and the water, so averaging it
+        over the corners overstates it (on the user's unit +0.5 % → +0.3 %, 9 Dec)."""
         f = REF_FLOW if flow is None else flow
         ret = f - q / (CW * max(0.5, self.lpm))
-        hz = e = 0.0
-        for (h, qq, ee), w in self._corners(air, ret):
-            if w:
-                hz += w * _interp(qq, h, q)
-                e += w * _interp(qq, ee, q)
+        cs = [c for c in self._corners(air, ret, rh) if c[1]]
+        hz = sum(w * _interp(qq, h, q) for (h, qq, _e), w in cs)       # start: the corners at one heat
+        for _ in range(BY_HEAT_ITER):                                   # Newton on heat(hz) = q
+            qh = dq = 0.0
+            for (h, qq, _e), w in cs:
+                y, k = _interp_d(h, qq, hz)
+                qh, dq = qh + w * y, dq + w * k
+            if dq <= 1e-9:
+                break
+            step = (qh - q) / dq
+            hz -= step
+            if abs(step) < 0.01:
+                break
+        e = sum(w * _interp(h, ee, hz) for (h, _q, ee), w in cs)
         return hz, (e if e > 0 else None)
 
-    def hz_for_elec(self, e: float, air: float, ret: float) -> float:
-        """The model's frequency for an electricity at this air and return water (the diagnostic below)."""
-        return sum(w * _interp(ee, h, e) for (h, _q, ee), w in self._corners(air, ret) if w)
+    def hz_for_elec(self, e: float, air: float, ret: float, rh: float | None = None) -> float:
+        """The model's frequency for an electricity at this air, return water and humidity (the diagnostic below)."""
+        return sum(w * _interp(ee, h, e) for (h, _q, ee), w in self._corners(air, ret, rh) if w)
 
     def key(self) -> tuple:
         return (self.source, self.d.get("built_at"))
@@ -239,7 +292,7 @@ class FittedUnit(_Unit):
     def info(self) -> dict:
         return {"source": self.source, "fitted_model": self.version, "built_at": self.d.get("built_at"),
                 "build_s": self.d.get("build_s"), "solves": self.d.get("solves"), "unsolved": self.d.get("unsolved"),
-                "heat_factor": self.d.get("heat_factor"), "lpm": self.lpm, "hz": self.d.get("hz")}
+                "heat_factor": self.d.get("heat_factor"), "lpm": self.lpm, "hz": self.d.get("hz"), "rh": self.rh}
 
 
 # ------------------------------------------------------------------------------------------------ the reference table
@@ -258,7 +311,7 @@ class TableUnit(_Unit):
         hz = self.max_hz(air) or HZ_RANGE_DEFAULT[1]
         return max(0.03, (cap or 0.0) / hz)
 
-    def heat(self, hz, air, flow=None):
+    def heat(self, hz, air, flow=None, rh=None):
         return max(0.0, hz) * self._kw_per_hz(air, REF_FLOW if flow is None else flow)
 
     def by_heat(self, q, air, flow=None, rh=None, irr=None, wind=None):
@@ -272,7 +325,7 @@ class TableUnit(_Unit):
         c *= 1.0 + self.cop_part * max(0.0, 1.0 - q / max(0.1, q_ref))   # the tables' low-output gain
         return hz, q / max(0.5, c)
 
-    def qmax(self, air, flow=None, reading=None):
+    def qmax(self, air, flow=None, reading=None, rh=None):
         from . import reference_tables as RT
         hz = self.max_hz(air if reading is None else reading)
         if hz:
@@ -295,7 +348,7 @@ class DefaultUnit(_Unit):
     def _kw(self, air: float) -> float:
         return max(0.03, self.v["hz_kw0"] + self.v["hz_kw1"] * air)
 
-    def heat(self, hz, air, flow=None):
+    def heat(self, hz, air, flow=None, rh=None):
         return max(0.0, self.v["hz_c"] + hz * self._kw(air)) if hz > 0 else 0.0
 
     def by_heat(self, q, air, flow=None, rh=None, irr=None, wind=None):
@@ -306,15 +359,15 @@ class DefaultUnit(_Unit):
         c = max(COP_RANGE[0], min(COP_RANGE[1], c))
         return max(0.0, (q - v["hz_c"]) / self._kw(air)), q / c
 
-    def qmin(self, air, flow=None, reading=None):
+    def qmin(self, air, flow=None, reading=None, rh=None):
         if self.limits:
-            return super().qmin(air, flow, reading)
+            return super().qmin(air, flow, reading, rh)
         return self.v["qmin"] + self.v["qmin_out"] * air
 
-    def qmax(self, air, flow=None, reading=None):
+    def qmax(self, air, flow=None, reading=None, rh=None):
         if self.limits and self.max_hz(air if reading is None else reading):
-            return super().qmax(air, flow, reading)
-        return max(self.qmin(air, flow, reading), self.v["qmax0"] + self.v["qmax1"] * air)
+            return super().qmax(air, flow, reading, rh)
+        return max(self.qmin(air, flow, reading, rh), self.v["qmax0"] + self.v["qmax1"] * air)
 
     def key(self) -> tuple:
         return (self.source, tuple(sorted(self.v.items())))
@@ -343,7 +396,7 @@ def frequency_factor(unit: _Unit, rows: list[dict]) -> dict:
         e, ret, out = r.get("elec"), r.get("inlet"), r.get("out")
         if not all(isinstance(v, (int, float)) for v in (e, ret, out)) or e < 0.1:
             continue
-        hz_m = unit.hz_for_elec(e, out, ret)
+        hz_m = unit.hz_for_elec(e, out, ret, r.get("rh"))
         if hz_m > 5:
             ratios.append(s["hz"] / hz_m)
             days.add(int(s["ts"] // 86400))

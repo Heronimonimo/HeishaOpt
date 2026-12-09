@@ -40,6 +40,23 @@ for hz, air, flow in ((30.0, 2.0, 35.0), (45.0, -7.0, 40.0), (25.0, 8.0, 30.0)):
     assert abs(q - pt.heat_kw) / pt.heat_kw < 0.04, (hz, air, flow, q, pt.heat_kw)
     hz2, e = u.by_heat(q, air, flow)
     assert abs(hz2 - hz) < 1.5 and abs(e - (pt.power_kw + MH.pump_kw(12.0))) / e < 0.05, (hz2, hz, e, pt.power_kw)
+# the outdoor humidity: the grid's layers (70 and 100 % RH) follow the cycle model at the minimum frequency, where the
+# unit runs most (one 85 % layer was 2 % low on the user's unit at ~94 % RH, 9 Dec); without one: RH_DEFAULT
+assert d["rh"] == list(U.GRID_RH) and d["solves"] == len(U.GRID_RH) * len(U.GRID_AIR) * len(U.GRID_RET) * U.GRID_HZ_N
+for rh in (95.0, 75.0):
+    ret = 32.0
+    for _ in range(30):
+        pt = RF.heating(p, 19.5, ret, 12.0, 0.0, rh)
+        ret = 35.0 - pt.heat_kw / (U.CW * 12.0)
+    q = u.heat(19.5, 0.0, 35.0, rh)
+    assert abs(q - pt.heat_kw) / pt.heat_kw < 0.01, (rh, q, pt.heat_kw)
+    hz2, e = u.by_heat(pt.heat_kw, 0.0, 35.0, rh)
+    assert abs(hz2 - 19.5) < 0.3 and abs(e - (pt.power_kw + MH.pump_kw(12.0))) / e < 0.01, (rh, hz2, e, pt.power_kw)
+assert u.heat(25.0, 2.0, 35.0, 95.0) != u.heat(25.0, 2.0, 35.0, 75.0)
+assert u.heat(25.0, 2.0, 35.0) == u.heat(25.0, 2.0, 35.0, U.RH_DEFAULT)
+assert u.qmin(2.0, 35.0, None, 95.0) == u.heat(19.5, 2.0, 35.0, 95.0)
+# a grid stored before the humidity layers (one "rh" number) is rebuilt, not read
+assert not U.usable({**d, "rh": 85.0, "cols": d["cols"][0]})
 # monotone: more heat needs more Hz; colder needs more Hz for the same heat; COP falls with the outlet
 assert u.hz_for(4.0, 2.0, 35.0) > u.hz_for(3.0, 2.0, 35.0) and u.hz_for(3.0, -5.0, 35.0) > u.hz_for(3.0, 5.0, 35.0)
 assert u.cop(3.0, 2.0, 30.0) > u.cop(3.0, 2.0, 40.0) > u.cop(3.0, 2.0, 50.0) > 1.0
@@ -51,8 +68,8 @@ assert u.qmax(5.0, 35.0, reading=-8.0) > u.qmax(5.0, 35.0)                      
 # the Unit heat factor scales the heat, not the electricity
 d2 = U.build(p, 12.0, 1.1, lo, hi, airs=(0.0, 5.0), rets=(30.0, 40.0), n_hz=4, pump_kw=MH.pump_kw)
 d1 = U.build(p, 12.0, 1.0, lo, hi, airs=(0.0, 5.0), rets=(30.0, 40.0), n_hz=4, pump_kw=MH.pump_kw)
-assert all(abs(a[1] - 1.1 * b[1]) < 1e-3 and a[2] == b[2] for r2, r1 in zip(d2["cols"], d1["cols"])
-           for c2, c1 in zip(r2, r1) for a, b in zip(c2, c1))
+assert all(abs(a[1] - 1.1 * b[1]) < 1e-3 and a[2] == b[2] for l2, l1 in zip(d2["cols"], d1["cols"])
+           for r2, r1 in zip(l2, l1) for c2, c1 in zip(r2, r1) for a, b in zip(c2, c1))
 # stored and restored: the same numbers
 import json
 u2 = U.FittedUnit(json.loads(json.dumps(d)), limits)

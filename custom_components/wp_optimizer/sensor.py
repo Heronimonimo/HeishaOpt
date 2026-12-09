@@ -327,7 +327,7 @@ def _table_attrs(c) -> dict:
         q = st.get("q_set") or 0.0
         out.update(unit_source=unit_of(p).source,
                    cop_now=_r(unit_of(p).cop(q or 1.0, st["t_out"], flow, st.get("rh")), 2),
-                   heat_per_hz_kw=_r(unit_of(p).heat(30.0, st["t_out"], flow) / 30.0, 3))
+                   heat_per_hz_kw=_r(unit_of(p).heat(30.0, st["t_out"], flow, st.get("rh")) / 30.0, 3))
     return out
 
 
