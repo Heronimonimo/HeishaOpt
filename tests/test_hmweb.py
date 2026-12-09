@@ -1,0 +1,114 @@
+"""HeishaMon setup (hmweb.py) against a fake HeishaMon that behaves like its firmware (webfunctions.cpp saveSettings):
+unsent checkboxes reset to disabled, a password made only of '*' is kept, /getsettings masks passwords. Only the two
+keys change; the read-back verifies; nothing posted when they are already on; no password in the log."""
+import asyncio, importlib, logging, os, sys, types
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import flow_stub
+flow_stub.install()
+PKG = os.path.join(HERE, "..", "custom_components", "wp_optimizer")
+pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG]; sys.modules["wpo"] = pkg
+W = importlib.import_module("wpo.hmweb")
+asyncio.set_event_loop(asyncio.new_event_loop())
+run = lambda c: asyncio.get_event_loop().run_until_complete(c)
+
+CHECKBOXES = ("use_1wire", "use_s0", "hotspot", "listenonly", "rules_mqtt_events", "force_rules", "logMqtt", "logHexdump",
+              "logSerial1", "optionalPCB", "opentherm", "topics_heatcool", "topics_zone2", "topics_dhw_heaters",
+              "topics_diagnostics", "topics_buffer_solar_pool", "topics_bivalent", "topics_external_sgready",
+              "topics_installer")
+
+
+class FakeHeishaMon:
+    def __init__(self, broken_key=None):
+        self.cfg = {"wifi_hostname": "HeishaMon", "description": "", "wifi_password": "s3cret-wifi", "wifi_ssid": "net",
+                    "ota_password": "heisha", "mqtt_topic_base": "panasonic_heat_pump", "mqtt_server": "192.0.2.5",
+                    "mqtt_port": "1883", "mqtt_username": "hm", "mqtt_password": "s3cret-mqtt", "ntp_servers": "pool.ntp.org",
+                    "timezone": 0, "waitTime": 5, "waitDallasTime": 5, "dallasResolution": 12, "updateAllTime": 300,
+                    "updataAllDallasTime": 300, "s0_1_ppkwh": 1000, "gpio_1_mode": 0,
+                    **{k: "disabled" for k in CHECKBOXES}}
+        self.cfg.update(use_s0="enabled", topics_heatcool="enabled", topics_dhw_heaters="enabled", logMqtt="enabled")
+        self.posts, self.broken_key = [], broken_key
+
+    async def get_json(self, path):
+        assert path == "/getsettings"
+        out = {k: v for k, v in self.cfg.items() if k != "ota_password"}
+        for k in ("wifi_password", "mqtt_password"):
+            out[k] = "*" * len(self.cfg[k])
+        return out
+
+    async def post_form(self, path, fields):
+        assert path == "/savesettings"
+        self.posts.append(list(fields))
+        new = dict(self.cfg)
+        for k in CHECKBOXES:
+            new[k] = "disabled"                     # unchecked checkboxes are not posted
+        for k, v in fields:
+            if k in ("wifi_password", "mqtt_password"):
+                if any(c != "*" for c in v):
+                    new[k] = v
+            elif k != self.broken_key:
+                new[k] = v
+        self.cfg = new
+
+
+hm = FakeHeishaMon()
+before = dict(hm.cfg)
+logging.basicConfig(level=logging.DEBUG)
+records = []
+logging.getLogger("wpo.hmweb").addHandler(type("H", (logging.Handler,), {"emit": lambda self, r: records.append(r.getMessage())})())
+res = run(W.enable(hm))
+assert res["enabled"] == ["topics_installer", "rules_mqtt_events"] and not res["not_on"] and not res["changed"], res
+assert hm.cfg["topics_installer"] == "enabled" and hm.cfg["rules_mqtt_events"] == "enabled"
+for k in before:                                    # everything else as it was, passwords included
+    if k not in W.SETUP_KEYS:
+        assert str(hm.cfg[k]) == str(before[k]), (k, hm.cfg[k], before[k])
+form = dict(hm.posts[0])
+assert form["wifi_password"] == "*" * 11 and form["mqtt_password"] == "*" * 11 and "ota_password" not in form
+assert form["use_s0"] == "enabled" and "hotspot" not in form          # a checkbox only when on, as a browser posts
+assert not any("s3cret" in r for r in records), records
+print("enable:", W.result_text(res))
+
+# already on: nothing posted
+res = run(W.enable(hm))
+assert hm.posts.__len__() == 1 and res["already"] == ["topics_installer", "rules_mqtt_events"] and not res["enabled"]
+
+# a HeishaMon that does not take the key: the read-back says so
+hm2 = FakeHeishaMon(broken_key="rules_mqtt_events")
+res = run(W.enable(hm2))
+assert res["not_on"] == ["rules_mqtt_events"] and res["enabled"] == ["topics_installer"], res
+assert "NOT on" in W.result_text(res)
+
+# an older HeishaMon without the key: not posted, reported
+hm3 = FakeHeishaMon(); del hm3.cfg["rules_mqtt_events"]
+res = run(W.enable(hm3))
+assert res["unknown"] == ["rules_mqtt_events"] and res["enabled"] == ["topics_installer"], res
+assert "rules_mqtt_events" not in dict(hm3.posts[0])
+
+# unreachable
+class Down:
+    async def get_json(self, path):
+        raise W.HmError("GET /getsettings: ClientConnectorError")
+try:
+    run(W.enable(Down())); raise SystemExit("no error")
+except W.HmError:
+    pass
+assert W.host_from_url("http://192.0.2.10") == "192.0.2.10" and W.host_from_url("192.0.2.10:80") == "192.0.2.10:80"
+assert W.is_masked("****") and not W.is_masked("ab*") and not W.is_masked("")
+
+# the options flow step: shows the state, posts only after the confirmation
+hass = types.SimpleNamespace(config_entries=flow_stub.ConfigEntries())
+flow = types.SimpleNamespace(hass=hass, config_entry=flow_stub.Entry({"heishamon_host": "192.0.2.10"}))
+FB = flow_stub.FlowBase()
+flow.async_show_form, flow.async_abort = FB.async_show_form, FB.async_abort
+hm4 = FakeHeishaMon()
+flow._hm_client_factory = lambda h, host: hm4
+r = run(W.options_step(flow, None))
+assert r["type"] == "form" and "Installer settings: off" in r["description_placeholders"]["state"] and not hm4.posts, r
+r = run(W.options_step(flow, {"confirm": False}))
+assert r["type"] == "form" and not hm4.posts
+r = run(W.options_step(flow, {"confirm": True}))
+assert r["type"] == "abort" and r["reason"] == "heishamon_done" and hm4.cfg["topics_installer"] == "enabled", r
+r = run(W.options_step(flow, None))
+assert r["type"] == "abort" and "on" in r["description_placeholders"]["result"]
+print("hmweb tests ok")

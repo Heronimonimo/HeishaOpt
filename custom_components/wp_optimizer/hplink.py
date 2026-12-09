@@ -195,7 +195,7 @@ class HpLinkMixin:
                                            len(self.retry_watch.failed_ts), now - self._started)
         if problem != self.installer_problem:
             if problem:
-                ir.async_create_issue(self.hass, DOMAIN, "heishamon_installer_topics", is_fixable=False,
+                ir.async_create_issue(self.hass, DOMAIN, "heishamon_installer_topics", is_fixable=True,
                                       is_persistent=False, severity=ir.IssueSeverity.WARNING,
                                       translation_key="heishamon_installer_topics",
                                       translation_placeholders={"problem": problem})
