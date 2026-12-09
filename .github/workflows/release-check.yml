@@ -22,10 +22,16 @@ jobs:
           import json, os, re, sys
           tag = os.environ["GITHUB_REF_NAME"]
           v = json.load(open("custom_components/wp_optimizer/manifest.json", encoding="utf-8"))["version"]
-          m = re.fullmatch(r"v(\d+\.\d+\.\d+)(-beta\.\d+)?", tag)
-          if not m:
-              sys.exit(f"unexpected tag {tag}")
-          ok = re.fullmatch(re.escape(m.group(1)) + r"\.dev\d+", v) if m.group(2) else v == m.group(1)
+          # Calendar versioning like Home Assistant (from December 2026): vYYYY.M.P (stable, manifest YYYY.M.P)
+          # and vYYYY.M.PbN (beta, manifest YYYY.M.PbN). Older semver tags (vX.Y.Z, vX.Y.Z-beta.N) still check.
+          m = re.fullmatch(r"v(20\d\d\.(?:[1-9]|1[0-2])\.\d+)(b\d+)?", tag)
+          if m:
+              ok = v == m.group(1) + (m.group(2) or "")
+          else:
+              m = re.fullmatch(r"v(0\.\d+\.\d+)(-beta\.\d+)?", tag)
+              if not m:
+                  sys.exit(f"unexpected tag {tag}")
+              ok = re.fullmatch(re.escape(m.group(1)) + r"\.dev\d+", v) if m.group(2) else v == m.group(1)
           if not ok:
               sys.exit(f"manifest.json version {v} does not match the tag {tag}")
           print(f"manifest.json {v} matches {tag}")

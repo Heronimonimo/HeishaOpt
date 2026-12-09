@@ -21,16 +21,16 @@ The file must stay inside the YAML subset that the fallback parser in `config.py
 
 ## Releases
 
-1. On `dev`: move the *[Unreleased]* block to a new version heading `## [X.Y.Z] - YYYY-MM-DD`, set `version` in `custom_components/wp_optimizer/manifest.json`, update the compare links at the bottom of the changelog, run all tests (`for f in tests/test_*.py; do python3 $f; done`).
+1. On `dev`: move the *[Unreleased]* block to a new version heading `## [YYYY.M.P] - YYYY-MM-DD`, set `version` in `custom_components/wp_optimizer/manifest.json`, update the compare links at the bottom of the changelog, run all tests (`for f in tests/test_*.py; do python3 $f; done`).
 1. **Update the README** to match the release: features, settings, sources and sensors that were added, changed or removed.
 1. **Check the panel** (`custom_components/wp_optimizer/frontend/heishaopt-panel.js`) against the version: every series, entity key and attribute it reads exists (`panel.PANEL_ATTR_KEYS`, the entity keys), new plan fields or sensors are shown, and renamed or removed settings are updated in its settings rows. Look at the *panel-preview* artifact of the Tests run.
-2. Merge `dev` into `main` (fast-forward), tag `vX.Y.Z`, push both branches and the tag.
+2. Merge `dev` into `main` (fast-forward), tag `vYYYY.M.P`, push both branches and the tag.
 3. Publish the GitHub release with the version's changelog block as its notes.
 
-Pushing a `v*` tag runs the *Release check* workflow (`.github/workflows/release-check.yml`): `manifest.json` must be valid and carry the tag's version (`vX.Y.Z` → `X.Y.Z`, `vX.Y.Z-beta.N` → `X.Y.Z.devM`), and all tests must pass. Publish the release only when it is green.
+Pushing a `v*` tag runs the *Release check* workflow (`.github/workflows/release-check.yml`): `manifest.json` must be valid and carry the tag's version (`vYYYY.M.P` → `YYYY.M.P`, beta `vYYYY.M.PbN` → `YYYY.M.PbN`; the older semver tags still check), and all tests must pass. Publish the release only when it is green.
 
-Versions follow semantic versioning: a new minor version for new features or behaviour changes, a patch for fixes only.
+Versions follow calendar versioning like Home Assistant, from December 2026: `YYYY.M.P`, the year and month of the release and a patch number that starts at 0 each month (`2026.12.0`, `2026.12.1`, `2027.1.0`). Breaking changes are not signalled by the number: they are listed under *Breaking* in the changelog and the release notes. Before December 2026 the project used semantic versioning (up to 0.28.0-beta.2).
 
 ## Pre-releases
 
-To let others test something from `dev` before a release: tag `vX.Y.Z-beta.N` on `dev` and publish it as a **pre-release**. HACS only offers pre-releases to users who enabled beta versions for this repository. Between releases, `manifest.json` on `dev` carries the next version with a `.devN` suffix (for example `0.25.0.dev0`).
+To let others test something from `dev` before a release: tag `vYYYY.M.PbN` on `dev` (for example `v2026.12.0b1`) and publish it as a **pre-release**. HACS only offers pre-releases to users who enabled beta versions for this repository. Between releases, `manifest.json` on `dev` carries the next version with a `.devN` suffix (for example `2026.12.0.dev0`); a beta sets it to the beta's version (`2026.12.0b1`).

@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to HeishaOpt. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [semantic versioning](https://semver.org/).
+All notable changes to HeishaOpt. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses calendar versioning like Home Assistant (`YYYY.M.P`) from December 2026; earlier versions (up to 0.28.0-beta.2) used [semantic versioning](https://semver.org/).
 
 Development happens on the `dev` branch; changes are listed under *Unreleased* as they are made. A release moves that block into a version, is merged to `main` and published as a GitHub release with this block as its notes. Pre-releases for testing (`vX.Y.Z-beta.N`) are only shown by HACS when beta versions are enabled.
 
@@ -70,6 +70,8 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 - **The YAML dashboard** (`dashboards/wp_optimizer_dashboard.yaml`): replaced by the **HeishaOpt panel** in the sidebar (see *Added*). A copy you pasted keeps working until an entity it shows is renamed; delete it, and the HACS cards it needed (apexcharts-card, expander-card, Mushroom) if nothing else uses them.
 
 ### Changed
+
+- **Calendar versioning like Home Assistant:** releases are numbered `YYYY.M.P` (betas `YYYY.M.PbN`), starting after 0.28.0-beta.2; the *Release check* workflow accepts the new tags. Breaking changes are listed under *Breaking* in the changelog, not signalled by the number.
 
 - Model build: the weather of the public monitoring data now comes from Open-Meteo's Historical Forecast API (the forecast models, best match, the same kind of weather the integration's forecast uses) instead of the ERA5 reanalysis (`--weather hist-forecast`, the new default; `--weather era5` reproduces earlier fit rounds). The forecast models' weather is cached apart per system and month (`wx_hf_best_match_<id>_<yyyy-mm>`) and laid over the rows on load; ERA5 stays in the month files. New study `studies/weather_compare.py` (the two sources per unit: temperature, humidity and wind differences, overall, below 0 °C and in fog-like hours) and fit round U2H (U1's unified + per-Series pair on the forecast models' weather).
 - **Refactor step 2 (names and files):** `refrigerant.py` → `cycle_model.py`, `hp_tables.py` → `reference_tables.py` (the capacity tables are now reference data, the fallback), `series_data.py` → `hardware/fitted_model.yaml`. Model build: `stage1` → `start_values`, `stage2` → `joint_fit`, `oem` → `oem_data`, `series.py` → `units.py` (only which public units belong to which hardware; the hardware comes from the hardware files), one-off studies in `tools/modelbuild/studies/`; the old module names still run. `--hw-base` is replaced by the Model → Series link of the hardware files (the option only limits a Model's own sizes); `--uaw-area spec` takes the plate areas from the files. The model results are identical before and after (J, TC, L, WDG09LE5).
