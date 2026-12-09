@@ -185,5 +185,5 @@ man = json.load(open(os.path.join(PKG, "manifest.json"), encoding="utf-8"))
 assert {"frontend", "http", "panel_custom", "websocket_api"} <= set(man["dependencies"]), man
 for p in ("strings.json", "translations/en.json"):
     s = json.load(open(os.path.join(PKG, p), encoding="utf-8"))
-    assert P.OPT_HIDE_PANEL in s["options"]["step"]["init"]["data"], p
+    assert P.OPT_HIDE_PANEL in s["options"]["step"]["panel"]["data"], p        # Configure → Sidebar panel (step 8)
 print("panel ok")
