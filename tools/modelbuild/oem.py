@@ -164,6 +164,7 @@ SIZE_KW = {607: 7, 159: 7, 548: 7, 731: 7, 1554: 5, 15: 5, 354: 9, 229: 12, 682:
            375: 5, 644: 5, 648: 5, 405: 7, 429: 9, 672: 9, 936: 9}     # hp_output from the public system list
 STABLE_K = None        # K: --stable: the flow temperature may move at most this much over 5 minutes (None: no check)
 HEAT_CAP = 1.3         # with --stable: heat above HEAT_CAP × the rated size is a transient (defrost / hot-water recovery)
+IDLE_HEAT = False      # --idle-heat: drop rows within 3 h of heat metered while the heat pump is idle (another heat source in the loop)
 NO_HEATER = False      # --no-heater: drop rows with the backup heater on (1-minute data: COP-1 steps, defrostdiag) and 10 min after
 MIN_AIR = None         # °C: --min-air: steady rows only at or above this weather-archive air temperature (None: all)
 
@@ -183,6 +184,23 @@ def steady_rows(paths, cw: float, min_run_min: int = 30, interval: int = 300) ->
         ts_ = sorted(D_)
         for t in heater_minutes(D_, ts_):
             heater.update(range(int(t), int(t) + 660, 60))
+    if IDLE_HEAT:
+        idle, last_on = [], None
+        for t in sorted(D_):
+            r = D_[t]
+            if (r.get('heatpump_elec') or 0) > 200:
+                last_on = t
+            elif (last_on is not None and t - last_on >= 900 and (r.get('heatpump_elec') or 0) < 150
+                  and (r.get('heatpump_heat') or 0) > 250 and (r.get('heatpump_dhw') or 0) <= 0.01):
+                idle.append(t)
+        if idle:
+            import bisect
+            n0 = len(heater)
+            ts_ = sorted(D_)
+            for t in idle:
+                for u in ts_[bisect.bisect_left(ts_, t - 10800):bisect.bisect_right(ts_, t + 10800)]:
+                    heater.add(u)
+            print(f'  idle-heat filter: {len(idle)} idle samples with heat > 250 W, {len(heater) - n0} samples dropped', flush=True)
     out, run, last = [], 0, None
     for t in sorted(D_):
         r = D_[t]

@@ -364,6 +364,8 @@ def main(argv=None) -> None:
     ap.add_argument('--outer', type=int, default=3)
     ap.add_argument('--iters', type=int, default=12)
     ap.add_argument('--workers', type=int, default=os.cpu_count() or 2)
+    ap.add_argument('--idle-heat', action='store_true', help='drop rows within 3 h of heat metered while the heat pump is idle')
+    ap.add_argument('--hw-base', default='', help='variant:base[:own+own] — the variant inherits the base type\'s fitted sizes except its own (e.g. L9:L:uaw)')
     ap.add_argument('--units', default='')
     ap.add_argument('--interval', type=int, default=300, help='data resolution in seconds (300 or 60)')
     ap.add_argument('--offline', action='store_true', help='use only cached data (no downloads)')
@@ -402,6 +404,7 @@ def main(argv=None) -> None:
     a = ap.parse_args(argv)
     oem.STABLE_K = a.stable
     oem.NO_HEATER = a.no_heater
+    oem.IDLE_HEAT = a.idle_heat
     RF, FIT, HY, TAB = core.load()
     ser = SERIES[a.series]
     st1 = core.load_model(f'{a.series}_stage1')
@@ -422,7 +425,13 @@ def main(argv=None) -> None:
             continue
         prior = os.path.join(os.path.dirname(__file__), f'{sk}_prior.json')
         pr = json.load(open(prior))['params'] if os.path.exists(prior) else {}
-        for k in (x for x in a.hw_free.split(',') if x):
+        own = None
+        for spec in (x for x in a.hw_base.split(',') if x.count(':') >= 1):
+            v_, b_, *o_ = spec.split(':')
+            if v_ == sk and b_ in series_list:
+                RF.HW_BASE[sk] = b_
+                own = set(o_[0].split('+')) if o_ and o_[0] else set()
+        for k in (x for x in a.hw_free.split(',') if x and (own is None or x in own)):
             start[k + '@' + sk] = pr.get(k, start.get(k, RF.PARAMS[k][0]))
             RF.PARAMS[k + '@' + sk] = RF.PARAMS[k]
             HW_FREE[k + '@' + sk] = FREE.get(k, (RF.PARAMS[k][1], RF.PARAMS[k][2]))

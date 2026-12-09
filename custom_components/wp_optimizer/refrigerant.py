@@ -78,6 +78,7 @@ _TL = threading.local()
 # manual (refrigerant "_fluid", displacement V, fan power fan700) and fitted sizes as "name@hw" entries (e.g. "uae@TC").
 HARDWARE: dict[str, dict] = {}
 _HWC: dict = {}
+HW_BASE: dict = {}      # hw → base hw: a close variant inherits the base's "name@base" parameters unless it has its own
 
 
 def for_hw(p: dict, hw: str | None) -> dict:
@@ -87,11 +88,12 @@ def for_hw(p: dict, hw: str | None) -> dict:
     c = _HWC.get(hw)
     if c is not None and c[0] is p:
         return c[1]
-    suf = "@" + hw
     q = {k: v for k, v in p.items() if "@" not in k}
-    for k, v in p.items():
-        if k.endswith(suf):
-            q[k[:-len(suf)]] = v
+    for h in ([HW_BASE[hw]] if hw in HW_BASE else []) + [hw]:
+        suf = "@" + h
+        for k, v in p.items():
+            if k.endswith(suf):
+                q[k[:-len(suf)]] = v
     q.update(HARDWARE.get(hw, {}))
     _HWC[hw] = (p, q)
     return q
