@@ -1,64 +1,19 @@
 {
-  "note": "R1 resolution test: unit 548 (J 7 kW, MID) fitted alone on 10 s, 30 s, 1, 5, 15 and 60 min averages of the same months; same fitted row count; scored on the same hourly plan test (Nov-Dec 2026) and on its own steady test rows.",
+  "note": "D1: defrost cost by data resolution: the same defrost episodes at 10 s and in 1- and 5-minute averages of those samples (count, negative heat, electricity, heat deficit incl. recovery). J 548, 731; T-CAP 440; L9 429.",
   "series": "J",
   "rows": 600,
   "outer": 3,
   "data_from": {
-    "10": "2025-11",
-    "30": "2025-11",
-    "60": "2025-11",
-    "300": "2025-11",
-    "900": "2025-11",
-    "3600": "2025-11"
+    "10": "2025-11"
   },
   "jobs": [
     {
-      "name": "R1-10s",
-      "units": "548",
+      "name": "D1-defrost-res",
+      "units": "548,731,440,429",
       "interval": 10,
-      "python": "pypy3.11",
-      "rows": 4000,
-      "flags": "--par 4 --newton --direct --huber 2 --air weather --stable 1.0 --test-from 2026-11-01 --start tools/modelbuild/series_Y.json --plan-from 2026-11-01 --plan-days 38 --plan-units 548"
-    },
-    {
-      "name": "R1-30s",
-      "units": "548",
-      "interval": 30,
-      "python": "pypy3.11",
-      "rows": 4000,
-      "flags": "--par 4 --newton --direct --huber 2 --air weather --stable 1.0 --test-from 2026-11-01 --start tools/modelbuild/series_Y.json --plan-from 2026-11-01 --plan-days 38 --plan-units 548"
-    },
-    {
-      "name": "R1-60s",
-      "units": "548",
-      "interval": 60,
-      "python": "pypy3.11",
-      "rows": 4000,
-      "flags": "--par 4 --newton --direct --huber 2 --air weather --stable 1.0 --test-from 2026-11-01 --start tools/modelbuild/series_Y.json --plan-from 2026-11-01 --plan-days 38 --plan-units 548"
-    },
-    {
-      "name": "R1-300s",
-      "units": "548",
-      "interval": 300,
-      "python": "pypy3.11",
-      "rows": 4000,
-      "flags": "--par 4 --newton --direct --huber 2 --air weather --stable 1.0 --test-from 2026-11-01 --start tools/modelbuild/series_Y.json --plan-from 2026-11-01 --plan-days 38 --plan-units 548"
-    },
-    {
-      "name": "R1-900s",
-      "units": "548",
-      "interval": 900,
-      "python": "pypy3.11",
-      "rows": 4000,
-      "flags": "--par 4 --newton --direct --huber 2 --air weather --stable 1.0 --test-from 2026-11-01 --start tools/modelbuild/series_Y.json --plan-from 2026-11-01 --plan-days 38 --plan-units 548"
-    },
-    {
-      "name": "R1-3600s",
-      "units": "548",
-      "interval": 3600,
-      "python": "pypy3.11",
-      "rows": 4000,
-      "flags": "--par 4 --newton --direct --huber 2 --air weather --stable 1.0 --test-from 2026-11-01 --start tools/modelbuild/series_Y.json --plan-from 2026-11-01 --plan-days 38 --plan-units 548"
+      "python": "3.12",
+      "module": "defrostres",
+      "flags": ""
     }
   ]
 }
