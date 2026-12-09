@@ -365,6 +365,9 @@ def main(argv=None) -> None:
     ap.add_argument('--iters', type=int, default=12)
     ap.add_argument('--workers', type=int, default=os.cpu_count() or 2)
     ap.add_argument('--idle-heat', action='store_true', help='drop rows within 3 h of heat metered while the heat pump is idle')
+    ap.add_argument('--uaw-area', default='', help='hw:m2,... — the plate exchanger from its spec: uaw@hw = kplate × the '
+                    'heat-transfer area of that type ((plates − 2) × plate width × length, service manuals), with ONE shared '
+                    'coefficient kplate (kW/K per m², fitted or pinned with --extra kplate=lo:hi); uaw is then no free size')
     ap.add_argument('--hw-base', default='', help='variant:base[:own+own] — the variant inherits the base type\'s fitted sizes except its own (e.g. L9:L:uaw)')
     ap.add_argument('--units', default='')
     ap.add_argument('--interval', type=int, default=300, help='data resolution in seconds (300 or 60)')
@@ -437,6 +440,24 @@ def main(argv=None) -> None:
             start[k + '@' + sk] = pr.get(k, start.get(k, RF.PARAMS[k][0]))
             RF.PARAMS[k + '@' + sk] = RF.PARAMS[k]
             HW_FREE[k + '@' + sk] = FREE.get(k, (RF.PARAMS[k][1], RF.PARAMS[k][2]))
+    if a.uaw_area:
+        area = {k: float(v) for k, v in (x.split(':') for x in a.uaw_area.split(',') if x)}
+        for sk, A in area.items():
+            RF.HARDWARE.setdefault(sk, {})['hex_area'] = A
+        k0 = start.get('uaw', RF.PARAMS['uaw'][0]) / area.get(a.series, 1.0)
+        RF.PARAMS['kplate'] = (k0, 0.3 * k0, 3.0 * k0, 'log')
+        start['kplate'] = k0
+        for k in [k for k in HW_FREE if k.startswith('uaw@')]:
+            del HW_FREE[k]
+        _orig_for_hw = RF.for_hw
+
+        def _for_hw_area(p, hw, _o=_orig_for_hw, _a=area):
+            q = _o(p, hw)
+            if hw and hw in _a and 'kplate' in p:
+                q['uaw'] = p['kplate'] * _a[hw]
+            return q
+        RF.for_hw = _for_hw_area                             # module global: heating() and the residuals use it (fork-inherited)
+        print(f'plate exchanger from spec: area {area} m2, kplate start {k0:.3f} kW/K/m2', flush=True)
     if a.multi:
         print('generalized model:', {sk: RF.HARDWARE[sk] for sk in series_list}, 'per hardware:', sorted(HW_FREE), flush=True)
     raws = {}
