@@ -113,6 +113,7 @@
           "ipm_temp": "Inverter (IPM) temperature (auto: HeishaMon TOP55; for the refrigerant model)",
           "fan_speed": "Outdoor fan speed (auto: HeishaMon TOP62; for the refrigerant model)",
           "hide_panel": "Hide the HeishaOpt panel in the sidebar",
+          "heishamon_host": "HeishaMon address (e.g. 192.168.1.50; empty: from the HeishaMon device). Only read, for the defrost-guard check of the alternative-sensor boost",
           "power_schedules": "Power limit schedules: a schedule helper and a kW limit while it is on (optional)",
           "heat_sources": "Other heat sources: a stove, fireplace, airco or electric heater HeishaOpt does not steer (optional)"
         },
@@ -169,6 +170,10 @@
     "removed_entities_in_use": {
       "title": "HeishaOpt: automations or scripts use removed entities",
       "description": "These automations and scripts still use HeishaOpt entities that were removed. Settings that became fixed values have no successor (remove the action); the test mode's switch and numbers are now the service wp_optimizer.test_run:\n\n{used}\n\nThis clears after a restart once none uses them."
+    },
+    "alt_sensor_no_defrost_guard": {
+      "title": "Alternative-sensor boost: no matching defrost guard on HeishaMon",
+      "description": "Status: **{status}**. {reason}.\n\nWith the alternative outdoor sensor on, the heat pump judges its defrosts at a reading 4-7 K too low, so they come late. HeishaOpt therefore allows the boost (*Use the alternative outdoor sensor*) only while HeishaMon's rules hold HeishaOpt's defrost guard for this Model and the current offset and slope; HeishaOpt only reads HeishaMon's rules, it never changes them.\n\n{action}\n\n{rules}"
     }
   },
   "selector": {

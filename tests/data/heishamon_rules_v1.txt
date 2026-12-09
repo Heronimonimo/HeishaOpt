@@ -1,0 +1,155 @@
+on System#Boot then
+   #altA = -6.0;
+   #altB = -0.16;
+   #userDuty = 94;
+   #quietLimit = 180;
+   #quiet = 0;
+   #fallback = 0;
+   #ruleTarget = -100;
+   #runMin = 0;
+   #dfLock = 0;
+   #pipeMin = 0;
+   setTimer(1, 60);
+end
+
+on calcReal then
+   if isset(@Outside_Temp) == 1 then
+      if @Alt_External_Sensor == 1 then
+         #realT = (@Outside_Temp - #altA) / (1 + #altB);
+      else
+         #realT = @Outside_Temp;
+      end
+   end
+end
+
+on @Z1_Heat_Request_Temp then
+   if @Z1_Heat_Request_Temp != #ruleTarget then
+      #quiet = 0;
+      #fallback = 0;
+   end
+end
+
+on @Defrosting_State then
+   if @Defrosting_State == 1 then
+      #runMin = 0;
+      #pipeMin = 0;
+   end
+end
+
+on timer=1 then
+   setTimer(1, 60);
+   calcReal();
+   #quiet = #quiet + 1;
+   if #dfLock > 0 then
+      #dfLock = #dfLock - 1;
+   end
+   if isset(@Compressor_Freq) == 1 then
+      if isset(@Defrosting_State) == 1 then
+         if @Compressor_Freq > 0 then
+            if @Defrosting_State == 0 then
+               #runMin = #runMin + 1;
+            end
+         end
+      end
+   end
+   deice();
+   if #quiet >= #quietLimit then
+      if #fallback == 0 then
+         #fallback = 1;
+         setTimer(2, 1);
+      else
+         if #quiet % 30 == 0 then
+            curveTarget();
+         end
+      end
+   end
+end
+
+on deice then
+   if isset(#realT) == 1 then
+      if isset(@Outside_Pipe_Temp) == 1 then
+         if @Alt_External_Sensor == 1 then
+            if @Defrosting_State == 0 then
+               if @Compressor_Freq > 0 then
+                  if #dfLock == 0 then
+                     if #realT <= -20 then
+                        $line = -26;
+                     elseif #realT >= 5 then
+                        $line = -6;
+                     else
+                        $line = -26 + 0.8 * (#realT + 20);
+                     end
+                     if @Outside_Pipe_Temp < $line then
+                        #pipeMin = #pipeMin + 1;
+                     else
+                        #pipeMin = 0;
+                     end
+                     if #runMin > 35 then
+                        if #pipeMin >= 3 then
+                           #dfLock = 15;
+                           #pipeMin = 0;
+                           @SetForceDefrost = 1;
+                        end
+                     end
+                     if #dfLock == 0 then
+                        if #runMin >= 180 then
+                           if #realT < 5 then
+                              #dfLock = 15;
+                              @SetForceDefrost = 1;
+                           end
+                        end
+                     end
+                  end
+               end
+            end
+         end
+      end
+   end
+end
+
+on timer=2 then
+   if @Alt_External_Sensor == 1 then
+      @SetAltExternalSensor = 0;
+   end
+   setTimer(3, 35);
+end
+
+on timer=3 then
+   if @Heatpump_State == 0 then
+      @SetHeatpump = 1;
+   end
+   setTimer(4, 35);
+end
+
+on timer=4 then
+   if @Max_Pump_Duty != #userDuty then
+      @SetMaxPumpDuty = #userDuty;
+   end
+   setTimer(5, 35);
+end
+
+on timer=5 then
+   curveTarget();
+end
+
+on curveTarget then
+   calcReal();
+   if isset(#realT) == 1 then
+      $tc = min(@Z1_Heat_Curve_Outside_Low_Temp, @Z1_Heat_Curve_Outside_High_Temp);
+      $tw = max(@Z1_Heat_Curve_Outside_Low_Temp, @Z1_Heat_Curve_Outside_High_Temp);
+      $wc = max(@Z1_Heat_Curve_Target_Low_Temp, @Z1_Heat_Curve_Target_High_Temp);
+      $ww = min(@Z1_Heat_Curve_Target_Low_Temp, @Z1_Heat_Curve_Target_High_Temp);
+      if #realT <= $tc then
+         $w = $wc;
+      elseif #realT >= $tw then
+         $w = $ww;
+      else
+         $w = $wc + ($ww - $wc) * (#realT - $tc) / ($tw - $tc);
+      end
+      $w = round($w);
+      if $w != @Z1_Heat_Request_Temp then
+         #ruleTarget = $w;
+         @SetZ1HeatRequestTemperature = $w;
+      end
+   end
+end
