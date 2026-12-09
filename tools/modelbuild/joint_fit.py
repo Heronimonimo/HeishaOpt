@@ -682,11 +682,6 @@ def main(argv=None) -> None:
                     'from the start or the last defrost')
     a = ap.parse_args(argv)
     RESID['on'] = a.resid
-    if a.table_defrost:                                      # the table points' integrated defrost loss (tables.defrost_factor)
-        lo, hi = (float(x) for x in a.table_defrost.split(':'))
-        RF.PARAMS[TB_DEFROST] = (0.5 * (lo + hi), lo, hi, 0.02)
-        FREE[TB_DEFROST] = (lo, hi)
-        print(f'tables: defrost loss share free in [{lo}, {hi}]', flush=True)
     SU['clock'] = a.startup_clock
     oem.STABLE_K = a.stable
     oem.NO_HEATER = a.no_heater
@@ -697,6 +692,11 @@ def main(argv=None) -> None:
     print(f'weather: {a.weather}', flush=True)
     oem.BACKUP_HEATER = a.no_backup_heater
     RF, FIT, HY, TAB = core.load()
+    if a.table_defrost:                                      # the table points' integrated defrost loss (tables.defrost_factor)
+        lo, hi = (float(x) for x in a.table_defrost.split(':'))
+        RF.PARAMS[TB_DEFROST] = (0.5 * (lo + hi), lo, hi, 0.02)
+        FREE[TB_DEFROST] = (lo, hi)
+        print(f'tables: defrost loss share free in [{lo}, {hi}]', flush=True)
     for spec in (x for x in a.hw_set.split(',') if x):         # --hw-set: hardware constants overridden for this fit
         hwn, kvs = spec.split(':')
         hwn = LABEL_HW.get(hwn, hwn)
