@@ -11,3 +11,10 @@ set_pump_curve:
       example: "[[80, 1400, 11.3, 17.1], [88, 1750, 15.0, 22.3], [96, 2049, 18.0, 29.0], [104, 2350, 21.1, 38.0]]"
       selector:
         object:
+
+export_hardware_data:
+  name: Export hardware data
+  description: >-
+    A draft contribution to this heat pump's Model file (issue #9): the frequency limits per outdoor point (minimum,
+    maximum, minimum stable frequency) learned from its own 5-minute history, aggregated; no time series, no
+    location, no entity names. Returns the YAML; review it and paste it into the "Hardware data" issue form.

@@ -1,0 +1,118 @@
+"""Frequency limits (frequency_limits.py, Q16/Q21, issue #9): learning per grid point from 5-minute rows (starts, stops,
+defrosts, hot water and cooling left out; the maximum held, the minimum held, the minimum stable frequency), the
+maximum never lower when colder, the fallback order Model file → Series file → learned → interpolated, the conservative
+lookup between grid points, and an export that carries aggregated values only."""
+import importlib, os, sys
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+import test_coordinator_smoke as _T          # noqa: F401  stand-in HA, the package as "wpo"
+FL = importlib.import_module("wpo.frequency_limits")
+CFG = importlib.import_module("wpo.config")
+
+GRID = [-20, -15, -10, -7, -2, 2, 7, 12, 15, 20]
+T0 = 1_700_000_000
+
+
+def run(start, n, hz, reading, **kw):
+    """n consecutive 5-minute rows at a frequency (a number or a list) and reading."""
+    hzs = hz if isinstance(hz, list) else [hz] * n
+    return [{"ts": start + i * 300, "hz": hzs[i], "hp_out": reading, "dfr": 0, "dhw": 0, "heat": 3.0, **kw}
+            for i in range(n)]
+
+
+# --- learning: a long run at the limit (47 Hz at 1 °C) and at the floor (19/20 Hz alternating at 6 °C)
+rows = run(T0, 60, 47.0, 1.0) + run(T0 + 86400, 60, [19.0, 20.0] * 30, 6.0)
+L = {r["outdoor_c"]: r for r in FL.learn(rows, GRID)}
+assert L[2]["max_hz"] == 47.0 and L[2]["hours"] > 4.5, L[2]
+assert 19.0 <= L[7]["min_hz"] <= 20.0 and 19.0 <= L[7]["min_stable_hz"] <= 20.0, L[7]
+assert L[-20]["max_hz"] is None and L[-20]["hours"] == 0                 # nothing seen: blank
+assert L[7]["max_hz"] <= 20.0 and L[2]["max_hz"] == 47.0               # warmer than 2 °C: only the floor was seen
+
+# starts, stops, defrosts, hot water and cooling are left out
+noisy = run(T0, 1, 10.0, 1.0) + run(T0 + 300, 50, 47.0, 1.0)            # a start row (10 Hz) before the run
+noisy[5]["dfr"] = 0.4; noisy[6]["hz"] = 75.0                            # a defrost row, and the one after it at 75 Hz
+noisy += run(T0 + 20000, 30, 60.0, 1.0, dhw=1.0)                        # hot water at 60 Hz
+noisy += run(T0 + 40000, 30, 65.0, 1.0, heat=-2.0)                      # cooling at 65 Hz
+st = FL.steady_rows(noisy)
+assert all(r["hz"] == 47.0 for r in st), sorted({r["hz"] for r in st})
+assert FL.learn(noisy, GRID)[GRID.index(2)]["max_hz"] == 47.0
+
+# minimum stable frequency: a level held only in short bursts (10 minutes) is not stable
+bursts = []
+for k in range(10):
+    bursts += run(T0 + k * 7200, 2, 25.0, 6.0) + run(T0 + k * 7200 + 600, 10, 30.0, 6.0)
+lb = {r["outdoor_c"]: r for r in FL.learn(bursts, GRID)}
+assert lb[7]["min_stable_hz"] == 30.0, lb[7]
+
+# monotonic enforcement: a colder maximum below a warmer one takes the warmer
+m = FL.enforce_monotonic([{"outdoor_c": -7, "max_hz": 40.0}, {"outdoor_c": -2, "max_hz": 47.0},
+                          {"outdoor_c": 2, "max_hz": None}, {"outdoor_c": 7, "max_hz": 35.0}])
+assert [r["max_hz"] for r in m] == [47.0, 47.0, None, 35.0] and m[0]["raised"] == ["max_hz"]
+
+# --- fallback order: Model file, then Series file, then learned, then interpolated
+model = [{"outdoor_c": g, "min_hz": 19.5 if g >= 2 else None, "max_hz": {-7: 59.0}.get(g), "min_stable_hz": None,
+          "source": "x"} for g in GRID]
+series = [{"outdoor_c": g, "min_hz": None, "max_hz": 35.0 if g == 20 else None, "min_stable_hz": None, "note": "x"}
+          for g in GRID]
+learned = [{"outdoor_c": g, "min_hz": 18.0, "max_hz": {2: 47.0, 7: 40.0}.get(g), "min_stable_hz": 20.0,
+            "hours": 10.0} for g in GRID]
+R = {r["outdoor_c"]: r for r in FL.resolve(model, series, learned, GRID)}
+assert R[-7]["max_hz"] == 59.0 and R[-7]["origin"]["max_hz"] == FL.ORIGIN_MODEL
+assert R[20]["max_hz"] == 35.0 and R[20]["origin"]["max_hz"] == FL.ORIGIN_SERIES
+assert R[2]["max_hz"] == 47.0 and R[2]["origin"]["max_hz"] == FL.ORIGIN_LEARNED
+assert R[2]["min_hz"] == 19.5 and R[-7]["min_hz"] == 18.0                # the Model file's minimum wins where it has one
+assert R[-2]["origin"]["max_hz"] == FL.ORIGIN_INTERP and 47.0 <= R[-2]["max_hz"] <= 59.0
+assert R[12]["origin"]["max_hz"] == FL.ORIGIN_INTERP                     # between 7 (40) and 20 (35)
+assert R[-20]["max_hz"] is None                                         # nothing colder than -7 to interpolate from
+hz = [R[g]["max_hz"] for g in GRID if R[g]["max_hz"] is not None]
+assert all(a >= b for a, b in zip(hz, hz[1:])), hz                      # never lower when colder
+s = FL.status(list(R.values()))
+assert 2 in s["estimated_locally_c"] and -20 in s["unknown_c"] and "issue #9" in s["note"]
+assert FL.status(FL.resolve([{"outdoor_c": g, "min_hz": 19.5, "max_hz": 40.0, "source": "x"} for g in GRID],
+                            None, None, GRID))["note"] is None
+
+# conservative lookup between grid points: the warmer neighbour's maximum
+rows_known = [{"outdoor_c": -7, "max_hz": 59.0}, {"outdoor_c": -2, "max_hz": 47.0}, {"outdoor_c": 7, "max_hz": 35.0}]
+assert FL.max_hz_at(rows_known, -5) == 47.0 and FL.max_hz_at(rows_known, -9) == 59.0
+assert FL.max_hz_at(rows_known, 30) == 35.0 and FL.max_hz_at(rows_known, None) is None
+cap = importlib.import_module("wpo.capacity")
+steps = FL.steps_from_grid(rows_known)
+assert cap.freq_limit(steps, -9) == 59.0 and cap.freq_limit(steps, -5) == 47.0 and cap.freq_limit(steps, 12) == 35.0
+
+# --- the export: the Model file's layout, a source per value, aggregated only
+y = FL.export_yaml("MDC05J3E5", "0.28.0", ("2026-11-01", "2026-12-01"), FL.learn(rows, GRID))
+doc = CFG.parse(y)
+assert doc["model"] == "MDC05J3E5" and [r["outdoor_c"] for r in doc["frequency_limits"]] == GRID
+for r in doc["frequency_limits"]:
+    assert set(r) <= {"outdoor_c", "min_hz", "max_hz", "min_stable_hz", "hours", "source", "note"}, r
+    assert (r.get("source") or "").startswith("user export") or r.get("note"), r
+assert doc["unit_heat_factor"]["value"] is None and doc["unit_heat_factor"]["note"]
+assert str(T0) not in y and "sensor." not in y and "latitude" not in y        # no time series, entities or location
+y2 = FL.export_yaml("MDC05J3E5", "0.28.0", None, FL.learn(rows, GRID),
+                    {"unit_heat_factor": {"value": 0.99412, "days": 30}})
+assert CFG.parse(y2)["unit_heat_factor"]["value"] == 0.9941
+
+
+# --- in the coordinator: a Model whose file has blanks (the 7 kW J) learns them from its own 5-minute history
+import asyncio
+MH = importlib.import_module("wpo.measured_history")
+
+
+async def coordinator():
+    hass, c = _T.setup(_T.fc)
+    c.table_key = "MDC07J3E5"
+    lim0 = c.frequency_limits()                                         # before learning: the files alone
+    assert lim0 and lim0["learned"] is None and lim0["status"]["note"], lim0
+    hist = run(T0, 60, 47.0, 1.0) + run(T0 + 86400, 60, [19.0, 20.0] * 30, 6.0)
+    c.mhist.rows = [[r.get(f) if f != "hp_out" else r["hp_out"] for f in MH.FIELDS] for r in
+                    ({**r, "heat": 3.0, "dfr": 0.0, "dhw": 0.0} for r in hist)]
+    await c.async_learn_frequency_limits()
+    rows = {r["outdoor_c"]: r for r in c.frequency_limits()["rows"]}
+    assert rows[2]["max_hz"] == 47.0 and rows[2]["origin"]["max_hz"] == FL.ORIGIN_LEARNED, rows[2]
+    assert c.freq_steps() and dict((th, hz) for th, hz in c.freq_steps())[2] == 47.0
+    y = await c.async_hardware_export()
+    assert CFG.parse(y)["model"] == "MDC07J3E5" and "user export" in y
+    c.table_key = "MDC05J3E5"                                            # known steps stay in use
+    assert c.freq_steps() == importlib.import_module("wpo.capacity").FREQ_STEPS["MDC05J3E5"]
+
+asyncio.run(coordinator())
+print("frequency limits ok")

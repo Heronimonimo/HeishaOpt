@@ -17,42 +17,52 @@ frequency_limits:
   - outdoor_c: -20
     min_hz: null
     max_hz: null
+    min_stable_hz: null
     note: "not known yet (learned at runtime; contributions welcome)"
   - outdoor_c: -15
     min_hz: null
     max_hz: null
+    min_stable_hz: null
     note: "not known yet (learned at runtime; contributions welcome)"
   - outdoor_c: -10
     min_hz: null
     max_hz: null
+    min_stable_hz: null
     note: "not known yet (learned at runtime; contributions welcome)"
   - outdoor_c: -7
     min_hz: null
     max_hz: null
+    min_stable_hz: null
     note: "not known yet (learned at runtime; contributions welcome)"
   - outdoor_c: -2
     min_hz: null
     max_hz: null
+    min_stable_hz: null
     note: "not known yet (learned at runtime; contributions welcome)"
   - outdoor_c: 2
     min_hz: null
     max_hz: null
+    min_stable_hz: null
     note: "not known yet (learned at runtime; contributions welcome)"
   - outdoor_c: 7
     min_hz: null
     max_hz: null
+    min_stable_hz: null
     note: "not known yet (learned at runtime; contributions welcome)"
   - outdoor_c: 12
     min_hz: null
     max_hz: null
+    min_stable_hz: null
     note: "not known yet (learned at runtime; contributions welcome)"
   - outdoor_c: 15
     min_hz: null
     max_hz: null
+    min_stable_hz: null
     note: "not known yet (learned at runtime; contributions welcome)"
   - outdoor_c: 20
     min_hz: null
     max_hz: null
+    min_stable_hz: null
     note: "not known yet (learned at runtime; contributions welcome)"
 reference_points:
   - standard: "EN 14825 average climate"

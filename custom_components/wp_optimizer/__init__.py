@@ -86,6 +86,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         async def handler(call) -> None:
             await _set_pump_curve(hass, call)
         hass.services.async_register(DOMAIN, "set_pump_curve", handler, schema=_pump_curve_schema())
+    if not hass.services.has_service(DOMAIN, "export_hardware_data"):
+        from homeassistant.core import SupportsResponse
+
+        async def export(call):
+            entries = [e for e in hass.config_entries.async_entries(DOMAIN) if getattr(e, "runtime_data", None)]
+            if not entries:
+                return {"yaml": ""}
+            return {"yaml": await entries[0].runtime_data.async_hardware_export()}
+        hass.services.async_register(DOMAIN, "export_hardware_data", export, supports_response=SupportsResponse.ONLY)
     entry.async_on_unload(coord.stop)
     entry.async_on_unload(entry.add_update_listener(_reload))
     return True

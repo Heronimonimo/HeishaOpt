@@ -17,42 +17,52 @@ frequency_limits:
   - outdoor_c: -20
     min_hz: 19.5
     max_hz: 69.0
+    min_stable_hz: null
     source: "capacity.py FREQ_STEPS (WH-MDC05J3E5: confirmed on the developer's history; reading <= -11 C: 69 Hz, <= -4: 59, <= 4: 47, above: 35), sampled at the grid point; minimum: the J minimum compressor frequency 19-20 Hz on all three J models (the owner's HeishaMon experience, 8 Dec 2026), not yet per outdoor point"
   - outdoor_c: -15
     min_hz: 19.5
     max_hz: 69.0
+    min_stable_hz: null
     source: "capacity.py FREQ_STEPS (WH-MDC05J3E5: confirmed on the developer's history; reading <= -11 C: 69 Hz, <= -4: 59, <= 4: 47, above: 35), sampled at the grid point; minimum: the J minimum compressor frequency 19-20 Hz on all three J models (the owner's HeishaMon experience, 8 Dec 2026), not yet per outdoor point"
   - outdoor_c: -10
     min_hz: 19.5
     max_hz: 59.0
+    min_stable_hz: null
     source: "capacity.py FREQ_STEPS (WH-MDC05J3E5: confirmed on the developer's history; reading <= -11 C: 69 Hz, <= -4: 59, <= 4: 47, above: 35), sampled at the grid point; minimum: the J minimum compressor frequency 19-20 Hz on all three J models (the owner's HeishaMon experience, 8 Dec 2026), not yet per outdoor point"
   - outdoor_c: -7
     min_hz: 19.5
     max_hz: 59.0
+    min_stable_hz: null
     source: "capacity.py FREQ_STEPS (WH-MDC05J3E5: confirmed on the developer's history; reading <= -11 C: 69 Hz, <= -4: 59, <= 4: 47, above: 35), sampled at the grid point; minimum: the J minimum compressor frequency 19-20 Hz on all three J models (the owner's HeishaMon experience, 8 Dec 2026), not yet per outdoor point"
   - outdoor_c: -2
     min_hz: 19.5
     max_hz: 47.0
+    min_stable_hz: null
     source: "capacity.py FREQ_STEPS (WH-MDC05J3E5: confirmed on the developer's history; reading <= -11 C: 69 Hz, <= -4: 59, <= 4: 47, above: 35), sampled at the grid point; minimum: the J minimum compressor frequency 19-20 Hz on all three J models (the owner's HeishaMon experience, 8 Dec 2026), not yet per outdoor point"
   - outdoor_c: 2
     min_hz: 19.5
     max_hz: 47.0
+    min_stable_hz: null
     source: "capacity.py FREQ_STEPS (WH-MDC05J3E5: confirmed on the developer's history; reading <= -11 C: 69 Hz, <= -4: 59, <= 4: 47, above: 35), sampled at the grid point; minimum: the J minimum compressor frequency 19-20 Hz on all three J models (the owner's HeishaMon experience, 8 Dec 2026), not yet per outdoor point"
   - outdoor_c: 7
     min_hz: 19.5
     max_hz: 35.0
+    min_stable_hz: null
     source: "capacity.py FREQ_STEPS (WH-MDC05J3E5: confirmed on the developer's history; reading <= -11 C: 69 Hz, <= -4: 59, <= 4: 47, above: 35), sampled at the grid point; minimum: the J minimum compressor frequency 19-20 Hz on all three J models (the owner's HeishaMon experience, 8 Dec 2026), not yet per outdoor point"
   - outdoor_c: 12
     min_hz: 19.5
     max_hz: 35.0
+    min_stable_hz: null
     source: "capacity.py FREQ_STEPS (WH-MDC05J3E5: confirmed on the developer's history; reading <= -11 C: 69 Hz, <= -4: 59, <= 4: 47, above: 35), sampled at the grid point; minimum: the J minimum compressor frequency 19-20 Hz on all three J models (the owner's HeishaMon experience, 8 Dec 2026), not yet per outdoor point"
   - outdoor_c: 15
     min_hz: 19.5
     max_hz: 35.0
+    min_stable_hz: null
     source: "capacity.py FREQ_STEPS (WH-MDC05J3E5: confirmed on the developer's history; reading <= -11 C: 69 Hz, <= -4: 59, <= 4: 47, above: 35), sampled at the grid point; minimum: the J minimum compressor frequency 19-20 Hz on all three J models (the owner's HeishaMon experience, 8 Dec 2026), not yet per outdoor point"
   - outdoor_c: 20
     min_hz: 19.5
     max_hz: 35.0
+    min_stable_hz: null
     source: "capacity.py FREQ_STEPS (WH-MDC05J3E5: confirmed on the developer's history; reading <= -11 C: 69 Hz, <= -4: 59, <= 4: 47, above: 35), sampled at the grid point; minimum: the J minimum compressor frequency 19-20 Hz on all three J models (the owner's HeishaMon experience, 8 Dec 2026), not yet per outdoor point"
 reference_points:
   - standard: "EN 14825 average climate"

@@ -10,6 +10,7 @@ from homeassistant.core import callback
 from homeassistant.util import dt as dt_util
 
 from .capacity import FREQ_STEPS, capacity_kw, fit_capacity, learn_steps, plan_limit
+from . import frequency_limits as FL
 from .config import CFG
 from .const import (SRC_HEX_OUT, FITTED_KEYS, NUM_BY_KEY, SRC_ALT, SRC_BOILER_ACTIVE, SRC_BOILER_HEAT, SRC_FREQ, SRC_HEAT, SRC_HP_PRESSURE,
                     SRC_MODEL, SRC_OUT_HP)
@@ -126,6 +127,7 @@ class FittingMixin:
             fit.house_envelope = house_envelope(rows, int(self.settings["fit_days"]))   # the house part's own range
             self.hass.async_create_task(self.async_fit_refrigerant())   # weekly, in the background (refrigerant_live)
             self.hass.async_create_task(self.async_calibrate_series())  # daily, the series model's level (series_live)
+            self.hass.async_create_task(self.async_learn_frequency_limits())   # the blanks of the Model file's limits
             pm = await self.hass.async_add_executor_job(fit_power_model, rows5) if src.get(SRC_HP_PRESSURE) else None
             if pm:
                 fit.power_model = pm
@@ -309,9 +311,70 @@ class FittingMixin:
         return [(round(h, 3), round(e, 3)) for h, e in out]
 
     def freq_steps(self) -> list | None:
-        """The compressor's frequency steps: known for the model, else learned by the applied fit."""
+        """The compressor's frequency steps: known for the model, else learned by the applied fit (hourly), else the
+        frequency limits in use (the Model file with its blanks filled: frequency_limits.resolve) as steps."""
         known = FREQ_STEPS.get(self.table_key or "")
-        return known or [tuple(x) for x in (self.capacity or {}).get("steps") or []] or None
+        learned = [tuple(x) for x in (self.capacity or {}).get("steps") or []]
+        if known or learned:
+            return known or learned
+        lim = self.frequency_limits()
+        return FL.steps_from_grid(lim["rows"]) if lim else None
+
+    def _limits_files(self) -> tuple[list, list | None, list | None] | None:
+        """(grid, the Model file's rows, the Series file's rows) for this heat pump's Model, or None."""
+        try:
+            fm = self.fitted_model()
+        except Exception:  # noqa: BLE001 - the hardware files are optional for the limits
+            return None
+        code = self.table_key
+        model = (fm.models or {}).get(code or "")
+        series = (fm.series or {}).get((model or {}).get("series") or "")
+        if not model or not series or not series.get("frequency_grid_outdoor_c"):
+            return None
+        return list(series["frequency_grid_outdoor_c"]), model.get("frequency_limits"), series.get("frequency_limits")
+
+    def _history_rows(self) -> list[dict]:
+        from .measured_history import FIELDS
+        return [dict(zip(FIELDS, r)) for r in self.mhist.rows]
+
+    async def async_learn_frequency_limits(self) -> None:
+        """Learn the frequency limits per grid point from the unit's own 5-minute history (in the executor) and
+        resolve the limits in use: the Model file, its Series, the learned values, interpolation."""
+        files = self._limits_files()
+        if not files:
+            self.freq_limits = None
+            return
+        grid, mrows, srows = files
+        rows = self._history_rows()
+        learned = await self.hass.async_add_executor_job(FL.learn, rows, grid)
+        res = FL.resolve(mrows, srows, learned, grid)
+        self.freq_limits = {"rows": res, "learned": learned, "status": FL.status(res), "at": _time.time(),
+                            "period": (dt_util.utc_from_timestamp(rows[0]["ts"]).date().isoformat(),
+                                       dt_util.utc_from_timestamp(rows[-1]["ts"]).date().isoformat()) if rows else None}
+
+    def frequency_limits(self) -> dict | None:
+        """The limits in use per grid point, each value with its origin, and the status (which points are not from
+        the hardware files). Before the first learning: the hardware files alone."""
+        lim = getattr(self, "freq_limits", None)
+        if lim is None:
+            files = self._limits_files()
+            if not files:
+                return None
+            grid, mrows, srows = files
+            res = FL.resolve(mrows, srows, None, grid)
+            lim = self.freq_limits = {"rows": res, "learned": None, "status": FL.status(res), "at": None,
+                                      "period": None}
+        return lim
+
+    async def async_hardware_export(self) -> str:
+        """The hardware-data export (issue #9): a draft Model-file snippet from the unit's own data, aggregated."""
+        await self.async_learn_frequency_limits()
+        lim = getattr(self, "freq_limits", None) or {}
+        from .series_live import _integration_version
+        grid = (self._limits_files() or ([-20, -15, -10, -7, -2, 2, 7, 12, 15, 20], None, None))[0]
+        learned = lim.get("learned") or await self.hass.async_add_executor_job(FL.learn, self._history_rows(), grid)
+        return FL.export_yaml(self.table_key, _integration_version(), lim.get("period"), learned,
+                              getattr(self, "unit_factors_export", lambda: None)())
 
     BALANCE_WIND_HIGH = 30.0      # km/h: the windy day (a daily mean wind this high is a stormy day here)
     BALANCE_SUN_HIGH = 80.0       # W/m²: the sunny day (daily mean irradiance of a clear winter day in NL)

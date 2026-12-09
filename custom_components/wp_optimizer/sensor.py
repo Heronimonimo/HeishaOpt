@@ -325,6 +325,12 @@ def _table_attrs(c) -> dict:
            "capacity_in_use": "learned (frequency limit)" if c._cap_in_use else ("table" if t else "settings (qmax0/qmax1)"),
            "learned_capacity": c.capacity,
            "frequency_steps": [{"reading_up_to": th, "max_hz": hz} for th, hz in (c.freq_steps() or [])]}
+    lim = c.frequency_limits()
+    if lim:
+        out["frequency_limits"] = [{k: r.get(k) for k in ("outdoor_c", "min_hz", "max_hz", "min_stable_hz", "origin")}
+                                   for r in lim["rows"]]
+        out["frequency_limits_estimated_locally_c"] = lim["status"]["estimated_locally_c"]
+        out["frequency_limits_note"] = lim["status"]["note"]
     st = _now_step(c)
     if t and st:
         flow = st.get("flow") or c.settings["flow_min"]

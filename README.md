@@ -111,6 +111,13 @@ The compressor's maximum frequency depends on the heat pump's own outdoor readin
 
 The integration ignores the alternative sensor until you switch on *Use the alternative outdoor sensor* (off by default). With it on, it learns the reading offsets, judges which sensor is active, and advises when to switch; in mode `on` it also switches. **Use it at your own risk.**
 
+## Sharing your heat pump's hardware data
+
+The hardware files (`custom_components/wp_optimizer/hardware/`) hold what is known per Model: frequency limits per outdoor temperature, plate counts, heater stages and so on, each value with its source. Blanks are `null`; your installation fills them for itself from its own data, and you can help other owners of the same Model:
+
+1. Press **Export hardware data** (or call `wp_optimizer.export_hardware_data`). A notification shows a draft: per outdoor point the minimum, maximum and minimum stable compressor frequency your unit showed, and the hours behind each value. It holds aggregated values only: no time series, no location, no entity names.
+2. Review it and paste it into the **Hardware data** issue form on GitHub, or open a pull request on the Model file. Values from a service manual or the heat pump's menu are welcome too; please name the source.
+
 ## More
 - **[How it works](docs/how-it-works.md):** the house and COP fits, the plan, the water-target rules, capacity and frequency limits, humidity and defrosts, and how model errors are handled.
 - **[Hybrid](docs/hybrid.md):** a gas boiler as a second heat source: settings, outputs, an OpenTherm example, how the models treat the boiler, and how to test the test version.
