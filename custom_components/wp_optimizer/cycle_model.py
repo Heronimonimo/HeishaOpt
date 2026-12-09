@@ -115,10 +115,33 @@ def for_hw(p: dict, hw: str | None) -> dict:
                 q[k[:-len(suf)]] = v
     for h in chain:
         q.update(HARDWARE.get(h, {}))
+    if q.get("pin_volumetric_to_rated", 0.0) > 0 and q.get("rated_volumetric_efficiency", 0.0) > 0:
+        q["compressor_leakage_share"] = rated_leakage(q)
     if "plate_hex_area_m2" in q and "plate_hex_ua_per_area_kw_per_k_m2" in q:   # the plate exchanger from its spec
         q["plate_hex_water_ua_kw_per_k"] = q["plate_hex_ua_per_area_kw_per_k_m2"] * q["plate_hex_area_m2"]
     _HWC[hw] = (p, q, _HW_VER[0])
     return q
+
+
+RATED = {"te": 7.0, "tc": 55.0, "rps": 57.5}   # P-JIS, the rating of Panasonic's rotary compressor datasheets (suction 15 °C)
+
+
+def rated_leakage(q: dict) -> float:
+    """The leak share that gives the datasheet's volumetric efficiency at the rated point (P-JIS: evaporating 7 °C,
+    condensing 55 °C, 57.5 rps) with this parameter set's volumetric loss and leak speed exponent: the level pinned to
+    the datasheet, the shape over pressure ratio and speed from the fit (0 when the rated value needs no leak)."""
+    prev = getattr(_TL, "f", None)
+    use_fluid(q.get("_fluid"))
+    try:
+        pe, pc = psat(RATED["te"]), psat(RATED["tc"])
+    finally:
+        if prev is None:
+            del _TL.f
+        else:
+            _TL.f = prev
+    clear = q.get("volumetric_efficiency_factor", 1.0) * max(0.05, 1 - q["volumetric_loss"] * ((pc / pe) ** (1 / 1.2) - 1))
+    share = 1.0 - q["rated_volumetric_efficiency"] / clear
+    return max(0.0, share * max(0.1, RATED["rps"] / 40.0) ** q.get("compressor_leakage_speed_exponent", 1.0) / (pc - pe))
 
 
 def use_fluid(name: str | None) -> None:
@@ -303,6 +326,8 @@ PARAMS: dict[str, tuple[float, float, float, object]] = {
     "plate_hex_refrigerant_flow_exponent":     (0.8, 0.8, 0.8, 0.1),              # the refrigerant side's UA ∝ ṁ^nr (0.8 forced convection; ~0 film condensation)
     "superheat_rise_low_speed_k":    (0.0, 0.0, 0.0, 0.5),                   # K: superheat rises by this from 40 Hz to 20 Hz (the valve's control at low load)
     "subcooling_rise_low_speed_share":    (0.0, 0.0, 0.0, 0.05),                  # the liquid's subcooling share grows by this per 20 Hz below 40 (part load)
+    "rated_volumetric_efficiency":  (0.0, 0.0, 1.0, 0.01),               # the compressor datasheet's at P-JIS (Series constant; 0: unknown)
+    "pin_volumetric_to_rated":  (0.0, 0.0, 1.0, 1.0),                   # 1: the leak share follows from the rated value (ADR-0002)
     "subcooler_present":  (0.0, 0.0, 1.0, 1.0),                         # 1: a liquid subcooler fed by a bypass EEV (Series constant, T-CAP)
     "subcooler_bypass_share":  (0.0, 0.0, 0.3, 0.02),                   # share of the compressor flow through the bypass EEV at 7 °C and above
     "subcooler_bypass_cold_rise":  (0.0, 0.0, 0.3, 0.02),               # ... more per 10 K below 7 °C outdoors (discharge-temperature control)
@@ -344,11 +369,11 @@ LEGACY_NAMES = {
     "dpo": "high_pressure_sensor_offset_mpa", "su_a": "startup_heat_deficit_kw", "su_tau": "startup_time_constant_min",
     "dis_tau": "discharge_time_constant_min", "nr": "plate_hex_refrigerant_flow_exponent",
     "shh": "superheat_rise_low_speed_k", "sbh": "subcooling_rise_low_speed_share", "kwl": "water_side_loss_kw_per_k",
-    "scp": "subcooler_present", "scb": "subcooler_bypass_share", "scr": "subcooler_bypass_cold_rise",
+    "vr": "rated_volumetric_efficiency", "vpin": "pin_volumetric_to_rated", "scp": "subcooler_present", "scb": "subcooler_bypass_share", "scr": "subcooler_bypass_cold_rise",
     "sce": "subcooler_effectiveness", "air520": "coil_airflow_520rpm_m3_per_s", "hex_area": "plate_hex_area_m2", "kplate": "plate_hex_ua_per_area_kw_per_k_m2",
 }
 # parameters added after a fitted model was built: one without them uses their default (off), so it stays valid
-OPTIONAL_PARAMS = frozenset({"subcooler_present", "subcooler_bypass_share", "subcooler_bypass_cold_rise",
+OPTIONAL_PARAMS = frozenset({"rated_volumetric_efficiency", "pin_volumetric_to_rated", "subcooler_present", "subcooler_bypass_share", "subcooler_bypass_cold_rise",
                              "subcooler_effectiveness"})
 LEGACY_HARDWARE = {"L9": "WDG09LE5"}   # the build's old hardware label for the L 09 (now a Model of the L Series)
 

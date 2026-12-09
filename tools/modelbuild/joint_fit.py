@@ -468,6 +468,8 @@ def main(argv=None) -> None:
     ap.add_argument('--holdout', default='', help='units scored but not fitted (no rows, no level: 1); a hardware type with all '
                     'its units held out keeps its prior sizes (only its manual constants): leave one type out')
     ap.add_argument('--hw-free', default='uac,uaw,eta', help='with --multi: parameters fitted per hardware type')
+    ap.add_argument('--set', default='', help='name=value,...: fixed parameter values (not fitted), e.g. '
+                    'pin_volumetric_to_rated=1 (the leak from the datasheet\'s volumetric efficiency, ADR-0002)')
     ap.add_argument('--hw-group', default='', help='name:series+series:param+param — with --multi: these parameters are '
                     'shared by a group of Series (e.g. one compressor family, JD:TC+L:compressor_efficiency+...) as '
                     '"param@name", fitted on the group\'s rows; the other Series keep the shared value')
@@ -490,6 +492,10 @@ def main(argv=None) -> None:
         with open(a.start) as f:                             # older files: the short parameter names (from_legacy)
             start = {**RF.defaults(), **RF.from_legacy(json.load(f)['params'])}
     series_list = [a.series] + [x for x in a.multi.split(',') if x]
+    for kv in (x for x in a.set.split(',') if x):              # --set: fixed values (not in FREE: pinned at these)
+        k, v = kv.split('=')
+        start[RF.legacy_name(k)] = float(v)
+        print(f'fixed: {RF.legacy_name(k)} = {float(v)}', flush=True)
     member = {u: sk for sk in reversed(series_list) for u in SERIES[sk]['oem']}
     units = [int(u) for u in a.units.split(',')] if a.units else sorted(member)
     hw_of = {u: member.get(u, a.series) for u in units}

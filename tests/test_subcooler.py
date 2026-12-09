@@ -65,3 +65,20 @@ finally:
     RF.set_group("TC", None); RF.set_group("L", None)
 assert RF.for_hw(p, "TC")["compressor_efficiency"] == 0.7
 print("parameter groups ok")
+
+# the volumetric pin (ADR-0002): with pin_volumetric_to_rated the leak share follows from the datasheet's
+# volumetric efficiency at P-JIS (J 0.857, T-CAP 0.89), whatever the fitted leak; off: the fitted leak as before
+import math
+for hw, target in (("J", 0.857), ("TC", 0.89)):
+    for kv, klx in ((0.03, 1.0), (0.05, 0.6)):
+        pp = {**base, "volumetric_loss": kv, "compressor_leakage_speed_exponent": klx, "compressor_leakage_share": 0.3,
+              "pin_volumetric_to_rated": 1.0}
+        q = RF.for_hw(pp, hw)
+        ve, _ = RF.comp_eff(q, RF.RATED["rps"], RF.RATED["te"], RF.RATED["tc"], 15.0)
+        assert abs(ve - target) < 1e-9, (hw, kv, klx, ve)
+    assert RF.for_hw({**base, "compressor_leakage_share": 0.3}, hw)["compressor_leakage_share"] == 0.3
+assert RF.for_hw({**base, "pin_volumetric_to_rated": 1.0, "compressor_leakage_share": 0.3}, "L")["compressor_leakage_share"] == 0.3
+print("volumetric pin ok")
+# a volumetric loss that alone is below the rated value: no leak (never a negative one)
+assert RF.for_hw({**base, "volumetric_loss": 0.1, "pin_volumetric_to_rated": 1.0}, "J")["compressor_leakage_share"] == 0.0
+print("volumetric pin clamp ok")

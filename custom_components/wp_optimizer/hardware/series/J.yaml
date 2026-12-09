@@ -20,6 +20,9 @@ constants:
   coil_airflow_520rpm_m3_per_s:
     value: 0.6633333333333333
     source: "Panasonic service manual, Aquarea J generation monobloc WH-MDC05/07/09J3E5 (as in tools/modelbuild/series.py): 39.8 m3/min at 520 rpm (heating)"
+  rated_volumetric_efficiency:
+    value: 0.857
+    source: "Panasonic compressor datasheet 9KD240XCA21 (industrial.panasonic.com; CGZ catalog 2025): 6845 W cooling, 2489 W input at P-JIS (evaporating 7, condensing 55, suction 15, liquid 55 C, 57.5 rps); mass flow = capacity / (h_suction - h_liquid), / (displacement x speed x suction density) with the R32 property file"
 plate_hex:
   plates:
     value: 36
