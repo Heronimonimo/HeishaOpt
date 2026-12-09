@@ -16,6 +16,7 @@ tables. Pure Python, no Home Assistant: the model build (tools/modelbuild) reads
 from __future__ import annotations
 
 import os
+import re
 from urllib.parse import urlencode
 
 from . import cycle_model as RF
@@ -246,6 +247,7 @@ def validate(directory: str = DIR) -> list[str]:
         for code in s.get("models") or []:
             if code not in models:
                 errors.append(f"{w}: model {code} has no file in hardware/models")
+    owners = alias_owner(models)
     for code, m in models.items():
         w = f"models/{code}.yaml"
         if m.get("code") != code:
@@ -257,7 +259,14 @@ def validate(directory: str = DIR) -> list[str]:
         if code not in (s.get("models") or []):
             errors.append(f"{w}: not listed in series/{m['series']}.yaml models")
         _check_block(m, ("capacity_kw", "fan_rated_rpm", "refrigerant_charge_kg", "refrigerant", "constants",
-                         "plate_hex", "backup_heater", "pump", "reference_table"), w, errors)
+                         "plate_hex", "backup_heater", "pump", "reference_table", "heishamon_codes"), w, errors)
+        hm = value(m.get("heishamon_codes"))
+        if hm is not None and (not isinstance(hm, list) or not all(isinstance(c, str) and c for c in hm)):
+            errors.append(f"{w}: heishamon_codes: a list of model codes")
+        for c in hm or []:
+            other = owners.get(_code_key(c))
+            if other not in (None, code):
+                errors.append(f"{w}: heishamon_codes {c} is also claimed by models/{other}.yaml")
         check_deice(m.get("deice"), w, errors)
         if "refrigerant" in m and value(m["refrigerant"]) != value(s.get("refrigerant")):
             errors.append(f"{w}: warning: refrigerant differs from its Series (another Series?)")
@@ -272,6 +281,31 @@ def validate(directory: str = DIR) -> list[str]:
             if not r.get("source"):
                 errors.append(f"{w}: reference_points[{i}] needs a source")
     return errors
+
+
+def _code_key(s) -> str:
+    return re.sub(r"[^A-Z0-9]", "", str(s).upper())
+
+
+def alias_owner(models: dict) -> dict[str, str]:
+    """{code as HeishaMon may report it: Model code} from the Model files' heishamon_codes (e.g. the 1-phase
+    MXC09H3E5, taken as the MXC09H3E8)."""
+    out: dict[str, str] = {}
+    for code, m in models.items():
+        for c in value(m.get("heishamon_codes")) or []:
+            out.setdefault(_code_key(c), code)
+    return out
+
+
+def model_for_report(raw: str | None, models: dict) -> str | None:
+    """The Model whose heishamon_codes appear in a HeishaMon model string (e.g. 'WH-MXC09H3E5'), the longest match;
+    None when none does. reference_tables.lookup (the table keys) is tried first; this covers the codes that have no
+    table or Model file of their own."""
+    if not raw:
+        return None
+    s = _code_key(raw)
+    hits = [(k, code) for k, code in alias_owner(models).items() if k and k in s]
+    return max(hits, key=lambda h: len(h[0]))[1] if hits else None
 
 
 def check_fitted(fm: dict, series: dict, models: dict) -> list[str]:

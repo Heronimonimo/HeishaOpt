@@ -1,0 +1,15 @@
+# Fit round HP (see note): the R410A property file for the H Series (CoolProp, as R290). No monitoring data is used:
+# the job's unit only satisfies the workflow's data step.
+round: "HP"
+note: "HP (9 Dec 2026): refrigerant property fits for R410A (the H generation and T-CAP H, Panasonic service manuals PAPAMY1709003CE and PAPAMY1803051CE) with CoolProp, same forms as R32/R290; fitted range -45..65 C (critical point 71.3 C). R32 refitted alongside as the generator check against the shipped R32 file. Output: models/J_stage2_HP-props.json, written to hardware/refrigerants/R410A.yaml with refrigerant_props.write_yaml."
+series: "J"
+data_from:
+  - interval: 60
+    from: "2026-12"
+jobs:
+  - name: "HP-props"
+    units: [607]
+    interval: 60
+    python: "3.12"
+    module: "refrigerant_props"
+    flags: "--fluids R410A,R32 --yaml"

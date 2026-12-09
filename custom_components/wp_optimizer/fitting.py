@@ -24,7 +24,7 @@ from .reference_tables_data import TABLES
 from .model import WIND_REF, Params, flow_for, local_air, mass_rows, sun_kw, unit_of
 from . import unitmap as UM
 from .unitmap import SOURCE_DEFAULTS as UM_DEFAULTS
-from . import climate, reference_tables
+from . import climate, hardware_config, reference_tables
 from .optimizer import qmax_at
 
 # the parts of the coordinator log under its name, as before the split into modules
@@ -284,14 +284,32 @@ class FittingMixin:
             eid = self.sources.get(SRC_MODEL)
             st = self.hass.states.get(eid) if eid else None
             raw = st.state if st else None
-            key = lookup(raw)
+            key, alias = lookup(raw), None
+            if not key and raw:
+                alias = self._model_alias(raw)
+                key = alias
             self.table_key = key
-            if key:
+            if key and alias:
+                self.table_reason = f"auto: {eid} reports {raw}, taken as {key} (the Model file's heishamon_codes)"
+            elif key:
                 self.table_reason = f"auto: {eid} reports {raw}"
             elif not eid:
                 self.table_reason = "auto: no model sensor configured; min/max heat output settings are used"
             else:
                 self.table_reason = f"auto: model '{raw}' has no table; min/max heat output settings are used"
+
+    def _model_alias(self, raw: str) -> str | None:
+        """The Model (and its reference table) for a HeishaMon model code that has no table of its own, from the Model
+        files' heishamon_codes (e.g. WH-MXC09H3E5 → MXC09H3E8); None when no Model claims it."""
+        try:
+            models = self.fitted_model().models or {}
+        except Exception:  # noqa: BLE001 - the hardware files are optional for the table choice
+            return None
+        code = hardware_config.model_for_report(raw, models)
+        if not code:
+            return None
+        tab = hardware_config.value((models.get(code) or {}).get("reference_table"))
+        return tab if tab in TABLES else None
 
     def build_ramp(self, step: int) -> list[tuple[float, float]]:
         """(heat, electricity) fraction of steady state per plan step after a compressor start."""

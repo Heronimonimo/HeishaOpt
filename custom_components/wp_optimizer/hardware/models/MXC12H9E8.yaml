@@ -1,0 +1,85 @@
+# A Model file (ADR-0001, ADR-0004): every value with its source; an unknown value is null with a note.
+# Contribute a missing value with the "Hardware data" issue form or a pull request (sources required).
+model: "WH-MXC12H9E8"
+code: "MXC12H9E8"
+series: "TCH"
+capacity_kw:
+  value: 12
+  source: "model code"
+fan_rated_rpm:
+  value: 540.0
+  source: "Panasonic service manual PAPAMY1803051CE (T-CAP Mono bloc WH-MXC09H3E8 / WH-MXC12H9E8 / WH-MXC16H9E8, 2018) p.10: two fans, heating 520 (top) / 560 (bottom) rpm, the mean"
+refrigerant_charge_kg:
+  value: 2.3
+  source: "Panasonic service manual PAPAMY1803051CE (T-CAP Mono bloc WH-MXC09H3E8 / WH-MXC12H9E8 / WH-MXC16H9E8, 2018) p.9"
+backup_heater:
+  stages_kw:
+    value: [9]
+    source: "Panasonic model code: the digit before E5/E8 is the backup heater kW (H9)"
+constants:
+  coil_airflow_520rpm_m3_per_s:
+    value: 1.2839506172839505
+    source: "Panasonic service manual PAPAMY1803051CE (T-CAP Mono bloc WH-MXC09H3E8 / WH-MXC12H9E8 / WH-MXC16H9E8, 2018) p.9: 80.0 m3/min at 520/560 rpm heating; scaled to 520 rpm"
+heishamon_codes:
+  value: ["MXC12H9E8", "MXC12H6E5"]
+  source: "HeishaMon HeatPumpType.md (the model table HeishaMon decodes TOP92 with): #50 'WH-MXC12H9E8' (Monoblock T-CAP 12 kW 3ph); WH-MXC12H6E5 (1-phase, not in HeishaMon's table yet) taken as this E8 (no E5 service manual found)"
+own_fit: []
+frequency_limits:
+  - outdoor_c: -20
+    min_hz: null
+    max_hz: null
+    min_stable_hz: null
+    note: "not in the service manual (only the running-current limits X/Y); learned at runtime; contributions welcome"
+  - outdoor_c: -15
+    min_hz: null
+    max_hz: null
+    min_stable_hz: null
+    note: "not in the service manual (only the running-current limits X/Y); learned at runtime; contributions welcome"
+  - outdoor_c: -10
+    min_hz: null
+    max_hz: null
+    min_stable_hz: null
+    note: "not in the service manual (only the running-current limits X/Y); learned at runtime; contributions welcome"
+  - outdoor_c: -7
+    min_hz: null
+    max_hz: null
+    min_stable_hz: null
+    note: "not in the service manual (only the running-current limits X/Y); learned at runtime; contributions welcome"
+  - outdoor_c: -2
+    min_hz: null
+    max_hz: null
+    min_stable_hz: null
+    note: "not in the service manual (only the running-current limits X/Y); learned at runtime; contributions welcome"
+  - outdoor_c: 2
+    min_hz: null
+    max_hz: null
+    min_stable_hz: null
+    note: "not in the service manual (only the running-current limits X/Y); learned at runtime; contributions welcome"
+  - outdoor_c: 7
+    min_hz: null
+    max_hz: null
+    min_stable_hz: null
+    note: "not in the service manual (only the running-current limits X/Y); learned at runtime; contributions welcome"
+  - outdoor_c: 12
+    min_hz: null
+    max_hz: null
+    min_stable_hz: null
+    note: "not in the service manual (only the running-current limits X/Y); learned at runtime; contributions welcome"
+  - outdoor_c: 15
+    min_hz: null
+    max_hz: null
+    min_stable_hz: null
+    note: "not in the service manual (only the running-current limits X/Y); learned at runtime; contributions welcome"
+  - outdoor_c: 20
+    min_hz: null
+    max_hz: null
+    min_stable_hz: null
+    note: "not in the service manual (only the running-current limits X/Y); learned at runtime; contributions welcome"
+reference_points: []
+reference_table:
+  value: "MXC12H9E8"
+  source: "service-manual capacity table in reference_tables_data.py (fallback only)"
+pump:
+  max_flow_l_per_min:
+    value: null
+    note: "the pump curve is in measured_history.py / a measured curve (docs/pump-duty.md)"

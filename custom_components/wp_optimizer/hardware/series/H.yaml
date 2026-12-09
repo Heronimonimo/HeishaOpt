@@ -1,0 +1,60 @@
+# A Series file (ADR-0001, ADR-0004): every value with its source; an unknown value is null with a note.
+# Contribute a missing value with the "Hardware data" issue form or a pull request (sources required).
+# The H generation monobloc 7 and 9 kW (R410A). Its refrigerant circuit (p.41) is the J monobloc's: one compressor
+# (with accumulator), 4-way valve, one expansion valve between strainers, a receiver, a brazed plate exchanger, one
+# DC fan; no subcooler, no bypass valve. The MDC05H3E5 has another compressor (5RD132) and coil: Series H5.
+# Deice mode 2 (hot gas, max 20 min) below 22 °C water inlet, or below 50 °C with the air below -10 °C (p.127/128).
+# Not published: the compressor's minimum and maximum frequency (only the running-current limits X/Y, p.124).
+# Lower confidence: no public monitored H unit (heatpumpmonitor.org, 9 Dec 2026); the cycle model's H parameters are
+# fitted on the service manual's capacity tables only (fit round H1).
+series: "H"
+name: "Aquarea H generation monobloc 7/9 kW (WH-MDC07/09H3E5), R410A"
+models: ["MDC07H3E5", "MDC09H3E5"]
+refrigerant:
+  value: "R410A"
+  source: "Panasonic service manual PAPAMY1709003CE (Mono Bloc Unit WH-MDC05H3E5 / WH-MDC07H3E5 / WH-MDC09H3E5, 2017) p.9/12"
+compressor:
+  value: "Panasonic 5KD240XCC21 twin rotary, 24.0 cm3"
+  source: "Panasonic service manual PAPAMY1709003CE (Mono Bloc Unit WH-MDC05H3E5 / WH-MDC07H3E5 / WH-MDC09H3E5, 2017) p.224 (parts list, ref. 3, both models); displacement: Panasonic compressor page 5KD240XAA21 (industrial.panasonic.com, K2P Series R410A: 24.00 cm3)"
+frequency_grid_outdoor_c: [-20, -15, -10, -7, -2, 2, 7, 12, 15, 20]
+constants:
+  compressor_displacement_m3:
+    value: 2.4e-05
+    source: "Panasonic service manual PAPAMY1709003CE (Mono Bloc Unit WH-MDC05H3E5 / WH-MDC07H3E5 / WH-MDC09H3E5, 2017) p.224: 5KD240XCC21; 24.00 cm3 (Panasonic compressor page of the 5KD240 family)"
+  fan_power_700rpm_kw:
+    value: 0.103
+    source: "an estimate: the J monobloc's fan (one 60 W DC 8-pole propeller fan, the same fan motor class: Panasonic service manual PAPAMY1709003CE (Mono Bloc Unit WH-MDC05H3E5 / WH-MDC07H3E5 / WH-MDC09H3E5, 2017) p.9/12 'Output Power 60 W'), measured on a WH-MDC05J3E5"
+  coil_airflow_520rpm_m3_per_s:
+    value: 0.6724137931034483
+    source: "Panasonic service manual PAPAMY1709003CE (Mono Bloc Unit WH-MDC05H3E5 / WH-MDC07H3E5 / WH-MDC09H3E5, 2017) p.9: 45.0 m3/min at 580 rpm heating (MDC07H3E5); scaled to 520 rpm (the MDC09 file has its own)"
+refrigerant_charge_kg:
+  value: 1.35
+  source: "Panasonic service manual PAPAMY1709003CE (Mono Bloc Unit WH-MDC05H3E5 / WH-MDC07H3E5 / WH-MDC09H3E5, 2017) p.9/12"
+plate_hex:
+  plates:
+    value: 28
+    source: "Panasonic service manual PAPAMY1709003CE (Mono Bloc Unit WH-MDC05H3E5 / WH-MDC07H3E5 / WH-MDC09H3E5, 2017) p.11/14"
+  plate_width_mm:
+    value: 119
+    source: "Panasonic service manual PAPAMY1709003CE (Mono Bloc Unit WH-MDC05H3E5 / WH-MDC07H3E5 / WH-MDC09H3E5, 2017) p.8 (119 x 54 x 376 mm, the MDC05): p.11/14 print 93 x 54 x 325 mm for the 07/09, but all three use the same part ACXB90C00550 (p.222/224, ref. 52); the 119 x 376 plate taken (the T-CAP H's 120 x 376 format)"
+  plate_length_mm:
+    value: 376
+    source: "Panasonic service manual PAPAMY1709003CE (Mono Bloc Unit WH-MDC05H3E5 / WH-MDC07H3E5 / WH-MDC09H3E5, 2017) p.8 (as plate_width_mm)"
+# The deice (defrost) judging condition from the service manual, in the format of series/J.yaml (used by the HeishaMon
+# rules, not by the integration).
+deice:
+  pipe_line_c:
+    value: [[-20, -26], [5, -6]]
+    source: "Panasonic service manual PAPAMY1709003CE (Mono Bloc Unit WH-MDC05H3E5 / WH-MDC07H3E5 / WH-MDC09H3E5, 2017) §14.2.2 p.127, read visually from the judging chart: -26 °C flat at outdoor <= -20 °C, linear to -6 °C at +5 °C, flat above (the J monobloc's line)"
+  min_heating_min:
+    value: 35
+    source: "Panasonic service manual PAPAMY1709003CE (Mono Bloc Unit WH-MDC05H3E5 / WH-MDC07H3E5 / WH-MDC09H3E5, 2017) §14.2.2 p.127, chart box: 'When Heating Time > 35 minutes and Pipe Temperature below this line for continuous 3 minutes'"
+  pipe_below_min:
+    value: 3
+    source: "Panasonic service manual PAPAMY1709003CE (Mono Bloc Unit WH-MDC05H3E5 / WH-MDC07H3E5 / WH-MDC09H3E5, 2017) §14.2.2 p.127 (as min_heating_min)"
+  auto_force_after_h:
+    value: null
+    note: "no automatic force defrost in the manual's deice section (§14.2.2, p.127-128)"
+  auto_force_below_outdoor_c:
+    value: null
+    note: "no automatic force defrost in the manual's deice section (§14.2.2, p.127-128)"

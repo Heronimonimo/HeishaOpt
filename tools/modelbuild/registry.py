@@ -16,8 +16,8 @@ from . import core
 PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'config', 'units.yaml')
 DOCS = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), 'docs', 'units.md')
 STATUS = ('in', 'partial', 'holdout', 'out')
-SERIES = ('J', 'TC', 'L', 'M', 'unidentified')
-LABELS = ('J', 'TC', 'L', 'L9', 'M')          # units.py LABEL_HW
+SERIES = ('J', 'TC', 'L', 'M', 'H', 'H5', 'TCH', 'TCH16', 'unidentified')
+LABELS = ('J', 'TC', 'L', 'L9', 'M', 'H', 'H5', 'TCH', 'TCH16')   # units.py LABEL_HW
 REQUIRED = ('id', 'series', 'model', 'heat_meter', 'elec_meter', 'status', 'reason', 'decided')
 KEYS = REQUIRED + ('label', 'from', 'until', 'revisit', 'notes')
 _CACHE: dict = {}

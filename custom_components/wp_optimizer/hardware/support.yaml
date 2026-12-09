@@ -2,6 +2,66 @@
 # Support level per Model: live (trained on live data: qualifying public units of its Series in the
 # model build's unit registry), tables (trained on table data: manufacturer tables only), none.
 models:
+  MDC07H3E5:
+    series: "H"
+    level: "tables"
+    level_text: "trained on table data"
+    gate: "no qualifying public units"
+    type: "monobloc"
+    refrigerant: "R410A"
+    series_units: []
+    own_units: []
+    in_fitted_model: false
+    table_sources:
+      - kind: "panasonic_table"
+        ref: "service manual capacity table (WH-MDC07H3E5 (Monobloc H, 7 kW))"
+    expected_mape_pct: null
+    expected_bias_pct: null
+    expected_cold_mape_pct: null
+    expected_source: null
+    deice_rule: false
+    deice_source: null
+    frequency_limits_source: null
+  MDC09H3E5:
+    series: "H"
+    level: "tables"
+    level_text: "trained on table data"
+    gate: "no qualifying public units"
+    type: "monobloc"
+    refrigerant: "R410A"
+    series_units: []
+    own_units: []
+    in_fitted_model: false
+    table_sources:
+      - kind: "panasonic_table"
+        ref: "service manual capacity table (WH-MDC09H3E5 (Monobloc H, 9 kW))"
+    expected_mape_pct: null
+    expected_bias_pct: null
+    expected_cold_mape_pct: null
+    expected_source: null
+    deice_rule: false
+    deice_source: null
+    frequency_limits_source: null
+  MDC05H3E5:
+    series: "H5"
+    level: "tables"
+    level_text: "trained on table data"
+    gate: "no qualifying public units"
+    type: "monobloc"
+    refrigerant: "R410A"
+    series_units: []
+    own_units: []
+    in_fitted_model: false
+    table_sources:
+      - kind: "panasonic_table"
+        ref: "service manual capacity table (WH-MDC05H3E5 (Monobloc H, 5 kW))"
+    expected_mape_pct: null
+    expected_bias_pct: null
+    expected_cold_mape_pct: null
+    expected_source: null
+    deice_rule: false
+    deice_source: null
+    frequency_limits_source: null
   MDC05J3E5:
     series: "J"
     level: "tables"
@@ -287,4 +347,68 @@ models:
     expected_source: null
     deice_rule: false
     deice_source: "not read from the T-CAP J service manual yet; the integration uses the J rule"
+    frequency_limits_source: null
+  MXC09H3E8:
+    series: "TCH"
+    level: "tables"
+    level_text: "trained on table data"
+    gate: "no qualifying public units"
+    type: "monobloc"
+    refrigerant: "R410A"
+    series_units: []
+    own_units: []
+    in_fitted_model: false
+    table_sources:
+      - kind: "panasonic_table"
+        ref: "service manual capacity table (WH-MXC09H3E8 (T-CAP monobloc H, 9 kW))"
+      - kind: "keymark"
+        ref: "HP KEYMARK certificate 011-1W0206 (2020-01-08), subtype 4133"
+    expected_mape_pct: null
+    expected_bias_pct: null
+    expected_cold_mape_pct: null
+    expected_source: null
+    deice_rule: false
+    deice_source: null
+    frequency_limits_source: null
+  MXC12H9E8:
+    series: "TCH"
+    level: "tables"
+    level_text: "trained on table data"
+    gate: "no qualifying public units"
+    type: "monobloc"
+    refrigerant: "R410A"
+    series_units: []
+    own_units: []
+    in_fitted_model: false
+    table_sources:
+      - kind: "panasonic_table"
+        ref: "service manual capacity table (WH-MXC12H9E8 (T-CAP monobloc H, 12 kW))"
+      - kind: "keymark"
+        ref: "HP KEYMARK certificate 011-1W0206 (2020-01-08), subtype 4133"
+    expected_mape_pct: null
+    expected_bias_pct: null
+    expected_cold_mape_pct: null
+    expected_source: null
+    deice_rule: false
+    deice_source: null
+    frequency_limits_source: null
+  MXC16H9E8:
+    series: "TCH16"
+    level: "tables"
+    level_text: "trained on table data"
+    gate: "no qualifying public units"
+    type: "monobloc"
+    refrigerant: "R410A"
+    series_units: []
+    own_units: []
+    in_fitted_model: false
+    table_sources:
+      - kind: "panasonic_table"
+        ref: "service manual capacity table (WH-MXC16H9E8 (T-CAP monobloc H, 16 kW))"
+    expected_mape_pct: null
+    expected_bias_pct: null
+    expected_cold_mape_pct: null
+    expected_source: null
+    deice_rule: false
+    deice_source: null
     frequency_limits_source: null

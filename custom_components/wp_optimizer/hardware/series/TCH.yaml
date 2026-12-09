@@ -1,0 +1,63 @@
+# A Series file (ADR-0001, ADR-0004): every value with its source; an unknown value is null with a note.
+# Contribute a missing value with the "Hardware data" issue form or a pull request (sources required).
+# The T-CAP H generation monobloc 9/12 kW (R410A). Its refrigerant circuit (p.35) is the T-CAP J's (main and bypass
+# expansion valves, a subcooler whose bypass returns to the suction header, a hot-gas bypass 2-way valve) plus a
+# receiver. The 16 kW has another compressor (5JD650XBA22) and a 52-plate exchanger: Series TCH16. Deice mode 2 (hot
+# gas, pump off, max 30 min) below 27 °C water inlet, or below 50 °C with the air below -10 °C, or the outlet 2 below
+# 22 °C (p.125). Not published: minimum and maximum frequency. The E5 (1-phase) Models WH-MXC09H3E5 / MXC12H6E5 are
+# taken as the E8 (Model files' heishamon_codes). Lower confidence: no public monitored T-CAP H unit; fitted on the
+# capacity tables only (fit round H1).
+series: "TCH"
+name: "Aquarea T-CAP H generation monobloc 9/12 kW (WH-MXC09H3E8, MXC12H9E8), R410A"
+models: ["MXC09H3E8", "MXC12H9E8"]
+refrigerant:
+  value: "R410A"
+  source: "Panasonic service manual PAPAMY1803051CE (T-CAP Mono bloc WH-MXC09H3E8 / WH-MXC12H9E8 / WH-MXC16H9E8, 2018) p.6/9"
+compressor:
+  value: "Panasonic 5JD420XBA22 twin rotary, 42.0 cm3 (from the part code)"
+  source: "Panasonic service manual PAPAMY1803051CE (T-CAP Mono bloc WH-MXC09H3E8 / WH-MXC12H9E8 / WH-MXC16H9E8, 2018) p.222 (parts list, ref. 2, both models); p.6/9: rated output 4.50 kW"
+frequency_grid_outdoor_c: [-20, -15, -10, -7, -2, 2, 7, 12, 15, 20]
+constants:
+  compressor_displacement_m3:
+    value: 4.2e-05
+    source: "Panasonic service manual PAPAMY1803051CE (T-CAP Mono bloc WH-MXC09H3E8 / WH-MXC12H9E8 / WH-MXC16H9E8, 2018) p.222: 5JD420XBA22; 42.0 cm3 read from the Panasonic part code (the T-CAP J's 9JD420XBA22 is 42 cm3); not confirmed by a datasheet"
+  fan_power_700rpm_kw:
+    value: 0.206
+    source: "Panasonic service manual PAPAMY1803051CE (T-CAP Mono bloc WH-MXC09H3E8 / WH-MXC12H9E8 / WH-MXC16H9E8, 2018) p.7: 2 fans (60 W each, top / bottom), scaled as the J fan (as the T-CAP J)"
+  coil_airflow_520rpm_m3_per_s:
+    value: 1.3050980392156863
+    source: "Panasonic service manual PAPAMY1803051CE (T-CAP Mono bloc WH-MXC09H3E8 / WH-MXC12H9E8 / WH-MXC16H9E8, 2018) p.6/7: 76.8 m3/min at 490/530 rpm heating (09); scaled to 520 rpm (the 12 has its own)"
+  subcooler_present:
+    value: 1
+    source: "Panasonic service manual PAPAMY1803051CE (T-CAP Mono bloc WH-MXC09H3E8 / WH-MXC12H9E8 / WH-MXC16H9E8, 2018) p.35, refrigerant cycle diagram: main and bypass expansion valves, subcooler (liquid -> subcooler -> suction header, no injection), receiver, hot-gas bypass 2-way valve. Its bypass share and effectiveness are fitted (not in the manual)"
+refrigerant_charge_kg:
+  value: 2.3
+  source: "Panasonic service manual PAPAMY1803051CE (T-CAP Mono bloc WH-MXC09H3E8 / WH-MXC12H9E8 / WH-MXC16H9E8, 2018) p.6/9"
+plate_hex:
+  plates:
+    value: 36
+    source: "Panasonic service manual PAPAMY1803051CE (T-CAP Mono bloc WH-MXC09H3E8 / WH-MXC12H9E8 / WH-MXC16H9E8, 2018) p.8/11"
+  plate_width_mm:
+    value: 120
+    source: "Panasonic service manual PAPAMY1803051CE (T-CAP Mono bloc WH-MXC09H3E8 / WH-MXC12H9E8 / WH-MXC16H9E8, 2018) p.8/11: 65 x 120 x 376 mm (H x W x L)"
+  plate_length_mm:
+    value: 376
+    source: "Panasonic service manual PAPAMY1803051CE (T-CAP Mono bloc WH-MXC09H3E8 / WH-MXC12H9E8 / WH-MXC16H9E8, 2018) p.8/11: 65 x 120 x 376 mm (H x W x L)"
+# The deice (defrost) judging condition from the service manual, in the format of series/J.yaml (used by the HeishaMon
+# rules, not by the integration).
+deice:
+  pipe_line_c:
+    value: [[-20, -26], [5, -6]]
+    source: "Panasonic service manual PAPAMY1803051CE (T-CAP Mono bloc WH-MXC09H3E8 / WH-MXC12H9E8 / WH-MXC16H9E8, 2018) §13.2.2 p.125, read visually from the judging chart: -26 °C flat at outdoor <= -20 °C, linear to -6 °C at +5 °C, flat above (the J monobloc's line)"
+  min_heating_min:
+    value: 35
+    source: "Panasonic service manual PAPAMY1803051CE (T-CAP Mono bloc WH-MXC09H3E8 / WH-MXC12H9E8 / WH-MXC16H9E8, 2018) §13.2.2 p.125, chart box: 'When Heating Time > 35 minutes and Pipe Temperature below this line for continuous 3 minutes'"
+  pipe_below_min:
+    value: 3
+    source: "Panasonic service manual PAPAMY1803051CE (T-CAP Mono bloc WH-MXC09H3E8 / WH-MXC12H9E8 / WH-MXC16H9E8, 2018) §13.2.2 p.125 (as min_heating_min)"
+  auto_force_after_h:
+    value: null
+    note: "no automatic force defrost in the manual's deice section (§13.2.2, p.125-126)"
+  auto_force_below_outdoor_c:
+    value: null
+    note: "no automatic force defrost in the manual's deice section (§13.2.2, p.125-126)"

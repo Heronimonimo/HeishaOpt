@@ -1,0 +1,69 @@
+# Fit round H1 (see note): the H generation (R410A) fitted on the service manual's capacity tables only. No monitoring
+# data is used: the jobs' unit only satisfies the workflow's data step.
+round: "H1"
+note: "H1 (9 Dec 2026): the H generation (R410A; no public monitored unit with MID heat and class-1 electricity meters, so no OEM fit) on the Panasonic service-manual capacity tables only. Labels H (MDC07/09H3E5), H5 (MDC05H3E5), TCH (MXC09H3E8/MXC12H9E8), TCH16 (MXC16H9E8). (a) -anch: the shipped fitted model's shared physics with the label's hardware files, only compressor efficiency, coil UA and plate UA free (per_hardware entries for the fitted model); controls J and TC anchored the same way show the table error of the method where monitoring data exists. (b) -prior: the classic stage 1 from <label>_prior.json (efficiency level, ratio slope, speed curvature, coil, plate free). Lower confidence by construction; J/TC/L/M are not refitted (unchanged)."
+series: "J"
+data_from:
+  - interval: 60
+    from: "2026-12"
+jobs:
+  - name: "H1-J-anch"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label J --anchored"
+  - name: "H1-TC-anch"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label TC --anchored"
+  - name: "H1-H-anch"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label H --anchored"
+  - name: "H1-H5-anch"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label H5 --anchored"
+  - name: "H1-TCH-anch"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label TCH --anchored"
+  - name: "H1-TCH16-anch"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label TCH16 --anchored"
+  - name: "H1-H-prior"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label H"
+  - name: "H1-H5-prior"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label H5"
+  - name: "H1-TCH-prior"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label TCH"
+  - name: "H1-TCH16-prior"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label TCH16"
