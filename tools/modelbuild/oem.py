@@ -204,25 +204,39 @@ def steady_rows(paths, cw: float, min_run_min: int = 30, interval: int = 300) ->
                 for u in ts_[bisect.bisect_left(ts_, t - 10800):bisect.bisect_right(ts_, t + 10800)]:
                     heater.add(u)
             print(f'  idle-heat filter: {len(idle)} idle samples with heat > 250 W, {len(heater) - n0} samples dropped', flush=True)
-    out, run, last = [], 0, None
-    for t in sorted(D_):
+    import bisect
+    ts_all = sorted(D_)
+    neg = [t for t in ts_all if (D_[t].get('heatpump_heat') or 0) < 0]   # defrost (negative heat) samples
+    pre, post = max(900, interval), max(600, interval)   # s: 15 min before / 10 min after a defrost, at least one bin each side
+    gap_ok = max(2 * interval, 120)                      # s: a gap up to this keeps a run going (missing samples)
+    stab_win = max(300, interval)                        # s: --stable compares with the flow temperature this long before
+    stab_k = None if STABLE_K is None else STABLE_K * max(1.0, interval / 300.0)
+    out, run, last_on = [], 0.0, None
+    for t in ts_all:
         r = D_[t]
         if t in heater:
             continue
-        on = (r.get('heatpump_elec') or 0) > 200
-        dm = interval / 60.0
-        run = run + dm if (on and last is not None and t - last == interval) else (dm if on else 0)
-        last = t
+        P0 = r.get('heatpump_elec')
+        if P0 is None:                                   # a missing sample: neither running nor stopped
+            continue
+        on = P0 > 200
+        if on:
+            run = run + (t - last_on) / 60.0 if (last_on is not None and t - last_on <= gap_ok) else interval / 60.0
+            last_on = t
+        else:
+            run, last_on = 0.0, None
         P, q, fT, rT = (r.get(k) for k in ('heatpump_elec', 'heatpump_heat', 'heatpump_flowT', 'heatpump_returnT'))
         if None in (P, q, fT, rT) or run < min_run_min or P < 250 or q < 300 or fT - rT < 0.5:
             continue
         if (r.get('heatpump_dhw') or 0) > 0.01 or (r.get('heatpump_cooling') or 0) > 0.01:
             continue
-        if any((D_.get(t + k, {}).get('heatpump_heat') or 0) < 0 for k in range(-900, 601, max(interval, 60)) if k):
+        i = bisect.bisect_left(neg, t - pre)
+        if i < len(neg) and neg[i] <= t + post:          # a defrost within the window (any resolution)
             continue
-        if STABLE_K is not None:                             # --stable: no transients (flow temperature moving, heat beyond the size)
-            f5 = D_.get(t - 300, {}).get('heatpump_flowT')
-            if f5 is None or abs(fT - f5) > STABLE_K or (q_cap is not None and q > q_cap):
+        if stab_k is not None:                           # --stable: no transients (flow temperature moving, heat beyond the size)
+            j = bisect.bisect_left(ts_all, t - stab_win)
+            f5 = D_[ts_all[j]].get('heatpump_flowT') if j < len(ts_all) and ts_all[j] < t and ts_all[j] <= t - stab_win + gap_ok else None
+            if f5 is None or abs(fT - f5) > stab_k or (q_cap is not None and q > q_cap):
                 continue
         out_t = r.get('heatpump_outsideT') if r.get('heatpump_outsideT') is not None else r.get('wx_T')
         if out_t is None:

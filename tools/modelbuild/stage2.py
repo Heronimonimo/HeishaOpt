@@ -382,6 +382,8 @@ def main(argv=None) -> None:
     ap.add_argument('--start', default='stage1',
                     help="start from stage 1, or from the integration's own defaults (the live model; with --outer 0: no fit)")
     ap.add_argument('--air', default='sensor', choices=('sensor', 'weather'), help="the air temperature: the unit's sensor or the weather archive")
+    ap.add_argument('--score-interval', type=int, default=0, help='s: take the held-out test rows (--test-from) from the '
+                    'steady rows at this interval instead of the fit interval (one common test set across resolutions; 0: off)')
     ap.add_argument('--test-from', default='', help='YYYY-MM-DD: fit on the rows before, validate on the rows from it')
     ap.add_argument('--par', type=int, default=1, help='split rows over N forked workers inside one fit (same result)')
     ap.add_argument('--profile', action='store_true', help='cProfile the fit; prints the top functions')
@@ -468,7 +470,15 @@ def main(argv=None) -> None:
                   f'to {time.strftime("%Y-%m-%d", time.gmtime(days[min(len(days), i0 + nd) - 1] * 86400))}: {len(r)} steady rows, '
                   f'outdoor {min(outs):.0f}..{max(outs):.0f} °C', flush=True)
         if cut is not None:                                  # fit before the date, validate from it (a true hold-out)
-            valraws[sid] = [x for x in raws[sid] if x['ts'] >= cut]
+            src = raws[sid]
+            if a.score_interval and a.score_interval != a.interval:   # the common test set at the score interval
+                sp = oem.fetch(sid, a.cache, interval=a.score_interval, offline=a.offline)
+                if not sp:
+                    raise SystemExit(f'no data for unit {sid} at the score interval {a.score_interval} s')
+                src = [dict(x, hw=hw_of[sid]) for x in oem.steady_rows(sp, RF.CW, interval=a.score_interval)]
+                if a.air == 'weather':
+                    src = [dict(x, out=x['wxT']) for x in src if x.get('wxT') is not None]
+            valraws[sid] = [x for x in src if x['ts'] >= cut]
             print(f'unit {sid}: fit on {len(r)} rows before {a.test_from}, test on {len(valraws[sid])} rows from it', flush=True)
         fitraws[sid] = r
     hold = {int(x) for x in a.holdout.split(',') if x}
@@ -521,7 +531,7 @@ def main(argv=None) -> None:
         sio = io.StringIO(); pstats.Stats(prof, stream=sio).sort_stats('tottime').print_stats(25); print(sio.getvalue()[:6000])
     out = {name: {'params': p, 'cost': c, 'validation': st} for name, p, c, st in res}
     import platform
-    doc = {'start': a.start, 'air': a.air, 'huber': a.huber, 'direct': a.direct, 'newton': a.newton, 'par': a.par, 'iters': a.iters, 'outer': a.outer, 'seed': a.seed, 'days': a.days, 'rows': a.rows, 'unit_gain': bool(a.unit_gain), 'series': a.series, 'stage': 2, 'interval_s': a.interval, 'python': platform.python_implementation() + ' ' + platform.python_version(), 'built': time.strftime('%Y-%m-%d %H:%M'), 'fit_seconds': round(time.time() - t0),
+    doc = {'start': a.start, 'air': a.air, 'huber': a.huber, 'direct': a.direct, 'newton': a.newton, 'par': a.par, 'iters': a.iters, 'outer': a.outer, 'seed': a.seed, 'days': a.days, 'rows': a.rows, 'unit_gain': bool(a.unit_gain), 'series': a.series, 'stage': 2, 'interval_s': a.interval, 'score_interval_s': a.score_interval or a.interval, 'test_rows': {str(u): len(valraws.get(u, [])) for u in units}, 'python': platform.python_implementation() + ' ' + platform.python_version(), 'built': time.strftime('%Y-%m-%d %H:%M'), 'fit_seconds': round(time.time() - t0),
            'params': out['pooled']['params'], 'free_in_stage': sorted({**FREE, **extra}), 'fan_rated': ser['fan_rated'],
            'freq_steps': ser['freq_steps'], 'units': {str(s): SERIES[hw_of[s]]['oem'].get(s) for s in units},
            'hardware': {str(s): hw_of[s] for s in units}, 'hardware_constants': RF.HARDWARE,
