@@ -989,7 +989,8 @@
           if (r.dom === 'number' || r.dom === 'input_number') {
             ctl = h('input', { type: 'number', value: s.state, min: a.min, max: a.max, step: a.step || 'any', onchange: (e) => call(r.dom, 'set_value', { value: Number(e.target.value) }) });
           } else if (r.dom === 'switch') {
-            ctl = h('input', { type: 'checkbox', checked: s.state === 'on', onchange: (e) => call('switch', e.target.checked ? 'turn_on' : 'turn_off', {}) });
+            // a refused switch (e.g. the alternative-sensor boost without a defrost guard): back, and HA's toast says why
+            ctl = h('input', { type: 'checkbox', checked: s.state === 'on', onchange: (e) => call('switch', e.target.checked ? 'turn_on' : 'turn_off', {}).catch((err) => { e.target.checked = s.state === 'on'; self.toast(err && err.message || String(err)); }) });
           } else if (r.dom === 'select') {
             ctl = h('select', { onchange: (e) => call('select', 'select_option', { option: e.target.value }) }, (a.options || []).map((o) => h('option', { value: o, selected: o === s.state }, r.key === 'hybrid_source' && SRC_KINDS[o] ? SRC_KINDS[o][0] : o)));
           } else if (r.dom === 'time') {
@@ -1003,6 +1004,7 @@
       this.blocks.push(b); b.update();
       return h('div', {}, head, el);
     }
+    toast(message) { this.dispatchEvent(new CustomEvent('hass-notification', { detail: { message, duration: 15000 }, bubbles: true, composed: true })); }
     details(title, kids, open = false, id) {
       const key = 'open.' + (id || title), d = h('details', { class: 'sub', open: LS.get(key, open) }, h('summary', {}, title), ...kids);
       d.addEventListener('toggle', () => { LS.set(key, d.open); if (d.open) { this.refreshCharts(); this.refreshXY(); } });
@@ -1153,8 +1155,8 @@
     { section: 'Pump' }, { key: 'pump_min_flow', dom: 'number', name: 'Minimum flow while running' }, { key: 'pump_dt_k', dom: 'number', name: 'ΔT to aim for without a pump curve' },
     { section: 'Backup heater' }, { key: 'heater_kw', dom: 'number', name: 'Backup heater power (0: from HeishaMon or the model code)' },
     { section: 'Alternative outdoor sensor' }, { key: 'use_alt', dom: 'switch', name: 'Use the alternative outdoor sensor (see README)' }, { key: 'control_alt', dom: 'switch', name: 'Steer the alternative outdoor sensor' },
-    { key: 'alt_offset_k', dom: 'number', name: 'Reading offset at 0 °C' }, { key: 'alt_slope', dom: 'number', name: 'Offset slope per K outdoor' },
-    { section: 'Fitting' }, { key: 'fit_days', dom: 'number', name: 'Fit window: the last … heating days' }, { key: 'fit_auto_apply', dom: 'switch', name: 'Apply a fit automatically' },
+    { key: 'alt_offset_k', dom: 'number', name: 'Reading offset at 0 °C' }, { key: 'alt_slope', dom: 'number', name: 'Offset slope per K outdoor' }];
+  const OPTIONS_ROWS_2 = [{ section: 'Fitting' }, { key: 'fit_days', dom: 'number', name: 'Fit window: the last … heating days' }, { key: 'fit_auto_apply', dom: 'switch', name: 'Apply a fit automatically' },
     { key: 'correct_water_temps', dom: 'switch', name: 'Correct the water temperatures for the sensors\' offset (models)' }];
   const LEARNED = [['House model', [['heat_loss', 'Heat loss', 'kW/K'], ['heat_loss_wind', 'Extra heat loss per km/h wind', 'kW/K/(km/h)'], ['thermal_mass', 'Thermal mass (room air and furnishings)', 'kWh/K'],
     ['mass_coupling', 'Building-mass coupling', 'kW/K'], ['internal_gain', 'Internal gain', 'kW'], ['sun_gain', 'Sun gain', 'kW/(W/m²)'], ['sun_gain_slow', 'Delayed sun gain (3 h)', 'kW/(W/m²)'],
@@ -1191,10 +1193,37 @@
         h('div', { class: 'note' }, 'The Model comes from HeishaMon; confirm or override it here. Its Frequency limits are drawn under What it learned.')),
       h('div', { class: 'card' }, h('h3', {}, 'Learned values (read-only)'), learnedTable(p),
         h('div', { class: 'note' }, 'Fitted from your own history; a manual override goes through Configure. Use the buttons under What it learned to learn now.'))));
-    const exp = h('div', { class: 'card' + (LS.get('expert', false) ? '' : ' hide') }, p.settings('Advanced (Configure)', OPTIONS_ROWS),
+    const exp = h('div', { class: 'card' + (LS.get('expert', false) ? '' : ' hide') }, p.settings('Advanced (Configure)', OPTIONS_ROWS), guardBox(p), p.settings(null, OPTIONS_ROWS_2),
       h('div', { class: 'note' }, 'These move into Configure (the options flow) in a later version; until then they are entities.'));
     pg.append(h('label', { class: 'note', style: 'display:flex;gap:6px;align-items:center' }, h('input', { type: 'checkbox', checked: LS.get('expert', false), onchange: (e) => { LS.set('expert', e.target.checked); exp.classList.toggle('hide', !e.target.checked); } }), 'Show advanced settings'), exp);
     pg.append(h('div', { class: 'note' }, 'The panel itself: Configure → "Hide the HeishaOpt panel in the sidebar".'));
+  }
+
+  // the alternative-sensor boost's defrost guard on HeishaMon (defrost_guard.py): status, last check, the rules to paste
+  const GUARD_WORDS = { ok: '✅ in place', outdated: '⚠️ outdated', missing: '⛔ missing', unreachable: '⚠️ HeishaMon not reachable', unknown: '❔ not known', unavailable: '⛔ not available for this Model' };
+  function guardOf(p) { return Object.assign({}, (p.ws || {}).defrost_guard || {}, p.attr('alt_sensor').defrost_guard || {}); }
+  function guardText(p) {
+    const g = guardOf(p), at = isoS(g.checked_at), off = g.boost_switched_off;
+    let s = '**Defrost guard on HeishaMon:** ' + (GUARD_WORDS[g.status] || g.status || '–') + (at ? ' · checked ' + tf(at, 'dmhm') + ' (' + ago(at) + ')' : ' · not checked yet') + (g.heishamon ? ' · ' + g.heishamon : '');
+    if (g.reason && g.status !== 'ok') s += '\n*' + g.reason + '*';
+    if (g.refused) s += '\n⛔ ' + g.refused;
+    if (off) s += '\nThe boost was switched off ' + tf(isoS(off.at), 'dmhm') + ': ' + off.why;
+    s += '\nThe boost can only be switched on while HeishaMon\'s rules hold HeishaOpt\'s defrost guard for this Model and the offset and slope above (checked, read-only, when switching on, after a start and daily). Paste the rules below into HeishaMon\'s web page → Rules.';
+    return md(s);
+  }
+  function guardBox(p) {
+    const pre = h('pre', { style: 'max-height:320px;overflow:auto;font-size:12px;white-space:pre' }), sum = h('summary', {}, 'HeishaMon rules to paste');
+    const copy = h('button', { class: 'chipbtn', onclick: () => { if (navigator.clipboard) navigator.clipboard.writeText(pre.textContent).then(() => p.toast('Rules copied'), () => {}); } }, 'Copy');
+    const det = h('details', { class: 'sub' }, sum, copy, pre);
+    let last = null, checked = null;
+    p.blocks.push({ update: () => {
+      const g = guardOf(p);
+      if (g.checked_at && g.checked_at !== checked) { const first = checked === null; checked = g.checked_at; if (!first) p.fetchPanelData(); }
+      const r = (p.ws.defrost_guard || {}).rules || null;
+      if (r !== last) { last = r; pre.textContent = r || ''; sum.textContent = 'HeishaMon rules to paste' + ((p.ws.defrost_guard || {}).marker ? ' (' + p.ws.defrost_guard.marker + ')' : ''); }
+      det.classList.toggle('hide', !r);
+    } });
+    return h('div', {}, p.text(() => guardText(p), 'note'), det);
   }
 
   // ------------------------------------------------------------------ texts (from the YAML dashboard's markdown cards)

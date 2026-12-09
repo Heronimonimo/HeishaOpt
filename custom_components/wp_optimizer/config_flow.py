@@ -12,6 +12,7 @@ from homeassistant.helpers import selector
 
 from .const import DOMAIN, NAME, OPTIONAL_SOURCES, REQUIRED_SOURCES, SRC_WEATHER
 from .discovery import resolve
+from .heishamon_rules import OPT_HOST
 from .panel import OPT_HIDE_PANEL
 
 ORDER = ["room", "price", "weather", "outdoor", "wind", "irradiance", "heat_power", "elec_power", "dhw_power",
@@ -47,6 +48,9 @@ def _schema(cur: dict[str, Any], found: dict[str, str], panel: bool = False) -> 
         fields[vol.Optional(key, **opts)] = sel
     if panel:                                          # options only: the sidebar panel (panel.py)
         fields[vol.Optional(OPT_HIDE_PANEL, default=bool(cur.get(OPT_HIDE_PANEL)))] = bool
+        # HeishaMon's address for the read-only defrost-guard check (empty: the HeishaMon device's URL)
+        opts = {"description": {"suggested_value": cur[OPT_HOST]}} if cur.get(OPT_HOST) else {}
+        fields[vol.Optional(OPT_HOST, **opts)] = selector.TextSelector()
     return vol.Schema(fields)
 
 

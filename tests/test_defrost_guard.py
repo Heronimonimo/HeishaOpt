@@ -1,0 +1,302 @@
+"""The alternative-sensor boost's defrost guard (heishamon_rules.py, defrost_guard.py): the rules generated for the
+J (MDC05J3E5) against the v1 draft of 9 Dec 2026 (tests/data/heishamon_rules_v1.txt, timers 1-5 → 91-95), the
+checker (ok, outdated values / Model / version, edited, missing, other rules around it, comments, whitespace, case),
+reading the rules from HeishaMon's /rules page (4.3+ editor div, older textarea), HeishaMon's address, and the gate on
+the coordinator with a fake HTTP: refused on missing / outdated / unreachable / no address / no deice line, the boost
+off when the guard disappears, unreachable only after 3 failed checks in a row, and the switch's refusal."""
+import asyncio, importlib, os, re, sys, types
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+import test_coordinator_smoke as T          # noqa: E402  stand-in HA, the package as "wpo"
+HR = importlib.import_module("wpo.heishamon_rules")
+HC = importlib.import_module("wpo.hardware_config")
+ir = sys.modules["homeassistant.helpers.issue_registry"]
+
+fm = HC.FittedModel()
+
+
+def cond_of(code):
+    m = fm.models[code]
+    return HC.deice_condition(HC.resolve(m, fm.series[m["series"]]))
+
+
+# ---- the generator: the J's values, the v1 draft's semantics
+J = cond_of("MDC05J3E5")
+assert J["pipe_line_c"] == [[-20, -26], [5, -6]] and J["min_heating_min"] == 35 and J["pipe_below_min"] == 3
+assert J["auto_force_after_h"] == 3 and J["auto_force_below_outdoor_c"] == 5
+v, why = HR.guard_values("MDC05J3E5", J, -6.0, -0.16)
+assert why is None and v["offset"] == -6.0 and v["slope"] == -0.16
+r = HR.generate(v, user_duty=94)
+assert r.marker == f"heishaopt_r{HR.VERSION}_{r.digest}" and re.fullmatch(r"[0-9a-f]{8}", r.digest)
+assert r.text.startswith(f"on {r.marker} then\n") and "@SetForceDefrost = 1;" in r.text
+v1 = open(os.path.join(HERE, "data", "heishamon_rules_v1.txt"), encoding="utf-8").read()
+v1 = re.sub(r"(timer=|setTimer\()([1-5])\b", lambda m: m.group(1) + str(90 + int(m.group(2))), v1)
+gen, _ = HR._blocks(HR.tokens(r.text))
+ref, _ = HR._blocks(HR.tokens(v1))
+assert gen[0][0] == r.marker and gen[1:] == ref, [(a[0], b[0]) for a, b in zip(gen[1:], ref) if a != b]
+print("generator: the J's rules are the v1 draft (timers 91-95) plus the version block", r.marker)
+# the same values give the same hash; another offset, slope, line or version another one
+assert HR.generate(v, user_duty=60).digest == r.digest              # the dead-man values are not in the hash
+assert HR.generate({**v, "offset": -5.0}).digest != r.digest
+assert HR.generate({**v, "slope": -0.15}).digest != r.digest
+# without the pump duty the fallback goes from the heat pump straight to the curve
+r0 = HR.generate(v)
+assert "#userDuty" not in r0.text and "@SetMaxPumpDuty" not in r0.text and "setTimer(95, 35);" in r0.text
+# other Series: L (its own line), M (none: the boost is unavailable), no Model
+L = cond_of("WDG09LE5")
+vl, _ = HR.guard_values("WDG09LE5", L, -6.0, -0.16)
+rl = HR.generate(vl)
+assert "#realT <= -18 then" in rl.text and "$line = -27.5;" in rl.text and "@SetForceDefrost" in rl.text
+assert "#runMin >= 180" not in rl.text                              # no auto force in the L's manual
+assert HR.check(rl.text, rl).ok
+assert HR.guard_values("WXG09ME5", cond_of("WXG09ME5"), -6.0, -0.16)[0] is None
+_, why = HR.guard_values("WXG09ME5", cond_of("WXG09ME5"), -6.0, -0.16)
+assert "not available" in why, why
+assert "not known" in HR.guard_values(None, J, -6.0, -0.16)[1]
+# three points: linear between each pair, flat beyond the ends
+v3, _ = HR.guard_values("X", {"pipe_line_c": [[-20, -26], [0, -10], [5, -6]]}, -6.0, -0.16)
+t3 = HR.generate(v3).text
+assert "elseif #realT <= 0 then" in t3 and "$line = -26 + 0.8 * (#realT + 20);" in t3 and "$line = -10 + 0.8 * (#realT - 0);" in t3
+print("generator: other Series ok")
+
+# ---- the checker
+assert HR.check(r.text, r).status == "ok"
+# other rules around it, comments, CRLF, other indentation, keyword / topic case, -6.0 for -6, blank lines
+mine = "on @Heatpump_State then\n  if @Heatpump_State == 1 then\n    #x = 1; // mine\n  end\nend\n"
+messy = r.text.replace("   ", "\t").replace("#altA = -6;", "#altA   =   -6.0 ;").replace("then", "THEN", 3)
+messy = messy.replace("@Outside_Temp", "@outside_temp").replace("\n", "\r\n").replace("deice();", "deice(); // the guard")
+res = HR.check(mine + "\n\n" + messy + "\n" + mine.replace("Heatpump_State", "DHW_Temp"), r)
+assert res.status == "ok", res
+# outdated: other offset / slope in HeishaMon
+old = HR.generate({**v, "offset": -5.0}, 94)
+res = HR.check(old.text, r)
+assert res.status == "outdated" and any("offset in the rules -5 K, in HeishaOpt -6 K" in x for x in res.reasons), res
+assert any("made for other values" in x for x in res.reasons) and res.marker_found == old.marker
+# outdated: another Model's condition (the L's rules on a J)
+res = HR.check(HR.generate({**vl, "model": "WDG09LE5"}).text, r)
+assert res.status == "outdated" and any("defrost condition differs from MDC05J3E5" in x for x in res.reasons), res
+# outdated: an older template version
+res = HR.check(r.text.replace(r.marker, f"heishaopt_r0_{r.digest}"), r)
+assert res.status == "outdated" and any("rules version r0" in x for x in res.reasons), res
+# outdated: edited by hand (the marker still right), a guard block missing, a block twice, no marker
+res = HR.check(r.text.replace("#pipeMin >= 3", "#pipeMin >= 5"), r)
+assert res.status == "outdated" and any("on deice" in x for x in res.reasons), res
+res = HR.check(re.sub(r"on @Defrosting_State then.*?\nend\n", "", r.text, flags=re.S), r)
+assert res.status == "outdated" and any("@defrosting_state' is missing" in x for x in res.reasons), res
+res = HR.check(r.text + "\non calcReal then\n   #realT = 1;\nend\n", r)
+assert res.status == "outdated" and any("2 times" in x for x in res.reasons), res
+res = HR.check(r.text.replace(f"on {r.marker} then\n   #hoRules = 1;\nend\n", ""), r)
+assert res.status == "outdated" and any("not HeishaOpt's" in x for x in res.reasons), res
+res = HR.check(r.text.replace("   setTimer(91, 60);\nend", "end", 1), r)
+assert res.status == "outdated" and any("setTimer(91, 60)" in x for x in res.reasons), res
+# missing: empty, only other rules, None
+for t in ("", mine, None, "   \n"):
+    assert HR.check(t, r).status == "missing"
+res = HR.check(mine + "\non broken then\n  if 1 == 1 then\n", r)
+assert res.status == "missing" and "not closed" in res.reasons[0], res
+print("checker ok")
+
+# ---- HeishaMon's /rules page
+page43 = ("<html><head></head><body><div style='display:flex;'><div id='line-numbers' class='line-numbers'></div>"
+          "<div id='rules' contenteditable='true' spellcheck='false' class='rules-editor'>" + r.text +
+          "</div>\n  </div>\n  <div style='margin-top:12px;'><button onclick='validateRules()'>Validate</button></div>"
+          "<script>const KEYWORDS = ['on'];</script></body></html>")
+assert HR.extract_rules(page43) == r.text and HR.check(HR.extract_rules(page43), r).ok
+page32 = '<html><body><form><textarea name="rules" cols="75" rows="15">' + r.text + "</textarea><br /></form></body></html>"
+assert HR.extract_rules(page32) == r.text
+assert HR.extract_rules("<html><body><div id='rules' contenteditable='true'></div></body></html>") == ""
+assert HR.extract_rules(r.text) == r.text                              # plain text passes
+for bad in ("<html><body>Not found</body></html>", "<html><div id='rules'>cut off"):
+    try:
+        HR.extract_rules(bad)
+    except HR.RulesFetchError:
+        pass
+    else:
+        raise AssertionError(bad)
+# the address: the option, else the device's configuration URL; never a password in what is shown
+assert HR.pick_host("192.0.2.10", ["http://192.0.2.99"]) == ("http://192.0.2.10", "the option HeishaMon address")
+assert HR.pick_host("", [None, "http://192.0.2.99/"])[0] == "http://192.0.2.99"
+assert HR.pick_host(None, []) == (None, "unknown")
+assert HR.rules_url("heishamon.local:8080") == "http://heishamon.local:8080/rules"
+assert HR.redact("http://admin:secret@192.0.2.10/rules") == "http://192.0.2.10/rules"
+print("rules page and address ok")
+
+
+# ---- the gate on the coordinator (fake HTTP)
+class FakeHttp:
+    def __init__(self, page=None, exc=None):
+        self.page, self.exc, self.urls = page, exc, []
+
+    async def __call__(self, url):
+        self.urls.append(url)
+        if self.exc:
+            raise self.exc
+        return self.page
+
+
+def coord(page=None, exc=None, host="192.0.2.10", model="MDC05J3E5"):
+    hass, c = T.setup(T.fc)
+    c.entry.options = {**c.entry.options, **({"heishamon_host": host} if host else {})}
+    c.settings["hp_model"] = model
+    c._rules_get = FakeHttp(page, exc)
+    c._sources = {**c.sources, "alt_sensor": "switch.alt"}
+    hass.states.set("switch.alt", "off")
+    return hass, c
+
+
+def page_of(text):
+    return "<html><body><div id='rules' contenteditable='true' spellcheck='false' class='rules-editor'>" + text + "</div></body></html>"
+
+
+def issues():
+    return [i for i in ir.ISSUES if i[1] == "alt_sensor_no_defrost_guard"]
+
+
+async def gate():
+    # missing: refused, the repair issue with the rules to paste
+    ir.ISSUES.clear(); ir.DELETED.clear()
+    hass, c = coord(page_of(mine))
+    msg = await c.async_use_alt_gate()
+    assert msg and "stays off" in msg and "no defrost guard" in msg and "Paste" in msg, msg
+    assert c.guard["status"] == "missing" and c._rules_get.urls == ["http://192.0.2.10/rules"]
+    ph = issues()[-1][2]["translation_placeholders"]
+    assert ph["status"] == "missing" and "on deice then" in ph["rules"] and c._guard_rules.marker in ph["rules"]
+    assert not c.settings["use_alt"]
+    # ok: allowed, the issue cleared; the rules HeishaOpt wants come from the coordinator's own values
+    want, _ = c.guard_rules()
+    c._rules_get.page = page_of(mine + "\n" + want.text)
+    assert await c.async_use_alt_gate() is None and c.guard["status"] == "ok"
+    assert ("wp_optimizer", "alt_sensor_no_defrost_guard") in ir.DELETED
+    info = c.guard_info()
+    assert info["status"] == "ok" and info["rules_found"] == want.marker and info["heishamon"] == "http://192.0.2.10"
+    assert c.guard_panel()["rules"] == want.text
+    # outdated after an offset change
+    c.settings["alt_offset_k"] = -5.0
+    msg = await c.async_use_alt_gate()
+    assert c.guard["status"] == "outdated" and "offset in the rules -6 K, in HeishaOpt -5 K" in msg, msg
+    # unreachable, no address, a Model without a deice line
+    hass, c = coord(exc=OSError("Connection refused"))
+    msg = await c.async_use_alt_gate()
+    assert c.guard["status"] == "unreachable" and "could not be read" in msg and "192.0.2.10" in msg, msg
+    hass, c = coord(exc=asyncio.TimeoutError())
+    assert await c.async_use_alt_gate() and c.guard["status"] == "unreachable"
+    hass, c = coord(page_of(""), host="http://admin:secret@192.0.2.10/")
+    await c.async_guard_check("test")
+    assert "secret" not in str(c.guard_info()) and c._rules_get.urls == ["http://admin:secret@192.0.2.10/rules"]
+    hass, c = coord(page_of(""), host=None)
+    msg = await c.async_use_alt_gate()
+    assert c.guard["status"] == "unknown" and "address" in msg and not c._rules_get.urls, msg
+    hass, c = coord(page_of(""), model="WXG09ME5")
+    msg = await c.async_use_alt_gate()
+    assert c.guard["status"] == "unavailable" and "not available" in msg and not c._rules_get.urls, msg
+    assert issues()[-1][2]["translation_placeholders"]["rules"] == ""
+    print("gate: refused on missing / outdated / unreachable / no address / no deice line; allowed with the guard")
+
+    # while on: the guard disappears → the boost off, HeishaMon's alternative sensor back, the repair issue
+    hass, c = coord()
+    want, _ = c.guard_rules()
+    c._rules_get.page = page_of(want.text)
+    c.settings["use_alt"] = True
+    hass.states.set("switch.alt", "on")
+    await c.async_guard_periodic("daily check")
+    assert c.settings["use_alt"] and not hass.services.calls and c.guard["status"] == "ok"
+    c._rules_get.page = page_of(mine)
+    ir.ISSUES.clear()
+    await c.async_guard_periodic("daily check")
+    assert not c.settings["use_alt"] and hass.services.calls[-1] == ("switch", "turn_off", {"entity_id": "switch.alt"})
+    assert c.guard["status"] == "missing" and issues() and c.guard_info()["boost_switched_off"]["why"].startswith("daily check")
+    assert c.writes_info()["per_item"].get("alt") == 1
+    n = len(hass.services.calls)
+    await c.async_guard_periodic("daily check")                          # off: nothing more
+    assert len(hass.services.calls) == n
+    # unreachable while on: a warning and a retry; off after 3 failed checks in a row; one success resets the count
+    hass, c = coord(exc=OSError("timeout"))
+    c.settings["use_alt"] = True
+    hass.states.set("switch.alt", "on")
+    ir.ISSUES.clear()
+    for k in (1, 2):
+        await c.async_guard_periodic("retry")
+        assert c.settings["use_alt"] and c.guard["fails"] == k and not hass.services.calls
+        assert issues()[-1][2]["severity"] == "warning"
+    want, _ = c.guard_rules()
+    c._rules_get.exc, c._rules_get.page = None, page_of(want.text)
+    await c.async_guard_periodic("retry")
+    assert c.guard["fails"] == 0 and c.settings["use_alt"]
+    c._rules_get.exc = OSError("timeout")
+    for k in (1, 2, 3):
+        await c.async_guard_periodic("retry")
+    assert not c.settings["use_alt"] and hass.services.calls[-1][1] == "turn_off" and "3 times" in c.guard["boost_off"]["why"]
+    assert issues()[-1][2]["severity"] == "error"
+    # an alternative sensor that is a binary sensor (read-only): only the setting goes off
+    hass, c = coord(page_of(mine))
+    c._sources["alt_sensor"] = "binary_sensor.alt"
+    hass.states.set("binary_sensor.alt", "on")
+    c.settings["use_alt"] = True
+    await c.async_guard_periodic("start-up")
+    assert not c.settings["use_alt"] and not hass.services.calls
+    # the offset changed while on: checked again shortly (a timer); off: nothing
+    hass, c = coord(page_of(mine))
+    c.settings["use_alt"] = True
+    c.set_setting("alt_offset_k", -5.5)
+    assert c._guard_soon is not None
+    c.settings["use_alt"] = False
+    c._guard_soon = None
+    c.set_setting("alt_slope", -0.1)
+    assert c._guard_soon is None
+    # start(): the start-up and daily checks are scheduled (and cancelled on stop)
+    n = len(c._unsubs)
+    c.guard_start()
+    assert len(c._unsubs) == n + 3
+    print("while on: off when the guard disappears, unreachable only after 3 checks in a row")
+
+
+asyncio.run(gate())
+
+
+# ---- the switch: refused with a HomeAssistantError, stays off
+def _mod(name, **kw):
+    m = sys.modules.get(name) or types.ModuleType(name)
+    m.__dict__.update(kw); sys.modules[name] = m; return m
+
+
+class HomeAssistantError(Exception):
+    pass
+
+
+class _Entity:
+    pass
+
+
+_mod("homeassistant.exceptions", HomeAssistantError=HomeAssistantError)
+_mod("homeassistant.helpers.device_registry", DeviceInfo=dict)
+_mod("homeassistant.helpers.entity", Entity=_Entity)
+_mod("homeassistant.helpers.restore_state", RestoreEntity=type("RestoreEntity", (), {}))
+_mod("homeassistant.components.switch", SwitchEntity=type("SwitchEntity", (), {}))
+_mod("homeassistant.const", EntityCategory=types.SimpleNamespace(CONFIG="config", DIAGNOSTIC="diagnostic"))
+SW = importlib.import_module("wpo.switch")
+
+
+async def switch():
+    hass, c = coord(page_of(mine))
+    s = SW.WpoSwitch(c, "use_alt", "Use alt", False, "mdi:x")
+    s.async_write_ha_state = lambda: None
+    try:
+        await s.async_turn_on()
+    except HomeAssistantError as err:
+        assert "stays off" in str(err)
+    else:
+        raise AssertionError("not refused")
+    assert not c.settings["use_alt"] and not s.is_on
+    want, _ = c.guard_rules()
+    c._rules_get.page = page_of(want.text)
+    await s.async_turn_on()
+    assert c.settings["use_alt"]
+    other = SW.WpoSwitch(c, "control_alt", "Steer alt", False, "mdi:x")
+    other.async_write_ha_state = lambda: None
+    n = len(c._rules_get.urls)
+    await other.async_turn_on()
+    assert c.settings["control_alt"] and len(c._rules_get.urls) == n          # only use_alt is gated
+
+
+asyncio.run(switch())
+print("switch: refused without the guard, on with it")
+print("defrost guard tests ok")
