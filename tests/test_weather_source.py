@@ -4,7 +4,9 @@ without forecast-model weather."""
 import gzip
 import json
 import os
+import sys
 
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE); sys.path.insert(0, ROOT)
 from tools.modelbuild import oem_data as oem
 from tools.modelbuild.studies import weather_compare as wc
 
@@ -77,3 +79,11 @@ def test_offline_months_follow_data_from(tmp_path):
             ['oem_1_60_2025-11.json.gz']
     finally:
         oem.DATA_FROM = old
+
+
+if __name__ == '__main__':                                     # run as a script, like the rest of the suite
+    import pathlib, tempfile
+    for _n, _f in sorted(globals().items()):
+        if _n.startswith('test_') and callable(_f):
+            _f(pathlib.Path(tempfile.mkdtemp())) if _f.__code__.co_argcount else _f()
+    print('weather source tests ok')
