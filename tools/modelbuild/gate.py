@@ -176,6 +176,8 @@ def main(argv=None) -> None:
         with open(OUT, 'w', encoding='utf-8') as f:
             f.write(to_yaml(res))
         print('wrote', os.path.relpath(OUT))
+        from . import support                                  # the levels and the coverage table follow the gate
+        support.main(['--write'])
 
 
 if __name__ == '__main__':

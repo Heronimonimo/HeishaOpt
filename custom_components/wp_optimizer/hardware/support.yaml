@@ -7,6 +7,8 @@ models:
     level: "tables"
     level_text: "trained on table data"
     gate: "live data not gated yet"
+    type: "monobloc"
+    refrigerant: "R32"
     series_units: [159, 548, 607, 731]
     own_units: []
     in_fitted_model: true
@@ -27,6 +29,8 @@ models:
     level: "tables"
     level_text: "trained on table data"
     gate: "live data not gated yet"
+    type: "monobloc"
+    refrigerant: "R32"
     series_units: [159, 548, 607, 731]
     own_units: [159, 548, 607, 731]
     in_fitted_model: true
@@ -47,6 +51,8 @@ models:
     level: "tables"
     level_text: "trained on table data"
     gate: "live data not gated yet"
+    type: "monobloc"
+    refrigerant: "R32"
     series_units: [159, 548, 607, 731]
     own_units: []
     in_fitted_model: true
@@ -67,6 +73,8 @@ models:
     level: "tables"
     level_text: "trained on table data"
     gate: "live data not gated yet"
+    type: "hydraulic split"
+    refrigerant: "R290"
     series_units: [405, 429, 644, 648, 672, 936]
     own_units: [644, 648]
     in_fitted_model: false
@@ -87,6 +95,8 @@ models:
     level: "tables"
     level_text: "trained on table data"
     gate: "live data not gated yet"
+    type: "hydraulic split"
+    refrigerant: "R290"
     series_units: [405, 429, 644, 648, 672, 936]
     own_units: [405]
     in_fitted_model: false
@@ -107,6 +117,8 @@ models:
     level: "tables"
     level_text: "trained on table data"
     gate: "live data not gated yet"
+    type: "hydraulic split"
+    refrigerant: "R290"
     series_units: [405, 429, 644, 648, 672, 936]
     own_units: [429, 672, 936]
     in_fitted_model: false
@@ -127,6 +139,8 @@ models:
     level: "tables"
     level_text: "trained on table data"
     gate: "no qualifying public units"
+    type: "hydraulic split"
+    refrigerant: "R290"
     series_units: []
     own_units: []
     in_fitted_model: false
@@ -147,6 +161,8 @@ models:
     level: "tables"
     level_text: "trained on table data"
     gate: "no qualifying public units"
+    type: "hydraulic split"
+    refrigerant: "R290"
     series_units: []
     own_units: []
     in_fitted_model: false
@@ -167,6 +183,8 @@ models:
     level: "tables"
     level_text: "trained on table data"
     gate: "no qualifying public units"
+    type: "hydraulic split"
+    refrigerant: "R290"
     series_units: []
     own_units: []
     in_fitted_model: false
@@ -187,6 +205,8 @@ models:
     level: "tables"
     level_text: "trained on table data"
     gate: "no qualifying public units"
+    type: "hydraulic split"
+    refrigerant: "R290"
     series_units: []
     own_units: []
     in_fitted_model: false
@@ -207,6 +227,8 @@ models:
     level: "tables"
     level_text: "trained on table data"
     gate: "no qualifying public units"
+    type: "hydraulic split"
+    refrigerant: "R290"
     series_units: []
     own_units: []
     in_fitted_model: false
@@ -227,6 +249,8 @@ models:
     level: "tables"
     level_text: "trained on table data"
     gate: "live data not gated yet"
+    type: "monobloc"
+    refrigerant: "R32"
     series_units: [229, 241, 354, 440, 682]
     own_units: [354]
     in_fitted_model: false
@@ -247,6 +271,8 @@ models:
     level: "tables"
     level_text: "trained on table data"
     gate: "live data not gated yet"
+    type: "monobloc"
+    refrigerant: "R32"
     series_units: [229, 241, 354, 440, 682]
     own_units: [229, 241, 440, 682]
     in_fitted_model: false

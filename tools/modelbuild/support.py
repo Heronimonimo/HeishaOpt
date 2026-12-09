@@ -28,6 +28,7 @@ from . import core, gate, keymark, registry, tables
 ROOT = os.path.normpath(os.path.join(os.path.dirname(__file__), '..', '..'))
 HW_OUT = os.path.join(ROOT, 'custom_components', 'wp_optimizer', 'hardware', 'support.yaml')
 DOC_OUT = os.path.join(ROOT, 'docs', 'supported-models.md')
+HEISHAMON = os.path.join(os.path.dirname(__file__), 'config', 'heishamon_models.yaml')
 QUALIFYING = ('in', 'partial', 'holdout')
 LEVEL_TEXT = {'live': 'trained on live data', 'tables': 'trained on table data', 'none': 'not supported'}
 
@@ -77,8 +78,15 @@ def build() -> list[dict]:
         fl = m.get('frequency_limits') or []
         fsrc = next((r.get('source') for r in fl if r.get('source')), None)
         deice = s.get('deice_rule') or {}
+        name = (s.get('name') or '').lower()
         out.append({
             'model': code, 'series': sk, 'level': level, 'level_text': LEVEL_TEXT[level], 'gate': why,
+            'type': 'hydraulic split' if 'hydraulic split' in name else 'split' if 'split' in name else
+                    'monobloc' if 'monobloc' in name else None,
+            'refrigerant': HC.value(s.get('refrigerant')),
+            'coverage': {'model_file': True, 'series_file': bool(s), 'reference_table': code in T or code in tables.SUPPLEMENT,
+                         'cycle_model': sk in fitted or sk in gates},
+            'gate_live': g.get('live') if g else None, 'gate_tables': g.get('tables') if g else None,
             'series_units': sorted(int(u['id']) for u in units), 'own_units': sorted(own),
             'in_fitted_model': sk in fitted, 'table_sources': src,
             'expected_mape_pct': (shipped or {}).get('mape_pct'), 'expected_bias_pct': (shipped or {}).get('bias_pct'),
@@ -89,7 +97,31 @@ def build() -> list[dict]:
             'deice_source': deice.get('source') or deice.get('note'),
             'frequency_limits_source': fsrc,
         })
+    est = level2_estimate(gates)
+    for r in out:
+        if r['level'] == 'tables' and r['expected_mape_pct'] is None and est:
+            r['expected_mape_pct'], r['expected_bias_pct'], r['expected_cold_mape_pct'] = est['mape_pct'], est['bias_pct'], est['cold_mape_pct']
+            r['expected_source'] = f"estimated from the table-data fits of Series {', '.join(est['series'])} on their held-out OEM test data"
     return out
+
+
+def level2_estimate(gates: dict) -> dict | None:
+    """What a table-trained Model can expect: the mean over the gated Series of the table-data fit's test scores."""
+    tb = {sk: g['tables'] for sk, g in gates.items() if g.get('tables') and g['tables'].get('mape_pct') is not None}
+    if not tb:
+        return None
+    mean = lambda k: (round(sum(v[k] for v in tb.values() if v.get(k) is not None) /
+                            max(1, sum(1 for v in tb.values() if v.get(k) is not None)), 2)
+                      if any(v.get(k) is not None for v in tb.values()) else None)
+    return {'series': sorted(tb), 'mape_pct': mean('mape_pct'), 'bias_pct': mean('bias_pct'), 'cold_mape_pct': mean('cold_mape_pct')}
+
+
+def heishamon_models() -> list[dict]:
+    """The Models HeishaMon recognises (config/heishamon_models.yaml, identifiers only), when present."""
+    if not os.path.exists(HEISHAMON):
+        return []
+    doc = _parse(HEISHAMON)
+    return [m for m in (doc.get('models') or []) if isinstance(m, dict)]
 
 
 def to_yaml(rows: list[dict]) -> str:
@@ -99,8 +131,8 @@ def to_yaml(rows: list[dict]) -> str:
          'models:']
     for r in rows:
         L.append(f'  {r["model"]}:')
-        for k in ('series', 'level', 'level_text', 'gate'):
-            L.append(f'    {k}: {_q(r[k])}')
+        for k in ('series', 'level', 'level_text', 'gate', 'type', 'refrigerant'):
+            L.append(f'    {k}: {"null" if r[k] is None else _q(r[k])}')
         L.append(f'    series_units: [{", ".join(map(str, r["series_units"]))}]')
         L.append(f'    own_units: [{", ".join(map(str, r["own_units"]))}]')
         L.append(f'    in_fitted_model: {"true" if r["in_fitted_model"] else "false"}')
@@ -120,47 +152,88 @@ def to_yaml(rows: list[dict]) -> str:
     return '\n'.join(L) + '\n'
 
 
+def _pct(x, sign=False) -> str:
+    return '—' if x is None else (f'{x:+.2f} %' if sign else f'{x:.2f} %')
+
+
+def _score(sc: dict | None) -> str:
+    if not sc or sc.get('mape_pct') is None:
+        return '—'
+    cold = f", <−2 °C {_pct(sc['cold_mape_pct'])} (n {sc['cold_n']})" if sc.get('cold_mape_pct') is not None else ''
+    return f"{_pct(sc['mape_pct'])}, bias {_pct(sc.get('bias_pct'), True)}{cold}"
+
+
 def to_markdown(rows: list[dict]) -> str:
     gd = gate.load()
     gs = gd.get('series') or {}
-    out = ['# Supported Models', '',
-           '<!-- generated from the hardware files, tools/modelbuild/config/units.yaml and config/gate.yaml by '
-           '`python -m tools.modelbuild.support --write`; do not edit -->', '',
+    hm = heishamon_models()
+    hm_codes = {str(m.get('code')) for m in hm if m.get('code')}
+    out = ['# Supported Models and their accuracy', '',
+           '<!-- generated from the hardware files, tools/modelbuild/config/units.yaml, config/gate.yaml and '
+           'config/heishamon_models.yaml by `python -m tools.modelbuild.support --write`; do not edit (the Tests '
+           'workflow fails when this file is stale) -->', '',
            'HeishaOpt\'s cycle model is fitted per Series. A Model has one of two support levels:', '',
            '- **Trained on live data** (level 1): its Series is fitted on public units with MID-metered heat and '
            'electricity ([units](units.md)).',
-           '- **Trained on table data** (level 2): no qualifying public units yet; the Series is fitted on the '
-           'manufacturer\'s tables (Panasonic service-manual capacity tables, HP KEYMARK EN 14825 / EN 14511 '
-           'points). A Model moves to level 1 by itself once qualifying units of its Series are in the registry.', '',
-           'Level 1 is used only where it is shown to beat level 2 on held-out data (the selection gate, '
-           '`tools/modelbuild/gate.py`, thresholds in `tools/modelbuild/config/base.yaml`): both are scored on the '
-           'same public test data never used for fitting (the newest winter and held-out units); level 1 must have '
-           'a lower mean abs error by a set margin and not be worse in the cold cell by more than a set margin.', '',
-           'Expected accuracy (electricity at the measured heat, mean abs error on held-out public test data, per '
-           'Series with live data; the table-data figure is what a Series without public units can expect):', '']
+           '- **Trained on table data** (level 2): fitted on the manufacturer\'s tables only (Panasonic service-manual '
+           'capacity tables, HP KEYMARK EN 14825 / EN 14511 points).', '',
+           'Level 1 is used only where it beats level 2 on held-out data (the selection gate, '
+           '`tools/modelbuild/gate.py`, thresholds under `gate:` in `tools/modelbuild/config/base.yaml`): both are '
+           'scored on the same public test data never used for fitting (the newest winter and held-out units), and '
+           'the level-2 fit never saw that Series\' live data. A Model moves to level 1 only through this gate.', '',
+           '**Out-of-sample accuracy**: the electricity at the measured heat on that test data, mean abs error (MAPE) '
+           'and mean bias, and the MAPE below −2 °C outdoor.', '']
     if gs:
-        out.append(f"Gate: live-data run {gd.get('live_run')}, table-data run {gd.get('tables_run')}, decided "
-                   f"{gd.get('decided')}.")
-        out += ['', '| Series | Live data | Table data | Below −2 °C (live / table) | Shipped | Why |', '|---|---|---|---|---|---|']
+        out += [f"Gate: live-data run {gd.get('live_run')}, table-data run {gd.get('tables_run')}, test data from "
+                f"{gd.get('test_from')}, decided {gd.get('decided')}.", '',
+                '| Series | Level 1 (live data) | Level 2 (table data) | Shipped | Why |', '|---|---|---|---|---|']
         for sk, r in gs.items():
-            lv, tb = r.get('live') or {}, r.get('tables') or {}
-            out.append(f"| {sk} | {lv.get('mape_pct')} % | {tb.get('mape_pct')} % | {lv.get('cold_mape_pct')} / "
-                       f"{tb.get('cold_mape_pct')} % | {LEVEL_TEXT[r['decision']]} | {r['reason'].replace('|', '/')} |")
+            out.append(f"| {sk} | {_score(r.get('live'))} | {_score(r.get('tables'))} | {LEVEL_TEXT[r['decision']]} | "
+                       f"{r['reason'].replace('|', '/')} |")
+        est = level2_estimate(gs)
+        if est:
+            out += ['', f"Expected for a Model trained on table data only: {_score(est)} (estimated from Series "
+                        f"{', '.join(est['series'])})."]
     else:
-        out.append('- Not gated yet: every Model ships table data until the gate has run.')
-    out += ['', '| Model | Series | Support level | Public units (Series / this Model) | In the fitted model | '
-            'Table sources | Expected accuracy | Deice rule | Frequency limits source |',
-            '|---|---|---|---|---|---|---|---|---|']
+        out.append('Not gated yet: every Model ships table data until the gate has run.')
+    out += ['', '## Models', '',
+            'Coverage: **M** Model file, **S** Series file, **T** reference table, **C** cycle model fitted.', '',
+            '| Model | Series | Type | Refrigerant | HeishaMon | Coverage | Support level | Sources | '
+            'Out-of-sample accuracy (shipped level) | Deice rule | Frequency limits source |',
+            '|---|---|---|---|---|---|---|---|---|---|---|']
     for r in rows:
-        src = '; '.join(t['ref'] for t in r['table_sources']) or '—'
-        acc_s = f"{r['expected_mape_pct']} %" if r['expected_mape_pct'] is not None else '—'
-        units = f"{len(r['series_units'])} / {len(r['own_units'])}"
-        deice = 'yes' if r['deice_rule'] else 'no (' + (r['deice_source'] or 'unknown') + ')'
+        cov = ' '.join(k for k, f in (('M', 'model_file'), ('S', 'series_file'), ('T', 'reference_table'),
+                                       ('C', 'cycle_model')) if r['coverage'][f]) or '—'
+        src = [f"{len(r['series_units'])} public units ({len(r['own_units'])} of this Model)"] if r['series_units'] else []
+        src += [t['ref'] for t in r['table_sources']]
+        acc = _score({'mape_pct': r['expected_mape_pct'], 'bias_pct': r['expected_bias_pct'],
+                      'cold_mape_pct': r['expected_cold_mape_pct'], 'cold_n': '…'})
+        if r['expected_source'] and r['expected_source'].startswith('estimated'):
+            acc += ' (' + r['expected_source'] + ')'
+        deice = 'yes' if r['deice_rule'] else 'no'
         fq = r['frequency_limits_source'] or '—'
-        fq = fq if len(fq) <= 140 else fq[:139].rstrip() + '…'
-        cells = [r['model'], r['series'], r['level_text'] + (f" ({r['gate']})" if r['gate'] else ''), units, 'yes' if r['in_fitted_model'] else 'no', src, acc_s,
-                 deice, fq]
+        fq = fq if len(fq) <= 100 else fq[:99].rstrip() + '…'
+        heisha = ('yes' if r['model'] in hm_codes else 'no') if hm else '—'
+        cells = [r['model'], r['series'], r['type'] or '—', r['refrigerant'] or '—', heisha, cov,
+                 r['level_text'] + (f" ({r['gate']})" if r['gate'] else ''), '; '.join(src) or '—', acc, deice, fq]
         out.append('| ' + ' | '.join(str(c).replace('|', '/') for c in cells) + ' |')
+    have = {r['model'] for r in rows}
+    for m in hm:
+        code = str(m.get('code') or '')
+        if code and code not in have:
+            src = '; '.join(str(x) for x in (m.get('keymark'), m.get('docs')) if x) or '—'
+            cells = [code, m.get('series') or '—', m.get('type') or '—', m.get('refrigerant') or '—', 'yes', '—',
+                     LEVEL_TEXT['none'] + (f" ({m.get('gap')})" if m.get('gap') else ''), src, '—', '—', '—']
+            out.append('| ' + ' | '.join(str(c).replace('|', '/') for c in cells) + ' |')
+    out += ['', '## Units', '',
+            'Every public Panasonic system looked at ([units](units.md) has the meters and decisions). Test scores: '
+            'out of sample (from the gate run), level 1 / level 2.', '',
+            '| Unit | Series | Model | Status | Reason | Level 1 (live data) | Level 2 (table data) |', '|---:|---|---|---|---|---|---|']
+    gu = gd.get('units') or {}
+    for u in sorted(registry.load(), key=lambda u: (u['series'], int(u['id']))):
+        sc = gu.get(f"u{u['id']}") or {}
+        out.append(f"| {u['id']} | {u['series']} | {u.get('model')} | {u['status']} | {u['reason'].replace('|', '/')} | "
+                   f"{_score(sc.get('live'))} | {_score(sc.get('tables'))} |")
     return '\n'.join(out) + '\n'
 
 
