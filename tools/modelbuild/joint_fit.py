@@ -459,6 +459,9 @@ def main(argv=None) -> None:
                     'rows (inferred Hz >= --edge-hz or outdoor < --edge-air), when available')
     ap.add_argument('--edge-hz', type=float, default=45.0)
     ap.add_argument('--edge-air', type=float, default=0.0)
+    ap.add_argument('--weather', default='hist-forecast', choices=('hist-forecast', 'era5'),
+                    help="the weather source of the rows' wx_* (and --air weather): Open-Meteo's forecast models "
+                         "(Historical Forecast API, as the integration's forecast) or the ERA5 reanalysis (fits before 9 Dec 2026)")
     ap.add_argument('--include-dhw', action='store_true', help='also fit on steady rows within hot-water runs (units whose meter sees '
                     'hot-water heat; 10 min after each valve switch skipped); the test is scored on heating rows (validation_pooled) and on '
                     'hot-water rows (per unit "dhw") separately')
@@ -470,6 +473,8 @@ def main(argv=None) -> None:
     oem.NO_HEATER = a.no_heater
     oem.IDLE_HEAT = a.idle_heat
     oem.INCLUDE_DHW = a.include_dhw
+    oem.WEATHER = a.weather
+    print(f'weather: {a.weather}', flush=True)
     oem.BACKUP_HEATER = a.no_backup_heater
     RF, FIT, HY, TAB = core.load()
     ser = SERIES[a.series]

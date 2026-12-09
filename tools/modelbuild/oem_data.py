@@ -1,7 +1,12 @@
 """Public monitoring data from heatpumpmonitor.org (data CC BY 4.0: attribute 'HeatpumpMonitor.org /
 OpenEnergyMonitor community, CC BY 4.0', state the changes, list the system ids and period). 5-minute averages per
-month (polite pacing), hourly weather from the Open-Meteo archive for the system's coarse location (only when the
-system has no outdoor sensor). Raw data is cached locally and NOT committed (it describes people's homes)."""
+month (polite pacing), hourly weather from Open-Meteo for the system's coarse location. Weather source (WEATHER,
+--weather): 'hist-forecast' (default since 2026-12-09) = the Historical Forecast API, the same forecast models the
+integration's forecast comes from (the Fitted model then sees the same kind of weather it is fed); 'era5' = the
+Historical Weather API (reanalysis, the fits before 2026-12-09). ERA5 stays embedded in the month files (wx_T, wx_rh,
+wx_wind); the forecast-model weather is cached apart, one file per system and month (wx_hf_<model>_<id>_<yyyy-mm>.json.gz; model best_match, as the integration's forecast call), and
+laid over the rows on load. Raw data is cached locally and NOT committed (it describes people's homes); coordinates are
+only sent to Open-Meteo, rounded to 0.1°, and never printed."""
 from __future__ import annotations
 
 import datetime as D
@@ -17,6 +22,13 @@ FEEDS = ['heatpump_elec', 'heatpump_heat', 'heatpump_flowT', 'heatpump_returnT',
          'heatpump_outsideT', 'heatpump_dhw', 'heatpump_cooling']
 UA = {'User-Agent': 'HeishaOpt-modelbuild (research; github.com/Heronimonimo/HeishaOpt)'}
 ATTRIBUTION = 'HeatpumpMonitor.org / OpenEnergyMonitor community, data CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)'
+
+
+WEATHER = 'hist-forecast'   # --weather: 'hist-forecast' (Historical Forecast API) or 'era5' (Historical Weather API)
+WEATHER_SOURCES = ('hist-forecast', 'era5')
+HF_URL = 'https://historical-forecast-api.open-meteo.com/v1/forecast'
+HF_MODEL = 'best_match'   # as the integration's forecast call (openmeteo.py: no models= -> best_match); in the cache name
+HOURLY = 'temperature_2m,relative_humidity_2m,wind_speed_10m'
 
 
 def _get(url: str):
@@ -66,6 +78,66 @@ def _weather(lat, lon, a, b) -> dict:
             for t, T, H, V in zip(w['time'], w['temperature_2m'], w['relative_humidity_2m'], w['wind_speed_10m'])}
 
 
+def hf_path(cache_dir: str, sid: int, y: int, m: int) -> str:
+    return os.path.join(cache_dir, f'wx_hf_{HF_MODEL}_{sid}_{y:04d}-{m:02d}.json.gz')
+
+
+def _hf_weather(lat, lon, a, b) -> dict:
+    """Open-Meteo Historical Forecast API (the forecast models, best match), hourly: {hour ts: (T, rh, wind)}."""
+    q = dict(latitude=lat, longitude=lon, start_date=a, end_date=b, hourly=HOURLY, timezone='UTC')
+    if HF_MODEL != 'best_match':
+        q['models'] = HF_MODEL
+    q = urllib.parse.urlencode(q)
+    w = _get(HF_URL + '?' + q)['hourly']
+    return {int(D.datetime.fromisoformat(t).replace(tzinfo=D.timezone.utc).timestamp()): (T, H, V)
+            for t, T, H, V in zip(w['time'], w['temperature_2m'], w['relative_humidity_2m'], w['wind_speed_10m'])}
+
+
+def fetch_hf_weather(sid: int, cache_dir: str, y: int, m: int, lat, lon, pace_s: float = 0.5) -> str | None:
+    """The forecast-model weather of one system-month, cached apart from the monitoring data. A month that ended more
+    than 2 days ago is complete and never fetched again; the current one is fetched each run (one request)."""
+    path = hf_path(cache_dir, sid, y, m)
+    s, e = _month_bounds(y, m)
+    complete = e < time.time() - 2 * 86400
+    if os.path.exists(path) and complete:
+        return path
+    if lat is None or s >= time.time():
+        return path if os.path.exists(path) else None
+    a = D.datetime.fromtimestamp(s, D.timezone.utc).date()
+    b = min(D.datetime.fromtimestamp(e - 1, D.timezone.utc).date(), D.date.today())
+    try:
+        W = _hf_weather(lat, lon, a, b)
+    except Exception as err:                                  # no coordinates in the message
+        print(f'  system {sid} {y:04d}-{m:02d}: forecast-model weather not fetched ({type(err).__name__})', flush=True)
+        return path if os.path.exists(path) else None
+    with gzip.open(path, 'wt') as f:
+        json.dump({str(t): list(v) for t, v in W.items() if v[0] is not None}, f)
+    time.sleep(pace_s)
+    return path
+
+
+def _overlay_hf(paths, out: dict[int, dict]) -> None:
+    """WEATHER == 'hist-forecast': the rows' wx_T / wx_rh / wx_wind from the forecast-model files next to the month
+    files (an hour without one gets None: no ERA5 value leaks in)."""
+    W: dict[int, list] = {}
+    for path in paths:
+        b = os.path.basename(path)
+        if not b.startswith('oem_'):
+            continue
+        try:
+            _, sid, _, ym = b.split('.')[0].split('_')
+            y, m = (int(x) for x in ym.split('-'))
+        except ValueError:
+            continue
+        hp = hf_path(os.path.dirname(path), int(sid), y, m)
+        if os.path.exists(hp):
+            with gzip.open(hp, 'rt') as f:
+                W.update({int(k): v for k, v in json.load(f).items()})
+    for t, r in out.items():
+        x = W.get(t - t % 3600)
+        r['wx_T'], r['wx_rh'], r['wx_wind'] = (x[0], x[1], x[2]) if x else (None, None, None)
+
+
 def _backfill_weather(path: str, lat, lon) -> None:
     with gzip.open(path, 'rt') as f:
         data = json.load(f)
@@ -104,6 +176,7 @@ def fetch(sid: int, cache_dir: str, months=None, pace_s: float = 0.5, interval: 
         if s >= now:
             continue
         path = month_path(cache_dir, sid, interval, y, m)
+        fetch_hf_weather(sid, cache_dir, y, m, lat, lon)     # the forecast models' weather (cached apart, any interval)
         if os.path.exists(path) and (e < now - 2 * 86400 or not refresh):
             if lat is not None:
                 _backfill_weather(path, lat, lon)            # months cached before weather was always fetched
@@ -153,13 +226,17 @@ def fetch(sid: int, cache_dir: str, months=None, pace_s: float = 0.5, interval: 
     return paths
 
 
-def load(paths) -> dict[int, dict]:
-    """The month files (or one legacy .json file) merged: {ts: row}."""
+def load(paths, weather: str | None = None) -> dict[int, dict]:
+    """The month files (or one legacy .json file) merged: {ts: row}, with the weather of `weather` (default WEATHER)
+    in wx_T / wx_rh / wx_wind."""
     out: dict[int, dict] = {}
-    for path in ([paths] if isinstance(paths, str) else paths):
+    paths = [paths] if isinstance(paths, str) else list(paths)
+    for path in paths:
         opener = gzip.open if path.endswith('.gz') else open
         with opener(path, 'rt') as f:
             out.update({int(k): v for k, v in json.load(f).items()})
+    if (weather or WEATHER) == 'hist-forecast':
+        _overlay_hf(paths, out)
     return out
 
 
@@ -338,7 +415,8 @@ def main(argv=None) -> None:
     ap.add_argument('--interval', type=int, default=300)
     ap.add_argument('--no-refresh', action='store_true', help='use cached current months as they are (no re-download)')
     ap.add_argument('--from', dest='frm', default='', help='YYYY-MM: only winter months from this one (e.g. 1-minute data)')
-    a = ap.parse_args(argv)
+    a = ap.parse_args(argv)                                  # (both weather sources are fetched: ERA5 in the month
+                                                             # files, the forecast models' weather apart)
     months = None
     if a.frm:
         y0, m0 = (int(x) for x in a.frm.split('-'))

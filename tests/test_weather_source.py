@@ -1,0 +1,46 @@
+"""Model build weather source: the forecast models' weather (Historical Forecast API) is cached apart and laid over
+the month files' ERA5 values on load; ERA5 stays available with weather='era5'; no ERA5 value leaks into an hour
+without forecast-model weather."""
+import gzip
+import json
+import os
+
+from tools.modelbuild import oem_data as oem
+from tools.modelbuild.studies import weather_compare as wc
+
+
+def _write(path, doc):
+    with gzip.open(path, 'wt') as f:
+        json.dump(doc, f)
+
+
+def _setup(tmp):
+    sid, y, m = 999, 2025, 11
+    t0 = 1761955200                       # 2025-11-01 00:00 UTC
+    rows = {str(t0 + 60 * i): {'heatpump_elec': 500, 'wx_T': 5.0, 'wx_rh': 80, 'wx_wind': 10.0} for i in range(180)}
+    _write(oem.month_path(str(tmp), sid, 60, y, m), rows)
+    _write(oem.hf_path(str(tmp), sid, y, m), {str(t0): [4.0, 90, 12.0], str(t0 + 3600): [-1.0, 97, 8.0]})
+    return sid, y, m, t0
+
+
+def test_overlay_and_era5(tmp_path):
+    sid, y, m, t0 = _setup(tmp_path)
+    p = [oem.month_path(str(tmp_path), sid, 60, y, m)]
+    hf = oem.load(p, weather='hist-forecast')
+    assert hf[t0 + 60]['wx_T'] == 4.0 and hf[t0 + 3600 + 60]['wx_rh'] == 97
+    assert hf[t0 + 7200 + 60]['wx_T'] is None            # no forecast-model hour: no ERA5 value leaks in
+    era = oem.load(p, weather='era5')
+    assert era[t0 + 60]['wx_T'] == 5.0 and era[t0 + 7200 + 60]['wx_T'] == 5.0
+
+
+def test_cache_name_has_model():
+    assert os.path.basename(oem.hf_path('/x', 1, 2025, 1)) == f'wx_hf_{oem.HF_MODEL}_1_2025-01.json.gz'
+    assert oem.HF_MODEL == 'best_match'                   # as the integration's forecast call (openmeteo.py)
+
+
+def test_compare(tmp_path):
+    sid, y, m, t0 = _setup(tmp_path)
+    r = wc.compare(sid, str(tmp_path), 60, [(y, m)])
+    assert r['hours'] == 2
+    assert r['all']['T_K'] == {'n': 2, 'mean': -3.5, 'rms': round((((-1) ** 2 + (-6) ** 2) / 2) ** 0.5, 2)}
+    assert r['cold_below_0C']['T_K']['n'] == 1 and r['fog_rh_95']['rh_pct']['mean'] == 17.0
