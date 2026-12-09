@@ -71,6 +71,15 @@ print(f"plan: max {max(qs):.2f} kW (without sensor {steps[0].qmax_off:.2f}, with
 st0 = opt.Step(ts=0, dt_h=0.25, price=0.3, t_out=6.0, wind=10, irr=0, tmin=20, target=20.5, tmax=21.5)
 assert opt.alt_needed(opt.Settings(), st0, 3.0) is None
 assert abs(opt.qmax_step(p, opt.Settings(table=tab), st0) - reference_tables.max_capacity_kw(tab, 6.0, 40)) < 1e-9
+# the graphs' maximum frequency: the unit's limit at the reading it will see (the alternative sensor's lower reading:
+# the higher step), and the limit without the sensor beside it
+for st in steps:
+    st.hz_lim, st.hz_lim_off = cap.freq_limit(K, 6.0 - 4.5), cap.freq_limit(K, 6.0 + 1.2)
+plan2 = opt.optimise(p, s, steps, 20.5, True)
+assert all(x["hz_max"] == 47 and x["hz_max_off"] == 35 for x in plan2.steps), plan2.steps[0]
+st1 = opt.Step(ts=0, dt_h=0.25, price=0.3, t_out=6.0, wind=10, irr=0, tmin=20, target=20.5, tmax=21.5)
+r1 = opt._max_rows(p, opt.Settings(table=tab), st1)
+assert r1["hz_max_off"] is None and r1["hz_max"] > 0, r1               # no limit known: the frequency for the max heat
 print("capacity tests ok")
 
 # ---- learned steps (models without known steps): a 9 kW-like heat pump with other steps

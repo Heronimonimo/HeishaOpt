@@ -117,6 +117,19 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   await p.fetchPanelData(); await sleep(2600); p._onHass(true); p.showTab('hp'); await sleep(1200);
   check(lab('water', 'Flow (uncorrected: correction off)'), 'correction off: the water graph says so (' + ser('water').map((s) => s.label).join(', ') + ')');
   check([...root.querySelectorAll('.chip')].some((c) => /^Flow temperature \(uncorrected: correction off\)/.test(c.title)), 'correction off: the chip says so');
+  // the frequency limits against the real air: the steps without and with the alternative sensor, the measured hours split
+  p.showTab('learned'); await sleep(1500);
+  const fl = (p.xy || []).find((c) => /^Frequency limits/.test(c.spec.title));
+  const fls = fl && fl.u ? fl.u.series.slice(1).map((s) => s.label) : [];
+  check(fls.includes('Steps without the alternative sensor') && fls.includes('Steps with the alternative sensor on'), 'frequency limits: the steps without and with the sensor (' + fls.join(', ') + ')');
+  check(fls.includes('Highest per hour, sensor off (measured)') && fls.includes('Highest per hour, alternative sensor on (measured)'), 'frequency limits: measured hours split by the sensor');
+  if (fl && fl.u) {
+    const at = (l, hz) => { const i = fls.indexOf(l) + 1; return Math.max(...fl.u.data[0].filter((x, k) => fl.u.data[i][k] === hz)); };
+    const on47 = at('Steps with the alternative sensor on', 47), off47 = at('Steps without the alternative sensor', 47);
+    check(Math.abs(off47 - 4) < 0.05 && Math.abs(on47 - ((4 + 6) / 0.84 + 0.39)) < 0.05, 'frequency limits: 47 Hz up to reading 4 = air 4 °C off, ' + on47.toFixed(2) + ' °C with the sensor (T = (reading − offset)/(1 + slope))');
+  }
+  const hzs = (p.charts.get('hz') || {}).u;
+  check(!hzs || hzs.series.some((s) => s.label === 'Max frequency without the alternative sensor'), 'frequency graph: the max without the sensor');
   // a heat-pump error: a banner at the top with the code, meaning and when it was seen
   hass.states['sensor.wpo_heat_pump_error'] = { entity_id: 'sensor.wpo_heat_pump_error', state: 'H62', attributes: { code: 'H62', meaning: 'Water flow switch abnormality', first_seen: new Date(Date.now() - 7200e3).toISOString(), last_seen: new Date().toISOString(), source: 'service manual' } };
   p._onHass(true); await sleep(200);

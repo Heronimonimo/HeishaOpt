@@ -148,8 +148,26 @@ async def _run():
     K = importlib.import_module("wpo.const")
     assert K.INTERNAL_SETTINGS["series_shadow"] is True and "series_shadow" not in K.SWITCHES and "refrigerant_shadow" not in K.SWITCHES
     c.settings["series_shadow"] = True                                    # (the shared test setup turns it off)
+    # The model known only after the start (HeishaMon loaded later): resolve_table starts the unit update at once
+    calls = []
+    real_update, real_resolve = c.async_update_unit_factors, c._resolve_table
+
+    async def _upd(force=False):
+        calls.append(force)
+    c.async_update_unit_factors = _upd
+    c.table_key = None
+    c._resolve_table = lambda: setattr(c, "table_key", "MDC05J3E5")
+    c.resolve_table()
+    await asyncio.sleep(0)
+    assert calls == [True], calls
+    c.resolve_table()                                     # no change: no second update
+    await asyncio.sleep(0)
+    assert calls == [True], calls
+    c.async_update_unit_factors = real_update
+    print("unit update started when the model becomes known after the start ok")
     c.table_key = "MDC05J3E5"
     c.resolve_table = lambda: None
+    c._resolve_table = lambda: None
     assert c.fitted_spec()[0] == "J" and c.unit_heat_factor() is None
     # 12 days of own 5-minute history at 1.08 × the model's heat: the factor is in use after the first update
     now = _t.time()
