@@ -118,6 +118,9 @@ class FittingMixin:
                 wx.apply(rows5, 300.0)
                 used += f"; weather from Open-Meteo's history in {n_wx} of {len(rows)} h"
             self.mass_from_rows(rows)
+            oh_note = await self.other_heat_rows(rows)   # Other heat sources: on share and heat per hour (heatsources.py)
+            if oh_note:
+                used += "; " + oh_note
             # hours with a defrost (from the long-term statistics): left out of the COP fit and the start-up profile
             dh = defrost_hours(rows)
             dts = [h * 3600.0 for h in sorted(dh)]
@@ -152,7 +155,8 @@ class FittingMixin:
             self.water_loop = {**wl, "circuit": circuit_ratio(rows5h), "envelope": hyd_envelope(rows5h),
                                "n_note": n_note, "fitted_at": _time.time()}
             fit = await self.hass.async_add_executor_job(fit_all, rows, p_in, rows5, dh, dts, table,
-                                                         int(self.settings["fit_days"]), wl.get("emitter_u") is not None)
+                                                         int(self.settings["fit_days"]), wl.get("emitter_u") is not None,
+                                                         self.heat_sources())
             fit.water_loop = wl
             fit.message += "; " + wl_days
             if wl.get("water_mass") is not None:
@@ -250,6 +254,9 @@ class FittingMixin:
             self.capacity = {k: self.fit.capacity[k] for k in ("levels", "slope", "hours", "steps", "steps_source")
                              if k in self.fit.capacity}
             self._store.async_delay_save(self._stored, STORE_SAVE_FIT_S)
+        if getattr(self.fit, "other_heat", None):      # the Other heat sources' learned kW (heatsources.py)
+            self.learn_heat_sources(self.fit.other_heat)
+            self._store.async_delay_save(self._stored, STORE_SAVE_FIT_S)
         self._notify()
         return True
 
@@ -275,6 +282,14 @@ class FittingMixin:
 
     def resolve_table(self) -> None:
         """Pick the capacity table: selected model, or 'auto' from the HeishaMon model sensor."""
+        before = getattr(self, "table_key", None)
+        self._resolve_table()
+        if self.table_key != before and self.table_key and hasattr(self, "async_update_unit_factors"):
+            # The model became known (or changed) after the start, e.g. HeishaMon's model sensor loaded later than
+            # HeishaOpt: work out the unit factors and the unit map now instead of after the daily update.
+            self.hass.async_create_task(self.async_update_unit_factors(force=True))
+
+    def _resolve_table(self) -> None:
         choice = self.settings["hp_model"]
         if choice == "none":
             self.table_key, self.table_reason = None, "off: min/max heat output settings are used"
@@ -538,13 +553,17 @@ class FittingMixin:
                 return _capacity_kw(cap_, hz, t)
             return None if hz is None else unit_of(p).heat(hz, t, float(self.settings["flow_max"]))
         for st in steps:                           # the reading expected per step: off the air at the unit, on the sensor
-            q_off = capacity_kw(cap, plan_limit(fs, st.t_out + local_air(p, st.irr, st.wind)), st.t_out)
+            hz_off = plan_limit(fs, st.t_out + local_air(p, st.irr, st.wind))
+            q_off = capacity_kw(cap, hz_off, st.t_out)
             if q_off is None:
                 continue
-            q_on = (capacity_kw(cap, plan_limit(fs, self.alt_expect(st.t_out)), st.t_out)
-                    if has_alt else None)
+            hz_on = plan_limit(fs, self.alt_expect(st.t_out)) if has_alt else None
+            q_on = capacity_kw(cap, hz_on, st.t_out) if has_alt else None
             st.qmax_off = q_off if has_alt else None
             st.qmax = max(q_off, q_on or 0.0)
+            # the frequency limit behind qmax (the graphs' maximum frequency): the step at the reading the unit sees
+            st.hz_lim = hz_on if q_on is not None and q_on > q_off else hz_off
+            st.hz_lim_off = hz_off if has_alt else None
 
     def _unit_caps(self, p) -> bool:
         """Whether the maximum output comes from the heat pump's numbers (unitmap: the fitted model or the table, with

@@ -59,3 +59,23 @@ jobs:
         with:
           name: panel-preview
           path: panel_preview.html
+  heishamon-rules:
+    # HeishaOpt's generated HeishaMon rules (heishamon_rules.py) in HeishaMon's own rules engine: the host harness of
+    # Egyras/HeishaMon (Examples/Rules/harness, the firmware's rules.cpp built with g++) parses every Series' rules and
+    # runs the defrost-guard and dead-man scenarios (tests/heishamon_harness.py).
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/checkout@v4
+        with:
+          repository: Egyras/HeishaMon
+          ref: v4.4.1
+          path: heishamon
+      - name: Build the rules harness
+        run: bash heishamon/Examples/Rules/harness/build.sh
+      - name: Parse and scenarios
+        run: python3 tests/heishamon_harness.py heishamon/Examples/Rules/harness/harness

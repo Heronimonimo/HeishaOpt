@@ -152,11 +152,12 @@ def table_fit(a, RF, FIT) -> None:
     free_b = {**FREE, **_bounds(a.bounds)}
     log_priors, dpd_prior = {}, None
     if a.dpd_sd > 0 and DPD not in {RF.legacy_name(kv.split('=')[0]) for kv in a.set.split(',') if kv}:
-        src = prior
+        src, se = prior, {}
         if a.dpd_from:                                          # the live-data k's of a joint fit (models/<name>.json)
             with open(a.dpd_from) as f:
-                src = RF.from_legacy(json.load(f)['params'])
-        dpd_prior = dpd_centre(RF, src, a.dpd_ref, ser['hw_name'])       # the live-data k's, hardware-scaled
+                d_ = json.load(f)
+            src, se = RF.from_legacy(d_['params']), d_.get('param_se') or {}
+        dpd_prior = dpd_centre(RF, src, a.dpd_ref, ser['hw_name'], se)   # the live-data k's, hardware-scaled
         dpd_prior['file'] = a.dpd_from or 'start parameters'
         start[DPD] = dpd_prior['centre']
         free_b.setdefault(DPD, (dpd_prior['centre'] / 30.0, dpd_prior['centre'] * 30.0))
@@ -215,21 +216,27 @@ def table_fit(a, RF, FIT) -> None:
 DPD = 'discharge_pressure_drop_coefficient'
 
 
-def dpd_centre(RF, params: dict, ref_series: str, hw: str) -> dict:
+def dpd_centre(RF, params: dict, ref_series: str, hw: str, se: dict | None = None) -> dict:
     """The prior centre of a table-only Series' discharge drop k: the live-data k's in the start parameters (the plain
     one belongs to ref_series, "k@hw" ones to their hardware), each scaled to this hardware by (V_i/V_hw)² (k ∝ 1/A²
-    of the discharge line, sized with the displacement; the refrigerant is in ṁ and ρ), their geometric mean."""
+    of the discharge line, sized with the displacement; the refrigerant is in ṁ and ρ), their geometric mean —
+    weighted by 1/se² of ln k when the fit's standard errors are given (se: name → {"se": ...}), so a k the live data
+    could not pin down counts little."""
+    se = se or {}
     vh = RF.for_hw({}, hw).get('compressor_displacement_m3')
-    ks = {ref_series: params.get(DPD)} | {k.split('@', 1)[1]: v for k, v in params.items() if k.startswith(DPD + '@')}
-    logs, used = [], {}
-    for src, k in ks.items():
-        vs = RF.for_hw({}, RF.SERIES_OF.get(src, src) if src not in RF.HARDWARE else src).get('compressor_displacement_m3')
+    ks = {ref_series: (DPD, params.get(DPD))} | {k.split('@', 1)[1]: (k, v) for k, v in params.items() if k.startswith(DPD + '@')}
+    acc, wsum, used = 0.0, 0.0, {}
+    for src, (name, k) in ks.items():
+        vs = RF.for_hw({}, src).get('compressor_displacement_m3')
         if k and k > 0 and vs and vh:
-            used[src] = round(k * (vs / vh) ** 2, 3)
-            logs.append(math.log(used[src]))
-    if not logs:
+            s_ = (se.get(name) or {}).get('se')
+            w = 1.0 / max(0.05, s_) ** 2 if s_ else 1.0
+            used[src] = {'k_scaled': round(k * (vs / vh) ** 2, 3), 'se_ln': s_, 'weight': round(w, 4)}
+            acc += w * math.log(used[src]['k_scaled'])
+            wsum += w
+    if not wsum:
         raise SystemExit(f'no live-data discharge drop in the start parameters for the prior ({ks})')
-    return {'centre': round(math.exp(sum(logs) / len(logs)), 3), 'from': used}
+    return {'centre': round(math.exp(acc / wsum), 3), 'from': used}
 
 
 def main(argv=None) -> None:

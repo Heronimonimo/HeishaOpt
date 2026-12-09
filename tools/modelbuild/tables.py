@@ -50,6 +50,11 @@ SUPPLEMENT['WXG09ME8'] = {**SUPPLEMENT['WXG09ME5'], 'name': 'WH-WXG09ME8 (as the
                           'source': SUPPLEMENT['WXG09ME5']['source'] + '; the ME8 as the ME5 (catalogue: same performance)'}
 SUPPLEMENT['WXG12ME5'] = {**SUPPLEMENT['WXG12ME8'], 'name': 'WH-WXG12ME5 (as the WXG12ME8)',
                           'source': SUPPLEMENT['WXG12ME8']['source'] + '; the ME5 as the ME8 (same performance)'}
+_CAT = core.load_module('reference_tables_data').TABLES.get('WXG12ME8')
+if _CAT:   # the full catalogue table (p.122) of the ME8 replaces its 6 EN 14511 points for the ME5 too
+    SUPPLEMENT['WXG12ME5'] = {**_CAT, 'name': 'WH-WXG12ME5 (as the WXG12ME8, catalogue p.122)',
+                              'source': 'Panasonic Aquarea catalogue 2025/26 p.122 (WXG12ME8); the ME5 as the ME8 (same performance)'}
+# The WXG09ME8 / WXG12ME8 / WXG16ME8 use the catalogue tables in reference_tables_data (they take precedence over SUPPLEMENT).
 HEAT_MAX_OUT = 15.0          # °C: warmer table rows are outside the heating range (as start_values)
 
 

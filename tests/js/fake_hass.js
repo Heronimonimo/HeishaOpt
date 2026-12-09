@@ -27,7 +27,10 @@
   const pump = (t) => running(t) ? 12.5 + 3 * duty(t) : 0;
   const AIR = { offset: 0.39, sun: 0.15, wind: -0.58, wind_ref: 15 };          // the local air shift (model.local_air)
   const air = (t) => out(t) + AIR.offset + AIR.sun * irr(t) / 100 + AIR.wind * (wind(t) - AIR.wind_ref) / 10;
-  const altOn = (t) => out(t) < 2;                                             // the alternative sensor on when cold
+  const altOn = (t) => out(t) < 2;
+  const ALT = { offset_k: -6, slope: -0.16 };                                  // the alternative sensor's reading: T + a + b·T
+  const altRd = (t) => t + ALT.offset_k + ALT.slope * t;
+  const stepHz = (r) => { r = Math.round(r); return r <= -11 ? 69 : r <= -4 ? 59 : r <= 4 ? 47 : 35; };   // the 5 kW's steps by the reading                                             // the alternative sensor on when cold
   const roomEst = (t) => 21.1 + 0.25 * Math.sin(TAU * (hod(t) - 15) / 24);     // the filter: the room without the noise
   const FN = {
     'sensor.hp_compressor_freq': hz, 'sensor.hp_s0_watt': (t) => elec(t) * 1000, 'sensor.wpo_heat_power': heat,
@@ -65,7 +68,7 @@
         q: +(q * 0.92).toFixed(2), q_set: +q.toFixed(2), flow: q > 0 ? +wtr.toFixed(1) : null, water: +(q > 0 ? wtr - 1.7 : wtr).toFixed(1), mode, cop: c && +c.toFixed(2),
         start_ramp: false, p_el: +(q > 0 ? q / c : 0.007).toFixed(3), price: +pr.toFixed(4), price_est: i > 80, cost: +((q > 0 ? q / c : 0.007) * pr * 0.25).toFixed(4),
         t_out: +o.toFixed(1), irr: Math.round(irr(t)), wind: +wind(t).toFixed(1), hz: hzp, rh: Math.round(rh(t)), q_max: +(5 + 0.08 * o).toFixed(2), q_max_off: 4.9,
-        q_limit: null, hz_limit: null, q_max_cond: +(5 + 0.08 * o).toFixed(2), hz_max: o < -4 ? 59 : o < 4 ? 47 : 35, p_el_max: +((5 + 0.08 * o) / 3.4).toFixed(3), p_el_limit: null,
+        q_limit: null, hz_limit: null, q_max_cond: +(5 + 0.08 * o).toFixed(2), hz_max: Math.max(stepHz(o + AIR.offset), stepHz(altRd(o))), hz_max_off: stepHz(o + AIR.offset), p_el_max: +((5 + 0.08 * o) / 3.4).toFixed(3), p_el_limit: null,
         water_target: q > 0 ? Math.round(wtr + 1) : 20, pump_lpm: q > 0 ? 13 : 0, ret: q > 0 ? +(wtr - 3.4).toFixed(1) : null });
     }
     return rows;
@@ -108,6 +111,7 @@
       status: 'water 0.205 kWh/K, emitters U 0.225 at n 1.3, error 0.33 K over 154 h of heating', water_calibration: { offset_k: 2.35, note: 'water readings +2.5 K against the exchanger sensor', applied: true },
       circuit_now: { lpm_per_krpm: 7.9, shift: 0.01, changed: false }, inside_envelope: true });
     set('sensor.wpo_reference_table', 'MDC05J3E5', { name: 'WH-MDC05J3E5 (Monobloc J, 5 kW)', frequency_steps: [{ reading_up_to: -11, max_hz: 69 }, { reading_up_to: -4, max_hz: 59 }, { reading_up_to: 4, max_hz: 47 }, { reading_up_to: null, max_hz: 35 }],
+      alt_reading: { available: true, in_use: true, offset_k: ALT.offset_k, slope: ALT.slope, reading_offset_off: AIR.offset, state: 'off' },
       frequency_limits: [-20, -15, -10, -7, -2, 2, 7, 12, 15, 20].map((t) => ({ outdoor_c: t, max_hz: t < -11 ? 69 : t < -4 ? 59 : t < 4 ? 47 : 35, min_hz: 16 + (t < 0 ? 2 : 0), min_stable_hz: 19 + (t < 0 ? 2 : 0), origin: t === 2 || t === 7 ? 'learned' : t > 12 ? 'interpolated' : 'model' })) });
     set('sensor.wpo_heat_curve', '36 °C at -10 °C, 24 °C from 16 °C', { curve: { outside_low: -10, target_low: 36, outside_high: 16, target_high: 24 }, flow_lpm: 13, room: 21.25, coldest_outdoor: -10 });
     for (const [k, v] of Object.entries({ outside_low: -12, target_low: 40, outside_high: 15, target_high: 28 })) set('number.hp_z1_heat_curve_' + k + '_temp', v, { unit_of_measurement: '°C', min: -20, max: 60, step: 1 });
@@ -115,7 +119,8 @@
     set('sensor.wpo_unit_heat_factor', 1.016, { status: 'in use', days_used: 30 }); set('sensor.wpo_unit_defrost_factor', 0.92, { status: 'in use', counted: 212, expected: 230 });
     set('sensor.wpo_unit_outdoor_offset', 0.4, { days_used: 30 }); Object.assign(S['sensor.wpo_corrected_flow_rate'].attributes, { flow_sensor: { zero_offset_lpm: 0.72 } });
     set('sensor.wpo_fitted_model', 'in use', { status: 'fitted model J (round VWS), in use', now: running(now) ? { power_kw: 0.81, hz: 31, heat_kw: 3.4, power_measured_kw: 0.84, hz_measured: 32 } : null, last_day: { minutes: 620, power_model_kwh: 9.8, power_measured_kwh: 10.1, bias_pct: -3 } });
-    set('sensor.wpo_alt_sensor', 'off', { reason: 'not needed: the plan stays under the limit without it' });
+    set('sensor.wpo_alt_sensor', 'off', { reason: 'not needed: the plan stays under the limit without it',
+      defrost_guard: { status: 'ok', reason: 'the defrost guard matches', checked_at: iso(now - 3 * 3600), failed_checks: 0, heishamon: 'http://192.0.2.10', rules_version: 'heishaopt_r1_0123abcd', rules_found: 'heishaopt_r1_0123abcd', refused: null, boost_switched_off: null } });
     set('sensor.wpo_sources', 37, {}); set('sensor.wpo_boiler', 'off', {});
     for (const [k, v, mn, mx, st, u] of [['target_temp', 21.25, 15, 25, 0.25, '°C'], ['soft_band', 0.25, 0, 2, 0.05, 'K'], ['hard_band', 0.75, 0, 3, 0.05, 'K'], ['night_reduction', 0.5, 0, 5, 0.1, 'K'],
       ['night_transition_min', 120, 0, 480, 15, 'min'], ['power_limit', 0, 0, 10000, 50, 'W'], ['power_limit_plan', 0, 0, 10000, 50, 'W'], ['hybrid_gas_price', 1.4, 0, 5, 0.01, '€'],
@@ -161,7 +166,8 @@
       async callWS(msg) {
         if (msg.type === 'wp_optimizer/panel_data') {
           const ents = {}; for (const id of Object.keys(hass.states)) { const m = id.match(/^\w+\.wpo_(.+)$/); if (m) ents[m[1]] = id; }
-          return { version: 'preview', entry_id: 'preview', sources: SOURCES, entities: ents, attributes: {}, settings: {}, air: AIR, notices: opts.notices || [], saving: savingDays(now()) };
+          return { version: 'preview', entry_id: 'preview', sources: SOURCES, entities: ents, attributes: {}, settings: {}, air: AIR, notices: opts.notices || [], saving: savingDays(now()),
+            defrost_guard: { status: 'ok', marker: 'heishaopt_r1_0123abcd', rules: 'on heishaopt_r1_0123abcd then\n   #hoRules = 1;\nend\n\non deice then\n   (preview)\nend\n' } };
         }
         if (msg.type === 'history/history_during_period') {
           const a = Date.parse(msg.start_time) / 1000, b = Math.min(Date.parse(msg.end_time) / 1000, now()), r = {}, step = b - a > 3 * D ? 300 : 60;

@@ -29,12 +29,14 @@ from .const import (INTERNAL_SETTINGS, NUMBERS, SELECTS, SRC_ALT, SRC_DEFROST, S
                     NO_REPLAN)
 from .control import Controller
 from .defrost import DeltaTOffset
+from .defrost_guard import DefrostGuardMixin
 from .discovery import resolve
 from .fit import FitResult
 from .fitting import FittingMixin
 from .forecast import ForecastMixin
 from .freqctl import HZ_CORR_RANGE, FreqEstimator, HzAvg, HzCorrection, Model as FreqModel, MoveLog, Pulse
 from .heaterctl import HeaterDecider
+from .heatsources import HeatSourcesMixin
 from .measured_history import FlowZero, HeatCounters, ModelHistory, WaterCal, correct_history_rows
 from .hplink import HpLinkMixin
 from .weather_history import WeatherHistory
@@ -68,7 +70,7 @@ MASS_INIT_H = CFG["house"]["mass_init_h"]    # a stored building-mass temperatur
 
 
 class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, TestModeMixin, PumpMixin, UnitFactorsMixin,
-                     HpLinkMixin):
+                     HpLinkMixin, HeatSourcesMixin, DefrostGuardMixin):
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
         self.hass, self.entry = hass, entry
         self.settings: dict = {n.key: n.default for n in NUMBERS}
@@ -190,6 +192,8 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self._plan_store = Store(hass, 1, f"wp_optimizer.{entry.entry_id}.plan")      # the last plan, for a restart
         self.mhist = ModelHistory()
         self._pump_init()
+        self._guard_init()                           # the alternative-sensor boost's defrost guard (defrost_guard.py)
+        self._heat_sources_init()                      # Other heat sources: observed, not steered (heatsources.py)
         self.source_notes: dict = {}
 
     # ------------------------------------------------------------ plumbing
@@ -262,7 +266,10 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
 
     @callback
     def set_setting(self, key: str, value, replan: bool = True) -> None:
+        changed = self.settings.get(key) != value
         self.settings[key] = value
+        if replan and changed and key in ("alt_offset_k", "alt_slope"):
+            self.guard_settings_changed()             # the defrost guard's rules carry them: check again
         if key in NO_REPLAN:
             if replan:                                 # a test setting: apply at once, no new plan
                 self.update_target()
@@ -305,6 +312,7 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self._unsubs.append(self.hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, _on_stop))
         if self.alt_on_by_us:
             self.hass.async_create_task(self.async_alt_failsafe("start-up: left on by HeishaOpt"))
+        self.guard_start()                           # the defrost guard: after the start (boost on) and daily
         self.hass.async_create_task(self.async_update_unit_map())   # only when none is stored for this Model / version
 
     @callback
@@ -363,7 +371,7 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
                 "flow_zero": [list(e) for e in self.flow_zero.events[-400:]], "flow_corr_since": self.flow_corr_since,
                 "watercal": [list(d) for d in self.watercal.days[-60:]], "heat_counters": self.heat_counters.to_list(),
                 "water_loop": self.water_loop, "unit_factors": self.unit_factors_stored(),
-                "hplink": self.hplink_stored()}
+                "hplink": self.hplink_stored(), "other_heat": self.heat_sources_stored()}
 
     def _record_history(self) -> None:
         """5-minute row for model research (own storage, written at most hourly; flushed on shutdown)."""
@@ -402,6 +410,7 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self.fmodel.load(data.get("fmodel"))
         self._pump_load(data.get("pump"))
         self.hplink_load(data.get("hplink"))
+        self.heat_sources_load(data.get("other_heat"))
         v = data.get("pmin_kw")
         self.plimit.pmin_kw = float(v) if isinstance(v, (int, float)) and v > 0 else None
         try:
