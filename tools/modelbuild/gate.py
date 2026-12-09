@@ -9,7 +9,9 @@ Level 1 passes when, for the Series,
 with the thresholds in config/base.yaml (gate:). The cold check counts only with ≥ gate.cold_min_rows test rows in
 the cell for both fits; otherwise it is recorded as not testable and does not block.
 
-    python -m tools.modelbuild.gate --live <result.json> --tables <result.json> [--live-run ID --tables-run ID] --write
+    python -m tools.modelbuild.gate --live <result.json> --tables <result.json> [...] [--live-run ID --tables-run ID] --write
+
+The table-data fits for the gate must not have seen the Series' live data (round TI: leave one Series out).
 
 writes config/gate.yaml (committed); tools/modelbuild/support.py reads it, so a Model's level changes only through
 the gate (then: python -m tools.modelbuild.support --write).
@@ -154,15 +156,19 @@ def load() -> dict:
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument('--live', required=True, help='result json of the live-data fit (validation_pooled)')
-    ap.add_argument('--tables', required=True, help='result json of the table-data fit, scored on the same test set')
+    ap.add_argument('--tables', required=True, nargs='+', help='result json(s) of the table-data fit, scored on the same '
+                    'test set; several: per-Series fits (each unit from the first file that scores it)')
     ap.add_argument('--live-run', default='')
     ap.add_argument('--tables-run', default='')
     ap.add_argument('--write', action='store_true')
     a = ap.parse_args(argv)
     with open(a.live) as f:
         ld = json.load(f)
-    with open(a.tables) as f:
-        td = json.load(f)
+    td = {'validation_pooled': {}}
+    for path in a.tables:
+        with open(path) as f:
+            for u, v in (json.load(f).get('validation_pooled') or {}).items():
+                td['validation_pooled'].setdefault(u, v)
     res = run(ld, td, a.live_run, a.tables_run)
     for sk, r in res['series'].items():
         print(f'{sk:4s} {r["decision"]:6s} {r["reason"]}')
