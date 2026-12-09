@@ -231,6 +231,7 @@ heat_curve:
   floor_margin_k: 0.5            # K: the warm point's water temperature is room + Heat_Delta (TOP23) + this
   min_move_k: 0.5                # K: a point is written only when it moves at least this
   default_heat_delta_k: 5.0      # K: Heat_Delta when HeishaMon does not report it
+  default_flow_lpm: 12.0         # l/min: the flow rate for the curve's ΔT until one is seen while running
 
 # ---------------------------------------------------------------- writes to the heat pump (hplink.py)
 writes:
@@ -1262,6 +1263,11 @@ settings_switches:
     default: true
     icon: "mdi:leaf"
     expert: true
+  control_curve:
+    name: "Set the heat pump's heating curve from the House model after each fit (mode on)"
+    default: true
+    icon: "mdi:chart-bell-curve-cumulative"
+    no_replan: true
   control_target:
     name: "Steer the water target (mode on)"
     default: true

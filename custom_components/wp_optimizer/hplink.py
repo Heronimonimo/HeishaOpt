@@ -22,8 +22,9 @@ import time as _time
 
 from homeassistant.core import callback
 
+from . import heatcurve as HCV
 from .config import CFG
-from .const import DOMAIN, SRC_ALT, SRC_HEATER_OUTDOOR, SRC_HEATER_SET, SRC_HP_SWITCH, SRC_PUMP_DUTY, SRC_TARGET_SET
+from .const import DOMAIN, SRC_PUMP, SRC_ALT, SRC_HEATER_OUTDOOR, SRC_HEATER_SET, SRC_HP_SWITCH, SRC_PUMP_DUTY, SRC_TARGET_SET
 
 _LOGGER = logging.getLogger(__name__.rpartition(".")[0] + ".coordinator")
 _W = CFG["writes"]
@@ -145,6 +146,9 @@ class HpLinkMixin:
         self.retry_watch = RetryWatch()
         self.alt_on_by_us = False            # the alternative sensor was switched on by HeishaOpt (stored)
         self.installer_problem: str | None = None
+        self.curve: HCV.Curve | None = None   # the heating curve from the last House model fit
+        self.curve_info: dict = {}
+        self._curve_lpm: float | None = None   # the flow rate while running (for the curve's ΔT)
 
     def hplink_stored(self) -> dict:
         return {"writes": self.writes.to_list(), "alt_on_by_us": self.alt_on_by_us}
@@ -198,6 +202,57 @@ class HpLinkMixin:
             else:
                 ir.async_delete_issue(self.hass, DOMAIN, "heishamon_installer_topics")
             self.installer_problem = problem
+
+    # ---- the heat pump's own heating curve (heatcurve.py), after each House model fit
+    def _hm_entity(self, suffix: str, domain: str = "number") -> str | None:
+        """A HeishaMon integration entity next to the water target's (number.<prefix>z1_heat_request_temp)."""
+        tgt = (getattr(self, "_sources", None) or {}).get(SRC_TARGET_SET) or ""
+        if not tgt.endswith("z1_heat_request_temp"):
+            return None
+        eid = f"{domain}.{tgt.split('.', 1)[1][:-len('z1_heat_request_temp')]}{suffix}"
+        return eid if self.hass.states.get(eid) is not None else None
+
+    def heat_curve_now(self) -> HCV.Curve | None:
+        """The curve for the House model in use (heat loss, internal gain, emitters), the comfort target, the flow
+        rate while running, Heat_Delta (TOP23) and the coldest hour of the local weather history."""
+        from .util import _float
+        p = self.params()
+        lpm = _float(self.hass, self.sources.get(SRC_PUMP))
+        if lpm is not None and lpm > 3.0:
+            self._curve_lpm = lpm if self._curve_lpm is None else 0.9 * self._curve_lpm + 0.1 * lpm
+        hd_eid = self._hm_entity("heat_delta")
+        hd = _float(self.hass, hd_eid) if hd_eid else None
+        coldest = self.wx_hist.coldest() if getattr(self, "wx_hist", None) else None
+        room = float(self.settings.get("target_temp") or 21.0)
+        self.curve = HCV.compute(coldest, p.heat_loss, p.internal_gain, room, p.emitter_u, p.emitter_n,
+                                 self._curve_lpm or HCV.DEFAULT_LPM, hd)
+        self.curve_info = {"curve": None if self.curve is None else self.curve.as_dict(), "coldest_outdoor": coldest,
+                           "weather_history_days": round(self.wx_hist.span_days(), 1) if getattr(self, "wx_hist", None) else 0,
+                           "heat_delta": hd if hd is not None else f"{HCV.DEFAULT_HEAT_DELTA:g} (default)",
+                           "flow_lpm": round(self._curve_lpm or HCV.DEFAULT_LPM, 1), "room": room}
+        return self.curve
+
+    async def async_curve_update(self) -> dict:
+        """After a House model fit: compute the curve and, in mode on, write the points that moved ≥ MIN_MOVE_K."""
+        c = self.heat_curve_now()
+        if c is None:
+            return {}
+        ids = {k: self._hm_entity(s) for k, s in HCV.ENTITY_SUFFIX.items()}
+        if any(v is None for v in ids.values()):
+            self.curve_info["written"] = "the HeishaMon heating-curve entities were not found"
+            return {}
+        from .util import _float
+        cur = {k: _float(self.hass, eid) for k, eid in ids.items()}
+        todo = HCV.changes(c, cur)
+        if not todo or self.settings.get("mode") != "on" or not self.settings.get("control_curve"):
+            self.curve_info["written"] = "nothing moved" if not todo else "not written (mode on and *Set the heating curve* needed)"
+            return {}
+        for k, v in todo.items():
+            await self.hass.services.async_call("number", "set_value", {"entity_id": ids[k], "value": v}, blocking=True)
+            self.writes.add(_time.time(), "curve")
+        _LOGGER.info("Heating curve set from the House model: %s", todo)
+        self.curve_info["written"] = {k: v for k, v in todo.items()}
+        return todo
 
     def writes_info(self) -> dict:
         return {**self.writes.info(_time.time()), "installer_settings": self.installer_problem or "ok"}

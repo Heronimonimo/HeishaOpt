@@ -1089,6 +1089,12 @@ _nums[_i:_i] = [_num("alt_offset_k", "Alternative sensor: reading offset at 0 °
                      "mdi:thermometer-chevron-down")]
 SNAPSHOT["const.EXPERT"] = sorted(SNAPSHOT["const.EXPERT"] + ["alt_offset_k", "alt_slope"])
 
+_sw = list(SNAPSHOT["const.SWITCHES"].items())
+_sw.insert(next(i for i, (k, _) in enumerate(_sw) if k == "control_target"),
+           ("control_curve", ("Set the heat pump's heating curve from the House model after each fit (mode on)", True,
+                              "mdi:chart-bell-curve-cumulative")))
+SNAPSHOT["const.SWITCHES"] = dict(_sw)
+SNAPSHOT["const.NO_REPLAN"] = sorted(SNAPSHOT["const.NO_REPLAN"] + ["control_curve"])
 
 diffs = [d for k in SNAPSHOT for d in same(SNAPSHOT[k], now[k], k)]
 assert not diffs, "\n".join(diffs)

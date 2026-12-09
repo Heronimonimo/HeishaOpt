@@ -420,6 +420,9 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
         WpoSensor(c, "comfort_target", "Comfort minimum now", lambda c: _now_step(c)["target"], "°C",
                   "mdi:thermometer", _comfort_attrs),
         WpoSensor(c, "steering", "Steering", _control_state, None, "mdi:steering", _control_attrs, state_class=None),
+        WpoSensor(c, "heat_curve", "Heating curve (for the heat pump)", lambda c: None if c.curve is None else
+                  f"{c.curve.target_low:g} °C at {c.curve.outside_low:g} °C, {c.curve.target_high:g} °C from {c.curve.outside_high:g} °C",
+                  None, "mdi:chart-bell-curve-cumulative", lambda c: c.curve_info, state_class=None),
         WpoSensor(c, "hp_writes", "Heat pump writes (last hour)", lambda c: c.writes.last_hour(_time.time()), None,
                   "mdi:counter", lambda c: c.writes_info()),
         WpoLiveSensor(c, "pump", "Pump duty", lambda c: c._duty_now(), None, "mdi:pump", lambda c: c.pump_attrs()),

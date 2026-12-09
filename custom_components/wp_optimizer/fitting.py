@@ -209,6 +209,10 @@ class FittingMixin:
         self._notify()
         if apply and good:
             await self.async_replan()
+            try:                                       # the heat pump's own heating curve from the new House model
+                await self.async_curve_update()
+            except Exception as err:  # noqa: BLE001 - the curve is a fallback; never fail the fit for it
+                _LOGGER.warning("Heating curve not set: %s", err)
 
     def mass_from_rows(self, rows: list[dict]) -> None:
         """Building-mass temperature from the hourly room statistics, when there is none yet or it is older

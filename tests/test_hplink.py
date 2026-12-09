@@ -121,5 +121,42 @@ async def failsafe():
 
 
 asyncio.run(failsafe())
+
+
 print("fail-safe, write count and repair issue ok")
 print("hplink tests ok")
+
+
+# ---- the heating curve after a fit: computed always, written in mode on only, only points that moved ≥ 0.5 K
+async def curve():
+    import time as _t
+    hass, c = T.setup(T.fc)
+    pre = "panasonic_heat_pump_main_"
+    c._sources = {**c.sources, "water_target_set": f"number.{pre}z1_heat_request_temp"}
+    hass.states.set(f"number.{pre}z1_heat_request_temp", 30)
+    hass.states.set(f"number.{pre}heat_delta", 5)
+    for k, v in (("target_high", 29.0), ("target_low", 35.0), ("outside_high", 15.0), ("outside_low", -5.0)):
+        hass.states.set(f"number.{pre}z1_heat_curve_{k}_temp", v)
+    now = _t.time()
+    c.wx_hist.add([(now - 3600 * k, -12.0 if k == 50 else 3.0, 10.0, 0.0, 90.0) for k in range(1, 200)], now)
+    p = c.params()
+    p.heat_loss, p.internal_gain, p.emitter_u, p.emitter_n = 0.233, 1.1, 0.267, 1.2
+    c.params = lambda: p
+    c.settings["target_temp"] = 21.25
+    hass.states.set("sensor.flow", 10.5)
+    c.settings["mode"] = "shadow"
+    assert await c.async_curve_update() == {} and "not written" in c.curve_info["written"], c.curve_info
+    assert c.curve.outside_low == -12 and c.curve.target_high == 27 and c.curve_info["heat_delta"] == 5.0, c.curve_info
+    c.settings["mode"], c.settings["control_curve"] = "on", True
+    n = len(hass.services.calls)
+    todo = await c.async_curve_update()
+    assert set(todo) == {"target_high", "target_low", "outside_high", "outside_low"}, todo
+    assert hass.services.calls[n][:2] == ("number", "set_value") and c.writes_info()["per_item"]["curve"] == 4
+    for k, v in todo.items():
+        hass.states.set(f"number.{pre}z1_heat_curve_{k}_temp", v)
+    assert await c.async_curve_update() == {} and c.curve_info["written"] == "nothing moved"
+    print("heating curve:", c.curve_info["curve"])
+
+
+asyncio.run(curve())
+print("heating curve writer ok")
