@@ -18,3 +18,42 @@ export_hardware_data:
     A draft contribution to this heat pump's Model file (issue #9): the frequency limits per outdoor point (minimum,
     maximum, minimum stable frequency) learned from its own 5-minute history, aggregated; no time series, no
     location, no entity names. Returns the YAML; review it and paste it into the "Hardware data" issue form.
+
+test_run:
+  name: Test run
+  description: >-
+    Test mode (identification): ignore the plan and send this water target (or, with a frequency and frequency control,
+    steer to that frequency) for at most the given minutes. Only in mode on. It stops by itself when the time is up,
+    the room leaves its range or the compressor does not run; minutes 0 stops it at once. Replaces the switch
+    switch.wpo_test_mode and the numbers number.wpo_test_target, number.wpo_test_max_min and number.wpo_test_freq.
+  fields:
+    target:
+      name: Water target
+      description: "Water target to send, whole degrees (20-55 °C). Needed unless minutes is 0."
+      example: 30
+      selector:
+        number:
+          min: 20
+          max: 55
+          step: 1
+          unit_of_measurement: "°C"
+    hz:
+      name: Frequency
+      description: "Frequency to steer to with frequency control (15-70 Hz); 0: send the water target."
+      default: 0
+      selector:
+        number:
+          min: 0
+          max: 70
+          step: 0.5
+          unit_of_measurement: "Hz"
+    minutes:
+      name: Minutes
+      description: "Safety time limit (5-240 min); 0 stops a running test."
+      default: 60
+      selector:
+        number:
+          min: 0
+          max: 240
+          step: 5
+          unit_of_measurement: "min"

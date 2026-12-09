@@ -24,7 +24,7 @@ from .activity import Activity
 from .capacity import AltDecider, AltState
 from .checkctl import CheckClock
 from .config import CFG
-from .const import (NUMBERS, SELECTS, SRC_ALT, SRC_DEFROST, SRC_ELEC, SRC_FREQ, SRC_HEAT, SRC_INLET, SRC_IRR, SRC_OUT_HP,
+from .const import (INTERNAL_SETTINGS, NUMBERS, SELECTS, SRC_ALT, SRC_DEFROST, SRC_ELEC, SRC_FREQ, SRC_HEAT, SRC_INLET, SRC_IRR, SRC_OUT_HP,
                     SRC_OUTDOOR, SRC_OUTLET, SRC_PIPE, SRC_PUMP, SRC_ROOM, SRC_VALVE, SRC_WIND, SWITCHES, TIMES,
                     NO_REPLAN)
 from .control import Controller
@@ -75,6 +75,8 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self.settings.update({k: dtime.fromisoformat(v[1]) for k, v in TIMES.items()})
         self.settings.update({k: v[2] for k, v in SELECTS.items()})
         self.settings.update({k: v[1] for k, v in SWITCHES.items()})
+        self.settings.update(INTERNAL_SETTINGS)                 # fixed since step 7 (no entity)
+        self.settings.update(test_mode=False, test_target=None, test_freq=0.0, test_max_min=0.0)   # test_run service
         self.plan: Plan | None = None
         self._prev_steps: list = []                    # previous plan: covers the last seconds before a new plan starts
         self.plan_at: datetime | None = None

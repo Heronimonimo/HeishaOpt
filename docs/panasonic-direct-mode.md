@@ -29,9 +29,9 @@ measurements on your own heat pump (scripts in [`tools/identification`](../tools
 - HeishaMon publishes about every 5 s. The compressor frequency reading **alternates between
   two neighbouring whole values** at any steady level (19/20, 30/31, …): the real value is in
   between. The outlet reads in **0.25 K** steps.
-- Measurements: the integration's test mode (`switch.wpo_test_mode`, `number.wpo_test_target`)
-  sends a target as set, with the integration's safety around it; scripts set that number and
-  log the frequency, outlet and reported target every 1–2 s.
+- Measurements: the integration's test mode (then `switch.wpo_test_mode` and
+  `number.wpo_test_target`, since 0.29 the service `wp_optimizer.test_run`) sends a target as
+  set, with the integration's safety around it; scripts set the target and log the frequency, outlet and reported target every 1–2 s.
 
 ## How it was found
 
@@ -122,7 +122,7 @@ in `check_clock` on `sensor.wpo_water_target`. Details in [How it works](how-it-
 
 The scripts in [`tools/identification`](../tools/identification) run against Home
 Assistant's REST API (they need a long-lived token in `SUPERVISOR_TOKEN`, or run them in an
-add-on with API access) and only change `number.wpo_test_target` and `switch.wpo_test_mode`.
+add-on with API access) and only call the service `wp_optimizer.test_run`.
 The test mode keeps the integration's safety (stop rule, maximum water temperature, room
 range, time limit) and switches itself off on any problem; a `STOP` file next to the scripts
 ends a run.

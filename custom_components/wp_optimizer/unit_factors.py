@@ -19,7 +19,7 @@ The Daily values of the two factors carry the fitted model's version; after an u
 recomputed from the integration's own 5-minute history (measured_history.ModelHistory, 180 days, with the corrected
 outlet, inlet and flow), so the factors are valid at once. Days before those fields were kept come from the
 recorder's 5-minute statistics (kept ~7-10 days). The live comparison (shadow) of the model's electricity with the
-measured one stays behind the *Series model* switch."""
+measured one is always on (the *Series model* switch was removed in step 7; internal_settings.series_shadow)."""
 from __future__ import annotations
 
 import logging
@@ -515,7 +515,7 @@ class UnitFactorsMixin:
 
     # ---------------------------------------------------------------------------------------------- live comparison
     def fitted_track(self, now: float, running: bool, elec_kw: float | None, heat_kw: float | None) -> None:
-        """Daily: the unit factors. With *Series model* on, once a minute while heating steadily (house or tank, not
+        """Daily: the unit factors. Once a minute while heating steadily (house or tank, not
         in the first minutes after the valve switched): the model's electricity and frequency for the measured Heat
         power (all water), outlet, flow and outdoor air, against the measured ones."""
         if now - self._unit_at > (UPDATE_S if self._unit_at else RETRY_S) and not self._unit_busy:
@@ -581,7 +581,7 @@ class UnitFactorsMixin:
         found = self.fitted_spec()
         fm = self.fitted_model()
         last = self._track_last
-        return {"status": self._unit_note, "comparison": "on" if on else "off (switch *Series model* on to compare it live)",
+        return {"status": self._unit_note, "comparison": "on" if on else "off",
                 "series": found[0] if found else None, "model": getattr(self, "table_key", None),
                 "source": found[1]["source"] if found else None,
                 "fitted_model": {"in_use": fm.ok, "version": self.fitted_version(), "header": fm.header,

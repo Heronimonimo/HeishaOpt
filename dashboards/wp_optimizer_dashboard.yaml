@@ -2344,8 +2344,7 @@ views:
                       {% set a = states.sensor.wpo_fitted_model.attributes if states.sensor.wpo_fitted_model is defined else {} %}
                       **Fitted model (shadow):** {{ a.status | default('not loaded') }}
                       {% if a.now %}**Now:** the model expects **{{ (a.now.power_kw * 1000) | round(0) | int }} W** at {{ a.now.hz }} Hz for **{{ a.now.heat_kw }} kW** of heat, measured {{ (a.now.power_measured_kw * 1000) | round(0) | int }} W at {{ a.now.hz_measured }} Hz
-                      {% elif is_state('switch.wpo_series_shadow', 'on') %}**Now:** compressor off or not steady.
-                      {% else %}*Live comparison off (Settings → Entities → "Series model" to switch it on).*
+                      {% else %}**Now:** compressor off or not steady.
                       {% endif %}
                       {% if a.last_day %}**Last day** ({{ a.last_day.minutes }} min): electricity model {{ a.last_day.power_model_kwh }} vs measured {{ a.last_day.power_measured_kwh }} kWh · bias {{ a.last_day.bias_pct }} %{% endif %}
                     grid_options:
@@ -2698,8 +2697,6 @@ views:
                         name: Use the alternative outdoor sensor (expert, see README)
                       - entity: switch.wpo_control_alt
                         name: Switch the alternative outdoor sensor
-                      - entity: switch.wpo_lowload
-                        name: Allow lowest-output running
                       - entity: switch.wpo_control_heater
                         name: Backup heater (free only when needed)
                     grid_options:
@@ -2852,31 +2849,6 @@ views:
                         - entity: number.wpo_hybrid_boiler_flow_max
                           name: Highest water temperature
               - type: custom:expander-card
-                title: "Start, minimum load and water temperature mode"
-                expanded: false
-                storage-id: wpo_set_start_minimum_load_and_water_temperature_mode
-                padding: "0.2em 0.6em"
-                expanded-gap: "0.6em"
-                title-card-clickable: true
-                title-card:
-                  type: heading
-                  heading: "Start, minimum load and water temperature mode"
-                  heading_style: subtitle
-                  icon: mdi:play-speed
-                cards:
-                  - type: entities
-                    entities:
-                      - entity: number.wpo_start_ramp_min
-                        name: Start-up ramp (plan)
-                      - entity: number.wpo_start_boost
-                        name: "Start: above the outlet"
-                      - entity: number.wpo_soft_below
-                        name: "Minimum load: hold below the outlet"
-                      - entity: number.wpo_step_down
-                        name: "Water temperature mode: max step down below the outlet"
-                    grid_options:
-                      columns: full
-              - type: custom:expander-card
                 title: "Planning"
                 expanded: false
                 storage-id: wpo_set_planning
@@ -2891,18 +2863,6 @@ views:
                 cards:
                   - type: entities
                     entities:
-                      - entity: number.wpo_below_min_penalty
-                        name: Penalty slope at the hard limits
-                      - entity: number.wpo_room_filter
-                        name: Room filter (share of the reading per 15 min)
-                      - entity: select.wpo_step_min
-                        name: Step size
-                      - entity: number.wpo_horizon_h
-                        name: Plan ahead (max)
-                      - entity: select.wpo_forecast_source
-                        name: Weather forecast from
-                      - entity: select.wpo_heat_source
-                        name: Heat measurement for learning
                       - entity: sensor.wpo_sources
                         name: Sources in use
                       - entity: button.wpo_replan_now
@@ -3394,8 +3354,6 @@ views:
                         name: Use them automatically
                       - entity: number.wpo_fit_days
                         name: Learn from the last
-                      - entity: number.wpo_bias_gain
-                        name: Live correction strength (0 = off)
                       - entity: button.wpo_calibrate_pump
                         name: Calibrate the pump (at the next off block, mode on)
                     grid_options:

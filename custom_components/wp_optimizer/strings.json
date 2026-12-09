@@ -128,6 +128,10 @@
     "heishamon_installer_topics": {
       "title": "HeishaMon Installer settings topics missing",
       "description": "{problem}.\n\nHeishaMon publishes the max pump duty (TOP95), the alternative outdoor sensor (TOP108) and 32 more settings only with its **Installer settings** topic group on (HeishaMon web page, Settings, Advanced). Without them the HeishaMon integration cannot confirm a command, resends it three times (extra writes to the heat pump) and its switches show only the last command."
+    },
+    "removed_entities_in_use": {
+      "title": "HeishaOpt: automations or scripts use removed entities",
+      "description": "These automations and scripts still use HeishaOpt entities that were removed. Settings that became fixed values have no successor (remove the action); the test mode's switch and numbers are now the service wp_optimizer.test_run:\n\n{used}\n\nThis clears after a restart once none uses them."
     }
   }
 }

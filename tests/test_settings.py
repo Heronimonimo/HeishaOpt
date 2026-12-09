@@ -1123,6 +1123,28 @@ _nums[:] = [n for n in _nums if n["key"] not in ("p_alt_offset", "p_alt_sun", "p
 for _k in ("alt_offset", "alt_sun", "alt_wind"):
     SNAPSHOT["model.Params()"].pop(_k, None)
 
+# step 7 settings cleanup: settings fixed as internal values (internal_settings: the same values as the entities'
+# defaults, so the dataclass defaults are unchanged) or removed, and the test mode's four entities (test_run service)
+_gone = {"horizon_h", "replan_min", "plan_stale_min", "room_filter", "below_min_penalty", "terminal_below",
+         "start_ramp_min", "start_boost", "soft_below", "step_down", "soft_freq", "minload_margin", "bias_gain",
+         "bias_max", "bias_window_min", "fit_max_rmse", "test_target", "test_max_min", "test_freq",
+         "forecast_source", "step_min", "heat_source", "emitter_type", "series_shadow", "lowload", "test_mode"}
+_internal = {n["key"]: n["default"] for n in _nums if n["key"] in _gone}
+_internal.update({k: v[2] for k, v in SNAPSHOT["const.SELECTS"].items() if k in _gone})
+_internal.update({k: v[1] for k, v in SNAPSHOT["const.SWITCHES"].items() if k in _gone})
+_internal["step_min"] = int(_internal["step_min"])                 # the select's "15", as the number it is read as
+for _k, _v in c.INTERNAL_SETTINGS.items():
+    assert _k in _internal and _internal[_k] == _v and type(_internal[_k]) is type(_v), (_k, _v, _internal.get(_k))
+assert set(_internal) - set(c.INTERNAL_SETTINGS) == {"test_target", "test_max_min", "test_freq", "test_mode",
+                                                     "forecast_source", "heat_source", "emitter_type"}, _internal
+_nums[:] = [n for n in _nums if n["key"] not in _gone]
+for _sec in ("const.SELECTS", "const.SWITCHES"):
+    SNAPSHOT[_sec] = {k: v for k, v in SNAPSHOT[_sec].items() if k not in _gone}
+for _sec in ("const.EXPERT", "const.NO_REPLAN"):
+    SNAPSHOT[_sec] = [k for k in SNAPSHOT[_sec] if k not in _gone]
+assert {("number", "horizon_h"), ("switch", "test_mode"), ("select", "forecast_source")} <= set(c.REMOVED_ENTITIES)
+assert all((p, k) in c.REMOVED_ENTITIES for p, k in c.STEP7_SETTINGS) and len(c.STEP7_SETTINGS) == len(_gone)
+
 diffs = [d for k in SNAPSHOT for d in same(SNAPSHOT[k], now[k], k)]
 assert not diffs, "\n".join(diffs)
 

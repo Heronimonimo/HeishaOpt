@@ -531,7 +531,6 @@ EMITTER_N_GRID = (1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6)   # fancoils ≈ 1.0, under
                                                         # developer's house the best n sat at 1.4, the old edge (9 Dec)
 EMITTER_N_MAX_SD = 0.1     # the fitted n is used only when this certain (leave-one-day-out spread), else the start
 EMITTER_N_START = 1.2      # n until the Water loop model fits it to ±0.1 (the type is fitted, not asked)
-EMITTER_TYPE_N = {"radiators": 1.3, "underfloor": 1.1, "fancoil": 1.0}   # the advanced override only: it pins n
 
 
 def _best_n(scores: dict) -> float:

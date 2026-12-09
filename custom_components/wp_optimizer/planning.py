@@ -292,7 +292,8 @@ class PlanningMixin:
         measured = {"temp": _float(hass, src.get(SRC_OUTDOOR)), "wind": _float(hass, src.get(SRC_WIND)),
                     "wind_unit": wst.attributes.get("unit_of_measurement") if wst else None,
                     "irr": _float(hass, src.get(SRC_IRR)), "rh": _float(hass, src.get(SRC_HUMIDITY))}
-        line = fclog.snapshot(now, self.settings.get("forecast_source"), getattr(self, "_weather_fallback", None),
+        fb = getattr(self, "_weather_fallback", None)
+        line = fclog.snapshot(now, "open_meteo" if fb is None else "weather", fb,
                               fc, current, measured)
         prune = now - getattr(self, "_fclog_pruned", 0.0) > 86400
         try:

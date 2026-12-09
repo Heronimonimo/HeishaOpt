@@ -373,6 +373,7 @@ class LiveMixin:
                "decision": d.kind,
                "test": {"on": test, "target": self.settings.get("test_target"), "freq": test_hz or None,
                         "minutes": round((now - self._test_since) / 60, 1) if self._test_since else None,
+                        "max_minutes": self.settings.get("test_max_min") if test else None,
                         "last_stop": self._test_msg},
                "recent_moves": [self._move_row(m) for m in self.moves.done[-10:]],
                "freq_wanted": None if hz_want is None else round(hz_want, 1), "freq_cap": hz_cap,

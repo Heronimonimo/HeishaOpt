@@ -23,6 +23,25 @@ def _pump_curve_schema():
     return vol.Schema({vol.Required("points"): vol.All(cv.ensure_list, [point])})
 
 
+def _test_run_schema():
+    import voluptuous as vol
+    return vol.Schema({vol.Optional("target"): vol.Coerce(float), vol.Optional("hz", default=0.0): vol.Coerce(float),
+                       vol.Optional("minutes", default=60): vol.Coerce(float)})
+
+
+async def _test_run(hass: HomeAssistant, call) -> None:
+    """wp_optimizer.test_run: the test mode (target, hz, minutes; minutes 0 stops it)."""
+    from homeassistant.exceptions import ServiceValidationError
+    for entry in hass.config_entries.async_entries(DOMAIN):
+        coord = getattr(entry, "runtime_data", None)
+        if coord is not None:
+            try:
+                _LOGGER.info("Test run: %s", coord.test_run(call.data.get("target"), call.data["hz"],
+                                                            call.data["minutes"]))
+            except ValueError as err:
+                raise ServiceValidationError(str(err)) from err
+
+
 async def _set_pump_curve(hass: HomeAssistant, call) -> None:
     """wp_optimizer.set_pump_curve: the pump curve from points measured by hand (see docs/pump-duty.md)."""
     for entry in hass.config_entries.async_entries(DOMAIN):
@@ -86,6 +105,54 @@ def _replaced_issue(hass: HomeAssistant, gone: list[str]) -> None:
                           translation_placeholders={"replaced": "\n".join(lines)})
 
 
+def removed_in_use(gone: list[str], users: dict[str, list[str]]) -> list[str]:
+    """Lines for the repair issue: per removed entity id, the automations and scripts that still use it, and its
+    successor where there is one. users: entity id → the automation / script entity ids that reference it."""
+    lines = []
+    for eid in sorted(users):
+        if not users[eid]:
+            continue
+        key = eid.split(".", 1)[-1].removeprefix("wpo_")
+        succ = REPLACED_ENTITIES.get(key)
+        lines.append(f"{eid} ({'→ ' + succ if succ else 'removed'}): used by {', '.join(sorted(users[eid]))}")
+    return lines
+
+
+def removed_ids(gone: list[str]) -> list[str]:
+    """The removed entities' ids: those just removed (their own ids) and the default ids of all removed ones (an
+    automation may keep the id after the entity left in an earlier start)."""
+    return sorted(set(gone) | {f"{platform}.wpo_{key}" for platform, key in REMOVED_ENTITIES})
+
+
+def _removed_in_use_issue(hass: HomeAssistant, gone: list[str]) -> None:
+    """After Home Assistant has started (automations and scripts loaded): a repair issue listing automations and
+    scripts that reference a removed entity (the step 7 settings, the test mode's entities, older removals); deleted
+    when none does."""
+    from homeassistant.helpers.start import async_at_started
+
+    async def scan(_hass) -> None:
+        from homeassistant.helpers import issue_registry as ir
+        try:
+            from homeassistant.components.automation import automations_with_entity
+            from homeassistant.components.script import scripts_with_entity
+        except ImportError:                              # (automation / script not loaded)
+            return
+        users = {}
+        for eid in removed_ids(gone):
+            try:
+                users[eid] = [*automations_with_entity(hass, eid), *scripts_with_entity(hass, eid)]
+            except Exception:  # noqa: BLE001 - a scan never breaks the integration
+                users[eid] = []
+        lines = removed_in_use(gone, users)
+        if not lines:
+            ir.async_delete_issue(hass, DOMAIN, "removed_entities_in_use")
+            return
+        ir.async_create_issue(hass, DOMAIN, "removed_entities_in_use", is_fixable=False, is_persistent=False,
+                              severity=ir.IssueSeverity.WARNING, translation_key="removed_entities_in_use",
+                              translation_placeholders={"used": "\n".join(lines)})
+    async_at_started(hass, scan)
+
+
 def _heat_power_issue(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Heat power from a build where it meant the heat into the house (0.28 development builds): a repair issue that
     it now includes the hot-water tank, its history before the update is the house's, and the house's own sensor."""
@@ -102,7 +169,9 @@ def _heat_power_issue(hass: HomeAssistant, entry: ConfigEntry) -> None:
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     _heat_power_issue(hass, entry)
-    _replaced_issue(hass, _remove_old_entities(hass, entry))
+    gone = _remove_old_entities(hass, entry)
+    _replaced_issue(hass, gone)
+    _removed_in_use_issue(hass, gone)
     _renamed_issue(hass, *_rename_entities(hass, entry))
     coord = WpoCoordinator(hass, entry)
     entry.runtime_data = coord
@@ -113,6 +182,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         async def handler(call) -> None:
             await _set_pump_curve(hass, call)
         hass.services.async_register(DOMAIN, "set_pump_curve", handler, schema=_pump_curve_schema())
+    if not hass.services.has_service(DOMAIN, "test_run"):
+        async def test_handler(call) -> None:
+            await _test_run(hass, call)
+        hass.services.async_register(DOMAIN, "test_run", test_handler, schema=_test_run_schema())
     if not hass.services.has_service(DOMAIN, "export_hardware_data"):
         from homeassistant.core import SupportsResponse
 

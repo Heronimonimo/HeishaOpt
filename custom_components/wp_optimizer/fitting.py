@@ -42,9 +42,9 @@ FLOW_REF_DEFAULT = 35.0      # °C: the flow the learned capacity holds for when
 
 class FittingMixin:
     def _fit_weather(self):
-        """The local weather history for the fits when Open-Meteo is the weather source and it holds any hours."""
+        """The local weather history (Open-Meteo, the weather source since step 7) for the fits, when it holds any hours."""
         wx = getattr(self, "wx_hist", None)
-        if self.settings.get("forecast_source") != "open_meteo" or wx is None or not wx.rows:
+        if wx is None or not wx.rows:
             return None
         return wx
 
@@ -66,19 +66,16 @@ class FittingMixin:
         self._fit_tried = _time.time()
         try:
             src = dict(self.sources)
-            choice, used = self.settings["heat_source"], "heishamon"
-            net_q: dict = {}
+            # the heat: the corrected measured heat (since step 7 always; the former setting *Heat measurement*: auto)
+            used = "heishamon"
             ratio = 1.0
-            if choice in ("auto", "net"):
-                net_src = {**src, SRC_HEAT: HOUSE_HEAT_POWER_ENTITY}
-                net_rows, _ = await fetch_rows(self.hass, net_src, FIT_FETCH_DAYS)
-                n_zero = seed_from_rows(self.flow_zero, net_rows)
-                for r in net_rows:
-                    r["q_net"] = True
-                correct_rows(net_rows, self.flow_zero, self.flow_corr_since)   # net heat before the live correction
-                net_q = {r["ts"]: r["q"] for r in net_rows if r.get("q") is not None}
-                if choice == "net":
-                    src, used = net_src, "net"
+            net_src = {**src, SRC_HEAT: HOUSE_HEAT_POWER_ENTITY}
+            net_rows, _ = await fetch_rows(self.hass, net_src, FIT_FETCH_DAYS)
+            seed_from_rows(self.flow_zero, net_rows)
+            for r in net_rows:
+                r["q_net"] = True
+            correct_rows(net_rows, self.flow_zero, self.flow_corr_since)   # net heat before the live correction
+            net_q = {r["ts"]: r["q"] for r in net_rows if r.get("q") is not None}
             # hybrid: the boiler's heat is not measured, so hours with it on are left out of the fits
             src[SRC_BOILER_HEAT] = "sensor.wpo_boiler_heat"
             # far enough back to find the window's heating days (at the start of a season: last spring)
@@ -86,12 +83,9 @@ class FittingMixin:
             # the flow sensor's zero (measured_history.FlowZero): zero events from the hours the pump stood still, then the
             # flow and the flow-based heat corrected (the net heat recorded since the live correction is right already)
             seed_from_rows(self.flow_zero, rows)
-            if used == "net":
-                for r in rows:
-                    r["q_net"] = True
             n_corr = correct_rows(rows, self.flow_zero, self.flow_corr_since)
             self.fit_missing = [e for e in self.fit_missing if e != "sensor.wpo_boiler_heat"]
-            if choice == "auto" and net_q:
+            if net_q:
                 # one scale for the whole window: the net heat where recorded, before it HeishaMon's heat × the
                 # ratio of the two over the hours with both (HeishaMon's own heat reads a few % low)
                 ratio, n_both = heat_scale(rows, net_q)
@@ -99,7 +93,7 @@ class FittingMixin:
                 used = f"net heat ({n_net} h), before that HeishaMon × {ratio:.3f} (ratio from {n_both} h with both)"
             rows5 = await fetch_rows_5min(self.hass, src)
             seed_from_rows(self.flow_zero, rows5)
-            correct_rows(rows5, self.flow_zero, self.flow_corr_since if used == "net" else None)
+            correct_rows(rows5, self.flow_zero, None)
             # the water sensors' absolute offset (measured_history.WaterCal): estimated from the 5-minute data (flow-corrected
             # only), then the water part of the one correction (correct_history_rows) on both; every model takes
             # the water temperatures corrected (the steering keeps the heat pump's own readings)
@@ -132,17 +126,8 @@ class FittingMixin:
             table = TABLES.get(self.table_key) if self.table_key else None
             p_in = self.params()
             # all 5-minute statistics in the fit window: net heat where recorded, before that HeishaMon × ratio
-            if choice == "net":
-                rows5h = await fetch_rows_5min_house(self.hass, {**src, SRC_HEAT: HOUSE_HEAT_POWER_ENTITY},
-                                                     int(self.settings["fit_days"]))
-            else:
-                rows5h = await fetch_rows_5min_house(
-                    self.hass, src, int(self.settings["fit_days"]),
-                    HOUSE_HEAT_POWER_ENTITY if choice == "auto" else None,
-                    ratio if choice == "auto" and net_q else 1.0)
-            if choice == "net":
-                for r in rows5h:
-                    r["q_net"] = True
+            rows5h = await fetch_rows_5min_house(self.hass, src, int(self.settings["fit_days"]), HOUSE_HEAT_POWER_ENTITY,
+                                                 ratio if net_q else 1.0)
             self.correct_history(rows5h, self.flow_corr_since)   # the one correction (measured_history)
             # the Water loop model and the off-drop fit: the integration's own 5-minute history (180 days, the
             # water corrected as it was measured) over the House model's window; the recorder only on days before
@@ -201,11 +186,8 @@ class FittingMixin:
                     fit.message += f"; drop after the heat stops: {od['blocks']} off blocks, too few (value in use kept)"
             if src.get(SRC_OUT_HP) and src.get(SRC_FREQ):
                 cap_rows, _ = await fetch_rows(self.hass, src, CAP_FETCH_DAYS)
-                if used.startswith("net") and choice == "net":
-                    for r in cap_rows:
-                        r["q_net"] = True
                 self.correct_history(cap_rows, self.flow_corr_since)
-                if choice == "auto" and net_q:
+                if net_q:
                     scale_heat(cap_rows, net_q, ratio)
                 known = FREQ_STEPS.get(self.table_key or "")
                 fs = known or await self.hass.async_add_executor_job(learn_steps, cap_rows)
@@ -550,12 +532,9 @@ class FittingMixin:
 
     def emitter_n_choice(self) -> tuple[float, bool, str]:
         """The emitter exponent until the Water loop model fits it to ± 0.1, and whether it may fit it: the emitter
-        type is fitted, not asked. The advanced setting *Emitter type* (auto by default) pins n (radiators 1.3,
-        underfloor 1.1, fancoil 1.0); in auto the last certain fit, else the neutral start 1.2; n is fitted only on corrected water temperatures. (n_default, fit_n, note)"""
-        from .fit import EMITTER_N_START, EMITTER_TYPE_N
-        kind = str(self.settings.get("emitter_type") or "auto")
-        if kind in EMITTER_TYPE_N:
-            return EMITTER_TYPE_N[kind], False, f"; set: {kind}"
+        type is fitted, not asked (the setting *Emitter type* that pinned it was removed in step 7): the last certain
+        fit, else the neutral start 1.2; n is fitted only on corrected water temperatures. (n_default, fit_n, note)"""
+        from .fit import EMITTER_N_START
         h = getattr(self, "water_loop", None) or {}
         last = h.get("emitter_n_fitted") if h.get("emitter_n_ok") else None
         n0, src = (float(last), "the last certain fit") if last is not None else (EMITTER_N_START, "the start value")

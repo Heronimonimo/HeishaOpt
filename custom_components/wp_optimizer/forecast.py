@@ -126,20 +126,22 @@ class ForecastMixin:
 
     async def _weather(self):
         """(hourly forecast, current (temperature, wind km/h, None)), or None without any outdoor
-        temperature (then plan_message says why)."""
+        temperature (then plan_message says why). Open-Meteo for the home location (the one weather source since
+        step 7); the weather entity when it fails, or without a home location."""
         src, hass = self.sources, self.hass
-        if self.settings.get("forecast_source") == "open_meteo":
-            om = await self._open_meteo()
-            if om is not None:
-                self._weather_fallback = None
-                fc, cur = om
-                if cur[0] is None:
-                    first = next(x for x in fc if x[1] is not None)
-                    cur = (first[1], first[2], None, first[4] if len(first) > 4 else None)
-                rh_src = _float(self.hass, self.sources.get(SRC_HUMIDITY))
-                if rh_src is not None:                   # the measured humidity now (the forecast takes over after)
-                    cur = (*cur[:3], rh_src)
-                return fc, cur
+        cfg = getattr(hass, "config", None)
+        located = getattr(cfg, "latitude", None) is not None and getattr(cfg, "longitude", None) is not None
+        om = await self._open_meteo() if located else None
+        if om is not None:
+            self._weather_fallback = None
+            fc, cur = om
+            if cur[0] is None:
+                first = next(x for x in fc if x[1] is not None)
+                cur = (first[1], first[2], None, first[4] if len(first) > 4 else None)
+            rh_src = _float(self.hass, self.sources.get(SRC_HUMIDITY))
+            if rh_src is not None:                       # the measured humidity now (the forecast takes over after)
+                cur = (*cur[:3], rh_src)
+            return fc, cur
         wid = src[SRC_WEATHER]
         try:
             resp = await hass.services.async_call("weather", "get_forecasts", {"entity_id": wid, "type": "hourly"},
@@ -166,7 +168,7 @@ class ForecastMixin:
                 return None
         elif not fc:
             self._weather_fallback = "no hourly forecast: current weather held flat"
-        if self.settings.get("forecast_source") == "open_meteo" and self._weather_fallback is None:
+        if located and self._weather_fallback is None:
             self._weather_fallback = f"Open-Meteo unavailable: forecast from {wid}"
         rh_now = self._humidity_now()                   # the humidity source, else the weather entity's
         current = (t_cur,

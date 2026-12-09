@@ -291,8 +291,11 @@ CFG: dict = load()
 
 
 def setting_default(key: str):
-    """Default of a setting entity (number or switch) as defined in settings.yaml: for code defaults
-    that the coordinator always fills from that setting (one source for the value)."""
+    """Default of a setting entity (number or switch) as defined in settings.yaml, or the value of an internal setting
+    (internal_settings: former settings, fixed since step 7): for code defaults that the coordinator always fills from
+    that setting (one source for the value)."""
+    if key in CFG.get("internal_settings", {}):
+        return CFG["internal_settings"][key]
     for sec in ("settings_numbers", "settings_switches"):
         if key in CFG[sec]:
             return CFG[sec][key]["default"]
