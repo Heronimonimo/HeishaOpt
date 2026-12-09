@@ -120,6 +120,8 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Fixed
 
+- **Reload failed:** reloading the integration (or removing it) failed with "a coroutine was expected" from the measured-saving tracker's unload callback, which left HeishaOpt stopped until a Home Assistant restart.
+
 - **Heat pump model found after the start:** when HeishaMon's model sensor loads later than HeishaOpt, the unit factors and the unit map (the fitted cycle model) are now worked out as soon as the model is known, instead of after the next daily update; until then the table was used.
 
 - **One correction of the measured history for every path:** the unit calibration (series shadow) corrected only the outlet, and by today's water-sensor offset; it now gets the same rows as the fits: the flow sensor's zero, and the offset of each row's own day on the outlet, the inlet and the lowest outlet. `hydraulics.py`, `watercal.py`, `history.py` and `modelhist.py` are merged into `measured_history.py`.

@@ -414,7 +414,11 @@ async def async_setup_saving(hass, entry) -> SavingTracker | None:
         t = SavingTracker(hass, entry, coord)
         await t.async_start()
         hass.data.setdefault("wp_optimizer_saving", {})[entry.entry_id] = t
-        entry.async_on_unload(lambda: (t.stop(), hass.data.get("wp_optimizer_saving", {}).pop(entry.entry_id, None)))
+
+        def _unload() -> None:                       # must return None: a returned value is taken for a coroutine
+            t.stop()
+            hass.data.get("wp_optimizer_saving", {}).pop(entry.entry_id, None)
+        entry.async_on_unload(_unload)
         return t
     except Exception as err:  # noqa: BLE001
         _LOGGER.warning("Measured saving not started: %s", err)
