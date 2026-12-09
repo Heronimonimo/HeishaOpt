@@ -80,6 +80,8 @@ _TL = threading.local()
 # filled through register_hardware() only (it keeps the per-p cache consistent).
 HARDWARE: dict[str, dict] = {}
 SERIES_OF: dict[str, str] = {}      # Model → its Series
+GROUP_OF: dict[str, str] = {}       # Series → a parameter group shared by several Series (e.g. one compressor family);
+                                    # "name@group" entries apply below the Series' own (model build; empty by default)
 _HWC: dict = {}
 _HW_VER = [0]
 
@@ -105,7 +107,8 @@ def for_hw(p: dict, hw: str | None) -> dict:
         return c[1]
     chain = ([SERIES_OF[hw]] if hw in SERIES_OF else []) + [hw]
     q = {k: v for k, v in p.items() if "@" not in k}
-    for h in chain:
+    grp = GROUP_OF.get(chain[0])
+    for h in ([grp] if grp else []) + chain:
         suf = "@" + h
         for k, v in p.items():
             if k.endswith(suf):
@@ -300,12 +303,26 @@ PARAMS: dict[str, tuple[float, float, float, object]] = {
     "plate_hex_refrigerant_flow_exponent":     (0.8, 0.8, 0.8, 0.1),              # the refrigerant side's UA ∝ ṁ^nr (0.8 forced convection; ~0 film condensation)
     "superheat_rise_low_speed_k":    (0.0, 0.0, 0.0, 0.5),                   # K: superheat rises by this from 40 Hz to 20 Hz (the valve's control at low load)
     "subcooling_rise_low_speed_share":    (0.0, 0.0, 0.0, 0.05),                  # the liquid's subcooling share grows by this per 20 Hz below 40 (part load)
+    "subcooler_present":  (0.0, 0.0, 1.0, 1.0),                         # 1: a liquid subcooler fed by a bypass EEV (Series constant, T-CAP)
+    "subcooler_bypass_share":  (0.0, 0.0, 0.3, 0.02),                   # share of the compressor flow through the bypass EEV at 7 °C and above
+    "subcooler_bypass_cold_rise":  (0.0, 0.0, 0.3, 0.02),               # ... more per 10 K below 7 °C outdoors (discharge-temperature control)
+    "subcooler_effectiveness":  (0.5, 0.0, 1.0, 0.1),                   # the subcooler: share of the main liquid's cooling down to te
     "water_side_loss_kw_per_k":    (0.012, 0.0, 0.03, 0.002),         # kW/K: the outdoor unit's water side losing heat to the outdoor air
                                                  # (fitted 12-14 W/K on four of five held-out weeks, 25 in deep frost)
 }                                                 # (a monobloc: exchanger, pipes, heater vessel outdoors); pinned 0 for now
 NAMES = list(PARAMS)
 # The short names of the parameters and hardware constants before 9 Dec 2026, for old result files (tools/modelbuild)
 # and stored parameter sets: from_legacy() converts a set, including its "name@hw" entries.
+def set_group(series: str, group: str | None) -> None:
+    """Put a Series in a shared parameter group ("name@group" entries), or take it out (group None)."""
+    if group:
+        GROUP_OF[series] = group
+    else:
+        GROUP_OF.pop(series, None)
+    _HW_VER[0] += 1
+    _HWC.clear()
+
+
 LEGACY_NAMES = {
     "V": "compressor_displacement_m3", "kv": "volumetric_loss", "ev0": "volumetric_efficiency_factor",
     "kfr": "frost_latent_loss_share", "kice": "ice_conductance_loss", "uax": "coil_airflow_exponent",
@@ -327,8 +344,12 @@ LEGACY_NAMES = {
     "dpo": "high_pressure_sensor_offset_mpa", "su_a": "startup_heat_deficit_kw", "su_tau": "startup_time_constant_min",
     "dis_tau": "discharge_time_constant_min", "nr": "plate_hex_refrigerant_flow_exponent",
     "shh": "superheat_rise_low_speed_k", "sbh": "subcooling_rise_low_speed_share", "kwl": "water_side_loss_kw_per_k",
-    "air520": "coil_airflow_520rpm_m3_per_s", "hex_area": "plate_hex_area_m2", "kplate": "plate_hex_ua_per_area_kw_per_k_m2",
+    "scp": "subcooler_present", "scb": "subcooler_bypass_share", "scr": "subcooler_bypass_cold_rise",
+    "sce": "subcooler_effectiveness", "air520": "coil_airflow_520rpm_m3_per_s", "hex_area": "plate_hex_area_m2", "kplate": "plate_hex_ua_per_area_kw_per_k_m2",
 }
+# parameters added after a fitted model was built: one without them uses their default (off), so it stays valid
+OPTIONAL_PARAMS = frozenset({"subcooler_present", "subcooler_bypass_share", "subcooler_bypass_cold_rise",
+                             "subcooler_effectiveness"})
 LEGACY_HARDWARE = {"L9": "WDG09LE5"}   # the build's old hardware label for the L 09 (now a Model of the L Series)
 
 
@@ -382,12 +403,38 @@ def sh_at(p: dict, hz: float) -> float:
     return p["suction_superheat_k"] + p.get("superheat_rise_low_speed_k", 0.0) * (40.0 - hz) / 20.0
 
 
+def subcooler_bypass(p: dict, t_air: float) -> float:
+    """The bypass EEV's share of the compressor flow (0 without a subcooler): more in the cold."""
+    if p.get("subcooler_present", 0.0) <= 0:
+        return 0.0
+    b = p.get("subcooler_bypass_share", 0.0) + p.get("subcooler_bypass_cold_rise", 0.0) * max(0.0, 7.0 - t_air) / 10.0
+    return max(0.0, min(0.3, b))
+
+
+def _subcooler_sh(p: dict, sh: float, te: float, tl: float, t_air: float) -> float:
+    """The suction gas's superheat (K, may be negative: wet) after the subcooler's bypass joins it. A share b of the
+    condenser's liquid (at tl) expands to the suction pressure and takes up the heat q from the main liquid (at most
+    eps of its cooling down to te, at most its own evaporation), then mixes with the coil's gas: per kg of compressor
+    flow h_suc = (1 − b)·h_coil + b·h_l(tl) + q. The coil's duty and the condenser's heat then follow from h_suc as
+    without it (m·(h_suc − h_l(tl)) is the coil's duty with the main liquid subcooled by q/(1 − b))."""
+    b = subcooler_bypass(p, t_air)
+    if b <= 0 or tl <= te:
+        return sh
+    hv, hl = h_v(te), h_l(tl)
+    h_coil = hv + _F()["cpv"] * sh
+    q = min(b * (hv - hl), p.get("subcooler_effectiveness", 0.0) * (1.0 - b) * max(0.0, hl - h_l(te)))
+    h_suc = (1.0 - b) * h_coil + b * hl + q
+    return max(-10.0, (h_suc - hv) / _F()["cpv"])
+
+
 def _compressor(p: dict, hz: float, tc: float, te: float, tl: float, fan: float, t_air: float):
     """The compressor with the 4-way valve's internal heat exchange (k4w, kW/K between the discharge and the suction
     gas in the valve body): the suction gas reaches the compressor warmer (more superheat, less density, a hotter
     discharge) and the discharge gas gives that heat back before the condenser. Returns the condenser-inlet enthalpy
     and, last, the compressor's own discharge enthalpy (for the discharge sensor)."""
     sh0 = sh_at(p, hz)
+    if p.get("subcooler_present", 0.0) > 0:
+        sh0 = _subcooler_sh(p, sh0, te, tl, t_air)
     out = _compressor_at(p, hz, tc, te, tl, fan, t_air, sh0)
     k4 = p.get("reversing_valve_exchange_kw_per_k", 0.0)
     if k4 <= 0:

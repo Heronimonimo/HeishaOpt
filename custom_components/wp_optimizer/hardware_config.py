@@ -214,7 +214,7 @@ def check_fitted(fm: dict, series: dict, models: dict) -> list[str]:
         elif value(series[sid].get("refrigerant")) not in RF.FLUIDS:
             problems.append(f"series {sid!r}: refrigerant {value(series[sid].get('refrigerant'))!r} unknown")
     params = fm.get("parameters") or {}
-    missing = sorted(k for k in RF.PARAMS if k not in params)
+    missing = sorted(k for k in RF.PARAMS if k not in params and k not in RF.OPTIONAL_PARAMS)
     unknown = sorted(k for k in params if k not in RF.PARAMS)
     if missing:
         problems.append("missing parameters: " + ", ".join(missing[:8]) + (" …" if len(missing) > 8 else ""))

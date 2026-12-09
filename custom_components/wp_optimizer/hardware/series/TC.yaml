@@ -20,6 +20,9 @@ constants:
   coil_airflow_520rpm_m3_per_s:
     value: 1.3033333333333335
     source: "Panasonic service manual PAPAMY2110029CE (T-CAP J generation WH-MXC09/12J): 69.2 m3/min at 440/480 rpm (09), 76.8 at 490/530 (12); 78.2 m3/min at 520 rpm"
+  subcooler_present:
+    value: 1
+    source: "Panasonic service manual PAPAMY2110029CE (T-CAP J generation WH-MXC09/12J), refrigerant cycle diagram: main EEV, bypass EEV, subcooler (liquid -> subcooler -> suction header, no injection), hot-gas bypass 2-way valve. Its bypass share and effectiveness are fitted (not in the manual)"
 refrigerant_charge_kg:
   value: 1.6
   source: "Panasonic service manual PAPAMY2110029CE (T-CAP J generation WH-MXC09/12J)"

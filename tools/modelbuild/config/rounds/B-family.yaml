@@ -1,0 +1,24 @@
+# Fit round B-family (see note): the compressor map shared by compressor family. Full flag lists per job.
+round: "B-family"
+note: "B-family (9 Dec 2026): the compressor map shared by compressor family instead of all-or-nothing. The T-CAP J (9JD420XBA22) and the L (7JD420XAA62) carry the same 42 cm3 JD twin rotary, the J the smaller 24 cm3 KD (9KD240): B-family-unified fits one map (compressor_efficiency, efficiency_ratio_slope, efficiency_speed_curvature, compressor_leakage_share, inverter_loss_share as name@JD, --hw-group) for T-CAP + L and the shared one for the J, everything else as U2H-unified (per-Series coil UA, plate exchanger from its area); B-family-JD fits T-CAP + L alone with one shared physics and per-Series coil UA (the family's own fit). Per-Series controls: U2H-J, U2H-TC, U2H-L (same data, weather and flags). Weather: Open-Meteo Historical Forecast API (hist-forecast, as U2H). Bounds as U1/U2H (compressor_efficiency at most 0.98: report, not widen). Compare with tools/modelbuild/studies/compare_unified.py."
+series: "J"
+rows: 600
+outer: 3
+data_from:
+  - interval: 60
+    from: "2025-10"
+jobs:
+  - name: "B-family-unified"
+    units: [607, 159, 548, 731, 354, 241, 440, 229, 682, 644, 648, 405, 429, 672, 936]
+    interval: 60
+    python: "pypy3.11"
+    rows: 4000
+    flags: "--weather hist-forecast --par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-10-01 --start tools/modelbuild/series_Y.json --no-heater --idle-heat --uaw-area J:1.36993,TC:1.45051,L:1.47139,L9:1.47139 --no-backup-heater --data-from 2025-10 --plan-from 2026-11-01 --plan-units 607,159,548,731 --multi TC,L,L9 --hw-free uac,eta --hw-group JD:TC+L:eta+e1+es+kl+kinv --hw-base L9:L --holdout 241"
+    extra: "eta=0.7:0.98,kl=0.02:0.3,e1=0.02:0.15,dps=0:10,uac=0.3:3,es=0:0.6,kinv=0:0.15,prun=0:0.15,k4w=0:0.05,hzs=1.044152:1.044152,ksh=0:0,kplate=1.6862:16.8622"
+  - name: "B-family-JD"
+    units: [354, 241, 440, 229, 682, 644, 648, 405, 429, 672, 936]
+    interval: 60
+    python: "pypy3.11"
+    rows: 2933
+    flags: "--weather hist-forecast --par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-10-01 --start tools/modelbuild/series_Y.json --no-heater --idle-heat --uaw-area J:1.36993,TC:1.45051,L:1.47139,L9:1.47139 --no-backup-heater --data-from 2025-10 --multi TC,L,L9 --hw-free uac --hw-base L9:L --holdout 241"
+    extra: "eta=0.7:0.98,kl=0.02:0.3,e1=0.02:0.15,dps=0:10,uac=0.3:3,es=0:0.6,kinv=0:0.15,prun=0:0.15,k4w=0:0.05,hzs=1.044152:1.044152,ksh=0:0,kplate=1.6862:16.8622"

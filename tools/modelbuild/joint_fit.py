@@ -468,6 +468,9 @@ def main(argv=None) -> None:
     ap.add_argument('--holdout', default='', help='units scored but not fitted (no rows, no level: 1); a hardware type with all '
                     'its units held out keeps its prior sizes (only its manual constants): leave one type out')
     ap.add_argument('--hw-free', default='uac,uaw,eta', help='with --multi: parameters fitted per hardware type')
+    ap.add_argument('--hw-group', default='', help='name:series+series:param+param — with --multi: these parameters are '
+                    'shared by a group of Series (e.g. one compressor family, JD:TC+L:compressor_efficiency+...) as '
+                    '"param@name", fitted on the group\'s rows; the other Series keep the shared value')
     a = ap.parse_args(argv)
     oem.STABLE_K = a.stable
     oem.NO_HEATER = a.no_heater
@@ -514,6 +517,20 @@ def main(argv=None) -> None:
             start[k + '@' + hwn] = pr.get(k, start.get(k, RF.PARAMS[k][0]))
             RF.PARAMS[k + '@' + hwn] = RF.PARAMS[k]
             HW_FREE[k + '@' + hwn] = FREE.get(k, (RF.PARAMS[k][1], RF.PARAMS[k][2]))
+    for spec in (x for x in a.hw_group.split(',') if x):          # --hw-group: parameters shared by a group of Series
+        gname, members, keys = spec.split(':')
+        ex = {RF.legacy_name(kv.split('=')[0]): tuple(float(x) for x in kv.split('=')[1].split(':'))
+              for kv in a.extra.split(',') if kv}
+        for sk in members.split('+'):
+            RF.set_group(LABEL_HW.get(sk, sk), gname)
+            for k in list(HW_FREE):                            # the group's value replaces the Series' own one
+                if k.partition('@')[0] in {RF.legacy_name(x) for x in keys.split('+')} and k.endswith('@' + LABEL_HW.get(sk, sk)):
+                    del HW_FREE[k]
+        for k in (RF.legacy_name(x) for x in keys.split('+')):
+            start[k + '@' + gname] = start.get(k, RF.PARAMS[k][0])
+            RF.PARAMS[k + '@' + gname] = RF.PARAMS[k]
+            HW_FREE[k + '@' + gname] = ex.get(k, FREE.get(k, (RF.PARAMS[k][1], RF.PARAMS[k][2])))
+        print(f'parameter group {gname}: Series {members} share {keys}', flush=True)
     if area:
         for sk, A in area.items():
             if sk not in series_list:                        # a type only named in --uaw-area: its area all the same
