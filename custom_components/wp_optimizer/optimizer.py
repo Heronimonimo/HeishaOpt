@@ -16,7 +16,7 @@ import math
 
 from . import reference_tables
 from .config import CFG, setting_default
-from .model import (Params, cop, local_hour, flow_for, hz_at, mass_step, outlet_rise, qmax, qmin_at, room_step, sun_kw,
+from .model import (Params, water_mass, cop, local_hour, flow_for, hz_at, mass_step, outlet_rise, qmax, qmin_at, room_step, sun_kw,
                     table_cop, water_steady, water_step, OFF_DROP_TAU_H, OFF_DROP_RECOVER_H)
 
 _P = CFG["plan"]
@@ -293,12 +293,12 @@ def _optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m
     A = max(0.0, p.off_drop)
     ND = max(2, int(DROP_LEVELS)) if A > 0 else 1
     DL = [-A * j / (ND - 1) for j in range(ND)] if ND > 1 else [0.0]
-    WATER = p.water_mass > 0
+    WATER = water_mass(p) > 0
     XN = list(WATER_NODES) if WATER else [0.0]
     NW = len(XN)
     NS = M * MB * ND * NW
     INF = float("inf")
-    water = p.water_mass > 0
+    water = WATER
 
     def trans(m: int, turn_on: bool):
         if m < noff:

@@ -37,6 +37,7 @@ class FitResult:
     local_air: dict = field(default_factory=dict)    # fit_local_air: the air at the unit and the alternative sensor's reading
     off_drop: dict = field(default_factory=dict)     # fit_off_drop: the drop after the heat stops, from 5-minute data
     water: dict = field(default_factory=dict)        # fit_water_mass: the heating water's heat capacity
+    emitters: dict = field(default_factory=dict)     # _fit_emitters: U, its uncertainty, the range, in use or why not
     power_model: dict = field(default_factory=dict)  # powermodel.fit_power_model: electricity per Hz and high pressure
     house_diag: dict = field(default_factory=dict)   # a rejected house fit: what it had to work with
     start_profile: list = field(default_factory=list)  # [{"minute", "heat", "elec"}, ...]
@@ -56,8 +57,13 @@ def fit_all(rows: list[dict], defaults: Params, rows5: list[dict] | None = None,
     tm = dict(zip((r["ts"] for r in rows), mass_rows(rows)))   # building-mass temperature, warmed up before the window
     rows = last_heating_days(rows, heat_days)          # one window for the house and the heat pump
 
-    _fit_emitters(rows, p, res, msgs, defaults.emitter_n)   # first: the house fit uses the radiators' output
-    _fit_house(rows, p, res, msgs, tm)
+    # first: the house fit uses the emitters' output, once the emitter law is fitted within a logical range (bootstrap:
+    # the measured house heat until then)
+    ok = _fit_emitters(rows, p, res, msgs, defaults.emitter_n, defaults)
+    ph = p if ok else Params(**{**p.as_dict(), "emitter_u": 0.0})
+    _fit_house(rows, ph, res, msgs, tm, rows5)
+    if not ok:                                         # the house fit's own parameters back on p, the emitters' kept
+        p = Params(**{**ph.as_dict(), "emitter_u": p.emitter_u})
     _fit_cop(rows, p, res, msgs, defrost_hours)
 
     # ---- the air at the outdoor unit and the alternative sensor's reading (heat pump's own outdoor reading)
@@ -173,19 +179,44 @@ def last_heating_days(rows: list[dict], n: int | None) -> list[dict]:
     return [r for r in rows if int(r["ts"]) // 86400 in keep]
 
 
-def room_heat(r: dict, p: Params | None) -> float | None:
-    """The heat into the room in an hourly row: while heating, the radiators' output from the measured flow (the
-    emitter law, model.emit), else the measured heat. The heat pump's heat goes into the water first: after a start
-    the water warms before the room gets it, after a change of output the flow follows over a quarter of an hour.
-    Walk-forward on five periods the room error 24 h ahead 0.197 → 0.176 K (this season 0.255 → 0.206). Without a
-    flow reading or a fitted emitter: the measured heat."""
-    q = r.get("q")
-    if not _ok(q) or p is None or not HOUSE_EMITTER_HEAT or q < HEATING_KW or p.emitter_u <= 0:
-        return q
-    if not _ok(r.get("flow"), r.get("room")):
-        return q
-    from .model import emit
-    return emit(p, _water(p, r) - r["room"])
+def room_heat_series(rows: list[dict], p: Params | None, rows5: list[dict] | None = None) -> dict:
+    """The heat into the room per hourly row (by ts), from the Water loop model's water node in every hour, heating
+    or not: the measured house heat goes into the water (model.water_step, its capacity model.water_mass: the fitted
+    one or the default), the emitters give emit(water − room) to the room, so after a stop the cooling water keeps
+    warming the room and after a start the water warms first, exactly as the plan's simulation and the live node.
+    Within an hour with all twelve 5-minute rows (rows5) the node steps per 5 minutes (the hour's mean), else once
+    per hour; the state is carried from hour to hour and starts at the measured water (or the steady state) after a
+    gap. A heating hour without a flow reading is a gap (None; without HeishaMon nothing runs). Without an accepted
+    emitter law (p.emitter_u 0, the bootstrap): the measured heat. (Before 0.28: the emitter law on the measured flow
+    while heating, the measured heat otherwise; walk-forward then 0.197 → 0.176 K against the measured heat.)"""
+    from .model import water_steady, water_step
+    if p is None or not HOUSE_EMITTER_HEAT or p.emitter_u <= 0:
+        return {r["ts"]: r.get("q") for r in rows}
+    five: dict[int, list[dict]] = {}
+    for r in rows5 or ():
+        if _ok(r.get("q")):
+            five.setdefault(int(r["ts"]) // 3600 * 3600, []).append(r)
+    out, x, prev = {}, None, None
+    for r in rows:
+        ts, q = r["ts"], r.get("q")
+        if prev is None or ts - prev != 3600:
+            x = None
+        prev = ts
+        if not _ok(q) or (q >= HEATING_KW and not _ok(r.get("flow"), r.get("room"))):
+            out[ts], x = None, None
+            continue
+        if x is None:
+            x = max(0.0, _water(p, r) - r["room"]) if _ok(r.get("flow"), r.get("room")) else water_steady(p, max(0.0, q))
+        f = five.get(int(ts))
+        if f and len(f) == 12:
+            e = 0.0
+            for s in sorted(f, key=lambda z: z["ts"]):
+                x, qr = water_step(p, x, max(0.0, s["q"]), 1.0 / 12.0)
+                e += qr / 12.0
+            out[ts] = e
+        else:
+            x, out[ts] = water_step(p, x, max(0.0, q), 1.0)
+    return out
 
 
 def _profile_cols(ts: float) -> list[float]:
@@ -197,11 +228,13 @@ def _profile_cols(ts: float) -> list[float]:
     return [math.cos(a), math.sin(a), math.cos(2 * a), math.sin(2 * a)]
 
 
-def _house_xy(rows: list[dict], hd: set[int], sun: bool, tm: dict | None, p: Params | None = None):
+def _house_xy(rows: list[dict], hd: set[int], sun: bool, tm: dict | None, p: Params | None = None,
+              rh: dict | None = None):
     """Regression rows: ΔT_k against the drivers. With tm (building-mass temperature by ts): q_k and the mass
     term T_m − T; without: q_k and q_{k−1} (one node, the lag standing in for the mass). q: room_heat (the
     radiators' output while heating, with p); the internal gains' daily profile as four more columns."""
     slow = smooth_irr_rows(rows)
+    rh = room_heat_series(rows, p) if rh is None else rh
     X, y = [], []
     for k in range(1, len(rows) - 1):
         r0, r1, rp = rows[k], rows[k + 1], rows[k - 1]
@@ -217,14 +250,18 @@ def _house_xy(rows: list[dict], hd: set[int], sun: bool, tm: dict | None, p: Par
             if third is None:
                 continue
             third -= r0["room"]
+        qr = rh.get(r0["ts"])
+        if qr is None:                                 # heating without a flow reading: a gap
+            continue
         d = r0["out"] - r0["room"]
-        X.append([d, w * d, room_heat(r0, p), rp["q"] if tm is None else third] + ([irr, slow[k]] if sun else []) + [1.0]
+        X.append([d, w * d, qr, rp["q"] if tm is None else third] + ([irr, slow[k]] if sun else []) + [1.0]
                  + _profile_cols(r0["ts"]))
         y.append(r1["room"] - r0["room"])
     return X, y
 
 
-def _fit_house(rows: list[dict], p: Params, res: FitResult, msgs: list[str], tm: dict | None = None) -> None:
+def _fit_house(rows: list[dict], p: Params, res: FitResult, msgs: list[str], tm: dict | None = None,
+               rows5: list[dict] | None = None) -> None:
     """House, over the hours of heating days only (heating_days):
         ΔT_k = a1·(To−T) + a2·w·(To−T) + b·Q_k + m·(T_m − T) + c·I + cs·I_slow + d
     with T_m the building mass (the room smoothed over MASS_TAU_H): C = 1/b, Hm = m·C. Tested walk-forward
@@ -232,10 +269,11 @@ def _fit_house(rows: list[dict], p: Params, res: FitResult, msgs: list[str], tm:
     smaller, at every horizon better; the lag only mimicked the heat going into the walls. Without a usable
     mass term (no tm, m ≤ 0) the one-node fit with Q_{k−1}, C = 1/(b0 + b1), Hm = 0."""
     hd = heating_days(rows)
+    rh = room_heat_series(rows, p, rows5)              # the room heat from the water node, every hour (once)
     sun = any(_ok(r.get("irr")) and r["irr"] > 0 for r in rows)   # no irradiance: leave the sun out
     tried = []                                        # why each form was rejected (for the status)
     for mass in ((True, False) if tm is not None else (False,)):
-        X, y = _house_xy(rows, hd, sun, tm if mass else None, p)
+        X, y = _house_xy(rows, hd, sun, tm if mass else None, p, rh)
         res.hours_house = len(X)
         # an input with no history (a wind source without statistics: every reading 0) gives an all-zero column
         # and no unique solution: leave such columns out, their coefficient 0
@@ -282,9 +320,9 @@ def _fit_house(rows: list[dict], p: Params, res: FitResult, msgs: list[str], tm:
                           gain_c1=p.gain_c1, gain_s1=p.gain_s1, gain_c2=p.gain_c2, gain_s2=p.gain_s2)
         if not mass and tm is not None:
             msgs.append("house: no building-mass term found (one node)")
-        res.house_rmse_24h, res.validation = _validate(rows, p, hd, tm if mass else None)
+        res.house_rmse_24h, res.validation = _validate(rows, p, hd, tm if mass else None, rh)
         return
-    X, _ = _house_xy(rows, hd, sun, None, p)
+    X, _ = _house_xy(rows, hd, sun, None, p, rh)
     res.house_diag = _house_diag(rows, hd, X, tried)
     if len(X) < HOUSE_MIN_HOURS:
         msgs.append(f"house: too little data ({len(X)} usable hours, need {HOUSE_MIN_HOURS}); {res.house_diag['summary']}")
@@ -362,10 +400,31 @@ def _water(p: Params, r: dict) -> float:
     return water_reading(p, r["flow"], r.get("inlet") if _ok(r.get("inlet")) else None, r.get("q"))
 
 
-def _fit_emitters(rows: list[dict], p: Params, res: FitResult, msgs: list[str], n: float) -> None:
-    """log Q = log U + n·log(T_water − T_room), with n fixed (the setting) and U fitted; T_water the water's mean
-    (_water: the outlet before 0.28). A free n is poorly determined from the narrow flow range a heat pump runs at,
-    and wanders (0.94–1.49 on a radiator house); a fixed n predicted the needed flow temperature better."""
+EMITTER_U_REL_SD = 0.10          # an emitter fit with U less certain than this (relative standard error) is not used
+EMITTER_DESIGN_OUT = -10.0       # °C: the design outdoor temperature (Q_design = the house's heat loss there)
+EMITTER_DESIGN_ROOM = 20.0
+EMITTER_DESIGN_DT = (5.0, 40.0)  # K: the mean water − room at the design heat, a logical range
+EMITTER_EN442 = (2.0, 60.0)      # kW at 50 K (EN 442 rating) without a house model yet
+
+
+def emitter_range(p: Params, n: float, house_known: bool) -> tuple[float, float, str]:
+    """The logical range of U (kW/K^n) for this house: the design heat Q_design (heat loss at −10 °C) delivered at
+    a mean water 5–40 K above the room; without a house model yet the emitters' rating 2–60 kW at 50 K (EN 442)."""
+    if house_known and p.heat_loss > 0:
+        q = p.heat_loss * (EMITTER_DESIGN_ROOM - EMITTER_DESIGN_OUT)
+        lo, hi = EMITTER_DESIGN_DT
+        return q / hi ** n, q / lo ** n, f"Q_design {q:.1f} kW at {lo:g}-{hi:g} K"
+    lo, hi = EMITTER_EN442
+    return lo / 50.0 ** n, hi / 50.0 ** n, f"{lo:g}-{hi:g} kW at 50 K (EN 442; no house model yet)"
+
+
+def _fit_emitters(rows: list[dict], p: Params, res: FitResult, msgs: list[str], n: float,
+                  prior: Params | None = None) -> bool:
+    """log Q = log U + n·log(T_water − T_room), with n set (the Water loop model's fitted n when certain, else the
+    emitter type's) and U fitted; T_water the water's mean (_water: the outlet before 0.28). Accepted (returns True,
+    p.emitter_u set) only within the logical range for the house (emitter_range; the house model in use: prior,
+    the fit's defaults) and with U's relative standard error ≤ 10 %; otherwise the house fit takes the measured house
+    heat (the bootstrap) and res.emitters says why."""
     Xe, ye = [], []
     for r in rows:
         if _ok(r["q"], r["flow"], r["room"]) and r["q"] >= HEATING_KW and _water(p, r) - r["room"] > EMITTER_MIN_DT:
@@ -373,22 +432,40 @@ def _fit_emitters(rows: list[dict], p: Params, res: FitResult, msgs: list[str], 
             ye.append(math.log(r["q"]))
     if len(Xe) < EMITTER_MIN_HOURS:
         msgs.append(f"emitters: too little data ({len(Xe)} hours)")
-    else:
-        dev = [yy - n * xx[0] for xx, yy in zip(Xe, ye)]
-        lu = sum(dev) / len(dev)
-        sd = math.sqrt(sum((v - lu) ** 2 for v in dev) / (len(dev) - 1))
-        p.emitter_u = math.exp(lu)
-        res.params.update(emitter_u=p.emitter_u)
-        res.stderr.update(emitter_u=p.emitter_u * sd / math.sqrt(len(dev)))
+        res.emitters = {"in_use": False, "hours": len(Xe), "n": n, "why": f"too little data ({len(Xe)} hours)"}
+        return False
+    dev = [yy - n * xx[0] for xx, yy in zip(Xe, ye)]
+    lu = sum(dev) / len(dev)
+    sd = math.sqrt(sum((v - lu) ** 2 for v in dev) / (len(dev) - 1))
+    u, rel = math.exp(lu), sd / math.sqrt(len(dev))           # the standard error of ln U = U's relative error
+    from .config import CFG as _C
+    known = prior is not None and abs(prior.heat_loss - _C["model_defaults"]["heat_loss"]) > 1e-9
+    lo, hi, what = emitter_range(prior or p, n, known)
+    why = None
+    if rel > EMITTER_U_REL_SD:
+        why = f"U uncertain (±{100 * rel:.0f} % > {100 * EMITTER_U_REL_SD:.0f} %)"
+    elif not lo <= u <= hi:
+        why = f"U {u:.3f} outside {lo:.3f}-{hi:.3f} ({what})"
+    res.emitters = {"u": round(u, 4), "u_rel_sd": round(rel, 4), "n": n, "hours": len(dev),
+                    "range": [round(lo, 4), round(hi, 4)], "range_from": what, "in_use": why is None, "why": why}
+    if why is not None:
+        msgs.append(f"emitters: not used, {why}: the house fit takes the measured house heat")
+        return False
+    p.emitter_u = u
+    res.params.update(emitter_u=p.emitter_u)
+    res.stderr.update(emitter_u=p.emitter_u * rel)
+    return True
 
 
-def _validate(rows: list[dict], p: Params, days: set[int] | None = None, tm: dict | None = None):
+def _validate(rows: list[dict], p: Params, days: set[int] | None = None, tm: dict | None = None,
+              rh: dict | None = None):
     """Free-running simulation, reset to the measurement every 24 h (on `days` only, when given); the
     building mass (tm: measured, by ts) is reset with it and then follows the simulated room.
     Returns (rmse, series)."""
     err, series = [], []
     t_sim = t_m = None
     slow = smooth_irr_rows(rows)
+    rh = room_heat_series(rows, p) if rh is None else rh
     for k, r in enumerate(rows):
         if not _ok(r["room"], r["out"], r["q"]) or (days is not None and int(r["ts"]) // 86400 not in days):
             t_sim = None
@@ -401,7 +478,11 @@ def _validate(rows: list[dict], p: Params, days: set[int] | None = None, tm: dic
         series.append([r["ts"], round(r["room"], 2), round(t_sim, 2)])
         w = r["wind"] if _ok(r.get("wind")) else 0.0
         irr = r["irr"] if _ok(r.get("irr")) else 0.0
-        t_new = room_step(p, t_sim, room_heat(r, p), r["out"], w, irr, 1.0, slow[k], t_m, local_hour(r["ts"] + 1800))
+        qr = rh.get(r["ts"])
+        if qr is None:                                 # heating without a flow reading: a gap, restart after it
+            t_sim = None
+            continue
+        t_new = room_step(p, t_sim, qr, r["out"], w, irr, 1.0, slow[k], t_m, local_hour(r["ts"] + 1800))
         t_m = None if t_m is None else mass_step(t_m, t_new, 1.0)
         t_sim = t_new
     rmse = math.sqrt(sum(e * e for e in err) / len(err)) if err else math.nan
@@ -654,7 +735,27 @@ def fit_water_mass(rows5: list[dict], p: Params, min_off_min: float = 15, only_c
     return out
 
 
-EMITTER_N_GRID = (1.0, 1.1, 1.2, 1.3, 1.4, 1.5)      # fancoils ≈ 1.0, underfloor ≈ 1.1, radiators ≈ 1.3
+EMITTER_N_GRID = (1.0, 1.1, 1.2, 1.3, 1.4)           # fancoils ≈ 1.0, underfloor ≈ 1.1, radiators ≈ 1.3, mixed between
+EMITTER_N_MAX_SD = 0.1                                # the fitted n is used only when this certain (else the type's)
+EMITTER_TYPE_N = {"radiators": 1.3, "underfloor": 1.1, "fancoil": 1.0, "mixed": 1.15}
+
+
+def emitter_n_sd(scores: dict, hours: float) -> float | None:
+    """The fitted n's standard error from the return error's profile over n: rmse²(n) ≈ rmse²_min + a·(n − n₀)²
+    (a parabola through the best grid point and its neighbours), sd = rmse_min / √(hours · a) (hours: the
+    independent samples; 5-minute errors within an hour are correlated). None when not determinable (a flat
+    profile or the best at the grid's edge: n is then as uncertain as the range)."""
+    ns = sorted(scores)
+    if len(ns) < 3 or hours <= 0:
+        return None
+    k = min(range(len(ns)), key=lambda i: scores[ns[i]])
+    if k == 0 or k == len(ns) - 1:
+        return None
+    (x0, x1, x2), (y0, y1, y2) = ns[k - 1:k + 2], [scores[x] ** 2 for x in ns[k - 1:k + 2]]
+    a = ((y2 - y1) / (x2 - x1) - (y1 - y0) / (x1 - x0)) / (x2 - x0)
+    if a <= 0:
+        return None
+    return math.sqrt(y1) / math.sqrt(hours * a)
 
 
 def _golden(f, lo: float, hi: float, steps: int = 12) -> tuple[float, float]:
@@ -705,8 +806,11 @@ def fit_water_loop(rows5: list[dict], p: Params, fit_n: bool = True) -> dict:
         return {"water_mass": None, "emitter_u": None, "emitter_n": None, "hours": 0.0}
     n, u, r, c = out
     ok = r.get("water_mass") is not None
+    sd = emitter_n_sd(scores, r.get("hours") or 0.0) if fit_n and ok else None
     return {**r, "rmse": round(r["rmse"], 2), "water_mass": round(c, 3) if ok else None,
-            "emitter_u": round(u, 4) if ok else None, "emitter_n": n if ok else None, "n_scores": scores}
+            "emitter_u": round(u, 4) if ok else None, "emitter_n": n if ok else None, "n_scores": scores,
+            "emitter_n_sd": None if sd is None else round(sd, 3),
+            "emitter_n_ok": bool(fit_n and ok and sd is not None and sd <= EMITTER_N_MAX_SD)}
 
 
 MASS_WARM_5MIN = 12 * 12                               # 5-minute steps: the mass temperature settles first (12 h)

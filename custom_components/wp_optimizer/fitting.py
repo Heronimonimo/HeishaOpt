@@ -115,14 +115,14 @@ class FittingMixin:
             self._loop_dt = self.loop_dt_table() or []  # the water's mean from outlet and inlet (Params.loop_dt)
             table = TABLES.get(self.table_key) if self.table_key else None
             p_in = self.params()
-            hn = (getattr(self, "hydraulic", None) or {}).get("emitter_n")
-            if self.settings.get("correct_water_temps") and self.watercal.days and hn:
-                p_in.emitter_n = float(hn)                 # true water: the emitter exponent the hydraulic part fitted
+            n_use, n_why = self.emitter_n_choice()
+            p_in.emitter_n = n_use
             fit = await self.hass.async_add_executor_job(fit_all, rows, p_in, rows5, dh, dts, table,
                                                          int(self.settings["fit_days"]))
             if p_in.emitter_n != self.params().emitter_n:
                 fit.params["emitter_n"] = p_in.emitter_n     # applied with the fit, so U and n stay a pair
-                fit.message += f"; emitter exponent {p_in.emitter_n:g} (fitted by the hydraulic part on the true water)"
+            fit.emitters["n_from"] = n_why
+            fit.message += f"; emitter exponent {p_in.emitter_n:g} ({n_why})"
             fit.message += f"; heat measured with {used}"
             fit.house_envelope = house_envelope(rows, int(self.settings["fit_days"]))   # the house part's own range
             self.hass.async_create_task(self.async_update_unit_factors())   # daily: the unit factors (unit_factors.py)
@@ -157,6 +157,7 @@ class FittingMixin:
                     self.hydraulic = {"water_mass": wl.get("water_mass"), "emitter_u": wl.get("emitter_u"),
                                       "emitter_u_house": round(p_fit.emitter_u, 4), "emitter_n": wl.get("emitter_n"),
                                       "emitter_n_house": p_fit.emitter_n, "n_scores": wl.get("n_scores"),
+                                      "emitter_n_sd": wl.get("emitter_n_sd"), "emitter_n_ok": wl.get("emitter_n_ok"),
                                       "rmse_k": wl.get("rmse"), "hours": wl.get("hours"),
                                       "circuit": circuit_ratio(rows5h), "envelope": hyd_envelope(rows5h),
                                       "fitted_at": _time.time()}
@@ -499,3 +500,19 @@ class FittingMixin:
                     if has_alt else None)
             st.qmax_off = q_off if has_alt else None
             st.qmax = max(q_off, q_on or 0.0)
+
+    def emitter_n_choice(self) -> tuple[float, str]:
+        """The emitter exponent in use: the Water loop model's fitted n when it is certain (± ≤ 0.1, within 1.0-1.4,
+        on the corrected water temperatures), else the emitter type's default (radiators 1.3, underfloor 1.1, fancoil
+        1.0, mixed 1.15). (n, why)"""
+        from .fit import EMITTER_N_MAX_SD, EMITTER_TYPE_N
+        kind = str(self.settings.get("emitter_type") or "radiators")
+        n_type = EMITTER_TYPE_N.get(kind, EMITTER_TYPE_N["radiators"])
+        h = getattr(self, "hydraulic", None) or {}
+        hn, sd = h.get("emitter_n"), h.get("emitter_n_sd")
+        if not (self.settings.get("correct_water_temps") and self.watercal.days):
+            return n_type, f"the {kind} default (the water temperatures are not corrected)"
+        if hn is None or not h.get("emitter_n_ok"):
+            why = "no fit yet" if hn is None else ("uncertain" if sd is None else f"± {sd:g} > {EMITTER_N_MAX_SD:g}")
+            return n_type, f"the {kind} default; the Water loop model's n {hn if hn is not None else '–'} not used: {why}"
+        return float(hn), f"fitted by the Water loop model, ± {sd:g}"

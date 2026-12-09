@@ -358,17 +358,24 @@ def water_steady(p: Params, q: float) -> float:
     return (max(0.0, q) / max(1e-6, p.emitter_u)) ** (1.0 / max(0.5, p.emitter_n)) if q > 0 else 0.0
 
 
+WATER_MASS_DEFAULT = _D["water_mass"] or 0.16   # kWh/K: the water node's capacity before a fit finds it
+
+
+def water_mass(p: Params) -> float:
+    """The water node's heat capacity in use (kWh/K): the fitted one, else the default (never 'the water follows at
+    once': the house fit, the plan and the live node all carry the water the same way)."""
+    return p.water_mass if p.water_mass > 0 else WATER_MASS_DEFAULT
+
+
 def water_step(p: Params, x: float, q_in: float, dt_h: float) -> tuple[float, float]:
     """The heating water as a node: heat q_in (heat pump + boiler) goes into the water (water_mass, kWh/K), the
     radiators give emit(x) to the room. x: water excess over the room (water − room, K; water_reading) at the start. Returns (x at
     the end, the radiators' mean heat to the room over the step, kW). Integrated in WATER_SUBSTEPS pieces, each
-    exact for the emitter law linearised at its start: the energy balance holds exactly. Without a water mass the
-    water follows at once (x = water_steady(q_in)) and the room gets q_in, the model before 0.26.
+    exact for the emitter law linearised at its start: the energy balance holds exactly. The capacity: water_mass(p)
+    (the default before a fit finds it; before 0.28 a missing one let the water follow at once).
     Measured here: about 0.16 kWh/K, flow time constant ~25 min at minimum load (starts after an off block, the
     return temperature after a stop); after a stop the water gives most of its heat to the rooms within ~40 min."""
-    C = p.water_mass
-    if C <= 0:
-        return water_steady(p, q_in), q_in
+    C = water_mass(p)
     n = max(1, WATER_SUBSTEPS)
     h = dt_h / n
     e_sum = 0.0

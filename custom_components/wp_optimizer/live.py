@@ -566,9 +566,6 @@ class LiveMixin:
                     and not unsafe and not self.dhw_now)
         if measured and heat is not None and heat >= DROP_OFF_KW:
             self._lpm_heating = pump
-        if p.water_mass <= 0:
-            self.water_x, self._water_ts = None, now
-            return
         if measured:
             self.water_x = max(0.0, water_reading(p, outlet, inlet, heat) - room)
         elif self.water_x is not None and self._water_ts is not None:

@@ -59,7 +59,7 @@ res = F.FitResult()
 pe = M.Params(**{**p.as_dict(), "emitter_u": 0.3})
 F._fit_emitters(hourly, pe, res, [], 1.4)
 assert abs(pe.emitter_u - p.emitter_u) < 1e-6, pe.emitter_u                     # u on the mean, not on the outlet
-assert abs(F.room_heat(hourly[0], p) - 3.0) < 1e-6
+assert abs(F.room_heat_series(hourly, p)[hourly[0]["ts"]] - 3.0) < 1e-3     # steady: the emitters give the heat
 
 # the plan: heating steps' flow (the outlet) is the water's mean + the rise; the water itself without it
 steps = [O.Step(ts=k * 900.0, dt_h=0.25, price=(0.20 if 16 <= k < 32 else 0.45), t_out=4.0, wind=10.0, irr=0.0,
