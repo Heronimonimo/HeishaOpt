@@ -28,7 +28,7 @@ from . import core, gate, keymark, registry, tables
 ROOT = os.path.normpath(os.path.join(os.path.dirname(__file__), '..', '..'))
 HW_OUT = os.path.join(ROOT, 'custom_components', 'wp_optimizer', 'hardware', 'support.yaml')
 DOC_OUT = os.path.join(ROOT, 'docs', 'supported-models.md')
-HEISHAMON = os.path.join(os.path.dirname(__file__), 'config', 'heishamon_models.yaml')
+HEISHAMON = os.path.join(ROOT, 'custom_components', 'wp_optimizer', 'hardware', 'heishamon_models.yaml')
 QUALIFYING = ('in', 'partial', 'holdout')
 LEVEL_TEXT = {'live': 'trained on live data', 'tables': 'trained on table data', 'none': 'not supported'}
 
@@ -117,11 +117,17 @@ def level2_estimate(gates: dict) -> dict | None:
 
 
 def heishamon_models() -> list[dict]:
-    """The Models HeishaMon recognises (config/heishamon_models.yaml, identifiers only), when present."""
+    """The Models HeishaMon recognises (hardware/heishamon_models.yaml, identifiers only), when present."""
     if not os.path.exists(HEISHAMON):
         return []
     doc = _parse(HEISHAMON)
-    return [m for m in (doc.get('models') or []) if isinstance(m, dict)]
+    out, seen = [], set()
+    for m in (doc.get('models') or []):                      # one row per outdoor / monobloc unit
+        code = isinstance(m, dict) and (m.get('outdoor_code') or m.get('code'))
+        if code and code not in seen:
+            seen.add(code)
+            out.append({**m, 'code': code})
+    return out
 
 
 def to_yaml(rows: list[dict]) -> str:
@@ -170,7 +176,7 @@ def to_markdown(rows: list[dict]) -> str:
     hm_codes = {str(m.get('code')) for m in hm if m.get('code')}
     out = ['# Supported Models and their accuracy', '',
            '<!-- generated from the hardware files, tools/modelbuild/config/units.yaml, config/gate.yaml and '
-           'config/heishamon_models.yaml by `python -m tools.modelbuild.support --write`; do not edit (the Tests '
+           'hardware/heishamon_models.yaml by `python -m tools.modelbuild.support --write`; do not edit (the Tests '
            'workflow fails when this file is stale) -->', '',
            'HeishaOpt\'s cycle model is fitted per Series. A Model has one of two support levels:', '',
            '- **Trained on live data** (level 1): its Series is fitted on public units with MID-metered heat and '
@@ -221,9 +227,12 @@ def to_markdown(rows: list[dict]) -> str:
     for m in hm:
         code = str(m.get('code') or '')
         if code and code not in have:
-            src = '; '.join(str(x) for x in (m.get('keymark'), m.get('docs')) if x) or '—'
-            cells = [code, m.get('series') or '—', m.get('type') or '—', m.get('refrigerant') or '—', 'yes', '—',
-                     LEVEL_TEXT['none'] + (f" ({m.get('gap')})" if m.get('gap') else ''), src, '—', '—', '—']
+            km = [f"HP KEYMARK certificate {k.get('certificate')}" for k in (m.get('keymark') or []) if isinstance(k, dict)]
+            src = '; '.join(([f"Panasonic table {m['panasonic_table']}"] if m.get('panasonic_table') else []) + km) or '—'
+            gaps = ', '.join(str(g) for g in (m.get('gaps') or []))
+            cov = 'T' if (m.get('heishaopt') or {}).get('reference_table') else '—'
+            cells = [code, m.get('series') or '—', m.get('type') or '—', m.get('refrigerant') or '—', 'yes', cov,
+                     LEVEL_TEXT['none'] + (f' ({gaps})' if gaps else ''), src, '—', '—', '—']
             out.append('| ' + ' | '.join(str(c).replace('|', '/') for c in cells) + ' |')
     out += ['', '## Units', '',
             'Every public Panasonic system looked at ([units](units.md) has the meters and decisions). Test scores: '

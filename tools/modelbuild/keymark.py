@@ -26,17 +26,37 @@ import urllib.request
 BASE = 'https://www.heatpumpkeymark.com/en/?type=109126'
 CSV_URL = (BASE + '&tx_pskeymark_frontend%5Bsubtype%5D={sid}&tx_pskeymark_frontend%5BpageType%5D=109126'
            '&tx_pskeymark_frontend%5Baction%5D=exportCsv&tx_pskeymark_frontend%5Bcontroller%5D=Export')
-# subtype id: (certificate, certification date, Models). Holder: Panasonic Marketing Europe GmbH; body DIN CERTCO.
+# subtype id: (certificate, certification date, outdoor / monobloc Models whose data are taken from it). Holder:
+# Panasonic Marketing Europe GmbH (heatpumpkeymark.com holder 519); body DIN CERTCO. One subtype per Model: the unit
+# alone where listed, else the first tank combination (space heating is the same). From the coverage inventory of
+# 9 Dec 2026 (all 40 Panasonic heating subtypes; tank and AiO duplicates left out).
 SUBTYPES = {
-    4130: ('011-1W0398', '2020-08-06', ['MDC05J3E5']),
-    7170: ('011-1W0399', '2020-08-06', ['MDC07J3E5']),
-    6889: ('011-1W0400', '2020-08-06', ['MDC09J3E5']),
-    7523: ('011-1W0463', '2021-11-10', ['MXC09J3E8', 'MXC12J9E8']),
-    3812: ('011-1W0631', '2023-05-22', ['WDG05LE5', 'WDG07LE5']),
-    3813: ('011-1W0632', '2023-05-22', ['WDG09LE5']),
-    7184: ('011-1W0850', '2024-07-22', ['WXG09ME5', 'WXG12ME5', 'WXG09ME8', 'WXG12ME8']),
-    5982: ('011-1W0924', '2024-11-27', ['WXG16ME8']),
-    4133: ('011-1W0206', '2020-01-08', ['MXC09H3E8', 'MXC12H9E8']),   # T-CAP H monobloc (Series TCH, branch hseries)
+    7523: ('011-1W0463', '2021-11-10', ['MXC09J3E5', 'MXC09J3E8', 'MXC12J6E5', 'MXC12J9E8']),   # Aquarea Monobloc 9-12 kW T-CAP (J Series) + TD20 (lists the unit alone)
+    3378: ('011-1W0562', '2022-12-22', ['MXC16J9E8']),   # Aquarea Monobloc 16 kW T-CAP (J Series) + TD20
+    3802: ('011-1W0604', '2023-04-28', ['UDZ03KE5']),   # Aquarea Split 3 kW STD (K Series)
+    3812: ('011-1W0631', '2023-05-22', ['WDG05LE5', 'WDG07LE5']),   # Aquarea Hydro Split 5-7 kW STD (L Series)
+    3813: ('011-1W0632', '2023-05-22', ['WDG09LE5']),   # Aquarea Hydro Split 9 kW STD (L Series)
+    4129: ('011-1W0509', '2021-12-08', ['MDC12H6E5', 'MDC16H6E5']),   # Aquarea Monobloc 12-16 kW STD (H Series)
+    4130: ('011-1W0398', '2020-08-06', ['MDC05J3E5']),   # Aquarea Monobloc 5 kW STD (J Series)
+    4133: ('011-1W0206', '2020-01-08', ['MXC09H3E5', 'MXC09H3E8', 'MXC12H6E5', 'MXC12H9E8']),   # Aquarea Monobloc 9-12 kW T-CAP (H Series)
+    4134: ('011-1W0515', '2021-12-08', ['UD12HE5', 'UD12HE8', 'UD16HE5', 'UD16HE8']),   # Aquarea Split 12-16 kW STD (H Series)
+    4135: ('011-1W0510', '2021-12-08', ['UQ16HE8', 'UX16HE8']),   # Aquarea Split 16 kW T-CAP (H Series)
+    4136: ('011-1W0207', '2020-01-08', ['UD03JE5', 'UD05JE5']),   # Aquarea Split 3-5 kW STD (J Series)
+    4137: ('011-1W0208', '2020-01-08', ['UD07JE5']),   # Aquarea Split 7 kW STD (J Series)
+    4138: ('011-1W0209', '2020-01-08', ['UD09JE5']),   # Aquarea Split 9 kW STD (J Series)
+    4139: ('011-1W0511', '2021-11-09', ['UQ09HE8', 'UQ12HE8', 'UX09HE5', 'UX09HE8', 'UX12HE5', 'UX12HE8']),   # Aquarea Split 9-12 kW T-CAP (H Series)
+    4685: ('011-1W0605', '2023-04-28', ['UDZ05KE5', 'UDZ07KE5', 'UDZ09KE5']),   # Aquarea Split 5-9 kW STD (K Series)
+    5928: ('011-1W0925', '2024-11-14', ['WXG20ME8', 'WXG25ME8']),   # Aquarea T-CAP 20-25 kW (M Series)
+    5982: ('011-1W0924', '2024-11-27', ['WXG16ME8']),   # Aquarea T-CAP 16 kW (M Series)
+    6889: ('011-1W0400', '2020-08-06', ['MDC09J3E5']),   # Aquarea Monobloc 9 kW STD (J Series)
+    7168: ('011-1W1146', '2026-01-01', ['WXG30ME8']),   # Aquarea T-CAP 30 kW (M Series)
+    7170: ('011-1W0399', '2020-08-06', ['MDC07J3E5']),   # Aquarea Monobloc 7 kW STD (J Series)
+    7184: ('011-1W0850', '2024-07-22', ['WXG09ME5', 'WXG09ME8', 'WXG12ME5', 'WXG12ME8']),   # Aquarea T-CAP 9-12 kW (M Series)
+    7236: ('011-1W0606', '2023-04-28', ['UQZ09KE8', 'UQZ12KE8', 'UXZ09KE5', 'UXZ09KE8', 'UXZ12KE5', 'UXZ12KE8']),   # Aquarea Split 9-12 kW T-CAP (K Series)
+    7594: ('011-1W1108', '2025-10-13', ['UDZ09KE8', 'UDZ12KE5', 'UDZ12KE8', 'UDZ16KE5']),   # Aquarea Split 9-16 kW STD (K Series)
+    7595: ('011-1W1107', '2025-10-13', ['UDZ16KE8']),   # Aquarea Split 16 kW STD 3ph. (K Series)
+    8168: ('011-1W0780', '2024-04-15', ['UQZ16KE8', 'UXZ16KE8']),   # Aquarea Split 16 kW T-CAP (K series)
+    8187: ('011-1W1374', '2026-10-28', ['WDG09ME8', 'WDG12ME5', 'WDG12ME8', 'WDG16ME5', 'WDG16ME8']),   # Aquarea STD 9-16 kW (M series)
 }
 # EN 14825 water-out temperature (°C) by outdoor Tj, variable outlet: {climate: {temperature code: [(Tj, out)]}}.
 # Sources: average climate: EN 14825:2013 Tables 12 and 18 as reproduced in RISE/SP test report 4P01457-02 (2014,
