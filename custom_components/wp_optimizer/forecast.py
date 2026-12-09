@@ -59,8 +59,8 @@ class ForecastMixin:
         now = _time.time()
         if self._om and now - self._om[0] < MIN_FETCH_S:     # several replans in a row (settings changes)
             return self._om[1], self._om[2]
-        get = self._http_get()
         try:
+            get = self._http_get()
             past = self.wx_hist.past_days(now)
             async with get(openmeteo.URL, params=openmeteo.query(self.hass.config.latitude, self.hass.config.longitude,
                                                                  past)) as r:
