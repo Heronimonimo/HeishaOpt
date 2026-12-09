@@ -431,9 +431,13 @@ def steady_rows(paths, cw: float, min_run_min: int = 30, interval: int = 300) ->
             continue
         fr = r.get('heatpump_flowrate')
         lpm = fr if (fr is not None and 3 < fr < 60) else q / 1000 / (cw * (fT - rT))
+        j = bisect.bisect_right(neg, t)                  # minutes since the last and to the next defrost (None: > 24 h)
+        since = (t - neg[j - 1]) / 60.0 if j > 0 and t - neg[j - 1] <= 86400 else None
+        nxt = (neg[j] - t) / 60.0 if j < len(neg) and neg[j] - t <= 86400 else None
         out.append({'ts': t, 'pel': P / 1000, 'q': q / 1000, 'flowT': fT, 'retT': rT, 'out': out_t,
                     'rh': r.get('wx_rh') or 85.0, 'wind': r.get('wx_wind') if r.get('wx_wind') is not None else 3.0,
-                    'wxT': r.get('wx_T') if r.get('wx_T') is not None else out_t, 'lpm': lpm, 'run': run, 'dhw': is_dhw})
+                    'wxT': r.get('wx_T') if r.get('wx_T') is not None else out_t, 'lpm': lpm, 'run': run, 'dhw': is_dhw,
+                    'out_unit': r.get('heatpump_outsideT'), 'dfr_since': since, 'dfr_next': nxt})
     log['steady_rows'] = len(out)
     if sid_ is not None:
         CLEAN_LOG[sid_] = log

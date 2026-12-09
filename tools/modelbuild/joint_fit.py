@@ -16,7 +16,7 @@ import statistics as S
 import time
 from concurrent.futures import ProcessPoolExecutor
 
-from . import registry as REG, core, keymark as KM, oem_data as oem
+from . import registry as REG, core, keymark as KM, oem_data as oem, resid as RESIDM
 from .units import LABEL_HW, SERIES
 
 HW_FREE: dict = {}                    # --multi: 'name@series' → bounds (per hardware type)
@@ -157,6 +157,8 @@ def _edge_sample(FIT, rr, per, seed, extra=frozenset()):
 
 
 TABLE_FIT: dict = {}                  # --tables: {'panasonic': points, 'keymark': points, 'weight': w}
+TABLE_HELD: dict = {}                 # --table-holdout: source → indices (into TABLE_ALL[source]) not fitted, scored apart
+RESID = {'on': False, 't0': 0.0, 'train_rows': 1500}   # --resid: residual analysis of the held-out rows (resid.py)
 TABLE_ALL: dict = {}                  # every table source available (scored after the fit: the cross-check)
 REPORT: dict = {}                     # sid → the units report (registry status and reason, window, rows, exclusions)
 STRATA: dict = {}                     # --stratify: per Series {bin: (rows available, rows taken)} (in the result)
@@ -392,6 +394,22 @@ def dpd_scale(RF, base_hw: str, hw: str) -> float:
     return (vb / vh) ** 2 if vb and vh else 1.0
 
 
+def _resid_row(RF, p, col, r, hz, pt, uf, sid, e_q):
+    """--resid: one held-out row into the collector: its features and the electricity residual at the measured heat
+    (first order: the model's dP/dHz and dQ/dHz at the row)."""
+    e_p = None
+    try:
+        pt1 = RF.heating(RF.for_hw(p, r.get('hw')), hz + 1.0, r['retT'], r['lpm'], r['out'], r['rh'], None)
+        sq, sp = pt1.heat_kw - pt.heat_kw, pt1.power_kw - pt.power_kw
+        if sq > 1e-4:
+            q_true = (r['q'] - p.get('delta_t_sensor_offset_k', 0.0) * r['lpm'] * RF.CW) / uf
+            e_p = -100.0 * (q_true - pt.heat_kw) / sq * sp / r['pel']
+    except (ValueError, OverflowError, ZeroDivisionError):
+        pass
+    label = (REPORT.get(sid) or {}).get('label') or str(r.get('hw'))
+    col.add(str(sid), label, RESIDM.features(r, hz, pt, RESID['t0'], oem.SIZE_KW.get(sid)), e_q, e_p, r['ts'])
+
+
 def fit_set(args):
     """One fit (pooled or one unit): outer iterations of infer-Hz → fit."""
     name, raws, start, n_rows, outer, iters, unit_gain, unit_ids, extra, seed, val_raws = args
@@ -419,6 +437,7 @@ def fit_set(args):
     opts = FIT.FitOptions(**o)
     per = max(50, n_rows // max(1, len(raws)))
     cost = None
+    rows = []                                                # --eval (outer 0): no fit rows
     FLOOR['rows'] = {}
     if FLOOR['sigma'] > 0:
         for i, raw in enumerate(raws):
@@ -477,6 +496,7 @@ def fit_set(args):
     t_v = time.time()
     # validation on all rows (inferred Hz under the final p): heat error by inferred Hz and return temperature
     stats = {'_sample': sample_cover(rows)}                    # the last fit sample per outdoor bin (taken out in main)
+    col = RESIDM.Collector() if RESID['on'] else None
     for i, raw in enumerate(val_raws):
         uf = p.get(f'{FIT.FACTOR_KEY}u{unit_ids[i]}', 1.0) if unit_gain else 1.0   # the unit's Unit heat factor
         e, inv, pbin, grid, months, dhw_e, obins = [], [], {}, {}, {}, {}, {}
@@ -491,9 +511,12 @@ def fit_set(args):
                 dhw_e.setdefault('all', []).append(ed); dhw_e.setdefault(fb, []).append(ed)
                 dhw_e.setdefault('m:' + time.strftime('%Y-%m', time.gmtime(r['ts'])), []).append(ed)
                 continue
-            q = RF.heating(RF.for_hw(p, r.get('hw')), hz, r['retT'], r['lpm'], r['out'], r['rh'], None).heat_kw * uf   # measured = model × factor
+            pt_ = RF.heating(RF.for_hw(p, r.get('hw')), hz, r['retT'], r['lpm'], r['out'], r['rh'], None)
+            q = pt_.heat_kw * uf                             # measured = model × factor
             q += p.get('delta_t_sensor_offset_k', 0.0) * r['lpm'] * RF.CW
             e.append((100 * (r['q'] - q) / r['q'], hz, r['retT']))
+            if col is not None:
+                _resid_row(RF, p, col, r, hz, pt_, uf, unit_ids[i], e[-1][0])
             inv.append((100 * (r['q'] - q) / r['q'], hz, 1.0 / max(0.5, r['flowT'] - r['retT'])))
             dT = r['flowT'] - r['retT']
             for gname, bx in (('hz_x_dT', ('<3' if dT < 3 else '3-4' if dT < 4 else '4-5' if dT < 5 else '5-7' if dT < 7 else '7+')),
@@ -506,6 +529,17 @@ def fit_set(args):
             months.setdefault(time.strftime('%Y-%m', time.gmtime(r['ts'])), []).append(e[-1][0])
             t_o = r['out']
             obins.setdefault('<-7' if t_o < -7 else '-7..-2' if t_o < -2 else '-2..2' if t_o < 2 else '2..7' if t_o <= 7 else '>7', []).append(e[-1][0])
+        if col is not None and i < len(raws) and raws[i]:   # in-sample (fit period): the unit's bias per heating season
+            tr = raws[i][::max(1, len(raws[i]) // RESID['train_rows'])]
+            for r, hz in zip(tr, _par_hz(RF, HY, p, 0, [tr], list(range(len(tr))))):
+                if hz is None or r.get('dhw'):
+                    continue
+                try:
+                    qt = RF.heating(RF.for_hw(p, r.get('hw')), hz, r['retT'], r['lpm'], r['out'], r['rh'], None).heat_kw * uf
+                except (ValueError, OverflowError, ZeroDivisionError):
+                    continue
+                qt += p.get('delta_t_sensor_offset_k', 0.0) * r['lpm'] * RF.CW
+                col.add_train(str(unit_ids[i]), r['ts'], 100 * (r['q'] - qt) / r['q'])
         tilt = _tilt(e)
         tdt = _tilt(inv)                                     # the same on (Hz, 1/ΔT): measurement offset vs physics
         print(f'  validation {time.time() - t_v:.1f} s', flush=True)
@@ -525,6 +559,8 @@ def fit_set(args):
                              'lt25Hz_pct': round(S.median([x[0] for x in e if x[1] < 25] or [math.nan]), 2),
                              'ge35Hz_pct': round(S.median([x[0] for x in e if x[1] >= 35] or [math.nan]), 2)}
     stats['_se'] = {k: v for k, v in FIT.LAST.items() if not k.startswith(FIT.FACTOR_KEY)}   # Gauss–Newton standard errors
+    if col is not None:
+        stats['_resid'] = col.summary()
     return name, {k: (round(v, 6) if isinstance(v, float) else v) for k, v in p.items() if not k.startswith(FIT.FACTOR_KEY)}, cost, stats
 
 
@@ -615,7 +651,14 @@ def main(argv=None) -> None:
     ap.add_argument('--hw-group', default='', help='name:series+series:param+param — with --multi: these parameters are '
                     'shared by a group of Series (e.g. one compressor family, JD:TC+L:compressor_efficiency+...) as '
                     '"param@name", fitted on the group\'s rows; the other Series keep the shared value')
+    ap.add_argument('--resid', action='store_true', help='residual analysis of the held-out rows (resid.py): per unit and '
+                    'Series, binned and sloped against the drivers; and the table points on the outdoor x water grid')
+    ap.add_argument('--table-holdout', type=int, default=0, help='with --tables: every k-th point per Model and source is not '
+                    'fitted and is scored apart (table_scores_held)')
+    ap.add_argument('--eval', default='', help='no fit: score this result file\'s parameters (and Unit heat factors) with '
+                    'the round\'s setup (same flags as the fit it came from)')
     a = ap.parse_args(argv)
+    RESID['on'] = a.resid
     oem.STABLE_K = a.stable
     oem.NO_HEATER = a.no_heater
     oem.IDLE_HEAT = a.idle_heat
@@ -723,17 +766,27 @@ def main(argv=None) -> None:
     TABLE_ALL.clear()
     TABLE_ALL['panasonic'] = TB.panasonic_points(t_models)
     try:                                                      # fetched only for table rounds (HP KEYMARK site)
-        if a.tables:
+        if a.tables or a.resid:
             TABLE_ALL['keymark'] = TB.keymark_points(t_models, a.cache)
     except Exception as e:                                    # no Keymark data here (offline, not fetched): reported
         print(f'keymark: not available ({e})', flush=True)
     for src in TABLE_ALL:
         print(f'tables {src}: {len(TABLE_ALL[src])} points for ' + ', '.join(sorted({x["model"] for x in TABLE_ALL[src]})), flush=True)
     TABLE_FIT.clear()
+    TABLE_HELD.clear()
     for src in (x for x in a.tables.split(',') if x):
         if not TABLE_ALL.get(src):
             raise SystemExit(f'--tables {src}: no points for these Models')
         TABLE_FIT[src] = TABLE_ALL[src]
+        if a.table_holdout > 1:                              # every k-th point per Model held out (scored apart)
+            cnt, held = {}, set()
+            for j, pt in enumerate(TABLE_ALL[src]):
+                cnt[pt['model']] = cnt.get(pt['model'], 0) + 1
+                if cnt[pt['model']] % a.table_holdout == 0:
+                    held.add(j)
+            TABLE_HELD[src] = held
+            TABLE_FIT[src] = [pt for j, pt in enumerate(TABLE_ALL[src]) if j not in held]
+            print(f'tables {src}: {len(held)} of {len(TABLE_ALL[src])} points held out', flush=True)
     TABLE_FIT['weight'] = a.table_weight
     OPTS['no_oem'] = a.no_oem
     import datetime as _dtu
@@ -785,6 +838,7 @@ def main(argv=None) -> None:
     if a.test_from:
         import datetime as _dt
         cut = _dt.datetime.fromisoformat(a.test_from).replace(tzinfo=_dt.timezone.utc).timestamp()
+        RESID['t0'] = cut
     for sid in units:
         r = raws[sid] if cut is None else [x for x in raws[sid] if x['ts'] < cut]
         if a.days and r:
@@ -842,6 +896,15 @@ def main(argv=None) -> None:
         rep['rows_test'] = len(valraws.get(sid, []))
         rep['fit_rows_by_bin'] = {name: sum(lo <= r['out'] < hi for r in fitraws[sid]) for lo, hi, name in STRAT_BINS}
         rep['stratified'] = bool(a.stratify)
+    if a.eval:                                               # --eval: the result file's parameters, no fit
+        with open(a.eval) as f:
+            ev = json.load(f)
+        start.update(RF.from_legacy(ev['params']))
+        for sid, v in (ev.get('validation_pooled') or {}).items():
+            for g, fac in ((v or {}).get('unit_heat_factors') or {}).items() if isinstance(v, dict) else ():
+                start[FIT.FACTOR_KEY + g] = fac
+        a.outer = 0
+        print(f'eval: {a.eval} ({sum(k.startswith(FIT.FACTOR_KEY) for k in start)} unit heat factors), no fit', flush=True)
     jobs = [('pooled', [fitraws[s] for s in units], start, a.rows, a.outer, a.iters, a.unit_gain, units)]   # one unit + gain: the local level calibration
     if a.per_unit:
         jobs += [(str(s), [fitraws[s]], start, max(200, a.rows // 2), a.outer, a.iters, False, [s]) for s in units]
@@ -886,6 +949,7 @@ def main(argv=None) -> None:
         import io, pstats
         sio = io.StringIO(); pstats.Stats(prof, stream=sio).sort_stats('tottime').print_stats(25); print(sio.getvalue()[:6000])
     sample = {name: st.pop('_sample', None) for name, p, c, st in res}
+    resid = {name: st.pop('_resid', None) for name, p, c, st in res}
     param_se = {name: st.pop('_se', None) for name, p, c, st in res}
     out = {name: {'params': p, 'cost': c, 'validation': st} for name, p, c, st in res}
     import platform
@@ -902,6 +966,9 @@ def main(argv=None) -> None:
            'table_scores': {src: TB.score(RF, out['pooled']['params'], pts, lambda hw: RF.SERIES_OF.get(hw, hw))
                             for src, pts in TABLE_ALL.items() if pts},   # every source, fitted or not (cross-check)
            'table_points': {src: len(pts) for src, pts in TABLE_ALL.items()},
+           'table_scores_held': {src: TB.score(RF, out['pooled']['params'], [TABLE_ALL[src][j] for j in sorted(h)],
+                                               lambda hw: RF.SERIES_OF.get(hw, hw)) for src, h in TABLE_HELD.items() if h},
+           'resid': resid.get('pooled'),
            'keymark_provenance': KM.PROVENANCE if TABLE_ALL.get('keymark') else {},
            'per_unit': {k: v for k, v in out.items() if k != 'pooled'},
            'sources': st1['sources'] + [f"{oem.ATTRIBUTION}; systems {', '.join(map(str, units))}; winters from Nov 2024; "
@@ -920,6 +987,13 @@ def main(argv=None) -> None:
     saved = core.save_model(a.name or f'{a.series}_stage2', doc)
     print('saved', saved)
     md = units_report_md(a.name or f'{a.series}_stage2', REPORT, STRATA)
+    if a.resid:                                              # the residual analysis: held-out rows and the table grid
+        sof = lambda hw: RF.SERIES_OF.get(hw, hw)
+        pp = out['pooled']['params']
+        doc['resid_tables'] = {src: RESIDM.table_grid(RF, pp, pts, sof, TABLE_HELD.get(src)) for src, pts in TABLE_ALL.items() if pts}
+        md += '\n' + RESIDM.markdown(a.name or f'{a.series}_stage2', doc['resid'] or {'per_series': {}, 'per_unit': {}, 'flags': []},
+                                     {f'{src} {s}': v for src, d in doc['resid_tables'].items() for s, v in d.items()})
+        core.save_model(a.name or f'{a.series}_stage2', doc)
     with open(os.path.splitext(saved)[0] + '_units.md', 'w', encoding='utf-8') as f:
         f.write(md)
     if os.environ.get('GITHUB_STEP_SUMMARY'):                # the job summary on GitHub Actions
