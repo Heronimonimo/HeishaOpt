@@ -152,7 +152,7 @@
       const t = now - k * D, date = new Date(t * 1000 + H * 1000).toISOString().slice(0, 10), o = out(t);
       if (k % 17 === 5) { days.push({ date, status: 'missing', reason: k % 2 ? 'only 64 % of the day measured' : 'no price for 13:00' }); continue; }
       const base = 3.2 + 0.35 * Math.max(0, 12 - o), sv = +(base * (0.09 + 0.03 * Math.sin(t / 200000))).toFixed(3);
-      days.push({ date, status: 'ok', saving: sv, baseline_cost: +base.toFixed(3), measured_cost: +(base - sv).toFixed(3), factor: 1.02 });
+      days.push({ date, status: 'ok', saving: sv, saving_kwh: +(sv / 0.3).toFixed(2), baseline_cost: +base.toFixed(3), measured_cost: +(base - sv).toFixed(3), factor: 1.02 });
     }
     return { version: 1, updated_at: new Date(now * 1000).toISOString(), message: '1 day(s) computed, 1 compared', days };
   }
@@ -165,7 +165,7 @@
       async callWS(msg) {
         if (msg.type === 'wp_optimizer/panel_data') {
           const ents = {}; for (const id of Object.keys(hass.states)) { const m = id.match(/^\w+\.wpo_(.+)$/); if (m) ents[m[1]] = id; }
-          return { version: 'preview', entry_id: 'preview', sources: SOURCES, entities: ents, attributes: {}, settings: {}, air: AIR, notices: opts.notices || [], saving: savingDays(now()) };
+          return { version: 'preview', entry_id: 'preview', sources: SOURCES, entities: ents, attributes: {}, settings: {}, air: AIR, notices: opts.notices || [], saving: savingDays(now()), tariff: opts.tariff || { kind: 'dynamic', text: 'dynamic tariff' } };
         }
         if (msg.type === 'history/history_during_period') {
           const a = Date.parse(msg.start_time) / 1000, b = Math.min(Date.parse(msg.end_time) / 1000, now()), r = {}, step = b - a > 3 * D ? 300 : 60;

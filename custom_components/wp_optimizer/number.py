@@ -6,7 +6,7 @@ import logging
 from homeassistant.components.number import NumberMode, RestoreNumber
 from homeassistant.const import EntityCategory
 
-from .const import DOMAIN, NUMBERS, OLD_COMFORT, Num, comfort_from_old
+from .const import DOMAIN, ENTRY_SETTING_KEYS, NUMBERS, OLD_COMFORT, Num, comfort_from_old
 from .entity import WpoEntity
 from .util import stored_state
 
@@ -37,7 +37,7 @@ def _old_comfort(hass, entry) -> dict:
 async def async_setup_entry(hass, entry, async_add_entities) -> None:
     coord = entry.runtime_data
     converted = _old_comfort(hass, entry)
-    async_add_entities(WpoNumber(coord, n, converted.get(n.key)) for n in NUMBERS)
+    async_add_entities(WpoNumber(coord, n, converted.get(n.key)) for n in NUMBERS if n.key not in ENTRY_SETTING_KEYS)
 
 
 class WpoNumber(WpoEntity, RestoreNumber):

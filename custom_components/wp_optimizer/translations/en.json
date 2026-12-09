@@ -5,13 +5,14 @@
         "title": "HeishaOpt",
         "description": "Sensors are found automatically from HeishaMon, KNMI and your price integration. Leave a field empty to keep using the automatic choice, or pick another entity.\n\nFound:\n{found}",
         "data": {
+          "tariff": "Tariff: dynamic (a price sensor with today's and tomorrow's prices), fixed (one price per kWh) or two-rate (a peak and an off-peak price by the clock); fixed and two-rate need no price sensor",
           "room": "Room temperature (comfort reference)",
           "outdoor": "Outdoor temperature history (auto: KNMI, else HeishaMon)",
           "wind": "Wind speed in km/h (history, optional)",
           "irradiance": "Solar irradiance in W/m² (history, optional)",
           "humidity": "Outdoor relative humidity in % (history and now, optional; for the COP at the wet-bulb temperature)",
           "weather": "Weather with hourly forecast (auto: KNMI)",
-          "price": "Electricity price with a price list (auto: Nord Pool)",
+          "price": "Electricity price with a price list (auto: Nord Pool; only for a dynamic tariff)",
           "heat_power": "Heat output for space heating (auto: HeishaMon Heat Power Produced)",
           "elec_power": "Electrical power consumption (auto: HeishaMon estimate; set an S0 meter here for a precise value: its power in W, or its kWh total)",
           "dhw_power": "Heat pump DHW heat output (W or kW, optional)",
@@ -44,6 +45,20 @@
           "ipm_temp": "Inverter (IPM) temperature (auto: HeishaMon TOP55; for the refrigerant model)",
           "fan_speed": "Outdoor fan speed (auto: HeishaMon TOP62; for the refrigerant model)"
         }
+      },
+      "tariff": {
+        "title": "Tariff",
+        "description": "The prices on the same basis as a price sensor: with the switch *Price already includes tax and VAT* off (the default), markup, energy tax and VAT (their own settings) are added; for an all-in contract price turn that switch on and set the markup to 0. A fixed tariff uses only the first price. Off-peak windows may cross midnight (23:00 until 07:00); a second window with the same from and until time is off.",
+        "data": {
+          "tariff_price": "Price per kWh (fixed tariff; the normal / peak price of a two-rate tariff)",
+          "tariff_offpeak_price": "Off-peak price per kWh",
+          "tariff_offpeak_start": "Off-peak from",
+          "tariff_offpeak_end": "Off-peak until",
+          "tariff_offpeak2_start": "Second off-peak window from (same as until: none)",
+          "tariff_offpeak2_end": "Second off-peak window until",
+          "tariff_offpeak_weekend": "Saturday and Sunday off-peak all day",
+          "tariff_offpeak_holidays": "Public holidays off-peak all day (the country set in Home Assistant)"
+        }
       }
     },
     "abort": {
@@ -58,13 +73,14 @@
       "init": {
         "title": "Sources",
         "data": {
+          "tariff": "Tariff: dynamic (a price sensor with today's and tomorrow's prices), fixed (one price per kWh) or two-rate (a peak and an off-peak price by the clock); fixed and two-rate need no price sensor",
           "room": "Room temperature (comfort reference)",
           "outdoor": "Outdoor temperature history (auto: KNMI, else HeishaMon)",
           "wind": "Wind speed in km/h (history, optional)",
           "irradiance": "Solar irradiance in W/m² (history, optional)",
           "humidity": "Outdoor relative humidity in % (history and now, optional; for the COP at the wet-bulb temperature)",
           "weather": "Weather with hourly forecast (auto: KNMI)",
-          "price": "Electricity price with a price list (auto: Nord Pool)",
+          "price": "Electricity price with a price list (auto: Nord Pool; only for a dynamic tariff)",
           "heat_power": "Heat output for space heating (auto: HeishaMon Heat Power Produced)",
           "elec_power": "Electrical power consumption (auto: HeishaMon estimate; set an S0 meter here for a precise value: its power in W, or its kWh total)",
           "dhw_power": "Heat pump DHW heat output (W or kW, optional)",
@@ -99,6 +115,20 @@
           "hide_panel": "Hide the HeishaOpt panel in the sidebar"
         },
         "description": "Sensors are found automatically from HeishaMon, KNMI and your price integration. Leave a field empty to keep using the automatic choice, or pick another entity.\n\nFound:\n{found}"
+      },
+      "tariff": {
+        "title": "Tariff",
+        "description": "The prices on the same basis as a price sensor: with the switch *Price already includes tax and VAT* off (the default), markup, energy tax and VAT (their own settings) are added; for an all-in contract price turn that switch on and set the markup to 0. A fixed tariff uses only the first price. Off-peak windows may cross midnight (23:00 until 07:00); a second window with the same from and until time is off.",
+        "data": {
+          "tariff_price": "Price per kWh (fixed tariff; the normal / peak price of a two-rate tariff)",
+          "tariff_offpeak_price": "Off-peak price per kWh",
+          "tariff_offpeak_start": "Off-peak from",
+          "tariff_offpeak_end": "Off-peak until",
+          "tariff_offpeak2_start": "Second off-peak window from (same as until: none)",
+          "tariff_offpeak2_end": "Second off-peak window until",
+          "tariff_offpeak_weekend": "Saturday and Sunday off-peak all day",
+          "tariff_offpeak_holidays": "Public holidays off-peak all day (the country set in Home Assistant)"
+        }
       }
     },
     "error": {
@@ -133,6 +163,15 @@
     "removed_entities_in_use": {
       "title": "HeishaOpt: automations or scripts use removed entities",
       "description": "These automations and scripts still use HeishaOpt entities that were removed. Settings that became fixed values have no successor (remove the action); the test mode's switch and numbers are now the service wp_optimizer.test_run:\n\n{used}\n\nThis clears after a restart once none uses them."
+    }
+  },
+  "selector": {
+    "tariff": {
+      "options": {
+        "dynamic": "Dynamic (a price sensor, e.g. Nord Pool)",
+        "fixed": "Fixed: one price per kWh",
+        "two_rate": "Two-rate: peak and off-peak by the clock (e.g. normaal / dal)"
+      }
     }
   }
 }

@@ -22,6 +22,7 @@ from .model import (Params, water_mass, cop, local_air, local_hour, unit_of, flo
 _P = CFG["plan"]
 GRID_STEP = _P["grid_step"]          # K
 TIE_BREAK = _P["tie_break"]          # €/kWh heat, makes equal-cost plans unique (prefers less heat)
+START_TIE_KWH = _P["start_tie_kwh"]  # kWh of electricity (at the step's price) per compressor start: prefers fewer starts
 TERMINAL_HOURS = _P["terminal_hours"]  # end-of-horizon shortfall is weighted as this many hours
 SEARCH_TOL = _P["search_tol_kw"]     # kW: the continuous heat is searched to this precision (the forward pass: a quarter)
 COP_Q_POINTS = _P["cop_q_points"]    # the COP per step between this many heats from minimum load to maximum ...
@@ -562,6 +563,7 @@ def _optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m
     def options(pr, k: int, m: int, mb: int, t: float, x: float, d: float, Vn: list, tol: float, cache: dict):
         """All allowed actions from timer state (m, mb): [(value, q, b, m2, mb2, start, stage)]."""
         out = []
+        start_cost = START_TIE_KWH * pr.st.price
         for b in blev:
             mb2 = btrans(mb, b > 0)
             if mb2 is None:
@@ -593,7 +595,10 @@ def _optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m
                 if key not in cache:
                     cache[key] = best_q(pr, r, t, x, d, Vn, m2 * MB + mb2, tol)
             if cache[key] is not None:
-                out.append((cache[key][0], cache[key][1], b, m2, mb2, start, cache[key][2]))
+                # a start (only from off: m2 == noff) costs a little electricity, so a plan that only differs by an extra
+                # stop and start keeps running (the start's own loss; with a flat price the decisive tie-breaker)
+                v = cache[key][0] + (start_cost if start else 0.0)
+                out.append((v, cache[key][1], b, m2, mb2, start, cache[key][2]))
         return out
 
     # backward pass: the value of every state at every step

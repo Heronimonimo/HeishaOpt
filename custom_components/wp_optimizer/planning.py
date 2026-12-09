@@ -11,7 +11,7 @@ from homeassistant.core import callback
 from homeassistant.helpers.event import async_call_later
 from homeassistant.util import dt as dt_util
 
-from . import fclog, pricefc
+from . import fclog, pricefc, tariff
 from .config import CFG
 from .const import PERIODS, SRC_FREQ, SRC_HEAT, SRC_HUMIDITY, SRC_IRR, SRC_OUTDOOR, SRC_PRICE, SRC_ROOM, SRC_WIND
 from .reference_tables_data import TABLES
@@ -90,16 +90,25 @@ class PlanningMixin:
         await self._log_forecast(fc, current)
         await self._ensure_climate()
 
-        pst = hass.states.get(src[SRC_PRICE])
         tz = dt_util.get_default_time_zone()
         now = dt_util.now()
-        prices = parse_prices(dict(pst.attributes) if pst else {}, tz, now)
-        if not prices:
-            self.plan_message = f"no price list found in the attributes of {src[SRC_PRICE]}"
-            return
-        self._new_prices(prices)
         known_end, self._price_note = None, ""
-        if self.settings.get("price_forecast"):
+        if not tariff.is_dynamic(self.settings):
+            # fixed or two-rate: the prices come from the tariff, a price sensor is not needed (and ignored)
+            prices = tariff.prices(self.settings, tz, now.timestamp() - 3600,
+                                   now.timestamp() + float(self.settings["horizon_h"]) * 3600 + 3600,
+                                   await self.tariff_holiday())
+            self._new_prices([(0.0, tariff.published_end(now, tz), 0.0)])   # the fit: once a day, as with day-ahead
+            self._price_note = ", fixed tariff" if tariff.kind(self.settings) == "fixed" else ", two-rate tariff"
+        else:
+            pst = hass.states.get(src[SRC_PRICE]) if src.get(SRC_PRICE) else None
+            prices = parse_prices(dict(pst.attributes) if pst else {}, tz, now)
+            if not prices:
+                self.plan_message = (f"no price list found in the attributes of {src[SRC_PRICE]}" if src.get(SRC_PRICE)
+                                     else "no price sensor (dynamic tariff): set one, or a fixed or two-rate tariff")
+                return
+            self._new_prices(prices)
+        if self.settings.get("price_forecast") and tariff.is_dynamic(self.settings):
             pfc = await self._price_forecast()
             if pfc:
                 st = self.settings                 # the forecast is spot without taxes: to the known prices' basis
@@ -208,6 +217,17 @@ class PlanningMixin:
         on_slot = (local.hour * 60 + local.minute + ahead) % every < TICK_MIN   # e.g. xx:14:30 for the plan from xx:15
         self._slot_lead = (ahead * 60 + 30) if (on_slot and early) else None
         return on_slot or _time.time() - self._last_plan >= every * 60 + REPLAN_CATCHUP_S
+
+    async def tariff_holiday(self):
+        """The public-holiday check of a two-rate tariff whose holidays are off-peak (None otherwise), for the
+        country Home Assistant is set to; made once in the executor (the `holidays` package imports its data)."""
+        if not self.settings.get("tariff_offpeak_holidays") or tariff.kind(self.settings) != "two_rate":
+            return None
+        country = getattr(self.hass.config, "country", None)
+        cached = getattr(self, "_holiday", None)
+        if cached is None or cached[0] != country:
+            self._holiday = (country, await self.hass.async_add_executor_job(tariff.holiday_checker, country))
+        return self._holiday[1]
 
     def _new_prices(self, prices: list) -> None:
         """Learning: a fit is due when the price list reaches 3 h or more further than before

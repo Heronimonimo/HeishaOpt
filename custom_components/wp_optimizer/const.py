@@ -92,6 +92,18 @@ def is_expert(key: str) -> bool:
     return key in EXPERT or key.startswith("p_")
 
 
+# Settings with a `place` in settings.yaml ("setup": asked in the setup flow) live in the config entry,
+# entry.options[OPT_SETTINGS], and are no entities (the tariff so far; step 8 moves more settings there,
+# docs/settings-placement.md). The entity platforms skip them.
+OPT_SETTINGS = "settings"
+ENTRY_SETTING_KEYS = frozenset(k for k, e in _ALL.items() if e.get("place"))
+
+
+def entry_setting_defaults() -> dict:
+    """{key: default} of the settings kept in the config entry (times as "HH:MM")."""
+    return {k: e["default"] for k, e in _ALL.items() if k in ENTRY_SETTING_KEYS}
+
+
 FITTED_KEYS = ["heat_loss", "heat_loss_wind", "thermal_mass", "mass_coupling", "sun_gain", "sun_gain_slow", "internal_gain",
                "air_offset", "air_sun", "air_wind",
                "off_drop", "water_mass", "gain_c1", "gain_s1", "gain_c2", "gain_s2",

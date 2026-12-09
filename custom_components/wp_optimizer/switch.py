@@ -5,13 +5,14 @@ from homeassistant.components.switch import SwitchEntity
 from homeassistant.const import EntityCategory
 from homeassistant.helpers.restore_state import RestoreEntity
 
-from .const import SWITCHES
+from . import tariff
+from .const import ENTRY_SETTING_KEYS, SWITCHES
 from .entity import WpoEntity
 
 
 async def async_setup_entry(hass, entry, async_add_entities) -> None:
     coord = entry.runtime_data
-    async_add_entities(WpoSwitch(coord, k, *v) for k, v in SWITCHES.items())
+    async_add_entities(WpoSwitch(coord, k, *v) for k, v in SWITCHES.items() if k not in ENTRY_SETTING_KEYS)
 
 
 class WpoSwitch(WpoEntity, SwitchEntity, RestoreEntity):
@@ -28,6 +29,12 @@ class WpoSwitch(WpoEntity, SwitchEntity, RestoreEntity):
         v = (last.state == "on") if last and last.state in ("on", "off") else self._default
         self.coordinator.set_setting(self.key, v, replan=False)
         self.coordinator.register_entity(self.key, self)
+
+    @property
+    def available(self) -> bool:
+        if self.key == "price_forecast":               # extends a dynamic price list only: unavailable otherwise
+            return tariff.is_dynamic(self.coordinator.settings)
+        return True
 
     @property
     def is_on(self) -> bool:

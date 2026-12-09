@@ -146,6 +146,16 @@ _Avoid_: negative heat, cooling energy (for the total)
 The heat removed from the water while the unit defrosts its outdoor coil.
 _Avoid_: defrost loss, negative heat
 
+## Prices
+
+**Tariff**:
+How the user pays for electricity, which gives each plan step its price: *dynamic* (a price sensor's day-ahead list, optionally extended by a price forecast), *fixed* (one price per kWh) or *two-rate* (a normal/peak and an off-peak price by the local clock: one or two off-peak windows a day, optionally weekends and public holidays all day). Fixed and two-rate need no price sensor. Every kind's price becomes the all-in price the same way (markup, energy tax and VAT added unless the price already includes them). Settings `tariff`, `tariff_*` (setup).
+_Avoid_: contract, price plan, rate (alone), ToU (in UI text)
+
+**All-in price**:
+The price per kWh the plan and the savings use: the tariff's or the price sensor's price plus supplier markup and energy tax, times (1 + VAT); the price itself when *Price already includes tax and VAT* is on.
+_Avoid_: effective price (in UI text), net price
+
 ## Savings
 
 **Plain-thermostat baseline**:
@@ -159,4 +169,8 @@ _Avoid_: correction factor, calibration factor, gain
 **Measured saving**:
 Per past day, the Plain-thermostat baseline's cost (scaled by the Model factor) minus the measured cost of the heat pump's electricity outside hot water, plus the value of the heat the house holds above the baseline's room at the end of the day; days with too little data, the hybrid's second heat source running, a missing price or a Model factor outside 0.6–1.6 are not compared.
 _Avoid_: actual saving, real saving, plan saving (that is the plans' expected saving against their own comparison)
+
+**kWh saved**:
+The Measured saving in electricity: the Plain-thermostat baseline's electricity (scaled by the Model factor) minus the measured electricity outside hot water, plus the heat the house holds above the baseline's room at the baseline's electricity per kWh of heat. With a fixed tariff the Measured saving is exactly this times the all-in price.
+_Avoid_: energy saving (alone), saved energy
 
