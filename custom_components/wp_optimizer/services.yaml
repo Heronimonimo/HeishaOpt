@@ -19,6 +19,14 @@ export_hardware_data:
     maximum, minimum stable frequency) learned from its own 5-minute history, aggregated; no time series, no
     location, no entity names. Returns the YAML; review it and paste it into the "Hardware data" issue form.
 
+heishamon_rules:
+  name: HeishaMon rules
+  description: >-
+    HeishaOpt's rules for HeishaMon (the defrost guard for the alternative-sensor boost and the dead-man fallback),
+    filled in with this installation's Model, alternative-sensor offset and slope and pump duty, with the version block
+    heishaopt_r<n>_<hash>; plus the last read-only check of HeishaMon's rules. Paste them in HeishaMon → Rules, or use
+    Configure → HeishaMon rules to install them (opt-in, with a confirmation).
+
 test_run:
   name: Test run
   description: >-

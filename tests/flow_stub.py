@@ -50,8 +50,9 @@ class FlowBase:
         return {"type": "form", "step_id": step_id, "data_schema": data_schema, "errors": errors or {},
                 "description_placeholders": description_placeholders or {}}
 
-    def async_show_menu(self, step_id, menu_options):
-        return {"type": "menu", "step_id": step_id, "menu_options": menu_options}
+    def async_show_menu(self, step_id, menu_options, description_placeholders=None):
+        return {"type": "menu", "step_id": step_id, "menu_options": menu_options,
+                "description_placeholders": description_placeholders or {}}
 
     def async_abort(self, reason, description_placeholders=None):
         return {"type": "abort", "reason": reason, "description_placeholders": description_placeholders or {}}

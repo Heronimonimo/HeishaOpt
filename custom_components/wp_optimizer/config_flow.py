@@ -411,7 +411,8 @@ class WpoOptionsFlow(OptionsFlow):
         return getattr(self.config_entry, "runtime_data", None)
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        return self.async_show_menu(step_id="init", menu_options=["settings", "schedules", "learned", "heishamon", "panel"])
+        return self.async_show_menu(step_id="init", menu_options=["settings", "schedules", "learned", "heishamon", "rules",
+                                                                       "panel"])
 
     async def async_step_schedules(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Power limit schedules (powersched.py): HA schedule helpers, each with a kW limit while it is on."""
@@ -478,3 +479,20 @@ class WpoOptionsFlow(OptionsFlow):
     async def async_step_heishamon(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         from .hmweb import options_step
         return await options_step(self, user_input)
+
+    # HeishaOpt's rules for HeishaMon (rules_delivery.py): to copy, and an opt-in install with a confirmation
+    async def async_step_rules(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        from .rules_delivery import options_rules
+        return await options_rules(self, user_input)
+
+    async def async_step_rules_confirm(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        from .rules_delivery import options_rules_confirm
+        return await options_rules_confirm(self, user_input)
+
+    async def async_step_rules_overwrite(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Other rules on HeishaMon: back them up, then overwrite (after a confirmation)."""
+        from .rules_delivery import options_rules_confirm
+        return await options_rules_confirm(self, user_input, overwrite=True)
+
+    async def async_step_rules_keep(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        return self.async_abort(reason="rules_untouched")

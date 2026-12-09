@@ -149,7 +149,8 @@
           "learned": "Learned values (manual override)",
           "heishamon": "HeishaMon setup (Installer settings, rule executions)",
           "panel": "Sidebar panel",
-          "schedules": "Power limit schedules"
+          "schedules": "Power limit schedules",
+          "rules": "HeishaMon rules (copy, or install on HeishaMon)"
         }
       },
       "settings": {
@@ -251,17 +252,52 @@
         "data_description": {
           "power_schedules": "While a linked schedule helper is on, the heat pump's electricity is kept under its limit (the lowest of the power limits in force). The plan reads each helper's weekly blocks, so it heats ahead of them."
         }
+      },
+      "rules": {
+        "title": "HeishaOpt's rules for HeishaMon",
+        "description": "The rules HeishaOpt needs on HeishaMon for the alternative-sensor boost: the defrost guard (your Model's defrost condition on the real outdoor temperature) and the dead-man fallback (after 3 hours without a new water target from HeishaOpt: the alternative sensor back, the heat pump on, the water target from the heating curve). Version **{marker}**, timers 91-95. Last read-only check of HeishaMon's rules: {state}.\n\nCopy them into HeishaMon (its web page → Rules → Save Rules), or tick *Install on HeishaMon*: HeishaOpt reads HeishaMon's rules first and asks before it changes anything (other rules: back up and overwrite, or do nothing). Only with HeishaOpt in mode *on*: the fallback steers when no new water target comes.\n\n```\n{rules}```",
+        "data": {
+          "install": "Install on HeishaMon"
+        }
+      },
+      "rules_confirm": {
+        "title": "Install HeishaOpt's rules on HeishaMon",
+        "description": "{what}\n\nHeishaOpt sends its rules ({marker}) to HeishaMon (Save Rules) and reads them back.",
+        "data": {
+          "confirm": "Yes, install them"
+        }
+      },
+      "rules_overwrite": {
+        "title": "Back up and overwrite HeishaMon's rules",
+        "description": "{what} The backup is a file `heishamon_rules_backup_<date-time>.txt` in your Home Assistant configuration folder. Rules are not merged: add your own back by hand if you still need them (HeishaOpt uses timers 91-95 and the blocks System#Boot, calcReal, deice, @Defrosting_State, @Z1_Heat_Request_Temp, curveTarget).",
+        "data": {
+          "confirm": "Yes, back up and overwrite"
+        }
+      },
+      "rules_other": {
+        "title": "HeishaMon has other rules",
+        "description": "HeishaMon's rules hold blocks that are not HeishaOpt's: {blocks}. HeishaOpt does not merge rules.",
+        "menu_options": {
+          "rules_overwrite": "Back up and overwrite with HeishaOpt's rules",
+          "rules_keep": "Do nothing (copy HeishaOpt's rules in by hand)"
+        }
       }
     },
     "abort": {
       "not_loaded": "HeishaOpt is not loaded; try again after it started.",
       "heishamon_done": "HeishaMon: {result}",
-      "heishamon_failed": "HeishaMon could not be reached or did not answer as expected: {error}"
+      "heishamon_failed": "HeishaMon could not be reached or did not answer as expected: {error}",
+      "not_running": "HeishaOpt is not running; try again once it runs.",
+      "rules_unavailable": "No rules for this heat pump: {reason}",
+      "rules_untouched": "Nothing was changed on HeishaMon.",
+      "rules_installed": "HeishaOpt's rules are installed on HeishaMon.\n\n{result}",
+      "rules_failed": "The rules were not installed as sent.\n\n{result}"
     },
     "error": {
-      "cannot_connect": "HeishaMon did not answer at this address.",
-      "no_host": "Enter HeishaMon's address.",
-      "use_alt_refused": "The alternative-sensor boost stays off: {reason}"
+      "cannot_connect": "HeishaMon did not answer.",
+      "no_host": "HeishaMon's address is not known: set it under Reconfigure → More settings → HeishaMon address.",
+      "use_alt_refused": "The alternative-sensor boost stays off: {reason}",
+      "rules_mode_on": "Install the rules only with HeishaOpt in mode on (the fallback in them steers the heat pump when no new water target comes)."
     }
   },
   "issues": {
@@ -313,6 +349,14 @@
     "alt_sensor_no_defrost_guard": {
       "title": "Alternative-sensor boost: no matching defrost guard on HeishaMon",
       "description": "Status: **{status}**. {reason}.\n\nWith the alternative outdoor sensor on, the heat pump judges its defrosts at a reading 4-7 K too low, so they come late. HeishaOpt therefore allows the boost (*Use the alternative outdoor sensor*) only while HeishaMon's rules hold HeishaOpt's defrost guard for this Model and the current offset and slope; HeishaOpt only reads HeishaMon's rules, it never changes them.\n\n{action}\n\n{rules}"
+    },
+    "heishamon_rules_outdated": {
+      "title": "HeishaOpt's rules on HeishaMon are out of date",
+      "description": "HeishaMon holds HeishaOpt's rules, but not the current ones ({marker}): {reason}.\n\nUpdate them under Settings → Devices & services → HeishaOpt → Configure → HeishaMon rules (copy, or install on HeishaMon with a confirmation)."
+    },
+    "heishamon_rules_conflict": {
+      "title": "HeishaMon rules write what HeishaOpt steers",
+      "description": "These blocks in HeishaMon's rules (not HeishaOpt's) write commands HeishaOpt steers, so they work against each other:\n\n{blocks}\n\nRemove those commands from the rules, or keep HeishaOpt in mode shadow. HeishaOpt only reads HeishaMon's rules (daily) and never changes them on its own."
     }
   },
   "selector": {

@@ -30,6 +30,7 @@ from .const import (INTERNAL_SETTINGS, LEARNED_KEYS, NUMBERS, SELECTS, SRC_ALT, 
 from .control import Controller
 from .defrost import DeltaTOffset
 from .defrost_guard import DefrostGuardMixin
+from .rules_delivery import RulesCheckMixin
 from .discovery import resolve
 from .errors import ErrorsMixin, ErrorWatch
 from .model_report import ModelReportMixin
@@ -73,7 +74,8 @@ MASS_INIT_H = CFG["house"]["mass_init_h"]    # a stored building-mass temperatur
 
 
 class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, TestModeMixin, PumpMixin, UnitFactorsMixin,
-                     HpLinkMixin, HeatSourcesMixin, DefrostGuardMixin, ErrorsMixin, ModelReportMixin):
+                     HpLinkMixin, HeatSourcesMixin, DefrostGuardMixin, ErrorsMixin, ModelReportMixin,
+                     RulesCheckMixin):
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
         self.hass, self.entry = hass, entry
         self.settings: dict = {n.key: n.default for n in NUMBERS}
@@ -198,6 +200,7 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self._plan_store = Store(hass, 1, f"wp_optimizer.{entry.entry_id}.plan")      # the last plan, for a restart
         self.mhist = ModelHistory()
         self._pump_init()
+        self.rules_state: dict = {}                  # HeishaMon's rules, read-only check (rules_delivery.py)
         self._guard_init()                           # the alternative-sensor boost's defrost guard (defrost_guard.py)
         self._heat_sources_init()                      # Other heat sources: observed, not steered (heatsources.py)
         self.source_notes: dict = {}
@@ -344,6 +347,7 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self._unsubs.append(self.hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, _on_stop))
         if self.alt_on_by_us:
             self.hass.async_create_task(self.async_alt_failsafe("start-up: left on by HeishaOpt"))
+        self.rules_check_start()                     # HeishaMon's rules: out of date, conflicts (read-only)
         self.guard_start()                           # the defrost guard: after the start (boost on) and daily
         self.hass.async_create_task(self.async_update_unit_map())   # only when none is stored for this Model / version
 

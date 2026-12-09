@@ -193,7 +193,7 @@ assert sorted(setup_keys) == sorted(C.SETUP_KEYS), set(setup_keys) ^ set(C.SETUP
 assert len(C.ENTITY_KEYS) == 17, sorted(C.ENTITY_KEYS)
 of = CF.WpoOptionsFlow(); of.hass = hass; of.config_entry = entry
 r = run(of.async_step_init())
-assert r["type"] == "menu" and r["menu_options"] == ["settings", "schedules", "learned", "heishamon", "panel"], r
+assert r["type"] == "menu" and r["menu_options"] == ["settings", "schedules", "learned", "heishamon", "rules", "panel"], r
 r = run(of.async_step_settings())
 sf = flow_stub.fields(r)
 assert sf["water.flow_max"][0] == 45.0 and sf["alt_sensor.use_alt"][0] is False, sf["water.flow_max"]
@@ -293,7 +293,7 @@ assert "{reason}" in S["options"]["error"]["use_alt_refused"] and "heishamon_hos
 for g, keys in CF.OPTION_GROUPS.items():
     assert set(keys) <= set(os_["settings"]["sections"][g]["data"]), g
 assert set(C.LEARNED_KEYS) <= set(os_["learned"]["data"])
-assert set(os_["init"]["menu_options"]) == {"settings", "schedules", "learned", "heishamon", "panel"}
+assert set(os_["init"]["menu_options"]) == {"settings", "schedules", "learned", "heishamon", "rules", "panel"}
 assert "heat_sources" in cs["other_heat"]["data"] and "power_schedules" in os_["schedules"]["data"]
 for reason in ("reconfigure_successful", "single_instance_allowed"):
     assert reason in S["config"]["abort"]
