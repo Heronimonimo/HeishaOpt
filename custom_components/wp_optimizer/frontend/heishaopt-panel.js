@@ -253,7 +253,8 @@
   S('hz_want', { label: 'Wanted (frequency control)', unit: 'Hz', q: 'hzctl', kind: 'l', color: PAL.wanted, dash: [5, 3], src: { hist: 'E:freq_wanted' } });
   S('hz_est', { label: 'Estimate (frequency control)', unit: 'Hz', q: 'hzctl', kind: 'p', color: PAL.plan2, width: 1.5, src: { hist: 'E:freq_estimate' } });
   S('hz_cap', { label: 'Live cap (the lower limit in force)', unit: 'Hz', q: 'hzlim', kind: 'l', color: PAL.cap, dash: [4, 3], src: { hist: 'E:power_limit_hz' } });
-  S('hz_max_p', { label: 'Max frequency (weather and capacity)', unit: 'Hz', q: 'hzlim', kind: 'l', dash: [6, 4], src: { plan: (r) => r.hz_max } });
+  S('hz_max_p', { label: 'Max frequency (weather and capacity, with the alternative sensor when it gives more)', unit: 'Hz', q: 'hzlim', kind: 'l', dash: [6, 4], src: { plan: (r) => r.hz_max } });
+  S('hz_max_off_p', { label: 'Max frequency without the alternative sensor', unit: 'Hz', q: 'hzlim', kind: 'l', dash: [2, 3], width: 1, src: { plan: (r) => r.hz_max_off } });
   S('hz_plim_p', { label: 'Max frequency under the plan power limit', unit: 'Hz', q: 'hzlim', kind: 'l', color: PAL.plimit, dash: [6, 4], src: { plan: (r) => r.hz_limit } });
   // price and cost
   S('price_m', { label: 'Price (all-in, measured)', unit: '€/kWh', q: 'price', src: { hist: 'S:price', price: true } });
@@ -275,7 +276,7 @@
     ['Temperatures', [['room', 'Room', ['room_m', 'room_p']], ['roomest', 'Room (estimate)', ['room_est']], ['comfort', 'Comfort band', ['hmax', 'cmax', 'cmin', 'hmin']], ['out', 'Outdoor', ['out_m', 'out_p']],
       ['outraw', 'Outdoor (raw: station, heat pump sensor)', ['out_st', 'out_st_p', 'out_hp']],
       ['flow', 'Flow', ['flow_m', 'flow_p']], ['ret', 'Return', ['ret_m', 'ret_p']], ['flowraw', 'Flow (raw)', ['flow_raw']], ['retraw', 'Return (raw)', ['ret_raw']], ['target', 'Water target', ['tgt_hp', 'tgt_sent', 'tgt_p']]]],
-    ['Compressor', [['hz', 'Frequency', ['hz_m', 'hz_p']], ['hzctl', 'Frequency control', ['hz_want', 'hz_est']], ['hzlim', 'Frequency limits', ['hz_cap', 'hz_max_p', 'hz_plim_p']], ['cop', 'COP', ['cop_m', 'cop_p']]]],
+    ['Compressor', [['hz', 'Frequency', ['hz_m', 'hz_p']], ['hzctl', 'Frequency control', ['hz_want', 'hz_est']], ['hzlim', 'Frequency limits', ['hz_cap', 'hz_max_p', 'hz_max_off_p', 'hz_plim_p']], ['cop', 'COP', ['cop_m', 'cop_p']]]],
     ['Prices & cost', [['price', 'Price', ['price_m', 'price_p', 'price_fc']], ['cost', 'Cost per hour', ['cost_m', 'cost_p']]]],
     ['Pump', [['pump', 'Pump flow', ['pump_m', 'pump_p']], ['pumpraw', 'Pump flow (raw)', ['pump_raw']]]],
     ['Weather', [['sun', 'Sun', ['sun_m', 'sun_p']], ['wind', 'Wind', ['wind_m', 'wind_p']], ['rh', 'Humidity', ['rh_m', 'rh_p']]]],
@@ -300,7 +301,7 @@
     hybrid: { title: 'Heat pump and {src}, plan (kW)', h: 170, series: ['hyb_hp_p', 'hyb_b_p'] },
     elec: { title: 'Electricity use (kW)', h: 190, series: ['elec_m', 'elec_p', 'plimit_now', 'plimit_plan', 'elec_max_p', 'elec_plim_p'] },
     cop: { title: 'COP (heat ÷ electricity)', h: 170, series: ['cop_m', 'cop_p'], shade: true },
-    hz: { title: 'Compressor frequency (Hz)', h: 220, series: ['hz_low_p', 'hz_m', 'hz_p', 'hz_est', 'hz_want', 'hz_cap', 'hz_max_p', 'hz_plim_p'], marks: ['moves'] },
+    hz: { title: 'Compressor frequency (Hz)', h: 220, series: ['hz_low_p', 'hz_m', 'hz_p', 'hz_est', 'hz_want', 'hz_cap', 'hz_max_p', 'hz_max_off_p', 'hz_plim_p'], marks: ['moves'] },
     water: { title: 'Water temperatures (°C)', h: 210, series: ['flow_m', 'ret_m', 'flow_p', 'ret_p', 'tgt_hp', 'tgt_sent', 'flow_raw', 'ret_raw'], shade: true, marks: ['events'] },
     pump: { title: 'Pump flow (l/min)', h: 160, series: ['pump_m', 'pump_p', 'pump_raw'], shade: true },
   };
@@ -1409,10 +1410,20 @@
       const m = xyMerge(sets); series.forEach((s, i) => { s.values = m.ys[i]; if (s.points) s.colors = m.cs[i]; s.spanGaps = !s.points; });
       return { x: m.x, xLabel: 'ΔT', xAxis: 'Water mean − room (K)', xFmt: (v) => fx(v, 1) + ' K', series, units: ['kW'], scales: { kW: { range: (uu, a, b) => [0, Math.max(2, b * 1.05)] } } };
     } };
-  const FREQ_LIMITS = { title: 'Frequency limits per outdoor temperature (Hz)', h: 240, empty: 'No Frequency limits known for this Model.',
-    note: 'From the Reference table in use: maximum (blue), minimum (orange) and Minimum stable frequency (dashed) per outdoor point; the dot colour says where a value came from (dark: Model file, blue-green: Series file, green: learned here, yellow: interpolated). Grey steps: the frequency steps the plan uses now. Points: the highest frequency measured per hour (last 30 days).',
+  // the unit's frequency steps go by its own outdoor reading; with the alternative sensor on it reads
+  // T + offset + slope·T (lower), so a step holds up to a warmer real air: T = (reading − offset) / (1 + slope)
+  function altReading(p) {
+    const ar = p.attr('reference_table').alt_reading || {}, n = (k, d) => { const v = p.sv(p.Ed(k, 'number')); return v == null ? d : v; };
+    const a = num(ar.offset_k) != null ? num(ar.offset_k) : n('alt_offset_k', -6), b = num(ar.slope) != null ? num(ar.slope) : n('alt_slope', -0.16);
+    const off = num(ar.reading_offset_off) != null ? num(ar.reading_offset_off) : n('p_air_offset', 0);
+    return { a, b, off, available: ar.available !== false, state: ar.state || null,
+      airAt: (reading) => 1 + b === 0 ? null : (reading - a) / (1 + b) + off,       // the air at the unit behind a reading with the sensor on
+      shift: (air) => a + b * (air - off) - off };                                  // reading − air with the sensor on
+  }
+  const FREQ_LIMITS = { title: 'Frequency limits per outdoor air (Hz)', h: 240, empty: 'No Frequency limits known for this Model.',
+    note: 'The heat pump limits its frequency by its own outdoor reading. With the alternative outdoor sensor on, that reading is lower than the air (reading = T + offset + slope·T, settings *Alternative sensor: offset* and *slope*), so the same step holds up to warmer air. Everything here is drawn against the real air at the unit. Grey steps: the frequency steps without the sensor (reading ≈ the air); orange dashed: the same steps with the sensor on, at the air where its reading crosses each step. From the Reference table (by the reading, sensor off): maximum (blue), minimum (orange) and Minimum stable frequency (dashed); the dot colour says where a value came from (dark: Model file, blue-green: Series file, green: learned here, yellow: interpolated). Points: the highest frequency measured per hour (last 30 days), grey with the sensor off, orange with it on (judged per hour from the unit\'s reading against the air; no reading: counted as off).',
     data: async (p) => {
-      const a = p.attr('reference_table'), lim = a.frequency_limits || [], steps = a.frequency_steps || [];
+      const a = p.attr('reference_table'), lim = a.frequency_limits || [], steps = a.frequency_steps || [], alt = altReading(p);
       const sets = [], series = [];
       if (lim.length) {
         const by = (k) => lim.filter((r) => r[k] != null).map((r) => [r.outdoor_c, r[k]]);
@@ -1423,16 +1434,24 @@
         sets.push(lim.filter((r) => r.max_hz != null).map((r) => [r.outdoor_c, r.max_hz, oc[String(r.origin || '').split(/[ :]/)[0]] || '#888'])); series.push({ label: 'Origin (maximum)', unit: 'Hz', color: '#888', points: true, size: 4, opacity: 1 });
       }
       if (steps.length) {
-        const pts = []; let lo = -20;
-        for (const s of steps) { const hi = s.reading_up_to == null ? 25 : s.reading_up_to; pts.push([lo, s.max_hz], [hi - 0.01, s.max_hz]); lo = hi; }
-        sets.push(pts); series.push({ label: 'Steps in use (by the unit\'s reading)', unit: 'Hz', color: p.theme.meas, width: 1.5 });
+        const line = (toAir) => { const pts = []; let lo = -25;
+          for (const s of steps) { const hi = s.reading_up_to == null ? 25 : Math.min(25, toAir(s.reading_up_to)); if (hi > lo) pts.push([lo, s.max_hz], [hi - 0.01, s.max_hz]); lo = Math.max(lo, hi); }
+          return pts; };
+        sets.push(line((r) => r)); series.push({ label: 'Steps without the alternative sensor', unit: 'Hz', color: p.theme.meas, width: 1.5 });
+        if (alt.available && alt.airAt(0) != null) { sets.push(line(alt.airAt)); series.push({ label: 'Steps with the alternative sensor on', unit: 'Hz', color: PAL.cap, dash: [6, 3], width: 1.5 }); }
       }
-      const rows = await hourly(p, [['E:outdoor_air', 'X:station'], 'S:compressor_freq'], 30);
-      const meas = rows.filter(([, c]) => c[0] && c[1] && c[0].mean != null && c[1].max > 0).map(([, c]) => [c[0].mean, c[1].max]);
-      if (meas.length) { sets.push(meas); series.push({ label: 'Highest per hour (measured)', unit: 'Hz', color: p.theme.measLight, points: true, size: 2 }); }
+      const rows = await hourly(p, [['E:outdoor_air', 'X:station'], 'S:compressor_freq', 'S:outdoor_hp'], 30);
+      const off = [], on = [];
+      for (const [, c] of rows) {
+        if (!c[0] || !c[1] || c[0].mean == null || !(c[1].max > 0)) continue;
+        const air = c[0].mean, rd = c[2] ? c[2].mean : null;
+        (rd != null && rd - air < alt.shift(air) / 2 ? on : off).push([air, c[1].max]);  // nearer the sensor-on shift than 0: on
+      }
+      if (off.length) { sets.push(off); series.push({ label: 'Highest per hour, sensor off (measured)', unit: 'Hz', color: p.theme.measLight, points: true, size: 2 }); }
+      if (on.length) { sets.push(on); series.push({ label: 'Highest per hour, alternative sensor on (measured)', unit: 'Hz', color: PAL.cap, points: true, size: 2.5 }); }
       if (!series.length) return null;
       const m = xyMerge(sets); series.forEach((s, i) => { s.values = m.ys[i]; if (s.points) s.colors = m.cs[i]; s.spanGaps = !s.points; });
-      return { x: m.x, xLabel: 'Outdoor', xAxis: 'Outdoor temperature (°C)', xFmt: (v) => fx(v, 1) + ' °C', series, units: ['Hz'], scales: { Hz: { range: (u, a, b) => [0, Math.max(60, b + 5)] } } };
+      return { x: m.x, xLabel: 'Outdoor', xAxis: 'Outdoor air at the unit (°C)', xFmt: (v) => fx(v, 1) + ' °C', series, units: ['Hz'], scales: { Hz: { range: (u, a, b) => [0, Math.max(60, b + 5)] } } };
     } };
   const COP_SCATTER = { title: 'COP per outdoor temperature', h: 240, empty: 'No long-term statistics yet.',
     note: 'Points: measured hourly COP (House heat power ÷ electricity, hours of space heating only, last 30 days), coloured by compressor frequency (dark: low, yellow: high). Blue: what the plan expects (its steps that heat). Low COP at the same temperature usually means a high frequency, a high flow temperature or defrosts.',

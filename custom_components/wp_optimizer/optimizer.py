@@ -91,6 +91,9 @@ class Step:
     qmax_off: float | None = None    # learned max output without the alternative sensor
     q_limit: float | None = None     # the max output *Power limit for the plan* allows (None: no limit or it fits)
     qmax_cond: float | None = None   # the max output under the conditions alone, before the plan limit capped qmax
+    hz_lim: float | None = None      # the frequency limit behind qmax: the unit's step at the reading it will see
+                                     # (with the alternative sensor, its shifted reading, when that gives more)
+    hz_lim_off: float | None = None  # the same without the alternative sensor (None: no sensor or not known)
     price_est: bool = False          # price from a forecast, not yet published
     rh: float | None = None          # outdoor relative humidity (%), None: not known (COP at the dry temperature)
     t_nom: float | None = None       # nominal room temperature (the previous plan's) for the building mass in the
@@ -162,7 +165,11 @@ def _max_rows(p: Params, s: Settings, st: Step) -> dict:
             return 0.0
         r = _heat(p, s, q, room, st.t_out, st.rh, st.irr, st.wind)
         return None if r is None else round(r[2], 3)
-    return {"q_max_cond": round(q_cond, 2), "hz_max": round(hz_at(p, q_cond, st.t_out, 1.0, None, st.rh)) if q_cond > 0 else 0,
+    # the maximum frequency: the unit's limit at the reading it will see (with the alternative sensor its lower
+    # reading: a higher step) when the capacity comes from the limit; else the frequency for that heat
+    hz_max = (round(st.hz_lim) if st.hz_lim is not None else round(hz_at(p, q_cond, st.t_out, 1.0, None, st.rh))) if q_cond > 0 else 0
+    return {"q_max_cond": round(q_cond, 2), "hz_max": hz_max,
+            "hz_max_off": None if st.hz_lim_off is None else (round(st.hz_lim_off) if q_cond > 0 else 0),
             "p_el_max": pel(q_cond), "p_el_limit": None if st.q_limit is None else pel(st.q_limit)}
 
 

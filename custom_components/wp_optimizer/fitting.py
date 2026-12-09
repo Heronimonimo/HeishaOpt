@@ -538,13 +538,17 @@ class FittingMixin:
                 return _capacity_kw(cap_, hz, t)
             return None if hz is None else unit_of(p).heat(hz, t, float(self.settings["flow_max"]))
         for st in steps:                           # the reading expected per step: off the air at the unit, on the sensor
-            q_off = capacity_kw(cap, plan_limit(fs, st.t_out + local_air(p, st.irr, st.wind)), st.t_out)
+            hz_off = plan_limit(fs, st.t_out + local_air(p, st.irr, st.wind))
+            q_off = capacity_kw(cap, hz_off, st.t_out)
             if q_off is None:
                 continue
-            q_on = (capacity_kw(cap, plan_limit(fs, self.alt_expect(st.t_out)), st.t_out)
-                    if has_alt else None)
+            hz_on = plan_limit(fs, self.alt_expect(st.t_out)) if has_alt else None
+            q_on = capacity_kw(cap, hz_on, st.t_out) if has_alt else None
             st.qmax_off = q_off if has_alt else None
             st.qmax = max(q_off, q_on or 0.0)
+            # the frequency limit behind qmax (the graphs' maximum frequency): the step at the reading the unit sees
+            st.hz_lim = hz_on if q_on is not None and q_on > q_off else hz_off
+            st.hz_lim_off = hz_off if has_alt else None
 
     def _unit_caps(self, p) -> bool:
         """Whether the maximum output comes from the heat pump's numbers (unitmap: the fitted model or the table, with
