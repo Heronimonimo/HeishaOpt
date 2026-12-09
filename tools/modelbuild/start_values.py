@@ -51,7 +51,7 @@ def main(argv=None) -> None:
     doc = {
         'series': a.series, 'name': ser['name'], 'models': ser['models'], 'stage': 1,
         'built': time.strftime('%Y-%m-%d %H:%M'), 'fit_seconds': round(time.time() - t0),
-        'params': {k: (round(v, 6) if isinstance(v, float) else v) for k, v in p.items() if not k.startswith('kf:')},
+        'params': {k: (round(v, 6) if isinstance(v, float) else v) for k, v in p.items() if not k.startswith(('kf:', 'unit_heat_factor:'))},
         'free_in_stage': sorted(FREE), 'fan_rated': ser['fan_rated'], 'freq_steps': ser['freq_steps'],
         'table_fit': rep, 'cost': round(cost, 4),
         'sources': ['Panasonic Aquarea service manuals, Heating Capacity Tables (custom_components/wp_optimizer/reference_tables_data.py)',

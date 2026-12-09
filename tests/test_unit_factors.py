@@ -16,7 +16,8 @@ assert FM.ok, FM.problems
 sid, spec = FM.for_model("MDC05J3E5")
 assert sid == "J" and FM.for_model("MDC07J3E5")[0] == "J" and FM.for_model("MDC07H3E5") is None and FM.for_model(None) is None
 assert FM.for_model("WDG05LE5") is None                         # an L: no fitted model for its Series yet
-assert set(FM.doc["parameters"]) == set(RF.PARAMS), set(FM.doc["parameters"]) ^ set(RF.PARAMS)
+_fp = set(FM.doc["parameters"])                                  # every required parameter, nothing unknown
+assert set(RF.PARAMS) - set(RF.OPTIONAL_PARAMS) <= _fp <= set(RF.PARAMS), (set(RF.PARAMS) - _fp, _fp - set(RF.PARAMS))
 p = {**RF.defaults(), **spec["params"]}
 
 # the solver is chosen per parameter set: '_newton' converges, without it the relaxation steps (no module flag)
