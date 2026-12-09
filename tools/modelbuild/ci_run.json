@@ -1,31 +1,47 @@
 {
-  "note": "P1 smoke test of refactor step 1 (70d6b82) under a real forked worker pool: a small joint fit (5 units, 600 rows, 1 round) run with --par 4 and --par 1; results must match.",
+  "note": "U1: the unified fit (one shared physics across J, T-CAP J and L incl. the L09 Model; per-Series coil and efficiency) side by side with one fit per Series (each Series' own shared physics, J units only / T-CAP only / L only). Same data (1-min, Oct 2025-Apr 2026), test from 2026-10-01, plate exchanger from plate area, 241 held out, backup-heater periods dropped; about 267 fit rows per unit in every job. From now on every joint-fit round runs as this pair (unified + per Series) until the physics that makes the unified model work is found; compare with tools/modelbuild/studies/compare_unified.py.",
   "series": "J",
   "rows": 600,
-  "outer": 1,
+  "outer": 3,
   "data_from": {
     "60": "2025-10"
   },
   "jobs": [
     {
-      "name": "P1-pool",
-      "units": "548,731,440,429,936",
+      "name": "U1-unified",
+      "units": "607,159,548,731,354,241,440,229,682,644,648,405,429,672,936",
       "interval": 60,
       "python": "pypy3.11",
-      "rows": 600,
-      "extra": "eta=0.893:0.893,kl=0.086:0.086,e1=0.057:0.057,dps=2.842851:2.842851,uac=0.681725:0.681725,es=0:0,kinv=0.028816:0.028816,prun=0:0,k4w=0.003055:0.003055,hzs=1.044152:1.044152,ksh=0:0,kplate=5.62073:5.62073",
-      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-10-01 --start tools/modelbuild/series_Y.json --multi TC,L,L9 --hw-free uac,eta --hw-base L9:L --no-heater --idle-heat --uaw-area J:1.36993,TC:1.45051,L:1.47139,L9:1.47139 --no-backup-heater --data-from 2025-10",
-      "outer": 1
+      "rows": 4000,
+      "extra": "eta=0.7:0.98,kl=0.02:0.3,e1=0.02:0.15,dps=0:10,uac=0.3:3,es=0:0.6,kinv=0:0.15,prun=0:0.15,k4w=0:0.05,hzs=1.044152:1.044152,ksh=0:0,kplate=1.6862:16.8622",
+      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-10-01 --start tools/modelbuild/series_Y.json --no-heater --idle-heat --uaw-area J:1.36993,TC:1.45051,L:1.47139,L9:1.47139 --no-backup-heater --data-from 2025-10 --plan-from 2026-11-01 --plan-units 607,159,548,731 --multi TC,L,L9 --hw-free uac,eta --hw-base L9:L --holdout 241"
     },
     {
-      "name": "P1-serial",
-      "units": "548,731,440,429,936",
+      "name": "U1-J",
+      "units": "607,159,548,731",
       "interval": 60,
       "python": "pypy3.11",
-      "rows": 600,
-      "extra": "eta=0.893:0.893,kl=0.086:0.086,e1=0.057:0.057,dps=2.842851:2.842851,uac=0.681725:0.681725,es=0:0,kinv=0.028816:0.028816,prun=0:0,k4w=0.003055:0.003055,hzs=1.044152:1.044152,ksh=0:0,kplate=5.62073:5.62073",
-      "flags": "--par 1 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-10-01 --start tools/modelbuild/series_Y.json --multi TC,L,L9 --hw-free uac,eta --hw-base L9:L --no-heater --idle-heat --uaw-area J:1.36993,TC:1.45051,L:1.47139,L9:1.47139 --no-backup-heater --data-from 2025-10",
-      "outer": 1
+      "rows": 1067,
+      "extra": "eta=0.7:0.98,kl=0.02:0.3,e1=0.02:0.15,dps=0:10,uac=0.3:3,es=0:0.6,kinv=0:0.15,prun=0:0.15,k4w=0:0.05,hzs=1.044152:1.044152,ksh=0:0,kplate=1.6862:16.8622",
+      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-10-01 --start tools/modelbuild/series_Y.json --no-heater --idle-heat --uaw-area J:1.36993,TC:1.45051,L:1.47139,L9:1.47139 --no-backup-heater --data-from 2025-10 --plan-from 2026-11-01 --plan-units 607,159,548,731"
+    },
+    {
+      "name": "U1-TC",
+      "units": "354,241,440,229,682",
+      "interval": 60,
+      "python": "pypy3.11",
+      "rows": 1333,
+      "extra": "eta=0.7:0.98,kl=0.02:0.3,e1=0.02:0.15,dps=0:10,uac=0.3:3,es=0:0.6,kinv=0:0.15,prun=0:0.15,k4w=0:0.05,hzs=1.044152:1.044152,ksh=0:0,kplate=1.6862:16.8622",
+      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-10-01 --start tools/modelbuild/series_Y.json --no-heater --idle-heat --uaw-area J:1.36993,TC:1.45051,L:1.47139,L9:1.47139 --no-backup-heater --data-from 2025-10 --multi TC --hw-free= --holdout 241"
+    },
+    {
+      "name": "U1-L",
+      "units": "644,648,405,429,672,936",
+      "interval": 60,
+      "python": "pypy3.11",
+      "rows": 1600,
+      "extra": "eta=0.7:0.98,kl=0.02:0.3,e1=0.02:0.15,dps=0:10,uac=0.3:3,es=0:0.6,kinv=0:0.15,prun=0:0.15,k4w=0:0.05,hzs=1.044152:1.044152,ksh=0:0,kplate=1.6862:16.8622",
+      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-10-01 --start tools/modelbuild/series_Y.json --no-heater --idle-heat --uaw-area J:1.36993,TC:1.45051,L:1.47139,L9:1.47139 --no-backup-heater --data-from 2025-10 --multi L,L9 --hw-free= --hw-base L9:L"
     }
   ]
 }
