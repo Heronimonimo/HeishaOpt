@@ -119,7 +119,8 @@
     set('sensor.wpo_unit_heat_factor', 1.016, { status: 'in use', days_used: 30 }); set('sensor.wpo_unit_defrost_factor', 0.92, { status: 'in use', counted: 212, expected: 230 });
     set('sensor.wpo_unit_outdoor_offset', 0.4, { days_used: 30 }); Object.assign(S['sensor.wpo_corrected_flow_rate'].attributes, { flow_sensor: { zero_offset_lpm: 0.72 } });
     set('sensor.wpo_fitted_model', 'in use', { status: 'fitted model J (round VWS), in use', now: running(now) ? { power_kw: 0.81, hz: 31, heat_kw: 3.4, power_measured_kw: 0.84, hz_measured: 32 } : null, last_day: { minutes: 620, power_model_kwh: 9.8, power_measured_kwh: 10.1, bias_pct: -3 } });
-    set('sensor.wpo_alt_sensor', 'off', { reason: 'not needed: the plan stays under the limit without it' });
+    set('sensor.wpo_alt_sensor', 'off', { reason: 'not needed: the plan stays under the limit without it',
+      defrost_guard: { status: 'ok', reason: 'the defrost guard matches', checked_at: iso(now - 3 * 3600), failed_checks: 0, heishamon: 'http://192.0.2.10', rules_version: 'heishaopt_r1_0123abcd', rules_found: 'heishaopt_r1_0123abcd', refused: null, boost_switched_off: null } });
     set('sensor.wpo_sources', 37, {}); set('sensor.wpo_boiler', 'off', {});
     set('sensor.wpo_heat_pump_error', opts.hpError ? 'H62' : 'ok', opts.hpError ? { code: 'H62', meaning: 'Water flow switch abnormality', reported: 'H62', first_seen: iso(now - 2 * H), last_seen: iso(now - 60), source: 'Panasonic service manual PAPAMY2003034CE, 19.4 Error Codes Table, p.164-165' } : { reported: 'no error', history: [] });
     for (const [k, v, mn, mx, st, u] of [['target_temp', 21.25, 15, 25, 0.25, '°C'], ['soft_band', 0.25, 0, 2, 0.05, 'K'], ['hard_band', 0.75, 0, 3, 0.05, 'K'], ['night_reduction', 0.5, 0, 5, 0.1, 'K'],
@@ -172,7 +173,7 @@
       async callWS(msg) {
         if (msg.type === 'wp_optimizer/panel_data') {
           const ents = {}; for (const id of Object.keys(hass.states)) { const m = id.match(/^\w+\.wpo_(.+)$/); if (m) ents[m[1]] = id; }
-          return { version: 'preview', entry_id: 'preview', sources: SOURCES, entities: ents, attributes: {}, settings: Object.assign({ mode: 'shadow' }, WS_SETTINGS), learned: LEARNED, model_report: { url: 'https://github.com/Heronimonimo/HeishaOpt/issues/new?template=model_report.yml&labels=model-report', report: { model: 'MDC05J3E5' } }, air: AIR, notices: opts.notices || [], saving: savingDays(now()) };
+          return { version: 'preview', entry_id: 'preview', sources: SOURCES, entities: ents, attributes: {}, settings: Object.assign({ mode: 'shadow' }, WS_SETTINGS), learned: LEARNED, defrost_guard: { status: 'ok', marker: 'heishaopt_r1_0123abcd', rules: 'on heishaopt_r1_0123abcd then\n   #hoRules = 1;\nend\n\non deice then\n   (preview)\nend\n' }, model_report: { url: 'https://github.com/Heronimonimo/HeishaOpt/issues/new?template=model_report.yml&labels=model-report', report: { model: 'MDC05J3E5' } }, air: AIR, notices: opts.notices || [], saving: savingDays(now()) };
         }
         if (msg.type === 'history/history_during_period') {
           const a = Date.parse(msg.start_time) / 1000, b = Math.min(Date.parse(msg.end_time) / 1000, now()), r = {}, step = b - a > 3 * D ? 300 : 60;

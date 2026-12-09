@@ -170,6 +170,12 @@ def panel_data(hass, entry) -> dict:
             report = {"url": r["url"], "report": r["report"]}
         except Exception:  # noqa: BLE001 - the panel works without it
             report = None
+    guard = None
+    if coord is not None:
+        try:                                  # the defrost guard's status and the rules to paste (defrost_guard.py)
+            guard = coord.guard_panel()
+        except Exception:  # noqa: BLE001 - the panel works without it
+            guard = None
     return {"version": _version(), "entry_id": entry.entry_id, "sources": sources, "entities": ents,
             "model_report": report,
             "attributes": attrs, "settings": settings, "learned": learned,
@@ -177,6 +183,8 @@ def panel_data(hass, entry) -> dict:
             "air": air,
             # the measured saving per day against the plain-thermostat baseline (saving.py; None: not running)
             "saving": saving,
+            # the alternative-sensor boost's defrost guard on HeishaMon: status, last check, the rules to paste
+            "defrost_guard": guard,
             # step 8 hooks: heat-pump errors and the HeishaMon setup status fill these (the panel shows a banner)
             "notices": []}
 

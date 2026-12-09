@@ -221,6 +221,27 @@ writes:
   clear_after_s: 3600            # s: ... which clears after this long under it (nothing is throttled)
   installer_grace_s: 1800        # s: after a start, HeishaMon has published its Installer topics within this
 
+# ---------------------------------------------------------------- HeishaMon rules and the defrost guard (heishamon_rules.py, defrost_guard.py)
+# The rules HeishaOpt generates for HeishaMon (pasted in by the user): the defrost guard (the Model's deice condition
+# on the real outdoor temperature behind the alternative sensor, @SetForceDefrost) and the dead-man fallback. The
+# alternative-sensor boost may only be on while HeishaMon runs a defrost guard that matches this Model and the
+# alternative-sensor offset and slope (read-only check of HeishaMon's /rules page).
+heishamon_rules:
+  version: 1                     # the rules template's version (the block heishaopt_r<version>_<hash>); raise on every template change
+  timer_first: 91                # the rules' timers are timer_first .. timer_first + 4 (91-95; 91-99 kept for HeishaOpt, the user's own rules use others)
+  lock_min: 15                   # min: after a forced defrost no next one for this long (the defrost itself takes 3-10 min)
+  deadman_min: 180               # min: no new water target from HeishaOpt for this long → the dead-man fallback (alternative sensor back, curve)
+  curve_every_min: 30            # min: in the fallback, the water target from the heating curve this often
+  step_gap_s: 35                 # s: between the fallback's commands (HeishaMon: at most two commands in 30 s)
+  http_timeout_s: 10             # s: GET /rules on HeishaMon (an ESP: the page with its editor is ~60 kB, sent in 128-byte chunks)
+  max_bytes: 400000              # bytes read at most from the /rules page
+  start_delay_s: 120             # s: after a start with the boost on, the first check (HeishaMon and the Model sensor are known by then)
+  check_hour: 4                  # local hour of the daily check while the boost is on (minute check_minute)
+  check_minute: 17
+  retry_s: 3600                  # s: HeishaMon unreachable while the boost is on: the next try after this ...
+  fail_limit: 3                  # ... and after this many failed checks in a row the boost is switched off
+  settings_delay_s: 30           # s: the alternative sensor's offset or slope changed with the boost on: checked again after this
+
 # ---------------------------------------------------------------- water target (target.py)
 target:
   step_down_hz: 2.0              # Hz: step down below the hold from this far above the minimum frequency

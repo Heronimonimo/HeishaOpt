@@ -197,8 +197,26 @@ assert r["type"] == "menu" and r["menu_options"] == ["settings", "schedules", "l
 r = run(of.async_step_settings())
 sf = flow_stub.fields(r)
 assert sf["water.flow_max"][0] == 45.0 and sf["alt_sensor.use_alt"][0] is False, sf["water.flow_max"]
-r = run(of.async_step_settings({"water": {"flow_max": 50, "flow_min": 22, "target_low": 20, "fallback_target": 35},
-                                "alt_sensor": {"use_alt": True, "control_alt": False, "alt_offset_k": -5.5, "alt_slope": -0.16}}))
+new_set = {"water": {"flow_max": 50, "flow_min": 22, "target_low": 20, "fallback_target": 35},
+           "alt_sensor": {"use_alt": True, "control_alt": False, "alt_offset_k": -5.5, "alt_slope": -0.16}}
+# the boost on only with HeishaOpt's defrost guard on HeishaMon (defrost_guard.py): refused (not running / no guard) ...
+r = run(of.async_step_settings(new_set))
+assert r["type"] == "form" and r["errors"] == {"base": "use_alt_refused"} and "not running" in r["description_placeholders"]["reason"], r
+
+
+class GateCoord:
+    def __init__(self, refuse):
+        self.settings, self.refuse, self.seen = {}, refuse, None
+
+    async def async_use_alt_gate(self):
+        self.seen = dict(self.settings)
+        return self.refuse
+entry.runtime_data = GateCoord("The alternative-sensor boost stays off: HeishaOpt's rules are missing")
+r = run(of.async_step_settings(new_set))
+assert r["errors"] == {"base": "use_alt_refused"} and "missing" in r["description_placeholders"]["reason"]
+assert entry.runtime_data.seen == {"alt_offset_k": -5.5, "alt_slope": -0.16}        # checked with the new offset and slope
+entry.runtime_data = GateCoord(None)                                                # ... allowed with the guard
+r = run(of.async_step_settings(new_set))
 assert r["type"] == "create_entry" and r["data"]["settings"]["flow_max"] == 50 and r["data"]["settings"]["use_alt"] is True
 assert r["data"]["settings"]["markup"] == 0.04 and r["data"]["room"] == "sensor.living_room_temperature"   # the rest kept
 r = run(of.async_step_panel({"hide_panel": False}))
@@ -271,6 +289,7 @@ assert set(srcf) <= set(cs["sources"]["data"]), set(srcf) - set(cs["sources"]["d
 assert set(hyf) <= set(cs["hybrid"]["data"]) and set(CF.PRICE_SETTINGS) <= set(cs["prices"]["data"])
 assert set(dyn) <= set(cs["tariff_dynamic"]["data"]) and set(CF.TARIFF_FIELDS["two_rate"]) <= set(cs["tariff_two_rate"]["data"])
 assert set(S["selector"]["tariff_kind"]["options"]) == set(CF.TARIFF_KINDS)
+assert "{reason}" in S["options"]["error"]["use_alt_refused"] and "heishamon_host" in cs["sources"]["data"]
 for g, keys in CF.OPTION_GROUPS.items():
     assert set(keys) <= set(os_["settings"]["sections"][g]["data"]), g
 assert set(C.LEARNED_KEYS) <= set(os_["learned"]["data"])

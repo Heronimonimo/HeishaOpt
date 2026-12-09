@@ -26,6 +26,7 @@ from homeassistant.helpers import selector
 from .const import (DOMAIN, LEARNED_KEYS, NAME, NUM_BY_KEY, OPT_DEVICE, OPT_SETTINGS, OPTIONAL_SOURCES, REQUIRED_SOURCES,
                     SELECTS, SRC_MODEL, SRC_PRICE, SRC_ROOM, SRC_WEATHER, SWITCHES)
 from .discovery import entities_from_hass, heishamon_devices, resolve
+from .heishamon_rules import OPT_HOST
 from .panel import OPT_HIDE_PANEL
 from .settings_migrate import coerce, entry_settings
 from .otherheat import KINDS, OPT_KEY as OPT_HEAT_SOURCES
@@ -322,6 +323,7 @@ class SetupSteps:
             s = self._settings()
             _take_settings(SOURCES_SETTINGS, user_input, s)
             self._put_settings(s)
+            self._set_source(OPT_HOST, (user_input.get(OPT_HOST) or "").strip() or None)   # HeishaMon's address
             missing = missing_sources(self.hass, self._opts)
             if not missing:
                 return await self._next()
@@ -333,6 +335,8 @@ class SetupSteps:
         for k in SOURCE_KEYS:
             fields[vol.Optional(k, **_suggest(self._opts.get(k) or found.get(k)))] = _entity_selector(k)
         fields.update(_setting_fields(SOURCES_SETTINGS, self._settings()))
+        # HeishaMon's address (empty: the HeishaMon device's URL): HeishaMon setup and the defrost-guard check
+        fields[vol.Optional(OPT_HOST, **_suggest(self._opts.get(OPT_HOST)))] = selector.TextSelector()
         return self.async_show_form(step_id="sources", data_schema=vol.Schema(fields), errors=errors,
                                     description_placeholders=placeholders)
 
@@ -422,14 +426,34 @@ class WpoOptionsFlow(OptionsFlow):
         from homeassistant.data_entry_flow import section
         opts = self._entry_options()
         s = entry_settings(opts)
+        errors, placeholders = {}, {"reason": ""}
         if user_input is not None:
+            was_alt = bool(s.get("use_alt"))
             for group, keys in OPTION_GROUPS.items():
                 _take_settings(keys, user_input.get(group) or {}, s)
-            opts[OPT_SETTINGS] = s
-            return self.async_create_entry(data=opts)
+            refused = await self._alt_gate(s) if s.get("use_alt") and not was_alt else None
+            if refused:
+                s["use_alt"] = False                     # the form again, the boost off, the reason shown
+                errors["base"] = "use_alt_refused"
+                placeholders["reason"] = refused
+            else:
+                opts[OPT_SETTINGS] = s
+                return self.async_create_entry(data=opts)
         fields = {vol.Required(group): section(vol.Schema(_setting_fields(keys, s)), {"collapsed": group != "water"})
                   for group, keys in OPTION_GROUPS.items()}
-        return self.async_show_form(step_id="settings", data_schema=vol.Schema(fields))
+        return self.async_show_form(step_id="settings", data_schema=vol.Schema(fields), errors=errors,
+                                    description_placeholders=placeholders)
+
+    async def _alt_gate(self, s: dict) -> str | None:
+        """The alternative-sensor boost only with HeishaOpt's defrost guard in HeishaMon's rules (defrost_guard.py):
+        checked (read-only GET /rules) with the offset and slope just entered; None: allowed."""
+        coord = self._coord()
+        if coord is None or not hasattr(coord, "async_use_alt_gate"):
+            return "HeishaOpt is not running, so HeishaMon's defrost guard cannot be checked; try again once it runs."
+        for k in ("alt_offset_k", "alt_slope"):           # the rules carry them: check against the new values
+            if k in s:
+                coord.settings[k] = s[k]
+        return await coord.async_use_alt_gate()
 
     async def async_step_learned(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """A manual override of the learned model values: stored at once (no reload); the next fit (with Apply fit

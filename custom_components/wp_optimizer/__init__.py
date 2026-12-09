@@ -208,6 +208,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 
 async def _reload(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    coord = getattr(entry, "runtime_data", None)
+    if coord is not None and getattr(coord, "skip_reload", False):
+        coord.skip_reload = False                    # HeishaOpt wrote a setting it already applied (persist_option_setting)
+        return
     await hass.config_entries.async_reload(entry.entry_id)
 
 

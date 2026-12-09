@@ -29,6 +29,7 @@ from .const import (INTERNAL_SETTINGS, LEARNED_KEYS, NUMBERS, SELECTS, SRC_ALT, 
                     NO_REPLAN)
 from .control import Controller
 from .defrost import DeltaTOffset
+from .defrost_guard import DefrostGuardMixin
 from .discovery import resolve
 from .errors import ErrorsMixin, ErrorWatch
 from .model_report import ModelReportMixin
@@ -72,7 +73,7 @@ MASS_INIT_H = CFG["house"]["mass_init_h"]    # a stored building-mass temperatur
 
 
 class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, TestModeMixin, PumpMixin, UnitFactorsMixin,
-                     HpLinkMixin, HeatSourcesMixin, ErrorsMixin, ModelReportMixin):
+                     HpLinkMixin, HeatSourcesMixin, DefrostGuardMixin, ErrorsMixin, ModelReportMixin):
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
         self.hass, self.entry = hass, entry
         self.settings: dict = {n.key: n.default for n in NUMBERS}
@@ -197,6 +198,7 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self._plan_store = Store(hass, 1, f"wp_optimizer.{entry.entry_id}.plan")      # the last plan, for a restart
         self.mhist = ModelHistory()
         self._pump_init()
+        self._guard_init()                           # the alternative-sensor boost's defrost guard (defrost_guard.py)
         self._heat_sources_init()                      # Other heat sources: observed, not steered (heatsources.py)
         self.source_notes: dict = {}
 
@@ -269,8 +271,29 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self._entities[key] = entity
 
     @callback
+    def persist_option_setting(self, key: str, value) -> None:
+        """A Configure / setup setting changed by HeishaOpt itself (the boost switched off by the defrost guard): into
+        the entry's options too, without the reload an options change otherwise brings (__init__._reload)."""
+        from .const import OPT_SETTINGS
+        opts = dict(self.entry.options or {})
+        s = dict(opts.get(OPT_SETTINGS) or {})
+        if s.get(key) == value:
+            return
+        s[key] = value
+        opts[OPT_SETTINGS] = s
+        try:
+            self.skip_reload = True
+            self.hass.config_entries.async_update_entry(self.entry, options=opts)
+        except Exception as err:  # noqa: BLE001 - the setting stays off for this run at least
+            self.skip_reload = False
+            _LOGGER.warning("Could not store %s=%s in the options: %s", key, value, err)
+
+    @callback
     def set_setting(self, key: str, value, replan: bool = True) -> None:
+        changed = self.settings.get(key) != value
         self.settings[key] = value
+        if replan and changed and key in ("alt_offset_k", "alt_slope"):
+            self.guard_settings_changed()             # the defrost guard's rules carry them: check again
         if key in NO_REPLAN:
             if replan:                                 # a test setting: apply at once, no new plan
                 self.update_target()
@@ -321,6 +344,7 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self._unsubs.append(self.hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, _on_stop))
         if self.alt_on_by_us:
             self.hass.async_create_task(self.async_alt_failsafe("start-up: left on by HeishaOpt"))
+        self.guard_start()                           # the defrost guard: after the start (boost on) and daily
         self.hass.async_create_task(self.async_update_unit_map())   # only when none is stored for this Model / version
 
     @callback

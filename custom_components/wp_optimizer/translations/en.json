@@ -67,7 +67,8 @@
           "eva_outlet": "Outdoor coil outlet temperature (auto: HeishaMon TOP53; for the refrigerant model)",
           "ipm_temp": "Inverter (IPM) temperature (auto: HeishaMon TOP55; for the refrigerant model)",
           "fan_speed": "Outdoor fan speed (auto: HeishaMon TOP62; for the refrigerant model)",
-          "error": "Heat pump error (auto: HeishaMon TOP44 Error; shown at the top of the panel when a new error appears)"
+          "error": "Heat pump error (auto: HeishaMon TOP44 Error; shown at the top of the panel when a new error appears)",
+          "heishamon_host": "HeishaMon address (e.g. 192.168.1.50; empty: from the HeishaMon device). For HeishaMon setup and the read-only defrost-guard check"
         }
       },
       "hybrid": {
@@ -259,7 +260,8 @@
     },
     "error": {
       "cannot_connect": "HeishaMon did not answer at this address.",
-      "no_host": "Enter HeishaMon's address."
+      "no_host": "Enter HeishaMon's address.",
+      "use_alt_refused": "The alternative-sensor boost stays off: {reason}"
     }
   },
   "issues": {
@@ -307,6 +309,10 @@
     "heat_pump_error": {
       "title": "Heat pump error {code}",
       "description": "The heat pump reported error **{code}**: {meaning} (first seen {first_seen}).\n\nSource of the meaning: {source}. Check the heat pump's remote control and the service manual; HeishaOpt does not change its steering because of it. This message goes away 24 hours after the error was first seen; the history is in sensor.wpo_heat_pump_error."
+    },
+    "alt_sensor_no_defrost_guard": {
+      "title": "Alternative-sensor boost: no matching defrost guard on HeishaMon",
+      "description": "Status: **{status}**. {reason}.\n\nWith the alternative outdoor sensor on, the heat pump judges its defrosts at a reading 4-7 K too low, so they come late. HeishaOpt therefore allows the boost (*Use the alternative outdoor sensor*) only while HeishaMon's rules hold HeishaOpt's defrost guard for this Model and the current offset and slope; HeishaOpt only reads HeishaMon's rules, it never changes them.\n\n{action}\n\n{rules}"
     }
   },
   "selector": {
