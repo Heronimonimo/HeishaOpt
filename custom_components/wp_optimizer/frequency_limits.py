@@ -248,6 +248,6 @@ def export_yaml(model_code: str | None, version: str | None, period: tuple[str, 
             lines += [f"  value: {_yaml_value(round(float(f['value']), 4))}", f"  days: {_yaml_value(f.get('days'))}",
                       f"  source: {_yaml_value(src)}"]
         else:
-            lines += ["  value: null", "  note: \"not available in this version (the unit factors come with a later "
-                      "release)\""]
+            lines += ["  value: null", "  note: \"not in use yet (still learning: at least 7 days, or outside the "
+                      "guard)\""]
     return "\n".join(lines) + "\n"

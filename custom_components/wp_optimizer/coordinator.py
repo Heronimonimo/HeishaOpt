@@ -41,8 +41,7 @@ from .weather_history import WeatherHistory
 from .live import LiveMixin
 from .powerlimit import PowerLimiter
 from .pumping import PumpMixin
-from .refrigerant_live import RefrigerantMixin
-from .series_live import SeriesMixin
+from .unit_factors import UnitFactorsMixin
 from .observer import BIAS_KEEP_H, HISTORY_KEEP as BIAS_HISTORY_KEEP, BiasObserver, RoomFilter
 from .optimizer import Plan
 from .planning import TICK_MIN, PlanningMixin
@@ -68,7 +67,7 @@ HISTORY_SAVE_S = _TIME["history_save_s"]    # the model history is written at mo
 MASS_INIT_H = CFG["house"]["mass_init_h"]    # a stored building-mass temperature older than this is not restored
 
 
-class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, TestModeMixin, PumpMixin, RefrigerantMixin, SeriesMixin,
+class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, TestModeMixin, PumpMixin, UnitFactorsMixin,
                      HpLinkMixin):
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
         self.hass, self.entry = hass, entry
@@ -150,7 +149,9 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self._hplink_init()
         self.control_last: list = []                 # commands of the last decision (sent in mode on, else would-send)
         self._was_live = False
-        self.heat_power: float | None = None           # kW into the heating water for the house: flow × ΔT, corrected; < 0 in a defrost
+        self.heat_power: float | None = None           # kW Heat power: all into the water incl. the tank, flow × ΔT corrected; < 0 in a defrost
+        self.house_heat_power: float | None = None     # kW House heat power: into the house only (0 while heating the tank)
+        self.hot_water_heat_power: float | None = None   # kW Hot water heat power: into the tank only
         self.water_corrected: dict = {}                # the corrected water now: flow / inlet (°C), lpm (measured_history)
         self.heat_counters = HeatCounters()            # heat delivered, removed by cooling, removed by defrost (kWh)
         self.cop_now: float | None = None              # measured: net heat / electricity over 15 min (space heating only)
@@ -166,9 +167,8 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self.flow_zero = FlowZero()                    # the flow sensor's zero offset, measured at every pump stop (measured_history.FlowZero)
         self.watercal = WaterCal()                     # the water sensors' absolute offset (measured_history.WaterCal)
         self.flow_corr_since: float | None = None      # from when the live flow (and so the net heat) is corrected
-        self._series_init()                            # the series model in shadow mode (series_live.py)
-        self._refrig_init()                            # the refrigerant model in shadow mode (refrigerant_live.py)
-        self.hydraulic: dict | None = None             # the hydraulic part in shadow mode (fitting: fit_water_loop)
+        self._unit_factors_init()                      # the fitted model's unit factors and live comparison (unit_factors.py)
+        self.water_loop: dict | None = None            # the Water loop model's last fit (fitting: fit_water_loop)
         self._meters: dict[str, EnergyRate] = {}
         self._unavailable: dict[str, float] = {}
         self._weather_fallback: str | None = None
@@ -359,8 +359,8 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
                 "heater_outdoor_user": self.heater_outdoor_user,
                 "flow_zero": [list(e) for e in self.flow_zero.events[-400:]], "flow_corr_since": self.flow_corr_since,
                 "watercal": [list(d) for d in self.watercal.days[-60:]], "heat_counters": self.heat_counters.to_list(),
-                "refrigerant": self.refrig_stored(), "hydraulic": self.hydraulic,
-                "series": self.series_stored(), "hplink": self.hplink_stored()}
+                "water_loop": self.water_loop, "unit_factors": self.unit_factors_stored(),
+                "hplink": self.hplink_stored()}
 
     def _record_history(self) -> None:
         """5-minute row for model research (own storage, written at most hourly; flushed on shutdown)."""
@@ -415,10 +415,10 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
             pass
         if data.get("heat_counters") is not None:
             self.heat_counters = HeatCounters.from_list(data["heat_counters"])
-        self.refrig_load(data.get("refrigerant"))
-        self.series_load(data.get("series"))
-        if isinstance(data.get("hydraulic"), dict):
-            self.hydraulic = data["hydraulic"]
+        self.unit_factors_load(data.get("unit_factors"))   # (the old "refrigerant" and "series" fits are dropped)
+        wl = data.get("water_loop", data.get("hydraulic"))   # stored as "hydraulic" before 0.28
+        if isinstance(wl, dict):
+            self.water_loop = wl
         v = data.get("flow_corr_since")
         self.flow_corr_since = float(v) if isinstance(v, (int, float)) else _time.time()
         v = data.get("heater_outdoor_user")

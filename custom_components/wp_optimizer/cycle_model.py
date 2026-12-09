@@ -387,8 +387,15 @@ def legacy_name(key: str) -> str:
 
 
 def from_legacy(d: dict) -> dict:
-    """A parameter set (or hardware constants) in the current naming; keys already current are kept as they are."""
-    return {legacy_name(k): v for k, v in d.items()}
+    """A parameter set (or hardware constants) in the current naming; keys already current are kept as they are. An old
+    per-group level "kf:<group>" (the meter reads heat ÷ kf) becomes "unit_heat_factor:<group>" = 1 / kf."""
+    out = {}
+    for k, v in d.items():
+        if isinstance(k, str) and k.startswith("kf:") and isinstance(v, (int, float)) and v > 0:
+            out["unit_heat_factor:" + k[3:]] = 1.0 / v
+        else:
+            out[legacy_name(k)] = v
+    return out
 
 PRIORS = {"liquid_subcooling_share": (0.3, 0.15)}                     # soft: counterflow plate exchanger, the liquid leaves near the return
 FAN = (336.88, 7.2, -5.05)                         # fan rpm = a + b·Hz + c·T_air when not measured (±16 rpm)
@@ -722,23 +729,21 @@ def q_sigma(row: dict, meas: bool = False) -> float:
 DIS_AFTER_MIN = 60.0   # the discharge temperature counts only after this long running (the shell warms up for an hour)
 
 
-def residuals(p: dict, row: dict, aux_kw: float, kf: float = 1.0, q_sigma_meas: bool = False,
+def residuals(p: dict, row: dict, aux_kw: float, heat_factor: float = 1.0, q_sigma_meas: bool = False,
               cool_sensors: bool = False) -> list[float]:
     """Weighted residuals of one steady period: row has f (Hz), pel (kW, the S0 meter), q (kW), flow (outlet °C),
     inlet (°C), out (°C, the air at the unit), lpm, and optionally rh, fan, php (kPa gauge), pipe, eva, ipipe, hex,
-    dis, ipm, run (minutes running). aux_kw: what the S0 meter sees besides the outdoor unit (the pump). kf: the flow
-    sensor's calibration in that period (true flow = measured × kf; HeishaMon's heat is the measured flow × ΔT, so it
-    reads the true heat ÷ kf). On the developer's unit the measured heat per Hz stepped −9 % in mid-2024 with the
-    refrigerant side (pressures, temperatures, electricity) unchanged: a measurement drift, fitted per period.
-    q_sigma_meas: the heat residual's noise from the measurement (q_sigma) instead of W["q"]; cool_sensors: cooling rows
-    also fit the refrigerant sensors (pressure, coil pipe, liquid line, discharge). Both are fit options (FitOptions)."""
+    dis, ipm, run (minutes running). aux_kw: what the S0 meter sees besides the outdoor unit (the pump). heat_factor:
+    the unit's Unit heat factor (measured heat = model heat × factor: the meter and installation of this unit; the
+    model build fits one per unit). q_sigma_meas: the heat residual's noise from the measurement (q_sigma) instead of
+    W["q"]; cool_sensors: cooling rows also fit the refrigerant sensors (pressure, coil pipe, liquid line, discharge).
+    Both are fit options (tools/modelbuild/cycle_fit.FitOptions)."""
     p = for_hw(p, row.get("hw"))
     if p.get("microclimate_running_share", 0.0) and row.get("dmc") is not None:   # the air at the unit: weather station + gmc × microclimate δ
         row = dict(row, out=row["out"] + p["microclimate_running_share"] * row["dmc"])
     if row.get("mode") == "cool":                     # a cooling period: the reversed cycle, measured cooling (positive)
-        kf_ = kf
-        pt = cooling(p, row["f"], row["inlet"] - p.get("water_sensors_offset_k", 0.0), row["lpm"] * kf_, row["out"], row.get("fan"))
-        q_meas = pt.heat_kw / kf_ - dto_eff(p, row) * row["lpm"] * CW      # the outlet reading high shrinks the cooling ΔT
+        pt = cooling(p, row["f"], row["inlet"] - p.get("water_sensors_offset_k", 0.0), row["lpm"], row["out"], row.get("fan"))
+        q_meas = pt.heat_kw * heat_factor - dto_eff(p, row) * row["lpm"] * CW      # the outlet reading high shrinks the cooling ΔT
         r = [(pt.power_kw + aux_kw - row["pel"]) / W["p"], (q_meas - row["q"]) / q_sigma(row, q_sigma_meas),
              (pt.outlet + p.get("water_sensors_offset_k", 0.0) - row["flow"]) / W["o"]]
         if cool_sensors:                              # the sensors in their cooling roles
@@ -753,12 +758,12 @@ def residuals(p: dict, row: dict, aux_kw: float, kf: float = 1.0, q_sigma_meas: 
     if frac <= 0.0:                                    # compressor off the whole period: only standby + pump
         return [(STANDBY_KW + aux_kw - row["pel"]) / W["p"]] + [0.0] * 9
     if frac < 1.0:                                     # started or stopped within it: the running share of a run at
-        pt = heating(p, row["f"], row["inlet"] - p.get("water_sensors_offset_k", 0.0), row["lpm"] * kf, row["out"], row.get("rh"), row.get("fan"), ice=row.get("ice") or 0.0)   # f = the
+        pt = heating(p, row["f"], row["inlet"] - p.get("water_sensors_offset_k", 0.0), row["lpm"], row["out"], row.get("rh"), row.get("fan"), ice=row.get("ice") or 0.0)   # f = the
         pw = frac * pt.power_kw + (1 - frac) * STANDBY_KW + aux_kw                                          # running Hz
-        q_res = (frac * pt.heat_kw / kf - row["q"]) / q_sigma(row, q_sigma_meas) if row.get("q_ok", True) else 0.0
+        q_res = (frac * pt.heat_kw * heat_factor - row["q"]) / q_sigma(row, q_sigma_meas) if row.get("q_ok", True) else 0.0
         return [(pw - row["pel"]) / W["p"], q_res] + [0.0] * 8   # temperatures mix on and off: not used
-    pt = heating(p, row["f"], row["inlet"] - p.get("water_sensors_offset_k", 0.0), row["lpm"] * kf, row["out"], row.get("rh"), row.get("fan"), ice=row.get("ice") or 0.0)
-    q_meas = pt.heat_kw / kf + dto_eff(p, row) * row["lpm"] * CW     # what the sensors' ΔT makes of it
+    pt = heating(p, row["f"], row["inlet"] - p.get("water_sensors_offset_k", 0.0), row["lpm"], row["out"], row.get("rh"), row.get("fan"), ice=row.get("ice") or 0.0)
+    q_meas = pt.heat_kw * heat_factor + dto_eff(p, row) * row["lpm"] * CW     # what the sensors' ΔT makes of it
     run = row.get("run")
     if run is not None and p.get("startup_heat_deficit_kw", 0.0) > 0:
         q_meas -= p["startup_heat_deficit_kw"] * math.exp(-run / max(1.0, p.get("startup_time_constant_min", 15.0)))

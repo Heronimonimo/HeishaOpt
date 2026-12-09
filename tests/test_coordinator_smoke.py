@@ -74,9 +74,9 @@ async def main():
     assert "defrost" in info["unavailable_since"]
     hass.states.set("switch.defrost_routine", "off")
 
-    # hot water: house net heat 0
+    # hot water: the House heat power 0, the Heat power (all water) goes to the tank
     hass.states.set("sensor.valve", "Tank"); c.update_target()
-    assert c.heat_power == 0.0 and c.dhw_now
+    assert c.house_heat_power == 0.0 and c.dhw_now and c.hot_water_heat_power == c.heat_power
     hass.states.set("sensor.valve", "Room"); c.update_target()
 
     # weather fully unavailable → the real outdoor sensor (not the heat pump's, which may be lowered), not 0 °C

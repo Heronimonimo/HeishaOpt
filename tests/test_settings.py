@@ -868,6 +868,9 @@ SNAPSHOT["const.SELECTS"]["hp_model"] = (SNAPSHOT["const.SELECTS"]["hp_model"][0
 # 0.26: the calm averaging is gone (continuous heat)
 for _k in ("optimizer.CALM_STEPS", "optimizer.CALM_PRICE", "optimizer.CALM_EUR"):
     SNAPSHOT.pop(_k, None)
+# 0.28: the hourly emitter fit is gone (one Water loop model fit, fit_water_loop)
+for _k in ("fit.EMITTER_MIN_HOURS", "fit.EMITTER_MIN_DT"):
+    LIFTED.pop(_k, None)
 
 now = {}
 for key in SNAPSHOT:
@@ -1058,14 +1061,23 @@ _sw.insert(next(i for i, (k, _) in enumerate(_sw) if k == "test_mode"),
            ("correct_water_temps", ("Correct the water temperatures for the sensors' offset (the models; the steering keeps "
                                     "the heat pump's readings)", True, "mdi:thermometer-check")))
 _sw.insert(next(i for i, (k, _) in enumerate(_sw) if k == "test_mode"),
-           ("series_shadow", ("Series model (shadow): the refrigerant model fitted on public units of the same hardware, "
-                              "with one local power level; steers nothing", True, "mdi:heat-pump")))
-_sw.insert(next(i for i, (k, _) in enumerate(_sw) if k == "test_mode"),
-           ("refrigerant_shadow", ("Refrigerant model (experimental, shadow): fit and compare a physical model of the heat "
-                                   "pump; steers nothing", False, "mdi:molecule")))
-SNAPSHOT["const.SWITCHES"] = dict(_sw)
-SNAPSHOT["const.EXPERT"] = sorted(SNAPSHOT["const.EXPERT"] + ["refrigerant_shadow", "correct_water_temps", "series_shadow"])
-SNAPSHOT["const.NO_REPLAN"] = sorted(SNAPSHOT["const.NO_REPLAN"] + ["refrigerant_shadow", "series_shadow"])
+           ("series_shadow", ("Series model (shadow): compare the fitted model (scaled by the Unit heat factor) with the "
+                              "measured electricity live; steers nothing", True, "mdi:heat-pump")))
+SNAPSHOT["const.SWITCHES"] = dict(_sw)      # (the refrigerant model's switch and local fit are gone: unit factors)
+SNAPSHOT["const.EXPERT"] = sorted(SNAPSHOT["const.EXPERT"] + ["correct_water_temps", "series_shadow"])
+SNAPSHOT["const.NO_REPLAN"] = sorted(SNAPSHOT["const.NO_REPLAN"] + ["series_shadow"])
+
+# 0.28: one Water loop model fit (fit_water_loop): the emitter exponent fitted there (or the emitter type's), the
+# water's capacity defaults to 0.16 kWh/K (the House model's room heat always from the water node)
+next(n for n in _nums if n["key"] == "p_emitter_n")["name"] = (
+    "Model emitter exponent (in use: the Water loop model's fit when certain, else 1.2 or the set emitter type's)")
+next(n for n in _nums if n["key"] == "p_water_mass")["default"] = 0.16
+SNAPSHOT["const.SELECTS"] = {"emitter_type": (
+    "Emitter type (auto: fitted by the Water loop model; a type pins the emitter exponent: radiators 1.3, underfloor 1.1, "
+    "fancoil 1.0)", ["auto", "radiators", "underfloor", "fancoil"], "auto", "mdi:radiator"),
+    **SNAPSHOT["const.SELECTS"]}
+SNAPSHOT["const.EXPERT"] = sorted(SNAPSHOT["const.EXPERT"] + ["emitter_type"])
+SNAPSHOT["model.Params()"]["water_mass"] = 0.16
 
 # ---- step 7 (0.29): no defrost steering, the heartbeat for the HeishaMon fallback rules, the alternative sensor expert
 _cs = SNAPSHOT["control.ControlSettings()"]

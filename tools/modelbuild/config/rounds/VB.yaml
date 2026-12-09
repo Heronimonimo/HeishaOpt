@@ -1,0 +1,24 @@
+# Fit round VB (see note): V and B-family combined. Full flag lists per job.
+round: "VB"
+note: "VB (9 Dec 2026): the compressor's mass flow pinned to its datasheet (V: rated volumetric efficiency J 0.857, T-CAP 0.89, --set pin_volumetric_to_rated=1, volumetric loss and leak speed exponent free) with the T-CAP and the L sharing one JD compressor map (B: compressor_efficiency, efficiency_ratio_slope, efficiency_speed_curvature, inverter_loss_share as name@JD; the leak share is not in the group: the T-CAP's follows from the pin). VB-unified beside VB-JD (T-CAP + L fitted together, the pin on, per-Series coil UA); the J's own fit is V-J (unchanged by the group). Controls: V (48330427987), B-family (48330411309), U2H (48329992922). Weather hist-forecast. Report the J edge cells (>=45 Hz regressed under V) and the rated-point check."
+series: "J"
+rows: 600
+outer: 3
+data_from:
+  - interval: 60
+    from: "2025-10"
+jobs:
+  - name: "VB-unified"
+    units: [607, 159, 548, 731, 354, 241, 440, 229, 682, 644, 648, 405, 429, 672, 936]
+    interval: 60
+    python: "pypy3.11"
+    rows: 4000
+    flags: "--weather hist-forecast --par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-10-01 --start tools/modelbuild/series_Y.json --no-heater --idle-heat --uaw-area J:1.36993,TC:1.45051,L:1.47139,L9:1.47139 --no-backup-heater --data-from 2025-10 --plan-from 2026-11-01 --plan-units 607,159,548,731 --multi TC,L,L9 --hw-free uac,eta --hw-group JD:TC+L:eta+e1+es+kinv --hw-base L9:L --holdout 241 --set pin_volumetric_to_rated=1"
+    extra: "eta=0.7:0.98,kl=0.02:0.3,e1=0.02:0.15,dps=0:10,uac=0.3:3,es=0:0.6,kinv=0:0.15,prun=0:0.15,k4w=0:0.05,hzs=1.044152:1.044152,ksh=0:0,kplate=1.6862:16.8622,kv=0:0.06,klx=0.3:2"
+  - name: "VB-JD"
+    units: [354, 241, 440, 229, 682, 644, 648, 405, 429, 672, 936]
+    interval: 60
+    python: "pypy3.11"
+    rows: 2933
+    flags: "--weather hist-forecast --par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-10-01 --start tools/modelbuild/series_Y.json --no-heater --idle-heat --uaw-area J:1.36993,TC:1.45051,L:1.47139,L9:1.47139 --no-backup-heater --data-from 2025-10 --multi TC,L,L9 --hw-free uac --hw-base L9:L --holdout 241 --set pin_volumetric_to_rated=1"
+    extra: "eta=0.7:0.98,kl=0.02:0.3,e1=0.02:0.15,dps=0:10,uac=0.3:3,es=0:0.6,kinv=0:0.15,prun=0:0.15,k4w=0:0.05,hzs=1.044152:1.044152,ksh=0:0,kplate=1.6862:16.8622,kv=0:0.06,klx=0.3:2"

@@ -1,8 +1,11 @@
-"""Fitting the refrigerant model (cycle_model.py) on the heat pump's own steady periods: weighted least squares by a
-projected Levenberg–Marquardt (bounds by projection: a parameter at a bound whose gradient pushes it outwards is held
-for that step; pinned parameters never move), with soft priors. The machine hardly changes, so the fit may use all
-valid history; the rows are sampled evenly over outdoor-temperature bands so the many mild hours do not dominate.
-A warm start from the last fit converges in a few steps. Pure Python."""
+"""Fitting the cycle model (custom_components/wp_optimizer/cycle_model.py) on steady periods of public monitored units:
+weighted least squares by a projected Levenberg–Marquardt (bounds by projection: a parameter at a bound whose gradient
+pushes it outwards is held for that step; pinned parameters never move), with soft priors. Rows are sampled evenly over
+outdoor-temperature bands so the many mild hours do not dominate. Pure Python.
+
+Model-build only (ADR-0001): the integration never fits the cycle model; it only scales the shipped Fitted model per unit
+with the Unit heat factor (unit_factors.py). Per-unit factors here follow the same definition, on the heat side:
+measured heat = model heat × factor ("unit_heat_factor:<group>")."""
 from __future__ import annotations
 
 import math
@@ -10,8 +13,10 @@ import random
 from dataclasses import dataclass, field, replace
 from typing import Callable
 
-from . import cycle_model as RF
-from .measured_history import pump_kw
+from . import core
+
+RF = core.load_module("cycle_model")
+pump_kw = core.load_module("measured_history").pump_kw
 
 BANDS = ((-30, 0), (0, 3), (3, 6), (6, 9), (9, 12), (12, 40))   # °C: outdoor-temperature bands for the sample
 
@@ -41,36 +46,10 @@ def sample_rows(rows: list[dict], n: int = 480, seed: int = 3) -> list[dict]:
     return out
 
 
-KF_RANGE = (0.8, 1.2)       # the flow sensor's calibration per period
-
-
-def period(ts: float) -> str:
-    """The half-year a row belongs to: the flow-sensor calibration is fitted per period."""
-    import datetime as _dt
-    d = _dt.datetime.fromtimestamp(ts, _dt.timezone.utc)
-    return f"{d.year}{'a' if d.month <= 6 else 'b'}"
-
-
-REF = dict(hz=(19.0, 24.0), out=(4.0, 9.0), outlet=(29.0, 34.0))   # the reference operating point for calibration
-MIN_REF_ROWS = 30
-
-
-def flow_calibration(rows: list[dict], period: Callable[[float], str] = period, kf_range: tuple = KF_RANGE) -> dict:
-    """The flow sensor's factor per period from a fixed operating point, independent of the model: the measured heat
-    per Hz at the reference point, the latest period = 1 (true flow = measured × factor). A period with too few
-    reference rows gets 1. Fitting these freely lets the fit use them as knobs; this keeps them a calibration."""
-    ref = {}
-    for r in rows:
-        if "ts" not in r or not (REF["hz"][0] <= r["f"] <= REF["hz"][1] and REF["out"][0] <= r["out"] <= REF["out"][1]
-                                 and REF["outlet"][0] <= r["flow"] <= REF["outlet"][1]):
-            continue
-        ref.setdefault(period(r["ts"]), []).append(r["q"] / r["f"])
-    grps = sorted({period(r["ts"]) for r in rows if "ts" in r})
-    med = {g: sorted(v)[len(v) // 2] for g, v in ref.items() if len(v) >= MIN_REF_ROWS}
-    last = next((g for g in reversed(grps) if g in med), None)
-    if last is None:
-        return {g: 1.0 for g in grps}
-    return {g: min(kf_range[1], max(kf_range[0], med[last] / med[g])) if g in med else 1.0 for g in grps}
+FACTOR_KEY = "unit_heat_factor:"   # parameter key prefix of a per-group (per-unit) Unit heat factor
+FACTOR_RANGE = (0.7, 1.3)          # a Unit heat factor outside this is not a meter difference
+ANCHOR_SD = 0.01                   # the mean ln(factor) over the groups is held at 0 (± this): the shared model carries
+                                   # the common level, the factors only the units' differences
 
 
 # the compressor's datasheet point (Panasonic 9KD240, P-JIS, 57.5 Hz: 6845 W, 2489 W): backed out at plausible P-JIS
@@ -94,22 +73,20 @@ SPEC_BANDS_COIL = {"coil_ua_kw_per_k": (0.5, 1.8)}   # kW/K at 520 rpm: 2 rows �
 @dataclass
 class FitOptions:
     """How one fit runs: everything a caller may change, passed to fit() / residual_vector() (no module state).
-    unpin: name → (low, high), parameters freed (or pinned with low == high) for this fit; kf_*: the flow/heat
-    measurement's gain per group ("kf:<group>"): free with a prior 1 ± kf_prior_sd, the latest pinned unless
-    kf_pin_last is False; period: the group of a row's timestamp; flow_calibration: rows → {group: start factor}
-    (None: the reference-point calibration); spec_bands / spec_bands_hex: the physical ranges as soft bands;
-    comp_weight: the compressor datasheet band (0: off); table / cold_table: (points, weight, band) of the service
-    manual's capacity tables; q_sigma_meas: the heat residual's noise from the measurement instead of a fixed weight;
-    cool_sensors: cooling rows also fit the refrigerant sensors; row_residuals: (p, rows, opts) → the per-row residuals,
-    already weighted (None: the default per-row model residuals) — the seam the model build uses for its direct-heat
-    residuals and worker pool. The solver choice is not an option here: it travels with the parameters (p["_newton"])."""
+    unpin: name → (low, high), parameters freed (or pinned with low == high) for this fit; group: a row → its group
+    (e.g. the unit, 'u648') for one Unit heat factor per group ("unit_heat_factor:<group>", measured heat = model
+    heat × factor), None: no factors; factor_range: their bounds; the mean ln(factor) is anchored at 0 (± anchor_sd),
+    no prior per factor (a meter offset of one unit is absorbed in full); spec_bands / spec_bands_hex: the physical
+    ranges as soft bands; comp_weight: the compressor datasheet band (0: off); table / cold_table: (points, weight,
+    band) of the service manual's capacity tables; q_sigma_meas: the heat residual's noise from the measurement instead
+    of a fixed weight; cool_sensors: cooling rows also fit the refrigerant sensors; row_residuals: (p, rows, opts) →
+    the per-row residuals, already weighted (None: the default per-row model residuals) — the seam the model build
+    uses for its direct-heat residuals and worker pool. The solver choice is not an option here: it travels with the
+    parameters (p["_newton"])."""
     unpin: dict = field(default_factory=dict)
-    kf_free: bool = False
-    kf_prior_sd: float = 0.03
-    kf_pin_last: bool = True
-    kf_range: tuple = KF_RANGE
-    period: Callable[[float], str] = period
-    flow_calibration: Callable[[list], dict] | None = None
+    group: Callable[[dict], str] | None = None
+    factor_range: tuple = FACTOR_RANGE
+    anchor_sd: float = ANCHOR_SD
     spec_bands: bool = False
     spec_bands_hex: bool = False
     comp_weight: float = 0.0
@@ -119,26 +96,24 @@ class FitOptions:
     cool_sensors: bool = False
     row_residuals: Callable[[dict, list, "FitOptions"], list] | None = None
 
-    def calibration(self, rows: list[dict]) -> dict:
-        if self.flow_calibration is not None:
-            return self.flow_calibration(rows)
-        return flow_calibration(rows, self.period, self.kf_range)
+    def factor(self, p: dict, row: dict) -> float:
+        """The Unit heat factor of a row's group (1 without groups)."""
+        return p.get(FACTOR_KEY + self.group(row), 1.0) if self.group is not None else 1.0
 
 
 DEFAULT = FitOptions()
 
 
 def make_spec(rows: list[dict] | None = None, opts: FitOptions = DEFAULT) -> dict:
-    """The model's parameters (bounds per opts.unpin) plus one gain factor per group in the rows, at its calibration."""
+    """The model's parameters (bounds per opts.unpin) plus one free Unit heat factor per group in the rows (start 1)."""
     spec = dict(RF.PARAMS)
     for k, (lo, hi) in opts.unpin.items():
         x0, _, _, sc = spec[k]
         spec[k] = (min(max(x0, lo), hi) if x0 > 0 else (lo + hi) / 4, lo, hi, sc)
-    cal = opts.calibration(rows) if rows else {}
-    lo_k, hi_k = opts.kf_range
-    for g, k in cal.items():
-        free = opts.kf_free and (g != max(cal) or not opts.kf_pin_last)
-        spec["kf:" + g] = (k, lo_k, hi_k, "log") if free else (k, k, k, "log")
+    if opts.group is not None and rows:
+        lo, hi = opts.factor_range
+        for g in sorted({opts.group(r) for r in rows}):
+            spec[FACTOR_KEY + g] = (1.0, lo, hi, "log")
     return spec
 
 
@@ -175,7 +150,7 @@ DP_INT_KPA, Q_NOM, PUMP_ETA = 12.0, 14.3, 0.25                            # EN 1
 def table_points(models=("MDC05J3E5",), warm_only: bool = True, cold_only: bool = False) -> list[dict]:
     """The service manual's full-load points (capacity, input) as fit anchors: the water ΔT 5 K (EN 14511), the
     rated fan speed; warm_only drops the points at ≤ 2 °C (their values include defrost, the model is steady)."""
-    from .reference_tables_data import TABLES
+    TABLES = core.load_module("reference_tables_data").TABLES
     pts = []
     for mdl in models:
         t = TABLES.get(mdl)
@@ -221,9 +196,9 @@ def row_residuals(p: dict, rows: list[dict], opts: FitOptions = DEFAULT) -> list
     n = max(1, len(rows))
     r = []
     for row in rows:
-        kf = p.get("kf:" + opts.period(row["ts"]), 1.0) if "ts" in row else 1.0
         w = math.sqrt(row.get("_w", 1.0) / n)          # the band weight (sample_rows), the rows' mean
-        r += [v * w for v in RF.residuals(p, row, pump_kw(row["lpm"]), kf, opts.q_sigma_meas, opts.cool_sensors)]
+        r += [v * w for v in RF.residuals(p, row, pump_kw(row["lpm"]), opts.factor(p, row), opts.q_sigma_meas,
+                                          opts.cool_sensors)]
     return r
 
 
@@ -233,8 +208,9 @@ def residual_vector(p: dict, rows: list[dict], opts: FitOptions = DEFAULT) -> li
     r += (opts.row_residuals or row_residuals)(p, rows, opts)
     for k, (mu, sd) in RF.PRIORS.items():
         r.append((p[k] - mu) / sd)
-    if opts.kf_free:
-        r += [(v - 1.0) / opts.kf_prior_sd for k, v in p.items() if k.startswith("kf:")]
+    logs = [math.log(v) for k, v in p.items() if k.startswith(FACTOR_KEY) and v > 0]
+    if logs:                                           # the common level stays in the shared model
+        r.append(sum(logs) / len(logs) / opts.anchor_sd)
     if opts.spec_bands:
         for k, (lo, hi) in {**SPEC_BANDS, **(SPEC_BANDS_HEX if opts.spec_bands_hex else {}),
                               **(SPEC_BANDS_COIL if opts.spec_bands_hex and p.get("coil_ua_kw_per_k", 0) > 0 else {})}.items():
@@ -269,14 +245,14 @@ def fit(rows: list[dict], start: dict | None = None, iters: int = 30, h: float =
         log: Callable[[str], None] | None = None, calib_rows: list[dict] | None = None,
         table: list[dict] | None = None, table_weight: float = 0.0, table_band: float | None = None,
         opts: FitOptions | None = None) -> tuple[dict, float]:
-    """Fit the free parameters on the rows (steady periods); returns (parameters, cost = Σ residual²). The parameters
-    include a flow-sensor factor per half-year ("kf:2024b"), the latest period pinned at 1 (the current measurement).
+    """Fit the free parameters on the rows (steady periods); returns (parameters, cost = Σ residual²). With opts.group
+    the parameters include one Unit heat factor per group ("unit_heat_factor:u648").
     table/table_weight/table_band: the service manual's points as a light anchor or a band (shorthand for opts.table)."""
     opts = opts or DEFAULT
     if table is not None or table_weight or table_band is not None:
         opts = replace(opts, table=(table or [], table_weight, table_band))
     spec = make_spec(calib_rows or rows, opts)
-    p = clip({**(start or {}), **{k: v[0] for k, v in spec.items() if k.startswith('kf:')}}, spec)
+    p = clip({**{k: v[0] for k, v in spec.items() if k.startswith(FACTOR_KEY)}, **(start or {})}, spec)
     p = clip({**{k: v[0] for k, v in spec.items()}, **p}, spec)
     z = to_z(p, spec)
     keys = list(z)
@@ -336,14 +312,14 @@ def fit(rows: list[dict], start: dict | None = None, iters: int = 30, h: float =
     return p, f
 
 
-def score(p: dict, rows: list[dict], period: Callable[[float], str] = period) -> dict:
-    """Mean error (bias) and RMS of the electricity (S0) and heat on rows, kW."""
+def score(p: dict, rows: list[dict], opts: FitOptions = None) -> dict:
+    """Mean error (bias) and RMS of the electricity (S0) and heat on rows, kW (heat × the row's Unit heat factor)."""
+    opts = opts or DEFAULT
     ep, eq = [], []
     for row in rows:
-        kf = p.get("kf:" + period(row["ts"]), 1.0) if "ts" in row else 1.0
-        pt = RF.heating(p, row["f"], row["inlet"], row["lpm"] * kf, row["out"], row.get("rh"), row.get("fan"))
+        pt = RF.heating(p, row["f"], row["inlet"], row["lpm"], row["out"], row.get("rh"), row.get("fan"))
         ep.append(pt.power_kw + pump_kw(row["lpm"]) - row["pel"])
-        eq.append(pt.heat_kw / kf - row["q"])
+        eq.append(pt.heat_kw * opts.factor(p, row) - row["q"])
     n = max(1, len(rows))
     rms = lambda v: math.sqrt(sum(e * e for e in v) / n)
     return {"n": len(rows), "power_bias": sum(ep) / n, "power_rms": rms(ep), "heat_bias": sum(eq) / n, "heat_rms": rms(eq)}
@@ -353,7 +329,7 @@ KGF_TO_KPA = 98.0665     # HeishaMon reported the high pressure in kgf/cm² befo
 
 
 def steady_rows(rows: list[dict], local_air=None) -> list[dict]:
-    """Steady heating hours from history rows (history.fetch_refrigerant_rows) for the fit: the compressor ran all hour
+    """Steady heating hours from history rows (hourly recorder rows: an earlier local fit; kept for studies) for the fit: the compressor ran all hour
     (≥ 15 Hz, within 6 Hz), no hot water, no defrost (the outlet never fell below the inlet), the pressure never fell
     below 500 kPa, heat ≥ 0.5 kW, the pump moving water. Pressure in kPa (old kgf/cm² converted). local_air(irr, wind)
     → K to add to the station's temperature for the air at the unit (model.local_air), or None."""

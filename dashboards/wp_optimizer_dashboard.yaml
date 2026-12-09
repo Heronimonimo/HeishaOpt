@@ -208,9 +208,9 @@ views:
                   labels:
                     formatter: "EVAL:v => Math.round(v * 100) + ' ct'"
             series:
-              - entity: sensor.wpo_heat_power
+              - entity: sensor.wpo_house_heat_power
                 yaxis_id: heat
-                name: Heat (measured)
+                name: House heat (measured)
                 unit: kW
                 type: area
                 curve: stepline
@@ -1406,8 +1406,8 @@ views:
                         apex_config:
                           tickAmount: 3
                     series:
-                      - entity: sensor.wpo_heat_power
-                        name: Heat (measured)
+                      - entity: sensor.wpo_house_heat_power
+                        name: House heat (measured)
                         curve: stepline
                         color: "#8d8c86"
                         stroke_width: 2
@@ -2279,7 +2279,12 @@ views:
                 cards:
                   - type: tile
                     entity: sensor.wpo_heat_power
-                    name: Heat delivered now
+                    name: Heat power now (house + hot water)
+                    grid_options:
+                      columns: 6
+                  - type: tile
+                    entity: sensor.wpo_hot_water_heat_power
+                    name: Hot water heat power
                     grid_options:
                       columns: 6
                   - type: tile
@@ -2317,30 +2322,32 @@ views:
                       columns: 6
                     icon: mdi:speedometer
                   - type: markdown
-                    title: Flow sensor and refrigerant model
+                    title: Flow sensor, fitted model and unit factors
                     content: |-
-                      {% set a = states.sensor.wpo_refrigerant_model.attributes %}
-                      {% set fs = a.flow_sensor or {} %}
-                      {% set h = states.sensor.wpo_hydraulic_model.attributes if states.sensor.wpo_hydraulic_model is defined else {} %}
+                      {% set fs = state_attr('sensor.wpo_corrected_flow_rate', 'flow_sensor') or {} %}
+                      {% set h = states.sensor.wpo_water_loop_model.attributes if states.sensor.wpo_water_loop_model is defined else {} %}
                       {% set wc = (h.water_calibration if h.water_calibration is defined else {}) %}**Water sensors:** {{ wc.note if wc.note is defined else 'no estimate yet' }}{% if wc.offset_k is not none and wc.offset_k is defined %} · {{ 'corrected by ' ~ wc.offset_k ~ ' K in the models' if wc.applied else 'not corrected (switch off)' }}{% endif %}{% if wc.advice %}
                       ⚠️ *{{ wc.advice }}*{% endif %}
 
                       **Flow sensor:** zero offset {{ fs.zero_offset_lpm }} l/min{% if fs.check_sensor %} ⚠️ *reads flow with the pump off: check the sensor's plug and the filter*{% endif %}{% if fs.stale %} · no pump stop measured for a week{% endif %} (corrected in every model and the pump steering).
 
-                      {% set h = states.sensor.wpo_hydraulic_model.attributes if states.sensor.wpo_hydraulic_model is defined else {} %}
-                      **Hydraulic model (shadow):** {{ h.status if h.status is defined else 'not loaded' }}{% if h.circuit_now is defined %} · circuit {{ h.circuit_now.lpm_per_krpm }} l/min per 1000 rpm ({{ (h.circuit_now.shift * 100) | round(0) }} % vs the fit){% if h.circuit_now.changed %} ⚠️ *the circuit changed (a valve, fancoil or bypass?)*{% endif %}{% endif %}{% if h.inside_envelope is defined and not h.inside_envelope %} · outside the range it was fitted on{% endif %}
+                      {% set h = states.sensor.wpo_water_loop_model.attributes if states.sensor.wpo_water_loop_model is defined else {} %}
+                      **Water loop model:** {{ h.status if h.status is defined else 'not loaded' }}{% if h.circuit_now is defined %} · circuit {{ h.circuit_now.lpm_per_krpm }} l/min per 1000 rpm ({{ (h.circuit_now.shift * 100) | round(0) }} % vs the fit){% if h.circuit_now.changed %} ⚠️ *the circuit changed (a valve, fancoil or bypass?)*{% endif %}{% endif %}{% if h.inside_envelope is defined and not h.inside_envelope %} · outside the range it was fitted on{% endif %}
 
-                      {% if is_state('switch.wpo_refrigerant_shadow', 'on') %}
-                      **Refrigerant model (experimental, shadow):**                       *{{ a.status }}*{% if a.fitted_at %} · fitted {{ relative_time(as_datetime(a.fitted_at)) }} ago{% endif %}
-                      {% if a.now %}
-                      **Now:** the model expects **{{ (a.now.power_kw * 1000) | round(0) | int }} W** for **{{ a.now.heat_kw }} kW** of heat (COP {{ a.now.cop }}), measured {{ (states('sensor.wpo_cop_now') | float(0)) | round(2) }} COP · condensing {{ a.now.t_cond }} °C, coil {{ a.now.t_evap }} °C, discharge {{ a.now.t_discharge }} °C · {{ 'inside' if a.now.inside_envelope else '**outside**' }} the range it was fitted on
-                      {% else %}
-                      **Now:** compressor off or not steady.
+                      {% set hf = states.sensor.wpo_unit_heat_factor.attributes if states.sensor.wpo_unit_heat_factor is defined else {} %}
+                      {% set df = states.sensor.wpo_unit_defrost_factor.attributes if states.sensor.wpo_unit_defrost_factor is defined else {} %}
+                      {% set oo = states.sensor.wpo_unit_outdoor_offset.attributes if states.sensor.wpo_unit_outdoor_offset is defined else {} %}
+                      **Unit heat factor:** {{ states('sensor.wpo_unit_heat_factor') }} · *{{ hf.status | default('–') }}* ({{ hf.days_used | default(0) }} days; measured heat ÷ the fitted model's heat)
+                      **Unit defrost factor:** {{ states('sensor.wpo_unit_defrost_factor') }} · *{{ df.status | default('–') }}*{% if df.expected is defined %} ({{ df.counted }} defrosts counted, {{ df.expected }} expected){% endif %}
+                      **Unit outdoor offset:** {{ states('sensor.wpo_unit_outdoor_offset') }} K ({{ oo.days_used | default(0) }} days){% if oo.last_jump %} · jump on {{ oo.last_jump }}{% endif %}
+
+                      {% set a = states.sensor.wpo_fitted_model.attributes if states.sensor.wpo_fitted_model is defined else {} %}
+                      **Fitted model (shadow):** {{ a.status | default('not loaded') }}
+                      {% if a.now %}**Now:** the model expects **{{ (a.now.power_kw * 1000) | round(0) | int }} W** at {{ a.now.hz }} Hz for **{{ a.now.heat_kw }} kW** of heat, measured {{ (a.now.power_measured_kw * 1000) | round(0) | int }} W at {{ a.now.hz_measured }} Hz
+                      {% elif is_state('switch.wpo_series_shadow', 'on') %}**Now:** compressor off or not steady.
+                      {% else %}*Live comparison off (Settings → Entities → "Series model" to switch it on).*
                       {% endif %}
-                      {% if a.last_hour %}**Last hour** ({{ a.last_hour.samples }} readings): electricity model {{ (a.last_hour.power_model_kw * 1000) | round(0) | int }} W vs measured {{ (a.last_hour.power_measured_kw * 1000) | round(0) | int }} W{% if a.last_hour.heat_model_kw is defined %} · heat model {{ a.last_hour.heat_model_kw }} vs measured {{ a.last_hour.heat_measured_kw }} kW{% endif %}{% endif %}
-                      {% else %}
-                      *Refrigerant model: off (experimental; Settings → Entities → "Refrigerant model" to switch it on).*
-                      {% endif %}
+                      {% if a.last_day %}**Last day** ({{ a.last_day.minutes }} min): electricity model {{ a.last_day.power_model_kwh }} vs measured {{ a.last_day.power_measured_kwh }} kWh · bias {{ a.last_day.bias_pct }} %{% endif %}
                     grid_options:
                       columns: full
                   - type: markdown

@@ -129,16 +129,20 @@ class LiveMixin:
             self.alt.update(reading, real, {"off": local_air(p, irr_now, wind_now),
                                             "on": self.alt_expect(real) - real if real is not None else 0.0},
                             self.alt_top108() or self.alt_reported, now=now, trusted=self.alt_top108() is not None)
-        self.heat_power = None if total is None else (0.0 if self.dhw_now else total)   # heat into the house
+        self.heat_power = total                    # Heat power: all heat into the water, the tank included (signed)
+        self.house_heat_power = None if total is None else (0.0 if self.dhw_now else total)      # into the house
+        self.hot_water_heat_power = None if total is None else (total if self.dhw_now else 0.0)  # into the tank
         # heat into the house for the live models: calculated (flow × ΔT: negative while defrosting, 0 while
         # heating the tank); HeishaMon's heat sensor only without pump flow, outlet or inlet (it reports the
         # defrost's reversed run as positive heat)
-        house_heat = self.heat_power if self.heat_power is not None else heat
+        house_heat = self.house_heat_power if self.house_heat_power is not None else heat
         bn = self.boiler_now()
         all_heat = house_heat                      # into the house from both sources (the boiler's is not
         if bn and bn["on"] and all_heat is not None:   # measured: its planned heat); the heat pump's alone stays
             all_heat += bn["heat_kw"]              # house_heat (heat per Hz)
         bact = _float(hass, src.get(SRC_BOILER_ACTIVE))
+        self.mhist.sample_boiler(now, None if bn is None and not self.settings.get("hybrid") else
+                                 (bn["heat_kw"] if bn and bn["on"] else 0.0), bact)
         if bact is not None and bact > BOILER_ACTIVE_MIN and not (bn and bn["on"]):
             all_heat = None                        # the boiler heats unplanned (its own thermostat): heat unknown
         self._track_drop(now, all_heat)
@@ -149,7 +153,7 @@ class LiveMixin:
         self.water_corrected = {"flow": None if t_o is None else t_o - wo, "inlet": None if t_i is None else t_i - wo,
                                 "lpm": pump, "water_offset_k": wo,
                                 "flow_zero_lpm": round(self.flow_zero.offset(now), 3), "flow_factor": self.flow_zero.gain}
-        self.heat_counters.sample(now, total, running, dfr)   # into the water incl. the tank; < 0: cooling or a defrost
+        self.heat_counters.sample(now, total, running, dfr, self.dhw_now)   # incl. the tank; < 0: cooling or a defrost
         self.mhist.sample_water(now, self.water_corrected["flow"], self.water_corrected["inlet"], pump)
         self._track_water(now, water_heat, pump, None if t_o is None else t_o - wo, None if t_i is None else t_i - wo,
                           dfr or unsafe, _float(hass, src.get(SRC_ROOM)))
@@ -157,9 +161,8 @@ class LiveMixin:
         self.room_filter.sample(now, all_heat, t_out_now)
         elec = self._kw(SRC_ELEC)
         self.elec_now = elec
-        self.refrig_track(now, running, self.elec_now, self.heat_power)   # the refrigerant model in shadow (refrigerant_live)
-        self.series_track(now, running, self.elec_now, self.heat_power)   # the series model in shadow (series_live)
-        self.mhist.sample(now, self.heat_power, elec, self.dhw_now)
+        self.fitted_track(now, running, self.elec_now, self.heat_power)   # unit factors; fitted model in shadow (unit_factors)
+        self.mhist.sample(now, self.house_heat_power, elec, self.dhw_now, self.heat_power)
         self.cop_now = self._cop(now, total, elec)
         pipe = _float(hass, src.get(SRC_PIPE))
         self.mhist.sample_hp(now, (freq or 0.0) if running else 0.0, pipe, dfr, reading,
@@ -567,9 +570,6 @@ class LiveMixin:
                     and not unsafe and not self.dhw_now)
         if measured and heat is not None and heat >= DROP_OFF_KW:
             self._lpm_heating = pump
-        if p.water_mass <= 0:
-            self.water_x, self._water_ts = None, now
-            return
         if measured:
             self.water_x = max(0.0, water_reading(p, outlet, inlet, heat) - room)
         elif self.water_x is not None and self._water_ts is not None:

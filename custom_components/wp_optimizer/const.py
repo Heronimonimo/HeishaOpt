@@ -105,11 +105,17 @@ PERIODS = ["night", "day"]
 REMOVED_ENTITIES = (("sensor", "defrost_advice"), ("switch", "control_defrost"), ("number", "alt_above_kw"), ("sensor", "next_defrost"), ("sensor", "defrost_model"), ("sensor", "defrost_rate"),
                     ("number", "frost_cop_loss"), ("number", "start_penalty"),
                     ("number", "levels"),
-                    ("select", "cop_source"), ("select", "control_by"))
+                    ("select", "cop_source"), ("select", "control_by"),
+                    ("sensor", "refrigerant_model"), ("switch", "refrigerant_shadow"))
+# removed entities with a successor: a repair issue points to it (key → the successors' entity ids)
+REPLACED_ENTITIES = {"refrigerant_model": "sensor.wpo_unit_heat_factor, sensor.wpo_unit_defrost_factor, "
+                                          "sensor.wpo_unit_outdoor_offset (and sensor.wpo_fitted_model)"}
 # Entities renamed to the glossary's terms (0.28): (platform, old key, new key). The unique id and, when it was the
 # default, the entity id move to the new key at setup (history and statistics stay); a repair issue lists them.
+# net_heat_power (into the house only) moves to house_heat_power, its meaning; heat_power is all heat incl. the tank
 RENAMED_ENTITIES = (("sensor", "series_model", "fitted_model"), ("sensor", "capacity_table", "reference_table"),
-                    ("sensor", "net_heat_power", "heat_power"))
+                    ("sensor", "net_heat_power", "house_heat_power"),
+                    ("sensor", "hydraulic_model", "water_loop_model"))
 OLD_COMFORT = ("day_min", "night_min", "max_temp", "comfort_cost", "margin")
 
 

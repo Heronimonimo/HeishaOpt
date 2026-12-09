@@ -9,7 +9,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 
-from .const import DOMAIN, REMOVED_ENTITIES, RENAMED_ENTITIES
+from .const import DOMAIN, REMOVED_ENTITIES, RENAMED_ENTITIES, REPLACED_ENTITIES
 from .coordinator import WpoCoordinator
 
 PLATFORMS = [Platform.NUMBER, Platform.SELECT, Platform.TIME, Platform.SWITCH, Platform.SENSOR, Platform.BUTTON]
@@ -74,8 +74,35 @@ def _renamed_issue(hass: HomeAssistant, moved: list[tuple[str, str]], skipped: l
                           translation_placeholders={"renamed": "\n".join(lines)})
 
 
+def _replaced_issue(hass: HomeAssistant, gone: list[str]) -> None:
+    """A repair issue for removed entities that have successors (REPLACED_ENTITIES)."""
+    lines = [f"{eid} → {REPLACED_ENTITIES[key]}" for eid in gone for key in REPLACED_ENTITIES
+             if eid.split(".", 1)[-1] in (key, f"wpo_{key}")]
+    if not lines:
+        return
+    from homeassistant.helpers import issue_registry as ir
+    ir.async_create_issue(hass, DOMAIN, "entities_replaced", is_fixable=False, is_persistent=True,
+                          severity=ir.IssueSeverity.WARNING, translation_key="entities_replaced",
+                          translation_placeholders={"replaced": "\n".join(lines)})
+
+
+def _heat_power_issue(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Heat power from a build where it meant the heat into the house (0.28 development builds): a repair issue that
+    it now includes the hot-water tank, its history before the update is the house's, and the house's own sensor."""
+    from homeassistant.helpers import entity_registry as er
+    reg = er.async_get(hass)
+    old = reg.async_get_entity_id("sensor", DOMAIN, f"{entry.entry_id}_heat_power")
+    if old is None or reg.async_get_entity_id("sensor", DOMAIN, f"{entry.entry_id}_house_heat_power") is not None:
+        return
+    from homeassistant.helpers import issue_registry as ir
+    ir.async_create_issue(hass, DOMAIN, "heat_power_meaning", is_fixable=False, is_persistent=True,
+                          severity=ir.IssueSeverity.WARNING, translation_key="heat_power_meaning",
+                          translation_placeholders={"entity": old})
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    _remove_old_entities(hass, entry)
+    _heat_power_issue(hass, entry)
+    _replaced_issue(hass, _remove_old_entities(hass, entry))
     _renamed_issue(hass, *_rename_entities(hass, entry))
     coord = WpoCoordinator(hass, entry)
     entry.runtime_data = coord

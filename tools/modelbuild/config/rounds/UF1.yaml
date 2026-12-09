@@ -1,0 +1,31 @@
+# Fit round UF1 (see note). Refactor step 4's diagnostic round.
+round: "UF1"
+note: "UF1: U1m (unified + T-CAP J + L; 2025-26 fit, scored from 1 Oct 2026) with the Unit heat factor (step 4): one factor per unit on the heat side (measured = model × factor), no prior per factor, their mean ln anchored at 0 (before: a prior 1 ± 0.10 per factor against row residuals scaled by 1/n_total). Question: do 648 (L, -10 %) and 682 (T-CAP, -8 %) keep their test bias? Read with train_bias_pct (in-sample) next to bias_pct and by_month."
+series: "J"
+rows: 600
+outer: 3
+data_from:
+  - interval: 60
+    from: "2025-10"
+jobs:
+  - name: "UF1-unified"
+    units: [607, 159, 548, 731, 354, 241, 440, 229, 682, 644, 648, 405, 429, 672, 936]
+    interval: 60
+    python: "pypy3.11"
+    rows: 4000
+    flags: "--par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-10-01 --start tools/modelbuild/series_Y.json --no-heater --idle-heat --uaw-area J:1.36993,TC:1.45051,L:1.47139,L9:1.47139 --no-backup-heater --data-from 2025-10 --multi TC,L,L9 --hw-free uac,eta --hw-base L9:L --holdout 241"
+    extra: "eta=0.7:0.98,kl=0.02:0.3,e1=0.02:0.15,dps=0:10,uac=0.3:3,es=0:0.6,kinv=0:0.15,prun=0:0.15,k4w=0:0.05,hzs=1.044152:1.044152,ksh=0:0,kplate=1.6862:16.8622"
+  - name: "UF1-TC"
+    units: [354, 241, 440, 229, 682]
+    interval: 60
+    python: "pypy3.11"
+    rows: 1333
+    flags: "--par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-10-01 --start tools/modelbuild/series_Y.json --no-heater --idle-heat --uaw-area J:1.36993,TC:1.45051,L:1.47139,L9:1.47139 --no-backup-heater --data-from 2025-10 --multi TC --hw-free= --holdout 241"
+    extra: "eta=0.7:0.98,kl=0.02:0.3,e1=0.02:0.15,dps=0:10,uac=0.3:3,es=0:0.6,kinv=0:0.15,prun=0:0.15,k4w=0:0.05,hzs=1.044152:1.044152,ksh=0:0,kplate=1.6862:16.8622"
+  - name: "UF1-L"
+    units: [644, 648, 405, 429, 672, 936]
+    interval: 60
+    python: "pypy3.11"
+    rows: 1600
+    flags: "--par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-10-01 --start tools/modelbuild/series_Y.json --no-heater --idle-heat --uaw-area J:1.36993,TC:1.45051,L:1.47139,L9:1.47139 --no-backup-heater --data-from 2025-10 --multi L,L9 --hw-free= --hw-base L9:L"
+    extra: "eta=0.7:0.98,kl=0.02:0.3,e1=0.02:0.15,dps=0:10,uac=0.3:3,es=0:0.6,kinv=0:0.15,prun=0:0.15,k4w=0:0.05,hzs=1.044152:1.044152,ksh=0:0,kplate=1.6862:16.8622"

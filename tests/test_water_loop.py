@@ -48,18 +48,16 @@ for k in range(6 * 288):
     rows.append({"ts": 1_700_000_000 + k * 300, "room": t, "q": q, "flow": round(w + rise + rnd.gauss(0, 0.05), 2),
                  "inlet": round(w - rise + rnd.gauss(0, 0.05), 2), "flow_min": None, "f": 0 if off else 20})
     x = x2
-wm_new = F.fit_water_mass(rows, M.Params(**{**p.as_dict(), "water_mass": 0.0}), 15)
-wm_old = F.fit_water_mass(rows, M.Params(**{**p_old.as_dict(), "water_mass": 0.0, "emitter_u": 0.107}), 15)
-print("loop model:", {k: wm_new[k] for k in ("water_mass", "rmse")}, "outlet model:", {k: wm_old[k] for k in ("water_mass", "rmse")})
-assert abs(wm_new["water_mass"] - 0.16) < 0.02 and wm_new["rmse"] < 0.15, wm_new
+wm_new = F.water_loop_error(rows, p, 0.16)
+wm_old = F.water_loop_error(rows, M.Params(**{**p_old.as_dict(), "emitter_u": 0.107}), 0.16)
+print("loop model:", wm_new, "outlet model:", wm_old)
+assert wm_new["rmse"] < 0.15 and wm_new["enough"], wm_new
 assert wm_new["rmse"] < wm_old["rmse"], (wm_new, wm_old)
+wl = F.fit_water_loop(rows, M.Params(**{**p.as_dict(), "water_mass": 0.0}), p.emitter_n, False)
+assert abs(wl["water_mass"] - 0.16) < 0.02 and abs(wl["emitter_u_fitted"] - p.emitter_u) / p.emitter_u < 0.03, wl   # u on the mean
 hourly = [{"ts": 1_700_000_000 + h * 3600, "q": 3.0, "room": 21.0, "flow": 21.0 + M.water_steady(p, 3.0) + dt3 / 2,
            "inlet": 21.0 + M.water_steady(p, 3.0) - dt3 / 2} for h in range(48)]
-res = F.FitResult()
-pe = M.Params(**{**p.as_dict(), "emitter_u": 0.3})
-F._fit_emitters(hourly, pe, res, [], 1.4)
-assert abs(pe.emitter_u - p.emitter_u) < 1e-6, pe.emitter_u                     # u on the mean, not on the outlet
-assert abs(F.room_heat(hourly[0], p) - 3.0) < 1e-6
+assert abs(F.room_heat_series(hourly, p)[hourly[0]["ts"]] - 3.0) < 1e-3     # steady: the emitters give the heat
 
 # the plan: heating steps' flow (the outlet) is the water's mean + the rise; the water itself without it
 steps = [O.Step(ts=k * 900.0, dt_h=0.25, price=(0.20 if 16 <= k < 32 else 0.45), t_out=4.0, wind=10.0, irr=0.0,

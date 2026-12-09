@@ -163,7 +163,8 @@ def main(argv=None) -> None:
             p['_newton'] = True
         out = {}
         for u in a.units.split(','):
-            kfu = doc.get('levels', {}).get(f'kf:u{u}')
+            lv = doc.get('levels', {})
+            kfu = lv.get(f'unit_heat_factor:u{u}') or ((1.0 / lv[f'kf:u{u}']) if lv.get(f'kf:u{u}') else None)
             r = physplan.evaluate(RF_, HY, p, int(u), a, kfu)
             out[u] = r
             print(f'plan {u} (kf {kfu}, 0 s): {_j.dumps(r)}', flush=True)

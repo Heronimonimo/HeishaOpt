@@ -24,13 +24,13 @@ for h in range(40 * 24):
     T = M.room_step(true, T, q, out, w, 0, 1.0); ts += 3600
 hd = F.heating_days(rows)
 assert len(hd) == 40 and min(hd) == 40, (len(hd), min(hd))
-res, msgs, p = F.FitResult(), [], M.Params()
+res, msgs, p = F.FitResult(), [], M.Params(emitter_u=0.0)   # no flow readings: the measured heat (bootstrap)
 F._fit_house(rows, p, res, msgs)
 print(f"fitted on heating days: C {p.thermal_mass:.1f} (true 32), loss {p.heat_loss:.3f} (true 0.21), gain {p.internal_gain:.2f} (true 1.1), 24 h rmse {res.house_rmse_24h:.3f}")
 assert abs(p.thermal_mass - 32) < 3 and abs(p.heat_loss - 0.21) < 0.02 and abs(p.internal_gain - 1.1) < 0.3, msgs
 # no wind history (a wind source without statistics, issue #2): the wind column is all zero; the fit leaves it out
 nowind = [{**r, "wind": None} for r in rows]
-res_nw, msgs_nw, p_nw = F.FitResult(), [], M.Params()
+res_nw, msgs_nw, p_nw = F.FitResult(), [], M.Params(emitter_u=0.0)
 F._fit_house(nowind, p_nw, res_nw, msgs_nw)
 assert "heat_loss" in res_nw.params and p_nw.heat_loss_wind == 0.0 and abs(p_nw.heat_loss - 0.21) < 0.06, (msgs_nw, p_nw.heat_loss)
 assert any(m.startswith("house: no wind") for m in msgs_nw), msgs_nw
@@ -38,7 +38,7 @@ print(f"no wind: loss {p_nw.heat_loss:.3f}, C {p_nw.thermal_mass:.1f} ({msgs_nw[
 # without the filter the summer pulls the fit away (the problem this solves)
 hd_all = F.heating_days
 F.heating_days = lambda rows: {int(r["ts"]) // 86400 for r in rows}
-p2 = M.Params(); F._fit_house(rows, p2, F.FitResult(), [])
+p2 = M.Params(emitter_u=0.0); F._fit_house(rows, p2, F.FitResult(), [])
 F.heating_days = hd_all
 print(f"fitted on all days: C {p2.thermal_mass:.1f}, loss {p2.heat_loss:.3f}, gain {p2.internal_gain:.2f}")
 assert abs(p2.heat_loss - 0.21) > abs(p.heat_loss - 0.21) or abs(p2.thermal_mass - 32) > abs(p.thermal_mass - 32)

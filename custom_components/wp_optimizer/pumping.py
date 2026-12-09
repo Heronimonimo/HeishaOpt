@@ -149,11 +149,11 @@ class PumpMixin:
             return False
         return now - since > CAL_GAP_S
 
-    def hydraulic_info(self) -> dict:
-        """The hydraulic part (shadow): its fit, the circuit now against the fit (flow per pump rpm; a shift of more
+    def water_loop_info(self) -> dict:
+        """The Water loop model: its fit (water capacity, emitter U and n, in use or why not), the circuit now against the fit (flow per pump rpm; a shift of more
         than CIRCUIT_SHIFT: the circuit changed, e.g. a fancoil or bypass opened, valves closed) and whether the water
         side now is inside the range it was fitted on."""
-        h = dict(getattr(self, "hydraulic", None) or {})
+        h = dict(getattr(self, "water_loop", None) or {})
         if not h:
             return {"status": "not fitted yet (with the daily fit, from the 5-minute data)"}
         now = _time.time()
@@ -172,9 +172,10 @@ class PumpMixin:
         h["inside_envelope"] = all(v is None or r is None or r[0] <= v <= r[1] for v, r in checks)
         if h.get("fitted_at"):
             h["fitted_at"] = dt_util.utc_from_timestamp(h["fitted_at"]).isoformat()
-        h["status"] = (f"water {h.get('water_mass')} kWh/K, emitters U {h.get('emitter_u')} at n {h.get('emitter_n')} "
-                       f"(house fit U {h.get('emitter_u_house')} at n {h.get('emitter_n_house')}), "
-                       f"error {h.get('rmse_k')} K over {h.get('hours')} h of heating")
+        u = (f"emitters U {h.get('emitter_u')} at n {h.get('emitter_n')}" if h.get("emitter_u") is not None else
+             f"emitter law not used ({h.get('why')})")
+        h["status"] = (f"water {h.get('water_mass')} kWh/K, {u}, "
+                       f"error {h.get('rmse', h.get('rmse_k'))} K over {h.get('hours')} h of heating")
         return h
 
     def duty_seen(self, now: float) -> float | None:

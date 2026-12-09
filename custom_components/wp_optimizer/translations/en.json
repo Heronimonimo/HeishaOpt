@@ -105,9 +105,17 @@
     }
   },
   "issues": {
+    "entities_replaced": {
+      "title": "HeishaOpt entities replaced",
+      "description": "HeishaOpt removed these entities; their successors are listed. Update dashboards, automations and scripts that use them:\n\n{replaced}"
+    },
+    "heat_power_meaning": {
+      "title": "HeishaOpt Heat power now includes hot water",
+      "description": "{entity} (Heat power) is now all heat into the water, the hot-water tank included. Its history before this update is the heat into the house only. The heat into the house alone is now sensor.wpo_house_heat_power (House heat power), the tank's sensor.wpo_hot_water_heat_power; the counters Heat delivered to house and Heat delivered to hot water add up to Heat delivered. Update dashboards, automations and scripts that meant the house."
+    },
     "entities_renamed": {
       "title": "HeishaOpt entities renamed",
-      "description": "HeishaOpt renamed these entities to the terms of its glossary. Their history is kept; update dashboards, automations and scripts that use the old IDs:\n\n{renamed}"
+      "description": "HeishaOpt renamed these entities to the terms of its glossary. Their history is kept; update dashboards, automations and scripts that use the old IDs:\n\n{renamed}\n\nNote: sensor.wpo_heat_power (Heat power) is now all heat into the water, the hot-water tank included; the old net heat (into the house only) is House heat power."
     },
     "fitted_model_refused": {
       "title": "HeishaOpt fitted model not used",

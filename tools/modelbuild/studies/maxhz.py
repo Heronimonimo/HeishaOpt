@@ -38,7 +38,8 @@ def main(a, RF_unused=None) -> None:
         print(f'table {mdl} (out: [(water, Hz, power err %)]):', json.dumps(out['tables'][mdl]), flush=True)
     print('documented steps:', json.dumps(ser.get('freq_steps')), flush=True)
     for sid in (int(u) for u in a.units.split(',')):         # (b) the OEM envelope
-        kf = levels.get(f'kf:u{sid}', 1.0)
+        uf = levels.get(f'unit_heat_factor:u{sid}')
+        kf = 1.0 / uf if uf else levels.get(f'kf:u{sid}', 1.0)   # true heat = metered × kf (old files: kf:u<id>)
         rows = [r for r in oem.steady_rows(oem.fetch(sid, a.cache, interval=a.interval, offline=a.offline), RF.CW, interval=a.interval)
                 if r.get('out') is not None]
         bins = {}

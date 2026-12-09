@@ -34,8 +34,6 @@ fit:
   cop_min_hours: 48              # usable hours needed for the COP fit
   cop_min_elec_kw: 0.1           # kW: an hour with less electricity is left out of the COP fit
   cop_range: [0.8, 10]           # a measured hourly COP outside (lo, hi) is not plausible: left out (COP and table fits)
-  emitter_min_hours: 48          # hours needed for the emitter fit
-  emitter_min_dt_k: 1            # K: flow − room must be above this for an emitter-fit hour
   # table COP × low-load factor (the COP whenever the heat pump has a table): hours the compressor ran the whole hour
   cop_table:
     min_hours: 24                # hours needed
@@ -471,8 +469,8 @@ model_defaults:
   gain_s1: 0.0
   gain_c2: 0.0
   gain_s2: 0.0
-  water_mass: 0.0                # kWh/K: heat capacity of the heating water and radiators (0: no water node, until a
-                                 # fit finds it; measured here 0.14-0.25 from starts and stops)
+  water_mass: 0.16               # kWh/K: heat capacity of the heating water and radiators until a fit finds it
+                                 # (measured here 0.14-0.25 from starts and stops); 0 stored: this default is used
   cop_k: 0.45                    # fraction of Carnot
   cop_defrost: -0.4              # COP change in the defrost zone
   cop_m: 0.3                     # COP offset
@@ -1187,7 +1185,7 @@ settings_numbers:
     unit: "kW/K^n"
     icon: "mdi:radiator"
   p_emitter_n:
-    name: "Model emitter exponent (set, not fitted)"
+    name: "Model emitter exponent (in use: the Water loop model's fit when certain, else 1.2 or the set emitter type's)"
     min: 0.9
     max: 1.6
     step: 0.01
@@ -1210,6 +1208,12 @@ settings_numbers:
 
 # options are strings; append_tables: true appends the capacity-table models (reference_tables_data.TABLES, sorted)
 settings_selects:
+  emitter_type:
+    name: "Emitter type (auto: fitted by the Water loop model; a type pins the emitter exponent: radiators 1.3, underfloor 1.1, fancoil 1.0)"
+    options: ["auto", "radiators", "underfloor", "fancoil"]
+    default: "auto"
+    icon: "mdi:radiator"
+    expert: true
   mode:
     name: "Mode (shadow: advice and what it would send; on: steers the heat pump)"
     options: ["off", "shadow", "on"]
@@ -1317,15 +1321,9 @@ settings_switches:
     icon: "mdi:thermometer-check"
     expert: true
   series_shadow:
-    name: "Series model (shadow): the refrigerant model fitted on public units of the same hardware, with one local power level; steers nothing"
+    name: "Series model (shadow): compare the fitted model (scaled by the Unit heat factor) with the measured electricity live; steers nothing"
     default: true
     icon: "mdi:heat-pump"
-    expert: true
-    no_replan: true
-  refrigerant_shadow:
-    name: "Refrigerant model (experimental, shadow): fit and compare a physical model of the heat pump; steers nothing"
-    default: false
-    icon: "mdi:molecule"
     expert: true
     no_replan: true
   test_mode:

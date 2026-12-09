@@ -1,19 +1,19 @@
-"""How a user's local calibration behaves, simulated on public units: the integration's series shadow
-(custom_components/wp_optimizer/series_live.py) calibrates ONE power level from the recorder's steady 5-minute periods
-of the last ~10 days, daily. Here the same rule runs day by day over each unit's own history (5-minute periods built
-from the 1-minute data; no compressor frequency in the public data, so 'steady' = running all 5 minutes with the
-electricity within ±MAX_SPREAD of its mean), with the series parameters fitted WITHOUT that unit where given
-(--loo unit:file,...). Reports, per unit: the day the first level is available, the level's distance from the unit's
-full-season level by day and by number of steady periods, and the walk-forward error of the 5-minute power and of the
-daily steady energy.
+"""How a user's Unit heat factor behaves, simulated on public units with the integration's own rule
+(custom_components/wp_optimizer/unit_factors.py, imported, not copied): each day one Daily value (the median over the
+day's steady 5-minute periods of measured heat ÷ the fitted model's heat at the compressor speed), the factor the
+median of the last 30 Daily values from 7 days on, within the guard. Steady 5-minute periods are built from the
+1-minute data (no compressor frequency in the public data: it is inferred from the electricity with the model, as the
+model build does; 'steady' = running all 5 minutes with the electricity within ±MAX_SPREAD of its mean), with the
+series parameters fitted WITHOUT that unit where given (--loo unit:file,...). Reports, per unit: the first day the
+factor is in use, its distance from the full-season factor, and the walk-forward error of the 5-minute power the plan's
+way round (heat → power with the factor in use that day) and of the daily steady energy.
 
-    python -m tools.modelbuild.levelconv J --units 607,159,548,731 --interval 60 --name X --offline \
+    python -m tools.modelbuild.studies.levelconv J --units 607,159,548,731 --interval 60 --name X --offline \
         --params tools/modelbuild/series_Y.json [--loo 607:tools/modelbuild/series_no607.json] --plan-from 2025-11-01 --plan-days 150
 """
 from __future__ import annotations
 
 import argparse
-import ast
 import datetime as D
 import json
 import os
@@ -26,14 +26,7 @@ WHY: dict = {}         # why 5-minute periods were dropped (counts per reason; r
 MAX_SPREAD = 0.15      # the 1-minute electricity may move ±15 % around the period mean (a frequency step is ~5-10 %)
 
 
-def live_constants() -> dict:
-    """MIN_ROWS, PRIOR_N, MAX_ROWS, MAX_FLOW_STEP_K, HZ_SEARCH_MAX, MIN_HEAT_KW from series_live.py (one source)."""
-    src = open(os.path.join(core.PKG_DIR, 'series_live.py')).read()
-    out = {}
-    for node in ast.parse(src).body:
-        if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name) and isinstance(node.value, ast.Constant):
-            out[node.targets[0].id] = node.value.value
-    return out
+MAX_SCORED = 3000      # 5-minute periods per unit scored the plan's way round (a frequency solve each)
 
 
 def periods_5min(D_: dict, a: float, b: float, step_k: float, min_heat: float) -> list[dict]:
@@ -96,77 +89,64 @@ def main(argv=None) -> None:
     ap.add_argument('--loo', default='', help='unit:params file,... : this unit is scored with parameters fitted without it')
     ap.add_argument('--plan-from', default='2025-11-01')
     ap.add_argument('--plan-days', type=int, default=150)
-    ap.add_argument('--window-days', type=float, default=10.0, help="the recorder's 5-minute statistics kept (days)")
     a, _ = ap.parse_known_args(argv)
     RF, FIT, HY, TAB = core.load()
-    C = live_constants()
-    hz_max = C.get('HZ_SEARCH_MAX', 100.0)
+    UF = core.load_module('unit_factors')                # the integration's rule
+    C = {k: getattr(UF, k) for k in ('WINDOW_DAYS', 'MIN_DAYS', 'MIN_PERIODS_DAY', 'HEAT_GUARD', 'MAX_FLOW_STEP_K',
+                                     'MIN_HEAT_KW', 'HZ_SEARCH_MAX')}
     base = RF.from_legacy(json.load(open(a.params))['params'])
     loo = {int(x.split(':')[0]): RF.from_legacy(json.load(open(x.split(':')[1]))['params']) for x in a.loo.split(',') if x}
     ta = D.datetime.fromisoformat(a.plan_from).replace(tzinfo=D.timezone.utc).timestamp()
-    tb = ta + a.plan_days * 86400
-    doc = {'what': 'local level calibration, walk-forward (series_live rule)', 'constants': C, 'units': {}}
+    day_of = lambda ts: D.datetime.fromtimestamp(ts, D.timezone.utc).date().isoformat()
+    doc = {'what': 'Unit heat factor, walk-forward (unit_factors.py rule)', 'constants': C, 'units': {}}
     for u in (int(x) for x in a.units.split(',') if x):
         t0 = time.time()
         p = {**RF.defaults(), **(loo.get(u) or base), '_newton': True}
         D_ = oem.load(oem.fetch(u, a.cache, interval=a.interval, offline=True))
         WHY.clear()
-        per = periods_5min(D_, ta, tb, C.get('MAX_FLOW_STEP_K', 1.0), C.get('MIN_HEAT_KW', 0.3))
+        per = periods_5min(D_, ta, ta + a.plan_days * 86400, C['MAX_FLOW_STEP_K'], C['MIN_HEAT_KW'])
         del D_
-        for r in per:                                     # model power at level 1 (the level only scales it)
-            ret = r['flow'] - r['q'] / (RF.CW * r['lpm'])
-            try:
-                hz = RF.hz_for_heat(p, r['q'], ret, r['lpm'], r['out'], r['rh'], hi=hz_max)
-                r['m'] = RF.heating(p, hz, ret, r['lpm'], r['out'], r['rh'], None).power_kw + HY.pump_kw(r['lpm']) if hz else None
-            except (ValueError, OverflowError, ZeroDivisionError):
-                r['m'] = None
-        n_all = len(per)
-        per = [r for r in per if r.get('m')]
-        why = dict(WHY, kept=n_all, model_solved=len(per))
-        if len(per) < C['MIN_ROWS']:
-            doc['units'][str(u)] = {'periods': len(per), 'why': why}
-            print(f'levelconv {u}: too few periods ' + json.dumps(why), flush=True)
+        hint = None
+        for r in per:                                     # the frequency from the electricity, as the model build
+            r['inlet'] = r['flow'] - r['q'] / (RF.CW * r['lpm'])
+            hz = oem.infer_hz(RF, HY, p, dict(r, retT=r['inlet']), hint=hint)
+            r['f'], hint = hz, hz if hz is not None else hint
+        per = [r for r in per if r['f'] is not None]
+        why = dict(WHY, hz_inferred=len(per))
+        daily = UF.heat_daily(p, per, day_of, 'build')
+        vals = [v[0] for v in daily.values() if v[0] is not None]
+        if len(vals) < C['MIN_DAYS']:
+            doc['units'][str(u)] = {'periods': len(per), 'days': len(vals), 'why': why}
+            print(f'levelconv {u}: too few days ' + json.dumps(why), flush=True)
             continue
-        final = S.median(r['pel'] / r['m'] for r in per)
-        days = sorted({int((r['ts'] - ta) // 86400) for r in per})
-        traj, err5, errd, first_day, by_n = [], [], [], None, {}
-        cum = 0
-        for d in range(int(a.plan_days)):
-            ds = ta + d * 86400
-            win = [r for r in per if ds - a.window_days * 86400 <= r['ts'] < ds]
-            sample = win[::max(1, len(win) // C['MAX_ROWS'])]
-            n = len(sample)
-            today = [r for r in per if ds <= r['ts'] < ds + 86400]
-            if n >= C['MIN_ROWS']:
-                med = S.median(r['pel'] / r['m'] for r in sample)
-                lev = (n * med + C['PRIOR_N']) / (n + C['PRIOR_N'])
-                if first_day is None:
-                    first_day = d
-                traj.append((d, n, round(lev / final - 1, 4)))
-                for r in today:
-                    err5.append(100 * (lev * r['m'] - r['pel']) / r['pel'])
-                if len(today) >= 12:
-                    errd.append(100 * (lev * sum(r['m'] for r in today) - sum(r['pel'] for r in today)) / sum(r['pel'] for r in today))
-            cum += len(today)
-        # the level's distance from the full-season value against the number of steady periods behind it (from the start)
-        per_sorted = sorted(per, key=lambda r: r['ts'])
-        for k in (30, 60, 120, 240, 480, 960):
-            if len(per_sorted) >= k:
-                sm = per_sorted[:k]
-                lev = (k * S.median(r['pel'] / r['m'] for r in sm) + C['PRIOR_N']) / (k + C['PRIOR_N'])
-                by_n[k] = round(100 * (lev / final - 1), 2)
-        dev = [abs(x[2]) * 100 for x in traj]
-        res = {'periods': len(per), 'steady_h': round(len(per) / 12), 'heating_days': len(days),
-               'level_full_season': round(final, 4), 'first_level_day': first_day,
-               'level_dev_pct': {'p50': round(S.median(dev), 2), 'p90': round(sorted(dev)[int(0.9 * len(dev))], 2), 'max': round(max(dev), 2)} if dev else None,
-               'level_dev_first_levels_pct': [round(x[2] * 100, 2) for x in traj[:10]],
-               'level_dev_by_periods_from_start_pct': by_n,
-               'wf_5min': {'n': len(err5), 'abs_p50': round(S.median(abs(e) for e in err5), 2), 'bias_p50': round(S.median(err5), 2)} if err5 else None,
-               'wf_daily_steady_energy': {'n': len(errd), 'abs_p50': round(S.median(abs(e) for e in errd), 2),
-                                          'abs_p90': round(sorted(abs(e) for e in errd)[int(0.9 * len(errd))], 2),
-                                          'bias_p50': round(S.median(errd), 2)} if errd else None,
-               'params': 'loo' if u in loo else 'all', 'seconds': round(time.time() - t0)}
-        res['why'] = why
+        final = S.median(vals)
+        days = sorted(daily)
+        factor_on = {d: UF.heat_factor(daily, d, 'build') for d in days}
+        traj = [(d, f['value']) for d, f in factor_on.items() if f['in_use']]
+        first = traj[0][0] if traj else None
+        dev = [abs(v / final - 1) * 100 for _, v in traj]
+        dev_daily = [abs(daily[d][0] / f - 1) * 100 for d, f in traj if daily[d][0] is not None]
+        err5, errd = [], []
+        scored = per[::max(1, len(per) // MAX_SCORED)]
+        by_day: dict = {}
+        for r in scored:                                  # the plan's way round with the factor in use that day
+            f = factor_on.get(day_of(r['ts']), {})
+            if not f.get('in_use'):
+                continue
+            m = UF.power_for_heat(p, r['q'], r['flow'], r['lpm'], r['out'], r['rh'], f['value'])
+            if m:
+                err5.append(100 * (m[0] - r['pel']) / r['pel'])
+                acc = by_day.setdefault(day_of(r['ts']), [0.0, 0.0, 0])
+                acc[0] += m[0]; acc[1] += r['pel']; acc[2] += 1
+        errd = [100 * (v[0] - v[1]) / v[1] for v in by_day.values() if v[2] >= 12]
+        q = lambda v, x: round(sorted(v)[int(x * (len(v) - 1))], 2) if v else None
+        res = {'periods': len(per), 'days_with_value': len(vals), 'factor_full_season': round(final, 4),
+               'first_day_in_use': first, 'factor_dev_from_season_pct': {'p50': q(dev, 0.5), 'p90': q(dev, 0.9)},
+               'daily_value_vs_factor_pct': {'p50': q(dev_daily, 0.5), 'p90': q(dev_daily, 0.9)},
+               'wf_5min_power': {'n': len(err5), 'abs_p50': q([abs(e) for e in err5], 0.5), 'bias_p50': q(err5, 0.5)},
+               'wf_daily_steady_energy': {'n': len(errd), 'abs_p50': q([abs(e) for e in errd], 0.5),
+                                          'abs_p90': q([abs(e) for e in errd], 0.9), 'bias_p50': q(errd, 0.5)},
+               'params': 'loo' if u in loo else 'all', 'seconds': round(time.time() - t0), 'why': why}
         doc['units'][str(u)] = res
         print(f'levelconv {u}: ' + json.dumps(res), flush=True)
     os.makedirs('models', exist_ok=True)

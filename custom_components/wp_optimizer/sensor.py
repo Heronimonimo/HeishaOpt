@@ -110,11 +110,10 @@ class WpoLiveSensor(WpoSensor):
                                         "flow_now", "speed_now", "calibration"})
 
 
-class WpoRefrigerantSensor(WpoSensor):
-    """The refrigerant model in shadow mode: its electricity now (model), with the fit, the envelope, the live comparison
-    and the flow sensor's zero; the large attributes stay out of the recorder."""
-    _unrecorded_attributes = frozenset({"params", "envelope", "fit_score", "now", "last_hour", "flow_sensor", "calibration",
-                                        "last_day", "source", "fitted_model"})
+class WpoFittedSensor(WpoSensor):
+    """The fitted model in shadow mode and the unit factors; the large attributes stay out of the recorder."""
+    _unrecorded_attributes = frozenset({"now", "last_hour", "last_day", "source", "fitted_model", "daily_values",
+                                        "periods", "by_hour", "definition"})
 
 
 def _now_step(c) -> dict | None:
@@ -234,7 +233,7 @@ def _radiator_heat(c):
     water's excess over the room). Unlike the heat pump's output it goes on after a stop while the water cools,
     and lags after a start while the water warms."""
     p = c.params()
-    if c.water_x is None or p.water_mass <= 0:
+    if c.water_x is None:
         return None
     return _r(emit(p, c.water_x), 2)
 
@@ -249,7 +248,7 @@ def _fit_attrs(c) -> dict:
             "hours_house": f.hours_house, "hours_cop": f.hours_cop, "observed_heat_kw": f.observed_q,
             "validation": [{"start": _iso(ts), "measured": m, "model": s} for ts, m, s in f.validation],
             "cop_points": [{"t_out": t, "measured": m, "model": s} for t, m, s in f.cop_points],
-            "cop_table_fit": f.cop_table, "local_air": f.local_air, "off_drop": f.off_drop, "water": f.water, "power_model": c.power_model,
+            "cop_table_fit": f.cop_table, "local_air": f.local_air, "off_drop": f.off_drop, "water_loop": getattr(f, "water_loop", None), "power_model": c.power_model,
             "house_diag": f.house_diag, "house_envelope": getattr(f, "house_envelope", None),
             "min_compressor_freq": _r(f.min_freq, 1), "qmin_hours": f.qmin_hours,
             "capacity_fit": {k: v for k, v in (f.capacity or {}).items() if k != "points"},
@@ -368,16 +367,25 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
                   lambda c: {"hot_water_now": c.dhw_now, "sensor_offset_k": round(c.dt_offset.offset, 3),
                              "offset_learned_hours": round(c.dt_offset.hours, 1),
                              "offset_applied": c.dt_offset.hours >= OFFSET_MIN_H,
-                             "how": "corrected flow × corrected ΔT into the heating water for the house: negative in a "
-                                    "defrost or cooling, 0 while heating the tank (the heat counters include the tank)",
+                             "how": "corrected flow × corrected ΔT: all heat into the water, the hot-water tank "
+                                    "included; negative in a defrost or cooling (= House heat power + Hot water heat "
+                                    "power; until 0.28 this sensor was the heat into the house only)",
                              **_corrections(c)}),
+        WpoSensor(c, "house_heat_power", "House heat power", lambda c: _r(c.house_heat_power, 3), "kW", "mdi:home-thermometer",
+                  lambda c: {"how": "the Heat power while heating the house (negative in a defrost or cooling), 0 while "
+                                    "heating the hot-water tank: what the house model is fitted on"}),
+        WpoSensor(c, "hot_water_heat_power", "Hot water heat power", lambda c: _r(c.hot_water_heat_power, 3), "kW",
+                  "mdi:water-boiler", lambda c: {"how": "the Heat power while the valve is on the tank, else 0"}),
         WpoSensor(c, "corrected_flow_temperature", "Corrected flow temperature",
                   lambda c: _r(c.water_corrected.get("flow"), 2), "°C", "mdi:thermometer-chevron-up", _corrections),
         WpoSensor(c, "corrected_return_temperature", "Corrected return temperature",
                   lambda c: _r(c.water_corrected.get("inlet"), 2), "°C", "mdi:thermometer-chevron-down", _corrections),
         WpoSensor(c, "corrected_flow_rate", "Corrected flow rate",
-                  lambda c: _r(c.water_corrected.get("lpm"), 2), "L/min", "mdi:pump", _corrections),
+                  lambda c: _r(c.water_corrected.get("lpm"), 2), "L/min", "mdi:pump",
+                  lambda c: {**_corrections(c), "flow_sensor": c.flow_zero.info(_time.time())}),
         WpoEnergySensor(c, "heat_delivered", "Heat delivered", "delivered", "mdi:heat-wave"),
+        WpoEnergySensor(c, "heat_delivered_house", "Heat delivered to house", "house", "mdi:home-thermometer"),
+        WpoEnergySensor(c, "heat_delivered_hot_water", "Heat delivered to hot water", "hot_water", "mdi:water-boiler"),
         WpoEnergySensor(c, "heat_removed_cooling", "Heat removed by cooling", "cooling", "mdi:snowflake"),
         WpoEnergySensor(c, "heat_removed_defrost", "Heat removed by defrost", "defrost", "mdi:snowflake-melt"),
         WpoSensor(c, "radiator_heat", "Heat into the house (radiators)", _radiator_heat, "kW", "mdi:radiator",
@@ -385,15 +393,18 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
                              "how": "the radiator law on the heating water's temperature over the room: measured (outlet) "
                                     "while the pump runs, carried on by the water model when it stands still"}),
         WpoSensor(c, "cop_now", "COP now (measured)", lambda c: c.cop_now, None, "mdi:speedometer"),
-        WpoRefrigerantSensor(c, "refrigerant_model", "Refrigerant model (shadow): power now",
-                             lambda c: (c.refrig_info().get("now") or {}).get("power_kw"), "kW", "mdi:heat-pump-outline",
-                             lambda c: c.refrig_info()),
-        WpoRefrigerantSensor(c, "fitted_model", "Fitted model (shadow): power now",
-                             lambda c: (c.series_info().get("now") or {}).get("power_kw"), "kW", "mdi:heat-pump",
-                             lambda c: c.series_info()),
-        WpoSensor(c, "hydraulic_model", "Hydraulic model (shadow): water capacity",
-                  lambda c: (c.hydraulic or {}).get("water_mass"), "kWh/K", "mdi:pipe",
-                  lambda c: c.hydraulic_info()),
+        WpoFittedSensor(c, "fitted_model", "Fitted model (shadow): power now",
+                        lambda c: (c.fitted_info().get("now") or {}).get("power_kw"), "kW", "mdi:heat-pump",
+                        lambda c: c.fitted_info()),
+        WpoFittedSensor(c, "unit_heat_factor", "Unit heat factor", lambda c: c.unit_heat_factor_info()["value"], None,
+                        "mdi:scale-balance", lambda c: c.unit_heat_factor_attrs()),
+        WpoFittedSensor(c, "unit_defrost_factor", "Unit defrost factor", lambda c: c.unit_defrost_factor_info()["value"],
+                        None, "mdi:snowflake-melt", lambda c: c.unit_defrost_factor_attrs()),
+        WpoFittedSensor(c, "unit_outdoor_offset", "Unit outdoor offset", lambda c: (c.unit_offset or {}).get("value"),
+                        "K", "mdi:thermometer-lines", lambda c: c.unit_outdoor_offset_attrs()),
+        WpoSensor(c, "water_loop_model", "Water loop model: water capacity",
+                  lambda c: (c.water_loop or {}).get("water_mass"), "kWh/K", "mdi:pipe",
+                  lambda c: c.water_loop_info()),
         WpoSensor(c, "boiler", "Second heat source (hybrid)", _boiler_state, None, "mdi:fire", _boiler_attrs, state_class=None),
         WpoSensor(c, "boiler_water_temperature", "Second source water temperature request",
                   lambda c: (c.boiler_now() or {}).get("water_temperature"), "°C", "mdi:thermometer-water"),

@@ -15,8 +15,8 @@ from .config import CFG
 from .const import (SRC_HEX_OUT, FITTED_KEYS, NUM_BY_KEY, SRC_ALT, SRC_BOILER_ACTIVE, SRC_BOILER_HEAT, SRC_FREQ, SRC_HEAT, SRC_HP_PRESSURE,
                     SRC_MODEL, SRC_OUT_HP)
 from .defrost import defrost_hours
-from .fit import FitResult, drop_boiler_hours, fit_all, fit_off_drop, fit_water_loop, fit_water_mass, heat_scale, scale_heat
-from .measured_history import (HEAT_POWER_ENTITY, circuit_ratio, correct_rows, envelope as hyd_envelope, fetch_rows,
+from .fit import FitResult, drop_boiler_hours, fit_all, fit_off_drop, fit_water_loop, heat_scale, house_known, heating_days, scale_heat
+from .measured_history import (house_rows_own, merge_house_rows, HOUSE_HEAT_POWER_ENTITY, circuit_ratio, correct_rows, envelope as hyd_envelope, fetch_rows,
                                fetch_rows_5min, fetch_rows_5min_house, house_envelope, seed_from_rows)
 from .reference_tables import lookup
 from .reference_tables_data import TABLES
@@ -61,7 +61,7 @@ class FittingMixin:
             net_q: dict = {}
             ratio = 1.0
             if choice in ("auto", "net"):
-                net_src = {**src, SRC_HEAT: HEAT_POWER_ENTITY}
+                net_src = {**src, SRC_HEAT: HOUSE_HEAT_POWER_ENTITY}
                 net_rows, _ = await fetch_rows(self.hass, net_src, FIT_FETCH_DAYS)
                 n_zero = seed_from_rows(self.flow_zero, net_rows)
                 for r in net_rows:
@@ -115,18 +115,58 @@ class FittingMixin:
             self._loop_dt = self.loop_dt_table() or []  # the water's mean from outlet and inlet (Params.loop_dt)
             table = TABLES.get(self.table_key) if self.table_key else None
             p_in = self.params()
-            hn = (getattr(self, "hydraulic", None) or {}).get("emitter_n")
-            if self.settings.get("correct_water_temps") and self.watercal.days and hn:
-                p_in.emitter_n = float(hn)                 # true water: the emitter exponent the hydraulic part fitted
+            # all 5-minute statistics in the fit window: net heat where recorded, before that HeishaMon × ratio
+            if choice == "net":
+                rows5h = await fetch_rows_5min_house(self.hass, {**src, SRC_HEAT: HOUSE_HEAT_POWER_ENTITY},
+                                                     int(self.settings["fit_days"]))
+            else:
+                rows5h = await fetch_rows_5min_house(
+                    self.hass, src, int(self.settings["fit_days"]),
+                    HOUSE_HEAT_POWER_ENTITY if choice == "auto" else None,
+                    ratio if choice == "auto" and net_q else 1.0)
+            if choice == "net":
+                for r in rows5h:
+                    r["q_net"] = True
+            self.correct_history(rows5h, self.flow_corr_since)   # the one correction (measured_history)
+            # the Water loop model and the off-drop fit: the integration's own 5-minute history (180 days, the
+            # water corrected as it was measured) over the House model's window; the recorder only on days before
+            # the own history kept the water
+            hd = sorted(heating_days(rows))[-int(self.settings["fit_days"]):]
+            span = (_time.time() - hd[0] * 86400) / 86400 + 1 if hd else float(self.settings["fit_days"])
+            own, own_days = house_rows_own(self.mhist.rows, span, _time.time(), bool(self.settings.get("hybrid")))
+            keep = set(hd)
+            rows5h = [r for r in merge_house_rows(own, own_days, rows5h) if not keep or int(r["ts"]) // 86400 in keep]
+            wl_days = (f"water loop on {len(own_days & keep) if keep else len(own_days)} days of own 5-minute history")
+            # first the Water loop model (fit_water_loop: the water's capacity, the emitter law's U and n together),
+            # then the House model with its room heat from the water node (the bootstrap: the measured heat until
+            # the emitter law is usable)
+            n_type, fit_n, n_note = self.emitter_n_choice()
+            wl = await self.hass.async_add_executor_job(fit_water_loop, rows5h, p_in, n_type, fit_n, house_known(p_in))
+            if wl.get("water_mass") is not None:
+                p_in.water_mass = wl["water_mass"]
+            if wl.get("emitter_u") is not None:
+                p_in.emitter_u, p_in.emitter_n = wl["emitter_u"], wl["emitter_n"]
+            self.water_loop = {**wl, "circuit": circuit_ratio(rows5h), "envelope": hyd_envelope(rows5h),
+                               "n_note": n_note, "fitted_at": _time.time()}
             fit = await self.hass.async_add_executor_job(fit_all, rows, p_in, rows5, dh, dts, table,
-                                                         int(self.settings["fit_days"]))
-            if p_in.emitter_n != self.params().emitter_n:
-                fit.params["emitter_n"] = p_in.emitter_n     # applied with the fit, so U and n stay a pair
-                fit.message += f"; emitter exponent {p_in.emitter_n:g} (fitted by the hydraulic part on the true water)"
+                                                         int(self.settings["fit_days"]), wl.get("emitter_u") is not None)
+            fit.water_loop = wl
+            fit.message += "; " + wl_days
+            if wl.get("water_mass") is not None:
+                fit.params["water_mass"] = wl["water_mass"]
+                fit.message += (f"; heating water {wl['water_mass']:.2f} kWh/K from {wl['hours']} h of heating "
+                                f"(water error {wl['rmse_steady']} → {wl['rmse']} K)")
+            else:
+                fit.message += f"; heating water: {wl.get('hours', 0)} h of heating, too few (value in use kept)"
+            if wl.get("emitter_u") is not None:
+                fit.params.update(emitter_u=wl["emitter_u"], emitter_n=wl["emitter_n"])
+                fit.message += f"; emitters U {wl['emitter_u']:g} at n {wl['emitter_n']:g} ({wl.get('n_from')}{n_note})"
+            else:
+                fit.params.pop("emitter_u", None)
+                fit.message += f"; emitter law not used ({wl.get('why')}): the House model on the measured heat"
             fit.message += f"; heat measured with {used}"
             fit.house_envelope = house_envelope(rows, int(self.settings["fit_days"]))   # the house part's own range
-            self.hass.async_create_task(self.async_fit_refrigerant())   # weekly, in the background (refrigerant_live)
-            self.hass.async_create_task(self.async_calibrate_series())  # daily, the series model's level (series_live)
+            self.hass.async_create_task(self.async_update_unit_factors())   # daily: the unit factors (unit_factors.py)
             self.hass.async_create_task(self.async_learn_frequency_limits())   # the blanks of the Model file's limits
             pm = await self.hass.async_add_executor_job(fit_power_model, rows5) if src.get(SRC_HP_PRESSURE) else None
             if pm:
@@ -134,42 +174,8 @@ class FittingMixin:
                 fit.message += (f"; power per Hz and high pressure from {pm['n']} steady 5-minute periods "
                                 f"({pm['hz'][0]:g}-{pm['hz'][1]:g} Hz, error {pm['rmse_w']} W)")
             if fit.ok:
-                # the drop after the heat stops, from the last week of 5-minute data (the fitted house model)
+                # the drop after the heat stops, on the same 5-minute rows (the fitted house model)
                 p_fit = Params(**{**p_in.as_dict(), **fit.params})
-                # all 5-minute statistics in the fit window: net heat where recorded, before that HeishaMon × ratio
-                if choice == "net":
-                    rows5h = await fetch_rows_5min_house(self.hass, {**src, SRC_HEAT: HEAT_POWER_ENTITY},
-                                                         int(self.settings["fit_days"]))
-                else:
-                    rows5h = await fetch_rows_5min_house(
-                        self.hass, src, int(self.settings["fit_days"]),
-                        HEAT_POWER_ENTITY if choice == "auto" else None,
-                        ratio if choice == "auto" and net_q else 1.0)
-                if choice == "net":
-                    for r in rows5h:
-                        r["q_net"] = True
-                self.correct_history(rows5h, self.flow_corr_since)   # the one correction (measured_history)
-                wm = await self.hass.async_add_executor_job(fit_water_mass, rows5h, p_fit, float(self.settings["min_off"]))
-                fit.water = wm
-                # the hydraulic part (shadow): water capacity and emitter law together on the same short window, the
-                # circuit (flow per pump rpm) and its range, next to the house fit's emitter law
-                try:
-                    wl = await self.hass.async_add_executor_job(fit_water_loop, rows5h, p_fit)
-                    self.hydraulic = {"water_mass": wl.get("water_mass"), "emitter_u": wl.get("emitter_u"),
-                                      "emitter_u_house": round(p_fit.emitter_u, 4), "emitter_n": wl.get("emitter_n"),
-                                      "emitter_n_house": p_fit.emitter_n, "n_scores": wl.get("n_scores"),
-                                      "rmse_k": wl.get("rmse"), "hours": wl.get("hours"),
-                                      "circuit": circuit_ratio(rows5h), "envelope": hyd_envelope(rows5h),
-                                      "fitted_at": _time.time()}
-                except Exception as err:  # noqa: BLE001 - shadow only: never break the fit
-                    _LOGGER.warning("Hydraulic model fit failed: %s", err)
-                if wm.get("water_mass") is not None:
-                    fit.params["water_mass"] = wm["water_mass"]
-                    p_fit.water_mass = wm["water_mass"]
-                    fit.message += (f"; heating water {wm['water_mass']:.2f} kWh/K from {wm['hours']} h of heating "
-                                    f"(flow error {wm['rmse_steady']} → {wm['rmse']} K)")
-                else:
-                    fit.message += f"; heating water: {wm['hours']} h of heating, too few (value in use kept)"
                 od = await self.hass.async_add_executor_job(fit_off_drop, rows5h, p_fit, float(self.settings["min_off"]),
                                                             float(self.settings["min_on"]))
                 fit.off_drop = od
@@ -374,7 +380,7 @@ class FittingMixin:
         """The hardware-data export (issue #9): a draft Model-file snippet from the unit's own data, aggregated."""
         await self.async_learn_frequency_limits()
         lim = getattr(self, "freq_limits", None) or {}
-        from .series_live import _integration_version
+        from .unit_factors import _integration_version
         grid = (self._limits_files() or ([-20, -15, -10, -7, -2, 2, 7, 12, 15, 20], None, None))[0]
         learned = lim.get("learned") or await self.hass.async_add_executor_job(FL.learn, self._history_rows(), grid)
         return FL.export_yaml(self.table_key, _integration_version(), lim.get("period"), learned,
@@ -504,3 +510,18 @@ class FittingMixin:
                     if has_alt else None)
             st.qmax_off = q_off if has_alt else None
             st.qmax = max(q_off, q_on or 0.0)
+
+    def emitter_n_choice(self) -> tuple[float, bool, str]:
+        """The emitter exponent until the Water loop model fits it to ± 0.1, and whether it may fit it: the emitter
+        type is fitted, not asked. The advanced setting *Emitter type* (auto by default) pins n (radiators 1.3,
+        underfloor 1.1, fancoil 1.0); in auto the last certain fit, else the neutral start 1.2; n is fitted only on corrected water temperatures. (n_default, fit_n, note)"""
+        from .fit import EMITTER_N_START, EMITTER_TYPE_N
+        kind = str(self.settings.get("emitter_type") or "auto")
+        if kind in EMITTER_TYPE_N:
+            return EMITTER_TYPE_N[kind], False, f"; set: {kind}"
+        h = getattr(self, "water_loop", None) or {}
+        last = h.get("emitter_n_fitted") if h.get("emitter_n_ok") else None
+        n0, src = (float(last), "the last certain fit") if last is not None else (EMITTER_N_START, "the start value")
+        if not (self.settings.get("correct_water_temps") and self.watercal.days):
+            return n0, False, f"; {src}: n not fitted, the water temperatures are not corrected"
+        return n0, True, f"; else {src}"
