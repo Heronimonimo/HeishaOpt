@@ -213,7 +213,7 @@ units:
     decided: "2026-12-09"
   - id: 441
     series: "M"
-    model: "unknown"
+    model: "WXG09ME8"
     heat_meter: "MID class 2"
     elec_meter: "class 1"
     status: "out"
@@ -222,7 +222,7 @@ units:
     revisit: "when the Cycle model supports the M Series (scroll + injection): then back in"
   - id: 605
     series: "M"
-    model: "unknown"
+    model: "WXG09ME5"
     heat_meter: "MID class 2"
     elec_meter: "class 1"
     status: "out"
@@ -231,7 +231,7 @@ units:
     revisit: "when the Cycle model supports the M Series (scroll + injection): then back in"
   - id: 1461
     series: "M"
-    model: "unknown"
+    model: "WXG12ME8"
     heat_meter: "MID class 2"
     elec_meter: "class 1"
     status: "out"

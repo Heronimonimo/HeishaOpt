@@ -27,9 +27,9 @@ Every public Panasonic system on [heatpumpmonitor.org](https://heatpumpmonitor.o
 | 672 | L | WDG09LE5 | MID class 2 | class 1 | in |  | MID heat and class-1 electricity meters | 2026-12-09 |
 | 936 | L | WDG09LE5 | MID class 2 | class 1 | in |  | MID heat and class-1 electricity meters | 2026-12-09 |
 | 375 | L | WDG05LE5 | MID class 2 | class 1 | out |  | COP drop from 2026-01-04 (daily COP 2.6-3.0 before, 1.8-2.3 after at the same outdoor temperatures, then gaps), and October 2025 already low (COP 2.9 at 3-8 C against 3.7 a year before): its earlier data is not trusted either | 2026-12-09 |
-| 441 | M | unknown | MID class 2 | class 1 | out |  | M Series not modelled yet (R290 scroll with vapour injection) | 2026-12-09 |
-| 605 | M | unknown | MID class 2 | class 1 | out |  | M Series not modelled yet (R290 scroll with vapour injection) | 2026-12-09 |
-| 1461 | M | unknown | MID class 2 | class 1 | out |  | M Series not modelled yet (R290 scroll with vapour injection) (also only about 31 % data coverage) | 2026-12-09 |
+| 441 | M | WXG09ME8 | MID class 2 | class 1 | out |  | M Series not modelled yet (R290 scroll with vapour injection) | 2026-12-09 |
+| 605 | M | WXG09ME5 | MID class 2 | class 1 | out |  | M Series not modelled yet (R290 scroll with vapour injection) | 2026-12-09 |
+| 1461 | M | WXG12ME8 | MID class 2 | class 1 | out |  | M Series not modelled yet (R290 scroll with vapour injection) (also only about 31 % data coverage) | 2026-12-09 |
 | 407 | unidentified | unknown | MID class 2 | class 1 | out |  | unidentified: 'Aquarea' 9 kW R32, J monobloc or T-CAP (K)? Not added until identified | 2026-12-08 |
 
 ## To revisit

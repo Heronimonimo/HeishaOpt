@@ -1,0 +1,82 @@
+# A Model file (ADR-0001, ADR-0004): every value with its source; an unknown value is null with a note.
+# Contribute a missing value with the "Hardware data" issue form or a pull request (sources required).
+model: "WH-WXG09ME5"
+code: "WXG09ME5"
+series: "M"
+capacity_kw:
+  value: 9
+  source: "model code"
+fan_rated_rpm:
+  value: 400.0
+  source: "Panasonic service manual PCZ2411004CE (WH-SDC0316M9E8 + WH-WXG09/12/16ME8): the ME5 (1-phase) values taken as the ME8 ones (catalogue: same performance and charge; the ME5 manual was not read): heating 400 rpm (both fans)"
+refrigerant_charge_kg:
+  value: 1.78
+  source: "Panasonic service manual PCZ2411004CE (WH-SDC0316M9E8 + WH-WXG09/12/16ME8): the ME5 (1-phase) values taken as the ME8 ones (catalogue: same performance and charge; the ME5 manual was not read); Panasonic Aquarea catalogue 2025/26 p.57"
+backup_heater:
+  stages_kw:
+    value: null
+    note: "in the control module (WH-CME5 / WH-CME8): its code is not part of the outdoor model"
+constants:
+  coil_airflow_520rpm_m3_per_s:
+    value: 1.7983333333333333
+    source: "Panasonic service manual PCZ2411004CE (WH-SDC0316M9E8 + WH-WXG09/12/16ME8): the ME5 (1-phase) values taken as the ME8 ones (catalogue: same performance and charge; the ME5 manual was not read): 83.0 m3/min at 400 rpm heating; 107.9 m3/min at 520 rpm"
+own_fit: []
+frequency_limits:
+  - outdoor_c: -20
+    min_hz: null
+    max_hz: null
+    min_stable_hz: null
+    note: "not known yet (learned at runtime; contributions welcome)"
+  - outdoor_c: -15
+    min_hz: null
+    max_hz: null
+    min_stable_hz: null
+    note: "not known yet (learned at runtime; contributions welcome)"
+  - outdoor_c: -10
+    min_hz: null
+    max_hz: null
+    min_stable_hz: null
+    note: "not known yet (learned at runtime; contributions welcome)"
+  - outdoor_c: -7
+    min_hz: null
+    max_hz: null
+    min_stable_hz: null
+    note: "not known yet (learned at runtime; contributions welcome)"
+  - outdoor_c: -2
+    min_hz: null
+    max_hz: null
+    min_stable_hz: null
+    note: "not known yet (learned at runtime; contributions welcome)"
+  - outdoor_c: 2
+    min_hz: null
+    max_hz: null
+    min_stable_hz: null
+    note: "not known yet (learned at runtime; contributions welcome)"
+  - outdoor_c: 7
+    min_hz: null
+    max_hz: null
+    min_stable_hz: null
+    note: "not known yet (learned at runtime; contributions welcome)"
+  - outdoor_c: 12
+    min_hz: null
+    max_hz: null
+    min_stable_hz: null
+    note: "not known yet (learned at runtime; contributions welcome)"
+  - outdoor_c: 15
+    min_hz: null
+    max_hz: null
+    min_stable_hz: null
+    note: "not known yet (learned at runtime; contributions welcome)"
+  - outdoor_c: 20
+    min_hz: null
+    max_hz: null
+    min_stable_hz: null
+    note: "not known yet (learned at runtime; contributions welcome)"
+reference_points: []
+reference_table:
+  value: null
+  note: "the service manual's capacity tables (PCZ2411004CE p.291-293) are not extracted yet"
+pump:
+  max_flow_l_per_min:
+    value: null
+    note: "the pump curve is in measured_history.py / a measured curve (docs/pump-duty.md)"
