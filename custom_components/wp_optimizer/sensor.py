@@ -297,7 +297,9 @@ def _alt_attrs(c) -> dict:
             "sensor_on_reading": f"T {c.settings.get('alt_offset_k'):+g} {c.settings.get('alt_slope'):+g}·T (settings)",
             "top108": c.alt_top108(), "on_by_heishaopt": c.alt_on_by_us,
             "actual_state": c.alt.state, "actual_from": c.alt.source, "reported_state": c.alt_reported,
-            "reading_minus_real": None if c.alt.diff is None else round(c.alt.diff, 1)}
+            "reading_minus_real": None if c.alt.diff is None else round(c.alt.diff, 1),
+            # the boost only with HeishaOpt's defrost guard in HeishaMon's rules (defrost_guard.py)
+            "defrost_guard": c.guard_info()}
 
 
 def _alt_reading_attrs(c) -> dict:

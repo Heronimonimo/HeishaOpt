@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from homeassistant.components.switch import SwitchEntity
 from homeassistant.const import EntityCategory
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.restore_state import RestoreEntity
 
 from .const import SWITCHES
@@ -34,6 +35,12 @@ class WpoSwitch(WpoEntity, SwitchEntity, RestoreEntity):
         return bool(self.coordinator.settings[self.key])
 
     async def async_turn_on(self, **kwargs) -> None:
+        if self.key == "use_alt" and not self.coordinator.settings.get("use_alt"):
+            # the boost only with HeishaOpt's defrost guard in HeishaMon's rules (defrost_guard.py)
+            refused = await self.coordinator.async_use_alt_gate()
+            if refused:
+                self.async_write_ha_state()
+                raise HomeAssistantError(refused)
         self.coordinator.set_setting(self.key, True)
         self.async_write_ha_state()
 
