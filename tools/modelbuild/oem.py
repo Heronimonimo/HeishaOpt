@@ -258,10 +258,15 @@ def main(argv=None) -> None:
     ap.add_argument('--units', required=True)
     ap.add_argument('--interval', type=int, default=300)
     ap.add_argument('--no-refresh', action='store_true', help='use cached current months as they are (no re-download)')
+    ap.add_argument('--from', dest='frm', default='', help='YYYY-MM: only winter months from this one (e.g. 1-minute data)')
     a = ap.parse_args(argv)
+    months = None
+    if a.frm:
+        y0, m0 = (int(x) for x in a.frm.split('-'))
+        months = [(y, m) for y, m in winter_months() if (y, m) >= (y0, m0)]
     for sid in (int(u) for u in a.units.split(',') if u):
         t = time.time()
-        paths = fetch(sid, a.cache, interval=a.interval, refresh=not a.no_refresh)
+        paths = fetch(sid, a.cache, months=months, interval=a.interval, refresh=not a.no_refresh)
         print(f'system {sid} @ {a.interval} s: {len(paths)} month files ready ({time.time() - t:.0f} s)', flush=True)
 
 

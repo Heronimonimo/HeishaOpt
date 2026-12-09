@@ -98,9 +98,11 @@ jobs:
           # the current month is NOT re-downloaded when cached, unless ci_run.json says "refresh": true
           cfg = "tools/modelbuild/ci_run.json"
           refresh = os.path.exists(cfg) and bool(json.load(open(cfg)).get("refresh"))
+          frm = json.load(open(cfg)).get("data_from", {}) if os.path.exists(cfg) else {}   # {"60": "2025-11"}: months per interval
           for d in json.loads('${{ needs.units.outputs.data }}'):
               subprocess.run([sys.executable, "-m", "tools.modelbuild.oem", "--cache", "tools/modelbuild/cache",
-                              "--units", d["units"], "--interval", d["interval"]] + ([] if refresh else ["--no-refresh"]), check=True)
+                              "--units", d["units"], "--interval", d["interval"]] + ([] if refresh else ["--no-refresh"])
+                             + (["--from", frm[d["interval"]]] if d["interval"] in frm else []), check=True)
           PY
           du -sh tools/modelbuild/cache
       - uses: actions/cache/save@v4
