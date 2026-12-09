@@ -1,29 +1,64 @@
 {
-  "note": "G9: G7-sizes (J fixed; per type coil, plate exchanger, efficiency) without the faulty 375. A: + idle-heat filter (rows within 3 h of heat metered while the heat pump is idle are dropped: a second heat source in the loop, H3). B: A + L9 tied to L (same compressor and coil per the parts lists; own plate exchanger only, H2) and wide plate-exchanger bounds (is uaw flat? H1).",
+  "note": "R1 resolution test: unit 548 (J 7 kW, MID) fitted alone on 10 s, 30 s, 1, 5, 15 and 60 min averages of the same months; same fitted row count; scored on the same hourly plan test (Nov-Dec 2026) and on its own steady test rows.",
   "series": "J",
   "rows": 600,
   "outer": 3,
   "data_from": {
-    "60": "2025-11"
+    "10": "2025-11",
+    "30": "2025-11",
+    "60": "2025-11",
+    "300": "2025-11",
+    "900": "2025-11",
+    "3600": "2025-11"
   },
   "jobs": [
     {
-      "name": "G9-idle",
-      "units": "607,159,548,731,354,241,440,229,682,644,648,405,429,672,936",
-      "interval": 60,
+      "name": "R1-10s",
+      "units": "548",
+      "interval": 10,
       "python": "pypy3.11",
       "rows": 4000,
-      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,e1=0.057:0.057,dps=2.842851:2.842851,uac=0.681725:0.681725,es=0:0,kinv=0.028816:0.028816,prun=0:0,hzs=1.044152:1.044152,k4w=0.003055:0.003055,ksh=0:0",
-      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-11-01 --start tools/modelbuild/series_Y.json --plan-from 2026-11-01 --plan-units 607,159,548,731 --multi TC,L,L9 --hw-free uac,uaw,eta --no-heater --idle-heat"
+      "flags": "--par 4 --newton --direct --huber 2 --air weather --stable 1.0 --test-from 2026-11-01 --start tools/modelbuild/series_Y.json --plan-from 2026-11-01 --plan-days 38 --plan-units 548"
     },
     {
-      "name": "G9-tie",
-      "units": "607,159,548,731,354,241,440,229,682,644,648,405,429,672,936",
+      "name": "R1-30s",
+      "units": "548",
+      "interval": 30,
+      "python": "pypy3.11",
+      "rows": 4000,
+      "flags": "--par 4 --newton --direct --huber 2 --air weather --stable 1.0 --test-from 2026-11-01 --start tools/modelbuild/series_Y.json --plan-from 2026-11-01 --plan-days 38 --plan-units 548"
+    },
+    {
+      "name": "R1-60s",
+      "units": "548",
       "interval": 60,
       "python": "pypy3.11",
       "rows": 4000,
-      "extra": "eta=0.893:0.893,kl=0.086:0.086,uaw=7.7:7.7,e1=0.057:0.057,dps=2.842851:2.842851,uac=0.681725:0.681725,es=0:0,kinv=0.028816:0.028816,prun=0:0,hzs=1.044152:1.044152,k4w=0.003055:0.003055,ksh=0:0,uaw@TC=2:80,uaw@L=2:80,uaw@L9=2:80",
-      "flags": "--par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-11-01 --start tools/modelbuild/series_Y.json --plan-from 2026-11-01 --plan-units 607,159,548,731 --multi TC,L,L9 --hw-free uac,uaw,eta --no-heater --idle-heat --hw-base L9:L:uaw"
+      "flags": "--par 4 --newton --direct --huber 2 --air weather --stable 1.0 --test-from 2026-11-01 --start tools/modelbuild/series_Y.json --plan-from 2026-11-01 --plan-days 38 --plan-units 548"
+    },
+    {
+      "name": "R1-300s",
+      "units": "548",
+      "interval": 300,
+      "python": "pypy3.11",
+      "rows": 4000,
+      "flags": "--par 4 --newton --direct --huber 2 --air weather --stable 1.0 --test-from 2026-11-01 --start tools/modelbuild/series_Y.json --plan-from 2026-11-01 --plan-days 38 --plan-units 548"
+    },
+    {
+      "name": "R1-900s",
+      "units": "548",
+      "interval": 900,
+      "python": "pypy3.11",
+      "rows": 4000,
+      "flags": "--par 4 --newton --direct --huber 2 --air weather --stable 1.0 --test-from 2026-11-01 --start tools/modelbuild/series_Y.json --plan-from 2026-11-01 --plan-days 38 --plan-units 548"
+    },
+    {
+      "name": "R1-3600s",
+      "units": "548",
+      "interval": 3600,
+      "python": "pypy3.11",
+      "rows": 4000,
+      "flags": "--par 4 --newton --direct --huber 2 --air weather --stable 1.0 --test-from 2026-11-01 --start tools/modelbuild/series_Y.json --plan-from 2026-11-01 --plan-days 38 --plan-units 548"
     }
   ]
 }
