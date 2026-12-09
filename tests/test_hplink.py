@@ -135,7 +135,9 @@ async def curve():
     c._sources = {**c.sources, "water_target_set": f"number.{pre}z1_heat_request_temp"}
     hass.states.set(f"number.{pre}z1_heat_request_temp", 30)
     hass.states.set(f"number.{pre}heat_delta", 5)
-    for k, v in (("target_high", 29.0), ("target_low", 35.0), ("outside_high", 15.0), ("outside_low", -5.0)):
+    # the user's HeishaMon, checked live: TOP30 Target_Low 35 with TOP32 Outside_Low −5 (the cold point), TOP29
+    # Target_High 20 with TOP31 Outside_High 15
+    for k, v in (("target_high", 20.0), ("target_low", 35.0), ("outside_high", 15.0), ("outside_low", -5.0)):
         hass.states.set(f"number.{pre}z1_heat_curve_{k}_temp", v)
     now = _t.time()
     c.wx_hist.add([(now - 3600 * k, -12.0 if k == 50 else 3.0, 10.0, 0.0, 90.0) for k in range(1, 200)], now)
@@ -152,6 +154,14 @@ async def curve():
     todo = await c.async_curve_update()
     assert set(todo) == {"target_high", "target_low", "outside_high", "outside_low"}, todo
     assert hass.services.calls[n][:2] == ("number", "set_value") and c.writes_info()["per_item"]["curve"] == 4
+    # the pairing, fixed: the cold point is target_low with outside_low, the warm point target_high with outside_high,
+    # on the HeishaMon integration's own entities next to the water target
+    sent = {call[2]["entity_id"]: call[2]["value"] for call in hass.services.calls[n:]}
+    assert sent == {f"number.{pre}z1_heat_curve_target_low_temp": 41.0, f"number.{pre}z1_heat_curve_outside_low_temp": -12.0,
+                    f"number.{pre}z1_heat_curve_target_high_temp": 27.0,
+                    f"number.{pre}z1_heat_curve_outside_high_temp": 10.0}, sent
+    for k in ("target_high", "target_low", "outside_high", "outside_low"):
+        assert c._hm_entity(f"z1_heat_curve_{k}_temp") == f"number.{pre}z1_heat_curve_{k}_temp"
     for k, v in todo.items():
         hass.states.set(f"number.{pre}z1_heat_curve_{k}_temp", v)
     assert await c.async_curve_update() == {} and c.curve_info["written"] == "nothing moved"
