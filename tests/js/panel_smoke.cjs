@@ -58,10 +58,9 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   // zoom: a preset and a range; every graph follows
   p.view.setPreset('7 d'); await sleep(1200);
   const ov = p.charts.get('overview');
-  console.log(ov.u && ov.u.scales.x.min, p.view.x0, p._ctx.step);
-  check(ov.u && Math.abs(ov.u.scales.x.min - p.view.x0) < 1 && p._ctx.step === 900, 'preset 7 d: 15-minute buckets, the graphs follow');
+  check(ov.u && Math.abs(ov.u.scales.x.min - p.view.x0) < 1 && p._ctx.step === 900 && p._ctx.tier === '5minute', 'preset 7 d: 15-minute buckets from 5-minute statistics, the graphs follow');
   p.view.setPreset('30 d'); await sleep(1200);
-  check(p._ctx.step === 3600 && p._ctx.tier === 'stat', 'preset 30 d: hourly statistics');
+  check(p._ctx.step === 3600 && p._ctx.tier === 'hour', 'preset 30 d: hourly statistics');
   p.view.setPreset('4 h'); await sleep(1200);
   check(p._ctx.step === 60, 'preset 4 h: 1-minute buckets');
   // a setting: the inline number writes through the service

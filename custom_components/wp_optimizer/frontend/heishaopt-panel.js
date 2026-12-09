@@ -711,7 +711,9 @@
       if (rebuild) for (const c of this.charts.values()) c.destroy();
       const { x0, x1 } = this.view, span = x1 - x0, step = bucketFor(span), n = nowS();
       const g0 = Math.floor((x0 - span * 0.25) / step) * step, g1 = Math.ceil((x1 + span * 0.25) / step) * step;
-      const tier = step >= 3600 ? 'stat' : 'hist';
+      // raw history when zoomed in; the recorder's 5-minute statistics (kept ~10 days) for 15-minute buckets; hourly
+      // statistics beyond; the last 2 hours from history on top of statistics (they lag up to an hour)
+      const tier = step <= 300 ? 'hist' : step === 900 ? '5minute' : 'hour';
       const ids = new Set();
       for (const c of charts) for (const d of c.defs()) for (const s of [d, ...(d.src.derived ? [SERIES.elec_m, SERIES.price_m] : [])]) {
         if (s.src.hist) { ids.add(this.resolve(s.src.hist)); if (s.src.alt) ids.add(this.resolve(s.src.alt)); }
@@ -721,10 +723,10 @@
       const ahist = new Set(); for (const c of charts) for (const d of c.defs()) if (d.src.ahist) ahist.add(this.resolve(d.src.ahist));
       const tasks = [];
       if (tier === 'hist') tasks.push(this.store.history([...ids], g0, Math.min(g1, n)));
-      else { tasks.push(this.store.stats([...ids], g0, Math.min(g1, n), 'hour')); }
+      else tasks.push(this.store.stats([...ids], g0, Math.min(g1, n), tier), this.store.history([...ids], n - 2 * H, n));
       if (span <= 10 * D) tasks.push(this.store.history([...ahist], g0, Math.min(g1, n), true));
       await Promise.all(tasks);
-      if (tier === 'stat') {                          // entities without long-term statistics (settings): their history
+      if (tier !== 'hist') {                          // entities without statistics (settings, text states): their history
         const no = [...ids].filter((e) => this.store.noStats.has(e)); if (no.length) await this.store.history(no, Math.max(g0, n - 10 * D), Math.min(g1, n));
       }
       const grid = []; for (let t = g0; t < g1; t += step) grid.push(t);
@@ -741,12 +743,14 @@
         const st = this.st(eid), unit = st && st.attributes ? st.attributes.unit_of_measurement : '', src = d.src;
         const allIn = this.priceAllIn();
         const conv = (v) => { let x = num(v); if (x == null) return null; x *= convFactor(unit, d.unit); if (src.price) x = allIn(x); if (src.zeroNull && !(x > 0)) return null; return x; };
-        if (tier === 'stat' && !this.store.noStats.has(eid)) {
-          const pts = this.store.stat(eid, 'hour');
-          if (isEnergy(unit)) return { pts: pts.map((p) => [p[0], p[4] == null ? null : p[4] * energyToKwh(unit)]), hold: 3600 };
-          return { pts: pts.map((p) => [p[0], conv(p[1])]), hold: 3600, max: pts.map((p) => [p[0], conv(p[2])]) };
+        let raw = this.store.hist(eid);
+        if (tier !== 'hist' && !this.store.noStats.has(eid)) {
+          const per = tier === 'hour' ? H : 300, sp = this.store.stat(eid, tier), end = sp.length ? sp[sp.length - 1][0] + per : -Infinity;
+          const pts = isEnergy(unit) ? sp.map((p) => [p[0], p[4] == null ? null : p[4] * energyToKwh(unit) * H / per]) : sp.map((p) => [p[0], conv(p[1])]);
+          raw = raw.filter((p) => p[0] >= end);
+          if (isEnergy(unit) || !raw.length) return { pts, hold: per };
+          return { pts, hold: per, tail: raw.map((p) => [p[0], conv(p[1])]) };   // the readings after the last statistic
         }
-        const raw = this.store.hist(eid);
         if (isEnergy(unit)) {                        // a kWh counter: its rate in kW
           const out = []; for (let i = 1; i < raw.length; i++) { const a = num(raw[i - 1][1]), b = num(raw[i][1]), dtt = raw[i][0] - raw[i - 1][0]; if (a != null && b != null && dtt > 0 && b >= a) out.push([raw[i - 1][0], (b - a) * energyToKwh(unit) * H / dtt]); }
           return { pts: out, hold: 1800 };
@@ -771,6 +775,7 @@
               let hp = histPts(self.resolve(s.hist), d);
               if ((!hp || !hp.pts.length) && s.alt) hp = histPts(self.resolve(s.alt), d);
               if (hp) v = resample(hp.pts, grid, step, s.extend ? Math.max(n, planEnd) : n, hp.hold);
+              if (hp && hp.tail) { const t = resample(hp.tail, grid, step, s.extend ? Math.max(n, planEnd) : n); v = v.map((x, i) => t[i] != null && (x == null || grid[i] + step > hp.tail[0][0]) ? t[i] : x); }
             }
           } catch (e) { console.error('HeishaOpt series', id, e); }
           cache.set(id, v); return v;
@@ -782,7 +787,7 @@
       ctx.runM = fhp ? resample(fhp.pts, grid, step, n, fhp.hold, 'max').map((v) => v > 0 ? 1 : 0) : ctx.get('heat_m').map((v) => v > 0.3 ? 1 : 0);
       ctx.runP = resample(planPts((r) => notLow(r) ? 1 : 0), grid, step, planEnd, Infinity, 'max');
       ctx.lowP = resample(planPts((r) => isLow(r) ? 1 : 0), grid, step, planEnd, Infinity, 'max');
-      const flag = (ref, re) => { const e = this.resolve(ref); if (!e || tier === 'stat') return grid.map(() => 0); return resample(this.store.hist(e).map((p) => [p[0], re.test(String(p[1])) ? 1 : 0]), grid, step, n, Infinity, 'max'); };
+      const flag = (ref, re) => { const e = this.resolve(ref); if (!e || tier === 'hour') return grid.map(() => 0); return resample(this.store.hist(e).map((p) => [p[0], re.test(String(p[1])) ? 1 : 0]), grid, step, n, Infinity, 'max'); };
       ctx.hw = flag('S:three_way_valve', /^(tank|dhw|hot.?water|on|1|true)$/i);
       ctx.defrost = flag('S:defrost', /^(on|1|true|defrost.*)$/i);
       ctx.starts = []; for (let i = 1; i < rows.length; i++) if (rows[i].q_set > 0 && !(rows[i - 1].q_set > 0)) ctx.starts.push(isoS(rows[i].start));
