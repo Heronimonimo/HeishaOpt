@@ -273,26 +273,8 @@ def _control_attrs(c) -> dict:
     return {"log": [{**e, "ts": _iso(e["ts"])} for e in list(ctl.log)[:20]],
             "paused_until": {k: _iso(v) for k, v in ctl.paused.items()},
             "last_commands": [{**e, "ts": _iso(e["ts"])} for e in c.control_last],
-            "items": {k: c.settings.get(f"control_{k}") for k in ("target", "alt", "defrost", "pump")},
+            "items": {k: c.settings.get(f"control_{k}") for k in ("target", "alt", "pump")},
             "note": "mode shadow: the log shows what would be sent (dry run); mode on: what was sent"}
-
-
-def _defrost_now(c):
-    rule = c.defrost_rule or {}
-    if rule.get("defrosting"):
-        return "defrosting"
-    return "now" if rule.get("due") else "not needed"
-
-
-def _defrost_attrs(c) -> dict:
-    rule = c.defrost_rule or {}
-    reason = ("defrost running" if rule.get("defrosting") else
-              "deice rule met at the real outdoor temperature" if rule.get("due") else
-              "deice rule not met at the real outdoor temperature")
-    return {"reason": reason, "rule": rule,
-            "why": "the heat pump judges the rule at its own outdoor reading; with the alternative outdoor sensor "
-                   "that reading is lowered, so its own defrost comes too late",
-            "how": "mode on with 'Steer defrosts': the heat pump's Defrost routine is turned on when the state is 'now' (once)"}
 
 
 def _alt_now(c):
@@ -313,7 +295,9 @@ def _alt_attrs(c) -> dict:
             "needed_now": c.alt_needs[0][1] if c.alt_needs else None,
             "next_need": _iso(nxt[0]) if nxt else None,
             "planned_kw": st.get("q_set"), "max_without_kw": st.get("q_max_off"), "max_with_kw": st.get("q_max"),
-            "reading_offset_off": round(c.params().air_offset, 2), "reading_offset_on": round(c.params().alt_offset, 2),
+            "reading_offset_off": round(c.params().air_offset, 2),
+            "sensor_on_reading": f"T {c.settings.get('alt_offset_k'):+g} {c.settings.get('alt_slope'):+g}·T (settings)",
+            "top108": c.alt_top108(), "on_by_heishaopt": c.alt_on_by_us,
             "actual_state": c.alt.state, "actual_from": c.alt.source, "reported_state": c.alt_reported,
             "reading_minus_real": None if c.alt.diff is None else round(c.alt.diff, 1)}
 
@@ -436,9 +420,9 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
         WpoSensor(c, "comfort_target", "Comfort minimum now", lambda c: _now_step(c)["target"], "°C",
                   "mdi:thermometer", _comfort_attrs),
         WpoSensor(c, "steering", "Steering", _control_state, None, "mdi:steering", _control_attrs, state_class=None),
+        WpoSensor(c, "hp_writes", "Heat pump writes (last hour)", lambda c: c.writes.last_hour(_time.time()), None,
+                  "mdi:counter", lambda c: c.writes_info()),
         WpoLiveSensor(c, "pump", "Pump duty", lambda c: c._duty_now(), None, "mdi:pump", lambda c: c.pump_attrs()),
-        WpoLiveSensor(c, "defrost_advice", "Defrost (deice rule)", _defrost_now, None, "mdi:snowflake-melt", _defrost_attrs,
-                  state_class=None),
         WpoSensor(c, "alt_sensor", "Alternative outdoor sensor (advice)", _alt_now, None, "mdi:thermometer-chevron-down",
                   _alt_attrs, state_class=None),
         WpoSensor(c, "reference_table", "Reference table", lambda c: c.table_key or "none", None, "mdi:table",

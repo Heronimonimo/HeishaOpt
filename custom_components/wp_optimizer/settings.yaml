@@ -207,13 +207,22 @@ live:
 # ---------------------------------------------------------------- steering safety (control.py)
 control:
   alt_min_dwell_s: 900.0         # s: at most one change of the alternative outdoor sensor per this
-  defrost_gap_s: 2700.0          # s: at most one forced defrost per this
   override_pause_s: 7200.0       # s: a change by someone else pauses that item this long
   hp_on_lead_s: 180.0            # s: a stopped heat pump is switched on this long before the next heating step
   hp_min_dwell_s: 60.0           # s: at most one on/off change of the heat pump per this long
   hp_no_plan_grace_s: 900.0      # s: a heat pump stopped in an off step is switched on for a missing plan only after
                                  # this long without one (after a restart the first plan takes 3-5 minutes)
   echo_s: 300.0                  # s: HeishaMon reports a sent value back within this time
+  heartbeat_s: 7200.0            # s: mode on with a valid plan: the water target changes at least this often (±1 K inside
+                                 # the dead band), so the HeishaMon fallback rules (180 min unchanged) stay quiet
+  fallback_quiet_s: 10200.0      # s: no target write by us this long: the fallback rules may have taken over, so their
+                                 # values are not "changed by someone else" (no pause); just under their 180 min
+
+# ---------------------------------------------------------------- writes to the heat pump (hplink.py)
+writes:
+  limit_per_hour: 20             # writes (commands + HeishaMon resends) in a rolling hour above which a repair issue appears
+  clear_after_s: 3600            # s: ... which clears after this long under it (nothing is throttled)
+  installer_grace_s: 1800        # s: after a start, HeishaMon has published its Installer topics within this
 
 # ---------------------------------------------------------------- water target (target.py)
 target:
@@ -223,11 +232,13 @@ target:
   pulse_s: 120.0                 # s: a step-down target at most this long ...
   rest_s: 60.0                   # s: ... then this long at the hold (the 3-minute stop rule never completes)
   t_high: 55.0                   # °C: highest direct target
-  hz_band: 2.0                   # Hz: aim at a check when the frequency is further off than this ...
-  up_band_max: 1.5               # Hz: ... going up at most this
+  hz_band: 2.5                   # Hz: aim at a check when the frequency is further off than this ...
+  up_band_max: 2.5               # Hz: ... going up at most this
   min_aim_hz: 0.5                # Hz: minimum load aims this far above the learned minimum frequency
   cmd_delay_s: 10.0              # s: the command delay: the frequency is projected this far ahead
   warmup_min_target: 25          # °C: after a start the target is at least this ...
+  warmup_reset_k: 3.0            # K: write reduction: a start / warm-up target is re-set only when the outlet is this far above it
+  start_keep_k: 1.5              # K: ... and a start target (outlet + boost) is kept while it would move at most this
   warmup_max_min: 15             # min: ... for this long, so a cold loop warms up first (with the pump stopped in off
                                  # steps the water cools to ~23 °C; a target below it stopped the compressor)
   start_ramp_min_min: 1.5        # min: the start ramp counts at least this long ...
@@ -264,6 +275,8 @@ checkctl:
   find_max_down: 2.25            # K: clock unknown: at most this far below the outlet (whole degrees and an outlet in
                                  # 0.25 K steps leave nothing between −1.25 and −2.0 K at an outlet of x.25)
   fast_gap: 3.75                 # K: from this gap the heat pump reacts at once and restarts its clock
+  stop_gap: 2.0                  # K: outlet − target above this for 3 minutes stops the compressor (a kept down-aim stays within)
+  keep_up_margin: 0.25           # K: a kept up-aim stays this far below fast_gap at the lowest outlet of the last minute
   max_up: 3.0                    # K: strongest aimed gap up (stays below fast_gap if the outlet reads 0.5 K lower)
   max_down: 3.0                  # K: strongest aimed gap down
   dead_up: 1.0                   # K: dead band: no change at a gap up to this ...
@@ -362,10 +375,10 @@ frequency:
   onset_var: 9.0                 # Hz²: added when a step starts (the estimate follows the readings at once)
   # hold_target: the current target is kept while it is between hold_below below and hold_above above the outlet,
   # and at least the edge margins inside the dead band
-  hold_below: 1.0                # K
-  hold_edge_down: 0.25           # K
-  hold_above: 0.5                # K
-  hold_edge_up: 0.5              # K
+  hold_below: 1.15               # K
+  hold_edge_down: 0.1            # K
+  hold_above: 0.9                # K
+  hold_edge_up: 0.1              # K
 
 # ---------------------------------------------------------------- model-bias correction and room filter (observer.py)
 observer:
@@ -400,6 +413,9 @@ capacity:
   slope_range: [0.0, 0.4]        # kW/K: the shared slope is clamped to this ...
   slope_min_temps: 3             # ... and fitted only over at least this many whole-degree outdoor temperatures
   alt_hyst: 1.0                  # K: hysteresis around the midpoint of the two offsets (whole-degree reading)
+  alt_jump_k: 4.0                # K: the outdoor reading moving this much within alt_jump_window_s: the sensor switched
+                                 # (6-7 K on the developer's unit; the real temperature never moves that fast)
+  alt_jump_window_s: 900         # s
   # steering the alternative sensor: on only when the wanted frequency is above the limit the heat pump would apply
   # at its reading without it (and the lower reading with it gives a higher limit). Before (on above 4 kW or above
   # the learned output without it, per plan step) 23 of 32 on-periods in a week were shorter than 30 minutes.
@@ -749,6 +765,24 @@ settings_numbers:
     unit: "°C"
     default: 35
     icon: "mdi:thermometer-alert"
+  alt_offset_k:
+    name: "Alternative sensor: reading offset at 0 °C (reading = T + offset + slope × T)"
+    min: -15
+    max: 5
+    step: 0.1
+    unit: "K"
+    default: -6.0
+    icon: "mdi:thermometer-chevron-down"
+    expert: true
+  alt_slope:
+    name: "Alternative sensor: slope of the offset per K outdoor"
+    min: -1
+    max: 1
+    step: 0.01
+    unit: "K/K"
+    default: -0.16
+    icon: "mdi:thermometer-chevron-down"
+    expert: true
   min_on:
     name: "Min on time"
     min: 0
@@ -1219,17 +1253,15 @@ settings_switches:
     default: true
     icon: "mdi:thermometer-water"
   use_alt:
-    name: "Use the alternative outdoor sensor (wired to the heat pump, see README)"
+    name: "Use the alternative outdoor sensor to boost capacity (expert: risk of late defrosts without the HeishaMon fallback rules, see README)"
     default: false
     icon: "mdi:thermometer-chevron-down"
+    expert: true
   control_alt:
-    name: "Steer the alternative outdoor sensor (mode on)"
-    default: true
+    name: "Steer the alternative outdoor sensor (mode on; expert, see README)"
+    default: false
     icon: "mdi:thermometer-chevron-down"
-  control_defrost:
-    name: "Steer defrosts: the manual's deice rule at the real outdoor temperature (mode on)"
-    default: true
-    icon: "mdi:snowflake-melt"
+    expert: true
   control_heater:
     name: "Steer the backup heater (mode on): free only when the heat pump cannot keep up, within the power limit"
     default: false

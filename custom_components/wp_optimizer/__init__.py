@@ -1,6 +1,6 @@
 """HeishaOpt (heat pump optimiser): fits house and heat pump models on recorder statistics and plans
 the heating against prices and the weather forecast. In mode `on` it steers the heat pump through
-HeishaMon (water target, alternative outdoor sensor, defrosts); in mode `shadow` it only shows what it would send."""
+HeishaMon (water target, alternative outdoor sensor, pump duty, on/off); in mode `shadow` it only shows what it would send."""
 from __future__ import annotations
 
 import logging
@@ -105,4 +105,10 @@ async def _reload(hass: HomeAssistant, entry: ConfigEntry) -> None:
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    coord = getattr(entry, "runtime_data", None)
+    if coord is not None:
+        try:                                         # the alternative sensor off if HeishaOpt switched it on
+            await coord.async_alt_failsafe("HeishaOpt unloads")
+        except Exception as err:                     # noqa: BLE001  never block the unload
+            _LOGGER.warning("Alternative sensor fail-safe failed: %s", err)
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)

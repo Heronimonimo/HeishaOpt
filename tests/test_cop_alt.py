@@ -112,14 +112,16 @@ assert tn is not None and tn["hz_c"] == 0.0, tn
 assert abs(tab["electricity_fitted"] - 1.0) < 0.01 < abs(tab["electricity_table"] - 1.0)     # the gain matters below 5 kW
 assert F.fit_cop_table(rows[:10], T) is None
 
-# ---- alternative sensor: judged from reading − real (on ≈ −4.5, off ≈ +1), with hysteresis
+# ---- alternative sensor: at the start judged from reading − real (on ≈ −4.5, off ≈ +1) with hysteresis, then kept
+# until a jump of the reading or TOP108 (tests/test_hplink.py)
 off = {"off": 1.0, "on": -4.5}
 a = CAP.AltState()
 assert a.update(-2.0, 3.0, off, "on") == "on"            # −5: on
+a = CAP.AltState()
 assert a.update(3.0, 3.0, off, "on") == "off"            # 0 while HeishaMon still says on: off
-assert a.update(1.0, 3.0, off, "on") == "off"            # −2: inside the band, stays off
-assert a.update(-1.0, 3.0, off, "off") == "on"           # −4: on
-assert a.update(None, 3.0, off, "off") == "off" and a.source.startswith("reported")
+a = CAP.AltState()
+assert a.update(1.0, 3.0, off, "on") == "on"             # −2: inside the band: the switch's state
+assert a.update(None, 3.0, off, "off") == "on"   # kept
 
 # ---- steering the alternative sensor by the wanted frequency against the frequency limit (MDC05: 35 Hz above a
 # reading of 4, 47 Hz up to 4, 59 up to −4)

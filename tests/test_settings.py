@@ -1067,6 +1067,26 @@ SNAPSHOT["const.SWITCHES"] = dict(_sw)
 SNAPSHOT["const.EXPERT"] = sorted(SNAPSHOT["const.EXPERT"] + ["refrigerant_shadow", "correct_water_temps", "series_shadow"])
 SNAPSHOT["const.NO_REPLAN"] = sorted(SNAPSHOT["const.NO_REPLAN"] + ["refrigerant_shadow", "series_shadow"])
 
+# ---- step 7 (0.29): no defrost steering, the heartbeat for the HeishaMon fallback rules, the alternative sensor expert
+_cs = SNAPSHOT["control.ControlSettings()"]
+_cs.pop("defrost_gap_s", None)
+_cs["items"] = ("target", "alt")
+_cs.update(heartbeat_s=7200.0, fallback_quiet_s=10200.0, user_pump=None)
+SNAPSHOT["const.SWITCHES"].pop("control_defrost", None)
+SNAPSHOT["const.SWITCHES"]["use_alt"] = (
+    "Use the alternative outdoor sensor to boost capacity (expert: risk of late defrosts without the HeishaMon fallback "
+    "rules, see README)", False, "mdi:thermometer-chevron-down")
+SNAPSHOT["const.SWITCHES"]["control_alt"] = ("Steer the alternative outdoor sensor (mode on; expert, see README)", False,
+                                             "mdi:thermometer-chevron-down")
+SNAPSHOT["const.EXPERT"] = sorted(SNAPSHOT["const.EXPERT"] + ["use_alt", "control_alt"])
+SNAPSHOT["target.TargetSettings()"]["hz_band"] = 2.5            # write reduction: wider bands (up_band_max 2.5)
+_i = next(i for i, n in enumerate(_nums) if n["key"] == "fallback_target") + 1
+_nums[_i:_i] = [_num("alt_offset_k", "Alternative sensor: reading offset at 0 °C (reading = T + offset + slope × T)", -15, 5,
+                     0.1, "K", -6.0, "mdi:thermometer-chevron-down"),
+                _num("alt_slope", "Alternative sensor: slope of the offset per K outdoor", -1, 1, 0.01, "K/K", -0.16,
+                     "mdi:thermometer-chevron-down")]
+SNAPSHOT["const.EXPERT"] = sorted(SNAPSHOT["const.EXPERT"] + ["alt_offset_k", "alt_slope"])
+
 
 diffs = [d for k in SNAPSHOT for d in same(SNAPSHOT[k], now[k], k)]
 assert not diffs, "\n".join(diffs)
@@ -1077,6 +1097,11 @@ def sig(fn, arg):
 
 
 ns = {**names, "sig": sig}
+# step 7 write reduction: wider frequency bands, the hold kept over a wider range of the outlet
+LIFTED["target.UP_BAND_MAX"] = 2.5
+LIFTED["freqctl.HZ_BAND"] = 2.5
+LIFTED["(checkctl.UP_BAND, checkctl.DOWN_BAND)"] = (2.5, 2.5)
+LIFTED["(freqctl.HOLD_BELOW, freqctl.HOLD_EDGE_DOWN, freqctl.HOLD_ABOVE, freqctl.HOLD_EDGE_UP)"] = (1.15, 0.1, 0.9, 0.1)
 diffs = [d for expr, v in LIFTED.items() for d in same(v, eval(expr.strip(), ns), expr.strip())]
 assert not diffs, "\n".join(diffs)
 print(f"values: {len(SNAPSHOT)} snapshot entries ({len(c.NUMBERS)} numbers, {len(c.SELECTS)} selects, "

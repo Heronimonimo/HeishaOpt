@@ -129,6 +129,8 @@ def _clamp(v: float, s: TargetSettings) -> int:
 
 HOLD_KEEP = _T["hold_keep"]        # K: the current target is kept as the hold up to this far below the outlet
 WARMUP_MIN_TARGET = _T["warmup_min_target"]  # °C: after a start the target is at least this ...
+WARMUP_RESET_K = _T["warmup_reset_k"]    # K: a start / warm-up target is re-set only when the outlet is this far above it
+START_KEEP_K = _T["start_keep_k"]        # K: a start target stays while outlet + boost moves at most this
 WARMUP_MAX_MIN = _T["warmup_max_min"]        # ... for this long (minutes): a cold loop warms up first
 START_RAMP_MIN = _T["start_ramp_min"]        # minutes after a start: the target follows the rising outlet ...
 START_RAMP_MIN_MIN = _T["start_ramp_min_min"]  # ... at least this long ...
@@ -169,6 +171,17 @@ def ramp_ended(live: Live) -> bool:
 
 
 def decide(step: dict | None, qmin_now: float, live: Live, s: TargetSettings) -> Decision:
+    d = _warmup(step, qmin_now, live, s)
+    if (d.kind == "warmup" and live.prev_kind in ("warmup", "start") and live.current is not None
+            and live.outlet is not None and d.value is not None and live.current >= _clamp(WARMUP_MIN_TARGET, s)
+            and live.outlet - live.current <= WARMUP_RESET_K and live.current <= _clamp(live.outlet + s.start_boost, s)):
+        # write reduction (step 7): the start / warm-up target stays until the outlet is more than WARMUP_RESET_K
+        # above it (it used to follow the outlet's hold during the ramp: a write every 15-30 s)
+        return Decision(live.current, f"{d.reason}; kept: the outlet within {WARMUP_RESET_K:g} K of it", "warmup")
+    return d
+
+
+def _warmup(step: dict | None, qmin_now: float, live: Live, s: TargetSettings) -> Decision:
     d = _decide(step, qmin_now, live, s)
     ramp = live.since is not None and live.since < START_RAMP_MIN and not live.ramp_done and not ramp_ended(live)
     if (live.running and ramp and d.value is not None and d.kind not in ("off", "none") and live.outlet is not None):
@@ -198,7 +211,11 @@ def _decide(step: dict | None, qmin_now: float, live: Live, s: TargetSettings) -
     if q <= 0:
         return Decision(_clamp(s.t_low, s), "planned off", "off")
     if not live.running:
-        return Decision(_clamp(live.outlet + s.start_boost, s), "start: outlet + boost", "start")
+        v = _clamp(live.outlet + s.start_boost, s)
+        if live.prev_kind == "start" and live.current is not None and abs(live.current - v) <= START_KEEP_K:
+            # write reduction (step 7): the start target stays while the outlet moves at most START_KEEP_K
+            return Decision(live.current, f"start: outlet + boost (kept within {START_KEEP_K:g} K)", "start")
+        return Decision(v, "start: outlet + boost", "start")
     hold = _hold(live.outlet, s, live.current)
     above = False
     if live.freq is not None and live.min_freq is not None:

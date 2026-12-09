@@ -4,17 +4,12 @@ During a defrost the cycle runs in reverse and takes heat from the water circuit
 no longer counts defrosts or prices them in the plan: when the coil ices up, their cost and the latent
 heat humid air gives the evaporator cancel (measured over three winters), above it there are hardly
 any. What remains: the net heat (negative while defrosting), the defrost hours, which the COP fit
-and the start-up profile leave out, and the service manual's deice rule.
+and the start-up profile leave out.
 
-Deice rule (WH-MDC05/07/09J3E5 service manual, 15.2.2 "Deice judging condition", read from the graph):
-a defrost starts when the heat pump has been heating for more than 35 minutes and the outdoor pipe
-temperature has been below this line for 3 minutes:
-
-    line(T_out) = clamp(−10 + 0.8 · T_out, −26, −6)      (−26 below −20 °C, −6 above +5 °C)
-
-The heat pump judges it at its own outdoor reading. With the alternative outdoor sensor that reading is
-lowered (about 4–5 K), so the heat pump's own defrost comes late and the coil ices up; the coordinator
-evaluates the rule at the real outdoor temperature and, with *Steer defrosts*, forces the defrost.
+The service manual's deice condition is in the hardware files (hardware/series/*.yaml, deice): the HeishaMon
+fallback rules force a defrost with it at the real outdoor temperature while the alternative outdoor sensor lowers the
+heat pump's own reading. The integration itself does not steer defrosts (removed in 0.29); a forced defrost is a
+defrost like any other here.
 """
 from __future__ import annotations
 
@@ -23,45 +18,11 @@ from dataclasses import dataclass
 from .config import CFG
 
 CP = 4.186 / 60.0          # kW per (L/min · K)
-DEICE_HEAT_MIN = 35.0      # minutes of heating before a defrost may start (manual)
-DEICE_BELOW_MIN = 3.0      # minutes the outdoor pipe must stay below the line (manual)
 _D = CFG["defrost"]
 OFFSET_MIN_H = _D["offset_min_h"]          # h: the ΔT offset is applied once learned this long
 IDLE_MIN_FLOW = _D["idle_min_flow_lpm"]    # L/min: idle circulation above this pump flow ...
 IDLE_MAX_DT = _D["idle_max_dt_k"]          # K: ... with outlet − inlet within this
 OFFSET_MAX_DT_S = _D["offset_max_dt_s"]    # s: at most this long counts between two samples
-
-
-def deice_line(t_out: float) -> float:
-    """Manual defrost line: outdoor pipe below this (for 3 min, after 35 min heating) → defrost."""
-    return max(-26.0, min(-6.0, -10.0 + 0.8 * t_out))
-
-
-class DeiceRule:
-    """The service manual's deice rule (deice_line), evaluated with the REAL outdoor temperature: after more than
-    35 min of heating, a defrost once the outdoor pipe has been below the line for 3 min. With a lowered
-    (alternative) outdoor reading the heat pump's own rule comes too late; this says when."""
-
-    def __init__(self) -> None:
-        self.below_since: float | None = None       # outdoor pipe below the deice line since
-
-    def update(self, now: float, running: bool, dfr: bool, pipe: float | None, t_real: float | None,
-               start_ts: float | None, defrost_end: float | None) -> dict:
-        """The rule's state now (the coordinator's defrost_rule). start_ts: the compressor's last start,
-        defrost_end: the end of the last defrost (the heating clock restarts at the later one)."""
-        lim = deice_line(t_real) if t_real is not None else None
-        if running and not dfr and pipe is not None and lim is not None and pipe < lim:
-            if self.below_since is None:
-                self.below_since = now
-        else:
-            self.below_since = None
-        starts = [x for x in (start_ts, defrost_end) if x is not None]
-        heating_min = (now - max(starts)) / 60 if running and starts else 0.0
-        below_min = (now - self.below_since) / 60 if self.below_since else 0.0
-        return {"pipe": pipe, "line_real": None if lim is None else round(lim, 1), "real_outdoor": t_real,
-                "below_line_min": round(below_min, 1), "heating_min": round(heating_min, 1),
-                "due": bool(running and not dfr and heating_min > DEICE_HEAT_MIN and below_min >= DEICE_BELOW_MIN),
-                "defrosting": bool(dfr)}
 
 
 def net_heat_kw(pump_lpm: float | None, outlet: float | None, inlet: float | None,

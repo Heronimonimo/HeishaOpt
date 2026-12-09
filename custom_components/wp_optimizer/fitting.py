@@ -419,7 +419,7 @@ class FittingMixin:
         def most(t: float, on: bool, q_need: float | None = None, room: float | None = None) -> float | None:
             if not learned:
                 return None if on else qmax_at(p, s, t)
-            q = capacity_kw(cap, plan_limit(fs, t + local_air(p, 0.0, WIND_REF, on)), t)
+            q = capacity_kw(cap, plan_limit(fs, self.alt_expect(t) if on else t + local_air(p, 0.0, WIND_REF)), t)
             if q is not None:
                 q *= flow_scale(t, q_need, room)
             if on:
@@ -496,7 +496,7 @@ class FittingMixin:
             q_off = capacity_kw(cap, plan_limit(fs, st.t_out + local_air(p, st.irr, st.wind)), st.t_out)
             if q_off is None:
                 continue
-            q_on = (capacity_kw(cap, plan_limit(fs, st.t_out + local_air(p, st.irr, st.wind, True)), st.t_out)
+            q_on = (capacity_kw(cap, plan_limit(fs, self.alt_expect(st.t_out)), st.t_out)
                     if has_alt else None)
             st.qmax_off = q_off if has_alt else None
             st.qmax = max(q_off, q_on or 0.0)

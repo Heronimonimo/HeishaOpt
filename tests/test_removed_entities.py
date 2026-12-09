@@ -32,7 +32,9 @@ reg = Reg({("sensor", K.DOMAIN, "E1_next_defrost"): "sensor.wpo_next_defrost",
 sys.modules["homeassistant.helpers.entity_registry"].async_get = lambda hass: reg
 gone = init._remove_old_entities(None, types.SimpleNamespace(entry_id="E1"))
 assert sorted(gone) == ["number.wpo_frost_cop_loss", "sensor.wpo_next_defrost"] and reg.removed == gone, gone
-assert all(key not in {k for _, k in K.REMOVED_ENTITIES} for key in ("plan_heat", "defrost_advice", "control_defrost"))
+assert "plan_heat" not in {k for _, k in K.REMOVED_ENTITIES}
+# 0.29: the defrost advice sensor and the Steer defrosts switch are gone
+assert {("sensor", "defrost_advice"), ("switch", "control_defrost")} <= set(K.REMOVED_ENTITIES)
 print("removed entities tests ok")
 
 

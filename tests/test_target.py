@@ -119,15 +119,20 @@ d = D(F(freq=19.5, clock=c, now=1028.0))
 assert d.kind == "aimup" and d.value == 34 and c.aim.chk == 1040.0, d             # +2.25: expect ~+6 Hz
 assert D(F(freq=19.5, clock=c, now=1045.0, outlet=32.0)).value == 34                # kept until 12 s after the check
 d = D(F(freq=26.0, clock=c, now=1053.0, outlet=32.0))
-assert d.kind == "await" and d.value <= 33, d                                     # then back inside the dead band
+assert d.kind == "await" and d.value == 34 and "kept" in d.reason, d              # step 7: the aim kept until the next check
+                                                                                  # (+2.0 K: below the fast route, no write)
+d = D(F(freq=26.0, clock=c, now=1053.0, outlet=35.0, outlet_lo=34.25, outlet_hi=35.0))
+assert d.kind == "await" and d.value <= 35, d                                     # overshot (target below the outlet): not kept
 # closer: a smaller gap (3 Hz to go: +2.25 K would overshoot by ~3 Hz, so +1.25 K; at outlet 32.0 it is +2.0 K)
 d = D(F(freq=27.0, clock=clock_at(1010.0), now=1000.0))
 assert d.kind == "aimup" and d.value == 33, d
 d = D(F(freq=27.0, outlet=32.0, clock=clock_at(1010.0), now=1000.0))
 assert d.kind == "aimup" and d.value == 34 and "expect +3 Hz" in d.reason, d
 # a jumpy outlet (31.75 / 32.25 in the last minute): not the +2 K that may become +2.25 K (+6 Hz)
-d = D(F(freq=28.0, outlet=32.25, outlet_lo=31.75, outlet_hi=32.25, clock=clock_at(1010.0), now=1000.0))   # 2 Hz to go
-assert d.kind == "fhold" and "no target fits" in d.reason, d
+d = D(F(freq=27.4, outlet=32.25, outlet_lo=31.75, outlet_hi=32.25, clock=clock_at(1010.0), now=1000.0))   # 2.6 Hz to go
+assert d.kind == "fhold" and d.value <= 33, d                                     # no +2 K push (it may become +2.25 K)
+# 2 Hz to go is inside the 2.5 Hz band since step 7 (write reduction): held
+assert D(F(freq=28.0, outlet=32.25, clock=clock_at(1010.0), now=1000.0)).kind == "fhold"
 # just after a step up: an overshoot of 3 Hz is not chased back down (the reverse band is 4 Hz for 3 minutes)
 c = clock_at(1010.0); c.last_move = ("up", 990.0)
 assert D(F(freq=33.0, clock=c, now=1000.0)).kind == "fhold"
@@ -221,6 +226,25 @@ assert T.decide({"q_set": 2.9, "flow": 30.0, "mode": "low"}, 2.9, _l, T.TargetSe
 _l = T.Live(outlet=30.75, running=True, freq=31.0, min_freq=19.0, defrost=False, since=4.0, current=29.0, outlet_rate=0.6,
             ramp_done=True)                                       # ended before: a 0.5 K step does not bring it back
 assert not T.decide({"q_set": 2.9, "flow": 30.0, "mode": "low"}, 2.9, _l, T.TargetSettings()).reason.startswith("start ramp")
+# step 7 write reduction: the start target stays while the outlet moves at most 1.5 K; the start / warm-up target is
+# re-set only when the outlet is more than 3 K above it
+st_ = {"q_set": 2.9, "flow": 31.0, "mode": "low"}
+_l = T.Live(outlet=26.0, running=False, freq=0.0, min_freq=19.0, defrost=False, prev_kind="start", current=31.0)
+assert T.decide(st_, 2.9, _l, T.TargetSettings()).value == 31.0                      # 26 + 5 = 31: as is
+_l.outlet = 25.0
+_d = T.decide(st_, 2.9, _l, T.TargetSettings())
+assert _d.value == 31.0 and "kept" in _d.reason, _d                                    # would be 30: kept
+_l.outlet = 24.25
+assert T.decide(st_, 2.9, _l, T.TargetSettings()).value == 29                           # 1.75 K: re-set
+_l = T.Live(outlet=26.0, running=False, freq=0.0, min_freq=19.0, defrost=False, prev_kind="planned off", current=21.0)
+assert T.decide(st_, 2.9, _l, T.TargetSettings()).value == 31                           # a new start: at once
+_l = T.Live(outlet=29.5, running=True, freq=30.0, min_freq=19.0, defrost=False, since=1.0, prev_kind="start", current=27.0,
+            outlet_rate=2.0)
+_d = T.decide(st_, 2.9, _l, T.TargetSettings())
+assert _d.kind == "warmup" and _d.value == 27.0 and "kept" in _d.reason, _d             # 2.5 K above it: kept
+_l.outlet = 30.25
+_d = T.decide(st_, 2.9, _l, T.TargetSettings())
+assert _d.kind == "warmup" and _d.value > 27.0, _d                                      # 3.25 K above: re-set
 print("warm-up ok")
 # the start ramp (4 Dec 08:00): outlet rising fast, frequency 35 Hz, minimum load: the target follows the outlet's hold
 for _o in (26.25, 28.0, 30.25):

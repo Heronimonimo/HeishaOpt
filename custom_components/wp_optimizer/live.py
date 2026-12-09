@@ -1,5 +1,5 @@
 """Live control: each heat-pump reading is measured (net heat, measured COP, the alternative-sensor state, the
-histories, the deice rule, starts and defrosts), the water target is decided from the plan step, and the heat
+histories, starts and defrosts), the water target is decided from the plan step, and the heat
 pump is steered (mode on) or what would be sent is recorded (shadow). A mixin of WpoCoordinator (coordinator.py)."""
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from homeassistant.core import callback
 from homeassistant.helpers.event import async_call_later
 from homeassistant.util import dt as dt_util
 
-from .capacity import ALT_HOLD_S, alt_need, freq_limit
+from .capacity import ALT_HOLD_S, alt_need, alt_reading, freq_limit
 from .checkctl import AFTER_S, LATEST_S, LEAD_S
 from .config import CFG
 from .const import (SRC_ALT, SRC_DEFROST, SRC_ELEC, SRC_FREQ, SRC_HEAT, SRC_INLET, SRC_IRR, SRC_OUT_HP, SRC_OUTDOOR, SRC_OUTLET,
@@ -95,7 +95,7 @@ class LiveMixin:
         self._notify()
 
     def _measure(self) -> Measured:
-        """Read the heat pump: net heat, measured COP, the alternative-sensor state, the histories, the deice rule,
+        """Read the heat pump: net heat, measured COP, the alternative-sensor state, the histories,
         and the start and defrost tracking."""
         src, hass = self.sources, self.hass
         freq = _float(hass, src.get(SRC_FREQ))
@@ -126,8 +126,9 @@ class LiveMixin:
         reading, real = _float(hass, src.get(SRC_OUT_HP)), _float(hass, src.get(SRC_OUTDOOR))
         if src.get(SRC_ALT):                      # the two readings expected now (fitted on the window, with sun and wind)
             p, irr_now, wind_now = self.params(), _float(hass, src.get(SRC_IRR)), _float(hass, src.get(SRC_WIND))
-            self.alt.update(reading, real, {"off": local_air(p, irr_now, wind_now), "on": local_air(p, irr_now, wind_now, True)},
-                            self.alt_reported)
+            self.alt.update(reading, real, {"off": local_air(p, irr_now, wind_now),
+                                            "on": self.alt_expect(real) - real if real is not None else 0.0},
+                            self.alt_top108() or self.alt_reported, now=now, trusted=self.alt_top108() is not None)
         self.heat_power = None if total is None else (0.0 if self.dhw_now else total)   # heat into the house
         # heat into the house for the live models: calculated (flow × ΔT: negative while defrosting, 0 while
         # heating the tank); HeishaMon's heat sensor only without pump flow, outlet or inlet (it reports the
@@ -163,8 +164,6 @@ class LiveMixin:
         pipe = _float(hass, src.get(SRC_PIPE))
         self.mhist.sample_hp(now, (freq or 0.0) if running else 0.0, pipe, dfr, reading,
                              (self.alt.state == "on") if src.get(SRC_ALT) and self.alt.state in ("on", "off") else None)
-        t_real = t_out_now if t_out_now is not None else _float(hass, src.get(SRC_OUTDOOR))
-        self._check_deice_rule(now, running, dfr, pipe, t_real)
         if self._was_defrost and not dfr:
             self._defrost_end = now
         self._was_defrost = dfr
@@ -491,8 +490,8 @@ class LiveMixin:
             self.controller = Controller()           # a clean start when going live (or back)
             self._was_live = live
         src, hass, s = self.sources, self.hass, self.settings
-        items = tuple(k for k, key, sw in (("target", SRC_TARGET_SET, "control_target"), ("alt", SRC_ALT, "control_alt"),
-                                           ("defrost", SRC_DEFROST, "control_defrost")) if src.get(key) and s[sw])
+        items = tuple(k for k, key, sw in (("target", SRC_TARGET_SET, "control_target"), ("alt", SRC_ALT, "control_alt"))
+                      if src.get(key) and s[sw])
         if src.get(SRC_PUMP_DUTY) and self.pump_want is not None:
             items += ("pump",)                       # steering, or back to the user's duty after it
         if src.get(SRC_HP_SWITCH) and self.hp_want is not None:
@@ -508,12 +507,14 @@ class LiveMixin:
                   defrosting=self._defrost_state() is not False,        # unknown: never force one
                   pump=self.duty_seen(now),          # a stale HeishaMon duty is not someone else's change
                   hp_on=None if hst is None or str(hst.state) not in ("on", "off") else hst.state == "on",
-                  heater_free=self._heater_free_now(), heater_outdoor=_float(hass, src.get(SRC_HEATER_OUTDOOR)))
+                  heater_free=self._heater_free_now(), heater_outdoor=_float(hass, src.get(SRC_HEATER_OUTDOOR)),
+                  outlet=_float(hass, src.get(SRC_OUTLET)), running=self._was_running)
         want = Want(target=self.target_now if step is not None and self.target_now is not None else None,
-                    alt=self.alt_want, defrost_now=self.defrost_now(), pump=pw[0], pump_urgent=pw[1],
+                    alt=self.alt_want, pump=pw[0], pump_urgent=pw[1],
                     hp_on=self.hp_want, heater_free=self.heater.want if s.get("control_heater") else None,
                     heater_outdoor=self.heater_outdoor_want)
-        cs = ControlSettings(t_low=s["target_low"], flow_max=s["flow_max"], fallback_target=s["fallback_target"], items=items)
+        cs = ControlSettings(t_low=s["target_low"], flow_max=s["flow_max"], fallback_target=s["fallback_target"], items=items,
+                             user_pump=getattr(self, "pump_base", None))
         cmds = self.controller.decide(now, want, cur, cs, dry=not live)
         if cmds:
             self.control_last = [{"ts": now, "item": i, "value": v, "sent": live} for i, v in cmds]
@@ -536,8 +537,9 @@ class LiveMixin:
                     self.hp_off_by_us = True
                 self._store.async_delay_save(self._stored, 1.0)
             else:
-                call = ("switch", "turn_on", {"entity_id": src[SRC_DEFROST]})
+                continue
             _LOGGER.info("Steering the heat pump: %s %s.%s %s", item, call[0], call[1], call[2])
+            self.count_command(now, item, value)
             hass.async_create_task(hass.services.async_call(call[0], call[1], call[2], blocking=False))
 
     def _track_drop(self, now: float, heat: float | None) -> None:
@@ -600,7 +602,9 @@ class LiveMixin:
         irr, wind = _float(hass, src.get(SRC_IRR)), _float(hass, src.get(SRC_WIND))
 
         def expect(t_out, ir, wi, on):
-            return None if t_out is None else t_out + local_air(p, ir, wi, on)
+            if t_out is None:
+                return None
+            return self.alt_expect(t_out) if on else t_out + local_air(p, ir, wi)
         r_off = reading if cur is False and reading is not None else expect(real, irr, wind, False)
         r_on = reading if cur is True and reading is not None else expect(real, irr, wind, True)
         hz = hz_now if hz_now is not None and (step.get("q_set") or 0) > 0 else self._hz_of_step(step, p)
@@ -617,15 +621,25 @@ class LiveMixin:
         self.alt_want = self.alt_decider.decide(now, cur, needs)
         self.alt_needs = needs
 
-    def defrost_now(self) -> bool:
-        """The deice rule at the real outdoor temperature is met (not while a defrost runs)."""
-        r = self.defrost_rule or {}
-        return bool(r.get("due")) and not r.get("defrosting")
+    def alt_expect(self, t_real: float | None) -> float | None:
+        """The heat pump's outdoor reading with the alternative sensor on at a real outdoor temperature (the settings'
+        offset + slope, capacity.alt_reading)."""
+        return alt_reading(t_real, float(self.settings.get("alt_offset_k", -6.0)), float(self.settings.get("alt_slope", -0.16)))
 
-    def _check_deice_rule(self, now: float, running: bool, dfr: bool, pipe: float | None, t_real: float | None) -> None:
-        """The service manual's deice rule at the REAL outdoor temperature (defrost.DeiceRule), live: defrost_rule,
-        and defrost_now() for steering."""
-        self.defrost_rule = self._deice.update(now, running, dfr, pipe, t_real, self._start_ts, self._defrost_end)
+    def alt_top108(self) -> str | None:
+        """The sensor's state as the heat pump reports it ('on' / 'off'), when HeishaMon publishes TOP108 (its
+        "Installer settings" topics are on): the read-only twin of the switch (binary_sensor with the switch's object
+        id, "(readonly)") has a state then. Without it the switch shows only the last command. None: not published."""
+        eid = self._alt_readonly_id()
+        st = self.hass.states.get(eid) if eid else None
+        return str(st.state) if st is not None and str(st.state) in ("on", "off") else None
+
+    def _alt_readonly_id(self) -> str | None:
+        self.sources                                  # noqa: B018  (refreshes the discovery once)
+        sw = (self._sources or {}).get(SRC_ALT) or ""
+        if not sw.startswith("switch."):
+            return None
+        return "binary_sensor." + sw.split(".", 1)[1]
 
     def _defrost_state(self) -> bool | None:
         """True / False, or None when a defrost source is set but its state is unknown."""

@@ -2303,13 +2303,13 @@ views:
                       - state
                       - reason
                   - type: tile
-                    entity: sensor.wpo_defrost_advice
-                    name: Defrost (deice rule)
+                    entity: sensor.wpo_hp_writes
+                    name: Heat pump writes (last hour)
                     grid_options:
                       columns: 12
                     state_content:
                       - state
-                      - reason
+                      - total_24h
                   - type: tile
                     entity: sensor.wpo_cop_now
                     name: Efficiency now (COP)
@@ -2687,10 +2687,8 @@ views:
                     entities:
                       - entity: switch.wpo_control_target
                         name: Water temperature
-                      - entity: switch.wpo_control_defrost
-                        name: Defrosts (deice rule at the real temperature)
                       - entity: switch.wpo_use_alt
-                        name: Use the alternative outdoor sensor
+                        name: Use the alternative outdoor sensor (expert, see README)
                       - entity: switch.wpo_control_alt
                         name: Switch the alternative outdoor sensor
                       - entity: switch.wpo_lowload

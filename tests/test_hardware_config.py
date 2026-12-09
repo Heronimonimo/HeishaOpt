@@ -36,6 +36,26 @@ assert HC.value(r["refrigerant"]) == "R290" and HC.value(r["refrigerant_charge_k
 assert abs(HC.plate_area_m2(r["plate_hex"]) - 24 * 117 * 524 / 1e6) < 1e-12
 print("Model over Series ok")
 
+# the deice condition per Series (service manual, read visually), a Model inherits it; validation catches a bad line
+dj = HC.deice_condition(HC.resolve(models["MDC05J3E5"], series["J"]))
+assert dj["pipe_line_c"] == [[-20, -26], [5, -6]] and dj["min_heating_min"] == 35 and dj["pipe_below_min"] == 3
+assert dj["auto_force_after_h"] == 3 and dj["auto_force_below_outdoor_c"] == 5 and dj["fallback"] == []
+for t, want in ((-25, -26.0), (-20, -26.0), (0, -10.0), (5, -6.0), (12, -6.0)):   # the J line: −10 + 0.8·T, clamped
+    assert abs(HC.deice_line(dj, t) - want) < 1e-9, (t, HC.deice_line(dj, t))
+dt = HC.deice_condition(series["TC"])
+assert HC.deice_line(dt, -20) == -28.0 and dt["fallback"] == [] and dt["min_heating_min"] == 35 and dt["pipe_below_min"] == 3
+dl = HC.deice_condition(series["L"])
+assert dl["auto_force_after_h"] is None and HC.deice_condition({"deice": {}})["fallback"] == ["min_heating_min", "pipe_below_min"] and abs(HC.deice_line(dl, -18) + 27.5) < 1e-9
+assert HC.deice_line({}, 0) is None
+errs = []
+HC.check_deice({"pipe_line_c": {"value": [[5, -6], [-20, -26]], "source": "x"}, "min_heating_min": {"value": 35},
+                "bogus": {"value": 1, "source": "x"}}, "t", errs)
+assert any("ascending" in e for e in errs) and any("needs a source" in e for e in errs) and any("unknown key" in e for e in errs), errs
+errs = []
+HC.check_deice({"pipe_line_c": {"value": [[-20, -6], [5, -26]], "source": "x"}}, "t", errs)
+assert any("must not fall" in e for e in errs), errs
+print("deice condition ok")
+
 # the refrigerant files: NIST Chemistry WebBook saturation pressures (REFPROP; R32 Tillner-Roth and Yokozeki 1997,
 # R290 Lemmon et al. 2009), rounded to 4 digits, and the IIR reference state (liquid 200 kJ/kg at 0 °C)
 NIST = {"R32": ((0.0, 0.8131), (20.0, 1.4746), (40.0, 2.4783)), "R290": ((0.0, 0.4745), (20.0, 0.8364), (40.0, 1.3694))}
