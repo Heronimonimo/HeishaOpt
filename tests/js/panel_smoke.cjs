@@ -83,7 +83,7 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   const cs = (p.xy || []).find((c) => c.spec.title === 'Cost and saving');
   const labels = cs && cs.u ? cs.u.series.map((s) => s.label) : [];
   check(labels.includes('Measured saving vs plain thermostat') && labels.includes('Not compared (data missing)') && labels.includes('Measured saving, cumulative'), 'cost graph: measured saving, missing days, cumulative (' + labels.join(', ') + ')');
-  check(/Measured saving, last 30 days/.test(root.textContent) && /€ \d+\.\d\d \(\d+ d/.test(root.textContent), 'measured saving tiles');
+  check(/Measured saving, last 30 days/.test(root.textContent) && /€ \d+\.\d\d · -?\d+\.\d kWh \(\d+ d/.test(root.textContent), 'measured saving tiles (€ and kWh saved)');
   // a plain wheel over a graph: the one-time hint how to zoom
   p.showTab('now'); await sleep(500);
   const over = root.querySelector('.u-over');

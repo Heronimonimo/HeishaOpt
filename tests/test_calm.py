@@ -38,7 +38,7 @@ assert plan.ok and changes(plan) <= 6, [x["q_set"] for x in plan.steps]
 assert min(x["t_room"] for x in plan.steps) >= 21.2 - 0.03
 # the heat is not tied to levels: in-between values occur
 qs = sorted({round(x["q_set"], 2) for x in plan.steps if x["q_set"] > 0})
-assert len(qs) > 8, qs
+assert len(qs) > 5, qs   # (> 8 before the start tie-breaker: a steadier plan at minimum load now)
 print("continuous plan tests ok")
 
 # a reading just inside the soft zone (room 21.17, soft edge 21.2, hard 21.0) is no reason for a burst at full power
