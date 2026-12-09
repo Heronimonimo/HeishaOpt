@@ -348,6 +348,15 @@ class UnitFactorsMixin:
         f = self.unit_defrost_factor_info()
         return f["value"] if f["in_use"] else None
 
+    def unit_factors_export(self) -> dict:
+        """The unit factors in use for the hardware-data export (frequency_limits.export_yaml): value and days, None
+        while learning or outside the guard."""
+        out = {}
+        for key, info in (("unit_heat_factor", self.unit_heat_factor_info()),
+                          ("unit_defrost_factor", self.unit_defrost_factor_info())):
+            out[key] = {"value": info["value"], "days": info.get("days")} if info.get("in_use") else None
+        return out
+
     def unit_outdoor_offset(self, ts: float | None = None) -> float | None:
         """K to add to the forecast's outdoor temperature for the unit's own reading at that hour (Frequency limits)."""
         o = self.unit_offset or {}

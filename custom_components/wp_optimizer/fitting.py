@@ -376,7 +376,7 @@ class FittingMixin:
         """The hardware-data export (issue #9): a draft Model-file snippet from the unit's own data, aggregated."""
         await self.async_learn_frequency_limits()
         lim = getattr(self, "freq_limits", None) or {}
-        from .series_live import _integration_version
+        from .unit_factors import _integration_version
         grid = (self._limits_files() or ([-20, -15, -10, -7, -2, 2, 7, 12, 15, 20], None, None))[0]
         learned = lim.get("learned") or await self.hass.async_add_executor_job(FL.learn, self._history_rows(), grid)
         return FL.export_yaml(self.table_key, _integration_version(), lim.get("period"), learned,
