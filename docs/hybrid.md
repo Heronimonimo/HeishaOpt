@@ -61,10 +61,11 @@ For example, gas at €2.00/m³ and 95 % is €0.215 per kWh of heat; pellets at
 its cost, fuel or electricity; `electricity_cost`: the heat pump's). The entity ids keep their *boiler* / *gas* names
 from 0.26, so existing automations keep working. Plan steps also carry `source_el_kwh` (an electric source).
 
-**On the example dashboard** these appear only with *Hybrid* switched on: a chart *Heat by source* (heat pump and
-boiler, planned), the boiler's recommendation now (labelled as such in `shadow` mode) with its water temperature,
-the planned cost per day split into electricity and gas (with m³), and the boiler settings. Without hybrid only the
-*Hybrid* switch itself is shown. The plan steps in `sensor.wpo_plan_heat` carry `q_boiler`, `boiler_flow`, `gas_m3`,
+**In the HeishaOpt panel** these appear only with *Hybrid* switched on, named after the kind you chose (*Hybrid
+boiler*, *Electric element*, *Pellet stove* or *Airco*): a chart *Heat pump and Hybrid boiler, plan* (tab *Heat pump*),
+a chip at the top while it runs, its recommendation now (labelled as such in `shadow` mode) with its water
+temperature, the planned cost per day split into electricity and fuel (with m³ or kg), and its settings (tab
+*Settings*, group *Hybrid*). Without hybrid only the *Hybrid* switch itself is shown. The plan steps in `sensor.wpo_plan_heat` carry `q_boiler`, `boiler_flow`, `gas_m3`,
 `gas_cost` and `source`.
 
 The heat pump itself is steered as before. In a boiler-only step its planned heat is 0, so it gets the "off"

@@ -57,3 +57,6 @@ deice:
   auto_force_below_outdoor_c:
     value: 5
     source: "Panasonic service manual PAPAMY2110029CE §14.2.3 p131 (as auto_force_after_h)"
+deice_rule:
+  value: null
+  note: "not read from the T-CAP J service manual yet; the integration uses the J rule"

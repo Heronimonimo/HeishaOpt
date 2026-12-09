@@ -95,7 +95,8 @@
           "inside_pipe": "Refrigerant liquid line temperature (auto: HeishaMon TOP51; for the refrigerant model)",
           "eva_outlet": "Outdoor coil outlet temperature (auto: HeishaMon TOP53; for the refrigerant model)",
           "ipm_temp": "Inverter (IPM) temperature (auto: HeishaMon TOP55; for the refrigerant model)",
-          "fan_speed": "Outdoor fan speed (auto: HeishaMon TOP62; for the refrigerant model)"
+          "fan_speed": "Outdoor fan speed (auto: HeishaMon TOP62; for the refrigerant model)",
+          "hide_panel": "Hide the HeishaOpt panel in the sidebar"
         },
         "description": "Sensors are found automatically from HeishaMon, KNMI and your price integration. Leave a field empty to keep using the automatic choice, or pick another entity.\n\nFound:\n{found}"
       }

@@ -1,0 +1,169 @@
+"""The HeishaOpt sidebar panel (panel.py): registered once with the right title, icon and URL, visible to non-admins,
+hidden by the option, removed on unload; the static files exist; the websocket command returns the sources, the
+entity ids by key and the attributes the panel draws."""
+import asyncio
+import importlib
+import json
+import os
+import sys
+import types
+
+sys.path.insert(0, os.path.dirname(__file__))
+import ha_stub  # noqa: E402
+
+ha_stub.install()
+PKG = os.path.join(os.path.dirname(__file__), "..", "custom_components", "wp_optimizer")
+pkg = types.ModuleType("wpo")
+pkg.__path__ = [PKG]
+sys.modules["wpo"] = pkg
+
+
+def mod(name):
+    m = types.ModuleType(name)
+    sys.modules[name] = m
+    parent, _, child = name.rpartition(".")
+    if parent in sys.modules:
+        setattr(sys.modules[parent], child, m)
+    return m
+
+
+CALLS = {"panels": [], "removed": [], "static": [], "ws": []}
+pc = mod("homeassistant.components.panel_custom")
+
+
+async def register_panel(hass, **kw):
+    CALLS["panels"].append(kw)
+pc.async_register_panel = register_panel
+fe = mod("homeassistant.components.frontend")
+fe.async_remove_panel = lambda hass, path: CALLS["removed"].append(path)
+http = mod("homeassistant.components.http")
+
+
+class StaticPathConfig:
+    def __init__(self, url, path, cache):
+        self.url, self.path, self.cache = url, path, cache
+http.StaticPathConfig = StaticPathConfig
+wsapi = mod("homeassistant.components.websocket_api")
+wsapi.async_register_command = lambda hass, handler: CALLS["ws"].append(handler)
+wsapi.websocket_command = lambda schema: (lambda f: f)
+wsapi.async_response = lambda f: f
+er = sys.modules["homeassistant.helpers.entity_registry"]
+
+
+class RegEntry:
+    def __init__(self, entity_id, unique_id):
+        self.entity_id, self.unique_id = entity_id, unique_id
+er.async_entries_for_config_entry = lambda reg, entry_id: [
+    RegEntry("sensor.wpo_plan_heat", f"{entry_id}_plan_heat"),
+    RegEntry("sensor.my_fit", f"{entry_id}_fit_status"),          # renamed by the user: still found by key
+    RegEntry("number.wpo_target_temp", f"{entry_id}_target_temp"),
+    RegEntry("sensor.other", "elsewhere_x")]
+
+P = importlib.import_module("wpo.panel")
+
+
+class Http:
+    async def async_register_static_paths(self, cfgs):
+        CALLS["static"].extend(cfgs)
+
+
+class Coord:
+    sources = {"room": "sensor.room", "price": "sensor.price"}
+    settings = {"price_incl": False, "markup": 0.02, "mode": "shadow"}
+
+
+class Entry:
+    def __init__(self, options=None):
+        self.entry_id, self.options, self.runtime_data = "entry1", options or {}, Coord()
+
+
+class ConfigEntries:
+    def __init__(self, entries):
+        self.entries = entries
+    def async_entries(self, domain):
+        return self.entries
+
+
+hass = ha_stub.Hass()
+hass.data, hass.http = {}, Http()
+hass.states.set("sensor.wpo_plan_heat", 0.5, {"plan": [{"start": "2026-12-09T17:00:00+00:00", "q_set": 1.0}],
+                                              "generated_at": "2026-12-09T17:00:00+00:00"})
+hass.states.set("sensor.my_fit", "ok", {"fitted_at": "2026-12-09T13:00:00+00:00", "validation": []})
+entry = Entry()
+hass.config_entries = ConfigEntries([entry])
+
+# registration: one panel, everyone may view it, the module under the static path with the version
+assert asyncio.run(P.async_setup_panel(hass, entry)) is True
+assert len(CALLS["panels"]) == 1, CALLS
+kw = CALLS["panels"][0]
+assert kw["frontend_url_path"] == "heishaopt" and kw["webcomponent_name"] == "heishaopt-panel", kw
+assert kw["sidebar_title"] == "HeishaOpt" and kw["sidebar_icon"] == "mdi:heat-pump", kw
+assert kw["require_admin"] is False and kw["embed_iframe"] is False, kw
+assert kw["module_url"].startswith("/wp_optimizer_panel/heishaopt-panel.js?v="), kw
+assert kw["config"]["entry_id"] == "entry1", kw
+assert len(CALLS["static"]) == 1 and CALLS["static"][0].url == "/wp_optimizer_panel", CALLS["static"]
+assert os.path.isdir(CALLS["static"][0].path)
+assert len(CALLS["ws"]) == 1
+
+# a reload: registered again (the old one removed first), static paths and the command not twice
+assert asyncio.run(P.async_setup_panel(hass, entry)) is True
+assert len(CALLS["panels"]) == 2 and CALLS["removed"] == ["heishaopt"], CALLS
+assert len(CALLS["static"]) == 1 and len(CALLS["ws"]) == 1
+
+# hidden by the option: removed, not registered again; unload removes nothing more
+hidden = Entry({P.OPT_HIDE_PANEL: True})
+assert asyncio.run(P.async_setup_panel(hass, hidden)) is False
+assert len(CALLS["panels"]) == 2 and CALLS["removed"] == ["heishaopt", "heishaopt"], CALLS
+P.async_remove_panel(hass)
+assert CALLS["removed"] == ["heishaopt", "heishaopt"], CALLS
+
+
+# the websocket command
+class Conn:
+    def __init__(self):
+        self.result = self.error = None
+    def send_result(self, mid, data):
+        self.result = (mid, data)
+    def send_error(self, mid, code, message):
+        self.error = (mid, code, message)
+
+
+conn = Conn()
+asyncio.run(P._ws_panel_data(hass, conn, {"id": 7, "type": P.WS_PANEL_DATA}))
+mid, data = conn.result
+assert mid == 7 and conn.error is None
+json.dumps(data)                                   # serialisable as it is sent
+assert data["sources"] == Coord.sources, data["sources"]
+assert data["entities"] == {"plan_heat": "sensor.wpo_plan_heat", "fit_status": "sensor.my_fit",
+                            "target_temp": "number.wpo_target_temp"}, data["entities"]
+assert data["attributes"]["plan_heat"]["attributes"]["plan"][0]["q_set"] == 1.0
+assert data["attributes"]["fit_status"]["entity_id"] == "sensor.my_fit"
+assert "water_target" not in data["attributes"]    # no such entity: left out, not an error
+assert data["settings"]["mode"] == "shadow" and data["notices"] == []
+assert data["saving"] is None                      # the measured saving not running: None, not an error
+
+
+class Tracker:
+    def panel(self):
+        return {"version": 1, "days": [{"date": "2026-12-01", "status": "ok", "saving": 0.5}]}
+entry0 = hass.config_entries.async_entries(P.DOMAIN)[0]
+hass.data["wp_optimizer_saving"] = {entry0.entry_id: Tracker()}
+conn = Conn()
+asyncio.run(P._ws_panel_data(hass, conn, {"id": 9, "type": P.WS_PANEL_DATA}))
+assert conn.result[1]["saving"]["days"][0]["saving"] == 0.5
+
+hass.config_entries = ConfigEntries([])
+conn = Conn()
+asyncio.run(P._ws_panel_data(hass, conn, {"id": 8, "type": P.WS_PANEL_DATA}))
+assert conn.result is None and conn.error[1] == "not_loaded"
+
+# the files the panel loads, and the manifest's dependencies for them
+FE = os.path.join(PKG, "frontend")
+for f in ("heishaopt-panel.js", "vendor/uPlot.iife.min.js", "vendor/uPlot.LICENSE"):
+    assert os.path.isfile(os.path.join(FE, f)), f
+man = json.load(open(os.path.join(PKG, "manifest.json"), encoding="utf-8"))
+assert {"frontend", "http", "panel_custom", "websocket_api"} <= set(man["dependencies"]), man
+for p in ("strings.json", "translations/en.json"):
+    s = json.load(open(os.path.join(PKG, p), encoding="utf-8"))
+    assert P.OPT_HIDE_PANEL in s["options"]["step"]["init"]["data"], p
+print("panel ok")

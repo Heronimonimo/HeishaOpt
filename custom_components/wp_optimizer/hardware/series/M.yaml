@@ -48,3 +48,6 @@ plate_hex:
   plate_length_mm:
     value: 524
     source: "Panasonic service manual PCZ2411004CE p.13: 76.2 x 524 x 117 mm"
+deice_rule:
+  value: null
+  note: "the manuals give the start (> 35 min heating, outdoor pipe below a judging line for 3 min; PCZ2411004CE p.194/196) but the line's values are only in a chart not readable as text; the integration uses the J rule"

@@ -197,6 +197,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         hass.services.async_register(DOMAIN, "export_hardware_data", export, supports_response=SupportsResponse.ONLY)
     entry.async_on_unload(coord.stop)
     entry.async_on_unload(entry.add_update_listener(_reload))
+    from .panel import async_setup_panel
+    await async_setup_panel(hass, entry)
+    from .saving import async_setup_saving
+    await async_setup_saving(hass, entry)
     return True
 
 
@@ -211,4 +215,6 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             await coord.async_alt_failsafe("HeishaOpt unloads")
         except Exception as err:                     # noqa: BLE001  never block the unload
             _LOGGER.warning("Alternative sensor fail-safe failed: %s", err)
+    from .panel import async_remove_panel
+    async_remove_panel(hass)
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)

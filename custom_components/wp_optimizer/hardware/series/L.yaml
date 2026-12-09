@@ -48,3 +48,6 @@ deice:
   auto_force_below_outdoor_c:
     value: null
     note: "Not stated (see auto_force_after_h)."
+deice_rule:
+  value: null
+  note: "not read from the L service manual yet; the integration uses the J rule"
