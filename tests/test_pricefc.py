@@ -30,7 +30,7 @@ assert abs(ext2[len(known)][2] - incl(0.174)) < 1e-9, ext2[len(known)]
 
 # steps carry the flag
 s = {k: v[2] for k, v in const.SELECTS.items()}
-s.update({n.key: n.default for n in const.NUMBERS}); s.update({k: v[1] for k, v in const.SWITCHES.items()})
+s.update({n.key: n.default for n in const.NUMBERS}); s.update({k: v[1] for k, v in const.SWITCHES.items()}); s.update(const.INTERNAL_SETTINGS)
 s["horizon_h"] = 36
 for k, v in const.TIMES.items() if hasattr(const, "TIMES") else []:
     s[k] = v[1]

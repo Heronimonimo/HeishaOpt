@@ -44,7 +44,7 @@ fc = inp.parse_forecast(fc_items, "m/s")
 print("forecast", len(fc), "wind km/h", fc[0][2])
 s = {n.key: n.default for n in const.NUMBERS}
 s.update({k: time.fromisoformat(v[1]) for k, v in const.TIMES.items()})
-s.update({k: v[2] for k, v in const.SELECTS.items()}); s.update({k: v[1] for k, v in const.SWITCHES.items()})
+s.update({k: v[2] for k, v in const.SELECTS.items()}); s.update({k: v[1] for k, v in const.SWITCHES.items()}); s.update(const.INTERNAL_SETTINGS)
 s["horizon_h"] = 36                   # longer than the forecast: the forecast end must cut the plan
 steps = inp.build_steps(now, s, prices, fc, (5.2, 14.0, None), tz, const.PERIODS)
 print("steps", len(steps), "first", datetime.fromtimestamp(steps[0].ts, tz).strftime("%H:%M"),
