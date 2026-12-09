@@ -218,6 +218,13 @@ control:
   fallback_quiet_s: 10200.0      # s: no target write by us this long: the fallback rules may have taken over, so their
                                  # values are not "changed by someone else" (no pause); just under their 180 min
 
+# ---------------------------------------------------------------- the heat pump's own heating curve (heatcurve.py)
+heat_curve:
+  cold_floor_c: -20.0            # °C: the cold point is the coldest outdoor temperature in the local weather history, not below this
+  floor_margin_k: 0.5            # K: the warm point's water temperature is room + Heat_Delta (TOP23) + this
+  min_move_k: 0.5                # K: a point is written only when it moves at least this
+  default_heat_delta_k: 5.0      # K: Heat_Delta when HeishaMon does not report it
+
 # ---------------------------------------------------------------- writes to the heat pump (hplink.py)
 writes:
   limit_per_hour: 20             # writes (commands + HeishaMon resends) in a rolling hour above which a repair issue appears
