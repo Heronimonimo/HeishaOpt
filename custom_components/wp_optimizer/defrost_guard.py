@@ -37,11 +37,13 @@ ISSUE = "alt_sensor_no_defrost_guard"
 OPT_HOST = HR.OPT_HOST
 # what the user does, per status
 ACTION = {
-    "missing": "Paste HeishaOpt's rules below into HeishaMon (its web page → Rules), press Save Rules, then switch "
+    "missing": "Paste HeishaOpt's rules (in this repair issue, and in the HeishaOpt panel → Settings → advanced) into "
+               "HeishaMon (its web page → Rules), press Save Rules, then switch "
                "*Use the alternative outdoor sensor* on again. Other rules of your own can stay; HeishaOpt's use "
                "timers 91-95.",
     "outdated": "Replace HeishaOpt's part of HeishaMon's rules (from the block `on heishaopt_r…` to the block "
-                "`on curveTarget`) with the rules below (HeishaMon's web page → Rules, Save Rules), then switch *Use "
+                "`on curveTarget`) with HeishaOpt's current rules (in this repair issue, and in the HeishaOpt panel → "
+                "Settings → advanced; HeishaMon's web page → Rules, Save Rules), then switch *Use "
                 "the alternative outdoor sensor* on again.",
     "unreachable": "Check that HeishaMon answers at {url} (its web page → Rules), or set its address under Settings → "
                    "Devices & services → HeishaOpt → Configure → HeishaMon address; then switch the boost on again.",
