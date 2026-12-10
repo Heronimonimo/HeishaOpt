@@ -17,6 +17,9 @@ function (power) evaluates any variant:
                      (each Model held out once, scored on its electricity), the form with the lowest mean held-out
                      error wins and is fitted on all points (selection on public data only; 4 processes)
   --speed all        every speed-loss term free at once, each pulled to 0 by a ridge penalty --ridge·(term/scale)²
+  --pin-min-above T  pin KEYMARK min-load points to min_hz only where the outdoor temperature is above T (°C): in the
+                     cold Panasonic raises the minimum frequency, so a lowest setting there is not min_hz; colder
+                     min-load points are fitted as ordinary points (frequency solved, checked against the range)
   --holdout-model M  fit without Model M's points; M is scored as the held-out Model (leave-one-Model-out)
   --pmax             the Model's maximum electrical input (service manual PAPAMY2003034CE: 5J 12 A / 2.59 kW, 7J 17 A /
                      3.71 kW, 9J 17 A / 3.83 kW): Panasonic caps the frequency on current, so a point's model input may
@@ -183,6 +186,9 @@ def load_points(models):
         txt = open(os.path.join(v9.ROOT, 'custom_components/wp_optimizer/hardware/models', f'{m}.yaml')).read()
         conf = 'low' if 'max_hz_confidence: "low"' in txt else 'medium'
         for x in p:
+            if x['src'] == 'kmin' and x['ta'] <= OPT.get('pin_above', -99.0):
+                x['src'] = 'kmod'
+                x['was_kmin'] = True
             x['model'], x['lim'], x['rh'] = m, lim, v9.rh_test(x['ta'])
             x['pmax'], x['maxconf'] = PMAX.get(m), conf
         pts += p
@@ -244,6 +250,7 @@ def fit(free, fixed, pts, a, log=True):
 def _lomo(job):
     opt, held, free, fixed, models, a = job
     OPT['pmax'], OPT['skip_low'] = a.pmax, a.skip_low_maxhz
+    OPT['pin_above'] = a.pin_min_above
     pts = [x for x in load_points(models) if x['model'] != held]
     fr = free | set(filter(None, SPEED_OPTIONS[opt].split(',')))
     par, c = fit(fr, fixed, pts, a, log=False)
@@ -290,6 +297,7 @@ def main():
     ap.add_argument('--holdout-model', default='')
     ap.add_argument('--speed', default='', choices=['', 'auto', 'all'])
     ap.add_argument('--ridge', type=float, default=0.05)
+    ap.add_argument('--pin-min-above', type=float, default=-99.0)
     ap.add_argument('--skip-low-maxhz', action='store_true')
     ap.add_argument('--iter', type=int, default=4000)
     ap.add_argument('--starts', type=int, default=3)
@@ -297,6 +305,7 @@ def main():
     t0 = time.time()
     models = a.models.split(',')
     OPT['pmax'], OPT['skip_low'] = a.pmax, a.skip_low_maxhz
+    OPT['pin_above'] = a.pin_min_above
     free = set(filter(None, a.free.split(',')))
     fixed = {'b': a.b, 'split': a.split, 'fan_slope': a.fan_slope, 'fan_r20': a.fan_r20, 'fan_ta': a.fan_ta,
              'fan_exp': a.fan_exp, 'ds_flow': a.ds_flow}

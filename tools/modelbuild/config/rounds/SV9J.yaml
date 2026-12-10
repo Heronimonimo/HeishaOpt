@@ -1,0 +1,72 @@
+# Round SV9J: no live data. Min-load points pinned to min_hz only above an outdoor temperature (in the cold Panasonic
+# raises the minimum frequency); J Series and 5J alone, speed loss auto / none (studies/simple_v9d.py --pin-min-above).
+round: "SV9J"
+note: "SV9J (10 Dec 2026, owner: higher minimum frequencies at low temperatures, pin only above 2 C): --pin-min-above 2 (pin 7 and 12 C) and 1.9 (pin 2, 7, 12 C); colder min-load points (9J -7/52 at 7.57 kW, +2/42 at 4.86 kW etc.) become ordinary points. Jobs: 5J+7J+9J auto/none, 5J+7J auto, 5J none; public settings as SV9I."
+series: "J"
+rows: 0
+outer: 1
+jobs:
+  - name: "SV9J-all-auto-gt2"
+    module: "studies.simple_v9d"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --free hzs --fan-slope 0 --b 3 --split 0.5 --w-datasheet 5 --ds-flow --skip-low-maxhz --speed auto --pin-min-above 2 --iter 4000 --starts 3"
+    extra: ""
+  - name: "SV9J-all-none-gt2"
+    module: "studies.simple_v9d"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --free hzs --fan-slope 0 --b 3 --split 0.5 --w-datasheet 5 --ds-flow --skip-low-maxhz --pin-min-above 2 --iter 4000 --starts 3"
+    extra: ""
+  - name: "SV9J-57J-auto-gt2"
+    module: "studies.simple_v9d"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5,MDC07J3E5 --free hzs --fan-slope 0 --b 3 --split 0.5 --w-datasheet 5 --ds-flow --skip-low-maxhz --speed auto --pin-min-above 2 --iter 4000 --starts 3"
+    extra: ""
+  - name: "SV9J-5J-none-gt2"
+    module: "studies.simple_v9d"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5 --free hzs --fan-slope 0 --b 3 --split 0.5 --w-datasheet 5 --ds-flow --skip-low-maxhz --pin-min-above 2 --iter 4000 --starts 3"
+    extra: ""
+  - name: "SV9J-all-auto-ge2"
+    module: "studies.simple_v9d"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --free hzs --fan-slope 0 --b 3 --split 0.5 --w-datasheet 5 --ds-flow --skip-low-maxhz --speed auto --pin-min-above 1.9 --iter 4000 --starts 3"
+    extra: ""
+  - name: "SV9J-all-none-ge2"
+    module: "studies.simple_v9d"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --free hzs --fan-slope 0 --b 3 --split 0.5 --w-datasheet 5 --ds-flow --skip-low-maxhz --pin-min-above 1.9 --iter 4000 --starts 3"
+    extra: ""
+  - name: "SV9J-57J-auto-ge2"
+    module: "studies.simple_v9d"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5,MDC07J3E5 --free hzs --fan-slope 0 --b 3 --split 0.5 --w-datasheet 5 --ds-flow --skip-low-maxhz --speed auto --pin-min-above 1.9 --iter 4000 --starts 3"
+    extra: ""
+  - name: "SV9J-5J-none-ge2"
+    module: "studies.simple_v9d"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5 --free hzs --fan-slope 0 --b 3 --split 0.5 --w-datasheet 5 --ds-flow --skip-low-maxhz --pin-min-above 1.9 --iter 4000 --starts 3"
+    extra: ""
