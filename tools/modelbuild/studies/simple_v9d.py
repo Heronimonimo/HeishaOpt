@@ -8,6 +8,10 @@ function (power) evaluates any variant:
                      s = 0 uses the rated-points curve of v9c
   --fan-r20, --fan-ta, --fan-exp   the fan curve's 20 Hz speed, outdoor term (rpm/K) and the coil exponent
   --b, --split       the load approach (K at 5 kW) and its evaporator share
+  --free ki          frost on the coil lowers its air flow: g_eff = g / (1 + ki·frost g/kg)
+  --free kv1         a linear speed loss on η_vol (kv1·f/50) next to the quadratic one
+  --ds-flow          the free flow scale is a displacement/volumetric shortfall: it scales the datasheet's mass
+                     flow too (hzs / 1.044152); without: hzs is the HeishaMon-Hz-to-rps factor (datasheet untouched)
 Fitted always: cv, e0, e1, g, d (plus the --free ones). Output as v9c (models/<name>.json, _units.md).
 """
 import argparse
@@ -22,8 +26,8 @@ from . import simple_v9c as v9c
 
 RF, V, SC, SH, CPV, DS = v9.RF, v9.V, v9.SC, v9.SH, v9.CPV, v9.DS
 BASE = ('cv', 'e0', 'e1', 'g', 'd')
-START = {'cv': 0.04, 'e0': 0.80, 'e1': 0.30, 'g': 0.45, 'd': 0.2, 'hzs': 1.0, 'kv': 0.03, 'ks': 0.05}
-STEP = {'cv': 0.02, 'e0': 0.05, 'e1': 0.1, 'g': 0.15, 'd': 0.05, 'hzs': 0.08, 'kv': 0.04, 'ks': 0.04}
+START = {'ki': 0.3, 'kv1': 0.03, 'cv': 0.04, 'e0': 0.80, 'e1': 0.30, 'g': 0.45, 'd': 0.2, 'hzs': 1.0, 'kv': 0.03, 'ks': 0.05}
+STEP = {'ki': 0.2, 'kv1': 0.03, 'cv': 0.02, 'e0': 0.05, 'e1': 0.1, 'g': 0.15, 'd': 0.05, 'hzs': 0.08, 'kv': 0.04, 'ks': 0.04}
 
 
 def rpm(par, f, ta):
@@ -38,7 +42,7 @@ def _state(par, te, tc, f):
     pc = RF.psat(tc)
     r = pc / RF.psat(te)
     s2 = (f / 50.0) ** 2
-    etav = max(0.15, 1 - par['cv'] * (r ** (1 / 1.15) - 1) - par.get('kv', 0.0) * s2)
+    etav = max(0.15, 1 - par['cv'] * (r ** (1 / 1.15) - 1) - par.get('kv', 0.0) * s2 - par.get('kv1', 0.0) * f / 50.0)
     etai = max(0.2, par['e0'] - par['e1'] * (math.log(r) - math.log(3.0)) ** 2 - par.get('ks', 0.0) * s2)
     return pc, etav, etai
 
@@ -62,7 +66,10 @@ def power(par, q, ta, tw, rh, xref=5.0, f_fixed=None, gs=None):
     qe, f = q * 0.75, f_fixed or q / 0.15
     for _ in range(4):
         rr = rpm(par, f, ta)
-        ts = v9.surface_temp(ta, rh, qe, par['g'] * (rr / 520.0) ** par.get('fan_exp', 0.75))
+        geff = par['g'] * (rr / 520.0) ** par.get('fan_exp', 0.75)
+        if par.get('ki', 0.0) > 0 and 'ts' in locals():
+            geff /= 1 + par['ki'] * v9.frost_rate(ta, rh, ts) * 1000
+        ts = v9.surface_temp(ta, rh, qe, geff)
         te = ts - 2 - b * x * sp
         qhz, phz = cycle(par, te, tc, f)
         f = f_fixed or q / qhz
@@ -81,12 +88,12 @@ def datasheet(par):
     rho = RF.rho_v(DS['te']) * (DS['te'] + 273.15) / (ts + 273.15)
     hs = RF.h_v(DS['te']) + CPV * DS['sh']
     dh_is = RF.h_ps(pc, RF.s_v(DS['te']) + CPV * math.log((ts + 273.15) / (DS['te'] + 273.15))) - hs
-    m = V * DS['rps'] * rho * etav          # the datasheet's speed is true rps: no hzs here
+    m = V * DS['rps'] * rho * etav * (par.get('hzs', 1.044152) / 1.044152 if par.get('ds_flow') else 1.0)
     return m * (hs - RF.h_l(DS['tl'])), m * dh_is / etai
 
 
 def make_unpack(free, fixed):
-    names = list(BASE) + [n for n in ('hzs', 'kv', 'ks') if n in free]
+    names = list(BASE) + [n for n in ('hzs', 'kv', 'ks', 'ki', 'kv1') if n in free]
 
     def unpack(th):
         par = dict(fixed)
@@ -99,7 +106,7 @@ def make_unpack(free, fixed):
         par['d'] = abs(par['d'])
         if 'hzs' in free:
             par['hzs'] = min(1.6, max(0.6, abs(par['hzs'])))
-        for n in ('kv', 'ks'):
+        for n in ('kv', 'ks', 'ki', 'kv1'):
             if n in free:
                 par[n] = min(0.5, abs(par[n]))
         return par
@@ -196,6 +203,7 @@ def main():
     ap.add_argument('--fan-r20', type=float, default=445.0)
     ap.add_argument('--fan-ta', type=float, default=0.0)
     ap.add_argument('--fan-exp', type=float, default=0.75)
+    ap.add_argument('--ds-flow', action='store_true')
     ap.add_argument('--iter', type=int, default=4000)
     ap.add_argument('--starts', type=int, default=3)
     a, _ = ap.parse_known_args()
@@ -203,7 +211,7 @@ def main():
     models = a.models.split(',')
     free = set(filter(None, a.free.split(',')))
     fixed = {'b': a.b, 'split': a.split, 'fan_slope': a.fan_slope, 'fan_r20': a.fan_r20, 'fan_ta': a.fan_ta,
-             'fan_exp': a.fan_exp}
+             'fan_exp': a.fan_exp, 'ds_flow': a.ds_flow}
     names, unpack = make_unpack(free, fixed)
     pts = load_points(models)
     random.seed(1)
