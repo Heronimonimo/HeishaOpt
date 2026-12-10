@@ -8,7 +8,12 @@ Two points, a straight line between them, flat beyond (Panasonic's curve):
   * warm point: where that needed flow temperature falls to the floor, T_room + Heat_Delta (HeishaMon TOP23, the heat
     pump's start / stop hysteresis) + FLOOR_MARGIN_K: below the floor the heat pump would never start; flat above it.
 Water temperatures in whole degrees (the cold one rounded up), outdoor temperatures in whole degrees. A point is written
-only when it moves at least MIN_MOVE_K (EEPROM writes)."""
+only when it moves at least MIN_MOVE_K (EEPROM writes).
+
+The House model works on the true water temperature; the heat pump holds its curve by its own raw outlet reading, which
+reads the water sensors' offset (water_offset_k, measured_history.WaterCal) above it. So both water points are written
+on the heat pump's raw scale: the true value + the offset (0 with *Correct the water temperatures* off), as the direct
+water target (live.py). The outdoor points stay where the true curve puts them."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -48,22 +53,24 @@ def needed_flow(t_out: float, heat_loss: float, gain: float, room: float, u: flo
 
 
 def compute(coldest: float | None, heat_loss: float, gain: float, room: float, u: float, n: float, lpm: float,
-            heat_delta: float | None = None) -> Curve | None:
-    """The curve for these House model values (None when they make no sense)."""
+            heat_delta: float | None = None, water_offset: float = 0.0) -> Curve | None:
+    """The curve for these House model values (None when they make no sense), its water points on the heat pump's raw
+    scale (+ water_offset, the water sensors' offset in K)."""
     if heat_loss is None or heat_loss <= 0 or u is None or u <= 0 or n is None or room is None:
         return None
     t_cold = max(COLD_FLOOR_C, float(coldest if coldest is not None else COLD_FLOOR_C))
     floor = room + (DEFAULT_HEAT_DELTA if heat_delta is None else heat_delta) + FLOOR_MARGIN_K
     f = lambda t: needed_flow(t, heat_loss, gain, room, u, n, lpm)
     w_cold = f(t_cold)
-    target_high = float(round(floor))
+    wo = float(water_offset or 0.0)
+    target_high = float(round(floor + wo))
     if w_cold <= floor:                                       # mild house or climate: flat at the floor
         return Curve(float(math.floor(t_cold)), target_high, float(math.floor(t_cold)) + 1, target_high)
     lo, hi = t_cold, t_cold + 60.0                            # the needed flow falls as it gets warmer
     for _ in range(60):
         mid = (lo + hi) / 2
         lo, hi = (mid, hi) if f(mid) > floor else (lo, mid)
-    return Curve(float(math.floor(t_cold)), float(math.ceil(w_cold - 1e-9)), float(round(hi)), target_high)
+    return Curve(float(math.floor(t_cold)), float(math.ceil(w_cold + wo - 1e-9)), float(round(hi)), target_high)
 
 
 def changes(new: Curve, cur: dict) -> dict:
