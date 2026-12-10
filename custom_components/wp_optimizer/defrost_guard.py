@@ -55,6 +55,18 @@ ACTION = {
 }
 
 
+
+async def read_all(stream, cap: int) -> bytes:
+    """All of an aiohttp body up to cap bytes. stream.read(n) returns only what has arrived (one chunk), so a
+    single read cut HeishaMon's 41 kB /rules page before the editor (10 Dec 2026)."""
+    raw = b""
+    while len(raw) < cap:
+        chunk = await stream.read(cap - len(raw))
+        if not chunk:
+            break
+        raw += chunk
+    return raw
+
 class DefrostGuardMixin:
     """WpoCoordinator's defrost-guard check and the alternative-sensor boost's gate."""
 
@@ -130,7 +142,7 @@ class DefrostGuardMixin:
         async with sess.get(url, timeout=aiohttp.ClientTimeout(total=HTTP_TIMEOUT_S), allow_redirects=False) as r:
             if r.status != 200:
                 raise HR.RulesFetchError(f"HTTP {r.status}")
-            raw = await r.content.read(MAX_BYTES)
+            raw = await read_all(r.content, MAX_BYTES)
         return raw.decode("utf-8", "replace")
 
     # -------------------------------------------------------------------------------------------------- the check

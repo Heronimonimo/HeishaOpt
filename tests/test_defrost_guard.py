@@ -300,3 +300,27 @@ async def switch():
 asyncio.run(switch())
 print("switch: refused without the guard, on with it")
 print("defrost guard tests ok")
+
+
+# ---------------------------------------------------------------- a body in chunks is read whole (10 Dec 2026)
+DGM = importlib.import_module("wpo.defrost_guard")
+
+
+class _Stream:                     # aiohttp's StreamReader: read(n) returns what has arrived, at most n
+    def __init__(self, parts):
+        self.parts = list(parts)
+
+    async def read(self, n=-1):
+        if not self.parts:
+            return b""
+        p = self.parts.pop(0)
+        if len(p) > n:
+            self.parts.insert(0, p[n:])
+            p = p[:n]
+        return p
+
+
+_page = [b"<html>" + b"x" * 5000, b"<div id='rules' contenteditable='true'>on a then", b" end</div></html>"]
+assert asyncio.run(DGM.read_all(_Stream(_page), 400000)) == b"".join(_page)
+assert asyncio.run(DGM.read_all(_Stream(_page), 100)) == b"".join(_page)[:100]      # the cap holds
+print("read_all ok")
