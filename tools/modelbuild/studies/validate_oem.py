@@ -11,6 +11,11 @@ Per unit (1-minute heatpumpmonitor.org data, the heating months, CC BY 4.0), in 
 Air temperature: the unit's own outdoor sensor where published, else the weather archive (wx_T); humidity from the
 weather archive (85 % without). Scores: 15-min windows (≥ 0.02 kWh) and days (≥ 250 of 288 rows): MAPE and total
 energy bias, per unit and pooled; the energy bias of running rows by air band, heat band and water band; per month.
+Level factor (as the integration's unit factor): per unit and day, measured ÷ predicted electricity of the running
+rows of the previous 7 days (hot water excluded), applied to that day's running rows; a day is scored with the factor
+only when those 7 days hold ≥ 20 kWh of running electricity. Scores are given raw and with the factor.
+Days: the space-heating rows of a day (hot-water and cooling rows dropped, not the whole day), ≥ 250 of 288 rows
+present and ≥ 200 usable. Cycling rows (running for only part of the 5 minutes) are scored apart from steady ones.
 Aggregates only.
 
     python -m tools.modelbuild.studies.validate_oem J --units 159,548,607,731 --interval 60 --offline \
@@ -49,6 +54,7 @@ def rows5(raw: dict) -> list[dict]:
         x = {'ts': t0, 'elec': mean('heatpump_elec', 1e-3), 'heat': mean('heatpump_heat', 1e-3),
              'flow': mean('heatpump_flowT'), 'ret': mean('heatpump_returnT'), 'lpm': mean('heatpump_flowrate'),
              'air': mean('heatpump_outsideT'), 'wx': mean('wx_T'), 'rh': mean('wx_rh'),
+             'n': len(rr), 'n_on': sum(1 for r in rr if (r.get('heatpump_elec') or 0) > ON_W),
              'excl': any((r.get('heatpump_dhw') or 0) > 0.01 or (r.get('heatpump_cooling') or 0) > 0.01 for r in rr)}
         x['air_unit'] = x['air'] is not None
         if x['air'] is None:
@@ -86,15 +92,50 @@ def predict(par, rows, model):
     return n_bad
 
 
-def windows(rows, key, min_rows):
+def level_factor(rows, days=7, min_kwh=20.0):
+    """x['fac'] on every row: measured ÷ predicted running electricity of the previous `days` days (None if less
+    than min_kwh measured there)."""
+    dkey = lambda ts: ts // 86400
+    m, p = defaultdict(float), defaultdict(float)
+    for x in rows:
+        if x.get('run') and 'pred' in x and not x.get('excl') and not x.get('skip'):
+            m[dkey(x['ts'])] += x['elec'] / 12
+            p[dkey(x['ts'])] += x['pred'] / 12
+    fac = {}
+    for d in {dkey(x['ts']) for x in rows}:
+        mm = sum(m.get(d - i, 0.0) for i in range(1, days + 1))
+        pp = sum(p.get(d - i, 0.0) for i in range(1, days + 1))
+        fac[d] = mm / pp if mm >= min_kwh and pp > 0 else None
+    for x in rows:
+        x['fac'] = fac.get(dkey(x['ts']))
+
+
+def pred_of(x, use_fac):
+    if not use_fac:
+        return x['pred']
+    if x.get('fac') is None:
+        return None
+    return x['pred'] * x['fac'] if x.get('run') else x['pred']
+
+
+def windows(rows, key, min_rows, use_fac=False, day=False):
     g = defaultdict(list)
     for x in rows:
         g[key(x['ts'])].append(x)
     out = []
     for k, rs in g.items():
-        if len(rs) < min_rows or any(x.get('excl') or x.get('skip') for x in rs):
+        if len(rs) < min_rows:
             continue
-        out.append((sum(x['elec'] for x in rs) / 12, sum(x['pred'] for x in rs) / 12))
+        if day:                                  # a day: its space-heating rows (hot water / cooling rows dropped)
+            rs = [x for x in rs if not x.get('excl') and not x.get('skip')]
+            if len(rs) < 200:
+                continue
+        elif any(x.get('excl') or x.get('skip') for x in rs):
+            continue
+        pr = [pred_of(x, use_fac) for x in rs]
+        if any(v is None for v in pr):
+            continue
+        out.append((sum(x['elec'] for x in rs) / 12, sum(pr) / 12))
     return out
 
 
@@ -106,13 +147,15 @@ def score(out, thr):
             'bias': round(100 * (sum(p for _, p in out) / sum(m for m, _ in out) - 1), 2)}
 
 
-def bands(rows, key, edges):
-    run = [x for x in rows if x.get('run') and 'pred' in x and not x.get('excl') and x['elec'] > 0.05]
+def bands(rows, key, edges, use_fac=False):
+    run = [x for x in rows if x.get('run') and 'pred' in x and not x.get('excl') and x['elec'] > 0.05
+           and (not use_fac or x.get('fac') is not None)]
+    pv = lambda x: pred_of(x, use_fac)
     res = {}
     for lo, hi in zip(edges, edges[1:]):
         b = [x for x in run if x.get(key) is not None and lo <= x[key] < hi]
         if len(b) >= 30:
-            res[f'{lo:g}..{hi:g}'] = {'n': len(b), 'bias': round(100 * (sum(x['pred'] for x in b) / sum(x['elec'] for x in b) - 1), 1)}
+            res[f'{lo:g}..{hi:g}'] = {'n': len(b), 'bias': round(100 * (sum(pv(x) for x in b) / sum(x['elec'] for x in b) - 1), 1)}
     return res
 
 
@@ -140,27 +183,41 @@ def main():
         paths = oem.fetch(sid, CACHE, interval=a.interval, offline=a.offline)
         rows = rows5(oem.load(paths))
         bad = predict(par, rows, a.model)
+        level_factor(rows)
+        for x in rows:
+            x['state'] = 1 if x.get('run') and x['n_on'] >= x['n'] else 0 if x.get('run') else None
         ok = [x for x in rows if not x.get('skip')]
+        facs = sorted(x['fac'] for x in rows if x.get('fac') is not None)
         offm = [x['elec'] for x in ok if not x.get('run') and not x['excl']]
         u = {'rows': len(rows), 'running': sum(1 for x in ok if x.get('run') and not x['excl']),
              'unsolved': bad, 'air_from_unit_pct': round(100 * sum(1 for x in rows if x.get('air_unit')) / max(1, len(rows)), 1),
              'off_median_w': round(1000 * S.median(offm)) if offm else None,
-             'q15': score(windows(ok, q15, 3), 0.02), 'day': score(windows(ok, day, 250), 0.5),
+             'q15': score(windows(ok, q15, 3), 0.02), 'day': score(windows(ok, day, 250, day=True), 0.5),
+             'q15_fac': score(windows(ok, q15, 3, True), 0.02), 'day_fac': score(windows(ok, day, 250, True, True), 0.5),
+             'factor_p10_50_90': [round(facs[int(q * (len(facs) - 1))], 3) for q in (0.1, 0.5, 0.9)] if facs else None,
+             'by_state': bands(ok, 'state', [0, 1, 2]), 'by_state_fac': bands(ok, 'state', [0, 1, 2], True),
+             'by_heat_fac': bands(ok, 'heat', [0, 1.5, 2.5, 3.5, 5, 7, 12], True),
+             'by_air_fac': bands(ok, 'air', [-15, -7, -2, 2, 5, 8, 12, 20], True),
              'by_air': bands(ok, 'air', [-15, -7, -2, 2, 5, 8, 12, 20]),
              'by_heat': bands(ok, 'heat', [0, 1.5, 2.5, 3.5, 5, 7, 12]),
              'by_water': bands(ok, 'flow', [20, 30, 35, 40, 45, 55]),
              'by_hz': bands(ok, 'hz', [0, 22, 30, 40, 55, 90]),
-             'by_month': {m: score(windows([x for x in ok if month(x['ts']) == m], day, 250), 0.5)
+             'by_month': {m: score(windows([x for x in ok if month(x['ts']) == m], day, 250, day=True), 0.5)
                           for m in sorted({month(x['ts']) for x in ok})}}
         doc['units'][sid] = u
         pooled += [dict(x, sid=sid) for x in ok]
-        print(sid, json.dumps({k: u[k] for k in ('rows', 'running', 'unsolved', 'air_from_unit_pct', 'off_median_w', 'q15', 'day')}), flush=True)
+        print(sid, json.dumps({k: u[k] for k in ('rows', 'running', 'unsolved', 'air_from_unit_pct', 'off_median_w', 'q15', 'day', 'q15_fac', 'day_fac', 'factor_p10_50_90')}), flush=True)
     kq = lambda ts: ts // 900
-    g15 = []; gd = []
+    g15, gd, g15f, gdf = [], [], [], []
     for sid in doc['units']:
         rs = [x for x in pooled if x['sid'] == sid]
-        g15 += windows(rs, kq, 3); gd += windows(rs, day, 250)
-    doc['pooled'] = {'q15': score(g15, 0.02), 'day': score(gd, 0.5), 'by_air': bands(pooled, 'air', [-15, -7, -2, 2, 5, 8, 12, 20]),
+        g15 += windows(rs, kq, 3); gd += windows(rs, day, 250, day=True)
+        g15f += windows(rs, kq, 3, True); gdf += windows(rs, day, 250, True, True)
+    doc['pooled'] = {'q15': score(g15, 0.02), 'day': score(gd, 0.5), 'q15_fac': score(g15f, 0.02), 'day_fac': score(gdf, 0.5),
+                     'by_state': bands(pooled, 'state', [0, 1, 2]), 'by_state_fac': bands(pooled, 'state', [0, 1, 2], True),
+                     'by_heat_fac': bands(pooled, 'heat', [0, 1.5, 2.5, 3.5, 5, 7, 12], True),
+                     'by_air_fac': bands(pooled, 'air', [-15, -7, -2, 2, 5, 8, 12, 20], True),
+                     'by_hz_fac': bands(pooled, 'hz', [0, 22, 30, 40, 55, 90], True), 'by_air': bands(pooled, 'air', [-15, -7, -2, 2, 5, 8, 12, 20]),
                      'by_heat': bands(pooled, 'heat', [0, 1.5, 2.5, 3.5, 5, 7, 12]), 'by_water': bands(pooled, 'flow', [20, 30, 35, 40, 45, 55]),
                      'by_hz': bands(pooled, 'hz', [0, 22, 30, 40, 55, 90])}
     doc['seconds'] = round(time.time() - t0, 1)
