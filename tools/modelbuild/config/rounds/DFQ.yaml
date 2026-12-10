@@ -1,0 +1,16 @@
+# Fit round DFQ (see note): a quick study, not a fit.
+round: "DFQ"
+note: "DFQ: does splitting the defrosts out of the model help? J 159 (MDC07J3E5, ~1.4 defrosts/h at -2..0 C), shipped cycle model (fitted_model.yaml round Y) + one level per unit; A split as now, B split with the steady level on clean-coil rows, C lumped (1 + d*rate). Train 2025-10-01..2026-10-01, test from 2026-10-01 (studies/dfq.py)."
+series: "J"
+rows: 600
+outer: 1
+data_from:
+  - interval: 60
+    from: "2025-10"
+jobs:
+  - name: "DFQ-159"
+    units: [159]
+    interval: 60
+    python: "pypy3.11"
+    module: "dfq"
+    flags: "--test-from 2026-10-01 --train-from 2025-10-01"
