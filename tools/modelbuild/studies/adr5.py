@@ -523,6 +523,7 @@ def frost_cycle(M, tp, hz, k_series_ff=1.0, detail=False):
     force, force_t = (cond.get('auto_force_after_h') or 0) * 60, cond.get('auto_force_below_outdoor_c')
     hf = 1.0
     trig = None
+    rq = rp = 0.0                 # the recovery after the cycle's defrost (only when the cycle has one)
     for m in range(1, 361):
         ma += da
         mb += db
@@ -533,8 +534,10 @@ def frost_cycle(M, tp, hz, k_series_ff=1.0, detail=False):
         for kk in (0, 1, 2):
             v.append(_hzval(nodes, [r[i][kk] * (1 - f) + r[i + 1][kk] * f for r in g[1]], hz))
         dq, dp = M.recov(1, m)
-        sq += v[1] * hf - dq
-        sp += v[0] * (1 + dp)
+        sq += v[1] * hf
+        sp += v[0]
+        rq += dq
+        rp += v[0] * dp
         below = below + 1 if v[2] + M.s['dte_trig'] < tp['line'] else 0
         if (m > minh and below >= below_n) or (force and force_t is not None and m >= force and tp['out'] < force_t):
             trig = m
@@ -542,6 +545,8 @@ def frost_cycle(M, tp, hz, k_series_ff=1.0, detail=False):
     if trig is None:
         # no defrost within 6 h: the clean/iced running without events (no recovery: no defrost happened)
         return sq / 360.0, sp / 360.0, None
+    sq -= rq
+    sp += rp
     mf = (M.s['G'] * k_series_ff * ma) if M.driver == 'a' else M.s['G'] * ice
     Dd = max(2.0, min(15.0, M.d0 + M.d1 * mf))
     E = M.s['e0'] + L_FUS * mf
@@ -669,7 +674,8 @@ class Fit:
             for n in free:
                 v = self.get(n)
                 lo, hi = self.bounds[n]
-                h = 1e-3 * max(abs(v), 0.05) if not n.startswith('ff:') else 0.01
+                h = (0.5 if n == 'dte_trig' else 0.1 if n.startswith('ff:') else 0.03 * max(abs(v), 0.05) if n == 'k_ice'
+                     else 1e-3 * max(abs(v), 0.05))   # the trigger moves in whole minutes: steps it can see
                 if v + h > hi:
                     h = -h
                 self.set(n, v + h)
@@ -1053,6 +1059,17 @@ def fit_series(M, Us, data, tps, a, log, series_free=None, free_units=None, oute
     normalise(M, eps)
     for o in range(outer or a.outer_fit):
         f = build_fit(M, Us, rows, eps, stops, ivs, tps, shares, fu, sfree, log, a.iters)
+        if 'dte_trig' in sfree:
+            base = f.eval_blocks()
+            wts = f.weights(base)
+            best = None
+            for k in range(-16, 9):
+                M.s['dte_trig'] = 0.5 * k
+                c = sum(x * x for x in f.vector(f.eval_blocks(only='dte_trig', cache=base), wts))
+                if best is None or c < best[0]:
+                    best = (c, 0.5 * k)
+            M.s['dte_trig'] = best[1]
+            log(f'  dte_trig scan: {best[1]} K (cost {best[0]:.1f})')
         f.run(iters=a.iters)
         normalise(M, eps)
         log(f' outer {o}: ' + json.dumps(M.dump()['series']))
