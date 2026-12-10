@@ -48,6 +48,10 @@ function (power) evaluates any variant:
                      Model, shared over those points; mean weight 1). Hz/limit penalties stay unweighted.
   --weight-floor F   minimum weight as a fraction of the mean weight (default 0)
   --w-part P         extra factor on Keymark part-load / minimum points (kmod, kmin) before normalising (default 1)
+  --sc-mode M        liquid leaving the condenser: fixed (tc − 3 K, default) | ret (min(tc − 1, T_return + asc): the
+                     subcooling reaches down to the return water; --free asc fits the approach, default 2 K) | lin
+                     (tc − 3 − kdt·(ΔT − 5); --free kdt). Table return temperatures: Panasonic ΔT 5 K; Keymark points at
+                     the EN 14511 rated flow rate (ΔT 5 K for the W35 application, 8 K for W55) scaled with heat.
   --fix n=v,...      fix a base parameter (cv, e0, e1, g, d) at a value: it is not fitted
   --holdout-model M  fit without Model M's points; M is scored as the held-out Model (leave-one-Model-out)
   --pmax             the Model's maximum electrical input (service manual PAPAMY2003034CE: 5J 12 A / 2.59 kW, 7J 17 A /
@@ -90,8 +94,8 @@ COOL = {
 COOL_FAN = {'MDC05J3E5': 650.0 / 520.0, 'MDC07J3E5': 670.0 / 560.0, 'MDC09J3E5': 700.0 / 670.0}   # manual: cooling / heating rpm
 SPEED_TERMS = ('kv', 'kv1', 'kl', 'ks', 'ks1', 'pf')
 SPEED_SCALE = {'kv': 0.05, 'kv1': 0.05, 'kl': 0.05, 'ks': 0.05, 'ks1': 0.05, 'pf': 0.05}
-START = {**{'wl': 0.05, 'kq': 0.03, 'sh': 5.0, 'b': 3.0, 'split': 0.5, 'fan0': 0.03, 'fs_MDC07J3E5': 1.1, 'fs_MDC09J3E5': 1.2}, 'kl': 0.02, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.3, 'kv1': 0.03, 'cv': 0.04, 'e0': 0.80, 'e1': 0.30, 'g': 0.45, 'd': 0.2, 'hzs': 1.0, 'kv': 0.03, 'ks': 0.05}
-STEP = {**{'wl': 0.03, 'kq': 0.03, 'sh': 2.0, 'b': 1.0, 'split': 0.15, 'fan0': 0.015, 'fs_MDC07J3E5': 0.1, 'fs_MDC09J3E5': 0.1}, 'kl': 0.02, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.2, 'kv1': 0.03, 'cv': 0.02, 'e0': 0.05, 'e1': 0.1, 'g': 0.15, 'd': 0.05, 'hzs': 0.08, 'kv': 0.04, 'ks': 0.04}
+START = {**{'asc': 2.0, 'kdt': 0.3, 'wl': 0.05, 'kq': 0.03, 'sh': 5.0, 'b': 3.0, 'split': 0.5, 'fan0': 0.03, 'fs_MDC07J3E5': 1.1, 'fs_MDC09J3E5': 1.2}, 'kl': 0.02, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.3, 'kv1': 0.03, 'cv': 0.04, 'e0': 0.80, 'e1': 0.30, 'g': 0.45, 'd': 0.2, 'hzs': 1.0, 'kv': 0.03, 'ks': 0.05}
+STEP = {**{'asc': 1.0, 'kdt': 0.2, 'wl': 0.03, 'kq': 0.03, 'sh': 2.0, 'b': 1.0, 'split': 0.15, 'fan0': 0.015, 'fs_MDC07J3E5': 0.1, 'fs_MDC09J3E5': 0.1}, 'kl': 0.02, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.2, 'kv1': 0.03, 'cv': 0.02, 'e0': 0.05, 'e1': 0.1, 'g': 0.15, 'd': 0.05, 'hzs': 0.08, 'kv': 0.04, 'ks': 0.04}
 
 
 def rpm(par, f, ta, model=None):
@@ -113,7 +117,7 @@ def _state(par, te, tc, f):
     return pc, etav, etai
 
 
-def cycle(par, te, tc, f):
+def cycle(par, te, tc, f, tl=None):
     pc, etav, etai = _state(par, te, tc, f)
     sh = par.get('sh', SH)
     tsuc = te + sh
@@ -122,14 +126,30 @@ def cycle(par, te, tc, f):
     dh_is = RF.h_ps(pc, RF.s_v(te) + CPV * math.log((tsuc + 273.15) / (te + 273.15))) - hs
     w = dh_is / etai
     m = V * par.get('hzs', 1.044152) * rho * etav
-    return m * (hs + 0.95 * w - RF.h_l(tc - SC)), m * w
+    return m * (hs + 0.95 * w - RF.h_l(tc - SC if tl is None else tl)), m * w
 
 
-def power(par, q, ta, tw, rh, xref=5.0, f_fixed=None, gs=None, model=None):
+def liquid_temp(par, tc, tw, tret):
+    """°C of the liquid leaving the condenser, or None for the fixed 3 K subcooling."""
+    mode = par.get('sc_mode', 0)
+    if not mode:
+        return None
+    tret = min(tw - 0.5, tw - 5.0 if tret is None else tret)
+    if mode == 1:
+        return max(tret, min(tc - 1.0, tret + par.get('asc', 2.0)))
+    return tc - SC - par.get('kdt', 0.0) * ((tw - tret) - 5.0)
+
+
+W35_PTS = {(-10, 35), (-7, 34), (2, 30), (7, 27), (12, 24), (-22, 35), (-15, 32), (-7, 30), (2, 27), (7, 25), (2, 35),
+           (7, 31), (12, 26)}
+
+
+def power(par, q, ta, tw, rh, xref=5.0, f_fixed=None, gs=None, model=None, tret=None):
     """(electricity kW, frequency Hz, Te °C); with f_fixed: (electricity, heat at f_fixed, Te)."""
     x = q / xref
     b, sp = par['b'], par.get('split', 0.5)
     tc = tw + 3 + b * x * (1 - sp)
+    tl = liquid_temp(par, tc, tw, tret)
     qe, f = q * 0.75, f_fixed or q / 0.15
     for _ in range(4):
         rr = rpm(par, f, ta, model)
@@ -138,7 +158,7 @@ def power(par, q, ta, tw, rh, xref=5.0, f_fixed=None, gs=None, model=None):
             geff /= 1 + par['ki'] * v9.frost_rate(ta, rh, ts) * 1000
         ts = v9.surface_temp(ta, rh, qe, geff)
         te = ts - 2 - b * x * sp
-        qhz, phz = cycle(par, te, tc, f)
+        qhz, phz = cycle(par, te, tc, f, tl)
         f = f_fixed or q / qhz
         qq = f * qhz
         qe = max(0.05, qq - f * phz * 0.95)
@@ -190,7 +210,7 @@ def datasheet(par):
 
 def make_unpack(free, fixed):
     names = [n for n in BASE if n not in fixed.get('_fixed', ())] + \
-        [n for n in ('hzs', 'kv', 'ks', 'ki', 'kv1', 'kl', 'ks1', 'pf', 'fan0', 'wl', 'kq', 'sh', 'b', 'split') if n in free] + \
+        [n for n in ('hzs', 'kv', 'ks', 'ki', 'kv1', 'kl', 'ks1', 'pf', 'fan0', 'wl', 'kq', 'sh', 'b', 'split', 'asc', 'kdt') if n in free] + \
         sorted(n for n in free if n.startswith('off_') or n.startswith('fs_'))
 
     def unpack(th):
@@ -222,6 +242,10 @@ def make_unpack(free, fixed):
             par['sh'] = min(15.0, max(0.5, abs(par['sh'])))
         if 'b' in free:
             par['b'] = min(10.0, max(0.3, abs(par['b'])))
+        if 'asc' in free:
+            par['asc'] = min(10.0, abs(par['asc']))
+        if 'kdt' in free:
+            par['kdt'] = min(1.5, abs(par['kdt']))
         if 'split' in free:
             par['split'] = min(0.95, max(0.05, abs(par['split'])))
         return par
@@ -238,10 +262,10 @@ def residuals(par, pts, xref):
                 p, f = power_cool(par, x['q'], x['ta'], x['tw'], xref, model=x['model'])
                 out.append((x, p + off, f, None))
             elif x['src'] == 'kmin':
-                p, qq, te = power(par, x['q'], x['ta'], x['tw'], x['rh'], xref, f_fixed=mn, model=x['model'])
+                p, qq, te = power(par, x['q'], x['ta'], x['tw'], x['rh'], xref, f_fixed=mn, model=x['model'], tret=x.get('tret'))
                 out.append((x, p + off, mn, qq))
             else:
-                p, f, te = power(par, x['q'], x['ta'], x['tw'], x['rh'], xref, model=x['model'])
+                p, f, te = power(par, x['q'], x['ta'], x['tw'], x['rh'], xref, model=x['model'], tret=x.get('tret'))
                 out.append((x, p + off, f, None))
         except (ValueError, ZeroDivisionError, OverflowError):
             out.append((x, None, None, None))
@@ -327,7 +351,15 @@ def load_points(models):
         p, lim = v9.read_model(m)
         txt = open(os.path.join(v9.ROOT, 'custom_components/wp_optimizer/hardware/models', f'{m}.yaml')).read()
         conf = 'low' if 'max_hz_confidence: "low"' in txt else 'medium'
+        import re as _re
+        mq = _re.search(r'rated_w35_heat_kw:\s*([0-9.]+)', txt)
+        qr = float(mq.group(1)) if mq else None
         for x in p:
+            if x['src'] == 'pan' or not qr:
+                x['tret'] = x['tw'] - 5.0
+            else:
+                dtr = 5.0 if (round(x['ta']), round(x['tw'])) in W35_PTS else 8.0
+                x['tret'] = x['tw'] - dtr * x['q'] / qr
             if x['src'] == 'kmin' and x['ta'] <= OPT.get('pin_above', -99.0):
                 x['src'] = 'kmod'
                 x['was_kmin'] = True
@@ -463,6 +495,7 @@ def main():
     ap.add_argument('--cv-range', default='0,0.3')
     ap.add_argument('--fix', default='')
     ap.add_argument('--weight-climate', default='')
+    ap.add_argument('--sc-mode', default='fixed', choices=['fixed', 'ret', 'lin'])
     ap.add_argument('--weight-floor', type=float, default=0.0)
     ap.add_argument('--w-part', type=float, default=1.0)
     ap.add_argument('--w-cool', type=float, default=1.0)
@@ -485,6 +518,7 @@ def main():
     for kv_ in filter(None, a.fix.split(',')):
         k_, v_ = kv_.split('=')
         fixed[k_] = float(v_)
+    fixed['sc_mode'] = {'fixed': 0, 'ret': 1, 'lin': 2}[a.sc_mode]
     fixed['_fixed'] = tuple(k.split('=')[0] for k in filter(None, a.fix.split(',')))
     for k_ in ('b', 'split'):
         if k_ in free:

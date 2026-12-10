@@ -1,0 +1,41 @@
+# Round SV9X: no live data. The J candidate (SV9P setup) with the liquid leaving the condenser tied to the return water:
+# ret2 = min(tc - 1, T_return + 2 K), retf = the approach fitted, lin = subcooling 3 K + kdt*(dT - 5). Table return
+# temperatures: Panasonic dT 5 K; Keymark at the EN 14511 rated flow rate (dT 5 K W35, 8 K W55) scaled with heat.
+round: "SV9X"
+note: "SV9X (10 Dec 2026, owner: try the return-temperature subcooling anyway): ref, ret2, retf, lin."
+series: "J"
+rows: 0
+outer: 1
+jobs:
+  - name: "SV9X-ref"
+    module: "studies.simple_v9d"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 5 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --cv-range 0.02,0.05 --free hzs,ks --iter 4000 --starts 3"
+    extra: ""
+  - name: "SV9X-ret2"
+    module: "studies.simple_v9d"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 5 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --cv-range 0.02,0.05 --free hzs,ks --sc-mode ret --iter 4000 --starts 3"
+    extra: ""
+  - name: "SV9X-retf"
+    module: "studies.simple_v9d"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 5 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --cv-range 0.02,0.05 --free hzs,ks,asc --sc-mode ret --iter 4000 --starts 3"
+    extra: ""
+  - name: "SV9X-lin"
+    module: "studies.simple_v9d"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 5 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --cv-range 0.02,0.05 --free hzs,ks,kdt --sc-mode lin --iter 4000 --starts 3"
+    extra: ""

@@ -109,7 +109,7 @@ def predict(par, rows, model):
             continue
         rh = x['rh'] if x['rh'] is not None else 85.0
         rh = rh / 100.0 if rh > 1.5 else rh
-        pw = lambda q, **k: SV9.power(par, q, x['air'], x['flow'], rh, 5.0, model=model, **k)
+        pw = lambda q, **k: SV9.power(par, q, x['air'], x['flow'], rh, 5.0, model=model, tret=x['ret'], **k)
         try:
             p0, f0, _ = pw(max(0.3, x['heat']))
             duty = min(1.0, max(x['n_on'], 1) / x['n']) if x['n_on'] < x['n'] else 1.0
