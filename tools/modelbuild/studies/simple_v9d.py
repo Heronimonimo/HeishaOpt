@@ -10,6 +10,10 @@ function (power) evaluates any variant:
   --b, --split       the load approach (K at 5 kW) and its evaporator share
   --free ki          frost on the coil lowers its air flow: g_eff = g / (1 + ki·frost g/kg)
   --free kv1         a linear speed loss on η_vol (kv1·f/50) next to the quadratic one
+  --free kl          leakage: η_vol −= kl·(50/f)·(r − 1)/3 (a fixed leak flow is a larger share at low speed)
+  --free ks1         a linear speed loss on η_is (ks1·f/50)
+  --free pf          mechanical friction: + pf·(f/50) kW on the compressor input
+  --holdout-model M  fit without Model M's points; M is scored as the held-out Model (leave-one-Model-out)
   --pmax             the Model's maximum electrical input (service manual PAPAMY2003034CE: 5J 12 A / 2.59 kW, 7J 17 A /
                      3.71 kW, 9J 17 A / 3.83 kW): Panasonic caps the frequency on current, so a point's model input may
                      not exceed it (penalty); the points at the cap are counted in the summary
@@ -33,8 +37,8 @@ RF, V, SC, SH, CPV, DS = v9.RF, v9.V, v9.SC, v9.SH, v9.CPV, v9.DS
 BASE = ('cv', 'e0', 'e1', 'g', 'd')
 PMAX = {'MDC05J3E5': 2.59, 'MDC07J3E5': 3.71, 'MDC09J3E5': 3.83}
 OPT = {'pmax': False, 'skip_low': False}
-START = {'ki': 0.3, 'kv1': 0.03, 'cv': 0.04, 'e0': 0.80, 'e1': 0.30, 'g': 0.45, 'd': 0.2, 'hzs': 1.0, 'kv': 0.03, 'ks': 0.05}
-STEP = {'ki': 0.2, 'kv1': 0.03, 'cv': 0.02, 'e0': 0.05, 'e1': 0.1, 'g': 0.15, 'd': 0.05, 'hzs': 0.08, 'kv': 0.04, 'ks': 0.04}
+START = {'kl': 0.02, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.3, 'kv1': 0.03, 'cv': 0.04, 'e0': 0.80, 'e1': 0.30, 'g': 0.45, 'd': 0.2, 'hzs': 1.0, 'kv': 0.03, 'ks': 0.05}
+STEP = {'kl': 0.02, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.2, 'kv1': 0.03, 'cv': 0.02, 'e0': 0.05, 'e1': 0.1, 'g': 0.15, 'd': 0.05, 'hzs': 0.08, 'kv': 0.04, 'ks': 0.04}
 
 
 def rpm(par, f, ta):
@@ -49,8 +53,10 @@ def _state(par, te, tc, f):
     pc = RF.psat(tc)
     r = pc / RF.psat(te)
     s2 = (f / 50.0) ** 2
-    etav = max(0.15, 1 - par['cv'] * (r ** (1 / 1.15) - 1) - par.get('kv', 0.0) * s2 - par.get('kv1', 0.0) * f / 50.0)
-    etai = max(0.2, par['e0'] - par['e1'] * (math.log(r) - math.log(3.0)) ** 2 - par.get('ks', 0.0) * s2)
+    etav = max(0.15, 1 - par['cv'] * (r ** (1 / 1.15) - 1) - par.get('kv', 0.0) * s2 - par.get('kv1', 0.0) * f / 50.0
+               - par.get('kl', 0.0) * (50.0 / max(f, 5.0)) * (r - 1) / 3)
+    etai = max(0.2, par['e0'] - par['e1'] * (math.log(r) - math.log(3.0)) ** 2 - par.get('ks', 0.0) * s2
+               - par.get('ks1', 0.0) * f / 50.0)
     return pc, etav, etai
 
 
@@ -83,7 +89,7 @@ def power(par, q, ta, tw, rh, xref=5.0, f_fixed=None, gs=None):
         qq = f * qhz
         qe = max(0.05, qq - f * phz * 0.95)
     fan = min(0.090, 0.020 * (rpm(par, f, ta) / 520.0) ** 3)
-    p = f * phz / (1 - min(0.5, par['d'] * v9.frost_rate(ta, rh, ts) * 1000)) + fan + 0.010
+    p = (f * phz + par.get('pf', 0.0) * f / 50.0) / (1 - min(0.5, par['d'] * v9.frost_rate(ta, rh, ts) * 1000)) + fan + 0.010
     return (p, f, te) if not f_fixed else (p, qq, te)
 
 
@@ -96,11 +102,11 @@ def datasheet(par):
     hs = RF.h_v(DS['te']) + CPV * DS['sh']
     dh_is = RF.h_ps(pc, RF.s_v(DS['te']) + CPV * math.log((ts + 273.15) / (DS['te'] + 273.15))) - hs
     m = V * DS['rps'] * rho * etav * (par.get('hzs', 1.044152) / 1.044152 if par.get('ds_flow') else 1.0)
-    return m * (hs - RF.h_l(DS['tl'])), m * dh_is / etai
+    return m * (hs - RF.h_l(DS['tl'])), m * dh_is / etai + par.get('pf', 0.0) * f / 50.0
 
 
 def make_unpack(free, fixed):
-    names = list(BASE) + [n for n in ('hzs', 'kv', 'ks', 'ki', 'kv1') if n in free]
+    names = list(BASE) + [n for n in ('hzs', 'kv', 'ks', 'ki', 'kv1', 'kl', 'ks1', 'pf') if n in free]
 
     def unpack(th):
         par = dict(fixed)
@@ -113,7 +119,7 @@ def make_unpack(free, fixed):
         par['d'] = abs(par['d'])
         if 'hzs' in free:
             par['hzs'] = min(1.6, max(0.6, abs(par['hzs'])))
-        for n in ('kv', 'ks', 'ki', 'kv1'):
+        for n in ('kv', 'ks', 'ki', 'kv1', 'kl', 'ks1', 'pf'):
             if n in free:
                 par[n] = min(0.5, abs(par[n]))
         return par
@@ -222,6 +228,7 @@ def main():
     ap.add_argument('--fan-exp', type=float, default=0.75)
     ap.add_argument('--ds-flow', action='store_true')
     ap.add_argument('--pmax', action='store_true')
+    ap.add_argument('--holdout-model', default='')
     ap.add_argument('--skip-low-maxhz', action='store_true')
     ap.add_argument('--iter', type=int, default=4000)
     ap.add_argument('--starts', type=int, default=3)
@@ -233,7 +240,8 @@ def main():
     fixed = {'b': a.b, 'split': a.split, 'fan_slope': a.fan_slope, 'fan_r20': a.fan_r20, 'fan_ta': a.fan_ta,
              'fan_exp': a.fan_exp, 'ds_flow': a.ds_flow}
     names, unpack = make_unpack(free, fixed)
-    pts = load_points(models)
+    pts_all = load_points(models)
+    pts = [x for x in pts_all if x['model'] != a.holdout_model]
     random.seed(1)
     best = None
     for k in range(a.starts):
@@ -247,7 +255,7 @@ def main():
     par = unpack(best[0])
     doc = {'study': 'simple_v9d', 'seconds': round(time.time() - t0, 1), 'models': models, 'free': sorted(free), 'opt': dict(OPT),
            'xref': a.xref, 'w_datasheet': a.w_datasheet, 'n_points': len(pts), 'cost': round(best[1], 5),
-           'params': par, **summarize(par, pts, a.xref)}
+           'holdout_model': a.holdout_model, 'params': par, **summarize(par, pts_all, a.xref)}
     os.makedirs('models', exist_ok=True)
     json.dump(doc, open(f'models/{a.name}.json', 'w'), indent=1)
     s = doc['scores']
