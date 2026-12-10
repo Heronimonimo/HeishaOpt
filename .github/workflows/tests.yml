@@ -6,11 +6,42 @@ on:
   push:
     branches-ignore: [modelbuild]
   workflow_dispatch:
+# Work branches: a newer push cancels the older run. dev and main: never cancelled (every merge keeps its result; a
+# newer push waits for the running one instead of killing it, so competing merges no longer restart each other).
 concurrency:
   group: tests-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/dev' && github.ref != 'refs/heads/main' }}
+permissions:
+  contents: read
+  actions: read
 jobs:
+  # Skip the suite when exactly this file tree already passed in an earlier Tests run (any branch): a fast-forward
+  # merge of a green branch, or a merge whose result equals a tested commit, then needs no second run.
+  gate:
+    runs-on: ubuntu-latest
+    outputs:
+      skip: ${{ steps.t.outputs.skip }}
+    steps:
+      - id: t
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          skip=false
+          if [ "${{ github.event_name }}" = "push" ]; then
+            tree=$(gh api "repos/$REPO/commits/$SHA" --jq .commit.tree.sha)
+            for s in $(gh api "repos/$REPO/actions/workflows/tests.yml/runs?status=success&per_page=40" --jq '.workflow_runs[].head_sha' | sort -u); do
+              t=$(gh api "repos/$REPO/commits/$s" --jq .commit.tree.sha 2>/dev/null || true)
+              if [ "$t" = "$tree" ] && [ -n "$t" ]; then
+                echo "tree $tree already passed in a Tests run of $s: skipping" >> "$GITHUB_STEP_SUMMARY"; skip=true; break
+              fi
+            done
+          fi
+          echo "skip=$skip" >> "$GITHUB_OUTPUT"
   shard:
+    needs: gate
+    if: needs.gate.outputs.skip != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -40,6 +71,8 @@ jobs:
   panel-js:
     # The sidebar panel (custom_components/wp_optimizer/frontend): a syntax check and a jsdom smoke test with synthetic
     # data (tests/js). Node runs here only; the panel ships as plain JS without a build step.
+    needs: gate
+    if: needs.gate.outputs.skip != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -63,6 +96,8 @@ jobs:
     # HeishaOpt's generated HeishaMon rules (heishamon_rules.py) in HeishaMon's own rules engine: the host harness of
     # Egyras/HeishaMon (Examples/Rules/harness, the firmware's rules.cpp built with g++) parses every Series' rules and
     # runs the defrost-guard and dead-man scenarios (tests/heishamon_harness.py).
+    needs: gate
+    if: needs.gate.outputs.skip != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

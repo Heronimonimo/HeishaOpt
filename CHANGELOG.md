@@ -149,6 +149,8 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Fixed
 
+- **Tests on competing merges:** a push to `dev` or `main` no longer cancels the running *Tests* (it waits), and *Tests* skips the suite when the same file tree already passed (a fast-forward of a green branch), so merging several branches no longer reruns the suite a few times. Merge procedure in CONTRIBUTING.
+
 - **Model build: HP KEYMARK fetched once per run and cached** (Actions cache, never committed or uploaded as an artifact): the data job fetches every subtype one at a time (refresh after 30 days; an outage keeps the cached file and does not stop the run), the fit jobs only restore it. Parallel fetches had failed in about a quarter of the table-fit jobs.
 
 - **Heating curve written ~2.3 K too cold, plan water target on the wrong scale** (*Correct the water temperatures* on): the House model gives the true water temperature, but the heat pump holds its curve by its own raw outlet reading, which reads the water sensors' offset (`water_offset_k`, e.g. 2.29 K) above the true water. *Set the heating curve* wrote the true values, so the heat pump would deliver water the offset colder than the House model needs (cold point e.g. 41 °C instead of 43 °C, floor 27 °C instead of 29 °C). Both water points are now written + the offset, as the direct water target already was; the outdoor points are unchanged, `sensor.wpo_heat_curve` shows `water_offset_k`. The plan's `water_target` (panel: *Water target (plan, for the raw reading)*) is now the target the plan would send (from the planned flow + the offset), so it lines up with *Water target sent* instead of sitting the offset below it.

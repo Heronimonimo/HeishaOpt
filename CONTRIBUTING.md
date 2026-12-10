@@ -9,6 +9,15 @@
 
 Feature branches start from `dev` and are merged back into `dev`. `main` only receives `dev` at a release.
 
+**Merging into `dev` (also when several branches land at once):**
+1. Merge the latest `origin/dev` into your branch and push it; wait until *Tests* is green on the branch.
+2. Push that exact commit to `dev` as a fast-forward (`git push origin HEAD:dev`). Do not create a new merge commit on `dev`.
+3. If the push is rejected because `dev` moved meanwhile, go back to step 1 (only the new combination is tested).
+
+*Tests* skips the suite when the same file tree already passed in an earlier run (the `gate` job), so the fast-forward
+in step 2 costs no second run. On `dev` and `main` a running *Tests* is never cancelled by a newer push (the newer one
+waits); on work branches a newer push cancels the older run.
+
 ## Changelog
 
 Every change that a user could notice gets a line in `CHANGELOG.md` under **[Unreleased]**, in *Added*, *Changed*, *Fixed* or *Removed*, in the same commit as the change. Write it for users: what changes for them, and anything they must do after updating (a setting to check, a restart, a dashboard update).
