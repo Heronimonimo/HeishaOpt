@@ -69,6 +69,7 @@ def rows5(raw: dict) -> list[dict]:
              'n_dfr': sum(1 for r in rr if (r.get('heatpump_elec') or 0) > ON_W and (r.get('heatpump_heat') or 0) <= 100),
              'n': len(rr), 'n_on': sum(1 for r in rr if (r.get('heatpump_elec') or 0) > ON_W),
              'excl': any((r.get('heatpump_dhw') or 0) > 0.01 or (r.get('heatpump_cooling') or 0) > 0.01 for r in rr)}
+        x['dt'] = x['flow'] - x['ret'] if x['flow'] is not None and x['ret'] is not None else None
         x['air_unit'] = x['air'] is not None
         if x['air'] is None:
             x['air'] = x['wx']
@@ -298,6 +299,19 @@ def main():
                          'by_heat': bands(st, 'heat', [0, 1.5, 2.5, 3.5, 5, 7, 12]),
                          'by_hz': bands(st, 'hz', [0, 22, 30, 40, 55, 90])}
         hi = [x for x in pooled if x.get('run') and not x['excl'] and x['heat'] is not None and x['heat'] >= 7]
+        dts, lpms = [0, 2, 3, 4, 5, 6, 8, 15], [0, 8, 10, 12, 14, 16, 20, 40]
+        res['by_dt_fac'] = bands(pooled, 'dt', dts, True)
+        res['by_lpm_fac'] = bands(pooled, 'lpm', lpms, True)
+        res['steady']['by_dt_fac'] = bands(st, 'dt', dts, True)
+        res['steady']['by_lpm_fac'] = bands(st, 'lpm', lpms, True)
+        res['steady']['by_dt'] = bands(st, 'dt', dts)
+        for sid in res['units']:
+            su = [x for x in st if x['sid'] == sid]
+            d_ = sorted(x['dt'] for x in su if x.get('dt') is not None)
+            res['units'][sid]['steady_dt_p10_50_90'] = [round(d_[int(q * (len(d_) - 1))], 2) for q in (0.1, 0.5, 0.9)] if d_ else None
+            res['units'][sid]['steady_by_dt_fac'] = bands(su, 'dt', dts, True)
+        # within heat bands, so ΔT is not just a proxy for load
+        res['steady']['by_dt_fac_heat2.5-5'] = bands([x for x in st if 2.5 <= x['heat'] < 5], 'dt', dts, True)
         res['high_heat_rows'] = {'rows': len(hi), 'steady': sum(1 for x in hi if x.get('steady')),
                                  'not_steady': sum(1 for x in hi if not x.get('steady'))}
         res['low_heat_classes_fac'] = bands(pooled, 'lowcls', [1, 2, 3, 4, 5, 6], True)
