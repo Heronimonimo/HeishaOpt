@@ -74,6 +74,13 @@ the defrost cost table on top of it (defrost_plan.RATE / HP_KWH) once the accept
     test picks the ice-state driver (decision 3).
 12. **Inert parameters are removed or made live** (coordinator, following 2 and 6): `ice_conductance_loss` becomes live with the
     ice state; values that no row can move (e.g. the J's leftover 0.27 from a run on the developer's unit) are not shipped.
+13. **Table-only Series (Bronze) use the same formulation, with the unidentifiable parts transferred** (user, 10 Dec): the
+    clean coil is fitted on the Series' own tables (frost-cycle average, so the cold points count); the defrost trigger comes
+    from its own service manual where the hardware file has the rule (otherwise the clock driver with the measured or a related
+    Series' rate); icing, the defrost event and start/stop are taken from a related Series with live data, scaled physically
+    (coil size, airflow, fan, displacement) — e.g. J → JS, JS5, K; TC → TCK, TCH, TCHS; L → L9. The per-unit heat factor and
+    frost factor are learned locally in HA as for every unit. Validated by fitting J as if it were Bronze (tables only, donor
+    Series for the transferred parts) and scoring on J's live data.
 
 ## The formulation in one place
 Per 1-minute live row (heat pump heating):
