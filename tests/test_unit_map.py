@@ -80,7 +80,7 @@ assert copy.deepcopy(u) is u                                                    
 # ---- the fallbacks
 tab = RT.TABLES[RT.lookup("WH-MDC05J3E5")]
 t = U.TableUnit(tab, limits)
-assert t.source == "table" and abs(t.heat(47.0, 2.0, 35.0) - (RT.capacity_kw(tab, 2.0, 35.0) or 0)) < 1e-6   # the table capacity at the limit (47 Hz)
+assert t.source == "table" and abs(t.heat(46.5, 2.0, 35.0) - (RT.capacity_kw(tab, 2.0, 35.0) or 0)) < 1e-6   # the table capacity at the limit (46.5 Hz)
 assert t.cop(3.0, 2.0, 35.0) > t.cop(3.0, 2.0, 45.0) > 1.0
 assert abs(t.hz_for(t.heat(30.0, 2.0, 35.0), 2.0, 35.0) - 30.0) < 1e-6
 df = U.defaults()
