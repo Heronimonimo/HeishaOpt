@@ -1,0 +1,41 @@
+# Round SV9Z: no live data. The J candidate (SV9P setup) and its data sources: dd = the 9J Keymark points identical to
+# the 7J dropped (colder/warmer climates declared with the same values in both certificates); km = Keymark only;
+# pan = Panasonic tables only; pnf = dd with the Panasonic tables taken as clean-coil figures (no defrost loss).
+round: "SV9Z"
+note: "SV9Z (10 Dec 2026, owner: dedupe, Keymark-only, Panasonic-only, Panasonic without defrost)."
+series: "J"
+rows: 0
+outer: 1
+jobs:
+  - name: "SV9Z-dd"
+    module: "studies.simple_v9d"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 5 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --cv-range 0.02,0.05 --free hzs,ks --dedupe --iter 4000 --starts 3"
+    extra: ""
+  - name: "SV9Z-km"
+    module: "studies.simple_v9d"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 5 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --cv-range 0.02,0.05 --free hzs,ks --dedupe --sources keymark --iter 4000 --starts 3"
+    extra: ""
+  - name: "SV9Z-pan"
+    module: "studies.simple_v9d"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 5 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --cv-range 0.02,0.05 --free hzs,ks --sources panasonic --iter 4000 --starts 3"
+    extra: ""
+  - name: "SV9Z-pnf"
+    module: "studies.simple_v9d"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 5 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --cv-range 0.02,0.05 --free hzs,ks --dedupe --pan-nofrost --iter 4000 --starts 3"
+    extra: ""

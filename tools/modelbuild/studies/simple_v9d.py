@@ -52,6 +52,10 @@ function (power) evaluates any variant:
                      subcooling reaches down to the return water; --free asc fits the approach, default 2 K) | lin
                      (tc − 3 − kdt·(ΔT − 5); --free kdt). Table return temperatures: Panasonic ΔT 5 K; Keymark points at
                      the EN 14511 rated flow rate (ΔT 5 K for the W35 application, 8 K for W55) scaled with heat.
+  --sources S        fit on: all (default) | keymark | panasonic (the scores still cover every point)
+  --dedupe           drop the 9J Keymark points identical to a 7J point (Panasonic declared the colder and warmer
+                     climates of WH-MDC07J3E5 and WH-MDC09J3E5 with the same values: 64/64 and 52/52 in the CSVs)
+  --pan-nofrost      the Panasonic table points without the defrost loss (tables as clean-coil figures)
   --fix n=v,...      fix a base parameter (cv, e0, e1, g, d) at a value: it is not fitted
   --holdout-model M  fit without Model M's points; M is scored as the held-out Model (leave-one-Model-out)
   --pmax             the Model's maximum electrical input (service manual PAPAMY2003034CE: 5J 12 A / 2.59 kW, 7J 17 A /
@@ -144,7 +148,7 @@ W35_PTS = {(-10, 35), (-7, 34), (2, 30), (7, 27), (12, 24), (-22, 35), (-15, 32)
            (7, 31), (12, 26)}
 
 
-def power(par, q, ta, tw, rh, xref=5.0, f_fixed=None, gs=None, model=None, tret=None):
+def power(par, q, ta, tw, rh, xref=5.0, f_fixed=None, gs=None, model=None, tret=None, nofrost=False):
     """(electricity kW, frequency Hz, Te °C); with f_fixed: (electricity, heat at f_fixed, Te)."""
     x = q / xref
     b, sp = par['b'], par.get('split', 0.5)
@@ -165,7 +169,7 @@ def power(par, q, ta, tw, rh, xref=5.0, f_fixed=None, gs=None, model=None, tret=
     fan = min(0.200, par.get('fan0', 0.020) * (rpm(par, f, ta, model) / 520.0) ** 3)
     pcomp = f * phz
     pcomp += par.get('pf', 0.0) * f / 50.0 + par.get('wl', 0.0) + par.get('kq', 0.0) * pcomp * pcomp
-    p = pcomp / (1 - min(0.5, par['d'] * v9.frost_rate(ta, rh, ts) * 1000)) + fan + 0.010
+    p = pcomp / (1 - (0.0 if nofrost else min(0.5, par['d'] * v9.frost_rate(ta, rh, ts) * 1000))) + fan + 0.010
     return (p, f, te) if not f_fixed else (p, qq, te)
 
 
@@ -265,7 +269,8 @@ def residuals(par, pts, xref):
                 p, qq, te = power(par, x['q'], x['ta'], x['tw'], x['rh'], xref, f_fixed=mn, model=x['model'], tret=x.get('tret'))
                 out.append((x, p + off, mn, qq))
             else:
-                p, f, te = power(par, x['q'], x['ta'], x['tw'], x['rh'], xref, model=x['model'], tret=x.get('tret'))
+                p, f, te = power(par, x['q'], x['ta'], x['tw'], x['rh'], xref, model=x['model'], tret=x.get('tret'),
+                                 nofrost=OPT.get('pan_nofrost', False) and x['src'] == 'pan')
                 out.append((x, p + off, f, None))
         except (ValueError, ZeroDivisionError, OverflowError):
             out.append((x, None, None, None))
@@ -370,6 +375,10 @@ def load_points(models):
             for ta, tw, iq, ip in COOL[m]:
                 pts.append({'src': 'cool', 'ta': float(ta), 'tw': float(tw), 'q': iq / 1000.0, 'p': ip / 1000.0,
                             'model': m, 'lim': lim, 'rh': 0.5, 'pmax': None, 'maxconf': conf})
+    if OPT.get('dedupe'):
+        ref = {(x['ta'], x['tw'], x['q'], round(x['p'], 4)) for x in pts if x['model'] == 'MDC07J3E5' and x['src'] != 'pan'}
+        pts = [x for x in pts if not (x['model'] == 'MDC09J3E5' and x['src'] != 'pan'
+                                      and (x['ta'], x['tw'], x['q'], round(x['p'], 4)) in ref)]
     r = OPT.get('pin_plaus', 0.0)
     if r:
         low = {}
@@ -441,6 +450,7 @@ def _lomo(job):
     OPT['pmax'], OPT['skip_low'] = a.pmax, a.skip_low_maxhz
     OPT['pin_above'], OPT['pin_plaus'] = a.pin_min_above, a.pin_plaus
     OPT['cool'], OPT['w_cool'] = a.cool, a.w_cool
+    OPT['dedupe'], OPT['pan_nofrost'] = a.dedupe, a.pan_nofrost
     pts = [x for x in load_points(models) if x['model'] != held]
     fr = free | set(filter(None, SPEED_OPTIONS[opt].split(',')))
     par, c = fit(fr, fixed, pts, a, log=False)
@@ -495,6 +505,9 @@ def main():
     ap.add_argument('--cv-range', default='0,0.3')
     ap.add_argument('--fix', default='')
     ap.add_argument('--weight-climate', default='')
+    ap.add_argument('--sources', default='all', choices=['all', 'keymark', 'panasonic'])
+    ap.add_argument('--dedupe', action='store_true')
+    ap.add_argument('--pan-nofrost', action='store_true')
     ap.add_argument('--sc-mode', default='fixed', choices=['fixed', 'ret', 'lin'])
     ap.add_argument('--weight-floor', type=float, default=0.0)
     ap.add_argument('--w-part', type=float, default=1.0)
@@ -508,6 +521,7 @@ def main():
     OPT['pmax'], OPT['skip_low'] = a.pmax, a.skip_low_maxhz
     OPT['pin_above'], OPT['pin_plaus'] = a.pin_min_above, a.pin_plaus
     OPT['cool'], OPT['w_cool'] = a.cool, a.w_cool
+    OPT['dedupe'], OPT['pan_nofrost'] = a.dedupe, a.pan_nofrost
     free = set(filter(None, a.free.split(',')))
     if a.model_offset:
         free |= {'off_' + m for m in models[1:]}
@@ -524,7 +538,8 @@ def main():
         if k_ in free:
             fixed.pop(k_, None)
     pts_all = load_points(models)
-    pts = [x for x in pts_all if x['model'] != a.holdout_model]
+    pts = [x for x in pts_all if x['model'] != a.holdout_model and
+           (a.sources == 'all' or (x['src'] == 'pan') == (a.sources == 'panasonic'))]
     set_weights(pts, a.weight_climate, a.weight_floor, a.w_part)
     selection = None
     if a.speed == 'auto':
