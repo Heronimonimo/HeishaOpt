@@ -38,6 +38,12 @@ function (power) evaluates any variant:
   --w-cool W         weight of a cooling point against a heating point (default 1)
   --cv-range LO,HI   bounds of the clearance (volumetric) loss cv: the physical range of a rolling-piston rotary
                      compressor's re-expansion loss (default 0,0.3: effectively free; 0.02,0.05 pins it physical)
+  --free wl          a constant electromechanical loss W_loss (kW) while the compressor runs (Jin & Spitler 2002:
+                     W = W_loss + W_isentropic / η); with --fix e1=0 the efficiency is constant as in their model
+  --free kq          a loss ∝ the compressor power squared (drive / motor I²R losses): W += kq · W²
+  --free sh          the suction superheat (K; default 5) fitted, as Jin & Spitler do
+  --free b / split   the heat exchanger approach scale / its split over evaporator and condenser fitted
+  --fix n=v,...      fix a base parameter (cv, e0, e1, g, d) at a value: it is not fitted
   --holdout-model M  fit without Model M's points; M is scored as the held-out Model (leave-one-Model-out)
   --pmax             the Model's maximum electrical input (service manual PAPAMY2003034CE: 5J 12 A / 2.59 kW, 7J 17 A /
                      3.71 kW, 9J 17 A / 3.83 kW): Panasonic caps the frequency on current, so a point's model input may
@@ -78,8 +84,8 @@ COOL = {
 COOL_FAN = {'MDC05J3E5': 650.0 / 520.0, 'MDC07J3E5': 670.0 / 560.0, 'MDC09J3E5': 700.0 / 670.0}   # manual: cooling / heating rpm
 SPEED_TERMS = ('kv', 'kv1', 'kl', 'ks', 'ks1', 'pf')
 SPEED_SCALE = {'kv': 0.05, 'kv1': 0.05, 'kl': 0.05, 'ks': 0.05, 'ks1': 0.05, 'pf': 0.05}
-START = {**{'fan0': 0.03, 'fs_MDC07J3E5': 1.1, 'fs_MDC09J3E5': 1.2}, 'kl': 0.02, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.3, 'kv1': 0.03, 'cv': 0.04, 'e0': 0.80, 'e1': 0.30, 'g': 0.45, 'd': 0.2, 'hzs': 1.0, 'kv': 0.03, 'ks': 0.05}
-STEP = {**{'fan0': 0.015, 'fs_MDC07J3E5': 0.1, 'fs_MDC09J3E5': 0.1}, 'kl': 0.02, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.2, 'kv1': 0.03, 'cv': 0.02, 'e0': 0.05, 'e1': 0.1, 'g': 0.15, 'd': 0.05, 'hzs': 0.08, 'kv': 0.04, 'ks': 0.04}
+START = {**{'wl': 0.05, 'kq': 0.03, 'sh': 5.0, 'b': 3.0, 'split': 0.5, 'fan0': 0.03, 'fs_MDC07J3E5': 1.1, 'fs_MDC09J3E5': 1.2}, 'kl': 0.02, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.3, 'kv1': 0.03, 'cv': 0.04, 'e0': 0.80, 'e1': 0.30, 'g': 0.45, 'd': 0.2, 'hzs': 1.0, 'kv': 0.03, 'ks': 0.05}
+STEP = {**{'wl': 0.03, 'kq': 0.03, 'sh': 2.0, 'b': 1.0, 'split': 0.15, 'fan0': 0.015, 'fs_MDC07J3E5': 0.1, 'fs_MDC09J3E5': 0.1}, 'kl': 0.02, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.2, 'kv1': 0.03, 'cv': 0.02, 'e0': 0.05, 'e1': 0.1, 'g': 0.15, 'd': 0.05, 'hzs': 0.08, 'kv': 0.04, 'ks': 0.04}
 
 
 def rpm(par, f, ta, model=None):
@@ -103,9 +109,10 @@ def _state(par, te, tc, f):
 
 def cycle(par, te, tc, f):
     pc, etav, etai = _state(par, te, tc, f)
-    tsuc = te + SH
+    sh = par.get('sh', SH)
+    tsuc = te + sh
     rho = RF.rho_v(te) * (te + 273.15) / (tsuc + 273.15)
-    hs = RF.h_v(te) + CPV * SH
+    hs = RF.h_v(te) + CPV * sh
     dh_is = RF.h_ps(pc, RF.s_v(te) + CPV * math.log((tsuc + 273.15) / (te + 273.15))) - hs
     w = dh_is / etai
     m = V * par.get('hzs', 1.044152) * rho * etav
@@ -130,7 +137,9 @@ def power(par, q, ta, tw, rh, xref=5.0, f_fixed=None, gs=None, model=None):
         qq = f * qhz
         qe = max(0.05, qq - f * phz * 0.95)
     fan = min(0.200, par.get('fan0', 0.020) * (rpm(par, f, ta, model) / 520.0) ** 3)
-    p = (f * phz + par.get('pf', 0.0) * f / 50.0) / (1 - min(0.5, par['d'] * v9.frost_rate(ta, rh, ts) * 1000)) + fan + 0.010
+    pcomp = f * phz
+    pcomp += par.get('pf', 0.0) * f / 50.0 + par.get('wl', 0.0) + par.get('kq', 0.0) * pcomp * pcomp
+    p = pcomp / (1 - min(0.5, par['d'] * v9.frost_rate(ta, rh, ts) * 1000)) + fan + 0.010
     return (p, f, te) if not f_fixed else (p, qq, te)
 
 
@@ -156,7 +165,9 @@ def power_cool(par, q, ta, tw, xref=5.0, model=None):
         f = q / qhz
         qc = q + 0.95 * f * phz
     fan = min(0.200, par.get('fan0', 0.020) * (rpm(par, f, ta, model) * COOL_FAN.get(model, 1.25) / 520.0) ** 3)
-    return f * phz + par.get('pf', 0.0) * f / 50.0 + fan + 0.010, f
+    pcomp = f * phz
+    pcomp += par.get('pf', 0.0) * f / 50.0 + par.get('wl', 0.0) + par.get('kq', 0.0) * pcomp * pcomp
+    return pcomp + fan + 0.010, f
 
 
 def datasheet(par):
@@ -172,7 +183,8 @@ def datasheet(par):
 
 
 def make_unpack(free, fixed):
-    names = list(BASE) + [n for n in ('hzs', 'kv', 'ks', 'ki', 'kv1', 'kl', 'ks1', 'pf', 'fan0') if n in free] + \
+    names = [n for n in BASE if n not in fixed.get('_fixed', ())] + \
+        [n for n in ('hzs', 'kv', 'ks', 'ki', 'kv1', 'kl', 'ks1', 'pf', 'fan0', 'wl', 'kq', 'sh', 'b', 'split') if n in free] + \
         sorted(n for n in free if n.startswith('off_') or n.startswith('fs_'))
 
     def unpack(th):
@@ -196,6 +208,16 @@ def make_unpack(free, fixed):
         for n in ('kv', 'ks', 'ki', 'kv1', 'kl', 'ks1', 'pf'):
             if n in free:
                 par[n] = min(0.5, abs(par[n]))
+        if 'wl' in free:
+            par['wl'] = min(0.3, abs(par['wl']))
+        if 'kq' in free:
+            par['kq'] = min(0.5, abs(par['kq']))
+        if 'sh' in free:
+            par['sh'] = min(15.0, max(0.5, abs(par['sh'])))
+        if 'b' in free:
+            par['b'] = min(10.0, max(0.3, abs(par['b'])))
+        if 'split' in free:
+            par['split'] = min(0.95, max(0.05, abs(par['split'])))
         return par
     return names, unpack
 
@@ -391,6 +413,7 @@ def main():
     ap.add_argument('--pin-plaus', type=float, default=0.0)
     ap.add_argument('--cool', action='store_true')
     ap.add_argument('--cv-range', default='0,0.3')
+    ap.add_argument('--fix', default='')
     ap.add_argument('--w-cool', type=float, default=1.0)
     ap.add_argument('--skip-low-maxhz', action='store_true')
     ap.add_argument('--iter', type=int, default=4000)
@@ -408,6 +431,13 @@ def main():
         free |= {'fs_' + m for m in models[1:]}
     fixed = {'b': a.b, 'split': a.split, 'fan_slope': a.fan_slope, 'fan_r20': a.fan_r20, 'fan_ta': a.fan_ta,
              'fan_exp': a.fan_exp, 'ds_flow': a.ds_flow, 'cv_range': tuple(float(v) for v in a.cv_range.split(','))}
+    for kv_ in filter(None, a.fix.split(',')):
+        k_, v_ = kv_.split('=')
+        fixed[k_] = float(v_)
+    fixed['_fixed'] = tuple(k.split('=')[0] for k in filter(None, a.fix.split(',')))
+    for k_ in ('b', 'split'):
+        if k_ in free:
+            fixed.pop(k_, None)
     pts_all = load_points(models)
     pts = [x for x in pts_all if x['model'] != a.holdout_model]
     selection = None
