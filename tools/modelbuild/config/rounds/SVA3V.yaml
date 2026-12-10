@@ -1,0 +1,32 @@
+# Round SVA3V: validation only. The SVA3 max-frequency variants on the public 7J units with the measured return temperature,
+# raw and with the 7-day running level factor, steady view and error per dT / flow rate.
+round: "SVA3V"
+note: "SVA3V (10 Dec 2026): OEM validation of the SVA3 max-frequency variants."
+series: "J"
+rows: 0
+outer: 1
+jobs:
+  - name: "SVA3V-sva3_below"
+    module: "studies.validate_oem"
+    units: [159, 548, 607, 731]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/studies/simple_params/sva3_below.json --model MDC07J3E5 --start-opts S0"
+    extra: ""
+  - name: "SVA3V-sva3_below25"
+    module: "studies.validate_oem"
+    units: [159, 548, 607, 731]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/studies/simple_params/sva3_below25.json --model MDC07J3E5 --start-opts S0"
+    extra: ""
+  - name: "SVA3V-sva3_belownt"
+    module: "studies.validate_oem"
+    units: [159, 548, 607, 731]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/studies/simple_params/sva3_belownt.json --model MDC07J3E5 --start-opts S0"
+    extra: ""
