@@ -1,0 +1,2625 @@
+{
+ "what": "defrost handling: split (A), split clean-coil (B), lumped (C)",
+ "fitted_model": {
+  "format": 1,
+  "fit_round": "Y",
+  "date": "2026-12-08",
+  "code_version": "0.28.0",
+  "run": "GitHub Actions run 48167405654",
+  "units": [
+   159,
+   548,
+   607,
+   731
+  ],
+  "data_months": "heating months before 1 Nov 2026, 1-minute steady rows",
+  "converted_from": "series_data.py (9 Dec 2026, parameter names converted to the readable names)",
+  "description": "iteration Y (8 Dec 2026, run 48167405654): 4 MID-metered MDC07J3E5 units on heatpumpmonitor.org (159, 548, 607, 731), 1-minute steady rows before 1 Nov 2026, air from the weather archive, one level factor per unit (0.95-1.06), soft 19.5 Hz floor; held-out November 2026: 2.4-3.1 % per steady minute with a local level factor"
+ },
+ "series": "J",
+ "model": "MDC07J3E5",
+ "source": "HeatpumpMonitor.org / OpenEnergyMonitor community, data CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
+ "units": {
+  "159": {
+   "samples": 406564,
+   "first": "2025-10-01",
+   "last": "2026-12-10",
+   "train_from": "2025-10-01",
+   "test_from": "2026-10-01",
+   "heater_minutes": 318,
+   "ice_profile": {
+    "n_minutes": 270502,
+    "with_model": true,
+    "cells": 342,
+    "air<=5": {
+     "until_next_defrost": {
+      "0-5": {
+       "n": 7368,
+       "cop": 3.443,
+       "air": -0.3,
+       "flowT": 30.4,
+       "q_kw": 4.44,
+       "cop_vs_cell_pct": [
+        -27.6,
+        -20.3,
+        -7.2
+       ],
+       "elec_meas_over_model_pct": [
+        -6.9,
+        14.4,
+        31.0
+       ],
+       "heat_meas_over_model_pct": [
+        -20.0,
+        -11.2,
+        2.6
+       ]
+      },
+      "5-10": {
+       "n": 10416,
+       "cop": 3.382,
+       "air": -0.2,
+       "flowT": 31.1,
+       "q_kw": 4.73,
+       "cop_vs_cell_pct": [
+        -24.4,
+        -17.6,
+        -12.4
+       ],
+       "elec_meas_over_model_pct": [
+        7.1,
+        15.6,
+        26.5
+       ],
+       "heat_meas_over_model_pct": [
+        -16.8,
+        -10.3,
+        -4.8
+       ]
+      },
+      "10-15": {
+       "n": 10333,
+       "cop": 3.666,
+       "air": -0.2,
+       "flowT": 31.3,
+       "q_kw": 5.19,
+       "cop_vs_cell_pct": [
+        -16.4,
+        -11.0,
+        -6.3
+       ],
+       "elec_meas_over_model_pct": [
+        -0.9,
+        4.2,
+        10.9
+       ],
+       "heat_meas_over_model_pct": [
+        -7.8,
+        -3.2,
+        0.6
+       ]
+      },
+      "15-20": {
+       "n": 10239,
+       "cop": 3.774,
+       "air": -0.2,
+       "flowT": 31.4,
+       "q_kw": 5.36,
+       "cop_vs_cell_pct": [
+        -12.6,
+        -7.9,
+        -3.5
+       ],
+       "elec_meas_over_model_pct": [
+        -5.0,
+        -0.6,
+        4.4
+       ],
+       "heat_meas_over_model_pct": [
+        -3.4,
+        0.4,
+        3.7
+       ]
+      },
+      "20-30": {
+       "n": 18642,
+       "cop": 3.883,
+       "air": -0.2,
+       "flowT": 31.4,
+       "q_kw": 5.64,
+       "cop_vs_cell_pct": [
+        -10.1,
+        -5.3,
+        -0.9
+       ],
+       "elec_meas_over_model_pct": [
+        -8.2,
+        -4.6,
+        0.4
+       ],
+       "heat_meas_over_model_pct": [
+        -0.3,
+        3.7,
+        6.4
+       ]
+      },
+      "30-45": {
+       "n": 11323,
+       "cop": 4.116,
+       "air": 1.0,
+       "flowT": 30.9,
+       "q_kw": 4.77,
+       "cop_vs_cell_pct": [
+        -8.4,
+        -3.7,
+        0.6
+       ],
+       "elec_meas_over_model_pct": [
+        -5.7,
+        -1.5,
+        4.3
+       ],
+       "heat_meas_over_model_pct": [
+        -3.4,
+        1.4,
+        4.8
+       ]
+      },
+      "45-60": {
+       "n": 6053,
+       "cop": 4.36,
+       "air": 1.8,
+       "flowT": 30.1,
+       "q_kw": 3.75,
+       "cop_vs_cell_pct": [
+        -7.3,
+        -2.5,
+        1.4
+       ],
+       "elec_meas_over_model_pct": [
+        -5.8,
+        -0.3,
+        4.8
+       ],
+       "heat_meas_over_model_pct": [
+        -4.0,
+        0.4,
+        4.9
+       ]
+      },
+      "60-90": {
+       "n": 8309,
+       "cop": 4.493,
+       "air": 2.1,
+       "flowT": 29.8,
+       "q_kw": 3.29,
+       "cop_vs_cell_pct": [
+        -6.3,
+        -1.6,
+        1.6
+       ],
+       "elec_meas_over_model_pct": [
+        -4.7,
+        0.4,
+        4.9
+       ],
+       "heat_meas_over_model_pct": [
+        -4.1,
+        -0.3,
+        4.4
+       ]
+      },
+      "90-180": {
+       "n": 17046,
+       "cop": 4.711,
+       "air": 2.8,
+       "flowT": 29.5,
+       "q_kw": 2.94,
+       "cop_vs_cell_pct": [
+        -6.5,
+        -1.4,
+        1.9
+       ],
+       "elec_meas_over_model_pct": [
+        -3.4,
+        1.3,
+        5.7
+       ],
+       "heat_meas_over_model_pct": [
+        -4.8,
+        -0.9,
+        3.0
+       ]
+      },
+      "none<=3h": {
+       "n": 67035,
+       "cop": 5.168,
+       "air": 3.7,
+       "flowT": 29.1,
+       "q_kw": 2.76,
+       "cop_vs_cell_pct": [
+        -2.9,
+        0.4,
+        3.2
+       ],
+       "elec_meas_over_model_pct": [
+        -6.0,
+        -3.9,
+        -1.0
+       ],
+       "heat_meas_over_model_pct": [
+        0.9,
+        3.7,
+        5.8
+       ]
+      }
+     },
+     "since_defrost": {
+      "0-5": {
+       "n": 10124,
+       "cop": 3.158,
+       "air": -0.3,
+       "flowT": 30.3,
+       "q_kw": 5.73,
+       "cop_vs_cell_pct": [
+        -34.1,
+        -24.5,
+        -11.9
+       ],
+       "elec_meas_over_model_pct": [
+        -1.7,
+        14.4,
+        39.9
+       ],
+       "heat_meas_over_model_pct": [
+        -21.7,
+        -8.8,
+        1.1
+       ]
+      },
+      "5-10": {
+       "n": 10258,
+       "cop": 3.796,
+       "air": -0.3,
+       "flowT": 31.3,
+       "q_kw": 6.77,
+       "cop_vs_cell_pct": [
+        -9.7,
+        -5.4,
+        -0.9
+       ],
+       "elec_meas_over_model_pct": [
+        -11.1,
+        -6.3,
+        0.1
+       ],
+       "heat_meas_over_model_pct": [
+        -0.1,
+        4.6,
+        8.7
+       ]
+      },
+      "10-15": {
+       "n": 10227,
+       "cop": 3.834,
+       "air": -0.3,
+       "flowT": 31.7,
+       "q_kw": 6.07,
+       "cop_vs_cell_pct": [
+        -9.6,
+        -5.6,
+        -0.8
+       ],
+       "elec_meas_over_model_pct": [
+        -9.7,
+        -5.1,
+        0.5
+       ],
+       "heat_meas_over_model_pct": [
+        -0.4,
+        3.9,
+        7.5
+       ]
+      },
+      "15-20": {
+       "n": 10169,
+       "cop": 3.873,
+       "air": -0.3,
+       "flowT": 31.5,
+       "q_kw": 5.61,
+       "cop_vs_cell_pct": [
+        -9.3,
+        -4.4,
+        0.9
+       ],
+       "elec_meas_over_model_pct": [
+        -9.6,
+        -5.1,
+        0.4
+       ],
+       "heat_meas_over_model_pct": [
+        -0.3,
+        4.0,
+        7.7
+       ]
+      },
+      "20-30": {
+       "n": 20140,
+       "cop": 3.694,
+       "air": -0.3,
+       "flowT": 31.3,
+       "q_kw": 5.22,
+       "cop_vs_cell_pct": [
+        -14.8,
+        -8.3,
+        -3.0
+       ],
+       "elec_meas_over_model_pct": [
+        -3.0,
+        0.7,
+        6.0
+       ],
+       "heat_meas_over_model_pct": [
+        -4.4,
+        -0.5,
+        2.3
+       ]
+      },
+      "30-45": {
+       "n": 21118,
+       "cop": 3.723,
+       "air": 0.0,
+       "flowT": 30.9,
+       "q_kw": 4.64,
+       "cop_vs_cell_pct": [
+        -19.3,
+        -7.7,
+        -1.0
+       ],
+       "elec_meas_over_model_pct": [
+        -3.8,
+        1.9,
+        15.3
+       ],
+       "heat_meas_over_model_pct": [
+        -10.8,
+        -1.6,
+        2.9
+       ]
+      },
+      "45-60": {
+       "n": 7954,
+       "cop": 4.258,
+       "air": 1.4,
+       "flowT": 30.6,
+       "q_kw": 4.13,
+       "cop_vs_cell_pct": [
+        -8.5,
+        -2.2,
+        1.6
+       ],
+       "elec_meas_over_model_pct": [
+        -7.5,
+        -1.0,
+        7.3
+       ],
+       "heat_meas_over_model_pct": [
+        -5.5,
+        0.8,
+        5.9
+       ]
+      },
+      "60-+": {
+       "n": 51549,
+       "cop": 4.944,
+       "air": 3.0,
+       "flowT": 29.3,
+       "q_kw": 2.76,
+       "cop_vs_cell_pct": [
+        -5.0,
+        -0.7,
+        2.3
+       ],
+       "elec_meas_over_model_pct": [
+        -6.0,
+        -3.2,
+        2.9
+       ],
+       "heat_meas_over_model_pct": [
+        -2.5,
+        3.1,
+        5.8
+       ]
+      }
+     },
+     "since_start": {
+      "0-5": {
+       "n": 161,
+       "cop": 4.494,
+       "air": 4.3,
+       "flowT": 27.8,
+       "q_kw": 5.16,
+       "cop_vs_cell_pct": [
+        -33.0,
+        -6.8,
+        4.4
+       ],
+       "elec_meas_over_model_pct": [
+        -10.5,
+        -2.9,
+        41.1
+       ],
+       "heat_meas_over_model_pct": [
+        -22.2,
+        2.0,
+        7.8
+       ]
+      },
+      "5-10": {
+       "n": 743,
+       "cop": 4.216,
+       "air": 2.5,
+       "flowT": 29.8,
+       "q_kw": 6.7,
+       "cop_vs_cell_pct": [
+        -8.9,
+        -1.7,
+        3.6
+       ],
+       "elec_meas_over_model_pct": [
+        -14.3,
+        -9.1,
+        -3.6
+       ],
+       "heat_meas_over_model_pct": [
+        2.5,
+        7.2,
+        11.4
+       ]
+      },
+      "10-15": {
+       "n": 947,
+       "cop": 4.301,
+       "air": 2.4,
+       "flowT": 30.6,
+       "q_kw": 6.7,
+       "cop_vs_cell_pct": [
+        -7.4,
+        -1.5,
+        3.6
+       ],
+       "elec_meas_over_model_pct": [
+        -16.0,
+        -11.3,
+        -5.3
+       ],
+       "heat_meas_over_model_pct": [
+        4.1,
+        9.5,
+        12.8
+       ]
+      },
+      "15-20": {
+       "n": 882,
+       "cop": 4.331,
+       "air": 2.7,
+       "flowT": 30.7,
+       "q_kw": 6.3,
+       "cop_vs_cell_pct": [
+        -8.2,
+        -1.8,
+        2.4
+       ],
+       "elec_meas_over_model_pct": [
+        -13.9,
+        -8.1,
+        -2.2
+       ],
+       "heat_meas_over_model_pct": [
+        1.5,
+        6.4,
+        11.2
+       ]
+      },
+      "20-30": {
+       "n": 1474,
+       "cop": 4.526,
+       "air": 3.2,
+       "flowT": 30.6,
+       "q_kw": 5.76,
+       "cop_vs_cell_pct": [
+        -9.1,
+        -2.7,
+        2.5
+       ],
+       "elec_meas_over_model_pct": [
+        -14.7,
+        -9.5,
+        -1.9
+       ],
+       "heat_meas_over_model_pct": [
+        1.4,
+        7.5,
+        11.9
+       ]
+      },
+      "30-45": {
+       "n": 1646,
+       "cop": 4.759,
+       "air": 3.6,
+       "flowT": 30.0,
+       "q_kw": 4.95,
+       "cop_vs_cell_pct": [
+        -8.3,
+        -1.7,
+        3.5
+       ],
+       "elec_meas_over_model_pct": [
+        -12.3,
+        -7.1,
+        -2.1
+       ],
+       "heat_meas_over_model_pct": [
+        1.5,
+        5.8,
+        10.2
+       ]
+      },
+      "45-60": {
+       "n": 1340,
+       "cop": 4.95,
+       "air": 4.0,
+       "flowT": 29.6,
+       "q_kw": 4.03,
+       "cop_vs_cell_pct": [
+        -4.8,
+        -0.4,
+        4.3
+       ],
+       "elec_meas_over_model_pct": [
+        -10.5,
+        -5.6,
+        -1.5
+       ],
+       "heat_meas_over_model_pct": [
+        1.2,
+        5.0,
+        9.1
+       ]
+      },
+      "60-+": {
+       "n": 39475,
+       "cop": 5.181,
+       "air": 3.9,
+       "flowT": 29.1,
+       "q_kw": 2.77,
+       "cop_vs_cell_pct": [
+        -4.9,
+        -0.1,
+        2.9
+       ],
+       "elec_meas_over_model_pct": [
+        -6.0,
+        -2.9,
+        4.6
+       ],
+       "heat_meas_over_model_pct": [
+        -4.0,
+        2.8,
+        5.8
+       ]
+      }
+     }
+    },
+    "-2..2": {
+     "until_next_defrost": {
+      "0-5": {
+       "n": 4591,
+       "cop": 3.433,
+       "air": 0.0,
+       "flowT": 30.2,
+       "q_kw": 4.26,
+       "cop_vs_cell_pct": [
+        -27.9,
+        -20.7,
+        -8.0
+       ],
+       "elec_meas_over_model_pct": [
+        -9.6,
+        18.5,
+        34.7
+       ],
+       "heat_meas_over_model_pct": [
+        -22.1,
+        -13.0,
+        6.4
+       ]
+      },
+      "5-10": {
+       "n": 6483,
+       "cop": 3.462,
+       "air": 0.0,
+       "flowT": 30.9,
+       "q_kw": 4.58,
+       "cop_vs_cell_pct": [
+        -25.1,
+        -17.6,
+        -12.5
+       ],
+       "elec_meas_over_model_pct": [
+        7.0,
+        15.1,
+        26.4
+       ],
+       "heat_meas_over_model_pct": [
+        -17.5,
+        -10.4,
+        -4.9
+       ]
+      },
+      "10-15": {
+       "n": 6401,
+       "cop": 3.739,
+       "air": 0.0,
+       "flowT": 31.1,
+       "q_kw": 5.04,
+       "cop_vs_cell_pct": [
+        -16.1,
+        -10.6,
+        -6.1
+       ],
+       "elec_meas_over_model_pct": [
+        -1.3,
+        4.1,
+        10.4
+       ],
+       "heat_meas_over_model_pct": [
+        -7.2,
+        -2.8,
+        0.9
+       ]
+      },
+      "15-20": {
+       "n": 6308,
+       "cop": 3.842,
+       "air": 0.0,
+       "flowT": 31.1,
+       "q_kw": 5.18,
+       "cop_vs_cell_pct": [
+        -11.7,
+        -7.4,
+        -3.1
+       ],
+       "elec_meas_over_model_pct": [
+        -5.1,
+        -1.0,
+        5.0
+       ],
+       "heat_meas_over_model_pct": [
+        -3.7,
+        0.8,
+        3.9
+       ]
+      },
+      "20-30": {
+       "n": 11347,
+       "cop": 3.943,
+       "air": 0.1,
+       "flowT": 31.2,
+       "q_kw": 5.47,
+       "cop_vs_cell_pct": [
+        -8.7,
+        -4.4,
+        -0.3
+       ],
+       "elec_meas_over_model_pct": [
+        -8.2,
+        -4.2,
+        1.3
+       ],
+       "heat_meas_over_model_pct": [
+        -0.9,
+        3.4,
+        6.3
+       ]
+      },
+      "30-45": {
+       "n": 5797,
+       "cop": 4.124,
+       "air": 0.9,
+       "flowT": 30.8,
+       "q_kw": 4.5,
+       "cop_vs_cell_pct": [
+        -7.0,
+        -2.8,
+        1.1
+       ],
+       "elec_meas_over_model_pct": [
+        -7.5,
+        -1.1,
+        4.3
+       ],
+       "heat_meas_over_model_pct": [
+        -3.6,
+        1.0,
+        5.8
+       ]
+      },
+      "45-60": {
+       "n": 3022,
+       "cop": 4.242,
+       "air": 1.2,
+       "flowT": 30.3,
+       "q_kw": 3.98,
+       "cop_vs_cell_pct": [
+        -5.5,
+        -1.4,
+        2.3
+       ],
+       "elec_meas_over_model_pct": [
+        -6.5,
+        -0.8,
+        5.0
+       ],
+       "heat_meas_over_model_pct": [
+        -4.1,
+        0.7,
+        5.9
+       ]
+      },
+      "60-90": {
+       "n": 4012,
+       "cop": 4.3,
+       "air": 1.4,
+       "flowT": 30.0,
+       "q_kw": 3.65,
+       "cop_vs_cell_pct": [
+        -4.5,
+        -0.8,
+        2.2
+       ],
+       "elec_meas_over_model_pct": [
+        -4.4,
+        0.1,
+        4.3
+       ],
+       "heat_meas_over_model_pct": [
+        -3.5,
+        0.1,
+        3.7
+       ]
+      },
+      "90-180": {
+       "n": 5076,
+       "cop": 4.328,
+       "air": 1.6,
+       "flowT": 29.8,
+       "q_kw": 3.2,
+       "cop_vs_cell_pct": [
+        -4.3,
+        -0.6,
+        2.5
+       ],
+       "elec_meas_over_model_pct": [
+        -5.4,
+        0.2,
+        4.2
+       ],
+       "heat_meas_over_model_pct": [
+        -3.5,
+        -0.1,
+        4.9
+       ]
+      },
+      "none<=3h": {
+       "n": 6312,
+       "cop": 4.457,
+       "air": 1.6,
+       "flowT": 29.6,
+       "q_kw": 3.04,
+       "cop_vs_cell_pct": [
+        -3.0,
+        0.7,
+        6.5
+       ],
+       "elec_meas_over_model_pct": [
+        -5.9,
+        -0.4,
+        3.9
+       ],
+       "heat_meas_over_model_pct": [
+        -3.5,
+        0.5,
+        5.2
+       ]
+      }
+     },
+     "since_defrost": {
+      "0-5": {
+       "n": 6324,
+       "cop": 3.213,
+       "air": 0.0,
+       "flowT": 30.2,
+       "q_kw": 5.76,
+       "cop_vs_cell_pct": [
+        -33.1,
+        -24.4,
+        -13.7
+       ],
+       "elec_meas_over_model_pct": [
+        1.7,
+        19.1,
+        41.1
+       ],
+       "heat_meas_over_model_pct": [
+        -21.9,
+        -11.7,
+        -1.2
+       ]
+      },
+      "5-10": {
+       "n": 6409,
+       "cop": 3.871,
+       "air": 0.0,
+       "flowT": 31.2,
+       "q_kw": 6.49,
+       "cop_vs_cell_pct": [
+        -8.8,
+        -4.8,
+        -0.6
+       ],
+       "elec_meas_over_model_pct": [
+        -11.0,
+        -6.0,
+        -1.7
+       ],
+       "heat_meas_over_model_pct": [
+        1.2,
+        4.5,
+        8.8
+       ]
+      },
+      "10-15": {
+       "n": 6376,
+       "cop": 3.896,
+       "air": 0.0,
+       "flowT": 31.4,
+       "q_kw": 5.87,
+       "cop_vs_cell_pct": [
+        -8.9,
+        -5.2,
+        -0.6
+       ],
+       "elec_meas_over_model_pct": [
+        -9.7,
+        -4.9,
+        -0.4
+       ],
+       "heat_meas_over_model_pct": [
+        0.3,
+        3.7,
+        7.7
+       ]
+      },
+      "15-20": {
+       "n": 6327,
+       "cop": 3.945,
+       "air": 0.0,
+       "flowT": 31.2,
+       "q_kw": 5.43,
+       "cop_vs_cell_pct": [
+        -8.9,
+        -4.1,
+        1.1
+       ],
+       "elec_meas_over_model_pct": [
+        -10.1,
+        -4.9,
+        0.1
+       ],
+       "heat_meas_over_model_pct": [
+        -0.1,
+        3.7,
+        8.1
+       ]
+      },
+      "20-30": {
+       "n": 12501,
+       "cop": 3.791,
+       "air": 0.0,
+       "flowT": 31.1,
+       "q_kw": 5.05,
+       "cop_vs_cell_pct": [
+        -15.4,
+        -8.5,
+        -3.2
+       ],
+       "elec_meas_over_model_pct": [
+        -3.5,
+        2.0,
+        9.1
+       ],
+       "heat_meas_over_model_pct": [
+        -6.4,
+        -1.4,
+        2.8
+       ]
+      },
+      "30-45": {
+       "n": 12387,
+       "cop": 3.838,
+       "air": 0.2,
+       "flowT": 30.7,
+       "q_kw": 4.48,
+       "cop_vs_cell_pct": [
+        -21.2,
+        -8.9,
+        -1.2
+       ],
+       "elec_meas_over_model_pct": [
+        -5.4,
+        4.5,
+        21.0
+       ],
+       "heat_meas_over_model_pct": [
+        -13.9,
+        -3.7,
+        4.3
+       ]
+      },
+      "45-60": {
+       "n": 4009,
+       "cop": 4.197,
+       "air": 1.0,
+       "flowT": 30.5,
+       "q_kw": 4.0,
+       "cop_vs_cell_pct": [
+        -8.8,
+        -1.9,
+        1.9
+       ],
+       "elec_meas_over_model_pct": [
+        -5.4,
+        0.1,
+        10.2
+       ],
+       "heat_meas_over_model_pct": [
+        -8.0,
+        -0.1,
+        4.4
+       ]
+      },
+      "60-+": {
+       "n": 12479,
+       "cop": 4.249,
+       "air": 1.5,
+       "flowT": 29.8,
+       "q_kw": 3.02,
+       "cop_vs_cell_pct": [
+        -7.6,
+        -1.9,
+        2.1
+       ],
+       "elec_meas_over_model_pct": [
+        -1.5,
+        3.3,
+        7.6
+       ],
+       "heat_meas_over_model_pct": [
+        -6.5,
+        -2.5,
+        1.3
+       ]
+      }
+     },
+     "since_start": {
+      "5-10": {
+       "n": 236,
+       "cop": 3.737,
+       "air": 0.6,
+       "flowT": 30.5,
+       "q_kw": 7.64,
+       "cop_vs_cell_pct": [
+        -10.6,
+        -3.4,
+        1.1
+       ],
+       "elec_meas_over_model_pct": [
+        -11.4,
+        -8.0,
+        -4.0
+       ],
+       "heat_meas_over_model_pct": [
+        3.2,
+        6.4,
+        9.6
+       ]
+      },
+      "10-15": {
+       "n": 312,
+       "cop": 3.85,
+       "air": 0.6,
+       "flowT": 31.2,
+       "q_kw": 7.63,
+       "cop_vs_cell_pct": [
+        -10.7,
+        -7.6,
+        -2.0
+       ],
+       "elec_meas_over_model_pct": [
+        -15.6,
+        -10.6,
+        -5.5
+       ],
+       "heat_meas_over_model_pct": [
+        4.2,
+        8.6,
+        13.2
+       ]
+      },
+      "15-20": {
+       "n": 268,
+       "cop": 3.855,
+       "air": 0.6,
+       "flowT": 31.1,
+       "q_kw": 6.86,
+       "cop_vs_cell_pct": [
+        -13.1,
+        -8.4,
+        -0.3
+       ],
+       "elec_meas_over_model_pct": [
+        -13.6,
+        -8.1,
+        -1.0
+       ],
+       "heat_meas_over_model_pct": [
+        0.8,
+        6.1,
+        11.4
+       ]
+      },
+      "20-30": {
+       "n": 365,
+       "cop": 3.824,
+       "air": 0.7,
+       "flowT": 31.1,
+       "q_kw": 6.28,
+       "cop_vs_cell_pct": [
+        -15.4,
+        -8.5,
+        0.0
+       ],
+       "elec_meas_over_model_pct": [
+        -13.5,
+        -7.7,
+        1.1
+       ],
+       "heat_meas_over_model_pct": [
+        -0.8,
+        5.8,
+        10.7
+       ]
+      },
+      "30-45": {
+       "n": 289,
+       "cop": 3.931,
+       "air": 1.4,
+       "flowT": 30.9,
+       "q_kw": 5.75,
+       "cop_vs_cell_pct": [
+        -14.8,
+        -5.5,
+        5.4
+       ],
+       "elec_meas_over_model_pct": [
+        -12.3,
+        -7.0,
+        -1.0
+       ],
+       "heat_meas_over_model_pct": [
+        0.7,
+        5.4,
+        10.0
+       ]
+      },
+      "45-60": {
+       "n": 168,
+       "cop": 4.188,
+       "air": 1.5,
+       "flowT": 30.7,
+       "q_kw": 5.25,
+       "cop_vs_cell_pct": [
+        -6.7,
+        -1.6,
+        4.6
+       ],
+       "elec_meas_over_model_pct": [
+        -12.0,
+        -5.6,
+        0.8
+       ],
+       "heat_meas_over_model_pct": [
+        -0.8,
+        4.7,
+        9.9
+       ]
+      },
+      "60-+": {
+       "n": 3904,
+       "cop": 4.434,
+       "air": 1.5,
+       "flowT": 29.5,
+       "q_kw": 2.87,
+       "cop_vs_cell_pct": [
+        -7.9,
+        -1.7,
+        2.6
+       ],
+       "elec_meas_over_model_pct": [
+        0.4,
+        4.7,
+        8.7
+       ],
+       "heat_meas_over_model_pct": [
+        -7.4,
+        -4.0,
+        -0.3
+       ]
+      }
+     }
+    },
+    "air>=7": {
+     "until_next_defrost": {
+      "0-5": {
+       "n": 84,
+       "cop": 6.353,
+       "air": 9.0,
+       "flowT": 27.7,
+       "q_kw": 3.15,
+       "cop_vs_cell_pct": [
+        -4.2,
+        0.9,
+        3.4
+       ],
+       "elec_meas_over_model_pct": [
+        -9.2,
+        -4.0,
+        2.8
+       ],
+       "heat_meas_over_model_pct": [
+        -2.1,
+        3.9,
+        7.8
+       ]
+      },
+      "5-10": {
+       "n": 130,
+       "cop": 6.247,
+       "air": 9.0,
+       "flowT": 27.9,
+       "q_kw": 3.11,
+       "cop_vs_cell_pct": [
+        -4.9,
+        -0.9,
+        2.7
+       ],
+       "elec_meas_over_model_pct": [
+        -10.2,
+        -4.2,
+        3.9
+       ],
+       "heat_meas_over_model_pct": [
+        -3.2,
+        3.9,
+        8.2
+       ]
+      },
+      "10-15": {
+       "n": 119,
+       "cop": 6.225,
+       "air": 9.0,
+       "flowT": 27.8,
+       "q_kw": 3.03,
+       "cop_vs_cell_pct": [
+        -4.6,
+        -0.5,
+        3.2
+       ],
+       "elec_meas_over_model_pct": [
+        -9.2,
+        -3.0,
+        4.2
+       ],
+       "heat_meas_over_model_pct": [
+        -3.4,
+        2.7,
+        7.7
+       ]
+      },
+      "15-20": {
+       "n": 115,
+       "cop": 6.255,
+       "air": 9.0,
+       "flowT": 27.9,
+       "q_kw": 3.08,
+       "cop_vs_cell_pct": [
+        -4.3,
+        -0.1,
+        3.5
+       ],
+       "elec_meas_over_model_pct": [
+        -10.5,
+        -2.6,
+        3.1
+       ],
+       "heat_meas_over_model_pct": [
+        -2.5,
+        2.1,
+        8.7
+       ]
+      },
+      "20-30": {
+       "n": 169,
+       "cop": 6.343,
+       "air": 8.9,
+       "flowT": 28.1,
+       "q_kw": 3.02,
+       "cop_vs_cell_pct": [
+        -3.5,
+        0.2,
+        4.1
+       ],
+       "elec_meas_over_model_pct": [
+        -7.9,
+        -3.6,
+        3.0
+       ],
+       "heat_meas_over_model_pct": [
+        -2.4,
+        3.1,
+        7.0
+       ]
+      },
+      "30-45": {
+       "n": 231,
+       "cop": 6.261,
+       "air": 8.5,
+       "flowT": 28.2,
+       "q_kw": 2.98,
+       "cop_vs_cell_pct": [
+        -3.8,
+        -0.9,
+        4.0
+       ],
+       "elec_meas_over_model_pct": [
+        -6.5,
+        -1.0,
+        2.8
+       ],
+       "heat_meas_over_model_pct": [
+        -2.2,
+        0.9,
+        5.4
+       ]
+      },
+      "45-60": {
+       "n": 256,
+       "cop": 6.301,
+       "air": 8.5,
+       "flowT": 28.1,
+       "q_kw": 3.07,
+       "cop_vs_cell_pct": [
+        -5.3,
+        0.3,
+        4.8
+       ],
+       "elec_meas_over_model_pct": [
+        -7.9,
+        -2.2,
+        3.1
+       ],
+       "heat_meas_over_model_pct": [
+        -2.6,
+        1.8,
+        6.8
+       ]
+      },
+      "60-90": {
+       "n": 544,
+       "cop": 6.304,
+       "air": 8.6,
+       "flowT": 28.1,
+       "q_kw": 3.43,
+       "cop_vs_cell_pct": [
+        -5.1,
+        -1.3,
+        3.3
+       ],
+       "elec_meas_over_model_pct": [
+        -9.4,
+        -5.3,
+        0.9
+       ],
+       "heat_meas_over_model_pct": [
+        -0.7,
+        4.5,
+        7.8
+       ]
+      },
+      "90-180": {
+       "n": 1837,
+       "cop": 6.413,
+       "air": 8.9,
+       "flowT": 28.0,
+       "q_kw": 3.14,
+       "cop_vs_cell_pct": [
+        -3.1,
+        0.9,
+        4.8
+       ],
+       "elec_meas_over_model_pct": [
+        -10.0,
+        -6.5,
+        -2.1
+       ],
+       "heat_meas_over_model_pct": [
+        1.6,
+        5.6,
+        8.8
+       ]
+      },
+      "none<=3h": {
+       "n": 34125,
+       "cop": 6.242,
+       "air": 8.5,
+       "flowT": 27.9,
+       "q_kw": 3.09,
+       "cop_vs_cell_pct": [
+        -3.3,
+        -0.0,
+        3.1
+       ],
+       "elec_meas_over_model_pct": [
+        -9.4,
+        -5.7,
+        -2.0
+       ],
+       "heat_meas_over_model_pct": [
+        1.7,
+        5.2,
+        8.3
+       ]
+      }
+     },
+     "since_defrost": {
+      "60-+": {
+       "n": 592,
+       "cop": 6.141,
+       "air": 7.3,
+       "flowT": 29.3,
+       "q_kw": 2.98,
+       "cop_vs_cell_pct": [
+        -0.2,
+        1.1,
+        2.7
+       ],
+       "elec_meas_over_model_pct": [
+        -8.6,
+        -7.7,
+        -6.7
+       ],
+       "heat_meas_over_model_pct": [
+        6.2,
+        7.1,
+        8.0
+       ]
+      }
+     },
+     "since_start": {
+      "0-5": {
+       "n": 1980,
+       "cop": 5.477,
+       "air": 9.2,
+       "flowT": 27.0,
+       "q_kw": 5.07,
+       "cop_vs_cell_pct": [
+        -31.2,
+        -3.7,
+        22.7
+       ],
+       "elec_meas_over_model_pct": [
+        -21.3,
+        -8.8,
+        32.4
+       ],
+       "heat_meas_over_model_pct": [
+        -19.4,
+        5.5,
+        16.9
+       ]
+      },
+      "5-10": {
+       "n": 2425,
+       "cop": 6.134,
+       "air": 9.1,
+       "flowT": 27.1,
+       "q_kw": 4.89,
+       "cop_vs_cell_pct": [
+        -7.4,
+        -1.1,
+        5.8
+       ],
+       "elec_meas_over_model_pct": [
+        -15.7,
+        -10.4,
+        1.9
+       ],
+       "heat_meas_over_model_pct": [
+        -1.5,
+        7.8,
+        11.9
+       ]
+      },
+      "10-15": {
+       "n": 2440,
+       "cop": 6.27,
+       "air": 9.1,
+       "flowT": 27.1,
+       "q_kw": 4.24,
+       "cop_vs_cell_pct": [
+        -5.8,
+        -0.4,
+        5.1
+       ],
+       "elec_meas_over_model_pct": [
+        -17.2,
+        -7.4,
+        3.2
+       ],
+       "heat_meas_over_model_pct": [
+        -2.4,
+        5.7,
+        13.8
+       ]
+      },
+      "15-20": {
+       "n": 2392,
+       "cop": 6.18,
+       "air": 9.0,
+       "flowT": 27.1,
+       "q_kw": 3.64,
+       "cop_vs_cell_pct": [
+        -5.5,
+        -1.3,
+        3.1
+       ],
+       "elec_meas_over_model_pct": [
+        -13.7,
+        -5.3,
+        5.8
+       ],
+       "heat_meas_over_model_pct": [
+        -4.3,
+        4.6,
+        11.3
+       ]
+      },
+      "20-30": {
+       "n": 4624,
+       "cop": 6.187,
+       "air": 9.0,
+       "flowT": 27.2,
+       "q_kw": 3.24,
+       "cop_vs_cell_pct": [
+        -5.0,
+        -1.2,
+        2.3
+       ],
+       "elec_meas_over_model_pct": [
+        -10.8,
+        -4.0,
+        5.1
+       ],
+       "heat_meas_over_model_pct": [
+        -3.9,
+        3.5,
+        9.2
+       ]
+      },
+      "30-45": {
+       "n": 6412,
+       "cop": 6.298,
+       "air": 8.9,
+       "flowT": 27.0,
+       "q_kw": 3.16,
+       "cop_vs_cell_pct": [
+        -4.7,
+        -0.7,
+        2.7
+       ],
+       "elec_meas_over_model_pct": [
+        -9.2,
+        -4.2,
+        -0.5
+       ],
+       "heat_meas_over_model_pct": [
+        0.4,
+        3.7,
+        8.2
+       ]
+      },
+      "45-60": {
+       "n": 5829,
+       "cop": 6.439,
+       "air": 8.9,
+       "flowT": 27.4,
+       "q_kw": 3.12,
+       "cop_vs_cell_pct": [
+        -2.4,
+        1.0,
+        4.3
+       ],
+       "elec_meas_over_model_pct": [
+        -9.1,
+        -5.9,
+        -2.4
+       ],
+       "heat_meas_over_model_pct": [
+        2.1,
+        5.4,
+        8.2
+       ]
+      },
+      "60-+": {
+       "n": 15277,
+       "cop": 6.2,
+       "air": 8.1,
+       "flowT": 28.5,
+       "q_kw": 3.03,
+       "cop_vs_cell_pct": [
+        -2.4,
+        0.3,
+        3.0
+       ],
+       "elec_meas_over_model_pct": [
+        -8.7,
+        -6.0,
+        -3.2
+       ],
+       "heat_meas_over_model_pct": [
+        2.9,
+        5.5,
+        7.8
+       ]
+      }
+     }
+    },
+    "window_drop_share": {
+     "air<=5": {
+      "15before/10after": 0.259,
+      "20before/10after": 0.313,
+      "20before/15after": 0.368,
+      "30before/15after": 0.439,
+      "30before/20after": 0.459,
+      "45before/20after": 0.496,
+      "60before/30after": 0.537
+     },
+     "all": {
+      "15before/10after": 0.194,
+      "20before/10after": 0.235,
+      "20before/15after": 0.276,
+      "30before/15after": 0.33,
+      "30before/20after": 0.345,
+      "45before/20after": 0.374,
+      "60before/30after": 0.407
+     }
+    }
+   },
+   "defrost_level": {
+    "level": 1.158,
+    "counted": 1865,
+    "expected": 1608.9,
+    "run_h": 3618.3
+   },
+   "steady": {
+    "n": 6000,
+    "n_clean": 3568,
+    "kA": 0.9706,
+    "kB": 0.9587,
+    "n_air<5": 4100,
+    "icing_share": {
+     "next_defrost<=60min": 0.316,
+     "next_defrost<=120min": 0.448,
+     "next_defrost<=240min": 0.64
+    },
+    "icing_share_air<5": {
+     "next_defrost<=60min": 0.33,
+     "next_defrost<=120min": 0.466,
+     "next_defrost<=240min": 0.656
+    },
+    "not_clean_share": 0.405,
+    "not_clean_share_air<5": 0.404
+   },
+   "ice_penalty_air<5": {
+    "clean_ref_n": 270,
+    "by_next_defrost_min": {
+     "15-30": {
+      "n": 597,
+      "meas_over_model_rel": 1.0285,
+      "cop_median": 4.003,
+      "air_median": 0.7
+     },
+     "30-60": {
+      "n": 526,
+      "meas_over_model_rel": 1.0324,
+      "cop_median": 4.357,
+      "air_median": 1.7
+     },
+     "60-120": {
+      "n": 569,
+      "meas_over_model_rel": 1.0366,
+      "cop_median": 4.632,
+      "air_median": 2.5
+     },
+     "120-240": {
+      "n": 783,
+      "meas_over_model_rel": 1.021,
+      "cop_median": 4.914,
+      "air_median": 3.3
+     },
+     "240-inf/none": {
+      "n": 1416,
+      "meas_over_model_rel": 1.0006,
+      "cop_median": 5.163,
+      "air_median": 3.6
+     }
+    },
+    "by_since_defrost_min": {
+     "10-25": {
+      "n": 242,
+      "meas_over_model_rel": 0.9981,
+      "cop_median": 3.729,
+      "air_median": -0.5
+     },
+     "25-45": {
+      "n": 587,
+      "meas_over_model_rel": 1.0151,
+      "cop_median": 4.063,
+      "air_median": 0.7
+     },
+     "45-90": {
+      "n": 567,
+      "meas_over_model_rel": 1.0206,
+      "cop_median": 4.434,
+      "air_median": 2.0
+     },
+     "90-180": {
+      "n": 630,
+      "meas_over_model_rel": 1.0194,
+      "cop_median": 4.874,
+      "air_median": 3.0
+     },
+     "180-inf/none": {
+      "n": 2074,
+      "meas_over_model_rel": 1.0148,
+      "cop_median": 5.111,
+      "air_median": 3.5
+     }
+    }
+   },
+   "C15": {
+    "k": 0.9623,
+    "d_per_defrost_per_h": 0.0811,
+    "n_train": 4000,
+    "n_train_all": 12707,
+    "k_no_defrost_term": 1.0732
+   },
+   "C60": {
+    "k": 0.988,
+    "d_per_defrost_per_h": 0.2111,
+    "n_train": 1333,
+    "n_train_all": 2926,
+    "k_no_defrost_term": 1.1296
+   },
+   "C": {
+    "k": 0.9623,
+    "d_per_defrost_per_h": 0.0811,
+    "n_train": 4000,
+    "n_train_all": 12707,
+    "k_no_defrost_term": 1.0732
+   },
+   "train_score_15": {
+    "A": {
+     "n": 4000,
+     "mape": 14.11,
+     "medape": 11.61,
+     "bias_energy_pct": 4.46,
+     "bias_median_pct": 8.38,
+     "meas_kwh_x_h": 3617.5,
+     "pred_kwh_x_h": 3778.76
+    },
+    "B": {
+     "n": 4000,
+     "mape": 13.33,
+     "medape": 10.58,
+     "bias_energy_pct": 3.35,
+     "bias_median_pct": 7.16,
+     "meas_kwh_x_h": 3617.5,
+     "pred_kwh_x_h": 3738.68
+    },
+    "C15": {
+     "n": 4000,
+     "mape": 11.4,
+     "medape": 5.24,
+     "bias_energy_pct": -5.88,
+     "bias_median_pct": 1.1,
+     "meas_kwh_x_h": 3617.5,
+     "pred_kwh_x_h": 3404.73
+    },
+    "C60": {
+     "n": 4000,
+     "mape": 15.06,
+     "medape": 9.75,
+     "bias_energy_pct": 3.95,
+     "bias_median_pct": 6.87,
+     "meas_kwh_x_h": 3617.5,
+     "pred_kwh_x_h": 3760.52
+    },
+    "A0_no_defrost_term": {
+     "n": 4000,
+     "mape": 11.5,
+     "medape": 4.81,
+     "bias_energy_pct": -9.56,
+     "bias_median_pct": -0.75,
+     "meas_kwh_x_h": 3617.5,
+     "pred_kwh_x_h": 3271.69
+    },
+    "B0_no_defrost_term": {
+     "n": 4000,
+     "mape": 11.57,
+     "medape": 4.66,
+     "bias_energy_pct": -10.67,
+     "bias_median_pct": -1.97,
+     "meas_kwh_x_h": 3617.5,
+     "pred_kwh_x_h": 3231.61
+    },
+    "C0_one_factor_on_windows": {
+     "n": 4000,
+     "mape": 15.64,
+     "medape": 12.08,
+     "bias_energy_pct": 0.0,
+     "bias_median_pct": 9.74,
+     "meas_kwh_x_h": 3617.5,
+     "pred_kwh_x_h": 3617.55
+    }
+   },
+   "test_15": {
+    "A": {
+     "all": {
+      "n": 3861,
+      "mape": 12.7,
+      "medape": 9.34,
+      "bias_energy_pct": 2.83,
+      "bias_median_pct": 6.93,
+      "meas_kwh_x_h": 3242.58,
+      "pred_kwh_x_h": 3334.43
+     },
+     "air<5": {
+      "n": 2739,
+      "mape": 15.67,
+      "medape": 12.89,
+      "bias_energy_pct": 2.47,
+      "bias_median_pct": 9.04,
+      "meas_kwh_x_h": 2672.34,
+      "pred_kwh_x_h": 2738.37
+     },
+     "-2..2": {
+      "n": 1006,
+      "mape": 20.07,
+      "medape": 17.86,
+      "bias_energy_pct": 1.24,
+      "bias_median_pct": 9.5,
+      "meas_kwh_x_h": 1232.09,
+      "pred_kwh_x_h": 1247.4
+     },
+     "air>=5": {
+      "n": 1122,
+      "mape": 5.46,
+      "medape": 5.25,
+      "bias_energy_pct": 4.53,
+      "bias_median_pct": 4.97,
+      "meas_kwh_x_h": 570.23,
+      "pred_kwh_x_h": 596.06
+     },
+     "with_defrost": {
+      "n": 396,
+      "mape": 31.76,
+      "medape": 34.88,
+      "bias_energy_pct": -29.89,
+      "bias_median_pct": -34.88,
+      "meas_kwh_x_h": 430.68,
+      "pred_kwh_x_h": 301.96
+     },
+     "no_defrost_air<5": {
+      "n": 2343,
+      "mape": 12.95,
+      "medape": 11.79,
+      "bias_energy_pct": 8.69,
+      "bias_median_pct": 10.67,
+      "meas_kwh_x_h": 2241.67,
+      "pred_kwh_x_h": 2436.41
+     }
+    },
+    "B": {
+     "all": {
+      "n": 3861,
+      "mape": 11.95,
+      "medape": 8.34,
+      "bias_energy_pct": 1.73,
+      "bias_median_pct": 5.69,
+      "meas_kwh_x_h": 3242.58,
+      "pred_kwh_x_h": 3298.74
+     },
+     "air<5": {
+      "n": 2739,
+      "mape": 14.95,
+      "medape": 11.81,
+      "bias_energy_pct": 1.4,
+      "bias_median_pct": 7.83,
+      "meas_kwh_x_h": 2672.34,
+      "pred_kwh_x_h": 2709.83
+     },
+     "-2..2": {
+      "n": 1006,
+      "mape": 19.53,
+      "medape": 16.69,
+      "bias_energy_pct": 0.23,
+      "bias_median_pct": 8.36,
+      "meas_kwh_x_h": 1232.09,
+      "pred_kwh_x_h": 1234.97
+     },
+     "air>=5": {
+      "n": 1122,
+      "mape": 4.6,
+      "medape": 4.29,
+      "bias_energy_pct": 3.27,
+      "bias_median_pct": 3.72,
+      "meas_kwh_x_h": 570.23,
+      "pred_kwh_x_h": 588.9
+     },
+     "with_defrost": {
+      "n": 396,
+      "mape": 32.18,
+      "medape": 35.37,
+      "bias_energy_pct": -30.48,
+      "bias_median_pct": -35.37,
+      "meas_kwh_x_h": 430.68,
+      "pred_kwh_x_h": 299.41
+     },
+     "no_defrost_air<5": {
+      "n": 2343,
+      "mape": 12.04,
+      "medape": 10.69,
+      "bias_energy_pct": 7.53,
+      "bias_median_pct": 9.45,
+      "meas_kwh_x_h": 2241.67,
+      "pred_kwh_x_h": 2410.43
+     }
+    },
+    "C15": {
+     "all": {
+      "n": 3861,
+      "mape": 10.68,
+      "medape": 4.7,
+      "bias_energy_pct": -6.93,
+      "bias_median_pct": 1.1,
+      "meas_kwh_x_h": 3242.58,
+      "pred_kwh_x_h": 3017.82
+     },
+     "air<5": {
+      "n": 2739,
+      "mape": 13.46,
+      "medape": 5.72,
+      "bias_energy_pct": -8.82,
+      "bias_median_pct": 0.06,
+      "meas_kwh_x_h": 2672.34,
+      "pred_kwh_x_h": 2436.63
+     },
+     "-2..2": {
+      "n": 1006,
+      "mape": 20.1,
+      "medape": 8.99,
+      "bias_energy_pct": -12.49,
+      "bias_median_pct": -2.46,
+      "meas_kwh_x_h": 1232.09,
+      "pred_kwh_x_h": 1078.23
+     },
+     "air>=5": {
+      "n": 1122,
+      "mape": 3.89,
+      "medape": 3.44,
+      "bias_energy_pct": 1.92,
+      "bias_median_pct": 2.28,
+      "meas_kwh_x_h": 570.23,
+      "pred_kwh_x_h": 581.19
+     },
+     "with_defrost": {
+      "n": 396,
+      "mape": 49.76,
+      "medape": 57.13,
+      "bias_energy_pct": -48.42,
+      "bias_median_pct": -57.13,
+      "meas_kwh_x_h": 430.68,
+      "pred_kwh_x_h": 222.15
+     },
+     "no_defrost_air<5": {
+      "n": 2343,
+      "mape": 7.32,
+      "medape": 4.7,
+      "bias_energy_pct": -1.21,
+      "bias_median_pct": 1.58,
+      "meas_kwh_x_h": 2241.67,
+      "pred_kwh_x_h": 2214.48
+     }
+    },
+    "C60": {
+     "all": {
+      "n": 3861,
+      "mape": 13.7,
+      "medape": 8.57,
+      "bias_energy_pct": 2.12,
+      "bias_median_pct": 6.4,
+      "meas_kwh_x_h": 3242.58,
+      "pred_kwh_x_h": 3311.36
+     },
+     "air<5": {
+      "n": 2739,
+      "mape": 16.87,
+      "medape": 11.45,
+      "bias_energy_pct": 1.47,
+      "bias_median_pct": 7.22,
+      "meas_kwh_x_h": 2672.34,
+      "pred_kwh_x_h": 2711.61
+     },
+     "-2..2": {
+      "n": 1006,
+      "mape": 24.14,
+      "medape": 19.31,
+      "bias_energy_pct": -0.54,
+      "bias_median_pct": 9.81,
+      "meas_kwh_x_h": 1232.09,
+      "pred_kwh_x_h": 1225.47
+     },
+     "air>=5": {
+      "n": 1122,
+      "mape": 5.96,
+      "medape": 5.79,
+      "bias_energy_pct": 5.18,
+      "bias_median_pct": 5.5,
+      "meas_kwh_x_h": 570.23,
+      "pred_kwh_x_h": 599.75
+     },
+     "with_defrost": {
+      "n": 396,
+      "mape": 43.67,
+      "medape": 50.66,
+      "bias_energy_pct": -41.12,
+      "bias_median_pct": -50.66,
+      "meas_kwh_x_h": 430.68,
+      "pred_kwh_x_h": 253.57
+     },
+     "no_defrost_air<5": {
+      "n": 2343,
+      "mape": 12.34,
+      "medape": 9.86,
+      "bias_energy_pct": 9.65,
+      "bias_median_pct": 8.45,
+      "meas_kwh_x_h": 2241.67,
+      "pred_kwh_x_h": 2458.04
+     }
+    },
+    "A0_no_defrost_term": {
+     "all": {
+      "n": 3861,
+      "mape": 11.03,
+      "medape": 4.69,
+      "bias_energy_pct": -10.16,
+      "bias_median_pct": -0.36,
+      "meas_kwh_x_h": 3242.58,
+      "pred_kwh_x_h": 2913.26
+     },
+     "air<5": {
+      "n": 2739,
+      "mape": 13.83,
+      "medape": 5.32,
+      "bias_energy_pct": -12.85,
+      "bias_median_pct": -3.15,
+      "meas_kwh_x_h": 2672.34,
+      "pred_kwh_x_h": 2328.95
+     },
+     "-2..2": {
+      "n": 1006,
+      "mape": 21.17,
+      "medape": 8.21,
+      "bias_energy_pct": -17.63,
+      "bias_median_pct": -7.96,
+      "meas_kwh_x_h": 1232.09,
+      "pred_kwh_x_h": 1014.92
+     },
+     "air>=5": {
+      "n": 1122,
+      "mape": 4.18,
+      "medape": 3.77,
+      "bias_energy_pct": 2.47,
+      "bias_median_pct": 2.84,
+      "meas_kwh_x_h": 570.23,
+      "pred_kwh_x_h": 584.32
+     },
+     "with_defrost": {
+      "n": 396,
+      "mape": 52.71,
+      "medape": 59.96,
+      "bias_energy_pct": -51.6,
+      "bias_median_pct": -59.96,
+      "meas_kwh_x_h": 430.68,
+      "pred_kwh_x_h": 208.44
+     },
+     "no_defrost_air<5": {
+      "n": 2343,
+      "mape": 7.26,
+      "medape": 4.24,
+      "bias_energy_pct": -5.4,
+      "bias_median_pct": -1.28,
+      "meas_kwh_x_h": 2241.67,
+      "pred_kwh_x_h": 2120.5
+     }
+    },
+    "B0_no_defrost_term": {
+     "all": {
+      "n": 3861,
+      "mape": 11.04,
+      "medape": 4.31,
+      "bias_energy_pct": -11.26,
+      "bias_median_pct": -1.58,
+      "meas_kwh_x_h": 3242.58,
+      "pred_kwh_x_h": 2877.57
+     },
+     "air<5": {
+      "n": 2739,
+      "mape": 14.08,
+      "medape": 5.65,
+      "bias_energy_pct": -13.92,
+      "bias_median_pct": -4.34,
+      "meas_kwh_x_h": 2672.34,
+      "pred_kwh_x_h": 2300.41
+     },
+     "-2..2": {
+      "n": 1006,
+      "mape": 21.69,
+      "medape": 9.21,
+      "bias_energy_pct": -18.64,
+      "bias_median_pct": -9.09,
+      "meas_kwh_x_h": 1232.09,
+      "pred_kwh_x_h": 1002.49
+     },
+     "air>=5": {
+      "n": 1122,
+      "mape": 3.63,
+      "medape": 3.13,
+      "bias_energy_pct": 1.21,
+      "bias_median_pct": 1.58,
+      "meas_kwh_x_h": 570.23,
+      "pred_kwh_x_h": 577.16
+     },
+     "with_defrost": {
+      "n": 396,
+      "mape": 53.29,
+      "medape": 60.45,
+      "bias_energy_pct": -52.19,
+      "bias_median_pct": -60.45,
+      "meas_kwh_x_h": 430.68,
+      "pred_kwh_x_h": 205.89
+     },
+     "no_defrost_air<5": {
+      "n": 2343,
+      "mape": 7.45,
+      "medape": 4.36,
+      "bias_energy_pct": -6.56,
+      "bias_median_pct": -2.49,
+      "meas_kwh_x_h": 2241.67,
+      "pred_kwh_x_h": 2094.52
+     }
+    },
+    "C0_one_factor_on_windows": {
+     "all": {
+      "n": 3861,
+      "mape": 15.53,
+      "medape": 12.36,
+      "bias_energy_pct": -0.66,
+      "bias_median_pct": 10.18,
+      "meas_kwh_x_h": 3242.58,
+      "pred_kwh_x_h": 3221.23
+     },
+     "air<5": {
+      "n": 2739,
+      "mape": 16.42,
+      "medape": 11.54,
+      "bias_energy_pct": -3.64,
+      "bias_median_pct": 7.09,
+      "meas_kwh_x_h": 2672.34,
+      "pred_kwh_x_h": 2575.15
+     },
+     "-2..2": {
+      "n": 1006,
+      "mape": 20.91,
+      "medape": 11.68,
+      "bias_energy_pct": -8.92,
+      "bias_median_pct": 1.77,
+      "meas_kwh_x_h": 1232.09,
+      "pred_kwh_x_h": 1122.21
+     },
+     "air>=5": {
+      "n": 1122,
+      "mape": 13.37,
+      "medape": 13.74,
+      "bias_energy_pct": 13.3,
+      "bias_median_pct": 13.71,
+      "meas_kwh_x_h": 570.23,
+      "pred_kwh_x_h": 646.09
+     },
+     "with_defrost": {
+      "n": 396,
+      "mape": 47.8,
+      "medape": 55.72,
+      "bias_energy_pct": -46.48,
+      "bias_median_pct": -55.72,
+      "meas_kwh_x_h": 430.68,
+      "pred_kwh_x_h": 230.48
+     },
+     "no_defrost_air<5": {
+      "n": 2343,
+      "mape": 11.12,
+      "medape": 10.49,
+      "bias_energy_pct": 4.59,
+      "bias_median_pct": 9.15,
+      "meas_kwh_x_h": 2241.67,
+      "pred_kwh_x_h": 2344.67
+     }
+    }
+   },
+   "test_15_n": 3861,
+   "test_15_defrosts": 396,
+   "test_15_air_median": 3.4,
+   "test_60": {
+    "A": {
+     "all": {
+      "n": 850,
+      "mape": 9.13,
+      "medape": 7.59,
+      "bias_energy_pct": -0.46,
+      "bias_median_pct": 4.07,
+      "meas_kwh_x_h": 741.17,
+      "pred_kwh_x_h": 737.74
+     },
+     "air<5": {
+      "n": 670,
+      "mape": 10.09,
+      "medape": 8.64,
+      "bias_energy_pct": -1.17,
+      "bias_median_pct": 2.23,
+      "meas_kwh_x_h": 649.11,
+      "pred_kwh_x_h": 641.49
+     },
+     "-2..2": {
+      "n": 250,
+      "mape": 9.25,
+      "medape": 7.37,
+      "bias_energy_pct": -3.27,
+      "bias_median_pct": -2.51,
+      "meas_kwh_x_h": 302.67,
+      "pred_kwh_x_h": 292.77
+     },
+     "air>=5": {
+      "n": 180,
+      "mape": 5.58,
+      "medape": 5.27,
+      "bias_energy_pct": 4.55,
+      "bias_median_pct": 5.15,
+      "meas_kwh_x_h": 92.06,
+      "pred_kwh_x_h": 96.25
+     },
+     "with_defrost": {
+      "n": 332,
+      "mape": 8.73,
+      "medape": 7.03,
+      "bias_energy_pct": -6.43,
+      "bias_median_pct": -5.54,
+      "meas_kwh_x_h": 442.11,
+      "pred_kwh_x_h": 413.68
+     },
+     "no_defrost_air<5": {
+      "n": 339,
+      "mape": 11.51,
+      "medape": 10.1,
+      "bias_energy_pct": 9.91,
+      "bias_median_pct": 10.01,
+      "meas_kwh_x_h": 207.58,
+      "pred_kwh_x_h": 228.15
+     }
+    },
+    "B": {
+     "all": {
+      "n": 850,
+      "mape": 8.74,
+      "medape": 6.84,
+      "bias_energy_pct": -1.51,
+      "bias_median_pct": 2.9,
+      "meas_kwh_x_h": 741.17,
+      "pred_kwh_x_h": 729.96
+     },
+     "air<5": {
+      "n": 670,
+      "mape": 9.85,
+      "medape": 8.5,
+      "bias_energy_pct": -2.2,
+      "bias_median_pct": 1.22,
+      "meas_kwh_x_h": 649.11,
+      "pred_kwh_x_h": 634.86
+     },
+     "-2..2": {
+      "n": 250,
+      "mape": 9.42,
+      "medape": 7.61,
+      "bias_energy_pct": -4.22,
+      "bias_median_pct": -3.47,
+      "meas_kwh_x_h": 302.67,
+      "pred_kwh_x_h": 289.89
+     },
+     "air>=5": {
+      "n": 180,
+      "mape": 4.64,
+      "medape": 4.24,
+      "bias_energy_pct": 3.3,
+      "bias_median_pct": 3.89,
+      "meas_kwh_x_h": 92.06,
+      "pred_kwh_x_h": 95.1
+     },
+     "with_defrost": {
+      "n": 332,
+      "mape": 9.21,
+      "medape": 7.39,
+      "bias_energy_pct": -7.37,
+      "bias_median_pct": -6.43,
+      "meas_kwh_x_h": 442.11,
+      "pred_kwh_x_h": 409.54
+     },
+     "no_defrost_air<5": {
+      "n": 339,
+      "mape": 10.56,
+      "medape": 9.02,
+      "bias_energy_pct": 8.71,
+      "bias_median_pct": 8.76,
+      "meas_kwh_x_h": 207.58,
+      "pred_kwh_x_h": 225.66
+     }
+    },
+    "C15": {
+     "all": {
+      "n": 850,
+      "mape": 10.35,
+      "medape": 6.92,
+      "bias_energy_pct": -11.04,
+      "bias_median_pct": -3.93,
+      "meas_kwh_x_h": 741.17,
+      "pred_kwh_x_h": 659.39
+     },
+     "air<5": {
+      "n": 670,
+      "mape": 12.12,
+      "medape": 10.41,
+      "bias_energy_pct": -12.84,
+      "bias_median_pct": -9.24,
+      "meas_kwh_x_h": 649.11,
+      "pred_kwh_x_h": 565.78
+     },
+     "-2..2": {
+      "n": 250,
+      "mape": 17.48,
+      "medape": 16.61,
+      "bias_energy_pct": -17.5,
+      "bias_median_pct": -16.61,
+      "meas_kwh_x_h": 302.67,
+      "pred_kwh_x_h": 249.71
+     },
+     "air>=5": {
+      "n": 180,
+      "mape": 3.79,
+      "medape": 3.29,
+      "bias_energy_pct": 1.68,
+      "bias_median_pct": 2.17,
+      "meas_kwh_x_h": 92.06,
+      "pred_kwh_x_h": 93.61
+     },
+     "with_defrost": {
+      "n": 332,
+      "mape": 19.42,
+      "medape": 17.98,
+      "bias_energy_pct": -18.63,
+      "bias_median_pct": -17.98,
+      "meas_kwh_x_h": 442.11,
+      "pred_kwh_x_h": 359.76
+     },
+     "no_defrost_air<5": {
+      "n": 339,
+      "mape": 5.06,
+      "medape": 3.62,
+      "bias_energy_pct": -0.6,
+      "bias_median_pct": 1.15,
+      "meas_kwh_x_h": 207.58,
+      "pred_kwh_x_h": 206.34
+     }
+    },
+    "C60": {
+     "all": {
+      "n": 850,
+      "mape": 8.58,
+      "medape": 7.31,
+      "bias_energy_pct": -2.06,
+      "bias_median_pct": 3.19,
+      "meas_kwh_x_h": 741.17,
+      "pred_kwh_x_h": 725.92
+     },
+     "air<5": {
+      "n": 670,
+      "mape": 9.27,
+      "medape": 7.76,
+      "bias_energy_pct": -3.06,
+      "bias_median_pct": 0.63,
+      "meas_kwh_x_h": 649.11,
+      "pred_kwh_x_h": 629.25
+     },
+     "-2..2": {
+      "n": 250,
+      "mape": 10.17,
+      "medape": 8.24,
+      "bias_energy_pct": -6.23,
+      "bias_median_pct": -5.14,
+      "meas_kwh_x_h": 302.67,
+      "pred_kwh_x_h": 283.81
+     },
+     "air>=5": {
+      "n": 180,
+      "mape": 6.0,
+      "medape": 5.58,
+      "bias_energy_pct": 5.0,
+      "bias_median_pct": 5.46,
+      "meas_kwh_x_h": 92.06,
+      "pred_kwh_x_h": 96.67
+     },
+     "with_defrost": {
+      "n": 332,
+      "mape": 10.57,
+      "medape": 8.34,
+      "bias_energy_pct": -7.3,
+      "bias_median_pct": -7.49,
+      "meas_kwh_x_h": 442.11,
+      "pred_kwh_x_h": 409.85
+     },
+     "no_defrost_air<5": {
+      "n": 339,
+      "mape": 8.09,
+      "medape": 7.59,
+      "bias_energy_pct": 5.86,
+      "bias_median_pct": 7.01,
+      "meas_kwh_x_h": 207.58,
+      "pred_kwh_x_h": 219.74
+     }
+    },
+    "A0_no_defrost_term": {
+     "all": {
+      "n": 850,
+      "mape": 12.26,
+      "medape": 7.4,
+      "bias_energy_pct": -14.32,
+      "bias_median_pct": -5.62,
+      "meas_kwh_x_h": 741.17,
+      "pred_kwh_x_h": 635.07
+     },
+     "air<5": {
+      "n": 670,
+      "mape": 14.45,
+      "medape": 14.16,
+      "bias_energy_pct": -16.65,
+      "bias_median_pct": -13.89,
+      "meas_kwh_x_h": 649.11,
+      "pred_kwh_x_h": 541.01
+     },
+     "-2..2": {
+      "n": 250,
+      "mape": 21.81,
+      "medape": 22.03,
+      "bias_energy_pct": -22.34,
+      "bias_median_pct": -22.03,
+      "meas_kwh_x_h": 302.67,
+      "pred_kwh_x_h": 235.05
+     },
+     "air>=5": {
+      "n": 180,
+      "mape": 4.1,
+      "medape": 3.44,
+      "bias_energy_pct": 2.17,
+      "bias_median_pct": 2.62,
+      "meas_kwh_x_h": 92.06,
+      "pred_kwh_x_h": 94.06
+     },
+     "with_defrost": {
+      "n": 332,
+      "mape": 24.03,
+      "medape": 22.36,
+      "bias_energy_pct": -23.54,
+      "bias_median_pct": -22.36,
+      "meas_kwh_x_h": 442.11,
+      "pred_kwh_x_h": 338.05
+     },
+     "no_defrost_air<5": {
+      "n": 339,
+      "mape": 5.16,
+      "medape": 3.56,
+      "bias_energy_pct": -2.07,
+      "bias_median_pct": 0.2,
+      "meas_kwh_x_h": 207.58,
+      "pred_kwh_x_h": 203.28
+     }
+    },
+    "B0_no_defrost_term": {
+     "all": {
+      "n": 850,
+      "mape": 12.5,
+      "medape": 7.91,
+      "bias_energy_pct": -15.37,
+      "bias_median_pct": -6.78,
+      "meas_kwh_x_h": 741.17,
+      "pred_kwh_x_h": 627.29
+     },
+     "air<5": {
+      "n": 670,
+      "mape": 14.93,
+      "medape": 14.96,
+      "bias_energy_pct": -17.68,
+      "bias_median_pct": -14.95,
+      "meas_kwh_x_h": 649.11,
+      "pred_kwh_x_h": 534.38
+     },
+     "-2..2": {
+      "n": 250,
+      "mape": 22.68,
+      "medape": 22.98,
+      "bias_energy_pct": -23.29,
+      "bias_median_pct": -22.98,
+      "meas_kwh_x_h": 302.67,
+      "pred_kwh_x_h": 232.17
+     },
+     "air>=5": {
+      "n": 180,
+      "mape": 3.48,
+      "medape": 2.91,
+      "bias_energy_pct": 0.92,
+      "bias_median_pct": 1.36,
+      "meas_kwh_x_h": 92.06,
+      "pred_kwh_x_h": 92.91
+     },
+     "with_defrost": {
+      "n": 332,
+      "mape": 24.96,
+      "medape": 23.31,
+      "bias_energy_pct": -24.47,
+      "bias_median_pct": -23.31,
+      "meas_kwh_x_h": 442.11,
+      "pred_kwh_x_h": 333.91
+     },
+     "no_defrost_air<5": {
+      "n": 339,
+      "mape": 5.19,
+      "medape": 3.21,
+      "bias_energy_pct": -3.27,
+      "bias_median_pct": -1.03,
+      "meas_kwh_x_h": 207.58,
+      "pred_kwh_x_h": 200.79
+     }
+    },
+    "C0_one_factor_on_windows": {
+     "all": {
+      "n": 850,
+      "mape": 13.15,
+      "medape": 12.67,
+      "bias_energy_pct": -5.26,
+      "bias_median_pct": 4.36,
+      "meas_kwh_x_h": 741.17,
+      "pred_kwh_x_h": 702.21
+     },
+     "air<5": {
+      "n": 670,
+      "mape": 13.07,
+      "medape": 12.19,
+      "bias_energy_pct": -7.84,
+      "bias_median_pct": -4.79,
+      "meas_kwh_x_h": 649.11,
+      "pred_kwh_x_h": 598.2
+     },
+     "-2..2": {
+      "n": 250,
+      "mape": 15.23,
+      "medape": 14.1,
+      "bias_energy_pct": -14.13,
+      "bias_median_pct": -13.78,
+      "meas_kwh_x_h": 302.67,
+      "pred_kwh_x_h": 259.89
+     },
+     "air>=5": {
+      "n": 180,
+      "mape": 13.42,
+      "medape": 13.58,
+      "bias_energy_pct": 12.98,
+      "bias_median_pct": 13.46,
+      "meas_kwh_x_h": 92.06,
+      "pred_kwh_x_h": 104.01
+     },
+     "with_defrost": {
+      "n": 332,
+      "mape": 16.02,
+      "medape": 14.15,
+      "bias_energy_pct": -15.45,
+      "bias_median_pct": -14.15,
+      "meas_kwh_x_h": 442.11,
+      "pred_kwh_x_h": 373.79
+     },
+     "no_defrost_air<5": {
+      "n": 339,
+      "mape": 10.27,
+      "medape": 11.05,
+      "bias_energy_pct": 8.28,
+      "bias_median_pct": 10.79,
+      "meas_kwh_x_h": 207.58,
+      "pred_kwh_x_h": 224.77
+     }
+    }
+   },
+   "test_60_n": 850,
+   "test_60_defrosts": 409,
+   "test_60_air_median": 3.1,
+   "averaging_check_60": {
+    "all": {
+     "n": 300,
+     "averaged_over_integrated_pct": -8.83,
+     "meas_over_integrated_pct": 2.47,
+     "meas_over_averaged_pct": 12.4
+    },
+    "air<5": {
+     "n": 234,
+     "averaged_over_integrated_pct": -10.28,
+     "meas_over_integrated_pct": 3.95,
+     "meas_over_averaged_pct": 15.85
+    },
+    "-2..2": {
+     "n": 81,
+     "averaged_over_integrated_pct": -14.8,
+     "meas_over_integrated_pct": 6.4,
+     "meas_over_averaged_pct": 24.89
+    },
+    "air>=5": {
+     "n": 66,
+     "averaged_over_integrated_pct": -0.11,
+     "meas_over_integrated_pct": -6.4,
+     "meas_over_averaged_pct": -6.3
+    },
+    "with_defrost": {
+     "n": 113,
+     "averaged_over_integrated_pct": -15.38,
+     "meas_over_integrated_pct": 7.28,
+     "meas_over_averaged_pct": 26.78
+    }
+   }
+  }
+ }
+}
