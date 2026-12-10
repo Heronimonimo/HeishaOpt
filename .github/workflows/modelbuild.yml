@@ -2,12 +2,15 @@ name: Model build (the fitted model of the cycle model)
 
 # Builds the fitted model offline (start values from the service-manual tables, then the joint fit on public heat-pump
 # monitoring data with class-2 heat meters, heatpumpmonitor.org, CC BY 4.0). Results are uploaded as an artifact; review them and
-# commit the model files you want to ship. A push to the branch 'modelbuild' (or 'modelbuild-*') runs the fit round named
-# in tools/modelbuild/config/run.yaml (rounds/<name>.yaml on top of config/base.yaml); a manual trigger (needs the
+# commit the model files you want to ship. A push to the branch 'modelbuild' runs the fit round named in
+# tools/modelbuild/config/run.yaml (rounds/<name>.yaml on top of config/base.yaml); a manual trigger (needs the
 # workflow on the default branch) runs a named round, or pooled + per unit.
+# Every run is on the branch 'modelbuild', so every run shares its one data cache (GitHub caches are branch-scoped).
+# A side run (a study, a smoke round) sets `code: "<branch>"` in run.yaml: the jobs then run that branch's code, with
+# the round named in modelbuild's run.yaml.
 on:
   push:
-    branches: [modelbuild, "modelbuild-*"]   # modelbuild-*: side runs (smoke tests) that leave modelbuild alone
+    branches: [modelbuild]
   workflow_dispatch:
     inputs:
       round:
@@ -26,6 +29,7 @@ on:
 
 permissions:
   contents: read
+  actions: write   # the data job deletes this branch's older data caches (one cache per branch, not one per run)
 
 jobs:
   stage1:
@@ -34,6 +38,8 @@ jobs:
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.units.outputs.sha }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -50,8 +56,22 @@ jobs:
       matrix: ${{ steps.m.outputs.matrix }}
       series: ${{ steps.m.outputs.series }}
       data: ${{ steps.m.outputs.data }}
+      sha: ${{ steps.code.outputs.sha }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: code
+        name: Code to run (run.yaml `code:` = a branch; empty = this commit)
+        run: |
+          code=$(sed -n 's/^code: *"\([^"]*\)".*/\1/p' tools/modelbuild/config/run.yaml)
+          if [ -n "$code" ]; then
+            cp tools/modelbuild/config/run.yaml /tmp/run.yaml
+            git checkout -q "origin/$code"
+            cp /tmp/run.yaml tools/modelbuild/config/run.yaml   # the round comes from modelbuild's run.yaml
+          fi
+          sha=$(git rev-parse HEAD); echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "code: ${code:-this commit} ($sha), round: $(sed -n 's/^round: *"\([^"]*\)".*/\1/p' tools/modelbuild/config/run.yaml)" >> "$GITHUB_STEP_SUMMARY"
       - id: m
         name: Jobs (the fit round of tools/modelbuild/config/run.yaml on a push, or the round input; else pooled + per unit)
         run: |
@@ -81,6 +101,8 @@ jobs:
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.units.outputs.sha }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -89,6 +111,10 @@ jobs:
           path: tools/modelbuild/cache
           key: oem-v2-${{ github.run_id }}
           restore-keys: oem-v2-
+      - name: Cache contents before fetching
+        run: |
+          mkdir -p tools/modelbuild/cache
+          find tools/modelbuild/cache -type f -printf '%P %s\n' | sort | md5sum > /tmp/cache_before
       - name: Fetch what is missing (heatpumpmonitor.org, CC BY 4.0)
         run: |
           python - <<'PY'
@@ -104,11 +130,25 @@ jobs:
       - name: Fetch HP KEYMARK once per run (cached, never committed; the fit jobs only restore it)
         continue-on-error: true   # a KEYMARK outage must not stop the run; a fit job then fetches what is missing itself
         run: python -m tools.modelbuild.keymark --prefetch --cache tools/modelbuild/cache --max-age-days 30
+      - id: changed
+        if: always()
+        run: |
+          find tools/modelbuild/cache -type f -printf '%P %s\n' | sort | md5sum > /tmp/cache_after
+          if cmp -s /tmp/cache_before /tmp/cache_after; then echo "changed=false" >> "$GITHUB_OUTPUT"; echo "data cache unchanged: not saved again" >> "$GITHUB_STEP_SUMMARY"
+          else echo "changed=true" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/cache/save@v4
-        if: always()           # keep what was fetched even when the step failed (e.g. weather still missing)
+        if: always() && steps.changed.outputs.changed == 'true'   # also when a fetch step failed: keep what was fetched
         with:
           path: tools/modelbuild/cache
           key: oem-v2-${{ github.run_id }}
+      - name: Keep one data cache on this branch (delete the older ones)
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/${{ github.repository }}/actions/caches?ref=${{ github.ref }}&key=oem-v2-&sort=created_at&direction=desc&per_page=100" \
+            --jq '.actions_caches[1:][].id' | while read -r id; do gh api -X DELETE "repos/${{ github.repository }}/actions/caches/$id" >/dev/null && echo "deleted cache $id"; done
 
   stage2:
     needs: [stage1, units, data]
@@ -119,6 +159,8 @@ jobs:
       matrix: ${{ fromJson(needs.units.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.units.outputs.sha }}
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
@@ -130,6 +172,7 @@ jobs:
         with:
           path: tools/modelbuild/cache
           key: oem-v2-${{ github.run_id }}
+          restore-keys: oem-v2-   # the data job saves only when it fetched something; otherwise the cache it restored
           fail-on-cache-miss: true
       - name: ML packages (comparison jobs)
         if: matrix.module == 'studies.ml'

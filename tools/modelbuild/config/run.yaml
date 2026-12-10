@@ -1,1 +1,2 @@
-round: "UF1"   # the fit round a push to the branch modelbuild (or modelbuild-*) runs: rounds/<round>.yaml
+round: "UF1"   # the fit round a push to the branch modelbuild runs: rounds/<round>.yaml
+code: ""      # empty: modelbuild's own code; a branch name (e.g. "adr5-j"): run that branch's code with this round

@@ -5,8 +5,7 @@
     tools/modelbuild/config/rounds/<name>.yaml one fit round: only what differs from base.yaml (its jobs, units, free
                                                parameters and bounds, flags); a historical round (historical: true)
                                                records a past run in full and ignores base.yaml
-    tools/modelbuild/config/run.yaml           round: "<name>" — the round a push to the branch modelbuild (or
-                                               modelbuild-*) runs
+    tools/modelbuild/config/run.yaml           round: "<name>" — the round a push to the branch modelbuild runs
 
 The files use the integration's strict YAML subset (custom_components/wp_optimizer/config.py: identifier keys,
 double-quoted strings, inline flat lists, block lists of mappings), so they read the same with and without PyYAML.

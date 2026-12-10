@@ -32,8 +32,9 @@ What a run on GitHub Actions does is a **fit round**, in YAML (`rounds.py`):
   `seed`, `module`, `add_flags`, `drop_flags`, `bounds`, …), round-wide `units`, `add_flags`, `bounds`
   (`- name: "compressor_efficiency"` / `range: [0.7, 0.98]`; equal ends pin) and `data_from`. Units are unit ids, build
   labels of `units.py` (`"J"`, `"TC"`, `"L"`, `"L9"`) or unit sets of `base.yaml` (`"joint"`).
-- `config/run.yaml`: `round: "<name>"`, the round a push to the branch `modelbuild` (or a side branch `modelbuild-*`)
-  runs. A manual run of the workflow takes a `round` input.
+- `config/run.yaml`: `round: "<name>"`, the round a push to the branch `modelbuild` runs, and `code: "<branch>"`: run
+  that branch's code (a study, a smoke round) instead of modelbuild's own; empty for modelbuild's code. A manual run of
+  the workflow takes a `round` input.
 
 To launch a round: add `config/rounds/<name>.yaml`, set `config/run.yaml` to it, commit on `dev`, then
 `git push origin dev && git push origin dev:modelbuild`. `python -m tools.modelbuild.rounds <name>` shows the jobs it
@@ -41,10 +42,12 @@ resolves to; `--list` lists the rounds. Rounds marked `historical: true` (G1 …
 `ci_run.json` with `--from-json`) record a past run in full, with the short parameter names of their time, and ignore
 `base.yaml`. Files stay in the integration's strict YAML subset (identifier keys, double-quoted strings).
 
-A side branch `modelbuild-*` starts with a **cold data cache**: GitHub Actions caches are branch-scoped, so it can only
-restore caches of its own branch or of `main`, not of `modelbuild`, and fetches all its data again (about 15-20 s per
-unit and month at 1 minute). Smoke rounds there use a tiny window (a few units, `data_from` and `--data-from` the
-latest month, `test_from` within it), like `P2`.
+**One data cache:** GitHub Actions caches are branch-scoped (a run restores only its own branch's caches or `main`'s),
+so every run is on `modelbuild`, also side runs: their code comes from the branch named in `code:`. The data job saves
+the cache only when it fetched something new, and deletes the branch's older data caches, so the repository keeps one
+copy (about 450 MB) instead of one per run (the 10 GB cache limit evicted older caches). A side branch
+`modelbuild-*` no longer runs the workflow; it had a cold cache and fetched everything again (15-20 s per unit and
+month at 1 minute).
 
 The old module names (`stage1`, `stage2`, `oem`, and as a job module `props` and the study names) still work. Older
 result files with the short parameter names (`uaw`, `eta`, ...) are converted on reading (`cycle_model.from_legacy`).

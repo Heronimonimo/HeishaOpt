@@ -150,6 +150,8 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Fixed
 
+- **Model build: every run shares one data cache:** caches are branch-scoped, so `modelbuild-*` side runs started cold and fetched all public data again (the full ADR-5 round spent over 20 min on it), and every run saved its own 450 MB copy until the 10 GB limit evicted caches. All runs are now on `modelbuild` (a side run names its code branch in `run.yaml` `code:`), the data job saves only when it fetched something new and keeps one cache per branch.
+
 - **Tests on competing merges:** a push to `dev` or `main` no longer cancels the running *Tests* (it waits), and *Tests* skips the suite when the same file tree already passed (a fast-forward of a green branch), so merging several branches no longer reruns the suite a few times. Merge procedure in CONTRIBUTING.
 
 - **Model build: parameter groups fitted nothing for a parameter that was also per hardware** (`joint_fit --hw-group` with the same parameter in `--hw-free`, e.g. `compressor_efficiency` in `--hw-free uac,eta` and `--hw-group JD:TC+L:eta+…`): the member Series kept their own start value (`name@TC`, `name@L`), which overrides the group's value (`cycle_model.for_hw`), so T-CAP and L stayed at their prior compressor efficiency (0.845) and `name@JD` had no effect. The group now takes over the members' own entries (start value and registration; it starts from their prior). Rounds before RC2 (DP, M2, Q5U, Q6U, …) ran with the old behaviour; RC1's unified jobs pinned T-CAP and L at the default 0.75 (half-done fix) and were cancelled.

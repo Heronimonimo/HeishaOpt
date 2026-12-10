@@ -20,5 +20,6 @@ Fits run only on GitHub Actions, on public data (tools/modelbuild/README.md). A 
 `tools/modelbuild/config/rounds/<name>.yaml` (only what differs from `config/base.yaml`), selected by
 `tools/modelbuild/config/run.yaml`. Launch: commit on `dev`, `git push origin dev && git push origin dev:modelbuild`
 (never force push). Check a round locally with `python -m tools.modelbuild.rounds <name>`.
-Side branches `modelbuild-*` start with a cold data cache (caches are branch-scoped): smoke rounds there must use a tiny
-data window (a few units, the latest month), like round `P2`.
+Every run is on the branch `modelbuild` (one shared data cache; caches are branch-scoped). A study or smoke round on
+other code: push the code to its own branch, set `code: "<branch>"` and the round in run.yaml on `modelbuild`, push
+`modelbuild`; reset `code: ""` afterwards. No `modelbuild-*` side branches (they started with a cold cache).
