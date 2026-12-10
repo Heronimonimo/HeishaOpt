@@ -10,6 +10,11 @@ function (power) evaluates any variant:
   --b, --split       the load approach (K at 5 kW) and its evaporator share
   --free ki          frost on the coil lowers its air flow: g_eff = g / (1 + ki·frost g/kg)
   --free kv1         a linear speed loss on η_vol (kv1·f/50) next to the quadratic one
+  --pmax             the Model's maximum electrical input (service manual PAPAMY2003034CE: 5J 12 A / 2.59 kW, 7J 17 A /
+                     3.71 kW, 9J 17 A / 3.83 kW): Panasonic caps the frequency on current, so a point's model input may
+                     not exceed it (penalty); the points at the cap are counted in the summary
+  --skip-low-maxhz   no upper frequency penalty where the Model file's max_hz_confidence is "low" (7J/9J: one
+                     unconfirmed report each)
   --ds-flow          the free flow scale is a displacement/volumetric shortfall: it scales the datasheet's mass
                      flow too (hzs / 1.044152); without: hzs is the HeishaMon-Hz-to-rps factor (datasheet untouched)
 Fitted always: cv, e0, e1, g, d (plus the --free ones). Output as v9c (models/<name>.json, _units.md).
@@ -26,6 +31,8 @@ from . import simple_v9c as v9c
 
 RF, V, SC, SH, CPV, DS = v9.RF, v9.V, v9.SC, v9.SH, v9.CPV, v9.DS
 BASE = ('cv', 'e0', 'e1', 'g', 'd')
+PMAX = {'MDC05J3E5': 2.59, 'MDC07J3E5': 3.71, 'MDC09J3E5': 3.83}
+OPT = {'pmax': False, 'skip_low': False}
 START = {'ki': 0.3, 'kv1': 0.03, 'cv': 0.04, 'e0': 0.80, 'e1': 0.30, 'g': 0.45, 'd': 0.2, 'hzs': 1.0, 'kv': 0.03, 'ks': 0.05}
 STEP = {'ki': 0.2, 'kv1': 0.03, 'cv': 0.02, 'e0': 0.05, 'e1': 0.1, 'g': 0.15, 'd': 0.05, 'hzs': 0.08, 'kv': 0.04, 'ks': 0.04}
 
@@ -142,8 +149,10 @@ def cost(par, pts, xref, w_ds):
         else:
             if f < mn * 0.97:
                 s += (math.log(mn / f) * 3) ** 2
-            if f > mx * 1.03:
+            if f > mx * 1.03 and not (OPT['skip_low'] and x.get('maxconf') == 'low'):
                 s += (math.log(f / mx) * 3) ** 2
+        if OPT['pmax'] and x.get('pmax') and p > x['pmax'] * 1.02:
+            s += (math.log(p / x['pmax']) * 3) ** 2
     if w_ds > 0:
         try:
             qd, pd = datasheet(par)
@@ -157,8 +166,11 @@ def load_points(models):
     pts = []
     for m in models:
         p, lim = v9.read_model(m)
+        txt = open(os.path.join(v9.ROOT, 'custom_components/wp_optimizer/hardware/models', f'{m}.yaml')).read()
+        conf = 'low' if 'max_hz_confidence: "low"' in txt else 'medium'
         for x in p:
             x['model'], x['lim'], x['rh'] = m, lim, v9.rh_test(x['ta'])
+            x['pmax'], x['maxconf'] = PMAX.get(m), conf
         pts += p
     return pts
 
@@ -180,7 +192,12 @@ def summarize(par, pts, xref):
         elif f:
             hz.setdefault(f"{x['model']}:{x['src']}", []).append(round(f, 1))
     qd, pd = datasheet(par)
-    return {'scores': {k: v9c._grp(v) for k, v in groups.items()}, 'unsolved': bad,
+    at_cap = {}
+    for x, p, f, qq in res:
+        if x.get('pmax') and x['p'] >= 0.97 * x['pmax']:
+            at_cap.setdefault(x['model'], []).append([x['ta'], x['tw'], x['q'], x['p'], round(p, 3) if p else None,
+                                                      round(f, 1) if f else None])
+    return {'scores': {k: v9c._grp(v) for k, v in groups.items()}, 'unsolved': bad, 'at_current_cap': at_cap,
             'min_load_heat': {k: v9c._grp(v) for k, v in kmin.items()},
             'solved_hz': {k: [min(v), sorted(v)[len(v) // 2], max(v)] for k, v in hz.items()},
             'datasheet': {'q_model': round(qd, 3), 'q': DS['q'], 'p_model': round(pd, 3), 'p': DS['p']},
@@ -204,11 +221,14 @@ def main():
     ap.add_argument('--fan-ta', type=float, default=0.0)
     ap.add_argument('--fan-exp', type=float, default=0.75)
     ap.add_argument('--ds-flow', action='store_true')
+    ap.add_argument('--pmax', action='store_true')
+    ap.add_argument('--skip-low-maxhz', action='store_true')
     ap.add_argument('--iter', type=int, default=4000)
     ap.add_argument('--starts', type=int, default=3)
     a, _ = ap.parse_known_args()
     t0 = time.time()
     models = a.models.split(',')
+    OPT['pmax'], OPT['skip_low'] = a.pmax, a.skip_low_maxhz
     free = set(filter(None, a.free.split(',')))
     fixed = {'b': a.b, 'split': a.split, 'fan_slope': a.fan_slope, 'fan_r20': a.fan_r20, 'fan_ta': a.fan_ta,
              'fan_exp': a.fan_exp, 'ds_flow': a.ds_flow}
@@ -225,7 +245,7 @@ def main():
         if best is None or c < best[1]:
             best = (th, c)
     par = unpack(best[0])
-    doc = {'study': 'simple_v9d', 'seconds': round(time.time() - t0, 1), 'models': models, 'free': sorted(free),
+    doc = {'study': 'simple_v9d', 'seconds': round(time.time() - t0, 1), 'models': models, 'free': sorted(free), 'opt': dict(OPT),
            'xref': a.xref, 'w_datasheet': a.w_datasheet, 'n_points': len(pts), 'cost': round(best[1], 5),
            'params': par, **summarize(par, pts, a.xref)}
     os.makedirs('models', exist_ok=True)
@@ -236,7 +256,7 @@ def main():
              'table electricity n/MAPE/bias: ' + '  '.join(f"{k} {v['n']}/{v['mape']}/{v['bias']:+}"
                                                            for k, v in sorted(s.items()) if v),
              f"min-load heat at min Hz: {doc['min_load_heat']}", f"solved Hz: {doc['solved_hz']}",
-             f"datasheet: {doc['datasheet']}", f"unsolved points: {doc['unsolved']}", f"fit time: {doc['seconds']} s"]
+             f"datasheet: {doc['datasheet']}", f"points at the current cap (ta, tw, q, p, p_model, hz): {doc['at_current_cap']}", f"unsolved points: {doc['unsolved']}", f"fit time: {doc['seconds']} s"]
     open(f'models/{a.name}_units.md', 'w').write('\n'.join(lines) + '\n')
     print('\n'.join(lines))
 
