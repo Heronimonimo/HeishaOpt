@@ -1,0 +1,237 @@
+"""Simple steady model v9d (study): v9c with switches, for a grid of variants in one round.
+
+The R32 cycle of v9/v9b/v9c (see their docstrings) with every option a flag, stored in the parameter set so one
+function (power) evaluates any variant:
+  --free hzs         a free refrigerant flow scale (rps per HeishaMon Hz × displacement error); else 1.044152
+  --free kv,ks       the speed losses (η_vol −= kv·(f/50)², η_is −= ks·(f/50)²); else 0
+  --fan-slope s      fan rpm per Hz above 20 Hz: rpm(f) = fan_r20 + s·(f − 20) (+ fan_ta·(7 − Ta)), cap 900;
+                     s = 0 uses the rated-points curve of v9c
+  --fan-r20, --fan-ta, --fan-exp   the fan curve's 20 Hz speed, outdoor term (rpm/K) and the coil exponent
+  --b, --split       the load approach (K at 5 kW) and its evaporator share
+Fitted always: cv, e0, e1, g, d (plus the --free ones). Output as v9c (models/<name>.json, _units.md).
+"""
+import argparse
+import json
+import math
+import os
+import random
+import time
+
+from . import simple_v9 as v9
+from . import simple_v9c as v9c
+
+RF, V, SC, SH, CPV, DS = v9.RF, v9.V, v9.SC, v9.SH, v9.CPV, v9.DS
+BASE = ('cv', 'e0', 'e1', 'g', 'd')
+START = {'cv': 0.04, 'e0': 0.80, 'e1': 0.30, 'g': 0.45, 'd': 0.2, 'hzs': 1.0, 'kv': 0.03, 'ks': 0.05}
+STEP = {'cv': 0.02, 'e0': 0.05, 'e1': 0.1, 'g': 0.15, 'd': 0.05, 'hzs': 0.08, 'kv': 0.04, 'ks': 0.04}
+
+
+def rpm(par, f, ta):
+    if par.get('fan_slope', 0.0) > 0:
+        r = par['fan_r20'] + par['fan_slope'] * (f - 20.0)
+    else:
+        r = v9c.rpm(f)
+    return min(900.0, max(250.0, r + par.get('fan_ta', 0.0) * (7.0 - ta)))
+
+
+def _state(par, te, tc, f):
+    pc = RF.psat(tc)
+    r = pc / RF.psat(te)
+    s2 = (f / 50.0) ** 2
+    etav = max(0.15, 1 - par['cv'] * (r ** (1 / 1.15) - 1) - par.get('kv', 0.0) * s2)
+    etai = max(0.2, par['e0'] - par['e1'] * (math.log(r) - math.log(3.0)) ** 2 - par.get('ks', 0.0) * s2)
+    return pc, etav, etai
+
+
+def cycle(par, te, tc, f):
+    pc, etav, etai = _state(par, te, tc, f)
+    tsuc = te + SH
+    rho = RF.rho_v(te) * (te + 273.15) / (tsuc + 273.15)
+    hs = RF.h_v(te) + CPV * SH
+    dh_is = RF.h_ps(pc, RF.s_v(te) + CPV * math.log((tsuc + 273.15) / (te + 273.15))) - hs
+    w = dh_is / etai
+    m = V * par.get('hzs', 1.044152) * rho * etav
+    return m * (hs + 0.95 * w - RF.h_l(tc - SC)), m * w
+
+
+def power(par, q, ta, tw, rh, xref=5.0, f_fixed=None, gs=None):
+    """(electricity kW, frequency Hz, Te °C); with f_fixed: (electricity, heat at f_fixed, Te)."""
+    x = q / xref
+    b, sp = par['b'], par.get('split', 0.5)
+    tc = tw + 3 + b * x * (1 - sp)
+    qe, f = q * 0.75, f_fixed or q / 0.15
+    for _ in range(4):
+        rr = rpm(par, f, ta)
+        ts = v9.surface_temp(ta, rh, qe, par['g'] * (rr / 520.0) ** par.get('fan_exp', 0.75))
+        te = ts - 2 - b * x * sp
+        qhz, phz = cycle(par, te, tc, f)
+        f = f_fixed or q / qhz
+        qq = f * qhz
+        qe = max(0.05, qq - f * phz * 0.95)
+    fan = min(0.090, 0.020 * (rpm(par, f, ta) / 520.0) ** 3)
+    p = f * phz / (1 - min(0.5, par['d'] * v9.frost_rate(ta, rh, ts) * 1000)) + fan + 0.010
+    return (p, f, te) if not f_fixed else (p, qq, te)
+
+
+def datasheet(par):
+    # the bare compressor at 57.5 rps (no fan, no coil): its speed loss at the matching HeishaMon frequency
+    f = DS['rps'] / par.get('hzs', 1.044152)
+    pc, etav, etai = _state(par, DS['te'], DS['tc'], f)
+    ts = DS['te'] + DS['sh']
+    rho = RF.rho_v(DS['te']) * (DS['te'] + 273.15) / (ts + 273.15)
+    hs = RF.h_v(DS['te']) + CPV * DS['sh']
+    dh_is = RF.h_ps(pc, RF.s_v(DS['te']) + CPV * math.log((ts + 273.15) / (DS['te'] + 273.15))) - hs
+    m = V * DS['rps'] * rho * etav          # the datasheet's speed is true rps: no hzs here
+    return m * (hs - RF.h_l(DS['tl'])), m * dh_is / etai
+
+
+def make_unpack(free, fixed):
+    names = list(BASE) + [n for n in ('hzs', 'kv', 'ks') if n in free]
+
+    def unpack(th):
+        par = dict(fixed)
+        for n, v in zip(names, th):
+            par[n] = v
+        par['cv'] = min(0.3, abs(par['cv']))
+        par['e0'] = min(0.95, abs(par['e0']))
+        par['e1'] = abs(par['e1'])
+        par['g'] = min(1.5, max(0.2, abs(par['g'])))
+        par['d'] = abs(par['d'])
+        if 'hzs' in free:
+            par['hzs'] = min(1.6, max(0.6, abs(par['hzs'])))
+        for n in ('kv', 'ks'):
+            if n in free:
+                par[n] = min(0.5, abs(par[n]))
+        return par
+    return names, unpack
+
+
+def residuals(par, pts, xref):
+    out = []
+    for x in pts:
+        mn, mx = v9.fminmax(x['lim'], x['ta'])
+        try:
+            if x['src'] == 'kmin':
+                p, qq, te = power(par, x['q'], x['ta'], x['tw'], x['rh'], xref, f_fixed=mn)
+                out.append((x, p, mn, qq))
+            else:
+                p, f, te = power(par, x['q'], x['ta'], x['tw'], x['rh'], xref)
+                out.append((x, p, f, None))
+        except (ValueError, ZeroDivisionError, OverflowError):
+            out.append((x, None, None, None))
+    return out
+
+
+def cost(par, pts, xref, w_ds):
+    s = 0.0
+    for x, p, f, qq in residuals(par, pts, xref):
+        if p is None or p <= 0:
+            s += 25.0
+            continue
+        s += math.log(p / x['p']) ** 2
+        mn, mx = v9.fminmax(x['lim'], x['ta'])
+        if qq is not None:
+            s += math.log(max(qq, 1e-3) / x['q']) ** 2
+        else:
+            if f < mn * 0.97:
+                s += (math.log(mn / f) * 3) ** 2
+            if f > mx * 1.03:
+                s += (math.log(f / mx) * 3) ** 2
+    if w_ds > 0:
+        try:
+            qd, pd = datasheet(par)
+            s += w_ds * (math.log(qd / DS['q']) ** 2 + math.log(pd / DS['p']) ** 2)
+        except (ValueError, ZeroDivisionError):
+            s += 25.0
+    return s
+
+
+def load_points(models):
+    pts = []
+    for m in models:
+        p, lim = v9.read_model(m)
+        for x in p:
+            x['model'], x['lim'], x['rh'] = m, lim, v9.rh_test(x['ta'])
+        pts += p
+    return pts
+
+
+def summarize(par, pts, xref):
+    res = residuals(par, pts, xref)
+    groups, bad, kmin, hz = {}, 0, {}, {}
+    for x, p, f, qq in res:
+        if p is None:
+            bad += 1
+            continue
+        e = 100 * (p / x['p'] - 1)
+        band = 'air<=-7' if x['ta'] <= -7 else 'air-7..2' if x['ta'] <= 2 else 'air>2'
+        for k in ('all', x['src'], band, x['model'], f"{x['model']}:{x['src']}"):
+            groups.setdefault(k, []).append(e)
+        if qq is not None:
+            for k in (x['model'], 'all'):
+                kmin.setdefault(k, []).append(100 * (qq / x['q'] - 1))
+        elif f:
+            hz.setdefault(f"{x['model']}:{x['src']}", []).append(round(f, 1))
+    qd, pd = datasheet(par)
+    return {'scores': {k: v9c._grp(v) for k, v in groups.items()}, 'unsolved': bad,
+            'min_load_heat': {k: v9c._grp(v) for k, v in kmin.items()},
+            'solved_hz': {k: [min(v), sorted(v)[len(v) // 2], max(v)] for k, v in hz.items()},
+            'datasheet': {'q_model': round(qd, 3), 'q': DS['q'], 'p_model': round(pd, 3), 'p': DS['p']},
+            'points': [{'model': x['model'], 'src': x['src'], 'ta': x['ta'], 'tw': x['tw'], 'q': x['q'], 'p': x['p'],
+                        'p_model': round(p, 4) if p else None, 'hz_model': round(f, 2) if f else None}
+                       for x, p, f, qq in res]}
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('series')
+    ap.add_argument('--name', required=True)
+    ap.add_argument('--models', default='MDC05J3E5,MDC07J3E5,MDC09J3E5')
+    ap.add_argument('--free', default='hzs')
+    ap.add_argument('--xref', type=float, default=5.0)
+    ap.add_argument('--b', type=float, default=3.0)
+    ap.add_argument('--split', type=float, default=0.5)
+    ap.add_argument('--w-datasheet', type=float, default=5.0)
+    ap.add_argument('--fan-slope', type=float, default=0.0)
+    ap.add_argument('--fan-r20', type=float, default=445.0)
+    ap.add_argument('--fan-ta', type=float, default=0.0)
+    ap.add_argument('--fan-exp', type=float, default=0.75)
+    ap.add_argument('--iter', type=int, default=4000)
+    ap.add_argument('--starts', type=int, default=3)
+    a, _ = ap.parse_known_args()
+    t0 = time.time()
+    models = a.models.split(',')
+    free = set(filter(None, a.free.split(',')))
+    fixed = {'b': a.b, 'split': a.split, 'fan_slope': a.fan_slope, 'fan_r20': a.fan_r20, 'fan_ta': a.fan_ta,
+             'fan_exp': a.fan_exp}
+    names, unpack = make_unpack(free, fixed)
+    pts = load_points(models)
+    random.seed(1)
+    best = None
+    for k in range(a.starts):
+        x0 = [START[n] * (1 + random.uniform(-0.15, 0.15)) for n in names]
+        f = lambda t: cost(unpack(t), pts, a.xref, a.w_datasheet)
+        th, c = v9.nelder_mead(f, x0, [STEP[n] for n in names], a.iter)
+        th, c = v9.nelder_mead(f, th, [STEP[n] / 4 for n in names], a.iter // 2)
+        print(f'start {k}: cost {c:.4f} ' + ' '.join(f'{n}={unpack(th)[n]:.4g}' for n in names), flush=True)
+        if best is None or c < best[1]:
+            best = (th, c)
+    par = unpack(best[0])
+    doc = {'study': 'simple_v9d', 'seconds': round(time.time() - t0, 1), 'models': models, 'free': sorted(free),
+           'xref': a.xref, 'w_datasheet': a.w_datasheet, 'n_points': len(pts), 'cost': round(best[1], 5),
+           'params': par, **summarize(par, pts, a.xref)}
+    os.makedirs('models', exist_ok=True)
+    json.dump(doc, open(f'models/{a.name}.json', 'w'), indent=1)
+    s = doc['scores']
+    lines = [f"# {a.name}: simple v9d on {', '.join(models)} (free {', '.join(sorted(free)) or '-'})", '',
+             'params: ' + ', '.join(f'{k}={v:.4g}' for k, v in par.items()),
+             'table electricity n/MAPE/bias: ' + '  '.join(f"{k} {v['n']}/{v['mape']}/{v['bias']:+}"
+                                                           for k, v in sorted(s.items()) if v),
+             f"min-load heat at min Hz: {doc['min_load_heat']}", f"solved Hz: {doc['solved_hz']}",
+             f"datasheet: {doc['datasheet']}", f"unsolved points: {doc['unsolved']}", f"fit time: {doc['seconds']} s"]
+    open(f'models/{a.name}_units.md', 'w').write('\n'.join(lines) + '\n')
+    print('\n'.join(lines))
+
+
+if __name__ == '__main__':
+    main()

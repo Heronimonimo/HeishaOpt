@@ -1,0 +1,136 @@
+# Round SV9D: no live data. Simple model v9d grid (studies/simple_v9d.py): free flow scale hzs, fan curve variants,
+# speed losses, load approach, Model sets; the owner's own-data scoring happens locally (aggregates only).
+round: "SV9D"
+note: "SV9D (10 Dec 2026): grid over v9d. Fan: R = rated-points curve (v9c), S = 445 rpm at 20 Hz + 8 rpm/Hz, ST = S + 5 rpm/K below 7 C (fan shapes as assumptions: one J unit's HeishaMon fan speed, to be checked on public J units). Free: hzs always; + ks; + kv, ks. b 0/3/6 K, split 0/0.5/1, datasheet weight 5 (0 once). Models: 5J; 5J+7J; 5J+7J+9J; 7J; 9J."
+series: "J"
+rows: 0
+outer: 1
+jobs:
+  - name: "SV9D-5J-R"
+    module: "studies.simple_v9d"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5 --free hzs --fan-slope 0 --b 3 --split 0.5 --w-datasheet 5 --iter 4000 --starts 3"
+    extra: ""
+  - name: "SV9D-5J-S"
+    module: "studies.simple_v9d"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5 --free hzs --fan-slope 8 --fan-r20 445 --b 3 --split 0.5 --w-datasheet 5 --iter 4000 --starts 3"
+    extra: ""
+  - name: "SV9D-5J-ST"
+    module: "studies.simple_v9d"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5 --free hzs --fan-slope 8 --fan-r20 445 --fan-ta 5 --b 3 --split 0.5 --w-datasheet 5 --iter 4000 --starts 3"
+    extra: ""
+  - name: "SV9D-5J-ST-ks"
+    module: "studies.simple_v9d"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5 --free hzs,ks --fan-slope 8 --fan-r20 445 --fan-ta 5 --b 3 --split 0.5 --w-datasheet 5 --iter 4000 --starts 3"
+    extra: ""
+  - name: "SV9D-5J-ST-kvks"
+    module: "studies.simple_v9d"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5 --free hzs,kv,ks --fan-slope 8 --fan-r20 445 --fan-ta 5 --b 3 --split 0.5 --w-datasheet 5 --iter 4000 --starts 3"
+    extra: ""
+  - name: "SV9D-5J-ST-b0"
+    module: "studies.simple_v9d"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5 --free hzs --fan-slope 8 --fan-r20 445 --fan-ta 5 --b 0 --split 0.5 --w-datasheet 5 --iter 4000 --starts 3"
+    extra: ""
+  - name: "SV9D-5J-ST-b6"
+    module: "studies.simple_v9d"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5 --free hzs --fan-slope 8 --fan-r20 445 --fan-ta 5 --b 6 --split 0.5 --w-datasheet 5 --iter 4000 --starts 3"
+    extra: ""
+  - name: "SV9D-5J-ST-ds0"
+    module: "studies.simple_v9d"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5 --free hzs --fan-slope 8 --fan-r20 445 --fan-ta 5 --b 3 --split 0.5 --w-datasheet 0 --iter 4000 --starts 3"
+    extra: ""
+  - name: "SV9D-5J-ST-sp0"
+    module: "studies.simple_v9d"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5 --free hzs --fan-slope 8 --fan-r20 445 --fan-ta 5 --b 3 --split 0 --w-datasheet 5 --iter 4000 --starts 3"
+    extra: ""
+  - name: "SV9D-5J-ST-sp1"
+    module: "studies.simple_v9d"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5 --free hzs --fan-slope 8 --fan-r20 445 --fan-ta 5 --b 3 --split 1 --w-datasheet 5 --iter 4000 --starts 3"
+    extra: ""
+  - name: "SV9D-57J-ST"
+    module: "studies.simple_v9d"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5,MDC07J3E5 --free hzs --fan-slope 8 --fan-r20 445 --fan-ta 5 --b 3 --split 0.5 --w-datasheet 5 --iter 4000 --starts 3"
+    extra: ""
+  - name: "SV9D-57J-ST-ks"
+    module: "studies.simple_v9d"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5,MDC07J3E5 --free hzs,ks --fan-slope 8 --fan-r20 445 --fan-ta 5 --b 3 --split 0.5 --w-datasheet 5 --iter 4000 --starts 3"
+    extra: ""
+  - name: "SV9D-all-ST"
+    module: "studies.simple_v9d"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --free hzs --fan-slope 8 --fan-r20 445 --fan-ta 5 --b 3 --split 0.5 --w-datasheet 5 --iter 4000 --starts 3"
+    extra: ""
+  - name: "SV9D-all-ST-ks"
+    module: "studies.simple_v9d"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --free hzs,ks --fan-slope 8 --fan-r20 445 --fan-ta 5 --b 3 --split 0.5 --w-datasheet 5 --iter 4000 --starts 3"
+    extra: ""
+  - name: "SV9D-7J-ST"
+    module: "studies.simple_v9d"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC07J3E5 --free hzs --fan-slope 8 --fan-r20 445 --fan-ta 5 --b 3 --split 0.5 --w-datasheet 5 --iter 4000 --starts 3"
+    extra: ""
+  - name: "SV9D-9J-ST"
+    module: "studies.simple_v9d"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC09J3E5 --free hzs --fan-slope 8 --fan-r20 445 --fan-ta 5 --b 3 --split 0.5 --w-datasheet 5 --iter 4000 --starts 3"
+    extra: ""
