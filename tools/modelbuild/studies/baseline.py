@@ -139,9 +139,40 @@ def summarise(rows):
     return out
 
 
-def lm_tables(Mt, fitpts, p0, prep, log, iters, models_hw):
-    """LM on FREE over the fit points' frost-cycle residuals (5 % scale, Huber); prep(p) -> table points."""
+def flatten(p, sid, RF):
+    """A copy of p with the Series' own "name@group" / "name@series" entries folded into the shared names (and the
+    other hardware's entries dropped), so the free parameters act on this Series (the Model-level ones are kept)."""
+    chain = [RF.GROUP_OF.get(sid)] if RF.GROUP_OF.get(sid) else []
+    chain.append(sid)
+    q = {k: v for k, v in p.items() if '@' not in k}
+    for h in chain:
+        for k, v in p.items():
+            if k.endswith('@' + h):
+                q[k[:-len(h) - 1]] = v
+    models = {m for m, s_ in RF.SERIES_OF.items() if s_ == sid}
+    for k, v in p.items():
+        if '@' in k and k.split('@', 1)[1] in models:
+            q[k] = v
+    return q
+
+
+def free_for(p, model, RF):
+    """The free parameters and their bounds for this Series: FREE, with the plate exchanger as its UA per m² where the
+    hardware gives the area (cycle_model.for_hw then computes plate_hex_water_ua_kw_per_k from it)."""
     from ..start_values import FREE as SVF
+    free = list(FREE)
+    bounds = {n: SVF.get(n, RF.PARAMS[n][1:3]) for n in FREE}
+    area = RF.for_hw(dict(p), model).get('plate_hex_area_m2')
+    if area:
+        n = 'plate_hex_ua_per_area_kw_per_k_m2'
+        lo, hi = bounds['plate_hex_water_ua_kw_per_k']
+        free[-1] = n
+        bounds[n] = (lo / area, hi / area)
+    return free, bounds
+
+
+def lm_tables(Mt, fitpts, p0, prep, log, iters, free, bounds):
+    """LM on the free parameters over the fit points' frost-cycle residuals (5 % scale, Huber); prep(p) -> table points."""
     RF = A._G['RF']
 
     def cost(pc):
@@ -159,16 +190,16 @@ def lm_tables(Mt, fitpts, p0, prep, log, iters, models_hw):
         r0 = cost(pcur)
         c0 = sum(x * x for x in r0)
         J = []
-        for n in FREE:
+        for n in free:
             v = pcur[n]
             h = 1e-3 * max(abs(v), 0.05)
-            lo, hi = SVF.get(n, RF.PARAMS[n][1:3])
+            lo, hi = bounds[n]
             if v + h > hi:
                 h = -h
             pcur[n] = v + h
             J.append([(x - y) / h for x, y in zip(cost(pcur), r0)])
             pcur[n] = v
-        m = len(FREE)
+        m = len(free)
         JtJ = [[sum(J[i][k] * J[j][k] for k in range(len(r0))) for j in range(m)] for i in range(m)]
         Jtr = [sum(J[i][k] * r0[k] for k in range(len(r0))) for i in range(m)]
         ok, c1 = False, c0
@@ -179,8 +210,8 @@ def lm_tables(Mt, fitpts, p0, prep, log, iters, models_hw):
                 lam *= 10
                 continue
             old = dict(pcur)
-            for n, dv in zip(FREE, d):
-                lo, hi = SVF.get(n, RF.PARAMS[n][1:3])
+            for n, dv in zip(free, d):
+                lo, hi = bounds[n]
                 pcur[n] = min(hi, max(lo, pcur[n] + dv))
             c1 = sum(x * x for x in cost(pcur))
             if c1 < c0:
@@ -194,19 +225,18 @@ def lm_tables(Mt, fitpts, p0, prep, log, iters, models_hw):
         if not ok or (c0 - c1) / max(1e-9, c0) < 1e-4:
             break
     at_b = []
-    for n in FREE:
-        lo, hi = SVF.get(n, RF.PARAMS[n][1:3])
+    for n in free:
+        lo, hi = bounds[n]
         if abs(pcur[n] - lo) < 1e-6 or abs(pcur[n] - hi) < 1e-6:
             at_b.append(f'{n}={pcur[n]:.4g} [{lo}, {hi}]')
-    return pcur, {'cost': hist, 'at_bounds': at_b, 'params_free': {k: round(pcur[k], 5) for k in FREE},
-                  'start_free': {k: round(p0[k], 5) for k in FREE}}
+    return pcur, {'cost': hist, 'at_bounds': at_b, 'params_free': {k: round(pcur[k], 5) for k in free},
+                  'start_free': {k: round(p0[k], 5) for k in free}}
 
 
 def lm_unified(setups, var, prep_for, log, iters):
     """One table-only fit across all Series: SHARED parameters one value per refrigerant (the compressor map), the
     others (coil, plate exchanger) per Series; LM with a residual block per Series, recomputed only where a parameter
     acts. Starts: the shared value = the mean of the group's starts."""
-    from ..start_values import FREE as SVF
     RF = A._G['RF']
     pc = {sid: dict(su['p0']) for sid, su in setups.items()}
     refr = {}
@@ -220,7 +250,7 @@ def lm_unified(setups, var, prep_for, log, iters):
             for sid in ss:
                 pc[sid][n] = v
     for sid in setups:
-        for n in FREE[len(SHARED):]:
+        for n in setups[sid]['free'][len(SHARED):]:
             names.append((f'{n}@{sid}', n, [sid]))
     preps = {sid: prep_for(sid, var) for sid in setups}
 
@@ -238,7 +268,7 @@ def lm_unified(setups, var, prep_for, log, iters):
         return [x for sid in setups for x in bl[sid]]
 
     def setv(label_n, ss, v):
-        lo, hi = SVF.get(label_n, RF.PARAMS[label_n][1:3])
+        lo, hi = setups[ss[0]]['bounds'][label_n]
         v = min(hi, max(lo, v))
         for sid in ss:
             pc[sid][label_n] = v
@@ -252,7 +282,7 @@ def lm_unified(setups, var, prep_for, log, iters):
         for _, n, ss in names:
             v = pc[ss[0]][n]
             h = 1e-3 * max(abs(v), 0.05)
-            lo, hi = SVF.get(n, RF.PARAMS[n][1:3])
+            lo, hi = setups[ss[0]]['bounds'][n]
             if v + h > hi:
                 h = -h
             setv(n, ss, v + h)
@@ -288,7 +318,7 @@ def lm_unified(setups, var, prep_for, log, iters):
             break
     at_b, by_s = [], {}
     for label, n, ss in names:
-        lo, hi = SVF.get(n, RF.PARAMS[n][1:3])
+        lo, hi = setups[ss[0]]['bounds'][n]
         v = pc[ss[0]][n]
         if abs(v - lo) < 1e-6 or abs(v - hi) < 1e-6:
             at_b.append(f'{label}={v:.4g} [{lo}, {hi}]')
@@ -423,7 +453,11 @@ def main(argv=None):
             vx = sum((x - mx) ** 2 for x, _ in xs)
             Md.d1 = sum((x - mx) * (y - my) for x, y in xs) / vx if vx > 0 else 0.0
             Md.d0 = my - Md.d1 * mx
-        info = {'series': dsid, 'units': list(DUs), 'params': Md.dump(), 'at_bounds': at_b,
+        durs = sorted(e['D'] for e in eps)
+        if durs and (Md.d1 < 0 or not 2.0 <= Md.d0 <= 15.0):     # an implausible regression: the median duration
+            Md.d0, Md.d1 = S.median(durs), 0.0
+        info = {'durations_min_q25_50_75': [round(durs[int(q * (len(durs) - 1))], 1) for q in (0.25, 0.5, 0.75)] if durs else None,
+                'series': dsid, 'units': list(DUs), 'params': Md.dump(), 'at_bounds': at_b,
                 'intervals_train': A.interval_report(Md, DUs, ivs, _family(dsid), DP, {}).get('all') if DUs else None,
                 'seconds': round(time.time() - t0)}
         log(f'donor {dsid}: ' + json.dumps(info['params']['series']))
@@ -460,10 +494,12 @@ def main(argv=None):
             x['held'] = True
         fam = _family(sid)
         p0, start_name = start_of(sid, ms)
+        p0 = flatten(p0, sid, RF)
+        free, bounds = free_for(p0, ms[0], RF)
         dsid = DONOR_OF[sid] if a.group == 'unified' else G['donor']
         Md, pD, _ = donors[dsid]
         Mt, tr = transfer(Md, {**RF.for_hw(p0, ms[0]), '_newton': True}, pD)
-        setups[sid] = {'ms': ms, 'fitp': fitp, 'allp': fitp + held, 'fam': fam, 'p0': p0, 'Mt': Mt,
+        setups[sid] = {'free': free, 'bounds': bounds, 'ms': ms, 'fitp': fitp, 'allp': fitp + held, 'fam': fam, 'p0': p0, 'Mt': Mt,
                        'refrigerant': HC.value(series_models[sid].get('refrigerant'))}
         res_series[sid] = {'models': ms, 'family_rate': fam, 'donor': dsid, 'refrigerant': setups[sid]['refrigerant'],
                            'n_points': {'fit': len(fitp), 'held_out': len(held),
@@ -476,6 +512,7 @@ def main(argv=None):
 
         def prep(pc, subset=None):
             subset = su['fitp'] if subset is None else subset
+            pc = dict(pc)        # a new object: cycle_model.for_hw caches per dict identity (in-place changes are not seen)
             tps = A.table_prep(subset, lambda hw: {**RF.for_hw(pc, hw), '_newton': True}, cond_of, su['fam'], DP, MH,
                                pool_grids, f'{sid}-{var}')
             return trigger_variant(tps, var, DP, None, su['fam'])
@@ -521,14 +558,15 @@ def main(argv=None):
             pfits, uinfo = lm_unified(setups, var, prep_for, log, a.tf_iters)
             doc.setdefault('unified', {})[var] = uinfo
             for sid in setups:
-                res_series[sid][var] = score(sid, var, pfits[sid], {'params_free': {k: round(pfits[sid][k], 5) for k in FREE},
+                res_series[sid][var] = score(sid, var, pfits[sid], {'params_free': {k: round(pfits[sid][k], 5) for k in setups[sid]['free']},
                                                                      'at_bounds': uinfo['at_bounds_by_series'].get(sid, []),
-                                                                     'start_free': {k: round(setups[sid]['p0'][k], 5) for k in FREE}}, t0)
+                                                                     'start_free': {k: round(setups[sid]['p0'][k], 5) for k in setups[sid]['free']}}, t0)
                 fitted[(sid, var)] = (pfits[sid], setups[sid]['Mt'])
         else:
             for sid, su in setups.items():
                 t0 = time.time()
-                pfit, info = lm_tables(su['Mt'], su['fitp'], su['p0'], prep_for(sid, var), log, a.tf_iters, su['ms'])
+                pfit, info = lm_tables(su['Mt'], su['fitp'], su['p0'], prep_for(sid, var), log, a.tf_iters, su['free'],
+                                       su['bounds'])
                 res_series[sid][var] = score(sid, var, pfit, info, t0)
                 fitted[(sid, var)] = (pfit, su['Mt'])
     doc['series'] = res_series
