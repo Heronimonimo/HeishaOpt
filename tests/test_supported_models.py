@@ -63,6 +63,9 @@ def _gate(monkeypatch, decision, winters=1):
     g = {'live_run': 'L', 'tables_run': 'T', 'series': {'M': {'decision': decision, 'reason': 'r', 'full_winters': winters,
                                                              'live': SC, 'tables': dict(SC, mape_pct=7.0)}}}
     monkeypatch.setattr(support.gate, 'load', lambda: g)
+    HC = core.load_module('hardware_config')                 # the synthetic M cases: M shipped in the fitted model
+    real = HC.load_fitted_model()
+    monkeypatch.setattr(HC, 'load_fitted_model', lambda *a, **k: dict(real, series=sorted(set(real.get('series') or []) | {'M'})))
 
 
 def _rows():
@@ -91,6 +94,27 @@ def test_silver_only_through_gate_units_and_winter(monkeypatch):
     _gate(monkeypatch, 'live')
     monkeypatch.setattr(support.registry, 'load', lambda *a, **k: reg)      # gate passed, but no qualifying units
     assert _rows()['WXG12ME8']['level'] == 'bronze'
+
+
+def test_live_levels_need_the_shipped_fit(monkeypatch):
+    # Silver / Gold (live data) without the Series in the fitted model is impossible: such a Model would run on its table
+    HC = core.load_module('hardware_config')
+    fm = HC.FittedModel()
+    assert fm.ok, fm.problems
+    for code, r in HC.load_support().items():
+        if r['level'] in ('silver', 'gold'):
+            assert r['in_fitted_model'], code
+            assert fm.for_model(code) is not None, f'{code}: {r["level"]} but not in the fitted model'
+    reg = support.registry.load()
+    monkeypatch.setattr(support.registry, 'load', lambda *a, **k: [dict(u, status='in') if u['series'] == 'M' else u
+                                                                    for u in reg])
+    monkeypatch.setattr(support.user_reports, 'per_model', lambda *a, **k: {})
+    _gate(monkeypatch, 'live')
+    assert _rows()['WXG12ME8']['level'] == 'silver'
+    real = HC.load_fitted_model()
+    monkeypatch.setattr(HC, 'load_fitted_model', lambda *a, **k: dict(real, series=[s for s in real['series'] if s != 'M']))
+    r = _rows()['WXG12ME8']
+    assert r['level'] == 'bronze' and 'not shipped' in r['silver_pending']
 
 
 def test_gold_and_badge(monkeypatch):
@@ -148,3 +172,31 @@ def test_table_fits_evaluate():
     assert m['MDC07H3E5']['passed'] and not m['MDC09H3E5']['passed']
     back = core.load_module('config').parse(table_fits.to_yaml(res))
     assert back['labels']['H']['models']['MDC07H3E5']['passed'] is True
+
+
+class _MonkeyPatch:
+    """pytest's monkeypatch.setattr for the plain runner (the CI runs each test file with python3)."""
+
+    def __init__(self):
+        self._undo = []
+
+    def setattr(self, obj, name, value):
+        self._undo.append((obj, name, getattr(obj, name)))
+        setattr(obj, name, value)
+
+    def undo(self):
+        while self._undo:
+            obj, name, old = self._undo.pop()
+            setattr(obj, name, old)
+
+
+if __name__ == '__main__':
+    import inspect
+    for _name, _fn in list(globals().items()):
+        if _name.startswith('test_') and callable(_fn):
+            _mp = _MonkeyPatch()
+            try:
+                _fn(_mp) if inspect.signature(_fn).parameters else _fn()
+            finally:
+                _mp.undo()
+    print('supported models tests ok')

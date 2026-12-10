@@ -15,6 +15,7 @@ monitored units belong to which build label (J, TC, L, and L9 = the WDG09LE5 Mod
   compressor frequency in that data: it is inferred from the measured electricity with the model, alternating with the
   fit. `--multi TC,L,L9` fits the other hardware jointly (`--hw-free`: sizes per hardware, "name@hardware"):
   `python -m tools.modelbuild.joint_fit J [--units 15,159] [--name J_stage2] [--rows 600] [--outer 3] [--workers 8]`
+- **Ship a live-data fit** — `python -m tools.modelbuild.ship_fit <result.json> --round <name> --run <id> --series J,TC,L --hw-group JD:TC+L:eta+e1+es+kinv --write` rewrites `hardware/fitted_model.yaml` from a joint-fit result (groups written out per Series, the plate exchanger per Series, the table-fitted Models kept as they were; `--series`: the Gold Series the integration uses it for). Run the gate first (`gate.py`).
 - **Refrigerant properties** — `python -m tools.modelbuild.refrigerant_props --yaml` (needs CoolProp) rewrites
   `hardware/refrigerants/<name>.yaml`.
 - **Studies** — one-off investigations in `studies/` (`python -m tools.modelbuild.studies.<name>`).

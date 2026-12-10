@@ -1,0 +1,63 @@
+# Release-candidate round (see note). Full flag lists per job.
+round: "RC1"
+note: "RC1 (10 Dec 2026): release candidate of the fitted model. Unified fit J+TC+L+L9+M (M in, as decided after M2U-M), discharge drop k per Series (--dpd-per-series 1.1), start-up heat deficit per hardware (Q6U-su), M pins from round M2 (economiser_effectiveness 1, injection by the air threshold only at -5.5 C, the ratio threshold off; M its own compressor efficiency 0.70-0.95); --hw-group now really fits the group value (joint_fit fix). RC1-ref = the same without the start-up deficit on identical rows; RC1-su-Mown = RC1-su with M its own efficiency-ratio slope, speed curvature and inverter loss (the shared J values no longer pulled by M); RC1-Y = the shipped round-Y parameters scored on the same J rows (only the unit heat factors fitted); RC1-TP-* = TI2-P (independent table fits for the gate) on the same rows. All --max-unit-rows 150000 (memory with M), --par 2 for the unified fits. Test from 2026-10-01, 241 held out."
+series: "J"
+rows: 600
+outer: 3
+data_from:
+  - interval: 60
+    from: "2023-10"
+jobs:
+  - name: "RC1-su"
+    units: [607, 159, 548, 731, 354, 241, 440, 229, 682, 644, 648, 405, 429, 672, 936, 441, 605, 1461]
+    interval: 60
+    python: "pypy3.11"
+    rows: 4857
+    flags: "--weather hist-forecast --par 2 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-10-01 --start tools/modelbuild/series_Y.json --no-heater --idle-heat --uaw-area J:1.36993,TC:1.45051,L:1.47139,L9:1.47139,M:2.08447 --no-backup-heater --data-from 2023-10 --plan-from 2026-11-01 --plan-units 607,159,548,731 --multi TC,L,L9,M --hw-free uac,eta,su_a,su_tau --hw-group JD:TC+L:eta+e1+es+kinv --hw-base L9:L:su_a+su_tau --holdout 241 --dpd-per-series 1.1 --set pin_volumetric_to_rated=1,injection_on_above_ratio=99,injection_on_below_air_c=-5.5,economiser_effectiveness=1 --include-out 441,605,1461 --max-unit-rows 150000"
+    extra: "eta=0.7:0.98,kl=0.02:0.3,e1=0.02:0.15,dps=0:10,uac=0.3:3,es=0:0.6,kinv=0:0.15,prun=0:0.15,k4w=0:0.05,hzs=1.044152:1.044152,ksh=0:0,kplate=1.6862:16.8622,kv=0:0.06,klx=0.3:2,scroll_builtin_ratio=1.8:5,injection_pressure_factor=0.7:1.4,dpd=20:5000,su_a=0:2,su_tau=5:240,compressor_efficiency@M=0.7:0.95"
+  - name: "RC1-ref"
+    units: [607, 159, 548, 731, 354, 241, 440, 229, 682, 644, 648, 405, 429, 672, 936, 441, 605, 1461]
+    interval: 60
+    python: "pypy3.11"
+    rows: 4857
+    flags: "--weather hist-forecast --par 2 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-10-01 --start tools/modelbuild/series_Y.json --no-heater --idle-heat --uaw-area J:1.36993,TC:1.45051,L:1.47139,L9:1.47139,M:2.08447 --no-backup-heater --data-from 2023-10 --plan-from 2026-11-01 --plan-units 607,159,548,731 --multi TC,L,L9,M --hw-free uac,eta --hw-group JD:TC+L:eta+e1+es+kinv --hw-base L9:L --holdout 241 --dpd-per-series 1.1 --set pin_volumetric_to_rated=1,injection_on_above_ratio=99,injection_on_below_air_c=-5.5,economiser_effectiveness=1 --include-out 441,605,1461 --max-unit-rows 150000"
+    extra: "eta=0.7:0.98,kl=0.02:0.3,e1=0.02:0.15,dps=0:10,uac=0.3:3,es=0:0.6,kinv=0:0.15,prun=0:0.15,k4w=0:0.05,hzs=1.044152:1.044152,ksh=0:0,kplate=1.6862:16.8622,kv=0:0.06,klx=0.3:2,scroll_builtin_ratio=1.8:5,injection_pressure_factor=0.7:1.4,dpd=20:5000,compressor_efficiency@M=0.7:0.95"
+  - name: "RC1-su-Mown"
+    units: [607, 159, 548, 731, 354, 241, 440, 229, 682, 644, 648, 405, 429, 672, 936, 441, 605, 1461]
+    interval: 60
+    python: "pypy3.11"
+    rows: 4857
+    flags: "--weather hist-forecast --par 2 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-10-01 --start tools/modelbuild/series_Y.json --no-heater --idle-heat --uaw-area J:1.36993,TC:1.45051,L:1.47139,L9:1.47139,M:2.08447 --no-backup-heater --data-from 2023-10 --plan-from 2026-11-01 --plan-units 607,159,548,731 --multi TC,L,L9,M --hw-free uac,eta,e1,es,kinv,su_a,su_tau --hw-group JD:TC+L:eta+e1+es+kinv --hw-base L9:L:su_a+su_tau --holdout 241 --dpd-per-series 1.1 --set pin_volumetric_to_rated=1,injection_on_above_ratio=99,injection_on_below_air_c=-5.5,economiser_effectiveness=1 --include-out 441,605,1461 --max-unit-rows 150000"
+    extra: "eta=0.7:0.98,kl=0.02:0.3,e1=0.02:0.15,dps=0:10,uac=0.3:3,es=0:0.6,kinv=0:0.15,prun=0:0.15,k4w=0:0.05,hzs=1.044152:1.044152,ksh=0:0,kplate=1.6862:16.8622,kv=0:0.06,klx=0.3:2,scroll_builtin_ratio=1.8:5,injection_pressure_factor=0.7:1.4,dpd=20:5000,su_a=0:2,su_tau=5:240,compressor_efficiency@M=0.7:0.95"
+  - name: "RC1-Y"
+    units: [607, 159, 548, 731]
+    interval: 60
+    python: "pypy3.11"
+    rows: 1067
+    outer: 2
+    flags: "--weather hist-forecast --par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-10-01 --start tools/modelbuild/series_Y.json --no-heater --idle-heat --no-backup-heater --data-from 2023-10 --plan-from 2026-11-01 --plan-units 607,159,548,731 --max-unit-rows 150000"
+    extra: "eta=0.893:0.893,es=0:0,e1=0.057:0.057,kl=0.086:0.086,uac=0.681725:0.681725,uaw=7.7:7.7,ksh=0:0,k4w=0.003055:0.003055"
+  - name: "RC1-TP-J"
+    units: [607, 159, 548, 731]
+    interval: 60
+    python: "pypy3.11"
+    rows: 1067
+    outer: 1
+    flags: "--weather hist-forecast --par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-10-01 --start tools/modelbuild/start_noJ.json --no-heater --idle-heat --uaw-area J:1.36993,TC:1.45051,L:1.47139,L9:1.47139,M:2.08447 --no-backup-heater --data-from 2023-10 --plan-from 2026-11-01 --plan-units 607,159,548,731 --dpd-per-series 1.1 --set pin_volumetric_to_rated=1 --no-oem --tables panasonic --max-unit-rows 150000"
+    extra: "eta=0.7:0.98,e1=0.02:0.15,uac=0.3:3,hzs=1.044152:1.044152,ksh=0:0,kplate=1.6862:16.8622,dpd=20:5000"
+  - name: "RC1-TP-JD"
+    units: [354, 241, 440, 229, 682, 644, 648, 405, 429, 672, 936]
+    interval: 60
+    python: "pypy3.11"
+    rows: 2933
+    outer: 1
+    flags: "--weather hist-forecast --par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-10-01 --start tools/modelbuild/start_onlyJ.json --no-heater --idle-heat --uaw-area J:1.36993,TC:1.45051,L:1.47139,L9:1.47139,M:2.08447 --no-backup-heater --data-from 2023-10 --multi TC,L,L9 --hw-free uac --hw-base L9:L --holdout 241 --dpd-per-series 1.1 --set pin_volumetric_to_rated=1 --no-oem --tables panasonic --max-unit-rows 150000"
+    extra: "eta=0.7:0.98,kl=0.02:0.3,e1=0.02:0.15,uac=0.3:3,hzs=1.044152:1.044152,ksh=0:0,kplate=1.6862:16.8622,dpd=20:5000"
+  - name: "RC1-TP-M"
+    units: [441, 605, 1461]
+    interval: 60
+    python: "pypy3.11"
+    rows: 857
+    outer: 1
+    flags: "--weather hist-forecast --par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-10-01 --start tools/modelbuild/start_onlyJ.json --no-heater --idle-heat --uaw-area J:1.36993,TC:1.45051,L:1.47139,L9:1.47139,M:2.08447 --no-backup-heater --data-from 2023-10 --multi M --hw-free= --dpd-per-series 1.1 --set pin_volumetric_to_rated=1,injection_on_above_ratio=5 --include-out 441,605,1461 --no-oem --tables panasonic --max-unit-rows 150000"
+    extra: "eta=0.7:0.98,kl=0.02:0.3,e1=0.02:0.15,uac=0.3:3,hzs=1.044152:1.044152,ksh=0:0,kplate=1.6862:16.8622,scroll_builtin_ratio=1.8:5,injection_pressure_factor=0.7:1.4,economiser_effectiveness=0.2:1,injection_on_below_air_c=-15:15,injection_on_above_ratio=2:8,dpd=20:5000"
