@@ -73,7 +73,9 @@ assert RF.for_hw(p, "MXC09H3E8").get("subcooler_present") == 1 and not RF.for_hw
 assert RF.for_hw(p, "MXC16H9E8")["plate_hex_area_m2"] > RF.for_hw(p, "MXC12H9E8")["plate_hex_area_m2"]
 assert RF.for_hw(p, "MDC09H3E5")["coil_airflow_520rpm_m3_per_s"] != RF.for_hw(p, "MDC07H3E5")["coil_airflow_520rpm_m3_per_s"]
 fm = HC.FittedModel()
-assert fm.ok and fm.for_model("MDC07H3E5") is None      # not in the shipped fitted model yet: the reference tables
+assert fm.ok and fm.for_model("MDC07H3E5")[0] == "H"   # Silver: the table fit (round HT3) ships in the fitted model
+assert fm.doc.get("table_series") and set(fm.doc["table_series"]) <= set(fm.doc["series"])
+assert fm.for_model("MXC09H3E8")[1]["params"]["discharge_pressure_drop_coefficient"] != fm.for_model("MDC07J3E5")[1]["params"]["discharge_pressure_drop_coefficient"]   # own k
 print("H files ok")
 
 # ------------------------------------------------------------------ 3. R410A

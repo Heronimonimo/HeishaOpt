@@ -223,7 +223,7 @@ def _pct(x, sign=False) -> str:
 def _score(sc: dict | None) -> str:
     if not sc or sc.get('mape_pct') is None:
         return '—'
-    cold = f", <−2 °C {_pct(sc['cold_mape_pct'])} (n {sc['cold_n']})" if sc.get('cold_mape_pct') is not None else ''
+    cold = f", <−2 °C {_pct(sc['cold_mape_pct'])} (n {sc.get('cold_n', '?')})" if sc.get('cold_mape_pct') is not None else ''
     return f"{_pct(sc['mape_pct'])}, bias {_pct(sc.get('bias_pct'), True)}{cold}"
 
 
