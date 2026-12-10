@@ -1,0 +1,40 @@
+# Round SV9ZV: validation only. The SV9Z data-source variants on the public 7J units with the measured return temperature,
+# raw and with the 7-day running level factor, steady view and error per dT / flow rate.
+round: "SV9ZV"
+note: "SV9ZV (10 Dec 2026): OEM validation of the SV9Z data-source variants."
+series: "J"
+rows: 0
+outer: 1
+jobs:
+  - name: "SV9ZV-sv9z_dd"
+    module: "studies.validate_oem"
+    units: [159, 548, 607, 731]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/studies/simple_params/sv9z_dd.json --model MDC07J3E5 --start-opts S0"
+    extra: ""
+  - name: "SV9ZV-sv9z_km"
+    module: "studies.validate_oem"
+    units: [159, 548, 607, 731]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/studies/simple_params/sv9z_km.json --model MDC07J3E5 --start-opts S0"
+    extra: ""
+  - name: "SV9ZV-sv9z_pan"
+    module: "studies.validate_oem"
+    units: [159, 548, 607, 731]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/studies/simple_params/sv9z_pan.json --model MDC07J3E5 --start-opts S0"
+    extra: ""
+  - name: "SV9ZV-sv9z_pnf"
+    module: "studies.validate_oem"
+    units: [159, 548, 607, 731]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/studies/simple_params/sv9z_pnf.json --model MDC07J3E5 --start-opts S0"
+    extra: ""
