@@ -19,6 +19,8 @@ import os
 import random
 import re
 
+import time
+
 from .. import core
 
 RF = core.load_module('cycle_model')
@@ -46,15 +48,93 @@ def h_sat(ts):
     return h_air(ts, w) - (3.335e5 * w if ts < 0 else 0.0)
 
 
-def surface_temp(ta, rh, qe_kw, g):
-    w = w_of(rh * psat_w(ta))
-    ha = h_air(ta, w)
-    lo, hi = ta - 40, ta
-    for _ in range(22):
+# the integration's safeguarded Newton coil solve (simple_model.py, branch simple-model), same result as the bisection
+P_ATM, CP_AIR, CP_VAP, H_VAP, H_FUS = 101325.0, 1006.0, 1860.0, 2.501e6, 3.335e5
+SURFACE_SPAN_K, BISECT_STEPS, NEWTON_TOL_K, NEWTON_MAX, STEP_BRACKET_K = 40.0, 22, 1.0e-4, 40, 0.05
+def _dpsat(t: float, p: float) -> float:
+    """d psat / dt at t (p = psat_w(t))."""
+    return p * (22.46 * 272.62 / (272.62 + t) ** 2 if t < 0 else 17.62 * 243.12 / (243.12 + t) ** 2)
+
+
+def w_of(p: float) -> float:
+    """Humidity ratio (kg water per kg dry air) at vapour pressure p (Pa)."""
+    return 0.622 * p / (P_ATM - p)
+
+
+def _h_air_unused(t: float, w: float) -> float:
+    """Moist-air enthalpy, J per kg dry air."""
+    return CP_AIR * t + w * (H_VAP + CP_VAP * t)
+
+
+def _h_sat_unused(ts: float) -> float:
+    """Saturated air at the coil surface ts (J/kg); below 0 °C the vapour leaves as ice (− fusion heat): h_sat has a
+    step of H_FUS·w_sat(0) ≈ 1.26 kJ/kg at 0 °C."""
+    w = w_of(psat_w(ts))
+    return h_air(ts, w) - (H_FUS * w if ts < 0 else 0.0)
+
+
+def _h_sat_d(ts: float) -> tuple[float, float]:
+    """h_sat and its slope (J/(kg·K)) at ts (the step at 0 °C has no slope)."""
+    p = psat_w(ts)
+    w = w_of(p)
+    dw = 0.622 * P_ATM / (P_ATM - p) ** 2 * _dpsat(ts, p)
+    lat = H_VAP + CP_VAP * ts - (H_FUS if ts < 0 else 0.0)
+    return CP_AIR * ts + w * lat, CP_AIR + CP_VAP * w + lat * dw
+
+
+def _duty(ha: float, ts: float, ta: float, g: float) -> float:
+    """kW the air gives when cooled from enthalpy ha to saturation at ts (0 at or above ta), as fitted."""
+    return g * max(0.0, ha - min(ha, h_sat(ts))) / 1000.0 if ts < ta else 0.0
+
+
+def surface_temp_bisect(ta: float, rh: float, qe: float, g: float) -> float:
+    """The reference solve: 18 bisection steps on [ta − 40, ta]. rh as a fraction (0..1)."""
+    ha = h_air(ta, w_of(rh * psat_w(ta)))
+    lo, hi = ta - SURFACE_SPAN_K, ta
+    for _ in range(BISECT_STEPS):
         mid = (lo + hi) / 2
-        q = g * max(0.0, ha - min(ha, h_sat(mid))) / 1000
-        lo, hi = (mid, hi) if q > qe_kw else (lo, mid)
+        if _duty(ha, mid, ta, g) > qe:
+            lo = mid
+        else:
+            hi = mid
     return (lo + hi) / 2
+
+
+def surface_temp(ta: float, rh: float, qe: float, g: float) -> float:
+    """The coil surface temperature (°C) at which g kg/s of air at (ta, rh) gives qe kW: a safeguarded Newton on the
+    bracket [ta − 40, ta] (a step outside the bracket, or one that does not shrink it, bisects). The duty is
+    monotonic but steps down by g·1.26 kW·s/kg at ts = 0 (the ice): a duty inside that step has no exact root and the
+    bracket closes on 0 °C, as the bisection does. Same result as surface_temp_bisect within its 0.00015 K
+    resolution (the bracket ends are kept as the bisection's: the duty at ta − 40 too small gives ta − 40)."""
+    ha = h_air(ta, w_of(rh * psat_w(ta)))
+    lo, hi = ta - SURFACE_SPAN_K, ta
+    if qe <= 0.0:
+        return hi
+    if _duty(ha, lo, ta, g) <= qe:                # more duty than the span can give: the bracket's cold end
+        return lo
+    k = g / 1000.0
+    # start: linear in the saturation slope at ta
+    hs, dh = _h_sat_d(ta)
+    x = ta - qe / (k * max(dh, 1.0))
+    if not lo < x < hi:
+        x = (lo + hi) / 2
+    for _ in range(NEWTON_MAX):
+        hs, dh = _h_sat_d(x)
+        f = k * max(0.0, ha - min(ha, hs)) - qe if x < ta else -qe
+        if f > 0:                                 # too much duty: the surface is warmer
+            lo = x
+        else:
+            hi = x
+        if hi - lo < NEWTON_TOL_K:
+            break
+        if lo < 0.0 <= hi and hi - lo < STEP_BRACKET_K:   # the root sits in the ice step: as the reference does
+            return surface_temp_bisect(ta, rh, qe, g)
+        nx = x + f / (k * dh) if dh > 0 and ha > hs else None   # f = duty − qe falls with x: x + f / (k·dh)
+        if nx is not None and abs(nx - x) < NEWTON_TOL_K and lo <= nx <= hi:
+            x = nx
+            break
+        x = nx if nx is not None and lo < nx < hi else (lo + hi) / 2
+    return min(hi, max(lo, x))
 
 
 def frost_rate(ta, rh, ts):
@@ -166,7 +246,7 @@ def unpack(th, b, split):
 def residuals(par, pts, lim, qnom):
     out = []
     for x in pts:
-        rh = rh_test(x['ta'])
+        rh = x.setdefault('rh', rh_test(x['ta']))
         mn, mx = fminmax(lim, x['ta'])
         try:
             if x['src'] == 'kmin':
@@ -201,13 +281,21 @@ def cost(th, pts, lim, qnom, b, split, w_ds):
     return s
 
 
-def nelder_mead(f, x0, step, it):
+def nelder_mead(f, x0, step, it, tol=1e-7, patience=60):
     n = len(x0)
+    last, stall = None, 0
     simp = [x0[:]] + [[x0[j] + (step[j] if j == i else 0) for j in range(n)] for i in range(n)]
     vals = [f(x) for x in simp]
     for _ in range(it):
         o = sorted(range(n + 1), key=lambda i: vals[i])
         simp, vals = [simp[i] for i in o], [vals[i] for i in o]
+        if last is not None and last - vals[0] < tol:
+            stall += 1
+            if stall >= patience and vals[-1] - vals[0] < 1e-6:
+                break
+        else:
+            stall = 0
+        last = vals[0]
         c = [sum(simp[i][j] for i in range(n)) / n for j in range(n)]
         r = [c[j] + (c[j] - simp[-1][j]) for j in range(n)]
         fr = f(r)
@@ -265,8 +353,9 @@ def main():
     ap.add_argument('--split', type=float, default=0.5)
     ap.add_argument('--w-datasheet', type=float, default=1.0)
     ap.add_argument('--iter', type=int, default=3000)
-    ap.add_argument('--starts', type=int, default=4)
+    ap.add_argument('--starts', type=int, default=3)
     a, _ = ap.parse_known_args()
+    t0 = time.time()
     pts, lim = read_model(a.model)
     random.seed(1)
     best = None
@@ -280,7 +369,7 @@ def main():
         if best is None or c < best[1]:
             best = (th, c)
     par = unpack(best[0], a.b, a.split)
-    doc = {'study': 'simple_v9', 'model': a.model, 'qnom': a.qnom, 'b': a.b, 'split': a.split,
+    doc = {'study': 'simple_v9', 'seconds': round(time.time() - t0, 1), 'model': a.model, 'qnom': a.qnom, 'b': a.b, 'split': a.split,
            'w_datasheet': a.w_datasheet, 'n_points': len(pts), 'cost': round(best[1], 5), 'params': par,
            **summarize(par, pts, lim, a.qnom)}
     os.makedirs('models', exist_ok=True)
@@ -291,7 +380,7 @@ def main():
              f"table electricity MAPE/bias: all {s['all']['mape']}/{s['all']['bias']:+} %  " +
              '  '.join(f"{k} {v['n']}/{v['mape']}/{v['bias']:+}" for k, v in sorted(s.items()) if k != 'all'),
              f"min-load heat at min Hz: {doc['min_load_heat']}", f"solved Hz: {doc['solved_hz']}",
-             f"datasheet: {doc['datasheet']}", f"unsolved points: {doc['unsolved']}"]
+             f"datasheet: {doc['datasheet']}", f"unsolved points: {doc['unsolved']}", f"fit time: {doc['seconds']} s"]
     open(f'models/{a.name}_units.md', 'w').write('\n'.join(lines) + '\n')
     print('\n'.join(lines))
 
