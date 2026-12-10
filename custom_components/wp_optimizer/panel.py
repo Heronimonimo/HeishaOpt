@@ -36,7 +36,7 @@ _DATA_KEY = f"{DOMAIN}_panel"                # hass.data: {"static": bool, "ws":
 PANEL_ATTR_KEYS = ("plan_heat", "fit_status", "water_target", "water_loop_model", "reference_table", "comfort_target",
                    "plan_cost", "steering", "health", "activity", "fitted_model", "unit_heat_factor",
                    "unit_defrost_factor", "unit_outdoor_offset", "corrected_flow_rate", "boiler", "heat_curve",
-                   "heat_pump_error", "power_limit_hz", "pump", "alt_sensor")
+                   "heat_pump_error", "power_limit_hz", "pump", "alt_sensor", "other_heat")
 
 
 def _version() -> str:
@@ -135,13 +135,19 @@ def panel_data(hass, entry) -> dict:
         st = hass.states.get(eid)
         if st is not None:
             attrs[key] = {"entity_id": eid, "state": st.state, "attributes": dict(st.attributes)}
-    settings = {}
+    settings, learned = {}, {}
     if coord is not None:
-        for k in ("price_incl", "markup", "energy_tax", "vat", "hybrid", "use_alt", "mode", "target_temp", "flow_max"):
+        from .const import LEARNED_KEYS, OPTION_KEYS, SETUP_KEYS
+        for k in ("mode", "target_temp", *SETUP_KEYS, *OPTION_KEYS):   # the setup and Configure values: read-only rows
             try:
-                settings[k] = coord.settings.get(k)
+                v = coord.settings.get(k)
+                settings[k] = v if isinstance(v, (int, float, str, bool)) or v is None else str(v)
             except Exception:  # noqa: BLE001
                 pass
+        for k in LEARNED_KEYS:                       # the learned values (no entities since step 8)
+            v = coord.settings.get(k)
+            if isinstance(v, (int, float)):
+                learned[k.removeprefix("p_")] = v
     air = None
     if coord is not None:
         try:                                  # the air at the outdoor unit = station + this shift (model.local_air):
@@ -150,6 +156,20 @@ def panel_data(hass, entry) -> dict:
             air = {"offset": p.air_offset, "sun": p.air_sun, "wind": p.air_wind, "wind_ref": WIND_REF}
         except Exception:  # noqa: BLE001 - the panel shows the station's forecast then
             air = None
+    tariff_info = None
+    if coord is not None:
+        try:                                  # fixed / two-rate: the panel prices every hour from this (no price sensor)
+            import time as _t
+            from . import tariff
+            from .inputs import effective_price
+            from homeassistant.util import dt as dt_util
+            st = coord.settings
+            hol = getattr(coord, "_holiday", None)
+            now = _t.time()
+            tariff_info = tariff.panel_info(st, lambda v: effective_price(v, st), dt_util.get_default_time_zone(),
+                                            hol[1] if hol else None, now - 400 * 86400, now + 3 * 86400)
+        except Exception:  # noqa: BLE001 - the panel reads the price sensor then
+            tariff_info = None
     saving = None
     try:
         from .saving import tracker
@@ -157,12 +177,30 @@ def panel_data(hass, entry) -> dict:
         saving = t.panel() if t is not None else None
     except Exception:  # noqa: BLE001 - the panel works without it
         saving = None
+    report = None
+    if coord is not None:
+        try:                                  # the prefilled Model report (opened only when the user clicks)
+            r = coord.model_report()
+            report = {"url": r["url"], "report": r["report"]}
+        except Exception:  # noqa: BLE001 - the panel works without it
+            report = None
+    guard = None
+    if coord is not None:
+        try:                                  # the defrost guard's status and the rules to paste (defrost_guard.py)
+            guard = coord.guard_panel()
+        except Exception:  # noqa: BLE001 - the panel works without it
+            guard = None
     return {"version": _version(), "entry_id": entry.entry_id, "sources": sources, "entities": ents,
-            "attributes": attrs, "settings": settings,
+            "model_report": report,
+            "attributes": attrs, "settings": settings, "learned": learned,
+            # the tariff (tariff.panel_info): kind, all-in prices, off-peak windows, weekend and holidays
+            "tariff": tariff_info,
             # the local air shift's parameters (model.local_air), for the forecast of the air at the outdoor unit
             "air": air,
             # the measured saving per day against the plain-thermostat baseline (saving.py; None: not running)
             "saving": saving,
+            # the alternative-sensor boost's defrost guard on HeishaMon: status, last check, the rules to paste
+            "defrost_guard": guard,
             # step 8 hooks: heat-pump errors and the HeishaMon setup status fill these (the panel shows a banner)
             "notices": []}
 

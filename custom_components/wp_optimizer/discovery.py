@@ -48,6 +48,7 @@ HP_RULES: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "dhw_installed": (("TOP100",), (r"dhw_installed",)),
     "outdoor_pipe": (("TOP21",), (r"outside_pipe_temp", r"outdoor_pipe_temperature")),
     "model": (("TOP92",), (r"heat_pump_model",)),
+    "error": (("TOP44",), (r"error",)),
     # "Aquarea Defrost routine" is a switch whose state IS main/Defrosting_State (TOP26) and whose
     # command is SetForceDefrost; older versions exposed the state as a sensor.
     "defrost": (("TOP26", "SET12"), (r"defrosting_state", r"defrost_state", r"defrost_routine")),
@@ -65,15 +66,29 @@ class Ent:
     disabled: bool = False
     attributes: dict | None = None      # current state attributes (for price detection)
     device_class: str | None = None
+    config_entry: str = ""              # the integration entry it belongs to (one per HeishaMon)
+    device_id: str = ""
 
 
 def _object_id(eid: str) -> str:
     return eid.split(".", 1)[1] if "." in eid else eid
 
 
-def find_heat_pump(ents: list[Ent]) -> dict[str, tuple[str, bool]]:
-    """{source key: (entity_id, disabled)} for every HeishaMon source found."""
+def heishamon_devices(ents: list[Ent]) -> list[str]:
+    """The device ids of HeishaMon entities, the one with the most entities first (the main device)."""
+    count: dict[str, int] = {}
+    for e in ents:
+        if e.platform in HEISHAMON_PLATFORMS and e.device_id:
+            count[e.device_id] = count.get(e.device_id, 0) + 1
+    return sorted(count, key=lambda d: -count[d])
+
+
+def find_heat_pump(ents: list[Ent], entries: set[str] | None = None) -> dict[str, tuple[str, bool]]:
+    """{source key: (entity_id, disabled)} for every HeishaMon source found. entries: only the HeishaMon integration
+    entries given (the HeishaMon device picked in the setup; one entry per HeishaMon), when any entity is in them."""
     hp = [e for e in ents if e.platform in HEISHAMON_PLATFORMS]
+    if entries:
+        hp = [e for e in hp if e.config_entry in entries] or hp
     out: dict[str, tuple[str, bool]] = {}
     for key, (tops, pats) in HP_RULES.items():
         domain = {"defrost": ("switch", "sensor", "binary_sensor"), "alt_sensor": ("switch",),
@@ -144,7 +159,8 @@ def entities_from_hass(hass) -> list[Ent]:
     for e in reg.entities.values():
         st = hass.states.get(e.entity_id)
         out.append(Ent(e.entity_id, e.platform or "", str(e.unique_id or ""), e.disabled_by is not None,
-                       dict(st.attributes) if st else None, e.device_class or e.original_device_class))
+                       dict(st.attributes) if st else None, e.device_class or e.original_device_class,
+                       str(getattr(e, "config_entry_id", "") or ""), str(getattr(e, "device_id", "") or "")))
         seen.add(e.entity_id)
     for st in hass.states.async_all(["sensor", "weather"]):
         if st.entity_id not in seen:
@@ -152,9 +168,22 @@ def entities_from_hass(hass) -> list[Ent]:
     return out
 
 
+def device_entries(hass, device_id: str | None) -> set[str]:
+    """The integration entries of a device (the HeishaMon picked in the setup); empty when unknown."""
+    if not device_id:
+        return set()
+    try:
+        from homeassistant.helpers import device_registry as dr
+        dev = dr.async_get(hass).async_get(device_id)
+    except Exception:  # noqa: BLE001 - no device registry (tests)
+        return set()
+    return set(getattr(dev, "config_entries", None) or ()) if dev else set()
+
+
 def resolve(hass, options: dict) -> tuple[dict[str, str], dict[str, str]]:
-    """Configured sources win; empty ones are filled by discovery. Returns (sources, notes)."""
-    found, notes = discover(entities_from_hass(hass))
+    """Configured sources win; empty ones are filled by discovery (HeishaMon's from the device picked in the setup,
+    options["heishamon_device"]). Returns (sources, notes)."""
+    found, notes = discover(entities_from_hass(hass), device_entries(hass, (options or {}).get("heishamon_device")))
     merged = dict(found)
     known = set(REQUIRED_SOURCES + OPTIONAL_SOURCES)
     for k, v in (options or {}).items():
@@ -164,16 +193,17 @@ def resolve(hass, options: dict) -> tuple[dict[str, str], dict[str, str]]:
     return merged, notes
 
 
-def discover(ents: list[Ent]) -> tuple[dict[str, str], dict[str, str]]:
-    """(sources, notes). sources maps config keys to entity ids; notes explain per key."""
+def discover(ents: list[Ent], entries: set[str] | None = None) -> tuple[dict[str, str], dict[str, str]]:
+    """(sources, notes). sources maps config keys to entity ids; notes explain per key. entries: the HeishaMon
+    integration entries to take the heat pump's entities from (empty: any)."""
     src: dict[str, str] = {}
     notes: dict[str, str] = {}
-    hp = find_heat_pump(ents)
+    hp = find_heat_pump(ents, entries)
     for key in ("outlet", "inlet", "pump_flow", "heat_power", "elec_power", "dhw_power", "compressor_freq",
                 "model", "defrost", "three_way_valve", "heater_hours", "outdoor_pipe", "outdoor_hp", "alt_sensor", "water_target_set",
                 "pump_duty_set", "pump_speed", "heatpump_switch", "dhw_installed", "room_heater_set", "heater_on",
                 "heater_capacity", "heater_outdoor_set", "high_pressure", "hex_outlet", "discharge_temp", "inside_pipe",
-                "eva_outlet", "ipm_temp", "fan_speed"):
+                "eva_outlet", "ipm_temp", "fan_speed", "error"):
         if key in hp:
             eid, disabled = hp[key]
             src[key] = eid

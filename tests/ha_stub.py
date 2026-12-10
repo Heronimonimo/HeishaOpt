@@ -56,6 +56,8 @@ def install():
             return self.data
         def async_delay_save(self, fn, delay):
             self.data = fn()
+        async def async_save(self, data):
+            self.data = data
     storage.Store = Store
 
     class Reg:

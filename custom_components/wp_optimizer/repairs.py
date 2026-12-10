@@ -1,0 +1,37 @@
+"""Fixable repair issues: heishamon_installer_topics offers the HeishaMon setup (hmweb.py: turn on Installer settings
+and Publish rule executions on HeishaMon, after a confirmation); every other fixable issue just confirms."""
+from __future__ import annotations
+
+from homeassistant.components.repairs import ConfirmRepairFlow, RepairsFlow
+
+from .const import DOMAIN
+
+
+class HeishaMonSetupRepair(RepairsFlow):
+    """Confirm, then the same as Configure → HeishaMon setup."""
+
+    async def async_step_init(self, user_input=None):
+        return await self.async_step_confirm()
+
+    async def async_step_confirm(self, user_input=None):
+        from . import hmweb
+        entry = next(iter(self.hass.config_entries.async_entries(DOMAIN)), None)
+        host = hmweb.heishamon_host(self.hass, entry) if entry is not None else None
+        if not host:
+            return self.async_abort(reason="no_host")
+        if user_input is not None:
+            try:
+                res = await hmweb.enable(hmweb.HmClient(self.hass, host))
+            except hmweb.HmError as err:
+                return self.async_abort(reason="heishamon_failed", description_placeholders={"error": str(err)})
+            if res["not_on"] or res["unknown"]:
+                return self.async_abort(reason="heishamon_partial",
+                                        description_placeholders={"result": hmweb.result_text(res)})
+            return self.async_create_entry(data={})
+        return self.async_show_form(step_id="confirm", description_placeholders={"host": host})
+
+
+async def async_create_fix_flow(hass, issue_id: str, data: dict | None) -> RepairsFlow:
+    if issue_id == "heishamon_installer_topics":
+        return HeishaMonSetupRepair()
+    return ConfirmRepairFlow()

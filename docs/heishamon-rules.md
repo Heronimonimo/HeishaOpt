@@ -1,0 +1,71 @@
+# HeishaOpt's rules for HeishaMon
+
+HeishaOpt's alternative-sensor boost needs rules on HeishaMon itself (its rules engine), so that the safety does not
+depend on Home Assistant: the **defrost guard** and the **dead-man fallback**. HeishaOpt fills them in with your own
+values; this page explains what you paste and how HeishaOpt delivers and checks them.
+
+## Getting your rules
+
+Your rules are generated from your Model (its defrost condition from the service manual, `hardware/`), your
+alternative-sensor offset and slope (Configure → Expert settings) and your pump duty. Get them, filled in, from:
+
+- Settings → Devices & services → HeishaOpt → **Configure → HeishaMon rules** (to copy, or to install, below);
+- the panel → Settings → *Show advanced settings* → *HeishaMon rules to paste*;
+- the service `wp_optimizer.heishamon_rules` (Developer tools → Actions, *Return response*): `rules`, `marker`, and
+  the last read-only `check`;
+- the repair issue *Alternative-sensor boost: no matching defrost guard on HeishaMon*.
+
+## What they look like (template)
+
+```
+on heishaopt_r<version>_<hash> then        // the version block: <hash> covers the defrost guard and your values
+   #hoRules = 1;
+end
+
+on System#Boot then
+   #altA = <offset>;                       // your alternative-sensor offset (K)
+   #altB = <slope>;                        // your slope (K/K)
+   #userDuty = <pump duty>;                // when HeishaOpt knows it
+   #quietLimit = 180;                      // min without a new water target → the fallback
+   ...
+   setTimer(91, 60);
+end
+
+on calcReal then ... end                   // the real outdoor temperature behind the lowered reading
+on @Z1_Heat_Request_Temp then ... end      // a new water target from HeishaOpt resets the fallback
+on @Defrosting_State then ... end
+on timer=91 then ... end                   // every minute: the defrost guard, the dead-man timer
+on deice then ... end                      // your Model's deice line, @SetForceDefrost
+on timer=92 .. timer=95 then ... end       // the fallback: alternative sensor back, heat pump on, pump duty, curve
+on curveTarget then ... end
+```
+
+HeishaOpt uses timers **91–95** (91–99 are reserved for it). Rules of your own can stay next to them, as long as they
+have no other `on System#Boot`, `on deice`, `on calcReal` or `on @Defrosting_State` block and do not write what
+HeishaOpt steers (below). A complete example for a J Series 5 kW is `tests/data/heishamon_rules_v1.txt` (timers 1–5
+there are 91–95).
+
+## Install on HeishaMon (opt-in)
+
+Configure → HeishaMon rules → tick *Install on HeishaMon*. Only in mode *on* (the fallback steers the heat pump when
+no new water target comes from HeishaOpt). Never automatic. HeishaOpt:
+
+1. reads HeishaMon's rules (`GET /rules`);
+2. none, or only HeishaOpt's own (older) rules: replaces them after your confirmation;
+   rules of your own: asks **back up and overwrite** or **do nothing** (no merging);
+3. backs up what was there to `heishamon_rules_backup_<YYYYmmdd-HHMMSS>.txt` in your Home Assistant configuration
+   folder;
+4. sends the rules (`POST /saverules`, as HeishaMon's editor does) and reads them back; HeishaMon keeps its old rules
+   when new ones do not parse, which the read-back shows. With MQTT in Home Assistant it also reads HeishaMon's
+   retained `<topic base>/rules/state` (1: rules running).
+
+## Read-only checks and repairs
+
+- When you switch the boost on, after every start and daily at 04:17 while it is on: the defrost guard must match
+  (`defrost_guard.py`), else the boost stays or goes off.
+- After every start and daily at 04:23: HeishaMon's rules are read (never written). Repairs:
+  - *HeishaOpt's rules on HeishaMon are out of date* (with the boost off; with it on the guard's own issue applies);
+  - *HeishaMon rules write what HeishaOpt steers*: blocks of your own that write the water target
+    (`@SetZ1HeatRequestTemperature`), heat pump on/off (`@SetHeatpump`), pump duty (`@SetMaxPumpDuty`), the
+    alternative sensor (`@SetAltExternalSensor`), the backup heater (`@SetRoomHeaterState`, `@SetHeaterOnOutdoorTemp`),
+    a forced defrost (`@SetForceDefrost`) or the heating curve (`@SetCurves`).

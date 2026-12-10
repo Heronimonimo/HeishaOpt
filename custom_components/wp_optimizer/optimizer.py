@@ -22,6 +22,7 @@ from .model import (Params, water_mass, cop, local_air, local_hour, unit_of, flo
 _P = CFG["plan"]
 GRID_STEP = _P["grid_step"]          # K
 TIE_BREAK = _P["tie_break"]          # €/kWh heat, makes equal-cost plans unique (prefers less heat)
+START_TIE_KWH = _P["start_tie_kwh"]  # kWh of electricity (at the step's price) per compressor start: prefers fewer starts
 TERMINAL_HOURS = _P["terminal_hours"]  # end-of-horizon shortfall is weighted as this many hours
 SEARCH_TOL = _P["search_tol_kw"]     # kW: the continuous heat is searched to this precision (the forward pass: a quarter)
 COP_Q_POINTS = _P["cop_q_points"]    # the COP per step between this many heats from minimum load to maximum ...
@@ -91,6 +92,12 @@ class Step:
     qmax_off: float | None = None    # learned max output without the alternative sensor
     q_limit: float | None = None     # the max output *Power limit for the plan* allows (None: no limit or it fits)
     qmax_cond: float | None = None   # the max output under the conditions alone, before the plan limit capped qmax
+    p_limit: float | None = None     # kW: the step's power limit (*Power limit for the plan* and the schedules on in it)
+    limit_by: tuple = ()             # what sets it: "plan" and / or schedule entity ids
+    q_other: float = 0.0             # kW: the Other heat sources' heat into the room (observed now, fading out)
+    hz_lim: float | None = None      # the frequency limit behind qmax: the unit's step at the reading it will see
+                                     # (with the alternative sensor, its shifted reading, when that gives more)
+    hz_lim_off: float | None = None  # the same without the alternative sensor (None: no sensor or not known)
     price_est: bool = False          # price from a forecast, not yet published
     rh: float | None = None          # outdoor relative humidity (%), None: not known (COP at the dry temperature)
     t_nom: float | None = None       # nominal room temperature (the previous plan's) for the building mass in the
@@ -162,7 +169,11 @@ def _max_rows(p: Params, s: Settings, st: Step) -> dict:
             return 0.0
         r = _heat(p, s, q, room, st.t_out, st.rh, st.irr, st.wind)
         return None if r is None else round(r[2], 3)
-    return {"q_max_cond": round(q_cond, 2), "hz_max": round(hz_at(p, q_cond, st.t_out, 1.0, None, st.rh)) if q_cond > 0 else 0,
+    # the maximum frequency: the unit's limit at the reading it will see (with the alternative sensor its lower
+    # reading: a higher step) when the capacity comes from the limit; else the frequency for that heat
+    hz_max = (round(st.hz_lim) if st.hz_lim is not None else round(hz_at(p, q_cond, st.t_out, 1.0, None, st.rh))) if q_cond > 0 else 0
+    return {"q_max_cond": round(q_cond, 2), "hz_max": hz_max,
+            "hz_max_off": None if st.hz_lim_off is None else (round(st.hz_lim_off) if q_cond > 0 else 0),
             "p_el_max": pel(q_cond), "p_el_limit": None if st.q_limit is None else pel(st.q_limit)}
 
 
@@ -425,9 +436,10 @@ def _optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m
         and flow (bilinear between points of the table / model), the heat limits."""
         def __init__(self, st: Step, tm: float | None):
             hr = local_hour(st.ts + st.dt_h * 1800)       # the internal gains' daily profile, mid-step
-            g0 = room_step(p, 0.0, 0.0, st.t_out, st.wind, st.irr, st.dt_h, st.irr_slow, tm, hr)
-            self.a = room_step(p, 1.0, 0.0, st.t_out, st.wind, st.irr, st.dt_h, st.irr_slow, tm, hr) - g0
-            self.b = room_step(p, 0.0, 1.0, st.t_out, st.wind, st.irr, st.dt_h, st.irr_slow, tm, hr) - g0
+            qo = st.q_other                               # the Other heat sources' heat: straight into the room
+            g0 = room_step(p, 0.0, qo, st.t_out, st.wind, st.irr, st.dt_h, st.irr_slow, tm, hr)
+            self.a = room_step(p, 1.0, qo, st.t_out, st.wind, st.irr, st.dt_h, st.irr_slow, tm, hr) - g0
+            self.b = room_step(p, 0.0, 1.0 + qo, st.t_out, st.wind, st.irr, st.dt_h, st.irr_slow, tm, hr) - g0
             self.c = g0
             self.st = st
             self.src_eur = src_eur_kwh(s, st) if s.hybrid else 0.0   # € per kWh of second-source heat
@@ -555,6 +567,7 @@ def _optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m
     def options(pr, k: int, m: int, mb: int, t: float, x: float, d: float, Vn: list, tol: float, cache: dict):
         """All allowed actions from timer state (m, mb): [(value, q, b, m2, mb2, start, stage)]."""
         out = []
+        start_cost = START_TIE_KWH * pr.st.price
         for b in blev:
             mb2 = btrans(mb, b > 0)
             if mb2 is None:
@@ -586,7 +599,10 @@ def _optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m
                 if key not in cache:
                     cache[key] = best_q(pr, r, t, x, d, Vn, m2 * MB + mb2, tol)
             if cache[key] is not None:
-                out.append((cache[key][0], cache[key][1], b, m2, mb2, start, cache[key][2]))
+                # a start (only from off: m2 == noff) costs a little electricity, so a plan that only differs by an extra
+                # stop and start keeps running (the start's own loss; with a flat price the decisive tie-breaker)
+                v = cache[key][0] + (start_cost if start else 0.0)
+                out.append((v, cache[key][1], b, m2, mb2, start, cache[key][2]))
         return out
 
     # backward pass: the value of every state at every step
@@ -658,6 +674,9 @@ def _optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m
             "alt_sensor": alt_needed(s, st, q),
             "q_max": round(qmax_step(p, s, st), 2), "q_max_off": None if st.qmax_off is None else round(st.qmax_off, 2),
             "q_limit": None if st.q_limit is None else round(st.q_limit, 2),
+            "p_limit": None if st.p_limit is None else round(st.p_limit, 3),
+            "limit_by": list(st.limit_by) or None,
+            "q_other": round(st.q_other, 2) if st.q_other else 0.0,
             "hz_limit": None if st.q_limit is None else (round(hz_at(p, st.q_limit, st.t_out, 1.0, f, st.rh)) if st.q_limit > 0 else 0),
             **_max_rows(p, s, st),
         }
@@ -686,7 +705,7 @@ def baseline(p: Params, s: Settings, steps: list[Step], t0: float, m0: float | N
         h = p.heat_loss + p.heat_loss_wind * st.wind
         mass = 0.0 if tm is None else p.mass_coupling * (tm - t)
         need = p.thermal_mass * (st.target - t) / st.dt_h - (h * (st.t_out - t) + sun_kw(p, st.irr, st.irr_slow)
-                                                             + p.internal_gain + mass)
+                                                             + p.internal_gain + mass + st.q_other)
         q = min(st.qmax_off if st.qmax_off is not None else qmax_step(p, s, st), max(0.0, need))   # thermostat: no alternative sensor
         qmn = qmin_at(p, st.t_out, None, st.rh)
         if 0 < q < qmn:
@@ -696,7 +715,8 @@ def baseline(p: Params, s: Settings, steps: list[Step], t0: float, m0: float | N
             q = max(0.0, q - BASELINE_BACKOFF)
             r = _heat(p, s, q, t, st.t_out, st.rh, st.irr, st.wind)
         cost += st.price * r[2] * st.dt_h
-        t = room_step(p, t, q, st.t_out, st.wind, st.irr, st.dt_h, st.irr_slow, tm, local_hour(st.ts + st.dt_h * 1800))
+        t = room_step(p, t, q + st.q_other, st.t_out, st.wind, st.irr, st.dt_h, st.irr_slow, tm,
+                      local_hour(st.ts + st.dt_h * 1800))
         tm = None if tm is None else mass_step(tm, t, st.dt_h)
     return cost
 

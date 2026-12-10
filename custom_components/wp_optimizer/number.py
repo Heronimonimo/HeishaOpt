@@ -1,4 +1,5 @@
-"""All numeric settings and model parameters, restored after a restart."""
+"""The numeric settings of daily use (const.ENTITY_KEYS), restored after a restart. The setup and expert settings
+live in the config entry since step 8, the learned model values in the store (settings_migrate.py)."""
 from __future__ import annotations
 
 import logging
@@ -6,7 +7,7 @@ import logging
 from homeassistant.components.number import NumberMode, RestoreNumber
 from homeassistant.const import EntityCategory
 
-from .const import DOMAIN, NUMBERS, OLD_COMFORT, Num, comfort_from_old
+from .const import DOMAIN, ENTITY_KEYS, NUMBERS, OLD_COMFORT, Num, comfort_from_old
 from .entity import WpoEntity
 from .util import stored_state
 
@@ -37,7 +38,7 @@ def _old_comfort(hass, entry) -> dict:
 async def async_setup_entry(hass, entry, async_add_entities) -> None:
     coord = entry.runtime_data
     converted = _old_comfort(hass, entry)
-    async_add_entities(WpoNumber(coord, n, converted.get(n.key)) for n in NUMBERS)
+    async_add_entities(WpoNumber(coord, n, converted.get(n.key)) for n in NUMBERS if n.key in ENTITY_KEYS)
 
 
 class WpoNumber(WpoEntity, RestoreNumber):

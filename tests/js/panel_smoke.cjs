@@ -83,7 +83,7 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   const cs = (p.xy || []).find((c) => c.spec.title === 'Cost and saving');
   const labels = cs && cs.u ? cs.u.series.map((s) => s.label) : [];
   check(labels.includes('Measured saving vs plain thermostat') && labels.includes('Not compared (data missing)') && labels.includes('Measured saving, cumulative'), 'cost graph: measured saving, missing days, cumulative (' + labels.join(', ') + ')');
-  check(/Measured saving, last 30 days/.test(root.textContent) && /€ \d+\.\d\d \(\d+ d/.test(root.textContent), 'measured saving tiles');
+  check(/Measured saving, last 30 days/.test(root.textContent) && /€ \d+\.\d\d · -?\d+\.\d kWh \(\d+ d/.test(root.textContent), 'measured saving tiles (€ and kWh saved)');
   // a plain wheel over a graph: the one-time hint how to zoom
   p.showTab('now'); await sleep(500);
   const over = root.querySelector('.u-over');
@@ -113,10 +113,47 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   check(chips.some((t) => /^Outdoor air at the unit \(corrected: station/.test(t) && /heat pump outdoor sensor \(raw HeishaMon\)/.test(t)), 'chip: the air at the outdoor unit, the heat pump sensor in the tooltip');
   check(!chips.some((t) => /^Outdoor temperature/.test(t)), 'chip: no plain "Outdoor temperature" from a raw source');
   // the correction switched off: the graphs and the chip say so
-  await hass.callService('switch', 'turn_off', { entity_id: 'switch.wpo_correct_water_temps' });
-  await sleep(2600); p._onHass(true); p.showTab('hp'); await sleep(1200);
+  hass.wsSettings.correct_water_temps = false;              // a Configure setting since step 8 (panel_data settings)
+  await p.fetchPanelData(); await sleep(2600); p._onHass(true); p.showTab('hp'); await sleep(1200);
   check(lab('water', 'Flow (uncorrected: correction off)'), 'correction off: the water graph says so (' + ser('water').map((s) => s.label).join(', ') + ')');
   check([...root.querySelectorAll('.chip')].some((c) => /^Flow temperature \(uncorrected: correction off\)/.test(c.title)), 'correction off: the chip says so');
+  // the frequency limits against the real air: the steps without and with the alternative sensor, the measured hours split
+  p.showTab('learned'); await sleep(1500);
+  const fl = (p.xy || []).find((c) => /^Frequency limits/.test(c.spec.title));
+  const fls = fl && fl.u ? fl.u.series.slice(1).map((s) => s.label) : [];
+  check(fls.includes('Steps without the alternative sensor') && fls.includes('Steps with the alternative sensor on'), 'frequency limits: the steps without and with the sensor (' + fls.join(', ') + ')');
+  check(fls.includes('Highest per hour, sensor off (measured)') && fls.includes('Highest per hour, alternative sensor on (measured)'), 'frequency limits: measured hours split by the sensor');
+  if (fl && fl.u) {
+    const at = (l, hz) => { const i = fls.indexOf(l) + 1; return Math.max(...fl.u.data[0].filter((x, k) => fl.u.data[i][k] === hz)); };
+    const on47 = at('Steps with the alternative sensor on', 47), off47 = at('Steps without the alternative sensor', 47);
+    check(Math.abs(off47 - 4) < 0.05 && Math.abs(on47 - ((4 + 6) / 0.84 + 0.39)) < 0.05, 'frequency limits: 47 Hz up to reading 4 = air 4 °C off, ' + on47.toFixed(2) + ' °C with the sensor (T = (reading − offset)/(1 + slope))');
+  }
+  const hzs = (p.charts.get('hz') || {}).u;
+  check(!hzs || hzs.series.some((s) => s.label === 'Max frequency without the alternative sensor'), 'frequency graph: the max without the sensor');
+  // a fixed tariff: kWh saved first in the cost tiles, the measured price from the tariff, no price bands
+  p.ws.tariff = { kind: 'fixed', price: 0.3, offpeak: 0.3, windows: [], weekend: false, holidays: [], text: 'fixed tariff 0.3 €/kWh' };
+  p.showTab('cost'); await sleep(1500); p.blocks.forEach((b) => { try { b.update(); } catch (e) { errors.push(String(e)); } });
+  check(/kWh saved \(measured\), last 30 days/.test(root.textContent) && /\d+\.\d kWh \(€ \d+\.\d\d\) \(\d+ d/.test(root.textContent), 'fixed tariff: kWh saved first in the tiles');
+  check(p.tariffPrice(Date.now() / 1000) === 0.3, 'fixed tariff: the price at any time');
+  // a two-rate tariff (NL: 23-07 and the weekend off-peak) in the server's time zone (Europe/Amsterdam)
+  p.ws.tariff = { kind: 'two_rate', price: 0.32, offpeak: 0.26, windows: [[1380, 420]], weekend: true, holidays: ['2026-12-25'], text: 'two-rate' };
+  const at = (iso) => p.tariffPrice(Date.parse(iso) / 1000);
+  check(at('2026-12-09T22:30:00Z') === 0.26 && at('2026-12-09T21:30:00Z') === 0.32 && at('2026-12-10T05:59:00Z') === 0.26 && at('2026-12-10T06:00:00Z') === 0.32,
+    'two-rate: 23:00-07:00 local off-peak on a Wednesday/Thursday');
+  check(at('2026-12-12T12:00:00Z') === 0.26 && at('2026-12-25T12:00:00Z') === 0.26 && at('2026-12-24T12:00:00Z') === 0.32, 'two-rate: Saturday and the holiday off-peak, a weekday peak');
+  check(at('2026-07-01T21:30:00Z') === 0.26 && at('2026-07-01T20:30:00Z') === 0.32, 'two-rate: summer time (23:30 CEST off-peak, 22:30 peak)');
+  p.ws.tariff = { kind: 'dynamic', text: 'dynamic tariff' };
+  // a heat-pump error: a banner at the top with the code, meaning and when it was seen
+  hass.states['sensor.wpo_heat_pump_error'] = { entity_id: 'sensor.wpo_heat_pump_error', state: 'H62', attributes: { code: 'H62', meaning: 'Water flow switch abnormality', first_seen: new Date(Date.now() - 7200e3).toISOString(), last_seen: new Date().toISOString(), source: 'service manual' } };
+  p._onHass(true); await sleep(200);
+  const ban = root.querySelector('.banner.error');
+  check(ban && /Heat pump error H62/.test(ban.textContent) && /Water flow switch/.test(ban.textContent) && /first seen/.test(ban.textContent), 'heat pump error: the banner at the top');
+  // the setup / Configure settings: read-only rows from panel_data
+  p.showTab('settings'); await sleep(300);
+  check([...root.querySelectorAll('.settings .ro')].length >= 10, 'setup and Configure settings: read-only rows');
+  p.showTab('learned'); await sleep(300);
+  const repl = [...root.querySelectorAll('a.chipbtn')].find((a) => a.textContent === 'Report model accuracy');
+  check(repl && /issues\/new\?template=model_report\.yml/.test(repl.href) && /Platinum/.test(root.textContent) && /verified by 1 user/.test(root.textContent), 'Your Model: support badge and the Report model accuracy link');
   check(errors.length === 0, 'no errors (' + errors.length + ')');
   p.remove();
   setTimeout(() => process.exit(process.exitCode || 0), 50);

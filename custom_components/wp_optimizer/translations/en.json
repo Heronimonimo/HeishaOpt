@@ -1,83 +1,55 @@
 {
   "config": {
     "step": {
-      "user": {
+      "main": {
         "title": "HeishaOpt",
-        "description": "Sensors are found automatically from HeishaMon, KNMI and your price integration. Leave a field empty to keep using the automatic choice, or pick another entity.\n\nFound:\n{found}",
+        "description": "{model}\n\nPick your HeishaMon, the room temperature HeishaOpt keeps comfortable and your electricity tariff. Everything else is found automatically; tick **More settings** to check the sources or set up a second heat source (hybrid).",
         "data": {
+          "heishamon_device": "HeishaMon (heat pump)",
+          "hp_model": "Model (auto: the one HeishaMon reports)",
           "room": "Room temperature (comfort reference)",
-          "outdoor": "Outdoor temperature history (auto: KNMI, else HeishaMon)",
-          "wind": "Wind speed in km/h (history, optional)",
-          "irradiance": "Solar irradiance in W/m² (history, optional)",
-          "humidity": "Outdoor relative humidity in % (history and now, optional; for the COP at the wet-bulb temperature)",
-          "weather": "Weather with hourly forecast (auto: KNMI)",
-          "price": "Electricity price with a price list (auto: Nord Pool)",
-          "heat_power": "Heat output for space heating (auto: HeishaMon Heat Power Produced)",
-          "elec_power": "Electrical power consumption (auto: HeishaMon estimate; set an S0 meter here for a precise value: its power in W, or its kWh total)",
-          "dhw_power": "Heat pump DHW heat output (W or kW, optional)",
-          "outlet": "Outlet (flow) temperature (auto: HeishaMon)",
-          "model": "Heat pump model sensor from HeishaMon (optional, selects the capacity table)",
-          "compressor_freq": "Compressor frequency (optional; for minimum output and start-up profile)",
-          "defrost": "Defrost state (auto: HeishaMon 'Defrost routine' switch, which is on during every defrost)",
-          "inlet": "Inlet (return) temperature (auto: HeishaMon)",
-          "pump_flow": "Pump flow in L/min (auto: HeishaMon)",
-          "three_way_valve": "3-way valve Room/Tank (auto: HeishaMon; hot-water heat is not counted as house heat)",
-          "heater_hours": "Room backup heater operating hours (auto: HeishaMon; heater hours are left out of the COP fit)",
-          "outdoor_pipe": "Outdoor pipe temperature (auto: HeishaMon; for the deice rule at the real outdoor temperature)",
-          "outdoor_hp": "Heat pump's own outdoor reading (auto: HeishaMon; sets its compressor frequency limit)",
-          "water_target_set": "Water target the heat pump is given (auto: HeishaMon Z1 heat request temperature; written in mode on)",
-          "pump_duty_set": "Max pump duty (auto: HeishaMon SET15; written when steering the pump duty or calibrating the pump)",
-          "pump_speed": "Pump speed in rpm (auto: HeishaMon; for the pump calibration)",
-          "heatpump_switch": "Heat pump on/off switch (auto: HeishaMon SET1; switched off in planned off steps, mode on)",
-          "dhw_installed": "Hot-water tank installed (auto: HeishaMon TOP100; with a tank the heat pump is never switched off)",
-          "room_heater_set": "Backup heater blocked / free (auto: HeishaMon SET45 SetRoomHeaterState; for Steer the backup heater)",
-          "heater_on": "Backup heater on (auto: HeishaMon TOP60 Internal heater state)",
-          "heater_capacity": "Backup heater capacity set in the installer menu (auto: HeishaMon TOP147, kW)",
-          "heater_outdoor_set": "Heater on outdoor temp (auto: HeishaMon SET46; set to 20 °C while the backup heater is steered)",
-          "high_pressure": "Refrigerant high pressure (auto: HeishaMon TOP64, kPa; for the power limit's power per Hz)",
-          "boiler_active": "Boiler active (optional, hybrid or any second heat source: flame, modulation or boiler power, or a 0/1 sensor with a state class; hours with it above 0 are left out of the fits, the live bias correction pauses)",
-          "alt_sensor": "Alternative outdoor sensor switch (auto: HeishaMon 'use external outdoor sensor'; the plan says when to turn it on)",
-          "hex_outlet": "Water after the plate exchanger (auto: HeishaMon TOP49; for the refrigerant model)",
-          "discharge_temp": "Compressor discharge temperature (auto: HeishaMon TOP50; for the refrigerant model)",
-          "inside_pipe": "Refrigerant liquid line temperature (auto: HeishaMon TOP51; for the refrigerant model)",
-          "eva_outlet": "Outdoor coil outlet temperature (auto: HeishaMon TOP53; for the refrigerant model)",
-          "ipm_temp": "Inverter (IPM) temperature (auto: HeishaMon TOP55; for the refrigerant model)",
-          "fan_speed": "Outdoor fan speed (auto: HeishaMon TOP62; for the refrigerant model)"
+          "advanced": "More settings: sources, price forecast, a second heat source (hybrid)",
+          "tariff": "Electricity tariff"
+        },
+        "data_description": {
+          "hp_model": "The Model decides the capacity table and the fitted model. Its support level says how well HeishaOpt knows it.",
+          "tariff": "Dynamic: a price sensor with today's (and tomorrow's) prices. Fixed: one price per kWh. Two-rate: a peak and an off-peak price by the clock. Fixed and two-rate need no price sensor."
         }
-      }
-    },
-    "abort": {
-      "single_instance_allowed": "Already configured."
-    },
-    "error": {
-      "missing": "Still missing (pick them below): {missing}"
-    }
-  },
-  "options": {
-    "step": {
-      "init": {
+      },
+      "prices": {
+        "title": "Price parts",
+        "description": "The all-in price per kWh = (price + markup + energy tax) × (1 + VAT).",
+        "data": {
+          "markup": "Supplier markup (€/kWh)",
+          "energy_tax": "Energy tax (€/kWh)",
+          "vat": "VAT (%)"
+        }
+      },
+      "sources": {
         "title": "Sources",
+        "description": "Leave a field empty to use the automatic choice, or pick another entity.\n\nFound:\n{found}",
         "data": {
           "room": "Room temperature (comfort reference)",
+          "price": "Electricity price with a price list (auto: Nord Pool)",
+          "weather": "Weather with hourly forecast (auto: KNMI)",
           "outdoor": "Outdoor temperature history (auto: KNMI, else HeishaMon)",
           "wind": "Wind speed in km/h (history, optional)",
           "irradiance": "Solar irradiance in W/m² (history, optional)",
           "humidity": "Outdoor relative humidity in % (history and now, optional; for the COP at the wet-bulb temperature)",
-          "weather": "Weather with hourly forecast (auto: KNMI)",
-          "price": "Electricity price with a price list (auto: Nord Pool)",
           "heat_power": "Heat output for space heating (auto: HeishaMon Heat Power Produced)",
           "elec_power": "Electrical power consumption (auto: HeishaMon estimate; set an S0 meter here for a precise value: its power in W, or its kWh total)",
           "dhw_power": "Heat pump DHW heat output (W or kW, optional)",
           "outlet": "Outlet (flow) temperature (auto: HeishaMon)",
-          "model": "Heat pump model sensor from HeishaMon (optional, selects the capacity table)",
-          "compressor_freq": "Compressor frequency (optional; for minimum output and start-up profile)",
-          "defrost": "Defrost state (auto: HeishaMon 'Defrost routine' switch, which is on during every defrost)",
           "inlet": "Inlet (return) temperature (auto: HeishaMon)",
           "pump_flow": "Pump flow in L/min (auto: HeishaMon)",
+          "compressor_freq": "Compressor frequency (optional; for minimum output and start-up profile)",
+          "model": "Heat pump model sensor from HeishaMon (optional, selects the capacity table)",
+          "defrost": "Defrost state (auto: HeishaMon 'Defrost routine' switch, which is on during every defrost)",
           "three_way_valve": "3-way valve Room/Tank (auto: HeishaMon; hot-water heat is not counted as house heat)",
           "heater_hours": "Room backup heater operating hours (auto: HeishaMon; heater hours are left out of the COP fit)",
           "outdoor_pipe": "Outdoor pipe temperature (auto: HeishaMon; for the deice rule at the real outdoor temperature)",
           "outdoor_hp": "Heat pump's own outdoor reading (auto: HeishaMon; sets its compressor frequency limit)",
+          "alt_sensor": "Alternative outdoor sensor switch (auto: HeishaMon 'use external outdoor sensor'; the plan says when to turn it on)",
           "water_target_set": "Water target the heat pump is given (auto: HeishaMon Z1 heat request temperature; written in mode on)",
           "pump_duty_set": "Max pump duty (auto: HeishaMon SET15; written when steering the pump duty or calibrating the pump)",
           "pump_speed": "Pump speed in rpm (auto: HeishaMon; for the pump calibration)",
@@ -89,20 +61,248 @@
           "heater_outdoor_set": "Heater on outdoor temp (auto: HeishaMon SET46; set to 20 °C while the backup heater is steered)",
           "high_pressure": "Refrigerant high pressure (auto: HeishaMon TOP64, kPa; for the power limit's power per Hz)",
           "boiler_active": "Boiler active (optional, hybrid or any second heat source: flame, modulation or boiler power, or a 0/1 sensor with a state class; hours with it above 0 are left out of the fits, the live bias correction pauses)",
-          "alt_sensor": "Alternative outdoor sensor switch (auto: HeishaMon 'use external outdoor sensor'; the plan says when to turn it on)",
           "hex_outlet": "Water after the plate exchanger (auto: HeishaMon TOP49; for the refrigerant model)",
           "discharge_temp": "Compressor discharge temperature (auto: HeishaMon TOP50; for the refrigerant model)",
           "inside_pipe": "Refrigerant liquid line temperature (auto: HeishaMon TOP51; for the refrigerant model)",
           "eva_outlet": "Outdoor coil outlet temperature (auto: HeishaMon TOP53; for the refrigerant model)",
           "ipm_temp": "Inverter (IPM) temperature (auto: HeishaMon TOP55; for the refrigerant model)",
           "fan_speed": "Outdoor fan speed (auto: HeishaMon TOP62; for the refrigerant model)",
-          "hide_panel": "Hide the HeishaOpt panel in the sidebar"
+          "error": "Heat pump error (auto: HeishaMon TOP44 Error; shown at the top of the panel when a new error appears)",
+          "heishamon_host": "HeishaMon address (e.g. 192.168.1.50; empty: from the HeishaMon device). For HeishaMon setup and the read-only defrost-guard check"
+        }
+      },
+      "hybrid": {
+        "title": "Second heat source (hybrid)",
+        "description": "Only when a second heat source (gas boiler, electric element, pellet stove, airco) heats the same house. See docs/hybrid.md.",
+        "data": {
+          "hybrid": "Hybrid: a second heat source (gas boiler, electric element, pellet stove, airco)",
+          "hybrid_source": "Hybrid: the second heat source",
+          "hybrid_modulating": "Hybrid: the second source takes a level or water temperature (off: on/off only, at its maximum)",
+          "hybrid_parallel": "Hybrid: heat pump and a water-circuit source may run at the same time (a room source always may)",
+          "hybrid_boiler_min_kw": "Hybrid: second source minimum output (kW)",
+          "hybrid_boiler_max_kw": "Hybrid: second source maximum output (kW)",
+          "hybrid_boiler_flow_max": "Hybrid: highest water temperature (a source in the water circuit) (°C)",
+          "hybrid_gas_kwh_m3": "Hybrid: kWh per unit of fuel (gas 9.77 per m³, pellets about 4.8 per kg)",
+          "hybrid_boiler_eff": "Hybrid: efficiency of a fuel source (boiler, pellet stove) (%)",
+          "hybrid_cop_7": "Hybrid: COP of an electric source at +7 °C (element 1, airco e.g. 4)",
+          "hybrid_cop_m7": "Hybrid: COP of an electric source at −7 °C (element 1, airco e.g. 2.5)",
+          "hybrid_min_on": "Hybrid: second source minimum on time (0: as the heat pump)",
+          "hybrid_min_off": "Hybrid: second source minimum off time (0: as the heat pump)",
+          "boiler_active": "Boiler active (optional, hybrid or any second heat source: flame, modulation or boiler power, or a 0/1 sensor with a state class; hours with it above 0 are left out of the fits, the live bias correction pauses)"
+        }
+      },
+      "tariff_dynamic": {
+        "title": "Dynamic tariff",
+        "description": "The price sensor with the price list (found automatically). Off for *Price already includes tax and VAT*: the next step asks the supplier markup, energy tax and VAT.",
+        "data": {
+          "price": "Electricity price with a price list (auto: Nord Pool, ENTSO-e, Tibber, ...)",
+          "price_incl": "Price already includes tax and VAT",
+          "price_forecast": "Plan past the last known price with a price forecast (stroomvoorspeller.nl, NL)"
+        }
+      },
+      "tariff_fixed": {
+        "title": "Fixed tariff",
+        "description": "One price per kWh. With one price HeishaOpt still saves by heating when the heat pump is most efficient. The prices on the same basis as a price sensor: with *Price already includes tax and VAT* off, the next screen asks the markup, energy tax and VAT, which are added; for an all-in contract price turn it on.",
+        "data": {
+          "tariff_price": "Price per kWh",
+          "price_incl": "Price already includes tax and VAT"
+        }
+      },
+      "tariff_two_rate": {
+        "title": "Two-rate tariff (peak / off-peak)",
+        "description": "A normal (peak) and an off-peak price, the off-peak hours in local time (crossing midnight is fine; an optional second window: the same time as until means none), and whether weekends and public holidays are off-peak all day. The prices on the same basis as a price sensor: with *Price already includes tax and VAT* off, the next screen asks the markup, energy tax and VAT, which are added; for an all-in contract price turn it on.",
+        "data": {
+          "tariff_price": "Normal (peak) price per kWh",
+          "tariff_offpeak_price": "Off-peak price per kWh",
+          "tariff_offpeak_start": "Off-peak from",
+          "tariff_offpeak_end": "Off-peak until",
+          "tariff_offpeak2_start": "Second off-peak window from (same as until: none)",
+          "tariff_offpeak2_end": "Second off-peak window until",
+          "tariff_offpeak_weekend": "Saturday and Sunday off-peak all day",
+          "tariff_offpeak_holidays": "Public holidays off-peak all day (the country set in Home Assistant)",
+          "price_incl": "Price already includes tax and VAT"
+        }
+      },
+      "other_heat": {
+        "title": "Other heat sources",
+        "description": "Heat in the house that is not on the heat pump's water loop: a wood stove, fireplace, airco or electric heater. HeishaOpt does not steer them; it counts their heat in the plan. Leave empty if there are none.",
+        "data": {
+          "heat_sources": "Other heat sources: a stove, fireplace, airco or electric heater HeishaOpt does not steer (optional)"
         },
-        "description": "Sensors are found automatically from HeishaMon, KNMI and your price integration. Leave a field empty to keep using the automatic choice, or pick another entity.\n\nFound:\n{found}"
+        "data_description": {
+          "heat_sources": "Heat in the house that is not on the heat pump's water loop. With a power sensor (electric heater, airco) its heat is measured (power × COP); otherwise the House model fit learns its output while it is on. While it heats, the plan counts its heat and lets it fade out."
+        }
       }
     },
+    "abort": {
+      "single_instance_allowed": "Already configured.",
+      "reconfigure_successful": "Saved. HeishaOpt reloads with the new setup; entities and their history are kept.",
+      "not_found": "The HeishaOpt entry was not found."
+    },
     "error": {
-      "missing": "Still missing (pick them below): {missing}"
+      "missing": "Still missing (pick them below): {missing}",
+      "room_needed": "Pick the room temperature sensor."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Configure HeishaOpt",
+        "description": "The setup questions (HeishaMon, Model, room, prices, sources, hybrid) are under **Reconfigure**.",
+        "menu_options": {
+          "settings": "Expert settings (water limits, controller, pump, backup heater, alternative sensor, fitting)",
+          "learned": "Learned values (manual override)",
+          "heishamon": "HeishaMon setup (Installer settings, rule executions)",
+          "panel": "Sidebar panel",
+          "schedules": "Power limit schedules",
+          "rules": "HeishaMon rules (copy, or install on HeishaMon)"
+        }
+      },
+      "settings": {
+        "title": "Expert settings",
+        "description": "Settings most installs never need to change.",
+        "sections": {
+          "water": {
+            "name": "Water limits",
+            "data": {
+              "flow_min": "Min flow temperature (°C)",
+              "flow_max": "Max flow temperature (°C)",
+              "target_low": "Lowest water target (°C)",
+              "fallback_target": "Fallback water target (mode on, no valid plan) (°C)"
+            }
+          },
+          "controller": {
+            "name": "Controller",
+            "data": {
+              "min_on": "Min on time (min)",
+              "min_off": "Min off time (min)"
+            }
+          },
+          "pump": {
+            "name": "Pump",
+            "data": {
+              "pump_min_flow": "Pump: minimum flow while running (steer pump duty) (L/min)",
+              "pump_dt_k": "Pump: ΔT to aim for without a usable power curve (steer pump duty) (K)"
+            }
+          },
+          "backup_heater": {
+            "name": "Backup heater",
+            "data": {
+              "heater_kw": "Backup heater power (0: from HeishaMon TOP147 or the model code, e.g. WH-MDC05J3E5: 3 kW)"
+            }
+          },
+          "alt_sensor": {
+            "name": "Alternative outdoor sensor (expert: read the README first)",
+            "data": {
+              "use_alt": "Use the alternative outdoor sensor to boost capacity (expert: risk of late defrosts without the HeishaMon fallback rules, see README)",
+              "control_alt": "Steer the alternative outdoor sensor (mode on; expert, see README)",
+              "alt_offset_k": "Alternative sensor: reading offset at 0 °C (reading = T + offset + slope × T) (K)",
+              "alt_slope": "Alternative sensor: slope of the offset per K outdoor (K/K)"
+            }
+          },
+          "fitting": {
+            "name": "Fitting",
+            "data": {
+              "fit_days": "Fit window: the last ... heating days (house and heat pump)",
+              "fit_auto_apply": "Apply fit automatically",
+              "correct_water_temps": "Correct the water temperatures for the sensors' offset (the models; the steering keeps the heat pump's readings)"
+            }
+          }
+        }
+      },
+      "learned": {
+        "title": "Learned values",
+        "description": "Values the nightly fit learns from your own history. Changing one here overrides it until the next fit is applied (turn off Apply fit automatically under Expert settings → Fitting to keep it).",
+        "data": {
+          "p_heat_loss": "Model heat loss (kW/K)",
+          "p_heat_loss_wind": "Model extra heat loss per km/h wind (kW/K/(km/h))",
+          "p_thermal_mass": "Model thermal mass (room air and furnishings) (kWh/K)",
+          "p_sun_gain": "Model sun gain (kW/(W/m²))",
+          "p_sun_gain_slow": "Model delayed sun gain (3 h smoothed) (kW/(W/m²))",
+          "p_mass_coupling": "Model building-mass coupling (kW/K)",
+          "p_gain_c1": "Model internal gains, daily profile (24 h cos) (kW)",
+          "p_gain_s1": "Model internal gains, daily profile (24 h sin) (kW)",
+          "p_gain_c2": "Model internal gains, daily profile (12 h cos) (kW)",
+          "p_gain_s2": "Model internal gains, daily profile (12 h sin) (kW)",
+          "p_water_mass": "Model heating water heat capacity (kWh/K)",
+          "p_off_drop": "Model drop after the heat stops (K)",
+          "p_internal_gain": "Model internal gain (kW)",
+          "p_air_offset": "Air at the outdoor unit: offset to the station (K)",
+          "p_air_sun": "Air at the outdoor unit: change per 100 W/m² sun (K)",
+          "p_air_wind": "Air at the outdoor unit: change per 10 km/h wind (K)",
+          "p_emitter_u": "Model emitter coefficient (kW/K^n)",
+          "p_emitter_n": "Model emitter exponent (in use: the Water loop model's fit when certain, else 1.2 or the set emitter type's)"
+        }
+      },
+      "panel": {
+        "title": "Sidebar panel",
+        "data": {
+          "hide_panel": "Hide the HeishaOpt panel in the sidebar"
+        }
+      },
+      "heishamon": {
+        "title": "HeishaMon setup",
+        "description": "{state}\n\nHeishaOpt works best with two HeishaMon settings on: **Installer settings** (HeishaMon then publishes the alternative outdoor sensor, the max pump duty and 32 more settings, so the HeishaMon integration confirms commands instead of resending them) and **Publish rule executions to MQTT** (to see that the HeishaMon rules run). Tick the box to turn the ones that are off on: HeishaOpt reads HeishaMon's settings, sends them back unchanged with only these on (passwords stay as they are) and reads them back to check.",
+        "data": {
+          "confirm": "Turn them on on HeishaMon",
+          "host": "HeishaMon address (IP or host name)"
+        }
+      },
+      "schedules": {
+        "title": "Power limit schedules",
+        "description": "Link Home Assistant *schedule* helpers, each with a kW limit while it is on.",
+        "data": {
+          "power_schedules": "Power limit schedules: a schedule helper and a kW limit while it is on (optional)"
+        },
+        "data_description": {
+          "power_schedules": "While a linked schedule helper is on, the heat pump's electricity is kept under its limit (the lowest of the power limits in force). The plan reads each helper's weekly blocks, so it heats ahead of them."
+        }
+      },
+      "rules": {
+        "title": "HeishaOpt's rules for HeishaMon",
+        "description": "The rules HeishaOpt needs on HeishaMon for the alternative-sensor boost: the defrost guard (your Model's defrost condition on the real outdoor temperature) and the dead-man fallback (after 3 hours without a new water target from HeishaOpt: the alternative sensor back, the heat pump on, the water target from the heating curve). Version **{marker}**, timers 91-95. Last read-only check of HeishaMon's rules: {state}.\n\nCopy them into HeishaMon (its web page → Rules → Save Rules), or tick *Install on HeishaMon*: HeishaOpt reads HeishaMon's rules first and asks before it changes anything (other rules: back up and overwrite, or do nothing). Only with HeishaOpt in mode *on*: the fallback steers when no new water target comes.\n\n```\n{rules}```",
+        "data": {
+          "install": "Install on HeishaMon"
+        }
+      },
+      "rules_confirm": {
+        "title": "Install HeishaOpt's rules on HeishaMon",
+        "description": "{what}\n\nHeishaOpt sends its rules ({marker}) to HeishaMon (Save Rules) and reads them back.",
+        "data": {
+          "confirm": "Yes, install them"
+        }
+      },
+      "rules_overwrite": {
+        "title": "Back up and overwrite HeishaMon's rules",
+        "description": "{what} The backup is a file `heishamon_rules_backup_<date-time>.txt` in your Home Assistant configuration folder. Rules are not merged: add your own back by hand if you still need them (HeishaOpt uses timers 91-95 and the blocks System#Boot, calcReal, deice, @Defrosting_State, @Z1_Heat_Request_Temp, curveTarget).",
+        "data": {
+          "confirm": "Yes, back up and overwrite"
+        }
+      },
+      "rules_other": {
+        "title": "HeishaMon has other rules",
+        "description": "HeishaMon's rules hold blocks that are not HeishaOpt's: {blocks}. HeishaOpt does not merge rules.",
+        "menu_options": {
+          "rules_overwrite": "Back up and overwrite with HeishaOpt's rules",
+          "rules_keep": "Do nothing (copy HeishaOpt's rules in by hand)"
+        }
+      }
+    },
+    "abort": {
+      "not_loaded": "HeishaOpt is not loaded; try again after it started.",
+      "heishamon_done": "HeishaMon: {result}",
+      "heishamon_failed": "HeishaMon could not be reached or did not answer as expected: {error}",
+      "not_running": "HeishaOpt is not running; try again once it runs.",
+      "rules_unavailable": "No rules for this heat pump: {reason}",
+      "rules_untouched": "Nothing was changed on HeishaMon.",
+      "rules_installed": "HeishaOpt's rules are installed on HeishaMon.\n\n{result}",
+      "rules_failed": "The rules were not installed as sent.\n\n{result}"
+    },
+    "error": {
+      "cannot_connect": "HeishaMon did not answer.",
+      "no_host": "HeishaMon's address is not known: set it under Reconfigure → More settings → HeishaMon address.",
+      "use_alt_refused": "The alternative-sensor boost stays off: {reason}",
+      "rules_mode_on": "Install the rules only with HeishaOpt in mode on (the fallback in them steers the heat pump when no new water target comes)."
     }
   },
   "issues": {
@@ -128,11 +328,49 @@
     },
     "heishamon_installer_topics": {
       "title": "HeishaMon Installer settings topics missing",
-      "description": "{problem}.\n\nHeishaMon publishes the max pump duty (TOP95), the alternative outdoor sensor (TOP108) and 32 more settings only with its **Installer settings** topic group on (HeishaMon web page, Settings, Advanced). Without them the HeishaMon integration cannot confirm a command, resends it three times (extra writes to the heat pump) and its switches show only the last command."
+      "description": "{problem}.\n\nHeishaMon publishes the max pump duty (TOP95), the alternative outdoor sensor (TOP108) and 32 more settings only with its **Installer settings** topic group on (HeishaMon web page, Settings, Advanced). Without them the HeishaMon integration cannot confirm a command, resends it three times (extra writes to the heat pump) and its switches show only the last command.\n\nSubmit (or Configure → HeishaMon setup) lets HeishaOpt turn it on for you, after a confirmation.",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Turn on the HeishaMon settings",
+            "description": "HeishaOpt can turn on **Installer settings** and **Publish rule executions to MQTT** on HeishaMon at {host}: it reads HeishaMon's settings, sends them back unchanged with only these two on (passwords stay as they are) and reads them back to check. Submit to do it now, or close this to leave HeishaMon as it is."
+          }
+        },
+        "abort": {
+          "no_host": "HeishaMon's address is not known; use Configure → HeishaMon setup to enter it.",
+          "heishamon_failed": "HeishaMon could not be reached or did not answer as expected: {error}",
+          "heishamon_partial": "Not everything could be turned on: {result}"
+        }
+      }
     },
     "removed_entities_in_use": {
       "title": "HeishaOpt: automations or scripts use removed entities",
       "description": "These automations and scripts still use HeishaOpt entities that were removed. Settings that became fixed values have no successor (remove the action); the test mode's switch and numbers are now the service wp_optimizer.test_run:\n\n{used}\n\nThis clears after a restart once none uses them."
+    },
+    "heat_pump_error": {
+      "title": "Heat pump error {code}",
+      "description": "The heat pump reported error **{code}**: {meaning} (first seen {first_seen}).\n\nSource of the meaning: {source}. Check the heat pump's remote control and the service manual; HeishaOpt does not change its steering because of it. This message goes away 24 hours after the error was first seen; the history is in sensor.wpo_heat_pump_error."
+    },
+    "alt_sensor_no_defrost_guard": {
+      "title": "Alternative-sensor boost: no matching defrost guard on HeishaMon",
+      "description": "Status: **{status}**. {reason}.\n\nWith the alternative outdoor sensor on, the heat pump judges its defrosts at a reading 4-7 K too low, so they come late. HeishaOpt therefore allows the boost (*Use the alternative outdoor sensor*) only while HeishaMon's rules hold HeishaOpt's defrost guard for this Model and the current offset and slope; HeishaOpt only reads HeishaMon's rules, it never changes them.\n\n{action}\n\n{rules}"
+    },
+    "heishamon_rules_outdated": {
+      "title": "HeishaOpt's rules on HeishaMon are out of date",
+      "description": "HeishaMon holds HeishaOpt's rules, but not the current ones ({marker}): {reason}.\n\nUpdate them under Settings → Devices & services → HeishaOpt → Configure → HeishaMon rules (copy, or install on HeishaMon with a confirmation)."
+    },
+    "heishamon_rules_conflict": {
+      "title": "HeishaMon rules write what HeishaOpt steers",
+      "description": "These blocks in HeishaMon's rules (not HeishaOpt's) write commands HeishaOpt steers, so they work against each other:\n\n{blocks}\n\nRemove those commands from the rules, or keep HeishaOpt in mode shadow. HeishaOpt only reads HeishaMon's rules (daily) and never changes them on its own."
+    }
+  },
+  "selector": {
+    "tariff": {
+      "options": {
+        "dynamic": "Dynamic (a price sensor, e.g. Nord Pool)",
+        "fixed": "Fixed: one price per kWh",
+        "two_rate": "Two-rate: peak and off-peak by the clock (e.g. normaal / dal)"
+      }
     }
   }
 }

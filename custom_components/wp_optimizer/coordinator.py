@@ -24,17 +24,23 @@ from .activity import Activity
 from .capacity import AltDecider, AltState
 from .checkctl import CheckClock
 from .config import CFG
-from .const import (INTERNAL_SETTINGS, NUMBERS, SELECTS, SRC_ALT, SRC_DEFROST, SRC_ELEC, SRC_FREQ, SRC_HEAT, SRC_INLET, SRC_IRR, SRC_OUT_HP,
-                    SRC_OUTDOOR, SRC_OUTLET, SRC_PIPE, SRC_PUMP, SRC_ROOM, SRC_VALVE, SRC_WIND, SWITCHES, TIMES,
+from .const import (INTERNAL_SETTINGS, LEARNED_KEYS, NUMBERS, SELECTS, SRC_ALT, SRC_DEFROST, SRC_ELEC, SRC_FREQ, SRC_HEAT, SRC_INLET, SRC_IRR, SRC_OUT_HP,
+                    SRC_ERROR, SRC_OUTDOOR, SRC_OUTLET, SRC_PIPE, SRC_PUMP, SRC_ROOM, SRC_VALVE, SRC_WIND, SWITCHES, TIMES,
                     NO_REPLAN)
 from .control import Controller
 from .defrost import DeltaTOffset
+from .defrost_guard import DefrostGuardMixin
+from .rules_delivery import RulesCheckMixin
 from .discovery import resolve
+from .errors import ErrorsMixin, ErrorWatch
+from .model_report import ModelReportMixin
+from .settings_migrate import coerce, entry_settings
 from .fit import FitResult
 from .fitting import FittingMixin
 from .forecast import ForecastMixin
 from .freqctl import HZ_CORR_RANGE, FreqEstimator, HzAvg, HzCorrection, Model as FreqModel, MoveLog, Pulse
 from .heaterctl import HeaterDecider
+from .heatsources import HeatSourcesMixin
 from .measured_history import FlowZero, HeatCounters, ModelHistory, WaterCal, correct_history_rows
 from .hplink import HpLinkMixin
 from .weather_history import WeatherHistory
@@ -47,12 +53,14 @@ from .optimizer import Plan
 from .planning import TICK_MIN, PlanningMixin
 from .power import EnergyRate
 from .testmode import TestModeMixin
+from . import tariff
+from .const import entry_setting_defaults
 from .util import _float, _is_unknown
 
 
 # sources that only refine something with a fallback: their unavailability is not a health problem. The heater
 # capacity (HeishaMon TOP147) is in HeishaMon's installer group, off by default: then the model code gives it
-INFO_SOURCES = {"heater_capacity", "hex_outlet", "discharge_temp", "inside_pipe", "eva_outlet", "ipm_temp", "fan_speed"}
+INFO_SOURCES = {"error", "heater_capacity", "hex_outlet", "discharge_temp", "inside_pipe", "eva_outlet", "ipm_temp", "fan_speed"}
 _LOGGER = logging.getLogger(__name__)
 # tunable values: settings.yaml (sections fit, live, timing); the parts' own in their modules
 _TIME = CFG["timing"]
@@ -68,7 +76,8 @@ MASS_INIT_H = CFG["house"]["mass_init_h"]    # a stored building-mass temperatur
 
 
 class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, TestModeMixin, PumpMixin, UnitFactorsMixin,
-                     HpLinkMixin):
+                     HpLinkMixin, HeatSourcesMixin, DefrostGuardMixin, ErrorsMixin, ModelReportMixin,
+                     RulesCheckMixin):
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
         self.hass, self.entry = hass, entry
         self.settings: dict = {n.key: n.default for n in NUMBERS}
@@ -76,6 +85,11 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self.settings.update({k: v[2] for k, v in SELECTS.items()})
         self.settings.update({k: v[1] for k, v in SWITCHES.items()})
         self.settings.update(INTERNAL_SETTINGS)                 # fixed since step 7 (no entity)
+        self.settings.update(entry_settings(getattr(entry, "options", None)))   # setup and Configure (step 8)
+        self.errors = ErrorWatch()                     # heat-pump errors (HeishaMon TOP44; errors.py)
+        self.learned_migrated: dict = {}               # learned values from the old p_* entities (first start, step 8)
+        # the tariff, asked in the setup (config entry, not entities; tariff.py); none stored: dynamic
+        self.settings.update(tariff.entry_values(getattr(entry, "options", None), entry_setting_defaults()))
         self.settings.update(test_mode=False, test_target=None, test_freq=0.0, test_max_min=0.0)   # test_run service
         self.plan: Plan | None = None
         self._prev_steps: list = []                    # previous plan: covers the last seconds before a new plan starts
@@ -190,6 +204,9 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self._plan_store = Store(hass, 1, f"wp_optimizer.{entry.entry_id}.plan")      # the last plan, for a restart
         self.mhist = ModelHistory()
         self._pump_init()
+        self.rules_state: dict = {}                  # HeishaMon's rules, read-only check (rules_delivery.py)
+        self._guard_init()                           # the alternative-sensor boost's defrost guard (defrost_guard.py)
+        self._heat_sources_init()                      # Other heat sources: observed, not steered (heatsources.py)
         self.source_notes: dict = {}
 
     # ------------------------------------------------------------ plumbing
@@ -213,6 +230,9 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         now = _time.time()
         for key, eid in self.sources.items():
             if key in INFO_SOURCES:                    # informational only (a fallback exists): never degrades health
+                continue
+            if key == "price" and not tariff.is_dynamic(self.settings):   # fixed / two-rate: the sensor is ignored
+                self._unavailable.pop(key, None)
                 continue
             st = self.hass.states.get(eid) if eid else None
             bad = _is_unknown(st)
@@ -261,8 +281,29 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self._entities[key] = entity
 
     @callback
+    def persist_option_setting(self, key: str, value) -> None:
+        """A Configure / setup setting changed by HeishaOpt itself (the boost switched off by the defrost guard): into
+        the entry's options too, without the reload an options change otherwise brings (__init__._reload)."""
+        from .const import OPT_SETTINGS
+        opts = dict(self.entry.options or {})
+        s = dict(opts.get(OPT_SETTINGS) or {})
+        if s.get(key) == value:
+            return
+        s[key] = value
+        opts[OPT_SETTINGS] = s
+        try:
+            self.skip_reload = True
+            self.hass.config_entries.async_update_entry(self.entry, options=opts)
+        except Exception as err:  # noqa: BLE001 - the setting stays off for this run at least
+            self.skip_reload = False
+            _LOGGER.warning("Could not store %s=%s in the options: %s", key, value, err)
+
+    @callback
     def set_setting(self, key: str, value, replan: bool = True) -> None:
+        changed = self.settings.get(key) != value
         self.settings[key] = value
+        if replan and changed and key in ("alt_offset_k", "alt_slope"):
+            self.guard_settings_changed()             # the defrost guard's rules carry them: check again
         if key in NO_REPLAN:
             if replan:                                 # a test setting: apply at once, no new plan
                 self.update_target()
@@ -284,6 +325,11 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         if "room temperature unavailable" in (self.plan_message or ""):
             self.hass.async_create_task(self.async_replan())
 
+    @callback
+    def _on_error(self, event) -> None:
+        if self.error_reading():
+            self._notify()
+
     def start(self) -> None:
         self._started = _time.time()
         ids = [self.sources.get(k) for k in (SRC_FREQ, SRC_OUTLET, SRC_HEAT, SRC_DEFROST, SRC_INLET, SRC_PUMP, SRC_ELEC,
@@ -291,6 +337,9 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         ids = [i for i in ids if i]
         if ids:
             self._unsubs.append(async_track_state_change_event(self.hass, ids, self.update_target))
+        if self.sources.get(SRC_ERROR):                  # heat-pump errors: at once (errors.py)
+            self._unsubs.append(async_track_state_change_event(self.hass, [self.sources[SRC_ERROR]], self._on_error))
+            self.error_reading()
         if self.sources.get(SRC_ROOM):                   # replan as soon as the room temperature is back
             self._unsubs.append(async_track_state_change_event(self.hass, [self.sources[SRC_ROOM]], self._on_room))
         self._unsubs.append(async_track_time_change(self.hass, self._tick, minute=list(range(TICK_MIN - 1, 60, TICK_MIN)),
@@ -305,6 +354,8 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self._unsubs.append(self.hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, _on_stop))
         if self.alt_on_by_us:
             self.hass.async_create_task(self.async_alt_failsafe("start-up: left on by HeishaOpt"))
+        self.rules_check_start()                     # HeishaMon's rules: out of date, conflicts (read-only)
+        self.guard_start()                           # the defrost guard: after the start (boost on) and daily
         self.hass.async_create_task(self.async_update_unit_map())   # only when none is stored for this Model / version
 
     @callback
@@ -363,7 +414,35 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
                 "flow_zero": [list(e) for e in self.flow_zero.events[-400:]], "flow_corr_since": self.flow_corr_since,
                 "watercal": [list(d) for d in self.watercal.days[-60:]], "heat_counters": self.heat_counters.to_list(),
                 "water_loop": self.water_loop, "unit_factors": self.unit_factors_stored(),
-                "hplink": self.hplink_stored()}
+                "hplink": self.hplink_stored(), "other_heat": self.heat_sources_stored(),
+                "learned": {k: self.settings[k] for k in LEARNED_KEYS if k in self.settings},
+                "errors": self.errors.to_dict()}
+
+    def learned_load(self, stored: dict | None) -> None:
+        """The learned model values (p_*) from the store; before step 8 they were number entities: their old values
+        (settings_migrate.migrate) are used once."""
+        src = stored if isinstance(stored, dict) and stored else self.learned_migrated
+        for k, v in (src or {}).items():
+            v = coerce(k, v) if k in LEARNED_KEYS else None
+            if v is not None:
+                self.settings[k] = v
+
+    async def async_set_learned(self, values: dict) -> list[str]:
+        """A manual override of learned values (Configure → Learned values): set, stored at once, and a new plan.
+        The keys changed."""
+        changed = []
+        for k, v in values.items():
+            v = coerce(k, v) if k in LEARNED_KEYS else None
+            if v is not None and v != self.settings.get(k):
+                self.settings[k] = v
+                changed.append(k)
+        if changed:
+            _LOGGER.info("Learned values set by hand: %s", ", ".join(f"{k}={self.settings[k]}" for k in changed))
+            await self._store.async_save(self._stored())
+            self._notify()
+            if self.settings["mode"] != "off":
+                self.hass.async_create_task(self.async_replan())
+        return changed
 
     def _record_history(self) -> None:
         """5-minute row for model research (own storage, written at most hourly; flushed on shutdown)."""
@@ -385,6 +464,8 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         except Exception as err:  # noqa: BLE001 - rebuilt from Open-Meteo's past days
             _LOGGER.warning("Weather history could not be loaded: %s", err)
         data = await self._store.async_load() or {}
+        self.learned_load(data.get("learned"))
+        self.errors.load(data.get("errors"))
         self.dt_offset.offset = float(data.get("dt_offset", 0.0))
         self.dt_offset.hours = float(data.get("dt_offset_hours", 0.0))
         self.capacity = data.get("capacity")
@@ -402,6 +483,7 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self.fmodel.load(data.get("fmodel"))
         self._pump_load(data.get("pump"))
         self.hplink_load(data.get("hplink"))
+        self.heat_sources_load(data.get("other_heat"))
         v = data.get("pmin_kw")
         self.plimit.pmin_kw = float(v) if isinstance(v, (int, float)) and v > 0 else None
         try:
@@ -481,6 +563,8 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self.update_mass(_float(self.hass, self.sources.get(SRC_ROOM)))
         self.refresh_sources()
         self.hplink_tick(_time.time())
+        self.errors.touch(_time.time())
+        self.error_issue(_time.time())
         self._store.async_delay_save(self._stored, STORE_SAVE_S)
         local = dt_util.now()
         last = max(self.fit_at.timestamp() if self.fit_at else 0.0, self._fit_tried)

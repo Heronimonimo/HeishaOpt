@@ -1,17 +1,19 @@
-"""On/off settings."""
+"""On/off settings of daily use (steering, hybrid available); the others are in the setup / Configure (step 8)."""
 from __future__ import annotations
 
 from homeassistant.components.switch import SwitchEntity
 from homeassistant.const import EntityCategory
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.restore_state import RestoreEntity
 
-from .const import SWITCHES
+from . import tariff
+from .const import ENTITY_KEYS, SWITCHES
 from .entity import WpoEntity
 
 
 async def async_setup_entry(hass, entry, async_add_entities) -> None:
     coord = entry.runtime_data
-    async_add_entities(WpoSwitch(coord, k, *v) for k, v in SWITCHES.items())
+    async_add_entities(WpoSwitch(coord, k, *v) for k, v in SWITCHES.items() if k in ENTITY_KEYS)
 
 
 class WpoSwitch(WpoEntity, SwitchEntity, RestoreEntity):
@@ -30,10 +32,22 @@ class WpoSwitch(WpoEntity, SwitchEntity, RestoreEntity):
         self.coordinator.register_entity(self.key, self)
 
     @property
+    def available(self) -> bool:
+        if self.key == "price_forecast":               # extends a dynamic price list only: unavailable otherwise
+            return tariff.is_dynamic(self.coordinator.settings)
+        return True
+
+    @property
     def is_on(self) -> bool:
         return bool(self.coordinator.settings[self.key])
 
     async def async_turn_on(self, **kwargs) -> None:
+        if self.key == "use_alt" and not self.coordinator.settings.get("use_alt"):
+            # the boost only with HeishaOpt's defrost guard in HeishaMon's rules (defrost_guard.py)
+            refused = await self.coordinator.async_use_alt_gate()
+            if refused:
+                self.async_write_ha_state()
+                raise HomeAssistantError(refused)
         self.coordinator.set_setting(self.key, True)
         self.async_write_ha_state()
 

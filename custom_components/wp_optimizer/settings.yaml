@@ -106,6 +106,10 @@ plan:
                                  # of 0.2 K needs this: at 0.1 K the plan started with a burst from just inside it)
   drop_levels: 3                 # levels of the drop after the heat stops (model.drop_step) in the plan, 0 … −off_drop
   tie_break: 0.0001              # €/kWh heat: makes equal-cost plans unique (prefers less heat)
+  start_tie_kwh: 0.02            # kWh of electricity (at the step's price) a compressor start costs in the plan: an extra
+                                 # stop and start that saves less than this is not planned. The model's water node makes a
+                                 # short stop look slightly cheaper (the cooled water restarts at a lower flow); with a flat
+                                 # price (fixed tariff) that alone gave stop/starts every ~2 h at minimum load
   terminal_hours: 6              # end-of-horizon shortfall is weighted as this many hours
   search_tol_kw: 0.2             # kW: the continuous heat per state is searched to this precision
   cop_q_points: 6                # the plan reads the COP between this many heats (minimum load … maximum) ...
@@ -122,6 +126,11 @@ plan:
   hold_first_after_s: 60         # s: a plan made this long after its first step began keeps the heat pump on or off in it
   early_after_s: 45              # s: a scheduled replan that took longer than this starts a tick (5 min) earlier next time
   qmin_fallback_t_out: 5.0       # °C: outdoor temperature for the minimum heat output when there is no plan step
+
+# ---------------------------------------------------------------- tariff (tariff.py)
+tariff:
+  publish_hour: 13               # local hour: with a fixed or two-rate tariff the next day counts as "published" from
+                                 # then, so the daily fit runs once a day as with day-ahead prices (~13:00 in Europe)
 
 # ---------------------------------------------------------------- schedule (coordinator.py)
 timing:
@@ -220,6 +229,27 @@ writes:
   limit_per_hour: 20             # writes (commands + HeishaMon resends) in a rolling hour above which a repair issue appears
   clear_after_s: 3600            # s: ... which clears after this long under it (nothing is throttled)
   installer_grace_s: 1800        # s: after a start, HeishaMon has published its Installer topics within this
+
+# ---------------------------------------------------------------- HeishaMon rules and the defrost guard (heishamon_rules.py, defrost_guard.py)
+# The rules HeishaOpt generates for HeishaMon (pasted in by the user): the defrost guard (the Model's deice condition
+# on the real outdoor temperature behind the alternative sensor, @SetForceDefrost) and the dead-man fallback. The
+# alternative-sensor boost may only be on while HeishaMon runs a defrost guard that matches this Model and the
+# alternative-sensor offset and slope (read-only check of HeishaMon's /rules page).
+heishamon_rules:
+  version: 1                     # the rules template's version (the block heishaopt_r<version>_<hash>); raise on every template change
+  timer_first: 91                # the rules' timers are timer_first .. timer_first + 4 (91-95; 91-99 kept for HeishaOpt, the user's own rules use others)
+  lock_min: 15                   # min: after a forced defrost no next one for this long (the defrost itself takes 3-10 min)
+  deadman_min: 180               # min: no new water target from HeishaOpt for this long → the dead-man fallback (alternative sensor back, curve)
+  curve_every_min: 30            # min: in the fallback, the water target from the heating curve this often
+  step_gap_s: 35                 # s: between the fallback's commands (HeishaMon: at most two commands in 30 s)
+  http_timeout_s: 10             # s: GET /rules on HeishaMon (an ESP: the page with its editor is ~60 kB, sent in 128-byte chunks)
+  max_bytes: 400000              # bytes read at most from the /rules page
+  start_delay_s: 120             # s: after a start with the boost on, the first check (HeishaMon and the Model sensor are known by then)
+  check_hour: 4                  # local hour of the daily check while the boost is on (minute check_minute)
+  check_minute: 17
+  retry_s: 3600                  # s: HeishaMon unreachable while the boost is on: the next try after this ...
+  fail_limit: 3                  # ... and after this many failed checks in a row the boost is switched off
+  settings_delay_s: 30           # s: the alternative sensor's offset or slope changed with the boost on: checked again after this
 
 # ---------------------------------------------------------------- water target (target.py)
 target:
@@ -505,6 +535,25 @@ power_limit:
   pmin_tau_s: 600                # s: the minimum load's measured electricity smoothed with this time constant (no margin:
                                  # below it the heat pump goes off, at or above it runs; a margin is a lower limit)
 
+# ---------------------------------------------------------------- other heat sources, observed only (otherheat.py)
+other_heat:
+  on_power_w: 50                 # W: a power sensor as the on-entity counts as on above this (a heater's standby or an
+                                 # airco's fan stays below it; set the source's own threshold otherwise)
+  on_temp_c: 40.0                # °C: a temperature sensor near a stove counts as on above this (a stove's surface or
+                                 # flue is far above, the room never)
+  airco_cop_7: 4.0               # the default airco (split unit) COP at +7 °C outdoor: typical seasonal A7 rating ...
+  airco_cop_m7: 2.6              # ... and at −7 °C (linear, never below 1); the fit refines it with a scale
+  min_on_hours: 12               # on-hours in the House model fit's usable hours needed to learn a source's heat
+                                 # (12 h over a few evenings gives about ±0.3 kW); fewer: those hours are left out
+  max_kw: 15.0                   # kW: a learned heat output is bounded to 0..this (a large wood stove gives ~10 kW)
+  scale_range: [0.5, 1.6]        # an airco's fitted scale on its default COP curve, bounded
+  decay_h_fuel: 1.5              # h: the plan lets a stove's heat fade with this time constant (its mass keeps giving
+                                 # heat) from now while it is on, from when it went off after
+  decay_h_electric: 0.25         # h: the same for an electric heater or an airco (stops at once; within one step)
+  keep_days: 120                 # days of the own hourly log (on time, heat) kept for the fit
+  backfill_days: 14              # days of the recorder's state history read for hours the own log does not hold
+  max_gap_s: 600                 # s: a longer gap between live samples is not counted
+
 # ---------------------------------------------------------------- the backup heater (heaterctl.py)
 backup_heater:
   free_below_k: 0.1              # K below the comfort band's lower edge before the heater is freed ...
@@ -514,6 +563,10 @@ backup_heater:
   boost_k: 6.0                   # K: water target above the outlet while the heater is wanted but not running ...
   verify_s: 2700                 # s: ... still not running after this long: reported (its delay / start delta)
   outdoor_free_c: 20             # °C: Heater on outdoor temp while steered (its highest: the outdoor rule never blocks)
+
+errors:                         # heat-pump errors (errors.py: HeishaMon TOP44)
+  show_h: 24                    # h: a new error shows this long at the top of the panel and as a repair issue
+  keep: 20                      # errors kept in the history (attribute history of sensor.wpo_heat_pump_error)
 
 internal_settings:              # former settings, fixed since step 7 (no entity; tuning constants)
   horizon_h: 48                 # Max planning horizon (the plan also ends at the forecast) [h]
@@ -536,6 +589,9 @@ internal_settings:              # former settings, fixed since step 7 (no entity
   lowload: true                 # low-load mode: the minimum load at the minimum frequency
   series_shadow: true           # the fitted model against the measurements, live once a minute (sensor.wpo_fitted_model)
 
+# place (step 8, docs/settings-placement.md): "setup" = the setup questions (also Reconfigure), "options" = Configure
+# (the options flow, expert); without it the setting is an entity (daily use, automations). The learned model values
+# (p_*) are no entities either: read-only in the panel, a manual override under Configure → Learned values.
 settings_numbers:
   # general
   # comfort: a target with a free band (± soft_band) and hard limits (± hard_band) around it; at night
@@ -584,6 +640,7 @@ settings_numbers:
     icon: "mdi:arrow-collapse-horizontal"
   # heat pump limits
   flow_min:
+    place: "options"
     name: "Min flow temperature"
     min: 15
     max: 40
@@ -593,6 +650,7 @@ settings_numbers:
     icon: "mdi:thermometer-water"
     expert: true
   flow_max:
+    place: "options"
     name: "Max flow temperature"
     min: 25
     max: 60
@@ -609,6 +667,7 @@ settings_numbers:
     default: 1.40
     icon: "mdi:fire"
   hybrid_gas_kwh_m3:
+    place: "setup"
     name: "Hybrid: kWh per unit of fuel (gas 9.77 per m³, pellets about 4.8 per kg)"
     min: 1
     max: 15
@@ -618,6 +677,7 @@ settings_numbers:
     icon: "mdi:fire"
     expert: true
   hybrid_boiler_eff:
+    place: "setup"
     name: "Hybrid: efficiency of a fuel source (boiler, pellet stove)"
     min: 50
     max: 110
@@ -626,6 +686,7 @@ settings_numbers:
     default: 90
     icon: "mdi:fire-circle"
   hybrid_boiler_min_kw:
+    place: "setup"
     name: "Hybrid: second source minimum output"
     min: 0
     max: 50
@@ -634,6 +695,7 @@ settings_numbers:
     default: 4.0
     icon: "mdi:fire-circle"
   hybrid_boiler_max_kw:
+    place: "setup"
     name: "Hybrid: second source maximum output"
     min: 0
     max: 60
@@ -642,6 +704,7 @@ settings_numbers:
     default: 20.0
     icon: "mdi:fire-circle"
   hybrid_boiler_flow_max:
+    place: "setup"
     name: "Hybrid: highest water temperature (a source in the water circuit)"
     min: 30
     max: 85
@@ -650,6 +713,7 @@ settings_numbers:
     default: 60
     icon: "mdi:thermometer-high"
   hybrid_cop_7:
+    place: "setup"
     name: "Hybrid: COP of an electric source at +7 °C (element 1, airco e.g. 4)"
     min: 1
     max: 8
@@ -658,6 +722,7 @@ settings_numbers:
     default: 1.0
     icon: "mdi:flash"
   hybrid_cop_m7:
+    place: "setup"
     name: "Hybrid: COP of an electric source at −7 °C (element 1, airco e.g. 2.5)"
     min: 1
     max: 8
@@ -666,6 +731,7 @@ settings_numbers:
     default: 1.0
     icon: "mdi:flash"
   hybrid_min_on:
+    place: "setup"
     name: "Hybrid: second source minimum on time (0: as the heat pump)"
     min: 0
     max: 240
@@ -674,6 +740,7 @@ settings_numbers:
     default: 0
     icon: "mdi:timer-play-outline"
   hybrid_min_off:
+    place: "setup"
     name: "Hybrid: second source minimum off time (0: as the heat pump)"
     min: 0
     max: 240
@@ -682,6 +749,7 @@ settings_numbers:
     default: 0
     icon: "mdi:timer-pause-outline"
   pump_min_flow:
+    place: "options"
     name: "Pump: minimum flow while running (steer pump duty)"
     min: 5
     max: 30
@@ -692,6 +760,7 @@ settings_numbers:
     expert: true
     no_replan: true
   pump_dt_k:
+    place: "options"
     name: "Pump: ΔT to aim for without a usable power curve (steer pump duty)"
     min: 2
     max: 8
@@ -719,6 +788,7 @@ settings_numbers:
     default: 0
     icon: "mdi:transmission-tower-export"
   heater_kw:
+    place: "options"
     name: "Backup heater power (0: from HeishaMon TOP147 or the model code, e.g. WH-MDC05J3E5: 3 kW)"
     min: 0
     max: 12
@@ -728,6 +798,7 @@ settings_numbers:
     icon: "mdi:heating-coil"
     expert: true
   fallback_target:
+    place: "options"
     name: "Fallback water target (mode on, no valid plan)"
     min: 20
     max: 55
@@ -736,6 +807,7 @@ settings_numbers:
     default: 35
     icon: "mdi:thermometer-alert"
   alt_offset_k:
+    place: "options"
     name: "Alternative sensor: reading offset at 0 °C (reading = T + offset + slope × T)"
     min: -15
     max: 5
@@ -745,6 +817,7 @@ settings_numbers:
     icon: "mdi:thermometer-chevron-down"
     expert: true
   alt_slope:
+    place: "options"
     name: "Alternative sensor: slope of the offset per K outdoor"
     min: -1
     max: 1
@@ -754,6 +827,7 @@ settings_numbers:
     icon: "mdi:thermometer-chevron-down"
     expert: true
   min_on:
+    place: "options"
     name: "Min on time"
     min: 0
     max: 120
@@ -763,6 +837,7 @@ settings_numbers:
     icon: "mdi:timer-play"
     expert: true
   min_off:
+    place: "options"
     name: "Min off time"
     min: 0
     max: 120
@@ -773,6 +848,7 @@ settings_numbers:
     expert: true
   # water target output (direct mode) with soft start
   target_low:
+    place: "options"
     name: "Lowest water target"
     min: 20
     max: 30
@@ -783,6 +859,7 @@ settings_numbers:
     expert: true
   # price
   markup:
+    place: "setup"
     name: "Supplier markup"
     min: 0
     max: 0.5
@@ -791,6 +868,7 @@ settings_numbers:
     default: 0.02
     icon: "mdi:cash-plus"
   energy_tax:
+    place: "setup"
     name: "Energy tax"
     min: 0
     max: 0.5
@@ -799,6 +877,7 @@ settings_numbers:
     default: 0.1016
     icon: "mdi:bank"
   vat:
+    place: "setup"
     name: "VAT"
     min: 0
     max: 30
@@ -806,9 +885,30 @@ settings_numbers:
     unit: "%"
     default: 21
     icon: "mdi:percent"
+  # tariff (tariff.py): place "setup" = asked in the setup (config entry), no entity. The prices are on the basis of
+  # *Price already includes tax and VAT* (price_incl), like a dynamic price
+  tariff_price:
+    place: "setup"
+    name: "Electricity price (fixed tariff; the normal / peak price of a two-rate tariff)"
+    min: 0
+    max: 2
+    step: 0.0001
+    unit: "€/kWh"
+    default: 0.25
+    icon: "mdi:cash"
+  tariff_offpeak_price:
+    place: "setup"
+    name: "Off-peak price (two-rate tariff)"
+    min: 0
+    max: 2
+    step: 0.0001
+    unit: "€/kWh"
+    default: 0.22
+    icon: "mdi:cash-clock"
   # online model-bias correction
   # fit
   fit_days:
+    place: "options"
     name: "Fit window: the last ... heating days (house and heat pump)"
     min: 14
     max: 365
@@ -953,6 +1053,7 @@ settings_selects:
     default: "shadow"
     icon: "mdi:state-machine"
   hp_model:
+    place: "setup"
     name: "Heat pump model (capacity table)"
     options: ["auto", "none"]
     append_tables: true
@@ -960,21 +1061,41 @@ settings_selects:
     icon: "mdi:heat-pump"
     expert: true
   hybrid_source:
+    place: "setup"
     name: "Hybrid: the second heat source"
     options: ["gas_boiler", "electric_element", "pellet_stove", "airco"]
     default: "gas_boiler"
     icon: "mdi:fire"
+  tariff:
+    place: "setup"
+    name: "Tariff (dynamic: a price sensor; fixed: one price; two_rate: peak and off-peak by the clock)"
+    options: ["dynamic", "fixed", "two_rate"]
+    default: "dynamic"
+    icon: "mdi:cash-multiple"
 
 settings_switches:
   price_incl:
+    place: "setup"
     name: "Price already includes tax and VAT"
     default: false
     icon: "mdi:cash-check"
   price_forecast:
+    place: "setup"
     name: "Plan past the last known price with a price forecast (stroomvoorspeller.nl, NL)"
     default: false
     icon: "mdi:crystal-ball"
+  tariff_offpeak_weekend:
+    place: "setup"
+    name: "Two-rate tariff: Saturday and Sunday off-peak all day"
+    default: true
+    icon: "mdi:calendar-weekend"
+  tariff_offpeak_holidays:
+    place: "setup"
+    name: "Two-rate tariff: public holidays off-peak all day"
+    default: false
+    icon: "mdi:calendar-star"
   fit_auto_apply:
+    place: "options"
     name: "Apply fit automatically"
     default: true
     icon: "mdi:auto-fix"
@@ -988,11 +1109,13 @@ settings_switches:
     default: true
     icon: "mdi:thermometer-water"
   use_alt:
+    place: "options"
     name: "Use the alternative outdoor sensor to boost capacity (expert: risk of late defrosts without the HeishaMon fallback rules, see README)"
     default: false
     icon: "mdi:thermometer-chevron-down"
     expert: true
   control_alt:
+    place: "options"
     name: "Steer the alternative outdoor sensor (mode on; expert, see README)"
     default: false
     icon: "mdi:thermometer-chevron-down"
@@ -1002,10 +1125,12 @@ settings_switches:
     default: false
     icon: "mdi:heating-coil"
   hybrid:
+    place: "setup"
     name: "Hybrid: a second heat source (gas boiler, electric element, pellet stove, airco)"
     default: false
     icon: "mdi:fire"
   hybrid_parallel:
+    place: "setup"
     name: "Hybrid: heat pump and a water-circuit source may run at the same time (a room source always may)"
     default: false
     icon: "mdi:call-merge"
@@ -1014,6 +1139,7 @@ settings_switches:
     default: true
     icon: "mdi:account-check"
   hybrid_modulating:
+    place: "setup"
     name: "Hybrid: the second source takes a level or water temperature (off: on/off only, at its maximum)"
     default: true
     icon: "mdi:tune-vertical"
@@ -1027,6 +1153,7 @@ settings_switches:
     icon: "mdi:pump"
     no_replan: true
   correct_water_temps:
+    place: "options"
     name: "Correct the water temperatures for the sensors' offset (the models; the steering keeps the heat pump's readings)"
     default: true
     icon: "mdi:thermometer-check"
@@ -1040,3 +1167,19 @@ settings_times:
   day_start:
     name: "Day start"
     default: "06:00"
+  tariff_offpeak_start:
+    place: "setup"
+    name: "Two-rate tariff: off-peak from"
+    default: "23:00"
+  tariff_offpeak_end:
+    place: "setup"
+    name: "Two-rate tariff: off-peak until"
+    default: "07:00"
+  tariff_offpeak2_start:
+    place: "setup"
+    name: "Two-rate tariff: second off-peak window from (the same time as until: none)"
+    default: "00:00"
+  tariff_offpeak2_end:
+    place: "setup"
+    name: "Two-rate tariff: second off-peak window until"
+    default: "00:00"

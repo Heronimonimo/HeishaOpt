@@ -11,7 +11,7 @@ from homeassistant.core import callback
 from homeassistant.helpers.event import async_call_later
 from homeassistant.util import dt as dt_util
 
-from . import fclog, pricefc
+from . import fclog, powersched, pricefc, tariff
 from .config import CFG
 from .const import PERIODS, SRC_FREQ, SRC_HEAT, SRC_HUMIDITY, SRC_IRR, SRC_OUTDOOR, SRC_PRICE, SRC_ROOM, SRC_WIND
 from .reference_tables_data import TABLES
@@ -90,16 +90,25 @@ class PlanningMixin:
         await self._log_forecast(fc, current)
         await self._ensure_climate()
 
-        pst = hass.states.get(src[SRC_PRICE])
         tz = dt_util.get_default_time_zone()
         now = dt_util.now()
-        prices = parse_prices(dict(pst.attributes) if pst else {}, tz, now)
-        if not prices:
-            self.plan_message = f"no price list found in the attributes of {src[SRC_PRICE]}"
-            return
-        self._new_prices(prices)
         known_end, self._price_note = None, ""
-        if self.settings.get("price_forecast"):
+        if not tariff.is_dynamic(self.settings):
+            # fixed or two-rate: the prices come from the tariff, a price sensor is not needed (and ignored)
+            prices = tariff.prices(self.settings, tz, now.timestamp() - 3600,
+                                   now.timestamp() + float(self.settings["horizon_h"]) * 3600 + 3600,
+                                   await self.tariff_holiday())
+            self._new_prices([(0.0, tariff.published_end(now, tz), 0.0)])   # the fit: once a day, as with day-ahead
+            self._price_note = ", fixed tariff" if tariff.kind(self.settings) == "fixed" else ", two-rate tariff"
+        else:
+            pst = hass.states.get(src[SRC_PRICE]) if src.get(SRC_PRICE) else None
+            prices = parse_prices(dict(pst.attributes) if pst else {}, tz, now)
+            if not prices:
+                self.plan_message = (f"no price list found in the attributes of {src[SRC_PRICE]}" if src.get(SRC_PRICE)
+                                     else "no price sensor (dynamic tariff): set one, or a fixed or two-rate tariff")
+                return
+            self._new_prices(prices)
+        if self.settings.get("price_forecast") and tariff.is_dynamic(self.settings):
             pfc = await self._price_forecast()
             if pfc:
                 st = self.settings                 # the forecast is spot without taxes: to the known prices' basis
@@ -117,7 +126,8 @@ class PlanningMixin:
         self._set_capacity(steps)
         self._loop_dt = self.loop_dt_table() or []      # the heat pump's ΔT per heat at the pump flow it will run at
         p, s = self.params(), self.opt_settings()
-        self._apply_plan_limit(steps, p, s)            # *Power limit for the plan*: each step's maximum output under it
+        await self._resolve_schedules()               # *Power limit schedules*: their blocks over the horizon
+        self._apply_plan_limit(steps, p, s)            # *Power limit for the plan* and the schedules: each step's maximum
         st0 = steps[0]
         # smoothed irradiance: carried from replan to replan (after a restart it starts at the
         # current value, and is fully settled after a few hours)
@@ -137,6 +147,7 @@ class PlanningMixin:
         p.internal_gain += self.observer.bias_kw
         start = self.room_filter.update(p, _time.time(), room, st0.wind, st0.irr, float(self.settings["room_filter"]),
                                         irr_slow=st0.irr_slow, t_mass=tm, delta=self.drop)
+        self.apply_other_heat(steps)                   # Other heat sources: their heat now, fading out (heatsources.py)
         nominal = {st["ts"]: st["t_room"] - st.get("drop", 0.0) for st in (self.plan.steps if self.plan else [])}
         for st in steps:                               # the previous plan's room path for the building mass
             st.t_nom = nominal.get(st.ts)
@@ -208,6 +219,17 @@ class PlanningMixin:
         on_slot = (local.hour * 60 + local.minute + ahead) % every < TICK_MIN   # e.g. xx:14:30 for the plan from xx:15
         self._slot_lead = (ahead * 60 + 30) if (on_slot and early) else None
         return on_slot or _time.time() - self._last_plan >= every * 60 + REPLAN_CATCHUP_S
+
+    async def tariff_holiday(self):
+        """The public-holiday check of a two-rate tariff whose holidays are off-peak (None otherwise), for the
+        country Home Assistant is set to; made once in the executor (the `holidays` package imports its data)."""
+        if not self.settings.get("tariff_offpeak_holidays") or tariff.kind(self.settings) != "two_rate":
+            return None
+        country = getattr(self.hass.config, "country", None)
+        cached = getattr(self, "_holiday", None)
+        if cached is None or cached[0] != country:
+            self._holiday = (country, await self.hass.async_add_executor_job(tariff.holiday_checker, country))
+        return self._holiday[1]
 
     def _new_prices(self, prices: list) -> None:
         """Learning: a fit is due when the price list reaches 3 h or more further than before
@@ -320,21 +342,75 @@ class PlanningMixin:
         return self.plimit.apply(st, limit, self.pel_model(st)(self._qmin_now(st)))
 
     def power_limit_w(self) -> float:
-        """The limit in force now: the lower of *Power limit now* and *Power limit for the plan* (0: none)."""
+        """The limit in force now: the lowest of *Power limit now*, *Power limit for the plan* and every *Power limit
+        schedule* that is on now (W; 0: none)."""
         lims = [float(self.settings.get(k) or 0.0) for k in ("power_limit", "power_limit_plan")]
+        lims += [kw * 1000.0 for _, kw in self.schedules_on_now()]
         lims = [v for v in lims if v > 0]
         return min(lims) if lims else 0.0
 
+    def schedule_links(self) -> list[dict]:
+        """The linked *Power limit schedules* from the options: [{"entity_id", "kw"}] (powersched.parse_links)."""
+        return powersched.parse_links((getattr(self.entry, "options", None) or {}).get(powersched.OPT_KEY))
+
+    def schedules_on_now(self) -> list[tuple[str, float]]:
+        """(entity id, kW) of the linked schedules that are on now (their state; a missing or unavailable one is
+        ignored)."""
+        out = []
+        for lk in self.schedule_links():
+            st = self.hass.states.get(lk["entity_id"])
+            if st is not None and str(st.state).lower() == "on":
+                out.append((lk["entity_id"], lk["kw"]))
+        return out
+
+    async def _resolve_schedules(self) -> None:
+        """Each linked schedule with its weekly blocks (the service schedule.get_schedule; powersched.py) or, when
+        those cannot be read, its state until next_event. Kept on self.power_schedules for the plan and the sensors."""
+        links = self.schedule_links()
+        conf: dict = {}
+        if links:
+            ids = [lk["entity_id"] for lk in links if self.hass.states.get(lk["entity_id"]) is not None]
+            if ids:
+                try:
+                    r = await self.hass.services.async_call("schedule", "get_schedule", {"entity_id": ids},
+                                                            blocking=True, return_response=True)
+                    conf = r if isinstance(r, dict) else {}
+                except Exception as err:  # noqa: BLE001 - an older HA or a failing helper: the fallback holds
+                    _LOGGER.debug("schedule.get_schedule failed: %s", err)
+        now = _time.time()
+        self.power_schedules = [powersched.resolve_link(lk, self.hass.states.get(lk["entity_id"]),
+                                                        conf.get(lk["entity_id"]), now) for lk in links]
+
+    def power_schedule_info(self) -> list[dict]:
+        """The linked schedules for the sensor attributes: limit, on now, where the blocks come from, a note."""
+        res = {lk["entity_id"]: lk for lk in getattr(self, "power_schedules", None) or []}
+        out = []
+        for lk in self.schedule_links():
+            st = self.hass.states.get(lk["entity_id"])
+            s = None if st is None else str(st.state).lower()
+            r = res.get(lk["entity_id"]) or {}
+            note = ("not found: ignored" if st is None else f"{s}: ignored" if s not in ("on", "off") else r.get("note"))
+            out.append({"entity_id": lk["entity_id"], "kw": lk["kw"], "on": None if s not in ("on", "off") else s == "on",
+                        "blocks_from": r.get("blocks_from"), "note": note})
+        return out
+
     def _apply_plan_limit(self, steps: list, p, s) -> None:
-        """*Power limit for the plan* (W, 0: none): over the whole horizon each step may only plan heat whose expected
-        electricity (the plan's own model: heat ÷ COP at the water temperature it needs, the step's outdoor air) fits
-        under the limit: its maximum output is capped there; a step where even the minimum load does not fit cannot
-        run (maximum 0)."""
-        lim = float(self.settings.get("power_limit_plan") or 0.0) / 1000.0
+        """*Power limit for the plan* (W, 0: none) and the *Power limit schedules* (powersched.step_limits): each step's
+        limit is the lowest of the plan's limit and every schedule on in that step. Each step may only plan heat
+        whose expected electricity (the plan's own model: heat ÷ COP at the water temperature it needs, the step's
+        outdoor air) fits under its limit: its maximum output is capped there; a step where even the minimum load does
+        not fit cannot run (maximum 0)."""
+        plan_kw = float(self.settings.get("power_limit_plan") or 0.0) / 1000.0
         self._plan_limit_steps = 0
-        if lim <= 0:
+        if not steps:
             return
-        for st in steps:
+        dt_s = steps[0].dt_h * 3600.0
+        per = powersched.step_limits([st.ts for st in steps], dt_s, plan_kw,
+                                     getattr(self, "power_schedules", None) or [], dt_util.get_default_time_zone())
+        for st, (lim, by) in zip(steps, per):
+            if lim is None:
+                continue
+            st.p_limit, st.limit_by = lim, tuple(by)
             # at the warmest room the plan may aim for (the band's top): the water, so the electricity, is highest there
             room = st.tmax if st.tmax is not None else (st.target if st.target is not None else st.tmin)
             hi = qmax_step(p, s, st)

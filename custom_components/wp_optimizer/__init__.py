@@ -168,12 +168,15 @@ def _heat_power_issue(hass: HomeAssistant, entry: ConfigEntry) -> None:
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    from .settings_migrate import async_migrate
+    learned = await async_migrate(hass, entry)     # step 8: settings out of the entities (before they are removed)
     _heat_power_issue(hass, entry)
     gone = _remove_old_entities(hass, entry)
     _replaced_issue(hass, gone)
     _removed_in_use_issue(hass, gone)
     _renamed_issue(hass, *_rename_entities(hass, entry))
     coord = WpoCoordinator(hass, entry)
+    coord.learned_migrated = learned
     entry.runtime_data = coord
     await coord.async_load()
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
@@ -195,6 +198,19 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 return {"yaml": ""}
             return {"yaml": await entries[0].runtime_data.async_hardware_export()}
         hass.services.async_register(DOMAIN, "export_hardware_data", export, supports_response=SupportsResponse.ONLY)
+    if not hass.services.has_service(DOMAIN, "heishamon_rules"):
+        from homeassistant.core import SupportsResponse
+
+        async def rules(call):
+            """HeishaOpt's rules for HeishaMon, filled in with this installation's values (rules_delivery.py)."""
+            entries = [e for e in hass.config_entries.async_entries(DOMAIN) if getattr(e, "runtime_data", None)]
+            if not entries:
+                return {"rules": "", "marker": None, "reason": "HeishaOpt is not running"}
+            c = entries[0].runtime_data
+            want, why = c.guard_rules()
+            return {"rules": want.text if want else "", "marker": want.marker if want else None, "reason": why,
+                    "check": dict(getattr(c, "rules_state", None) or {})}
+        hass.services.async_register(DOMAIN, "heishamon_rules", rules, supports_response=SupportsResponse.ONLY)
     entry.async_on_unload(coord.stop)
     entry.async_on_unload(entry.add_update_listener(_reload))
     from .panel import async_setup_panel
@@ -205,6 +221,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 
 async def _reload(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    coord = getattr(entry, "runtime_data", None)
+    if coord is not None and getattr(coord, "skip_reload", False):
+        coord.skip_reload = False                    # HeishaOpt wrote a setting it already applied (persist_option_setting)
+        return
     await hass.config_entries.async_reload(entry.entry_id)
 
 

@@ -655,6 +655,8 @@ def main(argv=None) -> None:
                     'temperature, each with an equal share of the Series\' row budget, a sparse bin keeps all its rows '
                     'and passes the rest on (water filling); "soft": shares ∝ the square root of the bin\'s rows; "hz": inside a bin the same again over the terciles of the '
                     'electrical power (the frequency proxy: the frequency is inferred later)')
+    ap.add_argument('--max-unit-rows', type=int, default=0, help='keep at most this many steady rows per unit (every k-th, '
+                    'in time order) right after loading: the runner\'s memory with many long-history units (0: all)')
     ap.add_argument('--unit-until', default='', help='sid:YYYY-MM-DD,...: only rows before this date for that unit '
                     '(fit and test); overrides the registry\'s window (config/units.yaml: from / until)')
     ap.add_argument('--include-out', default='', help='sid,...: use these units although the registry has them out '
@@ -864,6 +866,10 @@ def main(argv=None) -> None:
                        if time.gmtime(d * 86400).tm_mon in (10, 11, 12, 1, 2, 3, 4))
             rep['coverage'] = round(len(days) / max(1, span), 3)     # heating days with steady rows / heating days spanned
             rep['first'], rep['last'] = (time.strftime('%Y-%m-%d', time.gmtime(d * 86400)) for d in (days[0], days[-1]))
+        if a.max_unit_rows and len(raws[sid]) > a.max_unit_rows:   # memory: every k-th row (time order kept)
+            k = -(-len(raws[sid]) // a.max_unit_rows)
+            raws[sid] = raws[sid][::k]
+            print(f'unit {sid}: every {k}th row kept (--max-unit-rows {a.max_unit_rows}): {len(raws[sid])}', flush=True)
         print(f'  data {a.interval} s ready in {time.time() - t_dl:.0f} s', flush=True)
         print(f'unit {sid} ({SERIES[hw_of[sid]]["oem"].get(sid)}, {hw_of[sid]}): {len(raws[sid])} steady rows', flush=True)
     fitraws, valraws = {}, {}

@@ -29,6 +29,7 @@ import bisect
 from datetime import date, datetime, time, timedelta
 import logging
 
+from . import tariff
 from .const import PERIODS, SRC_PRICE
 from .inputs import band_at, effective_price, parse_prices
 from .measured_history import FIELDS
@@ -205,7 +206,8 @@ def compute_day(p, s, rows: list[list], price, t0: float, t1: float, settings: d
            "below_kh_measured": _r(below_m, 2), "below_kh_baseline": _r(below_b, 2),
            "end_room_measured": _r(last[I["room"]], 2), "end_room_baseline": _r(t_room, 2)}
     if heat_m < NO_HEAT_KWH and heat_b < NO_HEAT_KWH:
-        rec.update(status="no_heating", saving=0.0, baseline_cost=_r(cost_m, 3), factor=None, stored_heat_credit=0.0)
+        rec.update(status="no_heating", saving=0.0, saving_kwh=0.0, baseline_cost=_r(cost_m, 3), factor=None,
+                   stored_heat_credit=0.0)
         return rec
     if f_model <= 0.1 or f_meas <= 0.1:
         return {**rec, **_missing(day, "too little heating outside hot water to check the model")}
@@ -215,9 +217,14 @@ def compute_day(p, s, rows: list[list], price, t0: float, t1: float, settings: d
                 "factor": _r(factor, 3)}
     base_cost = cost_b * factor
     per_heat = base_cost / heat_b if heat_b > 0.1 else 0.0
-    credit = p.thermal_mass * (last[I["room"]] - t_room) * per_heat
+    held = p.thermal_mass * (last[I["room"]] - t_room)         # kWh of heat the house holds above the baseline's
+    credit = held * per_heat
+    # the same in electricity: the baseline's kWh (scaled) less the measured, the held heat at the baseline's kWh of
+    # electricity per kWh of heat. With a fixed tariff this is the saving (€ = kWh × the price)
+    credit_kwh = held * (el_b * factor / heat_b if heat_b > 0.1 else 0.0)
     rec.update(status="ok", factor=_r(factor, 3), baseline_kwh=_r(el_b * factor, 2), baseline_cost=_r(base_cost, 3),
-               stored_heat_credit=_r(credit, 3), saving=_r(base_cost - cost_m + credit, 3))
+               stored_heat_credit=_r(credit, 3), saving=_r(base_cost - cost_m + credit, 3),
+               stored_heat_credit_kwh=_r(credit_kwh, 3), saving_kwh=_r(el_b * factor - el_m + credit_kwh, 3))
     return rec
 
 
@@ -310,15 +317,42 @@ class SavingTracker:
     def _on_hour(self, _now=None) -> None:
         self._log_prices()
 
+    def _tariff_prices(self, start: float, end: float) -> list[tuple[float, float, float]]:
+        """A fixed or two-rate tariff's all-in prices (tariff.py) from start to end."""
+        from homeassistant.util import dt as dt_util
+        st = self.coord.settings
+        hol = getattr(self.coord, "_holiday", None)
+        return [(a, b, effective_price(v, st)) for a, b, v in
+                tariff.prices(st, dt_util.get_default_time_zone(), start, end, hol[1] if hol else None)]
+
+    def _replace_from(self, t: float) -> None:
+        """Drop the logged slots from t on (they are logged anew; a 15-minute tariff slot must not outlive an hourly
+        price that replaces it, or the reverse)."""
+        self.prices = {k: v for k, v in self.prices.items() if float(k) < t}
+
     def _log_prices(self) -> None:
         try:
             from homeassistant.util import dt as dt_util
+            if not tariff.is_dynamic(self.coord.settings):
+                # the tariff's prices as they are now, from the last hour on: a later change of the tariff overwrites
+                # the coming hours only, so each past day keeps the prices it had
+                now = dt_util.now().timestamp()
+                new = self._tariff_prices(now - 3600, now + 86400)
+                self._replace_from(new[0][0] if new else now)
+                for a, b, v in new:
+                    self.prices[str(int(a))] = [b, v]
+                self.prices = {k: v for k, v in self.prices.items() if float(k) >= now - PRICE_KEEP_S}
+                self._save()
+                return
             eid = (self.coord.sources or {}).get(SRC_PRICE)
             st = self.hass.states.get(eid) if eid else None
             if st is None:
                 return
             now = dt_util.now()
-            for s, e, v in parse_prices(dict(st.attributes), dt_util.get_default_time_zone(), now):
+            new = parse_prices(dict(st.attributes), dt_util.get_default_time_zone(), now)
+            if new:                                   # slots of another layout (a tariff's) from there on are replaced
+                self._replace_from(min(x[0] for x in new))
+            for s, e, v in new:
                 if s >= now.timestamp() - PRICE_KEEP_S:
                     self.prices[str(int(s))] = [e, effective_price(v, self.coord.settings)]
             cut = now.timestamp() - PRICE_KEEP_S
@@ -340,10 +374,13 @@ class SavingTracker:
             self._running = False
 
     async def _recorder_prices(self, start: float, end: float) -> list[tuple[float, float, float]]:
-        """Hourly means of the price sensor from the recorder's long-term statistics (all-in, €/kWh)."""
+        """Hourly means of the price sensor from the recorder's long-term statistics (all-in, €/kWh); with a fixed or
+        two-rate tariff its prices."""
         from homeassistant.components.recorder import get_instance
         from homeassistant.components.recorder.statistics import statistics_during_period
         from homeassistant.util import dt as dt_util
+        if not tariff.is_dynamic(self.coord.settings):    # older than the log: the tariff as it is set now
+            return self._tariff_prices(start, end)
         eid = (self.coord.sources or {}).get(SRC_PRICE)
         if not eid:
             return []
