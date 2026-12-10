@@ -149,10 +149,13 @@ def _per_model_raw(TB, pts: list[dict], held: dict) -> dict:
 
 
 def _pooled(RF, TB, p: dict, start: dict, pts: list[dict], held: dict) -> dict:
-    """The label's held-out points pooled (all Models and sources), warm (above 2 °C) and cold: mean |error| of the
-    fit, the raw table and the Series defaults on the points all three solve, and each one's unsolved count."""
+    """The label's held-out points pooled (all Models and sources), all, warm (above 2 °C) and cold: mean |error| of
+    the fit, the raw table and the Series defaults on the points fit and raw both solve, and each one's unsolved count.
+    The fit and the defaults are scored as the integration predicts the point (tables.residual_pct: steady cycle + its
+    defrost model), the raw table as it runs (its values already contain the defrosts)."""
     out = {}
-    for part, sel in (('warm', [x for x in pts if x['out'] > 2]), ('cold', [x for x in pts if x['out'] <= 2])):
+    for part, sel in (('all', list(pts)), ('warm', [x for x in pts if x['out'] > 2]),
+                      ('cold', [x for x in pts if x['out'] <= 2])):
         rows = []
         for pt in sel:
             def res(f):
@@ -186,11 +189,15 @@ def common_holdout(RF, TB, p: dict, start: dict, allp: dict, holdout: int) -> di
             held.setdefault(x['model'], set()).add((x['out'], x['water']))
     warm = [x for x in common if x['out'] > 2]
     cold = [x for x in common if x['out'] <= 2]
-    return {'note': 'the same held-out split of every table source (fitted or not), points above 2 °C (warm) and at '
-                    'or below (cold): fit = this job\'s parameters, raw = the raw reference table as the integration '
-                    'runs it (tables.raw_residual_pct, the Panasonic point left out of its table), start = the '
-                    'Series defaults (the start parameters, hardware files)',
+    return {'note': 'the same held-out split of every table source (fitted or not), all points, points above 2 °C '
+                    '(warm) and at or below (cold): fit = this job\'s parameters as the integration predicts the point '
+                    '(steady cycle at the rating humidity + its defrost model, tables.residual_pct), raw = the raw '
+                    'reference table as the integration runs it (tables.raw_residual_pct, the Panasonic point left out '
+                    'of its table; defrosts already in it), start = the Series defaults (the start parameters, hardware '
+                    'files)',
+            'defrost': 'integration defrost_plan (tables.with_rating)',
             'sources': sorted(k for k, v in allp.items() if v),
+            'fit_all': _per_model(RF, TB, p, common), 'raw_all': _per_model_raw(TB, common, held),
             'fit': _per_model(RF, TB, p, warm), 'raw': _per_model_raw(TB, warm, held),
             'start': _per_model(RF, TB, start, warm), 'fit_cold': _per_model(RF, TB, p, cold),
             'raw_cold': _per_model_raw(TB, cold, held), 'start_cold': _per_model(RF, TB, start, cold),
@@ -262,12 +269,16 @@ def table_fit(a, RF, FIT) -> None:
         fitp += f_
         hold += h_
     unfitted = [x for src, pts in allp.items() if src not in srcs for x in pts]
-    # Points at or below 2 °C include defrosts (tables and EN 14825 bins alike), the model is steady: they bound the
-    # fit (band ±15 %, as stage 1) instead of pulling it; the sanity bar is on the warm held-out points.
-    warm = [x for x in fitp if x['out'] > 2]
-    cold = [x for x in fitp if x['out'] <= 2]
-    opts = FIT.FitOptions(unpin=unpin, table=(warm, 1.0, None), cold_table=(cold, 1.0, 0.15) if cold else ([], 0.0, None),
-                          log_priors=log_priors)
+    # Points at or below 2 °C include defrosts (tables and EN 14825 bins alike): every point carries the integration's
+    # defrost cost there (tables.with_rating), so the steady model plus it is fitted to all points alike. --cold-band B:
+    # the cold points only bound the fit (±B, the rule before 10 Dec 2026) instead of pulling it.
+    if a.cold_band > 0:
+        warm = [x for x in fitp if x['out'] > 2]
+        cold = [x for x in fitp if x['out'] <= 2]
+    else:
+        warm, cold = list(fitp), []
+    opts = FIT.FitOptions(unpin=unpin, table=(warm, 1.0, None),
+                          cold_table=(cold, 1.0, a.cold_band) if cold else ([], 0.0, None), log_priors=log_priors)
     t0 = time.time()
     before = {src: _per_model(RF, TB, start, pts) for src, pts in allp.items()}
     p, cost = FIT.fit([], start, iters=a.iters, log=lambda m: print(m, flush=True), opts=opts)
@@ -281,10 +292,13 @@ def table_fit(a, RF, FIT) -> None:
            'param_se': se, 'dpd_prior': dpd_prior,
            'table_scores_before': before,
            'table_scores': {src: _per_model(RF, TB, p, pts) for src, pts in allp.items()},
-           'table_scores_fitted': _per_model(RF, TB, p, [x for x in fitp if x['out'] > 2]),
-           'table_scores_holdout': _per_model(RF, TB, p, [x for x in hold if x['out'] > 2]),
+           'cold_band': a.cold_band,
+           'table_scores_fitted': _per_model(RF, TB, p, fitp),
+           'table_scores_holdout': _per_model(RF, TB, p, hold),
+           'table_scores_holdout_warm': _per_model(RF, TB, p, [x for x in hold if x['out'] > 2]),
            'table_scores_holdout_cold': _per_model(RF, TB, p, [x for x in hold if x['out'] <= 2]),
-           'scores_note': 'fitted / holdout: points above 2 °C; holdout_cold: at or below 2 °C (with defrosts)',
+           'scores_note': 'fitted / holdout: all points (steady cycle at the rating humidity + the integration\'s '
+                          'defrost model); holdout_warm above 2 °C, holdout_cold at or below',
            'common_holdout': common_holdout(RF, TB, p, start, allp, a.holdout),
            'unfitted_sources': {'sources': sorted({x['src'] for x in unfitted}),
                                 'fit': _per_model(RF, TB, p, [x for x in unfitted if x['out'] > 2]),
@@ -348,6 +362,8 @@ def main(argv=None) -> None:
                     'around the hardware-scaled live-data k of the start parameters (dpd_centre)')
     ap.add_argument('--dpd-from', default='', help='--tables --dpd-sd: take the live-data k\'s from this model json')
     ap.add_argument('--dpd-ref', default='J', help='--tables: the Series the start parameters\' plain discharge drop belongs to')
+    ap.add_argument('--cold-band', type=float, default=0.0, help='--tables: points at or below 2 °C only bound the fit '
+                    'within ± this share (0: fitted like the others, with the integration\'s defrost model)')
     ap.add_argument('--cache', default=os.path.join(os.path.dirname(__file__), 'cache'))
     a, _ = ap.parse_known_args(argv)
     a.label = a.label or a.series

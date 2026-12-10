@@ -24,7 +24,11 @@ HP KEYMARK EN 14825 / EN 14511 data) are used:
   it did not see (every third point per Model and source, Panasonic and HP KEYMARK alike), it predicts the electricity
   better than the raw reference table as HeishaOpt would use it, solves every one of those points and its parameters
   are physically sane (the compressor efficiency not at its bound). Every Model with a table is meant to run on such a
-  fit.
+  fit. Defrosts like for like: the table values are integrated over the test, defrosts included (cold, humid points),
+  the cycle model is steady, so the fit is fitted and scored as HeishaOpt predicts a point: the steady cycle at the
+  rating humidity (wet bulb 1 K below the dry bulb) plus HeishaOpt's own defrost cost there (`defrost_plan.py`); the raw
+  table is scored as it is. Results scored this way are decided on all held-out points; earlier ones (round TF2-TF4)
+  on the points above 2 °C.
 - **Bronze (table, not fitted):** the fit lost to the raw table (or its parameters are not plausible); HeishaOpt uses
   the raw reference table. The Models and the reason are listed in `tools/modelbuild/config/raw_table_only.yaml`.
 
