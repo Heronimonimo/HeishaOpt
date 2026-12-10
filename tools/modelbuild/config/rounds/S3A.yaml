@@ -1,0 +1,38 @@
+# Residual-improvement round (see note). Full flag lists per job.
+round: "S3A"
+note: "S3A (10 Dec 2026): residual iteration 2 on JD from the accepted start-up deficit per Series (S2A-JD-suhw: L 4.78, L9 3.35, TC 9.79 vs 6.09 / 3.45 / 10.50; TC's a at its 1 kW bound -> bounds a 0..2 kW, tau 10..240 min). Remaining L tilts after it: frost drive -0.43 %/K, RH -0.10 %/%, flow +1.24 %/(l/min). Options on top of suhw: kfr (frost latent loss share 0..1: frost on a coil below 0 C lowers the evaporating temperature), pcold (frost heaters 0..0.3 kW fading in below +2 C), nw (plate water-side flow exponent 0.3..1.2)."
+series: "J"
+rows: 600
+outer: 3
+data_from:
+  - interval: 60
+    from: "2023-10"
+jobs:
+  - name: "S3A-JD-suhw"
+    units: [354, 241, 440, 229, 682, 644, 648, 405, 429, 672, 936]
+    interval: 60
+    python: "pypy3.11"
+    rows: 2933
+    flags: "--weather hist-forecast --par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-10-01 --start tools/modelbuild/series_Y.json --no-heater --idle-heat --uaw-area J:1.36993,TC:1.45051,L:1.47139,L9:1.47139 --no-backup-heater --data-from 2023-10 --multi TC,L,L9 --hw-free uac,su_a,su_tau --hw-base L9:L:su_a+su_tau --holdout 241 --dpd-per-series 1.1 --set pin_volumetric_to_rated=1 --resid"
+    extra: "eta=0.7:0.98,kl=0.02:0.3,e1=0.02:0.15,dps=0:10,uac=0.3:3,es=0:0.6,kinv=0:0.15,prun=0:0.15,k4w=0:0.05,hzs=1.044152:1.044152,ksh=0:0,kplate=1.6862:16.8622,kv=0:0.06,klx=0.3:2,dpd=20:5000,su_a=0:2,su_tau=10:240"
+  - name: "S3A-JD-suhw-kfr"
+    units: [354, 241, 440, 229, 682, 644, 648, 405, 429, 672, 936]
+    interval: 60
+    python: "pypy3.11"
+    rows: 2933
+    flags: "--weather hist-forecast --par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-10-01 --start tools/modelbuild/series_Y.json --no-heater --idle-heat --uaw-area J:1.36993,TC:1.45051,L:1.47139,L9:1.47139 --no-backup-heater --data-from 2023-10 --multi TC,L,L9 --hw-free uac,su_a,su_tau --hw-base L9:L:su_a+su_tau --holdout 241 --dpd-per-series 1.1 --set pin_volumetric_to_rated=1 --resid"
+    extra: "eta=0.7:0.98,kl=0.02:0.3,e1=0.02:0.15,dps=0:10,uac=0.3:3,es=0:0.6,kinv=0:0.15,prun=0:0.15,k4w=0:0.05,hzs=1.044152:1.044152,ksh=0:0,kplate=1.6862:16.8622,kv=0:0.06,klx=0.3:2,dpd=20:5000,su_a=0:2,su_tau=10:240,kfr=0:1"
+  - name: "S3A-JD-suhw-pcold"
+    units: [354, 241, 440, 229, 682, 644, 648, 405, 429, 672, 936]
+    interval: 60
+    python: "pypy3.11"
+    rows: 2933
+    flags: "--weather hist-forecast --par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-10-01 --start tools/modelbuild/series_Y.json --no-heater --idle-heat --uaw-area J:1.36993,TC:1.45051,L:1.47139,L9:1.47139 --no-backup-heater --data-from 2023-10 --multi TC,L,L9 --hw-free uac,su_a,su_tau --hw-base L9:L:su_a+su_tau --holdout 241 --dpd-per-series 1.1 --set pin_volumetric_to_rated=1 --resid"
+    extra: "eta=0.7:0.98,kl=0.02:0.3,e1=0.02:0.15,dps=0:10,uac=0.3:3,es=0:0.6,kinv=0:0.15,prun=0:0.15,k4w=0:0.05,hzs=1.044152:1.044152,ksh=0:0,kplate=1.6862:16.8622,kv=0:0.06,klx=0.3:2,dpd=20:5000,su_a=0:2,su_tau=10:240,pcold=0:0.3"
+  - name: "S3A-JD-suhw-nw"
+    units: [354, 241, 440, 229, 682, 644, 648, 405, 429, 672, 936]
+    interval: 60
+    python: "pypy3.11"
+    rows: 2933
+    flags: "--weather hist-forecast --par 4 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-10-01 --start tools/modelbuild/series_Y.json --no-heater --idle-heat --uaw-area J:1.36993,TC:1.45051,L:1.47139,L9:1.47139 --no-backup-heater --data-from 2023-10 --multi TC,L,L9 --hw-free uac,su_a,su_tau --hw-base L9:L:su_a+su_tau --holdout 241 --dpd-per-series 1.1 --set pin_volumetric_to_rated=1 --resid"
+    extra: "eta=0.7:0.98,kl=0.02:0.3,e1=0.02:0.15,dps=0:10,uac=0.3:3,es=0:0.6,kinv=0:0.15,prun=0:0.15,k4w=0:0.05,hzs=1.044152:1.044152,ksh=0:0,kplate=1.6862:16.8622,kv=0:0.06,klx=0.3:2,dpd=20:5000,su_a=0:2,su_tau=10:240,nw=0.3:1.2"
