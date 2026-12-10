@@ -65,7 +65,9 @@ def rows5(raw: dict) -> list[dict]:
         x = {'ts': t0, 'elec': mean('heatpump_elec', 1e-3), 'heat': mean('heatpump_heat', 1e-3),
              'flow': mean('heatpump_flowT'), 'ret': mean('heatpump_returnT'), 'lpm': mean('heatpump_flowrate'),
              'air': mean('heatpump_outsideT'), 'wx': mean('wx_T'), 'rh': mean('wx_rh'),
-             'starts': starts.get(t0, []), 'n': len(rr), 'n_on': sum(1 for r in rr if (r.get('heatpump_elec') or 0) > ON_W),
+             'starts': starts.get(t0, []),
+             'n_dfr': sum(1 for r in rr if (r.get('heatpump_elec') or 0) > ON_W and (r.get('heatpump_heat') or 0) <= 100),
+             'n': len(rr), 'n_on': sum(1 for r in rr if (r.get('heatpump_elec') or 0) > ON_W),
              'excl': any((r.get('heatpump_dhw') or 0) > 0.01 or (r.get('heatpump_cooling') or 0) > 0.01 for r in rr)}
         x['air_unit'] = x['air'] is not None
         if x['air'] is None:
@@ -144,6 +146,24 @@ def predict(par, rows, model):
     return n_bad
 
 
+def classify(rows):
+    """x['steady'] = 1: the compressor ran every minute of this row and the 5 rows before (30 min, no gaps), without a
+    defrost minute (running, heat ≤ 0.1 kW) or hot-water/cooling minute in this row and the 2 rows before.
+    x['lowcls'] for running rows with heat < 1.5 kW: 1 defrost in the row, 2 a start in the row or the row before,
+    3 hot water/cooling in the 3 rows before, 4 cycling (not every minute on), 5 other."""
+    by = {x['ts']: x for x in rows}
+    for x in rows:
+        prev = [by.get(x['ts'] - 300 * k) for k in range(1, 6)]
+        full = lambda r: r is not None and r['n_on'] >= r['n'] and r['n'] >= 4
+        x['steady'] = 1 if (x.get('run') and full(x) and all(full(r) for r in prev)
+                            and not any(r['n_dfr'] or r['excl'] for r in [x] + prev[:2])) else 0
+        x['lowcls'] = None
+        if x.get('run') and not x['excl'] and x['heat'] is not None and x['heat'] < 1.5:
+            p1 = prev[0]
+            x['lowcls'] = (1 if x['n_dfr'] else 2 if x['starts'] or (p1 and p1['starts']) else
+                           3 if any(r and r['excl'] for r in prev[:3]) else 4 if x['n_on'] < x['n'] else 5)
+
+
 def level_factor(rows, days=7, min_kwh=20.0):
     """x['fac'] on every row: measured ÷ predicted running electricity of the previous `days` days (None if less
     than min_kwh measured there)."""
@@ -220,6 +240,7 @@ def main():
     ap.add_argument('--offline', action='store_true')
     ap.add_argument('--params', required=True)
     ap.add_argument('--model', default='MDC07J3E5')
+    ap.add_argument('--start-opts', default=','.join(START_OPTS))
     a, _ = ap.parse_known_args()
     t0 = time.time()
     pdoc = json.load(open(a.params))
@@ -238,8 +259,9 @@ def main():
         bad = predict(par, rows, a.model)
         for x in rows:
             x['state'] = 1 if x.get('run') and x['n_on'] >= x['n'] else 0 if x.get('run') else None
+        classify(rows)
         units[sid] = ([x for x in rows if not x.get('skip') and (x.get('excl') or 'preds' in x)], bad, len(rows))
-    for opt in START_OPTS:
+    for opt in [o for o in START_OPTS if o in a.start_opts.split(',')]:
         pooled, g15, gd, g15f, gdf = [], [], [], [], []
         res = {'units': {}}
         for sid, (ok, bad, n) in units.items():
@@ -268,13 +290,24 @@ def main():
                          'by_hz_fac': bands(pooled, 'hz', [0, 22, 30, 40, 55, 90], True),
                          'by_heat': bands(pooled, 'heat', [0, 1.5, 2.5, 3.5, 5, 7, 12]),
                          'by_hz': bands(pooled, 'hz', [0, 22, 30, 40, 55, 90])}
+        st = [x for x in pooled if x.get('steady')]
+        res['steady'] = {'rows': len(st), 'share_pct': round(100 * len(st) / max(1, sum(1 for x in pooled if x.get('run') and not x['excl'])), 1),
+                         'by_heat_fac': bands(st, 'heat', [0, 1.5, 2.5, 3.5, 5, 7, 12], True),
+                         'by_hz_fac': bands(st, 'hz', [0, 22, 30, 40, 55, 90], True),
+                         'by_air_fac': bands(st, 'air', [-15, -7, -2, 2, 5, 8, 12, 20], True),
+                         'by_heat': bands(st, 'heat', [0, 1.5, 2.5, 3.5, 5, 7, 12]),
+                         'by_hz': bands(st, 'hz', [0, 22, 30, 40, 55, 90])}
+        hi = [x for x in pooled if x.get('run') and not x['excl'] and x['heat'] is not None and x['heat'] >= 7]
+        res['high_heat_rows'] = {'rows': len(hi), 'steady': sum(1 for x in hi if x.get('steady')),
+                                 'not_steady': sum(1 for x in hi if not x.get('steady'))}
+        res['low_heat_classes_fac'] = bands(pooled, 'lowcls', [1, 2, 3, 4, 5, 6], True)
         doc[opt] = res
         print(opt, json.dumps({k: res['pooled'][k] for k in ('q15', 'day', 'q15_fac', 'day_fac')}), flush=True)
     doc['seconds'] = round(time.time() - t0, 1)
     os.makedirs('models', exist_ok=True)
     json.dump(doc, open(f'models/{a.name}.json', 'w'), indent=1)
     lines = [f'# {a.name}: {a.params} on {a.model}, OEM units {a.units}', '']
-    for opt in START_OPTS:
+    for opt in [o for o in START_OPTS if o in doc]:
         lines += [f"{opt} ({START_OPTS[opt]}): pooled {json.dumps(doc[opt]['pooled'])}"] + \
                  [f"  unit {k}: {json.dumps(v)}" for k, v in doc[opt]['units'].items()]
     open(f'models/{a.name}_units.md', 'w').write('\n'.join(lines) + '\n')

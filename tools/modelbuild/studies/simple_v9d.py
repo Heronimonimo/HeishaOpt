@@ -43,6 +43,11 @@ function (power) evaluates any variant:
   --free kq          a loss ∝ the compressor power squared (drive / motor I²R losses): W += kq · W²
   --free sh          the suction superheat (K; default 5) fitted, as Jin & Spitler do
   --free b / split   the heat exchanger approach scale / its split over evaporator and condenser fitted
+  --weight-climate C energy weighting of the table points: average | colder | warmer (EN 14825 bin hours × heat
+                     demand ∝ 16 − Tj; each bin's energy goes to the nearest outdoor temperature with points of that
+                     Model, shared over those points; mean weight 1). Hz/limit penalties stay unweighted.
+  --weight-floor F   minimum weight as a fraction of the mean weight (default 0)
+  --w-part P         extra factor on Keymark part-load / minimum points (kmod, kmin) before normalising (default 1)
   --fix n=v,...      fix a base parameter (cv, e0, e1, g, d) at a value: it is not fitted
   --holdout-model M  fit without Model M's points; M is scored as the held-out Model (leave-one-Model-out)
   --pmax             the Model's maximum electrical input (service manual PAPAMY2003034CE: 5J 12 A / 2.59 kW, 7J 17 A /
@@ -55,6 +60,7 @@ function (power) evaluates any variant:
 Fitted always: cv, e0, e1, g, d (plus the --free ones). Output as v9c (models/<name>.json, _units.md).
 """
 import argparse
+from collections import defaultdict
 import json
 import math
 import os
@@ -242,13 +248,55 @@ def residuals(par, pts, xref):
     return out
 
 
+# EN 14825 / Regulation (EU) 811/2013 bin hours per outdoor temperature (totals 4910 / 6446 / 3590 h)
+BIN_HOURS = {
+    'average': {-10: 1, -9: 25, -8: 23, -7: 24, -6: 27, -5: 68, -4: 91, -3: 89, -2: 165, -1: 173, 0: 240, 1: 280, 2: 320,
+                3: 357, 4: 356, 5: 303, 6: 330, 7: 326, 8: 348, 9: 335, 10: 315, 11: 215, 12: 169, 13: 151, 14: 105, 15: 74},
+    'colder': {-22: 1, -21: 6, -20: 13, -19: 17, -18: 19, -17: 26, -16: 39, -15: 41, -14: 35, -13: 52, -12: 37, -11: 41,
+               -10: 43, -9: 54, -8: 90, -7: 125, -6: 169, -5: 195, -4: 278, -3: 306, -2: 454, -1: 385, 0: 490, 1: 533,
+               2: 380, 3: 228, 4: 261, 5: 279, 6: 229, 7: 269, 8: 233, 9: 230, 10: 243, 11: 191, 12: 146, 13: 150, 14: 97,
+               15: 61},
+    'warmer': {2: 3, 3: 22, 4: 63, 5: 63, 6: 175, 7: 162, 8: 259, 9: 360, 10: 428, 11: 430, 12: 503, 13: 444, 14: 384,
+               15: 294},
+}
+
+
+def set_weights(pts, climate, floor=0.0, w_part=1.0):
+    """x['w'] per heating point: the climate's heating energy (hours × (16 − Tj)) of the bins nearest to the point's
+    outdoor temperature, shared over that Model's points there; × w_part for Keymark points; mean 1; ≥ floor."""
+    heat = [x for x in pts if x['src'] != 'cool']
+    if not climate:
+        for x in heat:
+            x['w'] = w_part if x['src'] in ('kmod', 'kmin') else 1.0
+    else:
+        bins = BIN_HOURS[climate]
+        for m in {x['model'] for x in heat}:
+            mp = [x for x in heat if x['model'] == m]
+            tas = sorted({x['ta'] for x in mp})
+            e = defaultdict(float)
+            for tj, h in bins.items():
+                e[min(tas, key=lambda t: (abs(t - tj), t))] += h * (16 - tj)
+            raw = {id(x): e[x['ta']] * (w_part if x['src'] in ('kmod', 'kmin') else 1.0) for x in mp}
+            for t in tas:
+                grp = [x for x in mp if x['ta'] == t]
+                tot = sum(raw[id(x)] for x in grp) or 1.0
+                for x in grp:
+                    x['w'] = e[t] * raw[id(x)] / tot
+    mean = sum(x['w'] for x in heat) / max(1, len(heat))
+    for x in heat:
+        x['w'] = max(floor, x['w'] / mean) if mean > 0 else 1.0
+    mean = sum(x['w'] for x in heat) / max(1, len(heat))
+    for x in heat:
+        x['w'] /= mean
+
+
 def cost(par, pts, xref, w_ds):
     s = 0.0
     for x, p, f, qq in residuals(par, pts, xref):
         if p is None or p <= 0:
             s += 25.0
             continue
-        wt = OPT.get('w_cool', 1.0) if x['src'] == 'cool' else 1.0
+        wt = OPT.get('w_cool', 1.0) if x['src'] == 'cool' else x.get('w', 1.0)
         s += wt * math.log(p / x['p']) ** 2
         mn, mx = v9.fminmax(x['lim'], x['ta'])
         if x['src'] == 'cool':
@@ -256,7 +304,7 @@ def cost(par, pts, xref, w_ds):
                 s += wt * (math.log(mn / f) * 3) ** 2
             continue
         if qq is not None:
-            s += math.log(max(qq, 1e-3) / x['q']) ** 2
+            s += wt * math.log(max(qq, 1e-3) / x['q']) ** 2
         else:
             if f < mn * 0.97:
                 s += (math.log(mn / f) * 3) ** 2
@@ -414,6 +462,9 @@ def main():
     ap.add_argument('--cool', action='store_true')
     ap.add_argument('--cv-range', default='0,0.3')
     ap.add_argument('--fix', default='')
+    ap.add_argument('--weight-climate', default='')
+    ap.add_argument('--weight-floor', type=float, default=0.0)
+    ap.add_argument('--w-part', type=float, default=1.0)
     ap.add_argument('--w-cool', type=float, default=1.0)
     ap.add_argument('--skip-low-maxhz', action='store_true')
     ap.add_argument('--iter', type=int, default=4000)
@@ -440,6 +491,7 @@ def main():
             fixed.pop(k_, None)
     pts_all = load_points(models)
     pts = [x for x in pts_all if x['model'] != a.holdout_model]
+    set_weights(pts, a.weight_climate, a.weight_floor, a.w_part)
     selection = None
     if a.speed == 'auto':
         selection = select_speed(free, fixed, pts, models, a)
