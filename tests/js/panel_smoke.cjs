@@ -112,8 +112,36 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   check(chips.some((t) => /^Flow temperature \(corrected\) · raw HeishaMon/.test(t)), 'chip: the corrected flow temperature, raw in the tooltip');
   check(chips.some((t) => /^Outdoor air at the unit \(corrected: station/.test(t) && /heat pump outdoor sensor \(raw HeishaMon\)/.test(t)), 'chip: the air at the outdoor unit, the heat pump sensor in the tooltip');
   check(!chips.some((t) => /^Outdoor temperature/.test(t)), 'chip: no plain "Outdoor temperature" from a raw source');
+  // every quantity HeishaOpt corrects: the corrected source first (the raw one only as a fallback or a hidden series)
+  const { SERIES, CHARTS } = w.HeishaOptPanel;
+  const want = { flow_m: 'E:corrected_flow_temperature', ret_m: 'E:corrected_return_temperature', pump_m: 'E:corrected_flow_rate', out_m: 'E:outdoor_air',
+    heat_m: 'E:house_heat_power', heat_all_m: 'E:heat_power', hw_m: 'E:hot_water_heat_power', cop_m: 'E:cop_now' };
+  for (const [id, src] of Object.entries(want)) check(SERIES[id] && SERIES[id].src.hist === src, 'series ' + id + ': corrected source ' + src);
+  const RAW = ['S:outlet', 'S:inlet', 'S:pump_flow', 'S:outdoor_hp', 'S:heat_power', 'X:station'];
+  const rawShown = []; for (const [cid, c] of Object.entries(CHARTS)) for (const sid of c.series) { const d = SERIES[sid]; if (d && !d.hidden && RAW.includes(d.src.hist)) rawShown.push(cid + '/' + sid); }
+  check(rawShown.length === 0, 'no curated graph shows a raw reading by default (' + rawShown.join(', ') + ')');
+  check(lab('heat', 'Hot water heat power (corrected)') && lab('heat', 'Heat power (raw HeishaMon)') === undefined, 'heat graph: hot water heat corrected (the raw source is HeishaOpt\'s own here)');
+  // the plan's water (attributes on the heat pump's scale, + water_offset_k) drawn on the corrected scale
+  const prow = (p.attr('plan_heat').plan || []).find((r) => r.flow != null && r.ret != null);
+  check(prow && Math.abs(SERIES.flow_p.src.plan(prow, 0, [prow]) - (prow.flow - 2.3)) < 1e-9 && Math.abs(SERIES.ret_p.src.plan(prow, 0, [prow]) - (prow.ret - 2.3)) < 1e-9, 'plan flow / return on the corrected scale (− water_offset_k)');
+  const pf = ser('water').findIndex((s) => s.label === 'Flow (plan)') + 1, pd = wc.u.data[pf].filter((v) => v != null);
+  check(pd.length > 0 && Math.max(...pd) <= Math.max(...(p.attr('plan_heat').plan || []).map((r) => r.flow || 0)) - 2.3 + 1e-6, 'water graph: the plan flow drawn corrected');
+  check(lab('cop', 'COP (measured: corrected heat ÷ electricity)'), 'COP graph: measured from the corrected heat');
+  check(chips.some((t) => /^Heat power \(house \+ hot water, corrected/.test(t)) && chips.some((t) => /^COP now .*corrected heat/.test(t)), 'chips: heat power and COP from the corrected values');
+  p.showTab('hp'); await sleep(800);
+  check(/Flow \/ return now \(corrected\)/.test(root.textContent) && /Pump flow now \(corrected\)/.test(root.textContent), 'tiles: corrected flow / return and pump flow');
+  check(/flow \(corrected\) [\d.]+ °C \(the steering compares the target with the raw HeishaMon outlet/.test(root.textContent), 'frequency control text: the corrected flow, the raw outlet named as such');
+  check(/corrected by 2\.35 K in the models and the panel/.test(root.textContent), 'water sensors text: corrected in the models and the panel');
+  p.showTab('learned'); await sleep(1500);
+  const xyBy = (re) => (p.xy || []).find((c) => re.test(c.spec.title));
+  for (const re of [/^COP per outdoor/, /^Heating curve/]) { const c = xyBy(re); check(c && c.r && c.r.xAxis === 'Outdoor air at the unit (°C, corrected)', re.source + ': against the air at the outdoor unit (corrected)'); }
+  // a step-8 leftover entity (setting moved to Configure, entity orphaned / unavailable): the panel_data value counts
+  hass.states['switch.wpo_correct_water_temps'] = { entity_id: 'switch.wpo_correct_water_temps', state: 'unavailable', attributes: { restored: true } };
+  hass.states['switch.wpo_use_alt'] = { entity_id: 'switch.wpo_use_alt', state: 'unavailable', attributes: { restored: true } };
+  check(p.waterCorr() === 'on' && p.setting('use_alt', 'switch') === true, 'orphaned step-8 switches ignored: correction and use_alt from panel_data');
+  delete hass.states['switch.wpo_correct_water_temps']; delete hass.states['switch.wpo_use_alt'];
   // the correction switched off: the graphs and the chip say so
-  hass.wsSettings.correct_water_temps = false;              // a Configure setting since step 8 (panel_data settings)
+  hass.wsSettings.correct_water_temps = false;             // a Configure setting since step 8 (panel_data settings)
   await p.fetchPanelData(); await sleep(2600); p._onHass(true); p.showTab('hp'); await sleep(1200);
   check(lab('water', 'Flow (uncorrected: correction off)'), 'correction off: the water graph says so (' + ser('water').map((s) => s.label).join(', ') + ')');
   check([...root.querySelectorAll('.chip')].some((c) => /^Flow temperature \(uncorrected: correction off\)/.test(c.title)), 'correction off: the chip says so');
