@@ -62,6 +62,14 @@ def _pooled_err(d: dict) -> float:
                   for v in h.values()]) or 1e9
 
 
+IMPLAUSIBLE_AT_BOUND = ('compressor_efficiency',)   # a fit with one of these at a bound is not physically sane
+# (the compressor efficiency's bounds 0.6-0.98 are the plausible range; other bounds are flagged, not refused)
+
+
+def implausible(d: dict) -> list[str]:
+    return [k for k in d.get('at_bounds') or [] if k in IMPLAUSIBLE_AT_BOUND]
+
+
 def choose(docs: dict[str, dict], pick: dict[str, str]) -> dict[str, tuple[str, dict]]:
     """Per label: (job, result) as picked, else the lowest pooled common held-out error."""
     by: dict[str, list] = {}
@@ -74,6 +82,7 @@ def choose(docs: dict[str, dict], pick: dict[str, str]) -> dict[str, tuple[str, 
         # only jobs that saw every table source (a failed HP KEYMARK fetch leaves a smaller common set)
         most = max(len(x[1].get('sources_available') or []) for x in lst)
         lst = [x for x in lst if len(x[1].get('sources_available') or []) == most]
+        lst = [x for x in lst if not implausible(x[1])] or lst    # physically sane jobs first
         out[label] = min(lst, key=lambda x: _pooled_err(x[1]))
     return out
 
@@ -82,6 +91,8 @@ def decide(d: dict, reject: str | None = None) -> tuple[bool, str]:
     """(ships, why) for a label's chosen job (the module doc's rule)."""
     if reject:
         return False, f'rejected: {reject}'
+    if implausible(d):
+        return False, f"not physically sane: {', '.join(implausible(d))} at its bound in every job of the label"
     w = ((d.get('common_holdout') or {}).get('pooled') or {}).get('warm')
     unsolved = sum((v.get('unsolved') or 0) for v in (d.get('table_scores_holdout') or {}).values())
     if not w or w.get('fit_abs_pct') is None:          # older results without the raw comparison: the old bar
