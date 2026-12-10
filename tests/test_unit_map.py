@@ -18,7 +18,7 @@ p = {**RF.defaults(), **spec["params"], "_newton": bool(spec.get("newton", True)
 model, series = FM.models["MDC05J3E5"], FM.series["J"]
 limits = FL.resolve(model.get("frequency_limits"), series.get("frequency_limits"), None, series["frequency_grid_outdoor_c"])
 lo, hi = U.hz_range(limits)
-assert (lo, hi) == (19.5, 69.0), (lo, hi)
+assert (lo, hi) == (19.5, 68.5), (lo, hi)
 
 # ---- build time: one cycle solve, then the grid (CI timing; the HA box is slower: sized for <= ~30 s there)
 t0 = time.perf_counter()
@@ -62,9 +62,9 @@ assert u.hz_for(4.0, 2.0, 35.0) > u.hz_for(3.0, 2.0, 35.0) and u.hz_for(3.0, -5.
 assert u.cop(3.0, 2.0, 30.0) > u.cop(3.0, 2.0, 40.0) > u.cop(3.0, 2.0, 50.0) > 1.0
 # minimum / maximum output: the Model's minimum frequency and the limit at the reading
 assert abs(u.qmin(2.0, 35.0) - u.heat(19.5, 2.0, 35.0)) < 1e-9
-assert abs(u.qmax(5.0, 35.0) - u.heat(35.0, 5.0, 35.0)) < 1e-9                     # the J 05, reading 3..7: 35 Hz
-assert abs(u.qmax(2.0, 35.0) - u.heat(47.0, 2.0, 35.0)) < 1e-9                     # reading -2..2: 47 Hz
-assert u.qmax(5.0, 35.0, reading=-8.0) > u.qmax(5.0, 35.0)                          # the alternative sensor: more (59 Hz)
+assert abs(u.qmax(5.0, 35.0) - u.heat(33.5, 5.0, 35.0)) < 1e-9                     # the J 05, reading 3..7: 33.5 Hz
+assert abs(u.qmax(2.0, 35.0) - u.heat(46.5, 2.0, 35.0)) < 1e-9                     # reading -2..2: 46.5 Hz
+assert u.qmax(5.0, 35.0, reading=-8.0) > u.qmax(5.0, 35.0)                          # the alternative sensor: more (58.5 Hz)
 # the Unit heat factor scales the heat, not the electricity
 d2 = U.build(p, 12.0, 1.1, lo, hi, airs=(0.0, 5.0), rets=(30.0, 40.0), n_hz=4, pump_kw=MH.pump_kw)
 d1 = U.build(p, 12.0, 1.0, lo, hi, airs=(0.0, 5.0), rets=(30.0, 40.0), n_hz=4, pump_kw=MH.pump_kw)

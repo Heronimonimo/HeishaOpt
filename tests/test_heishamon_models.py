@@ -123,7 +123,7 @@ assert FL.confidence(models["MXC16J9E8"]["frequency_limits"][0], "min_hz") == "l
 l7 = {r["outdoor_c"]: r for r in models["WDG07LE5"]["frequency_limits"]}
 assert l7[-10]["max_hz"] == 77.0 and l7[-7]["max_hz"] == 68.0 and l7[20]["min_hz"] == 19.0 and "62-63" in l7[-2]["note"]
 j5 = {r["outdoor_c"]: r for r in models["MDC05J3E5"]["frequency_limits"]}
-assert [j5[g]["max_hz"] for g in grid] == [69.0, 69.0, 59.0, 59.0, 47.0, 47.0, 35.0, 35.0, 35.0, 35.0]
+assert [j5[g]["max_hz"] for g in grid] == [68.5, 68.5, 58.5, 58.5, 46.5, 46.5, 33.5, 33.5, 33.5, 33.5]
 assert FL.confidence(j5[7], "max_hz") == "high" and FL.confidence(j5[-15], "max_hz") == "medium"
 assert {models[c]["frequency_limits"][0]["min_hz"] for c in ("WDG05LE5", "UDZ05KE5", "UD03JE5", "WXG09ME8")} == {16.0, 19.5, 15.0}
 assert FL.confidence(models["UDZ03KE5"]["frequency_limits"][0], "min_hz") == "low"

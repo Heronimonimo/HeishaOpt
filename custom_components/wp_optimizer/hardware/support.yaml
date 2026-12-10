@@ -375,7 +375,7 @@ models:
     expected_source: "held-out OEM test data of the J Series' units, gate run 48485939375"
     deice_rule: true
     deice_source: "Panasonic service manual WH-MDC05/07/09J3E5, 15.2.2 Deice judging condition (read from the graph; defrost.py)"
-    frequency_limits_source: "minimum: owner reports (HeishaMon / Service Cloud readings; photovoltaikforum.com thread 164577, akkudoktor.net 35202, github.com/heishamon/HeishaMon issues 465, 1152, 1157), 5+ independent: 19-20 Hz on all three J monobloc sizes; maximum: owner reports, 2 independent (photovoltaikforum.com thread 189605 #33.159; akkudoktor.net 35202): 35 Hz at 5 C and warmer, 47-48 Hz below; the colder steps (59 Hz at -4 C and colder, 69 at -11 C and colder) from the developer's own history (one HeishaMon unit; the Model file's frequency_max_steps)"
+    frequency_limits_source: "minimum: owner reports (HeishaMon / Service Cloud readings; photovoltaikforum.com thread 164577, akkudoktor.net 35202, github.com/heishamon/HeishaMon issues 465, 1152, 1157), 5+ independent: 19-20 Hz on all three J monobloc sizes; maximum: owner reports, 2 independent (photovoltaikforum.com thread 189605 #33.159; akkudoktor.net 35202): 35 Hz at 5 C and warmer, 47-48 Hz below; the colder steps (59 Hz at -4 C and colder, 69 at -11 C and colder) from the developer's own history (one HeishaMon unit); the steps are taken as x8.5 Hz: HeishaMon reports whole Hz and the reading alternates between x8 and x9 at the limit (one 5J unit: hourly mean 58.6 Hz held at the top step)"
   MDC07J3E5:
     series: "J"
     level: "silver"
@@ -405,7 +405,7 @@ models:
     expected_source: "held-out OEM test data of the J Series' units, gate run 48485939375"
     deice_rule: true
     deice_source: "Panasonic service manual WH-MDC05/07/09J3E5, 15.2.2 Deice judging condition (read from the graph; defrost.py)"
-    frequency_limits_source: "minimum: owner reports (HeishaMon / Service Cloud readings; photovoltaikforum.com thread 164577, akkudoktor.net 35202, github.com/heishamon/HeishaMon issues 465, 1152, 1157), 5+ independent: 19-20 Hz on all three J monobloc sizes; maximum: single unconfirmed report (haustechnikdialog.de 271553, search snippet only; mono or split not stated): 68 Hz at -3 C, 78 Hz at -4 C and colder"
+    frequency_limits_source: "minimum: owner reports (HeishaMon / Service Cloud readings; photovoltaikforum.com thread 164577, akkudoktor.net 35202, github.com/heishamon/HeishaMon issues 465, 1152, 1157), 5+ independent: 19-20 Hz on all three J monobloc sizes; maximum: single unconfirmed report (haustechnikdialog.de 271553, search snippet only; mono or split not stated): 68 Hz at -3 C, 78 Hz at -4 C and colder; read as the J family's 10 Hz pattern of maximum steps (5J 68.5/58.5, 7J 78.5/68.5, 9J 88.5/78.5); fits of the Panasonic full-load table under the nominal cap (rounds SVA2-SVA4) gave 76 Hz (7J) and 86-93 Hz (9J) in the cold; the steps are taken as x8.5 Hz: HeishaMon reports whole Hz and the reading alternates between x8 and x9 at the limit (one 5J unit: hourly mean 58.6 Hz held at the top step)"
   MDC09J3E5:
     series: "J"
     level: "silver"
@@ -435,7 +435,7 @@ models:
     expected_source: "held-out OEM test data of the J Series' units, gate run 48485939375"
     deice_rule: true
     deice_source: "Panasonic service manual WH-MDC05/07/09J3E5, 15.2.2 Deice judging condition (read from the graph; defrost.py)"
-    frequency_limits_source: "minimum: owner reports (HeishaMon / Service Cloud readings; photovoltaikforum.com thread 164577, akkudoktor.net 35202, github.com/heishamon/HeishaMon issues 465, 1152, 1157), 5+ independent: 19-20 Hz on all three J monobloc sizes; maximum: single unconfirmed report (haustechnikdialog.de 262750 / 257328, search snippets only): 77 Hz, rising to 89 Hz at -10 C and colder"
+    frequency_limits_source: "minimum: owner reports (HeishaMon / Service Cloud readings; photovoltaikforum.com thread 164577, akkudoktor.net 35202, github.com/heishamon/HeishaMon issues 465, 1152, 1157), 5+ independent: 19-20 Hz on all three J monobloc sizes; maximum: single unconfirmed report (haustechnikdialog.de 262750 / 257328, search snippets only): 77 Hz, rising to 89 Hz at -10 C and colder; read as the J family's 10 Hz pattern of maximum steps (5J 68.5/58.5, 7J 78.5/68.5, 9J 88.5/78.5); fits of the Panasonic full-load table under the nominal cap (rounds SVA2-SVA4) gave 76 Hz (7J) and 86-93 Hz (9J) in the cold; the steps are taken as x8.5 Hz: HeishaMon reports whole Hz and the reading alternates between x8 and x9 at the limit (one 5J unit: hourly mean 58.6 Hz held at the top step)"
   UD07JE5:
     series: "JS"
     level: "bronze"
