@@ -203,7 +203,7 @@ def datasheet(par):
 
 
 # ------------------------------------------------------------------------ table points from the Model file
-def read_model(code):
+def read_model(code, tmax=15.0):
     txt = open(os.path.join(ROOT, 'custom_components/wp_optimizer/hardware/models', f'{code}.yaml')).read()
     lim = []
     fl = txt.split('frequency_limits:')[1]
@@ -222,8 +222,12 @@ def read_model(code):
             src = 'kmin' if re.search(r'(cycling|min_load): true', p) else 'kmod'
         else:
             continue
-        pts.append({'src': src, 'ta': g('outdoor_c'), 'tw': g('water_c'), 'q': g('heat_kw'), 'p': g('elec_kw')})
-    return [x for x in pts if x['ta'] <= 15], lim
+        pt = {'src': src, 'ta': g('outdoor_c'), 'tw': g('water_c'), 'q': g('heat_kw'), 'p': g('elec_kw')}
+        ml = re.search(r'\n\s+load_kw: ([-\d.]+)', p)
+        if ml:
+            pt['load'] = float(ml.group(1))
+        pts.append(pt)
+    return [x for x in pts if x['ta'] <= tmax], lim
 
 
 def fminmax(lim, ta):

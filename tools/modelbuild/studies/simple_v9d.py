@@ -57,6 +57,15 @@ function (power) evaluates any variant:
   --dedupe           drop the 9J Keymark points identical to a 7J point (Panasonic declared the colder and warmer
                      climates of WH-MDC07J3E5 and WH-MDC09J3E5 with the same values: 64/64 and 52/52 in the CSVs)
   --pan-nofrost      the Panasonic table points without the defrost loss (tables as clean-coil figures)
+  --pin-max M        full-load points computed AT the maximum frequency (heat and electricity compared, like the
+                     minimum points): none (default) | 5j-low (the 5J Panasonic points W25-W35 at the 5J's known
+                     maximum from the Model file) | all (every Panasonic point and every Keymark point with heat
+                     < 0.9 x building load; 5J at its known maximum, 7J/9J at fitted maxima fm_<model>_c/m/w for
+                     outdoor <= -7 / -7..5 / >= 5 C; with --free kw,t0 the maximum drops in the cold at high water
+                     temperature: − kw·max(0, Tw − 35)·max(0, t0 − Ta); --free tdis: a discharge-temperature cap,
+                     not usable with this closed-form cycle: its discharge temperatures run to 200-580 C at W55 in
+                     the cold)
+  --with-25          also the Panasonic +25 C row
   --fix n=v,...      fix a base parameter (cv, e0, e1, g, d) at a value: it is not fitted
   --holdout-model M  fit without Model M's points; M is scored as the held-out Model (leave-one-Model-out)
   --pmax             the Model's maximum electrical input (service manual PAPAMY2003034CE: 5J 12 A / 2.59 kW, 7J 17 A /
@@ -99,8 +108,8 @@ COOL = {
 COOL_FAN = {'MDC05J3E5': 650.0 / 520.0, 'MDC07J3E5': 670.0 / 560.0, 'MDC09J3E5': 700.0 / 670.0}   # manual: cooling / heating rpm
 SPEED_TERMS = ('kv', 'kv1', 'kl', 'ks', 'ks1', 'pf')
 SPEED_SCALE = {'kv': 0.05, 'kv1': 0.05, 'kl': 0.05, 'ks': 0.05, 'ks1': 0.05, 'pf': 0.05}
-START = {**{'eps': 0.7, 'a1': 0.0, 'asc': 2.0, 'kdt': 0.3, 'wl': 0.05, 'kq': 0.03, 'sh': 5.0, 'b': 3.0, 'split': 0.5, 'fan0': 0.03, 'fs_MDC07J3E5': 1.1, 'fs_MDC09J3E5': 1.2}, 'kl': 0.02, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.3, 'kv1': 0.03, 'cv': 0.04, 'e0': 0.80, 'e1': 0.30, 'g': 0.45, 'd': 0.2, 'hzs': 1.0, 'kv': 0.03, 'ks': 0.05}
-STEP = {**{'eps': 0.15, 'a1': 0.05, 'asc': 1.0, 'kdt': 0.2, 'wl': 0.03, 'kq': 0.03, 'sh': 2.0, 'b': 1.0, 'split': 0.15, 'fan0': 0.015, 'fs_MDC07J3E5': 0.1, 'fs_MDC09J3E5': 0.1}, 'kl': 0.02, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.2, 'kv1': 0.03, 'cv': 0.02, 'e0': 0.05, 'e1': 0.1, 'g': 0.15, 'd': 0.05, 'hzs': 0.08, 'kv': 0.04, 'ks': 0.04}
+START = {**{'kw': 0.08, 't0': 0.0, 'tdis': 105.0, 'fm_MDC07J3E5_c': 75.0, 'fm_MDC07J3E5_m': 60.0, 'fm_MDC07J3E5_w': 55.0, 'fm_MDC09J3E5_c': 85.0, 'fm_MDC09J3E5_m': 65.0, 'fm_MDC09J3E5_w': 68.0, 'eps': 0.7, 'a1': 0.0, 'asc': 2.0, 'kdt': 0.3, 'wl': 0.05, 'kq': 0.03, 'sh': 5.0, 'b': 3.0, 'split': 0.5, 'fan0': 0.03, 'fs_MDC07J3E5': 1.1, 'fs_MDC09J3E5': 1.2}, 'kl': 0.02, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.3, 'kv1': 0.03, 'cv': 0.04, 'e0': 0.80, 'e1': 0.30, 'g': 0.45, 'd': 0.2, 'hzs': 1.0, 'kv': 0.03, 'ks': 0.05}
+STEP = {**{'kw': 0.03, 't0': 3.0, 'tdis': 8.0, 'fm_MDC07J3E5_c': 6.0, 'fm_MDC07J3E5_m': 6.0, 'fm_MDC07J3E5_w': 6.0, 'fm_MDC09J3E5_c': 6.0, 'fm_MDC09J3E5_m': 6.0, 'fm_MDC09J3E5_w': 6.0, 'eps': 0.15, 'a1': 0.05, 'asc': 1.0, 'kdt': 0.2, 'wl': 0.03, 'kq': 0.03, 'sh': 2.0, 'b': 1.0, 'split': 0.15, 'fan0': 0.015, 'fs_MDC07J3E5': 0.1, 'fs_MDC09J3E5': 0.1}, 'kl': 0.02, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.2, 'kv1': 0.03, 'cv': 0.02, 'e0': 0.05, 'e1': 0.1, 'g': 0.15, 'd': 0.05, 'hzs': 0.08, 'kv': 0.04, 'ks': 0.04}
 
 
 def rpm(par, f, ta, model=None):
@@ -132,6 +141,53 @@ def cycle(par, te, tc, f, tl=None):
     w = dh_is / etai
     m = V * par.get('hzs', 1.044152) * rho * etav
     return m * (hs + 0.95 * w - RF.h_l(tc - SC if tl is None else tl)), m * w
+
+
+def discharge_temp(par, te, tc, f):
+    pc, etav, etai = _state(par, te, tc, f)
+    sh = par.get('sh', SH)
+    tsuc = te + sh
+    hs = RF.h_v(te) + CPV * sh
+    dh_is = RF.h_ps(pc, RF.s_v(te) + CPV * math.log((tsuc + 273.15) / (te + 273.15))) - hs
+    return RF.t_ph(pc, hs + 0.95 * dh_is / etai)
+
+
+def fmax_nominal(par, x):
+    """Hz: the Model file's maximum for the 5J (known), else the fitted fm_<model>_<band>."""
+    if x['model'] == 'MDC05J3E5' or 'fm_' + x['model'] + '_c' not in par:
+        mx = v9.fminmax(x['lim'], min(x['ta'], 20.0))[1]
+        return mx
+    band = 'c' if x['ta'] <= -7 else 'm' if x['ta'] < 5 else 'w'
+    return par['fm_' + x['model'] + '_' + band]
+
+
+def fmax_throttled(par, x):
+    """Hz: the nominal maximum lowered in the cold at high water temperature (the manufacturer's maximum-frequency
+    table over outdoor and water temperature): − kw·max(0, Tw − 35)·max(0, t0 − Ta), not below 20 Hz."""
+    fm = fmax_nominal(par, x)
+    return max(20.0, fm - par.get('kw', 0.0) * max(0.0, x['tw'] - 35.0) * max(0.0, par.get('t0', 0.0) - x['ta']))
+
+
+def power_at_max(par, x, xref):
+    """(electricity, heat, Hz) at the maximum frequency, lowered to the discharge-temperature cap if set."""
+    fm = fmax_throttled(par, x)
+    run = lambda f: power(par, x['q'], x['ta'], x['tw'], x['rh'], xref, f_fixed=f, model=x['model'], tret=x.get('tret'))
+    p, qq, te = run(fm)
+    cap = par.get('tdis')
+    if cap:
+        tc = x['tw'] + 3 + par['b'] * x['q'] / xref * (1 - par.get('split', 0.5))
+        if discharge_temp(par, te, tc, fm) > cap:
+            lo, hi = 15.0, fm
+            for _ in range(8):
+                mid = 0.5 * (lo + hi)
+                p, qq, te = run(mid)
+                if discharge_temp(par, te, tc, mid) > cap:
+                    hi = mid
+                else:
+                    lo = mid
+            fm = lo
+            p, qq, te = run(fm)
+    return p, qq, fm
 
 
 def liquid_temp(par, tc, tw, tret):
@@ -219,7 +275,8 @@ def datasheet(par):
 
 def make_unpack(free, fixed):
     names = [n for n in BASE if n not in fixed.get('_fixed', ())] + \
-        [n for n in ('hzs', 'kv', 'ks', 'ki', 'kv1', 'kl', 'ks1', 'pf', 'fan0', 'wl', 'kq', 'sh', 'b', 'split', 'asc', 'kdt', 'eps', 'a1') if n in free] + \
+        [n for n in ('hzs', 'kv', 'ks', 'ki', 'kv1', 'kl', 'ks1', 'pf', 'fan0', 'wl', 'kq', 'sh', 'b', 'split', 'asc', 'kdt', 'eps', 'a1', 'tdis', 'kw', 't0') if n in free] + \
+        sorted(n for n in free if n.startswith('fm_')) + \
         sorted(n for n in free if n.startswith('off_') or n.startswith('fs_'))
 
     def unpack(th):
@@ -259,6 +316,15 @@ def make_unpack(free, fixed):
             par['a1'] = min(0.5, max(-0.5, par['a1']))
         if 'kdt' in free:
             par['kdt'] = min(1.5, abs(par['kdt']))
+        if 'kw' in free:
+            par['kw'] = min(0.5, abs(par['kw']))
+        if 't0' in free:
+            par['t0'] = min(15.0, max(-20.0, par['t0']))
+        if 'tdis' in free:
+            par['tdis'] = min(140.0, max(80.0, abs(par['tdis'])))
+        for n in names:
+            if n.startswith('fm_'):
+                par[n] = min(120.0, max(25.0, abs(par[n])))
         if 'split' in free:
             par['split'] = min(0.95, max(0.05, abs(par['split'])))
         return par
@@ -274,6 +340,9 @@ def residuals(par, pts, xref):
             if x['src'] == 'cool':
                 p, f = power_cool(par, x['q'], x['ta'], x['tw'], xref, model=x['model'])
                 out.append((x, p + off, f, None))
+            elif x['src'] == 'kmax':
+                p, qq, fm = power_at_max(par, x, xref)
+                out.append((x, p + off, fm, qq))
             elif x['src'] == 'kmin':
                 p, qq, te = power(par, x['q'], x['ta'], x['tw'], x['rh'], xref, f_fixed=mn, model=x['model'], tret=x.get('tret'))
                 out.append((x, p + off, mn, qq))
@@ -362,7 +431,8 @@ def cost(par, pts, xref, w_ds):
 def load_points(models):
     pts = []
     for m in models:
-        p, lim = v9.read_model(m)
+        p, lim = v9.read_model(m, 30.0 if OPT.get('with25') else 15.0)
+        p = [x for x in p if x['ta'] <= 15 or x['src'] == 'pan']
         txt = open(os.path.join(v9.ROOT, 'custom_components/wp_optimizer/hardware/models', f'{m}.yaml')).read()
         conf = 'low' if 'max_hz_confidence: "low"' in txt else 'medium'
         import re as _re
@@ -388,6 +458,13 @@ def load_points(models):
         ref = {(x['ta'], x['tw'], x['q'], round(x['p'], 4)) for x in pts if x['model'] == 'MDC07J3E5' and x['src'] != 'pan'}
         pts = [x for x in pts if not (x['model'] == 'MDC09J3E5' and x['src'] != 'pan'
                                       and (x['ta'], x['tw'], x['q'], round(x['p'], 4)) in ref)]
+    pm = OPT.get('pin_max', 'none')
+    for x in pts:
+        if pm == '5j-low' and x['model'] == 'MDC05J3E5' and x['src'] == 'pan' and x['tw'] <= 35:
+            x['src'], x['was'] = 'kmax', 'pan'
+        elif pm == 'all' and (x['src'] == 'pan' or (x['src'] == 'kmod' and x.get('load') and x['q'] < 0.9 * x['load'])):
+            x['was'] = x['src']
+            x['src'] = 'kmax'
     r = OPT.get('pin_plaus', 0.0)
     if r:
         low = {}
@@ -414,7 +491,8 @@ def summarize(par, pts, xref):
         for k in keys:
             groups.setdefault(k, []).append(e)
         if qq is not None:
-            for k in (x['model'], 'all'):
+            pre = 'max:' if x['src'] == 'kmax' else ''
+            for k in (pre + x['model'], pre + 'all'):
                 kmin.setdefault(k, []).append(100 * (qq / x['q'] - 1))
         elif f:
             hz.setdefault(f"{x['model']}:{x['src']}", []).append(round(f, 1))
@@ -460,6 +538,7 @@ def _lomo(job):
     OPT['pin_above'], OPT['pin_plaus'] = a.pin_min_above, a.pin_plaus
     OPT['cool'], OPT['w_cool'] = a.cool, a.w_cool
     OPT['dedupe'], OPT['pan_nofrost'] = a.dedupe, a.pan_nofrost
+    OPT['pin_max'], OPT['with25'] = a.pin_max, a.with_25
     pts = [x for x in load_points(models) if x['model'] != held]
     fr = free | set(filter(None, SPEED_OPTIONS[opt].split(',')))
     par, c = fit(fr, fixed, pts, a, log=False)
@@ -516,6 +595,8 @@ def main():
     ap.add_argument('--weight-climate', default='')
     ap.add_argument('--sources', default='all', choices=['all', 'keymark', 'panasonic'])
     ap.add_argument('--dedupe', action='store_true')
+    ap.add_argument('--pin-max', default='none', choices=['none', '5j-low', 'all'])
+    ap.add_argument('--with-25', action='store_true')
     ap.add_argument('--pan-nofrost', action='store_true')
     ap.add_argument('--sc-mode', default='fixed', choices=['fixed', 'ret', 'lin', 'eps', 'rettw'])
     ap.add_argument('--weight-floor', type=float, default=0.0)
@@ -531,6 +612,7 @@ def main():
     OPT['pin_above'], OPT['pin_plaus'] = a.pin_min_above, a.pin_plaus
     OPT['cool'], OPT['w_cool'] = a.cool, a.w_cool
     OPT['dedupe'], OPT['pan_nofrost'] = a.dedupe, a.pan_nofrost
+    OPT['pin_max'], OPT['with25'] = a.pin_max, a.with_25
     free = set(filter(None, a.free.split(',')))
     if a.model_offset:
         free |= {'off_' + m for m in models[1:]}
