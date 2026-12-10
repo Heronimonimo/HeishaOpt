@@ -224,6 +224,40 @@ def check_frequency_limits(rows, grid: list, where: str, errors: list[str]) -> N
             last = (r["outdoor_c"], mx)
 
 
+def check_max_steps(steps, rows, where: str, errors: list[str]) -> None:
+    """frequency_max_steps: up_to_c ascending (the last null: everything warmer), max_hz never higher when warmer, a
+    source per step, and the grid rows' max_hz equal to the steps at their outdoor_c (flat between the steps)."""
+    if steps is None:
+        return
+    if not isinstance(steps, list) or not steps:
+        errors.append(f"{where}.frequency_max_steps: a list of steps")
+        return
+    prev_t, prev_hz = None, None
+    for i, st in enumerate(steps):
+        t, hz = (st or {}).get("up_to_c"), (st or {}).get("max_hz")
+        if not isinstance(hz, (int, float)):
+            errors.append(f"{where}.frequency_max_steps[{i}]: max_hz missing")
+            continue
+        if not st.get("source"):
+            errors.append(f"{where}.frequency_max_steps[{i}]: a source")
+        if st.get("confidence") not in (None, "high", "medium", "low"):
+            errors.append(f"{where}.frequency_max_steps[{i}]: confidence must be high, medium or low")
+        if t is None and i != len(steps) - 1:
+            errors.append(f"{where}.frequency_max_steps[{i}]: up_to_c null only on the last (warmest) step")
+        if t is not None and prev_t is not None and t <= prev_t:
+            errors.append(f"{where}.frequency_max_steps[{i}]: up_to_c must rise")
+        if prev_hz is not None and hz > prev_hz:
+            errors.append(f"{where}.frequency_max_steps[{i}]: max_hz above the colder step's")
+        prev_t, prev_hz = t, hz
+    if steps[-1].get("up_to_c") is not None:
+        errors.append(f"{where}.frequency_max_steps: the last step needs up_to_c: null (everything warmer)")
+    for r in rows or []:
+        g, mx = r.get("outdoor_c"), r.get("max_hz")
+        want = next((st.get("max_hz") for st in steps if st.get("up_to_c") is None or g <= st["up_to_c"]), None)
+        if mx is not None and want is not None and abs(mx - want) > 1e-6:
+            errors.append(f"{where}.frequency_limits at {g} °C: max_hz {mx} differs from frequency_max_steps ({want})")
+
+
 def validate(directory: str = DIR) -> list[str]:
     """Every problem in the hardware files (empty: all fine)."""
     errors: list[str] = []
@@ -280,6 +314,7 @@ def validate(directory: str = DIR) -> list[str]:
             if k not in RF.PARAMS:
                 errors.append(f"{w}: own_fit {k} is not a cycle-model parameter")
         check_frequency_limits(m.get("frequency_limits"), s.get("frequency_grid_outdoor_c") or [], w, errors)
+        check_max_steps(m.get("frequency_max_steps"), m.get("frequency_limits"), w, errors)
         for i, r in enumerate(m.get("reference_points") or []):
             if not r.get("source"):
                 errors.append(f"{w}: reference_points[{i}] needs a source")

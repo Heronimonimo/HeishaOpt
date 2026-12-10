@@ -16,7 +16,13 @@ nearer that point than its neighbours):
   min_hz         the lowest frequency held for at least MIN_TOP_ROWS rows
   min_stable_hz  the lowest frequency the compressor held without a stop or a step for at least STABLE_ROWS rows
                  (15 minutes), seen in at least MIN_STABLE_RUNS such runs
-The same calculation feeds the hardware-data export (issue #9): aggregated values per grid point only.
+The maximum is a step function of the reading, flat between its steps (the heat pump switches between a few fixed
+maxima). A Model file can give it directly (frequency_max_steps: `up_to_c` ascending, a reading up to and including
+it takes that `max_hz`, the last step `up_to_c: null` for everything warmer); the grid rows then follow from the steps.
+Blank grid points of the maximum are filled with the warmer neighbour's value (a flat step, conservative), never by
+a slope between neighbours.
+The same calculation feeds the hardware-data export (issue #9): aggregated values per grid point and the hourly
+maximum per 1 °C of the reading (hourly_max), with the steps drafted from it.
 Pure Python, no Home Assistant."""
 from __future__ import annotations
 
@@ -158,13 +164,25 @@ def confidence(row: dict | None, key: str) -> str:
     return c if c in CONFIDENCE else "high"
 
 
-def resolve(model_rows: list | None, series_rows: list | None, learned: list[dict] | None, grid: list) -> list[dict]:
+def resolve(model_rows: list | None, series_rows: list | None, learned: list[dict] | None, grid: list,
+            model_steps: list | None = None) -> list[dict]:
     """The limits in use per grid point, each value with its origin: the Model file, else the Series file, else the
     locally learned value, else interpolation between known neighbours; then the maximum made monotonic. A locally
     learned value overrules a file value once its grid point has YIELD_HOURS[the file value's confidence] running hours
     (row["overruled"]: the keys where it did)."""
     by = lambda rows: {r.get("outdoor_c"): r for r in rows or [] if isinstance(r, dict)}
     m, s, lr = by(model_rows), by(series_rows), by(learned)
+    fs = file_steps(model_steps)
+    if fs:                                             # the Model file's steps give its grid maxima
+        conf = {}
+        for st in model_steps:
+            if isinstance(st, dict) and _num(st.get("max_hz")):
+                conf[float(st["up_to_c"]) if _num(st.get("up_to_c")) else None] = st.get("confidence") or "high"
+        m = {g: dict(m.get(g) or {"outdoor_c": g}) for g in grid}
+        for g in grid:
+            th = next((t for t, _ in fs if t is None or g <= t), None)
+            m[g]["max_hz"] = step_at(fs, g)
+            m[g]["max_hz_confidence"] = conf.get(th, "high")
     out = []
     for g in grid:
         row: dict = {"outdoor_c": g, "origin": {}}
@@ -187,9 +205,15 @@ def resolve(model_rows: list | None, series_rows: list | None, learned: list[dic
         if g in lr:
             row["hours"] = lr[g].get("hours")
         out.append(row)
-    for k in EXPORT_KEYS:                              # blanks between known points: linear interpolation
-        known = [(r["outdoor_c"], r[k]) for r in out if _num(r.get(k))]
+    for k in EXPORT_KEYS:                              # blanks between known points: interpolation (the maximum:
+        known = [(r["outdoor_c"], r[k]) for r in out if _num(r.get(k))]   # flat, the warmer neighbour's value)
         for r in out:
+            if r[k] is None and k == "max_hz":
+                hi = [p for p in known if p[0] > r["outdoor_c"]]
+                if hi and [p for p in known if p[0] < r["outdoor_c"]]:
+                    r[k] = hi[0][1]
+                    r["origin"][k] = ORIGIN_INTERP
+                continue
             if r[k] is None and len(known) >= 2:
                 lo = [p for p in known if p[0] < r["outdoor_c"]]
                 hi = [p for p in known if p[0] > r["outdoor_c"]]
@@ -200,17 +224,37 @@ def resolve(model_rows: list | None, series_rows: list | None, learned: list[dic
     return enforce_monotonic(out)
 
 
-def max_hz_at(rows: list[dict], reading: float | None) -> float | None:
-    """The maximum at a reading from grid rows, conservatively: the value at the nearest grid point at or above the
-    reading (the warmer neighbour: the limit is a step function whose steps fall between grid points, and the
-    warmer point's maximum is never above the true one)."""
+def max_hz_at(rows: list[dict], reading: float | None, steps: list | None = None) -> float | None:
+    """The maximum at a reading: from the Model file's steps when given, else from grid rows, conservatively: the
+    value at the nearest grid point at or above the reading (the warmer neighbour: the limit is a step function whose
+    steps fall between grid points, and the warmer point's maximum is never above the true one)."""
     if not _num(reading):
         return None
+    if steps:
+        return step_at(steps, reading)
     pts = [(r["outdoor_c"], r["max_hz"]) for r in rows if _num(r.get("max_hz"))]
     if not pts:
         return None
     warmer = [p for p in pts if p[0] >= reading]
     return (warmer[0] if warmer else pts[-1])[1]
+
+
+def file_steps(steps) -> list[tuple[float | None, float]] | None:
+    """A Model file's frequency_max_steps as [(up_to_c or None, max_hz)], or None."""
+    out = []
+    for st in steps or []:
+        if isinstance(st, dict) and _num(st.get("max_hz")):
+            up = st.get("up_to_c")
+            out.append((float(up) if _num(up) else None, float(st["max_hz"])))
+    return out or None
+
+
+def step_at(steps: list | None, reading: float) -> float | None:
+    """The maximum of [(up_to_c or None, max_hz)] at a reading (up to and including up_to_c)."""
+    for th, hz in steps or []:
+        if th is None or reading <= th:
+            return hz
+    return None
 
 
 def steps_from_grid(rows: list[dict]) -> list[tuple[float | None, float]] | None:
@@ -239,6 +283,55 @@ def status(rows: list[dict]) -> dict:
     return {"estimated_locally_c": local, "unknown_c": blank, "note": note}
 
 
+HOURLY_MIN_ROWS = 11         # 5-minute rows of a clock hour that must be steady (running, no defrost, no hot water)
+NEAR_HZ = 1.5                # an hour within this of a reading's highest hourly mean counts as at that level
+STEP_DROP_HZ = 3.0           # a level this much below the colder one starts a new step
+
+
+def hourly_max(rows: list[dict], row_s: float = ROW_S) -> list[dict]:
+    """Per 1 °C of the unit's own reading (rounded hourly mean): {outdoor_c, hours, max_hz, near_hours}: the highest
+    hourly mean frequency of the clock hours with at least HOURLY_MIN_ROWS steady 5-minute rows (steady_rows:
+    running, heating, no start or stop, no defrost in the row or the one before, no hot water, no backup heater), and
+    how many hours lay within NEAR_HZ of it (a level held for hours is the limit; a single hour may be demand). A
+    defrost runs above the heating limit, so the hourly maximum of the raw frequency would mislead."""
+    per_h: dict = {}
+    for r in steady_rows(rows, row_s):
+        per_h.setdefault(int(r["ts"] // 3600), []).append(r)
+    need = max(1, math.ceil(HOURLY_MIN_ROWS * ROW_S / row_s))
+    bins: dict = {}
+    for rs in per_h.values():
+        if len(rs) < need:
+            continue
+        hz = sum(x["hz"] for x in rs) / len(rs)
+        t = round(sum(x["hp_out"] for x in rs) / len(rs))
+        bins.setdefault(t, []).append(hz)
+    out = []
+    for t in sorted(bins):
+        v = bins[t]
+        top = max(v)
+        out.append({"outdoor_c": t, "hours": len(v), "max_hz": round(top, 1),
+                    "near_hours": sum(1 for x in v if x >= top - NEAR_HZ)})
+    return out
+
+
+def draft_steps(hourly: list[dict], min_near: int = 2) -> list[dict]:
+    """Steps drafted from hourly_max: the readings whose top level was held for at least min_near hours, from cold to
+    warm; a level STEP_DROP_HZ below the current one starts a new step (up_to_c: the last reading of the colder step).
+    The warm readings where demand never reached the limit give only a lower bound (the last step: a note)."""
+    pts = [(h["outdoor_c"], h["max_hz"]) for h in hourly if h["near_hours"] >= min_near]
+    steps: list[dict] = []
+    for t, hz in pts:
+        if not steps or hz < steps[-1]["level"] - STEP_DROP_HZ:
+            if steps:
+                steps[-1]["up_to_c"] = steps[-1]["last"]
+            steps.append({"level": hz, "vals": [hz], "first": t, "last": t, "up_to_c": None})
+        elif hz <= steps[-1]["level"] + STEP_DROP_HZ:
+            steps[-1]["vals"].append(hz)
+            steps[-1]["last"] = t
+    return [{"up_to_c": st["up_to_c"], "max_hz": round(max(st["vals"]), 1),
+             "seen_c": [st["first"], st["last"]]} for st in steps]
+
+
 def _yaml_value(v) -> str:
     if v is None:
         return "null"
@@ -248,7 +341,7 @@ def _yaml_value(v) -> str:
 
 
 def export_yaml(model_code: str | None, version: str | None, period: tuple[str, str] | None, learned: list[dict],
-                unit_factors: dict | None = None) -> str:
+                unit_factors: dict | None = None, hourly: list[dict] | None = None) -> str:
     """A draft Model-file contribution (issue #9): aggregated values per grid point and the unit factors, each with a
     source naming the export. No time series, no location, no entity names."""
     src = f"user export, HeishaOpt {version or 'unknown'}, {period[0]} to {period[1]}" if period else \
@@ -264,6 +357,21 @@ def export_yaml(model_code: str | None, version: str | None, period: tuple[str, 
         lines.append(f"    hours: {_yaml_value(r.get('hours'))}")
         lines.append(f"    source: {_yaml_value(src)}" if any(_num(r.get(k)) for k in EXPORT_KEYS)
                      else f"    note: \"fewer than {MIN_HOURS:g} running hours at this point\"")
+    if hourly:
+        lines.append("# Highest hourly mean frequency per 1 °C of the unit's reading (whole hours: running, heating, no")
+        lines.append("# defrost, no hot water); near_hours: hours within 1.5 Hz of it. A level held for hours is a limit.")
+        lines.append("hourly_max_hz:")
+        for h in hourly:
+            lines += [f"  - outdoor_c: {h['outdoor_c']:g}", f"    max_hz: {h['max_hz']:g}", f"    hours: {h['hours']}",
+                      f"    near_hours: {h['near_hours']}"]
+        lines.append("# Draft steps (a reading up to and including up_to_c takes max_hz; the warmest step may be demand,")
+        lines.append("# not the limit, where no hour reached it).")
+        lines.append("frequency_max_steps:")
+        for st in draft_steps(hourly):
+            lines.append(f"  - up_to_c: {_yaml_value(st['up_to_c'])}")
+            lines.append(f"    max_hz: {st['max_hz']:g}")
+            lines.append(f"    seen_c: [{st['seen_c'][0]:g}, {st['seen_c'][1]:g}]")
+            lines.append(f"    source: {_yaml_value(src + ', hourly_max_hz')}")
     for key in ("unit_heat_factor", "unit_defrost_factor"):
         f = (unit_factors or {}).get(key)
         lines.append(f"{key}:")

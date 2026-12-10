@@ -140,3 +140,35 @@ async def coordinator():
 
 asyncio.run(coordinator())
 print("frequency limits ok")
+
+# --- the maximum as steps (frequency_max_steps): flat between the steps, the grid rows follow, blanks filled flat
+STEPS = [{"up_to_c": -15, "max_hz": 69.0, "confidence": "medium", "source": "s"},
+         {"up_to_c": -5, "max_hz": 59.0, "source": "s"}, {"up_to_c": 4, "max_hz": 47.0, "source": "s"},
+         {"up_to_c": None, "max_hz": 35.0, "source": "s"}]
+fs = FL.file_steps(STEPS)
+assert fs == [(-15.0, 69.0), (-5.0, 59.0), (4.0, 47.0), (None, 35.0)], fs
+assert [FL.step_at(fs, t) for t in (-20, -15, -14, -5, -4, 4, 5, 30)] == [69, 69, 59, 59, 47, 47, 35, 35]
+assert FL.max_hz_at([], -3.0, fs) == 47.0 and FL.max_hz_at([], 4.5, fs) == 35.0
+R = {r["outdoor_c"]: r for r in FL.resolve(None, None, None, GRID, STEPS)}
+assert [R[g]["max_hz"] for g in GRID] == [69, 69, 59, 59, 47, 47, 35, 35, 35, 35], [R[g]["max_hz"] for g in GRID]
+assert R[-20]["confidence"]["max_hz"] == "medium" and R[-7]["confidence"]["max_hz"] == "high"
+# blanks of the maximum: the warmer neighbour's value (flat), not a slope
+gaps = [{"outdoor_c": g, "min_hz": 19.5, "max_hz": {-20: 78.0, 2: 60.0}.get(g), "source": "s"} for g in GRID]
+G = {r["outdoor_c"]: r for r in FL.resolve(gaps, None, None, GRID)}
+assert G[-10]["max_hz"] == 60.0 and G[-2]["max_hz"] == 60.0 and G[7]["max_hz"] is None, G
+
+# --- the hourly maximum per 1 °C of the reading: whole steady hours only, a defrost hour left out
+T1 = T0 - T0 % 3600
+hr = run(T1, 12, 58.6, -6.0) + run(T1 + 3600, 12, 58.6, -6.0) + run(T1 + 7200, 12, 47.0, 1.0) \
+    + run(T1 + 10800, 12, 47.0, 1.0) + run(T1 + 14400, 12, 34.0, 7.0) + run(T1 + 18000, 12, 35.0, 7.0)
+dh = run(T1 + 30000 - 30000 % 3600 + 3600, 12, 58.0, 2.0)
+dh[3]["dfr"] = 1.0                                     # a defrost hour at 58 Hz: too few steady rows left
+H = {h["outdoor_c"]: h for h in FL.hourly_max(hr + dh)}
+assert H[-6]["max_hz"] == 58.6 and H[-6]["hours"] == 2 and H[-6]["near_hours"] == 2, H[-6]
+assert H[1]["max_hz"] == 47.0 and H[7]["max_hz"] == 35.0 and H[7]["near_hours"] == 2, H
+assert 2 not in H, H                                   # the defrost hour does not count
+D = FL.draft_steps(list(H.values()))
+assert [(d["up_to_c"], d["max_hz"]) for d in D] == [(-6, 58.6), (1, 47.0), (None, 35.0)], D
+y = FL.export_yaml("MDC05J3E5", "x", ("2026-01-01", "2026-02-01"), FL.learn(hr, GRID), None, list(H.values()))
+assert "hourly_max_hz:" in y and "frequency_max_steps:" in y and "up_to_c: -6" in y, y
+print("frequency max steps + hourly max ok")

@@ -360,10 +360,17 @@ class FittingMixin:
         if known or learned:
             return known or learned
         lim = self.frequency_limits()
-        return FL.steps_from_grid(lim["rows"]) if lim else None
+        if not lim:
+            return None
+        files = self._limits_files()
+        fs = FL.file_steps(files[3]) if files else None
+        if fs and not any("max_hz" in (r.get("overruled") or []) for r in lim["rows"]):
+            return fs                                  # the Model file's steps (flat between them)
+        return FL.steps_from_grid(lim["rows"])
 
-    def _limits_files(self) -> tuple[list, list | None, list | None] | None:
-        """(grid, the Model file's rows, the Series file's rows) for this heat pump's Model, or None."""
+    def _limits_files(self) -> tuple[list, list | None, list | None, list | None] | None:
+        """(grid, the Model file's rows, the Series file's rows, the Model file's frequency_max_steps) for this heat
+        pump's Model, or None."""
         try:
             fm = self.fitted_model()
         except Exception:  # noqa: BLE001 - the hardware files are optional for the limits
@@ -373,7 +380,8 @@ class FittingMixin:
         series = (fm.series or {}).get((model or {}).get("series") or "")
         if not model or not series or not series.get("frequency_grid_outdoor_c"):
             return None
-        return list(series["frequency_grid_outdoor_c"]), model.get("frequency_limits"), series.get("frequency_limits")
+        return (list(series["frequency_grid_outdoor_c"]), model.get("frequency_limits"), series.get("frequency_limits"),
+                model.get("frequency_max_steps"))
 
     def _history_rows(self) -> list[dict]:
         from .measured_history import FIELDS
@@ -386,10 +394,10 @@ class FittingMixin:
         if not files:
             self.freq_limits = None
             return
-        grid, mrows, srows = files
+        grid, mrows, srows, msteps = files
         rows = self._history_rows()
         learned = await self.hass.async_add_executor_job(FL.learn, rows, grid)
-        res = FL.resolve(mrows, srows, learned, grid)
+        res = FL.resolve(mrows, srows, learned, grid, msteps)
         # the Unit frequency factor (unitmap.frequency_factor): a drift diagnostic only, on the same rows
         unit = self.unit_model()
         self.unit_freq = await self.hass.async_add_executor_job(UM.frequency_factor, unit, rows)
@@ -406,8 +414,8 @@ class FittingMixin:
             files = self._limits_files()
             if not files:
                 return None
-            grid, mrows, srows = files
-            res = FL.resolve(mrows, srows, None, grid)
+            grid, mrows, srows, msteps = files
+            res = FL.resolve(mrows, srows, None, grid, msteps)
             lim = self.freq_limits = {"rows": res, "learned": None, "status": FL.status(res), "at": None,
                                       "period": None}
         return lim
@@ -417,10 +425,12 @@ class FittingMixin:
         await self.async_learn_frequency_limits()
         lim = getattr(self, "freq_limits", None) or {}
         from .unit_factors import _integration_version
-        grid = (self._limits_files() or ([-20, -15, -10, -7, -2, 2, 7, 12, 15, 20], None, None))[0]
-        learned = lim.get("learned") or await self.hass.async_add_executor_job(FL.learn, self._history_rows(), grid)
+        grid = (self._limits_files() or ([-20, -15, -10, -7, -2, 2, 7, 12, 15, 20], None, None, None))[0]
+        rows = self._history_rows()
+        learned = lim.get("learned") or await self.hass.async_add_executor_job(FL.learn, rows, grid)
+        hourly = await self.hass.async_add_executor_job(FL.hourly_max, rows)
         return FL.export_yaml(self.table_key, _integration_version(), lim.get("period"), learned,
-                              getattr(self, "unit_factors_export", lambda: None)())
+                              getattr(self, "unit_factors_export", lambda: None)(), hourly)
 
     BALANCE_WIND_HIGH = 30.0      # km/h: the windy day (a daily mean wind this high is a stormy day here)
     BALANCE_SUN_HIGH = 80.0       # W/m²: the sunny day (daily mean irradiance of a clear winter day in NL)
