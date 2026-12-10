@@ -1,0 +1,24 @@
+# Residual-improvement round (see note). Full flag lists per job.
+round: "Q5U"
+note: "Residual iteration 4: the accepted per-Series terms combined in the unified fit (start-up deficit per hardware, J/L/L9/TC/M own; efficiency-ratio slope and curvature with wider bounds) against the same-code U2-DP-unified reference; both with --resid. --par 2."
+series: "J"
+rows: 600
+outer: 3
+data_from:
+  - interval: 60
+    from: "2023-10"
+jobs:
+  - name: "Q5U-ref"
+    units: [607, 159, 548, 731, 354, 241, 440, 229, 682, 644, 648, 405, 429, 672, 936, 441, 605, 1461]
+    interval: 60
+    python: "pypy3.11"
+    rows: 4857
+    flags: "--weather hist-forecast --par 2 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-10-01 --start tools/modelbuild/series_Y.json --no-heater --idle-heat --uaw-area J:1.36993,TC:1.45051,L:1.47139,L9:1.47139,M:2.08447 --no-backup-heater --data-from 2023-10 --plan-from 2026-11-01 --plan-units 607,159,548,731 --multi TC,L,L9,M --hw-free uac,eta --hw-group JD:TC+L:eta+e1+es+kinv --hw-base L9:L --holdout 241 --dpd-per-series 1.1 --set pin_volumetric_to_rated=1,injection_on_above_ratio=5 --include-out 441,605,1461 --resid"
+    extra: "eta=0.7:0.98,kl=0.02:0.3,e1=0.02:0.15,dps=0:10,uac=0.3:3,es=0:0.6,kinv=0:0.15,prun=0:0.15,k4w=0:0.05,hzs=1.044152:1.044152,ksh=0:0,kplate=1.6862:16.8622,kv=0:0.06,klx=0.3:2,scroll_builtin_ratio=1.8:5,injection_pressure_factor=0.7:1.4,economiser_effectiveness=0.2:1,injection_on_below_air_c=-15:15,injection_on_above_ratio=2:8,dpd=20:5000"
+  - name: "Q5U-su-e1w"
+    units: [607, 159, 548, 731, 354, 241, 440, 229, 682, 644, 648, 405, 429, 672, 936, 441, 605, 1461]
+    interval: 60
+    python: "pypy3.11"
+    rows: 4857
+    flags: "--weather hist-forecast --par 2 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-10-01 --start tools/modelbuild/series_Y.json --no-heater --idle-heat --uaw-area J:1.36993,TC:1.45051,L:1.47139,L9:1.47139,M:2.08447 --no-backup-heater --data-from 2023-10 --plan-from 2026-11-01 --plan-units 607,159,548,731 --multi TC,L,L9,M --hw-free uac,eta,su_a,su_tau --hw-group JD:TC+L:eta+e1+es+kinv --hw-base L9:L:su_a+su_tau --holdout 241 --dpd-per-series 1.1 --set pin_volumetric_to_rated=1,injection_on_above_ratio=5 --include-out 441,605,1461 --resid"
+    extra: "eta=0.7:0.98,kl=0.02:0.3,e1=-0.1:0.4,dps=0:10,uac=0.3:3,es=0:0.6,kinv=0:0.15,prun=0:0.15,k4w=0:0.05,hzs=1.044152:1.044152,ksh=0:0,kplate=1.6862:16.8622,kv=0:0.06,klx=0.3:2,scroll_builtin_ratio=1.8:5,injection_pressure_factor=0.7:1.4,economiser_effectiveness=0.2:1,injection_on_below_air_c=-15:15,injection_on_above_ratio=2:8,dpd=20:5000,su_a=0:2,su_tau=5:240,e2=0:1"
