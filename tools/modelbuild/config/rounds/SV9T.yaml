@@ -1,0 +1,112 @@
+# Round SV9T: validation only. The SV9S physics variants and SV9P on the public 7J units, each with the start-cost
+# options S0-S6 of studies/validate_oem.py, raw and with the 7-day running level factor.
+round: "SV9T"
+note: "SV9T (10 Dec 2026): OEM validation of SV9P + SV9S variants x start-cost options."
+series: "J"
+rows: 0
+outer: 1
+jobs:
+  - name: "SV9T-sv9p_J"
+    module: "studies.validate_oem"
+    units: [159, 548, 607, 731]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/studies/simple_params/sv9p_J.json --model MDC07J3E5"
+    extra: ""
+  - name: "SV9T-sv9s_bsplit"
+    module: "studies.validate_oem"
+    units: [159, 548, 607, 731]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/studies/simple_params/sv9s_bsplit.json --model MDC07J3E5"
+    extra: ""
+  - name: "SV9T-sv9s_cvfree-wl"
+    module: "studies.validate_oem"
+    units: [159, 548, 607, 731]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/studies/simple_params/sv9s_cvfree-wl.json --model MDC07J3E5"
+    extra: ""
+  - name: "SV9T-sv9s_jin"
+    module: "studies.validate_oem"
+    units: [159, 548, 607, 731]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/studies/simple_params/sv9s_jin.json --model MDC07J3E5"
+    extra: ""
+  - name: "SV9T-sv9s_kq"
+    module: "studies.validate_oem"
+    units: [159, 548, 607, 731]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/studies/simple_params/sv9s_kq.json --model MDC07J3E5"
+    extra: ""
+  - name: "SV9T-sv9s_kqwl"
+    module: "studies.validate_oem"
+    units: [159, 548, 607, 731]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/studies/simple_params/sv9s_kqwl.json --model MDC07J3E5"
+    extra: ""
+  - name: "SV9T-sv9s_sh"
+    module: "studies.validate_oem"
+    units: [159, 548, 607, 731]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/studies/simple_params/sv9s_sh.json --model MDC07J3E5"
+    extra: ""
+  - name: "SV9T-sv9s_wl-bsplit"
+    module: "studies.validate_oem"
+    units: [159, 548, 607, 731]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/studies/simple_params/sv9s_wl-bsplit.json --model MDC07J3E5"
+    extra: ""
+  - name: "SV9T-sv9s_wl-e1"
+    module: "studies.validate_oem"
+    units: [159, 548, 607, 731]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/studies/simple_params/sv9s_wl-e1.json --model MDC07J3E5"
+    extra: ""
+  - name: "SV9T-sv9s_wl-rot"
+    module: "studies.validate_oem"
+    units: [159, 548, 607, 731]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/studies/simple_params/sv9s_wl-rot.json --model MDC07J3E5"
+    extra: ""
+  - name: "SV9T-sv9s_wl"
+    module: "studies.validate_oem"
+    units: [159, 548, 607, 731]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/studies/simple_params/sv9s_wl.json --model MDC07J3E5"
+    extra: ""
+  - name: "SV9T-sv9s_wlks"
+    module: "studies.validate_oem"
+    units: [159, 548, 607, 731]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/studies/simple_params/sv9s_wlks.json --model MDC07J3E5"
+    extra: ""
+  - name: "SV9T-sv9s_wlpf"
+    module: "studies.validate_oem"
+    units: [159, 548, 607, 731]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/studies/simple_params/sv9s_wlpf.json --model MDC07J3E5"
+    extra: ""
