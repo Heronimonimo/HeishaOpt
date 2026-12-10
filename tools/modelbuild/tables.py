@@ -134,3 +134,79 @@ def score(RF, p: dict, pts: list[dict], series_of) -> dict:
     return {k: {'n': len(v['e']), 'abs_pct': round(sum(abs(x) for x in v['e']) / len(v['e']), 2) if v['e'] else None,
                 'bias_pct': round(sum(v['e']) / len(v['e']), 2) if v['e'] else None, 'unreached': v['miss']}
             for k, v in by.items()}
+
+
+# ------------------------------------------------------------------------------------------- the raw table as a model
+def _leave_out(t: dict, held: set, out: float, water: float) -> dict | None:
+    """A copy of table t without the held-out cells (held: {(out, water)}), the cell (out, water) refilled from its
+    neighbours: the COP linear in the water temperature between the nearest cells of its row, else in the outdoor
+    temperature between the nearest cells of its column, else extrapolated from the two nearest cells of its row (the
+    capacity likewise). None: no neighbours to interpolate from."""
+    xs, ys = list(t['outdoor']), list(t['water'])
+    i, j = xs.index(out), ys.index(water)
+    cap = [list(r) for r in t['cap']]
+    pin = [list(r) for r in t['pin']]
+    for (o, w) in held:
+        if o in xs and w in ys:
+            cap[xs.index(o)][ys.index(w)] = pin[xs.index(o)][ys.index(w)] = None
+
+    def ok(a, b):
+        return cap[a][b] and pin[a][b]
+
+    def lin(x0, v0, x1, v1, x):
+        return v0 + (v1 - v0) * (x - x0) / (x1 - x0)
+
+    def est(cells, axis_val, x):
+        (a0, b0, x0), (a1, b1, x1) = cells
+        c = lin(x0, cap[a0][b0], x1, cap[a1][b1], x)
+        k = lin(x0, cap[a0][b0] / pin[a0][b0], x1, cap[a1][b1] / pin[a1][b1], x)
+        return c, k
+    lo = [b for b in range(j - 1, -1, -1) if ok(i, b)]
+    hi = [b for b in range(j + 1, len(ys)) if ok(i, b)]
+    up = [a for a in range(i - 1, -1, -1) if ok(a, j)]
+    dn = [a for a in range(i + 1, len(xs)) if ok(a, j)]
+    if lo and hi:
+        c, k = est(((i, lo[0], ys[lo[0]]), (i, hi[0], ys[hi[0]])), 'w', water)
+    elif up and dn:
+        c, k = est(((up[0], j, xs[up[0]]), (dn[0], j, xs[dn[0]])), 'o', out)
+    elif len(lo) >= 2:
+        c, k = est(((i, lo[1], ys[lo[1]]), (i, lo[0], ys[lo[0]])), 'w', water)
+    elif len(hi) >= 2:
+        c, k = est(((i, hi[0], ys[hi[0]]), (i, hi[1], ys[hi[1]])), 'w', water)
+    else:
+        return None
+    if not (c > 0 and k > 0):
+        return None
+    cap[i][j], pin[i][j] = c, c / k
+    return {**t, 'cap': cap, 'pin': pin}
+
+
+def raw_residual_pct(pt: dict, held: dict) -> float | None:
+    """The raw reference table as the integration runs a Model without a fitted model (unitmap.TableUnit: the table's
+    COP at the effective air with the Series' table grouping, the COP slope above the anchor and the default low-output
+    gain) at a table point: its electricity at the point's heat against the point's (%). A Panasonic point is scored
+    without itself and the other held-out cells of its table (held: {model: {(out, water)}}), refilled from its
+    neighbours (_leave_out), so the score is out of sample like the fit's; HP KEYMARK points are not in the table."""
+    T = core.load_module('reference_tables_data').TABLES
+    UM = core.load_module('unitmap')
+    m = pt['model']
+    t = T.get(m) or SUPPLEMENT.get(m)
+    if not t:
+        return None
+    use = t
+    if pt['src'] == 'panasonic':
+        use = _leave_out(t, held.get(m, set()) | {(pt['out'], pt['water'])}, pt['out'], pt['water'])
+        if use is None:
+            return None
+    had, old = m in T, T.get(m)
+    T[m] = use                                                 # the Series grouping finds tables by identity
+    try:
+        e = UM.TableUnit(use).by_heat(pt['cap'], pt['out'], pt['water'])[1]
+    except (OverflowError, ValueError, ZeroDivisionError):
+        e = None
+    finally:
+        if had:
+            T[m] = old
+        else:
+            del T[m]
+    return None if not e or e <= 0 else 100.0 * (e - pt['pin']) / pt['pin']

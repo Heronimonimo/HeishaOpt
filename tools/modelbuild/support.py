@@ -63,7 +63,7 @@ def build() -> list[dict]:
     gd = gate.load()
     gates = gd.get('series') or {}
     tfl = table_fits.load()
-    tf = {m: dict(v, label=lab, job=r.get('job'), run=tfl.get('run')) for lab, r in (tfl.get('labels') or {}).items()
+    tf = {m: dict(v, label=lab, job=r.get('job'), run=r.get('run') or tfl.get('run')) for lab, r in (tfl.get('labels') or {}).items()
           for m, v in (r.get('models') or {}).items()}
     ur = user_reports.per_model()
     cfg = _levels_cfg()

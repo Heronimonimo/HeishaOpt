@@ -133,6 +133,45 @@ def _per_model(RF, TB, p: dict, pts: list[dict]) -> dict:
             for m, d in by.items()}
 
 
+def _per_model_raw(TB, pts: list[dict], held: dict) -> dict:
+    """_per_model for the raw reference table (tables.raw_residual_pct)."""
+    by: dict = {}
+    for pt in pts:
+        e = TB.raw_residual_pct(pt, held)
+        d = by.setdefault(pt['model'], {'e': [], 'unsolved': 0})
+        if e is None:
+            d['unsolved'] += 1
+        else:
+            d['e'].append(e)
+    return {m: {'n': len(d['e']), 'abs_pct': round(S.mean(abs(x) for x in d['e']), 2) if d['e'] else None,
+                'bias_pct': round(S.mean(d['e']), 2) if d['e'] else None, 'unsolved': d['unsolved']}
+            for m, d in by.items()}
+
+
+def _pooled(RF, TB, p: dict, start: dict, pts: list[dict], held: dict) -> dict:
+    """The label's held-out points pooled (all Models and sources), warm (above 2 °C) and cold: mean |error| of the
+    fit, the raw table and the Series defaults on the points all three solve, and each one's unsolved count."""
+    out = {}
+    for part, sel in (('warm', [x for x in pts if x['out'] > 2]), ('cold', [x for x in pts if x['out'] <= 2])):
+        rows = []
+        for pt in sel:
+            def res(f):
+                try:
+                    return f()
+                except (OverflowError, ValueError, ZeroDivisionError):
+                    return None
+            rows.append((res(lambda: TB.residual_pct(RF, p, pt)), TB.raw_residual_pct(pt, held),
+                         res(lambda: TB.residual_pct(RF, start, pt))))
+        both = [r for r in rows if None not in r]
+        out[part] = {'n': len(sel), 'n_common': len(both),
+                     'fit_abs_pct': round(S.mean(abs(r[0]) for r in both), 2) if both else None,
+                     'raw_abs_pct': round(S.mean(abs(r[1]) for r in both), 2) if both else None,
+                     'start_abs_pct': round(S.mean(abs(r[2]) for r in both), 2) if both else None,
+                     'fit_unsolved': sum(r[0] is None for r in rows), 'raw_unsolved': sum(r[1] is None for r in rows),
+                     'start_unsolved': sum(r[2] is None for r in rows)}
+    return out
+
+
 def table_fit(a, RF, FIT) -> None:
     """--tables: the label fitted on manufacturer tables (tables.py: Panasonic and/or HP KEYMARK), all its Models
     together with their own hardware, free the stage-1 set; with --holdout N every N-th point per Model and source is
@@ -177,6 +216,18 @@ def table_fit(a, RF, FIT) -> None:
         f_, h_ = _split(allp[src], a.holdout)
         fitp += f_
         hold += h_
+    # The common held-out set: the same split of every source, fitted or not, so jobs fitted on different sources
+    # (Panasonic only, Panasonic + HP KEYMARK) are scored on the same points, against the raw table (as the
+    # integration runs a Model without a fitted model) and the Series defaults (the start parameters)
+    common, unfitted = [], []
+    for src, pts in allp.items():
+        common += _split(pts, a.holdout)[1]
+        if src not in srcs:
+            unfitted += pts
+    held = {}
+    for x in common:
+        if x['src'] == 'panasonic':
+            held.setdefault(x['model'], set()).add((x['out'], x['water']))
     # Points at or below 2 °C include defrosts (tables and EN 14825 bins alike), the model is steady: they bound the
     # fit (band ±15 %, as stage 1) instead of pulling it; the sanity bar is on the warm held-out points.
     warm = [x for x in fitp if x['out'] > 2]
@@ -200,6 +251,21 @@ def table_fit(a, RF, FIT) -> None:
            'table_scores_holdout': _per_model(RF, TB, p, [x for x in hold if x['out'] > 2]),
            'table_scores_holdout_cold': _per_model(RF, TB, p, [x for x in hold if x['out'] <= 2]),
            'scores_note': 'fitted / holdout: points above 2 °C; holdout_cold: at or below 2 °C (with defrosts)',
+           'common_holdout': {
+               'note': 'the same held-out split of every table source (fitted or not), points above 2 °C (warm) and at '
+                       'or below (cold): fit = this job\'s parameters, raw = the raw reference table as the integration '
+                       'runs it (tables.raw_residual_pct, the Panasonic point left out of its table), start = the '
+                       'Series defaults (the start parameters, hardware files)',
+               'fit': _per_model(RF, TB, p, [x for x in common if x['out'] > 2]),
+               'raw': _per_model_raw(TB, [x for x in common if x['out'] > 2], held),
+               'start': _per_model(RF, TB, start, [x for x in common if x['out'] > 2]),
+               'fit_cold': _per_model(RF, TB, p, [x for x in common if x['out'] <= 2]),
+               'raw_cold': _per_model_raw(TB, [x for x in common if x['out'] <= 2], held),
+               'start_cold': _per_model(RF, TB, start, [x for x in common if x['out'] <= 2]),
+               'pooled': _pooled(RF, TB, p, start, common, held)},
+           'unfitted_sources': {'sources': sorted({x['src'] for x in unfitted}),
+                                'fit': _per_model(RF, TB, p, [x for x in unfitted if x['out'] > 2]),
+                                'raw': _per_model_raw(TB, [x for x in unfitted if x['out'] > 2], {})},
            'keymark_provenance': __import__('tools.modelbuild.keymark', fromlist=['P']).PROVENANCE, 'cost': round(cost, 4),
            'confidence': 'table data only (no public monitored unit)',
            'sources': ['Panasonic Aquarea service manuals, Heating Capacity Tables (reference_tables_data.py, tables.py)',
@@ -208,6 +274,7 @@ def table_fit(a, RF, FIT) -> None:
     print('saved', core.save_model(a.name or f'{a.label}_tables', doc))
     for m in ser['models']:
         print(f"  {m}: fitted {doc['table_scores_fitted'].get(m)}, held out {doc['table_scores_holdout'].get(m)}", flush=True)
+    print('  common held-out (pooled):', doc['common_holdout']['pooled'], flush=True)
     print('  at bounds:', at_bounds, flush=True)
     if DPD in se:
         print(f"  discharge drop k {se[DPD]['value']:.1f} (se ln {se[DPD]['se']:.3f}), prior {dpd_prior and dpd_prior['centre']}", flush=True)
