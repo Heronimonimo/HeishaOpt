@@ -16,6 +16,22 @@ _Avoid_: series model, series parameters
 The fit the integration runs on the user's own data: only the House model and the Water loop model; the Cycle model is never fitted locally, only scaled by the unit factors.
 _Avoid_: weekly fit (for the Cycle model), local refrigerant fit
 
+**Ice state**:
+How iced the outdoor coil is, 0 (clean, right after a defrost) to about 1 (the defrost is due); it lowers the coil's conductance in the Cycle model. Driven by frost growth or a clock (ADR-0005, decided by test).
+_Avoid_: frost level, ice level
+
+**Frost factor** (planned, ADR-0005):
+Per unit, the factor on the ice state's growth (siting, airflow, coil fouling); it sets how often the unit defrosts and will replace the Unit defrost factor.
+_Avoid_: defrost level
+
+**Defrost trigger**:
+The service manual's deice condition of a Series (coil pipe below its line for a time, after a minimum heating time), evaluated on the modelled coil temperature to predict when a defrost starts.
+_Avoid_: defrost threshold
+
+**Frost-cycle average**:
+The Cycle model's heat and electricity averaged over one simulated cycle of icing, defrost and recovery at fixed conditions; what a table point (Panasonic, Keymark) is compared with.
+_Avoid_: integrated value (for the model side)
+
 **House model**:
 The thermal model of the house: heat loss, thermal mass, sun and internal heat gains, fitted locally.
 _Avoid_: thermal model (alone), building model
