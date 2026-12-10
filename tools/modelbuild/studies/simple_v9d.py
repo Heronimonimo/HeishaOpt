@@ -36,6 +36,8 @@ function (power) evaluates any variant:
                      q_cond = g_eff·1006·(Ts − Ta), Tc = Ts + 2 + b·x·split), no defrost; the fan at the cooling speed
                      (the heating curve × the Model's cooling / heating rated rpm: 650/520, 670/560, 700/670); frequency solved, only the minimum checked
   --w-cool W         weight of a cooling point against a heating point (default 1)
+  --cv-range LO,HI   bounds of the clearance (volumetric) loss cv: the physical range of a rolling-piston rotary
+                     compressor's re-expansion loss (default 0,0.3: effectively free; 0.02,0.05 pins it physical)
   --holdout-model M  fit without Model M's points; M is scored as the held-out Model (leave-one-Model-out)
   --pmax             the Model's maximum electrical input (service manual PAPAMY2003034CE: 5J 12 A / 2.59 kW, 7J 17 A /
                      3.71 kW, 9J 17 A / 3.83 kW): Panasonic caps the frequency on current, so a point's model input may
@@ -177,7 +179,8 @@ def make_unpack(free, fixed):
         par = dict(fixed)
         for n, v in zip(names, th):
             par[n] = v
-        par['cv'] = min(0.3, abs(par['cv']))
+        lo, hi = par.get('cv_range', (0.0, 0.3))
+        par['cv'] = min(hi, max(lo, abs(par['cv'])))
         par['e0'] = min(0.95, abs(par['e0']))
         par['e1'] = abs(par['e1'])
         par['g'] = min(1.5, max(0.2, abs(par['g'])))
@@ -387,6 +390,7 @@ def main():
     ap.add_argument('--model-fan', action='store_true')
     ap.add_argument('--pin-plaus', type=float, default=0.0)
     ap.add_argument('--cool', action='store_true')
+    ap.add_argument('--cv-range', default='0,0.3')
     ap.add_argument('--w-cool', type=float, default=1.0)
     ap.add_argument('--skip-low-maxhz', action='store_true')
     ap.add_argument('--iter', type=int, default=4000)
@@ -403,7 +407,7 @@ def main():
     if a.model_fan:
         free |= {'fs_' + m for m in models[1:]}
     fixed = {'b': a.b, 'split': a.split, 'fan_slope': a.fan_slope, 'fan_r20': a.fan_r20, 'fan_ta': a.fan_ta,
-             'fan_exp': a.fan_exp, 'ds_flow': a.ds_flow}
+             'fan_exp': a.fan_exp, 'ds_flow': a.ds_flow, 'cv_range': tuple(float(v) for v in a.cv_range.split(','))}
     pts_all = load_points(models)
     pts = [x for x in pts_all if x['model'] != a.holdout_model]
     selection = None
@@ -422,7 +426,7 @@ def main():
     json.dump(doc, open(f'models/{a.name}.json', 'w'), indent=1)
     s = doc['scores']
     lines = [f"# {a.name}: simple v9d on {', '.join(models)} (free {', '.join(sorted(free)) or '-'})", '',
-             'params: ' + ', '.join(f'{k}={v:.4g}' for k, v in par.items()),
+             'params: ' + ', '.join(f'{k}={v:.4g}' if isinstance(v, (int, float)) else f'{k}={v}' for k, v in par.items()),
              'table electricity n/MAPE/bias: ' + '  '.join(f"{k} {v['n']}/{v['mape']}/{v['bias']:+}"
                                                            for k, v in sorted(s.items()) if v),
              f"min-load heat at min Hz: {doc['min_load_heat']}", f"solved Hz: {doc['solved_hz']}",
