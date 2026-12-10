@@ -69,6 +69,7 @@ function (power) evaluates any variant:
   --free pfac        with --pin-max: the frequency at the maximum lowered until the electricity is at most
                      230 V x X x pfac (X: the service manual's Total Running Current Control, heating: 5J 11 A,
                      7J/9J 15 A; pfac: power factor and the share of the current outside the compressor/fan)
+  --tmin T           fit only the points at outdoor >= T (all points still scored; the others as held_cold)
   --with-25          also the Panasonic +25 C row
   --fix n=v,...      fix a base parameter (cv, e0, e1, g, d) at a value: it is not fitted
   --holdout-model M  fit without Model M's points; M is scored as the held-out Model (leave-one-Model-out)
@@ -515,7 +516,8 @@ def summarize(par, pts, xref):
         e = 100 * (p / x['p'] - 1)
         band = 'air<=-7' if x['ta'] <= -7 else 'air-7..2' if x['ta'] <= 2 else 'air>2'
         keys = ('cool', f"{x['model']}:cool") if x['src'] == 'cool' else \
-            ('all', x['src'], band, x['model'], f"{x['model']}:{x['src']}")
+            ('all', x['src'], band, x['model'], f"{x['model']}:{x['src']}",
+             'held_cold' if x['ta'] < OPT.get('tmin', -99.0) else 'fitted')
         for k in keys:
             groups.setdefault(k, []).append(e)
         if qq is not None:
@@ -625,6 +627,7 @@ def main():
     ap.add_argument('--dedupe', action='store_true')
     ap.add_argument('--pin-max', default='none', choices=['none', '5j-low', 'all', 'below'])
     ap.add_argument('--with-25', action='store_true')
+    ap.add_argument('--tmin', type=float, default=-99.0)
     ap.add_argument('--pan-nofrost', action='store_true')
     ap.add_argument('--sc-mode', default='fixed', choices=['fixed', 'ret', 'lin', 'eps', 'rettw'])
     ap.add_argument('--weight-floor', type=float, default=0.0)
@@ -658,7 +661,8 @@ def main():
             fixed.pop(k_, None)
     pts_all = load_points(models)
     pts = [x for x in pts_all if x['model'] != a.holdout_model and
-           (a.sources == 'all' or (x['src'] == 'pan') == (a.sources == 'panasonic'))]
+           (a.sources == 'all' or (x['src'] == 'pan') == (a.sources == 'panasonic')) and x['ta'] >= a.tmin]
+    OPT['tmin'] = a.tmin
     set_weights(pts, a.weight_climate, a.weight_floor, a.w_part)
     selection = None
     if a.speed == 'auto':
