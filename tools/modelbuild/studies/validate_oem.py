@@ -77,6 +77,53 @@ def rows5(raw: dict) -> list[dict]:
     return out
 
 
+def recirc_fit(rows):
+    """The unit's own outdoor sensor against the weather while running steady (fully running in this row and the one
+    before, no defrost, no hot water, heat > 0.5 kW): sensor − weather = m + c·weather − k·Q_evap (Q_evap = heat −
+    electricity, kW). k (K per kW of evaporator heat): the cold exhaust air drawn back into the intake. Least squares."""
+    prev, pts = None, []
+    for x in rows:
+        ok = (x['n_on'] >= x['n'] and x['n_dfr'] == 0 and not x['excl'] and x['air_unit'] and x['wx'] is not None
+              and x['heat'] is not None and x['elec'] is not None and x['heat'] > 0.5 and x['elec'] > 0.1)
+        if ok and prev:
+            pts.append((x['wx'], x['heat'] - x['elec'], x['air'] - x['wx']))
+        prev = ok
+    if len(pts) < 200:
+        return None
+    A = [[0.0] * 3 for _ in range(3)]; g = [0.0] * 3
+    for w, qe, d in pts:
+        v = (1.0, w, -qe)
+        for i in range(3):
+            g[i] += v[i] * d
+            for j in range(3):
+                A[i][j] += v[i] * v[j]
+    M = [A[i][:] + [g[i]] for i in range(3)]
+    for c in range(3):
+        piv = max(range(c, 3), key=lambda r: abs(M[r][c])); M[c], M[piv] = M[piv], M[c]
+        f = M[c][c]; M[c] = [v / f for v in M[c]]
+        for r in range(3):
+            if r != c:
+                h = M[r][c]; M[r] = [a - h * b for a, b in zip(M[r], M[c])]
+    m, cw, k = (M[i][3] for i in range(3))
+    qes = sorted(q for _, q, _ in pts)
+    return {'n': len(pts), 'm': round(m, 3), 'c': round(cw, 4), 'k_per_kw': round(k, 3),
+            'qevap_p10_50_90': [round(qes[int(q * (len(qes) - 1))], 2) for q in (0.1, 0.5, 0.9)],
+            'drop_at_median_k': round(k * qes[len(qes) // 2], 2),
+            'r_share_at_rated_air': round(k * 1.21 * 43.3 / 60, 3)}
+
+
+def set_air(rows, mode):
+    """x['air'] for the model: 'hp' the unit's sensor (weather when missing), 'wx' the weather, 'wxrec' the weather
+    minus the unit's recirculation k·Q_evap (running rows; recirc_fit)."""
+    info = recirc_fit(rows) if mode == 'wxrec' else None
+    for x in rows:
+        if mode in ('wx', 'wxrec') and x['wx'] is not None:
+            x['air'] = x['wx']
+            if info and x['heat'] is not None and x['elec'] is not None and x['n_on'] > 0:
+                x['air'] = x['wx'] - max(0.0, info['k_per_kw']) * max(0.0, x['heat'] - x['elec'])
+    return info
+
+
 START_OPTS = {                     # start-cost options (fixed values, never fitted on these data)
     'S0': 'steady at the 5-min mean heat (no start cost)',
     'S1': 'duty: the running minutes at heat ÷ duty, the off minutes at P_SB/P_TO',
@@ -242,6 +289,7 @@ def main():
     ap.add_argument('--params', required=True)
     ap.add_argument('--model', default='MDC07J3E5')
     ap.add_argument('--start-opts', default=','.join(START_OPTS))
+    ap.add_argument('--air', default='hp', choices=['hp', 'wx', 'wxrec'])
     a, _ = ap.parse_known_args()
     t0 = time.time()
     pdoc = json.load(open(a.params))
@@ -251,12 +299,14 @@ def main():
     q15 = lambda ts: ts // 900
     day = lambda ts: time.strftime('%Y-%m-%d', time.gmtime(ts))
     month = lambda ts: time.strftime('%Y-%m', time.gmtime(ts))
-    doc = {'study': 'validate_oem', 'params_file': a.params, 'model': a.model}
+    doc = {'study': 'validate_oem', 'params_file': a.params, 'model': a.model, 'air': a.air, 'recirc': {}}
     doc['start_options'] = START_OPTS
     units = {}
     for sid in [int(u) for u in a.units.split(',')]:
         paths = oem.fetch(sid, CACHE, interval=a.interval, offline=a.offline)
         rows = rows5(oem.load(paths))
+        doc['recirc'][sid] = recirc_fit(rows)          # always reported (diagnostic)
+        set_air(rows, a.air)
         bad = predict(par, rows, a.model)
         for x in rows:
             x['state'] = 1 if x.get('run') and x['n_on'] >= x['n'] else 0 if x.get('run') else None
