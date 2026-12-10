@@ -101,9 +101,6 @@ jobs:
                              + (["--from", d["from"]] if d.get("from") else []), check=True)
           PY
           du -sh tools/modelbuild/cache
-      - name: HP KEYMARK exports, once per run (not redistributed; cached with the data, fit jobs never fetch)
-        continue-on-error: true
-        run: python -m tools.modelbuild.keymark tools/modelbuild/cache
       - uses: actions/cache/save@v4
         if: always()           # keep what was fetched even when the step failed (e.g. weather still missing)
         with:
