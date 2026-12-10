@@ -101,6 +101,9 @@ jobs:
                              + (["--from", d["from"]] if d.get("from") else []), check=True)
           PY
           du -sh tools/modelbuild/cache
+      - name: Fetch HP KEYMARK once per run (cached, never committed; the fit jobs only restore it)
+        continue-on-error: true   # a KEYMARK outage must not stop the run; a fit job then fetches what is missing itself
+        run: python -m tools.modelbuild.keymark --prefetch --cache tools/modelbuild/cache --max-age-days 30
       - uses: actions/cache/save@v4
         if: always()           # keep what was fetched even when the step failed (e.g. weather still missing)
         with:
