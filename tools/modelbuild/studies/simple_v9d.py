@@ -71,6 +71,7 @@ function (power) evaluates any variant:
                      7J/9J 15 A; pfac: power factor and the share of the current outside the compressor/fan)
   --max-steps file   with --pin-max: the maximum from the Model files' frequency_max_steps (flat between the steps,
                      as the integration uses them) where known; the unknown bands fitted (fm_<model>_<band>)
+  --pin-max-models M,M  pin at the maximum only the cells of these Models (default: all)
   --tmin T           fit only the points at outdoor >= T (all points still scored; the others as held_cold)
   --with-25          also the Panasonic +25 C row
   --fix n=v,...      fix a base parameter (cv, e0, e1, g, d) at a value: it is not fitted
@@ -513,7 +514,10 @@ def load_points(models):
         pts = [x for x in pts if not (x['model'] == 'MDC09J3E5' and x['src'] != 'pan'
                                       and (x['ta'], x['tw'], x['q'], round(x['p'], 4)) in ref)]
     pm = OPT.get('pin_max', 'none')
+    pmod = OPT.get('pin_max_models')
     for x in pts:
+        if pmod and x['model'] not in pmod:
+            continue
         if pm == '5j-low' and x['model'] == 'MDC05J3E5' and x['src'] == 'pan' and x['tw'] <= 35:
             x['src'], x['was'] = 'kmax', 'pan'
         elif pm == 'below' and ((x['src'] == 'pan' and x.get('nominal') and x['q'] < 0.98 * x['nominal']) or
@@ -658,6 +662,7 @@ def main():
     ap.add_argument('--with-25', action='store_true')
     ap.add_argument('--tmin', type=float, default=-99.0)
     ap.add_argument('--max-steps', default='grid', choices=['grid', 'file'])
+    ap.add_argument('--pin-max-models', default='')
     ap.add_argument('--pan-nofrost', action='store_true')
     ap.add_argument('--sc-mode', default='fixed', choices=['fixed', 'ret', 'lin', 'eps', 'rettw'])
     ap.add_argument('--weight-floor', type=float, default=0.0)
@@ -675,6 +680,7 @@ def main():
     OPT['dedupe'], OPT['pan_nofrost'] = a.dedupe, a.pan_nofrost
     OPT['pin_max'], OPT['with25'] = a.pin_max, a.with_25
     OPT['max_steps'] = a.max_steps
+    OPT['pin_max_models'] = sorted(filter(None, a.pin_max_models.split(',')))
     free = set(filter(None, a.free.split(',')))
     if a.model_offset:
         free |= {'off_' + m for m in models[1:]}
