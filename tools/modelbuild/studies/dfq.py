@@ -152,6 +152,133 @@ def _lsq2(X, y):
     return (a22 * b1 - a12 * b2) / det, (a11 * b2 - a12 * b1) / det
 
 
+MODEL_UNITS = {159, 548, 607, 731}      # units the shipped fitted model covers (J): model residuals; others cell-normalized COP only
+UNTIL = ((0, 5), (5, 10), (10, 15), (15, 20), (20, 30), (30, 45), (45, 60), (60, 90), (90, 180), (180, None))
+SINCE = ((0, 5), (5, 10), (10, 15), (15, 20), (20, 30), (30, 45), (45, 60), (60, None))
+GROUPS = (('air<=5', lambda x: x <= 5), ('-2..2', lambda x: -2 <= x <= 2), ('air>=7', lambda x: x >= 7))
+WINDOWS = ((15, 10), (20, 10), (20, 15), (30, 15), (30, 20), (45, 20), (60, 30))   # (min before, min after) candidates
+
+
+def _heat_resid(args):
+    """Measured heat / model heat at the measured electricity (frequency inferred) − 1."""
+    row = args
+    RF, p = _G['RF'], _G['p']
+    try:
+        hz = oem.infer_hz(RF, _G['HY'], p, row)
+        if hz is None:
+            return None
+        return row['q'] / RF.heating(p, hz, row['retT'], row['lpm'], row['out'], row['rh'], None).heat_kw - 1
+    except Exception:
+        return None
+
+
+def _q(v, f):
+    v = sorted(v)
+    return v[min(len(v) - 1, int(f * len(v)))]
+
+
+def ice_profile(sid, R, ts, eps, heater, pool, a, with_model):
+    """COP against minutes until the next defrost and since the last defrost or start (heating minutes, running)."""
+    starts = [x for x, _ in eps]
+    ends = [y for _, y in eps]
+    dmin = set()
+    for x, y in eps:
+        dmin.update(range(int(x), int(y), 60))
+    rows, seg0, last_on, last_dhw = [], None, None, -1e18
+    for t in ts:
+        r = R[t]
+        el = r.get('heatpump_elec')
+        if (r.get('heatpump_dhw') or 0) > 0.01 or (r.get('heatpump_cooling') or 0) > 0.01:
+            last_dhw = t
+        on = el is not None and (el > 200 or t in dmin)
+        if on:
+            if last_on is None or t - last_on > 180:
+                seg0 = t
+            last_on = t
+        elif el is not None:
+            seg0, last_on = None, None
+        if not on or t in dmin or t in heater or t - last_dhw < 600 or seg0 is None:
+            continue
+        q, fT, rT, air = r.get('heatpump_heat'), r.get('heatpump_flowT'), r.get('heatpump_returnT'), r.get('wx_T')
+        if None in (q, fT, rT, air) or q < 300 or fT - rT < 0.5:
+            continue
+        j = bisect.bisect_right(ends, t)
+        last_end = ends[j - 1] if j > 0 else None
+        kind, since = ('defrost', (t - last_end) / 60) if last_end is not None and last_end > seg0 else ('start', (t - seg0) / 60)
+        k = bisect.bisect_left(starts, t)
+        until = (starts[k] - t) / 60 if k < len(starts) and starts[k] - t <= 10800 else None
+        fr = r.get('heatpump_flowrate')
+        lpm = fr if fr is not None and 3 < fr < 60 else q / 1000 / (4.18 / 60 * (fT - rT))
+        rows.append({'ts': t, 'q': q / 1000, 'pel': el / 1000, 'flowT': fT, 'retT': rT, 'out': air, 'air': air,
+                     'rh': r.get('wx_rh') or 85.0, 'lpm': lpm, 'since': since, 'kind': kind, 'until': until})
+    # cell-normalized COP: COP / median COP of the cell (air 1 K, flow temperature 2 K, heat 0.5 kW) over clean minutes
+    cell = lambda x: (int(x['air'] // 1), int(x['flowT'] // 2), int(x['q'] // 0.5))
+    ref = {}
+    for x in rows:
+        if x['since'] >= 15 and (x['until'] is None or x['until'] >= 60):
+            ref.setdefault(cell(x), []).append(x['q'] / x['pel'])
+    ref = {c: S.median(v) for c, v in ref.items() if len(v) >= 5}
+    rnd = random.Random(1)
+    out = {'n_minutes': len(rows), 'with_model': with_model, 'cells': len(ref)}
+
+    def binned(sel, key, edges, extra=lambda x: True):
+        res = {}
+        for lo_, hi_ in edges:
+            if hi_ is None and key == 'until':
+                rr = [x for x in rows if sel(x['air']) and extra(x) and x['until'] is None]
+                lab = 'none<=3h'
+            else:
+                rr = [x for x in rows if sel(x['air']) and extra(x) and x[key] is not None and lo_ <= x[key] < (hi_ or 1e9)]
+                lab = f'{lo_}-{hi_ or "+"}'
+            if len(rr) < 20:
+                continue
+            nc = [x['q'] / x['pel'] / ref[cell(x)] - 1 for x in rr if cell(x) in ref]
+            d = {'n': len(rr), 'cop': round(S.median(x['q'] / x['pel'] for x in rr), 3),
+                 'air': round(S.median(x['air'] for x in rr), 1), 'flowT': round(S.median(x['flowT'] for x in rr), 1),
+                 'q_kw': round(S.median(x['q'] for x in rr), 2)}
+            if len(nc) >= 20:
+                d['cop_vs_cell_pct'] = [round(100 * _q(nc, f), 1) for f in (0.25, 0.5, 0.75)]
+            if with_model:
+                smp = rr if len(rr) <= a.profile_rows else rnd.sample(rr, a.profile_rows)
+                pe = pool.map(_power, [(x['q'], x['flowT'], x['lpm'], x['air'], x['rh']) for x in smp], chunksize=10)
+                e = [x['pel'] / v - 1 for x, v in zip(smp, pe) if v]
+                h = [v for v in pool.map(_heat_resid, smp, chunksize=10) if v is not None]
+                if len(e) >= 20:
+                    d['elec_meas_over_model_pct'] = [round(100 * _q(e, f), 1) for f in (0.25, 0.5, 0.75)]
+                if len(h) >= 20:
+                    d['heat_meas_over_model_pct'] = [round(100 * _q(h, f), 1) for f in (0.25, 0.5, 0.75)]
+            res[lab] = d
+        return res
+    for g, sel in GROUPS:
+        out[g] = {'until_next_defrost': binned(sel, 'until', UNTIL, lambda x: x['since'] >= 10),
+                  'since_defrost': binned(sel, 'since', SINCE, lambda x: x['kind'] == 'defrost'),
+                  'since_start': binned(sel, 'since', SINCE, lambda x: x['kind'] == 'start')}
+    # how much of the steady-like minutes (running >= 30 min) each exclusion window drops
+    base = [x for x in rows if x['since'] >= 0 and not (x['kind'] == 'start' and x['since'] < 30)]
+    for g, sel in GROUPS[:1] + (('all', lambda x: True),):
+        bb = [x for x in base if sel(x['air'])]
+        out.setdefault('window_drop_share', {})[g] = {
+            f'{b}before/{c}after': round(sum(1 for x in bb if (x['until'] is not None and x['until'] < b)
+                                             or (x['kind'] == 'defrost' and x['since'] < c)) / max(1, len(bb)), 3)
+            for b, c in WINDOWS}
+    return out
+
+
+def profile_md(sid, P) -> str:
+    out = [f"## unit {sid}: ice profile (minutes {P['n_minutes']}, model residuals: {P['with_model']})", '']
+    for g, _ in GROUPS:
+        for key in ('until_next_defrost', 'since_defrost', 'since_start'):
+            out += [f'### {g}, {key}', '', '| bin | n | COP | air | flowT | q kW | COP vs cell % (p25/50/75) | elec meas/model % | heat meas/model % |',
+                    '|---|---|---|---|---|---|---|---|---|']
+            for lab, d in P[g][key].items():
+                f = lambda k: '/'.join(map(str, d[k])) if k in d else '-'
+                out.append(f"| {lab} | {d['n']} | {d['cop']} | {d['air']} | {d['flowT']} | {d['q_kw']} | {f('cop_vs_cell_pct')} | "
+                           f"{f('elec_meas_over_model_pct')} | {f('heat_meas_over_model_pct')} |")
+            out.append('')
+    out += ['window drop share: ' + json.dumps(P.get('window_drop_share')), '']
+    return '\n'.join(out)
+
+
 def unit(sid, a, pool, DP):
     cut, tr0 = _ts(a.test_from), _ts(a.train_from)
     paths = oem.fetch(sid, a.cache, interval=60, offline=True)
@@ -165,6 +292,9 @@ def unit(sid, a, pool, DP):
         heater.update(range(int(t), int(t) + 660, 60))
     res['heater_minutes'] = len(heater)
     eps = defrost_episodes(R, ts)
+    res['ice_profile'] = ice_profile(sid, R, ts, eps, heater, pool, a, sid in MODEL_UNITS)
+    if a.profile_only:
+        return res
     # the defrost level (DefrostLevel) on the train data: heating running minutes and counted defrosts
     lev = DP.DefrostLevel('J')
     for t in ts:
@@ -323,6 +453,8 @@ def main(argv=None):
     ap.add_argument('--steady-rows', type=int, default=6000)
     ap.add_argument('--train-windows', type=int, default=4000)
     ap.add_argument('--avg-windows', type=int, default=300)
+    ap.add_argument('--profile-only', action='store_true')
+    ap.add_argument('--profile-rows', type=int, default=250)
     a, _ = ap.parse_known_args(argv)
     oem.STABLE_K, oem.NO_HEATER, oem.IDLE_HEAT, oem.BACKUP_HEATER = 1.0, True, True, True
     RF = core.load()[0]
@@ -331,7 +463,7 @@ def main(argv=None):
     DP = core.load_module('defrost_plan')
     fm = HC.FittedModel()
     sid_s, spec = fm.for_model(MODEL_CODE)
-    _G.update(RF=RF, p={**RF.defaults(), **spec['params'], '_newton': bool(spec.get('newton', True))}, pump=MH.pump_kw)
+    _G.update(RF=RF, p={**RF.defaults(), **spec['params'], '_newton': bool(spec.get('newton', True))}, pump=MH.pump_kw, HY=MH)
     doc = {'what': 'defrost handling: split (A), split clean-coil (B), lumped (C)', 'fitted_model': fm.header,
            'series': sid_s, 'model': MODEL_CODE, 'source': oem.ATTRIBUTION, 'units': {}}
     md = []
@@ -339,7 +471,9 @@ def main(argv=None):
         for u in (int(x) for x in a.units.split(',') if x):
             try:
                 doc['units'][str(u)] = r = unit(u, a, pool, DP)
-                md.append(table(u, r))
+                md.append(profile_md(u, r['ice_profile']))
+                if not a.profile_only:
+                    md.append(table(u, r))
             except Exception as e:
                 import traceback
                 traceback.print_exc()

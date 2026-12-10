@@ -14,3 +14,9 @@ jobs:
     python: "pypy3.11"
     module: "dfq"
     flags: "--test-from 2026-10-01 --train-from 2025-10-01"
+  - name: "DFQ-prof"
+    units: [440, 648]
+    interval: 60
+    python: "pypy3.11"
+    module: "dfq"
+    flags: "--profile-only --test-from 2026-10-01 --train-from 2025-10-01"
