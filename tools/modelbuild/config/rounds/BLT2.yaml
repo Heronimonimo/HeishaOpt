@@ -1,0 +1,38 @@
+# Fit round BLT (see note): the table-only baseline of the ADR-0005 prototype (studies/baseline.py). A study, not a fit.
+round: "BLT2"
+note: "BLT2 (10 Dec 2026): BLT rerun with the table fit fixed (BLT run 48522991096 never took an LM step: for_hw caches per dict identity; plate exchanger per m2; Series overrides folded; implausible donor durations -> median). As BLT: baseline fits of the ADR-0005 prototype on TABLE POINTS ONLY (ADR-0006 Model files: Panasonic full load + HP KEYMARK declared points without the cycling ones; every 3rd point per Model and source held out) for every Series with tables. Clean coil (5 parameters) fitted per Series on its own points as one simulated frost cycle each (driver a); icing / defrost event / recovery transferred from a related Series fitted on its own public live units (decision 13: J from L; T-CAP J, L and the J family H/H5/HS/HS5/HS12/JS/JS5/K from J; M from L; the T-CAP family TC16/TCH/TCH16/TCHS/TCHS16/TCK from T-CAP J), tau of the electricity deviations <= 45 min. Starts without the Series' own live data (J start_noJ, T-CAP J / L / M start_onlyJ, table-only Series the shipped model). Variants: manual (own service-manual trigger, else a clock at the family's measured rate) and clock (the measured rate everywhere: the effect of the J trigger blocker). Held-out table scores per Series vs the raw reference table and the shipped model. BLT-unified: one table-only fit across all 18 Series (compressor map shared per refrigerant, coil and plate exchanger per Series; the same split, donors and variants). No live-data scoring (--no-live)."
+series: "J"
+rows: 2000
+outer: 1
+data_from:
+  - interval: 60
+    from: "2025-10"
+jobs:
+  - name: "BLT2-J"
+    units: [644, 648, 405]
+    module: "baseline"
+    flags: "--group J --no-live --rows 2000 --max-intervals 600 --max-stops 800 --iters 10 --outer-fit 3 --tf-iters 10"
+  - name: "BLT2-TC"
+    units: [159, 548, 607]
+    module: "baseline"
+    flags: "--group TC --no-live --rows 2000 --max-intervals 600 --max-stops 800 --iters 10 --outer-fit 3 --tf-iters 10"
+  - name: "BLT2-L"
+    units: [159, 548, 607]
+    module: "baseline"
+    flags: "--group L --no-live --rows 2000 --max-intervals 600 --max-stops 800 --iters 10 --outer-fit 3 --tf-iters 10"
+  - name: "BLT2-M"
+    units: [644, 648, 405]
+    module: "baseline"
+    flags: "--group M --no-live --rows 2000 --max-intervals 600 --max-stops 800 --iters 10 --outer-fit 3 --tf-iters 10"
+  - name: "BLT2-Jfam"
+    units: [159, 548, 607]
+    module: "baseline"
+    flags: "--group Jfam --no-live --rows 2000 --max-intervals 600 --max-stops 800 --iters 10 --outer-fit 3 --tf-iters 10"
+  - name: "BLT2-TCfam"
+    units: [229, 354, 440, 682]
+    module: "baseline"
+    flags: "--group TCfam --no-live --rows 2000 --max-intervals 600 --max-stops 800 --iters 10 --outer-fit 3 --tf-iters 10"
+  - name: "BLT2-unified"
+    units: [159, 548, 607, 644, 648, 405, 229, 354, 440, 682]
+    module: "baseline"
+    flags: "--group unified --no-live --rows 2000 --max-intervals 600 --max-stops 800 --iters 10 --outer-fit 3 --tf-iters 10"
