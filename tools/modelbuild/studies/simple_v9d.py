@@ -13,6 +13,10 @@ function (power) evaluates any variant:
   --free kl          leakage: η_vol −= kl·(50/f)·(r − 1)/3 (a fixed leak flow is a larger share at low speed)
   --free ks1         a linear speed loss on η_is (ks1·f/50)
   --free pf          mechanical friction: + pf·(f/50) kW on the compressor input
+  --speed auto       the speed-loss form is a fitting option: every form in SPEED_OPTIONS is fitted leave-one-Model-out
+                     (each Model held out once, scored on its electricity), the form with the lowest mean held-out
+                     error wins and is fitted on all points (selection on public data only; 4 processes)
+  --speed all        every speed-loss term free at once, each pulled to 0 by a ridge penalty --ridge·(term/scale)²
   --holdout-model M  fit without Model M's points; M is scored as the held-out Model (leave-one-Model-out)
   --pmax             the Model's maximum electrical input (service manual PAPAMY2003034CE: 5J 12 A / 2.59 kW, 7J 17 A /
                      3.71 kW, 9J 17 A / 3.83 kW): Panasonic caps the frequency on current, so a point's model input may
@@ -37,6 +41,10 @@ RF, V, SC, SH, CPV, DS = v9.RF, v9.V, v9.SC, v9.SH, v9.CPV, v9.DS
 BASE = ('cv', 'e0', 'e1', 'g', 'd')
 PMAX = {'MDC05J3E5': 2.59, 'MDC07J3E5': 3.71, 'MDC09J3E5': 3.83}
 OPT = {'pmax': False, 'skip_low': False}
+SPEED_OPTIONS = {'none': '', 'ks': 'ks', 'ks1': 'ks1', 'kvks': 'kv,ks', 'kv1ks': 'kv1,ks', 'klks': 'kl,ks',
+                 'klkvks': 'kl,kv,ks', 'pf': 'pf', 'klpf': 'kl,pf'}
+SPEED_TERMS = ('kv', 'kv1', 'kl', 'ks', 'ks1', 'pf')
+SPEED_SCALE = {'kv': 0.05, 'kv1': 0.05, 'kl': 0.05, 'ks': 0.05, 'ks1': 0.05, 'pf': 0.05}
 START = {'kl': 0.02, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.3, 'kv1': 0.03, 'cv': 0.04, 'e0': 0.80, 'e1': 0.30, 'g': 0.45, 'd': 0.2, 'hzs': 1.0, 'kv': 0.03, 'ks': 0.05}
 STEP = {'kl': 0.02, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.2, 'kv1': 0.03, 'cv': 0.02, 'e0': 0.05, 'e1': 0.1, 'g': 0.15, 'd': 0.05, 'hzs': 0.08, 'kv': 0.04, 'ks': 0.04}
 
@@ -212,6 +220,57 @@ def summarize(par, pts, xref):
                        for x, p, f, qq in res]}
 
 
+def fit(free, fixed, pts, a, log=True):
+    names, unpack = make_unpack(free, fixed)
+    ridge = a.ridge if a.speed == 'all' else 0.0
+
+    def f(t):
+        par = unpack(t)
+        pen = ridge * sum((par.get(n, 0.0) / SPEED_SCALE[n]) ** 2 for n in SPEED_TERMS if n in free)
+        return cost(par, pts, a.xref, a.w_datasheet) + pen
+    random.seed(1)
+    best = None
+    for k in range(a.starts):
+        x0 = [START[n] * (1 + random.uniform(-0.15, 0.15)) for n in names]
+        th, c = v9.nelder_mead(f, x0, [STEP[n] for n in names], a.iter)
+        th, c = v9.nelder_mead(f, th, [STEP[n] / 4 for n in names], a.iter // 2)
+        if log:
+            print(f'start {k}: cost {c:.4f} ' + ' '.join(f'{n}={unpack(th)[n]:.4g}' for n in names), flush=True)
+        if best is None or c < best[1]:
+            best = (th, c)
+    return unpack(best[0]), best[1]
+
+
+def _lomo(job):
+    opt, held, free, fixed, models, a = job
+    OPT['pmax'], OPT['skip_low'] = a.pmax, a.skip_low_maxhz
+    pts = [x for x in load_points(models) if x['model'] != held]
+    fr = free | set(filter(None, SPEED_OPTIONS[opt].split(',')))
+    par, c = fit(fr, fixed, pts, a, log=False)
+    test = [x for x in load_points(models) if x['model'] == held]
+    es = [abs(100 * (p / x['p'] - 1)) for x, p, f, qq in residuals(par, test, a.xref) if p]
+    return opt, held, sum(es) / max(1, len(es))
+
+
+def select_speed(free, fixed, pts, models, a):
+    import multiprocessing as mp
+    if len(models) < 2:
+        raise SystemExit('--speed auto needs at least two Models (leave-one-Model-out)')
+    jobs = [(o, m, free, fixed, models, a) for o in SPEED_OPTIONS for m in models]
+    try:
+        with mp.Pool(4) as pool:
+            res = pool.map(_lomo, jobs)
+    except (OSError, PermissionError):      # no process pool (sandbox): one by one
+        res = [_lomo(j) for j in jobs]
+    table = {}
+    for o, m, e in res:
+        table.setdefault(o, {})[m] = round(e, 2)
+    mean = {o: round(sum(v.values()) / len(v), 2) for o, v in table.items()}
+    best = min(mean, key=mean.get)
+    print('speed selection (mean held-out electricity MAPE %): ' + ', '.join(f'{o} {mean[o]}' for o in sorted(mean, key=mean.get)), flush=True)
+    return {'best': best, 'mean_heldout_mape': mean, 'heldout_mape': table}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('series')
@@ -229,6 +288,8 @@ def main():
     ap.add_argument('--ds-flow', action='store_true')
     ap.add_argument('--pmax', action='store_true')
     ap.add_argument('--holdout-model', default='')
+    ap.add_argument('--speed', default='', choices=['', 'auto', 'all'])
+    ap.add_argument('--ridge', type=float, default=0.05)
     ap.add_argument('--skip-low-maxhz', action='store_true')
     ap.add_argument('--iter', type=int, default=4000)
     ap.add_argument('--starts', type=int, default=3)
@@ -239,23 +300,20 @@ def main():
     free = set(filter(None, a.free.split(',')))
     fixed = {'b': a.b, 'split': a.split, 'fan_slope': a.fan_slope, 'fan_r20': a.fan_r20, 'fan_ta': a.fan_ta,
              'fan_exp': a.fan_exp, 'ds_flow': a.ds_flow}
-    names, unpack = make_unpack(free, fixed)
     pts_all = load_points(models)
     pts = [x for x in pts_all if x['model'] != a.holdout_model]
-    random.seed(1)
-    best = None
-    for k in range(a.starts):
-        x0 = [START[n] * (1 + random.uniform(-0.15, 0.15)) for n in names]
-        f = lambda t: cost(unpack(t), pts, a.xref, a.w_datasheet)
-        th, c = v9.nelder_mead(f, x0, [STEP[n] for n in names], a.iter)
-        th, c = v9.nelder_mead(f, th, [STEP[n] / 4 for n in names], a.iter // 2)
-        print(f'start {k}: cost {c:.4f} ' + ' '.join(f'{n}={unpack(th)[n]:.4g}' for n in names), flush=True)
-        if best is None or c < best[1]:
-            best = (th, c)
-    par = unpack(best[0])
+    selection = None
+    if a.speed == 'auto':
+        selection = select_speed(free, fixed, pts, models, a)
+        free = free | set(filter(None, SPEED_OPTIONS[selection['best']].split(',')))
+    elif a.speed == 'all':
+        free = free | set(SPEED_TERMS)
+    par, c = fit(free, fixed, pts, a)
+    best = (None, c)
     doc = {'study': 'simple_v9d', 'seconds': round(time.time() - t0, 1), 'models': models, 'free': sorted(free), 'opt': dict(OPT),
            'xref': a.xref, 'w_datasheet': a.w_datasheet, 'n_points': len(pts), 'cost': round(best[1], 5),
-           'holdout_model': a.holdout_model, 'params': par, **summarize(par, pts_all, a.xref)}
+           'holdout_model': a.holdout_model, 'speed': a.speed, 'ridge': a.ridge, 'selection': selection,
+           'free_final': sorted(free), 'params': par, **summarize(par, pts_all, a.xref)}
     os.makedirs('models', exist_ok=True)
     json.dump(doc, open(f'models/{a.name}.json', 'w'), indent=1)
     s = doc['scores']
@@ -264,7 +322,7 @@ def main():
              'table electricity n/MAPE/bias: ' + '  '.join(f"{k} {v['n']}/{v['mape']}/{v['bias']:+}"
                                                            for k, v in sorted(s.items()) if v),
              f"min-load heat at min Hz: {doc['min_load_heat']}", f"solved Hz: {doc['solved_hz']}",
-             f"datasheet: {doc['datasheet']}", f"points at the current cap (ta, tw, q, p, p_model, hz): {doc['at_current_cap']}", f"unsolved points: {doc['unsolved']}", f"fit time: {doc['seconds']} s"]
+             f"speed selection: {doc['selection']}", f"datasheet: {doc['datasheet']}", f"points at the current cap (ta, tw, q, p, p_model, hz): {doc['at_current_cap']}", f"unsolved points: {doc['unsolved']}", f"fit time: {doc['seconds']} s"]
     open(f'models/{a.name}_units.md', 'w').write('\n'.join(lines) + '\n')
     print('\n'.join(lines))
 
