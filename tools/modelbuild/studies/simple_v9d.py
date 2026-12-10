@@ -27,6 +27,9 @@ function (power) evaluates any variant:
                      Models set the fan faster at the same compressor frequency; the scale multiplies rpm(f), so it
                      raises the fan power (∝ rpm³) and the coil air flow (g ∝ rpm^fan_exp) together
   --free fan0        the fan input at 520 rpm (kW; default 0.020 assumed): free, shared by the Series
+  --pin-plaus R      pin a KEYMARK min-load point only if its heat is at most R x the lowest min-load heat of the loaded
+                     Models at that outdoor temperature (a lowest setting must look like one: the 9J's +2 C point at
+                     4.86 kW against the Series' 2.3 kW is a load-matching point the min-load rule mislabelled)
   --holdout-model M  fit without Model M's points; M is scored as the held-out Model (leave-one-Model-out)
   --pmax             the Model's maximum electrical input (service manual PAPAMY2003034CE: 5J 12 A / 2.59 kW, 7J 17 A /
                      3.71 kW, 9J 17 A / 3.83 kW): Panasonic caps the frequency on current, so a point's model input may
@@ -207,6 +210,15 @@ def load_points(models):
             x['model'], x['lim'], x['rh'] = m, lim, v9.rh_test(x['ta'])
             x['pmax'], x['maxconf'] = PMAX.get(m), conf
         pts += p
+    r = OPT.get('pin_plaus', 0.0)
+    if r:
+        low = {}
+        for x in pts:
+            if x['src'] == 'kmin':
+                low[x['ta']] = min(low.get(x['ta'], 99.0), x['q'])
+        for x in pts:
+            if x['src'] == 'kmin' and x['q'] > r * low[x['ta']]:
+                x['src'], x['was_kmin'] = 'kmod', True
     return pts
 
 
@@ -265,7 +277,7 @@ def fit(free, fixed, pts, a, log=True):
 def _lomo(job):
     opt, held, free, fixed, models, a = job
     OPT['pmax'], OPT['skip_low'] = a.pmax, a.skip_low_maxhz
-    OPT['pin_above'] = a.pin_min_above
+    OPT['pin_above'], OPT['pin_plaus'] = a.pin_min_above, a.pin_plaus
     pts = [x for x in load_points(models) if x['model'] != held]
     fr = free | set(filter(None, SPEED_OPTIONS[opt].split(',')))
     par, c = fit(fr, fixed, pts, a, log=False)
@@ -315,6 +327,7 @@ def main():
     ap.add_argument('--pin-min-above', type=float, default=-99.0)
     ap.add_argument('--model-offset', action='store_true')
     ap.add_argument('--model-fan', action='store_true')
+    ap.add_argument('--pin-plaus', type=float, default=0.0)
     ap.add_argument('--skip-low-maxhz', action='store_true')
     ap.add_argument('--iter', type=int, default=4000)
     ap.add_argument('--starts', type=int, default=3)
@@ -322,7 +335,7 @@ def main():
     t0 = time.time()
     models = a.models.split(',')
     OPT['pmax'], OPT['skip_low'] = a.pmax, a.skip_low_maxhz
-    OPT['pin_above'] = a.pin_min_above
+    OPT['pin_above'], OPT['pin_plaus'] = a.pin_min_above, a.pin_plaus
     free = set(filter(None, a.free.split(',')))
     if a.model_offset:
         free |= {'off_' + m for m in models[1:]}
