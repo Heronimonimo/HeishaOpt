@@ -173,6 +173,50 @@ def _pooled(RF, TB, p: dict, start: dict, pts: list[dict], held: dict) -> dict:
     return out
 
 
+def common_holdout(RF, TB, p: dict, start: dict, allp: dict, holdout: int) -> dict:
+    """The scores on the common held-out set: the same split (every holdout-th point per Model and source) of every
+    table source, fitted or not, so jobs fitted on different sources (Panasonic only, Panasonic + HP KEYMARK) are scored
+    on the same points, against the raw reference table as the integration runs it and the Series defaults (start)."""
+    common = []
+    for src, pts in allp.items():
+        common += _split(pts, holdout)[1]
+    held = {}
+    for x in common:
+        if x['src'] == 'panasonic':
+            held.setdefault(x['model'], set()).add((x['out'], x['water']))
+    warm = [x for x in common if x['out'] > 2]
+    cold = [x for x in common if x['out'] <= 2]
+    return {'note': 'the same held-out split of every table source (fitted or not), points above 2 °C (warm) and at '
+                    'or below (cold): fit = this job\'s parameters, raw = the raw reference table as the integration '
+                    'runs it (tables.raw_residual_pct, the Panasonic point left out of its table), start = the '
+                    'Series defaults (the start parameters, hardware files)',
+            'sources': sorted(k for k, v in allp.items() if v),
+            'fit': _per_model(RF, TB, p, warm), 'raw': _per_model_raw(TB, warm, held),
+            'start': _per_model(RF, TB, start, warm), 'fit_cold': _per_model(RF, TB, p, cold),
+            'raw_cold': _per_model_raw(TB, cold, held), 'start_cold': _per_model(RF, TB, start, cold),
+            'pooled': _pooled(RF, TB, p, start, common, held)}
+
+
+def rescore(doc: dict, cache: str) -> dict:
+    """A table-fit result scored again on the complete common held-out set (every source fetched here: a job whose
+    HP KEYMARK fetch failed in CI is scored on the same points as the others). Evaluation only, no fit."""
+    from . import tables as TB
+    RF = core.load()[0]
+    ser = SERIES[doc['label']]
+    with open(os.path.join(os.path.dirname(__file__), os.path.basename(doc['start']))) as f:
+        prior = RF.from_legacy(json.load(f)['params'])
+    start = RF.for_hw({**RF.defaults(), **prior}, ser['hw_name'])
+    for kv in (x for x in (doc.get('set') or '').split(',') if x):
+        k, v = kv.split('=')
+        start[RF.legacy_name(k)] = float(v)
+    if doc.get('dpd_prior'):
+        start[DPD] = doc['dpd_prior']['centre']
+    p = {**RF.defaults(), **RF.from_legacy(doc['params'])}
+    allp = {'panasonic': TB.panasonic_points(ser['models']), 'keymark': TB.keymark_points(ser['models'], cache)}
+    return {**doc, 'common_holdout': common_holdout(RF, TB, p, start, allp, doc['holdout_every']),
+            'sources_available': sorted(k for k, v in allp.items() if v), 'rescored': True}
+
+
 def table_fit(a, RF, FIT) -> None:
     """--tables: the label fitted on manufacturer tables (tables.py: Panasonic and/or HP KEYMARK), all its Models
     together with their own hardware, free the stage-1 set; with --holdout N every N-th point per Model and source is
@@ -217,18 +261,7 @@ def table_fit(a, RF, FIT) -> None:
         f_, h_ = _split(allp[src], a.holdout)
         fitp += f_
         hold += h_
-    # The common held-out set: the same split of every source, fitted or not, so jobs fitted on different sources
-    # (Panasonic only, Panasonic + HP KEYMARK) are scored on the same points, against the raw table (as the
-    # integration runs a Model without a fitted model) and the Series defaults (the start parameters)
-    common, unfitted = [], []
-    for src, pts in allp.items():
-        common += _split(pts, a.holdout)[1]
-        if src not in srcs:
-            unfitted += pts
-    held = {}
-    for x in common:
-        if x['src'] == 'panasonic':
-            held.setdefault(x['model'], set()).add((x['out'], x['water']))
+    unfitted = [x for src, pts in allp.items() if src not in srcs for x in pts]
     # Points at or below 2 °C include defrosts (tables and EN 14825 bins alike), the model is steady: they bound the
     # fit (band ±15 %, as stage 1) instead of pulling it; the sanity bar is on the warm held-out points.
     warm = [x for x in fitp if x['out'] > 2]
@@ -252,18 +285,7 @@ def table_fit(a, RF, FIT) -> None:
            'table_scores_holdout': _per_model(RF, TB, p, [x for x in hold if x['out'] > 2]),
            'table_scores_holdout_cold': _per_model(RF, TB, p, [x for x in hold if x['out'] <= 2]),
            'scores_note': 'fitted / holdout: points above 2 °C; holdout_cold: at or below 2 °C (with defrosts)',
-           'common_holdout': {
-               'note': 'the same held-out split of every table source (fitted or not), points above 2 °C (warm) and at '
-                       'or below (cold): fit = this job\'s parameters, raw = the raw reference table as the integration '
-                       'runs it (tables.raw_residual_pct, the Panasonic point left out of its table), start = the '
-                       'Series defaults (the start parameters, hardware files)',
-               'fit': _per_model(RF, TB, p, [x for x in common if x['out'] > 2]),
-               'raw': _per_model_raw(TB, [x for x in common if x['out'] > 2], held),
-               'start': _per_model(RF, TB, start, [x for x in common if x['out'] > 2]),
-               'fit_cold': _per_model(RF, TB, p, [x for x in common if x['out'] <= 2]),
-               'raw_cold': _per_model_raw(TB, [x for x in common if x['out'] <= 2], held),
-               'start_cold': _per_model(RF, TB, start, [x for x in common if x['out'] <= 2]),
-               'pooled': _pooled(RF, TB, p, start, common, held)},
+           'common_holdout': common_holdout(RF, TB, p, start, allp, a.holdout),
            'unfitted_sources': {'sources': sorted({x['src'] for x in unfitted}),
                                 'fit': _per_model(RF, TB, p, [x for x in unfitted if x['out'] > 2]),
                                 'raw': _per_model_raw(TB, [x for x in unfitted if x['out'] > 2], {})},

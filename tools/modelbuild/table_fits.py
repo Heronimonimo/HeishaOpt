@@ -240,12 +240,17 @@ def main(argv=None) -> None:
     ap.add_argument('--ship', action='store_true', help='also write the passing Models into the fitted model')
     ap.add_argument('--keep', default='', help='labels whose current table_fits.yaml entries stay (not in these results)')
     ap.add_argument('--reject', action='append', default=[], help='label=why: not shipped (physically implausible)')
+    ap.add_argument('--rescore', default='', help='score every result again on the complete common held-out set, HP '
+                    'KEYMARK fetched into this cache directory (start_values.rescore; never committed)')
     a = ap.parse_args(argv)
     docs = {}
     for path in a.results:
         with open(path) as f:
             d = json.load(f)
         if d.get('stage') == 'tables':
+            if a.rescore:
+                from .start_values import rescore
+                d = rescore(d, a.rescore)
             docs[os.path.basename(path)[:-5].split('_stage2_')[-1]] = d
     pick = dict(x.split('=') for x in a.pick.split(',') if x)
     reject = dict(x.split('=', 1) for x in a.reject)
