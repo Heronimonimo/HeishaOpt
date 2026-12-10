@@ -10,8 +10,8 @@ header:
   data_months: "heating months before 1 Nov 2026, 1-minute steady rows"
   converted_from: "series_data.py (9 Dec 2026, parameter names converted to the readable names)"
   description: "iteration Y (8 Dec 2026, run 48167405654): 4 MID-metered MDC07J3E5 units on heatpumpmonitor.org (159, 548, 607, 731), 1-minute steady rows before 1 Nov 2026, air from the weather archive, one level factor per unit (0.95-1.06), soft 19.5 Hz floor; held-out November 2026: 2.4-3.1 % per steady minute with a local level factor"
-series: ["J", "H", "H5", "TCH", "TCH16"]
-table_series: ["H", "H5", "TCH", "TCH16"]
+series: ["J", "H", "H5", "TCH", "TCH16", "HS", "HS5", "JS", "TC16", "TCHS", "TCHS16", "TCK"]
+table_series: ["H", "H5", "TCH", "TCH16", "HS", "HS5", "JS", "TC16", "TCHS", "TCHS16", "TCK"]
 solver:
   newton: true
 parameters:
@@ -78,27 +78,29 @@ per_hardware:
   MDC07H3E5:
     suction_pressure_drop_k: 0.0
     speed_scale: 1.0
-    efficiency_ratio_slope: -0.053351
+    efficiency_ratio_slope: -0.156417
     reversing_valve_exchange_kw_per_k: 0.0
-    compressor_efficiency: 0.782023
+    compressor_efficiency: 0.779373
+    efficiency_speed_curvature: 0.064697
     inverter_loss_share: 0.070025
     compressor_shell_loss_kw_per_k: 0.002
-    discharge_pressure_drop_coefficient: 245.887563
-    plate_hex_water_ua_kw_per_k: 7.507391
+    discharge_pressure_drop_coefficient: 0.0
+    plate_hex_water_ua_kw_per_k: 11.099861
     compressor_leakage_share: 0.085961
-    coil_ua_kw_per_k: 0.885606
+    coil_ua_kw_per_k: 0.443138
   MDC09H3E5:
     suction_pressure_drop_k: 0.0
     speed_scale: 1.0
-    efficiency_ratio_slope: -0.053351
+    efficiency_ratio_slope: -0.156417
     reversing_valve_exchange_kw_per_k: 0.0
-    compressor_efficiency: 0.782023
+    compressor_efficiency: 0.779373
+    efficiency_speed_curvature: 0.064697
     inverter_loss_share: 0.070025
     compressor_shell_loss_kw_per_k: 0.002
-    discharge_pressure_drop_coefficient: 245.887563
-    plate_hex_water_ua_kw_per_k: 7.507391
+    discharge_pressure_drop_coefficient: 0.0
+    plate_hex_water_ua_kw_per_k: 11.099861
     compressor_leakage_share: 0.085961
-    coil_ua_kw_per_k: 0.885606
+    coil_ua_kw_per_k: 0.443138
   MDC05H3E5:
     suction_pressure_drop_k: 0.0
     speed_scale: 1.0
@@ -115,37 +117,286 @@ per_hardware:
   MXC09H3E8:
     suction_pressure_drop_k: 0.0
     speed_scale: 1.0
-    efficiency_ratio_slope: -0.071763
+    efficiency_ratio_slope: -0.113982
     reversing_valve_exchange_kw_per_k: 0.0
-    compressor_efficiency: 0.936618
+    compressor_efficiency: 0.841432
+    efficiency_speed_curvature: 0.026504
     inverter_loss_share: 0.070025
     compressor_shell_loss_kw_per_k: 0.002
-    discharge_pressure_drop_coefficient: 82.007151
-    plate_hex_water_ua_kw_per_k: 15.154117
+    discharge_pressure_drop_coefficient: 0.0
+    plate_hex_water_ua_kw_per_k: 9.588295
     compressor_leakage_share: 0.085961
-    coil_ua_kw_per_k: 0.704674
+    coil_ua_kw_per_k: 0.86037
   MXC12H9E8:
     suction_pressure_drop_k: 0.0
     speed_scale: 1.0
-    efficiency_ratio_slope: -0.071763
+    efficiency_ratio_slope: -0.113982
     reversing_valve_exchange_kw_per_k: 0.0
-    compressor_efficiency: 0.936618
+    compressor_efficiency: 0.841432
+    efficiency_speed_curvature: 0.026504
     inverter_loss_share: 0.070025
     compressor_shell_loss_kw_per_k: 0.002
-    discharge_pressure_drop_coefficient: 82.007151
-    plate_hex_water_ua_kw_per_k: 15.154117
+    discharge_pressure_drop_coefficient: 0.0
+    plate_hex_water_ua_kw_per_k: 9.588295
     compressor_leakage_share: 0.085961
-    coil_ua_kw_per_k: 0.704674
+    coil_ua_kw_per_k: 0.86037
   MXC16H9E8:
     suction_pressure_drop_k: 0.0
     speed_scale: 1.0
-    efficiency_ratio_slope: 0.0088
+    efficiency_ratio_slope: -0.073087
     reversing_valve_exchange_kw_per_k: 0.0
-    compressor_efficiency: 0.98
-    efficiency_speed_curvature: 0.165957
+    compressor_efficiency: 0.971943
+    efficiency_speed_curvature: 0.149084
+    inverter_loss_share: 0.06332
+    compressor_shell_loss_kw_per_k: 0.002
+    discharge_pressure_drop_coefficient: 0.0
+    plate_hex_water_ua_kw_per_k: 40.0
+    compressor_leakage_share: 0.085961
+    coil_ua_kw_per_k: 0.60688
+  UD07HE5:
+    suction_pressure_drop_k: 0.0
+    speed_scale: 1.0
+    efficiency_ratio_slope: 0.029888
+    reversing_valve_exchange_kw_per_k: 0.0
+    compressor_efficiency: 0.750618
+    efficiency_speed_curvature: 0.126466
     inverter_loss_share: 0.070025
     compressor_shell_loss_kw_per_k: 0.002
-    discharge_pressure_drop_coefficient: 39.365116
+    discharge_pressure_drop_coefficient: 0.0
+    plate_hex_water_ua_kw_per_k: 7.772545
+    compressor_leakage_share: 0.085961
+    coil_ua_kw_per_k: 0.635338
+  UD09HE5:
+    suction_pressure_drop_k: 0.0
+    speed_scale: 1.0
+    efficiency_ratio_slope: 0.029888
+    reversing_valve_exchange_kw_per_k: 0.0
+    compressor_efficiency: 0.750618
+    efficiency_speed_curvature: 0.126466
+    inverter_loss_share: 0.070025
+    compressor_shell_loss_kw_per_k: 0.002
+    discharge_pressure_drop_coefficient: 0.0
+    plate_hex_water_ua_kw_per_k: 7.772545
+    compressor_leakage_share: 0.085961
+    coil_ua_kw_per_k: 0.635338
+  UD03HE5:
+    suction_pressure_drop_k: 0.0
+    speed_scale: 1.0
+    efficiency_ratio_slope: 0.145082
+    reversing_valve_exchange_kw_per_k: 0.0
+    compressor_efficiency: 0.94327
+    efficiency_speed_curvature: 0.086415
+    inverter_loss_share: 0.070025
+    compressor_shell_loss_kw_per_k: 0.002
+    discharge_pressure_drop_coefficient: 926.235376
     plate_hex_water_ua_kw_per_k: 20.0
     compressor_leakage_share: 0.085961
-    coil_ua_kw_per_k: 0.799012
+    coil_ua_kw_per_k: 0.3
+  UD05HE5:
+    suction_pressure_drop_k: 0.0
+    speed_scale: 1.0
+    efficiency_ratio_slope: 0.145082
+    reversing_valve_exchange_kw_per_k: 0.0
+    compressor_efficiency: 0.94327
+    efficiency_speed_curvature: 0.086415
+    inverter_loss_share: 0.070025
+    compressor_shell_loss_kw_per_k: 0.002
+    discharge_pressure_drop_coefficient: 926.235376
+    plate_hex_water_ua_kw_per_k: 20.0
+    compressor_leakage_share: 0.085961
+    coil_ua_kw_per_k: 0.3
+  UD07JE5:
+    suction_pressure_drop_k: 0.0
+    speed_scale: 1.0
+    efficiency_ratio_slope: 0.148837
+    reversing_valve_exchange_kw_per_k: 0.0
+    compressor_efficiency: 0.874396
+    efficiency_speed_curvature: 0.062642
+    inverter_loss_share: 0.070025
+    compressor_shell_loss_kw_per_k: 0.002
+    discharge_pressure_drop_coefficient: 268.437003
+    plate_hex_water_ua_kw_per_k: 9.008296
+    compressor_leakage_share: 0.085961
+    coil_ua_kw_per_k: 0.762747
+  UD09JE5:
+    suction_pressure_drop_k: 0.0
+    speed_scale: 1.0
+    efficiency_ratio_slope: 0.148837
+    reversing_valve_exchange_kw_per_k: 0.0
+    compressor_efficiency: 0.874396
+    efficiency_speed_curvature: 0.062642
+    inverter_loss_share: 0.070025
+    compressor_shell_loss_kw_per_k: 0.002
+    discharge_pressure_drop_coefficient: 268.437003
+    plate_hex_water_ua_kw_per_k: 9.008296
+    compressor_leakage_share: 0.085961
+    coil_ua_kw_per_k: 0.762747
+  MXC16J9E8:
+    suction_pressure_drop_k: 0.0
+    speed_scale: 1.0
+    efficiency_ratio_slope: 0.189096
+    reversing_valve_exchange_kw_per_k: 0.0
+    compressor_efficiency: 0.906228
+    efficiency_speed_curvature: 0.312429
+    inverter_loss_share: 0.02
+    compressor_shell_loss_kw_per_k: 0.002
+    discharge_pressure_drop_coefficient: 39.480587
+    plate_hex_water_ua_kw_per_k: 40.0
+    compressor_leakage_share: 0.085961
+    coil_ua_kw_per_k: 0.77143
+  UX09HE5:
+    suction_pressure_drop_k: 0.0
+    speed_scale: 1.0
+    efficiency_ratio_slope: -0.116439
+    reversing_valve_exchange_kw_per_k: 0.0
+    compressor_efficiency: 0.844491
+    efficiency_speed_curvature: 0.079901
+    inverter_loss_share: 0.070025
+    compressor_shell_loss_kw_per_k: 0.002
+    discharge_pressure_drop_coefficient: 0.0
+    plate_hex_water_ua_kw_per_k: 11.793802
+    compressor_leakage_share: 0.085961
+    coil_ua_kw_per_k: 0.85323
+  UX12HE5:
+    suction_pressure_drop_k: 0.0
+    speed_scale: 1.0
+    efficiency_ratio_slope: -0.116439
+    reversing_valve_exchange_kw_per_k: 0.0
+    compressor_efficiency: 0.844491
+    efficiency_speed_curvature: 0.079901
+    inverter_loss_share: 0.070025
+    compressor_shell_loss_kw_per_k: 0.002
+    discharge_pressure_drop_coefficient: 0.0
+    plate_hex_water_ua_kw_per_k: 11.793802
+    compressor_leakage_share: 0.085961
+    coil_ua_kw_per_k: 0.85323
+  UX09HE8:
+    suction_pressure_drop_k: 0.0
+    speed_scale: 1.0
+    efficiency_ratio_slope: -0.116439
+    reversing_valve_exchange_kw_per_k: 0.0
+    compressor_efficiency: 0.844491
+    efficiency_speed_curvature: 0.079901
+    inverter_loss_share: 0.070025
+    compressor_shell_loss_kw_per_k: 0.002
+    discharge_pressure_drop_coefficient: 0.0
+    plate_hex_water_ua_kw_per_k: 11.793802
+    compressor_leakage_share: 0.085961
+    coil_ua_kw_per_k: 0.85323
+  UX12HE8:
+    suction_pressure_drop_k: 0.0
+    speed_scale: 1.0
+    efficiency_ratio_slope: -0.116439
+    reversing_valve_exchange_kw_per_k: 0.0
+    compressor_efficiency: 0.844491
+    efficiency_speed_curvature: 0.079901
+    inverter_loss_share: 0.070025
+    compressor_shell_loss_kw_per_k: 0.002
+    discharge_pressure_drop_coefficient: 0.0
+    plate_hex_water_ua_kw_per_k: 11.793802
+    compressor_leakage_share: 0.085961
+    coil_ua_kw_per_k: 0.85323
+  UQ09HE8:
+    suction_pressure_drop_k: 0.0
+    speed_scale: 1.0
+    efficiency_ratio_slope: -0.116439
+    reversing_valve_exchange_kw_per_k: 0.0
+    compressor_efficiency: 0.844491
+    efficiency_speed_curvature: 0.079901
+    inverter_loss_share: 0.070025
+    compressor_shell_loss_kw_per_k: 0.002
+    discharge_pressure_drop_coefficient: 0.0
+    plate_hex_water_ua_kw_per_k: 11.793802
+    compressor_leakage_share: 0.085961
+    coil_ua_kw_per_k: 0.85323
+  UQ12HE8:
+    suction_pressure_drop_k: 0.0
+    speed_scale: 1.0
+    efficiency_ratio_slope: -0.116439
+    reversing_valve_exchange_kw_per_k: 0.0
+    compressor_efficiency: 0.844491
+    efficiency_speed_curvature: 0.079901
+    inverter_loss_share: 0.070025
+    compressor_shell_loss_kw_per_k: 0.002
+    discharge_pressure_drop_coefficient: 0.0
+    plate_hex_water_ua_kw_per_k: 11.793802
+    compressor_leakage_share: 0.085961
+    coil_ua_kw_per_k: 0.85323
+  UX16HE8:
+    suction_pressure_drop_k: 0.0
+    speed_scale: 1.0
+    efficiency_ratio_slope: -0.073087
+    reversing_valve_exchange_kw_per_k: 0.0
+    compressor_efficiency: 0.971943
+    efficiency_speed_curvature: 0.149084
+    inverter_loss_share: 0.06332
+    compressor_shell_loss_kw_per_k: 0.002
+    discharge_pressure_drop_coefficient: 0.0
+    plate_hex_water_ua_kw_per_k: 40.0
+    compressor_leakage_share: 0.085961
+    coil_ua_kw_per_k: 0.60688
+  UQ16HE8:
+    suction_pressure_drop_k: 0.0
+    speed_scale: 1.0
+    efficiency_ratio_slope: -0.073087
+    reversing_valve_exchange_kw_per_k: 0.0
+    compressor_efficiency: 0.971943
+    efficiency_speed_curvature: 0.149084
+    inverter_loss_share: 0.06332
+    compressor_shell_loss_kw_per_k: 0.002
+    discharge_pressure_drop_coefficient: 0.0
+    plate_hex_water_ua_kw_per_k: 40.0
+    compressor_leakage_share: 0.085961
+    coil_ua_kw_per_k: 0.60688
+  UXZ09KE5:
+    suction_pressure_drop_k: 0.0
+    speed_scale: 1.0
+    efficiency_ratio_slope: -0.015418
+    reversing_valve_exchange_kw_per_k: 0.0
+    compressor_efficiency: 0.894737
+    efficiency_speed_curvature: 0.0893
+    inverter_loss_share: 0.02
+    compressor_shell_loss_kw_per_k: 0.002
+    discharge_pressure_drop_coefficient: 0.0
+    plate_hex_water_ua_kw_per_k: 9.317006
+    compressor_leakage_share: 0.085961
+    coil_ua_kw_per_k: 0.677747
+  UXZ12KE5:
+    suction_pressure_drop_k: 0.0
+    speed_scale: 1.0
+    efficiency_ratio_slope: -0.015418
+    reversing_valve_exchange_kw_per_k: 0.0
+    compressor_efficiency: 0.894737
+    efficiency_speed_curvature: 0.0893
+    inverter_loss_share: 0.02
+    compressor_shell_loss_kw_per_k: 0.002
+    discharge_pressure_drop_coefficient: 0.0
+    plate_hex_water_ua_kw_per_k: 9.317006
+    compressor_leakage_share: 0.085961
+    coil_ua_kw_per_k: 0.677747
+  UXZ09KE8:
+    suction_pressure_drop_k: 0.0
+    speed_scale: 1.0
+    efficiency_ratio_slope: -0.015418
+    reversing_valve_exchange_kw_per_k: 0.0
+    compressor_efficiency: 0.894737
+    efficiency_speed_curvature: 0.0893
+    inverter_loss_share: 0.02
+    compressor_shell_loss_kw_per_k: 0.002
+    discharge_pressure_drop_coefficient: 0.0
+    plate_hex_water_ua_kw_per_k: 9.317006
+    compressor_leakage_share: 0.085961
+    coil_ua_kw_per_k: 0.677747
+  UXZ12KE8:
+    suction_pressure_drop_k: 0.0
+    speed_scale: 1.0
+    efficiency_ratio_slope: -0.015418
+    reversing_valve_exchange_kw_per_k: 0.0
+    compressor_efficiency: 0.894737
+    efficiency_speed_curvature: 0.0893
+    inverter_loss_share: 0.02
+    compressor_shell_loss_kw_per_k: 0.002
+    discharge_pressure_drop_coefficient: 0.0
+    plate_hex_water_ua_kw_per_k: 9.317006
+    compressor_leakage_share: 0.085961
+    coil_ua_kw_per_k: 0.677747

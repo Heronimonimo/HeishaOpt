@@ -20,10 +20,13 @@ no level now. See the [changelog](../CHANGELOG.md).)
 **Trained on table data.** The Model's manufacturer tables (the Panasonic service-manual capacity table and/or the
 HP KEYMARK EN 14825 / EN 14511 data) are used:
 
-- **Bronze (table fit):** the cycle model is fitted on the tables, and it reproduces table points it did not see
-  within `levels.table_holdout_max_pct` (mean abs error of the electricity). Its parameters ship in the fitted model.
-- **Bronze (table, not fitted):** the fit does not meet that bar (or is not done yet); HeishaOpt uses the raw
-  reference table.
+- **Bronze (table fit):** the cycle model is fitted on the tables. It ships in the fitted model when, on table points
+  it did not see (every third point per Model and source, Panasonic and HP KEYMARK alike), it predicts the electricity
+  better than the raw reference table as HeishaOpt would use it, solves every one of those points and its parameters
+  are physically sane (the compressor efficiency not at its bound). Every Model with a table is meant to run on such a
+  fit.
+- **Bronze (table, not fitted):** the fit lost to the raw table (or its parameters are not plausible); HeishaOpt uses
+  the raw reference table. The Models and the reason are listed in `tools/modelbuild/config/raw_table_only.yaml`.
 
 Either way the table fit's score on held-out table points is shown as information. For Series with public live data,
 the docs show how far a table fit is from real measurements (the selection gate's table-data column): that is the

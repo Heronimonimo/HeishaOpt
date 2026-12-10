@@ -130,7 +130,9 @@ def evaluate(chosen: dict, run: str, limit: float, reject: dict | None = None) -
                          'passed': bool(ok)}
         w = (ch.get('pooled') or {}).get('warm') or {}
         c = (ch.get('pooled') or {}).get('cold') or {}
-        res['labels'][label] = {'hw': LABEL_HW.get(label, label), 'job': job, 'run': run, 'sources': d.get('tables_fitted') or [],
+        runs = dict(x.split('=', 1) for x in run.split(',') if '=' in x)   # "TF2=id,TF3=id": per round (job prefix)
+        res['labels'][label] = {'hw': LABEL_HW.get(label, label), 'job': job,
+                                'run': runs.get(job.split('-')[0], run) if runs else run, 'sources': d.get('tables_fitted') or [],
                                 'set': d.get('set') or '', 'at_bounds': d.get('at_bounds') or [],
                                 'decision': why, 'pooled_n': w.get('n_common'), 'pooled_fit_abs_pct': w.get('fit_abs_pct'),
                                 'pooled_raw_abs_pct': w.get('raw_abs_pct'), 'pooled_start_abs_pct': w.get('start_abs_pct'),
@@ -246,7 +248,7 @@ def ship(res: dict) -> list[str]:
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument('results', nargs='+', help='result json files of a table-fit round')
-    ap.add_argument('--run', default='')
+    ap.add_argument('--run', default='', help='the run id, or ROUND=id,... when the results come from several rounds')
     ap.add_argument('--pick', default='', help='label=job,...')
     ap.add_argument('--write', action='store_true')
     ap.add_argument('--ship', action='store_true', help='also write the passing Models into the fitted model')

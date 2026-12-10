@@ -11,8 +11,8 @@ days: 0
 test_from: "2026-10-01"     # rows from here on are scored, not fitted
 start: "tools/modelbuild/series_Y.json"
 levels:                     # support levels per Model (support.py, docs/support-levels.md; three levels, 10 Dec 2026)
-  table_holdout_max_pct: 5.0   # Bronze: a table fit with at most this mean abs error on held-out table points ships
-                               # its parameters (else the raw table); the score is shown either way, not a level bar
+  table_holdout_max_pct: 5.0   # Bronze: shown as information beside a table fit's held-out score; a table fit ships
+                               # when it beats the raw table on held-out table points (table_fits.decide, 10 Dec 2026)
   silver_min_units: 2          # Silver: at least this many qualifying public units in the Series (units.yaml)
   silver_min_winters: 1        # Silver: at least this many full heating seasons (mid Oct - mid Apr) of one unit's data
                                # Gold: Silver + verified (>= 1 accepted user report that does not contradict the model)
