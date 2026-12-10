@@ -20,6 +20,9 @@ function (power) evaluates any variant:
   --pin-min-above T  pin KEYMARK min-load points to min_hz only where the outdoor temperature is above T (°C): in the
                      cold Panasonic raises the minimum frequency, so a lowest setting there is not min_hz; colder
                      min-load points are fitted as ordinary points (frequency solved, checked against the range)
+  --model-offset     one additive electricity per Model (kW, fitted; the 5J's offset fixed at 0): the bigger Models
+                     run the same compressor with a faster fan setting / bigger pump share, KEYMARK shows them 2-12 %
+                     higher at the same minimum-load heat
   --holdout-model M  fit without Model M's points; M is scored as the held-out Model (leave-one-Model-out)
   --pmax             the Model's maximum electrical input (service manual PAPAMY2003034CE: 5J 12 A / 2.59 kW, 7J 17 A /
                      3.71 kW, 9J 17 A / 3.83 kW): Panasonic caps the frequency on current, so a point's model input may
@@ -117,7 +120,8 @@ def datasheet(par):
 
 
 def make_unpack(free, fixed):
-    names = list(BASE) + [n for n in ('hzs', 'kv', 'ks', 'ki', 'kv1', 'kl', 'ks1', 'pf') if n in free]
+    names = list(BASE) + [n for n in ('hzs', 'kv', 'ks', 'ki', 'kv1', 'kl', 'ks1', 'pf') if n in free] + \
+        sorted(n for n in free if n.startswith('off_'))
 
     def unpack(th):
         par = dict(fixed)
@@ -130,6 +134,8 @@ def make_unpack(free, fixed):
         par['d'] = abs(par['d'])
         if 'hzs' in free:
             par['hzs'] = min(1.6, max(0.6, abs(par['hzs'])))
+        for n in [k for k in par if k.startswith('off_')]:
+            par[n] = min(0.3, max(-0.1, par[n]))
         for n in ('kv', 'ks', 'ki', 'kv1', 'kl', 'ks1', 'pf'):
             if n in free:
                 par[n] = min(0.5, abs(par[n]))
@@ -142,12 +148,13 @@ def residuals(par, pts, xref):
     for x in pts:
         mn, mx = v9.fminmax(x['lim'], x['ta'])
         try:
+            off = par.get('off_' + x['model'], 0.0)
             if x['src'] == 'kmin':
                 p, qq, te = power(par, x['q'], x['ta'], x['tw'], x['rh'], xref, f_fixed=mn)
-                out.append((x, p, mn, qq))
+                out.append((x, p + off, mn, qq))
             else:
                 p, f, te = power(par, x['q'], x['ta'], x['tw'], x['rh'], xref)
-                out.append((x, p, f, None))
+                out.append((x, p + off, f, None))
         except (ValueError, ZeroDivisionError, OverflowError):
             out.append((x, None, None, None))
     return out
@@ -237,9 +244,9 @@ def fit(free, fixed, pts, a, log=True):
     random.seed(1)
     best = None
     for k in range(a.starts):
-        x0 = [START[n] * (1 + random.uniform(-0.15, 0.15)) for n in names]
-        th, c = v9.nelder_mead(f, x0, [STEP[n] for n in names], a.iter)
-        th, c = v9.nelder_mead(f, th, [STEP[n] / 4 for n in names], a.iter // 2)
+        x0 = [START.get(n, 0.02) * (1 + random.uniform(-0.15, 0.15)) for n in names]
+        th, c = v9.nelder_mead(f, x0, [STEP.get(n, 0.02) for n in names], a.iter)
+        th, c = v9.nelder_mead(f, th, [STEP.get(n, 0.02) / 4 for n in names], a.iter // 2)
         if log:
             print(f'start {k}: cost {c:.4f} ' + ' '.join(f'{n}={unpack(th)[n]:.4g}' for n in names), flush=True)
         if best is None or c < best[1]:
@@ -298,6 +305,7 @@ def main():
     ap.add_argument('--speed', default='', choices=['', 'auto', 'all'])
     ap.add_argument('--ridge', type=float, default=0.05)
     ap.add_argument('--pin-min-above', type=float, default=-99.0)
+    ap.add_argument('--model-offset', action='store_true')
     ap.add_argument('--skip-low-maxhz', action='store_true')
     ap.add_argument('--iter', type=int, default=4000)
     ap.add_argument('--starts', type=int, default=3)
@@ -307,6 +315,8 @@ def main():
     OPT['pmax'], OPT['skip_low'] = a.pmax, a.skip_low_maxhz
     OPT['pin_above'] = a.pin_min_above
     free = set(filter(None, a.free.split(',')))
+    if a.model_offset:
+        free |= {'off_' + m for m in models[1:]}
     fixed = {'b': a.b, 'split': a.split, 'fan_slope': a.fan_slope, 'fan_r20': a.fan_r20, 'fan_ta': a.fan_ta,
              'fan_exp': a.fan_exp, 'ds_flow': a.ds_flow}
     pts_all = load_points(models)
