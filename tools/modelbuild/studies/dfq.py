@@ -6,7 +6,7 @@
   B  split, clean coil: level kB on the clean-coil steady rows only (≤ 25 min since a defrost, or no defrost in the
      next 120 min) + the same defrost term. HP_KWH is measured against the clean-coil COP (defrost_plan), so its ice
      penalty is counted once.
-  C  lumped: P = k · cycle · (1 + d · rate(J, air, RH)), k and d least squares on the train windows (15 min, running,
+  C  lumped (C15 / C60): P = k · cycle · (1 + d · rate(J, air, RH)), k and d least squares on the train windows (15 / 60 min, running,
      defrost / icing / recovery minutes included)
   A0, B0: A and B without the defrost term (reference)
 
@@ -222,20 +222,29 @@ def unit(sid, a, pool, DP):
     def pred_rows(rows):
         c = pool.map(_power, [(r['q'], r['flowT'], r['lpm'], r['air'], r['rh']) for r in rows], chunksize=10)
         return [dict(r, cyc=x) for r, x in zip(rows, c) if x]
-    trw = windows(R, 15, eps, heater, tr0, cut)
-    res['train_windows_15'] = len(trw)
-    if len(trw) > a.train_windows:
-        trw = rnd.sample(trw, a.train_windows)
-    trw = pred_rows(trw)
-    ka, kb = _lsq2([(r['cyc'], r['cyc'] * rate(r)) for r in trw], [r['pel'] for r in trw])
-    kC, dC = ka, kb / ka
-    kC0 = sum(r['pel'] for r in trw) / sum(r['cyc'] for r in trw)
-    res['C'] = {'k': round(kC, 4), 'd_per_defrost_per_h': round(dC, 4), 'n_train': len(trw), 'k_no_defrost_term': round(kC0, 4)}
+    C = {}
+    for Lw, nmax in ((15, a.train_windows), (60, a.train_windows // 3)):
+        trw = windows(R, Lw, eps, heater, tr0, cut)
+        n_all = len(trw)
+        if len(trw) > nmax:
+            trw = rnd.sample(trw, nmax)
+        trw = pred_rows(trw)
+        ka, kb = _lsq2([(r['cyc'], r['cyc'] * rate(r)) for r in trw], [r['pel'] for r in trw])
+        C[Lw] = (ka, kb / ka)
+        res[f'C{Lw}'] = {'k': round(ka, 4), 'd_per_defrost_per_h': round(kb / ka, 4), 'n_train': len(trw), 'n_train_all': n_all,
+                         'k_no_defrost_term': round(sum(r['pel'] for r in trw) / sum(r['cyc'] for r in trw), 4)}
+        if Lw == 15:
+            trw15 = trw
+    trw = trw15
+    kC, dC = C[15]
+    kC0 = res['C15']['k_no_defrost_term']
+    res['C'] = res['C15']
     hp = DP.HP_KWH['J']
     variants = {
         'A': lambda r: kA * r['cyc'] + rate(r) * L * hp,
         'B': lambda r: kB * r['cyc'] + rate(r) * L * hp,
-        'C': lambda r: kC * r['cyc'] * (1 + dC * rate(r)),
+        'C15': lambda r: kC * r['cyc'] * (1 + dC * rate(r)),
+        'C60': lambda r: C[60][0] * r['cyc'] * (1 + C[60][1] * rate(r)),
         'A0_no_defrost_term': lambda r: kA * r['cyc'],
         'B0_no_defrost_term': lambda r: kB * r['cyc'],
         'C0_one_factor_on_windows': lambda r: kC0 * r['cyc'],
@@ -247,13 +256,50 @@ def unit(sid, a, pool, DP):
         res[f'test_{Lw}_n'] = len(te)
         res[f'test_{Lw}_defrosts'] = sum(r['ndef'] for r in te)
         res[f'test_{Lw}_air_median'] = round(S.median(r['air'] for r in te), 1) if te else None
+        if Lw == 60:
+            res['averaging_check_60'] = averaging_check(R, te, rnd, pool, a.avg_windows)
+    return res
+
+
+def averaging_check(R, te, rnd, pool, nmax):
+    """The averaging (nonlinearity) loss: the cycle model on the 60-min averaged inputs (as scored above) against the
+    mean of its 1-minute predictions over the same window's heating minutes (heat > 300 W; defrost minutes 0 here,
+    their cost is the defrost term either way). Energy ratio averaged / integrated, by air band, on a sample."""
+    rows = rnd.sample(te, min(nmax, len(te)))
+    jobs, idx = [], []
+    for k, r in enumerate(rows):
+        for t in range(r['ts'], r['ts'] + 3600, 60):
+            m = R[t]
+            if m['heatpump_heat'] > 300 and m.get('heatpump_flowT') is not None:
+                fr = m.get('heatpump_flowrate')
+                lpm = fr if fr is not None and 3 < fr < 60 else r['lpm']
+                jobs.append((m['heatpump_heat'] / 1000, m['heatpump_flowT'], lpm, m['wx_T'], m.get('wx_rh') or 85.0))
+                idx.append(k)
+    out = pool.map(_power, jobs, chunksize=50)
+    integ, bad = [0.0] * len(rows), [0] * len(rows)
+    for k, v in zip(idx, out):
+        if v is None:
+            bad[k] += 1
+        else:
+            integ[k] += v / 60.0
+    keep = [k for k in range(len(rows)) if bad[k] <= 3]
+    res = {}
+    for name, f in (('all', lambda r: True), ('air<5', lambda r: r['air'] < 5), ('-2..2', lambda r: -2 <= r['air'] < 2),
+                    ('air>=5', lambda r: r['air'] >= 5), ('with_defrost', lambda r: r['ndef'] > 0)):
+        kk = [k for k in keep if f(rows[k])]
+        if len(kk) >= 5:
+            av, it = sum(rows[k]['cyc'] for k in kk), sum(integ[k] for k in kk)
+            res[name] = {'n': len(kk), 'averaged_over_integrated_pct': round(100 * (av / it - 1), 2),
+                         'meas_over_integrated_pct': round(100 * (sum(rows[k]['pel'] for k in kk) / it - 1), 2),
+                         'meas_over_averaged_pct': round(100 * (sum(rows[k]['pel'] for k in kk) / av - 1), 2)}
     return res
 
 
 def table(sid, r) -> str:
     out = [f"## unit {sid}: defrost handling A / B / C (test from {r['test_from']}, train {r['train_from']}..)", '',
            f"levels: kA {r['steady']['kA']}, kB {r['steady']['kB']}, defrost L {r['defrost_level']['level']}, "
-           f"C k {r['C']['k']} d {r['C']['d_per_defrost_per_h']}", '']
+           f"C15 k {r['C15']['k']} d {r['C15']['d_per_defrost_per_h']}, C60 k {r['C60']['k']} d {r['C60']['d_per_defrost_per_h']}; "
+           f"averaging check 60 min: {json.dumps(r.get('averaging_check_60'))}", '']
     for Lw in (15, 60):
         out += [f"### {Lw}-min windows (n {r[f'test_{Lw}_n']}, defrosts {r[f'test_{Lw}_defrosts']})", '',
                 '| variant | cell | n | MAPE % | energy bias % |', '|---|---|---|---|---|']
@@ -276,6 +322,7 @@ def main(argv=None):
     ap.add_argument('--train-from', default='2025-10-01')
     ap.add_argument('--steady-rows', type=int, default=6000)
     ap.add_argument('--train-windows', type=int, default=4000)
+    ap.add_argument('--avg-windows', type=int, default=300)
     a, _ = ap.parse_known_args(argv)
     oem.STABLE_K, oem.NO_HEATER, oem.IDLE_HEAT, oem.BACKUP_HEATER = 1.0, True, True, True
     RF = core.load()[0]
