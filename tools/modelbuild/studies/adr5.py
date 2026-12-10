@@ -376,9 +376,10 @@ SERIES_P = {   # name: (start, lo, hi)
     'k_ice': (0.5, 0.0, 6.0),
     'G': (1.0, 0.02, 20.0),       # (a) beta: frost capture share; (b) M_ice: kg of frost at ice 1
     'e0': (0.1, 0.0, 1.0),        # kWh: coil warm-up per defrost
-    'a_qs': (0.5, 0.0, 4.0), 'tau_qs': (4.0, 1.0, 15.0), 'a_ps': (-0.05, -0.4, 0.4), 'tau_ps': (30.0, 10.0, 120.0),
-    'a_qd': (0.8, 0.0, 4.0), 'tau_qd': (3.0, 1.0, 15.0), 'a_pd': (0.0, -0.4, 0.4), 'tau_pd': (15.0, 5.0, 120.0),
+    'a_qs': (0.5, 0.0, 8.0), 'tau_qs': (4.0, 1.0, 15.0), 'a_ps': (-0.05, -0.4, 0.4), 'tau_ps': (30.0, 10.0, 120.0),
+    'a_qd': (0.8, 0.0, 8.0), 'tau_qd': (3.0, 1.0, 15.0), 'a_pd': (0.0, -0.4, 0.4), 'tau_pd': (15.0, 5.0, 120.0),
     'b_stop': (0.1, 0.0, 1.0), 'tau_stop': (3.0, 1.0, 20.0),
+    'dte_trig': (0.0, -8.0, 4.0),  # K on the modelled pipe temperature for the trigger only (free with --free-trigger-offset)
 }
 NAMES = list(SERIES_P)
 
@@ -484,7 +485,7 @@ def sim_interval(M, U, ep, cap_mult=3.0):
             clock += 1
             x = k * M.ice(U.sid, ma, mb)
             te = RF._coil_te(U.air[j], U.rh[j], U.qe[j], U.g0[j] / (1.0 + min(3.0, x)), flat, kfr)
-            below = below + 1 if te < U.line[j] else 0
+            below = below + 1 if te + M.s['dte_trig'] < U.line[j] else 0
             if clock > minh and below >= below_n:
                 return clock
             if force and force_t is not None and clock >= force and U.outu[j] < force_t:
@@ -534,7 +535,7 @@ def frost_cycle(M, tp, hz, k_series_ff=1.0, detail=False):
         dq, dp = M.recov(1, m)
         sq += v[1] * hf - dq
         sp += v[0] * (1 + dp)
-        below = below + 1 if v[2] < tp['line'] else 0
+        below = below + 1 if v[2] + M.s['dte_trig'] < tp['line'] else 0
         if (m > minh and below >= below_n) or (force and force_t is not None and m >= force and tp['out'] < force_t):
             trig = m
             break
@@ -1022,7 +1023,7 @@ def build_fit(M, Us, rows, eps, stops, ivs, tps, shares, free_units, series_free
         'stops': (lambda M_: stop_res(M_, stops), ('b_stop', 'tau_stop'), shares['stops']),
     }
     if ivs and shares.get('intervals'):
-        blocks['intervals'] = (lambda M_: int_res(M_, Us, ivs), ('k_ice', 'unit'), shares['intervals'])
+        blocks['intervals'] = (lambda M_: int_res(M_, Us, ivs), ('k_ice', 'dte_trig', 'unit'), shares['intervals'])
     if tps and shares.get('tables'):
         blocks['tables'] = (lambda M_: tab_res(M_, tps), tuple(NAMES), shares['tables'])
     bounds = {k: (v[1], v[2]) for k, v in SERIES_P.items()}
@@ -1045,7 +1046,7 @@ def fit_series(M, Us, data, tps, a, log, series_free=None, free_units=None, oute
     rows, eps, stops, ivs = data
     shares = {'rows': a.share_live * 0.78, 'events': a.share_live * 0.15, 'stops': a.share_live * 0.07,
               'tables': a.share_tables if tps else 0.0, 'intervals': a.share_interval}
-    sfree = list(series_free if series_free is not None else NAMES)
+    sfree = list(series_free if series_free is not None else [n for n in NAMES if n != 'dte_trig' or a.free_trigger_offset])
     if not stops:
         sfree = [n for n in sfree if n not in ('b_stop', 'tau_stop')]
     fu = sorted(free_units if free_units is not None else {r['u'] for r in rows})
@@ -1088,8 +1089,8 @@ def score_windows(M, Us, W, Afac, rate_series, DP, hp, extra=None):
                 continue
             res = {'n': len(ws)}
             variants = {'ADR5': lambda w, m: adr_window(M, Us[w['u']], w, m),
-                        'A': lambda w, m: a_window(w, Afac[w['u']]['kA'], Afac[w['u']]['L'], rate_series, DP, hp, m),
-                        'A0_no_defrost_term': lambda w, m: a_window(w, Afac[w['u']]['kA'], 1.0, rate_series, DP, hp, m, False)}
+                        'A': lambda w, m: a_window(dict(w, g=w.get('g_ship', w['g'])), Afac[w['u']]['kA'], Afac[w['u']]['L'], rate_series, DP, hp, m),
+                        'A0_no_defrost_term': lambda w, m: a_window(dict(w, g=w.get('g_ship', w['g'])), Afac[w['u']]['kA'], 1.0, rate_series, DP, hp, m, False)}
             variants.update(extra or {})
             for v, fn in variants.items():
                 pe = [fn(w, 'P') for w in ws]
@@ -1122,6 +1123,8 @@ def main(argv=None):
     ap.add_argument('--share-tables', type=float, default=0.3)
     ap.add_argument('--share-interval', type=float, default=0.2)
     ap.add_argument('--no-tables', action='store_true')
+    ap.add_argument('--free-trigger-offset', action='store_true', help='fit a Series offset (K) on the modelled pipe '
+                    'temperature the trigger sees (dte_trig)')
     ap.add_argument('--bronze', action='store_true')
     ap.add_argument('--donor', default='L')
     ap.add_argument('--donor-units', default='644,648,405')
@@ -1489,7 +1492,7 @@ def bronze(a, Us, W, Afac, tpts, units, p_ship, RF, HC, MH, DP, pool, pool_grids
     gt = pool_grids(jobs)
     for w in W:
         if gb.get((w['u'], w['kind'], w['i0'])) and gt.get((w['u'], w['kind'], w['i0'])):
-            Wb.append(dict(w, g=gb[(w['u'], w['kind'], w['i0'])], g_tf=gt[(w['u'], w['kind'], w['i0'])]))
+            Wb.append(dict(w, g=gb[(w['u'], w['kind'], w['i0'])], g_tf=gt[(w['u'], w['kind'], w['i0'])], g_ship=w['g']))
     for win in a.local_windows.split(','):
         lo_, hi_ = (_ts(x) for x in win.split(':'))
         M2 = copy.deepcopy(Mj)
