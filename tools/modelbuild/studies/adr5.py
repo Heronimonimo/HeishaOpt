@@ -347,6 +347,30 @@ def prep_unit(sid, a, p, cond, rate_series, DP, MH, RF):
     return U
 
 
+def rerate(U, series, DP):
+    """A copy of U whose clock driver (b) runs on another Series' rate table (Bronze: the donor's)."""
+    import copy
+    V = copy.copy(U)
+    V.db, V.mb = [], []
+    mb = 0.0
+    n = len(U.t)
+    for i in range(n):
+        k = U.kind[i]
+        if k in (1, 2):
+            d = DP.rate(series, U.air[i], U.rh[i]) / 60.0
+            mb += d
+        else:
+            d = 0.0
+            if k == 0:
+                mb *= U.melt[i]
+        V.db.append(d)
+        V.mb.append(mb)
+        if k == 3 and (i + 1 == n or U.kind[i + 1] != 3):
+            mb = 0.0
+    V.eps = [dict(e, mb=V.mb[e['i0'] - 1]) for e in U.eps]
+    return V
+
+
 # --------------------------------------------------------------------------------------------------- parameters
 SERIES_P = {   # name: (start, lo, hi)
     'k_ice': (0.5, 0.0, 6.0),
@@ -1248,7 +1272,9 @@ def main(argv=None):
         M.P_def = S.median(e['Pm'] for e in eps) if eps else 1.0
         log(f'{tag}: rows {len(rows)}, defrosts {len(eps)}, stops {len(stops)}, intervals {len(ivs)} ({time.time() - t0:.0f} s)')
         tps_all = tables_for(M, base_p, tag) if tpts else []
-        tps = [x for x in tps_all if x is not None and not x.get('held')]
+        # points at or below -10 C are left out of the ADR parameters' fit: there the tables sit below the steady
+        # cycle (its extrapolation, not defrosts) and would pull the defrost terms the wrong way
+        tps = [x for x in tps_all if x is not None and not x.get('held') and x['out'] > -10]
         fit = fit_series(M, Us, (rows, eps, stops, ivs), tps, a, log)
         # the event duration from the observed defrosts (for the table cycles and the plan): D = d0 + d1 m_frost
         xs = [(M.mfrost(e['u'], e['ma'], e['mb']), e['D']) for e in eps]
@@ -1451,7 +1477,7 @@ def bronze(a, Us, W, Afac, tpts, units, p_ship, RF, HC, MH, DP, pool, pool_grids
     Ub = {}
     for u in units:
         pu = {**RF.for_hw(pcur, UNIT_MODEL[u]), '_newton': True}
-        Ub[u] = copy.copy(Us[u])
+        Ub[u] = rerate(Us[u], a.donor, DP) if a.driver == 'b' else copy.copy(Us[u])
         Ub[u].p = pu
     Wb = []
     jobs = []
