@@ -89,8 +89,9 @@ table_points:
   # keymark: EN 14825 declared part load (Pdh = heat_kw, COPd = cop, elec_kw = Pdh / COPd), climate average /
   #   colder / warmer, application W35 / W55, bin A (-7), B (+2), C (+7), D (+12), E (TOL), F (Tbiv), G (-15);
   #   water_c from the EN 14825 variable-outlet schedule (keymark.SCHEDULE); load_kw = the building load
-  #   Prated·(Tj-16)/(Tdesign-16); cycling: true where Pdh > 1.02·load (on/off, COPd includes Cdh): kept for
-  #   reference, never fitted.
+  #   Prated·(Tj-16)/(Tdesign-16); min_load: true where Pdh > 1.02·load: the unit steady at its lowest setting
+  #   (COPd = the COP measured there; the cycling loss Cdh enters only the SCOP, EN 14825:2016, DTI report
+  #   300-KLAB-17-039); fitted as a steady point like the others.
   sources:
     - id: "panasonic"
       kind: "panasonic"
@@ -279,7 +280,7 @@ table_points:
       elec_kw: 3.7676
       prated_kw: 12.0
       load_kw: 10.615
-      cycling: false
+      min_load: false
     - src: "keymark4139"
       standard: "EN 14825"
       climate: "average"
@@ -292,8 +293,8 @@ table_points:
       elec_kw: 1.6919
       prated_kw: 12.0
       load_kw: 6.462
-      cycling: true
-      reason: "Pdh 6.7 kW > 1.02 x load 6.46 kW: on/off, COPd includes Cdh"
+      min_load: true
+      reason: "Pdh 6.7 kW > 1.02 x load 6.46 kW: steady at the unit's lowest setting; COPd excludes cycling (Cdh only in the SCOP), DTI 300-KLAB-17-039 / EN 14825:2016"
     - src: "keymark4139"
       standard: "EN 14825"
       climate: "average"
@@ -306,8 +307,8 @@ table_points:
       elec_kw: 0.86
       prated_kw: 12.0
       load_kw: 4.154
-      cycling: true
-      reason: "Pdh 5.1 kW > 1.02 x load 4.15 kW: on/off, COPd includes Cdh"
+      min_load: true
+      reason: "Pdh 5.1 kW > 1.02 x load 4.15 kW: steady at the unit's lowest setting; COPd excludes cycling (Cdh only in the SCOP), DTI 300-KLAB-17-039 / EN 14825:2016"
     - src: "keymark4139"
       standard: "EN 14825"
       climate: "average"
@@ -320,8 +321,8 @@ table_points:
       elec_kw: 0.7614
       prated_kw: 12.0
       load_kw: 1.846
-      cycling: true
-      reason: "Pdh 6 kW > 1.02 x load 1.85 kW: on/off, COPd includes Cdh"
+      min_load: true
+      reason: "Pdh 6 kW > 1.02 x load 1.85 kW: steady at the unit's lowest setting; COPd excludes cycling (Cdh only in the SCOP), DTI 300-KLAB-17-039 / EN 14825:2016"
     - src: "keymark4139"
       standard: "EN 14825"
       climate: "average"
@@ -334,7 +335,7 @@ table_points:
       elec_kw: 4.6875
       prated_kw: 12.0
       load_kw: 12.0
-      cycling: false
+      min_load: false
     - src: "keymark4139"
       standard: "EN 14825"
       climate: "average"
@@ -347,7 +348,7 @@ table_points:
       elec_kw: 5.3202
       prated_kw: 12.0
       load_kw: 10.615
-      cycling: false
+      min_load: false
     - src: "keymark4139"
       standard: "EN 14825"
       climate: "average"
@@ -360,7 +361,7 @@ table_points:
       elec_kw: 1.9122
       prated_kw: 12.0
       load_kw: 6.462
-      cycling: false
+      min_load: false
     - src: "keymark4139"
       standard: "EN 14825"
       climate: "average"
@@ -373,8 +374,8 @@ table_points:
       elec_kw: 1.0731
       prated_kw: 12.0
       load_kw: 4.154
-      cycling: true
-      reason: "Pdh 4.7 kW > 1.02 x load 4.15 kW: on/off, COPd includes Cdh"
+      min_load: true
+      reason: "Pdh 4.7 kW > 1.02 x load 4.15 kW: steady at the unit's lowest setting; COPd excludes cycling (Cdh only in the SCOP), DTI 300-KLAB-17-039 / EN 14825:2016"
     - src: "keymark4139"
       standard: "EN 14825"
       climate: "average"
@@ -387,8 +388,8 @@ table_points:
       elec_kw: 0.9677
       prated_kw: 12.0
       load_kw: 1.846
-      cycling: true
-      reason: "Pdh 5.7 kW > 1.02 x load 1.85 kW: on/off, COPd includes Cdh"
+      min_load: true
+      reason: "Pdh 5.7 kW > 1.02 x load 1.85 kW: steady at the unit's lowest setting; COPd excludes cycling (Cdh only in the SCOP), DTI 300-KLAB-17-039 / EN 14825:2016"
     - src: "keymark4139"
       standard: "EN 14825"
       climate: "average"
@@ -401,4 +402,4 @@ table_points:
       elec_kw: 6.0
       prated_kw: 12.0
       load_kw: 12.0
-      cycling: false
+      min_load: false

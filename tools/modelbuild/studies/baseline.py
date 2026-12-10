@@ -2,7 +2,8 @@
 
 Per Series (ADR-0005 decision 13, Bronze): the clean coil (compressor_efficiency, efficiency_ratio_slope,
 efficiency_speed_curvature, coil_ua_kw_per_k, plate_hex_water_ua_kw_per_k) fitted on the Series' own table points only
-(the Model files' table_points, ADR-0006: Panasonic full load + HP KEYMARK declared points without the cycling ones;
+(the Model files' table_points, ADR-0006: Panasonic full load + HP KEYMARK declared points, those at the unit's lowest
+setting (min_load) included as steady points;
 every 3rd point per Model and source held out), each point one simulated frost cycle (decision 7); icing, the defrost
 event and the recovery transferred from a related Series fitted on its own public live units (driver a: frost mass
 from moisture), physically scaled (adr5.bronze). No live data of the Series itself: the start parameters are a
@@ -79,6 +80,53 @@ def _src_kind(src: str) -> str:
     return 'panasonic' if src == 'panasonic' else 'keymark'
 
 
+def _kinds(pt) -> set:
+    k = {_src_kind(pt['src']), 'all'}
+    if k & {'keymark'}:
+        k.add('keymark_min_load' if pt.get('min_load') else 'keymark_modulating')
+    return k
+
+
+def min_hz_at(doc: dict, out: float):
+    """The Model file's minimum compressor frequency at this outdoor temperature (frequency_limits, linear between
+    the grid points, held beyond them); None if not given."""
+    rows = sorted((r['outdoor_c'], r['min_hz']) for r in (doc or {}).get('frequency_limits') or []
+                  if r.get('min_hz') is not None)
+    if not rows:
+        return None
+    if out <= rows[0][0]:
+        return rows[0][1]
+    for (t0, h0), (t1, h1) in zip(rows, rows[1:]):
+        if out <= t1:
+            return h0 + (h1 - h0) * (out - t0) / (t1 - t0)
+    return rows[-1][1]
+
+
+def min_load_hz(rows, models_doc) -> dict:
+    """At the KEYMARK min_load points (the unit at its lowest setting): the model's inferred compressor frequency
+    against the Model file's min_hz there (median and range of the ratio and of both, all points, fitted and held out)."""
+    pairs = []
+    for r in rows:
+        pt = r['pt']
+        if not pt.get('min_load') or r.get('hz') is None:
+            continue
+        mh = min_hz_at(models_doc.get(pt['model']), pt['out'])
+        pairs.append((r['hz'], mh, pt))
+    if not pairs:
+        return {'n': 0}
+    hz = [a for a, _, _ in pairs]
+    ratio = [a / b for a, b, _ in pairs if b]
+    out = {'n': len(pairs), 'model_hz_median': round(S.median(hz), 1), 'model_hz_range': [round(min(hz), 1), round(max(hz), 1)]}
+    mins = [b for _, b, _ in pairs if b]
+    if mins:
+        out.update({'file_min_hz_median': round(S.median(mins), 1), 'file_min_hz_range': [round(min(mins), 1), round(max(mins), 1)],
+                    'ratio_model_over_min_median': round(S.median(ratio), 3),
+                    'ratio_range': [round(min(ratio), 3), round(max(ratio), 3)]})
+    out['points'] = [{'model': p['model'], 'src': p['src'], 'bin': p.get('bin'), 'out': p['out'], 'water': p['water'],
+                      'model_hz': round(a, 1), 'file_min_hz': None if b is None else round(b, 1)} for a, b, p in pairs][:60]
+    return out
+
+
 def trigger_variant(tps, variant, DP, donor_cond, fam):
     """The table points' trigger: 'manual' keeps the Series' rule (or the clock at the family rate without one);
     'clock' the clock at the family's measured rate everywhere."""
@@ -108,7 +156,7 @@ def table_errors(M, tps, pts):
             rows.append({'pt': pt, 'e': None})
             continue
         e = 100.0 * (r[0] - pt['pin']) / pt['pin']
-        rows.append({'pt': pt, 'e': e, 'cop': 100.0 * (pt['pin'] / r[0] - 1.0), 'cycle': r[2]})
+        rows.append({'pt': pt, 'e': e, 'cop': 100.0 * (pt['pin'] / r[0] - 1.0), 'cycle': r[2], 'hz': r[1]})
     return rows
 
 
@@ -117,9 +165,9 @@ def summarise(rows):
     ('raw', as the integration runs it, the point's own cell left out) and the shipped fitted model ('ship': steady
     cycle + the integration's defrost model) on the same points where they solve."""
     out = {}
-    for kind in ('panasonic', 'keymark', 'all'):
+    for kind in ('panasonic', 'keymark', 'keymark_modulating', 'keymark_min_load', 'all'):
         for band, f in BANDS:
-            rr = [x for x in rows if (kind == 'all' or _src_kind(x['pt']['src']) == kind) and f(x['pt'])]
+            rr = [x for x in rows if kind in _kinds(x['pt']) and f(x['pt'])]
             if not rr:
                 continue
             ok = [x for x in rr if x['e'] is not None]
@@ -544,6 +592,7 @@ def main(argv=None):
                'start_held_out': summarise([r for r in start_rows if r['pt']['held']]),
                'by_climate_held_out': {c: summarise([r for r in hold_rows if r['pt']['src'] == c]).get('all|all')
                                        for c in sorted({r['pt']['src'] for r in hold_rows})},
+               'min_load_hz': min_load_hz(rows_, models_all),
                'median_cycle_interval_min': round(S.median(c['interval_min'] for c in cyc), 1) if cyc else None,
                'cycles': [{'model': r['pt']['model'], 'src': r['pt']['src'], 'out': r['pt']['out'],
                            'water': r['pt']['water'], 'interval_min': r['cycle']['interval_min'],
@@ -686,6 +735,8 @@ def summary_md(doc):
                 L.append(f"| {k} | {c['n']} ({c['unsolved']} unsolved) | {_c(c, 'elec_mape', 'elec_bias')} | "
                          f"{_c(c, 'cop_mape', 'cop_bias')} | {_c(tr, 'elec_mape', 'elec_bias')} | {_c(s0, 'elec_mape', 'elec_bias')} | "
                          f"{_c(c, 'raw_elec_mape', 'raw_elec_bias')} | {_c(c, 'ship_elec_mape', 'ship_elec_bias')} |")
+            mh = {k: v for k, v in (x.get('min_load_hz') or {}).items() if k != 'points'}
+            L += ['', 'min_load points, model Hz vs the Model file min_hz: ' + json.dumps(mh)]
             L.append('')
     lv = doc.get('live')
     if lv:

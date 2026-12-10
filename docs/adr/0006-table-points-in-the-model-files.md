@@ -1,4 +1,4 @@
-# The manufacturer table points live in the Model files, each with its source; cycling KEYMARK points are kept but marked
+# The manufacturer table points live in the Model files, each with its source; KEYMARK points at the unit's lowest setting are marked min_load
 
 Status: accepted (owner, 10 Dec 2026). Extends ADR-0004 (every value with its source; its "reference points").
 
@@ -7,9 +7,15 @@ Status: accepted (owner, 10 Dec 2026). Extends ADR-0004 (every value with its so
   `tools/modelbuild/tables.py` SUPPLEMENT); the HP KEYMARK data were fetched at build time and never committed; a few
   Model files carried a copy of KEYMARK's average-climate points (via the FZJ hplib CSVs) as `reference_points`.
 - KEYMARK's EN 14825 declared points are part load on the climate's building load line. Where the unit's minimum
-  capacity is above the load it runs on/off and the declared COPd includes the cycling loss (Cdh): such a point is not
-  a steady operating point of the cycle model. Check of 10 Dec (studies/ratedcheck.py): the average-climate +7 °C bin
-  is mostly cycling, +12 °C always, colder +7 cycling, colder +2 about half; warmer +2/+7 modulate.
+  capacity is above the load, the declared point is the unit running steadily at its lowest setting: Pdh is the
+  measured capacity there and COPd the COP measured there (COPm). The cycling degradation (Cd / Cdh with the capacity
+  ratio CR) is applied only afterwards, in the SCOP calculation (COPpl), and is not in COPd (EN 14825:2016; DTI test
+  report 300-KLAB-17-039, Panasonic CS/CU-LZ25TKE, p. 5 and p. 7 "Data for SCOP calculation": bin D part load 0.51 kW,
+  measured capacity 1.36 kW, COPm 8.14, Cd 0.25, CR 0.37, COPpl 6.86; a measured capacity within ±10 % of the demand
+  is set equal to it, ch. 7.5;
+  https://www.panasonicproclub.com/uploads/SE/catalogues/Test%20report%20300-KLAB-17-039.pdf). Check of 10 Dec
+  (studies/ratedcheck.py): the average-climate +7 °C bin is mostly at the minimum setting, +12 °C always, colder +7
+  too, colder +2 about half; warmer +2/+7 modulate.
 - The EN 14511 rated points (A7/W35, A7/W55) of KEYMARK equal the Panasonic table point for nearly every Model.
 
 ## Decision
@@ -28,16 +34,18 @@ Status: accepted (owner, 10 Dec 2026). Extends ADR-0004 (every value with its so
    (A −7, B +2, C +7, D +12, E TOL, F Tbiv, G −15; a Tbiv or TOL on a fixed bin is one point, e.g. `bin: "E=F"`), with
    Pdh (`heat_kw`), COPd (`cop`), `elec_kw` = Pdh/COPd, the water-out temperature of EN 14825's variable-outlet schedule,
    Prated and the building load Ph(Tj) = Prated·(Tj − 16)/(Tdesign − 16) (Tdesign −10 average, −22 colder, +2 warmer).
-4. A KEYMARK point with Pdh > 1.02·Ph is kept in the file with `cycling: true` and its reason; fits and scores never use
-   it (`tables.keymark_points` leaves it out). Kept rather than dropped so the file shows what was certified and why a
-   point is not fitted.
+4. A KEYMARK point with Pdh > 1.02·Ph is marked `min_load: true` with its reason (owner's decision of 10 Dec, after
+   first marking it `cycling` and leaving it out: COPd excludes cycling, see Context). It is a steady point at the
+   unit's lowest setting and is fitted like the others (`tables.keymark_points` returns it with the flag); the scores
+   report these points as their own group, with the model's compressor frequency there against the Model file's
+   min_hz, a check of the minimum the model implies.
 5. The EN 14511 rated point is kept once: where it equals the Panasonic table point (within 1 %) only the table point
    exists and the KEYMARK source notes it (`rated_note`, and the rated values as `rated_w35_*` / `rated_w55_*`, which
    set the EN 14825 flow); where it differs (UD12/16HE5/HE8 at W55: 1.5 %) it is a KEYMARK point of its own.
 6. Generated, not hand-edited: `python -m tools.modelbuild.table_points --keymark-cache <dir> --write` (fetches the
    subtypes of `keymark.SUBTYPES`, keeps the Panasonic part), `tools/extract_capacity_tables.py` and
    `tools/extract_catalogue_tables.py` write the Panasonic part (keeping the KEYMARK part). `hardware_config.validate`
-   checks the section (source references, point fields, axes, elec = heat/COP, a reason for each cycling point).
+   checks the section (source references, point fields, axes, elec = heat/COP, a reason for each min_load point).
 
 ## Consequences
 - The fits read the filtered KEYMARK points from the files: no KEYMARK fetch in the fit jobs, and the warmer climate,

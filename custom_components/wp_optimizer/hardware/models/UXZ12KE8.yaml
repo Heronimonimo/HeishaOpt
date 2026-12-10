@@ -85,8 +85,9 @@ table_points:
   # keymark: EN 14825 declared part load (Pdh = heat_kw, COPd = cop, elec_kw = Pdh / COPd), climate average /
   #   colder / warmer, application W35 / W55, bin A (-7), B (+2), C (+7), D (+12), E (TOL), F (Tbiv), G (-15);
   #   water_c from the EN 14825 variable-outlet schedule (keymark.SCHEDULE); load_kw = the building load
-  #   Prated·(Tj-16)/(Tdesign-16); cycling: true where Pdh > 1.02·load (on/off, COPd includes Cdh): kept for
-  #   reference, never fitted.
+  #   Prated·(Tj-16)/(Tdesign-16); min_load: true where Pdh > 1.02·load: the unit steady at its lowest setting
+  #   (COPd = the COP measured there; the cycling loss Cdh enters only the SCOP, EN 14825:2016, DTI report
+  #   300-KLAB-17-039); fitted as a steady point like the others.
   sources:
     - id: "panasonic"
       kind: "panasonic"
@@ -235,7 +236,7 @@ table_points:
       elec_kw: 4.2311
       prated_kw: 12.0
       load_kw: 10.615
-      cycling: false
+      min_load: false
     - src: "keymark7236"
       standard: "EN 14825"
       climate: "average"
@@ -248,7 +249,7 @@ table_points:
       elec_kw: 1.426
       prated_kw: 12.0
       load_kw: 6.462
-      cycling: false
+      min_load: false
     - src: "keymark7236"
       standard: "EN 14825"
       climate: "average"
@@ -261,8 +262,8 @@ table_points:
       elec_kw: 0.89
       prated_kw: 12.0
       load_kw: 4.154
-      cycling: true
-      reason: "Pdh 5.5 kW > 1.02 x load 4.15 kW: on/off, COPd includes Cdh"
+      min_load: true
+      reason: "Pdh 5.5 kW > 1.02 x load 4.15 kW: steady at the unit's lowest setting; COPd excludes cycling (Cdh only in the SCOP), DTI 300-KLAB-17-039 / EN 14825:2016"
     - src: "keymark7236"
       standard: "EN 14825"
       climate: "average"
@@ -275,8 +276,8 @@ table_points:
       elec_kw: 0.8071
       prated_kw: 12.0
       load_kw: 1.846
-      cycling: true
-      reason: "Pdh 6.4 kW > 1.02 x load 1.85 kW: on/off, COPd includes Cdh"
+      min_load: true
+      reason: "Pdh 6.4 kW > 1.02 x load 1.85 kW: steady at the unit's lowest setting; COPd excludes cycling (Cdh only in the SCOP), DTI 300-KLAB-17-039 / EN 14825:2016"
     - src: "keymark7236"
       standard: "EN 14825"
       climate: "average"
@@ -289,7 +290,7 @@ table_points:
       elec_kw: 4.428
       prated_kw: 12.0
       load_kw: 12.0
-      cycling: false
+      min_load: false
     - src: "keymark7236"
       standard: "EN 14825"
       climate: "average"
@@ -302,7 +303,7 @@ table_points:
       elec_kw: 4.5209
       prated_kw: 12.0
       load_kw: 10.615
-      cycling: false
+      min_load: false
     - src: "keymark7236"
       standard: "EN 14825"
       climate: "average"
@@ -315,8 +316,8 @@ table_points:
       elec_kw: 2.0374
       prated_kw: 12.0
       load_kw: 6.462
-      cycling: true
-      reason: "Pdh 7.09 kW > 1.02 x load 6.46 kW: on/off, COPd includes Cdh"
+      min_load: true
+      reason: "Pdh 7.09 kW > 1.02 x load 6.46 kW: steady at the unit's lowest setting; COPd excludes cycling (Cdh only in the SCOP), DTI 300-KLAB-17-039 / EN 14825:2016"
     - src: "keymark7236"
       standard: "EN 14825"
       climate: "average"
@@ -329,8 +330,8 @@ table_points:
       elec_kw: 1.0311
       prated_kw: 12.0
       load_kw: 4.154
-      cycling: true
-      reason: "Pdh 4.98 kW > 1.02 x load 4.15 kW: on/off, COPd includes Cdh"
+      min_load: true
+      reason: "Pdh 4.98 kW > 1.02 x load 4.15 kW: steady at the unit's lowest setting; COPd excludes cycling (Cdh only in the SCOP), DTI 300-KLAB-17-039 / EN 14825:2016"
     - src: "keymark7236"
       standard: "EN 14825"
       climate: "average"
@@ -343,8 +344,8 @@ table_points:
       elec_kw: 0.951
       prated_kw: 12.0
       load_kw: 1.846
-      cycling: true
-      reason: "Pdh 5.82 kW > 1.02 x load 1.85 kW: on/off, COPd includes Cdh"
+      min_load: true
+      reason: "Pdh 5.82 kW > 1.02 x load 1.85 kW: steady at the unit's lowest setting; COPd excludes cycling (Cdh only in the SCOP), DTI 300-KLAB-17-039 / EN 14825:2016"
     - src: "keymark7236"
       standard: "EN 14825"
       climate: "average"
@@ -357,7 +358,7 @@ table_points:
       elec_kw: 5.9227
       prated_kw: 12.0
       load_kw: 12.0
-      cycling: false
+      min_load: false
     - src: "keymark7236"
       standard: "EN 14825"
       climate: "colder"
@@ -370,7 +371,7 @@ table_points:
       elec_kw: 1.9763
       prated_kw: 11.0
       load_kw: 6.658
-      cycling: false
+      min_load: false
     - src: "keymark7236"
       standard: "EN 14825"
       climate: "colder"
@@ -383,8 +384,8 @@ table_points:
       elec_kw: 0.8929
       prated_kw: 11.0
       load_kw: 4.053
-      cycling: true
-      reason: "Pdh 4.75 kW > 1.02 x load 4.05 kW: on/off, COPd includes Cdh"
+      min_load: true
+      reason: "Pdh 4.75 kW > 1.02 x load 4.05 kW: steady at the unit's lowest setting; COPd excludes cycling (Cdh only in the SCOP), DTI 300-KLAB-17-039 / EN 14825:2016"
     - src: "keymark7236"
       standard: "EN 14825"
       climate: "colder"
@@ -397,8 +398,8 @@ table_points:
       elec_kw: 0.8176
       prated_kw: 11.0
       load_kw: 2.605
-      cycling: true
-      reason: "Pdh 5.47 kW > 1.02 x load 2.61 kW: on/off, COPd includes Cdh"
+      min_load: true
+      reason: "Pdh 5.47 kW > 1.02 x load 2.61 kW: steady at the unit's lowest setting; COPd excludes cycling (Cdh only in the SCOP), DTI 300-KLAB-17-039 / EN 14825:2016"
     - src: "keymark7236"
       standard: "EN 14825"
       climate: "colder"
@@ -411,8 +412,8 @@ table_points:
       elec_kw: 0.7764
       prated_kw: 11.0
       load_kw: 1.158
-      cycling: true
-      reason: "Pdh 6.32 kW > 1.02 x load 1.16 kW: on/off, COPd includes Cdh"
+      min_load: true
+      reason: "Pdh 6.32 kW > 1.02 x load 1.16 kW: steady at the unit's lowest setting; COPd excludes cycling (Cdh only in the SCOP), DTI 300-KLAB-17-039 / EN 14825:2016"
     - src: "keymark7236"
       standard: "EN 14825"
       climate: "colder"
@@ -425,7 +426,7 @@ table_points:
       elec_kw: 4.7751
       prated_kw: 11.0
       load_kw: 11.0
-      cycling: false
+      min_load: false
     - src: "keymark7236"
       standard: "EN 14825"
       climate: "colder"
@@ -438,7 +439,7 @@ table_points:
       elec_kw: 3.3222
       prated_kw: 11.0
       load_kw: 8.974
-      cycling: false
+      min_load: false
     - src: "keymark7236"
       standard: "EN 14825"
       climate: "colder"
@@ -451,7 +452,7 @@ table_points:
       elec_kw: 2.5227
       prated_kw: 11.0
       load_kw: 6.658
-      cycling: false
+      min_load: false
     - src: "keymark7236"
       standard: "EN 14825"
       climate: "colder"
@@ -464,8 +465,8 @@ table_points:
       elec_kw: 1.1374
       prated_kw: 11.0
       load_kw: 4.053
-      cycling: true
-      reason: "Pdh 4.47 kW > 1.02 x load 4.05 kW: on/off, COPd includes Cdh"
+      min_load: true
+      reason: "Pdh 4.47 kW > 1.02 x load 4.05 kW: steady at the unit's lowest setting; COPd excludes cycling (Cdh only in the SCOP), DTI 300-KLAB-17-039 / EN 14825:2016"
     - src: "keymark7236"
       standard: "EN 14825"
       climate: "colder"
@@ -478,8 +479,8 @@ table_points:
       elec_kw: 1.0417
       prated_kw: 11.0
       load_kw: 2.605
-      cycling: true
-      reason: "Pdh 5.25 kW > 1.02 x load 2.61 kW: on/off, COPd includes Cdh"
+      min_load: true
+      reason: "Pdh 5.25 kW > 1.02 x load 2.61 kW: steady at the unit's lowest setting; COPd excludes cycling (Cdh only in the SCOP), DTI 300-KLAB-17-039 / EN 14825:2016"
     - src: "keymark7236"
       standard: "EN 14825"
       climate: "colder"
@@ -492,8 +493,8 @@ table_points:
       elec_kw: 0.9625
       prated_kw: 11.0
       load_kw: 1.158
-      cycling: true
-      reason: "Pdh 6.16 kW > 1.02 x load 1.16 kW: on/off, COPd includes Cdh"
+      min_load: true
+      reason: "Pdh 6.16 kW > 1.02 x load 1.16 kW: steady at the unit's lowest setting; COPd excludes cycling (Cdh only in the SCOP), DTI 300-KLAB-17-039 / EN 14825:2016"
     - src: "keymark7236"
       standard: "EN 14825"
       climate: "colder"
@@ -506,7 +507,7 @@ table_points:
       elec_kw: 6.1538
       prated_kw: 11.0
       load_kw: 11.0
-      cycling: false
+      min_load: false
     - src: "keymark7236"
       standard: "EN 14825"
       climate: "colder"
@@ -519,7 +520,7 @@ table_points:
       elec_kw: 4.2919
       prated_kw: 11.0
       load_kw: 8.974
-      cycling: false
+      min_load: false
     - src: "keymark7236"
       standard: "EN 14825"
       climate: "warmer"
@@ -532,7 +533,7 @@ table_points:
       elec_kw: 2.4523
       prated_kw: 9.0
       load_kw: 9.0
-      cycling: false
+      min_load: false
     - src: "keymark7236"
       standard: "EN 14825"
       climate: "warmer"
@@ -545,7 +546,7 @@ table_points:
       elec_kw: 0.9847
       prated_kw: 9.0
       load_kw: 5.786
-      cycling: false
+      min_load: false
     - src: "keymark7236"
       standard: "EN 14825"
       climate: "warmer"
@@ -558,8 +559,8 @@ table_points:
       elec_kw: 0.8
       prated_kw: 9.0
       load_kw: 2.571
-      cycling: true
-      reason: "Pdh 6.28 kW > 1.02 x load 2.57 kW: on/off, COPd includes Cdh"
+      min_load: true
+      reason: "Pdh 6.28 kW > 1.02 x load 2.57 kW: steady at the unit's lowest setting; COPd excludes cycling (Cdh only in the SCOP), DTI 300-KLAB-17-039 / EN 14825:2016"
     - src: "keymark7236"
       standard: "EN 14825"
       climate: "warmer"
@@ -572,7 +573,7 @@ table_points:
       elec_kw: 3.75
       prated_kw: 9.0
       load_kw: 9.0
-      cycling: false
+      min_load: false
     - src: "keymark7236"
       standard: "EN 14825"
       climate: "warmer"
@@ -585,8 +586,8 @@ table_points:
       elec_kw: 1.576
       prated_kw: 9.0
       load_kw: 5.786
-      cycling: true
-      reason: "Pdh 5.91 kW > 1.02 x load 5.79 kW: on/off, COPd includes Cdh"
+      min_load: true
+      reason: "Pdh 5.91 kW > 1.02 x load 5.79 kW: steady at the unit's lowest setting; COPd excludes cycling (Cdh only in the SCOP), DTI 300-KLAB-17-039 / EN 14825:2016"
     - src: "keymark7236"
       standard: "EN 14825"
       climate: "warmer"
@@ -599,5 +600,5 @@ table_points:
       elec_kw: 1.0855
       prated_kw: 9.0
       load_kw: 2.571
-      cycling: true
-      reason: "Pdh 5.97 kW > 1.02 x load 2.57 kW: on/off, COPd includes Cdh"
+      min_load: true
+      reason: "Pdh 5.97 kW > 1.02 x load 2.57 kW: steady at the unit's lowest setting; COPd excludes cycling (Cdh only in the SCOP), DTI 300-KLAB-17-039 / EN 14825:2016"

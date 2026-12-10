@@ -1,6 +1,6 @@
 """HP KEYMARK data per Model (EN 14825 part-load bins and the EN 14511 rated points) as fit points, fetched at build
 time from heatpumpkeymark.com (the CSV export of a certified subtype) into the cache. The raw CSVs are never committed;
-the declared points of the Panasonic Models, with the cycling ones marked, are written into the Model files by
+the declared points of the Panasonic Models, those at the unit's lowest setting marked min_load, are written into the Model files by
 table_points.py (ADR-0006, owner's decision of 10 Dec 2026) and the fits read them from there (tables.keymark_points).
 
 The CSV is long: modelID, varName, value, temperature, climate, ... per row. temperature 4 = low (35 °C), 5 = medium
@@ -12,8 +12,10 @@ The declared points are part load on the climate's load line: the water-out temp
 schedule (variable outlet; SCHEDULE below), the flow is the one found at the EN 14511 rating point A7/W30-35 (low) or
 A7/W47-55 (medium), i.e. the A7 rated heat at ΔT 5 K / 8 K, kept fixed at part load (EN 14825 table footnotes, as
 reproduced in RISE test report 4P01457-02 (2014) Tables 1-2, footnote a, and its measured flows), and COPd
-includes cycling losses (Cdh) where the unit's minimum capacity is above the load. Points at +12 °C (cycling almost
-always) are left out; the warmer climate too (mild, cycling, and not certified for every unit).
+is the COP measured at the declared (steady) operation; where the unit's minimum capacity is above the load the
+point is the unit at its lowest setting and the cycling degradation (Cdh) enters only the SCOP, not COPd (EN
+14825:2016; DTI test report 300-KLAB-17-039 p. 5 and 7). model_points (the legacy reader of ratedcheck) leaves out
++12 °C and the warmer climate; the Model files (table_points.py) keep every bin.
 """
 from __future__ import annotations
 

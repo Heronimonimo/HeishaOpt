@@ -8,10 +8,14 @@ Two kinds of source, each point with its source (ADR-0004):
   Panasonic source (tables.panasonic_points).
 - `keymark`: the HP KEYMARK certified data of the Model's subtype (keymark.SUBTYPES): the EN 14825 declared part-load
   points Pdh / COPd for all three climates (average, colder, warmer) and both applications (low W35, medium W55), all
-  bins incl. Tbiv, TOL and +12 °C. Points where the unit cannot modulate down to the building load are kept but marked
-  `cycling: true` with the reason: EN 14825 building load Ph(Tj) = Prated·(Tj − 16)/(Tdesign − 16) (Tdesign −10 average,
-  −22 colder, +2 warmer); Pdh > 1.02·Ph means the unit runs on/off there and COPd includes the cycling loss (Cdh). The fits
-  never use them. The EN 14511 rated points (A7/W35, A7/W55) equal the Panasonic table point for every Model with both
+  bins incl. Tbiv, TOL and +12 °C. Points where the unit cannot modulate down to the building load are marked
+  `min_load: true` with the reason: EN 14825 building load Ph(Tj) = Prated·(Tj − 16)/(Tdesign − 16) (Tdesign −10 average,
+  −22 colder, +2 warmer); Pdh > 1.02·Ph means the declared point is the unit running steadily at its lowest setting.
+  Its COPd is the COP measured there (COPm): the cycling degradation (Cd / Cdh, with the capacity ratio CR) enters only
+  the SCOP calculation (COPpl), not the declared COPd (EN 14825:2016; DTI test report 300-KLAB-17-039, Panasonic
+  CS/CU-LZ25TKE, p. 5 and p. 7 "Data for SCOP calculation": bin D part load 0.51 kW, measured capacity 1.36 kW, COPm
+  8.14, Cd 0.25, CR 0.37, COPpl 6.86; a measured capacity within ±10 % of the demand is set equal to it, ch. 7.5). The
+  fits use them as steady points like the others; the flag stays on the point. The EN 14511 rated points (A7/W35, A7/W55) equal the Panasonic table point for every Model with both
   (checked when generating): they are kept once, in the Panasonic table, and noted in the KEYMARK source
   (`rated_*` values, used for the EN 14825 flow); where they differ or no table exists they are a KEYMARK point.
 
@@ -34,7 +38,7 @@ MODELS_DIR = os.path.join(HERE, '..', '..', 'custom_components', 'wp_optimizer',
 CLIMATES = {3: 'average', 2: 'colder', 1: 'warmer'}
 CLIMATE_CODE = {v: k for k, v in CLIMATES.items()}
 T_DESIGN = {3: -10.0, 2: -22.0, 1: 2.0}             # EN 14825 design temperature per climate
-CYCLING_MARGIN = 1.02                              # Pdh above 1.02 x the building load: on/off (COPd includes Cdh)
+MIN_LOAD_MARGIN = 1.02                             # Pdh above 1.02 x the building load: the unit at its lowest setting
 APPLICATION = {4: 'W35', 5: 'W55'}                # KEYMARK temperature code: low / medium temperature application
 # EN 14825 bins: (letter, Pdh code, COPd code, Tj or the code of the declared Tj)
 BINS = (('A', '008', '009', -7.0), ('B', '010', '011', 2.0), ('C', '012', '013', 7.0), ('D', '014', '015', 12.0),
@@ -48,8 +52,9 @@ SECTION_NOTE = [
     '# keymark: EN 14825 declared part load (Pdh = heat_kw, COPd = cop, elec_kw = Pdh / COPd), climate average /',
     '#   colder / warmer, application W35 / W55, bin A (-7), B (+2), C (+7), D (+12), E (TOL), F (Tbiv), G (-15);',
     '#   water_c from the EN 14825 variable-outlet schedule (keymark.SCHEDULE); load_kw = the building load',
-    '#   Prated·(Tj-16)/(Tdesign-16); cycling: true where Pdh > 1.02·load (on/off, COPd includes Cdh): kept for',
-    '#   reference, never fitted.',
+    '#   Prated·(Tj-16)/(Tdesign-16); min_load: true where Pdh > 1.02·load: the unit steady at its lowest setting',
+    '#   (COPd = the COP measured there; the cycling loss Cdh enters only the SCOP, EN 14825:2016, DTI report',
+    '#   300-KLAB-17-039); fitted as a steady point like the others.',
 ]
 
 
@@ -181,7 +186,7 @@ def keymark_entries(code: str, groups: dict, sid: int, cert: str, date: str, tab
     src_id = f'keymark{sid}'
     src = {'id': src_id, 'kind': 'keymark', 'subtype': sid, 'certificate': cert, 'certified': date, 'unit': g['title'],
            'holder': HOLDER, 'url': K.CSV_URL.format(sid=sid), 'fetched': fetched}
-    pts, n = [], {'kept': 0, 'cycling': 0, 'rated_as_table': 0, 'rated_points': 0}
+    pts, n = [], {'modulating': 0, 'min_load': 0, 'rated_as_table': 0, 'rated_points': 0}
     tab = [t for t in tables if t['entry'].get('reference_table')] or tables
     rated_note = []
     for temp, water in ((4, 35), (5, 55)):                 # EN 14511 rated point A7
@@ -204,7 +209,7 @@ def keymark_entries(code: str, groups: dict, sid: int, cert: str, date: str, tab
             pts.append({'src': src_id, 'standard': 'EN 14511', 'climate': 'rated', 'application': APPLICATION[temp],
                         'bin': 'rated', 'outdoor_c': 7.0, 'water_c': float(water), 'heat_kw': cap,
                         'cop': round(cap / pin, 3), 'elec_kw': pin, 'prated_kw': None, 'load_kw': None,
-                        'cycling': False})
+                        'min_load': False})
     if rated_note:
         src['rated_note'] = 'EN 14511 rated points: ' + '; '.join(rated_note)
     for clim in (3, 2, 1):
@@ -225,15 +230,16 @@ def keymark_entries(code: str, groups: dict, sid: int, cert: str, date: str, tab
                     seen[tj]['bin'] += '=' + letter
                     continue
                 load = prated * (tj - 16.0) / (T_DESIGN[clim] - 16.0)
-                cyc = pdh > CYCLING_MARGIN * load
+                cyc = pdh > MIN_LOAD_MARGIN * load
                 water = K._water(clim, temp, tj)
                 p = {'src': src_id, 'standard': 'EN 14825', 'climate': CLIMATES[clim], 'application': APPLICATION[temp],
                      'bin': letter, 'outdoor_c': float(tj), 'water_c': round(water, 2), 'heat_kw': pdh, 'cop': cop,
-                     'elec_kw': round(pdh / cop, 4), 'prated_kw': prated, 'load_kw': round(load, 3), 'cycling': cyc,
-                     'reason': (f'Pdh {pdh:g} kW > 1.02 x load {load:.2f} kW: on/off, COPd includes Cdh' if cyc else None)}
+                     'elec_kw': round(pdh / cop, 4), 'prated_kw': prated, 'load_kw': round(load, 3), 'min_load': cyc,
+                     'reason': (f"Pdh {pdh:g} kW > 1.02 x load {load:.2f} kW: steady at the unit's lowest setting; COPd "
+                                'excludes cycling (Cdh only in the SCOP), DTI 300-KLAB-17-039 / EN 14825:2016' if cyc else None)}
                 seen[tj] = p
                 pts.append(p)
-                n['cycling' if cyc else 'kept'] += 1
+                n['min_load' if cyc else 'modulating'] += 1
     src['source'] = ('HP KEYMARK certified data, CSV export of the subtype (heatpumpkeymark.com): EN 14825 declared '
                      'Pdh / COPd, EN 14511 rated points; water-out temperatures from the EN 14825 variable-outlet '
                      'schedule (tools/modelbuild/keymark.py SCHEDULE)')
@@ -267,24 +273,24 @@ def generate_keymark(cache: str, codes=None, fetched: str | None = None) -> dict
 
 # -------------------------------------------------------------------------------------------------------- report
 def counts(models: dict | None = None) -> dict:
-    """Per Series: Models, Panasonic points, KEYMARK points kept / cycling (per climate)."""
+    """Per Series: Models, Panasonic points, KEYMARK points modulating / at the minimum load (per climate)."""
     HC = core.load_module('hardware_config')
     models = models or HC.load_models()
     by: dict = {}
     for code, m in sorted(models.items()):
         tp = m.get('table_points') or {}
         kinds = {s['id']: s['kind'] for s in tp.get('sources') or []}
-        c = by.setdefault(m.get('series'), {'models': 0, 'panasonic': 0, 'keymark_kept': 0, 'keymark_cycling': 0,
+        c = by.setdefault(m.get('series'), {'models': 0, 'panasonic': 0, 'keymark_modulating': 0, 'keymark_min_load': 0,
                                             'by_climate': {}})
         c['models'] += 1
         for p in tp.get('points') or []:
             if kinds.get(p['src']) == 'panasonic':
                 c['panasonic'] += 1
             else:
-                c['keymark_cycling' if p.get('cycling') else 'keymark_kept'] += 1
+                c['keymark_min_load' if p.get('min_load') else 'keymark_modulating'] += 1
                 k = f"{p['climate']} {p['application']}"
                 cc = c['by_climate'].setdefault(k, [0, 0])
-                cc[1 if p.get('cycling') else 0] += 1
+                cc[1 if p.get('min_load') else 0] += 1
     return by
 
 

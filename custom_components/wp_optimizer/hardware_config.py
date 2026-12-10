@@ -228,13 +228,13 @@ def check_frequency_limits(rows, grid: list, where: str, errors: list[str]) -> N
 
 TP_SOURCE_KEYS = {"panasonic": ("name", "document", "outdoor_c", "water_c", "conditions", "source"),
                   "keymark": ("subtype", "certificate", "certified", "unit", "url", "fetched", "source")}
-TP_KEYMARK_KEYS = ("standard", "climate", "application", "bin", "cop", "cycling")
+TP_KEYMARK_KEYS = ("standard", "climate", "application", "bin", "cop", "min_load")
 
 
 def check_table_points(tp, where: str, errors: list[str]) -> None:
     """The table_points section (ADR-0006): sources with their reference, every point with a known source, positive
     heat and electricity, a Panasonic point on its table's axes, a KEYMARK point with its bin and a reason when it is
-    marked cycling, at most one reference table."""
+    marked min_load (the unit at its lowest setting), at most one reference table."""
     if tp is None:
         return
     w = f"{where}: table_points"
@@ -273,8 +273,8 @@ def check_table_points(tp, where: str, errors: list[str]) -> None:
                 errors.append(f"{w}.points[{i}]: {', '.join(miss)} missing")
             elif abs(p["heat_kw"] / p["cop"] - p["elec_kw"]) > 0.01 * p["elec_kw"] + 1e-3:
                 errors.append(f"{w}.points[{i}]: elec_kw is not heat_kw / cop")
-            if p.get("cycling") is True and not p.get("reason"):
-                errors.append(f"{w}.points[{i}]: cycling needs a reason")
+            if p.get("min_load") is True and not p.get("reason"):
+                errors.append(f"{w}.points[{i}]: min_load needs a reason")
 
 
 def validate(directory: str = DIR) -> list[str]:

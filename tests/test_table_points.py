@@ -18,18 +18,19 @@ def test_every_model_has_sourced_points():
         assert kinds.count('panasonic') == 1, code
         assert all(s['source'] for s in tp['sources']), code
         for p in tp['points']:
-            if p.get('cycling'):
-                assert 'Cdh' in p['reason'] and p['heat_kw'] > 1.02 * p['load_kw'], (code, p)
+            if p.get('min_load'):
+                assert 'lowest setting' in p['reason'] and p['heat_kw'] > 1.02 * p['load_kw'], (code, p)
             elif p.get('load_kw'):
                 assert p['heat_kw'] <= 1.02 * p['load_kw'] + 1e-9, (code, p)
 
 
-def test_keymark_points_leave_out_cycling():
+def test_keymark_points_keep_min_load():
     pts = T.keymark_points(['MDC05J3E5', 'WDG09LE5'])
     assert pts and all(p['src'].startswith('keymark') for p in pts)
     doc = HC.load_models()['MDC05J3E5']['table_points']
-    kept = [p for p in doc['points'] if p['src'].startswith('keymark') and not p.get('cycling')]
-    assert len([p for p in pts if p['model'] == 'MDC05J3E5']) == len(kept)
+    km = [p for p in doc['points'] if p['src'].startswith('keymark')]
+    mine = [p for p in pts if p['model'] == 'MDC05J3E5']
+    assert len(mine) == len(km) and sum(p['min_load'] for p in mine) == sum(1 for p in km if p.get('min_load')) > 0
     assert {p['src'] for p in pts} >= {'keymark14825c3', 'keymark14825c2', 'keymark14825c1'}
 
 

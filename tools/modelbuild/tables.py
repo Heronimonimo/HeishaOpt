@@ -1,10 +1,10 @@
 """Manufacturer tables as fit points for the model build, from the Model files' table_points sections (ADR-0006): the
 Panasonic tables (reference_tables_data.TABLES, else SUPPLEMENT) and the HP KEYMARK declared points (written into the
-Model files by table_points.py; the cycling points are never used). One point: a Model's heat (kW) and electricity (kW) at an outdoor and a water-out temperature, with its return
+Model files by table_points.py; a point at the unit's lowest setting carries min_load: true). One point: a Model's heat (kW) and electricity (kW) at an outdoor and a water-out temperature, with its return
 temperature, flow and fan; 'hw' is the Model (cycle_model.for_hw resolves its Series).
 
     pts = panasonic_points(models)          # full load (capacity tables, EN 14511 conditions: ΔT 5 K)
-    pts = keymark_points(models)            # EN 14825 part-load bins (declared capacity, COPd), cycling left out
+    pts = keymark_points(models)            # EN 14825 part-load bins (declared capacity, COPd), incl. min_load
 """
 from __future__ import annotations
 
@@ -97,8 +97,9 @@ def panasonic_points(models, warm_only: bool = False) -> list[dict]:
 
 def keymark_points(models, cache: str | None = None, climates=('average', 'colder', 'warmer')) -> list[dict]:
     """The HP KEYMARK points of these Models from their Model files (ADR-0006): the EN 14825 declared bins of every
-    climate where the unit modulates (cycling: false), and EN 14511 rated points that are not already a Panasonic table
-    point. The flow is the one of the A7 rating point at ΔT 5 K (W35) / 8 K (W55), kept at part load (keymark.py);
+    climate, those at the unit's lowest setting too (min_load: true on the point: COPd is the COP measured at that
+    steady setting, the cycling loss is only in the SCOP; EN 14825:2016, DTI test report 300-KLAB-17-039), and EN 14511
+    rated points that are not already a Panasonic table point. The flow is the one of the A7 rating point at ΔT 5 K (W35) / 8 K (W55), kept at part load (keymark.py);
     the return temperature from the declared heat at that flow. cache: unused (the points are in the files)."""
     from . import keymark
     HC = core.load_module('hardware_config')
@@ -110,7 +111,7 @@ def keymark_points(models, cache: str | None = None, climates=('average', 'colde
         fan = fan_rated(m)
         for p in tp.get('points') or []:
             s = srcs.get(p.get('src'))
-            if s is None or p.get('cycling') or (p['climate'] != 'rated' and p['climate'] not in climates):
+            if s is None or (p['climate'] != 'rated' and p['climate'] not in climates):
                 continue
             w = float(p['water_c'])
             temp = 4 if p['application'] == 'W35' else 5
@@ -123,7 +124,7 @@ def keymark_points(models, cache: str | None = None, climates=('average', 'colde
                 src, ret = f"keymark14825c{CLIMATE_CODE[p['climate']]}", w - cap / (4.18 * lpm / 60)
             pts.append({'src': src, 'model': m, 'hw': m, 'out': float(p['outdoor_c']), 'water': round(w, 2), 'cap': cap,
                         'pin': pin, 'ret': round(ret, 2), 'lpm': lpm, 'fan': fan, 'title': s.get('unit'),
-                        'bin': p.get('bin'), 'application': p['application']})
+                        'bin': p.get('bin'), 'application': p['application'], 'min_load': bool(p.get('min_load'))})
             keymark.PROVENANCE[m] = {'subtype': s['subtype'], 'certificate': s['certificate'],
                                      'certified': s['certified'], 'url': s['url'], 'unit': s.get('unit')}
     return with_rating(pts)
