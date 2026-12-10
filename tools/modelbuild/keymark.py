@@ -178,3 +178,29 @@ def points(models, cache: str, fan_of=None) -> list[dict]:
                 PROVENANCE[m] = {'subtype': sid, 'certificate': cert, 'certified': date, 'url': CSV_URL.format(sid=sid),
                                  'unit': mp[0]['title'] if mp else None, 'points': len(mp)}
     return pts
+
+
+def prefetch(cache: str, rounds: int = 3) -> list[int]:
+    """Fetch every subtype's CSV into the cache once (the model build's data job, so the fit jobs never fetch on their
+    own: parallel fetches of the same export fail now and then). Retries the failed ones up to `rounds` times (each
+    fetch() retries itself); returns the subtypes still missing (not fatal: a job that needs one fails with the reason)."""
+    todo = list(SUBTYPES)
+    for k in range(rounds):
+        miss = []
+        for sid in todo:
+            try:
+                fetch(sid, cache)
+            except Exception as e:                             # retried in the next round
+                print(f'keymark {sid}: {e}', flush=True)
+                miss.append(sid)
+        todo = miss
+        if not todo:
+            break
+        time.sleep(30.0 * (k + 1))
+    return todo
+
+
+if __name__ == '__main__':
+    import sys
+    left = prefetch(sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), 'cache'))
+    print('keymark: all subtypes cached' if not left else f'keymark: still missing {left}')
