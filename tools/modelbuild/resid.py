@@ -251,6 +251,8 @@ class Collector:
             d['joint_within_unit'] = self._joint(rs)
             cold = [r for r in rs if r[2]['out'] < -2.0]
             d['cold_lt_m2'] = self._summ(cold) if len(cold) >= MIN_BIN else {'n': len(cold)}
+            le5 = [r for r in rs if r[2]['out'] <= 5.0]       # the frost range: residual over the frost cycle
+            d['bins_le5'] = {f: self._bins(le5, f) for f in ('dfr_next', 'dfr_since')}
             out['per_series'][s] = d
             for f, e in d['slopes_within_unit'].items():
                 if e['flag']:
@@ -337,6 +339,11 @@ def markdown(name: str, res: dict, table: dict | None = None) -> str:
             b = d['bins'].get(f) or {}
             if b:
                 L.append(f'- {f}: ' + '; '.join(f"{k} {v['bias_q']:+.1f} ({v['n']})" for k, v in b.items()))
+        for f, b in (d.get('bins_le5') or {}).items():          # e_q / e_p over the frost cycle at air <= 5 °C
+            if b:
+                L.append(f'- {f} (air <= 5 °C): ' + '; '.join(
+                    f"{k} {v['bias_q']:+.1f}/{(v['bias_p'] if v['bias_p'] is not None else float('nan')):+.1f} ({v['n']})"
+                    for k, v in b.items()))
     if table:
         L += ['', '### Table points (electricity at the point heat, %): Series | grid cell | bias | MAPE | n', '']
         for s, d in table.items():
