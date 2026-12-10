@@ -1,0 +1,64 @@
+# Round SV9C: no live data. Simple model v9c = v9b with one shared fan curve rpm(f) (from the 5J/7J/9J rated fan speeds at
+# their rated frequency) instead of a fan scale per Model (studies/simple_v9c.py); per-Model fits side by side.
+round: "SV9C"
+note: "SV9C (10 Dec 2026): owner: the bigger J's higher rated fan speed is because they run harder at the rating, not another fan. One fan curve rpm(f) through (33 Hz, 520), (47, 560), (60, 670 rpm); coil g(f) = g (rpm/520)^0.75 (1.0 variant), fan power 20 W (rpm/520)^3. Jobs: series b 0/3/6 K (exp 0.75), series b 3 exp 1.0, per-Model 5J/7J/9J b 3."
+series: "J"
+rows: 0
+outer: 1
+jobs:
+  - name: "SV9C-series-b3"
+    module: "studies.simple_v9c"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --xref 5 --b 3 --split 0.5 --w-datasheet 5 --fan-exp 0.75 --iter 4000 --starts 3"
+    extra: ""
+  - name: "SV9C-series-b0"
+    module: "studies.simple_v9c"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --xref 5 --b 0 --split 0.5 --w-datasheet 5 --fan-exp 0.75 --iter 4000 --starts 3"
+    extra: ""
+  - name: "SV9C-series-b6"
+    module: "studies.simple_v9c"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --xref 5 --b 6 --split 0.5 --w-datasheet 5 --fan-exp 0.75 --iter 4000 --starts 3"
+    extra: ""
+  - name: "SV9C-series-b3-exp1"
+    module: "studies.simple_v9c"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --xref 5 --b 3 --split 0.5 --w-datasheet 5 --fan-exp 1.0 --iter 4000 --starts 3"
+    extra: ""
+  - name: "SV9C-5J-b3"
+    module: "studies.simple_v9c"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5 --xref 5 --b 3 --split 0.5 --w-datasheet 5 --fan-exp 0.75 --iter 4000 --starts 3"
+    extra: ""
+  - name: "SV9C-7J-b3"
+    module: "studies.simple_v9c"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC07J3E5 --xref 5 --b 3 --split 0.5 --w-datasheet 5 --fan-exp 0.75 --iter 4000 --starts 3"
+    extra: ""
+  - name: "SV9C-9J-b3"
+    module: "studies.simple_v9c"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC09J3E5 --xref 5 --b 3 --split 0.5 --w-datasheet 5 --fan-exp 0.75 --iter 4000 --starts 3"
+    extra: ""
