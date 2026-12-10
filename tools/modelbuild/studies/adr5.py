@@ -539,7 +539,8 @@ def frost_cycle(M, tp, hz, k_series_ff=1.0, detail=False):
         rq += dq
         rp += v[0] * dp
         below = below + 1 if v[2] + M.s['dte_trig'] < tp['line'] else 0
-        if (m > minh and below >= below_n) or (force and force_t is not None and m >= force and tp['out'] < force_t):
+        if (m > minh and below >= below_n) or (force and force_t is not None and m >= force and tp['out'] < force_t) \
+                or (tp.get('clock_min') and m >= tp['clock_min']):    # a clock trigger (baseline study: no rule / blocker check)
             trig = m
             break
     if trig is None:
