@@ -80,6 +80,44 @@ def main(argv=None) -> None:
                 rows.append({'model': m, 'point': f"{kind} A{p['out']:g}/W{p['water']:g}", 'kind': kind,
                              'water': p['water'], 'cap_pct': _r(p['cap'], cap), 'pin_pct': _r(p['pin'], pin),
                              'cop_pct': _r(p['cap'] / p['pin'], cap / pin)})
+    # Cycling per EN 14825 bin: the building load Ph(Tj) = Prated · (Tj − 16) / (Tdesign − 16); a declared Pdh above
+    # Ph means the unit's minimum capacity is above the load (on/off, COPd includes Cdh), Pdh ≈ Ph modulates.
+    TDES = {3: -10.0, 2: -22.0, 1: 2.0}
+    cyc, codes, cdh = [], set(), []
+    for sid, (cert, date, models) in keymark.SUBTYPES.items():
+        try:
+            groups = keymark.parse(keymark.fetch(sid, a.cache))
+        except Exception:  # noqa: BLE001
+            continue
+        for m in models:
+            cand = [g for g in groups.values() if f'WH-{m}' in g['title']]
+            if not cand:
+                continue
+            v = min(cand, key=lambda g: (('+' in g['title']), len(g['title'])))['v']
+            codes.update(k[0] for k in v)
+            for (name, temp, clim), val in v.items():
+                if 'Cdh' in name or name in ('EN14825_020', 'EN14825_021', 'EN14825_022'):
+                    cdh.append((name, val))
+            for clim, td in TDES.items():
+                for temp in (4, 5):
+                    pr = v.get(('EN14825_002', temp, clim))
+                    if not pr:
+                        continue
+                    bins = list(keymark.BINS) + [('014', '015', 12.0)]
+                    for b1, _b2, tj in bins:
+                        pdh = v.get((f'EN14825_{b1}', temp, clim))
+                        if not pdh or tj < td:
+                            continue
+                        ph = pr * (tj - 16.0) / (td - 16.0)
+                        cyc.append({'model': m, 'climate': clim, 'temp': temp, 'tj': tj, 'plr': round(ph / pr, 2),
+                                    'pdh_over_ph': round(pdh / ph, 3)})
+    by = {}
+    for r in cyc:
+        k = f"c{r['climate']} {'W35' if r['temp'] == 4 else 'W55'} Tj{r['tj']:g} (PLR {r['plr']})"
+        by.setdefault(k, []).append(r['pdh_over_ph'])
+    cycling = {k: {'n': len(x), 'modulating(<=1.02)': sum(1 for y in x if y <= 1.02),
+                   'cycling(>1.02)': sum(1 for y in x if y > 1.02), 'median_pdh_over_ph': round(S.median(x), 2)}
+               for k, x in sorted(by.items())}
     summ = {}
     for kind in ('rated', 'bin'):
         for w in sorted({r['water'] for r in rows if r['kind'] == kind}):
@@ -88,12 +126,20 @@ def main(argv=None) -> None:
                                           'min': min(r[k] for r in rs), 'max': max(r[k] for r in rs)}
                                       for k in ('cap_pct', 'pin_pct', 'cop_pct')} | {'n': len(rs)}
     os.makedirs('models', exist_ok=True)
-    json.dump({'rows': rows, 'summary': summ}, open(f'models/{a.name}.json', 'w'), indent=1)
+    json.dump({'rows': rows, 'summary': summ, 'cycling': cycling, 'codes': sorted(codes),
+               'cdh_like': sorted({n for n, _ in cdh}), 'cdh_values': sorted({round(x, 3) for _, x in cdh})[:20]}, open(f'models/{a.name}.json', 'w'), indent=1)
     lines = ['# KEYMARK vs Panasonic table at the same point (KEYMARK / table − 1, %)', '',
              '| point | n | capacity med (min..max) | electricity med | COP med (min..max) |', '|---|---|---|---|---|']
     for k, s in summ.items():
         lines.append(f"| {k} | {s['n']} | {s['cap_pct']['median']} ({s['cap_pct']['min']}..{s['cap_pct']['max']}) | "
                      f"{s['pin_pct']['median']} | {s['cop_pct']['median']} ({s['cop_pct']['min']}..{s['cop_pct']['max']}) |")
+    lines += ['', '## Cycling per bin (Pdh vs the building load Ph = Prated·PLR)', '',
+              '| bin | n | modulating | cycling | median Pdh/Ph |', '|---|---|---|---|---|']
+    lines += [f"| {k} | {c['n']} | {c['modulating(<=1.02)']} | {c['cycling(>1.02)']} | {c['median_pdh_over_ph']} |"
+              for k, c in cycling.items()]
+    lines += ['', 'KEYMARK codes present: ' + ', '.join(sorted(codes)),
+              'Cdh-like codes: ' + (', '.join(sorted({n for n, _ in cdh})) or 'none'),
+              'their values: ' + ', '.join(str(x) for x in sorted({round(x, 3) for _, x in cdh})[:20])]
     lines += ['', '| Model | point | capacity % | electricity % | COP % |', '|---|---|---|---|---|']
     lines += [f"| {r['model']} | {r['point']} | {r['cap_pct']} | {r['pin_pct']} | {r['cop_pct']} |" for r in rows]
     open(f'models/{a.name}_units.md', 'w').write('\n'.join(lines) + '\n')
