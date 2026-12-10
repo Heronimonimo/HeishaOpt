@@ -126,6 +126,8 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   check(prow && Math.abs(SERIES.flow_p.src.plan(prow, 0, [prow]) - (prow.flow - 2.3)) < 1e-9 && Math.abs(SERIES.ret_p.src.plan(prow, 0, [prow]) - (prow.ret - 2.3)) < 1e-9, 'plan flow / return on the corrected scale (− water_offset_k)');
   const pf = ser('water').findIndex((s) => s.label === 'Flow (plan)') + 1, pd = wc.u.data[pf].filter((v) => v != null);
   check(pd.length > 0 && Math.max(...pd) <= Math.max(...(p.attr('plan_heat').plan || []).map((r) => r.flow || 0)) - 2.3 + 1e-6, 'water graph: the plan flow drawn corrected');
+  // the plan's water target as it would be sent (for the raw reading, + water_offset_k): drawn as it comes, not shifted
+  check(SERIES.tgt_p.label === 'Water target (plan, for the raw reading)' && SERIES.tgt_p.src.plan(prow) === prow.water_target, 'plan water target on the raw scale, like the target sent');
   check(lab('cop', 'COP (measured: corrected heat ÷ electricity)'), 'COP graph: measured from the corrected heat');
   check(chips.some((t) => /^Heat power \(house \+ hot water, corrected/.test(t)) && chips.some((t) => /^COP now .*corrected heat/.test(t)), 'chips: heat power and COP from the corrected values');
   p.showTab('hp'); await sleep(800);
