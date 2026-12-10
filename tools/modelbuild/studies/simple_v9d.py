@@ -66,6 +66,9 @@ function (power) evaluates any variant:
                      not usable with this closed-form cycle: its discharge temperatures run to 200-580 C at W55 in
                      the cold) | below: as all, but only the Panasonic cells below 0.98 x the nominal capacity (the
                      tables cap the capacity at nominal; a capped cell is not at the maximum)
+  --free pfac        with --pin-max: the frequency at the maximum lowered until the electricity is at most
+                     230 V x X x pfac (X: the service manual's Total Running Current Control, heating: 5J 11 A,
+                     7J/9J 15 A; pfac: power factor and the share of the current outside the compressor/fan)
   --with-25          also the Panasonic +25 C row
   --fix n=v,...      fix a base parameter (cv, e0, e1, g, d) at a value: it is not fitted
   --holdout-model M  fit without Model M's points; M is scored as the held-out Model (leave-one-Model-out)
@@ -109,8 +112,8 @@ COOL = {
 COOL_FAN = {'MDC05J3E5': 650.0 / 520.0, 'MDC07J3E5': 670.0 / 560.0, 'MDC09J3E5': 700.0 / 670.0}   # manual: cooling / heating rpm
 SPEED_TERMS = ('kv', 'kv1', 'kl', 'ks', 'ks1', 'pf')
 SPEED_SCALE = {'kv': 0.05, 'kv1': 0.05, 'kl': 0.05, 'ks': 0.05, 'ks1': 0.05, 'pf': 0.05}
-START = {**{'kw': 0.08, 't0': 0.0, 'tdis': 105.0, 'fm_MDC07J3E5_c': 75.0, 'fm_MDC07J3E5_m': 60.0, 'fm_MDC07J3E5_w': 55.0, 'fm_MDC09J3E5_c': 85.0, 'fm_MDC09J3E5_m': 65.0, 'fm_MDC09J3E5_w': 68.0, 'eps': 0.7, 'a1': 0.0, 'asc': 2.0, 'kdt': 0.3, 'wl': 0.05, 'kq': 0.03, 'sh': 5.0, 'b': 3.0, 'split': 0.5, 'fan0': 0.03, 'fs_MDC07J3E5': 1.1, 'fs_MDC09J3E5': 1.2}, 'kl': 0.02, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.3, 'kv1': 0.03, 'cv': 0.04, 'e0': 0.80, 'e1': 0.30, 'g': 0.45, 'd': 0.2, 'hzs': 1.0, 'kv': 0.03, 'ks': 0.05}
-STEP = {**{'kw': 0.03, 't0': 3.0, 'tdis': 8.0, 'fm_MDC07J3E5_c': 6.0, 'fm_MDC07J3E5_m': 6.0, 'fm_MDC07J3E5_w': 6.0, 'fm_MDC09J3E5_c': 6.0, 'fm_MDC09J3E5_m': 6.0, 'fm_MDC09J3E5_w': 6.0, 'eps': 0.15, 'a1': 0.05, 'asc': 1.0, 'kdt': 0.2, 'wl': 0.03, 'kq': 0.03, 'sh': 2.0, 'b': 1.0, 'split': 0.15, 'fan0': 0.015, 'fs_MDC07J3E5': 0.1, 'fs_MDC09J3E5': 0.1}, 'kl': 0.02, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.2, 'kv1': 0.03, 'cv': 0.02, 'e0': 0.05, 'e1': 0.1, 'g': 0.15, 'd': 0.05, 'hzs': 0.08, 'kv': 0.04, 'ks': 0.04}
+START = {**{'pfac': 1.0, 'kw': 0.08, 't0': 0.0, 'tdis': 105.0, 'fm_MDC07J3E5_c': 75.0, 'fm_MDC07J3E5_m': 60.0, 'fm_MDC07J3E5_w': 55.0, 'fm_MDC09J3E5_c': 85.0, 'fm_MDC09J3E5_m': 65.0, 'fm_MDC09J3E5_w': 68.0, 'eps': 0.7, 'a1': 0.0, 'asc': 2.0, 'kdt': 0.3, 'wl': 0.05, 'kq': 0.03, 'sh': 5.0, 'b': 3.0, 'split': 0.5, 'fan0': 0.03, 'fs_MDC07J3E5': 1.1, 'fs_MDC09J3E5': 1.2}, 'kl': 0.02, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.3, 'kv1': 0.03, 'cv': 0.04, 'e0': 0.80, 'e1': 0.30, 'g': 0.45, 'd': 0.2, 'hzs': 1.0, 'kv': 0.03, 'ks': 0.05}
+STEP = {**{'pfac': 0.05, 'kw': 0.03, 't0': 3.0, 'tdis': 8.0, 'fm_MDC07J3E5_c': 6.0, 'fm_MDC07J3E5_m': 6.0, 'fm_MDC07J3E5_w': 6.0, 'fm_MDC09J3E5_c': 6.0, 'fm_MDC09J3E5_m': 6.0, 'fm_MDC09J3E5_w': 6.0, 'eps': 0.15, 'a1': 0.05, 'asc': 1.0, 'kdt': 0.2, 'wl': 0.03, 'kq': 0.03, 'sh': 2.0, 'b': 1.0, 'split': 0.15, 'fan0': 0.015, 'fs_MDC07J3E5': 0.1, 'fs_MDC09J3E5': 0.1}, 'kl': 0.02, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.2, 'kv1': 0.03, 'cv': 0.02, 'e0': 0.05, 'e1': 0.1, 'g': 0.15, 'd': 0.05, 'hzs': 0.08, 'kv': 0.04, 'ks': 0.04}
 
 
 def rpm(par, f, ta, model=None):
@@ -169,11 +172,28 @@ def fmax_throttled(par, x):
     return max(20.0, fm - par.get('kw', 0.0) * max(0.0, x['tw'] - 35.0) * max(0.0, par.get('t0', 0.0) - x['ta']))
 
 
+# service manual PAPAMY1904027CE §15.1.3 / §16.1.3 Total Running Current Control, heating: above X the frequency is lowered
+ILIM_A = {'MDC05J3E5': 11.0, 'MDC07J3E5': 15.0, 'MDC09J3E5': 15.0}
+
+
 def power_at_max(par, x, xref):
     """(electricity, heat, Hz) at the maximum frequency, lowered to the discharge-temperature cap if set."""
     fm = fmax_throttled(par, x)
     run = lambda f: power(par, x['q'], x['ta'], x['tw'], x['rh'], xref, f_fixed=f, model=x['model'], tret=x.get('tret'))
     p, qq, te = run(fm)
+    if par.get('pfac') and x['model'] in ILIM_A:     # the current limit: electricity at most 230 V x X x pfac
+        plim = 0.230 * ILIM_A[x['model']] * par['pfac']
+        if p > plim:
+            lo, hi = 15.0, fm
+            for _ in range(10):
+                mid = 0.5 * (lo + hi)
+                if run(mid)[0] > plim:
+                    hi = mid
+                else:
+                    lo = mid
+            fm = lo
+            p, qq, te = run(fm)
+        return p, qq, fm
     cap = par.get('tdis')
     if cap:
         tc = x['tw'] + 3 + par['b'] * x['q'] / xref * (1 - par.get('split', 0.5))
@@ -276,7 +296,7 @@ def datasheet(par):
 
 def make_unpack(free, fixed):
     names = [n for n in BASE if n not in fixed.get('_fixed', ())] + \
-        [n for n in ('hzs', 'kv', 'ks', 'ki', 'kv1', 'kl', 'ks1', 'pf', 'fan0', 'wl', 'kq', 'sh', 'b', 'split', 'asc', 'kdt', 'eps', 'a1', 'tdis', 'kw', 't0') if n in free] + \
+        [n for n in ('hzs', 'kv', 'ks', 'ki', 'kv1', 'kl', 'ks1', 'pf', 'fan0', 'wl', 'kq', 'sh', 'b', 'split', 'asc', 'kdt', 'eps', 'a1', 'tdis', 'kw', 't0', 'pfac') if n in free] + \
         sorted(n for n in free if n.startswith('fm_')) + \
         sorted(n for n in free if n.startswith('off_') or n.startswith('fs_'))
 
@@ -317,6 +337,8 @@ def make_unpack(free, fixed):
             par['a1'] = min(0.5, max(-0.5, par['a1']))
         if 'kdt' in free:
             par['kdt'] = min(1.5, abs(par['kdt']))
+        if 'pfac' in free:
+            par['pfac'] = min(1.3, max(0.7, abs(par['pfac'])))
         if 'kw' in free:
             par['kw'] = min(0.5, abs(par['kw']))
         if 't0' in free:
