@@ -23,6 +23,10 @@ function (power) evaluates any variant:
   --model-offset     one additive electricity per Model (kW, fitted; the 5J's offset fixed at 0): the bigger Models
                      run the same compressor with a faster fan setting / bigger pump share, KEYMARK shows them 2-12 %
                      higher at the same minimum-load heat
+  --model-fan        a fan speed scale per Model instead of the free offset (5J fixed 1, the others fitted): the bigger
+                     Models set the fan faster at the same compressor frequency; the scale multiplies rpm(f), so it
+                     raises the fan power (∝ rpm³) and the coil air flow (g ∝ rpm^fan_exp) together
+  --free fan0        the fan input at 520 rpm (kW; default 0.020 assumed): free, shared by the Series
   --holdout-model M  fit without Model M's points; M is scored as the held-out Model (leave-one-Model-out)
   --pmax             the Model's maximum electrical input (service manual PAPAMY2003034CE: 5J 12 A / 2.59 kW, 7J 17 A /
                      3.71 kW, 9J 17 A / 3.83 kW): Panasonic caps the frequency on current, so a point's model input may
@@ -51,16 +55,16 @@ SPEED_OPTIONS = {'none': '', 'ks': 'ks', 'ks1': 'ks1', 'kvks': 'kv,ks', 'kv1ks':
                  'klkvks': 'kl,kv,ks', 'pf': 'pf', 'klpf': 'kl,pf'}
 SPEED_TERMS = ('kv', 'kv1', 'kl', 'ks', 'ks1', 'pf')
 SPEED_SCALE = {'kv': 0.05, 'kv1': 0.05, 'kl': 0.05, 'ks': 0.05, 'ks1': 0.05, 'pf': 0.05}
-START = {'kl': 0.02, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.3, 'kv1': 0.03, 'cv': 0.04, 'e0': 0.80, 'e1': 0.30, 'g': 0.45, 'd': 0.2, 'hzs': 1.0, 'kv': 0.03, 'ks': 0.05}
-STEP = {'kl': 0.02, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.2, 'kv1': 0.03, 'cv': 0.02, 'e0': 0.05, 'e1': 0.1, 'g': 0.15, 'd': 0.05, 'hzs': 0.08, 'kv': 0.04, 'ks': 0.04}
+START = {**{'fan0': 0.03, 'fs_MDC07J3E5': 1.1, 'fs_MDC09J3E5': 1.2}, 'kl': 0.02, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.3, 'kv1': 0.03, 'cv': 0.04, 'e0': 0.80, 'e1': 0.30, 'g': 0.45, 'd': 0.2, 'hzs': 1.0, 'kv': 0.03, 'ks': 0.05}
+STEP = {**{'fan0': 0.015, 'fs_MDC07J3E5': 0.1, 'fs_MDC09J3E5': 0.1}, 'kl': 0.02, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.2, 'kv1': 0.03, 'cv': 0.02, 'e0': 0.05, 'e1': 0.1, 'g': 0.15, 'd': 0.05, 'hzs': 0.08, 'kv': 0.04, 'ks': 0.04}
 
 
-def rpm(par, f, ta):
+def rpm(par, f, ta, model=None):
     if par.get('fan_slope', 0.0) > 0:
         r = par['fan_r20'] + par['fan_slope'] * (f - 20.0)
     else:
         r = v9c.rpm(f)
-    return min(900.0, max(250.0, r + par.get('fan_ta', 0.0) * (7.0 - ta)))
+    return min(1100.0, max(250.0, (r + par.get('fan_ta', 0.0) * (7.0 - ta)) * par.get('fs_' + (model or ''), 1.0)))
 
 
 def _state(par, te, tc, f):
@@ -85,14 +89,14 @@ def cycle(par, te, tc, f):
     return m * (hs + 0.95 * w - RF.h_l(tc - SC)), m * w
 
 
-def power(par, q, ta, tw, rh, xref=5.0, f_fixed=None, gs=None):
+def power(par, q, ta, tw, rh, xref=5.0, f_fixed=None, gs=None, model=None):
     """(electricity kW, frequency Hz, Te °C); with f_fixed: (electricity, heat at f_fixed, Te)."""
     x = q / xref
     b, sp = par['b'], par.get('split', 0.5)
     tc = tw + 3 + b * x * (1 - sp)
     qe, f = q * 0.75, f_fixed or q / 0.15
     for _ in range(4):
-        rr = rpm(par, f, ta)
+        rr = rpm(par, f, ta, model)
         geff = par['g'] * (rr / 520.0) ** par.get('fan_exp', 0.75)
         if par.get('ki', 0.0) > 0 and 'ts' in locals():
             geff /= 1 + par['ki'] * v9.frost_rate(ta, rh, ts) * 1000
@@ -102,7 +106,7 @@ def power(par, q, ta, tw, rh, xref=5.0, f_fixed=None, gs=None):
         f = f_fixed or q / qhz
         qq = f * qhz
         qe = max(0.05, qq - f * phz * 0.95)
-    fan = min(0.090, 0.020 * (rpm(par, f, ta) / 520.0) ** 3)
+    fan = min(0.200, par.get('fan0', 0.020) * (rpm(par, f, ta, model) / 520.0) ** 3)
     p = (f * phz + par.get('pf', 0.0) * f / 50.0) / (1 - min(0.5, par['d'] * v9.frost_rate(ta, rh, ts) * 1000)) + fan + 0.010
     return (p, f, te) if not f_fixed else (p, qq, te)
 
@@ -120,8 +124,8 @@ def datasheet(par):
 
 
 def make_unpack(free, fixed):
-    names = list(BASE) + [n for n in ('hzs', 'kv', 'ks', 'ki', 'kv1', 'kl', 'ks1', 'pf') if n in free] + \
-        sorted(n for n in free if n.startswith('off_'))
+    names = list(BASE) + [n for n in ('hzs', 'kv', 'ks', 'ki', 'kv1', 'kl', 'ks1', 'pf', 'fan0') if n in free] + \
+        sorted(n for n in free if n.startswith('off_') or n.startswith('fs_'))
 
     def unpack(th):
         par = dict(fixed)
@@ -134,6 +138,10 @@ def make_unpack(free, fixed):
         par['d'] = abs(par['d'])
         if 'hzs' in free:
             par['hzs'] = min(1.6, max(0.6, abs(par['hzs'])))
+        if 'fan0' in par:
+            par['fan0'] = min(0.08, max(0.005, abs(par['fan0'])))
+        for n in [k for k in par if k.startswith('fs_')]:
+            par[n] = min(1.8, max(0.7, abs(par[n])))
         for n in [k for k in par if k.startswith('off_')]:
             par[n] = min(0.3, max(-0.1, par[n]))
         for n in ('kv', 'ks', 'ki', 'kv1', 'kl', 'ks1', 'pf'):
@@ -150,10 +158,10 @@ def residuals(par, pts, xref):
         try:
             off = par.get('off_' + x['model'], 0.0)
             if x['src'] == 'kmin':
-                p, qq, te = power(par, x['q'], x['ta'], x['tw'], x['rh'], xref, f_fixed=mn)
+                p, qq, te = power(par, x['q'], x['ta'], x['tw'], x['rh'], xref, f_fixed=mn, model=x['model'])
                 out.append((x, p + off, mn, qq))
             else:
-                p, f, te = power(par, x['q'], x['ta'], x['tw'], x['rh'], xref)
+                p, f, te = power(par, x['q'], x['ta'], x['tw'], x['rh'], xref, model=x['model'])
                 out.append((x, p + off, f, None))
         except (ValueError, ZeroDivisionError, OverflowError):
             out.append((x, None, None, None))
@@ -306,6 +314,7 @@ def main():
     ap.add_argument('--ridge', type=float, default=0.05)
     ap.add_argument('--pin-min-above', type=float, default=-99.0)
     ap.add_argument('--model-offset', action='store_true')
+    ap.add_argument('--model-fan', action='store_true')
     ap.add_argument('--skip-low-maxhz', action='store_true')
     ap.add_argument('--iter', type=int, default=4000)
     ap.add_argument('--starts', type=int, default=3)
@@ -317,6 +326,8 @@ def main():
     free = set(filter(None, a.free.split(',')))
     if a.model_offset:
         free |= {'off_' + m for m in models[1:]}
+    if a.model_fan:
+        free |= {'fs_' + m for m in models[1:]}
     fixed = {'b': a.b, 'split': a.split, 'fan_slope': a.fan_slope, 'fan_r20': a.fan_r20, 'fan_ta': a.fan_ta,
              'fan_exp': a.fan_exp, 'ds_flow': a.ds_flow}
     pts_all = load_points(models)
