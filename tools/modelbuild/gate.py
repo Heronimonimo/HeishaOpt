@@ -1,9 +1,10 @@
-"""The selection gate between Gold and Silver (user rule, 9 Dec 2026): a Series ships the model trained on live data
-(Gold) only when that model beats the model trained on table data (Silver) on the same held-out OEM test data;
-otherwise it ships Silver (decision: gold / silver). Gold also needs enough units and a full winter (support.py). Both fits are scored on the same test rows (the newest winter, from base.yaml's
+"""The selection gate between live data and table data (user rule, 9 Dec 2026): a Series ships the model trained on
+live data (support level Silver) only when that model beats the model trained on table data (Bronze) on the same
+held-out OEM test data; otherwise it ships the table data (decision: live / tables). Silver also needs enough units
+and a full winter (support.py). Both fits are scored on the same test rows (the newest winter, from base.yaml's
 test_from, never fitted, plus the held-out units), per unit; a Series' score is the mean over its units.
 
-Level 1 passes when, for the Series,
+The live-data fit passes when, for the Series,
     MAPE(tables) − MAPE(live) ≥ gate.mape_gain_min              (better overall by at least this many points)
     and cold MAPE(live) − cold MAPE(tables) ≤ gate.cold_margin  (the cell below gate.cold_below_c not worse by more)
 with the thresholds in config/base.yaml (gate:). The cold check counts only with ≥ gate.cold_min_rows test rows in
@@ -86,21 +87,21 @@ def series_scores(us: dict[int, dict], series_of: dict[int, str]) -> dict[str, d
 
 def decide(live: dict, tab: dict, th: dict) -> tuple[str, str]:
     if live.get('mape_pct') is None or tab.get('mape_pct') is None:
-        return 'silver', 'not scored on both levels'
+        return 'tables', 'not scored on both levels'
     gain = round(tab['mape_pct'] - live['mape_pct'], 2)
     if gain < th['mape_gain_min']:
-        return 'silver', f'live data not better: MAPE {live["mape_pct"]} % vs {tab["mape_pct"]} % on table data ' \
+        return 'tables', f'live data not better: MAPE {live["mape_pct"]} % vs {tab["mape_pct"]} % on table data ' \
                          f'(gain {gain:+} points, needs ≥ {th["mape_gain_min"]})'
     cold_ok = (live.get('cold_n') or 0) >= th['cold_min_rows'] and (tab.get('cold_n') or 0) >= th['cold_min_rows']
     if cold_ok:
         worse = round(live['cold_mape_pct'] - tab['cold_mape_pct'], 2)
         if worse > th['cold_margin']:
-            return 'silver', f'live data worse below {th["cold_below_c"]:g} °C: {live["cold_mape_pct"]} % vs ' \
+            return 'tables', f'live data worse below {th["cold_below_c"]:g} °C: {live["cold_mape_pct"]} % vs ' \
                              f'{tab["cold_mape_pct"]} % (by {worse} points, margin {th["cold_margin"]})'
         cold = f'; below {th["cold_below_c"]:g} °C {live["cold_mape_pct"]} % vs {tab["cold_mape_pct"]} %'
     else:
         cold = f'; cold cell not testable (< {th["cold_min_rows"]} test rows)'
-    return 'gold', f'live data beats table data by {gain} points: MAPE {live["mape_pct"]} % vs {tab["mape_pct"]} %{cold}'
+    return 'live', f'live data beats table data by {gain} points: MAPE {live["mape_pct"]} % vs {tab["mape_pct"]} %{cold}'
 
 
 def run(live_doc: dict, tab_doc: dict, live_run: str, tab_run: str, th: dict | None = None) -> dict:
@@ -123,7 +124,7 @@ def run(live_doc: dict, tab_doc: dict, live_run: str, tab_run: str, th: dict | N
         res['units'][u] = {'series': series_of.get(u), 'model': model_of.get(u), 'live': lu[u], 'tables': tu[u],
                            'first': r.get('first'), 'last': r.get('last'), 'days': r.get('days_with_rows'),
                            'full_winters': full_winters(r.get('first'), r.get('last'))}
-    for sk, r in res['series'].items():                     # the Series' data depth (Gold needs a full winter)
+    for sk, r in res['series'].items():                     # the Series' data depth (Silver needs a full winter)
         ws = [v['full_winters'] for v in res['units'].values() if v['series'] == sk and v['full_winters'] is not None]
         r['full_winters'] = max(ws) if ws else None
     return res

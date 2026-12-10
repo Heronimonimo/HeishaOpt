@@ -20,7 +20,43 @@ def test_integration_reads_support():
     assert set(sup) == set(HC.load_models())
     assert 159 in sup['MDC07J3E5']['own_units'] and sup['MDC07J3E5']['series'] == 'J'
     for code, r in sup.items():
-        assert r['level'] in ('bronze', 'silver', 'gold', 'platinum'), code
+        assert r['level'] in ('gold', 'silver', 'bronze', 'unrated'), code
+
+
+def test_three_levels_shipped():
+    """The shipped mapping (10 Dec 2026): tables → Bronze, live data beats the tables → Silver, Silver + verified →
+    Gold, no table → unrated; no fourth level."""
+    rows = _rows()
+    by = {}
+    for r in rows.values():
+        by.setdefault(r['series'], set()).add(r['level'])
+    assert rows['MDC05J3E5']['level'] == 'gold' and rows['MDC05J3E5']['verified_by'] == 1
+    assert rows['MDC05J3E5']['level_text'] == 'Gold' and rows['MDC05J3E5']['help'].endswith('support-levels.md#gold')
+    for sk in ('J', 'TC', 'L'):
+        assert by[sk] <= {'silver', 'gold'}, (sk, by[sk])
+    assert rows['MDC07J3E5']['level'] == 'silver' and rows['MDC07J3E5']['gold_pending']
+    assert by['M'] == {'bronze'}                                             # gate passed, but no qualifying units
+    assert rows['MDC07H3E5']['level'] == 'bronze' and rows['MDC07H3E5']['table_fit_holdout_abs_pct'] is not None
+    for code, r in rows.items():
+        if r['series'] not in ('J', 'TC', 'L'):
+            assert r['level'] == ('bronze' if r['coverage']['reference_table'] else 'unrated'), code
+    assert set(support.LEVEL_TEXT) == {'gold', 'silver', 'bronze', 'unrated'}
+    with open(os.path.join(support.ROOT, 'docs', support.LEVELS_DOC), encoding='utf-8') as f:
+        anchors = {ln[3:].strip().lower().replace(' ', '-') for ln in f if ln.startswith('## ')}
+    assert set(support.LEVEL_TEXT) <= anchors, anchors                       # docs/support-levels.md#<level> resolves
+
+
+def test_no_table_is_unrated(monkeypatch):
+    sup = dict(support.tables.SUPPLEMENT)
+    sup.pop('WXG12ME8', None)
+    monkeypatch.setattr(support.tables, 'SUPPLEMENT', sup)
+    T = core.load_module('reference_tables_data').TABLES
+    monkeypatch.setattr(support.core, 'load_module', lambda n, _l=support.core.load_module: (
+        type('M', (), {'TABLES': {k: v for k, v in T.items() if k != 'WXG12ME8'}}) if n == 'reference_tables_data'
+        else _l(n)))
+    r = _rows()['WXG12ME8']
+    assert r['level'] == 'unrated' and r['level_text'] == 'Unrated' and r['help'].endswith('#unrated')
+    assert '**Unrated**' in support.to_markdown([r])
 
 
 def _gate(monkeypatch, decision, winters=1):
@@ -33,46 +69,60 @@ def _rows():
     return {x['model']: x for x in support.build()}
 
 
-def test_gold_only_through_gate_units_and_winter(monkeypatch):
+def test_silver_only_through_gate_units_and_winter(monkeypatch):
     reg = support.registry.load()
     promoted = [dict(u, status='in') if u['series'] == 'M' else u for u in reg]
     monkeypatch.setattr(support.registry, 'load', lambda *a, **k: promoted)
     monkeypatch.setattr(support.user_reports, 'per_model', lambda *a, **k: {})
     monkeypatch.setattr(support.gate, 'load', lambda: {})
     r = _rows()['WXG12ME8']
-    assert r['level'] == 'silver' and r['gold_pending'] == 'live data not gated yet'
-    _gate(monkeypatch, 'silver')
-    assert _rows()['WXG12ME8']['level'] == 'silver'
-    _gate(monkeypatch, 'gold', winters=0)
-    assert _rows()['WXG12ME8']['level'] == 'silver' and 'full winter' in _rows()['WXG12ME8']['gold_pending']
-    _gate(monkeypatch, 'gold')
+    assert r['level'] == 'bronze' and r['silver_pending'] == 'live data not gated yet'
+    _gate(monkeypatch, 'tables')
+    assert _rows()['WXG12ME8']['level'] == 'bronze'
+    _gate(monkeypatch, 'live', winters=0)
+    assert _rows()['WXG12ME8']['level'] == 'bronze' and 'full winter' in _rows()['WXG12ME8']['silver_pending']
+    _gate(monkeypatch, 'live')
     r = _rows()['WXG12ME8']
-    assert r['level'] == 'gold' and r['expected_mape_pct'] == 5.0
-    monkeypatch.setattr(support.registry, 'load', lambda *a, **k: reg)      # gate passed, but no qualifying units
+    assert r['level'] == 'silver' and r['expected_mape_pct'] == 5.0 and r['gold_pending'] == 'no accepted user report yet'
+    _gate(monkeypatch, 'gold')                                               # a gate.yaml from before 10 Dec: gold = live
     assert _rows()['WXG12ME8']['level'] == 'silver'
+    _gate(monkeypatch, 'silver')                                             # ... and silver = tables
+    assert _rows()['WXG12ME8']['level'] == 'bronze'
+    _gate(monkeypatch, 'live')
+    monkeypatch.setattr(support.registry, 'load', lambda *a, **k: reg)      # gate passed, but no qualifying units
+    assert _rows()['WXG12ME8']['level'] == 'bronze'
 
 
-def test_platinum_and_badge(monkeypatch):
+def test_gold_and_badge(monkeypatch):
     reg = support.registry.load()
     monkeypatch.setattr(support.registry, 'load', lambda *a, **k: [dict(u, status='in') if u['series'] == 'M' else u
                                                                     for u in reg])
-    _gate(monkeypatch, 'gold')
+    _gate(monkeypatch, 'live')
     rep = {'model': 'WXG12ME8', 'accepted': True, 'source': 's', 'electricity_bias_pct': 1.0}
     monkeypatch.setattr(support.user_reports, 'load', lambda: [rep])
     r = _rows()['WXG12ME8']
-    assert r['level'] == 'platinum' and r['verified_by'] == 1
-    assert _rows()['WXG09ME8']['level'] == 'gold'                            # another Model: not verified by it
+    assert r['level'] == 'gold' and r['verified_by'] == 1 and r['gold_pending'] is None
+    assert _rows()['WXG09ME8']['level'] == 'silver'                          # another Model: not verified by it
     monkeypatch.setattr(support.user_reports, 'load', lambda: [rep, dict(rep, unit_heat_factor=1.2, source='t')])
+    r = _rows()['WXG12ME8']                                                  # automatic demotion
+    assert r['level'] == 'silver' and r['verified_by'] == 0 and 'unit heat factor' in r['verification_note']
+
+
+def test_bronze_with_reports_stays_bronze(monkeypatch):
+    rep = {'model': 'WXG12ME8', 'accepted': True, 'source': 's', 'electricity_bias_pct': 1.0}
+    monkeypatch.setattr(support.user_reports, 'load', lambda: [rep])
     r = _rows()['WXG12ME8']
-    assert r['level'] == 'gold' and r['verified_by'] == 0 and 'unit heat factor' in r['verification_note']
+    assert r['level'] == 'bronze' and r['verified_by'] == 1 and r['gold_pending'] is None
+    assert 'verified by 1 user' in support.to_markdown([r])
 
 
-def test_silver_table_fit_and_bronze(monkeypatch):
+def test_bronze_table_fit(monkeypatch):
     monkeypatch.setattr(support.table_fits, 'load', lambda: {'run': 'R', 'labels': {'H': {'job': 'HT-H-P', 'models': {
         'MDC07H3E5': {'holdout_abs_pct': 3.9, 'passed': True}, 'MDC09H3E5': {'holdout_abs_pct': 10.8, 'passed': False}}}}})
     rows = _rows()
-    assert rows['MDC07H3E5']['level'] == 'silver' and rows['MDC07H3E5']['gate'].startswith('table fit: 3.9')
-    assert rows['MDC09H3E5']['level'] == 'silver' and rows['MDC09H3E5']['gate'].startswith('table, not fitted')
+    assert rows['MDC07H3E5']['level'] == 'bronze' and rows['MDC07H3E5']['gate'].startswith('table fit: 3.9')
+    assert rows['MDC09H3E5']['level'] == 'bronze' and rows['MDC09H3E5']['gate'].startswith('table, not fitted')
+    assert rows['MDC09H3E5']['table_fit_holdout_abs_pct'] == 10.8                   # kept as information
 
 
 def test_user_report_from_issue():

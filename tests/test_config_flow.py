@@ -66,13 +66,14 @@ def flow(hass, cls=CF.WpoConfigFlow, context=None):
 
 # ---- the Model and its support level (hardware/support.yaml)
 info = MS.describe("WH-MDC05J3E5 5 1ph HP")
-assert info["model"] == "MDC05J3E5" and info["level"] in ("bronze", "silver", "gold", "platinum"), info
+assert info["model"] == "MDC05J3E5" and info["level"] == "gold" and info["verified_by"] >= 1, info
 assert info["help_url"].endswith("docs/support-levels.md#" + info["level"]), info
 txt = MS.summary(info)
 assert "MDC05J3E5" in txt and info["level_text"] in txt and "What this means" in txt, txt
 assert "no model reported" in MS.summary(MS.describe(None)).lower()
 assert MS.describe("WH-MDC05J3E5 5 1ph HP", "none")["model"] is None
-assert MS.support_of("XYZ")["level"] == "unknown"
+u = MS.support_of("XYZ")
+assert u["level"] == "unknown" and u["level_text"] == "Unrated" and u["help_url"].endswith("#unrated"), u
 
 # ---- fresh install: main → prices → entry
 hass = make_hass()

@@ -6,7 +6,8 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thank you! Your report helps a Model become "verified by users" (docs/support-levels.md). HeishaOpt fills in
+        Thank you! Your report helps a Model become "verified by users" (docs/support-levels.md): one accepted report
+        that agrees with the model makes a Silver Model Gold; at Bronze it shows as a badge. HeishaOpt fills in
         the block below (button *Report model accuracy*); you can also write it yourself. It contains only local
         accuracy numbers, the Model, the HeishaOpt version and learned limits. Please do not add personal data
         (address, location, serial numbers, account names, entity names) or raw data. A maintainer accepts the report

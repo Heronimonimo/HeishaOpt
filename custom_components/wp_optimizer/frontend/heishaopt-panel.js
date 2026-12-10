@@ -1351,9 +1351,10 @@
   function supportBadge(p) {
     const su = p.attr('reference_table').support || {};
     if (!su.model) return '';
-    const icon = { platinum: '🏆', gold: '🥇', silver: '🥈', bronze: '🥉' }[su.level] || '';
+    const icon = { gold: '🥇', silver: '🥈', bronze: '🥉' }[su.level] || '';   // unrated / unknown: no medal
     return ' · Model **' + su.model + '**: ' + icon + ' support level **' + (su.level_text || su.level) + '**' + (su.level_means ? ' (' + su.level_means + ')' : '')
-      + (su.verified_by ? ', verified by ' + su.verified_by + ' user' + (su.verified_by === 1 ? '' : 's') : '') + (su.help_url ? ' · [what this means](' + su.help_url + ')' : '');
+      + (su.verified_by ? ', verified by ' + su.verified_by + ' user' + (su.verified_by === 1 ? '' : 's') : '')
+      + (su.silver_pending ? ', Silver pending (' + su.silver_pending + ')' : '') + (su.gold_pending ? ', Gold pending (' + su.gold_pending + ')' : '') + (su.help_url ? ' · [what this means](' + su.help_url + ')' : '');
   }
   function pv(p, k) { const l = (p.ws.learned || {})[k]; if (typeof l === 'number') return l; const a = p.sv(p.Ed('p_' + k, 'number')); return a != null ? a : p.sv(p.E('fit_' + k)); }
   function learnedText(p) {
