@@ -7,8 +7,8 @@ capacity_kw:
   value: 3.2
   source: "model code"
 fan_rated_rpm:
-  value: null
-  note: "not known (no service manual read for this unit)"
+  value: 720.0
+  source: "Panasonic service manual PAPAMY2306062CE (WH-SDC0309K3E5/K6E5 + WH-UDZ03/05/07/09KE5) p.12-13: heating 720 rpm (one fan)"
 refrigerant_charge_kg:
   value: 0.9
   source: "HP KEYMARK certificate 011-1W0604 (heatpumpkeymark.com, Panasonic Marketing Europe GmbH): refrigerant charge"
@@ -16,6 +16,16 @@ backup_heater:
   stages_kw:
     value: null
     note: "in the indoor unit (split): its code is not part of the outdoor model"
+constants:
+  coil_airflow_520rpm_m3_per_s:
+    value: 0.34787037037037033
+    source: "Panasonic service manual PAPAMY2306062CE (WH-SDC0309K3E5/K6E5 + WH-UDZ03/05/07/09KE5) p.12-13: 28.9 m3/min at 720 rpm heating; scaled to 520 rpm"
+  fan_power_700rpm_kw:
+    value: 0.069
+    source: "an estimate: the J monobloc fan (0.103 kW at 700 rpm, a 60 W motor) scaled by motor output 40/60 W; Panasonic service manual PAPAMY2306062CE (WH-SDC0309K3E5/K6E5 + WH-UDZ03/05/07/09KE5) parts list: one 40 W DC fan motor L6CAYYYL0064 (as the UD03JE5)"
+  compressor_displacement_m3:
+    value: 1.38e-05
+    source: "Panasonic service manual PAPAMY2306062CE (WH-SDC0309K3E5/K6E5 + WH-UDZ03/05/07/09KE5) p.80, p.316 (parts list): 9RD138ZAB21; displacement decoded from the part number (<refrigerant digit><family>D<cm3 x 10>, as 9JD420 = 42.0 cm3)"
 top92_labels:
   value: null
   note: "not in HeishaMon's model table"

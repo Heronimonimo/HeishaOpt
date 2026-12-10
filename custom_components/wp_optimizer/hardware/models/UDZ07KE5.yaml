@@ -7,12 +7,16 @@ capacity_kw:
   value: 7
   source: "model code"
 fan_rated_rpm:
-  value: null
-  note: "not known (no service manual read for this unit)"
+  value: 520.0
+  source: "Panasonic service manual PAPAMY2306062CE (WH-SDC0309K3E5/K6E5 + WH-UDZ03/05/07/09KE5) p.24-25: heating 520 rpm (one fan)"
 backup_heater:
   stages_kw:
     value: null
     note: "in the indoor unit (split): its code is not part of the outdoor model"
+constants:
+  coil_airflow_520rpm_m3_per_s:
+    value: 0.7200000000000001
+    source: "Panasonic service manual PAPAMY2306062CE (WH-SDC0309K3E5/K6E5 + WH-UDZ03/05/07/09KE5) p.24-25: 43.2 m3/min at 520 rpm heating; scaled to 520 rpm"
 top92_labels:
   value: ["WH-ADC0309K3E5AN 7 1ph HP - All-In-One K-series - AN", "WH-SDC0309K3E5 7 1ph HP - split K-series", "WH-SDC0309K3E5 7 1ph HP - split K-series (sold in Poland)", "WH-SDC0309K3E5 7 1ph HP - split K-series 3kW elec heating", "WH-ADC0309K3E5 7 1ph HP - All-In-One K-series"]
   source: "HeishaMon HeatPumpType.md entries #36, #40, #56, #62, #81 as the Home Assistant aquarea integration labels them (hardware/heishamon_models.yaml)"

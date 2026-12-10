@@ -1,0 +1,74 @@
+# Fit round TF3 (see note): table-only fits, the compressor efficiency below its cap. module start_values.
+round: "TF3"
+note: "TF3 (10 Dec 2026): the labels whose every TF2 job put the compressor efficiency at its upper bound 0.98 (TC16, TCH16, TCHS16, TCK: not physically plausible) fitted again with the inverter loss share free (0.02-0.15, the prior 0.07 fixed before), so a loss the larger units do not have can go elsewhere than into an implausible compressor. Otherwise as TF2."
+series: "J"
+data_from:
+  - interval: 60
+    from: "2026-12"
+jobs:
+  - name: "TF3-TC16-P-inv"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label TC16 --tables panasonic --holdout 3 --dpd-sd 0.69 --dpd-from tools/modelbuild/dpd_live.json --bounds inverter_loss_share=0.02:0.15 --start-file tools/modelbuild/TC_prior.json"
+  - name: "TF3-TC16-P-d0-inv"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label TC16 --tables panasonic --holdout 3 --set discharge_pressure_drop_coefficient=0 --bounds inverter_loss_share=0.02:0.15 --start-file tools/modelbuild/TC_prior.json"
+  - name: "TF3-TC16-PK-inv"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label TC16 --tables panasonic,keymark --holdout 3 --dpd-sd 0.69 --dpd-from tools/modelbuild/dpd_live.json --bounds inverter_loss_share=0.02:0.15 --start-file tools/modelbuild/TC_prior.json"
+  - name: "TF3-TCH16-P-inv"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label TCH16 --tables panasonic --holdout 3 --dpd-sd 0.69 --dpd-from tools/modelbuild/dpd_live.json --bounds inverter_loss_share=0.02:0.15"
+  - name: "TF3-TCH16-P-d0-inv"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label TCH16 --tables panasonic --holdout 3 --set discharge_pressure_drop_coefficient=0 --bounds inverter_loss_share=0.02:0.15"
+  - name: "TF3-TCHS16-P-inv"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label TCHS16 --tables panasonic --holdout 3 --dpd-sd 0.69 --dpd-from tools/modelbuild/dpd_live.json --bounds inverter_loss_share=0.02:0.15 --start-file tools/modelbuild/TCH16_prior.json"
+  - name: "TF3-TCHS16-P-d0-inv"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label TCHS16 --tables panasonic --holdout 3 --set discharge_pressure_drop_coefficient=0 --bounds inverter_loss_share=0.02:0.15 --start-file tools/modelbuild/TCH16_prior.json"
+  - name: "TF3-TCHS16-PK-inv"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label TCHS16 --tables panasonic,keymark --holdout 3 --dpd-sd 0.69 --dpd-from tools/modelbuild/dpd_live.json --bounds inverter_loss_share=0.02:0.15 --start-file tools/modelbuild/TCH16_prior.json"
+  - name: "TF3-TCK-P-inv"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label TCK --tables panasonic --holdout 3 --dpd-sd 0.69 --dpd-from tools/modelbuild/dpd_live.json --bounds inverter_loss_share=0.02:0.15 --start-file tools/modelbuild/TC_prior.json"
+  - name: "TF3-TCK-P-d0-inv"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label TCK --tables panasonic --holdout 3 --set discharge_pressure_drop_coefficient=0 --bounds inverter_loss_share=0.02:0.15 --start-file tools/modelbuild/TC_prior.json"
+  - name: "TF3-TCK-PK-inv"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label TCK --tables panasonic,keymark --holdout 3 --dpd-sd 0.69 --dpd-from tools/modelbuild/dpd_live.json --bounds inverter_loss_share=0.02:0.15 --start-file tools/modelbuild/TC_prior.json"

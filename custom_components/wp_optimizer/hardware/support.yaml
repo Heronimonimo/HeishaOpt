@@ -7,7 +7,7 @@ models:
     level: "bronze"
     level_text: "Bronze"
     level_means: "table data"
-    gate: "table fit: 2.66 % on held-out table points (HT3-H-P)"
+    gate: "table fit: 2.75 % on held-out table points, raw table 7.73 % (TF2-H-P-d0)"
     silver_pending: null
     gold_pending: null
     verification_note: null
@@ -15,7 +15,7 @@ models:
     type: "monobloc"
     refrigerant: "R410A"
     verified_by: 0
-    table_fit_holdout_abs_pct: 2.66
+    table_fit_holdout_abs_pct: 2.75
     reported_unit_heat_factor: null
     series_units: []
     own_units: []
@@ -35,7 +35,7 @@ models:
     level: "bronze"
     level_text: "Bronze"
     level_means: "table data"
-    gate: "table fit: 3.75 % on held-out table points (HT3-H-P)"
+    gate: "table fit: 3.22 % on held-out table points, raw table 6.08 % (TF2-H-P-d0)"
     silver_pending: null
     gold_pending: null
     verification_note: null
@@ -43,7 +43,7 @@ models:
     type: "monobloc"
     refrigerant: "R410A"
     verified_by: 0
-    table_fit_holdout_abs_pct: 3.75
+    table_fit_holdout_abs_pct: 3.22
     reported_unit_heat_factor: null
     series_units: []
     own_units: []
@@ -63,7 +63,7 @@ models:
     level: "bronze"
     level_text: "Bronze"
     level_means: "table data"
-    gate: "table fit: 4.46 % on held-out table points (HT3-H5-P)"
+    gate: "table fit: 4.46 % on held-out table points, raw table 11.02 % (TF2-H5-P)"
     silver_pending: null
     gold_pending: null
     verification_note: null
@@ -91,7 +91,7 @@ models:
     level: "bronze"
     level_text: "Bronze"
     level_means: "table data"
-    gate: "table, not fitted"
+    gate: "table fit: 2.11 % on held-out table points, raw table 5.41 % (TF2-HS-P-d0)"
     silver_pending: null
     gold_pending: null
     verification_note: null
@@ -99,11 +99,11 @@ models:
     type: "split"
     refrigerant: "R410A"
     verified_by: 0
-    table_fit_holdout_abs_pct: null
+    table_fit_holdout_abs_pct: 2.11
     reported_unit_heat_factor: null
     series_units: []
     own_units: []
-    in_fitted_model: false
+    in_fitted_model: true
     table_sources:
       - kind: "panasonic_table"
         ref: "service manual capacity table (WH-UD07HE5 (split H outdoor unit, 7 kW))"
@@ -119,7 +119,7 @@ models:
     level: "bronze"
     level_text: "Bronze"
     level_means: "table data"
-    gate: "table, not fitted"
+    gate: "table fit: 1.34 % on held-out table points, raw table 2.67 % (TF2-HS-P-d0)"
     silver_pending: null
     gold_pending: null
     verification_note: null
@@ -127,11 +127,11 @@ models:
     type: "split"
     refrigerant: "R410A"
     verified_by: 0
-    table_fit_holdout_abs_pct: null
+    table_fit_holdout_abs_pct: 1.34
     reported_unit_heat_factor: null
     series_units: []
     own_units: []
-    in_fitted_model: false
+    in_fitted_model: true
     table_sources:
       - kind: "panasonic_table"
         ref: "service manual capacity table (WH-UD09HE5 (split H outdoor unit, 9 kW))"
@@ -147,7 +147,7 @@ models:
     level: "bronze"
     level_text: "Bronze"
     level_means: "table data"
-    gate: "table, not fitted"
+    gate: "table, not fitted (raw table better: fit 7.61 % vs raw table 6.31 % on 18 common held-out points)"
     silver_pending: null
     gold_pending: null
     verification_note: null
@@ -155,7 +155,7 @@ models:
     type: "split"
     refrigerant: "R410A"
     verified_by: 0
-    table_fit_holdout_abs_pct: null
+    table_fit_holdout_abs_pct: 1.74
     reported_unit_heat_factor: null
     series_units: []
     own_units: []
@@ -175,7 +175,7 @@ models:
     level: "bronze"
     level_text: "Bronze"
     level_means: "table data"
-    gate: "table, not fitted"
+    gate: "table, not fitted (raw table better: fit 7.61 % vs raw table 6.31 % on 18 common held-out points)"
     silver_pending: null
     gold_pending: null
     verification_note: null
@@ -183,7 +183,7 @@ models:
     type: "split"
     refrigerant: "R410A"
     verified_by: 0
-    table_fit_holdout_abs_pct: null
+    table_fit_holdout_abs_pct: 3.56
     reported_unit_heat_factor: null
     series_units: []
     own_units: []
@@ -205,7 +205,7 @@ models:
     level: "bronze"
     level_text: "Bronze"
     level_means: "table data"
-    gate: "table, not fitted"
+    gate: "table, not fitted (raw table better: fit 7.61 % vs raw table 6.31 % on 18 common held-out points)"
     silver_pending: null
     gold_pending: null
     verification_note: null
@@ -213,7 +213,7 @@ models:
     type: "split"
     refrigerant: "R410A"
     verified_by: 0
-    table_fit_holdout_abs_pct: null
+    table_fit_holdout_abs_pct: 3.56
     reported_unit_heat_factor: null
     series_units: []
     own_units: []
@@ -235,7 +235,7 @@ models:
     level: "bronze"
     level_text: "Bronze"
     level_means: "table data"
-    gate: "table, not fitted"
+    gate: "table, not fitted (raw table better: fit 7.61 % vs raw table 6.31 % on 18 common held-out points)"
     silver_pending: null
     gold_pending: null
     verification_note: null
@@ -243,7 +243,7 @@ models:
     type: "split"
     refrigerant: "R410A"
     verified_by: 0
-    table_fit_holdout_abs_pct: null
+    table_fit_holdout_abs_pct: 3.07
     reported_unit_heat_factor: null
     series_units: []
     own_units: []
@@ -265,7 +265,7 @@ models:
     level: "bronze"
     level_text: "Bronze"
     level_means: "table data"
-    gate: "table, not fitted"
+    gate: "table, not fitted (raw table better: fit 7.61 % vs raw table 6.31 % on 18 common held-out points)"
     silver_pending: null
     gold_pending: null
     verification_note: null
@@ -273,7 +273,7 @@ models:
     type: "split"
     refrigerant: "R410A"
     verified_by: 0
-    table_fit_holdout_abs_pct: null
+    table_fit_holdout_abs_pct: 3.07
     reported_unit_heat_factor: null
     series_units: []
     own_units: []
@@ -295,7 +295,7 @@ models:
     level: "bronze"
     level_text: "Bronze"
     level_means: "table data"
-    gate: "table, not fitted"
+    gate: "table fit: 3.74 % on held-out table points, raw table 11.82 % (TF2-HS5-P)"
     silver_pending: null
     gold_pending: null
     verification_note: null
@@ -303,11 +303,11 @@ models:
     type: "split"
     refrigerant: "R410A"
     verified_by: 0
-    table_fit_holdout_abs_pct: null
+    table_fit_holdout_abs_pct: 3.74
     reported_unit_heat_factor: null
     series_units: []
     own_units: []
-    in_fitted_model: false
+    in_fitted_model: true
     table_sources:
       - kind: "panasonic_table"
         ref: "service manual capacity table (WH-UD03HE5 (split H outdoor unit, 3.2 kW))"
@@ -323,7 +323,7 @@ models:
     level: "bronze"
     level_text: "Bronze"
     level_means: "table data"
-    gate: "table, not fitted"
+    gate: "table fit: 7.41 % on held-out table points, raw table 1.75 % (TF2-HS5-P)"
     silver_pending: null
     gold_pending: null
     verification_note: null
@@ -331,11 +331,11 @@ models:
     type: "split"
     refrigerant: "R410A"
     verified_by: 0
-    table_fit_holdout_abs_pct: null
+    table_fit_holdout_abs_pct: 7.41
     reported_unit_heat_factor: null
     series_units: []
     own_units: []
-    in_fitted_model: false
+    in_fitted_model: true
     table_sources:
       - kind: "panasonic_table"
         ref: "service manual capacity table (WH-UD05HE5 (split H outdoor unit, 5 kW))"
@@ -441,7 +441,7 @@ models:
     level: "bronze"
     level_text: "Bronze"
     level_means: "table data"
-    gate: "table, not fitted"
+    gate: "table fit: 1.23 % on held-out table points, raw table 4.5 % (TF2-JS-P)"
     silver_pending: null
     gold_pending: null
     verification_note: null
@@ -449,11 +449,11 @@ models:
     type: "split"
     refrigerant: "R32"
     verified_by: 0
-    table_fit_holdout_abs_pct: null
+    table_fit_holdout_abs_pct: 1.9
     reported_unit_heat_factor: null
     series_units: []
     own_units: []
-    in_fitted_model: false
+    in_fitted_model: true
     table_sources:
       - kind: "panasonic_table"
         ref: "service manual capacity table (WH-UD07JE5 (split J outdoor unit, 7 kW))"
@@ -471,7 +471,7 @@ models:
     level: "bronze"
     level_text: "Bronze"
     level_means: "table data"
-    gate: "table, not fitted"
+    gate: "table fit: 3.14 % on held-out table points, raw table 2.75 % (TF2-JS-P)"
     silver_pending: null
     gold_pending: null
     verification_note: null
@@ -479,11 +479,11 @@ models:
     type: "split"
     refrigerant: "R32"
     verified_by: 0
-    table_fit_holdout_abs_pct: null
+    table_fit_holdout_abs_pct: 1.9
     reported_unit_heat_factor: null
     series_units: []
     own_units: []
-    in_fitted_model: false
+    in_fitted_model: true
     table_sources:
       - kind: "panasonic_table"
         ref: "service manual capacity table (WH-UD09JE5 (split J outdoor unit, 9 kW))"
@@ -501,7 +501,7 @@ models:
     level: "bronze"
     level_text: "Bronze"
     level_means: "table data"
-    gate: "table, not fitted"
+    gate: "table, not fitted (raw table better: fit 21.61 % vs raw table 11.3 % on 10 common held-out points)"
     silver_pending: null
     gold_pending: null
     verification_note: null
@@ -509,7 +509,7 @@ models:
     type: "split"
     refrigerant: "R32"
     verified_by: 0
-    table_fit_holdout_abs_pct: null
+    table_fit_holdout_abs_pct: 8.79
     reported_unit_heat_factor: null
     series_units: []
     own_units: []
@@ -531,7 +531,7 @@ models:
     level: "bronze"
     level_text: "Bronze"
     level_means: "table data"
-    gate: "table, not fitted"
+    gate: "table, not fitted (raw table better: fit 21.61 % vs raw table 11.3 % on 10 common held-out points)"
     silver_pending: null
     gold_pending: null
     verification_note: null
@@ -539,7 +539,7 @@ models:
     type: "split"
     refrigerant: "R32"
     verified_by: 0
-    table_fit_holdout_abs_pct: null
+    table_fit_holdout_abs_pct: 13.83
     reported_unit_heat_factor: null
     series_units: []
     own_units: []
@@ -561,7 +561,7 @@ models:
     level: "bronze"
     level_text: "Bronze"
     level_means: "table data"
-    gate: "table, not fitted"
+    gate: "table, not fitted (raw table better: fit 7.18 % vs raw table 5.89 % on 14 common held-out points)"
     silver_pending: null
     gold_pending: null
     verification_note: null
@@ -569,7 +569,7 @@ models:
     type: "split"
     refrigerant: "R32"
     verified_by: 0
-    table_fit_holdout_abs_pct: null
+    table_fit_holdout_abs_pct: 14.49
     reported_unit_heat_factor: null
     series_units: []
     own_units: []
@@ -591,7 +591,7 @@ models:
     level: "bronze"
     level_text: "Bronze"
     level_means: "table data"
-    gate: "table, not fitted"
+    gate: "table, not fitted (raw table better: fit 7.18 % vs raw table 5.89 % on 14 common held-out points)"
     silver_pending: null
     gold_pending: null
     verification_note: null
@@ -599,7 +599,7 @@ models:
     type: "split"
     refrigerant: "R32"
     verified_by: 0
-    table_fit_holdout_abs_pct: null
+    table_fit_holdout_abs_pct: 2.86
     reported_unit_heat_factor: null
     series_units: []
     own_units: []
@@ -621,7 +621,7 @@ models:
     level: "bronze"
     level_text: "Bronze"
     level_means: "table data"
-    gate: "table, not fitted"
+    gate: "table, not fitted (raw table better: fit 7.18 % vs raw table 5.89 % on 14 common held-out points)"
     silver_pending: null
     gold_pending: null
     verification_note: null
@@ -629,7 +629,7 @@ models:
     type: "split"
     refrigerant: "R32"
     verified_by: 0
-    table_fit_holdout_abs_pct: null
+    table_fit_holdout_abs_pct: 1.03
     reported_unit_heat_factor: null
     series_units: []
     own_units: []
@@ -651,7 +651,7 @@ models:
     level: "bronze"
     level_text: "Bronze"
     level_means: "table data"
-    gate: "table, not fitted"
+    gate: "table, not fitted (raw table better: fit 7.18 % vs raw table 5.89 % on 14 common held-out points)"
     silver_pending: null
     gold_pending: null
     verification_note: null
@@ -659,7 +659,7 @@ models:
     type: "split"
     refrigerant: "R32"
     verified_by: 0
-    table_fit_holdout_abs_pct: null
+    table_fit_holdout_abs_pct: 5.48
     reported_unit_heat_factor: null
     series_units: []
     own_units: []
@@ -1041,7 +1041,7 @@ models:
     level: "bronze"
     level_text: "Bronze"
     level_means: "table data"
-    gate: "table, not fitted"
+    gate: "table fit: 4.87 % on held-out table points, raw table 9.1 % (TF4-TC16-P-hex)"
     silver_pending: null
     gold_pending: null
     verification_note: null
@@ -1049,11 +1049,11 @@ models:
     type: "monobloc"
     refrigerant: "R32"
     verified_by: 0
-    table_fit_holdout_abs_pct: null
+    table_fit_holdout_abs_pct: 3.69
     reported_unit_heat_factor: null
     series_units: []
     own_units: []
-    in_fitted_model: false
+    in_fitted_model: true
     table_sources:
       - kind: "panasonic_table"
         ref: "Panasonic Aquarea range 2025/2026 catalogue, heating capacity tables p.124; the same table in service manual PAPAMY2112029CE p.201 (19.2 Heating Capacity Table)"
@@ -1071,7 +1071,7 @@ models:
     level: "bronze"
     level_text: "Bronze"
     level_means: "table data"
-    gate: "table fit: 1.61 % on held-out table points (HT3-TCH-P)"
+    gate: "table fit: 4.14 % on held-out table points, raw table 6.46 % (TF2-TCH-P-d0)"
     silver_pending: null
     gold_pending: null
     verification_note: null
@@ -1079,7 +1079,7 @@ models:
     type: "monobloc"
     refrigerant: "R410A"
     verified_by: 0
-    table_fit_holdout_abs_pct: 1.61
+    table_fit_holdout_abs_pct: 3.07
     reported_unit_heat_factor: null
     series_units: []
     own_units: []
@@ -1101,7 +1101,7 @@ models:
     level: "bronze"
     level_text: "Bronze"
     level_means: "table data"
-    gate: "table fit: 4.23 % on held-out table points (HT3-TCH-P)"
+    gate: "table fit: 3.15 % on held-out table points, raw table 3.87 % (TF2-TCH-P-d0)"
     silver_pending: null
     gold_pending: null
     verification_note: null
@@ -1109,7 +1109,7 @@ models:
     type: "monobloc"
     refrigerant: "R410A"
     verified_by: 0
-    table_fit_holdout_abs_pct: 4.23
+    table_fit_holdout_abs_pct: 2.98
     reported_unit_heat_factor: null
     series_units: []
     own_units: []
@@ -1131,7 +1131,7 @@ models:
     level: "bronze"
     level_text: "Bronze"
     level_means: "table data"
-    gate: "table fit: 1.68 % on held-out table points (HT3-TCH16-P)"
+    gate: "table fit: 1.58 % on held-out table points, raw table 4.7 % (TF4-TCH16-P-d0-hex)"
     silver_pending: null
     gold_pending: null
     verification_note: null
@@ -1139,7 +1139,7 @@ models:
     type: "monobloc"
     refrigerant: "R410A"
     verified_by: 0
-    table_fit_holdout_abs_pct: 1.68
+    table_fit_holdout_abs_pct: 1.58
     reported_unit_heat_factor: null
     series_units: []
     own_units: []
@@ -1159,7 +1159,7 @@ models:
     level: "bronze"
     level_text: "Bronze"
     level_means: "table data"
-    gate: "table, not fitted"
+    gate: "table fit: 3.34 % on held-out table points, raw table 6.46 % (TF2-TCHS-P-d0)"
     silver_pending: null
     gold_pending: null
     verification_note: null
@@ -1167,11 +1167,11 @@ models:
     type: "split"
     refrigerant: "R410A"
     verified_by: 0
-    table_fit_holdout_abs_pct: null
+    table_fit_holdout_abs_pct: 2.29
     reported_unit_heat_factor: null
     series_units: []
     own_units: []
-    in_fitted_model: false
+    in_fitted_model: true
     table_sources:
       - kind: "panasonic_table"
         ref: "service manual capacity table (WH-UQ09HE8 (T-CAP Super Quiet split H outdoor unit, 3-phase, 9 kW))"
@@ -1189,7 +1189,7 @@ models:
     level: "bronze"
     level_text: "Bronze"
     level_means: "table data"
-    gate: "table, not fitted"
+    gate: "table fit: 3.47 % on held-out table points, raw table 3.87 % (TF2-TCHS-P-d0)"
     silver_pending: null
     gold_pending: null
     verification_note: null
@@ -1197,11 +1197,11 @@ models:
     type: "split"
     refrigerant: "R410A"
     verified_by: 0
-    table_fit_holdout_abs_pct: null
+    table_fit_holdout_abs_pct: 3.25
     reported_unit_heat_factor: null
     series_units: []
     own_units: []
-    in_fitted_model: false
+    in_fitted_model: true
     table_sources:
       - kind: "panasonic_table"
         ref: "service manual capacity table (WH-UQ12HE8 (T-CAP Super Quiet split H outdoor unit, 3-phase, 12 kW))"
@@ -1219,7 +1219,7 @@ models:
     level: "bronze"
     level_text: "Bronze"
     level_means: "table data"
-    gate: "table, not fitted"
+    gate: "table fit: 3.34 % on held-out table points, raw table 6.46 % (TF2-TCHS-P-d0)"
     silver_pending: null
     gold_pending: null
     verification_note: null
@@ -1227,11 +1227,11 @@ models:
     type: "split"
     refrigerant: "R410A"
     verified_by: 0
-    table_fit_holdout_abs_pct: null
+    table_fit_holdout_abs_pct: 2.29
     reported_unit_heat_factor: null
     series_units: []
     own_units: []
-    in_fitted_model: false
+    in_fitted_model: true
     table_sources:
       - kind: "panasonic_table"
         ref: "service manual capacity table (WH-UX09HE5 (T-CAP split H outdoor unit, 1-phase, 9 kW))"
@@ -1249,7 +1249,7 @@ models:
     level: "bronze"
     level_text: "Bronze"
     level_means: "table data"
-    gate: "table, not fitted"
+    gate: "table fit: 3.34 % on held-out table points, raw table 6.46 % (TF2-TCHS-P-d0)"
     silver_pending: null
     gold_pending: null
     verification_note: null
@@ -1257,11 +1257,11 @@ models:
     type: "split"
     refrigerant: "R410A"
     verified_by: 0
-    table_fit_holdout_abs_pct: null
+    table_fit_holdout_abs_pct: 2.29
     reported_unit_heat_factor: null
     series_units: []
     own_units: []
-    in_fitted_model: false
+    in_fitted_model: true
     table_sources:
       - kind: "panasonic_table"
         ref: "service manual capacity table (WH-UX09HE8 (T-CAP split H outdoor unit, 3-phase, 9 kW))"
@@ -1279,7 +1279,7 @@ models:
     level: "bronze"
     level_text: "Bronze"
     level_means: "table data"
-    gate: "table, not fitted"
+    gate: "table fit: 3.47 % on held-out table points, raw table 3.87 % (TF2-TCHS-P-d0)"
     silver_pending: null
     gold_pending: null
     verification_note: null
@@ -1287,11 +1287,11 @@ models:
     type: "split"
     refrigerant: "R410A"
     verified_by: 0
-    table_fit_holdout_abs_pct: null
+    table_fit_holdout_abs_pct: 3.25
     reported_unit_heat_factor: null
     series_units: []
     own_units: []
-    in_fitted_model: false
+    in_fitted_model: true
     table_sources:
       - kind: "panasonic_table"
         ref: "service manual capacity table (WH-UX12HE5 (T-CAP split H outdoor unit, 1-phase, 12 kW))"
@@ -1309,7 +1309,7 @@ models:
     level: "bronze"
     level_text: "Bronze"
     level_means: "table data"
-    gate: "table, not fitted"
+    gate: "table fit: 3.47 % on held-out table points, raw table 3.87 % (TF2-TCHS-P-d0)"
     silver_pending: null
     gold_pending: null
     verification_note: null
@@ -1317,11 +1317,11 @@ models:
     type: "split"
     refrigerant: "R410A"
     verified_by: 0
-    table_fit_holdout_abs_pct: null
+    table_fit_holdout_abs_pct: 3.25
     reported_unit_heat_factor: null
     series_units: []
     own_units: []
-    in_fitted_model: false
+    in_fitted_model: true
     table_sources:
       - kind: "panasonic_table"
         ref: "service manual capacity table (WH-UX12HE8 (T-CAP split H outdoor unit, 3-phase, 12 kW))"
@@ -1339,7 +1339,7 @@ models:
     level: "bronze"
     level_text: "Bronze"
     level_means: "table data"
-    gate: "table, not fitted"
+    gate: "table fit: 1.24 % on held-out table points, raw table 4.82 % (TF4-TCHS16-P-d0-hex)"
     silver_pending: null
     gold_pending: null
     verification_note: null
@@ -1347,11 +1347,11 @@ models:
     type: "split"
     refrigerant: "R410A"
     verified_by: 0
-    table_fit_holdout_abs_pct: null
+    table_fit_holdout_abs_pct: 1.58
     reported_unit_heat_factor: null
     series_units: []
     own_units: []
-    in_fitted_model: false
+    in_fitted_model: true
     table_sources:
       - kind: "panasonic_table"
         ref: "service manual capacity table (WH-UQ16HE8 (T-CAP Super Quiet split H outdoor unit, 3-phase, 16 kW))"
@@ -1369,7 +1369,7 @@ models:
     level: "bronze"
     level_text: "Bronze"
     level_means: "table data"
-    gate: "table, not fitted"
+    gate: "table fit: 1.24 % on held-out table points, raw table 4.82 % (TF4-TCHS16-P-d0-hex)"
     silver_pending: null
     gold_pending: null
     verification_note: null
@@ -1377,11 +1377,11 @@ models:
     type: "split"
     refrigerant: "R410A"
     verified_by: 0
-    table_fit_holdout_abs_pct: null
+    table_fit_holdout_abs_pct: 1.58
     reported_unit_heat_factor: null
     series_units: []
     own_units: []
-    in_fitted_model: false
+    in_fitted_model: true
     table_sources:
       - kind: "panasonic_table"
         ref: "service manual capacity table (WH-UX16HE8 (T-CAP split H outdoor unit, 3-phase, 16 kW))"
@@ -1399,7 +1399,7 @@ models:
     level: "bronze"
     level_text: "Bronze"
     level_means: "table data"
-    gate: "table, not fitted"
+    gate: "table fit: 6.04 % on held-out table points, raw table 5.86 % (TF3-TCK-P-d0-inv)"
     silver_pending: null
     gold_pending: null
     verification_note: null
@@ -1407,11 +1407,11 @@ models:
     type: "split"
     refrigerant: "R32"
     verified_by: 0
-    table_fit_holdout_abs_pct: null
+    table_fit_holdout_abs_pct: 4.3
     reported_unit_heat_factor: null
     series_units: []
     own_units: []
-    in_fitted_model: false
+    in_fitted_model: true
     table_sources:
       - kind: "panasonic_table"
         ref: "Panasonic Aquarea range 2025/2026 catalogue, heating capacity tables p.127"
@@ -1429,7 +1429,7 @@ models:
     level: "bronze"
     level_text: "Bronze"
     level_means: "table data"
-    gate: "table, not fitted"
+    gate: "table fit: 4.3 % on held-out table points, raw table 5.86 % (TF3-TCK-P-d0-inv)"
     silver_pending: null
     gold_pending: null
     verification_note: null
@@ -1437,11 +1437,11 @@ models:
     type: "split"
     refrigerant: "R32"
     verified_by: 0
-    table_fit_holdout_abs_pct: null
+    table_fit_holdout_abs_pct: 1.66
     reported_unit_heat_factor: null
     series_units: []
     own_units: []
-    in_fitted_model: false
+    in_fitted_model: true
     table_sources:
       - kind: "panasonic_table"
         ref: "Panasonic Aquarea range 2025/2026 catalogue, heating capacity tables p.127"
@@ -1459,7 +1459,7 @@ models:
     level: "bronze"
     level_text: "Bronze"
     level_means: "table data"
-    gate: "table, not fitted"
+    gate: "table fit: 4.86 % on held-out table points, raw table 4.21 % (TF3-TCK-P-d0-inv)"
     silver_pending: null
     gold_pending: null
     verification_note: null
@@ -1467,11 +1467,11 @@ models:
     type: "split"
     refrigerant: "R32"
     verified_by: 0
-    table_fit_holdout_abs_pct: null
+    table_fit_holdout_abs_pct: 4.62
     reported_unit_heat_factor: null
     series_units: []
     own_units: []
-    in_fitted_model: false
+    in_fitted_model: true
     table_sources:
       - kind: "panasonic_table"
         ref: "Panasonic Aquarea range 2025/2026 catalogue, heating capacity tables p.127"
@@ -1489,7 +1489,7 @@ models:
     level: "bronze"
     level_text: "Bronze"
     level_means: "table data"
-    gate: "table, not fitted"
+    gate: "table fit: 2.65 % on held-out table points, raw table 5.22 % (TF3-TCK-P-d0-inv)"
     silver_pending: null
     gold_pending: null
     verification_note: null
@@ -1497,11 +1497,11 @@ models:
     type: "split"
     refrigerant: "R32"
     verified_by: 0
-    table_fit_holdout_abs_pct: null
+    table_fit_holdout_abs_pct: 4.77
     reported_unit_heat_factor: null
     series_units: []
     own_units: []
-    in_fitted_model: false
+    in_fitted_model: true
     table_sources:
       - kind: "panasonic_table"
         ref: "Panasonic Aquarea range 2025/2026 catalogue, heating capacity tables p.127"

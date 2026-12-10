@@ -7,12 +7,16 @@ capacity_kw:
   value: 9
   source: "model code"
 fan_rated_rpm:
-  value: null
-  note: "not known (no service manual read for this unit)"
+  value: 680.0
+  source: "Panasonic service manual PAPAMY1905037CE (WH-ADC0309J3E5 + WH-UD03/05/07/09JE5) p.24-25: heating 680 rpm (one fan)"
 backup_heater:
   stages_kw:
     value: null
     note: "in the indoor unit (split): its code is not part of the outdoor model"
+constants:
+  coil_airflow_520rpm_m3_per_s:
+    value: 0.6805882352941177
+    source: "Panasonic service manual PAPAMY1905037CE (WH-ADC0309J3E5 + WH-UD03/05/07/09JE5) p.24-25: 53.4 m3/min at 680 rpm heating; scaled to 520 rpm"
 top92_labels:
   value: ["WH-SDC0709J3E5 9 1ph HP", "WH-ADC0309J3E5 9 1ph HP - All-In-One", "WH-ADC0309J3E5 9 1ph HP - All-In-One J-series", "WH-ADC0309J3E5C 9 1ph HP - All-In-One Compact J-series"]
   source: "HeishaMon HeatPumpType.md entries #8, #12, #65, #83 as the Home Assistant aquarea integration labels them (hardware/heishamon_models.yaml)"

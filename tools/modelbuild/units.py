@@ -12,7 +12,9 @@ from __future__ import annotations
 
 from . import core, registry
 
-LABEL_HW = {'J': 'J', 'TC': 'TC', 'L': 'L', 'L9': 'WDG09LE5', 'M': 'M', 'H': 'H', 'H5': 'H5', 'TCH': 'TCH', 'TCH16': 'TCH16'}
+LABEL_HW = {'J': 'J', 'TC': 'TC', 'L': 'L', 'L9': 'WDG09LE5', 'M': 'M', 'H': 'H', 'H5': 'H5', 'TCH': 'TCH', 'TCH16': 'TCH16',
+            'TC16': 'TC16', 'HS5': 'HS5', 'HS': 'HS', 'HS12': 'HS12', 'TCHS': 'TCHS', 'TCHS16': 'TCHS16', 'JS5': 'JS5',
+            'JS': 'JS', 'K': 'K', 'TCK': 'TCK'}
 
 UNITS = {
     'J': {
@@ -98,6 +100,13 @@ UNITS = {
 }
 
 
+# Table-only labels (fit round TF1, 10 Dec 2026): every other Series with reference tables and no public monitored unit,
+# fitted on its Panasonic tables (service manual or catalogue) and HP KEYMARK data like the H family. The models and
+# hardware come from the Series files; the labels below are the Series themselves.
+for _sid in ('TC16', 'HS5', 'HS', 'HS12', 'TCHS', 'TCHS16', 'JS5', 'JS', 'K', 'TCK'):
+    UNITS[_sid] = {'name': None, 'models': None, 'freq_steps': {}, 'oem': {}, 'oem_excluded': {}}
+
+
 for _label in UNITS:
     UNITS[_label]['oem'], UNITS[_label]['oem_excluded'] = registry.for_label(_label)
 
@@ -113,7 +122,10 @@ def _view(label: str) -> dict:
     else:
         m = models[hw]
         const = {**HC.constants(series[m['series']]), **HC.constants(m)}
-    u = UNITS[label]
+    u = dict(UNITS[label])
+    if hw in series:                                        # a table-only label: name and Models from its Series file
+        u['name'] = u['name'] or series[hw].get('name')
+        u['models'] = u['models'] or list(series[hw].get('models') or [])
     return {**u, 'hw_name': hw, 'hw': const,
             'fan_rated': {c: HC.value(models[c].get('fan_rated_rpm')) for c in u['models'] if c in models}}
 

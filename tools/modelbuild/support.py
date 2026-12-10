@@ -4,8 +4,8 @@ integration (custom_components/wp_optimizer/hardware/support.yaml) and the docs 
 
     unrated   no level: no table for the Model; Series defaults and local learning only
     bronze    table data (Panasonic and/or HP KEYMARK): the table fit, or the raw reference table ("table, not
-              fitted"); the table fit's held-out score (bar levels.table_holdout_max_pct, table_fits.py) is kept as
-              information
+              fitted"); a table fit ships when it beats the raw table on held-out table points (table_fits.py),
+              its held-out score is kept as information
     silver    OEM live data beats the tables: the Series' live-data fit passed the selection gate (gate.py: beats the
               independent table fits on held-out OEM data), with at least levels.silver_min_units qualifying units
               and levels.silver_min_winters full winters
@@ -74,7 +74,7 @@ def build() -> list[dict]:
     gd = gate.load()
     gates = gd.get('series') or {}
     tfl = table_fits.load()
-    tf = {m: dict(v, label=lab, job=r.get('job'), run=tfl.get('run')) for lab, r in (tfl.get('labels') or {}).items()
+    tf = {m: dict(v, label=lab, job=r.get('job'), run=r.get('run') or tfl.get('run'), decision=r.get('decision')) for lab, r in (tfl.get('labels') or {}).items()
           for m, v in (r.get('models') or {}).items()}
     ur = user_reports.per_model()
     cfg = _levels_cfg()
@@ -101,9 +101,13 @@ def build() -> list[dict]:
         # Bronze from the tables (the table fit's held-out score is information, not a bar)
         if t and t.get('passed'):
             level, why = 'bronze', f"table fit: {t['holdout_abs_pct']} % on held-out table points ({t['job']})"
+            if t.get('common_raw_abs_pct') is not None:
+                why = (f"table fit: {t['common_fit_abs_pct']} % on held-out table points, raw table "
+                       f"{t['common_raw_abs_pct']} % ({t['job']})")
         elif has_table:
             level = 'bronze'
-            why = 'table, not fitted' + (f" (table fit {t['holdout_abs_pct']} % on held-out points, above the bar)"
+            why = 'table, not fitted' + (f" ({t['decision']})" if t and t.get('decision') else
+                                         f" (table fit {t['holdout_abs_pct']} % on held-out points)"
                                          if t and t.get('holdout_abs_pct') is not None else '')
         else:
             level, why = 'unrated', ('HP KEYMARK data, not fitted yet' if code in km else 'no table')
