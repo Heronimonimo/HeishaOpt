@@ -7,9 +7,19 @@ refrigerant:
   value: "R32"
   source: "Panasonic Aquarea range 2025/2026 catalogue (T-CAP K Series, R32)"
 compressor:
-  value: null
-  note: "not known (no T-CAP K service manual read yet): learned / contributions welcome"
+  value: "Panasonic 9KD420XAD21, 42.0 cm3 (UXZ09/12KE5); the KE8 not documented"
+  source: "Panasonic service manual WH-ADC0912K6E5AN + WH-UXZ09/12KE5 (manualslib.com 3042472, read through its text view) p.59 and p.265 (UXZ09/12KE5); displacement decoded from the part number (<refrigerant digit><family>D<cm3 x 10>, as 9JD420 = 42.0 cm3). The 3-phase UXZ09/12KE8: no public document found, taken as the KE5 (an inference: the H generation E5 / E8 compressors differ only in the suffix)"
 frequency_grid_outdoor_c: [-20, -15, -10, -7, -2, 2, 7, 12, 15, 20]
+constants:
+  compressor_displacement_m3:
+    value: 4.2e-05
+    source: "Panasonic service manual WH-ADC0912K6E5AN + WH-UXZ09/12KE5 (manualslib.com 3042472, read through its text view) p.59 and p.265 (UXZ09/12KE5); displacement decoded from the part number (<refrigerant digit><family>D<cm3 x 10>, as 9JD420 = 42.0 cm3). The 3-phase UXZ09/12KE8: no public document found, taken as the KE5 (an inference: the H generation E5 / E8 compressors differ only in the suffix)"
+  coil_airflow_520rpm_m3_per_s:
+    value: 1.222753623188406
+    source: "Panasonic service manual WH-ADC0912K6E5AN + WH-UXZ09/12KE5 (manualslib.com 3042472, read through its text view) p.12-13: UXZ09KE5 64.9 m3/min at 440 / 480 rpm heating (mean 460); scaled to 520 rpm. For the 3-phase UXZ09/12KE8 (no public document): taken as the KE5 (an inference); the KE5 Model files have their own"
+  fan_power_700rpm_kw:
+    value: 0.206
+    source: "an estimate: two 60 W DC fan motors (top / bottom), each as the J monobloc fan (0.103 kW at 700 rpm), as the T-CAP J 16"
 refrigerant_charge_kg:
   value: 1.6
   source: "HP KEYMARK certificate 011-1W0606 (heatpumpkeymark.com, Panasonic Marketing Europe GmbH): refrigerant charge of UXZ09/12KE5/KE8"

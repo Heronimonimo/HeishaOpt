@@ -7,12 +7,16 @@ capacity_kw:
   value: 9
   source: "model code"
 fan_rated_rpm:
-  value: null
-  note: "not known (no service manual read for this unit)"
+  value: 460.0
+  source: "Panasonic service manual WH-ADC0912K6E5AN + WH-UXZ09/12KE5 (manualslib.com 3042472, read through its text view) p.12-13: heating 440 / 480 rpm, the mean"
 backup_heater:
   stages_kw:
     value: null
     note: "in the indoor unit (split): its code is not part of the outdoor model"
+constants:
+  coil_airflow_520rpm_m3_per_s:
+    value: 1.222753623188406
+    source: "Panasonic service manual WH-ADC0912K6E5AN + WH-UXZ09/12KE5 (manualslib.com 3042472, read through its text view) p.12-13: 64.9 m3/min at 440 / 480 rpm heating; scaled to 520 rpm"
 top92_labels:
   value: null
   note: "not in HeishaMon's model table"

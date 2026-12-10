@@ -162,11 +162,12 @@ def _pooled(RF, TB, p: dict, start: dict, pts: list[dict], held: dict) -> dict:
                     return None
             rows.append((res(lambda: TB.residual_pct(RF, p, pt)), TB.raw_residual_pct(pt, held),
                          res(lambda: TB.residual_pct(RF, start, pt))))
-        both = [r for r in rows if None not in r]
+        both = [r for r in rows if r[0] is not None and r[1] is not None]   # fit vs raw on the same points
+        st = [r[2] for r in rows if r[2] is not None]
         out[part] = {'n': len(sel), 'n_common': len(both),
                      'fit_abs_pct': round(S.mean(abs(r[0]) for r in both), 2) if both else None,
                      'raw_abs_pct': round(S.mean(abs(r[1]) for r in both), 2) if both else None,
-                     'start_abs_pct': round(S.mean(abs(r[2]) for r in both), 2) if both else None,
+                     'start_abs_pct': round(S.mean(abs(x) for x in st), 2) if st else None,
                      'fit_unsolved': sum(r[0] is None for r in rows), 'raw_unsolved': sum(r[1] is None for r in rows),
                      'start_unsolved': sum(r[2] is None for r in rows)}
     return out
@@ -241,7 +242,7 @@ def table_fit(a, RF, FIT) -> None:
     at_bounds = sorted(k for k, (lo, hi) in free_b.items() if lo < hi and (abs(p[k] - lo) < 1e-6 * max(1, abs(lo)) or abs(p[k] - hi) < 1e-6 * max(1, abs(hi))))
     doc = {'label': a.label, 'name': ser['name'], 'models': ser['models'], 'stage': 'tables',
            'built': time.strftime('%Y-%m-%d %H:%M'), 'fit_seconds': round(time.time() - t0),
-           'tables_fitted': srcs, 'holdout_every': a.holdout, 'points_fitted': len(fitp), 'points_held_out': len(hold),
+           'tables_fitted': srcs, 'sources_available': sorted(k for k, v in allp.items() if v), 'holdout_every': a.holdout, 'points_fitted': len(fitp), 'points_held_out': len(hold),
            'start': a.start_file or f'{a.label}_prior.json', 'set': a.set, 'free': sorted(free_b), 'at_bounds': at_bounds,
            'params': {k: (round(v, 6) if isinstance(v, float) else v) for k, v in p.items() if not k.startswith(('kf:', 'unit_heat_factor:'))},
            'param_se': se, 'dpd_prior': dpd_prior,

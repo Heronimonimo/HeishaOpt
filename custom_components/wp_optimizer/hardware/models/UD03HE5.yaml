@@ -7,12 +7,16 @@ capacity_kw:
   value: 3.2
   source: "model code"
 fan_rated_rpm:
-  value: null
-  note: "not known (no service manual read for this unit)"
+  value: 800.0
+  source: "Panasonic service manual PAPAMY1703036CE (WH-SDC0x / WH-UD03/05/07/09HE5-1, 2017) p.6-7: heating 800 rpm (one fan)"
 backup_heater:
   stages_kw:
     value: null
     note: "in the indoor unit (split): its code is not part of the outdoor model"
+constants:
+  coil_airflow_520rpm_m3_per_s:
+    value: 0.3130833333333333
+    source: "Panasonic service manual PAPAMY1703036CE (WH-SDC0x / WH-UD03/05/07/09HE5-1, 2017) p.6-7: 28.9 m3/min at 800 rpm heating; scaled to 520 rpm"
 top92_labels:
   value: null
   note: "not in HeishaMon's model table"

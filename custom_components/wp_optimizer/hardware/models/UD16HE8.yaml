@@ -7,12 +7,16 @@ capacity_kw:
   value: 16
   source: "model code"
 fan_rated_rpm:
-  value: null
-  note: "not known (no service manual read for this unit)"
+  value: 600.0
+  source: "Panasonic service manual PAPAMY1711064CE (WH-ADC0916H9E8 + WH-UD09/12/16HE8, WH-UX09/12/16HE8, WH-UQ09/12/16HE8) p.38-39: heating 580 / 620 rpm, the mean"
 backup_heater:
   stages_kw:
     value: null
     note: "in the indoor unit (split): its code is not part of the outdoor model"
+constants:
+  coil_airflow_520rpm_m3_per_s:
+    value: 1.3
+    source: "Panasonic service manual PAPAMY1711064CE (WH-ADC0916H9E8 + WH-UD09/12/16HE8, WH-UX09/12/16HE8, WH-UQ09/12/16HE8) p.38-39: 90.0 m3/min at 580 / 620 rpm heating; scaled to 520 rpm"
 top92_labels:
   value: null
   note: "not in HeishaMon's model table"

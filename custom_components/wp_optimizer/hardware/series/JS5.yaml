@@ -7,9 +7,16 @@ refrigerant:
   value: "R32"
   source: "Panasonic service manual PAPAMY1905037CE (J generation split)"
 compressor:
-  value: null
-  note: "not known (a smaller compressor than the 7/9 kW per owner reports; not read from PAPAMY1905037CE yet)"
+  value: "Panasonic 9RD138ZAB21 rotary, 13.8 cm3 (not the 7/9's 9KD240)"
+  source: "Panasonic service manual PAPAMY1905037CE (WH-ADC0309J3E5 + WH-UD03/05/07/09JE5) p.56, p.273 (parts list); displacement decoded from the part number (<refrigerant digit><family>D<cm3 x 10>, as 9JD420 = 42.0 cm3)"
 frequency_grid_outdoor_c: [-20, -15, -10, -7, -2, 2, 7, 12, 15, 20]
+constants:
+  compressor_displacement_m3:
+    value: 1.38e-05
+    source: "Panasonic service manual PAPAMY1905037CE (WH-ADC0309J3E5 + WH-UD03/05/07/09JE5) p.56, p.273 (parts list); displacement decoded from the part number (<refrigerant digit><family>D<cm3 x 10>, as 9JD420 = 42.0 cm3)"
+  fan_power_700rpm_kw:
+    value: 0.069
+    source: "an estimate: the J monobloc fan (0.103 kW at 700 rpm, a 60 W motor) scaled by motor output 40/60 W; this unit has one 40 W DC fan motor"
 refrigerant_charge_kg:
   value: 0.9
   source: "HP KEYMARK certificate 011-1W0207 (heatpumpkeymark.com, Panasonic Marketing Europe GmbH): refrigerant charge"

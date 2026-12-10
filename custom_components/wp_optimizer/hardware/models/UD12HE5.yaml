@@ -7,12 +7,16 @@ capacity_kw:
   value: 12
   source: "model code"
 fan_rated_rpm:
-  value: null
-  note: "not known (no service manual read for this unit)"
+  value: 530.0
+  source: "Panasonic service manual PAPAMY2104016CE (WH-ADC1216H6E5C + WH-UD12/16HE5, WH-UX09/12HE5) p.6-7: heating 510 (top) / 550 (bottom) rpm, the mean"
 backup_heater:
   stages_kw:
     value: null
     note: "in the indoor unit (split): its code is not part of the outdoor model"
+constants:
+  coil_airflow_520rpm_m3_per_s:
+    value: 1.3081761006289307
+    source: "Panasonic service manual PAPAMY2104016CE (WH-ADC1216H6E5C + WH-UD12/16HE5, WH-UX09/12HE5) p.6-7: 80.0 m3/min at 510 (top) / 550 (bottom) rpm heating; scaled to 520 rpm"
 top92_labels:
   value: ["WH-ADC1216H6E5 12 1ph T-CAP", "WH-ADC1216H6E5C 12 1ph HP - All-In-One Compact", "WH-SDC12H6E5 12 1ph HP"]
   source: "HeishaMon HeatPumpType.md entries #25, #33, #66 as the Home Assistant aquarea integration labels them (hardware/heishamon_models.yaml)"

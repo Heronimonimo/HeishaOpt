@@ -7,9 +7,16 @@ refrigerant:
   value: "R410A"
   source: "Panasonic service manual PAPAMY1611081CE / PAPAMY1711064CE / PAPAMY2104016CE"
 compressor:
-  value: null
-  note: "not read from the service manual yet (the split H outdoor units; contributions welcome)"
+  value: "Panasonic 5JD420XBA22 (E8) / 5JD420XCA22 (E5), 42.0 cm3"
+  source: "Panasonic service manual PAPAMY1711064CE (WH-ADC0916H9E8 + WH-UD09/12/16HE8, WH-UX09/12/16HE8, WH-UQ09/12/16HE8) p.72, p.278 (E8); Panasonic service manual PAPAMY2104016CE (WH-ADC1216H6E5C + WH-UD12/16HE5, WH-UX09/12HE5) p.49, p.252 (E5); displacement decoded from the part number (<refrigerant digit><family>D<cm3 x 10>, as 9JD420 = 42.0 cm3)"
 frequency_grid_outdoor_c: [-20, -15, -10, -7, -2, 2, 7, 12, 15, 20]
+constants:
+  compressor_displacement_m3:
+    value: 4.2e-05
+    source: "Panasonic service manual PAPAMY1711064CE (WH-ADC0916H9E8 + WH-UD09/12/16HE8, WH-UX09/12/16HE8, WH-UQ09/12/16HE8) p.72, p.278 (E8); Panasonic service manual PAPAMY2104016CE (WH-ADC1216H6E5C + WH-UD12/16HE5, WH-UX09/12HE5) p.49, p.252 (E5); displacement decoded from the part number (<refrigerant digit><family>D<cm3 x 10>, as 9JD420 = 42.0 cm3)"
+  fan_power_700rpm_kw:
+    value: 0.206
+    source: "an estimate: two 60 W DC fan motors (top / bottom), each as the J monobloc fan (0.103 kW at 700 rpm), as the T-CAP J 16"
 refrigerant_charge_kg:
   value: 2.55
   source: "Panasonic service manual PAPAMY1611081CE / PAPAMY1711064CE / PAPAMY2104016CE (as grouped in reference_tables.SERIES)"

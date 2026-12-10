@@ -71,6 +71,9 @@ def choose(docs: dict[str, dict], pick: dict[str, str]) -> dict[str, tuple[str, 
     for label, lst in by.items():
         if label in pick:
             lst = [x for x in lst if x[0] == pick[label]] or lst
+        # only jobs that saw every table source (a failed HP KEYMARK fetch leaves a smaller common set)
+        most = max(len(x[1].get('sources_available') or []) for x in lst)
+        lst = [x for x in lst if len(x[1].get('sources_available') or []) == most]
         out[label] = min(lst, key=lambda x: _pooled_err(x[1]))
     return out
 

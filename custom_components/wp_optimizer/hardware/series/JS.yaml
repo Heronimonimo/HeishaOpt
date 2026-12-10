@@ -7,9 +7,16 @@ refrigerant:
   value: "R32"
   source: "Panasonic service manual PAPAMY1905037CE (J generation split)"
 compressor:
-  value: null
-  note: "not known (not read from PAPAMY1905037CE yet); owners report the monobloc's compressor (not confirmed)"
+  value: "Panasonic 9KD240XBB21 twin rotary, 24.0 cm3"
+  source: "Panasonic service manual PAPAMY1905037CE (WH-ADC0309J3E5 + WH-UD03/05/07/09JE5) p.57, p.276 (parts list); displacement decoded from the part number (<refrigerant digit><family>D<cm3 x 10>, as 9JD420 = 42.0 cm3)"
 frequency_grid_outdoor_c: [-20, -15, -10, -7, -2, 2, 7, 12, 15, 20]
+constants:
+  compressor_displacement_m3:
+    value: 2.4e-05
+    source: "Panasonic service manual PAPAMY1905037CE (WH-ADC0309J3E5 + WH-UD03/05/07/09JE5) p.57, p.276 (parts list); displacement decoded from the part number (<refrigerant digit><family>D<cm3 x 10>, as 9JD420 = 42.0 cm3)"
+  fan_power_700rpm_kw:
+    value: 0.103
+    source: "an estimate: the J monobloc fan (one 60 W DC fan motor) measured on a WH-MDC05J3E5; this unit has one 60 W DC fan motor"
 refrigerant_charge_kg:
   value: 1.27
   source: "HP KEYMARK certificate 011-1W0208 / 011-1W0209 (heatpumpkeymark.com, Panasonic Marketing Europe GmbH): refrigerant charge"
