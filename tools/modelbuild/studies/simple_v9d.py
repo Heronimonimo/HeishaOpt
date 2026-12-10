@@ -30,6 +30,12 @@ function (power) evaluates any variant:
   --pin-plaus R      pin a KEYMARK min-load point only if its heat is at most R x the lowest min-load heat of the loaded
                      Models at that outdoor temperature (a lowest setting must look like one: the 9J's +2 C point at
                      4.86 kW against the Series' 2.3 kW is a load-matching point the min-load rule mislabelled)
+  --cool             also fit the Panasonic cooling capacity tables (service manual §21.3, 12 points per Model: outdoor
+                     16/25/35/43 °C, water out 7/14/18 °C, capacity IQ and input IP): the same compressor run backwards,
+                     evaporating in the plate exchanger (Te = Tw − 3 − b·x·(1−split)), condensing in the air coil (dry:
+                     q_cond = g_eff·1006·(Ts − Ta), Tc = Ts + 2 + b·x·split), no defrost; the fan at the cooling speed
+                     (the heating curve × the Model's cooling / heating rated rpm: 650/520, 670/560, 700/670); frequency solved, only the minimum checked
+  --w-cool W         weight of a cooling point against a heating point (default 1)
   --holdout-model M  fit without Model M's points; M is scored as the held-out Model (leave-one-Model-out)
   --pmax             the Model's maximum electrical input (service manual PAPAMY2003034CE: 5J 12 A / 2.59 kW, 7J 17 A /
                      3.71 kW, 9J 17 A / 3.83 kW): Panasonic caps the frequency on current, so a point's model input may
@@ -56,6 +62,18 @@ PMAX = {'MDC05J3E5': 2.59, 'MDC07J3E5': 3.71, 'MDC09J3E5': 3.83}
 OPT = {'pmax': False, 'skip_low': False}
 SPEED_OPTIONS = {'none': '', 'ks': 'ks', 'ks1': 'ks1', 'kvks': 'kv,ks', 'kv1ks': 'kv1,ks', 'klks': 'kl,ks',
                  'klkvks': 'kl,kv,ks', 'pf': 'pf', 'klpf': 'kl,pf'}
+# Panasonic service manual Aquarea J monobloc §21.3 Cooling Capacity Table: (outdoor °C, water out °C, IQ W, IP W)
+COOL = {
+    'MDC05J3E5': [(16, 7, 5180, 820), (25, 7, 5380, 1220), (35, 7, 5000, 1540), (43, 7, 4190, 1850),
+                  (16, 14, 6170, 840), (25, 14, 6640, 1250), (35, 14, 5860, 1610), (43, 14, 5360, 1920),
+                  (16, 18, 5780, 600), (25, 18, 5550, 780), (35, 18, 5000, 990), (43, 18, 4370, 1300)],
+    'MDC07J3E5': [(16, 7, 5380, 830), (25, 7, 6960, 1820), (35, 7, 7000, 2290), (43, 7, 5600, 2550),
+                  (16, 14, 6690, 850), (25, 14, 9060, 1980), (35, 14, 8370, 2470), (43, 14, 6870, 2580),
+                  (16, 18, 7650, 760), (25, 18, 7580, 1230), (35, 18, 7000, 1480), (43, 18, 6100, 1880)],
+    'MDC09J3E5': [(16, 7, 6890, 1210), (25, 7, 9500, 2840), (35, 7, 9000, 3320), (43, 7, 5420, 2560),
+                  (16, 14, 8650, 1230), (25, 14, 11550, 3060), (35, 14, 10100, 3510), (43, 14, 6560, 2560),
+                  (16, 18, 9820, 1190), (25, 18, 9680, 1820), (35, 18, 9000, 2120), (43, 18, 7400, 2560)]}
+COOL_FAN = {'MDC05J3E5': 650.0 / 520.0, 'MDC07J3E5': 670.0 / 560.0, 'MDC09J3E5': 700.0 / 670.0}   # manual: cooling / heating rpm
 SPEED_TERMS = ('kv', 'kv1', 'kl', 'ks', 'ks1', 'pf')
 SPEED_SCALE = {'kv': 0.05, 'kv1': 0.05, 'kl': 0.05, 'ks': 0.05, 'ks1': 0.05, 'pf': 0.05}
 START = {**{'fan0': 0.03, 'fs_MDC07J3E5': 1.1, 'fs_MDC09J3E5': 1.2}, 'kl': 0.02, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.3, 'kv1': 0.03, 'cv': 0.04, 'e0': 0.80, 'e1': 0.30, 'g': 0.45, 'd': 0.2, 'hzs': 1.0, 'kv': 0.03, 'ks': 0.05}
@@ -114,6 +132,31 @@ def power(par, q, ta, tw, rh, xref=5.0, f_fixed=None, gs=None, model=None):
     return (p, f, te) if not f_fixed else (p, qq, te)
 
 
+def power_cool(par, q, ta, tw, xref=5.0, model=None):
+    """(electricity kW, frequency Hz) at cooling capacity q (kW): evaporating in the plate exchanger, condensing in the
+    dry air coil."""
+    x = q / xref
+    b, sp = par['b'], par.get('split', 0.5)
+    te = tw - 3 - b * x * (1 - sp)
+    qc, f = q * 1.3, q / 0.15
+    for _ in range(4):
+        rr = rpm(par, f, ta, model) * COOL_FAN.get(model, 1.25)
+        geff = par['g'] * (rr / 520.0) ** par.get('fan_exp', 0.75)
+        ts = ta + qc / (geff * 1.006)
+        tc = ts + 2 + b * x * sp
+        pc, etav, etai = _state(par, te, tc, f)
+        tsuc = te + SH
+        rho = RF.rho_v(te) * (te + 273.15) / (tsuc + 273.15)
+        hs = RF.h_v(te) + CPV * SH
+        w = (RF.h_ps(pc, RF.s_v(te) + CPV * math.log((tsuc + 273.15) / (te + 273.15))) - hs) / etai
+        m = V * par.get('hzs', 1.044152) * rho * etav
+        qhz, phz = m * (hs - RF.h_l(tc - SC)), m * w
+        f = q / qhz
+        qc = q + 0.95 * f * phz
+    fan = min(0.200, par.get('fan0', 0.020) * (rpm(par, f, ta, model) * COOL_FAN.get(model, 1.25) / 520.0) ** 3)
+    return f * phz + par.get('pf', 0.0) * f / 50.0 + fan + 0.010, f
+
+
 def datasheet(par):
     # the bare compressor at 57.5 rps (no fan, no coil): its speed loss at the matching HeishaMon frequency
     f = DS['rps'] / par.get('hzs', 1.044152)
@@ -160,7 +203,10 @@ def residuals(par, pts, xref):
         mn, mx = v9.fminmax(x['lim'], x['ta'])
         try:
             off = par.get('off_' + x['model'], 0.0)
-            if x['src'] == 'kmin':
+            if x['src'] == 'cool':
+                p, f = power_cool(par, x['q'], x['ta'], x['tw'], xref, model=x['model'])
+                out.append((x, p + off, f, None))
+            elif x['src'] == 'kmin':
                 p, qq, te = power(par, x['q'], x['ta'], x['tw'], x['rh'], xref, f_fixed=mn, model=x['model'])
                 out.append((x, p + off, mn, qq))
             else:
@@ -177,8 +223,13 @@ def cost(par, pts, xref, w_ds):
         if p is None or p <= 0:
             s += 25.0
             continue
-        s += math.log(p / x['p']) ** 2
+        wt = OPT.get('w_cool', 1.0) if x['src'] == 'cool' else 1.0
+        s += wt * math.log(p / x['p']) ** 2
         mn, mx = v9.fminmax(x['lim'], x['ta'])
+        if x['src'] == 'cool':
+            if f < mn * 0.97:
+                s += wt * (math.log(mn / f) * 3) ** 2
+            continue
         if qq is not None:
             s += math.log(max(qq, 1e-3) / x['q']) ** 2
         else:
@@ -210,6 +261,10 @@ def load_points(models):
             x['model'], x['lim'], x['rh'] = m, lim, v9.rh_test(x['ta'])
             x['pmax'], x['maxconf'] = PMAX.get(m), conf
         pts += p
+        if OPT.get('cool'):
+            for ta, tw, iq, ip in COOL[m]:
+                pts.append({'src': 'cool', 'ta': float(ta), 'tw': float(tw), 'q': iq / 1000.0, 'p': ip / 1000.0,
+                            'model': m, 'lim': lim, 'rh': 0.5, 'pmax': None, 'maxconf': conf})
     r = OPT.get('pin_plaus', 0.0)
     if r:
         low = {}
@@ -231,7 +286,9 @@ def summarize(par, pts, xref):
             continue
         e = 100 * (p / x['p'] - 1)
         band = 'air<=-7' if x['ta'] <= -7 else 'air-7..2' if x['ta'] <= 2 else 'air>2'
-        for k in ('all', x['src'], band, x['model'], f"{x['model']}:{x['src']}"):
+        keys = ('cool', f"{x['model']}:cool") if x['src'] == 'cool' else \
+            ('all', x['src'], band, x['model'], f"{x['model']}:{x['src']}")
+        for k in keys:
             groups.setdefault(k, []).append(e)
         if qq is not None:
             for k in (x['model'], 'all'):
@@ -278,6 +335,7 @@ def _lomo(job):
     opt, held, free, fixed, models, a = job
     OPT['pmax'], OPT['skip_low'] = a.pmax, a.skip_low_maxhz
     OPT['pin_above'], OPT['pin_plaus'] = a.pin_min_above, a.pin_plaus
+    OPT['cool'], OPT['w_cool'] = a.cool, a.w_cool
     pts = [x for x in load_points(models) if x['model'] != held]
     fr = free | set(filter(None, SPEED_OPTIONS[opt].split(',')))
     par, c = fit(fr, fixed, pts, a, log=False)
@@ -328,6 +386,8 @@ def main():
     ap.add_argument('--model-offset', action='store_true')
     ap.add_argument('--model-fan', action='store_true')
     ap.add_argument('--pin-plaus', type=float, default=0.0)
+    ap.add_argument('--cool', action='store_true')
+    ap.add_argument('--w-cool', type=float, default=1.0)
     ap.add_argument('--skip-low-maxhz', action='store_true')
     ap.add_argument('--iter', type=int, default=4000)
     ap.add_argument('--starts', type=int, default=3)
@@ -336,6 +396,7 @@ def main():
     models = a.models.split(',')
     OPT['pmax'], OPT['skip_low'] = a.pmax, a.skip_low_maxhz
     OPT['pin_above'], OPT['pin_plaus'] = a.pin_min_above, a.pin_plaus
+    OPT['cool'], OPT['w_cool'] = a.cool, a.w_cool
     free = set(filter(None, a.free.split(',')))
     if a.model_offset:
         free |= {'off_' + m for m in models[1:]}
