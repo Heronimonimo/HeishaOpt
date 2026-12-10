@@ -375,7 +375,7 @@ models:
     expected_source: "held-out OEM test data of the J Series' units, gate run 48485939375"
     deice_rule: true
     deice_source: "Panasonic service manual WH-MDC05/07/09J3E5, 15.2.2 Deice judging condition (read from the graph; defrost.py)"
-    frequency_limits_source: "minimum: owner reports (HeishaMon / Service Cloud readings; photovoltaikforum.com thread 164577, akkudoktor.net 35202, github.com/heishamon/HeishaMon issues 465, 1152, 1157), 5+ independent: 19-20 Hz on all three J monobloc sizes; maximum: owner reports, 2 independent (photovoltaikforum.com thread 189605 #33.159; akkudoktor.net 35202): 35 Hz at 5 C and warmer, 47-48 Hz below; the colder steps (59 Hz at -4 C and colder, 69 at -11 C and colder) from the developer's own history (capacity.py FREQ_STEPS)"
+    frequency_limits_source: "minimum: owner reports (HeishaMon / Service Cloud readings; photovoltaikforum.com thread 164577, akkudoktor.net 35202, github.com/heishamon/HeishaMon issues 465, 1152, 1157), 5+ independent: 19-20 Hz on all three J monobloc sizes; maximum: owner reports, 2 independent (photovoltaikforum.com thread 189605 #33.159; akkudoktor.net 35202): 35 Hz at 5 C and warmer, 47-48 Hz below; the colder steps (59 Hz at -4 C and colder, 69 at -11 C and colder) from the developer's own history (one HeishaMon unit; the Model file's frequency_max_steps)"
   MDC07J3E5:
     series: "J"
     level: "silver"

@@ -8,7 +8,12 @@ cap = importlib.import_module("wpo.capacity")
 model = importlib.import_module("wpo.model")
 opt = importlib.import_module("wpo.optimizer")
 reference_tables = importlib.import_module("wpo.reference_tables")
-K = cap.FREQ_STEPS["MDC05J3E5"]
+K = [(-11, 69.0), (-4, 59.0), (4, 47.0), (None, 35.0)]     # a fixture step list (whole Hz): the fit's mechanics
+# (the real steps come from the Model files: frequency_max_steps; the 5J's checked below)
+HC_ = importlib.import_module("wpo.hardware_config")
+FL_ = importlib.import_module("wpo.frequency_limits")
+K5 = FL_.file_steps(HC_.FittedModel().models["MDC05J3E5"]["frequency_max_steps"])
+assert K5 == [(-11.0, 68.5), (-4.0, 58.5), (4.0, 46.5), (None, 33.5)], K5
 
 # ---- step table (reading in whole °C)
 assert [cap.freq_limit(K, r) for r in (-12, -11, -10, -4, -3, 4, 4.4, 4.6, 5, 12)] == [69, 69, 59, 59, 47, 47, 47, 35, 35, 35]
@@ -45,6 +50,8 @@ q69 = cap.capacity_kw(c, 69, 0)
 assert abs(q69 - (c["levels"]["59"] + (c["levels"]["59"] - c["levels"]["47"]) * 10 / 12)) < 1e-6
 one = {"levels": {"59": 6.0}, "slope": 0.1}
 assert abs(cap.capacity_kw(one, 47, 0) - 6.0 * 47 / 59) < 1e-9 and cap.capacity_kw(None, 47, 0) is None
+half = {"levels": {"46.5": 5.0, "58.5": 6.0}, "slope": 0.0}                # half-Hz steps keep their key
+assert cap.capacity_kw(half, 46.5, 0) == 5.0 and cap.capacity_kw(half, 58.5, 0) == 6.0
 
 # ---- the plan: capacity per step, and advice on the alternative sensor
 p = model.Params(heat_loss=0.22, thermal_mass=30, emitter_u=0.103, emitter_n=1.4, unit=model.DefaultUnit(qmin=2.0))

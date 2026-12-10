@@ -235,8 +235,12 @@ def check_max_steps(steps, rows, where: str, errors: list[str]) -> None:
     prev_t, prev_hz = None, None
     for i, st in enumerate(steps):
         t, hz = (st or {}).get("up_to_c"), (st or {}).get("max_hz")
+        if hz is None and t is None and i == len(steps) - 1 and i > 0:
+            if not st.get("source") and not st.get("note"):
+                errors.append(f"{where}.frequency_max_steps[{i}]: a note (the maximum unknown here)")
+            continue                                   # the warmest step unknown: null
         if not isinstance(hz, (int, float)):
-            errors.append(f"{where}.frequency_max_steps[{i}]: max_hz missing")
+            errors.append(f"{where}.frequency_max_steps[{i}]: max_hz missing (null only on the last step)")
             continue
         if not st.get("source"):
             errors.append(f"{where}.frequency_max_steps[{i}]: a source")
@@ -246,7 +250,7 @@ def check_max_steps(steps, rows, where: str, errors: list[str]) -> None:
             errors.append(f"{where}.frequency_max_steps[{i}]: up_to_c null only on the last (warmest) step")
         if t is not None and prev_t is not None and t <= prev_t:
             errors.append(f"{where}.frequency_max_steps[{i}]: up_to_c must rise")
-        if prev_hz is not None and hz > prev_hz:
+        if prev_hz is not None and hz is not None and hz > prev_hz:
             errors.append(f"{where}.frequency_max_steps[{i}]: max_hz above the colder step's")
         prev_t, prev_hz = t, hz
     if steps[-1].get("up_to_c") is not None:
@@ -254,7 +258,7 @@ def check_max_steps(steps, rows, where: str, errors: list[str]) -> None:
     for r in rows or []:
         g, mx = r.get("outdoor_c"), r.get("max_hz")
         want = next((st.get("max_hz") for st in steps if st.get("up_to_c") is None or g <= st["up_to_c"]), None)
-        if mx is not None and want is not None and abs(mx - want) > 1e-6:
+        if (mx is None) != (want is None) or (mx is not None and abs(mx - want) > 1e-6):
             errors.append(f"{where}.frequency_limits at {g} °C: max_hz {mx} differs from frequency_max_steps ({want})")
 
 

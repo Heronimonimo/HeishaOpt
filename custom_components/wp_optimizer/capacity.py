@@ -21,9 +21,6 @@ DHW_MAX_KW = CFG["fit"]["dhw_max_kw"]       # an hour with more hot-water heat i
 
 # Known steps (WH-MDC05J3E5, 5 kW J-series monobloc: confirmed on its history). Larger models have
 # other steps: they are learned from the history (learn_steps).
-FREQ_STEPS: dict[str, list[tuple[float | None, float]]] = {
-    "MDC05J3E5": [(-11, 69.0), (-4, 59.0), (4, 47.0), (None, 35.0)],
-}
 LEARN_MAX_READING = _C["learn_max_reading"]  # warmer readings: hardly any heating demand, the tops say nothing about the limit
 LEARN_TOL_HZ = _C["learn_tol_hz"]            # tops within this count as the same
 LEARN_MIN_BANDS = _C["learn_min_bands"]      # a step seen in fewer bands is not trusted
@@ -112,8 +109,8 @@ def fit_capacity(rows: list[dict], steps: list | None, min_hours: int = _C["fit_
     hours: dict[float, int] = {}
     for hz, _ in sel:
         hours[hz] = hours.get(hz, 0) + 1
-    out: dict = {"hours": {str(int(k)): v for k, v in sorted(hours.items())},
-                 "points": [[int(hz), round(r["out"], 1), round(r["q"], 2)] for hz, r in sel][-300:]}
+    out: dict = {"hours": {f"{k:g}": v for k, v in sorted(hours.items())},
+                 "points": [[hz, round(r["out"], 1), round(r["q"], 2)] for hz, r in sel][-300:]}
     levels = sorted(hz for hz, n in hours.items() if n >= min_hours)
     if not levels:
         return out
@@ -131,7 +128,7 @@ def fit_capacity(rows: list[dict], steps: list | None, min_hours: int = _C["fit_
     vals = {}
     for l in levels:                                  # level values for the (possibly clamped) slope
         d = [r["q"] - slope * r["out"] for hz, r in use if hz == l]
-        vals[str(int(l))] = sum(d) / len(d)
+        vals[f"{l:g}"] = sum(d) / len(d)                # "46.5", "47": a step keeps its half Hz
     flows = [r["flow"] for _, r in use if _ok(r.get("flow"))]
     out.update(levels=vals, slope=slope, flow_ref=round(sum(flows) / len(flows), 1) if flows else None)
     return out

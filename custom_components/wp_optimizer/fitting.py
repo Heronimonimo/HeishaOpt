@@ -9,7 +9,7 @@ import time as _time
 from homeassistant.core import callback
 from homeassistant.util import dt as dt_util
 
-from .capacity import FREQ_STEPS, capacity_kw, fit_capacity, learn_steps, plan_limit
+from .capacity import capacity_kw, fit_capacity, learn_steps, plan_limit
 from .capacity import capacity_kw as _capacity_kw
 from . import frequency_limits as FL
 from .config import CFG
@@ -193,11 +193,11 @@ class FittingMixin:
                 self.correct_history(cap_rows, self.flow_corr_since)
                 if net_q:
                     scale_heat(cap_rows, net_q, ratio)
-                known = FREQ_STEPS.get(self.table_key or "")
+                known = self.model_freq_steps()
                 fs = known or await self.hass.async_add_executor_job(learn_steps, cap_rows)
                 fit.capacity = await self.hass.async_add_executor_job(fit_capacity, cap_rows, fs) or {}
                 if fs:
-                    fit.capacity.update(steps=fs, steps_source="known for the model" if known else "learned from the history")
+                    fit.capacity.update(steps=fs, steps_source="the Model file" if known else "learned from the history")
                 if not fit.capacity.get("levels"):
                     fit.message += "; capacity: too few hours at the frequency limit, table kept"
         except Exception as err:  # noqa: BLE001
@@ -352,21 +352,25 @@ class FittingMixin:
             out.pop()                                  # trailing steps already at steady state
         return [(round(h, 3), round(e, 3)) for h, e in out]
 
+    def model_freq_steps(self) -> list | None:
+        """The Model file's frequency_max_steps of this heat pump's Model as [(up_to_c or None, max_hz)] when known up
+        to the warmest (the single source of the known steps), else None."""
+        files = self._limits_files()
+        fs = FL.file_steps(files[3]) if files else None
+        return fs if fs and fs[-1][0] is None else None
+
     def freq_steps(self) -> list | None:
-        """The compressor's frequency steps: known for the model, else learned by the applied fit (hourly), else the
-        frequency limits in use (the Model file with its blanks filled: frequency_limits.resolve) as steps."""
-        known = FREQ_STEPS.get(self.table_key or "")
+        """The compressor's frequency steps: the Model file's (known up to the warmest), else learned by the applied
+        fit (hourly), else the frequency limits in use (the Model file with its blanks filled: frequency_limits.resolve)
+        as steps."""
+        known = self.model_freq_steps()
         learned = [tuple(x) for x in (self.capacity or {}).get("steps") or []]
         if known or learned:
             return known or learned
         lim = self.frequency_limits()
         if not lim:
             return None
-        files = self._limits_files()
-        fs = FL.file_steps(files[3]) if files else None
-        if fs and not any("max_hz" in (r.get("overruled") or []) for r in lim["rows"]):
-            return fs                                  # the Model file's steps (flat between them)
-        return FL.steps_from_grid(lim["rows"])
+        return FL.steps_from_grid(lim["rows"])         # the steps' unknown part filled (learned, Series)
 
     def _limits_files(self) -> tuple[list, list | None, list | None, list | None] | None:
         """(grid, the Model file's rows, the Series file's rows, the Model file's frequency_max_steps) for this heat

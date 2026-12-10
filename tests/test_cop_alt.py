@@ -105,7 +105,9 @@ assert a.update(None, 3.0, off, "off") == "on"   # kept
 
 # ---- steering the alternative sensor by the wanted frequency against the frequency limit (MDC05: 35 Hz above a
 # reading of 4, 47 Hz up to 4, 59 up to −4)
-K = CAP.FREQ_STEPS["MDC05J3E5"]
+HC_ = importlib.import_module("wpo.hardware_config")
+FL_ = importlib.import_module("wpo.frequency_limits")
+K = FL_.file_steps(HC_.FittedModel().models["MDC05J3E5"]["frequency_max_steps"])   # the 5J steps: the Model file
 assert CAP.alt_need(K, 30.0, 8.0, 3.0) is False                  # 30 Hz is within 35 Hz: not needed
 assert CAP.alt_need(K, 40.0, 8.0, 3.0) is True                   # 40 Hz needs the 47 Hz step
 assert CAP.alt_need(K, 40.0, 12.0, 7.0) is False                 # the sensor would not reach a higher step
@@ -114,8 +116,8 @@ assert CAP.alt_need(K, 40.0, 2.0, -3.0) is False                 # well inside t
 assert CAP.alt_need(K, 34.5, 8.0, 3.0) is True                   # within 1 Hz of the limit
 assert CAP.alt_need(K, 0.0, 8.0, 3.0) is False and CAP.alt_need(K, 40.0, None, 3.0) is None
 # the plan counts on a step only half a degree inside it (MDC05: 47 Hz up to a reading of 4)
-assert CAP.plan_limit(K, 3.4) == 47.0 and CAP.plan_limit(K, 4.2) == 35.0 and CAP.plan_limit(K, 4.6) == 35.0
-assert CAP.freq_limit(K, 4.2) == 47.0                               # the reading itself would still give 47 Hz
+assert CAP.plan_limit(K, 3.4) == 46.5 and CAP.plan_limit(K, 4.2) == 33.5 and CAP.plan_limit(K, 4.6) == 33.5
+assert CAP.freq_limit(K, 4.2) == 46.5                               # the reading itself would still give 47 Hz
 d = CAP.AltDecider()
 need = lambda *ts: [(t, t in ts) for t in range(0, 3600 * 2, 900)]
 assert d.decide(0, False, need(1800)) is False                    # needed in 30 min: not yet

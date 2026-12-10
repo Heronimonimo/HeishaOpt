@@ -16,74 +16,94 @@ backup_heater:
 frequency_limits:
   - outdoor_c: -20
     min_hz: 19.5
-    max_hz: 78.0
+    max_hz: 78.5
     min_stable_hz: null
-    source: "minimum: owner reports (HeishaMon / Service Cloud readings; photovoltaikforum.com thread 164577, akkudoktor.net 35202, github.com/heishamon/HeishaMon issues 465, 1152, 1157), 5+ independent: 19-20 Hz on all three J monobloc sizes; maximum: single unconfirmed report (haustechnikdialog.de 271553, search snippet only; mono or split not stated): 68 Hz at -3 C, 78 Hz at -4 C and colder"
+    source: "minimum: owner reports (HeishaMon / Service Cloud readings; photovoltaikforum.com thread 164577, akkudoktor.net 35202, github.com/heishamon/HeishaMon issues 465, 1152, 1157), 5+ independent: 19-20 Hz on all three J monobloc sizes; maximum: single unconfirmed report (haustechnikdialog.de 271553, search snippet only; mono or split not stated): 68 Hz at -3 C, 78 Hz at -4 C and colder; read as the J family's 10 Hz pattern of maximum steps (5J 68.5/58.5, 7J 78.5/68.5, 9J 88.5/78.5); fits of the Panasonic full-load table under the nominal cap (rounds SVA2-SVA4) gave 76 Hz (7J) and 86-93 Hz (9J) in the cold; the steps are taken as x8.5 Hz: HeishaMon reports whole Hz and the reading alternates between x8 and x9 at the limit (one 5J unit: hourly mean 58.6 Hz held at the top step)"
     min_hz_confidence: "high"
     max_hz_confidence: "low"
   - outdoor_c: -15
     min_hz: 19.5
-    max_hz: 78.0
+    max_hz: 78.5
     min_stable_hz: null
-    source: "minimum: owner reports (HeishaMon / Service Cloud readings; photovoltaikforum.com thread 164577, akkudoktor.net 35202, github.com/heishamon/HeishaMon issues 465, 1152, 1157), 5+ independent: 19-20 Hz on all three J monobloc sizes; maximum: single unconfirmed report (haustechnikdialog.de 271553, search snippet only; mono or split not stated): 68 Hz at -3 C, 78 Hz at -4 C and colder"
+    source: "minimum: owner reports (HeishaMon / Service Cloud readings; photovoltaikforum.com thread 164577, akkudoktor.net 35202, github.com/heishamon/HeishaMon issues 465, 1152, 1157), 5+ independent: 19-20 Hz on all three J monobloc sizes; maximum: single unconfirmed report (haustechnikdialog.de 271553, search snippet only; mono or split not stated): 68 Hz at -3 C, 78 Hz at -4 C and colder; read as the J family's 10 Hz pattern of maximum steps (5J 68.5/58.5, 7J 78.5/68.5, 9J 88.5/78.5); fits of the Panasonic full-load table under the nominal cap (rounds SVA2-SVA4) gave 76 Hz (7J) and 86-93 Hz (9J) in the cold; the steps are taken as x8.5 Hz: HeishaMon reports whole Hz and the reading alternates between x8 and x9 at the limit (one 5J unit: hourly mean 58.6 Hz held at the top step)"
     min_hz_confidence: "high"
     max_hz_confidence: "low"
   - outdoor_c: -10
     min_hz: 19.5
-    max_hz: 78.0
+    max_hz: 78.5
     min_stable_hz: null
-    source: "minimum: owner reports (HeishaMon / Service Cloud readings; photovoltaikforum.com thread 164577, akkudoktor.net 35202, github.com/heishamon/HeishaMon issues 465, 1152, 1157), 5+ independent: 19-20 Hz on all three J monobloc sizes; maximum: single unconfirmed report (haustechnikdialog.de 271553, search snippet only; mono or split not stated): 68 Hz at -3 C, 78 Hz at -4 C and colder"
+    source: "minimum: owner reports (HeishaMon / Service Cloud readings; photovoltaikforum.com thread 164577, akkudoktor.net 35202, github.com/heishamon/HeishaMon issues 465, 1152, 1157), 5+ independent: 19-20 Hz on all three J monobloc sizes; maximum: single unconfirmed report (haustechnikdialog.de 271553, search snippet only; mono or split not stated): 68 Hz at -3 C, 78 Hz at -4 C and colder; read as the J family's 10 Hz pattern of maximum steps (5J 68.5/58.5, 7J 78.5/68.5, 9J 88.5/78.5); fits of the Panasonic full-load table under the nominal cap (rounds SVA2-SVA4) gave 76 Hz (7J) and 86-93 Hz (9J) in the cold; the steps are taken as x8.5 Hz: HeishaMon reports whole Hz and the reading alternates between x8 and x9 at the limit (one 5J unit: hourly mean 58.6 Hz held at the top step)"
     min_hz_confidence: "high"
     max_hz_confidence: "low"
   - outdoor_c: -7
     min_hz: 19.5
-    max_hz: 78.0
+    max_hz: 78.5
     min_stable_hz: null
-    source: "minimum: owner reports (HeishaMon / Service Cloud readings; photovoltaikforum.com thread 164577, akkudoktor.net 35202, github.com/heishamon/HeishaMon issues 465, 1152, 1157), 5+ independent: 19-20 Hz on all three J monobloc sizes; maximum: single unconfirmed report (haustechnikdialog.de 271553, search snippet only; mono or split not stated): 68 Hz at -3 C, 78 Hz at -4 C and colder"
+    source: "minimum: owner reports (HeishaMon / Service Cloud readings; photovoltaikforum.com thread 164577, akkudoktor.net 35202, github.com/heishamon/HeishaMon issues 465, 1152, 1157), 5+ independent: 19-20 Hz on all three J monobloc sizes; maximum: single unconfirmed report (haustechnikdialog.de 271553, search snippet only; mono or split not stated): 68 Hz at -3 C, 78 Hz at -4 C and colder; read as the J family's 10 Hz pattern of maximum steps (5J 68.5/58.5, 7J 78.5/68.5, 9J 88.5/78.5); fits of the Panasonic full-load table under the nominal cap (rounds SVA2-SVA4) gave 76 Hz (7J) and 86-93 Hz (9J) in the cold; the steps are taken as x8.5 Hz: HeishaMon reports whole Hz and the reading alternates between x8 and x9 at the limit (one 5J unit: hourly mean 58.6 Hz held at the top step)"
     min_hz_confidence: "high"
     max_hz_confidence: "low"
   - outdoor_c: -2
     min_hz: 19.5
-    max_hz: 68.0
+    max_hz: 68.5
     min_stable_hz: null
-    source: "minimum: owner reports (HeishaMon / Service Cloud readings; photovoltaikforum.com thread 164577, akkudoktor.net 35202, github.com/heishamon/HeishaMon issues 465, 1152, 1157), 5+ independent: 19-20 Hz on all three J monobloc sizes; maximum: single unconfirmed report (haustechnikdialog.de 271553, search snippet only; mono or split not stated): 68 Hz at -3 C, 78 Hz at -4 C and colder"
+    source: "minimum: owner reports (HeishaMon / Service Cloud readings; photovoltaikforum.com thread 164577, akkudoktor.net 35202, github.com/heishamon/HeishaMon issues 465, 1152, 1157), 5+ independent: 19-20 Hz on all three J monobloc sizes; maximum: single unconfirmed report (haustechnikdialog.de 271553, search snippet only; mono or split not stated): 68 Hz at -3 C, 78 Hz at -4 C and colder; read as the J family's 10 Hz pattern of maximum steps (5J 68.5/58.5, 7J 78.5/68.5, 9J 88.5/78.5); fits of the Panasonic full-load table under the nominal cap (rounds SVA2-SVA4) gave 76 Hz (7J) and 86-93 Hz (9J) in the cold; the steps are taken as x8.5 Hz: HeishaMon reports whole Hz and the reading alternates between x8 and x9 at the limit (one 5J unit: hourly mean 58.6 Hz held at the top step)"
     min_hz_confidence: "high"
     max_hz_confidence: "low"
   - outdoor_c: 2
     min_hz: 19.5
     max_hz: null
     min_stable_hz: null
-    source: "minimum: owner reports (HeishaMon / Service Cloud readings; photovoltaikforum.com thread 164577, akkudoktor.net 35202, github.com/heishamon/HeishaMon issues 465, 1152, 1157), 5+ independent: 19-20 Hz on all three J monobloc sizes"
+    source: "minimum: owner reports (HeishaMon / Service Cloud readings; photovoltaikforum.com thread 164577, akkudoktor.net 35202, github.com/heishamon/HeishaMon issues 465, 1152, 1157), 5+ independent: 19-20 Hz on all three J monobloc sizes; read as the J family's 10 Hz pattern of maximum steps (5J 68.5/58.5, 7J 78.5/68.5, 9J 88.5/78.5); fits of the Panasonic full-load table under the nominal cap (rounds SVA2-SVA4) gave 76 Hz (7J) and 86-93 Hz (9J) in the cold"
     confidence: "high"
     note: "maximum not known yet (learned at runtime; contributions welcome)"
   - outdoor_c: 7
     min_hz: 19.5
     max_hz: null
     min_stable_hz: null
-    source: "minimum: owner reports (HeishaMon / Service Cloud readings; photovoltaikforum.com thread 164577, akkudoktor.net 35202, github.com/heishamon/HeishaMon issues 465, 1152, 1157), 5+ independent: 19-20 Hz on all three J monobloc sizes"
+    source: "minimum: owner reports (HeishaMon / Service Cloud readings; photovoltaikforum.com thread 164577, akkudoktor.net 35202, github.com/heishamon/HeishaMon issues 465, 1152, 1157), 5+ independent: 19-20 Hz on all three J monobloc sizes; read as the J family's 10 Hz pattern of maximum steps (5J 68.5/58.5, 7J 78.5/68.5, 9J 88.5/78.5); fits of the Panasonic full-load table under the nominal cap (rounds SVA2-SVA4) gave 76 Hz (7J) and 86-93 Hz (9J) in the cold"
     confidence: "high"
     note: "maximum not known yet (learned at runtime; contributions welcome)"
   - outdoor_c: 12
     min_hz: 19.5
     max_hz: null
     min_stable_hz: null
-    source: "minimum: owner reports (HeishaMon / Service Cloud readings; photovoltaikforum.com thread 164577, akkudoktor.net 35202, github.com/heishamon/HeishaMon issues 465, 1152, 1157), 5+ independent: 19-20 Hz on all three J monobloc sizes"
+    source: "minimum: owner reports (HeishaMon / Service Cloud readings; photovoltaikforum.com thread 164577, akkudoktor.net 35202, github.com/heishamon/HeishaMon issues 465, 1152, 1157), 5+ independent: 19-20 Hz on all three J monobloc sizes; read as the J family's 10 Hz pattern of maximum steps (5J 68.5/58.5, 7J 78.5/68.5, 9J 88.5/78.5); fits of the Panasonic full-load table under the nominal cap (rounds SVA2-SVA4) gave 76 Hz (7J) and 86-93 Hz (9J) in the cold"
     confidence: "high"
     note: "maximum not known yet (learned at runtime; contributions welcome)"
   - outdoor_c: 15
     min_hz: 19.5
     max_hz: null
     min_stable_hz: null
-    source: "minimum: owner reports (HeishaMon / Service Cloud readings; photovoltaikforum.com thread 164577, akkudoktor.net 35202, github.com/heishamon/HeishaMon issues 465, 1152, 1157), 5+ independent: 19-20 Hz on all three J monobloc sizes"
+    source: "minimum: owner reports (HeishaMon / Service Cloud readings; photovoltaikforum.com thread 164577, akkudoktor.net 35202, github.com/heishamon/HeishaMon issues 465, 1152, 1157), 5+ independent: 19-20 Hz on all three J monobloc sizes; read as the J family's 10 Hz pattern of maximum steps (5J 68.5/58.5, 7J 78.5/68.5, 9J 88.5/78.5); fits of the Panasonic full-load table under the nominal cap (rounds SVA2-SVA4) gave 76 Hz (7J) and 86-93 Hz (9J) in the cold"
     confidence: "high"
     note: "maximum not known yet (learned at runtime; contributions welcome)"
   - outdoor_c: 20
     min_hz: 19.5
     max_hz: null
     min_stable_hz: null
-    source: "minimum: owner reports (HeishaMon / Service Cloud readings; photovoltaikforum.com thread 164577, akkudoktor.net 35202, github.com/heishamon/HeishaMon issues 465, 1152, 1157), 5+ independent: 19-20 Hz on all three J monobloc sizes"
+    source: "minimum: owner reports (HeishaMon / Service Cloud readings; photovoltaikforum.com thread 164577, akkudoktor.net 35202, github.com/heishamon/HeishaMon issues 465, 1152, 1157), 5+ independent: 19-20 Hz on all three J monobloc sizes; read as the J family's 10 Hz pattern of maximum steps (5J 68.5/58.5, 7J 78.5/68.5, 9J 88.5/78.5); fits of the Panasonic full-load table under the nominal cap (rounds SVA2-SVA4) gave 76 Hz (7J) and 86-93 Hz (9J) in the cold"
     confidence: "high"
     note: "maximum not known yet (learned at runtime; contributions welcome)"
+frequency_max_steps:
+  # The maximum as a step function of the unit's own outdoor reading (a reading up to and including up_to_c takes
+  # max_hz, flat between the steps); the grid rows above follow from it. Warmer: unknown (share it: Export hardware data).
+  - up_to_c: -4
+    max_hz: 78.5
+    confidence: "low"
+    source: "single unconfirmed report (haustechnikdialog.de 271553, search snippet only): 78 Hz at -4 C and colder, 68 Hz at -3 C; read as the J family's 10 Hz pattern of maximum steps (5J 68.5/58.5, 7J 78.5/68.5, 9J 88.5/78.5); fits of the Panasonic full-load table under the nominal cap (rounds SVA2-SVA4) gave 76 Hz (7J) and 86-93 Hz (9J) in the cold; the steps are taken as x8.5 Hz: HeishaMon reports whole Hz and the reading alternates between x8 and x9 at the limit (one 5J unit: hourly mean 58.6 Hz held at the top step)"
+  - up_to_c: -2
+    max_hz: 68.5
+    confidence: "low"
+    source: "single unconfirmed report (haustechnikdialog.de 271553, search snippet only): 78 Hz at -4 C and colder, 68 Hz at -3 C; read as the J family's 10 Hz pattern of maximum steps (5J 68.5/58.5, 7J 78.5/68.5, 9J 88.5/78.5); fits of the Panasonic full-load table under the nominal cap (rounds SVA2-SVA4) gave 76 Hz (7J) and 86-93 Hz (9J) in the cold; the steps are taken as x8.5 Hz: HeishaMon reports whole Hz and the reading alternates between x8 and x9 at the limit (one 5J unit: hourly mean 58.6 Hz held at the top step)"
+  - up_to_c: null
+    max_hz: null
+    note: "unknown: no report; the hardware-data export (hourly_max_hz) fills it"
+current_limit_heating_a:
+  # Total Running Current Control: above x_a the compressor frequency is lowered, at y_a it stops (3 times within
+  # 20 minutes: F16). This is what lowers the maximum frequency at high water temperature in the cold.
+  x_a: 15.0
+  y_a: 17.0
+  source: "Panasonic service manual PAPAMY1904027CE (Aquarea J monobloc WH-MDC05/07/09J3E5), §16.1.3 Total Running Current Control, heating"
 reference_points:
   - standard: "EN 14825 average climate"
     point: "A"

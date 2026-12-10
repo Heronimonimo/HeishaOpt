@@ -135,8 +135,8 @@ async def coordinator():
     assert c.freq_steps() and dict((th, hz) for th, hz in c.freq_steps())[2] == 47.0
     y = await c.async_hardware_export()
     assert CFG.parse(y)["model"] == "MDC07J3E5" and "user export" in y
-    c.table_key = "MDC05J3E5"                                            # known steps stay in use
-    assert c.freq_steps() == importlib.import_module("wpo.capacity").FREQ_STEPS["MDC05J3E5"]
+    c.table_key = "MDC05J3E5"                                            # the Model file's steps in use
+    assert c.freq_steps() == [(-11.0, 68.5), (-4.0, 58.5), (4.0, 46.5), (None, 33.5)], c.freq_steps()
 
 asyncio.run(coordinator())
 print("frequency limits ok")
@@ -172,3 +172,12 @@ assert [(d["up_to_c"], d["max_hz"]) for d in D] == [(-6, 58.6), (1, 47.0), (None
 y = FL.export_yaml("MDC05J3E5", "x", ("2026-01-01", "2026-02-01"), FL.learn(hr, GRID), None, list(H.values()))
 assert "hourly_max_hz:" in y and "frequency_max_steps:" in y and "up_to_c: -6" in y, y
 print("frequency max steps + hourly max ok")
+
+# --- the warmest step unknown (max_hz null): no maximum there, the colder steps flat
+UNK = [{"up_to_c": -4, "max_hz": 78.5, "source": "s"}, {"up_to_c": -2, "max_hz": 68.5, "source": "s"},
+       {"up_to_c": None, "max_hz": None, "note": "unknown"}]
+fu = FL.file_steps(UNK)
+assert FL.step_at(fu, -10) == 78.5 and FL.step_at(fu, -3) == 68.5 and FL.step_at(fu, 0) is None, fu
+U = {r["outdoor_c"]: r for r in FL.resolve(None, None, None, GRID, UNK)}
+assert [U[g]["max_hz"] for g in GRID[:5]] == [78.5] * 4 + [68.5] and U[7]["max_hz"] is None, U
+print("unknown warmest step ok")

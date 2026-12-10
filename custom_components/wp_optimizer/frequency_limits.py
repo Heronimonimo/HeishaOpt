@@ -18,7 +18,8 @@ nearer that point than its neighbours):
                  (15 minutes), seen in at least MIN_STABLE_RUNS such runs
 The maximum is a step function of the reading, flat between its steps (the heat pump switches between a few fixed
 maxima). A Model file can give it directly (frequency_max_steps: `up_to_c` ascending, a reading up to and including
-it takes that `max_hz`, the last step `up_to_c: null` for everything warmer); the grid rows then follow from the steps.
+it takes that `max_hz`, the last step `up_to_c: null` for everything warmer, its `max_hz` null when the maximum is
+not known there); the grid rows then follow from the steps.
 Blank grid points of the maximum are filled with the warmer neighbour's value (a flat step, conservative), never by
 a slope between neighbours.
 The same calculation feeds the hardware-data export (issue #9): aggregated values per grid point and the hourly
@@ -182,7 +183,8 @@ def resolve(model_rows: list | None, series_rows: list | None, learned: list[dic
         for g in grid:
             th = next((t for t, _ in fs if t is None or g <= t), None)
             m[g]["max_hz"] = step_at(fs, g)
-            m[g]["max_hz_confidence"] = conf.get(th, "high")
+            if m[g]["max_hz"] is not None:
+                m[g]["max_hz_confidence"] = conf.get(th, "high")
     out = []
     for g in grid:
         row: dict = {"outdoor_c": g, "origin": {}}
