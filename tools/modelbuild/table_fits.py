@@ -11,6 +11,7 @@ per-Model entries of the fitted model (--ship), so the integration uses the tabl
 from __future__ import annotations
 
 import argparse
+import re
 import datetime as dt
 import json
 import os
@@ -135,8 +136,27 @@ def ship(res: dict) -> list[str]:
     while k != -1 and k + 1 < len(text) and text[k + 1] in ' \t':   # the old block's indented lines
         k = text.find('\n', k + 1)
     rest = text[k + 1:] if k != -1 else ''
+    text = text[:i] + '\n'.join(block) + '\n' + rest
+    # The fitted model covers a Series (hardware_config.FittedModel.for_model) only when it is listed: a table-fitted
+    # Series joins when every one of its Models passed and leaves again when one fails (its Models then use the
+    # reference tables). table_series records which listed Series came from tables (live-data Series are never touched).
+    series, tser = list(fm.get('series') or []), list(fm.get('table_series') or [])
+    for label, r in res['labels'].items():
+        sid = r['hw'] if r['hw'] in HC.load_series() else None
+        if not sid or (sid in series and sid not in tser):
+            continue
+        ok = bool(r['models']) and all(v['passed'] for v in r['models'].values())
+        if ok and sid not in series:
+            series.append(sid)
+            tser.append(sid)
+        elif not ok and sid in tser:
+            series.remove(sid)
+            tser.remove(sid)
+    lst = lambda xs: '[' + ', '.join(f'"{x}"' for x in xs) + ']'
+    text = re.sub(r'^table_series: .*\n', '', text, flags=re.M)
+    text = re.sub(r'^series: .*$', 'series: ' + lst(series) + '\ntable_series: ' + lst(tser), text, count=1, flags=re.M)
     with open(FM, 'w', encoding='utf-8') as f:
-        f.write(text[:i] + '\n'.join(block) + '\n' + rest)
+        f.write(text)
     return shipped
 
 
