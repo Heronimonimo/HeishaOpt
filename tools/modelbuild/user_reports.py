@@ -1,5 +1,5 @@
 """User model reports: how well the shipped model fits a user's own heat pump, as reported by that user (opt-in).
-They make a Model "verified by N users" (a badge at every level) and a Gold Model Platinum; a report that shows the
+They make a Model "verified by N users" (a badge at every level) and a Silver Model Gold; a report that shows the
 model is off (base.yaml levels: demote_factor_drift, demote_bias_pct) removes the verification and adds a note.
 
 Source: GitHub issues with the label `model-report` (form .github/ISSUE_TEMPLATE/model_report.yml), whose body holds
