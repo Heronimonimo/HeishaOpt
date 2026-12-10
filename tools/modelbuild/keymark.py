@@ -178,3 +178,40 @@ def points(models, cache: str, fan_of=None) -> list[dict]:
                 PROVENANCE[m] = {'subtype': sid, 'certificate': cert, 'certified': date, 'url': CSV_URL.format(sid=sid),
                                  'unit': mp[0]['title'] if mp else None, 'points': len(mp)}
     return pts
+
+
+def prefetch(cache: str, max_age_days: float = 30.0) -> tuple[int, list[int]]:
+    """Fetch every subtype in SUBTYPES into the cache (one at a time; a file older than max_age_days is fetched again,
+    a failed refresh keeps the old file). For the model build's data job: the fit jobs then restore the Actions cache
+    and never fetch on their own (parallel fetches failed in ~1/4 of the jobs, 9-10 Dec 2026). Returns (fetched, failed)."""
+    got, failed = 0, []
+    for sid in SUBTYPES:
+        path = os.path.join(cache, 'keymark', f'{sid}.csv')
+        old = path + '.old'
+        if os.path.exists(path) and time.time() - os.path.getmtime(path) > max_age_days * 86400:
+            os.replace(path, old)
+        try:
+            if not os.path.exists(path):
+                fetch(sid, cache)
+                got += 1
+            if os.path.exists(old):
+                os.remove(old)
+        except Exception as err:  # noqa: BLE001 - report and keep going
+            print(f'KEYMARK {sid}: {type(err).__name__}: {err}', flush=True)
+            failed.append(sid)
+            if os.path.exists(old) and not os.path.exists(path):
+                os.replace(old, path)
+    return got, failed
+
+
+if __name__ == '__main__':
+    import argparse
+    ap = argparse.ArgumentParser(description='HP KEYMARK CSV exports into the build cache (never committed)')
+    ap.add_argument('--prefetch', action='store_true', required=True)
+    ap.add_argument('--cache', default=os.path.join(os.path.dirname(__file__), 'cache'))
+    ap.add_argument('--max-age-days', type=float, default=30.0)
+    a = ap.parse_args()
+    n, bad = prefetch(a.cache, a.max_age_days)
+    have = sum(os.path.exists(os.path.join(a.cache, 'keymark', f'{s}.csv')) for s in SUBTYPES)
+    print(f'KEYMARK: {have}/{len(SUBTYPES)} subtypes in the cache ({n} fetched now, {len(bad)} failed: {bad})')
+    raise SystemExit(1 if bad and have < len(SUBTYPES) else 0)
