@@ -27,7 +27,6 @@ from .const import DOMAIN, SRC_ALT, SRC_MODEL, SRC_TARGET_SET
 _LOGGER = logging.getLogger(__name__.rpartition(".")[0] + ".coordinator")
 _R = CFG["heishamon_rules"]
 HTTP_TIMEOUT_S = float(_R["http_timeout_s"])   # s: GET /rules on HeishaMon
-MAX_BYTES = int(_R["max_bytes"])               # bytes read at most
 START_DELAY_S = float(_R["start_delay_s"])     # s: the first check after a start (boost on)
 CHECK_HOUR, CHECK_MINUTE = int(_R["check_hour"]), int(_R["check_minute"])   # the daily check (local time)
 RETRY_S = float(_R["retry_s"])                 # s: unreachable while on: next try
@@ -56,17 +55,6 @@ ACTION = {
 
 
 
-async def read_all(stream, cap: int) -> bytes:
-    """All of an aiohttp body up to cap bytes. stream.read(n) returns only what has arrived (one chunk), so a
-    single read cut HeishaMon's 41 kB /rules page before the editor (10 Dec 2026)."""
-    raw = b""
-    while len(raw) < cap:
-        chunk = await stream.read(cap - len(raw))
-        if not chunk:
-            break
-        raw += chunk
-    return raw
-
 class DefrostGuardMixin:
     """WpoCoordinator's defrost-guard check and the alternative-sensor boost's gate."""
 
@@ -78,7 +66,7 @@ class DefrostGuardMixin:
         self._guard_lock = asyncio.Lock()
         self._guard_retry = None
         self._guard_soon = None
-        self._rules_get = None          # tests: async (url) -> page text; else aiohttp (_rules_http_get)
+        self._rules_get = None          # tests: async (url) -> page text; else the shared HeishaMon client (_rules_http_get)
 
     # ------------------------------------------------------------------------------------------- inputs of the check
     def guard_rules(self) -> tuple[HR.Rules | None, str | None]:
@@ -136,14 +124,14 @@ class DefrostGuardMixin:
         return HR.pick_host((self.entry.options or {}).get(OPT_HOST), self._heishamon_config_urls())
 
     async def _rules_http_get(self, url: str) -> str:
-        import aiohttp
-        from homeassistant.helpers.aiohttp_client import async_get_clientsession
-        sess = async_get_clientsession(self.hass)
-        async with sess.get(url, timeout=aiohttp.ClientTimeout(total=HTTP_TIMEOUT_S), allow_redirects=False) as r:
-            if r.status != 200:
-                raise HR.RulesFetchError(f"HTTP {r.status}")
-            raw = await read_all(r.content, MAX_BYTES)
-        return raw.decode("utf-8", "replace")
+        """The /rules page through the shared HeishaMon client (hmweb.HmClient: the same GET /rules and
+        POST /saverules as HeishaMon's own editor and the rules install)."""
+        from .hmweb import HmClient, HmError
+        base = HR.base_url(url)
+        try:
+            return await HmClient(self.hass, base).get_text("/rules")
+        except HmError as err:
+            raise HR.RulesFetchError(str(err)) from err
 
     # -------------------------------------------------------------------------------------------------- the check
     async def async_guard_check(self, why: str) -> dict:
