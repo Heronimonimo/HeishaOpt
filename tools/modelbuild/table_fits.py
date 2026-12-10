@@ -2,10 +2,13 @@
 (start_values --tables --holdout, e.g. rounds HT3, TF1), keeps per label the chosen job and per Model its held-out table
 scores, and writes config/table_fits.yaml (committed; support.py reads it). Shipping rule (owner's decision, 10 Dec
 2026: every Model with a table runs on a fitted model; the raw table stays only where a fit genuinely fails): a label's
-table fit ships when, on the common held-out table points (the same split of every source, points above 2 °C, pooled
+table fit ships when, on the common held-out table points (the same split of every source, ALL temperatures, pooled
 over the label's Models), it beats the raw reference table as the integration runs it (start_values: common_holdout,
 tables.raw_residual_pct), solves every held-out point, and is not rejected as physically implausible (--reject, e.g. a
-parameter at a non-physical bound; at_bounds lists every parameter at a bound for that check). The mean held-out error
+parameter at a non-physical bound; at_bounds lists every parameter at a bound for that check). Like for like (10 Dec
+2026): the fit is scored as the integration predicts a table point, the steady cycle at the rating humidity plus the
+integration's own defrost cost there (tables.with_rating), the raw table as it is (its values contain the defrosts);
+results scored before that (no 'all' pool) are decided on the points above 2 °C as then. The mean held-out error
 bar (holdout_max_pct) is recorded as information. Passing Models are written as per-Model entries of the fitted model
 (--ship); Models of a Series the fitted model covers with live data are never touched (live fits take precedence).
 
@@ -54,13 +57,19 @@ def _mean(xs):
 def _pooled_err(d: dict) -> float:
     """A job's error for choosing: the pooled common held-out error (unsolved points as 100 %), else (older results)
     the mean held-out error of its Models."""
-    w = ((d.get('common_holdout') or {}).get('pooled') or {}).get('warm')
+    w = _pool(d)
     if w and w.get('fit_abs_pct') is not None:
         n = w['n_common'] + w['fit_unsolved']
         return (w['fit_abs_pct'] * w['n_common'] + 100.0 * w['fit_unsolved']) / max(1, n)
     h = d.get('table_scores_holdout') or {}
     return _mean([(v['abs_pct'] if v.get('abs_pct') is not None and not v.get('unsolved') else 100.0)
                   for v in h.values()]) or 1e9
+
+
+def _pool(d: dict) -> dict | None:
+    """The pooled common held-out scores the rule uses: all points (like-for-like results), else above 2 °C."""
+    pooled = (d.get('common_holdout') or {}).get('pooled') or {}
+    return pooled.get('all') or pooled.get('warm')
 
 
 IMPLAUSIBLE_AT_BOUND = ('compressor_efficiency',)   # a fit with one of these at a bound is not physically sane
@@ -94,17 +103,19 @@ def decide(d: dict, reject: str | None = None) -> tuple[bool, str]:
         return False, f'rejected: {reject}'
     if implausible(d):
         return False, f"not physically sane: {', '.join(implausible(d))} at its bound in every job of the label"
-    w = ((d.get('common_holdout') or {}).get('pooled') or {}).get('warm')
+    w = _pool(d)
+    where = ('held-out points, all temperatures, defrosts like for like'
+             if ((d.get('common_holdout') or {}).get('pooled') or {}).get('all') else 'held-out points above 2 °C')
     unsolved = sum((v.get('unsolved') or 0) for v in (d.get('table_scores_holdout') or {}).values())
     if not w or w.get('fit_abs_pct') is None:          # older results without the raw comparison: the old bar
         return None, 'no raw-table comparison in this result'
     if w['fit_unsolved'] or unsolved:
         return False, f"{w['fit_unsolved'] or unsolved} held-out point(s) not solved by the fit"
     if w['raw_abs_pct'] is None or w['fit_abs_pct'] < w['raw_abs_pct']:
-        return True, (f"fit {w['fit_abs_pct']} % vs raw table {w['raw_abs_pct']} % on {w['n_common']} common held-out "
-                      f"points (Series defaults {w['start_abs_pct']} %)")
+        return True, (f"fit {w['fit_abs_pct']} % vs raw table {w['raw_abs_pct']} % on {w['n_common']} common "
+                      f"{where} (Series defaults {w['start_abs_pct']} %)")
     return False, (f"raw table better: fit {w['fit_abs_pct']} % vs raw table {w['raw_abs_pct']} % on "
-                   f"{w['n_common']} common held-out points")
+                   f"{w['n_common']} common {where}")
 
 
 def evaluate(chosen: dict, run: str, limit: float, reject: dict | None = None) -> dict:
@@ -124,12 +135,15 @@ def evaluate(chosen: dict, run: str, limit: float, reject: dict | None = None) -
             models[m] = {'holdout_abs_pct': h.get('abs_pct'), 'holdout_bias_pct': h.get('bias_pct'),
                          'holdout_n': h.get('n'), 'unsolved': (h.get('unsolved') or 0) + (f.get('unsolved') or 0),
                          'fitted_abs_pct': f.get('abs_pct'),
+                         'common_all_fit_abs_pct': ((ch.get('fit_all') or {}).get(m) or {}).get('abs_pct'),
+                         'common_all_raw_abs_pct': ((ch.get('raw_all') or {}).get(m) or {}).get('abs_pct'),
                          'common_fit_abs_pct': ((ch.get('fit') or {}).get(m) or {}).get('abs_pct'),
                          'common_raw_abs_pct': ((ch.get('raw') or {}).get(m) or {}).get('abs_pct'),
                          'common_n': ((ch.get('fit') or {}).get(m) or {}).get('n'),
                          'passed': bool(ok)}
         w = (ch.get('pooled') or {}).get('warm') or {}
         c = (ch.get('pooled') or {}).get('cold') or {}
+        al = (ch.get('pooled') or {}).get('all') or {}
         runs = dict(x.split('=', 1) for x in run.split(',') if '=' in x)   # "TF2=id,TF3=id": per round (job prefix)
         res['labels'][label] = {'hw': LABEL_HW.get(label, label), 'job': job,
                                 'run': runs.get(job.split('-')[0], run) if runs else run, 'sources': d.get('tables_fitted') or [],
@@ -137,7 +151,11 @@ def evaluate(chosen: dict, run: str, limit: float, reject: dict | None = None) -
                                 'decision': why, 'pooled_n': w.get('n_common'), 'pooled_fit_abs_pct': w.get('fit_abs_pct'),
                                 'pooled_raw_abs_pct': w.get('raw_abs_pct'), 'pooled_start_abs_pct': w.get('start_abs_pct'),
                                 'pooled_cold_fit_abs_pct': c.get('fit_abs_pct'),
-                                'pooled_cold_raw_abs_pct': c.get('raw_abs_pct'), 'models': models,
+                                'pooled_cold_raw_abs_pct': c.get('raw_abs_pct'), 'pooled_cold_n': c.get('n_common'),
+                                'pooled_all_n': al.get('n_common'), 'pooled_all_fit_abs_pct': al.get('fit_abs_pct'),
+                                'pooled_all_raw_abs_pct': al.get('raw_abs_pct'),
+                                'defrost': ch.get('defrost') or 'none (steady model vs the integrated table)',
+                                'models': models,
                                 'params': d.get('params') or {}}
     return res
 
@@ -172,8 +190,9 @@ def to_yaml(res: dict) -> str:
         L += [f'  {label}:', f'    hw: {_q(r["hw"])}', f'    job: {_q(r["job"])}',
               f'    sources: [{", ".join(_q(x) for x in r["sources"])}]', f'    set: {_q(r["set"])}',
               f'    at_bounds: [{", ".join(_q(x) for x in r["at_bounds"])}]']
-        for k in ('decision', 'run', 'pooled_n', 'pooled_fit_abs_pct', 'pooled_raw_abs_pct', 'pooled_start_abs_pct',
-                  'pooled_cold_fit_abs_pct', 'pooled_cold_raw_abs_pct'):
+        for k in ('decision', 'run', 'defrost', 'pooled_all_n', 'pooled_all_fit_abs_pct', 'pooled_all_raw_abs_pct',
+                  'pooled_n', 'pooled_fit_abs_pct', 'pooled_raw_abs_pct', 'pooled_start_abs_pct',
+                  'pooled_cold_n', 'pooled_cold_fit_abs_pct', 'pooled_cold_raw_abs_pct'):
             if k in r:
                 L.append(f'    {k}: {_v(r[k])}')
         L.append('    models:')

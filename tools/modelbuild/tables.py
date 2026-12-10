@@ -57,6 +57,56 @@ if _CAT:   # the full catalogue table (p.122) of the ME8 replaces its 6 EN 14511
 # The WXG09ME8 / WXG12ME8 / WXG16ME8 use the catalogue tables in reference_tables_data (they take precedence over SUPPLEMENT).
 HEAT_MAX_OUT = 15.0          # °C: warmer table rows are outside the heating range (as start_values)
 
+# ------------------------------------------------------------------------- rating conditions and the defrosts in them
+# The table values are integrated over the test (EN 14511 / EN 14825): at cold and humid points they include the
+# defrosts, the cycle model is steady. A table point is therefore compared with what the integration predicts there:
+# the steady cycle at the point's rating humidity plus the integration's own defrost cost (defrost_plan: defrosts per
+# running hour of the Series at that air and humidity × the heat pump's kWh per defrost, the electricity beyond
+# delivering the same net heat; no backup heater: the rating runs without it). No free parameter.
+RATING_WB_DEPRESSION_K = 1.0   # EN 14511-2 / EN 14825 outdoor air: wet bulb 1 K below the dry bulb (A7(6), A2(1),
+#   A-7(-8), A12(11), A-10(-11)); the tables give no humidity, the colder rows (-15, -20) taken the same way
+# The Series whose defrost rate the integration knows (defrost_plan.RATE: public MID units of J, T-CAP J, L, M); a
+# table-only Series takes the measured Series of its kind (the integration has no rate of its own for it yet: 0 there)
+DEFROST_FAMILY = {'J': 'J', 'JS': 'J', 'JS5': 'J', 'H': 'J', 'H5': 'J', 'HS': 'J', 'HS5': 'J', 'HS12': 'J', 'K': 'J',
+                  'TC': 'TC', 'TC16': 'TC', 'TCH': 'TC', 'TCH16': 'TC', 'TCHS': 'TC', 'TCHS16': 'TC', 'TCK': 'TC',
+                  'L': 'L', 'M': 'M'}
+
+
+def rating_rh(t_out: float) -> float:
+    """% RH of the rating air at this dry bulb (wet bulb RATING_WB_DEPRESSION_K lower; model.wet_bulb inverted)."""
+    M = core.load_module('model')
+    lo, hi = 1.0, 100.0
+    for _ in range(40):
+        m = (lo + hi) / 2
+        if M.wet_bulb(t_out, m) < t_out - RATING_WB_DEPRESSION_K:
+            lo = m
+        else:
+            hi = m
+    return round((lo + hi) / 2, 2)
+
+
+def defrost_series(model: str) -> str | None:
+    """The Series whose defrost rate the integration's defrost model uses for this Model (DEFROST_FAMILY)."""
+    RF = core.load_module('cycle_model')
+    core.load_module('hardware_config').register_all()
+    sid = RF.SERIES_OF.get(model) or model
+    return DEFROST_FAMILY.get(sid)
+
+
+def defrost_kw(model: str, t_out: float, rh: float) -> float:
+    """kW the integration's defrost model adds to the steady cycle per running hour at this air and humidity
+    (defrost_plan.kwh_per_run_hour, the heat pump's part, the Series' level 1, no backup heater)."""
+    s = defrost_series(model)
+    return core.load_module('defrost_plan').kwh_per_run_hour(s, t_out, rh)[0] if s else 0.0
+
+
+def with_rating(pts: list[dict]) -> list[dict]:
+    """The points with their rating humidity ('rh') and the integration's defrost kW there ('defrost_kw')."""
+    for pt in pts:
+        pt['rh'] = rating_rh(pt['out'])
+        pt['defrost_kw'] = round(defrost_kw(pt['model'], pt['out'], pt['rh']), 4)
+    return pts
+
 
 def fan_rated(model: str) -> float | None:
     HC = core.load_module('hardware_config')
@@ -84,16 +134,17 @@ def panasonic_points(models, warm_only: bool = False) -> list[dict]:
                     pts.append({'src': 'panasonic', 'model': mdl, 'hw': mdl, 'out': float(o), 'water': float(w),
                                 'cap': c / 1000.0, 'pin': pin / 1000.0, 'ret': w - 5.0,
                                 'lpm': c / 1000.0 / (4.18 * 5) * 60, 'fan': fan})
-    return pts
+    return with_rating(pts)
 
 
 def keymark_points(models, cache: str) -> list[dict]:
     """The HP KEYMARK EN 14825 bins of these Models (keymark.py; fetched at build time, never committed)."""
     from . import keymark
-    return keymark.points(models, cache)
+    return with_rating(keymark.points(models, cache))
 
 
 TABLE_DEFROST = 'table_defrost_loss_share'   # a fit round's parameter (joint_fit --table-defrost), not the cycle model's
+# (a research option of the live fit; the table-only fits use the integration's defrost model instead: defrost_kw)
 
 
 def defrost_factor(p: dict, t_out: float) -> float:
@@ -105,19 +156,21 @@ def defrost_factor(p: dict, t_out: float) -> float:
 
 
 def residual_pct(RF, p: dict, pt: dict) -> float | None:
-    """The model's electricity at the point's heat, against the point's (%), with the pump's EN 14511 share."""
+    """The model's electricity at the point's heat, against the point's (%), with the pump's EN 14511 share: the steady
+    cycle at the point's humidity (rating_rh; 85 % without) plus the integration's defrost kW there (with_rating)."""
     from .cycle_fit import DP_INT_KPA, Q_NOM, PUMP_ETA
     q = RF.for_hw(p, pt.get('hw'))
+    rh = pt.get('rh', 85.0)
     try:
-        hz = RF.hz_for_heat(q, pt['cap'], pt['ret'], pt['lpm'], pt['out'], 85.0, pt.get('fan'))
+        hz = RF.hz_for_heat(q, pt['cap'], pt['ret'], pt['lpm'], pt['out'], rh, pt.get('fan'))
         if hz is None:
             return None
-        pw = RF.heating(q, hz, pt['ret'], pt['lpm'], pt['out'], 85.0, pt.get('fan')).power_kw
+        pw = RF.heating(q, hz, pt['ret'], pt['lpm'], pt['out'], rh, pt.get('fan')).power_kw
     except (OverflowError, ValueError, ZeroDivisionError):    # the cycle did not solve here
         return None
     if not pw > 0:                                            # the cycle did not solve (e.g. outside the fluid fit)
         return None
-    pw = pw * defrost_factor(p, pt['out']) + DP_INT_KPA * (pt['lpm'] / Q_NOM) ** 1.85 * pt['lpm'] / 60000.0 / PUMP_ETA
+    pw = pw * defrost_factor(p, pt['out']) + pt.get('defrost_kw', 0.0) + DP_INT_KPA * (pt['lpm'] / Q_NOM) ** 1.85 * pt['lpm'] / 60000.0 / PUMP_ETA
     return 100.0 * (pw - pt['pin']) / pt['pin']
 
 

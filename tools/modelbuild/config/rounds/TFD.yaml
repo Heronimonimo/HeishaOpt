@@ -1,0 +1,356 @@
+# Fit round TFD (see note): table-only fits with the defrosts like for like. module start_values.
+round: "TFD"
+note: "TFD (10 Dec 2026): every table label fitted again with the defrosts like for like: each table point (Panasonic and HP KEYMARK) is the steady cycle at the rating humidity (EN 14511/14825: wet bulb 1 K below the dry bulb) plus the integration's own defrost cost there (defrost_plan: the Series' defrosts per running hour x the heat pump's kWh per defrost; table-only Series take the measured Series of their kind, tables.DEFROST_FAMILY), so the points at or below 2 C are fitted like the others (no +/-15 % band) and the shipping rule scores all held-out points (table_fits.decide). Jobs as TF2 (P/PK, the drop fitted or -d0), the 16 kW labels with the TF4 bounds and TCK with the TF3 bound. Result (run 48495293722, rescored on the complete common held-out set; mean abs electricity error fit vs raw table, all / above 2 C / at or below 2 C): H 4.90/2.94/6.22 vs 3.43/6.91/1.12; H5 4.32/3.06/5.15 vs 4.84/11.02/0.71; HS 5.66/5.35/5.79 vs 2.64/4.04/2.08; HS12 8.86/9.68/8.53 vs 4.41/6.31/3.63; HS5 4.04/5.09/3.69 vs 2.47/6.78/1.04; JS 7.65/3.58/9.36 vs 5.35/3.62/6.08; JS5 16.03/24.96/11.98 vs 8.98/11.30/7.93; K 8.80/6.44/9.61 vs 8.94/5.89/9.98; TC 5.56/3.50/6.59 vs 3.16/3.29/3.10; TC16 10.01/7.73/10.84 vs 6.81/9.10/5.97; TCH 6.93/6.29/7.16 vs 4.28/5.16/3.96; TCH16 6.94/5.51/7.41 vs 2.01/4.70/1.12; TCHS 5.65/5.63/5.65 vs 3.31/5.16/2.38; TCHS16 5.58/4.40/6.18 vs 2.39/4.82/1.17; TCK 5.53/4.27/5.91 vs 9.07/5.29/10.21. The raw table wins on all points except H5, K, TCK: HeishaOpt's defrost cost (defrost_plan, J 0.12 kW at A2) is 2-3x below what the tables imply there (0.2-0.4 kW for the 5-9 kW units), so not shipped (owner's decision pending)."
+series: "J"
+data_from:
+  - interval: 60
+    from: "2026-12"
+jobs:
+  - name: "TFD-H-P"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label H --tables panasonic --holdout 3 --dpd-sd 0.69 --dpd-from tools/modelbuild/dpd_live.json"
+  - name: "TFD-H-P-d0"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label H --tables panasonic --holdout 3 --set discharge_pressure_drop_coefficient=0"
+  - name: "TFD-H5-P"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label H5 --tables panasonic --holdout 3 --dpd-sd 0.69 --dpd-from tools/modelbuild/dpd_live.json"
+  - name: "TFD-H5-P-d0"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label H5 --tables panasonic --holdout 3 --set discharge_pressure_drop_coefficient=0"
+  - name: "TFD-TCH-P"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label TCH --tables panasonic --holdout 3 --dpd-sd 0.69 --dpd-from tools/modelbuild/dpd_live.json"
+  - name: "TFD-TCH-P-d0"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label TCH --tables panasonic --holdout 3 --set discharge_pressure_drop_coefficient=0"
+  - name: "TFD-TCH-PK"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label TCH --tables panasonic,keymark --holdout 3 --dpd-sd 0.69 --dpd-from tools/modelbuild/dpd_live.json"
+  - name: "TFD-TCH-PK-d0"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label TCH --tables panasonic,keymark --holdout 3 --set discharge_pressure_drop_coefficient=0"
+  - name: "TFD-TCH16-P-hex"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label TCH16 --tables panasonic --holdout 3 --dpd-sd 0.69 --dpd-from tools/modelbuild/dpd_live.json --bounds inverter_loss_share=0.02:0.15,plate_hex_water_ua_kw_per_k=2:40"
+  - name: "TFD-TCH16-P-d0-hex"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label TCH16 --tables panasonic --holdout 3 --set discharge_pressure_drop_coefficient=0 --bounds inverter_loss_share=0.02:0.15,plate_hex_water_ua_kw_per_k=2:40"
+  - name: "TFD-TC-P"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label TC --tables panasonic --holdout 3 --dpd-sd 0.69 --dpd-from tools/modelbuild/dpd_live.json"
+  - name: "TFD-TC-P-d0"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label TC --tables panasonic --holdout 3 --set discharge_pressure_drop_coefficient=0"
+  - name: "TFD-TC-PK"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label TC --tables panasonic,keymark --holdout 3 --dpd-sd 0.69 --dpd-from tools/modelbuild/dpd_live.json"
+  - name: "TFD-TC-PK-d0"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label TC --tables panasonic,keymark --holdout 3 --set discharge_pressure_drop_coefficient=0"
+  - name: "TFD-L-P"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label L --tables panasonic --holdout 3 --dpd-sd 0.69 --dpd-from tools/modelbuild/dpd_live.json"
+  - name: "TFD-L-P-d0"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label L --tables panasonic --holdout 3 --set discharge_pressure_drop_coefficient=0"
+  - name: "TFD-L-PK"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label L --tables panasonic,keymark --holdout 3 --dpd-sd 0.69 --dpd-from tools/modelbuild/dpd_live.json"
+  - name: "TFD-L-PK-d0"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label L --tables panasonic,keymark --holdout 3 --set discharge_pressure_drop_coefficient=0"
+  - name: "TFD-L9-P"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label L9 --tables panasonic --holdout 3 --dpd-sd 0.69 --dpd-from tools/modelbuild/dpd_live.json"
+  - name: "TFD-L9-P-d0"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label L9 --tables panasonic --holdout 3 --set discharge_pressure_drop_coefficient=0"
+  - name: "TFD-L9-PK"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label L9 --tables panasonic,keymark --holdout 3 --dpd-sd 0.69 --dpd-from tools/modelbuild/dpd_live.json"
+  - name: "TFD-L9-PK-d0"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label L9 --tables panasonic,keymark --holdout 3 --set discharge_pressure_drop_coefficient=0"
+  - name: "TFD-TC16-P-hex"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label TC16 --tables panasonic --holdout 3 --dpd-sd 0.69 --dpd-from tools/modelbuild/dpd_live.json --start-file tools/modelbuild/TC_prior.json --bounds inverter_loss_share=0.02:0.15,plate_hex_water_ua_kw_per_k=2:40"
+  - name: "TFD-TC16-P-d0-hex"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label TC16 --tables panasonic --holdout 3 --set discharge_pressure_drop_coefficient=0 --start-file tools/modelbuild/TC_prior.json --bounds inverter_loss_share=0.02:0.15,plate_hex_water_ua_kw_per_k=2:40"
+  - name: "TFD-TC16-PK-hex"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label TC16 --tables panasonic,keymark --holdout 3 --dpd-sd 0.69 --dpd-from tools/modelbuild/dpd_live.json --start-file tools/modelbuild/TC_prior.json --bounds inverter_loss_share=0.02:0.15,plate_hex_water_ua_kw_per_k=2:40"
+  - name: "TFD-TC16-PK-d0-hex"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label TC16 --tables panasonic,keymark --holdout 3 --set discharge_pressure_drop_coefficient=0 --start-file tools/modelbuild/TC_prior.json --bounds inverter_loss_share=0.02:0.15,plate_hex_water_ua_kw_per_k=2:40"
+  - name: "TFD-HS5-P"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label HS5 --tables panasonic --holdout 3 --dpd-sd 0.69 --dpd-from tools/modelbuild/dpd_live.json --start-file tools/modelbuild/H5_prior.json"
+  - name: "TFD-HS5-P-d0"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label HS5 --tables panasonic --holdout 3 --set discharge_pressure_drop_coefficient=0 --start-file tools/modelbuild/H5_prior.json"
+  - name: "TFD-HS-P"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label HS --tables panasonic --holdout 3 --dpd-sd 0.69 --dpd-from tools/modelbuild/dpd_live.json --start-file tools/modelbuild/H_prior.json"
+  - name: "TFD-HS-P-d0"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label HS --tables panasonic --holdout 3 --set discharge_pressure_drop_coefficient=0 --start-file tools/modelbuild/H_prior.json"
+  - name: "TFD-HS12-P"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label HS12 --tables panasonic --holdout 3 --dpd-sd 0.69 --dpd-from tools/modelbuild/dpd_live.json --start-file tools/modelbuild/H_prior.json"
+  - name: "TFD-HS12-P-d0"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label HS12 --tables panasonic --holdout 3 --set discharge_pressure_drop_coefficient=0 --start-file tools/modelbuild/H_prior.json"
+  - name: "TFD-HS12-PK"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label HS12 --tables panasonic,keymark --holdout 3 --dpd-sd 0.69 --dpd-from tools/modelbuild/dpd_live.json --start-file tools/modelbuild/H_prior.json"
+  - name: "TFD-HS12-PK-d0"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label HS12 --tables panasonic,keymark --holdout 3 --set discharge_pressure_drop_coefficient=0 --start-file tools/modelbuild/H_prior.json"
+  - name: "TFD-TCHS-P"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label TCHS --tables panasonic --holdout 3 --dpd-sd 0.69 --dpd-from tools/modelbuild/dpd_live.json --start-file tools/modelbuild/TCH_prior.json"
+  - name: "TFD-TCHS-P-d0"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label TCHS --tables panasonic --holdout 3 --set discharge_pressure_drop_coefficient=0 --start-file tools/modelbuild/TCH_prior.json"
+  - name: "TFD-TCHS-PK"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label TCHS --tables panasonic,keymark --holdout 3 --dpd-sd 0.69 --dpd-from tools/modelbuild/dpd_live.json --start-file tools/modelbuild/TCH_prior.json"
+  - name: "TFD-TCHS-PK-d0"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label TCHS --tables panasonic,keymark --holdout 3 --set discharge_pressure_drop_coefficient=0 --start-file tools/modelbuild/TCH_prior.json"
+  - name: "TFD-TCHS16-P-hex"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label TCHS16 --tables panasonic --holdout 3 --dpd-sd 0.69 --dpd-from tools/modelbuild/dpd_live.json --start-file tools/modelbuild/TCH16_prior.json --bounds inverter_loss_share=0.02:0.15,plate_hex_water_ua_kw_per_k=2:40"
+  - name: "TFD-TCHS16-P-d0-hex"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label TCHS16 --tables panasonic --holdout 3 --set discharge_pressure_drop_coefficient=0 --start-file tools/modelbuild/TCH16_prior.json --bounds inverter_loss_share=0.02:0.15,plate_hex_water_ua_kw_per_k=2:40"
+  - name: "TFD-TCHS16-PK-hex"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label TCHS16 --tables panasonic,keymark --holdout 3 --dpd-sd 0.69 --dpd-from tools/modelbuild/dpd_live.json --start-file tools/modelbuild/TCH16_prior.json --bounds inverter_loss_share=0.02:0.15,plate_hex_water_ua_kw_per_k=2:40"
+  - name: "TFD-TCHS16-PK-d0-hex"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label TCHS16 --tables panasonic,keymark --holdout 3 --set discharge_pressure_drop_coefficient=0 --start-file tools/modelbuild/TCH16_prior.json --bounds inverter_loss_share=0.02:0.15,plate_hex_water_ua_kw_per_k=2:40"
+  - name: "TFD-JS5-P"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label JS5 --tables panasonic --holdout 3 --dpd-sd 0.69 --dpd-from tools/modelbuild/dpd_live.json --start-file tools/modelbuild/J_prior.json"
+  - name: "TFD-JS5-P-d0"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label JS5 --tables panasonic --holdout 3 --set discharge_pressure_drop_coefficient=0 --start-file tools/modelbuild/J_prior.json"
+  - name: "TFD-JS5-PK"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label JS5 --tables panasonic,keymark --holdout 3 --dpd-sd 0.69 --dpd-from tools/modelbuild/dpd_live.json --start-file tools/modelbuild/J_prior.json"
+  - name: "TFD-JS5-PK-d0"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label JS5 --tables panasonic,keymark --holdout 3 --set discharge_pressure_drop_coefficient=0 --start-file tools/modelbuild/J_prior.json"
+  - name: "TFD-JS-P"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label JS --tables panasonic --holdout 3 --dpd-sd 0.69 --dpd-from tools/modelbuild/dpd_live.json --start-file tools/modelbuild/J_prior.json"
+  - name: "TFD-JS-P-d0"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label JS --tables panasonic --holdout 3 --set discharge_pressure_drop_coefficient=0 --start-file tools/modelbuild/J_prior.json"
+  - name: "TFD-JS-PK"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label JS --tables panasonic,keymark --holdout 3 --dpd-sd 0.69 --dpd-from tools/modelbuild/dpd_live.json --start-file tools/modelbuild/J_prior.json"
+  - name: "TFD-JS-PK-d0"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label JS --tables panasonic,keymark --holdout 3 --set discharge_pressure_drop_coefficient=0 --start-file tools/modelbuild/J_prior.json"
+  - name: "TFD-K-P"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label K --tables panasonic --holdout 3 --dpd-sd 0.69 --dpd-from tools/modelbuild/dpd_live.json --start-file tools/modelbuild/J_prior.json"
+  - name: "TFD-K-P-d0"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label K --tables panasonic --holdout 3 --set discharge_pressure_drop_coefficient=0 --start-file tools/modelbuild/J_prior.json"
+  - name: "TFD-K-PK"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label K --tables panasonic,keymark --holdout 3 --dpd-sd 0.69 --dpd-from tools/modelbuild/dpd_live.json --start-file tools/modelbuild/J_prior.json"
+  - name: "TFD-K-PK-d0"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label K --tables panasonic,keymark --holdout 3 --set discharge_pressure_drop_coefficient=0 --start-file tools/modelbuild/J_prior.json"
+  - name: "TFD-TCK-P-inv"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label TCK --tables panasonic --holdout 3 --dpd-sd 0.69 --dpd-from tools/modelbuild/dpd_live.json --start-file tools/modelbuild/TC_prior.json --bounds inverter_loss_share=0.02:0.15"
+  - name: "TFD-TCK-P-d0-inv"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label TCK --tables panasonic --holdout 3 --set discharge_pressure_drop_coefficient=0 --start-file tools/modelbuild/TC_prior.json --bounds inverter_loss_share=0.02:0.15"
+  - name: "TFD-TCK-PK-inv"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label TCK --tables panasonic,keymark --holdout 3 --dpd-sd 0.69 --dpd-from tools/modelbuild/dpd_live.json --start-file tools/modelbuild/TC_prior.json --bounds inverter_loss_share=0.02:0.15"
+  - name: "TFD-TCK-PK-d0-inv"
+    units: [607]
+    interval: 60
+    python: "pypy3.11"
+    module: "start_values"
+    flags: "--label TCK --tables panasonic,keymark --holdout 3 --set discharge_pressure_drop_coefficient=0 --start-file tools/modelbuild/TC_prior.json --bounds inverter_loss_share=0.02:0.15"

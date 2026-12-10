@@ -190,8 +190,9 @@ def table_residuals(p: dict, pts: list[dict], weight: float, band: float | None 
     for pt in pts:
         q = RF.for_hw(p, pt["hw"]) if pt.get("hw") else p      # a Model's point: its Series' and its own sizes
         try:
-            hz = RF.hz_for_heat(q, pt["cap"], pt["ret"], pt["lpm"], pt["out"], 85.0, pt.get("fan"))
-            pw = None if hz is None else RF.heating(q, hz, pt["ret"], pt["lpm"], pt["out"], 85.0, pt.get("fan")).power_kw
+            rh = pt.get("rh", 85.0)                            # the rating humidity (tables.with_rating), else 85 %
+            hz = RF.hz_for_heat(q, pt["cap"], pt["ret"], pt["lpm"], pt["out"], rh, pt.get("fan"))
+            pw = None if hz is None else RF.heating(q, hz, pt["ret"], pt["lpm"], pt["out"], rh, pt.get("fan")).power_kw
         except (OverflowError, ValueError, ZeroDivisionError):   # the cycle did not solve (far outside the range)
             pw = None
         if pw is None or not pw > 0:                           # no positive power: unsolved as well
@@ -200,6 +201,7 @@ def table_residuals(p: dict, pts: list[dict], weight: float, band: float | None 
         d = p.get("table_defrost_loss_share", 0.0)            # joint_fit --table-defrost (tables.defrost_factor)
         if d:
             pw *= 1.0 + d * max(0.0, 1.0 - abs(pt["out"] - 1.0) / 7.0)
+        pw += pt.get("defrost_kw", 0.0)                       # the integration's defrost cost there (tables.with_rating)
         pw += DP_INT_KPA * (pt["lpm"] / Q_NOM) ** 1.85 * pt["lpm"] / 60000.0 / PUMP_ETA
         rel = (pw - pt["pin"]) / pt["pin"]
         if band is None:

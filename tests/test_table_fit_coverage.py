@@ -53,3 +53,10 @@ assert TF.decide({})[0] is None                       # older results: the old h
 print("shipping rule ok")
 assert TF.decide({**_doc(3.0, 5.0), "at_bounds": ["compressor_efficiency"]})[0] is False
 assert TF.decide({**_doc(3.0, 5.0), "at_bounds": ["coil_ua_kw_per_k"]})[0] is True    # flagged, not refused
+# like-for-like results (defrosts in the fit's prediction) are decided on ALL held-out points, not only above 2 °C
+_all = {"n": 20, "n_common": 20, "fit_abs_pct": 6.0, "raw_abs_pct": 4.0, "start_abs_pct": 9.0, "fit_unsolved": 0}
+_d = _doc(3.0, 5.0)
+_d["common_holdout"]["pooled"]["all"] = _all
+assert TF.decide(_d)[0] is False and "all temperatures" in TF.decide(_d)[1]
+_d["common_holdout"]["pooled"]["all"] = {**_all, "fit_abs_pct": 3.5}
+assert TF.decide(_d)[0] is True
