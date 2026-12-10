@@ -7,12 +7,16 @@ capacity_kw:
   value: 5
   source: "model code"
 fan_rated_rpm:
-  value: null
-  note: "not known (no service manual read for this unit)"
+  value: 860.0
+  source: "Panasonic service manual PAPAMY1703036CE (WH-SDC0x / WH-UD03/05/07/09HE5-1, 2017) p.9-10: heating 860 rpm (one fan)"
 backup_heater:
   stages_kw:
     value: null
     note: "in the indoor unit (split): its code is not part of the outdoor model"
+constants:
+  coil_airflow_520rpm_m3_per_s:
+    value: 0.3204651162790698
+    source: "Panasonic service manual PAPAMY1703036CE (WH-SDC0x / WH-UD03/05/07/09HE5-1, 2017) p.9-10: 31.8 m3/min at 860 rpm heating; scaled to 520 rpm"
 top92_labels:
   value: ["WH-SDC05H3E5 5 1ph HP"]
   source: "HeishaMon HeatPumpType.md entries #7 as the Home Assistant aquarea integration labels them (hardware/heishamon_models.yaml)"

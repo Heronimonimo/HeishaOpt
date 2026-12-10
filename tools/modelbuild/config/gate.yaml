@@ -11,7 +11,7 @@ thresholds:
   cold_min_rows: 30
 series:
   J:
-    decision: "gold"
+    decision: "live"
     reason: "live data beats table data by 2.8 points: MAPE 4.13 % vs 6.93 %; below -2 °C 4.47 % vs 9.37 %"
     full_winters: 2
     live:
@@ -27,7 +27,7 @@ series:
       cold_mape_pct: 9.37
       cold_n: 533
   L:
-    decision: "gold"
+    decision: "live"
     reason: "live data beats table data by 10.25 points: MAPE 4.64 % vs 14.89 %; below -2 °C 3.52 % vs 8.12 %"
     full_winters: 1
     live:
@@ -43,7 +43,7 @@ series:
       cold_mape_pct: 8.12
       cold_n: 344
   M:
-    decision: "gold"
+    decision: "live"
     reason: "live data beats table data by 2.64 points: MAPE 7.11 % vs 9.75 %; below -2 °C 10.1 % vs 11.89 %"
     full_winters: 1
     live:
@@ -59,7 +59,7 @@ series:
       cold_mape_pct: 11.89
       cold_n: 430
   TC:
-    decision: "gold"
+    decision: "live"
     reason: "live data beats table data by 14.0 points: MAPE 10.48 % vs 24.48 %; below -2 °C 83.53 % vs 95.7 %"
     full_winters: 2
     live:

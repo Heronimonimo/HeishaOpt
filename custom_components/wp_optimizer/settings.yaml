@@ -243,7 +243,6 @@ heishamon_rules:
   curve_every_min: 30            # min: in the fallback, the water target from the heating curve this often
   step_gap_s: 35                 # s: between the fallback's commands (HeishaMon: at most two commands in 30 s)
   http_timeout_s: 10             # s: GET /rules on HeishaMon (an ESP: the page with its editor is ~60 kB, sent in 128-byte chunks)
-  max_bytes: 400000              # bytes read at most from the /rules page
   start_delay_s: 120             # s: after a start with the boost on, the first check (HeishaMon and the Model sensor are known by then)
   check_hour: 4                  # local hour of the daily check while the boost is on (minute check_minute)
   check_minute: 17

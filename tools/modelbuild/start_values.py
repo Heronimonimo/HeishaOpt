@@ -133,6 +133,90 @@ def _per_model(RF, TB, p: dict, pts: list[dict]) -> dict:
             for m, d in by.items()}
 
 
+def _per_model_raw(TB, pts: list[dict], held: dict) -> dict:
+    """_per_model for the raw reference table (tables.raw_residual_pct)."""
+    by: dict = {}
+    for pt in pts:
+        e = TB.raw_residual_pct(pt, held)
+        d = by.setdefault(pt['model'], {'e': [], 'unsolved': 0})
+        if e is None:
+            d['unsolved'] += 1
+        else:
+            d['e'].append(e)
+    return {m: {'n': len(d['e']), 'abs_pct': round(S.mean(abs(x) for x in d['e']), 2) if d['e'] else None,
+                'bias_pct': round(S.mean(d['e']), 2) if d['e'] else None, 'unsolved': d['unsolved']}
+            for m, d in by.items()}
+
+
+def _pooled(RF, TB, p: dict, start: dict, pts: list[dict], held: dict) -> dict:
+    """The label's held-out points pooled (all Models and sources), warm (above 2 °C) and cold: mean |error| of the
+    fit, the raw table and the Series defaults on the points all three solve, and each one's unsolved count."""
+    out = {}
+    for part, sel in (('warm', [x for x in pts if x['out'] > 2]), ('cold', [x for x in pts if x['out'] <= 2])):
+        rows = []
+        for pt in sel:
+            def res(f):
+                try:
+                    return f()
+                except (OverflowError, ValueError, ZeroDivisionError):
+                    return None
+            rows.append((res(lambda: TB.residual_pct(RF, p, pt)), TB.raw_residual_pct(pt, held),
+                         res(lambda: TB.residual_pct(RF, start, pt))))
+        both = [r for r in rows if r[0] is not None and r[1] is not None]   # fit vs raw on the same points
+        st = [r[2] for r in rows if r[2] is not None]
+        out[part] = {'n': len(sel), 'n_common': len(both),
+                     'fit_abs_pct': round(S.mean(abs(r[0]) for r in both), 2) if both else None,
+                     'raw_abs_pct': round(S.mean(abs(r[1]) for r in both), 2) if both else None,
+                     'start_abs_pct': round(S.mean(abs(x) for x in st), 2) if st else None,
+                     'fit_unsolved': sum(r[0] is None for r in rows), 'raw_unsolved': sum(r[1] is None for r in rows),
+                     'start_unsolved': sum(r[2] is None for r in rows)}
+    return out
+
+
+def common_holdout(RF, TB, p: dict, start: dict, allp: dict, holdout: int) -> dict:
+    """The scores on the common held-out set: the same split (every holdout-th point per Model and source) of every
+    table source, fitted or not, so jobs fitted on different sources (Panasonic only, Panasonic + HP KEYMARK) are scored
+    on the same points, against the raw reference table as the integration runs it and the Series defaults (start)."""
+    common = []
+    for src, pts in allp.items():
+        common += _split(pts, holdout)[1]
+    held = {}
+    for x in common:
+        if x['src'] == 'panasonic':
+            held.setdefault(x['model'], set()).add((x['out'], x['water']))
+    warm = [x for x in common if x['out'] > 2]
+    cold = [x for x in common if x['out'] <= 2]
+    return {'note': 'the same held-out split of every table source (fitted or not), points above 2 °C (warm) and at '
+                    'or below (cold): fit = this job\'s parameters, raw = the raw reference table as the integration '
+                    'runs it (tables.raw_residual_pct, the Panasonic point left out of its table), start = the '
+                    'Series defaults (the start parameters, hardware files)',
+            'sources': sorted(k for k, v in allp.items() if v),
+            'fit': _per_model(RF, TB, p, warm), 'raw': _per_model_raw(TB, warm, held),
+            'start': _per_model(RF, TB, start, warm), 'fit_cold': _per_model(RF, TB, p, cold),
+            'raw_cold': _per_model_raw(TB, cold, held), 'start_cold': _per_model(RF, TB, start, cold),
+            'pooled': _pooled(RF, TB, p, start, common, held)}
+
+
+def rescore(doc: dict, cache: str) -> dict:
+    """A table-fit result scored again on the complete common held-out set (every source fetched here: a job whose
+    HP KEYMARK fetch failed in CI is scored on the same points as the others). Evaluation only, no fit."""
+    from . import tables as TB
+    RF = core.load()[0]
+    ser = SERIES[doc['label']]
+    with open(os.path.join(os.path.dirname(__file__), os.path.basename(doc['start']))) as f:
+        prior = RF.from_legacy(json.load(f)['params'])
+    start = RF.for_hw({**RF.defaults(), **prior}, ser['hw_name'])
+    for kv in (x for x in (doc.get('set') or '').split(',') if x):
+        k, v = kv.split('=')
+        start[RF.legacy_name(k)] = float(v)
+    if doc.get('dpd_prior'):
+        start[DPD] = doc['dpd_prior']['centre']
+    p = {**RF.defaults(), **RF.from_legacy(doc['params'])}
+    allp = {'panasonic': TB.panasonic_points(ser['models']), 'keymark': TB.keymark_points(ser['models'], cache)}
+    return {**doc, 'common_holdout': common_holdout(RF, TB, p, start, allp, doc['holdout_every']),
+            'sources_available': sorted(k for k, v in allp.items() if v), 'rescored': True}
+
+
 def table_fit(a, RF, FIT) -> None:
     """--tables: the label fitted on manufacturer tables (tables.py: Panasonic and/or HP KEYMARK), all its Models
     together with their own hardware, free the stage-1 set; with --holdout N every N-th point per Model and source is
@@ -177,6 +261,7 @@ def table_fit(a, RF, FIT) -> None:
         f_, h_ = _split(allp[src], a.holdout)
         fitp += f_
         hold += h_
+    unfitted = [x for src, pts in allp.items() if src not in srcs for x in pts]
     # Points at or below 2 °C include defrosts (tables and EN 14825 bins alike), the model is steady: they bound the
     # fit (band ±15 %, as stage 1) instead of pulling it; the sanity bar is on the warm held-out points.
     warm = [x for x in fitp if x['out'] > 2]
@@ -190,7 +275,7 @@ def table_fit(a, RF, FIT) -> None:
     at_bounds = sorted(k for k, (lo, hi) in free_b.items() if lo < hi and (abs(p[k] - lo) < 1e-6 * max(1, abs(lo)) or abs(p[k] - hi) < 1e-6 * max(1, abs(hi))))
     doc = {'label': a.label, 'name': ser['name'], 'models': ser['models'], 'stage': 'tables',
            'built': time.strftime('%Y-%m-%d %H:%M'), 'fit_seconds': round(time.time() - t0),
-           'tables_fitted': srcs, 'holdout_every': a.holdout, 'points_fitted': len(fitp), 'points_held_out': len(hold),
+           'tables_fitted': srcs, 'sources_available': sorted(k for k, v in allp.items() if v), 'holdout_every': a.holdout, 'points_fitted': len(fitp), 'points_held_out': len(hold),
            'start': a.start_file or f'{a.label}_prior.json', 'set': a.set, 'free': sorted(free_b), 'at_bounds': at_bounds,
            'params': {k: (round(v, 6) if isinstance(v, float) else v) for k, v in p.items() if not k.startswith(('kf:', 'unit_heat_factor:'))},
            'param_se': se, 'dpd_prior': dpd_prior,
@@ -200,6 +285,10 @@ def table_fit(a, RF, FIT) -> None:
            'table_scores_holdout': _per_model(RF, TB, p, [x for x in hold if x['out'] > 2]),
            'table_scores_holdout_cold': _per_model(RF, TB, p, [x for x in hold if x['out'] <= 2]),
            'scores_note': 'fitted / holdout: points above 2 °C; holdout_cold: at or below 2 °C (with defrosts)',
+           'common_holdout': common_holdout(RF, TB, p, start, allp, a.holdout),
+           'unfitted_sources': {'sources': sorted({x['src'] for x in unfitted}),
+                                'fit': _per_model(RF, TB, p, [x for x in unfitted if x['out'] > 2]),
+                                'raw': _per_model_raw(TB, [x for x in unfitted if x['out'] > 2], {})},
            'keymark_provenance': __import__('tools.modelbuild.keymark', fromlist=['P']).PROVENANCE, 'cost': round(cost, 4),
            'confidence': 'table data only (no public monitored unit)',
            'sources': ['Panasonic Aquarea service manuals, Heating Capacity Tables (reference_tables_data.py, tables.py)',
@@ -208,6 +297,7 @@ def table_fit(a, RF, FIT) -> None:
     print('saved', core.save_model(a.name or f'{a.label}_tables', doc))
     for m in ser['models']:
         print(f"  {m}: fitted {doc['table_scores_fitted'].get(m)}, held out {doc['table_scores_holdout'].get(m)}", flush=True)
+    print('  common held-out (pooled):', doc['common_holdout']['pooled'], flush=True)
     print('  at bounds:', at_bounds, flush=True)
     if DPD in se:
         print(f"  discharge drop k {se[DPD]['value']:.1f} (se ln {se[DPD]['se']:.3f}), prior {dpd_prior and dpd_prior['centre']}", flush=True)

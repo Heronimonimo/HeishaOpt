@@ -18,24 +18,24 @@ def _doc(mape, cold, n_cold=50, units=(607, 159, 354)):
 def test_live_ships_only_when_better():
     d, why = G.decide({'mape_pct': 3.0, 'cold_mape_pct': 4.0, 'cold_n': 100},
                       {'mape_pct': 3.2, 'cold_mape_pct': 4.0, 'cold_n': 100}, TH)
-    assert d == 'silver' and 'not better' in why                     # gain 0.2 < 0.3
+    assert d == 'tables' and 'not better' in why                     # gain 0.2 < 0.3
     d, why = G.decide({'mape_pct': 3.0, 'cold_mape_pct': 6.5, 'cold_n': 100},
                       {'mape_pct': 5.0, 'cold_mape_pct': 5.0, 'cold_n': 100}, TH)
-    assert d == 'silver' and 'worse below' in why                    # cold 1.5 points worse
+    assert d == 'tables' and 'worse below' in why                    # cold 1.5 points worse
     d, why = G.decide({'mape_pct': 3.0, 'cold_mape_pct': 5.5, 'cold_n': 100},
                       {'mape_pct': 5.0, 'cold_mape_pct': 5.0, 'cold_n': 100}, TH)
-    assert d == 'gold' and 'beats' in why
+    assert d == 'live' and 'beats' in why
     d, why = G.decide({'mape_pct': 3.0, 'cold_mape_pct': 9.0, 'cold_n': 5},
                       {'mape_pct': 5.0, 'cold_mape_pct': 5.0, 'cold_n': 5}, TH)
-    assert d == 'gold' and 'not testable' in why
+    assert d == 'live' and 'not testable' in why
 
 
 def test_run_and_yaml_roundtrip():
     res = G.run(_doc(3.0, 4.0), _doc(5.0, 4.5), 'L', 'T', TH)
-    assert res['series']['J']['decision'] == 'gold' and res['series']['TC']['decision'] == 'gold'
+    assert res['series']['J']['decision'] == 'live' and res['series']['TC']['decision'] == 'live'
     assert res['series']['J']['live']['units'] == [159, 607]
     doc = core.load_module('config').parse(G.to_yaml(res))
-    assert doc['series']['J']['decision'] == 'gold' and doc['units']['u354']['tables']['mape_pct'] == 5.0
+    assert doc['series']['J']['decision'] == 'live' and doc['units']['u354']['tables']['mape_pct'] == 5.0
 
 
 def test_only_common_test_units():

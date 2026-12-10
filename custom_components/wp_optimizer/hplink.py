@@ -214,7 +214,8 @@ class HpLinkMixin:
 
     def heat_curve_now(self) -> HCV.Curve | None:
         """The curve for the House model in use (heat loss, internal gain, emitters), the comfort target, the flow
-        rate while running, Heat_Delta (TOP23) and the coldest hour of the local weather history."""
+        rate while running, Heat_Delta (TOP23) and the coldest hour of the local weather history; its water points on
+        the heat pump's raw scale (+ the water sensors' offset, water_off)."""
         from .util import _float
         p = self.params()
         lpm = _float(self.hass, self.sources.get(SRC_PUMP))
@@ -224,12 +225,14 @@ class HpLinkMixin:
         hd = _float(self.hass, hd_eid) if hd_eid else None
         coldest = self.wx_hist.coldest() if getattr(self, "wx_hist", None) else None
         room = float(self.settings.get("target_temp") or 21.0)
+        wo = self.water_off()                    # the model's water is true; the heat pump holds its curve by its raw reading
         self.curve = HCV.compute(coldest, p.heat_loss, p.internal_gain, room, p.emitter_u, p.emitter_n,
-                                 self._curve_lpm or HCV.DEFAULT_LPM, hd)
+                                 self._curve_lpm or HCV.DEFAULT_LPM, hd, wo)
         self.curve_info = {"curve": None if self.curve is None else self.curve.as_dict(), "coldest_outdoor": coldest,
                            "weather_history_days": round(self.wx_hist.span_days(), 1) if getattr(self, "wx_hist", None) else 0,
                            "heat_delta": hd if hd is not None else f"{HCV.DEFAULT_HEAT_DELTA:g} (default)",
-                           "flow_lpm": round(self._curve_lpm or HCV.DEFAULT_LPM, 1), "room": room}
+                           "flow_lpm": round(self._curve_lpm or HCV.DEFAULT_LPM, 1), "room": room,
+                           "water_offset_k": round(wo, 2)}
         return self.curve
 
     async def async_curve_update(self) -> dict:

@@ -8,6 +8,7 @@ from .reference_tables import lookup
 
 REPO = "https://github.com/Heronimonimo/HeishaOpt"
 DOCS = f"{REPO}/blob/main/docs/support-levels.md"
+LEVELS = ("gold", "silver", "bronze", "unrated")   # tools/modelbuild/support.py
 
 
 def _load() -> tuple[dict, dict]:
@@ -33,17 +34,18 @@ def model_for(raw: str | None) -> str | None:
 
 
 def support_of(model: str | None, support: dict | None = None) -> dict:
-    """{model, series, level, level_text, level_means, verified_by, help_url, verification_note} of a Model; level
-    'unknown' when the support file does not list it."""
+    """{model, series, level, level_text, level_means, verified_by, help_url, verification_note, silver_pending,
+    gold_pending} of a Model. Levels: gold, silver, bronze, unrated (no table; docs/support-levels.md); 'unknown' when
+    the support file does not list the Model (shown as Unrated too), 'none' without a Model."""
     sup = _SUPPORT if support is None else support
     e = (sup or {}).get(model or "") or {}
     level = e.get("level") or ("unknown" if model else "none")
-    anchor = level if level in ("bronze", "silver", "gold", "platinum") else ""
+    anchor = "unrated" if level == "unknown" else level if level in LEVELS else ""
     return {"model": model, "series": e.get("series"), "level": level,
-            "level_text": e.get("level_text") or {"unknown": "not rated", "none": "no Model"}.get(level, level.title()),
+            "level_text": e.get("level_text") or {"unknown": "Unrated", "none": "no Model"}.get(level, level.title()),
             "level_means": e.get("level_means"), "verified_by": int(e.get("verified_by") or 0),
-            "verification_note": e.get("verification_note"), "gold_pending": e.get("gold_pending"),
-            "help_url": DOCS + (f"#{anchor}" if anchor else "")}
+            "verification_note": e.get("verification_note"), "silver_pending": e.get("silver_pending"),
+            "gold_pending": e.get("gold_pending"), "help_url": DOCS + (f"#{anchor}" if anchor else "")}
 
 
 def describe(raw: str | None, choice: str = "auto") -> dict:

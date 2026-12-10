@@ -166,6 +166,18 @@ async def curve():
         hass.states.set(f"number.{pre}z1_heat_curve_{k}_temp", v)
     assert await c.async_curve_update() == {} and c.curve_info["written"] == "nothing moved"
     print("heating curve:", c.curve_info["curve"])
+    # the water sensors' offset (2.29 K: the raw outlet reads above the true water): the water points are written on
+    # the heat pump's raw scale (+ the offset), only with *Correct the water temperatures* on (as the direct target)
+    assert c.curve_info["water_offset_k"] == 0.0
+    c.watercal.days = [(_t.time() - 86400, 2.29, 12)]
+    c.settings["correct_water_temps"] = True
+    n = len(hass.services.calls)
+    todo = await c.async_curve_update()
+    assert todo == {"target_low": 43.0, "target_high": 29.0} and c.curve_info["water_offset_k"] == 2.29, (todo, c.curve_info)
+    for k, v in todo.items():
+        hass.states.set(f"number.{pre}z1_heat_curve_{k}_temp", v)
+    c.settings["correct_water_temps"] = False
+    assert await c.async_curve_update() == {"target_low": 41.0, "target_high": 27.0}
 
 
 asyncio.run(curve())

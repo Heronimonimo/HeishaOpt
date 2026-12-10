@@ -7,9 +7,16 @@ refrigerant:
   value: "R410A"
   source: "Panasonic service manual PAPAMY1703036CE"
 compressor:
-  value: null
-  note: "not read from the service manual yet (the split H outdoor units; contributions welcome)"
+  value: "Panasonic 5KD240XCC21 twin rotary, 24.0 cm3 (as the H monobloc 7/9)"
+  source: "Panasonic service manual PAPAMY1703036CE (WH-SDC0x / WH-UD03/05/07/09HE5-1, 2017) p.246 (parts list); WH-UD07HE5 without -1: manualslib.com 2478522 p.218; displacement decoded from the part number (<refrigerant digit><family>D<cm3 x 10>, as 9JD420 = 42.0 cm3)"
 frequency_grid_outdoor_c: [-20, -15, -10, -7, -2, 2, 7, 12, 15, 20]
+constants:
+  compressor_displacement_m3:
+    value: 2.4e-05
+    source: "Panasonic service manual PAPAMY1703036CE (WH-SDC0x / WH-UD03/05/07/09HE5-1, 2017) p.246 (parts list); WH-UD07HE5 without -1: manualslib.com 2478522 p.218; displacement decoded from the part number (<refrigerant digit><family>D<cm3 x 10>, as 9JD420 = 42.0 cm3)"
+  fan_power_700rpm_kw:
+    value: 0.103
+    source: "an estimate: the J monobloc fan (one 60 W DC fan motor) measured on a WH-MDC05J3E5; this unit has one 60 W DC fan motor"
 refrigerant_charge_kg:
   value: 1.45
   source: "Panasonic service manual PAPAMY1703036CE (as grouped in reference_tables.SERIES)"

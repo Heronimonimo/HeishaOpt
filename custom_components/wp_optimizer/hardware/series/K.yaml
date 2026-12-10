@@ -7,9 +7,16 @@ refrigerant:
   value: "R32"
   source: "Panasonic Aquarea range 2025/2026 catalogue (K Series, R32)"
 compressor:
-  value: null
-  note: "not known (no K service manual read yet): learned / contributions welcome"
+  value: "Panasonic 9RD220XBC21, 22.0 cm3 (UDZ05/07/09KE5); the UDZ03KE5 has a 9RD138ZAB21 (13.8 cm3, its Model file)"
+  source: "Panasonic service manual PAPAMY2306062CE (WH-SDC0309K3E5/K6E5 + WH-UDZ03/05/07/09KE5) p.81, p.319, p.321 (UDZ05/07/09KE5 parts lists); displacement decoded from the part number (<refrigerant digit><family>D<cm3 x 10>, as 9JD420 = 42.0 cm3)"
 frequency_grid_outdoor_c: [-20, -15, -10, -7, -2, 2, 7, 12, 15, 20]
+constants:
+  compressor_displacement_m3:
+    value: 2.2e-05
+    source: "Panasonic service manual PAPAMY2306062CE (WH-SDC0309K3E5/K6E5 + WH-UDZ03/05/07/09KE5) p.81, p.319, p.321 (UDZ05/07/09KE5 parts lists); displacement decoded from the part number (<refrigerant digit><family>D<cm3 x 10>, as 9JD420 = 42.0 cm3)"
+  fan_power_700rpm_kw:
+    value: 0.103
+    source: "an estimate: the J monobloc fan (one 60 W DC fan motor) measured on a WH-MDC05J3E5; this unit has one 60 W DC fan motor"
 refrigerant_charge_kg:
   value: 1.3
   source: "HP KEYMARK certificate 011-1W0605 (heatpumpkeymark.com, Panasonic Marketing Europe GmbH): refrigerant charge of UDZ05/07/09KE5"

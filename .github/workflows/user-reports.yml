@@ -1,7 +1,7 @@
 # Model reports (issues labelled model-report) → tools/modelbuild/config/user_reports.yaml and the generated support
 # files (hardware/support.yaml, docs/supported-models.md), committed to dev. Only accepted reports count (label
 # "accepted"); the parsed entries are anonymised (issue number, Model, version, numbers; no author, no free text but
-# the report's own short note).
+# the report's own short note). An accepted report that agrees with the model makes a Silver Model Gold.
 name: User model reports
 on:
   issues:
