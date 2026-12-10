@@ -123,6 +123,8 @@ def build() -> list[dict]:
                 silver_pending = f"gate passed, but {len(units)} qualifying unit(s) (needs {cfg['silver_min_units']})"
             elif (g.get('full_winters') or 0) < cfg['silver_min_winters']:
                 silver_pending = f"gate passed, but no full winter of data yet (needs {cfg['silver_min_winters']})"
+            elif sk not in fitted:                          # Silver means the integration runs the live-data fit
+                silver_pending = 'gate passed, but the live-data fit is not shipped (hardware/fitted_model.yaml series)'
             else:
                 level, why = 'silver', g.get('reason')
         # Gold: Silver and verified by users

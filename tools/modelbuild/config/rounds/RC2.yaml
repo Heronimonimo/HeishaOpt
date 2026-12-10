@@ -1,0 +1,31 @@
+# Release-candidate round (see note). Full flag lists per job.
+round: "RC2"
+note: "RC2 (10 Dec 2026): the unified jobs of RC1 again after a second --hw-group fix: in RC1 the member Series' own compressor_efficiency (TC, L) was taken out of the start set but stayed registered, so the fit pinned it at the parameter default 0.75 (worse than before). Now the group value (JD) is really fitted for T-CAP and L. Jobs as RC1: RC2-su (release candidate), RC2-ref (no start-up deficit, identical rows), RC2-su-Mown (M its own efficiency-ratio slope, speed curvature, inverter loss). The table fits RC1-TP-* and the round-Y score RC1-Y of run 48480399444 stay valid (no groups)."
+series: "J"
+rows: 600
+outer: 3
+data_from:
+  - interval: 60
+    from: "2023-10"
+jobs:
+  - name: "RC2-su"
+    units: [607, 159, 548, 731, 354, 241, 440, 229, 682, 644, 648, 405, 429, 672, 936, 441, 605, 1461]
+    interval: 60
+    python: "pypy3.11"
+    rows: 4857
+    flags: "--weather hist-forecast --par 2 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-10-01 --start tools/modelbuild/series_Y.json --no-heater --idle-heat --uaw-area J:1.36993,TC:1.45051,L:1.47139,L9:1.47139,M:2.08447 --no-backup-heater --data-from 2023-10 --plan-from 2026-11-01 --plan-units 607,159,548,731 --multi TC,L,L9,M --hw-free uac,eta,su_a,su_tau --hw-group JD:TC+L:eta+e1+es+kinv --hw-base L9:L:su_a+su_tau --holdout 241 --dpd-per-series 1.1 --set pin_volumetric_to_rated=1,injection_on_above_ratio=99,injection_on_below_air_c=-5.5,economiser_effectiveness=1 --include-out 441,605,1461 --max-unit-rows 150000"
+    extra: "eta=0.7:0.98,kl=0.02:0.3,e1=0.02:0.15,dps=0:10,uac=0.3:3,es=0:0.6,kinv=0:0.15,prun=0:0.15,k4w=0:0.05,hzs=1.044152:1.044152,ksh=0:0,kplate=1.6862:16.8622,kv=0:0.06,klx=0.3:2,scroll_builtin_ratio=1.8:5,injection_pressure_factor=0.7:1.4,dpd=20:5000,su_a=0:2,su_tau=5:240,compressor_efficiency@M=0.7:0.95"
+  - name: "RC2-ref"
+    units: [607, 159, 548, 731, 354, 241, 440, 229, 682, 644, 648, 405, 429, 672, 936, 441, 605, 1461]
+    interval: 60
+    python: "pypy3.11"
+    rows: 4857
+    flags: "--weather hist-forecast --par 2 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-10-01 --start tools/modelbuild/series_Y.json --no-heater --idle-heat --uaw-area J:1.36993,TC:1.45051,L:1.47139,L9:1.47139,M:2.08447 --no-backup-heater --data-from 2023-10 --plan-from 2026-11-01 --plan-units 607,159,548,731 --multi TC,L,L9,M --hw-free uac,eta --hw-group JD:TC+L:eta+e1+es+kinv --hw-base L9:L --holdout 241 --dpd-per-series 1.1 --set pin_volumetric_to_rated=1,injection_on_above_ratio=99,injection_on_below_air_c=-5.5,economiser_effectiveness=1 --include-out 441,605,1461 --max-unit-rows 150000"
+    extra: "eta=0.7:0.98,kl=0.02:0.3,e1=0.02:0.15,dps=0:10,uac=0.3:3,es=0:0.6,kinv=0:0.15,prun=0:0.15,k4w=0:0.05,hzs=1.044152:1.044152,ksh=0:0,kplate=1.6862:16.8622,kv=0:0.06,klx=0.3:2,scroll_builtin_ratio=1.8:5,injection_pressure_factor=0.7:1.4,dpd=20:5000,compressor_efficiency@M=0.7:0.95"
+  - name: "RC2-su-Mown"
+    units: [607, 159, 548, 731, 354, 241, 440, 229, 682, 644, 648, 405, 429, 672, 936, 441, 605, 1461]
+    interval: 60
+    python: "pypy3.11"
+    rows: 4857
+    flags: "--weather hist-forecast --par 2 --newton --no-flowcal --direct --huber 2 --air weather --unit-gain --stable 1.0 --test-from 2026-10-01 --start tools/modelbuild/series_Y.json --no-heater --idle-heat --uaw-area J:1.36993,TC:1.45051,L:1.47139,L9:1.47139,M:2.08447 --no-backup-heater --data-from 2023-10 --plan-from 2026-11-01 --plan-units 607,159,548,731 --multi TC,L,L9,M --hw-free uac,eta,e1,es,kinv,su_a,su_tau --hw-group JD:TC+L:eta+e1+es+kinv --hw-base L9:L:su_a+su_tau --holdout 241 --dpd-per-series 1.1 --set pin_volumetric_to_rated=1,injection_on_above_ratio=99,injection_on_below_air_c=-5.5,economiser_effectiveness=1 --include-out 441,605,1461 --max-unit-rows 150000"
+    extra: "eta=0.7:0.98,kl=0.02:0.3,e1=0.02:0.15,dps=0:10,uac=0.3:3,es=0:0.6,kinv=0:0.15,prun=0:0.15,k4w=0:0.05,hzs=1.044152:1.044152,ksh=0:0,kplate=1.6862:16.8622,kv=0:0.06,klx=0.3:2,scroll_builtin_ratio=1.8:5,injection_pressure_factor=0.7:1.4,dpd=20:5000,su_a=0:2,su_tau=5:240,compressor_efficiency@M=0.7:0.95"

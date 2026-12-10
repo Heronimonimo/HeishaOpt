@@ -10,15 +10,16 @@ HC = importlib.import_module("wpo.hardware_config")
 SL = importlib.import_module("wpo.unit_factors")
 DP = importlib.import_module("wpo.defrost_plan")
 
-# the shipped fitted model covers the J monoblocs only, and every parameter is a model parameter
+# the shipped fitted model covers J, T-CAP J, L and M (round RC2) and the table-fitted Series; every parameter is a model parameter
 FM = HC.FittedModel()
 assert FM.ok, FM.problems
 sid, spec = FM.for_model("MDC05J3E5")
 assert sid == "J" and FM.for_model("MDC07J3E5")[0] == "J" and FM.for_model("MDC07H3E5")[0] == "H" and FM.for_model(None) is None
-assert FM.for_model("WDG05LE5") is None                         # an L: no fitted model for its Series yet
+assert FM.for_model("WDG05LE5")[0] == "L" and FM.for_model("MXC12J9E8")[0] == "TC" and FM.for_model("WXG09ME8")[0] == "M"
+assert FM.for_model("WDG09LE5")[1]["params"]["startup_time_constant_min"] != FM.for_model("WDG05LE5")[1]["params"]["startup_time_constant_min"]   # the L9 Model its own start-up
 _fp = set(FM.doc["parameters"])                                  # every required parameter, nothing unknown
 assert set(RF.PARAMS) - set(RF.OPTIONAL_PARAMS) <= _fp <= set(RF.PARAMS), (set(RF.PARAMS) - _fp, _fp - set(RF.PARAMS))
-assert not spec["params"].get("subcooler_present") and not spec["params"].get("pin_volumetric_to_rated")   # the J: both off
+assert not spec["params"].get("subcooler_present") and spec["params"].get("pin_volumetric_to_rated")   # the J: no subcooler, leak from its datasheet
 p = {**RF.defaults(), **spec["params"]}
 
 # the solver is chosen per parameter set: '_newton' converges, without it the relaxation steps (no module flag)
