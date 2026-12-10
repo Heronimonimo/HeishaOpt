@@ -58,6 +58,13 @@ GROUPS = {
     'TCfam': {'series': ['TC16', 'TCH', 'TCH16', 'TCHS', 'TCHS16', 'TCK'], 'donor': 'TC',
               'donor_units': [229, 354, 440, 682], 'start': None, 'score': []},
 }
+DONOR_UNITS = {'J': [159, 548, 607], 'L': [644, 648, 405], 'TC': [229, 354, 440, 682]}
+DONOR_OF = {'J': 'L', 'TC': 'J', 'L': 'J', 'M': 'L', **{k: 'J' for k in GROUPS['Jfam']['series']},
+            **{k: 'TC' for k in GROUPS['TCfam']['series']}}
+START_OF = {'J': 'start_noJ.json', 'TC': 'start_onlyJ.json', 'L': 'start_onlyJ.json', 'M': 'start_onlyJ.json'}
+GROUPS['unified'] = {'series': ['J', 'TC', 'L', 'M'] + GROUPS['Jfam']['series'] + GROUPS['TCfam']['series'],
+                     'donor': None, 'donor_units': [], 'start': None, 'score': []}
+SHARED = FREE[:3]      # unified: the compressor map per refrigerant (as joint_fit --hw-group); the sizes per Series
 BANDS = (('air<=-7', lambda p: p['out'] <= -7), ('air-7..2', lambda p: -7 < p['out'] < 2),
          ('air2..7', lambda p: 2 <= p['out'] < 7), ('air>=7', lambda p: p['out'] >= 7),
          ('water<=35', lambda p: p['water'] <= 35), ('water>35', lambda p: p['water'] > 35), ('all', lambda p: True))
@@ -195,6 +202,103 @@ def lm_tables(Mt, fitpts, p0, prep, log, iters, models_hw):
                   'start_free': {k: round(p0[k], 5) for k in FREE}}
 
 
+def lm_unified(setups, var, prep_for, log, iters):
+    """One table-only fit across all Series: SHARED parameters one value per refrigerant (the compressor map), the
+    others (coil, plate exchanger) per Series; LM with a residual block per Series, recomputed only where a parameter
+    acts. Starts: the shared value = the mean of the group's starts."""
+    from ..start_values import FREE as SVF
+    RF = A._G['RF']
+    pc = {sid: dict(su['p0']) for sid, su in setups.items()}
+    refr = {}
+    for sid, su in setups.items():
+        refr.setdefault(su['refrigerant'], []).append(sid)
+    names = []                                      # (label, parameter, [series])
+    for r, ss in sorted(refr.items()):
+        for n in SHARED:
+            names.append((f'{n}@{r}', n, ss))
+            v = S.fmean(pc[sid][n] for sid in ss)
+            for sid in ss:
+                pc[sid][n] = v
+    for sid in setups:
+        for n in FREE[len(SHARED):]:
+            names.append((f'{n}@{sid}', n, [sid]))
+    preps = {sid: prep_for(sid, var) for sid in setups}
+
+    def block(sid):
+        r = []
+        for tp in preps[sid](pc[sid]):
+            if tp is None:
+                r.append(3.0)
+                continue
+            pr = A.table_pred(setups[sid]['Mt'], tp)
+            r.append(3.0 if pr is None else (pr[0] - tp['pin']) / tp['pin'] / 0.05)
+        return [x * A.huber_w(x) for x in r]
+
+    def vec(bl):
+        return [x for sid in setups for x in bl[sid]]
+
+    def setv(label_n, ss, v):
+        lo, hi = SVF.get(label_n, RF.PARAMS[label_n][1:3])
+        v = min(hi, max(lo, v))
+        for sid in ss:
+            pc[sid][label_n] = v
+    lam, hist = 1e-2, []
+    for it in range(iters):
+        t0 = time.time()
+        base = {sid: block(sid) for sid in setups}
+        r0 = vec(base)
+        c0 = sum(x * x for x in r0)
+        J = []
+        for _, n, ss in names:
+            v = pc[ss[0]][n]
+            h = 1e-3 * max(abs(v), 0.05)
+            lo, hi = SVF.get(n, RF.PARAMS[n][1:3])
+            if v + h > hi:
+                h = -h
+            setv(n, ss, v + h)
+            bl = dict(base)
+            for sid in ss:
+                bl[sid] = block(sid)
+            J.append([(x - y) / h for x, y in zip(vec(bl), r0)])
+            setv(n, ss, v)
+        m = len(names)
+        JtJ = [[sum(a_ * b_ for a_, b_ in zip(J[i], J[j])) for j in range(m)] for i in range(m)]
+        Jtr = [sum(a_ * b_ for a_, b_ in zip(J[i], r0)) for i in range(m)]
+        ok, c1 = False, c0
+        for _ in range(8):
+            Am = [[JtJ[i][j] + (lam * (JtJ[i][i] + 1e-9) if i == j else 0.0) for j in range(m)] for i in range(m)]
+            d = A.solve_lin(Am, [-x for x in Jtr])
+            if d is None:
+                lam *= 10
+                continue
+            old = {sid: dict(p) for sid, p in pc.items()}
+            for (_, n, ss), dv in zip(names, d):
+                setv(n, ss, pc[ss[0]][n] + dv)
+            c1 = sum(x * x for x in vec({sid: block(sid) for sid in setups}))
+            if c1 < c0:
+                lam = max(1e-6, lam / 5)
+                ok = True
+                break
+            for sid in pc:
+                pc[sid] = old[sid]
+            lam *= 8
+        hist.append(round(c1 if ok else c0, 2))
+        log(f'  unified table fit it {it}: {c0:.1f} -> {(c1 if ok else c0):.1f} ({time.time() - t0:.0f} s)')
+        if not ok or (c0 - c1) / max(1e-9, c0) < 1e-4:
+            break
+    at_b, by_s = [], {}
+    for label, n, ss in names:
+        lo, hi = SVF.get(n, RF.PARAMS[n][1:3])
+        v = pc[ss[0]][n]
+        if abs(v - lo) < 1e-6 or abs(v - hi) < 1e-6:
+            at_b.append(f'{label}={v:.4g} [{lo}, {hi}]')
+            for sid in ss:
+                by_s.setdefault(sid, []).append(f'{label}={v:.4g} [{lo}, {hi}]')
+    return pc, {'cost': hist, 'at_bounds': at_b, 'at_bounds_by_series': by_s,
+                'shared': {label: round(pc[ss[0]][n], 5) for label, n, ss in names if n in SHARED},
+                'refrigerant_groups': refr}
+
+
 def transfer(Md, pT, pD):
     """The donor's ADR-5 parts on the target hardware, physically scaled (as adr5.bronze)."""
     RF = A._G['RF']
@@ -249,6 +353,7 @@ def main(argv=None):
     ap.add_argument('--free-trigger-offset', action='store_true')
     ap.add_argument('--local-windows', default='2026-01-05:2026-01-26,2026-10-01:2026-10-22')
     ap.add_argument('--variants', default='manual,clock')
+    ap.add_argument('--no-donor', action='store_true', help='smoke test: the default ADR-5 parts, no donor fit')
     ap.add_argument('--no-live', action='store_true', help='tables only (the live scoring of step 3 left out)')
     a, _ = ap.parse_known_args(argv)
     t_start = time.time()
@@ -288,48 +393,61 @@ def main(argv=None):
            'fitted_model': fm.header, 'source': oem.ATTRIBUTION, 'args': vars(a),
            'bounds_changed': {'tau_ps': [10.0, 45.0], 'tau_pd': [5.0, 45.0]}}
 
-    # ---------------- 1. the donor Series: its ADR-5 parts on its own public live units (shipped clean coil)
-    t0 = time.time()
-    DUs = {}
-    for u in G['donor_units']:
-        try:
-            pu = p_ship_for(model_of(u))
-            DUs[u] = A.prep_unit(u, a, pu, cond_of(model_of(u)), G['donor'], DP, MH, RF)
-            log(f'donor unit {u}: {len(DUs[u].t)} minutes, {len(DUs[u].eps)} defrosts')
-        except Exception as e:  # noqa: BLE001
-            log(f'donor unit {u}: {e!r}')
-    Md = A.Model(a.driver)
-    rows, eps, stops, ivs = [], [], [], []
-    for u, U in DUs.items():
-        sel, _ = A.pick_rows(U, tr0, tr1, a.rows, rnd)
-        rows += A.make_rows(U, sel, pool_grids(A.row_jobs(U, sel, u)))
-        eps += A.ep_set(U, tr0, tr1)
-        stops += A.stop_set(U, tr0, tr1, a.max_stops, rnd)
-        ivs += A.iv_set(U, tr0, tr1, a.max_intervals, rnd)
-    Md.P_def = S.median(e['Pm'] for e in eps) if eps else 1.0
-    log(f'donor {G["donor"]}: rows {len(rows)}, defrosts {len(eps)}, stops {len(stops)}, intervals {len(ivs)}')
-    fit_d = A.fit_series(Md, DUs, (rows, eps, stops, ivs), [], a, log)
-    xs = [(Md.mfrost(e['u'], e['ma'], e['mb']), e['D']) for e in eps]
-    if len(xs) > 10:
-        mx, my = S.fmean(x for x, _ in xs), S.fmean(y for _, y in xs)
-        vx = sum((x - mx) ** 2 for x, _ in xs)
-        Md.d1 = sum((x - mx) * (y - my) for x, y in xs) / vx if vx > 0 else 0.0
-        Md.d0 = my - Md.d1 * mx
-    doc['donor'] = {'series': G['donor'], 'units': list(DUs), 'params': Md.dump(), 'at_bounds': A.at_bounds(Md, fit_d),
-                    'intervals_train': A.interval_report(Md, DUs, ivs, _family(G['donor']), DP, {}).get('all'),
-                    'seconds': round(time.time() - t0)}
-    log('donor: ' + json.dumps(doc['donor']['params']['series']))
-    pD = p_ship_for(model_of(G['donor_units'][0]))
+    # ---------------- 1. the donor Series: their ADR-5 parts on their own public live units (shipped clean coil)
+    def donor_fit(dsid, dunits):
+        t0 = time.time()
+        DUs = {}
+        for u in ([] if a.no_donor else dunits):
+            try:
+                DUs[u] = A.prep_unit(u, a, p_ship_for(model_of(u)), cond_of(model_of(u)), dsid, DP, MH, RF)
+                log(f'donor unit {u}: {len(DUs[u].t)} minutes, {len(DUs[u].eps)} defrosts')
+            except Exception as e:  # noqa: BLE001
+                log(f'donor unit {u}: {e!r}')
+        Md = A.Model(a.driver)
+        rows, eps, stops, ivs = [], [], [], []
+        for u, U in DUs.items():
+            sel, _ = A.pick_rows(U, tr0, tr1, a.rows, rnd)
+            rows += A.make_rows(U, sel, pool_grids(A.row_jobs(U, sel, u)))
+            eps += A.ep_set(U, tr0, tr1)
+            stops += A.stop_set(U, tr0, tr1, a.max_stops, rnd)
+            ivs += A.iv_set(U, tr0, tr1, a.max_intervals, rnd)
+        Md.P_def = S.median(e['Pm'] for e in eps) if eps else 1.0
+        log(f'donor {dsid}: rows {len(rows)}, defrosts {len(eps)}, stops {len(stops)}, intervals {len(ivs)}')
+        at_b = []
+        if DUs:
+            fit_d = A.fit_series(Md, DUs, (rows, eps, stops, ivs), [], a, log)
+            at_b = A.at_bounds(Md, fit_d)
+        xs = [(Md.mfrost(e['u'], e['ma'], e['mb']), e['D']) for e in eps]
+        if len(xs) > 10:
+            mx, my = S.fmean(x for x, _ in xs), S.fmean(y for _, y in xs)
+            vx = sum((x - mx) ** 2 for x, _ in xs)
+            Md.d1 = sum((x - mx) * (y - my) for x, y in xs) / vx if vx > 0 else 0.0
+            Md.d0 = my - Md.d1 * mx
+        info = {'series': dsid, 'units': list(DUs), 'params': Md.dump(), 'at_bounds': at_b,
+                'intervals_train': A.interval_report(Md, DUs, ivs, _family(dsid), DP, {}).get('all') if DUs else None,
+                'seconds': round(time.time() - t0)}
+        log(f'donor {dsid}: ' + json.dumps(info['params']['series']))
+        return Md, p_ship_for(model_of(dunits[0])), info
+
+    sids = [x for x in G['series'] if not a.series_only or x in a.series_only.split(',')]
+    donors = {}
+    for sid in sids:
+        dsid = DONOR_OF[sid] if a.group == 'unified' else G['donor']
+        if dsid not in donors:
+            donors[dsid] = donor_fit(dsid, DONOR_UNITS[dsid])
+    doc['donors'] = {k: v[2] for k, v in donors.items()}
+    doc['donor'] = next(iter(doc['donors'].values()))
 
     # ---------------- 2. per Series: the clean coil on its table points only
-    if G['start']:
-        with open(os.path.join(HERE, G['start'])) as f:
-            p_start = {**RF.defaults(), **RF.from_legacy(json.load(f)['params']), '_newton': True}
-    else:
-        p_start = None
+    def start_of(sid, ms):
+        f = START_OF.get(sid) if a.group == 'unified' else G['start']
+        if not f:
+            return p_ship_for(ms[0]), 'shipped'
+        with open(os.path.join(HERE, f)) as fh:
+            return {**RF.defaults(), **RF.from_legacy(json.load(fh)['params']), '_newton': True}, f
     variants = [v for v in a.variants.split(',') if v]
-    res_series, fitted = {}, {}
-    for sid in [x for x in G['series'] if not a.series_only or x in a.series_only.split(',')]:
+    res_series, fitted, setups = {}, {}, {}
+    for sid in sids:
         ms = [m for m in series_models[sid].get('models') or [] if m in models_all]
         pts = TB.panasonic_points(ms) + TB.keymark_points(ms)
         if not pts:
@@ -340,56 +458,79 @@ def main(argv=None):
             x['held'] = False
         for x in held:
             x['held'] = True
-        allp = fitp + held
         fam = _family(sid)
-        p0 = p_start if p_start is not None else p_ship_for(ms[0])
-        pT0 = {**RF.for_hw(p0, ms[0]), '_newton': True}
-        Mt, tr = transfer(Md, pT0, pD)
-        donor_cond = cond_of(model_of(G['donor_units'][0]))
-        R = {'models': ms, 'family_rate': fam, 'n_points': {'fit': len(fitp), 'held_out': len(held),
-             'panasonic': sum(1 for x in pts if x['src'] == 'panasonic'),
-             'keymark': sum(1 for x in pts if x['src'] != 'panasonic')},
-             'trigger_rule': bool(cond_of(ms[0]).get('pipe_line_c')), 'transfer': tr, 'start': G['start'] or 'shipped'}
-        for var in variants:
-            key = f'{sid}-{var}'
+        p0, start_name = start_of(sid, ms)
+        dsid = DONOR_OF[sid] if a.group == 'unified' else G['donor']
+        Md, pD, _ = donors[dsid]
+        Mt, tr = transfer(Md, {**RF.for_hw(p0, ms[0]), '_newton': True}, pD)
+        setups[sid] = {'ms': ms, 'fitp': fitp, 'allp': fitp + held, 'fam': fam, 'p0': p0, 'Mt': Mt,
+                       'refrigerant': HC.value(series_models[sid].get('refrigerant'))}
+        res_series[sid] = {'models': ms, 'family_rate': fam, 'donor': dsid, 'refrigerant': setups[sid]['refrigerant'],
+                           'n_points': {'fit': len(fitp), 'held_out': len(held),
+                                        'panasonic': sum(1 for x in pts if x['src'] == 'panasonic'),
+                                        'keymark': sum(1 for x in pts if x['src'] != 'panasonic')},
+                           'trigger_rule': bool(cond_of(ms[0]).get('pipe_line_c')), 'transfer': tr, 'start': start_name}
 
-            def prep(pc, subset=fitp, k=key):
-                tps = A.table_prep(subset, lambda hw: {**RF.for_hw(pc, hw), '_newton': True}, cond_of, fam, DP, MH,
-                                   pool_grids, k)
-                return trigger_variant(tps, var, DP, donor_cond, fam)
+    def prep_for(sid, var):
+        su = setups[sid]
+
+        def prep(pc, subset=None):
+            subset = su['fitp'] if subset is None else subset
+            tps = A.table_prep(subset, lambda hw: {**RF.for_hw(pc, hw), '_newton': True}, cond_of, su['fam'], DP, MH,
+                               pool_grids, f'{sid}-{var}')
+            return trigger_variant(tps, var, DP, None, su['fam'])
+        return prep
+
+    def score(sid, var, pfit, info, t0):
+        su = setups[sid]
+        prep, allp, Mt = prep_for(sid, var), su['allp'], su['Mt']
+        start_rows = table_errors(Mt, prep(su['p0'], allp), allp)
+        rows_ = table_errors(Mt, prep(pfit, allp), allp)
+        hold_rows = [r for r in rows_ if r['pt']['held']]
+        held_cells = {}
+        for r in hold_rows:
+            if r['pt']['src'] == 'panasonic':
+                held_cells.setdefault(r['pt']['model'], set()).add((r['pt']['out'], r['pt']['water']))
+        for r in rows_:
+            pt = r['pt']
+            try:
+                r['raw'] = TB.raw_residual_pct(pt, held_cells) if pt['held'] else None
+            except Exception:  # noqa: BLE001
+                r['raw'] = None
+            try:
+                r['ship'] = TB.residual_pct(RF, p_ship_for(pt['model']), pt)
+            except Exception:  # noqa: BLE001
+                r['ship'] = None
+        cyc = [r['cycle'] for r in rows_ if isinstance(r.get('cycle'), dict)]
+        out = {**info, 'seconds': round(time.time() - t0),
+               'held_out': summarise(hold_rows), 'fit_points': summarise([r for r in rows_ if not r['pt']['held']]),
+               'start_held_out': summarise([r for r in start_rows if r['pt']['held']]),
+               'by_climate_held_out': {c: summarise([r for r in hold_rows if r['pt']['src'] == c]).get('all|all')
+                                       for c in sorted({r['pt']['src'] for r in hold_rows})},
+               'median_cycle_interval_min': round(S.median(c['interval_min'] for c in cyc), 1) if cyc else None,
+               'cycles': [{'model': r['pt']['model'], 'src': r['pt']['src'], 'out': r['pt']['out'],
+                           'water': r['pt']['water'], 'interval_min': r['cycle']['interval_min'],
+                           'defrost_min': r['cycle']['defrost_min']}
+                          for r in rows_ if isinstance(r.get('cycle'), dict) and r['pt']['out'] in (-7.0, 2.0, 7.0)][:40]}
+        log(f'{sid} {var}: held-out ' + json.dumps(out['held_out'].get('all|all')))
+        return out
+
+    for var in variants:
+        if a.group == 'unified':
             t0 = time.time()
-            start_rows = table_errors(Mt, prep(p0, allp), allp)
-            pfit, info = lm_tables(Mt, fitp, p0, prep, log, a.tf_iters, ms)
-            rows_ = table_errors(Mt, prep(pfit, allp), allp)
-            hold_rows = [r for r in rows_ if r['pt']['held']]
-            held_cells = {}
-            for r in hold_rows:
-                if r['pt']['src'] == 'panasonic':
-                    held_cells.setdefault(r['pt']['model'], set()).add((r['pt']['out'], r['pt']['water']))
-            for r in rows_:
-                pt = r['pt']
-                try:
-                    r['raw'] = TB.raw_residual_pct(pt, held_cells) if pt['held'] else None
-                except Exception:  # noqa: BLE001
-                    r['raw'] = None
-                try:
-                    r['ship'] = TB.residual_pct(RF, p_ship_for(pt['model']), pt)
-                except Exception:  # noqa: BLE001
-                    r['ship'] = None
-            cyc = [r['cycle'] for r in rows_ if r.get('cycle') and isinstance(r['cycle'], dict)]
-            R[var] = {**info, 'seconds': round(time.time() - t0),
-                      'held_out': summarise(hold_rows), 'fit_points': summarise([r for r in rows_ if not r['pt']['held']]),
-                      'start_held_out': summarise([r for r in start_rows if r['pt']['held']]),
-                      'by_climate_held_out': {c: summarise([r for r in hold_rows if r['pt']['src'] == c]).get('all|all')
-                                              for c in sorted({r['pt']['src'] for r in hold_rows})},
-                      'median_cycle_interval_min': round(S.median(c['interval_min'] for c in cyc), 1) if cyc else None,
-                      'cycles': [{'model': r['pt']['model'], 'src': r['pt']['src'], 'out': r['pt']['out'],
-                                  'water': r['pt']['water'], 'interval_min': r['cycle']['interval_min'],
-                                  'defrost_min': r['cycle']['defrost_min']}
-                                 for r in rows_ if isinstance(r.get('cycle'), dict) and r['pt']['out'] in (-7.0, 2.0, 7.0)][:40]}
-            fitted[(sid, var)] = (pfit, Mt)
-            log(f'{sid} {var}: held-out ' + json.dumps(R[var]['held_out'].get('all|all')))
-        res_series[sid] = R
+            pfits, uinfo = lm_unified(setups, var, prep_for, log, a.tf_iters)
+            doc.setdefault('unified', {})[var] = uinfo
+            for sid in setups:
+                res_series[sid][var] = score(sid, var, pfits[sid], {'params_free': {k: round(pfits[sid][k], 5) for k in FREE},
+                                                                     'at_bounds': uinfo['at_bounds_by_series'].get(sid, []),
+                                                                     'start_free': {k: round(setups[sid]['p0'][k], 5) for k in FREE}}, t0)
+                fitted[(sid, var)] = (pfits[sid], setups[sid]['Mt'])
+        else:
+            for sid, su in setups.items():
+                t0 = time.time()
+                pfit, info = lm_tables(su['Mt'], su['fitp'], su['p0'], prep_for(sid, var), log, a.tf_iters, su['ms'])
+                res_series[sid][var] = score(sid, var, pfit, info, t0)
+                fitted[(sid, var)] = (pfit, su['Mt'])
     doc['series'] = res_series
 
     # ---------------- 3. the public live units of the Series: Bronze baseline vs today's Silver
@@ -489,8 +630,10 @@ def _c(c, k='mape', b='bias_energy_pct'):
 
 def summary_md(doc):
     L = [f"## {doc['what']}", '', f"runtime {doc.get('runtime_s')} s", '',
-         'donor ' + json.dumps(doc['donor']['series']) + ' params: ' + json.dumps(doc['donor']['params']['series']),
-         'donor at bounds: ' + json.dumps(doc['donor']['at_bounds']), '']
+         *[f"donor {d['series']} (units {d['units']}) params: " + json.dumps(d['params']['series']) +
+           '; at bounds: ' + json.dumps(d['at_bounds']) for d in doc['donors'].values()], '']
+    for var, u in (doc.get('unified') or {}).items():
+        L += [f"unified {var}: shared {json.dumps(u['shared'])}; at bounds {json.dumps(u['at_bounds'])}; cost {u['cost']}", '']
     for sid, R in doc['series'].items():
         if not R.get('n_points'):
             continue
