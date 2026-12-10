@@ -781,6 +781,7 @@ def main(argv=None) -> None:
                     # ... also in the start set: a Series' own "name@series" entry overrides the group's (cycle_model.for_hw),
                     # so a left-over own start value would pin the parameter and leave the group's value without effect
                     own0.setdefault(k.partition('@')[0], start.pop(k, None))
+                    RF.PARAMS.pop(k, None)                     # (else the fit pins it at the parameter's default)
         for k in (RF.legacy_name(x) for x in keys.split('+')):
             start[k + '@' + gname] = own0.get(k) if own0.get(k) is not None else start.get(k, RF.PARAMS[k][0])
             RF.PARAMS[k + '@' + gname] = RF.PARAMS[k]
