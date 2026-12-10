@@ -66,7 +66,7 @@ class DefrostGuardMixin:
         self._guard_lock = asyncio.Lock()
         self._guard_retry = None
         self._guard_soon = None
-        self._rules_get = None          # tests: async (url) -> page text; else aiohttp (_http_get)
+        self._rules_get = None          # tests: async (url) -> page text; else aiohttp (_rules_http_get)
 
     # ------------------------------------------------------------------------------------------- inputs of the check
     def guard_rules(self) -> tuple[HR.Rules | None, str | None]:
@@ -123,7 +123,7 @@ class DefrostGuardMixin:
     def heishamon_host(self) -> tuple[str | None, str]:
         return HR.pick_host((self.entry.options or {}).get(OPT_HOST), self._heishamon_config_urls())
 
-    async def _http_get(self, url: str) -> str:
+    async def _rules_http_get(self, url: str) -> str:
         import aiohttp
         from homeassistant.helpers.aiohttp_client import async_get_clientsession
         sess = async_get_clientsession(self.hass)
@@ -152,7 +152,7 @@ class DefrostGuardMixin:
                 return g
             url = HR.rules_url(base)
             try:
-                page = await asyncio.wait_for((self._rules_get or self._http_get)(url), HTTP_TIMEOUT_S + 2)
+                page = await asyncio.wait_for((self._rules_get or self._rules_http_get)(url), HTTP_TIMEOUT_S + 2)
                 text = HR.extract_rules(page)
             except Exception as err:  # noqa: BLE001 - any failure to read is 'unreachable'
                 msg = (str(err) or type(err).__name__).replace(url, HR.redact(url) or "")

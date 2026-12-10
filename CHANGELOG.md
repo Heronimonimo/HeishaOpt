@@ -144,6 +144,8 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Fixed
 
+- **Defrost guard could not read HeishaMon's rules:** its web read was shadowed by the forecast's method of the same name (`_http_get`), so every check failed with "takes 1 positional argument but 2 were given" and the guard showed *unreachable*. Renamed; a new test fails on any method name defined in two coordinator mixins.
+
 - **Frequency limits with the alternative outdoor sensor** (panel, *What it learned*): the graph drew the frequency steps and the Reference table (which go by the unit's own outdoor reading) and the measured hourly maxima (by the real air) on one axis, so the higher maxima with the sensor on did not fit the steps. It is now drawn against the real air at the unit: the steps without the sensor and, dashed, with it on (the air where the shifted reading T + offset + slope·T crosses each step), and the measured hours split into sensor off and on (judged per hour from the unit's reading against the air). The plan's *Max frequency* is now exactly the unit's step at the reading it will see (with the sensor's lower reading when that gives more) instead of the frequency back-computed from the maximum heat (could be 1-2 Hz off); the plan rows add `hz_max_off` (the limit without the sensor), shown in the frequency graph as *Max frequency without the alternative sensor*. `sensor.wpo_reference_table` adds `alt_reading` (offset, slope, the reading offset with the sensor off, available / in use / state).
 - **Reload failed:** reloading the integration (or removing it) failed with "a coroutine was expected" from the measured-saving tracker's unload callback, which left HeishaOpt stopped until a Home Assistant restart.
 
