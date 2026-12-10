@@ -50,7 +50,8 @@ function (power) evaluates any variant:
   --w-part P         extra factor on Keymark part-load / minimum points (kmod, kmin) before normalising (default 1)
   --sc-mode M        liquid leaving the condenser: fixed (tc − 3 K, default) | ret (min(tc − 1, T_return + asc): the
                      subcooling reaches down to the return water; --free asc fits the approach, default 2 K) | lin
-                     (tc − 3 − kdt·(ΔT − 5); --free kdt). Table return temperatures: Panasonic ΔT 5 K; Keymark points at
+                     (tc − 3 − kdt·(ΔT − 5); --free kdt) | eps (T_return + (1 − eps)·(tc − T_return); --free eps) |
+                     rettw (T_return + asc + a1·(T_flow − 35); --free asc,a1). Table return temperatures: Panasonic ΔT 5 K; Keymark points at
                      the EN 14511 rated flow rate (ΔT 5 K for the W35 application, 8 K for W55) scaled with heat.
   --sources S        fit on: all (default) | keymark | panasonic (the scores still cover every point)
   --dedupe           drop the 9J Keymark points identical to a 7J point (Panasonic declared the colder and warmer
@@ -98,8 +99,8 @@ COOL = {
 COOL_FAN = {'MDC05J3E5': 650.0 / 520.0, 'MDC07J3E5': 670.0 / 560.0, 'MDC09J3E5': 700.0 / 670.0}   # manual: cooling / heating rpm
 SPEED_TERMS = ('kv', 'kv1', 'kl', 'ks', 'ks1', 'pf')
 SPEED_SCALE = {'kv': 0.05, 'kv1': 0.05, 'kl': 0.05, 'ks': 0.05, 'ks1': 0.05, 'pf': 0.05}
-START = {**{'asc': 2.0, 'kdt': 0.3, 'wl': 0.05, 'kq': 0.03, 'sh': 5.0, 'b': 3.0, 'split': 0.5, 'fan0': 0.03, 'fs_MDC07J3E5': 1.1, 'fs_MDC09J3E5': 1.2}, 'kl': 0.02, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.3, 'kv1': 0.03, 'cv': 0.04, 'e0': 0.80, 'e1': 0.30, 'g': 0.45, 'd': 0.2, 'hzs': 1.0, 'kv': 0.03, 'ks': 0.05}
-STEP = {**{'asc': 1.0, 'kdt': 0.2, 'wl': 0.03, 'kq': 0.03, 'sh': 2.0, 'b': 1.0, 'split': 0.15, 'fan0': 0.015, 'fs_MDC07J3E5': 0.1, 'fs_MDC09J3E5': 0.1}, 'kl': 0.02, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.2, 'kv1': 0.03, 'cv': 0.02, 'e0': 0.05, 'e1': 0.1, 'g': 0.15, 'd': 0.05, 'hzs': 0.08, 'kv': 0.04, 'ks': 0.04}
+START = {**{'eps': 0.7, 'a1': 0.0, 'asc': 2.0, 'kdt': 0.3, 'wl': 0.05, 'kq': 0.03, 'sh': 5.0, 'b': 3.0, 'split': 0.5, 'fan0': 0.03, 'fs_MDC07J3E5': 1.1, 'fs_MDC09J3E5': 1.2}, 'kl': 0.02, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.3, 'kv1': 0.03, 'cv': 0.04, 'e0': 0.80, 'e1': 0.30, 'g': 0.45, 'd': 0.2, 'hzs': 1.0, 'kv': 0.03, 'ks': 0.05}
+STEP = {**{'eps': 0.15, 'a1': 0.05, 'asc': 1.0, 'kdt': 0.2, 'wl': 0.03, 'kq': 0.03, 'sh': 2.0, 'b': 1.0, 'split': 0.15, 'fan0': 0.015, 'fs_MDC07J3E5': 0.1, 'fs_MDC09J3E5': 0.1}, 'kl': 0.02, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.2, 'kv1': 0.03, 'cv': 0.02, 'e0': 0.05, 'e1': 0.1, 'g': 0.15, 'd': 0.05, 'hzs': 0.08, 'kv': 0.04, 'ks': 0.04}
 
 
 def rpm(par, f, ta, model=None):
@@ -141,6 +142,10 @@ def liquid_temp(par, tc, tw, tret):
     tret = min(tw - 0.5, tw - 5.0 if tret is None else tret)
     if mode == 1:
         return max(tret, min(tc - 1.0, tret + par.get('asc', 2.0)))
+    if mode == 3:       # effectiveness of the subcooling part: the approach ∝ (tc − T_return)
+        return max(tret, min(tc - 1.0, tret + (1.0 - par.get('eps', 0.7)) * (tc - tret)))
+    if mode == 4:       # the approach linear in the flow temperature
+        return max(tret, min(tc - 1.0, tret + par.get('asc', 2.0) + par.get('a1', 0.0) * (tw - 35.0)))
     return tc - SC - par.get('kdt', 0.0) * ((tw - tret) - 5.0)
 
 
@@ -214,7 +219,7 @@ def datasheet(par):
 
 def make_unpack(free, fixed):
     names = [n for n in BASE if n not in fixed.get('_fixed', ())] + \
-        [n for n in ('hzs', 'kv', 'ks', 'ki', 'kv1', 'kl', 'ks1', 'pf', 'fan0', 'wl', 'kq', 'sh', 'b', 'split', 'asc', 'kdt') if n in free] + \
+        [n for n in ('hzs', 'kv', 'ks', 'ki', 'kv1', 'kl', 'ks1', 'pf', 'fan0', 'wl', 'kq', 'sh', 'b', 'split', 'asc', 'kdt', 'eps', 'a1') if n in free] + \
         sorted(n for n in free if n.startswith('off_') or n.startswith('fs_'))
 
     def unpack(th):
@@ -248,6 +253,10 @@ def make_unpack(free, fixed):
             par['b'] = min(10.0, max(0.3, abs(par['b'])))
         if 'asc' in free:
             par['asc'] = min(10.0, abs(par['asc']))
+        if 'eps' in free:
+            par['eps'] = min(1.0, abs(par['eps']))
+        if 'a1' in free:
+            par['a1'] = min(0.5, max(-0.5, par['a1']))
         if 'kdt' in free:
             par['kdt'] = min(1.5, abs(par['kdt']))
         if 'split' in free:
@@ -508,7 +517,7 @@ def main():
     ap.add_argument('--sources', default='all', choices=['all', 'keymark', 'panasonic'])
     ap.add_argument('--dedupe', action='store_true')
     ap.add_argument('--pan-nofrost', action='store_true')
-    ap.add_argument('--sc-mode', default='fixed', choices=['fixed', 'ret', 'lin'])
+    ap.add_argument('--sc-mode', default='fixed', choices=['fixed', 'ret', 'lin', 'eps', 'rettw'])
     ap.add_argument('--weight-floor', type=float, default=0.0)
     ap.add_argument('--w-part', type=float, default=1.0)
     ap.add_argument('--w-cool', type=float, default=1.0)
@@ -532,7 +541,7 @@ def main():
     for kv_ in filter(None, a.fix.split(',')):
         k_, v_ = kv_.split('=')
         fixed[k_] = float(v_)
-    fixed['sc_mode'] = {'fixed': 0, 'ret': 1, 'lin': 2}[a.sc_mode]
+    fixed['sc_mode'] = {'fixed': 0, 'ret': 1, 'lin': 2, 'eps': 3, 'rettw': 4}[a.sc_mode]
     fixed['_fixed'] = tuple(k.split('=')[0] for k in filter(None, a.fix.split(',')))
     for k_ in ('b', 'split'):
         if k_ in free:

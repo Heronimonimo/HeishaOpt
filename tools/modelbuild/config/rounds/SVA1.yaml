@@ -1,0 +1,33 @@
+# Round SVA1: no live data. Subcooling forms next to ret2 (SV9X, liquid = return + 2 K): reteps = return +
+# (1 - eps)(tc - return), the effectiveness of the subcooling part fitted; rettw = return + asc + a1 (flow - 35),
+# both fitted; rettw2 = the same with asc fixed at 2 K. SV9P setup otherwise (no dedupe, comparable with SV9X).
+round: "SVA1"
+note: "SVA1 (10 Dec 2026, owner: is the liquid-return approach a function of flow temperature?): reteps, rettw, rettw2."
+series: "J"
+rows: 0
+outer: 1
+jobs:
+  - name: "SVA1-reteps"
+    module: "studies.simple_v9d"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 5 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --cv-range 0.02,0.05 --free hzs,ks,eps --sc-mode eps --iter 4000 --starts 3"
+    extra: ""
+  - name: "SVA1-rettw"
+    module: "studies.simple_v9d"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 5 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --cv-range 0.02,0.05 --free hzs,ks,asc,a1 --sc-mode rettw --iter 4000 --starts 3"
+    extra: ""
+  - name: "SVA1-rettw2"
+    module: "studies.simple_v9d"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 5 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --cv-range 0.02,0.05 --free hzs,ks,a1 --sc-mode rettw --iter 4000 --starts 3"
+    extra: ""
