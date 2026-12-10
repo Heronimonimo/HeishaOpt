@@ -64,7 +64,8 @@ function (power) evaluates any variant:
                      outdoor <= -7 / -7..5 / >= 5 C; with --free kw,t0 the maximum drops in the cold at high water
                      temperature: − kw·max(0, Tw − 35)·max(0, t0 − Ta); --free tdis: a discharge-temperature cap,
                      not usable with this closed-form cycle: its discharge temperatures run to 200-580 C at W55 in
-                     the cold)
+                     the cold) | below: as all, but only the Panasonic cells below 0.98 x the nominal capacity (the
+                     tables cap the capacity at nominal; a capped cell is not at the maximum)
   --with-25          also the Panasonic +25 C row
   --fix n=v,...      fix a base parameter (cv, e0, e1, g, d) at a value: it is not fitted
   --holdout-model M  fit without Model M's points; M is scored as the held-out Model (leave-one-Model-out)
@@ -439,6 +440,7 @@ def load_points(models):
         mq = _re.search(r'rated_w35_heat_kw:\s*([0-9.]+)', txt)
         qr = float(mq.group(1)) if mq else None
         for x in p:
+            x['nominal'] = qr
             if x['src'] == 'pan' or not qr:
                 x['tret'] = x['tw'] - 5.0
             else:
@@ -462,6 +464,10 @@ def load_points(models):
     for x in pts:
         if pm == '5j-low' and x['model'] == 'MDC05J3E5' and x['src'] == 'pan' and x['tw'] <= 35:
             x['src'], x['was'] = 'kmax', 'pan'
+        elif pm == 'below' and ((x['src'] == 'pan' and x.get('nominal') and x['q'] < 0.98 * x['nominal']) or
+                                (x['src'] == 'kmod' and x.get('load') and x['q'] < 0.9 * x['load'])):
+            x['was'] = x['src']
+            x['src'] = 'kmax'
         elif pm == 'all' and (x['src'] == 'pan' or (x['src'] == 'kmod' and x.get('load') and x['q'] < 0.9 * x['load'])):
             x['was'] = x['src']
             x['src'] = 'kmax'
@@ -595,7 +601,7 @@ def main():
     ap.add_argument('--weight-climate', default='')
     ap.add_argument('--sources', default='all', choices=['all', 'keymark', 'panasonic'])
     ap.add_argument('--dedupe', action='store_true')
-    ap.add_argument('--pin-max', default='none', choices=['none', '5j-low', 'all'])
+    ap.add_argument('--pin-max', default='none', choices=['none', '5j-low', 'all', 'below'])
     ap.add_argument('--with-25', action='store_true')
     ap.add_argument('--pan-nofrost', action='store_true')
     ap.add_argument('--sc-mode', default='fixed', choices=['fixed', 'ret', 'lin', 'eps', 'rettw'])
