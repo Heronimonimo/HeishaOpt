@@ -772,13 +772,17 @@ def main(argv=None) -> None:
         gname, members, keys = spec.split(':')
         ex = {RF.legacy_name(kv.split('=')[0]): tuple(float(x) for x in kv.split('=')[1].split(':'))
               for kv in a.extra.split(',') if kv}
+        own0 = {}                                              # the members' own start values (their priors)
         for sk in members.split('+'):
             RF.set_group(LABEL_HW.get(sk, sk), gname)
             for k in list(HW_FREE):                            # the group's value replaces the Series' own one
                 if k.partition('@')[0] in {RF.legacy_name(x) for x in keys.split('+')} and k.endswith('@' + LABEL_HW.get(sk, sk)):
                     del HW_FREE[k]
+                    # ... also in the start set: a Series' own "name@series" entry overrides the group's (cycle_model.for_hw),
+                    # so a left-over own start value would pin the parameter and leave the group's value without effect
+                    own0.setdefault(k.partition('@')[0], start.pop(k, None))
         for k in (RF.legacy_name(x) for x in keys.split('+')):
-            start[k + '@' + gname] = start.get(k, RF.PARAMS[k][0])
+            start[k + '@' + gname] = own0.get(k) if own0.get(k) is not None else start.get(k, RF.PARAMS[k][0])
             RF.PARAMS[k + '@' + gname] = RF.PARAMS[k]
             HW_FREE[k + '@' + gname] = ex.get(k, FREE.get(k, (RF.PARAMS[k][1], RF.PARAMS[k][2])))
         print(f'parameter group {gname}: Series {members} share {keys}', flush=True)
