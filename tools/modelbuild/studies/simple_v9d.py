@@ -69,6 +69,8 @@ function (power) evaluates any variant:
   --free pfac        with --pin-max: the frequency at the maximum lowered until the electricity is at most
                      230 V x X x pfac (X: the service manual's Total Running Current Control, heating: 5J 11 A,
                      7J/9J 15 A; pfac: power factor and the share of the current outside the compressor/fan)
+  --max-steps file   with --pin-max: the maximum from the Model files' frequency_max_steps (flat between the steps,
+                     as the integration uses them) where known; the unknown bands fitted (fm_<model>_<band>)
   --tmin T           fit only the points at outdoor >= T (all points still scored; the others as held_cold)
   --with-25          also the Panasonic +25 C row
   --fix n=v,...      fix a base parameter (cv, e0, e1, g, d) at a value: it is not fitted
@@ -157,8 +159,34 @@ def discharge_temp(par, te, tc, f):
     return RF.t_ph(pc, hs + 0.95 * dh_is / etai)
 
 
+def file_steps(model):
+    """The Model file's frequency_max_steps as [(up_to_c or None, max_hz or None)] (a reading up to and including
+    up_to_c takes max_hz; null max_hz: unknown there), or None."""
+    import re as _re
+    txt = open(os.path.join(v9.ROOT, 'custom_components/wp_optimizer/hardware/models', f'{model}.yaml')).read()
+    if 'frequency_max_steps:' not in txt:
+        return None
+    blk = _re.split(r'\n(?=[a-z_]+:)', txt.split('frequency_max_steps:\n', 1)[1], maxsplit=1)[0]
+    out = []
+    for m in _re.finditer(r'- up_to_c: ([-\d.]+|null)\n\s+max_hz: ([\d.]+|null)', blk):
+        out.append((None if m.group(1) == 'null' else float(m.group(1)),
+                    None if m.group(2) == 'null' else float(m.group(2))))
+    return out or None
+
+
 def fmax_nominal(par, x):
-    """Hz: the Model file's maximum for the 5J (known), else the fitted fm_<model>_<band>."""
+    """Hz: the Model file's maximum (frequency_max_steps, flat between the steps, with --max-steps file) where known,
+    else the fitted fm_<model>_<band>; without the steps the 5J's grid maximum (colder neighbour)."""
+    st = x.get('steps') if OPT.get('max_steps') == 'file' else None
+    if st:
+        for th, hz in st:
+            if th is None or x['ta'] <= th:
+                if hz is not None:
+                    return hz
+                break
+        band = 'c' if x['ta'] <= -7 else 'm' if x['ta'] < 5 else 'w'
+        key = 'fm_' + x['model'] + '_' + band
+        return par.get(key, par.get('fm_' + x['model'] + '_w', 50.0))
     if x['model'] == 'MDC05J3E5' or 'fm_' + x['model'] + '_c' not in par:
         mx = v9.fminmax(x['lim'], min(x['ta'], 20.0))[1]
         return mx
@@ -474,6 +502,7 @@ def load_points(models):
                 x['was_kmin'] = True
             x['model'], x['lim'], x['rh'] = m, lim, v9.rh_test(x['ta'])
             x['pmax'], x['maxconf'] = PMAX.get(m), conf
+            x['steps'] = file_steps(m)
         pts += p
         if OPT.get('cool'):
             for ta, tw, iq, ip in COOL[m]:
@@ -628,6 +657,7 @@ def main():
     ap.add_argument('--pin-max', default='none', choices=['none', '5j-low', 'all', 'below'])
     ap.add_argument('--with-25', action='store_true')
     ap.add_argument('--tmin', type=float, default=-99.0)
+    ap.add_argument('--max-steps', default='grid', choices=['grid', 'file'])
     ap.add_argument('--pan-nofrost', action='store_true')
     ap.add_argument('--sc-mode', default='fixed', choices=['fixed', 'ret', 'lin', 'eps', 'rettw'])
     ap.add_argument('--weight-floor', type=float, default=0.0)
@@ -644,6 +674,7 @@ def main():
     OPT['cool'], OPT['w_cool'] = a.cool, a.w_cool
     OPT['dedupe'], OPT['pan_nofrost'] = a.dedupe, a.pan_nofrost
     OPT['pin_max'], OPT['with25'] = a.pin_max, a.with_25
+    OPT['max_steps'] = a.max_steps
     free = set(filter(None, a.free.split(',')))
     if a.model_offset:
         free |= {'off_' + m for m in models[1:]}
