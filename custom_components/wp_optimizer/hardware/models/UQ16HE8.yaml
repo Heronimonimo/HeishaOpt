@@ -75,11 +75,359 @@ frequency_limits:
     max_hz: null
     min_stable_hz: null
     note: "maximum not known yet (learned at runtime; contributions welcome); minimum not known yet (learned at runtime; contributions welcome)"
-reference_points: []
 reference_table:
   value: "UQ16HE8"
-  source: "service-manual capacity table in reference_tables_data.py (PAPAMY1611081CE / PAPAMY1711064CE); the same as Panasonic Aquarea range 2025/2026 catalogue p.128"
+  source: "service-manual capacity table in table_points below (PAPAMY1611081CE / PAPAMY1711064CE); the same as Panasonic Aquarea range 2025/2026 catalogue p.128"
 pump:
   max_flow_l_per_min:
     value: null
     note: "the pump curve is in measured_history.py / a measured curve (docs/pump-duty.md)"
+table_points:
+  # Manufacturer table points (ADR-0006, tools/modelbuild/table_points.py): every point with its source.
+  # sources: one entry per document (id, kind panasonic / keymark, the reference); points: src = the source id.
+  # panasonic: full load, EN 14511 conditions (water ΔT 5 K); heat_kw / elec_kw as printed (W / 1000).
+  # keymark: EN 14825 declared part load (Pdh = heat_kw, COPd = cop, elec_kw = Pdh / COPd), climate average /
+  #   colder / warmer, application W35 / W55, bin A (-7), B (+2), C (+7), D (+12), E (TOL), F (Tbiv), G (-15);
+  #   water_c from the EN 14825 variable-outlet schedule (keymark.SCHEDULE); load_kw = the building load
+  #   Prated·(Tj-16)/(Tdesign-16); cycling: true where Pdh > 1.02·load (on/off, COPd includes Cdh): kept for
+  #   reference, never fitted.
+  sources:
+    - id: "panasonic"
+      kind: "panasonic"
+      document: "service manual"
+      reference_table: true
+      name: "WH-UQ16HE8 (T-CAP Super Quiet split H outdoor unit, 3-phase, 16 kW)"
+      outdoor_c: [-15, -7, 2, 7, 16, 25]
+      water_c: [30, 35, 40, 45, 50, 55]
+      conditions: "full load (the maximum capacity at the condition), EN 14511, water ΔT 5 K"
+      source: "Panasonic service manual PAPAMY1611081CE, PAPAMY1711064CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
+    - id: "keymark4135"
+      kind: "keymark"
+      subtype: 4135
+      certificate: "011-1W0510"
+      certified: "2021-12-08"
+      unit: "WH-SQC16H9E8 / WH-UQ16HE8"
+      holder: "Panasonic Marketing Europe GmbH (heatpumpkeymark.com holder 519), certification body DIN CERTCO"
+      url: "https://www.heatpumpkeymark.com/en/?type=109126&tx_pskeymark_frontend%5Bsubtype%5D=4135&tx_pskeymark_frontend%5BpageType%5D=109126&tx_pskeymark_frontend%5Baction%5D=exportCsv&tx_pskeymark_frontend%5Bcontroller%5D=Export"
+      fetched: "2026-12-10"
+      rated_w35_heat_kw: 16.0
+      rated_w35_elec_kw: 3.74
+      rated_w55_heat_kw: 16.0
+      rated_w55_elec_kw: 5.91
+      rated_note: "EN 14511 rated points: A7/W35 equal to the panasonic point (kept there once); A7/W55 equal to the panasonic point (kept there once)"
+      source: "HP KEYMARK certified data, CSV export of the subtype (heatpumpkeymark.com): EN 14825 declared Pdh / COPd, EN 14511 rated points; water-out temperatures from the EN 14825 variable-outlet schedule (tools/modelbuild/keymark.py SCHEDULE)"
+  points:
+    - src: "panasonic"
+      outdoor_c: -15
+      water_c: 30
+      heat_kw: 16.0
+      elec_kw: 6.3
+    - src: "panasonic"
+      outdoor_c: -15
+      water_c: 35
+      heat_kw: 16.0
+      elec_kw: 6.89
+    - src: "panasonic"
+      outdoor_c: -15
+      water_c: 40
+      heat_kw: 16.0
+      elec_kw: 7.45
+    - src: "panasonic"
+      outdoor_c: -15
+      water_c: 45
+      heat_kw: 16.0
+      elec_kw: 8.1
+    - src: "panasonic"
+      outdoor_c: -15
+      water_c: 50
+      heat_kw: 16.0
+      elec_kw: 8.48
+    - src: "panasonic"
+      outdoor_c: -15
+      water_c: 55
+      heat_kw: 15.2
+      elec_kw: 8.96
+    - src: "panasonic"
+      outdoor_c: -7
+      water_c: 30
+      heat_kw: 16.0
+      elec_kw: 5.85
+    - src: "panasonic"
+      outdoor_c: -7
+      water_c: 35
+      heat_kw: 16.0
+      elec_kw: 6.42
+    - src: "panasonic"
+      outdoor_c: -7
+      water_c: 40
+      heat_kw: 16.0
+      elec_kw: 7.0
+    - src: "panasonic"
+      outdoor_c: -7
+      water_c: 45
+      heat_kw: 16.0
+      elec_kw: 7.57
+    - src: "panasonic"
+      outdoor_c: -7
+      water_c: 50
+      heat_kw: 16.0
+      elec_kw: 8.1
+    - src: "panasonic"
+      outdoor_c: -7
+      water_c: 55
+      heat_kw: 16.0
+      elec_kw: 8.62
+    - src: "panasonic"
+      outdoor_c: 2
+      water_c: 30
+      heat_kw: 16.0
+      elec_kw: 4.67
+    - src: "panasonic"
+      outdoor_c: 2
+      water_c: 35
+      heat_kw: 16.0
+      elec_kw: 5.21
+    - src: "panasonic"
+      outdoor_c: 2
+      water_c: 40
+      heat_kw: 16.0
+      elec_kw: 5.74
+    - src: "panasonic"
+      outdoor_c: 2
+      water_c: 45
+      heat_kw: 16.0
+      elec_kw: 6.31
+    - src: "panasonic"
+      outdoor_c: 2
+      water_c: 50
+      heat_kw: 16.0
+      elec_kw: 6.9
+    - src: "panasonic"
+      outdoor_c: 2
+      water_c: 55
+      heat_kw: 16.0
+      elec_kw: 7.5
+    - src: "panasonic"
+      outdoor_c: 7
+      water_c: 30
+      heat_kw: 16.0
+      elec_kw: 3.35
+    - src: "panasonic"
+      outdoor_c: 7
+      water_c: 35
+      heat_kw: 16.0
+      elec_kw: 3.74
+    - src: "panasonic"
+      outdoor_c: 7
+      water_c: 40
+      heat_kw: 16.0
+      elec_kw: 4.3
+    - src: "panasonic"
+      outdoor_c: 7
+      water_c: 45
+      heat_kw: 16.0
+      elec_kw: 4.8
+    - src: "panasonic"
+      outdoor_c: 7
+      water_c: 50
+      heat_kw: 16.0
+      elec_kw: 5.43
+    - src: "panasonic"
+      outdoor_c: 7
+      water_c: 55
+      heat_kw: 16.0
+      elec_kw: 5.91
+    - src: "panasonic"
+      outdoor_c: 16
+      water_c: 30
+      heat_kw: 16.0
+      elec_kw: 2.59
+    - src: "panasonic"
+      outdoor_c: 16
+      water_c: 35
+      heat_kw: 16.0
+      elec_kw: 3.18
+    - src: "panasonic"
+      outdoor_c: 16
+      water_c: 40
+      heat_kw: 16.0
+      elec_kw: 3.71
+    - src: "panasonic"
+      outdoor_c: 16
+      water_c: 45
+      heat_kw: 16.0
+      elec_kw: 4.27
+    - src: "panasonic"
+      outdoor_c: 16
+      water_c: 50
+      heat_kw: 16.0
+      elec_kw: 4.86
+    - src: "panasonic"
+      outdoor_c: 16
+      water_c: 55
+      heat_kw: 16.0
+      elec_kw: 5.22
+    - src: "panasonic"
+      outdoor_c: 25
+      water_c: 30
+      heat_kw: 16.0
+      elec_kw: 2.02
+    - src: "panasonic"
+      outdoor_c: 25
+      water_c: 35
+      heat_kw: 16.0
+      elec_kw: 2.58
+    - src: "panasonic"
+      outdoor_c: 25
+      water_c: 40
+      heat_kw: 16.0
+      elec_kw: 2.91
+    - src: "panasonic"
+      outdoor_c: 25
+      water_c: 45
+      heat_kw: 16.0
+      elec_kw: 3.36
+    - src: "panasonic"
+      outdoor_c: 25
+      water_c: 50
+      heat_kw: 16.0
+      elec_kw: 3.74
+    - src: "panasonic"
+      outdoor_c: 25
+      water_c: 55
+      heat_kw: 16.0
+      elec_kw: 4.0
+    - src: "keymark4135"
+      standard: "EN 14825"
+      climate: "average"
+      application: "W35"
+      bin: "A"
+      outdoor_c: -7.0
+      water_c: 34.0
+      heat_kw: 14.2
+      cop: 2.7
+      elec_kw: 5.2593
+      prated_kw: 16.0
+      load_kw: 14.154
+      cycling: false
+    - src: "keymark4135"
+      standard: "EN 14825"
+      climate: "average"
+      application: "W35"
+      bin: "B"
+      outdoor_c: 2.0
+      water_c: 30.0
+      heat_kw: 8.3
+      cop: 3.65
+      elec_kw: 2.274
+      prated_kw: 16.0
+      load_kw: 8.615
+      cycling: false
+    - src: "keymark4135"
+      standard: "EN 14825"
+      climate: "average"
+      application: "W35"
+      bin: "C"
+      outdoor_c: 7.0
+      water_c: 27.0
+      heat_kw: 7.8
+      cop: 5.96
+      elec_kw: 1.3087
+      prated_kw: 16.0
+      load_kw: 5.538
+      cycling: true
+      reason: "Pdh 7.8 kW > 1.02 x load 5.54 kW: on/off, COPd includes Cdh"
+    - src: "keymark4135"
+      standard: "EN 14825"
+      climate: "average"
+      application: "W35"
+      bin: "D"
+      outdoor_c: 12.0
+      water_c: 24.0
+      heat_kw: 8.9
+      cop: 6.88
+      elec_kw: 1.2936
+      prated_kw: 16.0
+      load_kw: 2.462
+      cycling: true
+      reason: "Pdh 8.9 kW > 1.02 x load 2.46 kW: on/off, COPd includes Cdh"
+    - src: "keymark4135"
+      standard: "EN 14825"
+      climate: "average"
+      application: "W35"
+      bin: "E=F"
+      outdoor_c: -10.0
+      water_c: 35.0
+      heat_kw: 15.9
+      cop: 2.63
+      elec_kw: 6.0456
+      prated_kw: 16.0
+      load_kw: 16.0
+      cycling: false
+    - src: "keymark4135"
+      standard: "EN 14825"
+      climate: "average"
+      application: "W55"
+      bin: "A"
+      outdoor_c: -7.0
+      water_c: 52.0
+      heat_kw: 14.3
+      cop: 2.07
+      elec_kw: 6.9082
+      prated_kw: 16.0
+      load_kw: 14.154
+      cycling: false
+    - src: "keymark4135"
+      standard: "EN 14825"
+      climate: "average"
+      application: "W55"
+      bin: "B"
+      outdoor_c: 2.0
+      water_c: 42.0
+      heat_kw: 8.2
+      cop: 2.93
+      elec_kw: 2.7986
+      prated_kw: 16.0
+      load_kw: 8.615
+      cycling: false
+    - src: "keymark4135"
+      standard: "EN 14825"
+      climate: "average"
+      application: "W55"
+      bin: "C"
+      outdoor_c: 7.0
+      water_c: 36.0
+      heat_kw: 7.2
+      cop: 4.44
+      elec_kw: 1.6216
+      prated_kw: 16.0
+      load_kw: 5.538
+      cycling: true
+      reason: "Pdh 7.2 kW > 1.02 x load 5.54 kW: on/off, COPd includes Cdh"
+    - src: "keymark4135"
+      standard: "EN 14825"
+      climate: "average"
+      application: "W55"
+      bin: "D"
+      outdoor_c: 12.0
+      water_c: 30.0
+      heat_kw: 8.5
+      cop: 5.86
+      elec_kw: 1.4505
+      prated_kw: 16.0
+      load_kw: 2.462
+      cycling: true
+      reason: "Pdh 8.5 kW > 1.02 x load 2.46 kW: on/off, COPd includes Cdh"
+    - src: "keymark4135"
+      standard: "EN 14825"
+      climate: "average"
+      application: "W55"
+      bin: "E=F"
+      outdoor_c: -10.0
+      water_c: 55.0
+      heat_kw: 15.8
+      cop: 1.83
+      elec_kw: 8.6339
+      prated_kw: 16.0
+      load_kw: 16.0
+      cycling: false

@@ -1,60 +1,18 @@
-"""Manufacturer tables as fit points for the model build: the Panasonic service-manual tables (reference_tables_data.py,
-plus SUPPLEMENT below for Models the extractor has no table for) and HP KEYMARK data (keymark.py, fetched at build
-time). One point: a Model's heat (kW) and electricity (kW) at an outdoor and a water-out temperature, with its return
+"""Manufacturer tables as fit points for the model build, from the Model files' table_points sections (ADR-0006): the
+Panasonic tables (reference_tables_data.TABLES, else SUPPLEMENT) and the HP KEYMARK declared points (written into the
+Model files by table_points.py; the cycling points are never used). One point: a Model's heat (kW) and electricity (kW) at an outdoor and a water-out temperature, with its return
 temperature, flow and fan; 'hw' is the Model (cycle_model.for_hw resolves its Series).
 
     pts = panasonic_points(models)          # full load (capacity tables, EN 14511 conditions: ΔT 5 K)
-    pts = keymark_points(models, cache)     # EN 14825 part-load bins (declared capacity, COPd)
+    pts = keymark_points(models)            # EN 14825 part-load bins (declared capacity, COPd), cycling left out
 """
 from __future__ import annotations
 
 from . import core
 
-# Tables not in reference_tables_data.py (that file is generated from service-manual PDFs by
-# tools/extract_capacity_tables.py; these came from other sources and carry theirs). cap / pin W:
-# [outdoor row][water-out column]; None: not given.
-SUPPLEMENT = {
-    'WXG09ME5': {
-        'name': 'WH-WXG09ME5 (T-CAP M, 9 kW), rating frequency',
-        'source': 'Panasonic service manual PCZ2503004CE p.299 (heating capacity table, rating frequency; read from the '
-                  'manualslib text view, columns by position: medium confidence)',
-        'water': [25, 35, 45, 55],
-        'outdoor': [-20, -15, -7, 2, 7],
-        'cap': [[7900, 8200, 7900, 7600], [9000, 9000, 9000, 9000], [9000, 9000, 9000, 9000], [8800, 9000, 9000, 9000],
-                [9000, 9000, 9000, 9000]],
-        'pin': [[2940, 3340, 3990, 4760], [2740, 3300, 3970, 4480], [2260, 2610, 3350, 3830], [1950, 2360, 2910, 3540],
-                [1240, 1720, 2300, 2780]],
-    },
-    'WXG12ME8': {
-        'name': 'WH-WXG12ME8 (T-CAP M, 12 kW), EN 14511 rated points',
-        'source': 'Panasonic T-CAP M product sheet (French), EN 14511: A7/W35 12.00 kW COP 5.06, A7/W55 3.23, '
-                  'A2/W35 3.54, A2/W55 2.42, A-7/W35 3.00, A-7/W55 2.17',
-        'water': [35, 55],
-        'outdoor': [-7, 2, 7],
-        'cap': [[12000, 12000], [12000, 12000], [12000, 12000]],
-        'pin': [[4000, 5530], [3390, 4959], [2372, 3715]],
-    },
-    'WXG16ME8': {
-        'name': 'WH-WXG16ME8 (T-CAP M, 16 kW), EN 14511 rated points',
-        'source': 'Panasonic T-CAP M product sheet (French), EN 14511: A7/W35 16.00 kW COP 4.89, A7/W55 3.20, '
-                  'A2/W35 3.30, A2/W55 2.37, A-7/W35 2.53, A-7/W55 1.97',
-        'water': [35, 55],
-        'outdoor': [-7, 2, 7],
-        'cap': [[16000, 16000], [16000, 16000], [16000, 16000]],
-        'pin': [[6324, 8122], [4848, 6751], [3272, 5000]],
-    },
-}
-# Models with the same performance as one above (Panasonic catalogue 2025/26 p.57 and the T-CAP M sheet: the 1-phase
-# ME5 and the 3-phase ME8 of a size have the same capacity and COP)
-SUPPLEMENT['WXG09ME8'] = {**SUPPLEMENT['WXG09ME5'], 'name': 'WH-WXG09ME8 (as the WXG09ME5)',
-                          'source': SUPPLEMENT['WXG09ME5']['source'] + '; the ME8 as the ME5 (catalogue: same performance)'}
-SUPPLEMENT['WXG12ME5'] = {**SUPPLEMENT['WXG12ME8'], 'name': 'WH-WXG12ME5 (as the WXG12ME8)',
-                          'source': SUPPLEMENT['WXG12ME8']['source'] + '; the ME5 as the ME8 (same performance)'}
-_CAT = core.load_module('reference_tables_data').TABLES.get('WXG12ME8')
-if _CAT:   # the full catalogue table (p.122) of the ME8 replaces its 6 EN 14511 points for the ME5 too
-    SUPPLEMENT['WXG12ME5'] = {**_CAT, 'name': 'WH-WXG12ME5 (as the WXG12ME8, catalogue p.122)',
-                              'source': 'Panasonic Aquarea catalogue 2025/26 p.122 (WXG12ME8); the ME5 as the ME8 (same performance)'}
-# The WXG09ME8 / WXG12ME8 / WXG16ME8 use the catalogue tables in reference_tables_data (they take precedence over SUPPLEMENT).
+# The Panasonic tables that are not a Model's reference table (a product sheet's EN 14511 points, a medium-confidence
+# reading, a sister Model's catalogue table): the Model files' Panasonic sources with reference_table: false (ADR-0006).
+SUPPLEMENT = core.load_module('reference_tables_data').SUPPLEMENT
 HEAT_MAX_OUT = 15.0          # °C: warmer table rows are outside the heating range (as start_values)
 
 # ------------------------------------------------------------------------- rating conditions and the defrosts in them
@@ -137,10 +95,41 @@ def panasonic_points(models, warm_only: bool = False) -> list[dict]:
     return with_rating(pts)
 
 
-def keymark_points(models, cache: str) -> list[dict]:
-    """The HP KEYMARK EN 14825 bins of these Models (keymark.py; fetched at build time, never committed)."""
+def keymark_points(models, cache: str | None = None, climates=('average', 'colder', 'warmer')) -> list[dict]:
+    """The HP KEYMARK points of these Models from their Model files (ADR-0006): the EN 14825 declared bins of every
+    climate where the unit modulates (cycling: false), and EN 14511 rated points that are not already a Panasonic table
+    point. The flow is the one of the A7 rating point at ΔT 5 K (W35) / 8 K (W55), kept at part load (keymark.py);
+    the return temperature from the declared heat at that flow. cache: unused (the points are in the files)."""
     from . import keymark
-    return with_rating(keymark.points(models, cache))
+    HC = core.load_module('hardware_config')
+    docs = HC.load_models()
+    pts = []
+    for m in models:
+        tp = (docs.get(m) or {}).get('table_points') or {}
+        srcs = {s['id']: s for s in tp.get('sources') or [] if s.get('kind') == 'keymark'}
+        fan = fan_rated(m)
+        for p in tp.get('points') or []:
+            s = srcs.get(p.get('src'))
+            if s is None or p.get('cycling') or (p['climate'] != 'rated' and p['climate'] not in climates):
+                continue
+            w = float(p['water_c'])
+            temp = 4 if p['application'] == 'W35' else 5
+            cap, pin = float(p['heat_kw']), float(p['elec_kw'])
+            if p['climate'] == 'rated':
+                src, lpm, ret = 'keymark14511', cap / (4.18 * 5.0) * 60, w - 5.0
+            else:
+                rated = s.get(f"rated_{p['application'].lower()}_heat_kw") or p['prated_kw']
+                lpm = rated / (4.18 * keymark.DT_DESIGN[temp]) * 60
+                src, ret = f"keymark14825c{CLIMATE_CODE[p['climate']]}", w - cap / (4.18 * lpm / 60)
+            pts.append({'src': src, 'model': m, 'hw': m, 'out': float(p['outdoor_c']), 'water': round(w, 2), 'cap': cap,
+                        'pin': pin, 'ret': round(ret, 2), 'lpm': lpm, 'fan': fan, 'title': s.get('unit'),
+                        'bin': p.get('bin'), 'application': p['application']})
+            keymark.PROVENANCE[m] = {'subtype': s['subtype'], 'certificate': s['certificate'],
+                                     'certified': s['certified'], 'url': s['url'], 'unit': s.get('unit')}
+    return with_rating(pts)
+
+
+CLIMATE_CODE = {'average': 3, 'colder': 2, 'warmer': 1}
 
 
 TABLE_DEFROST = 'table_defrost_loss_share'   # a fit round's parameter (joint_fit --table-defrost), not the cycle model's

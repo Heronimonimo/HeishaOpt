@@ -1,7 +1,7 @@
 """HP KEYMARK data per Model (EN 14825 part-load bins and the EN 14511 rated points) as fit points, fetched at build
-time from heatpumpkeymark.com (the CSV export of a certified subtype) into the cache. The raw data is never committed:
-no licence for redistribution was found, so the repository holds only the subtype ids below and this parser; a run's
-result keeps the derived points' count and the provenance (certificate, date, URL).
+time from heatpumpkeymark.com (the CSV export of a certified subtype) into the cache. The raw CSVs are never committed;
+the declared points of the Panasonic Models, with the cycling ones marked, are written into the Model files by
+table_points.py (ADR-0006, owner's decision of 10 Dec 2026) and the fits read them from there (tables.keymark_points).
 
 The CSV is long: modelID, varName, value, temperature, climate, ... per row. temperature 4 = low (35 °C), 5 = medium
 (55 °C); climate 3 = average, 2 = colder, 1 = warmer, 10 = the EN 14511 rows. EN14825_002 Prated, 004 Tbiv,
@@ -68,6 +68,9 @@ SCHEDULE = {
     3: {4: [(-10, 35), (-7, 34), (2, 30), (7, 27), (12, 24)], 5: [(-10, 55), (-7, 52), (2, 42), (7, 36), (12, 30)]},
     2: {4: [(-22, 35), (-15, 32), (-7, 30), (2, 27), (7, 25), (12, 24)],
         5: [(-22, 55), (-15, 49), (-7, 44), (2, 37), (7, 32), (12, 28)]},
+    # warmer climate (Tdesign +2): bins B, C, D; from the same DTI table (Annex 1 Table 6), not re-checked against the
+    # standard's own text on 10 Dec 2026 (medium confidence)
+    1: {4: [(2, 35), (7, 31), (12, 26)], 5: [(2, 55), (7, 46), (12, 34)]},
 }
 DT_DESIGN = {4: 5.0, 5: 8.0}
 BINS = [('008', '009', -7.0), ('010', '011', 2.0), ('012', '013', 7.0), ('044', '045', -15.0)]

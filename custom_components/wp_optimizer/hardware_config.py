@@ -4,7 +4,9 @@ hardware/series/<id>.yaml    one Series: refrigerant, compressor, the outdoor-te
                              the constants its Models share and the service manual's deice condition (each value with
                              its source)
 hardware/models/<code>.yaml  one Model: what differs from its Series (a Model overrides its Series one level deep),
-                             capacity, charge, backup heater, frequency limits on the Series grid, reference points
+                             capacity, charge, backup heater, frequency limits on the Series grid, and its table
+                             points (table_points: the Panasonic capacity table and the HP KEYMARK declared points,
+                             each with its source; ADR-0006)
 hardware/refrigerants/       one file per refrigerant (cycle_model.py reads them)
 hardware/fitted_model.yaml   the one parameter set of the cycle model, fitted jointly by the model build on all public
                              MID-metered units; generated, never edited by hand
@@ -224,6 +226,57 @@ def check_frequency_limits(rows, grid: list, where: str, errors: list[str]) -> N
             last = (r["outdoor_c"], mx)
 
 
+TP_SOURCE_KEYS = {"panasonic": ("name", "document", "outdoor_c", "water_c", "conditions", "source"),
+                  "keymark": ("subtype", "certificate", "certified", "unit", "url", "fetched", "source")}
+TP_KEYMARK_KEYS = ("standard", "climate", "application", "bin", "cop", "cycling")
+
+
+def check_table_points(tp, where: str, errors: list[str]) -> None:
+    """The table_points section (ADR-0006): sources with their reference, every point with a known source, positive
+    heat and electricity, a Panasonic point on its table's axes, a KEYMARK point with its bin and a reason when it is
+    marked cycling, at most one reference table."""
+    if tp is None:
+        return
+    w = f"{where}: table_points"
+    if not isinstance(tp, dict) or not isinstance(tp.get("sources"), list) or not isinstance(tp.get("points"), list):
+        errors.append(f"{w}: needs sources and points (lists)")
+        return
+    srcs = {}
+    for i, s in enumerate(tp["sources"]):
+        kind = s.get("kind") if isinstance(s, dict) else None
+        if kind not in TP_SOURCE_KEYS or not s.get("id"):
+            errors.append(f"{w}.sources[{i}]: needs an id and kind panasonic or keymark")
+            continue
+        if s["id"] in srcs:
+            errors.append(f"{w}.sources[{i}]: duplicate id {s['id']!r}")
+        srcs[s["id"]] = s
+        for k in TP_SOURCE_KEYS[kind]:
+            if s.get(k) in (None, ""):
+                errors.append(f"{w}.sources[{i}] ({s['id']}): {k} missing")
+    if sum(1 for s in srcs.values() if s.get("kind") == "panasonic" and s.get("reference_table") is True) > 1:
+        errors.append(f"{w}: more than one Panasonic source with reference_table: true")
+    for i, p in enumerate(tp["points"]):
+        s = srcs.get(p.get("src")) if isinstance(p, dict) else None
+        if s is None:
+            errors.append(f"{w}.points[{i}]: src {p.get('src') if isinstance(p, dict) else p!r} is not a source id")
+            continue
+        if not all(isinstance(p.get(k), (int, float)) for k in ("outdoor_c", "water_c", "heat_kw", "elec_kw")) \
+                or not (p["heat_kw"] > 0 and p["elec_kw"] > 0):
+            errors.append(f"{w}.points[{i}]: outdoor_c, water_c and positive heat_kw, elec_kw needed")
+            continue
+        if s["kind"] == "panasonic":
+            if p["outdoor_c"] not in (s.get("outdoor_c") or []) or p["water_c"] not in (s.get("water_c") or []):
+                errors.append(f"{w}.points[{i}]: not on the axes of its table {s['id']}")
+        else:
+            miss = [k for k in TP_KEYMARK_KEYS if p.get(k) is None]
+            if miss:
+                errors.append(f"{w}.points[{i}]: {', '.join(miss)} missing")
+            elif abs(p["heat_kw"] / p["cop"] - p["elec_kw"]) > 0.01 * p["elec_kw"] + 1e-3:
+                errors.append(f"{w}.points[{i}]: elec_kw is not heat_kw / cop")
+            if p.get("cycling") is True and not p.get("reason"):
+                errors.append(f"{w}.points[{i}]: cycling needs a reason")
+
+
 def validate(directory: str = DIR) -> list[str]:
     """Every problem in the hardware files (empty: all fine)."""
     errors: list[str] = []
@@ -280,10 +333,27 @@ def validate(directory: str = DIR) -> list[str]:
             if k not in RF.PARAMS:
                 errors.append(f"{w}: own_fit {k} is not a cycle-model parameter")
         check_frequency_limits(m.get("frequency_limits"), s.get("frequency_grid_outdoor_c") or [], w, errors)
-        for i, r in enumerate(m.get("reference_points") or []):
-            if not r.get("source"):
-                errors.append(f"{w}: reference_points[{i}] needs a source")
+        check_table_points(m.get("table_points"), w, errors)
     return errors
+
+
+def panasonic_tables(doc: dict | None) -> list[dict]:
+    """The Panasonic tables of one Model file's table_points (ADR-0006) as grids (W; None outside), each with its source entry ('entry')."""
+    tp = (doc or {}).get("table_points") or {}
+    out = []
+    for s in tp.get("sources") or []:
+        if s.get("kind") != "panasonic":
+            continue
+        xs, ys = list(s["outdoor_c"]), list(s["water_c"])
+        cap = [[None] * len(ys) for _ in xs]
+        pin = [[None] * len(ys) for _ in xs]
+        for p in tp.get("points") or []:
+            if p.get("src") == s["id"]:
+                i, j = xs.index(p["outdoor_c"]), ys.index(p["water_c"])
+                cap[i][j], pin[i][j] = round(p["heat_kw"] * 1000), round(p["elec_kw"] * 1000)
+        out.append({"entry": s, "name": s["name"], "source": s["source"], "outdoor": xs, "water": ys, "cap": cap,
+                    "pin": pin})
+    return out
 
 
 def _code_key(s) -> str:
