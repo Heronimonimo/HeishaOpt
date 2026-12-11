@@ -190,3 +190,4 @@ jobs:
           path: |
             models/${{ needs.units.outputs.series }}_stage2_${{ matrix.name }}.json
             models/${{ needs.units.outputs.series }}_stage2_${{ matrix.name }}_units.md
+            models/*.map.gz

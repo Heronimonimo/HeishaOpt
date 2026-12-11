@@ -1,0 +1,17 @@
+# Map generation (ADR-0009): the grid steps of the unit maps. The ranges come from the Series / Model files
+# (operating_range: outdoor air, water outlet, pump flow; frequency_limits: the frequency); only the steps live here.
+# Steps chosen 11 Dec 2026 from the measured mid-point interpolation error of the J model (SVA19 A, 7J, 40 Hz, 2 °C):
+#   air 1 K everywhere (frost zone 1 K: ≤ 0.2 % at 25 Hz, ≤ 1.1 % at 60 Hz; elsewhere ≤ 0.1 %; owner: 1 K over the whole range)
+#   return 4 K: 0.13 %          frequency 4 Hz: 0.28 %          humidity 5 %: ≤ 0.5 % (at 0 °C 10 % gave 2 %)
+#   flow 3 l/min: ~0.45 % (2: 0.2 %, 4: 0.8 %); flow is a runtime axis (the pump steering varies it)
+version: 1
+air_step_k: 1.0
+return_step_k: 4.0
+return_below_outlet_min_k: 5.0     # the return axis starts this far below the minimum outlet
+hz_step: 4.0
+rh_pct:                            # outdoor humidity: below 50 % is clamped (rare in the cold here)
+  min: 50
+  max: 100
+  step: 5
+flow_step_lpm: 3.0
+check_points: 4000                 # random off-grid points per Model for the interpolation-error report
