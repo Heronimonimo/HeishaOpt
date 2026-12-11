@@ -157,7 +157,7 @@ Count (approved list): 1. Setup flow 19, 3. Entities 17, 2. Options flow 40 (of 
 | `p_qmin` | Model min heat output (0 °C outdoor) | kW |  | fit removed in step 7 (check use) |
 | `p_qmin_out` | Model min heat output change per K outdoor | kW/K |  | fit removed in step 7 (check use) |
 | `forecast_source` | Forecast source (open_meteo: fetched for your home location) | open_meteo |  | Open-Meteo is the only source since step 7 |
-| `series_shadow` | Series model (shadow): compare the fitted model (scaled by the Unit heat factor) with the measured electricity live; steers nothing | true | yes | always on; no switch needed |
+| `series_shadow` | Series model (shadow): compare the fitted model with the measured electricity live; steers nothing | true | yes | always on; no switch needed |
 
 Lists added later follow the same logic: *Other heat sources* describe the installation (setup / Reconfigure,
 under *More settings*); *Power limit schedules* are expert tuning (Configure → *Power limit schedules*).

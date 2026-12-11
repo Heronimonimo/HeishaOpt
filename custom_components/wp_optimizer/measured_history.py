@@ -557,20 +557,6 @@ async def fetch_rows_5min_house(hass, sources: dict, days: float, net_heat: str 
     return rows
 
 
-async def fetch_rows_5min_series(hass, sources: dict) -> list[dict]:
-    """5-minute rows (short-term statistics, kept ~10 days) for the Unit heat factor's days before the own history kept
-    the corrected water (unit_factors.py)."""
-    from homeassistant.util import dt as dt_util
-    if not sources.get(SRC_FREQ) or not sources.get(SRC_ELEC) or not sources.get(SRC_HEAT):
-        return []
-    end = dt_util.utcnow()
-    end = end.replace(minute=end.minute - end.minute % 5, second=0, microsecond=0)
-    rows, _ = await _fetch(hass, sources, {SRC_HEAT, SRC_ELEC, SRC_DHW, SRC_FREQ, SRC_PUMP, SRC_OUTLET, SRC_INLET,
-                                           SRC_OUTDOOR, SRC_HUMIDITY},
-                           end - timedelta(days=FIVE_MIN_DAYS), end, "5minute")
-    return rows
-
-
 async def fetch_rows_5min(hass, sources: dict) -> list[dict]:
     """5-minute rows (short-term statistics, kept ~10 days) for the start-up profile."""
     from homeassistant.util import dt as dt_util

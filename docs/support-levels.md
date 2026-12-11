@@ -60,7 +60,7 @@ a Silver Model shows *Gold pending*.
 ## Unrated
 
 **No level.** There is no capacity table for the Model. HeishaOpt still works: it starts from its Series' defaults
-and learns your heat pump locally (unit heat factor, frequency limits, COP).
+and learns your heat pump locally (frequency limits, COP).
 
 *How to help:* point us to a service manual with a *Heating Capacity Table* for the Model, or its HP KEYMARK
 certificate (the **Hardware data** issue form).
@@ -68,10 +68,9 @@ certificate (the **Hardware data** issue form).
 ## Verified by N users
 
 At every level, the badge counts the accepted user reports for that Model; a Bronze Model with reports stays Bronze
-(Gold needs Silver) but shows the badge. A report *contradicts* the model when its unit heat factor is off 1 by more
-than `levels.demote_factor_drift`, its electricity bias is beyond ±`levels.demote_bias_pct` %, or the defrost
-behaviour contradicts the deice rule. Then the verification is removed (a Gold Model drops to Silver) and the docs
-show a note until the model is fixed. Reported learned values (the unit heat factor, frequency limits) are collected
+(Gold needs Silver) but shows the badge. A report *contradicts* the model when its electricity bias is beyond
+±`levels.demote_bias_pct` %, or the defrost behaviour contradicts the deice rule. Then the verification is removed (a Gold Model drops to Silver) and the docs
+show a note until the model is fixed. Reported learned values (frequency limits) are collected
 per Model as medians with their count, as proposals for the Model file.
 
 ## Model reports
@@ -84,12 +83,8 @@ heishaopt_model_report: 1          # format version
 model: "MDC05J3E5"                 # the Model code (outdoor / monobloc unit)
 heishaopt_version: "0.29.0"
 fitted_model_round: "Y"            # the fitted model's round (Diagnostics)
-heating_days: 30                   # days of heating behind the numbers
 electricity_mae_pct: 3.0           # the model's electricity at your measured heat: mean abs error, %
 electricity_bias_pct: 0.0          # ... and mean error, %
-heat_mae_pct: 5.0                  # the model's heat: mean abs error, %
-heat_bias_pct: 0.0
-unit_heat_factor: 1.0              # optional: your learned unit heat factor
 frequency_limits:                  # optional: learned limits per outdoor range (°C)
   - outdoor_c: [-2, 2]
     min_hz: 19.5

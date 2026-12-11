@@ -1361,7 +1361,7 @@
     const ck = a.check_clock || {};
     return md('**Frequency control:** the compressor is steered to the planned output.\nWanted **' + n1(a.freq_wanted) + ' Hz** · estimate **' + n1(a.freq_estimate) + ' ± ' + n1(a.freq_estimate_sd) + ' Hz** · reading ' + n1(a.compressor_freq, 0) + ' Hz' + (a.freq_cap ? ' · limit ' + n1(a.freq_cap, 0) + ' Hz' : '') +
       '\n' + (words[a.decision] || a.decision || '') + ' · water target ' + ((p.st(p.E('water_target')) || {}).state || '–') + ' °C, ' + (p.waterCorr() != null ? p.waterLabel('flow') + ' ' + n1(p.sv(p.E('corrected_flow_temperature'))) + ' °C (the steering compares the target with the raw HeishaMon outlet, ' + n1(a.outlet) + ' °C)' : 'outlet (raw HeishaMon) ' + n1(a.outlet) + ' °C') + ' · *' + (a.reason || '') + '*' +
-      '\nThe heat pump checks its target once a minute: ' + (ck.known ? 'next check **' + ck.next_check + '** (in ' + ck.seconds_to_check + ' s), learned from ' + ck.steps_seen + ' steps' : '*check moment not known yet* (found from the next step)') + '; heat per Hz correction ' + n1(a.heat_per_hz_correction, 2) + '.');
+      '\nThe heat pump checks its target once a minute: ' + (ck.known ? 'next check **' + ck.next_check + '** (in ' + ck.seconds_to_check + ' s), learned from ' + ck.steps_seen + ' steps' : '*check moment not known yet* (found from the next step)') + '.');
   }
   function steeringText(p) {
     const s = p.st(p.E('steering')) || {}, a = s.attributes || {}, names = { target: 'Water temperature', alt: 'Alternative outdoor sensor', defrost: 'Defrost', pump: 'Pump', curve: 'Heating curve' };
@@ -1381,10 +1381,8 @@
     s += '\n\n**Flow sensor:** zero offset ' + (fs.zero_offset_lpm != null ? fs.zero_offset_lpm : '–') + ' l/min' + (fs.check_sensor ? ' ⚠️ *reads flow with the pump off: check the sensor\'s plug and the filter*' : '') + (fs.stale ? ' · no pump stop measured for a week' : '') + ' (corrected in every model and the pump steering).';
     const cn = h2.circuit_now;
     s += '\n\n**Water loop model:** ' + (h2.status || 'not loaded') + (cn ? ' · circuit ' + cn.lpm_per_krpm + ' l/min per 1000 rpm (' + Math.round(cn.shift * 100) + ' % vs the fit)' + (cn.changed ? ' ⚠️ *the circuit changed (a valve, fancoil or bypass?)*' : '') : '') + (h2.inside_envelope === false ? ' · outside the range it was fitted on' : '');
-    const hf = p.attr('unit_heat_factor'), df = p.attr('unit_defrost_factor'), oo = p.attr('unit_outdoor_offset'), stv = (k) => (p.st(p.E(k)) || {}).state || '–';
-    s += '\n\n**Unit heat factor:** ' + stv('unit_heat_factor') + ' · *' + (hf.status || '–') + '* (' + (hf.days_used || 0) + ' days; measured heat ÷ the fitted model\'s heat)';
-    s += '\n**Unit defrost factor:** ' + stv('unit_defrost_factor') + ' · *' + (df.status || '–') + '*' + (df.expected != null ? ' (' + df.counted + ' defrosts counted, ' + df.expected + ' expected)' : '');
-    s += '\n**Unit outdoor offset:** ' + stv('unit_outdoor_offset') + ' K (' + (oo.days_used || 0) + ' days)' + (oo.last_jump ? ' · jump on ' + oo.last_jump : '');
+    const oo = p.attr('unit_outdoor_offset'), stv = (k) => (p.st(p.E(k)) || {}).state || '–';
+    s += '\n\n**Unit outdoor offset:** ' + stv('unit_outdoor_offset') + ' K (' + (oo.days_used || 0) + ' days)' + (oo.last_jump ? ' · jump on ' + oo.last_jump : '');
     const a = p.attr('fitted_model');
     s += '\n\n**Fitted model (shadow):** ' + (a.status || 'not loaded') + supportBadge(p);
     if (a.now) s += '\n**Now:** the model expects **' + Math.round(a.now.power_kw * 1000) + ' W** at ' + a.now.hz + ' Hz for **' + a.now.heat_kw + ' kW** of heat, measured ' + Math.round(a.now.power_measured_kw * 1000) + ' W at ' + a.now.hz_measured + ' Hz';
@@ -1415,16 +1413,14 @@
     if (f.start_profile) html += md('🚀 **After a start** (share of full heat): ' + f.start_profile.map((x) => x.minute + '′ ' + Math.round(x.heat * 100) + ' %').join(' · '));
     return html;
   }
-  // the heat pump's numbers (unitmap.py): their source, and the Unit frequency factor (a drift diagnostic, not used)
+  // the heat pump's numbers (unitmap.py): their source
   function unitMapText(p) {
-    const a = p.attr('fitted_model'), u = a.unit_model, ff = a.unit_frequency_factor || {};
+    const a = p.attr('fitted_model'), u = a.unit_model;
     if (!u) return '';
-    const src = u.source === 'fitted model' ? 'the fitted Cycle model' + (u.fitted_model ? ' ' + u.fitted_model : '') + ' × the Unit heat factor' + (u.heat_factor != null ? ' (' + fx(u.heat_factor, 3) + ')' : '')
+    const src = u.source === 'fitted model' ? 'the unit model' + (u.fitted_model ? ' ' + u.fitted_model : '')
       + (u.build_s != null ? ', grid of ' + u.solves + ' points built in ' + u.build_s + ' s' : '')
       : u.source === 'table' ? 'the reference table (no fitted model for this Model)' : 'the built-in defaults (no fitted model, no table)';
     let s = '⚙️ **Heat per Hz, COP, lowest and highest output from:** ' + src + '.' + (u.note ? ' *' + u.note + '*' : '');
-    s += '\n📈 **Unit frequency factor** (measured ÷ the model\'s frequency at the same electricity; a drift check, not used): '
-      + (ff.value != null ? '**' + fx(ff.value, 3) + '** (p10–p90 ' + fx(ff.p10, 3) + '–' + fx(ff.p90, 3) + ', ' + ff.rows + ' rows over ' + ff.days + ' days)' : (ff.status || '–')) + '.';
     return md(s);
   }
   function balanceText(p) {

@@ -1,6 +1,6 @@
 """Report model accuracy (model_report.py): the YAML block in the format of docs/support-levels.md (only the documented
-keys, no location or entity names), the prefilled issue link for the Model report form, the heat numbers from the
-daily Unit heat factors, only learned frequency limits."""
+keys, no location or entity names), the prefilled issue link for the Model report form, only learned frequency
+limits, no unit level factor."""
 import importlib, os, re, sys, types
 from urllib.parse import parse_qs, urlparse
 
@@ -12,13 +12,10 @@ PKG = os.path.join(HERE, "..", "custom_components", "wp_optimizer")
 pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG]; sys.modules["wpo"] = pkg
 R = importlib.import_module("wpo.model_report")
 
-mae, bias = R.heat_numbers([1.0, 1.25, 0.8])
-assert mae == round((0 + 20 + 25) / 3, 2) and bias == round((0 - 20 + 25) / 3, 2), (mae, bias)
-assert R.heat_numbers([]) == (None, None)
-rep = R.report("MDC05J3E5", "0.29.0", "Y", [1.0, 1.02, None, 0.99], {"abs_err_pct": 2.345, "bias_pct": -0.5}, 1.0123,
+rep = R.report("MDC05J3E5", "0.29.0", "Y", {"abs_err_pct": 2.345, "bias_pct": -0.5},
                [{"outdoor_c": 2, "min_hz": 19.5, "max_hz": 46.5, "origin": "learned"},
                 {"outdoor_c": 7, "min_hz": 18, "max_hz": 35, "origin": "model"}])
-assert rep["heating_days"] == 3 and rep["electricity_mae_pct"] == 2.35 and rep["unit_heat_factor"] == 1.0123
+assert rep["electricity_mae_pct"] == 2.35 and "unit_heat_factor" not in rep and "heat_mae_pct" not in rep
 assert rep["frequency_limits"] == [{"outdoor_c": 2, "min_hz": 19.5, "max_hz": 46.5}]
 y = R.to_yaml(rep)
 doc = open(os.path.join(HERE, "..", "docs", "support-levels.md"), encoding="utf-8").read()

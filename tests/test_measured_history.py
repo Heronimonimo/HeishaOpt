@@ -1,11 +1,10 @@
 """The measured history (measured_history.py): the one correction every path uses (the flow sensor's zero, the water
-sensors' offset of each row's own day on outlet, inlet and lowest outlet), the Unit heat factor's recorder path, the heat
+sensors' offset of each row's own day on outlet, inlet and lowest outlet) on recorder rows, the heat
 counters (delivered, removed by cooling, removed by defrost) and the rename of the net heat entity."""
 import importlib, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import test_coordinator_smoke as _T                    # stand-in HA, the package as "wpo"
 MH = importlib.import_module("wpo.measured_history")
-UF = importlib.import_module("wpo.unit_factors")
 CO = importlib.import_module("wpo.const")
 
 D = 86400.0
@@ -31,18 +30,17 @@ r3 = [{"ts": 2 * D, "lpm": 15.0, "q": 3.0, "q_net": True}]
 MH.correct_history_rows(r3, fz, None, net_since=D)
 assert r3[0]["q"] == 3.0 and abs(r3[0]["lpm"] - 14.5) < 1e-9
 
-# -------------------------------------------------- 2. the recorder path of the Unit heat factor: each row its own day's offset
+# -------------------------------------------------- 2. recorder 5-minute rows: each row its own day's offset
 def row5(ts, flow, inlet, flow_min=None):
     return {"ts": ts, "f": 30.0, "fmin": 29.0, "fmax": 31.0, "q": 3.0, "pel": 0.8, "flow": flow, "inlet": inlet,
             "flow_min": flow_min if flow_min is not None else flow, "lpm": 15.0, "out": 3.0, "dhw": 0.0}
 hist = [row5(1 * D + k * 300, 33.0, 29.0) for k in range(3)]
 new_rows = [dict(r) for r in hist]; MH.correct_history_rows(new_rows, MH.FlowZero(), wc)
-new_p = UF.steady_recorder(new_rows)
-assert [p["flow"] for p in new_p] == [32.0, 32.0]                    # day 1 had 1.0 K (its own day's offset)
+assert [r["flow"] for r in new_rows] == [32.0, 32.0, 32.0]          # day 1 had 1.0 K (its own day's offset)
 # a defrost (lowest outlet below the inlet) is still seen after the correction: both move together
 dfr = [row5(D, 33.0, 29.0), row5(D + 300, 33.0, 29.0, 28.5)]
 MH.correct_history_rows(dfr, MH.FlowZero(), wc)
-assert len(UF.steady_recorder(dfr)) == 0
+assert dfr[1]["flow_min"] < dfr[1]["inlet"]                          # outlet and inlet move together
 
 # -------------------------------------------------- 3. the heat counters
 hc = MH.HeatCounters()

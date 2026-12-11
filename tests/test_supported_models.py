@@ -127,9 +127,9 @@ def test_gold_and_badge(monkeypatch):
     r = _rows()['WXG12ME8']
     assert r['level'] == 'gold' and r['verified_by'] == 1 and r['gold_pending'] is None
     assert _rows()['WXG09ME8']['level'] == 'silver'                          # another Model: not verified by it
-    monkeypatch.setattr(support.user_reports, 'load', lambda: [rep, dict(rep, unit_heat_factor=1.2, source='t')])
+    monkeypatch.setattr(support.user_reports, 'load', lambda: [rep, dict(rep, electricity_bias_pct=25.0, source='t')])
     r = _rows()['WXG12ME8']                                                  # automatic demotion
-    assert r['level'] == 'silver' and r['verified_by'] == 0 and 'unit heat factor' in r['verification_note']
+    assert r['level'] == 'silver' and r['verified_by'] == 0 and 'electricity bias' in r['verification_note']
 
 
 def test_bronze_with_reports_stays_bronze(monkeypatch):
@@ -155,11 +155,11 @@ def test_user_report_from_issue():
             'frequency_limits:\n  - outdoor_c: 7\n    max_hz: 35\n```\n')
     r = user_reports.from_issue({'number': 12, 'body': body, 'labels': [{'name': 'model-report'}, {'name': 'accepted'}],
                                  'createdAt': '2026-12-20T10:00:00Z'})
-    assert r['model'] == 'MDC07J3E5' and r['accepted'] and r['issue'] == 12 and r['unit_heat_factor'] == 1.02
+    assert r['model'] == 'MDC07J3E5' and r['accepted'] and r['issue'] == 12 and 'unit_heat_factor' not in r   # no longer read
     assert r['frequency_limits'] == [{'outdoor_c': 7, 'max_hz': 35}]
     assert user_reports.from_issue({'number': 1, 'body': 'no block', 'labels': []}) is None
     back = core.load_module('config').parse(user_reports.to_yaml([r]))['reports'][0]
-    assert back['unit_heat_factor'] == 1.02 and back['frequency_limits'][0]['max_hz'] == 35
+    assert back['electricity_bias_pct'] == -0.5 and back['frequency_limits'][0]['max_hz'] == 35
 
 
 def test_table_fits_evaluate():

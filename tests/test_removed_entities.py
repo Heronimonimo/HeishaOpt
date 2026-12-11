@@ -35,6 +35,8 @@ assert sorted(gone) == ["number.wpo_frost_cop_loss", "sensor.wpo_next_defrost"] 
 assert "plan_heat" not in {k for _, k in K.REMOVED_ENTITIES}
 # 0.29: the defrost advice sensor and the Steer defrosts switch are gone
 assert {("sensor", "defrost_advice"), ("switch", "control_defrost")} <= set(K.REMOVED_ENTITIES)
+# the unit level factors are gone (ADR-0009: no unit level factor on the map)
+assert {("sensor", "unit_heat_factor"), ("sensor", "unit_defrost_factor")} <= set(K.REMOVED_ENTITIES)
 print("removed entities tests ok")
 
 

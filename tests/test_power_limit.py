@@ -114,7 +114,7 @@ async def _early():
     c.set_setting("power_limit", float(lim))
     c.update_target()
     FC = importlib.import_module("wpo.freqctl")
-    hz_raw = FC.hz_for(6.0, nxt.get("t_out"), c.params(), c.hz_corr.value)
+    hz_raw = FC.hz_for(6.0, nxt.get("t_out"), c.params())
     want = c.target_info["freq_wanted"]
     assert want <= 28.1 - c.target_settings().hz_band / 2 and want < hz_raw - 3, (want, hz_raw, c.target_reason)
     print(f"early ramp within the power limit ok ({want} Hz wanted; without the limit {hz_raw:.1f})")

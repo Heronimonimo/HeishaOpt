@@ -1,4 +1,4 @@
-"""The heat pump's numbers from one source (unitmap.py, step 7 option B): the fitted Cycle model × the Unit heat factor
+"""The heat pump's numbers from one source (unitmap.py, step 7 option B): the unit model as it is (no unit level factor)
 solved on a grid (build time measured here, on CI), the lookups (heat at a frequency, the frequency and electricity for a
 heat, the COP, the minimum and maximum output from the Model's frequency limits), the table and default fallbacks."""
 import importlib, os, sys, time
@@ -25,7 +25,7 @@ t0 = time.perf_counter()
 for k in range(20):
     RF.heating(p, 30.0 + k, 30.0, 12.0, 2.0, 85.0)
 per = (time.perf_counter() - t0) / 20
-d = U.build(p, 12.0, 1.0, lo, hi, pump_kw=MH.pump_kw)
+d = U.build(p, 12.0, lo, hi, pump_kw=MH.pump_kw)
 print(f"unit map: one solve {per * 1000:.1f} ms; grid {d['solves']} solves in {d['build_s']} s, {d['unsolved']} left out")
 assert U.usable(d), d["cols"]
 u = U.FittedUnit(d, limits, "test")
@@ -65,11 +65,7 @@ assert abs(u.qmin(2.0, 35.0) - u.heat(19.5, 2.0, 35.0)) < 1e-9
 assert abs(u.qmax(5.0, 35.0) - u.heat(33.5, 5.0, 35.0)) < 1e-9                     # the J 05, reading 3..7: 33.5 Hz
 assert abs(u.qmax(2.0, 35.0) - u.heat(46.5, 2.0, 35.0)) < 1e-9                     # reading -2..2: 46.5 Hz
 assert u.qmax(5.0, 35.0, reading=-8.0) > u.qmax(5.0, 35.0)                          # the alternative sensor: more (58.5 Hz)
-# the Unit heat factor scales the heat, not the electricity
-d2 = U.build(p, 12.0, 1.1, lo, hi, airs=(0.0, 5.0), rets=(30.0, 40.0), n_hz=4, pump_kw=MH.pump_kw)
-d1 = U.build(p, 12.0, 1.0, lo, hi, airs=(0.0, 5.0), rets=(30.0, 40.0), n_hz=4, pump_kw=MH.pump_kw)
-assert all(abs(a[1] - 1.1 * b[1]) < 1e-3 and a[2] == b[2] for l2, l1 in zip(d2["cols"], d1["cols"])
-           for r2, r1 in zip(l2, l1) for c2, c1 in zip(r2, r1) for a, b in zip(c2, c1))
+assert "heat_factor" not in d                                                       # no unit level factor
 # stored and restored: the same numbers
 import json
 u2 = U.FittedUnit(json.loads(json.dumps(d)), limits)
@@ -86,15 +82,4 @@ assert abs(t.hz_for(t.heat(30.0, 2.0, 35.0), 2.0, 35.0) - 30.0) < 1e-6
 df = U.defaults()
 assert df.source == "defaults" and abs(df.heat(30.0, 0.0) - 30 * 0.14) < 1e-9 and df.qmin(0.0) == 1.2
 assert abs(df.qmax(0.0) - 5.0) < 1e-9 and 1.0 <= df.cop(3.0, 2.0, 35.0) <= 8.0
-# ---- the Unit frequency factor (a drift diagnostic only): measured Hz ÷ the model's Hz at the measured electricity
-rows = []
-for k in range(8 * 288):                                   # 8 days of steady 5-minute rows
-    hz_m, air, ret = 25.0 + 10 * ((k // 12) % 3), 2.0 + (k % 7), 30.0
-    e = sum(w * U._interp(h, ee, hz_m) for (h, _q, ee), w in u._corners(air, ret) if w)
-    rows.append({"ts": 1_000_000.0 + k * 300, "hz": 1.05 * hz_m, "hp_out": air, "out": air, "inlet": ret, "elec": e,
-                 "heat": 3.0, "dfr": 0, "dhw": 0})
-ff = U.frequency_factor(u, rows)
-assert abs(ff["value"] - 1.05) < 0.01 and ff["days"] >= 7 and ff["status"].startswith("diagnostic"), ff
-assert U.frequency_factor(u, rows[:288])["value"] is None                         # a day: still learning
-assert U.frequency_factor(t, rows)["value"] is None                               # no fitted model: nothing to scale
 print("unit map tests ok")

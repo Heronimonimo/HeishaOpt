@@ -169,7 +169,6 @@ def build() -> list[dict]:
             'table_fit_holdout_abs_pct': (t or {}).get('holdout_abs_pct'),
             'expected_mape_pct': sc.get('mape_pct'), 'expected_bias_pct': sc.get('bias_pct'),
             'expected_cold_mape_pct': sc.get('cold_mape_pct'), 'expected_source': exp_src,
-            'reported_unit_heat_factor': rep.get('unit_heat_factor_median'),
             'reported_frequency_limits': rep.get('frequency_limits_median') or {},
             'deice_rule': deice.get('value') is not None,
             'deice_source': deice.get('source') or deice.get('note'),
@@ -215,7 +214,6 @@ def to_yaml(rows: list[dict]) -> str:
             L.append(f'    {k}: {"null" if r[k] is None else _q(r[k])}')
         L.append(f'    verified_by: {r["verified_by"]}')
         L.append(f'    table_fit_holdout_abs_pct: {"null" if r["table_fit_holdout_abs_pct"] is None else r["table_fit_holdout_abs_pct"]}')
-        L.append(f'    reported_unit_heat_factor: {"null" if r["reported_unit_heat_factor"] is None else r["reported_unit_heat_factor"]}')
         L.append(f'    series_units: [{", ".join(map(str, r["series_units"]))}]')
         L.append(f'    own_units: [{", ".join(map(str, r["own_units"]))}]')
         L.append(f'    in_fitted_model: {"true" if r["in_fitted_model"] else "false"}')

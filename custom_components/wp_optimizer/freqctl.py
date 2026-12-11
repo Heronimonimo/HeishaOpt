@@ -27,7 +27,7 @@ On top of the model:
   hold_target    a whole-degree target inside the dead band.
 
 The frequency state the coordinator keeps between readings is here too: HzAvg (30-s mean for diagnostics),
-HzCorrection (measured / modelled heat), MoveLog (the moves, for evaluation), Pulse (timing of the step-down
+MoveLog (the moves, for evaluation), Pulse (timing of the step-down
 targets), hz_for (the frequency for a heat output) and early_lead_s (the early start before a plan step).
 
 Pure Python, no Home Assistant imports (tests/test_freqctl.py).
@@ -163,7 +163,6 @@ def hold_target(outlet: float, current: float | None, model: Model, t_low: float
 # ---------------------------------------------------------------- frequency state kept by the coordinator
 _T = CFG["target"]
 HZ_BAND = _T["hz_band"]                # Hz: aim at a check when the frequency is further off than this (up: target.UP_BAND_MAX)
-HZ_CORR_RANGE = tuple(_T["hz_corr_range"])  # the heat-per-Hz correction is clamped to this
 MOVE_KINDS = {"aimup", "aimdown", "await"}  # decision kinds of a move (target.py has the others)
 
 
@@ -194,34 +193,6 @@ class HzAvg:
             if z > a:
                 acc, tot = acc + v * (z - a), tot + (z - a)
         return acc / tot if tot > 0 else self.samples[-1][1]
-
-
-class HzCorrection:
-    """Slow correction of the modelled heat: measured heat / modelled heat at the running frequency,
-    smoothed with a time constant of tau_s, in steady running only. The fit already holds how the
-    heat per Hz changes with the speed (model.heat_at); this only follows drift (season, frost on
-    the coil, sensors). Frequency control divides the planned heat by it (it delivers 8 % too
-    much → about 8 % less heat asked of the frequency)."""
-
-    def __init__(self, value: float = 1.0, tau_s: float = _T["hz_corr_tau_s"], lo: float = HZ_CORR_RANGE[0],
-                 hi: float = HZ_CORR_RANGE[1]) -> None:
-        self.value, self.tau_s, self.lo, self.hi = value, tau_s, lo, hi
-        self.last: float | None = None
-
-    def sample(self, now: float, measured_kw: float | None, model_kw: float | None) -> None:
-        if measured_kw is None or not model_kw or model_kw <= _T["hz_corr_min_kw"]:
-            self.last = None
-            return
-        dt = 0.0 if self.last is None else min(_T["hz_corr_max_dt_s"], max(0.0, now - self.last))
-        self.last = now
-        if dt <= 0:
-            return
-        a = dt / self.tau_s
-        r = min(self.hi, max(self.lo, measured_kw / model_kw))
-        self.value = min(self.hi, max(self.lo, self.value + a * (r - self.value)))
-
-    def pause(self) -> None:
-        self.last = None
 
 
 class MoveLog:
@@ -272,11 +243,9 @@ class MoveLog:
             self.after, self.cur = c, None
 
 
-def hz_for(q: float, t_out: float, p: Params, corr: float = 1.0, flow: float | None = None,
-           rh: float | None = None) -> float:
-    """Compressor frequency for q kW heat at this outlet and outdoor humidity (the heat pump's numbers in use, unitmap;
-    live-corrected)."""
-    return hz_at(p, q, t_out, corr, flow, rh)
+def hz_for(q: float, t_out: float, p: Params, flow: float | None = None, rh: float | None = None) -> float:
+    """Compressor frequency for q kW heat at this outlet and outdoor humidity (the heat pump's numbers in use, unitmap)."""
+    return hz_at(p, q, t_out, flow, rh)
 
 
 RISE_HZ_MIN = _T["rise_hz_min"]    # aimed at the checks: up to ~7 Hz per check (one a minute), less at the end

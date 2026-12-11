@@ -876,14 +876,15 @@ for _k in ("fit.EMITTER_MIN_HOURS", "fit.EMITTER_MIN_DT"):
 for _k in [k for k in SNAPSHOT if k.startswith(("fit.COP_", "fit.CT_", "fit.HZ_", "powermodel.", "fit.AIR_MIN_ON"))
            or k in ("fit.QMIN_TOL_KW", "live.PRESSURE_PER_HZ_KPA")]:
     del SNAPSHOT[_k]
+# no unit level factors (ADR-0009): the live heat-per-Hz correction and its learning are gone
+for _k in ("freqctl.HzCorrection()", "freqctl._T['hz_corr_min_kw']", "freqctl._T['hz_corr_max_dt_s']",
+           "live.STEADY_MIN", "live.STEADY_HZ_TOL", "freqctl.HZ_CORR_RANGE", "freqctl.HZ_CORR_RANGE "):
+    assert SNAPSHOT.pop(_k, None) is not None or LIFTED.pop(_k, None) is not None, _k
 now = {}
 for key in SNAPSHOT:
     if key.endswith("()"):
         mod, cls = key[:-2].split(".")
-        if cls == "HzCorrection":
-            o = names[mod].HzCorrection()
-            now[key] = {k: getattr(o, k) for k in ("value", "tau_s", "lo", "hi")}
-        elif cls == "Params":
+        if cls == "Params":
             now[key] = dataclasses.asdict(names[mod].Params())
         elif cls == "EnergyRate":
             o = names[mod].EnergyRate()

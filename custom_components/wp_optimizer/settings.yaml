@@ -178,8 +178,6 @@ live:
   outlet_known_n: 6              # ... with at least this many readings (after a restart: a margin is assumed)
   freq_avg_s: 30.0               # s: mean frequency for diagnostics (the reading alternates between two values)
   refine_s: 15                   # s: a refinement of the target while holding is sent at most this often
-  steady_min: 10                 # min after a start: the heat per Hz is learned in steady running from then ...
-  steady_hz_tol: 1.5             # Hz: ... while the reading is within this of the estimate
   move_min_s: 15                 # s: a frequency move this long or longer gets its observed rate recorded
   ramp_trim_heat: 0.03           # start-up ramp: trailing steps within this of steady heat ...
   ramp_trim_elec: 0.05           # ... and this of steady electricity are dropped
@@ -279,11 +277,6 @@ target:
   rise_hz_min: 6.0               # Hz/min: aimed at the checks, up to ~7 Hz per check (one a minute), less at the end
   fall_hz_min: 6.0               # Hz/min: ... the same going down
   early_max_s: 180.0             # s: start a change at most this long before the quarter hour
-  # measured / modelled heat at the running frequency (drift on top of the fit, for frequency control)
-  hz_corr_tau_s: 1800.0          # s: time constant
-  hz_corr_range: [0.8, 1.25]     # clamped to this
-  hz_corr_min_kw: 0.5            # kW: only learned when the modelled heat is above this
-  hz_corr_max_dt_s: 300.0        # s: at most this long counts between two samples
   move_log_keep: 50              # frequency-control moves kept for evaluation
   move_after_s: 60.0             # s: a move's overshoot is watched this long after it stopped
 
@@ -492,8 +485,8 @@ model_defaults:
 
 
 # ---------------------------------------------------------------- the heat pump's numbers (unitmap.py, step 7)
-# One source per install for heat per Hz, the electricity (COP), the minimum and maximum output: the fitted Cycle model
-# × the Unit heat factor on a grid (unit_map), else the reference table, else these defaults (unit_defaults).
+# One source per install for heat per Hz, the electricity (COP), the minimum and maximum output: the unit model on a
+# grid (unit_map), else the reference table, else these defaults (unit_defaults). No unit level factor (ADR-0009).
 unit_map:
   air_c: [-20, -15, -10, -5, 0, 5, 10, 15, 20]   # °C: the grid's air (the weather's temperature)
   return_c: [20, 28, 36, 44, 52]                 # °C: the grid's return water
@@ -505,9 +498,6 @@ unit_map:
   ref_flow_c: 35.0               # °C outlet for a lookup without one
   default_lpm: 12.0              # l/min when the pump's usual flow is unknown
   table_flow_max_c: 55.0         # °C: the table's maximum output without frequency limits, up to this water
-  rebuild_factor_change: 0.01    # the grid is rebuilt when the Unit heat factor moved more than this (relative)
-  freq_factor_min_rows: 200      # the Unit frequency factor (a drift diagnostic only): steady rows needed ...
-  freq_factor_min_days: 7        # ... over at least this many days
 unit_defaults:                   # the former code defaults (no table, no fitted model)
   cop_k: 0.45                    # fraction of Carnot
   cop_defrost: -0.4              # COP change in the defrost zone

@@ -9,11 +9,11 @@ The physical computation of the heat pump's refrigerant cycle: from compressor f
 _Avoid_: refrigerant model, power model, series model
 
 **Fitted model**:
-The one parameter set for the Cycle model, fitted jointly by the model build on all public MID-metered units and shipped with the integration; never fitted locally, only scaled per unit by the unit factors.
+The one parameter set for the Cycle model, fitted jointly by the model build on all public MID-metered units and shipped with the integration; never fitted or scaled locally (no unit level factor, ADR-0009).
 _Avoid_: series model, series parameters
 
 **Local fit**:
-The fit the integration runs on the user's own data: only the House model and the Water loop model; the Cycle model is never fitted locally, only scaled by the unit factors.
+The fit the integration runs on the user's own data: only the House model and the Water loop model; the Cycle model is never fitted or scaled locally.
 _Avoid_: weekly fit (for the Cycle model), local refrigerant fit
 
 **House model**:
@@ -122,14 +122,6 @@ _Avoid_: stove gain, gain (alone)
 
 ## Calibration
 
-**Unit heat factor**:
-Per unit, the ratio of the heat its meter measures (Heat power, house and hot-water tank alike) to the heat the shared physics model calculates at the measured compressor speed, taken as the median over steady periods.
-_Avoid_: kf, level, level factor, gain, unit gain, heat gain, power level, flow calibration factor
-
-**Unit defrost factor**:
-Per unit, the ratio of the defrosts it actually does to the defrosts the series defrost rate predicts for the same running hours and weather; it scales the number of defrosts, not their energy.
-_Avoid_: defrost level, defrost gain
-
 **Unit outdoor offset**:
 Per unit and hour of the day, the median of the unit's own outdoor sensor minus the forecast or station temperature, used to look up Frequency limits from a forecast.
 _Avoid_: outdoor correction, sensor bias
@@ -145,7 +137,7 @@ A flow temperature, return temperature, flow rate or heat reading after the inte
 _Avoid_: true value, calibrated reading, net value
 
 **Heat power**:
-The corrected flow rate times the corrected temperature difference, in kW, for all water the unit heats, the hot-water tank included; positive when heat goes into the water, negative when it is taken out (cooling, defrost). It is House heat power plus Hot water heat power. The Cycle model and the Unit heat factor use it.
+The corrected flow rate times the corrected temperature difference, in kW, for all water the unit heats, the hot-water tank included; positive when heat goes into the water, negative when it is taken out (cooling, defrost). It is House heat power plus Hot water heat power. The live comparison of the unit model uses it.
 _Avoid_: net heat, heat output (for the signed quantity)
 
 **House heat power**:

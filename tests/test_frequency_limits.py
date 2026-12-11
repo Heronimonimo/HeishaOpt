@@ -109,11 +109,8 @@ assert doc["model"] == "MDC05J3E5" and [r["outdoor_c"] for r in doc["frequency_l
 for r in doc["frequency_limits"]:
     assert set(r) <= {"outdoor_c", "min_hz", "max_hz", "min_stable_hz", "hours", "source", "note"}, r
     assert (r.get("source") or "").startswith("user export") or r.get("note"), r
-assert doc["unit_heat_factor"]["value"] is None and doc["unit_heat_factor"]["note"]
+assert "unit_heat_factor" not in doc and "unit_defrost_factor" not in doc      # no unit level factors
 assert str(T0) not in y and "sensor." not in y and "latitude" not in y        # no time series, entities or location
-y2 = FL.export_yaml("MDC05J3E5", "0.28.0", None, FL.learn(rows, GRID),
-                    {"unit_heat_factor": {"value": 0.99412, "days": 30}})
-assert CFG.parse(y2)["unit_heat_factor"]["value"] == 0.9941
 
 
 # --- in the coordinator: a Model whose file has blanks (the 7 kW J) learns them from its own 5-minute history
@@ -169,7 +166,7 @@ assert H[1]["max_hz"] == 47.0 and H[7]["max_hz"] == 35.0 and H[7]["near_hours"] 
 assert 2 not in H, H                                   # the defrost hour does not count
 D = FL.draft_steps(list(H.values()))
 assert [(d["up_to_c"], d["max_hz"]) for d in D] == [(-6, 58.6), (1, 47.0), (None, 35.0)], D
-y = FL.export_yaml("MDC05J3E5", "x", ("2026-01-01", "2026-02-01"), FL.learn(hr, GRID), None, list(H.values()))
+y = FL.export_yaml("MDC05J3E5", "x", ("2026-01-01", "2026-02-01"), FL.learn(hr, GRID), list(H.values()))
 assert "hourly_max_hz:" in y and "frequency_max_steps:" in y and "up_to_c: -6" in y, y
 print("frequency max steps + hourly max ok")
 

@@ -78,7 +78,7 @@ model, series = FM.models["MDC05J3E5"], FM.series["J"]
 limits = FL.resolve(model.get("frequency_limits"), series.get("frequency_limits"), None, series["frequency_grid_outdoor_c"],
                     model_steps=FL.file_steps(model.get("frequency_max_steps")))
 lo, hi = U.hz_range(limits)
-d = U.build(dict(p5), 12.0, 1.0, lo, hi, pump_kw=MH.pump_kw)
+d = U.build(dict(p5), 12.0, lo, hi, pump_kw=MH.pump_kw)
 assert U.usable(d) and d["unsolved"] < d["solves"] // 4, (d["unsolved"], d["solves"])
 pk = MH.pump_kw(12.0)
 assert max(pt_[2] - pk for layer in d["cols"] for row in layer for col in row for pt_ in col) <= 2.484 + 1e-6

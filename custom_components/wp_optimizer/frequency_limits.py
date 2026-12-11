@@ -343,9 +343,9 @@ def _yaml_value(v) -> str:
 
 
 def export_yaml(model_code: str | None, version: str | None, period: tuple[str, str] | None, learned: list[dict],
-                unit_factors: dict | None = None, hourly: list[dict] | None = None) -> str:
-    """A draft Model-file contribution (issue #9): aggregated values per grid point and the unit factors, each with a
-    source naming the export. No time series, no location, no entity names."""
+                hourly: list[dict] | None = None) -> str:
+    """A draft Model-file contribution (issue #9): aggregated values per grid point, each with a source naming the
+    export. No time series, no location, no entity names."""
     src = f"user export, HeishaOpt {version or 'unknown'}, {period[0]} to {period[1]}" if period else \
         f"user export, HeishaOpt {version or 'unknown'}"
     lines = ["# HeishaOpt hardware-data export: a draft for the Model file (issue #9).",
@@ -374,13 +374,4 @@ def export_yaml(model_code: str | None, version: str | None, period: tuple[str, 
             lines.append(f"    max_hz: {st['max_hz']:g}")
             lines.append(f"    seen_c: [{st['seen_c'][0]:g}, {st['seen_c'][1]:g}]")
             lines.append(f"    source: {_yaml_value(src + ', hourly_max_hz')}")
-    for key in ("unit_heat_factor", "unit_defrost_factor"):
-        f = (unit_factors or {}).get(key)
-        lines.append(f"{key}:")
-        if isinstance(f, dict) and _num(f.get("value")):
-            lines += [f"  value: {_yaml_value(round(float(f['value']), 4))}", f"  days: {_yaml_value(f.get('days'))}",
-                      f"  source: {_yaml_value(src)}"]
-        else:
-            lines += ["  value: null", "  note: \"not in use yet (still learning: at least 7 days, or outside the "
-                      "guard)\""]
     return "\n".join(lines) + "\n"

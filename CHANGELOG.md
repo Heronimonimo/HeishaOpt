@@ -119,6 +119,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 - Dashboard, top row: two chips with when the last fit and the last plan were made (today: the time, earlier: the day and time; red when the fit is older than 8 days or the plan older than 30 minutes).
 
 ### Removed
+- **Unit level factors** (ADR-0009: no unit level factor on the map; simpler): the *Unit heat factor* (`sensor.wpo_unit_heat_factor`) and the *Unit defrost factor* (`sensor.wpo_unit_defrost_factor`) with their daily values, the live heat-per-Hz correction of the frequency steering (`heat_per_hz_correction`, `hz_corr_*` tunables) and the Unit frequency factor diagnostic. The unit map uses the unit model's heat as it is, the steering turns the planned heat into Hz with the map alone, the live comparison runs the model for the measured heat, and the hardware-data export and the Model report no longer carry a factor (the Model report keeps the electricity numbers and the learned frequency limits; the build no longer demotes on a reported factor). The two sensors are removed from the entity registry at start-up. The *Unit outdoor offset* stays (model-free, for the frequency limits).
 
 - **The YAML dashboard** (`dashboards/wp_optimizer_dashboard.yaml`): replaced by the **HeishaOpt panel** in the sidebar (see *Added*). A copy you pasted keeps working until an entity it shows is renamed; delete it, and the HACS cards it needed (apexcharts-card, expander-card, Mushroom) if nothing else uses them.
 

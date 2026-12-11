@@ -16,7 +16,6 @@ models:
     refrigerant: "R410A"
     verified_by: 0
     table_fit_holdout_abs_pct: 2.75
-    reported_unit_heat_factor: null
     series_units: []
     own_units: []
     in_fitted_model: true
@@ -44,7 +43,6 @@ models:
     refrigerant: "R410A"
     verified_by: 0
     table_fit_holdout_abs_pct: 3.22
-    reported_unit_heat_factor: null
     series_units: []
     own_units: []
     in_fitted_model: true
@@ -72,7 +70,6 @@ models:
     refrigerant: "R410A"
     verified_by: 0
     table_fit_holdout_abs_pct: 4.46
-    reported_unit_heat_factor: null
     series_units: []
     own_units: []
     in_fitted_model: true
@@ -100,7 +97,6 @@ models:
     refrigerant: "R410A"
     verified_by: 0
     table_fit_holdout_abs_pct: 2.11
-    reported_unit_heat_factor: null
     series_units: []
     own_units: []
     in_fitted_model: true
@@ -128,7 +124,6 @@ models:
     refrigerant: "R410A"
     verified_by: 0
     table_fit_holdout_abs_pct: 1.34
-    reported_unit_heat_factor: null
     series_units: []
     own_units: []
     in_fitted_model: true
@@ -156,7 +151,6 @@ models:
     refrigerant: "R410A"
     verified_by: 0
     table_fit_holdout_abs_pct: 1.74
-    reported_unit_heat_factor: null
     series_units: []
     own_units: []
     in_fitted_model: false
@@ -184,7 +178,6 @@ models:
     refrigerant: "R410A"
     verified_by: 0
     table_fit_holdout_abs_pct: 3.56
-    reported_unit_heat_factor: null
     series_units: []
     own_units: []
     in_fitted_model: false
@@ -214,7 +207,6 @@ models:
     refrigerant: "R410A"
     verified_by: 0
     table_fit_holdout_abs_pct: 3.56
-    reported_unit_heat_factor: null
     series_units: []
     own_units: []
     in_fitted_model: false
@@ -244,7 +236,6 @@ models:
     refrigerant: "R410A"
     verified_by: 0
     table_fit_holdout_abs_pct: 3.07
-    reported_unit_heat_factor: null
     series_units: []
     own_units: []
     in_fitted_model: false
@@ -274,7 +265,6 @@ models:
     refrigerant: "R410A"
     verified_by: 0
     table_fit_holdout_abs_pct: 3.07
-    reported_unit_heat_factor: null
     series_units: []
     own_units: []
     in_fitted_model: false
@@ -304,7 +294,6 @@ models:
     refrigerant: "R410A"
     verified_by: 0
     table_fit_holdout_abs_pct: 3.74
-    reported_unit_heat_factor: null
     series_units: []
     own_units: []
     in_fitted_model: true
@@ -332,7 +321,6 @@ models:
     refrigerant: "R410A"
     verified_by: 0
     table_fit_holdout_abs_pct: 7.41
-    reported_unit_heat_factor: null
     series_units: []
     own_units: []
     in_fitted_model: true
@@ -360,7 +348,6 @@ models:
     refrigerant: "R32"
     verified_by: 1
     table_fit_holdout_abs_pct: null
-    reported_unit_heat_factor: null
     series_units: [159, 548, 607, 731]
     own_units: []
     in_fitted_model: true
@@ -390,7 +377,6 @@ models:
     refrigerant: "R32"
     verified_by: 0
     table_fit_holdout_abs_pct: null
-    reported_unit_heat_factor: null
     series_units: [159, 548, 607, 731]
     own_units: [159, 548, 607, 731]
     in_fitted_model: true
@@ -420,7 +406,6 @@ models:
     refrigerant: "R32"
     verified_by: 0
     table_fit_holdout_abs_pct: null
-    reported_unit_heat_factor: null
     series_units: [159, 548, 607, 731]
     own_units: []
     in_fitted_model: true
@@ -450,7 +435,6 @@ models:
     refrigerant: "R32"
     verified_by: 0
     table_fit_holdout_abs_pct: 1.9
-    reported_unit_heat_factor: null
     series_units: []
     own_units: []
     in_fitted_model: true
@@ -480,7 +464,6 @@ models:
     refrigerant: "R32"
     verified_by: 0
     table_fit_holdout_abs_pct: 1.9
-    reported_unit_heat_factor: null
     series_units: []
     own_units: []
     in_fitted_model: true
@@ -510,7 +493,6 @@ models:
     refrigerant: "R32"
     verified_by: 0
     table_fit_holdout_abs_pct: 8.79
-    reported_unit_heat_factor: null
     series_units: []
     own_units: []
     in_fitted_model: false
@@ -540,7 +522,6 @@ models:
     refrigerant: "R32"
     verified_by: 0
     table_fit_holdout_abs_pct: 13.83
-    reported_unit_heat_factor: null
     series_units: []
     own_units: []
     in_fitted_model: false
@@ -570,7 +551,6 @@ models:
     refrigerant: "R32"
     verified_by: 0
     table_fit_holdout_abs_pct: 14.49
-    reported_unit_heat_factor: null
     series_units: []
     own_units: []
     in_fitted_model: false
@@ -600,7 +580,6 @@ models:
     refrigerant: "R32"
     verified_by: 0
     table_fit_holdout_abs_pct: 2.86
-    reported_unit_heat_factor: null
     series_units: []
     own_units: []
     in_fitted_model: false
@@ -630,7 +609,6 @@ models:
     refrigerant: "R32"
     verified_by: 0
     table_fit_holdout_abs_pct: 1.03
-    reported_unit_heat_factor: null
     series_units: []
     own_units: []
     in_fitted_model: false
@@ -660,7 +638,6 @@ models:
     refrigerant: "R32"
     verified_by: 0
     table_fit_holdout_abs_pct: 5.48
-    reported_unit_heat_factor: null
     series_units: []
     own_units: []
     in_fitted_model: false
@@ -690,7 +667,6 @@ models:
     refrigerant: "R290"
     verified_by: 0
     table_fit_holdout_abs_pct: null
-    reported_unit_heat_factor: null
     series_units: [405, 429, 644, 648, 672, 936]
     own_units: [644, 648]
     in_fitted_model: true
@@ -720,7 +696,6 @@ models:
     refrigerant: "R290"
     verified_by: 0
     table_fit_holdout_abs_pct: null
-    reported_unit_heat_factor: null
     series_units: [405, 429, 644, 648, 672, 936]
     own_units: [405]
     in_fitted_model: true
@@ -750,7 +725,6 @@ models:
     refrigerant: "R290"
     verified_by: 0
     table_fit_holdout_abs_pct: null
-    reported_unit_heat_factor: null
     series_units: [405, 429, 644, 648, 672, 936]
     own_units: [429, 672, 936]
     in_fitted_model: true
@@ -780,7 +754,6 @@ models:
     refrigerant: "R290"
     verified_by: 0
     table_fit_holdout_abs_pct: null
-    reported_unit_heat_factor: null
     series_units: []
     own_units: []
     in_fitted_model: true
@@ -810,7 +783,6 @@ models:
     refrigerant: "R290"
     verified_by: 0
     table_fit_holdout_abs_pct: null
-    reported_unit_heat_factor: null
     series_units: []
     own_units: []
     in_fitted_model: true
@@ -840,7 +812,6 @@ models:
     refrigerant: "R290"
     verified_by: 0
     table_fit_holdout_abs_pct: null
-    reported_unit_heat_factor: null
     series_units: []
     own_units: []
     in_fitted_model: true
@@ -870,7 +841,6 @@ models:
     refrigerant: "R290"
     verified_by: 0
     table_fit_holdout_abs_pct: null
-    reported_unit_heat_factor: null
     series_units: []
     own_units: []
     in_fitted_model: true
@@ -900,7 +870,6 @@ models:
     refrigerant: "R290"
     verified_by: 0
     table_fit_holdout_abs_pct: null
-    reported_unit_heat_factor: null
     series_units: []
     own_units: []
     in_fitted_model: true
@@ -930,7 +899,6 @@ models:
     refrigerant: "R32"
     verified_by: 0
     table_fit_holdout_abs_pct: null
-    reported_unit_heat_factor: null
     series_units: [229, 241, 354, 440, 682]
     own_units: []
     in_fitted_model: true
@@ -960,7 +928,6 @@ models:
     refrigerant: "R32"
     verified_by: 0
     table_fit_holdout_abs_pct: null
-    reported_unit_heat_factor: null
     series_units: [229, 241, 354, 440, 682]
     own_units: [354]
     in_fitted_model: true
@@ -990,7 +957,6 @@ models:
     refrigerant: "R32"
     verified_by: 0
     table_fit_holdout_abs_pct: null
-    reported_unit_heat_factor: null
     series_units: [229, 241, 354, 440, 682]
     own_units: []
     in_fitted_model: true
@@ -1020,7 +986,6 @@ models:
     refrigerant: "R32"
     verified_by: 0
     table_fit_holdout_abs_pct: null
-    reported_unit_heat_factor: null
     series_units: [229, 241, 354, 440, 682]
     own_units: [229, 241, 440, 682]
     in_fitted_model: true
@@ -1050,7 +1015,6 @@ models:
     refrigerant: "R32"
     verified_by: 0
     table_fit_holdout_abs_pct: 3.69
-    reported_unit_heat_factor: null
     series_units: []
     own_units: []
     in_fitted_model: true
@@ -1080,7 +1044,6 @@ models:
     refrigerant: "R410A"
     verified_by: 0
     table_fit_holdout_abs_pct: 3.07
-    reported_unit_heat_factor: null
     series_units: []
     own_units: []
     in_fitted_model: true
@@ -1110,7 +1073,6 @@ models:
     refrigerant: "R410A"
     verified_by: 0
     table_fit_holdout_abs_pct: 2.98
-    reported_unit_heat_factor: null
     series_units: []
     own_units: []
     in_fitted_model: true
@@ -1140,7 +1102,6 @@ models:
     refrigerant: "R410A"
     verified_by: 0
     table_fit_holdout_abs_pct: 1.58
-    reported_unit_heat_factor: null
     series_units: []
     own_units: []
     in_fitted_model: true
@@ -1168,7 +1129,6 @@ models:
     refrigerant: "R410A"
     verified_by: 0
     table_fit_holdout_abs_pct: 2.29
-    reported_unit_heat_factor: null
     series_units: []
     own_units: []
     in_fitted_model: true
@@ -1198,7 +1158,6 @@ models:
     refrigerant: "R410A"
     verified_by: 0
     table_fit_holdout_abs_pct: 3.25
-    reported_unit_heat_factor: null
     series_units: []
     own_units: []
     in_fitted_model: true
@@ -1228,7 +1187,6 @@ models:
     refrigerant: "R410A"
     verified_by: 0
     table_fit_holdout_abs_pct: 2.29
-    reported_unit_heat_factor: null
     series_units: []
     own_units: []
     in_fitted_model: true
@@ -1258,7 +1216,6 @@ models:
     refrigerant: "R410A"
     verified_by: 0
     table_fit_holdout_abs_pct: 2.29
-    reported_unit_heat_factor: null
     series_units: []
     own_units: []
     in_fitted_model: true
@@ -1288,7 +1245,6 @@ models:
     refrigerant: "R410A"
     verified_by: 0
     table_fit_holdout_abs_pct: 3.25
-    reported_unit_heat_factor: null
     series_units: []
     own_units: []
     in_fitted_model: true
@@ -1318,7 +1274,6 @@ models:
     refrigerant: "R410A"
     verified_by: 0
     table_fit_holdout_abs_pct: 3.25
-    reported_unit_heat_factor: null
     series_units: []
     own_units: []
     in_fitted_model: true
@@ -1348,7 +1303,6 @@ models:
     refrigerant: "R410A"
     verified_by: 0
     table_fit_holdout_abs_pct: 1.58
-    reported_unit_heat_factor: null
     series_units: []
     own_units: []
     in_fitted_model: true
@@ -1378,7 +1332,6 @@ models:
     refrigerant: "R410A"
     verified_by: 0
     table_fit_holdout_abs_pct: 1.58
-    reported_unit_heat_factor: null
     series_units: []
     own_units: []
     in_fitted_model: true
@@ -1408,7 +1361,6 @@ models:
     refrigerant: "R32"
     verified_by: 0
     table_fit_holdout_abs_pct: 4.3
-    reported_unit_heat_factor: null
     series_units: []
     own_units: []
     in_fitted_model: true
@@ -1438,7 +1390,6 @@ models:
     refrigerant: "R32"
     verified_by: 0
     table_fit_holdout_abs_pct: 1.66
-    reported_unit_heat_factor: null
     series_units: []
     own_units: []
     in_fitted_model: true
@@ -1468,7 +1419,6 @@ models:
     refrigerant: "R32"
     verified_by: 0
     table_fit_holdout_abs_pct: 4.62
-    reported_unit_heat_factor: null
     series_units: []
     own_units: []
     in_fitted_model: true
@@ -1498,7 +1448,6 @@ models:
     refrigerant: "R32"
     verified_by: 0
     table_fit_holdout_abs_pct: 4.77
-    reported_unit_heat_factor: null
     series_units: []
     own_units: []
     in_fitted_model: true

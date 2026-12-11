@@ -24,8 +24,8 @@ than 2 K below the outlet, so it is sent in pulses (Pulse): at most pulse_s, the
 hold, then again: the 3-minute stop rule never completes.
 
 Control by frequency (control = "frequency"), for steps above minimum load: the planned heat is
-turned into a compressor frequency (hz_want, from the fitted heat per Hz, model.hz_at, times a slow
-measured correction, HzCorrection) and the target steers to it. The Panasonic looks at the gap
+turned into a compressor frequency (hz_want, from the heat per Hz of the unit map, model.hz_at) and
+the target steers to it. The Panasonic looks at the gap
 (target − outlet) once a minute, at a fixed moment (the check), and changes its frequency in a step
 that depends on the gap (docs/panasonic-direct-mode.md). checkctl.py does the steering:
   within the band of hz_want      → hold: the target stays inside the dead band (about −1.25 … +1 K
@@ -42,7 +42,7 @@ neighbouring values, so a single reading is up to 0.5 Hz off.
 
 Each decision has a kind (Decision.kind); the caller keeps the previous kind and push level
 (Live.prev_kind, Live.move_level), so a move or a pulse is never lost when a change is postponed.
-The frequency state the caller keeps (HzAvg, HzCorrection, MoveLog, Pulse, hz_for, early_lead_s) is in
+The frequency state the caller keeps (HzAvg, MoveLog, Pulse, hz_for, early_lead_s) is in
 freqctl.py.
 """
 from __future__ import annotations
@@ -120,7 +120,6 @@ class Decision:
 # MOVE_KINDS (aimup, aimdown, await) is in freqctl.py, with the move log that needs it
 DEEP_KINDS = {"stepdown", "flowstep", "testdeep"}          # targets below the hold: timed as pulses
 HOLD_KINDS = {"minhold", "flow", "atmin", "fhold"}     # steady: small refinements may wait a minute
-STEADY_KINDS = {"minhold", "flow", "fhold"}            # for learning the heat per Hz
 
 
 def _clamp(v: float, s: TargetSettings) -> int:

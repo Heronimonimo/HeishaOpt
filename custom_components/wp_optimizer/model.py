@@ -10,7 +10,7 @@ Hm (Cm = Hm·τ). A long pre-heat warms the walls too, so it stores less in the 
 I_slow is the irradiance smoothed with a 3 h time constant (SUN_TAU_H): sun warms the room
 quickly, but part of that heat goes into the building mass and comes back later.
 Heat pump: heat per Hz, the electricity (COP), the minimum and maximum output come from one source per install
-(unitmap.py, Params.unit): the fitted Cycle model × the Unit heat factor, else the reference table, else defaults.
+(unitmap.py, Params.unit): the unit model on a grid, else the reference table, else defaults.
 Emitters (radiators, underfloor, fancoils), exponent n set (not fitted), U fitted:
     Q = U · (T_flow − T_room)^n
 Capacity: Q_max is the heat at the frequency limit for the reading, Q_min the heat at the minimum stable frequency
@@ -102,18 +102,15 @@ def cop(p: Params, t_flow: float, t_out: float, q: float = 3.0, rh: float | None
     return unit_of(p).cop(q, t_out, t_flow, rh, irr, wind)
 
 
-def heat_at(p: Params, hz: float, t_out: float, corr: float = 1.0, flow: float | None = None,
-            rh: float | None = None) -> float:
+def heat_at(p: Params, hz: float, t_out: float, flow: float | None = None, rh: float | None = None) -> float:
     """Heat output (kW) at a compressor frequency and outdoor temperature (and outlet: unitmap.REF_FLOW without one;
-    outdoor humidity: unitmap.RH_DEFAULT without one), times a measured correction (the live trim,
-    freqctl.HzCorrection)."""
-    return unit_of(p).heat(hz, t_out, flow, rh) * max(0.5, corr)
+    outdoor humidity: unitmap.RH_DEFAULT without one)."""
+    return unit_of(p).heat(hz, t_out, flow, rh)
 
 
-def hz_at(p: Params, q: float, t_out: float, corr: float = 1.0, flow: float | None = None,
-          rh: float | None = None) -> float:
+def hz_at(p: Params, q: float, t_out: float, flow: float | None = None, rh: float | None = None) -> float:
     """Compressor frequency for q kW heat: the inverse of heat_at."""
-    return unit_of(p).hz_for(q / max(0.5, corr), t_out, flow, rh)
+    return unit_of(p).hz_for(q, t_out, flow, rh)
 
 
 RH_RATED = _HP["rh_rated"]                 # % RH of the table's rating points: A7(6) and A2(1) °C dry (wet-bulb)

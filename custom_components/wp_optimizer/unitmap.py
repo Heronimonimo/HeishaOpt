@@ -2,24 +2,21 @@
 the minimum and the maximum output, from ONE source per install instead of locally fitted lines.
 
 Sources, in order (``source`` names the one in use; sensor attribute ``unit_model``):
-  fitted model  the fitted Cycle model of this Model (hardware/fitted_model.yaml) × the Unit heat factor (measured heat =
-                model heat × factor), solved on a grid air × return water × Hz once a night (after the fit) and when the
-                unit factors change, in the executor, and kept in the store (a restart does not rebuild it). Lookups
-                interpolate the grid: cheap enough for the optimiser's inner loops.
+  fitted model  the unit model of this Model (unit_model.py: the Simple model or the fitted Cycle model) as it is (no unit
+                level factor, ADR-0009), solved on a grid air × return water × Hz once a night and when the model
+                changes, in the executor, and kept in the store (a restart does not rebuild it). Lookups interpolate
+                the grid: cheap enough for the optimiser's inner loops.
   table         the service-manual reference table (capacity and the series COP at the wet-bulb effective air) with
                 the heat per Hz taken as the table's capacity ÷ the Model's maximum frequency there (frequency limits)
   defaults      the former code defaults (settings.yaml ``unit_defaults``): a heat-per-Hz line, a Carnot-share COP,
                 fixed minimum / maximum output
-No further local fit: tested on the developer's unit (7.6 days, holdout), the fitted model × the Unit heat factor gave
-the electricity at a given frequency within 1.7 % (bias +0.1 %) and the heat within 5.0 %; a unit frequency factor
-(F1) or a full local regression added nothing (the latter could not even be fitted: the unit runs mostly at its minimum
-frequency). F1 is computed as a drift diagnostic only (frequency_factor; not used by the plan or the steering).
+No local fit and no unit level factor: the map is the Model's, the same for every unit of it.
 
 The minimum output is the heat at the Model's minimum stable frequency (frequency limits, else its minimum frequency,
 else ``unit_defaults.min_hz``); the maximum the heat at the frequency limit for the reading (the heat pump's own outdoor
 reading: with the alternative sensor its colder value) or, without limits, the highest frequency of the grid.
 Every lookup takes the outlet (flow) temperature; without one REF_FLOW. The grid is built at a fixed humidity
-(GRID_RH) and the usual pump flow; the steering keeps its live trims (freqctl.HzCorrection, the power-limit trim).
+(GRID_RH) and the usual pump flow; the steering keeps its live power-limit trim.
 Pure Python, no Home Assistant."""
 from __future__ import annotations
 
@@ -167,12 +164,12 @@ def hz_axis(hz_lo: float, hz_hi: float, n: int = GRID_HZ_N, dense_below: float |
     return low + [dense_below + (hz_hi - dense_below) * k / max(1, n - a - 1) for k in range(n - a)]
 
 
-def build(p_cycle: dict, lpm: float, heat_factor: float, hz_lo: float, hz_hi: float,
+def build(p_cycle: dict, lpm: float, hz_lo: float, hz_hi: float,
           airs=GRID_AIR, rets=GRID_RET, n_hz: int = GRID_HZ_N, rhs=GRID_RH, pump_kw=None,
           hzs: list[float] | None = None) -> dict:
     """Solve the unit model (unit_model.py: the Simple model or the fitted Cycle model) on the grid (in the executor:
-    len(rhs)·len(airs)·len(rets)·n_hz solves). Per (humidity, air, return) a column over Hz of [Hz, heat kW (× the
-    Unit heat factor), electricity kW (+ the pump)]; points that do not solve (or give no heat) are left out; a column
+    len(rhs)·len(airs)·len(rets)·n_hz solves). Per (humidity, air, return) a column over Hz of [Hz, heat kW,
+    electricity kW (+ the pump)]; points that do not solve (or give no heat) are left out; a column
     keeps only rising heat and ends where the electricity passes the unit's current limit (Simple model: the service
     manual's Total Running Current Control). Returns the stored form."""
     from . import unit_model as RF
@@ -190,7 +187,7 @@ def build(p_cycle: dict, lpm: float, heat_factor: float, hz_lo: float, hz_hi: fl
                 for hz in hzs:
                     try:
                         pt = RF.heating(p_cycle, hz, r, lpm, a, rh)
-                        q, e = pt.heat_kw * heat_factor, pt.power_kw + pk
+                        q, e = pt.heat_kw, pt.power_kw + pk
                     except (ValueError, OverflowError, ZeroDivisionError, TypeError):
                         q = e = None
                     if q is None or e is None or not (math.isfinite(q) and math.isfinite(e)) or q <= 0.05 or e <= 0:
@@ -206,7 +203,7 @@ def build(p_cycle: dict, lpm: float, heat_factor: float, hz_lo: float, hz_hi: fl
             cols.append(row)
         layers.append(cols)
     return {"rh": [float(x) for x in rhs], "air": list(airs), "ret": list(rets), "cols": layers, "lpm": round(lpm, 2),
-            "heat_factor": heat_factor, "hz": [round(hz_lo, 1), round(hz_hi, 1)], "unsolved": bad,
+            "hz": [round(hz_lo, 1), round(hz_hi, 1)], "unsolved": bad,
             "solves": len(rhs) * len(airs) * len(rets) * len(hzs),
             "build_s": round(_time.time() - t0, 2), "built_at": _time.time()}
 
@@ -287,17 +284,13 @@ class FittedUnit(_Unit):
         e = sum(w * _interp(h, ee, hz) for (h, _q, ee), w in cs)
         return hz, (e if e > 0 else None)
 
-    def hz_for_elec(self, e: float, air: float, ret: float, rh: float | None = None) -> float:
-        """The model's frequency for an electricity at this air, return water and humidity (the diagnostic below)."""
-        return sum(w * _interp(ee, h, e) for (h, _q, ee), w in self._corners(air, ret, rh) if w)
-
     def key(self) -> tuple:
         return (self.source, self.d.get("built_at"))
 
     def info(self) -> dict:
         return {"source": self.source, "fitted_model": self.version, "built_at": self.d.get("built_at"),
                 "build_s": self.d.get("build_s"), "solves": self.d.get("solves"), "unsolved": self.d.get("unsolved"),
-                "heat_factor": self.d.get("heat_factor"), "lpm": self.lpm, "hz": self.d.get("hz"), "rh": self.rh}
+                "lpm": self.lpm, "hz": self.d.get("hz"), "rh": self.rh}
 
 
 # ------------------------------------------------------------------------------------------------ the reference table
@@ -378,40 +371,6 @@ class DefaultUnit(_Unit):
         return (self.source, tuple(sorted(self.v.items())))
 
 
-
-
-# ------------------------------------------------------------------------------------------------ drift diagnostic
-FF_MIN_ROWS = int(_U["freq_factor_min_rows"])
-FF_MIN_DAYS = int(_U["freq_factor_min_days"])
-
-
-def frequency_factor(unit: _Unit, rows: list[dict]) -> dict:
-    """The Unit frequency factor (F1), a diagnostic only: the median of the measured frequency ÷ the fitted model's
-    frequency at the measured electricity, over steady running rows (frequency_limits.steady_rows: no start, stop,
-    defrost or hot water) with outlet, inlet and electricity. 1.0: the unit runs at the frequency the model expects;
-    a drift away from it says the model or the unit changed. Not used by the plan or the steering. Rows: the own
-    5-minute history as dicts (measured_history.FIELDS)."""
-    from .frequency_limits import steady_rows
-    if not isinstance(unit, FittedUnit):
-        return {"value": None, "status": f"no fitted model ({unit.source})"}
-    by_ts = {r.get("ts"): r for r in rows}
-    ratios, days = [], set()
-    for s in steady_rows(rows):
-        r = by_ts.get(s["ts"]) or {}
-        e, ret, out = r.get("elec"), r.get("inlet"), r.get("out")
-        if not all(isinstance(v, (int, float)) for v in (e, ret, out)) or e < 0.1:
-            continue
-        hz_m = unit.hz_for_elec(e, out, ret, r.get("rh"))
-        if hz_m > 5:
-            ratios.append(s["hz"] / hz_m)
-            days.add(int(s["ts"] // 86400))
-    if len(ratios) < FF_MIN_ROWS or len(days) < FF_MIN_DAYS:
-        return {"value": None, "rows": len(ratios), "days": len(days),
-                "status": f"learning ({len(days)} of {FF_MIN_DAYS} days, {len(ratios)} rows)"}
-    ratios.sort()
-    m = ratios[len(ratios) // 2]
-    return {"value": round(m, 4), "rows": len(ratios), "days": len(days), "status": "diagnostic (not used)",
-            "p10": round(ratios[len(ratios) // 10], 4), "p90": round(ratios[9 * len(ratios) // 10], 4)}
 
 
 _DEFAULTS = DefaultUnit()

@@ -16,8 +16,7 @@ levels:                     # support levels per Model (support.py, docs/support
   silver_min_units: 2          # Silver: at least this many qualifying public units in the Series (units.yaml)
   silver_min_winters: 1        # Silver: at least this many full heating seasons (mid Oct - mid Apr) of one unit's data
                                # Gold: Silver + verified (>= 1 accepted user report that does not contradict the model)
-  demote_factor_drift: 0.15    # a report whose unit heat factor is off 1 by more than this contradicts the model
-  demote_bias_pct: 15.0        # ... or whose electricity bias is beyond +/- this (%): no verification, note added
+  demote_bias_pct: 15.0        # a report whose electricity bias is beyond +/- this (%) contradicts the model: no verification, note added
 gate:                       # the selection gate (gate.py): live-data model only if it beats the table-data model
   mape_gain_min: 0.3          # points: test MAPE of the live-data fit at least this much below the table fits'
   cold_margin: 1.0            # points: the live-data fit's MAPE below cold_below_c at most this much above the tables'

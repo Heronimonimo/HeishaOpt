@@ -101,7 +101,7 @@
     set('sensor.wpo_comfort_target', 21.0, { unit_of_measurement: '°C', min: 21, max: 21.5, hard_min: 20.5, hard_max: 22, target: 21.25, room_reading: +room(now).toFixed(3), room_estimate: +roomEst(now).toFixed(3) });
     set('sensor.wpo_water_target', FN['sensor.wpo_water_target'](now), { unit_of_measurement: '°C', reason: 'planned heat 3.1 kW at minimum load', outlet: +outlet(now).toFixed(1),
       compressor_freq: hz(now), control_by: 'frequency', freq_estimate: hz(now), freq_estimate_sd: 0.8, freq_wanted: hz(now), freq_cap: null, decision: running(now) ? 'fhold' : 'off',
-      check_clock: { known: true, next_check: '18:31:12', seconds_to_check: 23, steps_seen: 41 }, heat_per_hz_correction: 1.02, power_limit: {},
+      check_clock: { known: true, next_check: '18:31:12', seconds_to_check: 23, steps_seen: 41 }, power_limit: {},
       recent_moves: [0, 1, 2, 3, 4, 5].map((k) => { const t = now - (k + 1) * 3100; const d = new Date((t + H) * 1000); return { start: d.toISOString().slice(11, 19), dir: k % 2 ? 'up' : 'down', from_hz: 27 - (k % 2) * 6, to_hz: 21 + (k % 2) * 6, wanted_hz: 21 + (k % 2) * 6, seconds: 120 }; }) });
     set('sensor.wpo_steering', 'shadow', { log: [0, 1, 2].map((k) => ({ ts: iso(now - k * 1800), item: k === 1 ? 'alt' : 'target', action: k === 1 ? 'on' : 'set', value: 28 - k, dry_run: true })), paused_until: {} });
     set('sensor.wpo_health', 'ok', { reduced: [] });
@@ -116,7 +116,6 @@
     set('sensor.wpo_heat_curve', '36 °C at -10 °C, 24 °C from 16 °C', { curve: { outside_low: -10, target_low: 36, outside_high: 16, target_high: 24 }, flow_lpm: 13, room: 21.25, coldest_outdoor: -10 });
     for (const [k, v] of Object.entries({ outside_low: -12, target_low: 40, outside_high: 15, target_high: 28 })) set('number.hp_z1_heat_curve_' + k + '_temp', v, { unit_of_measurement: '°C', min: -20, max: 60, step: 1 });
     set('sensor.wpo_activity', 'idle', { fit: { state: 'done', finished: fittedAt, duration_s: 41, result: 'ok' }, pump_calibration: {} });
-    set('sensor.wpo_unit_heat_factor', 1.016, { status: 'in use', days_used: 30 }); set('sensor.wpo_unit_defrost_factor', 0.92, { status: 'in use', counted: 212, expected: 230 });
     set('sensor.wpo_unit_outdoor_offset', 0.4, { days_used: 30 }); Object.assign(S['sensor.wpo_corrected_flow_rate'].attributes, { flow_sensor: { zero_offset_lpm: 0.72 } });
     set('sensor.wpo_fitted_model', 'in use', { status: 'fitted model J (round VWS), in use', now: running(now) ? { power_kw: 0.81, hz: 31, heat_kw: 3.4, power_measured_kw: 0.84, hz_measured: 32 } : null, last_day: { minutes: 620, power_model_kwh: 9.8, power_measured_kwh: 10.1, bias_pct: -3 } });
     set('sensor.wpo_alt_sensor', 'off', { reason: 'not needed: the plan stays under the limit without it',

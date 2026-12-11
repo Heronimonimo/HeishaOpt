@@ -1,6 +1,6 @@
 """User model reports: how well the shipped model fits a user's own heat pump, as reported by that user (opt-in).
 They make a Model "verified by N users" (a badge at every level) and a Silver Model Gold; a report that shows the
-model is off (base.yaml levels: demote_factor_drift, demote_bias_pct) removes the verification and adds a note.
+model is off (base.yaml levels: demote_bias_pct) removes the verification and adds a note.
 
 Source: GitHub issues with the label `model-report` (form .github/ISSUE_TEMPLATE/model_report.yml), whose body holds
 one YAML block (```yaml ... ```) in the format below (docs/support-levels.md). The integration will prefill it
@@ -17,7 +17,6 @@ and learned limits: no location, no entity names, no raw data. A maintainer acce
     electricity_bias_pct: 0.0
     heat_mae_pct: 5.3
     heat_bias_pct: 0.5
-    unit_heat_factor: 1.0          # optional: the learned unit heat factor
     frequency_limits:              # optional: learned per outdoor range
       - outdoor_c: [-2, 2]
         min_hz: 19.5
@@ -44,8 +43,8 @@ from . import core
 HERE = os.path.dirname(__file__)
 OUT = os.path.join(HERE, 'config', 'user_reports.yaml')
 BASE = os.path.join(HERE, 'config', 'base.yaml')
-FIELDS_NUM = ('heating_days', 'electricity_mae_pct', 'electricity_bias_pct', 'heat_mae_pct', 'heat_bias_pct',
-              'unit_heat_factor')
+FIELDS_NUM = ('heating_days', 'electricity_mae_pct', 'electricity_bias_pct', 'heat_mae_pct', 'heat_bias_pct')
+# heating_days, heat_mae_pct, heat_bias_pct: older reports only (the integration no longer sends them)
 FIELDS_STR = ('model', 'heishaopt_version', 'fitted_model_round', 'note')
 
 
@@ -63,8 +62,7 @@ def load() -> list[dict]:
 def thresholds() -> dict:
     with open(BASE, encoding='utf-8') as f:
         lv = _parse_text(f.read()).get('levels') or {}
-    return {'demote_factor_drift': float(lv.get('demote_factor_drift', 0.15)),
-            'demote_bias_pct': float(lv.get('demote_bias_pct', 15.0))}
+    return {'demote_bias_pct': float(lv.get('demote_bias_pct', 15.0))}
 
 
 def from_issue(issue: dict) -> dict | None:
@@ -100,9 +98,6 @@ def from_issue(issue: dict) -> dict | None:
 
 def contradiction(r: dict, th: dict) -> str | None:
     """Why this report shows the model is off (None: it does not)."""
-    f = r.get('unit_heat_factor')
-    if f is not None and abs(f - 1.0) > th['demote_factor_drift']:
-        return f"unit heat factor {f:.3f} (off by more than {th['demote_factor_drift']:.0%})"
     b = r.get('electricity_bias_pct')
     if b is not None and abs(b) > th['demote_bias_pct']:
         return f'electricity bias {b:+.1f} % (beyond ±{th["demote_bias_pct"]:g} %)'
@@ -113,7 +108,7 @@ def contradiction(r: dict, th: dict) -> str | None:
 
 def per_model(reports: list[dict] | None = None) -> dict[str, dict]:
     """Per Model: verified (≥ 1 accepted report, none contradicting), the badge count N, notes and the reported
-    medians (unit heat factor, frequency limits) with their count as the confidence."""
+    medians (frequency limits) with their count as the confidence."""
     reports = load() if reports is None else reports
     th = thresholds()
     out: dict[str, dict] = {}
@@ -130,9 +125,6 @@ def per_model(reports: list[dict] | None = None) -> dict[str, dict]:
         d['verified'] = bool(ok) and not d['contradictions']
         d['n'] = len(ok) if d['verified'] else 0
         d['note'] = ('verification removed: ' + '; '.join(d['contradictions'])) if d['contradictions'] else None
-        fs = [r['unit_heat_factor'] for r in d['reports'] if r.get('unit_heat_factor') is not None]
-        d['unit_heat_factor_median'] = round(S.median(fs), 3) if fs else None
-        d['unit_heat_factor_n'] = len(fs)
         limits: dict[str, dict] = {}
         for r in d['reports']:
             for x in r.get('frequency_limits') or []:

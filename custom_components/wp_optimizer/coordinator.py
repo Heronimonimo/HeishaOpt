@@ -39,7 +39,7 @@ from .settings_migrate import coerce, entry_settings
 from .fit import FitResult
 from .fitting import FittingMixin
 from .forecast import ForecastMixin
-from .freqctl import HZ_CORR_RANGE, FreqEstimator, HzAvg, HzCorrection, Model as FreqModel, MoveLog, Pulse
+from .freqctl import FreqEstimator, HzAvg, Model as FreqModel, MoveLog, Pulse
 from .heaterctl import HeaterDecider
 from .heatsources import HeatSourcesMixin
 from .measured_history import FlowZero, HeatCounters, ModelHistory, WaterCal, correct_history_rows
@@ -133,8 +133,6 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self._test_since: float | None = None        # test mode (identification): since when, fixed-gap step input
         self._test_msg: str | None = None
         self.moves = MoveLog()                       # frequency-control moves, for evaluation
-        self.hz_corr = HzCorrection()                # measured / modelled heat (drift on top of the fit), for frequency control
-        self._hz_key: list | None = None             # the heat-per-Hz model the correction was learned against
         self._target_changed_at = 0.0
         self.target_now: int | None = None
         self.target_reason = "not computed yet"
@@ -407,7 +405,7 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         return {"dt_offset": self.dt_offset.offset, "dt_offset_hours": self.dt_offset.hours,
                 "capacity": self.capacity,
                 "bias": {"kw": self.observer.bias_kw, "history": self.observer.history, "ts": _time.time()},
-                "price_end": self._price_end, "hz_corr": round(self.hz_corr.value, 4), "hz_model": self._hz_key, "moves": self.moves.done,
+                "price_end": self._price_end, "moves": self.moves.done,
                 "fmodel": self.fmodel.to_dict(), "check_clock": self.clock.to_dict(),
                 "t_mass": list(self.t_mass) if self.t_mass else None, "pump": self._pump_stored(),
                 "drop": [self.drop, self._drop_ts], "pmin_kw": self.plimit.pmin_kw,
@@ -471,14 +469,6 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self.dt_offset.hours = float(data.get("dt_offset_hours", 0.0))
         self.capacity = data.get("capacity")
         self._price_end = data.get("price_end")
-        try:
-            v = data.get("hz_corr", 1.0)
-            # the bands of v0.21-0.22 were learned against a line through zero: start again from 1
-            if not isinstance(v, list) and isinstance(data.get("hz_model"), list):
-                self.hz_corr = HzCorrection(min(HZ_CORR_RANGE[1], max(HZ_CORR_RANGE[0], float(v))))
-                self._hz_key = data["hz_model"]
-        except (TypeError, ValueError):
-            pass
         if isinstance(data.get("moves"), list):
             self.moves = MoveLog(done=data["moves"])
         self.fmodel.load(data.get("fmodel"))

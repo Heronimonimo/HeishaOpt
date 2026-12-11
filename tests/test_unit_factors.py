@@ -1,14 +1,12 @@
 """The fitted model on this unit (unit_factors.py): the shipped J model (hardware/fitted_model.yaml), the per-call
-converged solver, the steady filters, the three unit factors from Daily values (heat: the median of 30 daily medians,
-7 days minimum, the guard; recomputed after a fitted-model update; defrost: counted ÷ expected; outdoor offset per
-hour with a jump), the live comparison and the store round trip."""
+converged solver, the plan's way round (heat → power, Hz), the Unit outdoor offset per hour with a jump, the update in
+the coordinator (no unit level factor: ADR-0009), the live comparison and the store round trip."""
 import asyncio, importlib, os, sys, time as _t
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import test_coordinator_smoke as T
 RF = importlib.import_module("wpo.cycle_model")
 HC = importlib.import_module("wpo.hardware_config")
 SL = importlib.import_module("wpo.unit_factors")
-DP = importlib.import_module("wpo.defrost_plan")
 
 # the shipped fitted model covers J, T-CAP J, L and M (round RC2) and the table-fitted Series; every parameter is a model parameter
 FM = HC.FittedModel()
@@ -42,88 +40,13 @@ for lpm in (12.0, 15.0):
     assert m and 20.0 < m[1] < 30.0, (lpm, m)
 print("power for heat ok")
 
-# the heat factor scales the plan's way round: measured heat = model heat × factor, so the model makes q ÷ factor
-m1, m2 = SL.power_for_heat(pn, 4.0, 33.0, 15.0, 5.0, 85.0), SL.power_for_heat(pn, 4.0, 33.0, 15.0, 5.0, 85.0, 1.1)
-mq = SL.power_for_heat(pn, 4.0 / 1.1, 33.0 - (4.0 - 4.0 / 1.1) / (RF.CW * 15.0), 15.0, 5.0, 85.0)
-assert m2[1] < m1[1] and abs(m2[1] - mq[1]) < 0.05, (m1, m2, mq)
-print("heat factor in the plan's way round ok")
 
-# ------------------------------------------------------------------------------- steady filters
-base = {"f": 25.0, "fmin": 24.0, "fmax": 26.0, "q": 3.0, "pel": 0.7, "flow": 33.0, "inlet": 30.0, "flow_min": 32.5,
-        "lpm": 15.0, "out": 5.0, "rh": 85.0, "dhw": 0.0}
-rows = [dict(base, ts=i * 300) for i in range(9)]
-rows[2].update(fmin=0.0); rows[3].update(fmax=40.0); rows[4].update(dhw=1.0); rows[5].update(flow_min=28.0)
-rows[6].update(flow=35.0)
-st = SL.steady_recorder(rows)
-assert [r["ts"] for r in st] == [300, 2400], [r["ts"] for r in st]     # row 0: no previous; 7: right after the jump
-own0 = {"hz": 25.0, "heat": 3.0, "flow": 33.0, "inlet": 30.0, "lpm": 15.0, "out": 5.0, "rh": 85.0, "dhw": 0.0, "dfr": 0.0,
-        "dfr_n": 0}
-own = [dict(own0, ts=i * 300.0) for i in range(11)]
-own[2].update(hz=8.0); own[4].update(dhw=0.5); own[6].update(dfr=0.2); own[9].update(flow=35.0)
-# 1 ok; 2 off; 3 after off; 4 valve switching; 5 first after a switch; 6 defrost; 7 after it; 8 ok; 9 outlet jumped; 10 after
-assert [r["ts"] for r in SL.steady_own(own)] == [300, 2400], [r["ts"] for r in SL.steady_own(own)]
-# hot water: periods on the tank count like the house's, with the Heat power (all water); not the first after a switch
-tankr = [dict(own0, ts=i * 300.0, dhw=1.0 if i >= 2 else 0.0, heat=0.0 if i >= 2 else 3.0, heat_all=3.5 if i >= 2 else 3.0,
-              flow=33.0 + 0.5 * i, inlet=30.0 + 0.5 * i) for i in range(6)]
-st = SL.steady_own(tankr)
-assert [(r["ts"], r["tank"], r["q"]) for r in st] == [(300, False, 3.0), (900, True, 3.5), (1200, True, 3.5),
-                                                       (1500, True, 3.5)], st
-# rows from before heat_all was kept: house periods only (their heat is the house's)
-assert [r["ts"] for r in SL.steady_own([dict(r, heat_all=None) for r in tankr])] == [300]
 assert SL.history_rows([[0.0] + [None] * 17])[0]["lpm"] is None
-print("steady filters ok")
+for gone in ("steady_own", "steady_recorder", "heat_daily", "defrost_daily", "heat_factor", "defrost_factor"):
+    assert not hasattr(SL, gone), gone                                   # no unit level factors (ADR-0009)
 
-# ------------------------------------------------------------------------------- the Unit heat factor
 DAY = 86400.0
 day_of = lambda ts: f"d{int(ts // DAY):03d}"
-def own_day(d, u, n=20, ts0=None):
-    """n steady periods on day d whose measured heat is u × the model's (ratio exactly u)."""
-    out = []
-    for i in range(n):
-        hz, air, ret = 25.0 + (i % 5) * 4, -2.0 + (i % 7), 30.0 + (i % 3)
-        q = RF.heating(pn, hz, ret, 15.0, air, 85.0).heat_kw * u
-        out.append({"ts": d * DAY + 3600 + i * 300, "q": q, "f": hz, "flow": ret + q / (RF.CW * 15.0), "inlet": ret,
-                    "lpm": 15.0, "out": air, "rh": 85.0})
-    return out
-per = [r for d in range(10) for r in own_day(d, 1.05 if d < 9 else 1.20)]
-per += own_day(10, 2.0, n=SL.MIN_PERIODS_DAY - 1)                    # a day with too few periods: no value
-dv = SL.heat_daily(pn, per, day_of, "v1")
-assert all(abs(dv[f"d{d:03d}"][0] - 1.05) < 1e-6 for d in range(9)) and abs(dv["d009"][0] - 1.2) < 1e-6, dv
-assert dv["d010"][0] is None and dv["d010"][1] == SL.MIN_PERIODS_DAY - 1
-f = SL.heat_factor(dv, "d999", "v1")
-assert f["in_use"] and abs(f["value"] - 1.05) < 1e-6 and f["days"] == 10 and f["status"] == "in use", f   # a median
-# the 7-day minimum: 6 counting days → learning
-six = {d: v for d, v in dv.items() if d < "d006"}
-f6 = SL.heat_factor(six, "d999", "v1")
-assert f6["value"] is None and not f6["in_use"] and f6["status"] == "learning, 6 of 7 days", f6
-# only days before today count, and only the last 30
-assert SL.heat_factor(dv, "d007", "v1")["days"] == 7
-many = {f"d{d:03d}": [1.0 if d < 20 else 1.1, 50, "v1"] for d in range(50)}
-assert SL.heat_factor(many, "d999", "v1")["value"] == 1.1          # days 20-49: 1.1
-# the guard: outside 0.75-1.30 reported, not used
-bad = {f"d{d:03d}": [1.4, 50, "v1"] for d in range(10)}
-fb = SL.heat_factor(bad, "d999", "v1")
-assert fb["value"] == 1.4 and not fb["in_use"] and fb["status"] == "outside 0.75–1.3: check your meters", fb
-# another fitted-model version: those values do not count (the coordinator recomputes them)
-assert SL.heat_factor(dv, "d999", "v2")["status"] == "learning, 0 of 7 days"
-print("unit heat factor ok (daily medians, 7-day minimum, 30-day window, guard, version)")
-
-# ------------------------------------------------------------------------------- the Unit defrost factor
-rate = DP.rate("J", 1.0, 90.0)
-dfr_rows = []
-for d in range(8):
-    for i in range(24):                                           # two running hours a day at 1 °C, 90 %
-        dfr_rows.append({"ts": d * DAY + i * 300, "hz": 30.0, "out": 1.0, "rh": 90.0, "dhw": 0.0,
-                         "dfr_n": 1 if i in (0, 12) else 0})
-dd = SL.defrost_daily(dfr_rows, "J", day_of, "v1")
-assert dd["d000"][0] == 2 and abs(dd["d000"][1] - 2 * rate) < 1e-3 and abs(dd["d000"][2] - 2.0) < 1e-3, dd["d000"]
-fd = SL.defrost_factor(dd, "d999", "v1")
-assert fd["in_use"] and abs(fd["value"] - 16 / round(16 * rate, 2)) < 0.02, (fd, rate)
-assert SL.defrost_factor({k: v for k, v in dd.items() if k < "d005"}, "d999", "v1")["status"].startswith("learning, 5 of 7")
-short = SL.defrost_daily([dict(r, hz=0.0) for r in dfr_rows], "J", day_of, "v1")   # not running: days do not count
-assert SL.defrost_factor(short, "d999", "v1")["days"] == 0
-print(f"unit defrost factor ok ({fd['value']} at rate {rate:.2f}/h)")
-
 # ------------------------------------------------------------------------------- the Unit outdoor offset
 hour_of = lambda ts: int(ts % DAY // 3600)
 orows = []
@@ -169,15 +92,15 @@ async def _run():
     c.table_key = "MDC05J3E5"
     c.resolve_table = lambda: None
     c._resolve_table = lambda: None
-    assert c.fitted_spec()[0] == "J" and c.unit_heat_factor() is None
-    # 12 days of own 5-minute history at 1.08 × the model's heat: the factor is in use after the first update
+    assert c.fitted_spec()[0] == "J" and not hasattr(c, "unit_heat_factor")
+    # 12 days of own 5-minute history: the outdoor offset after the first update
     now = _t.time()
     t0 = (now // DAY - 12) * DAY
     hist = []
     steady = []
     for i in range(20):                                   # a steady run: small steps in Hz, the water steady
         hz, air, ret = 30.0 + (i % 3), 3.0, 30.0
-        q = RF.heating(pn, hz, ret, 15.0, air, 85.0).heat_kw * 1.08
+        q = RF.heating(pn, hz, ret, 15.0, air, 85.0).heat_kw
         steady.append({"ts": 3600 + i * 300, "q": q, "f": hz, "flow": ret + q / (RF.CW * 15.0), "inlet": ret, "lpm": 15.0,
                        "out": air})
     for d in range(12):
@@ -186,29 +109,10 @@ async def _run():
             hist.append([ts, 20.0, r["out"], 0.0, 0.0, r["q"], 0.8, 0.0, 85.0, r["f"], None, 0.0, 0, r["out"] - 1.0, 0.0,
                          r["flow"], r["inlet"], r["lpm"]])
     c.mhist.rows = hist
-    async def _no_recorder(*a, **k):
-        raise AssertionError("the own history covers these days")
-    import wpo.unit_factors as UFm
-    UFm.fetch_rows_5min_series = _no_recorder
     await c.async_update_unit_factors(force=True)
-    info = c.unit_heat_factor_info()
-    assert info["in_use"] and abs(info["value"] - 1.08) < 1e-3 and info["days"] >= 7, (info, c._unit_note)
-    assert c.unit_outdoor_offset() == -1.0 and c.unit_offset["days"] >= 7
-    attrs = c.unit_heat_factor_attrs()
-    assert attrs["fitted_model_version"] == c.fitted_version() and len(attrs["daily_values"]) == info["days"]
-    ex = c.unit_factors_export()                     # the hardware-data export (frequency_limits.export_yaml)
-    assert abs(ex["unit_heat_factor"]["value"] - 1.08) < 1e-3 and ex["unit_heat_factor"]["days"] == info["days"], ex
-    import wpo.frequency_limits as FLm
-    y = FLm.export_yaml("MDC05J3E5", "0.28", None, [], ex)
-    import re as _re
-    _m = _re.search(r"unit_heat_factor:\n  value: ([0-9.]+)", y)
-    assert _m and abs(float(_m.group(1)) - 1.08) < 1e-3 and "unit_defrost_factor:\n  value: null" in y, y
-    # a fitted-model update: the daily values of the old version are recomputed at once from the stored history
-    c.unit_daily["heat"] = {d: [0.9, 30, "old"] for d in c.unit_daily["heat"]}
-    assert c.unit_heat_factor() is None
-    await c.async_update_unit_factors(force=True)
-    assert abs(c.unit_heat_factor() - 1.08) < 1e-3, c.unit_heat_factor_info()
-    # the live comparison: the model run for heat ÷ the factor
+    assert c.unit_outdoor_offset() == -1.0 and c.unit_offset["days"] >= 7, c._unit_note
+    assert c._unit_note.startswith("series J"), c._unit_note
+    # the live comparison: the model run for the measured heat
     for k, v in (("compressor_freq", 25.0), ("outlet", 33.0), ("pump_flow", 15.0), ("outdoor", 5.0)):
         hass.states.set(T.src[k], v)
     c._unit_at = now
@@ -219,16 +123,16 @@ async def _run():
         await asyncio.sleep(0.02)
     info = c.fitted_info()
     assert info["series"] == "J" and info["now"] and info["now"]["power_measured_kw"] == 0.8, info
-    assert abs(info["now"]["unit_heat_factor"] - 1.08) < 1e-3 and info["last_hour"]["minutes"] == 1
+    assert "unit_heat_factor" not in info["now"] and info["last_hour"]["minutes"] == 1
     c.fitted_track(now + 20, True, 0.8, 3.0)                              # within a minute: not evaluated again
     assert not c._track_busy
     # the store round trip
     d = c._stored()["unit_factors"]
     c2 = T.setup(T.fc)[1]; c2.unit_factors_load(d)
-    assert c2.unit_daily == c.unit_daily and c2.unit_offset == c.unit_offset
-    c2.unit_factors_load({"level": 1.0})                                 # an old or odd store: ignored
+    assert c2.unit_offset == c.unit_offset and "daily" not in d
+    c2.unit_factors_load({"level": 1.0, "daily": {"heat": {}}})          # an old or odd store: ignored
     c3 = T.setup(T.fc)[1]; c3.settings["series_shadow"] = False
     assert c3.fitted_info()["comparison"].startswith("off")
-    print("unit factors in the coordinator ok")
+    print("unit outdoor offset and live comparison in the coordinator ok")
 
 asyncio.run(_run())

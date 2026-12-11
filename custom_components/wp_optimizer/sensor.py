@@ -106,15 +106,15 @@ class WpoLiveSensor(WpoSensor):
     """Sensor with live diagnostics that change with every reading: shown, but kept out of the recorder (they
     made 1400 history rows an hour; charts use the small frequency sensors instead)."""
     _unrecorded_attributes = frozenset({"freq_estimate", "freq_estimate_sd", "minutes_since_start", "compressor_freq",
-                                        "freq_30s", "freq_rate_per_min", "heat_per_hz_correction", "check_clock",
+                                        "freq_30s", "freq_rate_per_min", "check_clock",
                                         "recent_moves", "test", "outlet", "min_heat_kw_now", "rule", "plan_age_min",
                                         "flow_now", "speed_now", "calibration"})
 
 
 class WpoFittedSensor(WpoSensor):
-    """The fitted model in shadow mode and the unit factors; the large attributes stay out of the recorder."""
-    _unrecorded_attributes = frozenset({"now", "last_hour", "last_day", "source", "fitted_model", "daily_values",
-                                        "periods", "by_hour", "definition"})
+    """The fitted model in shadow mode and the Unit outdoor offset; the large attributes stay out of the recorder."""
+    _unrecorded_attributes = frozenset({"now", "last_hour", "last_day", "source", "fitted_model", "by_hour",
+                                        "definition"})
 
 
 def _now_step(c) -> dict | None:
@@ -435,10 +435,6 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
         WpoFittedSensor(c, "fitted_model", "Fitted model (shadow): power now",
                         lambda c: (c.fitted_info().get("now") or {}).get("power_kw"), "kW", "mdi:heat-pump",
                         lambda c: c.fitted_info()),
-        WpoFittedSensor(c, "unit_heat_factor", "Unit heat factor", lambda c: c.unit_heat_factor_info()["value"], None,
-                        "mdi:scale-balance", lambda c: c.unit_heat_factor_attrs()),
-        WpoFittedSensor(c, "unit_defrost_factor", "Unit defrost factor", lambda c: c.unit_defrost_factor_info()["value"],
-                        None, "mdi:snowflake-melt", lambda c: c.unit_defrost_factor_attrs()),
         WpoFittedSensor(c, "unit_outdoor_offset", "Unit outdoor offset", lambda c: (c.unit_offset or {}).get("value"),
                         "K", "mdi:thermometer-lines", lambda c: c.unit_outdoor_offset_attrs()),
         WpoSensor(c, "water_loop_model", "Water loop model: water capacity",
