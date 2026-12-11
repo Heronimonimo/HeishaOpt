@@ -61,6 +61,8 @@ cop = 3 - 0.03 * (ret - 30)
 assert abs(e - (4.0 / cop + 0.024 + 0.01)) < 0.02, e                   # + pump at 12 l/min + electronics (1/COP is curved: the 20 K grid adds ~1 %)
 e8, e16 = u.by_heat(4.0, 0.0, 35.0, 75, lpm=8)[1], u.by_heat(4.0, 0.0, 35.0, 75, lpm=16)[1]
 assert e8 != e16                                                       # the flow is a lookup axis
+u2 = MF.MapUnit({**u.head, "electronics_kw_included": 0.01}, u.v, entry, pump_kw=u.pump_kw)   # a MAPS3 map: in the values
+assert u2.el_kw == 0.0 and abs(u2.by_heat(4.0, 0.0, 35.0, 75)[1] - (e - 0.01)) < 1e-6
 assert u.cop(4.0, 0.0, 35.0) > 2.5
 assert u.heat(60, 10, 45, 50) > 0                                      # a corner column with its end: still a value
 assert u.info()["map_version"] == "t1" and u.top_hz() == 60

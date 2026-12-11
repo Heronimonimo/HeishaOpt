@@ -8,8 +8,9 @@ version, accepted only with the manifest's hash and cached in Home Assistant's c
 
 File (tools/modelbuild/studies/build_maps.py): gzip of one JSON header line, then little-endian float32 values,
 [heat kW, electricity kW] per grid point, the axes in the header's "order" (rh, lpm, air, ret, hz; hz fastest).
-The electricity is the refrigerant cycle only (compressor + outdoor fan); the pump (from its flow) and the
-electronics (the manifest's electronics_kw) are added here. NaN ends a column (no solve, heat no longer rising, the
+The electricity is the unit's without the pump (compressor + outdoor fan + electronics: the header's
+electronics_kw_included; older maps without it: the refrigerant cycle only, the manifest's electronics_kw added
+here); the pump (from its flow) is added here. NaN ends a column (no solve, heat no longer rising, the
 current limit). The defrosts are in the map on average.
 
 MapUnit interpolates multilinearly in humidity, pump flow, air and return water and along each column in Hz (the
@@ -155,8 +156,10 @@ class MapUnit(_Unit):
                                                              for k in ("rh", "lpm", "air", "ret", "hz"))
         self.lpm = float(lpm)
         self.pump_kw = pump_kw or (lambda _l: 0.0)
-        self.el_kw = float(electronics_kw if electronics_kw is not None else
-                           (self.entry.get("map") or {}).get("electronics_kw", 0.0))
+        if electronics_kw is None:                     # in the map's values already (MAPS3 on), else the manifest's
+            electronics_kw = (0.0 if head.get("electronics_kw_included") is not None
+                              else (self.entry.get("map") or {}).get("electronics_kw", 0.0))
+        self.el_kw = float(electronics_kw)
         nh = len(self.hz)
         self._s = (len(self.lpm_ax) * len(self.air) * len(self.ret), len(self.air) * len(self.ret), len(self.ret))
         cols = len(self.rh) * self._s[0]
