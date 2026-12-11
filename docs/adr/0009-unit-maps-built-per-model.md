@@ -35,3 +35,7 @@ Two kinds of map per Model:
 - Maps at 1 K / 1 Hz / 10 flows / 5 % RH everywhere: ~8 million points (~65–110 MB) per Model: too heavy to ship or hold in memory; used only as the yardstick.
 - A correction field exactly through the table points: leave-one-out showed it chases noise (the sources disagree by a few % at neighbouring conditions); a field within ~2 % generalises.
 - All maps in the codebase: acceptable at ~1–10 MB in total, but per-Model download scales to more Series and finer maps.
+
+## Update 11 Dec 2026: KEYMARK only, for now
+
+The maps are anchored on **Heat Pump KEYMARK points only**; the Panasonic capacity tables are not used. The manuals state no conditions for them (flow, humidity, defrost), part of each table is held at the nominal output rather than at the maximum, and some values are implausible (WH-MDC09J3E5 at −20 °C: 5330 W at W25, 6430 W at W35). Round SVA16 confirmed it: fitted on the J tables alone, the model misses the KEYMARK points by 11.8–12.9 % (minimum-load points +17 %), and neither flow assumption (ΔT 5 K per point, or one rated flow) helps. A Model without KEYMARK points has no map for now (unsupported).
