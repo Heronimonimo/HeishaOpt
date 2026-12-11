@@ -1,5 +1,6 @@
-"""Table COP × low-load factor (and its fit), the alternative sensor's actual state judged from the
-outdoor reading (HeishaMon's reported state can stick), and the bias correction surviving a restart."""
+"""The optimiser's COP from the heat pump's numbers, the local-air fit, the heat scale, the alternative sensor's actual
+state judged from the outdoor reading (HeishaMon's reported state can stick), and the bias correction surviving a
+restart."""
 import math, asyncio, importlib, os, random, sys, types
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -12,51 +13,10 @@ from unit_fixture import DefaultUnit  # noqa: E402  (the stand-in heat pump; the
 M = importlib.import_module("wpo.model")
 F = importlib.import_module("wpo.fit")
 O = importlib.import_module("wpo.optimizer")
-HT = importlib.import_module("wpo.reference_tables")
 CAP = importlib.import_module("wpo.capacity")
 C = importlib.import_module("wpo.coordinator")
-T = HT.TABLES["MDC05J3E5"]
 
-# ---- the J monobloc series: 05/07/09 are one machine, per condition three points of one COP curve over the output
-assert [t["name"][:12] for t in HT.series_of(T)] == ["WH-MDC05J3E5", "WH-MDC07J3E5", "WH-MDC09J3E5"]
-assert HT.series_of(HT.TABLES["MDC07J3E5"]) == HT.series_of(T)                 # the same series from any member
-assert HT.series_of(HT.TABLES["UD05JE5"]) == [HT.TABLES["UD03JE5"], HT.TABLES["UD05JE5"]]   # split J: two machines
-assert HT.series_of(HT.TABLES["UD07JE5"]) == [HT.TABLES["UD07JE5"], HT.TABLES["UD09JE5"]]
-pts = HT.series_points(T, 7.0, 35.0)
-assert [round(c, 1) for c, _ in pts] == [5.0, 7.0, 9.0] and pts[0][1] > pts[1][1] > pts[2][1], pts
-assert abs(HT.series_cop(T, 7.0, 35.0, 3.0)[0] - pts[0][1]) < 1e-9 and HT.series_cop(T, 7.0, 35.0, 3.0)[1] == pts[0][0]
-mid = HT.series_cop(T, 7.0, 35.0, 6.0)[0]
-assert abs(mid - (pts[0][1] + pts[1][1]) / 2) < 1e-9                             # linear between the 05 and 07 points
-assert HT.series_cop(T, 7.0, 35.0, 12.0)[0] == pts[-1][1]                        # above the 09: its COP
-assert HT.series_cop(HT.TABLES["MDC09J3E5"], 7.0, 35.0, 6.0) == HT.series_cop(T, 7.0, 35.0, 6.0)   # owner of any variant: same
-cold = HT.series_points(T, -20.0, 35.0)                                          # the 07 limit near the 05 in the cold: merged
-assert all(b[0] - a[0] >= HT.MERGE_KW for a, b in zip(cold, cold[1:])), cold
-
-# ---- low-output gain of the table COP: 1 + a·max(0, 1 − q/q_ref) (unit_defaults.cop_part 0.12), none at and above the
-# smallest table point
 p = M.Params(unit=DefaultUnit(hz_kw0=0.14, hz_kw1=0.0046))
-c3 = M.table_cop(p, T, 7.0, None, 35.0, 3.0)
-b3 = M.base_cop(T, 7.0, 35.0, 3.0)
-assert abs(c3 - b3[0] * (1 + 0.12 * (1 - 3.0 / b3[1]))) < 1e-9
-assert M.table_cop(p, T, 7.0, None, 35.0, 7.0) == M.base_cop(T, 7.0, 35.0, 7.0)[0]   # above 5 kW: no gain
-
-# ---- temperature shape (R1): the table below the anchor, above it the anchor row × exp(slope·(t − anchor)), capped
-A, S_, TCAP = M.COP_ANCHOR, M.COP_SLOPE, M.COP_SLOPE_CAP
-assert M.base_cop(T, A - 1.0, 35.0, 4.0) == HT.series_cop(T, A - 1.0, 35.0, 4.0)
-ra = HT.series_cop(T, A, 35.0, 4.0)
-r7 = M.base_cop(T, 7.0, 35.0, 4.0)
-assert abs(r7[0] - ra[0] * math.exp(S_ * (7.0 - A))) < 1e-9 and r7[1] == ra[1]
-assert M.base_cop(T, TCAP + 5.0, 35.0, 4.0) == M.base_cop(T, TCAP, 35.0, 4.0)       # no extrapolation past the cap
-assert abs(M.base_cop(T, A + 1e-9, 35.0, 4.0)[0] - ra[0]) < 1e-6                  # continuous at the anchor
-
-# ---- the air at the unit (local_air): the table read at station + offset + sun / wind shift
-pe = M.Params(air_offset=0.4, air_sun=0.3, air_wind=-0.5, unit=DefaultUnit(cop_part=0.0))
-assert M.local_air(M.Params(), 300.0, 40.0) == 0.0                                  # defaults: the station
-assert abs(M.local_air(pe, 0.0, M.WIND_REF) - 0.4) < 1e-12 and abs(M.local_air(pe, None, None) - 0.4) < 1e-12
-assert abs(M.local_air(pe, 200.0, M.WIND_REF + 10.0) - (0.4 + 0.6 - 0.5)) < 1e-12
-assert not hasattr(M.Params(), "alt_offset")                                       # step 7: no fitted alt reading
-assert abs(M.table_cop(pe, T, 7.0, None, 35.0, 3.0, 200.0, M.WIND_REF + 10.0)
-           - M.base_cop(T, M.t_eff(6.9, None), 35.0, 3.0)[0]) < 1e-9      # the spot and the wind, not the sun
 
 # ---- fit_local_air: reading − station on sun and wind from the sensor-OFF hours only; jumps left out
 import random
@@ -85,10 +45,10 @@ assert F.heat_scale(hrs, {k * 3600: 3.15 for k in range(90, 100)}) == (1.0, 10) 
 assert F.heat_scale(hrs, {k * 3600: 6.0 for k in range(60, 100)})[0] == 1.25            # clamped
 assert F.scale_heat(hrs, net, ratio) == 40 and abs(hrs[0]["q"] - 3.15) < 1e-9 and hrs[99]["q"] == 3.15
 
-# ---- the optimiser's COP (a table: always table_cop) at the planned output
-s = O.Settings(table=T, flow_max=45)
+# ---- the optimiser's COP: the heat pump's numbers in use (Params.unit) at the planned output
+s = O.Settings(flow_max=45)
 f, c, pel = O._heat(p, s, 2.5, 21.0, 3.0)
-assert abs(c - M.table_cop(p, T, 3.0, None, f, 2.5)) < 1e-9 and abs(pel - 2.5 / c) < 1e-9
+assert abs(c - p.unit.cop(2.5, 3.0, f)) < 1e-9 and abs(pel - 2.5 / c) < 1e-9
 
 # ---- step 7: no local COP / heat-per-Hz / Q_min fits (the cycle model with the unit factors instead)
 assert not hasattr(F, "fit_cop_table") and not hasattr(F, "_fit_cop") and not hasattr(F, "_qmin_consistent")

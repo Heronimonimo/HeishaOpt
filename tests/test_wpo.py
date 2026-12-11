@@ -41,7 +41,7 @@ print(f"  house R² {fit.house_r2:.3f}  rmse24h {fit.house_rmse_24h:.3f} K"
       f"  hours {fit.hours_house}  validation pts {len(fit.validation)}")
 
 # ---------------------------------------------------------------- optimiser, 36 h, 15 min
-fp = P(**{**P().as_dict(), **fit.params})
+fp = P(**{**P().as_dict(), **fit.params, "unit": DefaultUnit()})
 steps = []
 for i in range(36 * 4):
     hod = (i / 4) % 24

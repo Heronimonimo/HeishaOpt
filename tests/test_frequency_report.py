@@ -5,19 +5,13 @@ from urllib.parse import parse_qs, urlparse
 PKG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "custom_components", "wp_optimizer")
 pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG]; sys.modules.setdefault("wpo", pkg)
 FR = importlib.import_module("wpo.frequency_report")
-HC = importlib.import_module("wpo.hardware_config")
-RT = importlib.import_module("wpo.reference_tables")
+MF = importlib.import_module("wpo.mapfile")
 
-# ---- the gate on the real hardware files
-FM = HC.FittedModel()
-gate = lambda code: FR.steering_support(code, FM.models.get(code), bool(RT.TABLES.get(code)))["state"]
-assert gate("MDC05J3E5") == FR.SUPPORTED                      # frequency_max_steps
-assert gate("WDG09LE5") == FR.SUPPORTED                       # max_hz at 10 grid points
-assert gate("MXC09J3E5") == FR.NO_LIMITS                      # one max_hz
-assert gate("UDZ05KE5") == FR.NO_LIMITS                       # none: shadow and the request
-assert FR.steering_support(None, None, False)["state"] == FR.UNSUPPORTED
-assert FR.steering_support("X", None, True)["state"] == FR.NO_LIMITS          # a table but no Model file
-assert FR.steering_support("X", {"frequency_limits": [{"max_hz": 50}, {"max_hz": None}]}, True, 3)["points"] == 1
+# ---- the gate: a Model in the manifest is supported (its map and frequency limits come with it), any other is not
+gate = lambda code: FR.steering_support(code, MF.entry_for(code))["state"]
+assert gate("MDC05J3E5") == FR.SUPPORTED and gate("MDC09J3E5") == FR.SUPPORTED
+assert gate("WDG09LE5") == FR.UNSUPPORTED                     # no unit map (yet)
+assert FR.steering_support(None, None)["state"] == FR.UNSUPPORTED
 
 # ---- the hourly aggregation
 H = 3600

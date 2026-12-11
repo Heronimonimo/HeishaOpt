@@ -8,7 +8,6 @@ pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG]; sys.modules.setdefault("wpo
 SM = importlib.import_module("wpo.simple_model")
 UMOD = importlib.import_module("wpo.unit_model")
 HC = importlib.import_module("wpo.hardware_config")
-U = importlib.import_module("wpo.unitmap")
 FL = importlib.import_module("wpo.frequency_limits")
 MH = importlib.import_module("wpo.measured_history")
 
@@ -72,20 +71,6 @@ assert SM.heating(p5, 30.0, 30.0, 14.0, 5.0, None) == SM.heating(p5, 30.0, 30.0,
 qs = [SM.heating(p5, f, 30.0, 14.0, 5.0, 85.0).heat_kw for f in (19.5, 30, 45, 60, 68.5)]
 assert all(b > a for a, b in zip(qs, qs[1:])), qs                     # heat rises with the frequency
 assert SM.heating(p5, 30.0, 30.0, 14.0, -10.0, 80.0).heat_kw < pt.heat_kw  # and falls with colder air
-
-# ---- the unit map on the Simple model: usable, columns end at the current limit
-model, series = FM.models["MDC05J3E5"], FM.series["J"]
-limits = FL.resolve(model.get("frequency_limits"), series.get("frequency_limits"), None, series["frequency_grid_outdoor_c"],
-                    model_steps=FL.file_steps(model.get("frequency_max_steps")))
-lo, hi = U.hz_range(limits)
-d = U.build(dict(p5), 12.0, lo, hi, pump_kw=MH.pump_kw)
-assert U.usable(d) and d["unsolved"] < d["solves"] // 4, (d["unsolved"], d["solves"])
-pk = MH.pump_kw(12.0)
-assert max(pt_[2] - pk for layer in d["cols"] for row in layer for col in row for pt_ in col) <= 2.484 + 1e-6
-cold_hot = d["cols"][0][d["air"].index(-20)][d["ret"].index(52)]
-assert cold_hot[-1][0] < hi, cold_hot[-1]          # -20 C, 52 C return: the current limit stops below the top frequency
-mild = d["cols"][0][d["air"].index(10)][d["ret"].index(28)]
-assert mild[-1][0] == round(hi, 2), mild[-1]       # mild: up to the top of the grid
 
 # ---- the file's checks
 doc = HC.load_simple_model()

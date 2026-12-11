@@ -75,14 +75,12 @@ first = inputs.fill_irr_slow(steps, 0.0)
 assert abs(first - model.smooth_irr(0.0, 400.0, 0.25)) < 1e-9
 peak = max(range(48), key=lambda i: steps[i].irr_slow)
 assert peak == 7 and steps[7].irr_slow < 400 and steps[20].irr_slow > 0     # lags and decays
-pf = P(**{**P().as_dict(), **fp})
+pf = P(**{**P().as_dict(), **fp, "unit": DefaultUnit()})
 plan = opt.optimise(pf, opt.Settings(), steps, 20.5, False)
 assert plan.ok, plan.message
 print("sun delay tests ok")
 
-# ---------------------------------------------------------------- COP frost zone
-assert model.defrost_zone(-15) == model.defrost_zone(1) == 1.0 and model.defrost_zone(7) == 0.0
-assert abs(model.defrost_zone(4) - 0.5) < 1e-9
+# ---------------------------------------------------------------- COP over the outdoor temperature (the stand-in unit)
 pc = P(unit=DefaultUnit(cop_k=0.36, cop_defrost=-0.95, cop_m=1.7))
 cops = [model.cop(pc, 35.0, t) for t in range(-10, 12, 2)]
 assert all(a <= b + 1e-9 for a, b in zip(cops, cops[1:])), cops          # never rises as it gets colder

@@ -10,10 +10,8 @@ O = importlib.import_module("wpo.optimizer")
 M = importlib.import_module("wpo.model")
 from unit_fixture import DefaultUnit  # noqa: E402
 F = importlib.import_module("wpo.fit")
-HT = importlib.import_module("wpo.reference_tables")
 
 p = M.Params(heat_loss=0.23, thermal_mass=25.0, mass_coupling=0.0, internal_gain=1.0, emitter_u=0.104, emitter_n=1.4, unit=DefaultUnit(qmin=2.3, qmin_out=0.08, hz_kw0=0.0975, hz_kw1=0.004, hz_c=0.49, cop_part=0.2))
-TAB = HT.TABLES["MDC05J3E5"]
 
 
 def steps(prices, t_out=2.0):
@@ -21,7 +19,7 @@ def steps(prices, t_out=2.0):
                    hmin=20.0, hmax=22.0) for k, pr in enumerate(prices)]
 
 
-base = dict(table=TAB, flow_max=45, min_on_steps=2, min_off_steps=2)
+base = dict(flow_max=45, min_on_steps=2, min_off_steps=2)
 hyb = dict(hybrid=True, gas_eur_kwh=2.0 / (9.77 * 0.95), gas_kwh_m3=9.77, boiler_eff=0.95, boiler_min_kw=7.0,
            boiler_max_kw=20.0, boiler_flow_max=60.0)
 st0 = steps([0.3])[0]

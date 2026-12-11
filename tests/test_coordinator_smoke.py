@@ -38,6 +38,10 @@ def setup(forecast, settled=True):
     # no home location in this stub: the weather entity (Open-Meteo: test_coordinator_parts)
     stub = DefaultUnit()                               # the stand-in heat pump (the integration has only unit maps)
     coord.unit_model = lambda: stub
+
+    async def _no_download():                          # no network in the tests: the stand-in is the map
+        return True
+    coord.async_load_unit_mapfile = _no_download
     # the stand-in unit has no Model sensor: taken as a Model with known frequency limits (else mode on runs as shadow,
     # frequency_report.py; tested there and in test_frequency_report)
     coord._support_cache = (None, {"state": "supported", "points": 10, "reason": None})

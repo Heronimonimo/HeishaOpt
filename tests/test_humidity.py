@@ -1,31 +1,17 @@
-"""Humidity in the COP: the table is read at the wet-bulb effective temperature (model.t_eff), above
-at every temperature (no frost line); through the forecast into the plan steps; the low-speed fit reads the table there too."""
+"""Humidity through the forecast into the plan steps (the unit map takes it as an axis: test_mapfile)."""
 import importlib, math, os, random, sys, types
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import ha_stub; ha_stub.install()
 pkg = types.ModuleType("wpo"); pkg.__path__ = [os.path.join(HERE, "..", "custom_components", "wp_optimizer")]; sys.modules["wpo"] = pkg
+from unit_fixture import DefaultUnit  # noqa: E402
 I = importlib.import_module("wpo.inputs"); O = importlib.import_module("wpo.optimizer")
-M = importlib.import_module("wpo.model"); HT = importlib.import_module("wpo.reference_tables")
-F = importlib.import_module("wpo.fit")
-TD = importlib.import_module("wpo.reference_tables_data")
+M = importlib.import_module("wpo.model")
 random.seed(5)
 
 # wet-bulb (Stull): known points within 0.3 K
 for t, rh, want in ((20.0, 50.0, 13.7), (7.0, 87.0, 5.98), (2.0, 84.0, 0.97), (10.0, 100.0, 10.0)):
     assert abs(M.wet_bulb(t, rh) - want) < 0.35, (t, rh, M.wet_bulb(t, rh))
-# effective temperature: rating humidity is neutral, humid air counts warmer, dry colder; also in frost
-assert M.t_eff(7.0, None) == 7.0 and abs(M.t_eff(7.0, M.RH_RATED) - 7.0) < 1e-9
-assert M.t_eff(7.0, 97.0) > 7.3 and M.t_eff(7.0, 65.0) < 6.0
-assert M.t_eff(-5.0, 97.0) > -5.0 > M.t_eff(-5.0, 60.0)                          # no frost line
-print(f"t_eff at 7 °C: {M.t_eff(7.0, 65.0):.2f} (65 %), {M.t_eff(7.0, 97.0):.2f} (97 %); at −5 °C: {M.t_eff(-5.0, 60.0):.2f} / {M.t_eff(-5.0, 97.0):.2f}")
-
-# the plan's COP: humid air is cheaper per kWh of heat, at every temperature
-tab = TD.TABLES["MDC05J3E5"]
-p = M.Params(); s = O.Settings(table=tab, capacity_learned=True, min_on_steps=1, min_off_steps=1)
-c_dry, c_wet = O._heat(p, s, 3.0, 21.0, 6.0, 65.0)[1], O._heat(p, s, 3.0, 21.0, 6.0, 97.0)[1]
-c0_dry, c0_wet = O._heat(p, s, 3.0, 21.0, 0.0, 65.0)[1], O._heat(p, s, 3.0, 21.0, 0.0, 97.0)[1]
-print(f"COP at 6 °C: {c_dry:.2f} dry, {c_wet:.2f} humid; at 0 °C: {c0_dry:.2f} / {c0_wet:.2f}")
-assert c_wet > c_dry * 1.03 and c0_wet > c0_dry and O._heat(p, s, 3.0, 21.0, 6.0, None)[1] == O._heat(p, s, 3.0, 21.0, 6.0, 85.0)[1]
+p = M.Params(unit=DefaultUnit()); s = O.Settings(min_on_steps=1, min_off_steps=1)
 
 # humidity through the forecast: weather_at gives it, steps carry it, plan rows show it (no defrost columns)
 fc = [(0.0, 1.0, 10.0, 0.0, 90.0), (3600.0, 1.0, 10.0, 0.0, 80.0)]
@@ -40,9 +26,4 @@ wet = [x["cop"] for x in on if x["rh"] == 95]; dry = [x["cop"] for x in on if x[
 if wet and dry:
     print(f"plan COP: humid {max(wet):.2f}, dry {max(dry):.2f}")
 
-# the saving per K reads the COP the same way as the plan (wet-bulb)
-sd, sw = O.saving_per_k_day(p, s, 6.0, 21.0, 0.3, 65.0), O.saving_per_k_day(p, s, 6.0, 21.0, 0.3, 97.0)
-assert sw < sd and O.saving_per_k_day(p, s, 6.0, 21.0, 0.3, None) == O.saving_per_k_day(p, s, 6.0, 21.0, 0.3, 85.0)
-assert O.saving_per_k_day(p, s, 0.0, 21.0, 0.3, 65.0) > O.saving_per_k_day(p, s, 0.0, 21.0, 0.3, 97.0)
-print(f"saving per K a day at 6 °C: €{sd:.3f} dry, €{sw:.3f} humid")
 print("humidity tests ok")
