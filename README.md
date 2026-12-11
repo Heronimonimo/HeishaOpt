@@ -7,7 +7,8 @@ Simple model of the Series. It shares no history with the code branches, so the 
 - `manifest.json`: per map the HeishaMon name, Model code, map version, path, size, SHA-256, build source and the
   interpolation-error report.
 - `<Series>/<code>-<map version>.map.gz`: gzip of one JSON header line, then little-endian float32
-  [heat kW, electricity kW] per grid point (axes in the header's `order`); electricity = compressor + outdoor fan only.
+  [heat kW, electricity kW] per grid point (axes in the header's `order`); electricity = compressor + outdoor fan
+  + the unit's electronics from 2026.12.11-3 on (header `electronics_kw_included`; before: without them), never the pump.
 
 The integration downloads its own Model's map from a URL pinned to a commit of this branch and accepts it only with
 the size and SHA-256 listed in its own `maps/manifest.json`.
@@ -15,3 +16,4 @@ the size and SHA-256 listed in its own `maps/manifest.json`.
 | Map version | Source | Notes |
 |---|---|---|
 | 2026.12.11-2 | J monobloc (MDC05/07/09J3E5), SVA19 A (KEYMARK + rated A7, 5J slip corrected), round MAPS2 | heating; air 1 K, return 4 K, 4 Hz, humidity 5 %, flow geometric ×1.2 (7…31 l/min) |
+| 2026.12.11-3 | as 2026.12.11-2, round MAPS3 | the electronics (10 W) in the values; the frequency steps in the header |
