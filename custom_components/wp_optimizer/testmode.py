@@ -66,7 +66,7 @@ class TestModeMixin:
         if not s.get("test_mode"):
             self._test_since = None
             return False
-        if s["mode"] != "on":
+        if not self.steering_live():
             return False
         if self._test_since is None:
             self._test_since, self._test_msg = now, None

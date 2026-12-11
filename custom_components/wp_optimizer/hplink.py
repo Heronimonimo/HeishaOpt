@@ -247,7 +247,7 @@ class HpLinkMixin:
         from .util import _float
         cur = {k: _float(self.hass, eid) for k, eid in ids.items()}
         todo = HCV.changes(c, cur)
-        if not todo or self.settings.get("mode") != "on" or not self.settings.get("control_curve"):
+        if not todo or not self.steering_live() or not self.settings.get("control_curve"):
             self.curve_info["written"] = "nothing moved" if not todo else "not written (mode on and *Set the heating curve* needed)"
             return {}
         for k, v in todo.items():

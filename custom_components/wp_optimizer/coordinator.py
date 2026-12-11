@@ -34,6 +34,7 @@ from .rules_delivery import RulesCheckMixin
 from .discovery import resolve
 from .errors import ErrorsMixin, ErrorWatch
 from .model_report import ModelReportMixin
+from .frequency_report import FrequencyReportMixin
 from .settings_migrate import coerce, entry_settings
 from .fit import FitResult
 from .fitting import FittingMixin
@@ -76,7 +77,7 @@ MASS_INIT_H = CFG["house"]["mass_init_h"]    # a stored building-mass temperatur
 
 
 class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, TestModeMixin, PumpMixin, UnitFactorsMixin,
-                     HpLinkMixin, HeatSourcesMixin, DefrostGuardMixin, ErrorsMixin, ModelReportMixin,
+                     HpLinkMixin, HeatSourcesMixin, DefrostGuardMixin, ErrorsMixin, ModelReportMixin, FrequencyReportMixin,
                      RulesCheckMixin):
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
         self.hass, self.entry = hass, entry

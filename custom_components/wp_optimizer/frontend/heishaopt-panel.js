@@ -607,6 +607,7 @@
     .banner.error ha-icon { color: var(--error-color, #db4437); } .banner.warning ha-icon { color: var(--warning-color, #ffa600); }
     .banner.error { border-color: var(--error-color, #db4437); background: rgba(219,68,55,.08); }
     .banner.warning { border-color: var(--warning-color, #ffa600); background: rgba(255,166,0,.08); }
+    .banner.info { border-color: var(--primary-color, #03a9f4); background: rgba(3,169,244,.07); } .banner.info ha-icon { color: var(--primary-color, #03a9f4); }
     .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
     .tile { border: 1px solid var(--divider-color); border-radius: 10px; padding: 8px 10px; cursor: pointer; display: flex; gap: 8px; align-items: center; min-width: 0; }
     .tile .v { font-size: 16px; font-weight: 500; overflow-wrap: anywhere; } .tile .l { font-size: 12px; color: var(--secondary-text-color); overflow: hidden; text-overflow: ellipsis; }
@@ -976,7 +977,36 @@
       }
       const hl = this.st(this.E('health'));
       if (hl && hl.state !== 'ok') out.push(['warning', 'Sensor health: ' + hl.state + ((hl.attributes.reduced || []).length ? ' — ' + hl.attributes.reduced.join('; ') : ''), 'mdi:heart-pulse']);
-      this.$banner.replaceChildren(...out.map(([lvl, t, icon]) => h('div', { class: 'banner ' + lvl }, h('ha-icon', { icon: icon || (lvl === 'error' ? 'mdi:alert-circle' : 'mdi:alert') }), h('span', { html: md(t) }))));
+      const boxes = out.map(([lvl, t, icon]) => h('div', { class: 'banner ' + lvl }, h('ha-icon', { icon: icon || (lvl === 'error' ? 'mdi:alert-circle' : 'mdi:alert') }), h('span', { html: md(t) })));
+      const sup = this.supportBox();
+      this.$banner.replaceChildren(...(sup ? [sup] : []), ...boxes);
+    }
+    // Steering needs the Model's compressor frequency limits (frequency_report.py, ADR-0009): without them HeishaOpt
+    // runs in shadow mode and asks for the unit's frequency data (a prefilled GitHub issue the user submits).
+    supportBox() {
+      const s = this.ws.support;
+      if (!s || s.state === 'supported' || (LS.get('supportHideUntil', 0) > Date.now())) return null;
+      const model = s.model ? 'WH-' + s.model : 'your heat pump';
+      let t;
+      if (s.state === 'unsupported') {
+        t = '**HeishaOpt does not support ' + model + ' yet.** It runs in **shadow mode**: it plans and shows what it would do, but does not steer. A supported unit needs public data for its Model (a Panasonic capacity table or Heat Pump KEYMARK points) and reliable compressor frequency limits.';
+      } else {
+        t = '**Help HeishaOpt steer your heat pump (' + model + ').** HeishaOpt runs in **shadow mode** for this heat pump: it makes a plan and shows what it would do, but does not steer yet.\n\n' +
+          'To steer a Panasonic heat pump well, HeishaOpt needs **reliable compressor frequency limits** for its Model: the lowest and highest frequency the compressor runs at, per outdoor temperature. The heat pump changes these limits in steps as it gets colder, and they decide how much heat it can deliver and at what cost. For your Model they are not known yet.\n\n' +
+          'Your Home Assistant history probably holds them. **Share frequency data** prepares a GitHub issue with only the lowest and highest hourly frequency per 1 °C of your unit\'s own outdoor reading, how many hours each value rests on, your Model and the HeishaOpt version: no location, names or time series. You review it and submit it yourself on GitHub; nothing is sent automatically. Once enough reports agree, steering is enabled for your Model in an update.';
+      }
+      let status = null;
+      if (s.missing && s.missing.length) status = 'Needs the compressor frequency and the heat pump\'s own outdoor temperature sensors (HeishaMon) in the settings.';
+      else if (!s.ready) status = 'Reading your history…';
+      else if (s.error) status = 'Could not read the history: ' + s.error;
+      else if (!s.url) status = 'Not enough history yet: ' + (s.hours || 0) + ' of ' + s.min_hours + ' whole running hours. Come back after a few cold days.';
+      const hide = (days) => { LS.set('supportHideUntil', Date.now() + days * 86400000); this.renderBanners(); };
+      const btns = [];
+      if (s.state !== 'unsupported' && s.url) btns.push(h('a', { class: 'chipbtn', href: s.url, target: '_blank', rel: 'noopener', title: 'Opens a prefilled GitHub issue; you review and submit it yourself', onclick: () => setTimeout(() => hide(90), 500) }, 'Share frequency data'));
+      btns.push(h('button', { class: 'chipbtn', onclick: () => hide(30) }, 'Not now'));
+      return h('div', { class: 'banner info support' }, h('ha-icon', { icon: 'mdi:sine-wave' }),
+        h('div', {}, h('span', { html: md(t) }), status ? h('div', { class: 'note', html: md(status) }) : null,
+          h('div', { class: 'chips', style: 'margin-top:8px' }, ...btns)));
     }
 
     // ---- blocks

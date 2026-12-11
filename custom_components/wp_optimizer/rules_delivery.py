@@ -252,7 +252,7 @@ async def options_rules(flow, user_input):
     if user_input is not None:
         if not user_input.get("install"):
             return flow.async_create_entry(data=flow._entry_options())
-        if coord.settings.get("mode") != "on":
+        if not coord.steering_live():
             errors["base"] = "rules_mode_on"
         else:
             base, _src = coord.heishamon_host()

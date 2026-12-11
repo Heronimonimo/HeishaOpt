@@ -260,7 +260,7 @@ class PlanningMixin:
                         table=TABLES.get(self.table_key) if self.table_key else None,
                         capacity_learned=self._cap_in_use,
                         ramp=self.build_ramp(step), lowload=bool(s["lowload"]), minload_margin=s["minload_margin"],
-                        off_kw=OFF_KW_STOPPED if s["mode"] == "on" and self.hp_stop_active() else OFF_KW,
+                        off_kw=OFF_KW_STOPPED if self.steering_live() and self.hp_stop_active() else OFF_KW,
                         hybrid=bool(s["hybrid"]),
                         # an electric element supplements the heat pump: always alongside it (a room source too)
                         hybrid_parallel=bool(s["hybrid_parallel"]) or s.get("hybrid_source") == "electric_element",

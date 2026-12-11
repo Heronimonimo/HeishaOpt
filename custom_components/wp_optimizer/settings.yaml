@@ -567,6 +567,16 @@ errors:                         # heat-pump errors (errors.py: HeishaMon TOP44)
   show_h: 24                    # h: a new error shows this long at the top of the panel and as a repair issue
   keep: 20                      # errors kept in the history (attribute history of sensor.wpo_heat_pump_error)
 
+frequency_report:               # frequency_report.py (ADR-0009): steering needs the Model's frequency limits
+  steering_min_points: 3        # a Model steers (mode on) when its Model file gives max_hz at this many grid points
+                                # (or frequency_max_steps); else shadow mode and the request for frequency data
+  days: 1825                    # days of the recorder's hourly long-term statistics read for the report (~5 years)
+  refresh_h: 24                 # hours between two reads of them
+  min_run_hz: 15.0              # Hz: an hour whose lowest frequency is at least this ran the whole hour
+  dhw_kw: 0.05                  # kW: an hour with more hot-water heat than this is left out (its own limits)
+  max_jump_k: 3.0               # K: an hour whose outdoor reading moved more than this is left out (sensor switch)
+  near_hz: 1.5                  # Hz: hours within this of a reading's highest / lowest hourly mean count as at it
+  min_hours: 50                 # whole running heating hours before the report can be shared
 internal_settings:              # former settings, fixed since step 7 (no entity; tuning constants)
   horizon_h: 48                 # Max planning horizon (the plan also ends at the forecast) [h]
   replan_min: 15                # Replan interval [min]

@@ -490,7 +490,7 @@ class LiveMixin:
         if mode == "off":
             self.control_last = []
             return
-        live = mode == "on"
+        live = self.steering_live()                  # mode on and the frequency limits known (else shadow)
         if live != self._was_live:
             self.controller = Controller()           # a clean start when going live (or back)
             self._was_live = live

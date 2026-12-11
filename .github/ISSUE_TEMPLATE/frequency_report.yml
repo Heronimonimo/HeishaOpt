@@ -1,0 +1,33 @@
+name: Frequency report
+description: Share your heat pump's compressor frequency limits so HeishaOpt can steer your Model (aggregates only)
+title: "Frequency report: <Model code>"
+labels: ["frequency-report"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you! HeishaOpt steers a Panasonic heat pump only when it knows reliable compressor frequency limits for
+        its Model: the lowest and highest frequency per outdoor temperature (ADR-0009). HeishaOpt fills in the block
+        below from your recorder's hourly statistics (button *Share frequency data* in the panel): per 1 °C of your
+        unit's own outdoor reading the lowest and highest hourly mean frequency over whole running heating hours (hot
+        water and backup heater left out) and the hours behind each value, your Model, HeishaMon's model string and the
+        HeishaOpt version. No location, no entity names, no time series. Please do not add personal data.
+        A maintainer accepts the report with the label `accepted`; when enough independent reports agree, the limits
+        go into the Model file (with this issue as their source) and steering is enabled for the Model.
+  - type: textarea
+    id: report
+    attributes:
+      label: Report
+      description: Keep the ```yaml fences. bins rows are [outdoor_c, hours, min_hz, max_hz, near_min_hours, near_max_hours].
+      value: |
+        ```yaml
+        heishaopt_frequency_report: 1
+        model: "MDC05J3E5"
+        ```
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes (optional)
+      description: Anything unusual, e.g. an alternative outdoor sensor, a changed heating curve or a quiet mode.

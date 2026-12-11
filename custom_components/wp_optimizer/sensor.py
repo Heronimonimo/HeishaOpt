@@ -264,6 +264,8 @@ def _control_state(c):
         return "off"
     if mode != "on":
         return "shadow"
+    if c.steering_support()["state"] != "supported":
+        return "shadow (no frequency limits)"
     return "paused" if any(c.controller.is_paused(_time.time(), i) for i in ("target", "alt", "defrost", "pump")) else "on"
 
 
@@ -273,7 +275,9 @@ def _control_attrs(c) -> dict:
             "paused_until": {k: _iso(v) for k, v in ctl.paused.items()},
             "last_commands": [{**e, "ts": _iso(e["ts"])} for e in c.control_last],
             "items": {k: c.settings.get(f"control_{k}") for k in ("target", "alt", "pump")},
-            "note": "mode shadow: the log shows what would be sent (dry run); mode on: what was sent"}
+            "steering_support": c.steering_support(),
+            "note": "mode shadow: the log shows what would be sent (dry run); mode on: what was sent (only for a "
+                    "Model with known frequency limits; else shadow)"}
 
 
 def _alt_now(c):

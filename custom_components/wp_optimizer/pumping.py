@@ -286,7 +286,7 @@ class PumpMixin:
     # ---- each update
     def _pump_update(self, now: float, running: bool, unsafe: bool, step: dict | None, test: bool) -> None:
         """Run the calibration, and set pump_want for the controller."""
-        live = self.settings["mode"] == "on"
+        live = self.steering_live()
         cur = self.duty_seen(now)
         if self._pump_restore is not None and live and cur is not None:
             if round(cur) != self._pump_restore:
@@ -341,7 +341,7 @@ class PumpMixin:
         c = self.pump_curve_now()
         steer = c is not None and bool(self.settings.get("control_pump"))
         if q <= 0 or flow is None:
-            if self.settings.get("mode") == "on" and self.hp_stop_active():
+            if self.steering_live() and self.hp_stop_active():
                 return 0.0, None
             if steer:
                 mf = float(self.settings["pump_min_flow"])

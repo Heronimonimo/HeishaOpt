@@ -184,6 +184,14 @@ def panel_data(hass, entry) -> dict:
             report = {"url": r["url"], "report": r["report"]}
         except Exception:  # noqa: BLE001 - the panel works without it
             report = None
+    support = None
+    if coord is not None:
+        try:                                  # steering needs the Model's frequency limits (frequency_report.py)
+            support = coord.support_panel()
+            if support.get("state") != "supported":
+                hass.async_create_task(coord.async_frequency_report())   # refreshed at most daily
+        except Exception:  # noqa: BLE001 - the panel works without it
+            support = None
     guard = None
     if coord is not None:
         try:                                  # the defrost guard's status and the rules to paste (defrost_guard.py)
@@ -192,6 +200,8 @@ def panel_data(hass, entry) -> dict:
             guard = None
     return {"version": _version(), "entry_id": entry.entry_id, "sources": sources, "entities": ents,
             "model_report": report,
+            # the steering gate and the request for frequency data (the box at the top; frequency_report.py)
+            "support": support,
             "attributes": attrs, "settings": settings, "learned": learned,
             # the tariff (tariff.panel_info): kind, all-in prices, off-peak windows, weekend and holidays
             "tariff": tariff_info,

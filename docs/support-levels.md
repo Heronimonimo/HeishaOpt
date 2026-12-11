@@ -104,3 +104,7 @@ note: "short, no personal data"    # optional
 Only these fields are kept. No location, no entity names, no raw data. A maintainer accepts a report with the label
 `accepted`; the workflow *User model reports* then updates `tools/modelbuild/config/user_reports.yaml` (issue number,
 Model, version and the numbers; no author) and the generated docs.
+
+## Steering needs frequency limits (ADR-0009)
+
+HeishaOpt steers a heat pump (mode on) only when its Model file gives the compressor's maximum frequency per outdoor temperature (at least 3 points of the Series grid, or `frequency_max_steps`). Without them it runs in shadow mode and the panel asks for a *Frequency report*: per 1 °C of the unit's own outdoor reading the lowest and highest hourly mean frequency over whole running heating hours, from the recorder's hourly statistics, opened as a prefilled GitHub issue (label `frequency-report`) that the user reviews and submits. Accepted reports that agree become the Model file's limits, with the issues as their source. A heat pump with neither a Panasonic table nor KEYMARK data (no Model file) is unsupported.
