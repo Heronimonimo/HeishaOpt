@@ -24,6 +24,9 @@ PASSWORD_KEYS = ("wifi_password", "mqtt_password")
 NOT_POSTED = ("mqtt_ca_cert", "ota_password")     # an info text / never returned; the update password is not touched
 ON, OFF = "enabled", "disabled"
 TIMEOUT_S = 10
+# HeishaMon's web server answers HTTP/1.1 without "Connection: close" but drops the connection afterwards; the shared
+# session would reuse it and the next request fails (ServerDisconnectedError on POST /savesettings, 11 Dec 2026)
+NO_REUSE = {"Connection": "close"}
 
 
 class HmError(Exception):
@@ -82,7 +85,7 @@ class HmClient:
     async def get_json(self, path: str) -> dict:
         import aiohttp
         try:
-            async with self._session().get(self.base + path, timeout=aiohttp.ClientTimeout(total=TIMEOUT_S)) as r:
+            async with self._session().get(self.base + path, headers=NO_REUSE, timeout=aiohttp.ClientTimeout(total=TIMEOUT_S)) as r:
                 if r.status != 200:
                     raise HmError(f"GET {path}: HTTP {r.status}")
                 return await r.json(content_type=None)
@@ -92,7 +95,7 @@ class HmClient:
     async def get_text(self, path: str) -> str:
         import aiohttp
         try:
-            async with self._session().get(self.base + path, timeout=aiohttp.ClientTimeout(total=TIMEOUT_S)) as r:
+            async with self._session().get(self.base + path, headers=NO_REUSE, timeout=aiohttp.ClientTimeout(total=TIMEOUT_S)) as r:
                 if r.status != 200:
                     raise HmError(f"GET {path}: HTTP {r.status}")
                 return await r.text()
@@ -102,7 +105,7 @@ class HmClient:
     async def post_form(self, path: str, fields: list[tuple[str, str]]) -> None:
         import aiohttp
         try:
-            async with self._session().post(self.base + path, data=fields, allow_redirects=False,
+            async with self._session().post(self.base + path, data=fields, headers=NO_REUSE, allow_redirects=False,
                                             timeout=aiohttp.ClientTimeout(total=TIMEOUT_S)) as r:
                 if r.status not in (200, 301, 302, 303):
                     raise HmError(f"POST {path}: HTTP {r.status}")
@@ -112,7 +115,7 @@ class HmClient:
     async def post_text(self, path: str, text: str) -> None:
         import aiohttp
         try:
-            async with self._session().post(self.base + path, data=text.encode(), allow_redirects=False,
+            async with self._session().post(self.base + path, data=text.encode(), headers=NO_REUSE, allow_redirects=False,
                                             timeout=aiohttp.ClientTimeout(total=TIMEOUT_S)) as r:
                 if r.status not in (200, 301, 302, 303):
                     raise HmError(f"POST {path}: HTTP {r.status}")

@@ -111,4 +111,30 @@ r = run(W.options_step(flow, {"confirm": True}))
 assert r["type"] == "abort" and r["reason"] == "heishamon_done" and hm4.cfg["topics_installer"] == "enabled", r
 r = run(W.options_step(flow, None))
 assert r["type"] == "abort" and "on" in r["description_placeholders"]["result"]
+# the real client: every request asks HeishaMon to close the connection (it drops kept-alive ones: the shared
+# session's reuse gave ServerDisconnectedError on POST /savesettings, 11 Dec 2026)
+seen = []
+
+
+class _Resp:
+    status = 200
+    async def __aenter__(self): return self
+    async def __aexit__(self, *a): return False
+    async def json(self, content_type=None): return {"x": 1}
+    async def text(self): return ""
+
+
+class _Sess:
+    def get(self, url, **kw): seen.append(("GET", kw.get("headers"))); return _Resp()
+    def post(self, url, **kw): seen.append(("POST", kw.get("headers"))); return _Resp()
+
+
+if "aiohttp" not in sys.modules:
+    try:
+        import aiohttp  # noqa: F401
+    except ImportError:                                     # a stand-in: only what the client touches
+        sys.modules["aiohttp"] = types.SimpleNamespace(ClientTimeout=lambda total=None: None, ClientError=OSError)
+cl = W.HmClient(None, "192.0.2.10"); cl._session = lambda: _Sess()
+run(cl.get_json("/getsettings")); run(cl.post_form("/savesettings", [("a", "b")])); run(cl.get_text("/x"))
+assert len(seen) == 3 and all(h == {"Connection": "close"} for _, h in seen), seen
 print("hmweb tests ok")
