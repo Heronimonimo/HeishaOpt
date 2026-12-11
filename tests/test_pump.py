@@ -1,5 +1,6 @@
-"""Pump duty: the curve fit on the calibration measured on 3 Dec 2026 (WH-MDC05J3E5, compressor off), the best duty,
-the calibration sequence against a simulated pump, and steering through the coordinator."""
+"""Pump duty: the curve fit on the calibration measured on 3 Dec 2026 (WH-MDC05J3E5, compressor off), the plan's pump
+flow (optimizer.pump_choice: least heat pump + pump electricity), the calibration sequence against a simulated pump,
+and steering through the coordinator (the duty for the plan's flow)."""
 import asyncio, os, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -18,23 +19,40 @@ assert c is not None and c.floor_duty == 80 and abs(c.floor_rpm - 1400) < 1, c
 assert abs(c.flow(96) - 18.0) < 0.3 and abs(c.flow(80) - 11.3) < 0.3 and abs(c.flow(70) - c.flow(80)) < 1e-9
 assert c.p0 is not None and abs(c.watts(96) - 29.0) < 1.5 and abs(c.watts(120) - 58.7) < 3.0 and c.rms_w < 1.5, c.summary()   # the speed bends a little below the line at the top
 assert P.PumpCurve.from_dict(c.to_dict()).to_dict() == c.to_dict()
-# best duty: the ΔT stays about 3.1-3.5 K (W/K from the COP table: 12 at 2.9 kW ... 48 at 5.5 kW)
-for q, wk, lo, hi in ((2.9, 12, 82, 86), (3.5, 18, 87, 92), (4.5, 37, 99, 105), (5.5, 48, 105, 112)):
-    d, why = P.best_duty(c, q, wk, 10.0, 3.2)
-    assert lo <= d <= hi and 3.0 <= P.delta_t(q, c.flow(d)) <= 3.6, (q, d, why)
-assert P.best_duty(c, 2.9, 12, 15.0, 3.2)[0] >= 88                      # the minimum flow wins
-assert P.best_duty(c, 7.0, 80, 10.0, 3.2)[0] == 120                     # not above the calibrated range
-# without watts (no meter): the lowest duty with ΔT ≤ target
+# without watts (no meter): no power curve (the plan then takes the unit map's own pump power)
 c2 = P.PumpCurve.fit([(d, r, f, None) for d, r, f, _ in PTS])
 assert c2.p0 is None
-d, why = P.best_duty(c2, 3.5, None, 10.0, 3.2)
-assert P.delta_t(3.5, c2.flow(d)) <= 3.2 < P.delta_t(3.5, c2.flow(d - 1)) and "ΔT" in why, (d, why)
 # a meter in 200 W steps (HeishaMon's own consumption): no usable power curve
 c3 = P.PumpCurve.fit([(d, r, f, 200.0 * (i % 2)) for i, (d, r, f, _) in enumerate(PTS)])
 assert c3 is not None and c3.p0 is None
 # not a pump curve: flat readings
 assert P.PumpCurve.fit([(d, 1400, 11.3, 17) for d, *_ in PTS]) is None
 
+
+# ---- the plan's pump flow: the least heat pump + pump electricity over the curve's flows
+O = importlib.import_module("wpo.optimizer"); M = importlib.import_module("wpo.model")
+
+
+class FlowUnit:
+    """A stand-in map with a flow axis: the compressor's electricity rises 3 % per K of outlet (a lower pump flow:
+    a higher outlet for the same mean water), the map's own (generic) pump 0.02 kW."""
+    def by_heat(self, q, air, flow=None, rh=None, irr=None, wind=None, lpm=None):
+        return 30.0, q / 4.0 * (1 + 0.03 * (flow - 30.0)) + self.pump_kw(lpm)
+
+    def pump_kw(self, lpm):
+        return 0.02
+
+
+pp = M.Params(unit=FlowUnit())
+flows = tuple((round(c.flow(d), 2), c.watts(d) / 1000.0) for d in range(80, 121, 4))
+lpm, e = O.pump_choice(pp, O.Settings(pump_flows=flows), 4.5, 35.0, 5.0)
+cost = lambda q, l, w: FlowUnit().by_heat(q, 5.0, 35.0 + q / (4.186 * l / 60) / 2)[1] - 0.02 + w   # (no loop_dt: mean = 35)
+assert 13.0 < lpm < 26.5 and all(e <= cost(4.5, l, w) + 1e-12 for l, w in flows), (lpm, e, [round(cost(4.5, l, w), 4) for l, w in flows])
+lo_q = O.pump_choice(pp, O.Settings(pump_flows=flows), 2.0, 30.0, 5.0)[0]
+assert lo_q <= lpm, (lo_q, lpm)                                        # less heat: a lower flow is enough
+assert O.pump_choice(pp, O.Settings(), 4.5, 35.0, 5.0) is None          # no pump steering: the usual flow
+assert abs(O._cop_at(pp, O.Settings(pump_flows=flows), 4.5, 35.0, 5.0) - 4.5 / e) < 1e-9
+print(f"plan's pump flow: {lpm:.1f} l/min at 4.5 kW, {lo_q:.1f} at 2 kW")
 
 # ---- the calibration against a simulated pump (the measured curve, an S0 meter lagging 90 s)
 def sim(duty_hist, t):
@@ -94,12 +112,12 @@ async def main():
     await tick()
     assert calls()[-1][2]["value"] == 80, calls()
     st.set("number.pump_duty", 80.0)
-    # the plan heats again: the best running duty at once (no COP table here: ΔT ≤ 3.2 K)
+    # the plan heats again: the duty for the plan's pump flow at once (the lowest duty giving at least that flow)
     co._stop_ts = time.time() - 3600                            # past the min off time
-    for s in co.plan.steps: s["q_set"], s["mode"] = 3.5, "normal"
+    for s in co.plan.steps: s["q_set"], s["mode"], s["pump_lpm_plan"] = 3.5, "normal", 15.0
     await tick()
     v = calls()[-1][2]["value"]
-    assert 84 <= v <= 96 and P.delta_t(3.5, c.flow(v)) <= 3.2, (v, co.pump_want)
+    assert v == min(d for d in c.duties() if c.flow(d) >= 14.95), (v, co.pump_want)
     st.set("number.pump_duty", float(v)); st.set("sensor.freq", 30)
     n = len(calls())
     # hot water: back to the user's duty
@@ -150,7 +168,8 @@ async def main():
     st = {"q": 2.9, "flow": 31.0, "t_out": 6.0, "rh": 85, "irr": 0, "wind": 10}
     lpm = c.flow(96)
     assert abs(co2.plan_return(st) - round(31.0 - 2.9 / (lpm / 60 * 4.186), 1)) < 1e-9, (co2.plan_return(st), lpm)
-    co2.settings["control_pump"] = True                                   # the duty the steering would choose
+    co2.settings["control_pump"] = True                                   # the plan's pump flow
+    st["pump_lpm_plan"] = 15.0
     r = co2.plan_return(st)
     assert r is not None and 26.0 < r < 29.5, r
     assert co2.plan_return({"q": 0.0, "flow": None}) is None              # off: no return

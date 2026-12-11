@@ -15,10 +15,18 @@ import bisect
 import math
 
 from .config import CFG, setting_default
-from .model import (Params, water_mass, cop, local_air, local_hour, unit_of, flow_for, hz_at, mass_step, outlet_rise, qmax, qmin_at, room_step, sun_kw,
+from .model import (COP_RANGE, Params, water_mass, cop, local_air, local_hour, unit_of, flow_for, hz_at, mass_step, outlet_rise, qmax, qmin_at, room_step, sun_kw,
                     water_steady, water_step, OFF_DROP_TAU_H, OFF_DROP_RECOVER_H)
 
 _P = CFG["plan"]
+
+
+CW_KJ = 4.186                        # kJ/(kg·K): water, 1 l ≈ 1 kg
+
+
+def _round1(x: float | None) -> float | None:
+    return None if x is None else round(x, 1)
+
 GRID_STEP = _P["grid_step"]          # K
 TIE_BREAK = _P["tie_break"]          # €/kWh heat, makes equal-cost plans unique (prefers less heat)
 START_TIE_KWH = _P["start_tie_kwh"]  # kWh of electricity (at the step's price) per compressor start: prefers fewer starts
@@ -51,6 +59,10 @@ class Settings:
     lowload: bool = bool(setting_default("lowload"))  # low-load mode: Q_min at minimum frequency (soft-start target)
     minload_margin: float = float(setting_default("minload_margin"))  # kW above Q_min still counted as minimum load (block averages land there)
     off_kw: float = OFF_KW           # kW in an off step: the water pump running, or the unit idle when it is switched off
+    # the pump flows the pump steering can set while heating, with the pump's electricity at each: ((l/min, kW), ...)
+    # from the calibrated pump curve (Pump: steer pump duty on); the plan takes per step the one with the least heat
+    # pump + pump electricity (the unit map has the flow as an axis). Empty: the pump's usual flow (the map's lpm)
+    pump_flows: tuple = ()
     # hybrid: a second heat source (off: the heat pump alone, as before). The "boiler" fields hold for every kind:
     # a gas boiler or an electric element in the water circuit, a pellet stove or an airco in the room
     hybrid: bool = False
@@ -215,10 +227,35 @@ def _unit(p: Params, s: Settings):
     return unit_of(p)
 
 
+def pump_choice(p: Params, s: Settings, q: float, flow: float, t_out: float, rh: float | None = None,
+                irr: float | None = None, wind: float | None = None) -> tuple[float, float] | None:
+    """(l/min, electricity kW incl. the pump) for heat q at this outlet: the pump flow of s.pump_flows with the least
+    heat pump + pump electricity. The radiators need the water's mean (flow − outlet_rise); at a higher pump flow the
+    outlet sits closer to it (half the smaller ΔT), so the compressor works a little less hard, and the pump uses
+    more. The unit map gives the first, the calibrated pump curve the second. None without pump flows."""
+    u = _unit(p, s)
+    if not s.pump_flows or q <= 0 or not hasattr(u, "pump_kw"):
+        return None
+    mean = flow - outlet_rise(p, q)
+    best = None
+    for lpm, pk in s.pump_flows:
+        out = mean + q / (CW_KJ * max(0.5, lpm) / 60.0) / 2.0
+        e = u.by_heat(q, t_out, out, rh, irr, wind, lpm=lpm)[1]
+        if e is not None and e > 0:
+            if pk is not None:                         # the own pump's watts at that flow, not the map's generic pump
+                e += pk - u.pump_kw(lpm)
+            if best is None or e < best[1]:
+                best = (lpm, e)
+    return best
+
+
 def _cop_at(p: Params, s: Settings, q: float, flow: float, t_out: float, rh: float | None = None,
             irr: float | None = None, wind: float | None = None) -> float:
-    """COP for heat q at this flow temperature from the heat pump's numbers in use (Params.unit: the unit map). The
-    plan and the saving per K both use this, so they agree."""
+    """COP for heat q at this flow temperature from the heat pump's numbers in use (Params.unit: the unit map), at
+    the plan's pump flow (pump_choice) when the pump is steered. The plan and the saving per K both use this."""
+    pc = pump_choice(p, s, q, flow, t_out, rh, irr, wind)
+    if pc is not None:
+        return max(COP_RANGE[0], min(COP_RANGE[1], max(q, 0.05) / pc[1]))
     return _unit(p, s).cop(q, t_out, flow, rh, irr, wind)
 
 
@@ -637,6 +674,8 @@ def _optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m
             "rh": None if st.rh is None else round(st.rh),
             "t_mass": None if tm2 is None else round(tm2, 2),
             "alt_sensor": alt_needed(s, st, q),
+            "pump_lpm_plan": _round1((pump_choice(p, s, q, f, st.t_out, st.rh, st.irr, st.wind) or (None,))[0])
+                             if q > 0 and f is not None else None,
             "q_max": round(qmax_step(p, s, st), 2), "q_max_off": None if st.qmax_off is None else round(st.qmax_off, 2),
             "q_limit": None if st.q_limit is None else round(st.q_limit, 2),
             "p_limit": None if st.p_limit is None else round(st.p_limit, 3),

@@ -251,20 +251,6 @@ class LiveTrim:
         return t
 
 
-def best_duty(curve: PumpCurve, q_kw: float, wk: float | None, min_flow: float, dt_k: float) -> tuple[int, str]:
-    """The duty for heat q (kW) while running. wk: compressor W per K warmer water (None: unknown). With a power
-    curve and wk: the least pump W + wk·½ΔT; else the lowest duty with ΔT ≤ dt_k. Never below min_flow."""
-    ok = [d for d in curve.duties() if curve.flow(d) >= min_flow] or [curve.duty_max]
-    if curve.p0 is not None and wk is not None and q_kw > 0:
-        d = min(ok, key=lambda d: curve.watts(d) + wk * delta_t(q_kw, curve.flow(d)) / 2.0)
-        return d, (f"least pump + compressor: {curve.flow(d):.1f} l/min, ΔT {delta_t(q_kw, curve.flow(d)):.1f} K, "
-                   f"pump {curve.watts(d):.0f} W ({wk:.0f} W/K)")
-    if q_kw > 0:
-        d = next((d for d in ok if delta_t(q_kw, curve.flow(d)) <= dt_k), ok[-1])
-        return d, f"ΔT {delta_t(q_kw, curve.flow(d)):.1f} K (target {dt_k:g} K): {curve.flow(d):.1f} l/min"
-    return ok[0], "no heat planned"
-
-
 @dataclass
 class Calibration:
     """Steps the duty through a grid around the user's own, holds each CAL_SETTLE_S + CAL_MEASURE_S and averages

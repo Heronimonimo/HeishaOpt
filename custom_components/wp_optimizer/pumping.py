@@ -7,7 +7,7 @@ and returns to it. It stops (and returns to the user's duty) when the compressor
 begins, or the mode leaves on. The user's duty is stored first, so a restart in between puts it back.
 
 Steering: the user's own duty is kept as the base. Planned off (compressor off): the floor duty. Running or
-about to run: the best duty for the planned heat (pumpctl.best_duty). Hot water, defrost, test mode, or no curve:
+about to run: the duty for the plan's pump flow (the plan chooses it per step: optimizer.pump_choice). Hot water, defrost, test mode, or no curve:
 the base. Switched off: back to the base once.
 
 Stop in off steps (switch "Stop the heat pump and its pump in planned off steps", the user's Node-RED rule): the
@@ -21,6 +21,7 @@ is switched on again, and never with a hot-water tank (HeishaMon TOP100): switch
 from __future__ import annotations
 
 import logging
+import math
 import time as _time
 
 from homeassistant.util import dt as dt_util
@@ -29,8 +30,8 @@ from .config import CFG
 from .const import (SRC_HEX_OUT, SRC_OUTDOOR, SRC_DHW_INSTALLED, SRC_ELEC, SRC_HP_SWITCH, SRC_INLET, SRC_OUTLET, SRC_PUMP, SRC_PUMP_DUTY,
                     SRC_PUMP_SPEED)
 from .measured_history import CIRCUIT_SHIFT
-from .model import unit_of
-from .pumpctl import CAL_GAP_S, CAL_MARGIN_S, DUTY_BAND, Calibration, LiveTrim, PumpCurve, best_duty, delta_t
+from .optimizer import pump_choice
+from .pumpctl import CAL_GAP_S, CAL_MARGIN_S, DUTY_BAND, Calibration, LiveTrim, PumpCurve, delta_t
 from .util import _float
 
 _LOGGER = logging.getLogger(__name__.rpartition(".")[0] + ".coordinator")
@@ -41,6 +42,7 @@ LOOP_DT_Q = [0.5 * k for k in range(1, 25)]     # kW: the heat of the ΔT table 
 WATER_PUMP_MIN = CFG["house"]["water_pump_min_lpm"]   # l/min: a pump flow this high or more counts as running
 
 
+PUMP_PLAN_FLOWS = 8     # pump flows the plan chooses from (optimizer.Settings.pump_flows)
 DUTY_JUDGE_S = 90.0   # s a differing duty reading must stand before the pump's flow judges it (stale or real)
 
 def cal_drop(ct: dict | None) -> dict | None:
@@ -322,8 +324,7 @@ class PumpMixin:
             return
         else:
             state = "run"
-            duty, why = best_duty(c, q, self._pump_wk(step), float(self.settings["pump_min_flow"]),
-                                  float(self.settings["pump_dt_k"]))
+            duty, why = self._duty_for_plan(c, step, base)
             if self._pump_state == "run" and c.floor_duty <= cur <= c.duty_max and abs(duty - cur) < DUTY_BAND:
                 duty, why = int(round(cur)), f"{why} (within {DUTY_BAND} of the duty now)"
         urgent = state != self._pump_state
@@ -349,10 +350,8 @@ class PumpMixin:
             if c is not None and self.pump_base is not None:
                 return round(c.flow(self.pump_base), 1), None
             return None, None
-        if steer:
-            d, _ = best_duty(c, q, self._pump_wk(step), float(self.settings["pump_min_flow"]),
-                             float(self.settings["pump_dt_k"]))
-            lpm = c.flow(d)
+        if steer and step.get("pump_lpm_plan"):
+            lpm = c.flow(self._duty_for_plan(c, step, self.pump_base)[0])
         elif c is not None and self.pump_base is not None:
             lpm = c.flow(self.pump_base)
         else:
@@ -377,12 +376,13 @@ class PumpMixin:
         steer = c is not None and bool(self.settings.get("control_pump"))
         st0 = next((st for st in (self.plan.steps if getattr(self, "plan", None) else [])
                     if (st.get("q_set") or 0) > 0 and st.get("flow") is not None), None)
-        mf, dt_k = float(self.settings["pump_min_flow"]), float(self.settings["pump_dt_k"])
+        dt_k = float(self.settings["pump_dt_k"])
         out = []
         for q in LOOP_DT_Q:
-            if steer:
-                wk = self._pump_wk({**st0, "q_set": q}, self.params_set()) if st0 else None
-                lpm = c.flow(best_duty(c, q, wk, mf, dt_k)[0])
+            pc = (pump_choice(self.params_set(), self.opt_settings(), q, st0["flow"], st0["t_out"], st0.get("rh"),
+                              st0.get("irr"), st0.get("wind")) if steer and st0 else None)
+            if pc is not None:
+                lpm = pc[0]
             elif c is not None and self.pump_base is not None:
                 lpm = c.flow(self.pump_base)
             else:
@@ -391,20 +391,35 @@ class PumpMixin:
             out.append([q, round(dt, 3)])
         return out
 
-    def _pump_wk(self, step: dict, p=None) -> float | None:
-        """Compressor W per K warmer water for the step (the heat pump's COP in use, unitmap), None without a step."""
-        q, flow, t_out = step.get("q_set"), step.get("flow"), step.get("t_out")
-        if not q or flow is None or t_out is None:
-            return None
-        p = p or self.params()
-        if p.unit is None:
-            return None
-        u = unit_of(p)
-        a = u.cop(q, t_out, flow - 0.5, step.get("rh"), step.get("irr"), step.get("wind"))
-        b = u.cop(q, t_out, flow + 0.5, step.get("rh"), step.get("irr"), step.get("wind"))
-        if not a or not b:
-            return None
-        return max(0.0, (q / b - q / a) * 1000.0)
+    def pump_flows(self) -> tuple:
+        """The pump flows the steering can set while heating, with the pump's electricity at each (optimizer.Settings
+        .pump_flows): the calibrated curve's duties from the minimum flow up, about PUMP_PLAN_FLOWS of them evenly
+        spread; the pump's kW from the curve's power, else None (the unit map's own pump). Empty when the pump is not
+        steered or has no curve."""
+        c = self.pump_curve_now()
+        if c is None or not self.settings.get("control_pump"):
+            return ()
+        mf = float(self.settings["pump_min_flow"])
+        ok = [d for d in c.duties() if c.flow(d) >= mf] or [c.duty_max]
+        k = max(1, math.ceil(len(ok) / PUMP_PLAN_FLOWS))
+        pick = ok[::k] + ([ok[-1]] if (len(ok) - 1) % k else [])
+        out = []
+        for d in pick:
+            w = c.watts(d)
+            out.append((round(c.flow(d), 2), None if w is None else w / 1000.0))
+        return tuple(out)
+
+    def _duty_for_plan(self, c: PumpCurve, step: dict, base: int | None) -> tuple[int, str]:
+        """The duty for the plan step's pump flow (pump_lpm_plan): the lowest duty giving at least that flow (never
+        below the minimum flow); without one the user's duty."""
+        lpm = step.get("pump_lpm_plan")
+        mf = float(self.settings["pump_min_flow"])
+        ok = [d for d in c.duties() if c.flow(d) >= mf] or [c.duty_max]
+        if not lpm:
+            d = int(base) if base is not None else ok[0]
+            return d, f"no pump flow in the plan: the user's duty ({c.flow(d):.1f} l/min)"
+        d = next((d for d in ok if c.flow(d) >= lpm - 0.05), ok[-1])
+        return d, f"the plan's pump flow {lpm:.1f} l/min (least heat pump + pump electricity): duty {d}"
 
     def _pump_calibrate(self, now: float, running: bool, unsafe: bool, live: bool, cur: float | None) -> None:
         cal = self.pump_cal

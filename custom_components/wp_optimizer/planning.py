@@ -279,7 +279,8 @@ class PlanningMixin:
                         source_elec=s.get("hybrid_source") in ELEC_SOURCES,
                         src_cop7=float(s.get("hybrid_cop_7") or 1.0), src_copm7=float(s.get("hybrid_cop_m7") or 1.0),
                         src_min_on_steps=math.ceil(s["hybrid_min_on"] / step) if s.get("hybrid_min_on") else None,
-                        src_min_off_steps=math.ceil(s["hybrid_min_off"] / step) if s.get("hybrid_min_off") else None)
+                        src_min_off_steps=math.ceil(s["hybrid_min_off"] / step) if s.get("hybrid_min_off") else None,
+                        pump_flows=self.pump_flows())
 
     def target_settings(self) -> TargetSettings:
         s = self.settings

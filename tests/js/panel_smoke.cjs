@@ -183,7 +183,7 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   check([...root.querySelectorAll('.settings .ro')].length >= 10, 'setup and Configure settings: read-only rows');
   p.showTab('learned'); await sleep(300);
   const repl = [...root.querySelectorAll('a.chipbtn')].find((a) => a.textContent === 'Report model accuracy');
-  check(repl && /issues\/new\?template=model_report\.yml/.test(repl.href) && /🥇 support level Gold/.test(root.textContent) && /verified by 1 user/.test(root.textContent), 'Your Model: support badge and the Report model accuracy link');
+  check(repl && /issues\/new\?template=model_report\.yml/.test(repl.href) && /MDC05J3E5: supported \(validated on users' units\), map 2026\.12\.11-2/.test(root.textContent), 'Your Model: support badge and the Report model accuracy link');
   check(errors.length === 0, 'no errors (' + errors.length + ')');
   p.remove();
   setTimeout(() => process.exit(process.exitCode || 0), 50);
