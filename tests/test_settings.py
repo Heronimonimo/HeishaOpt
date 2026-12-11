@@ -888,6 +888,7 @@ for _k in _GONE:
 for _k in ("table", "capacity_learned"):
     SNAPSHOT["optimizer.Settings()"].pop(_k)
 SNAPSHOT["optimizer.Settings()"]["pump_flows"] = ()   # pump flow in the plan (from the pump curve)
+SNAPSHOT["optimizer.Settings()"]["pump_memo"] = {}   # the plan's pump flow per rounded condition (empty per plan)
 SNAPSHOT["const.SELECTS"]["hp_model"] = ("Heat pump model", ["auto", "none"] + c._map_codes(),
                                          *SNAPSHOT["const.SELECTS"]["hp_model"][2:])
 now = {}
