@@ -50,3 +50,21 @@ Rejected the same day:
 - A refrigerant-side coil gap Te = Ts − ue·qe instead of the fixed 2 K (SVA21): worse (day error 10.4–10.6 %, the owner's 5J 7.8–8.6 %).
 
 Known weakness: without the tables the model overestimates power at high load (+33 % at 55–90 Hz on the OEM units) and underestimates it at −15/−20 °C; the frequency reports and later rounds are to fill that corner.
+
+## Update 11 Dec 2026 (afternoon): the map grid and its distribution (step 0 built)
+
+- **Ranges from the hardware files, steps from the build's config.** The Series file holds the manual's operating ranges, split into `operating_range.heating` and `.cooling` (outdoor air, water outlet, pump flow, each sourced); the Model file the frequency limits. They set the map's ends. The steps live in `tools/modelbuild/config/maps.yaml`. The map is the heating map.
+- **Steps** (chosen from the measured mid-point interpolation error of the J model, SVA19 A, against the ~0.5 % target):
+
+  | Axis | Step | Range (J) | Why |
+  |---|---|---|---|
+  | Outdoor air | 1 K everywhere (owner) | −20…35 °C | the frost term bends sharply between −8 and +6 °C (1 K: ≤ 0.2 % at 25 Hz, ≤ 1.1 % at 60 Hz; 2 K up to 4.7 %); elsewhere 1 K is far below the target |
+  | Return water | 4 K | 15…60 °C (outlet minimum − 5 K … outlet maximum) | 4 K: 0.13 % |
+  | Frequency | 4 Hz | the Model's lowest minimum … highest maximum | 4 Hz: 0.28 % |
+  | Outdoor humidity | 5 % | 50…100 % | near 0 °C humidity drives the frost (5 %: ≤ 0.5 %, 10 %: 2 %); below 50 % is clamped |
+  | Pump flow | 3 l/min | 7…31 l/min | a lookup axis, not folded to one flow: the pump steering varies it (3 l/min: ~0.45 %; COP +0.55 % per l/min at fixed return) |
+
+  About 1 million points per Model. The build reports the interpolation error on random off-grid points against the model itself.
+- **Electricity**: the refrigerant cycle only (compressor + outdoor fan); the build takes the study's 10 W controls term off, the integration adds the pump (from its flow) and the electronics (the manifest's `electronics_kw`).
+- **Download per Model** (owner): the files are release assets (`maps-<version>`), the integration's `maps/manifest.json` lists name, code, version, URL, size and SHA-256. Rule 4's "table map in the codebase" is dropped for now: a Model without a downloaded map keeps today's sources (the fitted model's grid, the table, the defaults).
+- **File format**: gzip of a JSON header line and little-endian float32 [heat, electricity] per point; NaN ends a column (no solve, heat no longer rising, the current limit). In Home Assistant the values stay a compact array (~10 MB per Model).

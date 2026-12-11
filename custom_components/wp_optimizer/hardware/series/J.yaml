@@ -9,6 +9,37 @@ refrigerant:
 compressor:
   value: "Panasonic 9KD240 twin rotary, 24.0 cm3"
   source: "Panasonic service manual, Aquarea J generation monobloc WH-MDC05/07/09J3E5 (as in tools/modelbuild/series.py)"
+operating_range:
+  heating:
+    outdoor_c:
+      min: -20
+      max: 35
+      source: "Panasonic service manual PAPAMY2003034CE §Specifications p11 (Outdoor Ambient, Heating: -20 ~ 35) and Operation Condition p19"
+    outlet_c:
+      min: 20
+      max:
+        - outdoor_c: -15
+          max: 55
+        - outdoor_c: -10
+          max: 60
+      source: "PAPAMY2003034CE p11 / p19: heating 20 ~ 55 below ambient -15 C, 20 ~ 60 above ambient -10 C; between -10 and -15 C the maximum decreases gradually from 60 to 55 C (note *3)"
+    flow_lpm:
+      min: 7
+      max: 31
+      source: "minimum: PAPAMY2003034CE §14.31 Flow Sensor: flow below 7 l/min is abnormal (H62); maximum: the manual gives none (§12.1.9.1: the pump's maximum flow must be at least 15 l/min; >= 69 l/min is a sensor fault), so the owner set 31 l/min (11 Dec 2026): above the 9J's rated 25.8 l/min (dT 5 K at W35, spec sheet) with margin"
+  cooling:
+    outdoor_c:
+      min: 10
+      max: 43
+      source: "PAPAMY2003034CE §Specifications p11 (Outdoor Ambient, Cooling: 10 ~ 43) and Operation Condition p19"
+    outlet_c:
+      min: 5
+      max: 20
+      source: "PAPAMY2003034CE p11 / p19 (Water Outlet, Cooling: 5 ~ 20)"
+    flow_lpm:
+      min: 7
+      max: null
+      source: "PAPAMY2003034CE §14.31 Flow Sensor (as heating); no maximum is given"
 frequency_grid_outdoor_c: [-20, -15, -10, -7, -2, 2, 7, 12, 15, 20]
 constants:
   compressor_displacement_m3:

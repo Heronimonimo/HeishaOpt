@@ -18,6 +18,7 @@ import time as _time
 from typing import Callable, Iterable
 
 from . import cycle_model as RF
+from . import mapfile as MF
 from . import unit_model as UMOD
 from . import unitmap as UM
 from .const import SRC_FREQ, SRC_HUMIDITY, SRC_OUTDOOR, SRC_OUTLET
@@ -87,7 +88,11 @@ def outdoor_offset(rows: list[dict], day_of: Callable[[float], str], hour_of: Ca
 
 def power_for_heat(p: dict, q: float, flow_t: float, lpm: float, air: float, rh: float | None) -> tuple[float, float] | None:
     """(kW electricity incl. the pump, Hz) for the measured heat q (kW) at outlet flow_t, flow lpm and outdoor air, the
-    plan's way round. None when the unit cannot deliver it or the cycle does not solve."""
+    plan's way round. None when the unit cannot deliver it or the cycle does not solve. p: the model's parameters,
+    or the unit map (mapfile.MapUnit: its electricity includes the pump and the electronics)."""
+    if isinstance(p, MF.MapUnit):
+        hz, e = p.by_heat(q, air, flow_t, rh, lpm=lpm)
+        return (e, hz) if e else None
     ret = flow_t - q / (RF.CW * max(0.5, lpm))
     try:
         hz = UMOD.hz_for_heat(p, q, ret, lpm, air, rh, hi=HZ_SEARCH_MAX)
@@ -124,6 +129,8 @@ class UnitFactorsMixin:
         self._unit_obj, self._unit_obj_key = None, None
         self._map_busy = False
         self._map_note = "not built yet"
+        self.unit_mapfile = None               # the downloaded unit map of this Model (mapfile.MapUnit), not stored
+        self._mapfile_note = "no unit map loaded"
 
     # ---------------------------------------------------------------------------------------------- the fitted model
     def fitted_model(self) -> FittedModel:
@@ -214,6 +221,7 @@ class UnitFactorsMixin:
             self.unit_offset = await self.hass.async_add_executor_job(outdoor_offset, own, self._day_of, self._hour_of,
                                                                       self._day_of(now))
             if not found:
+                self.hass.async_create_task(self.async_load_unit_mapfile())   # a unit map needs no fitted model
                 fm = self.fitted_model()
                 self._unit_note = (f"fitted model refused: {'; '.join(fm.problems)}" if not fm.ok else
                                    f"no fitted model for {getattr(self, 'table_key', None) or 'this heat pump (model unknown)'}")
@@ -250,6 +258,11 @@ class UnitFactorsMixin:
         from .reference_tables import TABLES
         rows = self._limit_rows()
         g, key_t = self.unit_grid, getattr(self, "table_key", None)
+        mu = self.unit_mapfile
+        if mu is not None and mu.head.get("code") == key_t:   # the unit map of this Model (ADR-0009): preferred
+            mu.limits, mu.lpm = rows, self._usual_lpm()
+            self._unit_obj, self._unit_obj_key = mu, ("map", id(mu))
+            return mu
         key = (id(g), key_t, id(rows), self.fitted_version() if g else None)
         if key == self._unit_obj_key and self._unit_obj is not None:
             return self._unit_obj
@@ -268,6 +281,8 @@ class UnitFactorsMixin:
         or (force) nightly; stored."""
         if self._map_busy:
             return
+        if await self.async_load_unit_mapfile():
+            return                                   # the downloaded unit map: no grid to build here
         found = self.fitted_spec()
         if not found:
             self._map_note = "no fitted model for this heat pump: the table or the defaults"
@@ -296,6 +311,52 @@ class UnitFactorsMixin:
         finally:
             self._map_busy = False
 
+    # ---------------------------------------------------------------------------------------------- the unit map file
+    def _mapfile_path(self, entry: dict) -> str:
+        return self.hass.config.path(".storage", "wp_optimizer_maps", entry["file"])
+
+    async def async_load_unit_mapfile(self) -> bool:
+        """The unit map of this Model (maps/manifest.json): from the local cache, else downloaded once (the release
+        asset), accepted only with the manifest's size and SHA-256. True when a map is in use. Never breaks the
+        integration: without a map the fitted model's grid, the table or the defaults stay in use."""
+        key_t = getattr(self, "table_key", None)
+        entry = MF.entry_for(key_t)
+        if entry is None:
+            self.unit_mapfile, self._mapfile_note = None, f"no unit map for {key_t or 'this heat pump (model unknown)'}"
+            return False
+        mu = self.unit_mapfile
+        if mu is not None and mu.head.get("code") == entry["code"] and mu.head.get("map_version") == entry["map_version"]:
+            return True
+        import os
+        path = self._mapfile_path(entry)
+        try:
+            data = await self.hass.async_add_executor_job(_read_bytes, path)
+            if data is None or MF.verify(data, entry):
+                data = await self._download_mapfile(entry)
+                await self.hass.async_add_executor_job(_write_bytes, path, data)
+            self.unit_mapfile = await self.hass.async_add_executor_job(
+                lambda: MF.load(data, entry, lpm=self._usual_lpm(), pump_kw=pump_kw))
+            self._unit_obj, self._unit_obj_key = None, None
+            self._mapfile_note = f"{entry['name']} map {entry['map_version']} ({os.path.basename(path)})"
+            _LOGGER.info("Unit map in use: %s", self._mapfile_note)
+            return True
+        except Exception as err:  # noqa: BLE001 - never break the integration
+            self.unit_mapfile = None
+            self._mapfile_note = f"unit map {entry['map_version']} not loaded: {err}"
+            _LOGGER.warning("Unit map not loaded (the fitted model's grid or the table stays in use): %s", err)
+            return False
+
+    async def _download_mapfile(self, entry: dict) -> bytes:
+        from homeassistant.helpers.aiohttp_client import async_get_clientsession
+        session = async_get_clientsession(self.hass)
+        async with session.get(entry["url"], timeout=120) as resp:
+            resp.raise_for_status()
+            data = await resp.read()
+        why = MF.verify(data, entry)
+        if why:
+            raise ValueError(f"download {entry['url']}: {why}")
+        return data
+
     # ---------------------------------------------------------------------------------------------- live comparison
     def fitted_track(self, now: float, running: bool, elec_kw: float | None, heat_kw: float | None) -> None:
         """Daily: the outdoor offset and the unit map. Once a minute while heating steadily (house or tank, not
@@ -310,6 +371,8 @@ class UnitFactorsMixin:
             return
         from .util import _float                     # (Home Assistant only; the pure functions above run without it)
         found = self.fitted_spec()
+        mu = self.unit_mapfile if (self.unit_mapfile is not None and
+                                    self.unit_mapfile.head.get("code") == getattr(self, "table_key", None)) else None
         hass, src = self.hass, self.sources
         hz = _float(hass, src.get(SRC_FREQ))
         flow, air = _float(hass, src.get(SRC_OUTLET)), _float(hass, src.get(SRC_OUTDOOR))
@@ -317,7 +380,7 @@ class UnitFactorsMixin:
         tank = bool(getattr(self, "dhw_now", False))
         if tank != self._track_tank:                   # the valve switched: the water settles first
             self._track_tank, self._track_switch_at = tank, now
-        if (not found or not running or now - self._track_switch_at < SWITCH_SETTLE_S or elec_kw is None or heat_kw is None
+        if ((not found and mu is None) or not running or now - self._track_switch_at < SWITCH_SETTLE_S or elec_kw is None or heat_kw is None
                 or heat_kw < MIN_HEAT_KW or hz is None or hz < MIN_HZ or flow is None or air is None or not lpm or lpm < MIN_LPM):
             return
         dfr = getattr(self, "_defrost_state", None)
@@ -325,7 +388,7 @@ class UnitFactorsMixin:
             return
         self._track_at = now
         self._track_busy = True
-        args = (self.fitted_params(found[1]), heat_kw, flow - self.water_off(now), lpm, air,
+        args = (mu if mu is not None else self.fitted_params(found[1]), heat_kw, flow - self.water_off(now), lpm, air,
                 _float(hass, src.get(SRC_HUMIDITY)))
         self.hass.async_create_task(self._fitted_eval(now, args, elec_kw, hz))
 
@@ -371,7 +434,7 @@ class UnitFactorsMixin:
                                  "problems": fm.problems or None},
                 "unit_model_kind": found[1].get("kind") if found else None,
                 "simple_model": {"header": fm.simple_header, "problems": fm.simple_problems or None},
-                "unit_model": {**self.unit_model().info(), "note": self._map_note},
+                "unit_model": {**self.unit_model().info(), "note": self._map_note, "map_file": self._mapfile_note},
                 "now": last if last and now - dt_util.parse_datetime(last["at"]).timestamp() < 3 * EVAL_S else None,
                 "last_hour": self._track_stats(now - 3600), "last_day": self._track_stats(now - 86400)}
 
@@ -382,3 +445,20 @@ class UnitFactorsMixin:
                 "alternative_sensor_offset": o.get("alternative"),
                 "definition": "the unit's own outdoor reading − the outdoor temperature (the forecast's), per hour of "
                               "the day, over the last 30 days (since the last jump); without the alternative sensor"}
+
+
+def _read_bytes(path: str) -> bytes | None:
+    try:
+        with open(path, "rb") as f:
+            return f.read()
+    except OSError:
+        return None
+
+
+def _write_bytes(path: str, data: bytes) -> None:
+    import os
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + ".part"
+    with open(tmp, "wb") as f:
+        f.write(data)
+    os.replace(tmp, path)
