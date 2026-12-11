@@ -24,7 +24,7 @@ UNITS = {
         'models': ['MDC05J3E5', 'MDC07J3E5', 'MDC09J3E5'],
         'freq_steps': {'MDC05J3E5': [[-11, 69.0], [-4, 59.0], [4, 47.0], [None, 35.0]]},   # others: learned (stage 2)
         'oem': {},                                          # from the registry
-        # minimum compressor frequency (Hz) for joint_fit --hz-floor. J monoblocks MDC05/07/09J3E5: 19-20 Hz on all three
+        # minimum compressor frequency (Hz) for --hz-floor. J monoblocks MDC05/07/09J3E5: 19-20 Hz on all three
         # (the owner's HeishaMon experience, 8 Dec 2026; also in the J Model files). Only set this where it is known for
         # the series: every other type needs its own point (no default).
         'hz_min': 19.5,

@@ -1,10 +1,10 @@
-name: Model build (the fitted model of the cycle model)
+name: Model build (the unit maps)
 
-# Builds the fitted model offline (start values from the service-manual tables, then the joint fit on public heat-pump
-# monitoring data with class-2 heat meters, heatpumpmonitor.org, CC BY 4.0). Results are uploaded as an artifact; review them and
-# commit the model files you want to ship. A push to the branch 'modelbuild' runs the fit round named in
+# Builds the unit maps offline from the Model files (Panasonic and HP KEYMARK points) and public heat-pump monitoring
+# data with class-2 heat meters (heatpumpmonitor.org, CC BY 4.0). Results are uploaded as an artifact; review them and
+# commit the files you want to ship. A push to the branch 'modelbuild' runs the round named in
 # tools/modelbuild/config/run.yaml (rounds/<name>.yaml on top of config/base.yaml); a manual trigger (needs the
-# workflow on the default branch) runs a named round, or pooled + per unit.
+# workflow on the default branch) runs a named round.
 # Every run is on the branch 'modelbuild', so every run shares its one data cache (GitHub caches are branch-scoped).
 # A side run (a study, a smoke round) sets `code: "<branch>"` in run.yaml: the jobs then run that branch's code, with
 # the round named in modelbuild's run.yaml.
@@ -14,42 +14,14 @@ on:
   workflow_dispatch:
     inputs:
       round:
-        description: "Fit round (tools/modelbuild/config/rounds/<round>.yaml); empty: pooled + per unit with the inputs below"
+        description: "Round (tools/modelbuild/config/rounds/<round>.yaml); empty: the one in run.yaml"
         default: ""
-      series:
-        description: "Build label (see tools/modelbuild/units.py)"
-        default: "J"
-        required: true
-      rows:
-        description: "Stage 2: fit rows per fit"
-        default: "600"
-      outer:
-        description: "Stage 2: outer iterations (infer Hz → fit)"
-        default: "3"
 
 permissions:
   contents: read
   actions: write   # the data job deletes this branch's older data caches (one cache per branch, not one per run)
 
 jobs:
-  stage1:
-    needs: [units]
-    runs-on: ubuntu-latest
-    timeout-minutes: 120
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ needs.units.outputs.sha }}
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Start values (service-manual tables)
-        run: python -m tools.modelbuild.start_values ${{ needs.units.outputs.series }}
-      - uses: actions/upload-artifact@v4
-        with:
-          name: stage1-${{ needs.units.outputs.series }}
-          path: models/${{ needs.units.outputs.series }}_stage1.json
-
   units:
     runs-on: ubuntu-latest
     outputs:
@@ -73,29 +45,12 @@ jobs:
           sha=$(git rev-parse HEAD); echo "sha=$sha" >> "$GITHUB_OUTPUT"
           echo "code: ${code:-this commit} ($sha), round: $(sed -n 's/^round: *"\([^"]*\)".*/\1/p' tools/modelbuild/config/run.yaml)" >> "$GITHUB_STEP_SUMMARY"
       - id: m
-        name: Jobs (the fit round of tools/modelbuild/config/run.yaml on a push, or the round input; else pooled + per unit)
-        run: |
-          ROUND="${{ inputs.round }}"
-          if [ "${{ github.event_name }}" = "push" ] || [ -n "$ROUND" ]; then
-            python -m tools.modelbuild.rounds --ci $ROUND >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          python - <<'PY' >> "$GITHUB_OUTPUT"
-          import json
-          from tools.modelbuild.units import UNITS
-          series = "${{ inputs.series || 'J' }}"
-          rows, outer = "${{ inputs.rows || '600' }}", "${{ inputs.outer || '3' }}"
-          units = sorted(UNITS[series]["oem"])
-          base = {"interval": "300", "python": "pypy3.10", "rows": rows, "outer": outer, "extra": "", "seed": "0", "days": "0", "flags": "", "module": "joint_fit"}   # PyPy: 5.3x faster fit, same result
-          jobs = [dict(base, name="pooled", units=",".join(map(str, units)))] + [dict(base, name=f"unit{u}", units=str(u)) for u in units]
-          print("series=" + series)
-          print("data=" + json.dumps([{"interval": "300", "units": ",".join(map(str, units)), "from": None, "refresh": False}]))
-          print("matrix=" + json.dumps({"include": jobs}))
-          PY
+        name: Jobs (the round input, else the round of tools/modelbuild/config/run.yaml)
+        run: python -m tools.modelbuild.rounds --ci ${{ inputs.round }} >> "$GITHUB_OUTPUT"
 
   data:
     # one download per run for all units the fit jobs need: restores the previous cache, fetches only what is missing
-    # (complete months are never fetched again), saves the result once; the fit jobs only restore it
+    # (complete months are never fetched again), saves the result once; the build jobs only restore it
     needs: [units]
     runs-on: ubuntu-latest
     timeout-minutes: 180
@@ -150,8 +105,8 @@ jobs:
           gh api "repos/${{ github.repository }}/actions/caches?ref=${{ github.ref }}&key=oem-v2-&sort=created_at&direction=desc&per_page=100" \
             --jq '.actions_caches[1:][].id' | while read -r id; do gh api -X DELETE "repos/${{ github.repository }}/actions/caches/$id" >/dev/null && echo "deleted cache $id"; done
 
-  stage2:
-    needs: [stage1, units, data]
+  build:
+    needs: [units, data]
     runs-on: ubuntu-latest
     timeout-minutes: 340
     strategy:
@@ -164,29 +119,22 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
-      - uses: actions/download-artifact@v4
-        with:
-          name: stage1-${{ needs.units.outputs.series }}
-          path: models
       - uses: actions/cache/restore@v4
         with:
           path: tools/modelbuild/cache
           key: oem-v2-${{ github.run_id }}
           restore-keys: oem-v2-   # the data job saves only when it fetched something; otherwise the cache it restored
           fail-on-cache-miss: true
-      - name: ML packages (comparison jobs)
-        if: matrix.module == 'studies.ml'
-        run: pip install -q lightgbm numpy
       - name: Property packages (refrigerant fits)
         if: matrix.module == 'refrigerant_props'
         run: pip install -q CoolProp numpy
-      - name: Joint fit or study (${{ matrix.name }}, ${{ matrix.module }}, ${{ matrix.python }}, ${{ matrix.interval }} s)
+      - name: Build (${{ matrix.name }}, ${{ matrix.module }}, ${{ matrix.python }}, ${{ matrix.interval }} s)
         run: >
           python -m tools.modelbuild.${{ matrix.module }} ${{ needs.units.outputs.series }} --units ${{ matrix.units }} --interval ${{ matrix.interval }}
           --name ${{ needs.units.outputs.series }}_stage2_${{ matrix.name }} --rows ${{ matrix.rows }} --outer ${{ matrix.outer }} --workers 4 --offline --seed ${{ matrix.seed }} --days ${{ matrix.days }} ${{ matrix.flags }} ${{ matrix.extra && format('--extra {0}', matrix.extra) || '' }}
       - uses: actions/upload-artifact@v4
         with:
-          name: stage2-${{ needs.units.outputs.series }}-${{ matrix.name }}
+          name: build-${{ needs.units.outputs.series }}-${{ matrix.name }}
           path: |
             models/${{ needs.units.outputs.series }}_stage2_${{ matrix.name }}.json
             models/${{ needs.units.outputs.series }}_stage2_${{ matrix.name }}_units.md

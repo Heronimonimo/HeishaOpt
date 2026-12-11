@@ -19,12 +19,12 @@ HR = importlib.import_module("wpo.heishamon_rules")
 HC = importlib.import_module("wpo.hardware_config")
 
 HARNESS = sys.argv[1]
-fm = HC.FittedModel()
+SERIES, MODELS = HC.load_series(), HC.load_models()
 
 
 def rules_for(code, duty=94):
-    m = fm.models[code]
-    v, why = HR.guard_values(code, HC.deice_condition(HC.resolve(m, fm.series[m["series"]])), -6.0, -0.16)
+    m = MODELS[code]
+    v, why = HR.guard_values(code, HC.deice_condition(HC.resolve(m, SERIES[m["series"]])), -6.0, -0.16)
     return None if v is None else HR.generate(v, duty)
 
 
@@ -44,8 +44,8 @@ def run(rules_text, scenario=None):
 fails = 0
 # every Model with a deice line parses (one per Series), with and without the pump duty
 seen = set()
-for code in sorted(fm.models):
-    sid = fm.models[code].get("series")
+for code in sorted(MODELS):
+    sid = MODELS[code].get("series")
     if sid in seen:
         continue
     r = rules_for(code)

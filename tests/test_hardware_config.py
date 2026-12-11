@@ -105,23 +105,6 @@ assert any("no file in hardware/refrigerants" in e for e in broken(lambda d: rew
     os.path.join(d, "series", "TC.yaml"), lambda doc: doc["refrigerant"].update(value="R454C"))))
 print("validation ok")
 
-# the fitted model: accepted as shipped; refused when it does not match (format, Series, parameters)
-fm = HC.FittedModel()
-assert fm.ok and fm.problems == [] and fm.params["_newton"] is True and fm.header["format"] == HC.FITTED_MODEL_FORMAT
-doc = HC.load_fitted_model()
-for change, why in ((lambda x: x["header"].update(format=99), "format"),
-                    (lambda x: x["series"].append("X"), "series 'X' unknown"),
-                    (lambda x: x["parameters"].pop("compressor_efficiency"), "missing parameters"),
-                    (lambda x: x["parameters"].update(eta=0.9), "unknown parameters")):
-    bad = copy.deepcopy(doc)
-    change(bad)
-    probs = HC.check_fitted(bad, series, models)
-    assert any(why in p for p in probs), (why, probs)
-url = HC.issue_url(["format 99, this code reads format 1"], bad, "MDC05J3E5", "0.28.0")
-qs = parse_qs(urlparse(url).query)
-assert url.startswith("https://github.com/Heronimonimo/HeishaOpt/issues/new?") and qs["model"] == ["MDC05J3E5"]
-assert set(qs) == {"template", "title", "labels", "integration_version", "fitted_model", "model", "mismatch"}, set(qs)
-print("fitted model refusal ok")
 
 # old short names (result files, stored parameter sets) convert, also "name@hw" and the build's L9 label
 assert RF.from_legacy({"uaw@L9": 1.0, "eta": 0.9, "kplate": 5.0, "compressor_efficiency": 0.8}) == {

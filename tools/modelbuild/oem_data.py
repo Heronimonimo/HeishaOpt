@@ -27,7 +27,7 @@ ATTRIBUTION = 'HeatpumpMonitor.org / OpenEnergyMonitor community, data CC BY 4.0
 
 WEATHER = 'hist-forecast'   # --weather: 'hist-forecast' (Historical Forecast API) or 'era5' (Historical Weather API)
 WEATHER_SOURCES = ('hist-forecast', 'era5')
-DATA_FROM = ''              # 'YYYY-MM' (joint_fit --data-from): offline, every consumer in the process sees only these months
+DATA_FROM = ''              # 'YYYY-MM' (--data-from): offline, every consumer in the process sees only these months
 HF_URL = 'https://historical-forecast-api.open-meteo.com/v1/forecast'
 HF_MODEL = 'best_match'   # as the integration's forecast call (openmeteo.py: no models= -> best_match); in the cache name
 HOURLY = 'temperature_2m,relative_humidity_2m,wind_speed_10m'
@@ -309,7 +309,7 @@ BACKUP_HEATER = False  # --no-backup-heater: drop rows around backup-heater and 
 INCLUDE_DHW = False    # --include-dhw: also steady rows within hot-water runs (row 'dhw': True), where the meter sees DHW heat
 DHW_SKIP_S = 600       # s: skipped after each switch of the 3-way valve (into and out of a hot-water run)
 DHW_MIN_COP = 1.5      # the meter sees DHW heat when the median heat ÷ electricity during hot-water runs is at least this
-CLEAN_LOG: dict = {}   # sid → what steady_rows dropped and why (the units report of joint_fit)
+CLEAN_LOG: dict = {}   # sid → what steady_rows dropped and why (a job's units report)
 MIN_AIR = None         # °C: --min-air: steady rows only at or above this weather-archive air temperature (None: all)
 
 

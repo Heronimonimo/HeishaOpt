@@ -11,12 +11,12 @@ HR = importlib.import_module("wpo.heishamon_rules")
 HC = importlib.import_module("wpo.hardware_config")
 ir = sys.modules["homeassistant.helpers.issue_registry"]
 
-fm = HC.FittedModel()
+SERIES, MODELS = HC.load_series(), HC.load_models()
 
 
 def cond_of(code):
-    m = fm.models[code]
-    return HC.deice_condition(HC.resolve(m, fm.series[m["series"]]))
+    m = MODELS[code]
+    return HC.deice_condition(HC.resolve(m, SERIES[m["series"]]))
 
 
 # ---- the generator: the J's values, the v1 draft's semantics

@@ -140,7 +140,8 @@ def write_yaml(fluid: str, coef: dict, header: dict, directory: str = YAML_DIR) 
 def check_r32(tab: dict) -> dict:
     """The shipped R32 fits (hardware/refrigerants/R32.yaml) against this generator's R32: max differences over the working range."""
     from . import core
-    RF = core.load()[0]
+    RF = core.load_module('cycle_model')
+    core.load_module('hardware_config').register_all()
     c = tab['coef']
     pol = lambda key, x: sum(k * (x / c[key][0]) ** i for i, k in enumerate(c[key][1]))
     d = {}

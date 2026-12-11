@@ -22,16 +22,6 @@ def load_module(name: str):
     return importlib.import_module(f'wpocore.{name}')
 
 
-def load():
-    """(cycle_model, cycle_fit, measured_history, reference_tables_data): the integration's pure-Python modules from its
-    source tree plus the build's own cycle fit (cycle_fit.py, model-build only), with the hardware (Series and Model
-    files) registered in the cycle model."""
-    from . import cycle_fit
-    mods = (load_module('cycle_model'), cycle_fit, load_module('measured_history'), load_module('reference_tables_data'))
-    load_module('hardware_config').register_all()
-    return mods
-
-
 def save_model(name: str, doc: dict) -> str:
     os.makedirs(MODELS_DIR, exist_ok=True)
     path = os.path.join(MODELS_DIR, f'{name}.json')

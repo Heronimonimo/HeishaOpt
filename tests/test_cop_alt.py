@@ -68,7 +68,7 @@ assert a.update(None, 3.0, off, "off") == "on"   # kept
 # reading of 4, 47 Hz up to 4, 59 up to −4)
 HC_ = importlib.import_module("wpo.hardware_config")
 FL_ = importlib.import_module("wpo.frequency_limits")
-K = FL_.file_steps(HC_.FittedModel().models["MDC05J3E5"]["frequency_max_steps"])   # the 5J steps: the Model file
+K = FL_.file_steps(HC_.load_models()["MDC05J3E5"]["frequency_max_steps"])   # the 5J steps: the Model file
 assert CAP.alt_need(K, 30.0, 8.0, 3.0) is False                  # 30 Hz is within 35 Hz: not needed
 assert CAP.alt_need(K, 40.0, 8.0, 3.0) is True                   # 40 Hz needs the 47 Hz step
 assert CAP.alt_need(K, 40.0, 12.0, 7.0) is False                 # the sensor would not reach a higher step

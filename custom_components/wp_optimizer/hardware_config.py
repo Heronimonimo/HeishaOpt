@@ -1,4 +1,5 @@
-"""The hardware files and the fitted model (ADR-0001, ADR-0002, ADR-0004).
+"""The hardware files (ADR-0001, ADR-0002, ADR-0004): the model build's inputs (tools/modelbuild: the unit maps, the
+manifest, docs/supported-models.md).
 
 hardware/series/<id>.yaml    one Series: refrigerant, compressor, the outdoor-temperature grid of the frequency limits,
                              the constants its Models share and the service manual's deice condition (each value with
@@ -8,28 +9,20 @@ hardware/models/<code>.yaml  one Model: what differs from its Series (a Model ov
                              points (table_points: the Panasonic capacity table and the HP KEYMARK declared points,
                              each with its source; ADR-0006)
 hardware/refrigerants/       one file per refrigerant (cycle_model.py reads them)
-hardware/fitted_model.yaml   the one parameter set of the cycle model, fitted jointly by the model build on all public
-                             MID-metered units; generated, never edited by hand
 
 A value is a mapping {value: ..., source: "..."}; an unknown value is {value: null, note: "..."}. validate() checks
-the schema, the Series grid, the maximum frequency (never lower when colder) and a source per value; the integration
-refuses a fitted model that does not match the files or the code (check_fitted) and falls back to the reference
-tables. Pure Python, no Home Assistant: the model build (tools/modelbuild) reads the same files."""
+the schema, the Series grid, the maximum frequency (never lower when colder) and a source per value. Pure Python, no
+Home Assistant."""
 from __future__ import annotations
 
 import os
 import re
-from urllib.parse import urlencode
 
 from . import cycle_model as RF
-from . import simple_model as SM
 from .config import ConfigError, load as _load
 
 DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "hardware")
-FITTED_MODEL_FORMAT = 1            # the fitted model file's layout this code reads (header.format)
 GRID_KEYS = ("outdoor_c", "min_hz", "max_hz")
-ISSUE_URL = "https://github.com/Heronimonimo/HeishaOpt/issues/new"
-HW_ALIAS = dict(RF.LEGACY_HARDWARE)  # the model build's old hardware labels (L9 → WDG09LE5)
 
 
 def _yaml(path: str) -> dict:
@@ -53,14 +46,6 @@ def load_series(directory: str = DIR) -> dict[str, dict]:
 
 def load_models(directory: str = DIR) -> dict[str, dict]:
     return _dir("models", directory)
-
-
-def load_fitted_model(directory: str = DIR) -> dict:
-    return _yaml(os.path.join(directory, "fitted_model.yaml"))
-
-
-def load_simple_model(directory: str = DIR) -> dict:
-    return _yaml(os.path.join(directory, "simple_model.yaml"))
 
 
 def value(entry):
@@ -405,130 +390,3 @@ def alias_owner(models: dict) -> dict[str, str]:
         for c in value(m.get("heishamon_codes")) or []:
             out.setdefault(_code_key(c), code)
     return out
-
-
-def model_for_report(raw: str | None, models: dict) -> str | None:
-    """The Model whose heishamon_codes appear in a HeishaMon model string (e.g. 'WH-MXC09H3E5'), the longest match;
-    None when none does. reference_tables.lookup (the table keys) is tried first; this covers the codes that have no
-    table or Model file of their own."""
-    if not raw:
-        return None
-    s = _code_key(raw)
-    hits = [(k, code) for k, code in alias_owner(models).items() if k and k in s]
-    return max(hits, key=lambda h: len(h[0]))[1] if hits else None
-
-
-def check_fitted(fm: dict, series: dict, models: dict) -> list[str]:
-    """Why the fitted model does not match the hardware files or this code (empty: it matches)."""
-    problems = []
-    head = fm.get("header") or {}
-    if head.get("format") != FITTED_MODEL_FORMAT:
-        problems.append(f"format {head.get('format')!r}, this code reads format {FITTED_MODEL_FORMAT}")
-    for sid in fm.get("series") or []:
-        if sid not in series:
-            problems.append(f"series {sid!r} unknown (no hardware/series file)")
-        elif value(series[sid].get("refrigerant")) not in RF.FLUIDS:
-            problems.append(f"series {sid!r}: refrigerant {value(series[sid].get('refrigerant'))!r} unknown")
-    params = fm.get("parameters") or {}
-    missing = sorted(k for k in RF.PARAMS if k not in params and k not in RF.OPTIONAL_PARAMS)
-    unknown = sorted(k for k in params if k not in RF.PARAMS)
-    if missing:
-        problems.append("missing parameters: " + ", ".join(missing[:8]) + (" …" if len(missing) > 8 else ""))
-    if unknown:
-        problems.append("unknown parameters: " + ", ".join(unknown[:8]) + (" …" if len(unknown) > 8 else ""))
-    for hw, entries in (fm.get("per_hardware") or {}).items():
-        if hw not in series and hw not in models:
-            problems.append(f"per_hardware {hw!r}: no such Series or Model")
-        for k in entries or {}:
-            if k not in RF.PARAMS:
-                problems.append(f"per_hardware {hw!r}: unknown parameter {k}")
-    return problems
-
-
-def fitted_parameters(fm: dict) -> dict:
-    """The fitted model as one cycle-model parameter set ("name@hw" for the per-hardware sizes; '_newton' as fitted)."""
-    p = {**RF.defaults(), **(fm.get("parameters") or {})}
-    for hw, entries in (fm.get("per_hardware") or {}).items():
-        for k, v in (entries or {}).items():
-            p[f"{k}@{hw}"] = v
-    p["_newton"] = bool((fm.get("solver") or {}).get("newton", True))
-    return p
-
-
-def issue_url(problems: list[str], fm: dict, model: str | None, version: str | None) -> str:
-    """A prefilled GitHub issue (the "Fitted model mismatch" form) for a refused fitted model: versions, Model and the
-    mismatch only (no entity names, no location)."""
-    head = fm.get("header") or {}
-    q = {"template": "fitted_model_mismatch.yml", "title": f"Fitted model refused ({model or 'unknown model'})",
-         "labels": "needs-triage", "integration_version": version or "?",
-         "fitted_model": f"round {head.get('fit_round')}, {head.get('date')}, code {head.get('code_version')}, "
-                         f"format {head.get('format')}",
-         "model": model or "unknown", "mismatch": "\n".join(problems)}
-    return ISSUE_URL + "?" + urlencode(q)
-
-
-class FittedModel:
-    """The integration's view: the fitted model if it matches the files and the code, else the refusal."""
-
-    def __init__(self, directory: str = DIR) -> None:
-        self.problems: list[str] = []
-        self.doc: dict = {}
-        try:
-            self.series, self.models = register_all(directory)
-            self.doc = load_fitted_model(directory)
-            self.problems = check_fitted(self.doc, self.series, self.models)
-        except (ConfigError, OSError, KeyError, TypeError, ValueError) as err:
-            self.series, self.models = getattr(self, "series", {}), getattr(self, "models", {})
-            self.problems = [f"unreadable: {err}"]
-        self.params = fitted_parameters(self.doc) if not self.problems else None
-        # the Simple model (ADR-0008) for the Models in hardware/simple_model.yaml; a bad file: those keep the Cycle model
-        self.simple_doc: dict = {}
-        self.simple_problems: list[str] = []
-        try:
-            self.simple_doc = load_simple_model(directory)
-            self.simple_problems = SM.validate(self.simple_doc, self.models)
-        except (ConfigError, OSError, KeyError, TypeError, ValueError) as err:
-            self.simple_problems = [f"unreadable: {err}"]
-        if self.simple_problems:
-            self.simple_doc = {}
-
-    @property
-    def ok(self) -> bool:
-        return self.params is not None
-
-    @property
-    def header(self) -> dict:
-        return self.doc.get("header") or {}
-
-    def issue_url_for(self, model: str | None, version: str | None) -> str:
-        return issue_url(self.problems, self.doc, model, version)
-
-    @property
-    def simple_header(self) -> dict:
-        return self.simple_doc.get("header") or {}
-
-    def simple_covers(self, code: str | None) -> bool:
-        return bool(code) and code in (self.simple_doc.get("models") or {}) and code in self.models
-
-    def for_model(self, code: str | None, simple: bool = True) -> tuple[str, dict] | None:
-        """(Series id, spec) for a Model code (e.g. MDC05J3E5) the unit model covers, or None. spec: 'params' (the
-        Model's parameter set), 'newton', 'source', 'model' (the resolved Model file), 'kind' ("simple": the Simple
-        model of hardware/simple_model.yaml, used for its Models unless simple=False; else "cycle": the fitted Cycle
-        model), 'version' (fit round/date/code: the Daily values of the unit factors carry it)."""
-        if simple and self.simple_covers(code):
-            sid = self.models[code].get("series")
-            h = self.simple_header
-            return sid, {"params": SM.params_for(self.simple_doc, code), "newton": True, "kind": "simple",
-                         "source": h.get("description") or "",
-                         "version": f"simple {h.get('fit_round', '?')}/{h.get('date', '?')}/{h.get('code_version', '?')}",
-                         "model": resolve(self.models[code], self.series[sid]) if sid in self.series else self.models[code]}
-        if not self.ok or not code or code not in self.models:
-            return None
-        sid = self.models[code].get("series")
-        if sid not in (self.doc.get("series") or []):
-            return None
-        h = self.header
-        return sid, {"params": RF.for_hw(self.params, code), "newton": self.params["_newton"], "kind": "cycle",
-                     "version": f"{h.get('fit_round', '?')}/{h.get('date', '?')}/{h.get('code_version', '?')}",
-                     "source": h.get("description") or "",
-                     "model": resolve(self.models[code], self.series[sid])}

@@ -1,9 +1,8 @@
-"""Fit rounds (Q26, ADR-0001): what a model-build run on GitHub Actions does, in YAML.
+"""Build rounds (Q26, ADR-0001): what a model-build run on GitHub Actions does, in YAML.
 
-    tools/modelbuild/config/base.yaml          the defaults every round starts from (rows, rounds of the outer loop,
-                                               seed, data months and interval, test start, the standard flags, unit sets)
-    tools/modelbuild/config/rounds/<name>.yaml one fit round: only what differs from base.yaml (its jobs, units, free
-                                               parameters and bounds, flags); a historical round (historical: true)
+    tools/modelbuild/config/base.yaml          the defaults every round starts from (module, Python, rows, seed,
+                                               data months and interval, unit sets)
+    tools/modelbuild/config/rounds/<name>.yaml one round: only what differs from base.yaml (its jobs, units, flags); a historical round (historical: true)
                                                records a past run in full and ignores base.yaml
     tools/modelbuild/config/run.yaml           round: "<name>" — the round a push to the branch modelbuild runs
 
@@ -11,8 +10,7 @@ The files use the integration's strict YAML subset (custom_components/wp_optimiz
 double-quoted strings, inline flat lists, block lists of mappings), so they read the same with and without PyYAML.
 
 A job's units: a list of unit ids (ints) and/or names: a build label of units.py ("J", "TC", "L", "L9": that label's
-public units) or a unit set of base.yaml ("joint"). Free parameters: `bounds`, a list of {name, range: [lo, hi]}
-(readable names or the old short ones; lo == hi pins), turned into joint_fit's --extra.
+public units) or a unit set of base.yaml. A job's `extra` / `bounds` are passed on as --extra.
 
     python -m tools.modelbuild.rounds [round]           the resolved jobs (JSON) of a round (default: run.yaml's)
     python -m tools.modelbuild.rounds --ci [round]      the GitHub Actions outputs (series=, data=, matrix=)
@@ -31,7 +29,7 @@ from . import core
 
 DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'config')
 ROUNDS = os.path.join(DIR, 'rounds')
-RENAMED = {'stage2': 'joint_fit', 'stage1': 'start_values', 'props': 'refrigerant_props', 'oem': 'oem_data'}
+RENAMED = {'props': 'refrigerant_props', 'oem': 'oem_data'}
 JOB_KEYS = ('name', 'units', 'interval', 'python', 'rows', 'outer', 'seed', 'days', 'module', 'flags', 'add_flags',
             'drop_flags', 'bounds', 'extra', 'note')
 
@@ -127,8 +125,8 @@ def resolve(name: str | None = None) -> dict:
     sets = b.get('unit_sets') or {}
     d = {k: r.get(k, b.get(k)) for k in ('series', 'rows', 'outer', 'seed', 'interval', 'python', 'module', 'days',
                                           'test_from', 'start', 'refresh')}
-    d = {'series': 'J', 'rows': 600, 'outer': 3, 'seed': 0, 'interval': 300, 'python': 'pypy3.10',
-         'module': 'joint_fit', 'days': 0, **{k: v for k, v in d.items() if v is not None}}
+    d = {'series': 'J', 'rows': 0, 'outer': 1, 'seed': 0, 'interval': 60, 'python': '3.12',
+         'module': 'studies.build_maps', 'days': 0, **{k: v for k, v in d.items() if v is not None}}
     base_flags = list(b.get('flags') or []) + [x for x in (r.get('add_flags') or [])]
     if d.get('test_from'):
         base_flags += ['--test-from', d['test_from']]

@@ -1,6 +1,6 @@
 """Validate a table-only fit (studies/simple_v9d.py parameters) on public OEM units: the electricity predicted from the
-measured heat, as HeishaOpt's plan uses the model. No fitting on the OEM data: this is the Silver check of the support
-levels (table fit + OEM-data validation).
+measured heat, as HeishaOpt's plan uses the model. No fitting on the OEM data: this is the "OEM validated" check of
+docs/supported-models.md (config/map_validation.yaml).
 
 Per unit (1-minute heatpumpmonitor.org data, the heating months, CC BY 4.0), in 5-minute rows:
   running     heat > 50 W or electricity > 200 W; predicted = simple_v9d.power(params, heat, air, flow temperature,

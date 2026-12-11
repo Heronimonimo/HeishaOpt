@@ -1,5 +1,5 @@
 # The unit registry of the model build: every public Panasonic system on heatpumpmonitor.org that was looked at, in or
-# out of the joint fit and why. The single source of truth for units.py (the build labels' unit lists), joint_fit (data
+# out of the joint fit and why. The single source of truth for units.py (the build labels' unit lists), the OEM jobs (data
 # windows, held-out units) and docs/units.md (generated: python -m tools.modelbuild.registry --docs).
 # No coordinates or personal data (heatpumpmonitor.org data CC BY 4.0, this repository is public).
 #

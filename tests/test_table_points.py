@@ -4,7 +4,7 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 
-from tools.modelbuild import core, table_points as TP, tables as T  # noqa: E402
+from tools.modelbuild import core, table_points as TP  # noqa: E402
 
 HC = core.load_module('hardware_config')
 
@@ -22,16 +22,6 @@ def test_every_model_has_sourced_points():
                 assert 'lowest setting' in p['reason'] and p['heat_kw'] > 1.02 * p['load_kw'], (code, p)
             elif p.get('load_kw'):
                 assert p['heat_kw'] <= 1.02 * p['load_kw'] + 1e-9, (code, p)
-
-
-def test_keymark_points_keep_min_load():
-    pts = T.keymark_points(['MDC05J3E5', 'WDG09LE5'])
-    assert pts and all(p['src'].startswith('keymark') for p in pts)
-    doc = HC.load_models()['MDC05J3E5']['table_points']
-    km = [p for p in doc['points'] if p['src'].startswith('keymark')]
-    mine = [p for p in pts if p['model'] == 'MDC05J3E5']
-    assert len(mine) == len(km) and sum(p['min_load'] for p in mine) == sum(1 for p in km if p.get('min_load')) > 0
-    assert {p['src'] for p in pts} >= {'keymark14825c3', 'keymark14825c2', 'keymark14825c1'}
 
 
 def test_reference_tables_round_trip():

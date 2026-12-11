@@ -1,5 +1,5 @@
 """The unit registry (config/units.yaml): every public Panasonic system looked at, in or out of the joint fit and why.
-units.py builds the build labels' unit lists from it, joint_fit takes the data windows (from / until) and the held-out
+units.py builds the build labels' unit lists from it, the OEM jobs take the data windows (from / until) and the held-out
 units from it, and docs/units.md is generated from it.
 
     python -m tools.modelbuild.registry --check        validate (also a test: tests/test_unit_registry.py)

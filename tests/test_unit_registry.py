@@ -5,7 +5,6 @@ the run's units report lists reasons, windows, rows per bin, exclusions and the 
 import os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.dirname(HERE))
 from tools.modelbuild import registry as R, units as U
-from tools.modelbuild import joint_fit as JF
 
 assert R.validate() == [], R.validate()
 units = R.load()
@@ -45,12 +44,3 @@ with open(R.DOCS, encoding='utf-8') as f:
     assert f.read() == R.markdown(), "docs/units.md is stale: python -m tools.modelbuild.registry --docs"
 assert '## To revisit' in R.markdown() and '441' in R.markdown()
 print("docs/units.md ok")
-
-# the run's units report
-rep = {607: {'status': 'in', 'reason': 'MID', 'label': 'J', 'window': {'from': None, 'until': None, 'data_from': '2023-10'},
-             'rows_steady': 1000, 'rows_window': 1000, 'rows_fit': 800, 'rows_test': 200, 'coverage': 0.8,
-             'fit_rows_by_bin': {'<-7': 3, '2..7': 500}, 'cleaning': {'exclusions': [{'reason': 'other load on the electricity meter', 'events': 2}]}}}
-md = JF.units_report_md('X', rep, {'J': {'<-7': (3, 3), '2..7': (5000, 200)}})
-assert '| 607 | J | in |' in md and 'other load on the electricity meter, events 2' in md and '<-7 3→3' in md
-assert 'To revisit' in md and '441' in md                                     # the registry's revisits always listed
-print("units report ok")

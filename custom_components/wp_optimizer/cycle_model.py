@@ -18,7 +18,8 @@ exchanger. Developed and validated against the developer's WH-MDC05J3E5 (docs: t
 
 Pure Python (no numpy): the refrigerant properties are polynomial fits, one file per refrigerant in
 hardware/refrigerants/ (source, valid range and errors in each file's header). The hardware (Series and Model files)
-and the one jointly fitted parameter set (hardware/fitted_model.yaml) are read by hardware_config.py."""
+is read by hardware_config.py. Retired for the integration (ADR-0008, ADR-0009: the unit maps); the model build still
+uses its refrigerant and coil parts."""
 from __future__ import annotations
 
 import math
@@ -869,7 +870,7 @@ def residuals(p: dict, row: dict, aux_kw: float, heat_factor: float = 1.0, q_sig
     the unit's Unit heat factor (measured heat = model heat × factor: the meter and installation of this unit; the
     model build fits one per unit). q_sigma_meas: the heat residual's noise from the measurement (q_sigma) instead of
     W["q"]; cool_sensors: cooling rows also fit the refrigerant sensors (pressure, coil pipe, liquid line, discharge).
-    Both are fit options (tools/modelbuild/cycle_fit.FitOptions)."""
+    Both were fit options of the retired joint fit."""
     p = for_hw(p, row.get("hw"))
     if p.get("microclimate_running_share", 0.0) and row.get("dmc") is not None:   # the air at the unit: weather station + gmc × microclimate δ
         row = dict(row, out=row["out"] + p["microclimate_running_share"] * row["dmc"])
