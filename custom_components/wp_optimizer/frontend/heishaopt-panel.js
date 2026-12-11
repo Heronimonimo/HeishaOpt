@@ -888,7 +888,7 @@
     }
     priceAllIn() {
       const incl = this.setting('price_incl', 'switch') === true;
-      const n = (k, d) => { const v = this.sv(this.Ed(k, 'number')); return v == null ? d : v; };
+      const n = (k, d) => { const v = num(this.setting(k, 'number')); return v == null ? d : v; };   // setup settings: no entity since step 8
       const mk = n('markup', 0), tx = n('energy_tax', 0), vat = n('vat', 0);
       return (v) => incl ? v : (v + mk + tx) * (1 + vat / 100);
     }
@@ -919,6 +919,10 @@
       chips.push(mk('mdi:radiator', fx(this.sv(this.E('radiator_heat')), 1) + ' kW', this.E('radiator_heat'), '', 'Radiator heat (what the radiators give the house now, from the corrected water temperatures)'));
       const fl = this.waterCorr() != null ? this.E('corrected_flow_temperature') : this.S('outlet'), flRaw = this.sv(this.S('outlet'));
       chips.push(mk('mdi:waves-arrow-right', fx(this.sv(fl), 1) + ' °C', fl, '', this.waterLabel('Flow temperature') + (fl !== this.S('outlet') && flRaw != null ? ' · raw HeishaMon ' + fx(flRaw, 1) + ' °C' : '')));
+      const rt = this.waterCorr() != null ? this.E('corrected_return_temperature') : this.S('inlet'), rtRaw = this.sv(this.S('inlet'));
+      if (this.sv(rt) != null) chips.push(mk('mdi:waves-arrow-left', fx(this.sv(rt), 1) + ' °C', rt, '', this.waterLabel('Return temperature') + (rt !== this.S('inlet') && rtRaw != null ? ' · raw HeishaMon ' + fx(rtRaw, 1) + ' °C' : '')));
+      const lp = this.st(this.E('corrected_flow_rate')) ? this.E('corrected_flow_rate') : this.S('pump_flow'), lpRaw = this.sv(this.S('pump_flow'));
+      if (this.sv(lp) != null) chips.push(mk('mdi:pump', fx(this.sv(lp), 1) + ' l/min', lp, '', (lp !== this.S('pump_flow') ? 'Pump flow (corrected for the flow sensor\'s zero)' + (lpRaw != null ? ' · raw HeishaMon ' + fx(lpRaw, 1) + ' l/min' : '') : 'Pump flow (raw HeishaMon)')));
       const est = num(this.attr('comfort_target').room_estimate);
       chips.push(mk('mdi:home-thermometer', fx(this.sv(this.S('room')), 1) + ' °C', this.S('room'), '', 'Room temperature (measured)' + (est != null ? ' · HeishaOpt estimate ' + fx(est, 2) + ' °C' : '')));
       const hpOut = this.sv(this.S('outdoor_hp')), hpTip = hpOut != null ? ' · heat pump outdoor sensor (raw HeishaMon) ' + fx(hpOut, 1) + ' °C' : '';
