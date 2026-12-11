@@ -116,8 +116,8 @@ COOL = {
 COOL_FAN = {'MDC05J3E5': 650.0 / 520.0, 'MDC07J3E5': 670.0 / 560.0, 'MDC09J3E5': 700.0 / 670.0}   # manual: cooling / heating rpm
 SPEED_TERMS = ('kv', 'kv1', 'kl', 'ks', 'ks1', 'pf')
 SPEED_SCALE = {'kv': 0.05, 'kv1': 0.05, 'kl': 0.05, 'ks': 0.05, 'ks1': 0.05, 'pf': 0.05}
-START = {**{'dpow': 1.0, 'dt0': 1.0, 'dtw': 8.0, 'pfac': 1.0, 'kw': 0.08, 't0': 0.0, 'tdis': 105.0, 'fm_MDC07J3E5_c': 75.0, 'fm_MDC07J3E5_m': 60.0, 'fm_MDC07J3E5_w': 55.0, 'fm_MDC09J3E5_c': 85.0, 'fm_MDC09J3E5_m': 65.0, 'fm_MDC09J3E5_w': 68.0, 'eps': 0.7, 'a1': 0.0, 'asc': 2.0, 'kdt': 0.3, 'wl': 0.05, 'kq': 0.03, 'sh': 5.0, 'b': 3.0, 'split': 0.5, 'fan0': 0.03, 'fs_MDC07J3E5': 1.1, 'fs_MDC09J3E5': 1.2}, 'kl': 0.02, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.3, 'kv1': 0.03, 'cv': 0.04, 'e0': 0.80, 'e1': 0.30, 'g': 0.45, 'd': 0.2, 'hzs': 1.0, 'kv': 0.03, 'ks': 0.05}
-STEP = {**{'dpow': 0.3, 'dt0': 2.0, 'dtw': 2.0, 'pfac': 0.05, 'kw': 0.03, 't0': 3.0, 'tdis': 8.0, 'fm_MDC07J3E5_c': 6.0, 'fm_MDC07J3E5_m': 6.0, 'fm_MDC07J3E5_w': 6.0, 'fm_MDC09J3E5_c': 6.0, 'fm_MDC09J3E5_m': 6.0, 'fm_MDC09J3E5_w': 6.0, 'eps': 0.15, 'a1': 0.05, 'asc': 1.0, 'kdt': 0.2, 'wl': 0.03, 'kq': 0.03, 'sh': 2.0, 'b': 1.0, 'split': 0.15, 'fan0': 0.015, 'fs_MDC07J3E5': 0.1, 'fs_MDC09J3E5': 0.1}, 'kl': 0.02, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.2, 'kv1': 0.03, 'cv': 0.02, 'e0': 0.05, 'e1': 0.1, 'g': 0.15, 'd': 0.05, 'hzs': 0.08, 'kv': 0.04, 'ks': 0.04}
+START = {**{'fw': 3.0, 'dpow': 1.0, 'dt0': 1.0, 'dtw': 8.0, 'pfac': 1.0, 'kw': 0.08, 't0': 0.0, 'tdis': 105.0, 'fm_MDC07J3E5_c': 75.0, 'fm_MDC07J3E5_m': 60.0, 'fm_MDC07J3E5_w': 55.0, 'fm_MDC09J3E5_c': 85.0, 'fm_MDC09J3E5_m': 65.0, 'fm_MDC09J3E5_w': 68.0, 'eps': 0.7, 'a1': 0.0, 'asc': 2.0, 'kdt': 0.3, 'wl': 0.05, 'kq': 0.03, 'sh': 5.0, 'b': 3.0, 'split': 0.5, 'fan0': 0.03, 'fs_MDC07J3E5': 1.1, 'fs_MDC09J3E5': 1.2}, 'kl': 0.02, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.3, 'kv1': 0.03, 'cv': 0.04, 'e0': 0.80, 'e1': 0.30, 'g': 0.45, 'd': 0.2, 'hzs': 1.0, 'kv': 0.03, 'ks': 0.05}
+STEP = {**{'fw': 1.0, 'dpow': 0.3, 'dt0': 2.0, 'dtw': 2.0, 'pfac': 0.05, 'kw': 0.03, 't0': 3.0, 'tdis': 8.0, 'fm_MDC07J3E5_c': 6.0, 'fm_MDC07J3E5_m': 6.0, 'fm_MDC07J3E5_w': 6.0, 'fm_MDC09J3E5_c': 6.0, 'fm_MDC09J3E5_m': 6.0, 'fm_MDC09J3E5_w': 6.0, 'eps': 0.15, 'a1': 0.05, 'asc': 1.0, 'kdt': 0.2, 'wl': 0.03, 'kq': 0.03, 'sh': 2.0, 'b': 1.0, 'split': 0.15, 'fan0': 0.015, 'fs_MDC07J3E5': 0.1, 'fs_MDC09J3E5': 0.1}, 'kl': 0.02, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.2, 'kv1': 0.03, 'cv': 0.02, 'e0': 0.05, 'e1': 0.1, 'g': 0.15, 'd': 0.05, 'hzs': 0.08, 'kv': 0.04, 'ks': 0.04}
 
 
 def rpm(par, f, ta, model=None):
@@ -268,14 +268,24 @@ def defrost_kw(par, pcomp, ta, rh, ts, geff, nofrost=False):
       share (default)  pcomp·L/(1 − L), L = min(0.5, d·fr^dpow), fr: frost g per kg air at the coil surface (dpow 1)
       abs              d·g_eff·fr: the frost mass the coil collects per second sets the melt energy (kW)
       tri              pcomp·L/(1 − L), L = min(0.5, d·rh·max(0, 1 − |Ta − dt0| / dtw)): the empirical defrost peak
-                       around dt0 (EN 14825 integrated capacities), independent of the coil surface"""
+                       around dt0 (EN 14825 integrated capacities), independent of the coil surface
+      ramp             share with the frost weighted by min(1, −Ts / fw): just below 0 °C at the surface the deposit
+                       is soft and partly runs off; it counts fully from fw K below 0 (no jump at Ts = 0)
+      spread           share with the frost averaged over a coil surface spread evenly over Ts ± fw/2 (the air
+                       inlet side warmer than the outlet side; 16 points): frost starts gradually"""
     if nofrost:
         return 0.0
     form = par.get('dform', 0)
     if form == 2:
         lo = min(0.5, par['d'] * rh * max(0.0, 1.0 - abs(ta - par.get('dt0', 1.0)) / max(1.0, par.get('dtw', 8.0))))
         return pcomp * lo / (1 - lo)
-    fr = v9.frost_rate(ta, rh, ts) * 1000
+    if form == 4:
+        fw = max(0.1, par.get('fw', 3.0))
+        fr = 1000 * sum(v9.frost_rate(ta, rh, ts + fw * ((k + 0.5) / 16 - 0.5)) for k in range(16)) / 16
+    else:
+        fr = v9.frost_rate(ta, rh, ts) * 1000
+    if form == 3:
+        fr *= min(1.0, max(0.0, -ts) / max(0.1, par.get('fw', 3.0)))
     if form == 1:
         return par['d'] * geff * fr
     lo = min(0.5, par['d'] * fr ** par.get('dpow', 1.0)) if fr > 0 else 0.0
@@ -348,7 +358,7 @@ def datasheet(par):
 
 def make_unpack(free, fixed):
     names = [n for n in BASE if n not in fixed.get('_fixed', ())] + \
-        [n for n in ('hzs', 'kv', 'ks', 'ki', 'kv1', 'kl', 'ks1', 'pf', 'fan0', 'wl', 'kq', 'sh', 'b', 'split', 'asc', 'kdt', 'eps', 'a1', 'tdis', 'kw', 't0', 'pfac', 'dpow', 'dt0', 'dtw') if n in free] + \
+        [n for n in ('hzs', 'kv', 'ks', 'ki', 'kv1', 'kl', 'ks1', 'pf', 'fan0', 'wl', 'kq', 'sh', 'b', 'split', 'asc', 'kdt', 'eps', 'a1', 'tdis', 'kw', 't0', 'pfac', 'dpow', 'dt0', 'dtw', 'fw') if n in free] + \
         sorted(n for n in free if n.startswith('fm_')) + \
         sorted(n for n in free if n.startswith('off_') or n.startswith('fs_'))
 
@@ -395,6 +405,8 @@ def make_unpack(free, fixed):
             par['dpow'] = min(3.0, max(0.3, abs(par['dpow'])))
         if 'dt0' in free:
             par['dt0'] = min(8.0, max(-10.0, par['dt0']))
+        if 'fw' in free:
+            par['fw'] = min(12.0, max(0.3, abs(par['fw'])))
         if 'dtw' in free:
             par['dtw'] = min(20.0, max(2.0, abs(par['dtw'])))
         if 'kw' in free:
@@ -693,7 +705,7 @@ def main():
     ap.add_argument('--max-steps', default='grid', choices=['grid', 'file'])
     ap.add_argument('--pin-max-models', default='')
     ap.add_argument('--pan-nofrost', action='store_true')
-    ap.add_argument('--defrost-form', default='share', choices=['share', 'abs', 'tri'])
+    ap.add_argument('--defrost-form', default='share', choices=['share', 'abs', 'tri', 'ramp', 'spread'])
     ap.add_argument('--sc-mode', default='fixed', choices=['fixed', 'ret', 'lin', 'eps', 'rettw'])
     ap.add_argument('--weight-floor', type=float, default=0.0)
     ap.add_argument('--w-part', type=float, default=1.0)
@@ -718,7 +730,7 @@ def main():
         free |= {'fs_' + m for m in models[1:]}
     if a.fan_tie:
         free.discard('fs_MDC09J3E5')
-    fixed = {'fan_tie': a.fan_tie, 'dform': {'share': 0, 'abs': 1, 'tri': 2}[a.defrost_form], 'b': a.b, 'split': a.split, 'fan_slope': a.fan_slope, 'fan_r20': a.fan_r20, 'fan_ta': a.fan_ta,
+    fixed = {'fan_tie': a.fan_tie, 'dform': {'share': 0, 'abs': 1, 'tri': 2, 'ramp': 3, 'spread': 4}[a.defrost_form], 'b': a.b, 'split': a.split, 'fan_slope': a.fan_slope, 'fan_r20': a.fan_r20, 'fan_ta': a.fan_ta,
              'fan_exp': a.fan_exp, 'ds_flow': a.ds_flow, 'cv_range': tuple(float(v) for v in a.cv_range.split(','))}
     for kv_ in filter(None, a.fix.split(',')):
         k_, v_ = kv_.split('=')
