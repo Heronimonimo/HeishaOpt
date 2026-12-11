@@ -6,8 +6,9 @@ Axes (the ranges from the Series / Model files, the steps from tools/modelbuild/
   air  outdoor air °C            Series operating_range.outdoor_c, step air_step_k
   ret  return water °C           operating_range.outlet_c min − return_below_outlet_min_k .. the highest outlet max
   hz   compressor frequency      the Model's frequency_limits: lowest min_hz .. highest max_hz, step hz_step
-Values per point: heat to the water (kW) and the electricity of the refrigerant cycle only (compressor with its
-inverter + outdoor fan, kW): the pump and the electronics are not in the map (the integration adds them). The
+Values per point: heat to the water (kW) and the unit's electricity without the pump (compressor with its inverter,
+outdoor fan and the electronics, kW; the integration adds the pump at the flow). The header carries the Model's
+frequency steps (frequency_max_steps). The
 defrosts are in it on average (the model's frost term). A point that does not solve, whose heat does not rise with
 the frequency, or whose electricity is above the current limit is NaN (the column ends there).
 
@@ -45,7 +46,7 @@ def read_yaml(path: str) -> dict:
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..'))
 HW = os.path.join(ROOT, 'custom_components/wp_optimizer/hardware')
 CW = 4.186 / 60.0                     # kW per (l/min · K)
-CONTROLS_KW = 0.010                   # the study's power includes the controls: taken off (electronics: integration)
+ELECTRONICS_KW = 0.010                # the study's power includes the unit's controls/electronics: kept in the map
 OUT = 'models'                        # the workflow uploads models/ (and models/*.map.gz)
 
 
@@ -114,7 +115,7 @@ def point(model: str, hz: float, air: float, ret: float, rh: float, lpm: float) 
             q = qq
             if done:
                 break
-        e = p - CONTROLS_KW
+        e = p                                     # incl. the electronics (ELECTRONICS_KW); no pump
         return (q, e) if math.isfinite(e) and e > 0 else (math.nan, math.nan)
     except (ValueError, ZeroDivisionError, OverflowError):
         return math.nan, math.nan
@@ -193,11 +194,14 @@ def build(model: str, a, cfg: dict) -> dict:
             'source': {'params': os.path.relpath(a.params, ROOT), 'opts': a.opts, 'study': 'simple_v9d',
                        'maps_config_version': cfg.get('version')},
             'order': order, 'axes': ax, 'values': ['heat_kw', 'elec_kw'],
-            'elec': 'refrigerant cycle only: compressor with inverter + outdoor fan (no pump, no electronics)',
+            'elec': 'compressor with inverter + outdoor fan + the unit\'s electronics (no pump: the integration adds it)',
+            'electronics_kw_included': ELECTRONICS_KW,
             'defrost': 'included on average', 'current_limit_kw': plim,
             'operating_range': {'heating': {k: {kk: vv for kk, vv in v.items() if kk != 'source'} for k, v in rng.items()}},
             'frequency_limits': [{k: r.get(k) for k in ('outdoor_c', 'min_hz', 'max_hz', 'min_stable_hz')}
                                  for r in mf.get('frequency_limits') or [] if isinstance(r, dict)],
+            'frequency_max_steps': [{k: r.get(k) for k in ('up_to_c', 'max_hz')}
+                                    for r in mf.get('frequency_max_steps') or [] if isinstance(r, dict)] or None,
             'points': npts, 'nan_points': nan, 'build_s': round(build_s, 1)}
     # the interpolation-error report: random off-grid points against the model itself
     rnd = random.Random(1)
