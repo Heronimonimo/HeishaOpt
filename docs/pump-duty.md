@@ -77,7 +77,7 @@ pump curve was measured with the compressor off; the pipes and water are the sam
      pump reading goes missing, or the mode leaves `on`.
    - Your duty is stored first, so a restart of Home Assistant in between sets it back too.
    - The result is in `sensor.wpo_pump`: the fitted curve, the measured points and the calibration status.
-3. ***Steer the pump duty*** (on by default; it does nothing before a calibration). In mode `on` it sets:
+3. ***Steer the pump duty*** (off by default; it can be turned on only after a calibration). In mode `on` it sets:
    - planned off and the compressor off: the lowest duty, but not below *Pump: minimum flow while running*
      (default 10 l/min, in case the heat pump starts by itself);
    - heating planned: the best duty for the planned heat, not below that minimum flow and not above the highest

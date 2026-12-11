@@ -1190,6 +1190,9 @@ for _n in _nums:
         _n["key"] = "p_internal_heat_gain_" + _n["key"][len("p_gain_"):]
     _n["name"] = (_n["name"].replace("sun gain", "sun heat gain").replace("internal gains", "internal heat gains")
                   .replace("internal gain", "internal heat gain"))
+# 11 Dec 2026: pump steering off by default (on only after a calibration; a restored state is kept)
+_n, _d, _ic = SNAPSHOT["const.SWITCHES"]["control_pump"]
+SNAPSHOT["const.SWITCHES"]["control_pump"] = (_n, False, _ic)
 diffs = [d for k in SNAPSHOT for d in same(SNAPSHOT[k], now[k], k)]
 assert not diffs, "\n".join(diffs)
 

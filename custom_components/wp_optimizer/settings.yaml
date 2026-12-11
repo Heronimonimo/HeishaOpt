@@ -1188,7 +1188,7 @@ settings_switches:
     icon: "mdi:power-sleep"
   control_pump:
     name: "Steer the pump duty (mode on; needs a pump calibration)"
-    default: true
+    default: false                # on only after a calibration (the switch refuses without a curve)
     icon: "mdi:pump"
     no_replan: true
   correct_water_temps:
