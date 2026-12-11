@@ -1133,6 +1133,7 @@ _internal = {n["key"]: n["default"] for n in _nums if n["key"] in _gone}
 _internal.update({k: v[2] for k, v in SNAPSHOT["const.SELECTS"].items() if k in _gone})
 _internal.update({k: v[1] for k, v in SNAPSHOT["const.SWITCHES"].items() if k in _gone})
 _internal["step_min"] = int(_internal["step_min"])                 # the select's "15", as the number it is read as
+_internal["simple_model"] = True                                   # ADR-0008: a new internal value, never an entity
 for _k, _v in c.INTERNAL_SETTINGS.items():
     assert _k in _internal and _internal[_k] == _v and type(_internal[_k]) is type(_v), (_k, _v, _internal.get(_k))
 assert set(_internal) - set(c.INTERNAL_SETTINGS) == {"test_target", "test_max_min", "test_freq", "test_mode",
