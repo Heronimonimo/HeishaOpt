@@ -6,6 +6,8 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+
+Versioning: from this release calendar versions like Home Assistant (`YYYY.M.P`, betas `YYYY.M.PbN`, dev builds `YYYY.M.P.devN`); the manifest now says `2026.12.0.dev1` (was `0.28.0.dev2`). The setup step's *More settings* toggle now says that its settings come as extra steps after the form.
 ### Breaking
 
 - **Maps only** (ADR-0009): the heat pump's numbers come only from the Model's downloaded unit map. The reference tables, the table COP, the capacity learning (`learn_steps`, `fit_capacity`), the fitted Cycle model at runtime and the built-in default unit are gone. A Model **without a unit map is not supported**: no plan and no steering, and the panel says so. Supported now: the J monobloc 5, 7 and 9 kW (WH-MDC05J3E5, MDC07J3E5, MDC09J3E5).

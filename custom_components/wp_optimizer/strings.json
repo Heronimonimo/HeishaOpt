@@ -8,7 +8,7 @@
           "heishamon_device": "HeishaMon (heat pump)",
           "hp_model": "Model (auto: the one HeishaMon reports)",
           "room": "Room temperature (comfort reference)",
-          "advanced": "More settings: sources, price forecast, a second heat source (hybrid)",
+          "advanced": "More settings (as extra steps after this one): sources, a second heat source (hybrid), other heat sources",
           "tariff": "Electricity tariff"
         },
         "data_description": {
