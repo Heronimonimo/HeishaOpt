@@ -62,7 +62,7 @@ async def _report(c) -> None:
     persistent_notification.async_create(
         c.hass, "Thank you! [Open the prefilled Model report on GitHub](" + r["url"] + ") , review it and submit it "
         "yourself (a GitHub account is needed). It holds only these local numbers, the Model and the HeishaOpt version "
-        "(no location, no entity names, no raw data; docs/support-levels.md):\n\n```yaml\n" + r["yaml"] + "```",
+        "(no location, no entity names, no raw data; docs/model-reports.md):\n\n```yaml\n" + r["yaml"] + "```",
         title="HeishaOpt: report model accuracy", notification_id="wp_optimizer_model_report")
 
 

@@ -1,4 +1,4 @@
-"""Report model accuracy (step 8, docs/support-levels.md "Model reports"): a prefilled GitHub issue from the *Model
+"""Report model accuracy (step 8, docs/model-reports.md "Model reports"): a prefilled GitHub issue from the *Model
 report* form (.github/ISSUE_TEMPLATE/model_report.yml, label model-report) with only the local accuracy numbers, the
 Model and the HeishaOpt version: no location, no entity names, no raw data. Opt-in: HeishaOpt only builds the link;
 the user opens it, reviews the text and submits the issue on GitHub. Pure Python except where noted."""
@@ -7,7 +7,7 @@ from __future__ import annotations
 from urllib.parse import urlencode
 
 REPO = "https://github.com/Heronimonimo/HeishaOpt"
-FORMAT = 1                                  # heishaopt_model_report (docs/support-levels.md)
+FORMAT = 1                                  # heishaopt_model_report (docs/model-reports.md)
 LIMIT_KEYS = ("min_hz", "min_stable_hz", "max_hz")
 
 
@@ -31,7 +31,7 @@ def _yv(v) -> str:
 
 def report(model: str | None, version: str | None, map_version: str | None, elec: dict | None,
            limits: list[dict] | None) -> dict:
-    """The report's fields (format docs/support-levels.md)."""
+    """The report's fields (format docs/model-reports.md)."""
     out = {"heishaopt_model_report": FORMAT, "model": model or "unknown", "heishaopt_version": version or "unknown",
            "map_version": map_version,
            "electricity_mae_pct": _num((elec or {}).get("abs_err_pct")),

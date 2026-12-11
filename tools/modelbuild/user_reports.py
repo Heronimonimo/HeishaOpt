@@ -1,9 +1,10 @@
 """User model reports: how well the shipped model fits a user's own heat pump, as reported by that user (opt-in).
-They make a Model "verified by N users" (a badge at every level) and a Silver Model Gold; a report that shows the
-model is off (base.yaml levels: demote_bias_pct) removes the verification and adds a note.
+An accepted report that does not contradict the map gives the Model its "User validated" checkmark in
+docs/supported-models.md (support_table.py); a report that shows the map is off (base.yaml reports: demote_bias_pct)
+does not validate it.
 
 Source: GitHub issues with the label `model-report` (form .github/ISSUE_TEMPLATE/model_report.yml), whose body holds
-one YAML block (```yaml ... ```) in the format below (docs/support-levels.md). The integration will prefill it
+one YAML block (```yaml ... ```) in the format below (docs/model-reports.md). The integration will prefill it
 ("Report model accuracy"); the user reviews and submits. Only local accuracy numbers, the Model, the HeishaOpt version
 and learned limits: no location, no entity names, no raw data. A maintainer accepts a report by adding the label
 `accepted`.
@@ -61,7 +62,7 @@ def load() -> list[dict]:
 
 def thresholds() -> dict:
     with open(BASE, encoding='utf-8') as f:
-        lv = _parse_text(f.read()).get('levels') or {}
+        lv = _parse_text(f.read()).get('reports') or {}
     return {'demote_bias_pct': float(lv.get('demote_bias_pct', 15.0))}
 
 
@@ -143,7 +144,7 @@ def _q(s) -> str:
 
 
 def to_yaml(reports: list[dict]) -> str:
-    L = ['# User model reports (tools/modelbuild/user_reports.py; docs/support-levels.md). Generated from the GitHub issues',
+    L = ['# User model reports (tools/modelbuild/user_reports.py; docs/model-reports.md). Generated from the GitHub issues',
          '# labelled model-report, plus entries without an issue (e.g. the developer\'s own unit). Anonymised: no names,',
          '# no location, no raw data. accepted: a maintainer accepted the report (issue label "accepted").',
          'reports:']
@@ -184,8 +185,8 @@ def main(argv=None) -> None:
         with open(OUT, 'w', encoding='utf-8') as f:
             f.write(to_yaml(reports))
         print('wrote', os.path.relpath(OUT))
-        from . import support
-        support.main(['--write'])
+        from . import support_table
+        support_table.main(['--write'])
 
 
 if __name__ == '__main__':

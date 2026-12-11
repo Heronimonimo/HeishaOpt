@@ -1,7 +1,7 @@
-# Model reports (issues labelled model-report) → tools/modelbuild/config/user_reports.yaml and the generated support
-# files (hardware/support.yaml, docs/supported-models.md), committed to dev. Only accepted reports count (label
+# Model reports (issues labelled model-report) → tools/modelbuild/config/user_reports.yaml and the generated
+# docs/supported-models.md (support_table.py), committed to dev. Only accepted reports count (label
 # "accepted"); the parsed entries are anonymised (issue number, Model, version, numbers; no author, no free text but
-# the report's own short note). An accepted report that agrees with the model makes a Silver Model Gold.
+# the report's own short note). An accepted report that agrees with the map makes the Model User validated.
 name: User model reports
 on:
   issues:
@@ -33,7 +33,7 @@ jobs:
           python -m tools.modelbuild.user_reports --from-issues "$RUNNER_TEMP/issues.json" --write
       - name: Commit when changed
         run: |
-          git add tools/modelbuild/config/user_reports.yaml custom_components/wp_optimizer/hardware/support.yaml docs/supported-models.md
+          git add tools/modelbuild/config/user_reports.yaml docs/supported-models.md
           if git diff --cached --quiet; then echo "no change"; exit 0; fi
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
             commit -m "User model reports: update from the model-report issues"

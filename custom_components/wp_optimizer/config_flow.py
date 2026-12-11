@@ -1,7 +1,7 @@
 """Setup, Reconfigure and Configure (step 8, docs/settings-placement.md).
 
 Setup (also Reconfigure, for an existing install: the same questions with its values; entity ids and data are kept):
-  1. main: the HeishaMon device, confirm the Model it reports (with its support level), the room sensor, the tariff
+  1. main: the HeishaMon device, confirm the Model it reports (supported or not), the room sensor, the tariff
      kind; a box for more (Advanced); then the tariff: dynamic (price sensor, tax included?, price forecast), fixed
      (one price) or two-rate (two prices, off-peak hours, weekends, holidays);
   2. prices: markup, energy tax and VAT (only when the price excludes them);
@@ -190,7 +190,7 @@ def _clean_heat_sources(raw) -> list[dict]:
 
 
 def model_text(hass, options: dict) -> str:
-    """The Model paragraph of the first screen: what HeishaMon reports and its support level."""
+    """The Model paragraph of the first screen: what HeishaMon reports and whether HeishaOpt supports it."""
     from . import model_support
     merged, _ = resolve(hass, options)
     eid = merged.get(SRC_MODEL)

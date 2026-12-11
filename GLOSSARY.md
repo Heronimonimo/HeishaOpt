@@ -66,9 +66,9 @@ _Avoid_: hardware type, hw, type, generation
 One outdoor-unit code, e.g. WH-WDG09LE5, belonging to exactly one Series.
 _Avoid_: variant, size, L9 (as a type)
 
-**Support level**:
-How well HeishaOpt knows a Model, derived by the model build (docs/support-levels.md): Bronze (table data), Silver (OEM live data beats the tables in the selection gate), Gold (Silver, verified by at least one accepted user report); a Model without a table is Unrated. A *verified by N users* badge shows at every level.
-_Avoid_: tier, rating, level 1/2/3, confidence (that is a Frequency limits value's)
+**Supported Model**:
+A Model in HeishaOpt's catalogue (maps/manifest.json: a unit map ships for it); HeishaOpt steers only those. docs/supported-models.md lists every HeishaMon Model with checkmarks (HeishaOpt support, Panasonic data, KEYMARK data, frequency limits, OEM validated, user validated). The former support levels (Bronze / Silver / Gold) are gone (11 Dec 2026).
+_Avoid_: support level, tier, Bronze / Silver / Gold
 
 **Unit**:
 One installed heat pump of one Model: a public monitored system or a user's own.

@@ -4,7 +4,7 @@ Approved by the maintainer on 9 Dec 2026 and implemented in refactor step 8 (0.2
 entity. Now:
 
 1. **Setup flow** (Settings → Devices & services → Add integration, and later **Reconfigure**): the questions that
-   describe the installation. The first screen asks only the HeishaMon device, the Model (with its support level),
+   describe the installation. The first screen asks only the HeishaMon device, the Model (supported or not),
    the room sensor and the tariff kind (dynamic: price sensor, tax switch, price forecast; fixed: one price; two-rate:
    two prices and the off-peak hours); price parts, sources and the second heat source follow when needed or under
    *More settings*.

@@ -33,6 +33,14 @@ STEP_KEYS = ("up_to_c", "max_hz", "confidence")
 MIN_MAX_POINTS = 3          # max_hz at this many grid points at least, without frequency_max_steps
 
 
+def has_frequency_limits(m: dict) -> bool:
+    """The Model's maximum frequency is known: frequency_max_steps, or max_hz at MIN_MAX_POINTS grid points or more
+    (the rule for a Model in the manifest; docs/supported-models.md shows it too)."""
+    steps = _rows(m.get("frequency_max_steps"), STEP_KEYS) or []
+    rows = _rows(m.get("frequency_limits"), LIMIT_KEYS) or []
+    return bool(steps) or sum(1 for r in rows if r.get("max_hz") is not None) >= MIN_MAX_POINTS
+
+
 def _plain(v):
     """A file value without its sources: {value, source} → value, source/note keys dropped, recursively."""
     if isinstance(v, dict):
@@ -108,8 +116,7 @@ def build(maps_dir: str, sha: str) -> dict:
         code = mp["code"]
         m = models[code]
         e = entry(code, m, series[m["series"]], hm, mp, sha, val)
-        fr = e["frequency"]
-        if not (fr["max_steps"] or sum(1 for r in fr["model_rows"] or [] if r.get("max_hz") is not None) >= MIN_MAX_POINTS):
+        if not has_frequency_limits(m):
             raise SystemExit(f"{code}: no frequency_max_steps and max_hz at fewer than {MIN_MAX_POINTS} grid points; "
                              "a Model in the manifest is steered, so its maximum frequency must be known")
         if not e["heishamon"] and not e["aliases"]:
