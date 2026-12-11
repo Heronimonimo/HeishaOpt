@@ -15,16 +15,12 @@ H = 3600
 assert E.parse("H62") == "H62" and E.parse(" f12 ") == "F12" and E.parse("No error") is None and E.parse("H00") is None
 assert E.parse("unknown") is None and E.parse(None) is None
 t = E.TABLE
-for key, man in t["manuals"].items():                     # every code a manual lists has a meaning and a source
-    assert man["source"] and all(c in t["codes"] for c in man["codes"]), key
-for sid, key in t["series"].items():
-    assert key in t["manuals"], sid
-    assert os.path.exists(os.path.join(PKG, "hardware", "series", f"{sid}.yaml")), sid
-m = E.meaning("H62", "J")
-assert m["meaning"] == "Water flow switch abnormality" and "PAPAMY2003034CE" in m["source"] and m["in_manual"]
-assert E.meaning("H21", "L")["in_manual"] and not E.meaning("H21", "J")["in_manual"]
-assert "default" in E.meaning("H62", "K")["source"] or "J monobloc" in E.meaning("H62", "K")["source"]
-assert E.meaning("H01", "J")["meaning"].startswith("not in")
+assert "PAPAMY2003034CE" in t["source"] and "PAPAMY2307068CE" in t["source"] and "manuals" not in t and "series" not in t
+assert all(c[0] in "HF" and len(c) == 3 and txt for c, txt in t["codes"].items()), "one list: code -> meaning"
+m = E.meaning("H62")
+assert m["meaning"] == "Water flow switch abnormality" and "PAPAMY2003034CE" in m["source"], m
+assert E.meaning("H21")["meaning"] == "Abnormal water pressure"          # an L-only code, in the one list
+assert E.meaning("H01")["meaning"].startswith("not in")
 
 # fresh install with an old code: kept, no banner
 w = E.ErrorWatch()

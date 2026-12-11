@@ -1,6 +1,6 @@
 """Heat-pump errors (step 8): HeishaMon's error topic (TOP44 main/Error, "H62", "F12" or "No error"; through the
 HeishaMon integration's error sensor) watched for new codes; shown at the top of the panel and as a repair issue
-with the code, its meaning from the Series' service manual (hardware/error_codes.yaml, with the source) and when it was
+with the code, its meaning from the service manuals (error_codes.yaml: one list for every Series) and when it was
 first and last seen.
 
 TOP44 is the heat pump's *last* error: it keeps the code after the error is gone. So a code counts as new when the
@@ -21,7 +21,7 @@ _LOGGER = logging.getLogger(__name__)
 SHOW_H = CFG["errors"]["show_h"]          # a new error shows this long in the panel and as a repair issue
 KEEP = CFG["errors"]["keep"]              # errors kept in the history (newest last)
 _CODE = re.compile(r"^\s*([HF])\s*([0-9A-F]{2})\s*$", re.IGNORECASE)
-PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "hardware", "error_codes.yaml")
+PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "error_codes.yaml")
 
 
 def _read(path: str = PATH) -> dict:
@@ -44,15 +44,11 @@ def parse(reading) -> str | None:
     return None if code == "H00" else code
 
 
-def meaning(code: str, series: str | None = None, table: dict | None = None) -> dict:
-    """{meaning, source, in_manual} for a code on a Series (the Series' manual, else the default table)."""
+def meaning(code: str, table: dict | None = None) -> dict:
+    """{meaning, source} for a code: one list for every Series (the meanings are the same in all the manuals)."""
     t = TABLE if table is None else table
-    manuals = t.get("manuals") or {}
-    key = (t.get("series") or {}).get(series or "", "default")
-    man = manuals.get(key) or manuals.get("default") or {}
     text = (t.get("codes") or {}).get(code)
-    return {"meaning": text or "not in the service manuals' error table", "source": man.get("source"),
-            "in_manual": code in (man.get("codes") or [])}
+    return {"meaning": text or "not in the service manuals' error table", "source": t.get("source")}
 
 
 class ErrorWatch:
@@ -123,10 +119,6 @@ class ErrorsMixin:
     errors: ErrorWatch
     _error_issue: str | None = None
 
-    def _series_id(self) -> str | None:
-        from .model_support import support_of
-        return support_of(getattr(self, "table_key", None)).get("series")
-
     def error_reading(self, now: float | None = None) -> bool:
         """Read the error sensor; True when a new error appeared."""
         from .const import SRC_ERROR
@@ -138,7 +130,7 @@ class ErrorsMixin:
         new = self.errors.update(st.state, now)
         if new:
             code = self.errors.history[-1]["code"]
-            m = meaning(code, self._series_id())
+            m = meaning(code)
             _LOGGER.warning("Heat pump error %s: %s (source: %s)", code, m["meaning"], m["source"])
         self.error_issue(now)
         return new
@@ -155,7 +147,7 @@ class ErrorsMixin:
         if h is None:
             ir.async_delete_issue(self.hass, DOMAIN, "heat_pump_error")
             return
-        m = meaning(h["code"], self._series_id())
+        m = meaning(h["code"])
         from homeassistant.util import dt as dt_util
         ir.async_create_issue(self.hass, DOMAIN, "heat_pump_error", is_fixable=False, is_persistent=False,
                               severity=ir.IssueSeverity.ERROR, translation_key="heat_pump_error",
@@ -171,13 +163,12 @@ class ErrorsMixin:
     def error_attrs(self, now: float | None = None) -> dict:
         now = _time.time() if now is None else now
         h = self.errors.showing(now)
-        series = self._series_id()
-        out = {"reported": self.errors.reading or "no error", "show_h": SHOW_H, "series": series}
+        out = {"reported": self.errors.reading or "no error", "show_h": SHOW_H}
         if h is not None:
-            m = meaning(h["code"], series)
-            out.update(code=h["code"], meaning=m["meaning"], source=m["source"], in_manual=m["in_manual"],
+            m = meaning(h["code"])
+            out.update(code=h["code"], meaning=m["meaning"], source=m["source"],
                        first_seen=_iso(h["first_seen"]), last_seen=_iso(h["last_seen"]))
-        out["history"] = [{"code": e["code"], "meaning": meaning(e["code"], series)["meaning"],
+        out["history"] = [{"code": e["code"], "meaning": meaning(e["code"])["meaning"],
                            "first_seen": _iso(e["first_seen"]), "last_seen": _iso(e["last_seen"]),
                            "seen": "appeared" if e.get("new") else "present at the first start"}
                           for e in reversed(self.errors.history)]
