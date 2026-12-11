@@ -105,7 +105,7 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   check(lab('heat', 'House heat (measured, corrected)'), 'heat graph: the corrected house heat');
   p.showTab('now'); await sleep(1000);
   check(lab('outdoor', 'Outdoor air at the unit (corrected)') && lab('outdoor', 'Outdoor air at the unit (forecast)'), 'outdoor graph: the air at the outdoor unit, measured and forecast');
-  const hpo = lab('outdoor', 'Heat pump outdoor sensor (raw HeishaMon, ~5 K low with the alt. sensor on)');
+  const hpo = lab('outdoor', 'Heat pump outdoor sensor (raw HeishaMon, lower with the alt. sensor on)');
   check(hpo && !hpo.show && lab('outdoor', 'Outdoor (station, raw)') && !lab('outdoor', 'Outdoor (station, raw)').show, 'outdoor graph: station and the heat pump sensor in the legend, off');
   check(lab('room', 'Room (measured)') && lab('room', 'Room (HeishaOpt estimate the plan starts from)'), 'room graph: measured and the estimate');
   const chips = [...root.querySelectorAll('.chip')].map((c) => c.title);
