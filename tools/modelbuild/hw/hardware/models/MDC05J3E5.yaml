@@ -674,3 +674,75 @@ table_points:
       load_kw: 1.143
       min_load: true
       reason: "Pdh 3.3 kW > 1.02 x load 1.14 kW: steady at the unit's lowest setting; COPd excludes cycling (Cdh only in the SCOP), DTI 300-KLAB-17-039 / EN 14825:2016"
+max_input_kw:
+  value: 2.59
+  source: "Panasonic service manual PAPAMY2003034CE: maximum electrical input 12 A / 2.59 kW"
+current_limit_a:
+  value: 11.0
+  source: "Panasonic service manual PAPAMY1904027CE §15.1.3 / §16.1.3 Total Running Current Control, heating: above this the frequency is lowered"
+fan_cooling_rpm:
+  value: 650.0
+  source: "Panasonic service manual PAPAMY2003034CE: outdoor fan speed in cooling (fan_rated_rpm: heating)"
+en14511_a2w35_heat_kw:
+  value: 5.0
+  source: "Panasonic service manual PAPAMY2003034CE §3 Specifications, Performance Test Condition EN 14511 / EN14825: A2/W35 heat (defrosts included)"
+en14511_a2w35_cop:
+  value: 3.57
+  source: "Panasonic service manual PAPAMY2003034CE §3 Specifications, Performance Test Condition EN 14511 / EN14825: A2/W35 COP"
+cooling_table:
+  source: "Panasonic service manual PAPAMY2003034CE §21.3 Cooling Capacity Table: outdoor °C, water out °C, capacity W, input W"
+  points:
+    - outdoor_c: 16
+      water_c: 7
+      heat_w: 5180
+      elec_w: 820
+    - outdoor_c: 25
+      water_c: 7
+      heat_w: 5380
+      elec_w: 1220
+    - outdoor_c: 35
+      water_c: 7
+      heat_w: 5000
+      elec_w: 1540
+    - outdoor_c: 43
+      water_c: 7
+      heat_w: 4190
+      elec_w: 1850
+    - outdoor_c: 16
+      water_c: 14
+      heat_w: 6170
+      elec_w: 840
+    - outdoor_c: 25
+      water_c: 14
+      heat_w: 6640
+      elec_w: 1250
+    - outdoor_c: 35
+      water_c: 14
+      heat_w: 5860
+      elec_w: 1610
+    - outdoor_c: 43
+      water_c: 14
+      heat_w: 5360
+      elec_w: 1920
+    - outdoor_c: 16
+      water_c: 18
+      heat_w: 5780
+      elec_w: 600
+    - outdoor_c: 25
+      water_c: 18
+      heat_w: 5550
+      elec_w: 780
+    - outdoor_c: 35
+      water_c: 18
+      heat_w: 5000
+      elec_w: 990
+    - outdoor_c: 43
+      water_c: 18
+      heat_w: 4370
+      elec_w: 1300
+keymark_corrections:
+  source: "HP KEYMARK data-entry slips (study keymark_definitions, 11 Dec 2026): in the warmer climate (Tj = Tbiv = TOL = +2 °C, one test) the Tj and Tbiv/TOL fields disagree; the declared SCOP and physics favour W35 COP 3.05 (Tj field) and W55 COP 2.46 (Tbiv/TOL field)"
+  points:
+    - outdoor_c: 2
+      water_c: 55
+      cop: 2.46

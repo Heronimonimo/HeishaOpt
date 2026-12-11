@@ -90,6 +90,7 @@ Fitted always: cv, e0, e1, g, d (plus the --free ones). Output as v9c (models/<n
 import argparse
 from collections import defaultdict
 import json
+import functools
 import math
 import os
 import random
@@ -100,26 +101,59 @@ from . import simple_v9c as v9c
 
 RF, V, SC, SH, CPV, DS = v9.RF, v9.V, v9.SC, v9.SH, v9.CPV, v9.DS
 BASE = ('cv', 'e0', 'e1', 'g', 'd')
-PMAX = {'MDC05J3E5': 2.59, 'MDC07J3E5': 3.71, 'MDC09J3E5': 3.83}
 OPT = {'pmax': False, 'skip_low': False}
 SPEED_OPTIONS = {'none': '', 'ks': 'ks', 'ks1': 'ks1', 'kvks': 'kv,ks', 'kv1ks': 'kv1,ks', 'klks': 'kl,ks',
                  'klkvks': 'kl,kv,ks', 'pf': 'pf', 'klpf': 'kl,pf'}
-# Panasonic service manual Aquarea J monobloc §21.3 Cooling Capacity Table: (outdoor °C, water out °C, IQ W, IP W)
-COOL = {
-    'MDC05J3E5': [(16, 7, 5180, 820), (25, 7, 5380, 1220), (35, 7, 5000, 1540), (43, 7, 4190, 1850),
-                  (16, 14, 6170, 840), (25, 14, 6640, 1250), (35, 14, 5860, 1610), (43, 14, 5360, 1920),
-                  (16, 18, 5780, 600), (25, 18, 5550, 780), (35, 18, 5000, 990), (43, 18, 4370, 1300)],
-    'MDC07J3E5': [(16, 7, 5380, 830), (25, 7, 6960, 1820), (35, 7, 7000, 2290), (43, 7, 5600, 2550),
-                  (16, 14, 6690, 850), (25, 14, 9060, 1980), (35, 14, 8370, 2470), (43, 14, 6870, 2580),
-                  (16, 18, 7650, 760), (25, 18, 7580, 1230), (35, 18, 7000, 1480), (43, 18, 6100, 1880)],
-    'MDC09J3E5': [(16, 7, 6890, 1210), (25, 7, 9500, 2840), (35, 7, 9000, 3320), (43, 7, 5420, 2560),
-                  (16, 14, 8650, 1230), (25, 14, 11550, 3060), (35, 14, 10100, 3510), (43, 14, 6560, 2560),
-                  (16, 18, 9820, 1190), (25, 18, 9680, 1820), (35, 18, 9000, 2120), (43, 18, 7400, 2560)]}
-COOL_FAN = {'MDC05J3E5': 650.0 / 520.0, 'MDC07J3E5': 670.0 / 560.0, 'MDC09J3E5': 700.0 / 670.0}   # manual: cooling / heating rpm
 SPEED_TERMS = ('kv', 'kv1', 'kl', 'ks', 'ks1', 'pf')
 SPEED_SCALE = {'kv': 0.05, 'kv1': 0.05, 'kl': 0.05, 'ks': 0.05, 'ks1': 0.05, 'pf': 0.05}
 START = {**{'ue': 0.8, 'fw': 3.0, 'dpow': 1.0, 'dt0': 1.0, 'dtw': 8.0, 'pfac': 1.0, 'kw': 0.08, 't0': 0.0, 'tdis': 105.0, 'fm_MDC07J3E5_c': 75.0, 'fm_MDC07J3E5_m': 60.0, 'fm_MDC07J3E5_w': 55.0, 'fm_MDC09J3E5_c': 85.0, 'fm_MDC09J3E5_m': 65.0, 'fm_MDC09J3E5_w': 68.0, 'eps': 0.7, 'a1': 0.0, 'asc': 2.0, 'kdt': 0.3, 'wl': 0.05, 'kq': 0.03, 'sh': 5.0, 'b': 3.0, 'split': 0.5, 'fan0': 0.03, 'fs_MDC07J3E5': 1.1, 'fs_MDC09J3E5': 1.2}, 'kl': 0.02, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.3, 'kv1': 0.03, 'cv': 0.04, 'e0': 0.80, 'e1': 0.30, 'g': 0.45, 'd': 0.2, 'hzs': 1.0, 'kv': 0.03, 'ks': 0.05}
 STEP = {**{'ue': 0.2, 'fw': 1.0, 'dpow': 0.3, 'dt0': 2.0, 'dtw': 2.0, 'pfac': 0.05, 'kw': 0.03, 't0': 3.0, 'tdis': 8.0, 'fm_MDC07J3E5_c': 6.0, 'fm_MDC07J3E5_m': 6.0, 'fm_MDC07J3E5_w': 6.0, 'fm_MDC09J3E5_c': 6.0, 'fm_MDC09J3E5_m': 6.0, 'fm_MDC09J3E5_w': 6.0, 'eps': 0.15, 'a1': 0.05, 'asc': 1.0, 'kdt': 0.2, 'wl': 0.03, 'kq': 0.03, 'sh': 2.0, 'b': 1.0, 'split': 0.15, 'fan0': 0.015, 'fs_MDC07J3E5': 0.1, 'fs_MDC09J3E5': 0.1}, 'kl': 0.02, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.2, 'kv1': 0.03, 'cv': 0.02, 'e0': 0.05, 'e1': 0.1, 'g': 0.15, 'd': 0.05, 'hzs': 0.08, 'kv': 0.04, 'ks': 0.04}
+
+
+# ---- the hardware values of a Model: its Model file (tools/modelbuild/hw/hardware/models, sourced; ADR-0004)
+@functools.lru_cache(maxsize=None)
+def _models() -> dict:
+    from .. import core
+    return core.load_module('hardware_config').load_models()
+
+
+def _hv(model, key):
+    e = (_models().get(model) or {}).get(key)
+    return e.get('value') if isinstance(e, dict) else e
+
+
+@functools.lru_cache(maxsize=None)
+def cool_fan_ratio(model) -> float:
+    """The outdoor fan's cooling / heating speed (Model file fan_cooling_rpm / fan_rated_rpm); 1.25 when unknown."""
+    c, h = _hv(model, 'fan_cooling_rpm'), _hv(model, 'fan_rated_rpm')
+    return float(c) / float(h) if c and h else 1.25
+
+
+@functools.lru_cache(maxsize=None)
+def current_limit_a(model):
+    """The Total Running Current Control threshold in heating, A (Model file current_limit_a); None when unknown."""
+    v = _hv(model, 'current_limit_a')
+    return None if v is None else float(v)
+
+
+def cooling_points(model) -> list:
+    """The service manual's cooling capacity table (Model file cooling_table): (outdoor °C, water °C, W, W)."""
+    return [(r['outdoor_c'], r['water_c'], r['heat_w'], r['elec_w'])
+            for r in ((_models().get(model) or {}).get('cooling_table') or {}).get('points') or []]
+
+
+def cert_a2w35(model):
+    """Panasonic's EN 14511 A2/W35 declaration (heat kW, COP) from the Model file; None when not there."""
+    q, c = _hv(model, 'en14511_a2w35_heat_kw'), _hv(model, 'en14511_a2w35_cop')
+    return (float(q), float(c)) if q is not None and c is not None else None
+
+
+def km_fix(model, ta, tw):
+    """The corrected COP of a KEYMARK point with a data-entry slip (Model file keymark_corrections); None: none."""
+    for r in ((_models().get(model) or {}).get('keymark_corrections') or {}).get('points') or []:
+        if round(r['outdoor_c']) == ta and round(r['water_c']) == tw:
+            return float(r['cop'])
+    return None
 
 
 def rpm(par, f, ta, model=None):
@@ -207,8 +241,6 @@ def fmax_throttled(par, x):
     return max(20.0, fm - par.get('kw', 0.0) * max(0.0, x['tw'] - 35.0) * max(0.0, par.get('t0', 0.0) - x['ta']))
 
 
-# service manual PAPAMY1904027CE §15.1.3 / §16.1.3 Total Running Current Control, heating: above X the frequency is lowered
-ILIM_A = {'MDC05J3E5': 11.0, 'MDC07J3E5': 15.0, 'MDC09J3E5': 15.0}
 
 
 def power_at_max(par, x, xref):
@@ -216,8 +248,8 @@ def power_at_max(par, x, xref):
     fm = fmax_throttled(par, x)
     run = lambda f: power(par, x['q'], x['ta'], x['tw'], x['rh'], xref, f_fixed=f, model=x['model'], tret=x.get('tret'))
     p, qq, te = run(fm)
-    if par.get('pfac') and x['model'] in ILIM_A:     # the current limit: electricity at most 230 V x X x pfac
-        plim = 0.230 * ILIM_A[x['model']] * par['pfac']
+    if par.get('pfac') and current_limit_a(x['model']):   # the current limit: electricity at most 230 V x X x pfac
+        plim = 0.230 * current_limit_a(x['model']) * par['pfac']
         if p > plim:
             lo, hi = 15.0, fm
             for _ in range(10):
@@ -330,7 +362,7 @@ def power_cool(par, q, ta, tw, xref=5.0, model=None):
     te = tw - 3 - b * x * (1 - sp)
     qc, f = q * 1.3, q / 0.15
     for _ in range(4):
-        rr = rpm(par, f, ta, model) * COOL_FAN.get(model, 1.25)
+        rr = rpm(par, f, ta, model) * cool_fan_ratio(model)
         geff = par['g'] * (rr / 520.0) ** par.get('fan_exp', 0.75)
         ts = ta + qc / (geff * 1.006)
         tc = ts + 2 + b * x * sp
@@ -343,7 +375,7 @@ def power_cool(par, q, ta, tw, xref=5.0, model=None):
         qhz, phz = m * (hs - RF.h_l(tc - SC)), m * w
         f = q / qhz
         qc = q + 0.95 * f * phz
-    fan = min(0.200, par.get('fan0', 0.020) * (rpm(par, f, ta, model) * COOL_FAN.get(model, 1.25) / 520.0) ** 3)
+    fan = min(0.200, par.get('fan0', 0.020) * (rpm(par, f, ta, model) * cool_fan_ratio(model) / 520.0) ** 3)
     pcomp = f * phz
     pcomp += par.get('pf', 0.0) * f / 50.0 + par.get('wl', 0.0) + par.get('kq', 0.0) * pcomp * pcomp
     return pcomp + fan + 0.010, f
@@ -529,16 +561,6 @@ def cost(par, pts, xref, w_ds):
     return s
 
 
-# Panasonic's EN 14511 declarations in the service manual (PAPAMY2003034CE §3 Specifications, "Performance Test
-# Condition EN 14511 / EN14825"): A2/W35 heat kW and COP. Conditions per EN 14511-2: air 2 °C DB / 1 °C WB, water out
-# 35 °C at the flow of the A7/W30-35 rating; the capacity integrates the defrosts. A7/W35 equals the KEYMARK rated point.
-CERT_A2W35 = {'MDC05J3E5': (5.00, 3.57), 'MDC07J3E5': (7.00, 3.40), 'MDC09J3E5': (7.45, 3.13)}
-
-# KEYMARK data-entry slips (11 Dec 2026 study keymark_definitions): in the 5J warmer climate (Tj = Tbiv = TOL = +2 °C,
-# one test) the Tj and Tbiv/TOL fields disagree; the declared SCOP and physics favour W35 COP 3.05 (Tj field) and
-# W55 COP 2.46 (Tbiv/TOL field). With --km-fix the KEYMARK point at (2, 55) gets COP 2.46.
-KM_FIX = {('MDC05J3E5', 2, 55): 2.46}
-
 
 def load_points(models):
     pts = []
@@ -558,13 +580,13 @@ def load_points(models):
                 rated[w] = (float(mh.group(1)), float(me.group(1)))
         for x in p:
             x['nominal'] = qr
-            fx = KM_FIX.get((m, round(x['ta']), round(x['tw']))) if OPT.get('km_fix') and x['src'] != 'pan' else None
+            fx = km_fix(m, round(x['ta']), round(x['tw'])) if OPT.get('km_fix') and x['src'] != 'pan' else None
             if fx:
                 x['p'], x['km_fix'] = x['q'] / fx, True
             r = rated.get(round(x['tw'])) if x['src'] == 'pan' and round(x['ta']) == 7 else None
             if r and abs(x['q'] - r[0]) <= 0.011 * r[0] and abs(x['p'] - r[1]) <= 0.011 * r[1]:
                 x['rated'] = True                    # also a KEYMARK point: kept in a KEYMARK-only fit
-            c = CERT_A2W35.get(m) if x['src'] == 'pan' and round(x['ta']) == 2 and round(x['tw']) == 35 else None
+            c = cert_a2w35(m) if x['src'] == 'pan' and round(x['ta']) == 2 and round(x['tw']) == 35 else None
             if OPT.get('cert') and c and abs(x['q'] - c[0]) <= 0.011 * c[0] and abs(x['q'] / x['p'] - c[1]) <= 0.011 * c[1]:
                 x['rated'], x['cert'] = True, 'A2W35'   # Panasonic's EN 14511 declaration (the table cell is the same)
             if x.get('cert') == 'A2W35' and qr:
@@ -582,11 +604,11 @@ def load_points(models):
                 x['src'] = 'kmod'
                 x['was_kmin'] = True
             x['model'], x['lim'], x['rh'] = m, lim, v9.rh_test(x['ta'])
-            x['pmax'], x['maxconf'] = PMAX.get(m), conf
+            x['pmax'], x['maxconf'] = _hv(m, 'max_input_kw'), conf
             x['steps'] = file_steps(m)
         pts += p
         if OPT.get('cool'):
-            for ta, tw, iq, ip in COOL[m]:
+            for ta, tw, iq, ip in cooling_points(m):
                 pts.append({'src': 'cool', 'ta': float(ta), 'tw': float(tw), 'q': iq / 1000.0, 'p': ip / 1000.0,
                             'model': m, 'lim': lim, 'rh': 0.5, 'pmax': None, 'maxconf': conf})
     if OPT.get('dedupe'):
@@ -742,7 +764,7 @@ def main():
     ap.add_argument('--cert', action='store_true', help='keep Panasonic\'s EN 14511 A2/W35 declarations (with KEYMARK only)')
     ap.add_argument('--cert-nofrost', action='store_true', help='the A2/W35 declarations as clean-coil (no defrost) figures')
     ap.add_argument('--coil-phys', action='store_true', help='Te = Ts − ue·qe (refrigerant-side UA), no fixed 2 K')
-    ap.add_argument('--km-fix', action='store_true', help='correct the KEYMARK data-entry slips (KM_FIX)')
+    ap.add_argument('--km-fix', action='store_true', help='correct the KEYMARK data-entry slips (Model file keymark_corrections)')
     ap.add_argument('--dedupe', action='store_true')
     ap.add_argument('--pin-max', default='none', choices=['none', '5j-low', 'all', 'below'])
     ap.add_argument('--with-25', action='store_true')

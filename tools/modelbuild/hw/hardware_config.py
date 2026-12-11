@@ -336,7 +336,8 @@ def validate(directory: str = DIR) -> list[str]:
         if code not in (s.get("models") or []):
             errors.append(f"{w}: not listed in series/{m['series']}.yaml models")
         _check_block(m, ("capacity_kw", "fan_rated_rpm", "refrigerant_charge_kg", "refrigerant", "constants",
-                         "plate_hex", "backup_heater", "pump", "reference_table", "heishamon_codes"), w, errors)
+                         "plate_hex", "backup_heater", "pump", "reference_table", "heishamon_codes", "max_input_kw",
+                         "current_limit_a", "fan_cooling_rpm", "en14511_a2w35_heat_kw", "en14511_a2w35_cop"), w, errors)
         hm = value(m.get("heishamon_codes"))
         if hm is not None and (not isinstance(hm, list) or not all(isinstance(c, str) and c for c in hm)):
             errors.append(f"{w}: heishamon_codes: a list of model codes")

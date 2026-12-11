@@ -8,7 +8,6 @@ wx_wind); the forecast-model weather is cached apart, one file per system and mo
 laid over the rows on load. Raw data is cached locally and NOT committed (it describes people's homes); coordinates are
 only sent to Open-Meteo, rounded to 0.1°, and never printed."""
 from __future__ import annotations
-from . import oem_pump as OP
 
 import datetime as D
 import gzip
@@ -443,51 +442,6 @@ def steady_rows(paths, cw: float, min_run_min: int = 30, interval: int = 300) ->
     if sid_ is not None:
         CLEAN_LOG[sid_] = log
     return out
-
-
-def infer_hz(RF, HY, p: dict, row: dict, lo: float = 14.0, hi: float = 100.0, hint: float | None = None) -> float | None:
-    """The compressor frequency whose modelled electricity (+ pump + standby) equals the measured one. With a hint (the
-    previous row's frequency): secant steps from there (usually 3-4 model evaluations), else / on failure bisection."""
-    p = RF.for_hw(p, row.get('hw'))
-    def pw(hz):
-        pt = RF.heating(p, hz, row['retT'], row['lpm'], row['out'], row['rh'], None)
-        if pt.power_kw <= 0 or pt.heat_kw <= 0:              # the cycle collapsed (outside its range): no answer here
-            raise ValueError('cycle collapsed')
-        return pt.power_kw + OP.pump_kw(row['lpm'])          # heating() includes standby
-    if hint is not None and lo < hint < hi:
-        try:
-            x0, x1 = hint, min(hi - 0.1, hint + 2.0)
-            f0, f1 = pw(x0) - row['pel'], pw(x1) - row['pel']
-            for _ in range(6):
-                if abs(f1) < 0.002 or f1 == f0:
-                    break
-                x0, x1, f0 = x1, max(lo, min(hi, x1 - f1 * (x1 - x0) / (f1 - f0))), f1
-                f1 = pw(x1) - row['pel']
-            if abs(f1) < 0.002:
-                return x1
-        except Exception:
-            pass
-    try:
-        if pw(lo) > row['pel']:
-            return None
-    except Exception:
-        return None
-    while True:                                              # the top: shrink it where the cycle leaves its range
-        try:                                                 # (a large compressor at 100 Hz in mild weather)
-            if pw(hi) < row['pel']:
-                return None
-            break
-        except Exception:
-            hi -= 10.0
-            if hi <= lo + 5:
-                return None
-    for _ in range(18):
-        mid = 0.5 * (lo + hi)
-        if pw(mid) < row['pel']:
-            lo = mid
-        else:
-            hi = mid
-    return 0.5 * (lo + hi)
 
 
 def main(argv=None) -> None:

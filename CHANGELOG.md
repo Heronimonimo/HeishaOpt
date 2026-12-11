@@ -155,6 +155,8 @@ Versioning: from this release calendar versions like Home Assistant (`YYYY.M.P`,
 
 ### Changed
 
+- **Model build: hardware values only in the Model files.** The J values the fit and the map build kept in code (the current limit, maximum input, cooling capacity table and cooling fan speed, the EN 14511 A2/W35 declaration, the KEYMARK data-entry correction of the 5J) are now sourced entries in the J Model files (`current_limit_a`, `max_input_kw`, `cooling_table`, `fan_cooling_rpm`, `en14511_a2w35_*`, `keymark_corrections`); the maps' electronics level is the Model's KEYMARK P_SB. The legacy pump formula (`oem_pump.py`) and its only user, the retired joint fit's frequency inference, are gone. Same fit input and maps (checked point for point).
+
 - **Backup heater power from the Model file:** without the setting or the installer menu's value (TOP147), the heater's power was read from the digit in the model code; it now comes from the Model file (`backup_heater.stages_kw`) through the manifest (`backup_heater_kw`), like every other hardware value.
 
 - **No fixed frequency in the water-sensor check:** the physics bound of the water sensors' offset (WaterCal) took "low output" as 15-27 Hz, the 5J's numbers; it now runs from the Model's running threshold up to 1.4 × its lowest frequency (J: 15.6-27.3 Hz). Its other thresholds moved to `settings.yaml` (`water_cal`).

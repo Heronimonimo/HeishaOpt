@@ -46,7 +46,6 @@ def read_yaml(path: str) -> dict:
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..'))
 HW = os.path.join(ROOT, 'tools/modelbuild/hw/hardware')
 CW = 4.186 / 60.0                     # kW per (l/min · K)
-ELECTRONICS_KW = 0.010                # the study's power includes the unit's controls/electronics: kept in the map
 OUT = 'models'                        # the workflow uploads models/ (and models/*.map.gz)
 
 
@@ -115,7 +114,7 @@ def point(model: str, hz: float, air: float, ret: float, rh: float, lpm: float) 
             q = qq
             if done:
                 break
-        e = p                                     # incl. the electronics (ELECTRONICS_KW); no pump
+        e = p                                     # incl. the electronics (electronics_kw); no pump
         return (q, e) if math.isfinite(e) and e > 0 else (math.nan, math.nan)
     except (ValueError, ZeroDivisionError, OverflowError):
         return math.nan, math.nan
@@ -173,9 +172,18 @@ def interp(head: dict, vals, rh, lpm, air, ret, hz):
 
 
 # ------------------------------------------------------------------------------------------------ main
+def electronics_kw(mf: dict) -> float | None:
+    """The unit's electronics while running, kW: the Model file's HP KEYMARK standby power P_SB (EN 14825; the controls
+    stay on in every mode). The fitted power includes it; the header records the level (ADR-0009). None: not declared."""
+    for s in (mf.get('table_points') or {}).get('sources') or []:
+        if s.get('kind') == 'keymark' and s.get('p_sb_w') is not None:
+            return round(float(s['p_sb_w']) / 1000.0, 4)
+    return None
+
+
 def build(model: str, a, cfg: dict) -> dict:
     ax, mf, rng = axes_for(model, cfg)
-    plim = 0.230 * M.ILIM_A[model] * _PAR['pfac'] if _PAR.get('pfac') and model in M.ILIM_A else None
+    plim = 0.230 * M.current_limit_a(model) * _PAR['pfac'] if _PAR.get('pfac') and M.current_limit_a(model) else None
     jobs = [(model, rh, lpm, air, ax['ret'], ax['hz'], plim) for rh in ax['rh'] for lpm in ax['lpm'] for air in ax['air']]
     t0 = time.time()
     if a.workers == 1:
@@ -195,7 +203,7 @@ def build(model: str, a, cfg: dict) -> dict:
                        'maps_config_version': cfg.get('version')},
             'order': order, 'axes': ax, 'values': ['heat_kw', 'elec_kw'],
             'elec': 'compressor with inverter + outdoor fan + the unit\'s electronics (no pump: the integration adds it)',
-            'electronics_kw_included': ELECTRONICS_KW,
+            'electronics_kw_included': electronics_kw(mf),
             'defrost': 'included on average', 'current_limit_kw': plim,
             'operating_range': {'heating': {k: {kk: vv for kk, vv in v.items() if kk != 'source'} for k, v in rng.items()}},
             'frequency_limits': [{k: r.get(k) for k in ('outdoor_c', 'min_hz', 'max_hz', 'min_stable_hz')}
