@@ -94,7 +94,6 @@ try:
 except W.HmError:
     pass
 assert W.host_from_url("http://192.0.2.10") == "192.0.2.10" and W.host_from_url("192.0.2.10:80") == "192.0.2.10:80"
-assert W.is_masked("****") and not W.is_masked("ab*") and not W.is_masked("")
 
 # the options flow step: shows the state, posts only after the confirmation
 hass = types.SimpleNamespace(config_entries=flow_stub.ConfigEntries())

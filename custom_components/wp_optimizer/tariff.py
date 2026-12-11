@@ -33,7 +33,6 @@ KEYS = ("tariff", "tariff_price", "tariff_offpeak_price", "tariff_offpeak_start"
         "tariff_offpeak2_start", "tariff_offpeak2_end", "tariff_offpeak_weekend", "tariff_offpeak_holidays")
 TIME_KEYS = ("tariff_offpeak_start", "tariff_offpeak_end", "tariff_offpeak2_start", "tariff_offpeak2_end")
 SWITCH_KEYS = ("tariff_offpeak_weekend", "tariff_offpeak_holidays")
-PRICE_KEYS = ("tariff_price", "tariff_offpeak_price")
 OPT_SETTINGS = "settings"             # entry.options[OPT_SETTINGS]: {key: value} (step 8 keeps every setup setting there)
 PRICE_RANGE = (float(CFG["settings_numbers"]["tariff_price"]["min"]), float(CFG["settings_numbers"]["tariff_price"]["max"]))
 

@@ -19,7 +19,7 @@ present and ≥ 200 usable. Cycling rows (running for only part of the 5 minutes
 Aggregates only.
 
     python -m tools.modelbuild.studies.validate_oem J --units 159,548,607,731 --interval 60 --offline \
-        --params tools/modelbuild/studies/simple_params/sv9p_J.json --model MDC07J3E5 --name J_validate
+        --params tools/modelbuild/studies/simple_params/sva19_kmA.json --model MDC07J3E5 --name J_validate
 """
 from __future__ import annotations
 
