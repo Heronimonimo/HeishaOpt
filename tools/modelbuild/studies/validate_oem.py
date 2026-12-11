@@ -135,6 +135,9 @@ START_OPTS = {                     # start-cost options (fixed values, never fit
 }
 
 
+ANCHOR = None
+
+
 def predict(par, rows, model):
     """x['preds'][option] (kW, 5-min mean) for every usable row."""
     from . import simple_v9 as v9
@@ -166,6 +169,12 @@ def predict(par, rows, model):
                 p1, f1 = p0, f0
         except (ValueError, ZeroDivisionError, OverflowError):
             p0 = None
+        if p0 is not None and ANCHOR is not None:     # the table anchor (anchor.py): electricity × exp(δ)
+            p0 *= ANCHOR(model, x['air'], x['flow'], max(0.3, x['heat']))
+            if duty < 1.0:
+                p1 *= ANCHOR(model, x['air'], x['flow'], max(0.3, x['heat'] / duty))
+            else:
+                p1 = p0
         if p0 is None or not p0 > 0 or not p1 > 0:
             n_bad += 1
             x['skip'] = True
@@ -293,10 +302,16 @@ def main():
     ap.add_argument('--model', default='MDC07J3E5')
     ap.add_argument('--start-opts', default=','.join(START_OPTS))
     ap.add_argument('--air', default='hp', choices=['hp', 'wx', 'wxrec'])
+    ap.add_argument('--anchor', default='', help='FILE:KEY: an anchor study output (anchor.py) and its variant')
     ap.add_argument('--full-slots', action='store_true',
                     help='score only 5-min slots fully running or fully off (partial slots: their own count, energy share and bias)')
     a, _ = ap.parse_known_args()
     t0 = time.time()
+    global ANCHOR
+    if a.anchor:
+        from . import anchor as AN
+        fn, key = a.anchor.rsplit(':', 1)
+        ANCHOR = AN.Field(json.load(open(fn))['anchors'][key])
     pdoc = json.load(open(a.params))
     par = pdoc['params']
     if isinstance(par.get('cv_range'), list):
@@ -304,7 +319,7 @@ def main():
     q15 = lambda ts: ts // 900
     day = lambda ts: time.strftime('%Y-%m-%d', time.gmtime(ts))
     month = lambda ts: time.strftime('%Y-%m', time.gmtime(ts))
-    doc = {'study': 'validate_oem', 'params_file': a.params, 'model': a.model, 'air': a.air, 'recirc': {},
+    doc = {'study': 'validate_oem', 'params_file': a.params, 'anchor': a.anchor, 'model': a.model, 'air': a.air, 'recirc': {},
            'full_slots': a.full_slots}
     global DAY_MIN_ROWS
     if a.full_slots:

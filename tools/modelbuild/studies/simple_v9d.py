@@ -713,6 +713,8 @@ def main():
     ap.add_argument('--skip-low-maxhz', action='store_true')
     ap.add_argument('--iter', type=int, default=4000)
     ap.add_argument('--starts', type=int, default=3)
+    ap.add_argument('--anchor-only', default='', help='params JSON: no fit; the anchor study (anchor.py) on its residuals')
+    ap.add_argument('--anchor-nuggets', default='0.005,0.02,0.04')
     a, _ = ap.parse_known_args()
     t0 = time.time()
     models = a.models.split(',')
@@ -745,6 +747,8 @@ def main():
            (a.sources == 'all' or (x['src'] == 'pan') == (a.sources == 'panasonic')) and x['ta'] >= a.tmin]
     OPT['tmin'] = a.tmin
     set_weights(pts, a.weight_climate, a.weight_floor, a.w_part)
+    if a.anchor_only:
+        return anchor_study(a, models, pts, t0)
     selection = None
     if a.speed == 'auto':
         selection = select_speed(free, fixed, pts, models, a)
@@ -766,6 +770,78 @@ def main():
                                                            for k, v in sorted(s.items()) if v),
              f"min-load heat at min Hz: {doc['min_load_heat']}", f"solved Hz: {doc['solved_hz']}",
              f"speed selection: {doc['selection']}", f"datasheet: {doc['datasheet']}", f"points at the current cap (ta, tw, q, p, p_model, hz): {doc['at_current_cap']}", f"unsolved points: {doc['unsolved']}", f"fit time: {doc['seconds']} s"]
+    open(f'models/{a.name}_units.md', 'w').write('\n'.join(lines) + '\n')
+    print('\n'.join(lines))
+
+
+def anchor_study(a, models, pts, t0):
+    """The table points' log residuals of a fitted params file, and correction fields (anchor.py) through them:
+    pooled and per Model, per nugget; the length scales and size chosen by leave-one-out. Scores: in-sample, LOO,
+    leave-one-air-temperature-out (per Model) and leave-one-source-out (Panasonic vs KEYMARK)."""
+    import itertools
+    from . import anchor as AN
+    pdoc = json.load(open(a.anchor_only))
+    par = pdoc['params']
+    if isinstance(par.get('cv_range'), list):
+        par['cv_range'] = tuple(par['cv_range'])
+    rows = [(x, p) for x, p, _f, _q in residuals(par, [x for x in pts if x['src'] != 'cool'], a.xref) if p and p > 0]
+    nominal = {m: next(x['nominal'] for x in pts if x['model'] == m) for m in models}
+    X = [(x['ta'], x['tw'], x['q'] / nominal[x['model']]) for x, _p in rows]
+    y = [math.log(x['p'] / p) for x, p in rows]
+    mod = [x['model'] for x, _p in rows]
+    src = ['pan' if x['src'] == 'pan' else 'keymark' for x, _p in rows]
+    tgrp = [f"{x['model']}:{x['ta']:g}" for x, _p in rows]
+    base = AN.mape(y, [0.0] * len(y))
+    per = lambda idx: AN.mape([y[i] for i in idx], [0.0] * len(idx))
+    doc = {'study': 'anchor', 'params_file': a.anchor_only, 'n_points': len(y), 'unsolved': len(pts) - len(rows),
+           'model_only': {'mape': round(base, 2), **{m: round(per([i for i in range(len(y)) if mod[i] == m]), 2) for m in models}},
+           'nominal': nominal, 'variants': {}, 'anchors': {}}
+    grid = list(itertools.product((4.0, 8.0, 16.0), (5.0, 10.0, 20.0), (0.2, 0.4, 0.8), (0.03, 0.06, 0.12)))
+    if os.environ.get('ANCHOR_QUICK'):
+        grid = grid[40:42]
+
+    def scores(idx, ls, s2, nug):
+        Xs, ys = [X[i] for i in idx], [y[i] for i in idx]
+        lo = AN.loo(Xs, ys, ls, s2, nug)
+        lt = AN.held_out(Xs, ys, [tgrp[i] for i in idx], ls, s2, nug)
+        ls_ = AN.held_out(Xs, ys, [src[i] for i in idx], ls, s2, nug)
+        f = AN.fit(Xs, ys, ls, s2, nug)
+        ins = [AN.delta(f, x) for x in Xs]
+        return f, {'in_sample': AN.mape(ys, ins), 'loo': AN.mape(ys, lo), 'lo_air': AN.mape(ys, lt), 'lo_source': AN.mape(ys, ls_),
+                   'model_only': AN.mape(ys, [0.0] * len(ys)), 'n': len(ys)}
+
+    for nug in [float(v) for v in a.anchor_nuggets.split(',')]:
+        for mode in ('pooled', 'per_model'):
+            groups = {'pooled': list(range(len(y)))} if mode == 'pooled' else \
+                {m: [i for i in range(len(y)) if mod[i] == m] for m in models}
+            best = None
+            for l1, l2, l3, s in grid:              # one set of scales per variant (chosen on the pooled LOO)
+                ls, s2 = (l1, l2, l3), s * s
+                err = sum(AN.mape([y[i] for i in idx], AN.loo([X[i] for i in idx], [y[i] for i in idx], ls, s2, nug)) * len(idx)
+                          for idx in groups.values()) / len(y)
+                if best is None or err < best[0]:
+                    best = (err, ls, s2)
+            _e, ls, s2 = best
+            fields, sc = {}, {}
+            for g, idx in groups.items():
+                f, sc[g] = scores(idx, ls, s2, nug)
+                fields[g] = AN.export(f)
+            tot = lambda k: round(sum(v[k] * v['n'] for v in sc.values()) / len(y), 2)
+            key = f"{mode}_n{nug:g}"
+            doc['variants'][key] = {'scales': {'air_k': ls[0], 'water_k': ls[1], 'load': ls[2], 'size': round(math.sqrt(s2), 3)},
+                                    'in_sample': tot('in_sample'), 'loo': tot('loo'), 'lo_air': tot('lo_air'),
+                                    'lo_source': tot('lo_source'), 'model_only': tot('model_only'),
+                                    'per_group': {g: {k: (round(v, 2) if isinstance(v, float) else v) for k, v in d.items()} for g, d in sc.items()}}
+            doc['anchors'][key] = {'nominal': nominal, 'fields': fields}
+            print(key, json.dumps({k: v for k, v in doc['variants'][key].items() if k != 'per_group'}), flush=True)
+    doc['seconds'] = round(time.time() - t0, 1)
+    os.makedirs('models', exist_ok=True)
+    json.dump(doc, open(f'models/{a.name}.json', 'w'), indent=1)
+    lines = [f'# {a.name}: anchor study on {a.anchor_only} ({len(y)} table points, model only MAPE {base:.2f} %)', '',
+             '| variant | scales (air K, water K, load, size) | in-sample | LOO | leave air out | leave source out |', '|---|---|---|---|---|---|']
+    for k, v in doc['variants'].items():
+        s_ = v['scales']
+        lines.append(f"| {k} | {s_['air_k']:g}, {s_['water_k']:g}, {s_['load']:g}, {s_['size']:g} | {v['in_sample']} | {v['loo']} | {v['lo_air']} | {v['lo_source']} |")
     open(f'models/{a.name}_units.md', 'w').write('\n'.join(lines) + '\n')
     print('\n'.join(lines))
 
