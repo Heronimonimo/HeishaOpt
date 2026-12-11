@@ -750,7 +750,7 @@ def main():
     OPT['pan_flow'] = a.pan_flow
     pts_all = load_points(models)
     pts = [x for x in pts_all if x['model'] != a.holdout_model and
-           (a.sources == 'all' or (x['src'] == 'pan') == (a.sources == 'panasonic')) and x['ta'] >= a.tmin]
+           (a.sources == 'all' or (x['src'] == 'pan' or x.get('was') == 'pan') == (a.sources == 'panasonic')) and x['ta'] >= a.tmin]
     OPT['tmin'] = a.tmin
     set_weights(pts, a.weight_climate, a.weight_floor, a.w_part)
     if a.anchor_only:
