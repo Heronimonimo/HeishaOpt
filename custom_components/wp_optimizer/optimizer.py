@@ -63,6 +63,7 @@ class Settings:
     # from the calibrated pump curve (Pump: steer pump duty on); the plan takes per step the one with the least heat
     # pump + pump electricity (the unit map has the flow as an axis). Empty: the pump's usual flow (the map's lpm)
     pump_flows: tuple = ()
+    pump_memo: dict = field(default_factory=dict, repr=False, compare=False)   # pump_choice: the flow per condition
     # hybrid: a second heat source (off: the heat pump alone, as before). The "boiler" fields hold for every kind:
     # a gas boiler or an electric element in the water circuit, a pellet stove or an airco in the room
     hybrid: bool = False
@@ -237,16 +238,23 @@ def pump_choice(p: Params, s: Settings, q: float, flow: float, t_out: float, rh:
     if not s.pump_flows or q <= 0 or not hasattr(u, "pump_kw"):
         return None
     mean = flow - outlet_rise(p, q)
-    best = None
-    for lpm, pk in s.pump_flows:
-        out = mean + q / (CW_KJ * max(0.5, lpm) / 60.0) / 2.0
-        e = u.by_heat(q, t_out, out, rh, irr, wind, lpm=lpm)[1]
-        if e is not None and e > 0:
-            if pk is not None:                         # the own pump's watts at that flow, not the map's generic pump
-                e += pk - u.pump_kw(lpm)
-            if best is None or e < best[1]:
-                best = (lpm, e)
-    return best
+    out_at = lambda lpm: mean + q / (CW_KJ * max(0.5, lpm) / 60.0) / 2.0
+    # the best flow changes slowly with the conditions: chosen once per rounded condition (heat 0.1 kW, water and
+    # outdoor 0.5 K, humidity 5 %) and kept for the plan (Settings is made per plan); the electricity is then
+    # looked up exactly at that flow (the map's electricity includes the pump's: unit.pump_kw_at)
+    key = (round(q, 1), round(mean * 2.0), round(t_out * 2.0), None if rh is None else round(rh / 5.0))
+    lpm = s.pump_memo.get(key)
+    if lpm is None:
+        best = None
+        for f_lpm, _pk in s.pump_flows:
+            e = u.by_heat(q, t_out, out_at(f_lpm), rh, irr, wind, lpm=f_lpm)[1]
+            if e is not None and e > 0 and (best is None or e < best[1]):
+                best = (f_lpm, e)
+        if best is None:
+            return None
+        s.pump_memo[key] = lpm = best[0]
+    e = u.by_heat(q, t_out, out_at(lpm), rh, irr, wind, lpm=lpm)[1]
+    return (lpm, e) if e is not None and e > 0 else None
 
 
 def _cop_at(p: Params, s: Settings, q: float, flow: float, t_out: float, rh: float | None = None,

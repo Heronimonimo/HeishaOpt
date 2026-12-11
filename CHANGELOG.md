@@ -183,6 +183,8 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Fixed
 
+- **Planning took ~10 min with pump steering on** (the plan's pump flow compared 8 flows in every evaluation: 8× the map lookups). The best flow is now chosen once per rounded condition (heat 0.1 kW, water / outdoor 0.5 K, humidity 5 %) per plan and the electricity looked up at it: about as fast as without pump steering.
+
 - **Mode: "on" could not be chosen, and a chosen "on" turned into shadow after a restart.** Before the Model is known the Mode select shows "shadow" and offers only off / shadow; it was not redrawn once the Model was found (it is now), and a restart restored the shown "shadow" instead of the chosen mode (now kept in the attribute `chosen`). Until that restart HeishaOpt kept steering (pump duty included) while the select showed "shadow".
 
 - **HeishaMon setup / rules: `POST /savesettings: ServerDisconnectedError`.** HeishaMon drops a connection after answering without saying so; Home Assistant's shared session reused it for the next request. Every request to HeishaMon now asks for the connection to be closed (`Connection: close`), so each one gets a fresh connection.

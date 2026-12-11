@@ -35,22 +35,25 @@ O = importlib.import_module("wpo.optimizer"); M = importlib.import_module("wpo.m
 
 class FlowUnit:
     """A stand-in map with a flow axis: the compressor's electricity rises 3 % per K of outlet (a lower pump flow:
-    a higher outlet for the same mean water), the map's own (generic) pump 0.02 kW."""
+    a higher outlet for the same mean water); the pump's power at each flow from the calibrated curve, as the
+    integration's map has it (unit.pump_kw_at)."""
     def by_heat(self, q, air, flow=None, rh=None, irr=None, wind=None, lpm=None):
         return 30.0, q / 4.0 * (1 + 0.03 * (flow - 30.0)) + self.pump_kw(lpm)
 
     def pump_kw(self, lpm):
-        return 0.02
+        return c.watts_at_flow(lpm) / 1000.0
 
 
 pp = M.Params(unit=FlowUnit())
 flows = tuple((round(c.flow(d), 2), c.watts(d) / 1000.0) for d in range(80, 121, 4))
 lpm, e = O.pump_choice(pp, O.Settings(pump_flows=flows), 4.5, 35.0, 5.0)
-cost = lambda q, l, w: FlowUnit().by_heat(q, 5.0, 35.0 + q / (4.186 * l / 60) / 2)[1] - 0.02 + w   # (no loop_dt: mean = 35)
+cost = lambda q, l, w: FlowUnit().by_heat(q, 5.0, 35.0 + q / (4.186 * l / 60) / 2, lpm=l)[1]     # (no loop_dt: mean = 35)
 assert 13.0 < lpm < 26.5 and all(e <= cost(4.5, l, w) + 1e-12 for l, w in flows), (lpm, e, [round(cost(4.5, l, w), 4) for l, w in flows])
 lo_q = O.pump_choice(pp, O.Settings(pump_flows=flows), 2.0, 30.0, 5.0)[0]
 assert lo_q <= lpm, (lo_q, lpm)                                        # less heat: a lower flow is enough
 assert O.pump_choice(pp, O.Settings(), 4.5, 35.0, 5.0) is None          # no pump steering: the usual flow
+s1 = O.Settings(pump_flows=flows); n0 = O.pump_choice(pp, s1, 4.5, 35.0, 5.0)
+assert len(s1.pump_memo) == 1 and O.pump_choice(pp, s1, 4.52, 35.1, 5.1) [0] == n0[0]   # the same rounded condition: memo
 assert abs(O._cop_at(pp, O.Settings(pump_flows=flows), 4.5, 35.0, 5.0) - 4.5 / e) < 1e-9
 print(f"plan's pump flow: {lpm:.1f} l/min at 4.5 kW, {lo_q:.1f} at 2 kW")
 
