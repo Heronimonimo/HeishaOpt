@@ -238,6 +238,9 @@ def pred_of(x, use_fac):
     return x['pred'] * x['fac'] if x.get('run') else x['pred']
 
 
+DAY_MIN_ROWS = 200
+
+
 def windows(rows, key, min_rows, use_fac=False, day=False):
     g = defaultdict(list)
     for x in rows:
@@ -248,7 +251,7 @@ def windows(rows, key, min_rows, use_fac=False, day=False):
             continue
         if day:                                  # a day: its space-heating rows (hot water / cooling rows dropped)
             rs = [x for x in rs if not x.get('excl') and not x.get('skip')]
-            if len(rs) < 200:
+            if len(rs) < DAY_MIN_ROWS:
                 continue
         elif any(x.get('excl') or x.get('skip') for x in rs):
             continue
@@ -290,6 +293,8 @@ def main():
     ap.add_argument('--model', default='MDC07J3E5')
     ap.add_argument('--start-opts', default=','.join(START_OPTS))
     ap.add_argument('--air', default='hp', choices=['hp', 'wx', 'wxrec'])
+    ap.add_argument('--full-slots', action='store_true',
+                    help='score only 5-min slots fully running or fully off (partial slots: their own count, energy share and bias)')
     a, _ = ap.parse_known_args()
     t0 = time.time()
     pdoc = json.load(open(a.params))
@@ -299,7 +304,11 @@ def main():
     q15 = lambda ts: ts // 900
     day = lambda ts: time.strftime('%Y-%m-%d', time.gmtime(ts))
     month = lambda ts: time.strftime('%Y-%m', time.gmtime(ts))
-    doc = {'study': 'validate_oem', 'params_file': a.params, 'model': a.model, 'air': a.air, 'recirc': {}}
+    doc = {'study': 'validate_oem', 'params_file': a.params, 'model': a.model, 'air': a.air, 'recirc': {},
+           'full_slots': a.full_slots}
+    global DAY_MIN_ROWS
+    if a.full_slots:
+        DAY_MIN_ROWS = 150      # a day keeps its full slots: at least 150 of 288 (12.5 h)
     doc['start_options'] = START_OPTS
     units = {}
     for sid in [int(u) for u in a.units.split(',')]:
@@ -311,6 +320,11 @@ def main():
         for x in rows:
             x['state'] = 1 if x.get('run') and x['n_on'] >= x['n'] else 0 if x.get('run') else None
         classify(rows)
+        if a.full_slots:     # a slot with both running and off minutes: not a steady point; kept aside, not scored
+            for x in rows:
+                if 'preds' in x and not x['excl'] and 0 < x['n_on'] < x['n']:
+                    x['partial'] = True
+                    x['excl'] = True
         units[sid] = ([x for x in rows if not x.get('skip') and (x.get('excl') or 'preds' in x)], bad, len(rows))
     for opt in [o for o in START_OPTS if o in a.start_opts.split(',')]:
         pooled, g15, gd, g15f, gdf = [], [], [], [], []
@@ -330,6 +344,12 @@ def main():
                 u.update({'rows': n, 'running': sum(1 for x in ok if x.get('run') and not x['excl']), 'unsolved': bad,
                           'off_median_w': round(1000 * S.median(offm)) if offm else None,
                           'starts_per_day': round(sum(len(x['starts']) for x in ok) / max(1, len({day(x['ts']) for x in ok})), 1)})
+            if a.full_slots:
+                pa = [x for x in ok if x.get('partial') and 'pred' in x]
+                tot = sum(x['elec'] for x in ok if 'pred' in x and (not x['excl'] or x.get('partial')))
+                u['partial'] = {'rows': len(pa), 'energy_share_pct': round(100 * sum(x['elec'] for x in pa) / max(1e-9, tot), 1),
+                                'bias_raw': round(100 * (sum(x['pred'] for x in pa) / max(1e-9, sum(x['elec'] for x in pa)) - 1), 1) if pa else None,
+                                'per_day_kwh': round(sum(x['elec'] for x in pa) / 12 / max(1, len({day(x['ts']) for x in ok})), 2)}
             res['units'][sid] = u
             g15 += windows(ok, q15, 3); gd += windows(ok, day, 250, day=True)
             g15f += windows(ok, q15, 3, True); gdf += windows(ok, day, 250, True, True)
