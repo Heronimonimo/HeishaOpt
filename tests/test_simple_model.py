@@ -41,13 +41,17 @@ for code, rows in REF.items():
         got = SM.solve(p, q, ta, tw, rh, hz=hz, t_ret=tret)
         assert close(got[0], e) and close(got[1] if hz is None else got[2], x) and close(got[3], te), (code, got)
 
-# ---- clean coil: the fit's frost term only with frost=True (defrost_plan adds the defrosts)
+# ---- the defrosts on average (the fit's frost term): in heating() by default, off with _frost False (clean coil)
 e_clean = SM.solve(p5, 4.0, -2.0, 35.0, 0.95, t_ret=30.0)[0]
 e_frost = SM.solve(p5, 4.0, -2.0, 35.0, 0.95, t_ret=30.0, frost=True)[0]
 assert e_frost > e_clean * 1.01
 assert SM.solve(p5, 4.0, 10.0, 35.0, 0.95, t_ret=30.0, frost=True)[0] == SM.solve(p5, 4.0, 10.0, 35.0, 0.95, t_ret=30.0)[0]
-q_no_d = SM.heating({**p5, "d": 0.0}, 30.0, 30.0, 14.0, -2.0, 95.0)
-assert SM.heating(p5, 30.0, 30.0, 14.0, -2.0, 95.0) == q_no_d
+cold = SM.heating(p5, 30.0, 30.0, 14.0, -2.0, 95.0)
+clean = SM.heating({**p5, "_frost": False}, 30.0, 30.0, 14.0, -2.0, 95.0)
+assert clean == SM.heating({**p5, "d": 0.0}, 30.0, 30.0, 14.0, -2.0, 95.0)
+assert cold.power_kw > clean.power_kw * 1.01 and abs(cold.heat_kw - clean.heat_kw) < 1e-9   # electricity only
+mild = SM.heating(p5, 30.0, 30.0, 14.0, 10.0, 80.0)
+assert mild == SM.heating({**p5, "_frost": False}, 30.0, 30.0, 14.0, 10.0, 80.0)          # no frost at 10 C
 
 # ---- the cycle_model-shaped calls: heating at a frequency, the frequency for a heat (round trip), through unit_model
 pt = UMOD.heating(p5, 30.0, 30.0, 14.0, 5.0, 85.0)

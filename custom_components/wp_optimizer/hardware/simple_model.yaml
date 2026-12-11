@@ -57,7 +57,7 @@ parameters:
   d:
     value: 0.30797
     source: "model build round SVA11 (GitHub Actions run 48728152783, 11 Dec 2026), study simple_v9d: one fit of MDC05J3E5, MDC07J3E5 and MDC09J3E5 on their table points (Panasonic service manual tables and Heat Pump KEYMARK EN 14825 points); 5J full-load cells at the Model file frequency_max_steps with the current limit"
-    note: "the fit's defrost loss per g frost per kg air; NOT applied by the integration (clean coil: defrost_plan adds the defrosts)"
+    note: "the defrost loss share per g frost per kg air (the defrosts on average, as the tables include them; the plan's defrost cost for these Models)"
   pfac:
     value: 0.965151
     source: "model build round SVA11 (GitHub Actions run 48728152783, 11 Dec 2026), study simple_v9d: one fit of MDC05J3E5, MDC07J3E5 and MDC09J3E5 on their table points (Panasonic service manual tables and Heat Pump KEYMARK EN 14825 points); 5J full-load cells at the Model file frequency_max_steps with the current limit"

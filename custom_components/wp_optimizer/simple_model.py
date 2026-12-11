@@ -13,8 +13,9 @@ The model (the study simple_v9d of tools/modelbuild, round SVA11; the integratio
   - the compressor (Panasonic 9KD240, 24 cm³): mass flow = V·hzs·Hz·ρ_suction·η_vol, η_vol = 1 − cv·(r^(1/1.15) − 1),
     η_is = e0 − e1·(ln r − ln 3)² − ks·(Hz/50)², 5 K superheat, 95 % of the compressor work into the gas;
   - electricity = compressor + fan (fan0·(rpm/520)³, the rated-points fan curve × the Model's fan scale) + 10 W;
-  - a CLEAN coil: the fit's frost (defrost) term d is not applied; defrosts come from defrost_plan as for the Cycle
-    model (no double counting).
+  - the defrosts on average, as fitted: the compressor input / (1 − min(0.5, d·frost)), frost = the g of ice per kg of
+    air the coil collects at its surface temperature (the tables' integrated capacities include the defrosts). This
+    is the plan's defrost cost for these Models; defrost_plan (the Cycle model's per-defrost estimate) is not added.
 The pump is not included (measured_history.pump_kw is added by the callers, as for the Cycle model).
 
 rh: % (as cycle_model); None: 85 %. Pure Python, no Home Assistant imports (the model build imports it too)."""
@@ -190,7 +191,7 @@ def solve(p: dict, q: float, t_air: float, t_out: float, rh_frac: float, hz: flo
 
 
 def frost_rate(ta: float, rh_frac: float, ts: float) -> float:
-    """kg of frost per kg of air on a coil surface ts (the fit's defrost term; not used by the clean-coil calls)."""
+    """kg of frost per kg of air on a coil surface ts (the fit's defrost term)."""
     return max(0.0, w_of(rh_frac * psat_w(ta)) - w_of(psat_w(ts))) if ts < 0 else 0.0
 
 
@@ -210,7 +211,8 @@ def _rh(rh: float | None) -> float:
 def heating(p: dict, hz: float, t_ret: float, lpm: float, t_air: float, rh: float | None = None,
             fan: float | None = None, it: int = OUTER_IT, ice: float = 0.0) -> Point:
     """The model at a frequency, a return temperature, a pump flow (l/min) and the air (cycle_model.heating's
-    signature; fan and ice are not used: the fan follows the frequency, the coil is clean)."""
+    signature; fan and ice are not used: the fan follows the frequency). The defrosts on average are included
+    (p["_frost"], default on; off: the clean coil)."""
     if hz <= 0 or lpm <= 0:
         raise ValueError("no frequency or no flow")
     mc = max(0.5, lpm) * RF.CW
@@ -219,7 +221,7 @@ def heating(p: dict, hz: float, t_ret: float, lpm: float, t_air: float, rh: floa
     e = te = 0.0
     for _ in range(max(1, it)):
         t_out = t_ret + q / mc
-        e, _f, qn, te = solve(p, q, t_air, t_out, rhf, hz=hz, t_ret=t_ret)
+        e, _f, qn, te = solve(p, q, t_air, t_out, rhf, hz=hz, t_ret=t_ret, frost=p.get("_frost", True))
         if not math.isfinite(qn) or qn <= 0:
             raise ValueError("no heat")
         done = abs(qn - q) < 0.002
