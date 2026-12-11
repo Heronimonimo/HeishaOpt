@@ -465,6 +465,20 @@ unit_map:
   rh_default: 85.0               # % RH for a lookup without the outdoor humidity
   ref_flow_c: 35.0               # °C outlet for a lookup without one
   default_lpm: 12.0              # l/min when the pump's usual flow is unknown
+  run_share: 0.8                 # the compressor counts as running at this share of the Model's lowest frequency or more
+  run_hz_default: 15.0           # Hz: ... without a Model range (no map, no manifest entry)
+alt_learn:                       # altoffset.py: the alternative sensor's reading learned (offset + slope × T)
+  keep_days: 120                 # days of hours with the sensor on kept
+  min_hours: 24                  # hours with the sensor on before the line is used
+  min_span_k: 4.0                # K of outdoor temperature those hours must span
+  on_share: 0.9                  # an hour counts when the sensor was on for this share of it
+  adopt_k: 0.5                   # K: a new line replaces the one in use (and the rules) only when it moved this much
+  offset_range_k: [-15.0, 5.0]   # the learned offset is kept within this (as the setting)
+  slope_range: [-1.0, 1.0]       # ... and the slope
+frequency_limits:                # frequency_limits.py: learning the blanks of the Model's limits (HeishaMon reads whole Hz)
+  tol_hz: 1.0                    # frequencies within this count as the same level (a reading alternating by 1 Hz)
+  step_hz: 1.5                   # a change larger than this within a run is a step
+  step_drop_hz: 3.0              # a level this much below the colder one starts a new step
 # ---------------------------------------------------------------- setting entities
 # One entity each. Fields: name, min, max, step, unit (null: none), default, icon; expert: true hides the
 # entity by default (Settings → Entities still shows it; it works and is restored); learned model
@@ -514,7 +528,6 @@ errors:                         # heat-pump errors (errors.py: HeishaMon TOP44)
 frequency_report:               # frequency_report.py (ADR-0009): steering needs the Model's frequency limits
   days: 1825                    # days of the recorder's hourly long-term statistics read for the report (~5 years)
   refresh_h: 24                 # hours between two reads of them
-  min_run_hz: 15.0              # Hz: an hour whose lowest frequency is at least this ran the whole hour
   dhw_kw: 0.05                  # kW: an hour with more hot-water heat than this is left out (its own limits)
   max_jump_k: 3.0               # K: an hour whose outdoor reading moved more than this is left out (sensor switch)
   near_hz: 1.5                  # Hz: hours within this of a reading's highest / lowest hourly mean count as at it

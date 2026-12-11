@@ -10,6 +10,7 @@ import statistics as S
 import time as _time
 
 from . import mapfile as MF
+from .config import CFG
 from . import unitmap as UM
 from .const import SRC_FREQ, SRC_HUMIDITY, SRC_OUTDOOR, SRC_OUTLET
 from .measured_history import pump_kw
@@ -21,8 +22,9 @@ RETRY_S = 3600               # without an update yet: try again at most this oft
 EVAL_S = 60                  # the live comparison: one model evaluation per minute (in the executor)
 TRACK_S = 86400              # the live comparison keeps a day
 MIN_HEAT_KW = 0.3
-MIN_HZ = 16.0
 MIN_LPM = 5.0
+RUN_SHARE = CFG["unit_map"]["run_share"]
+RUN_HZ_DEFAULT = CFG["unit_map"]["run_hz_default"]
 SWITCH_SETTLE_S = 600        # s: the live comparison waits this long after the valve switched (house ↔ tank)
 
 
@@ -89,6 +91,24 @@ class UnitMixin:
             self._unit_busy = False
 
     # ---------------------------------------------------------------------------------------------- the unit map
+    def hz_range(self) -> tuple[float, float] | None:
+        """(lowest, highest) compressor frequency of this Model: the unit map's, else the manifest's limits; None
+        without either."""
+        mu = self.unit_model()
+        if mu is not None:
+            return float(mu.bottom_hz()), float(mu.top_hz())
+        fr = (MF.entry_for(getattr(self, "model_code", None)) or {}).get("frequency") or {}
+        rows = (fr.get("model_rows") or []) + (fr.get("series_rows") or [])
+        lo = [r["min_hz"] for r in rows if isinstance(r.get("min_hz"), (int, float))]
+        hi = ([r["max_hz"] for r in rows if isinstance(r.get("max_hz"), (int, float))]
+              + [s["max_hz"] for s in fr.get("max_steps") or [] if isinstance(s.get("max_hz"), (int, float))])
+        return (float(min(lo)), float(max(hi))) if lo and hi else None
+
+    def run_hz(self) -> float:
+        """The frequency from which the compressor counts as running: RUN_SHARE of the Model's lowest (J: 15.6 Hz)."""
+        r = self.hz_range()
+        return RUN_SHARE * r[0] if r else RUN_HZ_DEFAULT
+
     def _usual_lpm(self) -> float:
         """The pump's usual flow while the compressor runs (the Water loop fit's 5-minute rows), else
         unitmap.DEFAULT_LPM."""
@@ -188,7 +208,7 @@ class UnitMixin:
         if tank != self._track_tank:                   # the valve switched: the water settles first
             self._track_tank, self._track_switch_at = tank, now
         if (mu is None or not running or now - self._track_switch_at < SWITCH_SETTLE_S or elec_kw is None or heat_kw is None
-                or heat_kw < MIN_HEAT_KW or hz is None or hz < MIN_HZ or flow is None or air is None or not lpm or lpm < MIN_LPM):
+                or heat_kw < MIN_HEAT_KW or hz is None or hz < self.run_hz() or flow is None or air is None or not lpm or lpm < MIN_LPM):
             return
         dfr = getattr(self, "_defrost_state", None)
         if dfr is not None and dfr() is not False:

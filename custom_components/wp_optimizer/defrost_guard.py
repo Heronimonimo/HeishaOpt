@@ -78,8 +78,8 @@ class DefrostGuardMixin:
             pass
         code = getattr(self, "model_code", None)
         cond = (MF.entry_for(code) or {}).get("deice")      # the manifest: the service manual's defrost condition
-        v, why = HR.guard_values(code, cond, float(self.settings.get("alt_offset_k", -6.0)),
-                                 float(self.settings.get("alt_slope", -0.16)))
+        a, b, _src = self.alt_params()                  # learned, else the settings (a learned change: rules outdated)
+        v, why = HR.guard_values(code, cond, a, b)
         if v is None:
             return None, why
         duty = getattr(self, "pump_base", None)

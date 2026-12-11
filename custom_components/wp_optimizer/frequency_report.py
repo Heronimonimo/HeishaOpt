@@ -25,7 +25,6 @@ _LOGGER = logging.getLogger(__name__)
 _C = CFG["frequency_report"]
 DAYS = int(_C["days"])
 REFRESH_S = float(_C["refresh_h"]) * 3600.0
-MIN_RUN_HZ = float(_C["min_run_hz"])
 DHW_KW = float(_C["dhw_kw"])
 MAX_JUMP_K = float(_C["max_jump_k"])
 NEAR_HZ = float(_C["near_hz"])
@@ -51,8 +50,8 @@ def steering_support(model_code: str | None, entry: dict | None) -> dict:
 
 
 # ------------------------------------------------------------------------------------------------ the hourly report
-def hourly_limits(rows: list[dict], min_run_hz: float = MIN_RUN_HZ, dhw_kw: float = DHW_KW,
-                  max_jump_k: float = MAX_JUMP_K, near_hz: float = NEAR_HZ) -> dict:
+def hourly_limits(rows: list[dict], min_run_hz: float, dhw_kw: float = DHW_KW,
+                  max_jump_k: float = MAX_JUMP_K, near_hz: float = NEAR_HZ, t_max: float = 20.0) -> dict:
     """Hourly statistics rows (measured_history._fetch: f, fmin, hp_out, dhw, heater, hp_jump) -> {bins, hours,
     period}: per 1 °C of the unit's own reading {outdoor_c, hours, min_hz, max_hz, near_min_hours, near_max_hours}."""
     bins: dict[int, list[float]] = {}
@@ -65,7 +64,7 @@ def hourly_limits(rows: list[dict], min_run_hz: float = MIN_RUN_HZ, dhw_kw: floa
             continue                                  # hot water: its own limits
         if r.get("heater") is True or (_num(r.get("hp_jump")) and r["hp_jump"] > max_jump_k):
             continue                                  # backup heater, or the reading jumped (sensor switch)
-        if t > 20:
+        if t > t_max:
             continue                                  # no heating limits this warm (cooling, hot water)
         bins.setdefault(round(t), []).append(float(f))
         used.append(r["ts"])
@@ -150,6 +149,7 @@ class FrequencyReportMixin:
         aggregate them; at most every refresh_h hours."""
         import time as _time
         from .const import SRC_DHW, SRC_FREQ, SRC_HEATER_H, SRC_OUT_HP
+        from .mapfile import entry_for
         from .measured_history import _fetch
         if self._freq_report_busy or (not force and _time.time() - self._freq_report_at < REFRESH_S
                                       and self._freq_report is not None):
@@ -167,7 +167,9 @@ class FrequencyReportMixin:
             end = dt_util.utcnow().replace(minute=0, second=0, microsecond=0)
             rows, _missing = await _fetch(self.hass, src, {SRC_FREQ, SRC_OUT_HP, SRC_DHW, SRC_HEATER_H},
                                           end - timedelta(days=DAYS), end, "hour")
-            res = await self.hass.async_add_executor_job(hourly_limits, rows)
+            grid = ((entry_for(getattr(self, "model_code", None)) or {}).get("frequency") or {}).get("grid") or [20.0]
+            res = await self.hass.async_add_executor_job(hourly_limits, rows, self.run_hz(), DHW_KW, MAX_JUMP_K, NEAR_HZ,
+                                                         float(max(grid)))
             if res["period"]:
                 res["period_dates"] = tuple(dt_util.utc_from_timestamp(t).date().isoformat() for t in res["period"])
             self._freq_report = res

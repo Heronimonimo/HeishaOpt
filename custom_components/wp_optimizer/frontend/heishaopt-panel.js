@@ -78,6 +78,8 @@
   const PAL = { plan: '#0072B2', plan2: '#56B4E9', low: '#E69F00', cap: '#D55E00', plimit: '#CC79A7', wanted: '#009E73',
     hw: '#CC79A7', defrost: '#56B4E9', comfort: '#009E73', hard: '#E69F00', yellow: '#F0E442', other: ['#8c564b', '#bcbd22', '#7f7f7f'] };
   const VIRIDIS = ['#440154', '#3b528b', '#21918c', '#5ec962', '#fde725'];
+  // the Model's compressor range (the unit map's, sensor attribute hz_range) for the colour scales; J-like without it
+  function hzRange(p) { const r = p.attr('reference_table').hz_range; return Array.isArray(r) && r.length === 2 ? r : [15, 70]; }
   function ramp(v, lo, hi, cols = VIRIDIS) {
     if (v == null) return '#888';
     const x = clamp((v - lo) / ((hi - lo) || 1), 0, 1) * (cols.length - 1), i = Math.min(cols.length - 2, Math.floor(x)), f = x - i;
@@ -234,12 +236,12 @@
   S('cmin', { label: 'Comfort min', unit: '°C', q: 'comfort', kind: 'l', color: PAL.comfort, width: 1, src: { ahist: 'E:comfort_target', a: 'min', plan: (r) => r.tmin, atEnd: true } });
   S('hmin', { label: 'Hard min', unit: '°C', q: 'comfort', kind: 'l', color: PAL.hard, width: 1, src: { ahist: 'E:comfort_target', a: 'hard_min', plan: (r) => r.hmin, atEnd: true } });
   // outdoor: the air at the outdoor unit (station + the learned local shift), never the heat pump's own reading (it
-  // reads ~5 K low with the alternative sensor on); without the sensor the station, uncorrected
+  // reads lower with the alternative sensor on); without the sensor the station, uncorrected
   S('out_m', { label: (p) => p.airOn() ? 'Outdoor air at the unit (corrected)' : 'Outdoor (station, uncorrected)', unit: '°C', q: 'out', src: { hist: 'E:outdoor_air', alt: 'X:station' } });
   S('out_p', { label: (p) => p.airOn() && AIR.p ? 'Outdoor air at the unit (forecast)' : 'Outdoor (forecast)', unit: '°C', q: 'out', kind: 'p', linear: true, src: { plan: (r) => r.t_out == null ? null : r.t_out + airShift(r.irr, r.wind) } });
   S('out_st', { label: 'Outdoor (station, raw)', unit: '°C', q: 'outraw', color: '#9e9e9e', width: 1, hidden: true, when: (p) => p.airOn(), src: { hist: 'X:station' } });
   S('out_st_p', { label: 'Outdoor (forecast, station)', unit: '°C', q: 'outraw', kind: 'p', color: PAL.plan2, width: 1, dash: [2, 3], hidden: true, linear: true, when: (p) => p.airOn() && !!AIR.p, src: { plan: (r) => r.t_out } });
-  S('out_hp', { label: 'Heat pump outdoor sensor (raw HeishaMon, ~5 K low with the alt. sensor on)', unit: '°C', q: 'outraw', color: '#b07a5a', width: 1, hidden: true, src: { hist: 'S:outdoor_hp' } });
+  S('out_hp', { label: 'Heat pump outdoor sensor (raw HeishaMon, lower with the alt. sensor on)', unit: '°C', q: 'outraw', color: '#b07a5a', width: 1, hidden: true, src: { hist: 'S:outdoor_hp' } });
   // water: the readings corrected for the sensors' offset (*Correct the water temperatures*), the raw ones optional
   S('flow_m', { label: (p) => p.waterLabel('Flow'), unit: '°C', q: 'flow', src: { hist: 'E:corrected_flow_temperature', alt: 'S:outlet' } });
   S('ret_m', { label: (p) => p.waterLabel('Return'), unit: '°C', q: 'ret', light: true, src: { hist: 'E:corrected_return_temperature', alt: 'S:inlet' } });
@@ -1518,7 +1520,7 @@
       if (hl && u) { sets.push(grid.map((t) => [t, neededFlow(t, hl, gain, room, u, n, lpm)]).filter((q) => q[1] <= 60)); series.push({ label: 'Needed (steady state)', unit: '°C', color: PAL.wanted, dash: [5, 4], width: 2 }); }
       const rows = await hourly(p, [['E:outdoor_air', 'X:station'], ['E:corrected_flow_temperature', 'S:outlet'], 'S:compressor_freq', 'E:house_heat_power', 'E:hot_water_heat_power'], 30);
       const meas = rows.filter(([, c]) => c[0] && c[1] && c[0].mean != null && c[1].mean != null && (c[3] ? (c[3].mean || 0) > 0.3 : c[2] && c[2].mean > 5) && !(c[4] && c[4].mean > 0.05))
-        .map(([, c]) => [c[0].mean, c[1].mean, ramp(c[2] ? c[2].mean : null, 15, 55)]);
+        .map(([, c]) => [c[0].mean, c[1].mean, ramp(c[2] ? c[2].mean : null, ...hzRange(p))]);
       if (meas.length) { sets.push(meas); series.push({ label: 'Measured flow (hourly)', unit: '°C', color: p.theme.meas, points: true, size: 2.5 }); }
       if (!series.length) return null;
       const m = xyMerge(sets); series.forEach((s, i) => { s.values = m.ys[i]; if (s.points) s.colors = m.cs[i]; s.spanGaps = !s.points; });
@@ -1544,7 +1546,7 @@
   // T + offset + slope·T (lower), so a step holds up to a warmer real air: T = (reading − offset) / (1 + slope)
   function altReading(p) {
     const ar = p.attr('reference_table').alt_reading || {}, n = (k, d) => { const v = k.startsWith('p_') ? pv(p, k.slice(2)) : num(p.setting(k, 'number')); return v == null ? d : v; };   // Configure / learned values since step 8
-    const a = num(ar.offset_k) != null ? num(ar.offset_k) : n('alt_offset_k', -6), b = num(ar.slope) != null ? num(ar.slope) : n('alt_slope', -0.16);
+    const a = num(ar.offset_k) != null ? num(ar.offset_k) : n('alt_offset_k', null), b = num(ar.slope) != null ? num(ar.slope) : n('alt_slope', null);
     const off = num(ar.reading_offset_off) != null ? num(ar.reading_offset_off) : n('p_air_offset', 0);
     return { a, b, off, available: ar.available !== false, state: ar.state || null,
       airAt: (reading) => 1 + b === 0 ? null : (reading - a) / (1 + b) + off,       // the air at the unit behind a reading with the sensor on
@@ -1587,7 +1589,7 @@
     note: 'Points: measured hourly COP (the corrected House heat power ÷ electricity, hours of space heating only, last 30 days) against the air at the outdoor unit (corrected), coloured by compressor frequency (dark: low, yellow: high). Blue: what the plan expects (its steps that heat, at the forecast air at the unit). Low COP at the same temperature usually means a high frequency, a high flow temperature or defrosts.',
     data: async (p) => {
       const rows = await hourly(p, [['E:outdoor_air', 'X:station'], 'E:house_heat_power', 'S:elec_power', 'S:compressor_freq', 'E:hot_water_heat_power'], 30);
-      const meas = rows.map(([, c]) => { if (!c[0] || c[0].mean == null) return null; const q = kwOf(c[1]), e = kwOf(c[2]); if (!(q > 0.3 && e > 0.1) || (c[4] && c[4].mean > 0.05)) return null; const cop = q / e; return cop > 0.8 && cop < 10 ? [c[0].mean, cop, ramp(c[3] ? c[3].mean : null, 15, 55)] : null; }).filter(Boolean);
+      const meas = rows.map(([, c]) => { if (!c[0] || c[0].mean == null) return null; const q = kwOf(c[1]), e = kwOf(c[2]); if (!(q > 0.3 && e > 0.1) || (c[4] && c[4].mean > 0.05)) return null; const cop = q / e; return cop > 0.8 && cop < 10 ? [c[0].mean, cop, ramp(c[3] ? c[3].mean : null, ...hzRange(p))] : null; }).filter(Boolean);
       const plan = (p.attr('plan_heat').plan || []).filter((r) => r.cop != null && r.q_set > 0 && r.t_out != null).map((r) => [r.t_out + (p.airOn() ? airShift(r.irr, r.wind) : 0), r.cop]);   // on the same air as the points
       if (!meas.length && !plan.length) return null;
       const m = xyMerge([meas, plan]);

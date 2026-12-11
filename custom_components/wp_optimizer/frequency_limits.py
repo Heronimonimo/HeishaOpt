@@ -29,11 +29,13 @@ from __future__ import annotations
 
 import math
 
-MIN_RUN_HZ = 15.0       # a 5-minute mean below this: the compressor was off for part of the row
-TOL_HZ = 1.0            # frequencies within this count as the same level (the J alternates 19/20 Hz)
+from .config import CFG
+
+RUN_HZ_DEFAULT = CFG["unit_map"]["run_hz_default"]   # a row's mean below the run frequency: off for part of the row
+TOL_HZ = CFG["frequency_limits"]["tol_hz"]            # frequencies within this count as the same level
 MIN_TOP_ROWS = 6        # 30 minutes at a level before it counts as held
 STABLE_ROWS = 3         # 15 minutes without a stop or a step
-STEP_HZ = 1.5           # a change larger than this within a run is a step
+STEP_HZ = CFG["frequency_limits"]["step_hz"]          # a change larger than this within a run is a step
 MIN_STABLE_RUNS = 2     # stable 15-minute stretches needed at a level
 MIN_HEAT_KW = 0.3       # kW: a row heats the house (cooling and idle rows say nothing about the heating limits)
 MIN_HOURS = 3.0         # running hours at a grid point before its learned values are used
@@ -75,7 +77,7 @@ def _held_level(values: list[float], top: bool, min_n: int) -> float | None:
     return None
 
 
-def steady_rows(rows: list[dict], row_s: float = ROW_S) -> list[dict]:
+def steady_rows(rows: list[dict], row_s: float = ROW_S, run_hz: float = RUN_HZ_DEFAULT) -> list[dict]:
     """The running, defrost-free, hot-water-free rows (keys: ts, hz, hp_out, dfr, dhw; optional hz_spread: max − min
     within the row, alt), each marked with whether it continues the previous one (cont). row_s: the row length (5-minute
     rows by default; hourly statistics work too)."""
@@ -87,7 +89,7 @@ def steady_rows(rows: list[dict], row_s: float = ROW_S) -> list[dict]:
         nxt = rs[i + 1] if i + 1 < len(rs) and rs[i + 1]["ts"] - r["ts"] <= gap else None
         if prev is None or nxt is None or not _num(r.get("hp_out")):
             continue
-        if not all(_num(x.get("hz")) and x["hz"] >= MIN_RUN_HZ for x in (prev, r, nxt)):
+        if not all(_num(x.get("hz")) and x["hz"] >= run_hz for x in (prev, r, nxt)):
             continue                                   # a start or a stop in or next to the row
         if (r.get("dfr") or 0) > 0 or (prev.get("dfr") or 0) > 0 or (r.get("dhw") or 0) > 0 or r.get("heater"):
             continue
@@ -121,11 +123,11 @@ def _stable_runs(rows: list[dict], stable_rows: int = STABLE_ROWS) -> list[tuple
     return runs
 
 
-def learn(rows: list[dict], grid: list, row_s: float = ROW_S) -> list[dict]:
+def learn(rows: list[dict], grid: list, row_s: float = ROW_S, run_hz: float = RUN_HZ_DEFAULT) -> list[dict]:
     """Per grid point: {outdoor_c, min_hz, max_hz, min_stable_hz, hours, alt_hours} learned from 5-minute rows (values
     None where fewer than MIN_HOURS running hours were seen). The maximum is made never to decrease when colder.
     row_s: the row length (the held levels and stable runs keep their durations in minutes)."""
-    st = steady_rows(rows, row_s)
+    st = steady_rows(rows, row_s, run_hz)
     top_rows = max(1, math.ceil(MIN_TOP_ROWS * ROW_S / row_s))
     runs = _stable_runs(st, max(1, math.ceil(STABLE_ROWS * ROW_S / row_s)))
     out = []
@@ -286,18 +288,18 @@ def status(rows: list[dict]) -> dict:
 
 
 HOURLY_MIN_ROWS = 11         # 5-minute rows of a clock hour that must be steady (running, no defrost, no hot water)
-NEAR_HZ = 1.5                # an hour within this of a reading's highest hourly mean counts as at that level
-STEP_DROP_HZ = 3.0           # a level this much below the colder one starts a new step
+NEAR_HZ = CFG["frequency_report"]["near_hz"]   # an hour within this of a reading's highest hourly mean counts as at it
+STEP_DROP_HZ = CFG["frequency_limits"]["step_drop_hz"]   # a level this much below the colder one starts a new step
 
 
-def hourly_max(rows: list[dict], row_s: float = ROW_S) -> list[dict]:
+def hourly_max(rows: list[dict], row_s: float = ROW_S, run_hz: float = RUN_HZ_DEFAULT) -> list[dict]:
     """Per 1 °C of the unit's own reading (rounded hourly mean): {outdoor_c, hours, max_hz, near_hours}: the highest
     hourly mean frequency of the clock hours with at least HOURLY_MIN_ROWS steady 5-minute rows (steady_rows:
     running, heating, no start or stop, no defrost in the row or the one before, no hot water, no backup heater), and
     how many hours lay within NEAR_HZ of it (a level held for hours is the limit; a single hour may be demand). A
     defrost runs above the heating limit, so the hourly maximum of the raw frequency would mislead."""
     per_h: dict = {}
-    for r in steady_rows(rows, row_s):
+    for r in steady_rows(rows, row_s, run_hz):
         per_h.setdefault(int(r["ts"] // 3600), []).append(r)
     need = max(1, math.ceil(HOURLY_MIN_ROWS * ROW_S / row_s))
     bins: dict = {}

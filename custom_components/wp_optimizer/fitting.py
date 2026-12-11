@@ -129,7 +129,7 @@ class FittingMixin:
             self.correct_history(rows5h, self.flow_corr_since)   # the one correction (measured_history)
             if wx is not None:
                 wx.apply(rows5h, 300.0)
-            lpm_run = [r["lpm"] for r in rows5h if (r.get("f") or 0) >= 16.0 and (r.get("lpm") or 0) >= 5.0
+            lpm_run = [r["lpm"] for r in rows5h if (r.get("f") or 0) >= self.run_hz() and (r.get("lpm") or 0) >= 5.0
                        and not (r.get("dhw") or 0) > 0.3]
             if len(lpm_run) >= 12:
                 self.usual_lpm = round(float(statistics.median(lpm_run)), 2)   # the unit map's flow (unit.py)
@@ -361,7 +361,7 @@ class FittingMixin:
             return
         grid, mrows, srows, msteps = files
         rows = await self._hourly_freq_rows()
-        learned = await self.hass.async_add_executor_job(FL.learn, rows, grid, 3600.0)
+        learned = await self.hass.async_add_executor_job(FL.learn, rows, grid, 3600.0, self.run_hz())
         res = FL.resolve(mrows, srows, learned, grid, msteps)
         self.freq_limits = {"rows": res, "learned": learned, "status": FL.status(res), "at": _time.time(),
                             "period": (dt_util.utc_from_timestamp(rows[0]["ts"]).date().isoformat(),
@@ -386,10 +386,13 @@ class FittingMixin:
         await self.async_learn_frequency_limits()
         lim = getattr(self, "freq_limits", None) or {}
         from .unit import _integration_version
-        grid = (self._limits_files() or ([-20, -15, -10, -7, -2, 2, 7, 12, 15, 20], None, None, None))[0]
+        files = self._limits_files()
+        if not files:
+            raise ValueError("the hardware-data export needs a supported Model (its frequency grid is in the manifest)")
+        grid = files[0]
         rows = await self._hourly_freq_rows()
-        learned = lim.get("learned") or await self.hass.async_add_executor_job(FL.learn, rows, grid, 3600.0)
-        hourly = await self.hass.async_add_executor_job(FL.hourly_max, rows, 3600.0)
+        learned = lim.get("learned") or await self.hass.async_add_executor_job(FL.learn, rows, grid, 3600.0, self.run_hz())
+        hourly = await self.hass.async_add_executor_job(FL.hourly_max, rows, 3600.0, self.run_hz())
         return FL.export_yaml(self.model_code, _integration_version(), lim.get("period"), learned, hourly)
 
     BALANCE_WIND_HIGH = 30.0      # km/h: the windy day (a daily mean wind this high is a stormy day here)

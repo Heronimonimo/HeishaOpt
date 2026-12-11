@@ -295,7 +295,8 @@ def _alt_attrs(c) -> dict:
             "next_need": _iso(nxt[0]) if nxt else None,
             "planned_kw": st.get("q_set"), "max_without_kw": st.get("q_max_off"), "max_with_kw": st.get("q_max"),
             "reading_offset_off": round(c.params().air_offset, 2),
-            "sensor_on_reading": f"T {c.settings.get('alt_offset_k'):+g} {c.settings.get('alt_slope'):+g}·T (settings)",
+            "sensor_on_reading": "T {:+g} {:+g}·T ({})".format(*c.alt_params()),
+            "sensor_on_learned": c.alt_offset.fitted,
             "top108": c.alt_top108(), "on_by_heishaopt": c.alt_on_by_us,
             "actual_state": c.alt.state, "actual_from": c.alt.source, "reported_state": c.alt_reported,
             "reading_minus_real": None if c.alt.diff is None else round(c.alt.diff, 1),
@@ -306,17 +307,13 @@ def _alt_attrs(c) -> dict:
 def _alt_reading_attrs(c) -> dict:
     """The reading the unit's frequency steps go by: without the alternative sensor the air at the unit (+ the learned
     offset), with it T + offset + slope·T (the settings); whether the sensor is there, in use and on now."""
-    def num(k, d):
-        try:
-            return float(c.settings.get(k, d))
-        except (TypeError, ValueError):
-            return d
     try:
         off = round(c.params().air_offset, 2)
     except Exception:  # noqa: BLE001  (no parameters yet)
         off = None
     return {"available": bool(c.sources.get(SRC_ALT)), "in_use": bool(c.settings.get("use_alt")),
-            "offset_k": num("alt_offset_k", -6.0), "slope": num("alt_slope", -0.16), "reading_offset_off": off,
+            "offset_k": c.alt_params()[0], "slope": c.alt_params()[1], "offset_from": c.alt_params()[2],
+            "reading_offset_off": off,
             "state": getattr(getattr(c, "alt", None), "state", None)}
 
 
@@ -339,9 +336,11 @@ def _table_attrs(c) -> dict:
     if mu is not None and st and st.get("t_out") is not None:
         flow = st.get("flow") or c.settings["flow_min"]
         q = st.get("q_set") or 0.0
+        mid = (mu.bottom_hz() + mu.top_hz()) / 2.0             # heat per Hz in the middle of the Model's range
         out.update(t_out=st["t_out"], flow=flow, unit_source=mu.source,
                    cop_now=_r(mu.cop(q or 1.0, st["t_out"], flow, st.get("rh")), 2),
-                   heat_per_hz_kw=_r(mu.heat(30.0, st["t_out"], flow, st.get("rh")) / 30.0, 3))
+                   heat_per_hz_kw=_r(mu.heat(mid, st["t_out"], flow, st.get("rh")) / mid, 3),
+                   hz_range=[mu.bottom_hz(), mu.top_hz()])
     return out
 
 

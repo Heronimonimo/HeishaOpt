@@ -42,6 +42,7 @@ from .forecast import ForecastMixin
 from .freqctl import FreqEstimator, HzAvg, Model as FreqModel, MoveLog, Pulse
 from .heaterctl import HeaterDecider
 from .heatsources import HeatSourcesMixin
+from .altoffset import AltOffset
 from .measured_history import FlowZero, HeatCounters, WaterCal, correct_history_rows
 from .hplink import HpLinkMixin
 from .weather_history import WeatherHistory
@@ -141,6 +142,7 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self.room_filter = RoomFilter()               # the room temperature the plan starts from
         self._outlets: list[tuple[float, float]] = []  # outlet readings of the last minute (frequency control)
         self.alt = AltState()                       # actual alternative-sensor state (judged from the reading)
+        self.alt_offset = AltOffset()               # its reading with the sensor on, learned (altoffset.py)
         self.drop = 0.0                             # the drop of the room reading after the heat stops (model.drop_step)
         self.water_x: float | None = None           # the heating water's excess over the room (model.water_step)
         self._water_ts: float | None = None
@@ -411,7 +413,7 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
                 "water_loop": self.water_loop, "unit": self.unit_stored(),
                 "hplink": self.hplink_stored(), "other_heat": self.heat_sources_stored(),
                 "learned": {k: self.settings[k] for k in LEARNED_KEYS if k in self.settings},
-                "errors": self.errors.to_dict()}
+                "errors": self.errors.to_dict(), "alt_offset": self.alt_offset.to_dict()}
 
     def learned_load(self, stored: dict | None) -> None:
         """The learned model values (p_*) from the store; before step 8 they were number entities: their old values
@@ -476,6 +478,7 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         data = await self._store.async_load() or {}
         self.learned_load(data.get("learned"))
         self.errors.load(data.get("errors"))
+        self.alt_offset.load(data.get("alt_offset"))
         self.dt_offset.offset = float(data.get("dt_offset", 0.0))
         self.dt_offset.hours = float(data.get("dt_offset_hours", 0.0))
         self._price_end = data.get("price_end")

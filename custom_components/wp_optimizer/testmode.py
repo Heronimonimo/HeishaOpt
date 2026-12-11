@@ -20,7 +20,6 @@ TEST_ROOM_MARGIN = _LIVE["test_room_margin_k"]  # test mode stops when the room 
 TEST_STOP_S = _LIVE["test_stop_s"]          # ... or the compressor does not run this long after the start
 TEST_DEEP = (_LIVE["test_deep_on_k"], _LIVE["test_deep_off_k"])  # a test target this far below the outlet is deep (latched)
 TEST_TARGET_RANGE = (20, 55)                # °C: the test water target (whole degrees)
-TEST_HZ_RANGE = (15.0, 70.0)                # Hz: a test frequency (0: the water target)
 TEST_MINUTES_RANGE = (5, 240)               # min: the safety time limit (0: stop)
 
 
@@ -38,8 +37,9 @@ class TestModeMixin:
             raise ValueError("test_run: a water target is needed")
         if not TEST_TARGET_RANGE[0] <= float(target) <= TEST_TARGET_RANGE[1]:
             raise ValueError(f"test_run: target {target} outside {TEST_TARGET_RANGE[0]}..{TEST_TARGET_RANGE[1]} °C")
-        if hz and not TEST_HZ_RANGE[0] <= float(hz) <= TEST_HZ_RANGE[1]:
-            raise ValueError(f"test_run: frequency {hz} outside {TEST_HZ_RANGE[0]:g}..{TEST_HZ_RANGE[1]:g} Hz (0: none)")
+        lo, hi = self.hz_range() or (15.0, 70.0)        # the Model's range (unit map / manifest)
+        if hz and not lo <= float(hz) <= hi:
+            raise ValueError(f"test_run: frequency {hz} outside {lo:g}..{hi:g} Hz, this Model's range (0: none)")
         if not TEST_MINUTES_RANGE[0] <= float(minutes) <= TEST_MINUTES_RANGE[1]:
             raise ValueError(f"test_run: minutes {minutes} outside {TEST_MINUTES_RANGE[0]}..{TEST_MINUTES_RANGE[1]}")
         restart = not self.settings.get("test_mode")

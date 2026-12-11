@@ -44,7 +44,6 @@ COP_MIN_SPAN_S = _LIVE["cop_min_span_s"]    # ... covering this long ...
 COP_MIN_ELEC_KW = _LIVE["cop_min_elec_kw"]  # ... with a mean electricity above this
 COP_MAX = _LIVE["cop_max"]
    # kPa/Hz: the high pressure at another frequency
-HZ_LIMIT_MAX = 90.0                                   # Hz: top of the power limit's range without the heat pump's own limit
 WATER_PUMP_MIN = CFG["house"]["water_pump_min_lpm"]   # l/min: the outlet shows the house's water from this flow
 DROP_OFF_KW = CFG["fit"]["heating_kw"]
 BOILER_ACTIVE_MIN = CFG["hybrid"]["active_min"]      # heat below this counts as off for the drop after the heat stops ...
@@ -124,6 +123,7 @@ class LiveMixin:
             self.alt.update(reading, real, {"off": local_air(p, irr_now, wind_now),
                                             "on": self.alt_expect(real) - real if real is not None else 0.0},
                             self.alt_top108() or self.alt_reported, now=now, trusted=self.alt_top108() is not None)
+            self.alt_offset.sample(now, self.alt.state, reading, real)   # the reading with the sensor on, learned
         self.outdoor_air = self.outdoor_air_now(real, t_out_now, _float(hass, src.get(SRC_IRR)), _float(hass, src.get(SRC_WIND)))
         self.heat_power = total                    # Heat power: all heat into the water, the tank included (signed)
         self.house_heat_power = None if total is None else (0.0 if self.dhw_now else total)      # into the house
@@ -260,7 +260,7 @@ class LiveMixin:
         limit_w = self.power_limit_w()               # the lower of *Power limit now* and *Power limit for the plan*
         if limit_w > 0 and step is not None and not test:
             lo = mf_now if mf_now is not None else 0.0
-            self.hz_power = self.plimit.hz_limit(limit_w, lo, cap_now if cap_now is not None else HZ_LIMIT_MAX,
+            self.hz_power = self.plimit.hz_limit(limit_w, lo, cap_now if cap_now is not None else (self.hz_range() or (0.0, 90.0))[1],
                                                  self._elec_of_hz(step, hz1 if running else None))
             if self.hz_power is not None:
                 # aimed half the controller's dead band below it (live 5 Dec: aimed at the limit itself it settled 1-2 Hz
@@ -597,10 +597,16 @@ class LiveMixin:
         self.alt_want = self.alt_decider.decide(now, cur, needs)
         self.alt_needs = needs
 
+    def alt_params(self) -> tuple[float, float, str]:
+        """(offset at 0 °C, slope, 'learned' / 'settings'): the alternative sensor's reading T + offset + slope × T,
+        learned once enough hours with it on are seen (altoffset.py), else the settings'."""
+        return self.alt_offset.params(float(self.settings["alt_offset_k"]), float(self.settings["alt_slope"]))
+
     def alt_expect(self, t_real: float | None) -> float | None:
-        """The heat pump's outdoor reading with the alternative sensor on at a real outdoor temperature (the settings'
-        offset + slope, capacity.alt_reading)."""
-        return alt_reading(t_real, float(self.settings.get("alt_offset_k", -6.0)), float(self.settings.get("alt_slope", -0.16)))
+        """The heat pump's outdoor reading with the alternative sensor on at a real outdoor temperature
+        (capacity.alt_reading with alt_params)."""
+        a, b, _ = self.alt_params()
+        return alt_reading(t_real, a, b)
 
     def alt_top108(self) -> str | None:
         """The sensor's state as the heat pump reports it ('on' / 'off'), when HeishaMon publishes TOP108 (its

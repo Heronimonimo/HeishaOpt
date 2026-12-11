@@ -26,7 +26,7 @@ rows += [{"ts": 200 * H, "f": 70.0, "fmin": 0.0, "hp_out": -5.0},            # a
          {"ts": 203 * H, "f": 75.0, "fmin": 50.0, "hp_out": -5.0, "hp_jump": 5.0},  # sensor switch: out
          {"ts": 204 * H, "f": 30.0, "fmin": 25.0, "hp_out": 25.0},             # too warm: out
          {"ts": 205 * H, "f": None, "fmin": None, "hp_out": 2.0}]
-res = FR.hourly_limits(rows)
+res = FR.hourly_limits(rows, 15.0)
 assert res["hours"] == 90 and res["period"] == (0, 129 * H), res
 b = {x["outdoor_c"]: x for x in res["bins"]}
 assert set(b) == {-5, 8}
@@ -44,6 +44,6 @@ assert url.startswith("https://github.com/Heronimonimo/HeishaOpt/issues/new?")
 assert q["template"] == ["frequency_report.yml"] and q["labels"] == ["frequency-report"]
 assert q["title"] == ["Frequency report: UDZ05KE5"] and q["report"][0].startswith("```yaml\n") and len(url) < 8000
 # a long history stays a short link (one line per 1 C)
-big = FR.hourly_limits([{"ts": i * H, "f": 30.0 + (i % 40), "fmin": 20.0, "hp_out": -20 + (i % 41)} for i in range(40000)])
+big = FR.hourly_limits([{"ts": i * H, "f": 30.0 + (i % 40), "fmin": 20.0, "hp_out": -20 + (i % 41)} for i in range(40000)], 15.0)
 assert len(FR.issue_url(FR.report("M", "v", big, None))) < 8000
 print("frequency report ok")

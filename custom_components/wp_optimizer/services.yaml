@@ -47,12 +47,12 @@ test_run:
           unit_of_measurement: "°C"
     hz:
       name: Frequency
-      description: "Frequency to steer to with frequency control (15-70 Hz); 0: send the water target."
+      description: "Frequency to steer to with frequency control, within the Model's range (J: 19.5-68.5 Hz); 0: send the water target."
       default: 0
       selector:
         number:
           min: 0
-          max: 70
+          max: 120
           step: 0.5
           unit_of_measurement: "Hz"
     minutes:
