@@ -1,6 +1,6 @@
 {
  "format": 2,
- "source": "branch maps @ cc11b4f4ef021298b93987cf48af2b616eec8726",
+ "source": "branch maps @ ad1a297245fb344023cc5c8aa55594918802be7d",
  "maps": [
   {
    "code": "MDC05J3E5",
@@ -25,12 +25,11 @@
    ],
    "aliases": [],
    "map": {
-    "version": "2026.12.11-2",
-    "file": "MDC05J3E5-2026.12.11-2.map.gz",
-    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/cc11b4f4ef021298b93987cf48af2b616eec8726/J/MDC05J3E5-2026.12.11-2.map.gz",
-    "size": 5432047,
-    "sha256": "3d19a366c034fd152388f2afe35956d3dd369693c92b913d601c4ed1ff628bf7",
-    "electronics_kw": 0.01
+    "version": "2026.12.11-3",
+    "file": "MDC05J3E5-2026.12.11-3.map.gz",
+    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/ad1a297245fb344023cc5c8aa55594918802be7d/J/MDC05J3E5-2026.12.11-3.map.gz",
+    "size": 5412740,
+    "sha256": "9580de3f3121d024aef0cb1d6ad799617a5e836226d1bfadc7c2fbe471705066"
    },
    "frequency": {
     "grid": [
@@ -238,12 +237,11 @@
    ],
    "aliases": [],
    "map": {
-    "version": "2026.12.11-2",
-    "file": "MDC07J3E5-2026.12.11-2.map.gz",
-    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/cc11b4f4ef021298b93987cf48af2b616eec8726/J/MDC07J3E5-2026.12.11-2.map.gz",
-    "size": 6956447,
-    "sha256": "2bb44ff694dc62affd272cf457a255050d5c0b2d97d9a155a575967e34c698a4",
-    "electronics_kw": 0.01
+    "version": "2026.12.11-3",
+    "file": "MDC07J3E5-2026.12.11-3.map.gz",
+    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/ad1a297245fb344023cc5c8aa55594918802be7d/J/MDC07J3E5-2026.12.11-3.map.gz",
+    "size": 6945737,
+    "sha256": "412be9cec5a560e62d4f9020b495ce7b09bd18482a8cd517a8364ebc13799679"
    },
    "frequency": {
     "grid": [
@@ -451,12 +449,11 @@
    ],
    "aliases": [],
    "map": {
-    "version": "2026.12.11-2",
-    "file": "MDC09J3E5-2026.12.11-2.map.gz",
-    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/cc11b4f4ef021298b93987cf48af2b616eec8726/J/MDC09J3E5-2026.12.11-2.map.gz",
-    "size": 7461702,
-    "sha256": "8d06a70ddd68246a118bd4ddd0e3cc9b1c14499fcb5d17d6103146729d0d466c",
-    "electronics_kw": 0.01
+    "version": "2026.12.11-3",
+    "file": "MDC09J3E5-2026.12.11-3.map.gz",
+    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/ad1a297245fb344023cc5c8aa55594918802be7d/J/MDC09J3E5-2026.12.11-3.map.gz",
+    "size": 7445707,
+    "sha256": "8ab976d251430b57007b7e7b37889a57dbb7476e730f8b20e8d0e91b34be5f91"
    },
    "frequency": {
     "grid": [
