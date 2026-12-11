@@ -117,14 +117,17 @@ class LiveMixin:
         ast = hass.states.get(src.get(SRC_ALT) or "")
         self.alt_reported = ("on" if str(ast.state).lower() == "on" else "off") if ast is not None and ast.state not in (
             "unknown", "unavailable") else None
-        reading, real = _float(hass, src.get(SRC_OUT_HP)), _float(hass, src.get(SRC_OUTDOOR))
+        reading = _float(hass, src.get(SRC_OUT_HP))
+        om = self.om_now(now) if hasattr(self, "om_now") else None
+        real, irr_now, wind_now = self.air_base(om)
         if src.get(SRC_ALT):                      # the two readings expected now (fitted on the window, with sun and wind)
-            p, irr_now, wind_now = self.params(), _float(hass, src.get(SRC_IRR)), _float(hass, src.get(SRC_WIND))
+            p = self.params()
             self.alt.update(reading, real, {"off": local_air(p, irr_now, wind_now),
                                             "on": self.alt_expect(real) - real if real is not None else 0.0},
                             self.alt_top108() or self.alt_reported, now=now, trusted=self.alt_top108() is not None)
             self.alt_offset.sample(now, self.alt.state, reading, real)   # the reading with the sensor on, learned
-        self.outdoor_air = self.outdoor_air_now(real, t_out_now, _float(hass, src.get(SRC_IRR)), _float(hass, src.get(SRC_WIND)))
+        self.outdoor_air = self.outdoor_air_now(_float(hass, src.get(SRC_OUTDOOR)), t_out_now, _float(hass, src.get(SRC_IRR)),
+                                                _float(hass, src.get(SRC_WIND)), om)
         self.heat_power = total                    # Heat power: all heat into the water, the tank included (signed)
         self.house_heat_power = None if total is None else (0.0 if self.dhw_now else total)      # into the house
         self.hot_water_heat_power = None if total is None else (total if self.dhw_now else 0.0)  # into the tank
@@ -574,8 +577,8 @@ class LiveMixin:
             return
         p = self.params()
         cur = None if self.alt.state not in ("on", "off") else self.alt.state == "on"
-        reading, real = _float(hass, src.get(SRC_OUT_HP)), _float(hass, src.get(SRC_OUTDOOR))
-        irr, wind = _float(hass, src.get(SRC_IRR)), _float(hass, src.get(SRC_WIND))
+        reading = _float(hass, src.get(SRC_OUT_HP))
+        real, irr, wind = self.air_base(self.om_now(now) if hasattr(self, "om_now") else None)
 
         def expect(t_out, ir, wi, on):
             if t_out is None:
@@ -645,15 +648,32 @@ class LiveMixin:
         rate = self._meters.setdefault(eid, EnergyRate())
         return rate.update(_time.time(), v * f)
 
+    def air_base(self, om: tuple | None) -> tuple:
+        """(temperature, radiation, wind) the local shift (model.local_air) is added to: Open-Meteo's now (om:
+        ForecastMixin.om_now; the fits learn the shift on Open-Meteo's history and the plan uses its forecast), else
+        the outdoor source with the radiation and wind sources. Each missing Open-Meteo part falls back alone."""
+        src, hass = self.sources, self.hass
+        t, irr, wind = _float(hass, src.get(SRC_OUTDOOR)), _float(hass, src.get(SRC_IRR)), _float(hass, src.get(SRC_WIND))
+        if om is not None and om[0] is not None:
+            t = om[0]
+            wind = om[1] if om[1] is not None else wind
+            irr = om[2] if om[2] is not None else irr
+        return t, irr, wind
+
     def outdoor_air_now(self, station: float | None, weather_t: float | None, irr: float | None,
-                        wind: float | None) -> dict:
+                        wind: float | None, om: tuple | None = None) -> dict:
         """The air at the outdoor unit now (sensor *Outdoor air at the unit*, the panel's outdoor temperature): the
-        station's temperature + the learned local shift (model.local_air: offset, sun, wind). Never the heat pump's
-        own outdoor reading, which reads ~5 K low with the alternative sensor on: when the outdoor source is that
-        reading, the weather entity's temperature is the base; without either, None."""
+        base + the learned local shift (model.local_air: offset, sun, wind). The base is Open-Meteo's temperature now
+        (om: ForecastMixin.om_now, with its wind and radiation), the source the shift is fitted on and the plan uses;
+        without it the station, then the weather entity. Never the heat pump's own outdoor reading, which reads ~5 K
+        low with the alternative sensor on; without any base, None."""
         src = self.sources
         own = bool(src.get(SRC_OUTDOOR)) and src.get(SRC_OUTDOOR) == src.get(SRC_OUT_HP)
-        if station is not None and not own:
+        if om is not None and om[0] is not None:
+            base, kind = om[0], "Open-Meteo"
+            wind = om[1] if om[1] is not None else wind
+            irr = om[2] if om[2] is not None else irr
+        elif station is not None and not own:
             base, kind = station, "station"
         elif weather_t is not None:
             base, kind = weather_t, "weather entity"

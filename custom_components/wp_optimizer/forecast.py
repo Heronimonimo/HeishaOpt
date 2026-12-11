@@ -78,6 +78,23 @@ class ForecastMixin:
         self._om = (now, fc, cur)
         return fc, cur
 
+    def om_now(self, t: float) -> tuple | None:
+        """Open-Meteo's weather at time t from the last forecast (kept OPEN_METEO_KEEP_S): (temperature, wind km/h,
+        radiation W/m²), each None where missing; temperature and wind linear between the hours (instantaneous at the
+        hour), radiation the mean of the hour that holds t (stamped at its end), as the fits read the history
+        (weather_history.apply). None without a forecast or outside it."""
+        om = getattr(self, "_om", None)
+        if not om or t - om[0] > OPEN_METEO_KEEP_S:
+            return None
+        rows = [r for r in om[1] if r[1] is not None]
+        for a, b in zip(rows, rows[1:]):
+            if a[0] <= t <= b[0]:
+                f = (t - a[0]) / (b[0] - a[0]) if b[0] > a[0] else 0.0
+                lin = lambda i: (a[i] + (b[i] - a[i]) * f if len(a) > i and len(b) > i and a[i] is not None
+                                 and b[i] is not None else None)
+                return lin(1), lin(2), (b[3] if len(b) > 3 else None)
+        return None
+
     async def _ensure_climate(self) -> None:
         """How often each daily mean outdoor temperature occurs here (climate.py): loaded from the store, fetched
         when missing, a year old or the location changed; a failure is retried a day later. Never blocks the plan

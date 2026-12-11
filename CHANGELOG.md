@@ -191,6 +191,8 @@ Versioning: from this release calendar versions like Home Assistant (`YYYY.M.P`,
 
 ### Fixed
 
+- **Outdoor air at the unit, one base:** the sensor (and the alternative-sensor check and advice) added the local shift, which the fits learn on Open-Meteo's history, to the outdoor source (e.g. a Buienradar station). They now use Open-Meteo's temperature now (with its wind and radiation) as the base, like the fits and the plan; the outdoor source only when Open-Meteo is unavailable. The sensor's `base` attribute says "Open-Meteo".
+
 - **Configure → Settings, alternative-sensor boost:** the offset and slope just entered were put into the running settings for the defrost-guard check and stayed there when the check refused or the form was left; they are now only checked, and come into use when the form is saved.
 
 - **Planning took ~10 min with pump steering on** (the plan's pump flow compared 8 flows in every evaluation: 8× the map lookups). The best flow is now chosen once per rounded condition (heat 0.1 kW, water / outdoor 0.5 K, humidity 5 %) per plan and the electricity looked up at it: about as fast as without pump steering.
