@@ -125,7 +125,10 @@ def rpm(par, f, ta, model=None):
         r = par['fan_r20'] + par['fan_slope'] * (f - 20.0)
     else:
         r = v9c.rpm(f)
-    return min(1100.0, max(250.0, (r + par.get('fan_ta', 0.0) * (7.0 - ta)) * par.get('fs_' + (model or ''), 1.0)))
+    sc = par.get('fs_' + (model or ''), 1.0)
+    if model == 'MDC09J3E5' and par.get('fan_tie'):   # --fan-tie R: the 9J's fan scale = the 7J's x R (one shared fan)
+        sc = par.get('fs_MDC07J3E5', 1.0) * par['fan_tie']
+    return min(1100.0, max(250.0, (r + par.get('fan_ta', 0.0) * (7.0 - ta)) * sc))
 
 
 def _state(par, te, tc, f):
@@ -651,6 +654,7 @@ def main():
     ap.add_argument('--pin-min-above', type=float, default=-99.0)
     ap.add_argument('--model-offset', action='store_true')
     ap.add_argument('--model-fan', action='store_true')
+    ap.add_argument('--fan-tie', type=float, default=0.0, help="9J fan scale = 7J's x this (0: own fs)")
     ap.add_argument('--pin-plaus', type=float, default=0.0)
     ap.add_argument('--cool', action='store_true')
     ap.add_argument('--cv-range', default='0,0.3')
@@ -686,7 +690,9 @@ def main():
         free |= {'off_' + m for m in models[1:]}
     if a.model_fan:
         free |= {'fs_' + m for m in models[1:]}
-    fixed = {'b': a.b, 'split': a.split, 'fan_slope': a.fan_slope, 'fan_r20': a.fan_r20, 'fan_ta': a.fan_ta,
+    if a.fan_tie:
+        free.discard('fs_MDC09J3E5')
+    fixed = {'fan_tie': a.fan_tie, 'b': a.b, 'split': a.split, 'fan_slope': a.fan_slope, 'fan_r20': a.fan_r20, 'fan_ta': a.fan_ta,
              'fan_exp': a.fan_exp, 'ds_flow': a.ds_flow, 'cv_range': tuple(float(v) for v in a.cv_range.split(','))}
     for kv_ in filter(None, a.fix.split(',')):
         k_, v_ = kv_.split('=')
