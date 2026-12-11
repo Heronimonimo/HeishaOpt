@@ -139,6 +139,9 @@ class FrequencyReportMixin:
         self._support_cache = (code, st)
         if st["state"] != self._support_logged:
             self._support_logged = st["state"]
+            ent = getattr(self, "_entities", {}).get("mode")   # the Mode select offers "on" only when supported:
+            if ent is not None and getattr(ent, "hass", None) is not None:   # redraw it (its options and state)
+                self.hass.loop.call_soon_threadsafe(ent.async_write_ha_state)
             if st["state"] != SUPPORTED:
                 _LOGGER.info("HeishaOpt does not steer %s (%s); mode on runs as shadow. The panel asks for the "
                              "unit's frequency data.", code or "this heat pump", st["reason"])

@@ -183,6 +183,8 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Fixed
 
+- **Mode: "on" could not be chosen, and a chosen "on" turned into shadow after a restart.** Before the Model is known the Mode select shows "shadow" and offers only off / shadow; it was not redrawn once the Model was found (it is now), and a restart restored the shown "shadow" instead of the chosen mode (now kept in the attribute `chosen`). Until that restart HeishaOpt kept steering (pump duty included) while the select showed "shadow".
+
 - **HeishaMon setup / rules: `POST /savesettings: ServerDisconnectedError`.** HeishaMon drops a connection after answering without saying so; Home Assistant's shared session reused it for the next request. Every request to HeishaMon now asks for the connection to be closed (`Connection: close`), so each one gets a fresh connection.
 - Panel: badges for the corrected return temperature and the corrected pump flow next to the corrected flow temperature; a click opens the corrected entity (the raw HeishaMon reading in the tooltip).
 - **Panel: the measured electricity price is all-in again.** The price and cost graphs read the supplier markup, energy tax and VAT from entities, which these setup settings no longer have since step 8, so they showed the price without them (the plan itself was priced right).
