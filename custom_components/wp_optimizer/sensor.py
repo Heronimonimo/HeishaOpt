@@ -261,7 +261,7 @@ def _control_state(c):
     if mode != "on":
         return "shadow"
     if c.steering_support()["state"] != "supported":
-        return "shadow (no frequency limits)"
+        return "shadow (Model not supported)"
     return "paused" if any(c.controller.is_paused(_time.time(), i) for i in ("target", "alt", "defrost", "pump")) else "on"
 
 

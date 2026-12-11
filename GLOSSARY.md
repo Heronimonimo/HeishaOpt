@@ -1,27 +1,31 @@
 # HeishaOpt
 
-A Home Assistant integration that plans and steers a Panasonic Aquarea heat pump on a physical model of its refrigerant cycle, fitted on public monitored units and calibrated locally.
+A Home Assistant integration that plans and steers a Panasonic Aquarea heat pump. The heat pump's side comes from a Unit map per Model, built from public data in the model build; the house and the water loop are fitted locally.
 
 ## Models
 
+**Unit map**:
+A grid of heat and electricity per compressor frequency, outdoor air, return water, outdoor humidity and pump flow for one Model, built by the model build and downloaded by the integration (`maps/manifest.json`); the integration interpolates in it and adds the pump and, for older maps, the electronics (ADR-0009).
+_Avoid_: capacity table, unit model (for the file)
+
 **Cycle model**:
-The physical computation of the heat pump's refrigerant cycle: from compressor frequency, water and air conditions to heat and electricity.
+The physical computation of the heat pump's refrigerant cycle: from compressor frequency, water and air conditions to heat and electricity. Model build only: the integration does not run it.
 _Avoid_: refrigerant model, power model, series model
 
 **Fitted model**:
-The one parameter set for the Cycle model, fitted jointly by the model build on all public MID-metered units and shipped with the integration; never fitted or scaled locally (no unit level factor, ADR-0009).
+A parameter set of a model (the Cycle model or the Simple model), fitted by the model build on public data. Model build only: the integration ships no fitted model, only the Unit maps built from it, and never scales them locally (no unit level factor, ADR-0009).
 _Avoid_: series model, series parameters
 
 **Local fit**:
-The fit the integration runs on the user's own data: only the House model and the Water loop model; the Cycle model is never fitted or scaled locally.
+The fit the integration runs on the user's own data: only the House model and the Water loop model; the heat pump's side (the Unit map) is never fitted or scaled locally.
 _Avoid_: weekly fit (for the Cycle model), local refrigerant fit
 
 **Ice state**:
-How iced the outdoor coil is, 0 (clean, right after a defrost) to about 1 (the defrost is due); it lowers the coil's conductance in the Cycle model. Driven by frost growth or a clock (ADR-0005, decided by test).
+How iced the outdoor coil is, 0 (clean, right after a defrost) to about 1 (the defrost is due); it lowers the coil's conductance in the Cycle model (model build only). Driven by frost growth or a clock (ADR-0005, decided by test).
 _Avoid_: frost level, ice level
 
-**Frost factor** (planned, ADR-0005):
-Per unit, the factor on the ice state's growth (siting, airflow, coil fouling); it sets how often the unit defrosts and will replace the Unit defrost factor.
+**Frost factor** (planned in ADR-0005, not built):
+Per unit, the factor on the ice state's growth (siting, airflow, coil fouling); it would set how often the unit defrosts.
 _Avoid_: defrost level
 
 **Defrost trigger**:
@@ -29,7 +33,7 @@ The service manual's deice condition of a Series (coil pipe below its line for a
 _Avoid_: defrost threshold
 
 **Frost-cycle average**:
-The Cycle model's heat and electricity averaged over one simulated cycle of icing, defrost and recovery at fixed conditions; what a table point (Panasonic, Keymark) is compared with.
+In the model build, the Cycle model's heat and electricity averaged over one simulated cycle of icing, defrost and recovery at fixed conditions; what a table point (Panasonic, Keymark) is compared with.
 _Avoid_: integrated value (for the model side)
 
 **House model**:
@@ -136,16 +140,6 @@ _Avoid_: uncontrolled source, extra source, second heat source (that is the stee
 An Other heat source's heat while on (kW), fitted as a gain term of the House model when it has no electricity sensor.
 _Avoid_: stove gain, gain (alone)
 
-## Calibration
-
-**Unit outdoor offset**:
-Per unit and hour of the day, the median of the unit's own outdoor sensor minus the forecast or station temperature, used to look up Frequency limits from a forecast.
-_Avoid_: outdoor correction, sensor bias
-
-**Daily value**:
-One day's median of a unit factor's ratio over that day's steady 5-minute periods, tagged with the fitted-model version it was computed with.
-_Avoid_: daily level, daily ratio
-
 ## Measured water side
 
 **Corrected value**:
@@ -153,7 +147,7 @@ A flow temperature, return temperature, flow rate or heat reading after the inte
 _Avoid_: true value, calibrated reading, net value
 
 **Heat power**:
-The corrected flow rate times the corrected temperature difference, in kW, for all water the unit heats, the hot-water tank included; positive when heat goes into the water, negative when it is taken out (cooling, defrost). It is House heat power plus Hot water heat power. The live comparison of the unit model uses it.
+The corrected flow rate times the corrected temperature difference, in kW, for all water the unit heats, the hot-water tank included; positive when heat goes into the water, negative when it is taken out (cooling, defrost). It is House heat power plus Hot water heat power. The Unit map's live comparison uses it.
 _Avoid_: net heat, heat output (for the signed quantity)
 
 **House heat power**:

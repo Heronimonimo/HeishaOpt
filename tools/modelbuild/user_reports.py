@@ -144,9 +144,10 @@ def _q(s) -> str:
 
 
 def to_yaml(reports: list[dict]) -> str:
-    L = ['# User model reports (tools/modelbuild/user_reports.py; docs/model-reports.md). Generated from the GitHub issues',
-         '# labelled model-report, plus entries without an issue (e.g. the developer\'s own unit). Anonymised: no names,',
-         '# no location, no raw data. accepted: a maintainer accepted the report (issue label "accepted").',
+    L = ['# User model reports (tools/modelbuild/user_reports.py; docs/supported-models.md, format in docs/model-reports.md).',
+         '# Generated from the GitHub issues labelled model-report, plus entries without an issue (e.g. the developer\'s',
+         '# own unit). Anonymised: no names, no location, no raw data. accepted: a maintainer accepted the report (issue',
+         '# label "accepted").',
          'reports:']
     for r in reports:
         L.append(f'  - model: {_q(r["model"])}')

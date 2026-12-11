@@ -1129,7 +1129,7 @@
       { label: 'Compressor', icon: 'mdi:sine-wave', value: () => fmtU(num(p.attr('water_target').compressor_freq), 'Hz'), eid: () => p.E('water_target') },
       { label: 'Efficiency now (COP, from the corrected heat)', icon: 'mdi:gauge', value: () => fx(p.sv(p.E('cop_now')), 1), eid: () => p.E('cop_now') },
       { label: 'Alternative outdoor sensor', icon: 'mdi:thermometer-chevron-down', value: () => ((p.st(p.E('alt_sensor')) || {}).state || '–') + (p.attr('alt_sensor').reason ? ' · ' + p.attr('alt_sensor').reason : ''), eid: () => p.E('alt_sensor') },
-    ]), p.text(() => freqText(p)), p.text(() => steeringText(p)), p.details('Water sensors, flow sensor, Water loop model and unit factors', [p.text(() => sensorsText(p))], false, 'sensors'));
+    ]), p.text(() => freqText(p)), p.text(() => steeringText(p)), p.details('Water sensors, flow sensor and Water loop model', [p.text(() => sensorsText(p))], false, 'sensors'));
     pg.append(now);
   }
   function buildCost(p) {

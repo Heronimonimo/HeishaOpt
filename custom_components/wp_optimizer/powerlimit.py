@@ -1,16 +1,16 @@
-"""Load balancing: a live cap on the heat pump's electricity (*Power limit now*, W; 0: none), e.g. set by an
-automation from the house's total load. Pure logic. It is a frequency limit under the current conditions, applied
-where the heat pump's own frequency limit (from its outdoor reading) is (live._decide): the highest frequency whose
-expected electricity fits under the limit, aimed half the controller's dead band below it (live: aimed at the limit
-it settled 1-2 Hz above it, a whole band below 6-18 % under it). Expected: the plan's own model, the heat at that frequency (the fitted
-heat per Hz) ÷ COP (the service-manual tables with the low-output gain, at the water temperature that heat needs and
-the outdoor air), times a correction k = measured ÷ expected at the frequency it runs, learned while it runs steadily
-(time constant TRIM_TAU_S, within TRIM_RANGE). The plan and its steps are not touched: the limit is about now.
-Below the minimum load's electricity (measured while it runs steadily at its minimum frequency, PMIN_TAU_S; until
-then expected) the step is off: the heat pump stops (this overrides *Min on time*: a load limit protects the
-supply) and starts again as soon as the limit allows it (and *Min off time* has passed: planning._guard_on_off).
-No margin: whoever wants one sets the limit lower. Hot water and defrosts are not steered, so not limited either;
-the heat pump's own start ramp (~35 Hz for 2-4 minutes) can exceed the limit briefly."""
+"""Load balancing: a live cap on the heat pump's electricity (*Power limit now*, W; 0: none), e.g. set by an automation
+from the house's total load. Pure logic. It is a frequency limit under the current conditions, applied where the
+heat pump's own frequency limit (from its outdoor reading) is (live._decide): the highest frequency whose expected
+electricity fits under the limit, aimed half the controller's dead band below it (live: aimed at the limit it
+settled 1-2 Hz above it, a whole band below 6-18 % under it). Expected: the plan's own model, the unit map's
+electricity at that frequency (at the water temperature that heat needs and the air at the unit), times a correction
+k = measured ÷ expected at the frequency it runs, learned while it runs steadily (time constant TRIM_TAU_S, within
+TRIM_RANGE). The plan and its steps are not touched: the limit is about now. Below the minimum load's electricity
+(measured while it runs steadily at its minimum frequency, PMIN_TAU_S; until then expected) the step is off: the
+heat pump stops (this overrides *Min on time*: a load limit protects the supply) and starts again as soon as the
+limit allows it (and *Min off time* has passed: planning._guard_on_off). No margin: whoever wants one sets the limit
+lower. Hot water and defrosts are not steered, so not limited either; the heat pump's own start ramp (~35 Hz for 2-4
+minutes) can exceed the limit briefly."""
 from __future__ import annotations
 
 import math

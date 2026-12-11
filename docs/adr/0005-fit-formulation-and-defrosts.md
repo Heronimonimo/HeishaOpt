@@ -1,6 +1,8 @@
 # The fit formulation of the cycle model and how defrosts enter it
 
-Status: accepted (grilling session with the user, 10 Dec 2026); not implemented yet. Supersedes the steady-rows-only fit and
+Status: superseded by [ADR-0009](0009-unit-maps-built-per-model.md) (11 Dec 2026). The integration runs no model any more, and the Cycle-model fit pipeline (joint fit, start values, selection gate) left the model build; the maps are built from the Simple model fitted on KEYMARK points, with the defrosts on average. Kept as a record.
+
+Original status: accepted (grilling session with the user, 10 Dec 2026); not implemented yet. Supersedes the steady-rows-only fit and
 the defrost cost table on top of it (defrost_plan.RATE / HP_KWH) once the acceptance below is met.
 
 ## Context

@@ -186,7 +186,7 @@ def panel_data(hass, entry) -> dict:
             report = None
     support = None
     if coord is not None:
-        try:                                  # steering needs the Model's frequency limits (frequency_report.py)
+        try:                                  # steering needs the Model in the manifest (frequency_report.py)
             support = coord.support_panel()
             if support.get("state") != "supported":
                 hass.async_create_task(coord.async_frequency_report())   # refreshed at most daily

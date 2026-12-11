@@ -1,13 +1,13 @@
 name: Model report
-description: Report how well HeishaOpt's model fits your heat pump (local accuracy numbers only)
+description: Report how well HeishaOpt's unit map fits your heat pump (local accuracy numbers only)
 title: "Model report: <Model code>"
 labels: ["model-report"]
 body:
   - type: markdown
     attributes:
       value: |
-        Thank you! Your report gives a Model its "User validated" checkmark (docs/model-reports.md): one accepted report
-        that agrees with the model makes a Silver Model Gold; at Bronze it shows as a badge. HeishaOpt fills in
+        Thank you! One accepted report that agrees with the unit map gives a Model its "User validated" checkmark
+        (docs/model-reports.md). HeishaOpt fills in
         the block below (button *Report model accuracy*); you can also write it yourself. It contains only local
         accuracy numbers, the Model, the HeishaOpt version and learned limits. Please do not add personal data
         (address, location, serial numbers, account names, entity names) or raw data. A maintainer accepts the report
@@ -21,8 +21,8 @@ body:
         ```yaml
         heishaopt_model_report: 1
         model: "MDC05J3E5"
-        heishaopt_version: "0.29.0"
-        map_version: "Y"
+        heishaopt_version: "2026.12.0"
+        map_version: "2026.12.11-3"
         electricity_mae_pct: 3.0
         electricity_bias_pct: 0.0
         frequency_limits:

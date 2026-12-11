@@ -1,6 +1,7 @@
-# User model reports (tools/modelbuild/user_reports.py; docs/support-levels.md). Generated from the GitHub issues
-# labelled model-report, plus entries without an issue (e.g. the developer's own unit). Anonymised: no names,
-# no location, no raw data. accepted: a maintainer accepted the report (issue label "accepted").
+# User model reports (tools/modelbuild/user_reports.py; docs/supported-models.md, format in docs/model-reports.md).
+# Generated from the GitHub issues labelled model-report, plus entries without an issue (e.g. the developer's
+# own unit). Anonymised: no names, no location, no raw data. accepted: a maintainer accepted the report (issue
+# label "accepted").
 reports:
   - model: "MDC05J3E5"
     source: "developer unit, HeishaOpt step 7 unit map, 7.6 days, Dec 2026"

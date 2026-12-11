@@ -1,16 +1,17 @@
 """Frequency limits per Model (GLOSSARY: Frequency limits, Minimum stable frequency; ADR-0004).
 
-The Model file holds one row per point of its Series' outdoor-temperature grid: min_hz, max_hz and (optional)
-min_stable_hz, each row with its source; the outdoor temperature is the unit's OWN reading (an alternative outdoor
-sensor included: the heat pump limits its frequency by what it reads, not by the weather). A blank (null) is filled,
-in this order: the Series file's row, then what this integration learned from the unit's own 5-minute history (once
-enough hours were seen at that point), then interpolation between known neighbours. The maximum never decreases as it
-gets colder: a learned or interpolated maximum below a warmer point's takes the warmer one.
+The Model file (through the maps manifest) holds one row per point of its Series' outdoor-temperature grid: min_hz,
+max_hz and (optional) min_stable_hz, each row with its source; the outdoor temperature is the unit's OWN reading (an
+alternative outdoor sensor included: the heat pump limits its frequency by what it reads, not by the weather). A
+blank (null) is filled, in this order: the Series file's row, then what this integration learned from the unit's own
+history (the recorder's hourly statistics of the last fit.freq_learn_days; once enough hours were seen at that
+point), then interpolation between known neighbours. The maximum never decreases as it gets colder: a learned or
+interpolated maximum below a warmer point's takes the warmer one.
 
-Learning (learn()): 5-minute rows with the compressor running through the row and its neighbours (no start or stop),
-no defrost in the row or the one before (a defrost runs above the limit), no hot water, no backup heater, heating
-(cooling has its own limits). Per grid point (the readings
-nearer that point than its neighbours):
+Learning (learn()): rows of row_s seconds (the integration passes hourly statistics; the defaults are for 5-minute
+rows) with the compressor running through the row and its neighbours (no start or stop), no defrost in the row or
+the one before (a defrost runs above the limit), no hot water, no backup heater, heating (cooling has its own
+limits). Per grid point (the readings nearer that point than its neighbours):
   max_hz         the highest frequency held for at least MIN_TOP_ROWS rows (within TOL_HZ): the observed top; where
                  demand never reached the limit it is a lower bound, so the warm points say little
   min_hz         the lowest frequency held for at least MIN_TOP_ROWS rows

@@ -6,8 +6,8 @@ values; this page explains what you paste and how HeishaOpt delivers and checks 
 
 ## Getting your rules
 
-Your rules are generated from your Model (its defrost condition from the service manual, `hardware/`), your
-alternative-sensor offset and slope (Configure → Expert settings) and your pump duty. Get them, filled in, from:
+Your rules are generated from your Model (its defrost condition from the service manual, in the manifest from
+`tools/modelbuild/hw/hardware/series/`), your alternative-sensor offset and slope (Configure → Expert settings) and your pump duty. Get them, filled in, from:
 
 - Settings → Devices & services → HeishaOpt → **Configure → HeishaMon rules** (to copy, or to install, below);
 - the panel → Settings → *Show advanced settings* → *HeishaMon rules to paste*;

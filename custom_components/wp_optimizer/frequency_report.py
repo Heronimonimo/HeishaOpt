@@ -1,10 +1,8 @@
-"""Steering needs the Model's compressor frequency limits (ADR-0009): the gate and the frequency report.
+"""The steering gate and the frequency report (ADR-0009).
 
-Steering gate (steering_support): a Model steers (mode on) only when its Model file gives the maximum frequency at
-`steering_min_points` grid points of its Series (or `frequency_max_steps`): the heat pump steps its maximum by its own
-outdoor reading, and the plan's maximum output and the steering's frequency targets follow from it. Without them the
-integration runs in shadow mode (the plan is shown, nothing is sent) and the panel asks for the unit's frequency data.
-A unit with neither a Panasonic table nor a Model file is unsupported.
+Steering gate (steering_support): a Model steers (mode on) only when the maps manifest lists it. Its unit map and its
+frequency limits come with it; the manifest build (tools/modelbuild/map_manifest.py) refuses a Model without them.
+A Model not in the manifest is unsupported: no plan and no steering.
 
 Frequency report: from the recorder's hourly long-term statistics (years, not the ~10 days of 5-minute statistics):
 whole running heating hours (the hour's lowest frequency ≥ min_run_hz: no stop; hot water, backup heater and a jump

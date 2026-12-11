@@ -3,10 +3,11 @@
 During a defrost the cycle runs in reverse and takes heat from the water circuit. The integration
 no longer counts defrosts or prices them in the plan: when the coil ices up, their cost and the latent
 heat humid air gives the evaporator cancel (measured over three winters), above it there are hardly
-any. What remains: the heat power (negative while defrosting), the defrost hours, which the COP fit
-and the start-up profile leave out.
+any; the unit map has the defrosts in on average. What remains: the heat power (negative while defrosting) and the
+defrost hours, which the fits leave out.
 
-The service manual's deice condition is in the hardware files (hardware/series/*.yaml, deice): the HeishaMon
+The service manual's deice condition is in the Series files of the model build
+(tools/modelbuild/hw/hardware/series/*.yaml, deice) and reaches the integration through the manifest: the HeishaMon
 fallback rules force a defrost with it at the real outdoor temperature while the alternative outdoor sensor lowers the
 heat pump's own reading. The integration itself does not steer defrosts (removed in 0.29); a forced defrost is a
 defrost like any other here.

@@ -255,7 +255,7 @@ class FittingMixin:
         p.loop_dt = self._loop_dt or None
         try:
             p.unit = self.unit_model()                 # the heat pump's numbers (unitmap.py)
-        except Exception as err:  # noqa: BLE001 - before the hardware files are read: the defaults
+        except Exception as err:  # noqa: BLE001 - before the Model and its map are known
             _LOGGER.debug("Unit model not available yet: %s", err)
         return p
 
@@ -356,8 +356,9 @@ class FittingMixin:
                 for r in rows]
 
     async def async_learn_frequency_limits(self) -> None:
-        """Learn the frequency limits per grid point from the unit's own 5-minute history (in the executor) and
-        resolve the limits in use: the Model file, its Series, the learned values, interpolation."""
+        """Learn the frequency limits per grid point from the unit's own hourly statistics (fit.freq_learn_days, in the
+        executor) and resolve the limits in use: the Model's rows, its Series' rows (both from the manifest), the
+        learned values, interpolation."""
         files = self._limits_files()
         if not files:
             self.freq_limits = None
@@ -372,7 +373,7 @@ class FittingMixin:
 
     def frequency_limits(self) -> dict | None:
         """The limits in use per grid point, each value with its origin, and the status (which points are not from
-        the hardware files). Before the first learning: the hardware files alone."""
+        the Model's or Series' rows in the manifest). Before the first learning: those rows alone."""
         lim = getattr(self, "freq_limits", None)
         if lim is None:
             files = self._limits_files()
