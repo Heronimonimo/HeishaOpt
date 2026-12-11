@@ -194,7 +194,8 @@ def build(model: str, a, cfg: dict) -> dict:
     lim = head['frequency_limits']
     for _ in range(cfg['check_points']):
         air = rnd.uniform(ax['air'][0], ax['air'][-1])
-        hz_hi = max([r['max_hz'] for r in lim if r['outdoor_c'] <= air] or [ax['hz'][-1]])
+        hz_hi = max([r['max_hz'] for r in lim if r['outdoor_c'] <= air and isinstance(r.get('max_hz'), (int, float))]
+                    or [ax['hz'][-1]])
         pt = dict(rh=rnd.uniform(ax['rh'][0], ax['rh'][-1]), lpm=rnd.uniform(ax['lpm'][0], ax['lpm'][-1]), air=air,
                   ret=rnd.uniform(ax['ret'][0], ax['ret'][-1] - 15), hz=rnd.uniform(ax['hz'][0], hz_hi))
         got = interp(head, vals, **pt)
