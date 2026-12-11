@@ -880,6 +880,15 @@ for _k in [k for k in SNAPSHOT if k.startswith(("fit.COP_", "fit.CT_", "fit.HZ_"
 for _k in ("freqctl.HzCorrection()", "freqctl._T['hz_corr_min_kw']", "freqctl._T['hz_corr_max_dt_s']",
            "live.STEADY_MIN", "live.STEADY_HZ_TOL", "freqctl.HZ_CORR_RANGE", "freqctl.HZ_CORR_RANGE "):
     assert SNAPSHOT.pop(_k, None) is not None or LIFTED.pop(_k, None) is not None, _k
+# maps only (ADR-0009): the capacity learning, the reference tables and the table COP, the frost zone, the fitted model
+# and its unit-map grid, the default unit and the support levels are gone; the Model list comes from the manifest
+_GONE = ["capacity.LEARN_MAX_READING", "model.RH_RATED"]
+for _k in _GONE:
+    assert SNAPSHOT.pop(_k, None) is not None or LIFTED.pop(_k, None) is not None, _k
+for _k in ("table", "capacity_learned"):
+    SNAPSHOT["optimizer.Settings()"].pop(_k)
+SNAPSHOT["const.SELECTS"]["hp_model"] = ("Heat pump model", ["auto", "none"] + c._map_codes(),
+                                         *SNAPSHOT["const.SELECTS"]["hp_model"][2:])
 now = {}
 for key in SNAPSHOT:
     if key.endswith("()"):
@@ -1138,7 +1147,8 @@ _internal["simple_model"] = True                                   # ADR-0008: a
 for _k, _v in c.INTERNAL_SETTINGS.items():
     assert _k in _internal and _internal[_k] == _v and type(_internal[_k]) is type(_v), (_k, _v, _internal.get(_k))
 assert set(_internal) - set(c.INTERNAL_SETTINGS) == {"test_target", "test_max_min", "test_freq", "test_mode",
-                                                     "forecast_source", "heat_source", "emitter_type"}, _internal
+                                                     "forecast_source", "heat_source", "emitter_type",
+                                                     "series_shadow", "simple_model"}, _internal   # (maps only: both gone)
 _nums[:] = [n for n in _nums if n["key"] not in _gone]
 for _sec in ("const.SELECTS", "const.SWITCHES"):
     SNAPSHOT[_sec] = {k: v for k, v in SNAPSHOT[_sec].items() if k not in _gone}
@@ -1188,6 +1198,12 @@ LIFTED["target.UP_BAND_MAX"] = 2.5
 LIFTED["freqctl.HZ_BAND"] = 2.5
 LIFTED["(checkctl.UP_BAND, checkctl.DOWN_BAND)"] = (2.5, 2.5)
 LIFTED["(freqctl.HOLD_BELOW, freqctl.HOLD_EDGE_DOWN, freqctl.HOLD_ABOVE, freqctl.HOLD_EDGE_UP)"] = (1.15, 0.1, 0.9, 0.1)
+# maps only: the capacity learning and fit, the frost zone (the unit map holds the frost)
+for _e in ("capacity.DHW_MAX_KW", "model.FROST_ZONE", "fitting.CAP_FETCH_DAYS", "capacity.LEARN_TOL_HZ", "capacity.LEARN_MIN_BANDS",
+           "capacity.FIT_MIN_HEAT_KW", "capacity.FIT_ABOVE_HZ", "capacity.SLOPE_MIN_TEMPS", "capacity.SLOPE_RANGE",
+           "(sig(capacity.learn_steps, 'min_hours'), sig(capacity.learn_steps, 'floor_hz'), sig(capacity.learn_steps, 'keep_hz'))",
+           "(sig(capacity.fit_capacity, 'min_hours'), sig(capacity.fit_capacity, 'tol_hz'))"):
+    del LIFTED[_e]
 diffs = [d for expr, v in LIFTED.items() for d in same(v, eval(expr.strip(), ns), expr.strip())]
 assert not diffs, "\n".join(diffs)
 print(f"values: {len(SNAPSHOT)} snapshot entries ({len(c.NUMBERS)} numbers, {len(c.SELECTS)} selects, "

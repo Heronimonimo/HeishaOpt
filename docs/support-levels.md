@@ -82,7 +82,7 @@ A report is a GitHub issue from the **Model report** form (label `model-report`)
 heishaopt_model_report: 1          # format version
 model: "MDC05J3E5"                 # the Model code (outdoor / monobloc unit)
 heishaopt_version: "0.29.0"
-fitted_model_round: "Y"            # the fitted model's round (Diagnostics)
+map_version: "2026.12.11-2"        # the unit map's version (Diagnostics)
 electricity_mae_pct: 3.0           # the model's electricity at your measured heat: mean abs error, %
 electricity_bias_pct: 0.0          # ... and mean error, %
 frequency_limits:                  # optional: learned limits per outdoor range (°C)

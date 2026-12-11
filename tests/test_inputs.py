@@ -4,6 +4,8 @@ from datetime import timezone
 import os
 PKG = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), "..", "custom_components", "wp_optimizer")
 pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG]; sys.modules["wpo"] = pkg
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from unit_fixture import DefaultUnit  # noqa: E402
 const = importlib.import_module("wpo.const"); inp = importlib.import_module("wpo.inputs")
 opt = importlib.import_module("wpo.optimizer"); model = importlib.import_module("wpo.model")
 tz = timezone(timedelta(hours=1))
@@ -95,5 +97,5 @@ assert inp.convert_centred({"night": _time(23, 30), "day": _time(0, 15)}, 90, 0.
 assert const.comfort_from_old({"day_min": 21.0, "night_min": 20.5, "max_temp": 22.0}) == \
     {"target_temp": 21.5, "hard_band": 0.5, "soft_band": 0.3, "night_reduction": 0.5}
 assert const.comfort_from_old({"day_min": 21.0}) == {}
-p = model.Params(**{k.removeprefix("p_"): v for k, v in s.items() if k.startswith("p_")})
+p = model.Params(**{k.removeprefix("p_"): v for k, v in s.items() if k.startswith("p_")}, unit=DefaultUnit())
 t1 = _t.time(); plan = opt.optimise(p, opt.Settings(), steps, 20.4, True); print(f"plan ok={plan.ok} {_t.time()-t1:.2f}s cost €{plan.cost:.2f} baseline €{plan.baseline_cost:.2f} starts {plan.starts}")

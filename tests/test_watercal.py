@@ -19,23 +19,32 @@ def series(off: float, days: int = 3, outlet_over_tc: float = -1.5):
                      "hex": (water + 1.5 if on else water), "hp_p": p_g, "flow_min": water + off})
     return rows
 
-w = WC.WaterCal()
+MF = importlib.import_module("wpo.mapfile")
+TSAT = WC.tsat_from(MF.entry_for("MDC05J3E5")["refrigerant"]["tsat"])   # the Model's refrigerant (R32, the manifest)
+
+
+def _wc():
+    w = WC.WaterCal(); w.tsat = TSAT
+    return w
+
+
+w = _wc()
 w.estimate(series(2.0))
 assert w.days and abs(w.offset(1.79e9 + 86400) - 2.0) < 0.05, (w.days, w.note)
 assert w.check["ok"] is True, w.check
 assert "lower both" in w.advice(1.79e9) and "2.0 K" in w.advice(1.79e9), w.advice(1.79e9)
 rows = series(2.0); n = w.correct_rows(rows)
 assert n == len(rows) and abs(rows[0]["flow"] - 31.5) < 1e-9 and abs(rows[0]["inlet"] - 28.5) < 1e-9
-w0 = WC.WaterCal(); w0.estimate(series(0.0)); assert abs(w0.offset(1.79e9)) < 0.05 and w0.advice(1.79e9) is None
+w0 = _wc(); w0.estimate(series(0.0)); assert abs(w0.offset(1.79e9)) < 0.05 and w0.advice(1.79e9) is None
 # the physics bound: an offset that leaves the corrected outlet far above the condensing temperature is not used
-wb = WC.WaterCal(); rb = series(2.0)
+wb = _wc(); rb = series(2.0)
 for r in rb:
     if r["hex"] is not None: r["hex"] += 3.0                                   # a wrong exchanger reading
 wb.estimate(rb); assert not wb.days and "not used" in wb.note, wb.note
 # a change (the menu offset altered) is a step, the history before it keeps its own offset
 r1, r2 = series(2.0, 3), series(0.0, 3)
 for r in r2: r["ts"] += 3 * 86400
-wc = WC.WaterCal(); wc.estimate(r1 + r2)
+wc = _wc(); wc.estimate(r1 + r2)
 assert abs(wc.offset(1.79e9 + 86400) - 2.0) < 0.05 and abs(wc.offset(1.79e9 + 5 * 86400)) < 0.05, wc.days
 print("water calibration ok")
 

@@ -187,7 +187,7 @@ async def gate():
     assert c.guard["status"] == "unknown" and "address" in msg and not c._rules_get.urls, msg
     hass, c = coord(page_of(""), model="WXG09ME5")
     msg = await c.async_use_alt_gate()
-    assert c.guard["status"] == "unavailable" and "not available" in msg and not c._rules_get.urls, msg
+    assert c.guard["status"] == "unavailable" and "not known" in msg and not c._rules_get.urls, msg   # not in the manifest
     assert issues()[-1][2]["translation_placeholders"]["rules"] == ""
     print("gate: refused on missing / outdated / unreachable / no address / no deice line; allowed with the guard")
 

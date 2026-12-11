@@ -18,25 +18,15 @@ assert best <= d <= dw, hb["points"][20]                 # the band: calm and su
 lo, hi = hb["short_below_range"]
 assert lo is None or hi is None or lo <= hi, hb["short_below_range"]
 assert all(a[1] >= b[1] for a, b in zip(hb["points"], hb["points"][1:])), "demand falls as it gets warmer"
-# with only the settings (no learned capacity) there is no alternative-sensor curve
-assert hb["capacity"] in ("learned", "table", "settings") and (hb["capacity"] == "learned" or hb["short_below_alt"] is None)
+# the maximum from the unit map (here the stand-in unit) or the settings
+assert hb["capacity"] in ("unit map", "settings")
 sb = hb["short_below"]
 if sb is not None:                                      # below it the demand is more than the maximum
     below = [x for x in hb["points"] if x[0] <= sb - 1]
     assert all(x[1] > x[3] for x in below), (sb, below[:3])
-# a learned capacity with a higher step for the alternative sensor's colder reading
-co.capacity = {"levels": {"35": 4.0, "45": 5.5}, "slope": 0.05, "steps": [[-6, 45], [None, 35]]}
-co.settings["use_alt"] = True; co.sources
-co._sources["alt_sensor"] = co._sources.get("alt_sensor") or "switch.alt"
-hb2 = co.heat_balance()
-assert hb2["capacity"] == "learned", hb2
-p0 = {x[0]: x for x in hb2["points"]}
-assert p0[-3][4] is not None and p0[-3][4] >= p0[-3][3], p0[-3]
-if hb2["short_below"] is not None and hb2["short_below_alt"] is not None:
-    assert hb2["short_below_alt"] <= hb2["short_below"], hb2
-print("heat balance ok", hb["capacity"], hb["short_below"], "| learned:", hb2["short_below"], hb2["short_below_alt"])
+print("heat balance ok", hb["capacity"], hb["short_below"])
 # the highest room temperature held over a day: per °C, typical / windy grey / calm sunny
-for h in (hb, hb2):
+for h in (hb,):
     mr = h["max_room"]
     assert len(mr) == 41 and mr[0][0] == -20, mr[:2]
     for t, typ, worst, best in mr:
@@ -47,4 +37,4 @@ for h in (hb, hb2):
     if sb is not None and -19 < sb < 19:               # at the shortfall point the most it holds is about the setting
         x = min(mr, key=lambda r: abs(r[0] - sb))
         assert abs(x[1] - h["target"]) < 1.5, (sb, x, h["target"])
-print("max room ok", hb["max_room"][10], hb["max_room"][20], hb2["max_room"][20])
+print("max room ok", hb["max_room"][10], hb["max_room"][20])
