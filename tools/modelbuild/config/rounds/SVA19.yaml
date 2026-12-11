@@ -1,0 +1,25 @@
+# Round SVA19: no live data. KEYMARK + the EN 14511 rated A7 points, 5J warmer-climate slip corrected (--km-fix).
+# A: defrost level free. B: Panasonic's EN 14511 A2/W35 declarations added as clean-coil (no-defrost) points, so the
+# pair with KEYMARK's +2 °C/W35 (same load and flow, with defrost) pins the defrost level. Validated on the OEM units.
+round: "SVA19"
+note: "SVA19 (11 Dec 2026, owner: KEYMARK only; B pins defrost via the A2/W35 pair)."
+series: "J"
+rows: 0
+outer: 1
+jobs:
+  - name: "SVA19-kmA"
+    module: "studies.simple_v9d"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 5 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --fan-tie 1.0 --cv-range 0.02,0.05 --dedupe --sc-mode ret --pin-max below --max-steps file --pin-max-models MDC05J3E5 --iter 4000 --starts 3 --defrost-form ramp --fix fw=3 --free hzs,ks,pfac --sources keymark --km-fix"
+    extra: ""
+  - name: "SVA19-kmB"
+    module: "studies.simple_v9d"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 5 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --fan-tie 1.0 --cv-range 0.02,0.05 --dedupe --sc-mode ret --pin-max below --max-steps file --pin-max-models MDC05J3E5 --iter 4000 --starts 3 --defrost-form ramp --fix fw=3 --free hzs,ks,pfac --sources keymark --km-fix --cert --cert-nofrost"
+    extra: ""

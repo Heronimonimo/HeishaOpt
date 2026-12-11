@@ -443,7 +443,8 @@ def residuals(par, pts, xref):
                 out.append((x, p + off, mn, qq))
             else:
                 p, f, te = power(par, x['q'], x['ta'], x['tw'], x['rh'], xref, model=x['model'], tret=x.get('tret'),
-                                 nofrost=OPT.get('pan_nofrost', False) and x['src'] == 'pan')
+                                 nofrost=(OPT.get('pan_nofrost', False) and x['src'] == 'pan') or
+                                 (OPT.get('cert_nofrost', False) and x.get('cert') == 'A2W35'))
                 out.append((x, p + off, f, None))
         except (ValueError, ZeroDivisionError, OverflowError):
             out.append((x, None, None, None))
@@ -523,6 +524,17 @@ def cost(par, pts, xref, w_ds):
     return s
 
 
+# Panasonic's EN 14511 declarations in the service manual (PAPAMY2003034CE §3 Specifications, "Performance Test
+# Condition EN 14511 / EN14825"): A2/W35 heat kW and COP. Conditions per EN 14511-2: air 2 °C DB / 1 °C WB, water out
+# 35 °C at the flow of the A7/W30-35 rating; the capacity integrates the defrosts. A7/W35 equals the KEYMARK rated point.
+CERT_A2W35 = {'MDC05J3E5': (5.00, 3.57), 'MDC07J3E5': (7.00, 3.40), 'MDC09J3E5': (7.45, 3.13)}
+
+# KEYMARK data-entry slips (11 Dec 2026 study keymark_definitions): in the 5J warmer climate (Tj = Tbiv = TOL = +2 °C,
+# one test) the Tj and Tbiv/TOL fields disagree; the declared SCOP and physics favour W35 COP 3.05 (Tj field) and
+# W55 COP 2.46 (Tbiv/TOL field). With --km-fix the KEYMARK point at (2, 55) gets COP 2.46.
+KM_FIX = {('MDC05J3E5', 2, 55): 2.46}
+
+
 def load_points(models):
     pts = []
     for m in models:
@@ -541,10 +553,18 @@ def load_points(models):
                 rated[w] = (float(mh.group(1)), float(me.group(1)))
         for x in p:
             x['nominal'] = qr
+            fx = KM_FIX.get((m, round(x['ta']), round(x['tw']))) if OPT.get('km_fix') and x['src'] != 'pan' else None
+            if fx:
+                x['p'], x['km_fix'] = x['q'] / fx, True
             r = rated.get(round(x['tw'])) if x['src'] == 'pan' and round(x['ta']) == 7 else None
             if r and abs(x['q'] - r[0]) <= 0.011 * r[0] and abs(x['p'] - r[1]) <= 0.011 * r[1]:
                 x['rated'] = True                    # also a KEYMARK point: kept in a KEYMARK-only fit
-            if x.get('rated'):
+            c = CERT_A2W35.get(m) if x['src'] == 'pan' and round(x['ta']) == 2 and round(x['tw']) == 35 else None
+            if OPT.get('cert') and c and abs(x['q'] - c[0]) <= 0.011 * c[0] and abs(x['q'] / x['p'] - c[1]) <= 0.011 * c[1]:
+                x['rated'], x['cert'] = True, 'A2W35'   # Panasonic's EN 14511 declaration (the table cell is the same)
+            if x.get('cert') == 'A2W35' and qr:
+                x['tret'] = x['tw'] - 5.0 * x['q'] / qr  # EN 14511 application rating: the flow of A7/W30-35
+            elif x.get('rated'):
                 x['tret'] = x['tw'] - (5.0 if round(x['tw']) == 35 else 8.0)   # EN 14511 A7/W30-35, A7/W47-55
             elif x['src'] == 'pan' and OPT.get('pan_flow') == 'rated' and qr:
                 x['tret'] = x['tw'] - 5.0 * x['q'] / qr     # one fixed flow: the rated A7/W35 heat at 5 K
@@ -575,7 +595,7 @@ def load_points(models):
             continue
         if pm == '5j-low' and x['model'] == 'MDC05J3E5' and x['src'] == 'pan' and x['tw'] <= 35:
             x['src'], x['was'] = 'kmax', 'pan'
-        elif pm == 'below' and ((x['src'] == 'pan' and x.get('nominal') and x['q'] < 0.98 * x['nominal']) or
+        elif pm == 'below' and ((x['src'] == 'pan' and not x.get('rated') and x.get('nominal') and x['q'] < 0.98 * x['nominal']) or
                                 (x['src'] == 'kmod' and x.get('load') and x['q'] < 0.9 * x['load'])):
             x['was'] = x['src']
             x['src'] = 'kmax'
@@ -714,6 +734,9 @@ def main():
     ap.add_argument('--weight-climate', default='')
     ap.add_argument('--sources', default='all', choices=['all', 'keymark', 'panasonic'])
     ap.add_argument('--pan-flow', default='dt5', choices=['dt5', 'rated'])
+    ap.add_argument('--cert', action='store_true', help='keep Panasonic\'s EN 14511 A2/W35 declarations (with KEYMARK only)')
+    ap.add_argument('--cert-nofrost', action='store_true', help='the A2/W35 declarations as clean-coil (no defrost) figures')
+    ap.add_argument('--km-fix', action='store_true', help='correct the KEYMARK data-entry slips (KM_FIX)')
     ap.add_argument('--dedupe', action='store_true')
     ap.add_argument('--pin-max', default='none', choices=['none', '5j-low', 'all', 'below'])
     ap.add_argument('--with-25', action='store_true')
@@ -759,6 +782,8 @@ def main():
         if k_ in free:
             fixed.pop(k_, None)
     OPT['pan_flow'] = a.pan_flow
+    OPT['cert'] = a.cert
+    OPT['cert_nofrost'], OPT['km_fix'] = a.cert_nofrost, a.km_fix
     pts_all = load_points(models)
     pts = [x for x in pts_all if x['model'] != a.holdout_model and
            (a.sources == 'all' or (a.sources == 'keymark' and x.get('rated')) or (x['src'] == 'pan' or x.get('was') == 'pan') == (a.sources == 'panasonic')) and x['ta'] >= a.tmin]
