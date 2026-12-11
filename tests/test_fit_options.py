@@ -7,7 +7,7 @@ import test_coordinator_smoke as _T          # stand-in HA, the package as "wpo"
 sys.path.insert(0, os.path.dirname(HERE))   # the repository: the model build's cycle fit (tools/modelbuild)
 FIT = importlib.import_module("tools.modelbuild.cycle_fit")
 RF = FIT.RF                                    # the cycle model as the build loads it
-HY = importlib.import_module("wpo.measured_history")
+HY = importlib.import_module("tools.modelbuild.oem_pump")   # the legacy fits' pump
 
 truth = RF.defaults()
 rnd = random.Random(5)

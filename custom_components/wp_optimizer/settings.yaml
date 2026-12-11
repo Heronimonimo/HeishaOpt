@@ -66,9 +66,10 @@ heat_pump:
   # temperature shape of the table COP (model.base_cop): above the anchor the table is read at the anchor and
   # scaled by exp(slope·(t_eff − anchor)); the table's 7 and 25 °C rows are rating / summer full-load points
   air_wind_ref_kmh: 15.0         # km/h: the local-air wind shift (model.local_air) is 0 at this wind
-  off_kw: 0.028                  # kW the heat pump draws in heating mode with the compressor off (water pump running;
-                                 # measured 28 W, 7 W with the pump off too): priced in the plan's off steps
-  off_kw_stopped: 0.007          # kW with the heat pump switched off in off steps (pump stopped too; measured 7 W)
+  # off steps only for a Model without KEYMARK standby in the manifest (pumping.standby_kw / pump_kw_at use the
+  # Model's P_SB / P_TO and the calibrated pump curve)
+  off_kw: 0.028                  # kW in heating mode with the compressor off, the water pump running
+  off_kw_stopped: 0.007          # kW with the heat pump switched off (pump stopped too)
 
 # ---------------------------------------------------------------- house model (model.py)
 house:

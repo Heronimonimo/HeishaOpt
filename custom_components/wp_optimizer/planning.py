@@ -16,7 +16,7 @@ from .config import CFG
 from .const import PERIODS, SRC_FREQ, SRC_HEAT, SRC_HUMIDITY, SRC_IRR, SRC_OUTDOOR, SRC_PRICE, SRC_ROOM, SRC_WIND
 from .inputs import build_steps, fill_irr_slow, parse_prices
 from .model import flow_for, mass_step, qmin_at, smooth_irr
-from .optimizer import qmax_step, OFF_KW, OFF_KW_STOPPED, Settings, _heat, optimise, saving_per_k_day
+from .optimizer import qmax_step, Settings, _heat, optimise, saving_per_k_day
 from .target import TargetSettings, planned_target
 from .util import _float, _running
 
@@ -263,7 +263,7 @@ class PlanningMixin:
                         min_on_steps=max(1, math.ceil(s["min_on"] / step)),
                         min_off_steps=max(1, math.ceil(s["min_off"] / step)),
                         ramp=self.build_ramp(step), lowload=bool(s["lowload"]), minload_margin=s["minload_margin"],
-                        off_kw=OFF_KW_STOPPED if self.steering_live() and self.hp_stop_active() else OFF_KW,
+                        off_kw=self.off_step_kw(self.steering_live() and self.hp_stop_active()),
                         hybrid=bool(s["hybrid"]),
                         # an electric element supplements the heat pump: always alongside it (a room source too)
                         hybrid_parallel=bool(s["hybrid_parallel"]) or s.get("hybrid_source") == "electric_element",

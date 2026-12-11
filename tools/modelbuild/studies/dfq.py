@@ -17,6 +17,7 @@ ice penalty (measured / model by minutes to the next defrost). Aggregates only (
     python -m tools.modelbuild.studies.dfq J --units 159 --interval 60 --name X --offline [--train-from 2025-10-01]
 """
 from __future__ import annotations
+from .. import oem_pump as OP
 
 import argparse
 import bisect
@@ -463,7 +464,7 @@ def main(argv=None):
     DP = core.load_module('defrost_plan')
     fm = HC.FittedModel()
     sid_s, spec = fm.for_model(MODEL_CODE)
-    _G.update(RF=RF, p={**RF.defaults(), **spec['params'], '_newton': bool(spec.get('newton', True))}, pump=MH.pump_kw, HY=MH)
+    _G.update(RF=RF, p={**RF.defaults(), **spec['params'], '_newton': bool(spec.get('newton', True))}, pump=OP.pump_kw, HY=MH)
     doc = {'what': 'defrost handling: split (A), split clean-coil (B), lumped (C)', 'fitted_model': fm.header,
            'series': sid_s, 'model': MODEL_CODE, 'source': oem.ATTRIBUTION, 'units': {}}
     md = []

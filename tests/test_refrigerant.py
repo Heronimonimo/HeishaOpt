@@ -7,7 +7,7 @@ import test_coordinator_smoke as _T          # stand-in HA, the package as "wpo"
 sys.path.insert(0, os.path.dirname(HERE))   # the repository: the model build's cycle fit (tools/modelbuild)
 FIT = importlib.import_module("tools.modelbuild.cycle_fit")
 RF = FIT.RF                                    # the cycle model as the build loads it
-HY = importlib.import_module("wpo.measured_history")
+HY = importlib.import_module("tools.modelbuild.oem_pump")   # the legacy fits' pump
 
 # R32 (NIST WebBook): 0.8131 MPa at 0 °C, 2.4783 MPa at 40 °C, h_l(0) 200.0, h_v(0) 515.3 kJ/kg, ρ_v(0) 22.09 kg/m³
 assert abs(RF.psat(0) - 0.8131) < 0.001 and abs(RF.psat(40) - 2.4783) < 0.003

@@ -8,6 +8,7 @@ wx_wind); the forecast-model weather is cached apart, one file per system and mo
 laid over the rows on load. Raw data is cached locally and NOT committed (it describes people's homes); coordinates are
 only sent to Open-Meteo, rounded to 0.1°, and never printed."""
 from __future__ import annotations
+from . import oem_pump as OP
 
 import datetime as D
 import gzip
@@ -452,7 +453,7 @@ def infer_hz(RF, HY, p: dict, row: dict, lo: float = 14.0, hi: float = 100.0, hi
         pt = RF.heating(p, hz, row['retT'], row['lpm'], row['out'], row['rh'], None)
         if pt.power_kw <= 0 or pt.heat_kw <= 0:              # the cycle collapsed (outside its range): no answer here
             raise ValueError('cycle collapsed')
-        return pt.power_kw + HY.pump_kw(row['lpm'])          # heating() includes standby
+        return pt.power_kw + OP.pump_kw(row['lpm'])          # heating() includes standby
     if hint is not None and lo < hint < hi:
         try:
             x0, x1 = hint, min(hi - 0.1, hint + 2.0)

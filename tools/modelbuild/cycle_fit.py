@@ -16,7 +16,7 @@ from typing import Callable
 from . import core
 
 RF = core.load_module("cycle_model")
-pump_kw = core.load_module("measured_history").pump_kw
+from .oem_pump import pump_kw  # noqa: E402  (legacy fits: the training units' pump)
 
 BANDS = ((-30, 0), (0, 3), (3, 6), (6, 9), (9, 12), (12, 40))   # °C: outdoor-temperature bands for the sample
 

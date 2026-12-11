@@ -10,6 +10,7 @@ Variants:
 Hourly rows (defrost and cycling in the data): 'continuous' runs the hour's mean heat continuously; 'cycling' below
 the heat at HZ_MIN runs on/off at HZ_MIN with standby in between (no start-up or defrost cost yet)."""
 import datetime as D
+from . import oem_pump as OP
 import statistics as S
 
 from . import ml_power, oem_data as oem
@@ -27,7 +28,7 @@ def _power(RF, HY, p, q, flowT, lpm, air, rh, kf=1.0):
         hz = RF.hz_for_heat(p, q * kf, ret, lpm, air, rh)
         if hz is None:
             return None, None
-        return RF.heating(p, hz, ret, lpm, air, rh, None).power_kw + HY.pump_kw(lpm), hz
+        return RF.heating(p, hz, ret, lpm, air, rh, None).power_kw + OP.pump_kw(lpm), hz
     except Exception:
         return None, None
 

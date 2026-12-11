@@ -17,7 +17,7 @@ The model (the study simple_v9d of tools/modelbuild, round SVA14 job ramp3; the 
     air the coil collects at its surface temperature Ts, weighted min(1, −Ts / fw) (fw: the frost onset width, K; just
     below 0 °C the deposit is soft and partly runs off) (the tables' integrated capacities include the defrosts). This
     is the plan's defrost cost for these Models; defrost_plan (the Cycle model's per-defrost estimate) is not added.
-The pump is not included (measured_history.pump_kw is added by the callers, as for the Cycle model).
+The pump is not included (the callers add pumping.PumpMixin.pump_kw_at).
 
 rh: % (as cycle_model); None: 85 %. Pure Python, no Home Assistant imports (the model build imports it too)."""
 from __future__ import annotations

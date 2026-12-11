@@ -7,6 +7,7 @@
   dT_offset flow − return with the pump running and the compressor off for ≥ 20 min (should be ~0).
 Run through ml.py --diag."""
 import json
+from .. import oem_pump as OP
 import os
 import statistics as S
 
@@ -148,7 +149,7 @@ def minload(a, RF, units, ref, out) -> None:
             lpm, ret, rh = S.median(r['lpm'] for r in rr), S.median(r['retT'] for r in rr), S.median(r['rh'] for r in rr)
             try:
                 pt = RF_.heating(p, 20.0, ret, lpm, k[1], rh, None)
-                q20, p20 = pt.heat_kw, pt.power_kw + HY.pump_kw(lpm)
+                q20, p20 = pt.heat_kw, pt.power_kw + OP.pump_kw(lpm)
             except Exception:
                 q20 = p20 = None
             t[k] = {'q_min': round(q, 2), 'p_min': round(pe, 3), 'cop_min': round(q / pe, 2), 'n': len(rr),

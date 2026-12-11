@@ -99,6 +99,14 @@ class PumpCurve:
             return None
         return self.p0 + self.p3 * (self.rpm(duty) / RPM_REF) ** 3
 
+    def watts_at_flow(self, lpm: float) -> float | None:
+        """The pump's power at a flow (the speed for it, within the calibrated range); None without a power curve."""
+        if self.p0 is None or self.flow_c <= 0:
+            return None
+        lo, hi = self.rpm(self.floor_duty), self.rpm(self.duty_max)
+        rpm = min(hi, max(lo, (lpm - self.flow_f0) / self.flow_c))
+        return self.p0 + self.p3 * (rpm / RPM_REF) ** 3
+
     def duties(self) -> range:
         return range(self.floor_duty, self.duty_max + 1)
 

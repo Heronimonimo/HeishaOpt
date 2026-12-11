@@ -60,6 +60,16 @@ def _tsat_poly(fluid: str | None) -> dict | None:
     return {"scale": float(d["scale"]), "coefficients": [float(x) for x in d["coefficients"]]}
 
 
+def _standby(m: dict) -> dict | None:
+    """The declared power without the compressor running (HP KEYMARK, EN 14825; table_points / keymark.AUX_POWER), kW:
+    standby (p_sb), thermostat-off (p_to: on, compressor stopped, the pump as tested), off mode, crankcase heater."""
+    for s in (m.get("table_points") or {}).get("sources") or []:
+        if s.get("kind") == "keymark" and s.get("p_sb_w") is not None:
+            return {k[:-2] + "_kw": round(float(s[k]) / 1000.0, 4) for k in ("p_sb_w", "p_to_w", "p_off_w", "p_ck_w")
+                    if s.get(k) is not None}
+    return None
+
+
 def entry(code: str, m: dict, s: dict, hm: list[dict], mp: dict, sha: str, val: dict) -> dict:
     HC = core.load_module("hardware_config")
     res = HC.resolve(m, s)
@@ -76,6 +86,7 @@ def entry(code: str, m: dict, s: dict, hm: list[dict], mp: dict, sha: str, val: 
                       "series_rows": _rows(s.get("frequency_limits"), LIMIT_KEYS),
                       "max_steps": _rows(m.get("frequency_max_steps"), STEP_KEYS)},
         "operating_range": _plain(res.get("operating_range") or {}),
+        "standby": _standby(m),
         "deice": cond if cond.get("pipe_line_c") else None,
         "refrigerant": {"name": HC.value(res.get("refrigerant")),
                         "tsat": _tsat_poly(HC.value(res.get("refrigerant")))},

@@ -13,7 +13,6 @@ from . import mapfile as MF
 from .config import CFG
 from . import unitmap as UM
 from .const import SRC_FREQ, SRC_HUMIDITY, SRC_OUTDOOR, SRC_OUTLET
-from .measured_history import pump_kw
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -91,13 +90,17 @@ class UnitMixin:
             self._unit_busy = False
 
     # ---------------------------------------------------------------------------------------------- the unit map
+    def manifest_entry(self) -> dict | None:
+        """This Model's manifest entry (maps/manifest.json); None for an unsupported Model."""
+        return MF.entry_for(getattr(self, "model_code", None))
+
     def hz_range(self) -> tuple[float, float] | None:
         """(lowest, highest) compressor frequency of this Model: the unit map's, else the manifest's limits; None
         without either."""
         mu = self.unit_model()
         if mu is not None:
             return float(mu.bottom_hz()), float(mu.top_hz())
-        fr = (MF.entry_for(getattr(self, "model_code", None)) or {}).get("frequency") or {}
+        fr = (self.manifest_entry() or {}).get("frequency") or {}
         rows = (fr.get("model_rows") or []) + (fr.get("series_rows") or [])
         lo = [r["min_hz"] for r in rows if isinstance(r.get("min_hz"), (int, float))]
         hi = ([r["max_hz"] for r in rows if isinstance(r.get("max_hz"), (int, float))]
@@ -166,7 +169,7 @@ class UnitMixin:
                 data = await self._download_mapfile(entry)
                 await self.hass.async_add_executor_job(_write_bytes, path, data)
             self.unit_mapfile = await self.hass.async_add_executor_job(
-                lambda: MF.load(data, entry, lpm=self._usual_lpm(), pump_kw=pump_kw))
+                lambda: MF.load(data, entry, lpm=self._usual_lpm(), pump_kw=self.pump_kw_at))
             self._mapfile_note = f"{entry['code']} map {ver} ({os.path.basename(path)})"
             _LOGGER.info("Unit map in use: %s", self._mapfile_note)
             return True, True

@@ -25,6 +25,7 @@ data CC BY 4.0; no KEYMARK raw values).
     python -m tools.modelbuild.studies.baseline J --group J --name BL-J --units 159,548,607,731,644,648,405
 """
 from __future__ import annotations
+from .. import oem_pump as OP
 
 import argparse
 import copy
@@ -450,7 +451,7 @@ def main(argv=None):
     model_of = lambda u: reg[u]['model']
     series_models = HC.load_series()
     models_all = HC.load_models()
-    A._G.update(RF=RF, MH=MH, HY=MH, pump=MH.pump_kw, cache=a.cache, holdout=set())
+    A._G.update(RF=RF, MH=MH, HY=MH, pump=OP.pump_kw, cache=a.cache, holdout=set())
     rnd = random.Random(0)
     tr0, tr1, cut = A._ts(a.train_from), A._ts(a.train_to), A._ts(a.test_from)
     cond_of = lambda hw: HC.deice_condition(HC.resolve(models_all[hw], series_models[RF.SERIES_OF.get(hw, hw)]))

@@ -18,6 +18,8 @@ Two kinds of source, each point with its source (ADR-0004):
   fits use them as steady points like the others; the flag stays on the point. The EN 14511 rated points (A7/W35, A7/W55) equal the Panasonic table point for every Model with both
   (checked when generating): they are kept once, in the Panasonic table, and noted in the KEYMARK source
   (`rated_*` values, used for the EN 14825 flow); where they differ or no table exists they are a KEYMARK point.
+  The KEYMARK source also carries the declared power with the compressor not running (keymark.AUX_POWER, W): p_sb_w
+  standby, p_to_w thermostat-off, p_off_w off mode, p_ck_w crankcase heater; the manifest's `standby` (map_manifest).
 
 The raw KEYMARK CSV exports are never committed; this writes only the declared points of the Panasonic Models.
 
@@ -210,6 +212,7 @@ def keymark_entries(code: str, groups: dict, sid: int, cert: str, date: str, tab
                         'bin': 'rated', 'outdoor_c': 7.0, 'water_c': float(water), 'heat_kw': cap,
                         'cop': round(cap / pin, 3), 'elec_kw': pin, 'prated_kw': None, 'load_kw': None,
                         'min_load': False})
+    src.update(K.aux_powers(v))                             # standby / thermostat-off / off / crankcase, W
     if rated_note:
         src['rated_note'] = 'EN 14511 rated points: ' + '; '.join(rated_note)
     for clim in (3, 2, 1):

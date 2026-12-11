@@ -183,6 +183,12 @@
      }
     }
    },
+   "standby": {
+    "p_sb_kw": 0.01,
+    "p_to_kw": 0.044,
+    "p_off_kw": 0.002,
+    "p_ck_kw": 0.01
+   },
    "deice": {
     "pipe_line_c": [
      [
@@ -389,6 +395,12 @@
       "max": null
      }
     }
+   },
+   "standby": {
+    "p_sb_kw": 0.01,
+    "p_to_kw": 0.044,
+    "p_off_kw": 0.002,
+    "p_ck_kw": 0.01
    },
    "deice": {
     "pipe_line_c": [
@@ -601,6 +613,12 @@
       "max": null
      }
     }
+   },
+   "standby": {
+    "p_sb_kw": 0.01,
+    "p_to_kw": 0.044,
+    "p_off_kw": 0.002,
+    "p_ck_kw": 0.01
    },
    "deice": {
     "pipe_line_c": [

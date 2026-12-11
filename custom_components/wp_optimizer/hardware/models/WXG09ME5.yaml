@@ -107,11 +107,15 @@ table_points:
       unit: "WH-CME5 / WH-WXG09ME5"
       holder: "Panasonic Marketing Europe GmbH (heatpumpkeymark.com holder 519), certification body DIN CERTCO"
       url: "https://www.heatpumpkeymark.com/en/?type=109126&tx_pskeymark_frontend%5Bsubtype%5D=7184&tx_pskeymark_frontend%5BpageType%5D=109126&tx_pskeymark_frontend%5Baction%5D=exportCsv&tx_pskeymark_frontend%5Bcontroller%5D=Export"
-      fetched: "2026-12-10"
+      fetched: "2026-12-11"
       rated_w35_heat_kw: 9.0
       rated_w35_elec_kw: 1.72
       rated_w55_heat_kw: 9.0
       rated_w55_elec_kw: 2.78
+      p_off_w: 11.0
+      p_to_w: 18.0
+      p_sb_w: 11.0
+      p_ck_w: 0.0
       rated_note: "EN 14511 rated points: A7/W35 equal to the panasonic point (kept there once); A7/W55 equal to the panasonic point (kept there once)"
       source: "HP KEYMARK certified data, CSV export of the subtype (heatpumpkeymark.com): EN 14825 declared Pdh / COPd, EN 14511 rated points; water-out temperatures from the EN 14825 variable-outlet schedule (tools/modelbuild/keymark.py SCHEDULE)"
   points:

@@ -78,6 +78,23 @@ DT_DESIGN = {4: 5.0, 5: 8.0}
 BINS = [('008', '009', -7.0), ('010', '011', 2.0), ('012', '013', 7.0), ('044', '045', -15.0)]
 PROVENANCE: dict = {}
 
+# EN 14825 / Regulation (EU) 813/2013 Table 2: the power in the modes other than active, in W, declared once per
+# Model (the same in every heating row; a single odd row is out-voted): off mode P_OFF, thermostat-off P_TO (on, the
+# compressor stopped; the circulation pump as tested), standby P_SB (electronics only), crankcase heater P_CK.
+AUX_POWER = {'p_off_w': 'EN14825_023', 'p_to_w': 'EN14825_024', 'p_sb_w': 'EN14825_025', 'p_ck_w': 'EN14825_026'}
+
+
+def aux_powers(v: dict) -> dict:
+    """{p_off_w, p_to_w, p_sb_w, p_ck_w}: the most common declared value over the heating rows (35 / 55 °C, the three
+    climates); a mode without one is left out."""
+    out = {}
+    for key, var in AUX_POWER.items():
+        vals = [x for (n, t, c), x in v.items() if n == var and t in (4, 5) and c in (1, 2, 3)]
+        if vals:
+            out[key] = max(sorted(set(vals)), key=vals.count)
+    return out
+
+
 
 def _water(climate: int, temp: int, tj: float) -> float:
     s = SCHEDULE[climate][temp]

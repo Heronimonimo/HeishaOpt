@@ -30,7 +30,7 @@ from .config import CFG
 from .const import (SRC_HEX_OUT, SRC_OUTDOOR, SRC_DHW_INSTALLED, SRC_ELEC, SRC_HP_SWITCH, SRC_INLET, SRC_OUTLET, SRC_PUMP, SRC_PUMP_DUTY,
                     SRC_PUMP_SPEED)
 from .measured_history import CIRCUIT_SHIFT
-from .optimizer import pump_choice
+from .optimizer import OFF_KW, OFF_KW_STOPPED, pump_choice
 from .pumpctl import CAL_GAP_S, CAL_MARGIN_S, DUTY_BAND, Calibration, LiveTrim, PumpCurve, delta_t
 from .util import _float
 
@@ -207,6 +207,54 @@ class PumpMixin:
             return cur
         return float(sent[1])
 
+    # ---- the pump's electricity (no pump constants: the calibrated curve, else the Model's KEYMARK declaration)
+    def pump_steered(self) -> bool:
+        """Pump steering is on and possible: it needs this installation's calibrated pump curve."""
+        return bool(self.settings.get("control_pump")) and self.pump_curve is not None
+
+    def standby_kw(self) -> float:
+        """The heat pump switched off (electronics only): the Model's KEYMARK P_SB, else the setting."""
+        sb = (self.manifest_entry() or {}).get("standby") or {}
+        return float(sb["p_sb_kw"]) if sb.get("p_sb_kw") is not None else float(OFF_KW_STOPPED)
+
+    def _pump_kw_declared(self) -> float:
+        """The pump without a calibration: KEYMARK's thermostat-off less standby (the pump as tested), else the
+        settings' difference."""
+        sb = (self.manifest_entry() or {}).get("standby") or {}
+        if sb.get("p_to_kw") is not None and sb.get("p_sb_kw") is not None:
+            return max(0.0, float(sb["p_to_kw"]) - float(sb["p_sb_kw"]))
+        return max(0.0, float(OFF_KW) - float(OFF_KW_STOPPED))
+
+    def pump_kw_at(self, lpm: float) -> float:
+        """The pump's electricity at a flow (0 not pumping). Steered: the calibrated curve's power at that flow;
+        not steered: the power at the user's own duty (the pump does not follow the plan); without a power curve the
+        declared value. The calibration measures the whole heat pump with the compressor off, so its standby is
+        taken off (the unit map has the electronics already)."""
+        if lpm <= 0.5:
+            return 0.0
+        c = self.pump_curve_now()
+        if c is not None and c.p0 is not None:
+            if self.pump_steered():
+                w = c.watts_at_flow(lpm)
+            else:
+                w = c.watts(self.pump_base) if self.pump_base is not None else c.watts_at_flow(lpm)
+            if w is not None:
+                return max(0.0, w / 1000.0 - self.standby_kw())
+        return self._pump_kw_declared()
+
+    def off_step_kw(self, stopped: bool) -> float:
+        """An off step's electricity: the heat pump switched off (standby), or on with the compressor stopped and the
+        pump running (standby + the pump at the off step's duty: the lowest above the minimum flow when steered,
+        else the user's)."""
+        if stopped:
+            return self.standby_kw()
+        c = self.pump_curve_now()
+        if self.pump_steered() and c is not None and c.p0 is not None:
+            mf = float(self.settings["pump_min_flow"])
+            duty = next((d for d in c.duties() if c.flow(d) >= mf), c.duty_max)
+            return max(self.standby_kw(), (c.watts(duty) or 0.0) / 1000.0)   # measured: the whole unit, pump at duty
+        return self.standby_kw() + self.pump_kw_at(self._usual_lpm())
+
     def _duty_range(self) -> tuple[float, float]:
         st = self.hass.states.get(self.sources.get(SRC_PUMP_DUTY) or "")
         a = st.attributes if st is not None else {}
@@ -306,7 +354,7 @@ class PumpMixin:
             self.pump_base = int(round(cur))          # changed by hand: that is the user's duty now
         base = int(self.pump_base)
         c = self.pump_curve_now(now)
-        if not self.settings.get("control_pump") or c is None:
+        if not self.pump_steered() or c is None:
             if round(cur) != base and self._pump_state != "base":
                 self.pump_want = (base, True, "steering off: back to the user's duty")
             self._pump_state = "base"
@@ -397,7 +445,7 @@ class PumpMixin:
         spread; the pump's kW from the curve's power, else None (the unit map's own pump). Empty when the pump is not
         steered or has no curve."""
         c = self.pump_curve_now()
-        if c is None or not self.settings.get("control_pump"):
+        if c is None or not self.pump_steered():
             return ()
         mf = float(self.settings["pump_min_flow"])
         ok = [d for d in c.duties() if c.flow(d) >= mf] or [c.duty_max]
@@ -406,7 +454,7 @@ class PumpMixin:
         out = []
         for d in pick:
             w = c.watts(d)
-            out.append((round(c.flow(d), 2), None if w is None else w / 1000.0))
+            out.append((round(c.flow(d), 2), None if w is None else max(0.0, w / 1000.0 - self.standby_kw())))
         return tuple(out)
 
     def _duty_for_plan(self, c: PumpCurve, step: dict, base: int | None) -> tuple[int, str]:

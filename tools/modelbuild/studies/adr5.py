@@ -37,6 +37,7 @@ Data: heatpumpmonitor.org (CC BY 4.0), aggregates only in the output. HP KEYMARK
     python -m tools.modelbuild.studies.adr5 J --units 159,548,607,731 --name X --driver a [--bronze --donor-units 644,648,405]
 """
 from __future__ import annotations
+from .. import oem_pump as OP
 
 import argparse
 import bisect
@@ -72,7 +73,7 @@ def _day(t: float) -> str:
 def _solve_pw(p, ret, lpm, air, rh, fan, pel):
     """The frequency whose clean power (+ pump) is pel (bisection); None outside."""
     RF, MH = _G['RF'], _G['MH']
-    pump = MH.pump_kw(lpm)
+    pump = OP.pump_kw(lpm)
     f = lambda hz: RF.heating(p, hz, ret, lpm, air, rh, fan).power_kw + pump - pel
     lo, hi = 12.0, 110.0
     try:
@@ -277,7 +278,7 @@ def prep_unit(sid, a, p, cond, rate_series, DP, MH, RF):
             fan = RF.fan_of(hz, air)
             g0 = RF.coil_g(p, fan, air)
             fan_kw = p['fan_power_700rpm_kw'] * (fan / 700.0) ** 3
-            qe = max(0.1, Q - 0.9 * max(0.0, P - MH.pump_kw(lpm) - fan_kw))
+            qe = max(0.1, Q - 0.9 * max(0.0, P - OP.pump_kw(lpm) - fan_kw))
             te0 = RF._coil_te(air, rh, qe, g0, flat, kfr)
             ts_ = te0 + 1.0                          # the fin surface ~1 K above the refrigerant
             if ts_ < 0.0:
@@ -764,7 +765,7 @@ def make_rows(U, sel, grids):
         g = grids.get((U.sid, i))
         if g is None:
             continue
-        rows.append({'u': U.sid, 'Q': U.Q[i], 'Pc': U.P[i] - MH.pump_kw(U.lpm[i]),
+        rows.append({'u': U.sid, 'Q': U.Q[i], 'Pc': U.P[i] - OP.pump_kw(U.lpm[i]),
                      'sig': RF.q_sigma({'lpm': U.lpm[i], 'flow': U.fT[i], 'inlet': U.rT[i], 'q': U.Q[i]}, True),
                      'ma': U.ma[i], 'mb': U.mb[i], 'evk': U.evk[i], 'sev': U.sev[i], 'g': g, 'air': U.air[i]})
     return rows
@@ -879,7 +880,7 @@ def window_obj(U, i0, kind):
     return {'u': U.sid, 'ts': U.t[i0], 'i0': i0, 'kind': kind, 'q': q, 'pel': pel, 'flowT': fT, 'lpm': lpm, 'ret': ret,
             'air': S.fmean(U.air[j] for j in mins), 'rh': S.fmean(U.rh[j] for j in mins), 'q_run': q_run, 'f_on': f_on,
             'run': run, 'dmin': dmin, 'off': [(j, U.pon[j]) for j in off], 'eps': eps, 'ndef': len(eps),
-            'pump': MH.pump_kw(lpm)}
+            'pump': OP.pump_kw(lpm)}
 
 
 def adr_window(M, U, w, mode):
@@ -1159,7 +1160,7 @@ def main(argv=None):
     fm = HC.FittedModel()
     _, spec = fm.for_model('MDC07J3E5')
     p_ship = {**RF.defaults(), **spec['params'], '_newton': bool(spec.get('newton', True))}
-    _G.update(RF=RF, MH=MH, HY=MH, pump=MH.pump_kw, cache=a.cache, holdout={a.holdout_unit})
+    _G.update(RF=RF, MH=MH, HY=MH, pump=OP.pump_kw, cache=a.cache, holdout={a.holdout_unit})
     rnd = random.Random(0)
     cut, tr0 = _ts(a.test_from), _ts(a.train_from)
     series_models = {'J': ['MDC05J3E5', 'MDC07J3E5', 'MDC09J3E5']}

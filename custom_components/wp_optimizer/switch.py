@@ -48,6 +48,10 @@ class WpoSwitch(WpoEntity, SwitchEntity, RestoreEntity):
             if refused:
                 self.async_write_ha_state()
                 raise HomeAssistantError(refused)
+        if self.key == "control_pump" and getattr(self.coordinator, "pump_curve", None) is None:
+            self.async_write_ha_state()
+            raise HomeAssistantError("Pump steering needs this installation's pump calibration first "
+                                     "(the calibration runs by itself in a quiet off period, or Calibrate pump)")
         self.coordinator.set_setting(self.key, True)
         self.async_write_ha_state()
 
