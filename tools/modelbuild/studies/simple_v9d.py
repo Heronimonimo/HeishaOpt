@@ -54,6 +54,8 @@ function (power) evaluates any variant:
                      rettw (T_return + asc + a1·(T_flow − 35); --free asc,a1). Table return temperatures: Panasonic ΔT 5 K; Keymark points at
                      the EN 14511 rated flow rate (ΔT 5 K for the W35 application, 8 K for W55) scaled with heat.
   --sources S        fit on: all (default) | keymark | panasonic (the scores still cover every point)
+  --pan-flow F       the Panasonic table points' water flow (the manuals do not state it): dt5 (each point at ΔT 5 K,
+                     default) | rated (one fixed flow for all points: the rated A7/W35 heat at ΔT 5 K, as KEYMARK)
   --dedupe           drop the 9J Keymark points identical to a 7J point (Panasonic declared the colder and warmer
                      climates of WH-MDC07J3E5 and WH-MDC09J3E5 with the same values: 64/64 and 52/52 in the CSVs)
   --pan-nofrost      the Panasonic table points without the defrost loss (tables as clean-coil figures)
@@ -533,7 +535,9 @@ def load_points(models):
         qr = float(mq.group(1)) if mq else None
         for x in p:
             x['nominal'] = qr
-            if x['src'] == 'pan' or not qr:
+            if x['src'] == 'pan' and OPT.get('pan_flow') == 'rated' and qr:
+                x['tret'] = x['tw'] - 5.0 * x['q'] / qr     # one fixed flow: the rated A7/W35 heat at 5 K
+            elif x['src'] == 'pan' or not qr:
                 x['tret'] = x['tw'] - 5.0
             else:
                 dtr = 5.0 if (round(x['ta']), round(x['tw'])) in W35_PTS else 8.0
@@ -698,6 +702,7 @@ def main():
     ap.add_argument('--fix', default='')
     ap.add_argument('--weight-climate', default='')
     ap.add_argument('--sources', default='all', choices=['all', 'keymark', 'panasonic'])
+    ap.add_argument('--pan-flow', default='dt5', choices=['dt5', 'rated'])
     ap.add_argument('--dedupe', action='store_true')
     ap.add_argument('--pin-max', default='none', choices=['none', '5j-low', 'all', 'below'])
     ap.add_argument('--with-25', action='store_true')
@@ -742,6 +747,7 @@ def main():
     for k_ in ('b', 'split'):
         if k_ in free:
             fixed.pop(k_, None)
+    OPT['pan_flow'] = a.pan_flow
     pts_all = load_points(models)
     pts = [x for x in pts_all if x['model'] != a.holdout_model and
            (a.sources == 'all' or (x['src'] == 'pan') == (a.sources == 'panasonic')) and x['ta'] >= a.tmin]
