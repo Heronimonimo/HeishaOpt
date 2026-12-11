@@ -294,12 +294,12 @@ hp = Panasonic(42, 36.0, 36, phase=11.0, scale=3.0, seed=21)
 log, ch, clk, mg = run(hp, lambda t: (normal(4.9), 38.0), 2400)
 tail = [hz for t, hz, *_ in log if t >= 1200]
 jumps = sum(1 for a, b in zip(tail, tail[1:]) if abs(b - a) >= 5)
-print(f"steps 3x, want 38 Hz: last 20 min {min(tail)}-{max(tail)} Hz, {jumps} jumps of 5+ Hz, step gain {clk.gain}")
-assert jumps <= 2 and abs(sum(tail) / len(tail) - 38) <= 2 and clk.gain["up"] > 1.3 and clk.gain["down"] > 1.3, (tail, clk.gain)
+print(f"steps 3x, want 38 Hz: last 20 min {min(tail)}-{max(tail)} Hz, {jumps} jumps of 5+ Hz, step gain {clk.step_ratio}")
+assert jumps <= 2 and abs(sum(tail) / len(tail) - 38) <= 2 and clk.step_ratio["up"] > 1.3 and clk.step_ratio["down"] > 1.3, (tail, clk.step_ratio)
 # a step the expected way but small, or the other way, is learned within the range / not at all
 c = CK.CheckClock(); c._step = ["down", -5.0, 44.0, 0.0, 44.0]
-c._measure(10.0, 43.0); c._measure(40.0, 43.0); assert c.gain["down"] == 1.0 + CK.GAIN_RATE * (CK.GAIN_MIN - 1.0)
-c._step = ["up", 6.0, 30.0, 0.0, 30.0]; c._measure(5.0, 28.0); c._measure(40.0, 28.0); assert c.gain["up"] == 1.0
+c._measure(10.0, 43.0); c._measure(40.0, 43.0); assert c.step_ratio["down"] == 1.0 + CK.STEP_RATIO_RATE * (CK.STEP_RATIO_MIN - 1.0)
+c._step = ["up", 6.0, 30.0, 0.0, 30.0]; c._measure(5.0, 28.0); c._measure(40.0, 28.0); assert c.step_ratio["up"] == 1.0
 print("learned step size ok")
 
 # step 7 write reduction: a move keeps its aimed target between checks (no return to the hold and out again), safely

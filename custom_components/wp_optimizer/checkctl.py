@@ -78,8 +78,8 @@ DOWN_BAND = CFG["target"]["hz_band"]
 # expected step (Hz) per gap (K), interpolated; inside the dead band 0
 UP_STEPS = tuple(tuple(x) for x in _C["up_steps"])
 DOWN_STEPS = tuple(tuple(x) for x in _C["down_steps"])
-GAIN_MIN, GAIN_MAX = (float(x) for x in _C["step_gain_range"])   # the steps seen ÷ the table: learned within this ...
-GAIN_RATE = _C["step_gain_rate"]           # ... taking this share of each new step
+STEP_RATIO_MIN, STEP_RATIO_MAX = (float(x) for x in _C["step_ratio_range"])   # the steps seen ÷ the table: learned within this ...
+STEP_RATIO_RATE = _C["step_ratio_rate"]           # ... taking this share of each new step
 SETTLE_S = _C["step_settle_s"]             # s: a step's size is read this long after its onset
 
 
@@ -114,7 +114,7 @@ class Aim:
 
 def choose_target(outlet: float, need: float, t_low: float, t_high: float,
                   max_down: float = MAX_DOWN, lo: float | None = None, hi: float | None = None,
-                  small: bool = True, gain_up: float = 1.0, gain_down: float = 1.0) -> tuple[int, float] | None:
+                  small: bool = True, step_ratio_up: float = 1.0, step_ratio_down: float = 1.0) -> tuple[int, float] | None:
     """The whole-degree target whose expected step comes closest to need (Hz, signed), judged over the
     outlet readings of the last minute (lo..hi): the reading at the check can be any of them, and the
     step table has cliffs (+2.0 K: +3 Hz, +2.25 K: +6 Hz), so a target is judged by its worst case
@@ -123,10 +123,10 @@ def choose_target(outlet: float, need: float, t_low: float, t_high: float,
     MAX_UP, max_down) are from the current reading; never a fast-route gap for any of the readings. A rise of at
     most SMALL_NEED_HZ is pushed at most SMALL_UP_K: measured, +1.5 K gave 0..+2 Hz, +1.75 and +2.0 K anything
     from 0 to +5 (one minute too slow is cheaper than an overshoot and its correction). small=False: without
-    that limit (control() after SMALL_WAIT_S without a close enough target). gain_up / gain_down: the steps
-    seen ÷ the table (CheckClock.gain), scaling the expected steps."""
+    that limit (control() after SMALL_WAIT_S without a close enough target). step_ratio_up / step_ratio_down: the steps
+    seen ÷ the table (CheckClock.step_ratio), scaling the expected steps."""
     def exp(g: float) -> float:
-        return expected_step(g) * (gain_up if g > 0 else gain_down)
+        return expected_step(g) * (step_ratio_up if g > 0 else step_ratio_down)
 
     # lo/hi: the readings of the last minute (the heat pump reads the same sensor, so a steady reading needs
     # no margin; at low load it jumps by 0.5 K, 31.75 / 32.25). None: not known yet (just after a start):
@@ -176,7 +176,7 @@ class CheckClock:
         self.small_since: float | None = None   # a small rise has found no target close enough since
         self.dropped: Aim | None = None         # the last aim dropped at or after its check before a step showed
         self._odd: float | None = None          # an unaimed step far off the known clock (a second one moves it)
-        self.gain = {"up": 1.0, "down": 1.0}    # the steps seen ÷ the table's (learned from aimed steps)
+        self.step_ratio = {"up": 1.0, "down": 1.0}    # the steps seen ÷ the table's (learned from aimed steps)
         self._step: list | None = None          # an aimed step being measured: [direction, expected, level, onset, extreme]
         self.moving: Aim | None = None          # the last aim at a known check: kept between the checks of a move
 
@@ -286,8 +286,8 @@ class CheckClock:
         self._step = None
         seen = s[4] - s[2]
         if abs(s[1]) >= 2.0 and seen * s[1] > 0:                # a clear expected step, seen the same way
-            r = max(GAIN_MIN, min(GAIN_MAX, seen / s[1]))
-            self.gain[s[0]] += GAIN_RATE * (r - self.gain[s[0]])
+            r = max(STEP_RATIO_MIN, min(STEP_RATIO_MAX, seen / s[1]))
+            self.step_ratio[s[0]] += STEP_RATIO_RATE * (r - self.step_ratio[s[0]])
 
     def info(self, now: float, local=None) -> dict:
         nxt = self.next_check(now) if self.known(now) else None
@@ -296,7 +296,7 @@ class CheckClock:
         return {"known": self.known(now), "next_check": None if nxt is None else fmt(nxt),
                 "seconds_to_check": None if nxt is None else round(nxt - now),
                 "steps_seen": self.n_obs, "misses": self.misses,
-                "step_gain": {k: round(v, 2) for k, v in self.gain.items()},
+                "step_ratio": {k: round(v, 2) for k, v in self.step_ratio.items()},
                 "aim": None if a is None else {"target": a.target, "expect_hz": round(a.expect, 1),
                                                 "direction": a.direction, "seen": a.seen,
                                                 "at_check": None if a.chk is None else fmt(a.chk)}}
@@ -313,7 +313,7 @@ def _pick(clock: CheckClock, now: float, outlet: float, need: float, t_low: floa
           max_down: float, lo: float | None, hi: float | None) -> tuple[int, float] | None:
     """choose_target, with the small-rise limit for up to SMALL_WAIT_S (the outlet reading moves in 0.25 K
     steps, so a close enough target usually comes within a few minutes; a whole-degree outlet never offers one)."""
-    g = {"gain_up": clock.gain["up"], "gain_down": clock.gain["down"]}
+    g = {"step_ratio_up": clock.step_ratio["up"], "step_ratio_down": clock.step_ratio["down"]}
     pick = choose_target(outlet, need, t_low, t_high, max_down=max_down, lo=lo, hi=hi, **g)
     if pick is not None or not 0 < need <= SMALL_NEED_HZ:
         clock.small_since = None

@@ -48,15 +48,15 @@ async def _run():
     for k, v in (("compressor_freq", 25.0), ("outlet", 33.0), ("pump_flow", 15.0), ("outdoor", 5.0)):
         hass.states.set(T.src[k], v)
     c._unit_at = now
-    c.fitted_track(now, True, 0.8, 3.0); await asyncio.sleep(0)
+    c.unit_map_track(now, True, 0.8, 3.0); await asyncio.sleep(0)
     for _ in range(50):
         if c._track_last:
             break
         await asyncio.sleep(0.02)
-    info = c.fitted_info()
+    info = c.unit_map_info()
     assert info["model"] == "MDC05J3E5" and info["series"] == "J" and info["now"] and info["now"]["power_measured_kw"] == 0.8, info
     assert info["last_hour"]["minutes"] == 1
-    c.fitted_track(now + 20, True, 0.8, 3.0)                              # within a minute: not evaluated again
+    c.unit_map_track(now + 20, True, 0.8, 3.0)                              # within a minute: not evaluated again
     assert not c._track_busy
     # the store round trip: the usual pump flow (an old store's outdoor offset or grid is ignored)
     c.usual_lpm = 14.2

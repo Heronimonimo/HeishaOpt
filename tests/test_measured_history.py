@@ -26,8 +26,8 @@ assert old == rows
 r2 = [{"ts": D, "lpm": 15.0, "q": 3.0, "flow": 33.0, "inlet": 29.0}]
 assert MH.correct_history_rows(r2, fz, None) == {"flow": 1, "water": 0} and r2[0]["flow"] == 33.0
 # heat power recorded after the live flow correction keeps its heat
-r3 = [{"ts": 2 * D, "lpm": 15.0, "q": 3.0, "q_net": True}]
-MH.correct_history_rows(r3, fz, None, net_since=D)
+r3 = [{"ts": 2 * D, "lpm": 15.0, "q": 3.0, "q_house": True}]
+MH.correct_history_rows(r3, fz, None, house_since=D)
 assert r3[0]["q"] == 3.0 and abs(r3[0]["lpm"] - 14.5) < 1e-9
 
 # -------------------------------------------------- 2. recorder 5-minute rows: each row its own day's offset

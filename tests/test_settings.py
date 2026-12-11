@@ -487,7 +487,7 @@ SNAPSHOT = {'fitting.FIT_FETCH_DAYS': 400,
                     'unit': 'kWh/K',
                     'default': 6.0,
                     'icon': 'mdi:weight'},
-                   {'key': 'p_sun_gain',
+                   {'key': 'p_sun_heat_gain',
                     'name': 'Model sun gain',
                     'min': 0,
                     'max': 0.2,
@@ -495,7 +495,7 @@ SNAPSHOT = {'fitting.FIT_FETCH_DAYS': 400,
                     'unit': 'kW/(W/m²)',
                     'default': 0.004,
                     'icon': 'mdi:white-balance-sunny'},
-                   {'key': 'p_sun_gain_slow',
+                   {'key': 'p_sun_heat_gain_slow',
                     'name': 'Model delayed sun gain (3 h smoothed)',
                     'min': -0.2,
                     'max': 0.2,
@@ -503,7 +503,7 @@ SNAPSHOT = {'fitting.FIT_FETCH_DAYS': 400,
                     'unit': 'kW/(W/m²)',
                     'default': 0.0,
                     'icon': 'mdi:weather-sunset-down'},
-                   {'key': 'p_internal_gain',
+                   {'key': 'p_internal_heat_gain',
                     'name': 'Model internal gain',
                     'min': -2,
                     'max': 2,
@@ -690,9 +690,9 @@ SNAPSHOT = {'fitting.FIT_FETCH_DAYS': 400,
  'model.Params()': {'heat_loss': 0.15,
                     'heat_loss_wind': 0.002,
                     'thermal_mass': 6.0,
-                    'sun_gain': 0.004,
-                    'sun_gain_slow': 0.0,
-                    'internal_gain': 0.3,
+                    'sun_heat_gain': 0.004,
+                    'sun_heat_gain_slow': 0.0,
+                    'internal_heat_gain': 0.3,
                     'cop_k': 0.45,
                     'cop_defrost': -0.4,
                     'cop_m': 0.3,
@@ -928,7 +928,7 @@ def _insert_before(lst, key, item):
 
 _nums = SNAPSHOT["const.NUMBERS"]
 next(n for n in _nums if n["key"] == "p_thermal_mass")["name"] = "Model thermal mass (room air and furnishings)"
-_insert_before(_nums, "p_internal_gain", _num("p_mass_coupling", "Model building-mass coupling", 0, 20, 0.001, "kW/K", 0.0, "mdi:wall"))
+_insert_before(_nums, "p_internal_heat_gain", _num("p_mass_coupling", "Model building-mass coupling", 0, 20, 0.001, "kW/K", 0.0, "mdi:wall"))
 for _k, _n, _lo, _hi, _ic in (("p_air_offset", "Air at the outdoor unit: offset to the station", -5, 5, "mdi:home-thermometer-outline"),
                               ("p_air_sun", "Air at the outdoor unit: change per 100 W/m² sun", -3, 3, "mdi:weather-sunny"),
                               ("p_air_wind", "Air at the outdoor unit: change per 10 km/h wind", -3, 3, "mdi:weather-windy"),
@@ -980,7 +980,7 @@ SNAPSHOT["optimizer.Settings()"].update(hybrid=False, hybrid_parallel=False, boi
                                         boiler_eff=0.9, boiler_min_kw=4.0, boiler_max_kw=20.0, boiler_flow_max=60.0)
 
 # 0.26: the drop after the heat stops
-_insert_before(_nums, "p_internal_gain", _num("p_off_drop", "Model drop after the heat stops", 0, 1, 0.01, "K", 0.0,
+_insert_before(_nums, "p_internal_heat_gain", _num("p_off_drop", "Model drop after the heat stops", 0, 1, 0.01, "K", 0.0,
                                               "mdi:thermometer-minus"))
 SNAPSHOT["model.Params()"]["off_drop"] = 0.0
 SNAPSHOT["observer.BiasObserver()"]["_delta0"] = 0.0
@@ -1182,6 +1182,14 @@ TARIFF_KEYS = {"tariff", "tariff_price", "tariff_offpeak_price", "tariff_offpeak
 assert TARIFF_KEYS <= c.ENTRY_SETTING_KEYS == set(c.SETUP_KEYS) | set(c.OPTION_KEYS), c.ENTRY_SETTING_KEYS
 assert TARIFF_KEYS <= set(c.SETUP_KEYS) and c.NEVER_ENTITIES == TARIFF_KEYS
 
+# 11 Dec 2026: the glossary's "heat gain" in full (sun heat gain, internal heat gain and its daily profile)
+for _k in ("c1", "c2", "s1", "s2"):
+    SNAPSHOT["model.Params()"]["internal_heat_gain_" + _k] = SNAPSHOT["model.Params()"].pop("gain_" + _k)
+for _n in _nums:
+    if _n["key"].startswith("p_gain_"):
+        _n["key"] = "p_internal_heat_gain_" + _n["key"][len("p_gain_"):]
+    _n["name"] = (_n["name"].replace("sun gain", "sun heat gain").replace("internal gains", "internal heat gains")
+                  .replace("internal gain", "internal heat gain"))
 diffs = [d for k in SNAPSHOT for d in same(SNAPSHOT[k], now[k], k)]
 assert not diffs, "\n".join(diffs)
 

@@ -20,8 +20,8 @@ f = model.smooth_irr(0.0, 300.0, model.SUN_TAU_H)
 assert abs(f - 300.0 * (1 - math.exp(-1))) < 1e-9         # one time constant: 63 %
 f1 = model.smooth_irr(model.smooth_irr(0.0, 300.0, 0.5), 300.0, 0.5)
 assert abs(f1 - model.smooth_irr(0.0, 300.0, 1.0)) < 1e-9  # step size does not matter
-assert model.room_step(P(sun_gain_slow=0.01), 20, 0, 20, 0, 100, 1) == \
-    model.room_step(P(sun_gain_slow=0.01), 20, 0, 20, 0, 100, 1, 100)   # None = steady state
+assert model.room_step(P(sun_heat_gain_slow=0.01), 20, 0, 20, 0, 100, 1) == \
+    model.room_step(P(sun_heat_gain_slow=0.01), 20, 0, 20, 0, 100, 1, 100)   # None = steady state
 
 
 # ---------------------------------------------------------------- synthetic house
@@ -46,26 +46,26 @@ def house(true, days=30, sun=True, seed=3):
     return rows
 
 
-true = P(heat_loss=0.17, heat_loss_wind=0.0, thermal_mass=20.0, sun_gain=0.006, sun_gain_slow=-0.003,
-         internal_gain=0.2)
+true = P(heat_loss=0.17, heat_loss_wind=0.0, thermal_mass=20.0, sun_heat_gain=0.006, sun_heat_gain_slow=-0.003,
+         internal_heat_gain=0.2)
 fit = F.fit_all(house(true), P())
 fp = fit.params
-print(f"fit: g {fp['sun_gain']:.4f} (true 0.006)  gs {fp['sun_gain_slow']:+.4f} (true -0.003)  "
+print(f"fit: g {fp['sun_heat_gain']:.4f} (true 0.006)  gs {fp['sun_heat_gain_slow']:+.4f} (true -0.003)  "
       f"C {fp['thermal_mass']:.1f}  H {fp['heat_loss']:.3f}  rmse24h {fit.house_rmse_24h:.3f} K")
 assert fit.ok
-assert abs(fp["sun_gain"] - 0.006) < 0.001 and abs(fp["sun_gain_slow"] + 0.003) < 0.001
+assert abs(fp["sun_heat_gain"] - 0.006) < 0.001 and abs(fp["sun_heat_gain_slow"] + 0.003) < 0.001
 assert abs(fp["heat_loss"] - 0.17) < 0.02 and abs(fp["thermal_mass"] - 20) < 3
-assert "sun_gain_slow" in fit.stderr
+assert "sun_heat_gain_slow" in fit.stderr
 
 # a house without the delayed term: the slow gain comes out near zero
-plain = P(heat_loss=0.17, heat_loss_wind=0.0, thermal_mass=20.0, sun_gain=0.004, internal_gain=0.2)
+plain = P(heat_loss=0.17, heat_loss_wind=0.0, thermal_mass=20.0, sun_heat_gain=0.004, internal_heat_gain=0.2)
 fit0 = F.fit_all(house(plain, seed=4), P())
-assert fit0.ok and abs(fit0.params["sun_gain_slow"]) < 0.001 and abs(fit0.params["sun_gain"] - 0.004) < 0.001
+assert fit0.ok and abs(fit0.params["sun_heat_gain_slow"]) < 0.001 and abs(fit0.params["sun_heat_gain"] - 0.004) < 0.001
 
 # no irradiance source at all: the house still fits, both sun gains 0
 fitn = F.fit_all(house(plain, sun=False, seed=5), P())
 print("no irradiance:", fitn.ok, fitn.message)
-assert fitn.ok and fitn.params["sun_gain"] == 0.0 and fitn.params["sun_gain_slow"] == 0.0
+assert fitn.ok and fitn.params["sun_heat_gain"] == 0.0 and fitn.params["sun_heat_gain_slow"] == 0.0
 assert abs(fitn.params["heat_loss"] - 0.17) < 0.02
 
 # ---------------------------------------------------------------- planner steps

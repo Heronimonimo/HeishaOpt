@@ -17,7 +17,7 @@ from .const import (SRC_HEX_OUT, FITTED_KEYS, NUM_BY_KEY, SRC_ALT, SRC_BOILER_AC
                     SRC_HEATER_H, SRC_HP_PRESSURE, SRC_MODEL, SRC_OUT_HP)
 from .defrost import defrost_hours
 from .fit import FitResult, drop_boiler_hours, fit_all, fit_off_drop, fit_water_loop, heat_scale, house_known, scale_heat
-from .measured_history import (tsat_from, HOUSE_HEAT_POWER_ENTITY, circuit_ratio, correct_rows, envelope as hyd_envelope, fetch_rows,
+from .measured_history import (tsat_from, HOUSE_HEAT_POWER_ENTITY, circuit_ratio, correct_rows, envelope as water_loop_envelope, fetch_rows,
                                fetch_rows_5min, fetch_rows_5min_house, house_envelope, seed_from_rows)
 from .model import WIND_REF, Params, flow_for, local_air, mass_rows, sun_kw, unit_of
 from . import climate, mapfile as MF
@@ -64,28 +64,28 @@ class FittingMixin:
             # the heat: the corrected measured heat (since step 7 always; the former setting *Heat measurement*: auto)
             used = "heishamon"
             ratio = 1.0
-            net_src = {**src, SRC_HEAT: HOUSE_HEAT_POWER_ENTITY}
-            net_rows, _ = await fetch_rows(self.hass, net_src, FIT_FETCH_DAYS)
-            seed_from_rows(self.flow_zero, net_rows)
-            for r in net_rows:
-                r["q_net"] = True
-            correct_rows(net_rows, self.flow_zero, self.flow_corr_since)   # net heat before the live correction
-            net_q = {r["ts"]: r["q"] for r in net_rows if r.get("q") is not None}
+            house_src = {**src, SRC_HEAT: HOUSE_HEAT_POWER_ENTITY}
+            house_rows, _ = await fetch_rows(self.hass, house_src, FIT_FETCH_DAYS)
+            seed_from_rows(self.flow_zero, house_rows)
+            for r in house_rows:
+                r["q_house"] = True
+            correct_rows(house_rows, self.flow_zero, self.flow_corr_since)   # house heat power before the live correction
+            house_q = {r["ts"]: r["q"] for r in house_rows if r.get("q") is not None}
             # hybrid: the boiler's heat is not measured, so hours with it on are left out of the fits
             src[SRC_BOILER_HEAT] = "sensor.wpo_boiler_heat"
             # far enough back to find the window's heating days (at the start of a season: last spring)
             rows, self.fit_missing = await fetch_rows(self.hass, src, FIT_FETCH_DAYS)
             # the flow sensor's zero (measured_history.FlowZero): zero events from the hours the pump stood still, then the
-            # flow and the flow-based heat corrected (the net heat recorded since the live correction is right already)
+            # flow and the flow-based heat corrected (the house heat power recorded since the live correction is right already)
             seed_from_rows(self.flow_zero, rows)
             n_corr = correct_rows(rows, self.flow_zero, self.flow_corr_since)
             self.fit_missing = [e for e in self.fit_missing if e != "sensor.wpo_boiler_heat"]
-            if net_q:
-                # one scale for the whole window: the net heat where recorded, before it HeishaMon's heat × the
+            if house_q:
+                # one scale for the whole window: the house heat power where recorded, before it HeishaMon's heat × the
                 # ratio of the two over the hours with both (HeishaMon's own heat reads a few % low)
-                ratio, n_both = heat_scale(rows, net_q)
-                n_net = scale_heat(rows, net_q, ratio)
-                used = f"net heat ({n_net} h), before that HeishaMon × {ratio:.3f} (ratio from {n_both} h with both)"
+                ratio, n_both = heat_scale(rows, house_q)
+                n_house = scale_heat(rows, house_q, ratio)
+                used = f"house heat power ({n_house} h), before that HeishaMon × {ratio:.3f} (ratio from {n_both} h with both)"
             rows5 = await fetch_rows_5min(self.hass, src)
             seed_from_rows(self.flow_zero, rows5)
             correct_rows(rows5, self.flow_zero, None)
@@ -126,9 +126,9 @@ class FittingMixin:
             self._loop_dt = self.loop_dt_table() or []  # the water's mean from outlet and inlet (Params.loop_dt)
             p_in = self.params()
             # the Water loop model and the off-drop fit: the recorder's 5-minute statistics of the last WATER_LOOP_DAYS
-            # (net heat where recorded, before that HeishaMon × ratio), corrected like the hourly rows
+            # (house heat power where recorded, before that HeishaMon × ratio), corrected like the hourly rows
             rows5h = await fetch_rows_5min_house(self.hass, src, WATER_LOOP_DAYS, HOUSE_HEAT_POWER_ENTITY,
-                                                 ratio if net_q else 1.0)
+                                                 ratio if house_q else 1.0)
             self.correct_history(rows5h, self.flow_corr_since)   # the one correction (measured_history)
             if wx is not None:
                 wx.apply(rows5h, 300.0)
@@ -147,7 +147,7 @@ class FittingMixin:
                 p_in.water_mass = wl["water_mass"]
             if wl.get("emitter_u") is not None:
                 p_in.emitter_u, p_in.emitter_n = wl["emitter_u"], wl["emitter_n"]
-            self.water_loop = {**wl, "circuit": circuit_ratio(rows5h), "envelope": hyd_envelope(rows5h),
+            self.water_loop = {**wl, "circuit": circuit_ratio(rows5h), "envelope": water_loop_envelope(rows5h),
                                "n_note": n_note, "fitted_at": _time.time()}
             fit = await self.hass.async_add_executor_job(fit_all, rows, p_in, rows5, dh, dts,
                                                          int(self.settings["fit_days"]), wl.get("emitter_u") is not None,
@@ -424,7 +424,7 @@ class FittingMixin:
 
         def demand(t: float, wind: float, sun: float = 0.0, room: float | None = None) -> float:
             room = tin if room is None else room
-            return max(0.0, (p.heat_loss + p.heat_loss_wind * wind) * (room - t) - p.internal_gain - sun_kw(p, sun, sun))
+            return max(0.0, (p.heat_loss + p.heat_loss_wind * wind) * (room - t) - p.internal_heat_gain - sun_kw(p, sun, sun))
 
         def most(t: float, on: bool, q_need: float | None = None, room: float | None = None) -> float | None:
             if not learned:

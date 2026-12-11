@@ -226,7 +226,7 @@ class HpLinkMixin:
         coldest = self.wx_hist.coldest() if getattr(self, "wx_hist", None) else None
         room = float(self.settings.get("target_temp") or 21.0)
         wo = self.water_off()                    # the model's water is true; the heat pump holds its curve by its raw reading
-        self.curve = HCV.compute(coldest, p.heat_loss, p.internal_gain, room, p.emitter_u, p.emitter_n,
+        self.curve = HCV.compute(coldest, p.heat_loss, p.internal_heat_gain, room, p.emitter_u, p.emitter_n,
                                  self._curve_lpm or HCV.DEFAULT_LPM, hd, wo)
         self.curve_info = {"curve": None if self.curve is None else self.curve.as_dict(), "coldest_outdoor": coldest,
                            "weather_history_days": round(self.wx_hist.span_days(), 1) if getattr(self, "wx_hist", None) else 0,

@@ -83,7 +83,7 @@ house:
   off_drop_min_k: 0.05           # K: a smaller fitted drop is set to 0 (a house without one: the plan skips the state)
   off_drop_horizon_h: 3          # h: each block is followed this long from its start, past the restart
   fit_emitter_heat: true         # the house fit: while heating the room gets the radiators' output from the measured flow
-  fit_gain_profile: true         # the house fit: a daily profile of the internal gains (24 and 12 h harmonics)
+  fit_internal_heat_gain_profile: true  # the house fit: a daily profile of the internal heat gains (24 and 12 h harmonics)
   water_min_hours: 24            # h of heating in the 5-minute data needed to fit the water's heat capacity
   water_pump_min_lpm: 5          # l/min: live, the outlet reading is the house's water from this pump flow
   water_substeps: 3              # pieces per plan step of the water node's integration (5 min at 15-min steps)
@@ -323,9 +323,9 @@ checkctl:
   # expected step (Hz) per gap (K), interpolated; inside the dead band 0
   up_steps: [[1.0, 0.0], [1.25, 0.5], [1.5, 1.0], [1.75, 2.0], [2.0, 3.0], [2.25, 6.0], [2.5, 7.0], [3.0, 7.0], [3.5, 7.5]]
   down_steps: [[-1.25, 0.0], [-1.5, -2.5], [-1.75, -3.0], [-2.0, -3.0], [-2.25, -5.0], [-2.5, -7.0], [-3.0, -8.0]]
-  step_gain_range: [0.5, 3.0]     # the steps seen ÷ the table, per direction, learned within this range (8 Dec 03:30-04:00 at
+  step_ratio_range: [0.5, 3.0]     # the steps seen ÷ the table, per direction, learned within this range (8 Dec 03:30-04:00 at
                                  # 33-44 Hz: -1.5 K gave -8 Hz, +2.0 K +11 Hz: 2-4x the table, set from tests at low load)
-  step_gain_rate: 0.5            # share of each new step's ratio taken into the learned one
+  step_ratio_rate: 0.5            # share of each new step's ratio taken into the learned one
   step_settle_s: 30.0            # s: a step's size is read this long after its onset (it shows over 6-15 s)
 
 # ---------------------------------------------------------------- the heat pump's circulation pump (pumpctl.py, pumping.py)
@@ -461,15 +461,15 @@ model_defaults:
   heat_loss: 0.15                # H, kW/K
   heat_loss_wind: 0.002          # Hw, kW/K per km/h
   thermal_mass: 6.0              # C, kWh/K
-  sun_gain: 0.004                # g, kW per W/m² (immediate)
-  sun_gain_slow: 0.0             # gs, kW per W/m² of the 3 h smoothed irradiance
-  internal_gain: 0.3             # q0, kW
+  sun_heat_gain: 0.004                # g, kW per W/m² (immediate)
+  sun_heat_gain_slow: 0.0             # gs, kW per W/m² of the 3 h smoothed irradiance
+  internal_heat_gain: 0.3             # q0, kW
   mass_coupling: 0.0             # Hm, kW/K room air ↔ building mass (0: one node, until a fit is applied)
   off_drop: 0.0                  # K: extra drop of the room reading after the heat stops (0: none, until a fit finds it)
-  gain_c1: 0.0                   # kW: the internal gains' daily profile, 24 h cos / sin and 12 h cos / sin (fitted)
-  gain_s1: 0.0
-  gain_c2: 0.0
-  gain_s2: 0.0
+  internal_heat_gain_c1: 0.0                   # kW: the internal heat gains' daily profile, 24 h cos / sin and 12 h cos / sin (fitted)
+  internal_heat_gain_s1: 0.0
+  internal_heat_gain_c2: 0.0
+  internal_heat_gain_s2: 0.0
   water_mass: 0.16               # kWh/K: heat capacity of the heating water and radiators until a fit finds it
                                  # (measured here 0.14-0.25 from starts and stops); 0 stored: this default is used
   emitter_u: 0.35                # kW per K^n
@@ -978,15 +978,15 @@ settings_numbers:
     step: 0.1
     unit: "kWh/K"
     icon: "mdi:weight"
-  p_sun_gain:
-    name: "Model sun gain"
+  p_sun_heat_gain:
+    name: "Model sun heat gain"
     min: 0
     max: 0.2
     step: 0.0001
     unit: "kW/(W/m²)"
     icon: "mdi:white-balance-sunny"
-  p_sun_gain_slow:
-    name: "Model delayed sun gain (3 h smoothed)"
+  p_sun_heat_gain_slow:
+    name: "Model delayed sun heat gain (3 h smoothed)"
     min: -0.2
     max: 0.2
     step: 0.0001
@@ -999,29 +999,29 @@ settings_numbers:
     step: 0.001
     unit: "kW/K"
     icon: "mdi:wall"
-  p_gain_c1:
-    name: "Model internal gains, daily profile (24 h cos)"
+  p_internal_heat_gain_c1:
+    name: "Model internal heat gains, daily profile (24 h cos)"
     min: -3
     max: 3
     step: 0.001
     unit: "kW"
     icon: "mdi:home-clock"
-  p_gain_s1:
-    name: "Model internal gains, daily profile (24 h sin)"
+  p_internal_heat_gain_s1:
+    name: "Model internal heat gains, daily profile (24 h sin)"
     min: -3
     max: 3
     step: 0.001
     unit: "kW"
     icon: "mdi:home-clock"
-  p_gain_c2:
-    name: "Model internal gains, daily profile (12 h cos)"
+  p_internal_heat_gain_c2:
+    name: "Model internal heat gains, daily profile (12 h cos)"
     min: -3
     max: 3
     step: 0.001
     unit: "kW"
     icon: "mdi:home-clock"
-  p_gain_s2:
-    name: "Model internal gains, daily profile (12 h sin)"
+  p_internal_heat_gain_s2:
+    name: "Model internal heat gains, daily profile (12 h sin)"
     min: -3
     max: 3
     step: 0.001
@@ -1041,8 +1041,8 @@ settings_numbers:
     step: 0.01
     unit: "K"
     icon: "mdi:thermometer-minus"
-  p_internal_gain:
-    name: "Model internal gain"
+  p_internal_heat_gain:
+    name: "Model internal heat gain"
     min: -2
     max: 2
     step: 0.01

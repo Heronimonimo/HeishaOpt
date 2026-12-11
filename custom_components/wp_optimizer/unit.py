@@ -192,7 +192,7 @@ class UnitMixin:
         return data
 
     # ---------------------------------------------------------------------------------------------- live comparison
-    def fitted_track(self, now: float, running: bool, elec_kw: float | None, heat_kw: float | None) -> None:
+    def unit_map_track(self, now: float, running: bool, elec_kw: float | None, heat_kw: float | None) -> None:
         """Daily: the outdoor offset and the unit map. Once a minute while heating steadily (house or tank, not
         in the first minutes after the valve switched): the model's electricity and frequency for the measured Heat
         power (all water), outlet, flow and outdoor air, against the measured ones."""
@@ -250,7 +250,7 @@ class UnitMixin:
                 "bias_pct": round(S.median(e), 2) if e else None,
                 "hz_bias": round(S.median(dh), 2), "hz_abs": round(S.median(abs(x) for x in dh), 2)}
 
-    def fitted_info(self) -> dict:
+    def unit_map_info(self) -> dict:
         from homeassistant.util import dt as dt_util
         now = _time.time()
         last = self._track_last

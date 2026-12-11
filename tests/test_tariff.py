@@ -154,8 +154,8 @@ print("fit trigger ok")
 
 # ---------------------------------------------------------------- measured saving with a fixed price: kWh saved
 FI = {k: n for n, k in enumerate(MH.FIELDS)}
-p = M.Params(heat_loss=0.23, heat_loss_wind=0.0, thermal_mass=25.0, mass_coupling=0.0, internal_gain=1.0,
-             emitter_u=0.104, emitter_n=1.4, sun_gain=0.0, sun_gain_slow=0.0,
+p = M.Params(heat_loss=0.23, heat_loss_wind=0.0, thermal_mass=25.0, mass_coupling=0.0, internal_heat_gain=1.0,
+             emitter_u=0.104, emitter_n=1.4, sun_heat_gain=0.0, sun_heat_gain_slow=0.0,
              unit=DefaultUnit(qmin=2.3, qmin_out=0.08, hz_kw0=0.0975, hz_kw1=0.004, hz_c=0.49, cop_part=0.2))
 s = O.Settings(flow_max=50)
 SET = {"target_temp": 20.9, "soft_band": 0.3, "hard_band": 1.0, "night_reduction": 0.0}
@@ -184,7 +184,7 @@ def day_rows(q_of, out=3.0, room=20.6):
 price_fixed = {**BASE, "tariff": "fixed", "tariff_price": 0.25}
 logged = [(a, b, I.effective_price(v, price_fixed)) for a, b, v in T.prices(price_fixed, TZ, D0, D1)]
 at = S.price_lookup(logged)
-steady = p.heat_loss * (20.6 - 3.0) - p.internal_gain
+steady = p.heat_loss * (20.6 - 3.0) - p.internal_heat_gain
 # run warmer in the afternoon (a different profile than the baseline's): some saving or cost
 rows = day_rows(lambda ts: steady * (0.8 if datetime.fromtimestamp(ts, TZ).hour < 12 else 1.2))
 rec = S.compute_day(p, s, rows, at, D0, D1, SET, TZ, 0.0)

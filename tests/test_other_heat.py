@@ -74,7 +74,7 @@ print("other heat basics ok")
 def synth(stove_kw, on_days, seed=3, heater=None, airco=None):
     """40 heating days of a thermostat-heated house; a stove on 18:00-22:00 on on_days (its heat not measured);
     heater / airco: (kW, on days) of a metered source, its heat (q) known (airco: the true heat = scale × the default)."""
-    true = M.Params(heat_loss=0.21, thermal_mass=32.0, internal_gain=0.6, sun_gain=0.0, sun_gain_slow=0.0,
+    true = M.Params(heat_loss=0.21, thermal_mass=32.0, internal_heat_gain=0.6, sun_heat_gain=0.0, sun_heat_gain_slow=0.0,
                     heat_loss_wind=0.002)
     random.seed(seed)
     rows, T, ts = [], 21.0, 1_700_000_000 // 86400 * 86400
@@ -113,8 +113,8 @@ assert any(m.startswith("Stove: 2.") for m in msgs), msgs
 # without it the house is wrong (the stove's heat goes into the other terms)
 res0, p0 = F.FitResult(), M.Params(emitter_u=0.0)
 F._fit_house(rows, p0, res0, [])
-assert abs(p0.heat_loss - 0.21) + abs(p0.internal_gain - 0.6) > abs(p.heat_loss - 0.21) + abs(p.internal_gain - 0.6), \
-    (p0.heat_loss, p0.internal_gain, p.heat_loss, p.internal_gain)
+assert abs(p0.heat_loss - 0.21) + abs(p0.internal_heat_gain - 0.6) > abs(p.heat_loss - 0.21) + abs(p.internal_heat_gain - 0.6), \
+    (p0.heat_loss, p0.internal_heat_gain, p.heat_loss, p.internal_heat_gain)
 # fit_all passes it on
 fa = F.fit_all(rows, M.Params(emitter_u=0.0), others=STOVE)
 assert fa.ok and abs(fa.other_heat["stove"]["kw"] - 2.5) < 0.3, fa.other_heat

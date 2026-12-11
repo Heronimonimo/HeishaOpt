@@ -3,7 +3,7 @@ HeishaMon fallback rules (and the heat pump itself without HeishaOpt) heat about
 
 Two points, a straight line between them, flat beyond (Panasonic's curve):
   * cold point: the coldest outdoor temperature in the local weather history (not below COLD_FLOOR_C), with the flow
-    temperature the House model needs there: Q = heat_loss·(T_room − T_out) − internal_gain;
+    temperature the House model needs there: Q = heat_loss·(T_room − T_out) − internal_heat_gain;
     the water's mean = T_room + (Q/U)^(1/n) (the emitters); flow = mean + ΔT/2 with ΔT = Q / (cp · flow rate);
   * warm point: where that needed flow temperature falls to the floor, T_room + Heat_Delta (HeishaMon TOP23, the heat
     pump's start / stop hysteresis) + FLOOR_MARGIN_K: below the floor the heat pump would never start; flat above it.

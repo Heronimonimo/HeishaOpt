@@ -189,7 +189,7 @@ def room_heat_series(rows: list[dict], p: Params | None, rows5: list[dict] | Non
 
 
 def _profile_cols(ts: float) -> list[float]:
-    """The internal gains' daily profile (model.gain_profile) as regression columns, at the middle of the hour."""
+    """The internal heat gains' daily profile (model.internal_heat_gain_profile) as regression columns, at the middle of the hour."""
     if not HOUSE_GAIN_PROFILE:
         return []
     from .model import local_hour
@@ -201,7 +201,7 @@ def _house_xy(rows: list[dict], hd: set[int], sun: bool, tm: dict | None, p: Par
               rh: dict | None = None, specs: list[dict] | None = None):
     """Regression rows: ΔT_k against the drivers. With tm (building-mass temperature by ts): q_k and the mass
     term T_m − T; without: q_k and q_{k−1} (one node, the lag standing in for the mass). q: room_heat (the
-    radiators' output while heating, with p); the internal gains' daily profile as four more columns; then one
+    radiators' output while heating, with p); the internal heat gains' daily profile as four more columns; then one
     column per Other heat source the fit learns (specs: _other_specs), their known heat added to q."""
     slow = smooth_irr_rows(rows)
     rh = room_heat_series(rows, p) if rh is None else rh
@@ -287,22 +287,22 @@ def _fit_house(rows: list[dict], p: Params, res: FitResult, msgs: list[str], tm:
             if _other_bounds(specs, coef[7 + nprof:], se[7 + nprof:], C, bsum):
                 continue                                 # a source fixed at its bound: fit the rest again
             p.thermal_mass, p.heat_loss = C, a1 * C
-            p.heat_loss_wind, p.internal_gain = a2 * C, d * C
-            p.sun_gain, p.sun_gain_slow = c * C, cs * C
+            p.heat_loss_wind, p.internal_heat_gain = a2 * C, d * C
+            p.sun_heat_gain, p.sun_heat_gain_slow = c * C, cs * C
             p.mass_coupling = b1 * C if mass else 0.0
-            p.gain_c1, p.gain_s1, p.gain_c2, p.gain_s2 = (v * C for v in prof)
+            p.internal_heat_gain_c1, p.internal_heat_gain_s1, p.internal_heat_gain_c2, p.internal_heat_gain_s2 = (v * C for v in prof)
             res.house_r2 = r2
             res.stderr.update(heat_loss=se[0] * C, heat_loss_wind=se[1] * C,
                               thermal_mass=C * C * (se[2] if mass else math.sqrt(se[2] ** 2 + se[3] ** 2)),
-                              internal_gain=se[6] * C)
+                              internal_heat_gain=se[6] * C)
             if mass:
                 res.stderr.update(mass_coupling=se[3] * C)
             if sun:
-                res.stderr.update(sun_gain=se[4] * C, sun_gain_slow=se[5] * C)
+                res.stderr.update(sun_heat_gain=se[4] * C, sun_heat_gain_slow=se[5] * C)
             res.params.update(heat_loss=p.heat_loss, heat_loss_wind=p.heat_loss_wind,
-                              thermal_mass=p.thermal_mass, mass_coupling=p.mass_coupling, sun_gain=p.sun_gain,
-                              sun_gain_slow=p.sun_gain_slow, internal_gain=p.internal_gain,
-                              gain_c1=p.gain_c1, gain_s1=p.gain_s1, gain_c2=p.gain_c2, gain_s2=p.gain_s2)
+                              thermal_mass=p.thermal_mass, mass_coupling=p.mass_coupling, sun_heat_gain=p.sun_heat_gain,
+                              sun_heat_gain_slow=p.sun_heat_gain_slow, internal_heat_gain=p.internal_heat_gain,
+                              internal_heat_gain_c1=p.internal_heat_gain_c1, internal_heat_gain_s1=p.internal_heat_gain_s1, internal_heat_gain_c2=p.internal_heat_gain_c2, internal_heat_gain_s2=p.internal_heat_gain_s2)
             if not mass and tm is not None:
                 msgs.append("house: no building-mass term found (one node)")
             res.other_heat = _other_report(specs, msgs)
@@ -525,7 +525,7 @@ def _validate(rows: list[dict], p: Params, days: set[int] | None = None, tm: dic
 
 
 HOUSE_EMITTER_HEAT = CFG["house"]["fit_emitter_heat"]   # the house fit takes the radiators' output while heating
-HOUSE_GAIN_PROFILE = CFG["house"]["fit_gain_profile"]   # ... and the internal gains' daily profile
+HOUSE_GAIN_PROFILE = CFG["house"]["fit_internal_heat_gain_profile"]   # ... and the internal heat gains' daily profile
 BOILER_ON_KW = CFG["hybrid"]["boiler_on_kw"]
 BOILER_ACTIVE_MIN = CFG["hybrid"]["active_min"]   # the source Boiler active: above this the boiler counts as on
 
@@ -820,14 +820,14 @@ NET_RATIO_MIN_HOURS = _FIT["net_ratio_min_hours"]
 NET_RATIO_RANGE = tuple(_FIT["net_ratio_range"])
 
 
-def heat_scale(rows: list[dict], net_q: dict[int, float]) -> tuple[float, int]:
-    """Net heat / HeishaMon heat over the hours with both (heating, no hot water): (ratio, hours). The net heat
+def heat_scale(rows: list[dict], house_q: dict[int, float]) -> tuple[float, int]:
+    """House heat power / HeishaMon heat over the hours with both (heating, no hot water): (ratio, hours). The house heat power
     (flow × ΔT with the learned sensor offset) is what the integration sees live; HeishaMon's own heat read
     3-6 % lower here. With too few hours: (1.0, hours)."""
     a = b = 0.0
     n = 0
     for r in rows:
-        q, nq = r.get("q"), net_q.get(r["ts"])
+        q, nq = r.get("q"), house_q.get(r["ts"])
         if not _ok(q, nq) or q < HEATING_KW or nq < HEATING_KW or (_ok(r.get("dhw")) and r["dhw"] > DHW_MAX_KW):
             continue
         a, b, n = a + nq, b + q, n + 1
@@ -836,11 +836,11 @@ def heat_scale(rows: list[dict], net_q: dict[int, float]) -> tuple[float, int]:
     return min(NET_RATIO_RANGE[1], max(NET_RATIO_RANGE[0], a / b)), n
 
 
-def scale_heat(rows: list[dict], net_q: dict[int, float], ratio: float) -> int:
-    """In place: the net heat where recorded, else HeishaMon's heat × ratio. Returns the hours with net heat."""
+def scale_heat(rows: list[dict], house_q: dict[int, float], ratio: float) -> int:
+    """In place: the house heat power where recorded, else HeishaMon's heat × ratio. Returns the hours with house heat power."""
     n = 0
     for r in rows:
-        nq = net_q.get(r["ts"])
+        nq = house_q.get(r["ts"])
         if _ok(nq):
             r["q"], n = nq, n + 1
         elif _ok(r.get("q")):

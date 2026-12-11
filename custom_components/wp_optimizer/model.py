@@ -41,16 +41,16 @@ class Params:
     heat_loss: float = _D["heat_loss"]            # H, kW/K
     heat_loss_wind: float = _D["heat_loss_wind"]  # Hw, kW/K per km/h
     thermal_mass: float = _D["thermal_mass"]      # C, kWh/K
-    sun_gain: float = _D["sun_gain"]              # g, kW per W/m² (immediate)
-    sun_gain_slow: float = _D["sun_gain_slow"]    # gs, kW per W/m² of the 3 h smoothed irradiance
-    internal_gain: float = _D["internal_gain"]    # q0, kW
+    sun_heat_gain: float = _D["sun_heat_gain"]              # g, kW per W/m² (immediate)
+    sun_heat_gain_slow: float = _D["sun_heat_gain_slow"]    # gs, kW per W/m² of the 3 h smoothed irradiance
+    internal_heat_gain: float = _D["internal_heat_gain"]    # q0, kW
     mass_coupling: float = _D["mass_coupling"]    # Hm, kW/K between the room air and the building mass (0: one node)
     off_drop: float = _D["off_drop"]              # K the room reading drops extra within ~1 h after the heat stops
     water_mass: float = _D["water_mass"]          # kWh/K: the heating water (and radiator steel); 0: no water node
-    gain_c1: float = _D["gain_c1"]                # kW: the internal gains' daily profile (gain_profile): 24 h cos ...
-    gain_s1: float = _D["gain_s1"]                # ... 24 h sin
-    gain_c2: float = _D["gain_c2"]                # ... 12 h cos
-    gain_s2: float = _D["gain_s2"]                # ... 12 h sin
+    internal_heat_gain_c1: float = _D["internal_heat_gain_c1"]                # kW: the internal heat gains' daily profile (internal_heat_gain_profile): 24 h cos ...
+    internal_heat_gain_s1: float = _D["internal_heat_gain_s1"]                # ... 24 h sin
+    internal_heat_gain_c2: float = _D["internal_heat_gain_c2"]                # ... 12 h cos
+    internal_heat_gain_s2: float = _D["internal_heat_gain_s2"]                # ... 12 h sin
     emitter_u: float = _D["emitter_u"]            # kW per K^n
     emitter_n: float = _D["emitter_n"]            # radiators ≈ 1.3, underfloor ≈ 1.1, fancoils ≈ 1.0 (set, not fitted)
     air_offset: float = _D["air_offset"]          # K: air at the outdoor unit − station (its own reading, alternative sensor off)
@@ -203,7 +203,7 @@ def smooth_irr_rows(rows: list[dict]) -> list[float]:
 
 
 def sun_kw(p: Params, irr: float, irr_slow: float | None = None) -> float:
-    return p.sun_gain * irr + p.sun_gain_slow * (irr if irr_slow is None else irr_slow)
+    return p.sun_heat_gain * irr + p.sun_heat_gain_slow * (irr if irr_slow is None else irr_slow)
 
 
 MASS_TAU_H = CFG["house"]["mass_tau_h"]    # h: time constant of the building mass (Cm / Hm)
@@ -234,25 +234,25 @@ def local_hour(ts: float) -> float:
     return lt.tm_hour + lt.tm_min / 60.0 + lt.tm_sec / 3600.0
 
 
-def gain_profile(p: Params, hour: float | None) -> float:
-    """kW the internal gains differ from their mean at this local hour: people, cooking, appliances, the night. Two
+def internal_heat_gain_profile(p: Params, hour: float | None) -> float:
+    """kW the internal heat gains differ from their mean at this local hour: people, cooking, appliances, the night. Two
     harmonics (24 and 12 h), fitted with the house. Walk-forward on five periods (with the heat via the radiators):
     the room error 3/6 h ahead 0.114/0.136 → 0.112/0.130 K. None: no profile."""
     if hour is None:
         return 0.0
     a = 2.0 * math.pi * hour / 24.0
-    return p.gain_c1 * math.cos(a) + p.gain_s1 * math.sin(a) + p.gain_c2 * math.cos(2 * a) + p.gain_s2 * math.sin(2 * a)
+    return p.internal_heat_gain_c1 * math.cos(a) + p.internal_heat_gain_s1 * math.sin(a) + p.internal_heat_gain_c2 * math.cos(2 * a) + p.internal_heat_gain_s2 * math.sin(2 * a)
 
 
 def room_step(p: Params, t: float, q: float, t_out: float, wind: float, irr: float, dt_h: float,
               irr_slow: float | None = None, t_mass: float | None = None, hour: float | None = None) -> float:
     """irr_slow: smoothed irradiance (smooth_irr); None means steady state (= irr). t_mass: the building-mass
     temperature (mass_step); None means steady state (= t, no exchange). hour: the local hour in the middle of the
-    step, for the internal gains' daily profile (None: none). q: the heat into the room (with the water node the
+    step, for the internal heat gains' daily profile (None: none). q: the heat into the room (with the water node the
     radiators' output, model.water_step)."""
     h = p.heat_loss + p.heat_loss_wind * wind
     m = 0.0 if t_mass is None else p.mass_coupling * (t_mass - t)
-    return t + dt_h * (h * (t_out - t) + q + sun_kw(p, irr, irr_slow) + p.internal_gain + gain_profile(p, hour) + m) / p.thermal_mass
+    return t + dt_h * (h * (t_out - t) + q + sun_kw(p, irr, irr_slow) + p.internal_heat_gain + internal_heat_gain_profile(p, hour) + m) / p.thermal_mass
 
 
 OFF_DROP_TAU_H = CFG["house"]["off_drop_tau_h"]

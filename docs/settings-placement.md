@@ -127,16 +127,16 @@ Count (approved list): 1. Setup flow 19, 3. Entities 17, 2. Options flow 40 (of 
 | `p_heat_loss` | Model heat loss | kW/K |  | House model |
 | `p_heat_loss_wind` | Model extra heat loss per km/h wind | kW/K/(km/h) |  | House model |
 | `p_thermal_mass` | Model thermal mass (room air and furnishings) | kWh/K |  | House model |
-| `p_sun_gain` | Model sun gain | kW/(W/m²) |  | House model |
-| `p_sun_gain_slow` | Model delayed sun gain (3 h smoothed) | kW/(W/m²) |  | House model |
+| `p_sun_heat_gain` | Model sun gain | kW/(W/m²) |  | House model |
+| `p_sun_heat_gain_slow` | Model delayed sun gain (3 h smoothed) | kW/(W/m²) |  | House model |
 | `p_mass_coupling` | Model building-mass coupling | kW/K |  | House model |
-| `p_gain_c1` | Model internal gains, daily profile (24 h cos) | kW |  | House model |
-| `p_gain_s1` | Model internal gains, daily profile (24 h sin) | kW |  | House model |
-| `p_gain_c2` | Model internal gains, daily profile (12 h cos) | kW |  | House model |
-| `p_gain_s2` | Model internal gains, daily profile (12 h sin) | kW |  | House model |
+| `p_internal_heat_gain_c1` | Model internal heat gains, daily profile (24 h cos) | kW |  | House model |
+| `p_internal_heat_gain_s1` | Model internal heat gains, daily profile (24 h sin) | kW |  | House model |
+| `p_internal_heat_gain_c2` | Model internal heat gains, daily profile (12 h cos) | kW |  | House model |
+| `p_internal_heat_gain_s2` | Model internal heat gains, daily profile (12 h sin) | kW |  | House model |
 | `p_water_mass` | Model heating water heat capacity | kWh/K |  | Water loop model |
 | `p_off_drop` | Model drop after the heat stops | K |  | Water loop model |
-| `p_internal_gain` | Model internal gain | kW |  | House model |
+| `p_internal_heat_gain` | Model internal gain | kW |  | House model |
 | `p_air_offset` | Air at the outdoor unit: offset to the station | K |  | Outdoor unit air |
 | `p_air_sun` | Air at the outdoor unit: change per 100 W/m² sun | K |  | Outdoor unit air |
 | `p_air_wind` | Air at the outdoor unit: change per 10 km/h wind | K |  | Outdoor unit air |

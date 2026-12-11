@@ -147,10 +147,10 @@ def seed_from_rows(fz: FlowZero, rows: list[dict], min_gap_s: float = 3600.0) ->
     return added
 
 
-def correct_rows(rows: list[dict], fz: FlowZero, skip_net_since: float | None = None) -> int:
-    """Correct the pump flow (lpm) and the flow-based heat (q = flow × cp × ΔT, HeishaMon's and the net heat) of
-    history rows for the flow sensor's zero offset. Rows marked q_net (the integration's own net heat) at or after
-    skip_net_since were recorded with the corrected flow already and keep their heat. Returns rows corrected."""
+def correct_rows(rows: list[dict], fz: FlowZero, skip_house_since: float | None = None) -> int:
+    """Correct the pump flow (lpm) and the flow-based heat (q = flow × cp × ΔT, HeishaMon's and the house heat power) of
+    history rows for the flow sensor's zero offset. Rows marked q_house (the integration's own house heat power) at or after
+    skip_house_since were recorded with the corrected flow already and keep their heat. Returns rows corrected."""
     n = 0
     for r in rows:
         lpm, ts = r.get("lpm"), r.get("ts")
@@ -162,7 +162,7 @@ def correct_rows(rows: list[dict], fz: FlowZero, skip_net_since: float | None = 
             continue
         k = (lpm - off) / lpm
         r["lpm"] = lpm - off
-        if r.get("q") is not None and not (r.get("q_net") and skip_net_since is not None and ts >= skip_net_since):
+        if r.get("q") is not None and not (r.get("q_house") and skip_house_since is not None and ts >= skip_house_since):
             r["q"] *= k
         n += 1
     return n
@@ -383,13 +383,13 @@ class WaterCal:
 
 
 def correct_history_rows(rows: list[dict], flow_zero: FlowZero, watercal: WaterCal | None, *,
-                         net_since: float | None = None) -> dict:
+                         house_since: float | None = None) -> dict:
     """THE correction of history rows (in place), used by every path (the fits, the unit calibration, the live
-    comparison): the flow sensor's zero on the flow and the flow-based heat (rows marked q_net at or after net_since
+    comparison): the flow sensor's zero on the flow and the flow-based heat (rows marked q_house at or after house_since
     were recorded with the corrected flow already and keep their heat), then the water sensors' offset of each row's
     own day on the outlet, the inlet and the lowest outlet. watercal None: the water temperatures are left as read
     (*Correct the water temperatures* off). Returns {"flow": rows corrected, "water": rows corrected}."""
-    n_flow = correct_rows(rows, flow_zero, net_since)
+    n_flow = correct_rows(rows, flow_zero, house_since)
     n_water = watercal.correct_rows(rows) if watercal is not None else 0
     return {"flow": n_flow, "water": n_water}
 
@@ -498,10 +498,10 @@ async def fetch_rows(hass, sources: dict, days: int) -> tuple[list[dict], list[s
     return rows, missing
 
 
-async def fetch_rows_5min_house(hass, sources: dict, days: float, net_heat: str | None = None,
+async def fetch_rows_5min_house(hass, sources: dict, days: float, house_heat: str | None = None,
                                 ratio: float = 1.0) -> list[dict]:
     """5-minute rows (short-term statistics, all there are in `days`) for the drop after the heat stops: room,
-    outdoor, wind, sun, heat, the planned boiler heat. With net_heat (an entity) its heat is used where it was
+    outdoor, wind, sun, heat, the planned boiler heat. With house_heat (an entity) its heat is used where it was
     recorded, the source's heat × ratio before that (as the hourly fit does)."""
     from homeassistant.util import dt as dt_util
     end = dt_util.utcnow()
@@ -514,15 +514,15 @@ async def fetch_rows_5min_house(hass, sources: dict, days: float, net_heat: str 
     for r in rows:
         for k in ("room", "out", "wind", "irr", "q", "boiler", "flow", "inlet", "flow_min", "f", "dhw", "bact"):
             r.setdefault(k, None)
-        if r["q"] is not None and net_heat:
+        if r["q"] is not None and house_heat:
             r["q"] *= ratio
-    if net_heat:
-        net, _ = await _fetch(hass, {**sources, SRC_HEAT: net_heat}, {SRC_HEAT}, start, end, "5minute")
+    if house_heat:
+        net, _ = await _fetch(hass, {**sources, SRC_HEAT: house_heat}, {SRC_HEAT}, start, end, "5minute")
         nq = {r["ts"]: r.get("q") for r in net}
         for r in rows:
             if nq.get(r["ts"]) is not None:
                 r["q"] = nq[r["ts"]]
-                r["q_net"] = True                       # the integration's own heat power (correct_rows)
+                r["q_house"] = True                       # the integration's own heat power (correct_rows)
     return rows
 
 
@@ -548,13 +548,13 @@ MAX_GAP_S = _S["history_max_gap_s"]   # a longer gap between samples is not inte
 DHW_ON_KW = CFG["statistics"]["dhw_on_kw"]   # kW of hot-water heat in a 5-minute slot: the slot counts as hot water
 
 
-async def fetch_saving_rows(hass, sources: dict, start, end, net_heat: str | None = None) -> list[list]:
+async def fetch_saving_rows(hass, sources: dict, start, end, house_heat: str | None = None) -> list[list]:
     """The measured saving's 5-minute rows (FIELDS) between start and end (datetimes) from the recorder: the room,
-    the outdoor temperature, wind, sun, the house heat (net_heat: the integration's own house heat sensor), the heat
+    the outdoor temperature, wind, sun, the house heat (house_heat: the integration's own house heat sensor), the heat
     pump's electricity, hot water (1 while the tank is heated), humidity and a second source's heat and activity."""
     keys = {SRC_ROOM, SRC_OUTDOOR, SRC_WIND, SRC_IRR, SRC_HEAT, SRC_ELEC, SRC_DHW, SRC_HUMIDITY, SRC_BOILER_HEAT,
             SRC_BOILER_ACTIVE}
-    rows, _ = await _fetch(hass, {**sources, **({SRC_HEAT: net_heat} if net_heat else {})}, keys, start, end, "5minute")
+    rows, _ = await _fetch(hass, {**sources, **({SRC_HEAT: house_heat} if house_heat else {})}, keys, start, end, "5minute")
     out = []
     for r in rows:
         dhw = r.get("dhw")

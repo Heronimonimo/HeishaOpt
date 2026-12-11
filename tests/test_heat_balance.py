@@ -11,7 +11,7 @@ hb = co.heat_balance()
 assert hb and len(hb["points"]) == 41 and hb["points"][0][0] == -20 and hb["points"][-1][0] == 20, hb
 tin = co.settings["target_temp"]
 t, d, dw, off, on, _best = hb["points"][20]                    # 0 °C
-assert abs(d - round((p.heat_loss + p.heat_loss_wind * hb["wind_kmh"][0]) * (tin - t) - p.internal_gain, 2)) < 0.011, (d, p)
+assert abs(d - round((p.heat_loss + p.heat_loss_wind * hb["wind_kmh"][0]) * (tin - t) - p.internal_heat_gain, 2)) < 0.011, (d, p)
 assert dw >= d and off is not None, hb["points"][20]
 best = hb["points"][20][5]
 assert best <= d <= dw, hb["points"][20]                 # the band: calm and sunny <= typical <= windy and grey

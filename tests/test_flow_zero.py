@@ -41,9 +41,9 @@ z4 = HY.FlowZero()
 assert HY.seed_from_rows(z4, rows) == 2 and [e[0] for e in z4.events] == [0, 7200]
 assert HY.seed_from_rows(z4, rows) == 0                                  # already known
 # correcting history rows: flow and heat scale together; the net heat recorded since the live correction stays
-hist = [{"ts": 7200, "lpm": 17.0, "q": 3.4}, {"ts": 7200, "lpm": 17.0, "q": 3.4, "q_net": True},
-        {"ts": 7200 + 50, "lpm": 17.0, "q": 3.4, "q_net": True}, {"ts": 10, "lpm": 17.0, "q": 3.4}, {"ts": 7200, "lpm": 2.0, "q": 0.4}]
-n = HY.correct_rows(hist, z4, skip_net_since=7200 + 50)
+hist = [{"ts": 7200, "lpm": 17.0, "q": 3.4}, {"ts": 7200, "lpm": 17.0, "q": 3.4, "q_house": True},
+        {"ts": 7200 + 50, "lpm": 17.0, "q": 3.4, "q_house": True}, {"ts": 10, "lpm": 17.0, "q": 3.4}, {"ts": 7200, "lpm": 2.0, "q": 0.4}]
+n = HY.correct_rows(hist, z4, skip_house_since=7200 + 50)
 off = 0.95 - 0.13
 assert n == 4, n                                                         # the ts 10 row: a tiny interpolated offset
 assert abs(hist[0]["lpm"] - (17.0 - off)) < 1e-9 and abs(hist[0]["q"] - 3.4 * (17.0 - off) / 17.0) < 1e-9

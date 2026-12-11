@@ -9,8 +9,8 @@ obs_mod = importlib.import_module("wpo.observer")
 random.seed(5)
 
 # ---- bias: the real house has 0.5 kW more internal gain than the model knows
-model_p = model.Params(heat_loss=0.15, thermal_mass=8, internal_gain=0.3)
-true_p = model.Params(**{**model_p.as_dict(), "internal_gain": 0.8})
+model_p = model.Params(heat_loss=0.15, thermal_mass=8, internal_heat_gain=0.3)
+true_p = model.Params(**{**model_p.as_dict(), "internal_heat_gain": 0.8})
 ob = obs_mod.BiasObserver()
 t, room = 0.0, 20.5
 for k in range(24 * 12 * 2):                           # 2 days, 5-minute samples

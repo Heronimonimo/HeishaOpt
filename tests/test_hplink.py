@@ -142,7 +142,7 @@ async def curve():
     now = _t.time()
     c.wx_hist.add([(now - 3600 * k, -12.0 if k == 50 else 3.0, 10.0, 0.0, 90.0) for k in range(1, 200)], now)
     p = c.params()
-    p.heat_loss, p.internal_gain, p.emitter_u, p.emitter_n = 0.233, 1.1, 0.267, 1.2
+    p.heat_loss, p.internal_heat_gain, p.emitter_u, p.emitter_n = 0.233, 1.1, 0.267, 1.2
     c.params = lambda: p
     c.settings["target_temp"] = 21.25
     hass.states.set("sensor.flow", 10.5)

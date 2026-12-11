@@ -1,4 +1,4 @@
-"""Live control: each heat-pump reading is measured (net heat, measured COP, the alternative-sensor state, the
+"""Live control: each heat-pump reading is measured (heat power, measured COP, the alternative-sensor state, the
 histories, starts and defrosts), the water target is decided from the plan step, and the heat
 pump is steered (mode on) or what would be sent is recorded (shadow). A mixin of WpoCoordinator (coordinator.py)."""
 from __future__ import annotations
@@ -19,7 +19,7 @@ from .const import (SRC_ALT, SRC_DEFROST, SRC_ELEC, SRC_FREQ, SRC_HEAT, SRC_HUMI
                     SRC_BOILER_ACTIVE, SRC_HEATER_CAP, SRC_HEATER_ON, SRC_HEATER_OUTDOOR, SRC_HEATER_SET, SRC_HP_PRESSURE, SRC_HP_SWITCH, SRC_PUMP_SPEED, SRC_MODEL, SRC_PIPE, SRC_PUMP, SRC_PUMP_DUTY,
                     SRC_ROOM, SRC_TARGET_SET, SRC_VALVE, SRC_WEATHER, SRC_WIND)
 from .control import ControlSettings, Controller, Now, Want
-from .defrost import OFFSET_MIN_H, net_heat_kw
+from .defrost import OFFSET_MIN_H, heat_power_kw
 from .freqctl import EARLY_MAX_S, MOVE_KINDS, ONSET_VAR, early_lead_s, hz_for
 from .heaterctl import BOOST_K as HEATER_BOOST_K, DEFAULT_KW as HEATER_DEFAULT_KW, OUTDOOR_FREE_C
 from .measured_history import source_kind
@@ -89,7 +89,7 @@ class LiveMixin:
         self._notify()
 
     def _measure(self) -> Measured:
-        """Read the heat pump: net heat, measured COP, the alternative-sensor state, the histories,
+        """Read the heat pump: heat power, measured COP, the alternative-sensor state, the histories,
         and the start and defrost tracking."""
         src, hass = self.sources, self.hass
         freq = _float(hass, src.get(SRC_FREQ))
@@ -111,7 +111,7 @@ class LiveMixin:
         dfr = dstate is True
         unsafe = dstate is not False            # defrosting or unknown: no learning, the target is left alone
         self.dt_offset.sample(now, pump, t_o, t_i, running, unsafe)
-        total = net_heat_kw(pump, t_o, t_i, self.dt_offset.offset if self.dt_offset.hours >= OFFSET_MIN_H else 0.0)
+        total = heat_power_kw(pump, t_o, t_i, self.dt_offset.offset if self.dt_offset.hours >= OFFSET_MIN_H else 0.0)
         vst = hass.states.get(src.get(SRC_VALVE) or "")
         self.dhw_now = vst is not None and str(vst.state).lower() == "tank"
         ast = hass.states.get(src.get(SRC_ALT) or "")
@@ -161,7 +161,7 @@ class LiveMixin:
         self.room_filter.sample(now, room_heat, t_out_now)
         elec = self._kw(SRC_ELEC)
         self.elec_now = elec
-        self.fitted_track(now, running, self.elec_now, self.heat_power)   # the unit map against the measurements (unit.py)
+        self.unit_map_track(now, running, self.elec_now, self.heat_power)   # the unit map against the measurements (unit.py)
         self.cop_now = self._cop(now, total, elec)
         if self._was_defrost and not dfr:
             self._defrost_end = now

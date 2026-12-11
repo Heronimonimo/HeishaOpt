@@ -15,7 +15,7 @@ PL = importlib.import_module("wpo.planning")
 FI = importlib.import_module("wpo.fitting")
 
 # ---- model: no mass state (or Hm 0) is the one-node step; the mass pulls the room toward it
-p1 = M.Params(heat_loss=0.2, thermal_mass=20.0, internal_gain=0.5, sun_gain=0.0, sun_gain_slow=0.0, mass_coupling=0.0)
+p1 = M.Params(heat_loss=0.2, thermal_mass=20.0, internal_heat_gain=0.5, sun_heat_gain=0.0, sun_heat_gain_slow=0.0, mass_coupling=0.0)
 p2 = M.Params(**{**p1.as_dict(), "mass_coupling": 3.0})
 a = M.room_step(p1, 20.0, 2.0, 5.0, 10.0, 0.0, 0.25)
 assert M.room_step(p2, 20.0, 2.0, 5.0, 10.0, 0.0, 0.25) == a == M.room_step(p2, 20.0, 2.0, 5.0, 10.0, 0.0, 0.25, t_mass=20.0)
@@ -25,8 +25,8 @@ tm = M.mass_rows([{"ts": 0, "room": 20.0}, {"ts": 3600, "room": None}, {"ts": 72
 assert tm[0] == 20.0 == tm[1] and abs(tm[2] - (20.0 + (1 - math.exp(-2 / M.MASS_TAU_H)) * 2.0)) < 1e-12
 
 # ---- fit: hourly data from a two-node house (the mass is the 12 h EMA of the room, as the model has it)
-true = dict(heat_loss=0.2, heat_loss_wind=0.002, thermal_mass=20.0, mass_coupling=3.0, internal_gain=0.6,
-            sun_gain=0.0, sun_gain_slow=0.0)
+true = dict(heat_loss=0.2, heat_loss_wind=0.002, thermal_mass=20.0, mass_coupling=3.0, internal_heat_gain=0.6,
+            sun_heat_gain=0.0, sun_heat_gain_slow=0.0)
 pt = M.Params(**{**M.Params().as_dict(), **true})
 random.seed(4)
 rows, T, Tm, ts = [], 20.5, 20.5, 1_700_000_000 // 86400 * 86400
@@ -45,7 +45,7 @@ for h in range(24 * 80):
 res = F.fit_all(rows, M.Params(), heat_days=60)
 fp = res.params
 print(f"fit: H {fp['heat_loss']:.3f} (0.2), C {fp['thermal_mass']:.1f} (20), Hm {fp['mass_coupling']:.2f} (3), "
-      f"q0 {fp['internal_gain']:.2f} (0.6); 24 h simulation {res.house_rmse_24h:.3f} K")
+      f"q0 {fp['internal_heat_gain']:.2f} (0.6); 24 h simulation {res.house_rmse_24h:.3f} K")
 assert abs(fp["heat_loss"] - 0.2) < 0.03 and abs(fp["thermal_mass"] - 20) < 3 and abs(fp["mass_coupling"] - 3) < 0.6
 assert res.house_rmse_24h < 0.05
 # without a mass in the data the fit falls back to one node (or finds a small coupling), never a negative one

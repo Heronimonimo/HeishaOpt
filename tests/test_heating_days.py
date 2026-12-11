@@ -5,11 +5,11 @@ import ha_stub; ha_stub.install()
 pkg = types.ModuleType("wpo"); pkg.__path__ = [os.path.join(HERE, "..", "custom_components", "wp_optimizer")]; sys.modules["wpo"] = pkg
 M = importlib.import_module("wpo.model")
 F = importlib.import_module("wpo.fit")
-true = M.Params(heat_loss=0.21, thermal_mass=32.0, internal_gain=1.1, sun_gain=0.0, sun_gain_slow=0.0, heat_loss_wind=0.002)
+true = M.Params(heat_loss=0.21, thermal_mass=32.0, internal_heat_gain=1.1, sun_heat_gain=0.0, sun_heat_gain_slow=0.0, heat_loss_wind=0.002)
 random.seed(3)
 rows, T, ts = [], 21.0, 0
 # 40 summer days: no heating, a 'different house' (windows open: heat loss doubled, extra gains)
-summer = M.Params(**{**true.as_dict(), "heat_loss": 0.45, "internal_gain": 3.0})
+summer = M.Params(**{**true.as_dict(), "heat_loss": 0.45, "internal_heat_gain": 3.0})
 for h in range(40 * 24):
     out = 18 + 5 * math.sin(h / 24 * 2 * math.pi)
     w = random.uniform(0, 30)
@@ -26,8 +26,8 @@ hd = F.heating_days(rows)
 assert len(hd) == 40 and min(hd) == 40, (len(hd), min(hd))
 res, msgs, p = F.FitResult(), [], M.Params(emitter_u=0.0)   # no flow readings: the measured heat (bootstrap)
 F._fit_house(rows, p, res, msgs)
-print(f"fitted on heating days: C {p.thermal_mass:.1f} (true 32), loss {p.heat_loss:.3f} (true 0.21), gain {p.internal_gain:.2f} (true 1.1), 24 h rmse {res.house_rmse_24h:.3f}")
-assert abs(p.thermal_mass - 32) < 3 and abs(p.heat_loss - 0.21) < 0.02 and abs(p.internal_gain - 1.1) < 0.3, msgs
+print(f"fitted on heating days: C {p.thermal_mass:.1f} (true 32), loss {p.heat_loss:.3f} (true 0.21), gain {p.internal_heat_gain:.2f} (true 1.1), 24 h rmse {res.house_rmse_24h:.3f}")
+assert abs(p.thermal_mass - 32) < 3 and abs(p.heat_loss - 0.21) < 0.02 and abs(p.internal_heat_gain - 1.1) < 0.3, msgs
 # no wind history (a wind source without statistics, issue #2): the wind column is all zero; the fit leaves it out
 nowind = [{**r, "wind": None} for r in rows]
 res_nw, msgs_nw, p_nw = F.FitResult(), [], M.Params(emitter_u=0.0)
@@ -40,7 +40,7 @@ hd_all = F.heating_days
 F.heating_days = lambda rows: {int(r["ts"]) // 86400 for r in rows}
 p2 = M.Params(emitter_u=0.0); F._fit_house(rows, p2, F.FitResult(), [])
 F.heating_days = hd_all
-print(f"fitted on all days: C {p2.thermal_mass:.1f}, loss {p2.heat_loss:.3f}, gain {p2.internal_gain:.2f}")
+print(f"fitted on all days: C {p2.thermal_mass:.1f}, loss {p2.heat_loss:.3f}, gain {p2.internal_heat_gain:.2f}")
 assert abs(p2.heat_loss - 0.21) > abs(p.heat_loss - 0.21) or abs(p2.thermal_mass - 32) > abs(p.thermal_mass - 32)
 print("heating-day fit tests ok")
 

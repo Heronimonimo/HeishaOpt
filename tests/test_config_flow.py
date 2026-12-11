@@ -260,6 +260,9 @@ co.learned_load(None)
 assert co.settings["p_heat_loss"] == 0.31
 co.learned_load({"p_heat_loss": 0.27})
 assert co.settings["p_heat_loss"] == 0.27
+co.learned_load({"p_internal_gain": 0.11, "p_sun_gain": 0.002, "p_gain_c1": 0.05})   # stored before the rename
+assert co.settings["p_internal_heat_gain"] == 0.11 and co.settings["p_sun_heat_gain"] == 0.002
+assert co.settings["p_internal_heat_gain_c1"] == 0.05 and "p_internal_gain" not in co.settings
 co.settings["mode"] = "off"
 ch = run(co.async_set_learned({"p_heat_loss": 0.29, "p_nonsense": 1, "flow_max": 30}))
 assert ch == ["p_heat_loss"] and co._store.data["learned"]["p_heat_loss"] == 0.29 and co.settings["flow_max"] == 48

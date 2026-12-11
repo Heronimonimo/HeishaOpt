@@ -167,7 +167,7 @@ def compute_day(p, s, rows: list[list], price, t0: float, t1: float, settings: d
         irr_slow = smooth_irr(irr_slow, irr, dt)
         q = 0.0
         if t_room < hi:
-            need = max(0.0, (p.heat_loss + p.heat_loss_wind * wind_ref) * (ref - out) - p.internal_gain)
+            need = max(0.0, (p.heat_loss + p.heat_loss_wind * wind_ref) * (ref - out) - p.internal_heat_gain)
             water = ref + water_steady(p, need) + ROOM_INFLUENCE * max(0.0, ref - t_room)
             q = p.emitter_u * max(0.0, water - t_room) ** p.emitter_n if water > t_room else 0.0
             q = min(q, qmax_at(p, s, out, rh))

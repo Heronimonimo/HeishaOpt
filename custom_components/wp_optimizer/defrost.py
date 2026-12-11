@@ -1,9 +1,9 @@
-"""Defrost helpers: net heat, the ΔT sensor offset, the defrost state and defrost hours.
+"""Defrost helpers: heat power, the ΔT sensor offset, the defrost state and defrost hours.
 
 During a defrost the cycle runs in reverse and takes heat from the water circuit. The integration
 no longer counts defrosts or prices them in the plan: when the coil ices up, their cost and the latent
 heat humid air gives the evaporator cancel (measured over three winters), above it there are hardly
-any. What remains: the net heat (negative while defrosting), the defrost hours, which the COP fit
+any. What remains: the heat power (negative while defrosting), the defrost hours, which the COP fit
 and the start-up profile leave out.
 
 The service manual's deice condition is in the hardware files (hardware/series/*.yaml, deice): the HeishaMon
@@ -25,7 +25,7 @@ IDLE_MAX_DT = _D["idle_max_dt_k"]          # K: ... with outlet − inlet within
 OFFSET_MAX_DT_S = _D["offset_max_dt_s"]    # s: at most this long counts between two samples
 
 
-def net_heat_kw(pump_lpm: float | None, outlet: float | None, inlet: float | None,
+def heat_power_kw(pump_lpm: float | None, outlet: float | None, inlet: float | None,
                 offset: float = 0.0) -> float | None:
     """Heat into the water circuit: flow × cp × (outlet − inlet − sensor offset). Negative
     during defrost (outlet below inlet; the pump flow is higher then, which is included)."""
@@ -37,7 +37,7 @@ def net_heat_kw(pump_lpm: float | None, outlet: float | None, inlet: float | Non
 @dataclass
 class DeltaTOffset:
     """Outlet − inlet reading while the pump circulates with the compressor off (no heat is
-    made then): that difference is sensor offset and is subtracted from the net heat.
+    made then): that difference is sensor offset and is subtracted from the heat power.
     Exponential average with a time constant of `tau_h` hours of such operation."""
     offset: float = 0.0
     hours: float = 0.0

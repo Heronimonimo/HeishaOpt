@@ -64,7 +64,7 @@ class BiasObserver:
             self.last_error = None
         elif dt <= WINDOW_MAX_FACTOR * window_h and self._out_n:
             q = self._heat_kwh / dt
-            pb = Params(**{**p.as_dict(), "internal_gain": p.internal_gain + self.bias_kw})
+            pb = Params(**{**p.as_dict(), "internal_heat_gain": p.internal_heat_gain + self.bias_kw})
             pred = room_step(pb, self._room0, q, self._out_sum / self._out_n, wind, irr, dt, irr_slow, t_mass,
                              local_hour(ts - dt * 1800))
             pred += delta - self._delta0               # the drop after the heat stops is not a bias

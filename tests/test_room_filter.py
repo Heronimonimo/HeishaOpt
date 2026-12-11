@@ -9,7 +9,7 @@ pkg = types.ModuleType("wpo"); pkg.__path__ = [os.path.join(HERE, "..", "custom_
 M = importlib.import_module("wpo.model")
 OB = importlib.import_module("wpo.observer")
 
-p = M.Params(heat_loss=0.219, thermal_mass=35.7, internal_gain=1.12, sun_gain=0.0, sun_gain_slow=0.0)
+p = M.Params(heat_loss=0.219, thermal_mass=35.7, internal_heat_gain=1.12, sun_heat_gain=0.0, sun_heat_gain_slow=0.0)
 
 
 def run(gain, jitter, step_heat=None, seed=1):

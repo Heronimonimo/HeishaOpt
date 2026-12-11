@@ -1235,8 +1235,8 @@
   const OPTIONS_ROWS_2 = [{ section: 'Fitting' }, { key: 'fit_days', dom: 'number', name: 'Fit window: the last … heating days' }, { key: 'fit_auto_apply', dom: 'switch', name: 'Apply a fit automatically' },
     { key: 'correct_water_temps', dom: 'switch', name: 'Correct the water temperatures for the sensors\' offset (models)' }];
   const LEARNED = [['House model', [['heat_loss', 'Heat loss', 'kW/K'], ['heat_loss_wind', 'Extra heat loss per km/h wind', 'kW/K/(km/h)'], ['thermal_mass', 'Thermal mass (room air and furnishings)', 'kWh/K'],
-    ['mass_coupling', 'Building-mass coupling', 'kW/K'], ['internal_gain', 'Internal gain', 'kW'], ['sun_gain', 'Sun gain', 'kW/(W/m²)'], ['sun_gain_slow', 'Delayed sun gain (3 h)', 'kW/(W/m²)'],
-    ['gain_c1', 'Internal gains, daily profile (24 h cos)', 'kW'], ['gain_s1', '… (24 h sin)', 'kW'], ['gain_c2', '… (12 h cos)', 'kW'], ['gain_s2', '… (12 h sin)', 'kW']], 'fit_status'],
+    ['mass_coupling', 'Building-mass coupling', 'kW/K'], ['internal_heat_gain', 'Internal heat gain', 'kW'], ['sun_heat_gain', 'Sun heat gain', 'kW/(W/m²)'], ['sun_heat_gain_slow', 'Delayed sun heat gain (3 h)', 'kW/(W/m²)'],
+    ['internal_heat_gain_c1', 'Internal heat gains, daily profile (24 h cos)', 'kW'], ['internal_heat_gain_s1', '… (24 h sin)', 'kW'], ['internal_heat_gain_c2', '… (12 h cos)', 'kW'], ['internal_heat_gain_s2', '… (12 h sin)', 'kW']], 'fit_status'],
     ['Water loop model', [['water_mass', 'Heating water heat capacity', 'kWh/K'], ['emitter_u', 'Emitter coefficient U', 'kW/K^n'], ['emitter_n', 'Emitter exponent n', ''], ['off_drop', 'Drop after the heat stops', 'K']], 'water_loop_model'],
     ['Air at the outdoor unit', [['air_offset', 'Offset to the station', 'K'], ['air_sun', 'Change per 100 W/m² sun', 'K'], ['air_wind', 'Change per 10 km/h wind', 'K']], 'fit_status']];
   function learnedTable(p) {
@@ -1397,7 +1397,7 @@
   }
   function pv(p, k) { const l = (p.ws.learned || {})[k]; if (typeof l === 'number') return l; const a = p.sv(p.Ed('p_' + k, 'number')); return a != null ? a : p.sv(p.E('fit_' + k)); }
   function learnedText(p) {
-    const f = p.attr('fit_status'), fs = (p.st(p.E('fit_status')) || {}).state || '–', hl = pv(p, 'heat_loss'), tm = pv(p, 'thermal_mass'), ig = pv(p, 'internal_gain');
+    const f = p.attr('fit_status'), fs = (p.st(p.E('fit_status')) || {}).state || '–', hl = pv(p, 'heat_loss'), tm = pv(p, 'thermal_mass'), ig = pv(p, 'internal_heat_gain');
     let s = '**Last fit:** ' + fs + (f.fitted_at ? ', ' + ago(isoS(f.fitted_at)) : '') + '. Over 24 h the House model is typically **' + ((p.st(p.E('fit_rmse')) || {}).state || '–') + ' °C** off (' + (f.hours_house || '–') + ' hours of data).' + (f.message ? '\n*' + f.message + '*' : '');
     let html = md(s);
     if (hl != null) {
@@ -1511,7 +1511,7 @@
         const eid = Object.keys(p._hass.states).find((e) => e.startsWith('number.') && e.endsWith('z1_heat_curve_' + k + '_temp')); hp[k] = eid ? p.sv(eid) : null; }
       const curveVal = (c, t) => t <= c.outside_low ? c.target_low : t >= c.outside_high ? c.target_high : c.target_low + (c.target_high - c.target_low) * (t - c.outside_low) / (c.outside_high - c.outside_low);
       const hc = (p.attr('heat_curve') || {}).curve, info = p.attr('heat_curve') || {};
-      const hl = pv(p, 'heat_loss'), gain = pv(p, 'internal_gain') || 0, wl = p.attr('water_loop_model'), u = num(wl.emitter_u) || pv(p, 'emitter_u'), n = num(wl.emitter_n) || pv(p, 'emitter_n') || 1.2;
+      const hl = pv(p, 'heat_loss'), gain = pv(p, 'internal_heat_gain') || 0, wl = p.attr('water_loop_model'), u = num(wl.emitter_u) || pv(p, 'emitter_u'), n = num(wl.emitter_n) || pv(p, 'emitter_n') || 1.2;
       const room = p.sv(p.Ed('target_temp', 'number')) || 21, lpm = num(info.flow_lpm) || 12;
       const grid = []; for (let t = -15; t <= 20; t += 1) grid.push(t);
       const sets = [], series = [];

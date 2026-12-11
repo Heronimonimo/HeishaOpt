@@ -717,7 +717,7 @@ def baseline(p: Params, s: Settings, steps: list[Step], t0: float, m0: float | N
         h = p.heat_loss + p.heat_loss_wind * st.wind
         mass = 0.0 if tm is None else p.mass_coupling * (tm - t)
         need = p.thermal_mass * (st.target - t) / st.dt_h - (h * (st.t_out - t) + sun_kw(p, st.irr, st.irr_slow)
-                                                             + p.internal_gain + mass + st.q_other)
+                                                             + p.internal_heat_gain + mass + st.q_other)
         q = min(st.qmax_off if st.qmax_off is not None else qmax_step(p, s, st), max(0.0, need))   # thermostat: no alternative sensor
         qmn = qmin_at(p, st.t_out, None, st.rh)
         if 0 < q < qmn:

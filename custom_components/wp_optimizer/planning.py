@@ -149,7 +149,7 @@ class PlanningMixin:
                                  irr_slow=st0.irr_slow, t_mass=tm, delta=self.drop)
         else:
             self.observer.reset()
-        p.internal_gain += self.observer.bias_kw
+        p.internal_heat_gain += self.observer.bias_kw
         start = self.room_filter.update(p, _time.time(), room, st0.wind, st0.irr, float(self.settings["room_filter"]),
                                         irr_slow=st0.irr_slow, t_mass=tm, delta=self.drop)
         self.apply_other_heat(steps)                   # Other heat sources: their heat now, fading out (heatsources.py)

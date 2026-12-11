@@ -77,6 +77,12 @@ HISTORY_SAVE_S = _TIME["history_save_s"]    # the store (heat counters) is writt
 MASS_INIT_H = CFG["house"]["mass_init_h"]    # a stored building-mass temperature older than this is not restored
 
 
+# learned model values renamed to the glossary's terms (11 Dec 2026): the stored old key → the new one
+LEARNED_RENAMED = {"p_sun_gain": "p_sun_heat_gain", "p_sun_gain_slow": "p_sun_heat_gain_slow",
+                   "p_internal_gain": "p_internal_heat_gain", **{f"p_gain_{k}": f"p_internal_heat_gain_{k}"
+                                                                 for k in ("c1", "c2", "s1", "s2")}}
+
+
 class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, TestModeMixin, PumpMixin, UnitMixin,
                      HpLinkMixin, HeatSourcesMixin, DefrostGuardMixin, ErrorsMixin, ModelReportMixin, FrequencyReportMixin,
                      RulesCheckMixin):
@@ -170,7 +176,7 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self.water_corrected: dict = {}                # the corrected water now: flow / inlet (°C), lpm (measured_history)
         self.outdoor_air: dict = {}                    # the air at the outdoor unit now (live.outdoor_air_now)
         self.heat_counters = HeatCounters()            # heat delivered, removed by cooling, removed by defrost (kWh)
-        self.cop_now: float | None = None              # measured: net heat / electricity over 15 min (space heating only)
+        self.cop_now: float | None = None              # measured: heat power / electricity over 15 min (space heating only)
         self.elec_now: float | None = None             # kW electricity now (the power source)
         self.plimit = PowerLimiter()                   # *Power limit now*: off below the minimum load (powerlimit.py) ...
         self.hz_power: float | None = None             # ... and above it a frequency limit now (live._decide)
@@ -181,7 +187,7 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self.dt_offset = DeltaTOffset()
         self.flow_zero = FlowZero()                    # the flow sensor's zero offset, measured at every pump stop (measured_history.FlowZero)
         self.watercal = WaterCal()                     # the water sensors' absolute offset (measured_history.WaterCal)
-        self.flow_corr_since: float | None = None      # from when the live flow (and so the net heat) is corrected
+        self.flow_corr_since: float | None = None      # from when the live flow (and so the heat power) is corrected
         self._unit_init()                      # the unit map, the outdoor offset and the live comparison (unit.py)
         self.water_loop: dict | None = None            # the Water loop model's last fit (fitting: fit_water_loop)
         self._meters: dict[str, EnergyRate] = {}
@@ -251,7 +257,7 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         if not src.get(SRC_FREQ) or SRC_FREQ in self._unavailable:
             reduced.append("compressor running judged from heat output")
         if any(k in self._unavailable for k in (SRC_PUMP, SRC_OUTLET, SRC_INLET)) or self.heat_power is None:
-            reduced.append("net heat unavailable: HeishaMon heat sensor used")
+            reduced.append("house heat power unavailable: HeishaMon heat sensor used")
         if SRC_HEAT in self._unavailable:
             reduced.append("heat output unavailable: bias correction pauses")
         if SRC_ELEC in self._unavailable:
@@ -385,12 +391,12 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
             return 0.0
         return self.watercal.offset(_time.time() if now is None else now)
 
-    def correct_history(self, rows: list[dict], net_since: float | None = None) -> dict:
+    def correct_history(self, rows: list[dict], house_since: float | None = None) -> dict:
         """The one correction of history rows (measured_history.correct_history_rows): the flow sensor's zero on the
         flow and the flow-based heat, the water sensors' offset of each row's day on outlet, inlet and lowest outlet
         (with *Correct the water temperatures* on)."""
         wc = self.watercal if self.settings.get("correct_water_temps") and self.watercal.days else None
-        return correct_history_rows(rows, self.flow_zero, wc, net_since=net_since)
+        return correct_history_rows(rows, self.flow_zero, wc, house_since=house_since)
 
     def flow_lpm(self, now: float | None = None) -> float | None:
         """The pump flow now, corrected for the flow sensor's zero offset (measured_history.FlowZero): the flow every model
@@ -420,6 +426,7 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         (settings_migrate.migrate) are used once."""
         src = stored if isinstance(stored, dict) and stored else self.learned_migrated
         for k, v in (src or {}).items():
+            k = LEARNED_RENAMED.get(k, k)         # names from before the glossary's "heat gain" (11 Dec 2026)
             v = coerce(k, v) if k in LEARNED_KEYS else None
             if v is not None:
                 self.settings[k] = v

@@ -125,9 +125,9 @@ def entry_setting_defaults() -> dict:
     return {k: e["default"] for k, e in _ALL.items() if k in ENTRY_SETTING_KEYS}
 
 
-FITTED_KEYS = ["heat_loss", "heat_loss_wind", "thermal_mass", "mass_coupling", "sun_gain", "sun_gain_slow", "internal_gain",
+FITTED_KEYS = ["heat_loss", "heat_loss_wind", "thermal_mass", "mass_coupling", "sun_heat_gain", "sun_heat_gain_slow", "internal_heat_gain",
                "air_offset", "air_sun", "air_wind",
-               "off_drop", "water_mass", "gain_c1", "gain_s1", "gain_c2", "gain_s2",
+               "off_drop", "water_mass", "internal_heat_gain_c1", "internal_heat_gain_s1", "internal_heat_gain_c2", "internal_heat_gain_s2",
                "emitter_u"]
 FIT_UNITS = {k: NUM_BY_KEY[f"p_{k}"].unit for k in FITTED_KEYS}
 

@@ -8,15 +8,15 @@ D = importlib.import_module("wpo.defrost")
 random.seed(11)
 
 # net heat: flow × cp × ΔT, negative while defrosting
-assert abs(D.net_heat_kw(15, 30, 25) - 15 / 60 * 4.186 * 5) < 1e-9 and D.net_heat_kw(15, 20, 24) < 0
-assert D.net_heat_kw(None, 30, 25) is None
+assert abs(D.heat_power_kw(15, 30, 25) - 15 / 60 * 4.186 * 5) < 1e-9 and D.heat_power_kw(15, 20, 24) < 0
+assert D.heat_power_kw(None, 30, 25) is None
 
 # ΔT sensor offset: outlet reads 0.25 K high; learned while the pump runs with the compressor off
 off = D.DeltaTOffset()
 for k in range(12 * 60):
     off.sample(k * 60.0, 14.0, 24.25 + random.gauss(0, 0.02), 24.0, False, False)
-idle = D.net_heat_kw(14, 24.25, 24.0, off.offset)
-dfr = D.net_heat_kw(22, 21.0, 25.0, off.offset)
+idle = D.heat_power_kw(14, 24.25, 24.0, off.offset)
+dfr = D.heat_power_kw(22, 21.0, 25.0, off.offset)
 print(f"offset learned {off.offset:.3f} K (true 0.25) over {off.hours:.1f} h; idle heat {idle:.3f} kW; defrost heat {dfr:.2f} kW")
 assert abs(off.offset - 0.25) < 0.02 and abs(idle) < 0.03 and dfr < -6
 
