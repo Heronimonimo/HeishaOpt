@@ -32,6 +32,7 @@ RAMP_TRIM = (_LIVE["ramp_trim_heat"], _LIVE["ramp_trim_elec"])  # trailing ramp 
 WATER_LOOP_DAYS = _FIT["water_loop_days"]   # d of the recorder's 5-minute statistics for the Water loop model and the off-drop fit
 FREQ_LEARN_DAYS = _FIT["freq_learn_days"]   # d of hourly statistics the frequency limits are learned from
 STORE_SAVE_FIT_S = CFG["timing"]["store_save_fit_s"]  # store write delay after Apply fit
+CAPACITY_ITER = CFG["capacity"]["max_heat_iter"]   # the plan's maximum heat: outlet ↔ heat at the frequency limit
 
 
 class FittingMixin:
@@ -498,17 +499,33 @@ class FittingMixin:
         if not (p.unit is not None and fs and self.sources.get(SRC_OUT_HP)):
             return
         has_alt = bool(self.sources.get(SRC_ALT))
-        flow_max = float(self.settings["flow_max"])
+        flow_max, flow_min = float(self.settings["flow_max"]), float(self.settings["flow_min"])
+        unit = unit_of(p)
 
-        def capacity_kw(hz, t):                    # the unit's heat at the limit (its outlet at the warmest allowed)
-            return None if hz is None else unit_of(p).heat(hz, t, flow_max)
+        def capacity_kw(hz, t, room):
+            """The unit's heat at the frequency limit hz, with its outlet at what the emitters need for that heat at
+            the room the plan aims for (model.flow_for), between flow_min and flow_max: the frequency limit leads.
+            Until 11 Dec 2026 the outlet was flow_max, so at a cooler outlet the heat cap was reached below the limit."""
+            if hz is None:
+                return None
+            q = unit.heat(hz, t, flow_max)
+            for _ in range(CAPACITY_ITER):
+                f = min(flow_max, max(flow_min, flow_for(p, q, room)))
+                q_new = unit.heat(hz, t, f)
+                if abs(q_new - q) < 0.005:
+                    return q_new
+                q = q_new
+            return q
         for st in steps:                           # the reading expected per step: off the air at the unit, on the sensor
+            room = next((x for x in (st.tmax, st.target, st.tmin) if x is not None), None)
+            if room is None:
+                room = float(self.settings.get("target_low") or 20.0)
             hz_off = plan_limit(fs, st.t_out + local_air(p, st.irr, st.wind))
-            q_off = capacity_kw(hz_off, st.t_out)
+            q_off = capacity_kw(hz_off, st.t_out, room)
             if q_off is None:
                 continue
             hz_on = plan_limit(fs, self.alt_expect(st.t_out)) if has_alt else None
-            q_on = capacity_kw(hz_on, st.t_out) if has_alt else None
+            q_on = capacity_kw(hz_on, st.t_out, room) if has_alt else None
             st.qmax_off = q_off if has_alt else None
             st.qmax = max(q_off, q_on or 0.0)
             # the frequency limit behind qmax (the graphs' maximum frequency): the step at the reading the unit sees

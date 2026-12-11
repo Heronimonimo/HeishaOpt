@@ -191,6 +191,8 @@ Versioning: from this release calendar versions like Home Assistant (`YYYY.M.P`,
 
 ### Fixed
 
+- **The plan's maximum heat follows the frequency limit:** each step's maximum heat was the unit map's heat at the frequency limit with the outlet at *Maximum flow temperature*; at the cooler outlet the radiators actually need, the plan then reached that heat below the limit (e.g. 4.47 kW at 32 Hz with a 34 Hz limit). The maximum is now the heat at the limit with the outlet the emitters need for it at the room the plan aims for (between the minimum and maximum flow temperature): about 4.7 instead of 4.5 kW at 7 °C outside (new setting `capacity.max_heat_iter`).
+
 - **Outdoor air at the unit, one base:** the sensor (and the alternative-sensor check and advice) added the local shift, which the fits learn on Open-Meteo's history, to the outdoor source (e.g. a Buienradar station). They now use Open-Meteo's temperature now (with its wind and radiation) as the base, like the fits and the plan; the outdoor source only when Open-Meteo is unavailable. The sensor's `base` attribute says "Open-Meteo".
 
 - **Configure → Settings, alternative-sensor boost:** the offset and slope just entered were put into the running settings for the defrost-guard check and stayed there when the check refused or the form was left; they are now only checked, and come into use when the form is saved.

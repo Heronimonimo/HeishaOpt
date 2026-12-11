@@ -424,6 +424,8 @@ capacity:
   alt_lead_s: 900                # s: switched on when needed within this (before the step that needs it)
   alt_hold_s: 3600               # s: kept on while needed within this ...
   alt_min_on_s: 3600             # s: ... and at least this long once on
+  max_heat_iter: 4               # the plan's maximum heat per step: the heat at the frequency limit with the outlet the
+                                 # emitters need for it, solved this many times at most (converges in 2-3)
 
 # ---------------------------------------------------------------- statistics and history (measured_history.py)
 statistics:
