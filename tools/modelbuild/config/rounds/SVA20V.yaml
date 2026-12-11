@@ -1,0 +1,15 @@
+# Round SVA20V: validation only. SVA20 A (defrost free) and B (defrost pinned by the A2/W35 pair) with the weather temperature as air (S0), full slots, on the public 7J units.
+round: "SVA20V"
+note: "SVA20V (11 Dec 2026): OEM validation of the KEYMARK-only fit."
+series: "J"
+rows: 0
+outer: 1
+jobs:
+  - name: "SVA20V-sva20_allnf-wx"
+    module: "studies.validate_oem"
+    units: [159, 548, 607, 731]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/studies/simple_params/sva20_allnf.json --model MDC07J3E5 --air wx --start-opts S0 --full-slots"
+    extra: ""
