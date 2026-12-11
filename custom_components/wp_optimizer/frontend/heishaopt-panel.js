@@ -888,7 +888,7 @@
     }
     priceAllIn() {
       const incl = this.setting('price_incl', 'switch') === true;
-      const n = (k, d) => { const v = this.sv(this.Ed(k, 'number')); return v == null ? d : v; };
+      const n = (k, d) => { const v = num(this.setting(k, 'number')); return v == null ? d : v; };   // setup settings: no entity since step 8
       const mk = n('markup', 0), tx = n('energy_tax', 0), vat = n('vat', 0);
       return (v) => incl ? v : (v + mk + tx) * (1 + vat / 100);
     }
