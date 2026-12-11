@@ -23,16 +23,33 @@ class WpoSelect(WpoEntity, SelectEntity, RestoreEntity):
         self._default = default
         self._attr_icon = icon
 
+    def _steers(self) -> bool:
+        """Mode on is offered only for a Model whose map has its frequency limits (frequency_report.py, ADR-0009)."""
+        try:
+            return self.coordinator.steering_support()["state"] == "supported"
+        except Exception:  # noqa: BLE001 - before the coordinator is ready: offered
+            return True
+
+    @property
+    def options(self) -> list[str]:
+        if self.key == "mode" and not self._steers():
+            return [o for o in self._attr_options if o != "on"]
+        return self._attr_options
+
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
         last = await self.async_get_last_state()
+        # the stored choice, also "on" while the Model is not known yet (the Model sensor may load later)
         v = last.state if last and last.state in self._attr_options else self._default
         self.coordinator.set_setting(self.key, v, replan=False)
         self.coordinator.register_entity(self.key, self)
 
     @property
     def current_option(self) -> str:
-        return self.coordinator.settings[self.key]
+        v = self.coordinator.settings[self.key]
+        if self.key == "mode" and v == "on" and not self._steers():
+            return "shadow"                            # what it does: no steering without the frequency limits
+        return v
 
     async def async_select_option(self, option: str) -> None:
         self.coordinator.set_setting(self.key, option)

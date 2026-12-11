@@ -91,6 +91,9 @@ class Coord:
         self.settings, self.hm, self.checked = {"mode": mode}, hm, []
         self.rules_state = {"status": "outdated"}
 
+    def steering_live(self):
+        return self.settings.get("mode") == "on"
+
     def guard_rules(self):
         return want, None
 

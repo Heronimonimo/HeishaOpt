@@ -36,6 +36,9 @@ def setup(forecast, settled=True):
     coord = C.WpoCoordinator(hass, ha_stub.sys.modules["homeassistant.config_entries"].ConfigEntry(src))
     # no home location in this stub: the weather entity (Open-Meteo: test_coordinator_parts)
     coord.settings["series_shadow"] = False            # on by default; its once-a-minute solve slows long simulations
+    # the stand-in unit has no Model sensor: taken as a Model with known frequency limits (else mode on runs as shadow,
+    # frequency_report.py; tested there and in test_frequency_report)
+    coord._support_cache = (None, {"state": "supported", "points": 10, "reason": None})
     if settled:
         coord._started -= importlib.import_module("wpo.planning").ROOM_SETTLE_S              # as if started a while ago
     return hass, coord
