@@ -16,15 +16,15 @@ from .const import SRC_FREQ, SRC_HUMIDITY, SRC_OUTDOOR, SRC_OUTLET
 
 _LOGGER = logging.getLogger(__name__)
 
-UPDATE_S = 86400             # the unit map is checked once a day
-RETRY_S = 3600               # without an update yet: try again at most this often
-EVAL_S = 60                  # the live comparison: one model evaluation per minute (in the executor)
-TRACK_S = 86400              # the live comparison keeps a day
-MIN_HEAT_KW = 0.3
-MIN_LPM = 5.0
+UPDATE_S = CFG["unit_map"]["update_s"]   # the unit map is checked once a day
+RETRY_S = CFG["unit_map"]["retry_s"]   # without an update yet: try again at most this often
+EVAL_S = CFG["unit_map"]["eval_s"]   # the live comparison: one model evaluation per minute (in the executor)
+TRACK_S = CFG["unit_map"]["track_s"]   # the live comparison keeps a day
+MIN_HEAT_KW = CFG["unit_map"]["compare_min_heat_kw"]
+MIN_LPM = CFG["unit_map"]["compare_min_lpm"]
 RUN_SHARE = CFG["unit_map"]["run_share"]
 RUN_HZ_DEFAULT = CFG["unit_map"]["run_hz_default"]
-SWITCH_SETTLE_S = 600        # s: the live comparison waits this long after the valve switched (house ↔ tank)
+SWITCH_SETTLE_S = CFG["unit_map"]["switch_settle_s"]   # s: the live comparison waits this long after the valve switched (house ↔ tank)
 
 
 # ============================================================================================ pure calculations

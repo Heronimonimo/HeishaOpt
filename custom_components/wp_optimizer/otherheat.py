@@ -37,7 +37,7 @@ DECAY_H = {"fuel": _C["decay_h_fuel"], "electric": _C["decay_h_electric"], "airc
 KEEP_DAYS = _C["keep_days"]            # the own hourly log kept this long
 BACKFILL_DAYS = _C["backfill_days"]    # the recorder's state history read for hours the own log does not hold
 MAX_GAP_S = _C["max_gap_s"]            # a longer gap between live samples is not counted
-ON_FRAC = 0.5                          # an hour counts as an on-hour from this share on (for MIN_ON_HOURS)
+ON_FRAC = CFG["other_heat"]["on_frac"]   # an hour counts as an on-hour from this share on (for MIN_ON_HOURS)
 
 _POWER_UNITS = {"W": 0.001, "kW": 1.0, "MW": 1000.0}
 _TEMP_UNITS = {"°C", "°F", "K"}

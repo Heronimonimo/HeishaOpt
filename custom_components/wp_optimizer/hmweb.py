@@ -12,6 +12,8 @@ only after the user confirmed it (user decision 9 Dec 2026). The HTTP part is a 
 tests use a fake HeishaMon."""
 from __future__ import annotations
 
+from .config import CFG
+
 import logging
 from typing import Any
 from urllib.parse import urlparse
@@ -22,7 +24,7 @@ SETUP_KEYS = ("topics_installer", "rules_mqtt_events")
 SETUP_NAMES = {"topics_installer": "Installer settings", "rules_mqtt_events": "Publish rule executions to MQTT"}
 NOT_POSTED = ("mqtt_ca_cert", "ota_password")     # an info text / never returned; the update password is not touched
 ON, OFF = "enabled", "disabled"
-TIMEOUT_S = 10
+TIMEOUT_S = CFG["heishamon_web"]["timeout_s"]
 # HeishaMon's web server answers HTTP/1.1 without "Connection: close" but drops the connection afterwards; the shared
 # session would reuse it and the next request fails (ServerDisconnectedError on POST /savesettings, 11 Dec 2026)
 NO_REUSE = {"Connection": "close"}

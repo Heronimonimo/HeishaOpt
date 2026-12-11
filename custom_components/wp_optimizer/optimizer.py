@@ -17,11 +17,11 @@ import math
 from .config import CFG, setting_default
 from .model import (COP_RANGE, Params, water_mass, cop, local_air, local_hour, unit_of, flow_for, hz_at, mass_step, outlet_rise, qmax, qmin_at, room_step, sun_kw,
                     water_steady, water_step, OFF_DROP_TAU_H, OFF_DROP_RECOVER_H)
+from .unitmap import CW                    # water: kW per (l/min · K)
 
 _P = CFG["plan"]
 
 
-CW_KJ = 4.186                        # kJ/(kg·K): water, 1 l ≈ 1 kg
 
 
 def _round1(x: float | None) -> float | None:
@@ -238,7 +238,7 @@ def pump_choice(p: Params, s: Settings, q: float, flow: float, t_out: float, rh:
     if not s.pump_flows or q <= 0 or not hasattr(u, "pump_kw"):
         return None
     mean = flow - outlet_rise(p, q)
-    out_at = lambda lpm: mean + q / (CW_KJ * max(0.5, lpm) / 60.0) / 2.0
+    out_at = lambda lpm: mean + q / (CW * max(0.5, lpm)) / 2.0
     # the best flow changes slowly with the conditions: chosen once per rounded condition (heat 0.1 kW, water and
     # outdoor 0.5 K, humidity 5 %) and kept for the plan (Settings is made per plan); the electricity is then
     # looked up exactly at that flow (the map's electricity includes the pump's: unit.pump_kw_at)

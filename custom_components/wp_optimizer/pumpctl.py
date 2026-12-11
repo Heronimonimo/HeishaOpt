@@ -26,6 +26,7 @@ from dataclasses import dataclass, field
 import math
 
 from .config import CFG
+from .unitmap import CW                    # water: kW per (l/min · K)
 
 _P = CFG["pump"]
 CAL_STEP = _P["cal_step"]              # duty step of the calibration
@@ -45,13 +46,12 @@ LIVE_STEADY_S = _P["live_steady_s"]    # s: a duty must stand this long before i
 LIVE_MAX_AGE_S = _P["live_max_age_d"] * 86400.0
 LIVE_CAP_RPM = _P["live_cap_rpm"]      # rpm: this far below the others' offset: a ceiling
 LIVE_FLOW_RANGE = tuple(_P["live_flow_range"])
-WATER_KJ_PER_L_K = 4.186
 RPM_REF = 2000.0
 
 
 def delta_t(q_kw: float, flow_lpm: float) -> float:
     """ΔT over the radiators (K) for heat q at a flow."""
-    return q_kw / (flow_lpm / 60.0 * WATER_KJ_PER_L_K)
+    return q_kw / (CW * flow_lpm)
 
 
 def _lin(x: list[float], y: list[float]) -> tuple[float, float]:

@@ -33,20 +33,20 @@ from .config import CFG
 
 RUN_HZ_DEFAULT = CFG["unit_map"]["run_hz_default"]   # a row's mean below the run frequency: off for part of the row
 TOL_HZ = CFG["frequency_limits"]["tol_hz"]            # frequencies within this count as the same level
-MIN_TOP_ROWS = 6        # 30 minutes at a level before it counts as held
-STABLE_ROWS = 3         # 15 minutes without a stop or a step
+MIN_TOP_ROWS = CFG["frequency_limits"]["min_top_rows"]   # 30 minutes at a level before it counts as held
+STABLE_ROWS = CFG["frequency_limits"]["stable_rows"]   # 15 minutes without a stop or a step
 STEP_HZ = CFG["frequency_limits"]["step_hz"]          # a change larger than this within a run is a step
-MIN_STABLE_RUNS = 2     # stable 15-minute stretches needed at a level
-MIN_HEAT_KW = 0.3       # kW: a row heats the house (cooling and idle rows say nothing about the heating limits)
-MIN_HOURS = 3.0         # running hours at a grid point before its learned values are used
+MIN_STABLE_RUNS = CFG["frequency_limits"]["min_stable_runs"]   # stable 15-minute stretches needed at a level
+MIN_HEAT_KW = CFG["frequency_limits"]["min_heat_kw"]   # kW: a row heats the house (cooling and idle rows say nothing about the heating limits)
+MIN_HOURS = CFG["frequency_limits"]["min_hours"]   # running hours at a grid point before its learned values are used
 ROW_S = 300
-MAX_ROW_GAP_S = 330     # consecutive rows: at most this apart
+MAX_ROW_GAP_S = CFG["frequency_limits"]["max_row_gap_s"]   # consecutive rows: at most this apart
 
 # A file value's confidence (the row's `confidence`, or `<key>_confidence` for one value): how many locally learned
 # running hours at that grid point overrule it. Owner reports and hearsay (low) yield as soon as the unit has its own
 # value; a value without a confidence counts as high.
 CONFIDENCE = ("high", "medium", "low")
-YIELD_HOURS = {"high": 48.0, "medium": 12.0, "low": MIN_HOURS}
+YIELD_HOURS = dict(CFG["frequency_limits"]["yield_hours"])
 ORIGIN_MODEL, ORIGIN_SERIES, ORIGIN_LEARNED, ORIGIN_INTERP = "model file", "series file", "learned locally", \
     "interpolated"
 EXPORT_KEYS = ("min_hz", "max_hz", "min_stable_hz")

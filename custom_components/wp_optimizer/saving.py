@@ -25,6 +25,8 @@ FACTOR_RANGE; otherwise it is stored with status "missing" and the reason. Pure 
 them nightly in the executor and keeps the days (Store), the panel reads them through `wp_optimizer/panel_data`."""
 from __future__ import annotations
 
+from .config import CFG
+
 import bisect
 from datetime import date, datetime, time, timedelta
 import logging
@@ -39,15 +41,15 @@ from .optimizer import BASELINE_BACKOFF, _heat, qmax_at
 _LOGGER = logging.getLogger(__name__)
 
 VERSION = 1                 # of the computation: stored with each day (a change recomputes nothing by itself)
-STEP_S = 900                # the baseline's simulation step (s)
+STEP_S = CFG["saving"]["step_s"]   # the baseline's simulation step (s)
 ROW_S = 300                 # the recorder's 5-minute rows
-MIN_COVER = 0.9             # share of a day's 5-minute rows that must be complete
-FACTOR_RANGE = (0.6, 1.6)   # Model factor (measured ÷ modelled electricity) outside this: not compared
-ROOM_INFLUENCE = 2.0        # K of water per K the room is below the reference (a plain thermostat's room influence)
-NO_HEAT_KWH = 1.0           # both sides below this much heat: a day without heating (saving 0)
-KEEP_DAYS = 400             # days kept
-PRICE_KEEP_S = 4 * 86400    # the price log keeps this much (the night run needs yesterday's)
-RECOMPUTE_DAYS = 10         # days back the saving is computed (and a "missing" day tried again): the recorder's 5-minute statistics
+MIN_COVER = CFG["saving"]["min_cover"]   # share of a day's 5-minute rows that must be complete
+FACTOR_RANGE = tuple(CFG["saving"]["factor_range"])   # Model factor (measured ÷ modelled electricity) outside this: not compared
+ROOM_INFLUENCE = CFG["saving"]["room_influence"]   # K of water per K the room is below the reference (a plain thermostat's room influence)
+NO_HEAT_KWH = CFG["saving"]["no_heat_kwh"]   # both sides below this much heat: a day without heating (saving 0)
+KEEP_DAYS = CFG["saving"]["keep_days"]   # days kept
+PRICE_KEEP_S = CFG["saving"]["price_keep_s"]   # the price log keeps this much (the night run needs yesterday's)
+RECOMPUTE_DAYS = CFG["saving"]["recompute_days"]   # days back the saving is computed (and a "missing" day tried again): the recorder's 5-minute statistics
 I = {k: n for n, k in enumerate(FIELDS)}
 
 

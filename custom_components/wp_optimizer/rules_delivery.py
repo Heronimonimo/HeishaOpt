@@ -15,6 +15,8 @@ user's alternative-sensor offset and slope and pump duty). This module never gen
   write commands HeishaOpt steers (they would fight over the heat pump)."""
 from __future__ import annotations
 
+from .config import CFG
+
 import asyncio
 import logging
 import time as _time
@@ -25,10 +27,10 @@ _LOGGER = logging.getLogger(__name__.rpartition(".")[0] + ".coordinator")
 
 ISSUE_OUTDATED = "heishamon_rules_outdated"
 ISSUE_CONFLICT = "heishamon_rules_conflict"
-START_DELAY_S = 300          # s: the first read-only check after a start
+START_DELAY_S = CFG["heishamon_web"]["rules_start_delay_s"]   # s: the first read-only check after a start
 CHECK_HOUR, CHECK_MINUTE = 4, 23
-APPLY_WAIT_S = 4             # s: HeishaMon parses saved rules on its next loop (timerqueue 0 s); then read back
-STATE_WAIT_S = 3             # s: wait for the retained rules/state message
+APPLY_WAIT_S = CFG["heishamon_web"]["rules_apply_wait_s"]   # s: HeishaMon parses saved rules on its next loop (timerqueue 0 s); then read back
+STATE_WAIT_S = CFG["heishamon_web"]["rules_state_wait_s"]   # s: wait for the retained rules/state message
 
 # HeishaMon commands HeishaOpt steers through the HeishaMon integration (or its own rules do): other rules writing
 # them fight over the heat pump

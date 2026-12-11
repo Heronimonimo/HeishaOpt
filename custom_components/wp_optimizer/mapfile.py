@@ -27,7 +27,7 @@ import os
 import re
 import sys
 
-from .unitmap import BY_HEAT_ITER, CW, REF_FLOW, RH_DEFAULT, _Unit
+from .unitmap import BY_HEAT_ITER, CW, DEFAULT_LPM, REF_FLOW, RH_DEFAULT, _Unit
 
 MANIFEST = os.path.join(os.path.dirname(os.path.abspath(__file__)), "maps", "manifest.json")
 SOURCE_MAP = "unit map"
@@ -148,7 +148,7 @@ class MapUnit(_Unit):
     pump's electricity at a flow; electronics_kw: the controls and electronics while running."""
     source = SOURCE_MAP
 
-    def __init__(self, head: dict, vals: array.array, entry: dict | None = None, limits=None, lpm: float = 12.0,
+    def __init__(self, head: dict, vals: array.array, entry: dict | None = None, limits=None, lpm: float = DEFAULT_LPM,
                  pump_kw=None, electronics_kw: float | None = None) -> None:
         self.head, self.v, self.entry, self.limits = head, vals, entry or {}, limits
         ax = head["axes"]
@@ -214,7 +214,7 @@ class MapUnit(_Unit):
         f = REF_FLOW if flow is None else flow
         lp = self.lpm if lpm is None else max(0.5, lpm)
         mc = CW * lp
-        ret, q = f - 3.0, 0.0
+        ret, q = f - 3.0, 0.0                    # start: the return 3 K below the outlet (iterated)
         for _ in range(4):                       # the return water from the outlet and the heat
             q = max(0.0, self._heat_ret(hz, air, ret, rh, lp))
             ret = f - q / mc

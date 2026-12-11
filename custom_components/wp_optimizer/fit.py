@@ -468,11 +468,11 @@ def _water(p: Params, r: dict) -> float:
     return water_reading(p, r["flow"], r.get("inlet") if _ok(r.get("inlet")) else None, r.get("q"))
 
 
-EMITTER_U_REL_SD = 0.10          # an emitter fit with U less certain than this (relative standard error) is not used
-EMITTER_DESIGN_OUT = -10.0       # °C: the design outdoor temperature (Q_design = the house's heat loss there)
-EMITTER_DESIGN_ROOM = 20.0
-EMITTER_DESIGN_DT = (5.0, 40.0)  # K: the mean water − room at the design heat, a logical range
-EMITTER_EN442 = (2.0, 60.0)      # kW at 50 K (EN 442 rating) without a house model yet
+EMITTER_U_REL_SD = CFG["emitters"]["u_rel_sd"]   # an emitter fit with U less certain than this (relative standard error) is not used
+EMITTER_DESIGN_OUT = CFG["emitters"]["design_outdoor_c"]   # °C: the design outdoor temperature (Q_design = the house's heat loss there)
+EMITTER_DESIGN_ROOM = CFG["emitters"]["design_room_c"]
+EMITTER_DESIGN_DT = tuple(CFG["emitters"]["design_dt_k"])   # K: the mean water − room at the design heat, a logical range
+EMITTER_EN442 = tuple(CFG["emitters"]["en442_kw"])   # kW at 50 K (EN 442 rating) without a house model yet
 
 
 def house_known(p: Params) -> bool:
@@ -667,10 +667,9 @@ def water_loop_error(rows5: list[dict], p: Params, c: float) -> dict:
     return {"rmse": math.sqrt(se / n), "rmse_steady": round(math.sqrt(ss / n), 2), "hours": round(n / 12, 1),
             "enough": n / 12 >= _HO["water_min_hours"], "days": days}
 
-EMITTER_N_GRID = (1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6)   # fancoils ≈ 1.0, underfloor ≈ 1.1, radiators ≈ 1.3; on the
-                                                        # developer's house the best n sat at 1.4, the old edge (9 Dec)
-EMITTER_N_MAX_SD = 0.1     # the fitted n is used only when this certain (leave-one-day-out spread), else the start
-EMITTER_N_START = 1.2      # n until the Water loop model fits it to ±0.1 (the type is fitted, not asked)
+EMITTER_N_GRID = tuple(CFG["emitters"]["n_grid"])   # the emitter exponents tried (settings.yaml: why)
+EMITTER_N_MAX_SD = CFG["emitters"]["n_max_sd"]   # the fitted n is used only when this certain (leave-one-day-out spread), else the start
+EMITTER_N_START = CFG["emitters"]["n_start"]   # n until the Water loop model fits it to ±0.1 (the type is fitted, not asked)
 
 
 def _best_n(scores: dict) -> float:

@@ -72,9 +72,8 @@ class Now:
     heater_outdoor: float | None = None
 
 
-STARTUP_SETTLE_S = 300.0     # s after a (re)start: values may be stale (MQTT retained states, entities restored; 6 Dec
-                             # 02:30: the max pump duty showed an old 96 after a restart) — not someone else
-HP_SWITCH_SETTLE_S = 300.0   # s after our on/off command: changed values are the heat pump's own (5 Dec 00:20: a false 'changed by someone else')
+STARTUP_SETTLE_S = CFG["control"]["startup_settle_s"]   # s after a (re)start: values may be stale — not someone else
+HP_SWITCH_SETTLE_S = CFG["control"]["hp_switch_settle_s"]   # s after our on/off command: changed values are the heat pump's own (5 Dec 00:20: a false 'changed by someone else')
 
 
 @dataclass

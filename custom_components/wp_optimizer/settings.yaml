@@ -196,6 +196,9 @@ control:
                                  # the dead band), so the HeishaMon fallback rules (180 min unchanged) stay quiet
   fallback_quiet_s: 10200.0      # s: no target write by us this long: the fallback rules may have taken over, so their
                                  # values are not "changed by someone else" (no pause); just under their 180 min
+  startup_settle_s: 300.0        # s after a (re)start: values may be stale (MQTT retained states, entities restored;
+                                 # 6 Dec 02:30: the max pump duty showed an old 96 after a restart)
+  hp_switch_settle_s: 300.0      # s after our on/off command: changed values are the heat pump's own (5 Dec 00:20: a false 'changed by someone else')
 
 # ---------------------------------------------------------------- the local weather history (weather_history.py)
 weather_history:
@@ -350,6 +353,9 @@ pump:
   live_max_age_d: 14             # days: a duty's measured speed is used this long
   live_cap_rpm: 80               # rpm: a duty this far below the others' offset marks a ceiling (8 Dec: 130 was 107 below)
   live_flow_range: [0.8, 1.25]   # the flow per speed (measured ÷ calibrated) learned within this range
+  plan_look_s: 300.0             # the plan is looked at every 5 minutes ahead to see that it stays off
+  plan_flows: 8                  # pump flows the plan chooses from (optimizer.Settings.pump_flows)
+  duty_judge_s: 90.0             # s a differing duty reading must stand before the pump's flow judges it (stale or real)
 
 # ---------------------------------------------------------------- hybrid: a gas boiler as a second heat source (optimizer.py)
 hybrid:
@@ -432,6 +438,7 @@ statistics:
   five_min_days: 10              # d of 5-minute statistics fetched for the start-up profile (the recorder keeps ~10)
   heater_min_h: 0.01             # h: heater hours that rose by more than this in an hour: the backup heater ran
   history_max_gap_s: 600         # s: a longer gap between samples is not integrated (HA was down)
+  dhw_on_kw: 0.3                 # kW of hot-water heat in a 5-minute slot: the slot counts as hot water
 
 # ---------------------------------------------------------------- water sensors' offset (measured_history.WaterCal)
 water_cal:
@@ -480,6 +487,13 @@ unit_map:
   default_lpm: 12.0              # l/min when the pump's usual flow is unknown
   run_share: 0.8                 # the compressor counts as running at this share of the Model's lowest frequency or more
   run_hz_default: 15.0           # Hz: ... without a Model range (no map, no manifest entry)
+  update_s: 86400                # the unit map is checked once a day
+  retry_s: 3600                  # without an update yet: try again at most this often
+  eval_s: 60                     # the live comparison: one model evaluation per minute (in the executor)
+  track_s: 86400                 # the live comparison keeps a day
+  compare_min_heat_kw: 0.3       # kW: the live comparison of the unit map counts a minute from this heat on
+  compare_min_lpm: 5.0           # l/min: ... and this pump flow
+  switch_settle_s: 600           # s: the live comparison waits this long after the valve switched (house ↔ tank)
 alt_learn:                       # altoffset.py: the alternative sensor's reading learned (offset + slope × T)
   keep_days: 120                 # days of hours with the sensor on kept
   min_hours: 24                  # hours with the sensor on before the line is used
@@ -492,6 +506,54 @@ frequency_limits:                # frequency_limits.py: learning the blanks of t
   tol_hz: 1.0                    # frequencies within this count as the same level (a reading alternating by 1 Hz)
   step_hz: 1.5                   # a change larger than this within a run is a step
   step_drop_hz: 3.0              # a level this much below the colder one starts a new step
+  min_top_rows: 6                # 30 minutes at a level before it counts as held
+  stable_rows: 3                 # 15 minutes without a stop or a step
+  min_stable_runs: 2             # stable 15-minute stretches needed at a level
+  min_heat_kw: 0.3               # kW: a row heats the house (cooling and idle rows say nothing about the heating limits)
+  min_hours: 3.0                 # running hours at a grid point before its learned values are used
+  max_row_gap_s: 330             # consecutive rows: at most this apart
+  yield_hours:
+    high: 48.0
+    medium: 12.0
+    low: 3.0
+# ---------------------------------------------------------------- measured saving (saving.py)
+saving:
+  step_s: 900                    # the baseline's simulation step (s)
+  min_cover: 0.9                 # share of a day's 5-minute rows that must be complete
+  factor_range: [0.6, 1.6]       # Model factor (measured ÷ modelled electricity) outside this: not compared
+  room_influence: 2.0            # K of water per K the room is below the reference (a plain thermostat's room influence)
+  no_heat_kwh: 1.0               # both sides below this much heat: a day without heating (saving 0)
+  keep_days: 400                 # days kept
+  price_keep_s: 345600           # the price log keeps this much (the night run needs yesterday's)
+  recompute_days: 10             # days back the saving is computed (and a "missing" day tried again): the recorder's 5-minute statistics
+# ---------------------------------------------------------------- emitter fit (fit.py)
+emitters:
+  u_rel_sd: 0.1                  # an emitter fit with U less certain than this (relative standard error) is not used
+  design_outdoor_c: -10.0        # °C: the design outdoor temperature (Q_design = the house's heat loss there)
+  design_room_c: 20.0            # °C: the room at the design outdoor temperature
+  design_dt_k: [5.0, 40.0]       # K: the mean water − room at the design heat, a logical range
+  en442_kw: [2.0, 60.0]          # kW at 50 K (EN 442 rating) without a house model yet
+  n_grid: [1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6]   # emitter exponent n tried: fancoils ≈ 1.0, underfloor ≈ 1.1, radiators ≈ 1.3;
+                                 # on the developer's house the best n sat at 1.4, the old edge (9 Dec)
+  n_max_sd: 0.1                  # the fitted n is used only when this certain (leave-one-day-out spread), else the start
+  n_start: 1.2                   # n until the Water loop model fits it to ±0.1 (the type is fitted, not asked)
+# ---------------------------------------------------------------- the flow sensor's zero (measured_history.FlowZero)
+flow_zero:
+  zero_ok_lpm: 0.13              # l/min: the sensor's healthy reading with the pump off
+  settle_s: 60.0                 # s after the pump stops before its zero counts
+  stale_s: 604800.0              # s: no zero measurement for this long → stale (the last one is held)
+  alert_lpm: 0.4                 # l/min of offset: worth checking the sensor's connector / the filter
+  circuit_shift: 0.1             # a relative change of flow per rpm against the fit's median: the circuit has changed
+# ---------------------------------------------------------------- HeishaMon web access (hmweb.py, rules_delivery.py)
+heishamon_web:
+  timeout_s: 10                  # s: one HeishaMon web request (hmweb.py)
+  rules_start_delay_s: 300       # s: the first read-only check after a start
+  rules_apply_wait_s: 4          # s: HeishaMon parses saved rules on its next loop (timerqueue 0 s); then read back
+  rules_state_wait_s: 3          # s: wait for the retained rules/state message
+# ---------------------------------------------------------------- test mode (testmode.py)
+test_mode:
+  target_range_c: [20, 55]       # °C: the test water target (whole degrees)
+  minutes_range: [5, 240]        # min: the safety time limit (0: stop)
 # ---------------------------------------------------------------- setting entities
 # One entity each. Fields: name, min, max, step, unit (null: none), default, icon; expert: true hides the
 # entity by default (Settings → Entities still shows it; it works and is restored); learned model
@@ -523,6 +585,7 @@ other_heat:
   keep_days: 120                 # days of the own hourly log (on time, heat) kept for the fit
   backfill_days: 14              # days of the recorder's state history read for hours the own log does not hold
   max_gap_s: 600                 # s: a longer gap between live samples is not counted
+  on_frac: 0.5                   # an hour counts as an on-hour from this share on (for min_on_hours)
 
 # ---------------------------------------------------------------- the backup heater (heaterctl.py)
 backup_heater:

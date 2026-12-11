@@ -19,8 +19,8 @@ _LIVE = CFG["live"]
 TEST_ROOM_MARGIN = _LIVE["test_room_margin_k"]  # test mode stops when the room leaves its range by this ...
 TEST_STOP_S = _LIVE["test_stop_s"]          # ... or the compressor does not run this long after the start
 TEST_DEEP = (_LIVE["test_deep_on_k"], _LIVE["test_deep_off_k"])  # a test target this far below the outlet is deep (latched)
-TEST_TARGET_RANGE = (20, 55)                # °C: the test water target (whole degrees)
-TEST_MINUTES_RANGE = (5, 240)               # min: the safety time limit (0: stop)
+TEST_TARGET_RANGE = tuple(CFG["test_mode"]["target_range_c"])   # °C: the test water target (whole degrees)
+TEST_MINUTES_RANGE = tuple(CFG["test_mode"]["minutes_range"])   # min: the safety time limit (0: stop)
 
 
 class TestModeMixin:

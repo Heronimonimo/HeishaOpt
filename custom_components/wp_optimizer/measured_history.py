@@ -44,10 +44,10 @@ HOUSE_HEAT_POWER_ENTITY = "sensor.wpo_house_heat_power"   # the House heat power
 # 2024, reset on 13 March) and again from July 2026 (0.85–0.95 l/min in December), flow and heat reading 5–8 % high.
 # A vortex sensor cannot sense below ~2 l/min, so a reading with the pump off is an electrical zero shift, which
 # shifts the whole range: corrected flow = (measured − (zero − ZERO_OK)) × gain, the zero measured at every pump stop.
-ZERO_OK = 0.13           # l/min: the sensor's healthy reading with the pump off
-SETTLE_S = 60.0          # s after the pump stops before its zero counts
-STALE_S = 7 * 86400.0    # s: no zero measurement for this long → stale (the last one is held)
-ALERT_LPM = 0.4          # l/min of offset: worth checking the sensor's connector / the filter
+ZERO_OK = CFG["flow_zero"]["zero_ok_lpm"]   # l/min: the sensor's healthy reading with the pump off
+SETTLE_S = CFG["flow_zero"]["settle_s"]   # s after the pump stops before its zero counts
+STALE_S = CFG["flow_zero"]["stale_s"]   # s: no zero measurement for this long → stale (the last one is held)
+ALERT_LPM = CFG["flow_zero"]["alert_lpm"]   # l/min of offset: worth checking the sensor's connector / the filter
 
 
 class FlowZero:
@@ -172,7 +172,7 @@ def correct_rows(rows: list[dict], fz: FlowZero, skip_net_since: float | None = 
 # The water side as its own model with its own short window (the last days of 5-minute data; the circuit changes:
 # valves, a fancoil on or off, the pump steering): the water's heat capacity and the emitter law (model.water_step),
 # the circuit as flow per pump rpm (a bypass or closing valves shift it), and the range it was fitted on.
-CIRCUIT_SHIFT = 0.10     # a relative change of flow per rpm against the fit's median: the circuit has changed
+CIRCUIT_SHIFT = CFG["flow_zero"]["circuit_shift"]   # a relative change of flow per rpm against the fit's median: the circuit has changed
 
 
 def circuit_ratio(rows: list[dict]) -> dict | None:
@@ -545,7 +545,7 @@ async def fetch_rows_5min(hass, sources: dict) -> list[dict]:
 _S = CFG["statistics"]
 FIELDS = ["ts", "room", "out", "wind", "irr", "heat", "elec", "dhw", "rh", "boiler", "bact"]
 MAX_GAP_S = _S["history_max_gap_s"]   # a longer gap between samples is not integrated (HA was down)
-DHW_ON_KW = 0.3                       # kW of hot-water heat in a 5-minute slot: the slot counts as hot water
+DHW_ON_KW = CFG["statistics"]["dhw_on_kw"]   # kW of hot-water heat in a 5-minute slot: the slot counts as hot water
 
 
 async def fetch_saving_rows(hass, sources: dict, start, end, net_heat: str | None = None) -> list[list]:

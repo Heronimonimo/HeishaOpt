@@ -35,15 +35,15 @@ from .pumpctl import CAL_GAP_S, CAL_MARGIN_S, DUTY_BAND, Calibration, LiveTrim, 
 from .util import _float
 
 _LOGGER = logging.getLogger(__name__.rpartition(".")[0] + ".coordinator")
-PLAN_LOOK_S = 300.0       # the plan is looked at every 5 minutes ahead to see that it stays off
+PLAN_LOOK_S = CFG["pump"]["plan_look_s"]   # the plan is looked at every 5 minutes ahead to see that it stays off
 HP_ON_LEAD_S = CFG["control"]["hp_on_lead_s"]   # a stopped heat pump is switched on this long before heating
 HP_NO_PLAN_GRACE_S = CFG["control"]["hp_no_plan_grace_s"]   # ... and for a missing plan only after this long without one
 LOOP_DT_Q = [0.5 * k for k in range(1, 25)]     # kW: the heat of the ΔT table (model.Params.loop_dt), 0.5 … 12
 WATER_PUMP_MIN = CFG["house"]["water_pump_min_lpm"]   # l/min: a pump flow this high or more counts as running
 
 
-PUMP_PLAN_FLOWS = 8     # pump flows the plan chooses from (optimizer.Settings.pump_flows)
-DUTY_JUDGE_S = 90.0   # s a differing duty reading must stand before the pump's flow judges it (stale or real)
+PUMP_PLAN_FLOWS = CFG["pump"]["plan_flows"]   # pump flows the plan chooses from (optimizer.Settings.pump_flows)
+DUTY_JUDGE_S = CFG["pump"]["duty_judge_s"]   # s a differing duty reading must stand before the pump's flow judges it (stale or real)
 
 def cal_drop(ct: dict | None) -> dict | None:
     """The water's drop over the unit (inlet − outlet) per calibration point and its fit against (water − air) / flow:
