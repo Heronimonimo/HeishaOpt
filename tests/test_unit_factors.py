@@ -13,7 +13,7 @@ DP = importlib.import_module("wpo.defrost_plan")
 # the shipped fitted model covers J, T-CAP J, L and M (round RC2) and the table-fitted Series; every parameter is a model parameter
 FM = HC.FittedModel()
 assert FM.ok, FM.problems
-sid, spec = FM.for_model("MDC05J3E5")
+sid, spec = FM.for_model("MDC05J3E5", simple=False)   # the Cycle model (the Simple model: test_simple_model.py)
 assert sid == "J" and FM.for_model("MDC07J3E5")[0] == "J" and FM.for_model("MDC07H3E5")[0] == "H" and FM.for_model(None) is None
 assert FM.for_model("WDG05LE5")[0] == "L" and FM.for_model("MXC12J9E8")[0] == "TC" and FM.for_model("WXG09ME8")[0] == "M"
 assert FM.for_model("WDG09LE5")[1]["params"]["startup_time_constant_min"] != FM.for_model("WDG05LE5")[1]["params"]["startup_time_constant_min"]   # the L9 Model its own start-up

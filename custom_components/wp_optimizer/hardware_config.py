@@ -20,6 +20,7 @@ import re
 from urllib.parse import urlencode
 
 from . import cycle_model as RF
+from . import simple_model as SM
 from .config import ConfigError, load as _load
 
 DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "hardware")
@@ -54,6 +55,10 @@ def load_models(directory: str = DIR) -> dict[str, dict]:
 
 def load_fitted_model(directory: str = DIR) -> dict:
     return _yaml(os.path.join(directory, "fitted_model.yaml"))
+
+
+def load_simple_model(directory: str = DIR) -> dict:
+    return _yaml(os.path.join(directory, "simple_model.yaml"))
 
 
 def load_support(directory: str = DIR) -> dict[str, dict]:
@@ -413,6 +418,16 @@ class FittedModel:
             self.series, self.models = getattr(self, "series", {}), getattr(self, "models", {})
             self.problems = [f"unreadable: {err}"]
         self.params = fitted_parameters(self.doc) if not self.problems else None
+        # the Simple model (ADR-0008) for the Models in hardware/simple_model.yaml; a bad file: those keep the Cycle model
+        self.simple_doc: dict = {}
+        self.simple_problems: list[str] = []
+        try:
+            self.simple_doc = load_simple_model(directory)
+            self.simple_problems = SM.validate(self.simple_doc, self.models)
+        except (ConfigError, OSError, KeyError, TypeError, ValueError) as err:
+            self.simple_problems = [f"unreadable: {err}"]
+        if self.simple_problems:
+            self.simple_doc = {}
 
     @property
     def ok(self) -> bool:
@@ -425,14 +440,32 @@ class FittedModel:
     def issue_url_for(self, model: str | None, version: str | None) -> str:
         return issue_url(self.problems, self.doc, model, version)
 
-    def for_model(self, code: str | None) -> tuple[str, dict] | None:
-        """(Series id, spec) for a Model code (e.g. MDC05J3E5) the fitted model covers, or None. spec: 'params' (the
-        Model's parameter set), 'newton', 'source', 'model' (the resolved Model file)."""
+    @property
+    def simple_header(self) -> dict:
+        return self.simple_doc.get("header") or {}
+
+    def simple_covers(self, code: str | None) -> bool:
+        return bool(code) and code in (self.simple_doc.get("models") or {}) and code in self.models
+
+    def for_model(self, code: str | None, simple: bool = True) -> tuple[str, dict] | None:
+        """(Series id, spec) for a Model code (e.g. MDC05J3E5) the unit model covers, or None. spec: 'params' (the
+        Model's parameter set), 'newton', 'source', 'model' (the resolved Model file), 'kind' ("simple": the Simple
+        model of hardware/simple_model.yaml, used for its Models unless simple=False; else "cycle": the fitted Cycle
+        model), 'version' (fit round/date/code: the Daily values of the unit factors carry it)."""
+        if simple and self.simple_covers(code):
+            sid = self.models[code].get("series")
+            h = self.simple_header
+            return sid, {"params": SM.params_for(self.simple_doc, code), "newton": True, "kind": "simple",
+                         "source": h.get("description") or "",
+                         "version": f"simple {h.get('fit_round', '?')}/{h.get('date', '?')}/{h.get('code_version', '?')}",
+                         "model": resolve(self.models[code], self.series[sid]) if sid in self.series else self.models[code]}
         if not self.ok or not code or code not in self.models:
             return None
         sid = self.models[code].get("series")
         if sid not in (self.doc.get("series") or []):
             return None
-        return sid, {"params": RF.for_hw(self.params, code), "newton": self.params["_newton"],
-                     "source": self.header.get("description") or "",
+        h = self.header
+        return sid, {"params": RF.for_hw(self.params, code), "newton": self.params["_newton"], "kind": "cycle",
+                     "version": f"{h.get('fit_round', '?')}/{h.get('date', '?')}/{h.get('code_version', '?')}",
+                     "source": h.get("description") or "",
                      "model": resolve(self.models[code], self.series[sid])}

@@ -170,10 +170,13 @@ def hz_axis(hz_lo: float, hz_hi: float, n: int = GRID_HZ_N, dense_below: float |
 def build(p_cycle: dict, lpm: float, heat_factor: float, hz_lo: float, hz_hi: float,
           airs=GRID_AIR, rets=GRID_RET, n_hz: int = GRID_HZ_N, rhs=GRID_RH, pump_kw=None,
           hzs: list[float] | None = None) -> dict:
-    """Solve the fitted Cycle model on the grid (in the executor: len(rhs)·len(airs)·len(rets)·n_hz cycle solves). Per
-    (humidity, air, return) a column over Hz of [Hz, heat kW (× the Unit heat factor), electricity kW (+ the pump)]; points that do not
-    solve (or give no heat) are left out; a column keeps only rising heat. Returns the stored form."""
-    from . import cycle_model as RF
+    """Solve the unit model (unit_model.py: the Simple model or the fitted Cycle model) on the grid (in the executor:
+    len(rhs)·len(airs)·len(rets)·n_hz solves). Per (humidity, air, return) a column over Hz of [Hz, heat kW (× the
+    Unit heat factor), electricity kW (+ the pump)]; points that do not solve (or give no heat) are left out; a column
+    keeps only rising heat and ends where the electricity passes the unit's current limit (Simple model: the service
+    manual's Total Running Current Control). Returns the stored form."""
+    from . import unit_model as RF
+    plim = RF.power_limit_kw(p_cycle)
     hzs = list(hzs) if hzs else hz_axis(hz_lo, hz_hi, n_hz, GRID_HZ_DENSE)
     pk = pump_kw(lpm) if pump_kw else 0.0
     t0 = _time.time()
@@ -196,6 +199,8 @@ def build(p_cycle: dict, lpm: float, heat_factor: float, hz_lo: float, hz_hi: fl
                     if col and q <= col[-1][1] + 1e-6:     # heat must rise with the frequency
                         bad += 1
                         continue
+                    if plim is not None and e - pk > plim and col:   # the current limit: no higher frequency
+                        break
                     col.append([round(hz, 2), round(q, 4), round(e, 4)])
                 row.append(col)
             cols.append(row)

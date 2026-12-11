@@ -1,0 +1,86 @@
+# The Simple model's parameters (simple_model.py, ADR-0008): the steady R32 cycle fitted on the table points of
+# the J monobloc. Every value a mapping {value, source}; read by the strict YAML subset and validated by
+# simple_model.validate. A Model listed under "models" uses the Simple model instead of the fitted Cycle model
+# (hardware/fitted_model.yaml); every other Model keeps the Cycle model.
+header:
+  format: 1
+  fit_round: "SVA11"
+  date: "2026-12-11"
+  code_version: "simple-v9 2fa95db"
+  run: "GitHub Actions run 48728152783"
+  description: "round SVA11 job SVA11-pin5jF1: simple v9d on the J monobloc table points (135 points; electricity MAPE 6.07 %, bias -0.06 %; 5J 7.39, 7J 4.94, 9J 5.75 %); one shared 7J/9J fan scale; validated on 4 public 7J units of heatpumpmonitor.org (day MAPE 6.34 % with the weather air, 4.32 % with the unit factor; round SVA11V run 48728614619)"
+parameters:
+  cv:
+    value: 0.044917
+    source: "model build round SVA11 (GitHub Actions run 48728152783, 11 Dec 2026), study simple_v9d: one fit of MDC05J3E5, MDC07J3E5 and MDC09J3E5 on their table points (Panasonic service manual tables and Heat Pump KEYMARK EN 14825 points); 5J full-load cells at the Model file frequency_max_steps with the current limit"
+    note: "clearance (volumetric) loss of the rotary compressor, bounded 0.02-0.05"
+  e0:
+    value: 0.735748
+    source: "model build round SVA11 (GitHub Actions run 48728152783, 11 Dec 2026), study simple_v9d: one fit of MDC05J3E5, MDC07J3E5 and MDC09J3E5 on their table points (Panasonic service manual tables and Heat Pump KEYMARK EN 14825 points); 5J full-load cells at the Model file frequency_max_steps with the current limit"
+    note: "isentropic efficiency at pressure ratio 3"
+  e1:
+    value: 0.259452
+    source: "model build round SVA11 (GitHub Actions run 48728152783, 11 Dec 2026), study simple_v9d: one fit of MDC05J3E5, MDC07J3E5 and MDC09J3E5 on their table points (Panasonic service manual tables and Heat Pump KEYMARK EN 14825 points); 5J full-load cells at the Model file frequency_max_steps with the current limit"
+    note: "efficiency loss per (ln r - ln 3) squared"
+  g:
+    value: 0.588538
+    source: "model build round SVA11 (GitHub Actions run 48728152783, 11 Dec 2026), study simple_v9d: one fit of MDC05J3E5, MDC07J3E5 and MDC09J3E5 on their table points (Panasonic service manual tables and Heat Pump KEYMARK EN 14825 points); 5J full-load cells at the Model file frequency_max_steps with the current limit"
+    note: "kg/s effective air mass flow x coil effectiveness at 520 rpm"
+  hzs:
+    value: 0.929805
+    source: "model build round SVA11 (GitHub Actions run 48728152783, 11 Dec 2026), study simple_v9d: one fit of MDC05J3E5, MDC07J3E5 and MDC09J3E5 on their table points (Panasonic service manual tables and Heat Pump KEYMARK EN 14825 points); 5J full-load cells at the Model file frequency_max_steps with the current limit"
+    note: "compressor revolutions per HeishaMon Hz x displacement error"
+  ks:
+    value: 0.029718
+    source: "model build round SVA11 (GitHub Actions run 48728152783, 11 Dec 2026), study simple_v9d: one fit of MDC05J3E5, MDC07J3E5 and MDC09J3E5 on their table points (Panasonic service manual tables and Heat Pump KEYMARK EN 14825 points); 5J full-load cells at the Model file frequency_max_steps with the current limit"
+    note: "efficiency loss per (Hz/50) squared"
+  b:
+    value: 3.0
+    source: "fixed in the fit (round SVA11 flags): --b 3"
+    note: "K heat exchanger approach at 5 kW"
+  split:
+    value: 0.5
+    source: "fixed in the fit (round SVA11 flags): --split 0.5"
+    note: "share of that approach on the evaporator"
+  asc:
+    value: 2.0
+    source: "fixed in the fit (round SVA11 flags): --sc-mode ret, asc default 2"
+    note: "K: the liquid leaves the condenser at most this above the return water"
+  fan_exp:
+    value: 0.75
+    source: "fixed in the fit (round SVA11 flags): --fan-exp 0.75"
+    note: "coil air flow exponent on the fan speed"
+  fan0:
+    value: 0.02
+    source: "assumed (simple_v9d default): 5J service manual DC fan 60 W output, 520 rpm at the heating rating; 20 W input there"
+    note: "kW fan input at 520 rpm"
+  d:
+    value: 0.30797
+    source: "model build round SVA11 (GitHub Actions run 48728152783, 11 Dec 2026), study simple_v9d: one fit of MDC05J3E5, MDC07J3E5 and MDC09J3E5 on their table points (Panasonic service manual tables and Heat Pump KEYMARK EN 14825 points); 5J full-load cells at the Model file frequency_max_steps with the current limit"
+    note: "the fit's defrost loss per g frost per kg air; NOT applied by the integration (clean coil: defrost_plan adds the defrosts)"
+  pfac:
+    value: 0.965151
+    source: "model build round SVA11 (GitHub Actions run 48728152783, 11 Dec 2026), study simple_v9d: one fit of MDC05J3E5, MDC07J3E5 and MDC09J3E5 on their table points (Panasonic service manual tables and Heat Pump KEYMARK EN 14825 points); 5J full-load cells at the Model file frequency_max_steps with the current limit"
+    note: "electricity at the current limit = 230 V x X x pfac (service manual Total Running Current Control)"
+models:
+  MDC05J3E5:
+    fan_scale:
+      value: 1.0
+      source: "model build round SVA11 (run 48728152783): one fan scale shared by the 7J and 9J (fitted, --fan-tie 1.0); the 5J is the reference (1.0)"
+    current_limit_kw:
+      value: 2.442
+      source: "Panasonic service manual PAPAMY1904027CE, Total Running Current Control, heating: X = 11 A; 230 V x X x pfac (pfac from round SVA11)"
+  MDC07J3E5:
+    fan_scale:
+      value: 0.970714
+      source: "model build round SVA11 (run 48728152783): one fan scale shared by the 7J and 9J (fitted, --fan-tie 1.0); the 5J is the reference (1.0)"
+    current_limit_kw:
+      value: 3.330
+      source: "Panasonic service manual PAPAMY1904027CE, Total Running Current Control, heating: X = 15 A; 230 V x X x pfac (pfac from round SVA11)"
+  MDC09J3E5:
+    fan_scale:
+      value: 0.970714
+      source: "model build round SVA11 (run 48728152783): one fan scale shared by the 7J and 9J (fitted, --fan-tie 1.0); the 5J is the reference (1.0)"
+    current_limit_kw:
+      value: 3.330
+      source: "Panasonic service manual PAPAMY1904027CE, Total Running Current Control, heating: X = 15 A; 230 V x X x pfac (pfac from round SVA11)"

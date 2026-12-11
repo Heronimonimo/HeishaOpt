@@ -28,6 +28,7 @@ import time as _time
 from typing import Callable, Iterable
 
 from . import cycle_model as RF
+from . import unit_model as UMOD
 from . import unitmap as UM
 from . import defrost_plan as DP
 from .const import SRC_FREQ, SRC_HEAT, SRC_HUMIDITY, SRC_OUTDOOR, SRC_OUTLET
@@ -127,7 +128,7 @@ def steady_recorder(rows: list[dict]) -> list[dict]:
 def heat_ratio(p: dict, r: dict) -> float | None:
     """Measured heat ÷ the cycle model's heat at the measured compressor speed, return and flow (None: not solvable)."""
     try:
-        qm = RF.heating(p, r["f"], r["inlet"], r["lpm"], r["out"], r.get("rh"), None).heat_kw
+        qm = UMOD.heating(p, r["f"], r["inlet"], r["lpm"], r["out"], r.get("rh"), None).heat_kw
     except (ValueError, OverflowError, ZeroDivisionError):
         return None
     return r["q"] / qm if qm > 0.05 else None
@@ -257,10 +258,10 @@ def power_for_heat(p: dict, q: float, flow_t: float, lpm: float, air: float, rh:
     qm = q / max(0.05, heat_factor_)
     ret = flow_t - q / (RF.CW * max(0.5, lpm))
     try:
-        hz = RF.hz_for_heat(p, qm, ret, lpm, air, rh, hi=HZ_SEARCH_MAX)
+        hz = UMOD.hz_for_heat(p, qm, ret, lpm, air, rh, hi=HZ_SEARCH_MAX)
         if hz is None:
             return None
-        return RF.heating(p, hz, ret, lpm, air, rh, None).power_kw + pump_kw(lpm), hz
+        return UMOD.heating(p, hz, ret, lpm, air, rh, None).power_kw + pump_kw(lpm), hz
     except (ValueError, OverflowError, ZeroDivisionError):
         return None
 
@@ -320,14 +321,23 @@ class UnitFactorsMixin:
             _LOGGER.debug("Repair issue for the fitted model failed: %s", err)
 
     def fitted_spec(self) -> tuple[str, dict] | None:
-        return self.fitted_model().for_model(getattr(self, "table_key", None))
+        """The unit model of this Model: the Simple model where hardware/simple_model.yaml has it (unless
+        internal_settings.simple_model is off), else the fitted Cycle model (ADR-0008)."""
+        return self.fitted_model().for_model(getattr(self, "table_key", None),
+                                             simple=bool(self.settings.get("simple_model", True)))
 
     def fitted_params(self, spec: dict) -> dict:
-        """The fitted parameters of this Model; '_newton': solved to convergence as fitted (per call, cycle_model)."""
+        """The unit model's parameters of this Model; Cycle model: '_newton': solved to convergence as fitted."""
+        if spec.get("kind") == "simple":
+            return dict(spec["params"])
         return {**RF.defaults(), **spec["params"], "_newton": bool(spec.get("newton", True))}
 
     def fitted_version(self) -> str:
-        """The fitted model's version: its fit round, date and code version (the Daily values carry it)."""
+        """The unit model's version: its kind, fit round, date and code version (the Daily values carry it: a change
+        of model recomputes them from the own history)."""
+        found = self.fitted_spec()
+        if found and found[1].get("version"):
+            return found[1]["version"]
         h = self.fitted_model().header or {}
         return f"{h.get('fit_round', '?')}/{h.get('date', '?')}/{h.get('code_version', '?')}"
 
@@ -586,6 +596,8 @@ class UnitFactorsMixin:
                 "source": found[1]["source"] if found else None,
                 "fitted_model": {"in_use": fm.ok, "version": self.fitted_version(), "header": fm.header,
                                  "problems": fm.problems or None},
+                "unit_model_kind": found[1].get("kind") if found else None,
+                "simple_model": {"header": fm.simple_header, "problems": fm.simple_problems or None},
                 "unit_heat_factor": self.unit_heat_factor(),
                 "unit_model": {**self.unit_model().info(), "note": self._map_note},
                 "unit_frequency_factor": self.unit_freq,

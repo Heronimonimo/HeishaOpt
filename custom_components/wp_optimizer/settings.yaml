@@ -587,6 +587,7 @@ internal_settings:              # former settings, fixed since step 7 (no entity
   step_min: 15                  # plan step [min]
   lowload: true                 # low-load mode: the minimum load at the minimum frequency
   series_shadow: true           # the fitted model against the measurements, live once a minute (sensor.wpo_fitted_model)
+  simple_model: true            # the Simple model (hardware/simple_model.yaml, ADR-0008) for its Models; false: the Cycle model
 
 # place (step 8, docs/settings-placement.md): "setup" = the setup questions (also Reconfigure), "options" = Configure
 # (the options flow, expert); without it the setting is an entity (daily use, automations). The learned model values

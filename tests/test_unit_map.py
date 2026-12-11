@@ -13,7 +13,7 @@ MH = importlib.import_module("wpo.measured_history")
 RT = importlib.import_module("wpo.reference_tables")
 
 FM = HC.FittedModel()
-sid, spec = FM.for_model("MDC05J3E5")
+sid, spec = FM.for_model("MDC05J3E5", simple=False)   # the Cycle model (the Simple model: test_simple_model.py)
 p = {**RF.defaults(), **spec["params"], "_newton": bool(spec.get("newton", True))}
 model, series = FM.models["MDC05J3E5"], FM.series["J"]
 limits = FL.resolve(model.get("frequency_limits"), series.get("frequency_limits"), None, series["frequency_grid_outdoor_c"])
