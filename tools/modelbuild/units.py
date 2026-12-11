@@ -1,6 +1,6 @@
 """The model build's own data (ADR-0001, Q13): which public monitored units belong to which hardware, per build label.
 The hardware itself (refrigerant, displacement, fans, airflow, plate exchanger, rated fan speeds) comes from the
-integration's Series and Model files (custom_components/wp_optimizer/hardware), read by hardware_config.py.
+integration's Series and Model files (tools/modelbuild/hw/hardware), read by hardware_config.py.
 
 A build label is a Series (J, TC, L) or, for a Model fitted with its own sizes, a short name for that Model (L9: the
 WH-WDG09LE5, a Model of the L Series). LABEL_HW gives the cycle model's hardware name of each label.

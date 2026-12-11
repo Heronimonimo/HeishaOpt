@@ -44,7 +44,7 @@ def read_yaml(path: str) -> dict:
     return _CFG.load(path)
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..'))
-HW = os.path.join(ROOT, 'custom_components/wp_optimizer/hardware')
+HW = os.path.join(ROOT, 'tools/modelbuild/hw/hardware')
 CW = 4.186 / 60.0                     # kW per (l/min · K)
 ELECTRONICS_KW = 0.010                # the study's power includes the unit's controls/electronics: kept in the map
 OUT = 'models'                        # the workflow uploads models/ (and models/*.map.gz)

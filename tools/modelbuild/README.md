@@ -6,7 +6,7 @@ air, humidity, return water, pump flow and compressor frequency, shipped in `cus
 no Home Assistant; run from the repository root. Builds run on GitHub Actions, not on the Home Assistant machine.
 
 The hardware (refrigerant, displacement, fans, plate exchanger, frequency limits, table points, KEYMARK aux powers)
-comes from the Series and Model files (`custom_components/wp_optimizer/hardware/`); `units.py` / `config/units.yaml` say
+comes from the Series and Model files (`tools/modelbuild/hw/hardware/`); `units.py` / `config/units.yaml` say
 which public monitored units belong to which build label.
 
 - **Fit** — `studies/simple_v9d.py`: the Simple model fitted on the Panasonic table points and the HP KEYMARK points of

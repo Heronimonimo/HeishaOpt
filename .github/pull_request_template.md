@@ -4,7 +4,7 @@
 
 ## Sources (hardware files)
 
-<!-- Changing anything under custom_components/wp_optimizer/hardware? Every value needs a source: name the document
+<!-- Changing anything under tools/modelbuild/hw/hardware? Every value needs a source: name the document
 (service manual, data book, Keymark certificate: edition and page) or describe the measurement. Unknown values stay
 null with a note. Do not hand-edit the unit maps (maps/): the model build writes them. -->
 

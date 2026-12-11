@@ -1,5 +1,5 @@
 """The manufacturer table points in the Model files (ADR-0006): writes the `table_points` section of
-custom_components/wp_optimizer/hardware/models/<code>.yaml.
+tools/modelbuild/hw/hardware/models/<code>.yaml.
 
 Two kinds of source, each point with its source (ADR-0004):
 - `panasonic`: the Model's full-load heating capacity table (service manual 'Heating Capacity Table', the Aquarea
@@ -36,7 +36,7 @@ import re
 from . import core
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-MODELS_DIR = os.path.join(HERE, '..', '..', 'custom_components', 'wp_optimizer', 'hardware', 'models')
+MODELS_DIR = os.path.join(HERE, 'hw', 'hardware', 'models')
 CLIMATES = {3: 'average', 2: 'colder', 1: 'warmer'}
 CLIMATE_CODE = {v: k for k, v in CLIMATES.items()}
 T_DESIGN = {3: -10.0, 2: -22.0, 1: 2.0}             # EN 14825 design temperature per climate

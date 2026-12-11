@@ -14,7 +14,7 @@ sys.path.insert(0, HERE)
 import ha_stub  # noqa: E402
 ha_stub.install()
 PKG = os.path.join(HERE, "..", "custom_components", "wp_optimizer")
-pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG]; sys.modules["wpo"] = pkg
+pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools", "modelbuild", "hw")]; sys.modules["wpo"] = pkg
 HR = importlib.import_module("wpo.heishamon_rules")
 HC = importlib.import_module("wpo.hardware_config")
 

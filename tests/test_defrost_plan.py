@@ -3,7 +3,7 @@ only when the heater may run and the manual's condition holds, and the unit's ow
 import importlib, os, random, sys, types
 
 PKG = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), "..", "custom_components", "wp_optimizer")
-pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG]; sys.modules["wpo"] = pkg
+pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools", "modelbuild", "hw")]; sys.modules["wpo"] = pkg
 DP = importlib.import_module("wpo.defrost_plan")
 
 # the rate: highest around 0 °C, humid air more, almost none above 6 °C; linear between bands, flat beyond the ends

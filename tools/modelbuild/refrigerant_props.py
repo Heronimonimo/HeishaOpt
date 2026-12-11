@@ -4,7 +4,7 @@ coefficient table. R32 is fitted too, as a check that the generator reproduces t
 
     python -m tools.modelbuild.refrigerant_props <series> --name X [--fluids R290,R32] [--yaml]   (CI: pip install CoolProp numpy)
 
---yaml writes custom_components/wp_optimizer/hardware/refrigerants/<fluid>.yaml (one file per refrigerant, read by the
+--yaml writes tools/modelbuild/hw/hardware/refrigerants/<fluid>.yaml (one file per refrigerant, read by the
 integration; never edited by hand) with a header: source and CoolProp version, date, valid range and the fits' errors.
 
 Forms (x: °C / 70 for saturation; ln p / sc for tsat):

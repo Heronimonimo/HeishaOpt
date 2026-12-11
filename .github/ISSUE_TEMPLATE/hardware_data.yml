@@ -1,5 +1,5 @@
 name: Hardware data
-description: Add or correct a value in the hardware files (custom_components/wp_optimizer/hardware)
+description: Add or correct a value in the hardware files (tools/modelbuild/hw/hardware)
 title: "Hardware data: <Model or Series> <what>"
 labels: ["hardware data"]
 body:

@@ -169,7 +169,7 @@ def file_steps(model):
     """The Model file's frequency_max_steps as [(up_to_c or None, max_hz or None)] (a reading up to and including
     up_to_c takes max_hz; null max_hz: unknown there), or None."""
     import re as _re
-    txt = open(os.path.join(v9.ROOT, 'custom_components/wp_optimizer/hardware/models', f'{model}.yaml')).read()
+    txt = open(os.path.join(v9.ROOT, 'tools/modelbuild/hw/hardware/models', f'{model}.yaml')).read()
     if 'frequency_max_steps:' not in txt:
         return None
     blk = _re.split(r'\n(?=[a-z_]+:)', txt.split('frequency_max_steps:\n', 1)[1], maxsplit=1)[0]
@@ -545,7 +545,7 @@ def load_points(models):
     for m in models:
         p, lim = v9.read_model(m, 30.0 if OPT.get('with25') else 15.0)
         p = [x for x in p if x['ta'] <= 15 or x['src'] == 'pan']
-        txt = open(os.path.join(v9.ROOT, 'custom_components/wp_optimizer/hardware/models', f'{m}.yaml')).read()
+        txt = open(os.path.join(v9.ROOT, 'tools/modelbuild/hw/hardware/models', f'{m}.yaml')).read()
         conf = 'low' if 'max_hz_confidence: "low"' in txt else 'medium'
         import re as _re
         mq = _re.search(r'rated_w35_heat_kw:\s*([0-9.]+)', txt)

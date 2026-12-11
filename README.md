@@ -145,7 +145,7 @@ While the boost is on, the guard is checked again after every start, daily at 04
 
 ## Sharing your heat pump's hardware data
 
-The hardware files (`custom_components/wp_optimizer/hardware/`) hold what is known per Model: frequency limits per outdoor temperature, plate counts, heater stages and so on, each value with its source. Blanks are `null`; your installation fills them for itself from its own data, and you can help other owners of the same Model:
+The hardware files (`tools/modelbuild/hw/hardware/`) hold what is known per Model: frequency limits per outdoor temperature, plate counts, heater stages and so on, each value with its source. Blanks are `null`; your installation fills them for itself from its own data, and you can help other owners of the same Model:
 
 1. Press **Export hardware data** (or call `wp_optimizer.export_hardware_data`). A notification shows a draft: per outdoor point the minimum, maximum and minimum stable compressor frequency your unit showed, and the hours behind each value. It holds aggregated values only: no time series, no location, no entity names.
 2. Review it and paste it into the **Hardware data** issue form on GitHub, or open a pull request on the Model file. Values from a service manual or the heat pump's menu are welcome too; please name the source.

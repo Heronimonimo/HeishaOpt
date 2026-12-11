@@ -204,7 +204,7 @@ def datasheet(par):
 
 # ------------------------------------------------------------------------ table points from the Model file
 def read_model(code, tmax=15.0):
-    txt = open(os.path.join(ROOT, 'custom_components/wp_optimizer/hardware/models', f'{code}.yaml')).read()
+    txt = open(os.path.join(ROOT, 'tools/modelbuild/hw/hardware/models', f'{code}.yaml')).read()
     lim = []
     fl = txt.split('frequency_limits:')[1]
     for m in re.finditer(r'outdoor_c: ([-\d.]+)[^\n]*\n?\s*min_hz: ([\d.]+)[^\n]*\n?\s*max_hz: ([\d.]+)', fl):

@@ -11,7 +11,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 import ha_stub
 ha_stub.install()
 PKG = os.path.join(os.path.dirname(__file__), "..", "custom_components", "wp_optimizer")
-pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG]; sys.modules["wpo"] = pkg
+pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools", "modelbuild", "hw")]; sys.modules["wpo"] = pkg
 M = lambda n: importlib.import_module("wpo." + n)
 
 SNAPSHOT = {'fitting.FIT_FETCH_DAYS': 400,
