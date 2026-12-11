@@ -13,6 +13,8 @@
 # ---------------------------------------------------------------- fit (model.py, coordinator.py)
 fit:
   fetch_days: 400                # d of hourly statistics fetched for the fit (it uses the last fit_days heating days of them)
+  water_loop_days: 7             # d of the recorder's 5-minute statistics for the Water loop model and the off-drop fit
+  freq_learn_days: 365           # d of hourly statistics the frequency limits are learned from (the blanks of the Model's)
   fallback_h: 36                 # h: learn anyway when no new prices arrived for this long
   new_prices_h: 3                # h: a fit is due when the price list reaches this much further than before (next day's prices)
   net_ratio_min_hours: 24        # heat source "auto": the net heat (flow × ΔT) where recorded, before that HeishaMon's
@@ -146,10 +148,7 @@ forecast:
   open_meteo_keep_h: 6           # h: the last Open-Meteo forecast is used this long when it cannot be fetched
   open_meteo_days: 3             # days of Open-Meteo forecast
   location_decimals: 1           # the home location sent to Open-Meteo is rounded to this many decimals (0.1° ≈ 10 km)
-  log_every_min: 60              # min: a snapshot of the weather forecast and the measured weather at most this often
                                  # (fclog.py: to fit how the forecast error fades with lead time)
-  log_keep_days: 90              # days the forecast log keeps
-  log_lead_h: 48                 # h: forecast hours per snapshot
   climate_years: 30              # years of daily mean temperatures (Open-Meteo archive) for how often each outdoor
                                  # temperature occurs (climate.py; the dashboard's heat-balance graphs)
   climate_refresh_days: 365      # days: the climate is fetched again after this long (or when the location changes)
@@ -429,9 +428,7 @@ capacity:
 statistics:
   five_min_days: 10              # d of 5-minute statistics fetched for the start-up profile (the recorder keeps ~10)
   heater_min_h: 0.01             # h: heater hours that rose by more than this in an hour: the backup heater ran
-  history_keep_days: 180         # d of the 5-minute model history kept
   history_max_gap_s: 600         # s: a longer gap between samples is not integrated (HA was down)
-  history_cover_s: 150.0         # s: a 5-minute value needs at least this much sampled (half the slot)
 
 # ---------------------------------------------------------------- energy meters as power (power.py)
 power:

@@ -882,11 +882,12 @@ for _k in ("freqctl.HzCorrection()", "freqctl._T['hz_corr_min_kw']", "freqctl._T
     assert SNAPSHOT.pop(_k, None) is not None or LIFTED.pop(_k, None) is not None, _k
 # maps only (ADR-0009): the capacity learning, the reference tables and the table COP, the frost zone, the fitted model
 # and its unit-map grid, the default unit and the support levels are gone; the Model list comes from the manifest
-_GONE = ["capacity.LEARN_MAX_READING", "model.RH_RATED"]
+_GONE = ["capacity.LEARN_MAX_READING", "model.RH_RATED", "measured_history.KEEP_DAYS", "measured_history.COVER_S"]
 for _k in _GONE:
     assert SNAPSHOT.pop(_k, None) is not None or LIFTED.pop(_k, None) is not None, _k
 for _k in ("table", "capacity_learned"):
     SNAPSHOT["optimizer.Settings()"].pop(_k)
+SNAPSHOT["optimizer.Settings()"]["pump_flows"] = ()   # pump flow in the plan (from the pump curve)
 SNAPSHOT["const.SELECTS"]["hp_model"] = ("Heat pump model", ["auto", "none"] + c._map_codes(),
                                          *SNAPSHOT["const.SELECTS"]["hp_model"][2:])
 now = {}

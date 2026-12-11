@@ -1,29 +1,22 @@
-"""Coordinator mixin: the unit map of this Model (ADR-0009: downloaded per Model, mapfile.py), the Unit outdoor offset
-and the live comparison of the map's electricity with the measured one.
+"""Coordinator mixin: the unit map of this Model (ADR-0009: downloaded per Model, mapfile.py) and the live comparison
+of the map's electricity with the measured one (always on).
 
 The heat pump's numbers come only from the unit map; a Model without one is not supported (no plan). The map is
-never fitted or scaled locally (no unit level factor).
-
-  Unit outdoor offset  per hour of the day, the median of (the unit's own outdoor reading − the outdoor temperature the
-                       forecast predicts) over the last 30 days; after a jump (a menu change or a moved sensor) only the
-                       days since count. Model-free. The plan looks up Frequency limits at forecast + offset.
-
-The live comparison of the map's electricity with the measured one is always on."""
+never fitted or scaled locally (no unit level factor)."""
 from __future__ import annotations
 
 import logging
 import statistics as S
 import time as _time
-from typing import Callable, Iterable
 
 from . import mapfile as MF
 from . import unitmap as UM
 from .const import SRC_FREQ, SRC_HUMIDITY, SRC_OUTDOOR, SRC_OUTLET
-from .measured_history import FIELDS as HIST_FIELDS, pump_kw
+from .measured_history import pump_kw
 
 _LOGGER = logging.getLogger(__name__)
 
-UPDATE_S = 86400             # the outdoor offset is updated once a day
+UPDATE_S = 86400             # the unit map is checked once a day
 RETRY_S = 3600               # without an update yet: try again at most this often
 EVAL_S = 60                  # the live comparison: one model evaluation per minute (in the executor)
 TRACK_S = 86400              # the live comparison keeps a day
@@ -31,56 +24,9 @@ MIN_HEAT_KW = 0.3
 MIN_HZ = 16.0
 MIN_LPM = 5.0
 SWITCH_SETTLE_S = 600        # s: the live comparison waits this long after the valve switched (house ↔ tank)
-WINDOW_DAYS = 30             # the outdoor offset uses the last 30 days
-JUMP_K = 2.0                 # K: two days in a row this far from the period's median: the outdoor offset jumped
-MIN_ROWS_HOUR = 6            # 5-minute rows per hour of the day before that hour has its own offset
 
 
 # ============================================================================================ pure calculations
-def history_rows(rows: Iterable[list]) -> list[dict]:
-    """The integration's own 5-minute history rows (lists in measured_history.FIELDS order) as dicts."""
-    return [dict(zip(HIST_FIELDS, r)) for r in rows]
-
-
-def outdoor_offset(rows: list[dict], day_of: Callable[[float], str], hour_of: Callable[[float], int],
-                   today: str) -> dict:
-    """The Unit outdoor offset from the own 5-minute history: the unit's own reading (hp_out) − the outdoor temperature
-    (out), on the periods without the alternative sensor (it lowers the reading on purpose; its own offset is reported
-    apart). Daily medians over the last WINDOW_DAYS days; a jump (two days in a row more than JUMP_K from the median
-    of the days before) starts a new period. → {value (all hours), by_hour {h: K}, days, jump, alternative}"""
-    per_day: dict[str, list[tuple[int, float]]] = {}
-    alt_d: list[float] = []
-    for r in rows:
-        a, b = r.get("hp_out"), r.get("out")
-        if a is None or b is None:
-            continue
-        d = day_of(r["ts"])
-        if d >= today:
-            continue
-        if (r.get("alt") or 0.0) >= 0.5:
-            alt_d.append(a - b)
-            continue
-        per_day.setdefault(d, []).append((hour_of(r["ts"]), a - b))
-    days = sorted(per_day)[-WINDOW_DAYS:]
-    med = {d: S.median(x for _, x in per_day[d]) for d in days}
-    start, jump = 0, None
-    for i in range(1, len(days)):
-        base = S.median(med[d] for d in days[start:i])
-        if abs(med[days[i]] - base) > JUMP_K and i + 1 < len(days) and abs(med[days[i + 1]] - base) > JUMP_K:
-            start, jump = i, days[i]
-    use = days[start:]
-    if not use:
-        return {"value": None, "by_hour": {}, "days": 0, "jump": jump, "alternative": None}
-    vals = [x for d in use for x in per_day[d]]
-    allv = S.median(x for _, x in vals)
-    hours: dict[int, list[float]] = {}
-    for h, x in vals:
-        hours.setdefault(h, []).append(x)
-    by_hour = {h: round(S.median(v), 2) if len(v) >= MIN_ROWS_HOUR else round(allv, 2) for h, v in sorted(hours.items())}
-    return {"value": round(allv, 2), "by_hour": by_hour, "days": len(use), "jump": jump,
-            "alternative": round(S.median(alt_d), 2) if len(alt_d) >= MIN_ROWS_HOUR else None}
-
-
 def power_for_heat(u, q: float, flow_t: float, lpm: float, air: float, rh: float | None) -> tuple[float, float] | None:
     """(kW electricity incl. the pump and the electronics, Hz) for the measured heat q (kW) at outlet flow_t, flow lpm
     and outdoor air from the unit map (mapfile.MapUnit), the plan's way round; None when the map has no such point."""
@@ -101,7 +47,7 @@ def _integration_version() -> str:
 # ============================================================================================ the coordinator part
 class UnitMixin:
     def _unit_init(self) -> None:
-        self.unit_offset: dict = {}
+        self.usual_lpm: float | None = None    # the pump's usual flow while running (the Water loop fit's rows)
         self._unit_busy = False
         self._unit_at = 0.0
         self._unit_note = "not computed yet"
@@ -113,36 +59,17 @@ class UnitMixin:
         self.unit_mapfile = None               # the downloaded unit map of this Model (mapfile.MapUnit), not stored
         self._mapfile_note = "no unit map loaded"
 
-    # ---------------------------------------------------------------------------------------------- the outdoor offset
-    def _day_of(self, ts: float) -> str:
-        from homeassistant.util import dt as dt_util
-        return dt_util.as_local(dt_util.utc_from_timestamp(ts)).date().isoformat()
-
-    def _hour_of(self, ts: float) -> int:
-        from homeassistant.util import dt as dt_util
-        return dt_util.as_local(dt_util.utc_from_timestamp(ts)).hour
-
-    def unit_outdoor_offset(self, ts: float | None = None) -> float | None:
-        """K to add to the forecast's outdoor temperature for the unit's own reading at that hour (Frequency limits)."""
-        o = self.unit_offset or {}
-        if o.get("value") is None:
-            return None
-        h = self._hour_of(ts if ts is not None else _time.time())
-        return (o.get("by_hour") or {}).get(h, (o.get("by_hour") or {}).get(str(h), o["value"]))
-
     def unit_stored(self) -> dict:
-        return {"offset": self.unit_offset, "at": self._unit_at}
+        return {"lpm": self.usual_lpm}
 
     def unit_load(self, data: dict | None) -> None:
         if not isinstance(data, dict):
             return
-        if isinstance(data.get("offset"), dict):
-            self.unit_offset = data["offset"]
-        self._unit_at = float(data.get("at") or 0.0)   # (an old "grid" of the fitted model is ignored)
+        if isinstance(data.get("lpm"), (int, float)):  # (an old "offset" or "grid" is ignored)
+            self.usual_lpm = float(data["lpm"])
 
     async def async_update_unit(self, force: bool = False) -> None:
-        """The Unit outdoor offset from the own 5-minute history (daily, in the executor) and the unit map. Never
-        breaks the integration."""
+        """The Model and its unit map (daily, or at once when the Model becomes known). Never breaks the integration."""
         if self._unit_busy:
             return
         now = _time.time()
@@ -151,26 +78,21 @@ class UnitMixin:
         self._resolve_model()                          # (not resolve_model: that schedules this update on a change)
         self._unit_busy = True
         try:
-            own = history_rows(getattr(self, "mhist").rows)
-            self.unit_offset = await self.hass.async_add_executor_job(outdoor_offset, own, self._day_of, self._hour_of,
-                                                                      self._day_of(now))
             code = getattr(self, "model_code", None)
             self._unit_note = f"Model {code}" if code else "Model unknown or not supported"
             self._unit_at = now if code else 0.0           # model unknown: retry soon
-            self._store.async_delay_save(self._stored, 5)
             self.hass.async_create_task(self.async_load_unit_mapfile())
         except Exception as err:  # noqa: BLE001 - never break the integration
-            _LOGGER.warning("Unit outdoor offset failed: %s", err)
+            _LOGGER.warning("Unit update failed: %s", err)
             self._unit_note = f"failed: {err}"
         finally:
             self._unit_busy = False
 
     # ---------------------------------------------------------------------------------------------- the unit map
     def _usual_lpm(self) -> float:
-        """The pump's usual flow while the compressor runs (the own history's median), else unitmap.DEFAULT_LPM."""
-        v = [r["lpm"] for r in history_rows(getattr(self, "mhist").rows)[-12 * 24 * 30:]
-             if r.get("lpm") is not None and (r.get("hz") or 0) >= MIN_HZ and r["lpm"] >= MIN_LPM]
-        return float(S.median(v)) if len(v) >= 12 else UM.DEFAULT_LPM
+        """The pump's usual flow while the compressor runs (the Water loop fit's 5-minute rows), else
+        unitmap.DEFAULT_LPM."""
+        return self.usual_lpm or UM.DEFAULT_LPM
 
     def _limit_rows(self) -> list[dict] | None:
         try:
@@ -316,14 +238,6 @@ class UnitMixin:
                 "unit_model": {**(mu.info() if mu else {"source": None}), "map_file": self._mapfile_note},
                 "now": last if last and now - dt_util.parse_datetime(last["at"]).timestamp() < 3 * EVAL_S else None,
                 "last_hour": self._track_stats(now - 3600), "last_day": self._track_stats(now - 86400)}
-
-    # ---------------------------------------------------------------------------------------------- sensor attributes
-    def unit_outdoor_offset_attrs(self) -> dict:
-        o = self.unit_offset or {}
-        return {"by_hour": o.get("by_hour") or {}, "days_used": o.get("days", 0), "last_jump": o.get("jump"),
-                "alternative_sensor_offset": o.get("alternative"),
-                "definition": "the unit's own outdoor reading − the outdoor temperature (the forecast's), per hour of "
-                              "the day, over the last 30 days (since the last jump); without the alternative sensor"}
 
 
 def _read_bytes(path: str) -> bytes | None:

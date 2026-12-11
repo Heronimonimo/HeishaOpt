@@ -6,7 +6,7 @@ import importlib
 import os
 import sys
 import types
-from datetime import date
+from datetime import date, timedelta
 from zoneinfo import ZoneInfo
 
 sys.path.insert(0, os.path.dirname(__file__))
@@ -118,12 +118,12 @@ for x in hw[100:112]:
 r8 = run(hw)
 assert r8["status"] == "ok" and r8["measured_kwh"] < r["measured_kwh"], (r8, r)
 
-# the days to compute: not stored, or missing and young; today not yet
+# the days to compute: the last RECOMPUTE_DAYS before today not stored, or stored missing; today not yet
 stored = {"2026-12-01": {"status": "ok"}, "2026-12-02": {"status": "missing"}}
-days = S.days_to_compute(rows, stored, date(2026, 12, 4), TZ, 0.0)
-assert days == [date(2026, 12, 2), date(2026, 12, 3)], days
-assert S.days_to_compute(rows, stored, date(2026, 12, 30), TZ, 0.0)[0] == date(2026, 12, 3)
-assert S.days_to_compute([], {}, date(2026, 12, 4), TZ, 0.0) == []
+days = S.days_to_compute(stored, date(2026, 12, 4))
+assert date(2026, 12, 1) not in days and days[-2:] == [date(2026, 12, 2), date(2026, 12, 3)], days
+assert len(days) == S.RECOMPUTE_DAYS - 1 and days[0] == date(2026, 12, 4) - timedelta(days=S.RECOMPUTE_DAYS), days
+assert S.days_to_compute({}, date(2026, 12, 30))[0] == date(2026, 12, 30) - timedelta(days=S.RECOMPUTE_DAYS)
 out = S.compute_days(p, s, rows, [(T0 + h * 3600, T0 + (h + 1) * 3600, 0.3) for h in range(24)], [DAY], SET, TZ, False)
 assert out["2026-12-01"]["status"] == "ok"
 assert S.compute_days(None, s, rows, [], [DAY], SET, TZ, False)["2026-12-01"]["status"] == "missing"   # a failure: one day
@@ -144,14 +144,15 @@ yrows = [row(y0 + k * 300, 20.6, OUT, steady_q(), O._heat(p, s, steady_q(), 20.6
          for k in range(1, round((y1 - y0) / 300) + 1)]
 
 
-class MH_:
-    rows = yrows
+async def _rows(hass_, sources, start, end, net_heat=None):   # the recorder's 5-minute statistics (here: yesterday)
+    return [r for r in yrows if start.timestamp() < r[0] <= end.timestamp()]
+S.fetch_saving_rows = _rows
 
 
 class Coord:
     sources = {"price": "sensor.price"}
     settings = dict(SET, price_incl=True, hybrid=False)
-    fit, fit_at, mhist = object(), None, MH_()
+    fit, fit_at = object(), None
     def params(self):
         return p
     def unit_model(self):
@@ -180,8 +181,12 @@ async def tracker_run():
     assert len(t.prices) >= 23, len(t.prices)
     await t.async_run()
     out = t.panel()
-    assert [d["date"] for d in out["days"]] == [yday.isoformat()], out
-    assert out["days"][0]["status"] == "ok" and abs(out["days"][0]["saving"]) < 0.3, out["days"][0]
+    dd = {d["date"]: d for d in out["days"]}
+    assert dd[yday.isoformat()]["status"] == "ok" and abs(dd[yday.isoformat()]["saving"]) < 0.3, dd[yday.isoformat()]
+    assert all(d["status"] == "missing" for k, d in dd.items() if k != yday.isoformat())    # no statistics those days
+    for k in list(t.days):                                        # (the missing days are tried again)
+        if t.days[k].get("status") == "missing":
+            t.days[k] = {**t.days[k], "status": "ok"}
     await t.async_run()
     assert t.message == "up to date"
     Coord.fit = None

@@ -116,7 +116,7 @@
     set('sensor.wpo_heat_curve', '36 °C at -10 °C, 24 °C from 16 °C', { curve: { outside_low: -10, target_low: 36, outside_high: 16, target_high: 24 }, flow_lpm: 13, room: 21.25, coldest_outdoor: -10 });
     for (const [k, v] of Object.entries({ outside_low: -12, target_low: 40, outside_high: 15, target_high: 28 })) set('number.hp_z1_heat_curve_' + k + '_temp', v, { unit_of_measurement: '°C', min: -20, max: 60, step: 1 });
     set('sensor.wpo_activity', 'idle', { fit: { state: 'done', finished: fittedAt, duration_s: 41, result: 'ok' }, pump_calibration: {} });
-    set('sensor.wpo_unit_outdoor_offset', 0.4, { days_used: 30 }); Object.assign(S['sensor.wpo_corrected_flow_rate'].attributes, { flow_sensor: { zero_offset_lpm: 0.72 } });
+    Object.assign(S['sensor.wpo_corrected_flow_rate'].attributes, { flow_sensor: { zero_offset_lpm: 0.72 } });
     set('sensor.wpo_fitted_model', 'in use', { status: 'fitted model J (round VWS), in use', now: running(now) ? { power_kw: 0.81, hz: 31, heat_kw: 3.4, power_measured_kw: 0.84, hz_measured: 32 } : null, last_day: { minutes: 620, power_model_kwh: 9.8, power_measured_kwh: 10.1, bias_pct: -3 } });
     set('sensor.wpo_alt_sensor', 'off', { reason: 'not needed: the plan stays under the limit without it',
       defrost_guard: { status: 'ok', reason: 'the defrost guard matches', checked_at: iso(now - 3 * 3600), failed_checks: 0, heishamon: 'http://192.0.2.10', rules_version: 'heishaopt_r1_0123abcd', rules_found: 'heishaopt_r1_0123abcd', refused: null, boost_switched_off: null } });

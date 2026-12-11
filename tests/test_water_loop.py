@@ -74,8 +74,8 @@ assert pl_old.ok and all(abs(r["flow"] - r["water"]) < 0.11 for r in pl_old.step
 print(f"plan: €{pl.cost:.2f} ({pl.starts} starts), outlet model €{pl_old.cost:.2f} ({pl_old.starts} starts)")
 
 
-# loop_dt_table: from the pump steering's duty per heat, else the user's duty, else the flow measured while
-# heating, else the ΔT aimed for; None without an inlet reading
+# loop_dt_table: from the plan's pump flow per heat (optimizer.pump_choice), else the user's duty, else the flow
+# measured while heating, else the ΔT aimed for; None without an inlet reading
 class Curve:
     duty_max = 100
     p0 = None
@@ -100,10 +100,7 @@ class Stub(PM.PumpMixin):
 
 
 tb = Stub(pump_curve=Curve()).loop_dt_table()
-for q, dt in tb:                                                                 # the lowest duty with ΔT ≤ 3.2, ≥ 10 l/min
-    lpm = next(0.2 * d for d in range(30, 101, 5) if 0.2 * d >= 10.0 and PC.delta_t(q, 0.2 * d) <= 3.2 + 1e-9) \
-        if PC.delta_t(q, 20.0) <= 3.2 else 20.0
-    assert abs(dt - round(PC.delta_t(q, lpm), 3)) < 1e-9, (q, dt, lpm)
+assert all(dt == 3.2 for _, dt in tb), tb             # steered but no plan yet (no pump flow chosen): the ΔT aimed for
 tb = Stub(pump_curve=Curve(), pump_base=60, settings={"control_pump": False, "pump_min_flow": 10.0, "pump_dt_k": 3.2}).loop_dt_table()
 assert all(abs(dt - round(PC.delta_t(q, 12.0), 3)) < 1e-9 for q, dt in tb)
 assert all(abs(dt - round(PC.delta_t(q, 12.3), 3)) < 1e-9 for q, dt in Stub(_lpm_heating=12.3).loop_dt_table())

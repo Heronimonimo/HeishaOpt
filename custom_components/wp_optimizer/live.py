@@ -137,8 +137,6 @@ class LiveMixin:
         if bn and bn["on"] and all_heat is not None:   # measured: its planned heat)
             all_heat += bn["heat_kw"]
         bact = _float(hass, src.get(SRC_BOILER_ACTIVE))
-        self.mhist.sample_boiler(now, None if bn is None and not self.settings.get("hybrid") else
-                                 (bn["heat_kw"] if bn and bn["on"] else 0.0), bact)
         if bact is not None and bact > BOILER_ACTIVE_MIN and not (bn and bn["on"]):
             all_heat = None                        # the boiler heats unplanned (its own thermostat): heat unknown
         self._track_drop(now, all_heat)
@@ -150,7 +148,6 @@ class LiveMixin:
                                 "lpm": pump, "water_offset_k": wo,
                                 "flow_zero_lpm": round(self.flow_zero.offset(now), 3), "flow_factor": self.flow_zero.gain}
         self.heat_counters.sample(now, total, running, dfr, self.dhw_now)   # incl. the tank; < 0: cooling or a defrost
-        self.mhist.sample_water(now, self.water_corrected["flow"], self.water_corrected["inlet"], pump)
         self._track_water(now, water_heat, pump, None if t_o is None else t_o - wo, None if t_i is None else t_i - wo,
                           dfr or unsafe, _float(hass, src.get(SRC_ROOM)))
         # the Other heat sources' heat into the room (heatsources.py): with the heat pump's into the bias observer and
@@ -162,11 +159,7 @@ class LiveMixin:
         elec = self._kw(SRC_ELEC)
         self.elec_now = elec
         self.fitted_track(now, running, self.elec_now, self.heat_power)   # the unit map against the measurements (unit.py)
-        self.mhist.sample(now, self.house_heat_power, elec, self.dhw_now, self.heat_power)
         self.cop_now = self._cop(now, total, elec)
-        pipe = _float(hass, src.get(SRC_PIPE))
-        self.mhist.sample_hp(now, (freq or 0.0) if running else 0.0, pipe, dfr, reading,
-                             (self.alt.state == "on") if src.get(SRC_ALT) and self.alt.state in ("on", "off") else None)
         if self._was_defrost and not dfr:
             self._defrost_end = now
         self._was_defrost = dfr

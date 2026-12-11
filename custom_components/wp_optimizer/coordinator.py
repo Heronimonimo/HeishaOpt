@@ -42,7 +42,7 @@ from .forecast import ForecastMixin
 from .freqctl import FreqEstimator, HzAvg, Model as FreqModel, MoveLog, Pulse
 from .heaterctl import HeaterDecider
 from .heatsources import HeatSourcesMixin
-from .measured_history import FlowZero, HeatCounters, ModelHistory, WaterCal, correct_history_rows
+from .measured_history import FlowZero, HeatCounters, WaterCal, correct_history_rows
 from .hplink import HpLinkMixin
 from .weather_history import WeatherHistory
 from .live import LiveMixin
@@ -72,7 +72,7 @@ FIRST_RUN_S = _TIME["first_run_s"]          # the first fit and plan after start
 PLAN_SAVE_S = _TIME["plan_save_s"]          # a new plan is stored within this many seconds (restored after a restart)
 REPLAN_DELAY_S = _TIME["replan_delay_s"]    # a changed setting replans after this
 STORE_SAVE_S = _TIME["store_save_s"]        # store write delay at each tick
-HISTORY_SAVE_S = _TIME["history_save_s"]    # the model history is written at most this often
+HISTORY_SAVE_S = _TIME["history_save_s"]    # the store (heat counters) is written at most this often
 MASS_INIT_H = CFG["house"]["mass_init_h"]    # a stored building-mass temperature older than this is not restored
 
 
@@ -197,9 +197,8 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self.dhw_now = False
         # named ".defrost" for history: it holds the ΔT offset, capacity, bias, frequency model and moves
         self._store = Store(hass, 1, f"wp_optimizer.{entry.entry_id}.defrost")
-        self._hist_store = Store(hass, 1, f"wp_optimizer.{entry.entry_id}.history")   # 5-min model history
+        self._entry_id = entry.entry_id
         self._plan_store = Store(hass, 1, f"wp_optimizer.{entry.entry_id}.plan")      # the last plan, for a restart
-        self.mhist = ModelHistory()
         self._pump_init()
         self.rules_state: dict = {}                  # HeishaMon's rules, read-only check (rules_delivery.py)
         self._guard_init()                           # the alternative-sensor boost's defrost guard (defrost_guard.py)
@@ -441,19 +440,34 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         return changed
 
     def _record_history(self) -> None:
-        """5-minute row for model research (own storage, written at most hourly; flushed on shutdown)."""
-        src, hass = self.sources, self.hass
-        if self.mhist.close(_time.time(), _float(hass, src.get(SRC_ROOM)), _float(hass, src.get(SRC_OUTDOOR)),
-                            _float(hass, src.get(SRC_WIND)), _float(hass, src.get(SRC_IRR)),
-                            self._humidity_now()) is not None:
-            self._hist_store.async_delay_save(self.mhist.to_dict, HISTORY_SAVE_S)
-        self._store.async_delay_save(self._stored, HISTORY_SAVE_S)   # the heat counters with it (flushed on shutdown)
+        """The heat counters into the store (written at most hourly; flushed on shutdown)."""
+        self._store.async_delay_save(self._stored, HISTORY_SAVE_S)
+
+    async def _remove_old_files(self) -> None:
+        """Files of earlier versions that are no longer kept: the own 5-minute history (the recorder's statistics are
+        used instead) and the forecast log. Removed once; nothing else depends on them."""
+        import os
+
+        def _rm() -> list[str]:
+            gone = []
+            for path in (self.hass.config.path(".storage", f"wp_optimizer.{self._entry_id}.history"),
+                         self.hass.config.path("wp_optimizer", f"forecast_log_{self._entry_id}.jsonl")):
+                if os.path.exists(path):
+                    os.remove(path)
+                    gone.append(os.path.basename(path))
+            folder = self.hass.config.path("wp_optimizer")
+            if os.path.isdir(folder) and not os.listdir(folder):
+                os.rmdir(folder)
+            return gone
+        try:
+            gone = await self.hass.async_add_executor_job(_rm)
+            if gone:
+                _LOGGER.info("Removed files no longer used: %s", ", ".join(gone))
+        except OSError as err:
+            _LOGGER.warning("Old files could not be removed: %s", err)
 
     async def async_load(self) -> None:
-        try:
-            self.mhist = ModelHistory.from_dict(await self._hist_store.async_load())
-        except Exception as err:  # noqa: BLE001 - research data only: start a fresh history
-            _LOGGER.warning("Model history could not be loaded: %s", err)
+        await self._remove_old_files()
         await self._restore_plan()
         try:
             self.wx_hist.load(await self._wx_store.async_load())

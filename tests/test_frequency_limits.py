@@ -113,9 +113,8 @@ assert "unit_heat_factor" not in doc and "unit_defrost_factor" not in doc      #
 assert str(T0) not in y and "sensor." not in y and "latitude" not in y        # no time series, entities or location
 
 
-# --- in the coordinator: a Model whose file has blanks (the 7 kW J) learns them from its own 5-minute history
+# --- in the coordinator: a Model whose file has blanks (the 7 kW J) learns them from the hourly statistics
 import asyncio
-MH = importlib.import_module("wpo.measured_history")
 
 
 async def coordinator():
@@ -123,9 +122,14 @@ async def coordinator():
     c.model_code = "MDC07J3E5"
     lim0 = c.frequency_limits()                                         # before learning: the files alone
     assert lim0 and lim0["learned"] is None and lim0["status"]["note"], lim0
-    hist = run(T0, 60, 47.0, 1.0) + run(T0 + 86400, 60, [19.0, 20.0] * 30, 6.0)
-    c.mhist.rows = [[r.get(f) if f != "hp_out" else r["hp_out"] for f in MH.FIELDS] for r in
-                    ({**r, "heat": 3.0, "dfr": 0.0, "dhw": 0.0} for r in hist)]
+    # the recorder's hourly statistics: 6 h held at 47 Hz at 1 °C, 6 h at 19-20 Hz at 6 °C
+    hist = ([{"ts": T0 + h * 3600, "hz": 47.0, "hz_spread": 0.5, "hp_out": 1.0, "dhw": 0.0, "heat": 3.0} for h in range(6)]
+            + [{"ts": T0 + 86400 + h * 3600, "hz": 19.0 + h % 2, "hz_spread": 1.0, "hp_out": 6.0, "dhw": 0.0, "heat": 2.0}
+               for h in range(6)])
+
+    async def _hourly():
+        return hist
+    c._hourly_freq_rows = _hourly
     await c.async_learn_frequency_limits()
     rows = {r["outdoor_c"]: r for r in c.frequency_limits()["rows"]}
     assert rows[2]["max_hz"] == 47.0 and rows[2]["origin"]["max_hz"] == FL.ORIGIN_LEARNED, rows[2]

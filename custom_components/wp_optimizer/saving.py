@@ -32,7 +32,7 @@ import logging
 from . import tariff
 from .const import PERIODS, SRC_PRICE
 from .inputs import band_at, effective_price, parse_prices
-from .measured_history import FIELDS
+from .measured_history import FIELDS, HOUSE_HEAT_POWER_ENTITY, fetch_saving_rows
 from .model import mass_step, qmin_at, room_step, smooth_irr, water_steady
 from .optimizer import BASELINE_BACKOFF, _heat, qmax_at
 
@@ -40,14 +40,14 @@ _LOGGER = logging.getLogger(__name__)
 
 VERSION = 1                 # of the computation: stored with each day (a change recomputes nothing by itself)
 STEP_S = 900                # the baseline's simulation step (s)
-ROW_S = 300                 # the own history's rows (5 minutes)
+ROW_S = 300                 # the recorder's 5-minute rows
 MIN_COVER = 0.9             # share of a day's 5-minute rows that must be complete
 FACTOR_RANGE = (0.6, 1.6)   # Model factor (measured ÷ modelled electricity) outside this: not compared
 ROOM_INFLUENCE = 2.0        # K of water per K the room is below the reference (a plain thermostat's room influence)
 NO_HEAT_KWH = 1.0           # both sides below this much heat: a day without heating (saving 0)
 KEEP_DAYS = 400             # days kept
 PRICE_KEEP_S = 4 * 86400    # the price log keeps this much (the night run needs yesterday's)
-RECOMPUTE_DAYS = 10         # a "missing" day this young is tried again (prices may come from the recorder later)
+RECOMPUTE_DAYS = 10         # days back the saving is computed (and a "missing" day tried again): the recorder's 5-minute statistics
 I = {k: n for n, k in enumerate(FIELDS)}
 
 
@@ -228,17 +228,14 @@ def compute_day(p, s, rows: list[list], price, t0: float, t1: float, settings: d
     return rec
 
 
-def days_to_compute(rows: list[list], stored: dict, today: date, tz, now: float) -> list[date]:
-    """Local days before today that the own history covers and that are not stored (or stored "missing" and still
-    young enough for the recorder to fill them)."""
-    if not rows:
-        return []
-    d = datetime.fromtimestamp(rows[0][0], tz).date()
+def days_to_compute(stored: dict, today: date) -> list[date]:
+    """Local days before today, back to RECOMPUTE_DAYS (the recorder's 5-minute statistics: kept purge_keep_days),
+    that are not stored, or stored "missing" (filled when the data arrives)."""
+    d = today - timedelta(days=RECOMPUTE_DAYS)
     out = []
     while d < today:
         rec = stored.get(d.isoformat())
-        young = (today - d).days <= RECOMPUTE_DAYS
-        if rec is None or (rec.get("status") == "missing" and young):
+        if rec is None or rec.get("status") == "missing":
             out.append(d)
         d += timedelta(days=1)
     return out
@@ -407,13 +404,15 @@ class SavingTracker:
             self.message = "no unit map (Model not supported, or its map not loaded yet)"
             return
         tz, now = dt_util.get_default_time_zone(), dt_util.now()
-        rows = [list(r) for r in c.mhist.rows]
-        todo = days_to_compute(rows, self.days, now.date(), tz, now.timestamp())
+        todo = days_to_compute(self.days, now.date())
         if not todo:
             self.message = "up to date"
             return
         start, _ = day_bounds(todo[0], tz)
         _, end = day_bounds(todo[-1], tz)
+        from datetime import timezone
+        rows = await fetch_saving_rows(self.hass, c.sources, datetime.fromtimestamp(start, timezone.utc),
+                                       datetime.fromtimestamp(end, timezone.utc), HOUSE_HEAT_POWER_ENTITY)
         logged = [(float(k), v[0], v[1]) for k, v in self.prices.items()]
         lo = min((x[0] for x in logged), default=end)
         rec = []

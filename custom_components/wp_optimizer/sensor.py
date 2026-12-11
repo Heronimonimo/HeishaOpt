@@ -242,7 +242,6 @@ def _fit_attrs(c) -> dict:
     if not f:
         return {}
     return {"message": f.message, "fitted_at": c.fit_at.isoformat() if c.fit_at else None,
-            "model_history_days": c.mhist.days(), "model_history_rows": len(c.mhist.rows),
             "house_r2": _r(f.house_r2), "house_rmse_24h": _r(f.house_rmse_24h),
             "hours_house": f.hours_house, "observed_heat_kw": f.observed_q,
             "validation": [{"start": _iso(ts), "measured": m, "model": s} for ts, m, s in f.validation],
@@ -422,8 +421,6 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
         WpoFittedSensor(c, "fitted_model", "Unit map: power now",
                         lambda c: (c.fitted_info().get("now") or {}).get("power_kw"), "kW", "mdi:heat-pump",
                         lambda c: c.fitted_info()),
-        WpoFittedSensor(c, "unit_outdoor_offset", "Unit outdoor offset", lambda c: (c.unit_offset or {}).get("value"),
-                        "K", "mdi:thermometer-lines", lambda c: c.unit_outdoor_offset_attrs()),
         WpoSensor(c, "water_loop_model", "Water loop model: water capacity",
                   lambda c: (c.water_loop or {}).get("water_mass"), "kWh/K", "mdi:pipe",
                   lambda c: c.water_loop_info()),

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import math
+import statistics
 import time as _time
 
 from homeassistant.core import callback
@@ -12,11 +13,11 @@ from homeassistant.util import dt as dt_util
 from .capacity import plan_limit
 from . import frequency_limits as FL
 from .config import CFG
-from .const import (SRC_HEX_OUT, FITTED_KEYS, NUM_BY_KEY, SRC_ALT, SRC_BOILER_ACTIVE, SRC_BOILER_HEAT, SRC_FREQ, SRC_HEAT, SRC_HP_PRESSURE,
-                    SRC_MODEL, SRC_OUT_HP)
+from .const import (SRC_HEX_OUT, FITTED_KEYS, NUM_BY_KEY, SRC_ALT, SRC_BOILER_ACTIVE, SRC_BOILER_HEAT, SRC_DHW, SRC_FREQ, SRC_HEAT,
+                    SRC_HEATER_H, SRC_HP_PRESSURE, SRC_MODEL, SRC_OUT_HP)
 from .defrost import defrost_hours
-from .fit import FitResult, drop_boiler_hours, fit_all, fit_off_drop, fit_water_loop, heat_scale, house_known, heating_days, scale_heat
-from .measured_history import (tsat_from, house_rows_own, merge_house_rows, HOUSE_HEAT_POWER_ENTITY, circuit_ratio, correct_rows, envelope as hyd_envelope, fetch_rows,
+from .fit import FitResult, drop_boiler_hours, fit_all, fit_off_drop, fit_water_loop, heat_scale, house_known, scale_heat
+from .measured_history import (tsat_from, HOUSE_HEAT_POWER_ENTITY, circuit_ratio, correct_rows, envelope as hyd_envelope, fetch_rows,
                                fetch_rows_5min, fetch_rows_5min_house, house_envelope, seed_from_rows)
 from .model import WIND_REF, Params, flow_for, local_air, mass_rows, sun_kw, unit_of
 from . import climate, mapfile as MF
@@ -28,6 +29,8 @@ _FIT, _LIVE = CFG["fit"], CFG["live"]
 FIT_FETCH_DAYS = _FIT["fetch_days"]         # hourly statistics fetched for the fit (it uses the last fit_days heating days of them)
 MASS_INIT_H = CFG["house"]["mass_init_h"]   # a building-mass temperature older than this is taken again from the statistics
 RAMP_TRIM = (_LIVE["ramp_trim_heat"], _LIVE["ramp_trim_elec"])  # trailing ramp steps this close to steady are dropped
+WATER_LOOP_DAYS = _FIT["water_loop_days"]   # d of the recorder's 5-minute statistics for the Water loop model and the off-drop fit
+FREQ_LEARN_DAYS = _FIT["freq_learn_days"]   # d of hourly statistics the frequency limits are learned from
 STORE_SAVE_FIT_S = CFG["timing"]["store_save_fit_s"]  # store write delay after Apply fit
 
 
@@ -119,21 +122,19 @@ class FittingMixin:
             self.resolve_model()                       # right after a restart no plan has looked it up yet
             self._loop_dt = self.loop_dt_table() or []  # the water's mean from outlet and inlet (Params.loop_dt)
             p_in = self.params()
-            # all 5-minute statistics in the fit window: net heat where recorded, before that HeishaMon × ratio
-            rows5h = await fetch_rows_5min_house(self.hass, src, int(self.settings["fit_days"]), HOUSE_HEAT_POWER_ENTITY,
+            # the Water loop model and the off-drop fit: the recorder's 5-minute statistics of the last WATER_LOOP_DAYS
+            # (net heat where recorded, before that HeishaMon × ratio), corrected like the hourly rows
+            rows5h = await fetch_rows_5min_house(self.hass, src, WATER_LOOP_DAYS, HOUSE_HEAT_POWER_ENTITY,
                                                  ratio if net_q else 1.0)
             self.correct_history(rows5h, self.flow_corr_since)   # the one correction (measured_history)
-            # the Water loop model and the off-drop fit: the integration's own 5-minute history (180 days, the
-            # water corrected as it was measured) over the House model's window; the recorder only on days before
-            # the own history kept the water
-            hd = sorted(heating_days(rows))[-int(self.settings["fit_days"]):]
-            span = (_time.time() - hd[0] * 86400) / 86400 + 1 if hd else float(self.settings["fit_days"])
-            own, own_days = house_rows_own(self.mhist.rows, span, _time.time(), bool(self.settings.get("hybrid")))
-            keep = set(hd)
-            rows5h = [r for r in merge_house_rows(own, own_days, rows5h) if not keep or int(r["ts"]) // 86400 in keep]
             if wx is not None:
                 wx.apply(rows5h, 300.0)
-            wl_days = (f"water loop on {len(own_days & keep) if keep else len(own_days)} days of own 5-minute history")
+            lpm_run = [r["lpm"] for r in rows5h if (r.get("f") or 0) >= 16.0 and (r.get("lpm") or 0) >= 5.0
+                       and not (r.get("dhw") or 0) > 0.3]
+            if len(lpm_run) >= 12:
+                self.usual_lpm = round(float(statistics.median(lpm_run)), 2)   # the unit map's flow (unit.py)
+            n_days = len({int(r["ts"]) // 86400 for r in rows5h})
+            wl_days = f"water loop on {n_days} days of 5-minute statistics"
             # first the Water loop model (fit_water_loop: the water's capacity, the emitter law's U and n together),
             # then the House model with its room heat from the water node (the bootstrap: the measured heat until
             # the emitter law is usable)
@@ -335,9 +336,21 @@ class FittingMixin:
             return None
         return list(fr["grid"]), fr.get("model_rows"), fr.get("series_rows"), fr.get("max_steps")
 
-    def _history_rows(self) -> list[dict]:
-        from .measured_history import FIELDS
-        return [dict(zip(FIELDS, r)) for r in self.mhist.rows]
+    async def _hourly_freq_rows(self) -> list[dict]:
+        """The recorder's hourly statistics for the frequency limits (frequency_limits.learn with hourly rows): the
+        compressor's hourly mean and spread, the unit's own outdoor reading, hot water, the backup heater, the heat."""
+        from datetime import timedelta
+        from .measured_history import _fetch
+        src = self.sources
+        if not (src.get(SRC_FREQ) and src.get(SRC_OUT_HP)):
+            return []
+        end = dt_util.utcnow().replace(minute=0, second=0, microsecond=0)
+        rows, _ = await _fetch(self.hass, src, {SRC_FREQ, SRC_OUT_HP, SRC_DHW, SRC_HEATER_H, SRC_HEAT},
+                               end - timedelta(days=FREQ_LEARN_DAYS), end, "hour")
+        return [{"ts": r["ts"], "hz": r.get("f"), "hp_out": r.get("hp_out"), "dhw": r.get("dhw"), "heat": r.get("q"),
+                 "heater": r.get("heater"),
+                 "hz_spread": (r["fmax"] - r["fmin"]) if r.get("fmax") is not None and r.get("fmin") is not None else None}
+                for r in rows]
 
     async def async_learn_frequency_limits(self) -> None:
         """Learn the frequency limits per grid point from the unit's own 5-minute history (in the executor) and
@@ -347,8 +360,8 @@ class FittingMixin:
             self.freq_limits = None
             return
         grid, mrows, srows, msteps = files
-        rows = self._history_rows()
-        learned = await self.hass.async_add_executor_job(FL.learn, rows, grid)
+        rows = await self._hourly_freq_rows()
+        learned = await self.hass.async_add_executor_job(FL.learn, rows, grid, 3600.0)
         res = FL.resolve(mrows, srows, learned, grid, msteps)
         self.freq_limits = {"rows": res, "learned": learned, "status": FL.status(res), "at": _time.time(),
                             "period": (dt_util.utc_from_timestamp(rows[0]["ts"]).date().isoformat(),
@@ -374,9 +387,9 @@ class FittingMixin:
         lim = getattr(self, "freq_limits", None) or {}
         from .unit import _integration_version
         grid = (self._limits_files() or ([-20, -15, -10, -7, -2, 2, 7, 12, 15, 20], None, None, None))[0]
-        rows = self._history_rows()
-        learned = lim.get("learned") or await self.hass.async_add_executor_job(FL.learn, rows, grid)
-        hourly = await self.hass.async_add_executor_job(FL.hourly_max, rows)
+        rows = await self._hourly_freq_rows()
+        learned = lim.get("learned") or await self.hass.async_add_executor_job(FL.learn, rows, grid, 3600.0)
+        hourly = await self.hass.async_add_executor_job(FL.hourly_max, rows, 3600.0)
         return FL.export_yaml(self.model_code, _integration_version(), lim.get("period"), learned, hourly)
 
     BALANCE_WIND_HIGH = 30.0      # km/h: the windy day (a daily mean wind this high is a stormy day here)

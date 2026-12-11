@@ -8,7 +8,7 @@ Sections:
   flow and the flow-based heat, and the water offset OF EACH DAY on the outlet, the inlet and the lowest outlet;
 - the recorder's statistics (hourly and 5-minute rows; Home Assistant is imported only when they are fetched, so the
   rest runs without it, e.g. in the model build);
-- the integration's own 5-minute history (ModelHistory), kept apart from the recorder (which may keep only days);
+- the measured saving's 5-minute rows from the recorder (fetch_saving_rows; HeishaOpt keeps no history file);
 - the heat counters (HeatCounters): heat delivered, and heat removed by cooling and by defrost."""
 from __future__ import annotations
 
@@ -514,34 +514,6 @@ async def fetch_rows(hass, sources: dict, days: int) -> tuple[list[dict], list[s
     return rows, missing
 
 
-def house_rows_own(rows: list[list], days: float, now: float, hybrid: bool) -> tuple[list[dict], set[int]]:
-    """The Water loop model's and the off-drop fit's 5-minute rows from the integration's own history (ModelHistory
-    rows, 180 days, the water already corrected) over the last `days`, in the recorder rows' keys: q the house heat,
-    f the compressor, dhw the tank's heat (kW), flow_min below the inlet in a defrost, boiler / bact the second
-    source. A row counts only with the corrected water (flow, inlet, lpm) and, with a hybrid source, its boiler
-    fields. → (rows, the UTC days (ts // 86400) they cover: the recorder fills only the others)"""
-    i = {k: n for n, k in enumerate(FIELDS)}
-    cut, out, days_ok = now - days * 86400, [], set()
-    for r in rows:
-        r = list(r) + [None] * (len(FIELDS) - len(r))
-        if r[0] < cut or None in (r[i["flow"]], r[i["inlet"]], r[i["lpm"]]) or (hybrid and r[i["boiler"]] is None):
-            continue
-        share, dfr = r[i["dhw"]] or 0.0, r[i["dfr"]] or 0.0
-        ha = r[i["heat_all"]]
-        out.append({"ts": r[0], "room": r[i["room"]], "out": r[i["out"]], "wind": r[i["wind"]], "irr": r[i["irr"]],
-                    "q": r[i["heat"]], "f": r[i["hz"]], "flow": r[i["flow"]], "inlet": r[i["inlet"]], "lpm": r[i["lpm"]],
-                    "dhw": share * max(0.0, ha) if ha is not None else (share * 10.0 if share else 0.0),
-                    "flow_min": r[i["inlet"]] - 2.0 if dfr > 0 else r[i["flow"]],
-                    "boiler": r[i["boiler"]], "bact": r[i["bact"]]})
-        days_ok.add(int(r[0]) // 86400)
-    return out, days_ok
-
-
-def merge_house_rows(own: list[dict], own_days: set[int], rec: list[dict]) -> list[dict]:
-    """The own rows, the recorder's 5-minute rows on the days the own history does not cover (sorted by ts)."""
-    return sorted(own + [r for r in rec if int(r["ts"]) // 86400 not in own_days], key=lambda r: r["ts"])
-
-
 async def fetch_rows_5min_house(hass, sources: dict, days: float, net_heat: str | None = None,
                                 ratio: float = 1.0) -> list[dict]:
     """5-minute rows (short-term statistics, all there are in `days`) for the drop after the heat stops: room,
@@ -583,137 +555,31 @@ async def fetch_rows_5min(hass, sources: dict) -> list[dict]:
     return rows
 
 
-# ========================================================================================== the integration's own 5-minute history
-# Compact 5-minute history for model research, kept apart from the recorder (which may keep only days).
-#
-# Each row: [ts, room °C, outdoor °C, wind km/h, irradiance W/m², heat into the house kW (5-min mean),
-# electricity kW (5-min mean), DHW share 0..1, outdoor relative humidity %, compressor Hz (5-min mean, 0 when off),
-# outdoor pipe °C (5-min mean), defrost share 0..1, defrost starts, the heat pump's outdoor reading °C (5-min mean),
-# the alternative outdoor sensor's judged share on 0..1]. About 17 KB a day; the last KEEP_DAYS are kept.
-# Fields added later (five in 0.25, the last two in 0.26) are None in older rows. They let defrosts, the frequency
-# control and the air at the unit / the alternative sensor be studied over a whole winter (research only: the fits
-# use the hourly statistics).
-
-
+# ================================================================================ 5-minute rows for the measured saving
+# The measured saving (saving.py) reads per day 5-minute rows in these fields (lists, ts the slot's end) from the
+# recorder's 5-minute statistics (kept purge_keep_days, default 10): HeishaOpt keeps no history file of its own.
 _S = CFG["statistics"]
-KEEP_DAYS = _S["history_keep_days"]
-FIELDS = ["ts", "room", "out", "wind", "irr", "heat", "elec", "dhw", "rh", "hz", "pipe", "dfr", "dfr_n", "hp_out", "alt",
-          "flow", "inlet", "lpm", "heat_all", "boiler", "bact"]
-OLD_LENS = (8, 13, 15, 18)     # rows before 0.25, of 0.25, before the corrected water (outlet, inlet, flow), before heat_all
-# (heat_all: the Heat power, all water; boiler: the second source's planned heat kW, bact: its Boiler active share,
-# both None without a hybrid source)
+FIELDS = ["ts", "room", "out", "wind", "irr", "heat", "elec", "dhw", "rh", "boiler", "bact"]
 MAX_GAP_S = _S["history_max_gap_s"]   # a longer gap between samples is not integrated (HA was down)
-COVER_S = _S["history_cover_s"]       # a 5-minute value needs at least this much sampled (half the slot)
+DHW_ON_KW = 0.3                       # kW of hot-water heat in a 5-minute slot: the slot counts as hot water
 
 
-class _Mean:
-    """Time-weighted mean of a signal sampled at irregular moments (value held until the next sample)."""
-
-    def __init__(self) -> None:
-        self.last: tuple[float, float | None] | None = None
-        self.sum = self.covered = 0.0
-
-    def add(self, now: float, v: float | None) -> None:
-        if self.last is not None and self.last[1] is not None:
-            dt = now - self.last[0]
-            if 0 < dt <= MAX_GAP_S:
-                self.sum += self.last[1] * dt
-                self.covered += dt
-        self.last = (now, v)
-
-    def take(self, now: float, min_cover: float) -> float | None:
-        self.add(now, self.last[1] if self.last else None)
-        v = self.sum / self.covered if self.covered >= min_cover else None
-        self.sum = self.covered = 0.0
-        return v
+async def fetch_saving_rows(hass, sources: dict, start, end, net_heat: str | None = None) -> list[list]:
+    """The measured saving's 5-minute rows (FIELDS) between start and end (datetimes) from the recorder: the room,
+    the outdoor temperature, wind, sun, the house heat (net_heat: the integration's own house heat sensor), the heat
+    pump's electricity, hot water (1 while the tank is heated), humidity and a second source's heat and activity."""
+    keys = {SRC_ROOM, SRC_OUTDOOR, SRC_WIND, SRC_IRR, SRC_HEAT, SRC_ELEC, SRC_DHW, SRC_HUMIDITY, SRC_BOILER_HEAT,
+            SRC_BOILER_ACTIVE}
+    rows, _ = await _fetch(hass, {**sources, **({SRC_HEAT: net_heat} if net_heat else {})}, keys, start, end, "5minute")
+    out = []
+    for r in rows:
+        dhw = r.get("dhw")
+        out.append([r["ts"] + 300, r.get("room"), r.get("out"), r.get("wind"), r.get("irr"), r.get("q"), r.get("pel"),
+                    None if dhw is None else (1.0 if dhw > DHW_ON_KW else 0.0), r.get("rh"), r.get("boiler"),
+                    r.get("bact")])
+    return out
 
 
-def _r(v, n):
-    return None if v is None else round(float(v), n)
-
-
-class ModelHistory:
-    def __init__(self, rows: list | None = None) -> None:
-        self.rows: list[list] = rows or []
-        self._heat, self._elec, self._dhw = _Mean(), _Mean(), _Mean()
-        self._hz, self._pipe, self._dfr = _Mean(), _Mean(), _Mean()
-        self._hp_out, self._alt = _Mean(), _Mean()
-        self._flow, self._inlet, self._lpm = _Mean(), _Mean(), _Mean()
-        self._heat_all, self._boiler, self._bact = _Mean(), _Mean(), _Mean()
-        self._dfr_n, self._was_dfr = 0, False
-
-    def sample(self, now: float, heat: float | None, elec: float | None, dhw: bool, heat_all: float | None = None) -> None:
-        """Called with every live update (heat: into the house, 0 during hot water; heat_all: the Heat power, all heat
-        into the water incl. the tank)."""
-        self._heat.add(now, heat)
-        self._heat_all.add(now, heat_all)
-        self._elec.add(now, elec)
-        self._dhw.add(now, 1.0 if dhw else 0.0)
-
-    def sample_boiler(self, now: float, heat_kw: float | None, active: float | None) -> None:
-        """The hybrid's second source with every live update: its planned heat now (kW, 0 when off; None: no hybrid)
-        and the source Boiler active (None: not set)."""
-        self._boiler.add(now, heat_kw)
-        self._bact.add(now, active)
-
-    def sample_water(self, now: float, flow: float | None, inlet: float | None, lpm: float | None) -> None:
-        """The corrected water with every live update: outlet and inlet °C (less the sensors' offset), pump flow l/min
-        (less the flow sensor's zero)."""
-        self._flow.add(now, flow)
-        self._inlet.add(now, inlet)
-        self._lpm.add(now, lpm)
-
-    def sample_hp(self, now: float, hz: float | None, pipe: float | None, defrost: bool,
-                  reading: float | None = None, alt_on: bool | None = None) -> None:
-        """Heat-pump state with every live update: compressor Hz (0 when off), outdoor pipe, defrost, its outdoor
-        reading and the alternative sensor's judged state (None: no such sensor)."""
-        self._hp_out.add(now, reading)
-        self._alt.add(now, None if alt_on is None else (1.0 if alt_on else 0.0))
-        self._hz.add(now, hz)
-        self._pipe.add(now, pipe)
-        self._dfr.add(now, 1.0 if defrost else 0.0)
-        if defrost and not self._was_dfr:
-            self._dfr_n += 1
-        self._was_dfr = defrost
-
-    def close(self, now: float, room: float | None, out: float | None, wind: float | None,
-              irr: float | None, rh: float | None = None) -> list | None:
-        """End of a 5-minute slot: append a row (None where unknown) and drop rows older than KEEP_DAYS."""
-        cover = COVER_S                                # at least half the slot sampled
-        row = [int(now), _r(room, 3), _r(out, 2), _r(wind, 1), _r(irr, 0), _r(self._heat.take(now, cover), 3),
-               _r(self._elec.take(now, cover), 3), _r(self._dhw.take(now, cover), 2),
-               _r(rh, 0), _r(self._hz.take(now, cover), 1), _r(self._pipe.take(now, cover), 2),
-               _r(self._dfr.take(now, cover), 2), self._dfr_n, _r(self._hp_out.take(now, cover), 2),
-               _r(self._alt.take(now, cover), 2), _r(self._flow.take(now, cover), 2),
-               _r(self._inlet.take(now, cover), 2), _r(self._lpm.take(now, cover), 2),
-               _r(self._heat_all.take(now, cover), 3), _r(self._boiler.take(now, cover), 3),
-               _r(self._bact.take(now, cover), 2)]
-        self._dfr_n = 0
-        if room is None and row[5] is None:
-            return None
-        self.rows.append(row)
-        cut = now - KEEP_DAYS * 86400
-        if self.rows and self.rows[0][0] < cut:
-            self.rows = [r for r in self.rows if r[0] >= cut]
-        return row
-
-    def days(self) -> float:
-        return round((self.rows[-1][0] - self.rows[0][0]) / 86400, 1) if len(self.rows) > 1 else 0.0
-
-    def to_dict(self) -> dict:
-        return {"fields": FIELDS, "rows": self.rows}
-
-    @classmethod
-    def from_dict(cls, data: dict | None) -> "ModelHistory":
-        rows = (data or {}).get("rows") or []
-        out = []
-        for r in rows:
-            if isinstance(r, list) and (len(r) in OLD_LENS or len(r) == len(FIELDS)):
-                out.append(list(r) + [None] * (len(FIELDS) - len(r)))     # older rows: the new fields unknown
-        return cls(out)
-
-
-# ============================================================================================ the heat counters
 COUNTER_MAX_GAP_S = MAX_GAP_S    # a longer gap between samples is not integrated (HA was down)
 
 
