@@ -443,10 +443,18 @@ class WpoOptionsFlow(OptionsFlow):
         coord = self._coord()
         if coord is None or not hasattr(coord, "async_use_alt_gate"):
             return "HeishaOpt is not running, so HeishaMon's defrost guard cannot be checked; try again once it runs."
-        for k in ("alt_offset_k", "alt_slope"):           # the rules carry them: check against the new values
-            if k in s:
-                coord.settings[k] = s[k]
-        return await coord.async_use_alt_gate()
+        keys = [k for k in ("alt_offset_k", "alt_slope") if k in s]
+        old = {k: coord.settings[k] for k in keys if k in coord.settings}
+        for k in keys:                                  # the rules carry them: check against the new values
+            coord.settings[k] = s[k]
+        try:
+            return await coord.async_use_alt_gate()
+        finally:                                        # never left in the running settings: saving the form reloads
+            for k in keys:                              # the entry with them, refusing or leaving it keeps the old ones
+                if k in old:
+                    coord.settings[k] = old[k]
+                else:
+                    coord.settings.pop(k, None)
 
     async def async_step_learned(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """A manual override of the learned model values: stored at once (no reload); the next fit (with Apply fit

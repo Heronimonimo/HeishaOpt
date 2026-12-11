@@ -220,9 +220,11 @@ class GateCoord:
         self.seen = dict(self.settings)
         return self.refuse
 entry.runtime_data = GateCoord("The alternative-sensor boost stays off: HeishaOpt's rules are missing")
+entry.runtime_data.settings = {"alt_offset_k": -6.0, "alt_slope": -0.16}
 r = run(of.async_step_settings(new_set))
 assert r["errors"] == {"base": "use_alt_refused"} and "missing" in r["description_placeholders"]["reason"]
 assert entry.runtime_data.seen == {"alt_offset_k": -5.5, "alt_slope": -0.16}        # checked with the new offset and slope
+assert entry.runtime_data.settings == {"alt_offset_k": -6.0, "alt_slope": -0.16}    # refused: the running values kept
 entry.runtime_data = GateCoord(None)                                                # ... allowed with the guard
 r = run(of.async_step_settings(new_set))
 assert r["type"] == "create_entry" and r["data"]["settings"]["flow_max"] == 50 and r["data"]["settings"]["use_alt"] is True
