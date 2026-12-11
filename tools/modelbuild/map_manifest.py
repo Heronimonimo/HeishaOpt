@@ -78,6 +78,13 @@ def _standby(m: dict) -> dict | None:
     return None
 
 
+def _heater_kw(res: dict) -> float | None:
+    """The backup heater's largest stage, kW (Model file backup_heater.stages_kw); None when unknown."""
+    HC = core.load_module("hardware_config")
+    st = HC.value((res.get("backup_heater") or {}).get("stages_kw"))
+    return float(max(st)) if st else None
+
+
 def entry(code: str, m: dict, s: dict, hm: list[dict], mp: dict, sha: str, val: dict) -> dict:
     HC = core.load_module("hardware_config")
     res = HC.resolve(m, s)
@@ -95,6 +102,7 @@ def entry(code: str, m: dict, s: dict, hm: list[dict], mp: dict, sha: str, val: 
                       "max_steps": _rows(m.get("frequency_max_steps"), STEP_KEYS)},
         "operating_range": _plain(res.get("operating_range") or {}),
         "standby": _standby(m),
+        "backup_heater_kw": _heater_kw(res),
         "deice": cond if cond.get("pipe_line_c") else None,
         "refrigerant": {"name": HC.value(res.get("refrigerant")),
                         "tsat": _tsat_poly(HC.value(res.get("refrigerant")))},

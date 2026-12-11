@@ -15,7 +15,6 @@ the heater 1); when it no longer fits the heater is blocked at once. Otherwise a
 Hot water, a defrost or no plan: blocked (a defrost: left as it is; the heat pump may use the heater itself)."""
 from __future__ import annotations
 
-import re
 
 from .config import CFG
 
@@ -27,13 +26,6 @@ DEFAULT_KW = _H["default_kw"]           # kW when neither the setting nor the mo
 BOOST_K = _H["boost_k"]                 # K: the water target above the outlet while the heater is wanted but off ...
 VERIFY_S = _H["verify_s"]               # s: ... and after this long still off: reported (check its delay / start delta)
 OUTDOOR_FREE_C = _H["outdoor_free_c"]   # °C: Heater on outdoor temp while steered (the heat pump's rule never blocks)
-
-
-def model_heater_kw(model: str | None) -> float | None:
-    """The backup heater's power from a Panasonic model code: the digit before E5 / E8 (WH-MDC05J3E5: 3 kW,
-    WH-MDC12H6E5: 6 kW, WH-MXC12H9E8: 9 kW); None when the code does not carry it."""
-    m = re.search(r"([369])E[58]\b", model or "")
-    return float(m.group(1)) if m else None
 
 
 class HeaterDecider:

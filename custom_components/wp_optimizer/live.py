@@ -21,7 +21,7 @@ from .const import (SRC_ALT, SRC_DEFROST, SRC_ELEC, SRC_FREQ, SRC_HEAT, SRC_HUMI
 from .control import ControlSettings, Controller, Now, Want
 from .defrost import OFFSET_MIN_H, net_heat_kw
 from .freqctl import EARLY_MAX_S, MOVE_KINDS, ONSET_VAR, early_lead_s, hz_for
-from .heaterctl import BOOST_K as HEATER_BOOST_K, DEFAULT_KW as HEATER_DEFAULT_KW, OUTDOOR_FREE_C, model_heater_kw
+from .heaterctl import BOOST_K as HEATER_BOOST_K, DEFAULT_KW as HEATER_DEFAULT_KW, OUTDOOR_FREE_C
 from .measured_history import source_kind
 from .model import drop_step, heat_at, local_air, water_reading, water_step
 from .power import EnergyRate
@@ -373,15 +373,16 @@ class LiveMixin:
         return lambda hz: pel(heat_at(p, hz, t_out, step.get("flow"), step.get("rh")))
 
     def heater_kw(self) -> float:
-        """The backup heater's power: the setting, else from the model code (heaterctl.model_heater_kw), else 3 kW."""
+        """The backup heater's power: the setting, else the capacity set in the installer menu (TOP147), else the
+        Model's (maps/manifest.json backup_heater_kw, from its Model file), else heaterctl.DEFAULT_KW."""
         kw = float(self.settings.get("heater_kw") or 0.0)
         if kw > 0:
             return kw
         cap = _float(self.hass, self.sources.get(SRC_HEATER_CAP))   # TOP147: the capacity set in the installer menu
         if cap is not None and cap > 0:
             return cap
-        st = self.hass.states.get(self.sources.get(SRC_MODEL) or "")
-        return model_heater_kw(st.state if st else None) or HEATER_DEFAULT_KW
+        entry = self.manifest_entry() if hasattr(self, "manifest_entry") else None
+        return float((entry or {}).get("backup_heater_kw") or 0.0) or HEATER_DEFAULT_KW
 
     def _heater_free_now(self) -> bool | None:
         st = self.hass.states.get(self.sources.get(SRC_HEATER_SET) or "")

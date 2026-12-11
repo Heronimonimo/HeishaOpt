@@ -189,6 +189,7 @@
     "p_off_kw": 0.002,
     "p_ck_kw": 0.01
    },
+   "backup_heater_kw": 3.0,
    "deice": {
     "pipe_line_c": [
      [
@@ -402,6 +403,7 @@
     "p_off_kw": 0.002,
     "p_ck_kw": 0.01
    },
+   "backup_heater_kw": 3.0,
    "deice": {
     "pipe_line_c": [
      [
@@ -620,6 +622,7 @@
     "p_off_kw": 0.002,
     "p_ck_kw": 0.01
    },
+   "backup_heater_kw": 3.0,
    "deice": {
     "pipe_line_c": [
      [

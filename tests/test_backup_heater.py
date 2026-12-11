@@ -1,15 +1,14 @@
 """0.28: Steer the backup heater (HeishaMon SET45 blocked / free): free only when the heat pump cannot keep up, within
-the power limit; the heater's power from the model code; the controller's command; the coordinator's wiring."""
+the power limit; the heater's power from the Model (manifest); the controller's command; the coordinator's wiring."""
 import asyncio, importlib, os, sys, time as _t
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import test_coordinator_smoke as T          # stand-in HA, the package as "wpo"
 HC = importlib.import_module("wpo.heaterctl")
 C = importlib.import_module("wpo.control")
 
-# the heater's power from the model code
-assert HC.model_heater_kw("WH-MDC05J3E5 5 1ph HP") == 3.0 and HC.model_heater_kw("WH-MDC12H6E5") == 6.0
-assert HC.model_heater_kw("WH-MXC12H9E8") == 9.0 and HC.model_heater_kw("WH-WDG07LE5") is None
-assert HC.model_heater_kw(None) is None
+# the heater's power: the setting, the installer menu (TOP147), the Model's (manifest backup_heater_kw, Model file)
+MF = importlib.import_module("wpo.mapfile")
+assert all(e.get("backup_heater_kw") == 3.0 for e in MF.models())          # the J monoblocs: 3 kW
 
 step = {"q_set": 6.1, "q_max": 6.2, "tmin": 21.0}
 D = HC.HeaterDecider()
@@ -91,7 +90,7 @@ async def _coord2():
     hass.states.set("select.heater", "blocked"); hass.states.set("binary_sensor.heater", "off")
     hass.states.set("sensor.model", "WH-MDC09H3E8"); hass.states.set("number.heater_out", 0.0)
     hass.states.set("sensor.heater_cap", -1)
-    assert c.heater_kw() == 3.0                                    # TOP147 unknown (-1): the model code
+    assert c.heater_kw() == 3.0                                    # TOP147 unknown (-1): the Model's (or the default)
     hass.states.set("sensor.heater_cap", 6); assert c.heater_kw() == 6.0   # the installer menu's setting wins
     await c.async_replan()
     c.set_setting("control_heater", True)
