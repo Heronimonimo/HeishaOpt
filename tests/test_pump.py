@@ -118,6 +118,8 @@ async def main():
     await tick()
     v = calls()[-1][2]["value"]
     assert v == min(d for d in c.duties() if c.flow(d) >= 14.95), (v, co.pump_want)
+    co._loop_dt = None                                          # steered, heating steps: the ΔT table's pump choice
+    co.params()                                                 # gets the unit map (11 Dec: NoUnit on every update)
     st.set("number.pump_duty", float(v)); st.set("sensor.freq", 30)
     n = len(calls())
     # hot water: back to the user's duty

@@ -425,10 +425,12 @@ class PumpMixin:
         st0 = next((st for st in (self.plan.steps if getattr(self, "plan", None) else [])
                     if (st.get("q_set") or 0) > 0 and st.get("flow") is not None), None)
         dt_k = float(self.settings["pump_dt_k"])
+        p0 = self.params_set()
+        p0.unit = self.unit_model()                    # the unit map (None before it is loaded: no pump choice then)
         out = []
         for q in LOOP_DT_Q:
-            pc = (pump_choice(self.params_set(), self.opt_settings(), q, st0["flow"], st0["t_out"], st0.get("rh"),
-                              st0.get("irr"), st0.get("wind")) if steer and st0 else None)
+            pc = (pump_choice(p0, self.opt_settings(), q, st0["flow"], st0["t_out"], st0.get("rh"),
+                              st0.get("irr"), st0.get("wind")) if steer and st0 and p0.unit is not None else None)
             if pc is not None:
                 lpm = pc[0]
             elif c is not None and self.pump_base is not None:
