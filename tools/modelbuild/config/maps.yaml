@@ -3,7 +3,8 @@
 # Steps chosen 11 Dec 2026 from the measured mid-point interpolation error of the J model (SVA19 A, 7J, 40 Hz, 2 °C):
 #   air 1 K everywhere (frost zone 1 K: ≤ 0.2 % at 25 Hz, ≤ 1.1 % at 60 Hz; elsewhere ≤ 0.1 %; owner: 1 K over the whole range)
 #   return 4 K: 0.13 %          frequency 4 Hz: 0.28 %          humidity 5 %: ≤ 0.5 % (at 0 °C 10 % gave 2 %)
-#   flow 3 l/min: ~0.45 % (2: 0.2 %, 4: 0.8 %); flow is a runtime axis (the pump steering varies it)
+#   flow: equal 3 l/min steps left p95 0.46 %, max 1.2 % (MAPS1: the 1/flow bend at low flow), so geometric steps of
+#   20 % (owner, 11 Dec); flow is a runtime axis (the pump steering varies it)
 version: 1
 air_step_k: 1.0
 return_step_k: 4.0
@@ -13,5 +14,5 @@ rh_pct:                            # outdoor humidity: below 50 % is clamped (ra
   min: 50
   max: 100
   step: 5
-flow_step_lpm: 3.0
+flow_ratio: 1.2                    # flow: geometric steps (each 20 % more): equal steps in the water's ΔT ∝ 1/flow
 check_points: 4000                 # random off-grid points per Model for the interpolation-error report

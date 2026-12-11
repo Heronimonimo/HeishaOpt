@@ -2,7 +2,7 @@
 
 Axes (the ranges from the Series / Model files, the steps from tools/modelbuild/config/maps.yaml):
   rh   outdoor humidity %        maps.yaml rh_pct
-  lpm  pump flow l/min           Series operating_range.flow_lpm, step flow_step_lpm
+  lpm  pump flow l/min           Series operating_range.heating.flow_lpm, geometric steps (flow_ratio)
   air  outdoor air °C            Series operating_range.outdoor_c, step air_step_k
   ret  return water °C           operating_range.outlet_c min − return_below_outlet_min_k .. the highest outlet max
   hz   compressor frequency      the Model's frequency_limits: lowest min_hz .. highest max_hz, step hz_step
@@ -57,6 +57,17 @@ def frange(lo: float, hi: float, step: float) -> list[float]:
     return xs
 
 
+def grange(lo: float, hi: float, ratio: float) -> list[float]:
+    """lo, lo·ratio, lo·ratio², … up to hi (hi always a point): equal steps in 1/flow, i.e. in the water's ΔT."""
+    xs, x = [], float(lo)
+    while x < hi - 1e-6:
+        xs.append(round(x, 2))
+        x *= ratio
+    if hi - xs[-1] < 0.25 * (xs[-1] - (xs[-2] if len(xs) > 1 else lo)):
+        xs.pop()                      # a last step much shorter than the others is merged into the end
+    return xs + [round(float(hi), 2)]
+
+
 def axes_for(model: str, cfg: dict) -> tuple[dict, dict, dict]:
     mf = read_yaml(os.path.join(HW, 'models', f'{model}.yaml'))
     sf = read_yaml(os.path.join(HW, 'series', f"{mf['series']}.yaml"))
@@ -71,7 +82,7 @@ def axes_for(model: str, cfg: dict) -> tuple[dict, dict, dict]:
     hi = max(r['max_hz'] for r in lim if isinstance(r.get('max_hz'), (int, float)))
     rh = cfg['rh_pct']
     ax = {'rh': frange(rh['min'], rh['max'], rh['step']),
-          'lpm': frange(fl['min'], fl['max'], cfg['flow_step_lpm']),
+          'lpm': grange(fl['min'], fl['max'], cfg['flow_ratio']),
           'air': frange(oc['min'], oc['max'], cfg['air_step_k']),
           'ret': frange(wo['min'] - cfg['return_below_outlet_min_k'], wmax, cfg['return_step_k']),
           'hz': frange(lo, hi, cfg['hz_step'])}
