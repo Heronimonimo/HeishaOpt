@@ -5,7 +5,7 @@ behind the same two calls the unit map and the unit factors make:
   heating(p, hz, t_ret, lpm, t_air, rh)      -> Point (heat to the water and electricity at a frequency)
   hz_for_heat(p, q, t_ret, lpm, t_air, rh)   -> the frequency for a heat (None: not reachable below hi)
 
-The model (the study simple_v9d of tools/modelbuild, round SVA11; the integration reproduces it within 0.1 %):
+The model (the study simple_v9d of tools/modelbuild, round SVA14 job ramp3; the integration reproduces it within 0.1 %):
   - the condensing temperature: Tc = T_out + 3 K + b·(Q/5 kW)·(1 − split); the liquid leaves the condenser at
     min(Tc − 1, T_return + asc) (subcooling down to the return water);
   - the coil: the surface temperature Ts from the moist-air balance g_eff·(h_air − h_sat(Ts)) = Q_evap (latent heat,
@@ -14,7 +14,8 @@ The model (the study simple_v9d of tools/modelbuild, round SVA11; the integratio
     η_is = e0 − e1·(ln r − ln 3)² − ks·(Hz/50)², 5 K superheat, 95 % of the compressor work into the gas;
   - electricity = compressor + fan (fan0·(rpm/520)³, the rated-points fan curve × the Model's fan scale) + 10 W;
   - the defrosts on average, as fitted: the compressor input / (1 − min(0.5, d·frost)), frost = the g of ice per kg of
-    air the coil collects at its surface temperature (the tables' integrated capacities include the defrosts). This
+    air the coil collects at its surface temperature Ts, weighted min(1, −Ts / fw) (fw: the frost onset width, K; just
+    below 0 °C the deposit is soft and partly runs off) (the tables' integrated capacities include the defrosts). This
     is the plan's defrost cost for these Models; defrost_plan (the Cycle model's per-defrost estimate) is not added.
 The pump is not included (measured_history.pump_kw is added by the callers, as for the Cycle model).
 
@@ -39,7 +40,7 @@ INNER_IT = 4                  # the coil ↔ cycle iteration at a fixed heat (as
 
 # the fitted parameters (hardware/simple_model.yaml "parameters") and their defaults (0: the term is off)
 PARAMS = ("cv", "e0", "e1", "g", "hzs", "ks", "b", "split", "asc", "fan_exp", "fan0", "d", "pfac")
-OPTIONAL = {"kv": 0.0, "kv1": 0.0, "kl": 0.0, "ks1": 0.0, "pf": 0.0, "wl": 0.0, "kq": 0.0, "sh": SH_K}
+OPTIONAL = {"kv": 0.0, "kv1": 0.0, "kl": 0.0, "ks1": 0.0, "pf": 0.0, "wl": 0.0, "kq": 0.0, "sh": SH_K, "fw": 0.0}
 
 
 # ------------------------------------------------------------------------------------------------ moist air
@@ -186,7 +187,11 @@ def solve(p: dict, q: float, t_air: float, t_out: float, rh_frac: float, hz: flo
     pcomp = f * phz
     pcomp += p.get("pf", 0.0) * f / 50.0 + p.get("wl", 0.0) + p.get("kq", 0.0) * pcomp * pcomp
     if frost:
-        pcomp /= 1 - min(0.5, p.get("d", 0.0) * frost_rate(t_air, rh_frac, ts) * 1000)
+        fr = frost_rate(t_air, rh_frac, ts) * 1000
+        fw = p.get("fw")
+        if fw:                       # the frost onset: weighted min(1, −Ts / fw) (no jump at a surface of 0 °C)
+            fr *= min(1.0, max(0.0, -ts) / max(0.1, fw))
+        pcomp /= 1 - min(0.5, p.get("d", 0.0) * fr)
     return pcomp + fan + CONTROLS_KW, f, qq, te
 
 
