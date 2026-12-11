@@ -39,3 +39,14 @@ Two kinds of map per Model:
 ## Update 11 Dec 2026: KEYMARK only, for now
 
 The maps are anchored on **Heat Pump KEYMARK points only**; the Panasonic capacity tables are not used. The manuals state no conditions for them (flow, humidity, defrost), part of each table is held at the nominal output rather than at the maximum, and some values are implausible (WH-MDC09J3E5 at −20 °C: 5330 W at W25, 6430 W at W35). Round SVA16 confirmed it: fitted on the J tables alone, the model misses the KEYMARK points by 11.7 % (minimum-load points +17 %), and neither flow assumption (ΔT 5 K per point, or one rated flow) helps. A Model without KEYMARK points has no map for now (unsupported).
+
+## Update 11 Dec 2026 (afternoon): the J map is built from SVA19 A
+
+The J build uses **SVA19 A**: KEYMARK EN 14825 points plus the EN 14511 rated A7/W35 and A7/W55 points, with the 5J warmer-climate data-entry slip corrected (KEYMARK lists two values for the same +2 °C test; W35 COP 3.05 and W55 COP 2.46 kept), defrost level fitted freely (ramp form). Public 7J units: day error 8.63 % (bias +4.1 %), 6.25 % with a unit factor; the owner's 5J 2.5 %/day.
+
+Rejected the same day:
+- Panasonic's EN 14511 A2/W35 declarations (15–21 % above KEYMARK at the same load and flow; only A7 is lab-tested by KEYMARK, A2/W35 is never certified). As clean-coil points (SVA19 B) they improve the OEM check but do not pin the defrost term.
+- The whole Panasonic table as clean-coil figures (SVA20): good on the OEM units (6.90 %) but 7.8 % too optimistic on KEYMARK's −7..+2 °C points, and the table's own drop from +7 to +2 °C needs a defrost loss, so the table is not clean coil.
+- A refrigerant-side coil gap Te = Ts − ue·qe instead of the fixed 2 K (SVA21): worse (day error 10.4–10.6 %, the owner's 5J 7.8–8.6 %).
+
+Known weakness: without the tables the model overestimates power at high load (+33 % at 55–90 Hz on the OEM units) and underestimates it at −15/−20 °C; the frequency reports and later rounds are to fill that corner.
