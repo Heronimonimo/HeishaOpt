@@ -72,7 +72,6 @@ frequency_limits:
     max_hz: null
     min_stable_hz: null
     note: "not known yet (learned at runtime; contributions welcome)"
-reference_points: []
 reference_table:
   value: null
   note: "the service manual's capacity tables (PCZ2411004CE p.291-293) are not extracted yet"
@@ -80,3 +79,608 @@ pump:
   max_flow_l_per_min:
     value: null
     note: "the pump curve is in measured_history.py / a measured curve (docs/pump-duty.md)"
+table_points:
+  # Manufacturer table points (ADR-0006, tools/modelbuild/table_points.py): every point with its source.
+  # sources: one entry per document (id, kind panasonic / keymark, the reference); points: src = the source id.
+  # panasonic: full load, EN 14511 conditions (water ΔT 5 K); heat_kw / elec_kw as printed (W / 1000).
+  # keymark: EN 14825 declared part load (Pdh = heat_kw, COPd = cop, elec_kw = Pdh / COPd), climate average /
+  #   colder / warmer, application W35 / W55, bin A (-7), B (+2), C (+7), D (+12), E (TOL), F (Tbiv), G (-15);
+  #   water_c from the EN 14825 variable-outlet schedule (keymark.SCHEDULE); load_kw = the building load
+  #   Prated·(Tj-16)/(Tdesign-16); min_load: true where Pdh > 1.02·load: the unit steady at its lowest setting
+  #   (COPd = the COP measured there; the cycling loss Cdh enters only the SCOP, EN 14825:2016, DTI report
+  #   300-KLAB-17-039); fitted as a steady point like the others.
+  sources:
+    - id: "panasonic"
+      kind: "panasonic"
+      document: "catalogue"
+      reference_table: false
+      name: "WH-WXG12ME5 (as the WXG12ME8, catalogue p.122)"
+      outdoor_c: [-25, -20, -15, -7, 2, 7, 25]
+      water_c: [25, 35, 45, 55, 65, 75]
+      conditions: "full load (the maximum capacity at the condition), EN 14511, water ΔT 5 K"
+      source: "Panasonic Aquarea catalogue 2025/26 p.122 (WXG12ME8); the ME5 as the ME8 (same performance)"
+    - id: "keymark7184"
+      kind: "keymark"
+      subtype: 7184
+      certificate: "011-1W0850"
+      certified: "2024-07-22"
+      unit: "WH-CME5 / WH-WXG12ME5"
+      holder: "Panasonic Marketing Europe GmbH (heatpumpkeymark.com holder 519), certification body DIN CERTCO"
+      url: "https://www.heatpumpkeymark.com/en/?type=109126&tx_pskeymark_frontend%5Bsubtype%5D=7184&tx_pskeymark_frontend%5BpageType%5D=109126&tx_pskeymark_frontend%5Baction%5D=exportCsv&tx_pskeymark_frontend%5Bcontroller%5D=Export"
+      fetched: "2026-12-10"
+      rated_w35_heat_kw: 12.0
+      rated_w35_elec_kw: 2.37
+      rated_w55_heat_kw: 12.0
+      rated_w55_elec_kw: 3.71
+      rated_note: "EN 14511 rated points: A7/W35 equal to the panasonic point (kept there once); A7/W55 equal to the panasonic point (kept there once)"
+      source: "HP KEYMARK certified data, CSV export of the subtype (heatpumpkeymark.com): EN 14825 declared Pdh / COPd, EN 14511 rated points; water-out temperatures from the EN 14825 variable-outlet schedule (tools/modelbuild/keymark.py SCHEDULE)"
+  points:
+    - src: "panasonic"
+      outdoor_c: -25
+      water_c: 25
+      heat_kw: 10.2
+      elec_kw: 4.9
+    - src: "panasonic"
+      outdoor_c: -25
+      water_c: 35
+      heat_kw: 10.5
+      elec_kw: 5.55
+    - src: "panasonic"
+      outdoor_c: -25
+      water_c: 45
+      heat_kw: 9.5
+      elec_kw: 5.75
+    - src: "panasonic"
+      outdoor_c: -25
+      water_c: 55
+      heat_kw: 8.65
+      elec_kw: 5.9
+    - src: "panasonic"
+      outdoor_c: -20
+      water_c: 25
+      heat_kw: 11.0
+      elec_kw: 4.25
+    - src: "panasonic"
+      outdoor_c: -20
+      water_c: 35
+      heat_kw: 11.2
+      elec_kw: 4.75
+    - src: "panasonic"
+      outdoor_c: -20
+      water_c: 45
+      heat_kw: 10.0
+      elec_kw: 5.0
+    - src: "panasonic"
+      outdoor_c: -20
+      water_c: 55
+      heat_kw: 10.0
+      elec_kw: 5.7
+    - src: "panasonic"
+      outdoor_c: -20
+      water_c: 65
+      heat_kw: 9.1
+      elec_kw: 5.8
+    - src: "panasonic"
+      outdoor_c: -15
+      water_c: 25
+      heat_kw: 12.0
+      elec_kw: 4.27
+    - src: "panasonic"
+      outdoor_c: -15
+      water_c: 35
+      heat_kw: 12.0
+      elec_kw: 4.56
+    - src: "panasonic"
+      outdoor_c: -15
+      water_c: 45
+      heat_kw: 11.5
+      elec_kw: 5.42
+    - src: "panasonic"
+      outdoor_c: -15
+      water_c: 55
+      heat_kw: 11.0
+      elec_kw: 5.5
+    - src: "panasonic"
+      outdoor_c: -15
+      water_c: 65
+      heat_kw: 10.0
+      elec_kw: 5.88
+    - src: "panasonic"
+      outdoor_c: -15
+      water_c: 75
+      heat_kw: 9.0
+      elec_kw: 6.1
+    - src: "panasonic"
+      outdoor_c: -7
+      water_c: 25
+      heat_kw: 11.5
+      elec_kw: 3.68
+    - src: "panasonic"
+      outdoor_c: -7
+      water_c: 35
+      heat_kw: 12.0
+      elec_kw: 4.0
+    - src: "panasonic"
+      outdoor_c: -7
+      water_c: 45
+      heat_kw: 12.0
+      elec_kw: 5.02
+    - src: "panasonic"
+      outdoor_c: -7
+      water_c: 55
+      heat_kw: 12.0
+      elec_kw: 5.53
+    - src: "panasonic"
+      outdoor_c: -7
+      water_c: 65
+      heat_kw: 11.0
+      elec_kw: 6.01
+    - src: "panasonic"
+      outdoor_c: -7
+      water_c: 75
+      heat_kw: 10.0
+      elec_kw: 6.2
+    - src: "panasonic"
+      outdoor_c: 2
+      water_c: 25
+      heat_kw: 11.5
+      elec_kw: 2.92
+    - src: "panasonic"
+      outdoor_c: 2
+      water_c: 35
+      heat_kw: 12.0
+      elec_kw: 3.39
+    - src: "panasonic"
+      outdoor_c: 2
+      water_c: 45
+      heat_kw: 12.0
+      elec_kw: 4.2
+    - src: "panasonic"
+      outdoor_c: 2
+      water_c: 55
+      heat_kw: 12.0
+      elec_kw: 4.95
+    - src: "panasonic"
+      outdoor_c: 2
+      water_c: 65
+      heat_kw: 12.0
+      elec_kw: 5.94
+    - src: "panasonic"
+      outdoor_c: 2
+      water_c: 75
+      heat_kw: 10.5
+      elec_kw: 6.2
+    - src: "panasonic"
+      outdoor_c: 7
+      water_c: 25
+      heat_kw: 12.0
+      elec_kw: 1.93
+    - src: "panasonic"
+      outdoor_c: 7
+      water_c: 35
+      heat_kw: 12.0
+      elec_kw: 2.37
+    - src: "panasonic"
+      outdoor_c: 7
+      water_c: 45
+      heat_kw: 12.0
+      elec_kw: 3.13
+    - src: "panasonic"
+      outdoor_c: 7
+      water_c: 55
+      heat_kw: 12.0
+      elec_kw: 3.71
+    - src: "panasonic"
+      outdoor_c: 7
+      water_c: 65
+      heat_kw: 12.0
+      elec_kw: 4.62
+    - src: "panasonic"
+      outdoor_c: 7
+      water_c: 75
+      heat_kw: 12.0
+      elec_kw: 6.1
+    - src: "panasonic"
+      outdoor_c: 25
+      water_c: 25
+      heat_kw: 9.8
+      elec_kw: 1.1
+    - src: "panasonic"
+      outdoor_c: 25
+      water_c: 35
+      heat_kw: 12.0
+      elec_kw: 1.4
+    - src: "panasonic"
+      outdoor_c: 25
+      water_c: 45
+      heat_kw: 12.0
+      elec_kw: 2.0
+    - src: "panasonic"
+      outdoor_c: 25
+      water_c: 55
+      heat_kw: 12.0
+      elec_kw: 2.6
+    - src: "panasonic"
+      outdoor_c: 25
+      water_c: 65
+      heat_kw: 12.0
+      elec_kw: 3.26
+    - src: "panasonic"
+      outdoor_c: 25
+      water_c: 75
+      heat_kw: 12.0
+      elec_kw: 3.92
+    - src: "keymark7184"
+      standard: "EN 14825"
+      climate: "average"
+      application: "W35"
+      bin: "A"
+      outdoor_c: -7.0
+      water_c: 34.0
+      heat_kw: 10.6
+      cop: 2.79
+      elec_kw: 3.7993
+      prated_kw: 12.0
+      load_kw: 10.615
+      min_load: false
+    - src: "keymark7184"
+      standard: "EN 14825"
+      climate: "average"
+      application: "W35"
+      bin: "B"
+      outdoor_c: 2.0
+      water_c: 30.0
+      heat_kw: 6.5
+      cop: 4.65
+      elec_kw: 1.3978
+      prated_kw: 12.0
+      load_kw: 6.462
+      min_load: false
+    - src: "keymark7184"
+      standard: "EN 14825"
+      climate: "average"
+      application: "W35"
+      bin: "C"
+      outdoor_c: 7.0
+      water_c: 27.0
+      heat_kw: 5.3
+      cop: 6.25
+      elec_kw: 0.848
+      prated_kw: 12.0
+      load_kw: 4.154
+      min_load: true
+      reason: "Pdh 5.3 kW > 1.02 x load 4.15 kW: steady at the unit's lowest setting; COPd excludes cycling (Cdh only in the SCOP), DTI 300-KLAB-17-039 / EN 14825:2016"
+    - src: "keymark7184"
+      standard: "EN 14825"
+      climate: "average"
+      application: "W35"
+      bin: "D"
+      outdoor_c: 12.0
+      water_c: 24.0
+      heat_kw: 6.1
+      cop: 7.78
+      elec_kw: 0.7841
+      prated_kw: 12.0
+      load_kw: 1.846
+      min_load: true
+      reason: "Pdh 6.1 kW > 1.02 x load 1.85 kW: steady at the unit's lowest setting; COPd excludes cycling (Cdh only in the SCOP), DTI 300-KLAB-17-039 / EN 14825:2016"
+    - src: "keymark7184"
+      standard: "EN 14825"
+      climate: "average"
+      application: "W35"
+      bin: "E=F"
+      outdoor_c: -10.0
+      water_c: 35.0
+      heat_kw: 12.0
+      cop: 2.91
+      elec_kw: 4.1237
+      prated_kw: 12.0
+      load_kw: 12.0
+      min_load: false
+    - src: "keymark7184"
+      standard: "EN 14825"
+      climate: "average"
+      application: "W55"
+      bin: "A"
+      outdoor_c: -7.0
+      water_c: 52.0
+      heat_kw: 10.6
+      cop: 2.22
+      elec_kw: 4.7748
+      prated_kw: 12.0
+      load_kw: 10.615
+      min_load: false
+    - src: "keymark7184"
+      standard: "EN 14825"
+      climate: "average"
+      application: "W55"
+      bin: "B"
+      outdoor_c: 2.0
+      water_c: 42.0
+      heat_kw: 6.5
+      cop: 3.65
+      elec_kw: 1.7808
+      prated_kw: 12.0
+      load_kw: 6.462
+      min_load: false
+    - src: "keymark7184"
+      standard: "EN 14825"
+      climate: "average"
+      application: "W55"
+      bin: "C"
+      outdoor_c: 7.0
+      water_c: 36.0
+      heat_kw: 4.9
+      cop: 4.57
+      elec_kw: 1.0722
+      prated_kw: 12.0
+      load_kw: 4.154
+      min_load: true
+      reason: "Pdh 4.9 kW > 1.02 x load 4.15 kW: steady at the unit's lowest setting; COPd excludes cycling (Cdh only in the SCOP), DTI 300-KLAB-17-039 / EN 14825:2016"
+    - src: "keymark7184"
+      standard: "EN 14825"
+      climate: "average"
+      application: "W55"
+      bin: "D"
+      outdoor_c: 12.0
+      water_c: 30.0
+      heat_kw: 5.7
+      cop: 5.84
+      elec_kw: 0.976
+      prated_kw: 12.0
+      load_kw: 1.846
+      min_load: true
+      reason: "Pdh 5.7 kW > 1.02 x load 1.85 kW: steady at the unit's lowest setting; COPd excludes cycling (Cdh only in the SCOP), DTI 300-KLAB-17-039 / EN 14825:2016"
+    - src: "keymark7184"
+      standard: "EN 14825"
+      climate: "average"
+      application: "W55"
+      bin: "E=F"
+      outdoor_c: -10.0
+      water_c: 55.0
+      heat_kw: 12.0
+      cop: 2.12
+      elec_kw: 5.6604
+      prated_kw: 12.0
+      load_kw: 12.0
+      min_load: false
+    - src: "keymark7184"
+      standard: "EN 14825"
+      climate: "colder"
+      application: "W35"
+      bin: "A"
+      outdoor_c: -7.0
+      water_c: 30.0
+      heat_kw: 7.3
+      cop: 3.72
+      elec_kw: 1.9624
+      prated_kw: 12.0
+      load_kw: 7.263
+      min_load: false
+    - src: "keymark7184"
+      standard: "EN 14825"
+      climate: "colder"
+      application: "W35"
+      bin: "B"
+      outdoor_c: 2.0
+      water_c: 27.0
+      heat_kw: 4.4
+      cop: 4.95
+      elec_kw: 0.8889
+      prated_kw: 12.0
+      load_kw: 4.421
+      min_load: false
+    - src: "keymark7184"
+      standard: "EN 14825"
+      climate: "colder"
+      application: "W35"
+      bin: "C"
+      outdoor_c: 7.0
+      water_c: 25.0
+      heat_kw: 5.3
+      cop: 6.21
+      elec_kw: 0.8535
+      prated_kw: 12.0
+      load_kw: 2.842
+      min_load: true
+      reason: "Pdh 5.3 kW > 1.02 x load 2.84 kW: steady at the unit's lowest setting; COPd excludes cycling (Cdh only in the SCOP), DTI 300-KLAB-17-039 / EN 14825:2016"
+    - src: "keymark7184"
+      standard: "EN 14825"
+      climate: "colder"
+      application: "W35"
+      bin: "D"
+      outdoor_c: 12.0
+      water_c: 24.0
+      heat_kw: 5.6
+      cop: 7.54
+      elec_kw: 0.7427
+      prated_kw: 12.0
+      load_kw: 1.263
+      min_load: true
+      reason: "Pdh 5.6 kW > 1.02 x load 1.26 kW: steady at the unit's lowest setting; COPd excludes cycling (Cdh only in the SCOP), DTI 300-KLAB-17-039 / EN 14825:2016"
+    - src: "keymark7184"
+      standard: "EN 14825"
+      climate: "colder"
+      application: "W35"
+      bin: "E=F"
+      outdoor_c: -22.0
+      water_c: 35.0
+      heat_kw: 12.0
+      cop: 2.13
+      elec_kw: 5.6338
+      prated_kw: 12.0
+      load_kw: 12.0
+      min_load: false
+    - src: "keymark7184"
+      standard: "EN 14825"
+      climate: "colder"
+      application: "W35"
+      bin: "G"
+      outdoor_c: -15.0
+      water_c: 32.0
+      heat_kw: 9.8
+      cop: 2.98
+      elec_kw: 3.2886
+      prated_kw: 12.0
+      load_kw: 9.789
+      min_load: false
+    - src: "keymark7184"
+      standard: "EN 14825"
+      climate: "colder"
+      application: "W55"
+      bin: "A"
+      outdoor_c: -7.0
+      water_c: 44.0
+      heat_kw: 6.1
+      cop: 2.81
+      elec_kw: 2.1708
+      prated_kw: 10.0
+      load_kw: 6.053
+      min_load: false
+    - src: "keymark7184"
+      standard: "EN 14825"
+      climate: "colder"
+      application: "W55"
+      bin: "B"
+      outdoor_c: 2.0
+      water_c: 37.0
+      heat_kw: 3.7
+      cop: 3.75
+      elec_kw: 0.9867
+      prated_kw: 10.0
+      load_kw: 3.684
+      min_load: false
+    - src: "keymark7184"
+      standard: "EN 14825"
+      climate: "colder"
+      application: "W55"
+      bin: "C"
+      outdoor_c: 7.0
+      water_c: 32.0
+      heat_kw: 4.9
+      cop: 4.77
+      elec_kw: 1.0273
+      prated_kw: 10.0
+      load_kw: 2.368
+      min_load: true
+      reason: "Pdh 4.9 kW > 1.02 x load 2.37 kW: steady at the unit's lowest setting; COPd excludes cycling (Cdh only in the SCOP), DTI 300-KLAB-17-039 / EN 14825:2016"
+    - src: "keymark7184"
+      standard: "EN 14825"
+      climate: "colder"
+      application: "W55"
+      bin: "D"
+      outdoor_c: 12.0
+      water_c: 28.0
+      heat_kw: 5.7
+      cop: 6.03
+      elec_kw: 0.9453
+      prated_kw: 10.0
+      load_kw: 1.053
+      min_load: true
+      reason: "Pdh 5.7 kW > 1.02 x load 1.05 kW: steady at the unit's lowest setting; COPd excludes cycling (Cdh only in the SCOP), DTI 300-KLAB-17-039 / EN 14825:2016"
+    - src: "keymark7184"
+      standard: "EN 14825"
+      climate: "colder"
+      application: "W55"
+      bin: "E=F"
+      outdoor_c: -22.0
+      water_c: 55.0
+      heat_kw: 10.0
+      cop: 1.64
+      elec_kw: 6.0976
+      prated_kw: 10.0
+      load_kw: 10.0
+      min_load: false
+    - src: "keymark7184"
+      standard: "EN 14825"
+      climate: "colder"
+      application: "W55"
+      bin: "G"
+      outdoor_c: -15.0
+      water_c: 49.0
+      heat_kw: 8.2
+      cop: 2.17
+      elec_kw: 3.7788
+      prated_kw: 10.0
+      load_kw: 8.158
+      min_load: false
+    - src: "keymark7184"
+      standard: "EN 14825"
+      climate: "warmer"
+      application: "W35"
+      bin: "B=E=F"
+      outdoor_c: 2.0
+      water_c: 35.0
+      heat_kw: 12.0
+      cop: 3.53
+      elec_kw: 3.3994
+      prated_kw: 12.0
+      load_kw: 12.0
+      min_load: false
+    - src: "keymark7184"
+      standard: "EN 14825"
+      climate: "warmer"
+      application: "W35"
+      bin: "C"
+      outdoor_c: 7.0
+      water_c: 31.0
+      heat_kw: 7.7
+      cop: 5.62
+      elec_kw: 1.3701
+      prated_kw: 12.0
+      load_kw: 7.714
+      min_load: false
+    - src: "keymark7184"
+      standard: "EN 14825"
+      climate: "warmer"
+      application: "W35"
+      bin: "D"
+      outdoor_c: 12.0
+      water_c: 26.0
+      heat_kw: 5.7
+      cop: 7.54
+      elec_kw: 0.756
+      prated_kw: 12.0
+      load_kw: 3.429
+      min_load: true
+      reason: "Pdh 5.7 kW > 1.02 x load 3.43 kW: steady at the unit's lowest setting; COPd excludes cycling (Cdh only in the SCOP), DTI 300-KLAB-17-039 / EN 14825:2016"
+    - src: "keymark7184"
+      standard: "EN 14825"
+      climate: "warmer"
+      application: "W55"
+      bin: "B=E=F"
+      outdoor_c: 2.0
+      water_c: 55.0
+      heat_kw: 12.0
+      cop: 2.51
+      elec_kw: 4.7809
+      prated_kw: 12.0
+      load_kw: 12.0
+      min_load: false
+    - src: "keymark7184"
+      standard: "EN 14825"
+      climate: "warmer"
+      application: "W55"
+      bin: "C"
+      outdoor_c: 7.0
+      water_c: 46.0
+      heat_kw: 7.7
+      cop: 3.94
+      elec_kw: 1.9543
+      prated_kw: 12.0
+      load_kw: 7.714
+      min_load: false
+    - src: "keymark7184"
+      standard: "EN 14825"
+      climate: "warmer"
+      application: "W55"
+      bin: "D"
+      outdoor_c: 12.0
+      water_c: 34.0
+      heat_kw: 5.6
+      cop: 5.36
+      elec_kw: 1.0448
+      prated_kw: 12.0
+      load_kw: 3.429
+      min_load: true
+      reason: "Pdh 5.6 kW > 1.02 x load 3.43 kW: steady at the unit's lowest setting; COPd excludes cycling (Cdh only in the SCOP), DTI 300-KLAB-17-039 / EN 14825:2016"

@@ -1,0 +1,24 @@
+# Round SV9O: no live data. The clearance loss cv pinned to a rotary compressor's physical range 0.02-0.05 (it ran to 0
+# with --ds-flow in SV9K/L/N); J Series, fan scale per Model, fan base 20 W, no speed loss, heating only.
+round: "SV9O"
+note: "SV9O (10 Dec 2026, owner: pin cv to its physical range): --cv-range 0.02,0.05 with and without --ds-flow."
+series: "J"
+rows: 0
+outer: 1
+jobs:
+  - name: "SV9O-df"
+    module: "studies.simple_v9d"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --free hzs --fan-slope 0 --b 3 --split 0.5 --w-datasheet 5 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --cv-range 0.02,0.05 --ds-flow --iter 4000 --starts 3"
+    extra: ""
+  - name: "SV9O-nodf"
+    module: "studies.simple_v9d"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --free hzs --fan-slope 0 --b 3 --split 0.5 --w-datasheet 5 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --cv-range 0.02,0.05  --iter 4000 --starts 3"
+    extra: ""

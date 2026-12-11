@@ -1,7 +1,7 @@
 """Consistency check of the two table sources, no fit: per Model with both a Panasonic capacity table and an HP KEYMARK
 subtype, the EN 14511 rated point A7/W35 (and A7/W55) of KEYMARK against the Panasonic table at the same air and water
 (bilinear in the table's outdoor × water grid). If they agree there, a gap of the model on the KEYMARK part-load bins
-comes from how those bins are read (part load, flow, Cdh); if they disagree, from a definition difference (load,
+comes from how those bins are read (part load, flow, the minimum setting); if they disagree, from a definition difference (load,
 pump power, ΔT). Also KEYMARK's own A7 part-load bin (average climate, W27 / W36) against the table at that point.
 
 Only ratios leave the job (KEYMARK raw values are not redistributed): capacity, electricity and COP of KEYMARK / table.
@@ -81,7 +81,8 @@ def main(argv=None) -> None:
                              'water': p['water'], 'cap_pct': _r(p['cap'], cap), 'pin_pct': _r(p['pin'], pin),
                              'cop_pct': _r(p['cap'] / p['pin'], cap / pin)})
     # Cycling per EN 14825 bin: the building load Ph(Tj) = Prated · (Tj − 16) / (Tdesign − 16); a declared Pdh above
-    # Ph means the unit's minimum capacity is above the load (on/off, COPd includes Cdh), Pdh ≈ Ph modulates.
+    # Ph means the unit's minimum capacity is above the load: the declared point is the unit steady at its lowest
+    # setting (COPd excludes cycling; Cdh only in the SCOP: EN 14825:2016, DTI report 300-KLAB-17-039); Pdh ≈ Ph modulates.
     TDES = {3: -10.0, 2: -22.0, 1: 2.0}
     cyc, codes, cdh = [], set(), []
     for sid, (cert, date, models) in keymark.SUBTYPES.items():
@@ -116,7 +117,7 @@ def main(argv=None) -> None:
         k = f"c{r['climate']} {'W35' if r['temp'] == 4 else 'W55'} Tj{r['tj']:g} (PLR {r['plr']})"
         by.setdefault(k, []).append(r['pdh_over_ph'])
     cycling = {k: {'n': len(x), 'modulating(<=1.02)': sum(1 for y in x if y <= 1.02),
-                   'cycling(>1.02)': sum(1 for y in x if y > 1.02), 'median_pdh_over_ph': round(S.median(x), 2)}
+                   'min_load(>1.02)': sum(1 for y in x if y > 1.02), 'median_pdh_over_ph': round(S.median(x), 2)}
                for k, x in sorted(by.items())}
     summ = {}
     for kind in ('rated', 'bin'):
@@ -133,9 +134,9 @@ def main(argv=None) -> None:
     for k, s in summ.items():
         lines.append(f"| {k} | {s['n']} | {s['cap_pct']['median']} ({s['cap_pct']['min']}..{s['cap_pct']['max']}) | "
                      f"{s['pin_pct']['median']} | {s['cop_pct']['median']} ({s['cop_pct']['min']}..{s['cop_pct']['max']}) |")
-    lines += ['', '## Cycling per bin (Pdh vs the building load Ph = Prated·PLR)', '',
-              '| bin | n | modulating | cycling | median Pdh/Ph |', '|---|---|---|---|---|']
-    lines += [f"| {k} | {c['n']} | {c['modulating(<=1.02)']} | {c['cycling(>1.02)']} | {c['median_pdh_over_ph']} |"
+    lines += ['', '## Minimum setting per bin (Pdh vs the building load Ph = Prated·PLR)', '',
+              '| bin | n | modulating | at the minimum setting | median Pdh/Ph |', '|---|---|---|---|---|']
+    lines += [f"| {k} | {c['n']} | {c['modulating(<=1.02)']} | {c['min_load(>1.02)']} | {c['median_pdh_over_ph']} |"
               for k, c in cycling.items()]
     lines += ['', 'KEYMARK codes present: ' + ', '.join(sorted(codes)),
               'Cdh-like codes: ' + (', '.join(sorted({n for n, _ in cdh})) or 'none'),

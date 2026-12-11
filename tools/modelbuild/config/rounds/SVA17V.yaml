@@ -1,0 +1,23 @@
+# Round SVA17V: validation only. SVA17 (KEYMARK only vs all sources) with the weather temperature as air (S0), full slots, on the public 7J units.
+round: "SVA17V"
+note: "SVA17V (11 Dec 2026): OEM validation of the KEYMARK-only fit."
+series: "J"
+rows: 0
+outer: 1
+jobs:
+  - name: "SVA17V-sva17_all-wx"
+    module: "studies.validate_oem"
+    units: [159, 548, 607, 731]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/studies/simple_params/sva17_all.json --model MDC07J3E5 --air wx --start-opts S0 --full-slots"
+    extra: ""
+  - name: "SVA17V-sva17_keymark-wx"
+    module: "studies.validate_oem"
+    units: [159, 548, 607, 731]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/studies/simple_params/sva17_keymark.json --model MDC07J3E5 --air wx --start-opts S0 --full-slots"
+    extra: ""

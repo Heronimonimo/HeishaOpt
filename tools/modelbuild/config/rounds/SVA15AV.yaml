@@ -1,0 +1,56 @@
+# Round SVA15AV: validation only. SVA14-ramp3 with each SVA15A anchor variant on the public 7J units (weather air, S0,
+# full slots only); the reference without the anchor is SVA14V-sva14_ramp3.
+round: "SVA15AV"
+note: "SVA15AV (11 Dec 2026): OEM validation of the table anchors."
+series: "J"
+rows: 0
+outer: 1
+jobs:
+  - name: "SVA15AV-pooled-n0005"
+    module: "studies.validate_oem"
+    units: [159, 548, 607, 731]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/studies/simple_params/sva14_ramp3.json --model MDC07J3E5 --air wx --start-opts S0 --full-slots --anchor tools/modelbuild/studies/simple_params/sva15a_anchor.json:pooled_n0.005"
+    extra: ""
+  - name: "SVA15AV-per-model-n0005"
+    module: "studies.validate_oem"
+    units: [159, 548, 607, 731]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/studies/simple_params/sva14_ramp3.json --model MDC07J3E5 --air wx --start-opts S0 --full-slots --anchor tools/modelbuild/studies/simple_params/sva15a_anchor.json:per_model_n0.005"
+    extra: ""
+  - name: "SVA15AV-pooled-n002"
+    module: "studies.validate_oem"
+    units: [159, 548, 607, 731]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/studies/simple_params/sva14_ramp3.json --model MDC07J3E5 --air wx --start-opts S0 --full-slots --anchor tools/modelbuild/studies/simple_params/sva15a_anchor.json:pooled_n0.02"
+    extra: ""
+  - name: "SVA15AV-per-model-n002"
+    module: "studies.validate_oem"
+    units: [159, 548, 607, 731]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/studies/simple_params/sva14_ramp3.json --model MDC07J3E5 --air wx --start-opts S0 --full-slots --anchor tools/modelbuild/studies/simple_params/sva15a_anchor.json:per_model_n0.02"
+    extra: ""
+  - name: "SVA15AV-pooled-n004"
+    module: "studies.validate_oem"
+    units: [159, 548, 607, 731]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/studies/simple_params/sva14_ramp3.json --model MDC07J3E5 --air wx --start-opts S0 --full-slots --anchor tools/modelbuild/studies/simple_params/sva15a_anchor.json:pooled_n0.04"
+    extra: ""
+  - name: "SVA15AV-per-model-n004"
+    module: "studies.validate_oem"
+    units: [159, 548, 607, 731]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/studies/simple_params/sva14_ramp3.json --model MDC07J3E5 --air wx --start-opts S0 --full-slots --anchor tools/modelbuild/studies/simple_params/sva15a_anchor.json:per_model_n0.04"
+    extra: ""

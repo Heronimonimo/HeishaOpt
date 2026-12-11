@@ -1,0 +1,56 @@
+# Round SV9: no live data. The simple model v9 (closed-form R32 cycle, 5 fitted parameters) on one Model's table points
+# (studies/simple_v9.py); owner's own-data scoring happens locally afterwards (aggregates only).
+round: "SV9"
+note: "SV9 (10 Dec 2026): simple model v9 = R32 cycle in closed form (displacement 24 cm3 + hzs fixed from the J Series, rho_v/h/s from the integration's R32 properties, eta_vol clearance cv, eta_is(e0, e1 around r=3), coil air flow g, defrost d; load approach b fixed per job, split 0.5) fitted on the Model file's table points + the 9KD240 datasheet point. Jobs: 5J at b 0/3/6 K, 5J without the datasheet anchor, 7J and 9J at b 3. Compare frequency/electricity on the owner's data locally."
+series: "J"
+rows: 0
+outer: 1
+jobs:
+  - name: "SV9-5J-b0"
+    module: "studies.simple_v9"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--model MDC05J3E5 --qnom 5 --b 0 --split 0.5 --w-datasheet 1.0 --iter 4000 --starts 6"
+    extra: ""
+  - name: "SV9-5J-b3"
+    module: "studies.simple_v9"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--model MDC05J3E5 --qnom 5 --b 3 --split 0.5 --w-datasheet 1.0 --iter 4000 --starts 6"
+    extra: ""
+  - name: "SV9-5J-b6"
+    module: "studies.simple_v9"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--model MDC05J3E5 --qnom 5 --b 6 --split 0.5 --w-datasheet 1.0 --iter 4000 --starts 6"
+    extra: ""
+  - name: "SV9-5J-b3-nods"
+    module: "studies.simple_v9"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--model MDC05J3E5 --qnom 5 --b 3 --split 0.5 --w-datasheet 0.0 --iter 4000 --starts 6"
+    extra: ""
+  - name: "SV9-7J-b3"
+    module: "studies.simple_v9"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--model MDC07J3E5 --qnom 7 --b 3 --split 0.5 --w-datasheet 1.0 --iter 4000 --starts 6"
+    extra: ""
+  - name: "SV9-9J-b3"
+    module: "studies.simple_v9"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--model MDC09J3E5 --qnom 9 --b 3 --split 0.5 --w-datasheet 1.0 --iter 4000 --starts 6"
+    extra: ""

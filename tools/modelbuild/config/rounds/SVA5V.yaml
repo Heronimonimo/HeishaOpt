@@ -1,0 +1,24 @@
+# Round SVA5V: validation only. The SVA5 cold-cut variants on the public 7J units with the measured return temperature,
+# raw and with the 7-day running level factor, steady view and error per dT / flow rate.
+round: "SVA5V"
+note: "SVA5V (10 Dec 2026): OEM validation of the SVA5 cold-cut variants."
+series: "J"
+rows: 0
+outer: 1
+jobs:
+  - name: "SVA5V-sva5_tm10"
+    module: "studies.validate_oem"
+    units: [159, 548, 607, 731]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/studies/simple_params/sva5_tm10.json --model MDC07J3E5 --start-opts S0"
+    extra: ""
+  - name: "SVA5V-sva5_tm15"
+    module: "studies.validate_oem"
+    units: [159, 548, 607, 731]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/studies/simple_params/sva5_tm15.json --model MDC07J3E5 --start-opts S0"
+    extra: ""

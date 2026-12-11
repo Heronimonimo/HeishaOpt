@@ -1,0 +1,16 @@
+# Round SVA4V: validation only. The SVA4 max-frequency variants on the public 7J units with the measured return temperature,
+# raw and with the 7-day running level factor, steady view and error per dT / flow rate.
+round: "SVA4V"
+note: "SVA4V (10 Dec 2026): OEM validation of the SVA4 max-frequency variants."
+series: "J"
+rows: 0
+outer: 1
+jobs:
+  - name: "SVA4V-sva4_cur69"
+    module: "studies.validate_oem"
+    units: [159, 548, 607, 731]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/studies/simple_params/sva4_cur69.json --model MDC07J3E5 --start-opts S0"
+    extra: ""

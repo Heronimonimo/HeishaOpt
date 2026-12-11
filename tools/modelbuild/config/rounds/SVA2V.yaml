@@ -1,0 +1,40 @@
+# Round SVA2V: validation only. The SVA2 max-frequency variants on the public 7J units with the measured return temperature,
+# raw and with the 7-day running level factor, steady view and error per dT / flow rate.
+round: "SVA2V"
+note: "SVA2V (10 Dec 2026): OEM validation of the SVA2 max-frequency variants."
+series: "J"
+rows: 0
+outer: 1
+jobs:
+  - name: "SVA2V-sva2_base"
+    module: "studies.validate_oem"
+    units: [159, 548, 607, 731]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/studies/simple_params/sva2_base.json --model MDC07J3E5 --start-opts S0"
+    extra: ""
+  - name: "SVA2V-sva2_max5low"
+    module: "studies.validate_oem"
+    units: [159, 548, 607, 731]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/studies/simple_params/sva2_max5low.json --model MDC07J3E5 --start-opts S0"
+    extra: ""
+  - name: "SVA2V-sva2_maxall"
+    module: "studies.validate_oem"
+    units: [159, 548, 607, 731]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/studies/simple_params/sva2_maxall.json --model MDC07J3E5 --start-opts S0"
+    extra: ""
+  - name: "SVA2V-sva2_maxall25"
+    module: "studies.validate_oem"
+    units: [159, 548, 607, 731]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/studies/simple_params/sva2_maxall25.json --model MDC07J3E5 --start-opts S0"
+    extra: ""

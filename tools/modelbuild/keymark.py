@@ -1,7 +1,7 @@
 """HP KEYMARK data per Model (EN 14825 part-load bins and the EN 14511 rated points) as fit points, fetched at build
-time from heatpumpkeymark.com (the CSV export of a certified subtype) into the cache. The raw data is never committed:
-no licence for redistribution was found, so the repository holds only the subtype ids below and this parser; a run's
-result keeps the derived points' count and the provenance (certificate, date, URL).
+time from heatpumpkeymark.com (the CSV export of a certified subtype) into the cache. The raw CSVs are never committed;
+the declared points of the Panasonic Models, those at the unit's lowest setting marked min_load, are written into the Model files by
+table_points.py (ADR-0006, owner's decision of 10 Dec 2026) and the fits read them from there (tables.keymark_points).
 
 The CSV is long: modelID, varName, value, temperature, climate, ... per row. temperature 4 = low (35 °C), 5 = medium
 (55 °C); climate 3 = average, 2 = colder, 1 = warmer, 10 = the EN 14511 rows. EN14825_002 Prated, 004 Tbiv,
@@ -12,8 +12,10 @@ The declared points are part load on the climate's load line: the water-out temp
 schedule (variable outlet; SCHEDULE below), the flow is the one found at the EN 14511 rating point A7/W30-35 (low) or
 A7/W47-55 (medium), i.e. the A7 rated heat at ΔT 5 K / 8 K, kept fixed at part load (EN 14825 table footnotes, as
 reproduced in RISE test report 4P01457-02 (2014) Tables 1-2, footnote a, and its measured flows), and COPd
-includes cycling losses (Cdh) where the unit's minimum capacity is above the load. Points at +12 °C (cycling almost
-always) are left out; the warmer climate too (mild, cycling, and not certified for every unit).
+is the COP measured at the declared (steady) operation; where the unit's minimum capacity is above the load the
+point is the unit at its lowest setting and the cycling degradation (Cdh) enters only the SCOP, not COPd (EN
+14825:2016; DTI test report 300-KLAB-17-039 p. 5 and 7). model_points (the legacy reader of ratedcheck) leaves out
++12 °C and the warmer climate; the Model files (table_points.py) keep every bin.
 """
 from __future__ import annotations
 
@@ -68,6 +70,9 @@ SCHEDULE = {
     3: {4: [(-10, 35), (-7, 34), (2, 30), (7, 27), (12, 24)], 5: [(-10, 55), (-7, 52), (2, 42), (7, 36), (12, 30)]},
     2: {4: [(-22, 35), (-15, 32), (-7, 30), (2, 27), (7, 25), (12, 24)],
         5: [(-22, 55), (-15, 49), (-7, 44), (2, 37), (7, 32), (12, 28)]},
+    # warmer climate (Tdesign +2): bins B, C, D; from the same DTI table (Annex 1 Table 6), not re-checked against the
+    # standard's own text on 10 Dec 2026 (medium confidence)
+    1: {4: [(2, 35), (7, 31), (12, 26)], 5: [(2, 55), (7, 46), (12, 34)]},
 }
 DT_DESIGN = {4: 5.0, 5: 8.0}
 BINS = [('008', '009', -7.0), ('010', '011', 2.0), ('012', '013', 7.0), ('044', '045', -15.0)]

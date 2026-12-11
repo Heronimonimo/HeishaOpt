@@ -1,0 +1,25 @@
+# Round SV9Q: validation only, no fitting on live data (the Silver check: table fit + OEM-data validation). The agreed
+# J Series candidate (SV9P) and, for comparison, SV9M's fan-scale fit, scored on the public 7J units with MID heat and
+# class-1 electricity meters: electricity from the measured heat, 15-min windows and days (studies/validate_oem.py).
+round: "SV9Q"
+note: "SV9Q (10 Dec 2026, owner: validate on OEM data): SV9P J candidate and SV9M cand-fan on units 159, 548, 607, 731 (all MDC07J3E5), 1-minute data, heating months."
+series: "J"
+rows: 0
+outer: 1
+jobs:
+  - name: "SV9Q-candidate"
+    module: "studies.validate_oem"
+    units: [159, 548, 607, 731]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/studies/simple_params/sv9p_J.json --model MDC07J3E5"
+    extra: ""
+  - name: "SV9Q-sv9m-fan"
+    module: "studies.validate_oem"
+    units: [159, 548, 607, 731]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/studies/simple_params/sv9m_J-fan.json --model MDC07J3E5"
+    extra: ""

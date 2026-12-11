@@ -1,0 +1,32 @@
+# Round SVA14V: validation only. the SVA14 gradual frost onsets with the weather temperature as air (S0), full slots only, on the public 7J units with the measured return temperature,
+# raw and with the 7-day running level factor, steady view and error per dT / flow rate.
+round: "SVA14V"
+note: "SVA14V (11 Dec 2026): OEM validation of the SVA14 defrost variants (weather air)."
+series: "J"
+rows: 0
+outer: 1
+jobs:
+  - name: "SVA14V-sva14_ramp-wx"
+    module: "studies.validate_oem"
+    units: [159, 548, 607, 731]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/studies/simple_params/sva14_ramp.json --model MDC07J3E5 --air wx --start-opts S0 --full-slots"
+    extra: ""
+  - name: "SVA14V-sva14_ramp3-wx"
+    module: "studies.validate_oem"
+    units: [159, 548, 607, 731]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/studies/simple_params/sva14_ramp3.json --model MDC07J3E5 --air wx --start-opts S0 --full-slots"
+    extra: ""
+  - name: "SVA14V-sva14_spread-wx"
+    module: "studies.validate_oem"
+    units: [159, 548, 607, 731]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/studies/simple_params/sva14_spread.json --model MDC07J3E5 --air wx --start-opts S0 --full-slots"
+    extra: ""

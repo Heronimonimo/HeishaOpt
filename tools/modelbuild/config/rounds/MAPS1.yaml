@@ -1,0 +1,33 @@
+# Round MAPS1: no live data. The J unit maps (ADR-0009) from SVA19 A (KEYMARK + rated A7, --km-fix), heating, one job
+# per Model: grid ranges from the Series operating_range.heating and the Model frequency_limits, steps from
+# config/maps.yaml; artifacts: <code>-<version>.map.gz + the manifest entry and the interpolation-error report.
+round: "MAPS1"
+note: "MAPS1 (11 Dec 2026, owner: build the map pipeline): J maps 2026.12.11-1 from SVA19 A."
+series: "J"
+rows: 0
+outer: 1
+jobs:
+  - name: "MAPS1-MDC05J3E5"
+    module: "studies.build_maps"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/studies/simple_params/sva19_kmA.json --models MDC05J3E5 --opts km_fix --map-version 2026.12.11-1"
+    extra: ""
+  - name: "MAPS1-MDC07J3E5"
+    module: "studies.build_maps"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/studies/simple_params/sva19_kmA.json --models MDC07J3E5 --opts km_fix --map-version 2026.12.11-1"
+    extra: ""
+  - name: "MAPS1-MDC09J3E5"
+    module: "studies.build_maps"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/studies/simple_params/sva19_kmA.json --models MDC09J3E5 --opts km_fix --map-version 2026.12.11-1"
+    extra: ""

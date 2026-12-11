@@ -1,0 +1,899 @@
+"""Simple steady model v9d (study): v9c with switches, for a grid of variants in one round.
+
+The R32 cycle of v9/v9b/v9c (see their docstrings) with every option a flag, stored in the parameter set so one
+function (power) evaluates any variant:
+  --free hzs         a free refrigerant flow scale (rps per HeishaMon Hz × displacement error); else 1.044152
+  --free kv,ks       the speed losses (η_vol −= kv·(f/50)², η_is −= ks·(f/50)²); else 0
+  --fan-slope s      fan rpm per Hz above 20 Hz: rpm(f) = fan_r20 + s·(f − 20) (+ fan_ta·(7 − Ta)), cap 900;
+                     s = 0 uses the rated-points curve of v9c
+  --fan-r20, --fan-ta, --fan-exp   the fan curve's 20 Hz speed, outdoor term (rpm/K) and the coil exponent
+  --b, --split       the load approach (K at 5 kW) and its evaporator share
+  --free ki          frost on the coil lowers its air flow: g_eff = g / (1 + ki·frost g/kg)
+  --free kv1         a linear speed loss on η_vol (kv1·f/50) next to the quadratic one
+  --free kl          leakage: η_vol −= kl·(50/f)·(r − 1)/3 (a fixed leak flow is a larger share at low speed)
+  --free ks1         a linear speed loss on η_is (ks1·f/50)
+  --free pf          mechanical friction: + pf·(f/50) kW on the compressor input
+  --speed auto       the speed-loss form is a fitting option: every form in SPEED_OPTIONS is fitted leave-one-Model-out
+                     (each Model held out once, scored on its electricity), the form with the lowest mean held-out
+                     error wins and is fitted on all points (selection on public data only; 4 processes)
+  --speed all        every speed-loss term free at once, each pulled to 0 by a ridge penalty --ridge·(term/scale)²
+  --pin-min-above T  pin KEYMARK min-load points to min_hz only where the outdoor temperature is above T (°C): in the
+                     cold Panasonic raises the minimum frequency, so a lowest setting there is not min_hz; colder
+                     min-load points are fitted as ordinary points (frequency solved, checked against the range)
+  --model-offset     one additive electricity per Model (kW, fitted; the 5J's offset fixed at 0): the bigger Models
+                     run the same compressor with a faster fan setting / bigger pump share, KEYMARK shows them 2-12 %
+                     higher at the same minimum-load heat
+  --model-fan        a fan speed scale per Model instead of the free offset (5J fixed 1, the others fitted): the bigger
+                     Models set the fan faster at the same compressor frequency; the scale multiplies rpm(f), so it
+                     raises the fan power (∝ rpm³) and the coil air flow (g ∝ rpm^fan_exp) together
+  --free fan0        the fan input at 520 rpm (kW; default 0.020 assumed): free, shared by the Series
+  --pin-plaus R      pin a KEYMARK min-load point only if its heat is at most R x the lowest min-load heat of the loaded
+                     Models at that outdoor temperature (a lowest setting must look like one: the 9J's +2 C point at
+                     4.86 kW against the Series' 2.3 kW is a load-matching point the min-load rule mislabelled)
+  --cool             also fit the Panasonic cooling capacity tables (service manual §21.3, 12 points per Model: outdoor
+                     16/25/35/43 °C, water out 7/14/18 °C, capacity IQ and input IP): the same compressor run backwards,
+                     evaporating in the plate exchanger (Te = Tw − 3 − b·x·(1−split)), condensing in the air coil (dry:
+                     q_cond = g_eff·1006·(Ts − Ta), Tc = Ts + 2 + b·x·split), no defrost; the fan at the cooling speed
+                     (the heating curve × the Model's cooling / heating rated rpm: 650/520, 670/560, 700/670); frequency solved, only the minimum checked
+  --w-cool W         weight of a cooling point against a heating point (default 1)
+  --cv-range LO,HI   bounds of the clearance (volumetric) loss cv: the physical range of a rolling-piston rotary
+                     compressor's re-expansion loss (default 0,0.3: effectively free; 0.02,0.05 pins it physical)
+  --free wl          a constant electromechanical loss W_loss (kW) while the compressor runs (Jin & Spitler 2002:
+                     W = W_loss + W_isentropic / η); with --fix e1=0 the efficiency is constant as in their model
+  --free kq          a loss ∝ the compressor power squared (drive / motor I²R losses): W += kq · W²
+  --free sh          the suction superheat (K; default 5) fitted, as Jin & Spitler do
+  --free b / split   the heat exchanger approach scale / its split over evaporator and condenser fitted
+  --weight-climate C energy weighting of the table points: average | colder | warmer (EN 14825 bin hours × heat
+                     demand ∝ 16 − Tj; each bin's energy goes to the nearest outdoor temperature with points of that
+                     Model, shared over those points; mean weight 1). Hz/limit penalties stay unweighted.
+  --weight-floor F   minimum weight as a fraction of the mean weight (default 0)
+  --w-part P         extra factor on Keymark part-load / minimum points (kmod, kmin) before normalising (default 1)
+  --sc-mode M        liquid leaving the condenser: fixed (tc − 3 K, default) | ret (min(tc − 1, T_return + asc): the
+                     subcooling reaches down to the return water; --free asc fits the approach, default 2 K) | lin
+                     (tc − 3 − kdt·(ΔT − 5); --free kdt) | eps (T_return + (1 − eps)·(tc − T_return); --free eps) |
+                     rettw (T_return + asc + a1·(T_flow − 35); --free asc,a1). Table return temperatures: Panasonic ΔT 5 K; Keymark points at
+                     the EN 14511 rated flow rate (ΔT 5 K for the W35 application, 8 K for W55) scaled with heat.
+  --sources S        fit on: all (default) | keymark | panasonic (the scores still cover every point)
+  --pan-flow F       the Panasonic table points' water flow (the manuals do not state it): dt5 (each point at ΔT 5 K,
+                     default) | rated (one fixed flow for all points: the rated A7/W35 heat at ΔT 5 K, as KEYMARK)
+  --dedupe           drop the 9J Keymark points identical to a 7J point (Panasonic declared the colder and warmer
+                     climates of WH-MDC07J3E5 and WH-MDC09J3E5 with the same values: 64/64 and 52/52 in the CSVs)
+  --pan-nofrost      the Panasonic table points without the defrost loss (tables as clean-coil figures)
+  --pin-max M        full-load points computed AT the maximum frequency (heat and electricity compared, like the
+                     minimum points): none (default) | 5j-low (the 5J Panasonic points W25-W35 at the 5J's known
+                     maximum from the Model file) | all (every Panasonic point and every Keymark point with heat
+                     < 0.9 x building load; 5J at its known maximum, 7J/9J at fitted maxima fm_<model>_c/m/w for
+                     outdoor <= -7 / -7..5 / >= 5 C; with --free kw,t0 the maximum drops in the cold at high water
+                     temperature: − kw·max(0, Tw − 35)·max(0, t0 − Ta); --free tdis: a discharge-temperature cap,
+                     not usable with this closed-form cycle: its discharge temperatures run to 200-580 C at W55 in
+                     the cold) | below: as all, but only the Panasonic cells below 0.98 x the nominal capacity (the
+                     tables cap the capacity at nominal; a capped cell is not at the maximum)
+  --free pfac        with --pin-max: the frequency at the maximum lowered until the electricity is at most
+                     230 V x X x pfac (X: the service manual's Total Running Current Control, heating: 5J 11 A,
+                     7J/9J 15 A; pfac: power factor and the share of the current outside the compressor/fan)
+  --max-steps file   with --pin-max: the maximum from the Model files' frequency_max_steps (flat between the steps,
+                     as the integration uses them) where known; the unknown bands fitted (fm_<model>_<band>)
+  --pin-max-models M,M  pin at the maximum only the cells of these Models (default: all)
+  --tmin T           fit only the points at outdoor >= T (all points still scored; the others as held_cold)
+  --with-25          also the Panasonic +25 C row
+  --fix n=v,...      fix a base parameter (cv, e0, e1, g, d) at a value: it is not fitted
+  --holdout-model M  fit without Model M's points; M is scored as the held-out Model (leave-one-Model-out)
+  --pmax             the Model's maximum electrical input (service manual PAPAMY2003034CE: 5J 12 A / 2.59 kW, 7J 17 A /
+                     3.71 kW, 9J 17 A / 3.83 kW): Panasonic caps the frequency on current, so a point's model input may
+                     not exceed it (penalty); the points at the cap are counted in the summary
+  --skip-low-maxhz   no upper frequency penalty where the Model file's max_hz_confidence is "low" (7J/9J: one
+                     unconfirmed report each)
+  --ds-flow          the free flow scale is a displacement/volumetric shortfall: it scales the datasheet's mass
+                     flow too (hzs / 1.044152); without: hzs is the HeishaMon-Hz-to-rps factor (datasheet untouched)
+Fitted always: cv, e0, e1, g, d (plus the --free ones). Output as v9c (models/<name>.json, _units.md).
+"""
+import argparse
+from collections import defaultdict
+import json
+import math
+import os
+import random
+import time
+
+from . import simple_v9 as v9
+from . import simple_v9c as v9c
+
+RF, V, SC, SH, CPV, DS = v9.RF, v9.V, v9.SC, v9.SH, v9.CPV, v9.DS
+BASE = ('cv', 'e0', 'e1', 'g', 'd')
+PMAX = {'MDC05J3E5': 2.59, 'MDC07J3E5': 3.71, 'MDC09J3E5': 3.83}
+OPT = {'pmax': False, 'skip_low': False}
+SPEED_OPTIONS = {'none': '', 'ks': 'ks', 'ks1': 'ks1', 'kvks': 'kv,ks', 'kv1ks': 'kv1,ks', 'klks': 'kl,ks',
+                 'klkvks': 'kl,kv,ks', 'pf': 'pf', 'klpf': 'kl,pf'}
+# Panasonic service manual Aquarea J monobloc §21.3 Cooling Capacity Table: (outdoor °C, water out °C, IQ W, IP W)
+COOL = {
+    'MDC05J3E5': [(16, 7, 5180, 820), (25, 7, 5380, 1220), (35, 7, 5000, 1540), (43, 7, 4190, 1850),
+                  (16, 14, 6170, 840), (25, 14, 6640, 1250), (35, 14, 5860, 1610), (43, 14, 5360, 1920),
+                  (16, 18, 5780, 600), (25, 18, 5550, 780), (35, 18, 5000, 990), (43, 18, 4370, 1300)],
+    'MDC07J3E5': [(16, 7, 5380, 830), (25, 7, 6960, 1820), (35, 7, 7000, 2290), (43, 7, 5600, 2550),
+                  (16, 14, 6690, 850), (25, 14, 9060, 1980), (35, 14, 8370, 2470), (43, 14, 6870, 2580),
+                  (16, 18, 7650, 760), (25, 18, 7580, 1230), (35, 18, 7000, 1480), (43, 18, 6100, 1880)],
+    'MDC09J3E5': [(16, 7, 6890, 1210), (25, 7, 9500, 2840), (35, 7, 9000, 3320), (43, 7, 5420, 2560),
+                  (16, 14, 8650, 1230), (25, 14, 11550, 3060), (35, 14, 10100, 3510), (43, 14, 6560, 2560),
+                  (16, 18, 9820, 1190), (25, 18, 9680, 1820), (35, 18, 9000, 2120), (43, 18, 7400, 2560)]}
+COOL_FAN = {'MDC05J3E5': 650.0 / 520.0, 'MDC07J3E5': 670.0 / 560.0, 'MDC09J3E5': 700.0 / 670.0}   # manual: cooling / heating rpm
+SPEED_TERMS = ('kv', 'kv1', 'kl', 'ks', 'ks1', 'pf')
+SPEED_SCALE = {'kv': 0.05, 'kv1': 0.05, 'kl': 0.05, 'ks': 0.05, 'ks1': 0.05, 'pf': 0.05}
+START = {**{'ue': 0.8, 'fw': 3.0, 'dpow': 1.0, 'dt0': 1.0, 'dtw': 8.0, 'pfac': 1.0, 'kw': 0.08, 't0': 0.0, 'tdis': 105.0, 'fm_MDC07J3E5_c': 75.0, 'fm_MDC07J3E5_m': 60.0, 'fm_MDC07J3E5_w': 55.0, 'fm_MDC09J3E5_c': 85.0, 'fm_MDC09J3E5_m': 65.0, 'fm_MDC09J3E5_w': 68.0, 'eps': 0.7, 'a1': 0.0, 'asc': 2.0, 'kdt': 0.3, 'wl': 0.05, 'kq': 0.03, 'sh': 5.0, 'b': 3.0, 'split': 0.5, 'fan0': 0.03, 'fs_MDC07J3E5': 1.1, 'fs_MDC09J3E5': 1.2}, 'kl': 0.02, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.3, 'kv1': 0.03, 'cv': 0.04, 'e0': 0.80, 'e1': 0.30, 'g': 0.45, 'd': 0.2, 'hzs': 1.0, 'kv': 0.03, 'ks': 0.05}
+STEP = {**{'ue': 0.2, 'fw': 1.0, 'dpow': 0.3, 'dt0': 2.0, 'dtw': 2.0, 'pfac': 0.05, 'kw': 0.03, 't0': 3.0, 'tdis': 8.0, 'fm_MDC07J3E5_c': 6.0, 'fm_MDC07J3E5_m': 6.0, 'fm_MDC07J3E5_w': 6.0, 'fm_MDC09J3E5_c': 6.0, 'fm_MDC09J3E5_m': 6.0, 'fm_MDC09J3E5_w': 6.0, 'eps': 0.15, 'a1': 0.05, 'asc': 1.0, 'kdt': 0.2, 'wl': 0.03, 'kq': 0.03, 'sh': 2.0, 'b': 1.0, 'split': 0.15, 'fan0': 0.015, 'fs_MDC07J3E5': 0.1, 'fs_MDC09J3E5': 0.1}, 'kl': 0.02, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.2, 'kv1': 0.03, 'cv': 0.02, 'e0': 0.05, 'e1': 0.1, 'g': 0.15, 'd': 0.05, 'hzs': 0.08, 'kv': 0.04, 'ks': 0.04}
+
+
+def rpm(par, f, ta, model=None):
+    if par.get('fan_slope', 0.0) > 0:
+        r = par['fan_r20'] + par['fan_slope'] * (f - 20.0)
+    else:
+        r = v9c.rpm(f)
+    sc = par.get('fs_' + (model or ''), 1.0)
+    if model == 'MDC09J3E5' and par.get('fan_tie'):   # --fan-tie R: the 9J's fan scale = the 7J's x R (one shared fan)
+        sc = par.get('fs_MDC07J3E5', 1.0) * par['fan_tie']
+    return min(1100.0, max(250.0, (r + par.get('fan_ta', 0.0) * (7.0 - ta)) * sc))
+
+
+def _state(par, te, tc, f):
+    pc = RF.psat(tc)
+    r = pc / RF.psat(te)
+    s2 = (f / 50.0) ** 2
+    etav = max(0.15, 1 - par['cv'] * (r ** (1 / 1.15) - 1) - par.get('kv', 0.0) * s2 - par.get('kv1', 0.0) * f / 50.0
+               - par.get('kl', 0.0) * (50.0 / max(f, 5.0)) * (r - 1) / 3)
+    etai = max(0.2, par['e0'] - par['e1'] * (math.log(r) - math.log(3.0)) ** 2 - par.get('ks', 0.0) * s2
+               - par.get('ks1', 0.0) * f / 50.0)
+    return pc, etav, etai
+
+
+def cycle(par, te, tc, f, tl=None):
+    pc, etav, etai = _state(par, te, tc, f)
+    sh = par.get('sh', SH)
+    tsuc = te + sh
+    rho = RF.rho_v(te) * (te + 273.15) / (tsuc + 273.15)
+    hs = RF.h_v(te) + CPV * sh
+    dh_is = RF.h_ps(pc, RF.s_v(te) + CPV * math.log((tsuc + 273.15) / (te + 273.15))) - hs
+    w = dh_is / etai
+    m = V * par.get('hzs', 1.044152) * rho * etav
+    return m * (hs + 0.95 * w - RF.h_l(tc - SC if tl is None else tl)), m * w
+
+
+def discharge_temp(par, te, tc, f):
+    pc, etav, etai = _state(par, te, tc, f)
+    sh = par.get('sh', SH)
+    tsuc = te + sh
+    hs = RF.h_v(te) + CPV * sh
+    dh_is = RF.h_ps(pc, RF.s_v(te) + CPV * math.log((tsuc + 273.15) / (te + 273.15))) - hs
+    return RF.t_ph(pc, hs + 0.95 * dh_is / etai)
+
+
+def file_steps(model):
+    """The Model file's frequency_max_steps as [(up_to_c or None, max_hz or None)] (a reading up to and including
+    up_to_c takes max_hz; null max_hz: unknown there), or None."""
+    import re as _re
+    txt = open(os.path.join(v9.ROOT, 'custom_components/wp_optimizer/hardware/models', f'{model}.yaml')).read()
+    if 'frequency_max_steps:' not in txt:
+        return None
+    blk = _re.split(r'\n(?=[a-z_]+:)', txt.split('frequency_max_steps:\n', 1)[1], maxsplit=1)[0]
+    out = []
+    for m in _re.finditer(r'- up_to_c: ([-\d.]+|null)\n\s+max_hz: ([\d.]+|null)', blk):
+        out.append((None if m.group(1) == 'null' else float(m.group(1)),
+                    None if m.group(2) == 'null' else float(m.group(2))))
+    return out or None
+
+
+def fmax_nominal(par, x):
+    """Hz: the Model file's maximum (frequency_max_steps, flat between the steps, with --max-steps file) where known,
+    else the fitted fm_<model>_<band>; without the steps the 5J's grid maximum (colder neighbour)."""
+    st = x.get('steps') if OPT.get('max_steps') == 'file' else None
+    if st:
+        for th, hz in st:
+            if th is None or x['ta'] <= th:
+                if hz is not None:
+                    return hz
+                break
+        band = 'c' if x['ta'] <= -7 else 'm' if x['ta'] < 5 else 'w'
+        key = 'fm_' + x['model'] + '_' + band
+        return par.get(key, par.get('fm_' + x['model'] + '_w', 50.0))
+    if x['model'] == 'MDC05J3E5' or 'fm_' + x['model'] + '_c' not in par:
+        mx = v9.fminmax(x['lim'], min(x['ta'], 20.0))[1]
+        return mx
+    band = 'c' if x['ta'] <= -7 else 'm' if x['ta'] < 5 else 'w'
+    return par['fm_' + x['model'] + '_' + band]
+
+
+def fmax_throttled(par, x):
+    """Hz: the nominal maximum lowered in the cold at high water temperature (the manufacturer's maximum-frequency
+    table over outdoor and water temperature): − kw·max(0, Tw − 35)·max(0, t0 − Ta), not below 20 Hz."""
+    fm = fmax_nominal(par, x)
+    return max(20.0, fm - par.get('kw', 0.0) * max(0.0, x['tw'] - 35.0) * max(0.0, par.get('t0', 0.0) - x['ta']))
+
+
+# service manual PAPAMY1904027CE §15.1.3 / §16.1.3 Total Running Current Control, heating: above X the frequency is lowered
+ILIM_A = {'MDC05J3E5': 11.0, 'MDC07J3E5': 15.0, 'MDC09J3E5': 15.0}
+
+
+def power_at_max(par, x, xref):
+    """(electricity, heat, Hz) at the maximum frequency, lowered to the discharge-temperature cap if set."""
+    fm = fmax_throttled(par, x)
+    run = lambda f: power(par, x['q'], x['ta'], x['tw'], x['rh'], xref, f_fixed=f, model=x['model'], tret=x.get('tret'))
+    p, qq, te = run(fm)
+    if par.get('pfac') and x['model'] in ILIM_A:     # the current limit: electricity at most 230 V x X x pfac
+        plim = 0.230 * ILIM_A[x['model']] * par['pfac']
+        if p > plim:
+            lo, hi = 15.0, fm
+            for _ in range(10):
+                mid = 0.5 * (lo + hi)
+                if run(mid)[0] > plim:
+                    hi = mid
+                else:
+                    lo = mid
+            fm = lo
+            p, qq, te = run(fm)
+        return p, qq, fm
+    cap = par.get('tdis')
+    if cap:
+        tc = x['tw'] + 3 + par['b'] * x['q'] / xref * (1 - par.get('split', 0.5))
+        if discharge_temp(par, te, tc, fm) > cap:
+            lo, hi = 15.0, fm
+            for _ in range(8):
+                mid = 0.5 * (lo + hi)
+                p, qq, te = run(mid)
+                if discharge_temp(par, te, tc, mid) > cap:
+                    hi = mid
+                else:
+                    lo = mid
+            fm = lo
+            p, qq, te = run(fm)
+    return p, qq, fm
+
+
+def liquid_temp(par, tc, tw, tret):
+    """°C of the liquid leaving the condenser, or None for the fixed 3 K subcooling."""
+    mode = par.get('sc_mode', 0)
+    if not mode:
+        return None
+    tret = min(tw - 0.5, tw - 5.0 if tret is None else tret)
+    if mode == 1:
+        return max(tret, min(tc - 1.0, tret + par.get('asc', 2.0)))
+    if mode == 3:       # effectiveness of the subcooling part: the approach ∝ (tc − T_return)
+        return max(tret, min(tc - 1.0, tret + (1.0 - par.get('eps', 0.7)) * (tc - tret)))
+    if mode == 4:       # the approach linear in the flow temperature
+        return max(tret, min(tc - 1.0, tret + par.get('asc', 2.0) + par.get('a1', 0.0) * (tw - 35.0)))
+    return tc - SC - par.get('kdt', 0.0) * ((tw - tret) - 5.0)
+
+
+W35_PTS = {(-10, 35), (-7, 34), (2, 30), (7, 27), (12, 24), (-22, 35), (-15, 32), (-7, 30), (2, 27), (7, 25), (2, 35),
+           (7, 31), (12, 26)}
+
+
+def defrost_kw(par, pcomp, ta, rh, ts, geff, nofrost=False):
+    """kW: the average defrost cost on top of the clean-coil compressor input (--defrost-form):
+      share (default)  pcomp·L/(1 − L), L = min(0.5, d·fr^dpow), fr: frost g per kg air at the coil surface (dpow 1)
+      abs              d·g_eff·fr: the frost mass the coil collects per second sets the melt energy (kW)
+      tri              pcomp·L/(1 − L), L = min(0.5, d·rh·max(0, 1 − |Ta − dt0| / dtw)): the empirical defrost peak
+                       around dt0 (EN 14825 integrated capacities), independent of the coil surface
+      ramp             share with the frost weighted by min(1, −Ts / fw): just below 0 °C at the surface the deposit
+                       is soft and partly runs off; it counts fully from fw K below 0 (no jump at Ts = 0)
+      spread           share with the frost averaged over a coil surface spread evenly over Ts ± fw/2 (the air
+                       inlet side warmer than the outlet side; 16 points): frost starts gradually"""
+    if nofrost:
+        return 0.0
+    form = par.get('dform', 0)
+    if form == 2:
+        lo = min(0.5, par['d'] * rh * max(0.0, 1.0 - abs(ta - par.get('dt0', 1.0)) / max(1.0, par.get('dtw', 8.0))))
+        return pcomp * lo / (1 - lo)
+    if form == 4:
+        fw = max(0.1, par.get('fw', 3.0))
+        fr = 1000 * sum(v9.frost_rate(ta, rh, ts + fw * ((k + 0.5) / 16 - 0.5)) for k in range(16)) / 16
+    else:
+        fr = v9.frost_rate(ta, rh, ts) * 1000
+    if form == 3:
+        fr *= min(1.0, max(0.0, -ts) / max(0.1, par.get('fw', 3.0)))
+    if form == 1:
+        return par['d'] * geff * fr
+    lo = min(0.5, par['d'] * fr ** par.get('dpow', 1.0)) if fr > 0 else 0.0
+    return pcomp * lo / (1 - lo)
+
+
+def power(par, q, ta, tw, rh, xref=5.0, f_fixed=None, gs=None, model=None, tret=None, nofrost=False):
+    """(electricity kW, frequency Hz, Te °C); with f_fixed: (electricity, heat at f_fixed, Te)."""
+    x = q / xref
+    b, sp = par['b'], par.get('split', 0.5)
+    tc = tw + 3 + b * x * (1 - sp)
+    tl = liquid_temp(par, tc, tw, tret)
+    qe, f = q * 0.75, f_fixed or q / 0.15
+    for _ in range(4):
+        rr = rpm(par, f, ta, model)
+        geff = par['g'] * (rr / 520.0) ** par.get('fan_exp', 0.75)
+        if par.get('ki', 0.0) > 0 and 'ts' in locals():
+            geff /= 1 + par['ki'] * v9.frost_rate(ta, rh, ts) * 1000
+        ts = v9.surface_temp(ta, rh, qe, geff)
+        if OPT.get('coil_phys'):                 # refrigerant side: the gap to the coil surface is the duty over
+            te = ts - par.get('ue', 0.8) * qe    # the refrigerant-side UA (K per kW), no fixed offset (--coil-phys)
+        else:
+            te = ts - 2 - b * x * sp
+        qhz, phz = cycle(par, te, tc, f, tl)
+        f = f_fixed or q / qhz
+        qq = f * qhz
+        qe = max(0.05, qq - f * phz * 0.95)
+    fan = min(0.200, par.get('fan0', 0.020) * (rpm(par, f, ta, model) / 520.0) ** 3)
+    pcomp = f * phz
+    pcomp += par.get('pf', 0.0) * f / 50.0 + par.get('wl', 0.0) + par.get('kq', 0.0) * pcomp * pcomp
+    p = pcomp + defrost_kw(par, pcomp, ta, rh, ts, geff, nofrost) + fan + 0.010
+    return (p, f, te) if not f_fixed else (p, qq, te)
+
+
+def power_cool(par, q, ta, tw, xref=5.0, model=None):
+    """(electricity kW, frequency Hz) at cooling capacity q (kW): evaporating in the plate exchanger, condensing in the
+    dry air coil."""
+    x = q / xref
+    b, sp = par['b'], par.get('split', 0.5)
+    te = tw - 3 - b * x * (1 - sp)
+    qc, f = q * 1.3, q / 0.15
+    for _ in range(4):
+        rr = rpm(par, f, ta, model) * COOL_FAN.get(model, 1.25)
+        geff = par['g'] * (rr / 520.0) ** par.get('fan_exp', 0.75)
+        ts = ta + qc / (geff * 1.006)
+        tc = ts + 2 + b * x * sp
+        pc, etav, etai = _state(par, te, tc, f)
+        tsuc = te + SH
+        rho = RF.rho_v(te) * (te + 273.15) / (tsuc + 273.15)
+        hs = RF.h_v(te) + CPV * SH
+        w = (RF.h_ps(pc, RF.s_v(te) + CPV * math.log((tsuc + 273.15) / (te + 273.15))) - hs) / etai
+        m = V * par.get('hzs', 1.044152) * rho * etav
+        qhz, phz = m * (hs - RF.h_l(tc - SC)), m * w
+        f = q / qhz
+        qc = q + 0.95 * f * phz
+    fan = min(0.200, par.get('fan0', 0.020) * (rpm(par, f, ta, model) * COOL_FAN.get(model, 1.25) / 520.0) ** 3)
+    pcomp = f * phz
+    pcomp += par.get('pf', 0.0) * f / 50.0 + par.get('wl', 0.0) + par.get('kq', 0.0) * pcomp * pcomp
+    return pcomp + fan + 0.010, f
+
+
+def datasheet(par):
+    # the bare compressor at 57.5 rps (no fan, no coil): its speed loss at the matching HeishaMon frequency
+    f = DS['rps'] / par.get('hzs', 1.044152)
+    pc, etav, etai = _state(par, DS['te'], DS['tc'], f)
+    ts = DS['te'] + DS['sh']
+    rho = RF.rho_v(DS['te']) * (DS['te'] + 273.15) / (ts + 273.15)
+    hs = RF.h_v(DS['te']) + CPV * DS['sh']
+    dh_is = RF.h_ps(pc, RF.s_v(DS['te']) + CPV * math.log((ts + 273.15) / (DS['te'] + 273.15))) - hs
+    m = V * DS['rps'] * rho * etav * (par.get('hzs', 1.044152) / 1.044152 if par.get('ds_flow') else 1.0)
+    return m * (hs - RF.h_l(DS['tl'])), m * dh_is / etai + par.get('pf', 0.0) * f / 50.0
+
+
+def make_unpack(free, fixed):
+    names = [n for n in BASE if n not in fixed.get('_fixed', ())] + \
+        [n for n in ('hzs', 'kv', 'ks', 'ki', 'kv1', 'kl', 'ks1', 'pf', 'fan0', 'wl', 'kq', 'sh', 'b', 'split', 'asc', 'kdt', 'eps', 'a1', 'tdis', 'kw', 't0', 'pfac', 'dpow', 'dt0', 'dtw', 'fw', 'ue') if n in free] + \
+        sorted(n for n in free if n.startswith('fm_')) + \
+        sorted(n for n in free if n.startswith('off_') or n.startswith('fs_'))
+
+    def unpack(th):
+        par = dict(fixed)
+        for n, v in zip(names, th):
+            par[n] = v
+        lo, hi = par.get('cv_range', (0.0, 0.3))
+        par['cv'] = min(hi, max(lo, abs(par['cv'])))
+        par['e0'] = min(0.95, abs(par['e0']))
+        par['e1'] = abs(par['e1'])
+        par['g'] = min(1.5, max(0.2, abs(par['g'])))
+        par['d'] = abs(par['d'])
+        if 'hzs' in free:
+            par['hzs'] = min(1.6, max(0.6, abs(par['hzs'])))
+        if 'fan0' in par:
+            par['fan0'] = min(0.08, max(0.005, abs(par['fan0'])))
+        for n in [k for k in par if k.startswith('fs_')]:
+            par[n] = min(1.8, max(0.7, abs(par[n])))
+        for n in [k for k in par if k.startswith('off_')]:
+            par[n] = min(0.3, max(-0.1, par[n]))
+        for n in ('kv', 'ks', 'ki', 'kv1', 'kl', 'ks1', 'pf'):
+            if n in free:
+                par[n] = min(0.5, abs(par[n]))
+        if 'wl' in free:
+            par['wl'] = min(0.3, abs(par['wl']))
+        if 'kq' in free:
+            par['kq'] = min(0.5, abs(par['kq']))
+        if 'sh' in free:
+            par['sh'] = min(15.0, max(0.5, abs(par['sh'])))
+        if 'b' in free:
+            par['b'] = min(10.0, max(0.3, abs(par['b'])))
+        if 'asc' in free:
+            par['asc'] = min(10.0, abs(par['asc']))
+        if 'eps' in free:
+            par['eps'] = min(1.0, abs(par['eps']))
+        if 'a1' in free:
+            par['a1'] = min(0.5, max(-0.5, par['a1']))
+        if 'kdt' in free:
+            par['kdt'] = min(1.5, abs(par['kdt']))
+        if 'pfac' in free:
+            par['pfac'] = min(1.3, max(0.7, abs(par['pfac'])))
+        if 'dpow' in free:
+            par['dpow'] = min(3.0, max(0.3, abs(par['dpow'])))
+        if 'dt0' in free:
+            par['dt0'] = min(8.0, max(-10.0, par['dt0']))
+        if 'ue' in free:
+            par['ue'] = min(3.0, max(0.1, abs(par['ue'])))
+        if 'fw' in free:
+            par['fw'] = min(12.0, max(0.3, abs(par['fw'])))
+        if 'dtw' in free:
+            par['dtw'] = min(20.0, max(2.0, abs(par['dtw'])))
+        if 'kw' in free:
+            par['kw'] = min(0.5, abs(par['kw']))
+        if 't0' in free:
+            par['t0'] = min(15.0, max(-20.0, par['t0']))
+        if 'tdis' in free:
+            par['tdis'] = min(140.0, max(80.0, abs(par['tdis'])))
+        for n in names:
+            if n.startswith('fm_'):
+                par[n] = min(120.0, max(25.0, abs(par[n])))
+        if 'split' in free:
+            par['split'] = min(0.95, max(0.05, abs(par['split'])))
+        return par
+    return names, unpack
+
+
+def residuals(par, pts, xref):
+    out = []
+    for x in pts:
+        mn, mx = v9.fminmax(x['lim'], x['ta'])
+        try:
+            off = par.get('off_' + x['model'], 0.0)
+            if x['src'] == 'cool':
+                p, f = power_cool(par, x['q'], x['ta'], x['tw'], xref, model=x['model'])
+                out.append((x, p + off, f, None))
+            elif x['src'] == 'kmax':
+                p, qq, fm = power_at_max(par, x, xref)
+                out.append((x, p + off, fm, qq))
+            elif x['src'] == 'kmin':
+                p, qq, te = power(par, x['q'], x['ta'], x['tw'], x['rh'], xref, f_fixed=mn, model=x['model'], tret=x.get('tret'))
+                out.append((x, p + off, mn, qq))
+            else:
+                p, f, te = power(par, x['q'], x['ta'], x['tw'], x['rh'], xref, model=x['model'], tret=x.get('tret'),
+                                 nofrost=(OPT.get('pan_nofrost', False) and x['src'] == 'pan') or
+                                 (OPT.get('cert_nofrost', False) and x.get('cert') == 'A2W35'))
+                out.append((x, p + off, f, None))
+        except (ValueError, ZeroDivisionError, OverflowError):
+            out.append((x, None, None, None))
+    return out
+
+
+# EN 14825 / Regulation (EU) 811/2013 bin hours per outdoor temperature (totals 4910 / 6446 / 3590 h)
+BIN_HOURS = {
+    'average': {-10: 1, -9: 25, -8: 23, -7: 24, -6: 27, -5: 68, -4: 91, -3: 89, -2: 165, -1: 173, 0: 240, 1: 280, 2: 320,
+                3: 357, 4: 356, 5: 303, 6: 330, 7: 326, 8: 348, 9: 335, 10: 315, 11: 215, 12: 169, 13: 151, 14: 105, 15: 74},
+    'colder': {-22: 1, -21: 6, -20: 13, -19: 17, -18: 19, -17: 26, -16: 39, -15: 41, -14: 35, -13: 52, -12: 37, -11: 41,
+               -10: 43, -9: 54, -8: 90, -7: 125, -6: 169, -5: 195, -4: 278, -3: 306, -2: 454, -1: 385, 0: 490, 1: 533,
+               2: 380, 3: 228, 4: 261, 5: 279, 6: 229, 7: 269, 8: 233, 9: 230, 10: 243, 11: 191, 12: 146, 13: 150, 14: 97,
+               15: 61},
+    'warmer': {2: 3, 3: 22, 4: 63, 5: 63, 6: 175, 7: 162, 8: 259, 9: 360, 10: 428, 11: 430, 12: 503, 13: 444, 14: 384,
+               15: 294},
+}
+
+
+def set_weights(pts, climate, floor=0.0, w_part=1.0):
+    """x['w'] per heating point: the climate's heating energy (hours × (16 − Tj)) of the bins nearest to the point's
+    outdoor temperature, shared over that Model's points there; × w_part for Keymark points; mean 1; ≥ floor."""
+    heat = [x for x in pts if x['src'] != 'cool']
+    if not climate:
+        for x in heat:
+            x['w'] = w_part if x['src'] in ('kmod', 'kmin') else 1.0
+    else:
+        bins = BIN_HOURS[climate]
+        for m in {x['model'] for x in heat}:
+            mp = [x for x in heat if x['model'] == m]
+            tas = sorted({x['ta'] for x in mp})
+            e = defaultdict(float)
+            for tj, h in bins.items():
+                e[min(tas, key=lambda t: (abs(t - tj), t))] += h * (16 - tj)
+            raw = {id(x): e[x['ta']] * (w_part if x['src'] in ('kmod', 'kmin') else 1.0) for x in mp}
+            for t in tas:
+                grp = [x for x in mp if x['ta'] == t]
+                tot = sum(raw[id(x)] for x in grp) or 1.0
+                for x in grp:
+                    x['w'] = e[t] * raw[id(x)] / tot
+    mean = sum(x['w'] for x in heat) / max(1, len(heat))
+    for x in heat:
+        x['w'] = max(floor, x['w'] / mean) if mean > 0 else 1.0
+    mean = sum(x['w'] for x in heat) / max(1, len(heat))
+    for x in heat:
+        x['w'] /= mean
+
+
+def cost(par, pts, xref, w_ds):
+    s = 0.0
+    for x, p, f, qq in residuals(par, pts, xref):
+        if p is None or p <= 0:
+            s += 25.0
+            continue
+        wt = OPT.get('w_cool', 1.0) if x['src'] == 'cool' else x.get('w', 1.0)
+        s += wt * math.log(p / x['p']) ** 2
+        mn, mx = v9.fminmax(x['lim'], x['ta'])
+        if x['src'] == 'cool':
+            if f < mn * 0.97:
+                s += wt * (math.log(mn / f) * 3) ** 2
+            continue
+        if qq is not None:
+            s += wt * math.log(max(qq, 1e-3) / x['q']) ** 2
+        else:
+            if f < mn * 0.97:
+                s += (math.log(mn / f) * 3) ** 2
+            if f > mx * 1.03 and not (OPT['skip_low'] and x.get('maxconf') == 'low'):
+                s += (math.log(f / mx) * 3) ** 2
+        if OPT['pmax'] and x.get('pmax') and p > x['pmax'] * 1.02:
+            s += (math.log(p / x['pmax']) * 3) ** 2
+    if w_ds > 0:
+        try:
+            qd, pd = datasheet(par)
+            s += w_ds * (math.log(qd / DS['q']) ** 2 + math.log(pd / DS['p']) ** 2)
+        except (ValueError, ZeroDivisionError):
+            s += 25.0
+    return s
+
+
+# Panasonic's EN 14511 declarations in the service manual (PAPAMY2003034CE §3 Specifications, "Performance Test
+# Condition EN 14511 / EN14825"): A2/W35 heat kW and COP. Conditions per EN 14511-2: air 2 °C DB / 1 °C WB, water out
+# 35 °C at the flow of the A7/W30-35 rating; the capacity integrates the defrosts. A7/W35 equals the KEYMARK rated point.
+CERT_A2W35 = {'MDC05J3E5': (5.00, 3.57), 'MDC07J3E5': (7.00, 3.40), 'MDC09J3E5': (7.45, 3.13)}
+
+# KEYMARK data-entry slips (11 Dec 2026 study keymark_definitions): in the 5J warmer climate (Tj = Tbiv = TOL = +2 °C,
+# one test) the Tj and Tbiv/TOL fields disagree; the declared SCOP and physics favour W35 COP 3.05 (Tj field) and
+# W55 COP 2.46 (Tbiv/TOL field). With --km-fix the KEYMARK point at (2, 55) gets COP 2.46.
+KM_FIX = {('MDC05J3E5', 2, 55): 2.46}
+
+
+def load_points(models):
+    pts = []
+    for m in models:
+        p, lim = v9.read_model(m, 30.0 if OPT.get('with25') else 15.0)
+        p = [x for x in p if x['ta'] <= 15 or x['src'] == 'pan']
+        txt = open(os.path.join(v9.ROOT, 'custom_components/wp_optimizer/hardware/models', f'{m}.yaml')).read()
+        conf = 'low' if 'max_hz_confidence: "low"' in txt else 'medium'
+        import re as _re
+        mq = _re.search(r'rated_w35_heat_kw:\s*([0-9.]+)', txt)
+        qr = float(mq.group(1)) if mq else None
+        rated = {}                                   # the EN 14511 rated points A7/W35, A7/W55 (KEYMARK); the Model
+        for w in (35, 55):                           # file keeps them once, in the Panasonic table, when they are equal
+            mh = _re.search(rf'rated_w{w}_heat_kw:\s*([0-9.]+)', txt)
+            me = _re.search(rf'rated_w{w}_elec_kw:\s*([0-9.]+)', txt)
+            if mh and me:
+                rated[w] = (float(mh.group(1)), float(me.group(1)))
+        for x in p:
+            x['nominal'] = qr
+            fx = KM_FIX.get((m, round(x['ta']), round(x['tw']))) if OPT.get('km_fix') and x['src'] != 'pan' else None
+            if fx:
+                x['p'], x['km_fix'] = x['q'] / fx, True
+            r = rated.get(round(x['tw'])) if x['src'] == 'pan' and round(x['ta']) == 7 else None
+            if r and abs(x['q'] - r[0]) <= 0.011 * r[0] and abs(x['p'] - r[1]) <= 0.011 * r[1]:
+                x['rated'] = True                    # also a KEYMARK point: kept in a KEYMARK-only fit
+            c = CERT_A2W35.get(m) if x['src'] == 'pan' and round(x['ta']) == 2 and round(x['tw']) == 35 else None
+            if OPT.get('cert') and c and abs(x['q'] - c[0]) <= 0.011 * c[0] and abs(x['q'] / x['p'] - c[1]) <= 0.011 * c[1]:
+                x['rated'], x['cert'] = True, 'A2W35'   # Panasonic's EN 14511 declaration (the table cell is the same)
+            if x.get('cert') == 'A2W35' and qr:
+                x['tret'] = x['tw'] - 5.0 * x['q'] / qr  # EN 14511 application rating: the flow of A7/W30-35
+            elif x.get('rated'):
+                x['tret'] = x['tw'] - (5.0 if round(x['tw']) == 35 else 8.0)   # EN 14511 A7/W30-35, A7/W47-55
+            elif x['src'] == 'pan' and OPT.get('pan_flow') == 'rated' and qr:
+                x['tret'] = x['tw'] - 5.0 * x['q'] / qr     # one fixed flow: the rated A7/W35 heat at 5 K
+            elif x['src'] == 'pan' or not qr:
+                x['tret'] = x['tw'] - 5.0
+            else:
+                dtr = 5.0 if (round(x['ta']), round(x['tw'])) in W35_PTS else 8.0
+                x['tret'] = x['tw'] - dtr * x['q'] / qr
+            if x['src'] == 'kmin' and x['ta'] <= OPT.get('pin_above', -99.0):
+                x['src'] = 'kmod'
+                x['was_kmin'] = True
+            x['model'], x['lim'], x['rh'] = m, lim, v9.rh_test(x['ta'])
+            x['pmax'], x['maxconf'] = PMAX.get(m), conf
+            x['steps'] = file_steps(m)
+        pts += p
+        if OPT.get('cool'):
+            for ta, tw, iq, ip in COOL[m]:
+                pts.append({'src': 'cool', 'ta': float(ta), 'tw': float(tw), 'q': iq / 1000.0, 'p': ip / 1000.0,
+                            'model': m, 'lim': lim, 'rh': 0.5, 'pmax': None, 'maxconf': conf})
+    if OPT.get('dedupe'):
+        ref = {(x['ta'], x['tw'], x['q'], round(x['p'], 4)) for x in pts if x['model'] == 'MDC07J3E5' and x['src'] != 'pan'}
+        pts = [x for x in pts if not (x['model'] == 'MDC09J3E5' and x['src'] != 'pan'
+                                      and (x['ta'], x['tw'], x['q'], round(x['p'], 4)) in ref)]
+    pm = OPT.get('pin_max', 'none')
+    pmod = OPT.get('pin_max_models')
+    for x in pts:
+        if pmod and x['model'] not in pmod:
+            continue
+        if pm == '5j-low' and x['model'] == 'MDC05J3E5' and x['src'] == 'pan' and x['tw'] <= 35:
+            x['src'], x['was'] = 'kmax', 'pan'
+        elif pm == 'below' and ((x['src'] == 'pan' and not x.get('rated') and x.get('nominal') and x['q'] < 0.98 * x['nominal']) or
+                                (x['src'] == 'kmod' and x.get('load') and x['q'] < 0.9 * x['load'])):
+            x['was'] = x['src']
+            x['src'] = 'kmax'
+        elif pm == 'all' and (x['src'] == 'pan' or (x['src'] == 'kmod' and x.get('load') and x['q'] < 0.9 * x['load'])):
+            x['was'] = x['src']
+            x['src'] = 'kmax'
+    r = OPT.get('pin_plaus', 0.0)
+    if r:
+        low = {}
+        for x in pts:
+            if x['src'] == 'kmin':
+                low[x['ta']] = min(low.get(x['ta'], 99.0), x['q'])
+        for x in pts:
+            if x['src'] == 'kmin' and x['q'] > r * low[x['ta']]:
+                x['src'], x['was_kmin'] = 'kmod', True
+    return pts
+
+
+def summarize(par, pts, xref):
+    res = residuals(par, pts, xref)
+    groups, bad, kmin, hz = {}, 0, {}, {}
+    for x, p, f, qq in res:
+        if p is None:
+            bad += 1
+            continue
+        e = 100 * (p / x['p'] - 1)
+        band = 'air<=-7' if x['ta'] <= -7 else 'air-7..2' if x['ta'] <= 2 else 'air>2'
+        keys = ('cool', f"{x['model']}:cool") if x['src'] == 'cool' else \
+            ('all', x['src'], band, x['model'], f"{x['model']}:{x['src']}",
+             'held_cold' if x['ta'] < OPT.get('tmin', -99.0) else 'fitted')
+        for k in keys:
+            groups.setdefault(k, []).append(e)
+        if qq is not None:
+            pre = 'max:' if x['src'] == 'kmax' else ''
+            for k in (pre + x['model'], pre + 'all'):
+                kmin.setdefault(k, []).append(100 * (qq / x['q'] - 1))
+        elif f:
+            hz.setdefault(f"{x['model']}:{x['src']}", []).append(round(f, 1))
+    qd, pd = datasheet(par)
+    at_cap = {}
+    for x, p, f, qq in res:
+        if x.get('pmax') and x['p'] >= 0.97 * x['pmax']:
+            at_cap.setdefault(x['model'], []).append([x['ta'], x['tw'], x['q'], x['p'], round(p, 3) if p else None,
+                                                      round(f, 1) if f else None])
+    return {'scores': {k: v9c._grp(v) for k, v in groups.items()}, 'unsolved': bad, 'at_current_cap': at_cap,
+            'min_load_heat': {k: v9c._grp(v) for k, v in kmin.items()},
+            'solved_hz': {k: [min(v), sorted(v)[len(v) // 2], max(v)] for k, v in hz.items()},
+            'datasheet': {'q_model': round(qd, 3), 'q': DS['q'], 'p_model': round(pd, 3), 'p': DS['p']},
+            'points': [{'model': x['model'], 'src': x['src'], 'ta': x['ta'], 'tw': x['tw'], 'q': x['q'], 'p': x['p'],
+                        'p_model': round(p, 4) if p else None, 'hz_model': round(f, 2) if f else None}
+                       for x, p, f, qq in res]}
+
+
+def fit(free, fixed, pts, a, log=True):
+    names, unpack = make_unpack(free, fixed)
+    ridge = a.ridge if a.speed == 'all' else 0.0
+
+    def f(t):
+        par = unpack(t)
+        pen = ridge * sum((par.get(n, 0.0) / SPEED_SCALE[n]) ** 2 for n in SPEED_TERMS if n in free)
+        return cost(par, pts, a.xref, a.w_datasheet) + pen
+    random.seed(1)
+    best = None
+    for k in range(a.starts):
+        x0 = [START.get(n, 0.02) * (1 + random.uniform(-0.15, 0.15)) for n in names]
+        th, c = v9.nelder_mead(f, x0, [STEP.get(n, 0.02) for n in names], a.iter)
+        th, c = v9.nelder_mead(f, th, [STEP.get(n, 0.02) / 4 for n in names], a.iter // 2)
+        if log:
+            print(f'start {k}: cost {c:.4f} ' + ' '.join(f'{n}={unpack(th)[n]:.4g}' for n in names), flush=True)
+        if best is None or c < best[1]:
+            best = (th, c)
+    return unpack(best[0]), best[1]
+
+
+def _lomo(job):
+    opt, held, free, fixed, models, a = job
+    OPT['pmax'], OPT['skip_low'] = a.pmax, a.skip_low_maxhz
+    OPT['pin_above'], OPT['pin_plaus'] = a.pin_min_above, a.pin_plaus
+    OPT['cool'], OPT['w_cool'] = a.cool, a.w_cool
+    OPT['dedupe'], OPT['pan_nofrost'] = a.dedupe, a.pan_nofrost
+    OPT['pin_max'], OPT['with25'] = a.pin_max, a.with_25
+    pts = [x for x in load_points(models) if x['model'] != held]
+    fr = free | set(filter(None, SPEED_OPTIONS[opt].split(',')))
+    par, c = fit(fr, fixed, pts, a, log=False)
+    test = [x for x in load_points(models) if x['model'] == held]
+    es = [abs(100 * (p / x['p'] - 1)) for x, p, f, qq in residuals(par, test, a.xref) if p]
+    return opt, held, sum(es) / max(1, len(es))
+
+
+def select_speed(free, fixed, pts, models, a):
+    import multiprocessing as mp
+    if len(models) < 2:
+        raise SystemExit('--speed auto needs at least two Models (leave-one-Model-out)')
+    jobs = [(o, m, free, fixed, models, a) for o in SPEED_OPTIONS for m in models]
+    try:
+        with mp.Pool(4) as pool:
+            res = pool.map(_lomo, jobs)
+    except (OSError, PermissionError):      # no process pool (sandbox): one by one
+        res = [_lomo(j) for j in jobs]
+    table = {}
+    for o, m, e in res:
+        table.setdefault(o, {})[m] = round(e, 2)
+    mean = {o: round(sum(v.values()) / len(v), 2) for o, v in table.items()}
+    best = min(mean, key=mean.get)
+    print('speed selection (mean held-out electricity MAPE %): ' + ', '.join(f'{o} {mean[o]}' for o in sorted(mean, key=mean.get)), flush=True)
+    return {'best': best, 'mean_heldout_mape': mean, 'heldout_mape': table}
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('series')
+    ap.add_argument('--name', required=True)
+    ap.add_argument('--models', default='MDC05J3E5,MDC07J3E5,MDC09J3E5')
+    ap.add_argument('--free', default='hzs')
+    ap.add_argument('--xref', type=float, default=5.0)
+    ap.add_argument('--b', type=float, default=3.0)
+    ap.add_argument('--split', type=float, default=0.5)
+    ap.add_argument('--w-datasheet', type=float, default=5.0)
+    ap.add_argument('--fan-slope', type=float, default=0.0)
+    ap.add_argument('--fan-r20', type=float, default=445.0)
+    ap.add_argument('--fan-ta', type=float, default=0.0)
+    ap.add_argument('--fan-exp', type=float, default=0.75)
+    ap.add_argument('--ds-flow', action='store_true')
+    ap.add_argument('--pmax', action='store_true')
+    ap.add_argument('--holdout-model', default='')
+    ap.add_argument('--speed', default='', choices=['', 'auto', 'all'])
+    ap.add_argument('--ridge', type=float, default=0.05)
+    ap.add_argument('--pin-min-above', type=float, default=-99.0)
+    ap.add_argument('--model-offset', action='store_true')
+    ap.add_argument('--model-fan', action='store_true')
+    ap.add_argument('--fan-tie', type=float, default=0.0, help="9J fan scale = 7J's x this (0: own fs)")
+    ap.add_argument('--pin-plaus', type=float, default=0.0)
+    ap.add_argument('--cool', action='store_true')
+    ap.add_argument('--cv-range', default='0,0.3')
+    ap.add_argument('--fix', default='')
+    ap.add_argument('--weight-climate', default='')
+    ap.add_argument('--sources', default='all', choices=['all', 'keymark', 'panasonic'])
+    ap.add_argument('--pan-flow', default='dt5', choices=['dt5', 'rated'])
+    ap.add_argument('--cert', action='store_true', help='keep Panasonic\'s EN 14511 A2/W35 declarations (with KEYMARK only)')
+    ap.add_argument('--cert-nofrost', action='store_true', help='the A2/W35 declarations as clean-coil (no defrost) figures')
+    ap.add_argument('--coil-phys', action='store_true', help='Te = Ts − ue·qe (refrigerant-side UA), no fixed 2 K')
+    ap.add_argument('--km-fix', action='store_true', help='correct the KEYMARK data-entry slips (KM_FIX)')
+    ap.add_argument('--dedupe', action='store_true')
+    ap.add_argument('--pin-max', default='none', choices=['none', '5j-low', 'all', 'below'])
+    ap.add_argument('--with-25', action='store_true')
+    ap.add_argument('--tmin', type=float, default=-99.0)
+    ap.add_argument('--max-steps', default='grid', choices=['grid', 'file'])
+    ap.add_argument('--pin-max-models', default='')
+    ap.add_argument('--pan-nofrost', action='store_true')
+    ap.add_argument('--defrost-form', default='share', choices=['share', 'abs', 'tri', 'ramp', 'spread'])
+    ap.add_argument('--sc-mode', default='fixed', choices=['fixed', 'ret', 'lin', 'eps', 'rettw'])
+    ap.add_argument('--weight-floor', type=float, default=0.0)
+    ap.add_argument('--w-part', type=float, default=1.0)
+    ap.add_argument('--w-cool', type=float, default=1.0)
+    ap.add_argument('--skip-low-maxhz', action='store_true')
+    ap.add_argument('--iter', type=int, default=4000)
+    ap.add_argument('--starts', type=int, default=3)
+    ap.add_argument('--anchor-only', default='', help='params JSON: no fit; the anchor study (anchor.py) on its residuals')
+    ap.add_argument('--anchor-nuggets', default='0.005,0.02,0.04')
+    a, _ = ap.parse_known_args()
+    t0 = time.time()
+    models = a.models.split(',')
+    OPT['pmax'], OPT['skip_low'] = a.pmax, a.skip_low_maxhz
+    OPT['pin_above'], OPT['pin_plaus'] = a.pin_min_above, a.pin_plaus
+    OPT['cool'], OPT['w_cool'] = a.cool, a.w_cool
+    OPT['dedupe'], OPT['pan_nofrost'] = a.dedupe, a.pan_nofrost
+    OPT['pin_max'], OPT['with25'] = a.pin_max, a.with_25
+    OPT['max_steps'] = a.max_steps
+    OPT['pin_max_models'] = sorted(filter(None, a.pin_max_models.split(',')))
+    free = set(filter(None, a.free.split(',')))
+    if a.model_offset:
+        free |= {'off_' + m for m in models[1:]}
+    if a.model_fan:
+        free |= {'fs_' + m for m in models[1:]}
+    if a.fan_tie:
+        free.discard('fs_MDC09J3E5')
+    fixed = {'fan_tie': a.fan_tie, 'dform': {'share': 0, 'abs': 1, 'tri': 2, 'ramp': 3, 'spread': 4}[a.defrost_form], 'b': a.b, 'split': a.split, 'fan_slope': a.fan_slope, 'fan_r20': a.fan_r20, 'fan_ta': a.fan_ta,
+             'fan_exp': a.fan_exp, 'ds_flow': a.ds_flow, 'cv_range': tuple(float(v) for v in a.cv_range.split(','))}
+    for kv_ in filter(None, a.fix.split(',')):
+        k_, v_ = kv_.split('=')
+        fixed[k_] = float(v_)
+    fixed['sc_mode'] = {'fixed': 0, 'ret': 1, 'lin': 2, 'eps': 3, 'rettw': 4}[a.sc_mode]
+    fixed['_fixed'] = tuple(k.split('=')[0] for k in filter(None, a.fix.split(',')))
+    for k_ in ('b', 'split'):
+        if k_ in free:
+            fixed.pop(k_, None)
+    OPT['pan_flow'] = a.pan_flow
+    OPT['cert'] = a.cert
+    OPT['cert_nofrost'], OPT['km_fix'] = a.cert_nofrost, a.km_fix
+    OPT['coil_phys'] = a.coil_phys
+    pts_all = load_points(models)
+    pts = [x for x in pts_all if x['model'] != a.holdout_model and
+           (a.sources == 'all' or (a.sources == 'keymark' and x.get('rated')) or (x['src'] == 'pan' or x.get('was') == 'pan') == (a.sources == 'panasonic')) and x['ta'] >= a.tmin]
+    OPT['tmin'] = a.tmin
+    set_weights(pts, a.weight_climate, a.weight_floor, a.w_part)
+    if a.anchor_only:
+        return anchor_study(a, models, pts, t0)
+    selection = None
+    if a.speed == 'auto':
+        selection = select_speed(free, fixed, pts, models, a)
+        free = free | set(filter(None, SPEED_OPTIONS[selection['best']].split(',')))
+    elif a.speed == 'all':
+        free = free | set(SPEED_TERMS)
+    par, c = fit(free, fixed, pts, a)
+    best = (None, c)
+    doc = {'study': 'simple_v9d', 'seconds': round(time.time() - t0, 1), 'models': models, 'free': sorted(free), 'opt': dict(OPT),
+           'xref': a.xref, 'w_datasheet': a.w_datasheet, 'n_points': len(pts), 'cost': round(best[1], 5),
+           'holdout_model': a.holdout_model, 'speed': a.speed, 'ridge': a.ridge, 'selection': selection,
+           'free_final': sorted(free), 'params': par, **summarize(par, pts_all, a.xref)}
+    os.makedirs('models', exist_ok=True)
+    json.dump(doc, open(f'models/{a.name}.json', 'w'), indent=1)
+    s = doc['scores']
+    lines = [f"# {a.name}: simple v9d on {', '.join(models)} (free {', '.join(sorted(free)) or '-'})", '',
+             'params: ' + ', '.join(f'{k}={v:.4g}' if isinstance(v, (int, float)) else f'{k}={v}' for k, v in par.items()),
+             'table electricity n/MAPE/bias: ' + '  '.join(f"{k} {v['n']}/{v['mape']}/{v['bias']:+}"
+                                                           for k, v in sorted(s.items()) if v),
+             f"min-load heat at min Hz: {doc['min_load_heat']}", f"solved Hz: {doc['solved_hz']}",
+             f"speed selection: {doc['selection']}", f"datasheet: {doc['datasheet']}", f"points at the current cap (ta, tw, q, p, p_model, hz): {doc['at_current_cap']}", f"unsolved points: {doc['unsolved']}", f"fit time: {doc['seconds']} s"]
+    open(f'models/{a.name}_units.md', 'w').write('\n'.join(lines) + '\n')
+    print('\n'.join(lines))
+
+
+def anchor_study(a, models, pts, t0):
+    """The table points' log residuals of a fitted params file, and correction fields (anchor.py) through them:
+    pooled and per Model, per nugget; the length scales and size chosen by leave-one-out. Scores: in-sample, LOO,
+    leave-one-air-temperature-out (per Model) and leave-one-source-out (Panasonic vs KEYMARK)."""
+    import itertools
+    from . import anchor as AN
+    pdoc = json.load(open(a.anchor_only))
+    par = pdoc['params']
+    if isinstance(par.get('cv_range'), list):
+        par['cv_range'] = tuple(par['cv_range'])
+    rows = [(x, p) for x, p, _f, _q in residuals(par, [x for x in pts if x['src'] != 'cool'], a.xref) if p and p > 0]
+    nominal = {m: next(x['nominal'] for x in pts if x['model'] == m) for m in models}
+    X = [(x['ta'], x['tw'], x['q'] / nominal[x['model']]) for x, _p in rows]
+    y = [math.log(x['p'] / p) for x, p in rows]
+    mod = [x['model'] for x, _p in rows]
+    src = ['pan' if x['src'] == 'pan' else 'keymark' for x, _p in rows]
+    tgrp = [f"{x['model']}:{x['ta']:g}" for x, _p in rows]
+    base = AN.mape(y, [0.0] * len(y))
+    per = lambda idx: AN.mape([y[i] for i in idx], [0.0] * len(idx))
+    doc = {'study': 'anchor', 'params_file': a.anchor_only, 'n_points': len(y), 'unsolved': len(pts) - len(rows),
+           'model_only': {'mape': round(base, 2), **{m: round(per([i for i in range(len(y)) if mod[i] == m]), 2) for m in models}},
+           'nominal': nominal, 'variants': {}, 'anchors': {}}
+    grid = list(itertools.product((4.0, 8.0, 16.0), (5.0, 10.0, 20.0), (0.2, 0.4, 0.8), (0.03, 0.06, 0.12)))
+    if os.environ.get('ANCHOR_QUICK'):
+        grid = grid[40:42]
+
+    def scores(idx, ls, s2, nug):
+        Xs, ys = [X[i] for i in idx], [y[i] for i in idx]
+        lo = AN.loo(Xs, ys, ls, s2, nug)
+        lt = AN.held_out(Xs, ys, [tgrp[i] for i in idx], ls, s2, nug)
+        ls_ = AN.held_out(Xs, ys, [src[i] for i in idx], ls, s2, nug)
+        f = AN.fit(Xs, ys, ls, s2, nug)
+        ins = [AN.delta(f, x) for x in Xs]
+        return f, {'in_sample': AN.mape(ys, ins), 'loo': AN.mape(ys, lo), 'lo_air': AN.mape(ys, lt), 'lo_source': AN.mape(ys, ls_),
+                   'model_only': AN.mape(ys, [0.0] * len(ys)), 'n': len(ys)}
+
+    for nug in [float(v) for v in a.anchor_nuggets.split(',')]:
+        for mode in ('pooled', 'per_model'):
+            groups = {'pooled': list(range(len(y)))} if mode == 'pooled' else \
+                {m: [i for i in range(len(y)) if mod[i] == m] for m in models}
+            best = None
+            for l1, l2, l3, s in grid:              # one set of scales per variant (chosen on the pooled LOO)
+                ls, s2 = (l1, l2, l3), s * s
+                err = sum(AN.mape([y[i] for i in idx], AN.loo([X[i] for i in idx], [y[i] for i in idx], ls, s2, nug)) * len(idx)
+                          for idx in groups.values()) / len(y)
+                if best is None or err < best[0]:
+                    best = (err, ls, s2)
+            _e, ls, s2 = best
+            fields, sc = {}, {}
+            for g, idx in groups.items():
+                f, sc[g] = scores(idx, ls, s2, nug)
+                fields[g] = AN.export(f)
+            tot = lambda k: round(sum(v[k] * v['n'] for v in sc.values()) / len(y), 2)
+            key = f"{mode}_n{nug:g}"
+            doc['variants'][key] = {'scales': {'air_k': ls[0], 'water_k': ls[1], 'load': ls[2], 'size': round(math.sqrt(s2), 3)},
+                                    'in_sample': tot('in_sample'), 'loo': tot('loo'), 'lo_air': tot('lo_air'),
+                                    'lo_source': tot('lo_source'), 'model_only': tot('model_only'),
+                                    'per_group': {g: {k: (round(v, 2) if isinstance(v, float) else v) for k, v in d.items()} for g, d in sc.items()}}
+            doc['anchors'][key] = {'nominal': nominal, 'fields': fields}
+            print(key, json.dumps({k: v for k, v in doc['variants'][key].items() if k != 'per_group'}), flush=True)
+    doc['seconds'] = round(time.time() - t0, 1)
+    os.makedirs('models', exist_ok=True)
+    json.dump(doc, open(f'models/{a.name}.json', 'w'), indent=1)
+    lines = [f'# {a.name}: anchor study on {a.anchor_only} ({len(y)} table points, model only MAPE {base:.2f} %)', '',
+             '| variant | scales (air K, water K, load, size) | in-sample | LOO | leave air out | leave source out |', '|---|---|---|---|---|---|']
+    for k, v in doc['variants'].items():
+        s_ = v['scales']
+        lines.append(f"| {k} | {s_['air_k']:g}, {s_['water_k']:g}, {s_['load']:g}, {s_['size']:g} | {v['in_sample']} | {v['loo']} | {v['lo_air']} | {v['lo_source']} |")
+    open(f'models/{a.name}_units.md', 'w').write('\n'.join(lines) + '\n')
+    print('\n'.join(lines))
+
+
+if __name__ == '__main__':
+    main()

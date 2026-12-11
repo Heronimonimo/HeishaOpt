@@ -71,11 +71,211 @@ frequency_limits:
     max_hz: null
     min_stable_hz: null
     note: "not in the service manual (only the running-current limits X/Y); learned at runtime; contributions welcome"
-reference_points: []
 reference_table:
   value: "MXC16H9E8"
-  source: "service-manual capacity table in reference_tables_data.py (fallback only)"
+  source: "service-manual capacity table in table_points below (the integration's fallback)"
 pump:
   max_flow_l_per_min:
     value: null
     note: "the pump curve is in measured_history.py / a measured curve (docs/pump-duty.md)"
+table_points:
+  # Manufacturer table points (ADR-0006, tools/modelbuild/table_points.py): every point with its source.
+  # sources: one entry per document (id, kind panasonic / keymark, the reference); points: src = the source id.
+  # panasonic: full load, EN 14511 conditions (water ΔT 5 K); heat_kw / elec_kw as printed (W / 1000).
+  # keymark: EN 14825 declared part load (Pdh = heat_kw, COPd = cop, elec_kw = Pdh / COPd), climate average /
+  #   colder / warmer, application W35 / W55, bin A (-7), B (+2), C (+7), D (+12), E (TOL), F (Tbiv), G (-15);
+  #   water_c from the EN 14825 variable-outlet schedule (keymark.SCHEDULE); load_kw = the building load
+  #   Prated·(Tj-16)/(Tdesign-16); min_load: true where Pdh > 1.02·load: the unit steady at its lowest setting
+  #   (COPd = the COP measured there; the cycling loss Cdh enters only the SCOP, EN 14825:2016, DTI report
+  #   300-KLAB-17-039); fitted as a steady point like the others.
+  sources:
+    - id: "panasonic"
+      kind: "panasonic"
+      document: "service manual"
+      reference_table: true
+      name: "WH-MXC16H9E8 (T-CAP monobloc H, 16 kW)"
+      outdoor_c: [-15, -7, 2, 7, 16, 25]
+      water_c: [30, 35, 40, 45, 50, 55]
+      conditions: "full load (the maximum capacity at the condition), EN 14511, water ΔT 5 K"
+      source: "Panasonic service manual PAPAMY1803051CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
+  points:
+    - src: "panasonic"
+      outdoor_c: -15
+      water_c: 30
+      heat_kw: 16.0
+      elec_kw: 6.3
+    - src: "panasonic"
+      outdoor_c: -15
+      water_c: 35
+      heat_kw: 16.0
+      elec_kw: 6.89
+    - src: "panasonic"
+      outdoor_c: -15
+      water_c: 40
+      heat_kw: 16.0
+      elec_kw: 7.45
+    - src: "panasonic"
+      outdoor_c: -15
+      water_c: 45
+      heat_kw: 16.0
+      elec_kw: 8.1
+    - src: "panasonic"
+      outdoor_c: -15
+      water_c: 50
+      heat_kw: 16.0
+      elec_kw: 8.48
+    - src: "panasonic"
+      outdoor_c: -15
+      water_c: 55
+      heat_kw: 15.2
+      elec_kw: 8.96
+    - src: "panasonic"
+      outdoor_c: -7
+      water_c: 30
+      heat_kw: 16.0
+      elec_kw: 5.85
+    - src: "panasonic"
+      outdoor_c: -7
+      water_c: 35
+      heat_kw: 16.0
+      elec_kw: 6.42
+    - src: "panasonic"
+      outdoor_c: -7
+      water_c: 40
+      heat_kw: 16.0
+      elec_kw: 7.0
+    - src: "panasonic"
+      outdoor_c: -7
+      water_c: 45
+      heat_kw: 16.0
+      elec_kw: 7.57
+    - src: "panasonic"
+      outdoor_c: -7
+      water_c: 50
+      heat_kw: 16.0
+      elec_kw: 8.1
+    - src: "panasonic"
+      outdoor_c: -7
+      water_c: 55
+      heat_kw: 16.0
+      elec_kw: 8.62
+    - src: "panasonic"
+      outdoor_c: 2
+      water_c: 30
+      heat_kw: 16.0
+      elec_kw: 4.67
+    - src: "panasonic"
+      outdoor_c: 2
+      water_c: 35
+      heat_kw: 16.0
+      elec_kw: 5.21
+    - src: "panasonic"
+      outdoor_c: 2
+      water_c: 40
+      heat_kw: 16.0
+      elec_kw: 5.74
+    - src: "panasonic"
+      outdoor_c: 2
+      water_c: 45
+      heat_kw: 16.0
+      elec_kw: 6.31
+    - src: "panasonic"
+      outdoor_c: 2
+      water_c: 50
+      heat_kw: 16.0
+      elec_kw: 6.9
+    - src: "panasonic"
+      outdoor_c: 2
+      water_c: 55
+      heat_kw: 16.0
+      elec_kw: 7.5
+    - src: "panasonic"
+      outdoor_c: 7
+      water_c: 30
+      heat_kw: 16.0
+      elec_kw: 3.35
+    - src: "panasonic"
+      outdoor_c: 7
+      water_c: 35
+      heat_kw: 16.0
+      elec_kw: 3.74
+    - src: "panasonic"
+      outdoor_c: 7
+      water_c: 40
+      heat_kw: 16.0
+      elec_kw: 4.3
+    - src: "panasonic"
+      outdoor_c: 7
+      water_c: 45
+      heat_kw: 16.0
+      elec_kw: 4.8
+    - src: "panasonic"
+      outdoor_c: 7
+      water_c: 50
+      heat_kw: 16.0
+      elec_kw: 5.43
+    - src: "panasonic"
+      outdoor_c: 7
+      water_c: 55
+      heat_kw: 16.0
+      elec_kw: 5.91
+    - src: "panasonic"
+      outdoor_c: 16
+      water_c: 30
+      heat_kw: 16.0
+      elec_kw: 2.59
+    - src: "panasonic"
+      outdoor_c: 16
+      water_c: 35
+      heat_kw: 16.0
+      elec_kw: 3.18
+    - src: "panasonic"
+      outdoor_c: 16
+      water_c: 40
+      heat_kw: 16.0
+      elec_kw: 3.71
+    - src: "panasonic"
+      outdoor_c: 16
+      water_c: 45
+      heat_kw: 16.0
+      elec_kw: 4.27
+    - src: "panasonic"
+      outdoor_c: 16
+      water_c: 50
+      heat_kw: 16.0
+      elec_kw: 4.86
+    - src: "panasonic"
+      outdoor_c: 16
+      water_c: 55
+      heat_kw: 16.0
+      elec_kw: 5.22
+    - src: "panasonic"
+      outdoor_c: 25
+      water_c: 30
+      heat_kw: 16.0
+      elec_kw: 2.02
+    - src: "panasonic"
+      outdoor_c: 25
+      water_c: 35
+      heat_kw: 16.0
+      elec_kw: 2.58
+    - src: "panasonic"
+      outdoor_c: 25
+      water_c: 40
+      heat_kw: 16.0
+      elec_kw: 2.91
+    - src: "panasonic"
+      outdoor_c: 25
+      water_c: 45
+      heat_kw: 16.0
+      elec_kw: 3.36
+    - src: "panasonic"
+      outdoor_c: 25
+      water_c: 50
+      heat_kw: 16.0
+      elec_kw: 3.74
+    - src: "panasonic"
+      outdoor_c: 25
+      water_c: 55
+      heat_kw: 16.0
+      elec_kw: 4.0

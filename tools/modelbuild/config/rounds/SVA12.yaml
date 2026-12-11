@@ -1,0 +1,49 @@
+# Round SVA12: no live data. SVA11 (5J max pins, shared 7J/9J fan) with other defrost terms: ki (frost lowers the coil
+# air flow), pannf (Panasonic tables as clean-coil figures), abs (defrost cost d x g_eff x frost rate, kW), pow (share
+# d x frost^dpow), tri (share d x rh x triangle around dt0, width dtw: the empirical defrost peak).
+round: "SVA12"
+note: "SVA12 (11 Dec 2026, owner: SVA11 with other defrost terms and formulations)."
+series: "J"
+rows: 0
+outer: 1
+jobs:
+  - name: "SVA12-ki"
+    module: "studies.simple_v9d"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 5 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --fan-tie 1.0 --cv-range 0.02,0.05 --dedupe --sc-mode ret --pin-max below --max-steps file --pin-max-models MDC05J3E5 --iter 4000 --starts 3 --free hzs,ks,pfac,ki"
+    extra: ""
+  - name: "SVA12-pannf"
+    module: "studies.simple_v9d"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 5 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --fan-tie 1.0 --cv-range 0.02,0.05 --dedupe --sc-mode ret --pin-max below --max-steps file --pin-max-models MDC05J3E5 --iter 4000 --starts 3 --free hzs,ks,pfac --pan-nofrost"
+    extra: ""
+  - name: "SVA12-abs"
+    module: "studies.simple_v9d"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 5 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --fan-tie 1.0 --cv-range 0.02,0.05 --dedupe --sc-mode ret --pin-max below --max-steps file --pin-max-models MDC05J3E5 --iter 4000 --starts 3 --free hzs,ks,pfac --defrost-form abs"
+    extra: ""
+  - name: "SVA12-pow"
+    module: "studies.simple_v9d"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 5 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --fan-tie 1.0 --cv-range 0.02,0.05 --dedupe --sc-mode ret --pin-max below --max-steps file --pin-max-models MDC05J3E5 --iter 4000 --starts 3 --free hzs,ks,pfac,dpow"
+    extra: ""
+  - name: "SVA12-tri"
+    module: "studies.simple_v9d"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 5 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --fan-tie 1.0 --cv-range 0.02,0.05 --dedupe --sc-mode ret --pin-max below --max-steps file --pin-max-models MDC05J3E5 --iter 4000 --starts 3 --free hzs,ks,pfac,dt0,dtw --defrost-form tri"
+    extra: ""

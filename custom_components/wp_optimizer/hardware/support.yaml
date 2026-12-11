@@ -21,7 +21,7 @@ models:
     in_fitted_model: true
     table_sources:
       - kind: "panasonic_table"
-        ref: "service manual capacity table (WH-MDC07H3E5 (Monobloc H, 7 kW))"
+        ref: "Panasonic service manual PAPAMY1709003CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
     expected_mape_pct: 14.01
     expected_bias_pct: -13.16
     expected_cold_mape_pct: 31.26
@@ -48,7 +48,7 @@ models:
     in_fitted_model: true
     table_sources:
       - kind: "panasonic_table"
-        ref: "service manual capacity table (WH-MDC09H3E5 (Monobloc H, 9 kW))"
+        ref: "Panasonic service manual PAPAMY1709003CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
     expected_mape_pct: 14.01
     expected_bias_pct: -13.16
     expected_cold_mape_pct: 31.26
@@ -75,7 +75,7 @@ models:
     in_fitted_model: true
     table_sources:
       - kind: "panasonic_table"
-        ref: "service manual capacity table (WH-MDC05H3E5 (Monobloc H, 5 kW))"
+        ref: "Panasonic service manual PAPAMY1709003CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
     expected_mape_pct: 14.01
     expected_bias_pct: -13.16
     expected_cold_mape_pct: 31.26
@@ -102,7 +102,7 @@ models:
     in_fitted_model: true
     table_sources:
       - kind: "panasonic_table"
-        ref: "service manual capacity table (WH-UD07HE5 (split H outdoor unit, 7 kW))"
+        ref: "Panasonic service manual PAPAMY1703036CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
     expected_mape_pct: 14.01
     expected_bias_pct: -13.16
     expected_cold_mape_pct: 31.26
@@ -129,7 +129,7 @@ models:
     in_fitted_model: true
     table_sources:
       - kind: "panasonic_table"
-        ref: "service manual capacity table (WH-UD09HE5 (split H outdoor unit, 9 kW))"
+        ref: "Panasonic service manual PAPAMY1703036CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
     expected_mape_pct: 14.01
     expected_bias_pct: -13.16
     expected_cold_mape_pct: 31.26
@@ -156,7 +156,7 @@ models:
     in_fitted_model: false
     table_sources:
       - kind: "panasonic_table"
-        ref: "service manual capacity table (WH-UD09HE8 (split H outdoor unit, 3-phase, 9 kW))"
+        ref: "Panasonic service manual PAPAMY1611081CE, PAPAMY1711064CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
     expected_mape_pct: 14.01
     expected_bias_pct: -13.16
     expected_cold_mape_pct: 31.26
@@ -183,7 +183,7 @@ models:
     in_fitted_model: false
     table_sources:
       - kind: "panasonic_table"
-        ref: "service manual capacity table (WH-UD12HE5 (split H outdoor unit, 12 kW))"
+        ref: "Panasonic service manual PAPAMY2104016CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
       - kind: "keymark"
         ref: "HP KEYMARK certificate 011-1W0515 (2021-12-08), subtype 4134"
     expected_mape_pct: 14.01
@@ -212,7 +212,7 @@ models:
     in_fitted_model: false
     table_sources:
       - kind: "panasonic_table"
-        ref: "service manual capacity table (WH-UD12HE8 (split H outdoor unit, 3-phase, 12 kW))"
+        ref: "Panasonic service manual PAPAMY1611081CE, PAPAMY1711064CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
       - kind: "keymark"
         ref: "HP KEYMARK certificate 011-1W0515 (2021-12-08), subtype 4134"
     expected_mape_pct: 14.01
@@ -241,7 +241,7 @@ models:
     in_fitted_model: false
     table_sources:
       - kind: "panasonic_table"
-        ref: "service manual capacity table (WH-UD16HE5 (split H outdoor unit, 16 kW))"
+        ref: "Panasonic service manual PAPAMY2104016CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
       - kind: "keymark"
         ref: "HP KEYMARK certificate 011-1W0515 (2021-12-08), subtype 4134"
     expected_mape_pct: 14.01
@@ -270,7 +270,7 @@ models:
     in_fitted_model: false
     table_sources:
       - kind: "panasonic_table"
-        ref: "service manual capacity table (WH-UD16HE8 (split H outdoor unit, 3-phase, 16 kW))"
+        ref: "Panasonic service manual PAPAMY1611081CE, PAPAMY1711064CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py); misprint corrected: A25/W35 input 2690 W (PAPAMY1711064CE prints 2960; PAPAMY1611081CE 2690)"
       - kind: "keymark"
         ref: "HP KEYMARK certificate 011-1W0515 (2021-12-08), subtype 4134"
     expected_mape_pct: 14.01
@@ -299,7 +299,7 @@ models:
     in_fitted_model: true
     table_sources:
       - kind: "panasonic_table"
-        ref: "service manual capacity table (WH-UD03HE5 (split H outdoor unit, 3.2 kW))"
+        ref: "Panasonic service manual PAPAMY1703036CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
     expected_mape_pct: 14.01
     expected_bias_pct: -13.16
     expected_cold_mape_pct: 31.26
@@ -326,7 +326,7 @@ models:
     in_fitted_model: true
     table_sources:
       - kind: "panasonic_table"
-        ref: "service manual capacity table (WH-UD05HE5 (split H outdoor unit, 5 kW))"
+        ref: "Panasonic service manual PAPAMY1703036CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
     expected_mape_pct: 14.01
     expected_bias_pct: -13.16
     expected_cold_mape_pct: 31.26
@@ -353,7 +353,7 @@ models:
     in_fitted_model: true
     table_sources:
       - kind: "panasonic_table"
-        ref: "service manual capacity table (WH-MDC05J3E5 (Monobloc J, 5 kW))"
+        ref: "Panasonic service manual PAPAMY1904027CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
       - kind: "keymark"
         ref: "HP KEYMARK certificate 011-1W0398 (2020-08-06), subtype 4130"
     expected_mape_pct: 4.02
@@ -382,7 +382,7 @@ models:
     in_fitted_model: true
     table_sources:
       - kind: "panasonic_table"
-        ref: "service manual capacity table (WH-MDC07J3E5 (Monobloc J, 7 kW))"
+        ref: "Panasonic service manual PAPAMY1904027CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
       - kind: "keymark"
         ref: "HP KEYMARK certificate 011-1W0399 (2020-08-06), subtype 7170"
     expected_mape_pct: 4.02
@@ -411,7 +411,7 @@ models:
     in_fitted_model: true
     table_sources:
       - kind: "panasonic_table"
-        ref: "service manual capacity table (WH-MDC09J3E5 (Monobloc J, 9 kW))"
+        ref: "Panasonic service manual PAPAMY1904027CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
       - kind: "keymark"
         ref: "HP KEYMARK certificate 011-1W0400 (2020-08-06), subtype 6889"
     expected_mape_pct: 4.02
@@ -440,7 +440,7 @@ models:
     in_fitted_model: true
     table_sources:
       - kind: "panasonic_table"
-        ref: "service manual capacity table (WH-UD07JE5 (split J outdoor unit, 7 kW))"
+        ref: "Panasonic service manual PAPAMY1905037CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
       - kind: "keymark"
         ref: "HP KEYMARK certificate 011-1W0208 (2020-01-08), subtype 4137"
     expected_mape_pct: 14.01
@@ -469,7 +469,7 @@ models:
     in_fitted_model: true
     table_sources:
       - kind: "panasonic_table"
-        ref: "service manual capacity table (WH-UD09JE5 (split J outdoor unit, 9 kW))"
+        ref: "Panasonic service manual PAPAMY1905037CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
       - kind: "keymark"
         ref: "HP KEYMARK certificate 011-1W0209 (2020-01-08), subtype 4138"
     expected_mape_pct: 14.01
@@ -498,7 +498,7 @@ models:
     in_fitted_model: false
     table_sources:
       - kind: "panasonic_table"
-        ref: "service manual capacity table (WH-UD03JE5 (split J outdoor unit, 3.2 kW))"
+        ref: "Panasonic service manual PAPAMY1905037CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
       - kind: "keymark"
         ref: "HP KEYMARK certificate 011-1W0207 (2020-01-08), subtype 4136"
     expected_mape_pct: 14.01
@@ -527,7 +527,7 @@ models:
     in_fitted_model: false
     table_sources:
       - kind: "panasonic_table"
-        ref: "service manual capacity table (WH-UD05JE5 (split J outdoor unit, 5 kW))"
+        ref: "Panasonic service manual PAPAMY1905037CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
       - kind: "keymark"
         ref: "HP KEYMARK certificate 011-1W0207 (2020-01-08), subtype 4136"
     expected_mape_pct: 14.01
@@ -556,7 +556,7 @@ models:
     in_fitted_model: false
     table_sources:
       - kind: "panasonic_table"
-        ref: "service manual capacity table (WH-UDZ03KE5 (split K outdoor unit, 3.2 kW))"
+        ref: "Panasonic service manual PAPAMY2306062CE, PAPAMY2302047CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
       - kind: "keymark"
         ref: "HP KEYMARK certificate 011-1W0604 (2023-04-28), subtype 3802"
     expected_mape_pct: 14.01
@@ -585,7 +585,7 @@ models:
     in_fitted_model: false
     table_sources:
       - kind: "panasonic_table"
-        ref: "service manual capacity table (WH-UDZ05KE5 (split K outdoor unit, 5 kW))"
+        ref: "Panasonic service manual PAPAMY2306062CE, PAPAMY2302047CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
       - kind: "keymark"
         ref: "HP KEYMARK certificate 011-1W0605 (2023-04-28), subtype 4685"
     expected_mape_pct: 14.01
@@ -614,7 +614,7 @@ models:
     in_fitted_model: false
     table_sources:
       - kind: "panasonic_table"
-        ref: "service manual capacity table (WH-UDZ07KE5 (split K outdoor unit, 7 kW))"
+        ref: "Panasonic service manual PAPAMY2306062CE, PAPAMY2302047CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
       - kind: "keymark"
         ref: "HP KEYMARK certificate 011-1W0605 (2023-04-28), subtype 4685"
     expected_mape_pct: 14.01
@@ -643,7 +643,7 @@ models:
     in_fitted_model: false
     table_sources:
       - kind: "panasonic_table"
-        ref: "service manual capacity table (WH-UDZ09KE5 (split K outdoor unit, 9 kW))"
+        ref: "Panasonic service manual PAPAMY2306062CE, PAPAMY2302047CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
       - kind: "keymark"
         ref: "HP KEYMARK certificate 011-1W0605 (2023-04-28), subtype 4685"
     expected_mape_pct: 14.01
@@ -672,7 +672,7 @@ models:
     in_fitted_model: true
     table_sources:
       - kind: "panasonic_table"
-        ref: "service manual capacity table (WH-WDG05LE5 (split L outdoor unit, R290, 5 kW))"
+        ref: "Panasonic service manual PAPAMY2307068CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
       - kind: "keymark"
         ref: "HP KEYMARK certificate 011-1W0631 (2023-05-22), subtype 3812"
     expected_mape_pct: 3.98
@@ -701,7 +701,7 @@ models:
     in_fitted_model: true
     table_sources:
       - kind: "panasonic_table"
-        ref: "service manual capacity table (WH-WDG07LE5 (split L outdoor unit, R290, 7 kW))"
+        ref: "Panasonic service manual PAPAMY2307068CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
       - kind: "keymark"
         ref: "HP KEYMARK certificate 011-1W0631 (2023-05-22), subtype 3812"
     expected_mape_pct: 3.98
@@ -730,7 +730,7 @@ models:
     in_fitted_model: true
     table_sources:
       - kind: "panasonic_table"
-        ref: "service manual capacity table (WH-WDG09LE5 (split L outdoor unit, R290, 9 kW))"
+        ref: "Panasonic service manual PAPAMY2307068CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
       - kind: "keymark"
         ref: "HP KEYMARK certificate 011-1W0632 (2023-05-22), subtype 3813"
     expected_mape_pct: 3.98
@@ -933,7 +933,7 @@ models:
     in_fitted_model: true
     table_sources:
       - kind: "panasonic_table"
-        ref: "service manual capacity table (WH-MXC09J3E8 (T-CAP monobloc J, 9 kW))"
+        ref: "Panasonic service manual PAPAMY2110029CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
       - kind: "keymark"
         ref: "HP KEYMARK certificate 011-1W0463 (2021-11-10), subtype 7523"
     expected_mape_pct: 9.96
@@ -991,7 +991,7 @@ models:
     in_fitted_model: true
     table_sources:
       - kind: "panasonic_table"
-        ref: "service manual capacity table (WH-MXC12J9E8 (T-CAP monobloc J, 12 kW))"
+        ref: "Panasonic service manual PAPAMY2110029CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
       - kind: "keymark"
         ref: "HP KEYMARK certificate 011-1W0463 (2021-11-10), subtype 7523"
     expected_mape_pct: 9.96
@@ -1049,7 +1049,7 @@ models:
     in_fitted_model: true
     table_sources:
       - kind: "panasonic_table"
-        ref: "service manual capacity table (WH-MXC09H3E8 (T-CAP monobloc H, 9 kW))"
+        ref: "Panasonic service manual PAPAMY1803051CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
       - kind: "keymark"
         ref: "HP KEYMARK certificate 011-1W0206 (2020-01-08), subtype 4133"
     expected_mape_pct: 14.01
@@ -1078,7 +1078,7 @@ models:
     in_fitted_model: true
     table_sources:
       - kind: "panasonic_table"
-        ref: "service manual capacity table (WH-MXC12H9E8 (T-CAP monobloc H, 12 kW))"
+        ref: "Panasonic service manual PAPAMY1803051CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
       - kind: "keymark"
         ref: "HP KEYMARK certificate 011-1W0206 (2020-01-08), subtype 4133"
     expected_mape_pct: 14.01
@@ -1107,7 +1107,7 @@ models:
     in_fitted_model: true
     table_sources:
       - kind: "panasonic_table"
-        ref: "service manual capacity table (WH-MXC16H9E8 (T-CAP monobloc H, 16 kW))"
+        ref: "Panasonic service manual PAPAMY1803051CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
     expected_mape_pct: 14.01
     expected_bias_pct: -13.16
     expected_cold_mape_pct: 31.26
@@ -1134,7 +1134,7 @@ models:
     in_fitted_model: true
     table_sources:
       - kind: "panasonic_table"
-        ref: "service manual capacity table (WH-UQ09HE8 (T-CAP Super Quiet split H outdoor unit, 3-phase, 9 kW))"
+        ref: "Panasonic service manual PAPAMY1611081CE, PAPAMY1711064CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
       - kind: "keymark"
         ref: "HP KEYMARK certificate 011-1W0511 (2021-11-09), subtype 4139"
     expected_mape_pct: 14.01
@@ -1163,7 +1163,7 @@ models:
     in_fitted_model: true
     table_sources:
       - kind: "panasonic_table"
-        ref: "service manual capacity table (WH-UQ12HE8 (T-CAP Super Quiet split H outdoor unit, 3-phase, 12 kW))"
+        ref: "Panasonic service manual PAPAMY1611081CE, PAPAMY1711064CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
       - kind: "keymark"
         ref: "HP KEYMARK certificate 011-1W0511 (2021-11-09), subtype 4139"
     expected_mape_pct: 14.01
@@ -1192,7 +1192,7 @@ models:
     in_fitted_model: true
     table_sources:
       - kind: "panasonic_table"
-        ref: "service manual capacity table (WH-UX09HE5 (T-CAP split H outdoor unit, 1-phase, 9 kW))"
+        ref: "Panasonic service manual PAPAMY2104016CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
       - kind: "keymark"
         ref: "HP KEYMARK certificate 011-1W0511 (2021-11-09), subtype 4139"
     expected_mape_pct: 14.01
@@ -1221,7 +1221,7 @@ models:
     in_fitted_model: true
     table_sources:
       - kind: "panasonic_table"
-        ref: "service manual capacity table (WH-UX09HE8 (T-CAP split H outdoor unit, 3-phase, 9 kW))"
+        ref: "Panasonic service manual PAPAMY1611081CE, PAPAMY1711064CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
       - kind: "keymark"
         ref: "HP KEYMARK certificate 011-1W0511 (2021-11-09), subtype 4139"
     expected_mape_pct: 14.01
@@ -1250,7 +1250,7 @@ models:
     in_fitted_model: true
     table_sources:
       - kind: "panasonic_table"
-        ref: "service manual capacity table (WH-UX12HE5 (T-CAP split H outdoor unit, 1-phase, 12 kW))"
+        ref: "Panasonic service manual PAPAMY2104016CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
       - kind: "keymark"
         ref: "HP KEYMARK certificate 011-1W0511 (2021-11-09), subtype 4139"
     expected_mape_pct: 14.01
@@ -1279,7 +1279,7 @@ models:
     in_fitted_model: true
     table_sources:
       - kind: "panasonic_table"
-        ref: "service manual capacity table (WH-UX12HE8 (T-CAP split H outdoor unit, 3-phase, 12 kW))"
+        ref: "Panasonic service manual PAPAMY1611081CE, PAPAMY1711064CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
       - kind: "keymark"
         ref: "HP KEYMARK certificate 011-1W0511 (2021-11-09), subtype 4139"
     expected_mape_pct: 14.01
@@ -1308,7 +1308,7 @@ models:
     in_fitted_model: true
     table_sources:
       - kind: "panasonic_table"
-        ref: "service manual capacity table (WH-UQ16HE8 (T-CAP Super Quiet split H outdoor unit, 3-phase, 16 kW))"
+        ref: "Panasonic service manual PAPAMY1611081CE, PAPAMY1711064CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
       - kind: "keymark"
         ref: "HP KEYMARK certificate 011-1W0510 (2021-12-08), subtype 4135"
     expected_mape_pct: 14.01
@@ -1337,7 +1337,7 @@ models:
     in_fitted_model: true
     table_sources:
       - kind: "panasonic_table"
-        ref: "service manual capacity table (WH-UX16HE8 (T-CAP split H outdoor unit, 3-phase, 16 kW))"
+        ref: "Panasonic service manual PAPAMY1611081CE, PAPAMY1711064CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
       - kind: "keymark"
         ref: "HP KEYMARK certificate 011-1W0510 (2021-12-08), subtype 4135"
     expected_mape_pct: 14.01

@@ -1,0 +1,24 @@
+# Round SVA13V: validation only. SVA11 (deployed) and SVA2-base on the public 7J units, weather air, scored on the
+# 5-min slots fully running or fully off only (--full-slots); partial slots: their count, energy share and bias.
+round: "SVA13V"
+note: "SVA13V (11 Dec 2026, owner: drop partial running slots in validation)."
+series: "J"
+rows: 0
+outer: 1
+jobs:
+  - name: "SVA13V-sva11-full-wx"
+    module: "studies.validate_oem"
+    units: [159, 548, 607, 731]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/studies/simple_params/sva11_pin5jF1.json --model MDC07J3E5 --air wx --start-opts S0,S1 --full-slots"
+    extra: ""
+  - name: "SVA13V-sva2_base-full-wx"
+    module: "studies.validate_oem"
+    units: [159, 548, 607, 731]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/studies/simple_params/sva2_base.json --model MDC07J3E5 --air wx --start-opts S0,S1 --full-slots"
+    extra: ""

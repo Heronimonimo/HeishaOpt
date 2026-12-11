@@ -1,0 +1,17 @@
+# Round SV9R: validation only (no fitting on live data). SV9Q again with the integration's unit level factor as a
+# running factor (measured / predicted running electricity of the previous 7 days, applied to the next day), days
+# scored on their space-heating rows (hot-water rows dropped, not the whole day), cycling rows scored apart.
+round: "SV9R"
+note: "SV9R (10 Dec 2026, owner: the unit level factor is a running factor over the last week): SV9P J candidate on units 159, 548, 607, 731 (MDC07J3E5), raw and with the 7-day running factor."
+series: "J"
+rows: 0
+outer: 1
+jobs:
+  - name: "SV9R-candidate"
+    module: "studies.validate_oem"
+    units: [159, 548, 607, 731]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/studies/simple_params/sv9p_J.json --model MDC07J3E5"
+    extra: ""

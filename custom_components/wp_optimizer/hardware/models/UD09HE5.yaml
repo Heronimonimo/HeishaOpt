@@ -95,11 +95,156 @@ frequency_limits:
     source: "minimum: older H generation reports (haustechnikdialog.de 262869 search snippet: an H 5 kW monobloc at 16 Hz; photovoltaikforum.com thread 164577 p.294, p.303: an H 5 kW split at 18 Hz, about 220 W): 16-18 Hz; not reported for this Model"
     confidence: "low"
     note: "maximum not known yet (learned at runtime; contributions welcome)"
-reference_points: []
 reference_table:
   value: "UD09HE5"
-  source: "service-manual capacity table in reference_tables_data.py (PAPAMY1703036CE)"
+  source: "service-manual capacity table in table_points below (PAPAMY1703036CE)"
 pump:
   max_flow_l_per_min:
     value: null
     note: "the pump curve is in measured_history.py / a measured curve (docs/pump-duty.md)"
+table_points:
+  # Manufacturer table points (ADR-0006, tools/modelbuild/table_points.py): every point with its source.
+  # sources: one entry per document (id, kind panasonic / keymark, the reference); points: src = the source id.
+  # panasonic: full load, EN 14511 conditions (water ΔT 5 K); heat_kw / elec_kw as printed (W / 1000).
+  # keymark: EN 14825 declared part load (Pdh = heat_kw, COPd = cop, elec_kw = Pdh / COPd), climate average /
+  #   colder / warmer, application W35 / W55, bin A (-7), B (+2), C (+7), D (+12), E (TOL), F (Tbiv), G (-15);
+  #   water_c from the EN 14825 variable-outlet schedule (keymark.SCHEDULE); load_kw = the building load
+  #   Prated·(Tj-16)/(Tdesign-16); min_load: true where Pdh > 1.02·load: the unit steady at its lowest setting
+  #   (COPd = the COP measured there; the cycling loss Cdh enters only the SCOP, EN 14825:2016, DTI report
+  #   300-KLAB-17-039); fitted as a steady point like the others.
+  sources:
+    - id: "panasonic"
+      kind: "panasonic"
+      document: "service manual"
+      reference_table: true
+      name: "WH-UD09HE5 (split H outdoor unit, 9 kW)"
+      outdoor_c: [-15, -7, 2, 7, 25]
+      water_c: [35, 40, 45, 50, 55]
+      conditions: "full load (the maximum capacity at the condition), EN 14511, water ΔT 5 K"
+      source: "Panasonic service manual PAPAMY1703036CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
+  points:
+    - src: "panasonic"
+      outdoor_c: -15
+      water_c: 35
+      heat_kw: 5.9
+      elec_kw: 2.66
+    - src: "panasonic"
+      outdoor_c: -15
+      water_c: 40
+      heat_kw: 5.65
+      elec_kw: 2.82
+    - src: "panasonic"
+      outdoor_c: -15
+      water_c: 45
+      heat_kw: 5.4
+      elec_kw: 2.98
+    - src: "panasonic"
+      outdoor_c: -15
+      water_c: 50
+      heat_kw: 5.2
+      elec_kw: 3.08
+    - src: "panasonic"
+      outdoor_c: -15
+      water_c: 55
+      heat_kw: 5.0
+      elec_kw: 3.18
+    - src: "panasonic"
+      outdoor_c: -7
+      water_c: 35
+      heat_kw: 5.9
+      elec_kw: 2.34
+    - src: "panasonic"
+      outdoor_c: -7
+      water_c: 40
+      heat_kw: 5.85
+      elec_kw: 2.61
+    - src: "panasonic"
+      outdoor_c: -7
+      water_c: 45
+      heat_kw: 5.8
+      elec_kw: 2.88
+    - src: "panasonic"
+      outdoor_c: -7
+      water_c: 50
+      heat_kw: 5.8
+      elec_kw: 2.98
+    - src: "panasonic"
+      outdoor_c: -7
+      water_c: 55
+      heat_kw: 5.8
+      elec_kw: 3.08
+    - src: "panasonic"
+      outdoor_c: 2
+      water_c: 35
+      heat_kw: 6.7
+      elec_kw: 2.14
+    - src: "panasonic"
+      outdoor_c: 2
+      water_c: 40
+      heat_kw: 6.65
+      elec_kw: 2.38
+    - src: "panasonic"
+      outdoor_c: 2
+      water_c: 45
+      heat_kw: 6.6
+      elec_kw: 2.62
+    - src: "panasonic"
+      outdoor_c: 2
+      water_c: 50
+      heat_kw: 6.3
+      elec_kw: 2.815
+    - src: "panasonic"
+      outdoor_c: 2
+      water_c: 55
+      heat_kw: 6.0
+      elec_kw: 3.01
+    - src: "panasonic"
+      outdoor_c: 7
+      water_c: 35
+      heat_kw: 9.0
+      elec_kw: 2.18
+    - src: "panasonic"
+      outdoor_c: 7
+      water_c: 40
+      heat_kw: 9.0
+      elec_kw: 2.485
+    - src: "panasonic"
+      outdoor_c: 7
+      water_c: 45
+      heat_kw: 9.0
+      elec_kw: 2.79
+    - src: "panasonic"
+      outdoor_c: 7
+      water_c: 50
+      heat_kw: 8.95
+      elec_kw: 3.245
+    - src: "panasonic"
+      outdoor_c: 7
+      water_c: 55
+      heat_kw: 8.9
+      elec_kw: 3.7
+    - src: "panasonic"
+      outdoor_c: 25
+      water_c: 35
+      heat_kw: 9.0
+      elec_kw: 1.26
+    - src: "panasonic"
+      outdoor_c: 25
+      water_c: 40
+      heat_kw: 8.66
+      elec_kw: 1.475
+    - src: "panasonic"
+      outdoor_c: 25
+      water_c: 45
+      heat_kw: 8.32
+      elec_kw: 1.69
+    - src: "panasonic"
+      outdoor_c: 25
+      water_c: 50
+      heat_kw: 8.03
+      elec_kw: 1.85
+    - src: "panasonic"
+      outdoor_c: 25
+      water_c: 55
+      heat_kw: 7.74
+      elec_kw: 2.01
