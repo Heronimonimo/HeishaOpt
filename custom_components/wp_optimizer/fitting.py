@@ -94,6 +94,8 @@ class FittingMixin:
             # the water temperatures corrected (the steering keeps the heat pump's own readings)
             if src.get(SRC_HEX_OUT):
                 self.watercal.tsat = tsat_from(((MF.entry_for(self.model_code) or {}).get("refrigerant") or {}).get("tsat"))
+                rng = self.hz_range()
+                self.watercal.set_model_range(self.run_hz(), rng[0] if rng else None)
                 await self.hass.async_add_executor_job(self.watercal.estimate, rows5)
             if self.settings.get("correct_water_temps") and self.watercal.days:
                 n_w = self.watercal.correct_rows(rows)

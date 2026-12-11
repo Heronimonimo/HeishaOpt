@@ -433,6 +433,16 @@ statistics:
   heater_min_h: 0.01             # h: heater hours that rose by more than this in an hour: the backup heater ran
   history_max_gap_s: 600         # s: a longer gap between samples is not integrated (HA was down)
 
+# ---------------------------------------------------------------- water sensors' offset (measured_history.WaterCal)
+water_cal:
+  circ_after_min: 15.0           # min after the compressor stopped before the water counts as unheated
+  circ_min_rows: 6               # 5-minute periods of circulation needed for an estimate
+  approach_min_k: 0.5            # K: the plate condenser's least approach at low output (outlet below condensing)
+  approach_tol_k: 0.5            # K: the corrected outlet may exceed that bound by this (desuperheating, sensors)
+  jump_k: 0.7                    # K: a day's estimate this far from the day before marks a change (menu or sensor)
+  low_output_ratio: 1.4          # low output for the physics bound: from the running threshold up to this × the
+                                 # Model's lowest frequency (J: 19.5 Hz → 27.3; was a fixed 27 Hz)
+
 # ---------------------------------------------------------------- energy meters as power (power.py)
 power:
   rate_min_s: 60.0               # s: kW from a meter over at least this long ...

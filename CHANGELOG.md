@@ -154,6 +154,8 @@ Versioning: from this release calendar versions like Home Assistant (`YYYY.M.P`,
 - **The YAML dashboard** (`dashboards/wp_optimizer_dashboard.yaml`): replaced by the **HeishaOpt panel** in the sidebar (see *Added*). A copy you pasted keeps working until an entity it shows is renamed; delete it, and the HACS cards it needed (apexcharts-card, expander-card, Mushroom) if nothing else uses them.
 
 ### Changed
+
+- **No fixed frequency in the water-sensor check:** the physics bound of the water sensors' offset (WaterCal) took "low output" as 15-27 Hz, the 5J's numbers; it now runs from the Model's running threshold up to 1.4 × its lowest frequency (J: 15.6-27.3 Hz). Its other thresholds moved to `settings.yaml` (`water_cal`).
 - Heat-pump error codes: one list for every Series (`error_codes.yaml`, now beside `errors.py` instead of under `hardware/`). Checked against 12 service manuals (J, T-CAP J, H, T-CAP H, L, K; monoblocs, splits, All-in-Ones): no code means something else in another Series. The per-Series manual lists, the error sensor's `series` and `in_manual` attributes and the "J table used" note are gone; the source lists all 12 manuals.
 - Simple model (J): round SVA14 (job ramp3) replaces SVA11. The frost term no longer jumps from its largest value to zero where the coil surface reaches 0 °C (up to +67 % electricity to 0 within half a degree of air at high load in humid air); the frost now counts gradually from a surface of 0 °C to fully at −3 °C. On the public 7J units (full 5-minute slots) the day error falls from 7.08 to 6.67 %; the table fit is unchanged (6.08 %). The current limits follow the new power factor (5J 2.484 kW, 7J/9J 3.387 kW).
 

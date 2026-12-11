@@ -229,13 +229,14 @@ def envelope(rows: list[dict]) -> dict:
 # menu, or a sensor): the history before it keeps its own offset.
 
 
-CIRC_AFTER_MIN = 15.0    # min after the compressor stopped before the water counts as unheated
-CIRC_MIN_ROWS = 6        # 5-minute periods of circulation for an estimate
-APPROACH_MIN = 0.5       # K: the plate condenser's least approach at low output (outlet below the condensing temp)
-APPROACH_TOL = 0.5       # K: the corrected outlet may exceed that bound by this (the desuperheating zone, sensors)
-JUMP_K = 0.7             # K: a day's estimate this far from the day before: a change (menu or sensor)
-LOW_HZ = 27.0            # running at or below this counts as low output for the physics bound
-G_MPA = 0.101325
+_WC = CFG["water_cal"]
+CIRC_AFTER_MIN = _WC["circ_after_min"]     # min after the compressor stopped before the water counts as unheated
+CIRC_MIN_ROWS = _WC["circ_min_rows"]       # 5-minute periods of circulation for an estimate
+APPROACH_MIN = _WC["approach_min_k"]       # K: the plate condenser's least approach at low output
+APPROACH_TOL = _WC["approach_tol_k"]       # K: the corrected outlet may exceed that bound by this
+JUMP_K = _WC["jump_k"]                     # K: a day's estimate this far from the day before: a change
+LOW_OUTPUT_RATIO = _WC["low_output_ratio"]  # low output for the physics bound: up to this × the Model's lowest Hz
+G_MPA = 0.101325                           # standard atmosphere, MPa (gauge → absolute)
 
 
 def tsat_from(poly: dict | None):
@@ -258,9 +259,15 @@ class WaterCal:
 
     def __init__(self) -> None:
         self.tsat = None                           # the Model's refrigerant saturation curve (tsat_from); None: no bound
+        self.low_hz: tuple[float, float] | None = None   # (running from, low output up to) Hz: set_model_range
         self.days: list[tuple[float, float, int]] = []
         self.note = "no estimate yet (needs circulation with the compressor off and the exchanger sensor)"
         self.check: dict | None = None             # the physics bound of the last estimate
+
+    def set_model_range(self, run_hz: float, lowest_hz: float | None) -> None:
+        """The low-output band of the physics bound from the Model's range (unit.UnitMixin.run_hz / hz_range): from
+        the running threshold up to LOW_OUTPUT_RATIO × its lowest frequency (J: 15.6-27.3 Hz); None: no bound."""
+        self.low_hz = None if not lowest_hz else (float(run_hz), LOW_OUTPUT_RATIO * float(lowest_hz))
 
     # -------------------------------------------------------------------------------- estimation (5-minute rows)
     def estimate(self, rows: list[dict]) -> None:
@@ -293,7 +300,8 @@ class WaterCal:
         slack = []
         for r in rr:
             f, p = r.get("f"), r.get("hp_p")
-            if (self.tsat is None or f is None or not (15 <= f <= LOW_HZ) or p is None or r.get("flow") is None
+            if (self.tsat is None or self.low_hz is None or f is None or not (self.low_hz[0] <= f <= self.low_hz[1])
+                    or p is None or r.get("flow") is None
                     or (r.get("dhw") or 0) > 0.05):
                 continue
             tc = self.tsat(p / 1000.0 + G_MPA)

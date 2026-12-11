@@ -24,7 +24,7 @@ TSAT = WC.tsat_from(MF.entry_for("MDC05J3E5")["refrigerant"]["tsat"])   # the Mo
 
 
 def _wc():
-    w = WC.WaterCal(); w.tsat = TSAT
+    w = WC.WaterCal(); w.tsat = TSAT; w.set_model_range(15.6, 19.5)   # J: 15.6-27.3 Hz
     return w
 
 
