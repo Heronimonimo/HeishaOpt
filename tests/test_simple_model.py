@@ -1,4 +1,4 @@
-"""The Simple model (simple_model.py, ADR-0008): the study simple_v9d reproduced (reference values of round SVA11 from
+"""The Simple model (simple_model.py, ADR-0008): the study simple_v9d reproduced (reference values of round SVA14 (job ramp3) from
 tools/modelbuild/studies/simple_v9d.power with sc_mode ret and nofrost), the cycle_model-shaped calls, the parameter
 file and its checks, the choice per Model (J: Simple; other Series and simple=False: the Cycle model), and the unit
 map built on it (the current limit ends a column)."""
@@ -18,23 +18,23 @@ close = lambda a, b, tol=2e-5: abs(a - b) <= tol * max(1.0, abs(b))
 
 # ---- the choice per Model
 sid, spec = FM.for_model("MDC05J3E5")
-assert sid == "J" and spec["kind"] == "simple" and spec["version"].startswith("simple SVA11/")
+assert sid == "J" and spec["kind"] == "simple" and spec["version"].startswith("simple SVA14/")
 assert spec["params"]["_kind"] == "simple" and spec["params"]["fan_scale"] == 1.0
 assert FM.for_model("MDC07J3E5")[1]["params"]["fan_scale"] == FM.for_model("MDC09J3E5")[1]["params"]["fan_scale"] < 1.0
 assert FM.for_model("MDC05J3E5", simple=False)[1]["kind"] == "cycle"              # the switch back to the Cycle model
 assert FM.for_model("WDG05LE5")[1]["kind"] == "cycle" and FM.for_model("MDC07H3E5")[1]["kind"] == "cycle"
 assert FM.for_model(None) is None and not FM.simple_covers("WDG05LE5")
 p5, p9 = spec["params"], FM.for_model("MDC09J3E5")[1]["params"]
-assert p5["_p_limit_kw"] == 2.442 and p9["_p_limit_kw"] == 3.33
+assert p5["_p_limit_kw"] == 2.484 and p9["_p_limit_kw"] == 3.387
 
 # ---- the study reproduced: (q, air, outlet, rh, return, Hz or None) -> (electricity, Hz / heat, Te)
 REF = {
-    "MDC05J3E5": [((4.0, 7.0, 35.0, 0.85, 30.0, None), (0.814951, 27.93953, -0.268743)),
-                  ((3.0, -7.0, 45.0, 0.87, 40.0, 30.0), (1.029724, 2.877682, -12.315531)),
-                  ((6.0, 2.0, 55.0, 0.84, 49.0, None), (2.307995, 51.648276, -5.545763))],
-    "MDC09J3E5": [((4.0, 7.0, 35.0, 0.85, 30.0, None), (0.814848, 27.995942, -0.335605)),
-                  ((3.0, -7.0, 45.0, 0.87, 40.0, 30.0), (1.028111, 2.873471, -12.366099)),
-                  ((6.0, 2.0, 55.0, 0.84, 49.0, None), (2.310384, 51.744892, -5.619946))]}
+    "MDC05J3E5": [((4.0, 7.0, 35.0, 0.85, 30.0, None), (0.812788, 27.834184, -0.625701)),
+                  ((3.0, -7.0, 45.0, 0.87, 40.0, 30.0), (1.020304, 2.855157, -12.582972)),
+                  ((6.0, 2.0, 55.0, 0.84, 49.0, None), (2.309273, 52.285287, -5.940656))],
+    "MDC09J3E5": [((4.0, 7.0, 35.0, 0.85, 30.0, None), (0.815020, 28.193580, -1.042450)),
+                  ((3.0, -7.0, 45.0, 0.87, 40.0, 30.0), (1.013039, 2.829197, -12.887480)),
+                  ((6.0, 2.0, 55.0, 0.84, 49.0, None), (2.328234, 52.903666, -6.390410))]}
 for code, rows in REF.items():
     p = FM.for_model(code)[1]["params"]
     for (q, ta, tw, rh, tret, hz), (e, x, te) in rows:
@@ -52,6 +52,15 @@ assert clean == SM.heating({**p5, "d": 0.0}, 30.0, 30.0, 14.0, -2.0, 95.0)
 assert cold.power_kw > clean.power_kw * 1.01 and abs(cold.heat_kw - clean.heat_kw) < 1e-9   # electricity only
 mild = SM.heating(p5, 30.0, 30.0, 14.0, 10.0, 80.0)
 assert mild == SM.heating({**p5, "_frost": False}, 30.0, 30.0, 14.0, 10.0, 80.0)          # no frost at 10 C
+# the frost onset (fw): no jump where the coil surface crosses 0 C. Air in 0.25 K steps at a high load in humid air
+# (the unit-map check of 11 Dec 2026: without fw +67 % to 0 within 0.5 K)
+assert p5["fw"] == 3.0
+sur = [SM.heating(p5, 52.0, 23.0, 14.45, a / 4, 98.0).power_kw / SM.heating({**p5, "_frost": False}, 52.0, 23.0, 14.45, a / 4, 98.0).power_kw
+       for a in range(0, 33)]
+assert max(abs(b - a) for a, b in zip(sur, sur[1:])) < 0.04, sur        # < 4 points of surcharge per 0.25 K
+assert sur[0] > 1.1 and sur[-1] < 1.001                                  # frost at 0 C, none at 8 C
+jump = [SM.heating({**p5, "fw": 0.0}, 52.0, 23.0, 14.45, a / 4, 98.0).power_kw for a in range(0, 33)]
+assert max(abs(b / a - 1) for a, b in zip(jump, jump[1:])) > 0.2           # fw 0: the old jump
 
 # ---- the cycle_model-shaped calls: heating at a frequency, the frequency for a heat (round trip), through unit_model
 pt = UMOD.heating(p5, 30.0, 30.0, 14.0, 5.0, 85.0)
@@ -72,7 +81,7 @@ lo, hi = U.hz_range(limits)
 d = U.build(dict(p5), 12.0, 1.0, lo, hi, pump_kw=MH.pump_kw)
 assert U.usable(d) and d["unsolved"] < d["solves"] // 4, (d["unsolved"], d["solves"])
 pk = MH.pump_kw(12.0)
-assert max(pt_[2] - pk for layer in d["cols"] for row in layer for col in row for pt_ in col) <= 2.442 + 1e-6
+assert max(pt_[2] - pk for layer in d["cols"] for row in layer for col in row for pt_ in col) <= 2.484 + 1e-6
 cold_hot = d["cols"][0][d["air"].index(-20)][d["ret"].index(52)]
 assert cold_hot[-1][0] < hi, cold_hot[-1]          # -20 C, 52 C return: the current limit stops below the top frequency
 mild = d["cols"][0][d["air"].index(10)][d["ret"].index(28)]
