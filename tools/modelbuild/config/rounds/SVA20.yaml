@@ -1,0 +1,16 @@
+# Round SVA20: no live data. Job C of the SVA19 comparison: KEYMARK + the whole Panasonic table, the table taken as
+# clean-coil (no-defrost) figures (--pan-nofrost), so KEYMARK's cold points alone set the defrost level. 5J slip fixed.
+round: "SVA20"
+note: "SVA20 (11 Dec 2026, owner: Panasonic table assumed without defrost)."
+series: "J"
+rows: 0
+outer: 1
+jobs:
+  - name: "SVA20-allnf"
+    module: "studies.simple_v9d"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 5 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --fan-tie 1.0 --cv-range 0.02,0.05 --dedupe --sc-mode ret --pin-max below --max-steps file --pin-max-models MDC05J3E5 --iter 4000 --starts 3 --defrost-form ramp --fix fw=3 --free hzs,ks,pfac --sources all --km-fix --pan-nofrost"
+    extra: ""
