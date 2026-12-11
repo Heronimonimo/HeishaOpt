@@ -533,9 +533,20 @@ def load_points(models):
         import re as _re
         mq = _re.search(r'rated_w35_heat_kw:\s*([0-9.]+)', txt)
         qr = float(mq.group(1)) if mq else None
+        rated = {}                                   # the EN 14511 rated points A7/W35, A7/W55 (KEYMARK); the Model
+        for w in (35, 55):                           # file keeps them once, in the Panasonic table, when they are equal
+            mh = _re.search(rf'rated_w{w}_heat_kw:\s*([0-9.]+)', txt)
+            me = _re.search(rf'rated_w{w}_elec_kw:\s*([0-9.]+)', txt)
+            if mh and me:
+                rated[w] = (float(mh.group(1)), float(me.group(1)))
         for x in p:
             x['nominal'] = qr
-            if x['src'] == 'pan' and OPT.get('pan_flow') == 'rated' and qr:
+            r = rated.get(round(x['tw'])) if x['src'] == 'pan' and round(x['ta']) == 7 else None
+            if r and abs(x['q'] - r[0]) <= 0.011 * r[0] and abs(x['p'] - r[1]) <= 0.011 * r[1]:
+                x['rated'] = True                    # also a KEYMARK point: kept in a KEYMARK-only fit
+            if x.get('rated'):
+                x['tret'] = x['tw'] - (5.0 if round(x['tw']) == 35 else 8.0)   # EN 14511 A7/W30-35, A7/W47-55
+            elif x['src'] == 'pan' and OPT.get('pan_flow') == 'rated' and qr:
                 x['tret'] = x['tw'] - 5.0 * x['q'] / qr     # one fixed flow: the rated A7/W35 heat at 5 K
             elif x['src'] == 'pan' or not qr:
                 x['tret'] = x['tw'] - 5.0
@@ -750,7 +761,7 @@ def main():
     OPT['pan_flow'] = a.pan_flow
     pts_all = load_points(models)
     pts = [x for x in pts_all if x['model'] != a.holdout_model and
-           (a.sources == 'all' or (x['src'] == 'pan' or x.get('was') == 'pan') == (a.sources == 'panasonic')) and x['ta'] >= a.tmin]
+           (a.sources == 'all' or (a.sources == 'keymark' and x.get('rated')) or (x['src'] == 'pan' or x.get('was') == 'pan') == (a.sources == 'panasonic')) and x['ta'] >= a.tmin]
     OPT['tmin'] = a.tmin
     set_weights(pts, a.weight_climate, a.weight_floor, a.w_part)
     if a.anchor_only:
