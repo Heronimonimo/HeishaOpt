@@ -95,6 +95,9 @@ class Stub(PM.PumpMixin):
         self.pump_live = PC.LiveTrim()             # the running correction (0.27, PumpMixin.__init__): none learned yet
         self.__dict__.update(kw)
 
+    def unit_model(self):
+        return None                                 # no unit map: the table without a pump choice
+
     def params_set(self):
         return M.Params()
 
