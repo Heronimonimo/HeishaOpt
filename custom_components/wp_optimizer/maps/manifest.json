@@ -1,1 +1,36 @@
-{"maps": []}
+{
+ "format": 1,
+ "source": "branch maps @ cc11b4f4ef021298b93987cf48af2b616eec8726",
+ "maps": [
+  {
+   "name": "WH-MDC05J3E5 5 1ph HP",
+   "code": "MDC05J3E5",
+   "map_version": "2026.12.11-2",
+   "file": "MDC05J3E5-2026.12.11-2.map.gz",
+   "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/cc11b4f4ef021298b93987cf48af2b616eec8726/J/MDC05J3E5-2026.12.11-2.map.gz",
+   "size": 5432047,
+   "sha256": "3d19a366c034fd152388f2afe35956d3dd369693c92b913d601c4ed1ff628bf7",
+   "electronics_kw": 0.01
+  },
+  {
+   "name": "WH-MDC07J3E5 7 1ph HP",
+   "code": "MDC07J3E5",
+   "map_version": "2026.12.11-2",
+   "file": "MDC07J3E5-2026.12.11-2.map.gz",
+   "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/cc11b4f4ef021298b93987cf48af2b616eec8726/J/MDC07J3E5-2026.12.11-2.map.gz",
+   "size": 6956447,
+   "sha256": "2bb44ff694dc62affd272cf457a255050d5c0b2d97d9a155a575967e34c698a4",
+   "electronics_kw": 0.01
+  },
+  {
+   "name": "WH-MDC09J3E5 9 1ph HP",
+   "code": "MDC09J3E5",
+   "map_version": "2026.12.11-2",
+   "file": "MDC09J3E5-2026.12.11-2.map.gz",
+   "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/cc11b4f4ef021298b93987cf48af2b616eec8726/J/MDC09J3E5-2026.12.11-2.map.gz",
+   "size": 7461702,
+   "sha256": "8d06a70ddd68246a118bd4ddd0e3cc9b1c14499fcb5d17d6103146729d0d466c",
+   "electronics_kw": 0.01
+  }
+ ]
+}
