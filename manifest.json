@@ -1,0 +1,125 @@
+{
+ "format": 1,
+ "maps": [
+  {
+   "name": "WH-MDC05J3E5 5 1ph HP",
+   "model": "WH-MDC05J3E5",
+   "code": "MDC05J3E5",
+   "series": "J",
+   "map_version": "2026.12.11-2",
+   "path": "J/MDC05J3E5-2026.12.11-2.map.gz",
+   "size": 5432047,
+   "sha256": "3d19a366c034fd152388f2afe35956d3dd369693c92b913d601c4ed1ff628bf7",
+   "points": 1009008,
+   "built_at": "2026-12-11T14:30:44Z",
+   "source": {
+    "params": "tools/modelbuild/studies/simple_params/sva19_kmA.json",
+    "opts": [
+     "km_fix"
+    ],
+    "study": "simple_v9d",
+    "maps_config_version": 1
+   },
+   "interpolation_error_pct": {
+    "other": {
+     "n": 2620,
+     "heat_p50": 0.017,
+     "heat_p95": 0.098,
+     "heat_max": 0.608,
+     "elec_p50": 0.14,
+     "elec_p95": 0.374,
+     "elec_max": 1.775
+    },
+    "frost -8..6": {
+     "n": 858,
+     "heat_p50": 0.018,
+     "heat_p95": 0.191,
+     "heat_max": 0.651,
+     "elec_p50": 0.176,
+     "elec_p95": 0.826,
+     "elec_max": 6.147
+    }
+   }
+  },
+  {
+   "name": "WH-MDC07J3E5 7 1ph HP",
+   "model": "WH-MDC07J3E5",
+   "code": "MDC07J3E5",
+   "series": "J",
+   "map_version": "2026.12.11-2",
+   "path": "J/MDC07J3E5-2026.12.11-2.map.gz",
+   "size": 6956447,
+   "sha256": "2bb44ff694dc62affd272cf457a255050d5c0b2d97d9a155a575967e34c698a4",
+   "points": 1153152,
+   "built_at": "2026-12-11T14:31:21Z",
+   "source": {
+    "params": "tools/modelbuild/studies/simple_params/sva19_kmA.json",
+    "opts": [
+     "km_fix"
+    ],
+    "study": "simple_v9d",
+    "maps_config_version": 1
+   },
+   "interpolation_error_pct": {
+    "other": {
+     "n": 2810,
+     "heat_p50": 0.017,
+     "heat_p95": 0.118,
+     "heat_max": 0.803,
+     "elec_p50": 0.151,
+     "elec_p95": 0.411,
+     "elec_max": 1.46
+    },
+    "frost -8..6": {
+     "n": 929,
+     "heat_p50": 0.02,
+     "heat_p95": 0.181,
+     "heat_max": 0.649,
+     "elec_p50": 0.186,
+     "elec_p95": 0.805,
+     "elec_max": 5.672
+    }
+   }
+  },
+  {
+   "name": "WH-MDC09J3E5 9 1ph HP",
+   "model": "WH-MDC09J3E5",
+   "code": "MDC09J3E5",
+   "series": "J",
+   "map_version": "2026.12.11-2",
+   "path": "J/MDC09J3E5-2026.12.11-2.map.gz",
+   "size": 7461702,
+   "sha256": "8d06a70ddd68246a118bd4ddd0e3cc9b1c14499fcb5d17d6103146729d0d466c",
+   "points": 1369368,
+   "built_at": "2026-12-11T14:31:28Z",
+   "source": {
+    "params": "tools/modelbuild/studies/simple_params/sva19_kmA.json",
+    "opts": [
+     "km_fix"
+    ],
+    "study": "simple_v9d",
+    "maps_config_version": 1
+   },
+   "interpolation_error_pct": {
+    "other": {
+     "n": 2609,
+     "heat_p50": 0.017,
+     "heat_p95": 0.112,
+     "heat_max": 0.577,
+     "elec_p50": 0.153,
+     "elec_p95": 0.427,
+     "elec_max": 2.599
+    },
+    "frost -8..6": {
+     "n": 855,
+     "heat_p50": 0.021,
+     "heat_p95": 0.201,
+     "heat_max": 0.635,
+     "elec_p50": 0.194,
+     "elec_p95": 0.851,
+     "elec_max": 5.68
+    }
+   }
+  }
+ ]
+}
