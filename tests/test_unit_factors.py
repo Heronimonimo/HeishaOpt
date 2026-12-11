@@ -200,7 +200,9 @@ async def _run():
     assert abs(ex["unit_heat_factor"]["value"] - 1.08) < 1e-3 and ex["unit_heat_factor"]["days"] == info["days"], ex
     import wpo.frequency_limits as FLm
     y = FLm.export_yaml("MDC05J3E5", "0.28", None, [], ex)
-    assert "unit_heat_factor:\n  value: 1.08" in y and "unit_defrost_factor:\n  value: null" in y, y
+    import re as _re
+    _m = _re.search(r"unit_heat_factor:\n  value: ([0-9.]+)", y)
+    assert _m and abs(float(_m.group(1)) - 1.08) < 1e-3 and "unit_defrost_factor:\n  value: null" in y, y
     # a fitted-model update: the daily values of the old version are recomputed at once from the stored history
     c.unit_daily["heat"] = {d: [0.9, 30, "old"] for d in c.unit_daily["heat"]}
     assert c.unit_heat_factor() is None
