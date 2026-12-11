@@ -3,6 +3,7 @@ import importlib, os, sys, types
 
 PKG = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), "..", "custom_components", "wp_optimizer")
 pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG]; sys.modules["wpo"] = pkg
+from unit_fixture import DefaultUnit  # noqa: E402  (the stand-in heat pump; the integration has only unit maps)
 T = importlib.import_module("wpo.target")
 FC = importlib.import_module("wpo.freqctl")
 s = T.TargetSettings()
@@ -168,9 +169,9 @@ for k in range(0, 300, 5):
 assert abs(a.mean(300) - 20.5) < 0.1, a.mean(300)
 a = FC.HzAvg(30); a.add(0, 30.0); assert a.mean(500) == 30.0; a.add(500, 40.0); assert abs(a.mean(515) - 35.0) < 1e-9
 M = importlib.import_module("wpo.model")
-pl = M.Params(unit=M.DefaultUnit(hz_kw0=0.1097, hz_kw1=0.0048))                  # a line through zero
+pl = M.Params(unit=DefaultUnit(hz_kw0=0.1097, hz_kw1=0.0048))                  # a line through zero
 assert abs(FC.hz_for(4.2, 6.0, pl) - 30.32) < 0.05
-po = M.Params(unit=M.DefaultUnit(hz_kw0=0.0932, hz_kw1=0.0037, hz_c=0.4786))     # with the offset (fitted this season)
+po = M.Params(unit=DefaultUnit(hz_kw0=0.0932, hz_kw1=0.0037, hz_c=0.4786))     # with the offset (fitted this season)
 assert abs(M.heat_at(po, 19.0, 6.8) - 2.728) < 0.005                         # minimum load ≈ 2.7-2.9 kW measured
 for hz in (19.0, 30.0, 45.0):
     assert abs(FC.hz_for(M.heat_at(po, hz, 6.8), 6.8, po) - hz) < 1e-9   # the inverse

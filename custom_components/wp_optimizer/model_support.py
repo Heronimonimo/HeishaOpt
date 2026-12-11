@@ -1,55 +1,31 @@
-"""The Model behind a HeishaMon model string and its support level (hardware/support.yaml, docs/support-levels.md): for
-the setup flow ("confirm the Model"), the Fitted model sensor and the panel's badge. Pure Python, no Home Assistant.
-The files are read at import (Home Assistant imports integrations in an executor: no file I/O in the event loop)."""
+"""The Model behind a HeishaMon model string and whether it is supported: for the setup flow ("confirm the Model"), the
+Model sensor and the panel's badge. A Model is supported when the manifest (maps/manifest.json, mapfile.py) lists it;
+oem_validated / user_validated are labels only (its map was checked on OEM data / on users' own units) and gate
+nothing. Pure Python, no Home Assistant."""
 from __future__ import annotations
 
-from . import hardware_config
-from .reference_tables import lookup
+from . import mapfile as MF
 
 REPO = "https://github.com/Heronimonimo/HeishaOpt"
-DOCS = f"{REPO}/blob/main/docs/support-levels.md"
-LEVELS = ("gold", "silver", "bronze", "unrated")   # tools/modelbuild/support.py
-
-
-def _load() -> tuple[dict, dict]:
-    try:
-        support = hardware_config.load_support()
-    except Exception:  # noqa: BLE001 - the support file is optional: the level is then unknown
-        support = {}
-    try:
-        models = hardware_config.load_models()
-    except Exception:  # noqa: BLE001
-        models = {}
-    return support, models
-
-
-_SUPPORT, _MODELS = _load()
+DOCS = f"{REPO}/blob/main/docs/supported-models.md"
 
 
 def model_for(raw: str | None) -> str | None:
-    """The Model code for HeishaMon's model string: its reference table, else a Model file's heishamon_codes."""
-    if not raw:
-        return None
-    return lookup(raw) or hardware_config.model_for_report(raw, _MODELS)
+    """The supported Model code for HeishaMon's model string, else None."""
+    e = MF.identify(raw)
+    return e["code"] if e else None
 
 
-def support_of(model: str | None, support: dict | None = None) -> dict:
-    """{model, series, level, level_text, level_means, verified_by, help_url, verification_note, silver_pending,
-    gold_pending} of a Model. Levels: gold, silver, bronze, unrated (no table; docs/support-levels.md); 'unknown' when
-    the support file does not list the Model (shown as Unrated too), 'none' without a Model."""
-    sup = _SUPPORT if support is None else support
-    e = (sup or {}).get(model or "") or {}
-    level = e.get("level") or ("unknown" if model else "none")
-    anchor = "unrated" if level == "unknown" else level if level in LEVELS else ""
-    return {"model": model, "series": e.get("series"), "level": level,
-            "level_text": e.get("level_text") or {"unknown": "Unrated", "none": "no Model"}.get(level, level.title()),
-            "level_means": e.get("level_means"), "verified_by": int(e.get("verified_by") or 0),
-            "verification_note": e.get("verification_note"), "silver_pending": e.get("silver_pending"),
-            "gold_pending": e.get("gold_pending"), "help_url": DOCS + (f"#{anchor}" if anchor else "")}
+def support_of(model: str | None) -> dict:
+    """{model, series, supported, oem_validated, user_validated, map_version, help_url} of a Model."""
+    e = MF.entry_for(model) or {}
+    return {"model": model, "series": e.get("series"), "supported": bool(e),
+            "oem_validated": bool(e.get("oem_validated")), "user_validated": bool(e.get("user_validated")),
+            "map_version": (e.get("map") or {}).get("version"), "help_url": DOCS}
 
 
 def describe(raw: str | None, choice: str = "auto") -> dict:
-    """What the setup flow shows: the Model HeishaMon reports (or the one chosen by hand) and its support level."""
+    """What the setup flow shows: the Model HeishaMon reports (or the one chosen by hand) and whether it is supported."""
     model = model_for(raw) if choice in (None, "", "auto") else (None if choice == "none" else choice)
     info = support_of(model)
     info["raw"] = raw
@@ -65,12 +41,14 @@ def summary(info: dict) -> str:
     elif model:
         head = f"HeishaMon reports '{raw}': Model **{model}**"
     elif raw:
-        head = f"HeishaMon reports '{raw}', a Model HeishaOpt has no data for (it learns your heat pump locally)"
+        return (f"HeishaMon reports '{raw}': this heat pump is **not supported** yet (HeishaOpt has no unit map for "
+                f"it), so HeishaOpt makes no plan and does not steer. [Supported Models]({info['help_url']})")
     else:
         return ("No model reported by HeishaMon yet (is the HeishaMon integration set up and the heat pump connected?). "
                 "Pick your Model below, or leave it on auto.")
-    if not model:
-        return head + "."
-    lvl = f"support level **{info['level_text']}**" + (f" ({info['level_means']})" if info.get("level_means") else "")
-    ver = f", verified by {info['verified_by']} user{'s' if info['verified_by'] != 1 else ''}" if info.get("verified_by") else ""
-    return f"{head}, {lvl}{ver}. [What this means]({info['help_url']})"
+    if not model or not info.get("supported"):
+        return head + f": **not supported**. [Supported Models]({info['help_url']})"
+    tags = [t for t, on in (("validated on OEM data", info.get("oem_validated")),
+                            ("validated on users' units", info.get("user_validated"))) if on]
+    return f"{head}, **supported**" + (f" ({', '.join(tags)})" if tags else "") + \
+        f". [Supported Models]({info['help_url']})"

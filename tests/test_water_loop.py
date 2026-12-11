@@ -7,6 +7,7 @@ sys.path.insert(0, HERE)
 import test_coordinator_smoke as T          # stand-in HA, the package as "wpo"
 import importlib
 M = importlib.import_module("wpo.model")
+from unit_fixture import DefaultUnit  # noqa: E402
 F = importlib.import_module("wpo.fit")
 O = importlib.import_module("wpo.optimizer")
 PC = importlib.import_module("wpo.pumpctl")
@@ -14,7 +15,7 @@ PM = importlib.import_module("wpo.pumping")
 
 LPM = 12.3
 TAB = [[q, PC.delta_t(q, LPM)] for q in PM.LOOP_DT_Q]
-p = M.Params(heat_loss=0.22, thermal_mass=25.0, mass_coupling=2.7, internal_gain=1.0, emitter_u=0.137, emitter_n=1.4, water_mass=0.16, loop_dt=TAB, unit=M.DefaultUnit(qmin=2.3, qmin_out=0.08))
+p = M.Params(heat_loss=0.22, thermal_mass=25.0, mass_coupling=2.7, internal_gain=1.0, emitter_u=0.137, emitter_n=1.4, water_mass=0.16, loop_dt=TAB, unit=DefaultUnit(qmin=2.3, qmin_out=0.08))
 p_old = M.Params(**{**p.as_dict(), "loop_dt": None})
 
 # outlet_rise: half the ΔT at the pump flow, 0 without heat or without the table; between the points linear
@@ -90,7 +91,7 @@ class Stub(PM.PumpMixin):
     def __init__(self, **kw):
         self.sources = {"inlet": "sensor.inlet"}
         self.settings = {"control_pump": True, "pump_min_flow": 10.0, "pump_dt_k": 3.2}
-        self.pump_curve, self.pump_base, self.plan, self.table_key, self._lpm_heating = None, None, None, None, None
+        self.pump_curve, self.pump_base, self.plan, self.model_code, self._lpm_heating = None, None, None, None, None
         self.pump_live = PC.LiveTrim()             # the running correction (0.27, PumpMixin.__init__): none learned yet
         self.__dict__.update(kw)
 

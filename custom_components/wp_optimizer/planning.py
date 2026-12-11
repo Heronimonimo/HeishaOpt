@@ -14,7 +14,6 @@ from homeassistant.util import dt as dt_util
 from . import fclog, powersched, pricefc, tariff
 from .config import CFG
 from .const import PERIODS, SRC_FREQ, SRC_HEAT, SRC_HUMIDITY, SRC_IRR, SRC_OUTDOOR, SRC_PRICE, SRC_ROOM, SRC_WIND
-from .reference_tables_data import TABLES
 from .inputs import build_steps, fill_irr_slow, parse_prices
 from .model import flow_for, mass_step, qmin_at, smooth_irr
 from .optimizer import qmax_step, OFF_KW, OFF_KW_STOPPED, Settings, _heat, optimise, saving_per_k_day
@@ -122,7 +121,14 @@ class PlanningMixin:
         if len(steps) < MIN_PLAN_STEPS:
             self.plan_message = f"only {len(steps)} steps with a known price"
             return
-        self.resolve_table()
+        self.resolve_model()
+        if self.unit_model() is None:                  # no unit map: not supported (or its map not loaded yet)
+            if getattr(self, "model_code", None) and self.unit_mapfile is None:
+                self.hass.async_create_task(self.async_load_unit_mapfile())
+            self.plan_message = ("not supported: " + (self.model_reason or "no Model")
+                                 if not getattr(self, "model_code", None) else
+                                 f"the unit map of {self.model_code} is not loaded yet ({self._mapfile_note})")
+            return
         self._set_capacity(steps)
         self._loop_dt = self.loop_dt_table() or []      # the heat pump's ΔT per heat at the pump flow it will run at
         p, s = self.params(), self.opt_settings()
@@ -257,8 +263,6 @@ class PlanningMixin:
                         terminal_below=s["terminal_below"], flow_min=s["flow_min"], flow_max=s["flow_max"],
                         min_on_steps=max(1, math.ceil(s["min_on"] / step)),
                         min_off_steps=max(1, math.ceil(s["min_off"] / step)),
-                        table=TABLES.get(self.table_key) if self.table_key else None,
-                        capacity_learned=self._cap_in_use,
                         ramp=self.build_ramp(step), lowload=bool(s["lowload"]), minload_margin=s["minload_margin"],
                         off_kw=OFF_KW_STOPPED if self.steering_live() and self.hp_stop_active() else OFF_KW,
                         hybrid=bool(s["hybrid"]),
@@ -515,4 +519,7 @@ class PlanningMixin:
 
     def _qmin_now(self, step: dict | None) -> float:
         p = self.params()
+        if p.unit is None:                             # a restored plan before the unit map is loaded
+            from .model import QMIN_FLOOR_KW
+            return QMIN_FLOOR_KW
         return qmin_at(p, (step or {}).get("t_out", QMIN_FALLBACK_T_OUT), None, (step or {}).get("rh"))

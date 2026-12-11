@@ -48,7 +48,7 @@ from .weather_history import WeatherHistory
 from .live import LiveMixin
 from .powerlimit import PowerLimiter
 from .pumping import PumpMixin
-from .unit_factors import UnitFactorsMixin
+from .unit import UnitMixin
 from .observer import BIAS_KEEP_H, HISTORY_KEEP as BIAS_HISTORY_KEEP, BiasObserver, RoomFilter
 from .optimizer import Plan
 from .planning import TICK_MIN, PlanningMixin
@@ -76,7 +76,7 @@ HISTORY_SAVE_S = _TIME["history_save_s"]    # the model history is written at mo
 MASS_INIT_H = CFG["house"]["mass_init_h"]    # a stored building-mass temperature older than this is not restored
 
 
-class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, TestModeMixin, PumpMixin, UnitFactorsMixin,
+class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, TestModeMixin, PumpMixin, UnitMixin,
                      HpLinkMixin, HeatSourcesMixin, DefrostGuardMixin, ErrorsMixin, ModelReportMixin, FrequencyReportMixin,
                      RulesCheckMixin):
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
@@ -111,8 +111,8 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self._last_plan = 0.0
         self._price_end: float | None = None           # end of the price list seen (fit when it grows)
         self._fit_due = False
-        self.table_key: str | None = None
-        self.table_reason = "not resolved yet"
+        self.model_code: str | None = None
+        self.model_reason = "not resolved yet"
         self._start_ts: float | None = None
         self._started = _time.time()                  # integration start: the room sensor may still be settling
         self._was_running = False
@@ -140,7 +140,6 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self.observer = BiasObserver()
         self.room_filter = RoomFilter()               # the room temperature the plan starts from
         self._outlets: list[tuple[float, float]] = []  # outlet readings of the last minute (frequency control)
-        self.capacity: dict | None = None           # learned frequency-limit capacity, set by Apply fit
         self.alt = AltState()                       # actual alternative-sensor state (judged from the reading)
         self.drop = 0.0                             # the drop of the room reading after the heat stops (model.drop_step)
         self.water_x: float | None = None           # the heating water's excess over the room (model.water_step)
@@ -153,7 +152,6 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self.alt_want: bool | None = None
         self.alt_needs: list = []
         self.alt_reported: str | None = None        # what the switch (HeishaMon) reports
-        self._cap_in_use = False
         self._irr_slow: tuple | None = None          # (ts, 3 h smoothed irradiance at ts)
         self.t_mass: tuple | None = None             # (ts, building-mass temperature at ts): planning.update_mass
         self.mass_seeded = False                     # t_mass from the statistics or the store, not just the reading
@@ -182,7 +180,7 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self.flow_zero = FlowZero()                    # the flow sensor's zero offset, measured at every pump stop (measured_history.FlowZero)
         self.watercal = WaterCal()                     # the water sensors' absolute offset (measured_history.WaterCal)
         self.flow_corr_since: float | None = None      # from when the live flow (and so the net heat) is corrected
-        self._unit_factors_init()                      # the fitted model's unit factors and live comparison (unit_factors.py)
+        self._unit_init()                      # the unit map, the outdoor offset and the live comparison (unit.py)
         self.water_loop: dict | None = None            # the Water loop model's last fit (fitting: fit_water_loop)
         self._meters: dict[str, EnergyRate] = {}
         self._unavailable: dict[str, float] = {}
@@ -355,7 +353,7 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
             self.hass.async_create_task(self.async_alt_failsafe("start-up: left on by HeishaOpt"))
         self.rules_check_start()                     # HeishaMon's rules: out of date, conflicts (read-only)
         self.guard_start()                           # the defrost guard: after the start (boost on) and daily
-        self.hass.async_create_task(self.async_update_unit_map())   # only when none is stored for this Model / version
+        self.hass.async_create_task(self.async_load_unit_mapfile())   # the cached map, else downloaded once
 
     @callback
     def stop(self) -> None:
@@ -403,7 +401,6 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
 
     def _stored(self) -> dict:
         return {"dt_offset": self.dt_offset.offset, "dt_offset_hours": self.dt_offset.hours,
-                "capacity": self.capacity,
                 "bias": {"kw": self.observer.bias_kw, "history": self.observer.history, "ts": _time.time()},
                 "price_end": self._price_end, "moves": self.moves.done,
                 "fmodel": self.fmodel.to_dict(), "check_clock": self.clock.to_dict(),
@@ -412,7 +409,7 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
                 "heater_outdoor_user": self.heater_outdoor_user,
                 "flow_zero": [list(e) for e in self.flow_zero.events[-400:]], "flow_corr_since": self.flow_corr_since,
                 "watercal": [list(d) for d in self.watercal.days[-60:]], "heat_counters": self.heat_counters.to_list(),
-                "water_loop": self.water_loop, "unit_factors": self.unit_factors_stored(),
+                "water_loop": self.water_loop, "unit": self.unit_stored(),
                 "hplink": self.hplink_stored(), "other_heat": self.heat_sources_stored(),
                 "learned": {k: self.settings[k] for k in LEARNED_KEYS if k in self.settings},
                 "errors": self.errors.to_dict()}
@@ -467,7 +464,6 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self.errors.load(data.get("errors"))
         self.dt_offset.offset = float(data.get("dt_offset", 0.0))
         self.dt_offset.hours = float(data.get("dt_offset_hours", 0.0))
-        self.capacity = data.get("capacity")
         self._price_end = data.get("price_end")
         if isinstance(data.get("moves"), list):
             self.moves = MoveLog(done=data["moves"])
@@ -489,7 +485,7 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
             pass
         if data.get("heat_counters") is not None:
             self.heat_counters = HeatCounters.from_list(data["heat_counters"])
-        self.unit_factors_load(data.get("unit_factors"))   # (the old "refrigerant" and "series" fits are dropped)
+        self.unit_load(data.get("unit") or data.get("unit_factors"))   # (the old "refrigerant" and "series" fits are dropped)
         wl = data.get("water_loop", data.get("hydraulic"))   # stored as "hydraulic" before 0.28
         if isinstance(wl, dict):
             self.water_loop = wl

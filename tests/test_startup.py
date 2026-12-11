@@ -3,6 +3,7 @@ import importlib, math, os, random, sys, time, types
 
 PKG = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), "..", "custom_components", "wp_optimizer")
 pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG]; sys.modules["wpo"] = pkg
+from unit_fixture import DefaultUnit  # noqa: E402  (the stand-in heat pump; the integration has only unit maps)
 model = importlib.import_module("wpo.model"); opt = importlib.import_module("wpo.optimizer")
 F = importlib.import_module("wpo.fit")
 random.seed(3)
@@ -45,7 +46,7 @@ print("starts", n, "heat", [p["heat"] for p in prof], "elec", [p["elec"] for p i
 assert n == 8 and abs(prof[0]["heat"] - 0.3) < 0.03 and abs(prof[2]["heat"] - 0.85) < 0.03 and abs(prof[1]["elec"] - 1.0) < 0.03
 
 # ---- optimiser: a start-up ramp makes short low-load runs less attractive
-p = model.Params(heat_loss=0.15, thermal_mass=6, unit=model.DefaultUnit(qmin=1.2, qmax0=5, qmax1=0.08))
+p = model.Params(heat_loss=0.15, thermal_mass=6, unit=DefaultUnit(qmin=1.2, qmax0=5, qmax1=0.08))
 steps = [opt.Step(ts=i * 900, dt_h=0.25, price=0.25 + (0.15 if 68 <= i < 84 else 0), t_out=14, wind=10, irr=0,
                   tmin=20, target=20.5, tmax=21.5) for i in range(96)]
 for name, ramp in [("no ramp", []), ("ramp (0.45,0.9),(0.9,1.02)", [(0.45, 0.9), (0.9, 1.02)])]:

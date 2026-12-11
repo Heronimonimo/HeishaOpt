@@ -1,5 +1,5 @@
-"""Unit maps downloaded per Model (mapfile.py, ADR-0009): the file format, the hash check and the lookup with the
-pump flow as an axis."""
+"""Unit maps downloaded per Model (mapfile.py, ADR-0009): the manifest (a Model in it is supported; which HeishaMon
+string is which Model), the file format, the hash check and the lookup with the pump flow as an axis."""
 import array, gzip, hashlib, importlib, json, math, os, sys, types
 PKG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "custom_components", "wp_optimizer")
 pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG]; sys.modules.setdefault("wpo", pkg)
@@ -23,19 +23,31 @@ for rh in ax["rh"]:
                     vals += array.array("f", [q, q / cop])
 head = {"format": 1, "name": "WH-TEST 5 1ph HP", "code": "TEST", "map_version": "t1", "order": order, "axes": ax}
 data = gzip.compress(json.dumps(head).encode() + b"\n" + vals.tobytes())
-entry = {"name": head["name"], "code": "TEST", "map_version": "t1", "size": len(data),
-         "sha256": hashlib.sha256(data).hexdigest(), "electronics_kw": 0.01, "file": "TEST-t1.map.gz"}
+entry = {"code": "TEST", "model": "WH-TEST", "series": "T",
+         "heishamon": [{"bytes": "AA BB CC DD EE FF 00 11 22 33", "label": "WH-TEST 5 1ph HP", "kw": 5},
+                       {"bytes": "AA BB CC DD EE FF 00 11 22 34", "label": "WH-TEST 5 1ph HP (new version)", "kw": 5}],
+         "aliases": ["MXTEST9"],
+         "map": {"version": "t1", "file": "TEST-t1.map.gz", "url": "https://example.invalid/TEST-t1.map.gz",
+                 "size": len(data), "sha256": hashlib.sha256(data).hexdigest(), "electronics_kw": 0.01},
+         "oem_validated": True, "user_validated": False}
+man = {"format": 2, "maps": [entry]}
 
 # ---- the hash and size check
 assert MF.verify(data, entry) is None
 assert MF.verify(data + b"x", entry)                                   # size
-assert MF.verify(data, {**entry, "sha256": "0" * 64})                   # hash
+assert MF.verify(data, {**entry["map"], "sha256": "0" * 64})            # hash
 try:
-    MF.load(data, {**entry, "map_version": "t2"}); raise AssertionError("version mismatch accepted")
+    MF.load(data, {**entry, "map": {**entry["map"], "version": "t2"}}); raise AssertionError("version mismatch accepted")
 except ValueError:
     pass
-assert MF.entry_for("TEST", {"maps": [entry]}) is entry and MF.entry_for("WH-TEST 5 1ph HP", {"maps": [entry]}) is entry
-assert MF.entry_for("OTHER", {"maps": [entry]}) is None
+assert MF.entry_for("TEST", man) is entry and MF.entry_for("OTHER", man) is None and MF.codes(man) == ["TEST"]
+
+# ---- which Model a HeishaMon string is: two HeishaMon entries share the map; unknown = not supported
+for raw in ("AA BB CC DD EE FF 00 11 22 34", "WH-TEST 5 1ph HP", "WH-TEST 5 1ph HP (new version)", "WH-TEST 5",
+            "IDU: x ODU: WH-TEST", "WH-MXTEST9 9 3ph"):
+    assert MF.identify(raw, man) is entry, raw
+for raw in ("AA BB CC DD EE FF 00 11 22 99", "WH-OTHER 5 1ph HP", "", None):
+    assert MF.identify(raw, man) is None, raw
 
 # ---- the lookup
 u = MF.load(data, entry, lpm=12.0, pump_kw=lambda l: 0.002 * l)

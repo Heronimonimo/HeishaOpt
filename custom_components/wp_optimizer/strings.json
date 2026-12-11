@@ -12,7 +12,7 @@
           "tariff": "Electricity tariff"
         },
         "data_description": {
-          "hp_model": "The Model decides the capacity table and the fitted model. Its support level says how well HeishaOpt knows it.",
+          "hp_model": "The Model decides the unit map HeishaOpt downloads. A Model without a unit map is not supported (no plan, no steering).",
           "tariff": "Dynamic: a price sensor with today's (and tomorrow's) prices. Fixed: one price per kWh. Two-rate: a peak and an off-peak price by the clock. Fixed and two-rate need no price sensor."
         }
       },
@@ -43,7 +43,7 @@
           "inlet": "Inlet (return) temperature (auto: HeishaMon)",
           "pump_flow": "Pump flow in L/min (auto: HeishaMon)",
           "compressor_freq": "Compressor frequency (optional; for minimum output and start-up profile)",
-          "model": "Heat pump model sensor from HeishaMon (optional, selects the capacity table)",
+          "model": "Heat pump model sensor from HeishaMon (optional, selects the Model and its unit map)",
           "defrost": "Defrost state (auto: HeishaMon 'Defrost routine' switch, which is on during every defrost)",
           "three_way_valve": "3-way valve Room/Tank (auto: HeishaMon; hot-water heat is not counted as house heat)",
           "heater_hours": "Room backup heater operating hours (auto: HeishaMon; heater hours are left out of the COP fit)",
@@ -317,10 +317,6 @@
     "entities_renamed": {
       "title": "HeishaOpt entities renamed",
       "description": "HeishaOpt renamed these entities to the terms of its glossary. Their history is kept; update dashboards, automations and scripts that use the old IDs:\n\n{renamed}\n\nNote: sensor.wpo_heat_power (Heat power) is now all heat into the water, the hot-water tank included; the old net heat (into the house only) is House heat power."
-    },
-    "fitted_model_refused": {
-      "title": "HeishaOpt fitted model not used",
-      "description": "The fitted model shipped with HeishaOpt does not match this version, so HeishaOpt uses the reference tables instead (less accurate). Problems found:\n\n{problems}\n\nPlease report it with **Learn more**: the issue form is prefilled with the version and the mismatch only, no personal data."
     },
     "too_many_writes": {
       "title": "HeishaOpt: many writes to the heat pump",

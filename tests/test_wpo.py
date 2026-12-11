@@ -3,13 +3,14 @@ import math, random, sys, time, types, importlib
 import os
 PKG = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), "..", "custom_components", "wp_optimizer")
 pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG]; sys.modules["wpo"] = pkg
+from unit_fixture import DefaultUnit  # noqa: E402  (the stand-in heat pump; the integration has only unit maps)
 model = importlib.import_module("wpo.model")
 F = importlib.import_module("wpo.fit")
 opt = importlib.import_module("wpo.optimizer")
 P = model.Params
 
 random.seed(1)
-true = P(heat_loss=0.18, heat_loss_wind=0.002, thermal_mass=8.0, sun_gain=0.005, internal_gain=0.25, emitter_u=0.4, emitter_n=1.3, unit=model.DefaultUnit(cop_k=0.5, cop_defrost=-0.5, cop_m=0.2, qmin=1.0, qmax0=5.5, qmax1=0.1))
+true = P(heat_loss=0.18, heat_loss_wind=0.002, thermal_mass=8.0, sun_gain=0.005, internal_gain=0.25, emitter_u=0.4, emitter_n=1.3, unit=DefaultUnit(cop_k=0.5, cop_defrost=-0.5, cop_m=0.2, qmin=1.0, qmax0=5.5, qmax1=0.1))
 
 # ---------------------------------------------------------------- synthetic 30 days
 rows, t, on = [], 20.5, False
@@ -73,7 +74,7 @@ print("min run with min_on/off=4 steps:", min(r for _, r in runs[1:]) if len(run
 print("saving per K·day €%.3f" % opt.saving_per_k_day(fp, s, 3.0, 20.5, 0.25))
 
 print("--- mild weather (12 °C), true capacity, cheap 2-5h / expensive 17-21h")
-fp2 = P(**{**fp.as_dict(), "unit": model.DefaultUnit(qmin=1.0, qmax0=5.5, qmax1=0.1)})
+fp2 = P(**{**fp.as_dict(), "unit": DefaultUnit(qmin=1.0, qmax0=5.5, qmax1=0.1)})
 steps2 = [opt.Step(**{**st.__dict__, "t_out": 16.5}) for st in steps]
 print("observed q:", fit.observed_q)
 for mo, mf in [(1, 1), (4, 4), (8, 6)]:

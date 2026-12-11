@@ -3,6 +3,7 @@ import importlib, math, os, random, sys, types
 
 PKG = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), "..", "custom_components", "wp_optimizer")
 pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG]; sys.modules["wpo"] = pkg
+from unit_fixture import DefaultUnit  # noqa: E402  (the stand-in heat pump; the integration has only unit maps)
 model = importlib.import_module("wpo.model"); opt = importlib.import_module("wpo.optimizer")
 obs_mod = importlib.import_module("wpo.observer")
 random.seed(5)
@@ -30,7 +31,7 @@ for k in range(13):
 assert ob2.update(model_p, 3600, 20.0, 10, 0, 0.2, 1.0, 1.0) and ob2.bias_kw == 0.0 and ob2.last_error is None
 
 # ---- the plan uses low-load mode in mild weather and marks it
-p2 = model.Params(heat_loss=0.13, thermal_mass=8, unit=model.DefaultUnit(qmin=2.0))
+p2 = model.Params(heat_loss=0.13, thermal_mass=8, unit=DefaultUnit(qmin=2.0))
 steps = [opt.Step(ts=i * 900, dt_h=0.25, price=0.25, t_out=9, wind=10, irr=0, tmin=20, target=20.5, tmax=21.5)
          for i in range(96)]
 for lowload in (False, True):

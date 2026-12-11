@@ -6,10 +6,11 @@ sys.path.insert(0, HERE)
 import test_coordinator_smoke as T          # stand-in HA, the package as "wpo"
 import importlib
 M = importlib.import_module("wpo.model")
+from unit_fixture import DefaultUnit  # noqa: E402
 F = importlib.import_module("wpo.fit")
 O = importlib.import_module("wpo.optimizer")
 
-p = M.Params(heat_loss=0.22, thermal_mass=25.0, mass_coupling=2.7, internal_gain=1.0, emitter_u=0.108, emitter_n=1.4, water_mass=0.2, unit=M.DefaultUnit(qmin=2.3, qmin_out=0.08))
+p = M.Params(heat_loss=0.22, thermal_mass=25.0, mass_coupling=2.7, internal_gain=1.0, emitter_u=0.108, emitter_n=1.4, water_mass=0.2, unit=DefaultUnit(qmin=2.3, qmin_out=0.08))
 
 # water_step: the energy balance holds; at the steady excess nothing changes; without a mass the old model
 x = 4.0

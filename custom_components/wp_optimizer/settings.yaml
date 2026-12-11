@@ -18,7 +18,6 @@ fit:
   net_ratio_min_hours: 24        # heat source "auto": the net heat (flow × ΔT) where recorded, before that HeishaMon's
                                  # heat × net / HeishaMon over the hours with both, once there are this many (else × 1)
   net_ratio_range: [0.8, 1.25]   # ... that ratio clamped to this (measured here 1.03-1.06: HeishaMon's heat reads low)
-  capacity_fetch_days: 1100      # d of hourly statistics for the frequency-limit capacity fit
   # heating days: a summer or autumn without heating (windows open, strong sun, no heat input) is a
   # different house, and fitting it in made the thermal mass come out twice as large. Tested
   # walk-forward over the past year: 1-8 h all about equal, stricter (only cold days left) worse.
@@ -60,19 +59,10 @@ fit:
 
 # ---------------------------------------------------------------- heat pump model (model.py)
 heat_pump:
-  rh_rated: 85.0                 # % RH of the table's rating points: A7(6) and A2(1) °C dry (wet-bulb)
-  series_merge_kw: 0.3           # kW: points of a table series (J monobloc 05/07/09: one machine) closer than this in
-                                 # output are averaged (in the cold a larger model's limit can sit at the smaller one's)
-  frost_zone: [1.0, 7.0]         # °C: frost penalty of the fitted COP model full at and below the first, none from the
-                                 # second. It stays full in hard frost: measured COP keeps falling below 0 °C, also outside
-                                 # defrost hours (frost on the coil, higher compressor speed)
   model_cop_range: [1.0, 8.0]    # the fitted COP model is clamped to this
   qmin_floor_kw: 0.2             # kW: the minimum heat output is never taken below this
   # temperature shape of the table COP (model.base_cop): above the anchor the table is read at the anchor and
   # scaled by exp(slope·(t_eff − anchor)); the table's 7 and 25 °C rows are rating / summer full-load points
-  cop_anchor_c: 3.0              # °C t_eff (2-3 tested equal)
-  cop_slope_per_k: 0.046         # per K: measured 0.045-0.047 in three seasons (learned from history: the same)
-  cop_slope_cap_c: 16.0          # °C t_eff: no extrapolation beyond the measured range
   air_wind_ref_kmh: 15.0         # km/h: the local-air wind shift (model.local_air) is 0 at this wind
   off_kw: 0.028                  # kW the heat pump draws in heating mode with the compressor off (water pump running;
                                  # measured 28 W, 7 W with the pump off too): priced in the plan's off steps
@@ -419,18 +409,6 @@ defrost:
 
 # ---------------------------------------------------------------- capacity at the frequency limit (capacity.py)
 capacity:
-  learn_max_reading: 15          # °C: warmer readings: hardly any heating demand, the tops say nothing about the limit
-  learn_min_hours: 2             # hours a top must be held to count
-  learn_floor_hz: 30.0           # Hz: lower tops are not a limit
-  learn_keep_hz: 3.0             # Hz: the hour's mean within this of its max (minimum within twice this)
-  learn_tol_hz: 1                # Hz: tops within this count as the same
-  learn_min_bands: 2             # a step seen in fewer bands is not trusted (a warm band's top is usually the demand)
-  fit_min_hours: 8               # hours at a limit needed for its level
-  fit_tol_hz: 3.0                # Hz: the hour's minimum within this below the limit ...
-  fit_above_hz: 1                # Hz: ... and its maximum at most this above it
-  fit_min_heat_kw: 0.5           # kW: heating hours only
-  slope_range: [0.0, 0.4]        # kW/K: the shared slope is clamped to this ...
-  slope_min_temps: 3             # ... and fitted only over at least this many whole-degree outdoor temperatures
   alt_hyst: 1.0                  # K: hysteresis around the midpoint of the two offsets (whole-degree reading)
   alt_jump_k: 4.0                # K: the outdoor reading moving this much within alt_jump_window_s: the sensor switched
                                  # (6-7 K on the developer's unit; the real temperature never moves that fast)
@@ -484,33 +462,12 @@ model_defaults:
   air_wind: 0.0                  # K per 10 km/h wind above air_wind_ref_kmh
 
 
-# ---------------------------------------------------------------- the heat pump's numbers (unitmap.py, step 7)
-# One source per install for heat per Hz, the electricity (COP), the minimum and maximum output: the unit model on a
-# grid (unit_map), else the reference table, else these defaults (unit_defaults). No unit level factor (ADR-0009).
+# ---------------------------------------------------------------- the heat pump's numbers (unitmap.py, mapfile.py)
+# One source for heat per Hz, the electricity (COP), the minimum and maximum output: the Model's unit map (ADR-0009).
 unit_map:
-  air_c: [-20, -15, -10, -5, 0, 5, 10, 15, 20]   # °C: the grid's air (the weather's temperature)
-  return_c: [20, 28, 36, 44, 52]                 # °C: the grid's return water
-  hz_points: 8                   # frequencies from the lowest minimum to the highest maximum of the limits ...
-  hz_dense_below: null           # ... half of them below this many Hz (null: evenly)
-  hz_range_default: [15, 90]     # Hz: the grid's range without frequency limits
-  rh_points: [70, 100]           # % RH: the grid's humidity layers (the outdoor humidity changes the heat ~2 % per 10 %)
   rh_default: 85.0               # % RH for a lookup without the outdoor humidity
   ref_flow_c: 35.0               # °C outlet for a lookup without one
   default_lpm: 12.0              # l/min when the pump's usual flow is unknown
-  table_flow_max_c: 55.0         # °C: the table's maximum output without frequency limits, up to this water
-unit_defaults:                   # the former code defaults (no table, no fitted model)
-  cop_k: 0.45                    # fraction of Carnot
-  cop_defrost: -0.4              # COP change in the defrost zone
-  cop_m: 0.3                     # COP offset
-  qmin: 1.2                      # kW heat at the lowest frequency, 0 °C outdoor (no frequency limits)
-  qmin_out: 0.0                  # kW per K outdoor
-  qmax0: 5.0                     # kW heat at 0 °C outdoor (no frequency limits)
-  qmax1: 0.08                    # kW per K outdoor
-  cop_part: 0.12                 # the table COP's gain at low output, below the smallest table point
-  hz_kw0: 0.14                   # kW heat per Hz at 0 °C outdoor (heat = hz_c + Hz·(hz_kw0 + hz_kw1·T_out))
-  hz_kw1: 0.0046                 # change of kW per Hz per K outdoor
-  hz_c: 0.0                      # kW heat offset of that line
-  min_hz: 18.0                   # Hz: the minimum stable frequency without frequency limits
 # ---------------------------------------------------------------- setting entities
 # One entity each. Fields: name, min, max, step, unit (null: none), default, icon; expert: true hides the
 # entity by default (Settings → Entities still shows it; it works and is restored); learned model
@@ -558,8 +515,6 @@ errors:                         # heat-pump errors (errors.py: HeishaMon TOP44)
   keep: 20                      # errors kept in the history (attribute history of sensor.wpo_heat_pump_error)
 
 frequency_report:               # frequency_report.py (ADR-0009): steering needs the Model's frequency limits
-  steering_min_points: 3        # a Model steers (mode on) when its Model file gives max_hz at this many grid points
-                                # (or frequency_max_steps); else shadow mode and the request for frequency data
   days: 1825                    # days of the recorder's hourly long-term statistics read for the report (~5 years)
   refresh_h: 24                 # hours between two reads of them
   min_run_hz: 15.0              # Hz: an hour whose lowest frequency is at least this ran the whole hour
@@ -586,8 +541,6 @@ internal_settings:              # former settings, fixed since step 7 (no entity
   fit_max_rmse: 0.4             # Max fit error (24 h simulation) [K]
   step_min: 15                  # plan step [min]
   lowload: true                 # low-load mode: the minimum load at the minimum frequency
-  series_shadow: true           # the fitted model against the measurements, live once a minute (sensor.wpo_fitted_model)
-  simple_model: true            # the Simple model (hardware/simple_model.yaml, ADR-0008) for its Models; false: the Cycle model
 
 # place (step 8, docs/settings-placement.md): "setup" = the setup questions (also Reconfigure), "options" = Configure
 # (the options flow, expert); without it the setting is an entity (daily use, automations). The learned model values
@@ -1045,7 +998,7 @@ settings_numbers:
     unit: null
     icon: "mdi:radiator"
 
-# options are strings; append_tables: true appends the capacity-table models (reference_tables_data.TABLES, sorted)
+# options are strings; append_models: true appends the supported Models (maps/manifest.json, mapfile.codes)
 settings_selects:
   mode:
     name: "Mode (shadow: advice and what it would send; on: steers the heat pump)"
@@ -1054,9 +1007,9 @@ settings_selects:
     icon: "mdi:state-machine"
   hp_model:
     place: "setup"
-    name: "Heat pump model (capacity table)"
+    name: "Heat pump model"
     options: ["auto", "none"]
-    append_tables: true
+    append_models: true
     default: "auto"
     icon: "mdi:heat-pump"
     expert: true

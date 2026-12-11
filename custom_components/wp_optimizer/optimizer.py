@@ -14,10 +14,9 @@ from dataclasses import dataclass, field, replace
 import bisect
 import math
 
-from . import reference_tables
 from .config import CFG, setting_default
 from .model import (Params, water_mass, cop, local_air, local_hour, unit_of, flow_for, hz_at, mass_step, outlet_rise, qmax, qmin_at, room_step, sun_kw,
-                    table_cop, water_steady, water_step, OFF_DROP_TAU_H, OFF_DROP_RECOVER_H)
+                    water_steady, water_step, OFF_DROP_TAU_H, OFF_DROP_RECOVER_H)
 
 _P = CFG["plan"]
 GRID_STEP = _P["grid_step"]          # K
@@ -48,8 +47,6 @@ class Settings:
     flow_max: float = float(setting_default("flow_max"))
     min_on_steps: int = 2
     min_off_steps: int = 1
-    table: dict | None = None        # service-manual capacity table (reference_tables), or None
-    capacity_learned: bool = False   # steps carry a learned Q_max: the table does not limit the output
     ramp: list | None = None         # [(heat fraction, electricity fraction)] per step after a start
     lowload: bool = bool(setting_default("lowload"))  # low-load mode: Q_min at minimum frequency (soft-start target)
     minload_margin: float = float(setting_default("minload_margin"))  # kW above Q_min still counted as minimum load (block averages land there)
@@ -153,8 +150,7 @@ def alt_needed(s: Settings, st: Step, q: float) -> bool | None:
 
 
 def qmax_at(p: Params, s: Settings, t_out: float, rh: float | None = None) -> float:
-    """Highest heat output: the heat pump's numbers in use (unitmap: the fitted model's heat at the frequency limit for
-    the reading, the table's capacity, else the defaults) at the warmest water allowed."""
+    """Highest heat output: the unit map's heat at the frequency limit for the reading at the warmest water allowed."""
     return max(qmin_at(p, t_out, None, rh), _unit(p, s).qmax(t_out, s.flow_max, None, rh))
 
 
@@ -214,36 +210,21 @@ def _is_low(p: Params, s: Settings, st: Step, q: float) -> bool:
     return s.lowload and q > 0 and len(a) > 1 and q <= a[1] + s.minload_margin + 1e-9
 
 
-_TABLE_UNITS: dict[int, object] = {}
-
-
 def _unit(p: Params, s: Settings):
-    """The heat pump's numbers: Params.unit (the coordinator sets it: the fitted model's grid or the table), else with
-    the Settings' table its TableUnit (the defaults' low-output gain), else the defaults."""
-    from .unitmap import DefaultUnit, TableUnit
-    if not s.table or (p.unit is not None and not isinstance(p.unit, DefaultUnit)):
-        return unit_of(p)
-    cp = p.unit.v["cop_part"] if p.unit is not None else None
-    key = (id(s.table), p.air_offset, p.air_sun, p.air_wind, cp)
-    u = _TABLE_UNITS.get(key)
-    if u is None or u.table is not s.table:
-        a = Params(air_offset=p.air_offset, air_sun=p.air_sun, air_wind=p.air_wind)
-        u = _TABLE_UNITS[key] = TableUnit(s.table, None, lambda irr, wind: local_air(a, irr, wind), cp)
-    return u
+    """The heat pump's numbers: Params.unit (the coordinator sets it: the Model's unit map)."""
+    return unit_of(p)
 
 
 def _cop_at(p: Params, s: Settings, q: float, flow: float, t_out: float, rh: float | None = None,
             irr: float | None = None, wind: float | None = None) -> float:
-    """COP for heat q at this flow temperature from the heat pump's numbers in use (unitmap, Params.unit: the unit
-    model on a grid, else the service-manual table at the wet-bulb effective air, else the
-    defaults). The plan and the saving per K both use this, so they agree."""
+    """COP for heat q at this flow temperature from the heat pump's numbers in use (Params.unit: the unit map). The
+    plan and the saving per K both use this, so they agree."""
     return _unit(p, s).cop(q, t_out, flow, rh, irr, wind)
 
 
 def _heat(p: Params, s: Settings, q: float, t: float, t_out: float, rh: float | None = None,
           irr: float | None = None, wind: float | None = None, q_total: float | None = None):
-    """(flow, cop, p_el) for heat q at room t, or None if the emitters cannot deliver it. The table
-    COP is read at the wet-bulb effective outdoor temperature (model.t_eff); capacity at the real one.
+    """(flow, cop, p_el) for heat q at room t, or None if the emitters cannot deliver it.
     Off: s.off_kw (the water pump running, or the unit idle when the heat pump is switched off).
     q_total: the emitters' heat when a boiler adds to it in parallel (the water temperature they need)."""
     if q <= 0:
@@ -252,10 +233,6 @@ def _heat(p: Params, s: Settings, q: float, t: float, t_out: float, rh: float | 
     if f > s.flow_max + 1e-9:
         return None
     f = max(f, s.flow_min)
-    if s.table and not s.capacity_learned:
-        cap = reference_tables.capacity_kw(s.table, t_out, f)
-        if cap is None or q > cap + 1e-6:              # beyond the table capacity at this flow
-            return None
     c = _cop_at(p, s, q, f, t_out, rh, irr, wind)
     return f, c, q / c
 
@@ -455,9 +432,6 @@ def _optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m
             self.f0 = COP_FLOW_LO
             self.fs = [self.f0 + k for k in range(int(s.flow_max - COP_FLOW_LO) + 3)]
             self.cop = [[_cop_at(p, s, q, f, st.t_out, st.rh, st.irr, st.wind) for f in self.fs] for q in self.qs]
-            self.cap = None
-            if s.table and not s.capacity_learned:
-                self.cap = [reference_tables.capacity_kw(s.table, st.t_out, f) for f in self.fs]
 
         def cop_at(self, q: float, f: float) -> float:
             qs = self.qs
@@ -472,13 +446,6 @@ def _optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m
             ff = z - jf
             c0, c1 = self.cop[iq], self.cop[iq + 1]
             return ((c0[jf] * (1 - ff) + c0[jf + 1] * ff) * (1 - fq) + (c1[jf] * (1 - ff) + c1[jf + 1] * ff) * fq)
-
-        def cap_ok(self, q: float, f: float) -> bool:
-            if self.cap is None:
-                return True
-            z = int(round(max(0.0, min(len(self.fs) - 1.0, f - self.f0))))
-            c = self.cap[z]
-            return c is not None and q <= c + 1e-6
 
     def stage(pr, q: float, r: int, t: float, x: float, d: float, b: float = 0.0):
         """One step from room t, water excess x, drop d with heat pump heat q (ramp step r) and second-source heat b
@@ -502,8 +469,6 @@ def _optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m
             return None
         if q > 0:
             f_cop = max(f_cop, s.flow_min) if not water else f_cop
-            if not pr.cap_ok(q, max(flow_end, s.flow_min)):
-                return None
             c = pr.cop_at(q, f_cop)
             pel = q / c * ef                           # the ramp's electricity fraction of the full heat's
         else:

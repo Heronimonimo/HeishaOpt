@@ -20,7 +20,7 @@ import time as _time
 
 from homeassistant.core import callback
 
-from . import hardware_config, heishamon_rules as HR
+from . import heishamon_rules as HR, mapfile as MF
 from .config import CFG
 from .const import DOMAIN, SRC_ALT, SRC_MODEL, SRC_TARGET_SET
 
@@ -73,19 +73,11 @@ class DefrostGuardMixin:
         """The rules HeishaOpt wants on HeishaMon now (this Model's deice values, the current offset and slope), or
         why there are none."""
         try:
-            self.resolve_table()
+            self.resolve_model()
         except Exception:  # noqa: BLE001 - the stored table key is used then
             pass
-        code = getattr(self, "table_key", None)
-        cond = None
-        try:
-            fm = self.fitted_model()
-            m = (fm.models or {}).get(code) if code else None
-            s = (fm.series or {}).get(m.get("series")) if m else None
-            if m and s:
-                cond = hardware_config.deice_condition(hardware_config.resolve(m, s))
-        except Exception as err:  # noqa: BLE001 - the hardware files: treated as no deice line
-            _LOGGER.debug("Deice condition not read: %s", err)
+        code = getattr(self, "model_code", None)
+        cond = (MF.entry_for(code) or {}).get("deice")      # the manifest: the service manual's defrost condition
         v, why = HR.guard_values(code, cond, float(self.settings.get("alt_offset_k", -6.0)),
                                  float(self.settings.get("alt_slope", -0.16)))
         if v is None:

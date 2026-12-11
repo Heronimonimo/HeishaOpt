@@ -25,7 +25,7 @@ SERIES = (("MDC05J3E5", "MDC07J3E5", "MDC09J3E5"), ("UD03JE5", "UD05JE5"), ("UD0
           ("UD03HE5", "UD05HE5"), ("UD07HE5", "UD09HE5"), ("MDC07H3E5", "MDC09H3E5"),
           ("UD09HE8", "UD12HE8", "UD16HE8"), ("UD12HE5", "UD16HE5"), ("UX09HE5", "UX12HE5"), ("UX09HE8", "UX12HE8"),
           ("UQ09HE8", "UQ12HE8"), ("MXC09H3E8", "MXC12H9E8"), ("MXC09J3E8", "MXC12J9E8"))
-MERGE_KW = CFG["heat_pump"]["series_merge_kw"]   # series points closer than this in output are averaged
+MERGE_KW = 0.3   # kW: series points closer than this in output are averaged (model build only)
 
 
 def lookup(model: str | None) -> str | None:

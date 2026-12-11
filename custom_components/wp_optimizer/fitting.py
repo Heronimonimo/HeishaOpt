@@ -1,5 +1,5 @@
-"""The weekly fit and applying it: the fitted parameters, the capacity table, the learned frequency-limit
-capacity and the start-up ramp the optimiser uses. A mixin of WpoCoordinator (coordinator.py)."""
+"""The weekly fit and applying it: the fitted parameters and the start-up ramp the optimiser uses; the Model (the
+manifest, mapfile.py) and its frequency limits. A mixin of WpoCoordinator (coordinator.py)."""
 from __future__ import annotations
 
 import logging
@@ -9,34 +9,26 @@ import time as _time
 from homeassistant.core import callback
 from homeassistant.util import dt as dt_util
 
-from .capacity import capacity_kw, fit_capacity, learn_steps, plan_limit
-from .capacity import capacity_kw as _capacity_kw
+from .capacity import plan_limit
 from . import frequency_limits as FL
 from .config import CFG
 from .const import (SRC_HEX_OUT, FITTED_KEYS, NUM_BY_KEY, SRC_ALT, SRC_BOILER_ACTIVE, SRC_BOILER_HEAT, SRC_FREQ, SRC_HEAT, SRC_HP_PRESSURE,
                     SRC_MODEL, SRC_OUT_HP)
 from .defrost import defrost_hours
 from .fit import FitResult, drop_boiler_hours, fit_all, fit_off_drop, fit_water_loop, heat_scale, house_known, heating_days, scale_heat
-from .measured_history import (house_rows_own, merge_house_rows, HOUSE_HEAT_POWER_ENTITY, circuit_ratio, correct_rows, envelope as hyd_envelope, fetch_rows,
+from .measured_history import (tsat_from, house_rows_own, merge_house_rows, HOUSE_HEAT_POWER_ENTITY, circuit_ratio, correct_rows, envelope as hyd_envelope, fetch_rows,
                                fetch_rows_5min, fetch_rows_5min_house, house_envelope, seed_from_rows)
-from .reference_tables import lookup
-from .reference_tables_data import TABLES
 from .model import WIND_REF, Params, flow_for, local_air, mass_rows, sun_kw, unit_of
-from .unitmap import SOURCE_DEFAULTS as UM_DEFAULTS
-from . import climate, hardware_config, heishamon_models, reference_tables
+from . import climate, mapfile as MF
 from .optimizer import qmax_at
 
 # the parts of the coordinator log under its name, as before the split into modules
 _LOGGER = logging.getLogger(__name__.rpartition(".")[0] + ".coordinator")
 _FIT, _LIVE = CFG["fit"], CFG["live"]
 FIT_FETCH_DAYS = _FIT["fetch_days"]         # hourly statistics fetched for the fit (it uses the last fit_days heating days of them)
-CAP_FETCH_DAYS = _FIT["capacity_fetch_days"]  # hourly statistics for the frequency-limit capacity fit
 MASS_INIT_H = CFG["house"]["mass_init_h"]   # a building-mass temperature older than this is taken again from the statistics
 RAMP_TRIM = (_LIVE["ramp_trim_heat"], _LIVE["ramp_trim_elec"])  # trailing ramp steps this close to steady are dropped
 STORE_SAVE_FIT_S = CFG["timing"]["store_save_fit_s"]  # store write delay after Apply fit
-
-
-FLOW_REF_DEFAULT = 35.0      # °C: the flow the learned capacity holds for when the fit did not record one
 
 
 class FittingMixin:
@@ -97,6 +89,7 @@ class FittingMixin:
             # only), then the water part of the one correction (correct_history_rows) on both; every model takes
             # the water temperatures corrected (the steering keeps the heat pump's own readings)
             if src.get(SRC_HEX_OUT):
+                self.watercal.tsat = tsat_from(((MF.entry_for(self.model_code) or {}).get("refrigerant") or {}).get("tsat"))
                 await self.hass.async_add_executor_job(self.watercal.estimate, rows5)
             if self.settings.get("correct_water_temps") and self.watercal.days:
                 n_w = self.watercal.correct_rows(rows)
@@ -123,9 +116,8 @@ class FittingMixin:
             # hours with a defrost (from the long-term statistics): left out of the COP fit and the start-up profile
             dh = defrost_hours(rows)
             dts = [h * 3600.0 for h in sorted(dh)]
-            self.resolve_table()                       # right after a restart no plan has looked it up yet
+            self.resolve_model()                       # right after a restart no plan has looked it up yet
             self._loop_dt = self.loop_dt_table() or []  # the water's mean from outlet and inlet (Params.loop_dt)
-            table = TABLES.get(self.table_key) if self.table_key else None
             p_in = self.params()
             # all 5-minute statistics in the fit window: net heat where recorded, before that HeishaMon × ratio
             rows5h = await fetch_rows_5min_house(self.hass, src, int(self.settings["fit_days"]), HOUSE_HEAT_POWER_ENTITY,
@@ -153,7 +145,7 @@ class FittingMixin:
                 p_in.emitter_u, p_in.emitter_n = wl["emitter_u"], wl["emitter_n"]
             self.water_loop = {**wl, "circuit": circuit_ratio(rows5h), "envelope": hyd_envelope(rows5h),
                                "n_note": n_note, "fitted_at": _time.time()}
-            fit = await self.hass.async_add_executor_job(fit_all, rows, p_in, rows5, dh, dts, table,
+            fit = await self.hass.async_add_executor_job(fit_all, rows, p_in, rows5, dh, dts,
                                                          int(self.settings["fit_days"]), wl.get("emitter_u") is not None,
                                                          self.heat_sources())
             fit.water_loop = wl
@@ -172,7 +164,7 @@ class FittingMixin:
                 fit.message += f"; emitter law not used ({wl.get('why')}): the House model on the measured heat"
             fit.message += f"; heat measured with {used}"
             fit.house_envelope = house_envelope(rows, int(self.settings["fit_days"]))   # the house part's own range
-            self.hass.async_create_task(self.async_update_unit_factors())   # daily: the unit factors (unit_factors.py)
+            self.hass.async_create_task(self.async_update_unit())   # daily: the outdoor offset and the unit map (unit.py)
             self.hass.async_create_task(self.async_learn_frequency_limits())   # the blanks of the Model file's limits
             if fit.ok:
                 # the drop after the heat stops, on the same 5-minute rows (the fitted house model)
@@ -187,18 +179,6 @@ class FittingMixin:
                                     f"(error {od.get('rmse_before')} → {od.get('rmse_after')} K)")
                 else:
                     fit.message += f"; drop after the heat stops: {od['blocks']} off blocks, too few (value in use kept)"
-            if src.get(SRC_OUT_HP) and src.get(SRC_FREQ):
-                cap_rows, _ = await fetch_rows(self.hass, src, CAP_FETCH_DAYS)
-                self.correct_history(cap_rows, self.flow_corr_since)
-                if net_q:
-                    scale_heat(cap_rows, net_q, ratio)
-                known = self.model_freq_steps()
-                fs = known or await self.hass.async_add_executor_job(learn_steps, cap_rows)
-                fit.capacity = await self.hass.async_add_executor_job(fit_capacity, cap_rows, fs) or {}
-                if fs:
-                    fit.capacity.update(steps=fs, steps_source="the Model file" if known else "learned from the history")
-                if not fit.capacity.get("levels"):
-                    fit.message += "; capacity: too few hours at the frequency limit, table kept"
         except Exception as err:  # noqa: BLE001
             _LOGGER.exception("Fit failed")
             fit = FitResult(ok=False, message=f"error: {err}")
@@ -249,9 +229,6 @@ class FittingMixin:
             ent = self._entities.get(n.key)
             if ent is not None and ent.hass is not None:
                 ent.async_write_ha_state()
-        if self.fit.capacity.get("levels"):
-            self.capacity = {k: self.fit.capacity[k] for k in ("levels", "slope", "hours", "steps", "steps_source")
-                             if k in self.fit.capacity}
         if getattr(self.fit, "other_heat", None):      # the Other heat sources' learned kW (heatsources.py)
             self.learn_heat_sources(self.fit.other_heat)
         self._store.async_delay_save(self._stored, STORE_SAVE_FIT_S)   # the learned values (no entities since step 8)
@@ -278,54 +255,35 @@ class FittingMixin:
             _LOGGER.debug("Unit model not available yet: %s", err)
         return p
 
-    def resolve_table(self) -> None:
-        """Pick the capacity table: selected model, or 'auto' from the HeishaMon model sensor."""
-        before = getattr(self, "table_key", None)
-        self._resolve_table()
-        if self.table_key != before and self.table_key and hasattr(self, "async_update_unit_factors"):
+    def resolve_model(self) -> None:
+        """The Model: selected by hand, or 'auto' from the HeishaMon model sensor (the manifest, mapfile.identify)."""
+        before = getattr(self, "model_code", None)
+        self._resolve_model()
+        if self.model_code != before and self.model_code and hasattr(self, "async_update_unit"):
             # The model became known (or changed) after the start, e.g. HeishaMon's model sensor loaded later than
-            # HeishaOpt: work out the unit factors and the unit map now instead of after the daily update.
-            self.hass.async_create_task(self.async_update_unit_factors(force=True))
+            # HeishaOpt: load its unit map now instead of after the daily update.
+            self.hass.async_create_task(self.async_update_unit(force=True))
 
-    def _resolve_table(self) -> None:
+    def _resolve_model(self) -> None:
         choice = self.settings["hp_model"]
         if choice == "none":
-            self.table_key, self.table_reason = None, "off: min/max heat output settings are used"
+            self.model_code, self.model_reason = None, "off: no Model, no plan"
         elif choice != "auto":
-            self.table_key, self.table_reason = choice, "selected by hand"
+            ok = MF.entry_for(choice) is not None
+            self.model_code = choice if ok else None
+            self.model_reason = "selected by hand" if ok else f"{choice} is not supported (not in the manifest)"
         else:
             eid = self.sources.get(SRC_MODEL)
             st = self.hass.states.get(eid) if eid else None
             raw = st.state if st else None
-            key, alias = lookup(raw), None
-            if not key and raw:
-                alias = self._model_alias(raw)
-                key = alias
-            self.table_key = key
-            if key and alias:
-                self.table_reason = f"auto: {eid} reports {raw}, taken as {key} (the Model file's heishamon_codes)"
-            elif key:
-                self.table_reason = f"auto: {eid} reports {raw}"
+            e = MF.identify(raw)
+            self.model_code = e["code"] if e else None
+            if e:
+                self.model_reason = f"auto: {eid} reports {raw}"
             elif not eid:
-                self.table_reason = "auto: no model sensor configured; min/max heat output settings are used"
+                self.model_reason = "auto: no model sensor configured"
             else:
-                unit = heishamon_models.outdoor_code(raw)
-                self.table_reason = (f"auto: model '{raw}' (outdoor unit WH-{unit}) has no table; min/max heat output "
-                                     f"settings are used" if unit else
-                                     f"auto: model '{raw}' has no table; min/max heat output settings are used")
-
-    def _model_alias(self, raw: str) -> str | None:
-        """The Model (and its reference table) for a HeishaMon model code that has no table of its own, from the Model
-        files' heishamon_codes (e.g. WH-MXC09H3E5 → MXC09H3E8); None when no Model claims it."""
-        try:
-            models = self.fitted_model().models or {}
-        except Exception:  # noqa: BLE001 - the hardware files are optional for the table choice
-            return None
-        code = hardware_config.model_for_report(raw, models)
-        if not code:
-            return None
-        tab = hardware_config.value((models.get(code) or {}).get("reference_table"))
-        return tab if tab in TABLES else None
+                self.model_reason = f"auto: model '{raw}' is not supported (no unit map for it)"
 
     def build_ramp(self, step: int) -> list[tuple[float, float]]:
         """(heat, electricity) fraction of steady state per plan step after a compressor start."""
@@ -359,32 +317,23 @@ class FittingMixin:
         return fs if fs and fs[-1][0] is None else None
 
     def freq_steps(self) -> list | None:
-        """The compressor's frequency steps: the Model file's (known up to the warmest), else learned by the applied
-        fit (hourly), else the frequency limits in use (the Model file with its blanks filled: frequency_limits.resolve)
-        as steps."""
+        """The compressor's frequency steps: the Model's frequency_max_steps (known up to the warmest), else the
+        frequency limits in use (the Model's rows with their blanks filled: frequency_limits.resolve) as steps."""
         known = self.model_freq_steps()
-        learned = [tuple(x) for x in (self.capacity or {}).get("steps") or []]
-        if known or learned:
-            return known or learned
+        if known:
+            return known
         lim = self.frequency_limits()
         if not lim:
             return None
         return FL.steps_from_grid(lim["rows"])         # the steps' unknown part filled (learned, Series)
 
     def _limits_files(self) -> tuple[list, list | None, list | None, list | None] | None:
-        """(grid, the Model file's rows, the Series file's rows, the Model file's frequency_max_steps) for this heat
-        pump's Model, or None."""
-        try:
-            fm = self.fitted_model()
-        except Exception:  # noqa: BLE001 - the hardware files are optional for the limits
+        """(grid, the Model's rows, the Series' rows, the Model's frequency_max_steps) of this heat pump's Model from
+        the manifest, or None."""
+        fr = (MF.entry_for(getattr(self, "model_code", None)) or {}).get("frequency") or {}
+        if not fr.get("grid"):
             return None
-        code = self.table_key
-        model = (fm.models or {}).get(code or "")
-        series = (fm.series or {}).get((model or {}).get("series") or "")
-        if not model or not series or not series.get("frequency_grid_outdoor_c"):
-            return None
-        return (list(series["frequency_grid_outdoor_c"]), model.get("frequency_limits"), series.get("frequency_limits"),
-                model.get("frequency_max_steps"))
+        return list(fr["grid"]), fr.get("model_rows"), fr.get("series_rows"), fr.get("max_steps")
 
     def _history_rows(self) -> list[dict]:
         from .measured_history import FIELDS
@@ -423,12 +372,12 @@ class FittingMixin:
         """The hardware-data export (issue #9): a draft Model-file snippet from the unit's own data, aggregated."""
         await self.async_learn_frequency_limits()
         lim = getattr(self, "freq_limits", None) or {}
-        from .unit_factors import _integration_version
+        from .unit import _integration_version
         grid = (self._limits_files() or ([-20, -15, -10, -7, -2, 2, 7, 12, 15, 20], None, None, None))[0]
         rows = self._history_rows()
         learned = lim.get("learned") or await self.hass.async_add_executor_job(FL.learn, rows, grid)
         hourly = await self.hass.async_add_executor_job(FL.hourly_max, rows)
-        return FL.export_yaml(self.table_key, _integration_version(), lim.get("period"), learned, hourly)
+        return FL.export_yaml(self.model_code, _integration_version(), lim.get("period"), learned, hourly)
 
     BALANCE_WIND_HIGH = 30.0      # km/h: the windy day (a daily mean wind this high is a stormy day here)
     BALANCE_SUN_HIGH = 80.0       # W/m²: the sunny day (daily mean irradiance of a clear winter day in NL)
@@ -439,50 +388,32 @@ class FittingMixin:
         gains, at the reference wind (WIND_REF km/h); as a band from a calm sunny day (BALANCE_SUN_HIGH W/m² daily mean)
         to a windy grey day (BALANCE_WIND_HIGH km/h, no sun). Maximum: the learned capacity at the
         frequency limit of the expected heat-pump reading, without and with the alternative sensor (calm reference
-        wind), else the capacity table or the min/max output settings; and what the radiators give at the maximum
+        wind; the unit map's heat at that frequency), else the min/max output settings; and what the radiators give at the maximum
         water temperature. Below `short_below` (°C) the demand is more than the heat pump without the alternative
         sensor gives over a day, below `short_below_alt` more than with it."""
         p = self.params()
+        if p.unit is None:                             # no unit map: not supported (no plan, no balance)
+            return None
         try:
             s = self.opt_settings()
         except (KeyError, TypeError, ValueError):
             return None
         tin = float(self.settings["target_temp"])
-        cap, fs = self.capacity, self.freq_steps()
-        by_unit = self._unit_caps(p)
-        learned = bool((by_unit or (cap and cap.get("levels"))) and fs and self.sources.get(SRC_OUT_HP))
+        fs = self.freq_steps()
+        learned = bool(p.unit is not None and fs and self.sources.get(SRC_OUT_HP))
         alt = learned and bool(self.sources.get(SRC_ALT))       # the switch is a source only with use_alt on
 
         def demand(t: float, wind: float, sun: float = 0.0, room: float | None = None) -> float:
             room = tin if room is None else room
             return max(0.0, (p.heat_loss + p.heat_loss_wind * wind) * (room - t) - p.internal_gain - sun_kw(p, sun, sun))
 
-        # the learned capacity holds for the flow temperatures of the hours it was learned from (flow_ref); at a
-        # warmer flow the heat pump gives less: scaled by the capacity table's ratio between the flow needed for the
-        # typical day's demand (radiator law, at most flow_max) and flow_ref. Not learnable from the hours at the
-        # limit: there the flow follows the heat (radiators), so it rises with the output instead of limiting it.
-        f_ref = (cap or {}).get("flow_ref") or FLOW_REF_DEFAULT
-
-        def flow_scale(t: float, q: float | None = None, room: float | None = None) -> float:
-            if not (learned and s.table) or by_unit:   # the unit's numbers take the outlet themselves
-                return 1.0
-            room = tin if room is None else room
-            f = min(s.flow_max, flow_for(p, demand(t, WIND_REF) if q is None else q, room))
-            a, b = reference_tables.capacity_kw(s.table, t, max(f, f_ref)), reference_tables.capacity_kw(s.table, t, f_ref)
-            return min(1.0, a / b) if a and b else 1.0
-
         def most(t: float, on: bool, q_need: float | None = None, room: float | None = None) -> float | None:
             if not learned:
                 return None if on else qmax_at(p, s, t)
             hz = plan_limit(fs, self.alt_expect(t) if on else t + local_air(p, 0.0, WIND_REF))
-            if by_unit:
-                room_ = tin if room is None else room
-                f = min(s.flow_max, flow_for(p, demand(t, WIND_REF) if q_need is None else q_need, room_))
-                q = None if hz is None else unit_of(p).heat(hz, t, f)
-            else:
-                q = capacity_kw(cap, hz, t)
-            if q is not None:
-                q *= flow_scale(t, q_need, room)
+            room_ = tin if room is None else room
+            f = min(s.flow_max, flow_for(p, demand(t, WIND_REF) if q_need is None else q_need, room_))
+            q = None if hz is None else unit_of(p).heat(hz, t, f)
             if on:
                 off = most(t, False, q_need, room)
                 return None if q is None else max(q, off or 0.0)
@@ -528,8 +459,8 @@ class FittingMixin:
         # alternative sensor, calm sunny day (best)
         pts = [[t, r(demand(t, WIND_REF)), r(demand(t, wh)), r(most(t, False)), r(most(t, True) if alt else None),
                 r(demand(t, 0.0, sh))] for t in range(-20, 21)]
-        return {"target": tin, "wind_kmh": [WIND_REF, wh], "sun_wm2": sh, "flow_ref": f_ref if learned else None, "radiators_kw": r(rad), "flow_max": s.flow_max,
-                "capacity": "learned" if learned else ("table" if s.table else "settings"),
+        return {"target": tin, "wind_kmh": [WIND_REF, wh], "sun_wm2": sh, "radiators_kw": r(rad), "flow_max": s.flow_max,
+                "capacity": "unit map" if learned else "settings",
                 "short_below": crossing(False), "short_below_alt": crossing(True) if alt else None,
                 "short_below_range": [crossing(False, 0.0, sh), crossing(False, wh)],
                 "short_below_alt_range": [crossing(True, 0.0, sh), crossing(True, wh)] if alt else None,
@@ -544,38 +475,29 @@ class FittingMixin:
                 "climate_years": len((clim or {}).get("winter_min") or []) or (clim or {}).get("years")}
 
     def _set_capacity(self, steps: list) -> None:
-        """Learned maximum output per step, from the frequency limit at the expected heat-pump reading
+        """Maximum output per step: the unit map's heat at the frequency limit at the expected heat-pump reading
         (real forecast + learned offset), without and (if the switch is a source) with the alternative sensor."""
-        cap = self.capacity
         fs = self.freq_steps()
         p = self.params()
-        by_unit = self._unit_caps(p)
-        self._cap_in_use = bool((by_unit or (cap and cap.get("levels"))) and fs and self.sources.get(SRC_OUT_HP))
-        if not self._cap_in_use:
+        if not (p.unit is not None and fs and self.sources.get(SRC_OUT_HP)):
             return
         has_alt = bool(self.sources.get(SRC_ALT))
+        flow_max = float(self.settings["flow_max"])
 
-        def capacity_kw(cap_, hz, t):              # the unit's heat at the limit (its outlet at the warmest allowed)
-            if not by_unit:
-                return _capacity_kw(cap_, hz, t)
-            return None if hz is None else unit_of(p).heat(hz, t, float(self.settings["flow_max"]))
+        def capacity_kw(hz, t):                    # the unit's heat at the limit (its outlet at the warmest allowed)
+            return None if hz is None else unit_of(p).heat(hz, t, flow_max)
         for st in steps:                           # the reading expected per step: off the air at the unit, on the sensor
             hz_off = plan_limit(fs, st.t_out + local_air(p, st.irr, st.wind))
-            q_off = capacity_kw(cap, hz_off, st.t_out)
+            q_off = capacity_kw(hz_off, st.t_out)
             if q_off is None:
                 continue
             hz_on = plan_limit(fs, self.alt_expect(st.t_out)) if has_alt else None
-            q_on = capacity_kw(cap, hz_on, st.t_out) if has_alt else None
+            q_on = capacity_kw(hz_on, st.t_out) if has_alt else None
             st.qmax_off = q_off if has_alt else None
             st.qmax = max(q_off, q_on or 0.0)
             # the frequency limit behind qmax (the graphs' maximum frequency): the step at the reading the unit sees
             st.hz_lim = hz_on if q_on is not None and q_on > q_off else hz_off
             st.hz_lim_off = hz_off if has_alt else None
-
-    def _unit_caps(self, p) -> bool:
-        """Whether the maximum output comes from the heat pump's numbers (unitmap: the fitted model or the table, with
-        the local electricity per Hz) rather than the hourly capacity levels (only with the defaults)."""
-        return unit_of(p).source != UM_DEFAULTS
 
     def emitter_n_choice(self) -> tuple[float, bool, str]:
         """The emitter exponent until the Water loop model fits it to ± 0.1, and whether it may fit it: the emitter

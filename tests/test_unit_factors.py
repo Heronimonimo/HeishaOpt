@@ -72,26 +72,26 @@ async def _run():
     K = importlib.import_module("wpo.const")
     assert K.INTERNAL_SETTINGS["series_shadow"] is True and "series_shadow" not in K.SWITCHES and "refrigerant_shadow" not in K.SWITCHES
     c.settings["series_shadow"] = True                                    # (the shared test setup turns it off)
-    # The model known only after the start (HeishaMon loaded later): resolve_table starts the unit update at once
+    # The model known only after the start (HeishaMon loaded later): resolve_model starts the unit update at once
     calls = []
-    real_update, real_resolve = c.async_update_unit_factors, c._resolve_table
+    real_update, real_resolve = c.async_update_unit, c._resolve_model
 
     async def _upd(force=False):
         calls.append(force)
-    c.async_update_unit_factors = _upd
-    c.table_key = None
-    c._resolve_table = lambda: setattr(c, "table_key", "MDC05J3E5")
-    c.resolve_table()
+    c.async_update_unit = _upd
+    c.model_code = None
+    c._resolve_model = lambda: setattr(c, "model_code", "MDC05J3E5")
+    c.resolve_model()
     await asyncio.sleep(0)
     assert calls == [True], calls
-    c.resolve_table()                                     # no change: no second update
+    c.resolve_model()                                     # no change: no second update
     await asyncio.sleep(0)
     assert calls == [True], calls
-    c.async_update_unit_factors = real_update
+    c.async_update_unit = real_update
     print("unit update started when the model becomes known after the start ok")
-    c.table_key = "MDC05J3E5"
-    c.resolve_table = lambda: None
-    c._resolve_table = lambda: None
+    c.model_code = "MDC05J3E5"
+    c.resolve_model = lambda: None
+    c._resolve_model = lambda: None
     assert c.fitted_spec()[0] == "J" and not hasattr(c, "unit_heat_factor")
     # 12 days of own 5-minute history: the outdoor offset after the first update
     now = _t.time()
@@ -109,7 +109,7 @@ async def _run():
             hist.append([ts, 20.0, r["out"], 0.0, 0.0, r["q"], 0.8, 0.0, 85.0, r["f"], None, 0.0, 0, r["out"] - 1.0, 0.0,
                          r["flow"], r["inlet"], r["lpm"]])
     c.mhist.rows = hist
-    await c.async_update_unit_factors(force=True)
+    await c.async_update_unit(force=True)
     assert c.unit_outdoor_offset() == -1.0 and c.unit_offset["days"] >= 7, c._unit_note
     assert c._unit_note.startswith("series J"), c._unit_note
     # the live comparison: the model run for the measured heat
@@ -128,9 +128,9 @@ async def _run():
     assert not c._track_busy
     # the store round trip
     d = c._stored()["unit_factors"]
-    c2 = T.setup(T.fc)[1]; c2.unit_factors_load(d)
+    c2 = T.setup(T.fc)[1]; c2.unit_load(d)
     assert c2.unit_offset == c.unit_offset and "daily" not in d
-    c2.unit_factors_load({"level": 1.0, "daily": {"heat": {}}})          # an old or odd store: ignored
+    c2.unit_load({"level": 1.0, "daily": {"heat": {}}})          # an old or odd store: ignored
     c3 = T.setup(T.fc)[1]; c3.settings["series_shadow"] = False
     assert c3.fitted_info()["comparison"].startswith("off")
     print("unit outdoor offset and live comparison in the coordinator ok")

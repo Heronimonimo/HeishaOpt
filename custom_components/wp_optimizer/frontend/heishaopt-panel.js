@@ -981,20 +981,14 @@
       const sup = this.supportBox();
       this.$banner.replaceChildren(...(sup ? [sup] : []), ...boxes);
     }
-    // Steering needs the Model's compressor frequency limits (frequency_report.py, ADR-0009): without them HeishaOpt
-    // runs in shadow mode and asks for the unit's frequency data (a prefilled GitHub issue the user submits).
+    // A Model without a unit map (not in the manifest) is not supported: no plan, no steering; the panel asks for the
+    // unit's frequency data (a prefilled GitHub issue the user submits; frequency_report.py).
     supportBox() {
       const s = this.ws.support;
       if (!s || s.state === 'supported' || (LS.get('supportHideUntil', 0) > Date.now())) return null;
       const model = s.model ? 'WH-' + s.model : 'your heat pump';
-      let t;
-      if (s.state === 'unsupported') {
-        t = '**HeishaOpt does not support ' + model + ' yet.** It runs in **shadow mode**: it plans and shows what it would do, but does not steer. A supported unit needs public data for its Model (a Panasonic capacity table or Heat Pump KEYMARK points) and reliable compressor frequency limits.';
-      } else {
-        t = '**Help HeishaOpt steer your heat pump (' + model + ').** HeishaOpt runs in **shadow mode** for this heat pump: it makes a plan and shows what it would do, but does not steer yet.\n\n' +
-          'To steer a Panasonic heat pump well, HeishaOpt needs **reliable compressor frequency limits** for its Model: the lowest and highest frequency the compressor runs at, per outdoor temperature. The heat pump changes these limits in steps as it gets colder, and they decide how much heat it can deliver and at what cost. For your Model they are not known yet.\n\n' +
-          'Your Home Assistant history probably holds them. **Share frequency data** prepares a GitHub issue with only the lowest and highest hourly frequency per 1 °C of your unit\'s own outdoor reading, how many hours each value rests on, your Model and the HeishaOpt version: no location, names or time series. You review it and submit it yourself on GitHub; nothing is sent automatically. Once enough reports agree, steering is enabled for your Model in an update.';
-      }
+      const t = '**HeishaOpt does not support ' + model + ' yet.** It has no unit map for this Model, so it makes no plan and does not steer. A Model is supported once its unit map is built from public data (Heat Pump KEYMARK points, Panasonic tables) and its compressor frequency limits are known.\n\n' +
+        'Your Home Assistant history probably holds the frequency limits. **Share frequency data** prepares a GitHub issue with only the lowest and highest hourly frequency per 1 °C of your unit\'s own outdoor reading, how many hours each value rests on, your Model and the HeishaOpt version: no location, names or time series. You review it and submit it yourself on GitHub; nothing is sent automatically. Once enough reports agree, steering is enabled for your Model in an update.';
       let status = null;
       if (s.missing && s.missing.length) status = 'Needs the compressor frequency and the heat pump\'s own outdoor temperature sensors (HeishaMon) in the settings.';
       else if (!s.ready) status = 'Reading your history…';
@@ -1384,19 +1378,18 @@
     const oo = p.attr('unit_outdoor_offset'), stv = (k) => (p.st(p.E(k)) || {}).state || '–';
     s += '\n\n**Unit outdoor offset:** ' + stv('unit_outdoor_offset') + ' K (' + (oo.days_used || 0) + ' days)' + (oo.last_jump ? ' · jump on ' + oo.last_jump : '');
     const a = p.attr('fitted_model');
-    s += '\n\n**Fitted model (shadow):** ' + (a.status || 'not loaded') + supportBadge(p);
-    if (a.now) s += '\n**Now:** the model expects **' + Math.round(a.now.power_kw * 1000) + ' W** at ' + a.now.hz + ' Hz for **' + a.now.heat_kw + ' kW** of heat, measured ' + Math.round(a.now.power_measured_kw * 1000) + ' W at ' + a.now.hz_measured + ' Hz';
-    if (a.last_day) s += '\n**Last day** (' + a.last_day.minutes + ' min): electricity model ' + a.last_day.power_model_kwh + ' vs measured ' + a.last_day.power_measured_kwh + ' kWh · bias ' + a.last_day.bias_pct + ' %';
+    s += '\n\n**Unit map vs measured:** ' + (a.status || 'not loaded') + supportBadge(p);
+    if (a.now) s += '\n**Now:** the map expects **' + Math.round(a.now.power_kw * 1000) + ' W** at ' + a.now.hz + ' Hz for **' + a.now.heat_kw + ' kW** of heat, measured ' + Math.round(a.now.power_measured_kw * 1000) + ' W at ' + a.now.hz_measured + ' Hz';
+    if (a.last_day) s += '\n**Last day** (' + a.last_day.minutes + ' min): electricity map ' + a.last_day.power_model_kwh + ' vs measured ' + a.last_day.power_measured_kwh + ' kWh · bias ' + a.last_day.bias_pct + ' %';
     return md(s);
   }
-  // the Model's support level (hardware/support.yaml via sensor.wpo_reference_table) and its user reports
+  // the Model: supported when the manifest lists it (sensor.wpo_reference_table); the validation labels gate nothing
   function supportBadge(p) {
     const su = p.attr('reference_table').support || {};
     if (!su.model) return '';
-    const icon = { gold: '🥇', silver: '🥈', bronze: '🥉' }[su.level] || '';   // unrated / unknown: no medal
-    return ' · Model **' + su.model + '**: ' + icon + ' support level **' + (su.level_text || su.level) + '**' + (su.level_means ? ' (' + su.level_means + ')' : '')
-      + (su.verified_by ? ', verified by ' + su.verified_by + ' user' + (su.verified_by === 1 ? '' : 's') : '')
-      + (su.silver_pending ? ', Silver pending (' + su.silver_pending + ')' : '') + (su.gold_pending ? ', Gold pending (' + su.gold_pending + ')' : '') + (su.help_url ? ' · [what this means](' + su.help_url + ')' : '');
+    if (!su.supported) return ' · Model **' + su.model + '**: **not supported** (no unit map)' + (su.help_url ? ' · [supported Models](' + su.help_url + ')' : '');
+    const tags = [su.oem_validated ? 'validated on OEM data' : null, su.user_validated ? "validated on users' units" : null].filter(Boolean);
+    return ' · Model **' + su.model + '**: supported' + (tags.length ? ' (' + tags.join(', ') + ')' : '') + (su.map_version ? ', map ' + su.map_version : '');
   }
   function pv(p, k) { const l = (p.ws.learned || {})[k]; if (typeof l === 'number') return l; const a = p.sv(p.Ed('p_' + k, 'number')); return a != null ? a : p.sv(p.E('fit_' + k)); }
   function learnedText(p) {
@@ -1413,15 +1406,13 @@
     if (f.start_profile) html += md('🚀 **After a start** (share of full heat): ' + f.start_profile.map((x) => x.minute + '′ ' + Math.round(x.heat * 100) + ' %').join(' · '));
     return html;
   }
-  // the heat pump's numbers (unitmap.py): their source
+  // the heat pump's numbers: the Model's unit map (mapfile.py)
   function unitMapText(p) {
     const a = p.attr('fitted_model'), u = a.unit_model;
     if (!u) return '';
-    const src = u.source === 'fitted model' ? 'the unit model' + (u.fitted_model ? ' ' + u.fitted_model : '')
-      + (u.build_s != null ? ', grid of ' + u.solves + ' points built in ' + u.build_s + ' s' : '')
-      : u.source === 'table' ? 'the reference table (no fitted model for this Model)' : 'the built-in defaults (no fitted model, no table)';
-    let s = '⚙️ **Heat per Hz, COP, lowest and highest output from:** ' + src + '.' + (u.note ? ' *' + u.note + '*' : '');
-    return md(s);
+    const src = u.source === 'unit map' ? 'the unit map of ' + (a.model || 'this Model') + (u.map_version ? ' (' + u.map_version + ')' : '')
+      : 'no unit map: ' + (u.map_file || 'not supported') + ' (no plan)';
+    return md('⚙️ **Heat per Hz, COP, lowest and highest output from:** ' + src + '.');
   }
   function balanceText(p) {
     const hb = p.attr('fit_status').heat_balance; if (!hb) return md('*No fit yet.*');

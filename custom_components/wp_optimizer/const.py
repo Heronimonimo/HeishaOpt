@@ -4,7 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from .config import CFG
-from .reference_tables_data import TABLES
+from .mapfile import codes as _map_codes
 from .model import Params
 
 DOMAIN = "wp_optimizer"
@@ -190,8 +190,8 @@ def comfort_from_old(old: dict) -> dict:
 # former settings, fixed since step 7 (no entity): in coordinator.settings like the others, so the code reads them alike
 INTERNAL_SETTINGS = dict(CFG["internal_settings"])
 TIMES = {k: (e["name"], e["default"]) for k, e in CFG["settings_times"].items()}   # key: (name, default "HH:MM")
-SELECTS = {  # key: (name, options, default, icon); append_tables: the capacity-table models after the options
-    k: (e["name"], [*e["options"], *(sorted(TABLES) if e.get("append_tables") else [])], e["default"], e["icon"])
+SELECTS = {  # key: (name, options, default, icon); append_models: the supported Models (the manifest) after the options
+    k: (e["name"], [*e["options"], *(_map_codes() if e.get("append_models") else [])], e["default"], e["icon"])
     for k, e in CFG["settings_selects"].items()
 }
 SWITCHES = {k: (e["name"], e["default"], e["icon"]) for k, e in CFG["settings_switches"].items()}   # key: (name, default, icon)

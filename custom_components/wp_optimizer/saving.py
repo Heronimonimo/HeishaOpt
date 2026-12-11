@@ -403,6 +403,9 @@ class SavingTracker:
         if getattr(c, "fit", None) is None:
             self.message = "waiting for the first House model fit"
             return
+        if c.unit_model() is None:
+            self.message = "no unit map (Model not supported, or its map not loaded yet)"
+            return
         tz, now = dt_util.get_default_time_zone(), dt_util.now()
         rows = [list(r) for r in c.mhist.rows]
         todo = days_to_compute(rows, self.days, now.date(), tz, now.timestamp())

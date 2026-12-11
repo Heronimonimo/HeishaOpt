@@ -23,7 +23,6 @@ from .config import CFG
 
 _LOGGER = logging.getLogger(__name__)
 _C = CFG["frequency_report"]
-STEERING_MIN_POINTS = int(_C["steering_min_points"])
 DAYS = int(_C["days"])
 REFRESH_S = float(_C["refresh_h"]) * 3600.0
 MIN_RUN_HZ = float(_C["min_run_hz"])
@@ -34,7 +33,7 @@ MIN_HOURS = int(_C["min_hours"])
 
 REPO = "https://github.com/Heronimonimo/HeishaOpt"
 FORMAT = 1
-SUPPORTED, NO_LIMITS, UNSUPPORTED = "supported", "no frequency limits", "unsupported"
+SUPPORTED, UNSUPPORTED = "supported", "unsupported"
 
 
 def _num(v) -> bool:
@@ -42,21 +41,13 @@ def _num(v) -> bool:
 
 
 # ------------------------------------------------------------------------------------------------ the steering gate
-def steering_support(model_code: str | None, model: dict | None, has_table: bool,
-                     min_points: int = STEERING_MIN_POINTS) -> dict:
-    """{state, reason, points}: SUPPORTED when the Model file gives max_hz at min_points grid points or has
-    frequency_max_steps with a value; NO_LIMITS when it has a Model file or a Panasonic table but too few; UNSUPPORTED
-    without either (no KEYMARK or Panasonic data)."""
-    if not model and not has_table:
-        return {"state": UNSUPPORTED, "points": 0,
-                "reason": f"no Panasonic table and no Model file for {model_code or 'this heat pump'}"}
-    steps = [s for s in (model or {}).get("frequency_max_steps") or [] if isinstance(s, dict) and _num(s.get("max_hz"))]
-    pts = sum(1 for r in (model or {}).get("frequency_limits") or [] if isinstance(r, dict) and _num(r.get("max_hz")))
-    if steps or pts >= min_points:
-        return {"state": SUPPORTED, "points": max(pts, len(steps)), "reason": None}
-    return {"state": NO_LIMITS, "points": pts,
-            "reason": f"the Model file gives the maximum compressor frequency at {pts} of the {min_points} outdoor "
-                      "temperatures needed"}
+def steering_support(model_code: str | None, entry: dict | None) -> dict:
+    """{state, reason}: SUPPORTED when the manifest lists the Model (its map and frequency limits come with it, checked
+    by tools/modelbuild/map_manifest.py), else UNSUPPORTED."""
+    if entry:
+        return {"state": SUPPORTED, "reason": None}
+    return {"state": UNSUPPORTED,
+            "reason": f"no unit map for {model_code or 'this heat pump (model unknown)'}: not supported"}
 
 
 # ------------------------------------------------------------------------------------------------ the hourly report
@@ -136,26 +127,22 @@ class FrequencyReportMixin:
     _support_cache: tuple | None = None
 
     def steering_live(self) -> bool:
-        """Mode on and the Model's frequency limits known: HeishaOpt writes to the heat pump (else shadow)."""
+        """Mode on and the Model supported (in the manifest): HeishaOpt writes to the heat pump (else shadow)."""
         return self.settings.get("mode") == "on" and self.steering_support()["state"] == SUPPORTED
 
     def steering_support(self) -> dict:
         """The gate for this unit's Model (cached per Model: called on every control tick)."""
-        from .reference_tables import TABLES
-        code = getattr(self, "table_key", None)
+        from .mapfile import entry_for
+        code = getattr(self, "model_code", None)
         if self._support_cache is not None and self._support_cache[0] == code:
             return self._support_cache[1]
-        try:
-            model = (self.fitted_model().models or {}).get(code or "")
-        except Exception:  # noqa: BLE001 - the hardware files are optional
-            model = None
-        st = steering_support(code, model, bool(code and TABLES.get(code)))
+        st = steering_support(code, entry_for(code))
         self._support_cache = (code, st)
         if st["state"] != self._support_logged:
             self._support_logged = st["state"]
             if st["state"] != SUPPORTED:
-                _LOGGER.info("HeishaOpt does not steer %s (%s: %s); mode on runs as shadow. The panel asks for the "
-                                "unit's frequency data.", code or "this heat pump", st["state"], st["reason"])
+                _LOGGER.info("HeishaOpt does not steer %s (%s); mode on runs as shadow. The panel asks for the "
+                             "unit's frequency data.", code or "this heat pump", st["reason"])
         return st
 
     async def async_frequency_report(self, force: bool = False) -> None:
@@ -200,10 +187,10 @@ class FrequencyReportMixin:
 
     def support_panel(self) -> dict:
         """The panel's box: the gate, the report's numbers and the prefilled issue link (None below min_hours)."""
-        from .unit_factors import _integration_version
+        from .unit import _integration_version
         st = self.steering_support()
         res = self._freq_report or {}
-        out = {**st, "model": getattr(self, "table_key", None), "hours": res.get("hours", 0), "min_hours": MIN_HOURS,
+        out = {**st, "model": getattr(self, "model_code", None), "hours": res.get("hours", 0), "min_hours": MIN_HOURS,
                "missing": res.get("missing"), "error": res.get("error"), "ready": self._freq_report is not None,
                "url": None, "bins": len(res.get("bins") or [])}
         if st["state"] != SUPPORTED and res.get("hours", 0) >= MIN_HOURS:

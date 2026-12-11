@@ -1,0 +1,25 @@
+# Validation of the shipped maps per Model (owner, 11 Dec 2026): written into the integration's maps/manifest.json by
+# tools/modelbuild/map_manifest.py as labels only (true / false); the evidence stays here. A Model in the manifest is
+# supported; the labels gate nothing. null: not validated on that kind of data.
+#   oem_validated   on public OEM data (heatpumpmonitor.org units of that Model, CC BY 4.0)
+#   user_validated  on users' own units (local checks, aggregates only)
+MDC05J3E5:
+  oem_validated: null
+  user_validated:
+    date: "2026-12-11"
+    round: "SVA19"
+    units: 1
+    day_error_pct: 2.5
+    note: "the owner's unit, local check of SVA19 A (not uploaded)"
+MDC07J3E5:
+  oem_validated:
+    date: "2026-12-11"
+    round: "SVA19V"
+    units: 4
+    day_error_pct: 8.63
+    bias_pct: 4.13
+    note: "SVA19 A on OEM units 159, 548, 607, 731 (steady at the 5-min mean heat)"
+  user_validated: null
+MDC09J3E5:
+  oem_validated: null
+  user_validated: null

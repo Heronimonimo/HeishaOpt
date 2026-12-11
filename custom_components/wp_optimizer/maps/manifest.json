@@ -1,36 +1,645 @@
 {
- "format": 1,
+ "format": 2,
  "source": "branch maps @ cc11b4f4ef021298b93987cf48af2b616eec8726",
  "maps": [
   {
-   "name": "WH-MDC05J3E5 5 1ph HP",
    "code": "MDC05J3E5",
-   "map_version": "2026.12.11-2",
-   "file": "MDC05J3E5-2026.12.11-2.map.gz",
-   "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/cc11b4f4ef021298b93987cf48af2b616eec8726/J/MDC05J3E5-2026.12.11-2.map.gz",
-   "size": 5432047,
-   "sha256": "3d19a366c034fd152388f2afe35956d3dd369693c92b913d601c4ed1ff628bf7",
-   "electronics_kw": 0.01
+   "model": "WH-MDC05J3E5",
+   "series": "J",
+   "heishamon": [
+    {
+     "bytes": "C2 D3 0B 33 65 B2 D3 0B 94 65",
+     "label": "WH-MDC05J3E5 5 1ph HP",
+     "kw": 5
+    },
+    {
+     "bytes": "C2 D3 0C 33 65 B2 D3 0B 94 65",
+     "label": "WH-MDC05J3E5 5 1ph HP (new version)",
+     "kw": 5
+    },
+    {
+     "bytes": "C2 D3 0D 33 65 B2 D3 0B 94 65",
+     "label": "WH-MDC05J3E5 5 1ph HP - J Series",
+     "kw": 5
+    }
+   ],
+   "aliases": [],
+   "map": {
+    "version": "2026.12.11-2",
+    "file": "MDC05J3E5-2026.12.11-2.map.gz",
+    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/cc11b4f4ef021298b93987cf48af2b616eec8726/J/MDC05J3E5-2026.12.11-2.map.gz",
+    "size": 5432047,
+    "sha256": "3d19a366c034fd152388f2afe35956d3dd369693c92b913d601c4ed1ff628bf7",
+    "electronics_kw": 0.01
+   },
+   "frequency": {
+    "grid": [
+     -20,
+     -15,
+     -10,
+     -7,
+     -2,
+     2,
+     7,
+     12,
+     15,
+     20
+    ],
+    "model_rows": [
+     {
+      "outdoor_c": -20,
+      "min_hz": 19.5,
+      "max_hz": 68.5,
+      "min_stable_hz": null,
+      "min_hz_confidence": "high",
+      "max_hz_confidence": "medium"
+     },
+     {
+      "outdoor_c": -15,
+      "min_hz": 19.5,
+      "max_hz": 68.5,
+      "min_stable_hz": null,
+      "min_hz_confidence": "high",
+      "max_hz_confidence": "medium"
+     },
+     {
+      "outdoor_c": -10,
+      "min_hz": 19.5,
+      "max_hz": 58.5,
+      "min_stable_hz": null,
+      "min_hz_confidence": "high",
+      "max_hz_confidence": "high"
+     },
+     {
+      "outdoor_c": -7,
+      "min_hz": 19.5,
+      "max_hz": 58.5,
+      "min_stable_hz": null,
+      "min_hz_confidence": "high",
+      "max_hz_confidence": "high"
+     },
+     {
+      "outdoor_c": -2,
+      "min_hz": 19.5,
+      "max_hz": 46.5,
+      "min_stable_hz": null,
+      "confidence": "high"
+     },
+     {
+      "outdoor_c": 2,
+      "min_hz": 19.5,
+      "max_hz": 46.5,
+      "min_stable_hz": null,
+      "confidence": "high"
+     },
+     {
+      "outdoor_c": 7,
+      "min_hz": 19.5,
+      "max_hz": 33.5,
+      "min_stable_hz": null,
+      "confidence": "high"
+     },
+     {
+      "outdoor_c": 12,
+      "min_hz": 19.5,
+      "max_hz": 33.5,
+      "min_stable_hz": null,
+      "confidence": "high"
+     },
+     {
+      "outdoor_c": 15,
+      "min_hz": 19.5,
+      "max_hz": 33.5,
+      "min_stable_hz": null,
+      "confidence": "high"
+     },
+     {
+      "outdoor_c": 20,
+      "min_hz": 19.5,
+      "max_hz": 33.5,
+      "min_stable_hz": null,
+      "confidence": "high"
+     }
+    ],
+    "series_rows": null,
+    "max_steps": [
+     {
+      "up_to_c": -11,
+      "max_hz": 68.5,
+      "confidence": "medium"
+     },
+     {
+      "up_to_c": -4,
+      "max_hz": 58.5,
+      "confidence": "high"
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 46.5,
+      "confidence": "high"
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 33.5,
+      "confidence": "high"
+     }
+    ]
+   },
+   "operating_range": {
+    "heating": {
+     "outdoor_c": {
+      "min": -20,
+      "max": 35
+     },
+     "outlet_c": {
+      "min": 20,
+      "max": [
+       {
+        "outdoor_c": -15,
+        "max": 55
+       },
+       {
+        "outdoor_c": -10,
+        "max": 60
+       }
+      ]
+     },
+     "flow_lpm": {
+      "min": 7,
+      "max": 31
+     }
+    },
+    "cooling": {
+     "outdoor_c": {
+      "min": 10,
+      "max": 43
+     },
+     "outlet_c": {
+      "min": 5,
+      "max": 20
+     },
+     "flow_lpm": {
+      "min": 7,
+      "max": null
+     }
+    }
+   },
+   "deice": {
+    "pipe_line_c": [
+     [
+      -20,
+      -26
+     ],
+     [
+      5,
+      -6
+     ]
+    ],
+    "min_heating_min": 35,
+    "pipe_below_min": 3,
+    "auto_force_after_h": 3,
+    "auto_force_below_outdoor_c": 5,
+    "fallback": []
+   },
+   "refrigerant": {
+    "name": "R32",
+    "tsat": {
+     "scale": 1.9616967927458087,
+     "coefficients": [
+      6.624903425344152,
+      64.3976573046144,
+      15.379429364881396,
+      2.8953176446956768,
+      0.3452937263418221,
+      -0.2101432858571446,
+      -0.6623339766795233,
+      -0.3982269795121116
+     ]
+    }
+   },
+   "oem_validated": false,
+   "user_validated": true
   },
   {
-   "name": "WH-MDC07J3E5 7 1ph HP",
    "code": "MDC07J3E5",
-   "map_version": "2026.12.11-2",
-   "file": "MDC07J3E5-2026.12.11-2.map.gz",
-   "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/cc11b4f4ef021298b93987cf48af2b616eec8726/J/MDC07J3E5-2026.12.11-2.map.gz",
-   "size": 6956447,
-   "sha256": "2bb44ff694dc62affd272cf457a255050d5c0b2d97d9a155a575967e34c698a4",
-   "electronics_kw": 0.01
+   "model": "WH-MDC07J3E5",
+   "series": "J",
+   "heishamon": [
+    {
+     "bytes": "C2 D3 0B 34 65 B2 D3 0B 95 65",
+     "label": "WH-MDC07J3E5 7 1ph HP",
+     "kw": 7
+    },
+    {
+     "bytes": "C2 D3 0C 34 65 B2 D3 0B 95 65",
+     "label": "WH-MDC07J3E5 7 1ph HP (new version)",
+     "kw": 7
+    }
+   ],
+   "aliases": [],
+   "map": {
+    "version": "2026.12.11-2",
+    "file": "MDC07J3E5-2026.12.11-2.map.gz",
+    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/cc11b4f4ef021298b93987cf48af2b616eec8726/J/MDC07J3E5-2026.12.11-2.map.gz",
+    "size": 6956447,
+    "sha256": "2bb44ff694dc62affd272cf457a255050d5c0b2d97d9a155a575967e34c698a4",
+    "electronics_kw": 0.01
+   },
+   "frequency": {
+    "grid": [
+     -20,
+     -15,
+     -10,
+     -7,
+     -2,
+     2,
+     7,
+     12,
+     15,
+     20
+    ],
+    "model_rows": [
+     {
+      "outdoor_c": -20,
+      "min_hz": 19.5,
+      "max_hz": 78.5,
+      "min_stable_hz": null,
+      "min_hz_confidence": "high",
+      "max_hz_confidence": "low"
+     },
+     {
+      "outdoor_c": -15,
+      "min_hz": 19.5,
+      "max_hz": 78.5,
+      "min_stable_hz": null,
+      "min_hz_confidence": "high",
+      "max_hz_confidence": "low"
+     },
+     {
+      "outdoor_c": -10,
+      "min_hz": 19.5,
+      "max_hz": 78.5,
+      "min_stable_hz": null,
+      "min_hz_confidence": "high",
+      "max_hz_confidence": "low"
+     },
+     {
+      "outdoor_c": -7,
+      "min_hz": 19.5,
+      "max_hz": 78.5,
+      "min_stable_hz": null,
+      "min_hz_confidence": "high",
+      "max_hz_confidence": "low"
+     },
+     {
+      "outdoor_c": -2,
+      "min_hz": 19.5,
+      "max_hz": 68.5,
+      "min_stable_hz": null,
+      "min_hz_confidence": "high",
+      "max_hz_confidence": "low"
+     },
+     {
+      "outdoor_c": 2,
+      "min_hz": 19.5,
+      "max_hz": null,
+      "min_stable_hz": null,
+      "confidence": "high"
+     },
+     {
+      "outdoor_c": 7,
+      "min_hz": 19.5,
+      "max_hz": null,
+      "min_stable_hz": null,
+      "confidence": "high"
+     },
+     {
+      "outdoor_c": 12,
+      "min_hz": 19.5,
+      "max_hz": null,
+      "min_stable_hz": null,
+      "confidence": "high"
+     },
+     {
+      "outdoor_c": 15,
+      "min_hz": 19.5,
+      "max_hz": null,
+      "min_stable_hz": null,
+      "confidence": "high"
+     },
+     {
+      "outdoor_c": 20,
+      "min_hz": 19.5,
+      "max_hz": null,
+      "min_stable_hz": null,
+      "confidence": "high"
+     }
+    ],
+    "series_rows": null,
+    "max_steps": [
+     {
+      "up_to_c": -4,
+      "max_hz": 78.5,
+      "confidence": "low"
+     },
+     {
+      "up_to_c": -2,
+      "max_hz": 68.5,
+      "confidence": "low"
+     },
+     {
+      "up_to_c": null,
+      "max_hz": null
+     }
+    ]
+   },
+   "operating_range": {
+    "heating": {
+     "outdoor_c": {
+      "min": -20,
+      "max": 35
+     },
+     "outlet_c": {
+      "min": 20,
+      "max": [
+       {
+        "outdoor_c": -15,
+        "max": 55
+       },
+       {
+        "outdoor_c": -10,
+        "max": 60
+       }
+      ]
+     },
+     "flow_lpm": {
+      "min": 7,
+      "max": 31
+     }
+    },
+    "cooling": {
+     "outdoor_c": {
+      "min": 10,
+      "max": 43
+     },
+     "outlet_c": {
+      "min": 5,
+      "max": 20
+     },
+     "flow_lpm": {
+      "min": 7,
+      "max": null
+     }
+    }
+   },
+   "deice": {
+    "pipe_line_c": [
+     [
+      -20,
+      -26
+     ],
+     [
+      5,
+      -6
+     ]
+    ],
+    "min_heating_min": 35,
+    "pipe_below_min": 3,
+    "auto_force_after_h": 3,
+    "auto_force_below_outdoor_c": 5,
+    "fallback": []
+   },
+   "refrigerant": {
+    "name": "R32",
+    "tsat": {
+     "scale": 1.9616967927458087,
+     "coefficients": [
+      6.624903425344152,
+      64.3976573046144,
+      15.379429364881396,
+      2.8953176446956768,
+      0.3452937263418221,
+      -0.2101432858571446,
+      -0.6623339766795233,
+      -0.3982269795121116
+     ]
+    }
+   },
+   "oem_validated": true,
+   "user_validated": false
   },
   {
-   "name": "WH-MDC09J3E5 9 1ph HP",
    "code": "MDC09J3E5",
-   "map_version": "2026.12.11-2",
-   "file": "MDC09J3E5-2026.12.11-2.map.gz",
-   "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/cc11b4f4ef021298b93987cf48af2b616eec8726/J/MDC09J3E5-2026.12.11-2.map.gz",
-   "size": 7461702,
-   "sha256": "8d06a70ddd68246a118bd4ddd0e3cc9b1c14499fcb5d17d6103146729d0d466c",
-   "electronics_kw": 0.01
+   "model": "WH-MDC09J3E5",
+   "series": "J",
+   "heishamon": [
+    {
+     "bytes": "C2 D3 0B 35 65 B2 D3 0B 96 65",
+     "label": "WH-MDC09J3E5 9 1ph HP",
+     "kw": 9
+    },
+    {
+     "bytes": "C2 D3 0C 35 65 B2 D3 0B 96 65",
+     "label": "WH-MDC09J3E5 9 1ph HP (new version?)",
+     "kw": 9
+    },
+    {
+     "bytes": "C2 D3 0D 35 65 B2 D3 0B 96 65",
+     "label": "WH-MDC09J3E5-1 9 1ph HP",
+     "kw": 9
+    }
+   ],
+   "aliases": [],
+   "map": {
+    "version": "2026.12.11-2",
+    "file": "MDC09J3E5-2026.12.11-2.map.gz",
+    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/cc11b4f4ef021298b93987cf48af2b616eec8726/J/MDC09J3E5-2026.12.11-2.map.gz",
+    "size": 7461702,
+    "sha256": "8d06a70ddd68246a118bd4ddd0e3cc9b1c14499fcb5d17d6103146729d0d466c",
+    "electronics_kw": 0.01
+   },
+   "frequency": {
+    "grid": [
+     -20,
+     -15,
+     -10,
+     -7,
+     -2,
+     2,
+     7,
+     12,
+     15,
+     20
+    ],
+    "model_rows": [
+     {
+      "outdoor_c": -20,
+      "min_hz": 19.5,
+      "max_hz": 88.5,
+      "min_stable_hz": null,
+      "min_hz_confidence": "high",
+      "max_hz_confidence": "low"
+     },
+     {
+      "outdoor_c": -15,
+      "min_hz": 19.5,
+      "max_hz": 88.5,
+      "min_stable_hz": null,
+      "min_hz_confidence": "high",
+      "max_hz_confidence": "low"
+     },
+     {
+      "outdoor_c": -10,
+      "min_hz": 19.5,
+      "max_hz": 88.5,
+      "min_stable_hz": null,
+      "min_hz_confidence": "high",
+      "max_hz_confidence": "low"
+     },
+     {
+      "outdoor_c": -7,
+      "min_hz": 19.5,
+      "max_hz": 78.5,
+      "min_stable_hz": null,
+      "min_hz_confidence": "high",
+      "max_hz_confidence": "low"
+     },
+     {
+      "outdoor_c": -2,
+      "min_hz": 19.5,
+      "max_hz": 78.5,
+      "min_stable_hz": null,
+      "min_hz_confidence": "high",
+      "max_hz_confidence": "low"
+     },
+     {
+      "outdoor_c": 2,
+      "min_hz": 19.5,
+      "max_hz": null,
+      "min_stable_hz": null,
+      "confidence": "high"
+     },
+     {
+      "outdoor_c": 7,
+      "min_hz": 19.5,
+      "max_hz": null,
+      "min_stable_hz": null,
+      "confidence": "high"
+     },
+     {
+      "outdoor_c": 12,
+      "min_hz": 19.5,
+      "max_hz": null,
+      "min_stable_hz": null,
+      "confidence": "high"
+     },
+     {
+      "outdoor_c": 15,
+      "min_hz": 19.5,
+      "max_hz": null,
+      "min_stable_hz": null,
+      "confidence": "high"
+     },
+     {
+      "outdoor_c": 20,
+      "min_hz": 19.5,
+      "max_hz": null,
+      "min_stable_hz": null,
+      "confidence": "high"
+     }
+    ],
+    "series_rows": null,
+    "max_steps": [
+     {
+      "up_to_c": -10,
+      "max_hz": 88.5,
+      "confidence": "low"
+     },
+     {
+      "up_to_c": -2,
+      "max_hz": 78.5,
+      "confidence": "low"
+     },
+     {
+      "up_to_c": null,
+      "max_hz": null
+     }
+    ]
+   },
+   "operating_range": {
+    "heating": {
+     "outdoor_c": {
+      "min": -20,
+      "max": 35
+     },
+     "outlet_c": {
+      "min": 20,
+      "max": [
+       {
+        "outdoor_c": -15,
+        "max": 55
+       },
+       {
+        "outdoor_c": -10,
+        "max": 60
+       }
+      ]
+     },
+     "flow_lpm": {
+      "min": 7,
+      "max": 31
+     }
+    },
+    "cooling": {
+     "outdoor_c": {
+      "min": 10,
+      "max": 43
+     },
+     "outlet_c": {
+      "min": 5,
+      "max": 20
+     },
+     "flow_lpm": {
+      "min": 7,
+      "max": null
+     }
+    }
+   },
+   "deice": {
+    "pipe_line_c": [
+     [
+      -20,
+      -26
+     ],
+     [
+      5,
+      -6
+     ]
+    ],
+    "min_heating_min": 35,
+    "pipe_below_min": 3,
+    "auto_force_after_h": 3,
+    "auto_force_below_outdoor_c": 5,
+    "fallback": []
+   },
+   "refrigerant": {
+    "name": "R32",
+    "tsat": {
+     "scale": 1.9616967927458087,
+     "coefficients": [
+      6.624903425344152,
+      64.3976573046144,
+      15.379429364881396,
+      2.8953176446956768,
+      0.3452937263418221,
+      -0.2101432858571446,
+      -0.6623339766795233,
+      -0.3982269795121116
+     ]
+    }
+   },
+   "oem_validated": false,
+   "user_validated": false
   }
  ]
 }

@@ -161,7 +161,7 @@ class LiveMixin:
         self.room_filter.sample(now, room_heat, t_out_now)
         elec = self._kw(SRC_ELEC)
         self.elec_now = elec
-        self.fitted_track(now, running, self.elec_now, self.heat_power)   # unit factors; fitted model in shadow (unit_factors)
+        self.fitted_track(now, running, self.elec_now, self.heat_power)   # the unit map against the measurements (unit.py)
         self.mhist.sample(now, self.house_heat_power, elec, self.dhw_now, self.heat_power)
         self.cop_now = self._cop(now, total, elec)
         pipe = _float(hass, src.get(SRC_PIPE))
@@ -447,9 +447,10 @@ class LiveMixin:
         """The heat (kW) at the live frequency limit from the power limit (None: not capped)."""
         hz = getattr(self, "hz_power", None)
         t_out = _float(self.hass, self.sources.get(SRC_OUTDOOR))
-        if hz is None or t_out is None:
+        p = self.params()
+        if hz is None or t_out is None or p.unit is None:
             return None
-        return round(heat_at(self.params(), hz, t_out, None, _float(self.hass, self.sources.get(SRC_HUMIDITY))), 2)
+        return round(heat_at(p, hz, t_out, None, _float(self.hass, self.sources.get(SRC_HUMIDITY))), 2)
 
     def _power_limit_info(self, step: dict | None) -> dict | None:
         """Load balancing now (powerlimit.py): the limit, the electricity measured, the heat cap, the model's correction."""

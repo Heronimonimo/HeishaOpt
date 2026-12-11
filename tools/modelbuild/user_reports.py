@@ -11,7 +11,7 @@ and learned limits: no location, no entity names, no raw data. A maintainer acce
     heishaopt_model_report: 1
     model: "MDC05J3E5"
     heishaopt_version: "0.29.0"
-    fitted_model_round: "Y"
+    map_version: "Y"
     heating_days: 7.6
     electricity_mae_pct: 2.4
     electricity_bias_pct: 0.0
@@ -45,7 +45,7 @@ OUT = os.path.join(HERE, 'config', 'user_reports.yaml')
 BASE = os.path.join(HERE, 'config', 'base.yaml')
 FIELDS_NUM = ('heating_days', 'electricity_mae_pct', 'electricity_bias_pct', 'heat_mae_pct', 'heat_bias_pct')
 # heating_days, heat_mae_pct, heat_bias_pct: older reports only (the integration no longer sends them)
-FIELDS_STR = ('model', 'heishaopt_version', 'fitted_model_round', 'note')
+FIELDS_STR = ('model', 'heishaopt_version', 'map_version', 'note')
 
 
 def _parse_text(text: str) -> dict:
@@ -149,7 +149,7 @@ def to_yaml(reports: list[dict]) -> str:
          'reports:']
     for r in reports:
         L.append(f'  - model: {_q(r["model"])}')
-        for k in ('issue', 'source', 'date', 'accepted', 'heishaopt_version', 'fitted_model_round', *FIELDS_NUM[0:],
+        for k in ('issue', 'source', 'date', 'accepted', 'heishaopt_version', 'map_version', *FIELDS_NUM[0:],
                   'deice_rule_contradicted', 'note'):
             if k in ('model',) or k not in r or r[k] is None:
                 continue

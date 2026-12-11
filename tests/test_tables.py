@@ -3,6 +3,7 @@ import importlib, os, sys, types
 
 PKG = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), "..", "custom_components", "wp_optimizer")
 pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG]; sys.modules["wpo"] = pkg
+from unit_fixture import DefaultUnit  # noqa: E402  (the stand-in heat pump; the integration has only unit maps)
 ht = importlib.import_module("wpo.reference_tables"); opt = importlib.import_module("wpo.optimizer")
 model = importlib.import_module("wpo.model"); T = importlib.import_module("wpo.reference_tables_data").TABLES
 
@@ -25,7 +26,7 @@ assert abs(ht.cop(t, 7, 35) - 5000 / 990) < 1e-9
 print("lookup + interpolation ok; MDC05 at -3 °C/40 °C: %.2f kW, COP A7W35 %.2f" % (mid, ht.cop(t, 7, 35)))
 
 # optimiser: cold day, the table caps the output below the linear default (5 kW + 0.08/K)
-p = model.Params(heat_loss=0.25, thermal_mass=8, unit=model.DefaultUnit(qmin=1.5, qmax0=9.0, qmax1=0.0))
+p = model.Params(heat_loss=0.25, thermal_mass=8, unit=DefaultUnit(qmin=1.5, qmax0=9.0, qmax1=0.0))
 steps = [opt.Step(ts=i * 900, dt_h=0.25, price=0.25, t_out=-15, wind=10, irr=0, tmin=20, target=20.5, tmax=21.5)
          for i in range(48)]
 for name, s in [("no table", opt.Settings()), ("MDC05 table", opt.Settings(table=t, flow_max=45)),

@@ -10,6 +10,7 @@ import ha_stub
 ha_stub.install()
 PKG = os.path.join(HERE, "..", "custom_components", "wp_optimizer")
 pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG]; sys.modules["wpo"] = pkg
+from unit_fixture import DefaultUnit  # noqa: E402
 C = importlib.import_module("wpo.coordinator")
 
 src = {"room": "sensor.room", "price": "sensor.price", "weather": "weather.knmi", "outdoor": "sensor.knmi_t",
@@ -35,7 +36,8 @@ def setup(forecast, settled=True):
     s.set("switch.defrost_routine", "off"); s.set("sensor.valve", "Room")
     coord = C.WpoCoordinator(hass, ha_stub.sys.modules["homeassistant.config_entries"].ConfigEntry(src))
     # no home location in this stub: the weather entity (Open-Meteo: test_coordinator_parts)
-    coord.settings["series_shadow"] = False            # on by default; its once-a-minute solve slows long simulations
+    stub = DefaultUnit()                               # the stand-in heat pump (the integration has only unit maps)
+    coord.unit_model = lambda: stub
     # the stand-in unit has no Model sensor: taken as a Model with known frequency limits (else mode on runs as shadow,
     # frequency_report.py; tested there and in test_frequency_report)
     coord._support_cache = (None, {"state": "supported", "points": 10, "reason": None})

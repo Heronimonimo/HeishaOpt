@@ -20,6 +20,7 @@ ha_stub.install()
 pkg = types.ModuleType("wpo")
 pkg.__path__ = [os.path.join(HERE, "..", "custom_components", "wp_optimizer")]
 sys.modules["wpo"] = pkg
+from unit_fixture import DefaultUnit  # noqa: E402  (the stand-in heat pump; the integration has only unit maps)
 M = importlib.import_module("wpo.model")
 O = importlib.import_module("wpo.optimizer")
 HT = importlib.import_module("wpo.reference_tables")
@@ -30,7 +31,7 @@ s = O.Settings(table=HT.TABLES["MDC05J3E5"], capacity_learned=True, min_on_steps
 # ---------------------------------------------------------------- 1. COP and thermal mass with a flat price
 p = M.Params(heat_loss=0.25, heat_loss_wind=0.0, thermal_mass=30.0, sun_gain=0.0, sun_gain_slow=0.0, internal_gain=1.2,
              emitter_u=0.12, emitter_n=1.3,
-             unit=M.DefaultUnit(cop_part=0.112, hz_kw0=0.1097, hz_kw1=0.0048, qmin=1.3, qmin_out=0.04))
+             unit=DefaultUnit(cop_part=0.112, hz_kw0=0.1097, hz_kw1=0.0048, qmin=1.3, qmin_out=0.04))
 
 
 def t_out(k):                                        # −3 °C at 03:00 … +7 °C at 15:00 (step 0 = midnight)
@@ -68,7 +69,7 @@ print("flat price: COP and thermal mass used")
 # ---------------------------------------------------------------- 2. ties: fewer starts
 p2 = M.Params(heat_loss=0.22541, heat_loss_wind=0.00195, thermal_mass=36.83, sun_gain=0.03472, sun_gain_slow=-0.03605,
               internal_gain=1.2325 + 0.309, emitter_u=0.10342, emitter_n=1.4,
-              unit=M.DefaultUnit(cop_part=0.112, hz_kw0=0.1097, hz_kw1=0.0048, qmin=2.247, qmin_out=0.0806))
+              unit=DefaultUnit(cop_part=0.112, hz_kw0=0.1097, hz_kw1=0.0048, qmin=2.247, qmin_out=0.0806))
 night = [O.Step(ts=k * 900.0, dt_h=0.25, price=PRICE, t_out=4 + 4 * math.cos(((k * 0.25) - 15) / 24 * 2 * math.pi),
                 wind=3.0, irr=0.0, tmin=20.6, hmin=20.3, target=20.9, tmax=21.6, hmax=22.0, qmax=5.9, qmax_off=4.2)
          for k in range(96)]

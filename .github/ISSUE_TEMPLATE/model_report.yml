@@ -22,7 +22,7 @@ body:
         heishaopt_model_report: 1
         model: "MDC05J3E5"
         heishaopt_version: "0.29.0"
-        fitted_model_round: "Y"
+        map_version: "Y"
         electricity_mae_pct: 3.0
         electricity_bias_pct: 0.0
         frequency_limits:

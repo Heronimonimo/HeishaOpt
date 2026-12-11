@@ -4,6 +4,7 @@ import importlib, math, os, random, sys, types
 
 PKG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "custom_components", "wp_optimizer")
 pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG]; sys.modules["wpo"] = pkg
+from unit_fixture import DefaultUnit  # noqa: E402  (the stand-in heat pump; the integration has only unit maps)
 model = importlib.import_module("wpo.model")
 F = importlib.import_module("wpo.fit")
 opt = importlib.import_module("wpo.optimizer")
@@ -82,7 +83,7 @@ print("sun delay tests ok")
 # ---------------------------------------------------------------- COP frost zone
 assert model.defrost_zone(-15) == model.defrost_zone(1) == 1.0 and model.defrost_zone(7) == 0.0
 assert abs(model.defrost_zone(4) - 0.5) < 1e-9
-pc = P(unit=model.DefaultUnit(cop_k=0.36, cop_defrost=-0.95, cop_m=1.7))
+pc = P(unit=DefaultUnit(cop_k=0.36, cop_defrost=-0.95, cop_m=1.7))
 cops = [model.cop(pc, 35.0, t) for t in range(-10, 12, 2)]
 assert all(a <= b + 1e-9 for a, b in zip(cops, cops[1:])), cops          # never rises as it gets colder
 print("frost zone tests ok")

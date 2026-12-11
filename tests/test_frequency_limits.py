@@ -120,7 +120,7 @@ MH = importlib.import_module("wpo.measured_history")
 
 async def coordinator():
     hass, c = _T.setup(_T.fc)
-    c.table_key = "MDC07J3E5"
+    c.model_code = "MDC07J3E5"
     lim0 = c.frequency_limits()                                         # before learning: the files alone
     assert lim0 and lim0["learned"] is None and lim0["status"]["note"], lim0
     hist = run(T0, 60, 47.0, 1.0) + run(T0 + 86400, 60, [19.0, 20.0] * 30, 6.0)
@@ -132,7 +132,7 @@ async def coordinator():
     assert c.freq_steps() and dict((th, hz) for th, hz in c.freq_steps())[2] == 47.0
     y = await c.async_hardware_export()
     assert CFG.parse(y)["model"] == "MDC07J3E5" and "user export" in y
-    c.table_key = "MDC05J3E5"                                            # the Model file's steps in use
+    c.model_code = "MDC05J3E5"                                            # the Model file's steps in use
     assert c.freq_steps() == [(-11.0, 68.5), (-4.0, 58.5), (4.0, 46.5), (None, 33.5)], c.freq_steps()
 
 asyncio.run(coordinator())

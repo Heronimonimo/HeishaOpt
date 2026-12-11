@@ -1,0 +1,125 @@
+"""Write the integration's maps/manifest.json (ADR-0009): per Model everything the integration needs at runtime.
+
+A Model in the manifest is supported; one that is not, is not. Per entry:
+  code, model, series      the Model (outdoor / monobloc code) and its Series
+  heishamon                the HeishaMon entries that are this Model (TOP92 bytes, label, kW): several names can share
+                           one map (hardware/heishamon_models.yaml: outdoor_code or same_as)
+  aliases                  other unit codes that are this Model (the Model file's heishamon_codes)
+  map                      version, file, raw URL pinned to a commit of the `maps` branch, size, SHA-256
+  frequency                grid (the unit's own outdoor reading), the Model and Series rows, frequency_max_steps
+  operating_range          heating and cooling: outdoor, outlet, pump flow
+  deice                    the service manual's defrost condition (the HeishaMon defrost guard's rules)
+  refrigerant              its name and saturation temperature polynomial (the water-sensor check's physics bound)
+  oem_validated, user_validated   labels only (true / false): validated on OEM data / on users' own units; the
+                           evidence stays in config/map_validation.yaml; they gate nothing
+
+Usage: python -m modelbuild.map_manifest --maps <maps branch checkout> --commit <sha> [--out <path>]"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+
+from . import core
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
+OUT = os.path.join(REPO, "custom_components", "wp_optimizer", "maps", "manifest.json")
+VALIDATION = os.path.join(HERE, "config", "map_validation.yaml")
+RAW = "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/{sha}/{path}"
+LIMIT_KEYS = ("outdoor_c", "min_hz", "max_hz", "min_stable_hz", "confidence", "min_hz_confidence",
+              "max_hz_confidence", "min_stable_hz_confidence")
+STEP_KEYS = ("up_to_c", "max_hz", "confidence")
+MIN_MAX_POINTS = 3          # max_hz at this many grid points at least, without frequency_max_steps
+
+
+def _plain(v):
+    """A file value without its sources: {value, source} → value, source/note keys dropped, recursively."""
+    if isinstance(v, dict):
+        if "value" in v:
+            return _plain(v["value"])
+        return {k: _plain(x) for k, x in v.items() if k not in ("source", "note", "sources")}
+    if isinstance(v, list):
+        return [_plain(x) for x in v]
+    return v
+
+
+def _rows(rows, keys) -> list[dict] | None:
+    if not rows:
+        return None
+    return [{k: r[k] for k in keys if k in r} for r in rows if isinstance(r, dict)]
+
+
+def _tsat_poly(fluid: str | None) -> dict | None:
+    """The refrigerant's saturation temperature (°C) as a polynomial in ln(p MPa) (hardware/refrigerants/<fluid>.yaml)."""
+    HC, cfg = core.load_module("hardware_config"), core.load_module("config")
+    path = os.path.join(HC.DIR, "refrigerants", f"{fluid}.yaml")
+    if not fluid or not os.path.exists(path):
+        return None
+    d = cfg.load(path)["saturation_temperature_by_log_pressure"]
+    return {"scale": float(d["scale"]), "coefficients": [float(x) for x in d["coefficients"]]}
+
+
+def entry(code: str, m: dict, s: dict, hm: list[dict], mp: dict, sha: str, val: dict) -> dict:
+    HC = core.load_module("hardware_config")
+    res = HC.resolve(m, s)
+    cond = HC.deice_condition(res)
+    return {
+        "code": code, "model": m.get("model"), "series": m.get("series"),
+        "heishamon": [{"bytes": h.get("top92_bytes"), "label": h.get("top92_label"), "kw": h.get("kw")}
+                      for h in hm if h.get("outdoor_code") == code or h.get("same_as") == code],
+        "aliases": [c for c in (HC.value(m.get("heishamon_codes")) or []) if c],
+        "map": {"version": mp["map_version"], "file": os.path.basename(mp["path"]),
+                "url": RAW.format(sha=sha, path=mp["path"]), "size": mp["size"], "sha256": mp["sha256"],
+                "electronics_kw": 0.010},
+        "frequency": {"grid": list(s.get("frequency_grid_outdoor_c") or []),
+                      "model_rows": _rows(m.get("frequency_limits"), LIMIT_KEYS),
+                      "series_rows": _rows(s.get("frequency_limits"), LIMIT_KEYS),
+                      "max_steps": _rows(m.get("frequency_max_steps"), STEP_KEYS)},
+        "operating_range": _plain(res.get("operating_range") or {}),
+        "deice": cond if cond.get("pipe_line_c") else None,
+        "refrigerant": {"name": HC.value(res.get("refrigerant")),
+                        "tsat": _tsat_poly(HC.value(res.get("refrigerant")))},
+        "oem_validated": bool((val.get(code) or {}).get("oem_validated")),
+        "user_validated": bool((val.get(code) or {}).get("user_validated")),
+    }
+
+
+def build(maps_dir: str, sha: str) -> dict:
+    HC = core.load_module("hardware_config")
+    cfg = core.load_module("config")
+    models, series = HC.load_models(), HC.load_series()
+    hm = [h for h in cfg.load(os.path.join(HC.DIR, "heishamon_models.yaml")).get("models") or [] if isinstance(h, dict)]
+    val = cfg.load(VALIDATION) or {}
+    with open(os.path.join(maps_dir, "manifest.json"), encoding="utf-8") as f:
+        src = json.load(f)
+    out = []
+    for mp in src["maps"]:
+        code = mp["code"]
+        m = models[code]
+        e = entry(code, m, series[m["series"]], hm, mp, sha, val)
+        fr = e["frequency"]
+        if not (fr["max_steps"] or sum(1 for r in fr["model_rows"] or [] if r.get("max_hz") is not None) >= MIN_MAX_POINTS):
+            raise SystemExit(f"{code}: no frequency_max_steps and max_hz at fewer than {MIN_MAX_POINTS} grid points; "
+                             "a Model in the manifest is steered, so its maximum frequency must be known")
+        if not e["heishamon"] and not e["aliases"]:
+            raise SystemExit(f"{code}: no HeishaMon entry is this Model (heishamon_models.yaml)")
+        out.append(e)
+    return {"format": 2, "source": f"branch maps @ {sha}", "maps": out}
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--maps", required=True, help="a checkout of the maps branch")
+    ap.add_argument("--commit", required=True, help="the maps branch commit the URLs are pinned to")
+    ap.add_argument("--out", default=OUT)
+    a = ap.parse_args()
+    doc = build(a.maps, a.commit)
+    with open(a.out, "w", encoding="utf-8") as f:
+        json.dump(doc, f, indent=1, ensure_ascii=False)
+        f.write("\n")
+    print(f"{a.out}: {len(doc['maps'])} Models")
+
+
+if __name__ == "__main__":
+    main()

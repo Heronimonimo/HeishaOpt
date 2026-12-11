@@ -9,12 +9,10 @@ from typing import Any, Callable
 from homeassistant.components.sensor import SensorEntity, SensorStateClass
 from homeassistant.const import EntityCategory
 
-from . import reference_tables
 from .model_support import support_of
 from .const import FIT_UNITS, FITTED_KEYS, NUM_BY_KEY, SRC_ALT
 from .defrost import OFFSET_MIN_H
-from .reference_tables_data import TABLES
-from .model import emit, t_eff, table_cop, unit_of
+from .model import emit
 from .entity import WpoListeningEntity
 
 
@@ -251,7 +249,6 @@ def _fit_attrs(c) -> dict:
             "local_air": f.local_air, "off_drop": f.off_drop, "water_loop": getattr(f, "water_loop", None),
             "house_diag": f.house_diag, "house_envelope": getattr(f, "house_envelope", None),
             "min_compressor_freq": _r(f.min_freq, 1), "qmin_hours": f.qmin_hours,
-            "capacity_fit": {k: v for k, v in (f.capacity or {}).items() if k != "points"},
             "qmin_points": [{"t_out": t, "flow": fl, "q": q} for t, fl, q in f.qmin_points],
             "starts_used": f.n_starts, "start_profile": f.start_profile, "other_heat": getattr(f, "other_heat", None),
             "start_ramp_in_use": c.build_ramp(int(c.settings["step_min"])),
@@ -325,14 +322,11 @@ def _alt_reading_attrs(c) -> dict:
 
 
 def _table_attrs(c) -> dict:
-    t = TABLES.get(c.table_key) if c.table_key else None
-    out = {"reason": c.table_reason, "name": t["name"] if t else None,
-           "source": "Panasonic service manual, Heating Capacity Table" if t else None,
-           "capacity_in_use": "the heat pump's numbers at the frequency limit" if c._cap_in_use else ("table" if t else "defaults"),
-           "unit_model": c.unit_model().info(),
-           "learned_capacity": c.capacity,
+    """The Model (the manifest, mapfile.py): why this one, its unit map, frequency steps and limits, support."""
+    mu = c.unit_model()
+    out = {"reason": c.model_reason, "unit_model": mu.info() if mu else {"source": None},
            "frequency_steps": [{"reading_up_to": th, "max_hz": hz} for th, hz in (c.freq_steps() or [])],
-           "support": support_of(c.table_key),         # the Model's support level and its user reports (badge)
+           "support": support_of(c.model_code),         # supported (in the manifest) and its validation labels
            # the steps go by the unit's own reading; with the alternative sensor on it reads T + offset + slope·T
            # (the panel draws the steps against the real air both ways)
            "alt_reading": _alt_reading_attrs(c)}
@@ -343,19 +337,12 @@ def _table_attrs(c) -> dict:
         out["frequency_limits_estimated_locally_c"] = lim["status"]["estimated_locally_c"]
         out["frequency_limits_note"] = lim["status"]["note"]
     st = _now_step(c)
-    if t and st:
+    if mu is not None and st and st.get("t_out") is not None:
         flow = st.get("flow") or c.settings["flow_min"]
-        out.update(t_out=st["t_out"], flow=flow,
-                   max_heat_kw=_r(reference_tables.capacity_kw(t, st["t_out"], flow), 2),
-                   t_eff=_r(t_eff(st["t_out"], st.get("rh")), 1),
-                   cop_table=_r(table_cop(c.params(), t, st["t_out"], st.get("rh"), flow, st.get("q_set") or 0.0), 2),
-                   series=[x["name"] for x in reference_tables.series_of(t)])
-    if st and st.get("t_out") is not None:
-        p, flow = c.params(), st.get("flow") or c.settings["flow_min"]
         q = st.get("q_set") or 0.0
-        out.update(unit_source=unit_of(p).source,
-                   cop_now=_r(unit_of(p).cop(q or 1.0, st["t_out"], flow, st.get("rh")), 2),
-                   heat_per_hz_kw=_r(unit_of(p).heat(30.0, st["t_out"], flow, st.get("rh")) / 30.0, 3))
+        out.update(t_out=st["t_out"], flow=flow, unit_source=mu.source,
+                   cop_now=_r(mu.cop(q or 1.0, st["t_out"], flow, st.get("rh")), 2),
+                   heat_per_hz_kw=_r(mu.heat(30.0, st["t_out"], flow, st.get("rh")) / 30.0, 3))
     return out
 
 
@@ -432,7 +419,7 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
         WpoSensor(c, "cop_now", "COP now (measured)", lambda c: c.cop_now, None, "mdi:speedometer"),
         WpoSensor(c, "other_heat", "Other heat sources (observed)", lambda c: c.other_heat_kw, "kW", "mdi:fireplace",
                   lambda c: c.heat_sources_info()),
-        WpoFittedSensor(c, "fitted_model", "Fitted model (shadow): power now",
+        WpoFittedSensor(c, "fitted_model", "Unit map: power now",
                         lambda c: (c.fitted_info().get("now") or {}).get("power_kw"), "kW", "mdi:heat-pump",
                         lambda c: c.fitted_info()),
         WpoFittedSensor(c, "unit_outdoor_offset", "Unit outdoor offset", lambda c: (c.unit_offset or {}).get("value"),
@@ -475,7 +462,7 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
         WpoLiveSensor(c, "pump", "Pump duty", lambda c: c._duty_now(), None, "mdi:pump", lambda c: c.pump_attrs()),
         WpoSensor(c, "alt_sensor", "Alternative outdoor sensor (advice)", _alt_now, None, "mdi:thermometer-chevron-down",
                   _alt_attrs, state_class=None),
-        WpoSensor(c, "reference_table", "Reference table", lambda c: c.table_key or "none", None, "mdi:table",
+        WpoSensor(c, "reference_table", "Heat pump Model", lambda c: c.model_code or "none", None, "mdi:heat-pump",
                   _table_attrs, state_class=None),
         WpoSensor(c, "heat_pump_error", "Heat pump error", lambda c: c.error_state(), None, "mdi:alert-circle",
                   lambda c: c.error_attrs(), state_class=None),

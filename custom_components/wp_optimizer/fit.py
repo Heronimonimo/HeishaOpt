@@ -1,12 +1,10 @@
-"""Fitting the models (model.py) on hourly statistics: the house, the COP (Carnot fit, and the low-output
-gain on the service-manual table with the heat per Hz), the emitters, Q_min at the lowest compressor frequency
-and the start-up profile, over one window of heating days. Pure Python (no numpy)."""
+"""Fitting the models (model.py) on hourly statistics: the house, the emitters, Q_min at the lowest compressor
+frequency and the start-up profile, over one window of heating days. Pure Python (no numpy)."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 import math
 
-from . import reference_tables
 from .config import CFG
 from .linalg import _ok, _pct, _solve_normal
 from .model import Params, local_air, local_hour, mass_rows, mass_step, room_step, smooth_irr_rows
@@ -18,7 +16,6 @@ _FIT = CFG["fit"]
 class FitResult:
     ok: bool = False
     message: str = ""
-    capacity: dict = field(default_factory=dict)     # learned frequency-limit capacity (capacity.fit_capacity)
     params: dict = field(default_factory=dict)       # fitted values (subset of Params)
     stderr: dict = field(default_factory=dict)
     house_r2: float = math.nan
@@ -40,7 +37,7 @@ class FitResult:
 
 def fit_all(rows: list[dict], defaults: Params, rows5: list[dict] | None = None,
             defrost_hours: set | None = None, defrost_ts: list[float] | None = None,
-            table: dict | None = None, heat_days: int | None = None, emitters_ok: bool = False,
+            heat_days: int | None = None, emitters_ok: bool = False,
             others: list[dict] | None = None) -> FitResult:
     """rows: hourly dicts sorted by ts with keys
     ts, room, out, wind, irr, q (kW heat), pel (kW el), dhw (kW), flow (°C outlet),
@@ -60,7 +57,7 @@ def fit_all(rows: list[dict], defaults: Params, rows5: list[dict] | None = None,
     if not emitters_ok:                                # the house fit's own parameters back on p, the emitters' kept
         p = Params(**{**ph.as_dict(), "emitter_u": p.emitter_u})
     # no local heat-pump fits since step 7 (COP, heat per Hz, Q_min, the power model): the heat pump's side comes from
-    # the fitted cycle model with the unit factors (unit_factors.py); one House model fit here
+    # the heat pump's numbers: the unit map (unit.py); one House model fit here
 
     # ---- the air at the outdoor unit (its own reading against the station), from hours with the alternative sensor off
     la = fit_local_air(rows)

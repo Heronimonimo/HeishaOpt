@@ -29,11 +29,11 @@ def _yv(v) -> str:
     return '"' + str(v).replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
-def report(model: str | None, version: str | None, fit_round: str | None, elec: dict | None,
+def report(model: str | None, version: str | None, map_version: str | None, elec: dict | None,
            limits: list[dict] | None) -> dict:
     """The report's fields (format docs/support-levels.md)."""
     out = {"heishaopt_model_report": FORMAT, "model": model or "unknown", "heishaopt_version": version or "unknown",
-           "fitted_model_round": fit_round,
+           "map_version": map_version,
            "electricity_mae_pct": _num((elec or {}).get("abs_err_pct")),
            "electricity_bias_pct": _num((elec or {}).get("bias_pct"))}
     rows = []
@@ -78,15 +78,13 @@ class ModelReportMixin:
 
     def model_report(self) -> dict:
         import time as _time
-        from .unit_factors import _integration_version
+        from .unit import _integration_version
         try:
             lim = (self.frequency_limits() or {}).get("rows")
         except Exception:  # noqa: BLE001
             lim = None
-        try:
-            fit_round = (self.fitted_model().header or {}).get("fit_round")
-        except Exception:  # noqa: BLE001
-            fit_round = None
-        rep = report(getattr(self, "table_key", None), _integration_version(), fit_round,
+        from .mapfile import entry_for
+        map_version = ((entry_for(getattr(self, "model_code", None)) or {}).get("map") or {}).get("version")
+        rep = report(getattr(self, "model_code", None), _integration_version(), map_version,
                      self._track_stats(_time.time() - 86400) if hasattr(self, "_track_stats") else None, lim)
         return {"report": rep, "yaml": to_yaml(rep), "url": issue_url(rep)}

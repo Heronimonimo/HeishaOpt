@@ -8,6 +8,7 @@ import ha_stub
 ha_stub.install()
 PKG = os.path.join(HERE, "..", "custom_components", "wp_optimizer")
 pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG]; sys.modules["wpo"] = pkg
+from unit_fixture import DefaultUnit  # noqa: E402  (the stand-in heat pump; the integration has only unit maps)
 M = importlib.import_module("wpo.model")
 F = importlib.import_module("wpo.fit")
 O = importlib.import_module("wpo.optimizer")
@@ -33,7 +34,7 @@ assert all(b[0] - a[0] >= HT.MERGE_KW for a, b in zip(cold, cold[1:])), cold
 
 # ---- low-output gain of the table COP: 1 + a·max(0, 1 − q/q_ref) (unit_defaults.cop_part 0.12), none at and above the
 # smallest table point
-p = M.Params(unit=M.DefaultUnit(hz_kw0=0.14, hz_kw1=0.0046))
+p = M.Params(unit=DefaultUnit(hz_kw0=0.14, hz_kw1=0.0046))
 c3 = M.table_cop(p, T, 7.0, None, 35.0, 3.0)
 b3 = M.base_cop(T, 7.0, 35.0, 3.0)
 assert abs(c3 - b3[0] * (1 + 0.12 * (1 - 3.0 / b3[1]))) < 1e-9
@@ -49,7 +50,7 @@ assert M.base_cop(T, TCAP + 5.0, 35.0, 4.0) == M.base_cop(T, TCAP, 35.0, 4.0)   
 assert abs(M.base_cop(T, A + 1e-9, 35.0, 4.0)[0] - ra[0]) < 1e-6                  # continuous at the anchor
 
 # ---- the air at the unit (local_air): the table read at station + offset + sun / wind shift
-pe = M.Params(air_offset=0.4, air_sun=0.3, air_wind=-0.5, unit=M.DefaultUnit(cop_part=0.0))
+pe = M.Params(air_offset=0.4, air_sun=0.3, air_wind=-0.5, unit=DefaultUnit(cop_part=0.0))
 assert M.local_air(M.Params(), 300.0, 40.0) == 0.0                                  # defaults: the station
 assert abs(M.local_air(pe, 0.0, M.WIND_REF) - 0.4) < 1e-12 and abs(M.local_air(pe, None, None) - 0.4) < 1e-12
 assert abs(M.local_air(pe, 200.0, M.WIND_REF + 10.0) - (0.4 + 0.6 - 0.5)) < 1e-12

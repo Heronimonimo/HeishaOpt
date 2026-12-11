@@ -29,7 +29,6 @@ from .config import CFG
 from .const import (SRC_HEX_OUT, SRC_OUTDOOR, SRC_DHW_INSTALLED, SRC_ELEC, SRC_HP_SWITCH, SRC_INLET, SRC_OUTLET, SRC_PUMP, SRC_PUMP_DUTY,
                     SRC_PUMP_SPEED)
 from .measured_history import CIRCUIT_SHIFT
-from .reference_tables_data import TABLES
 from .model import unit_of
 from .pumpctl import CAL_GAP_S, CAL_MARGIN_S, DUTY_BAND, Calibration, LiveTrim, PumpCurve, best_duty, delta_t
 from .util import _float
@@ -398,6 +397,8 @@ class PumpMixin:
         if not q or flow is None or t_out is None:
             return None
         p = p or self.params()
+        if p.unit is None:
+            return None
         u = unit_of(p)
         a = u.cop(q, t_out, flow - 0.5, step.get("rh"), step.get("irr"), step.get("wind"))
         b = u.cop(q, t_out, flow + 0.5, step.get("rh"), step.get("irr"), step.get("wind"))

@@ -10,7 +10,7 @@ Hm (Cm = Hm·τ). A long pre-heat warms the walls too, so it stores less in the 
 I_slow is the irradiance smoothed with a 3 h time constant (SUN_TAU_H): sun warms the room
 quickly, but part of that heat goes into the building mass and comes back later.
 Heat pump: heat per Hz, the electricity (COP), the minimum and maximum output come from one source per install
-(unitmap.py, Params.unit): the unit model on a grid, else the reference table, else defaults.
+(Params.unit: the Model's unit map, mapfile.py); without one there is no plan.
 Emitters (radiators, underfloor, fancoils), exponent n set (not fitted), U fitted:
     Q = U · (T_flow − T_room)^n
 Capacity: Q_max is the heat at the frequency limit for the reading, Q_min the heat at the minimum stable frequency
@@ -27,10 +27,8 @@ import functools
 import math
 import time
 
-from . import reference_tables
 from .config import CFG
 from .linalg import _ok
-from .unitmap import DefaultUnit, TableUnit  # noqa: F401  (re-exported: Params(unit=DefaultUnit(...)))
 
 _HP, _D = CFG["heat_pump"], CFG["model_defaults"]
 
@@ -63,42 +61,31 @@ class Params:
     # outlet reads ΔT/2 above it while the heat pump heats (falls to about the loop's mean when it stops); None:
     # the outlet is the water node (before 0.28)
     loop_dt: list | None = None
-    # not a setting: the heat pump's numbers (unitmap.py: the fitted Cycle model's grid, the reference table or the
-    # defaults); None: the defaults. Heat per Hz, the electricity, the minimum and maximum output all come from it.
+    # not a setting: the heat pump's numbers (the Model's unit map, mapfile.MapUnit); None: not supported or not
+    # loaded yet (no plan). Heat per Hz, the electricity, the minimum and maximum output all come from it.
     unit: object | None = None
 
     def as_dict(self) -> dict:
         return asdict(self)
 
 
-def cop_carnot(t_flow: float, t_out: float) -> float:
-    tc = t_flow + 273.15 + 3.0       # condensing a few K above flow
-    te = t_out + 273.15 - 5.0        # evaporating a few K below ambient
-    return tc / max(3.0, tc - te)
+COP_RANGE = tuple(_HP["model_cop_range"])  # a COP from the unit map is clamped to this
 
 
-FROST_ZONE = tuple(_HP["frost_zone"])      # °C: full frost penalty at and below the first, none from the second
-COP_RANGE = tuple(_HP["model_cop_range"])  # the fitted COP model is clamped to this
-
-
-def defrost_zone(t_out: float) -> float:
-    """Frost penalty weight: 1 at and below +1 °C, fading to 0 at +7 °C (FROST_ZONE). It stays 1 in hard frost:
-    measured COP keeps falling below 0 °C, also outside defrost hours (frost on the coil, higher
-    compressor speed)."""
-    return max(0.0, min(1.0, 1.0 - (t_out - FROST_ZONE[0]) / (FROST_ZONE[1] - FROST_ZONE[0])))
+class NoUnit(LookupError):
+    """No unit map for this heat pump (Model not supported, or its map not loaded yet)."""
 
 
 def unit_of(p: Params):
-    """The heat pump's numbers in use (unitmap.py): Params.unit, else the defaults."""
-    if p.unit is not None:
-        return p.unit
-    from .unitmap import defaults
-    return defaults()
+    """The heat pump's numbers in use: Params.unit (the unit map); NoUnit without one."""
+    if p.unit is None:
+        raise NoUnit("no unit map for this heat pump")
+    return p.unit
 
 
 def cop(p: Params, t_flow: float, t_out: float, q: float = 3.0, rh: float | None = None, irr: float | None = None,
         wind: float | None = None) -> float:
-    """COP for heat q at this outlet and outdoor temperature (unitmap: the fitted model's grid, the table or defaults)."""
+    """COP for heat q at this outlet and outdoor temperature (the unit map)."""
     return unit_of(p).cop(q, t_out, t_flow, rh, irr, wind)
 
 
@@ -111,9 +98,6 @@ def heat_at(p: Params, hz: float, t_out: float, flow: float | None = None, rh: f
 def hz_at(p: Params, q: float, t_out: float, flow: float | None = None, rh: float | None = None) -> float:
     """Compressor frequency for q kW heat: the inverse of heat_at."""
     return unit_of(p).hz_for(q, t_out, flow, rh)
-
-
-RH_RATED = _HP["rh_rated"]                 # % RH of the table's rating points: A7(6) and A2(1) °C dry (wet-bulb)
 
 
 def _e_sat(t: float) -> float:
@@ -135,36 +119,7 @@ def wet_bulb(t: float, rh: float, p_hpa: float = 1013.25) -> float:
     return (lo + hi) / 2
 
 
-@functools.lru_cache(maxsize=4096)
-def t_eff(t_out: float, rh: float | None) -> float:
-    """Outdoor temperature the COP table is read at. A wet evaporator works on the air's enthalpy
-    (wet-bulb), so air more humid than the table's rating behaves as warmer air: the shift is the
-    wet-bulb difference against the rating humidity. It holds at every temperature: the evaporator gets
-    the latent heat whether the moisture condenses or freezes on the coil (freezing releases even more);
-    the defrosts that ice needs later are a separate, small cost (not priced, see defrost.py). A fade-out
-    below a frost line (on the outdoor or the estimated coil temperature) predicted worse in every test."""
-    if rh is None or t_out is None:
-        return t_out
-    return t_out + wet_bulb(t_out, rh) - wet_bulb(t_out, RH_RATED)
-
-
-COP_ANCHOR = _HP["cop_anchor_c"]           # °C t_eff: above this the table is read here and scaled by ...
-COP_SLOPE = _HP["cop_slope_per_k"]         # ... exp(slope·(t_eff − anchor)) ...
-COP_SLOPE_CAP = _HP["cop_slope_cap_c"]     # ... up to this t_eff (no extrapolation beyond the measured range)
 WIND_REF = _HP["air_wind_ref_kmh"]         # km/h: the wind at which the local-air wind shift is 0
-
-
-def base_cop(table: dict, te: float, flow: float, q: float) -> tuple[float, float] | None:
-    """(COP, q_ref) of the series table at the effective temperature te. Below the anchor the table itself;
-    above it the table at the anchor times exp(COP_SLOPE·(te − anchor)). The table's 7 and 25 °C rows are
-    rating and summer full-load points, steep from 2 to 7 °C (6.9 %/K) and flat after (0.6 %/K); a heat pump
-    at winter part load gains the same 4.6 %/K over the whole range (measured: three seasons 4.5-4.7 %/K,
-    about 1.6 × the Carnot slope, normal for an inverter unit). Walk-forward the daily electricity error fell
-    3.9 → 3.1 % and 4.6 → 3.9 % in two winters, the hour-to-hour error 9-15 % in every period."""
-    sc = reference_tables.series_cop(table, min(te, COP_ANCHOR), flow, q)
-    if sc is None or te <= COP_ANCHOR:
-        return sc
-    return sc[0] * math.exp(COP_SLOPE * (min(te, COP_SLOPE_CAP) - COP_ANCHOR)), sc[1]
 
 
 def local_air(p: Params, irr: float | None, wind: float | None) -> float:
@@ -175,16 +130,6 @@ def local_air(p: Params, irr: float | None, wind: float | None) -> float:
     Unknown: no sun, WIND_REF."""
     w = WIND_REF if wind is None else wind            # unknown: neutral
     return p.air_offset + p.air_sun * (irr or 0.0) / 100.0 + p.air_wind * (w - WIND_REF) / 10.0
-
-
-def table_cop(p: Params, table: dict, t_out: float, rh: float | None, flow: float, q: float,
-              irr: float | None = None, wind: float | None = None) -> float | None:
-    """COP from the service-manual tables for heat q (unitmap.TableUnit: the series COP at the wet-bulb effective
-    temperature of the air at the unit, with the tables' low-output gain). None outside the tables."""
-    if base_cop(table, t_eff(t_out + local_air(p, None, wind), rh), flow, q) is None:
-        return None
-    cp = p.unit.v["cop_part"] if isinstance(p.unit, DefaultUnit) else None   # the low-output gain (tests may set it)
-    return TableUnit(table, None, lambda i, w: local_air(p, i, w), cp).cop(q, t_out, flow, rh, irr, wind)
 
 
 def outlet_rise(p: Params, q: float) -> float:

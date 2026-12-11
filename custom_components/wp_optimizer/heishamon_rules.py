@@ -3,7 +3,7 @@
 The alternative-sensor boost (HeishaOpt switches HeishaMon's alternative outdoor sensor on, so the unit reads 4-7 K
 colder and allows a higher compressor frequency) makes the heat pump judge its defrosts at the lowered reading: they
 come late. The safety lives on HeishaMon itself, in its rules engine: the **defrost guard** evaluates the Model's deice
-condition from the service manual (hardware files, ``deice``) on the real outdoor temperature behind the lowered
+condition from the service manual (the manifest's ``deice``, mapfile.py) on the real outdoor temperature behind the lowered
 reading ((reading - offset) / (1 + slope)) and forces a defrost (@SetForceDefrost); a dead-man fallback puts the
 alternative sensor back and follows the heating curve when HeishaOpt falls silent. HeishaOpt never steers defrosts.
 
@@ -52,13 +52,13 @@ class RulesFetchError(Exception):
 # ------------------------------------------------------------------------------------------------------ the values
 def guard_values(model: str | None, cond: dict | None, offset: float, slope: float) -> tuple[dict | None, str | None]:
     """(values, None) for the generator, or (None, why the guard cannot be made): a Model with a known deice line
-    (hardware_config.deice_condition) and a usable slope."""
+    (the manifest's deice) and a usable slope."""
     if not model:
         return None, "the heat pump's Model is not known (HeishaMon's model sensor, or Settings → Heat pump model)"
     line = (cond or {}).get("pipe_line_c")
     if not line:
         return None, (f"the service manual's defrost condition of {model} is not known (its Series has no deice line "
-                      "in the hardware files), so no defrost guard can be made: the alternative-sensor boost is not "
+                      "in the manifest), so no defrost guard can be made: the alternative-sensor boost is not "
                       "available for this Model")
     if abs(1.0 + float(slope)) < 0.05:
         return None, f"the alternative sensor's slope {slope:g} K/K cannot be inverted"

@@ -4,6 +4,7 @@ import importlib, math, os, random, sys, types
 
 PKG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "custom_components", "wp_optimizer")
 pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG]; sys.modules["wpo"] = pkg
+from unit_fixture import DefaultUnit  # noqa: E402  (the stand-in heat pump; the integration has only unit maps)
 cap = importlib.import_module("wpo.capacity")
 model = importlib.import_module("wpo.model")
 opt = importlib.import_module("wpo.optimizer")
@@ -54,7 +55,7 @@ half = {"levels": {"46.5": 5.0, "58.5": 6.0}, "slope": 0.0}                # hal
 assert cap.capacity_kw(half, 46.5, 0) == 5.0 and cap.capacity_kw(half, 58.5, 0) == 6.0
 
 # ---- the plan: capacity per step, and advice on the alternative sensor
-p = model.Params(heat_loss=0.22, thermal_mass=30, emitter_u=0.103, emitter_n=1.4, unit=model.DefaultUnit(qmin=2.0))
+p = model.Params(heat_loss=0.22, thermal_mass=30, emitter_u=0.103, emitter_n=1.4, unit=DefaultUnit(qmin=2.0))
 tab = reference_tables.TABLES["MDC05J3E5"]
 steps = []
 for i in range(96):

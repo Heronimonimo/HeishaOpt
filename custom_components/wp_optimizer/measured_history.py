@@ -13,6 +13,7 @@ Sections:
 from __future__ import annotations
 
 import bisect
+import math
 import statistics as _st
 from datetime import datetime, timedelta
 
@@ -261,15 +262,26 @@ LOW_HZ = 27.0            # running at or below this counts as low output for the
 G_MPA = 0.101325
 
 
-def _tsat(p_mpa: float) -> float:
-    from .cycle_model import tsat
-    return tsat(p_mpa)
+def tsat_from(poly: dict | None):
+    """The refrigerant's saturation temperature (°C) at p MPa absolute from the manifest's polynomial in ln p
+    (mapfile: the Model's refrigerant), or None without one."""
+    if not poly or not poly.get("coefficients"):
+        return None
+    sc, c = float(poly["scale"]), [float(x) for x in poly["coefficients"]]
+
+    def tsat(p_mpa: float) -> float:
+        u, v = math.log(p_mpa) / sc, 0.0
+        for k in reversed(c):
+            v = v * u + k
+        return v
+    return tsat
 
 
 class WaterCal:
     """Daily estimates [(day start ts, offset K, n)] and the offset in use at a time."""
 
     def __init__(self) -> None:
+        self.tsat = None                           # the Model's refrigerant saturation curve (tsat_from); None: no bound
         self.days: list[tuple[float, float, int]] = []
         self.note = "no estimate yet (needs circulation with the compressor off and the exchanger sensor)"
         self.check: dict | None = None             # the physics bound of the last estimate
@@ -305,9 +317,10 @@ class WaterCal:
         slack = []
         for r in rr:
             f, p = r.get("f"), r.get("hp_p")
-            if f is None or not (15 <= f <= LOW_HZ) or p is None or r.get("flow") is None or (r.get("dhw") or 0) > 0.05:
+            if (self.tsat is None or f is None or not (15 <= f <= LOW_HZ) or p is None or r.get("flow") is None
+                    or (r.get("dhw") or 0) > 0.05):
                 continue
-            tc = _tsat(p / 1000.0 + G_MPA)
+            tc = self.tsat(p / 1000.0 + G_MPA)
             off = self._at(est, r["ts"])
             slack.append((r["flow"] - off) - (tc - APPROACH_MIN))
         if slack:
