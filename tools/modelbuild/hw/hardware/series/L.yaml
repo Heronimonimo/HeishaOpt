@@ -9,6 +9,37 @@ refrigerant:
 compressor:
   value: "Panasonic 7JD420XAA62"
   source: "Panasonic service manual PAPAMY2307068CE (Aquarea L generation WH-WDG05/07/09LE5)"
+operating_range:
+  heating:
+    outdoor_c:
+      min: -22
+      max: 35
+      source: "Panasonic service manual PAPAMY2303060CE (Aquarea L generation All-in-One WH-ADC0509L3E5/L6E5 with WH-WDG05/07/09LE5) §3.1 Specifications p14 (Operation Range, Outdoor Ambient: Heating (Circuit) -22 / 35; Heating (Tank) -25 / 35); spec sheets: Heat -25 ~ +35 (the tank's)"
+    outlet_c:
+      min: 20
+      max:
+        - outdoor_c: -20
+          max: 55
+        - outdoor_c: -10
+          max: 75
+      source: "PAPAMY2303060CE §3.1 p14 (Water Outlet: Heating (Circuit) 20 / 55 below ambient -20 C, 20 / 75 above ambient -10 C; note *4 not printed); between -20 and -10 C taken as linear, as the J's note *3; spec sheets: '75 C water outlet temperature maximum at -10 C outside'"
+    flow_lpm:
+      min: 7
+      max: 31
+      source: "minimum: PAPAMY2303060CE §16.30 Flow Sensor p334 (abnormal: flow rate < 7 l/min or >= 69 l/min, H62 after 60 s, §16.2.1 p310); flow sensor range 5 ~ 60 l/min (p14); maximum: none given (pump P-Q p311: about 40 l/min at max duty C5 Hex and no head), so as the J's 31 l/min (owner, 11 Dec 2026): the 9L's rated flow is the same 25.8 l/min (dT 5 K at W35, spec sheet)"
+  cooling:
+    outdoor_c:
+      min: 10
+      max: 43
+      source: "PAPAMY2303060CE §3.1 p14 (Outdoor Ambient, Cooling: 10 / 43)"
+    outlet_c:
+      min: 5
+      max: 20
+      source: "PAPAMY2303060CE §3.1 p14 (Water Outlet, Cooling: 5 / 20)"
+    flow_lpm:
+      min: 7
+      max: null
+      source: "PAPAMY2303060CE §16.30 Flow Sensor p334 (as heating); no maximum is given"
 frequency_grid_outdoor_c: [-20, -15, -10, -7, -2, 2, 7, 12, 15, 20]
 constants:
   compressor_displacement_m3:
