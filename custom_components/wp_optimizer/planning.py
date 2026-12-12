@@ -294,7 +294,7 @@ class PlanningMixin:
         if self.settings["soft_freq"] > 0:
             return float(self.settings["soft_freq"])
         try:                                           # the Model's minimum stable frequency (frequency limits)
-            if self._limit_rows():
+            if self._limits_and_steps()[0]:
                 return self.unit_model().min_hz(None)
         except AttributeError:
             pass

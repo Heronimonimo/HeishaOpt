@@ -186,6 +186,8 @@ Versioning: from this release calendar versions like Home Assistant (`YYYY.M.P`,
 
 ### Fixed
 
+- **One maximum frequency everywhere**: the unit map's maximum output (the saving baseline, the heat balance, plan steps without a capacity) now takes the compressor's frequency steps, as the live steering and the plan capacity already did, instead of the nearest warmer grid row. The loaded map is no longer changed on every lookup: each caller gets its own view with the limits, steps and usual flow in force (a plan in the executor keeps the view it was given).
+
 - **Blocking call in the event loop**: the panel and the model report read `manifest.json` for the version on every request (Home Assistant warned "Detected blocking call to open"); the version is now read once at import.
 
 - **The plan's maximum heat follows the frequency limit:** each step's maximum heat was the unit map's heat at the frequency limit with the outlet at *Maximum flow temperature*; at the cooler outlet the radiators actually need, the plan then reached that heat below the limit (e.g. 4.47 kW at 32 Hz with a 34 Hz limit). The maximum is now the heat at the limit with the outlet the emitters need for it at the room the plan aims for (between the minimum and maximum flow temperature): about 4.7 instead of 4.5 kW at 7 °C outside (new setting `capacity.max_heat_iter`).

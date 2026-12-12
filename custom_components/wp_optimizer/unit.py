@@ -124,21 +124,22 @@ class UnitMixin:
         unitmap.DEFAULT_LPM."""
         return self.usual_lpm or UM.DEFAULT_LPM
 
-    def _limit_rows(self) -> list[dict] | None:
+    def _limits_and_steps(self) -> tuple[list[dict] | None, list | None]:
+        """(the frequency limits' rows, the compressor's maximum-frequency steps); either None when unknown."""
         try:
-            lim = self.frequency_limits()
+            return (self.frequency_limits() or {}).get("rows"), self.freq_steps()
         except Exception:  # noqa: BLE001 - the limits are optional
-            return None
-        return (lim or {}).get("rows")
+            return None, None
 
     def unit_model(self):
-        """The heat pump's numbers in use (Params.unit): the unit map of this Model, else None (not supported, or the
-        map not loaded yet: no plan)."""
+        """The heat pump's numbers in use (Params.unit): a view of this Model's unit map with the frequency limits,
+        steps and usual flow in force now (the loaded map itself is never changed: a plan in the executor keeps the
+        view it was given), else None (not supported, or the map not loaded yet: no plan)."""
         mu = self.unit_mapfile
         if mu is None or mu.head.get("code") != getattr(self, "model_code", None):
             return None
-        mu.limits, mu.lpm = self._limit_rows(), self._usual_lpm()
-        return mu
+        rows, steps = self._limits_and_steps()
+        return mu.bound(rows, steps, self._usual_lpm())
 
     # ---------------------------------------------------------------------------------------------- the unit map file
     def _mapfile_path(self, entry: dict) -> str:

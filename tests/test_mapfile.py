@@ -67,3 +67,12 @@ assert u.cop(4.0, 0.0, 35.0) > 2.5
 assert u.heat(60, 10, 45, 50) > 0                                      # a corner column with its end: still a value
 assert u.info()["map_version"] == "t1" and u.top_hz() == 60
 print("mapfile ok")
+
+# the unit view (architecture #3, 12 Dec 2026): bound() never changes the loaded map; max_hz follows the steps
+_rows = [{"outdoor_c": -7.0, "max_hz": 50.0, "min_hz": 20.0}, {"outdoor_c": 2.0, "max_hz": 60.0, "min_hz": 20.0}]
+_v = u.bound(_rows, [(-5.0, 45.0), (None, 70.0)], 15.0)
+assert u.limits is None and u.steps is None and u.lpm == 12.0 and _v.lpm == 15.0 and _v.v is u.v
+assert _v.max_hz(-6.0) == 45.0 and _v.max_hz(0.0) == 70.0          # the steps, not the rows' 60 / 50
+assert u.bound(_rows).max_hz(0.0) == 60.0                            # no steps: the rows' nearest warmer point
+assert _v.qmax(0.0, 35.0) > u.bound(_rows).qmax(0.0, 35.0)
+print("unit view ok")

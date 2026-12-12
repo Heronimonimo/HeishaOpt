@@ -8,9 +8,11 @@ outdoor reading: with the alternative sensor its colder value) or, without limit
 Every lookup takes the outlet (flow) temperature; without one REF_FLOW. Pure Python, no Home Assistant."""
 from __future__ import annotations
 
+import copy
 import math
 
 from .config import CFG
+from .frequency_limits import step_at
 
 _U = CFG["unit_map"]
 RH_DEFAULT = float(_U["rh_default"])       # % RH for a lookup without the outdoor humidity
@@ -35,9 +37,21 @@ def _limit_at(rows: list[dict] | None, reading: float | None, key: str) -> float
 # ------------------------------------------------------------------------------------------------ the common part
 class _Unit:
     """The interface every source gives: heat(hz) at an air and outlet, hz and electricity for a heat, the COP, the
-    minimum and maximum output. ``limits``: the Model's frequency limits (frequency_limits.resolve rows) or None."""
+    minimum and maximum output. ``limits``: the Model's frequency limits (frequency_limits.resolve rows) or None;
+    ``steps``: the compressor's maximum-frequency steps [(up_to_c or None, max_hz)] (fitting.freq_steps) or None.
+    The loaded map is shared and never changed: bound() gives a view with this heat pump's limits, steps and flow."""
     source = ""
     limits: list[dict] | None = None
+    steps: list | None = None
+
+    def bound(self, limits: list[dict] | None = None, steps: list | None = None, lpm: float | None = None):
+        """A view of these numbers with the frequency limits, the maximum-frequency steps and the usual flow in use
+        (a shallow copy: the map's values are shared, the original stays as loaded)."""
+        u = copy.copy(self)
+        u.limits, u.steps = limits, steps
+        if lpm is not None:
+            u.lpm = float(lpm)
+        return u
 
     def __deepcopy__(self, memo):              # Params.as_dict deep-copies: the unit is shared, read-only
         return self
@@ -54,6 +68,12 @@ class _Unit:
         return v if v else self.bottom_hz()
 
     def max_hz(self, reading: float | None) -> float | None:
+        """The maximum frequency at the reading: the compressor's steps when known (as the live steering and the
+        plan's capacity use them), else the grid rows' nearest warmer point."""
+        if self.steps and reading is not None and math.isfinite(reading):
+            v = step_at(self.steps, reading)
+            if v is not None:
+                return float(v)
         return _limit_at(self.limits, reading, "max_hz")
 
     def heat(self, hz: float, air: float, flow: float | None = None, rh: float | None = None) -> float:
