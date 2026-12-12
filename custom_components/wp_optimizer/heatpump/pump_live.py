@@ -1,5 +1,5 @@
 """The circulation pump, live: the calibration (button "Calibrate the pump") and the duty wanted per plan step
-(switch "Steer the pump duty"). The curve and the choice are pure logic in models/pump_model.py. A mixin of WpoCoordinator.
+(switch "Steer the pump duty"). The curve and the choice are pure logic in models/pump_model.py. A part of WpoCoordinator (part.py).
 
 Calibration: once asked, it starts in mode on at the first moment the compressor is off and the plan keeps it off
 for the whole calibration (about 37 minutes); it steps the max pump duty through a grid around the user's own

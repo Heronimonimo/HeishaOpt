@@ -1,9 +1,9 @@
 """The link to the heat pump through the HeishaMon integration: what HeishaOpt writes and how often, the alternative
-sensor's fail-safe, and whether HeishaMon publishes its "Installer settings" topics. A mixin of WpoCoordinator.
+sensor's fail-safe, and whether HeishaMon publishes its "Installer settings" topics. A part of WpoCoordinator (part.py).
 
 Writes: every value HeishaMon sends to the heat pump ends up in its EEPROM; HeishaMon's README asks for "a few writes
 per hour per setting". WriteCounter counts HeishaOpt's commands and the HeishaMon integration's own resends (its retry
-mixin resends an unconfirmed command up to 3 times: the `retry_total_retries` attribute of the entities written). The
+part resends an unconfirmed command up to 3 times: the `retry_total_retries` attribute of the entities written). The
 sensor *Heat pump writes (last hour)* shows them per item, with the 24-hour total; above WRITES_LIMIT in a rolling hour
 a repair issue appears, which clears after a whole hour under it. Nothing is throttled.
 

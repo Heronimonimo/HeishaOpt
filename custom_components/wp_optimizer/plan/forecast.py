@@ -1,5 +1,5 @@
 """Forecasts for the plan: the hourly weather (Open-Meteo or the weather entity, with the fallbacks), the outdoor
-humidity and the day-ahead price forecast. A mixin of WpoCoordinator (coordinator.py)."""
+humidity and the day-ahead price forecast. A part of WpoCoordinator (coordinator.py, part.py)."""
 from __future__ import annotations
 
 import logging

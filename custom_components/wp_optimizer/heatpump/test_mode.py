@@ -1,6 +1,6 @@
 """Test mode (identification): the plan is ignored and the test water target (or frequency) is sent as set,
 with the safety rules kept here. Started and stopped with the service wp_optimizer.test_run (since step 7; before it
-four entities: switch test_mode, numbers test_target, test_max_min, test_freq). A mixin of WpoCoordinator."""
+four entities: switch test_mode, numbers test_target, test_max_min, test_freq). A part of WpoCoordinator (part.py)."""
 from __future__ import annotations
 
 import logging

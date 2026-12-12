@@ -1,6 +1,6 @@
 """Live control: each heat-pump reading is measured (heat power, measured COP, the alternative-sensor state, the
 histories, starts and defrosts), the water target is decided from the plan step, and the heat
-pump is steered (mode on) or what would be sent is recorded (shadow). A mixin of WpoCoordinator (coordinator.py)."""
+pump is steered (mode on) or what would be sent is recorded (shadow). A part of WpoCoordinator (coordinator.py, part.py)."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -617,7 +617,7 @@ class LiveControl(Part):
 
     def air_base(self, om: tuple | None) -> tuple:
         """(temperature, radiation, wind) the local shift (model.local_air) is added to: Open-Meteo's now (om:
-        ForecastMixin.om_now; the fits learn the shift on Open-Meteo's history and the plan uses its forecast), else
+        Forecast.om_now; the fits learn the shift on Open-Meteo's history and the plan uses its forecast), else
         the outdoor source with the radiation and wind sources. Each missing Open-Meteo part falls back alone."""
         src, hass = self.coord.sources, self.hass
         t, irr, wind = _float(hass, src.get(SRC_OUTDOOR)), _float(hass, src.get(SRC_IRR)), _float(hass, src.get(SRC_WIND))
@@ -631,7 +631,7 @@ class LiveControl(Part):
                         wind: float | None, om: tuple | None = None) -> dict:
         """The air at the outdoor unit now (sensor *Outdoor air at the unit*, the panel's outdoor temperature): the
         base + the learned local shift (model.local_air: offset, sun, wind). The base is Open-Meteo's temperature now
-        (om: ForecastMixin.om_now, with its wind and radiation), the source the shift is fitted on and the plan uses;
+        (om: Forecast.om_now, with its wind and radiation), the source the shift is fitted on and the plan uses;
         without it the station, then the weather entity. Never the heat pump's own outdoor reading, which reads ~5 K
         low with the alternative sensor on; without any base, None."""
         src = self.coord.sources

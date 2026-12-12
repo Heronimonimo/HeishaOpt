@@ -1,4 +1,4 @@
-"""Coordinator mixin: the unit map of this Model (ADR-0009: downloaded per Model, models/unit_map.py) and the live comparison
+"""Coordinator part (coord.unit_map): the unit map of this Model (ADR-0009: downloaded per Model, models/unit_map.py) and the live comparison
 of the map's electricity with the measured one (always on).
 
 The heat pump's numbers come only from the unit map; a Model without one is not supported (no plan). The map is

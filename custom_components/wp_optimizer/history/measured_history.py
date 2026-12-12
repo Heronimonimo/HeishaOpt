@@ -37,7 +37,7 @@ HOUSE_HEAT_POWER_ENTITY = "sensor.wpo_house_heat_power"   # the House heat power
 # the fancoils in cooling, our own pump steering.
 #
 # The pump's electricity is the installation's calibrated pump curve, else the Model's KEYMARK declaration
-# (pumping.PumpMixin.pump_kw_at); no pump constants here.
+# (heatpump/pump_live.Pump.pump_kw_at); no pump constants here.
 
 
 # ------------------------------------------------------------------------------------------ the flow sensor's zero
@@ -273,7 +273,7 @@ class WaterCal:
         self.check: dict | None = None             # the physics bound of the last estimate
 
     def set_model_range(self, run_hz: float, lowest_hz: float | None) -> None:
-        """The low-output band of the physics bound from the Model's range (unit.UnitMixin.run_hz / hz_range): from
+        """The low-output band of the physics bound from the Model's range (coord.unit_map.run_hz / hz_range): from
         the running threshold up to LOW_OUTPUT_RATIO × its lowest frequency (J: 15.6-27.3 Hz); None: no bound."""
         self.low_hz = None if not lowest_hz else (float(run_hz), LOW_OUTPUT_RATIO * float(lowest_hz))
 

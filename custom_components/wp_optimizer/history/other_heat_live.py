@@ -1,4 +1,4 @@
-"""Other heat sources (models/other_heat.py): the coordinator's part. A mixin of WpoCoordinator (coordinator.py).
+"""Other heat sources (models/other_heat.py): the coordinator's part. A part of WpoCoordinator (coordinator.py, part.py).
 
 * Live (sample_heat_sources, every live update): per source on / off and its heat now (measured: power × COP;
   learned: the fit's kW while on; after it went off its last heat fading out, otherheat.DECAY_H), logged per hour for

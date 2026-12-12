@@ -1,5 +1,5 @@
 """The Local fit (about daily, when new prices arrive) and applying it: the fitted parameters and the start-up ramp the optimiser uses; the Model (the
-manifest, models/unit_map.py) and its frequency limits. A mixin of WpoCoordinator (coordinator.py)."""
+manifest, models/unit_map.py) and its frequency limits. A part of WpoCoordinator (coordinator.py, part.py)."""
 from __future__ import annotations
 
 import logging

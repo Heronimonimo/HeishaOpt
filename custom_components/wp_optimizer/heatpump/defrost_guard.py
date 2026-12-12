@@ -1,5 +1,5 @@
 """The alternative-sensor boost's gate: it may only be on while HeishaMon runs HeishaOpt's defrost guard for this Model
-and the current alternative-sensor offset and slope (heatpump/heishamon_rules.py). A mixin of WpoCoordinator.
+and the current alternative-sensor offset and slope (heatpump/heishamon_rules.py). A part of WpoCoordinator (part.py).
 
 * Switching *Use the alternative outdoor sensor* (Configure → Expert settings; before step 8 switch.wpo_use_alt) on reads HeishaMon's rules first (read-only
   ``GET http://<HeishaMon>/rules``; HeishaMon's address from the option *HeishaMon address*, else the HeishaMon device's

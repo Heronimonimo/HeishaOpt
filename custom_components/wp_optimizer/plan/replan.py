@@ -1,5 +1,5 @@
 """Planning: the replan (forecasts, prices, steps, the optimiser), when it is due, the settings handed to the
-optimiser and the water target, and the plan step in force. A mixin of WpoCoordinator (coordinator.py)."""
+optimiser and the water target, and the plan step in force. A part of WpoCoordinator (coordinator.py, part.py)."""
 from __future__ import annotations
 
 from datetime import datetime

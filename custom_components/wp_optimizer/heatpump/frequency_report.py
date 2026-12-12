@@ -10,7 +10,7 @@ of the outdoor reading left out), per 1 °C of the unit's OWN outdoor reading (i
 and highest hourly mean frequency and how many hours lay within near_hz of them (a level held for hours is a limit; a
 single hour may be demand). A defrost lasts minutes, so it barely moves an hourly mean. Only these aggregates, the
 Model and the HeishaOpt version go into the prefilled GitHub issue (form frequency_report.yml); the user reviews and
-submits it on GitHub, nothing is sent automatically. Pure Python except the mixin's fetch."""
+submits it on GitHub, nothing is sent automatically. Pure Python except the part's fetch."""
 from __future__ import annotations
 
 import logging

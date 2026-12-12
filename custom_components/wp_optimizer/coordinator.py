@@ -1,9 +1,10 @@
 """Holds settings and every part, runs the Local fit (about daily, when new prices arrive) and the replan, notifies entities.
 
-WpoCoordinator is put together from mixins, one module each: plan/forecast.py (weather, humidity and price forecasts),
-plan/replan.py (the replan and the plan step in force), history/fit_run.py (the fit and applying it), heatpump/live.py (measuring,
-the water target and steering) and heatpump/test_mode.py. This module keeps the state (__init__), the sources and their
-health, listeners, settings, start / stop, storage and the clock ticks."""
+WpoCoordinator is composed of parts (part.py), each owning its state and methods: forecast (plan/forecast.py), planner
+(plan/replan.py), local_fit (history/fit_run.py), live (heatpump/live.py), test_mode, pump (heatpump/pump_live.py),
+unit_map (heatpump/unit_live.py), heishamon (heatpump/heishamon_link.py), defrost_guard, frequency_report, rules,
+errors and other_heat. This module keeps the shared state, the sources and their health, listeners, settings,
+start / stop, storage and the clock ticks."""
 from __future__ import annotations
 
 import asyncio
