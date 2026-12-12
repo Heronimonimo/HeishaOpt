@@ -6,7 +6,7 @@ What the heat pump's own controller does with the water target we send, identifi
 
 Other J/K-series models probably behave the same way (same controller generation), but the
 numbers were only measured on this one. The [test mode](how-it-works.md) lets you repeat the
-measurements on your own heat pump (scripts in [`tools/identification`](../tools/identification)).
+measurements on your own heat pump.
 
 ## Summary
 
@@ -120,16 +120,7 @@ in `check_clock` on `sensor.wpo_water_target`. Details in [How it works](how-it-
 
 ## Repeating the measurements
 
-The scripts in [`tools/identification`](../tools/identification) run against Home
-Assistant's REST API (they need a long-lived token in `SUPERVISOR_TOKEN`, or run them in an
-add-on with API access) and only call the service `wp_optimizer.test_run`.
-The test mode keeps the integration's safety (stop rule, maximum water temperature, room
-range, time limit) and switches itself off on any problem; a `STOP` file next to the scripts
-ends a run.
-
-- `run.py`: a list of segments (fixed offset, tracked gap, hold, settle to a frequency), logged
-  every 2 s to CSV.
-- `aimed_steps.py`: finds the check moment (hold +2.25 K until the first step), then one aimed
-  push per check from a list of gaps, re-finding the moment after a miss.
-- `onsets.py`: finds the step onsets in the logs, with the gap at the time and the best-fitting
-  period.
+Use the test mode (service `wp_optimizer.test_run`): it keeps the integration's safety (stop rule, maximum
+water temperature, room range, time limit) and switches itself off on any problem. Log the readings every few seconds
+and look for the step onsets; the identification scripts used for the numbers above were removed on 12 Dec 2026 (see
+the git history).

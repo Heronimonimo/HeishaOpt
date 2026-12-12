@@ -1,12 +1,12 @@
 """The hardware files and the fitted model (hardware_config.py, ADR-0001/0002/0004): every shipped file validates (the
 YAML subset, a source per value, the Series grid, the maximum frequency never lower when colder), a Model overrides
 its Series one level deep, the refrigerant files reproduce NIST reference points, a mismatched fitted model is refused
-with a prefilled issue that carries no personal data, and old short parameter names convert."""
+with a prefilled issue that carries no personal data."""
 import copy, importlib, os, shutil, sys, tempfile
 from urllib.parse import parse_qs, urlparse
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import test_coordinator_smoke as _T          # noqa: F401  stand-in HA, the package as "wpo"
-RF = importlib.import_module("wpo.cycle_model")
+RF = importlib.import_module("wpo.refrigerant")
 HC = importlib.import_module("wpo.hardware_config")
 CFG = importlib.import_module("wpo.config")
 
@@ -21,16 +21,7 @@ series, models = HC.load_series(), HC.load_models()
 assert {"J", "TC", "L", "M", "H", "H5", "TCH", "TCH16", "K", "TCK", "JS", "JS5", "TC16"} <= set(series) and {"MDC05J3E5", "WDG09LE5"} <= set(models)
 print("shipped hardware files ok")
 
-# a Model overrides its Series one level deep: the L 09's airflow, the L's displacement and refrigerant
-HC.register_all()
-q = RF.for_hw(RF.defaults(), "WDG09LE5")
-assert q["_fluid"] == "R290" and q["compressor_displacement_m3"] == 4.2e-05
-assert abs(q["coil_airflow_520rpm_m3_per_s"] - 68.7 / 60) < 1e-9 and RF.SERIES_OF["WDG09LE5"] == "L"
-assert abs(RF.for_hw(RF.defaults(), "WDG05LE5")["coil_airflow_520rpm_m3_per_s"] - 53.6 / 60) < 1e-9
-# ... and the fitted sizes: "name@L" for every L, "name@WDG09LE5" only for the 09
-p = {**RF.defaults(), "coil_ua_kw_per_k@L": 0.5, "plate_hex_water_ua_kw_per_k@WDG09LE5": 20.0}
-assert RF.for_hw(p, "WDG09LE5")["coil_ua_kw_per_k"] == 0.5 and RF.for_hw(p, "WDG09LE5")["plate_hex_water_ua_kw_per_k"] == 20.0
-assert RF.for_hw(p, "WDG05LE5")["plate_hex_water_ua_kw_per_k"] == RF.defaults()["plate_hex_water_ua_kw_per_k"]
+# a Model overrides its Series one level deep
 r = HC.resolve(models["WDG09LE5"], series["L"])
 assert HC.value(r["refrigerant"]) == "R290" and HC.value(r["refrigerant_charge_kg"]) == 1.0
 assert abs(HC.plate_area_m2(r["plate_hex"]) - 24 * 117 * 524 / 1e6) < 1e-12
@@ -103,11 +94,6 @@ assert any("no file in hardware/refrigerants" in e for e in broken(lambda d: rew
 print("validation ok")
 
 
-# old short names (result files, stored parameter sets) convert, also "name@hw" and the build's L9 label
-assert RF.from_legacy({"uaw@L9": 1.0, "eta": 0.9, "kplate": 5.0, "compressor_efficiency": 0.8}) == {
-    "plate_hex_water_ua_kw_per_k@WDG09LE5": 1.0, "compressor_efficiency": 0.8, "plate_hex_ua_per_area_kw_per_k_m2": 5.0}
-assert set(RF.LEGACY_NAMES.values()) >= set(RF.PARAMS)
-print("legacy names ok")
 
 # the YAML writer is the parser's inverse (the model build writes the refrigerant and fitted-model files with it)
 x = {"a": [1.0, 2.4e-05, -1e-12, 1e22], "s": 'q"uo\\te', "nothing": None, "rows": [{"outdoor_c": -20, "max_hz": 69.0}]}

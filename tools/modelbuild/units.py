@@ -3,7 +3,7 @@ The hardware itself (refrigerant, displacement, fans, airflow, plate exchanger, 
 integration's Series and Model files (tools/modelbuild/hw/hardware), read by hardware_config.py.
 
 A build label is a Series (J, TC, L) or, for a Model fitted with its own sizes, a short name for that Model (L9: the
-WH-WDG09LE5, a Model of the L Series). LABEL_HW gives the cycle model's hardware name of each label.
+WH-WDG09LE5, a Model of the L Series). LABEL_HW gives the hardware (Series or Model) name of each label.
 
 Which heatpumpmonitor.org systems are used, and why the others are not, is in the unit registry
 (config/units.yaml, registry.py; docs/units.md): 'oem' and 'oem_excluded' below are filled from it. MID class-2 heat

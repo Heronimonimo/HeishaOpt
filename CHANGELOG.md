@@ -135,6 +135,9 @@ Versioning: from this release calendar versions like Home Assistant (`YYYY.M.P`,
 - Dashboard, top row: two chips with when the last fit and the last plan were made (today: the time, earlier: the day and time; red when the fit is older than 8 days or the plan older than 30 minutes).
 
 ### Removed
+- The Cycle model solver (tools/modelbuild/hw/cycle_model.py) and its tests: the Simple model builds the Unit maps; the
+  refrigerant properties it needs are in tools/modelbuild/hw/refrigerant.py. The identification scripts
+  (tools/identification): the test mode remains.
 
 - **Cleanup, unused code** (11 Dec 2026): the integration modules nothing imports any more (`unit_model.py`, `reference_tables.py`, `heishamon_models.py`; the Model comes from the manifest) and small unused helpers; in the model-build tools the finished studies (ADR-5, baseline, defrost, ML, diagnostics and others), their results and rounds, 69 old parameter sets and stray result files. The build keeps the rounds SVA19 (the fit), SVA19V (its validation) and MAPS3 (the shipped maps); `run.yaml` points at MAPS3. Git history keeps everything.
 - **Cleanup, the Cycle-model pipeline** (11 Dec 2026): the model build no longer has the start values, the joint fit, `ship_fit`, the selection gate and their helpers (`cycle_fit`, `tables`, `physplan`, `resid`), the prior/start-value files, `hardware/fitted_model.yaml`, `hardware/simple_model.yaml` and `simple_model.py` (the integration runs on the unit maps since ADR-0009); `hardware_config` keeps only the hardware files. The *Model build* workflow runs the round's build jobs directly (no start-value job); a manual run takes a round. `tools/modelbuild/README.md` describes the map build.

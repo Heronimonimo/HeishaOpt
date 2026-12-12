@@ -118,7 +118,7 @@ def markdown(path: str = PATH) -> str:
            'do not edit -->',
            '',
            'Every public Panasonic system on [heatpumpmonitor.org](https://heatpumpmonitor.org) that was looked at for the '
-           'joint fit of the cycle model (data CC BY 4.0), whether it is used and why. Status: **in** fitted and scored, '
+           'joint fit of the Simple model (data CC BY 4.0), whether it is used and why. Status: **in** fitted and scored, '
            '**partial** fitted on a data window only, **holdout** scored but never fitted, **out** not used. The joint '
            'fit uses only units with a MID class-2 heat meter and a class-1 electricity meter.',
            '',

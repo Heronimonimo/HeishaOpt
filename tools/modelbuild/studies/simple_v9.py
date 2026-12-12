@@ -23,7 +23,7 @@ import time
 
 from .. import core
 
-RF = core.load_module('cycle_model')
+RF = core.load_module('refrigerant')
 PH = core.load_module('models.physics')        # the physical constants and moist-air formulas (physics.yaml)
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 V, HZS = 2.4e-5, 1.044152          # J Series file: 9KD240 24.0 cm³; hzs from the J fit (rps per HeishaMon Hz)

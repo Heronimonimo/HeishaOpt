@@ -50,7 +50,7 @@ s = O.Settings(flow_max=45)
 f, c, pel = O._heat(p, s, 2.5, 21.0, 3.0)
 assert abs(c - p.unit.cop(2.5, 3.0, f)) < 1e-9 and abs(pel - 2.5 / c) < 1e-9
 
-# ---- step 7: no local COP / heat-per-Hz / Q_min fits (the cycle model with the unit factors instead)
+# ---- step 7: no local COP / heat-per-Hz / Q_min fits (the Unit map instead)
 assert not hasattr(F, "fit_cop_table") and not hasattr(F, "_fit_cop") and not hasattr(F, "_qmin_consistent")
 
 # ---- alternative sensor: at the start judged from reading − real (on ≈ −4.5, off ≈ +1) with hysteresis, then kept

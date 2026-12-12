@@ -230,7 +230,7 @@ _Avoid_: datasheet point, rating (alone)
 
 **Simple model**:
 The physical model of the heat pump the model build fits per Series and solves on a grid into the Unit maps: compressor, condenser, outdoor coil and the frost term.
-_Avoid_: v9, SVA (in docs), series model
+_Avoid_: v9, SVA (in docs), series model, cycle model, refrigerant model
 
 **Frost term**:
 The Simple model's average cost of frost and defrosts on the outdoor coil, as a function of the outdoor air and humidity.
@@ -241,16 +241,8 @@ A grid of heat and electricity per compressor frequency, outdoor air, return wat
 _Avoid_: capacity table, unit model, fitted model (for the map)
 
 **Fitted model**:
-A parameter set of the Simple model (or the Cycle model) fitted by the model build on public data; the integration ships only the Unit maps built from it.
+A parameter set of the Simple model fitted by the model build on public data; the integration ships only the Unit maps built from it.
 _Avoid_: series model, series parameters
-
-**Cycle model**:
-The earlier, fuller physical computation of the refrigerant cycle, kept in the model build for its refrigerant properties; not used for the Unit maps.
-_Avoid_: refrigerant model, power model
-
-**Ice state** (dormant, ADR-0005):
-In the Cycle model, how iced the outdoor coil is, from 0 (clean) to about 1 (defrost due).
-_Avoid_: frost level, ice level
 
 **Meter scale error**:
 A meter's proportional deviation from the true value.

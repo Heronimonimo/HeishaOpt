@@ -225,7 +225,7 @@ units:
     status: "out"
     reason: "M Series not modelled yet (R290 scroll with vapour injection)"
     decided: "2026-12-09"
-    revisit: "when the Cycle model supports the M Series (scroll + injection): then back in"
+    revisit: "when the Simple model supports the M Series (scroll + injection): then back in"
   - id: 605
     series: "M"
     model: "WXG09ME5"
@@ -234,7 +234,7 @@ units:
     status: "out"
     reason: "M Series not modelled yet (R290 scroll with vapour injection)"
     decided: "2026-12-09"
-    revisit: "when the Cycle model supports the M Series (scroll + injection): then back in"
+    revisit: "when the Simple model supports the M Series (scroll + injection): then back in"
   - id: 1461
     series: "M"
     model: "WXG12ME8"
@@ -243,4 +243,4 @@ units:
     status: "out"
     reason: "M Series not modelled yet (R290 scroll with vapour injection) (also only about 31 % data coverage)"
     decided: "2026-12-09"
-    revisit: "when the Cycle model supports the M Series (scroll + injection): then back in"
+    revisit: "when the Simple model supports the M Series (scroll + injection): then back in"

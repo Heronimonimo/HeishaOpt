@@ -1,4 +1,4 @@
-"""Refrigerant property fits for the pure-Python cycle model (cycle_model.py), from CoolProp (REFPROP-grade equations of
+"""Refrigerant property fits for the model build (hw/refrigerant.py), from CoolProp (REFPROP-grade equations of
 state, IIR reference state): the same function forms as the R32 set the integration shipped in refrigerant.py (now hardware/refrigerants/R32.yaml), so a new refrigerant is one
 coefficient table. R32 is fitted too, as a check that the generator reproduces the shipped fits.
 
@@ -142,8 +142,7 @@ def write_yaml(fluid: str, coef: dict, header: dict, directory: str = YAML_DIR) 
 
 def check_r32(tab: dict) -> dict:
     """The shipped R32 fits (hardware/refrigerants/R32.yaml) against this generator's R32: max differences over the working range."""
-    RF = core.load_module('cycle_model')
-    core.load_module('hardware_config').register_all()
+    RF = core.load_module('refrigerant')
     c = tab['coef']
     pol = lambda key, x: sum(k * (x / c[key][0]) ** i for i, k in enumerate(c[key][1]))
     d = {}
