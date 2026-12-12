@@ -148,6 +148,8 @@ Versioning: from this release calendar versions like Home Assistant (`YYYY.M.P`,
 - **The YAML dashboard** (`dashboards/wp_optimizer_dashboard.yaml`): replaced by the **HeishaOpt panel** in the sidebar (see *Added*). A copy you pasted keeps working until an entity it shows is renamed; delete it, and the HACS cards it needed (apexcharts-card, expander-card, Mushroom) if nothing else uses them.
 
 ### Changed
+- The heating curve is its own part (`coord.heat_curve`: heatpump/heat_curve_live.py); the HeishaMon link keeps the
+  writes, the fail-safe and the Installer-settings check, with plain names (`to_dict`, `load`, `tick`, `entity`).
 - The coordinator is composed of parts instead of eleven mixins: `coord.forecast`, `coord.planner`, `coord.local_fit`,
   `coord.live`, `coord.test_mode`, `coord.pump`, `coord.unit_map`, `coord.heishamon`, `coord.defrost_guard`,
   `coord.frequency_report` (part.py); the Model report is a function. Each part owns its state; the stored data and
@@ -257,6 +259,8 @@ Versioning: from this release calendar versions like Home Assistant (`YYYY.M.P`,
 - **The heating water is the loop's mean temperature, not the outlet.** While the heat pump heats, the outlet reads half its ΔT above the water in the loop; when the compressor stops it falls to about the loop's mean within a minute (measured: 2.1 K at a ΔT of 3.2 K), while the radiators notice no step. The water node, the emitter fit (radiator law on the water's mean), the water-capacity fit and the live water state now use the mean of outlet and inlet; the plan's flow is the outlet: the water's mean + half the ΔT at the pump flow the heat pump runs at for that heat (the duty the pump steering chooses, else the user's duty on the calibrated curve, else the pump flow last measured while heating, else *Pump: ΔT to aim for*). Before, the plan put the water 1.6-1.7 K too warm in the minutes after a stop and the outlet 0.3-0.5 K too warm in the first half hour after a start. The water capacity is fitted against the measured mean (so the pump flow of the time counts). The integration's fit on the last 60 heating days and 10 days of 5-minute data here: water capacity 0.11 → 0.175 kWh/K (error 0.70 K on the outlet → 0.48 K on the mean), radiator coefficient 0.109 → 0.130 (the same heat at a lower mean), the house model's room error 24 h ahead 0.140 → 0.139 K and over the last 7 days 0.144 → 0.138 K (bias +0.064 → +0.049 K; the hourly heat into the rooms no longer counts the half ΔT in the minutes the compressor is off), the drop after the heat stops 0.187 → 0.196 K (error after stops 0.090 → 0.092 K). The next fit refits them; without an inlet reading nothing changes.
 
 ### Fixed
+- The heating curve no longer fails when the pump is stopped (or has no reading) after a running sample: the last
+  flow rate is kept.
 - The panel, its icons and the logo load anew after every update: the files' URLs carry a hash of their contents
   instead of the version (which stays the same on dev builds, so the browser kept the old panel).
 - No error just after a start when the live control asks for the expected electricity before the unit map is loaded.

@@ -84,11 +84,11 @@ async def failsafe():
     assert not await c.heishamon.async_alt_failsafe("again")                    # once
     # stored across a restart; at start-up switched off when still on, and on Home Assistant's stop
     c.heishamon.count_command(10.0, "alt", True)
-    stored = c.heishamon.hplink_stored()
+    stored = c.heishamon.to_dict()
     hass2, c2 = T.setup(T.fc)
     c2._sources = {**c2.sources, "alt_sensor": "switch.alt"}
     hass2.states.set("switch.alt", "on")
-    c2.heishamon.hplink_load(stored)
+    c2.heishamon.load(stored)
     assert c2.alt_on_by_us                                         # (the old test timestamps are past the 24 h)
     c2.start()
     await asyncio.sleep(0)
@@ -105,17 +105,17 @@ async def failsafe():
     for i in range(21):
         c.heishamon.writes.add(t0 - 60 * i, "target")
     ir.ISSUES.clear(); ir.DELETED.clear()
-    c.heishamon.hplink_tick(t0)
+    c.heishamon.tick(t0)
     assert [i[1] for i in ir.ISSUES] == ["too_many_writes"] and "target: " in ir.ISSUES[0][2]["translation_placeholders"]["items"]
-    c.heishamon.hplink_tick(t0 + 3600 + 60)
-    c.heishamon.hplink_tick(t0 + 2 * 3600 + 120)
+    c.heishamon.tick(t0 + 3600 + 60)
+    c.heishamon.tick(t0 + 2 * 3600 + 120)
     assert ("wp_optimizer", "too_many_writes") in ir.DELETED
     # the resends of an entity HeishaOpt writes count too
     c._sources = {**c._sources, "water_target_set": "number.z1_target"}
     hass.states.set("number.z1_target", 30, {"retry_total_retries": 5, "retry_failed_commands": 0})
-    c.heishamon.hplink_tick(t0 + 3 * 3600)
+    c.heishamon.tick(t0 + 3 * 3600)
     hass.states.set("number.z1_target", 30, {"retry_total_retries": 8, "retry_failed_commands": 0})
-    c.heishamon.hplink_tick(t0 + 3 * 3600 + 300)
+    c.heishamon.tick(t0 + 3 * 3600 + 300)
     assert c.heishamon.writes_info()["per_item"].get("target (resend)") == 3, c.heishamon.writes_info()
 
 
@@ -146,11 +146,19 @@ async def curve():
     c.settings["target_temp"] = 21.25
     hass.states.set("sensor.flow", 10.5)
     c.settings["mode"] = "shadow"
-    assert await c.heishamon.async_curve_update() == {} and "not written" in c.heishamon.curve_info["written"], c.heishamon.curve_info
-    assert c.heishamon.curve.outside_low == -12 and c.heishamon.curve.target_high == 27 and c.heishamon.curve_info["heat_delta"] == 5.0, c.heishamon.curve_info
+    hass.states.set("sensor.flow", 0.0)                 # stopped before any running sample: the default flow rate
+    assert c.heat_curve.compute() is not None and c.heat_curve._curve_lpm is None
+    hass.states.set("sensor.flow", 10.5)
+    c.heat_curve.compute()
+    hass.states.set("sensor.flow", 0.0)                 # stopped after a running sample: the last flow rate kept
+    assert c.heat_curve.compute() is not None and c.heat_curve._curve_lpm == 10.5
+    c.heat_curve._curve_lpm = None                      # the rest as before (the first running sample)
+    hass.states.set("sensor.flow", 10.5)
+    assert await c.heat_curve.async_update() == {} and "not written" in c.heat_curve.info["written"], c.heat_curve.info
+    assert c.heat_curve.curve.outside_low == -12 and c.heat_curve.curve.target_high == 27 and c.heat_curve.info["heat_delta"] == 5.0, c.heat_curve.info
     c.settings["mode"], c.settings["control_curve"] = "on", True
     n = len(hass.services.calls)
-    todo = await c.heishamon.async_curve_update()
+    todo = await c.heat_curve.async_update()
     assert set(todo) == {"target_high", "target_low", "outside_high", "outside_low"}, todo
     assert hass.services.calls[n][:2] == ("number", "set_value") and c.heishamon.writes_info()["per_item"]["curve"] == 4
     # the pairing, fixed: the cold point is target_low with outside_low, the warm point target_high with outside_high,
@@ -160,23 +168,23 @@ async def curve():
                     f"number.{pre}z1_heat_curve_target_high_temp": 27.0,
                     f"number.{pre}z1_heat_curve_outside_high_temp": 10.0}, sent
     for k in ("target_high", "target_low", "outside_high", "outside_low"):
-        assert c.heishamon._hm_entity(f"z1_heat_curve_{k}_temp") == f"number.{pre}z1_heat_curve_{k}_temp"
+        assert c.heishamon.entity(f"z1_heat_curve_{k}_temp") == f"number.{pre}z1_heat_curve_{k}_temp"
     for k, v in todo.items():
         hass.states.set(f"number.{pre}z1_heat_curve_{k}_temp", v)
-    assert await c.heishamon.async_curve_update() == {} and c.heishamon.curve_info["written"] == "nothing moved"
-    print("heating curve:", c.heishamon.curve_info["curve"])
+    assert await c.heat_curve.async_update() == {} and c.heat_curve.info["written"] == "nothing moved"
+    print("heating curve:", c.heat_curve.info["curve"])
     # the water sensors' offset (2.29 K: the raw outlet reads above the true water): the water points are written on
     # the heat pump's raw scale (+ the offset), only with *Correct the water temperatures* on (as the direct target)
-    assert c.heishamon.curve_info["water_offset_k"] == 0.0
+    assert c.heat_curve.info["water_offset_k"] == 0.0
     c.watercal.days = [(_t.time() - 86400, 2.29, 12)]
     c.settings["correct_water_temps"] = True
     n = len(hass.services.calls)
-    todo = await c.heishamon.async_curve_update()
-    assert todo == {"target_low": 43.0, "target_high": 29.0} and c.heishamon.curve_info["water_offset_k"] == 2.29, (todo, c.heishamon.curve_info)
+    todo = await c.heat_curve.async_update()
+    assert todo == {"target_low": 43.0, "target_high": 29.0} and c.heat_curve.info["water_offset_k"] == 2.29, (todo, c.heat_curve.info)
     for k, v in todo.items():
         hass.states.set(f"number.{pre}z1_heat_curve_{k}_temp", v)
     c.settings["correct_water_temps"] = False
-    assert await c.heishamon.async_curve_update() == {"target_low": 41.0, "target_high": 27.0}
+    assert await c.heat_curve.async_update() == {"target_low": 41.0, "target_high": 27.0}
 
 
 asyncio.run(curve())

@@ -43,6 +43,7 @@ from .heatpump.heater_control import HeaterDecider
 from .history.other_heat_live import OtherHeat
 from .models.alt_offset import AltOffset
 from .history.measured_history import FlowZero, HeatCounters, WaterCal, correct_history_rows
+from .heatpump.heat_curve_live import HeatCurveLive
 from .heatpump.heishamon_link import HeishaMonLink
 from .history.weather_history import WeatherHistory
 from .heatpump.live import LiveControl
@@ -100,7 +101,8 @@ class WpoCoordinator:
         self.test_mode = TestMode(self)                  # the Test mode (heatpump/test_mode.py)
         self.pump = Pump(self)                           # Pump duty and Pump calibration (heatpump/pump_live.py)
         self.unit_map = UnitMapLive(self)                # the Unit map live (heatpump/unit_live.py)
-        self.heishamon = HeishaMonLink(self)             # the HeishaMon link: writes, heating curve (heatpump/heishamon_link.py)
+        self.heishamon = HeishaMonLink(self)             # the HeishaMon link: writes, fail-safe (heatpump/heishamon_link.py)
+        self.heat_curve = HeatCurveLive(self)            # the heat pump's heating curve (heatpump/heat_curve_live.py)
         self.defrost_guard = DefrostGuard(self)          # the Defrost guard (heatpump/defrost_guard.py)
         self.frequency_report = FrequencyReport(self)    # steering support and frequency data (heatpump/frequency_report.py)
         self.errors = HeatPumpErrors(hass, lambda: self.sources)   # heat-pump errors (HeishaMon TOP44; heatpump/errors.py)
@@ -164,7 +166,6 @@ class WpoCoordinator:
         self.live._defrost_end: float | None = None
         self.live._was_defrost = False
         self.live.controller = Controller()
-        self.heishamon._hplink_init()
         self.live.control_last: list = []                 # commands of the last decision (sent in mode on, else would-send)
         self.live._was_live = False
         self.live.heat_power: float | None = None           # kW Heat power: all into the water incl. the tank, flow × ΔT corrected; < 0 in a defrost
@@ -416,7 +417,7 @@ class WpoCoordinator:
                 "flow_zero": [list(e) for e in self.flow_zero.events[-CFG["flow_zero"]["max_events"]:]], "flow_corr_since": self.flow_corr_since,
                 "watercal": [list(d) for d in self.watercal.days[-60:]], "heat_counters": self.heat_counters.to_list(),
                 "water_loop": self.local_fit.water_loop, "unit": self.unit_map.unit_stored(),
-                "hplink": self.heishamon.hplink_stored(), "other_heat": self.other_heat.to_dict(),
+                "hplink": self.heishamon.to_dict(), "other_heat": self.other_heat.to_dict(),
                 "learned": {k: self.settings[k] for k in LEARNED_KEYS if k in self.settings},
                 "errors": self.errors.to_dict(), "alt_offset": self.alt_offset.to_dict()}
 
@@ -489,7 +490,7 @@ class WpoCoordinator:
         self.dt_offset.hours = float(data.get("dt_offset_hours", 0.0))
         self.planner._price_end = data.get("price_end")
         self.pump._pump_load(data.get("pump"))
-        self.heishamon.hplink_load(data.get("hplink"))
+        self.heishamon.load(data.get("hplink"))
         self.other_heat.load(data.get("other_heat"))
         v = data.get("pmin_kw")
         self.plimit.pmin_kw = float(v) if isinstance(v, (int, float)) and v > 0 else None
@@ -569,7 +570,7 @@ class WpoCoordinator:
         self._record_history()
         self.planner.update_mass(_float(self.hass, self.sources.get(SRC_ROOM)))
         self.refresh_sources()
-        self.heishamon.hplink_tick(_time.time())
+        self.heishamon.tick(_time.time())
         self.errors.touch(_time.time())
         self._store.async_delay_save(self._stored, STORE_SAVE_S)
         local = dt_util.now()

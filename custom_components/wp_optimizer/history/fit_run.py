@@ -233,7 +233,7 @@ class LocalFit(Part):
         if apply and good:
             await self.coord.planner.async_replan()
             try:                                       # the heat pump's own heating curve from the new House model
-                await self.coord.heishamon.async_curve_update()
+                await self.coord.heat_curve.async_update()
             except Exception as err:  # noqa: BLE001 - the curve is a fallback; never fail the fit for it
                 _LOGGER.warning("Heating curve not set: %s", err)
 

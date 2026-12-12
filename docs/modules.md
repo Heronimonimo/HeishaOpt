@@ -64,6 +64,7 @@ Reading and steering the heat pump through HeishaMon: the live tick, the steerin
 - `heatpump/errors.py`: Heat-pump errors (step 8): HeishaMon's error topic (TOP44 main/Error, "H62", "F12" or "No error"; through the HeishaMon integration's error sensor) watched for new codes; shown at the top of the panel and as a repair issue with the code, its meaning from the service manuals (error_codes.yaml: one list for every Series) and when it was first and last seen.
 - `heatpump/frequency_control.py`: Model-based compressor frequency control for a Panasonic Aquarea in direct mode.
 - `heatpump/frequency_report.py`: The steering gate and the frequency report (ADR-0009).
+- `heatpump/heat_curve_live.py`: The heat pump's own heating curve (models/heat_curve.py) from the House model in use: computed after each House model fit, written to the HeishaMon integration's curve entities in mode on with *Set the heating curve*, only the points that moved (HCV.changes).
 - `heatpump/heater_control.py`: Steering the backup heater (switch *Steer the backup heater*, mode on): HeishaMon's SetRoomHeaterState (SET45, `blocked` / `free`).
 - `heatpump/heishamon_link.py`: The link to the heat pump through the HeishaMon integration: what HeishaOpt writes and how often, the alternative sensor's fail-safe, and whether HeishaMon publishes its "Installer settings" topics.
 - `heatpump/heishamon_rules.py`: The HeishaMon rules HeishaOpt generates, and the check whether HeishaMon runs them.
