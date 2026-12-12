@@ -17,7 +17,7 @@ from .const import PERIODS, SRC_FREQ, SRC_HEAT, SRC_HUMIDITY, SRC_IRR, SRC_OUTDO
 from .inputs import build_steps, fill_irr_slow, parse_prices
 from .model import flow_for, mass_step, qmin_at, smooth_irr
 from .optimizer import qmax_step, Settings, _heat, optimise, saving_per_k_day
-from .target import TargetSettings, planned_target
+from .target import TargetSettings, as_sent, planned_target
 from .util import _float, _running
 
 # the parts of the coordinator log under its name, as before the split into modules
@@ -166,10 +166,9 @@ class PlanningMixin:
         plan = await hass.async_add_executor_job(optimise, p, s, steps, start, on0, tm, b_on0, self.drop, self.water_x, hold)
         ts = self.target_settings()
         mf = self._min_freq()
-        wo = self.water_off()                          # the plan's water is true; the target is sent for the raw reading
-        for st in plan.steps:                          # (+ the offset, as live.py's decide), so the plan shows what is sent
-            cmd = {**st, "flow": st["flow"] + wo} if wo and st.get("flow") is not None else st
-            st["water_target"] = planned_target(cmd, qmin_at(p, st["t_out"], None, st.get("rh")), ts)
+        wo = self.water_off()                          # the plan shows the target as sent (target.as_sent)
+        for st in plan.steps:
+            st["water_target"] = planned_target(as_sent(st, wo), qmin_at(p, st["t_out"], None, st.get("rh")), ts)
             if st.get("mode") == "low" and mf is not None:
                 st["hz"] = round(mf)                    # minimum load is the minimum frequency by definition
             st["pump_lpm"], st["ret"] = self.plan_pump(st)   # expected pump flow and return temperature (dashboard)

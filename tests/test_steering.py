@@ -45,3 +45,10 @@ st2 = S.Steering()
 st2.load(st.to_dict(), 4000.0)
 assert st2.moves.done == st.moves.done and st2.fmodel.to_dict() == st.fmodel.to_dict()
 print("steering ok")
+
+# the water offset: a step as the heat pump reads it (one rule for the live decision and the plan's targets)
+assert T.as_sent({"flow": 30.0, "q_set": 2.0}, 0.5)["flow"] == 30.5
+assert T.as_sent({"flow": None}, 0.5) == {"flow": None} and T.as_sent(None, 0.5) is None
+_st = {"flow": 30.0}
+assert T.as_sent(_st, 0.0) is _st and _st["flow"] == 30.0          # no offset: the step itself, never changed
+print("as_sent ok")

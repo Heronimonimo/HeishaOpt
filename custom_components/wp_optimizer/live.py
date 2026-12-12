@@ -25,7 +25,7 @@ from .heaterctl import BOOST_K as HEATER_BOOST_K, DEFAULT_KW as HEATER_DEFAULT_K
 from .measured_history import source_kind
 from .model import drop_step, heat_at, local_air, water_reading, water_step
 from .power import EnergyRate
-from .target import Decision, Live, TargetSettings, decide
+from .target import Decision, Live, TargetSettings, as_sent, decide
 from .util import RUNNING_HZ, _float, _is_unknown, _running
 
 # the parts of the coordinator log under its name, as before the split into modules
@@ -194,35 +194,8 @@ class LiveMixin:
             lc.timestamp() if lc is not None else now, _float(hass, src.get(SRC_TARGET_SET)),
             _float(hass, src.get(SRC_OUTLET)), by_freq, mf_now, cap_now)
         step = self.current_step()
-        # load balancing: the model's correction (measured ÷ expected electricity) and the minimum load's electricity
-        # are learned while the heat pump runs steadily (after its own start ramp, no defrost or hot water)
-        steady_now = running and since is not None and since >= CLOCK_SETTLE_MIN and not unsafe and not self.dhw_now
-        elec_of_hz = self._elec_of_hz(step, hz1 if running else None)   # the model's correction: measured ÷ expected at the frequency now
-        exp_now = elec_of_hz(hz1) if running and hz1 is not None and hz1 > RUNNING_HZ else None
-        self.plimit.sample(now, self.elec_now, exp_now, steady_now and (hz_rate is None or abs(hz_rate) < 1.0))
-        mf_pl = self._min_freq()                      # the minimum load's electricity, learned at the minimum frequency
-        self.plimit.learn_pmin(now, self.elec_now, steady_now and freq is not None and mf_pl is not None
-                               and freq <= mf_pl + 1.0)
-        p = self.params()
-        t_step = (step or {}).get("t_out")
-        q_step = (step or {}).get("q_set") or 0.0
-        hz_want = (hz_for(q_step, t_step, p, (step or {}).get("flow"), (step or {}).get("rh"))
-                   if q_step > 0 and t_step is not None else None)
-        early = None
-        if ts.control == "frequency" and running and q_step > 0 and hz1 is not None:
-            # the next step through the same guards as the current one (min on / off time, the power limit): until
-            # 0.28 the early ramp read it raw, so in the last minutes before a quarter hour the power limit was
-            # bypassed (5 Dec 12:28: 800 W limit, 3.8 kW capped, then 6.4 kW / 46 Hz wanted ahead of 12:30)
-            nxt = self._guard_power(self._guard_on_off(self.step_at(now + EARLY_MAX_S), now))
-            if nxt is not None and step is not None and nxt.get("ts") != step.get("ts") and (nxt.get("q_set") or 0) > 0:
-                mf = self._min_freq()
-                low_next = nxt.get("mode") == "low" or (nxt.get("mode") is None and nxt["q_set"] <= self._qmin_now(nxt) + ts.minload_margin)
-                hz_next = mf if (low_next and mf is not None) else hz_for(nxt["q_set"], nxt.get("t_out", t_step), p, nxt.get("flow"), nxt.get("rh"))
-                left = self._step_end(step) - now
-                lead = early_lead_s(hz1, hz_next, ts.hz_band)
-                if 0 < left <= lead:            # the ramp centred on the step boundary
-                    early, step, q_step, t_step = nxt, nxt, nxt["q_set"], nxt.get("t_out", t_step)
-                    hz_want = hz_for(q_step, t_step, p, step.get("flow"), step.get("rh"))
+        self._learn_power(now, step, freq, hz1, hz_rate, running, unsafe, since)
+        early, step, hz_want = self._want_now(now, ts, running, step, hz1)
         test = self._test_check(now, running, step)
         test_hz = float(self.settings.get("test_freq") or 0.0) if test and ts.control == "frequency" else 0.0
         if test:                                      # test mode: the plan is ignored
@@ -231,21 +204,7 @@ class LiveMixin:
             # test mode with a test frequency: frequency control steers to it (the plan's heat is ignored)
             step = {**step, "mode": "normal"}
             hz_want = test_hz
-        hz_cap = cap_now
-        # Power limit now as a frequency limit under the current conditions (powerlimit.py), next to the heat pump's own
-        self.hz_power = None
-        limit_w = self.power_limit_w()               # the lower of *Power limit now* and *Power limit for the plan*
-        if limit_w > 0 and step is not None and not test:
-            lo = mf_now if mf_now is not None else 0.0
-            self.hz_power = self.plimit.hz_limit(limit_w, lo, cap_now if cap_now is not None else (self.hz_range() or (0.0, 90.0))[1],
-                                                 self._elec_of_hz(step, hz1 if running else None))
-            if self.hz_power is not None:
-                # aimed half the controller's dead band below it (live 5 Dec: aimed at the limit itself it settled 1-2 Hz
-                # above it, 3-14 % over; a whole band below, 6-18 % under it; the model was within ~5 % throughout)
-                aim = max(lo, self.hz_power - ts.hz_band / 2)
-                hz_cap = aim if hz_cap is None else min(hz_cap, aim)
-                if hz_want is not None:
-                    hz_want = min(hz_want, aim)
+        hz_cap, hz_want = self._power_cap(step, test, running, hz1, mf_now, cap_now, hz_want, ts)
         o_now = _float(hass, src.get(SRC_OUTLET))
         o_lo, o_hi, o_rate = self.steer.outlet_window(now, o_now)
         live = Live(outlet=o_now, running=running, freq=hz1, min_freq=self._min_freq(),
@@ -257,9 +216,7 @@ class LiveMixin:
                     since=since, outlet_rate=o_rate, ramp_done=self.steer.ramp_done)
         self.steer.ramp(live, running)
         qmn = self._qmin_now(step)
-        wo = self.water_off(now)                        # the plan's water is true; the heat pump reads it + the offset
-        d = decide({**step, "flow": step["flow"] + wo} if step is not None and wo and step.get("flow") is not None else step,
-                   qmn, live, ts)
+        d = decide(as_sent(step, self.water_off(now)), qmn, live, ts)
         if step is not None and step.get("guard") and not test:
             d = Decision(d.value, f"{step['guard']}: {d.reason}", d.kind, d.level)
         if test_hz > 0:
@@ -284,6 +241,66 @@ class LiveMixin:
         self._control(now, step)
         return Decided(ts=ts, live=live, d=d, step=step, hz1=hz1, hz30=hz30, hz_rate=hz_rate, hz_want=hz_want,
                        hz_cap=hz_cap, by_freq=by_freq, test=test, test_hz=test_hz, qmn=qmn)
+
+    def _learn_power(self, now: float, step: dict | None, freq: float | None, hz1: float | None,
+                     hz_rate: float | None, running: bool, unsafe: bool, since: float | None) -> None:
+        """The power limit's learning (powerlimit.py)."""
+        # load balancing: the model's correction (measured ÷ expected electricity) and the minimum load's electricity
+        # are learned while the heat pump runs steadily (after its own start ramp, no defrost or hot water)
+        steady_now = running and since is not None and since >= CLOCK_SETTLE_MIN and not unsafe and not self.dhw_now
+        elec_of_hz = self._elec_of_hz(step, hz1 if running else None)   # the model's correction: measured ÷ expected at the frequency now
+        exp_now = elec_of_hz(hz1) if running and hz1 is not None and hz1 > RUNNING_HZ else None
+        self.plimit.sample(now, self.elec_now, exp_now, steady_now and (hz_rate is None or abs(hz_rate) < 1.0))
+        mf_pl = self._min_freq()                      # the minimum load's electricity, learned at the minimum frequency
+        self.plimit.learn_pmin(now, self.elec_now, steady_now and freq is not None and mf_pl is not None
+                               and freq <= mf_pl + 1.0)
+
+    def _want_now(self, now: float, ts, running: bool, step: dict | None, hz1: float | None
+                  ) -> tuple[dict | None, dict | None, float | None]:
+        """The frequency the plan step wants, or, in the last minutes before the next step, that step's (early): (early
+        step or None, the step in force, wanted Hz or None)."""
+        p = self.params()
+        t_step = (step or {}).get("t_out")
+        q_step = (step or {}).get("q_set") or 0.0
+        hz_want = (hz_for(q_step, t_step, p, (step or {}).get("flow"), (step or {}).get("rh"))
+                   if q_step > 0 and t_step is not None else None)
+        early = None
+        if ts.control == "frequency" and running and q_step > 0 and hz1 is not None:
+            # the next step through the same guards as the current one (min on / off time, the power limit): until
+            # 0.28 the early ramp read it raw, so in the last minutes before a quarter hour the power limit was
+            # bypassed (5 Dec 12:28: 800 W limit, 3.8 kW capped, then 6.4 kW / 46 Hz wanted ahead of 12:30)
+            nxt = self._guard_power(self._guard_on_off(self.step_at(now + EARLY_MAX_S), now))
+            if nxt is not None and step is not None and nxt.get("ts") != step.get("ts") and (nxt.get("q_set") or 0) > 0:
+                mf = self._min_freq()
+                low_next = nxt.get("mode") == "low" or (nxt.get("mode") is None and nxt["q_set"] <= self._qmin_now(nxt) + ts.minload_margin)
+                hz_next = mf if (low_next and mf is not None) else hz_for(nxt["q_set"], nxt.get("t_out", t_step), p, nxt.get("flow"), nxt.get("rh"))
+                left = self._step_end(step) - now
+                lead = early_lead_s(hz1, hz_next, ts.hz_band)
+                if 0 < left <= lead:            # the ramp centred on the step boundary
+                    early, step, q_step, t_step = nxt, nxt, nxt["q_set"], nxt.get("t_out", t_step)
+                    hz_want = hz_for(q_step, t_step, p, step.get("flow"), step.get("rh"))
+        return early, step, hz_want
+
+    def _power_cap(self, step: dict | None, test: bool, running: bool, hz1: float | None, mf_now: float | None,
+                   cap_now: float | None, hz_want: float | None, ts) -> tuple[float | None, float | None]:
+        """The power limit as a frequency limit under the current conditions, next to the heat pump's own (cap_now):
+        (cap, wanted Hz below it); self.hz_power is the limit itself."""
+        hz_cap = cap_now
+        # Power limit now as a frequency limit under the current conditions (powerlimit.py), next to the heat pump's own
+        self.hz_power = None
+        limit_w = self.power_limit_w()               # the lower of *Power limit now* and *Power limit for the plan*
+        if limit_w > 0 and step is not None and not test:
+            lo = mf_now if mf_now is not None else 0.0
+            self.hz_power = self.plimit.hz_limit(limit_w, lo, cap_now if cap_now is not None else (self.hz_range() or (0.0, 90.0))[1],
+                                                 self._elec_of_hz(step, hz1 if running else None))
+            if self.hz_power is not None:
+                # aimed half the controller's dead band below it (live 5 Dec: aimed at the limit itself it settled 1-2 Hz
+                # above it, 3-14 % over; a whole band below, 6-18 % under it; the model was within ~5 % throughout)
+                aim = max(lo, self.hz_power - ts.hz_band / 2)
+                hz_cap = aim if hz_cap is None else min(hz_cap, aim)
+                if hz_want is not None:
+                    hz_want = min(hz_want, aim)
+        return hz_cap, hz_want
 
     def _target_attrs(self, meas: Measured, x: Decided) -> dict:
         """target_info: the diagnostics of this decision."""

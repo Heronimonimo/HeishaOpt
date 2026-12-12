@@ -272,6 +272,15 @@ def _by_checks(live: Live, s: TargetSettings, want: float, hold: int, minimum: b
     return Decision(st.value, st.reason, kind, st.level)
 
 
+def as_sent(step: dict | None, water_offset: float) -> dict | None:
+    """A plan step as the heat pump reads it: the plan's water is true, the heat pump holds its target by its raw
+    reading, so the flow is raised by the water sensors' offset (measured_history.WaterCal). The one place of this
+    rule: the live decision and the plan's expected targets both use it."""
+    if step is None or not water_offset or step.get("flow") is None:
+        return step
+    return {**step, "flow": step["flow"] + water_offset}
+
+
 def planned_target(step: dict, qmin_now: float, s: TargetSettings) -> int:
     """Expected target for a future plan step, assuming the outlet sits at the planned flow."""
     q, flow = step.get("q_set") or 0.0, step.get("flow")
