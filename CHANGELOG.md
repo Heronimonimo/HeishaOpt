@@ -145,6 +145,8 @@ Versioning: from this release calendar versions like Home Assistant (`YYYY.M.P`,
 
 ### Changed
 
+- **Model build runs from dev**: the unit maps are built with dev's code (a push to dev that changes `tools/modelbuild/config/run.yaml`, or a manual run); the separate `modelbuild` code branch and the `code:` side-branch option are retired. Only the built maps live on the orphan branch `maps`.
+
 - **Steer the pump duty is off by default** on a new install: it needs a pump calibration first (the switch already refused to turn on without one, but showed on). An existing install keeps its switch state.
 
 - **Names follow the glossary**: "heat gain" in full (`sun_heat_gain`, `sun_heat_gain_slow`, `internal_heat_gain` and its daily profile `internal_heat_gain_c1/s1/c2/s2`, setting `house.fit_internal_heat_gain_profile`; labels "Model sun heat gain", "Model internal heat gain"); the learned values stored under the old names are read once and kept under the new ones. The check controller's learned step gain is the "frequency step ratio" (`step_ratio_up/down`, settings `step_ratio_range`/`step_ratio_rate`, attribute `step_ratio`). "Net heat" in code and texts is the heat power or the house heat power (`heat_power_kw`, `q_house`); the unit map's live comparison is `unit_map_track`/`unit_map_info`. Entity IDs unchanged.
