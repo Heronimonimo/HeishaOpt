@@ -203,3 +203,23 @@ SELECTS = {  # key: (name, options, default, icon); append_models: the supported
     for k, e in CFG["settings_selects"].items()
 }
 SWITCHES = {k: (e["name"], e["default"], e["icon"]) for k, e in CFG["settings_switches"].items()}   # key: (name, default, icon)
+
+
+# the sources in the setup's order (config flow, the panel's Settings tab) and the entity domains each takes
+ORDER = ["room", "price", "weather", "outdoor", "wind", "irradiance", "humidity", "heat_power", "elec_power", "dhw_power",
+         "outlet", "inlet", "pump_flow", "compressor_freq", "model", "defrost", "three_way_valve", "heater_hours",
+         "outdoor_pipe", "outdoor_hp", "alt_sensor", "water_target_set", "pump_duty_set", "pump_speed",
+         "heatpump_switch", "dhw_installed", "room_heater_set", "heater_on", "heater_capacity", "heater_outdoor_set",
+         "high_pressure", "boiler_active", "hex_outlet", "discharge_temp", "inside_pipe", "eva_outlet", "ipm_temp",
+         "fan_speed", "error"]
+SOURCE_KEYS = [k for k in ORDER if k in REQUIRED_SOURCES + OPTIONAL_SOURCES]
+
+
+def source_domain(key: str):
+    if key == SRC_WEATHER:
+        return "weather"
+    return {"defrost": ["switch", "sensor", "binary_sensor"], "heatpump_switch": ["switch"],
+            "dhw_installed": ["binary_sensor", "sensor"], "heater_on": ["binary_sensor", "sensor"],
+            "room_heater_set": ["select", "input_select"], "alt_sensor": ["switch", "binary_sensor", "input_boolean"],
+            "water_target_set": ["number", "input_number"], "pump_duty_set": ["number", "input_number"],
+            "heater_outdoor_set": ["number", "input_number"]}.get(key, "sensor")

@@ -24,23 +24,17 @@ from homeassistant.config_entries import ConfigFlow, ConfigFlowResult, OptionsFl
 from homeassistant.core import callback
 from homeassistant.helpers import selector
 
-from .const import (DOMAIN, LEARNED_KEYS, NAME, NUM_BY_KEY, OPT_DEVICE, OPT_SETTINGS, OPTIONAL_SOURCES, REQUIRED_SOURCES,
-                    SELECTS, SRC_MODEL, SRC_PRICE, SRC_ROOM, SRC_WEATHER, SWITCHES)
+from .const import (DOMAIN, LEARNED_KEYS, NAME, NUM_BY_KEY, OPT_DEVICE, OPT_SETTINGS, REQUIRED_SOURCES,
+                    SELECTS, SRC_MODEL, SRC_PRICE, SRC_ROOM, SWITCHES)
 from .plan import tariff
+from .const import ORDER, SOURCE_KEYS, source_domain as _source_domain
 from .ha.discovery import entities_from_hass, heishamon_devices, resolve
 from .heatpump.heishamon_rules import OPT_HOST
 from .ha.panel import OPT_HIDE_PANEL
 from .ha.settings_migrate import coerce, entry_settings
-from .models.other_heat import KINDS, OPT_KEY as OPT_HEAT_SOURCES
+from .models.other_heat import OPT_KEY as OPT_HEAT_SOURCES, clean_sources as _clean_heat_sources
 from .heatpump.power_limit_schedule import OPT_KEY as OPT_SCHEDULES, parse_links
 
-ORDER = ["room", "price", "weather", "outdoor", "wind", "irradiance", "humidity", "heat_power", "elec_power", "dhw_power",
-         "outlet", "inlet", "pump_flow", "compressor_freq", "model", "defrost", "three_way_valve", "heater_hours",
-         "outdoor_pipe", "outdoor_hp", "alt_sensor", "water_target_set", "pump_duty_set", "pump_speed",
-         "heatpump_switch", "dhw_installed", "room_heater_set", "heater_on", "heater_capacity", "heater_outdoor_set",
-         "high_pressure", "boiler_active", "hex_outlet", "discharge_temp", "inside_pipe", "eva_outlet", "ipm_temp",
-         "fan_speed", "error"]
-SOURCE_KEYS = [k for k in ORDER if k in REQUIRED_SOURCES + OPTIONAL_SOURCES]
 
 # the setup's settings per step (settings_placement: "setup")
 MAIN_SETTINGS = ("hp_model",)
@@ -82,16 +76,6 @@ OPTION_GROUPS = {
 }
 ADVANCED = "advanced"
 HEISHAMON_INTEGRATIONS = ("aquarea", "heishamon")
-
-
-def _source_domain(key: str):
-    if key == SRC_WEATHER:
-        return "weather"
-    return {"defrost": ["switch", "sensor", "binary_sensor"], "heatpump_switch": ["switch"],
-            "dhw_installed": ["binary_sensor", "sensor"], "heater_on": ["binary_sensor", "sensor"],
-            "room_heater_set": ["select", "input_select"], "alt_sensor": ["switch", "binary_sensor", "input_boolean"],
-            "water_target_set": ["number", "input_number"], "pump_duty_set": ["number", "input_number"],
-            "heater_outdoor_set": ["number", "input_number"]}.get(key, "sensor")
 
 
 def _entity_selector(key: str):
@@ -174,17 +158,6 @@ def _heat_source_selector():
                 "threshold": {"label": "Threshold for a sensor as 'on when' (W or °C; empty: 50 W / 40 °C)",
                               "required": False, "selector": {"number": {"min": -50, "max": 100000, "step": 1,
                                                                          "mode": "box"}}}}))
-
-
-def _clean_heat_sources(raw) -> list[dict]:
-    """The list as stored: entries with a name and an on-entity, a known kind."""
-    out = []
-    for e in raw or ():
-        if isinstance(e, dict) and e.get("on_entity"):
-            out.append({"name": str(e.get("name") or e["on_entity"]), "on_entity": e["on_entity"],
-                        "kind": e.get("kind") if e.get("kind") in KINDS else "fuel",
-                        "power_entity": e.get("power_entity") or None, "threshold": e.get("threshold")})
-    return out
 
 
 

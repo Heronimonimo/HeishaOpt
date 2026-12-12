@@ -149,6 +149,16 @@ Versioning: from this release calendar versions like Home Assistant (`YYYY.M.P`,
 ### Changed
 - The HeishaMon rules check is a coordinator part (`coord.rules`: state, client, check, start) instead of a mixin;
   the dead band is defined once (`check_control`).
+- Panel: every setting can be changed in the *Settings* tab, no Reconfigure / Configure needed: the setup and expert
+  values (tariff included), the sources and the HeishaMon device, the Power limit schedules, the Other heat sources,
+  the learned values and hiding the panel. The same checks as the flows (admin only; websocket commands
+  `wp_optimizer/set_setting`, `set_source`, `set_list`); a setup or expert change reloads HeishaOpt for a few seconds.
+  HeishaMon's address, login and rules stay under Configure → HeishaMon (the panel never handles passwords).
+- Panel: the status chips, Sensor health and Steering included, sit right below the title, above the tabs.
+- Panel: a *Weather* tab with the outdoor temperature, sun, wind and humidity graphs (from *Now & plan*) and the learned
+  air at the outdoor unit; a *Contribute* tab (model accuracy report, frequency data, hardware data, a Model that is
+  not supported yet, report a problem), with the Model report card moved from *What it learned*.
+- Panel: going through a graph shows the time under the cursor next to the shown window's time.
 - The plan's optimiser (`_optimise`, 400 lines) split into its parts: the state space, the timers, the value
   interpolation, the water table, the per-step preparation, the actions, the backward and forward pass and the plan
   rows; the same plans (47 test plans replayed exactly) at the same speed. The Local fit (`_async_fit`) split into

@@ -42,9 +42,11 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   p.hass = hass;
   await sleep(1500);
   const root = p.shadowRoot;
-  check(!!root && root.querySelectorAll('.tab').length === 6, 'six tabs');
+  check(!!root && root.querySelectorAll('.tab').length === 8, 'eight tabs (Weather, Contribute)');
   check(root.querySelectorAll('.chip').length >= 8, 'status chips');
-  for (const tab of ['now', 'hp', 'cost', 'learned', 'explore', 'settings']) {
+  check(root.querySelectorAll('.top .hstatus .chip').length >= 8, 'status chips in the header, above the tabs');
+  check([...root.querySelectorAll('.top .hstatus .chip')].some((c) => /^Sensor health/.test(c.title)) && [...root.querySelectorAll('.top .hstatus .chip')].some((c) => /^Steering/.test(c.title)) && ![...root.querySelectorAll('.top .bar .chip')].some((c) => /^(Sensor health|Steering)/.test(c.title)), 'sensor health and steering in the chip row, not in the title bar');
+  for (const tab of ['now', 'hp', 'cost', 'weather', 'learned', 'explore', 'settings', 'contribute']) {
     p.showTab(tab);
     for (const d of root.querySelectorAll('details')) d.open = true;
     await sleep(800);
@@ -69,6 +71,22 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   inp.value = '21.5'; inp.dispatchEvent(new w.Event('change'));
   await sleep(100);
   check(hass.calls.some((c) => c[0] === 'number' && c[1] === 'set_value'), 'a setting writes number.set_value');
+  // a setup setting without an entity: edited in the panel through wp_optimizer/set_setting (no Configure needed)
+  const mk = [...root.querySelectorAll('.settings .srow')].find((r) => /Supplier markup/.test(r.textContent));
+  const mi = mk && mk.querySelector('input[type=number]');
+  check(!!mi, 'setup setting (markup) is editable');
+  if (mi) { mi.value = '0.02'; mi.dispatchEvent(new w.Event('change')); await sleep(100); }
+  check(hass.calls.some((c) => c[0] === 'ws' && c[1] === 'wp_optimizer/set_setting' && c[2].key === 'markup' && c[2].value === 0.02), 'markup writes wp_optimizer/set_setting');
+  check(/Sources/.test(root.textContent) && /Power limit schedules/.test(root.textContent) && /Other heat sources/.test(root.textContent), 'settings: sources and lists editable');
+  check(!/Reconfigure \(setup\)|Configure \(options\)/.test(root.textContent), 'no Reconfigure / Configure buttons');
+  p.showTab('contribute'); await sleep(200);
+  check(/Report model accuracy/.test(root.textContent) && /Share frequency data/.test(root.textContent) && /Export hardware data/.test(root.textContent) && /Open an issue/.test(root.textContent), 'contribute tab');
+  // the time under the cursor next to the window's time
+  p.hoverTime(Date.parse('2026-12-12T10:15:00Z') / 1000);
+  check(/\d\d:\d\d/.test(root.querySelector('.zoom .hover').textContent), 'hovered time shown next to the window');
+  p.hoverTime(null);
+  check(root.querySelector('.zoom .hover').textContent === '', 'hovered time cleared on leave');
+  p.showTab('settings'); await sleep(100);
   // explore: a third unit is refused
   p.showTab('explore'); await sleep(500);
   const dis = [...root.querySelectorAll('.picker .chipbtn[disabled]')];
@@ -103,7 +121,8 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   check(diffs.length > 0 && diffs.every((d) => Math.abs(d - 2.3) < 0.05), 'water graph: the corrected flow is the corrected sensor (raw − 2.3 K)');
   check(lab('pump', 'Pump flow (corrected)') && lab('pump', 'Pump flow (raw HeishaMon)') && !lab('pump', 'Pump flow (raw HeishaMon)').show, 'pump graph: corrected, raw off');
   check(lab('heat', 'House heat (measured, corrected)'), 'heat graph: the corrected house heat');
-  p.showTab('now'); await sleep(1000);
+  p.showTab('weather'); await sleep(1000);
+  check(['outdoor', 'sun', 'wind', 'rh'].every((id) => p.$pages.weather.contains(p.charts.get(id).el)) && !p.$pages.now.contains(p.charts.get('outdoor').el), 'weather graphs on the Weather tab');
   check(lab('outdoor', 'Outdoor air at the unit (corrected)') && lab('outdoor', 'Outdoor air at the unit (forecast)'), 'outdoor graph: the air at the outdoor unit, measured and forecast');
   const hpo = lab('outdoor', 'Heat pump outdoor sensor (raw HeishaMon, lower with the alt. sensor on)');
   check(hpo && !hpo.show && lab('outdoor', 'Outdoor (station, raw)') && !lab('outdoor', 'Outdoor (station, raw)').show, 'outdoor graph: station and the heat pump sensor in the legend, off');

@@ -11,8 +11,11 @@ entity. Now:
 2. **Options flow** (**Configure → Expert settings**): settings most installs never change, in groups.
 3. **Entities**: the settings of daily use and for automations (mode, comfort, power limits, steering, the hybrid's
    availability and fuel price).
-4. **Learned values**: fitted every night; read-only in the panel, a manual override under **Configure → Learned
-   values**.
+4. **Learned values**: fitted every night; a manual override in the panel's Settings tab or under **Configure →
+   Learned values**.
+
+Every setting of 1, 2 and 4 (and the sources, schedules and Other heat sources) can also be changed in the
+panel's **Settings** tab, with the same checks; only HeishaMon's address, login and rules stay in Configure.
 5. **Dropped** in step 7 (fixed or removed).
 
 The place of each setting is its `place` in `custom_components/wp_optimizer/settings.yaml` (`setup`, `options`; no
@@ -118,7 +121,7 @@ Count (approved list): 1. Setup flow 19, 3. Entities 17, 2. Options flow 40 (of 
 | `correct_water_temps` | Correct the water temperatures for the sensors' offset (the models; the steering keeps the heat pump's readings) | true | yes | Fitting (expert) |
 | `test_mode` | Test mode: ignore the plan, send the test water target (mode on) | false | yes | Test mode (expert) |
 
-## 4. Learned values: read-only in the panel, manual override in the options flow (20)
+## 4. Learned values: manual override in the panel's Settings tab or the options flow (20)
 
 | Key | Name | Default | Expert now | Group |
 |---|---|---|---|---|
