@@ -4,7 +4,7 @@
 name: Tests
 on:
   push:
-    branches-ignore: [modelbuild]
+    branches-ignore: [maps]
   workflow_dispatch:
 # Work branches: a newer push cancels the older run. dev and main: never cancelled (every merge keeps its result; a
 # newer push waits for the running one instead of killing it, so competing merges no longer restart each other).

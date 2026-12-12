@@ -3,7 +3,7 @@
 name: Validate
 on:
   push:
-    branches-ignore: [modelbuild, maps]
+    branches-ignore: [maps]
   workflow_dispatch:
 concurrency:
   group: validate-${{ github.ref }}
@@ -22,7 +22,7 @@ jobs:
       - uses: hacs/action@main
         with:
           category: integration
-          ignore: brands topics   # the icon is not (yet) in home-assistant/brands; repository topics: a repo setting
+          ignore: brands   # the icon is not (yet) in home-assistant/brands
   ruff:
     runs-on: ubuntu-latest
     steps:
