@@ -381,8 +381,11 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         """The one correction of history rows (measured_history.correct_history_rows): the flow sensor's zero on the
         flow and the flow-based heat, the water sensors' offset of each row's day on outlet, inlet and lowest outlet
         (with *Correct the water temperatures* on)."""
-        wc = self.watercal if self.settings.get("correct_water_temps") and self.watercal.days else None
-        return correct_history_rows(rows, self.flow_zero, wc, house_since=house_since)
+        return correct_history_rows(rows, self.flow_zero, self.water_correction(), house_since=house_since)
+
+    def water_correction(self):
+        """The WaterCal to correct history rows with, or None (*Correct the water temperatures* off, or not estimated)."""
+        return self.watercal if self.settings.get("correct_water_temps") and self.watercal.days else None
 
     def flow_lpm(self, now: float | None = None) -> float | None:
         """The pump flow now, corrected for the flow sensor's zero offset (measured_history.FlowZero): the flow every model

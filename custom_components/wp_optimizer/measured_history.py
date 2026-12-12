@@ -147,6 +147,12 @@ def seed_from_rows(fz: FlowZero, rows: list[dict], min_gap_s: float = 3600.0) ->
     return added
 
 
+def seed_history(fz: FlowZero, *row_sets: list[dict]) -> int:
+    """The flow zero's events from every history row set, before any of them is corrected (a zero seen only in the
+    5-minute data then corrects the hourly rows too). Returns how many were added."""
+    return sum(seed_from_rows(fz, rows) for rows in row_sets)
+
+
 def correct_rows(rows: list[dict], fz: FlowZero, skip_house_since: float | None = None) -> int:
     """Correct the pump flow (lpm) and the flow-based heat (q = flow × cp × ΔT, HeishaMon's and the house heat power) of
     history rows for the flow sensor's zero offset. Rows marked q_house (the integration's own house heat power) at or after
@@ -382,14 +388,16 @@ class WaterCal:
                 f"press Fit now and Apply")
 
 
-def correct_history_rows(rows: list[dict], flow_zero: FlowZero, watercal: WaterCal | None, *,
+def correct_history_rows(rows: list[dict], flow_zero: FlowZero | None, watercal: WaterCal | None, *,
                          house_since: float | None = None) -> dict:
     """THE correction of history rows (in place), used by every path (the fits, the unit calibration, the live
     comparison): the flow sensor's zero on the flow and the flow-based heat (rows marked q_house at or after house_since
     were recorded with the corrected flow already and keep their heat), then the water sensors' offset of each row's
     own day on the outlet, the inlet and the lowest outlet. watercal None: the water temperatures are left as read
-    (*Correct the water temperatures* off). Returns {"flow": rows corrected, "water": rows corrected}."""
-    n_flow = correct_rows(rows, flow_zero, house_since)
+    (*Correct the water temperatures* off, or rows WaterCal is still to be estimated from); flow_zero None: the flow
+    part was done already (the second stage of those rows). Seed the flow zero from every row set first
+    (seed_history). Returns {"flow": rows corrected, "water": rows corrected}."""
+    n_flow = correct_rows(rows, flow_zero, house_since) if flow_zero is not None else 0
     n_water = watercal.correct_rows(rows) if watercal is not None else 0
     return {"flow": n_flow, "water": n_water}
 

@@ -17,8 +17,8 @@ from .const import (SRC_HEX_OUT, FITTED_KEYS, NUM_BY_KEY, SRC_ALT, SRC_BOILER_AC
                     SRC_HEATER_H, SRC_MODEL, SRC_OUT_HP)
 from .defrost import defrost_hours
 from .fit import FitResult, drop_boiler_hours, fit_all, fit_off_drop, fit_water_loop, heat_scale, house_known, scale_heat
-from .measured_history import (tsat_from, HOUSE_HEAT_POWER_ENTITY, circuit_ratio, correct_rows, envelope as water_loop_envelope, fetch_rows,
-                               fetch_rows_5min, fetch_rows_5min_house, house_envelope, seed_from_rows)
+from .measured_history import (tsat_from, HOUSE_HEAT_POWER_ENTITY, circuit_ratio, correct_history_rows, envelope as water_loop_envelope, fetch_rows,
+                               fetch_rows_5min, fetch_rows_5min_house, house_envelope, seed_history)
 from .model import WIND_REF, Params, flow_for, local_air, mass_rows, sun_kw, unit_of
 from . import climate, mapfile as MF
 from .optimizer import qmax_at
@@ -66,43 +66,43 @@ class FittingMixin:
             ratio = 1.0
             house_src = {**src, SRC_HEAT: HOUSE_HEAT_POWER_ENTITY}
             house_rows, _ = await fetch_rows(self.hass, house_src, FIT_FETCH_DAYS)
-            seed_from_rows(self.flow_zero, house_rows)
             for r in house_rows:
                 r["q_house"] = True
-            correct_rows(house_rows, self.flow_zero, self.flow_corr_since)   # house heat power before the live correction
-            house_q = {r["ts"]: r["q"] for r in house_rows if r.get("q") is not None}
             # hybrid: the boiler's heat is not measured, so hours with it on are left out of the fits
             src[SRC_BOILER_HEAT] = "sensor.wpo_boiler_heat"
             # far enough back to find the window's heating days (at the start of a season: last spring)
             rows, self.fit_missing = await fetch_rows(self.hass, src, FIT_FETCH_DAYS)
-            # the flow sensor's zero (measured_history.FlowZero): zero events from the hours the pump stood still, then the
-            # flow and the flow-based heat corrected (the house heat power recorded since the live correction is right already)
-            seed_from_rows(self.flow_zero, rows)
-            n_corr = correct_rows(rows, self.flow_zero, self.flow_corr_since)
             self.fit_missing = [e for e in self.fit_missing if e != "sensor.wpo_boiler_heat"]
+            rows5 = await fetch_rows_5min(self.hass, src)
+            # the one correction (measured_history.correct_history_rows) on every row set, in this order:
+            # 1. the flow sensor's zero (FlowZero): its events from the hours the pump stood still, from every set first
+            seed_history(self.flow_zero, house_rows, rows, rows5)
+            # 2. the flow part on the 5-minute rows, then the water sensors' absolute offset (WaterCal) estimated from
+            #    them (flow-corrected only) and their water part
+            correct_history_rows(rows5, self.flow_zero, None)
+            if src.get(SRC_HEX_OUT):
+                self.watercal.tsat = tsat_from(((MF.entry_for(self.model_code) or {}).get("refrigerant") or {}).get("tsat"))
+                rng = self.hz_range()
+                self.watercal.set_model_range(self.run_hz(), rng[0] if rng else None)
+                await self.hass.async_add_executor_job(self.watercal.estimate, rows5)
+            wc = self.water_correction()
+            correct_history_rows(rows5, None, wc)
+            # 3. the hourly rows: flow and water in one (the house heat power recorded since the live flow correction
+            #    is right already); every model takes the water temperatures corrected (the steering keeps the heat
+            #    pump's own readings)
+            correct_history_rows(house_rows, self.flow_zero, None, house_since=self.flow_corr_since)
+            house_q = {r["ts"]: r["q"] for r in house_rows if r.get("q") is not None}
+            n = self.correct_history(rows, self.flow_corr_since)
             if house_q:
                 # one scale for the whole window: the house heat power where recorded, before it HeishaMon's heat × the
                 # ratio of the two over the hours with both (HeishaMon's own heat reads a few % low)
                 ratio, n_both = heat_scale(rows, house_q)
                 n_house = scale_heat(rows, house_q, ratio)
                 used = f"house heat power ({n_house} h), before that HeishaMon × {ratio:.3f} (ratio from {n_both} h with both)"
-            rows5 = await fetch_rows_5min(self.hass, src)
-            seed_from_rows(self.flow_zero, rows5)
-            correct_rows(rows5, self.flow_zero, None)
-            # the water sensors' absolute offset (measured_history.WaterCal): estimated from the 5-minute data (flow-corrected
-            # only), then the water part of the one correction (correct_history_rows) on both; every model takes
-            # the water temperatures corrected (the steering keeps the heat pump's own readings)
-            if src.get(SRC_HEX_OUT):
-                self.watercal.tsat = tsat_from(((MF.entry_for(self.model_code) or {}).get("refrigerant") or {}).get("tsat"))
-                rng = self.hz_range()
-                self.watercal.set_model_range(self.run_hz(), rng[0] if rng else None)
-                await self.hass.async_add_executor_job(self.watercal.estimate, rows5)
-            if self.settings.get("correct_water_temps") and self.watercal.days:
-                n_w = self.watercal.correct_rows(rows)
-                self.watercal.correct_rows(rows5)
-                used += f"; water temperatures corrected by {self.watercal.offset(_time.time()):+.2f} K in {n_w} h (sensor offset)"
-            if n_corr:
-                used += f"; flow corrected for the flow sensor's zero in {n_corr} h (now {self.flow_zero.offset(_time.time()):.2f} l/min)"
+            if wc is not None:
+                used += f"; water temperatures corrected by {wc.offset(_time.time()):+.2f} K in {n['water']} h (sensor offset)"
+            if n["flow"]:
+                used += f"; flow corrected for the flow sensor's zero in {n['flow']} h (now {self.flow_zero.offset(_time.time()):.2f} l/min)"
             n_boiler = drop_boiler_hours(rows)
             if n_boiler:
                 used += f"; {n_boiler} hours with the boiler on left out"

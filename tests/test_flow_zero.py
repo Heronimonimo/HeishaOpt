@@ -62,3 +62,15 @@ assert not z6.uncertain(20 * 86400)
 rows = [{"ts": 20 * 86400, "lpm": 17.0, "q": 3.4}]; HY.correct_rows(rows, z5)
 assert rows[0]["q_ok"] is False
 print("flow zero: uncertain periods ok")
+
+# the fit's order (fitting._async_fit): the zero events from every row set first, then the one correction; a zero seen
+# only in the 5-minute rows corrects the hourly rows too, and a second stage (flow_zero None) adds only the water part
+z7 = HY.FlowZero()
+hourly = [{"ts": 3600.0 * k, "lpm": 15.0, "q": 3.0} for k in range(1, 5)]
+five = [{"ts": 0.0, "lpm": 1.0, "prpm_max": 0, "fmax": 0}]               # pump and compressor off: a zero of 1 l/min
+assert HY.seed_history(z7, hourly, five) == 1 and (off := z7.offset(3600.0)) > 0.5
+n = HY.correct_history_rows(hourly, z7, None)
+assert n == {"flow": 4, "water": 0} and abs(hourly[0]["lpm"] - (15.0 - off)) < 1e-9, hourly[0]
+assert abs(hourly[0]["q"] - 3.0 * (15.0 - off) / 15.0) < 1e-9, hourly[0]
+assert HY.correct_history_rows(hourly, None, None) == {"flow": 0, "water": 0} and abs(hourly[0]["lpm"] - (15.0 - off)) < 1e-9
+print("flow zero: one seeding before the correction ok")
