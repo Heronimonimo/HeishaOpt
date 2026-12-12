@@ -32,6 +32,13 @@ entry = {"code": "TEST", "model": "WH-TEST", "series": "T",
          "oem_validated": True, "user_validated": False}
 man = {"format": 2, "maps": [entry]}
 
+# ---- the one writer (the model build's build_maps uses it): parse() reads back what write() wrote, byte-for-byte
+#      the same file for the same map (no time stamp in the gzip: a rebuild of the same map has the same hash)
+w = MF.write(head, vals)
+h2, v2 = MF.parse(w)
+assert h2 == head and len(v2) == len(vals) and all((a == b) or (math.isnan(a) and math.isnan(b)) for a, b in zip(v2, vals))
+assert MF.write(head, vals) == w
+
 # ---- the hash and size check
 assert MF.verify(data, entry) is None
 assert MF.verify(data + b"x", entry)                                   # size
@@ -51,6 +58,11 @@ for raw in ("AA BB CC DD EE FF 00 11 22 99", "WH-OTHER 5 1ph HP", "", None):
 
 # ---- the lookup
 u = MF.load(data, entry, lpm=12.0, pump_kw=lambda l: 0.002 * l)
+# at a return temperature (what the model build checks its interpolation error with): the map's own values, no pump
+# and no electronics; on a grid point exact; a NaN corner is left out (the weights renormalised), not None
+qa, ea = u.at_return(40, 0.0, 20.0, 50, 6)
+assert abs(qa - 4.0) < 1e-5 and abs(ea - 4.0 / (3 + 0.3 - 0.06)) < 1e-5, (qa, ea)
+assert u.at_return(50, 10.0, 40.0, 50, 6) is not None                  # next to the NaN column end
 assert u.n[0] == 3 and min(u.n) == 2                                    # the NaN ends one column after 2 points
 q = u.heat(40, 0.0, 35.0, 75)
 assert abs(q - 4.0) < 1e-4, q                                          # heat is linear: exact

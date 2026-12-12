@@ -13,8 +13,8 @@ defrosts are in it on average (the model's frost term). A point that does not so
 the frequency, or whose electricity is above the current limit is NaN (the column ends there).
 
 File: gzip of one JSON header line, then the values as little-endian float32, [heat, elec] per point, the axes in
-the header's "order" (the last axis fastest). Also an interpolation-error report on random off-grid points (the
-same multilinear interpolation the integration uses).
+the header's "order" (the last axis fastest); written and read by the integration's mapfile.py (one format). Also an
+interpolation-error report on random off-grid points, interpolated by the integration's own MapUnit (what ships).
 
   python -m tools.modelbuild.studies.build_maps J --name MAPS --params tools/modelbuild/studies/simple_params/sva19_kmA.json \
       --models MDC05J3E5,MDC07J3E5,MDC09J3E5 --opts km_fix --map-version 2026.12.1
@@ -23,20 +23,19 @@ from __future__ import annotations
 
 import argparse
 import array
-import gzip
 import hashlib
 import json
 import math
 import multiprocessing as mp
 import os
 import random
-import sys
 import time
 
 from . import simple_v9d as M
 from .. import core
 
 _CFG = core.load_module('config')
+MF = core.load_module('mapfile')               # the map format and its interpolation (the integration's)
 
 
 def read_yaml(path: str) -> dict:
@@ -138,39 +137,6 @@ def _slab(job):
     return out
 
 
-# ------------------------------------------------------------------------------------------------ interpolation
-def _seg(xs, x):
-    if len(xs) == 1:
-        return ((0, 1.0),)
-    x = min(xs[-1], max(xs[0], x))
-    i = 0
-    while i < len(xs) - 2 and x > xs[i + 1]:
-        i += 1
-    w = (x - xs[i]) / (xs[i + 1] - xs[i])
-    return ((i, 1.0 - w), (i + 1, w))
-
-
-def interp(head: dict, vals, rh, lpm, air, ret, hz):
-    """Multilinear in every axis (clamped to the grid); (heat, elec) or None when a corner is NaN."""
-    ax = head['axes']
-    n = [len(ax[k]) for k in head['order']]
-    hq = he = 0.0
-    for i0, w0 in _seg(ax['rh'], rh):
-        for i1, w1 in _seg(ax['lpm'], lpm):
-            for i2, w2 in _seg(ax['air'], air):
-                for i3, w3 in _seg(ax['ret'], ret):
-                    for i4, w4 in _seg(ax['hz'], hz):
-                        w = w0 * w1 * w2 * w3 * w4
-                        if not w:
-                            continue
-                        k = ((((i0 * n[1] + i1) * n[2] + i2) * n[3] + i3) * n[4] + i4) * 2
-                        q, e = vals[k], vals[k + 1]
-                        if not (math.isfinite(q) and math.isfinite(e)):
-                            return None
-                        hq, he = hq + w * q, he + w * e
-    return hq, he
-
-
 # ------------------------------------------------------------------------------------------------ main
 def electronics_kw(mf: dict) -> float | None:
     """The unit's electronics while running, kW: the Model file's HP KEYMARK standby power P_SB (EN 14825; the controls
@@ -197,7 +163,7 @@ def build(model: str, a, cfg: dict) -> dict:
     npts = len(vals) // 2
     nan = sum(1 for k in range(0, len(vals), 2) if not math.isfinite(vals[k]))
     label = ((mf.get('top92_labels') or {}).get('value') or [mf['model']])[0]
-    head = {'format': 1, 'name': label, 'model': mf['model'], 'code': model, 'series': mf['series'],
+    head = {'format': MF.FORMAT, 'name': label, 'model': mf['model'], 'code': model, 'series': mf['series'],
             'map_version': a.map_version, 'built_at': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
             'source': {'params': os.path.relpath(a.params, ROOT), 'opts': a.opts, 'study': 'simple_v9d',
                        'maps_config_version': cfg.get('version')},
@@ -212,6 +178,7 @@ def build(model: str, a, cfg: dict) -> dict:
                                     for r in mf.get('frequency_max_steps') or [] if isinstance(r, dict)] or None,
             'points': npts, 'nan_points': nan, 'build_s': round(build_s, 1)}
     # the interpolation-error report: random off-grid points against the model itself
+    shipped = MF.MapUnit(head, vals, electronics_kw=0.0)    # the integration's lookup, no pump / electronics added
     rnd = random.Random(1)
     errs = {}
     lim = head['frequency_limits']
@@ -221,9 +188,9 @@ def build(model: str, a, cfg: dict) -> dict:
                     or [ax['hz'][-1]])
         pt = dict(rh=rnd.uniform(ax['rh'][0], ax['rh'][-1]), lpm=rnd.uniform(ax['lpm'][0], ax['lpm'][-1]), air=air,
                   ret=rnd.uniform(ax['ret'][0], ax['ret'][-1] - 15), hz=rnd.uniform(ax['hz'][0], hz_hi))
-        got = interp(head, vals, **pt)
+        got = shipped.at_return(pt['hz'], pt['air'], pt['ret'], pt['rh'], pt['lpm'])
         q, e = point(model, pt['hz'], pt['air'], pt['ret'], pt['rh'], pt['lpm'])
-        if got is None or not math.isfinite(q):
+        if got is None or not math.isfinite(q) or not (q > 0 and e > 0):
             continue
         zone = 'frost -8..6' if -8 <= air <= 6 else 'other'
         errs.setdefault(zone, []).append((abs(got[0] / q - 1) * 100, abs(got[1] / e - 1) * 100))
@@ -236,14 +203,9 @@ def build(model: str, a, cfg: dict) -> dict:
     head['interpolation_error_pct'] = rep
     os.makedirs(a.out, exist_ok=True)
     fn = os.path.join(a.out, f"{model}-{a.map_version}.map.gz")
-    with gzip.open(fn, 'wb', compresslevel=9) as f:
-        f.write(json.dumps(head, separators=(',', ':')).encode() + b'\n')
-        if sys.byteorder != 'little':
-            vals.byteswap()
-        f.write(vals.tobytes())
-        if sys.byteorder != 'little':
-            vals.byteswap()
-    data = open(fn, 'rb').read()
+    data = MF.write(head, vals)
+    with open(fn, 'wb') as f:
+        f.write(data)
     entry = {'name': label, 'model': mf['model'], 'code': model, 'map_version': a.map_version,
              'file': os.path.basename(fn), 'size': len(data), 'sha256': hashlib.sha256(data).hexdigest(),
              'points': npts, 'nan_points': nan, 'interpolation_error_pct': rep}

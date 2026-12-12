@@ -6,7 +6,7 @@ and defrost condition (the HeishaMon defrost guard), the labels oem_validated / 
 a raw URL pinned to a commit of the repository's `maps` branch, size and SHA-256). The map is downloaded once per
 version, accepted only with the manifest's hash and cached in Home Assistant's config directory (unit.py).
 
-File (tools/modelbuild/studies/build_maps.py): gzip of one JSON header line, then little-endian float32 values,
+File (written by write() below, called by the model build's build_maps.py): gzip of one JSON header line, then little-endian float32 values,
 [heat kW, electricity kW] per grid point, the axes in the header's "order" (rh, lpm, air, ret, hz; hz fastest).
 The electricity is the unit's without the pump (compressor + outdoor fan + electronics: the header's
 electronics_kw_included; older maps without it: the refrigerant cycle only, the manifest's electronics_kw added
@@ -14,7 +14,8 @@ here); the pump (from its flow) is added here. NaN ends a column (no solve, heat
 current limit). The defrosts are in the map on average.
 
 MapUnit interpolates multilinearly in humidity, pump flow, air and return water and along each column in Hz (the
-corners are combined at one frequency). Pure Python, no Home Assistant."""
+corners are combined at one frequency). Pure Python, no Home Assistant. The model build uses this module too (write
+the file, and check its interpolation error with MapUnit.at_return): what is validated is what ships (ADR-0009)."""
 from __future__ import annotations
 
 import array
@@ -133,6 +134,15 @@ def parse(data: bytes) -> tuple[dict, array.array]:
     return head, vals
 
 
+def write(head: dict, vals: array.array) -> bytes:
+    """A map file's bytes (gzip, level 9) from its header and values; the inverse of parse()."""
+    out = array.array("f", vals)
+    if sys.byteorder != "little":
+        out.byteswap()
+    return gzip.compress(json.dumps(head, separators=(",", ":")).encode() + b"\n" + out.tobytes(), compresslevel=9,
+                         mtime=0)
+
+
 def _w(xs: tuple, x: float) -> tuple[tuple[int, float], ...]:
     """(index, weight) pairs on one axis, clamped to its ends (no extrapolation across the grid's edge)."""
     if len(xs) == 1:
@@ -206,6 +216,15 @@ class MapUnit(_Unit):
     # ---------------------------------------------------------------------------------------------- the interface
     def _heat_ret(self, hz, air, ret, rh, lpm) -> float:
         return sum(w * self._at(b, n, hz, 0)[0] for b, n, w in self._corners(air, ret, rh, lpm))
+
+    def at_return(self, hz: float, air: float, ret: float, rh: float | None, lpm: float) -> tuple[float, float] | None:
+        """The map's own (heat, electricity) kW at a return temperature: no pump, no electronics added; None where no
+        column is usable. The model build checks the shipped interpolation with this (build_maps.py)."""
+        cs = self._corners(air, ret, rh, lpm)
+        if not cs:
+            return None
+        return (sum(w * self._at(b, n, hz, 0)[0] for b, n, w in cs),
+                sum(w * self._at(b, n, hz, 1)[0] for b, n, w in cs))
 
     def heat(self, hz: float, air: float, flow: float | None = None, rh: float | None = None,
              lpm: float | None = None) -> float:

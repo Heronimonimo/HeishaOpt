@@ -145,6 +145,8 @@ Versioning: from this release calendar versions like Home Assistant (`YYYY.M.P`,
 
 ### Changed
 
+- **One map format and interpolation** (model build, architecture #4; ADR-0009 "what is validated is what ships"): the build writes its unit maps with the integration's `mapfile.write` and reports the interpolation error of the integration's own lookup (`MapUnit.at_return`) instead of a second interpolation of its own, which differed at column ends (it skipped a point with a NaN corner where the integration renormalises) and in Hz (it clamped where the integration extrapolates). The next map build's error report can therefore differ from MAPS3's. A rebuilt map with the same header now gives the same file bytes (no gzip time stamp).
+
 - **Coordinator parts** (internal, architecture #2): the heat-pump errors (`HeatPumpErrors`) and the Other heat sources (`OtherHeat`) are parts the coordinator owns, each with its own state, instead of mixins sharing the coordinator's attributes. The repair "HeishaMon Installer settings topics missing" shows its explanation in the fix dialog (Home Assistant allows no separate description on a fixable issue).
 
 - **CI** (internal): the tests run on Python 3.14 (as Home Assistant); a new Validate workflow runs hassfest, the HACS check and ruff (pyflakes errors) on every push; the user-reports aggregation no longer runs on an edited issue (an accepted report changes only when a maintainer labels it again).
