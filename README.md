@@ -1,4 +1,9 @@
-# HeishaOpt
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/heishaopt-logo-dark.svg">
+    <img alt="HeishaOpt" src="docs/images/heishaopt-logo-light.svg" width="360">
+  </picture>
+</h1>
 
 *A heat pump optimiser for Panasonic Aquarea through HeishaMon.*
 

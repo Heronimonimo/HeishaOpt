@@ -576,6 +576,7 @@
       color: var(--app-header-text-color, var(--primary-text-color)); border-bottom: 1px solid var(--divider-color); }
     .bar { display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 4px 12px; flex-wrap: wrap; }
     .bar .title { font-size: 20px; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bar .title .logo { display: block; height: 30px; aspect-ratio: 510 / 139; background-color: currentColor; -webkit-mask: var(--logo) no-repeat left center / contain; mask: var(--logo) no-repeat left center / contain; }
     .hstatus { padding: 2px 12px 8px; } .hstatus:empty { display: none; }
     .tabs { display: flex; gap: 2px; overflow-x: auto; padding: 0 8px; scrollbar-width: none; }
     .tab { padding: 10px 14px; cursor: pointer; border: 0; background: none; color: inherit; font: inherit; font-size: 14px; opacity: .75; border-bottom: 2px solid transparent; white-space: nowrap; }
@@ -706,7 +707,7 @@
       this.$tabs = h('div', { class: 'tabs' }, TABS.map(([id, l]) => h('button', { class: 'tab', 'data-tab': id, onclick: () => this.showTab(id) }, l)));
       this.$zoom = this.zoomBar();
       this.$status = h('div', { class: 'hstatus' });       // the status chips: right below the title, above the tabs
-      this.shadowRoot.append(h('div', { class: 'top' }, h('div', { class: 'bar' }, this._menu, h('div', { class: 'title' }, 'HeishaOpt'), this.$badges), this.$status, this.$tabs, this.$zoom));
+      this.shadowRoot.append(h('div', { class: 'top' }, h('div', { class: 'bar' }, this._menu, h('div', { class: 'title' }, h('span', { class: 'logo', role: 'img', 'aria-label': 'HeishaOpt', title: 'HeishaOpt', style: `--logo:url("${base}/heishaopt-logo.svg?v=${ver}")` })), this.$badges), this.$status, this.$tabs, this.$zoom));
       this.$wrap = h('div', { class: 'wrap' });
       this.shadowRoot.append(this.$wrap);
       this.store = new DataStore(this);
