@@ -139,12 +139,14 @@ def model_of(name: str) -> str | None:
 
 def start_step(name: str, models) -> tuple[float, float]:
     """Start value and first simplex step of a fitted parameter: START / STEP where listed (the J's tuned values),
-    else for a per-Model parameter of any Model: fan scale = its rated fan speed / the reference Model's (the first
-    of --models; Model files fan_rated_rpm; 1.0 when unknown), maximum frequency = the Model's highest frequency
+    else for a per-Model parameter of any Model: fan scale = 1.0 when the Series file has a fan_curve, else its rated
+    fan speed / the reference Model's (the first of --models; Model files fan_rated_rpm; 1.0 when unknown), maximum frequency = the Model's highest frequency
     limit, offset 0.02 kW; else 0.02."""
     if name in START:
         return START[name], STEP.get(name, 0.02)
     m = model_of(name)
+    if name.startswith('fs_') and v9.FAN_FROM_SERIES:
+        return 1.0, 0.1                              # the Series' fan curve gives each Model's speed over the frequency
     if name.startswith('fs_') and models:
         r, r0 = _hv(m, 'fan_rated_rpm'), _hv(models[0], 'fan_rated_rpm')
         sc = float(r) / float(r0) if r and r0 else 1.0
@@ -155,6 +157,25 @@ def start_step(name: str, models) -> tuple[float, float]:
         except (OSError, IndexError, ValueError):
             return 70.0, 6.0
     return 0.02, STEP.get(name, 0.02)
+
+
+def coil_airflow(model: str) -> float | None:
+    """m³/s at 520 rpm of a Model's coil: its Model file's constants.coil_airflow_520rpm_m3_per_s, else its Series'."""
+    from .. import core
+    HC = core.load_module('hardware_config')
+    m = _models().get(model) or {}
+    c = HC.constants(m).get('coil_airflow_520rpm_m3_per_s')
+    if c is None:
+        c = HC.constants(HC.load_series().get(m.get('series')) or {}).get('coil_airflow_520rpm_m3_per_s')
+    return float(c) if c else None
+
+
+def airflow_scales(models) -> dict:
+    """--model-airflow: air_<model> = the Model's coil air flow per rpm / the reference Model's (the first of
+    --models), from the Model and Series files (the L 9: 74 m³/min at 560 rpm against the 05/07's 45 at 440, 51 at 490).
+    Scales the coil's effective air flow only; the fan power stays with the rpm."""
+    a0 = coil_airflow(models[0])
+    return {'air_' + m: coil_airflow(m) / a0 for m in models if a0 and coil_airflow(m)}
 
 
 def base_split(base: dict, base_models, models, free: set, fixed: dict) -> tuple[set, dict]:
@@ -410,7 +431,7 @@ def power(par, q, ta, tw, rh, xref=5.0, f_fixed=None, gs=None, model=None, tret=
     ts = None                                    # the coil surface: from the second pass on
     for _ in range(4):
         rr = rpm(par, f, ta, model)
-        geff = par['g'] * (rr / 520.0) ** par.get('fan_exp', 0.75)
+        geff = par['g'] * (rr / 520.0) ** par.get('fan_exp', 0.75) * par.get('air_' + (model or ''), 1.0)
         if par.get('ki', 0.0) > 0 and ts is not None:
             geff /= 1 + par['ki'] * v9.frost_rate(ta, rh, ts) * 1000
         ts = v9.surface_temp(ta, rh, qe, geff)
@@ -438,7 +459,7 @@ def power_cool(par, q, ta, tw, xref=5.0, model=None):
     qc, f = q * 1.3, q / 0.15
     for _ in range(4):
         rr = rpm(par, f, ta, model) * cool_fan_ratio(model)
-        geff = par['g'] * (rr / 520.0) ** par.get('fan_exp', 0.75)
+        geff = par['g'] * (rr / 520.0) ** par.get('fan_exp', 0.75) * par.get('air_' + (model or ''), 1.0)
         ts = ta + qc / (geff * 1.006)
         tc = ts + 2 + b * x * sp
         pc, etav, etai = _state(par, te, tc, f)
@@ -843,6 +864,8 @@ def main():
     ap.add_argument('--model-fan', action='store_true')
     ap.add_argument('--fan-tie', type=float, default=0.0, help="--fan-tie-models A,B: B's fan scale = A's x this (0: own fs)")
     ap.add_argument('--fan-tie-models', default='', help='A,B for --fan-tie (default: the 7J and the 9J, as the SVA rounds)')
+    ap.add_argument('--model-airflow', action='store_true',
+                    help="coil air flow per rpm per Model from the Model files (air_<model>, relative to the first Model)")
     ap.add_argument('--base', default='', help='params JSON of a fitted Series: fix its parameters, fit only the new '
                                                'Models of --models (one Model added to a Series)')
     ap.add_argument('--pin-plaus', type=float, default=0.0)
@@ -902,6 +925,8 @@ def main():
         fixed[k_] = float(v_)
     fixed['sc_mode'] = {'fixed': 0, 'ret': 1, 'lin': 2, 'eps': 3, 'rettw': 4}[a.sc_mode]
     fixed['_fixed'] = tuple(k.split('=')[0] for k in filter(None, a.fix.split(',')))
+    if a.model_airflow:                              # stored with the set: validate_oem / build_maps use it as is
+        fixed.update(airflow_scales(models))
     if a.fan_tie and a.fan_tie_models:               # stored with the set (old sets: the 7J/9J pair)
         fixed['fan_tie_pair'] = list(tie)
     for k_ in ('b', 'split'):

@@ -33,6 +33,7 @@ SC, SH, CPV = 3.0, 5.0, 1.1
 # fan curve. Read from the Series file, never written here.
 V = HZS = DS = None
 SERIES = None
+FAN_FROM_SERIES = False        # the Series file has its own fan_curve (else the J curve)
 SERIES_DIR = os.path.join(ROOT, 'tools/modelbuild/hw/hardware')
 DS_KEYS = {'te': 'evaporating_c', 'tc': 'condensing_c', 'sh': 'superheat_k', 'tl': 'liquid_c', 'rps': 'rps',
            'q': 'cooling_kw', 'p': 'input_kw'}
@@ -61,10 +62,11 @@ def series_hw(series: str) -> dict:
 
 def use_series(series: str) -> dict:
     """Make the cycle compute for this Series (its refrigerant for this thread, V, HZS, DS, the fan curve)."""
-    global V, HZS, DS, SERIES
+    global V, HZS, DS, SERIES, FAN_FROM_SERIES
     hw = dict(series_hw(series))
     RF.use_fluid(hw['fluid'])
     V, HZS, DS, SERIES = hw['V'], hw['HZS'], hw['DS'], series
+    FAN_FROM_SERIES = bool(hw['fan_pts'])
     from . import fan_curve
     fan_curve.use_fan_curve(hw['fan_pts'])
     return hw

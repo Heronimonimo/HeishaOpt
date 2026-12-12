@@ -78,7 +78,7 @@ By hand instead of step 4: download the artifacts, `python -m tools.modelbuild.p
    - `compressor_datasheet` (evaporating, condensing, superheat, liquid, rps, cooling and input kW) — the anchor
      `--w-datasheet` weighs (without: no datasheet anchor; the fit prints a note);
    - `fan_curve: {value: [[Hz, rpm], [Hz, rpm], [Hz, rpm]], source}` — the fan speed over the frequency (without:
-     the J curve of `simple/fan_curve.py`).
+     the J curve of `simple/fan_curve.py`). With a Series curve every fan scale starts at 1.0.
 2. **Model files** as in "How to add a Model" (steps 1–3), each with `fan_rated_rpm`: the fan-scale start of every
    Model but the reference (the first in `--models`) is its rated fan speed / the reference's.
 3. **Fit round**: `python -m tools.modelbuild.check_model <code> --round <NAME>` fills
@@ -86,7 +86,9 @@ By hand instead of step 4: download the artifacts, `python -m tools.modelbuild.p
    `--cert --cert-nofrost`). The fit evaluates with the Series' refrigerant, displacement and fan curve; one fit covers
    one Series (`--models` of two Series is refused). J-only options stay opt-in: `--km-fix`, `--pin-max-models`,
    `--fan-tie R --fan-tie-models A,B` (B's fan scale = A's × R; without `--fan-tie-models` the 7J/9J pair, as the
-   SVA rounds), `--pin-max 5j-low` (acts on the reference Model).
+   SVA rounds), `--pin-max 5j-low` (acts on the reference Model). `--model-airflow`: where the Models' coil air flow
+   per rpm differs (Model files `constants.coil_airflow_520rpm_m3_per_s`), the coil air flow of each relative to the
+   reference Model (`air_<code>` in the set).
 4. **Plausible?** No parameter at a bound (`fs_` 0.7–1.8, `pfac` 0.7–1.3, `hzs` 0.6–1.6, `cv` at its `--cv-range`
    ends, `fm_` 25–120) and the table electricity MAPE near the J's (SVA19: all points 7.0 % A, 7.7 % B). Then save the
    two sets as `simple/params/<name>_kmA.json` / `_kmB.json` and validate on the Series' public units (one

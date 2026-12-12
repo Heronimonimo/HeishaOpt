@@ -24,14 +24,14 @@ assert C.RF._TL.f is C.RF.FLUIDS["R32"]
 hw = M.apply_series("L")
 assert C.RF._TL.f is C.RF.FLUIDS["R290"]
 assert hw["fluid"] == "R290" and C.V == 4.2e-5 and C.HZS == 1.0 and C.DS is None, hw
-assert F.FAN_PTS == F.J_FAN_PTS                          # no fan_curve in the L file: the default curve
+assert F.FAN_PTS == [(33.0, 440.0), (47.0, 490.0), (60.0, 560.0)]     # the L file's fan_curve
 assert M.datasheet({"cv": 0.03, "e0": 0.8, "e1": 0.3}) is None
 M.apply_series("J")
 
 # ---- start values: the J's as listed, any other Model from its Model file
 assert M.start_step("fs_MDC07J3E5", J) == (1.1, 0.1) and M.start_step("fm_MDC09J3E5_c", J) == (85.0, 6.0)
 assert M.start_step("hzs", J) == (1.0, 0.08) and M.start_step("off_MDC07J3E5", J) == (0.02, 0.02)
-s, st = M.start_step("fs_WDG07LE5", L)
+s, st = M.start_step("fs_WDG07LE5", L)                          # J applied: no Series fan curve
 assert abs(s - 490 / 440) < 1e-12 and st == 0.1, s            # rated fan speed / the reference Model's (the first)
 assert abs(M.start_step("fs_WDG09LE5", L)[0] - 560 / 440) < 1e-12
 assert M.start_step("fs_NOPE", L) == (1.0, 0.1)                # unknown fan speed: 1.0
@@ -83,3 +83,13 @@ try:
 finally:
     shutil.rmtree(tmp)
 print("simple series-generic fit ok")
+
+# ---- the L fan curve (Series file) and the per-Model air flow (--model-airflow)
+M.apply_series("L")
+assert F.FAN_PTS == [(33.0, 440.0), (47.0, 490.0), (60.0, 560.0)] and C.FAN_FROM_SERIES
+assert M.start_step("fs_WDG09LE5", L) == (1.0, 0.1)              # the curve gives the speed: no rated-rpm ratio on top
+sc = M.airflow_scales(L)
+assert sc["air_WDG05LE5"] == 1.0 and sc["air_WDG07LE5"] == 1.0 and abs(sc["air_WDG09LE5"] - 1.145 / 0.8933333333333333) < 1e-9
+M.apply_series("J")
+assert not C.FAN_FROM_SERIES and F.FAN_PTS == F.J_FAN_PTS
+print("L fan curve and air flow ok")
