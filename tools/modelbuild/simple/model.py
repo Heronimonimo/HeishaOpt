@@ -655,6 +655,8 @@ def cost(par, pts, xref, w_ds):
         else:
             if f < mn * 0.97:
                 s += (math.log(mn / f) * 3) ** 2
+            if x['model'] in (OPT.get('fit_max_models') or ()):   # --fit-max-models: the fitted maximum of the band
+                mx = fmax_nominal(par, x)
             if f > mx * 1.03 and not (OPT['skip_low'] and x.get('maxconf') == 'low'):
                 s += (math.log(f / mx) * 3) ** 2
         if OPT['pmax'] and x.get('pmax') and p > x['pmax'] * 1.02:
@@ -712,7 +714,7 @@ def load_points(models):
                 x['was_kmin'] = True
             x['model'], x['lim'], x['rh'] = m, lim, v9.rh_test(x['ta'])
             x['pmax'], x['maxconf'] = _hv(m, 'max_input_kw'), conf
-            x['steps'] = file_steps(m)
+            x['steps'] = None if m in (OPT.get('fit_max_models') or ()) else file_steps(m)
         pts += p
         if OPT.get('cool'):
             for ta, tw, iq, ip in cooling_points(m):
@@ -876,6 +878,10 @@ def main():
     ap.add_argument('--model-fan', action='store_true')
     ap.add_argument('--fan-tie', type=float, default=0.0, help="--fan-tie-models A,B: B's fan scale = A's x this (0: own fs)")
     ap.add_argument('--fan-tie-models', default='', help='A,B for --fan-tie (default: the 7J and the 9J, as the SVA rounds)')
+    ap.add_argument('--fit-max-models', default='',
+                    help='M,M: the maximum frequency of these Models fitted (fm_<model>_c/m/w for outdoor <= -7 / '
+                         '-7..5 / >= 5 C) instead of their Model file (frequency_max_steps, max_hz); their cells are '
+                         'pinned at it where --pin-max pins them (see --pin-max-models); the current-limit cap stays')
     ap.add_argument('--no-min-floor', action='store_true',
                     help='old rule (SVA19 and before): a point may solve below the minimum (soft penalty only); default: '
                          'a point solved below its Model\'s min_hz is computed at min_hz (heat and electricity, as kmin)')
@@ -925,8 +931,10 @@ def main():
     OPT['pin_max'], OPT['with25'] = a.pin_max, a.with_25
     OPT['max_steps'] = a.max_steps
     OPT['min_floor'] = not a.no_min_floor
+    OPT['fit_max_models'] = sorted(filter(None, a.fit_max_models.split(',')))
     OPT['pin_max_models'] = sorted(filter(None, a.pin_max_models.split(',')))
     free = set(filter(None, a.free.split(',')))
+    free |= {f'fm_{m}_{b_}' for m in OPT['fit_max_models'] for b_ in 'cmw'}
     if a.model_offset:
         free |= {'off_' + m for m in models[1:]}
     if a.model_fan:
