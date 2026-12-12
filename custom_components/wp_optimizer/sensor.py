@@ -411,8 +411,8 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
                              "how": "the radiator law on the heating water's temperature over the room: measured (outlet) "
                                     "while the pump runs, carried on by the water model when it stands still"}),
         WpoSensor(c, "cop_now", "COP now (measured)", lambda c: c.cop_now, None, "mdi:speedometer"),
-        WpoSensor(c, "other_heat", "Other heat sources (observed)", lambda c: c.other_heat_kw, "kW", "mdi:fireplace",
-                  lambda c: c.heat_sources_info()),
+        WpoSensor(c, "other_heat", "Other heat sources (observed)", lambda c: c.other_heat.kw, "kW", "mdi:fireplace",
+                  lambda c: c.other_heat.info()),
         WpoFittedSensor(c, "fitted_model", "Unit map: power now",
                         lambda c: (c.unit_map_info().get("now") or {}).get("power_kw"), "kW", "mdi:heat-pump",
                         lambda c: c.unit_map_info()),

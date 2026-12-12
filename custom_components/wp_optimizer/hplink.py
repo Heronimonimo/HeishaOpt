@@ -198,7 +198,7 @@ class HpLinkMixin:
                 ir.async_create_issue(self.hass, DOMAIN, "heishamon_installer_topics", is_fixable=True,
                                       is_persistent=False, severity=ir.IssueSeverity.WARNING,
                                       translation_key="heishamon_installer_topics",
-                                      translation_placeholders={"problem": problem})
+                                      translation_placeholders={"problem": problem}, data={"problem": problem})
             else:
                 ir.async_delete_issue(self.hass, DOMAIN, "heishamon_installer_topics")
             self.installer_problem = problem

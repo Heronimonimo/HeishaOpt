@@ -150,7 +150,7 @@ class LiveMixin:
                           dfr or unsafe, _float(hass, src.get(SRC_ROOM)))
         # the Other heat sources' heat into the room (heatsources.py): with the heat pump's into the bias observer and
         # the room filter, so the bias does not learn it (the plan has it in its steps); unknown while on: a gap
-        oh = self.sample_heat_sources(now, t_out_now)
+        oh = self.other_heat.sample(now, t_out_now)
         room_heat = None if all_heat is None or oh is None else all_heat + oh
         self.observer.sample(now, room_heat, t_out_now)
         self.room_filter.sample(now, room_heat, t_out_now)

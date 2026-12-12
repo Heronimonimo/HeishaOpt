@@ -24,20 +24,25 @@ _LOGGER = logging.getLogger(__name__.rpartition(".")[0] + ".coordinator")
 PANEL_SLOTS = 3                     # the panel draws the first three sources' heat as their own series
 
 
-class HeatSourcesMixin:
-    def _heat_sources_init(self) -> None:
-        self.hs_log = HeatSourceLog()          # hourly on time and heat per source (for the fit)
-        self.hs_learned: dict = {}             # id → {"kw", "kw_sd", "scale", "scale_sd", "on_hours", "at"} (applied fit)
-        self.hs_now: dict = {}                 # id → {"on", "heat_kw", "how", "last_q", "off_since", "elec_kw"}
-        self.other_heat_kw: float | None = None
+class OtherHeat:
+    """The coordinator's part for the Other heat sources (architecture #2: an owned part, no mixin): observed, not
+    steered. Its state: the hourly log, what the fit learned, each source's state now and the total heat now."""
 
-    def heat_sources(self) -> list[dict]:
+    def __init__(self, hass, entry, fit=lambda: None) -> None:
+        self.hass, self.entry = hass, entry
+        self._fit = fit                        # () -> the coordinator's last fit (its other_heat result), or None
+        self.log = HeatSourceLog()             # hourly on time and heat per source (for the fit)
+        self.learned: dict = {}                # id → {"kw", "kw_sd", "scale", "scale_sd", "on_hours", "at"} (applied fit)
+        self.now: dict = {}                    # id → {"on", "heat_kw", "how", "last_q", "off_since", "elec_kw"}
+        self.kw: float | None = None           # the total heat now (sensor.wpo_other_heat)
+
+    def sources(self) -> list[dict]:
         return parse_sources((getattr(self.entry, "options", None) or {}).get(OPT_KEY))
 
-    def sample_heat_sources(self, now: float, t_out: float | None) -> float | None:
+    def sample(self, now: float, t_out: float | None) -> float | None:
         """The Other heat sources' heat now (kW, into the room), logged per hour; None when one is on with its heat
         unknown; 0 without sources."""
-        srcs = self.heat_sources()
+        srcs = self.sources()
         total: float | None = 0.0
         for src in srcs:
             sid = src["id"]
@@ -47,8 +52,8 @@ class HeatSourcesMixin:
             if src["power_entity"]:
                 pst = self.hass.states.get(src["power_entity"])
                 elec = None if pst is None else power_kw(pst.state, (pst.attributes or {}).get("unit_of_measurement"))
-            q, how = heat_now(src, on, elec, t_out, self.hs_learned.get(sid))
-            prev = self.hs_now.get(sid) or {}
+            q, how = heat_now(src, on, elec, t_out, self.learned.get(sid))
+            prev = self.now.get(sid) or {}
             last_q, off_since = prev.get("last_q"), prev.get("off_since")
             if on:
                 off_since = None
@@ -60,18 +65,18 @@ class HeatSourcesMixin:
                 fade = last_q * math.exp(-(now - off_since) / (DECAY_H.get(src["kind"], 1.0) * 3600.0))
                 if fade > 0.01:
                     q, how = fade, "fading"
-            self.hs_now[sid] = {"on": on, "heat_kw": None if q is None else round(q, 3), "how": how,
+            self.now[sid] = {"on": on, "heat_kw": None if q is None else round(q, 3), "how": how,
                                 "last_q": last_q, "off_since": off_since, "elec_kw": elec}
-            self.hs_log.sample(now, sid, on, heat_from_power(src["kind"], elec, t_out) if src["mode"] == "measured" else None)
+            self.log.sample(now, sid, on, heat_from_power(src["kind"], elec, t_out) if src["mode"] == "measured" else None)
             if total is not None:
                 total = None if q is None else total + q
-        self.other_heat_kw = (None if total is None else round(total, 3)) if srcs else None
+        self.kw = (None if total is None else round(total, 3)) if srcs else None
         return total
 
-    def apply_other_heat(self, steps: list, now: float | None = None) -> None:
+    def apply(self, steps: list, now: float | None = None) -> None:
         """Each plan step's Other heat (Step.q_other, kW): the heat now fading out from now (on) or from when it went
         off (otherheat.plan_heat; no forecast of use)."""
-        srcs = self.heat_sources()
+        srcs = self.sources()
         if not srcs or not steps:
             return
         now = _time.time() if now is None else now
@@ -79,7 +84,7 @@ class HeatSourcesMixin:
         ts = [st.ts for st in steps]
         tot = [0.0] * len(steps)
         for src in srcs:
-            h = self.hs_now.get(src["id"]) or {}
+            h = self.now.get(src["id"]) or {}
             if h.get("on") and h.get("heat_kw"):
                 q_ref, t_ref = h["heat_kw"], now
             elif h.get("last_q") and h.get("off_since") is not None:
@@ -91,15 +96,15 @@ class HeatSourcesMixin:
         for st, v in zip(steps, tot):
             st.q_other = round(v, 3) if v > 0.005 else 0.0
 
-    def heat_sources_info(self) -> dict:
+    def info(self) -> dict:
         """sensor.wpo_other_heat's attributes: per source its state, heat and what was learned; heat_1..3 and name_1..3
         for the panel's graph."""
         out: dict = {"sources": []}
-        fit = getattr(self, "fit", None)
+        fit = self._fit()
         fitted = (getattr(fit, "other_heat", None) or {}) if fit else {}
-        for i, src in enumerate(self.heat_sources()):
-            h = self.hs_now.get(src["id"]) or {}
-            lr = self.hs_learned.get(src["id"]) or {}
+        for i, src in enumerate(self.sources()):
+            h = self.now.get(src["id"]) or {}
+            lr = self.learned.get(src["id"]) or {}
             note = None
             if h.get("how") == "unknown" and h.get("on"):
                 note = ("on, its heat not learned yet: the room model pauses its bias correction while it is on"
@@ -117,33 +122,33 @@ class HeatSourcesMixin:
                 out[f"heat_{i + 1}"] = h.get("heat_kw")
         return out
 
-    def learn_heat_sources(self, other: dict) -> None:
+    def learn(self, other: dict) -> None:
         """Apply fit: the learned kW (and airco scales) of the sources the fit could identify; others keep theirs."""
         for sid, r in (other or {}).items():
             if not r.get("identified") or (r.get("kw") is None and r.get("scale") is None):
                 continue
-            self.hs_learned[sid] = {"kw": r.get("kw"), "kw_sd": r.get("kw_sd"), "scale": r.get("scale"),
+            self.learned[sid] = {"kw": r.get("kw"), "kw_sd": r.get("kw_sd"), "scale": r.get("scale"),
                                     "scale_sd": r.get("scale_sd"), "on_hours": r.get("on_hours"), "at": _time.time()}
 
-    def heat_sources_stored(self) -> dict:
-        self.hs_log.prune(_time.time())
-        return {"log": self.hs_log.to_dict(), "learned": self.hs_learned,
+    def to_dict(self) -> dict:
+        self.log.prune(_time.time())
+        return {"log": self.log.to_dict(), "learned": self.learned,
                 "now": {k: {"last_q": v.get("last_q"), "off_since": v.get("off_since"), "on": v.get("on")}
-                        for k, v in self.hs_now.items()}}
+                        for k, v in self.now.items()}}
 
-    def heat_sources_load(self, data) -> None:
+    def load(self, data) -> None:
         if not isinstance(data, dict):
             return
-        self.hs_log = HeatSourceLog.from_dict(data.get("log"))
+        self.log = HeatSourceLog.from_dict(data.get("log"))
         if isinstance(data.get("learned"), dict):
-            self.hs_learned = data["learned"]
+            self.learned = data["learned"]
         if isinstance(data.get("now"), dict):
-            self.hs_now = {k: dict(v) for k, v in data["now"].items() if isinstance(v, dict)}
+            self.now = {k: dict(v) for k, v in data["now"].items() if isinstance(v, dict)}
 
-    async def other_heat_rows(self, rows: list[dict]) -> str:
+    async def rows(self, rows: list[dict]) -> str:
         """Each hourly row's "other": {id: (on share, heat kW)} from the own log, else the recorder's state history.
         Returns a note for the fit message."""
-        srcs = self.heat_sources()
+        srcs = self.sources()
         if not srcs or not rows:
             return ""
         end = rows[-1]["ts"] + 3600.0
@@ -153,7 +158,7 @@ class HeatSourcesMixin:
         for r in rows:
             h, oth = int(r["ts"]), {}
             for s in srcs:
-                b = self.hs_log.hours.get(s["id"], {}).get(h)
+                b = self.log.hours.get(s["id"], {}).get(h)
                 from_rec = b is None or b[1] < 1800
                 if from_rec:
                     b = back.get(s["id"], {}).get(h)

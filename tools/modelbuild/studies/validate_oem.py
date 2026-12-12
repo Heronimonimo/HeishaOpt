@@ -166,7 +166,7 @@ def predict(par, rows, model):
             if duty < 1.0:
                 p1, _, _ = pw(max(0.3, x['heat'] / duty))
             else:
-                p1, f1 = p0, f0
+                p1 = p0
         except (ValueError, ZeroDivisionError, OverflowError):
             p0 = None
         if p0 is not None and ANCHOR is not None:     # the table anchor (anchor.py): electricity × exp(δ)

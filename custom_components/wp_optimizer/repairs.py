@@ -8,7 +8,11 @@ from .const import DOMAIN
 
 
 class HeishaMonSetupRepair(RepairsFlow):
-    """Confirm, then the same as Configure → HeishaMon setup."""
+    """Confirm, then the same as Configure → HeishaMon setup. A fixable issue has no description of its own (hassfest):
+    the confirm step shows the problem."""
+
+    def __init__(self, problem: str = "") -> None:
+        self._problem = problem or "HeishaMon's Installer settings topics are missing"
 
     async def async_step_init(self, user_input=None):
         return await self.async_step_confirm()
@@ -28,10 +32,10 @@ class HeishaMonSetupRepair(RepairsFlow):
                 return self.async_abort(reason="heishamon_partial",
                                         description_placeholders={"result": hmweb.result_text(res)})
             return self.async_create_entry(data={})
-        return self.async_show_form(step_id="confirm", description_placeholders={"host": host})
+        return self.async_show_form(step_id="confirm", description_placeholders={"host": host, "problem": self._problem})
 
 
 async def async_create_fix_flow(hass, issue_id: str, data: dict | None) -> RepairsFlow:
     if issue_id == "heishamon_installer_topics":
-        return HeishaMonSetupRepair()
+        return HeishaMonSetupRepair(str((data or {}).get("problem") or ""))
     return ConfirmRepairFlow()

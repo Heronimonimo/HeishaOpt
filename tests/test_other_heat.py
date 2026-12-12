@@ -161,12 +161,12 @@ async def _run():
     hass.states.set("switch.stove", "on"); hass.states.set("switch.bath", "on")
     hass.states.set("sensor.bath_w", 1000, {"unit_of_measurement": "W"})
     now = _t.time()
-    assert c.sample_heat_sources(now, 3.0) is None                     # the stove on, its heat not learned yet
-    info = c.heat_sources_info()
+    assert c.other_heat.sample(now, 3.0) is None                     # the stove on, its heat not learned yet
+    info = c.other_heat.info()
     assert info["sources"][0]["how"] == "unknown" and "not learned" in info["sources"][0]["note"]
     assert info["sources"][1]["heat_kw"] == 1.0 and info["name_2"] == "Bath" and info["heat_2"] == 1.0
-    c.learn_heat_sources({"stove": {"identified": True, "kw": 2.0, "kw_sd": 0.2, "on_hours": 50}})
-    assert abs(c.sample_heat_sources(now + 60, 3.0) - 3.0) < 1e-9 and c.other_heat_kw == 3.0
+    c.other_heat.learn({"stove": {"identified": True, "kw": 2.0, "kw_sd": 0.2, "on_hours": 50}})
+    assert abs(c.other_heat.sample(now + 60, 3.0) - 3.0) < 1e-9 and c.other_heat.kw == 3.0
     # the observer and the room filter get the heat pump's heat plus the Other heat sources'
     c.update_target()
     hp = c.observer._last_sample[1]
@@ -177,9 +177,9 @@ async def _run():
     assert hp is not None and hp_off is not None and 0.95 < hp - hp_off < 1.05, (hp, hp_off)
     assert c.room_filter._last_sample[1] == hp_off
     # off now: the stove's heat fades from when it went off; the heater stops (within its step)
-    h = c.hs_now["stove"]
+    h = c.other_heat.now["stove"]
     assert h["off_since"] is not None and h["how"] == "fading" and 1.9 < h["heat_kw"] <= 2.0, h
-    hass.states.set("switch.stove", "on"); c.sample_heat_sources(_t.time(), 3.0)
+    hass.states.set("switch.stove", "on"); c.other_heat.sample(_t.time(), 3.0)
     await c.async_replan()
     qo = [r["q_other"] for r in c.plan.steps]
     assert qo[0] > 1.0 and qo[0] > qo[4] > qo[12] >= 0 and qo[-1] < 0.05, qo[:16]
@@ -188,8 +188,8 @@ async def _run():
     d = c._stored()["other_heat"]
     assert d["learned"]["stove"]["kw"] == 2.0 and "stove" in d["log"]
     c2 = T.C.WpoCoordinator(hass, c.entry)
-    c2.heat_sources_load(d)
-    assert c2.hs_learned["stove"]["kw"] == 2.0 and c2.hs_log.hours.keys() == c.hs_log.hours.keys()
+    c2.other_heat.load(d)
+    assert c2.other_heat.learned["stove"]["kw"] == 2.0 and c2.other_heat.log.hours.keys() == c.other_heat.log.hours.keys()
     print("other heat in the coordinator ok")
 
 asyncio.run(_run())

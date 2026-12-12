@@ -324,12 +324,11 @@
     },
     "heishamon_installer_topics": {
       "title": "HeishaMon Installer settings topics missing",
-      "description": "{problem}.\n\nHeishaMon publishes the max pump duty (TOP95), the alternative outdoor sensor (TOP108) and 32 more settings only with its **Installer settings** topic group on (HeishaMon web page, Settings, Advanced). Without them the HeishaMon integration cannot confirm a command, resends it three times (extra writes to the heat pump) and its switches show only the last command.\n\nSubmit (or Configure → HeishaMon setup) lets HeishaOpt turn it on for you, after a confirmation.",
       "fix_flow": {
         "step": {
           "confirm": {
             "title": "Turn on the HeishaMon settings",
-            "description": "HeishaOpt can turn on **Installer settings** and **Publish rule executions to MQTT** on HeishaMon at {host}: it reads HeishaMon's settings, sends them back unchanged with only these two on (passwords stay as they are) and reads them back to check. Submit to do it now, or close this to leave HeishaMon as it is."
+            "description": "{problem}.\n\nHeishaMon publishes the max pump duty (TOP95), the alternative outdoor sensor (TOP108) and 32 more settings only with its **Installer settings** topic group on (HeishaMon web page, Settings, Advanced). Without them the HeishaMon integration cannot confirm a command, resends it three times (extra writes to the heat pump) and its switches show only the last command.\n\nHeishaOpt can turn on **Installer settings** and **Publish rule executions to MQTT** on HeishaMon at {host}: it reads HeishaMon's settings, sends them back unchanged with only these two on (passwords stay as they are) and reads them back to check. Submit to do it now, or close this to leave HeishaMon as it is."
           }
         },
         "abort": {

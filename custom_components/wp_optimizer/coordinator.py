@@ -40,7 +40,7 @@ from .fitting import FittingMixin
 from .forecast import ForecastMixin
 from .steering import Steering
 from .heaterctl import HeaterDecider
-from .heatsources import HeatSourcesMixin
+from .heatsources import OtherHeat
 from .altoffset import AltOffset
 from .measured_history import FlowZero, HeatCounters, WaterCal, correct_history_rows
 from .hplink import HpLinkMixin
@@ -82,7 +82,7 @@ LEARNED_RENAMED = {"p_sun_gain": "p_sun_heat_gain", "p_sun_gain_slow": "p_sun_he
 
 
 class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, TestModeMixin, PumpMixin, UnitMixin,
-                     HpLinkMixin, HeatSourcesMixin, DefrostGuardMixin, ModelReportMixin, FrequencyReportMixin,
+                     HpLinkMixin, DefrostGuardMixin, ModelReportMixin, FrequencyReportMixin,
                      RulesCheckMixin):
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
         self.hass, self.entry = hass, entry
@@ -196,7 +196,7 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self._pump_init()
         self.rules_state: dict = {}                  # HeishaMon's rules, read-only check (rules_delivery.py)
         self._guard_init()                           # the alternative-sensor boost's defrost guard (defrost_guard.py)
-        self._heat_sources_init()                      # Other heat sources: observed, not steered (heatsources.py)
+        self.other_heat = OtherHeat(hass, entry, lambda: self.fit)   # Other heat sources: observed, not steered (heatsources.py)
         self.source_notes: dict = {}
 
     # ------------------------------------------------------------ plumbing
@@ -402,7 +402,7 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
                 "flow_zero": [list(e) for e in self.flow_zero.events[-400:]], "flow_corr_since": self.flow_corr_since,
                 "watercal": [list(d) for d in self.watercal.days[-60:]], "heat_counters": self.heat_counters.to_list(),
                 "water_loop": self.water_loop, "unit": self.unit_stored(),
-                "hplink": self.hplink_stored(), "other_heat": self.heat_sources_stored(),
+                "hplink": self.hplink_stored(), "other_heat": self.other_heat.to_dict(),
                 "learned": {k: self.settings[k] for k in LEARNED_KEYS if k in self.settings},
                 "errors": self.errors.to_dict(), "alt_offset": self.alt_offset.to_dict()}
 
@@ -476,7 +476,7 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self._price_end = data.get("price_end")
         self._pump_load(data.get("pump"))
         self.hplink_load(data.get("hplink"))
-        self.heat_sources_load(data.get("other_heat"))
+        self.other_heat.load(data.get("other_heat"))
         v = data.get("pmin_kw")
         self.plimit.pmin_kw = float(v) if isinstance(v, (int, float)) and v > 0 else None
         try:
