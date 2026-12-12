@@ -18,76 +18,76 @@ backup_heater:
     note: "in the indoor unit (hydraulic split): its code is not part of the outdoor model"
 frequency_limits:
   - outdoor_c: -20
-    min_hz: 19.0
+    min_hz: 19.5
     max_hz: 77.0
     min_stable_hz: null
-    source: "minimum: owner reports, 6+ independent (photovoltaikforum.com threads 219455 p.7, p.10, p.12, p.16 and 189605 #33.483-509): 19-20 Hz, held below 5 C too; maximum: owner reports (photovoltaikforum.com threads 219455 p.7, p.16 and 189605 #33.483, #33.886-890): 68 Hz above -10 C, 77 Hz at -10 C and colder; 80 Hz seen at -16 C"
+    source: "minimum: owner reports, 6+ independent (photovoltaikforum.com threads 219455 p.7, p.10, p.12, p.16 and 189605 #33.483-509): 19-20 Hz, held below 5 C too; set to 16.5 Hz (05) / 19.5 Hz (07) by the owner, 12 Dec 2026: the steps are x.5 Hz (HeishaMon reports whole Hz), as the J; KEYMARK min-load points confirm the 05's lower minimum (about 0.90 × the 07's heat at the same conditions, 10 comparable C/D-bin points) and the 07 ≈ 09 (0.97-1.04); maximum: owner reports (photovoltaikforum.com threads 219455 p.7, p.16 and 189605 #33.483, #33.886-890): 68 Hz above -10 C, 77 Hz at -10 C and colder; 80 Hz seen at -16 C"
     min_hz_confidence: "high"
     max_hz_confidence: "medium"
   - outdoor_c: -15
-    min_hz: 19.0
+    min_hz: 19.5
     max_hz: 77.0
     min_stable_hz: null
-    source: "minimum: owner reports, 6+ independent (photovoltaikforum.com threads 219455 p.7, p.10, p.12, p.16 and 189605 #33.483-509): 19-20 Hz, held below 5 C too; maximum: owner reports (photovoltaikforum.com threads 219455 p.7, p.16 and 189605 #33.483, #33.886-890): 68 Hz above -10 C, 77 Hz at -10 C and colder; 80 Hz seen at -16 C"
+    source: "minimum: owner reports, 6+ independent (photovoltaikforum.com threads 219455 p.7, p.10, p.12, p.16 and 189605 #33.483-509): 19-20 Hz, held below 5 C too; set to 16.5 Hz (05) / 19.5 Hz (07) by the owner, 12 Dec 2026: the steps are x.5 Hz (HeishaMon reports whole Hz), as the J; KEYMARK min-load points confirm the 05's lower minimum (about 0.90 × the 07's heat at the same conditions, 10 comparable C/D-bin points) and the 07 ≈ 09 (0.97-1.04); maximum: owner reports (photovoltaikforum.com threads 219455 p.7, p.16 and 189605 #33.483, #33.886-890): 68 Hz above -10 C, 77 Hz at -10 C and colder; 80 Hz seen at -16 C"
     min_hz_confidence: "high"
     max_hz_confidence: "medium"
   - outdoor_c: -10
-    min_hz: 19.0
+    min_hz: 19.5
     max_hz: 77.0
     min_stable_hz: null
-    source: "minimum: owner reports, 6+ independent (photovoltaikforum.com threads 219455 p.7, p.10, p.12, p.16 and 189605 #33.483-509): 19-20 Hz, held below 5 C too; maximum: owner reports (photovoltaikforum.com threads 219455 p.7, p.16 and 189605 #33.483, #33.886-890): 68 Hz above -10 C, 77 Hz at -10 C and colder; 80 Hz seen at -16 C"
+    source: "minimum: owner reports, 6+ independent (photovoltaikforum.com threads 219455 p.7, p.10, p.12, p.16 and 189605 #33.483-509): 19-20 Hz, held below 5 C too; set to 16.5 Hz (05) / 19.5 Hz (07) by the owner, 12 Dec 2026: the steps are x.5 Hz (HeishaMon reports whole Hz), as the J; KEYMARK min-load points confirm the 05's lower minimum (about 0.90 × the 07's heat at the same conditions, 10 comparable C/D-bin points) and the 07 ≈ 09 (0.97-1.04); maximum: owner reports (photovoltaikforum.com threads 219455 p.7, p.16 and 189605 #33.483, #33.886-890): 68 Hz above -10 C, 77 Hz at -10 C and colder; 80 Hz seen at -16 C"
     min_hz_confidence: "high"
     max_hz_confidence: "medium"
   - outdoor_c: -7
-    min_hz: 19.0
+    min_hz: 19.5
     max_hz: 68.0
     min_stable_hz: null
-    source: "minimum: owner reports, 6+ independent (photovoltaikforum.com threads 219455 p.7, p.10, p.12, p.16 and 189605 #33.483-509): 19-20 Hz, held below 5 C too; maximum: owner reports (photovoltaikforum.com threads 219455 p.7, p.16 and 189605 #33.483, #33.886-890): 68 Hz above -10 C, 77 Hz at -10 C and colder; 80 Hz seen at -16 C"
+    source: "minimum: owner reports, 6+ independent (photovoltaikforum.com threads 219455 p.7, p.10, p.12, p.16 and 189605 #33.483-509): 19-20 Hz, held below 5 C too; set to 16.5 Hz (05) / 19.5 Hz (07) by the owner, 12 Dec 2026: the steps are x.5 Hz (HeishaMon reports whole Hz), as the J; KEYMARK min-load points confirm the 05's lower minimum (about 0.90 × the 07's heat at the same conditions, 10 comparable C/D-bin points) and the 07 ≈ 09 (0.97-1.04); maximum: owner reports (photovoltaikforum.com threads 219455 p.7, p.16 and 189605 #33.483, #33.886-890): 68 Hz above -10 C, 77 Hz at -10 C and colder; 80 Hz seen at -16 C"
     min_hz_confidence: "high"
     max_hz_confidence: "medium"
     note: "about 62-63 Hz seen at -3..0 C with quiet mode off: the real cap at -7..2 C may be below 68 Hz"
   - outdoor_c: -2
-    min_hz: 19.0
+    min_hz: 19.5
     max_hz: 68.0
     min_stable_hz: null
-    source: "minimum: owner reports, 6+ independent (photovoltaikforum.com threads 219455 p.7, p.10, p.12, p.16 and 189605 #33.483-509): 19-20 Hz, held below 5 C too; maximum: owner reports (photovoltaikforum.com threads 219455 p.7, p.16 and 189605 #33.483, #33.886-890): 68 Hz above -10 C, 77 Hz at -10 C and colder; 80 Hz seen at -16 C"
+    source: "minimum: owner reports, 6+ independent (photovoltaikforum.com threads 219455 p.7, p.10, p.12, p.16 and 189605 #33.483-509): 19-20 Hz, held below 5 C too; set to 16.5 Hz (05) / 19.5 Hz (07) by the owner, 12 Dec 2026: the steps are x.5 Hz (HeishaMon reports whole Hz), as the J; KEYMARK min-load points confirm the 05's lower minimum (about 0.90 × the 07's heat at the same conditions, 10 comparable C/D-bin points) and the 07 ≈ 09 (0.97-1.04); maximum: owner reports (photovoltaikforum.com threads 219455 p.7, p.16 and 189605 #33.483, #33.886-890): 68 Hz above -10 C, 77 Hz at -10 C and colder; 80 Hz seen at -16 C"
     min_hz_confidence: "high"
     max_hz_confidence: "medium"
     note: "about 62-63 Hz seen at -3..0 C with quiet mode off: the real cap at -7..2 C may be below 68 Hz"
   - outdoor_c: 2
-    min_hz: 19.0
+    min_hz: 19.5
     max_hz: 68.0
     min_stable_hz: null
-    source: "minimum: owner reports, 6+ independent (photovoltaikforum.com threads 219455 p.7, p.10, p.12, p.16 and 189605 #33.483-509): 19-20 Hz, held below 5 C too; maximum: owner reports (photovoltaikforum.com threads 219455 p.7, p.16 and 189605 #33.483, #33.886-890): 68 Hz above -10 C, 77 Hz at -10 C and colder; 80 Hz seen at -16 C"
+    source: "minimum: owner reports, 6+ independent (photovoltaikforum.com threads 219455 p.7, p.10, p.12, p.16 and 189605 #33.483-509): 19-20 Hz, held below 5 C too; set to 16.5 Hz (05) / 19.5 Hz (07) by the owner, 12 Dec 2026: the steps are x.5 Hz (HeishaMon reports whole Hz), as the J; KEYMARK min-load points confirm the 05's lower minimum (about 0.90 × the 07's heat at the same conditions, 10 comparable C/D-bin points) and the 07 ≈ 09 (0.97-1.04); maximum: owner reports (photovoltaikforum.com threads 219455 p.7, p.16 and 189605 #33.483, #33.886-890): 68 Hz above -10 C, 77 Hz at -10 C and colder; 80 Hz seen at -16 C"
     min_hz_confidence: "high"
     max_hz_confidence: "medium"
     note: "about 62-63 Hz seen at -3..0 C with quiet mode off: the real cap at -7..2 C may be below 68 Hz"
   - outdoor_c: 7
-    min_hz: 19.0
+    min_hz: 19.5
     max_hz: 68.0
     min_stable_hz: null
-    source: "minimum: owner reports, 6+ independent (photovoltaikforum.com threads 219455 p.7, p.10, p.12, p.16 and 189605 #33.483-509): 19-20 Hz, held below 5 C too; maximum: owner reports (photovoltaikforum.com threads 219455 p.7, p.16 and 189605 #33.483, #33.886-890): 68 Hz above -10 C, 77 Hz at -10 C and colder; 80 Hz seen at -16 C"
+    source: "minimum: owner reports, 6+ independent (photovoltaikforum.com threads 219455 p.7, p.10, p.12, p.16 and 189605 #33.483-509): 19-20 Hz, held below 5 C too; set to 16.5 Hz (05) / 19.5 Hz (07) by the owner, 12 Dec 2026: the steps are x.5 Hz (HeishaMon reports whole Hz), as the J; KEYMARK min-load points confirm the 05's lower minimum (about 0.90 × the 07's heat at the same conditions, 10 comparable C/D-bin points) and the 07 ≈ 09 (0.97-1.04); maximum: owner reports (photovoltaikforum.com threads 219455 p.7, p.16 and 189605 #33.483, #33.886-890): 68 Hz above -10 C, 77 Hz at -10 C and colder; 80 Hz seen at -16 C"
     min_hz_confidence: "high"
     max_hz_confidence: "medium"
   - outdoor_c: 12
-    min_hz: 19.0
+    min_hz: 19.5
     max_hz: 68.0
     min_stable_hz: null
-    source: "minimum: owner reports, 6+ independent (photovoltaikforum.com threads 219455 p.7, p.10, p.12, p.16 and 189605 #33.483-509): 19-20 Hz, held below 5 C too; maximum: owner reports (photovoltaikforum.com threads 219455 p.7, p.16 and 189605 #33.483, #33.886-890): 68 Hz above -10 C, 77 Hz at -10 C and colder; 80 Hz seen at -16 C"
+    source: "minimum: owner reports, 6+ independent (photovoltaikforum.com threads 219455 p.7, p.10, p.12, p.16 and 189605 #33.483-509): 19-20 Hz, held below 5 C too; set to 16.5 Hz (05) / 19.5 Hz (07) by the owner, 12 Dec 2026: the steps are x.5 Hz (HeishaMon reports whole Hz), as the J; KEYMARK min-load points confirm the 05's lower minimum (about 0.90 × the 07's heat at the same conditions, 10 comparable C/D-bin points) and the 07 ≈ 09 (0.97-1.04); maximum: owner reports (photovoltaikforum.com threads 219455 p.7, p.16 and 189605 #33.483, #33.886-890): 68 Hz above -10 C, 77 Hz at -10 C and colder; 80 Hz seen at -16 C"
     min_hz_confidence: "high"
     max_hz_confidence: "medium"
   - outdoor_c: 15
-    min_hz: 19.0
+    min_hz: 19.5
     max_hz: 68.0
     min_stable_hz: null
-    source: "minimum: owner reports, 6+ independent (photovoltaikforum.com threads 219455 p.7, p.10, p.12, p.16 and 189605 #33.483-509): 19-20 Hz, held below 5 C too; maximum: owner reports (photovoltaikforum.com threads 219455 p.7, p.16 and 189605 #33.483, #33.886-890): 68 Hz above -10 C, 77 Hz at -10 C and colder; 80 Hz seen at -16 C"
+    source: "minimum: owner reports, 6+ independent (photovoltaikforum.com threads 219455 p.7, p.10, p.12, p.16 and 189605 #33.483-509): 19-20 Hz, held below 5 C too; set to 16.5 Hz (05) / 19.5 Hz (07) by the owner, 12 Dec 2026: the steps are x.5 Hz (HeishaMon reports whole Hz), as the J; KEYMARK min-load points confirm the 05's lower minimum (about 0.90 × the 07's heat at the same conditions, 10 comparable C/D-bin points) and the 07 ≈ 09 (0.97-1.04); maximum: owner reports (photovoltaikforum.com threads 219455 p.7, p.16 and 189605 #33.483, #33.886-890): 68 Hz above -10 C, 77 Hz at -10 C and colder; 80 Hz seen at -16 C"
     min_hz_confidence: "high"
     max_hz_confidence: "medium"
   - outdoor_c: 20
-    min_hz: 19.0
+    min_hz: 19.5
     max_hz: 68.0
     min_stable_hz: null
-    source: "minimum: owner reports, 6+ independent (photovoltaikforum.com threads 219455 p.7, p.10, p.12, p.16 and 189605 #33.483-509): 19-20 Hz, held below 5 C too; maximum: owner reports (photovoltaikforum.com threads 219455 p.7, p.16 and 189605 #33.483, #33.886-890): 68 Hz above -10 C, 77 Hz at -10 C and colder; 80 Hz seen at -16 C"
+    source: "minimum: owner reports, 6+ independent (photovoltaikforum.com threads 219455 p.7, p.10, p.12, p.16 and 189605 #33.483-509): 19-20 Hz, held below 5 C too; set to 16.5 Hz (05) / 19.5 Hz (07) by the owner, 12 Dec 2026: the steps are x.5 Hz (HeishaMon reports whole Hz), as the J; KEYMARK min-load points confirm the 05's lower minimum (about 0.90 × the 07's heat at the same conditions, 10 comparable C/D-bin points) and the 07 ≈ 09 (0.97-1.04); maximum: owner reports (photovoltaikforum.com threads 219455 p.7, p.16 and 189605 #33.483, #33.886-890): 68 Hz above -10 C, 77 Hz at -10 C and colder; 80 Hz seen at -16 C"
     min_hz_confidence: "high"
     max_hz_confidence: "medium"
 reference_table:

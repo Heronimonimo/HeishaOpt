@@ -3,7 +3,7 @@
 # the L fit A/B as SVL2, and A/B with --model-airflow (the coil air flow per rpm per Model from the Model files: the
 # L 9 moves 74 m3/min at 560 rpm, the 05/07 45 at 440 / 51 at 490; air_WDG09LE5 = 1.28).
 round: "SVL3"
-note: "SVL3 (12 Dec 2026): J check + L fit A/B with the L fan curve, with and without the per-Model air flow."
+note: "SVL3 (12 Dec 2026; L minima 16.5 / 19.5 / 19.5 Hz): J check + L fit A/B with the L fan curve, with and without the per-Model air flow."
 series: "L"
 rows: 0
 outer: 1
