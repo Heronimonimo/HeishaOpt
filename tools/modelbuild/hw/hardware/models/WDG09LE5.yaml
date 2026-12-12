@@ -30,6 +30,12 @@ plate_hex:
   plate_length_mm:
     value: 524
     source: "Panasonic service manual PAPAMY2307068CE (Aquarea L generation WH-WDG05/07/09LE5)"
+en14511_a2w35_heat_kw:
+  value: 7.0
+  source: "Panasonic service manual PAPAMY2303060CE §3.3 Specifications (WH-ADC0509L3E5 WH-WDG09LE5), Performance Test Condition EN 14511 / EN14825 p20: A2/W35 heat (defrosts included)"
+en14511_a2w35_cop:
+  value: 3.41
+  source: "Panasonic service manual PAPAMY2303060CE §3.3 Specifications (WH-ADC0509L3E5 WH-WDG09LE5), Performance Test Condition EN 14511 / EN14825 p20: A2/W35 COP"
 own_fit: ["plate_hex_water_ua_kw_per_k"]
 frequency_limits:
   - outdoor_c: -20

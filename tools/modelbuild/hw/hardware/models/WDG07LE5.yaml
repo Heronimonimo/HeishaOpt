@@ -97,6 +97,12 @@ pump:
   max_flow_l_per_min:
     value: null
     note: "the pump curve is in history/measured_history.py / a measured curve (docs/pump-duty.md)"
+en14511_a2w35_heat_kw:
+  value: 6.85
+  source: "Panasonic service manual PAPAMY2303060CE §3.2 Specifications (WH-ADC0509L3E5 WH-WDG07LE5), Performance Test Condition EN 14511 / EN14825 p16: A2/W35 heat (defrosts included)"
+en14511_a2w35_cop:
+  value: 3.43
+  source: "Panasonic service manual PAPAMY2303060CE §3.2 Specifications (WH-ADC0509L3E5 WH-WDG07LE5), Performance Test Condition EN 14511 / EN14825 p16: A2/W35 COP"
 own_fit: []
 top92_labels:
   value: ["WH-ADC0509L3E5 7 1ph HP - All-In-One L-series", "WH-SDC0509L3E5 7 1 ph HP - split L-series 3kW elec heating", "WH-ADC0509L3E5AN 7 1ph HP - All-In-One L-series - AN"]
