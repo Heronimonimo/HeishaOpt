@@ -23,7 +23,6 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass
 import bisect
-import functools
 import math
 import time
 
@@ -98,25 +97,6 @@ def heat_at(p: Params, hz: float, t_out: float, flow: float | None = None, rh: f
 def hz_at(p: Params, q: float, t_out: float, flow: float | None = None, rh: float | None = None) -> float:
     """Compressor frequency for q kW heat: the inverse of heat_at."""
     return unit_of(p).hz_for(q, t_out, flow, rh)
-
-
-def _e_sat(t: float) -> float:
-    """Saturation vapour pressure over water, hPa (Magnus)."""
-    return 6.112 * math.exp(17.62 * t / (243.12 + t))
-
-
-def wet_bulb(t: float, rh: float, p_hpa: float = 1013.25) -> float:
-    """Wet-bulb temperature (°C) from dry-bulb and relative humidity: the psychrometric equation
-    e = e_sat(Tw) − γ·p·(T − Tw), solved by bisection (Stull's closed form is 0.5 K off near 0 °C)."""
-    e = min(100.0, max(1.0, rh)) / 100.0 * _e_sat(t)
-    lo, hi = t - 40.0, t
-    for _ in range(40):
-        tw = (lo + hi) / 2
-        if _e_sat(tw) - 0.00066 * (1 + 0.00115 * tw) * p_hpa * (t - tw) > e:
-            hi = tw
-        else:
-            lo = tw
-    return (lo + hi) / 2
 
 
 WIND_REF = _HP["air_wind_ref_kmh"]         # km/h: the wind at which the local-air wind shift is 0

@@ -13,9 +13,7 @@ for sid in ("J", "TC", "L"):
     cond = HC.deice_condition(series[sid])
     assert cond["pipe_line_c"] and cond["min_heating_min"] == 35 and cond["pipe_below_min"] == 3, (sid, cond)
 j = HC.deice_condition(series["J"])
-for t10 in range(-300, 150):
-    t = t10 / 10
-    assert abs(HC.deice_line(j, t) - max(-26.0, min(-6.0, -10.0 + 0.8 * t))) < 1e-9, t
+assert j["pipe_line_c"] == [[-20, -26], [5, -6]]     # the former clamp(−10 + 0.8·T, −26, −6): its two end points
 # a Model inherits its Series' condition; a Model may override it
 m = HC.resolve(HC.load_models()["MDC05J3E5"], series["J"])
 assert HC.deice_condition(m)["pipe_line_c"] == j["pipe_line_c"]

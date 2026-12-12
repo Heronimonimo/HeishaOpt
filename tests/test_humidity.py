@@ -8,9 +8,6 @@ I = importlib.import_module("wpo.inputs"); O = importlib.import_module("wpo.opti
 M = importlib.import_module("wpo.model")
 random.seed(5)
 
-# wet-bulb (Stull): known points within 0.3 K
-for t, rh, want in ((20.0, 50.0, 13.7), (7.0, 87.0, 5.98), (2.0, 84.0, 0.97), (10.0, 100.0, 10.0)):
-    assert abs(M.wet_bulb(t, rh) - want) < 0.35, (t, rh, M.wet_bulb(t, rh))
 p = M.Params(unit=DefaultUnit()); s = O.Settings(min_on_steps=1, min_off_steps=1)
 
 # humidity through the forecast: weather_at gives it, steps carry it, plan rows show it (no defrost columns)

@@ -22,22 +22,17 @@ BIAS_KEEP_H = _O["bias_keep_h"]              # h: a restart within this keeps th
 
 
 @dataclass
-class BiasObserver:
-    bias_kw: float = 0.0
-    last_error: float | None = None          # K over the last window
-    history: list = field(default_factory=list)   # [(ts, error K, bias kW)], last 48
-    _t0: float | None = None
-    _room0: float | None = None
+class _HeatWindow:
+    """The heat delivered (integrated over time) and the outdoor temperature since the last update. A missing heat
+    value marks the window as a gap: it is skipped instead of counting the heat as zero."""
     _heat_kwh: float = 0.0
     _out_sum: float = 0.0
     _out_n: int = 0
     _last_sample: tuple | None = None        # (ts, heat kW)
     _gap: bool = False                       # a missing value spoils the current window
-    _delta0: float = 0.0                     # the drop after the heat stops at the window start
 
     def sample(self, ts: float, heat_kw: float | None, t_out: float | None) -> None:
-        """Feed live heat output (integrated over time) and outdoor temperature. A missing heat
-        value marks the window as a gap: it is skipped instead of counting the heat as zero."""
+        """Feed live heat output and outdoor temperature."""
         if heat_kw is None:
             self._gap = True
         if self._last_sample and self._last_sample[1] is not None:
@@ -46,6 +41,16 @@ class BiasObserver:
         if t_out is not None:
             self._out_sum += t_out
             self._out_n += 1
+
+
+@dataclass
+class BiasObserver(_HeatWindow):
+    bias_kw: float = 0.0
+    last_error: float | None = None          # K over the last window
+    history: list = field(default_factory=list)   # [(ts, error K, bias kW)], last 48
+    _t0: float | None = None
+    _room0: float | None = None
+    _delta0: float = 0.0                     # the drop after the heat stops at the window start
 
     def update(self, p: Params, ts: float, room: float | None, wind: float, irr: float,
                gain: float, max_kw: float, window_h: float, irr_slow: float | None = None,
@@ -90,7 +95,7 @@ FILTER_MAX_GAP_H = _O["filter_max_gap_h"]    # a longer gap (or none yet): start
 
 
 @dataclass
-class RoomFilter:
+class RoomFilter(_HeatWindow):
     """The room temperature the plan starts from: the heat stored in the house, not the air at this
     moment. The reading moves faster than the stored heat (a fast living-room sensor near a fancoil:
     ±0.05 K within the hour, a burst warms the air in 20-30 min), and some rooms report a change only
@@ -101,22 +106,7 @@ class RoomFilter:
     value: float | None = None
     raw: float | None = None
     _ts: float | None = None
-    _heat_kwh: float = 0.0
-    _out_sum: float = 0.0
-    _out_n: int = 0
-    _last_sample: tuple | None = None
-    _gap: bool = False
     _delta_prev: float = 0.0
-
-    def sample(self, ts: float, heat_kw: float | None, t_out: float | None) -> None:
-        if heat_kw is None:
-            self._gap = True
-        if self._last_sample and self._last_sample[1] is not None:
-            self._heat_kwh += self._last_sample[1] * max(0.0, ts - self._last_sample[0]) / 3600
-        self._last_sample = (ts, heat_kw)
-        if t_out is not None:
-            self._out_sum += t_out
-            self._out_n += 1
 
     def update(self, p: Params, ts: float, room: float, wind: float, irr: float, gain: float,
                irr_slow: float | None = None, t_mass: float | None = None, delta: float = 0.0) -> float:

@@ -1,7 +1,6 @@
 """Result sensors: the plan, its cost, the comfort band and the fit."""
 from __future__ import annotations
 
-from datetime import datetime, timezone
 import math
 import time as _time
 from typing import Any, Callable
@@ -14,10 +13,7 @@ from .const import FIT_UNITS, FITTED_KEYS, NUM_BY_KEY, SRC_ALT
 from .defrost import OFFSET_MIN_H
 from .model import emit
 from .entity import WpoListeningEntity
-
-
-def _iso(ts: float) -> str:
-    return datetime.fromtimestamp(ts, timezone.utc).isoformat()
+from .errors import _iso
 
 
 def _half(v):

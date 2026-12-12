@@ -61,18 +61,6 @@ def w_of(p: float) -> float:
     return 0.622 * p / (P_ATM - p)
 
 
-def _h_air_unused(t: float, w: float) -> float:
-    """Moist-air enthalpy, J per kg dry air."""
-    return CP_AIR * t + w * (H_VAP + CP_VAP * t)
-
-
-def _h_sat_unused(ts: float) -> float:
-    """Saturated air at the coil surface ts (J/kg); below 0 °C the vapour leaves as ice (− fusion heat): h_sat has a
-    step of H_FUS·w_sat(0) ≈ 1.26 kJ/kg at 0 °C."""
-    w = w_of(psat_w(ts))
-    return h_air(ts, w) - (H_FUS * w if ts < 0 else 0.0)
-
-
 def _h_sat_d(ts: float) -> tuple[float, float]:
     """h_sat and its slope (J/(kg·K)) at ts (the step at 0 °C has no slope)."""
     p = psat_w(ts)

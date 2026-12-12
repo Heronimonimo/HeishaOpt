@@ -37,12 +37,12 @@ from .inputs import band_at, effective_price, parse_prices
 from .measured_history import FIELDS, HOUSE_HEAT_POWER_ENTITY, fetch_saving_rows
 from .model import mass_step, qmin_at, room_step, smooth_irr, water_steady
 from .optimizer import BASELINE_BACKOFF, _heat, qmax_at
+from .frequency_limits import ROW_S   # the recorder's 5-minute rows
 
 _LOGGER = logging.getLogger(__name__)
 
 VERSION = 1                 # of the computation: stored with each day (a change recomputes nothing by itself)
 STEP_S = CFG["saving"]["step_s"]   # the baseline's simulation step (s)
-ROW_S = 300                 # the recorder's 5-minute rows
 MIN_COVER = CFG["saving"]["min_cover"]   # share of a day's 5-minute rows that must be complete
 FACTOR_RANGE = tuple(CFG["saving"]["factor_range"])   # Model factor (measured ÷ modelled electricity) outside this: not compared
 ROOM_INFLUENCE = CFG["saving"]["room_influence"]   # K of water per K the room is below the reference (a plain thermostat's room influence)

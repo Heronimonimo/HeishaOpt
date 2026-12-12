@@ -172,19 +172,19 @@ async def main():
     co2.pump_curve = c; co2.pump_base = 96; co2.settings["control_pump"] = False
     st = {"q": 2.9, "flow": 31.0, "t_out": 6.0, "rh": 85, "irr": 0, "wind": 10}
     lpm = c.flow(96)
-    assert abs(co2.plan_return(st) - round(31.0 - 2.9 / (lpm / 60 * 4.186), 1)) < 1e-9, (co2.plan_return(st), lpm)
+    assert abs(co2.plan_pump(st)[1] - round(31.0 - 2.9 / (lpm / 60 * 4.186), 1)) < 1e-9, (co2.plan_pump(st)[1], lpm)
     co2.settings["control_pump"] = True                                   # the plan's pump flow
     st["pump_lpm_plan"] = 15.0
-    r = co2.plan_return(st)
+    r = co2.plan_pump(st)[1]
     assert r is not None and 26.0 < r < 29.5, r
-    assert co2.plan_return({"q": 0.0, "flow": None}) is None              # off: no return
+    assert co2.plan_pump({"q": 0.0, "flow": None})[1] is None              # off: no return
     lo = co2.plan_pump({"q": 0.0, "flow": None})[0]                       # off, steering: the lowest duty
     assert lo is not None and lo >= float(co2.settings["pump_min_flow"]) - 0.05, lo
     assert co2.plan_pump(st)[0] is not None and co2.plan_pump(st)[0] >= lo, co2.plan_pump(st)
     co2.pump_curve = None                                                 # no curve: the measured pump flow
     hass2.states.set(co2.sources.get("pump_flow") or "sensor.pump_flow", 12.0)
     co2.sources["pump_flow"] = co2.sources.get("pump_flow") or "sensor.pump_flow"
-    assert abs(co2.plan_return(st) - round(31.0 - 2.9 / (12.0 / 60 * 4.186), 1)) < 1e-9, co2.plan_return(st)
+    assert abs(co2.plan_pump(st)[1] - round(31.0 - 2.9 / (12.0 / 60 * 4.186), 1)) < 1e-9, co2.plan_pump(st)
     print("pump steering (coordinator) tests ok")
 
     # a stale duty reading (HeishaMon republishing an old value, 6 Dec) is judged by the pump's flow, not taken as a

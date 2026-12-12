@@ -13,6 +13,7 @@ from . import mapfile as MF
 from .config import CFG
 from . import unitmap as UM
 from .const import SRC_FREQ, SRC_HUMIDITY, SRC_OUTDOOR, SRC_OUTLET
+from .frequency_limits import RUN_HZ_DEFAULT
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -23,7 +24,6 @@ TRACK_S = CFG["unit_map"]["track_s"]   # the live comparison keeps a day
 MIN_HEAT_KW = CFG["unit_map"]["compare_min_heat_kw"]
 MIN_LPM = CFG["unit_map"]["compare_min_lpm"]
 RUN_SHARE = CFG["unit_map"]["run_share"]
-RUN_HZ_DEFAULT = CFG["unit_map"]["run_hz_default"]
 SWITCH_SETTLE_S = CFG["unit_map"]["switch_settle_s"]   # s: the live comparison waits this long after the valve switched (house ↔ tank)
 
 

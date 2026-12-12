@@ -163,22 +163,6 @@ def deice_condition(doc: dict | None) -> dict:
     return out
 
 
-def deice_line(cond: dict, t_out: float) -> float | None:
-    """The outdoor pipe temperature below which a defrost is due at this (real) outdoor temperature: linear between the
-    points of pipe_line_c, flat beyond its ends. None without a line."""
-    pts = cond.get("pipe_line_c") if cond else None
-    if not pts:
-        return None
-    if t_out <= pts[0][0]:
-        return float(pts[0][1])
-    if t_out >= pts[-1][0]:
-        return float(pts[-1][1])
-    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
-        if x0 <= t_out <= x1:
-            return y0 + (y1 - y0) * (t_out - x0) / (x1 - x0)
-    return float(pts[-1][1])
-
-
 def check_frequency_limits(rows, grid: list, where: str, errors: list[str]) -> None:
     if rows is None:
         return

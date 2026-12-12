@@ -40,7 +40,7 @@ STEP_HZ = CFG["frequency_limits"]["step_hz"]          # a change larger than thi
 MIN_STABLE_RUNS = CFG["frequency_limits"]["min_stable_runs"]   # stable 15-minute stretches needed at a level
 MIN_HEAT_KW = CFG["frequency_limits"]["min_heat_kw"]   # kW: a row heats the house (cooling and idle rows say nothing about the heating limits)
 MIN_HOURS = CFG["frequency_limits"]["min_hours"]   # running hours at a grid point before its learned values are used
-ROW_S = 300
+ROW_S = 300                 # the recorder's 5-minute rows (s)
 MAX_ROW_GAP_S = CFG["frequency_limits"]["max_row_gap_s"]   # consecutive rows: at most this apart
 
 # A file value's confidence (the row's `confidence`, or `<key>_confidence` for one value): how many locally learned

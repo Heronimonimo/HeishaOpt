@@ -40,13 +40,10 @@ print("Model over Series ok")
 dj = HC.deice_condition(HC.resolve(models["MDC05J3E5"], series["J"]))
 assert dj["pipe_line_c"] == [[-20, -26], [5, -6]] and dj["min_heating_min"] == 35 and dj["pipe_below_min"] == 3
 assert dj["auto_force_after_h"] == 3 and dj["auto_force_below_outdoor_c"] == 5 and dj["fallback"] == []
-for t, want in ((-25, -26.0), (-20, -26.0), (0, -10.0), (5, -6.0), (12, -6.0)):   # the J line: −10 + 0.8·T, clamped
-    assert abs(HC.deice_line(dj, t) - want) < 1e-9, (t, HC.deice_line(dj, t))
 dt = HC.deice_condition(series["TC"])
-assert HC.deice_line(dt, -20) == -28.0 and dt["fallback"] == [] and dt["min_heating_min"] == 35 and dt["pipe_below_min"] == 3
+assert dt["fallback"] == [] and dt["min_heating_min"] == 35 and dt["pipe_below_min"] == 3
 dl = HC.deice_condition(series["L"])
-assert dl["auto_force_after_h"] is None and HC.deice_condition({"deice": {}})["fallback"] == ["min_heating_min", "pipe_below_min"] and abs(HC.deice_line(dl, -18) + 27.5) < 1e-9
-assert HC.deice_line({}, 0) is None
+assert dl["auto_force_after_h"] is None and HC.deice_condition({"deice": {}})["fallback"] == ["min_heating_min", "pipe_below_min"]
 errs = []
 HC.check_deice({"pipe_line_c": {"value": [[5, -6], [-20, -26]], "source": "x"}, "min_heating_min": {"value": 35},
                 "bogus": {"value": 1, "source": "x"}}, "t", errs)

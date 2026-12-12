@@ -81,8 +81,6 @@ _TL = threading.local()
 # filled through register_hardware() only (it keeps the per-p cache consistent).
 HARDWARE: dict[str, dict] = {}
 SERIES_OF: dict[str, str] = {}      # Model → its Series
-GROUP_OF: dict[str, str] = {}       # Series → a parameter group shared by several Series (e.g. one compressor family);
-                                    # "name@group" entries apply below the Series' own (model build; empty by default)
 _HWC: dict = {}
 _HW_VER = [0]
 
@@ -108,8 +106,7 @@ def for_hw(p: dict, hw: str | None) -> dict:
         return c[1]
     chain = ([SERIES_OF[hw]] if hw in SERIES_OF else []) + [hw]
     q = {k: v for k, v in p.items() if "@" not in k}
-    grp = GROUP_OF.get(chain[0])
-    for h in ([grp] if grp else []) + chain:
+    for h in chain:
         suf = "@" + h
         for k, v in p.items():
             if k.endswith(suf):
@@ -347,14 +344,6 @@ PARAMS: dict[str, tuple[float, float, float, object]] = {
 NAMES = list(PARAMS)
 # The short names of the parameters and hardware constants before 9 Dec 2026, for old result files (tools/modelbuild)
 # and stored parameter sets: from_legacy() converts a set, including its "name@hw" entries.
-def set_group(series: str, group: str | None) -> None:
-    """Put a Series in a shared parameter group ("name@group" entries), or take it out (group None)."""
-    if group:
-        GROUP_OF[series] = group
-    else:
-        GROUP_OF.pop(series, None)
-    _HW_VER[0] += 1
-    _HWC.clear()
 
 
 LEGACY_NAMES = {
@@ -814,25 +803,6 @@ def cooling(p: dict, hz: float, t_ret: float, lpm: float, t_air: float, fan: flo
         te = 0.5 * te + 0.5 * (t_ret - qe / max(1e-6, eps * mc))
         tc = 0.5 * tc + 0.5 * (t_air + qc / max(1e-6, coil_g(p, fan, t_air)))
     return out
-
-
-def hz_for_heat(p: dict, q: float, t_ret: float, lpm: float, t_air: float, rh: float | None = None,
-                fan: float | None = None, lo: float = 8.0, hi: float = 130.0) -> float | None:
-    """The frequency that gives heat q (kW); None when even hi does not."""
-    qh = heating(p, hi, t_ret, lpm, t_air, rh, fan, 6).heat_kw
-    if qh < q:
-        return None
-    ql = heating(p, lo, t_ret, lpm, t_air, rh, fan, 6).heat_kw
-    for _ in range(8):
-        mid = min(hi - 0.5, max(lo + 0.5, lo + (q - ql) * (hi - lo) / max(1e-9, qh - ql)))
-        qm = heating(p, mid, t_ret, lpm, t_air, rh, fan, 6).heat_kw
-        if abs(qm - q) < 0.005:
-            return mid
-        if qm < q:
-            lo, ql = mid, qm
-        else:
-            hi, qh = mid, qm
-    return lo + (q - ql) * (hi - lo) / max(1e-9, qh - ql)
 
 
 # ------------------------------------------------------------------------------------------------ fit residuals

@@ -1,5 +1,5 @@
 """The T-CAP's subcooler with its bypass EEV (cycle_model: subcooler_present, a Series constant) and the parameter
-groups of the model build (set_group: "name@group" shared by several Series, below the Series' own entries).
+the model build.
 Without a subcooler (J, L) the cycle is bit-identical whatever the subcooler parameters are; with one and no bypass
 it is bit-identical too; a bypass makes the suction gas wetter (less superheat), the discharge cooler and the heat
 lower at the same frequency, more so in the cold; the suction mix is bounded."""
@@ -51,20 +51,6 @@ assert 0.0 <= sh < 5.0, sh
 assert RF._subcooler_sh({**qs, "subcooler_bypass_share": 0.1, "subcooler_effectiveness": 0.0}, 5.0, -5.0, 30.0, 7.0) < 0.0   # no exchange: wet
 print("suction mix ok")
 
-# parameter groups: "name@group" between the shared value and the Series' own; a Series outside keeps the shared
-p = {**base, "compressor_efficiency": 0.7, "compressor_efficiency@JD": 0.8, "compressor_efficiency@L": 0.85}
-RF.set_group("TC", "JD"); RF.set_group("L", "JD")
-try:
-    assert RF.for_hw(p, "TC")["compressor_efficiency"] == 0.8
-    assert RF.for_hw(p, "L")["compressor_efficiency"] == 0.85           # the Series' own entry wins
-    assert RF.for_hw(p, "WDG09LE5")["compressor_efficiency"] == 0.85    # a Model of L: its Series' group and entry
-    assert RF.for_hw(p, "J")["compressor_efficiency"] == 0.7
-    p2 = {**p}; del p2["compressor_efficiency@L"]
-    assert RF.for_hw(p2, "WDG09LE5")["compressor_efficiency"] == 0.8
-finally:
-    RF.set_group("TC", None); RF.set_group("L", None)
-assert RF.for_hw(p, "TC")["compressor_efficiency"] == 0.7
-print("parameter groups ok")
 
 # the volumetric pin (ADR-0002): with pin_volumetric_to_rated the leak share follows from the datasheet's
 # volumetric efficiency at P-JIS (J 0.857, T-CAP 0.89), whatever the fitted leak; off: the fitted leak as before

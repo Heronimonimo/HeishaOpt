@@ -408,10 +408,6 @@ class PumpMixin:
             return None, None
         return round(lpm, 1), round(flow - delta_t(q, lpm), 1)
 
-    def plan_return(self, step: dict) -> float | None:
-        """The expected return temperature over a heating step (see plan_pump)."""
-        return self.plan_pump(step)[1]
-
     def loop_dt_table(self) -> list | None:
         """The heat pump's ΔT per heat for the plan and the fits (model.Params.loop_dt): [[q kW, ΔT K], ...] at the
         pump flow it runs at for that heat: the duty the pump steering chooses (the compressor's W per K at the

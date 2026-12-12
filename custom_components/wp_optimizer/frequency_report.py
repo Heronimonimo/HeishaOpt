@@ -14,10 +14,11 @@ submits it on GitHub, nothing is sent automatically. Pure Python except the mixi
 from __future__ import annotations
 
 import logging
-import math
 from urllib.parse import urlencode
 
 from .config import CFG
+from .frequency_limits import _num
+from .model_support import REPO
 
 _LOGGER = logging.getLogger(__name__)
 _C = CFG["frequency_report"]
@@ -28,13 +29,8 @@ MAX_JUMP_K = float(_C["max_jump_k"])
 NEAR_HZ = float(_C["near_hz"])
 MIN_HOURS = int(_C["min_hours"])
 
-REPO = "https://github.com/Heronimonimo/HeishaOpt"
 FORMAT = 1
 SUPPORTED, UNSUPPORTED = "supported", "unsupported"
-
-
-def _num(v) -> bool:
-    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
 
 
 # ------------------------------------------------------------------------------------------------ the steering gate

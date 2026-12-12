@@ -16,7 +16,7 @@ from .capacity import ALT_HOLD_S, alt_need, alt_reading, freq_limit
 from .checkctl import AFTER_S, LATEST_S, LEAD_S
 from .config import CFG
 from .const import (SRC_ALT, SRC_DEFROST, SRC_ELEC, SRC_FREQ, SRC_HEAT, SRC_HUMIDITY, SRC_INLET, SRC_IRR, SRC_OUT_HP, SRC_OUTDOOR, SRC_OUTLET,
-                    SRC_BOILER_ACTIVE, SRC_HEATER_CAP, SRC_HEATER_ON, SRC_HEATER_OUTDOOR, SRC_HEATER_SET, SRC_HP_PRESSURE, SRC_HP_SWITCH, SRC_PUMP_SPEED, SRC_MODEL, SRC_PIPE, SRC_PUMP, SRC_PUMP_DUTY,
+                    SRC_BOILER_ACTIVE, SRC_HEATER_CAP, SRC_HEATER_ON, SRC_HEATER_OUTDOOR, SRC_HEATER_SET, SRC_HP_SWITCH, SRC_PUMP_SPEED, SRC_PUMP, SRC_PUMP_DUTY,
                     SRC_ROOM, SRC_TARGET_SET, SRC_VALVE, SRC_WEATHER, SRC_WIND)
 from .control import ControlSettings, Controller, Now, Want
 from .defrost import OFFSET_MIN_H, heat_power_kw
@@ -27,6 +27,8 @@ from .model import drop_step, heat_at, local_air, water_reading, water_step
 from .power import EnergyRate
 from .target import Decision, Live, TargetSettings, as_sent, decide
 from .util import RUNNING_HZ, _float, _is_unknown, _running
+from .fit import BOILER_ACTIVE_MIN
+from .pumping import WATER_PUMP_MIN
 
 # the parts of the coordinator log under its name, as before the split into modules
 _LOGGER = logging.getLogger(__name__.rpartition(".")[0] + ".coordinator")
@@ -39,9 +41,7 @@ COP_MIN_SPAN_S = _LIVE["cop_min_span_s"]    # ... covering this long ...
 COP_MIN_ELEC_KW = _LIVE["cop_min_elec_kw"]  # ... with a mean electricity above this
 COP_MAX = _LIVE["cop_max"]
    # kPa/Hz: the high pressure at another frequency
-WATER_PUMP_MIN = CFG["house"]["water_pump_min_lpm"]   # l/min: the outlet shows the house's water from this flow
 DROP_OFF_KW = CFG["fit"]["heating_kw"]
-BOILER_ACTIVE_MIN = CFG["hybrid"]["active_min"]      # heat below this counts as off for the drop after the heat stops ...
 DROP_OFF_MIN = CFG["house"]["off_drop_live_min"]  # ... once it lasted this long (minutes: a defrost does not count)
 
 

@@ -17,7 +17,7 @@ print(f"registry ok: {len(units)} units")
 reg = R.by_id()
 assert reg[375]['status'] == 'out' and not reg[375].get('until')            # 375: out completely
 assert all(reg[m]['status'] == 'out' and reg[m].get('revisit') for m in (441, 605, 1461))   # M: out until supported
-assert reg[241]['status'] == 'holdout' and R.holdouts() == {241}
+assert reg[241]['status'] == 'holdout'
 
 # units.py: exactly the registry's units the fits use, per label; nothing that is out
 used = {sid for lab in U.UNITS for sid in U.UNITS[lab]['oem']}

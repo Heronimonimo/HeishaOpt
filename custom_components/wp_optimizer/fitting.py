@@ -14,7 +14,7 @@ from .capacity import plan_limit
 from . import frequency_limits as FL
 from .config import CFG
 from .const import (SRC_HEX_OUT, FITTED_KEYS, NUM_BY_KEY, SRC_ALT, SRC_BOILER_ACTIVE, SRC_BOILER_HEAT, SRC_DHW, SRC_FREQ, SRC_HEAT,
-                    SRC_HEATER_H, SRC_HP_PRESSURE, SRC_MODEL, SRC_OUT_HP)
+                    SRC_HEATER_H, SRC_MODEL, SRC_OUT_HP)
 from .defrost import defrost_hours
 from .fit import FitResult, drop_boiler_hours, fit_all, fit_off_drop, fit_water_loop, heat_scale, house_known, scale_heat
 from .measured_history import (tsat_from, HOUSE_HEAT_POWER_ENTITY, circuit_ratio, correct_rows, envelope as water_loop_envelope, fetch_rows,

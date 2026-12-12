@@ -8,15 +8,11 @@ applies again.
 """
 from __future__ import annotations
 
-import math
 
 from .config import CFG
+from .linalg import _ok
 
 _C = CFG["capacity"]
-
-
-def _ok(*v) -> bool:
-    return all(x is not None and isinstance(x, (int, float)) and math.isfinite(x) for x in v)
 
 
 def freq_limit(steps: list | None, reading: float | None) -> float | None:
@@ -35,9 +31,7 @@ def alt_reading(t_real: float | None, a: float, b: float) -> float | None:
     return None if t_real is None else t_real + a + b * t_real
 
 
-def alt_real(reading: float | None, a: float, b: float) -> float | None:
-    """The real outdoor temperature behind a reading taken with the alternative sensor on: (reading − a) / (1 + b)."""
-    return None if reading is None or 1.0 + b == 0 else (reading - a) / (1.0 + b)
+
 
 
 class AltState:

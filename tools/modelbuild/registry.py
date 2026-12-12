@@ -94,10 +94,6 @@ def window(sid: int, path: str = PATH) -> tuple[str | None, str | None]:
     return u.get('from'), u.get('until')
 
 
-def holdouts(path: str = PATH) -> set[int]:
-    return {int(u['id']) for u in load(path) if u.get('status') == 'holdout'}
-
-
 def for_label(label: str, path: str = PATH) -> tuple[dict, dict]:
     """({id: model} of the units the fits use (in, partial, holdout), {id: reason} of the label's Series' units that
     are out) for a build label (units.py)."""

@@ -23,8 +23,8 @@ from homeassistant.util import dt as dt_util
 from .activity import Activity
 from .capacity import AltDecider, AltState
 from .config import CFG
-from .const import (INTERNAL_SETTINGS, LEARNED_KEYS, NUMBERS, SELECTS, SRC_ALT, SRC_DEFROST, SRC_ELEC, SRC_FREQ, SRC_HEAT, SRC_INLET, SRC_IRR, SRC_OUT_HP,
-                    SRC_ERROR, SRC_OUTDOOR, SRC_OUTLET, SRC_PIPE, SRC_PUMP, SRC_ROOM, SRC_VALVE, SRC_WIND, SWITCHES, TIMES,
+from .const import (INTERNAL_SETTINGS, LEARNED_KEYS, NUMBERS, SELECTS, SRC_ALT, SRC_DEFROST, SRC_ELEC, SRC_FREQ, SRC_HEAT, SRC_INLET, SRC_OUT_HP,
+                    SRC_ERROR, SRC_OUTLET, SRC_PIPE, SRC_PUMP, SRC_ROOM, SRC_VALVE, SWITCHES, TIMES,
                     NO_REPLAN)
 from .control import Controller
 from .defrost import DeltaTOffset
@@ -57,6 +57,7 @@ from .testmode import TestModeMixin
 from . import tariff
 from .const import entry_setting_defaults
 from .util import _float, _is_unknown
+from .fitting import MASS_INIT_H   # a stored building-mass temperature older than this is not restored
 
 
 # sources that only refine something with a fallback: their unavailability is not a health problem. The heater
@@ -72,7 +73,6 @@ PLAN_SAVE_S = _TIME["plan_save_s"]          # a new plan is stored within this m
 REPLAN_DELAY_S = _TIME["replan_delay_s"]    # a changed setting replans after this
 STORE_SAVE_S = _TIME["store_save_s"]        # store write delay at each tick
 HISTORY_SAVE_S = _TIME["history_save_s"]    # the store (heat counters) is written at most this often
-MASS_INIT_H = CFG["house"]["mass_init_h"]    # a stored building-mass temperature older than this is not restored
 
 
 # learned model values renamed to the glossary's terms (11 Dec 2026): the stored old key → the new one

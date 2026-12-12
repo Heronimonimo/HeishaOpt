@@ -3,10 +3,10 @@ report* form (.github/ISSUE_TEMPLATE/model_report.yml, label model-report) with 
 Model and the HeishaOpt version: no location, no entity names, no raw data. Opt-in: HeishaOpt only builds the link;
 the user opens it, reviews the text and submits the issue on GitHub. Pure Python except where noted."""
 from __future__ import annotations
+from .model_support import REPO
 
 from urllib.parse import urlencode
 
-REPO = "https://github.com/Heronimonimo/HeishaOpt"
 FORMAT = 1                                  # heishaopt_model_report (docs/model-reports.md)
 LIMIT_KEYS = ("min_hz", "min_stable_hz", "max_hz")
 

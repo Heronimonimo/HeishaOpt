@@ -44,11 +44,6 @@ assert st["tariff_offpeak_weekend"] is False and st["tariff_offpeak_holidays"] i
 assert st["tariff_offpeak2_start"] == "00:00" and "unrelated" not in st                 # invalid: the default
 assert T.entry_values({"settings": {"tariff": "spot"}}, DEF)["tariff"] == "dynamic"    # unknown kind: dynamic
 assert T.check("tariff_price", 9.0) == 2.0 and T.check("tariff_price", float("nan")) is None
-# the setup / options flow writes the tariff into options["settings"], keeping the sources and other settings
-opts = T.with_values({"room": "sensor.room", "settings": {"other": 1}},
-                     {"tariff": "fixed", "tariff_price": 0.28, "tariff_offpeak_end": "07:30:00", "room": "x"})
-assert opts["room"] == "sensor.room" and opts["settings"] == {"other": 1, "tariff": "fixed", "tariff_price": 0.28,
-                                                              "tariff_offpeak_end": "07:30"}, opts
 # the price sensor is required only with a dynamic tariff
 req = ["room", "price", "weather"]
 assert T.missing_sources(req, {"room": "a", "weather": "b"}, {"tariff": "dynamic"}) == ["price"]

@@ -43,12 +43,10 @@ assert "not confirmed" in H.installer_topics_missing("off", True, 2, 3600)
 assert H.installer_topics_missing("off", True, 0, 3600) is None and H.installer_topics_missing(None, False, 0, 3600) is None
 print("retry watch and Installer check ok")
 
-# ---- the alternative sensor: reading = T + a + b·T and back
+# ---- the alternative sensor: reading = T + a + b·T
 a, b = -6.0, -0.16
 assert CAP.alt_reading(0.0, a, b) == -6.0 and abs(CAP.alt_reading(5.0, a, b) - (5 - 6 - 0.8)) < 1e-9
-for t in (-10.0, 0.0, 3.3, 12.0):
-    assert abs(CAP.alt_real(CAP.alt_reading(t, a, b), a, b) - t) < 1e-9
-assert CAP.alt_reading(None, a, b) is None and CAP.alt_real(None, a, b) is None
+assert CAP.alt_reading(None, a, b) is None
 
 # state: TOP108 when published; else a jump of the reading; the start from reading − real
 offs = {"off": 0.5, "on": -6.0}

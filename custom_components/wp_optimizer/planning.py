@@ -13,9 +13,9 @@ from homeassistant.util import dt as dt_util
 
 from . import powersched, pricefc, tariff
 from .config import CFG
-from .const import PERIODS, SRC_FREQ, SRC_HEAT, SRC_HUMIDITY, SRC_IRR, SRC_OUTDOOR, SRC_PRICE, SRC_ROOM, SRC_WIND
+from .const import PERIODS, SRC_FREQ, SRC_HEAT, SRC_PRICE, SRC_ROOM
 from .inputs import build_steps, fill_irr_slow, parse_prices
-from .model import flow_for, mass_step, qmin_at, smooth_irr
+from .model import mass_step, qmin_at, smooth_irr
 from .optimizer import qmax_step, Settings, _heat, optimise, saving_per_k_day
 from .target import TargetSettings, as_sent, planned_target
 from .util import _float, _running

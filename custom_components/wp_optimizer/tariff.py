@@ -21,6 +21,7 @@ import logging
 import math
 
 from .config import CFG
+from .const import OPT_SETTINGS
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -33,7 +34,6 @@ KEYS = ("tariff", "tariff_price", "tariff_offpeak_price", "tariff_offpeak_start"
         "tariff_offpeak2_start", "tariff_offpeak2_end", "tariff_offpeak_weekend", "tariff_offpeak_holidays")
 TIME_KEYS = ("tariff_offpeak_start", "tariff_offpeak_end", "tariff_offpeak2_start", "tariff_offpeak2_end")
 SWITCH_KEYS = ("tariff_offpeak_weekend", "tariff_offpeak_holidays")
-OPT_SETTINGS = "settings"             # entry.options[OPT_SETTINGS]: {key: value} (step 8 keeps every setup setting there)
 PRICE_RANGE = (float(CFG["settings_numbers"]["tariff_price"]["min"]), float(CFG["settings_numbers"]["tariff_price"]["max"]))
 
 
@@ -199,19 +199,6 @@ def check(key: str, value):
         return None
     lo, hi = PRICE_RANGE
     return min(hi, max(lo, v)) if math.isfinite(v) else None
-
-
-def with_values(options: dict, values: dict) -> dict:
-    """The entry options with the tariff values (checked; invalid ones and other keys left out) put into
-    options["settings"]; the sources and every other setting there are kept."""
-    out = dict(options or {})
-    st = dict(out.get(OPT_SETTINGS) or {})
-    for k, v in (values or {}).items():
-        c = check(k, v) if k in KEYS else None
-        if c is not None:
-            st[k] = c
-    out[OPT_SETTINGS] = st
-    return out
 
 
 def missing_sources(required: list, merged: dict, s: dict) -> list[str]:
