@@ -9,6 +9,7 @@ import sys
 import types
 
 sys.path.insert(0, os.path.dirname(__file__))
+from parts_stub import flat  # noqa: E402
 import ha_stub  # noqa: E402
 
 ha_stub.install()
@@ -69,6 +70,9 @@ class Http:
 
 
 class Coord:
+    def __init__(self):
+        flat(self)
+
     sources = {"room": "sensor.room", "price": "sensor.price"}
     settings = {"price_incl": False, "markup": 0.02, "mode": "shadow"}
 

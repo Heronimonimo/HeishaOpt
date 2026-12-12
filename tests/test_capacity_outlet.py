@@ -43,6 +43,6 @@ assert st.hz_lim == 34.0
 # an outlet below flow_min is taken at flow_min; above flow_max at flow_max
 C.settings = {"flow_max": 26.0, "flow_min": 22.0}
 st2 = opt.Step(ts=0.0, dt_h=0.25, price=0.3, t_out=6.0, wind=15.0, irr=0.0, target=20.5, tmin=20.0, tmax=21.0)
-C()._set_capacity([st2])
+flat(C())._set_capacity([st2])
 assert abs(st2.qmax - Unit().heat(34.0, 6.0, 26.0)) < 1e-6, st2.qmax
 print(f"capacity at the needed outlet ok: {st.qmax:.2f} kW at {f:.1f} °C (at flow_max {Unit().heat(34.0, 6.0, 45.0):.2f})")

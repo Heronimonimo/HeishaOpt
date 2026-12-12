@@ -10,6 +10,7 @@ import types
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import test_coordinator_smoke as _T  # noqa: E402,F401  stand-in HA, the package as "wpo"
+from parts_stub import flat  # noqa: E402
 
 PS = importlib.import_module("wpo.ha.panel_settings")
 K = importlib.import_module("wpo.const")
@@ -34,6 +35,7 @@ class States:
 
 class Coord:
     def __init__(self, gate=None):
+        flat(self)
         self.learned, self.gate = [], gate
 
     async def async_set_learned(self, values):

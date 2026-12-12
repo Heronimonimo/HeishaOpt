@@ -113,10 +113,13 @@ assert O._heat(pa, s, 0.0, 21.0, 4.0) == (21.0, 0.0, O.OFF_KW)
 
 # ---- live state: seeded from the statistics unless a fresh seeded value exists; the reading carries it on
 class Co(PL.Planner, FI.LocalFit):
+    def __init__(self):
+        flat(self)
+
     t_mass, mass_seeded = None, False
 
 
-co = flat(Co())
+co = Co()
 assert co.planner.update_mass(None) is None
 assert co.planner.update_mass(21.0) == 21.0 and co.mass_seeded is False       # a first guess from the reading ...
 now = time.time()

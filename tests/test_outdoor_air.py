@@ -7,6 +7,7 @@ import sys
 import types
 
 sys.path.insert(0, os.path.dirname(__file__))
+from parts_stub import flat  # noqa: E402
 import ha_stub  # noqa: E402
 
 ha_stub.install()
