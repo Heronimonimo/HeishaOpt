@@ -27,7 +27,7 @@ def mod(name):
     return m
 
 
-CALLS = {"panels": [], "removed": [], "static": [], "ws": []}
+CALLS = {"panels": [], "removed": [], "static": [], "ws": [], "js": []}
 pc = mod("homeassistant.components.panel_custom")
 
 
@@ -36,6 +36,7 @@ async def register_panel(hass, **kw):
 pc.async_register_panel = register_panel
 fe = mod("homeassistant.components.frontend")
 fe.async_remove_panel = lambda hass, path: CALLS["removed"].append(path)
+fe.add_extra_js_url = lambda hass, url: CALLS["js"].append(url)
 http = mod("homeassistant.components.http")
 
 
@@ -97,7 +98,8 @@ assert asyncio.run(P.async_setup_panel(hass, entry)) is True
 assert len(CALLS["panels"]) == 1, CALLS
 kw = CALLS["panels"][0]
 assert kw["frontend_url_path"] == "heishaopt" and kw["webcomponent_name"] == "heishaopt-panel", kw
-assert kw["sidebar_title"] == "HeishaOpt" and kw["sidebar_icon"] == "mdi:heat-pump", kw
+assert kw["sidebar_title"] == "HeishaOpt" and kw["sidebar_icon"] == "heishaopt:logo", kw
+assert len(CALLS["js"]) == 1 and CALLS["js"][0].startswith("/wp_optimizer_panel/heishaopt-icons.js?v="), CALLS["js"]
 assert kw["require_admin"] is False and kw["embed_iframe"] is False, kw
 assert kw["module_url"].startswith("/wp_optimizer_panel/heishaopt-panel.js?v="), kw
 assert kw["config"]["entry_id"] == "entry1", kw
@@ -108,7 +110,7 @@ assert len(CALLS["ws"]) == 1
 # a reload: registered again (the old one removed first), static paths and the command not twice
 assert asyncio.run(P.async_setup_panel(hass, entry)) is True
 assert len(CALLS["panels"]) == 2 and CALLS["removed"] == ["heishaopt"], CALLS
-assert len(CALLS["static"]) == 1 and len(CALLS["ws"]) == 1
+assert len(CALLS["static"]) == 1 and len(CALLS["ws"]) == 1 and len(CALLS["js"]) == 1
 
 # hidden by the option: removed, not registered again; unload removes nothing more
 hidden = Entry({P.OPT_HIDE_PANEL: True})
@@ -179,11 +181,22 @@ assert conn.result is None and conn.error[1] == "not_loaded"
 
 # the files the panel loads, and the manifest's dependencies for them
 FE = os.path.join(PKG, "frontend")
-for f in ("heishaopt-panel.js", "vendor/uPlot.iife.min.js", "vendor/uPlot.LICENSE"):
+for f in ("heishaopt-panel.js", "heishaopt-icons.js", "vendor/uPlot.iife.min.js", "vendor/uPlot.LICENSE"):
     assert os.path.isfile(os.path.join(FE, f)), f
 man = json.load(open(os.path.join(PKG, "manifest.json"), encoding="utf-8"))
 assert {"frontend", "http", "panel_custom", "websocket_api"} <= set(man["dependencies"]), man
 for p in ("strings.json", "translations/en.json"):
     s = json.load(open(os.path.join(PKG, p), encoding="utf-8"))
     assert P.OPT_HIDE_PANEL in s["options"]["step"]["panel"]["data"], p        # Configure → Sidebar panel (step 8)
+# the icon set defines the sidebar icon; without it (old frontend API missing) the panel falls back to the mdi icon
+ICONS_JS = open(os.path.join(FE, "heishaopt-icons.js"), encoding="utf-8").read()
+assert "customIconsets.heishaopt" in ICONS_JS and "logo:" in ICONS_JS
+for f in ("icon.png", "icon@2x.png", "dark_icon.png", "dark_icon@2x.png",
+          "logo.png", "logo@2x.png", "dark_logo.png", "dark_logo@2x.png"):
+    assert os.path.isfile(os.path.join(PKG, "brand", f)), f
+del fe.add_extra_js_url
+hass.data = {}
+CALLS["panels"].clear()
+assert asyncio.run(P.async_setup_panel(hass, Entry())) is True
+assert CALLS["panels"][-1]["sidebar_icon"] == "mdi:heat-pump", CALLS["panels"][-1]
 print("panel ok")

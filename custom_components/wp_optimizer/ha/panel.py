@@ -1,7 +1,8 @@
 """The HeishaOpt sidebar panel: a web component served by the integration itself (frontend/), so it works on every
 Home Assistant install type without pasting a dashboard or installing HACS cards.
 
-* one sidebar entry "HeishaOpt" (mdi:heat-pump), visible to every user (admin not required); hidden with the
+* one sidebar entry "HeishaOpt" with its own icon (heishaopt:logo from frontend/heishaopt-icons.js, else
+  mdi:heat-pump), visible to every user (admin not required); hidden with the
   option *Hide the HeishaOpt panel* (Settings → Devices & services → HeishaOpt → Configure);
 * static files under PANEL_STATIC (the panel's JS, the vendored uPlot chart library and its licence);
 * websocket command ``wp_optimizer/panel_data``: the sources in use (configured or found), this entry's entity ids by
@@ -23,7 +24,9 @@ _LOGGER = logging.getLogger(__name__)
 
 PANEL_URL_PATH = "heishaopt"                 # /heishaopt in the browser
 PANEL_COMPONENT = "heishaopt-panel"          # the custom element's tag
-PANEL_ICON = "mdi:heat-pump"
+PANEL_ICON = "heishaopt:logo"                # the wave-H badge: frontend/heishaopt-icons.js
+PANEL_ICON_FALLBACK = "mdi:heat-pump"        # when the icon set could not be loaded
+PANEL_ICONS_JS = "heishaopt-icons.js"
 PANEL_STATIC = "/wp_optimizer_panel"         # static files: frontend/
 PANEL_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "frontend")
 PANEL_JS = "heishaopt-panel.js"
@@ -64,6 +67,21 @@ async def _register_static(hass) -> None:
     data["static"] = True
 
 
+def _register_icons(hass) -> bool:
+    """Load the icon set on every frontend page (once per HA run). False: not loaded, use the fallback icon."""
+    data = hass.data.setdefault(_DATA_KEY, {})
+    if data.get("icons"):
+        return True
+    try:
+        from homeassistant.components import frontend
+        frontend.add_extra_js_url(hass, f"{PANEL_STATIC}/{PANEL_ICONS_JS}?v={_version()}")
+    except Exception as err:  # noqa: BLE001 - the panel works with the fallback icon
+        _LOGGER.debug("HeishaOpt icon set not loaded: %s", err)
+        return False
+    data["icons"] = True
+    return True
+
+
 def _register_ws(hass) -> None:
     data = hass.data.setdefault(_DATA_KEY, {})
     if data.get("ws"):
@@ -88,11 +106,12 @@ async def async_setup_panel(hass, entry) -> bool:
             async_remove_panel(hass)
             return False
         await _register_static(hass)
+        icon = PANEL_ICON if _register_icons(hass) else PANEL_ICON_FALLBACK
         from homeassistant.components import panel_custom
         async_remove_panel(hass)              # a reload: register again with the new config
         await panel_custom.async_register_panel(
             hass, webcomponent_name=PANEL_COMPONENT, frontend_url_path=PANEL_URL_PATH,
-            module_url=f"{PANEL_STATIC}/{PANEL_JS}?v={_version()}", sidebar_title=NAME, sidebar_icon=PANEL_ICON,
+            module_url=f"{PANEL_STATIC}/{PANEL_JS}?v={_version()}", sidebar_title=NAME, sidebar_icon=icon,
             require_admin=False, config=panel_config(entry), embed_iframe=False)
         hass.data.setdefault(_DATA_KEY, {})["registered"] = True
         return True
