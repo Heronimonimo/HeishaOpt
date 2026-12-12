@@ -1,4 +1,4 @@
-# Integration tests on every push to any branch except modelbuild (that branch runs the model build), split over
+# Integration tests on every push to any branch except the retired modelbuild branch, split over
 # parallel shards so a full suite takes minutes. Work branches (step-*, fix-*) are pushed to get a result here
 # instead of running the suite on the developer's Home Assistant box. Synthetic test data only.
 name: Tests
@@ -52,7 +52,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.13"
+          python-version: "3.14"
       - name: Tests (shard ${{ matrix.shard }} of 10)
         run: |
           i=0; fail=0
@@ -104,7 +104,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.13"
+          python-version: "3.14"
       - uses: actions/checkout@v4
         with:
           repository: Egyras/HeishaMon

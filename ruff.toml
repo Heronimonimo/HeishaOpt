@@ -1,0 +1,8 @@
+# Lint (CI: .github/workflows/validate.yml): pyflakes errors only — undefined names, unused imports and variables,
+# redefinitions. Style is not enforced (the code's own layout: long aligned comments).
+line-length = 120
+target-version = "py312"
+extend-exclude = ["tools/modelbuild/cache", "models"]
+
+[lint]
+select = ["F"]

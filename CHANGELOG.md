@@ -145,6 +145,8 @@ Versioning: from this release calendar versions like Home Assistant (`YYYY.M.P`,
 
 ### Changed
 
+- **CI** (internal): the tests run on Python 3.14 (as Home Assistant); a new Validate workflow runs hassfest, the HACS check and ruff (pyflakes errors) on every push; the user-reports aggregation no longer runs on an edited issue (an accepted report changes only when a maintainer labels it again).
+
 - **Dead and double code removed** (internal): unused functions (`capacity.alt_real`, `model.wet_bulb`, `tariff.with_values`, `pumping.plan_return`; in the model build `core.save_model`/`load_model`, `registry.holdouts`, `hardware_config.deice_line`, `cycle_model.set_group` with its parameter groups and `hz_for_heat`, the `defrost_plan` module of the clean-coil Cycle model, two unused helpers in a study) and unused imports; one copy of each double helper (`_ok`, `_num`, `_iso`, the observers' heat window) and constant (`OPT_SETTINGS`, `MASS_INIT_H`, `BOILER_ACTIVE_MIN`, `WATER_PUMP_MIN`, `RUN_HZ_DEFAULT`, `ROW_S`, `REPO`).
 
 - **Steering in its own module** (internal): the water-target steering's state (frequency estimate, check clock, moves, pulses, the decision in progress, the outlet window, the target) is one object (`steering.py`) with its own persistence, and its bookkeeping (estimate, outlet window, start-ramp latch, settling a decision) is tested without Home Assistant. No change in behaviour.

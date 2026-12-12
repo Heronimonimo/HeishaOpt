@@ -5,7 +5,7 @@
 name: User model reports
 on:
   issues:
-    types: [labeled, unlabeled, edited, closed, reopened]
+    types: [labeled, unlabeled, closed, reopened]   # not edited: an accepted report changes only via a maintainer (re-label)
   workflow_dispatch:
 permissions:
   contents: write
