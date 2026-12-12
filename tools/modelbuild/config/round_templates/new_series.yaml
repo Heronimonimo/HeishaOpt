@@ -4,7 +4,7 @@
 # refrigerant and constants.compressor_displacement_m3; compressor_rps_per_hz, compressor_datasheet and fan_curve are
 # optional (without: hzs fitted from 1.0, no datasheet anchor, the J fan curve). A: defrost level free; B: the
 # Models' EN 14511 A2/W35 declarations added as clean-coil points (--cert --cert-nofrost). Plausible when no parameter
-# sits at a bound and the table electricity MAPE is near the J's (SVA19: about 4 %); then save models/<ROUND>-km*.json
+# sits at a bound and the table electricity MAPE is near the J's (SVA19: all points 7.0 % A, 7.7 % B); then save models/<ROUND>-km*.json
 # as simple/params/<round>_kmA.json / _kmB.json and validate on the public units (validate_oem, as SVA19V).
 round: "ROUND"
 note: "ROUND: first Simple-model fit of the SERIES Series (KEYMARK only, A and B)."

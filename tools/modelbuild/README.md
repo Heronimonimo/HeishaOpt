@@ -88,7 +88,7 @@ By hand instead of step 4: download the artifacts, `python -m tools.modelbuild.p
    `--fan-tie R --fan-tie-models A,B` (B's fan scale = A's × R; without `--fan-tie-models` the 7J/9J pair, as the
    SVA rounds), `--pin-max 5j-low` (acts on the reference Model).
 4. **Plausible?** No parameter at a bound (`fs_` 0.7–1.8, `pfac` 0.7–1.3, `hzs` 0.6–1.6, `cv` at its `--cv-range`
-   ends, `fm_` 25–120) and the table electricity MAPE near the J's (SVA19: all-points about 4 %). Then save the
+   ends, `fm_` 25–120) and the table electricity MAPE near the J's (SVA19: all points 7.0 % A, 7.7 % B). Then save the
    two sets as `simple/params/<name>_kmA.json` / `_kmB.json` and validate on the Series' public units (one
    `validate_oem` job per Model and set, as SVA19V). After that the Models join a map round.
 
