@@ -148,6 +148,10 @@ Versioning: from this release calendar versions like Home Assistant (`YYYY.M.P`,
 - **The YAML dashboard** (`dashboards/wp_optimizer_dashboard.yaml`): replaced by the **HeishaOpt panel** in the sidebar (see *Added*). A copy you pasted keeps working until an entity it shows is renamed; delete it, and the HACS cards it needed (apexcharts-card, expander-card, Mushroom) if nothing else uses them.
 
 ### Changed
+- The plan is computed about 1.4× faster with exactly the same result (47 test plans replayed identical): the
+  stage results at one room/water/drop point are shared by every target state, with their interpolation
+  weights; the COP tables are computed once per plan (also for the first plan with the building mass); the
+  outlet rise, the comfort penalty and the start-up fractions without per-call overhead.
 - The HeishaMon rules check is a coordinator part (`coord.rules`: state, client, check, start) instead of a mixin;
   the dead band is defined once (`check_control`).
 - Panel: every setting can be changed in the *Settings* tab, no Reconfigure / Configure needed: the setup and expert
