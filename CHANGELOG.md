@@ -269,6 +269,8 @@ Versioning: from this release calendar versions like Home Assistant (`YYYY.M.P`,
 - No errors just after a start: the live control waits until the unit map is loaded (no decision, no command; the
   water target sensor shows `waiting`), instead of a burst of "no unit map" errors.
 - The setup's labels (translations) are read off the event loop (a blocking-call warning in the log).
+- The Fit status sensor no longer recomputes the heat balance with every update (every few seconds, 3–4 s each on
+  the event loop): it is kept 15 minutes, and computed again after a fit or a new comfort target, unit map or climate.
 
 - **One maximum frequency everywhere**: the unit map's maximum output (the saving baseline, the heat balance, plan steps without a capacity) now takes the compressor's frequency steps, as the live steering and the plan capacity already did, instead of the nearest warmer grid row. The loaded map is no longer changed on every lookup: each caller gets its own view with the limits, steps and usual flow in force (a plan in the executor keeps the view it was given).
 

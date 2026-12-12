@@ -38,6 +38,8 @@ STORE_SAVE_FIT_S = CFG["timing"]["store_save_fit_s"]  # store write delay after 
 CAPACITY_ITER = CFG["capacity"]["max_heat_iter"]   # the plan's maximum heat: outlet ↔ heat at the frequency limit
 
 
+BALANCE_CACHE_S = 900.0                     # s: the heat balance is computed again at most this often (same fit)
+
 class LocalFit(Part):
     def _fit_weather(self):
         """The local weather history (Open-Meteo, the weather source since step 7) for the fits, when it holds any hours."""
@@ -438,6 +440,20 @@ class LocalFit(Part):
     BALANCE_SUN_HIGH = 80.0       # W/m²: the sunny day (daily mean irradiance of a clear winter day in NL)
 
     def heat_balance(self) -> dict | None:
+        """heat_balance_now, kept BALANCE_CACHE_S (the Fit status sensor's attribute is built with every update, every
+        few seconds; the balance takes seconds): again sooner after a fit, a new comfort target, unit map or climate."""
+        p = self.params()
+        key = (id(self.fit), self.fit_at, self.settings.get("target_temp"), id(p.unit), bool(self.coord.sources.get(SRC_ALT)),
+               id(getattr(getattr(self.coord, "forecast", None), "_clim", None)))   # the climate: refetched yearly
+        hit = getattr(self, "_balance_cache", None)
+        now = _time.monotonic()
+        if hit is not None and hit[0] == key and now - hit[1] < BALANCE_CACHE_S:
+            return hit[2]
+        out = self.heat_balance_now()
+        self._balance_cache = (key, now, out)
+        return out
+
+    def heat_balance_now(self) -> dict | None:
         """Heat demand over a day against the most the heat pump can give, per outdoor temperature (the dashboard's
         What it learned). Demand: the house model's steady heat to hold the comfort target, no sun, the mean internal
         gains, at the reference wind (WIND_REF km/h); as a band from a calm sunny day (BALANCE_SUN_HIGH W/m² daily mean)
