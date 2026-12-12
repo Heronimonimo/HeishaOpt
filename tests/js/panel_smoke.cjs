@@ -45,6 +45,7 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   check(!!root && root.querySelectorAll('.tab').length === 8, 'eight tabs (Weather, Contribute)');
   check(root.querySelectorAll('.chip').length >= 8, 'status chips');
   check(root.querySelectorAll('.top .hstatus .chip').length >= 8, 'status chips in the header, above the tabs');
+  check(root.querySelector('.top .bar .title .logo[aria-label="HeishaOpt"]'), 'the HeishaOpt logo in the header instead of the text');
   check([...root.querySelectorAll('.top .hstatus .chip')].some((c) => /^Sensor health/.test(c.title)) && [...root.querySelectorAll('.top .hstatus .chip')].some((c) => /^Steering/.test(c.title)) && ![...root.querySelectorAll('.top .bar .chip')].some((c) => /^(Sensor health|Steering)/.test(c.title)), 'sensor health and steering in the chip row, not in the title bar');
   for (const tab of ['now', 'hp', 'cost', 'weather', 'learned', 'explore', 'settings', 'contribute']) {
     p.showTab(tab);

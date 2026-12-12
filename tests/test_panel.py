@@ -181,7 +181,7 @@ assert conn.result is None and conn.error[1] == "not_loaded"
 
 # the files the panel loads, and the manifest's dependencies for them
 FE = os.path.join(PKG, "frontend")
-for f in ("heishaopt-panel.js", "heishaopt-icons.js", "vendor/uPlot.iife.min.js", "vendor/uPlot.LICENSE"):
+for f in ("heishaopt-panel.js", "heishaopt-icons.js", "heishaopt-logo.svg", "vendor/uPlot.iife.min.js", "vendor/uPlot.LICENSE"):
     assert os.path.isfile(os.path.join(FE, f)), f
 man = json.load(open(os.path.join(PKG, "manifest.json"), encoding="utf-8"))
 assert {"frontend", "http", "panel_custom", "websocket_api"} <= set(man["dependencies"]), man
