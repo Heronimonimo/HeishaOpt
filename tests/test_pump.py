@@ -96,33 +96,33 @@ async def main():
     hass, co = T.setup(T.fc)
     st = hass.states
     st.set("number.pump_duty", 96.0, {"min": 64, "max": 254}); st.set("sensor.pump_rpm", 2050); st.set("number.z1", 30.0)
-    co.update_target()
-    await co.async_replan()
+    co.live.update_target()
+    await co.planner.async_replan()
     co.settings["mode"] = "on"
     calls = lambda: [x for x in hass.services.calls if x[2].get("entity_id") == "number.pump_duty"]
 
     async def tick():
-        co.update_target(); await asyncio.sleep(0)
+        co.live.update_target(); await asyncio.sleep(0)
 
     # no curve: nothing sent, the user's duty is remembered
     co.settings["control_pump"] = True
     await tick()
-    assert calls() == [] and co.pump_base == 96, calls()
-    co.pump_curve = c
+    assert calls() == [] and co.pump.pump_base == 96, calls()
+    co.pump.pump_curve = c
     # planned off, compressor off: the floor duty at once
-    for s in co.plan.steps: s["q_set"], s["mode"] = 0.0, "off"
+    for s in co.planner.plan.steps: s["q_set"], s["mode"] = 0.0, "off"
     st.set("sensor.freq", 0); st.set("sensor.hp_heat", 0, {"unit_of_measurement": "W"})
     await tick()
     assert calls()[-1][2]["value"] == 80, calls()
     st.set("number.pump_duty", 80.0)
     # the plan heats again: the duty for the plan's pump flow at once (the lowest duty giving at least that flow)
-    co._stop_ts = time.time() - 3600                            # past the min off time
-    for s in co.plan.steps: s["q_set"], s["mode"], s["pump_lpm_plan"] = 3.5, "normal", 15.0
+    co.live._stop_ts = time.time() - 3600                            # past the min off time
+    for s in co.planner.plan.steps: s["q_set"], s["mode"], s["pump_lpm_plan"] = 3.5, "normal", 15.0
     await tick()
     v = calls()[-1][2]["value"]
-    assert v == min(d for d in c.duties() if c.flow(d) >= 14.95), (v, co.pump_want)
+    assert v == min(d for d in c.duties() if c.flow(d) >= 14.95), (v, co.pump.pump_want)
     co._loop_dt = None                                          # steered, heating steps: the ΔT table's pump choice
-    co.params()                                                 # gets the unit map (11 Dec: NoUnit on every update)
+    co.local_fit.params()                                                 # gets the unit map (11 Dec: NoUnit on every update)
     st.set("number.pump_duty", float(v)); st.set("sensor.freq", 30)
     n = len(calls())
     # hot water: back to the user's duty
@@ -141,68 +141,68 @@ async def main():
     await tick()
     assert len(calls()) == n
     # calibration: asked, it starts only with the compressor off and the plan off long enough
-    co.request_pump_calibration()
+    co.pump.request_pump_calibration()
     await tick()
-    assert co.pump_cal is None and co.pump_cal_asked                       # the compressor runs
+    assert co.pump.pump_cal is None and co.pump.pump_cal_asked                       # the compressor runs
     st.set("sensor.freq", 0)
-    for s in co.plan.steps: s["q_set"], s["mode"] = 0.0, "off"
+    for s in co.planner.plan.steps: s["q_set"], s["mode"] = 0.0, "off"
     await tick()
-    assert co.pump_cal is not None and calls()[-1][2]["value"] == co.pump_cal.grid[0] == 76, (calls(), co.pump_cal_msg)
-    assert co._pump_stored()["restore"] == 96                             # a restart would put 96 back
+    assert co.pump.pump_cal is not None and calls()[-1][2]["value"] == co.pump.pump_cal.grid[0] == 76, (calls(), co.pump.pump_cal_msg)
+    assert co.pump._pump_stored()["restore"] == 96                             # a restart would put 96 back
     st.set("number.pump_duty", 76.0); st.set("sensor.pump_rpm", 1400)
     st.set("sensor.freq", 30)                                             # the compressor starts: stop, back to 96
     await tick()
-    assert co.pump_cal is None and calls()[-1][2]["value"] == 96 and "stopped" in co.pump_cal_msg, (calls(), co.pump_cal_msg)
-    assert co.pump_curve is c                                             # unchanged
-    a = co.pump_attrs()
+    assert co.pump.pump_cal is None and calls()[-1][2]["value"] == 96 and "stopped" in co.pump.pump_cal_msg, (calls(), co.pump.pump_cal_msg)
+    assert co.pump.pump_curve is c                                             # unchanged
+    a = co.pump.pump_attrs()
     assert a["curve"]["floor_duty"] == 80 and a["user_duty"] == 96, a
     # a restart during a calibration: the stored duty is put back
     hass2, co2 = T.setup(T.fc)
     hass2.states.set("number.pump_duty", 76.0, {"min": 64, "max": 254}); hass2.states.set("sensor.pump_rpm", 1400)
-    co2._pump_load({"curve": c.to_dict(), "base": 96, "restore": 96})
+    co2.pump._pump_load({"curve": c.to_dict(), "base": 96, "restore": 96})
     co2.settings["mode"] = "on"
-    co2.update_target(); await asyncio.sleep(0)
+    co2.live.update_target(); await asyncio.sleep(0)
     assert ("number", "set_value", {"entity_id": "number.pump_duty", "value": 96}) in hass2.services.calls, hass2.services.calls
     # the curve from points measured by hand (service wp_optimizer.set_pump_curve)
-    co2.pump_curve = None
-    msg = co2.set_pump_curve([list(p) for p in PTS])
-    assert co2.pump_curve is not None and co2.pump_curve.floor_duty == 80 and msg.startswith("pump curve set"), msg
-    assert "unchanged" in co2.set_pump_curve([[80, 1400, 11.3, None]]) and co2.pump_curve.floor_duty == 80
+    co2.pump.pump_curve = None
+    msg = co2.pump.set_pump_curve([list(p) for p in PTS])
+    assert co2.pump.pump_curve is not None and co2.pump.pump_curve.floor_duty == 80 and msg.startswith("pump curve set"), msg
+    assert "unchanged" in co2.pump.set_pump_curve([[80, 1400, 11.3, None]]) and co2.pump.pump_curve.floor_duty == 80
     # the expected return temperature of a plan step (dashboard): mean flow − heat / (4.186 · l/min / 60)
-    co2.pump_curve = c; co2.pump_base = 96; co2.settings["control_pump"] = False
+    co2.pump.pump_curve = c; co2.pump.pump_base = 96; co2.settings["control_pump"] = False
     st = {"q": 2.9, "flow": 31.0, "t_out": 6.0, "rh": 85, "irr": 0, "wind": 10}
     lpm = c.flow(96)
-    assert abs(co2.plan_pump(st)[1] - round(31.0 - 2.9 / (lpm / 60 * 4.186), 2)) < 1e-9, (co2.plan_pump(st)[1], lpm)
+    assert abs(co2.pump.plan_pump(st)[1] - round(31.0 - 2.9 / (lpm / 60 * 4.186), 2)) < 1e-9, (co2.pump.plan_pump(st)[1], lpm)
     co2.settings["control_pump"] = True                                   # the plan's pump flow
     st["pump_lpm_plan"] = 15.0
-    r = co2.plan_pump(st)[1]
+    r = co2.pump.plan_pump(st)[1]
     assert r is not None and 26.0 < r < 29.5, r
-    assert co2.plan_pump({"q": 0.0, "flow": None})[1] is None              # off: no return
-    lo = co2.plan_pump({"q": 0.0, "flow": None})[0]                       # off, steering: the lowest duty
+    assert co2.pump.plan_pump({"q": 0.0, "flow": None})[1] is None              # off: no return
+    lo = co2.pump.plan_pump({"q": 0.0, "flow": None})[0]                       # off, steering: the lowest duty
     assert lo is not None and lo >= float(co2.settings["pump_min_flow"]) - 0.05, lo
-    assert co2.plan_pump(st)[0] is not None and co2.plan_pump(st)[0] >= lo, co2.plan_pump(st)
-    co2.pump_curve = None                                                 # no curve: the measured pump flow
+    assert co2.pump.plan_pump(st)[0] is not None and co2.pump.plan_pump(st)[0] >= lo, co2.pump.plan_pump(st)
+    co2.pump.pump_curve = None                                                 # no curve: the measured pump flow
     hass2.states.set(co2.sources.get("pump_flow") or "sensor.pump_flow", 12.0)
     co2.sources["pump_flow"] = co2.sources.get("pump_flow") or "sensor.pump_flow"
-    assert abs(co2.plan_pump(st)[1] - round(31.0 - 2.9 / (12.0 / 60 * 4.186), 2)) < 1e-9, co2.plan_pump(st)
+    assert abs(co2.pump.plan_pump(st)[1] - round(31.0 - 2.9 / (12.0 / 60 * 4.186), 2)) < 1e-9, co2.pump.plan_pump(st)
     print("pump steering (coordinator) tests ok")
 
     # a stale duty reading (HeishaMon republishing an old value, 6 Dec) is judged by the pump's flow, not taken as a
     # change by someone else; a real change (the flow follows it) is
     PM = importlib.import_module("wpo.heatpump.pump_live")
-    co2.pump_curve = c
+    co2.pump.pump_curve = c
     fsrc = co2.sources["pump_flow"]; ssrc = co2.sources.get("pump_speed") or "sensor.pump_rpm"
     co2.sources["pump_speed"] = ssrc; dsrc = co2.sources.get("pump_duty") or "number.pump_duty"; co2.sources["pump_duty"] = dsrc
     t0 = 1_000_000.0
-    co2.controller.sent["pump"] = (t0 - 600, 83)
-    hass2.states.set(dsrc, 83.0); assert co2.duty_seen(t0) == 83.0
+    co2.live.controller.sent["pump"] = (t0 - 600, 83)
+    hass2.states.set(dsrc, 83.0); assert co2.pump.duty_seen(t0) == 83.0
     hass2.states.set(dsrc, 96.0); hass2.states.set(ssrc, 1500); hass2.states.set(fsrc, c.flow(83))
-    assert co2.duty_seen(t0) is None and co2.duty_seen(t0 + PM.DUTY_JUDGE_S - 1) is None       # judging
-    assert co2.duty_seen(t0 + PM.DUTY_JUDGE_S + 1) == 83.0                                      # the pump runs at 83: stale
+    assert co2.pump.duty_seen(t0) is None and co2.pump.duty_seen(t0 + PM.DUTY_JUDGE_S - 1) is None       # judging
+    assert co2.pump.duty_seen(t0 + PM.DUTY_JUDGE_S + 1) == 83.0                                      # the pump runs at 83: stale
     hass2.states.set(fsrc, c.flow(96))
-    assert co2.duty_seen(t0 + PM.DUTY_JUDGE_S + 2) == 96.0                                      # the flow follows: real
+    assert co2.pump.duty_seen(t0 + PM.DUTY_JUDGE_S + 2) == 96.0                                      # the flow follows: real
     hass2.states.set(ssrc, 0)
-    assert co2.duty_seen(t0 + PM.DUTY_JUDGE_S + 3) is None                                      # pump off: cannot tell
+    assert co2.pump.duty_seen(t0 + PM.DUTY_JUDGE_S + 3) is None                                      # pump off: cannot tell
     print("stale duty reading judged by the pump ok")
 
     # the calibration records the water temperatures per step: the drop over the unit per flow

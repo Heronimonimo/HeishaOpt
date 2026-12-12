@@ -158,9 +158,9 @@ def _range_error(key: str, value) -> str | None:
 
 async def _alt_gate(coord) -> str | None:
     """The alternative-sensor boost only with HeishaOpt's defrost guard in HeishaMon's rules (as Configure)."""
-    if coord is None or not hasattr(coord, "async_use_alt_gate"):
+    if coord is None or not hasattr(coord.defrost_guard, "async_use_alt_gate"):
         return "HeishaOpt is not running, so HeishaMon's defrost guard cannot be checked; try again once it runs."
-    return await coord.async_use_alt_gate()
+    return await coord.defrost_guard.async_use_alt_gate()
 
 
 def set_source(hass, entry, key: str, entity_id: str | None) -> str | None:

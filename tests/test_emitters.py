@@ -130,13 +130,13 @@ hass, c = T.setup(T.fc)
 assert "emitter_type" not in c.settings                       # the type is fitted, not asked (the override: removed)
 c.settings["correct_water_temps"] = True
 c.watercal.days = [(0.0, 1.0, 10)]
-c.water_loop = None
-assert c.emitter_n_choice()[:2] == (1.2, True)                  # the neutral start until fitted
-c.water_loop = {"emitter_n_fitted": 1.3, "emitter_n_ok": True}
-assert c.emitter_n_choice()[:2] == (1.3, True)                  # then the last certain fit
-c.water_loop = {"emitter_n_fitted": 1.0, "emitter_n_ok": False}
-assert c.emitter_n_choice()[:2] == (1.2, True)
+c.local_fit.water_loop = None
+assert c.local_fit.emitter_n_choice()[:2] == (1.2, True)                  # the neutral start until fitted
+c.local_fit.water_loop = {"emitter_n_fitted": 1.3, "emitter_n_ok": True}
+assert c.local_fit.emitter_n_choice()[:2] == (1.3, True)                  # then the last certain fit
+c.local_fit.water_loop = {"emitter_n_fitted": 1.0, "emitter_n_ok": False}
+assert c.local_fit.emitter_n_choice()[:2] == (1.2, True)
 c.settings["correct_water_temps"] = False
-n, fit_n, why = c.emitter_n_choice()
+n, fit_n, why = c.local_fit.emitter_n_choice()
 assert n == 1.2 and not fit_n and "not corrected" in why, why
 print("emitter exponent choice ok")

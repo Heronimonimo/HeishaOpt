@@ -44,11 +44,11 @@ class WpoSwitch(WpoEntity, SwitchEntity, RestoreEntity):
     async def async_turn_on(self, **kwargs) -> None:
         if self.key == "use_alt" and not self.coordinator.settings.get("use_alt"):
             # the boost only with HeishaOpt's defrost guard in HeishaMon's rules (heatpump/defrost_guard.py)
-            refused = await self.coordinator.async_use_alt_gate()
+            refused = await self.coordinator.defrost_guard.async_use_alt_gate()
             if refused:
                 self.async_write_ha_state()
                 raise HomeAssistantError(refused)
-        if self.key == "control_pump" and getattr(self.coordinator, "pump_curve", None) is None:
+        if self.key == "control_pump" and getattr(self.coordinator.pump, "pump_curve", None) is None:
             self.async_write_ha_state()
             raise HomeAssistantError("Pump steering needs this installation's pump calibration first "
                                      "(the calibration runs by itself in a quiet off period, or Calibrate pump)")

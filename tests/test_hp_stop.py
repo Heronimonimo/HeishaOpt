@@ -13,45 +13,45 @@ async def main():
     hass, c = T.setup(T.fc)
     st = hass.states
     st.set("switch.hp", "on"); st.set("binary_sensor.tank", "off"); st.set("number.z1", 30.0)
-    c.update_target()
-    await c.async_replan()
+    c.live.update_target()
+    await c.planner.async_replan()
     c.settings["mode"] = "on"
     hp = lambda: [x for x in hass.services.calls if x[2].get("entity_id") == "switch.hp"]
 
     async def tick():
-        c.update_target(); await asyncio.sleep(0)
+        c.live.update_target(); await asyncio.sleep(0)
 
     def plan(q):
-        for s in c.plan.steps:
+        for s in c.planner.plan.steps:
             s["q_set"], s["mode"] = (q, "normal") if q > 0 else (0.0, "off")
 
-    assert c.opt_settings().off_kw == O.OFF_KW_STOPPED           # the plan prices off steps at the idle unit
+    assert c.planner.opt_settings().off_kw == O.OFF_KW_STOPPED           # the plan prices off steps at the idle unit
     # heating: nothing
     await tick()
     assert hp() == [], hp()
     # planned off, the compressor still running: wait
     plan(0)
     await tick()
-    assert hp() == [] and "running" in (c.hp_reason or "") or hp() == [], (hp(), c.hp_reason)
+    assert hp() == [] and "running" in (c.pump.hp_reason or "") or hp() == [], (hp(), c.pump.hp_reason)
     # compressor stopped: switched off
     st.set("sensor.freq", 0); st.set("sensor.hp_heat", 0, {"unit_of_measurement": "W"})
     await tick()
-    assert hp()[-1][1] == "turn_off" and c.hp_off_by_us, (hp(), c.hp_reason)
+    assert hp()[-1][1] == "turn_off" and c.hp_off_by_us, (hp(), c.pump.hp_reason)
     st.set("switch.hp", "off")
-    c.controller.sent["hp"] = (time.time() - 120, False)        # past the dwell
+    c.live.controller.sent["hp"] = (time.time() - 120, False)        # past the dwell
     await tick()
     assert hp()[-1][1] == "turn_off" and len(hp()) == 1
     # heating planned within the lead: switched on again (past the min off time)
-    c._stop_ts = time.time() - 3600
+    c.live._stop_ts = time.time() - 3600
     plan(3.0)
     await tick()
-    assert hp()[-1][1] == "turn_on" and len(hp()) == 2, (hp(), c.hp_reason)
+    assert hp()[-1][1] == "turn_on" and len(hp()) == 2, (hp(), c.pump.hp_reason)
     st.set("switch.hp", "on")
-    c.controller.sent["hp"] = (time.time() - 120, True)
+    c.live.controller.sent["hp"] = (time.time() - 120, True)
     await tick()
     assert not c.hp_off_by_us and len(hp()) == 2
     # switched off by hand (not by us): heating does not switch it on
-    st.set("switch.hp", "off"); c.controller.sent.pop("hp")
+    st.set("switch.hp", "off"); c.live.controller.sent.pop("hp")
     await tick()
     assert len(hp()) == 2, hp()
     st.set("switch.hp", "on")
@@ -59,40 +59,40 @@ async def main():
     st.set("binary_sensor.tank", "on")
     plan(0)
     await tick()
-    assert len(hp()) == 2 and c.opt_settings().off_kw == O.OFF_KW, hp()
+    assert len(hp()) == 2 and c.planner.opt_settings().off_kw == O.OFF_KW, hp()
     st.set("binary_sensor.tank", "off")
     # the stop switched off by the user while stopped: on again
-    c.controller.sent["hp"] = (time.time() - 120, True)
+    c.live.controller.sent["hp"] = (time.time() - 120, True)
     await tick()
-    assert hp()[-1][1] == "turn_off"; st.set("switch.hp", "off"); c.controller.sent["hp"] = (time.time() - 120, False)
+    assert hp()[-1][1] == "turn_off"; st.set("switch.hp", "off"); c.live.controller.sent["hp"] = (time.time() - 120, False)
     c.settings["control_hp_off"] = False
     await tick()
-    assert hp()[-1][1] == "turn_on" and c.opt_settings().off_kw == O.OFF_KW, hp()
+    assert hp()[-1][1] == "turn_on" and c.planner.opt_settings().off_kw == O.OFF_KW, hp()
     # stopped again; then no plan (a restart): left off during the grace period, on only after it
     c.settings["control_hp_off"] = True; st.set("switch.hp", "on"); plan(0)
-    c.controller.sent["hp"] = (time.time() - 120, True)
+    c.live.controller.sent["hp"] = (time.time() - 120, True)
     await tick()
-    assert hp()[-1][1] == "turn_off"; st.set("switch.hp", "off"); c.controller.sent["hp"] = (time.time() - 120, False)
-    n = len(hp()); saved = c.plan; c.plan = None
+    assert hp()[-1][1] == "turn_off"; st.set("switch.hp", "off"); c.live.controller.sent["hp"] = (time.time() - 120, False)
+    n = len(hp()); saved = c.planner.plan; c.planner.plan = None
     await tick()
-    assert len(hp()) == n and "no plan yet" in c.hp_reason, (hp(), c.hp_reason)
-    c._no_plan_since -= 16 * 60
+    assert len(hp()) == n and "no plan yet" in c.pump.hp_reason, (hp(), c.pump.hp_reason)
+    c.pump._no_plan_since -= 16 * 60
     await tick()
-    assert hp()[-1][1] == "turn_on" and "no plan" in c.hp_reason, (hp(), c.hp_reason)
-    st.set("switch.hp", "on"); c.plan = saved
-    c.controller.sent["hp"] = (time.time() - 120, True)
+    assert hp()[-1][1] == "turn_on" and "no plan" in c.pump.hp_reason, (hp(), c.pump.hp_reason)
+    st.set("switch.hp", "on"); c.planner.plan = saved
+    c.live.controller.sent["hp"] = (time.time() - 120, True)
     # the defrost state unknown (just after a restart) does not switch a stopped heat pump on
     await tick()
-    assert hp()[-1][1] == "turn_off"; st.set("switch.hp", "off"); c.controller.sent["hp"] = (time.time() - 120, False)
+    assert hp()[-1][1] == "turn_off"; st.set("switch.hp", "off"); c.live.controller.sent["hp"] = (time.time() - 120, False)
     st.set("switch.defrost_routine", "unknown"); n = len(hp())
     await tick()
-    assert len(hp()) == n, (hp(), c.hp_reason)
+    assert len(hp()) == n, (hp(), c.pump.hp_reason)
     st.set("switch.defrost_routine", "off"); st.set("switch.hp", "on")
     # shadow mode: nothing sent
     st.set("switch.hp", "on"); c.settings["control_hp_off"] = True; c.settings["mode"] = "shadow"
-    c.controller.sent["hp"] = (time.time() - 120, True); n = len(hp())
+    c.live.controller.sent["hp"] = (time.time() - 120, True); n = len(hp())
     await tick()
-    assert len(hp()) == n and c.opt_settings().off_kw == O.OFF_KW
+    assert len(hp()) == n and c.planner.opt_settings().off_kw == O.OFF_KW
     print("stop in off steps tests ok")
 
 

@@ -27,7 +27,7 @@ class WpoSelect(WpoEntity, SelectEntity, RestoreEntity):
         """Mode on is offered only for a Model in the maps manifest (frequency_report.steering_support, ADR-0009); the
         manifest build makes sure each listed Model has its frequency limits."""
         try:
-            return self.coordinator.steering_support()["state"] == "supported"
+            return self.coordinator.frequency_report.steering_support()["state"] == "supported"
         except Exception:  # noqa: BLE001 - before the coordinator is ready: offered
             return True
 
@@ -65,4 +65,4 @@ class WpoSelect(WpoEntity, SelectEntity, RestoreEntity):
         self.coordinator.set_setting(self.key, option)
         self.async_write_ha_state()
         if self.key == "mode" and option == "off":
-            await self.coordinator.async_replan()      # updates the status to "mode is off"
+            await self.coordinator.planner.async_replan()      # updates the status to "mode is off"

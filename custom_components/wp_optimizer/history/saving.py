@@ -323,7 +323,7 @@ class SavingTracker:
         """A fixed or two-rate tariff's all-in prices (plan/tariff.py) from start to end."""
         from homeassistant.util import dt as dt_util
         st = self.coord.settings
-        hol = getattr(self.coord, "_holiday", None)
+        hol = getattr(self.coord.planner, "_holiday", None)
         return [(a, b, effective_price(v, st)) for a, b, v in
                 tariff.prices(st, dt_util.get_default_time_zone(), start, end, hol[1] if hol else None)]
 
@@ -402,10 +402,10 @@ class SavingTracker:
     async def async_run(self) -> None:
         from homeassistant.util import dt as dt_util
         c = self.coord
-        if getattr(c, "fit", None) is None:
+        if getattr(c.local_fit, "fit", None) is None:
             self.message = "waiting for the first House model fit"
             return
-        if c.unit_model() is None:
+        if c.unit_map.unit_model() is None:
             self.message = "no unit map (Model not supported, or its map not loaded yet)"
             return
         tz, now = dt_util.get_default_time_zone(), dt_util.now()
@@ -427,11 +427,11 @@ class SavingTracker:
             except Exception as err:  # noqa: BLE001
                 _LOGGER.debug("Measured saving: recorder prices failed: %s", err)
         prices = [x for x in rec if x[0] < lo] + logged
-        p, s = c.params(), c.opt_settings()
+        p, s = c.local_fit.params(), c.planner.opt_settings()
         settings = dict(c.settings)
         hybrid = bool(settings.get("hybrid"))
         res = await self.hass.async_add_executor_job(compute_days, p, s, rows, prices, todo, settings, tz, hybrid)
-        fit_at = c.fit_at.isoformat() if getattr(c, "fit_at", None) else None
+        fit_at = c.local_fit.fit_at.isoformat() if getattr(c.local_fit, "fit_at", None) else None
         for k, v in res.items():
             v["fit_at"] = fit_at
         self.days.update(res)

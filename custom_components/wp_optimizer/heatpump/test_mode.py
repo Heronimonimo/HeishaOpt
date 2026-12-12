@@ -12,6 +12,7 @@ from ..config import CFG
 from ..const import SRC_ROOM
 from .water_target import Decision, Live, TargetSettings
 from ..ha.states import _float
+from ..part import Part
 
 # the parts of the coordinator log under its name, as before the split into modules
 _LOGGER = logging.getLogger(__name__.rsplit(".", 2)[0] + ".coordinator")
@@ -23,7 +24,7 @@ TEST_TARGET_RANGE = tuple(CFG["test_mode"]["target_range_c"])   # °C: the test 
 TEST_MINUTES_RANGE = tuple(CFG["test_mode"]["minutes_range"])   # min: the safety time limit (0: stop)
 
 
-class TestModeMixin:
+class TestMode(Part):
     def test_run(self, target: float | None, hz: float = 0.0, minutes: float = 60) -> str:
         """wp_optimizer.test_run: start a test (send the water target, or with hz > 0 and frequency control steer to
         that frequency) for at most `minutes`; minutes 0 stops it. The safety rules of _test_check stay. Applied at
@@ -31,13 +32,13 @@ class TestModeMixin:
         if not minutes:
             was = bool(self.settings.get("test_mode"))
             self._test_stop("stopped by the service" if was else None)
-            self.update_target()
+            self.coord.live.update_target()
             return "test stopped" if was else "no test running"
         if target is None:
             raise ValueError("test_run: a water target is needed")
         if not TEST_TARGET_RANGE[0] <= float(target) <= TEST_TARGET_RANGE[1]:
             raise ValueError(f"test_run: target {target} outside {TEST_TARGET_RANGE[0]}..{TEST_TARGET_RANGE[1]} °C")
-        lo, hi = self.hz_range() or tuple(CFG["test_mode"]["hz_range_fallback"])        # the Model's range (unit map / manifest)
+        lo, hi = self.coord.unit_map.hz_range() or tuple(CFG["test_mode"]["hz_range_fallback"])        # the Model's range (unit map / manifest)
         if hz and not lo <= float(hz) <= hi:
             raise ValueError(f"test_run: frequency {hz} outside {lo:g}..{hi:g} Hz, this Model's range (0: none)")
         if not TEST_MINUTES_RANGE[0] <= float(minutes) <= TEST_MINUTES_RANGE[1]:
@@ -47,7 +48,7 @@ class TestModeMixin:
                              test_max_min=float(minutes))
         if restart:
             self._test_since = None                     # the time limit counts from the first check
-        self.update_target()
+        self.coord.live.update_target()
         return (f"test {'started' if restart else 'changed'}: water target {float(target):g} °C"
                 + (f", {float(hz):g} Hz" if hz else "") + f", at most {float(minutes):g} min")
 
@@ -56,7 +57,7 @@ class TestModeMixin:
             self._test_msg = f"{dt_util.now().strftime('%H:%M')}: {why}"
         self.settings["test_mode"] = False
         self._test_since = None
-        notify = getattr(self, "_notify", None)
+        notify = getattr(self.coord, "_notify", None)
         if notify is not None:
             notify()
 
@@ -66,11 +67,11 @@ class TestModeMixin:
         if not s.get("test_mode"):
             self._test_since = None
             return False
-        if not self.steering_live():
+        if not self.coord.frequency_report.steering_live():
             return False
         if self._test_since is None:
             self._test_since, self._test_msg = now, None
-        room = _float(self.hass, self.sources.get(SRC_ROOM))
+        room = _float(self.hass, self.coord.sources.get(SRC_ROOM))
         why = None
         if now - self._test_since > float(s["test_max_min"]) * 60:
             why = "time limit reached"

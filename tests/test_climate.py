@@ -22,9 +22,9 @@ assert climate.days_per_year({"days": {"3": 4.0}}, 3) == 4.0                # as
 assert climate.days_per_year(None, 3) is None
 
 hass, co = T.setup(T.fc)
-assert co.heat_balance()["climate"] is None
-co._clim = {**c, "loc": [52.4, 4.9], "fetched": 0}
-hb = co.heat_balance()
+assert co.local_fit.heat_balance()["climate"] is None
+co.forecast._clim = {**c, "loc": [52.4, 4.9], "fetched": 0}
+hb = co.local_fit.heat_balance()
 assert hb["climate_years"] == 3 and dict((x[0], x[2]) for x in hb["climate"])[0] == round(1 / 3, 3)
 assert len(hb["climate"]) == 41 and dict((x[0], x[1]) for x in hb["climate"])[3] > 200, hb["climate"][:3]
 print("climate ok")

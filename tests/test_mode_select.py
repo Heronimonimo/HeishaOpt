@@ -4,6 +4,7 @@ back, not the shown one (a chosen "on" shown as "shadow" before the Model was kn
 import asyncio, os, sys, types
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import test_coordinator_smoke as T          # noqa: F401  stand-in HA, the package as "wpo"
+from parts_stub import flat  # noqa: E402
 import importlib
 def _mod(name, **kw):
     m = types.ModuleType(name); m.__dict__.update(kw); sys.modules[name] = m; return m
@@ -17,8 +18,9 @@ _mod("homeassistant.const", EntityCategory=types.SimpleNamespace(DIAGNOSTIC="dia
 S = importlib.import_module("wpo.select"); FR = importlib.import_module("wpo.heatpump.frequency_report")
 
 
-class Coord(FR.FrequencyReportMixin):
+class Coord(FR.FrequencyReport):
     def __init__(self):
+        flat(self)
         self.settings, self._entities, self.model_code = {"mode": "on"}, {}, None
         self.hass = types.SimpleNamespace(loop=types.SimpleNamespace(call_soon_threadsafe=lambda f: f()))
     def set_setting(self, k, v, replan=True): self.settings[k] = v
@@ -26,7 +28,7 @@ class Coord(FR.FrequencyReportMixin):
 
 
 co = Coord()
-assert hasattr(co, "steering_support"), "frequency_report's mixin has steering_support"
+assert hasattr(co.frequency_report, "steering_support"), "the frequency_report part has steering_support"
 ent = object.__new__(S.WpoSelect)
 ent.coordinator, ent.key, ent._attr_options, ent._default = co, "mode", ["off", "shadow", "on"], "shadow"
 writes = []
@@ -35,8 +37,8 @@ co._entities["mode"] = ent
 # before the Model is known: shown as shadow, "on" not offered, the choice kept in the attribute
 assert ent.current_option == "shadow" and "on" not in ent.options and ent.extra_state_attributes == {"chosen": "on"}
 # the Model becomes known (supported): the select is redrawn with "on"
-co.model_code = "MDC05J3E5"
-co.steering_support()
+co.local_fit.model_code = "MDC05J3E5"
+co.frequency_report.steering_support()
 assert writes and writes[-1] == ("on", ["off", "shadow", "on"]), writes
 
 

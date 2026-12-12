@@ -74,18 +74,16 @@ def issue_url(rep: dict) -> str:
     return f"{REPO}/issues/new?{q}"
 
 
-class ModelReportMixin:
-    """The coordinator's part (Home Assistant only for the clock)."""
-
-    def model_report(self) -> dict:
-        import time as _time
-        from ..heatpump.unit_live import _integration_version
-        try:
-            lim = (self.frequency_limits() or {}).get("rows")
-        except Exception:  # noqa: BLE001
-            lim = None
-        from ..models.unit_map import entry_for
-        map_version = ((entry_for(getattr(self, "model_code", None)) or {}).get("map") or {}).get("version")
-        rep = report(getattr(self, "model_code", None), _integration_version(), map_version,
-                     self._track_stats(_time.time() - 86400) if hasattr(self, "_track_stats") else None, lim)
-        return {"report": rep, "yaml": to_yaml(rep), "url": issue_url(rep)}
+def model_report(c) -> dict:
+    """The Model report of the running coordinator c: {"report", "yaml", "url"} (the clock only from Home Assistant)."""
+    import time as _time
+    from ..heatpump.unit_live import _integration_version
+    try:
+        lim = (c.local_fit.frequency_limits() or {}).get("rows")
+    except Exception:  # noqa: BLE001
+        lim = None
+    from ..models.unit_map import entry_for
+    map_version = ((entry_for(getattr(c.local_fit, "model_code", None)) or {}).get("map") or {}).get("version")
+    rep = report(getattr(c.local_fit, "model_code", None), _integration_version(), map_version,
+                 c.unit_map._track_stats(_time.time() - 86400) if hasattr(c.unit_map, "_track_stats") else None, lim)
+    return {"report": rep, "yaml": to_yaml(rep), "url": issue_url(rep)}

@@ -15,6 +15,7 @@ from ..models import unit_view as UM
 from ..const import SRC_FREQ, SRC_HUMIDITY, SRC_OUTDOOR, SRC_OUTLET
 from ..models.frequency_limits import RUN_HZ_DEFAULT
 from ..models.rounding import rnd
+from ..part import Part
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -54,9 +55,9 @@ def _integration_version() -> str:
 
 
 # ============================================================================================ the coordinator part
-class UnitMixin:
+class UnitMapLive(Part):
     def _unit_init(self) -> None:
-        self.usual_lpm: float | None = None    # the pump's usual flow while running (the Water loop fit's rows)
+        self.coord.usual_lpm: float | None = None    # the pump's usual flow while running (the Water loop fit's rows)
         self._unit_busy = False
         self._unit_at = 0.0
         self._unit_note = "not computed yet"
@@ -69,13 +70,13 @@ class UnitMixin:
         self._mapfile_note = "no unit map loaded"
 
     def unit_stored(self) -> dict:
-        return {"lpm": self.usual_lpm}
+        return {"lpm": self.coord.usual_lpm}
 
     def unit_load(self, data: dict | None) -> None:
         if not isinstance(data, dict):
             return
         if isinstance(data.get("lpm"), (int, float)):  # (an old "offset" or "grid" is ignored)
-            self.usual_lpm = float(data["lpm"])
+            self.coord.usual_lpm = float(data["lpm"])
 
     async def async_update_unit(self, force: bool = False) -> None:
         """The Model and its unit map (daily, or at once when the Model becomes known). Never breaks the integration."""
@@ -84,10 +85,10 @@ class UnitMixin:
         now = _time.time()
         if not force and now - self._unit_at < UPDATE_S:
             return
-        self._resolve_model()                          # (not resolve_model: that schedules this update on a change)
+        self.coord.local_fit._resolve_model()                          # (not resolve_model: that schedules this update on a change)
         self._unit_busy = True
         try:
-            code = getattr(self, "model_code", None)
+            code = getattr(self.coord.local_fit, "model_code", None)
             self._unit_note = f"Model {code}" if code else "Model unknown or not supported"
             self._unit_at = now if code else 0.0           # model unknown: retry soon
             self.hass.async_create_task(self.async_load_unit_mapfile())
@@ -100,7 +101,7 @@ class UnitMixin:
     # ---------------------------------------------------------------------------------------------- the unit map
     def manifest_entry(self) -> dict | None:
         """This Model's manifest entry (maps/manifest.json); None for an unsupported Model."""
-        return MF.entry_for(getattr(self, "model_code", None))
+        return MF.entry_for(getattr(self.coord.local_fit, "model_code", None))
 
     def hz_range(self) -> tuple[float, float] | None:
         """(lowest, highest) compressor frequency of this Model: the unit map's, else the manifest's limits; None
@@ -123,12 +124,12 @@ class UnitMixin:
     def _usual_lpm(self) -> float:
         """The pump's usual flow while the compressor runs (the Water loop fit's 5-minute rows), else
         unit_view.DEFAULT_LPM."""
-        return self.usual_lpm or UM.DEFAULT_LPM
+        return self.coord.usual_lpm or UM.DEFAULT_LPM
 
     def _limits_and_steps(self) -> tuple[list[dict] | None, list | None]:
         """(the frequency limits' rows, the compressor's maximum-frequency steps); either None when unknown."""
         try:
-            return (self.frequency_limits() or {}).get("rows"), self.freq_steps()
+            return (self.coord.local_fit.frequency_limits() or {}).get("rows"), self.coord.local_fit.freq_steps()
         except Exception:  # noqa: BLE001 - the limits are optional
             return None, None
 
@@ -137,7 +138,7 @@ class UnitMixin:
         steps and usual flow in force now (the loaded map itself is never changed: a plan in the executor keeps the
         view it was given), else None (not supported, or the map not loaded yet: no plan)."""
         mu = self.unit_mapfile
-        if mu is None or mu.head.get("code") != getattr(self, "model_code", None):
+        if mu is None or mu.head.get("code") != getattr(self.coord.local_fit, "model_code", None):
             return None
         rows, steps = self._limits_and_steps()
         return mu.bound(rows, steps, self._usual_lpm())
@@ -156,13 +157,13 @@ class UnitMixin:
             lock = self._mapfile_lock = asyncio.Lock()
         async with lock:
             ok, new = await self._load_unit_mapfile()
-        if new and getattr(self, "plan", None) is None and hasattr(self, "async_replan"):
-            self.hass.async_create_task(self.async_replan())   # the plan waited for the map
+        if new and getattr(self.coord.planner, "plan", None) is None and hasattr(self.coord.planner, "async_replan"):
+            self.hass.async_create_task(self.coord.planner.async_replan())   # the plan waited for the map
         return ok
 
     async def _load_unit_mapfile(self) -> tuple[bool, bool]:
         """(a map in use, newly loaded)."""
-        key_t = getattr(self, "model_code", None)
+        key_t = getattr(self.coord.local_fit, "model_code", None)
         entry = MF.entry_for(key_t)
         if entry is None:
             self.unit_mapfile, self._mapfile_note = None, f"no unit map for {key_t or 'this heat pump (model unknown)'}"
@@ -178,7 +179,7 @@ class UnitMixin:
                 data = await self._download_mapfile(entry)
                 await self.hass.async_add_executor_job(_write_bytes, path, data)
             self.unit_mapfile = await self.hass.async_add_executor_job(
-                lambda: MF.load(data, entry, lpm=self._usual_lpm(), pump_kw=self.pump_kw_at))
+                lambda: MF.load(data, entry, lpm=self._usual_lpm(), pump_kw=self.coord.pump.pump_kw_at))
             self._mapfile_note = f"{entry['code']} map {ver} ({os.path.basename(path)})"
             _LOGGER.info("Unit map in use: %s", self._mapfile_note)
             return True, True
@@ -212,22 +213,22 @@ class UnitMixin:
             return
         from ..ha.states import _float                     # (Home Assistant only; the pure functions above run without it)
         mu = self.unit_model()
-        hass, src = self.hass, self.sources
+        hass, src = self.hass, self.coord.sources
         hz = _float(hass, src.get(SRC_FREQ))
         flow, air = _float(hass, src.get(SRC_OUTLET)), _float(hass, src.get(SRC_OUTDOOR))
-        lpm = self.flow_lpm(now)
-        tank = bool(getattr(self, "dhw_now", False))
+        lpm = self.coord.flow_lpm(now)
+        tank = bool(getattr(self.coord.live, "dhw_now", False))
         if tank != self._track_tank:                   # the valve switched: the water settles first
             self._track_tank, self._track_switch_at = tank, now
         if (mu is None or not running or now - self._track_switch_at < SWITCH_SETTLE_S or elec_kw is None or heat_kw is None
                 or heat_kw < MIN_HEAT_KW or hz is None or hz < self.run_hz() or flow is None or air is None or not lpm or lpm < MIN_LPM):
             return
-        dfr = getattr(self, "_defrost_state", None)
+        dfr = getattr(self.coord.live, "_defrost_state", None)
         if dfr is not None and dfr() is not False:
             return
         self._track_at = now
         self._track_busy = True
-        args = (mu, heat_kw, flow - self.water_off(now), lpm, air,
+        args = (mu, heat_kw, flow - self.coord.water_off(now), lpm, air,
                 _float(hass, src.get(SRC_HUMIDITY)))
         self.hass.async_create_task(self._fitted_eval(now, args, elec_kw, hz))
 
@@ -240,7 +241,7 @@ class UnitMixin:
                                     "power_measured_kw": rnd(elec_kw, "power_kw"), "hz": rnd(m[1], "power_kw"),
                                     "hz_measured": rnd(hz, "frequency_hz"), "heat_kw": rnd(args[1], "power_kw"), "flow": rnd(args[2], "temperature"),
                                     "lpm": rnd(args[3], "flow_lpm"), "outdoor": rnd(args[4], "temperature"),
-                                    "hot_water": bool(getattr(self, "dhw_now", False))}
+                                    "hot_water": bool(getattr(self.coord.live, "dhw_now", False))}
                 self._track.append((now, m[0], elec_kw, m[1], hz))
         except Exception as err:  # noqa: BLE001 - shadow comparison: never break the integration
             _LOGGER.debug("Unit map evaluation failed: %s", err)
@@ -264,8 +265,8 @@ class UnitMixin:
         now = _time.time()
         last = self._track_last
         mu = self.unit_model()
-        e = MF.entry_for(getattr(self, "model_code", None)) or {}
-        return {"status": self._unit_note, "model": getattr(self, "model_code", None), "series": e.get("series"),
+        e = MF.entry_for(getattr(self.coord.local_fit, "model_code", None)) or {}
+        return {"status": self._unit_note, "model": getattr(self.coord.local_fit, "model_code", None), "series": e.get("series"),
                 "oem_validated": e.get("oem_validated"), "user_validated": e.get("user_validated"),
                 "unit_map": {**(mu.info() if mu else {"source": None}), "map_file": self._mapfile_note},
                 "now": last if last and now - dt_util.parse_datetime(last["at"]).timestamp() < 3 * EVAL_S else None,

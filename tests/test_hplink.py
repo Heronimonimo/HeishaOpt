@@ -5,6 +5,7 @@ settings check, the alternative sensor's offset + slope and state detection (TOP
 import asyncio, importlib, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import test_coordinator_smoke as T          # noqa: E402  stand-in HA, the package as "wpo"
+from parts_stub import flat  # noqa: E402
 H = importlib.import_module("wpo.heatpump.heishamon_link")
 CAP = importlib.import_module("wpo.models.capacity")
 ir = sys.modules["homeassistant.helpers.issue_registry"]
@@ -75,25 +76,25 @@ async def failsafe():
     c._sources = {**c.sources, "alt_sensor": "switch.alt"}
     hass.states.set("switch.alt", "on")
     calls = hass.services.calls
-    assert not await c.async_alt_failsafe("test") and not calls      # switched on by the user: left alone
-    c.count_command(0.0, "alt", True)
-    assert c.alt_on_by_us and c.writes.last_hour(1.0) == 1
-    assert await c.async_alt_failsafe("HeishaOpt unloads")
+    assert not await c.heishamon.async_alt_failsafe("test") and not calls      # switched on by the user: left alone
+    c.heishamon.count_command(0.0, "alt", True)
+    assert c.alt_on_by_us and c.heishamon.writes.last_hour(1.0) == 1
+    assert await c.heishamon.async_alt_failsafe("HeishaOpt unloads")
     assert calls[-1] == ("switch", "turn_off", {"entity_id": "switch.alt"}) and not c.alt_on_by_us
-    assert not await c.async_alt_failsafe("again")                    # once
+    assert not await c.heishamon.async_alt_failsafe("again")                    # once
     # stored across a restart; at start-up switched off when still on, and on Home Assistant's stop
-    c.count_command(10.0, "alt", True)
-    stored = c.hplink_stored()
+    c.heishamon.count_command(10.0, "alt", True)
+    stored = c.heishamon.hplink_stored()
     hass2, c2 = T.setup(T.fc)
     c2._sources = {**c2.sources, "alt_sensor": "switch.alt"}
     hass2.states.set("switch.alt", "on")
-    c2.hplink_load(stored)
+    c2.heishamon.hplink_load(stored)
     assert c2.alt_on_by_us                                         # (the old test timestamps are past the 24 h)
     c2.start()
     await asyncio.sleep(0)
     assert ("switch", "turn_off", {"entity_id": "switch.alt"}) in hass2.services.calls
     assert any(e == "homeassistant_stop" for e, _ in hass2.bus.once)
-    c2.count_command(20.0, "alt", True)
+    c2.heishamon.count_command(20.0, "alt", True)
     n = len(hass2.services.calls)
     await next(cb for e, cb in hass2.bus.once if e == "homeassistant_stop")(None)
     assert len(hass2.services.calls) == n + 1 and hass2.services.calls[-1][1] == "turn_off"
@@ -102,20 +103,20 @@ async def failsafe():
     import time as _t
     t0 = _t.time()
     for i in range(21):
-        c.writes.add(t0 - 60 * i, "target")
+        c.heishamon.writes.add(t0 - 60 * i, "target")
     ir.ISSUES.clear(); ir.DELETED.clear()
-    c.hplink_tick(t0)
+    c.heishamon.hplink_tick(t0)
     assert [i[1] for i in ir.ISSUES] == ["too_many_writes"] and "target: " in ir.ISSUES[0][2]["translation_placeholders"]["items"]
-    c.hplink_tick(t0 + 3600 + 60)
-    c.hplink_tick(t0 + 2 * 3600 + 120)
+    c.heishamon.hplink_tick(t0 + 3600 + 60)
+    c.heishamon.hplink_tick(t0 + 2 * 3600 + 120)
     assert ("wp_optimizer", "too_many_writes") in ir.DELETED
     # the resends of an entity HeishaOpt writes count too
     c._sources = {**c._sources, "water_target_set": "number.z1_target"}
     hass.states.set("number.z1_target", 30, {"retry_total_retries": 5, "retry_failed_commands": 0})
-    c.hplink_tick(t0 + 3 * 3600)
+    c.heishamon.hplink_tick(t0 + 3 * 3600)
     hass.states.set("number.z1_target", 30, {"retry_total_retries": 8, "retry_failed_commands": 0})
-    c.hplink_tick(t0 + 3 * 3600 + 300)
-    assert c.writes_info()["per_item"].get("target (resend)") == 3, c.writes_info()
+    c.heishamon.hplink_tick(t0 + 3 * 3600 + 300)
+    assert c.heishamon.writes_info()["per_item"].get("target (resend)") == 3, c.heishamon.writes_info()
 
 
 asyncio.run(failsafe())
@@ -139,19 +140,19 @@ async def curve():
         hass.states.set(f"number.{pre}z1_heat_curve_{k}_temp", v)
     now = _t.time()
     c.wx_hist.add([(now - 3600 * k, -12.0 if k == 50 else 3.0, 10.0, 0.0, 90.0) for k in range(1, 200)], now)
-    p = c.params()
+    p = c.local_fit.params()
     p.heat_loss, p.internal_heat_gain, p.emitter_u, p.emitter_n = 0.233, 1.1, 0.267, 1.2
-    c.params = lambda: p
+    c.local_fit.params = lambda: p
     c.settings["target_temp"] = 21.25
     hass.states.set("sensor.flow", 10.5)
     c.settings["mode"] = "shadow"
-    assert await c.async_curve_update() == {} and "not written" in c.curve_info["written"], c.curve_info
-    assert c.curve.outside_low == -12 and c.curve.target_high == 27 and c.curve_info["heat_delta"] == 5.0, c.curve_info
+    assert await c.heishamon.async_curve_update() == {} and "not written" in c.heishamon.curve_info["written"], c.heishamon.curve_info
+    assert c.heishamon.curve.outside_low == -12 and c.heishamon.curve.target_high == 27 and c.heishamon.curve_info["heat_delta"] == 5.0, c.heishamon.curve_info
     c.settings["mode"], c.settings["control_curve"] = "on", True
     n = len(hass.services.calls)
-    todo = await c.async_curve_update()
+    todo = await c.heishamon.async_curve_update()
     assert set(todo) == {"target_high", "target_low", "outside_high", "outside_low"}, todo
-    assert hass.services.calls[n][:2] == ("number", "set_value") and c.writes_info()["per_item"]["curve"] == 4
+    assert hass.services.calls[n][:2] == ("number", "set_value") and c.heishamon.writes_info()["per_item"]["curve"] == 4
     # the pairing, fixed: the cold point is target_low with outside_low, the warm point target_high with outside_high,
     # on the HeishaMon integration's own entities next to the water target
     sent = {call[2]["entity_id"]: call[2]["value"] for call in hass.services.calls[n:]}
@@ -159,23 +160,23 @@ async def curve():
                     f"number.{pre}z1_heat_curve_target_high_temp": 27.0,
                     f"number.{pre}z1_heat_curve_outside_high_temp": 10.0}, sent
     for k in ("target_high", "target_low", "outside_high", "outside_low"):
-        assert c._hm_entity(f"z1_heat_curve_{k}_temp") == f"number.{pre}z1_heat_curve_{k}_temp"
+        assert c.heishamon._hm_entity(f"z1_heat_curve_{k}_temp") == f"number.{pre}z1_heat_curve_{k}_temp"
     for k, v in todo.items():
         hass.states.set(f"number.{pre}z1_heat_curve_{k}_temp", v)
-    assert await c.async_curve_update() == {} and c.curve_info["written"] == "nothing moved"
-    print("heating curve:", c.curve_info["curve"])
+    assert await c.heishamon.async_curve_update() == {} and c.heishamon.curve_info["written"] == "nothing moved"
+    print("heating curve:", c.heishamon.curve_info["curve"])
     # the water sensors' offset (2.29 K: the raw outlet reads above the true water): the water points are written on
     # the heat pump's raw scale (+ the offset), only with *Correct the water temperatures* on (as the direct target)
-    assert c.curve_info["water_offset_k"] == 0.0
+    assert c.heishamon.curve_info["water_offset_k"] == 0.0
     c.watercal.days = [(_t.time() - 86400, 2.29, 12)]
     c.settings["correct_water_temps"] = True
     n = len(hass.services.calls)
-    todo = await c.async_curve_update()
-    assert todo == {"target_low": 43.0, "target_high": 29.0} and c.curve_info["water_offset_k"] == 2.29, (todo, c.curve_info)
+    todo = await c.heishamon.async_curve_update()
+    assert todo == {"target_low": 43.0, "target_high": 29.0} and c.heishamon.curve_info["water_offset_k"] == 2.29, (todo, c.heishamon.curve_info)
     for k, v in todo.items():
         hass.states.set(f"number.{pre}z1_heat_curve_{k}_temp", v)
     c.settings["correct_water_temps"] = False
-    assert await c.async_curve_update() == {"target_low": 41.0, "target_high": 27.0}
+    assert await c.heishamon.async_curve_update() == {"target_low": 41.0, "target_high": 27.0}
 
 
 asyncio.run(curve())
@@ -187,8 +188,8 @@ WH = importlib.import_module("wpo.history.weather_history")
 class _F:
     settings = {}
     wx_hist = WH.WeatherHistory()
-f = _F()
-assert FM.FittingMixin._fit_weather(f) is None                     # empty history: the measured weather
+f = flat(_F())
+assert FM.LocalFit._fit_weather(f) is None                     # empty history: the measured weather
 f.wx_hist.rows[3600] = [1.0, 2.0, 0.0, 80.0]
-assert FM.FittingMixin._fit_weather(f) is f.wx_hist                 # Open-Meteo, the one weather source (step 7)
+assert FM.LocalFit._fit_weather(f) is f.wx_hist                 # Open-Meteo, the one weather source (step 7)
 print("fit weather source ok")

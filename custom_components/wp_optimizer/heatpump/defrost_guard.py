@@ -24,6 +24,7 @@ from . import heishamon_rules as HR
 from ..models import unit_map as MF
 from ..config import CFG
 from ..const import DOMAIN, SRC_ALT, SRC_MODEL, SRC_TARGET_SET
+from ..part import Part
 
 _LOGGER = logging.getLogger(__name__.rsplit(".", 2)[0] + ".coordinator")
 _R = CFG["heishamon_rules"]
@@ -56,7 +57,7 @@ ACTION = {
 
 
 
-class DefrostGuardMixin:
+class DefrostGuard(Part):
     """WpoCoordinator's defrost-guard check and the alternative-sensor boost's gate."""
 
     def _guard_init(self) -> None:
@@ -74,16 +75,16 @@ class DefrostGuardMixin:
         """The rules HeishaOpt wants on HeishaMon now (this Model's deice values, the current offset and slope), or
         why there are none."""
         try:
-            self.resolve_model()
+            self.coord.local_fit.resolve_model()
         except Exception:  # noqa: BLE001 - the stored table key is used then
             pass
-        code = getattr(self, "model_code", None)
+        code = getattr(self.coord.local_fit, "model_code", None)
         cond = (MF.entry_for(code) or {}).get("deice")      # the manifest: the service manual's defrost condition
-        a, b, _src = self.alt_params()                  # learned, else the settings (a learned change: rules outdated)
+        a, b, _src = self.coord.live.alt_params()                  # learned, else the settings (a learned change: rules outdated)
         v, why = HR.guard_values(code, cond, a, b)
         if v is None:
             return None, why
-        duty = getattr(self, "pump_base", None)
+        duty = getattr(self.coord.pump, "pump_base", None)
         self._guard_rules = HR.generate(v, int(duty) if isinstance(duty, (int, float)) and duty > 0 else None)
         return self._guard_rules, None
 
@@ -93,7 +94,7 @@ class DefrostGuardMixin:
         try:
             from homeassistant.helpers import device_registry as dr, entity_registry as er
             ereg, dreg = er.async_get(self.hass), dr.async_get(self.hass)
-            raw = getattr(self, "_sources", None) or {}
+            raw = getattr(self.coord, "_sources", None) or {}
             entries = set()
             for key in (SRC_ALT, SRC_TARGET_SET, SRC_MODEL):
                 e = ereg.async_get(raw.get(key) or "") if raw.get(key) else None
@@ -182,40 +183,40 @@ class DefrostGuardMixin:
         if self.guard["status"] == "ok":
             self.guard.update(fails=0, refused=None)
             self._guard_clear()
-            self._notify()
+            self.coord._notify()
             return None
         msg = "The alternative-sensor boost stays off: " + self._guard_message()
         self.guard["refused"] = msg
         _LOGGER.warning("%s", msg)
         self._guard_issue("error")
-        self._notify()
+        self.coord._notify()
         return msg
 
     async def async_boost_off(self, why: str) -> None:
         """Switch the boost off: the setting off and HeishaMon's alternative sensor back to normal (when on)."""
         if self.settings.get("use_alt"):
-            self.set_setting("use_alt", False)
-            persist = getattr(self, "persist_option_setting", None)
+            self.coord.set_setting("use_alt", False)
+            persist = getattr(self.coord, "persist_option_setting", None)
             if persist is not None:                   # a Configure setting since step 8: off in the entry too
                 persist("use_alt", False)
-            ent = getattr(self, "_entities", {}).get("use_alt")
+            ent = getattr(self.coord, "_entities", {}).get("use_alt")
             if ent is not None:
                 try:
                     ent.async_write_ha_state()
                 except Exception:  # noqa: BLE001 - the entity may not be added yet
                     pass
         self.guard["boost_off"] = {"at": _time.time(), "why": why}
-        eid = (getattr(self, "_sources", None) or {}).get(SRC_ALT)
+        eid = (getattr(self.coord, "_sources", None) or {}).get(SRC_ALT)
         st = self.hass.states.get(eid) if eid else None
         dom = eid.split(".", 1)[0] if eid else ""
         _LOGGER.warning("Alternative-sensor boost switched off: %s", why)
         if st is not None and str(st.state) == "on" and dom in ("switch", "input_boolean"):
-            self.alt_on_by_us = False
-            self.writes.add(_time.time(), "alt")
-            self._store.async_delay_save(self._stored, 1.0)
+            self.coord.alt_on_by_us = False
+            self.coord.heishamon.writes.add(_time.time(), "alt")
+            self.coord._store.async_delay_save(self.coord._stored, 1.0)
             _LOGGER.warning("Alternative outdoor sensor switched back to normal (%s)", eid)
             await self.hass.services.async_call(dom, "turn_off", {"entity_id": eid}, blocking=True)
-        self._notify()
+        self.coord._notify()
 
     async def async_guard_periodic(self, why: str) -> None:
         """A check while the boost is on (start-up, daily, retry, offset/slope changed)."""
@@ -247,7 +248,7 @@ class DefrostGuardMixin:
         else:                                     # missing, outdated, unknown address, no deice line: off at once
             self._guard_issue("error")
             await self.async_boost_off(f"{why}: {g['reason']}")
-        self._notify()
+        self.coord._notify()
 
     # ----------------------------------------------------------------------------------------------------- timers
     def _schedule_retry(self) -> None:
@@ -264,8 +265,8 @@ class DefrostGuardMixin:
     def guard_start(self) -> None:
         """At start-up (the boost restored on: checked after START_DELAY_S) and daily."""
         from homeassistant.helpers.event import async_call_later, async_track_time_change
-        self._unsubs.append(async_call_later(self.hass, START_DELAY_S, self._guard_timer("start-up")))
-        self._unsubs.append(async_track_time_change(self.hass, self._guard_timer("daily check"), hour=CHECK_HOUR,
+        self.coord._unsubs.append(async_call_later(self.hass, START_DELAY_S, self._guard_timer("start-up")))
+        self.coord._unsubs.append(async_track_time_change(self.hass, self._guard_timer("daily check"), hour=CHECK_HOUR,
                                                     minute=CHECK_MINUTE, second=0))
 
         def _cancel() -> None:
@@ -273,7 +274,7 @@ class DefrostGuardMixin:
                 if t:
                     t()
             self._guard_retry = self._guard_soon = None
-        self._unsubs.append(_cancel)
+        self.coord._unsubs.append(_cancel)
 
     @callback
     def guard_settings_changed(self) -> None:

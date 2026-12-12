@@ -58,36 +58,36 @@ import asyncio, time as _t
 async def _coord():
     hass, c = T.setup(T.fc)
     c._started = _t.time() - 3600
-    await c.async_replan()
+    await c.planner.async_replan()
     now = _t.time()
-    st = c.step_at(now)
+    st = c.planner.step_at(now)
     st.update(q_set=5.0, mode="normal", cop=4.0, flow=38.0)
-    c._was_running, c._start_ts, c._stop_ts, c.dhw_now, c.cop_now = True, now - 3600, None, False, None
-    assert c.current_step()["q_set"] == 5.0 and "guard" not in c.current_step()
+    c.live._was_running, c.live._start_ts, c.live._stop_ts, c.live.dhw_now, c.live.cop_now = True, now - 3600, None, False, None
+    assert c.planner.current_step()["q_set"] == 5.0 and "guard" not in c.planner.current_step()
     hass.states.set("sensor.freq", 40)
-    el = c._elec_of_hz(st)
+    el = c.live._elec_of_hz(st)
     lim = round(el(30.0) * 1000)                                 # the limit is what 30 Hz is expected to draw
     c.set_setting("power_limit", float(lim))
-    assert c.current_step()["q_set"] == 5.0                      # the step itself is not touched
-    info = c.target_info
-    band = c.target_settings().hz_band / 2                       # aimed half the dead band below the limit
-    assert abs(c.hz_power - 30.0) < 0.2 and info["freq_cap"] is not None and abs(info["freq_cap"] - (c.hz_power - band)) < 1e-6, \
-        (c.hz_power, info["freq_cap"])
-    assert info["freq_wanted"] is None or info["freq_wanted"] <= round(c.hz_power - band, 1) + 0.05, info["freq_wanted"]
-    assert c._power_limit_info(c.current_step())["hz_limit"] == round(c.hz_power, 1)
+    assert c.planner.current_step()["q_set"] == 5.0                      # the step itself is not touched
+    info = c.live.target_info
+    band = c.planner.target_settings().hz_band / 2                       # aimed half the dead band below the limit
+    assert abs(c.live.hz_power - 30.0) < 0.2 and info["freq_cap"] is not None and abs(info["freq_cap"] - (c.live.hz_power - band)) < 1e-6, \
+        (c.live.hz_power, info["freq_cap"])
+    assert info["freq_wanted"] is None or info["freq_wanted"] <= round(c.live.hz_power - band, 1) + 0.05, info["freq_wanted"]
+    assert c.live._power_limit_info(c.planner.current_step())["hz_limit"] == round(c.live.hz_power, 1)
     c.set_setting("power_limit", 300.0)
     c.plimit.pmin_kw = 0.6                                       # the minimum load draws 600 W: 300 W is below it
-    c._start_ts = now - 60                                       # just started: min on time would keep it at minimum ...
-    g = c.current_step()
+    c.live._start_ts = now - 60                                       # just started: min on time would keep it at minimum ...
+    g = c.planner.current_step()
     assert g["q_set"] == 0.0 and g["mode"] == "off" and g["guard"].startswith("power limit"), g   # ... the limit wins
-    c.update_target()
-    info = c._power_limit_info(g)
+    c.live.update_target()
+    info = c.live._power_limit_info(g)
     assert info["limit_w"] == 300.0 and info["off"] and info["capped"], info
     c.set_setting("power_limit", 0.0)
-    assert c.current_step()["q_set"] > 0 and c._power_limit_info(c.current_step()) is None
+    assert c.planner.current_step()["q_set"] > 0 and c.live._power_limit_info(c.planner.current_step()) is None
     c.set_setting("power_limit", 300.0)
-    c.dhw_now = True                                             # hot water: not limited (set after: the update reads it)
-    assert "power_cap" not in (c.current_step() or {})
+    c.live.dhw_now = True                                             # hot water: not limited (set after: the update reads it)
+    assert "power_cap" not in (c.planner.current_step() or {})
     print("power limit in the coordinator ok")
 
 asyncio.run(_coord())
@@ -98,25 +98,25 @@ asyncio.run(_coord())
 async def _early():
     hass, c = T.setup(T.fc)
     c._started = _t.time() - 3600
-    await c.async_replan()
+    await c.planner.async_replan()
     c.settings["control_by"] = "frequency"
     now = _t.time()
-    cur, nxt = c.step_at(now), None
-    for st in c.plan.steps:
+    cur, nxt = c.planner.step_at(now), None
+    for st in c.planner.plan.steps:
         if st["ts"] > cur["ts"]:
             nxt = st; break
     cur.update(q_set=3.0, mode="normal", cop=4.0); nxt.update(q_set=6.0, mode="normal", cop=4.0)
-    c._was_running, c._start_ts, c._stop_ts, c.dhw_now, c.cop_now = True, now - 3600, None, False, None
-    c._step_end = lambda st: now + 5                              # 5 s before the boundary: the early ramp is on
-    c.step_at = (lambda f: (lambda t: nxt if t > now + 10 else f(t)))(c.step_at)
+    c.live._was_running, c.live._start_ts, c.live._stop_ts, c.live.dhw_now, c.live.cop_now = True, now - 3600, None, False, None
+    c.planner._step_end = lambda st: now + 5                              # 5 s before the boundary: the early ramp is on
+    c.planner.step_at = (lambda f: (lambda t: nxt if t > now + 10 else f(t)))(c.planner.step_at)
     hass.states.set("sensor.freq", 22)
-    lim = round(c._elec_of_hz(nxt)(28.0) * 1000)                # 28 Hz worth of electricity
+    lim = round(c.live._elec_of_hz(nxt)(28.0) * 1000)                # 28 Hz worth of electricity
     c.set_setting("power_limit", float(lim))
-    c.update_target()
+    c.live.update_target()
     FC = importlib.import_module("wpo.heatpump.frequency_control")
-    hz_raw = FC.hz_for(6.0, nxt.get("t_out"), c.params())
-    want = c.target_info["freq_wanted"]
-    assert want <= 28.1 - c.target_settings().hz_band / 2 and want < hz_raw - 3, (want, hz_raw, c.steer.target_reason)
+    hz_raw = FC.hz_for(6.0, nxt.get("t_out"), c.local_fit.params())
+    want = c.live.target_info["freq_wanted"]
+    assert want <= 28.1 - c.planner.target_settings().hz_band / 2 and want < hz_raw - 3, (want, hz_raw, c.steer.target_reason)
     print(f"early ramp within the power limit ok ({want} Hz wanted; without the limit {hz_raw:.1f})")
 
 asyncio.run(_early())

@@ -8,6 +8,7 @@ import ha_stub
 ha_stub.install()
 pkg = types.ModuleType("wpo"); pkg.__path__ = [os.path.join(HERE, "..", "custom_components", "wp_optimizer")]; sys.modules["wpo"] = pkg
 from unit_fixture import DefaultUnit  # noqa: E402  (the stand-in heat pump; the integration has only unit maps)
+from parts_stub import flat  # noqa: E402
 M = importlib.import_module("wpo.models.house_model")
 F = importlib.import_module("wpo.models.fit")
 O = importlib.import_module("wpo.plan.optimizer")
@@ -111,20 +112,20 @@ assert O._heat(pa, s, 0.0, 21.0, 4.0) == (21.0, 0.0, O.OFF_KW)
 
 
 # ---- live state: seeded from the statistics unless a fresh seeded value exists; the reading carries it on
-class Co(PL.PlanningMixin, FI.FittingMixin):
+class Co(PL.Planner, FI.LocalFit):
     t_mass, mass_seeded = None, False
 
 
-co = Co()
-assert co.update_mass(None) is None
-assert co.update_mass(21.0) == 21.0 and co.mass_seeded is False       # a first guess from the reading ...
+co = flat(Co())
+assert co.planner.update_mass(None) is None
+assert co.planner.update_mass(21.0) == 21.0 and co.mass_seeded is False       # a first guess from the reading ...
 now = time.time()
 hist = [{"ts": (now // 3600 - 30 + k) * 3600, "room": 20.0 if k < 20 else 20.5} for k in range(29)]
-co.mass_from_rows(hist)                                                 # ... replaced by the statistics
+co.local_fit.mass_from_rows(hist)                                                 # ... replaced by the statistics
 assert co.mass_seeded and abs(co.t_mass[1] - M.mass_rows(hist)[-1]) < 1e-12
 seed = co.t_mass
-co.mass_from_rows([{"ts": hist[-1]["ts"], "room": 25.0}])               # fresh and seeded: kept
+co.local_fit.mass_from_rows([{"ts": hist[-1]["ts"], "room": 25.0}])               # fresh and seeded: kept
 assert co.t_mass == seed
-v = co.update_mass(22.0)
+v = co.planner.update_mass(22.0)
 assert seed[1] < v < 22.0
 print("mass tests ok")
