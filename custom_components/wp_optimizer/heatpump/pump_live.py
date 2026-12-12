@@ -40,11 +40,12 @@ _LOGGER = logging.getLogger(__name__.rsplit(".", 2)[0] + ".coordinator")
 PLAN_LOOK_S = CFG["pump"]["plan_look_s"]   # the plan is looked at every 5 minutes ahead to see that it stays off
 HP_ON_LEAD_S = CFG["control"]["hp_on_lead_s"]   # a stopped heat pump is switched on this long before heating
 HP_NO_PLAN_GRACE_S = CFG["control"]["hp_no_plan_grace_s"]   # ... and for a missing plan only after this long without one
-LOOP_DT_Q = [0.5 * k for k in range(1, 25)]     # kW: the heat of the ΔT table (model.Params.loop_dt), 0.5 … 12
+LOOP_DT_Q = [CFG["pump"]["loop_dt_table_step_kw"] * k for k in range(1, CFG["pump"]["loop_dt_table_points"] + 1)]     # kW: the heat of the ΔT table (model.Params.loop_dt), 0.5 … 12
 WATER_PUMP_MIN = CFG["house"]["water_pump_min_lpm"]   # l/min: a pump flow this high or more counts as running
 
 
 PUMP_PLAN_FLOWS = CFG["pump"]["plan_flows"]   # pump flows the plan chooses from (optimizer.Settings.pump_flows)
+DUTY_RANGE = CFG["pump"]["duty_range_default"]   # HeishaMon's max pump duty range when not reported
 DUTY_JUDGE_S = CFG["pump"]["duty_judge_s"]   # s a differing duty reading must stand before the pump's flow judges it (stale or real)
 
 def cal_drop(ct: dict | None) -> dict | None:
@@ -162,7 +163,7 @@ class PumpMixin:
         now = _time.time()
         lpm, rpm = self.flow_lpm(now), _float(self.hass, self.sources.get(SRC_PUMP_SPEED))
         c = h.get("circuit") or {}
-        if lpm and rpm and rpm > 500 and c.get("lpm_per_krpm"):
+        if lpm and rpm and rpm > CFG["pump"]["running_rpm_min"] and c.get("lpm_per_krpm"):
             r = lpm / rpm * 1000
             h["circuit_now"] = {"lpm_per_krpm": rnd(r, "ratio"), "shift": rnd(r / c["lpm_per_krpm"] - 1, "ratio"),
                                 "changed": abs(r / c["lpm_per_krpm"] - 1) > CIRCUIT_SHIFT}
@@ -261,9 +262,9 @@ class PumpMixin:
         st = self.hass.states.get(self.sources.get(SRC_PUMP_DUTY) or "")
         a = st.attributes if st is not None else {}
         try:
-            return float(a.get("min", 64)), float(a.get("max", 254))
+            return float(a.get("min", DUTY_RANGE[0])), float(a.get("max", DUTY_RANGE[1]))
         except (TypeError, ValueError):
-            return 64.0, 254.0
+            return float(DUTY_RANGE[0]), float(DUTY_RANGE[1])
 
     def _plan_off_for(self, now: float, secs: float) -> bool:
         """The plan has no heat from now until now + secs."""

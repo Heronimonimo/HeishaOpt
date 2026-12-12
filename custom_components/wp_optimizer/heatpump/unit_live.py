@@ -192,7 +192,7 @@ class UnitMixin:
         from homeassistant.helpers.aiohttp_client import async_get_clientsession
         session = async_get_clientsession(self.hass)
         url = entry["map"]["url"]
-        async with session.get(url, timeout=120) as resp:
+        async with session.get(url, timeout=CFG["unit_map"]["download_timeout_s"]) as resp:
             resp.raise_for_status()
             data = await resp.read()
         why = MF.verify(data, entry)

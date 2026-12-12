@@ -47,7 +47,7 @@ LIVE_STEADY_S = _P["live_steady_s"]    # s: a duty must stand this long before i
 LIVE_MAX_AGE_S = _P["live_max_age_d"] * 86400.0
 LIVE_CAP_RPM = _P["live_cap_rpm"]      # rpm: this far below the others' offset: a ceiling
 LIVE_FLOW_RANGE = tuple(_P["live_flow_range"])
-RPM_REF = 2000.0
+RPM_REF = _P["rpm_ref"]   # rpm: the reference speed of the fitted cubic pump power
 
 
 def delta_t(q_kw: float, flow_lpm: float) -> float:
@@ -187,7 +187,7 @@ class LiveTrim:
 
     def update(self, now: float, curve: "PumpCurve", duty: float | None, rpm: float | None, flow: float | None,
                running: bool) -> None:
-        if not running or duty is None or rpm is None or rpm < 500:
+        if not running or duty is None or rpm is None or rpm < _P["running_rpm_min"]:
             self._duty = self._since = None
             self._flow_ts = None
             return
@@ -207,7 +207,7 @@ class LiveTrim:
             ref = curve.flow_c * rpm + curve.flow_f0          # the calibrated flow at the speed measured
             if ref > 1.0:
                 r = max(LIVE_FLOW_RANGE[0], min(LIVE_FLOW_RANGE[1], flow / ref))
-                if self._flow_ts is not None and 0 < now - self._flow_ts <= 120:
+                if self._flow_ts is not None and 0 < now - self._flow_ts <= _P["flow_fresh_s"]:
                     self.flow_k += (1.0 - math.exp(-(now - self._flow_ts) / LIVE_TAU_S)) * (r - self.flow_k)
                 self._flow_ts = now
 

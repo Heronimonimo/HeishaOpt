@@ -100,7 +100,8 @@ class FlowZero:
             z = z0 + (z1 - z0) * (ts - t0) / max(1e-9, t1 - t0)
         return max(0.0, z - ZERO_OK)
 
-    def uncertain(self, ts: float, gap_s: float = 7 * 86400.0, lpm: float = 0.3) -> bool:
+    def uncertain(self, ts: float, gap_s: float = CFG["flow_zero"]["uncertain_gap_days"] * 86400.0,
+                  lpm: float = CFG["flow_zero"]["uncertain_lpm"]) -> bool:
         """The zero at ts is not known well: no measurement within gap_s, and an offset around it (a neighbour above
         lpm, or the two neighbours differ by more): then the flow-based heat of that time should not be trusted."""
         if not self.events:
@@ -186,7 +187,7 @@ CIRCUIT_SHIFT = CFG["flow_zero"]["circuit_shift"]   # a relative change of flow 
 def circuit_ratio(rows: list[dict]) -> dict | None:
     """Flow (l/min, corrected) per 1000 pump rpm over the rows with the pump running: median, spread, n."""
     v = sorted(r["lpm"] / r["prpm"] * 1000 for r in rows
-               if r.get("lpm") is not None and r.get("prpm") and r["prpm"] > 500 and r["lpm"] > 3)
+               if r.get("lpm") is not None and r.get("prpm") and r["prpm"] > CFG["pump"]["running_rpm_min"] and r["lpm"] > 3)
     if len(v) < 24:
         return None
     return {"lpm_per_krpm": rnd(v[len(v) // 2], "flow_lpm"), "p10": rnd(v[len(v) // 10], "flow_lpm"), "p90": rnd(v[9 * len(v) // 10], "flow_lpm"),
@@ -295,7 +296,7 @@ class WaterCal:
                 off_since = r["ts"]
             if (r["ts"] - off_since) / 60.0 + 5.0 < CIRC_AFTER_MIN:
                 continue
-            if any(r.get(k) is None for k in ("flow", "inlet", "hex")) or (r.get("lpm") or 0) < 5 or (r.get("dhw") or 0) > 0.05:
+            if any(r.get(k) is None for k in ("flow", "inlet", "hex")) or (r.get("lpm") or 0) < CFG["house"]["water_pump_min_lpm"] or (r.get("dhw") or 0) > _WC["dhw_off_kw"]:
                 continue
             per_day.setdefault(int(r["ts"] // 86400), []).append(0.5 * (r["flow"] + r["inlet"]) - r["hex"])
         est = [(d * 86400.0, _st.median(v), len(v)) for d, v in sorted(per_day.items()) if len(v) >= 2]
@@ -309,14 +310,14 @@ class WaterCal:
             f, p = r.get("f"), r.get("hp_p")
             if (self.tsat is None or self.low_hz is None or f is None or not (self.low_hz[0] <= f <= self.low_hz[1])
                     or p is None or r.get("flow") is None
-                    or (r.get("dhw") or 0) > 0.05):
+                    or (r.get("dhw") or 0) > _WC["dhw_off_kw"]):
                 continue
             tc = self.tsat(p / 1000.0 + P_ATM_MPA)
             off = self._at(est, r["ts"])
             slack.append((r["flow"] - off) - (tc - APPROACH_MIN))
         if slack:
             slack.sort()
-            p90 = slack[int(0.9 * (len(slack) - 1))]
+            p90 = slack[int(_WC["check_pct"] * (len(slack) - 1))]
             self.check = {"periods": len(slack), "outlet_over_bound_p90_k": rnd(p90, "temperature"), "ok": p90 <= APPROACH_TOL}
             if p90 > APPROACH_TOL:
                 self.note = (f"estimate {est[-1][1]:+.2f} K not used: with it the outlet would still be {p90:.1f} K above "

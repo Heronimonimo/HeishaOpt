@@ -23,7 +23,7 @@ TRIM_TAU_S = _PL["trim_tau_s"]              # s: the correction follows measured
 TRIM_RANGE = tuple(_PL["trim_range"])       # ... within this range
 TRIM_MAX_GAP_S = _PL["trim_max_gap_s"]      # s: a longer gap between samples restarts the clocks
 PMIN_TAU_S = _PL["pmin_tau_s"]              # s: the minimum load's electricity, smoothed with this time constant
-BISECT_N = 14                               # bisection steps for the frequency limit (to ~0.01 Hz)
+BISECT_N = _PL["bisect_n"]                  # bisection steps for the frequency limit (to ~0.01 Hz)
 
 
 class PowerLimiter:
@@ -37,7 +37,7 @@ class PowerLimiter:
     def learn_pmin(self, now: float, elec_kw: float | None, at_min: bool) -> None:
         """The minimum load's electricity from the measured power while the heat pump runs steadily at its minimum
         frequency (no defrost, no hot water, past its start ramp)."""
-        if not at_min or elec_kw is None or elec_kw <= 0.05:
+        if not at_min or elec_kw is None or elec_kw <= _PL["min_elec_kw"]:
             self._pmin_ts = None
             return
         if self.pmin_kw is None:
@@ -88,7 +88,7 @@ class PowerLimiter:
     def sample(self, now: float, elec_kw: float | None, expected_kw: float | None, steady: bool) -> None:
         """Learn the correction measured ÷ expected while the heat pump runs steadily (expected: the model's
         electricity at the frequency it runs now)."""
-        if not steady or elec_kw is None or elec_kw <= 0.05 or expected_kw is None or expected_kw <= 0.1:
+        if not steady or elec_kw is None or elec_kw <= _PL["min_elec_kw"] or expected_kw is None or expected_kw <= _PL["min_expected_kw"]:
             self._ts = None
             return
         if self._ts is None or now - self._ts > TRIM_MAX_GAP_S or now <= self._ts:

@@ -402,7 +402,7 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
                 "t_mass": list(self.t_mass) if self.t_mass else None, "pump": self._pump_stored(),
                 "drop": [self.drop, self._drop_ts], "pmin_kw": self.plimit.pmin_kw,
                 "heater_outdoor_user": self.heater_outdoor_user,
-                "flow_zero": [list(e) for e in self.flow_zero.events[-400:]], "flow_corr_since": self.flow_corr_since,
+                "flow_zero": [list(e) for e in self.flow_zero.events[-CFG["flow_zero"]["max_events"]:]], "flow_corr_since": self.flow_corr_since,
                 "watercal": [list(d) for d in self.watercal.days[-60:]], "heat_counters": self.heat_counters.to_list(),
                 "water_loop": self.water_loop, "unit": self.unit_stored(),
                 "hplink": self.hplink_stored(), "other_heat": self.other_heat.to_dict(),

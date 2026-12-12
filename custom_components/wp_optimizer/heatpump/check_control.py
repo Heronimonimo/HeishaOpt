@@ -72,7 +72,7 @@ KEEP_BAND_HZ = _C["keep_band_hz"]          # an aim out for its check (or search
 SMALL_NEED_HZ = _C["small_need_hz"]        # a rise of at most this ...
 SMALL_UP_K = _C["small_up_k"]              # ... is pushed at most this far above the outlet ...
 SMALL_WAIT_S = _C["small_wait_s"]          # ... when none is that close, the normal choice after this long
-ODD_KEEP_S = 20 * PERIOD_S                 # an unaimed step far off the clock is matched with the next one this long
+ODD_KEEP_S = _C["odd_keep_periods"] * PERIOD_S   # an unaimed step far off the clock is matched with the next one this long
 UP_BAND = CFG["target"]["up_band_max"]     # Hz: default bands of control() (heatpump/water_target.py passes its own)
 DOWN_BAND = CFG["target"]["hz_band"]
 

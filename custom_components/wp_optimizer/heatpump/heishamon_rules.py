@@ -36,7 +36,7 @@ LOCK_MIN = int(_R["lock_min"])             # min without a next forced defrost
 DEADMAN_MIN = int(_R["deadman_min"])       # min without a new water target → the fallback
 CURVE_EVERY_MIN = int(_R["curve_every_min"])
 STEP_GAP_S = int(_R["step_gap_s"])
-TICK_S = 60                                # the rules count minutes: one tick a minute (a unit constant)
+TICK_S = _R["tick_s"]                      # the rules count minutes: one tick a minute
 OPT_HOST = "heishamon_host"                # options flow: HeishaMon's address (empty: the device registry's URL)
 MARKER = re.compile(r"heishaopt_r(\d+)_([0-9a-f]{8})\Z")
 # the blocks the defrost guard needs (with the guard's lines in System#Boot): their text makes the hash
@@ -60,11 +60,11 @@ def guard_values(model: str | None, cond: dict | None, offset: float, slope: flo
         return None, (f"the service manual's defrost condition of {model} is not known (its Series has no deice line "
                       "in the manifest), so no defrost guard can be made: the alternative-sensor boost is not "
                       "available for this Model")
-    if abs(1.0 + float(slope)) < 0.05:
+    if abs(1.0 + float(slope)) < _R["slope_tol"]:
         return None, f"the alternative sensor's slope {slope:g} K/K cannot be inverted"
     return {"model": model, "offset": float(offset), "slope": float(slope),
             "line": [[float(x), float(y)] for x, y in line],
-            "min_heating_min": float(cond.get("min_heating_min") or 35),
+            "min_heating_min": float(cond.get("min_heating_min") or _R["min_heating_min_default"]),
             "pipe_below_min": float(cond.get("pipe_below_min") or 3),
             "auto_force_after_h": cond.get("auto_force_after_h"),
             "auto_force_below_c": cond.get("auto_force_below_outdoor_c")}, None

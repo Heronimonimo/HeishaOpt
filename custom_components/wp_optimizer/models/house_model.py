@@ -264,7 +264,7 @@ def water_steady(p: Params, q: float) -> float:
     return (max(0.0, q) / max(1e-6, p.emitter_u)) ** (1.0 / max(0.5, p.emitter_n)) if q > 0 else 0.0
 
 
-WATER_MASS_DEFAULT = _D["water_mass"] or 0.16   # kWh/K: the water node's capacity before a fit finds it
+WATER_MASS_DEFAULT = _D["water_mass"]   # kWh/K: the water node's capacity before a fit finds it
 
 
 def water_mass(p: Params) -> float:

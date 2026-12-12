@@ -7,7 +7,7 @@ import math
 
 from ..config import CFG
 from .linalg import _ok, _pct, _solve_normal
-from .house_model import Params, local_hour, mass_rows, mass_step, room_step, smooth_irr_rows
+from .house_model import WATER_MASS_DEFAULT, Params, local_hour, mass_rows, mass_step, room_step, smooth_irr_rows
 from .rounding import rnd
 
 _FIT = CFG["fit"]
@@ -455,7 +455,7 @@ def _house_diag(rows: list[dict], hd: set[int], X: list, tried: list[str]) -> di
     out["summary"] = (f"{len(X)} hours on {len(hd)} heating days, {heated} of them with heat; room "
                       f"{out['room'][0]}–{out['room'][1]} °C, outdoor {out['outdoor'][0]}–{out['outdoor'][1]} °C, "
                       f"heat {out['heat'][0]}–{out['heat'][1]} kW" if use else f"{len(X)} hours")
-    if use and (heated < 0.3 * len(use) or mean_q < 0.05 * max(1.0, mean_dt)):
+    if use and (heated < _FIT["diag_min_heated_share"] * len(use) or mean_q < _FIT["diag_min_heat_kw_per_k"] * max(1.0, mean_dt)):
         out["hint"] = ("few hours with measured heat while the house stays warm: is another heat source heating it "
                        "(a boiler on its own thermostat, a stove)? Link a stove, fireplace or room heater as an *Other "
                        "heat source* (its heat is then learned), or a boiler's activity as the source *Second heat source active* "
@@ -552,7 +552,12 @@ def drop_boiler_hours(rows: list[dict]) -> int:
 _HO = CFG["house"]
 
 
-def fit_off_drop(rows5: list[dict], p: Params, min_off_min: float = 15, min_on_min: float = 15) -> dict:
+OFF_DROP_MIN_OFF_MIN = _FIT["off_drop_min_off_min"]   # min: off periods at least this long ...
+OFF_DROP_MIN_ON_MIN = _FIT["off_drop_min_on_min"]     # ... after on periods at least this long
+
+
+def fit_off_drop(rows5: list[dict], p: Params, min_off_min: float = OFF_DROP_MIN_OFF_MIN,
+                 min_on_min: float = OFF_DROP_MIN_ON_MIN) -> dict:
     """The extra drop of the room reading after the heat stops (Params.off_drop), from 5-minute rows (room, out,
     wind, irr, q, boiler). Every off block (heat < HEATING_KW for at least min_off_min, after at least min_on_min of
     heating) is followed for off_drop_horizon_h, past the restart: the room is simulated with the house model and
@@ -642,7 +647,7 @@ def water_loop_error(rows5: list[dict], p: Params, c: float) -> dict:
         x, se, ss, n, days = None, 0.0, 0.0, 0, {}
         for k in range(1, len(rr)):
             r, prev = rr[k], rr[k - 1]
-            if skip(r) or r["ts"] - prev["ts"] > 600:
+            if skip(r) or r["ts"] - prev["ts"] > _FIT["water_loop_max_gap_s"]:
                 x = None
                 continue
             if x is None:
@@ -760,20 +765,21 @@ def fit_water_loop(rows5: list[dict], p: Params, n_default: float | None = None,
     "emitter_u_ok", "range", "range_from", "why", "emitter_n_fitted", "emitter_n_sd", "emitter_n_at_edge", "emitter_n_ok", "n_from",
     "n_scores", "rmse", "rmse_steady", "hours"}."""
     n_default = p.emitter_n if n_default is None else n_default
-    q12 = p.emitter_u * 12.0 ** p.emitter_n if p.emitter_u > 0 else 0.35 * 12.0 ** 1.3   # the search's centre
+    ws = _FIT["water_loop_search"]
+    q12 = p.emitter_u * 12.0 ** p.emitter_n if p.emitter_u > 0 else ws["start_u"] * 12.0 ** ws["start_n"]   # the search's centre
 
     def search(n: float):
         def err(lq, c):
             r = water_loop_error(rows5, Params(**{**p.as_dict(), "emitter_u": q12 * math.exp(lq) / 12.0 ** n,
                                                   "emitter_n": n}), c)
             return r["rmse"] if r["rmse"] is not None else 1e9
-        lq, c = 0.0, (p.water_mass if p.water_mass and p.water_mass > 0 else 0.16)
+        lq, c = 0.0, (p.water_mass if p.water_mass and p.water_mass > 0 else WATER_MASS_DEFAULT)
         # coordinate search: U, then the capacity; then once more in a narrow range around both (a daily fit over
         # 30 days of 5-minute rows: about 50 simulations per n)
-        lq, _e = _golden(lambda x: err(x, c), math.log(0.2), math.log(5.0))
-        c, _e = _golden(lambda x: err(lq, x), 0.02, 0.6)
-        lq, _e = _golden(lambda x: err(x, c), lq - 0.3, lq + 0.3, 9)
-        c, _e = _golden(lambda x: err(lq, x), max(0.02, c - 0.08), c + 0.08, 9)
+        lq, _e = _golden(lambda x: err(x, c), math.log(ws["u_factor_range"][0]), math.log(ws["u_factor_range"][1]))
+        c, _e = _golden(lambda x: err(lq, x), ws["mass_range"][0], ws["mass_range"][1])
+        lq, _e = _golden(lambda x: err(x, c), lq - ws["u_refine"], lq + ws["u_refine"], ws["refine_iter"])
+        c, _e = _golden(lambda x: err(lq, x), max(ws["mass_range"][0], c - ws["mass_refine"]), c + ws["mass_refine"], ws["refine_iter"])
         u = q12 * math.exp(lq) / 12.0 ** n
         return u, c, lq, err, water_loop_error(rows5, Params(**{**p.as_dict(), "emitter_u": u, "emitter_n": n}), c)
 
@@ -816,7 +822,7 @@ def fit_water_loop(rows5: list[dict], p: Params, n_default: float | None = None,
             "n_from": n_from, "n_scores": scores, "rmse": rnd(r["rmse"], "temperature"), "rmse_steady": r["rmse_steady"],
             "hours": r["hours"]}
 
-MASS_WARM_5MIN = 12 * 12                               # 5-minute steps: the mass temperature settles first (12 h)
+MASS_WARM_5MIN = _FIT["mass_warm_steps"]               # 5-minute steps: the mass temperature settles first (12 h)
 NET_RATIO_MIN_HOURS = _FIT["net_ratio_min_hours"]
 NET_RATIO_RANGE = tuple(_FIT["net_ratio_range"])
 
