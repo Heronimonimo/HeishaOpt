@@ -318,7 +318,7 @@ def _alt_reading_attrs(c) -> dict:
 def _table_attrs(c) -> dict:
     """The Model (the manifest, models/unit_map.py): why this one, its unit map, frequency steps and limits, support."""
     mu = c.unit_model()
-    out = {"reason": c.model_reason, "unit_model": mu.info() if mu else {"source": None},
+    out = {"reason": c.model_reason, "unit_map": mu.info() if mu else {"source": None},
            "frequency_steps": [{"reading_up_to": th, "max_hz": hz} for th, hz in (c.freq_steps() or [])],
            "support": support_of(c.model_code),         # supported (in the manifest) and its validation labels
            # the steps go by the unit's own reading; with the alternative sensor on it reads T + offset + slope·T
@@ -415,16 +415,16 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
         WpoSensor(c, "cop_now", "COP now (measured)", lambda c: c.cop_now, None, "mdi:speedometer"),
         WpoSensor(c, "other_heat", "Other heat sources (observed)", lambda c: c.other_heat.kw, "kW", "mdi:fireplace",
                   lambda c: c.other_heat.info()),
-        WpoFittedSensor(c, "fitted_model", "Unit map: power now",
+        WpoFittedSensor(c, "unit_map", "Unit map: power now",
                         lambda c: (c.unit_map_info().get("now") or {}).get("power_kw"), "kW", "mdi:heat-pump",
                         lambda c: c.unit_map_info()),
         WpoSensor(c, "water_loop_model", "Water loop model: water capacity",
                   lambda c: (c.water_loop or {}).get("water_mass"), "kWh/K", "mdi:pipe",
                   lambda c: c.water_loop_info()),
-        WpoSensor(c, "boiler", "Second heat source (hybrid)", _boiler_state, None, "mdi:fire", _boiler_attrs, state_class=None),
-        WpoSensor(c, "boiler_water_temperature", "Second source water temperature request",
+        WpoSensor(c, "second_heat_source", "Second heat source (hybrid)", _boiler_state, None, "mdi:fire", _boiler_attrs, state_class=None),
+        WpoSensor(c, "second_heat_source_water_temperature", "Second heat source water temperature request",
                   lambda c: (c.boiler_now() or {}).get("water_temperature"), "°C", "mdi:thermometer-water"),
-        WpoSensor(c, "boiler_heat", "Second source heat (planned)",
+        WpoSensor(c, "second_heat_source_heat", "Second heat source heat (planned)",
                   lambda c: None if c.boiler_now() is None else _r(c.boiler_now()["heat_kw"], "power_kw"), "kW", "mdi:fire"),
         WpoSensor(c, "freq_wanted", "Frequency wanted", lambda c: _r(c.target_info.get("freq_wanted"), "frequency_hz"), "Hz",
                   "mdi:sine-wave"),
@@ -456,7 +456,7 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
         WpoLiveSensor(c, "pump", "Pump duty", lambda c: c._duty_now(), None, "mdi:pump", lambda c: c.pump_attrs()),
         WpoSensor(c, "alt_sensor", "Alternative outdoor sensor (advice)", _alt_now, None, "mdi:thermometer-chevron-down",
                   _alt_attrs, state_class=None),
-        WpoSensor(c, "reference_table", "Heat pump Model", lambda c: c.model_code or "none", None, "mdi:heat-pump",
+        WpoSensor(c, "model", "Heat pump Model", lambda c: c.model_code or "none", None, "mdi:heat-pump",
                   _table_attrs, state_class=None),
         WpoSensor(c, "heat_pump_error", "Heat pump error", lambda c: c.errors.state(), None, "mdi:alert-circle",
                   lambda c: c.errors.attrs(), state_class=None),

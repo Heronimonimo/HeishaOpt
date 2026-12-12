@@ -33,9 +33,9 @@ _DATA_KEY = f"{DOMAIN}_panel"                # hass.data: {"static": bool, "ws":
 
 # the entities whose (large) attributes the panel draws, by key: the attributes are taken from the state machine
 # as they are, so the panel and the entities never disagree
-PANEL_ATTR_KEYS = ("plan_heat", "fit_status", "water_target", "water_loop_model", "reference_table", "comfort_target",
-                   "plan_cost", "steering", "health", "activity", "fitted_model",
-                   "corrected_flow_rate", "boiler", "heat_curve",
+PANEL_ATTR_KEYS = ("plan_heat", "fit_status", "water_target", "water_loop_model", "model", "comfort_target",
+                   "plan_cost", "steering", "health", "activity", "unit_map",
+                   "corrected_flow_rate", "second_heat_source", "heat_curve",
                    "heat_pump_error", "power_limit_hz", "pump", "alt_sensor", "other_heat")
 
 

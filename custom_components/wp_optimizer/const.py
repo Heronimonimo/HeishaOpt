@@ -160,7 +160,7 @@ REMOVED_ENTITIES = (*STEP7_SETTINGS, *STEP8_MOVED, ("number", "p_cop_k"), ("numb
                     ("sensor", "unit_heat_factor"), ("sensor", "unit_defrost_factor"),   # no unit level factors (ADR-0009)
                     ("sensor", "unit_outdoor_offset"))   # display only; the own 5-minute history it came from is gone
 # removed entities with a successor: a repair issue points to it (key → the successors' entity ids)
-REPLACED_ENTITIES = {"refrigerant_model": "sensor.wpo_fitted_model (Unit map: power now)",
+REPLACED_ENTITIES = {"refrigerant_model": "sensor.wpo_unit_map (Unit map: power now)",
                      **{k: "the service wp_optimizer.test_run (target, hz, minutes)"
                         for k in ("test_mode", "test_target", "test_max_min", "test_freq")},
                      **{k: "Settings → Devices & services → HeishaOpt → Reconfigure (the value is kept)" for k in SETUP_KEYS
@@ -172,9 +172,15 @@ REPLACED_ENTITIES = {"refrigerant_model": "sensor.wpo_fitted_model (Unit map: po
 # Entities renamed to the glossary's terms (0.28): (platform, old key, new key). The unique id and, when it was the
 # default, the entity id move to the new key at setup (history and statistics stay); a repair issue lists them.
 # net_heat_power (into the house only) moves to house_heat_power, its meaning; heat_power is all heat incl. the tank
-RENAMED_ENTITIES = (("sensor", "series_model", "fitted_model"), ("sensor", "capacity_table", "reference_table"),
+# 12 Dec 2026 (glossary): fitted_model → unit_map, reference_table → model, boiler* → second_heat_source*; the
+# older keys go straight to the newest
+RENAMED_ENTITIES = (("sensor", "series_model", "unit_map"), ("sensor", "capacity_table", "model"),
                     ("sensor", "net_heat_power", "house_heat_power"),
-                    ("sensor", "hydraulic_model", "water_loop_model"))
+                    ("sensor", "hydraulic_model", "water_loop_model"),
+                    ("sensor", "fitted_model", "unit_map"), ("sensor", "reference_table", "model"),
+                    ("sensor", "boiler", "second_heat_source"),
+                    ("sensor", "boiler_water_temperature", "second_heat_source_water_temperature"),
+                    ("sensor", "boiler_heat", "second_heat_source_heat"))
 OLD_COMFORT = ("day_min", "night_min", "max_temp", "comfort_cost", "margin")
 
 

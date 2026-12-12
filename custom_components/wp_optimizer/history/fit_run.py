@@ -71,10 +71,10 @@ class FittingMixin:
             for r in house_rows:
                 r["q_house"] = True
             # hybrid: the boiler's heat is not measured, so hours with it on are left out of the fits
-            src[SRC_BOILER_HEAT] = "sensor.wpo_boiler_heat"
+            src[SRC_BOILER_HEAT] = "sensor.wpo_second_heat_source_heat"
             # far enough back to find the window's heating days (at the start of a season: last spring)
             rows, self.fit_missing = await fetch_rows(self.hass, src, FIT_FETCH_DAYS)
-            self.fit_missing = [e for e in self.fit_missing if e != "sensor.wpo_boiler_heat"]
+            self.fit_missing = [e for e in self.fit_missing if e != "sensor.wpo_second_heat_source_heat"]
             rows5 = await fetch_rows_5min(self.hass, src)
             # the one correction (measured_history.correct_history_rows) on every row set, in this order:
             # 1. the flow sensor's zero (FlowZero): its events from the hours the pump stood still, from every set first

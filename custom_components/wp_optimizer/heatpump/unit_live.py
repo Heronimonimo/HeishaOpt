@@ -267,7 +267,7 @@ class UnitMixin:
         e = MF.entry_for(getattr(self, "model_code", None)) or {}
         return {"status": self._unit_note, "model": getattr(self, "model_code", None), "series": e.get("series"),
                 "oem_validated": e.get("oem_validated"), "user_validated": e.get("user_validated"),
-                "unit_model": {**(mu.info() if mu else {"source": None}), "map_file": self._mapfile_note},
+                "unit_map": {**(mu.info() if mu else {"source": None}), "map_file": self._mapfile_note},
                 "now": last if last and now - dt_util.parse_datetime(last["at"]).timestamp() < 3 * EVAL_S else None,
                 "last_hour": self._track_stats(now - 3600), "last_day": self._track_stats(now - 86400)}
 

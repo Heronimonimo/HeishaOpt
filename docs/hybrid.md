@@ -53,9 +53,9 @@ For example, gas at €2.00/m³ and 95 % is €0.215 per kWh of heat; pellets at
 
 | Entity | State |
 |---|---|
-| `sensor.wpo_boiler` (*Second heat source*) | `on` / `off` for the current plan step. `unknown` without a valid plan or with hybrid off. Attributes: `kind`, `in` (water / room), `available`, `heat_kw`, `level` (share of the maximum output), `water_temperature` (a water-circuit source), `source` (heat pump / boiler / both / off; "boiler" means the second source), `next_change`, `mode`, its cost per kWh of heat (`eur_kwh_heat`, or for an electric source `cop_now` and `eur_kwh_heat_now`), `how` |
-| `sensor.wpo_boiler_water_temperature` | °C to ask while on (a water-circuit source; empty when off) |
-| `sensor.wpo_boiler_heat` | kW planned for the second source now (0 when off) |
+| `sensor.wpo_second_heat_source` (*Second heat source*) | `on` / `off` for the current plan step. `unknown` without a valid plan or with hybrid off. Attributes: `kind`, `in` (water / room), `available`, `heat_kw`, `level` (share of the maximum output), `water_temperature` (a water-circuit source), `source` (heat pump / boiler / both / off; "boiler" means the second source), `next_change`, `mode`, its cost per kWh of heat (`eur_kwh_heat`, or for an electric source `cop_now` and `eur_kwh_heat_now`), `how` |
+| `sensor.wpo_second_heat_source_water_temperature` | °C to ask while on (a water-circuit source; empty when off) |
+| `sensor.wpo_second_heat_source_heat` | kW planned for the second source now (0 when off) |
 
 `sensor.wpo_plan_cost` also shows the second source's use and cost per day (`gas_m3`: m³ or kg of fuel, `gas_cost`:
 its cost, fuel or electricity; `electricity_cost`: the heat pump's). The entity ids keep their *boiler* / *gas* names
@@ -79,16 +79,16 @@ alias: Boiler from HeishaOpt
 mode: restart
 triggers:
   - trigger: state
-    entity_id: [sensor.wpo_boiler, sensor.wpo_boiler_water_temperature, select.wpo_mode]
+    entity_id: [sensor.wpo_second_heat_source, sensor.wpo_second_heat_source_water_temperature, select.wpo_mode]
 actions:
   - choose:
-      - conditions: "{{ is_state('select.wpo_mode', 'on') and is_state('sensor.wpo_boiler', 'on') }}"
+      - conditions: "{{ is_state('select.wpo_mode', 'on') and is_state('sensor.wpo_second_heat_source', 'on') }}"
         sequence:
           - action: opentherm_gw.set_control_setpoint
             data:
               gateway_id: otgw
-              temperature: "{{ states('sensor.wpo_boiler_water_temperature') | float(40) }}"
-      - conditions: "{{ is_state('select.wpo_mode', 'on') and is_state('sensor.wpo_boiler', 'off') }}"
+              temperature: "{{ states('sensor.wpo_second_heat_source_water_temperature') | float(40) }}"
+      - conditions: "{{ is_state('select.wpo_mode', 'on') and is_state('sensor.wpo_second_heat_source', 'off') }}"
         sequence:
           - action: opentherm_gw.set_control_setpoint      # a low setpoint: the boiler does not fire
             data: {gateway_id: otgw, temperature: 10}
@@ -126,15 +126,15 @@ triggers:
   - trigger: time_pattern
     minutes: "/1"
   - trigger: state
-    entity_id: [sensor.wpo_boiler, sensor.wpo_boiler_water_temperature, select.wpo_mode]
+    entity_id: [sensor.wpo_second_heat_source, sensor.wpo_second_heat_source_water_temperature, select.wpo_mode]
 actions:
   - choose:
-      - conditions: "{{ is_state('select.wpo_mode', 'on') and is_state('sensor.wpo_boiler', 'on') }}"
+      - conditions: "{{ is_state('select.wpo_mode', 'on') and is_state('sensor.wpo_second_heat_source', 'on') }}"
         sequence:
           - action: esphome.opentherm_controller_request_hybrid_space_heat
             data:
-              temperature_c: "{{ states('sensor.wpo_boiler_water_temperature') | float(0) }}"
-      - conditions: "{{ is_state('select.wpo_mode', 'on') and is_state('sensor.wpo_boiler', 'off') }}"
+              temperature_c: "{{ states('sensor.wpo_second_heat_source_water_temperature') | float(0) }}"
+      - conditions: "{{ is_state('select.wpo_mode', 'on') and is_state('sensor.wpo_second_heat_source', 'off') }}"
         sequence:
           - action: esphome.opentherm_controller_request_hybrid_space_heat   # 0: no space heating by the boiler
             data: {temperature_c: 0}
@@ -149,10 +149,10 @@ alias: Airco from HeishaOpt
 mode: restart
 triggers:
   - trigger: state
-    entity_id: [sensor.wpo_boiler, sensor.wpo_boiler_heat, select.wpo_mode]
+    entity_id: [sensor.wpo_second_heat_source, sensor.wpo_second_heat_source_heat, select.wpo_mode]
 actions:
   - choose:
-      - conditions: "{{ is_state('select.wpo_mode', 'on') and is_state('sensor.wpo_boiler', 'on') }}"
+      - conditions: "{{ is_state('select.wpo_mode', 'on') and is_state('sensor.wpo_second_heat_source', 'on') }}"
         sequence:
           - action: climate.set_hvac_mode
             target: {entity_id: climate.living_room_airco}
@@ -160,9 +160,9 @@ actions:
           - action: climate.set_fan_mode                    # a level from the planned share of its maximum
             target: {entity_id: climate.living_room_airco}
             data:
-              fan_mode: "{{ 'high' if state_attr('sensor.wpo_boiler', 'level') | float(0) > 0.66 else
-                            'medium' if state_attr('sensor.wpo_boiler', 'level') | float(0) > 0.33 else 'low' }}"
-      - conditions: "{{ is_state('select.wpo_mode', 'on') and is_state('sensor.wpo_boiler', 'off') }}"
+              fan_mode: "{{ 'high' if state_attr('sensor.wpo_second_heat_source', 'level') | float(0) > 0.66 else
+                            'medium' if state_attr('sensor.wpo_second_heat_source', 'level') | float(0) > 0.33 else 'low' }}"
+      - conditions: "{{ is_state('select.wpo_mode', 'on') and is_state('sensor.wpo_second_heat_source', 'off') }}"
         sequence:
           - action: climate.set_hvac_mode
             target: {entity_id: climate.living_room_airco}
@@ -182,7 +182,7 @@ actions:
 ```
 
 **An on/off boiler** (a relay or a thermostat input): switch *Hybrid: the second heat source takes a level or water temperature* off,
-set the maximum output to what the boiler gives, and use only `sensor.wpo_boiler` on/off.
+set the maximum output to what the boiler gives, and use only `sensor.wpo_second_heat_source` on/off.
 
 ## Tell it when the boiler really runs: the source *Second heat source active*
 
@@ -254,7 +254,7 @@ out of the fits.
 3. **Look at the plan for a day or two:**
    - the heat chart and `sensor.wpo_plan_heat` (`source`, `q_boiler`, `boiler_flow` per step);
    - `sensor.wpo_plan_cost` (gas m³ and cost per day);
-   - `sensor.wpo_boiler`.
+   - `sensor.wpo_second_heat_source`.
 
    Does it choose the boiler when you'd expect it to? Are the water temperatures sensible for your radiators?
 4. **Wire the outputs** with an automation like the one above, first with a notification instead of the boiler

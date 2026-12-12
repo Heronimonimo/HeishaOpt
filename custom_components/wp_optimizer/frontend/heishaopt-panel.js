@@ -79,7 +79,7 @@
     hw: '#CC79A7', defrost: '#56B4E9', comfort: '#009E73', hard: '#E69F00', yellow: '#F0E442', other: ['#8c564b', '#bcbd22', '#7f7f7f'] };
   const VIRIDIS = ['#440154', '#3b528b', '#21918c', '#5ec962', '#fde725'];
   // the Model's compressor range (the unit map's, sensor attribute hz_range) for the colour scales; J-like without it
-  function hzRange(p) { const r = p.attr('reference_table').hz_range; return Array.isArray(r) && r.length === 2 ? r : [15, 70]; }
+  function hzRange(p) { const r = p.attr('model').hz_range; return Array.isArray(r) && r.length === 2 ? r : [15, 70]; }
   function ramp(v, lo, hi, cols = VIRIDIS) {
     if (v == null) return '#888';
     const x = clamp((v - lo) / ((hi - lo) || 1), 0, 1) * (cols.length - 1), i = Math.min(cols.length - 2, Math.floor(x)), f = x - i;
@@ -945,8 +945,8 @@
         const nb = (this.attr('plan_heat').plan || []).filter((x) => x.q_limit != null && x.q_set >= x.q_limit - 0.05).length;
         chips.push(mk('mdi:transmission-tower-export', 'Plan ≤ ' + fx(plp / 1000, 2) + ' kW' + (nb ? ' · binds ' + fx(nb / 4, 1) + ' h' : ' · not binding'), this.Ed('power_limit_plan', 'number'), nb ? 'warn' : '', 'Power limit for the plan'));
       }
-      const bo = this.st(this.E('boiler'));
-      if (bo && bo.state === 'on' && this.setting('hybrid', 'switch') === true) { const ba = bo.attributes || {}; chips.push(mk(SRC.icon, SRC.name + (ba.heat_kw != null ? ' ' + fx(ba.heat_kw, 1) + ' kW' : ''), this.E('boiler'), 'on', SRC.name + ': heat planned for this interval')); }
+      const bo = this.st(this.E('second_heat_source'));
+      if (bo && bo.state === 'on' && this.setting('hybrid', 'switch') === true) { const ba = bo.attributes || {}; chips.push(mk(SRC.icon, SRC.name + (ba.heat_kw != null ? ' ' + fx(ba.heat_kw, 1) + ' kW' : ''), this.E('second_heat_source'), 'on', SRC.name + ': heat planned for this interval')); }
       const hs = this.st(this.S('room_heater_set'));
       if (hs && hs.state === 'free') { const on = (this.st(this.S('heater_on')) || {}).state === 'on'; chips.push(mk('mdi:heating-coil', 'Heater ' + (on ? 'on' : 'free'), this.S('heater_on'), on ? 'bad' : 'warn', 'Backup heater: ' + (on ? 'on now' : 'free to switch on'))); }
       const fa = isoS(this.attr('fit_status').fitted_at), pa = isoS(this.attr('plan_heat').generated_at), when = (t) => tf(t, 'ymd') === tf(n, 'ymd') ? tf(t, 'hm') : tf(t, 'dhm');
@@ -1345,7 +1345,7 @@
     return md('**How the limits work.** Live, the lowest of the limits is in force (the two settings and the schedules that are on). **Not limited:** the compressor\'s start (its first minutes, the heat pump\'s own ramp), defrosts and hot water. ***Power limit for the plan*** takes effect with the **next plan** (within about 15 minutes; a plan being computed finishes first) — the current plan was made at ' + (ga ? tf(ga, 'hm') : '–') + '. ***Power limit now*** is applied at once, but the heat pump changes its frequency in steps about once a minute, so it takes **a few minutes** to settle under a new limit.' + st);
   }
   function hybridText(p) {
-    const src = SRC.name, b = p.st(p.E('boiler')) || {}, a = b.attributes || {}, pc = p.attr('plan_cost');
+    const src = SRC.name, b = p.st(p.E('second_heat_source')) || {}, a = b.attributes || {}, pc = p.attr('plan_cost');
     const shadow = (p.st(p.Ed('mode', 'select')) || {}).state === 'shadow';
     let s = '**' + src + ' ' + (shadow ? 'recommendation (shadow mode)' : 'now') + ':** ';
     if (b.state === 'on') s += src.toLowerCase() + ' heat is planned for this interval' + (a.water_temperature != null ? ', water ' + a.water_temperature + ' °C' : '') + (a.heat_kw != null ? ', ' + a.heat_kw + ' kW' : '') + (a.next_change ? ', until ' + tf(isoS(a.next_change), 'hm') : '') + '.';
@@ -1381,15 +1381,15 @@
     s += '\n\n**Flow sensor:** zero offset ' + (fs.zero_offset_lpm != null ? fs.zero_offset_lpm : '–') + ' l/min' + (fs.check_sensor ? ' ⚠️ *reads flow with the pump off: check the sensor\'s plug and the filter*' : '') + (fs.stale ? ' · no pump stop measured for a week' : '') + ' (corrected in every model and the pump steering).';
     const cn = h2.circuit_now;
     s += '\n\n**Water loop model:** ' + (h2.status || 'not loaded') + (cn ? ' · circuit ' + cn.lpm_per_krpm + ' l/min per 1000 rpm (' + Math.round(cn.shift * 100) + ' % vs the fit)' + (cn.changed ? ' ⚠️ *the circuit changed (a valve, fancoil or bypass?)*' : '') : '') + (h2.inside_envelope === false ? ' · outside the range it was fitted on' : '');
-    const a = p.attr('fitted_model');
+    const a = p.attr('unit_map');
     s += '\n\n**Unit map vs measured:** ' + (a.status || 'not loaded') + supportBadge(p);
     if (a.now) s += '\n**Now:** the map expects **' + Math.round(a.now.power_kw * 1000) + ' W** at ' + a.now.hz + ' Hz for **' + a.now.heat_kw + ' kW** of heat, measured ' + Math.round(a.now.power_measured_kw * 1000) + ' W at ' + a.now.hz_measured + ' Hz';
     if (a.last_day) s += '\n**Last day** (' + a.last_day.minutes + ' min): electricity map ' + a.last_day.power_model_kwh + ' vs measured ' + a.last_day.power_measured_kwh + ' kWh · bias ' + a.last_day.bias_pct + ' %';
     return md(s);
   }
-  // the Model: supported when the manifest lists it (sensor.wpo_reference_table); the validation labels gate nothing
+  // the Model: supported when the manifest lists it (sensor.wpo_model); the validation labels gate nothing
   function supportBadge(p) {
-    const su = p.attr('reference_table').support || {};
+    const su = p.attr('model').support || {};
     if (!su.model) return '';
     if (!su.supported) return ' · Model **' + su.model + '**: **not supported** (no unit map)' + (su.help_url ? ' · [supported Models](' + su.help_url + ')' : '');
     const tags = [su.oem_validated ? 'validated on OEM data' : null, su.user_validated ? "validated on users' units" : null].filter(Boolean);
@@ -1412,7 +1412,7 @@
   }
   // the heat pump's numbers: the Model's unit map (models/unit_map.py)
   function unitMapText(p) {
-    const a = p.attr('fitted_model'), u = a.unit_model;
+    const a = p.attr('unit_map'), u = a.unit_map;
     if (!u) return '';
     const src = u.source === 'unit map' ? 'the unit map of ' + (a.model || 'this Model') + (u.map_version ? ' (' + u.map_version + ')' : '')
       : 'no unit map: ' + (u.map_file || 'not supported') + ' (no plan)';
@@ -1545,7 +1545,7 @@
   // the unit's frequency steps go by its own outdoor reading; with the alternative sensor on it reads
   // T + offset + slope·T (lower), so a step holds up to a warmer real air: T = (reading − offset) / (1 + slope)
   function altReading(p) {
-    const ar = p.attr('reference_table').alt_reading || {}, n = (k, d) => { const v = k.startsWith('p_') ? pv(p, k.slice(2)) : num(p.setting(k, 'number')); return v == null ? d : v; };   // Configure / learned values since step 8
+    const ar = p.attr('model').alt_reading || {}, n = (k, d) => { const v = k.startsWith('p_') ? pv(p, k.slice(2)) : num(p.setting(k, 'number')); return v == null ? d : v; };   // Configure / learned values since step 8
     const a = num(ar.offset_k) != null ? num(ar.offset_k) : n('alt_offset_k', null), b = num(ar.slope) != null ? num(ar.slope) : n('alt_slope', null);
     const off = num(ar.reading_offset_off) != null ? num(ar.reading_offset_off) : n('p_air_offset', 0);
     return { a, b, off, available: ar.available !== false, state: ar.state || null,
@@ -1555,7 +1555,7 @@
   const FREQ_LIMITS = { title: 'Frequency limits per outdoor air (Hz)', h: 240, empty: 'No Frequency limits known for this Model.',
     note: 'The heat pump limits its frequency by its own outdoor reading. With the alternative outdoor sensor on, that reading is lower than the air (reading = T + offset + slope·T, settings *Alternative sensor: offset* and *slope*), so the same step holds up to warmer air. Everything here is drawn against the real air at the unit. Grey steps: the frequency steps without the sensor (reading ≈ the air); orange dashed: the same steps with the sensor on, at the air where its reading crosses each step. From the Reference table (by the reading, sensor off): maximum (blue), minimum (orange) and Minimum stable frequency (dashed); the dot colour says where a value came from (dark: Model file, blue-green: Series file, green: learned here, yellow: interpolated). Points: the highest frequency measured per hour (last 30 days), grey with the sensor off, orange with it on (judged per hour from the unit\'s reading against the air; no reading: counted as off).',
     data: async (p) => {
-      const a = p.attr('reference_table'), lim = a.frequency_limits || [], steps = a.frequency_steps || [], alt = altReading(p);
+      const a = p.attr('model'), lim = a.frequency_limits || [], steps = a.frequency_steps || [], alt = altReading(p);
       const sets = [], series = [];
       if (lim.length) {
         const by = (k) => lim.filter((r) => r[k] != null).map((r) => [r.outdoor_c, r[k]]);

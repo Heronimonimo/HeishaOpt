@@ -532,7 +532,7 @@ BOILER_ACTIVE_MIN = CFG["hybrid"]["active_min"]   # the source Second heat sourc
 
 
 def boiler_on(r: dict) -> bool:
-    """The boiler heated in this period: planned (row "boiler", sensor.wpo_boiler_heat) or really active (row
+    """The boiler heated in this period: planned (row "boiler", sensor.wpo_second_heat_source_heat) or really active (row
     "bact", the source Second heat source active: its maximum in the period above BOILER_ACTIVE_MIN)."""
     return ((_ok(r.get("boiler")) and r["boiler"] > BOILER_ON_KW)
             or (_ok(r.get("bact")) and r["bact"] > BOILER_ACTIVE_MIN))

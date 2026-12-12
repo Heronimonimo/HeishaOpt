@@ -147,6 +147,10 @@ Versioning: from this release calendar versions like Home Assistant (`YYYY.M.P`,
 - **The YAML dashboard** (`dashboards/wp_optimizer_dashboard.yaml`): replaced by the **HeishaOpt panel** in the sidebar (see *Added*). A copy you pasted keeps working until an entity it shows is renamed; delete it, and the HACS cards it needed (apexcharts-card, expander-card, Mushroom) if nothing else uses them.
 
 ### Changed
+- Entity IDs follow the glossary: `sensor.wpo_fitted_model` → `sensor.wpo_unit_map`, `sensor.wpo_reference_table` →
+  `sensor.wpo_model`, `sensor.wpo_boiler*` → `sensor.wpo_second_heat_source*` (also the water temperature request and
+  the planned heat). They move at setup with their history and statistics; a repair issue lists them. Update your own
+  cards and automations. The Unit map sensor's attribute `unit_model` is now `unit_map`.
 - Glossary checked against the code: new terms (Mode, Water target, Plan step, Comfort target, Free band, Model bias,
   Room estimate, Start-up profile, Model file, Simple model, Frost term, Plan saving, …), unused ones moved under Model
   build, entries shortened. Labels follow it: "House model: …" and "Water loop model: …" instead of "Model …",
