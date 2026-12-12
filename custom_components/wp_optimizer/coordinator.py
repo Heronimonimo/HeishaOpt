@@ -22,7 +22,6 @@ from homeassistant.util import dt as dt_util
 
 from .activity import Activity
 from .capacity import AltDecider, AltState
-from .checkctl import CheckClock
 from .config import CFG
 from .const import (INTERNAL_SETTINGS, LEARNED_KEYS, NUMBERS, SELECTS, SRC_ALT, SRC_DEFROST, SRC_ELEC, SRC_FREQ, SRC_HEAT, SRC_INLET, SRC_IRR, SRC_OUT_HP,
                     SRC_ERROR, SRC_OUTDOOR, SRC_OUTLET, SRC_PIPE, SRC_PUMP, SRC_ROOM, SRC_VALVE, SRC_WIND, SWITCHES, TIMES,
@@ -39,7 +38,7 @@ from .settings_migrate import coerce, entry_settings
 from .fit import FitResult
 from .fitting import FittingMixin
 from .forecast import ForecastMixin
-from .freqctl import FreqEstimator, HzAvg, Model as FreqModel, MoveLog, Pulse
+from .steering import Steering
 from .heaterctl import HeaterDecider
 from .heatsources import HeatSourcesMixin
 from .altoffset import AltOffset
@@ -67,7 +66,6 @@ _LOGGER = logging.getLogger(__name__)
 # tunable values: settings.yaml (sections fit, live, timing); the parts' own in their modules
 _TIME = CFG["timing"]
 FIT_FALLBACK_H = CFG["fit"]["fallback_h"]   # learn anyway when no new prices arrived for this long
-FREQ_AVG_S = CFG["live"]["freq_avg_s"]      # mean frequency for diagnostics
 TICK_SECOND = _TIME["tick_second"]          # the tick (planning.TICK_MIN) runs at this second
 FIRST_RUN_S = _TIME["first_run_s"]          # the first fit and plan after start-up
 PLAN_SAVE_S = _TIME["plan_save_s"]          # a new plan is stored within this many seconds (restored after a restart)
@@ -124,29 +122,17 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self._started = _time.time()                  # integration start: the room sensor may still be settling
         self._was_running = False
         self._stop_ts: float | None = None            # when the compressor last stopped (min off time)
-        self._ramp_done = False                        # the start ramp of the current run has ended
-        self._pulse = Pulse()                        # step-down pulses: at most 2 min, then 1 min at the hold
+        self.steer = Steering()                       # the water-target steering's own state (steering.py)
         self._pulse_timer = None
         self._pulse_at: float | None = None
-        self._hz_avg = HzAvg(FREQ_AVG_S)             # 30-s mean frequency (the reading alternates between two values)
-        self.fmodel = FreqModel()                    # identified model of the heat pump's frequency controller (+ learned scales)
-        self.fest = FreqEstimator()                  # Kalman estimate of the real frequency
-        self.clock = CheckClock()                    # when the heat pump checks its gap (once a minute), from its steps
         self._aim_timer = None
         self._aim_at: float | None = None
         self._test_deep = False                      # test mode: target more than 2 K below the outlet (latched)
-        self._kind, self._level = "none", 0.0        # previous decision: a move or pulse in progress survives a postponed change
-        self._kind_t = 0.0                           # since when that kind
         self._test_since: float | None = None        # test mode (identification): since when, fixed-gap step input
         self._test_msg: str | None = None
-        self.moves = MoveLog()                       # frequency-control moves, for evaluation
-        self._target_changed_at = 0.0
-        self.target_now: int | None = None
-        self.target_reason = "not computed yet"
         self.target_info: dict = {}
         self.observer = BiasObserver()
         self.room_filter = RoomFilter()               # the room temperature the plan starts from
-        self._outlets: list[tuple[float, float]] = []  # outlet readings of the last minute (frequency control)
         self.alt = AltState()                       # actual alternative-sensor state (judged from the reading)
         self.alt_offset = AltOffset()               # its reading with the sensor on, learned (altoffset.py)
         self.drop = 0.0                             # the drop of the room reading after the heat stops (model.drop_step)
@@ -409,8 +395,7 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
     def _stored(self) -> dict:
         return {"dt_offset": self.dt_offset.offset, "dt_offset_hours": self.dt_offset.hours,
                 "bias": {"kw": self.observer.bias_kw, "history": self.observer.history, "ts": _time.time()},
-                "price_end": self._price_end, "moves": self.moves.done,
-                "fmodel": self.fmodel.to_dict(), "check_clock": self.clock.to_dict(),
+                "price_end": self._price_end, **self.steer.to_dict(),
                 "t_mass": list(self.t_mass) if self.t_mass else None, "pump": self._pump_stored(),
                 "drop": [self.drop, self._drop_ts], "pmin_kw": self.plimit.pmin_kw,
                 "heater_outdoor_user": self.heater_outdoor_user,
@@ -489,9 +474,6 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self.dt_offset.offset = float(data.get("dt_offset", 0.0))
         self.dt_offset.hours = float(data.get("dt_offset_hours", 0.0))
         self._price_end = data.get("price_end")
-        if isinstance(data.get("moves"), list):
-            self.moves = MoveLog(done=data["moves"])
-        self.fmodel.load(data.get("fmodel"))
         self._pump_load(data.get("pump"))
         self.hplink_load(data.get("hplink"))
         self.heat_sources_load(data.get("other_heat"))
@@ -523,8 +505,8 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
                 self.drop = min(0.0, float(dv))
         except (TypeError, ValueError):
             pass
-        if self.clock.load(data.get("check_clock"), _time.time()):
-            _LOGGER.info("Check clock restored (confirmed %.0f min ago)", (_time.time() - self.clock.confirmed) / 60)
+        if self.steer.load(data, _time.time()):
+            _LOGGER.info("Check clock restored (confirmed %.0f min ago)", (_time.time() - self.steer.clock.confirmed) / 60)
         tm = data.get("t_mass")
         try:
             if tm and _time.time() - float(tm[0]) < MASS_INIT_H * 3600:

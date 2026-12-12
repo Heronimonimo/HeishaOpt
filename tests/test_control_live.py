@@ -15,7 +15,7 @@ async def main():
     assert step is not None
     # shadow: a would-send, no service call
     c.settings["mode"] = "shadow"
-    c.target_now = 20.0                                   # a big step: decided at once
+    c.steer.target_now = 20.0                                   # a big step: decided at once
     c._control(time.time(), step)
     await asyncio.sleep(0)
     assert hass.services.calls == [] and c.control_last and not c.control_last[0]["sent"], (hass.services.calls, c.control_last)
@@ -25,7 +25,7 @@ async def main():
     await asyncio.sleep(0)
     assert ("number", "set_value", {"entity_id": "number.z1_request", "value": 20.0}) in hass.services.calls, hass.services.calls
     # item switched off: nothing more for it
-    hass.services.calls.clear(); c.settings["control_target"] = False; c.target_now = 40.0
+    hass.services.calls.clear(); c.settings["control_target"] = False; c.steer.target_now = 40.0
     c._control(time.time() + 1000, step)
     await asyncio.sleep(0)
     assert not [x for x in hass.services.calls if x[0] == "number"], hass.services.calls

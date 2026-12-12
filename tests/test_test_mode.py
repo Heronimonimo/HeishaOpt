@@ -29,39 +29,39 @@ async def main():
             pass
     assert c.test_run(None, 0, 0) == "no test running" and c.settings["test_mode"] is False
     print(c.test_run(33, 0, 60))
-    print("test:", c.target_now, c.target_reason, c.target_info["test"])
-    assert c.target_now == 33 and c._kind == "testgap" and c.target_reason.startswith("test: water target 33"), c.target_reason
+    print("test:", c.steer.target_now, c.steer.target_reason, c.target_info["test"])
+    assert c.steer.target_now == 33 and c.steer.kind == "testgap" and c.steer.target_reason.startswith("test: water target 33"), c.steer.target_reason
     assert c.test_run(31, 0, 60).startswith("test changed")
-    assert c.target_now == 31 and c._replan_timer is None, (c.target_now, c._replan_timer)
+    assert c.steer.target_now == 31 and c._replan_timer is None, (c.steer.target_now, c._replan_timer)
     # the outlet moves: the target stays as set
     hass.states.set("sensor.outlet", 29.5); c.update_target()
-    assert c.target_now == 31
+    assert c.steer.target_now == 31
     # never above the maximum water temperature
     c.test_run(55, 0, 60)
-    assert c.target_now == int(c.settings["flow_max"]), c.target_now
+    assert c.steer.target_now == int(c.settings["flow_max"]), c.steer.target_now
     # more than 2 K below the outlet: at most 2 minutes, then 1 minute at the outlet
     c.test_run(27, 0, 60)
-    assert c._kind == "testdeep" and c.target_now == 27, (c.target_now, c.target_reason)
-    c._pulse.deep_since -= 125; c.update_target()
-    print("deep pause:", c.target_now, c.target_reason)
-    assert c._kind == "testpause" and c.target_now == 30, (c.target_now, c.target_reason)
+    assert c.steer.kind == "testdeep" and c.steer.target_now == 27, (c.steer.target_now, c.steer.target_reason)
+    c.steer.pulse.deep_since -= 125; c.update_target()
+    print("deep pause:", c.steer.target_now, c.steer.target_reason)
+    assert c.steer.kind == "testpause" and c.steer.target_now == 30, (c.steer.target_now, c.steer.target_reason)
     # the outlet reads 0.25 K lower (now 1.75 K above the target): still the pause, no flip to 27 (latched until 1.5 K)
     hass.states.set("sensor.outlet", 28.75); c.update_target()
-    assert c._kind == "testpause" and c.target_now == 29, (c.target_now, c.target_reason)
+    assert c.steer.kind == "testpause" and c.steer.target_now == 29, (c.steer.target_now, c.steer.target_reason)
     hass.states.set("sensor.outlet", 28.5); c.update_target()
-    assert c._kind == "testgap" and c.target_now == 27, (c.target_now, c.target_reason)
+    assert c.steer.kind == "testgap" and c.steer.target_now == 27, (c.steer.target_now, c.steer.target_reason)
     hass.states.set("sensor.outlet", 29.5)
     # a test frequency: frequency control steers to it, ignoring the plan's minimum load
     c.test_run(27, 26.0, 60)
-    print("test freq:", c.target_now, c.target_reason, c.target_info["freq_wanted"])
-    assert c.target_reason.startswith("test 26 Hz:") and c.target_info["freq_wanted"] == 26.0 and c.target_info["test"]["freq"] == 26.0
-    assert c._kind in ("aimup", "await", "fhold"), c._kind
+    print("test freq:", c.steer.target_now, c.steer.target_reason, c.target_info["freq_wanted"])
+    assert c.steer.target_reason.startswith("test 26 Hz:") and c.target_info["freq_wanted"] == 26.0 and c.target_info["test"]["freq"] == 26.0
+    assert c.steer.kind in ("aimup", "await", "fhold"), c.steer.kind
     c.test_run(27, 0, 60)
-    assert c.target_reason.startswith("test: "), c.target_reason            # back to the test water target
+    assert c.steer.target_reason.startswith("test: "), c.steer.target_reason            # back to the test water target
     # switch-off: room out of range
     hass.states.set("sensor.room", 25.0); c.update_target()
-    print("room:", c.settings["test_mode"], c.target_info["test"]["last_stop"], c.target_reason)
-    assert c.settings["test_mode"] is False and "room" in c.target_info["test"]["last_stop"] and not c.target_reason.startswith("test")
+    print("room:", c.settings["test_mode"], c.target_info["test"]["last_stop"], c.steer.target_reason)
+    assert c.settings["test_mode"] is False and "room" in c.target_info["test"]["last_stop"] and not c.steer.target_reason.startswith("test")
     # switch-off: time limit
     hass.states.set("sensor.room", 20.3)
     c.test_run(30, 0, 5)
@@ -70,12 +70,12 @@ async def main():
     assert c.settings["test_mode"] is False and "time limit" in c.target_info["test"]["last_stop"]
     # stopped by the service (minutes 0)
     c.test_run(30, 0, 60)
-    assert c.settings["test_mode"] is True and c.target_reason.startswith("test")
+    assert c.settings["test_mode"] is True and c.steer.target_reason.startswith("test")
     assert c.test_run(None, 0, 0) == "test stopped" and c.settings["test_mode"] is False
-    assert "stopped by the service" in c.target_info["test"]["last_stop"] and not c.target_reason.startswith("test")
+    assert "stopped by the service" in c.target_info["test"]["last_stop"] and not c.steer.target_reason.startswith("test")
     # not in shadow mode
     c.settings.update(mode="shadow"); c.test_run(30, 0, 60)
-    assert not c.target_reason.startswith("test")
+    assert not c.steer.target_reason.startswith("test")
     print("test mode tests ok")
 
 asyncio.run(main())

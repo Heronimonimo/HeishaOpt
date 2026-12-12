@@ -64,22 +64,22 @@ async def main():
     assert c._replan_due(_dt(2026, 12, 1, 7, 10, 30))
     c.update_target()
     await c.async_replan()
-    print("plan:", c.plan_message, "| steps", len(c.plan.steps) if c.plan else 0, "| target", c.target_now,
-          f"({c.target_reason}) | health", c.health()[0])
-    assert c.plan and c.plan.ok and c.target_now is not None and c.health()[0] == "ok", c.health()
+    print("plan:", c.plan_message, "| steps", len(c.plan.steps) if c.plan else 0, "| target", c.steer.target_now,
+          f"({c.steer.target_reason}) | health", c.health()[0])
+    assert c.plan and c.plan.ok and c.steer.target_now is not None and c.health()[0] == "ok", c.health()
     assert abs(c.heat_power - 14 / 60 * 4.186 * 3) < 0.01
     # the corrected water now and the heat counters (measured_history): stored with the rest
     assert c.water_corrected["flow"] == 28.0 and c.water_corrected["inlet"] == 25.0 and c.water_corrected["lpm"] == 14.0
     assert c._stored()["heat_counters"] == c.heat_counters.to_list()
 
     # defrost state unknown → water target left unchanged, health degraded
-    before = c.target_now
+    before = c.steer.target_now
     hass.states.set("switch.defrost_routine", "unavailable")
     hass.states.set("sensor.outlet", 31.0)
     c.update_target()
     st, info = c.health()
-    print("defrost unknown:", c.target_reason, "| health", st, info["reduced"])
-    assert c.target_now == before and "unknown" in c.target_reason and st == "degraded"
+    print("defrost unknown:", c.steer.target_reason, "| health", st, info["reduced"])
+    assert c.steer.target_now == before and "unknown" in c.steer.target_reason and st == "degraded"
     assert "defrost" in info["unavailable_since"]
     hass.states.set("switch.defrost_routine", "off")
 
@@ -110,7 +110,7 @@ async def main():
     c.plan_at = c.plan_at - timedelta(minutes=c.settings["plan_stale_min"] + 1)
     c.update_target()
     st, info = c.health()
-    print("room unavailable + stale:", c.plan_message, "|", c.target_reason, "| health", st)
+    print("room unavailable + stale:", c.plan_message, "|", c.steer.target_reason, "| health", st)
     assert c.current_step() is None and st == "no plan" and info["plan_stale"]
 
     # HeishaMon's heat sensor missing: the calculated heat (flow × ΔT) carries on, no gap

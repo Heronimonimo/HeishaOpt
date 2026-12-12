@@ -185,8 +185,8 @@ class LiveMixin:
         now, freq, running, unsafe, since = m.now, m.freq, m.running, m.unsafe, m.since
         reading = m.reading
         ts = self.target_settings()
-        self._hz_avg.add(now, freq if running else 0.0)
-        hz30 = self._hz_avg.mean(now) if running else freq       # diagnostics only
+        self.steer.hz_avg.add(now, freq if running else 0.0)
+        hz30 = self.steer.hz_avg.mean(now) if running else freq       # diagnostics only
         # the real frequency: model prediction from the heat pump's current target and the outlet,
         # corrected by each reading (the reading alternates between two values around it)
         mf_now = self._min_freq()
@@ -201,24 +201,24 @@ class LiveMixin:
             steady_run = since is not None and (since >= CLOCK_SETTLE_MIN or (self._start_ts or 0) - self._started < STARTED_RUNNING_S)
             trusted = steady_run and not unsafe and not self.dhw_now
             lc = getattr(fst, "last_changed", None)
-            onset = self.clock.reading(lc.timestamp() if lc is not None else now, freq,
+            onset = self.steer.clock.reading(lc.timestamp() if lc is not None else now, freq,
                                        None if rep_t is None or out_t is None else rep_t - out_t, trusted)
-            if self.fest.x is None:
-                self.fest.reset(freq, now)
+            if self.steer.fest.x is None:
+                self.steer.fest.reset(freq, now)
             else:
                 # frequency control: the frequency only steps at the heat pump's checks, so no drift is
                 # predicted between readings; a step that starts makes the estimate follow the readings at once
-                self.fest.predict(now, self.fmodel, None if by_freq else rep_t, out_t, lo=mf_now, hi=cap_now)
+                self.steer.fest.predict(now, self.steer.fmodel, None if by_freq else rep_t, out_t, lo=mf_now, hi=cap_now)
                 if onset:
-                    self.fest.p += ONSET_VAR
-                self.fest.measure(now, freq)
+                    self.steer.fest.p += ONSET_VAR
+                self.steer.fest.measure(now, freq)
         else:
-            self.fest.reset(None)
+            self.steer.fest.reset(None)
             if freq is not None:          # stopped; no reading yet (just after a restart) keeps a restored clock
-                self.clock.forget()
-            self.clock.aim = None
-        hz1 = self.fest.x if running and self.fest.x is not None else freq
-        hz_rate = self.fest.rate if running else None
+                self.steer.clock.forget()
+            self.steer.clock.aim = None
+        hz1 = self.steer.fest.x if running and self.steer.fest.x is not None else freq
+        hz_rate = self.steer.fest.rate if running else None
         step = self.current_step()
         # load balancing: the model's correction (measured ÷ expected electricity) and the minimum load's electricity
         # are learned while the heat pump runs steadily (after its own start ramp, no defrost or hot water)
@@ -274,22 +274,22 @@ class LiveMixin:
                     hz_want = min(hz_want, aim)
         o_now = _float(hass, src.get(SRC_OUTLET))
         if o_now is not None:
-            self._outlets = [(t, v) for t, v in self._outlets if now - t <= OUTLET_WINDOW_S] + [(now, o_now)]
-        ovals = [v for _, v in self._outlets] or [o_now]
+            self.steer.outlets = [(t, v) for t, v in self.steer.outlets if now - t <= OUTLET_WINDOW_S] + [(now, o_now)]
+        ovals = [v for _, v in self.steer.outlets] or [o_now]
         # the range is only known once the readings cover OUTLET_KNOWN_S (after a restart: a margin is assumed)
-        o_known = o_now is not None and len(self._outlets) >= OUTLET_KNOWN_N and now - self._outlets[0][0] >= OUTLET_KNOWN_S
+        o_known = o_now is not None and len(self.steer.outlets) >= OUTLET_KNOWN_N and now - self.steer.outlets[0][0] >= OUTLET_KNOWN_S
         live = Live(outlet=o_now, running=running, freq=hz1, min_freq=self._min_freq(),
                     defrost=unsafe,                                    # unknown → leave the target alone
-                    current=_float(hass, src.get(SRC_TARGET_SET)), deep_ok=self._pulse.ok(now, ts),
-                    hz_want=hz_want, hz_cap=hz_cap, freq_rate=hz_rate, prev_kind=self._kind, move_level=self._level,
-                    model=self.fmodel, est=self.fest, sent=self.target_now, kind_age=now - self._kind_t,
-                    clock=self.clock, now=now,
+                    current=_float(hass, src.get(SRC_TARGET_SET)), deep_ok=self.steer.pulse.ok(now, ts),
+                    hz_want=hz_want, hz_cap=hz_cap, freq_rate=hz_rate, prev_kind=self.steer.kind, move_level=self.steer.level,
+                    model=self.steer.fmodel, est=self.steer.fest, sent=self.steer.target_now, kind_age=now - self.steer.kind_t,
+                    clock=self.steer.clock, now=now,
                     outlet_lo=min(ovals) if o_known else None, outlet_hi=max(ovals) if o_known else None,
-                    since=since, outlet_rate=_rate(self._outlets), ramp_done=self._ramp_done)
+                    since=since, outlet_rate=_rate(self.steer.outlets), ramp_done=self.steer.ramp_done)
         if not running:
-            self._ramp_done = False
-        elif not self._ramp_done and ramp_ended(live):
-            self._ramp_done = live.ramp_done = True             # latched until the next start
+            self.steer.ramp_done = False
+        elif not self.steer.ramp_done and ramp_ended(live):
+            self.steer.ramp_done = live.ramp_done = True             # latched until the next start
         qmn = self._qmin_now(step)
         wo = self.water_off(now)                        # the plan's water is true; the heat pump reads it + the offset
         d = decide({**step, "flow": step["flow"] + wo} if step is not None and wo and step.get("flow") is not None else step,
@@ -310,26 +310,26 @@ class LiveMixin:
             reason = f"{reason} (early for {dt_util.as_local(dt_util.utc_from_timestamp(self._step_ts(early))).strftime('%H:%M')})"
         # at most one change a minute, but only for refinements while holding steady: starting or stopping
         # a move, a pulse and its end, a new push level and a new plan step always go through
-        if (value is not None and self.target_now is not None and value != self.target_now
-                and d.kind == self._kind and d.kind in HOLD_KINDS and now - self._target_changed_at < REFINE_S):
-            value, reason = self.target_now, f"{reason} (next change within {REFINE_S} s)"
-        if value is not None and value != self.target_now:
-            self._target_changed_at = now
-        if d.kind != self._kind:
-            self._kind_t = now
-        self._kind, self._level = d.kind, d.level
-        self._schedule_pulse(now, self._pulse.update(now, d.kind in DEEP_KINDS, ts))
+        if (value is not None and self.steer.target_now is not None and value != self.steer.target_now
+                and d.kind == self.steer.kind and d.kind in HOLD_KINDS and now - self.steer.target_changed_at < REFINE_S):
+            value, reason = self.steer.target_now, f"{reason} (next change within {REFINE_S} s)"
+        if value is not None and value != self.steer.target_now:
+            self.steer.target_changed_at = now
+        if d.kind != self.steer.kind:
+            self.steer.kind_t = now
+        self.steer.kind, self.steer.level = d.kind, d.level
+        self._schedule_pulse(now, self.steer.pulse.update(now, d.kind in DEEP_KINDS, ts))
         if ts.control == "frequency":
             minimum = "minimum" in d.reason
-            self.moves.update(now, d.kind, d.level, hz1,
+            self.steer.moves.update(now, d.kind, d.level, hz1,
                               (live.min_freq + MIN_AIM_HZ) if minimum and live.min_freq is not None else live.hz_want)
-            f, self.moves.finished = self.moves.finished, None
+            f, self.steer.moves.finished = self.steer.moves.finished, None
             if f and (f.get("secs") or 0) >= MOVE_MIN_S and f.get("hz_end") is not None:
                 f["observed_rate"] = round((f["hz_end"] - f["hz_start"]) / f["secs"] * 60.0, 1)
             self._schedule_aim(now, d.kind)
         if value is not None:
-            self.target_now = value
-        self.target_reason = reason
+            self.steer.target_now = value
+        self.steer.target_reason = reason
         self._alt_decide(now, step, hz_want)
         self._pump_update(now, running, unsafe, step, test)
         self._hp_update(now, running, unsafe, step, test)
@@ -348,16 +348,16 @@ class LiveMixin:
                "minutes_since_start": None if since is None else round(since, 1),
                "min_freq": live.min_freq, "control_by": ts.control,
                "freq_estimate": None if hz1 is None else round(hz1, 1),
-               "freq_estimate_sd": round(self.fest.p ** 0.5, 2) if running and self.fest.x is not None else None,
+               "freq_estimate_sd": round(self.steer.fest.p ** 0.5, 2) if running and self.steer.fest.x is not None else None,
                "freq_30s": None if hz30 is None else round(hz30, 1),
                "freq_rate_per_min": None if hz_rate is None else round(hz_rate, 1),
-               "check_clock": self.clock.info(now, self._hhmmss) if by_freq else None,
+               "check_clock": self.steer.clock.info(now, self._hhmmss) if by_freq else None,
                "decision": d.kind,
                "test": {"on": test, "target": self.settings.get("test_target"), "freq": test_hz or None,
                         "minutes": round((now - self._test_since) / 60, 1) if self._test_since else None,
                         "max_minutes": self.settings.get("test_max_min") if test else None,
                         "last_stop": self._test_msg},
-               "recent_moves": [self._move_row(m) for m in self.moves.done[-10:]],
+               "recent_moves": [self._move_row(m) for m in self.steer.moves.done[-10:]],
                "freq_wanted": None if hz_want is None else round(hz_want, 1), "freq_cap": hz_cap,
                "planned_heat_kw": (step or {}).get("q_set"), "planned_flow": (step or {}).get("flow"),
                "min_heat_kw_now": round(qmn, 2), "defrost": live.defrost,
@@ -492,7 +492,7 @@ class LiveMixin:
                   hp_on=None if hst is None or str(hst.state) not in ("on", "off") else hst.state == "on",
                   heater_free=self._heater_free_now(), heater_outdoor=_float(hass, src.get(SRC_HEATER_OUTDOOR)),
                   outlet=_float(hass, src.get(SRC_OUTLET)), running=self._was_running)
-        want = Want(target=self.target_now if step is not None and self.target_now is not None else None,
+        want = Want(target=self.steer.target_now if step is not None and self.steer.target_now is not None else None,
                     alt=self.alt_want, pump=pw[0], pump_urgent=pw[1],
                     hp_on=self.hp_want, heater_free=self.heater.want if s.get("control_heater") else None,
                     heater_outdoor=self.heater_outdoor_want)
@@ -721,12 +721,12 @@ class LiveMixin:
         """Frequency control: recompute exactly when an aimed target is due before a check, and when it ends
         (readings come only every ~5 s)."""
         at = None
-        if kind in MOVE_KINDS and self.clock.known(now):
-            a = self.clock.aim
+        if kind in MOVE_KINDS and self.steer.clock.known(now):
+            a = self.steer.clock.aim
             if a is not None and a.chk is not None and now < a.chk + AFTER_S:
                 at = a.chk - LEAD_S if now < a.chk - LEAD_S else a.chk + AFTER_S + 0.5
             else:
-                nxt = self.clock.next_check(now + LATEST_S)
+                nxt = self.steer.clock.next_check(now + LATEST_S)
                 at = nxt - LEAD_S if nxt is not None else None
         if at is not None and self._aim_at is not None and abs(at - self._aim_at) < 0.5:
             return

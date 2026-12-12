@@ -853,8 +853,8 @@ def same(a, b, path="") -> list[str]:
 # ---------------------------------------------------------------- 1. the values are unchanged
 names = {n: M(n) for n in ("capacity", "checkctl", "config", "const", "control", "coordinator", "defrost", "fit",
                            "fitting", "forecast", "freqctl", "measured_history", "inputs", "live", "model",
-                           "observer", "openmeteo", "optimizer", "planning", "power", "pricefc", "target", "testmode",
-                           "util")}
+                           "observer", "openmeteo", "optimizer", "planning", "power", "pricefc", "steering", "target",
+                           "testmode", "util")}
 c = names["const"]
 # 0.26: the COP is always the table's when there is one (no COP source choice)
 SNAPSHOT["optimizer.Settings()"].pop("cop_from_table", None)
@@ -1207,6 +1207,7 @@ for _k in [k for k in LIFTED if k.startswith(("fit.COP_", "fit.CT_", "fit.HZ_", 
            or k in ("fit.QMIN_TOL_KW", "live.PRESSURE_PER_HZ_KPA")]:
     del LIFTED[_k]
 # step 7 write reduction: wider frequency bands, the hold kept over a wider range of the outlet
+LIFTED["steering.FREQ_AVG_S"] = LIFTED.pop("coordinator.FREQ_AVG_S")   # architecture #1: the steering's own state
 LIFTED["target.UP_BAND_MAX"] = 2.5
 LIFTED["freqctl.HZ_BAND"] = 2.5
 LIFTED["(checkctl.UP_BAND, checkctl.DOWN_BAND)"] = (2.5, 2.5)
