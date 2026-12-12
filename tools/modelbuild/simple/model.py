@@ -1,4 +1,4 @@
-"""Simple steady model v9d (study): v9c with switches, for a grid of variants in one round.
+"""The Simple model as the build uses it (v9d): v9c with switches, for a grid of variants in one round.
 
 The R32 cycle of v9/v9b/v9c (see their docstrings) with every option a flag, stored in the parameter set so one
 function (power) evaluates any variant:
@@ -96,8 +96,8 @@ import os
 import random
 import time
 
-from . import simple_v9 as v9
-from . import simple_v9c as v9c
+from . import cycle as v9
+from . import fan_curve as v9c
 
 RF, V, SC, SH, CPV, DS = v9.RF, v9.V, v9.SC, v9.SH, v9.CPV, v9.DS
 BASE = ('cv', 'e0', 'e1', 'g', 'd')
@@ -112,6 +112,14 @@ STEP = {**{'ue': 0.2, 'fw': 1.0, 'dpow': 0.3, 'dt0': 2.0, 'dtw': 2.0, 'pfac': 0.
 
 # ---- the hardware values of a Model: its Model file (tools/modelbuild/hw/hardware/models, sourced; ADR-0004)
 @functools.lru_cache(maxsize=None)
+
+def load_params(fn: str) -> dict:
+    """The parameter set of a fit result file (simple/params/*.json: its "params")."""
+    par = json.load(open(fn))['params']
+    if isinstance(par.get('cv_range'), list):
+        par['cv_range'] = tuple(par['cv_range'])
+    return par
+
 def _models() -> dict:
     from .. import core
     return core.load_module('hardware_config').load_models()

@@ -6,18 +6,18 @@ rows: 0
 outer: 1
 jobs:
   - name: "SVA19V-sva19_kmA-wx"
-    module: "studies.validate_oem"
+    module: "validate_oem"
     units: [159, 548, 607, 731]
     interval: 60
     python: "3.12"
     rows: 0
-    flags: "--params tools/modelbuild/studies/simple_params/sva19_kmA.json --model MDC07J3E5 --air wx --start-opts S0 --full-slots"
+    flags: "--params tools/modelbuild/simple/params/sva19_kmA.json --model MDC07J3E5 --air wx --start-opts S0 --full-slots"
     extra: ""
   - name: "SVA19V-sva19_kmB-wx"
-    module: "studies.validate_oem"
+    module: "validate_oem"
     units: [159, 548, 607, 731]
     interval: 60
     python: "3.12"
     rows: 0
-    flags: "--params tools/modelbuild/studies/simple_params/sva19_kmB.json --model MDC07J3E5 --air wx --start-opts S0 --full-slots"
+    flags: "--params tools/modelbuild/simple/params/sva19_kmB.json --model MDC07J3E5 --air wx --start-opts S0 --full-slots"
     extra: ""

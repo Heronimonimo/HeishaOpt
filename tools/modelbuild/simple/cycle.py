@@ -1,4 +1,4 @@
-"""Simple steady model v9 (study): a closed-form R32 cycle fitted on one Model's table points only.
+"""The Simple model's cycle (v9): a closed-form R32 cycle fitted on one Model's table points only.
 
 The empirical "heat per Hz" and "fraction of Carnot" of the simple model (v5/v7, ADR-0007) replaced by the refrigerant:
   evaporator   coil surface ts from moist air:  g·(h_air(Ta, RH) − h_sat(ts)) = Qe;  Te = ts − 2 − b·x·split

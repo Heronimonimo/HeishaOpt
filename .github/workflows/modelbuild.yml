@@ -2,10 +2,13 @@ name: Model build (the unit maps)
 
 # Builds the unit maps offline from the Model files (Panasonic and HP KEYMARK points) and public heat-pump monitoring
 # data with class-2 heat meters (heatpumpmonitor.org, CC BY 4.0). Results are uploaded as an artifact; review them and
-# publish the maps you want to ship to the orphan branch 'maps' (only the maps live there; the build code is on dev).
-# A push to dev that changes tools/modelbuild/config/run.yaml runs the round named there (rounds/<name>.yaml on top of
-# config/base.yaml), with that commit's code; a manual trigger (needs the workflow on the default branch) runs a named
-# round. Every run is on dev, so every run shares its one data cache (GitHub caches are branch-scoped).
+# publish them with this workflow's publish mode (tools/modelbuild/README.md, "How to update the maps").
+# Build: a push to dev that changes tools/modelbuild/config/run.yaml runs the round named there (rounds/<name>.yaml on
+# top of config/base.yaml), with that commit's code; a manual run with `round` runs a named round. Every run is on dev,
+# so every run shares its one data cache (GitHub caches are branch-scoped).
+# Publish: a manual run with `publish_run` (the id of a successful build run) builds nothing: it copies that run's maps
+# to the orphan branch 'maps' (publish_maps.py), then writes the integration's maps/manifest.json pinned to that commit
+# and the support table on a branch maps-<version> and opens a pull request into dev.
 on:
   push:
     branches: [dev]
@@ -13,7 +16,13 @@ on:
   workflow_dispatch:
     inputs:
       round:
-        description: "Round (tools/modelbuild/config/rounds/<round>.yaml); empty: the one in run.yaml"
+        description: "Build: the round (tools/modelbuild/config/rounds/<round>.yaml); empty: the one in run.yaml"
+        default: ""
+      publish_run:
+        description: "Publish instead of build: the id of a successful build run whose maps go to the maps branch"
+        default: ""
+      note:
+        description: "Publish: a note for the maps branch README and commit (e.g. what changed)"
         default: ""
 
 permissions:
@@ -22,6 +31,7 @@ permissions:
 
 jobs:
   units:
+    if: ${{ !inputs.publish_run }}
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.m.outputs.matrix }}
@@ -130,3 +140,67 @@ jobs:
             models/${{ needs.units.outputs.series }}_stage2_${{ matrix.name }}.json
             models/${{ needs.units.outputs.series }}_stage2_${{ matrix.name }}_units.md
             models/*.map.gz
+
+  publish:
+    # the maps of a reviewed build run → branch maps; the integration's manifest → a pull request into dev
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_run }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write          # push to maps and to the branch maps-<version>
+      pull-requests: write     # the pull request into dev
+      actions: read            # the build run's artifacts
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN: ${{ inputs.publish_run }}
+      NOTE: ${{ inputs.note }}          # through the environment, never pasted into a script
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: maps
+          path: maps-branch
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: The build run succeeded
+        run: |
+          c=$(gh run view "$RUN" -R "${{ github.repository }}" --json conclusion,workflowName -q '.workflowName+" "+.conclusion')
+          echo "run $RUN: $c"; [ "$c" = "${{ github.workflow }} success" ] || { echo "::error::run $RUN is not a successful run of this workflow"; exit 1; }
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ inputs.publish_run }}
+          github-token: ${{ github.token }}
+          pattern: build-*
+          path: artifacts
+      - id: pub
+        name: Maps into the maps branch (publish_maps.py)
+        run: |
+          out=$(python -m tools.modelbuild.publish_maps --artifacts artifacts --maps maps-branch --run "$RUN" --note "$NOTE")
+          echo "$out"
+          echo "version=$(echo "$out" | python -c 'import json,sys; print(json.load(sys.stdin)["version"])')" >> "$GITHUB_OUTPUT"
+          echo "$out" | python -c 'import json,sys; print(json.load(sys.stdin)["message"])' > "$RUNNER_TEMP/message"
+          # the integration's manifest must build from these maps (frequency limits, HeishaMon names) before any push
+          python -m tools.modelbuild.map_manifest --maps maps-branch --commit check --out "$RUNNER_TEMP/manifest-check.json"
+      - id: maps
+        name: Commit and push the maps branch
+        working-directory: maps-branch
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "maps branch unchanged"; else git commit -q -F "$RUNNER_TEMP/message"; git push origin HEAD:maps; fi
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: The integration's manifest and the support table → pull request into dev
+        run: |
+          b="maps-${{ steps.pub.outputs.version }}"
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$b"
+          python -m tools.modelbuild.map_manifest --maps maps-branch --commit "${{ steps.maps.outputs.sha }}"
+          python -m tools.modelbuild.support_table --write
+          git add custom_components/wp_optimizer/maps/manifest.json docs/supported-models.md
+          if git diff --cached --quiet; then echo "manifest unchanged" >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          { printf 'Maps manifest: '; cat "$RUNNER_TEMP/message"; echo " (maps @ ${{ steps.maps.outputs.sha }})"; } > "$RUNNER_TEMP/msg2"
+          git commit -q -F "$RUNNER_TEMP/msg2"
+          git push -f origin "$b"
+          body="Maps branch commit ${{ steps.maps.outputs.sha }} (from build run $RUN). Merge after the Tests pass; then the integration downloads the new maps."
+          gh pr create --base dev --head "$b" --title "Maps ${{ steps.pub.outputs.version }}" --body "$body" \
+            || echo "No pull request (Actions may not create them in this repository): compare https://github.com/${{ github.repository }}/compare/dev...$b" >> "$GITHUB_STEP_SUMMARY"

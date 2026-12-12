@@ -1,0 +1,69 @@
+"""The maps workflow (tools/modelbuild/README.md "How to update the maps", "How to add a Model"): a round's maps block
+becomes one build_maps job per Model, check_model.py says which Models are ready, and publish_maps.py puts a run's maps
+on the maps branch (file per Series, manifest entry from the map header, README row, older versions removed, a
+re-published version with other bytes refused)."""
+import array, json, os, shutil, sys, tempfile
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE); sys.path.insert(0, ROOT)
+from tools.modelbuild import rounds as R, check_model as CM, publish_maps as P, core
+MF = core.load_module("models.unit_map")
+
+# ---- a maps block: one job per Model, the same as the jobs written out
+m3 = R.resolve("MAPS3")
+assert [j["name"] for j in m3["jobs"]] == ["MAPS3-MDC05J3E5", "MAPS3-MDC07J3E5", "MAPS3-MDC09J3E5"]
+assert all(j["module"] == "build_maps" and "--map-version 2026.12.11-3" in j["flags"] and j["units"] == "159"
+           and "--params tools/modelbuild/simple/params/sva19_kmA.json" in j["flags"] for j in m3["jobs"])
+with open(os.path.join(ROOT, "custom_components/wp_optimizer/maps/manifest.json")) as f:
+    shipped = [e["code"] for e in json.load(f)["maps"]]
+assert R.maps_codes("supported", "J") == shipped
+try:
+    R.maps_jobs("X", {"maps": {"params": "p.json"}}, "J")
+    raise AssertionError("a maps block without a version must fail")
+except ValueError as e:
+    assert "maps.version" in str(e)
+print("maps block ok")
+
+# ---- check_model: the shipped J Models are ready; a Model without a fitted parameter set is not, and says why
+for c in shipped:
+    assert CM.ready(c), (c, [x for x in CM.check(c) if not x[1]])
+rows = {k: (ok, d) for k, ok, d in CM.check("WDG09LE5")}
+assert not CM.ready("WDG09LE5") and not rows["fitted"][0] and "simple/params" in rows["fitted"][1]
+assert CM.check("NOSUCH1")[0][:2] == ("model file", False)
+assert set(R.maps_codes("ready", "J")) >= set(shipped)
+print("check_model ok")
+
+# ---- publish_maps on a scratch maps branch
+tmp = tempfile.mkdtemp()
+try:
+    art, maps = os.path.join(tmp, "artifacts", "build-J-X-A1"), os.path.join(tmp, "maps")
+    os.makedirs(art); os.makedirs(os.path.join(maps, "J"))
+    def mk(code, ver, v=1.0):
+        head = {"format": MF.FORMAT, "code": code, "name": f"WH-{code} test", "model": f"WH-{code}", "series": "J",
+                "map_version": ver, "points": 1, "built_at": "2026-12-12T00:00:00Z", "source": {"params": "x/p.json"},
+                "interpolation_error_pct": {"other": {"n": 1}}, "order": ["hz"], "axes": {"hz": [30.0]}}
+        return MF.write(head, array.array("f", [v, v / 3]))
+    open(os.path.join(maps, "J", "A1-2026.1.1-1.map.gz"), "wb").write(mk("A1", "2026.1.1-1"))
+    json.dump({"format": 1, "maps": [{"code": "B2", "series": "J", "map_version": "2026.1.1-1", "sha256": "x"}]},
+              open(os.path.join(maps, "manifest.json"), "w"))
+    open(os.path.join(maps, "README.md"), "w").write("| Map version | Source | Notes |\n|---|---|---|\n")
+    open(os.path.join(art, "A1-2026.2.1-1.map.gz"), "wb").write(mk("A1", "2026.2.1-1"))
+    out = P.publish(os.path.dirname(art), maps, note="first", run="42")
+    assert out["version"] == "2026.2.1-1" and out["codes"] == ["A1"] and "run 42" in out["message"]
+    assert sorted(os.listdir(os.path.join(maps, "J"))) == ["A1-2026.2.1-1.map.gz"]          # the older one removed
+    man = json.load(open(os.path.join(maps, "manifest.json")))
+    e = {x["code"]: x for x in man["maps"]}
+    assert set(e) == {"A1", "B2"} and e["A1"]["path"] == "J/A1-2026.2.1-1.map.gz" and e["A1"]["series"] == "J"
+    assert e["A1"]["built_at"] and e["A1"]["source"] == {"params": "x/p.json"} and len(e["A1"]["sha256"]) == 64
+    readme = open(os.path.join(maps, "README.md")).read()
+    assert "| 2026.2.1-1 | A1, p.json, run 42 | first |" in readme
+    P.publish(os.path.dirname(art), maps, note="again")                                     # same bytes: fine
+    assert readme == open(os.path.join(maps, "README.md")).read()                            # no second row
+    open(os.path.join(art, "A1-2026.2.1-1.map.gz"), "wb").write(mk("A1", "2026.2.1-1", 2.0))
+    try:
+        P.publish(os.path.dirname(art), maps)
+        raise AssertionError("other bytes under a published version must be refused")
+    except SystemExit as x:
+        assert "already published" in str(x)
+    P.publish(os.path.dirname(art), maps, force=True)
+finally:
+    shutil.rmtree(tmp)
+print("publish_maps ok")

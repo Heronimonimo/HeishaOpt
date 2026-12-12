@@ -22,10 +22,12 @@ at its root, the rest in `models/` (pure Python, no Home Assistant: checked by t
 from the docstrings; the tests fail when it is out of date). Hardware values live only in the Model and Series files
 (`tools/modelbuild/hw/hardware/`), tunables in `settings.yaml`, physical constants in `models/physics.yaml`.
 
-## Model build: fit rounds
+## Model build: rounds, maps and Models
 
-Fits run only on GitHub Actions, on public data (tools/modelbuild/README.md). A run is a fit round:
-`tools/modelbuild/config/rounds/<name>.yaml` (only what differs from `config/base.yaml`), selected by
-`tools/modelbuild/config/run.yaml`. A push to `dev` that changes run.yaml runs that round with that commit's code
-(`.github/workflows/modelbuild.yml`; also workflow_dispatch); only the built maps go to the orphan branch `maps`.
-Check a round locally with `python -m tools.modelbuild.rounds <name>`.
+Builds run only on GitHub Actions, on public data (tools/modelbuild/README.md: "How to update the maps", "How to add a
+Model"). A run is a round: `tools/modelbuild/config/rounds/<name>.yaml` (only what differs from `config/base.yaml`; a
+maps round is a `maps:` block), selected by `config/run.yaml` (a push to `dev` that changes it runs it) or by a manual
+run of `.github/workflows/modelbuild.yml` with `round`. Check a round locally with `python -m tools.modelbuild.rounds
+<name>`, a Model with `python -m tools.modelbuild.check_model <code>`. A manual run with `publish_run: <run id>`
+publishes that run's maps to the orphan branch `maps` and opens the manifest pull request into `dev`. The Simple model
+is `tools/modelbuild/simple/`; ask the owner before starting any build or publish run.

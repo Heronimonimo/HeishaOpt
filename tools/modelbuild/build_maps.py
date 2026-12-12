@@ -16,7 +16,7 @@ File: gzip of one JSON header line, then the values as little-endian float32, [h
 the header's "order" (the last axis fastest); written and read by the integration's models/unit_map.py (one format). Also an
 interpolation-error report on random off-grid points, interpolated by the integration's own MapUnit (what ships).
 
-  python -m tools.modelbuild.studies.build_maps J --name MAPS --params tools/modelbuild/studies/simple_params/sva19_kmA.json \
+  python -m tools.modelbuild.build_maps J --name MAPS --params tools/modelbuild/simple/params/sva19_kmA.json \
       --models MDC05J3E5,MDC07J3E5,MDC09J3E5 --opts km_fix --map-version 2026.12.1
 """
 from __future__ import annotations
@@ -31,8 +31,8 @@ import os
 import random
 import time
 
-from . import simple_v9d as M
-from .. import core
+from . import core
+from .simple import model as M
 
 _CFG = core.load_module('config')
 MF = core.load_module('models.unit_map')               # the map format and its interpolation (the integration's)
@@ -42,7 +42,7 @@ def read_yaml(path: str) -> dict:
     """PyYAML where installed, else the integration's subset parser (config.load)."""
     return _CFG.load(path)
 
-ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..'))
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 HW = os.path.join(ROOT, 'tools/modelbuild/hw/hardware')
 CW = core.load_module('models.physics').CW       # kW per (l/min · K) (physics.yaml)
 OUT = 'models'                        # the workflow uploads models/ (and models/*.map.gz)
@@ -94,8 +94,7 @@ _PAR = None
 
 def _init(params_path: str, opts: list[str]) -> None:
     global _PAR
-    from . import eplus_defrost as E
-    _PAR = E.load_par(params_path)
+    _PAR = M.load_params(params_path)
     for o in opts:
         M.OPT[o] = True
 
@@ -219,7 +218,7 @@ def main() -> None:
     ap.add_argument('--name', required=True)
     ap.add_argument('--params', required=True)
     ap.add_argument('--models', required=True)
-    ap.add_argument('--opts', default='km_fix', help='simple_v9d OPT switches the fit ran with, comma-separated')
+    ap.add_argument('--opts', default='km_fix', help='simple/model.py OPT switches the fit ran with, comma-separated')
     ap.add_argument('--map-version', required=True)
     ap.add_argument('--maps-config', default=os.path.join(ROOT, 'tools/modelbuild/config/maps.yaml'))
     ap.add_argument('--out', default=OUT)

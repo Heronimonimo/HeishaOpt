@@ -9,10 +9,10 @@ on >= 45 of 60 minutes counting defrost minutes): the defrost time fraction (neg
 defrost starts per hour, and the defrost cost: clean episodes' extra electricity beyond delivering the same net heat
 at the pre-defrost COP (defrostdiag.unit_diag, kWh per defrost) × all defrost starts, as a share of the electricity.
 Compared per air × humidity bin with EnergyPlus's t_frac and penalty, and with the Simple model's frost term
-(simple_v9d.power with and without frost) for the given parameter files. Aggregates only (heatpumpmonitor.org, CC BY 4.0).
+(simple.model.power with and without frost) for the given parameter files. Aggregates only (heatpumpmonitor.org, CC BY 4.0).
 
-    python -m tools.modelbuild.studies.eplus_defrost J --units 159,548,607,731 --name X --offline \
-        --params tools/modelbuild/studies/simple_params/sva14_ramp3.json,tools/modelbuild/studies/simple_params/sva18_keymark.json
+    python -m tools.modelbuild.simple.defrost_eplus J --units 159,548,607,731 --name X --offline \
+        --params tools/modelbuild/simple/params/sva14_ramp3.json,tools/modelbuild/simple/params/sva18_keymark.json
 """
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ import statistics as S
 
 from .. import oem_data as oem
 from ..heaters import heater_minutes
-from . import simple_v9d as SV9
+from . import model as SV9
 
 DEF_MIN_S = 120          # a defrost lasts at least 2 minutes ...
 DEF_MIN_KWH = 0.05       # ... and takes at least 0.05 kWh back from the water
@@ -50,11 +50,6 @@ def eplus_tfrac(t_out: float, rh: float) -> float:
     return 1.0 / (1.0 + 0.01446 / dw)
 
 
-def load_par(fn: str) -> dict:
-    par = json.load(open(fn))['params']
-    if isinstance(par.get('cv_range'), list):
-        par['cv_range'] = tuple(par['cv_range'])
-    return par
 
 
 def episodes(raw, ts, H, interval=60):
@@ -140,7 +135,7 @@ def main(argv=None):
     ap.add_argument('--params', default='')
     ap.add_argument('--model', default='MDC07J3E5')
     a, _rest = ap.parse_known_args(argv)        # the workflow's common flags (--rows, --outer, ...) are not used
-    pars = {os.path.basename(f).replace('.json', ''): load_par(f) for f in filter(None, a.params.split(','))}
+    pars = {os.path.basename(f).replace('.json', ''): SV9.load_params(f) for f in filter(None, a.params.split(','))}
     doc = {'study': 'eplus_defrost', 'units': {}, 'pooled': {}}
     pooled = {}
     for sid in [int(u) for u in a.units.split(',')]:

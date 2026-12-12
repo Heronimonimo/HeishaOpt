@@ -38,7 +38,7 @@ assert doc["jobs"][1]["units"] == [429] and doc["jobs"][1]["module"] == "stage2"
 
 # the map build (MAPS3): one build_maps job per Model of the Series; the helpers that resolve a round's units / flags
 m3 = R.resolve("MAPS3")
-assert [j["module"] for j in m3["jobs"]] == ["studies.build_maps"] * 3 and m3["series"] == "J"
+assert [j["module"] for j in m3["jobs"]] == ["build_maps"] * 3 and m3["series"] == "J"
 assert all("--map-version 2026.12.11-3" in j["flags"] for j in m3["jobs"])
 base = R.read(os.path.join(R.DIR, "base.yaml"))
 assert set(R._units(["J", 936], {}).split(",")) == {"159", "548", "607", "731", "936"}
