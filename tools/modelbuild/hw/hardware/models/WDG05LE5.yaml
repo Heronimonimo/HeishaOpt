@@ -94,6 +94,15 @@ pump:
   max_flow_l_per_min:
     value: null
     note: "the pump curve is in history/measured_history.py / a measured curve (docs/pump-duty.md)"
+max_input_kw:
+  value: 2.93
+  source: "Panasonic service manual PAPAMY2303060CE §3.1 Specifications p13: Maximum Input Power For Heatpump System 2.93 kW (maximum current 13.0 A)"
+current_limit_a:
+  value: 12.0
+  source: "Panasonic service manual PAPAMY2303060CE §17.1.3 Total Running Current Control p335, heating: X = 12.0 A (above it the compressor frequency is lowered)"
+fan_cooling_rpm:
+  value: 520.0
+  source: "Panasonic service manual PAPAMY2303060CE §3.1 Specifications p13: outdoor fan speed in cooling (fan_rated_rpm: heating)"
 en14511_a2w35_heat_kw:
   value: 5.0
   source: "Panasonic service manual PAPAMY2303060CE §3.1 Specifications (WH-ADC0509L3E5 WH-WDG05LE5), Performance Test Condition EN 14511 / EN14825 p12: A2/W35 heat (defrosts included)"

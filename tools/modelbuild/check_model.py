@@ -4,6 +4,9 @@
                                                           exit 0 when it is ready (build + ship), else 1
     python -m tools.modelbuild.check_model --series J     every Model of a Series as a table
     python -m tools.modelbuild.check_model --all          every Model file
+    python -m tools.modelbuild.check_model MDC05J3E5 --round NAME
+                                                          the fit round to write for it (new Series or one Model
+                                                          added to a fitted Series: --base), as YAML
 
 Build (build_maps.py can solve the map):
   model file       tools/modelbuild/hw/hardware/models/<code>.yaml
@@ -29,6 +32,8 @@ from .map_manifest import OUT as MANIFEST, VALIDATION, has_frequency_limits
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PARAMS = os.path.join(HERE, 'simple', 'params')
+ROUNDS = os.path.join(HERE, 'config', 'rounds')
+TEMPLATES = os.path.join(HERE, 'config', 'round_templates')
 BUILD = ('model file', 'valid', 'operating range', 'frequency range', 'table points', 'fitted')
 SHIP = ('max frequency', 'HeishaMon name')
 
@@ -50,6 +55,104 @@ def fitted_codes() -> dict[str, str]:
             for c in json.load(f).get('models') or []:
                 out.setdefault(c, os.path.relpath(fn, os.path.join(HERE, '..', '..')))
     return out
+
+
+def _rel(path: str) -> str:
+    return os.path.relpath(path, os.path.join(HERE, '..', '..')).replace(os.sep, '/')
+
+
+def series_base(series: str, exclude: str | None = None) -> str | None:
+    """The parameter set a new Model of this Series is added to (--base): a simple/params file whose fit covered
+    Models of the Series (other than `exclude`). Preferred: the one a map round builds from, then the one covering the
+    most Models, then the name."""
+    codes = set(series_codes(series)) - {exclude}
+    used = set()
+    for fn in glob.glob(os.path.join(ROUNDS, '*.yaml')):
+        r = core.load_module('config').load(fn) or {}
+        used |= {str(j.get('params')) for j in [r] + list(r.get('jobs') or []) if isinstance(j, dict) and j.get('params')}
+    best = None
+    for fn in sorted(glob.glob(os.path.join(PARAMS, '*.json'))):
+        with open(fn, encoding='utf-8') as f:
+            ms = set(json.load(f).get('models') or [])
+        if not ms or not ms <= codes | ({exclude} - {None}) or not ms & codes:
+            continue
+        key = (_rel(fn) in used, len(ms & codes))
+        if best is None or key > best[0]:
+            best = (key, fn)
+    return _rel(best[1]) if best else None
+
+
+def _base_flags(base: str) -> str:
+    """The fit flags of the round job that made a parameter set (params/<round>_<variant>.json ← rounds/<ROUND>.yaml job
+    <ROUND>-<variant>), without --models / --fan-tie*; '' when not found."""
+    stem = os.path.basename(base)[:-5]
+    rnd, _, var = stem.partition('_')
+    fn = os.path.join(ROUNDS, rnd.upper() + '.yaml')
+    if not os.path.exists(fn):
+        return ''
+    for j in (core.load_module('config').load(fn) or {}).get('jobs') or []:
+        if j.get('name') == f'{rnd.upper()}-{var}':
+            t, out, skip = j.get('flags', '').split(), [], 0
+            for x in t:
+                if skip:
+                    skip -= 1
+                elif x in ('--models', '--fan-tie', '--fan-tie-models', '--base'):
+                    skip = 1
+                else:
+                    out.append(x)
+            return ' '.join(out)
+    return ''
+
+
+def fit_plan(code: str, name: str = 'ROUND') -> tuple[str, str]:
+    """(case, round YAML) for fitting this Model: 'new Series' (no fitted set of its Series yet: the Series' first fit,
+    every Model of the Series with table points) or 'add Model' (--base the Series' set: only this Model's own
+    parameters fitted)."""
+    HC = _hc()
+    models = HC.load_models()
+    m = models.get(code) or {}
+    sid = m.get('series')
+    base = series_base(sid, exclude=code)
+    unit = _unit(sid, code)
+    with_pts = [c for c in series_codes(sid) if ((models[c].get('table_points') or {}).get('points'))]
+    if base is None:
+        order = with_pts + ([code] if code not in with_pts else [])   # the first: the reference Model
+        txt = open(os.path.join(TEMPLATES, 'new_series.yaml'), encoding='utf-8').read()
+        case = 'new Series'
+        rep = {'MODELS': ','.join(order)}
+    else:
+        with open(os.path.join(HERE, '..', '..', base), encoding='utf-8') as f:
+            bm = json.load(f)['models']
+        flags = _base_flags(base) or ('--fan-slope 0 --b 3 --split 0.5 --w-datasheet 5 --skip-low-maxhz --pin-min-above 1.9 '
+                                      '--pin-plaus 1.3 --cv-range 0.02,0.05 --dedupe --sc-mode ret --pin-max below '
+                                      '--max-steps file --iter 4000 --starts 3 --defrost-form ramp --fix fw=3 --sources keymark')
+        if '--model-fan' not in flags.split():
+            flags += ' --model-fan'
+        txt = open(os.path.join(TEMPLATES, 'add_model.yaml'), encoding='utf-8').read()
+        case = 'add Model'
+        rep = {'MODELS': ','.join([c for c in bm if c != code] + [code]), 'BASE': base, 'FLAGS': flags, 'MODEL': code}
+    rep.update({'ROUND': name, 'SERIES': str(sid), 'units: [0]': f'units: [{unit or 0}]'})
+    lines = txt.splitlines()
+    while lines and lines[0].startswith('#'):        # the template's own comment: see config/round_templates
+        lines.pop(0)
+    head = (f'# Round {name}: the first Simple-model fit of the Series {sid} (template config/round_templates/new_series.yaml).'
+            if case == 'new Series' else
+            f'# Round {name}: {code} added to the Series {sid} on {base} (template config/round_templates/add_model.yaml).')
+    body = head + '\n' + '\n'.join(lines)
+    for k in sorted(rep, key=len, reverse=True):      # longest first: MODELS before MODEL
+        body = body.replace(k, rep[k])
+    return case, body + '\n'
+
+
+def _unit(series: str, code: str) -> int:
+    """A public unit of the Series for the round's data job (the fit itself reads none): one of this Model if any."""
+    from .registry import for_label
+    try:
+        use = for_label(series)[0]
+    except (OSError, KeyError, ValueError):
+        return 0
+    mine = sorted(u for u, mdl in use.items() if code in str(mdl))
+    return (mine or sorted(use) or [0])[0]
 
 
 def _heishamon_names(code: str, m: dict) -> list[str]:
@@ -90,8 +193,12 @@ def check(code: str) -> list[tuple[str, bool, str]]:
     out.append(('table points', bool(pts), f'{len(pts)} points ({", ".join(kinds)})' if pts else
                 'add table_points: python -m tools.modelbuild.table_points / python -m tools.modelbuild.keymark'))
     fit = fitted_codes().get(code)
-    out.append(('fitted', bool(fit), fit or f'fit the Simple model with {code} (a round like SVA19: module '
-                                            f'simple.model, --models incl. {code}) and add the result to simple/params/'))
+    if fit:
+        out.append(('fitted', True, fit))
+    else:
+        case = 'add Model' if series_base(sid, exclude=code) else 'new Series'
+        out.append(('fitted', False, f'{case}: write the round with python -m tools.modelbuild.check_model {code} '
+                                     f'--round NAME (README: How to add a ' + ('Model' if case == 'add Model' else 'Series') + ')'))
     out.append(('max frequency', has_frequency_limits(m), 'known' if has_frequency_limits(m) else
                 'add frequency_max_steps, or max_hz at 3 or more points of the Series grid'))
     names = _heishamon_names(code, m)
@@ -122,7 +229,12 @@ def main(argv=None) -> int:
     ap.add_argument('code', nargs='?')
     ap.add_argument('--series')
     ap.add_argument('--all', action='store_true')
+    ap.add_argument('--round', metavar='NAME', help='with a code: print the fit round to write (config/rounds/NAME.yaml)')
     a = ap.parse_args(argv)
+    if a.code and a.round:
+        case, body = fit_plan(a.code, a.round)
+        print(f'# {a.code}: {case} -> tools/modelbuild/config/rounds/{a.round}.yaml\n' + body, end='')
+        return 0
     if a.code:
         rows = check(a.code)
         for k, ok, d in rows:

@@ -32,6 +32,7 @@ CONSTANT_NAMES = frozenset({
     "coil_ua_kw_per_k",
     "compartment_rise_k",
     "compressor_displacement_m3",
+    "compressor_rps_per_hz",
     "compressor_efficiency",
     "compressor_leakage_share",
     "compressor_leakage_speed_exponent",
@@ -368,7 +369,8 @@ def validate(directory: str = DIR) -> list[str]:
         grid = s.get("frequency_grid_outdoor_c")
         if not isinstance(grid, list) or not grid or grid != sorted(set(grid)):
             errors.append(f"{w}: frequency_grid_outdoor_c must be an ascending list")
-        _check_block(s, ("refrigerant", "compressor", "constants", "plate_hex", "refrigerant_charge_kg", "deice_rule"), w, errors)
+        _check_block(s, ("refrigerant", "compressor", "constants", "plate_hex", "refrigerant_charge_kg", "deice_rule",
+                         "compressor_datasheet", "fan_curve"), w, errors)
         check_deice(s.get("deice"), w, errors)
         if value(s.get("refrigerant")) not in RF.FLUIDS:
             errors.append(f"{w}: refrigerant {value(s.get('refrigerant'))!r} has no file in hardware/refrigerants")

@@ -135,6 +135,7 @@ def main(argv=None):
     ap.add_argument('--params', default='')
     ap.add_argument('--model', default='MDC07J3E5')
     a, _rest = ap.parse_known_args(argv)        # the workflow's common flags (--rows, --outer, ...) are not used
+    SV9.apply_series(SV9.series_of([a.model]))
     pars = {os.path.basename(f).replace('.json', ''): SV9.load_params(f) for f in filter(None, a.params.split(','))}
     doc = {'study': 'eplus_defrost', 'units': {}, 'pooled': {}}
     pooled = {}

@@ -121,6 +121,7 @@ def point(model: str, hz: float, air: float, ret: float, rh: float, lpm: float) 
 def _slab(job):
     """All return × Hz columns of one (rh, lpm, air): flat [heat, elec, ...] with the column rules applied."""
     model, rh, lpm, air, rets, hzs, plim = job
+    M.apply_series(M.series_of([model]))               # the Model's Series in this process/thread (refrigerant, V, fan)
     out = []
     for ret in rets:
         last = 0.0

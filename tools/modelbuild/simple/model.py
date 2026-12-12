@@ -99,7 +99,7 @@ import time
 from . import cycle as v9
 from . import fan_curve as v9c
 
-RF, V, SC, SH, CPV, DS = v9.RF, v9.V, v9.SC, v9.SH, v9.CPV, v9.DS
+RF, SC, SH, CPV = v9.RF, v9.SC, v9.SH, v9.CPV   # V, HZS, DS and the refrigerant: the Series' (apply_series)
 BASE = ('cv', 'e0', 'e1', 'g', 'd')
 OPT = {'pmax': False, 'skip_low': False}
 SPEED_OPTIONS = {'none': '', 'ks': 'ks', 'ks1': 'ks1', 'kvks': 'kv,ks', 'kv1ks': 'kv1,ks', 'klks': 'kl,ks',
@@ -108,6 +108,70 @@ SPEED_TERMS = ('kv', 'kv1', 'kl', 'ks', 'ks1', 'pf')
 SPEED_SCALE = {'kv': 0.05, 'kv1': 0.05, 'kl': 0.05, 'ks': 0.05, 'ks1': 0.05, 'pf': 0.05}
 START = {**{'ue': 0.8, 'fw': 3.0, 'dpow': 1.0, 'dt0': 1.0, 'dtw': 8.0, 'pfac': 1.0, 'kw': 0.08, 't0': 0.0, 'tdis': 105.0, 'fm_MDC07J3E5_c': 75.0, 'fm_MDC07J3E5_m': 60.0, 'fm_MDC07J3E5_w': 55.0, 'fm_MDC09J3E5_c': 85.0, 'fm_MDC09J3E5_m': 65.0, 'fm_MDC09J3E5_w': 68.0, 'eps': 0.7, 'a1': 0.0, 'asc': 2.0, 'kdt': 0.3, 'wl': 0.05, 'kq': 0.03, 'sh': 5.0, 'b': 3.0, 'split': 0.5, 'fan0': 0.03, 'fs_MDC07J3E5': 1.1, 'fs_MDC09J3E5': 1.2}, 'kl': 0.02, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.3, 'kv1': 0.03, 'cv': 0.04, 'e0': 0.80, 'e1': 0.30, 'g': 0.45, 'd': 0.2, 'hzs': 1.0, 'kv': 0.03, 'ks': 0.05}
 STEP = {**{'ue': 0.2, 'fw': 1.0, 'dpow': 0.3, 'dt0': 2.0, 'dtw': 2.0, 'pfac': 0.05, 'kw': 0.03, 't0': 3.0, 'tdis': 8.0, 'fm_MDC07J3E5_c': 6.0, 'fm_MDC07J3E5_m': 6.0, 'fm_MDC07J3E5_w': 6.0, 'fm_MDC09J3E5_c': 6.0, 'fm_MDC09J3E5_m': 6.0, 'fm_MDC09J3E5_w': 6.0, 'eps': 0.15, 'a1': 0.05, 'asc': 1.0, 'kdt': 0.2, 'wl': 0.03, 'kq': 0.03, 'sh': 2.0, 'b': 1.0, 'split': 0.15, 'fan0': 0.015, 'fs_MDC07J3E5': 0.1, 'fs_MDC09J3E5': 0.1}, 'kl': 0.02, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.2, 'kv1': 0.03, 'cv': 0.02, 'e0': 0.05, 'e1': 0.1, 'g': 0.15, 'd': 0.05, 'hzs': 0.08, 'kv': 0.04, 'ks': 0.04}
+LEGACY_FAN_TIE = ('MDC07J3E5', 'MDC09J3E5')    # parameter sets from before --fan-tie-models (SVA rounds): the 9J on the 7J
+PER_MODEL = ('fs_', 'off_', 'fm_')             # parameter prefixes that belong to one Model (fs_<code>, off_<code>, fm_<code>_<band>)
+
+
+def apply_series(series: str) -> dict:
+    """Fit and evaluate for this Series: its refrigerant, displacement, rps per Hz, datasheet anchor and fan curve
+    (cycle.use_series, from the Series file). Call before load_points / power / fit."""
+    return v9.use_series(series)
+
+
+def series_of(models) -> str:
+    return v9.series_of(models)
+
+
+def fan_tie_pair(par) -> tuple:
+    """(A, B) of --fan-tie-models: B's fan scale is A's × fan_tie."""
+    pr = par.get('fan_tie_pair')
+    return tuple(pr) if pr else LEGACY_FAN_TIE
+
+
+def model_of(name: str) -> str | None:
+    """The Model a per-Model parameter belongs to (fs_X, off_X, fm_X_c → X), else None (a shared parameter)."""
+    for pre in PER_MODEL:
+        if name.startswith(pre):
+            rest = name[len(pre):]
+            return rest.rsplit('_', 1)[0] if pre == 'fm_' else rest
+    return None
+
+
+def start_step(name: str, models) -> tuple[float, float]:
+    """Start value and first simplex step of a fitted parameter: START / STEP where listed (the J's tuned values),
+    else for a per-Model parameter of any Model: fan scale = its rated fan speed / the reference Model's (the first
+    of --models; Model files fan_rated_rpm; 1.0 when unknown), maximum frequency = the Model's highest frequency
+    limit, offset 0.02 kW; else 0.02."""
+    if name in START:
+        return START[name], STEP.get(name, 0.02)
+    m = model_of(name)
+    if name.startswith('fs_') and models:
+        r, r0 = _hv(m, 'fan_rated_rpm'), _hv(models[0], 'fan_rated_rpm')
+        sc = float(r) / float(r0) if r and r0 else 1.0
+        return min(1.8, max(0.7, sc)), 0.1
+    if name.startswith('fm_'):
+        try:
+            return max(mx for _o, _mn, mx in v9.read_model(m)[1]), 6.0
+        except (OSError, IndexError, ValueError):
+            return 70.0, 6.0
+    return 0.02, STEP.get(name, 0.02)
+
+
+def base_split(base: dict, base_models, models, free: set, fixed: dict) -> tuple[set, dict]:
+    """--base: one more Model of a fitted Series. Every parameter of the base set is fixed (the Series' shared ones and
+    the base Models' own); free stay only the per-Model parameters of the new Models (fan scale with --model-fan,
+    offset with --model-offset, fm_ when listed in --free)."""
+    new = [m for m in models if m not in base_models]
+    if not new:
+        raise SystemExit('--base: every Model of --models is already in the base set')
+    free = {n for n in free if model_of(n) in new}
+    if not free:
+        raise SystemExit('--base: nothing to fit (use --model-fan and/or --model-offset for the new Model)')
+    fixed = {**fixed, **{k: v for k, v in base.items() if k not in free}}
+    if fixed.get('fan_tie') and fan_tie_pair(fixed)[1] in new and 'fs_' + fan_tie_pair(fixed)[1] in free:
+        fixed['fan_tie'] = 0.0                       # the new Model gets its own fan scale (the base Models are not tied)
+    fixed['_fixed'] = tuple(sorted(set(fixed.get('_fixed', ())) | set(BASE)))
+    return free, fixed
 
 
 # ---- the hardware values of a Model: its Model file (tools/modelbuild/hw/hardware/models, sourced; ADR-0004)
@@ -170,8 +234,10 @@ def rpm(par, f, ta, model=None):
     else:
         r = v9c.rpm(f)
     sc = par.get('fs_' + (model or ''), 1.0)
-    if model == 'MDC09J3E5' and par.get('fan_tie'):   # --fan-tie R: the 9J's fan scale = the 7J's x R (one shared fan)
-        sc = par.get('fs_MDC07J3E5', 1.0) * par['fan_tie']
+    if par.get('fan_tie'):                             # --fan-tie R --fan-tie-models A,B: B's fan scale = A's × R (one fan)
+        a_, b_ = fan_tie_pair(par)
+        if model == b_:
+            sc = par.get('fs_' + a_, 1.0) * par['fan_tie']
     return min(1100.0, max(250.0, (r + par.get('fan_ta', 0.0) * (7.0 - ta)) * sc))
 
 
@@ -194,7 +260,7 @@ def cycle(par, te, tc, f, tl=None):
     hs = RF.h_v(te) + CPV * sh
     dh_is = RF.h_ps(pc, RF.s_v(te) + CPV * math.log(v9.PH.kelvin(tsuc) / v9.PH.kelvin(te))) - hs
     w = dh_is / etai
-    m = V * par.get('hzs', 1.044152) * rho * etav
+    m = v9.V * par.get('hzs', v9.HZS) * rho * etav
     return m * (hs + 0.95 * w - RF.h_l(tc - SC if tl is None else tl)), m * w
 
 
@@ -224,7 +290,7 @@ def file_steps(model):
 
 def fmax_nominal(par, x):
     """Hz: the Model file's maximum (frequency_max_steps, flat between the steps, with --max-steps file) where known,
-    else the fitted fm_<model>_<band>; without the steps the 5J's grid maximum (colder neighbour)."""
+    else the fitted fm_<model>_<band>; without either the Model's grid maximum (colder neighbour)."""
     st = x.get('steps') if OPT.get('max_steps') == 'file' else None
     if st:
         for th, hz in st:
@@ -235,7 +301,7 @@ def fmax_nominal(par, x):
         band = 'c' if x['ta'] <= -7 else 'm' if x['ta'] < 5 else 'w'
         key = 'fm_' + x['model'] + '_' + band
         return par.get(key, par.get('fm_' + x['model'] + '_w', 50.0))
-    if x['model'] == 'MDC05J3E5' or 'fm_' + x['model'] + '_c' not in par:
+    if 'fm_' + x['model'] + '_c' not in par:           # no fitted maximum for this Model: its frequency limits
         mx = v9.fminmax(x['lim'], min(x['ta'], 20.0))[1]
         return mx
     band = 'c' if x['ta'] <= -7 else 'm' if x['ta'] < 5 else 'w'
@@ -380,7 +446,7 @@ def power_cool(par, q, ta, tw, xref=5.0, model=None):
         rho = RF.rho_v(te) * v9.PH.kelvin(te) / v9.PH.kelvin(tsuc)
         hs = RF.h_v(te) + CPV * SH
         w = (RF.h_ps(pc, RF.s_v(te) + CPV * math.log(v9.PH.kelvin(tsuc) / v9.PH.kelvin(te))) - hs) / etai
-        m = V * par.get('hzs', 1.044152) * rho * etav
+        m = v9.V * par.get('hzs', v9.HZS) * rho * etav
         qhz, phz = m * (hs - RF.h_l(tc - SC)), m * w
         f = q / qhz
         qc = q + 0.95 * f * phz
@@ -391,14 +457,18 @@ def power_cool(par, q, ta, tw, xref=5.0, model=None):
 
 
 def datasheet(par):
-    # the bare compressor at 57.5 rps (no fan, no coil): its speed loss at the matching HeishaMon frequency
-    f = DS['rps'] / par.get('hzs', 1.044152)
+    """(cooling kW, input kW) of the bare compressor at the Series' datasheet point (no fan, no coil: its speed loss at
+    the matching HeishaMon frequency); None when the Series file has no compressor_datasheet."""
+    DS = v9.DS
+    if DS is None:
+        return None
+    f = DS['rps'] / par.get('hzs', v9.HZS)
     pc, etav, etai = _state(par, DS['te'], DS['tc'], f)
     ts = DS['te'] + DS['sh']
     rho = RF.rho_v(DS['te']) * v9.PH.kelvin(DS['te']) / v9.PH.kelvin(ts)
     hs = RF.h_v(DS['te']) + CPV * DS['sh']
     dh_is = RF.h_ps(pc, RF.s_v(DS['te']) + CPV * math.log(v9.PH.kelvin(ts) / v9.PH.kelvin(DS['te']))) - hs
-    m = V * DS['rps'] * rho * etav * (par.get('hzs', 1.044152) / 1.044152 if par.get('ds_flow') else 1.0)
+    m = v9.V * DS['rps'] * rho * etav * (par.get('hzs', v9.HZS) / v9.HZS if par.get('ds_flow') else 1.0)
     return m * (hs - RF.h_l(DS['tl'])), m * dh_is / etai + par.get('pf', 0.0) * f / 50.0
 
 
@@ -561,10 +631,10 @@ def cost(par, pts, xref, w_ds):
                 s += (math.log(f / mx) * 3) ** 2
         if OPT['pmax'] and x.get('pmax') and p > x['pmax'] * 1.02:
             s += (math.log(p / x['pmax']) * 3) ** 2
-    if w_ds > 0:
+    if w_ds > 0 and v9.DS is not None:
         try:
             qd, pd = datasheet(par)
-            s += w_ds * (math.log(qd / DS['q']) ** 2 + math.log(pd / DS['p']) ** 2)
+            s += w_ds * (math.log(qd / v9.DS['q']) ** 2 + math.log(pd / v9.DS['p']) ** 2)
         except (ValueError, ZeroDivisionError):
             s += 25.0
     return s
@@ -620,16 +690,20 @@ def load_points(models):
             for ta, tw, iq, ip in cooling_points(m):
                 pts.append({'src': 'cool', 'ta': float(ta), 'tw': float(tw), 'q': iq / 1000.0, 'p': ip / 1000.0,
                             'model': m, 'lim': lim, 'rh': 0.5, 'pmax': None, 'maxconf': conf})
-    if OPT.get('dedupe'):
-        ref = {(x['ta'], x['tw'], x['q'], round(x['p'], 4)) for x in pts if x['model'] == 'MDC07J3E5' and x['src'] != 'pan'}
-        pts = [x for x in pts if not (x['model'] == 'MDC09J3E5' and x['src'] != 'pan'
-                                      and (x['ta'], x['tw'], x['q'], round(x['p'], 4)) in ref)]
+    if OPT.get('dedupe'):                            # KEYMARK lists one test under several Models: keep the first
+        seen, kept = set(), []
+        for m in models:
+            mine = [x for x in pts if x['model'] == m]
+            key = lambda x: (x['ta'], x['tw'], x['q'], round(x['p'], 4))
+            kept += [x for x in mine if x['src'] == 'pan' or key(x) not in seen]
+            seen |= {key(x) for x in mine if x['src'] != 'pan'}
+        pts = kept
     pm = OPT.get('pin_max', 'none')
     pmod = OPT.get('pin_max_models')
     for x in pts:
         if pmod and x['model'] not in pmod:
             continue
-        if pm == '5j-low' and x['model'] == 'MDC05J3E5' and x['src'] == 'pan' and x['tw'] <= 35:
+        if pm == '5j-low' and x['model'] == models[0] and x['src'] == 'pan' and x['tw'] <= 35:   # the reference Model's
             x['src'], x['was'] = 'kmax', 'pan'
         elif pm == 'below' and ((x['src'] == 'pan' and not x.get('rated') and x.get('nominal') and x['q'] < 0.98 * x['nominal']) or
                                 (x['src'] == 'kmod' and x.get('load') and x['q'] < 0.9 * x['load'])):
@@ -670,7 +744,7 @@ def summarize(par, pts, xref):
                 kmin.setdefault(k, []).append(100 * (qq / x['q'] - 1))
         elif f:
             hz.setdefault(f"{x['model']}:{x['src']}", []).append(round(f, 1))
-    qd, pd = datasheet(par)
+    ds = datasheet(par)
     at_cap = {}
     for x, p, f, qq in res:
         if x.get('pmax') and x['p'] >= 0.97 * x['pmax']:
@@ -679,7 +753,8 @@ def summarize(par, pts, xref):
     return {'scores': {k: v9c._grp(v) for k, v in groups.items()}, 'unsolved': bad, 'at_current_cap': at_cap,
             'min_load_heat': {k: v9c._grp(v) for k, v in kmin.items()},
             'solved_hz': {k: [min(v), sorted(v)[len(v) // 2], max(v)] for k, v in hz.items()},
-            'datasheet': {'q_model': round(qd, 3), 'q': DS['q'], 'p_model': round(pd, 3), 'p': DS['p']},
+            'datasheet': None if ds is None else {'q_model': round(ds[0], 3), 'q': v9.DS['q'], 'p_model': round(ds[1], 3),
+                                                  'p': v9.DS['p']},
             'points': [{'model': x['model'], 'src': x['src'], 'ta': x['ta'], 'tw': x['tw'], 'q': x['q'], 'p': x['p'],
                         'p_model': round(p, 4) if p else None, 'hz_model': round(f, 2) if f else None}
                        for x, p, f, qq in res]}
@@ -696,9 +771,12 @@ def fit(free, fixed, pts, a, log=True):
     random.seed(1)
     best = None
     for k in range(a.starts):
-        x0 = [START.get(n, 0.02) * (1 + random.uniform(-0.15, 0.15)) for n in names]
-        th, c = v9.nelder_mead(f, x0, [STEP.get(n, 0.02) for n in names], a.iter)
-        th, c = v9.nelder_mead(f, th, [STEP.get(n, 0.02) / 4 for n in names], a.iter // 2)
+        x0 = [start_step(n, a.models_list)[0] * (1 + random.uniform(-0.15, 0.15)) for n in names]
+        steps = [start_step(n, a.models_list)[1] for n in names]
+        if not names:                                  # everything fixed (--base with nothing new): just evaluate
+            return unpack([]), f([])
+        th, c = v9.nelder_mead(f, x0, steps, a.iter)
+        th, c = v9.nelder_mead(f, th, [v / 4 for v in steps], a.iter // 2)
         if log:
             print(f'start {k}: cost {c:.4f} ' + ' '.join(f'{n}={unpack(th)[n]:.4g}' for n in names), flush=True)
         if best is None or c < best[1]:
@@ -708,6 +786,7 @@ def fit(free, fixed, pts, a, log=True):
 
 def _lomo(job):
     opt, held, free, fixed, models, a = job
+    apply_series(series_of(models))                  # a pool process: its own thread's refrigerant
     OPT['pmax'], OPT['skip_low'] = a.pmax, a.skip_low_maxhz
     OPT['pin_above'], OPT['pin_plaus'] = a.pin_min_above, a.pin_plaus
     OPT['cool'], OPT['w_cool'] = a.cool, a.w_cool
@@ -762,7 +841,10 @@ def main():
     ap.add_argument('--pin-min-above', type=float, default=-99.0)
     ap.add_argument('--model-offset', action='store_true')
     ap.add_argument('--model-fan', action='store_true')
-    ap.add_argument('--fan-tie', type=float, default=0.0, help="9J fan scale = 7J's x this (0: own fs)")
+    ap.add_argument('--fan-tie', type=float, default=0.0, help="--fan-tie-models A,B: B's fan scale = A's x this (0: own fs)")
+    ap.add_argument('--fan-tie-models', default='', help='A,B for --fan-tie (default: the 7J and the 9J, as the SVA rounds)')
+    ap.add_argument('--base', default='', help='params JSON of a fitted Series: fix its parameters, fit only the new '
+                                               'Models of --models (one Model added to a Series)')
     ap.add_argument('--pin-plaus', type=float, default=0.0)
     ap.add_argument('--cool', action='store_true')
     ap.add_argument('--cv-range', default='0,0.3')
@@ -794,6 +876,10 @@ def main():
     a, _ = ap.parse_known_args()
     t0 = time.time()
     models = a.models.split(',')
+    a.models_list = models
+    series = apply_series(series_of(models))
+    if a.w_datasheet > 0 and series['DS'] is None:
+        print(f"note: series/{series['series']}.yaml has no compressor_datasheet: no datasheet anchor", flush=True)
     OPT['pmax'], OPT['skip_low'] = a.pmax, a.skip_low_maxhz
     OPT['pin_above'], OPT['pin_plaus'] = a.pin_min_above, a.pin_plaus
     OPT['cool'], OPT['w_cool'] = a.cool, a.w_cool
@@ -806,8 +892,9 @@ def main():
         free |= {'off_' + m for m in models[1:]}
     if a.model_fan:
         free |= {'fs_' + m for m in models[1:]}
+    tie = tuple(filter(None, a.fan_tie_models.split(','))) or LEGACY_FAN_TIE
     if a.fan_tie:
-        free.discard('fs_MDC09J3E5')
+        free.discard('fs_' + tie[1])
     fixed = {'fan_tie': a.fan_tie, 'dform': {'share': 0, 'abs': 1, 'tri': 2, 'ramp': 3, 'spread': 4}[a.defrost_form], 'b': a.b, 'split': a.split, 'fan_slope': a.fan_slope, 'fan_r20': a.fan_r20, 'fan_ta': a.fan_ta,
              'fan_exp': a.fan_exp, 'ds_flow': a.ds_flow, 'cv_range': tuple(float(v) for v in a.cv_range.split(','))}
     for kv_ in filter(None, a.fix.split(',')):
@@ -815,14 +902,25 @@ def main():
         fixed[k_] = float(v_)
     fixed['sc_mode'] = {'fixed': 0, 'ret': 1, 'lin': 2, 'eps': 3, 'rettw': 4}[a.sc_mode]
     fixed['_fixed'] = tuple(k.split('=')[0] for k in filter(None, a.fix.split(',')))
+    if a.fan_tie and a.fan_tie_models:               # stored with the set (old sets: the 7J/9J pair)
+        fixed['fan_tie_pair'] = list(tie)
     for k_ in ('b', 'split'):
         if k_ in free:
             fixed.pop(k_, None)
+    base_doc = None
+    if a.base:
+        base_doc = json.load(open(a.base))
+        base_par = load_params(a.base)
+        if series_of(base_doc['models']) != series['series']:
+            raise SystemExit(f"--base {a.base}: Series {series_of(base_doc['models'])}, --models {series['series']}")
+        free, fixed = base_split(base_par, base_doc['models'], models, free, fixed)
     OPT['pan_flow'] = a.pan_flow
     OPT['cert'] = a.cert
     OPT['cert_nofrost'], OPT['km_fix'] = a.cert_nofrost, a.km_fix
     OPT['coil_phys'] = a.coil_phys
     pts_all = load_points(models)
+    if base_doc is not None:                          # only the new Models' points: the base Models' are fitted
+        pts_all = [x for x in pts_all if x['model'] not in base_doc['models']]
     pts = [x for x in pts_all if x['model'] != a.holdout_model and
            (a.sources == 'all' or (a.sources == 'keymark' and x.get('rated')) or (x['src'] == 'pan' or x.get('was') == 'pan') == (a.sources == 'panasonic')) and x['ta'] >= a.tmin]
     OPT['tmin'] = a.tmin
@@ -835,9 +933,17 @@ def main():
         free = free | set(filter(None, SPEED_OPTIONS[selection['best']].split(',')))
     elif a.speed == 'all':
         free = free | set(SPEED_TERMS)
+    if base_doc is not None:                          # --base: shared terms stay the base set's (no speed terms added)
+        new = [m for m in models if m not in base_doc['models']]
+        free = {n for n in free if model_of(n) in new}
     par, c = fit(free, fixed, pts, a)
     best = (None, c)
-    doc = {'study': 'simple_v9d', 'seconds': round(time.time() - t0, 1), 'models': models, 'free': sorted(free), 'opt': dict(OPT),
+    if base_doc is not None:                          # the set covers the base Models and the new ones
+        models_out = list(base_doc['models']) + [m for m in models if m not in base_doc['models']]
+    else:
+        models_out = models
+    doc = {'study': 'simple_v9d', 'seconds': round(time.time() - t0, 1), 'models': models_out, 'series': series['series'],
+           'base': a.base or None, 'free': sorted(free), 'opt': dict(OPT),
            'xref': a.xref, 'w_datasheet': a.w_datasheet, 'n_points': len(pts), 'cost': round(best[1], 5),
            'holdout_model': a.holdout_model, 'speed': a.speed, 'ridge': a.ridge, 'selection': selection,
            'free_final': sorted(free), 'params': par, **summarize(par, pts_all, a.xref)}

@@ -32,12 +32,18 @@ import time
 
 from . import cycle as v9
 
-RF, V, HZS, SC, SH, CPV, DS = v9.RF, v9.V, v9.HZS, v9.SC, v9.SH, v9.CPV, v9.DS
+RF, SC, SH, CPV = v9.RF, v9.SC, v9.SH, v9.CPV          # V, HZS, DS: the Series' (v9.use_series)
 # rated heating air flow per Model (service manual PAPAMY2003034CE specification tables): 39.8 / 43.3 / 53.2 m³/min at
 # 520 / 560 / 670 rpm; the coil air flow g and the fan power scale with it (fan power ~ speed³)
 AIR = {'MDC05J3E5': 39.8, 'MDC07J3E5': 43.3, 'MDC09J3E5': 53.2}   # v9b only (reference)
 FAN_PTS = [(33.0, 520.0), (47.0, 560.0), (60.0, 670.0)]          # (≈ rated Hz, rated rpm) of 5J / 7J / 9J
 FAN_EXP = [0.75]
+J_FAN_PTS = list(FAN_PTS)                                       # the default curve (a Series file's fan_curve overrides)
+
+
+def use_fan_curve(pts) -> None:
+    """The fan curve of the Series being fitted ([(Hz, rpm), (Hz, rpm), (Hz, rpm)]); None: the default (J) curve."""
+    FAN_PTS[:] = list(pts) if pts else J_FAN_PTS
 
 
 def rpm(f):
@@ -69,7 +75,7 @@ def cycle(par, te, tc, f):
     hs = RF.h_v(te) + CPV * SH
     dh_is = RF.h_ps(pc, RF.s_v(te) + CPV * math.log(v9.PH.kelvin(tsuc) / v9.PH.kelvin(te))) - hs
     w = dh_is / etai
-    m = V * HZS * rho * etav
+    m = v9.V * v9.HZS * rho * etav
     return m * (hs + 0.95 * w - RF.h_l(tc - SC)), m * w
 
 
@@ -91,14 +97,14 @@ def power(par, q, ta, tw, rh, xref=5.0, f_fixed=None, gs=1.0):
 
 
 def datasheet(par):
-    f = DS['rps'] / HZS
-    pc, etav, etai = _state(par, DS['te'], DS['tc'], f)
-    ts = DS['te'] + DS['sh']
-    rho = RF.rho_v(DS['te']) * v9.PH.kelvin(DS['te']) / v9.PH.kelvin(ts)
-    hs = RF.h_v(DS['te']) + CPV * DS['sh']
-    dh_is = RF.h_ps(pc, RF.s_v(DS['te']) + CPV * math.log(v9.PH.kelvin(ts) / v9.PH.kelvin(DS['te']))) - hs
-    m = V * DS['rps'] * rho * etav
-    return m * (hs - RF.h_l(DS['tl'])), m * dh_is / etai
+    f = v9.DS['rps'] / v9.HZS
+    pc, etav, etai = _state(par, v9.DS['te'], v9.DS['tc'], f)
+    ts = v9.DS['te'] + v9.DS['sh']
+    rho = RF.rho_v(v9.DS['te']) * v9.PH.kelvin(v9.DS['te']) / v9.PH.kelvin(ts)
+    hs = RF.h_v(v9.DS['te']) + CPV * v9.DS['sh']
+    dh_is = RF.h_ps(pc, RF.s_v(v9.DS['te']) + CPV * math.log(v9.PH.kelvin(ts) / v9.PH.kelvin(v9.DS['te']))) - hs
+    m = v9.V * v9.DS['rps'] * rho * etav
+    return m * (hs - RF.h_l(v9.DS['tl'])), m * dh_is / etai
 
 
 def unpack(th, b, split):
@@ -153,7 +159,7 @@ def cost(th, pts, xref, b, split, w_ds):
                 s += (math.log(f / mx) * 3) ** 2
     try:
         qd, pd = datasheet(par)
-        s += w_ds * (math.log(qd / DS['q']) ** 2 + math.log(pd / DS['p']) ** 2)
+        s += w_ds * (math.log(qd / v9.DS['q']) ** 2 + math.log(pd / v9.DS['p']) ** 2)
     except (ValueError, ZeroDivisionError):
         s += 25.0
     return s
@@ -185,7 +191,7 @@ def summarize(par, pts, xref):
     return {'scores': {k: _grp(v) for k, v in groups.items()}, 'unsolved': bad,
             'min_load_heat': {k: _grp(v) for k, v in kmin.items()},
             'solved_hz': {k: [min(v), sorted(v)[len(v) // 2], max(v)] for k, v in hz.items()},
-            'datasheet': {'q_model': round(qd, 3), 'q': DS['q'], 'p_model': round(pd, 3), 'p': DS['p']},
+            'datasheet': {'q_model': round(qd, 3), 'q': v9.DS['q'], 'p_model': round(pd, 3), 'p': v9.DS['p']},
             'points': [{'model': x['model'], 'src': x['src'], 'ta': x['ta'], 'tw': x['tw'], 'q': x['q'], 'p': x['p'],
                         'p_model': round(p, 4) if p else None, 'hz_model': round(f, 2) if f else None}
                        for x, p, f, qq in res]}
@@ -207,6 +213,7 @@ def main():
     FAN_EXP[0] = a.fan_exp
     t0 = time.time()
     models = a.models.split(',')
+    v9.use_series(v9.series_of(models))
     pts = load_points(models)
     random.seed(1)
     best = None

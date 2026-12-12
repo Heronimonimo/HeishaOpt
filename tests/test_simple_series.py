@@ -1,0 +1,85 @@
+"""The Simple-model fit is Series-generic (12 Dec 2026): the Series' hardware comes from its Series file (refrigerant,
+displacement, rps per Hz, compressor datasheet, fan curve), per-Model parameters get start values for any Model, the
+fan tie and the reference Model are data, and --base adds one Model to a fitted Series. The J keeps its values."""
+import os, sys
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE); sys.path.insert(0, ROOT)
+from tools.modelbuild.simple import model as M, cycle as C, fan_curve as F
+from tools.modelbuild import check_model as CM
+
+J = ["MDC05J3E5", "MDC07J3E5", "MDC09J3E5"]
+L = ["WDG05LE5", "WDG07LE5", "WDG09LE5"]
+
+# ---- the Series' hardware from the Series file; the J values as the code had them before
+assert M.series_of(J) == "J" and M.series_of(L) == "L"
+try:
+    M.series_of(["MDC05J3E5", "WDG05LE5"])
+    raise AssertionError("a fit over two Series must be refused")
+except SystemExit:
+    pass
+hw = M.apply_series("J")
+assert hw["fluid"] == "R32" and C.V == 2.4e-5 and C.HZS == 1.044152
+assert C.DS == dict(te=7.0, tc=55.0, sh=8.0, tl=55.0, rps=57.5, q=6.845, p=2.489), C.DS
+assert F.FAN_PTS == [(33.0, 520.0), (47.0, 560.0), (60.0, 670.0)]
+assert C.RF._TL.f is C.RF.FLUIDS["R32"]
+hw = M.apply_series("L")
+assert C.RF._TL.f is C.RF.FLUIDS["R290"]
+assert hw["fluid"] == "R290" and C.V == 4.2e-5 and C.HZS == 1.0 and C.DS is None, hw
+assert F.FAN_PTS == F.J_FAN_PTS                          # no fan_curve in the L file: the default curve
+assert M.datasheet({"cv": 0.03, "e0": 0.8, "e1": 0.3}) is None
+M.apply_series("J")
+
+# ---- start values: the J's as listed, any other Model from its Model file
+assert M.start_step("fs_MDC07J3E5", J) == (1.1, 0.1) and M.start_step("fm_MDC09J3E5_c", J) == (85.0, 6.0)
+assert M.start_step("hzs", J) == (1.0, 0.08) and M.start_step("off_MDC07J3E5", J) == (0.02, 0.02)
+s, st = M.start_step("fs_WDG07LE5", L)
+assert abs(s - 490 / 440) < 1e-12 and st == 0.1, s            # rated fan speed / the reference Model's (the first)
+assert abs(M.start_step("fs_WDG09LE5", L)[0] - 560 / 440) < 1e-12
+assert M.start_step("fs_NOPE", L) == (1.0, 0.1)                # unknown fan speed: 1.0
+fm, _ = M.start_step("fm_WDG07LE5_c", L)
+assert fm == max(mx for _o, _mn, mx in C.read_model("WDG07LE5")[1])
+assert M.start_step("off_WDG07LE5", L) == (0.02, 0.02)
+assert M.model_of("fm_WDG07LE5_c") == "WDG07LE5" and M.model_of("fs_X") == "X" and M.model_of("off_X") == "X"
+assert M.model_of("hzs") is None
+
+# ---- the fan tie: old sets (no pair stored) tie the 9J to the 7J; a stored pair any two Models
+par = {"fs_MDC07J3E5": 1.3, "fan_tie": 1.0}
+assert M.fan_tie_pair(par) == ("MDC07J3E5", "MDC09J3E5")
+assert M.rpm(par, 40.0, 0.0, "MDC09J3E5") == M.rpm(par, 40.0, 0.0, "MDC07J3E5")
+par = {"fs_WDG07LE5": 1.2, "fan_tie": 1.5, "fan_tie_pair": ["WDG07LE5", "WDG09LE5"]}
+assert abs(M.rpm(par, 40.0, 0.0, "WDG09LE5") - 1.5 * M.rpm(par, 40.0, 0.0, "WDG07LE5")) < 1e-9
+
+# ---- --base: the base set fixed, only the new Model's own parameters free
+base = M.load_params(os.path.join(ROOT, "tools/modelbuild/simple/params/sva19_kmA.json"))
+free, fixed = M.base_split(base, ["MDC05J3E5", "MDC07J3E5"], J,
+                           {"hzs", "ks", "pfac", "fs_MDC07J3E5", "fs_MDC09J3E5", "off_MDC09J3E5"}, {"b": 3.0, "_fixed": ("fw",)})
+assert free == {"fs_MDC09J3E5", "off_MDC09J3E5"}, free
+assert all(fixed[k] == base[k] for k in base if k not in free and k not in ("_fixed", "fan_tie"))
+assert set(M.BASE) | {"fw"} <= set(fixed["_fixed"])
+assert fixed["fan_tie"] == 0.0                                  # the base set tied the 9J to the 7J: the new 9J gets its own
+names, _unpack = M.make_unpack(free, fixed)
+assert names == ["fs_MDC09J3E5", "off_MDC09J3E5"], names       # nothing shared refitted
+for bad in ({"hzs"}, set()):
+    try:
+        M.base_split(base, J, J, bad, {}) if not bad else M.base_split(base, ["MDC05J3E5"], J, bad, {})
+        raise AssertionError("--base with nothing new to fit must be refused")
+    except SystemExit:
+        pass
+
+# ---- check_model: which case and the round to write
+case, body = CM.fit_plan("WDG07LE5", "SVX")
+assert case == "new Series" and '--models WDG05LE5,WDG07LE5,WDG09LE5' in body and 'round: "SVX"' in body and "--base" not in body
+import json, shutil, tempfile                                   # a J set without the 9J: the 9J is one Model added
+tmp = tempfile.mkdtemp(dir=os.path.join(ROOT, "tools/modelbuild/simple"))
+try:
+    d = json.load(open(os.path.join(CM.PARAMS, "sva19_kmA.json")))
+    d["models"] = ["MDC05J3E5", "MDC07J3E5"]
+    json.dump(d, open(os.path.join(tmp, "sva19_kmA.json"), "w"))
+    CM.PARAMS = tmp
+    assert [r for r in CM.check("MDC09J3E5") if r[0] == "fitted"][0][2].startswith("add Model")
+    case, body = CM.fit_plan("MDC09J3E5", "SVX9")
+    assert case == "add Model" and "--base tools/modelbuild/simple/" in body and "/sva19_kmA.json" in body, body
+    assert "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 " in body and "--km-fix" in body and "--model-fan" in body
+    assert "--fan-tie" not in body
+finally:
+    shutil.rmtree(tmp)
+print("simple series-generic fit ok")

@@ -55,11 +55,42 @@ By hand instead of step 4: download the artifacts, `python -m tools.modelbuild.p
 2. **HeishaMon name**: an entry in `hw/hardware/heishamon_models.yaml` (`outdoor_code` or `same_as`).
 3. **Check**: `python -m tools.modelbuild.check_model <code>` lists what is still missing, each with what to do:
    operating range (Series file), frequency range and maximum, table points, a fitted parameter set, the HeishaMon name.
-4. **Fit**, when no parameter set includes the Model yet (a new Series always): a fit round with module
-   `simple.model` (like SVA19), its result into `simple/params/`; validate it (`validate_oem.py`, round like SVA19V)
-   and record the outcome in `config/map_validation.yaml`.
+4. **Fit**, when no parameter set includes the Model yet. `check_model <code>` says which case applies, and
+   `python -m tools.modelbuild.check_model <code> --round <NAME>` prints the round to save as
+   `config/rounds/<NAME>.yaml`:
+   - *Add Model* — its Series has a fitted set in `simple/params/`. The round runs `simple.model --base <that set>
+     --models <its Models>,<code>` with the set's own flags: every shared Series parameter and the base Models' own
+     stay fixed; only the new Model's fan scale (`--model-fan`; start: its rated fan speed / the reference Model's)
+     is fitted, on its own table points. The output covers the base Models and the new one: save it as
+     `simple/params/<name>_km*.json`.
+   - *New Series* — see "How to add a Series" below.
+
+   Then validate (`validate_oem.py`, a round like SVA19V: `--params <set> --model <code> --air wx --start-opts S0
+   --full-slots` on the Model's public units) and record the outcome in `config/map_validation.yaml`.
 5. **Maps**: as above, with the Model in the round's `maps.models` (or `models: "ready"`). After the publish pull
    request is merged the Model is supported: `docs/supported-models.md` shows it.
+
+## How to add a Series
+
+1. **Series file** `hw/hardware/series/<S>.yaml` with, for the fit: `refrigerant` (one of `hw/hardware/refrigerants`),
+   `constants.compressor_displacement_m3`, `frequency_grid_outdoor_c` and `operating_range.heating`. Optional:
+   - `constants.compressor_rps_per_hz` — compressor revolutions per HeishaMon Hz (without: 1.0; fit `hzs`);
+   - `compressor_datasheet` (evaporating, condensing, superheat, liquid, rps, cooling and input kW) — the anchor
+     `--w-datasheet` weighs (without: no datasheet anchor; the fit prints a note);
+   - `fan_curve: {value: [[Hz, rpm], [Hz, rpm], [Hz, rpm]], source}` — the fan speed over the frequency (without:
+     the J curve of `simple/fan_curve.py`).
+2. **Model files** as in "How to add a Model" (steps 1–3), each with `fan_rated_rpm`: the fan-scale start of every
+   Model but the reference (the first in `--models`) is its rated fan speed / the reference's.
+3. **Fit round**: `python -m tools.modelbuild.check_model <code> --round <NAME>` fills
+   `config/round_templates/new_series.yaml` (A: defrost level free; B: plus the EN 14511 A2/W35 declarations,
+   `--cert --cert-nofrost`). The fit evaluates with the Series' refrigerant, displacement and fan curve; one fit covers
+   one Series (`--models` of two Series is refused). J-only options stay opt-in: `--km-fix`, `--pin-max-models`,
+   `--fan-tie R --fan-tie-models A,B` (B's fan scale = A's × R; without `--fan-tie-models` the 7J/9J pair, as the
+   SVA rounds), `--pin-max 5j-low` (acts on the reference Model).
+4. **Plausible?** No parameter at a bound (`fs_` 0.7–1.8, `pfac` 0.7–1.3, `hzs` 0.6–1.6, `cv` at its `--cv-range`
+   ends, `fm_` 25–120) and the table electricity MAPE near the J's (SVA19: all-points about 4 %). Then save the
+   two sets as `simple/params/<name>_kmA.json` / `_kmB.json` and validate on the Series' public units (one
+   `validate_oem` job per Model and set, as SVA19V). After that the Models join a map round.
 
 ## Rounds
 

@@ -8,12 +8,13 @@ The empirical "heat per Hz" and "fraction of Carnot" of the simple model (v5/v7,
   heat         Q = ṁ · (h_suction + 0.95·w − h_liquid)          electricity  P = ṁ·w + fan(Hz) + 10 W controls
   defrost      P /= (1 − min(0.5, d · frost per kg air · 1000))
 Fitted: cv, e0, e1, g, d (5). Fixed: b (per job), split 0.5, displacement V and hzs from the Series file, and the
-compressor datasheet point (9KD240: evaporating 7, condensing 55, suction 15, liquid 55 °C, 57.5 rps: 6845 W cooling,
-2489 W input) as an anchor. Table points: the Model file's table_points (Panasonic + KEYMARK; min_load points at the
+compressor datasheet point of the Series file (compressor_datasheet; J: 9KD240 at evaporating 7, condensing 55,
+suction 15, liquid 55 °C, 57.5 rps: 6845 W cooling, 2489 W input) as an anchor. Table points: the Model file's table_points (Panasonic + KEYMARK; min_load points at the
 Model's min_hz). Output: models/<name>.json (parameters, scores) and models/<name>_units.md.
 """
 import argparse
 import json
+import functools
 import math
 import os
 import random
@@ -26,9 +27,64 @@ from .. import core
 RF = core.load_module('refrigerant')
 PH = core.load_module('models.physics')        # the physical constants and moist-air formulas (physics.yaml)
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
-V, HZS = 2.4e-5, 1.044152          # J Series file: 9KD240 24.0 cm³; hzs from the J fit (rps per HeishaMon Hz)
 SC, SH, CPV = 3.0, 5.0, 1.1
-DS = dict(te=7.0, tc=55.0, sh=8.0, tl=55.0, rps=57.5, q=6.845, p=2.489)   # Panasonic 9KD240XCA21 datasheet (P-JIS)
+# The Series' hardware (use_series): displacement V (m³), revolutions per second per HeishaMon Hz HZS (the default
+# where hzs is not fitted), the compressor datasheet anchor DS (None: the Series has none), the refrigerant and the
+# fan curve. Read from the Series file, never written here.
+V = HZS = DS = None
+SERIES = None
+SERIES_DIR = os.path.join(ROOT, 'tools/modelbuild/hw/hardware')
+DS_KEYS = {'te': 'evaporating_c', 'tc': 'condensing_c', 'sh': 'superheat_k', 'tl': 'liquid_c', 'rps': 'rps',
+           'q': 'cooling_kw', 'p': 'input_kw'}
+
+
+@functools.lru_cache(maxsize=None)
+def series_hw(series: str) -> dict:
+    """The fit's hardware of one Series from its Series file (hw/hardware/series/<series>.yaml): refrigerant,
+    displacement, rps per Hz (1.0 when the file has none: then fit hzs), the compressor datasheet point (None when
+    the file has none or any of its values is unknown) and the fan curve [(Hz, rpm), ...] (None: fan_curve.py's)."""
+    HC = core.load_module('hardware_config')
+    doc = HC.load_series(SERIES_DIR).get(series)
+    if doc is None:
+        raise SystemExit(f'no Series file hw/hardware/series/{series}.yaml')
+    c = HC.constants(doc)
+    if c.get('compressor_displacement_m3') is None:
+        raise SystemExit(f'series/{series}.yaml: constants.compressor_displacement_m3 is needed for the fit')
+    ds = doc.get('compressor_datasheet') or {}
+    dsv = {k: HC.value(ds.get(f)) for k, f in DS_KEYS.items()}
+    fan = HC.value(doc.get('fan_curve'))
+    return {'series': series, 'fluid': c['_fluid'], 'V': float(c['compressor_displacement_m3']),
+            'HZS': float(c.get('compressor_rps_per_hz', 1.0)),
+            'DS': {k: float(v) for k, v in dsv.items()} if ds and None not in dsv.values() else None,
+            'fan_pts': [tuple(float(v) for v in pt) for pt in fan] if fan else None}
+
+
+def use_series(series: str) -> dict:
+    """Make the cycle compute for this Series (its refrigerant for this thread, V, HZS, DS, the fan curve)."""
+    global V, HZS, DS, SERIES
+    hw = dict(series_hw(series))
+    RF.use_fluid(hw['fluid'])
+    V, HZS, DS, SERIES = hw['V'], hw['HZS'], hw['DS'], series
+    from . import fan_curve
+    fan_curve.use_fan_curve(hw['fan_pts'])
+    return hw
+
+
+@functools.lru_cache(maxsize=None)
+def _model_files() -> dict:
+    return core.load_module('hardware_config').load_models(SERIES_DIR)
+
+
+def series_of(models) -> str:
+    """The one Series of these Models (their Model files' series); a fit covers one Series."""
+    files = _model_files()
+    found = {m: (files.get(m) or {}).get('series') for m in models}
+    missing = [m for m, s in found.items() if not s]
+    if missing:
+        raise SystemExit(f'no Model file (or no series) for {", ".join(missing)}')
+    if len(set(found.values())) != 1:
+        raise SystemExit('one Series per fit: ' + ', '.join(f'{m} {s}' for m, s in found.items()))
+    return next(iter(found.values()))
 
 
 # ------------------------------------------------------------------------ moist air (same as the simple model)
@@ -341,6 +397,7 @@ def main():
     ap.add_argument('--starts', type=int, default=3)
     a, _ = ap.parse_known_args()
     t0 = time.time()
+    use_series(series_of([a.model]))
     pts, lim = read_model(a.model)
     random.seed(1)
     best = None
@@ -360,7 +417,7 @@ def main():
     os.makedirs('models', exist_ok=True)
     json.dump(doc, open(f'models/{a.name}.json', 'w'), indent=1)
     s = doc['scores']
-    lines = [f"# {a.name}: simple v9 (R32 cycle) on {a.model} table points", '',
+    lines = [f"# {a.name}: simple v9 ({SERIES} cycle) on {a.model} table points", '',
              "params: " + ', '.join(f'{k}={v:.4g}' for k, v in par.items()),
              f"table electricity MAPE/bias: all {s['all']['mape']}/{s['all']['bias']:+} %  " +
              '  '.join(f"{k} {v['n']}/{v['mape']}/{v['bias']:+}" for k, v in sorted(s.items()) if k != 'all'),

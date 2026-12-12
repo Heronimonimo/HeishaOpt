@@ -1,0 +1,19 @@
+# Template: one more Model of a Series that is fitted already (check_model fills it in: python -m
+# tools.modelbuild.check_model <code>). Copy to config/rounds/<ROUND>.yaml. --base fixes every parameter of the
+# Series' set (its shared terms and the base Models' own); fitted are only the new Model's fan scale (--model-fan)
+# and its points are the only ones scored. The output set covers the base Models and the new one: save it as
+# simple/params/<round>_km*.json next to the base set, then validate the new Model on public units (validate_oem).
+round: "ROUND"
+note: "ROUND: MODEL added to the SERIES Series on BASE."
+series: "SERIES"
+rows: 0
+outer: 1
+jobs:
+  - name: "ROUND-km"
+    module: "simple.model"
+    units: [0]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--base BASE --models MODELS FLAGS"
+    extra: ""

@@ -313,6 +313,7 @@ def main():
         fn, key = a.anchor.rsplit(':', 1)
         ANCHOR = AN.Field(json.load(open(fn))['anchors'][key])
     pdoc = json.load(open(a.params))
+    SV9.apply_series(SV9.series_of([a.model]))     # the Model's Series: refrigerant, displacement, rps per Hz, fan curve
     par = pdoc['params']
     if isinstance(par.get('cv_range'), list):
         par['cv_range'] = tuple(par['cv_range'])
