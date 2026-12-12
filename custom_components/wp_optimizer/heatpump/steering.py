@@ -11,7 +11,7 @@ from .water_target import DEEP_KINDS, HOLD_KINDS, MIN_AIM_HZ, Decision, Live, Ta
 from ..models.rounding import rnd
 
 _LIVE = CFG["live"]
-RUNNING_HZ = _LIVE["running_hz"]            # the compressor runs above this frequency (as util.RUNNING_HZ; util needs HA)
+RUNNING_HZ = _LIVE["running_hz"]            # the compressor runs above this frequency (ha/states.py uses this one)
 FREQ_AVG_S = _LIVE["freq_avg_s"]            # mean frequency for diagnostics
 OUTLET_WINDOW_S = _LIVE["outlet_window_s"]  # the outlet readings of this long count for choosing an aimed target
 OUTLET_KNOWN_S = _LIVE["outlet_known_s"]    # ... once they cover at least this long

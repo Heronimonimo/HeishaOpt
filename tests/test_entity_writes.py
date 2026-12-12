@@ -44,7 +44,7 @@ c.water_x = None
 assert SN._radiator_heat(c) is None
 c.water_x = 10.0
 _p = c.params()
-assert SN._radiator_heat(c) == (round(M.emit(_p, 10.0), 2) if _p.water_mass > 0 else None), (SN._radiator_heat(c), _p.water_mass)
+assert SN._radiator_heat(c) == (round(M.emit(_p, 10.0), 3) if _p.water_mass > 0 else None), (SN._radiator_heat(c), _p.water_mass)
 # the Reference table tells the panel how the alternative sensor shifts the reading the frequency steps go by
 ar = SN._alt_reading_attrs(c)
 assert set(ar) == {"available", "in_use", "offset_k", "slope", "offset_from", "reading_offset_off", "state"}, ar

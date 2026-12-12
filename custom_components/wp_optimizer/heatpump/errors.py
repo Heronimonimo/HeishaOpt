@@ -15,6 +15,7 @@ import re
 import time as _time
 
 from ..config import CFG, load as _load
+from ..ha.states import iso_time
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -106,11 +107,6 @@ class ErrorWatch:
         return None
 
 
-def _iso(ts) -> str | None:
-    if ts is None:
-        return None
-    from homeassistant.util import dt as dt_util
-    return dt_util.utc_from_timestamp(float(ts)).isoformat()
 
 
 class HeatPumpErrors:
@@ -182,9 +178,9 @@ class HeatPumpErrors:
         if h is not None:
             m = meaning(h["code"])
             out.update(code=h["code"], meaning=m["meaning"], source=m["source"],
-                       first_seen=_iso(h["first_seen"]), last_seen=_iso(h["last_seen"]))
+                       first_seen=iso_time(h["first_seen"]), last_seen=iso_time(h["last_seen"]))
         out["history"] = [{"code": e["code"], "meaning": meaning(e["code"])["meaning"],
-                           "first_seen": _iso(e["first_seen"]), "last_seen": _iso(e["last_seen"]),
+                           "first_seen": iso_time(e["first_seen"]), "last_seen": iso_time(e["last_seen"]),
                            "seen": "appeared" if e.get("new") else "present at the first start"}
                           for e in reversed(self.watch.history)]
         return out

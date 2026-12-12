@@ -105,8 +105,8 @@ class Stub(PM.PumpMixin):
 tb = Stub(pump_curve=Curve()).loop_dt_table()
 assert all(dt == 3.2 for _, dt in tb), tb             # steered but no plan yet (no pump flow chosen): the ΔT aimed for
 tb = Stub(pump_curve=Curve(), pump_base=60, settings={"control_pump": False, "pump_min_flow": 10.0, "pump_dt_k": 3.2}).loop_dt_table()
-assert all(abs(dt - round(PC.delta_t(q, 12.0), 3)) < 1e-9 for q, dt in tb)
-assert all(abs(dt - round(PC.delta_t(q, 12.3), 3)) < 1e-9 for q, dt in Stub(_lpm_heating=12.3).loop_dt_table())
+assert all(abs(dt - round(PC.delta_t(q, 12.0), 2)) < 1e-9 for q, dt in tb)
+assert all(abs(dt - round(PC.delta_t(q, 12.3), 2)) < 1e-9 for q, dt in Stub(_lpm_heating=12.3).loop_dt_table())
 assert all(dt == 3.2 for _, dt in Stub().loop_dt_table())
 assert all(dt == 3.2 for _, dt in Stub(_lpm_heating=1.2).loop_dt_table())      # the slow pump of an off step: not used
 assert Stub(sources={}).loop_dt_table() is None

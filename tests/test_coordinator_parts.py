@@ -46,12 +46,12 @@ t0 = 1_000_000.0
 for k in range(5):                                                      # 5 readings over 240 s: span too short
     assert c._cop(t0 + 60 * k, 3.0, 1.0) is None
 assert c._cop(t0 + 300, 3.0, 1.0) == 3.0                                # 6 readings over 300 s
-assert c._cop(t0 + 360, 6.0, 1.0) == 3.4                                # net heat / electricity, to 0.1
-assert c._cop(t0 + 420, None, 1.0) == 3.4 and c._cop(t0 + 430, 3.0, None) == 3.4   # a missing value is skipped
+assert c._cop(t0 + 360, 6.0, 1.0) == 3.43                                # net heat / electricity, to the cop decimals (settings.yaml rounding)
+assert c._cop(t0 + 420, None, 1.0) == 3.43 and c._cop(t0 + 430, 3.0, None) == 3.43   # a missing value is skipped
 n = len(c._cop_win)
-assert c._cop(t0 + 440, -2.0, 1.0) == 3.4 and len(c._cop_win) == n     # a defrost (negative heat) is skipped
+assert c._cop(t0 + 440, -2.0, 1.0) == 3.43 and len(c._cop_win) == n     # a defrost (negative heat) is skipped
 c.dhw_now = True                                                        # hot water: not space heating
-assert c._cop(t0 + 450, 9.0, 1.0) == 3.4 and len(c._cop_win) == n
+assert c._cop(t0 + 450, 9.0, 1.0) == 3.43 and len(c._cop_win) == n
 c.dhw_now = False
 assert c._cop(t0 + 361 + 900, 3.0, 1.0) is None and len(c._cop_win) == 1   # older than 15 min dropped
 hass, c = T0.setup(T0.fc)

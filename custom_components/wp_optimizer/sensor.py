@@ -13,7 +13,7 @@ from .const import FIT_UNITS, FITTED_KEYS, NUM_BY_KEY, SRC_ALT
 from .models.defrost import OFFSET_MIN_H
 from .models.house_model import emit
 from .ha.entity import WpoListeningEntity
-from .heatpump.errors import _iso
+from .ha.states import iso_time as _iso
 from .models.rounding import rnd
 
 

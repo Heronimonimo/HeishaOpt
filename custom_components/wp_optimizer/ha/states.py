@@ -6,9 +6,9 @@ import math
 from homeassistant.core import HomeAssistant
 
 from ..config import CFG
+from ..heatpump.steering import RUNNING_HZ   # the compressor runs above this frequency
 
 _LIVE = CFG["live"]
-RUNNING_HZ = _LIVE["running_hz"]            # the compressor runs above this frequency ...
 RUNNING_HEAT_KW = _LIVE["running_heat_kw"]  # ... or, without a frequency, above this heat output
 
 UNKNOWN_STATES = ("unknown", "unavailable", "none", "")
@@ -53,3 +53,12 @@ def stored_state(hass, entity_id: str | None):
     else:
         st = getattr(data, "last_states", {}).get(entity_id)
     return st.state if st is not None else None
+
+
+def iso_time(ts: float | None) -> str | None:
+    """A time stamp (Unix seconds) as every attribute shows it: ISO 8601 in UTC, to the second; None stays None."""
+    if ts is None:
+        return None
+    from homeassistant.util import dt as dt_util
+    return dt_util.utc_from_timestamp(float(ts)).isoformat(timespec="seconds")
+

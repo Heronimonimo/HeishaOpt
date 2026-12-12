@@ -6,10 +6,7 @@ import time as _time
 
 from homeassistant.util import dt as dt_util
 from ..models.rounding import rnd
-
-
-def _iso(ts: float | None) -> str | None:
-    return None if ts is None else dt_util.as_local(dt_util.utc_from_timestamp(ts)).isoformat(timespec="seconds")
+from .states import iso_time
 
 
 class Activity:
@@ -38,5 +35,5 @@ class Activity:
 
     def info(self, key: str) -> dict:
         j = self.jobs.get(key, {})
-        return {"state": j.get("state", "idle"), "queued": bool(j.get("queued")), "started": _iso(j.get("started")),
-                "finished": _iso(j.get("finished")), "duration_s": j.get("duration_s"), "result": j.get("result")}
+        return {"state": j.get("state", "idle"), "queued": bool(j.get("queued")), "started": iso_time(j.get("started")),
+                "finished": iso_time(j.get("finished")), "duration_s": j.get("duration_s"), "result": j.get("result")}
