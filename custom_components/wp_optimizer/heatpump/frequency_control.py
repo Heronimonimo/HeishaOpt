@@ -62,8 +62,8 @@ HOLD_ABOVE, HOLD_EDGE_UP = _F["hold_above"], _F["hold_edge_up"]
 @dataclass
 class Model:
     # identified values: settings.yaml, frequency
-    dead_up: float = _F["dead_up"]             # K: above this gap the frequency rises
-    dead_down: float = _F["dead_down"]         # K: below minus this gap the frequency falls
+    dead_up: float = CFG["check_control"]["dead_up"]     # K: above this gap the frequency rises (the one dead band)
+    dead_down: float = CFG["check_control"]["dead_down"]  # K: below minus this gap the frequency falls
     k_up_lo: float = _F["k_up_lo"]             # Hz/min per K beyond the band, below split_hz
     k_up_hi: float = _F["k_up_hi"]             # ... at or above split_hz
     k_down_lo: float = _F["k_down_lo"]

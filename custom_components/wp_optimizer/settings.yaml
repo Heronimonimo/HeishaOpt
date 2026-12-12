@@ -417,8 +417,6 @@ hybrid:
 # Model of the heat pump's own controller, identified from 5-second HeishaMon data (7.7 days,
 # 41,605 samples, 2026-11-24 .. 12-01, tested out of sample on the steered days).
 frequency:
-  dead_up: 1.0                   # K: above this gap the frequency rises
-  dead_down: 1.25                # K: below minus this gap the frequency falls
   k_up_lo: 3.6                   # Hz/min per K beyond the band, below split_hz
   k_up_hi: 5.8                   # ... at or above split_hz
   k_down_lo: 5.3                 # Hz/min per K going down, below split_hz
