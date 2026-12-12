@@ -310,40 +310,47 @@ def optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m0
     return _optimise(p, s, steps, t0, on0, m0, b_on0, d0, x0, hold_first)
 
 
-def _optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m0: float | None,
-              b_on0: bool = False, d0: float = 0.0, x0: float | None = None, hold_first: bool = False) -> Plan:
-    """Dynamic programming over the room temperature (grid), the on/off timers (minimum on and off time, the
-    start-up ramp: s.ramp[j] = (heat fraction, electricity fraction) in step j after a start), the boiler's timers
-    (hybrid), the drop after the heat stops and the heating water (model.water_step: its excess over the room on
-    WATER_NODES). The heat pump's heat is continuous between its minimum load and its maximum: per state the best
-    heat is searched (golden section; the cost is convex in it: the electricity rises faster than the heat, the
-    comfort penalty is convex), so no fixed levels and no averaging afterwards. The value between grid points,
-    drop levels and water nodes is interpolated linearly. x0: the water excess now (None: steady for the heat now)."""
-    if not steps:
-        return Plan(message="no steps (prices or weather missing)")
-    lo = min(st.tmin if st.hmin is None else st.hmin for st in steps) - GRID_BELOW
-    hi = max(st.tmax for st in steps) + GRID_ABOVE
-    lo, hi = min(lo, t0 - GRID_START), max(hi, t0 + GRID_START)
-    G = int(math.ceil((hi - lo) / GRID_STEP)) + 1
-    grid = [lo + i * GRID_STEP for i in range(G)]
-    ramp = list(s.ramp or [])
-    R = len(ramp)
-    noff, non = max(1, s.min_off_steps), max(1, s.min_on_steps)
-    mon = max(non, R + 1)
-    M = noff + mon
-    blev = _boiler_levels(s)
-    bnoff = max(1, s.src_min_off_steps) if s.src_min_off_steps else noff   # the source's own timers (else the
-    bnon = max(1, s.src_min_on_steps) if s.src_min_on_steps else non       # heat pump's)
-    MB = (bnoff + bnon) if len(blev) > 1 else 1        # source states (1: no second heat source)
-    A = max(0.0, p.off_drop)
-    ND = max(2, int(DROP_LEVELS)) if A > 0 else 1
-    DL = [-A * j / (ND - 1) for j in range(ND)] if ND > 1 else [0.0]
-    WATER = water_mass(p) > 0
-    XN = list(WATER_NODES) if WATER else [0.0]
-    NW = len(XN)
-    NS = M * MB * ND * NW
-    INF = float("inf")
-    water = WATER
+INF = float("inf")
+
+
+class _Space:
+    """The plan's state space: the room grid, the heat pump's timer states (minimum off time, minimum on time and the
+    start-up profile: s.ramp[j] = (heat fraction, electricity fraction) in step j after a start), the second heat
+    source's timer states (hybrid), the drop levels after the heat stops and the water nodes (the heating water's
+    excess over the room). A state index is ((m · MB + mb) · ND + jd) · NW + w; a value row has one value per grid
+    point."""
+
+    def __init__(self, p: Params, s: Settings, steps: list[Step], t0: float):
+        lo = min(st.tmin if st.hmin is None else st.hmin for st in steps) - GRID_BELOW
+        hi = max(st.tmax for st in steps) + GRID_ABOVE
+        lo, hi = min(lo, t0 - GRID_START), max(hi, t0 + GRID_START)
+        self.lo = lo
+        self.G = int(math.ceil((hi - lo) / GRID_STEP)) + 1
+        self.grid = [lo + i * GRID_STEP for i in range(self.G)]
+        self.ramp = list(s.ramp or [])
+        self.R = len(self.ramp)
+        self.noff, self.non = max(1, s.min_off_steps), max(1, s.min_on_steps)
+        self.mon = max(self.non, self.R + 1)
+        self.M = self.noff + self.mon
+        self.blev = _boiler_levels(s)
+        self.bnoff = max(1, s.src_min_off_steps) if s.src_min_off_steps else self.noff   # the source's own timers
+        self.bnon = max(1, s.src_min_on_steps) if s.src_min_on_steps else self.non       # (else the heat pump's)
+        self.MB = (self.bnoff + self.bnon) if len(self.blev) > 1 else 1   # source states (1: no second heat source)
+        self.A = max(0.0, p.off_drop)
+        self.ND = max(2, int(DROP_LEVELS)) if self.A > 0 else 1
+        self.DL = [-self.A * j / (self.ND - 1) for j in range(self.ND)] if self.ND > 1 else [0.0]
+        self.water = water_mass(p) > 0
+        self.XN = list(WATER_NODES) if self.water else [0.0]
+        self.NW = len(self.XN)
+        self.NS = self.M * self.MB * self.ND * self.NW
+
+
+def _timers(sp: _Space):
+    """The timer transitions: (trans, btrans, ridx, factors). trans(m, on) → (next heat pump state or None if not
+    allowed, start); btrans(mb, on) → next source state or None; ridx(m2) → the start-up profile step;
+    factors(r) → (heat fraction, electricity fraction) in that step."""
+    noff, non, mon, MB, bnoff, bnon, R, ramp, water = (sp.noff, sp.non, sp.mon, sp.MB, sp.bnoff, sp.bnon, sp.R,
+                                                        sp.ramp, sp.water)
 
     def trans(m: int, turn_on: bool):
         if m < noff:
@@ -376,10 +383,15 @@ def _optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m
         hf, ef = ramp[r]
         return (hf, hf) if water else (hf, ef)          # with the water node the COP follows from the flow
 
-    pen_lo = s.below_min_penalty * TERMINAL_HOURS
+    return trans, btrans, ridx, factors
+
+
+def _value_at(sp: _Space, pen_lo: float):
+    """vat(V, base, d, x, t): the value at timer state base, drop d, water excess x and room t (linear between the
+    nodes; below the grid the terminal penalty per K)."""
+    lo, G, A, ND, NW, XN = sp.lo, sp.G, sp.A, sp.ND, sp.NW, sp.XN
 
     def vat(Vl: list, base: int, d: float, x: float, t: float) -> float:
-        """The value at timer state base, drop d, water excess x and room t (linear between the nodes)."""
         xg = (t - lo) / GRID_STEP
         if xg <= 0:
             i, f, extra = 0, 0.0, -xg * GRID_STEP * pen_lo
@@ -419,25 +431,22 @@ def _optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m
                 v += wd * ww * (row[i] * (1 - f) + row[i + 1] * f)
         return v + extra
 
-    last = steps[-1]
-    ref_end = last.target - s.terminal_below
-    V = [[pen_lo * max(0.0, ref_end - t) for t in grid] for _ in range(NS)]
-    Vs = [None] * (len(steps) + 1)
-    Vs[len(steps)] = V
-    mnom = mass_nominal(steps, m0)
+    return vat
 
-    # the water step is the same function of (water excess, heat in) in every step of the same length: a table
-    WT_DT = steps[0].dt_h
-    if water:
-        qtop = max(max(qmax_step(p, s, st) for st in steps), 0.0) + (max(blev) if blev else 0.0) + 0.5
-        WX = [WT_X_STEP * i for i in range(int(WT_X_MAX / WT_X_STEP) + 2)]
-        WQ = [WT_Q_STEP * i for i in range(int(qtop / WT_Q_STEP) + 2)]
-        WTX = [[0.0] * len(WQ) for _ in WX]
-        WTE = [[0.0] * len(WQ) for _ in WX]
-        for a_, xx in enumerate(WX):
-            for b_, qq in enumerate(WQ):
-                WTX[a_][b_], WTE[a_][b_] = water_step(p, xx, qq, WT_DT)
-        nX, nQ = len(WX) - 1, len(WQ) - 1
+
+def _water_table(p: Params, s: Settings, steps: list[Step], blev: list[float]):
+    """The water step is the same function of (water excess, heat in) in every step of the same length (the first
+    step's): wtab(x, q) → (next excess, heat into the room), bilinear in a table. None without the water node."""
+    dt = steps[0].dt_h
+    qtop = max(max(qmax_step(p, s, st) for st in steps), 0.0) + (max(blev) if blev else 0.0) + 0.5
+    WX = [WT_X_STEP * i for i in range(int(WT_X_MAX / WT_X_STEP) + 2)]
+    WQ = [WT_Q_STEP * i for i in range(int(qtop / WT_Q_STEP) + 2)]
+    WTX = [[0.0] * len(WQ) for _ in WX]
+    WTE = [[0.0] * len(WQ) for _ in WX]
+    for a_, xx in enumerate(WX):
+        for b_, qq in enumerate(WQ):
+            WTX[a_][b_], WTE[a_][b_] = water_step(p, xx, qq, dt)
+    nX, nQ = len(WX) - 1, len(WQ) - 1
 
     def wtab(x: float, q: float):
         u = x / WT_X_STEP
@@ -454,44 +463,55 @@ def _optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m
         e = (E0[ib] * (1 - fv) + E0[ib + 1] * fv) * (1 - fu) + (E1[ib] * (1 - fv) + E1[ib + 1] * fv) * fu
         return x2, e
 
-    class Pre:
-        """Per step: the room step's coefficients (room_step is linear in the room and the heat), the COP over heat
-        and flow (bilinear between points of the table / model), the heat limits."""
-        def __init__(self, st: Step, tm: float | None):
-            hr = local_hour(st.ts + st.dt_h * 1800)       # the internal gains' daily profile, mid-step
-            qo = st.q_other                               # the Other heat sources' heat: straight into the room
-            g0 = room_step(p, 0.0, qo, st.t_out, st.wind, st.irr, st.dt_h, st.irr_slow, tm, hr)
-            self.a = room_step(p, 1.0, qo, st.t_out, st.wind, st.irr, st.dt_h, st.irr_slow, tm, hr) - g0
-            self.b = room_step(p, 0.0, 1.0 + qo, st.t_out, st.wind, st.irr, st.dt_h, st.irr_slow, tm, hr) - g0
-            self.c = g0
-            self.st = st
-            self.src_eur = src_eur_kwh(s, st) if s.hybrid else 0.0   # € per kWh of second-source heat
-            k_off = 1.0 - math.exp(-st.dt_h / OFF_DROP_TAU_H)
-            k_on = 1.0 - math.exp(-st.dt_h / OFF_DROP_RECOVER_H)
-            self.d_off = lambda d: d + (-A - d) * k_off
-            self.d_on = lambda d: d - d * k_on
-            hi_q = qmax_step(p, s, st)
-            self.qhi = max(0.0, hi_q)
-            self.qlo = min(qmin_at(p, st.t_out, None, st.rh), self.qhi)
-            self.qs = [self.qlo + (self.qhi - self.qlo) * k / (COP_Q_POINTS - 1) for k in range(COP_Q_POINTS)] \
-                if self.qhi > self.qlo + 1e-6 else [self.qlo, self.qlo + 1e-3]
-            self.f0 = COP_FLOW_LO
-            self.fs = [self.f0 + k for k in range(int(s.flow_max - COP_FLOW_LO) + 3)]
-            self.cop = [[_cop_at(p, s, q, f, st.t_out, st.rh, st.irr, st.wind) for f in self.fs] for q in self.qs]
+    return wtab
 
-        def cop_at(self, q: float, f: float) -> float:
-            qs = self.qs
-            y = (q - qs[0]) / (qs[-1] - qs[0]) * (len(qs) - 1)
-            y = 0.0 if y < 0 else (len(qs) - 1.0 if y > len(qs) - 1 else y)
-            iq = min(len(qs) - 2, int(y))
-            fq = y - iq
-            z = f - self.f0
-            nf = len(self.fs)
-            z = 0.0 if z < 0 else (nf - 1.0 if z > nf - 1 else z)
-            jf = min(nf - 2, int(z))
-            ff = z - jf
-            c0, c1 = self.cop[iq], self.cop[iq + 1]
-            return ((c0[jf] * (1 - ff) + c0[jf + 1] * ff) * (1 - fq) + (c1[jf] * (1 - ff) + c1[jf + 1] * ff) * fq)
+
+class _StepPre:
+    """Per step: the room step's coefficients (room_step is linear in the room and the heat), the COP over heat
+    and flow (bilinear between points of the table / model), the heat limits."""
+    def __init__(self, p: Params, s: Settings, A: float, st: Step, tm: float | None):
+        hr = local_hour(st.ts + st.dt_h * 1800)       # the internal gains' daily profile, mid-step
+        qo = st.q_other                               # the Other heat sources' heat: straight into the room
+        g0 = room_step(p, 0.0, qo, st.t_out, st.wind, st.irr, st.dt_h, st.irr_slow, tm, hr)
+        self.a = room_step(p, 1.0, qo, st.t_out, st.wind, st.irr, st.dt_h, st.irr_slow, tm, hr) - g0
+        self.b = room_step(p, 0.0, 1.0 + qo, st.t_out, st.wind, st.irr, st.dt_h, st.irr_slow, tm, hr) - g0
+        self.c = g0
+        self.st = st
+        self.src_eur = src_eur_kwh(s, st) if s.hybrid else 0.0   # € per kWh of second-source heat
+        k_off = 1.0 - math.exp(-st.dt_h / OFF_DROP_TAU_H)
+        k_on = 1.0 - math.exp(-st.dt_h / OFF_DROP_RECOVER_H)
+        self.d_off = lambda d: d + (-A - d) * k_off
+        self.d_on = lambda d: d - d * k_on
+        hi_q = qmax_step(p, s, st)
+        self.qhi = max(0.0, hi_q)
+        self.qlo = min(qmin_at(p, st.t_out, None, st.rh), self.qhi)
+        self.qs = [self.qlo + (self.qhi - self.qlo) * k / (COP_Q_POINTS - 1) for k in range(COP_Q_POINTS)] \
+            if self.qhi > self.qlo + 1e-6 else [self.qlo, self.qlo + 1e-3]
+        self.f0 = COP_FLOW_LO
+        self.fs = [self.f0 + k for k in range(int(s.flow_max - COP_FLOW_LO) + 3)]
+        self.cop = [[_cop_at(p, s, q, f, st.t_out, st.rh, st.irr, st.wind) for f in self.fs] for q in self.qs]
+
+    def cop_at(self, q: float, f: float) -> float:
+        qs = self.qs
+        y = (q - qs[0]) / (qs[-1] - qs[0]) * (len(qs) - 1)
+        y = 0.0 if y < 0 else (len(qs) - 1.0 if y > len(qs) - 1 else y)
+        iq = min(len(qs) - 2, int(y))
+        fq = y - iq
+        z = f - self.f0
+        nf = len(self.fs)
+        z = 0.0 if z < 0 else (nf - 1.0 if z > nf - 1 else z)
+        jf = min(nf - 2, int(z))
+        ff = z - jf
+        c0, c1 = self.cop[iq], self.cop[iq + 1]
+        return ((c0[jf] * (1 - ff) + c0[jf + 1] * ff) * (1 - fq) + (c1[jf] * (1 - ff) + c1[jf + 1] * ff) * fq)
+
+
+def _make_options(p: Params, s: Settings, sp: _Space, vat, wtab):
+    """options(pr, k, m, mb, t, x, d, Vn, tol, cache) → every allowed action from timer state (m, mb) at room t, water
+    excess x and drop d: [(value, q, b, m2, mb2, start, stage)], with the heat pump's best continuous heat per action."""
+    trans, btrans, ridx, factors = _timers(sp)
+    R, MB, ND, blev, water = sp.R, sp.MB, sp.ND, sp.blev, sp.water
+    WT_DT = sp.wt_dt
 
     def stage(pr, q: float, r: int, t: float, x: float, d: float, b: float = 0.0):
         """One step from room t, water excess x, drop d with heat pump heat q (ramp step r) and second-source heat b
@@ -616,9 +636,17 @@ def _optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m
                 out.append((v, cache[key][1], b, m2, mb2, start, cache[key][2]))
         return out
 
-    # backward pass: the value of every state at every step
+    return options
+
+
+def _backward(sp: _Space, steps: list[Step], mnom: list, options, V_end: list) -> list:
+    """The backward pass: the value of every state at every step (Vs[k]: per state index a row over the grid)."""
+    p, s = sp.p, sp.s
+    M, MB, ND, NW, NS, G, DL, XN, grid = sp.M, sp.MB, sp.ND, sp.NW, sp.NS, sp.G, sp.DL, sp.XN, sp.grid
+    Vs = [None] * (len(steps) + 1)
+    Vs[len(steps)] = V_end
     for k in range(len(steps) - 1, -1, -1):
-        pr = Pre(steps[k], mnom[k])
+        pr = _StepPre(p, s, sp.A, steps[k], mnom[k])
         Vn = Vs[k + 1]
         Vk = [None] * NS
         rows = {}
@@ -640,15 +668,22 @@ def _optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m
         for (m, mb, jd, w), row in rows.items():
             Vk[((m * MB + mb) * ND + jd) * NW + w] = row
         Vs[k] = Vk
+    return Vs
 
-    # forward pass at the actual state: the heat per step
+
+def _forward(sp: _Space, steps: list[Step], Vs: list, options, t0: float, on0: bool, m0: float | None,
+             b_on0: bool, d0: float, x0: float | None, hold_first: bool):
+    """The forward pass from the actual state: per step the best action. A list of
+    (step, q, b, m2, start, t2, qe, flow, cop, pel, bflow, t_mass, drop, water excess), or a message."""
+    p = sp.p
+    noff, mon, MB, bnoff, bnon, ND = sp.noff, sp.mon, sp.MB, sp.bnoff, sp.bnon, sp.ND
     d_start = min(0.0, d0) if ND > 1 else 0.0
     t = t0 - d_start
-    x = x0 if (water and x0 is not None) else (water_steady(p, qmin_at(p, steps[0].t_out, None, steps[0].rh)) if on0 else 2.0)
+    x = x0 if (sp.water and x0 is not None) else (water_steady(p, qmin_at(p, steps[0].t_out, None, steps[0].rh)) if on0 else 2.0)
     m, mb, tm, d = (noff + mon - 1) if on0 else (noff - 1), (0 if MB == 1 else ((bnoff + bnon - 1) if b_on0 else (bnoff - 1))), m0, d_start
     rows_out = []
     for k, st in enumerate(steps):
-        pr = Pre(st, tm)
+        pr = _StepPre(p, sp.s, sp.A, st, tm)
         opts = options(pr, k, m, mb, t, x, d, Vs[k + 1], SEARCH_TOL / 4, {})
         if k == 0 and hold_first:
             # a plan made during a step that has begun keeps the heat pump on or off in it: a start or stop only on
@@ -656,12 +691,19 @@ def _optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m
             held = [o for o in opts if (o[1] > 0) == on0]
             opts = held or opts
         if not opts:
-            return Plan(message=f"no feasible action at step {k}")
-        v, q, b, m2, mb2, start, sp = min(opts, key=lambda o: o[0])
-        cost, com, t2, x2, d2, (f, c, pel), bflow, qe = sp
+            return f"no feasible action at step {k}"
+        v, q, b, m2, mb2, start, spk = min(opts, key=lambda o: o[0])
+        cost, com, t2, x2, d2, (f, c, pel), bflow, qe = spk
         tm2 = None if tm is None else mass_step(tm, t2, st.dt_h)
         rows_out.append((st, q, b, m2, start, t2, qe, f, c, pel, bflow, tm2, d2, x2))
         t, x, m, mb, tm, d = t2, x2, m2, mb2, tm2, d2
+    return rows_out
+
+
+def _plan_from(p: Params, s: Settings, sp: _Space, rows_out: list) -> Plan:
+    """The Plan from the forward pass: one row per plan step and the totals."""
+    _, _, ridx, _ = _timers(sp)
+    R = sp.R
 
     plan = Plan(ok=True, message="ok")
     for st, q, b, m2, start, t2, qe, f, c, pel, bflow, tm2, d2, x2 in rows_out:
@@ -706,7 +748,33 @@ def _optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m
         plan.energy_el += pel * st.dt_h
         plan.starts += 1 if start else 0
         plan.comfort_kh_below += max(0.0, st.target - (t2 + d2)) * st.dt_h
+    return plan
 
+
+def _optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m0: float | None,
+              b_on0: bool = False, d0: float = 0.0, x0: float | None = None, hold_first: bool = False) -> Plan:
+    """Dynamic programming over the room temperature (grid), the on/off timers (minimum on and off time, the
+    start-up ramp: s.ramp[j] = (heat fraction, electricity fraction) in step j after a start), the boiler's timers
+    (hybrid), the drop after the heat stops and the heating water (model.water_step: its excess over the room on
+    WATER_NODES). The heat pump's heat is continuous between its minimum load and its maximum: per state the best
+    heat is searched (golden section; the cost is convex in it: the electricity rises faster than the heat, the
+    comfort penalty is convex), so no fixed levels and no averaging afterwards. The value between grid points,
+    drop levels and water nodes is interpolated linearly. x0: the water excess now (None: steady for the heat now)."""
+    if not steps:
+        return Plan(message="no steps (prices or weather missing)")
+    sp = _Space(p, s, steps, t0)
+    sp.p, sp.s, sp.wt_dt = p, s, steps[0].dt_h
+    pen_lo = s.below_min_penalty * TERMINAL_HOURS
+    vat = _value_at(sp, pen_lo)
+    wtab = _water_table(p, s, steps, sp.blev) if sp.water else None
+    options = _make_options(p, s, sp, vat, wtab)
+    ref_end = steps[-1].target - s.terminal_below
+    V_end = [[pen_lo * max(0.0, ref_end - t) for t in sp.grid] for _ in range(sp.NS)]
+    Vs = _backward(sp, steps, mass_nominal(steps, m0), options, V_end)
+    rows_out = _forward(sp, steps, Vs, options, t0, on0, m0, b_on0, d0, x0, hold_first)
+    if isinstance(rows_out, str):
+        return Plan(message=rows_out)
+    plan = _plan_from(p, s, sp, rows_out)
     plan.baseline_cost = baseline(p, s, steps, t0, m0)
     return plan
 

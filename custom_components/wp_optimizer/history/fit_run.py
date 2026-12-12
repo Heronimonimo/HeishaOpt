@@ -60,134 +60,166 @@ class FittingMixin:
         return True
 
     async def _async_fit(self, apply: bool | None) -> None:
+        """The Local fit: the measured history fetched and corrected, the hourly rows completed, then the Water loop
+        model, the House model and the drop after the heat stops; applied when good enough (and asked)."""
         self._fit_tried = _time.time()
         try:
-            src = dict(self.sources)
-            # the heat: the corrected measured heat (since step 7 always; the former setting *Heat measurement*: auto)
-            used = "heishamon"
-            ratio = 1.0
-            house_src = {**src, SRC_HEAT: HOUSE_HEAT_POWER_ENTITY}
-            house_rows, _ = await fetch_rows(self.hass, house_src, FIT_FETCH_DAYS)
-            for r in house_rows:
-                r["q_house"] = True
-            # hybrid: the boiler's heat is not measured, so hours with it on are left out of the fits
-            src[SRC_BOILER_HEAT] = "sensor.wpo_second_heat_source_heat"
-            # far enough back to find the window's heating days (at the start of a season: last spring)
-            rows, self.fit_missing = await fetch_rows(self.hass, src, FIT_FETCH_DAYS)
-            self.fit_missing = [e for e in self.fit_missing if e != "sensor.wpo_second_heat_source_heat"]
-            rows5 = await fetch_rows_5min(self.hass, src)
-            # the one correction (measured_history.correct_history_rows) on every row set, in this order:
-            # 1. the flow sensor's zero (FlowZero): its events from the hours the pump stood still, from every set first
-            seed_history(self.flow_zero, house_rows, rows, rows5)
-            # 2. the flow part on the 5-minute rows, then the water sensors' absolute offset (WaterCal) estimated from
-            #    them (flow-corrected only) and their water part
-            correct_history_rows(rows5, self.flow_zero, None)
-            if src.get(SRC_HEX_OUT):
-                self.watercal.tsat = tsat_from(((MF.entry_for(self.model_code) or {}).get("refrigerant") or {}).get("tsat"))
-                rng = self.hz_range()
-                self.watercal.set_model_range(self.run_hz(), rng[0] if rng else None)
-                await self.hass.async_add_executor_job(self.watercal.estimate, rows5)
-            wc = self.water_correction()
-            correct_history_rows(rows5, None, wc)
-            # 3. the hourly rows: flow and water in one (the house heat power recorded since the live flow correction
-            #    is right already); every model takes the water temperatures corrected (the steering keeps the heat
-            #    pump's own readings)
-            correct_history_rows(house_rows, self.flow_zero, None, house_since=self.flow_corr_since)
-            house_q = {r["ts"]: r["q"] for r in house_rows if r.get("q") is not None}
-            n = self.correct_history(rows, self.flow_corr_since)
-            if house_q:
-                # one scale for the whole window: the house heat power where recorded, before it HeishaMon's heat × the
-                # ratio of the two over the hours with both (HeishaMon's own heat reads a few % low)
-                ratio, n_both = heat_scale(rows, house_q)
-                n_house = scale_heat(rows, house_q, ratio)
-                used = f"house heat power ({n_house} h), before that HeishaMon × {ratio:.3f} (ratio from {n_both} h with both)"
-            if wc is not None:
-                used += f"; water temperatures corrected by {wc.offset(_time.time()):+.2f} K in {n['water']} h (sensor offset)"
-            if n["flow"]:
-                used += f"; flow corrected for the flow sensor's zero in {n['flow']} h (now {self.flow_zero.offset(_time.time()):.2f} l/min)"
-            n_boiler = drop_boiler_hours(rows)
-            if n_boiler:
-                used += f"; {n_boiler} hours with the boiler on left out"
-            if src.get(SRC_BOILER_ACTIVE) and src[SRC_BOILER_ACTIVE] in self.fit_missing:
-                used += f"; Second heat source active ({src[SRC_BOILER_ACTIVE]}) has no statistics (it needs a state class)"
-            # one weather source (step 7): the fit's outdoor temperature, wind and sun from the local weather history
-            # (Open-Meteo, history/weather_history.py) where it covers the hours; the user's sensors are diagnostics only
-            wx = self._fit_weather()
-            if wx is not None:
-                n_wx = wx.apply(rows, 3600.0)
-                wx.apply(rows5, 300.0)
-                used += f"; weather from Open-Meteo's history in {n_wx} of {len(rows)} h"
-            self.mass_from_rows(rows)
-            oh_note = await self.other_heat.rows(rows)   # Other heat sources: on share and heat per hour (history/other_heat_live.py)
-            if oh_note:
-                used += "; " + oh_note
-            # hours with a defrost (from the long-term statistics): left out of the COP fit and the start-up profile
-            dh = defrost_hours(rows)
-            dts = [h * 3600.0 for h in sorted(dh)]
+            src, house_rows, rows, rows5, wc = await self._fit_history()
+            used, ratio, house_q, wx, dh, dts = await self._fit_hourly(src, house_rows, rows, rows5, wc)
             self.resolve_model()                       # right after a restart no plan has looked it up yet
             self._loop_dt = self.loop_dt_table() or []  # the water's mean from outlet and inlet (Params.loop_dt)
             p_in = self.params()
-            # the Water loop model and the off-drop fit: the recorder's 5-minute statistics of the last WATER_LOOP_DAYS
-            # (house heat power where recorded, before that HeishaMon × ratio), corrected like the hourly rows
-            rows5h = await fetch_rows_5min_house(self.hass, src, WATER_LOOP_DAYS, HOUSE_HEAT_POWER_ENTITY,
-                                                 ratio if house_q else 1.0)
-            self.correct_history(rows5h, self.flow_corr_since)   # the one correction (measured_history)
-            if wx is not None:
-                wx.apply(rows5h, 300.0)
-            lpm_run = [r["lpm"] for r in rows5h if (r.get("f") or 0) >= self.run_hz() and (r.get("lpm") or 0) >= 5.0
-                       and not (r.get("dhw") or 0) > 0.3]
-            if len(lpm_run) >= 12:
-                self.usual_lpm = rnd(float(statistics.median(lpm_run)), "flow_lpm")   # the unit map's flow (heatpump/unit_live.py)
-            n_days = len({int(r["ts"]) // 86400 for r in rows5h})
-            wl_days = f"water loop on {n_days} days of 5-minute statistics"
-            # first the Water loop model (fit_water_loop: the water's capacity, the emitter law's U and n together),
-            # then the House model with its room heat from the water node (the bootstrap: the measured heat until
-            # the emitter law is usable)
-            n_type, fit_n, n_note = self.emitter_n_choice()
-            wl = await self.hass.async_add_executor_job(fit_water_loop, rows5h, p_in, n_type, fit_n, house_known(p_in))
-            if wl.get("water_mass") is not None:
-                p_in.water_mass = wl["water_mass"]
-            if wl.get("emitter_u") is not None:
-                p_in.emitter_u, p_in.emitter_n = wl["emitter_u"], wl["emitter_n"]
-            self.water_loop = {**wl, "circuit": circuit_ratio(rows5h), "envelope": water_loop_envelope(rows5h),
-                               "n_note": n_note, "fitted_at": _time.time()}
-            fit = await self.hass.async_add_executor_job(fit_all, rows, p_in, rows5, dh, dts,
-                                                         int(self.settings["fit_days"]), wl.get("emitter_u") is not None,
-                                                         self.other_heat.sources())
-            fit.water_loop = wl
-            fit.message += "; " + wl_days
-            if wl.get("water_mass") is not None:
-                fit.params["water_mass"] = wl["water_mass"]
-                fit.message += (f"; heating water {wl['water_mass']:.2f} kWh/K from {wl['hours']} h of heating "
-                                f"(water error {wl['rmse_steady']} → {wl['rmse']} K)")
-            else:
-                fit.message += f"; heating water: {wl.get('hours', 0)} h of heating, too few (value in use kept)"
-            if wl.get("emitter_u") is not None:
-                fit.params.update(emitter_u=wl["emitter_u"], emitter_n=wl["emitter_n"])
-                fit.message += f"; emitters U {wl['emitter_u']:g} at n {wl['emitter_n']:g} ({wl.get('n_from')}{n_note})"
-            else:
-                fit.params.pop("emitter_u", None)
-                fit.message += f"; emitter law not used ({wl.get('why')}): the House model on the measured heat"
-            fit.message += f"; heat measured with {used}"
-            fit.house_envelope = house_envelope(rows, int(self.settings["fit_days"]))   # the house part's own range
-            self.hass.async_create_task(self.async_update_unit())   # daily: the outdoor offset and the unit map (heatpump/unit_live.py)
-            self.hass.async_create_task(self.async_learn_frequency_limits())   # the blanks of the Model file's limits
+            wl, rows5h, n_note, wl_days = await self._fit_water_loop(src, p_in, ratio if house_q else 1.0, wx)
+            fit = await self._fit_house(rows, rows5, dh, dts, p_in, wl, n_note, wl_days, used)
             if fit.ok:
-                # the drop after the heat stops, on the same 5-minute rows (the fitted house model)
-                p_fit = Params(**{**p_in.as_dict(), **fit.params})
-                od = await self.hass.async_add_executor_job(fit_off_drop, rows5h, p_fit, float(self.settings["min_off"]),
-                                                            float(self.settings["min_on"]))
-                fit.off_drop = od
-                if od.get("off_drop") is not None:
-                    fit.params["off_drop"] = od["off_drop"]
-                    fit.message += (f"; drop after the heat stops {od['off_drop']:.2f} K from {od['blocks']} off blocks "
-                                    f"in {od['days']} d of 5-minute data "
-                                    f"(error {od.get('rmse_before')} → {od.get('rmse_after')} K)")
-                else:
-                    fit.message += f"; drop after the heat stops: {od['blocks']} off blocks, too few (value in use kept)"
+                await self._fit_off_drop(fit, rows5h, p_in)
         except Exception as err:  # noqa: BLE001
             _LOGGER.exception("Fit failed")
             fit = FitResult(ok=False, message=f"error: {err}")
+        await self._fit_finish(fit, apply)
+
+    async def _fit_history(self):
+        """The measured history for the fit, every row set through the one correction (measured_history.
+        correct_history_rows) in this order: the flow sensor's zero, the water sensors' offset (WaterCal), then the
+        hourly rows. (sources, house rows, hourly rows, 5-minute rows, water correction)"""
+        src = dict(self.sources)
+        house_src = {**src, SRC_HEAT: HOUSE_HEAT_POWER_ENTITY}
+        house_rows, _ = await fetch_rows(self.hass, house_src, FIT_FETCH_DAYS)
+        for r in house_rows:
+            r["q_house"] = True
+        # hybrid: the boiler's heat is not measured, so hours with it on are left out of the fits
+        src[SRC_BOILER_HEAT] = "sensor.wpo_second_heat_source_heat"
+        # far enough back to find the window's heating days (at the start of a season: last spring)
+        rows, self.fit_missing = await fetch_rows(self.hass, src, FIT_FETCH_DAYS)
+        self.fit_missing = [e for e in self.fit_missing if e != "sensor.wpo_second_heat_source_heat"]
+        rows5 = await fetch_rows_5min(self.hass, src)
+        # the one correction (measured_history.correct_history_rows) on every row set, in this order:
+        # 1. the flow sensor's zero (FlowZero): its events from the hours the pump stood still, from every set first
+        seed_history(self.flow_zero, house_rows, rows, rows5)
+        # 2. the flow part on the 5-minute rows, then the water sensors' absolute offset (WaterCal) estimated from
+        #    them (flow-corrected only) and their water part
+        correct_history_rows(rows5, self.flow_zero, None)
+        if src.get(SRC_HEX_OUT):
+            self.watercal.tsat = tsat_from(((MF.entry_for(self.model_code) or {}).get("refrigerant") or {}).get("tsat"))
+            rng = self.hz_range()
+            self.watercal.set_model_range(self.run_hz(), rng[0] if rng else None)
+            await self.hass.async_add_executor_job(self.watercal.estimate, rows5)
+        wc = self.water_correction()
+        correct_history_rows(rows5, None, wc)
+        # 3. the hourly rows: flow and water in one (the house heat power recorded since the live flow correction
+        #    is right already); every model takes the water temperatures corrected (the steering keeps the heat
+        #    pump's own readings)
+        correct_history_rows(house_rows, self.flow_zero, None, house_since=self.flow_corr_since)
+        return src, house_rows, rows, rows5, wc
+
+    async def _fit_hourly(self, src: dict, house_rows: list, rows: list, rows5: list, wc):
+        """The hourly rows completed: the heat scaled to the house heat power, the second heat source's hours left
+        out, the weather, the building mass, the Other heat sources and the defrost hours.
+        (what the heat was measured with, the heat ratio, the house heat per hour, the weather history, defrost hours,
+        their time stamps)"""
+        used = "heishamon"                             # the corrected measured heat (since step 7 always)
+        ratio = 1.0
+        house_q = {r["ts"]: r["q"] for r in house_rows if r.get("q") is not None}
+        n = self.correct_history(rows, self.flow_corr_since)
+        if house_q:
+            # one scale for the whole window: the house heat power where recorded, before it HeishaMon's heat × the
+            # ratio of the two over the hours with both (HeishaMon's own heat reads a few % low)
+            ratio, n_both = heat_scale(rows, house_q)
+            n_house = scale_heat(rows, house_q, ratio)
+            used = f"house heat power ({n_house} h), before that HeishaMon × {ratio:.3f} (ratio from {n_both} h with both)"
+        if wc is not None:
+            used += f"; water temperatures corrected by {wc.offset(_time.time()):+.2f} K in {n['water']} h (sensor offset)"
+        if n["flow"]:
+            used += f"; flow corrected for the flow sensor's zero in {n['flow']} h (now {self.flow_zero.offset(_time.time()):.2f} l/min)"
+        n_boiler = drop_boiler_hours(rows)
+        if n_boiler:
+            used += f"; {n_boiler} hours with the boiler on left out"
+        if src.get(SRC_BOILER_ACTIVE) and src[SRC_BOILER_ACTIVE] in self.fit_missing:
+            used += f"; Second heat source active ({src[SRC_BOILER_ACTIVE]}) has no statistics (it needs a state class)"
+        # one weather source (step 7): the fit's outdoor temperature, wind and sun from the local weather history
+        # (Open-Meteo, history/weather_history.py) where it covers the hours; the user's sensors are diagnostics only
+        wx = self._fit_weather()
+        if wx is not None:
+            n_wx = wx.apply(rows, 3600.0)
+            wx.apply(rows5, 300.0)
+            used += f"; weather from Open-Meteo's history in {n_wx} of {len(rows)} h"
+        self.mass_from_rows(rows)
+        oh_note = await self.other_heat.rows(rows)   # Other heat sources: on share and heat per hour (history/other_heat_live.py)
+        if oh_note:
+            used += "; " + oh_note
+        # hours with a defrost (from the long-term statistics): left out of the COP fit and the start-up profile
+        dh = defrost_hours(rows)
+        dts = [h * 3600.0 for h in sorted(dh)]
+        return used, ratio, house_q, wx, dh, dts
+
+    async def _fit_water_loop(self, src: dict, p_in: Params, ratio: float, wx):
+        """The Water loop model on the 5-minute statistics of the last WATER_LOOP_DAYS (house heat power where recorded,
+        before that HeishaMon × ratio), corrected like the hourly rows; also the usual pump flow. p_in takes the
+        fitted water mass and emitter law. (water loop result, its 5-minute rows, the emitter exponent's note, the days note)"""
+        rows5h = await fetch_rows_5min_house(self.hass, src, WATER_LOOP_DAYS, HOUSE_HEAT_POWER_ENTITY, ratio)
+        self.correct_history(rows5h, self.flow_corr_since)   # the one correction (measured_history)
+        if wx is not None:
+            wx.apply(rows5h, 300.0)
+        lpm_run = [r["lpm"] for r in rows5h if (r.get("f") or 0) >= self.run_hz() and (r.get("lpm") or 0) >= 5.0
+                   and not (r.get("dhw") or 0) > 0.3]
+        if len(lpm_run) >= 12:
+            self.usual_lpm = rnd(float(statistics.median(lpm_run)), "flow_lpm")   # the unit map's flow (heatpump/unit_live.py)
+        n_days = len({int(r["ts"]) // 86400 for r in rows5h})
+        wl_days = f"water loop on {n_days} days of 5-minute statistics"
+        # first the Water loop model (fit_water_loop: the water's capacity, the emitter law's U and n together),
+        # then the House model with its room heat from the water node (the bootstrap: the measured heat until
+        # the emitter law is usable)
+        n_type, fit_n, n_note = self.emitter_n_choice()
+        wl = await self.hass.async_add_executor_job(fit_water_loop, rows5h, p_in, n_type, fit_n, house_known(p_in))
+        if wl.get("water_mass") is not None:
+            p_in.water_mass = wl["water_mass"]
+        if wl.get("emitter_u") is not None:
+            p_in.emitter_u, p_in.emitter_n = wl["emitter_u"], wl["emitter_n"]
+        self.water_loop = {**wl, "circuit": circuit_ratio(rows5h), "envelope": water_loop_envelope(rows5h),
+                           "n_note": n_note, "fitted_at": _time.time()}
+        return wl, rows5h, n_note, wl_days
+
+    async def _fit_house(self, rows, rows5, dh, dts, p_in: Params, wl: dict, n_note: str, wl_days: str, used: str):
+        """The House model (fit_all) on the hourly rows, with the Water loop model's result and the fit message."""
+        fit = await self.hass.async_add_executor_job(fit_all, rows, p_in, rows5, dh, dts,
+                                                     int(self.settings["fit_days"]), wl.get("emitter_u") is not None,
+                                                     self.other_heat.sources())
+        fit.water_loop = wl
+        fit.message += "; " + wl_days
+        if wl.get("water_mass") is not None:
+            fit.params["water_mass"] = wl["water_mass"]
+            fit.message += (f"; heating water {wl['water_mass']:.2f} kWh/K from {wl['hours']} h of heating "
+                            f"(water error {wl['rmse_steady']} → {wl['rmse']} K)")
+        else:
+            fit.message += f"; heating water: {wl.get('hours', 0)} h of heating, too few (value in use kept)"
+        if wl.get("emitter_u") is not None:
+            fit.params.update(emitter_u=wl["emitter_u"], emitter_n=wl["emitter_n"])
+            fit.message += f"; emitters U {wl['emitter_u']:g} at n {wl['emitter_n']:g} ({wl.get('n_from')}{n_note})"
+        else:
+            fit.params.pop("emitter_u", None)
+            fit.message += f"; emitter law not used ({wl.get('why')}): the House model on the measured heat"
+        fit.message += f"; heat measured with {used}"
+        fit.house_envelope = house_envelope(rows, int(self.settings["fit_days"]))   # the house part's own range
+        self.hass.async_create_task(self.async_update_unit())   # daily: the outdoor offset and the unit map (heatpump/unit_live.py)
+        self.hass.async_create_task(self.async_learn_frequency_limits())   # the blanks of the Model file's limits
+        return fit
+
+    async def _fit_off_drop(self, fit, rows5h, p_in: Params) -> None:
+        """The drop after the heat stops, on the same 5-minute rows (the fitted House model)."""
+        p_fit = Params(**{**p_in.as_dict(), **fit.params})
+        od = await self.hass.async_add_executor_job(fit_off_drop, rows5h, p_fit, float(self.settings["min_off"]),
+                                                    float(self.settings["min_on"]))
+        fit.off_drop = od
+        if od.get("off_drop") is not None:
+            fit.params["off_drop"] = od["off_drop"]
+            fit.message += (f"; drop after the heat stops {od['off_drop']:.2f} K from {od['blocks']} off blocks "
+                            f"in {od['days']} d of 5-minute data "
+                            f"(error {od.get('rmse_before')} → {od.get('rmse_after')} K)")
+        else:
+            fit.message += f"; drop after the heat stops: {od['blocks']} off blocks, too few (value in use kept)"
+
+    async def _fit_finish(self, fit, apply: bool | None) -> None:
+        """Store the fit, apply it when good enough (and asked), then replan and set the heating curve."""
         if self.fit_missing:
             fit.message += "; no statistics for: " + ", ".join(self.fit_missing)
         self.fit, self.fit_at = fit, dt_util.utcnow()
