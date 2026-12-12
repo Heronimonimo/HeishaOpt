@@ -29,7 +29,7 @@ from .const import (INTERNAL_SETTINGS, LEARNED_KEYS, NUMBERS, SELECTS, SRC_ALT, 
 from .heatpump.controller import Controller
 from .models.defrost import DeltaTOffset
 from .heatpump.defrost_guard import DefrostGuardMixin
-from .heatpump.rules_delivery import RulesCheckMixin
+from .heatpump.rules_delivery import RulesCheck
 from .ha.discovery import resolve
 from .heatpump.errors import HeatPumpErrors
 from .ha.model_report import ModelReportMixin
@@ -82,8 +82,7 @@ LEARNED_RENAMED = {"p_sun_gain": "p_sun_heat_gain", "p_sun_gain_slow": "p_sun_he
 
 
 class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, TestModeMixin, PumpMixin, UnitMixin,
-                     HpLinkMixin, DefrostGuardMixin, ModelReportMixin, FrequencyReportMixin,
-                     RulesCheckMixin):
+                     HpLinkMixin, DefrostGuardMixin, ModelReportMixin, FrequencyReportMixin):
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
         self.hass, self.entry = hass, entry
         self.settings: dict = {n.key: n.default for n in NUMBERS}
@@ -194,7 +193,7 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self._entry_id = entry.entry_id
         self._plan_store = Store(hass, 1, f"wp_optimizer.{entry.entry_id}.plan")      # the last plan, for a restart
         self._pump_init()
-        self.rules_state: dict = {}                  # HeishaMon's rules, read-only check (heatpump/rules_delivery.py)
+        self.rules = RulesCheck(hass, self.settings, self.guard_rules, self.heishamon_host)   # HeishaMon's rules: read-only check
         self._guard_init()                           # the alternative-sensor boost's defrost guard (heatpump/defrost_guard.py)
         self.other_heat = OtherHeat(hass, entry, lambda: self.fit)   # Other heat sources: observed, not steered (history/other_heat_live.py)
         self.source_notes: dict = {}
@@ -344,7 +343,7 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self._unsubs.append(self.hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, _on_stop))
         if self.alt_on_by_us:
             self.hass.async_create_task(self.async_alt_failsafe("start-up: left on by HeishaOpt"))
-        self.rules_check_start()                     # HeishaMon's rules: out of date, conflicts (read-only)
+        self.rules.start(self._unsubs)               # HeishaMon's rules: out of date, conflicts (read-only)
         self.guard_start()                           # the defrost guard: after the start (boost on) and daily
         self.hass.async_create_task(self.async_load_unit_mapfile())   # the cached map, else downloaded once
 

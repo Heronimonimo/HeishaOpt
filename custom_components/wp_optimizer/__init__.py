@@ -209,7 +209,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             c = entries[0].runtime_data
             want, why = c.guard_rules()
             return {"rules": want.text if want else "", "marker": want.marker if want else None, "reason": why,
-                    "check": dict(getattr(c, "rules_state", None) or {})}
+                    "check": dict(getattr(getattr(c, "rules", None), "state", None) or {})}
         hass.services.async_register(DOMAIN, "heishamon_rules", rules, supports_response=SupportsResponse.ONLY)
     entry.async_on_unload(coord.stop)
     entry.async_on_unload(entry.add_update_listener(_reload))

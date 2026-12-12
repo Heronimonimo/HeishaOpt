@@ -147,6 +147,8 @@ Versioning: from this release calendar versions like Home Assistant (`YYYY.M.P`,
 - **The YAML dashboard** (`dashboards/wp_optimizer_dashboard.yaml`): replaced by the **HeishaOpt panel** in the sidebar (see *Added*). A copy you pasted keeps working until an entity it shows is renamed; delete it, and the HACS cards it needed (apexcharts-card, expander-card, Mushroom) if nothing else uses them.
 
 ### Changed
+- The HeishaMon rules check is a coordinator part (`coord.rules`: state, client, check, start) instead of a mixin;
+  the dead band is defined once (`check_control`).
 - The plan's optimiser (`_optimise`, 400 lines) split into its parts: the state space, the timers, the value
   interpolation, the water table, the per-step preparation, the actions, the backward and forward pass and the plan
   rows; the same plans (47 test plans replayed exactly) at the same speed. The Local fit (`_async_fit`) split into

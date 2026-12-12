@@ -89,7 +89,8 @@ print("install ok")
 class Coord:
     def __init__(self, hm, mode="on"):
         self.settings, self.hm, self.checked = {"mode": mode}, hm, []
-        self.rules_state = {"status": "outdated"}
+        self.rules = types.SimpleNamespace(state={"status": "outdated"}, client=lambda base: self.hm,
+                                           check=self._check)
 
     def steering_live(self):
         return self.settings.get("mode") == "on"
@@ -100,10 +101,7 @@ class Coord:
     def heishamon_host(self):
         return "http://192.0.2.10", "test"
 
-    def rules_client(self, base):
-        return self.hm
-
-    async def async_rules_check(self, why):
+    async def _check(self, why):
         self.checked.append(why)
 
 
@@ -157,35 +155,28 @@ sys.modules["homeassistant.helpers.issue_registry"] = IR
 sys.modules["homeassistant.helpers"].issue_registry = IR
 
 
-class Checker(RD.RulesCheckMixin):
-    def __init__(self, hm, use_alt=False):
-        self.hass, self.settings, self.hm = hass, {"use_alt": use_alt, "mode": "on"}, hm
-        self._rules_client_factory = lambda h, base: self.hm
-
-    def guard_rules(self):
-        return want, None
-
-    def heishamon_host(self):
-        return "http://192.0.2.10", "test"
+def Checker(hm, use_alt=False):
+    return RD.RulesCheck(hass, {"use_alt": use_alt, "mode": "on"}, lambda: (want, None),
+                         lambda: ("http://192.0.2.10", "test"), client_factory=lambda h, base: hm)
 
 hm = FakeHM(old.text + MINE)
 c = Checker(hm)
-st = run(c.async_rules_check("daily check"))
+st = run(c.check("daily check"))
 assert set(IR.issues) == {"heishamon_rules_outdated", "heishamon_rules_conflict"}, IR.issues
 assert "timer=10" in IR.issues["heishamon_rules_conflict"]["translation_placeholders"]["blocks"]
 assert IR.issues["heishamon_rules_outdated"]["translation_placeholders"]["marker"] == want.marker and not hm.saved
 c.settings["use_alt"] = True                         # boost on: heatpump/defrost_guard.py raises its own issue
-run(c.async_rules_check("daily check"))
+run(c.check("daily check"))
 assert "heishamon_rules_outdated" not in IR.issues
 hm.rules = want.text
-run(c.async_rules_check("daily check"))
-assert not IR.issues and c.rules_state["status"] == "ok"
+run(c.check("daily check"))
+assert not IR.issues and c.state["status"] == "ok"
 
 
 class Down(FakeHM):
     async def read(self):
         raise OSError("timeout")
 c = Checker(Down())
-assert run(c.async_rules_check("daily check"))["status"] == "unreachable" and not IR.issues
+assert run(c.check("daily check"))["status"] == "unreachable" and not IR.issues
 print("read-only check ok")
 print("rules delivery tests ok")

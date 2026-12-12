@@ -170,31 +170,35 @@ def result_text(res: dict) -> str:
 
 
 # ------------------------------------------------------------------------------------------- the read-only check
-class RulesCheckMixin:
-    """WpoCoordinator: HeishaMon's rules read (never written) after a start and daily: out of date, conflicts."""
+class RulesCheck:
+    """The coordinator's part (coord.rules): HeishaMon's rules read (never written) after a start and daily: out of
+    date, conflicts. guard_rules() → (the rules HeishaOpt wants or None, why none); heishamon_host() → (base, source);
+    settings: the coordinator's settings (use_alt)."""
 
-    def rules_client(self, host: str):
-        factory = getattr(self, "_rules_client_factory", None) or RulesClient
-        return factory(self.hass, host)
+    def __init__(self, hass, settings: dict, guard_rules, heishamon_host, client_factory=None) -> None:
+        self.hass, self.settings = hass, settings
+        self._guard_rules, self._host = guard_rules, heishamon_host
+        self._factory = client_factory or RulesClient
+        self.state: dict = {}
 
-    def rules_text(self) -> tuple[HR.Rules | None, str | None]:
-        return self.guard_rules()
+    def client(self, host: str):
+        return self._factory(self.hass, host)
 
-    async def async_rules_check(self, why: str) -> dict:
+    async def check(self, why: str) -> dict:
         from homeassistant.helpers import issue_registry as ir
         from ..const import DOMAIN
         st = {"checked_at": _time.time(), "why": why}
-        want, no_rules = self.rules_text()
-        base, _src = self.heishamon_host()
+        want, no_rules = self._guard_rules()
+        base, _src = self._host()
         if base is None:
             st.update(status="unknown", reason="HeishaMon's address is not known")
         else:
             try:
-                text = await self.rules_client(base).read()
+                text = await self.client(base).read()
             except Exception as err:  # noqa: BLE001 - unreachable: only recorded
                 st.update(status="unreachable", reason=type(err).__name__)
                 _LOGGER.debug("HeishaMon rules check: %s", err)
-                self.rules_state = st
+                self.state = st
                 return st
             if want is None:                              # no guard for this Model: only the conflict check
                 blocks, _p = HR._blocks(HR.tokens(text or ""))
@@ -220,22 +224,23 @@ class RulesCheckMixin:
                                       translation_placeholders={"reason": a["reason"], "marker": want.marker})
             else:
                 ir.async_delete_issue(self.hass, DOMAIN, ISSUE_OUTDATED)
-        self.rules_state = st
+        self.state = st
         return st
 
-    def rules_check_start(self) -> None:
+    def start(self, unsubs: list) -> None:
+        """The check after a start (START_DELAY_S) and daily at CHECK_HOUR:CHECK_MINUTE."""
         from homeassistant.helpers.event import async_call_later, async_track_time_change
 
         async def _run(_now=None, why="start-up") -> None:
             try:
-                await self.async_rules_check(why)
+                await self.check(why)
             except Exception as err:  # noqa: BLE001 - a check never breaks the integration
                 _LOGGER.debug("HeishaMon rules check failed: %s", err)
 
         async def _daily(_now=None) -> None:
             await _run(why="daily check")
-        self._unsubs.append(async_call_later(self.hass, START_DELAY_S, _run))
-        self._unsubs.append(async_track_time_change(self.hass, _daily, hour=CHECK_HOUR, minute=CHECK_MINUTE, second=0))
+        unsubs.append(async_call_later(self.hass, START_DELAY_S, _run))
+        unsubs.append(async_track_time_change(self.hass, _daily, hour=CHECK_HOUR, minute=CHECK_MINUTE, second=0))
 
 
 # ------------------------------------------------------------------------------------------------- the options flow
@@ -261,7 +266,7 @@ async def options_rules(flow, user_input):
             if base is None:
                 errors["base"] = "no_host"
             else:
-                flow._rules_client = coord.rules_client(base)
+                flow._rules_client = coord.rules.client(base)
                 try:
                     flow._rules_existing = await flow._rules_client.read()
                 except Exception:  # noqa: BLE001
@@ -274,7 +279,7 @@ async def options_rules(flow, user_input):
                             step_id="rules_other", menu_options=["rules_overwrite", "rules_keep"],
                             description_placeholders={"blocks": ", ".join(f"`on {n}`" for n in a["foreign"]) or "-"})
                     return await flow.async_step_rules_confirm()
-    st = getattr(coord, "rules_state", None) or {}
+    st = getattr(getattr(coord, "rules", None), "state", None) or {}
     return flow.async_show_form(
         step_id="rules", data_schema=vol.Schema({vol.Required("install", default=False): selector.BooleanSelector()}),
         errors=errors, description_placeholders={"marker": want.marker, "rules": want.text,
@@ -295,8 +300,8 @@ async def options_rules_confirm(flow, user_input, overwrite: bool = False):
         except Exception as err:  # noqa: BLE001
             return flow.async_abort(reason="rules_failed", description_placeholders={"result": type(err).__name__})
         coord = flow._coord()
-        if coord is not None and hasattr(coord, "async_rules_check"):
-            flow.hass.async_create_task(coord.async_rules_check("after the install"))
+        if coord is not None and hasattr(coord, "rules"):
+            flow.hass.async_create_task(coord.rules.check("after the install"))
         return flow.async_abort(reason="rules_installed" if res["ok"] else "rules_failed",
                                 description_placeholders={"result": result_text(res)})
     what = ("Other rules are there; they are backed up and replaced by HeishaOpt's rules." if overwrite else
