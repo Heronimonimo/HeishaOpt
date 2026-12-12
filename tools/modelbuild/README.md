@@ -89,6 +89,9 @@ By hand instead of step 4: download the artifacts, `python -m tools.modelbuild.p
    SVA rounds), `--pin-max 5j-low` (acts on the reference Model). `--model-airflow`: where the Models' coil air flow
    per rpm differs (Model files `constants.coil_airflow_520rpm_m3_per_s`), the coil air flow of each relative to the
    reference Model (`air_<code>` in the set).
+   The minimum frequency is a hard floor for every Series: the min-load (kmin) points run at the Model's `min_hz`,
+   and any other point that solves below it is computed at `min_hz` too (heat and electricity compared;
+   `at_min_floor` in the output counts them per Model). `--no-min-floor` is the old rule (SVA19).
 4. **Plausible?** No parameter at a bound (`fs_` 0.7–1.8, `pfac` 0.7–1.3, `hzs` 0.6–1.6, `cv` at its `--cv-range`
    ends, `fm_` 25–120) and the table electricity MAPE near the J's (SVA19: all points 7.0 % A, 7.7 % B). Then save the
    two sets as `simple/params/<name>_kmA.json` / `_kmB.json` and validate on the Series' public units (one

@@ -579,10 +579,17 @@ def residuals(par, pts, xref):
                 p, qq, te = power(par, x['q'], x['ta'], x['tw'], x['rh'], xref, f_fixed=mn, model=x['model'], tret=x.get('tret'))
                 out.append((x, p + off, mn, qq))
             else:
+                nf = (OPT.get('pan_nofrost', False) and x['src'] == 'pan') or \
+                     (OPT.get('cert_nofrost', False) and x.get('cert') == 'A2W35')
                 p, f, te = power(par, x['q'], x['ta'], x['tw'], x['rh'], xref, model=x['model'], tret=x.get('tret'),
-                                 nofrost=(OPT.get('pan_nofrost', False) and x['src'] == 'pan') or
-                                 (OPT.get('cert_nofrost', False) and x.get('cert') == 'A2W35'))
-                out.append((x, p + off, f, None))
+                                 nofrost=nf)
+                x['floor'] = OPT.get('min_floor', True) and f < mn
+                if x['floor']:                           # below the Model's minimum: it runs AT the minimum (a hard
+                    p, qq, te = power(par, x['q'], x['ta'], x['tw'], x['rh'], xref, f_fixed=mn, model=x['model'],
+                                      tret=x.get('tret'), nofrost=nf)        # floor): heat and electricity, as kmin
+                    out.append((x, p + off, mn, qq))
+                else:
+                    out.append((x, p + off, f, None))
         except (ValueError, ZeroDivisionError, OverflowError):
             out.append((x, None, None, None))
     return out
@@ -760,11 +767,15 @@ def summarize(par, pts, xref):
         for k in keys:
             groups.setdefault(k, []).append(e)
         if qq is not None:
-            pre = 'max:' if x['src'] == 'kmax' else ''
+            pre = 'max:' if x['src'] == 'kmax' else 'floor:' if x.get('floor') and x['src'] != 'kmin' else ''
             for k in (pre + x['model'], pre + 'all'):
                 kmin.setdefault(k, []).append(100 * (qq / x['q'] - 1))
         elif f:
             hz.setdefault(f"{x['model']}:{x['src']}", []).append(round(f, 1))
+    floor = {}
+    for x, p, f, qq in res:                            # points solved below the minimum, computed at it (--min-floor)
+        if x['src'] not in ('kmin', 'kmax', 'cool') and x.get('floor'):
+            floor.setdefault(x['model'], []).append(x['src'])
     ds = datasheet(par)
     at_cap = {}
     for x, p, f, qq in res:
@@ -773,6 +784,7 @@ def summarize(par, pts, xref):
                                                       round(f, 1) if f else None])
     return {'scores': {k: v9c._grp(v) for k, v in groups.items()}, 'unsolved': bad, 'at_current_cap': at_cap,
             'min_load_heat': {k: v9c._grp(v) for k, v in kmin.items()},
+            'at_min_floor': {m: {'n': len(v), **{s_: v.count(s_) for s_ in sorted(set(v))}} for m, v in floor.items()},
             'solved_hz': {k: [min(v), sorted(v)[len(v) // 2], max(v)] for k, v in hz.items()},
             'datasheet': None if ds is None else {'q_model': round(ds[0], 3), 'q': v9.DS['q'], 'p_model': round(ds[1], 3),
                                                   'p': v9.DS['p']},
@@ -864,6 +876,9 @@ def main():
     ap.add_argument('--model-fan', action='store_true')
     ap.add_argument('--fan-tie', type=float, default=0.0, help="--fan-tie-models A,B: B's fan scale = A's x this (0: own fs)")
     ap.add_argument('--fan-tie-models', default='', help='A,B for --fan-tie (default: the 7J and the 9J, as the SVA rounds)')
+    ap.add_argument('--no-min-floor', action='store_true',
+                    help='old rule (SVA19 and before): a point may solve below the minimum (soft penalty only); default: '
+                         'a point solved below its Model\'s min_hz is computed at min_hz (heat and electricity, as kmin)')
     ap.add_argument('--model-airflow', action='store_true',
                     help="coil air flow per rpm per Model from the Model files (air_<model>, relative to the first Model)")
     ap.add_argument('--base', default='', help='params JSON of a fitted Series: fix its parameters, fit only the new '
@@ -909,6 +924,7 @@ def main():
     OPT['dedupe'], OPT['pan_nofrost'] = a.dedupe, a.pan_nofrost
     OPT['pin_max'], OPT['with25'] = a.pin_max, a.with_25
     OPT['max_steps'] = a.max_steps
+    OPT['min_floor'] = not a.no_min_floor
     OPT['pin_max_models'] = sorted(filter(None, a.pin_max_models.split(',')))
     free = set(filter(None, a.free.split(',')))
     if a.model_offset:
@@ -979,7 +995,7 @@ def main():
              'params: ' + ', '.join(f'{k}={v:.4g}' if isinstance(v, (int, float)) else f'{k}={v}' for k, v in par.items()),
              'table electricity n/MAPE/bias: ' + '  '.join(f"{k} {v['n']}/{v['mape']}/{v['bias']:+}"
                                                            for k, v in sorted(s.items()) if v),
-             f"min-load heat at min Hz: {doc['min_load_heat']}", f"solved Hz: {doc['solved_hz']}",
+             f"min-load heat at min Hz: {doc['min_load_heat']}", f"points at the minimum floor: {doc['at_min_floor']}", f"solved Hz: {doc['solved_hz']}",
              f"speed selection: {doc['selection']}", f"datasheet: {doc['datasheet']}", f"points at the current cap (ta, tw, q, p, p_model, hz): {doc['at_current_cap']}", f"unsolved points: {doc['unsolved']}", f"fit time: {doc['seconds']} s"]
     open(f'models/{a.name}_units.md', 'w').write('\n'.join(lines) + '\n')
     print('\n'.join(lines))

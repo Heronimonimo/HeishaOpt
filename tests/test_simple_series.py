@@ -93,3 +93,24 @@ assert sc["air_WDG05LE5"] == 1.0 and sc["air_WDG07LE5"] == 1.0 and abs(sc["air_W
 M.apply_series("J")
 assert not C.FAN_FROM_SERIES and F.FAN_PTS == F.J_FAN_PTS
 print("L fan curve and air flow ok")
+
+# ---- the minimum frequency is a hard floor (default): a point solved below its Model's min_hz is computed at it
+M.apply_series("J")
+M.OPT.update(dedupe=True, max_steps="file", pin_max="below", pin_max_models=["MDC05J3E5"], km_fix=True, skip_low=True,
+             pin_above=1.9, pin_plaus=1.3)
+par = M.load_params(os.path.join(ROOT, "tools/modelbuild/simple/params/sva19_kmA.json"))
+pts = sorted([x for x in M.load_points(J) if x["src"] in ("kmod", "pan")], key=lambda x: x["q"])[:12]
+M.OPT["min_floor"] = False
+old = M.residuals(par, pts, 5.0)
+M.OPT["min_floor"] = True
+new = M.residuals(par, pts, 5.0)
+below = 0
+for (x, p0, f0, q0), (_x, p1, f1, q1) in zip(old, new):
+    mn = C.fminmax(x["lim"], x["ta"])[0]
+    if f0 is not None and f0 < mn:
+        below += 1
+        assert f1 == mn and q1 is not None and x["floor"], (x, f0, f1)
+    else:
+        assert (p1, f1, q1) == (p0, f0, q0)
+assert below > 0, "the lowest-load J points should include some below the minimum"
+print("minimum floor ok:", below, "of", len(pts))
