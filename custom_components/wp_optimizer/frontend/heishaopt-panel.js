@@ -380,7 +380,7 @@
           setScale: [(u, k) => { if (k === 'x' && !p.syncing) p.view.set(u.scales.x.min, u.scales.x.max, self); }],
           drawClear: [(u) => self.drawUnder(u)],
           draw: [(u) => self.drawOver(u)],
-          setCursor: [(u) => self.showDerived(u)],
+          setCursor: [(u) => { self.showDerived(u); p.hoverTime(u.cursor.idx == null || u.cursor.left == null || u.cursor.left < 0 ? null : u.posToVal(u.cursor.left, 'x')); }],
           ready: [(u) => self.bindGestures(u)],
         },
       };
@@ -576,6 +576,7 @@
       color: var(--app-header-text-color, var(--primary-text-color)); border-bottom: 1px solid var(--divider-color); }
     .bar { display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 4px 12px; flex-wrap: wrap; }
     .bar .title { font-size: 20px; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hstatus { padding: 2px 12px 8px; } .hstatus:empty { display: none; }
     .tabs { display: flex; gap: 2px; overflow-x: auto; padding: 0 8px; scrollbar-width: none; }
     .tab { padding: 10px 14px; cursor: pointer; border: 0; background: none; color: inherit; font: inherit; font-size: 14px; opacity: .75; border-bottom: 2px solid transparent; white-space: nowrap; }
     .tab.on { opacity: 1; border-bottom-color: var(--primary-color); color: var(--primary-color); }
@@ -583,7 +584,8 @@
     .zoom button, .chipbtn { border: 1px solid var(--divider-color); background: var(--card-background-color); color: var(--primary-text-color); border-radius: 14px; padding: 3px 10px; font: inherit; font-size: 12px; cursor: pointer; }
     .zoom button.on, .chipbtn.on { background: var(--primary-color); color: var(--text-primary-color, #fff); border-color: var(--primary-color); }
     .chipbtn[disabled] { opacity: .4; cursor: not-allowed; }
-    .zoom .range { color: var(--secondary-text-color); margin-left: auto; }
+    .zoom .range { color: var(--secondary-text-color); }
+    .zoom .hover { margin-left: auto; font-weight: 500; font-variant-numeric: tabular-nums; } .zoom .hover:not(:empty)::after { content: " ·"; font-weight: 400; color: var(--secondary-text-color); }
     .wrap { max-width: 1400px; margin: 0 auto; padding: var(--gap); display: flex; flex-direction: column; gap: var(--gap); container-type: inline-size; }
     .card { background: var(--card-background-color, #fff); border-radius: var(--ha-card-border-radius, 12px); border: 1px solid var(--divider-color);
       box-shadow: var(--ha-card-box-shadow, none); padding: 12px 14px; min-width: 0; }
@@ -637,7 +639,7 @@
     @media (max-width: 600px) { .wrap { padding: 8px; --gap: 8px; } .bar .title { font-size: 18px; } }
   `;
 
-  const TABS = [['now', 'Now & plan'], ['hp', 'Heat pump'], ['cost', 'Costs'], ['learned', 'What it learned'], ['explore', 'Explore'], ['settings', 'Settings']];
+  const TABS = [['now', 'Now & plan'], ['hp', 'Heat pump'], ['cost', 'Costs'], ['weather', 'Weather'], ['learned', 'What it learned'], ['explore', 'Explore'], ['settings', 'Settings'], ['contribute', 'Contribute']];
 
   class HeishaOptPanel extends HTMLElement {
     constructor() { super(); this._hass = null; this.ws = { sources: {}, entities: {}, attributes: {}, notices: [] }; this.charts = new Map(); this.blocks = []; this.syncing = false; this.tab = LS.get('tab', 'now'); }
@@ -703,7 +705,8 @@
       this.$badges = h('div', { class: 'chips' });
       this.$tabs = h('div', { class: 'tabs' }, TABS.map(([id, l]) => h('button', { class: 'tab', 'data-tab': id, onclick: () => this.showTab(id) }, l)));
       this.$zoom = this.zoomBar();
-      this.shadowRoot.append(h('div', { class: 'top' }, h('div', { class: 'bar' }, this._menu, h('div', { class: 'title' }, 'HeishaOpt'), this.$badges), this.$tabs, this.$zoom));
+      this.$status = h('div', { class: 'hstatus' });       // the status chips: right below the title, above the tabs
+      this.shadowRoot.append(h('div', { class: 'top' }, h('div', { class: 'bar' }, this._menu, h('div', { class: 'title' }, 'HeishaOpt'), this.$badges), this.$status, this.$tabs, this.$zoom));
       this.$wrap = h('div', { class: 'wrap' });
       this.shadowRoot.append(this.$wrap);
       this.store = new DataStore(this);
@@ -711,9 +714,9 @@
       try { await loadUPlot(base, ver); } catch (e) { this.$wrap.append(h('div', { class: 'banner error' }, 'The chart library could not be loaded: ' + e)); }
       await this.fetchPanelData();
       this.view.apply();
-      this.$banner = h('div', { class: 'banners' }); this.$status = h('div', { class: 'card' });
+      this.$banner = h('div', { class: 'banners' });
       this.$pages = {}; for (const [id] of TABS) this.$pages[id] = h('div', { class: 'page hide', style: 'display:flex;flex-direction:column;gap:var(--gap)' });
-      this.$wrap.append(this.$banner, this.$status, ...Object.values(this.$pages));
+      this.$wrap.append(this.$banner, ...Object.values(this.$pages));
       this.buildPages();
       this._built = true;
       this._ro = new ResizeObserver(() => { for (const c of this.charts.values()) c.resize(); for (const x of this.xy || []) x.resize(); });
@@ -764,13 +767,15 @@
 
     zoomBar() {
       this.$range = h('span', { class: 'range' });
+      this.$hover = h('span', { class: 'hover' });         // the time under the cursor while going through a graph
       const bar = h('div', { class: 'zoom' }, h('span', { class: 'note' }, 'Zoom:'),
         VIEW_PRESETS.map(([n]) => h('button', { 'data-p': n, onclick: () => this.view.setPreset(n) }, n)),
         h('button', { onclick: () => this.view.reset(), title: 'Back to the default view (double-click a graph does the same)' }, 'Reset'),
         h('span', { class: 'note', title: 'Drag across a graph to zoom in. Ctrl/⌘ + wheel or a trackpad pinch zooms, a sideways swipe pans; two fingers pinch on a phone.' }, 'ⓘ'),
-        this.$range);
+        this.$hover, this.$range);
       return bar;
     }
+    hoverTime(t) { if (this.$hover) this.$hover.textContent = t == null || !isFinite(t) ? '' : tf(t, 'dhm'); }
     onView(src) {
       for (const b of this.$zoom.querySelectorAll('button[data-p]')) b.classList.toggle('on', b.dataset.p === this.view.preset);
       this.$range.textContent = tf(this.view.x0, 'dhm') + ' – ' + tf(this.view.x1, 'dhm');
@@ -953,9 +958,10 @@
       const fitOld = !(fa && n - fa < 8 * D), planOld = !(pa && n - pa < 1800);
       chips.push(mk('mdi:chart-bell-curve', 'Fit ' + (fa ? when(fa) : '–'), this.E('fit_status'), fitOld ? 'bad' : '', 'Last House model fit' + (fitOld ? ': more than 8 days ago (red)' : '')));
       chips.push(mk('mdi:calendar-clock', 'Plan ' + (pa ? when(pa) : '–'), this.E('plan_status'), planOld ? 'bad' : '', 'Last plan' + (planOld ? ': older than 30 minutes (red)' : '')));
-      this.$status.replaceChildren(h('div', { class: 'chips' }, chips));
-      // top bar: Mode (a choice), Sensor health, Steering
+      // Sensor health and Steering lead the one chip row (below the title, above the tabs); the Mode stays in the bar
       const b = (key, icon, name, bad) => { const eid = this.E(key), s = this.st(eid); return s ? mk(icon, s.state, eid, bad(s.state) ? 'bad' : '', name + ': ' + s.state) : null; };
+      const lead = [b('health', 'mdi:heart-pulse', 'Sensor health', (v) => v !== 'ok'), b('steering', 'mdi:steering', 'Steering', (v) => v === 'paused')].filter(Boolean);
+      this.$status.replaceChildren(h('div', { class: 'chips' }, lead, chips));
       const ms = this.st(this.Ed('mode', 'select'));
       if (ms && !this.$mode) {
         this.$modeSel = h('select', { class: 'mode', title: 'Mode: off, shadow (advice only) or on (steers the heat pump)',
@@ -966,8 +972,7 @@
         this.$modeSel.replaceChildren(...(ms.attributes.options || []).map((o) => h('option', { value: o, selected: o === ms.state }, o)));
         this.$mode.className = 'chip modechip ' + (ms.state === 'on' ? 'on' : ms.state === 'off' ? 'warn' : '');
       }
-      this.$badges.replaceChildren(...[ms ? this.$mode : null, b('health', 'mdi:heart-pulse', 'Sensor health', (v) => v !== 'ok'),
-        b('steering', 'mdi:steering', 'Steering', (v) => v === 'paused')].filter(Boolean));
+      this.$badges.replaceChildren(...[ms ? this.$mode : null].filter(Boolean));
       this.renderBanners();
     }
     renderBanners() {
@@ -1047,11 +1052,15 @@
           if (r.section) return h('div', { class: 'ssec' }, L(r.section));
           if (r.when && !r.when(self)) return null;
           const eid = self.Ed(r.key, r.dom), s = self.liveSt(r.key, r.dom);
-          if (!s) {                                 // a setup / Configure setting (no entity since step 8): read-only
-            const v = (self.ws.settings || {})[r.key];
-            if (v === undefined || v === null) return null;
-            const txt = v === true ? 'on' : v === false ? 'off' : (r.key === 'hybrid_source' && SRC_KINDS[v] ? SRC_KINDS[v][0] : String(v));
-            return h('div', { class: 'srow' }, h('span', { class: 'sname', title: 'Change it under Settings → Devices & services → HeishaOpt' }, L(r.name)), h('span', { class: 'ro' }, txt), h('span', { class: 'unit' }, r.unit || ''));
+          if (!s) {                                 // a setup / Configure / learned setting (no entity): edited through the panel
+            const v = (self.ws.settings || {})[r.key], m = (self.ws.setting_meta || {})[r.key];
+            if (!m) {
+              if (v === undefined || v === null) return null;
+              const txt = v === true ? 'on' : v === false ? 'off' : String(v);
+              return h('div', { class: 'srow' }, h('span', { class: 'sname' }, L(r.name)), h('span', { class: 'ro' }, txt), h('span', { class: 'unit' }, r.unit || ''));
+            }
+            return h('div', { class: 'srow' }, h('span', { class: 'sname', title: m.place === 'learned' ? 'Set at once; the next fit replaces it (with Apply a fit automatically on)' : 'Saving reloads HeishaOpt (a few seconds)' }, L(r.name)),
+              self.optCtl(r.key, m, v), h('span', { class: 'unit' }, r.unit || m.unit || ''));
           }
           const a = s.attributes || {}, call = (dom, svc, data) => self._hass.callService(dom, svc, Object.assign({ entity_id: eid }, data));
           let ctl;
@@ -1073,6 +1082,71 @@
       this.blocks.push(b); b.update();
       return h('div', {}, head, el);
     }
+    // ---- the Settings tab's editors (ha/panel_settings.py): every setting without Reconfigure / Configure
+    async setOpt(type, data, label) {
+      try {
+        await this._hass.callWS(Object.assign({ type: 'wp_optimizer/' + type }, data));
+        this.toast((label || 'Saved') + (type === 'set_setting' && (((this.ws.setting_meta || {})[data.key] || {}).place === 'learned') ? '' : ': HeishaOpt reloads with it (a few seconds)'));
+      } catch (e) { this.toast('Not saved: ' + (e && e.message || e)); }
+      clearTimeout(this._optT); this._optT = setTimeout(() => this.fetchPanelData().then(() => { for (const b of this.blocks) b.update(); }), 6000);
+    }
+    optCtl(key, m, v) {
+      const set = (value) => this.setOpt('set_setting', { key, value });
+      if (m.dom === 'number') return h('input', { type: 'number', value: v == null ? '' : v, min: m.min, max: m.max, step: m.step || 'any', onchange: (e) => { if (e.target.value !== '') set(Number(e.target.value)); } });
+      if (m.dom === 'switch') return h('input', { type: 'checkbox', checked: v === true, onchange: (e) => set(e.target.checked) });
+      if (m.dom === 'select') return h('select', { onchange: (e) => set(e.target.value) }, (m.options || []).map((o) => h('option', { value: o, selected: o === v }, key === 'hybrid_source' && SRC_KINDS[o] ? SRC_KINDS[o][0] : o)));
+      if (m.dom === 'time') return h('input', { type: 'time', value: v ? String(v).slice(0, 5) : '', onchange: (e) => { if (e.target.value) set(e.target.value); } });
+      return h('span', {}, String(v));
+    }
+    // an entity field: free text with the matching entities as suggestions (works without HA's own pickers)
+    entityInput(domains, value, placeholder, onSet) {
+      const id = 'dl' + Math.random().toString(36).slice(2);
+      const ids = Object.keys(this._hass.states || {}).filter((e) => !domains || !domains.length || domains.includes(e.split('.')[0])).sort();
+      const inp = h('input', { type: 'text', value: value || '', placeholder: placeholder || '', list: id, style: 'min-width:0;width:100%', onchange: (e) => onSet(e.target.value.trim() || null) });
+      return h('span', { style: 'flex:2;min-width:0' }, inp, h('datalist', { id }, ids.map((e) => h('option', { value: e }, (this._hass.states[e].attributes || {}).friendly_name || ''))));
+    }
+    sourcesEditor() {
+      const el = h('div', { class: 'settings' }), self = this;
+      const b = { update() {
+        if (el.contains(self.shadowRoot.activeElement)) return;
+        const o = self.ws.options || {}, own = o.sources || {}, used = self.ws.sources || {};
+        const devs = Object.values(self._hass.devices || {}).filter((d) => /heisha/i.test((d.name || '') + ' ' + (d.model || '') + ' ' + (d.manufacturer || '')));
+        const dev = h('select', { onchange: (e) => self.setOpt('set_source', { key: 'heishamon_device', entity_id: e.target.value || null }) },
+          h('option', { value: '' }, 'auto'), devs.map((d) => h('option', { value: d.id, selected: d.id === o.device }, d.name_by_user || d.name || d.id)));
+        el.replaceChildren(h('div', { class: 'srow' }, h('span', { class: 'sname' }, o.device_label || 'HeishaMon device'), dev, h('span', { class: 'unit' }, '')),
+          ...(o.source_info || []).map((si) => h('div', { class: 'srow' }, h('span', { class: 'sname', title: si.label }, si.label.replace(/ \(.*$/, '') + (si.required ? ' *' : '')),
+            self.entityInput(si.domains, own[si.key], used[si.key] ? 'auto: ' + used[si.key] : 'none', (eid) => self.setOpt('set_source', { key: si.key, entity_id: eid })),
+            h('span', { class: 'unit' }, ''))));
+      } };
+      this.blocks.push(b); b.update();
+      return h('div', {}, h('div', { class: 'note' }, 'Empty: found automatically (shown greyed). * needed. Saving reloads HeishaOpt.'), el);
+    }
+    listEditor(kind) {
+      const el = h('div', { class: 'settings' }), self = this, sched = kind === 'schedules';
+      let rows = null;
+      const key = () => (self.ws.options || {})[sched ? 'schedules_key' : 'heat_sources_key'];
+      const save = () => self.setOpt('set_list', { key: key(), items: rows.filter((x) => sched ? x.entity_id : x.on_entity) }, 'Saved');
+      const draw = () => {
+        el.replaceChildren(...rows.map((x, i) => h('div', { class: 'srow', style: 'flex-wrap:wrap' },
+          sched ? [self.entityInput(['schedule'], x.entity_id, 'schedule helper', (v) => { x.entity_id = v; }),
+            h('input', { type: 'number', min: 0.1, max: 20, step: 0.1, value: x.kw == null ? '' : x.kw, style: 'width:80px', onchange: (e) => { x.kw = Number(e.target.value); } }), h('span', { class: 'unit' }, 'kW')]
+            : [h('input', { type: 'text', value: x.name || '', placeholder: 'name', style: 'width:120px', onchange: (e) => { x.name = e.target.value; } }),
+              self.entityInput(['switch', 'binary_sensor', 'input_boolean', 'climate', 'sensor'], x.on_entity, 'on when', (v) => { x.on_entity = v; }),
+              h('select', { onchange: (e) => { x.kind = e.target.value; } }, [['electric', 'Electric heater'], ['airco', 'Airco'], ['fuel', 'Stove / fuel']].map(([k, l]) => h('option', { value: k, selected: x.kind === k }, l))),
+              self.entityInput(['sensor'], x.power_entity, 'its electricity (optional)', (v) => { x.power_entity = v; }),
+              h('input', { type: 'number', value: x.threshold == null ? '' : x.threshold, placeholder: 'threshold', style: 'width:90px', onchange: (e) => { x.threshold = e.target.value === '' ? null : Number(e.target.value); } })],
+          h('button', { class: 'chipbtn', title: 'Remove', onclick: () => { rows.splice(i, 1); draw(); } }, '✕'))),
+          h('div', { class: 'chips', style: 'margin-top:6px' },
+            h('button', { class: 'chipbtn', onclick: () => { rows.push(sched ? { entity_id: '', kw: 2 } : { name: '', on_entity: '', kind: 'electric', power_entity: null, threshold: null }); draw(); } }, 'Add'),
+            h('button', { class: 'chipbtn', onclick: save }, 'Save')));
+      };
+      const b = { update() {
+        if (el.contains(self.shadowRoot.activeElement)) return;
+        rows = JSON.parse(JSON.stringify(((self.ws.options || {})[sched ? 'schedules' : 'heat_sources']) || [])); draw();
+      } };
+      this.blocks.push(b); b.update();
+      return el;
+    }
     toast(message) { this.dispatchEvent(new CustomEvent('hass-notification', { detail: { message, duration: 15000 }, bubbles: true, composed: true })); }
     details(title, kids, open = false, id) {
       const key = 'open.' + (id || title), d = h('details', { class: 'sub', open: LS.get(key, open) }, h('summary', {}, title), ...kids);
@@ -1080,7 +1154,7 @@
       return d;
     }
 
-    buildPages() { buildNow(this); buildHp(this); buildCost(this); buildLearned(this); buildExplore(this); buildSettings(this); }
+    buildPages() { buildNow(this); buildHp(this); buildCost(this); buildWeather(this); buildLearned(this); buildExplore(this); buildSettings(this); buildContribute(this); }
   }
 
   function tzOffset(t) {                              // the server time zone's offset from UTC at t (s)
@@ -1103,8 +1177,17 @@
     pg.append(inline(p, 'price', h('div', {}, p.text(() => priceSummary(p)), h('div', { class: 'note', style: 'margin-top:8px' }, 'Price settings: Settings → Costs.')),
       'Grey: measured. Blue: the plan; dashed: a price forecast from [stroomvoorspeller.nl](https://stroomvoorspeller.nl), until the real prices are published. Green background: the cheapest third of the plan\'s hours, red: the dearest third. Shaded: when it ran (grey) and when the plan runs it (blue; orange at minimum load).'));
     pg.append(p.chartCard('cost', { note: 'Grey: the measured electricity × the all-in price. Blue: the plan.' }));
+  }
+  // Weather: the measured weather and the forecast the plan uses, and the learned shift of the air at the outdoor unit
+  function buildWeather(p) {
+    const pg = p.$pages.weather;
     const w = h('div', { class: 'grid2' }, p.chartCard('outdoor'), p.chartCard('sun'), p.chartCard('wind'), p.chartCard('rh'));
     pg.append(h('div', { class: 'card' }, h('h2', {}, 'Weather'), h('div', { class: 'note', html: md('Grey: measured. Blue: the forecast, from [Open-Meteo.com](https://open-meteo.com) (CC BY 4.0) when that is the forecast source. Outdoor: the air at the outdoor unit (the station + the learned local shift for sun and wind), measured and forecast alike; the station and the heat pump\'s own outdoor sensor (raw HeishaMon: about 5 K low with the alternative sensor on) are in the legend, off until clicked.') }), w));
+    pg.append(h('div', { class: 'card' }, h('h3', {}, 'Air at the outdoor unit'), p.text(() => {
+      const v = (k) => pv(p, k), o = v('air_offset'), su = v('air_sun'), wi = v('air_wind');
+      if (o == null && su == null && wi == null) return md('Not learned yet: the Local fit learns how the air at your outdoor unit differs from the weather station (offset, sun and wind).');
+      return md('Learned by the Local fit: the air at the unit = the station ' + (o == null ? '' : (o < 0 ? '− ' : '+ ') + fx(Math.abs(o), 2) + ' K') + (su == null ? '' : ', ' + (su < 0 ? '− ' : '+ ') + fx(Math.abs(su), 2) + ' K per 100 W/m² sun') + (wi == null ? '' : ', ' + (wi < 0 ? '− ' : '+ ') + fx(Math.abs(wi), 2) + ' K per 10 km/h wind') + '. Settings → Learned values to override.');
+    }, 'note')));
   }
   function buildHp(p) {
     const pg = p.$pages.hp;
@@ -1166,9 +1249,6 @@
     pg.append(h('div', { class: 'grid2' }, p.xyCard(HEAT_CURVE), p.xyCard(WATER_LOOP)));
     pg.append(h('div', { class: 'grid2' }, p.xyCard(FREQ_LIMITS), p.xyCard(COP_SCATTER)));
     pg.append(h('div', { class: 'grid2' }, p.xyCard(MODEL_CHECK), p.xyCard(MODEL_ERROR)));
-    const rep = h('a', { class: 'chipbtn', target: '_blank', rel: 'noopener', title: 'Opens a prefilled GitHub issue (Model report) with only the local accuracy numbers, the Model and the HeishaOpt version; you review and submit it yourself' }, 'Report model accuracy');
-    p.blocks.push({ update: () => { const r = p.ws.model_report; if (r && r.url) rep.href = r.url; else rep.removeAttribute('href'); rep.classList.toggle('hide', !(r && r.url)); } });
-    pg.append(h('div', { class: 'card' }, h('h3', {}, 'Your Model'), p.text(() => md('The Model and how well HeishaOpt knows it' + (supportBadge(p) || ': not known yet') + '. A report of your local accuracy helps it become *verified by users*.'), 'note'), h('div', { class: 'chips', style: 'margin-top:8px' }, rep)));
     pg.append(h('div', { class: 'card' }, p.settings('Learning', [
       { key: 'activity', dom: 'sensor', name: 'Busy with' }, { key: 'fit_now', dom: 'button', name: 'Learn now' }, { key: 'apply_fit', dom: 'button', name: 'Use the learned values' },
       { key: 'calibrate_pump', dom: 'button', name: 'Calibrate the pump (at the next off block, mode on)' }, { key: 'replan_now', dom: 'button', name: 'Plan again now' }]),
@@ -1206,7 +1286,7 @@
     spec.series = spec.series.filter((s) => show === 'both' || (show === 'm' ? SERIES[s].kind !== 'p' : SERIES[s].kind !== 'm'));
   }
   // settings by place (settings placement, 9 Dec 2026; docs/settings-placement.md): daily-use entities next to their
-  // graphs and in the groups below; the setup (Reconfigure) and expert (Configure) settings are shown read-only
+  // graphs and in the groups below; the setup and advanced settings are edited here too (ha/panel_settings.py)
   const COMFORT_ROWS = [{ key: 'target_temp', dom: 'number', name: 'Comfort target' }, { key: 'soft_band', dom: 'number', name: 'Free band around the target (±)' },
     { key: 'hard_band', dom: 'number', name: 'Hard limits around the target (±)' }, { key: 'night_reduction', dom: 'number', name: 'Night reduction (lower side)' },
     { key: 'day_start', dom: 'time', name: 'Day start (warm by)' }, { key: 'night_start', dom: 'time', name: 'Night start (cooling from)' },
@@ -1239,40 +1319,60 @@
     ['internal_heat_gain_c1', 'Internal heat gains, daily profile (24 h cos)', 'kW'], ['internal_heat_gain_s1', '… (24 h sin)', 'kW'], ['internal_heat_gain_c2', '… (12 h cos)', 'kW'], ['internal_heat_gain_s2', '… (12 h sin)', 'kW']], 'fit_status'],
     ['Water loop model', [['water_mass', 'Heating water heat capacity', 'kWh/K'], ['emitter_u', 'Emitter coefficient U', 'kW/K^n'], ['emitter_n', 'Emitter exponent n', ''], ['off_drop', 'Drop after the heat stops', 'K']], 'water_loop_model'],
     ['Air at the outdoor unit', [['air_offset', 'Offset to the station', 'K'], ['air_sun', 'Change per 100 W/m² sun', 'K'], ['air_wind', 'Change per 10 km/h wind', 'K']], 'fit_status']];
-  function learnedTable(p) {
-    return p.text(() => {
-      let s = '';
-      for (const [g, rows, src] of LEARNED) {
-        const at = isoS(p.attr(src).fitted_at), ok = rows.some(([k]) => pv(p, k) != null); if (!ok) continue;
-        s += '<div class="ssec">' + esc(g) + ' · ' + (at ? 'fitted ' + esc(tf(at, 'dmhm')) + ' (' + esc(ago(at)) + ')' : 'not fitted yet') + '</div>';
-        for (const [k, n, u] of rows) { const v = pv(p, k); if (v == null) continue; s += '<div class="srow"><span class="sname">' + esc(n) + '</span><span>' + esc(fx(v, Math.abs(v) < 0.1 ? 4 : 3)) + '</span><span class="unit">' + esc(u) + '</span></div>'; }
-      }
-      return s || '<span class="note">No learned values yet (they appear after the first fit).</span>';
-    }, 'settings');
+  // Contribute: the ways a user helps HeishaOpt support more Models and model them better (GitHub issues the user reviews
+  // and submits; only aggregates and local accuracy numbers, never raw data or a location)
+  const REPO = 'https://github.com/Heronimonimo/HeishaOpt';
+  function buildContribute(p) {
+    const pg = p.$pages.contribute, link = (href, label, title) => h('a', { class: 'chipbtn', href, target: '_blank', rel: 'noopener', title: title || '' }, label);
+    const card = (title, text, ...btns) => h('div', { class: 'card' }, h('h3', {}, title), typeof text === 'function' ? p.text(text, 'note') : h('div', { class: 'note', html: md(text) }), h('div', { class: 'chips', style: 'margin-top:8px' }, ...btns));
+    pg.append(h('div', { class: 'card' }, h('h2', {}, 'Contribute'), h('div', { class: 'note', html: md('HeishaOpt learns every Model from public data and from what users share. Everything below opens a prefilled GitHub issue that you review and submit yourself (a GitHub account is needed); it holds only aggregated numbers, your Model and the HeishaOpt version: no location, no entity names, no raw data.') })));
+    const rep = h('a', { class: 'chipbtn', target: '_blank', rel: 'noopener', title: 'Opens a prefilled GitHub issue (Model report) with only the local accuracy numbers, the Model and the HeishaOpt version; you review and submit it yourself' }, 'Report model accuracy');
+    p.blocks.push({ update: () => { const x = p.ws.model_report; if (x && x.url) rep.href = x.url; else rep.removeAttribute('href'); rep.classList.toggle('hide', !(x && x.url)); } });
+    const freq = h('a', { class: 'chipbtn', target: '_blank', rel: 'noopener', title: 'The lowest and highest hourly compressor frequency per 1 °C of your unit’s outdoor reading' }, 'Share frequency data');
+    p.blocks.push({ update: () => { const x = p.ws.support; freq.href = x && x.url ? x.url : REPO + '/issues/new?template=frequency_report.yml'; } });
+    pg.append(h('div', { class: 'grid2' },
+      card('Your Model: model accuracy', () => md('The Model and how well HeishaOpt knows it' + (supportBadge(p) || ': not known yet') + '. A report of your local accuracy helps it become *verified by users*.'), rep),
+      card('Frequency limits', 'Your history holds the lowest and highest compressor frequency your unit runs at each outdoor temperature. Sharing them lets HeishaOpt steer your Model (or check its limits).', freq),
+      card('Hardware data', 'Export a draft of your unit’s hardware values (aggregated per outdoor point; shown as a notification to review), then paste it into the *Hardware data* issue form. Also for a correction of a value in the hardware files.',
+        h('button', { class: 'chipbtn', onclick: () => { const e = p.Ed('export_hardware_data', 'button'); p._hass.callService('button', 'press', { entity_id: e }).then(() => p.toast('Draft ready: see the notifications'), (err) => p.toast(String(err && err.message || err))); } }, 'Export hardware data'),
+        link(REPO + '/issues/new?template=hardware_data.yml', 'Hardware data form')),
+      card('A Model that is not supported yet', 'The list of HeishaMon Models and what is known about each. A Model gets supported once its unit map can be built from public data and its frequency limits are known: share your frequency data above and ask for it.',
+        link(REPO + '/blob/main/docs/supported-models.md', 'Supported Models'), link(REPO + '/issues/new?template=frequency_report.yml', 'Ask for my Model')),
+      card('Report a problem', 'Something wrong or unclear? Open an issue with what you saw, the HeishaOpt version (' + (p.ws.version || '?') + ') and, if you can, the log lines of custom_components.wp_optimizer.',
+        link(REPO + '/issues/new/choose', 'Open an issue'), link(REPO + '/issues', 'Known issues'))));
   }
+  const TARIFF_ROWS = [{ key: 'tariff', dom: 'select', name: 'Tariff (dynamic: a price sensor; fixed; two-rate)' },
+    { key: 'tariff_price', dom: 'number', name: 'Price (fixed; two-rate: normal / peak)', when: (p) => p.tariffKind() !== 'dynamic' },
+    { key: 'tariff_offpeak_price', dom: 'number', name: 'Off-peak price', when: (p) => p.tariffKind() === 'two_rate' },
+    { key: 'tariff_offpeak_start', dom: 'time', name: 'Off-peak from', when: (p) => p.tariffKind() === 'two_rate' },
+    { key: 'tariff_offpeak_end', dom: 'time', name: 'Off-peak until', when: (p) => p.tariffKind() === 'two_rate' },
+    { key: 'tariff_offpeak2_start', dom: 'time', name: 'Second off-peak window from', when: (p) => p.tariffKind() === 'two_rate' },
+    { key: 'tariff_offpeak2_end', dom: 'time', name: 'Second off-peak window until', when: (p) => p.tariffKind() === 'two_rate' },
+    { key: 'tariff_offpeak_weekend', dom: 'switch', name: 'Weekends off-peak all day', when: (p) => p.tariffKind() === 'two_rate' },
+    { key: 'tariff_offpeak_holidays', dom: 'switch', name: 'Public holidays off-peak all day', when: (p) => p.tariffKind() === 'two_rate' }];
+  const LEARNED_ROWS = LEARNED.flatMap(([g, rows]) => [{ section: g }, ...rows.map(([k, n, u]) => ({ key: 'p_' + k, dom: 'number', name: n, unit: u }))]);
   function buildSettings(p) {
     const pg = p.$pages.settings, grp = (title, rows, extra) => h('div', { class: 'card' }, p.settings(title, rows), extra || null);
     const cfg = '/config/integrations/integration/wp_optimizer';
     pg.append(h('div', { class: 'card' }, h('h2', {}, 'Settings'),
-      h('div', { class: 'note', html: md('**Off**: does nothing. **Shadow**: only plans and shows what it would do (safe to try). **On**: steers the heat pump through HeishaMon (the Mode is also in the top bar). The plan uses the whole comfort range to heat when electricity is cheap. Settings used every day are also next to their graphs.') }),
-      p.settings(null, [{ key: 'mode', dom: 'select', name: 'Mode' }]),
-      h('div', { class: 'chips', style: 'margin-top:8px' },
-        h('a', { class: 'chipbtn', href: cfg, title: 'Sources, prices, heat pump and hybrid: the setup questions (Reconfigure)' }, 'Reconfigure (setup)'),
-        h('a', { class: 'chipbtn', href: cfg, title: 'Water limits, controller, pump, backup heater, alternative sensor, fitting; hide this panel (Configure)' }, 'Configure (options)'))));
+      h('div', { class: 'note', html: md('**Off**: does nothing. **Shadow**: only plans and shows what it would do (safe to try). **On**: steers the heat pump through HeishaMon (the Mode is also in the top bar). The plan uses the whole comfort range to heat when electricity is cheap. Settings used every day are also next to their graphs. Every setting is here; a change to a setup or advanced setting reloads HeishaOpt for a few seconds.') }),
+      p.settings(null, [{ key: 'mode', dom: 'select', name: 'Mode' }])));
     pg.append(h('div', { class: 'grid2' },
       grp('Comfort', COMFORT_ROWS),
       grp('Steering (mode on)', STEER_ROWS, h('div', { class: 'note' }, 'What HeishaOpt may send to the heat pump in mode on. In mode shadow nothing is sent; the Heat pump tab shows what would be.')),
-      grp('Costs', PRICE_ROWS, h('div', { class: 'note' }, p.text(() => md('**Tariff**: ' + ((p.ws.tariff || {}).text || 'dynamic tariff') + ' (Reconfigure; dynamic: the price sensor). '), 'note'), 'The all-in price per kWh = (price + markup + energy tax) × (1 + VAT); with *Price already includes tax and VAT* on, the price as it is. This holds for a fixed or two-rate price too. Change them with Reconfigure (the setup questions).')),
-      grp('Power limits', POWER_ROWS, p.text(() => limitsText(p), 'note')),
-      grp('Hybrid', HYBRID_NOW_ROWS.concat([{ section: 'Setup (Reconfigure)' }], HYBRID_SETUP_ROWS)),
-      h('div', { class: 'card' }, p.settings('Heat pump', [{ key: 'hp_model', dom: 'select', name: 'Heat pump model (auto: from HeishaMon)' }, { key: 'reference_table', dom: 'sensor', name: 'Reference table in use' }]),
-        h('div', { class: 'note' }, 'The Model comes from HeishaMon; confirm or override it with Reconfigure. Its Frequency limits are drawn under What it learned.'), p.text(() => md(supportBadge(p).replace(/^ · /, '')), 'note')),
-      h('div', { class: 'card' }, h('h3', {}, 'Learned values (read-only)'), learnedTable(p),
-        h('div', { class: 'note' }, 'Fitted from your own history; a manual override: Configure → Learned values. Use the buttons under What it learned to learn now.'))));
-    const exp = h('div', { class: 'card' + (LS.get('expert', false) ? '' : ' hide') }, p.settings('Advanced (Configure)', OPTIONS_ROWS), guardBox(p), p.settings(null, OPTIONS_ROWS_2),
-      h('div', { class: 'note' }, 'Change these under Configure → Expert settings.'));
-    pg.append(h('label', { class: 'note', style: 'display:flex;gap:6px;align-items:center' }, h('input', { type: 'checkbox', checked: LS.get('expert', false), onchange: (e) => { LS.set('expert', e.target.checked); exp.classList.toggle('hide', !e.target.checked); } }), 'Show advanced settings'), exp);
-    pg.append(h('div', { class: 'note' }, 'The panel itself: Configure → "Hide the HeishaOpt panel in the sidebar".'));
+      h('div', { class: 'card' }, p.settings('Costs', TARIFF_ROWS), p.settings(null, PRICE_ROWS), h('div', { class: 'note' }, p.text(() => md('**Tariff now**: ' + ((p.ws.tariff || {}).text || 'dynamic tariff') + '. '), 'note'), 'The all-in price per kWh = (price + markup + energy tax) × (1 + VAT); with *Price already includes tax and VAT* on, the price as it is. A dynamic tariff takes the price sensor under Sources.')),
+      h('div', { class: 'card' }, p.settings('Power limits', POWER_ROWS), p.text(() => limitsText(p), 'note'), h('h3', {}, 'Power limit schedules'),
+        h('div', { class: 'note' }, 'A schedule helper and a kW limit: while the helper is on, the heat pump stays under that limit.'), p.listEditor('schedules')),
+      grp('Hybrid', HYBRID_NOW_ROWS.concat([{ section: 'Setup' }], HYBRID_SETUP_ROWS)),
+      h('div', { class: 'card' }, p.settings('Heat pump', [{ key: 'hp_model', dom: 'select', name: 'Heat pump Model (auto: from HeishaMon)' }, { key: 'model', dom: 'sensor', name: 'Model in use' }]),
+        h('div', { class: 'note' }, 'The Model comes from HeishaMon; choose it here to override. Its Frequency limits are drawn under What it learned.'), p.text(() => md(supportBadge(p).replace(/^ · /, '')), 'note'),
+        h('div', { class: 'note', html: md('HeishaMon’s address, login and the rules installation: [Configure → HeishaMon](' + cfg + ') (the panel never handles passwords).') })),
+      h('div', { class: 'card' }, h('h3', {}, 'Sources'), p.sourcesEditor()),
+      h('div', { class: 'card' }, h('h3', {}, 'Other heat sources'), h('div', { class: 'note' }, 'Heat in the house that HeishaOpt observes but does not steer (a room heater, an airco used on its own, a stove).'), p.listEditor('heat_sources')),
+      h('div', { class: 'card' }, p.settings('Learned values', LEARNED_ROWS), h('div', { class: 'note' }, 'Fitted from your own history. A value set here is used at once; the next fit replaces it when Apply a fit automatically is on. The buttons under What it learned learn now.'))));
+    const exp = h('div', { class: 'card' + (LS.get('expert', false) ? '' : ' hide') }, p.settings('Advanced', OPTIONS_ROWS), guardBox(p), p.settings(null, OPTIONS_ROWS_2),
+      p.settings('Panel', [{ key: 'hide_panel', dom: 'switch', name: 'Hide the HeishaOpt panel in the sidebar' }]));
+    pg.append(h('label', { class: 'note', style: 'display:flex;gap:6px;align-items:center' }, h('input', { type: 'checkbox', checked: LS.get('expert', false), onchange: (e) => { LS.set('expert', e.target.checked); exp.classList.toggle('hide', !e.target.checked); } }), 'Show the advanced settings'), exp);
   }
 
   // the alternative-sensor boost's defrost guard on HeishaMon (heatpump/defrost_guard.py): status, last check, the rules to paste

@@ -97,5 +97,6 @@ Other Home Assistant glue: the panel, discovery, the settings migration, the ent
 - `ha/entity.py`: Common base entity.
 - `ha/model_report.py`: Report model accuracy (step 8, docs/model-reports.md "Model reports"): a prefilled GitHub issue from the *Model report* form (.github/ISSUE_TEMPLATE/model_report.yml, label model-report) with only the local accuracy numbers, the Model and the HeishaOpt version: no location, no entity names, no raw data.
 - `ha/panel.py`: The HeishaOpt sidebar panel: a web component served by the integration itself (frontend/), so it works on every Home Assistant install type without pasting a dashboard or installing HACS cards.
+- `ha/panel_settings.py`: Every setting editable from the panel's Settings tab (no need for Reconfigure / Configure): the setup and Configure values, the learned values, the sources (entity mappings), the HeishaMon device, the Power limit schedules, the Other heat sources and the panel's own visibility.
 - `ha/settings_migrate.py`: Step 8: the setup and expert settings live in the config entry (entry.options["settings"]), the learned model values (p_*) in the integration's store; only the settings of daily use are entities (const.PLACE, docs/settings-placement.md).
 - `ha/states.py`: Small helpers of the coordinator's parts: reading Home Assistant states.

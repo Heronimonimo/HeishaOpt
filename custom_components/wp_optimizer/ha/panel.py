@@ -70,6 +70,12 @@ def _register_ws(hass) -> None:
         return
     from homeassistant.components import websocket_api
     websocket_api.async_register_command(hass, ws_panel_data)
+    try:                                       # the Settings tab's editors (voluptuous: not in the plain tests)
+        handlers = _make_set_ws()
+    except ImportError:
+        handlers = []
+    for handler in handlers:
+        websocket_api.async_register_command(hass, handler)
     data["ws"] = True
 
 
@@ -136,12 +142,13 @@ def panel_data(hass, entry) -> dict:
     settings, learned = {}, {}
     if coord is not None:
         from ..const import LEARNED_KEYS, OPTION_KEYS, SETUP_KEYS
-        for k in ("mode", "target_temp", *SETUP_KEYS, *OPTION_KEYS):   # the setup and Configure values: read-only rows
+        for k in ("mode", "target_temp", *SETUP_KEYS, *OPTION_KEYS, *LEARNED_KEYS):   # the values the Settings tab edits
             try:
                 v = coord.settings.get(k)
                 settings[k] = v if isinstance(v, (int, float, str, bool)) or v is None else str(v)
             except Exception:  # noqa: BLE001
                 pass
+        settings[OPT_HIDE_PANEL] = bool((entry.options or {}).get(OPT_HIDE_PANEL))
         for k in LEARNED_KEYS:                       # the learned values (no entities since step 8)
             v = coord.settings.get(k)
             if isinstance(v, (int, float)):
@@ -201,6 +208,8 @@ def panel_data(hass, entry) -> dict:
             # the steering gate and the request for frequency data (the box at the top; heatpump/frequency_report.py)
             "support": support,
             "attributes": attrs, "settings": settings, "learned": learned,
+            # the Settings tab's editors (ha/panel_settings.py): the controls per setting and the entry's own choices
+            "setting_meta": _meta(), "options": _options(entry),
             # the tariff (tariff.panel_info): kind, all-in prices, off-peak windows, weekend and holidays
             "tariff": tariff_info,
             # the local air shift's parameters (model.local_air), for the forecast of the air at the outdoor unit
@@ -211,6 +220,16 @@ def panel_data(hass, entry) -> dict:
             "defrost_guard": guard,
             # step 8 hooks: heat-pump errors and the HeishaMon setup status fill these (the panel shows a banner)
             "notices": []}
+
+
+def _meta() -> dict:
+    from .panel_settings import setting_meta
+    return setting_meta()
+
+
+def _options(entry) -> dict:
+    from .panel_settings import options_view
+    return options_view(entry)
 
 
 def _entry(hass):
@@ -248,3 +267,43 @@ async def _ws_panel_data(hass, connection, msg) -> None:
 
 
 ws_panel_data = _make_ws()
+
+# the Settings tab's editors (ha/panel_settings.py): admin only; {"ok": true} or an error with the reason
+WS_SET_SETTING, WS_SET_SOURCE, WS_SET_LIST = f"{DOMAIN}/set_setting", f"{DOMAIN}/set_source", f"{DOMAIN}/set_list"
+
+
+async def ws_set(hass, connection, msg) -> None:
+    """One change from the Settings tab: a value setting, a source or a list (schedules, Other heat sources)."""
+    from . import panel_settings as PS
+    entry = _entry(hass)
+    if entry is None:
+        connection.send_error(msg["id"], "not_loaded", f"{NAME} is not loaded")
+        return
+    t = msg["type"]
+    if t == WS_SET_SETTING:
+        err = await PS.set_setting(hass, entry, msg["key"], msg.get("value"))
+    elif t == WS_SET_SOURCE:
+        err = PS.set_source(hass, entry, msg["key"], msg.get("entity_id"))
+    else:
+        err = PS.set_list(hass, entry, msg["key"], msg.get("items"))
+    if err:
+        connection.send_error(msg["id"], "invalid", err)
+    else:
+        connection.send_result(msg["id"], {"ok": True})
+
+
+def _make_set_ws() -> list:
+    import voluptuous as vol
+    from homeassistant.components import websocket_api
+    admin = getattr(websocket_api, "require_admin", lambda f: f)   # admin only (a stand-in without it in the tests)
+    out = []
+    for t, extra in ((WS_SET_SETTING, {vol.Required("key"): str, vol.Optional("value"): object}),
+                     (WS_SET_SOURCE, {vol.Required("key"): str, vol.Optional("entity_id"): vol.Any(str, None)}),
+                     (WS_SET_LIST, {vol.Required("key"): str, vol.Required("items"): list})):
+        @websocket_api.websocket_command({vol.Required("type"): t, **extra})
+        @admin
+        @websocket_api.async_response
+        async def handler(hass, connection, msg):
+            await ws_set(hass, connection, msg)
+        out.append(handler)
+    return out

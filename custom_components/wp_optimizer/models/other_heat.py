@@ -72,6 +72,17 @@ def parse_sources(raw) -> list[dict]:
     return out
 
 
+def clean_sources(raw) -> list[dict]:
+    """The list as stored: entries with a name and an on-entity, a known kind."""
+    out = []
+    for e in raw or ():
+        if isinstance(e, dict) and e.get("on_entity"):
+            out.append({"name": str(e.get("name") or e["on_entity"]), "on_entity": e["on_entity"],
+                        "kind": e.get("kind") if e.get("kind") in KINDS else "fuel",
+                        "power_entity": e.get("power_entity") or None, "threshold": e.get("threshold")})
+    return out
+
+
 def power_kw(state: str | None, unit: str | None) -> float | None:
     """A power reading in kW (W, kW, MW; no unit: W)."""
     try:
