@@ -8,6 +8,7 @@ import math
 from ..config import CFG
 from .linalg import _ok, _pct, _solve_normal
 from .house_model import Params, local_hour, mass_rows, mass_step, room_step, smooth_irr_rows
+from .rounding import rnd
 
 _FIT = CFG["fit"]
 
@@ -74,8 +75,8 @@ def fit_all(rows: list[dict], defaults: Params, rows5: list[dict] | None = None,
     qs = [r["q"] for r in rows if _ok(r["q"]) and r["q"] >= HEATING_KW
           and not (_ok(r.get("dhw")) and r["dhw"] > DHW_MAX_KW)]
     if qs:
-        res.observed_q = {"p05": round(_pct(qs, 0.05), 2), "p50": round(_pct(qs, 0.5), 2),
-                          "p95": round(_pct(qs, 0.95), 2), "max": round(max(qs), 2)}
+        res.observed_q = {"p05": rnd(_pct(qs, 0.05), "power_kw"), "p50": rnd(_pct(qs, 0.5), "power_kw"),
+                          "p95": rnd(_pct(qs, 0.95), "power_kw"), "max": rnd(max(qs), "power_kw")}
 
     # ---- the lowest steady compressor frequency (observed; the heat there is no longer fitted: no Q_min fit)
     qm = fit_qmin(rows)
@@ -413,10 +414,10 @@ def _other_report(specs: list[dict], msgs: list[str]) -> dict:
     for sp in specs:
         learned = sp["col"] in ("gain", "known_gain")
         rep = {"name": sp["name"], "kind": sp["kind"], "mode": sp["mode"], "on_hours": sp["on_hours"],
-               "kw": None if sp["kw"] is None else round(sp["kw"], 3),
-               "kw_sd": None if sp["kw_sd"] is None else round(sp["kw_sd"], 3),
-               "scale": None if sp["scale"] is None else round(sp["scale"], 3),
-               "scale_sd": None if sp["scale_sd"] is None else round(sp["scale_sd"], 3),
+               "kw": None if sp["kw"] is None else rnd(sp["kw"], "power_kw"),
+               "kw_sd": None if sp["kw_sd"] is None else rnd(sp["kw_sd"], "power_kw"),
+               "scale": None if sp["scale"] is None else rnd(sp["scale"], "ratio"),
+               "scale_sd": None if sp["scale_sd"] is None else rnd(sp["scale_sd"], "ratio"),
                "identified": sp["col"] != "skip",
                "note": sp["note"]}
         if sp["col"] == "skip":
@@ -445,7 +446,7 @@ def _house_diag(rows: list[dict], hd: set[int], X: list, tried: list[str]) -> di
     use = [r for r in rows if int(r["ts"]) // 86400 in hd and _ok(r.get("room"), r.get("out"), r.get("q"))]
     def rng(k):
         v = [r[k] for r in use]
-        return [round(min(v), 1), round(max(v), 1)] if v else None
+        return [rnd(min(v), "envelope"), rnd(max(v), "envelope")] if v else None
     heated = sum(1 for r in use if r["q"] >= HEATING_KW)
     out = {"hours": len(X), "heating_days": len(hd), "hours_with_heat": heated, "room": rng("room"),
            "outdoor": rng("out"), "heat": rng("q"), "rejected": tried}
@@ -508,7 +509,7 @@ def _validate(rows: list[dict], p: Params, days: set[int] | None = None, tm: dic
             t_m = tm.get(r["ts"]) if tm else None
         else:
             err.append(t_sim - r["room"])
-        series.append([r["ts"], round(r["room"], 2), round(t_sim, 2)])
+        series.append([r["ts"], rnd(r["room"], "temperature"), rnd(t_sim, "temperature")])
         w = r["wind"] if _ok(r.get("wind")) else 0.0
         irr = r["irr"] if _ok(r.get("irr")) else 0.0
         qr = rh.get(r["ts"])
@@ -609,14 +610,14 @@ def fit_off_drop(rows5: list[dict], p: Params, min_off_min: float = 15, min_on_m
         else:
             k += 1
     out = {"blocks": blocks, "off_drop": None, "points": len(pts),
-           "days": round((rr[-1]["ts"] - rr[0]["ts"]) / 86400, 1) if rr else 0}
+           "days": rnd((rr[-1]["ts"] - rr[0]["ts"]) / 86400, "duration") if rr else 0}
     if not pts or not any(g for _, g in pts):
         return out
     a = max(0.0, min(1.0, sum(e * g for e, g in pts) / sum(g * g for _, g in pts)))
-    out["rmse_before"] = round(math.sqrt(sum(e * e for e, _ in pts) / len(pts)), 3)
-    out["rmse_after"] = round(math.sqrt(sum((e - a * g) ** 2 for e, g in pts) / len(pts)), 3)
+    out["rmse_before"] = rnd(math.sqrt(sum(e * e for e, _ in pts) / len(pts)), "temperature")
+    out["rmse_after"] = rnd(math.sqrt(sum((e - a * g) ** 2 for e, g in pts) / len(pts)), "temperature")
     if blocks >= _HO["off_drop_min_blocks"]:
-        out["off_drop"] = round(a, 3) if a >= _HO["off_drop_min_k"] else 0.0   # too small to plan with
+        out["off_drop"] = rnd(a, "temperature") if a >= _HO["off_drop_min_k"] else 0.0   # too small to plan with
     return out
 
 
@@ -664,7 +665,7 @@ def water_loop_error(rows5: list[dict], p: Params, c: float) -> dict:
     se, ss, n, days = run(c)
     if not n:
         return {"rmse": None, "rmse_steady": None, "hours": 0.0, "enough": False, "days": {}}
-    return {"rmse": math.sqrt(se / n), "rmse_steady": round(math.sqrt(ss / n), 2), "hours": round(n / 12, 1),
+    return {"rmse": math.sqrt(se / n), "rmse_steady": rnd(math.sqrt(ss / n), "temperature"), "hours": rnd(n / 12, "duration"),
             "enough": n / 12 >= _HO["water_min_hours"], "days": days}
 
 EMITTER_N_GRID = tuple(CFG["emitters"]["n_grid"])   # the emitter exponents tried (settings.yaml: why)
@@ -782,7 +783,7 @@ def fit_water_loop(rows5: list[dict], p: Params, n_default: float | None = None,
     for n in (EMITTER_N_GRID if fit_n else ()):
         u, c, lq, err, r = search(n)
         if r["rmse"] is not None:
-            fits[n], scores[n] = (u, c, lq, err, r), round(r["rmse"], 3)
+            fits[n], scores[n] = (u, c, lq, err, r), rnd(r["rmse"], "temperature")
     n_fit = min(scores, key=scores.get) if scores else None
     sd, at_edge = emitter_n_spread({k: v[4]["days"] for k, v in fits.items()}) if n_fit is not None else (None, False)
     n_ok = n_fit is not None and not at_edge and sd is not None and sd <= EMITTER_N_MAX_SD
@@ -808,11 +809,11 @@ def fit_water_loop(rows5: list[dict], p: Params, n_default: float | None = None,
         why = "U uncertain" + ("" if rel is None else f" (±{100 * rel:.0f} % > {100 * EMITTER_U_REL_SD:.0f} %)")
     elif not lo <= u <= hi:
         why = f"U {u:.3f} outside {lo:.3f}-{hi:.3f} ({what})"
-    return {"water_mass": round(c, 3) if r["enough"] else None, "emitter_u": round(u, 4) if why is None else None,
-            "emitter_n": n, "emitter_u_fitted": round(u, 4), "emitter_u_rel_sd": None if rel is None else round(rel, 4),
-            "emitter_u_ok": why is None, "range": [round(lo, 4), round(hi, 4)], "range_from": what, "why": why,
-            "emitter_n_fitted": n_fit, "emitter_n_sd": None if sd is None else round(sd, 3), "emitter_n_at_edge": at_edge, "emitter_n_ok": n_ok,
-            "n_from": n_from, "n_scores": scores, "rmse": round(r["rmse"], 2), "rmse_steady": r["rmse_steady"],
+    return {"water_mass": rnd(c, "parameter") if r["enough"] else None, "emitter_u": rnd(u, "parameter") if why is None else None,
+            "emitter_n": n, "emitter_u_fitted": rnd(u, "parameter"), "emitter_u_rel_sd": None if rel is None else rnd(rel, "parameter"),
+            "emitter_u_ok": why is None, "range": [rnd(lo, "parameter"), rnd(hi, "parameter")], "range_from": what, "why": why,
+            "emitter_n_fitted": n_fit, "emitter_n_sd": None if sd is None else rnd(sd, "parameter"), "emitter_n_at_edge": at_edge, "emitter_n_ok": n_ok,
+            "n_from": n_from, "n_scores": scores, "rmse": rnd(r["rmse"], "temperature"), "rmse_steady": r["rmse_steady"],
             "hours": r["hours"]}
 
 MASS_WARM_5MIN = 12 * 12                               # 5-minute steps: the mass temperature settles first (12 h)
@@ -895,8 +896,8 @@ def fit_qmin(rows: list[dict], tol_hz: float = QMIN_TOL_HZ) -> dict | None:
         return None
     f_lo = _pct([r["fmin"] for r in run], QMIN_LOW_PCT)
     sel = [r for r in run if r["fmax"] <= f_lo + tol_hz]
-    out = {"min_freq": round(f_lo, 1), "hours": len(sel),
-           "points": [[round(r["out"], 1), round(r["flow"], 1), round(r["q"], 2)] for r in sel][-300:]}
+    out = {"min_freq": rnd(f_lo, "frequency_hz"), "hours": len(sel),
+           "points": [[rnd(r["out"], "temperature"), rnd(r["flow"], "temperature"), rnd(r["q"], "power_kw")] for r in sel][-300:]}
     if len(sel) < QMIN_MIN_HOURS:
         return out
     # No flow-temperature term: in these hours the flow temperature follows from the heat
@@ -953,5 +954,5 @@ def fit_start_profile(rows5: list[dict], bins: int = START_BINS, steady=START_ST
             elec[k].append(min(START_MAX_FRACTION, max(0.0, win[k]["pel"] / ps)))
     if n < START_MIN_STARTS:
         return [], n
-    return [{"minute": 5 * k, "heat": round(_pct(heat[k], 0.5), 3), "elec": round(_pct(elec[k], 0.5), 3)}
+    return [{"minute": 5 * k, "heat": rnd(_pct(heat[k], 0.5), "power_kw"), "elec": rnd(_pct(elec[k], 0.5), "power_kw")}
             for k in range(bins)], n

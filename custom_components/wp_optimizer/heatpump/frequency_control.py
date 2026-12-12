@@ -40,6 +40,7 @@ from typing import TYPE_CHECKING
 
 from ..config import CFG
 from ..models.house_model import Params, hz_at
+from ..models.rounding import rnd
 
 if TYPE_CHECKING:
     from .water_target import TargetSettings
@@ -94,7 +95,7 @@ class Model:
             self.scale_down = min(hi, max(lo, self.scale_down * (1 + weight * (r - 1))))
 
     def to_dict(self) -> dict:
-        return {"scale_up": round(self.scale_up, 3), "scale_down": round(self.scale_down, 3)}
+        return {"scale_up": rnd(self.scale_up, "ratio"), "scale_down": rnd(self.scale_down, "ratio")}
 
     def load(self, d: dict | None) -> None:
         for k in ("scale_up", "scale_down"):
@@ -220,25 +221,25 @@ class MoveLog:
         if self.after is not None and hz is not None:
             a = self.after
             dev = (hz - a["want"]) if a["dir"] == "up" else (a["want"] - hz)
-            a["overshoot"] = round(max(a["overshoot"], dev), 1)
+            a["overshoot"] = rnd(max(a["overshoot"], dev), "frequency_hz")
             if now - a["stop_ts"] >= self.AFTER_S or moving:
                 self._finish()
         if moving and hz is not None:
             if self.cur is None or self.cur["dir"] != dirn:
-                self.cur = {"start_ts": round(now), "dir": dirn, "hz_start": round(hz, 1),
-                            "want": round(want, 1) if want is not None else None, "levels": [round(level, 2)],
+                self.cur = {"start_ts": round(now), "dir": dirn, "hz_start": rnd(hz, "frequency_hz"),
+                            "want": rnd(want, "frequency_hz") if want is not None else None, "levels": [rnd(level, "ratio")],
                             "paused": False}
             else:
-                if kind != "await" and level and round(level, 2) != self.cur["levels"][-1]:
-                    self.cur["levels"].append(round(level, 2))
+                if kind != "await" and level and rnd(level, "ratio") != self.cur["levels"][-1]:
+                    self.cur["levels"].append(rnd(level, "ratio"))
                 if want is not None:
-                    self.cur["want"] = round(want, 1)
+                    self.cur["want"] = rnd(want, "frequency_hz")
         elif not moving and self.cur is not None:
             c = self.cur
-            c.update(stop_ts=round(now), secs=round(now - c["start_ts"]), hz_end=round(hz, 1) if hz is not None else None,
+            c.update(stop_ts=round(now), secs=round(now - c["start_ts"]), hz_end=rnd(hz, "frequency_hz") if hz is not None else None,
                      overshoot=0.0)
             if c["want"] is None:
-                c["want"] = round(hz, 1) if hz is not None else 0.0
+                c["want"] = rnd(hz, "frequency_hz") if hz is not None else 0.0
             self._finish()
             self.after, self.cur = c, None
 

@@ -18,6 +18,7 @@ from ..config import CFG, setting_default
 from ..models.house_model import (COP_RANGE, Params, water_mass, local_hour, unit_of, flow_for, hz_at, mass_step, outlet_rise, qmin_at, room_step, sun_kw,
                     water_steady, water_step, OFF_DROP_TAU_H, OFF_DROP_RECOVER_H)
 from ..models.unit_view import CW                    # water: kW per (l/min · K)
+from ..models.rounding import rnd
 
 _P = CFG["plan"]
 
@@ -25,7 +26,7 @@ _P = CFG["plan"]
 
 
 def _round1(x: float | None) -> float | None:
-    return None if x is None else round(x, 1)
+    return None if x is None else rnd(x, "flow_lpm")
 
 GRID_STEP = _P["grid_step"]          # K
 TIE_BREAK = _P["tie_break"]          # €/kWh heat, makes equal-cost plans unique (prefers less heat)
@@ -177,11 +178,11 @@ def _max_rows(p: Params, s: Settings, st: Step) -> dict:
         if q <= 0:
             return 0.0
         r = _heat(p, s, q, room, st.t_out, st.rh, st.irr, st.wind)
-        return None if r is None else round(r[2], 3)
+        return None if r is None else rnd(r[2], "power_kw")
     # the maximum frequency: the unit's limit at the reading it will see (with the alternative sensor its lower
     # reading: a higher step) when the capacity comes from the limit; else the frequency for that heat
     hz_max = (round(st.hz_lim) if st.hz_lim is not None else round(hz_at(p, q_cond, st.t_out, None, st.rh))) if q_cond > 0 else 0
-    return {"q_max_cond": round(q_cond, 2), "hz_max": hz_max,
+    return {"q_max_cond": rnd(q_cond, "power_kw"), "hz_max": hz_max,
             "hz_max_off": None if st.hz_lim_off is None else (round(st.hz_lim_off) if q_cond > 0 else 0),
             "p_el_max": pel(q_cond), "p_el_limit": None if st.q_limit is None else pel(st.q_limit)}
 
@@ -671,30 +672,30 @@ def _optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m
         src_el = b * st.dt_h / src_cop_at(s, st.t_out) if b > 0 and s.source_elec else 0.0   # kWh electricity
         r = ridx(m2)
         row = {
-            "ts": st.ts, "t_room": round(t2 + d2, 2), "drop": round(d2, 3), "tmin": st.tmin, "target": st.target, "tmax": st.tmax,
+            "ts": st.ts, "t_room": rnd(t2 + d2, "temperature"), "drop": rnd(d2, "temperature"), "tmin": st.tmin, "target": st.target, "tmax": st.tmax,
             "hmin": st.hmin, "hmax": st.hmax,
-            "q": round(qe, 2), "q_set": round(q, 2), "flow": round(f, 1) if q > 0 and f is not None else None,
-            "water": round(t2 + x2, 1),
+            "q": rnd(qe, "power_kw"), "q_set": rnd(q, "power_kw"), "flow": rnd(f, "temperature") if q > 0 and f is not None else None,
+            "water": rnd(t2 + x2, "temperature"),
             "mode": "off" if q <= 0 else ("low" if _is_low(p, s, st, q) else "normal"),
-            "cop": round(qe / pel, 2) if q > 0 and pel > 0 else None, "start_ramp": q > 0 and r < R,
-            "p_el": round(pel, 3), "price": round(st.price, 4), "price_est": st.price_est, "cost": round(el + gas, 4), "t_out": round(st.t_out, 1), "irr": round(st.irr), "wind": round(st.wind, 1),
+            "cop": rnd(qe / pel, "cop") if q > 0 and pel > 0 else None, "start_ramp": q > 0 and r < R,
+            "p_el": rnd(pel, "power_kw"), "price": rnd(st.price, "price"), "price_est": st.price_est, "cost": rnd(el + gas, "money"), "t_out": rnd(st.t_out, "temperature"), "irr": round(st.irr), "wind": rnd(st.wind, "wind"),
             "hz": round(hz_at(p, q, st.t_out, f, st.rh)) if q > 0 else 0,
             "rh": None if st.rh is None else round(st.rh),
-            "t_mass": None if tm2 is None else round(tm2, 2),
+            "t_mass": None if tm2 is None else rnd(tm2, "temperature"),
             "alt_sensor": alt_needed(s, st, q),
             "pump_lpm_plan": _round1((pump_choice(p, s, q, f, st.t_out, st.rh, st.irr, st.wind) or (None,))[0])
                              if q > 0 and f is not None else None,
-            "q_max": round(qmax_step(p, s, st), 2), "q_max_off": None if st.qmax_off is None else round(st.qmax_off, 2),
-            "q_limit": None if st.q_limit is None else round(st.q_limit, 2),
-            "p_limit": None if st.p_limit is None else round(st.p_limit, 3),
+            "q_max": rnd(qmax_step(p, s, st), "power_kw"), "q_max_off": None if st.qmax_off is None else rnd(st.qmax_off, "power_kw"),
+            "q_limit": None if st.q_limit is None else rnd(st.q_limit, "power_kw"),
+            "p_limit": None if st.p_limit is None else rnd(st.p_limit, "power_kw"),
             "limit_by": list(st.limit_by) or None,
-            "q_other": round(st.q_other, 2) if st.q_other else 0.0,
+            "q_other": rnd(st.q_other, "power_kw") if st.q_other else 0.0,
             "hz_limit": None if st.q_limit is None else (round(hz_at(p, st.q_limit, st.t_out, f, st.rh)) if st.q_limit > 0 else 0),
             **_max_rows(p, s, st),
         }
         if s.hybrid:
-            row.update({"q_boiler": round(b, 2), "boiler_flow": None if bflow is None else round(bflow, 1),
-                        "gas_m3": round(m3, 4), "gas_cost": round(gas, 4), "source_el_kwh": round(src_el, 4),
+            row.update({"q_boiler": rnd(b, "power_kw"), "boiler_flow": None if bflow is None else rnd(bflow, "temperature"),
+                        "gas_m3": rnd(m3, "gas_m3"), "gas_cost": rnd(gas, "money"), "source_el_kwh": rnd(src_el, "energy_kwh"),
                         "source": "both" if q > 0 and b > 0 else "heat pump" if q > 0 else "boiler" if b > 0 else "off"})
         plan.steps.append(row)
         plan.cost += el + gas

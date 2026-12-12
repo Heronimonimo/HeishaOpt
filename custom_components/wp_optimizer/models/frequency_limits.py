@@ -31,6 +31,7 @@ from __future__ import annotations
 import math
 
 from ..config import CFG
+from .rounding import rnd
 
 RUN_HZ_DEFAULT = CFG["unit_map"]["run_hz_default"]   # a row's mean below the run frequency: off for part of the row
 TOL_HZ = CFG["frequency_limits"]["tol_hz"]            # frequencies within this count as the same level
@@ -74,7 +75,7 @@ def _held_level(values: list[float], top: bool, min_n: int) -> float | None:
     for v in s:
         if sum(1 for x in values if abs(x - v) <= TOL_HZ) >= min_n:
             near = [x for x in values if abs(x - v) <= TOL_HZ]
-            return round(sum(near) / len(near), 1)
+            return rnd(sum(near) / len(near), "frequency_hz")
     return None
 
 
@@ -135,8 +136,8 @@ def learn(rows: list[dict], grid: list, row_s: float = ROW_S, run_hz: float = RU
     for g, (lo, hi) in zip(grid, _bands(grid)):
         pts = [r for r in st if lo <= r["hp_out"] < hi]
         hours = len(pts) * row_s / 3600
-        row = {"outdoor_c": g, "hours": round(hours, 1),
-               "alt_hours": round(sum(1 for r in pts if r["alt"]) * row_s / 3600, 1),
+        row = {"outdoor_c": g, "hours": rnd(hours, "duration"),
+               "alt_hours": rnd(sum(1 for r in pts if r["alt"]) * row_s / 3600, "duration"),
                "min_hz": None, "max_hz": None, "min_stable_hz": None}
         if hours >= MIN_HOURS:
             hz = [r["hz"] for r in pts]
@@ -224,7 +225,7 @@ def resolve(model_rows: list | None, series_rows: list | None, learned: list[dic
                 hi = [p for p in known if p[0] > r["outdoor_c"]]
                 if lo and hi:
                     (x0, y0), (x1, y1) = lo[-1], hi[0]
-                    r[k] = round(y0 + (y1 - y0) * (r["outdoor_c"] - x0) / (x1 - x0), 1)
+                    r[k] = rnd(y0 + (y1 - y0) * (r["outdoor_c"] - x0) / (x1 - x0), "frequency_hz")
                     r["origin"][k] = ORIGIN_INTERP
     return enforce_monotonic(out)
 
@@ -314,7 +315,7 @@ def hourly_max(rows: list[dict], row_s: float = ROW_S, run_hz: float = RUN_HZ_DE
     for t in sorted(bins):
         v = bins[t]
         top = max(v)
-        out.append({"outdoor_c": t, "hours": len(v), "max_hz": round(top, 1),
+        out.append({"outdoor_c": t, "hours": len(v), "max_hz": rnd(top, "frequency_hz"),
                     "near_hours": sum(1 for x in v if x >= top - NEAR_HZ)})
     return out
 
@@ -333,7 +334,7 @@ def draft_steps(hourly: list[dict], min_near: int = 2) -> list[dict]:
         elif hz <= steps[-1]["level"] + STEP_DROP_HZ:
             steps[-1]["vals"].append(hz)
             steps[-1]["last"] = t
-    return [{"up_to_c": st["up_to_c"], "max_hz": round(max(st["vals"]), 1),
+    return [{"up_to_c": st["up_to_c"], "max_hz": rnd(max(st["vals"]), "frequency_hz"),
              "seen_c": [st["first"], st["last"]]} for st in steps]
 
 

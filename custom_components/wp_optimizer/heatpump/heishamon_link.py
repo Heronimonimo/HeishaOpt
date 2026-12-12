@@ -25,6 +25,7 @@ from homeassistant.core import callback
 from ..models import heat_curve as HCV
 from ..config import CFG
 from ..const import DOMAIN, SRC_PUMP, SRC_ALT, SRC_HEATER_OUTDOOR, SRC_HEATER_SET, SRC_HP_SWITCH, SRC_PUMP_DUTY, SRC_TARGET_SET
+from ..models.rounding import rnd
 
 _LOGGER = logging.getLogger(__name__.rsplit(".", 2)[0] + ".coordinator")
 _W = CFG["writes"]
@@ -229,10 +230,10 @@ class HpLinkMixin:
         self.curve = HCV.compute(coldest, p.heat_loss, p.internal_heat_gain, room, p.emitter_u, p.emitter_n,
                                  self._curve_lpm or HCV.DEFAULT_LPM, hd, wo)
         self.curve_info = {"curve": None if self.curve is None else self.curve.as_dict(), "coldest_outdoor": coldest,
-                           "weather_history_days": round(self.wx_hist.span_days(), 1) if getattr(self, "wx_hist", None) else 0,
+                           "weather_history_days": rnd(self.wx_hist.span_days(), "duration") if getattr(self, "wx_hist", None) else 0,
                            "heat_delta": hd if hd is not None else f"{HCV.DEFAULT_HEAT_DELTA:g} (default)",
-                           "flow_lpm": round(self._curve_lpm or HCV.DEFAULT_LPM, 1), "room": room,
-                           "water_offset_k": round(wo, 2)}
+                           "flow_lpm": rnd(self._curve_lpm or HCV.DEFAULT_LPM, "flow_lpm"), "room": room,
+                           "water_offset_k": rnd(wo, "temperature")}
         return self.curve
 
     async def async_curve_update(self) -> dict:

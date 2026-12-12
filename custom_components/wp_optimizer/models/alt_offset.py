@@ -9,6 +9,7 @@ and stores it."""
 from __future__ import annotations
 
 from ..config import CFG
+from .rounding import rnd
 
 _C = CFG["alt_learn"]
 KEEP_DAYS = _C["keep_days"]          # hours kept
@@ -44,7 +45,7 @@ class AltOffset:
     def _close(self) -> None:
         n, n_on, s_real, s_diff = self._acc
         if n and n_on / n >= ON_SHARE:
-            self.hours.append([self._h, round(s_real / n_on, 2), round(s_diff / n_on, 2)])
+            self.hours.append([self._h, rnd(s_real / n_on, "temperature"), rnd(s_diff / n_on, "temperature")])
             cut = self._h - KEEP_DAYS * 86400
             self.hours = [x for x in self.hours if x[0] >= cut]
             self.refit()
@@ -65,10 +66,10 @@ class AltOffset:
         b = sum((t - mt) * (d - md) for t, d in pts) / sum((t - mt) ** 2 for t in ts)
         b = min(SLOPE_RANGE[1], max(SLOPE_RANGE[0], b))
         a = min(OFFSET_RANGE[1], max(OFFSET_RANGE[0], md - b * mt))
-        self.fitted = {"hours": n, "offset_k": round(a, 2), "slope": round(b, 3), "span_k": round(max(ts) - min(ts), 1)}
+        self.fitted = {"hours": n, "offset_k": rnd(a, "temperature"), "slope": rnd(b, "ratio"), "span_k": rnd(max(ts) - min(ts), "temperature")}
         cur = self.in_use
         if adopt and (cur is None or any(abs((a + b * t) - (cur[0] + cur[1] * t)) > ADOPT_K for t in (0.0, -10.0))):
-            self.in_use = (round(a, 2), round(b, 3))
+            self.in_use = (rnd(a, "temperature"), rnd(b, "ratio"))
 
     def params(self, offset_k: float, slope: float) -> tuple[float, float, str]:
         """(offset at 0 °C, slope, where from): the learned line in use, else the settings' values."""

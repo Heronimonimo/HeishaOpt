@@ -8,6 +8,7 @@ from .check_control import CheckClock
 from ..config import CFG
 from .frequency_control import ONSET_VAR, FreqEstimator, HzAvg, Model as FreqModel, MoveLog, Pulse
 from .water_target import DEEP_KINDS, HOLD_KINDS, MIN_AIM_HZ, Decision, Live, TargetSettings, ramp_ended
+from ..models.rounding import rnd
 
 _LIVE = CFG["live"]
 RUNNING_HZ = _LIVE["running_hz"]            # the compressor runs above this frequency (as util.RUNNING_HZ; util needs HA)
@@ -102,7 +103,7 @@ class Steering:
                               (live.min_freq + MIN_AIM_HZ) if minimum and live.min_freq is not None else live.hz_want)
             f, self.moves.finished = self.moves.finished, None
             if f and (f.get("secs") or 0) >= MOVE_MIN_S and f.get("hz_end") is not None:
-                f["observed_rate"] = round((f["hz_end"] - f["hz_start"]) / f["secs"] * 60.0, 1)
+                f["observed_rate"] = rnd((f["hz_end"] - f["hz_start"]) / f["secs"] * 60.0, "frequency_hz")
         if value is not None:
             self.target_now = value
         self.target_reason = reason

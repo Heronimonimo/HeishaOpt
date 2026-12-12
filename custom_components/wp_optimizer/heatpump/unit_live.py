@@ -14,6 +14,7 @@ from ..config import CFG
 from ..models import unit_view as UM
 from ..const import SRC_FREQ, SRC_HUMIDITY, SRC_OUTDOOR, SRC_OUTLET
 from ..models.frequency_limits import RUN_HZ_DEFAULT
+from ..models.rounding import rnd
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -235,10 +236,10 @@ class UnitMixin:
         try:
             m = await self.hass.async_add_executor_job(power_for_heat, *args)
             if m:
-                self._track_last = {"at": dt_util.utc_from_timestamp(now).isoformat(), "power_kw": round(m[0], 3),
-                                    "power_measured_kw": round(elec_kw, 3), "hz": round(m[1], 1),
-                                    "hz_measured": round(hz, 1), "heat_kw": round(args[1], 3), "flow": round(args[2], 2),
-                                    "lpm": round(args[3], 1), "outdoor": round(args[4], 1),
+                self._track_last = {"at": dt_util.utc_from_timestamp(now).isoformat(), "power_kw": rnd(m[0], "power_kw"),
+                                    "power_measured_kw": rnd(elec_kw, "power_kw"), "hz": rnd(m[1], "power_kw"),
+                                    "hz_measured": rnd(hz, "frequency_hz"), "heat_kw": rnd(args[1], "power_kw"), "flow": rnd(args[2], "temperature"),
+                                    "lpm": rnd(args[3], "flow_lpm"), "outdoor": rnd(args[4], "temperature"),
                                     "hot_water": bool(getattr(self, "dhw_now", False))}
                 self._track.append((now, m[0], elec_kw, m[1], hz))
         except Exception as err:  # noqa: BLE001 - shadow comparison: never break the integration
@@ -252,11 +253,11 @@ class UnitMixin:
             return None
         e = [100 * (t[1] - t[2]) / t[2] for t in tr if t[2] > 0.05]
         dh = [t[3] - t[4] for t in tr]
-        return {"minutes": len(tr), "power_model_kwh": round(sum(t[1] for t in tr) / 60, 3),
-                "power_measured_kwh": round(sum(t[2] for t in tr) / 60, 3),
-                "abs_err_pct": round(S.median(abs(x) for x in e), 2) if e else None,
-                "bias_pct": round(S.median(e), 2) if e else None,
-                "hz_bias": round(S.median(dh), 2), "hz_abs": round(S.median(abs(x) for x in dh), 2)}
+        return {"minutes": len(tr), "power_model_kwh": rnd(sum(t[1] for t in tr) / 60, "energy_kwh"),
+                "power_measured_kwh": rnd(sum(t[2] for t in tr) / 60, "energy_kwh"),
+                "abs_err_pct": rnd(S.median(abs(x) for x in e), "percent") if e else None,
+                "bias_pct": rnd(S.median(e), "percent") if e else None,
+                "hz_bias": rnd(S.median(dh), "frequency_hz"), "hz_abs": rnd(S.median(abs(x) for x in dh), "frequency_hz")}
 
     def unit_map_info(self) -> dict:
         from homeassistant.util import dt as dt_util

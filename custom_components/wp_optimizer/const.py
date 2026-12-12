@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from .config import CFG
 from .models.unit_map import codes as _map_codes
 from .models.house_model import Params
+from .models.rounding import rnd
 
 DOMAIN = "wp_optimizer"
 NAME = "HeishaOpt"
@@ -184,9 +185,9 @@ def comfort_from_old(old: dict) -> dict:
     if day is None or top is None or top <= day:
         return {}
     hard = (top - day) / 2
-    out = {"target_temp": round(day + hard, 2), "hard_band": round(hard, 2), "soft_band": round(max(0.05, hard - 0.2), 2)}
+    out = {"target_temp": rnd(day + hard, "temperature"), "hard_band": rnd(hard, "temperature"), "soft_band": rnd(max(0.05, hard - 0.2), "temperature")}
     if night is not None:
-        out["night_reduction"] = round(max(0.0, day - night), 2)
+        out["night_reduction"] = rnd(max(0.0, day - night), "temperature")
     return out
 # former settings, fixed since step 7 (no entity): in coordinator.settings like the others, so the code reads them alike
 INTERNAL_SETTINGS = dict(CFG["internal_settings"])

@@ -8,6 +8,7 @@ import datetime as _dt
 import math
 
 from ..config import CFG
+from ..models.rounding import rnd
 
 URL = "https://archive-api.open-meteo.com/v1/archive"
 _F = CFG["forecast"]
@@ -47,8 +48,8 @@ def parse(data: dict) -> dict | None:
         y, m = int(t[:4]), int(t[5:7])
         w = winters.setdefault(y if m >= 7 else y - 1, [99.0, 0])
         w[0], w[1] = min(w[0], v), w[1] + 1
-    return {"years": round(years, 1), "days": {k: round(n / years, 2) for k, n in sorted(days.items())},
-            "winter_min": [round(w[0], 1) for _, w in sorted(winters.items()) if w[1] >= 330]}
+    return {"years": rnd(years, "duration"), "days": {k: rnd(n / years, "ratio") for k, n in sorted(days.items())},
+            "winter_min": [rnd(w[0], "temperature") for _, w in sorted(winters.items()) if w[1] >= 330]}
 
 
 def days_per_year(clim: dict | None, t: int) -> float | None:
@@ -65,4 +66,4 @@ def winter_chance(clim: dict | None, t: int) -> float | None:
     m = (clim or {}).get("winter_min")
     if not m:
         return None
-    return round(sum(1 for v in m if math.floor(v + 0.5) <= t) / len(m), 3)
+    return rnd(sum(1 for v in m if math.floor(v + 0.5) <= t) / len(m), "ratio")

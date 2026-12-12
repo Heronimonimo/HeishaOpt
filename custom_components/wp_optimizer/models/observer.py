@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 
 from ..config import CFG
 from .house_model import Params, local_hour, room_step
+from .rounding import rnd
 
 _O = CFG["observer"]
 HISTORY_KEEP = _O["history_keep"]            # bias windows kept (and restored)
@@ -74,9 +75,9 @@ class BiasObserver(_HeatWindow):
                              local_hour(ts - dt * 1800))
             pred += delta - self._delta0               # the drop after the heat stops is not a bias
             err = room - pred
-            self.last_error = round(err, 3)
+            self.last_error = rnd(err, "power_kw")
             self.bias_kw = max(-max_kw, min(max_kw, self.bias_kw + gain * p.thermal_mass * err / dt))
-            self.history = (self.history + [(ts, round(err, 3), round(self.bias_kw, 3))])[-HISTORY_KEEP:]
+            self.history = (self.history + [(ts, rnd(err, "power_kw"), rnd(self.bias_kw, "power_kw"))])[-HISTORY_KEEP:]
         self._start(ts, room, delta)
         return True
 

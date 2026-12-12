@@ -23,8 +23,10 @@ import statistics as S
 
 from .. import oem_data as oem
 from ..heaters import heater_minutes
-from .. import ml_power
 from . import simple_v9d as SV9
+
+DEF_MIN_S = 120          # a defrost lasts at least 2 minutes ...
+DEF_MIN_KWH = 0.05       # ... and takes at least 0.05 kWh back from the water
 
 CACHE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'cache')
 T_MAX = 5.0
@@ -70,7 +72,7 @@ def episodes(raw, ts, H, interval=60):
         back = -sum(raw[ts[k]].get('heatpump_heat') or 0 for k in range(i, j)) * interval / 3.6e6
         t0, t1 = ts[i], ts[j - 1] + interval
         i = j
-        if (t1 - t0) < ml_power.DEF_MIN_S or back < ml_power.DEF_MIN_KWH:
+        if (t1 - t0) < DEF_MIN_S or back < DEF_MIN_KWH:
             continue
         pre = [raw.get(t0 - 60 * k) for k in range(1, 21)]
         aft = [raw.get(t1 + 60 * k) for k in range(30)]

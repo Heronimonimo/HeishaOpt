@@ -22,6 +22,7 @@ import math
 import re
 
 from ..config import CFG
+from .rounding import rnd
 
 OPT_KEY = "heat_sources"
 KINDS = ("electric", "airco", "fuel")
@@ -189,7 +190,7 @@ class HeatSourceLog:
             self.hours[sid] = {h: v for h, v in self.hours[sid].items() if h >= cut}
 
     def to_dict(self) -> dict:
-        return {sid: [[h, round(v[0]), round(v[1]), None if v[2] is None else round(v[2], 4)] for h, v in sorted(d.items())]
+        return {sid: [[h, round(v[0]), round(v[1]), None if v[2] is None else rnd(v[2], "energy_kwh")] for h, v in sorted(d.items())]
                 for sid, d in self.hours.items()}
 
     @classmethod

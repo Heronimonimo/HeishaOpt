@@ -37,6 +37,7 @@ Pure Python, no Home Assistant: the physics, the house and unit models and the f
 - `models/physics.py`: Physical constants (physics.yaml, next to this file) and the moist-air formulas built on them: the one definition for the integration and the model build (tools load it with core.load_module('models.physics')).
 - `models/power_units.py`: Power sources may be power sensors (W, kW) or energy meters (Wh, kWh), e.g.
 - `models/pump_model.py`: The heat pump's own circulation pump: measured (calibration) and steered (pump duty per plan step).
+- `models/rounding.py`: The one rounding rule: every value HeishaOpt shows or stores is rounded by its kind of quantity, with the decimals of settings.yaml `rounding` (temperature, power_kw, frequency_hz, ...).
 - `models/unit_map.py`: Unit maps built in the model build (ADR-0009): the manifest, the file format and the lookup (MapUnit).
 - `models/unit_view.py`: The heat pump as the plan and the steering see it: heat per Hz, the electricity (COP), the minimum and the maximum output.
 

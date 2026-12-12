@@ -53,6 +53,7 @@ import math
 from .check_control import CheckClock, control as check_control
 from ..config import CFG, setting_default
 from .frequency_control import HZ_BAND, FreqEstimator, Model, hold_target
+from ..models.rounding import rnd
 
 
 _T = CFG["target"]
@@ -241,12 +242,12 @@ def _decide(step: dict | None, qmin_now: float, live: Live, s: TargetSettings) -
         return Decision(hold, "minimum load: just below outlet", "minhold")
     t = _clamp(want, s)
     if t >= hold:
-        return Decision(t, f"planned flow {round(want, 1)}", "flow")
+        return Decision(t, f"planned flow {rnd(want, "temperature")}", "flow")
     if above:                                          # the heat pump turns down and follows the target
         if not live.deep_ok:
-            return Decision(hold, f"step-down pause at the hold (planned flow {round(want, 1)})", "flowpause")
-        return Decision(max(t, deepest), f"stepping down to planned flow {round(want, 1)}", "flowstep")
-    return Decision(hold, f"at minimum frequency: just below outlet (planned flow {round(want, 1)})", "atmin")
+            return Decision(hold, f"step-down pause at the hold (planned flow {rnd(want, "temperature")})", "flowpause")
+        return Decision(max(t, deepest), f"stepping down to planned flow {rnd(want, "temperature")}", "flowstep")
+    return Decision(hold, f"at minimum frequency: just below outlet (planned flow {rnd(want, "temperature")})", "atmin")
 
 
 def _by_checks(live: Live, s: TargetSettings, want: float, hold: int, minimum: bool = False) -> Decision:

@@ -3,7 +3,7 @@ import datetime as dt, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import test_coordinator_smoke as T          # stand-in HA, the package as "wpo"
-from wpo import climate
+from wpo.history import climate
 
 q = climate.query(52.3712, 4.8934, dt.date(2026, 12, 5))
 assert q["latitude"] == 52.4 and q["longitude"] == 4.9, q            # rounded like the forecast

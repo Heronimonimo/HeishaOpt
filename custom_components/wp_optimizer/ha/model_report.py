@@ -6,17 +6,18 @@ from __future__ import annotations
 from ..models.model_support import REPO
 
 from urllib.parse import urlencode
+from ..models.rounding import rnd
 
 FORMAT = 1                                  # heishaopt_model_report (docs/model-reports.md)
 LIMIT_KEYS = ("min_hz", "min_stable_hz", "max_hz")
 
 
-def _num(v, nd=2):
+def _num(v, kind: str):
     try:
         f = float(v)
     except (TypeError, ValueError):
         return None
-    return round(f, nd) if f == f else None
+    return rnd(f, kind) if f == f else None
 
 
 def _yv(v) -> str:
@@ -34,15 +35,15 @@ def report(model: str | None, version: str | None, map_version: str | None, elec
     """The report's fields (format docs/model-reports.md)."""
     out = {"heishaopt_model_report": FORMAT, "model": model or "unknown", "heishaopt_version": version or "unknown",
            "map_version": map_version,
-           "electricity_mae_pct": _num((elec or {}).get("abs_err_pct")),
-           "electricity_bias_pct": _num((elec or {}).get("bias_pct"))}
+           "electricity_mae_pct": _num((elec or {}).get("abs_err_pct"), "percent"),
+           "electricity_bias_pct": _num((elec or {}).get("bias_pct"), "percent")}
     rows = []
     for r in limits or []:
         if r.get("origin") != "learned":
             continue
-        vals = {k: _num(r.get(k), 1) for k in LIMIT_KEYS if _num(r.get(k), 1) is not None}
-        if vals and _num(r.get("outdoor_c"), 1) is not None:
-            rows.append({"outdoor_c": _num(r["outdoor_c"], 1), **vals})
+        vals = {k: _num(r.get(k), "frequency_hz") for k in LIMIT_KEYS if _num(r.get(k), "frequency_hz") is not None}
+        if vals and _num(r.get("outdoor_c"), "temperature") is not None:
+            rows.append({"outdoor_c": _num(r["outdoor_c"], "temperature"), **vals})
     out["frequency_limits"] = rows
     return out
 

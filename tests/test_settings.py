@@ -788,7 +788,7 @@ LIFTED = {'fit.HEATING_KW': 0.3,
  'check_control.DEAD_DOWN': 1.25,
  'check_control.OVERSHOOT_WEIGHT': 0.25,
  'check_control.WORSE_MAX_HZ': 1.0,
- '(checkctl.OBSERVE_GAIN, checkctl.OBSERVE_MAX_S)': (0.5, 8.0),
+ '(check_control.OBSERVE_GAIN, check_control.OBSERVE_MAX_S)': (0.5, 8.0),
  'check_control.LEVEL_READINGS': 3,
  'check_control.STEP_MIN_HZ': 2.0,
  'check_control.ONSET_GAP_S': 45.0,
@@ -801,15 +801,15 @@ LIFTED = {'fit.HEATING_KW': 0.3,
  'check_control.KEEP_BAND_HZ': 0.5,
  'check_control.FIND_REST_S': 15.0,
  'check_control.FIND_MAX_DOWN': 2.25,
- '(checkctl.UP_BAND, checkctl.DOWN_BAND)': (1.5, 2.0),
+ '(check_control.UP_BAND, check_control.DOWN_BAND)': (1.5, 2.0),
  'frequency_control.SCALE_START': 1.0,
  'frequency_control.SCALE_RANGE': (0.5, 2.0),
  'frequency_control.LEARN_MIN_RATE': 1.0,
- "sig(freqctl.Model.learn, 'weight')": 0.3,
- '(freqctl.VAR_UNKNOWN, freqctl.VAR_RESET)': (25.0, 1.0),
+ "sig(frequency_control.Model.learn, 'weight')": 0.3,
+ '(frequency_control.VAR_UNKNOWN, frequency_control.VAR_RESET)': (25.0, 1.0),
  'frequency_control.READING_SPREAD': 0.5,
  'frequency_control.MOVE_VAR': 0.1,
- '(freqctl.HOLD_BELOW, freqctl.HOLD_EDGE_DOWN, freqctl.HOLD_ABOVE, freqctl.HOLD_EDGE_UP)': (1.0, 0.25, 0.5, 0.5),
+ '(frequency_control.HOLD_BELOW, frequency_control.HOLD_EDGE_DOWN, frequency_control.HOLD_ABOVE, frequency_control.HOLD_EDGE_UP)': (1.0, 0.25, 0.5, 0.5),
  'optimizer.GRID_BELOW': 1.5,
  'optimizer.GRID_ABOVE': 1.0,
  'optimizer.GRID_START': 0.5,
@@ -915,7 +915,7 @@ for key in SNAPSHOT:
     elif key in ("const.EXPERT", "const.NO_REPLAN"):
         now[key] = sorted(getattr(c, key.split(".")[1]))
     elif key == "frequency_control.MoveLog().keep":
-        now[key] = names["freqctl"].MoveLog().keep
+        now[key] = names["frequency_control"].MoveLog().keep
     else:
         obj = names[key.split(".")[0]]
         for part in key.split(".")[1:]:
@@ -1216,8 +1216,8 @@ for _k in [k for k in LIFTED if k.startswith(("fit.COP_", "fit.CT_", "fit.HZ_", 
 # step 7 write reduction: wider frequency bands, the hold kept over a wider range of the outlet
 LIFTED["water_target.UP_BAND_MAX"] = 2.5
 LIFTED["frequency_control.HZ_BAND"] = 2.5
-LIFTED["(checkctl.UP_BAND, checkctl.DOWN_BAND)"] = (2.5, 2.5)
-LIFTED["(freqctl.HOLD_BELOW, freqctl.HOLD_EDGE_DOWN, freqctl.HOLD_ABOVE, freqctl.HOLD_EDGE_UP)"] = (1.15, 0.1, 0.9, 0.1)
+LIFTED["(check_control.UP_BAND, check_control.DOWN_BAND)"] = (2.5, 2.5)
+LIFTED["(frequency_control.HOLD_BELOW, frequency_control.HOLD_EDGE_DOWN, frequency_control.HOLD_ABOVE, frequency_control.HOLD_EDGE_UP)"] = (1.15, 0.1, 0.9, 0.1)
 # maps only: the capacity learning and fit, the frost zone (the unit map holds the frost)
 for _e in ("capacity.DHW_MAX_KW", "house_model.FROST_ZONE", "fit_run.CAP_FETCH_DAYS", "capacity.LEARN_TOL_HZ", "capacity.LEARN_MIN_BANDS",
            "capacity.FIT_MIN_HEAT_KW", "capacity.FIT_ABOVE_HZ", "capacity.SLOPE_MIN_TEMPS", "capacity.SLOPE_RANGE",
@@ -1276,8 +1276,8 @@ for what, t in bad.items():
 print(f"parser: deterministic, {len(bad)} unsupported inputs rejected")
 
 # ---------------------------------------------------------------- 3. no dead entries
-code = {f: open(os.path.join(PKG, f), encoding="utf-8").read() for f in os.listdir(PKG)
-        if f.endswith(".py") and f != "config.py"}
+code = {os.path.relpath(os.path.join(d, f), PKG): open(os.path.join(d, f), encoding="utf-8").read()
+        for d, _, fs in os.walk(PKG) for f in fs if f.endswith(".py") and f != "config.py"}
 allcode = "\n".join(code.values())
 used = lambda name: re.search(r'["\']%s["\']' % re.escape(name), allcode) is not None
 dead = []

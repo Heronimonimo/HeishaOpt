@@ -34,6 +34,7 @@ from ..history.measured_history import CIRCUIT_SHIFT
 from ..plan.optimizer import OFF_KW, OFF_KW_STOPPED, pump_choice
 from ..models.pump_model import CAL_GAP_S, CAL_MARGIN_S, DUTY_BAND, Calibration, LiveTrim, PumpCurve, delta_t
 from ..ha.states import _float
+from ..models.rounding import rnd
 
 _LOGGER = logging.getLogger(__name__.rsplit(".", 2)[0] + ".coordinator")
 PLAN_LOOK_S = CFG["pump"]["plan_look_s"]   # the plan is looked at every 5 minutes ahead to see that it stays off
@@ -52,15 +53,15 @@ def cal_drop(ct: dict | None) -> dict | None:
     if not ct or not ct.get("points"):
         return None
     pts = [(d, f, i, o, x, a) for d, f, i, o, x, a in ct["points"] if f and f > 3]
-    rows = [{"duty": d, "flow": f, "drop_k": round(i - o, 2), "inlet_minus_exchanger_k": round(i - x, 2),
-             "exchanger_minus_outlet_k": round(x - o, 2), "water_minus_air_k": round(0.5 * (i + o) - a, 1)}
+    rows = [{"duty": d, "flow": f, "drop_k": rnd(i - o, "temperature"), "inlet_minus_exchanger_k": rnd(i - x, "temperature"),
+             "exchanger_minus_outlet_k": rnd(x - o, "temperature"), "water_minus_air_k": rnd(0.5 * (i + o) - a, "temperature")}
             for d, f, i, o, x, a in pts]
     # the exchanger as the reference between the two: where the drop happens (before it, or after it: the heater
     # vessel and pipes to the outlet) and whether it grows at low flow
     if len(pts) >= 2:
         lo, hi = min(pts, key=lambda p: p[1]), max(pts, key=lambda p: p[1])
-        out_ = {"inlet_minus_exchanger_change_k": round((lo[2] - lo[4]) - (hi[2] - hi[4]), 2),
-                "exchanger_minus_outlet_change_k": round((lo[4] - lo[3]) - (hi[4] - hi[3]), 2),
+        out_ = {"inlet_minus_exchanger_change_k": rnd((lo[2] - lo[4]) - (hi[2] - hi[4]), "temperature"),
+                "exchanger_minus_outlet_change_k": rnd((lo[4] - lo[3]) - (hi[4] - hi[3]), "temperature"),
                 "from_flow": hi[1], "to_flow": lo[1]}
     else:
         out_ = {}
@@ -73,7 +74,7 @@ def cal_drop(ct: dict | None) -> dict | None:
         if sxx > 1e-9:
             k = sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / sxx
             out["loss_w_per_k"] = round(k * CW * 1000)      # W/K: heat lost from the water to the air
-            out["constant_drop_k"] = round(my - k * mx, 2)          # K: a difference independent of flow (sensors)
+            out["constant_drop_k"] = rnd(my - k * mx, "temperature")          # K: a difference independent of flow (sensors)
     return out
 
 
@@ -163,7 +164,7 @@ class PumpMixin:
         c = h.get("circuit") or {}
         if lpm and rpm and rpm > 500 and c.get("lpm_per_krpm"):
             r = lpm / rpm * 1000
-            h["circuit_now"] = {"lpm_per_krpm": round(r, 2), "shift": round(r / c["lpm_per_krpm"] - 1, 3),
+            h["circuit_now"] = {"lpm_per_krpm": rnd(r, "ratio"), "shift": rnd(r / c["lpm_per_krpm"] - 1, "ratio"),
                                 "changed": abs(r / c["lpm_per_krpm"] - 1) > CIRCUIT_SHIFT}
         env = h.get("envelope") or {}
         out, inl = _float(self.hass, self.sources.get(SRC_OUTLET)), _float(self.hass, self.sources.get(SRC_INLET))
@@ -395,9 +396,9 @@ class PumpMixin:
             if steer:
                 mf = float(self.settings["pump_min_flow"])
                 d = next((d for d in c.duties() if c.flow(d) >= mf), c.duty_max)
-                return round(c.flow(d), 1), None
+                return rnd(c.flow(d), "flow_lpm"), None
             if c is not None and self.pump_base is not None:
-                return round(c.flow(self.pump_base), 1), None
+                return rnd(c.flow(self.pump_base), "flow_lpm"), None
             return None, None
         if steer and step.get("pump_lpm_plan"):
             lpm = c.flow(self._duty_for_plan(c, step, self.pump_base)[0])
@@ -407,7 +408,7 @@ class PumpMixin:
             lpm = self.flow_lpm()
         if not lpm or lpm < 1.0:
             return None, None
-        return round(lpm, 1), round(flow - delta_t(q, lpm), 1)
+        return rnd(lpm, "flow_lpm"), rnd(flow - delta_t(q, lpm), "temperature")
 
     def loop_dt_table(self) -> list | None:
         """The heat pump's ΔT per heat for the plan and the fits (model.Params.loop_dt): [[q kW, ΔT K], ...] at the
@@ -435,7 +436,7 @@ class PumpMixin:
             else:
                 lpm = getattr(self, "_lpm_heating", None)
             dt = delta_t(q, lpm) if lpm and lpm >= WATER_PUMP_MIN else dt_k
-            out.append([q, round(dt, 3)])
+            out.append([q, rnd(dt, "temperature")])
         return out
 
     def pump_flows(self) -> tuple:
@@ -453,7 +454,7 @@ class PumpMixin:
         out = []
         for d in pick:
             w = c.watts(d)
-            out.append((round(c.flow(d), 2), None if w is None else max(0.0, w / 1000.0 - self.standby_kw())))
+            out.append((rnd(c.flow(d), "flow_lpm"), None if w is None else max(0.0, w / 1000.0 - self.standby_kw())))
         return tuple(out)
 
     def _duty_for_plan(self, c: PumpCurve, step: dict, base: int | None) -> tuple[int, str]:
@@ -549,8 +550,8 @@ class PumpMixin:
                "stop_reason": self.hp_reason,
                "curve": c.summary() if c else None,
                "calibrated": dt_util.as_local(dt_util.utc_from_timestamp(c.ts)).isoformat() if c and c.ts else None,
-               "points": [[p[0], round(p[1]), round(p[2], 2), None if p[3] is None else round(p[3], 1)] for p in c.points] if c else None}
+               "points": [[p[0], round(p[1]), rnd(p[2], "flow_lpm"), None if p[3] is None else rnd(p[3], "power_w")] for p in c.points] if c else None}
         if cl is not None and cur is not None:
-            out["flow_at_duty_now"] = round(cl.flow(cur), 1)
+            out["flow_at_duty_now"] = rnd(cl.flow(cur), "flow_lpm")
         out["live_correction"] = self.pump_live.info(c, now)
         return out

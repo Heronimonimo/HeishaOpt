@@ -8,6 +8,7 @@ import math
 from ..config import CFG
 from ..models.house_model import smooth_irr
 from .optimizer import Step
+from ..models.rounding import rnd
 
 WIND_TO_KMH = {"m/s": 3.6, "km/h": 1.0, "mph": 1.609344, "kn": 1.852, "ft/s": 1.09728}
 
@@ -205,7 +206,7 @@ def band_at(local: datetime, settings: dict, periods: list[str]) -> tuple[float,
     soft = max(0.0, settings["soft_band"])
     hard = max(soft + 0.05, settings["hard_band"])
     lo, hi = tg - down - soft, tg + soft
-    return round(lo, 2), round(lo, 2), round(hi, 2), round(tg - down - hard, 2), round(tg + hard, 2)
+    return rnd(lo, "temperature"), rnd(lo, "temperature"), rnd(hi, "temperature"), rnd(tg - down - hard, "temperature"), rnd(tg + hard, "temperature")
 
 
 def effective_price(v: float, s: dict) -> float:

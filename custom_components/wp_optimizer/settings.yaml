@@ -11,6 +11,27 @@
 # anchors, unquoted strings or yes/no/on/off.
 
 # ---------------------------------------------------------------- fit (models/house_model.py, coordinator.py)
+rounding:
+  # Decimals per kind of quantity for every value HeishaOpt shows or stores (sensor states and attributes, the plan's
+  # steps, stored learned values): the one rounding rule (models/rounding.py: rnd(value, kind)). Steering resolutions
+  # (whole degrees, the frequency steps, the optimiser's grid) are not rounding: they are their own settings.
+  temperature: 2      # °C and K (offsets, differences, the room, the water)
+  power_kw: 3         # heat and electricity, kW
+  power_w: 1          # small powers measured in W (the pump)
+  energy_kwh: 4       # kWh (the heat counters keep their sum at this precision)
+  frequency_hz: 1     # compressor frequency and its rates
+  flow_lpm: 2         # water flow, l/min
+  cop: 2
+  ratio: 3            # dimensionless: scales, shares, slopes, levels
+  percent: 2
+  duration: 1         # minutes, hours, days, years (in whatever unit the value is in)
+  price: 4            # €/kWh
+  money: 4            # €
+  gas_m3: 4
+  wind: 1             # m/s
+  parameter: 5        # fitted model parameters (house, water mass, emitter law) and their standard errors
+  envelope: 1         # the range a fit saw (low, high), a summary
+
 fit:
   fetch_days: 400                # d of hourly statistics fetched for the fit (it uses the last fit_days heating days of them)
   water_loop_days: 7             # d of the recorder's 5-minute statistics for the Water loop model and the off-drop fit

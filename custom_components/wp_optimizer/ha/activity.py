@@ -5,6 +5,7 @@ from __future__ import annotations
 import time as _time
 
 from homeassistant.util import dt as dt_util
+from ..models.rounding import rnd
 
 
 def _iso(ts: float | None) -> str | None:
@@ -26,7 +27,7 @@ class Activity:
         j = self.jobs.setdefault(key, {})
         t0 = j.get("started")
         j.update(state="idle", finished=_time.time(), queued=False,
-                 duration_s=None if t0 is None else round(_time.time() - t0, 1), result=(result or "")[:240])
+                 duration_s=None if t0 is None else rnd(_time.time() - t0, "duration"), result=(result or "")[:240])
 
     def running(self, key: str) -> bool:
         return self.jobs.get(key, {}).get("state") == "running"

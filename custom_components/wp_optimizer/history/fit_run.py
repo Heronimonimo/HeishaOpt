@@ -23,6 +23,7 @@ from ..models.house_model import WIND_REF, Params, flow_for, local_air, mass_row
 from . import climate
 from ..models import unit_map as MF
 from ..plan.optimizer import qmax_at
+from ..models.rounding import rnd
 
 # the parts of the coordinator log under its name, as before the split into modules
 _LOGGER = logging.getLogger(__name__.rsplit(".", 2)[0] + ".coordinator")
@@ -136,7 +137,7 @@ class FittingMixin:
             lpm_run = [r["lpm"] for r in rows5h if (r.get("f") or 0) >= self.run_hz() and (r.get("lpm") or 0) >= 5.0
                        and not (r.get("dhw") or 0) > 0.3]
             if len(lpm_run) >= 12:
-                self.usual_lpm = round(float(statistics.median(lpm_run)), 2)   # the unit map's flow (heatpump/unit_live.py)
+                self.usual_lpm = rnd(float(statistics.median(lpm_run)), "flow_lpm")   # the unit map's flow (heatpump/unit_live.py)
             n_days = len({int(r["ts"]) // 86400 for r in rows5h})
             wl_days = f"water loop on {n_days} days of 5-minute statistics"
             # first the Water loop model (fit_water_loop: the water's capacity, the emitter law's U and n together),
@@ -312,7 +313,7 @@ class FittingMixin:
                 a = b
         while out and abs(out[-1][0] - 1) < RAMP_TRIM[0] and abs(out[-1][1] - 1) < RAMP_TRIM[1]:
             out.pop()                                  # trailing steps already at steady state
-        return [(round(h, 3), round(e, 3)) for h, e in out]
+        return [(rnd(h, "ratio"), rnd(e, "ratio")) for h, e in out]
 
     def model_freq_steps(self) -> list | None:
         """The Model file's frequency_max_steps of this heat pump's Model as [(up_to_c or None, max_hz)] when known up
@@ -449,15 +450,15 @@ class FittingMixin:
                     return None
                 short = demand(t, wind, sun) > q
                 if short and prev is not None:
-                    return round(t + 0.05, 1)
+                    return rnd(t + 0.05, "temperature")
                 prev = t
                 if short:
-                    return round(t, 1)
+                    return rnd(t, "temperature")
             return None
         rad = p.emitter_u * max(0.0, s.flow_max - tin) ** p.emitter_n if p.emitter_u > 0 else None
 
         def r(v):
-            return None if v is None else round(v, 2)
+            return None if v is None else rnd(v, "power_kw")
 
         def max_room(t: float, on: bool, wind: float = WIND_REF, sun: float = 0.0) -> float | None:
             """Highest room temperature (24 h mean, 10…30 °C in 0.1 K) the heat pump holds at outdoor t: the demand at

@@ -32,6 +32,7 @@ from dataclasses import dataclass
 import math
 
 from ..config import CFG
+from ..models.rounding import rnd
 
 # the values and their evidence: settings.yaml, checkctl
 _C = CFG["checkctl"]
@@ -296,8 +297,8 @@ class CheckClock:
         return {"known": self.known(now), "next_check": None if nxt is None else fmt(nxt),
                 "seconds_to_check": None if nxt is None else round(nxt - now),
                 "steps_seen": self.n_obs, "misses": self.misses,
-                "step_ratio": {k: round(v, 2) for k, v in self.step_ratio.items()},
-                "aim": None if a is None else {"target": a.target, "expect_hz": round(a.expect, 1),
+                "step_ratio": {k: rnd(v, "ratio") for k, v in self.step_ratio.items()},
+                "aim": None if a is None else {"target": a.target, "expect_hz": rnd(a.expect, "frequency_hz"),
                                                 "direction": a.direction, "seen": a.seen,
                                                 "at_check": None if a.chk is None else fmt(a.chk)}}
 

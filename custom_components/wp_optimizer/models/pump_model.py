@@ -27,6 +27,7 @@ import math
 
 from ..config import CFG
 from .unit_view import CW                    # water: kW per (l/min · K)
+from .rounding import rnd
 
 _P = CFG["pump"]
 CAL_STEP = _P["cal_step"]              # duty step of the calibration
@@ -142,7 +143,7 @@ class PumpCurve:
                 p0 = p3 = None
             if p3 is not None and p3 > 0:
                 rms = math.sqrt(sum((v - p0 - p3 * u) ** 2 for u, v in zip(x, y)) / len(y))
-                cur.rms_w = round(rms, 2)
+                cur.rms_w = rnd(rms, "power_w")
                 if max(y) - min(y) >= POWER_MIN_SPAN_W and rms <= POWER_MAX_RMS_W:
                     cur.p0, cur.p3 = p0, p3
         return cur
@@ -242,7 +243,7 @@ class LiveTrim:
     def info(self, curve: "PumpCurve | None", now: float) -> dict:
         off, cap = self.offset_cap(curve, now) if curve is not None else (0.0, None)
         return {"rpm_offset": round(off), "rpm_ceiling": None if cap is None else round(cap),
-                "flow_per_rpm_vs_calibration": round(self.flow_k, 3),
+                "flow_per_rpm_vs_calibration": rnd(self.flow_k, "ratio"),
                 "duties_seen": {str(d): round(r) for d, r in sorted(self._fresh(now).items())}}
 
     def to_dict(self) -> dict:
@@ -314,8 +315,8 @@ class Calibration:
                                     sum(w) / len(w) if len(w) >= len(a) / 2 else None))
                 if len(self.tacc) >= len(a) / 2:
                     tt = self.tacc
-                    self.temps.append((self.grid[self.k], round(sum(x[1] for x in a) / len(a), 2),
-                                       *(round(sum(x[i] for x in tt) / len(tt), 3) for i in range(4))))
+                    self.temps.append((self.grid[self.k], rnd(sum(x[1] for x in a) / len(a), "temperature"),
+                                       *(rnd(sum(x[i] for x in tt) / len(tt), "temperature") for i in range(4))))
             self.k += 1
             self.acc, self.tacc, self.since = [], [], now
             if self.k >= len(self.grid):
@@ -327,5 +328,5 @@ class Calibration:
 
     def progress(self, now: float) -> dict:
         return {"duty": self.duty_now(), "point": min(self.k + 1, len(self.grid)), "of": len(self.grid),
-                "minutes_left": round(max(0.0, self.duration_s(len(self.grid) - self.k) - (now - self.since)) / 60, 1),
+                "minutes_left": rnd(max(0.0, self.duration_s(len(self.grid) - self.k) - (now - self.since)) / 60, "duration"),
                 "aborted": self.why}

@@ -38,6 +38,7 @@ from .measured_history import FIELDS, HOUSE_HEAT_POWER_ENTITY, fetch_saving_rows
 from ..models.house_model import mass_step, qmin_at, room_step, smooth_irr, water_steady
 from ..plan.optimizer import BASELINE_BACKOFF, _heat, qmax_at
 from ..models.frequency_limits import ROW_S   # the recorder's 5-minute rows
+from ..models.rounding import rnd
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -87,8 +88,7 @@ def _missing(day: str, reason: str, **kw) -> dict:
     return {"date": day, "status": "missing", "reason": reason, "version": VERSION, **kw}
 
 
-def _r(v, n=3):
-    return None if v is None else round(v, n)
+_r = rnd
 
 
 def compute_day(p, s, rows: list[list], price, t0: float, t1: float, settings: dict, tz, wind_ref: float,
@@ -101,13 +101,13 @@ def compute_day(p, s, rows: list[list], price, t0: float, t1: float, settings: d
     ok = [r for r in sel if None not in (r[I["room"]], r[I["out"]], r[I["heat"]], r[I["elec"]])]
     cover = len(ok) / max(1, n_exp)
     if cover < MIN_COVER:
-        return _missing(day, f"only {cover * 100:.0f} % of the day measured", cover=_r(cover, 2))
+        return _missing(day, f"only {cover * 100:.0f} % of the day measured", cover=_r(cover, "ratio"))
     if hybrid and any((r[I["boiler"]] or 0) > 0.05 or (r[I["bact"]] or 0) > 0.05 for r in sel):
-        return _missing(day, "the second heat source ran (not compared)", cover=_r(cover, 2))
+        return _missing(day, "the second heat source ran (not compared)", cover=_r(cover, "ratio"))
     for r in ok:
         if price(r[0] - ROW_S / 2) is None:
             return _missing(day, "no price for " + datetime.fromtimestamp(r[0] - ROW_S, tz).strftime("%H:%M"),
-                            cover=_r(cover, 2))
+                            cover=_r(cover, "ratio"))
 
     # the measured day: electricity outside hot water × price; the model's electricity for the heat delivered
     dt_r = ROW_S / 3600
@@ -201,14 +201,14 @@ def compute_day(p, s, rows: list[list], price, t0: float, t1: float, settings: d
         tm = None if tm is None else mass_step(tm, t_room, dt)
 
     last = max(ok, key=lambda r: r[0])
-    rec = {"date": day, "version": VERSION, "cover": _r(cover, 2),
-           "measured_kwh": _r(el_m, 2), "measured_cost": _r(cost_m, 3), "measured_heat_kwh": _r(heat_m, 1),
-           "baseline_model_kwh": _r(el_b, 2), "baseline_heat_kwh": _r(heat_b, 1),
-           "room_measured": _r(room_m_sum / max(1, n_m), 2), "room_baseline": _r(room_b_sum / max(1, n_b), 2),
-           "below_kh_measured": _r(below_m, 2), "below_kh_baseline": _r(below_b, 2),
-           "end_room_measured": _r(last[I["room"]], 2), "end_room_baseline": _r(t_room, 2)}
+    rec = {"date": day, "version": VERSION, "cover": _r(cover, "ratio"),
+           "measured_kwh": _r(el_m, "energy_kwh"), "measured_cost": _r(cost_m, "money"), "measured_heat_kwh": _r(heat_m, "energy_kwh"),
+           "baseline_model_kwh": _r(el_b, "energy_kwh"), "baseline_heat_kwh": _r(heat_b, "energy_kwh"),
+           "room_measured": _r(room_m_sum / max(1, n_m), "temperature"), "room_baseline": _r(room_b_sum / max(1, n_b), "temperature"),
+           "below_kh_measured": _r(below_m, "temperature"), "below_kh_baseline": _r(below_b, "temperature"),
+           "end_room_measured": _r(last[I["room"]], "temperature"), "end_room_baseline": _r(t_room, "temperature")}
     if heat_m < NO_HEAT_KWH and heat_b < NO_HEAT_KWH:
-        rec.update(status="no_heating", saving=0.0, saving_kwh=0.0, baseline_cost=_r(cost_m, 3), factor=None,
+        rec.update(status="no_heating", saving=0.0, saving_kwh=0.0, baseline_cost=_r(cost_m, "money"), factor=None,
                    stored_heat_credit=0.0)
         return rec
     if f_model <= 0.1 or f_meas <= 0.1:
@@ -216,7 +216,7 @@ def compute_day(p, s, rows: list[list], price, t0: float, t1: float, settings: d
     factor = f_meas / f_model
     if not FACTOR_RANGE[0] <= factor <= FACTOR_RANGE[1]:
         return {**rec, **_missing(day, f"model and meter disagree (measured ÷ modelled electricity {factor:.2f})"),
-                "factor": _r(factor, 3)}
+                "factor": _r(factor, "ratio")}
     base_cost = cost_b * factor
     per_heat = base_cost / heat_b if heat_b > 0.1 else 0.0
     held = p.thermal_mass * (last[I["room"]] - t_room)         # kWh of heat the house holds above the baseline's
@@ -224,9 +224,9 @@ def compute_day(p, s, rows: list[list], price, t0: float, t1: float, settings: d
     # the same in electricity: the baseline's kWh (scaled) less the measured, the held heat at the baseline's kWh of
     # electricity per kWh of heat. With a fixed tariff this is the saving (€ = kWh × the price)
     credit_kwh = held * (el_b * factor / heat_b if heat_b > 0.1 else 0.0)
-    rec.update(status="ok", factor=_r(factor, 3), baseline_kwh=_r(el_b * factor, 2), baseline_cost=_r(base_cost, 3),
-               stored_heat_credit=_r(credit, 3), saving=_r(base_cost - cost_m + credit, 3),
-               stored_heat_credit_kwh=_r(credit_kwh, 3), saving_kwh=_r(el_b * factor - el_m + credit_kwh, 3))
+    rec.update(status="ok", factor=_r(factor, "ratio"), baseline_kwh=_r(el_b * factor, "energy_kwh"), baseline_cost=_r(base_cost, "money"),
+               stored_heat_credit=_r(credit, "money"), saving=_r(base_cost - cost_m + credit, "money"),
+               stored_heat_credit_kwh=_r(credit_kwh, "energy_kwh"), saving_kwh=_r(el_b * factor - el_m + credit_kwh, "energy_kwh"))
     return rec
 
 

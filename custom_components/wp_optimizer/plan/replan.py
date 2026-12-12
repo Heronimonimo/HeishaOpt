@@ -21,6 +21,7 @@ from ..models.house_model import mass_step, qmin_at, smooth_irr
 from .optimizer import qmax_step, Settings, _heat, optimise, saving_per_k_day
 from ..heatpump.water_target import TargetSettings, as_sent, planned_target
 from ..ha.states import _float, _running
+from ..models.rounding import rnd
 
 # the parts of the coordinator log under its name, as before the split into modules
 _LOGGER = logging.getLogger(__name__.rsplit(".", 2)[0] + ".coordinator")
@@ -457,7 +458,7 @@ class PlanningMixin:
         if running and not on and start is not None and not self.dhw_now \
                 and start - self._started >= STARTED_RUNNING_S and now - start < self.settings["min_on"] * 60:
             left = (start + self.settings["min_on"] * 60 - now) / 60
-            return {**st, "q_set": round(self._qmin_now(st), 2), "mode": "low", "flow": None,
+            return {**st, "q_set": rnd(self._qmin_now(st), "power_kw"), "mode": "low", "flow": None,
                     "guard": f"min on time: {left:.0f} min more at minimum load"}
         if not running and on and stop is not None and stop - self._started >= STARTED_RUNNING_S \
                 and now - stop < self.settings["min_off"] * 60:

@@ -19,6 +19,7 @@ from urllib.parse import urlencode
 from ..config import CFG
 from ..models.frequency_limits import _num
 from ..models.model_support import REPO
+from ..models.rounding import rnd
 
 _LOGGER = logging.getLogger(__name__)
 _C = CFG["frequency_report"]
@@ -66,7 +67,7 @@ def hourly_limits(rows: list[dict], min_run_hz: float, dhw_kw: float = DHW_KW,
     for t in sorted(bins):
         v = bins[t]
         lo, hi = min(v), max(v)
-        out.append({"outdoor_c": t, "hours": len(v), "min_hz": round(lo, 1), "max_hz": round(hi, 1),
+        out.append({"outdoor_c": t, "hours": len(v), "min_hz": rnd(lo, "frequency_hz"), "max_hz": rnd(hi, "frequency_hz"),
                     "near_min_hours": sum(1 for x in v if x <= lo + near_hz),
                     "near_max_hours": sum(1 for x in v if x >= hi - near_hz)})
     return {"bins": out, "hours": len(used), "period": (min(used), max(used)) if used else None}

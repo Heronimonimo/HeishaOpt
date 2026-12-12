@@ -29,6 +29,7 @@ from .water_target import Decision, Live, TargetSettings, as_sent, decide
 from ..ha.states import RUNNING_HZ, _float, _is_unknown, _running
 from ..models.fit import BOILER_ACTIVE_MIN
 from .pump_live import WATER_PUMP_MIN
+from ..models.rounding import rnd
 
 # the parts of the coordinator log under its name, as before the split into modules
 _LOGGER = logging.getLogger(__name__.rsplit(".", 2)[0] + ".coordinator")
@@ -144,7 +145,7 @@ class LiveMixin:
         wo = self.water_off(now)                        # the models take the water corrected for the sensors' offset
         self.water_corrected = {"flow": None if t_o is None else t_o - wo, "inlet": None if t_i is None else t_i - wo,
                                 "lpm": pump, "water_offset_k": wo,
-                                "flow_zero_lpm": round(self.flow_zero.offset(now), 3), "flow_factor": self.flow_zero.gain}
+                                "flow_zero_lpm": rnd(self.flow_zero.offset(now), "flow_lpm"), "flow_factor": self.flow_zero.gain}
         self.heat_counters.sample(now, total, running, dfr, self.dhw_now)   # incl. the tank; < 0: cooling or a defrost
         self._track_water(now, water_heat, pump, None if t_o is None else t_o - wo, None if t_i is None else t_i - wo,
                           dfr or unsafe, _float(hass, src.get(SRC_ROOM)))
@@ -309,22 +310,22 @@ class LiveMixin:
         hz_want, hz_cap, by_freq, test, test_hz, qmn = x.hz_want, x.hz_cap, x.by_freq, x.test, x.test_hz, x.qmn
         return {"outlet": live.outlet, "compressor_freq": freq, "running": running,
                "guard": (step or {}).get("guard"),
-               "minutes_since_start": None if since is None else round(since, 1),
+               "minutes_since_start": None if since is None else rnd(since, "duration"),
                "min_freq": live.min_freq, "control_by": ts.control,
-               "freq_estimate": None if hz1 is None else round(hz1, 1),
-               "freq_estimate_sd": round(self.steer.fest.p ** 0.5, 2) if running and self.steer.fest.x is not None else None,
-               "freq_30s": None if hz30 is None else round(hz30, 1),
-               "freq_rate_per_min": None if hz_rate is None else round(hz_rate, 1),
+               "freq_estimate": None if hz1 is None else rnd(hz1, "frequency_hz"),
+               "freq_estimate_sd": rnd(self.steer.fest.p ** 0.5, "frequency_hz") if running and self.steer.fest.x is not None else None,
+               "freq_30s": None if hz30 is None else rnd(hz30, "frequency_hz"),
+               "freq_rate_per_min": None if hz_rate is None else rnd(hz_rate, "frequency_hz"),
                "check_clock": self.steer.clock.info(now, self._hhmmss) if by_freq else None,
                "decision": d.kind,
                "test": {"on": test, "target": self.settings.get("test_target"), "freq": test_hz or None,
-                        "minutes": round((now - self._test_since) / 60, 1) if self._test_since else None,
+                        "minutes": rnd((now - self._test_since) / 60, "duration") if self._test_since else None,
                         "max_minutes": self.settings.get("test_max_min") if test else None,
                         "last_stop": self._test_msg},
                "recent_moves": [self._move_row(m) for m in self.steer.moves.done[-10:]],
-               "freq_wanted": None if hz_want is None else round(hz_want, 1), "freq_cap": hz_cap,
+               "freq_wanted": None if hz_want is None else rnd(hz_want, "frequency_hz"), "freq_cap": hz_cap,
                "planned_heat_kw": (step or {}).get("q_set"), "planned_flow": (step or {}).get("flow"),
-               "min_heat_kw_now": round(qmn, 2), "defrost": live.defrost,
+               "min_heat_kw_now": rnd(qmn, "power_kw"), "defrost": live.defrost,
                "power_limit": self._power_limit_info(step), "backup_heater": self._heater_info()}
 
     def _elec_of_hz(self, step: dict | None, hz_now: float | None = None):
@@ -411,7 +412,7 @@ class LiveMixin:
         p = self.params()
         if hz is None or t_out is None or p.unit is None:
             return None
-        return round(heat_at(p, hz, t_out, None, _float(self.hass, self.sources.get(SRC_HUMIDITY))), 2)
+        return rnd(heat_at(p, hz, t_out, None, _float(self.hass, self.sources.get(SRC_HUMIDITY))), "power_kw")
 
     def _power_limit_info(self, step: dict | None) -> dict | None:
         """Load balancing now (heatpump/power_limit.py): the limit, the electricity measured, the heat cap, the model's correction."""
@@ -420,8 +421,8 @@ class LiveMixin:
             return None
         hz = getattr(self, "hz_power", None)
         return {"limit_w": lim, "elec_w": None if self.elec_now is None else round(self.elec_now * 1000),
-                "capped": hz is not None or bool(self.plimit.off), "hz_limit": None if hz is None else round(hz, 1),
-                "off": self.plimit.off, "model_correction": round(self.plimit.k, 3),
+                "capped": hz is not None or bool(self.plimit.off), "hz_limit": None if hz is None else rnd(hz, "frequency_hz"),
+                "off": self.plimit.off, "model_correction": rnd(self.plimit.k, "ratio"),
                 "min_load_w": None if self.plimit.pmin_kw is None else round(self.plimit.pmin_kw * 1000),
                 "power_per_hz": "plan model", "schedules_on": [e for e, _ in self.schedules_on_now()]}
 
@@ -645,7 +646,7 @@ class LiveMixin:
         else:
             return {"value": None, "base": None, "base_c": None, "offset_k": None}
         off = local_air(self.params(), irr, wind)
-        return {"value": round(base + off, 2), "base": kind, "base_c": round(base, 2), "offset_k": round(off, 2)}
+        return {"value": rnd(base + off, "temperature"), "base": kind, "base_c": rnd(base, "temperature"), "offset_k": rnd(off, "temperature")}
 
     def _cop(self, now: float, total: float | None, elec: float | None) -> float | None:
         """Heat / electricity over the last 15 minutes of space heating, to 0.1."""
@@ -656,7 +657,7 @@ class LiveMixin:
         e = sum(w[2] for w in win)
         if len(win) < COP_MIN_SAMPLES or win[-1][0] - win[0][0] < COP_MIN_SPAN_S or e / len(win) <= COP_MIN_ELEC_KW:
             return None
-        return round(min(COP_MAX, sum(w[1] for w in win) / e), 1)
+        return rnd(min(COP_MAX, sum(w[1] for w in win) / e), "cop")
 
     @staticmethod
     def _move_row(m: dict) -> dict:

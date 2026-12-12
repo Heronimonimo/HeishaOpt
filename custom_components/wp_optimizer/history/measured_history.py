@@ -23,6 +23,7 @@ from ..models.power_units import unit_kind
 from ..const import (SRC_BOILER_ACTIVE, SRC_BOILER_HEAT, SRC_DHW, SRC_ELEC, SRC_FREQ, SRC_HEAT, SRC_INLET, SRC_IRR, SRC_OUTDOOR,
                     SRC_HEATER_H, SRC_HP_PRESSURE, SRC_OUT_HP, SRC_OUTLET, SRC_ROOM, SRC_WIND, SRC_HUMIDITY, SRC_PUMP,
                     SRC_PUMP_SPEED, SRC_PIPE, SRC_HEX_OUT, SRC_DISCHARGE, SRC_INSIDE_PIPE, SRC_EVA_OUT, SRC_IPM, SRC_FAN)
+from ..models.rounding import rnd
 
 HEAT_POWER_ENTITY = "sensor.wpo_heat_power"   # the integration's own Heat power: all heat into the water incl. the tank
 # (flow × ΔT, corrected; sensor.py). Until 0.28 it held the heat into the house only (0 while heating the tank).
@@ -122,7 +123,7 @@ class FlowZero:
 
     def info(self, now: float) -> dict:
         off = self.offset(now)
-        return {"zero_offset_lpm": round(off, 3), "last_zero": self.events[-1][0] if self.events else None,
+        return {"zero_offset_lpm": rnd(off, "flow_lpm"), "last_zero": self.events[-1][0] if self.events else None,
                 "stale": self.stale(now), "check_sensor": off > ALERT_LPM, "gain": self.gain}
 
 
@@ -188,7 +189,7 @@ def circuit_ratio(rows: list[dict]) -> dict | None:
                if r.get("lpm") is not None and r.get("prpm") and r["prpm"] > 500 and r["lpm"] > 3)
     if len(v) < 24:
         return None
-    return {"lpm_per_krpm": round(v[len(v) // 2], 2), "p10": round(v[len(v) // 10], 2), "p90": round(v[9 * len(v) // 10], 2),
+    return {"lpm_per_krpm": rnd(v[len(v) // 2], "flow_lpm"), "p10": rnd(v[len(v) // 10], "flow_lpm"), "p90": rnd(v[9 * len(v) // 10], "flow_lpm"),
             "n": len(v)}
 
 
@@ -196,7 +197,7 @@ def house_envelope(rows: list[dict], days: int) -> dict:
     """The range the house fit saw (hourly rows of its window, the heat on): outdoor, heat, room, wind, sun."""
     def rng(k, on=False):
         v = sorted(r[k] for r in rows if r.get(k) is not None and (not on or (r.get("q") or 0) > 0.2))
-        return [round(v[len(v) // 50], 1), round(v[-1 - len(v) // 50], 1)] if len(v) >= 24 else None
+        return [rnd(v[len(v) // 50], "envelope"), rnd(v[-1 - len(v) // 50], "envelope")] if len(v) >= 24 else None
     return {"outdoor": rng("out"), "heat_kw": rng("q", True), "room": rng("room"), "wind": rng("wind"), "sun": rng("irr"),
             "window_days": days, "hours": len(rows)}
 
@@ -206,10 +207,10 @@ def envelope(rows: list[dict]) -> dict:
     on = [r for r in rows if (r.get("q") or 0) >= 0.5]
     def rng(k):
         v = sorted(r[k] for r in on if r.get(k) is not None)
-        return [round(v[len(v) // 50], 1), round(v[-1 - len(v) // 50], 1)] if len(v) >= 20 else None
+        return [rnd(v[len(v) // 50], "envelope"), rnd(v[-1 - len(v) // 50], "envelope")] if len(v) >= 20 else None
     ts = [r["ts"] for r in rows if r.get("ts")]
     return {"lpm": rng("lpm"), "outlet": rng("flow"), "inlet": rng("inlet"), "heat_kw": rng("q"), "room": rng("room"),
-            "days": round((max(ts) - min(ts)) / 86400, 1) if ts else 0.0}
+            "days": rnd((max(ts) - min(ts)) / 86400, "duration") if ts else 0.0}
 
 
 # ========================================================================================== the water sensors' offset
@@ -316,7 +317,7 @@ class WaterCal:
         if slack:
             slack.sort()
             p90 = slack[int(0.9 * (len(slack) - 1))]
-            self.check = {"periods": len(slack), "outlet_over_bound_p90_k": round(p90, 2), "ok": p90 <= APPROACH_TOL}
+            self.check = {"periods": len(slack), "outlet_over_bound_p90_k": rnd(p90, "temperature"), "ok": p90 <= APPROACH_TOL}
             if p90 > APPROACH_TOL:
                 self.note = (f"estimate {est[-1][1]:+.2f} K not used: with it the outlet would still be {p90:.1f} K above "
                              f"what the condenser can give (check the high-pressure and exchanger sensors)")
@@ -370,8 +371,8 @@ class WaterCal:
         return n
 
     def info(self, now: float) -> dict:
-        return {"offset_k": round(self.offset(now), 2) if self.days else None, "note": self.note, "physics_check": self.check,
-                "days": [(round(d), round(o, 2), n) for d, o, n in self.days[-14:]],
+        return {"offset_k": rnd(self.offset(now), "temperature") if self.days else None, "note": self.note, "physics_check": self.check,
+                "days": [(round(d), rnd(o, "temperature"), n) for d, o, n in self.days[-14:]],
                 "advice": self.advice(now)}
 
     def advice(self, now: float) -> str | None:
@@ -609,8 +610,8 @@ class HeatCounters:
         self._last = (now, heat_kw, "defrost" if defrosting else ("cooling" if running else None), tank)
 
     def to_list(self) -> list[float]:
-        return [round(self.delivered, 4), round(self.cooling, 4), round(self.defrost, 4), round(self.house, 4),
-                round(self.hot_water, 4)]
+        return [rnd(self.delivered, "energy_kwh"), rnd(self.cooling, "energy_kwh"), rnd(self.defrost, "energy_kwh"), rnd(self.house, "energy_kwh"),
+                rnd(self.hot_water, "energy_kwh")]
 
     @classmethod
     def from_list(cls, v) -> "HeatCounters":

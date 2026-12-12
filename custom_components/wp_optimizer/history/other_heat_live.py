@@ -19,6 +19,7 @@ import time as _time
 
 from ..models.other_heat import (BACKFILL_DAYS, DECAY_H, OPT_KEY, HeatSourceLog, heat_from_power, heat_now,
                         hourly_from_timeline, is_on, parse_sources, plan_heat, power_kw, row_values)
+from ..models.rounding import rnd
 
 _LOGGER = logging.getLogger(__name__.rsplit(".", 2)[0] + ".coordinator")
 PANEL_SLOTS = 3                     # the panel draws the first three sources' heat as their own series
@@ -65,12 +66,12 @@ class OtherHeat:
                 fade = last_q * math.exp(-(now - off_since) / (DECAY_H.get(src["kind"], 1.0) * 3600.0))
                 if fade > 0.01:
                     q, how = fade, "fading"
-            self.now[sid] = {"on": on, "heat_kw": None if q is None else round(q, 3), "how": how,
+            self.now[sid] = {"on": on, "heat_kw": None if q is None else rnd(q, "power_kw"), "how": how,
                                 "last_q": last_q, "off_since": off_since, "elec_kw": elec}
             self.log.sample(now, sid, on, heat_from_power(src["kind"], elec, t_out) if src["mode"] == "measured" else None)
             if total is not None:
                 total = None if q is None else total + q
-        self.kw = (None if total is None else round(total, 3)) if srcs else None
+        self.kw = (None if total is None else rnd(total, "power_kw")) if srcs else None
         return total
 
     def apply(self, steps: list, now: float | None = None) -> None:
@@ -94,7 +95,7 @@ class OtherHeat:
             for k, v in enumerate(plan_heat(q_ref, t_ref, DECAY_H.get(src["kind"], 1.0), ts, dt_s)):
                 tot[k] += v
         for st, v in zip(steps, tot):
-            st.q_other = round(v, 3) if v > 0.005 else 0.0
+            st.q_other = rnd(v, "power_kw") if v > 0.005 else 0.0
 
     def info(self) -> dict:
         """sensor.wpo_other_heat's attributes: per source its state, heat and what was learned; heat_1..3 and name_1..3
