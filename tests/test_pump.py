@@ -6,7 +6,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import test_coordinator_smoke as T          # stand-in HA, the package as "wpo"
 import importlib
-P = importlib.import_module("wpo.pumpctl")
+P = importlib.import_module("wpo.models.pump_model")
 
 # (duty, rpm, l/min, S0 watts incl. ~7 W idle), measured: below 80 the pump stays at its floor
 PTS = [(64, 1400, 11.25, 17.0), (72, 1400, 11.23, 17.0), (80, 1400, 11.30, 17.1), (84, 1553, 13.06, 20.7),
@@ -30,7 +30,7 @@ assert P.PumpCurve.fit([(d, 1400, 11.3, 17) for d, *_ in PTS]) is None
 
 
 # ---- the plan's pump flow: the least heat pump + pump electricity over the curve's flows
-O = importlib.import_module("wpo.optimizer"); M = importlib.import_module("wpo.model")
+O = importlib.import_module("wpo.plan.optimizer"); M = importlib.import_module("wpo.models.house_model")
 
 
 class FlowUnit:
@@ -79,7 +79,7 @@ assert cf.floor_duty == 80 and abs(cf.flow(96) - c.flow(96)) < 0.1 and abs(cf.wa
 cal = P.Calibration.start(0.0, 96, 64, 254); cal.update(10, 1400, 11, 17); cal.abort("the compressor started")
 assert cal.done and cal.duty_now() == 96 and cal.why
 # discovery: HeishaMon's max pump duty (SET15) and pump speed (TOP65), by topic id or by name
-Dsc = importlib.import_module("wpo.discovery")
+Dsc = importlib.import_module("wpo.ha.discovery")
 E = [Dsc.Ent("number.panasonic_heat_pump_main_max_pump_duty", "aquarea", "abc-SET15"),
      Dsc.Ent("sensor.panasonic_heat_pump_main_pump_speed", "aquarea", "abc-TOP65"),
      Dsc.Ent("sensor.panasonic_heat_pump_main_pump_duty", "aquarea", "abc-TOP93")]
@@ -189,7 +189,7 @@ async def main():
 
     # a stale duty reading (HeishaMon republishing an old value, 6 Dec) is judged by the pump's flow, not taken as a
     # change by someone else; a real change (the flow follows it) is
-    PM = importlib.import_module("wpo.pumping")
+    PM = importlib.import_module("wpo.heatpump.pump_live")
     co2.pump_curve = c
     fsrc = co2.sources["pump_flow"]; ssrc = co2.sources.get("pump_speed") or "sensor.pump_rpm"
     co2.sources["pump_speed"] = ssrc; dsrc = co2.sources.get("pump_duty") or "number.pump_duty"; co2.sources["pump_duty"] = dsrc
@@ -206,7 +206,7 @@ async def main():
     print("stale duty reading judged by the pump ok")
 
     # the calibration records the water temperatures per step: the drop over the unit per flow
-    PC2 = importlib.import_module("wpo.pumpctl")
+    PC2 = importlib.import_module("wpo.models.pump_model")
     cal = PC2.Calibration.start(0.0, 96, 64, 254)
     t = 0.0
     while not cal.done:

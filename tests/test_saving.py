@@ -1,4 +1,4 @@
-"""Measured saving (saving.py): the plain-thermostat baseline on the actual day against the measured day.
+"""Measured saving (history/saving.py): the plain-thermostat baseline on the actual day against the measured day.
 A day run as the baseline would run saves about nothing; the same heat moved to cheap hours saves; a meter that reads
 high scales both sides (Model factor); incomplete days, days with the hybrid's second source and days without a price
 are marked missing with the reason; a warm day is a day without heating; day bounds follow the clock change."""
@@ -17,10 +17,10 @@ pkg = types.ModuleType("wpo")
 pkg.__path__ = [os.path.join(os.path.dirname(__file__), "..", "custom_components", "wp_optimizer")]
 sys.modules["wpo"] = pkg
 from unit_fixture import DefaultUnit  # noqa: E402  (the stand-in heat pump; the integration has only unit maps)
-S = importlib.import_module("wpo.saving")
-O = importlib.import_module("wpo.optimizer")
-M = importlib.import_module("wpo.model")
-MH = importlib.import_module("wpo.measured_history")
+S = importlib.import_module("wpo.history.saving")
+O = importlib.import_module("wpo.plan.optimizer")
+M = importlib.import_module("wpo.models.house_model")
+MH = importlib.import_module("wpo.history.measured_history")
 
 TZ = ZoneInfo("Europe/Amsterdam")
 I = {k: n for n, k in enumerate(MH.FIELDS)}

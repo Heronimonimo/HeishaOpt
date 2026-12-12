@@ -16,7 +16,7 @@ import statistics as S
 from . import oem_data as oem
 from . import core
 
-CW = core.load_module('physics').CW   # kW per (l/min · K) (physics.yaml)
+CW = core.load_module('models.physics').CW   # kW per (l/min · K) (physics.yaml)
 
 FEATS = ('q', 'flowT', 'lpm', 'out', 'rh', 'wind')
 

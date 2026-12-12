@@ -1,11 +1,11 @@
-"""Frequency limits (frequency_limits.py, Q16/Q21, issue #9): learning per grid point from 5-minute rows (starts, stops,
+"""Frequency limits (models/frequency_limits.py, Q16/Q21, issue #9): learning per grid point from 5-minute rows (starts, stops,
 defrosts, hot water and cooling left out; the maximum held, the minimum held, the minimum stable frequency), the
 maximum never lower when colder, the fallback order Model file → Series file → learned → interpolated, the conservative
 lookup between grid points, and an export that carries aggregated values only."""
 import importlib, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import test_coordinator_smoke as _T          # noqa: F401  stand-in HA, the package as "wpo"
-FL = importlib.import_module("wpo.frequency_limits")
+FL = importlib.import_module("wpo.models.frequency_limits")
 CFG = importlib.import_module("wpo.config")
 
 GRID = [-20, -15, -10, -7, -2, 2, 7, 12, 15, 20]
@@ -98,7 +98,7 @@ print("confidence ok")
 rows_known = [{"outdoor_c": -7, "max_hz": 59.0}, {"outdoor_c": -2, "max_hz": 47.0}, {"outdoor_c": 7, "max_hz": 35.0}]
 assert FL.max_hz_at(rows_known, -5) == 47.0 and FL.max_hz_at(rows_known, -9) == 59.0
 assert FL.max_hz_at(rows_known, 30) == 35.0 and FL.max_hz_at(rows_known, None) is None
-cap = importlib.import_module("wpo.capacity")
+cap = importlib.import_module("wpo.models.capacity")
 steps = FL.steps_from_grid(rows_known)
 assert cap.freq_limit(steps, -9) == 59.0 and cap.freq_limit(steps, -5) == 47.0 and cap.freq_limit(steps, 12) == 35.0
 

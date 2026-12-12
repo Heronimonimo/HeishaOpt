@@ -20,7 +20,7 @@ _mod("homeassistant.helpers.entity", Entity=_Entity)
 _mod("homeassistant.components.sensor", SensorEntity=_SensorEntity,
      SensorStateClass=types.SimpleNamespace(MEASUREMENT="measurement"))
 _mod("homeassistant.const", EntityCategory=types.SimpleNamespace(DIAGNOSTIC="diagnostic"))
-E = importlib.import_module("wpo.entity")
+E = importlib.import_module("wpo.ha.entity")
 SN = importlib.import_module("wpo.sensor")
 
 hass, c = T.setup(T.fc)
@@ -39,7 +39,7 @@ assert len(writes) == 3 and writes[-1][0] == 2               # a new state: at o
 assert {"freq_estimate", "check_clock", "rule", "plan_age_min"} <= SN.WpoLiveSensor._unrecorded_attributes
 assert SN._half(20.26) == 20.5 and SN._half(None) is None
 # heat into the house: the radiator law on the live water node
-M = importlib.import_module("wpo.model")
+M = importlib.import_module("wpo.models.house_model")
 c.water_x = None
 assert SN._radiator_heat(c) is None
 c.water_x = 10.0

@@ -3,7 +3,7 @@ import importlib, os, sys, types
 
 PKG = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), "..", "custom_components", "wp_optimizer")
 pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG]; sys.modules["wpo"] = pkg
-D = importlib.import_module("wpo.discovery")
+D = importlib.import_module("wpo.ha.discovery")
 E = D.Ent
 
 common = [

@@ -3,8 +3,8 @@ import importlib, os, sys, types
 from datetime import datetime, timedelta, timezone
 PKG = os.path.join(os.path.dirname(__file__), "..", "custom_components", "wp_optimizer")
 pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG]; sys.modules["wpo"] = pkg
-const = importlib.import_module("wpo.const"); inp = importlib.import_module("wpo.inputs")
-pfc = importlib.import_module("wpo.pricefc")
+const = importlib.import_module("wpo.const"); inp = importlib.import_module("wpo.plan.inputs")
+pfc = importlib.import_module("wpo.plan.price_forecast")
 
 tz = timezone(timedelta(hours=1))
 mid = datetime(2026, 12, 1, tzinfo=tz)

@@ -13,8 +13,8 @@ PKG = os.path.join(HERE, "..", "custom_components", "wp_optimizer")
 pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG]; sys.modules["wpo"] = pkg
 CF = importlib.import_module("wpo.config_flow")
 C = importlib.import_module("wpo.const")
-SM = importlib.import_module("wpo.settings_migrate")
-MS = importlib.import_module("wpo.model_support")
+SM = importlib.import_module("wpo.ha.settings_migrate")
+MS = importlib.import_module("wpo.models.model_support")
 NS = types.SimpleNamespace
 run = lambda c: asyncio.get_event_loop().run_until_complete(c)
 asyncio.set_event_loop(asyncio.new_event_loop())
@@ -119,8 +119,8 @@ assert r["step_id"] == "tariff_fixed" and list(flow_stub.fields(r)) == ["tariff_
 r = run(f.async_step_tariff_fixed({"tariff_price": 0.27, "price_incl": True}))
 o = r["options"]
 assert r["type"] == "create_entry" and o["settings"]["tariff"] == "fixed" and o["settings"]["tariff_price"] == 0.27 and "price" not in o, r
-# the tariff as the backend reads it (tariff.py)
-TF = importlib.import_module("wpo.tariff")
+# the tariff as the backend reads it (plan/tariff.py)
+TF = importlib.import_module("wpo.plan.tariff")
 assert TF.kind(o["settings"]) == "fixed" and not TF.is_dynamic(o["settings"])
 # two-rate: two prices and the hours
 f = flow(make_hass()); run(f.async_step_user())
@@ -207,7 +207,7 @@ sf = flow_stub.fields(r)
 assert sf["water.flow_max"][0] == 45.0 and sf["alt_sensor.use_alt"][0] is False, sf["water.flow_max"]
 new_set = {"water": {"flow_max": 50, "flow_min": 22, "target_low": 20, "fallback_target": 35},
            "alt_sensor": {"use_alt": True, "control_alt": False, "alt_offset_k": -5.5, "alt_slope": -0.16}}
-# the boost on only with HeishaOpt's defrost guard on HeishaMon (defrost_guard.py): refused (not running / no guard) ...
+# the boost on only with HeishaOpt's defrost guard on HeishaMon (heatpump/defrost_guard.py): refused (not running / no guard) ...
 r = run(of.async_step_settings(new_set))
 assert r["type"] == "form" and r["errors"] == {"base": "use_alt_refused"} and "not running" in r["description_placeholders"]["reason"], r
 

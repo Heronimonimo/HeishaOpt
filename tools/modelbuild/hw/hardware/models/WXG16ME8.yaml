@@ -108,7 +108,7 @@ reference_table:
 pump:
   max_flow_l_per_min:
     value: null
-    note: "the pump curve is in measured_history.py / a measured curve (docs/pump-duty.md)"
+    note: "the pump curve is in history/measured_history.py / a measured curve (docs/pump-duty.md)"
 top92_labels:
   value: null
   note: "not in HeishaMon's model table"

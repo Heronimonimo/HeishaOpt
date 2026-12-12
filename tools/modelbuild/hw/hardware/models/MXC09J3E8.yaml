@@ -94,7 +94,7 @@ refrigerant_charge_kg:
 pump:
   max_flow_l_per_min:
     value: null
-    note: "the pump curve is in measured_history.py / a measured curve (docs/pump-duty.md)"
+    note: "the pump curve is in history/measured_history.py / a measured curve (docs/pump-duty.md)"
 own_fit: []
 top92_labels:
   value: ["WH-MXC09J3E8 9 3ph T-CAP"]

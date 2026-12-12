@@ -43,10 +43,10 @@ def setup(forecast, settled=True):
         return True
     coord.async_load_unit_mapfile = _no_download
     # the stand-in unit has no Model sensor: taken as a Model with known frequency limits (else mode on runs as shadow,
-    # frequency_report.py; tested there and in test_frequency_report)
+    # heatpump/frequency_report.py; tested there and in test_frequency_report)
     coord._support_cache = (None, {"state": "supported", "points": 10, "reason": None})
     if settled:
-        coord._started -= importlib.import_module("wpo.planning").ROOM_SETTLE_S              # as if started a while ago
+        coord._started -= importlib.import_module("wpo.plan.replan").ROOM_SETTLE_S              # as if started a while ago
     return hass, coord
 
 

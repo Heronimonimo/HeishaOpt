@@ -25,7 +25,7 @@ import time
 
 from . import core
 
-T0 = core.load_module('physics').T0_K   # 0 °C in K (physics.yaml)
+T0 = core.load_module('models.physics').T0_K   # 0 °C in K (physics.yaml)
 
 IDX = [(i, j) for i in range(5) for j in range(5 - i)]
 

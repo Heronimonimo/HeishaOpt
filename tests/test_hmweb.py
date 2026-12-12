@@ -1,4 +1,4 @@
-"""HeishaMon setup (hmweb.py) against a fake HeishaMon that behaves like its firmware (webfunctions.cpp saveSettings):
+"""HeishaMon setup (heatpump/heishamon_web.py) against a fake HeishaMon that behaves like its firmware (webfunctions.cpp saveSettings):
 unsent checkboxes reset to disabled, a password made only of '*' is kept, /getsettings masks passwords. Only the two
 keys change; the read-back verifies; nothing posted when they are already on; no password in the log."""
 import asyncio, importlib, logging, os, sys, types
@@ -9,7 +9,7 @@ import flow_stub
 flow_stub.install()
 PKG = os.path.join(HERE, "..", "custom_components", "wp_optimizer")
 pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG]; sys.modules["wpo"] = pkg
-W = importlib.import_module("wpo.hmweb")
+W = importlib.import_module("wpo.heatpump.heishamon_web")
 asyncio.set_event_loop(asyncio.new_event_loop())
 run = lambda c: asyncio.get_event_loop().run_until_complete(c)
 
@@ -56,7 +56,7 @@ hm = FakeHeishaMon()
 before = dict(hm.cfg)
 logging.basicConfig(level=logging.DEBUG)
 records = []
-logging.getLogger("wpo.hmweb").addHandler(type("H", (logging.Handler,), {"emit": lambda self, r: records.append(r.getMessage())})())
+logging.getLogger("wpo.heatpump.heishamon_web").addHandler(type("H", (logging.Handler,), {"emit": lambda self, r: records.append(r.getMessage())})())
 res = run(W.enable(hm))
 assert res["enabled"] == ["topics_installer", "rules_mqtt_events"] and not res["not_on"] and not res["changed"], res
 assert hm.cfg["topics_installer"] == "enabled" and hm.cfg["rules_mqtt_events"] == "enabled"

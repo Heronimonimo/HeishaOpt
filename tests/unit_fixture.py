@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import importlib
 
-_U = importlib.import_module("wpo.unitmap")    # the test sets up the "wpo" package (custom_components/wp_optimizer)
+_U = importlib.import_module("wpo.models.unit_view")    # the test sets up the "wpo" package (custom_components/wp_optimizer)
 COP_RANGE, REF_FLOW, _Unit = _U.COP_RANGE, _U.REF_FLOW, _U._Unit
 
 NUMBERS = {"cop_k": 0.45, "cop_defrost": -0.4, "cop_m": 0.3, "qmin": 1.2, "qmin_out": 0.0, "qmax0": 5.0,

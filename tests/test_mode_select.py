@@ -14,7 +14,7 @@ _mod("homeassistant.helpers.entity", Entity=_Entity)
 _mod("homeassistant.helpers.restore_state", RestoreEntity=type("RestoreEntity", (), {}))
 _mod("homeassistant.components.select", SelectEntity=type("SelectEntity", (_Entity,), {}))
 _mod("homeassistant.const", EntityCategory=types.SimpleNamespace(DIAGNOSTIC="diagnostic", CONFIG="config"))
-S = importlib.import_module("wpo.select"); FR = importlib.import_module("wpo.frequency_report")
+S = importlib.import_module("wpo.select"); FR = importlib.import_module("wpo.heatpump.frequency_report")
 
 
 class Coord(FR.FrequencyReportMixin):

@@ -6,8 +6,8 @@ PKG = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file_
 pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG]; sys.modules["wpo"] = pkg
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from unit_fixture import DefaultUnit  # noqa: E402
-const = importlib.import_module("wpo.const"); inp = importlib.import_module("wpo.inputs")
-opt = importlib.import_module("wpo.optimizer"); model = importlib.import_module("wpo.model")
+const = importlib.import_module("wpo.const"); inp = importlib.import_module("wpo.plan.inputs")
+opt = importlib.import_module("wpo.plan.optimizer"); model = importlib.import_module("wpo.models.house_model")
 tz = timezone(timedelta(hours=1))
 now = datetime(2026, 11, 29, 14, 7, tzinfo=tz)
 mid = datetime(2026, 11, 29, tzinfo=tz)

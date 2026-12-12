@@ -21,8 +21,8 @@ pkg = types.ModuleType("wpo")
 pkg.__path__ = [os.path.join(HERE, "..", "custom_components", "wp_optimizer")]
 sys.modules["wpo"] = pkg
 from unit_fixture import DefaultUnit  # noqa: E402  (the stand-in heat pump; the integration has only unit maps)
-M = importlib.import_module("wpo.model")
-O = importlib.import_module("wpo.optimizer")
+M = importlib.import_module("wpo.models.house_model")
+O = importlib.import_module("wpo.plan.optimizer")
 
 PRICE = 0.30                                         # € / kWh, the same in every step
 s = O.Settings(min_on_steps=2, min_off_steps=1)

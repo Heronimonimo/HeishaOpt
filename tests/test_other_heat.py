@@ -1,4 +1,4 @@
-"""Other heat sources (otherheat.py, heatsources.py, fit.py): heat in the house the plan does not steer. On / off from
+"""Other heat sources (models/other_heat.py, history/other_heat_live.py, models/fit.py): heat in the house the plan does not steer. On / off from
 the linked entity, heat from a power sensor (× COP), the House model fit learning an unmetered source's kW as a gain
 term (recovering a known kW on synthetic data), too few on-hours left out, the fading heat in the plan, and the bias
 observer getting it (no double count)."""
@@ -6,9 +6,9 @@ import asyncio, importlib, math, os, random, sys, time as _t
 
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import test_coordinator_smoke as T
-OH = importlib.import_module("wpo.otherheat")
-M = importlib.import_module("wpo.model")
-F = importlib.import_module("wpo.fit")
+OH = importlib.import_module("wpo.models.other_heat")
+M = importlib.import_module("wpo.models.house_model")
+F = importlib.import_module("wpo.models.fit")
 
 # ---------------------------------------------------------------- parsing and on / off
 src = OH.parse_sources([{"name": "Wood stove", "on_entity": "sensor.stove_temp", "kind": "fuel"},

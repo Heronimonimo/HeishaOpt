@@ -4,7 +4,7 @@ converted back to the heat pump's readings."""
 import asyncio, importlib, os, sys, time as _t
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import test_coordinator_smoke as T
-WC = importlib.import_module("wpo.measured_history"); RF = importlib.import_module("wpo.cycle_model")
+WC = importlib.import_module("wpo.history.measured_history"); RF = importlib.import_module("wpo.cycle_model")
 
 def series(off: float, days: int = 3, outlet_over_tc: float = -1.5):
     """5-minute rows: per hour 40 min running at 19 Hz then 20 min off with the pump on; readings = true + off."""
@@ -19,7 +19,7 @@ def series(off: float, days: int = 3, outlet_over_tc: float = -1.5):
                      "hex": (water + 1.5 if on else water), "hp_p": p_g, "flow_min": water + off})
     return rows
 
-MF = importlib.import_module("wpo.mapfile")
+MF = importlib.import_module("wpo.models.unit_map")
 TSAT = WC.tsat_from(MF.entry_for("MDC05J3E5")["refrigerant"]["tsat"])   # the Model's refrigerant (R32, the manifest)
 
 
@@ -59,13 +59,13 @@ async def _run():
     assert c._stored()["watercal"][0][1] == 2.0
     # the steering: the plan's (true) water aim goes to the target decision as the heat pump reads it (+ offset)
     import importlib as _il
-    L = _il.import_module("wpo.live"); seen = []
+    L = _il.import_module("wpo.heatpump.live"); seen = []
     real = L.decide
     L.decide = lambda step, qmn, live, ts: (seen.append(step), real(step, qmn, live, ts))[1]
     c._started = _t.time() - 3600
     await c.async_replan()
     # the plan's water target is the one it would send: from the flow + the offset (the heat pump's raw scale)
-    TG = _il.import_module("wpo.target"); MD = _il.import_module("wpo.model")
+    TG = _il.import_module("wpo.heatpump.water_target"); MD = _il.import_module("wpo.models.house_model")
     ts, p = c.target_settings(), c.params()
     for st in c.plan.steps:
         cmd = {**st, "flow": st["flow"] + 2.0} if st.get("flow") is not None else st

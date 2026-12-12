@@ -8,11 +8,11 @@ import ha_stub
 ha_stub.install()
 pkg = types.ModuleType("wpo"); pkg.__path__ = [os.path.join(HERE, "..", "custom_components", "wp_optimizer")]; sys.modules["wpo"] = pkg
 from unit_fixture import DefaultUnit  # noqa: E402  (the stand-in heat pump; the integration has only unit maps)
-M = importlib.import_module("wpo.model")
-F = importlib.import_module("wpo.fit")
-O = importlib.import_module("wpo.optimizer")
-PL = importlib.import_module("wpo.planning")
-FI = importlib.import_module("wpo.fitting")
+M = importlib.import_module("wpo.models.house_model")
+F = importlib.import_module("wpo.models.fit")
+O = importlib.import_module("wpo.plan.optimizer")
+PL = importlib.import_module("wpo.plan.replan")
+FI = importlib.import_module("wpo.history.fit_run")
 
 # ---- model: no mass state (or Hm 0) is the one-node step; the mass pulls the room toward it
 p1 = M.Params(heat_loss=0.2, thermal_mass=20.0, internal_heat_gain=0.5, sun_heat_gain=0.0, sun_heat_gain_slow=0.0, mass_coupling=0.0)

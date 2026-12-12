@@ -18,7 +18,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import math
 import os
 import statistics as S
 
@@ -34,7 +33,7 @@ RH_BINS = [(0, 75), (75, 88), (88, 101)]
 EPS = {}
 
 
-psat = SV9.v9.PH.psat                         # Pa, over water (t >= 0) or ice (physics.py)
+psat = SV9.v9.PH.psat                         # Pa, over water (t >= 0) or ice (models/physics.py)
 
 
 def w(t: float, rh: float, p: float | None = None) -> float:

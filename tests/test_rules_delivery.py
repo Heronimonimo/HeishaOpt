@@ -1,4 +1,4 @@
-"""HeishaOpt's rules on HeishaMon (rules_delivery.py) against a fake HeishaMon (no network): what is there (empty,
+"""HeishaOpt's rules on HeishaMon (heatpump/rules_delivery.py) against a fake HeishaMon (no network): what is there (empty,
 HeishaOpt's own older rules, other rules), the conflict check (other blocks writing steered commands), the install
 (backup into the config dir with a timestamp, POST, read-back, a parse failure that keeps the old rules), and the
 Configure steps: only after the opt-in tick and a confirmation, other rules: back up and overwrite or do nothing."""
@@ -11,8 +11,8 @@ flow_stub.install()
 PKG = os.path.join(HERE, "..", "custom_components", "wp_optimizer")
 if "wpo" not in sys.modules:
     pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG]; sys.modules["wpo"] = pkg
-HR = importlib.import_module("wpo.heishamon_rules")
-RD = importlib.import_module("wpo.rules_delivery")
+HR = importlib.import_module("wpo.heatpump.heishamon_rules")
+RD = importlib.import_module("wpo.heatpump.rules_delivery")
 asyncio.set_event_loop(asyncio.new_event_loop())
 run = lambda c: asyncio.get_event_loop().run_until_complete(c)
 
@@ -174,7 +174,7 @@ st = run(c.async_rules_check("daily check"))
 assert set(IR.issues) == {"heishamon_rules_outdated", "heishamon_rules_conflict"}, IR.issues
 assert "timer=10" in IR.issues["heishamon_rules_conflict"]["translation_placeholders"]["blocks"]
 assert IR.issues["heishamon_rules_outdated"]["translation_placeholders"]["marker"] == want.marker and not hm.saved
-c.settings["use_alt"] = True                         # boost on: defrost_guard.py raises its own issue
+c.settings["use_alt"] = True                         # boost on: heatpump/defrost_guard.py raises its own issue
 run(c.async_rules_check("daily check"))
 assert "heishamon_rules_outdated" not in IR.issues
 hm.rules = want.text

@@ -1,4 +1,4 @@
-"""Report model accuracy (model_report.py): the YAML block in the format of docs/model-reports.md (only the documented
+"""Report model accuracy (ha/model_report.py): the YAML block in the format of docs/model-reports.md (only the documented
 keys, no location or entity names), the prefilled issue link for the Model report form, only learned frequency
 limits, no unit level factor."""
 import importlib, os, re, sys, types
@@ -10,7 +10,7 @@ import ha_stub
 ha_stub.install()
 PKG = os.path.join(HERE, "..", "custom_components", "wp_optimizer")
 pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG]; sys.modules["wpo"] = pkg
-R = importlib.import_module("wpo.model_report")
+R = importlib.import_module("wpo.ha.model_report")
 
 rep = R.report("MDC05J3E5", "0.29.0", "Y", {"abs_err_pct": 2.345, "bias_pct": -0.5},
                [{"outdoor_c": 2, "min_hz": 19.5, "max_hz": 46.5, "origin": "learned"},

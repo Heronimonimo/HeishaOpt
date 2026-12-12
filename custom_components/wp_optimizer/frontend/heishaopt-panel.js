@@ -1,4 +1,4 @@
-/* HeishaOpt sidebar panel (custom element <heishaopt-panel>), served by the integration (panel.py).
+/* HeishaOpt sidebar panel (custom element <heishaopt-panel>), served by the integration (ha/panel.py).
  * Plain JavaScript, no build step and no CDN: the charts use the vendored uPlot (vendor/, MIT licence).
  * Data: the `hass` object the panel gets (states, history, statistics, services) and the websocket command
  * wp_optimizer/panel_data (sources in use, entity ids by key, the large attributes).
@@ -877,7 +877,7 @@
       ctx.moves = this.freqMoves();
       return ctx;
     }
-    // the tariff (tariff.py, panel_data "tariff"): dynamic reads the price sensor; fixed and two-rate are priced here
+    // the tariff (plan/tariff.py, panel_data "tariff"): dynamic reads the price sensor; fixed and two-rate are priced here
     tariffKind() { return (this.ws.tariff && this.ws.tariff.kind) || 'dynamic'; }
     tariffPrice(t) {                                 // all-in €/kWh at unix time t; null with a dynamic tariff
       const tr = this.ws.tariff; if (!tr || tr.kind === 'dynamic' || tr.price == null) return null;
@@ -974,7 +974,7 @@
       const out = [];
       for (const x of this.ws.notices || []) out.push([x.level || 'warning', x.text || String(x), x.icon]);
       if (this.ws.error) out.push(['error', 'HeishaOpt did not answer the panel (' + this.ws.error + '). Is the integration loaded?']);
-      // heat-pump errors (sensor.wpo_heat_pump_error, errors.py): a new code shows for 24 h with its meaning from the
+      // heat-pump errors (sensor.wpo_heat_pump_error, heatpump/errors.py): a new code shows for 24 h with its meaning from the
       // Series' service manual, first and last seen
       const er = this.st(this.E('heat_pump_error'));
       if (er) {
@@ -988,7 +988,7 @@
       this.$banner.replaceChildren(...(sup ? [sup] : []), ...boxes);
     }
     // A Model without a unit map (not in the manifest) is not supported: no plan, no steering; the panel asks for the
-    // unit's frequency data (a prefilled GitHub issue the user submits; frequency_report.py).
+    // unit's frequency data (a prefilled GitHub issue the user submits; heatpump/frequency_report.py).
     supportBox() {
       const s = this.ws.support;
       if (!s || s.state === 'supported' || (LS.get('supportHideUntil', 0) > Date.now())) return null;
@@ -1275,7 +1275,7 @@
     pg.append(h('div', { class: 'note' }, 'The panel itself: Configure → "Hide the HeishaOpt panel in the sidebar".'));
   }
 
-  // the alternative-sensor boost's defrost guard on HeishaMon (defrost_guard.py): status, last check, the rules to paste
+  // the alternative-sensor boost's defrost guard on HeishaMon (heatpump/defrost_guard.py): status, last check, the rules to paste
   const GUARD_WORDS = { ok: '✅ in place', outdated: '⚠️ outdated', missing: '⛔ missing', unreachable: '⚠️ HeishaMon not reachable', unknown: '❔ not known', unavailable: '⛔ not available for this Model' };
   function guardOf(p) { return Object.assign({}, (p.ws || {}).defrost_guard || {}, p.attr('alt_sensor').defrost_guard || {}); }
   function guardText(p) {
@@ -1410,7 +1410,7 @@
     if (f.start_profile) html += md('🚀 **After a start** (share of full heat): ' + f.start_profile.map((x) => x.minute + '′ ' + Math.round(x.heat * 100) + ' %').join(' · '));
     return html;
   }
-  // the heat pump's numbers: the Model's unit map (mapfile.py)
+  // the heat pump's numbers: the Model's unit map (models/unit_map.py)
   function unitMapText(p) {
     const a = p.attr('fitted_model'), u = a.unit_model;
     if (!u) return '';
@@ -1624,7 +1624,7 @@
     const main = p.tariffKind() === 'fixed' && kwh ? kwh + ' (' + eur + ')' : eur + (kwh ? ' · ' + kwh : '');
     return main + ' (' + ok.length + ' d' + (miss ? ', ' + miss + ' not compared' : '') + ')';
   }
-  // a day's saving in kWh of electricity (saving.py saving_kwh; days stored before it: from the € and kWh fields)
+  // a day's saving in kWh of electricity (history/saving.py saving_kwh; days stored before it: from the € and kWh fields)
   function savingKwh(d) {
     if (d.saving_kwh != null) return d.saving_kwh;
     if (d.status === 'no_heating') return 0;
@@ -1647,7 +1647,7 @@
       if (q != null) a.house += Math.max(0, q); if (w != null) a.hw += Math.max(0, w); if (e != null) { a.el += e; if (pr != null) a.cost += e * pr; }
       if (c[4] && c[4].mean != null) a.pc.push(c[4].mean); if (c[5] && c[5].mean != null) a.ps.push(c[5].mean);
     }
-    if (which === 'cost') {                          // the measured saving per day (saving.py): ok, no heating or missing
+    if (which === 'cost') {                          // the measured saving per day (history/saving.py): ok, no heating or missing
       const first = [...agg.keys()].sort()[0] || '9999';
       for (const d of ((p.ws.saving || {}).days || [])) {
         const k = key(isoS(d.date + 'T12:00:00Z')); if (k < first) continue;

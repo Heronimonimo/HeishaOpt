@@ -8,12 +8,12 @@ from typing import Any, Callable
 from homeassistant.components.sensor import SensorEntity, SensorStateClass
 from homeassistant.const import EntityCategory
 
-from .model_support import support_of
+from .models.model_support import support_of
 from .const import FIT_UNITS, FITTED_KEYS, NUM_BY_KEY, SRC_ALT
-from .defrost import OFFSET_MIN_H
-from .model import emit
-from .entity import WpoListeningEntity
-from .errors import _iso
+from .models.defrost import OFFSET_MIN_H
+from .models.house_model import emit
+from .ha.entity import WpoListeningEntity
+from .heatpump.errors import _iso
 
 
 def _half(v):
@@ -296,7 +296,7 @@ def _alt_attrs(c) -> dict:
             "top108": c.alt_top108(), "on_by_heishaopt": c.alt_on_by_us,
             "actual_state": c.alt.state, "actual_from": c.alt.source, "reported_state": c.alt_reported,
             "reading_minus_real": None if c.alt.diff is None else round(c.alt.diff, 1),
-            # the boost only with HeishaOpt's defrost guard in HeishaMon's rules (defrost_guard.py)
+            # the boost only with HeishaOpt's defrost guard in HeishaMon's rules (heatpump/defrost_guard.py)
             "defrost_guard": c.guard_info()}
 
 
@@ -314,7 +314,7 @@ def _alt_reading_attrs(c) -> dict:
 
 
 def _table_attrs(c) -> dict:
-    """The Model (the manifest, mapfile.py): why this one, its unit map, frequency steps and limits, support."""
+    """The Model (the manifest, models/unit_map.py): why this one, its unit map, frequency steps and limits, support."""
     mu = c.unit_model()
     out = {"reason": c.model_reason, "unit_model": mu.info() if mu else {"source": None},
            "frequency_steps": [{"reading_up_to": th, "max_hz": hz} for th, hz in (c.freq_steps() or [])],

@@ -152,7 +152,7 @@
     pump_flow: 'sensor.hp_pump_flow', compressor_freq: 'sensor.hp_compressor_freq', three_way_valve: 'sensor.hp_three_way_valve', defrost: 'switch.hp_defrost',
     outdoor_hp: 'sensor.hp_outside_temp' };
 
-  // the measured saving per day (saving.py) for the last 60 days: a few days not compared
+  // the measured saving per day (history/saving.py) for the last 60 days: a few days not compared
   function savingDays(now) {
     const days = [];
     for (let k = 60; k >= 1; k--) {

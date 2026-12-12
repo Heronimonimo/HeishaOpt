@@ -9,9 +9,9 @@ from homeassistant.const import EntityCategory
 from homeassistant.helpers.restore_state import RestoreEntity
 
 from .const import DOMAIN, ENTRY_SETTING_KEYS, PERIODS, TIMES
-from .entity import WpoEntity
-from .inputs import convert_centred
-from .util import stored_state
+from .ha.entity import WpoEntity
+from .plan.inputs import convert_centred
+from .ha.states import stored_state
 
 _LOGGER = logging.getLogger(__name__)
 

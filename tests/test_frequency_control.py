@@ -7,7 +7,7 @@ sys.path.insert(0, HERE)
 import test_coordinator_smoke as T0   # noqa: E402
 
 C = T0.C
-FC = sys.modules[C.__name__.rpartition(".")[0] + ".freqctl"]
+FC = sys.modules[C.__name__.rsplit(".", 2)[0] + ".heatpump.frequency_control"]
 
 
 def set_hz(c, hz, now=None):

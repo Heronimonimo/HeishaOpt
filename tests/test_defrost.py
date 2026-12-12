@@ -4,7 +4,7 @@ import importlib, math, os, random, sys, types
 
 PKG = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), "..", "custom_components", "wp_optimizer")
 pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG]; sys.modules["wpo"] = pkg
-D = importlib.import_module("wpo.defrost")
+D = importlib.import_module("wpo.models.defrost")
 random.seed(11)
 
 # net heat: flow × cp × ΔT, negative while defrosting

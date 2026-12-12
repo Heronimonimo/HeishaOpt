@@ -1,11 +1,11 @@
-"""Steering needs the Model's frequency limits (frequency_report.py, ADR-0009): the gate per Model, the hourly
+"""Steering needs the Model's frequency limits (heatpump/frequency_report.py, ADR-0009): the gate per Model, the hourly
 aggregation of the recorder's statistics and the prefilled issue link."""
 import importlib, os, sys, types
 from urllib.parse import parse_qs, urlparse
 PKG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "custom_components", "wp_optimizer")
 pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG]; sys.modules.setdefault("wpo", pkg)
-FR = importlib.import_module("wpo.frequency_report")
-MF = importlib.import_module("wpo.mapfile")
+FR = importlib.import_module("wpo.heatpump.frequency_report")
+MF = importlib.import_module("wpo.models.unit_map")
 
 # ---- the gate: a Model in the manifest is supported (its map and frequency limits come with it), any other is not
 gate = lambda code: FR.steering_support(code, MF.entry_for(code))["state"]

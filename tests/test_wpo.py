@@ -4,9 +4,9 @@ import os
 PKG = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), "..", "custom_components", "wp_optimizer")
 pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG]; sys.modules["wpo"] = pkg
 from unit_fixture import DefaultUnit  # noqa: E402  (the stand-in heat pump; the integration has only unit maps)
-model = importlib.import_module("wpo.model")
-F = importlib.import_module("wpo.fit")
-opt = importlib.import_module("wpo.optimizer")
+model = importlib.import_module("wpo.models.house_model")
+F = importlib.import_module("wpo.models.fit")
+opt = importlib.import_module("wpo.plan.optimizer")
 P = model.Params
 
 random.seed(1)

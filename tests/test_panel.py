@@ -1,4 +1,4 @@
-"""The HeishaOpt sidebar panel (panel.py): registered once with the right title, icon and URL, visible to non-admins,
+"""The HeishaOpt sidebar panel (ha/panel.py): registered once with the right title, icon and URL, visible to non-admins,
 hidden by the option, removed on unload; the static files exist; the websocket command returns the sources, the
 entity ids by key and the attributes the panel draws."""
 import asyncio
@@ -59,7 +59,7 @@ er.async_entries_for_config_entry = lambda reg, entry_id: [
     RegEntry("number.wpo_target_temp", f"{entry_id}_target_temp"),
     RegEntry("sensor.other", "elsewhere_x")]
 
-P = importlib.import_module("wpo.panel")
+P = importlib.import_module("wpo.ha.panel")
 
 
 class Http:

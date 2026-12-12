@@ -5,8 +5,8 @@ type's default, with U and the capacity fitted again at it."""
 import importlib, math, os, random, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import test_coordinator_smoke as T          # stand-in HA, the package as "wpo"
-M = importlib.import_module("wpo.model")
-F = importlib.import_module("wpo.fit")
+M = importlib.import_module("wpo.models.house_model")
+F = importlib.import_module("wpo.models.fit")
 
 p = M.Params(heat_loss=0.22, emitter_u=0.137, emitter_n=1.3)
 rnd = random.Random(3)
@@ -87,7 +87,7 @@ rh5 = F.room_heat_series(rs[:2], p, five)
 assert abs(rh5[3600.0] - rh[3600.0]) > 1e-3
 # the plan and the house fit share the path: model.water_step with model.water_mass (no 'water follows at once')
 import inspect
-O = importlib.import_module("wpo.optimizer")
+O = importlib.import_module("wpo.plan.optimizer")
 assert "water_step(" in inspect.getsource(F.room_heat_series) and "water_mass(p)" in inspect.getsource(O._optimise)
 assert "C = water_mass(p)" in inspect.getsource(M.water_step)
 # the house fit with rejected emitters runs on the measured heat and keeps the emitters' U

@@ -12,45 +12,46 @@ import ha_stub
 ha_stub.install()
 PKG = os.path.join(os.path.dirname(__file__), "..", "custom_components", "wp_optimizer")
 pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools", "modelbuild", "hw")]; sys.modules["wpo"] = pkg
-M = lambda n: importlib.import_module("wpo." + n)
+WHERE = {'activity': 'ha.activity', 'alt_offset': 'models.alt_offset', 'capacity': 'models.capacity', 'check_control': 'heatpump.check_control', 'climate': 'history.climate', 'controller': 'heatpump.controller', 'defrost': 'models.defrost', 'defrost_guard': 'heatpump.defrost_guard', 'discovery': 'ha.discovery', 'entity': 'ha.entity', 'errors': 'heatpump.errors', 'fit': 'models.fit', 'fit_run': 'history.fit_run', 'forecast': 'plan.forecast', 'frequency_control': 'heatpump.frequency_control', 'frequency_limits': 'models.frequency_limits', 'frequency_report': 'heatpump.frequency_report', 'heat_curve': 'models.heat_curve', 'heater_control': 'heatpump.heater_control', 'heishamon_link': 'heatpump.heishamon_link', 'heishamon_rules': 'heatpump.heishamon_rules', 'heishamon_web': 'heatpump.heishamon_web', 'house_model': 'models.house_model', 'inputs': 'plan.inputs', 'linalg': 'models.linalg', 'live': 'heatpump.live', 'measured_history': 'history.measured_history', 'model_report': 'ha.model_report', 'model_support': 'models.model_support', 'observer': 'models.observer', 'open_meteo': 'plan.open_meteo', 'optimizer': 'plan.optimizer', 'other_heat': 'models.other_heat', 'other_heat_live': 'history.other_heat_live', 'panel': 'ha.panel', 'physics': 'models.physics', 'power_limit': 'heatpump.power_limit', 'power_limit_schedule': 'heatpump.power_limit_schedule', 'power_units': 'models.power_units', 'price_forecast': 'plan.price_forecast', 'pump_live': 'heatpump.pump_live', 'pump_model': 'models.pump_model', 'replan': 'plan.replan', 'rules_delivery': 'heatpump.rules_delivery', 'saving': 'history.saving', 'settings_migrate': 'ha.settings_migrate', 'states': 'ha.states', 'steering': 'heatpump.steering', 'tariff': 'plan.tariff', 'test_mode': 'heatpump.test_mode', 'unit_live': 'heatpump.unit_live', 'unit_map': 'models.unit_map', 'unit_view': 'models.unit_view', 'water_target': 'heatpump.water_target', 'weather_history': 'history.weather_history'}   # module name -> its place in the package
+M = lambda n: importlib.import_module("wpo." + WHERE.get(n, n))
 
-SNAPSHOT = {'fitting.FIT_FETCH_DAYS': 400,
+SNAPSHOT = {'fit_run.FIT_FETCH_DAYS': 400,
  'live.OUTLET_WINDOW_S': 60,
  'live.OUTLET_KNOWN_S': 30,
  'live.CLOCK_SETTLE_MIN': 5,
- 'planning.ROOM_SETTLE_S': 180,
+ 'replan.ROOM_SETTLE_S': 180,
  'forecast.MIN_FETCH_S': 60,
  'live.REFINE_S': 15,
- 'planning.TICK_MIN': 5,
+ 'replan.TICK_MIN': 5,
  'coordinator.FIT_FALLBACK_H': 36,
  'capacity.LEARN_MAX_READING': 15,
  'measured_history.KEEP_DAYS': 180,
  'measured_history.MAX_GAP_S': 600,
- 'model.RH_RATED': 85.0,
- 'model.SUN_TAU_H': 3.0,
+ 'house_model.RH_RATED': 85.0,
+ 'house_model.SUN_TAU_H': 3.0,
  'fit.HEAT_DAY_MIN_H': 1,
  'fit.HEAT_HOUR_KW': 0.3,
  'fit.HZ_SPREAD_MIN': 8.0,
  'fit.HZ_C_RANGE': (-1.0, 2.0),
  'fit.QMIN_TOL_KW': 0.3,
- 'freqctl.RISE_HZ_MIN': 6.0,
- 'freqctl.FALL_HZ_MIN': 6.0,
- 'freqctl.EARLY_MAX_S': 180.0,
- 'target.HOLD_KEEP': 1.75,
- 'checkctl.PERIOD_S': 59.9,
- 'checkctl.EXEC_S': 6.0,
- 'checkctl.LEAD_S': 14.0,
- 'checkctl.LATEST_S': 7.0,
- 'checkctl.AFTER_S': 12.0,
- 'checkctl.FIND_S': 75.0,
- 'checkctl.FAST_GAP': 3.75,
- 'checkctl.MAX_UP': 3.0,
- 'checkctl.MAX_DOWN': 3.0,
- 'checkctl.FORGET_S': 10800.0,
- 'checkctl.REVERSE_S': 180.0,
- 'checkctl.REVERSE_BAND': 4.0,
- 'checkctl.SPREAD_MAX': 0.5,
- 'checkctl.UP_STEPS': ((1.0, 0.0),
+ 'frequency_control.RISE_HZ_MIN': 6.0,
+ 'frequency_control.FALL_HZ_MIN': 6.0,
+ 'frequency_control.EARLY_MAX_S': 180.0,
+ 'water_target.HOLD_KEEP': 1.75,
+ 'check_control.PERIOD_S': 59.9,
+ 'check_control.EXEC_S': 6.0,
+ 'check_control.LEAD_S': 14.0,
+ 'check_control.LATEST_S': 7.0,
+ 'check_control.AFTER_S': 12.0,
+ 'check_control.FIND_S': 75.0,
+ 'check_control.FAST_GAP': 3.75,
+ 'check_control.MAX_UP': 3.0,
+ 'check_control.MAX_DOWN': 3.0,
+ 'check_control.FORGET_S': 10800.0,
+ 'check_control.REVERSE_S': 180.0,
+ 'check_control.REVERSE_BAND': 4.0,
+ 'check_control.SPREAD_MAX': 0.5,
+ 'check_control.UP_STEPS': ((1.0, 0.0),
                        (1.25, 0.5),
                        (1.5, 1.0),
                        (1.75, 2.0),
@@ -59,7 +60,7 @@ SNAPSHOT = {'fitting.FIT_FETCH_DAYS': 400,
                        (2.5, 7.0),
                        (3.0, 7.0),
                        (3.5, 7.5)),
- 'checkctl.DOWN_STEPS': ((-1.25, 0.0),
+ 'check_control.DOWN_STEPS': ((-1.25, 0.0),
                          (-1.5, -2.5),
                          (-1.75, -3.0),
                          (-2.0, -3.0),
@@ -76,8 +77,8 @@ SNAPSHOT = {'fitting.FIT_FETCH_DAYS': 400,
  'optimizer.CALM_EUR': 0.005,
  'inputs.PLAN_LEAD_S': 60,
  'capacity.AltState.HYST': 1.0,
- 'freqctl.MoveLog.AFTER_S': 60.0,
- 'control.ControlSettings()': {'t_low': 20.0,
+ 'frequency_control.MoveLog.AFTER_S': 60.0,
+ 'controller.ControlSettings()': {'t_low': 20.0,
                                'flow_max': 40.0,
                                'alt_min_dwell_s': 900.0,
                                'defrost_gap_s': 2700.0,
@@ -85,7 +86,7 @@ SNAPSHOT = {'fitting.FIT_FETCH_DAYS': 400,
                                'echo_s': 300.0,
                                'fallback_target': 35.0,
                                'items': ('target', 'alt', 'defrost')},
- 'target.TargetSettings()': {'start_boost': 5.0,
+ 'water_target.TargetSettings()': {'start_boost': 5.0,
                              'soft_below': 1.5,
                              'step_down': 3.0,
                              'step_down_hz': 2.0,
@@ -111,7 +112,7 @@ SNAPSHOT = {'fitting.FIT_FETCH_DAYS': 400,
                           'ramp': None,
                           'lowload': True,
                           'minload_margin': 0.2},
- 'freqctl.Model()': {'dead_up': 1.0,
+ 'frequency_control.Model()': {'dead_up': 1.0,
                      'dead_down': 1.25,
                      'k_up_lo': 3.6,
                      'k_up_hi': 5.8,
@@ -121,7 +122,7 @@ SNAPSHOT = {'fitting.FIT_FETCH_DAYS': 400,
                      'outlet_per_hz': 0.028,
                      'scale_up': 1.0,
                      'scale_down': 1.0},
- 'freqctl.FreqEstimator()': {'q_per_s': 0.02,
+ 'frequency_control.FreqEstimator()': {'q_per_s': 0.02,
                              'r_meas': 0.35,
                              'min_interval_s': 4.0,
                              'x': None,
@@ -148,9 +149,9 @@ SNAPSHOT = {'fitting.FIT_FETCH_DAYS': 400,
                            '_out_n': 0,
                            '_last_sample': None,
                            '_gap': False},
- 'freqctl.HzCorrection()': {'value': 1.0, 'tau_s': 1800.0, 'lo': 0.8, 'hi': 1.25},
- 'freqctl.MoveLog().keep': 50,
- 'power.EnergyRate()': {'min_s': 60.0, 'max_s': 1800.0},
+ 'frequency_control.HzCorrection()': {'value': 1.0, 'tau_s': 1800.0, 'lo': 0.8, 'hi': 1.25},
+ 'frequency_control.MoveLog().keep': 50,
+ 'power_units.EnergyRate()': {'min_s': 60.0, 'max_s': 1800.0},
  'const.NUMBERS': [{'key': 'horizon_h',
                     'name': 'Max planning horizon (the plan also ends at the forecast)',
                     'min': 6,
@@ -687,7 +688,7 @@ SNAPSHOT = {'fitting.FIT_FETCH_DAYS': 400,
                   'test_mode',
                   'test_target'],
  'const.NO_REPLAN': ['test_freq', 'test_max_min', 'test_mode', 'test_target'],
- 'model.Params()': {'heat_loss': 0.15,
+ 'house_model.Params()': {'heat_loss': 0.15,
                     'heat_loss_wind': 0.002,
                     'thermal_mass': 6.0,
                     'sun_heat_gain': 0.004,
@@ -734,80 +735,80 @@ LIFTED = {'fit.HEATING_KW': 0.3,
  'fit.START_MIN_ELEC_KW': 0.05,
  'fit.START_MAX_FRACTION': 1.5,
  'fit.START_MIN_STARTS': 3,
- 'model.FROST_ZONE': (1.0, 7.0),
- 'model.COP_RANGE': (1.0, 8.0),
- 'model.QMIN_FLOOR_KW': 0.2,
- 'planning.NEW_PRICES_S': 10800,
- 'fitting.CAP_FETCH_DAYS': 1100,
+ 'house_model.FROST_ZONE': (1.0, 7.0),
+ 'house_model.COP_RANGE': (1.0, 8.0),
+ 'house_model.QMIN_FLOOR_KW': 0.2,
+ 'replan.NEW_PRICES_S': 10800,
+ 'fit_run.CAP_FETCH_DAYS': 1100,
  'live.OUTLET_KNOWN_N': 6,
  'live.STARTED_RUNNING_S': 120,
- 'util.RUNNING_HZ': 1,
- 'util.RUNNING_HEAT_KW': 0.2,
+ 'states.RUNNING_HZ': 1,
+ 'states.RUNNING_HEAT_KW': 0.2,
  'coordinator.FREQ_AVG_S': 30.0,
  'live.STEADY_MIN': 10,
  'live.STEADY_HZ_TOL': 1.5,
  'live.MOVE_MIN_S': 15,
- 'fitting.RAMP_TRIM': (0.03, 0.05),
+ 'fit_run.RAMP_TRIM': (0.03, 0.05),
  'live.COP_WINDOW_S': 900,
  '(live.COP_MIN_SAMPLES, live.COP_MIN_SPAN_S, live.COP_MIN_ELEC_KW)': (5, 300, 0.15),
  'live.COP_MAX': 10.0,
- 'testmode.TEST_ROOM_MARGIN': 0.3,
- 'testmode.TEST_STOP_S': 120,
- 'testmode.TEST_DEEP': (2.0, 1.5),
+ 'test_mode.TEST_ROOM_MARGIN': 0.3,
+ 'test_mode.TEST_STOP_S': 120,
+ 'test_mode.TEST_DEEP': (2.0, 1.5),
  'coordinator.TICK_SECOND': 30,
  'coordinator.FIRST_RUN_S': 60,
  'coordinator.REPLAN_DELAY_S': 5,
- 'planning.REPLAN_CATCHUP_S': 60,
+ 'replan.REPLAN_CATCHUP_S': 60,
  'coordinator.STORE_SAVE_S': 60,
- 'fitting.STORE_SAVE_FIT_S': 5,
+ 'fit_run.STORE_SAVE_FIT_S': 5,
  'coordinator.HISTORY_SAVE_S': 3600,
  'forecast.HTTP_TIMEOUT_S': 20,
  'forecast.PRICE_FC_KEEP_S': 86400,
  'forecast.OPEN_METEO_KEEP_S': 21600,
- 'planning.MIN_PLAN_STEPS': 4,
- 'planning.QMIN_FALLBACK_T_OUT': 5.0,
+ 'replan.MIN_PLAN_STEPS': 4,
+ 'replan.QMIN_FALLBACK_T_OUT': 5.0,
  'observer.BIAS_KEEP_H': 12,
  'observer.HISTORY_KEEP': 48,
  'observer.HISTORY_KEEP ': 48,
  'observer.WINDOW_MAX_FACTOR': 3,
- 'freqctl.ONSET_VAR': 9.0,
- 'target.MIN_AIM_HZ': 0.5,
- 'target.MIN_AIM_HZ ': 0.5,
- 'freqctl.HZ_CORR_RANGE': (0.8, 1.25),
- 'freqctl.HZ_CORR_RANGE ': (0.8, 1.25),
+ 'frequency_control.ONSET_VAR': 9.0,
+ 'water_target.MIN_AIM_HZ': 0.5,
+ 'water_target.MIN_AIM_HZ ': 0.5,
+ 'frequency_control.HZ_CORR_RANGE': (0.8, 1.25),
+ 'frequency_control.HZ_CORR_RANGE ': (0.8, 1.25),
  'defrost.OFFSET_MIN_H': 0.5,
  'defrost.OFFSET_MIN_H ': 0.5,
- 'target.STEPDOWN_END_HZ': 1.0,
- 'target.CMD_DELAY_S': 10.0,
- 'target.UP_BAND_MAX': 1.5,
- 'freqctl.HZ_BAND': 2.0,
- "freqctl._T['hz_corr_min_kw']": 0.5,
- "freqctl._T['hz_corr_max_dt_s']": 300.0,
- 'checkctl.DEAD_UP': 1.0,
- 'checkctl.DEAD_DOWN': 1.25,
- 'checkctl.OVERSHOOT_WEIGHT': 0.25,
- 'checkctl.WORSE_MAX_HZ': 1.0,
+ 'water_target.STEPDOWN_END_HZ': 1.0,
+ 'water_target.CMD_DELAY_S': 10.0,
+ 'water_target.UP_BAND_MAX': 1.5,
+ 'frequency_control.HZ_BAND': 2.0,
+ "frequency_control._T['hz_corr_min_kw']": 0.5,
+ "frequency_control._T['hz_corr_max_dt_s']": 300.0,
+ 'check_control.DEAD_UP': 1.0,
+ 'check_control.DEAD_DOWN': 1.25,
+ 'check_control.OVERSHOOT_WEIGHT': 0.25,
+ 'check_control.WORSE_MAX_HZ': 1.0,
  '(checkctl.OBSERVE_GAIN, checkctl.OBSERVE_MAX_S)': (0.5, 8.0),
- 'checkctl.LEVEL_READINGS': 3,
- 'checkctl.STEP_MIN_HZ': 2.0,
- 'checkctl.ONSET_GAP_S': 45.0,
- 'checkctl.MISS_GRACE_S': 8.0,
- 'checkctl.LIMIT_HZ': 1.0,
- 'checkctl.CLEAR_PUSH_K': 1.75,
- 'checkctl.MISSES_FORGET': 2,
- 'checkctl.FLOOR_MARGIN_HZ': 0.5,
- 'checkctl.FLOOR_EXTRA_HZ': 1.0,
- 'checkctl.KEEP_BAND_HZ': 0.5,
- 'checkctl.FIND_REST_S': 15.0,
- 'checkctl.FIND_MAX_DOWN': 2.25,
+ 'check_control.LEVEL_READINGS': 3,
+ 'check_control.STEP_MIN_HZ': 2.0,
+ 'check_control.ONSET_GAP_S': 45.0,
+ 'check_control.MISS_GRACE_S': 8.0,
+ 'check_control.LIMIT_HZ': 1.0,
+ 'check_control.CLEAR_PUSH_K': 1.75,
+ 'check_control.MISSES_FORGET': 2,
+ 'check_control.FLOOR_MARGIN_HZ': 0.5,
+ 'check_control.FLOOR_EXTRA_HZ': 1.0,
+ 'check_control.KEEP_BAND_HZ': 0.5,
+ 'check_control.FIND_REST_S': 15.0,
+ 'check_control.FIND_MAX_DOWN': 2.25,
  '(checkctl.UP_BAND, checkctl.DOWN_BAND)': (1.5, 2.0),
- 'freqctl.SCALE_START': 1.0,
- 'freqctl.SCALE_RANGE': (0.5, 2.0),
- 'freqctl.LEARN_MIN_RATE': 1.0,
+ 'frequency_control.SCALE_START': 1.0,
+ 'frequency_control.SCALE_RANGE': (0.5, 2.0),
+ 'frequency_control.LEARN_MIN_RATE': 1.0,
  "sig(freqctl.Model.learn, 'weight')": 0.3,
  '(freqctl.VAR_UNKNOWN, freqctl.VAR_RESET)': (25.0, 1.0),
- 'freqctl.READING_SPREAD': 0.5,
- 'freqctl.MOVE_VAR': 0.1,
+ 'frequency_control.READING_SPREAD': 0.5,
+ 'frequency_control.MOVE_VAR': 0.1,
  '(freqctl.HOLD_BELOW, freqctl.HOLD_EDGE_DOWN, freqctl.HOLD_ABOVE, freqctl.HOLD_EDGE_UP)': (1.0, 0.25, 0.5, 0.5),
  'optimizer.GRID_BELOW': 1.5,
  'optimizer.GRID_ABOVE': 1.0,
@@ -831,8 +832,8 @@ LIFTED = {'fit.HEATING_KW': 0.3,
  'measured_history.COVER_S': 150.0,
  'measured_history.FIVE_MIN_DAYS': 10,
  'measured_history.HEATER_MIN_H': 0.01,
- "openmeteo.query(52.1234, 5.1789)['latitude']": 52.1,
- "openmeteo.query(0.0, 0.0)['forecast_days']": 3}
+ "open_meteo.query(52.1234, 5.1789)['latitude']": 52.1,
+ "open_meteo.query(0.0, 0.0)['forecast_days']": 3}
 
 
 def same(a, b, path="") -> list[str]:
@@ -851,10 +852,10 @@ def same(a, b, path="") -> list[str]:
 
 
 # ---------------------------------------------------------------- 1. the values are unchanged
-names = {n: M(n) for n in ("capacity", "checkctl", "config", "const", "control", "coordinator", "defrost", "fit",
-                           "fitting", "forecast", "freqctl", "measured_history", "inputs", "live", "model",
-                           "observer", "openmeteo", "optimizer", "planning", "power", "pricefc", "steering", "target",
-                           "testmode", "util")}
+names = {n: M(n) for n in ("capacity", "check_control", "config", "const", "controller", "coordinator", "defrost", "fit",
+                           "fit_run", "forecast", "frequency_control", "measured_history", "inputs", "live", "house_model",
+                           "observer", "open_meteo", "optimizer", "replan", "power_units", "price_forecast", "steering", "water_target",
+                           "test_mode", "states")}
 c = names["const"]
 # 0.26: the COP is always the table's when there is one (no COP source choice)
 SNAPSHOT["optimizer.Settings()"].pop("cop_from_table", None)
@@ -877,12 +878,12 @@ for _k in [k for k in SNAPSHOT if k.startswith(("fit.COP_", "fit.CT_", "fit.HZ_"
            or k in ("fit.QMIN_TOL_KW", "live.PRESSURE_PER_HZ_KPA")]:
     del SNAPSHOT[_k]
 # no unit level factors (ADR-0009): the live heat-per-Hz correction and its learning are gone
-for _k in ("freqctl.HzCorrection()", "freqctl._T['hz_corr_min_kw']", "freqctl._T['hz_corr_max_dt_s']",
-           "live.STEADY_MIN", "live.STEADY_HZ_TOL", "freqctl.HZ_CORR_RANGE", "freqctl.HZ_CORR_RANGE "):
+for _k in ("frequency_control.HzCorrection()", "frequency_control._T['hz_corr_min_kw']", "frequency_control._T['hz_corr_max_dt_s']",
+           "live.STEADY_MIN", "live.STEADY_HZ_TOL", "frequency_control.HZ_CORR_RANGE", "frequency_control.HZ_CORR_RANGE "):
     assert SNAPSHOT.pop(_k, None) is not None or LIFTED.pop(_k, None) is not None, _k
 # maps only (ADR-0009): the capacity learning, the reference tables and the table COP, the frost zone, the fitted model
 # and its unit-map grid, the default unit and the support levels are gone; the Model list comes from the manifest
-_GONE = ["capacity.LEARN_MAX_READING", "model.RH_RATED", "measured_history.KEEP_DAYS", "measured_history.COVER_S"]
+_GONE = ["capacity.LEARN_MAX_READING", "house_model.RH_RATED", "measured_history.KEEP_DAYS", "measured_history.COVER_S"]
 for _k in _GONE:
     assert SNAPSHOT.pop(_k, None) is not None or LIFTED.pop(_k, None) is not None, _k
 for _k in ("table", "capacity_learned"):
@@ -891,7 +892,7 @@ SNAPSHOT["optimizer.Settings()"]["pump_flows"] = ()   # pump flow in the plan (f
 SNAPSHOT["optimizer.Settings()"]["pump_memo"] = {}   # the plan's pump flow per rounded condition (empty per plan)
 SNAPSHOT["const.SELECTS"]["hp_model"] = ("Heat pump model", ["auto", "none"] + c._map_codes(),
                                          *SNAPSHOT["const.SELECTS"]["hp_model"][2:])
-# architecture #1 (12 Dec 2026): the steering's own state and bookkeeping moved to steering.py
+# architecture #1 (12 Dec 2026): the steering's own state and bookkeeping moved to heatpump/steering.py
 for _old in ("coordinator.FREQ_AVG_S", "live.OUTLET_WINDOW_S", "live.OUTLET_KNOWN_S", "live.OUTLET_KNOWN_N",
              "live.REFINE_S", "live.MOVE_MIN_S"):
     for _d in (SNAPSHOT, LIFTED):
@@ -913,7 +914,7 @@ for key in SNAPSHOT:
         now[key] = [dataclasses.asdict(n) for n in c.NUMBERS]
     elif key in ("const.EXPERT", "const.NO_REPLAN"):
         now[key] = sorted(getattr(c, key.split(".")[1]))
-    elif key == "freqctl.MoveLog().keep":
+    elif key == "frequency_control.MoveLog().keep":
         now[key] = names["freqctl"].MoveLog().keep
     else:
         obj = names[key.split(".")[0]]
@@ -942,14 +943,14 @@ for _k, _n, _lo, _hi, _ic in (("p_air_offset", "Air at the outdoor unit: offset 
                               ("p_alt_sun", "Alternative sensor reading: change per 100 W/m² sun", -3, 3, "mdi:weather-sunny"),
                               ("p_alt_wind", "Alternative sensor reading: change per 10 km/h wind", -3, 3, "mdi:weather-windy")):
     _insert_before(_nums, "p_emitter_u", _num(_k, _n, _lo, _hi, 0.01, "K", {"p_alt_offset": -5.0}.get(_k, 0.0), _ic))
-SNAPSHOT["model.Params()"].update(mass_coupling=0.0, air_offset=0.0, air_sun=0.0, air_wind=0.0, alt_offset=-5.0, alt_sun=0.0, alt_wind=0.0)
+SNAPSHOT["house_model.Params()"].update(mass_coupling=0.0, air_offset=0.0, air_sun=0.0, air_wind=0.0, alt_offset=-5.0, alt_sun=0.0, alt_wind=0.0)
 # 0.26: pump duty steering and calibration
 _insert_before(_nums, "fallback_target", _num("pump_min_flow", "Pump: minimum flow while running (steer pump duty)", 5, 30, 0.5,
                                               "L/min", 10, "mdi:pump"))
 _insert_before(_nums, "fallback_target", _num("pump_dt_k", "Pump: ΔT to aim for without a usable power curve (steer pump duty)",
                                               2, 8, 0.1, "K", 3.2, "mdi:pump"))
-SNAPSHOT["control.ControlSettings()"]["pump_min_s"] = 300
-SNAPSHOT["control.ControlSettings()"]["hp_min_dwell_s"] = 60.0
+SNAPSHOT["controller.ControlSettings()"]["pump_min_s"] = 300
+SNAPSHOT["controller.ControlSettings()"]["hp_min_dwell_s"] = 60.0
 SNAPSHOT["optimizer.Settings()"]["off_kw"] = 0.028
 # 0.26: the alternative sensor is steered by the wanted frequency against the frequency limit (no kW threshold)
 del SNAPSHOT["optimizer.Settings()"]["alt_above_kw"]
@@ -988,7 +989,7 @@ SNAPSHOT["optimizer.Settings()"].update(hybrid=False, hybrid_parallel=False, boi
 # 0.26: the drop after the heat stops
 _insert_before(_nums, "p_internal_heat_gain", _num("p_off_drop", "Model drop after the heat stops", 0, 1, 0.01, "K", 0.0,
                                               "mdi:thermometer-minus"))
-SNAPSHOT["model.Params()"]["off_drop"] = 0.0
+SNAPSHOT["house_model.Params()"]["off_drop"] = 0.0
 SNAPSHOT["observer.BiasObserver()"]["_delta0"] = 0.0
 SNAPSHOT["observer.RoomFilter()"]["_delta_prev"] = 0.0
 
@@ -1001,18 +1002,18 @@ SNAPSHOT["optimizer.Settings()"].pop("start_penalty", None)
 _nums[:] = [n for n in _nums if n["key"] != "levels"]
 SNAPSHOT["const.EXPERT"] = [k for k in SNAPSHOT["const.EXPERT"] if k != "levels"]
 SNAPSHOT["optimizer.Settings()"].pop("levels", None)
-SNAPSHOT["model.Params()"]["water_mass"] = 0.0
+SNAPSHOT["house_model.Params()"]["water_mass"] = 0.0
 _insert_before(_nums, "p_off_drop", _num("p_water_mass", "Model heating water heat capacity", 0, 2, 0.01, "kWh/K", 0.0,
                                          "mdi:water-thermometer"))
 
 # 0.26: the internal gains' daily profile (house fit)
 for _k, _lab in (("c1", "24 h cos"), ("s1", "24 h sin"), ("c2", "12 h cos"), ("s2", "12 h sin")):
-    SNAPSHOT["model.Params()"]["gain_" + _k] = 0.0
+    SNAPSHOT["house_model.Params()"]["gain_" + _k] = 0.0
     _insert_before(_nums, "p_water_mass", _num("p_gain_" + _k, f"Model internal gains, daily profile ({_lab})", -3, 3, 0.001,
                                                "kW", 0.0, "mdi:home-clock"))
 
 # 0.28: the heating water as the loop's mean: the heat pump's ΔT per heat (not a setting; made with each plan)
-SNAPSHOT["model.Params()"]["loop_dt"] = None
+SNAPSHOT["house_model.Params()"]["loop_dt"] = None
 # 0.28: fit window 40 heating days (with complete data)
 next(n for n in _nums if n["key"] == "fit_days")["default"] = 40
 # 0.28: the day/night transition ends at the day start and begins at the night start (no longer centred)
@@ -1099,10 +1100,10 @@ SNAPSHOT["const.SELECTS"] = {"emitter_type": (
     "fancoil 1.0)", ["auto", "radiators", "underfloor", "fancoil"], "auto", "mdi:radiator"),
     **SNAPSHOT["const.SELECTS"]}
 SNAPSHOT["const.EXPERT"] = sorted(SNAPSHOT["const.EXPERT"] + ["emitter_type"])
-SNAPSHOT["model.Params()"]["water_mass"] = 0.16
+SNAPSHOT["house_model.Params()"]["water_mass"] = 0.16
 
 # ---- step 7 (0.29): no defrost steering, the heartbeat for the HeishaMon fallback rules, the alternative sensor expert
-_cs = SNAPSHOT["control.ControlSettings()"]
+_cs = SNAPSHOT["controller.ControlSettings()"]
 _cs.pop("defrost_gap_s", None)
 _cs["items"] = ("target", "alt")
 _cs.update(heartbeat_s=7200.0, fallback_quiet_s=10200.0, user_pump=None)
@@ -1115,7 +1116,7 @@ SNAPSHOT["const.SWITCHES"]["control_alt"] = ("Steer the alternative outdoor sens
 SNAPSHOT["const.EXPERT"] = sorted(SNAPSHOT["const.EXPERT"] + ["use_alt", "control_alt"])
 SNAPSHOT["const.SELECTS"]["forecast_source"] = (*SNAPSHOT["const.SELECTS"]["forecast_source"][:2], "open_meteo",
                                                 *SNAPSHOT["const.SELECTS"]["forecast_source"][3:])
-SNAPSHOT["target.TargetSettings()"]["hz_band"] = 2.5            # write reduction: wider bands (up_band_max 2.5)
+SNAPSHOT["water_target.TargetSettings()"]["hz_band"] = 2.5            # write reduction: wider bands (up_band_max 2.5)
 _i = next(i for i, n in enumerate(_nums) if n["key"] == "fallback_target") + 1
 _nums[_i:_i] = [_num("alt_offset_k", "Alternative sensor: reading offset at 0 °C (reading = T + offset + slope × T)", -15, 5,
                      0.1, "K", -6.0, "mdi:thermometer-chevron-down"),
@@ -1130,16 +1131,16 @@ _sw.insert(next(i for i, (k, _) in enumerate(_sw) if k == "control_target"),
 SNAPSHOT["const.SWITCHES"] = dict(_sw)
 SNAPSHOT["const.NO_REPLAN"] = sorted(SNAPSHOT["const.NO_REPLAN"] + ["control_curve"])
 
-# step 7 option B: the heat pump's numbers from unitmap.py (the fitted model's grid, the table, the defaults)
+# step 7 option B: the heat pump's numbers from models/unit_view.py (the fitted model's grid, the table, the defaults)
 _nums[:] = [n for n in _nums if n["key"] not in ("p_cop_k", "p_cop_defrost", "p_cop_m", "p_cop_part", "p_hz_kw0", "p_hz_kw1",
                                                 "p_hz_c", "p_qmin", "p_qmin_out", "p_qmax0", "p_qmax1")]
 for _k in ("cop_k", "cop_defrost", "cop_m", "cop_part", "hz_kw0", "hz_kw1", "hz_c", "qmin", "qmin_out", "qmax0", "qmax1"):
-    SNAPSHOT["model.Params()"].pop(_k, None)
-SNAPSHOT["model.Params()"]["unit"] = None
+    SNAPSHOT["house_model.Params()"].pop(_k, None)
+SNAPSHOT["house_model.Params()"]["unit"] = None
 # step 7 (after step 4): one House model fit; no local COP / table / Q_min / power-model fits, no fitted alt reading
 _nums[:] = [n for n in _nums if n["key"] not in ("p_alt_offset", "p_alt_sun", "p_alt_wind")]
 for _k in ("alt_offset", "alt_sun", "alt_wind"):
-    SNAPSHOT["model.Params()"].pop(_k, None)
+    SNAPSHOT["house_model.Params()"].pop(_k, None)
 
 # step 7 settings cleanup: settings fixed as internal values (internal_settings: the same values as the entities'
 # defaults, so the dataclass defaults are unchanged) or removed, and the test mode's four entities (test_run service)
@@ -1165,7 +1166,7 @@ for _sec in ("const.EXPERT", "const.NO_REPLAN"):
 assert {("number", "horizon_h"), ("switch", "test_mode"), ("select", "forecast_source")} <= set(c.REMOVED_ENTITIES)
 assert all((p, k) in c.REMOVED_ENTITIES for p, k in c.STEP7_SETTINGS) and len(c.STEP7_SETTINGS) == len(_gone)
 
-# the tariff (fixed / two-rate, tariff.py): setup settings in the config entry (place "setup"), no entities
+# the tariff (fixed / two-rate, plan/tariff.py): setup settings in the config entry (place "setup"), no entities
 _i = next(i for i, n in enumerate(_nums) if n["key"] == "vat") + 1
 _nums[_i:_i] = [_num("tariff_price", "Electricity price (fixed tariff; the normal / peak price of a two-rate tariff)", 0, 2,
                      0.0001, "€/kWh", 0.25, "mdi:cash"),
@@ -1190,7 +1191,7 @@ assert TARIFF_KEYS <= set(c.SETUP_KEYS) and c.NEVER_ENTITIES == TARIFF_KEYS
 
 # 11 Dec 2026: the glossary's "heat gain" in full (sun heat gain, internal heat gain and its daily profile)
 for _k in ("c1", "c2", "s1", "s2"):
-    SNAPSHOT["model.Params()"]["internal_heat_gain_" + _k] = SNAPSHOT["model.Params()"].pop("gain_" + _k)
+    SNAPSHOT["house_model.Params()"]["internal_heat_gain_" + _k] = SNAPSHOT["house_model.Params()"].pop("gain_" + _k)
 for _n in _nums:
     if _n["key"].startswith("p_gain_"):
         _n["key"] = "p_internal_heat_gain_" + _n["key"][len("p_gain_"):]
@@ -1213,12 +1214,12 @@ for _k in [k for k in LIFTED if k.startswith(("fit.COP_", "fit.CT_", "fit.HZ_", 
            or k in ("fit.QMIN_TOL_KW", "live.PRESSURE_PER_HZ_KPA")]:
     del LIFTED[_k]
 # step 7 write reduction: wider frequency bands, the hold kept over a wider range of the outlet
-LIFTED["target.UP_BAND_MAX"] = 2.5
-LIFTED["freqctl.HZ_BAND"] = 2.5
+LIFTED["water_target.UP_BAND_MAX"] = 2.5
+LIFTED["frequency_control.HZ_BAND"] = 2.5
 LIFTED["(checkctl.UP_BAND, checkctl.DOWN_BAND)"] = (2.5, 2.5)
 LIFTED["(freqctl.HOLD_BELOW, freqctl.HOLD_EDGE_DOWN, freqctl.HOLD_ABOVE, freqctl.HOLD_EDGE_UP)"] = (1.15, 0.1, 0.9, 0.1)
 # maps only: the capacity learning and fit, the frost zone (the unit map holds the frost)
-for _e in ("capacity.DHW_MAX_KW", "model.FROST_ZONE", "fitting.CAP_FETCH_DAYS", "capacity.LEARN_TOL_HZ", "capacity.LEARN_MIN_BANDS",
+for _e in ("capacity.DHW_MAX_KW", "house_model.FROST_ZONE", "fit_run.CAP_FETCH_DAYS", "capacity.LEARN_TOL_HZ", "capacity.LEARN_MIN_BANDS",
            "capacity.FIT_MIN_HEAT_KW", "capacity.FIT_ABOVE_HZ", "capacity.SLOPE_MIN_TEMPS", "capacity.SLOPE_RANGE",
            "(sig(capacity.learn_steps, 'min_hours'), sig(capacity.learn_steps, 'floor_hz'), sig(capacity.learn_steps, 'keep_hz'))",
            "(sig(capacity.fit_capacity, 'min_hours'), sig(capacity.fit_capacity, 'tol_hz'))"):

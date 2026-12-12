@@ -6,9 +6,9 @@ from homeassistant.const import EntityCategory
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.restore_state import RestoreEntity
 
-from . import tariff
+from .plan import tariff
 from .const import ENTITY_KEYS, SWITCHES
-from .entity import WpoEntity
+from .ha.entity import WpoEntity
 
 
 async def async_setup_entry(hass, entry, async_add_entities) -> None:
@@ -43,7 +43,7 @@ class WpoSwitch(WpoEntity, SwitchEntity, RestoreEntity):
 
     async def async_turn_on(self, **kwargs) -> None:
         if self.key == "use_alt" and not self.coordinator.settings.get("use_alt"):
-            # the boost only with HeishaOpt's defrost guard in HeishaMon's rules (defrost_guard.py)
+            # the boost only with HeishaOpt's defrost guard in HeishaMon's rules (heatpump/defrost_guard.py)
             refused = await self.coordinator.async_use_alt_gate()
             if refused:
                 self.async_write_ha_state()

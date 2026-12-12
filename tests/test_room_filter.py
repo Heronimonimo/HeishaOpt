@@ -6,8 +6,8 @@ sys.path.insert(0, HERE)
 import ha_stub
 ha_stub.install()
 pkg = types.ModuleType("wpo"); pkg.__path__ = [os.path.join(HERE, "..", "custom_components", "wp_optimizer")]; sys.modules["wpo"] = pkg
-M = importlib.import_module("wpo.model")
-OB = importlib.import_module("wpo.observer")
+M = importlib.import_module("wpo.models.house_model")
+OB = importlib.import_module("wpo.models.observer")
 
 p = M.Params(heat_loss=0.219, thermal_mass=35.7, internal_heat_gain=1.12, sun_heat_gain=0.0, sun_heat_gain_slow=0.0)
 

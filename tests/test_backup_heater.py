@@ -3,11 +3,11 @@ the power limit; the heater's power from the Model (manifest); the controller's 
 import asyncio, importlib, os, sys, time as _t
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import test_coordinator_smoke as T          # stand-in HA, the package as "wpo"
-HC = importlib.import_module("wpo.heaterctl")
-C = importlib.import_module("wpo.control")
+HC = importlib.import_module("wpo.heatpump.heater_control")
+C = importlib.import_module("wpo.heatpump.controller")
 
 # the heater's power: the setting, the installer menu (TOP147), the Model's (manifest backup_heater_kw, Model file)
-MF = importlib.import_module("wpo.mapfile")
+MF = importlib.import_module("wpo.models.unit_map")
 assert all(e.get("backup_heater_kw") == 3.0 for e in MF.models())          # the J monoblocs: 3 kW
 
 step = {"q_set": 6.1, "q_max": 6.2, "tmin": 21.0}

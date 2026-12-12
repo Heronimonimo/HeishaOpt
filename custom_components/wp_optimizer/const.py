@@ -4,8 +4,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from .config import CFG
-from .mapfile import codes as _map_codes
-from .model import Params
+from .models.unit_map import codes as _map_codes
+from .models.house_model import Params
 
 DOMAIN = "wp_optimizer"
 NAME = "HeishaOpt"
@@ -51,7 +51,7 @@ SRC_INSIDE_PIPE = "inside_pipe"     # Inside_Pipe_Temp (TOP51): the refrigerant 
 SRC_EVA_OUT = "eva_outlet"          # Eva_Outlet_Temp (TOP53): the outdoor coil's outlet
 SRC_IPM = "ipm_temp"                # IPM_Temp (TOP55): the inverter's heat sink
 SRC_FAN = "fan_speed"               # Fan1_Motor_Speed (TOP62)
-SRC_ERROR = "error"                 # optional: the heat pump's last error (HeishaMon TOP44 main/Error; errors.py)
+SRC_ERROR = "error"                 # optional: the heat pump's last error (HeishaMon TOP44 main/Error; heatpump/errors.py)
 REFRIGERANT_SOURCES = [SRC_HEX_OUT, SRC_DISCHARGE, SRC_INSIDE_PIPE, SRC_EVA_OUT, SRC_IPM, SRC_FAN]
 REQUIRED_SOURCES = [SRC_ROOM, SRC_OUTDOOR, SRC_WEATHER, SRC_PRICE, SRC_HEAT, SRC_ELEC, SRC_OUTLET]
 OPTIONAL_SOURCES = [SRC_WIND, SRC_IRR, SRC_DHW, SRC_MODEL, SRC_FREQ, SRC_DEFROST, SRC_INLET, SRC_PUMP,
@@ -144,7 +144,7 @@ STEP7_SETTINGS = (("select", "forecast_source"), ("switch", "series_shadow"), ("
                                             "bias_max", "bias_window_min", "fit_max_rmse")),
                   ("switch", "test_mode"), ("number", "test_target"), ("number", "test_max_min"), ("number", "test_freq"))
 # step 8: the setup, options and learned settings are no entities any more (their values move into the config entry's
-# options and the integration's store once, at the first start: settings_migrate.py)
+# options and the integration's store once, at the first start: ha/settings_migrate.py)
 STEP8_MOVED = tuple((platform_of(k), k) for k in (*SETUP_KEYS, *OPTION_KEYS, *LEARNED_KEYS)
                     if k not in NEVER_ENTITIES)
 REMOVED_ENTITIES = (*STEP7_SETTINGS, *STEP8_MOVED, ("number", "p_cop_k"), ("number", "p_cop_defrost"), ("number", "p_cop_m"), ("number", "p_cop_part"),

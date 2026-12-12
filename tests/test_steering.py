@@ -3,8 +3,8 @@ import importlib, os, sys, types
 
 PKG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "custom_components", "wp_optimizer")
 pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG]; sys.modules["wpo"] = pkg
-S = importlib.import_module("wpo.steering")
-T = importlib.import_module("wpo.target")
+S = importlib.import_module("wpo.heatpump.steering")
+T = importlib.import_module("wpo.heatpump.water_target")
 ts = T.TargetSettings(control="frequency")
 live = T.Live(outlet=30.0, running=True, freq=30.0, min_freq=18.0, defrost=False, hz_want=35.0)
 

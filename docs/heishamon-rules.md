@@ -62,7 +62,7 @@ no new water target comes from HeishaOpt). Never automatic. HeishaOpt:
 ## Read-only checks and repairs
 
 - When you switch the boost on, after every start and daily at 04:17 while it is on: the defrost guard must match
-  (`defrost_guard.py`), else the boost stays or goes off.
+  (`heatpump/defrost_guard.py`), else the boost stays or goes off.
 - After every start and daily at 04:23: HeishaMon's rules are read (never written). Repairs:
   - *HeishaOpt's rules on HeishaMon are out of date* (with the boost off; with it on the guard's own issue applies);
   - *HeishaMon rules write what HeishaOpt steers*: blocks of your own that write the water target

@@ -28,7 +28,7 @@ import statistics as S
 from . import oem_data as oem
 from . import core
 
-CW = core.load_module('physics').CW   # kW per (l/min · K) (physics.yaml)
+CW = core.load_module('models.physics').CW   # kW per (l/min · K) (physics.yaml)
 
 # Backup heater per Model code (kW per stage; the installer may select a lower stage). Panasonic Aquarea model codes
 # carry the backup-heater size as the digit before the supply suffix (E5 1-phase / E8 3-phase): WH-MDC07J3E5 = 3 kW,

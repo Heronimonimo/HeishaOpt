@@ -98,7 +98,7 @@ reference_table:
 pump:
   max_flow_l_per_min:
     value: null
-    note: "the pump curve is in measured_history.py / a measured curve (docs/pump-duty.md)"
+    note: "the pump curve is in history/measured_history.py / a measured curve (docs/pump-duty.md)"
 top92_labels:
   value: ["WH-SDC0316M9E8 12 3ph T-CAP - M-series", "WH-ADC0316M9E8AN2 12 3ph T-CAP - M-series DHW 185l", "WH-WXG12ME8 12 3ph T-CAP - M-series"]
   source: "HeishaMon HeatPumpType.md entries #75, #76, #77, #89 as the Home Assistant aquarea integration labels them (hardware/heishamon_models.yaml)"

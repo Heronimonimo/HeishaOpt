@@ -3,7 +3,7 @@ import importlib, math, os, random, sys, types
 
 PKG = os.path.join(os.path.dirname(__file__), "..", "custom_components", "wp_optimizer")
 pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG]; sys.modules["wpo"] = pkg
-FC = importlib.import_module("wpo.freqctl")
+FC = importlib.import_module("wpo.heatpump.frequency_control")
 
 
 # 0) the estimator: a reading alternating around 24.4 settles within 0.3 Hz; no lag on a ramp

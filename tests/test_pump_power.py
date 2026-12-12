@@ -5,7 +5,7 @@ import importlib, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import test_coordinator_smoke as T          # noqa: F401  stand-in HA, the package as "wpo"
-PM = importlib.import_module("wpo.pumping"); P = importlib.import_module("wpo.pumpctl")
+PM = importlib.import_module("wpo.heatpump.pump_live"); P = importlib.import_module("wpo.models.pump_model")
 from test_pump import PTS
 
 STANDBY = {"p_sb_kw": 0.010, "p_to_kw": 0.044, "p_off_kw": 0.002, "p_ck_kw": 0.010}

@@ -4,8 +4,8 @@ the two limits is in force."""
 import asyncio, importlib, os, sys, time as _t
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import test_coordinator_smoke as T
-O = importlib.import_module("wpo.optimizer")
-M = importlib.import_module("wpo.model")
+O = importlib.import_module("wpo.plan.optimizer")
+M = importlib.import_module("wpo.models.house_model")
 
 
 async def _run():

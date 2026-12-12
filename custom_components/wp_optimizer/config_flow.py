@@ -7,13 +7,13 @@ Setup (also Reconfigure, for an existing install: the same questions with its va
   2. prices: markup, energy tax and VAT (only when the price excludes them);
   3. sources (Advanced, or when a required source was not found): every source, empty = automatic, and the price forecast;
   4. hybrid (Advanced): a second heat source.
-Everything else is found automatically (discovery.py).
+Everything else is found automatically (ha/discovery.py).
 
 Configure (the options flow, expert): the expert settings in groups, a manual override of the learned values, the
-HeishaMon setup (Installer settings, rule executions; hmweb.py) and hiding the panel.
+HeishaMon setup (Installer settings, rule executions; heatpump/heishamon_web.py) and hiding the panel.
 
 The values live in the config entry: the sources at the top level of entry.options (as before), the settings in
-entry.options["settings"] (settings_migrate.py), the HeishaMon device in entry.options["heishamon_device"]."""
+entry.options["settings"] (ha/settings_migrate.py), the HeishaMon device in entry.options["heishamon_device"]."""
 from __future__ import annotations
 
 from typing import Any
@@ -26,13 +26,13 @@ from homeassistant.helpers import selector
 
 from .const import (DOMAIN, LEARNED_KEYS, NAME, NUM_BY_KEY, OPT_DEVICE, OPT_SETTINGS, OPTIONAL_SOURCES, REQUIRED_SOURCES,
                     SELECTS, SRC_MODEL, SRC_PRICE, SRC_ROOM, SRC_WEATHER, SWITCHES)
-from . import tariff
-from .discovery import entities_from_hass, heishamon_devices, resolve
-from .heishamon_rules import OPT_HOST
-from .panel import OPT_HIDE_PANEL
-from .settings_migrate import coerce, entry_settings
-from .otherheat import KINDS, OPT_KEY as OPT_HEAT_SOURCES
-from .powersched import OPT_KEY as OPT_SCHEDULES, parse_links
+from .plan import tariff
+from .ha.discovery import entities_from_hass, heishamon_devices, resolve
+from .heatpump.heishamon_rules import OPT_HOST
+from .ha.panel import OPT_HIDE_PANEL
+from .ha.settings_migrate import coerce, entry_settings
+from .models.other_heat import KINDS, OPT_KEY as OPT_HEAT_SOURCES
+from .heatpump.power_limit_schedule import OPT_KEY as OPT_SCHEDULES, parse_links
 
 ORDER = ["room", "price", "weather", "outdoor", "wind", "irradiance", "humidity", "heat_power", "elec_power", "dhw_power",
          "outlet", "inlet", "pump_flow", "compressor_freq", "model", "defrost", "three_way_valve", "heater_hours",
@@ -48,7 +48,7 @@ DYNAMIC_SETTINGS = ("price_incl", "price_forecast")   # tariff "dynamic": with t
 PRICE_SETTINGS = ("markup", "energy_tax", "vat")
 SOURCES_SETTINGS = ()
 
-# The tariff (tariff.py): dynamic (a price sensor with today's prices), fixed (one price per kWh) or two-rate time of
+# The tariff (plan/tariff.py): dynamic (a price sensor with today's prices), fixed (one price per kWh) or two-rate time of
 # use (peak and off-peak price by the local clock, weekends / holidays). Its settings (settings.yaml place "setup")
 # live in entry.options["settings"] like every setup setting; the price sensor is needed only for dynamic. Installs
 # from before the tariff are dynamic. The prices are on the basis of *Price already includes tax and VAT*.
@@ -154,7 +154,7 @@ def missing_sources(hass, options: dict) -> list[str]:
 
 
 def _heat_source_selector():
-    """*Other heat sources* (otherheat.py): heat not on the water loop that HeishaOpt does not steer, observed only."""
+    """*Other heat sources* (models/other_heat.py): heat not on the water loop that HeishaOpt does not steer, observed only."""
     return selector.ObjectSelector(selector.ObjectSelectorConfig(
         multiple=True, label_field="name",
         fields={"name": {"label": "Name", "required": True, "selector": {"text": {}}},
@@ -191,7 +191,7 @@ def _clean_heat_sources(raw) -> list[dict]:
 
 def model_text(hass, options: dict) -> str:
     """The Model paragraph of the first screen: what HeishaMon reports and whether HeishaOpt supports it."""
-    from . import model_support
+    from .models import model_support
     merged, _ = resolve(hass, options)
     eid = merged.get(SRC_MODEL)
     st = hass.states.get(eid) if eid else None
@@ -343,7 +343,7 @@ class SetupSteps:
         return self.async_show_form(step_id="hybrid", data_schema=vol.Schema(fields))
 
     async def async_step_other_heat(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Other heat sources (otherheat.py): stoves, aircos, heaters not on the water loop; observed, never steered
+        """Other heat sources (models/other_heat.py): stoves, aircos, heaters not on the water loop; observed, never steered
         (they describe the installation: setup, settings placement)."""
         if user_input is not None:
             self._opts[OPT_HEAT_SOURCES] = _clean_heat_sources(user_input.get(OPT_HEAT_SOURCES))
@@ -407,7 +407,7 @@ class WpoOptionsFlow(OptionsFlow):
                                                                        "panel"])
 
     async def async_step_schedules(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Power limit schedules (powersched.py): HA schedule helpers, each with a kW limit while it is on."""
+        """Power limit schedules (heatpump/power_limit_schedule.py): HA schedule helpers, each with a kW limit while it is on."""
         opts = self._entry_options()
         if user_input is not None:
             opts[OPT_SCHEDULES] = parse_links(user_input.get(OPT_SCHEDULES) or [])
@@ -438,7 +438,7 @@ class WpoOptionsFlow(OptionsFlow):
                                     description_placeholders=placeholders)
 
     async def _alt_gate(self, s: dict) -> str | None:
-        """The alternative-sensor boost only with HeishaOpt's defrost guard in HeishaMon's rules (defrost_guard.py):
+        """The alternative-sensor boost only with HeishaOpt's defrost guard in HeishaMon's rules (heatpump/defrost_guard.py):
         checked (read-only GET /rules) with the offset and slope just entered; None: allowed."""
         coord = self._coord()
         if coord is None or not hasattr(coord, "async_use_alt_gate"):
@@ -477,21 +477,21 @@ class WpoOptionsFlow(OptionsFlow):
             {vol.Required(OPT_HIDE_PANEL, default=bool(opts.get(OPT_HIDE_PANEL))): selector.BooleanSelector()}))
 
     async def async_step_heishamon(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        from .hmweb import options_step
+        from .heatpump.heishamon_web import options_step
         return await options_step(self, user_input)
 
-    # HeishaOpt's rules for HeishaMon (rules_delivery.py): to copy, and an opt-in install with a confirmation
+    # HeishaOpt's rules for HeishaMon (heatpump/rules_delivery.py): to copy, and an opt-in install with a confirmation
     async def async_step_rules(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        from .rules_delivery import options_rules
+        from .heatpump.rules_delivery import options_rules
         return await options_rules(self, user_input)
 
     async def async_step_rules_confirm(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        from .rules_delivery import options_rules_confirm
+        from .heatpump.rules_delivery import options_rules_confirm
         return await options_rules_confirm(self, user_input)
 
     async def async_step_rules_overwrite(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Other rules on HeishaMon: back them up, then overwrite (after a confirmation)."""
-        from .rules_delivery import options_rules_confirm
+        from .heatpump.rules_delivery import options_rules_confirm
         return await options_rules_confirm(self, user_input, overwrite=True)
 
     async def async_step_rules_keep(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:

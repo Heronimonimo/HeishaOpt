@@ -5,7 +5,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import test_coordinator_smoke as T
 import importlib
-O = importlib.import_module("wpo.optimizer")
+O = importlib.import_module("wpo.plan.optimizer")
 
 
 async def main():

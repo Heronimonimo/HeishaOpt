@@ -1,4 +1,4 @@
-"""The alternative-sensor boost's defrost guard (heishamon_rules.py, defrost_guard.py): the rules generated for the
+"""The alternative-sensor boost's defrost guard (heatpump/heishamon_rules.py, heatpump/defrost_guard.py): the rules generated for the
 J (MDC05J3E5) against the v1 draft of 9 Dec 2026 (tests/data/heishamon_rules_v1.txt, timers 1-5 → 91-95), the
 checker (ok, outdated values / Model / version, edited, missing, other rules around it, comments, whitespace, case),
 reading the rules from HeishaMon's /rules page (4.3+ editor div, older textarea), HeishaMon's address, and the gate on
@@ -7,7 +7,7 @@ off when the guard disappears, unreachable only after 3 failed checks in a row, 
 import asyncio, importlib, os, re, sys, types
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import test_coordinator_smoke as T          # noqa: E402  stand-in HA, the package as "wpo"
-HR = importlib.import_module("wpo.heishamon_rules")
+HR = importlib.import_module("wpo.heatpump.heishamon_rules")
 HC = importlib.import_module("wpo.hardware_config")
 ir = sys.modules["homeassistant.helpers.issue_registry"]
 

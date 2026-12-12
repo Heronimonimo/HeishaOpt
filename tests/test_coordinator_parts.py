@@ -7,7 +7,7 @@ sys.path.insert(0, HERE)
 import test_coordinator_smoke as T0   # noqa: E402   (its stand-in HA and setup; does not run its main)
 import importlib   # noqa: E402
 C = T0.C
-FitResult = importlib.import_module("wpo.fit").FitResult
+FitResult = importlib.import_module("wpo.models.fit").FitResult
 
 
 def close(a, b, tol=0.0015):
@@ -105,8 +105,8 @@ sys.modules.setdefault("aiohttp", aiohttp)
 client = types.ModuleType("homeassistant.helpers.aiohttp_client")
 client.async_get_clientsession = lambda hass: hass.session
 sys.modules["homeassistant.helpers.aiohttp_client"] = client
-OM = importlib.import_module("wpo.openmeteo")
-PFC = importlib.import_module("wpo.pricefc")
+OM = importlib.import_module("wpo.plan.open_meteo")
+PFC = importlib.import_module("wpo.plan.price_forecast")
 
 
 def om_data(temp_now=4.3, rh_now=90):

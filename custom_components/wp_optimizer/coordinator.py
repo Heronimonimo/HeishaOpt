@@ -1,8 +1,8 @@
 """Holds settings, runs the weekly fit and the periodic replan, notifies entities.
 
-WpoCoordinator is put together from mixins, one module each: forecast.py (weather, humidity and price forecasts),
-planning.py (the replan and the plan step in force), fitting.py (the fit and applying it), live.py (measuring,
-the water target and steering) and testmode.py. This module keeps the state (__init__), the sources and their
+WpoCoordinator is put together from mixins, one module each: plan/forecast.py (weather, humidity and price forecasts),
+plan/replan.py (the replan and the plan step in force), history/fit_run.py (the fit and applying it), heatpump/live.py (measuring,
+the water target and steering) and heatpump/test_mode.py. This module keeps the state (__init__), the sources and their
 health, listeners, settings, start / stop, storage and the clock ticks."""
 from __future__ import annotations
 
@@ -20,44 +20,44 @@ from homeassistant.helpers.event import (async_call_later, async_track_state_cha
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
-from .activity import Activity
-from .capacity import AltDecider, AltState
+from .ha.activity import Activity
+from .models.capacity import AltDecider, AltState
 from .config import CFG
 from .const import (INTERNAL_SETTINGS, LEARNED_KEYS, NUMBERS, SELECTS, SRC_ALT, SRC_DEFROST, SRC_ELEC, SRC_FREQ, SRC_HEAT, SRC_INLET, SRC_OUT_HP,
                     SRC_ERROR, SRC_OUTLET, SRC_PIPE, SRC_PUMP, SRC_ROOM, SRC_VALVE, SWITCHES, TIMES,
                     NO_REPLAN)
-from .control import Controller
-from .defrost import DeltaTOffset
-from .defrost_guard import DefrostGuardMixin
-from .rules_delivery import RulesCheckMixin
-from .discovery import resolve
-from .errors import HeatPumpErrors
-from .model_report import ModelReportMixin
-from .frequency_report import FrequencyReportMixin
-from .settings_migrate import coerce, entry_settings
-from .fit import FitResult
-from .fitting import FittingMixin
-from .forecast import ForecastMixin
-from .steering import Steering
-from .heaterctl import HeaterDecider
-from .heatsources import OtherHeat
-from .altoffset import AltOffset
-from .measured_history import FlowZero, HeatCounters, WaterCal, correct_history_rows
-from .hplink import HpLinkMixin
-from .weather_history import WeatherHistory
-from .live import LiveMixin
-from .powerlimit import PowerLimiter
-from .pumping import PumpMixin
-from .unit import UnitMixin
-from .observer import BIAS_KEEP_H, HISTORY_KEEP as BIAS_HISTORY_KEEP, BiasObserver, RoomFilter
-from .optimizer import Plan
-from .planning import TICK_MIN, PlanningMixin
-from .power import EnergyRate
-from .testmode import TestModeMixin
-from . import tariff
+from .heatpump.controller import Controller
+from .models.defrost import DeltaTOffset
+from .heatpump.defrost_guard import DefrostGuardMixin
+from .heatpump.rules_delivery import RulesCheckMixin
+from .ha.discovery import resolve
+from .heatpump.errors import HeatPumpErrors
+from .ha.model_report import ModelReportMixin
+from .heatpump.frequency_report import FrequencyReportMixin
+from .ha.settings_migrate import coerce, entry_settings
+from .models.fit import FitResult
+from .history.fit_run import FittingMixin
+from .plan.forecast import ForecastMixin
+from .heatpump.steering import Steering
+from .heatpump.heater_control import HeaterDecider
+from .history.other_heat_live import OtherHeat
+from .models.alt_offset import AltOffset
+from .history.measured_history import FlowZero, HeatCounters, WaterCal, correct_history_rows
+from .heatpump.heishamon_link import HpLinkMixin
+from .history.weather_history import WeatherHistory
+from .heatpump.live import LiveMixin
+from .heatpump.power_limit import PowerLimiter
+from .heatpump.pump_live import PumpMixin
+from .heatpump.unit_live import UnitMixin
+from .models.observer import BIAS_KEEP_H, HISTORY_KEEP as BIAS_HISTORY_KEEP, BiasObserver, RoomFilter
+from .plan.optimizer import Plan
+from .plan.replan import TICK_MIN, PlanningMixin
+from .models.power_units import EnergyRate
+from .heatpump.test_mode import TestModeMixin
+from .plan import tariff
 from .const import entry_setting_defaults
-from .util import _float, _is_unknown
-from .fitting import MASS_INIT_H   # a stored building-mass temperature older than this is not restored
+from .ha.states import _float, _is_unknown
+from .history.fit_run import MASS_INIT_H   # a stored building-mass temperature older than this is not restored
 
 
 # sources that only refine something with a fallback: their unavailability is not a health problem. The heater
@@ -92,9 +92,9 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self.settings.update({k: v[1] for k, v in SWITCHES.items()})
         self.settings.update(INTERNAL_SETTINGS)                 # fixed since step 7 (no entity)
         self.settings.update(entry_settings(getattr(entry, "options", None)))   # setup and Configure (step 8)
-        self.errors = HeatPumpErrors(hass, lambda: self.sources)   # heat-pump errors (HeishaMon TOP44; errors.py)
+        self.errors = HeatPumpErrors(hass, lambda: self.sources)   # heat-pump errors (HeishaMon TOP44; heatpump/errors.py)
         self.learned_migrated: dict = {}               # learned values from the old p_* entities (first start, step 8)
-        # the tariff, asked in the setup (config entry, not entities; tariff.py); none stored: dynamic
+        # the tariff, asked in the setup (config entry, not entities; plan/tariff.py); none stored: dynamic
         self.settings.update(tariff.entry_values(getattr(entry, "options", None), entry_setting_defaults()))
         self.settings.update(test_mode=False, test_target=None, test_freq=0.0, test_max_min=0.0)   # test_run service
         self.plan: Plan | None = None
@@ -122,7 +122,7 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self._started = _time.time()                  # integration start: the room sensor may still be settling
         self._was_running = False
         self._stop_ts: float | None = None            # when the compressor last stopped (min off time)
-        self.steer = Steering()                       # the water-target steering's own state (steering.py)
+        self.steer = Steering()                       # the water-target steering's own state (heatpump/steering.py)
         self._pulse_timer = None
         self._pulse_at: float | None = None
         self._aim_timer = None
@@ -134,7 +134,7 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self.observer = BiasObserver()
         self.room_filter = RoomFilter()               # the room temperature the plan starts from
         self.alt = AltState()                       # actual alternative-sensor state (judged from the reading)
-        self.alt_offset = AltOffset()               # its reading with the sensor on, learned (altoffset.py)
+        self.alt_offset = AltOffset()               # its reading with the sensor on, learned (models/alt_offset.py)
         self.drop = 0.0                             # the drop of the room reading after the heat stops (model.drop_step)
         self.water_x: float | None = None           # the heating water's excess over the room (model.water_step)
         self._water_ts: float | None = None
@@ -164,9 +164,9 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self.heat_counters = HeatCounters()            # heat delivered, removed by cooling, removed by defrost (kWh)
         self.cop_now: float | None = None              # measured: heat power / electricity over 15 min (space heating only)
         self.elec_now: float | None = None             # kW electricity now (the power source)
-        self.plimit = PowerLimiter()                   # *Power limit now*: off below the minimum load (powerlimit.py) ...
+        self.plimit = PowerLimiter()                   # *Power limit now*: off below the minimum load (heatpump/power_limit.py) ...
         self.hz_power: float | None = None             # ... and above it a frequency limit now (live._decide)
-        self.heater = HeaterDecider()                  # *Steer the backup heater*: free / blocked (heaterctl.py)
+        self.heater = HeaterDecider()                  # *Steer the backup heater*: free / blocked (heatpump/heater_control.py)
         self.heater_outdoor_want: float | None = None  # Heater on outdoor temp to set (20 while steered, yours after)
         self.heater_outdoor_user: float | None = None  # your own Heater on outdoor temp, put back when steering stops
         self._cop_win: list[tuple[float, float, float]] = []
@@ -174,7 +174,7 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self.flow_zero = FlowZero()                    # the flow sensor's zero offset, measured at every pump stop (measured_history.FlowZero)
         self.watercal = WaterCal()                     # the water sensors' absolute offset (measured_history.WaterCal)
         self.flow_corr_since: float | None = None      # from when the live flow (and so the heat power) is corrected
-        self._unit_init()                      # the unit map, the outdoor offset and the live comparison (unit.py)
+        self._unit_init()                      # the unit map, the outdoor offset and the live comparison (heatpump/unit_live.py)
         self.water_loop: dict | None = None            # the Water loop model's last fit (fitting: fit_water_loop)
         self._meters: dict[str, EnergyRate] = {}
         self._unavailable: dict[str, float] = {}
@@ -182,7 +182,7 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self._pfc: tuple | None = None                # (checked ts, hourly price forecast, ETag)
         self._price_note = ""
         self._om: tuple | None = None                 # (fetched ts, forecast, current) from Open-Meteo
-        self._clim: dict | None = None                # days per year per daily mean °C (climate.py), stored
+        self._clim: dict | None = None                # days per year per daily mean °C (history/climate.py), stored
         self._clim_loaded = False
         self._clim_tried = 0.0
         self._clim_store = Store(hass, 1, f"wp_optimizer.{entry.entry_id}.climate")
@@ -194,9 +194,9 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self._entry_id = entry.entry_id
         self._plan_store = Store(hass, 1, f"wp_optimizer.{entry.entry_id}.plan")      # the last plan, for a restart
         self._pump_init()
-        self.rules_state: dict = {}                  # HeishaMon's rules, read-only check (rules_delivery.py)
-        self._guard_init()                           # the alternative-sensor boost's defrost guard (defrost_guard.py)
-        self.other_heat = OtherHeat(hass, entry, lambda: self.fit)   # Other heat sources: observed, not steered (heatsources.py)
+        self.rules_state: dict = {}                  # HeishaMon's rules, read-only check (heatpump/rules_delivery.py)
+        self._guard_init()                           # the alternative-sensor boost's defrost guard (heatpump/defrost_guard.py)
+        self.other_heat = OtherHeat(hass, entry, lambda: self.fit)   # Other heat sources: observed, not steered (history/other_heat_live.py)
         self.source_notes: dict = {}
 
     # ------------------------------------------------------------ plumbing
@@ -327,7 +327,7 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         ids = [i for i in ids if i]
         if ids:
             self._unsubs.append(async_track_state_change_event(self.hass, ids, self.update_target))
-        if self.sources.get(SRC_ERROR):                  # heat-pump errors: at once (errors.py)
+        if self.sources.get(SRC_ERROR):                  # heat-pump errors: at once (heatpump/errors.py)
             self._unsubs.append(async_track_state_change_event(self.hass, [self.sources[SRC_ERROR]], self._on_error))
             self.errors.read()
         if self.sources.get(SRC_ROOM):                   # replan as soon as the room temperature is back

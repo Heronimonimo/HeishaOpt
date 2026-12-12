@@ -1,12 +1,12 @@
-"""The link to the heat pump (hplink.py, step 7): the write counter (commands + HeishaMon resends, per item, 24 h, the
+"""The link to the heat pump (heatpump/heishamon_link.py, step 7): the write counter (commands + HeishaMon resends, per item, 24 h, the
 repair issue above 20 an hour that clears after an hour under it, no throttling), the resend watch, the Installer-
 settings check, the alternative sensor's offset + slope and state detection (TOP108, reading jumps), and its fail-safe
 (off on unload, on Home Assistant's stop and at start-up when HeishaOpt left it on; nothing when the user switched it)."""
 import asyncio, importlib, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import test_coordinator_smoke as T          # noqa: E402  stand-in HA, the package as "wpo"
-H = importlib.import_module("wpo.hplink")
-CAP = importlib.import_module("wpo.capacity")
+H = importlib.import_module("wpo.heatpump.heishamon_link")
+CAP = importlib.import_module("wpo.models.capacity")
 ir = sys.modules["homeassistant.helpers.issue_registry"]
 
 # ---- the write counter
@@ -182,8 +182,8 @@ asyncio.run(curve())
 print("heating curve writer ok")
 
 # ---- one weather source: the fit takes the local weather history (Open-Meteo) when it holds any hours
-FM = importlib.import_module("wpo.fitting")
-WH = importlib.import_module("wpo.weather_history")
+FM = importlib.import_module("wpo.history.fit_run")
+WH = importlib.import_module("wpo.history.weather_history")
 class _F:
     settings = {}
     wx_hist = WH.WeatherHistory()

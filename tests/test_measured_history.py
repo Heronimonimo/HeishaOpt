@@ -1,10 +1,10 @@
-"""The measured history (measured_history.py): the one correction every path uses (the flow sensor's zero, the water
+"""The measured history (history/measured_history.py): the one correction every path uses (the flow sensor's zero, the water
 sensors' offset of each row's own day on outlet, inlet and lowest outlet) on recorder rows, the heat
 counters (delivered, removed by cooling, removed by defrost) and the rename of the net heat entity."""
 import importlib, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import test_coordinator_smoke as _T                    # stand-in HA, the package as "wpo"
-MH = importlib.import_module("wpo.measured_history")
+MH = importlib.import_module("wpo.history.measured_history")
 CO = importlib.import_module("wpo.const")
 
 D = 86400.0

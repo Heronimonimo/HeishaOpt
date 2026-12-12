@@ -96,7 +96,7 @@ reference_table:
 pump:
   max_flow_l_per_min:
     value: null
-    note: "the pump curve is in measured_history.py / a measured curve (docs/pump-duty.md)"
+    note: "the pump curve is in history/measured_history.py / a measured curve (docs/pump-duty.md)"
 own_fit: []
 top92_labels:
   value: ["WH-ADC0509L3E5 7 1ph HP - All-In-One L-series", "WH-SDC0509L3E5 7 1 ph HP - split L-series 3kW elec heating", "WH-ADC0509L3E5AN 7 1ph HP - All-In-One L-series - AN"]

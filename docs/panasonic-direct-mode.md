@@ -2,7 +2,7 @@
 
 What the heat pump's own controller does with the water target we send, identified on a
 **WH-MDC05J3E5** (Aquarea J-series, 5 kW monoblock) through HeishaMon. This is the basis of
-*Control by frequency* (`checkctl.py`, see [How it works](how-it-works.md)).
+*Control by frequency* (`heatpump/check_control.py`, see [How it works](how-it-works.md)).
 
 Other J/K-series models probably behave the same way (same controller generation), but the
 numbers were only measured on this one. The [test mode](how-it-works.md) lets you repeat the
@@ -111,7 +111,7 @@ Near 33–35 Hz the cap cuts the step short; at 19 Hz it cannot go lower. Exampl
 
 ## What the integration does with it
 
-`checkctl.py`: between checks the target stays inside the dead band; for a move one aimed
+`heatpump/check_control.py`: between checks the target stays inside the dead band; for a move one aimed
 target is sent from 14 s before a check until 12 s after it, with the gap whose expected step
 (the table) comes closest to the frequency still to go; never +4 K; a target below the outlet
 lasts under 30 s, so the stop rule never completes. The check moment is learned from the

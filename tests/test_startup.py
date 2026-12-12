@@ -4,8 +4,8 @@ import importlib, math, os, random, sys, time, types
 PKG = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), "..", "custom_components", "wp_optimizer")
 pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG]; sys.modules["wpo"] = pkg
 from unit_fixture import DefaultUnit  # noqa: E402  (the stand-in heat pump; the integration has only unit maps)
-model = importlib.import_module("wpo.model"); opt = importlib.import_module("wpo.optimizer")
-F = importlib.import_module("wpo.fit")
+model = importlib.import_module("wpo.models.house_model"); opt = importlib.import_module("wpo.plan.optimizer")
+F = importlib.import_module("wpo.models.fit")
 random.seed(3)
 
 # ---- hourly rows: some hours steady at 18 Hz, Q_min = 1.6 + 0.05·T_out

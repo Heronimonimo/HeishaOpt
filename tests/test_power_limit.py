@@ -4,7 +4,7 @@ measured power."""
 import importlib, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import test_coordinator_smoke as T          # stand-in HA, the package as "wpo"
-PL = importlib.import_module("wpo.powerlimit")
+PL = importlib.import_module("wpo.heatpump.power_limit")
 
 # a model of the electricity per frequency: 19 Hz 0.48 kW rising to 3 kW at 70 Hz (none beyond 80 Hz)
 def elec(hz):
@@ -113,7 +113,7 @@ async def _early():
     lim = round(c._elec_of_hz(nxt)(28.0) * 1000)                # 28 Hz worth of electricity
     c.set_setting("power_limit", float(lim))
     c.update_target()
-    FC = importlib.import_module("wpo.freqctl")
+    FC = importlib.import_module("wpo.heatpump.frequency_control")
     hz_raw = FC.hz_for(6.0, nxt.get("t_out"), c.params())
     want = c.target_info["freq_wanted"]
     assert want <= 28.1 - c.target_settings().hz_band / 2 and want < hz_raw - 3, (want, hz_raw, c.steer.target_reason)

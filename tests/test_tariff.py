@@ -1,4 +1,4 @@
-"""Tariff (tariff.py): fixed and two-rate prices per plan step without a price sensor, on the local clock across
+"""Tariff (plan/tariff.py): fixed and two-rate prices per plan step without a price sensor, on the local clock across
 midnight and both DST changes, weekends and public holidays; the settings in the config entry (an install without
 them stays dynamic); the measured saving with a fixed price (kWh saved, € = kWh × price)."""
 import importlib
@@ -16,13 +16,13 @@ pkg = types.ModuleType("wpo")
 pkg.__path__ = [os.path.join(os.path.dirname(__file__), "..", "custom_components", "wp_optimizer")]
 sys.modules["wpo"] = pkg
 from unit_fixture import DefaultUnit  # noqa: E402  (the stand-in heat pump; the integration has only unit maps)
-T = importlib.import_module("wpo.tariff")
+T = importlib.import_module("wpo.plan.tariff")
 K = importlib.import_module("wpo.const")
-I = importlib.import_module("wpo.inputs")
-S = importlib.import_module("wpo.saving")
-O = importlib.import_module("wpo.optimizer")
-M = importlib.import_module("wpo.model")
-MH = importlib.import_module("wpo.measured_history")
+I = importlib.import_module("wpo.plan.inputs")
+S = importlib.import_module("wpo.history.saving")
+O = importlib.import_module("wpo.plan.optimizer")
+M = importlib.import_module("wpo.models.house_model")
+MH = importlib.import_module("wpo.history.measured_history")
 
 TZ = ZoneInfo("Europe/Amsterdam")
 DEF = {k: v for k, v in K.entry_setting_defaults().items() if k in T.KEYS}   # the tariff part (step 8: all entry settings)

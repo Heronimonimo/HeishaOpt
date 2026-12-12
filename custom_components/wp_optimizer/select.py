@@ -6,7 +6,7 @@ from homeassistant.const import EntityCategory
 from homeassistant.helpers.restore_state import RestoreEntity
 
 from .const import ENTITY_KEYS, SELECTS
-from .entity import WpoEntity
+from .ha.entity import WpoEntity
 
 
 async def async_setup_entry(hass, entry, async_add_entities) -> None:

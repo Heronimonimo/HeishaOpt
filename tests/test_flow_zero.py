@@ -3,7 +3,7 @@ settled; one event per stop; linear interpolation between stops, held after; the
 import importlib, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import test_coordinator_smoke as _T
-HY = importlib.import_module("wpo.measured_history")
+HY = importlib.import_module("wpo.history.measured_history")
 
 z = HY.FlowZero()
 assert z.offset(0) == 0.0 and z.corrected(0, 17.0) == 17.0 and z.stale(0)

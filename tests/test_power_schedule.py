@@ -1,4 +1,4 @@
-"""*Power limit schedules* (powersched.py): HA schedule helpers with a kW limit. The weekly blocks resolved per plan
+"""*Power limit schedules* (heatpump/power_limit_schedule.py): HA schedule helpers with a kW limit. The weekly blocks resolved per plan
 step (local time, DST), the fallback on next_event, the per-step limit (the lowest of the plan's limit and every
 schedule on in the step), and in the coordinator: the plan's steps capped under it, the live limit while a schedule is
 on, a missing helper ignored with a note."""
@@ -7,7 +7,7 @@ from datetime import datetime, time as dtime, timedelta, timezone
 
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import test_coordinator_smoke as T
-PS = importlib.import_module("wpo.powersched")
+PS = importlib.import_module("wpo.heatpump.power_limit_schedule")
 
 # ---------------------------------------------------------------- the options' list
 assert PS.parse_links([{"entity_id": "schedule.cook", "kw": 1.5}, {"entity_id": "schedule.cook", "kw": 2.0},

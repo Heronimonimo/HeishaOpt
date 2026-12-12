@@ -1,4 +1,4 @@
-"""Fixable repair issues: heishamon_installer_topics offers the HeishaMon setup (hmweb.py: turn on Installer settings
+"""Fixable repair issues: heishamon_installer_topics offers the HeishaMon setup (heishamon_web.py: turn on Installer settings
 and Publish rule executions on HeishaMon, after a confirmation); every other fixable issue just confirms."""
 from __future__ import annotations
 
@@ -18,19 +18,19 @@ class HeishaMonSetupRepair(RepairsFlow):
         return await self.async_step_confirm()
 
     async def async_step_confirm(self, user_input=None):
-        from . import hmweb
+        from .heatpump import heishamon_web
         entry = next(iter(self.hass.config_entries.async_entries(DOMAIN)), None)
-        host = hmweb.heishamon_host(self.hass, entry) if entry is not None else None
+        host = heishamon_web.heishamon_host(self.hass, entry) if entry is not None else None
         if not host:
             return self.async_abort(reason="no_host")
         if user_input is not None:
             try:
-                res = await hmweb.enable(hmweb.HmClient(self.hass, host))
-            except hmweb.HmError as err:
+                res = await heishamon_web.enable(heishamon_web.HmClient(self.hass, host))
+            except heishamon_web.HmError as err:
                 return self.async_abort(reason="heishamon_failed", description_placeholders={"error": str(err)})
             if res["not_on"] or res["unknown"]:
                 return self.async_abort(reason="heishamon_partial",
-                                        description_placeholders={"result": hmweb.result_text(res)})
+                                        description_placeholders={"result": heishamon_web.result_text(res)})
             return self.async_create_entry(data={})
         return self.async_show_form(step_id="confirm", description_placeholders={"host": host, "problem": self._problem})
 

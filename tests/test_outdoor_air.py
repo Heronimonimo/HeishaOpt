@@ -14,8 +14,8 @@ PKG = os.path.join(os.path.dirname(__file__), "..", "custom_components", "wp_opt
 pkg = types.ModuleType("wpo")
 pkg.__path__ = [PKG]
 sys.modules["wpo"] = pkg
-L = importlib.import_module("wpo.live")
-M = importlib.import_module("wpo.model")
+L = importlib.import_module("wpo.heatpump.live")
+M = importlib.import_module("wpo.models.house_model")
 
 
 class Params:
@@ -60,7 +60,7 @@ assert c.outdoor_air_now(3.0, 2.0, 200.0, 25.0, (None, 10.0, 0.0))["base"] == "s
 
 
 # ForecastMixin.om_now: linear between the hours for temperature and wind, radiation of the hour holding t
-F = importlib.import_module("wpo.forecast").ForecastMixin
+F = importlib.import_module("wpo.plan.forecast").ForecastMixin
 
 
 class FC:

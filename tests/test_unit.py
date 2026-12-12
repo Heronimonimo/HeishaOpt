@@ -1,11 +1,11 @@
-"""The heat pump on this unit (unit.py): the unit map the plan's way round (heat → power, Hz), the update in the
+"""The heat pump on this unit (heatpump/unit_live.py): the unit map the plan's way round (heat → power, Hz), the update in the
 coordinator (no unit level factor: ADR-0009), the live comparison of the map with the measurements and the store
 round trip (the usual pump flow; the old "unit_factors" key still loads)."""
 import asyncio, importlib, os, sys, time as _t
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import test_coordinator_smoke as T
 from unit_fixture import DefaultUnit
-SL = importlib.import_module("wpo.unit")
+SL = importlib.import_module("wpo.heatpump.unit_live")
 
 # the plan's way round: heat → (power incl. pump and electronics, Hz); more heat needs more of both
 u = DefaultUnit()

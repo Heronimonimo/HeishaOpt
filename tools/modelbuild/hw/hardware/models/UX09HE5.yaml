@@ -85,7 +85,7 @@ reference_table:
 pump:
   max_flow_l_per_min:
     value: null
-    note: "the pump curve is in measured_history.py / a measured curve (docs/pump-duty.md)"
+    note: "the pump curve is in history/measured_history.py / a measured curve (docs/pump-duty.md)"
 table_points:
   # Manufacturer table points (ADR-0006, tools/modelbuild/table_points.py): every point with its source.
   # sources: one entry per document (id, kind panasonic / keymark, the reference); points: src = the source id.

@@ -112,7 +112,7 @@ refrigerant_charge_kg:
 pump:
   max_flow_l_per_min:
     value: null
-    note: "the pump curve is in measured_history.py / a measured curve (docs/pump-duty.md)"
+    note: "the pump curve is in history/measured_history.py / a measured curve (docs/pump-duty.md)"
 own_fit: []
 top92_labels:
   value: ["WH-MDC05J3E5 5 1ph HP", "WH-MDC05J3E5 5 1ph HP (new version)", "WH-MDC05J3E5 5 1ph HP - J Series"]

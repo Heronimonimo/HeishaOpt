@@ -10,7 +10,7 @@
 # sign: 1.0e-9), true / false / null, "double-quoted strings", inline lists [a, b]; no tabs,
 # anchors, unquoted strings or yes/no/on/off.
 
-# ---------------------------------------------------------------- fit (model.py, coordinator.py)
+# ---------------------------------------------------------------- fit (models/house_model.py, coordinator.py)
 fit:
   fetch_days: 400                # d of hourly statistics fetched for the fit (it uses the last fit_days heating days of them)
   water_loop_days: 7             # d of the recorder's 5-minute statistics for the Water loop model and the off-drop fit
@@ -59,7 +59,7 @@ fit:
     max_fraction: 1.5            # a bin's fraction of steady state is clamped to 0 .. this
     min_starts: 3                # clean starts needed
 
-# ---------------------------------------------------------------- heat pump model (model.py)
+# ---------------------------------------------------------------- heat pump model (models/house_model.py)
 heat_pump:
   model_cop_range: [1.0, 8.0]    # the fitted COP model is clamped to this
   qmin_floor_kw: 0.2             # kW: the minimum heat output is never taken below this
@@ -71,7 +71,7 @@ heat_pump:
   off_kw: 0.028                  # kW in heating mode with the compressor off, the water pump running
   off_kw_stopped: 0.007          # kW with the heat pump switched off (pump stopped too)
 
-# ---------------------------------------------------------------- house model (model.py)
+# ---------------------------------------------------------------- house model (models/house_model.py)
 house:
   off_drop_tau_h: 1.0            # h: after the heat stops the room reading drops by off_drop with this time constant ...
   off_drop_recover_h: 8.0        # h: ... and with the heat on it recovers with this one. Tested on the off blocks of
@@ -93,7 +93,7 @@ house:
   sun_tau_h: 3.0                 # h: time constant of the smoothed irradiance (sun warms the room quickly, but part
                                  # of that heat goes into the building mass and comes back later)
 
-# ---------------------------------------------------------------- plan (optimizer.py, inputs.py, coordinator.py)
+# ---------------------------------------------------------------- plan (plan/optimizer.py, plan/inputs.py, coordinator.py)
 plan:
   grid_step: 0.05                # K: room-temperature grid of the dynamic programming (linear in between; the soft zone
                                  # of 0.2 K needs this: at 0.1 K the plan started with a burst from just inside it)
@@ -120,7 +120,7 @@ plan:
   early_after_s: 45              # s: a scheduled replan that took longer than this starts a tick (5 min) earlier next time
   qmin_fallback_t_out: 5.0       # °C: outdoor temperature for the minimum heat output when there is no plan step
 
-# ---------------------------------------------------------------- tariff (tariff.py)
+# ---------------------------------------------------------------- tariff (plan/tariff.py)
 tariff:
   publish_hour: 13               # local hour: with a fixed or two-rate tariff the next day counts as "published" from
                                  # then, so the daily fit runs once a day as with day-ahead prices (~13:00 in Europe)
@@ -141,7 +141,7 @@ timing:
   attr_write_s: 30               # s: an entity whose state is unchanged writes new attributes at most this often (the
                                  # water target's diagnostics changed with every 5-s reading: 1400 rows an hour)
 
-# ---------------------------------------------------------------- external forecasts (coordinator.py, pricefc.py, openmeteo.py)
+# ---------------------------------------------------------------- external forecasts (coordinator.py, plan/price_forecast.py, plan/open_meteo.py)
 forecast:
   min_fetch_s: 60                # s: external forecasts are fetched at every plan, at most once a minute
   http_timeout_s: 20             # s: request timeout
@@ -151,7 +151,7 @@ forecast:
   location_decimals: 1           # the home location sent to Open-Meteo is rounded to this many decimals (0.1° ≈ 10 km)
                                  # (fclog.py: to fit how the forecast error fades with lead time)
   climate_years: 30              # years of daily mean temperatures (Open-Meteo archive) for how often each outdoor
-                                 # temperature occurs (climate.py; the dashboard's heat-balance graphs)
+                                 # temperature occurs (history/climate.py; the dashboard's heat-balance graphs)
   climate_refresh_days: 365      # days: the climate is fetched again after this long (or when the location changes)
   climate_retry_h: 24            # h: after a failed fetch, the next try
 
@@ -183,7 +183,7 @@ live:
   test_deep_on_k: 2.0            # K: a test target more than this below the outlet is "deep" (timed as pulses) ...
   test_deep_off_k: 1.5           # K: ... until less than this below (the outlet reads in 0.25 K steps: a single threshold flipped)
 
-# ---------------------------------------------------------------- steering safety (control.py)
+# ---------------------------------------------------------------- steering safety (heatpump/controller.py)
 control:
   alt_min_dwell_s: 900.0         # s: at most one change of the alternative outdoor sensor per this
   override_pause_s: 7200.0       # s: a change by someone else pauses that item this long
@@ -200,14 +200,14 @@ control:
                                  # 6 Dec 02:30: the max pump duty showed an old 96 after a restart)
   hp_switch_settle_s: 300.0      # s after our on/off command: changed values are the heat pump's own (5 Dec 00:20: a false 'changed by someone else')
 
-# ---------------------------------------------------------------- the local weather history (weather_history.py)
+# ---------------------------------------------------------------- the local weather history (history/weather_history.py)
 weather_history:
   past_days_first: 92            # days asked back from Open-Meteo when the history is empty or has a gap (its maximum)
   past_days: 1                   # days asked back otherwise (every forecast fetch adds its past hours)
   keep_days: 400                 # days kept
   gap_h: 36                      # h: newest hour older than this: ask past_days_first again
 
-# ---------------------------------------------------------------- the heat pump's own heating curve (heatcurve.py)
+# ---------------------------------------------------------------- the heat pump's own heating curve (models/heat_curve.py)
 heat_curve:
   cold_floor_c: -20.0            # °C: the cold point is the coldest outdoor temperature in the local weather history, not below this
   floor_margin_k: 0.5            # K: the warm point's water temperature is room + Heat_Delta (TOP23) + this
@@ -215,13 +215,13 @@ heat_curve:
   default_heat_delta_k: 5.0      # K: Heat_Delta when HeishaMon does not report it
   default_flow_lpm: 12.0         # l/min: the flow rate for the curve's ΔT until one is seen while running
 
-# ---------------------------------------------------------------- writes to the heat pump (hplink.py)
+# ---------------------------------------------------------------- writes to the heat pump (heatpump/heishamon_link.py)
 writes:
   limit_per_hour: 20             # writes (commands + HeishaMon resends) in a rolling hour above which a repair issue appears
   clear_after_s: 3600            # s: ... which clears after this long under it (nothing is throttled)
   installer_grace_s: 1800        # s: after a start, HeishaMon has published its Installer topics within this
 
-# ---------------------------------------------------------------- HeishaMon rules and the defrost guard (heishamon_rules.py, defrost_guard.py)
+# ---------------------------------------------------------------- HeishaMon rules and the defrost guard (heatpump/heishamon_rules.py, heatpump/defrost_guard.py)
 # The rules HeishaOpt generates for HeishaMon (pasted in by the user): the defrost guard (the Model's deice condition
 # on the real outdoor temperature behind the alternative sensor, @SetForceDefrost) and the dead-man fallback. The
 # alternative-sensor boost may only be on while HeishaMon runs a defrost guard that matches this Model and the
@@ -241,7 +241,7 @@ heishamon_rules:
   fail_limit: 3                  # ... and after this many failed checks in a row the boost is switched off
   settings_delay_s: 30           # s: the alternative sensor's offset or slope changed with the boost on: checked again after this
 
-# ---------------------------------------------------------------- water target (target.py)
+# ---------------------------------------------------------------- water target (heatpump/water_target.py)
 target:
   step_down_hz: 2.0              # Hz: step down below the hold from this far above the minimum frequency
                                  # (the reading alternates: minimum 19 reads 19/20, 21+ is above it)
@@ -273,9 +273,9 @@ target:
   move_log_keep: 50              # frequency-control moves kept for evaluation
   move_after_s: 60.0             # s: a move's overshoot is watched this long after it stopped
 
-# ---------------------------------------------------------------- check-aware frequency control (checkctl.py)
+# ---------------------------------------------------------------- check-aware frequency control (heatpump/check_control.py)
 # Identified with the test mode (2026-12-01/02, sessions 1-11): the heat pump looks at the gap
-# (target − outlet) once per ~59.9 s and steps its frequency by the gap; see checkctl.py.
+# (target − outlet) once per ~59.9 s and steps its frequency by the gap; see heatpump/check_control.py.
 checkctl:
   period_s: 59.9                 # s between two checks
   exec_s: 6.0                    # s: the first changed reading comes this long after the check
@@ -328,7 +328,7 @@ checkctl:
   step_ratio_rate: 0.5            # share of each new step's ratio taken into the learned one
   step_settle_s: 30.0            # s: a step's size is read this long after its onset (it shows over 6-15 s)
 
-# ---------------------------------------------------------------- the heat pump's circulation pump (pumpctl.py, pumping.py)
+# ---------------------------------------------------------------- the heat pump's circulation pump (models/pump_model.py, heatpump/pump_live.py)
 # Measured on a WH-MDC05J3E5 (3 Dec 2026, compressor off): duty 80 → 1400 rpm 11.3 l/min 10 W (the floor: lower
 # duties do the same), 96 → 2050 rpm 18.0 l/min 22 W, 120 → 2870 rpm 26.2 l/min 52 W; rpm linear in duty, flow
 # proportional to rpm, watts ∝ rpm³ + 5 W. The calibration measures this curve on each heat pump.
@@ -357,14 +357,14 @@ pump:
   plan_flows: 8                  # pump flows the plan chooses from (optimizer.Settings.pump_flows)
   duty_judge_s: 90.0             # s a differing duty reading must stand before the pump's flow judges it (stale or real)
 
-# ---------------------------------------------------------------- hybrid: a gas boiler as a second heat source (optimizer.py)
+# ---------------------------------------------------------------- hybrid: a gas boiler as a second heat source (plan/optimizer.py)
 hybrid:
   boiler_levels: 4               # output levels of a modulating boiler between its minimum and maximum
   boiler_on_kw: 0.05             # kW: an hour with more planned boiler heat than this is left out of the fits (the
                                  # boiler's heat is not measured)
   active_min: 0.0                # the source Boiler active: a period whose maximum is above this counts as boiler on
 
-# ---------------------------------------------------------------- frequency model and estimate (freqctl.py)
+# ---------------------------------------------------------------- frequency model and estimate (heatpump/frequency_control.py)
 # Model of the heat pump's own controller, identified from 5-second HeishaMon data (7.7 days,
 # 41,605 samples, 2026-11-24 .. 12-01, tested out of sample on the steered days).
 frequency:
@@ -395,7 +395,7 @@ frequency:
   hold_above: 0.9                # K
   hold_edge_up: 0.1              # K
 
-# ---------------------------------------------------------------- model-bias correction and room filter (observer.py)
+# ---------------------------------------------------------------- model-bias correction and room filter (models/observer.py)
 observer:
   window_max_factor: 3           # a bias window longer than this × the set window is skipped
   history_keep: 48               # bias windows kept (and restored)
@@ -403,7 +403,7 @@ observer:
   filter_step_h: 0.25            # h: the room filter's gain is given per 15 minutes
   filter_max_gap_h: 2.0          # h: a longer gap (or none yet): start again from the reading
 
-# ---------------------------------------------------------------- net heat and defrost hours (defrost.py)
+# ---------------------------------------------------------------- net heat and defrost hours (models/defrost.py)
 defrost:
   offset_tau_h: 6.0              # h of idle circulation: time constant of the ΔT sensor offset
   offset_min_h: 0.5              # h: the offset is applied once learned this long
@@ -413,7 +413,7 @@ defrost:
   run_hz: 10.0                   # Hz: hourly mean frequency from which the compressor ran (most of) the hour
   drop_k: 3.0                    # K: a defrost hour: the lowest outlet this far below the mean inlet
 
-# ---------------------------------------------------------------- capacity at the frequency limit (capacity.py)
+# ---------------------------------------------------------------- capacity at the frequency limit (models/capacity.py)
 capacity:
   alt_hyst: 1.0                  # K: hysteresis around the midpoint of the two offsets (whole-degree reading)
   alt_jump_k: 4.0                # K: the outdoor reading moving this much within alt_jump_window_s: the sensor switched
@@ -433,7 +433,7 @@ capacity:
   max_heat_iter: 4               # the plan's maximum heat per step: the heat at the frequency limit with the outlet the
                                  # emitters need for it, solved this many times at most (converges in 2-3)
 
-# ---------------------------------------------------------------- statistics and history (measured_history.py)
+# ---------------------------------------------------------------- statistics and history (history/measured_history.py)
 statistics:
   five_min_days: 10              # d of 5-minute statistics fetched for the start-up profile (the recorder keeps ~10)
   heater_min_h: 0.01             # h: heater hours that rose by more than this in an hour: the backup heater ran
@@ -450,7 +450,7 @@ water_cal:
   low_output_ratio: 1.4          # low output for the physics bound: from the running threshold up to this × the
                                  # Model's lowest frequency (J: 19.5 Hz → 27.3; was a fixed 27 Hz)
 
-# ---------------------------------------------------------------- energy meters as power (power.py)
+# ---------------------------------------------------------------- energy meters as power (models/power_units.py)
 power:
   rate_min_s: 60.0               # s: kW from a meter over at least this long ...
   rate_max_s: 1800.0             # s: ... a longer gap restarts the measurement
@@ -479,7 +479,7 @@ model_defaults:
   air_wind: 0.0                  # K per 10 km/h wind above air_wind_ref_kmh
 
 
-# ---------------------------------------------------------------- the heat pump's numbers (unitmap.py, mapfile.py)
+# ---------------------------------------------------------------- the heat pump's numbers (models/unit_view.py, models/unit_map.py)
 # One source for heat per Hz, the electricity (COP), the minimum and maximum output: the Model's unit map (ADR-0009).
 unit_map:
   rh_default: 85.0               # % RH for a lookup without the outdoor humidity
@@ -494,7 +494,7 @@ unit_map:
   compare_min_heat_kw: 0.3       # kW: the live comparison of the unit map counts a minute from this heat on
   compare_min_lpm: 5.0           # l/min: ... and this pump flow
   switch_settle_s: 600           # s: the live comparison waits this long after the valve switched (house ↔ tank)
-alt_learn:                       # altoffset.py: the alternative sensor's reading learned (offset + slope × T)
+alt_learn:                       # models/alt_offset.py: the alternative sensor's reading learned (offset + slope × T)
   keep_days: 120                 # days of hours with the sensor on kept
   min_hours: 24                  # hours with the sensor on before the line is used
   min_span_k: 4.0                # K of outdoor temperature those hours must span
@@ -502,7 +502,7 @@ alt_learn:                       # altoffset.py: the alternative sensor's readin
   adopt_k: 0.5                   # K: a new line replaces the one in use (and the rules) only when it moved this much
   offset_range_k: [-15.0, 5.0]   # the learned offset is kept within this (as the setting)
   slope_range: [-1.0, 1.0]       # ... and the slope
-frequency_limits:                # frequency_limits.py: learning the blanks of the Model's limits (HeishaMon reads whole Hz)
+frequency_limits:                # models/frequency_limits.py: learning the blanks of the Model's limits (HeishaMon reads whole Hz)
   tol_hz: 1.0                    # frequencies within this count as the same level (a reading alternating by 1 Hz)
   step_hz: 1.5                   # a change larger than this within a run is a step
   step_drop_hz: 3.0              # a level this much below the colder one starts a new step
@@ -516,7 +516,7 @@ frequency_limits:                # frequency_limits.py: learning the blanks of t
     high: 48.0
     medium: 12.0
     low: 3.0
-# ---------------------------------------------------------------- measured saving (saving.py)
+# ---------------------------------------------------------------- measured saving (history/saving.py)
 saving:
   step_s: 900                    # the baseline's simulation step (s)
   min_cover: 0.9                 # share of a day's 5-minute rows that must be complete
@@ -526,7 +526,7 @@ saving:
   keep_days: 400                 # days kept
   price_keep_s: 345600           # the price log keeps this much (the night run needs yesterday's)
   recompute_days: 10             # days back the saving is computed (and a "missing" day tried again): the recorder's 5-minute statistics
-# ---------------------------------------------------------------- emitter fit (fit.py)
+# ---------------------------------------------------------------- emitter fit (models/fit.py)
 emitters:
   u_rel_sd: 0.1                  # an emitter fit with U less certain than this (relative standard error) is not used
   design_outdoor_c: -10.0        # °C: the design outdoor temperature (Q_design = the house's heat loss there)
@@ -544,13 +544,13 @@ flow_zero:
   stale_s: 604800.0              # s: no zero measurement for this long → stale (the last one is held)
   alert_lpm: 0.4                 # l/min of offset: worth checking the sensor's connector / the filter
   circuit_shift: 0.1             # a relative change of flow per rpm against the fit's median: the circuit has changed
-# ---------------------------------------------------------------- HeishaMon web access (hmweb.py, rules_delivery.py)
+# ---------------------------------------------------------------- HeishaMon web access (heatpump/heishamon_web.py, heatpump/rules_delivery.py)
 heishamon_web:
-  timeout_s: 10                  # s: one HeishaMon web request (hmweb.py)
+  timeout_s: 10                  # s: one HeishaMon web request (heatpump/heishamon_web.py)
   rules_start_delay_s: 300       # s: the first read-only check after a start
   rules_apply_wait_s: 4          # s: HeishaMon parses saved rules on its next loop (timerqueue 0 s); then read back
   rules_state_wait_s: 3          # s: wait for the retained rules/state message
-# ---------------------------------------------------------------- test mode (testmode.py)
+# ---------------------------------------------------------------- test mode (heatpump/test_mode.py)
 test_mode:
   target_range_c: [20, 55]       # °C: the test water target (whole degrees)
   minutes_range: [5, 240]        # min: the safety time limit (0: stop)
@@ -559,7 +559,7 @@ test_mode:
 # entity by default (Settings → Entities still shows it; it works and is restored); learned model
 # parameters (p_*) are hidden too and take their default from model_defaults. no_replan: true: a change
 # needs no new plan (applied at once).
-# ---------------------------------------------------------------- load balancing (powerlimit.py)
+# ---------------------------------------------------------------- load balancing (heatpump/power_limit.py)
 power_limit:
   trim_tau_s: 600                # s: the model's correction (measured ÷ expected electricity) follows with this time constant ...
   trim_range: [0.7, 1.4]         # ... within this range
@@ -567,7 +567,7 @@ power_limit:
   pmin_tau_s: 600                # s: the minimum load's measured electricity smoothed with this time constant (no margin:
                                  # below it the heat pump goes off, at or above it runs; a margin is a lower limit)
 
-# ---------------------------------------------------------------- other heat sources, observed only (otherheat.py)
+# ---------------------------------------------------------------- other heat sources, observed only (models/other_heat.py)
 other_heat:
   on_power_w: 50                 # W: a power sensor as the on-entity counts as on above this (a heater's standby or an
                                  # airco's fan stays below it; set the source's own threshold otherwise)
@@ -587,7 +587,7 @@ other_heat:
   max_gap_s: 600                 # s: a longer gap between live samples is not counted
   on_frac: 0.5                   # an hour counts as an on-hour from this share on (for min_on_hours)
 
-# ---------------------------------------------------------------- the backup heater (heaterctl.py)
+# ---------------------------------------------------------------- the backup heater (heatpump/heater_control.py)
 backup_heater:
   free_below_k: 0.1              # K below the comfort band's lower edge before the heater is freed ...
   at_max_frac: 0.97              # ... with the heat pump at this share of the step's maximum output or more
@@ -597,11 +597,11 @@ backup_heater:
   verify_s: 2700                 # s: ... still not running after this long: reported (its delay / start delta)
   outdoor_free_c: 20             # °C: Heater on outdoor temp while steered (its highest: the outdoor rule never blocks)
 
-errors:                         # heat-pump errors (errors.py: HeishaMon TOP44)
+errors:                         # heat-pump errors (heatpump/errors.py: HeishaMon TOP44)
   show_h: 24                    # h: a new error shows this long at the top of the panel and as a repair issue
   keep: 20                      # errors kept in the history (attribute history of sensor.wpo_heat_pump_error)
 
-frequency_report:               # frequency_report.py (ADR-0009): steering needs the Model's frequency limits
+frequency_report:               # heatpump/frequency_report.py (ADR-0009): steering needs the Model's frequency limits
   days: 1825                    # days of the recorder's hourly long-term statistics read for the report (~5 years)
   refresh_h: 24                 # hours between two reads of them
   dhw_kw: 0.05                  # kW: an hour with more hot-water heat than this is left out (its own limits)
@@ -924,7 +924,7 @@ settings_numbers:
     unit: "%"
     default: 21
     icon: "mdi:percent"
-  # tariff (tariff.py): place "setup" = asked in the setup (config entry), no entity. The prices are on the basis of
+  # tariff (plan/tariff.py): place "setup" = asked in the setup (config entry), no entity. The prices are on the basis of
   # *Price already includes tax and VAT* (price_incl), like a dynamic price
   tariff_price:
     place: "setup"

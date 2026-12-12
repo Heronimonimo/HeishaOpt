@@ -13,7 +13,7 @@ defrosts are in it on average (the model's frost term). A point that does not so
 the frequency, or whose electricity is above the current limit is NaN (the column ends there).
 
 File: gzip of one JSON header line, then the values as little-endian float32, [heat, elec] per point, the axes in
-the header's "order" (the last axis fastest); written and read by the integration's mapfile.py (one format). Also an
+the header's "order" (the last axis fastest); written and read by the integration's models/unit_map.py (one format). Also an
 interpolation-error report on random off-grid points, interpolated by the integration's own MapUnit (what ships).
 
   python -m tools.modelbuild.studies.build_maps J --name MAPS --params tools/modelbuild/studies/simple_params/sva19_kmA.json \
@@ -35,7 +35,7 @@ from . import simple_v9d as M
 from .. import core
 
 _CFG = core.load_module('config')
-MF = core.load_module('mapfile')               # the map format and its interpolation (the integration's)
+MF = core.load_module('models.unit_map')               # the map format and its interpolation (the integration's)
 
 
 def read_yaml(path: str) -> dict:
@@ -44,7 +44,7 @@ def read_yaml(path: str) -> dict:
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..'))
 HW = os.path.join(ROOT, 'tools/modelbuild/hw/hardware')
-CW = core.load_module('physics').CW       # kW per (l/min · K) (physics.yaml)
+CW = core.load_module('models.physics').CW       # kW per (l/min · K) (physics.yaml)
 OUT = 'models'                        # the workflow uploads models/ (and models/*.map.gz)
 
 

@@ -1,9 +1,9 @@
-"""The alternative sensor's reading learned (altoffset.py): hours with the sensor on → offset + slope × T, only with
+"""The alternative sensor's reading learned (models/alt_offset.py): hours with the sensor on → offset + slope × T, only with
 enough hours over enough temperature span, adopted with a hysteresis (the rules carry the values), stored."""
 import importlib, os, sys, types
 HERE = os.path.dirname(os.path.abspath(__file__))
 pkg = types.ModuleType("wpo"); pkg.__path__ = [os.path.join(HERE, "..", "custom_components", "wp_optimizer")]; sys.modules["wpo"] = pkg
-A = importlib.import_module("wpo.altoffset")
+A = importlib.import_module("wpo.models.alt_offset")
 
 a = A.AltOffset()
 assert a.params(-6.0, -0.16) == (-6.0, -0.16, "settings")

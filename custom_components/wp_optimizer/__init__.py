@@ -168,7 +168,7 @@ def _heat_power_issue(hass: HomeAssistant, entry: ConfigEntry) -> None:
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    from .settings_migrate import async_migrate
+    from .ha.settings_migrate import async_migrate
     learned = await async_migrate(hass, entry)     # step 8: settings out of the entities (before they are removed)
     _heat_power_issue(hass, entry)
     gone = _remove_old_entities(hass, entry)
@@ -202,7 +202,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         from homeassistant.core import SupportsResponse
 
         async def rules(call):
-            """HeishaOpt's rules for HeishaMon, filled in with this installation's values (rules_delivery.py)."""
+            """HeishaOpt's rules for HeishaMon, filled in with this installation's values (heatpump/rules_delivery.py)."""
             entries = [e for e in hass.config_entries.async_entries(DOMAIN) if getattr(e, "runtime_data", None)]
             if not entries:
                 return {"rules": "", "marker": None, "reason": "HeishaOpt is not running"}
@@ -213,9 +213,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         hass.services.async_register(DOMAIN, "heishamon_rules", rules, supports_response=SupportsResponse.ONLY)
     entry.async_on_unload(coord.stop)
     entry.async_on_unload(entry.add_update_listener(_reload))
-    from .panel import async_setup_panel
+    from .ha.panel import async_setup_panel
     await async_setup_panel(hass, entry)
-    from .saving import async_setup_saving
+    from .history.saving import async_setup_saving
     await async_setup_saving(hass, entry)
     return True
 
@@ -235,6 +235,6 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             await coord.async_alt_failsafe("HeishaOpt unloads")
         except Exception as err:                     # noqa: BLE001  never block the unload
             _LOGGER.warning("Alternative sensor fail-safe failed: %s", err)
-    from .panel import async_remove_panel
+    from .ha.panel import async_remove_panel
     async_remove_panel(hass)
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)

@@ -1,5 +1,5 @@
 """The numeric settings of daily use (const.ENTITY_KEYS), restored after a restart. The setup and expert settings
-live in the config entry since step 8, the learned model values in the store (settings_migrate.py)."""
+live in the config entry since step 8, the learned model values in the store (ha/settings_migrate.py)."""
 from __future__ import annotations
 
 import logging
@@ -8,8 +8,8 @@ from homeassistant.components.number import NumberMode, RestoreNumber
 from homeassistant.const import EntityCategory
 
 from .const import DOMAIN, ENTITY_KEYS, NUMBERS, OLD_COMFORT, Num, comfort_from_old
-from .entity import WpoEntity
-from .util import stored_state
+from .ha.entity import WpoEntity
+from .ha.states import stored_state
 
 _LOGGER = logging.getLogger(__name__)
 

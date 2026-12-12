@@ -6,12 +6,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import test_coordinator_smoke as T          # stand-in HA, the package as "wpo"
 import importlib
-M = importlib.import_module("wpo.model")
+M = importlib.import_module("wpo.models.house_model")
 from unit_fixture import DefaultUnit  # noqa: E402
-F = importlib.import_module("wpo.fit")
-O = importlib.import_module("wpo.optimizer")
-PC = importlib.import_module("wpo.pumpctl")
-PM = importlib.import_module("wpo.pumping")
+F = importlib.import_module("wpo.models.fit")
+O = importlib.import_module("wpo.plan.optimizer")
+PC = importlib.import_module("wpo.models.pump_model")
+PM = importlib.import_module("wpo.heatpump.pump_live")
 
 LPM = 12.3
 TAB = [[q, PC.delta_t(q, LPM)] for q in PM.LOOP_DT_Q]

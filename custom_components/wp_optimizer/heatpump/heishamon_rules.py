@@ -1,0 +1,483 @@
+"""The HeishaMon rules HeishaOpt generates, and the check whether HeishaMon runs them.
+
+The alternative-sensor boost (HeishaOpt switches HeishaMon's alternative outdoor sensor on, so the unit reads 4-7 K
+colder and allows a higher compressor frequency) makes the heat pump judge its defrosts at the lowered reading: they
+come late. The safety lives on HeishaMon itself, in its rules engine: the **defrost guard** evaluates the Model's deice
+condition from the service manual (the manifest's ``deice``, models/unit_map.py) on the real outdoor temperature behind the lowered
+reading ((reading - offset) / (1 + slope)) and forces a defrost (@SetForceDefrost); a dead-man fallback puts the
+alternative sensor back and follows the heating curve when HeishaOpt falls silent. HeishaOpt never steers defrosts.
+
+* ``generate``: the rules text (template v1 of 9 Dec 2026) with this Model's deice values and the user's offset and
+  slope, headed by a version block ``on heishaopt_r<version>_<hash> then`` (HeishaMon's rules have no comments; an
+  uncalled function is the marker). The hash covers the defrost guard only (``GUARD_BLOCKS`` and the guard's lines
+  in System#Boot), so a change of the dead-man values does not make the guard "outdated".
+* ``check``: given the rules text read from HeishaMon, ``ok`` (the guard as generated now), ``outdated`` (a guard,
+  but for other values, another template version, edited or incomplete) or ``missing``. Robust to whitespace, line
+  breaks, keyword and topic case, number spelling (-6 / -6.0), ``//`` comments and other rules around it.
+* ``extract_rules``: the rules text from HeishaMon's ``GET /rules`` page. HeishaMon has no plain-text endpoint: the
+  page sends /rules.txt as it is inside the editor element (4.3+: ``<div id='rules' contenteditable>``, before:
+  ``<textarea name="rules">``), unescaped (HeishaMon.ino route 160, webfunctions.cpp showRules).
+
+Pure Python: no Home Assistant imports (heatpump/defrost_guard.py does the fetching and the repairs)."""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+import hashlib
+import html
+import re
+from urllib.parse import urlsplit, urlunsplit
+
+from ..config import CFG
+
+_R = CFG["heishamon_rules"]
+VERSION = int(_R["version"])               # the template's version (raise on every change of the generated text)
+T0 = int(_R["timer_first"])                # timers T0 .. T0 + 4
+LOCK_MIN = int(_R["lock_min"])             # min without a next forced defrost
+DEADMAN_MIN = int(_R["deadman_min"])       # min without a new water target → the fallback
+CURVE_EVERY_MIN = int(_R["curve_every_min"])
+STEP_GAP_S = int(_R["step_gap_s"])
+TICK_S = 60                                # the rules count minutes: one tick a minute (a unit constant)
+OPT_HOST = "heishamon_host"                # options flow: HeishaMon's address (empty: the device registry's URL)
+MARKER = re.compile(r"heishaopt_r(\d+)_([0-9a-f]{8})\Z")
+# the blocks the defrost guard needs (with the guard's lines in System#Boot): their text makes the hash
+GUARD_BLOCKS = ("calcreal", "@defrosting_state", f"timer={T0}", "deice")
+KEYWORDS = {"on", "then", "end", "if", "else", "elseif", "null"}
+FUNCTIONS = {"settimer", "isset", "min", "max", "round", "floor", "ceil", "coalesce", "print", "concat", "gpio"}
+
+
+class RulesFetchError(Exception):
+    """HeishaMon's /rules page could not be read or holds no rules editor."""
+
+
+# ------------------------------------------------------------------------------------------------------ the values
+def guard_values(model: str | None, cond: dict | None, offset: float, slope: float) -> tuple[dict | None, str | None]:
+    """(values, None) for the generator, or (None, why the guard cannot be made): a Model with a known deice line
+    (the manifest's deice) and a usable slope."""
+    if not model:
+        return None, "the heat pump's Model is not known (HeishaMon's model sensor, or Settings → Heat pump model)"
+    line = (cond or {}).get("pipe_line_c")
+    if not line:
+        return None, (f"the service manual's defrost condition of {model} is not known (its Series has no deice line "
+                      "in the manifest), so no defrost guard can be made: the alternative-sensor boost is not "
+                      "available for this Model")
+    if abs(1.0 + float(slope)) < 0.05:
+        return None, f"the alternative sensor's slope {slope:g} K/K cannot be inverted"
+    return {"model": model, "offset": float(offset), "slope": float(slope),
+            "line": [[float(x), float(y)] for x, y in line],
+            "min_heating_min": float(cond.get("min_heating_min") or 35),
+            "pipe_below_min": float(cond.get("pipe_below_min") or 3),
+            "auto_force_after_h": cond.get("auto_force_after_h"),
+            "auto_force_below_c": cond.get("auto_force_below_outdoor_c")}, None
+
+
+def _n(x: float, nd: int = 4) -> str:
+    """A number as HeishaMon reads it, without trailing zeros (-6.0 → -6, 0.8 → 0.8)."""
+    s = f"{round(float(x), nd):.{nd}f}".rstrip("0").rstrip(".")
+    return "0" if s in ("-0", "", "-") else s
+
+
+def _minus(x: float) -> str:
+    """'#realT - x' written readably: '#realT + 20' for x = -20."""
+    return f"#realT + {_n(-x)}" if x < 0 else f"#realT - {_n(x)}"
+
+
+def _line_lines(pts: list, ind: str) -> list[str]:
+    """$line: the pipe temperature below which a defrost is due, linear between the points, flat beyond the ends."""
+    if len(pts) == 1:
+        return [f"{ind}$line = {_n(pts[0][1])};"]
+    out = [f"{ind}if #realT <= {_n(pts[0][0])} then", f"{ind}   $line = {_n(pts[0][1])};",
+           f"{ind}elseif #realT >= {_n(pts[-1][0])} then", f"{ind}   $line = {_n(pts[-1][1])};"]
+    segs = list(zip(pts, pts[1:]))
+    for k, ((x0, y0), (x1, y1)) in enumerate(segs):
+        expr = f"{_n(y0)} + {_n((y1 - y0) / (x1 - x0), 6)} * ({_minus(x0)})"
+        if k < len(segs) - 1:
+            out += [f"{ind}elseif #realT <= {_n(x1)} then", f"{ind}   $line = {expr};"]
+        else:
+            out += [f"{ind}else", f"{ind}   $line = {expr};"]
+    return out + [f"{ind}end"]
+
+
+# --------------------------------------------------------------------------------------------------- the generator
+@dataclass
+class Rules:
+    text: str                  # the whole rules text to paste into HeishaMon
+    marker: str                # heishaopt_r<version>_<hash>
+    digest: str                # the hash of the defrost guard (8 hex)
+    version: int
+    guard: dict = field(default_factory=dict)        # normalized guard block → its text (for the check)
+    boot_guard: dict = field(default_factory=dict)   # normalized guard statement in System#Boot → its readable form
+    values: dict = field(default_factory=dict)
+
+
+def generate(v: dict, user_duty: int | None = None) -> Rules:
+    """The rules for these guard values (guard_values) and the user's pump duty (the dead-man fallback puts it back;
+    None: that step is left out)."""
+    t = [T0 + k for k in range(5)]     # tick, alternative sensor back, heat pump on, pump duty, curve target
+    lock = _n(LOCK_MIN)
+    boot_guard = [f"#altA = {_n(v['offset'])};", f"#altB = {_n(v['slope'])};", "#runMin = 0;", "#dfLock = 0;",
+                  "#pipeMin = 0;", f"setTimer({t[0]}, {TICK_S});"]
+    boot = (["on System#Boot then"] + ["   " + s for s in boot_guard[:2]]
+            + ([f"   #userDuty = {int(user_duty)};"] if user_duty is not None else [])
+            + [f"   #quietLimit = {DEADMAN_MIN};", "   #quiet = 0;", "   #fallback = 0;", "   #ruleTarget = -100;"]
+            + ["   " + s for s in boot_guard[2:]] + ["end"])
+    calc = ["on calcReal then",
+            "   if isset(@Outside_Temp) == 1 then",
+            "      if @Alt_External_Sensor == 1 then",
+            "         #realT = (@Outside_Temp - #altA) / (1 + #altB);",
+            "      else",
+            "         #realT = @Outside_Temp;",
+            "      end",
+            "   end",
+            "end"]
+    target = ["on @Z1_Heat_Request_Temp then",
+              "   if @Z1_Heat_Request_Temp != #ruleTarget then",
+              "      #quiet = 0;",
+              "      #fallback = 0;",
+              "   end",
+              "end"]
+    dfstate = ["on @Defrosting_State then",
+               "   if @Defrosting_State == 1 then",
+               "      #runMin = 0;",
+               "      #pipeMin = 0;",
+               "   end",
+               "end"]
+    tick = [f"on timer={t[0]} then",
+            f"   setTimer({t[0]}, {TICK_S});",
+            "   calcReal();",
+            "   #quiet = #quiet + 1;",
+            "   if #dfLock > 0 then",
+            "      #dfLock = #dfLock - 1;",
+            "   end",
+            "   if isset(@Compressor_Freq) == 1 then",
+            "      if isset(@Defrosting_State) == 1 then",
+            "         if @Compressor_Freq > 0 then",
+            "            if @Defrosting_State == 0 then",
+            "               #runMin = #runMin + 1;",
+            "            end",
+            "         end",
+            "      end",
+            "   end",
+            "   deice();",
+            "   if #quiet >= #quietLimit then",
+            "      if #fallback == 0 then",
+            "         #fallback = 1;",
+            f"         setTimer({t[1]}, 1);",
+            "      else",
+            f"         if #quiet % {CURVE_EVERY_MIN} == 0 then",
+            "            curveTarget();",
+            "         end",
+            "      end",
+            "   end",
+            "end"]
+    ind = " " * 21
+    force = [f"{ind}if #runMin > {_n(v['min_heating_min'])} then",
+             f"{ind}   if #pipeMin >= {_n(v['pipe_below_min'])} then",
+             f"{ind}      #dfLock = {lock};",
+             f"{ind}      #pipeMin = 0;",
+             f"{ind}      @SetForceDefrost = 1;",
+             f"{ind}   end",
+             f"{ind}end"]
+    auto = []
+    if v.get("auto_force_after_h"):
+        inner = [f"{ind}      #dfLock = {lock};", f"{ind}      @SetForceDefrost = 1;"]
+        if v.get("auto_force_below_c") is not None:
+            inner = ([f"{ind}      if #realT < {_n(v['auto_force_below_c'])} then"] + ["   " + s for s in inner]
+                     + [f"{ind}      end"])
+        auto = ([f"{ind}if #dfLock == 0 then", f"{ind}   if #runMin >= {_n(float(v['auto_force_after_h']) * 60)} then"]
+                + inner + [f"{ind}   end", f"{ind}end"])
+    deice = (["on deice then",
+              "   if isset(#realT) == 1 then",
+              "      if isset(@Outside_Pipe_Temp) == 1 then",
+              "         if @Alt_External_Sensor == 1 then",
+              "            if @Defrosting_State == 0 then",
+              "               if @Compressor_Freq > 0 then",
+              "                  if #dfLock == 0 then"]
+             + _line_lines(v["line"], ind)
+             + [f"{ind}if @Outside_Pipe_Temp < $line then",
+                f"{ind}   #pipeMin = #pipeMin + 1;",
+                f"{ind}else",
+                f"{ind}   #pipeMin = 0;",
+                f"{ind}end"]
+             + force + auto
+             + ["                  end", "               end", "            end", "         end", "      end", "   end",
+                "end"])
+    fb = [[f"on timer={t[1]} then",
+           "   if @Alt_External_Sensor == 1 then",
+           "      @SetAltExternalSensor = 0;",
+           "   end",
+           f"   setTimer({t[2]}, {STEP_GAP_S});",
+           "end"],
+          [f"on timer={t[2]} then",
+           "   if @Heatpump_State == 0 then",
+           "      @SetHeatpump = 1;",
+           "   end",
+           f"   setTimer({t[3] if user_duty is not None else t[4]}, {STEP_GAP_S});",
+           "end"]]
+    if user_duty is not None:
+        fb.append([f"on timer={t[3]} then",
+                   "   if @Max_Pump_Duty != #userDuty then",
+                   "      @SetMaxPumpDuty = #userDuty;",
+                   "   end",
+                   f"   setTimer({t[4]}, {STEP_GAP_S});",
+                   "end"])
+    fb.append([f"on timer={t[4]} then", "   curveTarget();", "end"])
+    curve = ["on curveTarget then",
+             "   calcReal();",
+             "   if isset(#realT) == 1 then",
+             "      $tc = min(@Z1_Heat_Curve_Outside_Low_Temp, @Z1_Heat_Curve_Outside_High_Temp);",
+             "      $tw = max(@Z1_Heat_Curve_Outside_Low_Temp, @Z1_Heat_Curve_Outside_High_Temp);",
+             "      $wc = max(@Z1_Heat_Curve_Target_Low_Temp, @Z1_Heat_Curve_Target_High_Temp);",
+             "      $ww = min(@Z1_Heat_Curve_Target_Low_Temp, @Z1_Heat_Curve_Target_High_Temp);",
+             "      if #realT <= $tc then",
+             "         $w = $wc;",
+             "      elseif #realT >= $tw then",
+             "         $w = $ww;",
+             "      else",
+             "         $w = $wc + ($ww - $wc) * (#realT - $tc) / ($tw - $tc);",
+             "      end",
+             "      $w = round($w);",
+             "      if $w != @Z1_Heat_Request_Temp then",
+             "         #ruleTarget = $w;",
+             "         @SetZ1HeatRequestTemperature = $w;",
+             "      end",
+             "   end",
+             "end"]
+    blocks = [boot, calc, target, dfstate, tick, deice] + fb + [curve]
+    guard = {}
+    for b in blocks:
+        name, body = _parse_one("\n".join(b))
+        if name in GUARD_BLOCKS:
+            guard[name] = body
+    bg = {normalize(s): s for s in boot_guard}
+    digest = hashlib.sha256(("\n".join([f"v{VERSION}"] + [guard[k] for k in GUARD_BLOCKS] + list(bg))).encode()
+                            ).hexdigest()[:8]
+    marker = f"heishaopt_r{VERSION}_{digest}"
+    head = [f"on {marker} then", "   #hoRules = 1;", "end"]
+    text = "\n\n".join("\n".join(b) for b in [head] + blocks) + "\n"
+    return Rules(text=text, marker=marker, digest=digest, version=VERSION, guard=guard, boot_guard=bg, values=dict(v))
+
+
+# ------------------------------------------------------------------------------------------------ tokens and blocks
+_TOKEN = re.compile(r"""
+    (?P<str>'[^']*'|"[^"]*")
+  | (?P<num>\d+\.\d*|\.\d+|\d+)
+  | (?P<name>[@#$%?]?[A-Za-z_][A-Za-z0-9_#.]*)
+  | (?P<op>==|!=|>=|<=|&&|\|\||[-+*/%^<>=(),;])
+""", re.X)
+
+
+def _strip_comments(text: str) -> str:
+    """Drop // comments (the rules editor marks them; outside quotes) and carriage returns."""
+    out = []
+    for line in text.replace("\r", "").split("\n"):
+        q, cut = None, None
+        for i, ch in enumerate(line):
+            if q:
+                q = None if ch == q else q
+            elif ch in "'\"":
+                q = ch
+            elif line.startswith("//", i):
+                cut = i
+                break
+        out.append(line if cut is None else line[:cut])
+    return "\n".join(out)
+
+
+def tokens(text: str) -> list[str]:
+    """The rules' tokens, normalized: keywords, built-in functions and @topics in lower case (HeishaMon matches them
+    case-insensitively), numbers in one spelling; other characters are skipped."""
+    out, i, s = [], 0, _strip_comments(text)
+    while i < len(s):
+        if s[i].isspace():
+            i += 1
+            continue
+        m = _TOKEN.match(s, i)
+        if not m:
+            i += 1
+            continue
+        tok = m.group(0)
+        if m.lastgroup == "num":
+            tok = _n(float(tok), 6)
+        elif m.lastgroup == "name":
+            low = tok.lower()
+            if low in KEYWORDS or low in FUNCTIONS or tok[0] == "@" or low == "system#boot" or low.startswith("timer"):
+                tok = low
+        out.append(tok)
+        i = m.end()
+    return out
+
+
+def normalize(text: str) -> str:
+    return " ".join(tokens(text))
+
+
+def _blocks(toks: list[str]) -> tuple[list[tuple[str, str]], str | None]:
+    """[(block name, normalized body)] in order, and a parse problem (None: all blocks closed)."""
+    out, i = [], 0
+    while i < len(toks):
+        if toks[i] != "on":
+            return out, f"unexpected '{toks[i]}' outside a block"
+        j = i + 1
+        while j < len(toks) and toks[j] != "then":
+            j += 1
+        if j >= len(toks):
+            return out, "a block without 'then'"
+        name = "".join(toks[i + 1:j]).lower()
+        depth, k = 1, j + 1
+        while k < len(toks) and depth:
+            if toks[k] == "if":
+                depth += 1
+            elif toks[k] == "end":
+                depth -= 1
+            k += 1
+        if depth:
+            return out, f"block '{name}' is not closed"
+        out.append((name, " ".join(toks[j + 1:k - 1])))
+        i = k
+    return out, None
+
+
+def _parse_one(text: str) -> tuple[str, str]:
+    b, _ = _blocks(tokens(text))
+    return b[0]
+
+
+# ------------------------------------------------------------------------------------------------------ the checker
+@dataclass
+class GuardCheck:
+    status: str                      # ok | outdated | missing
+    reasons: list[str] = field(default_factory=list)
+    marker_found: str | None = None
+    parse_problem: str | None = None
+
+    @property
+    def ok(self) -> bool:
+        return self.status == "ok"
+
+    def text(self) -> str:
+        return "; ".join(self.reasons) if self.reasons else "the defrost guard matches"
+
+
+def _boot_value(stmts: list[str], var: str) -> str | None:
+    for s in stmts:
+        p = s.split(" ")
+        if len(p) >= 3 and p[0] == var and p[1] == "=":
+            return " ".join(p[2:]).replace("- ", "-")
+    return None
+
+
+def check(text: str | None, want: Rules) -> GuardCheck:
+    """Does this rules text (from HeishaMon) hold the defrost guard as generated now (want)?"""
+    blocks, problem = _blocks(tokens(text or ""))
+    names: dict[str, list[str]] = {}
+    for n, body in blocks:
+        names.setdefault(n, []).append(body)
+    markers = [n for n in names if MARKER.match(n)]
+    found = markers[0] if markers else None
+    if "deice" not in names and not markers:
+        why = "HeishaMon's rules hold no defrost guard (no 'on deice' block)"
+        return GuardCheck("missing", [why + (f"; the rules could not be read completely: {problem}" if problem else "")],
+                          None, problem)
+    reasons: list[str] = []
+    if not markers:
+        reasons.append("the defrost guard is not HeishaOpt's (no heishaopt_r… version block)")
+    elif len(markers) > 1:
+        reasons.append(f"more than one HeishaOpt version block ({', '.join(markers)})")
+    else:
+        m = MARKER.match(found)
+        if int(m.group(1)) != want.version:
+            reasons.append(f"rules version r{m.group(1)}, this HeishaOpt makes r{want.version}")
+        elif m.group(2) != want.digest:
+            reasons.append(f"made for other values ({found}, now {want.marker})")
+    for b in GUARD_BLOCKS:
+        have = names.get(b) or []
+        if not have:
+            reasons.append(f"block 'on {b}' is missing")
+        elif len(have) > 1:
+            reasons.append(f"block 'on {b}' is there {len(have)} times")
+        elif have[0] != want.guard[b]:
+            what = {"deice": f"the defrost condition differs from {want.values.get('model')}'s"}.get(b, "edited")
+            reasons.append(f"block 'on {b}': {what}")
+    boot = names.get("system#boot") or []
+    stmts = [s.strip() for s in (boot[0] if boot else "").split(";") if s.strip()] if len(boot) == 1 else []
+    if len(boot) > 1:
+        reasons.append("System#Boot is there more than once")
+    have = set(s + " ;" for s in stmts)
+    labels = {"#altA": ("alternative-sensor offset", "offset", "K"), "#altB": ("alternative-sensor slope", "slope", "K/K")}
+    for norm, readable in want.boot_guard.items():
+        if norm in have:
+            continue
+        var = norm.split(" ")[0]
+        if var in labels:
+            got = _boot_value(stmts, var)
+            lab, key, unit = labels[var]
+            reasons.append(f"{lab} in the rules {got if got is not None else 'not set'}"
+                           f"{' ' + unit if got is not None else ''}, in HeishaOpt {_n(want.values.get(key, 0))} {unit}")
+        else:
+            reasons.append(f"System#Boot lacks '{readable}'")
+    if problem:
+        reasons.append(f"the rules could not be read completely ({problem})")
+    return GuardCheck("outdated" if reasons else "ok", reasons, found, problem)
+
+
+# --------------------------------------------------------------------------------------------- HeishaMon's /rules
+_DIV = re.compile(r"""<div[^>]*\bid\s*=\s*['"]rules['"][^>]*>""", re.I)
+_TEXTAREA = re.compile(r"""<textarea[^>]*\bname\s*=\s*['"]rules['"][^>]*>""", re.I)
+
+
+def extract_rules(page: str) -> str:
+    """The rules text from HeishaMon's /rules page (the editor's content); a plain-text answer passes through."""
+    if page is None:
+        raise RulesFetchError("empty answer")
+    for rx, end in ((_DIV, "</div>"), (_TEXTAREA, "</textarea>")):
+        m = rx.search(page)
+        if m:
+            stop = page.find(end, m.end())
+            if stop < 0:
+                raise RulesFetchError("the /rules page was cut off (no end of the rules editor)")
+            return html.unescape(page[m.end():stop])
+    if re.search(r"<(html|body|head|!doctype)\b", page[:2000], re.I):
+        raise RulesFetchError("the /rules page has no rules editor (not a HeishaMon, or an unknown firmware)")
+    return page
+
+
+def base_url(host: str | None) -> str | None:
+    """http://host[:port] from an address or a configuration URL (path dropped); None when empty."""
+    h = (host or "").strip()
+    if not h:
+        return None
+    if "://" not in h:
+        h = "http://" + h
+    p = urlsplit(h)
+    if p.scheme not in ("http", "https") or not p.netloc:
+        return None
+    return urlunsplit((p.scheme, p.netloc, "", "", ""))
+
+
+def rules_url(host: str | None) -> str | None:
+    b = base_url(host)
+    return b + "/rules" if b else None
+
+
+def redact(url: str | None) -> str | None:
+    """The URL without a user name or password (for logs, repairs and attributes)."""
+    if not url:
+        return url
+    p = urlsplit(url if "://" in url else "http://" + url)
+    host = p.hostname or ""
+    if p.port:
+        host += f":{p.port}"
+    return urlunsplit((p.scheme, host, p.path, "", ""))
+
+
+def pick_host(option: str | None, config_urls: list[str | None]) -> tuple[str | None, str]:
+    """(base URL, where it came from): the option *HeishaMon address* first, else the HeishaMon device's
+    configuration URL in the device registry (the HeishaMon integration sets http://<ip> from HeishaMon's ip topic)."""
+    b = base_url(option)
+    if b:
+        return b, "the option HeishaMon address"
+    for u in config_urls:
+        b = base_url(u)
+        if b:
+            return b, "the HeishaMon device's configuration URL"
+    return None, "unknown"

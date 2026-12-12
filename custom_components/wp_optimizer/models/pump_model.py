@@ -1,0 +1,331 @@
+"""The heat pump's own circulation pump: measured (calibration) and steered (pump duty per plan step).
+
+HeishaMon's *Max pump duty* (SET15) is the speed command of the pump. Measured on a WH-MDC05J3E5 (3 Dec 2026,
+compressor off): the speed follows the duty in a straight line above a floor (duty 80 = 1400 rpm there; lower
+values are accepted and do nothing), the flow is proportional to the speed (a closed loop: resistance ∝ flow²),
+and the electricity follows the speed cubed (the affinity laws), plus a few watts for the pump's electronics:
+
+    rpm   = max(floor, a + b·duty)
+    flow  = c·rpm + f0                       (l/min)
+    pump  = p0 + p3·(rpm / 2000)³            (W)
+
+The calibration measures these on each heat pump during a planned off block (the compressor off, so the
+electricity meter shows the pump alone): a series of duties around the user's own, a few minutes each, then the
+user's duty again.
+
+The cost of a lower flow is a warmer outlet: for the same heat q the radiators need the same mean water
+temperature, so the outlet rises by half the extra ΔT (ΔT = q / (flow·c_water)), and the compressor uses
+W/K more per degree (from the COP table). The best duty minimises pump + that penalty; it keeps the ΔT at about
+3.1-3.5 K on the measured machine at every load. Without a usable power curve (no electricity meter with watt
+resolution) the duty is chosen for a fixed ΔT instead. While the compressor is off (planned off steps) only the
+pump counts: the lowest duty that still moves the speed.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+import math
+
+from ..config import CFG
+from .unit_view import CW                    # water: kW per (l/min · K)
+
+_P = CFG["pump"]
+CAL_STEP = _P["cal_step"]              # duty step of the calibration
+CAL_BELOW = _P["cal_below"]            # from this far below the user's duty ...
+CAL_ABOVE = _P["cal_above"]            # ... to this far above it
+CAL_WIDE_ABOVE = _P["cal_wide_above"]  # in test mode: to this far above it, in steps twice as large
+CAL_GAP_S = _P["cal_gap_s"]            # a missing reading for longer than this stops the calibration
+CAL_SETTLE_S = _P["cal_settle_s"]      # per duty: wait this long (the pump ramps; an S0 meter lags 1-2 min) ...
+CAL_MEASURE_S = _P["cal_measure_s"]    # ... then average this long
+CAL_MARGIN_S = _P["cal_margin_s"]      # the plan must stay off this much longer than the calibration takes
+FLOOR_RPM = _P["floor_rpm"]            # rpm: points within this of the lowest speed are at the floor
+POWER_MIN_SPAN_W = _P["power_min_span_w"]  # the power curve is used when the pump's watts span at least this ...
+POWER_MAX_RMS_W = _P["power_max_rms_w"]    # ... and the cubic fits within this (else: a fixed ΔT instead)
+DUTY_BAND = _P["duty_band"]            # a running duty is changed only when the best one is this far off ...
+LIVE_TAU_S = _P["live_tau_s"]          # s: the live correction follows the readings with this time constant
+LIVE_STEADY_S = _P["live_steady_s"]    # s: a duty must stand this long before its speed counts
+LIVE_MAX_AGE_S = _P["live_max_age_d"] * 86400.0
+LIVE_CAP_RPM = _P["live_cap_rpm"]      # rpm: this far below the others' offset: a ceiling
+LIVE_FLOW_RANGE = tuple(_P["live_flow_range"])
+RPM_REF = 2000.0
+
+
+def delta_t(q_kw: float, flow_lpm: float) -> float:
+    """ΔT over the radiators (K) for heat q at a flow."""
+    return q_kw / (CW * flow_lpm)
+
+
+def _lin(x: list[float], y: list[float]) -> tuple[float, float]:
+    """Least squares y = a + b·x."""
+    mx, my = sum(x) / len(x), sum(y) / len(y)
+    sxx = sum((v - mx) ** 2 for v in x)
+    if sxx <= 0:
+        raise ValueError("no spread")
+    b = sum((u - mx) * (v - my) for u, v in zip(x, y)) / sxx
+    return my - b * mx, b
+
+
+@dataclass
+class PumpCurve:
+    floor_duty: int
+    floor_rpm: float
+    rpm_a: float
+    rpm_b: float
+    flow_c: float
+    flow_f0: float
+    duty_max: int                  # highest calibrated duty (no extrapolation above it)
+    p0: float | None = None        # W; None: no usable power curve (then a fixed ΔT is used)
+    p3: float | None = None
+    rms_w: float | None = None
+    ts: float = 0.0
+    points: list = field(default_factory=list)   # [(duty, rpm, flow, watts|None)] as measured
+    rpm_seen: dict = field(default_factory=dict)  # live (LiveTrim.apply): duty → speed measured while running
+    rpm_cap: float | None = None                  # live: the highest speed reached (a ceiling while running)
+
+    def rpm(self, duty: float) -> float:
+        seen = self.rpm_seen.get(int(round(duty)))
+        if seen is not None:
+            r = seen
+        elif duty <= self.floor_duty:
+            r = self.floor_rpm                         # measured: at and below the floor duty the speed is the floor
+        else:
+            r = max(self.floor_rpm, self.rpm_a + self.rpm_b * duty)
+        return r if self.rpm_cap is None else min(r, self.rpm_cap)
+
+    def flow(self, duty: float) -> float:
+        return self.flow_c * self.rpm(duty) + self.flow_f0
+
+    def watts(self, duty: float) -> float | None:
+        if self.p0 is None:
+            return None
+        return self.p0 + self.p3 * (self.rpm(duty) / RPM_REF) ** 3
+
+    def watts_at_flow(self, lpm: float) -> float | None:
+        """The pump's power at a flow (the speed for it, within the calibrated range); None without a power curve."""
+        if self.p0 is None or self.flow_c <= 0:
+            return None
+        lo, hi = self.rpm(self.floor_duty), self.rpm(self.duty_max)
+        rpm = min(hi, max(lo, (lpm - self.flow_f0) / self.flow_c))
+        return self.p0 + self.p3 * (rpm / RPM_REF) ** 3
+
+    def duties(self) -> range:
+        return range(self.floor_duty, self.duty_max + 1)
+
+    @classmethod
+    def fit(cls, points: list[tuple], ts: float = 0.0) -> "PumpCurve | None":
+        """From calibration points [(duty, rpm, flow, watts|None)]; None when they do not show a pump curve."""
+        pts = sorted(p for p in points if p[1] is not None and p[2] is not None)
+        if len(pts) < 4:
+            return None
+        lo = min(p[1] for p in pts)
+        floor = [p for p in pts if p[1] - lo <= FLOOR_RPM]
+        above = [p for p in pts if p[1] - lo > FLOOR_RPM]
+        if len(above) < 3:
+            return None
+        floor_duty = max(p[0] for p in floor)          # the highest duty still at the floor (the lowest one is that)
+        try:
+            ra, rb = _lin([p[0] for p in above], [p[1] for p in above])
+            fa, fb = _lin([p[1] for p in pts], [p[2] for p in pts])
+        except ValueError:
+            return None
+        if rb <= 0 or fb <= 0:
+            return None
+        floor_rpm = sum(p[1] for p in floor) / len(floor)
+        cur = cls(floor_duty=int(floor_duty), floor_rpm=floor_rpm, rpm_a=ra, rpm_b=rb, flow_c=fb, flow_f0=fa,
+                  duty_max=int(max(p[0] for p in pts)), ts=ts, points=[list(p) for p in pts])
+        wp = [p for p in pts if p[3] is not None]
+        if len(wp) >= 4:
+            x = [(p[1] / RPM_REF) ** 3 for p in wp]
+            y = [p[3] for p in wp]
+            try:
+                p0, p3 = _lin(x, y)
+            except ValueError:
+                p0 = p3 = None
+            if p3 is not None and p3 > 0:
+                rms = math.sqrt(sum((v - p0 - p3 * u) ** 2 for u, v in zip(x, y)) / len(y))
+                cur.rms_w = round(rms, 2)
+                if max(y) - min(y) >= POWER_MIN_SPAN_W and rms <= POWER_MAX_RMS_W:
+                    cur.p0, cur.p3 = p0, p3
+        return cur
+
+    def to_dict(self) -> dict:
+        return {k: getattr(self, k) for k in ("floor_duty", "floor_rpm", "rpm_a", "rpm_b", "flow_c", "flow_f0", "duty_max",
+                                              "p0", "p3", "rms_w", "ts", "points")}
+
+    @classmethod
+    def from_dict(cls, d: dict | None) -> "PumpCurve | None":
+        try:
+            return cls(**{k: d[k] for k in ("floor_duty", "floor_rpm", "rpm_a", "rpm_b", "flow_c", "flow_f0", "duty_max")},
+                       p0=d.get("p0"), p3=d.get("p3"), rms_w=d.get("rms_w"), ts=float(d.get("ts", 0.0)),
+                       points=list(d.get("points") or []))
+        except (KeyError, TypeError, ValueError):
+            return None
+
+    def summary(self) -> dict:
+        return {"rpm": f"max({self.floor_rpm:.0f}, {self.rpm_a:.0f} + {self.rpm_b:.1f}·duty)",
+                "flow_l_min": f"{self.flow_c:.5f}·rpm {self.flow_f0:+.2f}",
+                "pump_w": None if self.p0 is None else f"{self.p0:.1f} + {self.p3:.1f}·(rpm/2000)³",
+                "power_fit_rms_w": self.rms_w, "floor_duty": self.floor_duty, "max_duty": self.duty_max}
+
+
+class LiveTrim:
+    """The calibrated curve corrected by what the pump does while the compressor runs (pure logic). The calibration
+    runs with the compressor off; running, the same duty can give another speed (8 Dec: duty 94 1888 rpm against
+    1955, about −70 rpm over the range) and the speed may stop at a ceiling (duty 130: 3100 rpm, the line 3276). The
+    flow per speed (the circuit: valves, a bypass) is stable but is followed as well. Learned per duty while a duty
+    stands LIVE_STEADY_S with the compressor running: its speed (EMA, LIVE_TAU_S), and the measured flow ÷ the
+    calibrated flow at the measured speed. apply() gives the curve to steer with: a measured duty its own speed,
+    the others the line + the median offset of the measured ones, at most a ceiling (a measured duty more than
+    LIVE_CAP_RPM below that offset), the flow scaled."""
+
+    def __init__(self) -> None:
+        self.seen: dict[int, list] = {}         # duty → [rpm, last update ts]
+        self.flow_k = 1.0
+        self._flow_ts: float | None = None
+        self._duty: int | None = None
+        self._since: float | None = None
+
+    def update(self, now: float, curve: "PumpCurve", duty: float | None, rpm: float | None, flow: float | None,
+               running: bool) -> None:
+        if not running or duty is None or rpm is None or rpm < 500:
+            self._duty = self._since = None
+            self._flow_ts = None
+            return
+        d = int(round(duty))
+        if d != self._duty:
+            self._duty, self._since = d, now
+            return
+        if now - self._since < LIVE_STEADY_S:
+            return
+        e = self.seen.get(d)
+        if e is None or now - e[1] > LIVE_MAX_AGE_S:
+            self.seen[d] = [float(rpm), now]
+        else:
+            a = 1.0 - math.exp(-max(0.0, now - e[1]) / LIVE_TAU_S)
+            self.seen[d] = [e[0] + a * (rpm - e[0]), now]
+        if flow is not None and flow > 1.0:
+            ref = curve.flow_c * rpm + curve.flow_f0          # the calibrated flow at the speed measured
+            if ref > 1.0:
+                r = max(LIVE_FLOW_RANGE[0], min(LIVE_FLOW_RANGE[1], flow / ref))
+                if self._flow_ts is not None and 0 < now - self._flow_ts <= 120:
+                    self.flow_k += (1.0 - math.exp(-(now - self._flow_ts) / LIVE_TAU_S)) * (r - self.flow_k)
+                self._flow_ts = now
+
+    def _fresh(self, now: float) -> dict[int, float]:
+        return {d: e[0] for d, e in self.seen.items() if now - e[1] <= LIVE_MAX_AGE_S}
+
+    def offset_cap(self, curve: "PumpCurve", now: float) -> tuple[float, float | None]:
+        """(rpm offset of the line, ceiling or None) from the measured duties above the floor."""
+        res = {d: r - (curve.rpm_a + curve.rpm_b * d) for d, r in self._fresh(now).items() if d > curve.floor_duty}
+        if not res:
+            return 0.0, None
+        vals = sorted(res.values())
+        off = vals[len(vals) // 2]
+        capped = [d for d, v in res.items() if v < off - LIVE_CAP_RPM]
+        if capped and len(res) - len(capped) >= 1:
+            off = sorted(v for d, v in res.items() if d not in capped)[(len(res) - len(capped)) // 2]
+            cap = min(self.seen[d][0] for d in capped)
+            # a ceiling only above the duties that reach their speed
+            if all(d > max(k for k in res if k not in capped) for d in capped):
+                return off, cap
+        return off, None
+
+    def apply(self, curve: "PumpCurve", now: float) -> "PumpCurve":
+        if not self.seen and self.flow_k == 1.0:
+            return curve
+        off, cap = self.offset_cap(curve, now)
+        k = self.flow_k
+        return PumpCurve(floor_duty=curve.floor_duty, floor_rpm=curve.floor_rpm, rpm_a=curve.rpm_a + off,
+                         rpm_b=curve.rpm_b, flow_c=curve.flow_c * k, flow_f0=curve.flow_f0 * k,
+                         duty_max=curve.duty_max, p0=curve.p0, p3=curve.p3, rms_w=curve.rms_w, ts=curve.ts,
+                         points=curve.points, rpm_seen=self._fresh(now), rpm_cap=cap)
+
+    def info(self, curve: "PumpCurve | None", now: float) -> dict:
+        off, cap = self.offset_cap(curve, now) if curve is not None else (0.0, None)
+        return {"rpm_offset": round(off), "rpm_ceiling": None if cap is None else round(cap),
+                "flow_per_rpm_vs_calibration": round(self.flow_k, 3),
+                "duties_seen": {str(d): round(r) for d, r in sorted(self._fresh(now).items())}}
+
+    def to_dict(self) -> dict:
+        return {"seen": {str(d): e for d, e in self.seen.items()}, "flow_k": self.flow_k}
+
+    @classmethod
+    def from_dict(cls, d: dict | None) -> "LiveTrim":
+        t = cls()
+        try:
+            t.seen = {int(k): [float(v[0]), float(v[1])] for k, v in ((d or {}).get("seen") or {}).items()}
+            t.flow_k = max(LIVE_FLOW_RANGE[0], min(LIVE_FLOW_RANGE[1], float((d or {}).get("flow_k", 1.0))))
+        except (TypeError, ValueError, IndexError):
+            t = cls()
+        return t
+
+
+@dataclass
+class Calibration:
+    """Steps the duty through a grid around the user's own, holds each CAL_SETTLE_S + CAL_MEASURE_S and averages
+    the readings; then back to the user's duty. update() returns the duty to command now (or None)."""
+    base: int
+    grid: list[int]
+    started: float
+    k: int = 0
+    since: float = 0.0
+    acc: list = field(default_factory=list)
+    points: list = field(default_factory=list)
+    tacc: list = field(default_factory=list)
+    temps: list = field(default_factory=list)   # per point: (duty, flow, inlet, outlet, exchanger, air) means
+    done: bool = False
+    why: str | None = None
+
+    @staticmethod
+    def make_grid(base: int, lo: float, hi: float, wide: bool = False) -> list[int]:
+        """The duties around the user's: CAL_BELOW below to CAL_ABOVE above in CAL_STEP; wide (test mode): twice the
+        step to well above (CAL_WIDE_ABOVE), for the high-flow end of the curve and the drop over the unit."""
+        if wide:
+            return [d for d in range(int(base - CAL_BELOW), int(base + CAL_WIDE_ABOVE) + 1, int(2 * CAL_STEP)) if lo <= d <= hi]
+        start = base - CAL_BELOW
+        return [d for d in range(int(start), int(base + CAL_ABOVE) + 1, int(CAL_STEP)) if lo <= d <= hi]
+
+    @staticmethod
+    def duration_s(n: int) -> float:
+        return n * (CAL_SETTLE_S + CAL_MEASURE_S)
+
+    @classmethod
+    def start(cls, now: float, base: int, lo: float, hi: float, wide: bool = False) -> "Calibration":
+        return cls(base=int(base), grid=cls.make_grid(int(base), lo, hi, wide), started=now, since=now)
+
+    def duty_now(self) -> int:
+        return self.base if self.done else self.grid[self.k]
+
+    def update(self, now: float, rpm: float | None, flow: float | None, watts: float | None,
+               temps: tuple | None = None) -> int:
+        """temps: (inlet, outlet, exchanger, air) readings: their means per point show the water's drop over the unit
+        at each flow (a heat loss grows at low flow, a sensor difference stays the same)."""
+        if self.done:
+            return self.base
+        t = now - self.since
+        if t >= CAL_SETTLE_S and rpm is not None and flow is not None:
+            self.acc.append((rpm, flow, watts))
+            if temps is not None and all(v is not None for v in temps):
+                self.tacc.append(temps)
+        if t >= CAL_SETTLE_S + CAL_MEASURE_S:
+            a = self.acc
+            if a:
+                w = [x[2] for x in a if x[2] is not None]
+                self.points.append((self.grid[self.k], sum(x[0] for x in a) / len(a), sum(x[1] for x in a) / len(a),
+                                    sum(w) / len(w) if len(w) >= len(a) / 2 else None))
+                if len(self.tacc) >= len(a) / 2:
+                    tt = self.tacc
+                    self.temps.append((self.grid[self.k], round(sum(x[1] for x in a) / len(a), 2),
+                                       *(round(sum(x[i] for x in tt) / len(tt), 3) for i in range(4))))
+            self.k += 1
+            self.acc, self.tacc, self.since = [], [], now
+            if self.k >= len(self.grid):
+                self.done = True
+        return self.duty_now()
+
+    def abort(self, why: str) -> None:
+        self.done, self.why = True, why
+
+    def progress(self, now: float) -> dict:
+        return {"duty": self.duty_now(), "point": min(self.k + 1, len(self.grid)), "of": len(self.grid),
+                "minutes_left": round(max(0.0, self.duration_s(len(self.grid) - self.k) - (now - self.since)) / 60, 1),
+                "aborted": self.why}

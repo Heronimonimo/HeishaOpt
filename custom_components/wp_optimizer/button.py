@@ -4,7 +4,7 @@ from __future__ import annotations
 from homeassistant.components.button import ButtonEntity
 from homeassistant.exceptions import HomeAssistantError
 
-from .entity import WpoEntity
+from .ha.entity import WpoEntity
 
 
 async def async_setup_entry(hass, entry, async_add_entities) -> None:

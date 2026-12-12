@@ -3,8 +3,8 @@ import importlib, math, os, random, sys, types
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import ha_stub; ha_stub.install()
 pkg = types.ModuleType("wpo"); pkg.__path__ = [os.path.join(HERE, "..", "custom_components", "wp_optimizer")]; sys.modules["wpo"] = pkg
-M = importlib.import_module("wpo.model")
-F = importlib.import_module("wpo.fit")
+M = importlib.import_module("wpo.models.house_model")
+F = importlib.import_module("wpo.models.fit")
 true = M.Params(heat_loss=0.21, thermal_mass=32.0, internal_heat_gain=1.1, sun_heat_gain=0.0, sun_heat_gain_slow=0.0, heat_loss_wind=0.002)
 random.seed(3)
 rows, T, ts = [], 21.0, 0

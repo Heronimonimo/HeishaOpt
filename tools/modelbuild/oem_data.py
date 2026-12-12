@@ -28,7 +28,7 @@ WEATHER = 'hist-forecast'   # --weather: 'hist-forecast' (Historical Forecast AP
 WEATHER_SOURCES = ('hist-forecast', 'era5')
 DATA_FROM = ''              # 'YYYY-MM' (--data-from): offline, every consumer in the process sees only these months
 HF_URL = 'https://historical-forecast-api.open-meteo.com/v1/forecast'
-HF_MODEL = 'best_match'   # as the integration's forecast call (openmeteo.py: no models= -> best_match); in the cache name
+HF_MODEL = 'best_match'   # as the integration's forecast call (plan/open_meteo.py: no models= -> best_match); in the cache name
 HOURLY = 'temperature_2m,relative_humidity_2m,wind_speed_10m'
 
 

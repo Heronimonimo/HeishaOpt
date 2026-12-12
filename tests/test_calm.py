@@ -8,8 +8,8 @@ import ha_stub
 ha_stub.install()
 pkg = types.ModuleType("wpo"); pkg.__path__ = [os.path.join(HERE, "..", "custom_components", "wp_optimizer")]; sys.modules["wpo"] = pkg
 from unit_fixture import DefaultUnit  # noqa: E402  (the stand-in heat pump; the integration has only unit maps)
-M = importlib.import_module("wpo.model")
-O = importlib.import_module("wpo.optimizer")
+M = importlib.import_module("wpo.models.house_model")
+O = importlib.import_module("wpo.plan.optimizer")
 
 # a real afternoon's plan inputs (price, outdoor, comfort band) and fitted parameters
 PRICE = [0.4375, 0.4666, 0.4194, 0.4387, 0.4557, 0.4642, 0.4496, 0.4545, 0.4508, 0.4412, 0.4351, 0.4133, 0.3952, 0.4133, 0.4133, 0.3976, 0.4012, 0.4133, 0.4012, 0.3891, 0.3891, 0.3903, 0.3928, 0.3891, 0.3879, 0.3734, 0.3782, 0.3625, 0.3589, 0.3601, 0.3577, 0.3553, 0.3444, 0.3395, 0.3516, 0.3528, 0.3613, 0.3565, 0.3746, 0.3698, 0.3577, 0.3613, 0.3565, 0.3613, 0.3613, 0.3565, 0.3601, 0.3601, 0.3565, 0.3528, 0.3577, 0.3565, 0.3565, 0.3589, 0.3516, 0.3504, 0.3637, 0.3698, 0.3734, 0.3758, 0.3734, 0.394, 0.3819, 0.3831, 0.3891, 0.3964, 0.3855, 0.3891, 0.4024, 0.4254, 0.4206, 0.4218, 0.417, 0.417, 0.4218, 0.4061, 0.3831, 0.3831, 0.3867, 0.3843, 0.3807, 0.3819, 0.3795, 0.3807, 0.3795, 0.3795, 0.394, 0.3903, 0.3964, 0.3952, 0.3952, 0.4133, 0.4254, 0.4363, 0.4242, 0.4424]

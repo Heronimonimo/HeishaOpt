@@ -93,7 +93,7 @@ jobs:
           name: panel-preview
           path: panel_preview.html
   heishamon-rules:
-    # HeishaOpt's generated HeishaMon rules (heishamon_rules.py) in HeishaMon's own rules engine: the host harness of
+    # HeishaOpt's generated HeishaMon rules (heatpump/heishamon_rules.py) in HeishaMon's own rules engine: the host harness of
     # Egyras/HeishaMon (Examples/Rules/harness, the firmware's rules.cpp built with g++) parses every Series' rules and
     # runs the defrost-guard and dead-man scenarios (tests/heishamon_harness.py).
     needs: gate

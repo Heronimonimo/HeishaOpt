@@ -4,7 +4,7 @@ circuit as flow per pump rpm, the envelope, the live info (circuit shift, inside
 import asyncio, importlib, math, os, sys, time as _t
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import test_coordinator_smoke as T
-F = importlib.import_module("wpo.fit"); M = importlib.import_module("wpo.model"); HY = importlib.import_module("wpo.measured_history")
+F = importlib.import_module("wpo.models.fit"); M = importlib.import_module("wpo.models.house_model"); HY = importlib.import_module("wpo.history.measured_history")
 
 # synthetic 5-minute series from a known water node: capacity 0.2 kWh/K, U 0.16 kW/K^1.3, room 20.5, the heat pump
 # switching between 3 kW (2 h) and off (1 h)

@@ -11,9 +11,9 @@ import importlib, math, os, random, sys, types
 
 PKG = os.path.join(os.path.dirname(__file__), "..", "custom_components", "wp_optimizer")
 pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG]; sys.modules["wpo"] = pkg
-FC = importlib.import_module("wpo.freqctl")
-CK = importlib.import_module("wpo.checkctl")
-T = importlib.import_module("wpo.target")
+FC = importlib.import_module("wpo.heatpump.frequency_control")
+CK = importlib.import_module("wpo.heatpump.check_control")
+T = importlib.import_module("wpo.heatpump.water_target")
 
 
 class Panasonic:

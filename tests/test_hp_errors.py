@@ -1,4 +1,4 @@
-"""Heat-pump errors (errors.py): TOP44 parsed, a new code shown for 24 h with its meaning per Series (service-manual
+"""Heat-pump errors (heatpump/errors.py): TOP44 parsed, a new code shown for 24 h with its meaning per Series (service-manual
 table with source), a code present at the first start kept without a banner, the same code after a restart not new,
 the repair issue created and deleted, the table complete for every listed code."""
 import importlib, os, sys, types
@@ -9,7 +9,7 @@ import ha_stub
 ha_stub.install()
 PKG = os.path.join(HERE, "..", "custom_components", "wp_optimizer")
 pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG]; sys.modules["wpo"] = pkg
-E = importlib.import_module("wpo.errors")
+E = importlib.import_module("wpo.heatpump.errors")
 H = 3600
 
 assert E.parse("H62") == "H62" and E.parse(" f12 ") == "F12" and E.parse("No error") is None and E.parse("H00") is None

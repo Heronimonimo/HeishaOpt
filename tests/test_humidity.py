@@ -4,8 +4,8 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import ha_stub; ha_stub.install()
 pkg = types.ModuleType("wpo"); pkg.__path__ = [os.path.join(HERE, "..", "custom_components", "wp_optimizer")]; sys.modules["wpo"] = pkg
 from unit_fixture import DefaultUnit  # noqa: E402
-I = importlib.import_module("wpo.inputs"); O = importlib.import_module("wpo.optimizer")
-M = importlib.import_module("wpo.model")
+I = importlib.import_module("wpo.plan.inputs"); O = importlib.import_module("wpo.plan.optimizer")
+M = importlib.import_module("wpo.models.house_model")
 random.seed(5)
 
 p = M.Params(unit=DefaultUnit()); s = O.Settings(min_on_steps=1, min_off_steps=1)

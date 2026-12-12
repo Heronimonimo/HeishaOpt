@@ -4,8 +4,8 @@ import importlib, os, sys, types
 PKG = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), "..", "custom_components", "wp_optimizer")
 pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG]; sys.modules["wpo"] = pkg
 from unit_fixture import DefaultUnit  # noqa: E402  (the stand-in heat pump; the integration has only unit maps)
-T = importlib.import_module("wpo.target")
-FC = importlib.import_module("wpo.freqctl")
+T = importlib.import_module("wpo.heatpump.water_target")
+FC = importlib.import_module("wpo.heatpump.frequency_control")
 s = T.TargetSettings()
 step = {"q_set": 3.0, "flow": 30.0}
 minload = {"q_set": 2.1, "flow": 26.0}
@@ -91,8 +91,8 @@ assert pu.update(115, False, s) is None
 print("water target tests ok (hold gap checked for 1200 outlet values)")
 
 # ---- control by frequency (aimed at the heat pump's checks; the closed loop is in test_checkctl.py)
-FC = importlib.import_module("wpo.freqctl")
-CK = importlib.import_module("wpo.checkctl")
+FC = importlib.import_module("wpo.heatpump.frequency_control")
+CK = importlib.import_module("wpo.heatpump.check_control")
 sf = T.TargetSettings(control="frequency")
 st42 = {"q_set": 4.2, "flow": 34.0, "mode": "normal"}
 
@@ -168,7 +168,7 @@ for k in range(0, 300, 5):
     a.add(k, 20.0 if (k // 5) % 2 else 21.0)
 assert abs(a.mean(300) - 20.5) < 0.1, a.mean(300)
 a = FC.HzAvg(30); a.add(0, 30.0); assert a.mean(500) == 30.0; a.add(500, 40.0); assert abs(a.mean(515) - 35.0) < 1e-9
-M = importlib.import_module("wpo.model")
+M = importlib.import_module("wpo.models.house_model")
 pl = M.Params(unit=DefaultUnit(hz_kw0=0.1097, hz_kw1=0.0048))                  # a line through zero
 assert abs(FC.hz_for(4.2, 6.0, pl) - 30.32) < 0.05
 po = M.Params(unit=DefaultUnit(hz_kw0=0.0932, hz_kw1=0.0037, hz_c=0.4786))     # with the offset (fitted this season)

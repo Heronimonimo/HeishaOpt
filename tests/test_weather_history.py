@@ -1,10 +1,10 @@
-"""The local weather history (weather_history.py, step 7): Open-Meteo's past days on the first fetch (92) and after a gap,
+"""The local weather history (history/weather_history.py, step 7): Open-Meteo's past days on the first fetch (92) and after a gap,
 one day otherwise; past hours added and merged, the future left out, kept 400 days; the coldest temperature; stored."""
 import importlib, os, sys, types
 PKG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "custom_components", "wp_optimizer")
 pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG]; sys.modules["wpo"] = pkg
-W = importlib.import_module("wpo.weather_history")
-OM = importlib.import_module("wpo.openmeteo")
+W = importlib.import_module("wpo.history.weather_history")
+OM = importlib.import_module("wpo.plan.open_meteo")
 
 H = 3600
 now = 1000 * 86400.0

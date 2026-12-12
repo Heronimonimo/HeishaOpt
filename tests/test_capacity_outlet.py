@@ -5,9 +5,9 @@ import importlib, os, sys, types
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import ha_stub; ha_stub.install()
 pkg = types.ModuleType("wpo"); pkg.__path__ = [os.path.join(HERE, "..", "custom_components", "wp_optimizer")]; sys.modules["wpo"] = pkg
-F = importlib.import_module("wpo.fitting")
-M = importlib.import_module("wpo.model")
-opt = importlib.import_module("wpo.optimizer")
+F = importlib.import_module("wpo.history.fit_run")
+M = importlib.import_module("wpo.models.house_model")
+opt = importlib.import_module("wpo.plan.optimizer")
 
 
 class Unit:                                     # heat: 0.15 kW/Hz, 0.06 kW less per K of outlet above 25 °C

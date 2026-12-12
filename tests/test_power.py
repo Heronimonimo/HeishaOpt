@@ -3,7 +3,7 @@ import importlib, os, sys, types
 
 PKG = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), "..", "custom_components", "wp_optimizer")
 pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG]; sys.modules["wpo"] = pkg
-P = importlib.import_module("wpo.power"); D = importlib.import_module("wpo.discovery")
+P = importlib.import_module("wpo.models.power_units"); D = importlib.import_module("wpo.ha.discovery")
 
 assert P.unit_kind("W") == ("power", 0.001) and P.unit_kind("kWh") == ("energy", 1.0) and P.unit_kind("Wh") == ("energy", 0.001)
 # S0 meter at 1000 imp/kWh: 1.2 kW for 10 min, then off for 5 min, then 2.4 kW; readings every pulse (Wh)

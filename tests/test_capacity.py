@@ -5,13 +5,13 @@ import importlib, math, os, random, sys, types
 PKG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "custom_components", "wp_optimizer")
 pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG]; sys.modules["wpo"] = pkg
 from unit_fixture import DefaultUnit  # noqa: E402  (the stand-in heat pump; the integration has only unit maps)
-cap = importlib.import_module("wpo.capacity")
-model = importlib.import_module("wpo.model")
-opt = importlib.import_module("wpo.optimizer")
+cap = importlib.import_module("wpo.models.capacity")
+model = importlib.import_module("wpo.models.house_model")
+opt = importlib.import_module("wpo.plan.optimizer")
 K = [(-11, 69.0), (-4, 59.0), (4, 47.0), (None, 35.0)]     # a fixture step list (whole Hz)
 # (the real steps come with the Model in the manifest: frequency max_steps; the 5J's checked below)
-MF_ = importlib.import_module("wpo.mapfile")
-FL_ = importlib.import_module("wpo.frequency_limits")
+MF_ = importlib.import_module("wpo.models.unit_map")
+FL_ = importlib.import_module("wpo.models.frequency_limits")
 K5 = FL_.file_steps(MF_.entry_for("MDC05J3E5")["frequency"]["max_steps"])
 assert K5 == [(-11.0, 68.5), (-4.0, 58.5), (4.0, 46.5), (None, 33.5)], K5
 

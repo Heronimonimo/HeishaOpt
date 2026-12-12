@@ -5,7 +5,7 @@ import importlib, os, sys, types
 
 PKG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "custom_components", "wp_optimizer")
 pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG]; sys.modules["wpo"] = pkg
-C = importlib.import_module("wpo.control")
+C = importlib.import_module("wpo.heatpump.controller")
 CS = C.ControlSettings(t_low=20, flow_max=40, fallback_target=35)
 
 # ---- water target: every change goes at once; not again while its echo is pending
@@ -137,7 +137,7 @@ c.decide(100, C.Want(target=None), C.Now(target=25.0), CS, dry=False)    # fallb
 c.decide(200, C.Want(target=None), C.Now(target=35.0), CS, dry=False)
 out = c.decide(200 + 10800, C.Want(target=28.0), C.Now(target=33.0), CS, dry=False)
 assert out == [("target", 28.0)] and not c.is_paused(200 + 10800, "target"), (out, c.paused)
-# a restart or going live is a fresh Controller (live.py): nothing paused, it takes control at once
+# a restart or going live is a fresh Controller (heatpump/live.py): nothing paused, it takes control at once
 c = C.Controller()
 assert c.decide(0, C.Want(target=28.0, alt=False), C.Now(target=33.0, alt=False), CS, dry=False) == [("target", 28.0)]
 

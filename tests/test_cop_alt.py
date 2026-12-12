@@ -10,10 +10,10 @@ ha_stub.install()
 PKG = os.path.join(HERE, "..", "custom_components", "wp_optimizer")
 pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools", "modelbuild", "hw")]; sys.modules["wpo"] = pkg
 from unit_fixture import DefaultUnit  # noqa: E402  (the stand-in heat pump; the integration has only unit maps)
-M = importlib.import_module("wpo.model")
-F = importlib.import_module("wpo.fit")
-O = importlib.import_module("wpo.optimizer")
-CAP = importlib.import_module("wpo.capacity")
+M = importlib.import_module("wpo.models.house_model")
+F = importlib.import_module("wpo.models.fit")
+O = importlib.import_module("wpo.plan.optimizer")
+CAP = importlib.import_module("wpo.models.capacity")
 C = importlib.import_module("wpo.coordinator")
 
 p = M.Params(unit=DefaultUnit(hz_kw0=0.14, hz_kw1=0.0046))
@@ -67,7 +67,7 @@ assert a.update(None, 3.0, off, "off") == "on"   # kept
 # ---- steering the alternative sensor by the wanted frequency against the frequency limit (MDC05: 35 Hz above a
 # reading of 4, 47 Hz up to 4, 59 up to −4)
 HC_ = importlib.import_module("wpo.hardware_config")
-FL_ = importlib.import_module("wpo.frequency_limits")
+FL_ = importlib.import_module("wpo.models.frequency_limits")
 K = FL_.file_steps(HC_.load_models()["MDC05J3E5"]["frequency_max_steps"])   # the 5J steps: the Model file
 assert CAP.alt_need(K, 30.0, 8.0, 3.0) is False                  # 30 Hz is within 35 Hz: not needed
 assert CAP.alt_need(K, 40.0, 8.0, 3.0) is True                   # 40 Hz needs the 47 Hz step

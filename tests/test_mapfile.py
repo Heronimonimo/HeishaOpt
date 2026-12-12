@@ -1,9 +1,9 @@
-"""Unit maps downloaded per Model (mapfile.py, ADR-0009): the manifest (a Model in it is supported; which HeishaMon
+"""Unit maps downloaded per Model (models/unit_map.py, ADR-0009): the manifest (a Model in it is supported; which HeishaMon
 string is which Model), the file format, the hash check and the lookup with the pump flow as an axis."""
 import array, gzip, hashlib, importlib, json, math, os, sys, types
 PKG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "custom_components", "wp_optimizer")
 pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG]; sys.modules.setdefault("wpo", pkg)
-MF = importlib.import_module("wpo.mapfile")
+MF = importlib.import_module("wpo.models.unit_map")
 CW = 4.186 / 60.0
 
 # ---- a synthetic map: heat = 0.1·Hz·(1 + 0.01·air), elec = heat / COP, COP = 3 + 0.05·(air) − 0.03·(ret − 30)

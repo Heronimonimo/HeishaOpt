@@ -1,10 +1,10 @@
-"""The heating curve from the House model (heatcurve.py, step 7): the cold point at the coldest local outdoor
+"""The heating curve from the House model (models/heat_curve.py, step 7): the cold point at the coldest local outdoor
 temperature (floor −20 °C) with the needed flow, the warm point where the needed flow reaches room + Heat_Delta + 0.5,
 whole degrees, only points that move at least 0.5 K are written."""
 import importlib, math, os, sys, types
 PKG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "custom_components", "wp_optimizer")
 pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG]; sys.modules["wpo"] = pkg
-HC = importlib.import_module("wpo.heatcurve")
+HC = importlib.import_module("wpo.models.heat_curve")
 
 # the developer's house: heat loss 0.233 kW/K, gains 1.1 kW, room 21.25, emitters U 0.267 n 1.2, 10.5 l/min
 house = dict(heat_loss=0.233, gain=1.1, room=21.25, u=0.267, n=1.2, lpm=10.5)
