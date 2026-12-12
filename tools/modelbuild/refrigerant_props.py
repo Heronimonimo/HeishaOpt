@@ -23,6 +23,10 @@ import json
 import os
 import time
 
+from . import core
+
+T0 = core.load_module('physics').T0_K   # 0 °C in K (physics.yaml)
+
 IDX = [(i, j) for i in range(5) for j in range(5 - i)]
 
 
@@ -50,7 +54,7 @@ def fluid_table(fluid: str) -> dict:
     from CoolProp.CoolProp import PropsSI as P
     tmax = TMAX_C.get(fluid, 70.0)
     t = np.linspace(-45.0, tmax, 400)
-    T = t + 273.15
+    T = t + T0
     psat = np.array([P('P', 'T', x, 'Q', 0, fluid) for x in T]) / 1e6
     hl = np.array([P('H', 'T', x, 'Q', 0, fluid) for x in T]) / 1e3
     hv = np.array([P('H', 'T', x, 'Q', 1, fluid) for x in T]) / 1e3
@@ -70,17 +74,17 @@ def fluid_table(fluid: str) -> dict:
     # superheated vapour at discharge pressures: from saturation at 10 °C up to PMAX_MPA (above the critical pressure:
     #   from 0.5 K above the critical temperature), superheat 0.5..90 K
     ps, ss, hs, ts = [], [], [], []
-    pcrit, tcrit = P('Pcrit', fluid), P('Tcrit', fluid) - 273.15
+    pcrit, tcrit = P('Pcrit', fluid), P('Tcrit', fluid) - T0
     p_lo = P('P', 'T', 283.15, 'Q', 1, fluid)
-    p_hi = PMAX_MPA.get(fluid, P('P', 'T', tmax - 5.0 + 273.15, 'Q', 1, fluid) / 1e6) * 1e6
+    p_hi = PMAX_MPA.get(fluid, P('P', 'T', tmax - 5.0 + T0, 'Q', 1, fluid) / 1e6) * 1e6
     for p in np.linspace(p_lo, p_hi, 30):
-        tc = P('T', 'P', p, 'Q', 1, fluid) - 273.15 if p < 0.995 * pcrit else tcrit
+        tc = P('T', 'P', p, 'Q', 1, fluid) - T0 if p < 0.995 * pcrit else tcrit
         for dt in np.linspace(0.5, 90.0, 40):
-            Tx = tc + dt + 273.15
+            Tx = tc + dt + T0
             ps.append(p / 1e6)
             hs.append(P('H', 'T', Tx, 'P', p, fluid) / 1e3)
             ss.append(P('S', 'T', Tx, 'P', p, fluid) / 1e3)
-            ts.append(Tx - 273.15)
+            ts.append(Tx - T0)
     ps, ss, hs, ts = map(np.array, (ps, ss, hs, ts))
     s0 = round(float(np.mean(ss)), 1)
     h0 = round(float(np.mean(hs)) / 10.0) * 10.0
@@ -91,14 +95,14 @@ def fluid_table(fluid: str) -> dict:
     out['tph'] = [float(v) for v in c]
     err['tph_K'], err['tph_rms'] = e, rms
     out['s0'], out['h0'] = s0, h0
-    cps = [P('C', 'T', te + 273.15 + sh, 'P', P('P', 'T', te + 273.15, 'Q', 1, fluid), fluid) / 1e3
+    cps = [P('C', 'T', te + T0 + sh, 'P', P('P', 'T', te + T0, 'Q', 1, fluid), fluid) / 1e3
            for te in np.linspace(-25, 15, 9) for sh in np.linspace(0.5, 10, 5)]
     out['cpv'] = round(float(np.mean(cps)), 3)
     hfg = lambda f: (P('H', 'T', 308.15, 'Q', 1, f) - P('H', 'T', 308.15, 'Q', 0, f)) / 1e3
     out['m_ref'] = round(0.012 * hfg('R32') / hfg(fluid), 5)
     out['p_range_MPa'] = [round(float(ps.min()), 3), round(float(ps.max()), 3)]
     out['check_failed'] = {k: round(err[k], 3) for k, lim in SH_MAX_ERR.items() if err[k] > lim}
-    out['critical_C'] = round(P('Tcrit', fluid) - 273.15, 2)
+    out['critical_C'] = round(P('Tcrit', fluid) - T0, 2)
     return {'coef': out, 'max_err': {k: round(v, 4) for k, v in err.items()}}
 
 
@@ -126,7 +130,6 @@ def fluid_document(fluid: str, coef: dict, header: dict) -> dict:
 
 
 def write_yaml(fluid: str, coef: dict, header: dict, directory: str = YAML_DIR) -> str:
-    from . import core
     cfg = core.load_module('config')
     path = os.path.join(directory, fluid + '.yaml')
     os.makedirs(directory, exist_ok=True)
@@ -139,7 +142,6 @@ def write_yaml(fluid: str, coef: dict, header: dict, directory: str = YAML_DIR) 
 
 def check_r32(tab: dict) -> dict:
     """The shipped R32 fits (hardware/refrigerants/R32.yaml) against this generator's R32: max differences over the working range."""
-    from . import core
     RF = core.load_module('cycle_model')
     core.load_module('hardware_config').register_all()
     c = tab['coef']

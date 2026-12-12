@@ -182,9 +182,9 @@ def cycle(par, te, tc, f, tl=None):
     pc, etav, etai = _state(par, te, tc, f)
     sh = par.get('sh', SH)
     tsuc = te + sh
-    rho = RF.rho_v(te) * (te + 273.15) / (tsuc + 273.15)
+    rho = RF.rho_v(te) * v9.PH.kelvin(te) / v9.PH.kelvin(tsuc)
     hs = RF.h_v(te) + CPV * sh
-    dh_is = RF.h_ps(pc, RF.s_v(te) + CPV * math.log((tsuc + 273.15) / (te + 273.15))) - hs
+    dh_is = RF.h_ps(pc, RF.s_v(te) + CPV * math.log(v9.PH.kelvin(tsuc) / v9.PH.kelvin(te))) - hs
     w = dh_is / etai
     m = V * par.get('hzs', 1.044152) * rho * etav
     return m * (hs + 0.95 * w - RF.h_l(tc - SC if tl is None else tl)), m * w
@@ -195,7 +195,7 @@ def discharge_temp(par, te, tc, f):
     sh = par.get('sh', SH)
     tsuc = te + sh
     hs = RF.h_v(te) + CPV * sh
-    dh_is = RF.h_ps(pc, RF.s_v(te) + CPV * math.log((tsuc + 273.15) / (te + 273.15))) - hs
+    dh_is = RF.h_ps(pc, RF.s_v(te) + CPV * math.log(v9.PH.kelvin(tsuc) / v9.PH.kelvin(te))) - hs
     return RF.t_ph(pc, hs + 0.95 * dh_is / etai)
 
 
@@ -369,9 +369,9 @@ def power_cool(par, q, ta, tw, xref=5.0, model=None):
         tc = ts + 2 + b * x * sp
         pc, etav, etai = _state(par, te, tc, f)
         tsuc = te + SH
-        rho = RF.rho_v(te) * (te + 273.15) / (tsuc + 273.15)
+        rho = RF.rho_v(te) * v9.PH.kelvin(te) / v9.PH.kelvin(tsuc)
         hs = RF.h_v(te) + CPV * SH
-        w = (RF.h_ps(pc, RF.s_v(te) + CPV * math.log((tsuc + 273.15) / (te + 273.15))) - hs) / etai
+        w = (RF.h_ps(pc, RF.s_v(te) + CPV * math.log(v9.PH.kelvin(tsuc) / v9.PH.kelvin(te))) - hs) / etai
         m = V * par.get('hzs', 1.044152) * rho * etav
         qhz, phz = m * (hs - RF.h_l(tc - SC)), m * w
         f = q / qhz
@@ -387,9 +387,9 @@ def datasheet(par):
     f = DS['rps'] / par.get('hzs', 1.044152)
     pc, etav, etai = _state(par, DS['te'], DS['tc'], f)
     ts = DS['te'] + DS['sh']
-    rho = RF.rho_v(DS['te']) * (DS['te'] + 273.15) / (ts + 273.15)
+    rho = RF.rho_v(DS['te']) * v9.PH.kelvin(DS['te']) / v9.PH.kelvin(ts)
     hs = RF.h_v(DS['te']) + CPV * DS['sh']
-    dh_is = RF.h_ps(pc, RF.s_v(DS['te']) + CPV * math.log((ts + 273.15) / (DS['te'] + 273.15))) - hs
+    dh_is = RF.h_ps(pc, RF.s_v(DS['te']) + CPV * math.log(v9.PH.kelvin(ts) / v9.PH.kelvin(DS['te']))) - hs
     m = V * DS['rps'] * rho * etav * (par.get('hzs', 1.044152) / 1.044152 if par.get('ds_flow') else 1.0)
     return m * (hs - RF.h_l(DS['tl'])), m * dh_is / etai + par.get('pf', 0.0) * f / 50.0
 

@@ -26,6 +26,9 @@ import os
 import statistics as S
 
 from . import oem_data as oem
+from . import core
+
+CW = core.load_module('physics').CW   # kW per (l/min · K) (physics.yaml)
 
 # Backup heater per Model code (kW per stage; the installer may select a lower stage). Panasonic Aquarea model codes
 # carry the backup-heater size as the digit before the supply suffix (E5 1-phase / E8 3-phase): WH-MDC07J3E5 = 3 kW,
@@ -200,9 +203,9 @@ def unit(sid: int, cache: str, interval: int, meta: dict) -> dict:
     keep = (oem.STABLE_K, oem.NO_HEATER, oem.IDLE_HEAT, oem.BACKUP_HEATER)
     try:
         oem.STABLE_K, oem.NO_HEATER, oem.IDLE_HEAT, oem.BACKUP_HEATER = 1.0, True, True, False
-        n0 = len(oem.steady_rows(paths, 4.18 / 60, interval=interval))
+        n0 = len(oem.steady_rows(paths, CW, interval=interval))
         oem.BACKUP_HEATER = True
-        n1 = len(oem.steady_rows(paths, 4.18 / 60, interval=interval))
+        n1 = len(oem.steady_rows(paths, CW, interval=interval))
     finally:
         oem.STABLE_K, oem.NO_HEATER, oem.IDLE_HEAT, oem.BACKUP_HEATER = keep
     res['steady_rows'] = {'g11_filters': n0, 'plus_backup_heater': n1,

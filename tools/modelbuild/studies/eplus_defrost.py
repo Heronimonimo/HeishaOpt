@@ -34,16 +34,12 @@ RH_BINS = [(0, 75), (75, 88), (88, 101)]
 EPS = {}
 
 
-def psat(t: float) -> float:
-    """Pa, over water (t >= 0) or ice (Magnus / Sonntag-type coefficients)."""
-    if t >= 0:
-        return 611.2 * math.exp(17.62 * t / (243.12 + t))
-    return 611.2 * math.exp(22.46 * t / (272.62 + t))
+psat = SV9.v9.PH.psat                         # Pa, over water (t >= 0) or ice (physics.py)
 
 
-def w(t: float, rh: float, p: float = 101325.0) -> float:
+def w(t: float, rh: float, p: float | None = None) -> float:
     pv = rh * psat(t)
-    return 0.622 * pv / (p - pv)
+    return SV9.v9.PH.humidity_ratio(pv, SV9.v9.PH.P_ATM if p is None else p)
 
 
 def eplus_tfrac(t_out: float, rh: float) -> float:

@@ -17,6 +17,7 @@ import math
 import statistics as _st
 from datetime import datetime, timedelta
 
+from .physics import P_ATM_MPA            # gauge → absolute (physics.yaml)
 from .config import CFG
 from .power import unit_kind
 from .const import (SRC_BOILER_ACTIVE, SRC_BOILER_HEAT, SRC_DHW, SRC_ELEC, SRC_FREQ, SRC_HEAT, SRC_INLET, SRC_IRR, SRC_OUTDOOR,
@@ -242,7 +243,6 @@ APPROACH_MIN = _WC["approach_min_k"]       # K: the plate condenser's least appr
 APPROACH_TOL = _WC["approach_tol_k"]       # K: the corrected outlet may exceed that bound by this
 JUMP_K = _WC["jump_k"]                     # K: a day's estimate this far from the day before: a change
 LOW_OUTPUT_RATIO = _WC["low_output_ratio"]  # low output for the physics bound: up to this × the Model's lowest Hz
-G_MPA = 0.101325                           # standard atmosphere, MPa (gauge → absolute)
 
 
 def tsat_from(poly: dict | None):
@@ -310,7 +310,7 @@ class WaterCal:
                     or p is None or r.get("flow") is None
                     or (r.get("dhw") or 0) > 0.05):
                 continue
-            tc = self.tsat(p / 1000.0 + G_MPA)
+            tc = self.tsat(p / 1000.0 + P_ATM_MPA)
             off = self._at(est, r["ts"])
             slack.append((r["flow"] - off) - (tc - APPROACH_MIN))
         if slack:

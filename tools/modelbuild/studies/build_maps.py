@@ -44,7 +44,7 @@ def read_yaml(path: str) -> dict:
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..'))
 HW = os.path.join(ROOT, 'tools/modelbuild/hw/hardware')
-CW = 4.186 / 60.0                     # kW per (l/min · K)
+CW = core.load_module('physics').CW       # kW per (l/min · K) (physics.yaml)
 OUT = 'models'                        # the workflow uploads models/ (and models/*.map.gz)
 
 

@@ -24,6 +24,7 @@ import time
 from .. import core
 
 RF = core.load_module('cycle_model')
+PH = core.load_module('physics')        # the physical constants and moist-air formulas (physics.yaml)
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 V, HZS = 2.4e-5, 1.044152          # J Series file: 9KD240 24.0 cm³; hzs from the J fit (rps per HeishaMon Hz)
 SC, SH, CPV = 3.0, 5.0, 1.1
@@ -31,37 +32,33 @@ DS = dict(te=7.0, tc=55.0, sh=8.0, tl=55.0, rps=57.5, q=6.845, p=2.489)   # Pana
 
 
 # ------------------------------------------------------------------------ moist air (same as the simple model)
-def psat_w(t):
-    return 611.2 * math.exp(22.46 * t / (272.62 + t)) if t < 0 else 611.2 * math.exp(17.62 * t / (243.12 + t))
-
-
-def h_air(t, w):
-    return 1006 * t + w * (2.501e6 + 1860 * t)
+psat_w = PH.psat
+h_air = PH.h_air
 
 
 def h_sat(ts):
     w = w_of(psat_w(ts))
-    return h_air(ts, w) - (3.335e5 * w if ts < 0 else 0.0)
+    return h_air(ts, w) - (H_FUS * w if ts < 0 else 0.0)
 
 
 # the integration's safeguarded Newton coil solve (simple_model.py, branch simple-model), same result as the bisection
-P_ATM, CP_AIR, CP_VAP, H_VAP, H_FUS = 101325.0, 1006.0, 1860.0, 2.501e6, 3.335e5
+P_ATM, CP_AIR, CP_VAP, H_VAP, H_FUS = PH.P_ATM, PH.CP_AIR, PH.CP_VAP, PH.H_VAP, PH.H_FUS
 SURFACE_SPAN_K, BISECT_STEPS, NEWTON_TOL_K, NEWTON_MAX, STEP_BRACKET_K = 40.0, 22, 1.0e-4, 40, 0.05
 def _dpsat(t: float, p: float) -> float:
     """d psat / dt at t (p = psat_w(t))."""
-    return p * (22.46 * 272.62 / (272.62 + t) ** 2 if t < 0 else 17.62 * 243.12 / (243.12 + t) ** 2)
+    return PH.dpsat(t, p)
 
 
 def w_of(p: float) -> float:
     """Humidity ratio (kg water per kg dry air) at vapour pressure p (Pa)."""
-    return 0.622 * p / (P_ATM - p)
+    return PH.humidity_ratio(p)
 
 
 def _h_sat_d(ts: float) -> tuple[float, float]:
     """h_sat and its slope (J/(kg·K)) at ts (the step at 0 °C has no slope)."""
     p = psat_w(ts)
     w = w_of(p)
-    dw = 0.622 * P_ATM / (P_ATM - p) ** 2 * _dpsat(ts, p)
+    dw = PH.EPS * P_ATM / (P_ATM - p) ** 2 * _dpsat(ts, p)
     lat = H_VAP + CP_VAP * ts - (H_FUS if ts < 0 else 0.0)
     return CP_AIR * ts + w * lat, CP_AIR + CP_VAP * w + lat * dw
 
@@ -129,7 +126,7 @@ def rh_test(ta):
     wb = {2: 1.0, 7: 6.0, -7: -8.0, 12: 11.0}.get(round(ta))
     if wb is None:
         return 0.6 if ta < -10 else 0.84
-    pv = psat_w(wb) - 0.00066 * 101325 * (ta - wb)
+    pv = psat_w(wb) - PH.PSYCHRO_A * P_ATM * (ta - wb)
     return max(0.05, min(1.0, pv / psat_w(ta)))
 
 
@@ -145,9 +142,9 @@ def cycle(par, te, tc):
     r = pc / pe
     etav = max(0.2, 1 - par['cv'] * (r ** (1 / 1.15) - 1))
     tsuc = te + SH
-    rho = RF.rho_v(te) * (te + 273.15) / (tsuc + 273.15)
+    rho = RF.rho_v(te) * PH.kelvin(te) / PH.kelvin(tsuc)
     hs = RF.h_v(te) + CPV * SH
-    dh_is = RF.h_ps(pc, RF.s_v(te) + CPV * math.log((tsuc + 273.15) / (te + 273.15))) - hs
+    dh_is = RF.h_ps(pc, RF.s_v(te) + CPV * math.log(PH.kelvin(tsuc) / PH.kelvin(te))) - hs
     etai = max(0.2, par['e0'] - par['e1'] * (math.log(r) - math.log(3.0)) ** 2)
     w = dh_is / etai
     m = V * HZS * rho * etav                        # kg/s per Hz
@@ -178,9 +175,9 @@ def datasheet(par):
     r = pc / pe
     etav = max(0.2, 1 - par['cv'] * (r ** (1 / 1.15) - 1))
     ts = DS['te'] + DS['sh']
-    rho = RF.rho_v(DS['te']) * (DS['te'] + 273.15) / (ts + 273.15)
+    rho = RF.rho_v(DS['te']) * PH.kelvin(DS['te']) / PH.kelvin(ts)
     hs = RF.h_v(DS['te']) + CPV * DS['sh']
-    dh_is = RF.h_ps(pc, RF.s_v(DS['te']) + CPV * math.log((ts + 273.15) / (DS['te'] + 273.15))) - hs
+    dh_is = RF.h_ps(pc, RF.s_v(DS['te']) + CPV * math.log(PH.kelvin(ts) / PH.kelvin(DS['te']))) - hs
     etai = max(0.2, par['e0'] - par['e1'] * (math.log(r) - math.log(3.0)) ** 2)
     m = V * DS['rps'] * rho * etav
     return m * (hs - RF.h_l(DS['tl'])), m * dh_is / etai

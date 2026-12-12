@@ -1,0 +1,26 @@
+# Physical constants: the one definition for the integration and the model build (physics.py reads this file; no
+# module writes these numbers itself). The values are the ones the Simple model and its maps were fitted with.
+# Same YAML subset as settings.yaml (config.py).
+version: 1
+
+water:
+  cp_kj_per_kg_k: 4.186            # specific heat of water (at ~35 °C: 4.178; 4.186 is the usual engineering value)
+  density_kg_per_l: 1.0            # l/min of water → kg/min (the flow sensors read l/min)
+
+air:
+  pressure_pa: 101325.0            # standard atmosphere (the outdoor air pressure; gauge → absolute)
+  cp_dry_j_per_kg_k: 1006.0        # dry air
+  cp_vapour_j_per_kg_k: 1860.0     # water vapour
+  density_0c_kg_per_m3: 1.2754     # dry air at 0 °C and the standard atmosphere
+  molar_mass_ratio: 0.622          # water vapour / dry air (humidity ratio = 0.622 · pv / (p − pv))
+  psychrometer_coefficient_per_k: 0.00066   # psychrometric equation pv = psat(Tw) − A · p · (T − Tw)
+
+water_phase:
+  latent_vaporisation_j_per_kg: 2501000.0   # at 0 °C
+  latent_fusion_j_per_kg: 333500.0          # ice ↔ water
+  # saturation vapour pressure (Magnus form): psat = a · exp(b · t / (c + t)) Pa
+  magnus_over_water: [611.2, 17.62, 243.12]   # t ≥ 0 °C
+  magnus_over_ice: [611.2, 22.46, 272.62]     # t < 0 °C
+
+temperature:
+  zero_celsius_k: 273.15

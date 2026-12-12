@@ -33,13 +33,13 @@ def series(days=3, noise=0.0, seed=1):
         q = 3.0 if (k // 12) % 3 != 2 else 0.0
         x2, _ = M.water_step(truth, x, q, 1 / 12)
         w = 20.5 + 0.5 * (x + x2) + g.gauss(0, noise)
-        dt = q / (14.0 * 4.18 / 60)
+        dt = q / (14.0 * 4.186 / 60)
         out.append({"ts": 1.79e9 + k * 300, "room": 20.5, "q": q, "flow": w + dt / 2, "inlet": w - dt / 2,
                     "flow_min": w + dt / 2 - 0.1, "dhw": 0.0, "lpm": 14.0})
         x = x2
     return out
 start = M.Params(water_mass=0.1, emitter_u=0.11, emitter_n=1.3, heat_loss=0.22,
-                 loop_dt=[[0.0, 0.0], [3.0, 3.0 / (14 * 4.18 / 60)], [6.0, 6.0 / (14 * 4.18 / 60)]])
+                 loop_dt=[[0.0, 0.0], [3.0, 3.0 / (14 * 4.186 / 60)], [6.0, 6.0 / (14 * 4.186 / 60)]])
 rows5 = series()
 wl = F.fit_water_loop(rows5, start, 1.2, True, False)                       # accepted: EN 442 range, certain
 assert wl["emitter_u_ok"] and wl["emitter_u"] is not None and wl["emitter_u_rel_sd"] < 0.10, wl

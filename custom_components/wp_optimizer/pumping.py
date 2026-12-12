@@ -26,6 +26,7 @@ import time as _time
 
 from homeassistant.util import dt as dt_util
 
+from .physics import CW
 from .config import CFG
 from .const import (SRC_HEX_OUT, SRC_OUTDOOR, SRC_DHW_INSTALLED, SRC_ELEC, SRC_HP_SWITCH, SRC_INLET, SRC_OUTLET, SRC_PUMP, SRC_PUMP_DUTY,
                     SRC_PUMP_SPEED)
@@ -71,7 +72,7 @@ def cal_drop(ct: dict | None) -> dict | None:
         sxx = sum((x - mx) ** 2 for x in xs)
         if sxx > 1e-9:
             k = sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / sxx
-            out["loss_w_per_k"] = round(k * 4.18 / 60 * 1000)      # W/K: heat lost from the water to the air
+            out["loss_w_per_k"] = round(k * CW * 1000)      # W/K: heat lost from the water to the air
             out["constant_drop_k"] = round(my - k * mx, 2)          # K: a difference independent of flow (sensors)
     return out
 

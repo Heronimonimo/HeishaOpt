@@ -14,6 +14,9 @@ import os
 import statistics as S
 
 from . import oem_data as oem
+from . import core
+
+CW = core.load_module('physics').CW   # kW per (l/min · K) (physics.yaml)
 
 FEATS = ('q', 'flowT', 'lpm', 'out', 'rh', 'wind')
 
@@ -22,7 +25,7 @@ DEF_MIN_S = 120          # a defrost lasts at least 2 minutes ...
 DEF_MIN_KWH = 0.05       # ... and takes at least 0.05 kWh back from the water
 
 
-def hourly_rows(paths, interval: int = 60, cw: float = 4.18 / 60, keep_defrost: bool = False) -> list[dict]:
+def hourly_rows(paths, interval: int = 60, cw: float = CW, keep_defrost: bool = False) -> list[dict]:
     """Hourly sums for the plan. keep_defrost: keep the hours with negative heat (defrosts; cooling hours stay out
     through the cooling flag); the heat is then the net heat, and 'defrosts' counts the negative-heat episodes."""
     raw = oem.load(paths)

@@ -12,6 +12,7 @@ import copy
 import math
 
 from .config import CFG
+from .physics import CW                    # kW per (l/min · K) (physics.yaml)
 from .frequency_limits import step_at
 
 _U = CFG["unit_map"]
@@ -19,7 +20,6 @@ RH_DEFAULT = float(_U["rh_default"])       # % RH for a lookup without the outdo
 REF_FLOW = float(_U["ref_flow_c"])         # °C outlet when a caller has none
 DEFAULT_LPM = float(_U["default_lpm"])     # l/min when the pump's usual flow is unknown
 BY_HEAT_ITER = 4                           # Newton steps for the frequency at a heat (by_heat)
-CW = 4.186 / 60.0                          # kW per (l/min · K)
 COP_RANGE = tuple(CFG["heat_pump"]["model_cop_range"])
 
 
