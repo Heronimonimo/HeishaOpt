@@ -6,7 +6,7 @@ outer: 1
 seed: 0
 interval: 60                # s: 1-minute data (decided 9 Dec 2026)
 python: "3.12"
-module: "studies.build_maps"
+module: "build_maps"
 days: 0
 reports:                    # user model reports (user_reports.py, docs/model-reports.md)
   demote_bias_pct: 15.0       # a report whose electricity bias is beyond +/- this (%) contradicts the map: it does not validate the Model

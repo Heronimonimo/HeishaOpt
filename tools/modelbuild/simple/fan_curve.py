@@ -1,4 +1,4 @@
-"""Simple steady model v9c (study): v9b with one shared fan curve over the frequency instead of a fan scale per Model.
+"""The Simple model's fan curve (v9c): v9b with one shared fan curve over the frequency instead of a fan scale per Model.
 
 The 05/07/09 J run the same fan control: the higher rated fan speed of the bigger Models (520 / 560 / 670 rpm) comes
 from their rating at a higher compressor frequency (≈ 33 / 47 / 60 Hz for 5 / 7 / 9 kW), not from another fan. The
@@ -9,7 +9,7 @@ three rated points give one curve rpm(f) (linear between them, extrapolated with
 
 v9b:
 
-v9 (studies/simple_v9.py) missed a speed effect: at 57.5 rps the compressor datasheet has 9 % less capacity and 12 %
+v9 (simple/cycle.py) missed a speed effect: at 57.5 rps the compressor datasheet has 9 % less capacity and 12 %
 more input than v9 gives, and the owner's data the same direction (heat per Hz falls, electricity per Hz rises with Hz).
 v9b adds the two physical speed losses, both ∝ speed²:
   η_vol = 1 − cv·(r^(1/1.15) − 1) − kv·(f/50)²        suction/valve pressure losses grow with the gas velocity²
@@ -30,7 +30,7 @@ import os
 import random
 import time
 
-from . import simple_v9 as v9
+from . import cycle as v9
 
 RF, V, HZS, SC, SH, CPV, DS = v9.RF, v9.V, v9.HZS, v9.SC, v9.SH, v9.CPV, v9.DS
 # rated heating air flow per Model (service manual PAPAMY2003034CE specification tables): 39.8 / 43.3 / 53.2 m³/min at

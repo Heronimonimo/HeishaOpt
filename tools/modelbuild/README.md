@@ -9,37 +9,73 @@ The hardware (refrigerant, displacement, fans, plate exchanger, frequency limits
 comes from the Series and Model files (`tools/modelbuild/hw/hardware/`); `units.py` / `config/units.yaml` say
 which public monitored units belong to which build label.
 
-- **Fit** — `studies/simple_v9d.py`: the Simple model fitted on the Panasonic table points and the HP KEYMARK points of
-  the Model files (no live data); the parameter sets go to `studies/simple_params/` (round SVA19).
-- **Validate** — `studies/validate_oem.py`: the electricity a parameter set predicts on public OEM units, no fitting on
-  them (round SVA19V); the result goes into `config/map_validation.yaml`.
-- **Maps** — `studies/build_maps.py`: the validated parameter set solved on the grid, one file per Model, and the
-  manifest (round MAPS3).
+Layout: `simple/` is the Simple model (`model.py` with `cycle.py` and `fan_curve.py` under it, fitted parameter sets
+in `simple/params/`); `build_maps.py` solves it into the maps; `validate_oem.py` checks a parameter set on public
+units; `check_model.py`, `publish_maps.py`, `map_manifest.py` and `support_table.py` take a Model from its files to
+the integration.
+
+- **Fit** — `simple/model.py`: the Simple model fitted on the Panasonic table points and the HP KEYMARK points of the
+  Model files (no live data); the parameter sets go to `simple/params/` (round SVA19).
+- **Validate** — `validate_oem.py`: the electricity a parameter set predicts on public OEM units, no fitting on them
+  (round SVA19V); the result goes into `config/map_validation.yaml`.
+- **Maps** — `build_maps.py`: the validated parameter set solved on the grid, one file per Model (round MAPS3).
+- **Check a Model** — `python -m tools.modelbuild.check_model <code>` (or `--series J`): what is still missing.
+- **Publish** — `publish_maps.py` (the workflow's publish mode) and `map_manifest.py` (the integration's manifest).
 - **Supported Models** — `python -m tools.modelbuild.support_table --write` rewrites `docs/supported-models.md`;
   `user_reports.py` adds accepted user model reports (workflow *User reports*).
 - **Table points** — `table_points.py` / `keymark.py` (re)write the `table_points` of the Model files.
 - **Refrigerant properties** — `python -m tools.modelbuild.refrigerant_props --yaml` (needs CoolProp) rewrites
-  `hardware/refrigerants/<name>.yaml`.
+  `hw/hardware/refrigerants/<name>.yaml`.
+
+## How to update the maps
+
+1. **Round.** Add `config/rounds/<NAME>.yaml` with a `maps:` block (see `rounds.py`; MAPS3 is an example) and a new
+   `maps.version` (CalVer `YYYY.M.D-n`). `models: "supported"` rebuilds every shipped Model, `"ready"` every Model
+   `check_model.py` calls ready, or list the codes. Check it: `python -m tools.modelbuild.rounds <NAME>`.
+2. **Build.** Either set `config/run.yaml` to the round and push that to `dev` (the run uses that commit's code), or
+   run the workflow *Model build* by hand with `round: <NAME>` (`gh workflow run modelbuild.yml --ref dev -f
+   round=<NAME>`). Each Model's artifact holds its map and the interpolation-error report.
+3. **Review** the run: the reports in the artifacts (`*_units.md`), and if wanted compare the values with the published
+   maps.
+4. **Publish.** Run the workflow by hand with `publish_run: <run id>` (and a `note`): it puts the maps on the branch
+   `maps` (`publish_maps.py`; a version already published with other bytes is refused), writes the integration's
+   `maps/manifest.json` pinned to that commit and `docs/supported-models.md` on a branch `maps-<version>`, and opens a
+   pull request into `dev` (or prints the compare link). A pull request opened by the workflow does not start the
+   Tests by itself: push to it or re-run them, then merge.
+5. Installs download the new maps once a release carries the new manifest.
+
+By hand instead of step 4: download the artifacts, `python -m tools.modelbuild.publish_maps --artifacts <dir> --maps
+<maps checkout>`, commit and push the maps branch, then `python -m tools.modelbuild.map_manifest --maps <maps checkout>
+--commit <its sha>` and `python -m tools.modelbuild.support_table --write` on `dev`.
+
+## How to add a Model
+
+1. **Model file**: `hw/hardware/models/<code>.yaml` (copy a Model of the same Series; every value with its source) and
+   its code in the Series file's `models`. Table points: `python -m tools.modelbuild.table_points` / `keymark`.
+2. **HeishaMon name**: an entry in `hw/hardware/heishamon_models.yaml` (`outdoor_code` or `same_as`).
+3. **Check**: `python -m tools.modelbuild.check_model <code>` lists what is still missing, each with what to do:
+   operating range (Series file), frequency range and maximum, table points, a fitted parameter set, the HeishaMon name.
+4. **Fit**, when no parameter set includes the Model yet (a new Series always): a fit round with module
+   `simple.model` (like SVA19), its result into `simple/params/`; validate it (`validate_oem.py`, round like SVA19V)
+   and record the outcome in `config/map_validation.yaml`.
+5. **Maps**: as above, with the Model in the round's `maps.models` (or `models: "ready"`). After the publish pull
+   request is merged the Model is supported: `docs/supported-models.md` shows it.
 
 ## Rounds
 
 What a run on GitHub Actions does is a **round**, in YAML (`rounds.py`):
 
 - `config/base.yaml`: the defaults (module, Python, rows, 1-minute data, data months, unit sets).
-- `config/rounds/<name>.yaml`: one round, only what differs: its `jobs` (each a `name`, `module`, `units`, `flags`, …).
-  Units are unit ids, build labels of `units.py` (`"J"`, …) or unit sets of `base.yaml`.
-- `config/run.yaml`: `round: "<name>"`, the round a push to the branch `modelbuild` runs, and `code: "<branch>"`: run
-  that branch's code instead of modelbuild's own; empty for modelbuild's code. A manual run of the workflow takes a
-  `round` input.
+- `config/rounds/<name>.yaml`: one round, only what differs: its `jobs` (each a `name`, `module`, `units`, `flags`, …)
+  or, for maps, a `maps:` block that becomes one `build_maps` job per Model. Units are unit ids, build labels of
+  `units.py` (`"J"`, …) or unit sets of `base.yaml`.
+- `config/run.yaml`: `round: "<name>"`, the round a push to `dev` that changes this file runs.
 
-To launch a round: add `config/rounds/<name>.yaml`, set `config/run.yaml` to it, commit on `dev`, then
-`git push origin dev && git push origin dev:modelbuild`. `python -m tools.modelbuild.rounds <name>` shows the jobs it
-resolves to; `--list` lists the rounds. Older rounds and the retired Cycle-model pipeline (start values, joint fit,
-ship_fit, gate) are in the git history. Files stay in the integration's strict YAML subset.
+`python -m tools.modelbuild.rounds <name>` shows the jobs a round resolves to; `--list` lists the rounds. Older rounds
+and the retired Cycle-model pipeline are in the git history. Files stay in the integration's strict YAML subset.
 
-**One data cache:** GitHub Actions caches are branch-scoped, so every run is on `modelbuild`, also side runs: their code
-comes from the branch named in `code:`. The data job saves the cache only when it fetched something new, and deletes the
-branch's older data caches, so the repository keeps one copy instead of one per run.
+**One data cache:** GitHub Actions caches are branch-scoped, so every run is on `dev`. The data job saves the cache only
+when it fetched something new, and deletes the branch's older data caches, so the repository keeps one copy.
 
 ## Data cache
 

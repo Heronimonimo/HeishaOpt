@@ -158,6 +158,14 @@ Versioning: from this release calendar versions like Home Assistant (`YYYY.M.P`,
   climate statistics, map download timeout, heat-curve flow smoothing, rules tolerances, power-limit learning,
   test-mode range, outlet-rate window, saving thresholds and schedule). The heartbeat uses the check-control dead
   band instead of its own copy; the water capacity default is defined once.
+- Model build: the maps workflow streamlined (tools/modelbuild/README.md "How to update the maps", "How to add a
+  Model"). A maps round is a short `maps:` block (version, parameter set, Models: a list, "supported" or "ready")
+  instead of one job per Model; `python -m tools.modelbuild.check_model <code>` (or `--series J`) lists what a Model
+  still needs; the workflow *Model build* has a publish mode (`publish_run: <run id>`) that puts a reviewed run's
+  maps on the `maps` branch (`publish_maps.py`: manifest entries from the map headers, README row, a version already
+  published with other bytes refused) and opens the manifest pull request into `dev`. The Simple model moved out of
+  `studies/` into `tools/modelbuild/simple/` (`cycle.py`, `fan_curve.py`, `model.py`, `params/`); `build_maps.py` and
+  `validate_oem.py` are top-level build modules. Map values unchanged.
 - Entity IDs follow the glossary: `sensor.wpo_fitted_model` → `sensor.wpo_unit_map`, `sensor.wpo_reference_table` →
   `sensor.wpo_model`, `sensor.wpo_boiler*` → `sensor.wpo_second_heat_source*` (also the water temperature request and
   the planned heat). They move at setup with their history and statistics; a repair issue lists them. Update your own

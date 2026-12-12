@@ -9,6 +9,16 @@
 The files use the integration's strict YAML subset (custom_components/wp_optimizer/config.py: identifier keys,
 double-quoted strings, inline flat lists, block lists of mappings), so they read the same with and without PyYAML.
 
+A maps round may state a `maps:` block instead of jobs: one build_maps job per Model (named <round>-<code>):
+
+    maps:
+      version: "2026.12.12-1"                                   the map version (CalVer YYYY.M.D-n)
+      params: "tools/modelbuild/simple/params/sva19_kmA.json"   the validated parameter set
+      opts: "km_fix"                                            the fit's switches (simple/model.py OPT)
+      models: "supported"                                       "supported" (the integration's maps/manifest.json),
+                                                                "ready" (every Model check_model.py calls ready to
+                                                                build in the round's Series) or a list of codes
+
 A job's units: a list of unit ids (ints) and/or names: a build label of units.py ("J", "TC", "L", "L9": that label's
 public units) or a unit set of base.yaml. A job's `extra` / `bounds` are passed on as --extra.
 
@@ -29,7 +39,9 @@ from . import core
 
 DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'config')
 ROUNDS = os.path.join(DIR, 'rounds')
-RENAMED = {'props': 'refrigerant_props', 'oem': 'oem_data'}
+RENAMED = {'props': 'refrigerant_props', 'oem': 'oem_data',     # older module names (historical rounds)
+           'studies.build_maps': 'build_maps', 'studies.validate_oem': 'validate_oem', 'studies.simple_v9d': 'simple.model',
+           'simple_v9d': 'simple.model', 'studies.eplus_defrost': 'simple.defrost_eplus'}
 JOB_KEYS = ('name', 'units', 'interval', 'python', 'rows', 'outer', 'seed', 'days', 'module', 'flags', 'add_flags',
             'drop_flags', 'bounds', 'extra', 'note')
 
@@ -61,10 +73,8 @@ def read_text(text: str):
 
 
 def module(m: str) -> str:
-    """A job's module: old names still accepted; one-off studies live in tools/modelbuild/studies."""
-    m = RENAMED.get(m, m)
-    here = os.path.dirname(os.path.abspath(__file__))
-    return 'studies.' + m if os.path.exists(os.path.join(here, 'studies', f'{m}.py')) else m
+    """A job's module (python -m tools.modelbuild.<module>); older names still accepted."""
+    return RENAMED.get(m, m)
 
 
 def _units(spec, sets: dict) -> str:
@@ -126,7 +136,7 @@ def resolve(name: str | None = None) -> dict:
     d = {k: r.get(k, b.get(k)) for k in ('series', 'rows', 'outer', 'seed', 'interval', 'python', 'module', 'days',
                                           'test_from', 'start', 'refresh')}
     d = {'series': 'J', 'rows': 0, 'outer': 1, 'seed': 0, 'interval': 60, 'python': '3.12',
-         'module': 'studies.build_maps', 'days': 0, **{k: v for k, v in d.items() if v is not None}}
+         'module': 'build_maps', 'days': 0, **{k: v for k, v in d.items() if v is not None}}
     base_flags = list(b.get('flags') or []) + [x for x in (r.get('add_flags') or [])]
     if d.get('test_from'):
         base_flags += ['--test-from', d['test_from']]
@@ -134,7 +144,7 @@ def resolve(name: str | None = None) -> dict:
         base_flags += ['--start', d['start']]
     base_flags = _flags(base_flags, {'drop_flags': r.get('drop_flags')}).split()
     jobs = []
-    for j in r['jobs']:
+    for j in (r.get('jobs') or maps_jobs(name, r, d['series'])):
         bad = set(j) - set(JOB_KEYS)
         if bad:
             raise ValueError(f'{name}: job {j.get("name")}: unknown keys {sorted(bad)}')
@@ -154,6 +164,37 @@ def resolve(name: str | None = None) -> dict:
              'refresh': bool(d.get('refresh'))} for i, u in sorted(need.items())]
     return {'round': name, 'historical': hist, 'note': r.get('note', ''), 'series': d['series'], 'data': data,
             'jobs': jobs}
+
+
+MAPS_UNITS = [159]          # a maps job reads no monitoring data; the data job still needs a unit to restore
+
+
+def maps_codes(spec, series: str) -> list[str]:
+    """The Models of a maps block: a list of codes, "supported" or "ready" (see the module docstring)."""
+    if isinstance(spec, list):
+        return [str(c) for c in spec]
+    if spec == 'supported':
+        from .map_manifest import OUT
+        with open(OUT, encoding='utf-8') as f:
+            return [e['code'] for e in json.load(f).get('maps') or []]
+    if spec == 'ready':
+        from . import check_model
+        return [c for c in check_model.series_codes(series) if check_model.ready(c)]
+    raise ValueError(f'maps.models: a list of codes, "supported" or "ready", not {spec!r}')
+
+
+def maps_jobs(name: str, r: dict, series: str) -> list[dict]:
+    """One build_maps job per Model of the round's maps block."""
+    mb = r.get('maps')
+    if not mb:
+        raise ValueError(f'{name}: no jobs and no maps block')
+    for k in ('version', 'params'):
+        if not mb.get(k):
+            raise ValueError(f'{name}: maps.{k} missing')
+    return [{'name': f'{name}-{c}', 'module': 'build_maps', 'units': mb.get('units') or MAPS_UNITS,
+             'flags': f"--params {mb['params']} --models {c} --opts {mb.get('opts') or 'km_fix'} "
+                      f"--map-version {mb['version']}"}
+            for c in maps_codes(mb.get('models', 'supported'), series)]
 
 
 def from_json(c: dict, name: str, commit: str | None = None, when: str | None = None) -> dict:
