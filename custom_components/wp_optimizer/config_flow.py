@@ -24,8 +24,8 @@ from homeassistant.config_entries import ConfigFlow, ConfigFlowResult, OptionsFl
 from homeassistant.core import callback
 from homeassistant.helpers import selector
 
-from .const import (DOMAIN, LEARNED_KEYS, NAME, NUM_BY_KEY, OPT_DEVICE, OPT_SETTINGS, OPTIONAL_SOURCES, REQUIRED_SOURCES,
-                    SELECTS, SRC_MODEL, SRC_PRICE, SRC_ROOM, SRC_WEATHER, SWITCHES)
+from .const import (DOMAIN, LEARNED_KEYS, NAME, NUM_BY_KEY, OPT_DEVICE, OPT_SETTINGS, REQUIRED_SOURCES,
+                    SELECTS, SRC_MODEL, SRC_PRICE, SRC_ROOM, SWITCHES)
 from .plan import tariff
 from .const import ORDER, SOURCE_KEYS, source_domain as _source_domain
 from .ha.discovery import entities_from_hass, heishamon_devices, resolve
