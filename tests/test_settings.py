@@ -891,6 +891,12 @@ SNAPSHOT["optimizer.Settings()"]["pump_flows"] = ()   # pump flow in the plan (f
 SNAPSHOT["optimizer.Settings()"]["pump_memo"] = {}   # the plan's pump flow per rounded condition (empty per plan)
 SNAPSHOT["const.SELECTS"]["hp_model"] = ("Heat pump model", ["auto", "none"] + c._map_codes(),
                                          *SNAPSHOT["const.SELECTS"]["hp_model"][2:])
+# architecture #1 (12 Dec 2026): the steering's own state and bookkeeping moved to steering.py
+for _old in ("coordinator.FREQ_AVG_S", "live.OUTLET_WINDOW_S", "live.OUTLET_KNOWN_S", "live.OUTLET_KNOWN_N",
+             "live.REFINE_S", "live.MOVE_MIN_S"):
+    for _d in (SNAPSHOT, LIFTED):
+        if _old in _d:
+            _d["steering." + _old.split(".")[1]] = _d.pop(_old)
 now = {}
 for key in SNAPSHOT:
     if key.endswith("()"):
@@ -1207,7 +1213,6 @@ for _k in [k for k in LIFTED if k.startswith(("fit.COP_", "fit.CT_", "fit.HZ_", 
            or k in ("fit.QMIN_TOL_KW", "live.PRESSURE_PER_HZ_KPA")]:
     del LIFTED[_k]
 # step 7 write reduction: wider frequency bands, the hold kept over a wider range of the outlet
-LIFTED["steering.FREQ_AVG_S"] = LIFTED.pop("coordinator.FREQ_AVG_S")   # architecture #1: the steering's own state
 LIFTED["target.UP_BAND_MAX"] = 2.5
 LIFTED["freqctl.HZ_BAND"] = 2.5
 LIFTED["(checkctl.UP_BAND, checkctl.DOWN_BAND)"] = (2.5, 2.5)

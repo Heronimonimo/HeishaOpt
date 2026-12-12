@@ -145,6 +145,8 @@ Versioning: from this release calendar versions like Home Assistant (`YYYY.M.P`,
 
 ### Changed
 
+- **Steering in its own module** (internal): the water-target steering's state (frequency estimate, check clock, moves, pulses, the decision in progress, the outlet window, the target) is one object (`steering.py`) with its own persistence, and its bookkeeping (estimate, outlet window, start-ramp latch, settling a decision) is tested without Home Assistant. No change in behaviour.
+
 - **Model build runs from dev**: the unit maps are built with dev's code (a push to dev that changes `tools/modelbuild/config/run.yaml`, or a manual run); the separate `modelbuild` code branch and the `code:` side-branch option are retired. Only the built maps live on the orphan branch `maps`.
 
 - **Steer the pump duty is off by default** on a new install: it needs a pump calibration first (the switch already refused to turn on without one, but showed on). An existing install keeps its switch state.
