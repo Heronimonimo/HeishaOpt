@@ -88,7 +88,7 @@ assert abs(rh5[3600.0] - rh[3600.0]) > 1e-3
 # the plan and the house fit share the path: model.water_step with model.water_mass (no 'water follows at once')
 import inspect
 O = importlib.import_module("wpo.plan.optimizer")
-assert "water_step(" in inspect.getsource(F.room_heat_series) and "water_mass(p)" in inspect.getsource(O._optimise)
+assert "water_step(" in inspect.getsource(F.room_heat_series) and "water_mass(p)" in inspect.getsource(O._Space)
 assert "C = water_mass(p)" in inspect.getsource(M.water_step)
 # the house fit with rejected emitters runs on the measured heat and keeps the emitters' U
 rows = []
