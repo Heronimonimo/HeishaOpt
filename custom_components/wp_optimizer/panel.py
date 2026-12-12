@@ -40,12 +40,10 @@ PANEL_ATTR_KEYS = ("plan_heat", "fit_status", "water_target", "water_loop_model"
 
 
 def _version() -> str:
-    import json
-    try:
-        with open(os.path.join(os.path.dirname(__file__), "manifest.json"), encoding="utf-8") as f:
-            return str(json.load(f).get("version", "0"))
-    except (OSError, ValueError):
-        return "0"
+    """The integration's version (read once at import: no blocking open in the event loop)."""
+    from .unit import _integration_version
+    v = _integration_version()
+    return "0" if v == "?" else str(v)
 
 
 def panel_hidden(entry) -> bool:

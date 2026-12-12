@@ -35,7 +35,7 @@ def power_for_heat(u, q: float, flow_t: float, lpm: float, air: float, rh: float
     return (e, hz) if e else None
 
 
-def _integration_version() -> str:
+def _read_version() -> str:
     import json
     import os
     try:
@@ -43,6 +43,13 @@ def _integration_version() -> str:
             return json.load(f).get("version", "?")
     except (OSError, ValueError):
         return "?"
+
+
+_VERSION = _read_version()   # read once at import (in the executor): never a blocking open in the event loop
+
+
+def _integration_version() -> str:
+    return _VERSION
 
 
 # ============================================================================================ the coordinator part
