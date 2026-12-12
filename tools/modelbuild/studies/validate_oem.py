@@ -164,7 +164,7 @@ def predict(par, rows, model):
             p0, f0, _ = pw(max(0.3, x['heat']))
             duty = min(1.0, max(x['n_on'], 1) / x['n']) if x['n_on'] < x['n'] else 1.0
             if duty < 1.0:
-                p1, f1, _ = pw(max(0.3, x['heat'] / duty))
+                p1, _, _ = pw(max(0.3, x['heat'] / duty))
             else:
                 p1, f1 = p0, f0
         except (ValueError, ZeroDivisionError, OverflowError):
@@ -318,7 +318,6 @@ def main():
         par['cv_range'] = tuple(par['cv_range'])
     q15 = lambda ts: ts // 900
     day = lambda ts: time.strftime('%Y-%m-%d', time.gmtime(ts))
-    month = lambda ts: time.strftime('%Y-%m', time.gmtime(ts))
     doc = {'study': 'validate_oem', 'params_file': a.params, 'anchor': a.anchor, 'model': a.model, 'air': a.air, 'recirc': {},
            'full_slots': a.full_slots}
     global DAY_MIN_ROWS

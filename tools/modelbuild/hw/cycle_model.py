@@ -774,7 +774,7 @@ def _newton(F, tc, te, lo_tc, hi_tc, lo_te, hi_te):
                 break
             lam *= 0.5
         moved = max(abs(ntc - tc), abs(nte - te))
-        tc, te, out, f1, f2, m_prev = ntc, nte, o, g1, g2, mm
+        tc, te, out, f1, f2 = ntc, nte, o, g1, g2
         if moved < SOLVER_TOL and abs(f1) < 1e-4 and abs(f2) < SOLVER_TOL:
             break
     return out

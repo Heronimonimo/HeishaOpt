@@ -35,10 +35,6 @@ def psat_w(t):
     return 611.2 * math.exp(22.46 * t / (272.62 + t)) if t < 0 else 611.2 * math.exp(17.62 * t / (243.12 + t))
 
 
-def w_of(p):
-    return 0.622 * p / (101325 - p)
-
-
 def h_air(t, w):
     return 1006 * t + w * (2.501e6 + 1860 * t)
 
@@ -368,7 +364,7 @@ def main():
     json.dump(doc, open(f'models/{a.name}.json', 'w'), indent=1)
     s = doc['scores']
     lines = [f"# {a.name}: simple v9 (R32 cycle) on {a.model} table points", '',
-             f"params: " + ', '.join(f'{k}={v:.4g}' for k, v in par.items()),
+             "params: " + ', '.join(f'{k}={v:.4g}' for k, v in par.items()),
              f"table electricity MAPE/bias: all {s['all']['mape']}/{s['all']['bias']:+} %  " +
              '  '.join(f"{k} {v['n']}/{v['mape']}/{v['bias']:+}" for k, v in sorted(s.items()) if k != 'all'),
              f"min-load heat at min Hz: {doc['min_load_heat']}", f"solved Hz: {doc['solved_hz']}",

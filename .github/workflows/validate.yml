@@ -22,7 +22,7 @@ jobs:
       - uses: hacs/action@main
         with:
           category: integration
-          ignore: brands   # the icon is not (yet) in home-assistant/brands
+          ignore: brands topics   # the icon is not (yet) in home-assistant/brands; repository topics: a repo setting
   ruff:
     runs-on: ubuntu-latest
     steps:

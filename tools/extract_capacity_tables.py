@@ -16,7 +16,6 @@ a warning printed). Known misprints are corrected in FIXES. The manuals used (Pa
   K split UDZ03/05/07/09KE5 ....................... PAPAMY2306062CE, PAPAMY2302047CE
   L split (R290) WDG05/07/09LE5 ................... PAPAMY2307068CE
 """
-import json
 import os
 import re
 import subprocess

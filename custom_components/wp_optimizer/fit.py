@@ -7,7 +7,7 @@ import math
 
 from .config import CFG
 from .linalg import _ok, _pct, _solve_normal
-from .model import Params, local_air, local_hour, mass_rows, mass_step, room_step, smooth_irr_rows
+from .model import Params, local_hour, mass_rows, mass_step, room_step, smooth_irr_rows
 
 _FIT = CFG["fit"]
 
@@ -679,7 +679,7 @@ def _best_n(scores: dict) -> float:
     k = min(range(len(ns)), key=lambda i: scores[ns[i]])
     if k == 0 or k == len(ns) - 1:
         return ns[k]
-    (x0, x1, x2), (y0, y1, y2) = ns[k - 1:k + 2], [scores[x] for x in ns[k - 1:k + 2]]
+    (x0, x1, _), (y0, y1, y2) = ns[k - 1:k + 2], [scores[x] for x in ns[k - 1:k + 2]]
     den = (y0 - 2 * y1 + y2)
     return x1 if den <= 0 else x1 + 0.5 * (x1 - x0) * (y0 - y2) / den
 

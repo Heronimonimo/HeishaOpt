@@ -46,13 +46,13 @@ hass, c = T.setup(T.fc)
 hass.states.set("sensor.hp_error", "No error")
 c.sources; c._sources["error"] = "sensor.hp_error"
 ir = sys.modules["homeassistant.helpers.issue_registry"]
-assert not c.error_reading(1000) and c.error_state(1000) == "ok"
+assert not c.errors.read(1000) and c.errors.state(1000) == "ok"
 hass.states.set("sensor.hp_error", "H62")
-assert c.error_reading(2000) and c.error_state(2001) == "H62"
-a = c.error_attrs(2001)
+assert c.errors.read(2000) and c.errors.state(2001) == "H62"
+a = c.errors.attrs(2001)
 assert a["code"] == "H62" and a["meaning"] and a["first_seen"] and a["history"][0]["seen"] == "appeared", a
 assert any(i[1] == "heat_pump_error" and i[2]["translation_placeholders"]["code"] == "H62" for i in ir.ISSUES)
-c.error_issue(2000 + 25 * H)
-assert ("wp_optimizer", "heat_pump_error") in ir.DELETED and c.error_state(2000 + 25 * H) == "ok"
+c.errors.issue(2000 + 25 * H)
+assert ("wp_optimizer", "heat_pump_error") in ir.DELETED and c.errors.state(2000 + 25 * H) == "ok"
 assert c._stored()["errors"]["history"][-1]["code"] == "H62"
 print("heat pump error tests ok")

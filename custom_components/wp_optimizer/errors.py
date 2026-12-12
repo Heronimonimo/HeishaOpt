@@ -113,37 +113,52 @@ def _iso(ts) -> str | None:
     return dt_util.utc_from_timestamp(float(ts)).isoformat()
 
 
-class ErrorsMixin:
-    """The coordinator's part: the error sensor's listener, the repair issue, the sensor's state and attributes."""
+class HeatPumpErrors:
+    """The coordinator's part for heat-pump errors (architecture #2: an owned part, no mixin): the error sensor's
+    reading, the repair issue, the sensor's state and attributes. Its state: the ErrorWatch and the issue shown."""
 
-    errors: ErrorWatch
-    _error_issue: str | None = None
+    def __init__(self, hass, sources) -> None:
+        self.hass = hass
+        self._sources = sources                    # () -> the coordinator's sources {key: entity_id}
+        self.watch = ErrorWatch()
+        self._issue: str | None = None
 
-    def error_reading(self, now: float | None = None) -> bool:
+    def to_dict(self) -> dict:
+        return self.watch.to_dict()
+
+    def load(self, d) -> None:
+        self.watch.load(d)
+
+    def touch(self, now: float) -> None:
+        """The daily housekeeping: the watch's ages, then the repair issue."""
+        self.watch.touch(now)
+        self.issue(now)
+
+    def read(self, now: float | None = None) -> bool:
         """Read the error sensor; True when a new error appeared."""
         from .const import SRC_ERROR
-        eid = (getattr(self, "sources", None) or {}).get(SRC_ERROR)
+        eid = (self._sources() or {}).get(SRC_ERROR)
         st = self.hass.states.get(eid) if eid else None
         if st is None:
             return False
         now = _time.time() if now is None else now
-        new = self.errors.update(st.state, now)
+        new = self.watch.update(st.state, now)
         if new:
-            code = self.errors.history[-1]["code"]
+            code = self.watch.history[-1]["code"]
             m = meaning(code)
             _LOGGER.warning("Heat pump error %s: %s (source: %s)", code, m["meaning"], m["source"])
-        self.error_issue(now)
+        self.issue(now)
         return new
 
-    def error_issue(self, now: float) -> None:
+    def issue(self, now: float) -> None:
         """The repair issue while an error shows; deleted when the show time is over."""
         from homeassistant.helpers import issue_registry as ir
         from .const import DOMAIN
-        h = self.errors.showing(now)
+        h = self.watch.showing(now)
         key = f"{h['code']}@{h['first_seen']}" if h else None
-        if key == self._error_issue:
+        if key == self._issue:
             return
-        self._error_issue = key
+        self._issue = key
         if h is None:
             ir.async_delete_issue(self.hass, DOMAIN, "heat_pump_error")
             return
@@ -155,15 +170,15 @@ class ErrorsMixin:
                                                         "source": m["source"] or "unknown",
                                                         "first_seen": f"{dt_util.as_local(dt_util.utc_from_timestamp(h['first_seen'])):%Y-%m-%d %H:%M}"})
 
-    def error_state(self, now: float | None = None) -> str:
+    def state(self, now: float | None = None) -> str:
         now = _time.time() if now is None else now
-        h = self.errors.showing(now)
+        h = self.watch.showing(now)
         return h["code"] if h else "ok"
 
-    def error_attrs(self, now: float | None = None) -> dict:
+    def attrs(self, now: float | None = None) -> dict:
         now = _time.time() if now is None else now
-        h = self.errors.showing(now)
-        out = {"reported": self.errors.reading or "no error", "show_h": SHOW_H}
+        h = self.watch.showing(now)
+        out = {"reported": self.watch.reading or "no error", "show_h": SHOW_H}
         if h is not None:
             m = meaning(h["code"])
             out.update(code=h["code"], meaning=m["meaning"], source=m["source"],
@@ -171,5 +186,5 @@ class ErrorsMixin:
         out["history"] = [{"code": e["code"], "meaning": meaning(e["code"])["meaning"],
                            "first_seen": _iso(e["first_seen"]), "last_seen": _iso(e["last_seen"]),
                            "seen": "appeared" if e.get("new") else "present at the first start"}
-                          for e in reversed(self.errors.history)]
+                          for e in reversed(self.watch.history)]
         return out

@@ -31,7 +31,7 @@ from .defrost import DeltaTOffset
 from .defrost_guard import DefrostGuardMixin
 from .rules_delivery import RulesCheckMixin
 from .discovery import resolve
-from .errors import ErrorsMixin, ErrorWatch
+from .errors import HeatPumpErrors
 from .model_report import ModelReportMixin
 from .frequency_report import FrequencyReportMixin
 from .settings_migrate import coerce, entry_settings
@@ -82,7 +82,7 @@ LEARNED_RENAMED = {"p_sun_gain": "p_sun_heat_gain", "p_sun_gain_slow": "p_sun_he
 
 
 class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, TestModeMixin, PumpMixin, UnitMixin,
-                     HpLinkMixin, HeatSourcesMixin, DefrostGuardMixin, ErrorsMixin, ModelReportMixin, FrequencyReportMixin,
+                     HpLinkMixin, HeatSourcesMixin, DefrostGuardMixin, ModelReportMixin, FrequencyReportMixin,
                      RulesCheckMixin):
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
         self.hass, self.entry = hass, entry
@@ -92,7 +92,7 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self.settings.update({k: v[1] for k, v in SWITCHES.items()})
         self.settings.update(INTERNAL_SETTINGS)                 # fixed since step 7 (no entity)
         self.settings.update(entry_settings(getattr(entry, "options", None)))   # setup and Configure (step 8)
-        self.errors = ErrorWatch()                     # heat-pump errors (HeishaMon TOP44; errors.py)
+        self.errors = HeatPumpErrors(hass, lambda: self.sources)   # heat-pump errors (HeishaMon TOP44; errors.py)
         self.learned_migrated: dict = {}               # learned values from the old p_* entities (first start, step 8)
         # the tariff, asked in the setup (config entry, not entities; tariff.py); none stored: dynamic
         self.settings.update(tariff.entry_values(getattr(entry, "options", None), entry_setting_defaults()))
@@ -317,7 +317,7 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
 
     @callback
     def _on_error(self, event) -> None:
-        if self.error_reading():
+        if self.errors.read():
             self._notify()
 
     def start(self) -> None:
@@ -329,7 +329,7 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
             self._unsubs.append(async_track_state_change_event(self.hass, ids, self.update_target))
         if self.sources.get(SRC_ERROR):                  # heat-pump errors: at once (errors.py)
             self._unsubs.append(async_track_state_change_event(self.hass, [self.sources[SRC_ERROR]], self._on_error))
-            self.error_reading()
+            self.errors.read()
         if self.sources.get(SRC_ROOM):                   # replan as soon as the room temperature is back
             self._unsubs.append(async_track_state_change_event(self.hass, [self.sources[SRC_ROOM]], self._on_room))
         self._unsubs.append(async_track_time_change(self.hass, self._tick, minute=list(range(TICK_MIN - 1, 60, TICK_MIN)),
@@ -557,7 +557,6 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self.refresh_sources()
         self.hplink_tick(_time.time())
         self.errors.touch(_time.time())
-        self.error_issue(_time.time())
         self._store.async_delay_save(self._stored, STORE_SAVE_S)
         local = dt_util.now()
         last = max(self.fit_at.timestamp() if self.fit_at else 0.0, self._fit_tried)

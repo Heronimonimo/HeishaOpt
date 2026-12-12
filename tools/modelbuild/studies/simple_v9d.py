@@ -333,10 +333,11 @@ def power(par, q, ta, tw, rh, xref=5.0, f_fixed=None, gs=None, model=None, tret=
     tc = tw + 3 + b * x * (1 - sp)
     tl = liquid_temp(par, tc, tw, tret)
     qe, f = q * 0.75, f_fixed or q / 0.15
+    ts = None                                    # the coil surface: from the second pass on
     for _ in range(4):
         rr = rpm(par, f, ta, model)
         geff = par['g'] * (rr / 520.0) ** par.get('fan_exp', 0.75)
-        if par.get('ki', 0.0) > 0 and 'ts' in locals():
+        if par.get('ki', 0.0) > 0 and ts is not None:
             geff /= 1 + par['ki'] * v9.frost_rate(ta, rh, ts) * 1000
         ts = v9.surface_temp(ta, rh, qe, geff)
         if OPT.get('coil_phys'):                 # refrigerant side: the gap to the coil surface is the duty over

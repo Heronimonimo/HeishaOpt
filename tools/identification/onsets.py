@@ -51,7 +51,6 @@ while i < len(rows) - 8:
         i = k + 3
     else:
         i += 1
-import statistics as St
 def phase_fit(ts, period):
     # best phase and spread: circular mean of t mod period
     import math as m

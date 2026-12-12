@@ -15,7 +15,7 @@ import bisect
 import math
 
 from .config import CFG, setting_default
-from .model import (COP_RANGE, Params, water_mass, cop, local_hour, unit_of, flow_for, hz_at, mass_step, outlet_rise, qmax, qmin_at, room_step, sun_kw,
+from .model import (COP_RANGE, Params, water_mass, local_hour, unit_of, flow_for, hz_at, mass_step, outlet_rise, qmin_at, room_step, sun_kw,
                     water_steady, water_step, OFF_DROP_TAU_H, OFF_DROP_RECOVER_H)
 from .unitmap import CW                    # water: kW per (l/min · K)
 

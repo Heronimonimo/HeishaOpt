@@ -1,6 +1,9 @@
 {
   "domain": "wp_optimizer",
   "name": "HeishaOpt",
+  "after_dependencies": [
+    "mqtt"
+  ],
   "codeowners": [
     "@Heronimonimo"
   ],

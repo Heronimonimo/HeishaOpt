@@ -73,7 +73,9 @@ async def main():
     c.settings.update(hybrid=True, hybrid_gas_price=0.10)          # gas nearly free: the boiler heats
     await c.async_replan()
     b = c.boiler_now()
-    assert c.plan.ok and b is not None and "q_boiler" in c.plan.steps[0], c.plan.message
+    assert c.plan.ok and b is not None and "q_boiler" in c.plan.steps[0], (
+        c.plan.message, b, sorted(c.plan.steps[0]), c.settings.get("hybrid"), getattr(c.opt_settings(), "hybrid", None),
+        sorted({x.get("source") for x in c.plan.steps}), c.plan_message)
     assert any((x.get("q_boiler") or 0) > 0 for x in c.plan.steps), [x.get("source") for x in c.plan.steps[:8]]
     print("coordinator boiler now:", b, "| sources in the plan:", sorted({x["source"] for x in c.plan.steps}))
     print("hybrid tests ok")

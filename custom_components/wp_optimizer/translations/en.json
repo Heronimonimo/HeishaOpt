@@ -274,7 +274,7 @@
       },
       "rules_overwrite": {
         "title": "Back up and overwrite HeishaMon's rules",
-        "description": "{what} The backup is a file `heishamon_rules_backup_<date-time>.txt` in your Home Assistant configuration folder. Rules are not merged: add your own back by hand if you still need them (HeishaOpt uses timers 91-95 and the blocks System#Boot, calcReal, deice, @Defrosting_State, @Z1_Heat_Request_Temp, curveTarget).",
+        "description": "{what} The backup is a file `heishamon_rules_backup_YYYYMMDD-HHMMSS.txt` in your Home Assistant configuration folder. Rules are not merged: add your own back by hand if you still need them (HeishaOpt uses timers 91-95 and the blocks System#Boot, calcReal, deice, @Defrosting_State, @Z1_Heat_Request_Temp, curveTarget).",
         "data": {
           "confirm": "Yes, back up and overwrite"
         }
