@@ -1136,7 +1136,7 @@
     const pg = p.$pages.cost;
     pg.append(h('div', { class: 'card' }, h('h2', {}, 'Costs & savings'), p.tiles([
       { label: 'Plan cost per day', icon: 'mdi:cash', value: () => '€ ' + fx(p.sv(p.E('plan_cost')), 2), eid: () => p.E('plan_cost') },
-      { label: 'Thermostat (the plan's comparison), per day', icon: 'mdi:thermostat', value: () => '€ ' + fx(p.attr('plan_cost').baseline_cost, 2), eid: () => p.E('plan_cost') },
+      { label: 'Thermostat (plan comparison), per day', icon: 'mdi:thermostat', value: () => '€ ' + fx(p.attr('plan_cost').baseline_cost, 2), eid: () => p.E('plan_cost') },
       { label: 'Plan saving per day (expected)', icon: 'mdi:piggy-bank-outline', value: () => '€ ' + fx(p.sv(p.E('plan_saving')), 2), eid: () => p.E('plan_saving') },
       { label: () => p.tariffKind() === 'fixed' ? 'kWh saved (measured), last 30 days' : 'Measured saving, last 30 days', icon: 'mdi:piggy-bank', value: () => measuredSaving(p, 30) },
       { label: () => p.tariffKind() === 'fixed' ? 'kWh saved (measured), all days' : 'Measured saving, all days', icon: 'mdi:sigma', value: () => measuredSaving(p, 9999) },
