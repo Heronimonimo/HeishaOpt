@@ -50,6 +50,9 @@ ROOM_INFLUENCE = CFG["saving"]["room_influence"]   # K of water per K the room i
 NO_HEAT_KWH = CFG["saving"]["no_heat_kwh"]   # both sides below this much heat: a day without heating (saving 0)
 KEEP_DAYS = CFG["saving"]["keep_days"]   # days kept
 PRICE_KEEP_S = CFG["saving"]["price_keep_s"]   # the price log keeps this much (the night run needs yesterday's)
+ON_KW = CFG["saving"]["on_kw"]   # kW: heat or the second heat source above this counts as on
+MIN_CHECK_KWH = CFG["saving"]["min_check_kwh"]   # kWh: the model check needs this much
+HOURLY_AT, NIGHTLY_AT = CFG["saving"]["hourly_at"], CFG["saving"]["nightly_at"]
 RECOMPUTE_DAYS = CFG["saving"]["recompute_days"]   # days back the saving is computed (and a "missing" day tried again): the recorder's 5-minute statistics
 I = {k: n for n, k in enumerate(FIELDS)}
 
@@ -102,7 +105,7 @@ def compute_day(p, s, rows: list[list], price, t0: float, t1: float, settings: d
     cover = len(ok) / max(1, n_exp)
     if cover < MIN_COVER:
         return _missing(day, f"only {cover * 100:.0f} % of the day measured", cover=_r(cover, "ratio"))
-    if hybrid and any((r[I["boiler"]] or 0) > 0.05 or (r[I["bact"]] or 0) > 0.05 for r in sel):
+    if hybrid and any((r[I["boiler"]] or 0) > ON_KW or (r[I["bact"]] or 0) > ON_KW for r in sel):
         return _missing(day, "the second heat source ran (not compared)", cover=_r(cover, "ratio"))
     for r in ok:
         if price(r[0] - ROW_S / 2) is None:
@@ -123,7 +126,7 @@ def compute_day(p, s, rows: list[list], price, t0: float, t1: float, settings: d
         if share > 0:
             continue
         rh = r[I["rh"]]
-        if q > 0.05:
+        if q > ON_KW:
             res = _heat(p, s, q, r[I["room"]], r[I["out"]], rh, r[I["irr"]], r[I["wind"]])
             if res is None:
                 continue
@@ -211,19 +214,19 @@ def compute_day(p, s, rows: list[list], price, t0: float, t1: float, settings: d
         rec.update(status="no_heating", saving=0.0, saving_kwh=0.0, baseline_cost=_r(cost_m, "money"), factor=None,
                    stored_heat_credit=0.0)
         return rec
-    if f_model <= 0.1 or f_meas <= 0.1:
+    if f_model <= MIN_CHECK_KWH or f_meas <= MIN_CHECK_KWH:
         return {**rec, **_missing(day, "too little heating outside hot water to check the model")}
     factor = f_meas / f_model
     if not FACTOR_RANGE[0] <= factor <= FACTOR_RANGE[1]:
         return {**rec, **_missing(day, f"model and meter disagree (measured ÷ modelled electricity {factor:.2f})"),
                 "factor": _r(factor, "ratio")}
     base_cost = cost_b * factor
-    per_heat = base_cost / heat_b if heat_b > 0.1 else 0.0
+    per_heat = base_cost / heat_b if heat_b > MIN_CHECK_KWH else 0.0
     held = p.thermal_mass * (last[I["room"]] - t_room)         # kWh of heat the house holds above the baseline's
     credit = held * per_heat
     # the same in electricity: the baseline's kWh (scaled) less the measured, the held heat at the baseline's kWh of
     # electricity per kWh of heat. With a fixed tariff this is the saving (€ = kWh × the price)
-    credit_kwh = held * (el_b * factor / heat_b if heat_b > 0.1 else 0.0)
+    credit_kwh = held * (el_b * factor / heat_b if heat_b > MIN_CHECK_KWH else 0.0)
     rec.update(status="ok", factor=_r(factor, "ratio"), baseline_kwh=_r(el_b * factor, "energy_kwh"), baseline_cost=_r(base_cost, "money"),
                stored_heat_credit=_r(credit, "money"), saving=_r(base_cost - cost_m + credit, "money"),
                stored_heat_credit_kwh=_r(credit_kwh, "energy_kwh"), saving_kwh=_r(el_b * factor - el_m + credit_kwh, "energy_kwh"))
@@ -296,9 +299,9 @@ class SavingTracker:
         self.days = data.get("days") or {}
         self.prices = data.get("prices") or {}
         self.updated_at = data.get("updated_at")
-        self._unsubs.append(async_track_time_change(self.hass, self._on_hour, minute=7, second=11))
-        self._unsubs.append(async_track_time_change(self.hass, self._on_night, hour=0, minute=23, second=17))
-        self._unsubs.append(async_call_later(self.hass, 600, self._on_night))   # after start-up: the days not stored
+        self._unsubs.append(async_track_time_change(self.hass, self._on_hour, minute=HOURLY_AT[0], second=HOURLY_AT[1]))
+        self._unsubs.append(async_track_time_change(self.hass, self._on_night, hour=NIGHTLY_AT[0], minute=NIGHTLY_AT[1], second=NIGHTLY_AT[2]))
+        self._unsubs.append(async_call_later(self.hass, CFG["saving"]["startup_delay_s"], self._on_night))   # after start-up: the days not stored
         self._log_prices()
 
     def stop(self) -> None:

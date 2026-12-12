@@ -37,7 +37,7 @@ def parse(data: dict) -> dict | None:
     (daily means to the nearest whole degree; a winter runs from July to June and counts when nearly complete)."""
     d = (data or {}).get("daily") or {}
     pairs = [(t, v) for t, v in zip(d.get("time") or [], d.get("temperature_2m_mean") or []) if v is not None]
-    if len(pairs) < 365:
+    if len(pairs) < CFG["weather_history"]["min_days"]:
         return None
     years = len(pairs) / 365.25
     days: dict[int, float] = {}
@@ -49,7 +49,7 @@ def parse(data: dict) -> dict | None:
         w = winters.setdefault(y if m >= 7 else y - 1, [99.0, 0])
         w[0], w[1] = min(w[0], v), w[1] + 1
     return {"years": rnd(years, "duration"), "days": {k: rnd(n / years, "ratio") for k, n in sorted(days.items())},
-            "winter_min": [rnd(w[0], "temperature") for _, w in sorted(winters.items()) if w[1] >= 330]}
+            "winter_min": [rnd(w[0], "temperature") for _, w in sorted(winters.items()) if w[1] >= CFG["weather_history"]["winter_min_days"]]}
 
 
 def days_per_year(clim: dict | None, t: int) -> float | None:

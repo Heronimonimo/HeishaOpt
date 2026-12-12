@@ -122,7 +122,7 @@ class Steering:
 
 
 def _rate(pts: list) -> float | None:
-    """K/min between the oldest and newest outlet reading of the window (None below 30 s of readings)."""
-    if len(pts) < 2 or pts[-1][0] - pts[0][0] < 30:
+    """K/min between the oldest and newest outlet reading of the window (None below rate_min_span_s of readings)."""
+    if len(pts) < 2 or pts[-1][0] - pts[0][0] < _LIVE["rate_min_span_s"]:
         return None
     return (pts[-1][1] - pts[0][1]) / ((pts[-1][0] - pts[0][0]) / 60.0)

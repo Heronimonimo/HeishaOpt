@@ -136,7 +136,8 @@ class Controller:
         outlet −1.25..+1.0 K: no frequency step)."""
         if not cs.t_low <= x <= cs.flow_max:
             return False
-        return not cur.running or cur.outlet is None or -1.25 <= x - cur.outlet <= 1.0
+        cc = CFG["check_control"]
+        return not cur.running or cur.outlet is None or -cc["dead_down"] <= x - cur.outlet <= cc["dead_up"]
 
     def _heartbeat(self, base: float, cur: Now, cs: ControlSettings) -> float | None:
         """±1 K from the target now: down first while stopped (no start), else the one nearer the outlet."""

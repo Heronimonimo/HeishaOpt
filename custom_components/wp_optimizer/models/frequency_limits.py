@@ -289,7 +289,7 @@ def status(rows: list[dict]) -> dict:
     return {"estimated_locally_c": local, "unknown_c": blank, "note": note}
 
 
-HOURLY_MIN_ROWS = 11         # 5-minute rows of a clock hour that must be steady (running, no defrost, no hot water)
+HOURLY_MIN_ROWS = CFG["frequency_limits"]["hourly_min_rows"]         # 5-minute rows of a clock hour that must be steady (running, no defrost, no hot water)
 NEAR_HZ = CFG["frequency_report"]["near_hz"]   # an hour within this of a reading's highest hourly mean counts as at it
 STEP_DROP_HZ = CFG["frequency_limits"]["step_drop_hz"]   # a level this much below the colder one starts a new step
 

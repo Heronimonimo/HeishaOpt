@@ -147,6 +147,13 @@ Versioning: from this release calendar versions like Home Assistant (`YYYY.M.P`,
 - **The YAML dashboard** (`dashboards/wp_optimizer_dashboard.yaml`): replaced by the **HeishaOpt panel** in the sidebar (see *Added*). A copy you pasted keeps working until an entity it shows is renamed; delete it, and the HACS cards it needed (apexcharts-card, expander-card, Mushroom) if nothing else uses them.
 
 ### Changed
+- The remaining tunables moved from the code into settings.yaml (values unchanged): the module-level ones
+  (Newton and bisection steps, the ΔT table, the rules' tick, the panel's source slots, the hourly steady rows, the
+  pump's reference speed, the mass warm-up) and the thresholds inside functions (house-fit hint, drop-fit periods,
+  the Water loop fit's search, pump running speed and duty range, flow-zero uncertainty, water-calibration filters,
+  climate statistics, map download timeout, heat-curve flow smoothing, rules tolerances, power-limit learning,
+  test-mode range, outlet-rate window, saving thresholds and schedule). The heartbeat uses the check-control dead
+  band instead of its own copy; the water capacity default is defined once.
 - Entity IDs follow the glossary: `sensor.wpo_fitted_model` → `sensor.wpo_unit_map`, `sensor.wpo_reference_table` →
   `sensor.wpo_model`, `sensor.wpo_boiler*` → `sensor.wpo_second_heat_source*` (also the water temperature request and
   the planned heat). They move at setup with their history and statistics; a repair issue lists them. Update your own

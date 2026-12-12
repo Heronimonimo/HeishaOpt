@@ -19,10 +19,11 @@ import time as _time
 
 from ..models.other_heat import (BACKFILL_DAYS, DECAY_H, OPT_KEY, HeatSourceLog, heat_from_power, heat_now,
                         hourly_from_timeline, is_on, parse_sources, plan_heat, power_kw, row_values)
+from ..config import CFG
 from ..models.rounding import rnd
 
 _LOGGER = logging.getLogger(__name__.rsplit(".", 2)[0] + ".coordinator")
-PANEL_SLOTS = 3                     # the panel draws the first three sources' heat as their own series
+PANEL_SLOTS = CFG["other_heat"]["panel_slots"]   # the panel draws the first this many sources' heat as their own series
 
 
 class OtherHeat:

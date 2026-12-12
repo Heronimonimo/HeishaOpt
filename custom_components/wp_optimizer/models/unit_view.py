@@ -19,7 +19,7 @@ _U = CFG["unit_map"]
 RH_DEFAULT = float(_U["rh_default"])       # % RH for a lookup without the outdoor humidity
 REF_FLOW = float(_U["ref_flow_c"])         # °C outlet when a caller has none
 DEFAULT_LPM = float(_U["default_lpm"])     # l/min when the pump's usual flow is unknown
-BY_HEAT_ITER = 4                           # Newton steps for the frequency at a heat (by_heat)
+BY_HEAT_ITER = _U["by_heat_iter"]          # Newton steps for the frequency at a heat (by_heat)
 COP_RANGE = tuple(CFG["heat_pump"]["model_cop_range"])
 
 

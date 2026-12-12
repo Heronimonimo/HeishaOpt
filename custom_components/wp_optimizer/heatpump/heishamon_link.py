@@ -221,7 +221,8 @@ class HpLinkMixin:
         p = self.params()
         lpm = _float(self.hass, self.sources.get(SRC_PUMP))
         if lpm is not None and lpm > 3.0:
-            self._curve_lpm = lpm if self._curve_lpm is None else 0.9 * self._curve_lpm + 0.1 * lpm
+            a = CFG["heat_curve"]["lpm_smoothing"]
+        self._curve_lpm = lpm if self._curve_lpm is None else a * self._curve_lpm + (1.0 - a) * lpm
         hd_eid = self._hm_entity("heat_delta")
         hd = _float(self.hass, hd_eid) if hd_eid else None
         coldest = self.wx_hist.coldest() if getattr(self, "wx_hist", None) else None

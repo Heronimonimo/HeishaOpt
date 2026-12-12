@@ -292,7 +292,7 @@ class LiveMixin:
         limit_w = self.power_limit_w()               # the lower of *Power limit now* and *Power limit for the plan*
         if limit_w > 0 and step is not None and not test:
             lo = mf_now if mf_now is not None else 0.0
-            self.hz_power = self.plimit.hz_limit(limit_w, lo, cap_now if cap_now is not None else (self.hz_range() or (0.0, 90.0))[1],
+            self.hz_power = self.plimit.hz_limit(limit_w, lo, cap_now if cap_now is not None else (self.hz_range() or (0.0, CFG["power_limit"]["hz_cap_fallback"]))[1],
                                                  self._elec_of_hz(step, hz1 if running else None))
             if self.hz_power is not None:
                 # aimed half the controller's dead band below it (live 5 Dec: aimed at the limit itself it settled 1-2 Hz
