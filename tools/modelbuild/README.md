@@ -92,6 +92,8 @@ By hand instead of step 4: download the artifacts, `python -m tools.modelbuild.p
    The minimum frequency is a hard floor for every Series: the min-load (kmin) points run at the Model's `min_hz`,
    and any other point that solves below it is computed at `min_hz` too (heat and electricity compared;
    `at_min_floor` in the output counts them per Model). `--no-min-floor` is the old rule (SVA19).
+   The maximum is a hard ceiling likewise (`at_max_ceiling`; the Model file's maximum, or the fitted one with
+   `--fit-max-models`; none for a low-confidence maximum with `--skip-low-maxhz`); `--no-max-ceiling`: the old rule.
    `--fit-max-models M,M`: those Models' maximum frequency is fitted (`fm_<code>_c/m/w` for outdoor ≤ −7 / −7..5 /
    ≥ 5 °C) instead of read from the Model file; their cells are pinned at it where `--pin-max` pins them.
 4. **Plausible?** No parameter at a bound (`fs_` 0.7–1.8, `pfac` 0.7–1.3, `hzs` 0.6–1.6, `cv` at its `--cv-range`

@@ -127,3 +127,23 @@ assert M.fmax_nominal({"fm_WDG07LE5_c": 81.0, "fm_WDG07LE5_m": 70.0, "fm_WDG07LE
 M.OPT["fit_max_models"] = []
 M.apply_series("J")
 print("fit max models ok")
+
+# ---- the maximum is a hard ceiling (default): a point solved above its Model's maximum is computed at it
+M.apply_series("J")
+M.OPT.update(dedupe=True, max_steps="file", pin_max="below", pin_max_models=["MDC05J3E5"], km_fix=True, skip_low=False,
+             pin_above=1.9, pin_plaus=1.3, fit_max_models=[], min_floor=True)
+par = M.load_params(os.path.join(ROOT, "tools/modelbuild/simple/params/sva19_kmA.json"))
+pts = sorted([x for x in M.load_points(J) if x["src"] in ("kmod", "pan")], key=lambda x: -x["q"])[:12]
+M.OPT["max_ceiling"] = False
+old = M.residuals(par, pts, 5.0)
+M.OPT["max_ceiling"] = True
+new = M.residuals(par, pts, 5.0)
+above = 0
+for (x, p0, f0, q0), (_x, p1, f1, q1) in zip(old, new):
+    cap = M.fmax_ceiling(par, x)
+    if f0 is not None and f0 > cap:
+        above += 1
+        assert f1 == cap and q1 is not None and x["ceil"], (x, f0, f1)
+    else:
+        assert (p1, f1, q1) == (p0, f0, q0)
+print("maximum ceiling ok:", above, "of", len(pts))

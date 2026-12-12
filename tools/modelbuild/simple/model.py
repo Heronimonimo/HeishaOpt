@@ -329,6 +329,23 @@ def fmax_nominal(par, x):
     return par['fm_' + x['model'] + '_' + band]
 
 
+def fmax_ceiling(par, x):
+    """Hz: the hard upper bound of a point's solved frequency (--max-ceiling, default): the fitted maximum of its band
+    for a --fit-max-models Model, else the Model file's (frequency_max_steps with --max-steps file where the step is
+    known, else the frequency_limits max_hz); None (no bound) with --skip-low-maxhz for a low-confidence maximum."""
+    if x['model'] in (OPT.get('fit_max_models') or ()):
+        return fmax_nominal(par, x)
+    if OPT.get('skip_low') and x.get('maxconf') == 'low':
+        return None
+    st = x.get('steps') if OPT.get('max_steps') == 'file' else None
+    for th, hz in st or ():
+        if th is None or x['ta'] <= th:
+            if hz is not None:
+                return hz
+            break
+    return v9.fminmax(x['lim'], x['ta'])[1]
+
+
 def fmax_throttled(par, x):
     """Hz: the nominal maximum lowered in the cold at high water temperature (the manufacturer's maximum-frequency
     table over outdoor and water temperature): − kw·max(0, Tw − 35)·max(0, t0 − Ta), not below 20 Hz."""
@@ -584,7 +601,13 @@ def residuals(par, pts, xref):
                 p, f, te = power(par, x['q'], x['ta'], x['tw'], x['rh'], xref, model=x['model'], tret=x.get('tret'),
                                  nofrost=nf)
                 x['floor'] = OPT.get('min_floor', True) and f < mn
-                if x['floor']:                           # below the Model's minimum: it runs AT the minimum (a hard
+                cap = fmax_ceiling(par, x) if OPT.get('max_ceiling', True) else None
+                x['ceil'] = cap is not None and f > cap
+                if x['ceil']:                            # above the maximum: computed AT it (a hard ceiling)
+                    p, qq, te = power(par, x['q'], x['ta'], x['tw'], x['rh'], xref, f_fixed=cap, model=x['model'],
+                                      tret=x.get('tret'), nofrost=nf)
+                    out.append((x, p + off, cap, qq))
+                elif x['floor']:                           # below the Model's minimum: it runs AT the minimum (a hard
                     p, qq, te = power(par, x['q'], x['ta'], x['tw'], x['rh'], xref, f_fixed=mn, model=x['model'],
                                       tret=x.get('tret'), nofrost=nf)        # floor): heat and electricity, as kmin
                     out.append((x, p + off, mn, qq))
@@ -769,15 +792,18 @@ def summarize(par, pts, xref):
         for k in keys:
             groups.setdefault(k, []).append(e)
         if qq is not None:
-            pre = 'max:' if x['src'] == 'kmax' else 'floor:' if x.get('floor') and x['src'] != 'kmin' else ''
+            pre = 'max:' if x['src'] == 'kmax' else 'ceil:' if x.get('ceil') and x['src'] != 'kmin' else \
+                'floor:' if x.get('floor') and x['src'] != 'kmin' else ''
             for k in (pre + x['model'], pre + 'all'):
                 kmin.setdefault(k, []).append(100 * (qq / x['q'] - 1))
         elif f:
             hz.setdefault(f"{x['model']}:{x['src']}", []).append(round(f, 1))
-    floor = {}
+    floor, ceil = {}, {}
     for x, p, f, qq in res:                            # points solved below the minimum, computed at it (--min-floor)
-        if x['src'] not in ('kmin', 'kmax', 'cool') and x.get('floor'):
+        if x['src'] not in ('kmin', 'kmax', 'cool') and x.get('floor') and not x.get('ceil'):
             floor.setdefault(x['model'], []).append(x['src'])
+        if x['src'] not in ('kmin', 'kmax', 'cool') and x.get('ceil'):
+            ceil.setdefault(x['model'], []).append(x['src'])
     ds = datasheet(par)
     at_cap = {}
     for x, p, f, qq in res:
@@ -787,6 +813,7 @@ def summarize(par, pts, xref):
     return {'scores': {k: v9c._grp(v) for k, v in groups.items()}, 'unsolved': bad, 'at_current_cap': at_cap,
             'min_load_heat': {k: v9c._grp(v) for k, v in kmin.items()},
             'at_min_floor': {m: {'n': len(v), **{s_: v.count(s_) for s_ in sorted(set(v))}} for m, v in floor.items()},
+            'at_max_ceiling': {m: {'n': len(v), **{s_: v.count(s_) for s_ in sorted(set(v))}} for m, v in ceil.items()},
             'solved_hz': {k: [min(v), sorted(v)[len(v) // 2], max(v)] for k, v in hz.items()},
             'datasheet': None if ds is None else {'q_model': round(ds[0], 3), 'q': v9.DS['q'], 'p_model': round(ds[1], 3),
                                                   'p': v9.DS['p']},
@@ -882,6 +909,9 @@ def main():
                     help='M,M: the maximum frequency of these Models fitted (fm_<model>_c/m/w for outdoor <= -7 / '
                          '-7..5 / >= 5 C) instead of their Model file (frequency_max_steps, max_hz); their cells are '
                          'pinned at it where --pin-max pins them (see --pin-max-models); the current-limit cap stays')
+    ap.add_argument('--no-max-ceiling', action='store_true',
+                    help='old rule (SVA19 and before): a point may solve above the maximum (soft penalty only); default: '
+                         'a point solved above its Model\'s maximum (fmax_ceiling) is computed at it')
     ap.add_argument('--no-min-floor', action='store_true',
                     help='old rule (SVA19 and before): a point may solve below the minimum (soft penalty only); default: '
                          'a point solved below its Model\'s min_hz is computed at min_hz (heat and electricity, as kmin)')
@@ -931,6 +961,7 @@ def main():
     OPT['pin_max'], OPT['with25'] = a.pin_max, a.with_25
     OPT['max_steps'] = a.max_steps
     OPT['min_floor'] = not a.no_min_floor
+    OPT['max_ceiling'] = not a.no_max_ceiling
     OPT['fit_max_models'] = sorted(filter(None, a.fit_max_models.split(',')))
     OPT['pin_max_models'] = sorted(filter(None, a.pin_max_models.split(',')))
     free = set(filter(None, a.free.split(',')))
@@ -1003,7 +1034,8 @@ def main():
              'params: ' + ', '.join(f'{k}={v:.4g}' if isinstance(v, (int, float)) else f'{k}={v}' for k, v in par.items()),
              'table electricity n/MAPE/bias: ' + '  '.join(f"{k} {v['n']}/{v['mape']}/{v['bias']:+}"
                                                            for k, v in sorted(s.items()) if v),
-             f"min-load heat at min Hz: {doc['min_load_heat']}", f"points at the minimum floor: {doc['at_min_floor']}", f"solved Hz: {doc['solved_hz']}",
+             f"min-load heat at min Hz: {doc['min_load_heat']}", f"points at the minimum floor: {doc['at_min_floor']}",
+             f"points at the maximum ceiling: {doc['at_max_ceiling']}", f"solved Hz: {doc['solved_hz']}",
              f"speed selection: {doc['selection']}", f"datasheet: {doc['datasheet']}", f"points at the current cap (ta, tw, q, p, p_model, hz): {doc['at_current_cap']}", f"unsolved points: {doc['unsolved']}", f"fit time: {doc['seconds']} s"]
     open(f'models/{a.name}_units.md', 'w').write('\n'.join(lines) + '\n')
     print('\n'.join(lines))
