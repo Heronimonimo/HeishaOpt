@@ -85,6 +85,8 @@ async def _register_static(hass) -> None:
         return
     from homeassistant.components.http import StaticPathConfig
     try:
+        from . import panel_settings as PS          # the setup's labels (translations/en.json): read here, not in the loop
+        await hass.async_add_executor_job(PS.source_labels)
         data["tag"] = await hass.async_add_executor_job(asset_tag)
     except OSError as err:
         _LOGGER.debug("HeishaOpt frontend hash not computed: %s", err)

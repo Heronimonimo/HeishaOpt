@@ -265,7 +265,9 @@ Versioning: from this release calendar versions like Home Assistant (`YYYY.M.P`,
   flow rate is kept.
 - The panel, its icons and the logo load anew after every update: the files' URLs carry a hash of their contents
   instead of the version (which stays the same on dev builds, so the browser kept the old panel).
-- No error just after a start when the live control asks for the expected electricity before the unit map is loaded.
+- No errors just after a start: the live control waits until the unit map is loaded (no decision, no command; the
+  water target sensor shows `waiting`), instead of a burst of "no unit map" errors.
+- The setup's labels (translations) are read off the event loop (a blocking-call warning in the log).
 
 - **One maximum frequency everywhere**: the unit map's maximum output (the saving baseline, the heat balance, plan steps without a capacity) now takes the compressor's frequency steps, as the live steering and the plan capacity already did, instead of the nearest warmer grid row. The loaded map is no longer changed on every lookup: each caller gets its own view with the limits, steps and usual flow in force (a plan in the executor keeps the view it was given).
 

@@ -81,6 +81,13 @@ class LiveControl(Part):
     def update_target(self, _event=None) -> None:
         """Recompute the water target from the current plan step and the live heat pump state."""
         m = self._measure()
+        if getattr(self.coord.local_fit.params(), "unit", None) is None:
+            # just after a start (or a Model without a unit map): no decision and no command until the unit map is
+            # loaded; the measuring above goes on
+            self.target_info = {**self.target_info, "waiting": "the unit map is not loaded"}
+            self.coord._notify()
+            return
+        self.target_info.pop("waiting", None)
         x = self._decide(m)
         self.target_info = self._target_attrs(m, x)
         self.coord._notify()
