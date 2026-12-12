@@ -297,7 +297,7 @@ target:
 # ---------------------------------------------------------------- check-aware frequency control (heatpump/check_control.py)
 # Identified with the test mode (2026-12-01/02, sessions 1-11): the heat pump looks at the gap
 # (target − outlet) once per ~59.9 s and steps its frequency by the gap; see heatpump/check_control.py.
-checkctl:
+check_control:
   period_s: 59.9                 # s between two checks
   exec_s: 6.0                    # s: the first changed reading comes this long after the check
   lead_s: 14.0                   # s: an aimed target is sent this long before the check ...
@@ -383,7 +383,7 @@ hybrid:
   boiler_levels: 4               # output levels of a modulating boiler between its minimum and maximum
   boiler_on_kw: 0.05             # kW: an hour with more planned boiler heat than this is left out of the fits (the
                                  # boiler's heat is not measured)
-  active_min: 0.0                # the source Boiler active: a period whose maximum is above this counts as boiler on
+  active_min: 0.0                # the source Second heat source active: a period whose maximum is above this counts as boiler on
 
 # ---------------------------------------------------------------- frequency model and estimate (heatpump/frequency_control.py)
 # Model of the heat pump's own controller, identified from 5-second HeishaMon data (7.7 days,
@@ -747,7 +747,7 @@ settings_numbers:
     icon: "mdi:fire-circle"
   hybrid_boiler_min_kw:
     place: "setup"
-    name: "Hybrid: second source minimum output"
+    name: "Hybrid: second heat source minimum output"
     min: 0
     max: 50
     step: 0.1
@@ -756,7 +756,7 @@ settings_numbers:
     icon: "mdi:fire-circle"
   hybrid_boiler_max_kw:
     place: "setup"
-    name: "Hybrid: second source maximum output"
+    name: "Hybrid: second heat source maximum output"
     min: 0
     max: 60
     step: 0.1
@@ -792,7 +792,7 @@ settings_numbers:
     icon: "mdi:flash"
   hybrid_min_on:
     place: "setup"
-    name: "Hybrid: second source minimum on time (0: as the heat pump)"
+    name: "Hybrid: second heat source minimum on time (0: as the heat pump)"
     min: 0
     max: 240
     step: 5
@@ -801,7 +801,7 @@ settings_numbers:
     icon: "mdi:timer-play-outline"
   hybrid_min_off:
     place: "setup"
-    name: "Hybrid: second source minimum off time (0: as the heat pump)"
+    name: "Hybrid: second heat source minimum off time (0: as the heat pump)"
     min: 0
     max: 240
     step: 5
@@ -969,7 +969,7 @@ settings_numbers:
   # fit
   fit_days:
     place: "options"
-    name: "Fit window: the last ... heating days (house and heat pump)"
+    name: "Fit window: the last ... heating days (house and water loop)"
     min: 14
     max: 365
     step: 1
@@ -979,91 +979,91 @@ settings_numbers:
     expert: true
   # model parameters (written by "Apply fit", editable by hand); no default here: model_defaults
   p_heat_loss:
-    name: "Model heat loss"
+    name: "House model: heat loss"
     min: 0.01
     max: 1
     step: 0.001
     unit: "kW/K"
     icon: "mdi:home-thermometer"
   p_heat_loss_wind:
-    name: "Model extra heat loss per km/h wind"
+    name: "House model: extra heat loss per km/h wind"
     min: 0
     max: 0.05
     step: 0.0001
     unit: "kW/K/(km/h)"
     icon: "mdi:weather-windy"
   p_thermal_mass:
-    name: "Model thermal mass (room air and furnishings)"
+    name: "House model: thermal mass (room air and furnishings)"
     min: 0.5
     max: 100
     step: 0.1
     unit: "kWh/K"
     icon: "mdi:weight"
   p_sun_heat_gain:
-    name: "Model sun heat gain"
+    name: "House model: sun heat gain"
     min: 0
     max: 0.2
     step: 0.0001
     unit: "kW/(W/m²)"
     icon: "mdi:white-balance-sunny"
   p_sun_heat_gain_slow:
-    name: "Model delayed sun heat gain (3 h smoothed)"
+    name: "House model: delayed sun heat gain (3 h smoothed)"
     min: -0.2
     max: 0.2
     step: 0.0001
     unit: "kW/(W/m²)"
     icon: "mdi:weather-sunset-down"
   p_mass_coupling:
-    name: "Model building-mass coupling"
+    name: "House model: building-mass coupling"
     min: 0
     max: 20
     step: 0.001
     unit: "kW/K"
     icon: "mdi:wall"
   p_internal_heat_gain_c1:
-    name: "Model internal heat gains, daily profile (24 h cos)"
+    name: "House model: internal heat gains, daily profile (24 h cos)"
     min: -3
     max: 3
     step: 0.001
     unit: "kW"
     icon: "mdi:home-clock"
   p_internal_heat_gain_s1:
-    name: "Model internal heat gains, daily profile (24 h sin)"
+    name: "House model: internal heat gains, daily profile (24 h sin)"
     min: -3
     max: 3
     step: 0.001
     unit: "kW"
     icon: "mdi:home-clock"
   p_internal_heat_gain_c2:
-    name: "Model internal heat gains, daily profile (12 h cos)"
+    name: "House model: internal heat gains, daily profile (12 h cos)"
     min: -3
     max: 3
     step: 0.001
     unit: "kW"
     icon: "mdi:home-clock"
   p_internal_heat_gain_s2:
-    name: "Model internal heat gains, daily profile (12 h sin)"
+    name: "House model: internal heat gains, daily profile (12 h sin)"
     min: -3
     max: 3
     step: 0.001
     unit: "kW"
     icon: "mdi:home-clock"
   p_water_mass:
-    name: "Model heating water heat capacity"
+    name: "Water loop model: water heat capacity"
     min: 0
     max: 2
     step: 0.01
     unit: "kWh/K"
     icon: "mdi:water-thermometer"
   p_off_drop:
-    name: "Model drop after the heat stops"
+    name: "Water loop model: drop after the heat stops"
     min: 0
     max: 1
     step: 0.01
     unit: "K"
     icon: "mdi:thermometer-minus"
   p_internal_heat_gain:
-    name: "Model internal heat gain"
+    name: "House model: internal heat gain"
     min: -2
     max: 2
     step: 0.01
@@ -1091,21 +1091,21 @@ settings_numbers:
     unit: "K"
     icon: "mdi:weather-windy"
   p_emitter_u:
-    name: "Model emitter coefficient"
+    name: "Water loop model: emitter coefficient"
     min: 0.01
     max: 5
     step: 0.001
     unit: "kW/K^n"
     icon: "mdi:radiator"
   p_emitter_n:
-    name: "Model emitter exponent (in use: the Water loop model's fit when certain, else 1.2 or the set emitter type's)"
+    name: "Water loop model: emitter exponent (in use: the Water loop model's fit when certain, else 1.2 or the set emitter type's)"
     min: 0.9
     max: 1.6
     step: 0.01
     unit: null
     icon: "mdi:radiator"
 
-# options are strings; append_models: true appends the supported Models (maps/manifest.json, mapfile.codes)
+# options are strings; append_models: true appends the supported Models (maps/manifest.json, unit_map.codes)
 settings_selects:
   mode:
     name: "Mode (shadow: advice and what it would send; on: steers the heat pump)"
@@ -1170,7 +1170,7 @@ settings_switches:
     icon: "mdi:thermometer-water"
   use_alt:
     place: "options"
-    name: "Use the alternative outdoor sensor to boost capacity (expert: risk of late defrosts without the HeishaMon fallback rules, see README)"
+    name: "Use the alternative outdoor sensor to boost capacity (expert: risk of late defrosts without the defrost guard, see README)"
     default: false
     icon: "mdi:thermometer-chevron-down"
     expert: true
@@ -1195,12 +1195,12 @@ settings_switches:
     default: false
     icon: "mdi:call-merge"
   hybrid_available:
-    name: "Hybrid: second source available now (off: the plan leaves it off; for an automation, e.g. home or away)"
+    name: "Hybrid: second heat source available now (off: the plan leaves it off; for an automation, e.g. home or away)"
     default: true
     icon: "mdi:account-check"
   hybrid_modulating:
     place: "setup"
-    name: "Hybrid: the second source takes a level or water temperature (off: on/off only, at its maximum)"
+    name: "Hybrid: the second heat source takes a level or water temperature (off: on/off only, at its maximum)"
     default: true
     icon: "mdi:tune-vertical"
   control_hp_off:

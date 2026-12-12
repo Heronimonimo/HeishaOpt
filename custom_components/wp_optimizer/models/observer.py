@@ -1,10 +1,10 @@
-"""Online model-bias correction (disturbance observer).
+"""The Model bias (BiasObserver) and the Room estimate (RoomFilter): live corrections of the House model.
 
 Every `window` the measured room temperature is compared with a one-step model prediction
 that uses the *actually delivered* heat and the actual weather over that window (not the
-plan: in read-only mode the heat pump does not follow it). A persistent error means heat
+plan: in shadow mode the heat pump does not follow it). A persistent error means heat
 the model does not know about (people, cooking, sun on a window, a wrong heat loss): it is
-integrated into a bias in kW that the next plans add to the internal gain.
+integrated into a bias in kW that the next plans add to the internal heat gain.
 
     bias += gain · C · error / window        (clamped to ±max)
 """

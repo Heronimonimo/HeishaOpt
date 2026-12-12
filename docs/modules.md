@@ -6,12 +6,12 @@ Where each part of the integration (`custom_components/wp_optimizer/`) lives: on
 
 What Home Assistant loads by fixed name (setup, config flow, repairs, the entity platforms), the coordinator that owns every part, the settings (settings.yaml via config.py) and the constants.
 
-- `__init__.py`: HeishaOpt (heat pump optimiser): fits house and heat pump models on recorder statistics and plans the heating against prices and the weather forecast.
+- `__init__.py`: HeishaOpt (heat pump optimiser): fits the House and Water loop models on recorder statistics and plans the heating against prices and the weather forecast.
 - `button.py`: Buttons: fit now, apply fit, replan now, calibrate the pump, export hardware data, report model accuracy.
 - `config.py`: The tunable values and the setting definitions, from settings.yaml (next to this file).
 - `config_flow.py`: Setup, Reconfigure and Configure (step 8, docs/settings-placement.md).
 - `const.py`: Constants and the single list of all settings (one entity each).
-- `coordinator.py`: Holds settings, runs the weekly fit and the periodic replan, notifies entities.
+- `coordinator.py`: Holds settings and every part, runs the Local fit (about daily, when new prices arrive) and the replan, notifies entities.
 - `number.py`: The numeric settings of daily use (const.ENTITY_KEYS), restored after a restart.
 - `repairs.py`: Fixable repair issues: heishamon_installer_topics offers the HeishaMon setup (heishamon_web.py: turn on Installer settings and Publish rule executions on HeishaMon, after a confirmation); every other fixable issue just confirms.
 - `select.py`: Choice settings of daily use: the mode (the Model and the hybrid source moved into the setup in step 8).
@@ -26,13 +26,13 @@ Pure Python, no Home Assistant: the physics, the house and unit models and the f
 - `models/alt_offset.py`: The alternative outdoor sensor's reading, learned: with the sensor on, the heat pump reads T + offset + slope × T (T the real outdoor temperature).
 - `models/capacity.py`: The compressor's frequency limit by the heat pump's own outdoor reading and the alternative outdoor sensor.
 - `models/defrost.py`: Defrost helpers: heat power, the ΔT sensor offset, the defrost state and defrost hours.
-- `models/fit.py`: Fitting the models (models/house_model.py) on hourly statistics: the house, the emitters, Q_min at the lowest compressor frequency and the start-up profile, over one window of heating days.
+- `models/fit.py`: The Local fit's maths on the measured history: the House model (models/house_model.py), the Water loop model (emitters, water mass), the start-up profile and the lowest steady frequency, over one window of heating days.
 - `models/frequency_limits.py`: Frequency limits per Model (GLOSSARY: Frequency limits, Minimum stable frequency; ADR-0004).
 - `models/heat_curve.py`: The heat pump's own heating curve (weather compensation), set from the House model after each nightly fit, so the HeishaMon fallback rules (and the heat pump itself without HeishaOpt) heat about right (refactor step 7).
-- `models/house_model.py`: Thermal models of the house and the heat pump, fitted on hourly statistics.
+- `models/house_model.py`: The House model and the Water loop model (fitted locally) and the heat pump as the plan sees it (its Unit map).
 - `models/linalg.py`: Small linear algebra for the fits (pure Python, no numpy): least squares by the normal equations, and two helpers for the hourly rows.
 - `models/model_support.py`: The Model behind a HeishaMon model string and whether it is supported: for the setup flow ("confirm the Model"), the Model sensor and the panel's badge.
-- `models/observer.py`: Online model-bias correction (disturbance observer).
+- `models/observer.py`: The Model bias (BiasObserver) and the Room estimate (RoomFilter): live corrections of the House model.
 - `models/other_heat.py`: Other heat sources: heat in the house that is not on the heat pump's water loop and that the plan does not steer, only observes (a wood stove, a fireplace, an airco / split unit, an electric heater).
 - `models/physics.py`: Physical constants (physics.yaml, next to this file) and the moist-air formulas built on them: the one definition for the integration and the model build (tools load it with core.load_module('models.physics')).
 - `models/power_units.py`: Power sources may be power sensors (W, kW) or energy meters (Wh, kWh), e.g.
@@ -58,7 +58,7 @@ Making the plan: inputs, forecasts, prices, the optimiser and the replan.
 Reading and steering the heat pump through HeishaMon: the live tick, the steering, the defrost guard, the rules, the pump.
 
 - `heatpump/check_control.py`: Check-aware compressor frequency control for a Panasonic Aquarea in direct mode.
-- `heatpump/controller.py`: Steering the heat pump (switch "Steer the heat pump (live)" on), or showing what it would do (off: dry run).
+- `heatpump/controller.py`: Steering the heat pump (Mode on), or showing what it would send (Mode shadow).
 - `heatpump/defrost_guard.py`: The alternative-sensor boost's gate: it may only be on while HeishaMon runs HeishaOpt's defrost guard for this Model and the current alternative-sensor offset and slope (heatpump/heishamon_rules.py).
 - `heatpump/errors.py`: Heat-pump errors (step 8): HeishaMon's error topic (TOP44 main/Error, "H62", "F12" or "No error"; through the HeishaMon integration's error sensor) watched for new codes; shown at the top of the panel and as a repair issue with the code, its meaning from the service manuals (error_codes.yaml: one list for every Series) and when it was first and last seen.
 - `heatpump/frequency_control.py`: Model-based compressor frequency control for a Panasonic Aquarea in direct mode.
@@ -82,7 +82,7 @@ Reading and steering the heat pump through HeishaMon: the live tick, the steerin
 The recorder's history, its corrections and what is learned from it: the fit run, the weather history, the saving.
 
 - `history/climate.py`: How often each daily mean outdoor temperature occurs at the home location, over the last `climate_years` full winters (July to June) of Open-Meteo's historical weather (ERA5 reanalysis, free, no key): days per year per °C, and each winter's coldest daily mean (the chance that a winter gets that cold).
-- `history/fit_run.py`: The weekly fit and applying it: the fitted parameters and the start-up ramp the optimiser uses; the Model (the manifest, models/unit_map.py) and its frequency limits.
+- `history/fit_run.py`: The Local fit (about daily, when new prices arrive) and applying it: the fitted parameters and the start-up ramp the optimiser uses; the Model (the manifest, models/unit_map.py) and its frequency limits.
 - `history/measured_history.py`: The measured history and its corrections: one place where every reading of the water side is made right before a model sees it, live or from the recorder.
 - `history/other_heat_live.py`: Other heat sources (models/other_heat.py): the coordinator's part.
 - `history/saving.py`: Measured saving: what HeishaOpt saved on each past day against a plain thermostat on the same day.

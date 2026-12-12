@@ -33,7 +33,7 @@ HOUSE_HEAT_POWER_ENTITY = "sensor.wpo_house_heat_power"   # the House heat power
 
 # ========================================================================================== the pump and the circuit
 # The water side between the heat pump and the house: the pump and the circuit's resistance. Separate from the
-# refrigerant model (the machine, refrigerant.py) because it changes with the house: thermostatic valves, pump settings,
+# Unit map (the heat pump's side) because it changes with the house: thermostatic valves, pump settings,
 # the fancoils in cooling, our own pump steering.
 #
 # The pump's electricity is the installation's calibrated pump curve, else the Model's KEYMARK declaration
@@ -248,7 +248,7 @@ LOW_OUTPUT_RATIO = _WC["low_output_ratio"]  # low output for the physics bound: 
 
 def tsat_from(poly: dict | None):
     """The refrigerant's saturation temperature (°C) at p MPa absolute from the manifest's polynomial in ln p
-    (mapfile: the Model's refrigerant), or None without one."""
+    (unit_map: the Model's refrigerant), or None without one."""
     if not poly or not poly.get("coefficients"):
         return None
     sc, c = float(poly["scale"]), [float(x) for x in poly["coefficients"]]
@@ -560,7 +560,7 @@ DHW_ON_KW = CFG["statistics"]["dhw_on_kw"]   # kW of hot-water heat in a 5-minut
 async def fetch_saving_rows(hass, sources: dict, start, end, house_heat: str | None = None) -> list[list]:
     """The measured saving's 5-minute rows (FIELDS) between start and end (datetimes) from the recorder: the room,
     the outdoor temperature, wind, sun, the house heat (house_heat: the integration's own house heat sensor), the heat
-    pump's electricity, hot water (1 while the tank is heated), humidity and a second source's heat and activity."""
+    pump's electricity, hot water (1 while the tank is heated), humidity and a second heat source's heat and activity."""
     keys = {SRC_ROOM, SRC_OUTDOOR, SRC_WIND, SRC_IRR, SRC_HEAT, SRC_ELEC, SRC_DHW, SRC_HUMIDITY, SRC_BOILER_HEAT,
             SRC_BOILER_ACTIVE}
     rows, _ = await _fetch(hass, {**sources, **({SRC_HEAT: house_heat} if house_heat else {})}, keys, start, end, "5minute")

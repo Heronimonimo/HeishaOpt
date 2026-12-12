@@ -1,4 +1,4 @@
-"""Steering the heat pump (switch "Steer the heat pump (live)" on), or showing what it would do (off: dry run).
+"""Steering the heat pump (Mode on), or showing what it would send (Mode shadow).
 
 Pure logic: `Controller.decide` gets what the plan wants and what the heat pump shows now, and
 returns the commands to send. Safety:
@@ -6,16 +6,16 @@ returns the commands to send. Safety:
     a change is sent at once (a late correction can stop the compressor: outlet − target > 2 K for
     3 min); the same value is not sent again while its echo is pending; nothing while the plan is
     stale or a needed sensor is missing, then once the fallback target
-  * heartbeat (live only): the HeishaMon fallback rules take over with the heating curve when the water target has
+  * heartbeat (Mode on only): the HeishaMon fallback rules take over with the heating curve when the water target has
     not changed for 180 min, so with a valid plan the target changes at least every `heartbeat_s` (120 min): one
     write of ±1 K inside the controller's dead band (down while stopped), kept until the plan's target changes
   * alternative outdoor sensor: at most one change per `alt_min_dwell_s`
   * no defrost commands: forced defrosts are the HeishaMon rules' job (step 7); a defrost is a defrost for the model
   * pump duty: a running adjustment at most once per `pump_min_s`; off ↔ running (urgent) at once
   * heat pump on/off (stop in off steps): at most one change per `hp_min_dwell_s`
-  * backup heater free / blocked (Steer the backup heater): when heaterctl.HeaterDecider changes its wish
+  * backup heater free / blocked (Steer the backup heater): when heater_control.HeaterDecider changes its wish
   * a change by someone else (a value we did not send, after `echo_s`) pauses that item for
-    `override_pause_s` (live only: in a dry run another controller, e.g. Node-RED, is still at work). Not a pause:
+    `override_pause_s` (Mode on only: in shadow another controller, e.g. Node-RED, is still at work). Not a pause:
     what the fallback rules do when they take over (alternative sensor off, heat pump on, pump duty back to the
     user's), and any change once our last target write is older than `fallback_quiet_s` (the rules have taken over:
     we simply take control again)

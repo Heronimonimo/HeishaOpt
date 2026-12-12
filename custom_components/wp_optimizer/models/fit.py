@@ -1,5 +1,5 @@
-"""Fitting the models (models/house_model.py) on hourly statistics: the house, the emitters, Q_min at the lowest compressor
-frequency and the start-up profile, over one window of heating days. Pure Python (no numpy)."""
+"""The Local fit's maths on the measured history: the House model (models/house_model.py), the Water loop model
+(emitters, water mass), the start-up profile and the lowest steady frequency, over one window of heating days. Pure Python (no numpy)."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -458,7 +458,7 @@ def _house_diag(rows: list[dict], hd: set[int], X: list, tried: list[str]) -> di
     if use and (heated < 0.3 * len(use) or mean_q < 0.05 * max(1.0, mean_dt)):
         out["hint"] = ("few hours with measured heat while the house stays warm: is another heat source heating it "
                        "(a boiler on its own thermostat, a stove)? Link a stove, fireplace or room heater as an *Other "
-                       "heat source* (its heat is then learned), or a boiler's activity as the source *Boiler active* "
+                       "heat source* (its heat is then learned), or a boiler's activity as the source *Second heat source active* "
                        "so those hours are left out")
     return out
 
@@ -528,18 +528,18 @@ def _validate(rows: list[dict], p: Params, days: set[int] | None = None, tm: dic
 HOUSE_EMITTER_HEAT = CFG["house"]["fit_emitter_heat"]   # the house fit takes the radiators' output while heating
 HOUSE_GAIN_PROFILE = CFG["house"]["fit_internal_heat_gain_profile"]   # ... and the internal heat gains' daily profile
 BOILER_ON_KW = CFG["hybrid"]["boiler_on_kw"]
-BOILER_ACTIVE_MIN = CFG["hybrid"]["active_min"]   # the source Boiler active: above this the boiler counts as on
+BOILER_ACTIVE_MIN = CFG["hybrid"]["active_min"]   # the source Second heat source active: above this the boiler counts as on
 
 
 def boiler_on(r: dict) -> bool:
     """The boiler heated in this period: planned (row "boiler", sensor.wpo_boiler_heat) or really active (row
-    "bact", the source Boiler active: its maximum in the period above BOILER_ACTIVE_MIN)."""
+    "bact", the source Second heat source active: its maximum in the period above BOILER_ACTIVE_MIN)."""
     return ((_ok(r.get("boiler")) and r["boiler"] > BOILER_ON_KW)
             or (_ok(r.get("bact")) and r["bact"] > BOILER_ACTIVE_MIN))
 
 
 def drop_boiler_hours(rows: list[dict]) -> int:
-    """Hours with the boiler on (boiler_on: planned, or active by the source Boiler active) get no heat, so every
+    """Hours with the boiler on (boiler_on: planned, or active by the source Second heat source active) get no heat, so every
     fit leaves them out: the boiler's heat is not measured, and in shadow mode a boiler on its own thermostat heats
     the house without any of it showing (issue #2: the house fit found no physical solution). Returns their number."""
     n = 0

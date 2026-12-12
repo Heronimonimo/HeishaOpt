@@ -75,7 +75,7 @@ class Settings:
     source_elec: bool = False        # the source runs on electricity: each step's price ÷ its COP (src_cop_at)
     src_cop7: float = 1.0            # COP of an electric source at +7 °C outdoor ...
     src_copm7: float = 1.0           # ... and at −7 °C (linear in between and beyond; never below 1); element: 1, 1
-    source_available: bool = True    # the source may be used (Hybrid: second source available now; off: the plan leaves it off)
+    source_available: bool = True    # the source may be used (Hybrid: second heat source available now; off: the plan leaves it off)
     src_min_on_steps: int | None = None   # the source's own minimum on / off time in steps (None: the heat pump's)
     src_min_off_steps: int | None = None
     gas_kwh_m3: float = 9.77         # kWh per m³ (for the m³ in the plan)
@@ -126,9 +126,9 @@ class Plan:
     energy_el: float = 0.0
     starts: int = 0
     comfort_kh_below: float = 0.0    # K·h below target
-    gas_cost: float = 0.0            # € of the second source (fuel or electricity; included in cost)
-    gas_m3: float = 0.0              # fuel units of the second source (m³ gas, kg pellets)
-    src_el_kwh: float = 0.0          # kWh of electricity of an electric second source (element, airco)
+    gas_cost: float = 0.0            # € of the second heat source (fuel or electricity; included in cost)
+    gas_m3: float = 0.0              # fuel units of the second heat source (m³ gas, kg pellets)
+    src_el_kwh: float = 0.0          # kWh of electricity of an electric second heat source (element, airco)
 
 
 def _soft(d: float, w: float) -> float:
@@ -209,12 +209,12 @@ def _boiler_levels(s: Settings) -> list[float]:
 
 
 def src_cop_at(s: Settings, t_out: float) -> float:
-    """COP of an electric second source at this outdoor temperature: linear through −7 and +7 °C, at least 1."""
+    """COP of an electric second heat source at this outdoor temperature: linear through −7 and +7 °C, at least 1."""
     return max(1.0, s.src_copm7 + (s.src_cop7 - s.src_copm7) * (t_out + 7.0) / 14.0)
 
 
 def src_eur_kwh(s: Settings, st: Step) -> float:
-    """€ per kWh of heat from the second source in this step: electricity (the step's price ÷ COP) or a fuel."""
+    """€ per kWh of heat from the second heat source in this step: electricity (the step's price ÷ COP) or a fuel."""
     return st.price / src_cop_at(s, st.t_out) if s.source_elec else s.gas_eur_kwh
 
 
@@ -334,7 +334,7 @@ def _optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m
     blev = _boiler_levels(s)
     bnoff = max(1, s.src_min_off_steps) if s.src_min_off_steps else noff   # the source's own timers (else the
     bnon = max(1, s.src_min_on_steps) if s.src_min_on_steps else non       # heat pump's)
-    MB = (bnoff + bnon) if len(blev) > 1 else 1        # source states (1: no second source)
+    MB = (bnoff + bnon) if len(blev) > 1 else 1        # source states (1: no second heat source)
     A = max(0.0, p.off_drop)
     ND = max(2, int(DROP_LEVELS)) if A > 0 else 1
     DL = [-A * j / (ND - 1) for j in range(ND)] if ND > 1 else [0.0]
@@ -666,7 +666,7 @@ def _optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m
     plan = Plan(ok=True, message="ok")
     for st, q, b, m2, start, t2, qe, f, c, pel, bflow, tm2, d2, x2 in rows_out:
         el = st.price * pel * st.dt_h
-        gas = src_eur_kwh(s, st) * b * st.dt_h if s.hybrid else 0.0     # the second source's cost (fuel or electricity)
+        gas = src_eur_kwh(s, st) * b * st.dt_h if s.hybrid else 0.0     # the second heat source's cost (fuel or electricity)
         m3 = (b * st.dt_h / (s.gas_kwh_m3 * s.boiler_eff) if b > 0 and not s.source_elec and s.gas_kwh_m3 > 0
               and s.boiler_eff > 0 else 0.0)                               # fuel units (m³, kg)
         src_el = b * st.dt_h / src_cop_at(s, st.t_out) if b > 0 and s.source_elec else 0.0   # kWh electricity

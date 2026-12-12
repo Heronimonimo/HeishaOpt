@@ -65,7 +65,7 @@ while k < len(flags):
     k = j
 assert all(n >= 8 for v, n, last, first in runs if not last and not (first and not v)), runs
 assert all(abs(x["gas_m3"] - x["q_boiler"] * 0.25 / (4.8 * 0.88)) < 1e-3 for x in st_.steps if x["q_boiler"] > 0)
-# not available now (Hybrid: second source available now off): the plan leaves the source off
+# not available now (Hybrid: second heat source available now off): the plan leaves the source off
 na = O.optimise(p, O.Settings(**base, **ac, source_available=False), cold, 21.0, True)
 assert na.ok and all(x["q_boiler"] == 0 for x in na.steps) and na.src_el_kwh == 0
 assert O._boiler_levels(O.Settings(**base, **ac, source_available=False)) == [0.0]

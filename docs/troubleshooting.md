@@ -13,7 +13,7 @@ hours were used, how many of them had heat, and the ranges of room, outdoor and 
 (`sensor.wpo_fit_status` → `house_diag`). Check, in this order:
 
 1. **Another heat source.** A gas boiler on its own thermostat (hybrid, or `shadow` mode), a stove, an electric
-   heater: the room stays warm with little measured heat. With a boiler set the source *Boiler active* (see
+   heater: the room stays warm with little measured heat. With a boiler set the source *Second heat source active* (see
    [hybrid.md](hybrid.md)) so its hours are left out. The message hints at this when fewer than 30 % of the hours had
    heat.
 2. **The heat measurement.** `heat_power` must be the heat into the house in kW (HeishaMon's heat production, or the

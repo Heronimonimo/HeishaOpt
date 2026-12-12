@@ -177,7 +177,7 @@ HOW = {
                   "'off' → off. An on/off boiler only uses on/off.",
     "electric_element": "'on' → switch the element on (with a level: 'heat_kw' of its maximum), 'off' → off.",
     "pellet_stove": "'on' → the stove on at 'heat_kw' (its level or a matching setpoint), 'off' → off. Set its own "
-                    "minimum on/off times (Hybrid: second source minimum on / off time).",
+                    "minimum on/off times (Hybrid: second heat source minimum on / off time).",
     "airco": "'on' → the airco to heat at 'heat_kw' (a fan level or a room setpoint that gives it), 'off' → off.",
 }
 
@@ -438,7 +438,7 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
                   lambda c: c.health()[1], state_class=None),
         WpoSensor(c, "plan_cost", "Plan cost per day", lambda c: _r(c.plan.cost * _per_day(c.plan), "money"), "€", "mdi:cash",
                   _cost_attrs),
-        WpoSensor(c, "plan_saving", "Plan saving per day vs thermostat",
+        WpoSensor(c, "plan_saving", "Plan saving per day",
                   lambda c: _r((c.plan.baseline_cost - c.plan.cost) * _per_day(c.plan), "money"),
                   "€", "mdi:piggy-bank"),
         WpoSensor(c, "saving_k_day", "Saving per K lower per day", lambda c: _r(c.saving_k_day, "money"), "€/K·d",

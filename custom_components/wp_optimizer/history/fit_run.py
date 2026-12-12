@@ -1,4 +1,4 @@
-"""The weekly fit and applying it: the fitted parameters and the start-up ramp the optimiser uses; the Model (the
+"""The Local fit (about daily, when new prices arrive) and applying it: the fitted parameters and the start-up ramp the optimiser uses; the Model (the
 manifest, models/unit_map.py) and its frequency limits. A mixin of WpoCoordinator (coordinator.py)."""
 from __future__ import annotations
 
@@ -109,7 +109,7 @@ class FittingMixin:
             if n_boiler:
                 used += f"; {n_boiler} hours with the boiler on left out"
             if src.get(SRC_BOILER_ACTIVE) and src[SRC_BOILER_ACTIVE] in self.fit_missing:
-                used += f"; Boiler active ({src[SRC_BOILER_ACTIVE]}) has no statistics (it needs a state class)"
+                used += f"; Second heat source active ({src[SRC_BOILER_ACTIVE]}) has no statistics (it needs a state class)"
             # one weather source (step 7): the fit's outdoor temperature, wind and sun from the local weather history
             # (Open-Meteo, history/weather_history.py) where it covers the hours; the user's sensors are diagnostics only
             wx = self._fit_weather()
@@ -262,7 +262,7 @@ class FittingMixin:
         return p
 
     def resolve_model(self) -> None:
-        """The Model: selected by hand, or 'auto' from the HeishaMon model sensor (the manifest, mapfile.identify)."""
+        """The Model: selected by hand, or 'auto' from the HeishaMon model sensor (the manifest, unit_map.identify)."""
         before = getattr(self, "model_code", None)
         self._resolve_model()
         if self.model_code != before and self.model_code and hasattr(self, "async_update_unit"):

@@ -29,15 +29,15 @@ heat pump cannot keep up (at its maximum output) and the room would otherwise fa
 |---|---|---|
 | *Hybrid: a second heat source* | the hybrid part on or off; off is the heat pump alone, as before | off |
 | *Hybrid: the second heat source* | `gas_boiler`, `electric_element`, `pellet_stove` or `airco` | `gas_boiler` |
-| *Hybrid: second source available now* | off: the plan leaves the source off (for an automation: e.g. a stove only when someone is home). It holds for now; the plan is made every 15 minutes, so a change applies at once and the plan assumes it stays so | on |
+| *Hybrid: second heat source available now* | off: the plan leaves the source off (for an automation: e.g. a stove only when someone is home). It holds for now; the plan is made every 15 minutes, so a change applies at once and the plan assumes it stays so | on |
 | *Hybrid: heat pump and a water-circuit source may run at the same time* | for a boiler: off is one at a time (an element and a room source always may) | off |
-| *Hybrid: the second source takes a level or water temperature* | off: on/off only, at its maximum output | on |
+| *Hybrid: the second heat source takes a level or water temperature* | off: on/off only, at its maximum output | on |
 | *Hybrid: fuel price* | € per m³ of gas or per kg of pellets, all-in | 1.40 |
 | *Hybrid: kWh per unit of fuel* (expert) | gas 9.77 per m³ (Dutch upper value), pellets about 4.8 per kg | 9.77 |
 | *Hybrid: efficiency of a fuel source* | % of the fuel's energy that ends up as heat | 90 |
 | *Hybrid: COP of an electric source at +7 °C* / *at −7 °C* | linear in between and beyond, never below 1. Element: 1 and 1; an airco e.g. 4 and 2.5 (from its datasheet) | 1 / 1 |
-| *Hybrid: second source minimum / maximum output* | kW (a modulating source is planned at 4 levels from minimum to maximum) | 4 / 20 |
-| *Hybrid: second source minimum on / off time* | its own, e.g. 60 min for a pellet stove; 0: the heat pump's | 0 / 0 |
+| *Hybrid: second heat source minimum / maximum output* | kW (a modulating source is planned at 4 levels from minimum to maximum) | 4 / 20 |
+| *Hybrid: second heat source minimum on / off time* | its own, e.g. 60 min for a pellet stove; 0: the heat pump's | 0 / 0 |
 | *Hybrid: highest water temperature* | °C, a water-circuit source | 60 |
 
 For example, gas at €2.00/m³ and 95 % is €0.215 per kWh of heat; pellets at €0.40/kg, 4.8 kWh/kg and 88 % €0.095.
@@ -108,7 +108,7 @@ points, worth copying whatever controller you use:
 - **Matching limits.** Requests outside the controller's `ch_min_c`..`ch_max_c` are refused: set HeishaOpt's boiler
   water-temperature limits within that range.
 - **Separate activity signals** for space heating and hot water as 0/1 sensors with statistics; use the space-heating
-  one as *Boiler active* (see below).
+  one as *Second heat source active* (see below).
 - **Things to check on the device:** a sensor mirrors `select.wpo_mode`, so you can see which mode reached the
   controller; another shows the last central-heating setpoint actually written to the boiler (OpenTherm data id 1),
   to compare with HeishaOpt's planned water temperature and the measured flow (it does not prove the boiler accepted
@@ -181,15 +181,15 @@ actions:
     target: {entity_id: switch.wpo_hybrid_available}
 ```
 
-**An on/off boiler** (a relay or a thermostat input): switch *Hybrid: the second source takes a level or water temperature* off,
+**An on/off boiler** (a relay or a thermostat input): switch *Hybrid: the second heat source takes a level or water temperature* off,
 set the maximum output to what the boiler gives, and use only `sensor.wpo_boiler` on/off.
 
-## Tell it when the boiler really runs: the source *Boiler active*
+## Tell it when the boiler really runs: the source *Second heat source active*
 
 In `shadow` mode, or whenever the boiler also runs on its own thermostat, the boiler heats the house without the
 integration knowing. The house model then sees the room stay warm with little measured heat, and the fit can fail
 with *no physical solution* ([issue #2](https://github.com/Heronimonimo/HeishaOpt/issues/2)). Set the optional
-source **Boiler active** (*Settings → Devices & services → HeishaOpt → Configure*) to a sensor that shows
+source **Second heat source active** (*Settings → Devices & services → HeishaOpt → Configure*) to a sensor that shows
 when the boiler heats:
 
 - with OpenTherm, preferably **central heating active** (`ch_active`): it is on only while the boiler heats the
@@ -217,7 +217,7 @@ has history from the day you create it: the fits get better as it builds up.
 
 - **The boiler's heat is not measured.** HeishaMon only measures the heat pump. For the live bias correction and
   the room filter, the planned boiler heat is added. Hours in which the boiler was planned on, or active according
-  to *Boiler active*, are left out of every fit (house, COP, heat per Hz, the heating water, the drop after a stop),
+  to *Second heat source active*, are left out of every fit (house, COP, heat per Hz, the heating water, the drop after a stop),
   so the models stay those of the heat pump and the house.
 - **Hot water by the boiler is out of scope.**
 
@@ -242,7 +242,7 @@ These are **estimates**: label them so when you show them next to the plan or ne
 measurement needs the circuit's own flow and its temperature difference, P ≈ 0.0697 × flow (l/min) × ΔT (K) for
 water. OpenTherm gives the boiler's supply and return (`t_boiler`, data id 25; `t_ret`, id 28) but no central-heating
 flow; `dhw_flow_rate` (id 19) is tap-water flow on boilers that expose it, to pair with the hot-water outlet and the
-cold inlet temperature. HeishaOpt does not use these sensors (yet): *Boiler active* still leaves the boiler's hours
+cold inlet temperature. HeishaOpt does not use these sensors (yet): *Second heat source active* still leaves the boiler's hours
 out of the fits.
 
 ## How to test

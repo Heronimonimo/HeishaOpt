@@ -1,77 +1,159 @@
 # HeishaOpt
 
-A Home Assistant integration that plans and steers a Panasonic Aquarea heat pump. The heat pump's side comes from a Unit map per Model, built from public data in the model build; the house and the water loop are fitted locally.
+A Home Assistant integration that plans and steers a Panasonic Aquarea heat pump through HeishaMon. The heat pump's side comes from a Unit map per Model, built from public data in the model build; the house and the water loop are fitted locally.
+
+Lower-case *model* means a computation (House model, Simple model); capitalised **Model** is always the hardware (one outdoor-unit code).
+
+## Steering
+
+**Mode**:
+What HeishaOpt does with its plan: *off* (nothing), *shadow* (plans and shows what it would send, writes nothing to the heat pump) or *on* (steers the heat pump).
+_Avoid_: dry run, read-only mode, advice mode, live switch
+
+**Direct mode**:
+The heat pump's own setting in which it takes a water target instead of following its heating curve; HeishaOpt steers only in direct mode.
+_Avoid_: manual mode, fixed mode
+
+**Water target**:
+The water temperature HeishaOpt asks the heat pump for, in whole degrees; the heat pump's controller turns the gap between outlet and water target into compressor frequency steps.
+_Avoid_: planned flow temperature (for the value sent), Z1 request, setpoint (alone)
+
+**Check clock**:
+The heat pump's own rhythm of about one minute at which it compares outlet and water target and decides a frequency step.
+_Avoid_: controller tick, sample time
+
+**Fallback rules**:
+HeishaOpt's HeishaMon rules that return the heat pump to a heating curve when HeishaOpt stops changing the water target for too long.
+_Avoid_: dead-man rules (in UI text), backup rules, defrost rules
+
+**Heating curve**:
+A water temperature per outdoor temperature (weather compensation); the heat pump's own, which HeishaOpt sets from the House model for the fallback rules.
+_Avoid_: weather curve, stooklijn (in English text)
+
+**Pump duty**:
+The circulation pump's speed setting (HeishaMon's max pump duty); HeishaOpt can set it per plan step.
+_Avoid_: pump speed (for the setting), PWM
+
+**Pump calibration**:
+A measured run of the circulation pump over its duties that gives the flow and the pump's electricity per duty.
+_Avoid_: pump test, pump scan
+
+**Test mode**:
+A temporary state in which the plan is ignored and a fixed water target or frequency is sent, to identify how the heat pump responds.
+_Avoid_: identification mode, manual override
+
+## Planning
+
+**Plan**:
+HeishaOpt's schedule for the coming hours: per plan step the heat, the water temperature and the expected room temperature at the lowest cost that keeps the comfort band.
+_Avoid_: schedule (alone), forecast
+
+**Plan step**:
+One interval of the plan (15 minutes), with its price, weather, heat and water temperature.
+_Avoid_: slot, period, step (alone, when a frequency step could be meant)
+
+**Replan**:
+Making a new plan from the latest prices, forecast and room temperature.
+_Avoid_: re-optimise, refresh
+
+**Comfort target**:
+The room temperature the plan aims at by day.
+_Avoid_: setpoint, thermostat setting, comfort minimum
+
+**Night reduction**:
+How far the comfort target may drop at night.
+_Avoid_: setback, night offset
+
+**Free band**:
+The range around the comfort target in which the room may move at no cost; outside it the plan pays a penalty that grows to the hard limits.
+_Avoid_: soft band (in UI text), dead band, tolerance
+
+**Hard limits**:
+The room temperatures the plan never plans past.
+_Avoid_: hard band (in UI text), comfort limits
+
+**Comfort reference**:
+The lower edge of the free band (night reduction included): the room temperature the Plain-thermostat baseline holds.
+_Avoid_: comfort minimum, room sensor (that is the measurement)
+
+**Power limit schedule**:
+A Home Assistant schedule helper linked with a kW limit: while it is on, the heat pump's electricity stays under that limit, live and in the plan steps it overlaps.
+_Avoid_: time-of-day limit, cooking limit, schedule (alone)
+
+**Step limit**:
+A plan step's power limit: the lowest of the power limit for the plan and every Power limit schedule on during the step.
+_Avoid_: plan limit (for the per-step value)
+
+**Other heat source**:
+Heat in the house outside the heat pump's water loop that HeishaOpt observes but does not steer: a room heater, an airco used on its own, a stove.
+_Avoid_: uncontrolled source, extra source, second heat source (that is the steered hybrid one)
+
+**Learned heat output**:
+An Other heat source's heat while on (kW), fitted by the Local fit when the source has no electricity sensor.
+_Avoid_: stove gain, gain (alone)
 
 ## Models
 
-**Unit map**:
-A grid of heat and electricity per compressor frequency, outdoor air, return water, outdoor humidity and pump flow for one Model, built by the model build and downloaded by the integration (`maps/manifest.json`); the integration interpolates in it and adds the pump and, for older maps, the electronics (ADR-0009).
-_Avoid_: capacity table, unit model (for the file)
-
-**Cycle model**:
-The physical computation of the heat pump's refrigerant cycle: from compressor frequency, water and air conditions to heat and electricity. Model build only: the integration does not run it.
-_Avoid_: refrigerant model, power model, series model
-
-**Fitted model**:
-A parameter set of a model (the Cycle model or the Simple model), fitted by the model build on public data. Model build only: the integration ships no fitted model, only the Unit maps built from it, and never scales them locally (no unit level factor, ADR-0009).
-_Avoid_: series model, series parameters
-
-**Local fit**:
-The fit the integration runs on the user's own data: only the House model and the Water loop model; the heat pump's side (the Unit map) is never fitted or scaled locally.
-_Avoid_: weekly fit (for the Cycle model), local refrigerant fit
-
-**Ice state**:
-How iced the outdoor coil is, 0 (clean, right after a defrost) to about 1 (the defrost is due); it lowers the coil's conductance in the Cycle model (model build only). Driven by frost growth or a clock (ADR-0005, decided by test).
-_Avoid_: frost level, ice level
-
-**Frost factor** (planned in ADR-0005, not built):
-Per unit, the factor on the ice state's growth (siting, airflow, coil fouling); it would set how often the unit defrosts.
-_Avoid_: defrost level
-
-**Defrost trigger**:
-The service manual's deice condition of a Series (coil pipe below its line for a time, after a minimum heating time), evaluated on the modelled coil temperature to predict when a defrost starts.
-_Avoid_: defrost threshold
-
-**Frost-cycle average**:
-In the model build, the Cycle model's heat and electricity averaged over one simulated cycle of icing, defrost and recovery at fixed conditions; what a table point (Panasonic, Keymark) is compared with.
-_Avoid_: integrated value (for the model side)
-
 **House model**:
 The thermal model of the house: heat loss, thermal mass, sun and internal heat gains, fitted locally.
-_Avoid_: thermal model (alone), building model
+_Avoid_: thermal model (alone), building model, "Model …" (in setting names)
 
 **Water loop model**:
-The model of the heating water circuit: emitters (U and exponent n), water mass and flow, fitted locally in one fit (`fit_water_loop`) before the House model, which takes its emitter law and water mass from it.
-_Avoid_: hydraulics model, hydraulic part, hydraulic model, emitter model (for the whole loop)
+The model of the heating water circuit: the emitter law (U and exponent n), the water mass and the flow, fitted locally before the House model, which takes its emitter law and water mass from it.
+_Avoid_: hydraulics model, hydraulic model, emitter model (for the whole loop)
+
+**Emitter**:
+What gives the water's heat to the house: radiators, a fancoil, underfloor heating.
+_Avoid_: radiator (for every kind), heat exchanger
 
 **Heat gain**:
-Heat entering the house other than from the heating system: sun heat gain and internal heat gain; always written in full, in names too (`sun_heat_gain`, `internal_heat_gain`).
+Heat entering the house other than from the heating system: sun heat gain and internal heat gain; always written in full.
 _Avoid_: gain (alone), solar gain, internal gain
+
+**Local fit**:
+The fit the integration runs on the user's own history, about once a day when new prices arrive: the House model, the Water loop model, the start-up profile and the local corrections (outdoor air offset, frequency limits, the alternative sensor's offset); the Unit map is never fitted or scaled locally.
+_Avoid_: weekly fit, nightly fit, daily fit, local refrigerant fit
+
+**Heating day**:
+A past day on which the heat pump heated the house enough to fit the House model on it; the Local fit uses the last ones within its window.
+_Avoid_: heating-season day, fit day
+
+**Start-up profile**:
+How the heat and electricity of a compressor start rise to steady running, per minute; the plan uses it for steps with a start.
+_Avoid_: start ramp, start-up curve
+
+**Model bias**:
+The heat (kW) the House model misses right now, learned live from the room estimate and added to the plan.
+_Avoid_: live correction, bias correction, unmodelled heat (alone)
+
+**Room estimate**:
+The room temperature HeishaOpt works with: the room sensor's reading filtered by the House model with the heat actually delivered.
+_Avoid_: filtered room, room observer
+
+**Room estimate weight**:
+The share of the gap between room sensor and room estimate the room estimate takes per 15 minutes.
+_Avoid_: gain, filter gain, correction weight
+
+**Room sensor**:
+The user's room temperature sensor that the comfort band is measured on.
+_Avoid_: comfort reference (that is a temperature of the band), thermostat
 
 **Frequency step ratio**:
 The observed compressor frequency step divided by the step the step table expects, learned separately up and down.
 _Avoid_: step gain, gain_up, gain_down
 
-**Correction weight**:
-The share of the gap between reading and estimate the room observer takes per 15 minutes.
-_Avoid_: gain, filter gain
-
-**Meter scale error**:
-A meter's proportional deviation from the true value.
-_Avoid_: gain, meter gain
-
 ## Hardware
 
 **Series**:
-A hardware generation that shares compressor and refrigerant circuit, e.g. J, T-CAP J, L, M.
+A hardware generation that shares compressor and refrigerant circuit, e.g. J, T-CAP J, L.
 _Avoid_: hardware type, hw, type, generation
 
 **Model**:
-One outdoor-unit code, e.g. WH-WDG09LE5, belonging to exactly one Series.
-_Avoid_: variant, size, L9 (as a type)
+One outdoor-unit code, e.g. MDC05J3E5 (shown as WH-MDC05J3E5), belonging to exactly one Series.
+_Avoid_: variant, size, heat pump model (in UI text), L9 (as a type)
 
 **Supported Model**:
-A Model in HeishaOpt's catalogue (maps/manifest.json: a unit map ships for it); HeishaOpt steers only those. docs/supported-models.md lists every HeishaMon Model with checkmarks (HeishaOpt support, Panasonic data, KEYMARK data, frequency limits, OEM validated, user validated). The former support levels (Bronze / Silver / Gold) are gone (11 Dec 2026).
+A Model for which a Unit map ships; HeishaOpt plans and steers only those.
 _Avoid_: support level, tier, Bronze / Silver / Gold
 
 **Unit**:
@@ -79,87 +161,121 @@ One installed heat pump of one Model: a public monitored system or a user's own.
 _Avoid_: system, installation, machine, heat pump (for one specific installed one)
 
 **Frequency limits**:
-Per Model, the minimum and maximum compressor frequency at each point of the Series' outdoor-temperature grid (the unit's own outdoor sensor); the maximum never decreases as it gets colder. A value in a Model file has a confidence (high, medium, low); what is learned from the unit's own history overrules it after fewer running hours the lower the confidence.
+Per Model, the minimum and maximum compressor frequency at each outdoor temperature of the Unit's own outdoor sensor; the maximum never decreases as it gets colder.
 _Avoid_: maxhz, Hz envelope, speed limits
 
 **Minimum stable frequency**:
 The lowest compressor frequency a Unit holds steadily, without stopping or stepping, at a given outdoor temperature.
-_Avoid_: min Hz (when the steady floor is meant)
+_Avoid_: min Hz (when the steady floor is meant), lowest steady frequency, min_freq
 
 **Backup heater**:
-The unit's electric heater in the water circuit, switched in stages (e.g. 3, 6, 9 kW); in metered data a simultaneous step in electricity and heat of about one stage, heat ÷ electricity ≈ 1.
+The Unit's electric heater in the water circuit, switched in stages (e.g. 3, 6, 9 kW).
 _Avoid_: booster, immersion heater (that heats the hot-water tank), electric heater (alone)
 
-**Second heat source**:
-The heat source of a hybrid installation next to the heat pump, one of four kinds: Hybrid boiler, Electric element, Pellet stove, Airco. Wherever the kind is known (the *Hybrid: the second heat source* setting) it is named by its kind; the generic term only where it holds for every kind. Entity IDs and plan fields keep their older *boiler* / *gas* names.
-_Avoid_: boiler (for every kind), second source (when the kind is known)
-
-**Hybrid boiler**:
-The gas boiler of a hybrid installation, a second heat source next to the heat pump.
-_Avoid_: boiler (alone: in English it can mean the hot-water tank or any heat source), second source (for this one)
-
-**Electric element**:
-An electric heating element in the heating water circuit, set up as the hybrid's second heat source (COP 1). Not the unit's own Backup heater.
-_Avoid_: booster, backup heater (for this one), electric heater (alone)
-
-**Pellet stove**:
-A pellet stove that heats the room directly, set up as the hybrid's second heat source (fuel in kg).
-_Avoid_: stove (alone), boiler
-
-**Airco**:
-An air-to-air heat pump that heats the room directly, set up as the hybrid's second heat source (its own COP at +7 and −7 °C).
-_Avoid_: air conditioner (in UI text), second heat pump
-
 **Other load**:
-Electricity on the unit's meter that adds no heat to the measured water: an immersion heater, or a heater outside the heat meter.
+Electricity on the Unit's meter that adds no heat to the measured water: an immersion heater, or a heater outside the heat meter.
 _Avoid_: parasitic load, heater (when the source is unknown)
 
 **Alternative-sensor boost**:
-HeishaOpt switching HeishaMon's alternative outdoor sensor on so the unit reads 4–7 K colder and allows a higher maximum compressor frequency; allowed only while the Defrost guard is in place.
+HeishaOpt switching HeishaMon's alternative outdoor sensor on so the Unit reads 4–7 K colder and allows a higher maximum frequency; allowed only while the Defrost guard is in place.
 _Avoid_: alt mode, cold trick
 
 **Defrost guard**:
-The part of HeishaOpt's HeishaMon rules that evaluates the Model's deice condition (service manual, hardware files) on the real outdoor temperature behind the lowered reading and forces a defrost (`@SetForceDefrost`); generated by HeishaOpt per Model, offset and slope, marked by the version block `heishaopt_r<n>_<hash>`, and checked read-only on HeishaMon. HeishaOpt itself never steers defrosts.
-_Avoid_: defrost rule (alone), defrost steering, deice rule (that is the manual's condition)
+The part of HeishaOpt's HeishaMon rules that evaluates the Model's deice condition on the real outdoor temperature behind the lowered reading and forces a defrost; HeishaOpt itself never steers defrosts.
+_Avoid_: defrost rule (alone), defrost steering, fallback rules (those take over the heating), deice rule (that is the manual's condition)
 
-## Planning
+**Deice condition**:
+The service manual's rule of a Series for when the Unit starts a defrost (coil pipe below its line for a time, after a minimum heating time).
+_Avoid_: defrost trigger, defrost threshold
 
-**Power limit schedule**:
-A Home Assistant schedule helper linked with a kW limit: while it is on, the heat pump's electricity stays under that limit, live and in the plan steps it overlaps.
-_Avoid_: time-of-day limit, cooking limit, schedule (alone)
+## Second heat source
 
-**Step limit**:
-A plan step's power limit: the lowest of *Power limit for the plan* and every Power limit schedule on at any moment of the step (plan field `p_limit`).
-_Avoid_: plan limit (for the per-step value)
+**Second heat source**:
+The heat source of a hybrid installation next to the heat pump, one of four kinds: Hybrid boiler, Electric element, Pellet stove, Airco; named by its kind wherever the kind is known.
+_Avoid_: boiler (for every kind), second source
 
-**Other heat source**:
-Heat in the house outside the heat pump's water loop that HeishaOpt observes but does not steer: an electric heater, an airco, a stove (wood, pellets, gas). Its heat is measured (its electricity × COP) or learned by the House model fit (its kW while on).
-_Avoid_: uncontrolled source, extra source, second heat source (that is the steered hybrid one)
+**Hybrid boiler**:
+The gas boiler of a hybrid installation.
+_Avoid_: boiler (alone: it can mean the hot-water tank or any heat source)
 
-**Learned heat output**:
-An Other heat source's heat while on (kW), fitted as a gain term of the House model when it has no electricity sensor.
-_Avoid_: stove gain, gain (alone)
+**Electric element**:
+An electric heating element in the heating water circuit, set up as the second heat source (COP 1); not the Unit's own Backup heater.
+_Avoid_: booster, backup heater (for this one), electric heater (alone)
+
+**Pellet stove**:
+A pellet stove that heats the room directly, set up as the second heat source.
+_Avoid_: stove (alone), boiler
+
+**Airco**:
+An air-to-air heat pump that heats the room directly: set up as the second heat source, or observed as an Other heat source.
+_Avoid_: air conditioner (in UI text), second heat pump
+
+## Model build
+
+**Model build**:
+The offline pipeline, run on GitHub Actions on public data only, that fits the Simple model per Series and builds the Unit maps.
+_Avoid_: training, model pipeline
+
+**Model file**:
+The hardware file of one Model: its frequency limits, operating range and table points.
+_Avoid_: unit file, hardware config (for one Model)
+
+**Series file**:
+The hardware file of one Series: the values its Models share (compressor, refrigerant, deice condition).
+_Avoid_: hardware type file
+
+**Table point**:
+One published operating point of a Model (heat and electricity at given air, water and frequency or capacity), from Panasonic's tables or a KEYMARK test.
+_Avoid_: datasheet point, rating (alone)
+
+**Simple model**:
+The physical model of the heat pump the model build fits per Series and solves on a grid into the Unit maps: compressor, condenser, outdoor coil and the frost term.
+_Avoid_: v9, SVA (in docs), series model
+
+**Frost term**:
+The Simple model's average cost of frost and defrosts on the outdoor coil, as a function of the outdoor air and humidity.
+_Avoid_: defrost factor, ice factor
+
+**Unit map**:
+A grid of heat and electricity per compressor frequency, outdoor air, return water, outdoor humidity and pump flow for one Model, built by the model build and downloaded by the integration, which interpolates in it and adds the pump.
+_Avoid_: capacity table, unit model, fitted model (for the map)
+
+**Fitted model**:
+A parameter set of the Simple model (or the Cycle model) fitted by the model build on public data; the integration ships only the Unit maps built from it.
+_Avoid_: series model, series parameters
+
+**Cycle model**:
+The earlier, fuller physical computation of the refrigerant cycle, kept in the model build for its refrigerant properties; not used for the Unit maps.
+_Avoid_: refrigerant model, power model
+
+**Ice state** (dormant, ADR-0005):
+In the Cycle model, how iced the outdoor coil is, from 0 (clean) to about 1 (defrost due).
+_Avoid_: frost level, ice level
+
+**Meter scale error**:
+A meter's proportional deviation from the true value.
+_Avoid_: gain, meter gain
 
 ## Measured water side
 
 **Corrected value**:
-A flow temperature, return temperature, flow rate or heat reading after the integration's sensor corrections (water-temperature offset, flow zero, flow factor) in force at that moment.
+A flow temperature, return temperature, flow rate or heat reading after the integration's sensor corrections in force at that moment.
 _Avoid_: true value, calibrated reading, net value
 
 **Heat power**:
-The corrected flow rate times the corrected temperature difference, in kW, for all water the unit heats, the hot-water tank included; positive when heat goes into the water, negative when it is taken out (cooling, defrost). It is House heat power plus Hot water heat power. The Unit map's live comparison uses it.
+The corrected flow rate times the corrected temperature difference, in kW, for all water the Unit heats, the hot-water tank included; negative when heat is taken out (cooling, defrost).
 _Avoid_: net heat, heat output (for the signed quantity)
 
 **House heat power**:
-The heat power while the valve is on the house, zero while it is on the hot-water tank. The Water loop model's emitter fit, the House model's fallback heat and the heating-day selection use it.
-_Avoid_: net heat, space heat, heating power
+The heat power while the valve is on the house, zero while it is on the hot-water tank.
+_Avoid_: net heat, space heat, heating power, heat output for space heating
 
 **Hot water heat power**:
 The heat power while the valve is on the hot-water tank, zero otherwise.
 _Avoid_: DHW heat, boiler heat, tank power
 
 **Heat delivered**:
-The energy of the positive part of the heat power: heating and hot water. It is Heat delivered to house plus Heat delivered to hot water.
+The energy of the positive part of the heat power: Heat delivered to house plus Heat delivered to hot water.
 _Avoid_: heat produced, net heat energy
 
 **Heat delivered to house**:
@@ -175,34 +291,37 @@ The energy of the negative part of the heat power, split into cooling heat and d
 _Avoid_: negative heat, cooling energy (for the total)
 
 **Defrost heat**:
-The heat removed from the water while the unit defrosts its outdoor coil.
+The heat removed from the water while the Unit defrosts its outdoor coil.
 _Avoid_: defrost loss, negative heat
 
 ## Prices
 
 **Tariff**:
-How the user pays for electricity, which gives each plan step its price: *dynamic* (a price sensor's day-ahead list, optionally extended by a price forecast), *fixed* (one price per kWh) or *two-rate* (a normal/peak and an off-peak price by the local clock: one or two off-peak windows a day, optionally weekends and public holidays all day). Fixed and two-rate need no price sensor. Every kind's price becomes the all-in price the same way (markup, energy tax and VAT added unless the price already includes them). Settings `tariff`, `tariff_*` (setup).
+How the user pays for electricity, which gives each plan step its price: dynamic (a price sensor's day-ahead list), fixed, or two-rate (an off-peak price in set windows).
 _Avoid_: contract, price plan, rate (alone), ToU (in UI text)
 
 **All-in price**:
-The price per kWh the plan and the savings use: the tariff's or the price sensor's price plus supplier markup and energy tax, times (1 + VAT); the price itself when *Price already includes tax and VAT* is on.
+The price per kWh the plan and the savings use: the tariff's price with supplier markup, energy tax and VAT.
 _Avoid_: effective price (in UI text), net price
 
 ## Savings
 
+**Plan saving**:
+The plan's expected saving against its own comparison: the same forecast steered by a thermostat that holds the comfort target step by step.
+_Avoid_: saving vs thermostat, plain thermostat (for this comparison)
+
 **Plain-thermostat baseline**:
-What a heat pump without HeishaOpt would have done on an actual past day: a weather-compensated heating curve that holds the comfort reference (the soft minimum of the comfort band, night reduction included) in steady state, with the house's typical wind and internal heat gains but without sun, a room influence of 2 K of water per K the room is below the reference, off at the comfort band's soft maximum, within the heat pump's own limits; simulated with the House model on the day's measured weather and all-in prices, from the measured room temperature at midnight; hot water left out.
-_Avoid_: thermostat baseline (for the plan's own comparison, which holds the target step by step on the forecast), reference run
+What a heat pump without HeishaOpt would have done on an actual past day: a heating curve holding the comfort reference, simulated with the House model on the day's measured weather and prices.
+_Avoid_: thermostat baseline (for the plan's own comparison), reference run
 
 **Model factor**:
-Per day, the heat pump's measured electricity outside hot water divided by the electricity the model computes for the heat it actually delivered; it scales the Plain-thermostat baseline so a model error does not count as saving.
+Per day, the measured electricity outside hot water divided by the electricity the model computes for the heat actually delivered; it scales the Plain-thermostat baseline so a model error does not count as saving.
 _Avoid_: correction factor, calibration factor, gain
 
 **Measured saving**:
-Per past day, the Plain-thermostat baseline's cost (scaled by the Model factor) minus the measured cost of the heat pump's electricity outside hot water, plus the value of the heat the house holds above the baseline's room at the end of the day; days with too little data, the hybrid's second heat source running, a missing price or a Model factor outside 0.6–1.6 are not compared.
-_Avoid_: actual saving, real saving, plan saving (that is the plans' expected saving against their own comparison)
+Per past day, the Plain-thermostat baseline's cost (scaled by the Model factor) minus the measured cost of the heat pump's electricity outside hot water.
+_Avoid_: actual saving, real saving, plan saving (that is the plan's expected one)
 
 **kWh saved**:
-The Measured saving in electricity: the Plain-thermostat baseline's electricity (scaled by the Model factor) minus the measured electricity outside hot water, plus the heat the house holds above the baseline's room at the baseline's electricity per kWh of heat. With a fixed tariff the Measured saving is exactly this times the all-in price.
+The Measured saving in electricity instead of money.
 _Avoid_: energy saving (alone), saved energy
-

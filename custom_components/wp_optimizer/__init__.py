@@ -1,4 +1,4 @@
-"""HeishaOpt (heat pump optimiser): fits house and heat pump models on recorder statistics and plans
+"""HeishaOpt (heat pump optimiser): fits the House and Water loop models on recorder statistics and plans
 the heating against prices and the weather forecast. In mode `on` it steers the heat pump through
 HeishaMon (water target, alternative outdoor sensor, pump duty, on/off); in mode `shadow` it only shows what it would send."""
 from __future__ import annotations

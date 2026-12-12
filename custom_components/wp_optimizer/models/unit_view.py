@@ -1,5 +1,5 @@
 """The heat pump as the plan and the steering see it: heat per Hz, the electricity (COP), the minimum and the maximum
-output. The one source is the Model's unit map (mapfile.MapUnit, ADR-0009); this module holds the interface they share
+output. The one source is the Model's unit map (unit_map.MapUnit, ADR-0009); this module holds the interface they share
 and its constants.
 
 The minimum output is the heat at the Model's minimum stable frequency (frequency limits, else its minimum frequency,

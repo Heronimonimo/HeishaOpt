@@ -449,7 +449,7 @@ SNAPSHOT = {'fit_run.FIT_FETCH_DAYS': 400,
                     'default': 120,
                     'icon': 'mdi:timer-outline'},
                    {'key': 'fit_days',
-                    'name': 'Fit window: the last ... heating days (house and heat pump)',
+                    'name': 'Fit window: the last ... heating days (house and water loop)',
                     'min': 14,
                     'max': 365,
                     'step': 1,
@@ -569,7 +569,7 @@ SNAPSHOT = {'fit_run.FIT_FETCH_DAYS': 400,
                     'default': 0.0,
                     'icon': 'mdi:sine-wave'},
                    {'key': 'p_emitter_u',
-                    'name': 'Model emitter coefficient',
+                    'name': 'Water loop model: emitter coefficient',
                     'min': 0.01,
                     'max': 5,
                     'step': 0.001,
@@ -577,7 +577,7 @@ SNAPSHOT = {'fit_run.FIT_FETCH_DAYS': 400,
                     'default': 0.35,
                     'icon': 'mdi:radiator'},
                    {'key': 'p_emitter_n',
-                    'name': 'Model emitter exponent (set, not fitted)',
+                    'name': 'Water loop model: emitter exponent (set, not fitted)',
                     'min': 0.9,
                     'max': 1.6,
                     'step': 0.01,
@@ -934,8 +934,8 @@ def _insert_before(lst, key, item):
 
 
 _nums = SNAPSHOT["const.NUMBERS"]
-next(n for n in _nums if n["key"] == "p_thermal_mass")["name"] = "Model thermal mass (room air and furnishings)"
-_insert_before(_nums, "p_internal_heat_gain", _num("p_mass_coupling", "Model building-mass coupling", 0, 20, 0.001, "kW/K", 0.0, "mdi:wall"))
+next(n for n in _nums if n["key"] == "p_thermal_mass")["name"] = "House model: thermal mass (room air and furnishings)"
+_insert_before(_nums, "p_internal_heat_gain", _num("p_mass_coupling", "House model: building-mass coupling", 0, 20, 0.001, "kW/K", 0.0, "mdi:wall"))
 for _k, _n, _lo, _hi, _ic in (("p_air_offset", "Air at the outdoor unit: offset to the station", -5, 5, "mdi:home-thermometer-outline"),
                               ("p_air_sun", "Air at the outdoor unit: change per 100 W/m² sun", -3, 3, "mdi:weather-sunny"),
                               ("p_air_wind", "Air at the outdoor unit: change per 10 km/h wind", -3, 3, "mdi:weather-windy"),
@@ -987,7 +987,7 @@ SNAPSHOT["optimizer.Settings()"].update(hybrid=False, hybrid_parallel=False, boi
                                         boiler_eff=0.9, boiler_min_kw=4.0, boiler_max_kw=20.0, boiler_flow_max=60.0)
 
 # 0.26: the drop after the heat stops
-_insert_before(_nums, "p_internal_heat_gain", _num("p_off_drop", "Model drop after the heat stops", 0, 1, 0.01, "K", 0.0,
+_insert_before(_nums, "p_internal_heat_gain", _num("p_off_drop", "Water loop model: drop after the heat stops", 0, 1, 0.01, "K", 0.0,
                                               "mdi:thermometer-minus"))
 SNAPSHOT["house_model.Params()"]["off_drop"] = 0.0
 SNAPSHOT["observer.BiasObserver()"]["_delta0"] = 0.0
@@ -1003,7 +1003,7 @@ _nums[:] = [n for n in _nums if n["key"] != "levels"]
 SNAPSHOT["const.EXPERT"] = [k for k in SNAPSHOT["const.EXPERT"] if k != "levels"]
 SNAPSHOT["optimizer.Settings()"].pop("levels", None)
 SNAPSHOT["house_model.Params()"]["water_mass"] = 0.0
-_insert_before(_nums, "p_off_drop", _num("p_water_mass", "Model heating water heat capacity", 0, 2, 0.01, "kWh/K", 0.0,
+_insert_before(_nums, "p_off_drop", _num("p_water_mass", "Water loop model: water heat capacity", 0, 2, 0.01, "kWh/K", 0.0,
                                          "mdi:water-thermometer"))
 
 # 0.26: the internal gains' daily profile (house fit)
@@ -1023,8 +1023,8 @@ next(n for n in _nums if n["key"] == "night_transition_min")["name"] = \
 for _k, _n, _lo, _u in (("hybrid_gas_price", "Hybrid: fuel price (gas per m³, pellets per kg)", None, "€"),
                         ("hybrid_gas_kwh_m3", "Hybrid: kWh per unit of fuel (gas 9.77 per m³, pellets about 4.8 per kg)", 1, "kWh"),
                         ("hybrid_boiler_eff", "Hybrid: efficiency of a fuel source (boiler, pellet stove)", None, None),
-                        ("hybrid_boiler_min_kw", "Hybrid: second source minimum output", None, None),
-                        ("hybrid_boiler_max_kw", "Hybrid: second source maximum output", None, None),
+                        ("hybrid_boiler_min_kw", "Hybrid: second heat source minimum output", None, None),
+                        ("hybrid_boiler_max_kw", "Hybrid: second heat source maximum output", None, None),
                         ("hybrid_boiler_flow_max", "Hybrid: highest water temperature (a source in the water circuit)", None, None)):
     _e = next(n for n in _nums if n["key"] == _k)
     _e["name"] = _n
@@ -1035,15 +1035,15 @@ for _k, _n, _lo, _u in (("hybrid_gas_price", "Hybrid: fuel price (gas per m³, p
 for _k, _n, _lo, _hi, _st, _u, _d, _ic in (
         ("hybrid_cop_7", "Hybrid: COP of an electric source at +7 °C (element 1, airco e.g. 4)", 1, 8, 0.05, "", 1.0, "mdi:flash"),
         ("hybrid_cop_m7", "Hybrid: COP of an electric source at −7 °C (element 1, airco e.g. 2.5)", 1, 8, 0.05, "", 1.0, "mdi:flash"),
-        ("hybrid_min_on", "Hybrid: second source minimum on time (0: as the heat pump)", 0, 240, 5, "min", 0, "mdi:timer-play-outline"),
-        ("hybrid_min_off", "Hybrid: second source minimum off time (0: as the heat pump)", 0, 240, 5, "min", 0,
+        ("hybrid_min_on", "Hybrid: second heat source minimum on time (0: as the heat pump)", 0, 240, 5, "min", 0, "mdi:timer-play-outline"),
+        ("hybrid_min_off", "Hybrid: second heat source minimum off time (0: as the heat pump)", 0, 240, 5, "min", 0,
          "mdi:timer-pause-outline")):
     _insert_before(_nums, "pump_min_flow", _num(_k, _n, _lo, _hi, _st, _u, _d, _ic))
 SNAPSHOT["const.SWITCHES"]["hybrid"] = ("Hybrid: a second heat source (gas boiler, electric element, pellet stove, airco)", False, "mdi:fire")
 SNAPSHOT["const.SWITCHES"]["hybrid_parallel"] = (
     "Hybrid: heat pump and a water-circuit source may run at the same time (a room source always may)", False, "mdi:call-merge")
 SNAPSHOT["const.SWITCHES"]["hybrid_modulating"] = (
-    "Hybrid: the second source takes a level or water temperature (off: on/off only, at its maximum)", True, "mdi:tune-vertical")
+    "Hybrid: the second heat source takes a level or water temperature (off: on/off only, at its maximum)", True, "mdi:tune-vertical")
 _sel = list(SNAPSHOT["const.SELECTS"].items())
 _sel.insert(next(i for i, (k, _) in enumerate(_sel) if k == "forecast_source"),
             ("hybrid_source", ("Hybrid: the second heat source", ["gas_boiler", "electric_element", "pellet_stove", "airco"],
@@ -1057,7 +1057,7 @@ SNAPSHOT["optimizer.Settings()"].update(source_room=False, source_elec=False, sr
 SNAPSHOT["const.SELECTS"].pop("control_by", None)
 _sw = list(SNAPSHOT["const.SWITCHES"].items())
 _sw.insert(next(i for i, (k, _) in enumerate(_sw) if k == "hybrid_modulating"),
-           ("hybrid_available", ("Hybrid: second source available now (off: the plan leaves it off; for an automation, e.g. "
+           ("hybrid_available", ("Hybrid: second heat source available now (off: the plan leaves it off; for an automation, e.g. "
                                  "home or away)", True, "mdi:account-check")))
 SNAPSHOT["const.SWITCHES"] = dict(_sw)
 SNAPSHOT["optimizer.Settings()"]["source_available"] = True
@@ -1093,7 +1093,7 @@ SNAPSHOT["const.NO_REPLAN"] = sorted(SNAPSHOT["const.NO_REPLAN"] + ["series_shad
 # 0.28: one Water loop model fit (fit_water_loop): the emitter exponent fitted there (or the emitter type's), the
 # water's capacity defaults to 0.16 kWh/K (the House model's room heat always from the water node)
 next(n for n in _nums if n["key"] == "p_emitter_n")["name"] = (
-    "Model emitter exponent (in use: the Water loop model's fit when certain, else 1.2 or the set emitter type's)")
+    "Water loop model: emitter exponent (in use: the Water loop model's fit when certain, else 1.2 or the set emitter type's)")
 next(n for n in _nums if n["key"] == "p_water_mass")["default"] = 0.16
 SNAPSHOT["const.SELECTS"] = {"emitter_type": (
     "Emitter type (auto: fitted by the Water loop model; a type pins the emitter exponent: radiators 1.3, underfloor 1.1, "
@@ -1200,6 +1200,19 @@ for _n in _nums:
 # 11 Dec 2026: pump steering off by default (on only after a calibration; a restored state is kept)
 _n, _d, _ic = SNAPSHOT["const.SWITCHES"]["control_pump"]
 SNAPSHOT["const.SWITCHES"]["control_pump"] = (_n, False, _ic)
+# 12 Dec 2026: labels follow the glossary (House model: / Water loop model:, second heat source, defrost guard)
+import re as _re
+def _gl(t):
+    t = t.replace("risk of late defrosts without the HeishaMon fallback rules", "risk of late defrosts without the defrost guard")
+    t = t.replace("Hybrid: the second source", "Hybrid: the second heat source").replace("Hybrid: second source", "Hybrid: second heat source")
+    t = _re.sub(r"^Model (heating water heat capacity)", r"Water loop model: water heat capacity", t)
+    t = _re.sub(r"^Model (drop after|emitter)", r"Water loop model: \1", t)
+    return _re.sub(r"^Model (heat loss|extra heat loss|thermal mass|sun heat gain|delayed sun heat gain|building-mass coupling|"
+                   r"internal heat gain)", r"House model: \1", t)
+for _n in _nums:
+    _n["name"] = _gl(_n["name"])
+for _k, _v in SNAPSHOT["const.SWITCHES"].items():
+    SNAPSHOT["const.SWITCHES"][_k] = (_gl(_v[0]),) + tuple(_v[1:])
 diffs = [d for k in SNAPSHOT for d in same(SNAPSHOT[k], now[k], k)]
 assert not diffs, "\n".join(diffs)
 

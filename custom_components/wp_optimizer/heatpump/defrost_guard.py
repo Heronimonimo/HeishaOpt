@@ -117,7 +117,7 @@ class DefrostGuardMixin:
         return HR.pick_host((self.entry.options or {}).get(OPT_HOST), self._heishamon_config_urls())
 
     async def _rules_http_get(self, url: str) -> str:
-        """The /rules page through the shared HeishaMon client (hmweb.HmClient: the same GET /rules and
+        """The /rules page through the shared HeishaMon client (heishamon_web.HmClient: the same GET /rules and
         POST /saverules as HeishaMon's own editor and the rules install)."""
         from .heishamon_web import HmClient, HmError
         base = HR.base_url(url)

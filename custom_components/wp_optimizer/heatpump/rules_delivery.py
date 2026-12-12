@@ -77,7 +77,7 @@ def conflict_text(conflicts: list[dict]) -> str:
 
 
 class RulesClient:
-    """GET /rules, POST /saverules, GET /getsettings on one HeishaMon (hmweb.HmClient underneath)."""
+    """GET /rules, POST /saverules, GET /getsettings on one HeishaMon (heishamon_web.HmClient underneath)."""
 
     def __init__(self, hass, host: str) -> None:
         from .heishamon_web import HmClient

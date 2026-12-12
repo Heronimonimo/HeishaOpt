@@ -37,7 +37,7 @@ that depends on the gap (docs/panasonic-direct-mode.md). heatpump/check_control.
 The check moment is learned from the heat pump's own steps; until it is known, an aim is kept until
 a step shows. A target below the outlet lasts under 30 s, so the 3-minute stop rule never completes.
 
-The frequency used is a Kalman estimate (freqctl.FreqEstimator): the reading alternates between two
+The frequency used is a Kalman estimate (frequency_control.FreqEstimator): the reading alternates between two
 neighbouring values, so a single reading is up to 0.5 Hz off.
 
 Each decision has a kind (Decision.kind); the caller keeps the previous kind and push level
@@ -251,7 +251,7 @@ def _decide(step: dict | None, qmin_now: float, live: Live, s: TargetSettings) -
 
 
 def _by_checks(live: Live, s: TargetSettings, want: float, hold: int, minimum: bool = False) -> Decision:
-    """Frequency control aimed at the heat pump's once-a-minute check (checkctl): inside the dead
+    """Frequency control aimed at the heat pump's once-a-minute check (check_control): inside the dead
     band between checks, one aimed target around each check while the frequency is off."""
     m, cap, x, o = live.model, live.hz_cap, live.freq, live.outlet
     if cap is not None:

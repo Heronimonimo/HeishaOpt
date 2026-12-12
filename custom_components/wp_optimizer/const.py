@@ -45,7 +45,7 @@ SRC_HEATER_ON = "heater_on"         # optional: the backup heater really on (Int
 SRC_HEATER_CAP = "heater_capacity"  # optional: the heater capacity set in the installer menu (TOP147, kW; -1 unknown)
 SRC_HP_PRESSURE = "high_pressure"   # optional: the refrigerant high pressure (HeishaMon TOP64, kPa): the power limit
 SRC_HEATER_OUTDOOR = "heater_outdoor_set"  # optional: Heater on outdoor temp (SET46, number -15..20 °C)
-# optional, for the refrigerant model (cycle_model.py): the cycle's own sensors (HeishaMon TOP49-62)
+# optional: the refrigerant cycle's own sensors (HeishaMon TOP49-62): diagnostics; TOP49 also the water-temperature check
 SRC_HEX_OUT = "hex_outlet"          # Main_Hex_Outlet_Temp (TOP49): the WATER after the plate exchanger
 SRC_DISCHARGE = "discharge_temp"    # Discharge_Temp (TOP50)
 SRC_INSIDE_PIPE = "inside_pipe"     # Inside_Pipe_Temp (TOP51): the refrigerant liquid line

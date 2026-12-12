@@ -1,6 +1,6 @@
 """Power limit schedules: Home Assistant `schedule` helpers, each with a kW limit, that lower the power limit while
 they are on (e.g. schedule.cooking_hours → 1.5 kW: more room for the cooker in those hours). Pure logic; the
-coordinator reads the helpers (planning.PlanningMixin).
+coordinator reads the helpers (replan.PlanningMixin).
 
 Linked in the options flow (*Power limit schedules*) and stored in the options as a list ``[{entity_id, kw}]``.
 

@@ -34,8 +34,8 @@ import math
 from ..config import CFG
 from ..models.rounding import rnd
 
-# the values and their evidence: settings.yaml, checkctl
-_C = CFG["checkctl"]
+# the values and their evidence: settings.yaml, check_control
+_C = CFG["check_control"]
 PERIOD_S = _C["period_s"]                  # seconds between two checks
 EXEC_S = _C["exec_s"]                      # the first changed reading comes this long after the check
 LEAD_S = _C["lead_s"]                      # an aimed target is sent this long before the check ...

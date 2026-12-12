@@ -330,7 +330,7 @@ class LiveMixin:
 
     def _elec_of_hz(self, step: dict | None, hz_now: float | None = None):
         """Expected electricity (kW) at a compressor frequency now: the heat there (the heat per Hz)
-        through the plan's model (planning.pel_model, ~8 %). The local power model fit (electricity per Hz and high
+        through the plan's model (replan.pel_model, ~8 %). The local power model fit (electricity per Hz and high
         pressure) was removed in step 7 with the other local heat-pump fits."""
         if step is None or step.get("t_out") is None:
             return lambda hz: None

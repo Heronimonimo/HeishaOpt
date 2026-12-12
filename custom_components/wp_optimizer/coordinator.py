@@ -1,4 +1,4 @@
-"""Holds settings, runs the weekly fit and the periodic replan, notifies entities.
+"""Holds settings and every part, runs the Local fit (about daily, when new prices arrive) and the replan, notifies entities.
 
 WpoCoordinator is put together from mixins, one module each: plan/forecast.py (weather, humidity and price forecasts),
 plan/replan.py (the replan and the plan step in force), history/fit_run.py (the fit and applying it), heatpump/live.py (measuring,
@@ -67,7 +67,7 @@ _LOGGER = logging.getLogger(__name__)
 # tunable values: settings.yaml (sections fit, live, timing); the parts' own in their modules
 _TIME = CFG["timing"]
 FIT_FALLBACK_H = CFG["fit"]["fallback_h"]   # learn anyway when no new prices arrived for this long
-TICK_SECOND = _TIME["tick_second"]          # the tick (planning.TICK_MIN) runs at this second
+TICK_SECOND = _TIME["tick_second"]          # the tick (replan.TICK_MIN) runs at this second
 FIRST_RUN_S = _TIME["first_run_s"]          # the first fit and plan after start-up
 PLAN_SAVE_S = _TIME["plan_save_s"]          # a new plan is stored within this many seconds (restored after a restart)
 REPLAN_DELAY_S = _TIME["replan_delay_s"]    # a changed setting replans after this
@@ -147,7 +147,7 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self.alt_needs: list = []
         self.alt_reported: str | None = None        # what the switch (HeishaMon) reports
         self._irr_slow: tuple | None = None          # (ts, 3 h smoothed irradiance at ts)
-        self.t_mass: tuple | None = None             # (ts, building-mass temperature at ts): planning.update_mass
+        self.t_mass: tuple | None = None             # (ts, building-mass temperature at ts): replan.update_mass
         self.mass_seeded = False                     # t_mass from the statistics or the store, not just the reading
         self._sources: dict | None = None
         self._defrost_end: float | None = None

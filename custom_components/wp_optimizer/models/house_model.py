@@ -1,4 +1,4 @@
-"""Thermal models of the house and the heat pump, fitted on hourly statistics.
+"""The House model and the Water loop model (fitted locally) and the heat pump as the plan sees it (its Unit map).
 
 Pure Python (no numpy) so it runs anywhere and can be tested outside Home Assistant.
 
@@ -60,7 +60,7 @@ class Params:
     # outlet reads ΔT/2 above it while the heat pump heats (falls to about the loop's mean when it stops); None:
     # the outlet is the water node (before 0.28)
     loop_dt: list | None = None
-    # not a setting: the heat pump's numbers (the Model's unit map, mapfile.MapUnit); None: not supported or not
+    # not a setting: the heat pump's numbers (the Model's unit map, unit_map.MapUnit); None: not supported or not
     # loaded yet (no plan). Heat per Hz, the electricity, the minimum and maximum output all come from it.
     unit: object | None = None
 
@@ -89,8 +89,8 @@ def cop(p: Params, t_flow: float, t_out: float, q: float = 3.0, rh: float | None
 
 
 def heat_at(p: Params, hz: float, t_out: float, flow: float | None = None, rh: float | None = None) -> float:
-    """Heat output (kW) at a compressor frequency and outdoor temperature (and outlet: unitmap.REF_FLOW without one;
-    outdoor humidity: unitmap.RH_DEFAULT without one)."""
+    """Heat output (kW) at a compressor frequency and outdoor temperature (and outlet: unit_view.REF_FLOW without one;
+    outdoor humidity: unit_view.RH_DEFAULT without one)."""
     return unit_of(p).heat(hz, t_out, flow, rh)
 
 
@@ -151,13 +151,13 @@ QMIN_FLOOR_KW = _HP["qmin_floor_kw"]       # the minimum heat output is never ta
 
 
 def qmin_at(p: Params, t_out: float, flow: float | None = None, rh: float | None = None) -> float:
-    """The minimum heat output: the heat at the Model's minimum stable frequency (unitmap)."""
+    """The minimum heat output: the heat at the Model's minimum stable frequency (unit_view)."""
     return max(QMIN_FLOOR_KW, unit_of(p).qmin(t_out, flow, None, rh))
 
 
 def qmax(p: Params, t_out: float, flow: float | None = None, reading: float | None = None,
          rh: float | None = None) -> float:
-    """The maximum heat output: the heat at the frequency limit for the reading (unitmap)."""
+    """The maximum heat output: the heat at the frequency limit for the reading (unit_view)."""
     return max(qmin_at(p, t_out, flow, rh), unit_of(p).qmax(t_out, flow, reading, rh))
 
 

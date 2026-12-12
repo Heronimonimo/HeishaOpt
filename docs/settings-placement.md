@@ -33,13 +33,13 @@ Count (approved list): 1. Setup flow 19, 3. Entities 17, 2. Options flow 40 (of 
 |---|---|---|---|---|
 | `hybrid_gas_kwh_m3` | Hybrid: kWh per unit of fuel (gas 9.77 per m³, pellets about 4.8 per kg) | 9.77 kWh | yes | Second heat source |
 | `hybrid_boiler_eff` | Hybrid: efficiency of a fuel source (boiler, pellet stove) | 90 % |  | Second heat source |
-| `hybrid_boiler_min_kw` | Hybrid: second source minimum output | 4.0 kW |  | Second heat source |
-| `hybrid_boiler_max_kw` | Hybrid: second source maximum output | 20.0 kW |  | Second heat source |
+| `hybrid_boiler_min_kw` | Hybrid: second heat source minimum output | 4.0 kW |  | Second heat source |
+| `hybrid_boiler_max_kw` | Hybrid: second heat source maximum output | 20.0 kW |  | Second heat source |
 | `hybrid_boiler_flow_max` | Hybrid: highest water temperature (a source in the water circuit) | 60 °C |  | Second heat source |
 | `hybrid_cop_7` | Hybrid: COP of an electric source at +7 °C (element 1, airco e.g. 4) | 1.0 |  | Second heat source |
 | `hybrid_cop_m7` | Hybrid: COP of an electric source at −7 °C (element 1, airco e.g. 2.5) | 1.0 |  | Second heat source |
-| `hybrid_min_on` | Hybrid: second source minimum on time (0: as the heat pump) | 0 min |  | Second heat source |
-| `hybrid_min_off` | Hybrid: second source minimum off time (0: as the heat pump) | 0 min |  | Second heat source |
+| `hybrid_min_on` | Hybrid: second heat source minimum on time (0: as the heat pump) | 0 min |  | Second heat source |
+| `hybrid_min_off` | Hybrid: second heat source minimum off time (0: as the heat pump) | 0 min |  | Second heat source |
 | `markup` | Supplier markup | 0.02 €/kWh |  | Prices |
 | `energy_tax` | Energy tax | 0.1016 €/kWh |  | Prices |
 | `vat` | VAT | 21 % |  | Prices |
@@ -49,7 +49,7 @@ Count (approved list): 1. Setup flow 19, 3. Entities 17, 2. Options flow 40 (of 
 | `price_forecast` | Plan past the last known price with a price forecast (stroomvoorspeller.nl, NL) | false |  | Prices |
 | `hybrid` | Hybrid: a second heat source (gas boiler, electric element, pellet stove, airco) | false |  | Second heat source |
 | `hybrid_parallel` | Hybrid: heat pump and a water-circuit source may run at the same time (a room source always may) | false |  | Second heat source |
-| `hybrid_modulating` | Hybrid: the second source takes a level or water temperature (off: on/off only, at its maximum) | true |  | Second heat source |
+| `hybrid_modulating` | Hybrid: the second heat source takes a level or water temperature (off: on/off only, at its maximum) | true |  | Second heat source |
 
 ## 3. Entities: daily use and automations (17)
 
@@ -67,7 +67,7 @@ Count (approved list): 1. Setup flow 19, 3. Entities 17, 2. Options flow 40 (of 
 | `control_curve` | Set the heat pump's heating curve from the House model after each fit (mode on) | true |  | Steering |
 | `control_target` | Steer the water target (mode on) | true |  | Steering |
 | `control_heater` | Steer the backup heater (mode on): free only when the heat pump cannot keep up, within the power limit | false |  | Steering |
-| `hybrid_available` | Hybrid: second source available now (off: the plan leaves it off; for an automation, e.g. home or away) | true |  | Hybrid section |
+| `hybrid_available` | Hybrid: second heat source available now (off: the plan leaves it off; for an automation, e.g. home or away) | true |  | Hybrid section |
 | `control_hp_off` | Stop the heat pump and its pump in planned off steps (mode on; not with a hot-water tank) | true |  | Steering |
 | `control_pump` | Steer the pump duty (mode on; needs a pump calibration) | true |  | Steering |
 | `night_start` | Night start | 22:00 |  | Comfort (room graph) |
@@ -106,14 +106,14 @@ Count (approved list): 1. Setup flow 19, 3. Entities 17, 2. Options flow 40 (of 
 | `bias_gain` | Bias correction gain (0 = off) | 0.05 | yes | Controller tuning (expert) |
 | `bias_max` | Bias correction limit | 1.0 kW | yes | Controller tuning (expert) |
 | `bias_window_min` | Bias correction window | 120 min | yes | Controller tuning (expert) |
-| `fit_days` | Fit window: the last ... heating days (house and heat pump) | 40 d | yes | Fitting (expert) |
+| `fit_days` | Fit window: the last ... heating days (house and water loop) | 40 d | yes | Fitting (expert) |
 | `fit_max_rmse` | Max fit error (24 h simulation) | 0.4 K | yes | Fitting (expert) |
 | `emitter_type` | Emitter type (auto: fitted by the Water loop model; a type pins the emitter exponent: radiators 1.3, underfloor 1.1, fancoil 1.0) | auto | yes | Fitting (expert) |
 | `step_min` | Step size | 15 | yes | Planning (expert) |
 | `heat_source` | Heat measurement for the fit | auto | yes | Fitting (expert) |
 | `fit_auto_apply` | Apply fit automatically | true |  | Fitting (expert) |
 | `lowload` | Low-load mode (minimum frequency, soft-start target) | true | yes | Controller tuning (expert) |
-| `use_alt` | Use the alternative outdoor sensor to boost capacity (expert: risk of late defrosts without the HeishaMon fallback rules, see README) | false | yes | Alternative sensor (expert) |
+| `use_alt` | Use the alternative outdoor sensor to boost capacity (expert: risk of late defrosts without the defrost guard, see README) | false | yes | Alternative sensor (expert) |
 | `control_alt` | Steer the alternative outdoor sensor (mode on; expert, see README) | false | yes | Alternative sensor (expert) |
 | `correct_water_temps` | Correct the water temperatures for the sensors' offset (the models; the steering keeps the heat pump's readings) | true | yes | Fitting (expert) |
 | `test_mode` | Test mode: ignore the plan, send the test water target (mode on) | false | yes | Test mode (expert) |
@@ -134,14 +134,14 @@ Count (approved list): 1. Setup flow 19, 3. Entities 17, 2. Options flow 40 (of 
 | `p_internal_heat_gain_s1` | Model internal heat gains, daily profile (24 h sin) | kW |  | House model |
 | `p_internal_heat_gain_c2` | Model internal heat gains, daily profile (12 h cos) | kW |  | House model |
 | `p_internal_heat_gain_s2` | Model internal heat gains, daily profile (12 h sin) | kW |  | House model |
-| `p_water_mass` | Model heating water heat capacity | kWh/K |  | Water loop model |
-| `p_off_drop` | Model drop after the heat stops | K |  | Water loop model |
+| `p_water_mass` | Water loop model: water heat capacity | kWh/K |  | Water loop model |
+| `p_off_drop` | Water loop model: drop after the heat stops | K |  | Water loop model |
 | `p_internal_heat_gain` | Model internal gain | kW |  | House model |
 | `p_air_offset` | Air at the outdoor unit: offset to the station | K |  | Outdoor unit air |
 | `p_air_sun` | Air at the outdoor unit: change per 100 W/m² sun | K |  | Outdoor unit air |
 | `p_air_wind` | Air at the outdoor unit: change per 10 km/h wind | K |  | Outdoor unit air |
-| `p_emitter_u` | Model emitter coefficient | kW/K^n |  | Water loop model |
-| `p_emitter_n` | Model emitter exponent (in use: the Water loop model's fit when certain, else 1.2 or the set emitter type's) |  |  | Water loop model |
+| `p_emitter_u` | Water loop model: emitter coefficient | kW/K^n |  | Water loop model |
+| `p_emitter_n` | Water loop model: emitter exponent (in use: the Water loop model's fit when certain, else 1.2 or the set emitter type's) |  |  | Water loop model |
 
 ## 5. Drop (11)
 

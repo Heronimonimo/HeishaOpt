@@ -144,6 +144,12 @@ Versioning: from this release calendar versions like Home Assistant (`YYYY.M.P`,
 - **The YAML dashboard** (`dashboards/wp_optimizer_dashboard.yaml`): replaced by the **HeishaOpt panel** in the sidebar (see *Added*). A copy you pasted keeps working until an entity it shows is renamed; delete it, and the HACS cards it needed (apexcharts-card, expander-card, Mushroom) if nothing else uses them.
 
 ### Changed
+- Glossary checked against the code: new terms (Mode, Water target, Plan step, Comfort target, Free band, Model bias,
+  Room estimate, Start-up profile, Model file, Simple model, Frost term, Plan saving, …), unused ones moved under Model
+  build, entries shortened. Labels follow it: "House model: …" and "Water loop model: …" instead of "Model …",
+  "second heat source", "Second heat source active", "defrost guard" in the alternative-sensor switch, fit window
+  "(house and water loop)", refrigerant sources "diagnostics only". Panel: "Model bias" in kW (was shown as K). Entity
+  IDs, settings keys and stored values are unchanged.
 
 - **One rounding rule**: every value HeishaOpt shows or stores is rounded by its kind of quantity, with the decimals of one table (`settings.yaml` `rounding`: temperature 2, power_kw 3, energy_kwh 4, frequency_hz 1, flow_lpm 2, cop 2, ratio 3, money and price 4, …) through one function (`models/rounding.py` `rnd`). Before, about 260 places chose their own decimals: a heat in kW was shown with 1, 2 or 3. Some attributes therefore show one decimal more or less than before (e.g. the plan's heat with 3 decimals, the reason text's planned flow with 2). A test keeps it that way.
 - **Removed** (no longer used): the LightGBM power study of the model build (`ml_power.py`; its two defrost thresholds moved to the one study that used them) and `models/J_stage1.json` (a stage-1 output of the old Cycle model fit, read by nothing).

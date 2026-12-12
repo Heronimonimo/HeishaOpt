@@ -36,9 +36,9 @@
           "wind": "Wind speed in km/h (history, optional)",
           "irradiance": "Solar irradiance in W/m² (history, optional)",
           "humidity": "Outdoor relative humidity in % (history and now, optional; for the COP at the wet-bulb temperature)",
-          "heat_power": "Heat output for space heating (auto: HeishaMon Heat Power Produced)",
+          "heat_power": "House heat power (auto: HeishaMon Heat Power Produced)",
           "elec_power": "Electrical power consumption (auto: HeishaMon estimate; set an S0 meter here for a precise value: its power in W, or its kWh total)",
-          "dhw_power": "Heat pump DHW heat output (W or kW, optional)",
+          "dhw_power": "Hot water heat power (W or kW, optional)",
           "outlet": "Outlet (flow) temperature (auto: HeishaMon)",
           "inlet": "Inlet (return) temperature (auto: HeishaMon)",
           "pump_flow": "Pump flow in L/min (auto: HeishaMon)",
@@ -60,13 +60,13 @@
           "heater_capacity": "Backup heater capacity set in the installer menu (auto: HeishaMon TOP147, kW)",
           "heater_outdoor_set": "Heater on outdoor temp (auto: HeishaMon SET46; set to 20 °C while the backup heater is steered)",
           "high_pressure": "Refrigerant high pressure (auto: HeishaMon TOP64, kPa; for the power limit's power per Hz)",
-          "boiler_active": "Boiler active (optional, hybrid or any second heat source: flame, modulation or boiler power, or a 0/1 sensor with a state class; hours with it above 0 are left out of the fits, the live bias correction pauses)",
-          "hex_outlet": "Water after the plate exchanger (auto: HeishaMon TOP49; for the refrigerant model)",
-          "discharge_temp": "Compressor discharge temperature (auto: HeishaMon TOP50; for the refrigerant model)",
-          "inside_pipe": "Refrigerant liquid line temperature (auto: HeishaMon TOP51; for the refrigerant model)",
-          "eva_outlet": "Outdoor coil outlet temperature (auto: HeishaMon TOP53; for the refrigerant model)",
-          "ipm_temp": "Inverter (IPM) temperature (auto: HeishaMon TOP55; for the refrigerant model)",
-          "fan_speed": "Outdoor fan speed (auto: HeishaMon TOP62; for the refrigerant model)",
+          "boiler_active": "Second heat source active (optional, hybrid: flame, modulation or boiler power, or a 0/1 sensor with a state class; hours with it above 0 are left out of the fits, the live bias correction pauses)",
+          "hex_outlet": "Water after the plate exchanger (auto: HeishaMon TOP49; for the water-temperature check)",
+          "discharge_temp": "Compressor discharge temperature (auto: HeishaMon TOP50; diagnostics only)",
+          "inside_pipe": "Refrigerant liquid line temperature (auto: HeishaMon TOP51; diagnostics only)",
+          "eva_outlet": "Outdoor coil outlet temperature (auto: HeishaMon TOP53; diagnostics only)",
+          "ipm_temp": "Inverter (IPM) temperature (auto: HeishaMon TOP55; diagnostics only)",
+          "fan_speed": "Outdoor fan speed (auto: HeishaMon TOP62; diagnostics only)",
           "error": "Heat pump error (auto: HeishaMon TOP44 Error; shown at the top of the panel when a new error appears)",
           "heishamon_host": "HeishaMon address (e.g. 192.168.1.50; empty: from the HeishaMon device). For HeishaMon setup and the read-only defrost-guard check"
         }
@@ -77,18 +77,18 @@
         "data": {
           "hybrid": "Hybrid: a second heat source (gas boiler, electric element, pellet stove, airco)",
           "hybrid_source": "Hybrid: the second heat source",
-          "hybrid_modulating": "Hybrid: the second source takes a level or water temperature (off: on/off only, at its maximum)",
+          "hybrid_modulating": "Hybrid: the second heat source takes a level or water temperature (off: on/off only, at its maximum)",
           "hybrid_parallel": "Hybrid: heat pump and a water-circuit source may run at the same time (a room source always may)",
-          "hybrid_boiler_min_kw": "Hybrid: second source minimum output (kW)",
-          "hybrid_boiler_max_kw": "Hybrid: second source maximum output (kW)",
+          "hybrid_boiler_min_kw": "Hybrid: second heat source minimum output (kW)",
+          "hybrid_boiler_max_kw": "Hybrid: second heat source maximum output (kW)",
           "hybrid_boiler_flow_max": "Hybrid: highest water temperature (a source in the water circuit) (°C)",
           "hybrid_gas_kwh_m3": "Hybrid: kWh per unit of fuel (gas 9.77 per m³, pellets about 4.8 per kg)",
           "hybrid_boiler_eff": "Hybrid: efficiency of a fuel source (boiler, pellet stove) (%)",
           "hybrid_cop_7": "Hybrid: COP of an electric source at +7 °C (element 1, airco e.g. 4)",
           "hybrid_cop_m7": "Hybrid: COP of an electric source at −7 °C (element 1, airco e.g. 2.5)",
-          "hybrid_min_on": "Hybrid: second source minimum on time (0: as the heat pump)",
-          "hybrid_min_off": "Hybrid: second source minimum off time (0: as the heat pump)",
-          "boiler_active": "Boiler active (optional, hybrid or any second heat source: flame, modulation or boiler power, or a 0/1 sensor with a state class; hours with it above 0 are left out of the fits, the live bias correction pauses)"
+          "hybrid_min_on": "Hybrid: second heat source minimum on time (0: as the heat pump)",
+          "hybrid_min_off": "Hybrid: second heat source minimum off time (0: as the heat pump)",
+          "boiler_active": "Second heat source active (optional, hybrid: flame, modulation or boiler power, or a 0/1 sensor with a state class; hours with it above 0 are left out of the fits, the live bias correction pauses)"
         }
       },
       "tariff_dynamic": {
@@ -194,7 +194,7 @@
           "alt_sensor": {
             "name": "Alternative outdoor sensor (expert: read the README first)",
             "data": {
-              "use_alt": "Use the alternative outdoor sensor to boost capacity (expert: risk of late defrosts without the HeishaMon fallback rules, see README)",
+              "use_alt": "Use the alternative outdoor sensor to boost capacity (expert: risk of late defrosts without the defrost guard, see README)",
               "control_alt": "Steer the alternative outdoor sensor (mode on; expert, see README)",
               "alt_offset_k": "Alternative sensor: reading offset at 0 °C (reading = T + offset + slope × T) (K)",
               "alt_slope": "Alternative sensor: slope of the offset per K outdoor (K/K)"
@@ -203,7 +203,7 @@
           "fitting": {
             "name": "Fitting",
             "data": {
-              "fit_days": "Fit window: the last ... heating days (house and heat pump)",
+              "fit_days": "Fit window: the last ... heating days (house and water loop)",
               "fit_auto_apply": "Apply fit automatically",
               "correct_water_temps": "Correct the water temperatures for the sensors' offset (the models; the steering keeps the heat pump's readings)"
             }
@@ -214,24 +214,24 @@
         "title": "Learned values",
         "description": "Values the nightly fit learns from your own history. Changing one here overrides it until the next fit is applied (turn off Apply fit automatically under Expert settings → Fitting to keep it).",
         "data": {
-          "p_heat_loss": "Model heat loss (kW/K)",
-          "p_heat_loss_wind": "Model extra heat loss per km/h wind (kW/K/(km/h))",
-          "p_thermal_mass": "Model thermal mass (room air and furnishings) (kWh/K)",
-          "p_sun_heat_gain": "Model sun heat gain (kW/(W/m²))",
-          "p_sun_heat_gain_slow": "Model delayed sun heat gain (3 h smoothed) (kW/(W/m²))",
-          "p_mass_coupling": "Model building-mass coupling (kW/K)",
-          "p_internal_heat_gain_c1": "Model internal heat gains, daily profile (24 h cos) (kW)",
-          "p_internal_heat_gain_s1": "Model internal heat gains, daily profile (24 h sin) (kW)",
-          "p_internal_heat_gain_c2": "Model internal heat gains, daily profile (12 h cos) (kW)",
-          "p_internal_heat_gain_s2": "Model internal heat gains, daily profile (12 h sin) (kW)",
-          "p_water_mass": "Model heating water heat capacity (kWh/K)",
-          "p_off_drop": "Model drop after the heat stops (K)",
-          "p_internal_heat_gain": "Model internal heat gain (kW)",
+          "p_heat_loss": "House model: heat loss (kW/K)",
+          "p_heat_loss_wind": "House model: extra heat loss per km/h wind (kW/K/(km/h))",
+          "p_thermal_mass": "House model: thermal mass (room air and furnishings) (kWh/K)",
+          "p_sun_heat_gain": "House model: sun heat gain (kW/(W/m²))",
+          "p_sun_heat_gain_slow": "House model: delayed sun heat gain (3 h smoothed) (kW/(W/m²))",
+          "p_mass_coupling": "House model: building-mass coupling (kW/K)",
+          "p_internal_heat_gain_c1": "House model: internal heat gains, daily profile (24 h cos) (kW)",
+          "p_internal_heat_gain_s1": "House model: internal heat gains, daily profile (24 h sin) (kW)",
+          "p_internal_heat_gain_c2": "House model: internal heat gains, daily profile (12 h cos) (kW)",
+          "p_internal_heat_gain_s2": "House model: internal heat gains, daily profile (12 h sin) (kW)",
+          "p_water_mass": "Water loop model: water heat capacity (kWh/K)",
+          "p_off_drop": "Water loop model: drop after the heat stops (K)",
+          "p_internal_heat_gain": "House model: internal heat gain (kW)",
           "p_air_offset": "Air at the outdoor unit: offset to the station (K)",
           "p_air_sun": "Air at the outdoor unit: change per 100 W/m² sun (K)",
           "p_air_wind": "Air at the outdoor unit: change per 10 km/h wind (K)",
-          "p_emitter_u": "Model emitter coefficient (kW/K^n)",
-          "p_emitter_n": "Model emitter exponent (in use: the Water loop model's fit when certain, else 1.2 or the set emitter type's)"
+          "p_emitter_u": "Water loop model: emitter coefficient (kW/K^n)",
+          "p_emitter_n": "Water loop model: emitter exponent (in use: the Water loop model's fit when certain, else 1.2 or the set emitter type's)"
         }
       },
       "panel": {

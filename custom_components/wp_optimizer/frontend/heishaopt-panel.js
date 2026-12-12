@@ -1136,7 +1136,7 @@
     const pg = p.$pages.cost;
     pg.append(h('div', { class: 'card' }, h('h2', {}, 'Costs & savings'), p.tiles([
       { label: 'Plan cost per day', icon: 'mdi:cash', value: () => '€ ' + fx(p.sv(p.E('plan_cost')), 2), eid: () => p.E('plan_cost') },
-      { label: 'Plain thermostat, per day', icon: 'mdi:thermostat', value: () => '€ ' + fx(p.attr('plan_cost').baseline_cost, 2), eid: () => p.E('plan_cost') },
+      { label: 'Thermostat (the plan's comparison), per day', icon: 'mdi:thermostat', value: () => '€ ' + fx(p.attr('plan_cost').baseline_cost, 2), eid: () => p.E('plan_cost') },
       { label: 'Plan saving per day (expected)', icon: 'mdi:piggy-bank-outline', value: () => '€ ' + fx(p.sv(p.E('plan_saving')), 2), eid: () => p.E('plan_saving') },
       { label: () => p.tariffKind() === 'fixed' ? 'kWh saved (measured), last 30 days' : 'Measured saving, last 30 days', icon: 'mdi:piggy-bank', value: () => measuredSaving(p, 30) },
       { label: () => p.tariffKind() === 'fixed' ? 'kWh saved (measured), all days' : 'Measured saving, all days', icon: 'mdi:sigma', value: () => measuredSaving(p, 9999) },
@@ -1159,7 +1159,7 @@
     pg.append(h('div', { class: 'card' }, h('h2', {}, 'What it learned'), p.tiles([
       { label: 'Last fit', icon: 'mdi:chart-bell-curve', value: () => ((p.st(p.E('fit_status')) || {}).state || '–') + (p.attr('fit_status').fitted_at ? ' · ' + ago(isoS(p.attr('fit_status').fitted_at)) : ''), eid: () => p.E('fit_status') },
       { label: 'Model error (24 h)', icon: 'mdi:target', value: () => fmtU(p.sv(p.E('fit_rmse')), 'K'), eid: () => p.E('fit_rmse') },
-      { label: 'Live correction', icon: 'mdi:tune-variant', value: () => fmtU(p.sv(p.E('model_bias')), 'K'), eid: () => p.E('model_bias') },
+      { label: 'Model bias', icon: 'mdi:tune-variant', value: () => fmtU(p.sv(p.E('model_bias')), 'kW'), eid: () => p.E('model_bias') },
     ]), p.text(() => learnedText(p)), p.text(() => balanceText(p)), p.text(() => otherHeatText(p))));
     pg.append(h('div', { class: 'grid2' }, p.xyCard(HEAT_DEMAND), p.xyCard(MAX_ROOM)));
     pg.append(h('div', { class: 'card note', html: '' }, p.text(() => maxRoomText(p))));
@@ -1607,11 +1607,11 @@
         bands: [[0, 1, '#888888', 0.15]], units: ['°C'] };
     } };
   const MODEL_ERROR = { title: 'Model error and live correction over time (K)', h: 220, empty: 'No long-term statistics yet.',
-    note: 'Hourly means over the last 30 days. Model error: the House model\'s 24 h simulation error after each fit. Live correction: what the plan adds to the model now (0: the model is right).',
+    note: 'Hourly means over the last 30 days. Model error: the House model\'s 24 h simulation error after each fit. Model bias: the heat (kW) the plan adds to the House model now (0: the model is right).',
     data: async (p) => {
       const rows = await hourly(p, ['E:fit_rmse', 'E:model_bias'], 30); if (!rows.length) return null;
       return { time: true, x: rows.map((r) => r[0]), xLabel: 'Time', units: ['K'], series: [{ label: 'Model error (24 h)', unit: 'K', color: PAL.cap, values: rows.map((r) => r[1][0] ? r[1][0].mean : null), spanGaps: true },
-        { label: 'Live correction', unit: 'K', color: PAL.plan, values: rows.map((r) => r[1][1] ? r[1][1].mean : null), spanGaps: true }] };
+        { label: 'Model bias', unit: 'kW', color: PAL.plan, values: rows.map((r) => r[1][1] ? r[1][1].mean : null), spanGaps: true }] };
     } };
   // the measured saving over the last n days: the sum over the compared days, and how many were not compared
   // (in electricity too: kWh saved, first with a fixed tariff, where the € only follow from it)
