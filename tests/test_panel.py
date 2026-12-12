@@ -106,6 +106,8 @@ assert kw["sidebar_title"] == "HeishaOpt" and kw["sidebar_icon"] == "heishaopt:l
 assert len(CALLS["js"]) == 1 and CALLS["js"][0].startswith("/wp_optimizer_panel/heishaopt-icons.js?v="), CALLS["js"]
 assert kw["require_admin"] is False and kw["embed_iframe"] is False, kw
 assert kw["module_url"].startswith("/wp_optimizer_panel/heishaopt-panel.js?v="), kw
+tag = P.asset_tag()                           # the cache-buster: the frontend files' hash, not the version
+assert len(tag) == 10 and kw["module_url"].endswith("?v=" + tag) and kw["config"]["asset"] == tag, (tag, kw)
 assert kw["config"]["entry_id"] == "entry1", kw
 assert len(CALLS["static"]) == 1 and CALLS["static"][0].url == "/wp_optimizer_panel", CALLS["static"]
 assert os.path.isdir(CALLS["static"][0].path)

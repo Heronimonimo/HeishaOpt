@@ -23,7 +23,7 @@ from ..models.defrost import OFFSET_MIN_H, heat_power_kw
 from .frequency_control import EARLY_MAX_S, MOVE_KINDS, early_lead_s, hz_for
 from .heater_control import BOOST_K as HEATER_BOOST_K, DEFAULT_KW as HEATER_DEFAULT_KW, OUTDOOR_FREE_C
 from ..history.measured_history import source_kind
-from ..models.house_model import drop_step, heat_at, local_air, water_reading, water_step
+from ..models.house_model import NoUnit, drop_step, heat_at, local_air, water_reading, water_step
 from ..models.power_units import EnergyRate
 from .water_target import Decision, Live, TargetSettings, as_sent, decide
 from ..ha.states import RUNNING_HZ, _float, _is_unknown, _running
@@ -336,7 +336,13 @@ class LiveControl(Part):
         if step is None or step.get("t_out") is None:
             return lambda hz: None
         p, pel, t_out = self.coord.local_fit.params(), self.coord.planner.pel_model(step), step["t_out"]
-        return lambda hz: pel(heat_at(p, hz, t_out, step.get("flow"), step.get("rh")))
+
+        def elec(hz):
+            try:
+                return pel(heat_at(p, hz, t_out, step.get("flow"), step.get("rh")))
+            except NoUnit:                    # just after start: the unit map is not loaded yet
+                return None
+        return elec
 
     def heater_kw(self) -> float:
         """The backup heater's power: the setting, else the capacity set in the installer menu (TOP147), else the

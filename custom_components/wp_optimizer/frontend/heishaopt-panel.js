@@ -700,7 +700,7 @@
     async _init() {
       this.attachShadow({ mode: 'open' });
       const base = (this._panelInfo && this._panelInfo.config && this._panelInfo.config.static) || '/wp_optimizer_panel';
-      const ver = (this._panelInfo && this._panelInfo.config && this._panelInfo.config.version) || '';
+      const cfg = (this._panelInfo && this._panelInfo.config) || {}, ver = cfg.asset || cfg.version || '';   // asset: the files' hash (ha/panel.py asset_tag)
       this.shadowRoot.append(h('style', {}, STYLE));
       this._menu = h('ha-menu-button'); this._menu.hass = this._hass; this._menu.narrow = this._narrow;
       this.$badges = h('div', { class: 'chips' });

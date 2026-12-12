@@ -50,13 +50,33 @@ def _version() -> str:
     return "0" if v == "?" else str(v)
 
 
+def asset_tag(folder: str = None) -> str:
+    """The frontend files' cache-buster: a short hash of their contents (the integration's version stays the same
+    across dev builds, so a browser would keep the old panel, icons and logo). Blocking file reads: executor."""
+    import hashlib
+    folder = folder or PANEL_DIR
+    h = hashlib.sha1()
+    for name in sorted(os.listdir(folder)):
+        path = os.path.join(folder, name)
+        if os.path.isfile(path) and name.endswith((".js", ".svg")):
+            h.update(name.encode())
+            with open(path, "rb") as f:
+                h.update(f.read())
+    return h.hexdigest()[:10]
+
+
+def _tag(hass) -> str:
+    return hass.data.setdefault(_DATA_KEY, {}).get("tag") or _version()
+
+
 def panel_hidden(entry) -> bool:
     return bool((getattr(entry, "options", None) or {}).get(OPT_HIDE_PANEL))
 
 
-def panel_config(entry) -> dict:
-    """The config the panel element gets (panel.config): small, the rest comes from the websocket command."""
-    return {"entry_id": entry.entry_id, "version": _version(), "static": PANEL_STATIC}
+def panel_config(entry, tag: str | None = None) -> dict:
+    """The config the panel element gets (panel.config): small, the rest comes from the websocket command.
+    asset: the frontend files' cache-buster (asset_tag)."""
+    return {"entry_id": entry.entry_id, "version": _version(), "static": PANEL_STATIC, "asset": tag or _version()}
 
 
 async def _register_static(hass) -> None:
@@ -64,6 +84,10 @@ async def _register_static(hass) -> None:
     if data.get("static"):                    # static paths cannot be registered twice in one HA run
         return
     from homeassistant.components.http import StaticPathConfig
+    try:
+        data["tag"] = await hass.async_add_executor_job(asset_tag)
+    except OSError as err:
+        _LOGGER.debug("HeishaOpt frontend hash not computed: %s", err)
     await hass.http.async_register_static_paths([StaticPathConfig(PANEL_STATIC, PANEL_DIR, False)])
     data["static"] = True
 
@@ -75,7 +99,7 @@ def _register_icons(hass) -> bool:
         return True
     try:
         from homeassistant.components import frontend
-        frontend.add_extra_js_url(hass, f"{PANEL_STATIC}/{PANEL_ICONS_JS}?v={_version()}")
+        frontend.add_extra_js_url(hass, f"{PANEL_STATIC}/{PANEL_ICONS_JS}?v={_tag(hass)}")
     except Exception as err:  # noqa: BLE001 - the panel works with the fallback icon
         _LOGGER.debug("HeishaOpt icon set not loaded: %s", err)
         return False
@@ -112,8 +136,8 @@ async def async_setup_panel(hass, entry) -> bool:
         async_remove_panel(hass)              # a reload: register again with the new config
         await panel_custom.async_register_panel(
             hass, webcomponent_name=PANEL_COMPONENT, frontend_url_path=PANEL_URL_PATH,
-            module_url=f"{PANEL_STATIC}/{PANEL_JS}?v={_version()}", sidebar_title=NAME, sidebar_icon=icon,
-            require_admin=False, config=panel_config(entry), embed_iframe=False)
+            module_url=f"{PANEL_STATIC}/{PANEL_JS}?v={_tag(hass)}", sidebar_title=NAME, sidebar_icon=icon,
+            require_admin=False, config=panel_config(entry, _tag(hass)), embed_iframe=False)
         hass.data.setdefault(_DATA_KEY, {})["registered"] = True
         return True
     except Exception as err:  # noqa: BLE001 - the panel is optional
