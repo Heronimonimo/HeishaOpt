@@ -6,6 +6,7 @@ import asyncio, importlib, json, os, sys, types
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+from parts_stub import flat  # noqa: E402
 import flow_stub
 flow_stub.install()
 import ha_stub
@@ -214,6 +215,7 @@ assert r["type"] == "form" and r["errors"] == {"base": "use_alt_refused"} and "n
 
 class GateCoord:
     def __init__(self, refuse):
+        flat(self)
         self.settings, self.refuse, self.seen = {}, refuse, None
 
     async def async_use_alt_gate(self):
@@ -237,6 +239,7 @@ assert r["data"]["power_schedules"] and r["data"]["settings"]["markup"] == 0.04,
 
 class FakeCoord:
     def __init__(self):
+        flat(self)
         self.settings, self.set = {"p_heat_loss": 0.2}, None
 
     async def async_set_learned(self, values):

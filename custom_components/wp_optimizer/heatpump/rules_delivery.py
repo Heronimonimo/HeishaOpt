@@ -249,9 +249,9 @@ async def options_rules(flow, user_input):
     import voluptuous as vol
     from homeassistant.helpers import selector
     coord = flow._coord()
-    if coord is None or not hasattr(coord, "guard_rules"):
+    if coord is None or not hasattr(coord.defrost_guard, "guard_rules"):
         return flow.async_abort(reason="not_running")
-    want, no_rules = coord.guard_rules()
+    want, no_rules = coord.defrost_guard.guard_rules()
     if want is None:
         return flow.async_abort(reason="rules_unavailable", description_placeholders={"reason": str(no_rules)})
     flow._rules_want = want
@@ -259,10 +259,10 @@ async def options_rules(flow, user_input):
     if user_input is not None:
         if not user_input.get("install"):
             return flow.async_create_entry(data=flow._entry_options())
-        if not coord.steering_live():
+        if not coord.frequency_report.steering_live():
             errors["base"] = "rules_mode_on"
         else:
-            base, _src = coord.heishamon_host()
+            base, _src = coord.defrost_guard.heishamon_host()
             if base is None:
                 errors["base"] = "no_host"
             else:

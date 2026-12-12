@@ -13,6 +13,7 @@ What Home Assistant loads by fixed name (setup, config flow, repairs, the entity
 - `const.py`: Constants and the single list of all settings (one entity each).
 - `coordinator.py`: Holds settings and every part, runs the Local fit (about daily, when new prices arrive) and the replan, notifies entities.
 - `number.py`: The numeric settings of daily use (const.ENTITY_KEYS), restored after a restart.
+- `part.py`: The base of the coordinator's parts (coord.planner, coord.live, coord.local_fit, ...): each part owns its state and methods and reaches the coordinator (coord), Home Assistant (hass), the config entry (entry) and the settings dict (settings, the coordinator's own object) through the attributes set here.
 - `repairs.py`: Fixable repair issues: heishamon_installer_topics offers the HeishaMon setup (heishamon_web.py: turn on Installer settings and Publish rule executions on HeishaMon, after a confirmation); every other fixable issue just confirms.
 - `select.py`: Choice settings of daily use: the mode (the Model and the hybrid source moved into the setup in step 8).
 - `sensor.py`: Result sensors: the plan, its cost, the comfort band and the fit.
@@ -74,7 +75,7 @@ Reading and steering the heat pump through HeishaMon: the live tick, the steerin
 - `heatpump/rules_delivery.py`: HeishaOpt's rules on HeishaMon: delivery and a read-only conflict check (refactor step 8).
 - `heatpump/steering.py`: The water-target steering's own state (architecture #1): the frequency estimate and the identified frequency controller, the heat pump's check clock, the moves and pulses, the decision in progress, the outlet window and the target sent.
 - `heatpump/test_mode.py`: Test mode (identification): the plan is ignored and the test water target (or frequency) is sent as set, with the safety rules kept here.
-- `heatpump/unit_live.py`: Coordinator mixin: the unit map of this Model (ADR-0009: downloaded per Model, models/unit_map.py) and the live comparison of the map's electricity with the measured one (always on).
+- `heatpump/unit_live.py`: Coordinator part (coord.unit_map): the unit map of this Model (ADR-0009: downloaded per Model, models/unit_map.py) and the live comparison of the map's electricity with the measured one (always on).
 - `heatpump/water_target.py`: Direct water target temperature (for SetZ1HeatRequestTemperature in direct mode).
 
 ## `history/`

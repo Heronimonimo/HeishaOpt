@@ -14,14 +14,14 @@ async def main():
     # a fit already running: a second request is dropped (the button refuses it with a message)
     a.start("fit")
     assert a.running("fit") and a.since("fit") != "?"
-    assert await c.async_fit(apply=False) is False
+    assert await c.local_fit.async_fit(apply=False) is False
     assert a.running("fit")                             # the first one's state is untouched
     a.end("fit", "ok; test")
     assert not a.running("fit") and a.info("fit")["result"] == "ok; test" and a.info("fit")["duration_s"] is not None
     # a plan: running while it runs, idle afterwards with its message and duration
     seen = []
     c._listeners.append(lambda: seen.append(a.info("plan")["state"]))
-    await c.async_replan()
+    await c.planner.async_replan()
     assert "running" in seen, seen
     info = a.info("plan")
     assert info["state"] == "idle" and info["finished"] and info["duration_s"] is not None, info

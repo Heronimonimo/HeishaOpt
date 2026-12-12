@@ -1,5 +1,5 @@
 """Planning: the replan (forecasts, prices, steps, the optimiser), when it is due, the settings handed to the
-optimiser and the water target, and the plan step in force. A mixin of WpoCoordinator (coordinator.py)."""
+optimiser and the water target, and the plan step in force. A part of WpoCoordinator (coordinator.py, part.py)."""
 from __future__ import annotations
 
 from datetime import datetime
@@ -22,6 +22,7 @@ from .optimizer import qmax_step, Settings, _heat, optimise, saving_per_k_day
 from ..heatpump.water_target import TargetSettings, as_sent, planned_target
 from ..ha.states import _float, _running
 from ..models.rounding import rnd
+from ..part import Part
 
 # the parts of the coordinator log under its name, as before the split into modules
 _LOGGER = logging.getLogger(__name__.rsplit(".", 2)[0] + ".coordinator")
@@ -39,41 +40,41 @@ ROOM_SOURCES = {"pellet_stove", "airco"}      # hybrid: these heat the room dire
 ELEC_SOURCES = {"electric_element", "airco"}  # ... these run on electricity (each step's price ÷ COP)
 
 
-class PlanningMixin:
+class Planner(Part):
     async def async_replan(self) -> None:
         if self.settings["mode"] == "off":
-            self.plan_message = "mode is off"
-            self._notify()
+            self.coord.plan_message = "mode is off"
+            self.coord._notify()
             return
-        if self._lock.locked():                         # one plan running: at most one more waits, the rest are dropped
+        if self.coord._lock.locked():                         # one plan running: at most one more waits, the rest are dropped
             if getattr(self, "_replan_waiting", False):
                 return
             self._replan_waiting = True
-            self.activity.queue("plan")
-            self._notify()
-        async with self._lock:
+            self.coord.activity.queue("plan")
+            self.coord._notify()
+        async with self.coord._lock:
             self._replan_waiting = False
             self._last_plan = _time.time()
-            self.activity.start("plan")
-            self._notify()
+            self.coord.activity.start("plan")
+            self.coord._notify()
             try:
                 await self._replan()
                 self._plan_secs = _time.time() - self._last_plan
             except Exception as err:  # noqa: BLE001 - report every failure on the sensor
                 _LOGGER.exception("Replan failed")
-                self.plan_message = f"error: {err}"
+                self.coord.plan_message = f"error: {err}"
             finally:
-                self.activity.end("plan", getattr(self, "plan_message", None))
-            self.update_target()
+                self.coord.activity.end("plan", getattr(self.coord, "plan_message", None))
+            self.coord.live.update_target()
         if self._fit_due:                              # new prices: fit (and apply, if switched on), then replan
             self._fit_due = False
-            await self.async_fit(apply=None)
+            await self.coord.local_fit.async_fit(apply=None)
 
     async def _replan(self) -> None:
-        src, hass = self.sources, self.hass
-        wait = ROOM_SETTLE_S - (_time.time() - self._started)
+        src, hass = self.coord.sources, self.hass
+        wait = ROOM_SETTLE_S - (_time.time() - self.coord._started)
         if (self.plan is None or self.plan_restored) and wait > 0:   # after a restart the room average can read low
-            self.plan_message = (self._restored_note() +                 # for a while
+            self.coord.plan_message = (self.coord._restored_note() +                 # for a while
                                  f"start-up: the room temperature settles ({max(1, round(wait / 60))} min), then the "
                                  f"models are fitted and the first {'new ' if self.plan_restored else ''}plan follows")
             if not self._replan_timer:
@@ -81,15 +82,15 @@ class PlanningMixin:
             return
         room = _float(hass, src.get(SRC_ROOM))
         if room is None:
-            self.plan_message = f"room temperature unavailable ({src.get(SRC_ROOM)})"
+            self.coord.plan_message = f"room temperature unavailable ({src.get(SRC_ROOM)})"
             return
-        on0 = _running(_float(hass, src.get(SRC_FREQ)), self._kw(SRC_HEAT))
+        on0 = _running(_float(hass, src.get(SRC_FREQ)), self.coord.live._kw(SRC_HEAT))
 
-        weather = await self._weather()
+        weather = await self.coord.forecast._weather()
         if weather is None:
             return
         fc, current = weather
-        await self._ensure_climate()
+        await self.coord.forecast._ensure_climate()
 
         tz = dt_util.get_default_time_zone()
         now = dt_util.now()
@@ -105,12 +106,12 @@ class PlanningMixin:
             pst = hass.states.get(src[SRC_PRICE]) if src.get(SRC_PRICE) else None
             prices = parse_prices(dict(pst.attributes) if pst else {}, tz, now)
             if not prices:
-                self.plan_message = (f"no price list found in the attributes of {src[SRC_PRICE]}" if src.get(SRC_PRICE)
+                self.coord.plan_message = (f"no price list found in the attributes of {src[SRC_PRICE]}" if src.get(SRC_PRICE)
                                      else "no price sensor (dynamic tariff): set one, or a fixed or two-rate tariff")
                 return
             self._new_prices(prices)
         if self.settings.get("price_forecast") and tariff.is_dynamic(self.settings):
-            pfc = await self._price_forecast()
+            pfc = await self.coord.forecast._price_forecast()
             if pfc:
                 st = self.settings                 # the forecast is spot without taxes: to the known prices' basis
                 incl = (lambda v: (v + st["markup"] + st["energy_tax"]) * (1 + st["vat"] / 100.0)) if st.get("price_incl") else None
@@ -121,19 +122,19 @@ class PlanningMixin:
                             lead_s=getattr(self, "_slot_lead", None))
         self._slot_lead = None
         if len(steps) < MIN_PLAN_STEPS:
-            self.plan_message = f"only {len(steps)} steps with a known price"
+            self.coord.plan_message = f"only {len(steps)} steps with a known price"
             return
-        self.resolve_model()
-        if self.unit_model() is None:                  # no unit map: not supported (or its map not loaded yet)
-            if getattr(self, "model_code", None) and self.unit_mapfile is None:
-                self.hass.async_create_task(self.async_load_unit_mapfile())
-            self.plan_message = ("not supported: " + (self.model_reason or "no Model")
-                                 if not getattr(self, "model_code", None) else
-                                 f"the unit map of {self.model_code} is not loaded yet ({self._mapfile_note})")
+        self.coord.local_fit.resolve_model()
+        if self.coord.unit_map.unit_model() is None:                  # no unit map: not supported (or its map not loaded yet)
+            if getattr(self.coord.local_fit, "model_code", None) and self.coord.unit_map.unit_mapfile is None:
+                self.hass.async_create_task(self.coord.unit_map.async_load_unit_mapfile())
+            self.coord.plan_message = ("not supported: " + (self.coord.local_fit.model_reason or "no Model")
+                                 if not getattr(self.coord.local_fit, "model_code", None) else
+                                 f"the unit map of {self.coord.local_fit.model_code} is not loaded yet ({self.coord.unit_map._mapfile_note})")
             return
-        self._set_capacity(steps)
-        self._loop_dt = self.loop_dt_table() or []      # the heat pump's ΔT per heat at the pump flow it will run at
-        p, s = self.params(), self.opt_settings()
+        self.coord.local_fit._set_capacity(steps)
+        self.coord._loop_dt = self.coord.pump.loop_dt_table() or []      # the heat pump's ΔT per heat at the pump flow it will run at
+        p, s = self.coord.local_fit.params(), self.opt_settings()
         await self._resolve_schedules()               # *Power limit schedules*: their blocks over the horizon
         self._apply_plan_limit(steps, p, s)            # *Power limit for the plan* and the schedules: each step's maximum
         st0 = steps[0]
@@ -147,15 +148,15 @@ class PlanningMixin:
         self._irr_slow = (st0.ts, st0.irr if start is None else start)
         tm = self.update_mass(room)
         if self.settings["bias_gain"] > 0:
-            self.observer.update(p, _time.time(), room, st0.wind, st0.irr, self.settings["bias_gain"],
+            self.coord.observer.update(p, _time.time(), room, st0.wind, st0.irr, self.settings["bias_gain"],
                                  self.settings["bias_max"], self.settings["bias_window_min"] / 60,
-                                 irr_slow=st0.irr_slow, t_mass=tm, delta=self.drop)
+                                 irr_slow=st0.irr_slow, t_mass=tm, delta=self.coord.live.drop)
         else:
-            self.observer.reset()
-        p.internal_heat_gain += self.observer.bias_kw
-        start = self.room_filter.update(p, _time.time(), room, st0.wind, st0.irr, float(self.settings["room_filter"]),
-                                        irr_slow=st0.irr_slow, t_mass=tm, delta=self.drop)
-        self.other_heat.apply(steps)                   # Other heat sources: their heat now, fading out (history/other_heat_live.py)
+            self.coord.observer.reset()
+        p.internal_heat_gain += self.coord.observer.bias_kw
+        start = self.coord.room_filter.update(p, _time.time(), room, st0.wind, st0.irr, float(self.settings["room_filter"]),
+                                        irr_slow=st0.irr_slow, t_mass=tm, delta=self.coord.live.drop)
+        self.coord.other_heat.apply(steps)                   # Other heat sources: their heat now, fading out (history/other_heat_live.py)
         nominal = {st["ts"]: st["t_room"] - st.get("drop", 0.0) for st in (self.plan.steps if self.plan else [])}
         for st in steps:                               # the previous plan's room path for the building mass
             st.t_nom = nominal.get(st.ts)
@@ -164,24 +165,24 @@ class PlanningMixin:
         # heat pump as it is in it
         hold = _time.time() - steps[0].ts > HOLD_FIRST_S
         if self.plan is None or self.plan_restored:   # the first plan takes minutes: say so (the old message stood still)
-            self.plan_message = self._restored_note() + "start-up: computing the first plan (2-5 min)"
-            self._notify()
-        plan = await hass.async_add_executor_job(optimise, p, s, steps, start, on0, tm, b_on0, self.drop, self.water_x, hold)
+            self.coord.plan_message = self.coord._restored_note() + "start-up: computing the first plan (2-5 min)"
+            self.coord._notify()
+        plan = await hass.async_add_executor_job(optimise, p, s, steps, start, on0, tm, b_on0, self.coord.live.drop, self.coord.live.water_x, hold)
         ts = self.target_settings()
         mf = self._min_freq()
-        wo = self.water_off()                          # the plan shows the target as sent (target.as_sent)
+        wo = self.coord.water_off()                          # the plan shows the target as sent (target.as_sent)
         for st in plan.steps:
             st["water_target"] = planned_target(as_sent(st, wo), qmin_at(p, st["t_out"], None, st.get("rh")), ts)
             if st.get("mode") == "low" and mf is not None:
                 st["hz"] = round(mf)                    # minimum load is the minimum frequency by definition
-            st["pump_lpm"], st["ret"] = self.plan_pump(st)   # expected pump flow and return temperature (dashboard)
+            st["pump_lpm"], st["ret"] = self.coord.pump.plan_pump(st)   # expected pump flow and return temperature (dashboard)
         self._prev_steps = self.plan.steps if self.plan else []
         self.plan, self.plan_at = plan, dt_util.utcnow()
         self.plan_restored = False
         if plan.ok:
-            self.save_plan()
+            self.coord.save_plan()
         hours = len(steps) * steps[0].dt_h
-        self.plan_message = plan.message if not plan.ok else (
+        self.coord.plan_message = plan.message if not plan.ok else (
             f"ok, {hours:g} h" + ("" if fc else ", no weather forecast (current values held)") + self._price_note
             + (f", {sum(st.price_est for st in steps) * steps[0].dt_h:g} h on forecast prices"
                if any(st.price_est for st in steps) else ""))
@@ -208,13 +209,13 @@ class PlanningMixin:
         (model.mass_step), carried from tick to tick and set from the statistics by the fit (mass_from_rows)."""
         now = _time.time()
         if room is None:
-            return self.t_mass[1] if self.t_mass else None
-        if self.t_mass is None:                        # until the fit seeds it from the statistics
-            self.t_mass, self.mass_seeded = (now, room), False
+            return self.coord.t_mass[1] if self.coord.t_mass else None
+        if self.coord.t_mass is None:                        # until the fit seeds it from the statistics
+            self.coord.t_mass, self.coord.mass_seeded = (now, room), False
         else:
-            ts, v = self.t_mass
-            self.t_mass = (now, mass_step(v, room, max(0.0, now - ts) / 3600))
-        return self.t_mass[1]
+            ts, v = self.coord.t_mass
+            self.coord.t_mass = (now, mass_step(v, room, max(0.0, now - ts) / 3600))
+        return self.coord.t_mass[1]
 
     def _replan_due(self, local: datetime) -> bool:
         """Replan on the clock: 30 s before every multiple of the replan interval past midnight (with
@@ -252,7 +253,7 @@ class PlanningMixin:
     @callback
     def _on_quarter(self, _now=None) -> None:
         """On the quarter hour the step of the plan made 30 s earlier takes over: apply it now."""
-        self.update_target()
+        self.coord.live.update_target()
 
     async def _delayed_replan(self, _now=None) -> None:
         self._replan_timer = None
@@ -264,8 +265,8 @@ class PlanningMixin:
                         terminal_below=s["terminal_below"], flow_min=s["flow_min"], flow_max=s["flow_max"],
                         min_on_steps=max(1, math.ceil(s["min_on"] / step)),
                         min_off_steps=max(1, math.ceil(s["min_off"] / step)),
-                        ramp=self.build_ramp(step), lowload=bool(s["lowload"]), minload_margin=s["minload_margin"],
-                        off_kw=self.off_step_kw(self.steering_live() and self.hp_stop_active()),
+                        ramp=self.coord.local_fit.build_ramp(step), lowload=bool(s["lowload"]), minload_margin=s["minload_margin"],
+                        off_kw=self.coord.pump.off_step_kw(self.coord.frequency_report.steering_live() and self.coord.pump.hp_stop_active()),
                         hybrid=bool(s["hybrid"]),
                         # an electric element supplements the heat pump: always alongside it (a room source too)
                         hybrid_parallel=bool(s["hybrid_parallel"]) or s.get("hybrid_source") == "electric_element",
@@ -281,7 +282,7 @@ class PlanningMixin:
                         src_cop7=float(s.get("hybrid_cop_7") or 1.0), src_copm7=float(s.get("hybrid_cop_m7") or 1.0),
                         src_min_on_steps=math.ceil(s["hybrid_min_on"] / step) if s.get("hybrid_min_on") else None,
                         src_min_off_steps=math.ceil(s["hybrid_min_off"] / step) if s.get("hybrid_min_off") else None,
-                        pump_flows=self.pump_flows())
+                        pump_flows=self.coord.pump.pump_flows())
 
     def target_settings(self) -> TargetSettings:
         s = self.settings
@@ -290,17 +291,17 @@ class PlanningMixin:
                               t_high=s["flow_max"],
                               # frequency control (the select Control by was removed in 0.28); the water-temperature
                               # rules remain only for an install without a compressor-frequency source
-                              control="frequency" if self.sources.get(SRC_FREQ) else "water_temperature")
+                              control="frequency" if self.coord.sources.get(SRC_FREQ) else "water_temperature")
 
     def _min_freq(self) -> float | None:
         if self.settings["soft_freq"] > 0:
             return float(self.settings["soft_freq"])
         try:                                           # the Model's minimum stable frequency (frequency limits)
-            if self._limits_and_steps()[0]:
-                return self.unit_model().min_hz(None)
+            if self.coord.unit_map._limits_and_steps()[0]:
+                return self.coord.unit_map.unit_model().min_hz(None)
         except AttributeError:
             pass
-        mf = self.fit.min_freq if self.fit else None
+        mf = self.coord.local_fit.fit.min_freq if self.coord.local_fit.fit else None
         return mf if mf is not None and math.isfinite(mf) else None
 
     def plan_age_min(self) -> float | None:
@@ -320,10 +321,10 @@ class PlanningMixin:
         """*Power limit now*: off when the limit is below the minimum load's electricity (powerlimit.PowerLimiter);
         above it the limit is a frequency limit (live._decide), the step itself stays. Not while the tank heats."""
         limit = self.power_limit_w()
-        if st is None or limit <= 0 or self.dhw_now:
-            self.plimit.off = False if limit <= 0 else self.plimit.off
+        if st is None or limit <= 0 or self.coord.live.dhw_now:
+            self.coord.plimit.off = False if limit <= 0 else self.coord.plimit.off
             return st
-        return self.plimit.apply(st, limit, self.pel_model(st)(self._qmin_now(st)))
+        return self.coord.plimit.apply(st, limit, self.pel_model(st)(self._qmin_now(st)))
 
     def power_limit_w(self) -> float:
         """The limit in force now: the lowest of *Power limit now*, *Power limit for the plan* and every *Power limit
@@ -430,7 +431,7 @@ class PlanningMixin:
         now = _time.time()
         cache = getattr(self, "_pel_cache", None)
         if cache is None or now - cache[0] > 60:
-            cache = self._pel_cache = (now, self.params(), self.opt_settings())
+            cache = self._pel_cache = (now, self.coord.local_fit.params(), self.opt_settings())
         _, p, s = cache
         st = st or {}
         room, t_out = st.get("t_room"), st.get("t_out")
@@ -453,14 +454,14 @@ class PlanningMixin:
         if st is None:
             return None
         on = (st.get("q_set") or 0) > 0
-        running = getattr(self, "_was_running", False)
-        start, stop = getattr(self, "_start_ts", None), getattr(self, "_stop_ts", None)
-        if running and not on and start is not None and not self.dhw_now \
-                and start - self._started >= STARTED_RUNNING_S and now - start < self.settings["min_on"] * 60:
+        running = getattr(self.coord.live, "_was_running", False)
+        start, stop = getattr(self.coord.live, "_start_ts", None), getattr(self.coord.live, "_stop_ts", None)
+        if running and not on and start is not None and not self.coord.live.dhw_now \
+                and start - self.coord._started >= STARTED_RUNNING_S and now - start < self.settings["min_on"] * 60:
             left = (start + self.settings["min_on"] * 60 - now) / 60
             return {**st, "q_set": rnd(self._qmin_now(st), "power_kw"), "mode": "low", "flow": None,
                     "guard": f"min on time: {left:.0f} min more at minimum load"}
-        if not running and on and stop is not None and stop - self._started >= STARTED_RUNNING_S \
+        if not running and on and stop is not None and stop - self.coord._started >= STARTED_RUNNING_S \
                 and now - stop < self.settings["min_off"] * 60:
             left = (stop + self.settings["min_off"] * 60 - now) / 60
             return {**st, "q_set": 0.0, "mode": "off", "flow": None,
@@ -496,7 +497,7 @@ class PlanningMixin:
         return self._step_ts(st) + dt
 
     def _qmin_now(self, step: dict | None) -> float:
-        p = self.params()
+        p = self.coord.local_fit.params()
         if p.unit is None:                             # a restored plan before the unit map is loaded
             from ..models.house_model import QMIN_FLOOR_KW
             return QMIN_FLOOR_KW

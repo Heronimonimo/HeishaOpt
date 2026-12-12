@@ -1,9 +1,10 @@
 """Holds settings and every part, runs the Local fit (about daily, when new prices arrive) and the replan, notifies entities.
 
-WpoCoordinator is put together from mixins, one module each: plan/forecast.py (weather, humidity and price forecasts),
-plan/replan.py (the replan and the plan step in force), history/fit_run.py (the fit and applying it), heatpump/live.py (measuring,
-the water target and steering) and heatpump/test_mode.py. This module keeps the state (__init__), the sources and their
-health, listeners, settings, start / stop, storage and the clock ticks."""
+WpoCoordinator is composed of parts (part.py), each owning its state and methods: forecast (plan/forecast.py), planner
+(plan/replan.py), local_fit (history/fit_run.py), live (heatpump/live.py), test_mode, pump (heatpump/pump_live.py),
+unit_map (heatpump/unit_live.py), heishamon (heatpump/heishamon_link.py), defrost_guard, frequency_report, rules,
+errors and other_heat. This module keeps the shared state, the sources and their health, listeners, settings,
+start / stop, storage and the clock ticks."""
 from __future__ import annotations
 
 import asyncio
@@ -28,32 +29,31 @@ from .const import (INTERNAL_SETTINGS, LEARNED_KEYS, NUMBERS, SELECTS, SRC_ALT, 
                     NO_REPLAN)
 from .heatpump.controller import Controller
 from .models.defrost import DeltaTOffset
-from .heatpump.defrost_guard import DefrostGuardMixin
+from .heatpump.defrost_guard import DefrostGuard
 from .heatpump.rules_delivery import RulesCheck
 from .ha.discovery import resolve
 from .heatpump.errors import HeatPumpErrors
-from .ha.model_report import ModelReportMixin
-from .heatpump.frequency_report import FrequencyReportMixin
+from .heatpump.frequency_report import FrequencyReport
 from .ha.settings_migrate import coerce, entry_settings
 from .models.fit import FitResult
-from .history.fit_run import FittingMixin
-from .plan.forecast import ForecastMixin
+from .history.fit_run import LocalFit
+from .plan.forecast import Forecast
 from .heatpump.steering import Steering
 from .heatpump.heater_control import HeaterDecider
 from .history.other_heat_live import OtherHeat
 from .models.alt_offset import AltOffset
 from .history.measured_history import FlowZero, HeatCounters, WaterCal, correct_history_rows
-from .heatpump.heishamon_link import HpLinkMixin
+from .heatpump.heishamon_link import HeishaMonLink
 from .history.weather_history import WeatherHistory
-from .heatpump.live import LiveMixin
+from .heatpump.live import LiveControl
 from .heatpump.power_limit import PowerLimiter
-from .heatpump.pump_live import PumpMixin
-from .heatpump.unit_live import UnitMixin
+from .heatpump.pump_live import Pump
+from .heatpump.unit_live import UnitMapLive
 from .models.observer import BIAS_KEEP_H, HISTORY_KEEP as BIAS_HISTORY_KEEP, BiasObserver, RoomFilter
 from .plan.optimizer import Plan
-from .plan.replan import TICK_MIN, PlanningMixin
+from .plan.replan import TICK_MIN, Planner
 from .models.power_units import EnergyRate
-from .heatpump.test_mode import TestModeMixin
+from .heatpump.test_mode import TestMode
 from .plan import tariff
 from .const import entry_setting_defaults
 from .ha.states import _float, _is_unknown
@@ -81,8 +81,9 @@ LEARNED_RENAMED = {"p_sun_gain": "p_sun_heat_gain", "p_sun_gain_slow": "p_sun_he
                                                                  for k in ("c1", "c2", "s1", "s2")}}
 
 
-class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, TestModeMixin, PumpMixin, UnitMixin,
-                     HpLinkMixin, DefrostGuardMixin, ModelReportMixin, FrequencyReportMixin):
+class WpoCoordinator:
+    """Holds the settings and the parts (each owns its state: part.py), wires them, runs the tick and notifies the
+    entities."""
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
         self.hass, self.entry = hass, entry
         self.settings: dict = {n.key: n.default for n in NUMBERS}
@@ -91,111 +92,122 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self.settings.update({k: v[1] for k, v in SWITCHES.items()})
         self.settings.update(INTERNAL_SETTINGS)                 # fixed since step 7 (no entity)
         self.settings.update(entry_settings(getattr(entry, "options", None)))   # setup and Configure (step 8)
+        # the parts (part.py): created first, so the state below can be set on them
+        self.forecast = Forecast(self)                   # weather and price forecasts (plan/forecast.py)
+        self.planner = Planner(self)                     # the Plan and the Replan (plan/replan.py)
+        self.local_fit = LocalFit(self)                  # the Local fit and the Model in use (history/fit_run.py)
+        self.live = LiveControl(self)                    # live measurement and steering (heatpump/live.py)
+        self.test_mode = TestMode(self)                  # the Test mode (heatpump/test_mode.py)
+        self.pump = Pump(self)                           # Pump duty and Pump calibration (heatpump/pump_live.py)
+        self.unit_map = UnitMapLive(self)                # the Unit map live (heatpump/unit_live.py)
+        self.heishamon = HeishaMonLink(self)             # the HeishaMon link: writes, heating curve (heatpump/heishamon_link.py)
+        self.defrost_guard = DefrostGuard(self)          # the Defrost guard (heatpump/defrost_guard.py)
+        self.frequency_report = FrequencyReport(self)    # steering support and frequency data (heatpump/frequency_report.py)
         self.errors = HeatPumpErrors(hass, lambda: self.sources)   # heat-pump errors (HeishaMon TOP44; heatpump/errors.py)
         self.learned_migrated: dict = {}               # learned values from the old p_* entities (first start, step 8)
         # the tariff, asked in the setup (config entry, not entities; plan/tariff.py); none stored: dynamic
         self.settings.update(tariff.entry_values(getattr(entry, "options", None), entry_setting_defaults()))
         self.settings.update(test_mode=False, test_target=None, test_freq=0.0, test_max_min=0.0)   # test_run service
-        self.plan: Plan | None = None
-        self._prev_steps: list = []                    # previous plan: covers the last seconds before a new plan starts
-        self.plan_at: datetime | None = None
+        self.planner.plan: Plan | None = None
+        self.planner._prev_steps: list = []                    # previous plan: covers the last seconds before a new plan starts
+        self.planner.plan_at: datetime | None = None
         self.plan_message = "not run yet"
-        self.plan_restored = False                     # the plan is the stored one from before a restart
-        self.saving_k_day: float | None = None
-        self.fit: FitResult | None = None
-        self.fit_at: datetime | None = None
-        self._fit_tried = 0.0                        # last fit attempt (also a failed one), for the fallback
-        self.fit_missing: list[str] = []
+        self.planner.plan_restored = False                     # the plan is the stored one from before a restart
+        self.planner.saving_k_day: float | None = None
+        self.local_fit.fit: FitResult | None = None
+        self.local_fit.fit_at: datetime | None = None
+        self.local_fit._fit_tried = 0.0                        # last fit attempt (also a failed one), for the fallback
+        self.local_fit.fit_missing: list[str] = []
         self._listeners: list[Callable[[], None]] = []
         self._entities: dict = {}
         self._lock = asyncio.Lock()
         self.activity = Activity()                       # what it is busy with (fit, plan): sensor.wpo_activity
         self._unsubs: list[Callable[[], None]] = []
-        self._replan_timer: Callable[[], None] | None = None
-        self._last_plan = 0.0
-        self._price_end: float | None = None           # end of the price list seen (fit when it grows)
-        self._fit_due = False
-        self.model_code: str | None = None
-        self.model_reason = "not resolved yet"
-        self._start_ts: float | None = None
+        self.planner._replan_timer: Callable[[], None] | None = None
+        self.planner._last_plan = 0.0
+        self.planner._price_end: float | None = None           # end of the price list seen (fit when it grows)
+        self.planner._fit_due = False
+        self.local_fit.model_code: str | None = None
+        self.local_fit.model_reason = "not resolved yet"
+        self.live._start_ts: float | None = None
         self._started = _time.time()                  # integration start: the room sensor may still be settling
-        self._was_running = False
-        self._stop_ts: float | None = None            # when the compressor last stopped (min off time)
+        self.live._was_running = False
+        self.live._stop_ts: float | None = None            # when the compressor last stopped (min off time)
         self.steer = Steering()                       # the water-target steering's own state (heatpump/steering.py)
-        self._pulse_timer = None
-        self._pulse_at: float | None = None
-        self._aim_timer = None
-        self._aim_at: float | None = None
-        self._test_deep = False                      # test mode: target more than 2 K below the outlet (latched)
-        self._test_since: float | None = None        # test mode (identification): since when, fixed-gap step input
-        self._test_msg: str | None = None
-        self.target_info: dict = {}
+        self.live._pulse_timer = None
+        self.live._pulse_at: float | None = None
+        self.live._aim_timer = None
+        self.live._aim_at: float | None = None
+        self.test_mode._test_deep = False                      # test mode: target more than 2 K below the outlet (latched)
+        self.test_mode._test_since: float | None = None        # test mode (identification): since when, fixed-gap step input
+        self.test_mode._test_msg: str | None = None
+        self.live.target_info: dict = {}
         self.observer = BiasObserver()
         self.room_filter = RoomFilter()               # the room temperature the plan starts from
         self.alt = AltState()                       # actual alternative-sensor state (judged from the reading)
         self.alt_offset = AltOffset()               # its reading with the sensor on, learned (models/alt_offset.py)
-        self.drop = 0.0                             # the drop of the room reading after the heat stops (model.drop_step)
-        self.water_x: float | None = None           # the heating water's excess over the room (model.water_step)
-        self._water_ts: float | None = None
-        self._lpm_heating: float | None = None      # pump flow last measured while heating (pumping.loop_dt_table)
+        self.live.drop = 0.0                             # the drop of the room reading after the heat stops (model.drop_step)
+        self.live.water_x: float | None = None           # the heating water's excess over the room (model.water_step)
+        self.live._water_ts: float | None = None
+        self.live._lpm_heating: float | None = None      # pump flow last measured while heating (pumping.loop_dt_table)
         self._loop_dt: list | None = None           # the heat pump's ΔT per heat (model.Params.loop_dt; [] none)
-        self._drop_ts: float | None = None
-        self._off_since: float | None = None
+        self.live._drop_ts: float | None = None
+        self.live._off_since: float | None = None
         self.alt_decider = AltDecider()             # steering it: needed for the wanted frequency (capacity.alt_need)
-        self.alt_want: bool | None = None
-        self.alt_needs: list = []
-        self.alt_reported: str | None = None        # what the switch (HeishaMon) reports
-        self._irr_slow: tuple | None = None          # (ts, 3 h smoothed irradiance at ts)
+        self.live.alt_want: bool | None = None
+        self.live.alt_needs: list = []
+        self.live.alt_reported: str | None = None        # what the switch (HeishaMon) reports
+        self.planner._irr_slow: tuple | None = None          # (ts, 3 h smoothed irradiance at ts)
         self.t_mass: tuple | None = None             # (ts, building-mass temperature at ts): replan.update_mass
         self.mass_seeded = False                     # t_mass from the statistics or the store, not just the reading
         self._sources: dict | None = None
-        self._defrost_end: float | None = None
-        self._was_defrost = False
-        self.controller = Controller()
-        self._hplink_init()
-        self.control_last: list = []                 # commands of the last decision (sent in mode on, else would-send)
-        self._was_live = False
-        self.heat_power: float | None = None           # kW Heat power: all into the water incl. the tank, flow × ΔT corrected; < 0 in a defrost
-        self.house_heat_power: float | None = None     # kW House heat power: into the house only (0 while heating the tank)
-        self.hot_water_heat_power: float | None = None   # kW Hot water heat power: into the tank only
-        self.water_corrected: dict = {}                # the corrected water now: flow / inlet (°C), lpm (measured_history)
-        self.outdoor_air: dict = {}                    # the air at the outdoor unit now (live.outdoor_air_now)
+        self.live._defrost_end: float | None = None
+        self.live._was_defrost = False
+        self.live.controller = Controller()
+        self.heishamon._hplink_init()
+        self.live.control_last: list = []                 # commands of the last decision (sent in mode on, else would-send)
+        self.live._was_live = False
+        self.live.heat_power: float | None = None           # kW Heat power: all into the water incl. the tank, flow × ΔT corrected; < 0 in a defrost
+        self.live.house_heat_power: float | None = None     # kW House heat power: into the house only (0 while heating the tank)
+        self.live.hot_water_heat_power: float | None = None   # kW Hot water heat power: into the tank only
+        self.live.water_corrected: dict = {}                # the corrected water now: flow / inlet (°C), lpm (measured_history)
+        self.live.outdoor_air: dict = {}                    # the air at the outdoor unit now (live.outdoor_air_now)
         self.heat_counters = HeatCounters()            # heat delivered, removed by cooling, removed by defrost (kWh)
-        self.cop_now: float | None = None              # measured: heat power / electricity over 15 min (space heating only)
-        self.elec_now: float | None = None             # kW electricity now (the power source)
+        self.live.cop_now: float | None = None              # measured: heat power / electricity over 15 min (space heating only)
+        self.live.elec_now: float | None = None             # kW electricity now (the power source)
         self.plimit = PowerLimiter()                   # *Power limit now*: off below the minimum load (heatpump/power_limit.py) ...
-        self.hz_power: float | None = None             # ... and above it a frequency limit now (live._decide)
+        self.live.hz_power: float | None = None             # ... and above it a frequency limit now (live._decide)
         self.heater = HeaterDecider()                  # *Steer the backup heater*: free / blocked (heatpump/heater_control.py)
-        self.heater_outdoor_want: float | None = None  # Heater on outdoor temp to set (20 while steered, yours after)
-        self.heater_outdoor_user: float | None = None  # your own Heater on outdoor temp, put back when steering stops
-        self._cop_win: list[tuple[float, float, float]] = []
+        self.live.heater_outdoor_want: float | None = None  # Heater on outdoor temp to set (20 while steered, yours after)
+        self.live.heater_outdoor_user: float | None = None  # your own Heater on outdoor temp, put back when steering stops
+        self.live._cop_win: list[tuple[float, float, float]] = []
         self.dt_offset = DeltaTOffset()
         self.flow_zero = FlowZero()                    # the flow sensor's zero offset, measured at every pump stop (measured_history.FlowZero)
         self.watercal = WaterCal()                     # the water sensors' absolute offset (measured_history.WaterCal)
         self.flow_corr_since: float | None = None      # from when the live flow (and so the heat power) is corrected
-        self._unit_init()                      # the unit map, the outdoor offset and the live comparison (heatpump/unit_live.py)
-        self.water_loop: dict | None = None            # the Water loop model's last fit (fitting: fit_water_loop)
+        self.unit_map._unit_init()                      # the unit map, the outdoor offset and the live comparison (heatpump/unit_live.py)
+        self.local_fit.water_loop: dict | None = None            # the Water loop model's last fit (fitting: fit_water_loop)
         self._meters: dict[str, EnergyRate] = {}
         self._unavailable: dict[str, float] = {}
-        self._weather_fallback: str | None = None
-        self._pfc: tuple | None = None                # (checked ts, hourly price forecast, ETag)
-        self._price_note = ""
-        self._om: tuple | None = None                 # (fetched ts, forecast, current) from Open-Meteo
-        self._clim: dict | None = None                # days per year per daily mean °C (history/climate.py), stored
-        self._clim_loaded = False
-        self._clim_tried = 0.0
+        self.forecast._weather_fallback: str | None = None
+        self.forecast._pfc: tuple | None = None                # (checked ts, hourly price forecast, ETag)
+        self.planner._price_note = ""
+        self.forecast._om: tuple | None = None                 # (fetched ts, forecast, current) from Open-Meteo
+        self.forecast._clim: dict | None = None                # days per year per daily mean °C (history/climate.py), stored
+        self.forecast._clim_loaded = False
+        self.forecast._clim_tried = 0.0
         self._clim_store = Store(hass, 1, f"wp_optimizer.{entry.entry_id}.climate")
         self._wx_store = Store(hass, 1, f"wp_optimizer.{entry.entry_id}.weather")     # the local weather history
         self.wx_hist = WeatherHistory()
-        self.dhw_now = False
+        self.live.dhw_now = False
         # named ".defrost" for history: it holds the ΔT offset, capacity, bias, frequency model and moves
         self._store = Store(hass, 1, f"wp_optimizer.{entry.entry_id}.defrost")
         self._entry_id = entry.entry_id
         self._plan_store = Store(hass, 1, f"wp_optimizer.{entry.entry_id}.plan")      # the last plan, for a restart
-        self._pump_init()
-        self.rules = RulesCheck(hass, self.settings, self.guard_rules, self.heishamon_host)   # HeishaMon's rules: read-only check
-        self._guard_init()                           # the alternative-sensor boost's defrost guard (heatpump/defrost_guard.py)
-        self.other_heat = OtherHeat(hass, entry, lambda: self.fit)   # Other heat sources: observed, not steered (history/other_heat_live.py)
+        self.pump._pump_init()
+        self.rules = RulesCheck(hass, self.settings, self.defrost_guard.guard_rules, self.defrost_guard.heishamon_host)   # HeishaMon's rules: read-only check
+        self.defrost_guard._guard_init()                           # the alternative-sensor boost's defrost guard (heatpump/defrost_guard.py)
+        self.other_heat = OtherHeat(hass, entry, lambda: self.local_fit.fit)   # Other heat sources: observed, not steered (history/other_heat_live.py)
         self.source_notes: dict = {}
 
     # ------------------------------------------------------------ plumbing
@@ -235,20 +247,20 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         src = self.sources
         unav = {k: dt_util.utc_from_timestamp(t).isoformat() for k, t in sorted(self._unavailable.items())}
         reduced = []
-        if self._weather_fallback:
-            reduced.append(self._weather_fallback)
-        if src.get(SRC_DEFROST) and self._defrost_state() is None:
+        if self.forecast._weather_fallback:
+            reduced.append(self.forecast._weather_fallback)
+        if src.get(SRC_DEFROST) and self.live._defrost_state() is None:
             reduced.append("defrost state unknown: water target left unchanged")
         if not src.get(SRC_FREQ) or SRC_FREQ in self._unavailable:
             reduced.append("compressor running judged from heat output")
-        if any(k in self._unavailable for k in (SRC_PUMP, SRC_OUTLET, SRC_INLET)) or self.heat_power is None:
+        if any(k in self._unavailable for k in (SRC_PUMP, SRC_OUTLET, SRC_INLET)) or self.live.heat_power is None:
             reduced.append("house heat power unavailable: HeishaMon heat sensor used")
         if SRC_HEAT in self._unavailable:
             reduced.append("heat output unavailable: bias correction pauses")
         if SRC_ELEC in self._unavailable:
             reduced.append("power consumption unavailable: measured COP pauses")
-        age = self.plan_age_min()
-        stale = self.plan_stale()
+        age = self.planner.plan_age_min()
+        stale = self.planner.plan_stale()
         if stale:
             reduced.append("plan stale or missing: " + self.plan_message)
         state = "no plan" if stale else ("degraded" if unav or reduced else "ok")
@@ -292,15 +304,15 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         changed = self.settings.get(key) != value
         self.settings[key] = value
         if replan and changed and key in ("alt_offset_k", "alt_slope"):
-            self.guard_settings_changed()             # the defrost guard's rules carry them: check again
+            self.defrost_guard.guard_settings_changed()             # the defrost guard's rules carry them: check again
         if key in NO_REPLAN:
             if replan:                                 # a test setting: apply at once, no new plan
-                self.update_target()
+                self.live.update_target()
             return
         if replan and self.settings["mode"] != "off":
-            if self._replan_timer:
-                self._replan_timer()
-            self._replan_timer = async_call_later(self.hass, REPLAN_DELAY_S, self._delayed_replan)
+            if self.planner._replan_timer:
+                self.planner._replan_timer()
+            self.planner._replan_timer = async_call_later(self.hass, REPLAN_DELAY_S, self.planner._delayed_replan)
 
     @callback
     def _on_room(self, event) -> None:
@@ -312,7 +324,7 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         # timer. Before 0.26 every room change without a plan queued a replan: a restart (12 min without a plan, the room
         # average changing every few seconds) queued dozens, which then ran back to back for hours (3-4 Dec)
         if "room temperature unavailable" in (self.plan_message or ""):
-            self.hass.async_create_task(self.async_replan())
+            self.hass.async_create_task(self.planner.async_replan())
 
     @callback
     def _on_error(self, event) -> None:
@@ -325,7 +337,7 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
                                              SRC_VALVE, SRC_PIPE, SRC_OUT_HP)]
         ids = [i for i in ids if i]
         if ids:
-            self._unsubs.append(async_track_state_change_event(self.hass, ids, self.update_target))
+            self._unsubs.append(async_track_state_change_event(self.hass, ids, self.live.update_target))
         if self.sources.get(SRC_ERROR):                  # heat-pump errors: at once (heatpump/errors.py)
             self._unsubs.append(async_track_state_change_event(self.hass, [self.sources[SRC_ERROR]], self._on_error))
             self.errors.read()
@@ -333,41 +345,41 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
             self._unsubs.append(async_track_state_change_event(self.hass, [self.sources[SRC_ROOM]], self._on_room))
         self._unsubs.append(async_track_time_change(self.hass, self._tick, minute=list(range(TICK_MIN - 1, 60, TICK_MIN)),
                                                     second=TICK_SECOND))
-        self._unsubs.append(async_track_time_change(self.hass, self._on_quarter, minute=[0, 15, 30, 45], second=0))
+        self._unsubs.append(async_track_time_change(self.hass, self.planner._on_quarter, minute=[0, 15, 30, 45], second=0))
         self._unsubs.append(async_call_later(self.hass, FIRST_RUN_S, self._first))
         # the alternative sensor's fail-safe: off when Home Assistant stops, and now if HeishaOpt left it on
         from homeassistant.const import EVENT_HOMEASSISTANT_STOP
 
         async def _on_stop(_event) -> None:
-            await self.async_alt_failsafe("Home Assistant stops")
+            await self.heishamon.async_alt_failsafe("Home Assistant stops")
         self._unsubs.append(self.hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, _on_stop))
         if self.alt_on_by_us:
-            self.hass.async_create_task(self.async_alt_failsafe("start-up: left on by HeishaOpt"))
+            self.hass.async_create_task(self.heishamon.async_alt_failsafe("start-up: left on by HeishaOpt"))
         self.rules.start(self._unsubs)               # HeishaMon's rules: out of date, conflicts (read-only)
-        self.guard_start()                           # the defrost guard: after the start (boost on) and daily
-        self.hass.async_create_task(self.async_load_unit_mapfile())   # the cached map, else downloaded once
+        self.defrost_guard.guard_start()                           # the defrost guard: after the start (boost on) and daily
+        self.hass.async_create_task(self.unit_map.async_load_unit_mapfile())   # the cached map, else downloaded once
 
     @callback
     def stop(self) -> None:
         for u in self._unsubs:
             u()
         self._unsubs.clear()
-        if self._replan_timer:
-            self._replan_timer()
-        if self._pulse_timer:
-            self._pulse_timer()
-            self._pulse_timer = None
-        if self._aim_timer:
-            self._aim_timer()
-            self._aim_timer = None
+        if self.planner._replan_timer:
+            self.planner._replan_timer()
+        if self.live._pulse_timer:
+            self.live._pulse_timer()
+            self.live._pulse_timer = None
+        if self.live._aim_timer:
+            self.live._aim_timer()
+            self.live._aim_timer = None
 
     async def _first(self, _now=None) -> None:
-        if self.plan is None or self.plan_restored:
+        if self.planner.plan is None or self.planner.plan_restored:
             self.plan_message = (self._restored_note() + "start-up: fitting the models (1-3 min), then the first "
-                                 "new plan" if self.plan_restored else "start-up: fitting the models (1-3 min), then the first plan")
+                                 "new plan" if self.planner.plan_restored else "start-up: fitting the models (1-3 min), then the first plan")
             self._notify()
-        await self.async_fit(apply=False)
-        await self.async_replan()
+        await self.local_fit.async_fit(apply=False)
+        await self.planner.async_replan()
 
     def water_off(self, now: float | None = None) -> float:
         """K to subtract from an inlet/outlet reading for the models (the sensors' absolute offset, measured_history.WaterCal); 0
@@ -392,19 +404,19 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         return self.flow_zero.corrected(now if now is not None else _time.time(), _float(self.hass, self.sources.get(SRC_PUMP)))
 
     def _restored_note(self) -> str:
-        return f"restored plan from {dt_util.as_local(self.plan_at):%H:%M} in use; " if self.plan_restored and self.plan_at else ""
+        return f"restored plan from {dt_util.as_local(self.planner.plan_at):%H:%M} in use; " if self.planner.plan_restored and self.planner.plan_at else ""
 
     def _stored(self) -> dict:
         return {"dt_offset": self.dt_offset.offset, "dt_offset_hours": self.dt_offset.hours,
                 "bias": {"kw": self.observer.bias_kw, "history": self.observer.history, "ts": _time.time()},
-                "price_end": self._price_end, **self.steer.to_dict(),
-                "t_mass": list(self.t_mass) if self.t_mass else None, "pump": self._pump_stored(),
-                "drop": [self.drop, self._drop_ts], "pmin_kw": self.plimit.pmin_kw,
-                "heater_outdoor_user": self.heater_outdoor_user,
+                "price_end": self.planner._price_end, **self.steer.to_dict(),
+                "t_mass": list(self.t_mass) if self.t_mass else None, "pump": self.pump._pump_stored(),
+                "drop": [self.live.drop, self.live._drop_ts], "pmin_kw": self.plimit.pmin_kw,
+                "heater_outdoor_user": self.live.heater_outdoor_user,
                 "flow_zero": [list(e) for e in self.flow_zero.events[-CFG["flow_zero"]["max_events"]:]], "flow_corr_since": self.flow_corr_since,
                 "watercal": [list(d) for d in self.watercal.days[-60:]], "heat_counters": self.heat_counters.to_list(),
-                "water_loop": self.water_loop, "unit": self.unit_stored(),
-                "hplink": self.hplink_stored(), "other_heat": self.other_heat.to_dict(),
+                "water_loop": self.local_fit.water_loop, "unit": self.unit_map.unit_stored(),
+                "hplink": self.heishamon.hplink_stored(), "other_heat": self.other_heat.to_dict(),
                 "learned": {k: self.settings[k] for k in LEARNED_KEYS if k in self.settings},
                 "errors": self.errors.to_dict(), "alt_offset": self.alt_offset.to_dict()}
 
@@ -432,7 +444,7 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
             await self._store.async_save(self._stored())
             self._notify()
             if self.settings["mode"] != "off":
-                self.hass.async_create_task(self.async_replan())
+                self.hass.async_create_task(self.planner.async_replan())
         return changed
 
     def _record_history(self) -> None:
@@ -475,9 +487,9 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
         self.alt_offset.load(data.get("alt_offset"))
         self.dt_offset.offset = float(data.get("dt_offset", 0.0))
         self.dt_offset.hours = float(data.get("dt_offset_hours", 0.0))
-        self._price_end = data.get("price_end")
-        self._pump_load(data.get("pump"))
-        self.hplink_load(data.get("hplink"))
+        self.planner._price_end = data.get("price_end")
+        self.pump._pump_load(data.get("pump"))
+        self.heishamon.hplink_load(data.get("hplink"))
         self.other_heat.load(data.get("other_heat"))
         v = data.get("pmin_kw")
         self.plimit.pmin_kw = float(v) if isinstance(v, (int, float)) and v > 0 else None
@@ -493,18 +505,18 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
             pass
         if data.get("heat_counters") is not None:
             self.heat_counters = HeatCounters.from_list(data["heat_counters"])
-        self.unit_load(data.get("unit") or data.get("unit_factors"))   # (the old "refrigerant" and "series" fits are dropped)
+        self.unit_map.unit_load(data.get("unit") or data.get("unit_factors"))   # (the old "refrigerant" and "series" fits are dropped)
         wl = data.get("water_loop", data.get("hydraulic"))   # stored as "hydraulic" before 0.28
         if isinstance(wl, dict):
-            self.water_loop = wl
+            self.local_fit.water_loop = wl
         v = data.get("flow_corr_since")
         self.flow_corr_since = float(v) if isinstance(v, (int, float)) else _time.time()
         v = data.get("heater_outdoor_user")
-        self.heater_outdoor_user = float(v) if isinstance(v, (int, float)) else None
+        self.live.heater_outdoor_user = float(v) if isinstance(v, (int, float)) else None
         try:
             dv, dts = data.get("drop") or (0.0, None)
             if dts is not None and _time.time() - float(dts) < 6 * 3600:
-                self.drop = min(0.0, float(dv))
+                self.live.drop = min(0.0, float(dv))
         except (TypeError, ValueError):
             pass
         if self.steer.load(data, _time.time()):
@@ -521,8 +533,8 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
             self.observer.history = [tuple(h) for h in bias.get("history", [])][-BIAS_HISTORY_KEEP:]
 
     def _plan_stored(self) -> dict:
-        return {"plan": dataclasses.asdict(self.plan) if self.plan else None,
-                "plan_at": self.plan_at.isoformat() if self.plan_at else None}
+        return {"plan": dataclasses.asdict(self.planner.plan) if self.planner.plan else None,
+                "plan_at": self.planner.plan_at.isoformat() if self.planner.plan_at else None}
 
     def save_plan(self) -> None:
         """Store the new plan (written within seconds, and at shutdown): after a restart it steers until the
@@ -547,7 +559,7 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
             # it covers now, or starts within a step (a plan made just before its quarter hour)
             if not (plan.steps[0]["ts"] <= now + dt and now < plan.steps[-1]["ts"] + dt):
                 return
-            self.plan, self.plan_at, self.plan_restored = plan, at, True
+            self.planner.plan, self.planner.plan_at, self.planner.plan_restored = plan, at, True
             self.plan_message = f"restored plan from {dt_util.as_local(at):%H:%M}, in use until the first new plan"
             _LOGGER.info("Plan from %s restored (%.0f min old): it steers until the first new plan", at, age_min)
         except Exception as err:  # noqa: BLE001 - a broken store only means waiting for the first plan as before
@@ -555,17 +567,17 @@ class WpoCoordinator(ForecastMixin, PlanningMixin, FittingMixin, LiveMixin, Test
 
     async def _tick(self, _now=None) -> None:
         self._record_history()
-        self.update_mass(_float(self.hass, self.sources.get(SRC_ROOM)))
+        self.planner.update_mass(_float(self.hass, self.sources.get(SRC_ROOM)))
         self.refresh_sources()
-        self.hplink_tick(_time.time())
+        self.heishamon.hplink_tick(_time.time())
         self.errors.touch(_time.time())
         self._store.async_delay_save(self._stored, STORE_SAVE_S)
         local = dt_util.now()
-        last = max(self.fit_at.timestamp() if self.fit_at else 0.0, self._fit_tried)
-        if self._fit_tried and _time.time() - last > FIT_FALLBACK_H * 3600:
+        last = max(self.local_fit.fit_at.timestamp() if self.local_fit.fit_at else 0.0, self.local_fit._fit_tried)
+        if self.local_fit._fit_tried and _time.time() - last > FIT_FALLBACK_H * 3600:
             _LOGGER.info("No new prices for %d h: fitting anyway", FIT_FALLBACK_H)
-            await self.async_fit(apply=None)
-        if self.settings["mode"] != "off" and self._replan_due(local):
-            await self.async_replan()
+            await self.local_fit.async_fit(apply=None)
+        if self.settings["mode"] != "off" and self.planner._replan_due(local):
+            await self.planner.async_replan()
         else:
-            self.update_target()
+            self.live.update_target()

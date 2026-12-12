@@ -31,6 +31,6 @@ assert q["report"][0].startswith("```yaml\n") and q["report"][0].endswith("```")
 # the coordinator's report: no entity ids or location in it
 import test_coordinator_smoke as T
 hass, c = T.setup(T.fc)
-r = c.model_report()
+r = R.model_report(c)
 assert r["url"].startswith(R.REPO) and "sensor." not in r["yaml"] and "latitude" not in r["yaml"], r["yaml"]
 print("model report tests ok")

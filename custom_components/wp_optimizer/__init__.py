@@ -36,7 +36,7 @@ async def _test_run(hass: HomeAssistant, call) -> None:
         coord = getattr(entry, "runtime_data", None)
         if coord is not None:
             try:
-                _LOGGER.info("Test run: %s", coord.test_run(call.data.get("target"), call.data["hz"],
+                _LOGGER.info("Test run: %s", coord.test_mode.test_run(call.data.get("target"), call.data["hz"],
                                                             call.data["minutes"]))
             except ValueError as err:
                 raise ServiceValidationError(str(err)) from err
@@ -47,7 +47,7 @@ async def _set_pump_curve(hass: HomeAssistant, call) -> None:
     for entry in hass.config_entries.async_entries(DOMAIN):
         coord = getattr(entry, "runtime_data", None)
         if coord is not None:
-            _LOGGER.info("Pump curve: %s", coord.set_pump_curve(call.data["points"]))
+            _LOGGER.info("Pump curve: %s", coord.pump.set_pump_curve(call.data["points"]))
 
 
 def _remove_old_entities(hass: HomeAssistant, entry: ConfigEntry) -> list[str]:
@@ -196,7 +196,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             entries = [e for e in hass.config_entries.async_entries(DOMAIN) if getattr(e, "runtime_data", None)]
             if not entries:
                 return {"yaml": ""}
-            return {"yaml": await entries[0].runtime_data.async_hardware_export()}
+            return {"yaml": await entries[0].runtime_data.local_fit.async_hardware_export()}
         hass.services.async_register(DOMAIN, "export_hardware_data", export, supports_response=SupportsResponse.ONLY)
     if not hass.services.has_service(DOMAIN, "heishamon_rules"):
         from homeassistant.core import SupportsResponse
@@ -207,7 +207,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             if not entries:
                 return {"rules": "", "marker": None, "reason": "HeishaOpt is not running"}
             c = entries[0].runtime_data
-            want, why = c.guard_rules()
+            want, why = c.defrost_guard.guard_rules()
             return {"rules": want.text if want else "", "marker": want.marker if want else None, "reason": why,
                     "check": dict(getattr(getattr(c, "rules", None), "state", None) or {})}
         hass.services.async_register(DOMAIN, "heishamon_rules", rules, supports_response=SupportsResponse.ONLY)
@@ -232,7 +232,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     coord = getattr(entry, "runtime_data", None)
     if coord is not None:
         try:                                         # the alternative sensor off if HeishaOpt switched it on
-            await coord.async_alt_failsafe("HeishaOpt unloads")
+            await coord.heishamon.async_alt_failsafe("HeishaOpt unloads")
         except Exception as err:                     # noqa: BLE001  never block the unload
             _LOGGER.warning("Alternative sensor fail-safe failed: %s", err)
     from .ha.panel import async_remove_panel

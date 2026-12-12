@@ -6,8 +6,8 @@ sys.path.insert(0, HERE)
 import test_coordinator_smoke as T          # stand-in HA, the package as "wpo"
 
 hass, co = T.setup(T.fc)
-p = co.params()
-hb = co.heat_balance()
+p = co.local_fit.params()
+hb = co.local_fit.heat_balance()
 assert hb and len(hb["points"]) == 41 and hb["points"][0][0] == -20 and hb["points"][-1][0] == 20, hb
 tin = co.settings["target_temp"]
 t, d, dw, off, on, _best = hb["points"][20]                    # 0 °C

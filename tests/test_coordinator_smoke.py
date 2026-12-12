@@ -37,14 +37,14 @@ def setup(forecast, settled=True):
     coord = C.WpoCoordinator(hass, ha_stub.sys.modules["homeassistant.config_entries"].ConfigEntry(src))
     # no home location in this stub: the weather entity (Open-Meteo: test_coordinator_parts)
     stub = DefaultUnit()                               # the stand-in heat pump (the integration has only unit maps)
-    coord.unit_model = lambda: stub
+    coord.unit_map.unit_model = lambda: stub
 
     async def _no_download():                          # no network in the tests: the stand-in is the map
         return True
-    coord.async_load_unit_mapfile = _no_download
+    coord.unit_map.async_load_unit_mapfile = _no_download
     # the stand-in unit has no Model sensor: taken as a Model with known frequency limits (else mode on runs as shadow,
     # heatpump/frequency_report.py; tested there and in test_frequency_report)
-    coord._support_cache = (None, {"state": "supported", "points": 10, "reason": None})
+    coord.frequency_report._support_cache = (None, {"state": "supported", "points": 10, "reason": None})
     if settled:
         coord._started -= importlib.import_module("wpo.plan.replan").ROOM_SETTLE_S              # as if started a while ago
     return hass, coord
@@ -52,31 +52,31 @@ def setup(forecast, settled=True):
 
 async def main():
     hass, c = setup(fc, settled=False)                 # just started: the first plan waits for the room sensor
-    await c.async_replan()
-    assert c.plan is None and "settle" in c.plan_message, c.plan_message
+    await c.planner.async_replan()
+    assert c.planner.plan is None and "settle" in c.plan_message, c.plan_message
     hass, c = setup(fc)
     # replans on the clock: just after each quarter hour, or to catch up after 16 min
     from datetime import datetime as _dt
-    c._last_plan = time.time()
-    due = [m for m in range(4, 60, 5) if c._replan_due(_dt(2026, 12, 1, 7, m, 30))]
+    c.planner._last_plan = time.time()
+    due = [m for m in range(4, 60, 5) if c.planner._replan_due(_dt(2026, 12, 1, 7, m, 30))]
     assert due == [14, 29, 44, 59], due
-    c._last_plan = time.time() - 17 * 60
-    assert c._replan_due(_dt(2026, 12, 1, 7, 10, 30))
-    c.update_target()
-    await c.async_replan()
-    print("plan:", c.plan_message, "| steps", len(c.plan.steps) if c.plan else 0, "| target", c.steer.target_now,
+    c.planner._last_plan = time.time() - 17 * 60
+    assert c.planner._replan_due(_dt(2026, 12, 1, 7, 10, 30))
+    c.live.update_target()
+    await c.planner.async_replan()
+    print("plan:", c.plan_message, "| steps", len(c.planner.plan.steps) if c.planner.plan else 0, "| target", c.steer.target_now,
           f"({c.steer.target_reason}) | health", c.health()[0])
-    assert c.plan and c.plan.ok and c.steer.target_now is not None and c.health()[0] == "ok", c.health()
-    assert abs(c.heat_power - 14 / 60 * 4.186 * 3) < 0.01
+    assert c.planner.plan and c.planner.plan.ok and c.steer.target_now is not None and c.health()[0] == "ok", c.health()
+    assert abs(c.live.heat_power - 14 / 60 * 4.186 * 3) < 0.01
     # the corrected water now and the heat counters (measured_history): stored with the rest
-    assert c.water_corrected["flow"] == 28.0 and c.water_corrected["inlet"] == 25.0 and c.water_corrected["lpm"] == 14.0
+    assert c.live.water_corrected["flow"] == 28.0 and c.live.water_corrected["inlet"] == 25.0 and c.live.water_corrected["lpm"] == 14.0
     assert c._stored()["heat_counters"] == c.heat_counters.to_list()
 
     # defrost state unknown → water target left unchanged, health degraded
     before = c.steer.target_now
     hass.states.set("switch.defrost_routine", "unavailable")
     hass.states.set("sensor.outlet", 31.0)
-    c.update_target()
+    c.live.update_target()
     st, info = c.health()
     print("defrost unknown:", c.steer.target_reason, "| health", st, info["reduced"])
     assert c.steer.target_now == before and "unknown" in c.steer.target_reason and st == "degraded"
@@ -84,40 +84,40 @@ async def main():
     hass.states.set("switch.defrost_routine", "off")
 
     # hot water: the House heat power 0, the Heat power (all water) goes to the tank
-    hass.states.set("sensor.valve", "Tank"); c.update_target()
-    assert c.house_heat_power == 0.0 and c.dhw_now and c.hot_water_heat_power == c.heat_power
-    hass.states.set("sensor.valve", "Room"); c.update_target()
+    hass.states.set("sensor.valve", "Tank"); c.live.update_target()
+    assert c.live.house_heat_power == 0.0 and c.live.dhw_now and c.live.hot_water_heat_power == c.live.heat_power
+    hass.states.set("sensor.valve", "Room"); c.live.update_target()
 
     # weather fully unavailable → the real outdoor sensor (not the heat pump's, which may be lowered), not 0 °C
     hass2, c2 = setup(None)
     hass2.states.set("weather.knmi", "unavailable", {})
-    await c2.async_replan()
-    print("no weather:", c2.plan_message, "| fallback:", c2._weather_fallback, "| t_out", c2.plan.steps[0]["t_out"])
-    assert c2.plan and c2.plan.steps[0]["t_out"] == 3.0
-    assert c2._weather_fallback and "sensor.knmi_t" in c2._weather_fallback
+    await c2.planner.async_replan()
+    print("no weather:", c2.plan_message, "| fallback:", c2.forecast._weather_fallback, "| t_out", c2.planner.plan.steps[0]["t_out"])
+    assert c2.planner.plan and c2.planner.plan.steps[0]["t_out"] == 3.0
+    assert c2.forecast._weather_fallback and "sensor.knmi_t" in c2.forecast._weather_fallback
     # and with all outdoor sources gone → no plan instead of a wrong one
     hass3, c3 = setup(None)
     for e in ("weather.knmi",):
         hass3.states.set(e, "unavailable", {})
     hass3.states.set("sensor.hp_out", "unavailable"); hass3.states.set("sensor.knmi_t", "unavailable")
-    await c3.async_replan()
+    await c3.planner.async_replan()
     print("no outdoor at all:", c3.plan_message, "| health", c3.health()[0])
-    assert c3.plan is None and "no outdoor temperature" in c3.plan_message and c3.health()[0] == "no plan"
+    assert c3.planner.plan is None and "no outdoor temperature" in c3.plan_message and c3.health()[0] == "no plan"
 
     # room unavailable → no new plan; after the stale limit the plan stops driving the target
     hass.states.set("sensor.room", "unavailable")
-    await c.async_replan()
-    c.plan_at = c.plan_at - timedelta(minutes=c.settings["plan_stale_min"] + 1)
-    c.update_target()
+    await c.planner.async_replan()
+    c.planner.plan_at = c.planner.plan_at - timedelta(minutes=c.settings["plan_stale_min"] + 1)
+    c.live.update_target()
     st, info = c.health()
     print("room unavailable + stale:", c.plan_message, "|", c.steer.target_reason, "| health", st)
-    assert c.current_step() is None and st == "no plan" and info["plan_stale"]
+    assert c.planner.current_step() is None and st == "no plan" and info["plan_stale"]
 
     # HeishaMon's heat sensor missing: the calculated heat (flow × ΔT) carries on, no gap
-    hass.states.set("sensor.hp_heat", "unavailable"); c.update_target()
-    assert not c.observer._gap and c.heat_power is not None
+    hass.states.set("sensor.hp_heat", "unavailable"); c.live.update_target()
+    assert not c.observer._gap and c.live.heat_power is not None
     # no heat at all (pump flow missing too): the bias window is skipped, not counted as zero heat
-    hass.states.set("sensor.flow", "unavailable"); c.update_target()
+    hass.states.set("sensor.flow", "unavailable"); c.live.update_target()
     assert c.observer._gap and c.room_filter._gap
     print("coordinator smoke test ok")
 
@@ -128,16 +128,16 @@ if __name__ == "__main__":
 # replans do not pile up: many requests while one runs leave at most one waiting (3-4 Dec: dozens queued at a restart)
 async def _pile():
     hass, c = setup(fc)
-    c.update_target()
+    c.live.update_target()
     n = {"plans": 0}
-    orig = c._replan
+    orig = c.planner._replan
 
     async def slow():
         n["plans"] += 1
         await asyncio.sleep(0.05)
         await orig()
-    c._replan = slow
-    await asyncio.gather(*[c.async_replan() for _ in range(20)])
+    c.planner._replan = slow
+    await asyncio.gather(*[c.planner.async_replan() for _ in range(20)])
     assert n["plans"] == 2, n
     # the room listener: no replan while the plan only waits for start-up
     c.plan_message = "start-up: the room temperature settles (2 min)"
@@ -153,27 +153,27 @@ asyncio.run(_pile())
 async def _restore():
     import time as _t
     hass, c = setup(fc)
-    await c.async_replan()
-    assert c.plan and c.plan.ok and not c.plan_restored
+    await c.planner.async_replan()
+    assert c.planner.plan and c.planner.plan.ok and not c.planner.plan_restored
     stored = c._plan_store.data
     assert stored and stored["plan"]["steps"] and stored["plan_at"]
     _h2, c2 = setup(fc)
     c2._plan_store.data = stored
     await c2._restore_plan()
-    assert c2.plan_restored and c2.plan.steps == c.plan.steps and c2.current_step() is not None, c2.plan_message
+    assert c2.planner.plan_restored and c2.planner.plan.steps == c.planner.plan.steps and c2.planner.current_step() is not None, c2.plan_message
     assert c2.plan_message.startswith("restored plan from"), c2.plan_message
     c2._started = _t.time()                                   # the start-up wait: the restored plan stays in use
-    await c2._replan()
-    assert c2.plan_restored and "restored plan from" in c2.plan_message and "first new plan" in c2.plan_message, c2.plan_message
+    await c2.planner._replan()
+    assert c2.planner.plan_restored and "restored plan from" in c2.plan_message and "first new plan" in c2.plan_message, c2.plan_message
     c2._started = _t.time() - 3600                            # the first new plan replaces it
-    await c2.async_replan()
-    assert c2.plan.ok and not c2.plan_restored and c2.plan_message.startswith("ok"), c2.plan_message
+    await c2.planner.async_replan()
+    assert c2.planner.plan.ok and not c2.planner.plan_restored and c2.plan_message.startswith("ok"), c2.plan_message
     # a stale stored plan is not restored
     _h3, c3 = setup(fc)
     old = dict(stored); old["plan_at"] = (datetime.fromisoformat(stored["plan_at"]) - timedelta(hours=8)).isoformat()
     c3._plan_store.data = old
     await c3._restore_plan()
-    assert c3.plan is None and not c3.plan_restored
+    assert c3.planner.plan is None and not c3.planner.plan_restored
     print("plan restore ok")
 
 if __name__ == "__main__":
@@ -186,36 +186,36 @@ async def _guard():
     import time as _t
     hass, c = setup(fc)
     c._started = _t.time() - 3600
-    await c.async_replan()
+    await c.planner.async_replan()
     now = _t.time()
-    st = c.step_at(now)
+    st = c.planner.step_at(now)
     assert st is not None
     st["q_set"], st["mode"] = 0.0, "off"                         # the plan: off now
-    c._was_running, c._start_ts, c.dhw_now = True, now - 120, False   # started 2 minutes ago (by us)
-    g = c.current_step()
+    c.live._was_running, c.live._start_ts, c.live.dhw_now = True, now - 120, False   # started 2 minutes ago (by us)
+    g = c.planner.current_step()
     assert g["q_set"] > 0 and g["mode"] == "low" and g["guard"].startswith("min on time"), g
-    assert not c._plan_off_for(now, 60)                         # the pump and the heat pump switch see the heat too
-    c._start_ts = c._started + 1                                 # already running when the integration started: not ours
-    assert c.current_step()["q_set"] == 0.0
-    c._start_ts = now - 40 * 60                                  # past the min on time
-    assert c.current_step()["q_set"] == 0.0
+    assert not c.pump._plan_off_for(now, 60)                         # the pump and the heat pump switch see the heat too
+    c.live._start_ts = c._started + 1                                 # already running when the integration started: not ours
+    assert c.planner.current_step()["q_set"] == 0.0
+    c.live._start_ts = now - 40 * 60                                  # past the min on time
+    assert c.planner.current_step()["q_set"] == 0.0
     st["q_set"], st["mode"] = 3.0, "normal"                       # the plan: on now
-    c._was_running, c._start_ts, c._stop_ts = False, None, now - 5 * 60   # stopped 5 minutes ago
-    g = c.current_step()
+    c.live._was_running, c.live._start_ts, c.live._stop_ts = False, None, now - 5 * 60   # stopped 5 minutes ago
+    g = c.planner.current_step()
     assert g["q_set"] == 0.0 and g["guard"].startswith("min off time"), g
-    c._stop_ts = now - 20 * 60
-    assert c.current_step()["q_set"] == 3.0 and "guard" not in c.current_step()
-    c.update_target()
-    c._stop_ts = c._started + 30                                 # a stop seen right after the integration started
-    assert c.current_step()["q_set"] == 3.0 and "guard" not in c.current_step()
+    c.live._stop_ts = now - 20 * 60
+    assert c.planner.current_step()["q_set"] == 3.0 and "guard" not in c.planner.current_step()
+    c.live.update_target()
+    c.live._stop_ts = c._started + 30                                 # a stop seen right after the integration started
+    assert c.planner.current_step()["q_set"] == 3.0 and "guard" not in c.planner.current_step()
     # an unavailable reading (HeishaMon reconnecting) is not a stop (4 Dec 11:00:49)
-    c._stop_ts = None
+    c.live._stop_ts = None
     hass.states.set("sensor.freq", 22); hass.states.set("sensor.hp_heat", 2500, {"unit_of_measurement": "W"})
-    c._measure(); assert c._was_running and c._stop_ts is None
+    c.live._measure(); assert c.live._was_running and c.live._stop_ts is None
     hass.states.set("sensor.freq", "unavailable"); hass.states.set("sensor.hp_heat", "unavailable")
-    c._measure(); assert c._was_running and c._stop_ts is None
+    c.live._measure(); assert c.live._was_running and c.live._stop_ts is None
     hass.states.set("sensor.freq", 0)
-    c._measure(); assert not c._was_running and c._stop_ts is not None   # a real stop still counts
+    c.live._measure(); assert not c.live._was_running and c.live._stop_ts is not None   # a real stop still counts
     print("min on / min off guard ok")
 
 if __name__ == "__main__":
@@ -233,7 +233,7 @@ async def _old_files():
         open(pth, "w").write("{}")
     await c._remove_old_files()
     assert not any(os.path.exists(pth) for pth in paths) and not os.path.exists(hass.config.path("wp_optimizer"))
-    await c.async_replan()
+    await c.planner.async_replan()
     assert not os.path.exists(hass.config.path("wp_optimizer"))           # no forecast log any more
     print("old files removed ok")
 

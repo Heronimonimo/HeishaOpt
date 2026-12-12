@@ -1,4 +1,4 @@
-"""The pump's electricity and the off steps' (pumping.PumpMixin, 11 Dec): no pump constants — the calibrated curve
+"""The pump's electricity and the off steps' (heatpump/pump_live.Pump, 11 Dec): no pump constants — the calibrated curve
 (less standby: it measures the whole unit), the user's duty when not steered, the Model's KEYMARK declaration without
 a calibration; standby from the manifest's P_SB; pump steering refused without a calibration."""
 import importlib, os, sys
@@ -7,12 +7,14 @@ sys.path.insert(0, HERE)
 import test_coordinator_smoke as T          # noqa: F401  stand-in HA, the package as "wpo"
 PM = importlib.import_module("wpo.heatpump.pump_live"); P = importlib.import_module("wpo.models.pump_model")
 from test_pump import PTS
+from parts_stub import flat
 
 STANDBY = {"p_sb_kw": 0.010, "p_to_kw": 0.044, "p_off_kw": 0.002, "p_ck_kw": 0.010}
 
 
-class C(PM.PumpMixin):
+class C(PM.Pump):
     def __init__(self, curve, steer, base=96, standby=STANDBY):
+        flat(self)
         self._pump_init()
         self.pump_curve, self.pump_base = curve, base
         self.settings = {"control_pump": steer, "pump_min_flow": 12.0}

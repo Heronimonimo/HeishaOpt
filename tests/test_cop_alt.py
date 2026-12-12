@@ -98,12 +98,12 @@ async def main():
            "alt_sensor": "switch.alt"}
     c = C.WpoCoordinator(hass, ha_stub.sys.modules["homeassistant.config_entries"].ConfigEntry(src))
     await c.async_load()
-    c.update_target()
-    assert c.alt_reported is None and c.alt.state is None          # off by default: the switch is ignored
+    c.live.update_target()
+    assert c.live.alt_reported is None and c.alt.state is None          # off by default: the switch is ignored
     c.settings["use_alt"] = True
-    c.update_target()
-    assert c.alt_reported == "on" and c.alt.state == "off", (c.alt_reported, c.alt.state)
-    st.set("sensor.hp_out", -2.0); c.update_target()
+    c.live.update_target()
+    assert c.live.alt_reported == "on" and c.alt.state == "off", (c.live.alt_reported, c.alt.state)
+    st.set("sensor.hp_out", -2.0); c.live.update_target()
     assert c.alt.state == "on"
     c.observer.bias_kw, c.observer.history = 0.42, [(1.0, 0.1, 0.42)]
     c._store.async_delay_save(c._stored, 0)

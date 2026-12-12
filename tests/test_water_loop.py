@@ -5,6 +5,7 @@ import math, os, random, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import test_coordinator_smoke as T          # stand-in HA, the package as "wpo"
+from parts_stub import flat
 import importlib
 M = importlib.import_module("wpo.models.house_model")
 from unit_fixture import DefaultUnit  # noqa: E402
@@ -87,12 +88,13 @@ class Curve:
         return 0.2 * d
 
 
-class Stub(PM.PumpMixin):
+class Stub(PM.Pump):
     def __init__(self, **kw):
+        flat(self)
         self.sources = {"inlet": "sensor.inlet"}
         self.settings = {"control_pump": True, "pump_min_flow": 10.0, "pump_dt_k": 3.2}
         self.pump_curve, self.pump_base, self.plan, self.model_code, self._lpm_heating = None, None, None, None, None
-        self.pump_live = PC.LiveTrim()             # the running correction (0.27, PumpMixin.__init__): none learned yet
+        self.pump_live = PC.LiveTrim()             # the running correction (0.27, Pump._pump_init): none learned yet
         self.__dict__.update(kw)
 
     def unit_model(self):

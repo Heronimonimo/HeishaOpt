@@ -100,32 +100,32 @@ async def _run():
             return {e: {d: list(blocks) for d in PS.WEEKDAYS} for e in data["entity_id"]}
         return await orig(domain, service, data, blocking, return_response)
     hass.services.async_call = call
-    await c.async_replan()
-    assert c.plan and c.plan.ok, c.plan_message
-    rows = c.plan.steps
+    await c.planner.async_replan()
+    assert c.planner.plan and c.planner.plan.ok, c.plan_message
+    rows = c.planner.plan.steps
     inside = lambda r: (datetime.fromtimestamp(r["ts"], ltz).hour >= h1 and datetime.fromtimestamp(r["ts"], ltz).hour < h2)
     lim_rows = [r for r in rows if r.get("p_limit") is not None]
     assert lim_rows and all(inside(r) for r in lim_rows), [(datetime.fromtimestamp(r["ts"], ltz).hour, r["p_limit"]) for r in lim_rows][:6]
     assert all(r["p_limit"] == 1.5 and r["limit_by"] == [eid] for r in lim_rows)
     assert all(r.get("p_limit") is None and r.get("limit_by") is None for r in rows if not inside(r))
     assert all(r["p_el"] <= 1.5 + 0.005 for r in lim_rows if r["q_set"] > 0), [(r["q_set"], r["p_el"]) for r in lim_rows]
-    info = {x["entity_id"]: x for x in c.power_schedule_info()}
+    info = {x["entity_id"]: x for x in c.planner.power_schedule_info()}
     assert info[eid]["blocks_from"] == "schedule" and info[eid]["on"] is False and info[eid]["note"] is None
     assert info["schedule.missing"]["on"] is None and "ignored" in info["schedule.missing"]["note"]
     # live: only while it is on (its state), the lowest of the limits in force
-    assert c.power_limit_w() == 0.0
+    assert c.planner.power_limit_w() == 0.0
     hass.states.set(eid, "on")
-    assert c.power_limit_w() == 1500.0 and c.schedules_on_now() == [(eid, 1.5)]
+    assert c.planner.power_limit_w() == 1500.0 and c.planner.schedules_on_now() == [(eid, 1.5)]
     c.set_setting("power_limit", 1200.0)
-    assert c.power_limit_w() == 1200.0
+    assert c.planner.power_limit_w() == 1200.0
     c.set_setting("power_limit", 0.0)
     hass.states.set(eid, "unavailable")
-    assert c.power_limit_w() == 0.0 and "ignored" in c.power_schedule_info()[0]["note"]
+    assert c.planner.power_limit_w() == 0.0 and "ignored" in c.planner.power_schedule_info()[0]["note"]
     # together with the plan's own limit: the lower one per step
     hass.states.set(eid, "off", {"next_event": datetime.now(ltz) + timedelta(hours=3)})
     c.set_setting("power_limit_plan", 2500.0)
-    await c.async_replan()
-    for r in c.plan.steps:
+    await c.planner.async_replan()
+    for r in c.planner.plan.steps:
         want = 1.5 if inside(r) else 2.5
         assert r["p_limit"] == want, (r["p_limit"], want)
     c.set_setting("power_limit_plan", 0.0)
@@ -137,9 +137,9 @@ async def _run():
     hass.services.async_call = fail
     ne = _t.time() + 2 * 3600
     hass.states.set(eid, "off", {"next_event": datetime.fromtimestamp(ne, ltz)})
-    await c.async_replan()
-    assert c.power_schedule_info()[0]["blocks_from"] == "fallback"
-    for r in c.plan.steps:
+    await c.planner.async_replan()
+    assert c.planner.power_schedule_info()[0]["blocks_from"] == "fallback"
+    for r in c.planner.plan.steps:
         assert (r.get("p_limit") == 1.5) == (r["ts"] + 900 > ne), (r["ts"] - ne, r.get("p_limit"))
     print("power schedules in the plan ok")
 

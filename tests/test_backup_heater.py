@@ -52,20 +52,20 @@ async def _coord():
     c._started = _t.time() - 3600
     hass.states.set("select.heater", "blocked"); hass.states.set("binary_sensor.heater", "off")
     hass.states.set("sensor.model", "WH-MDC05J3E5 5 1ph HP")
-    await c.async_replan()
-    assert c.heater_kw() == 3.0
-    c.set_setting("heater_kw", 6.0); assert c.heater_kw() == 6.0; c.set_setting("heater_kw", 0)
+    await c.planner.async_replan()
+    assert c.live.heater_kw() == 3.0
+    c.set_setting("heater_kw", 6.0); assert c.live.heater_kw() == 6.0; c.set_setting("heater_kw", 0)
     now = _t.time()
-    st = c.step_at(now)
+    st = c.planner.step_at(now)
     st.update(q_set=6.0, q_max=6.0, tmin=21.0, mode="normal")
-    c._was_running, c._start_ts, c.dhw_now = True, now - 3600, False
+    c.live._was_running, c.live._start_ts, c.live.dhw_now = True, now - 3600, False
     c.room_filter.value = 20.7
-    c._heater_update(now, True, False, c.current_step(), False)
+    c.live._heater_update(now, True, False, c.planner.current_step(), False)
     assert c.heater.want is None                                 # not switched on: not steered
     c.set_setting("control_heater", True)
-    c._heater_update(now, True, False, c.current_step(), False)
+    c.live._heater_update(now, True, False, c.planner.current_step(), False)
     assert c.heater.want is True, (c.heater.reason, c.settings.get("control_heater"), c.sources.get("room_heater_set"))
-    assert c._heater_free_now() is False and c._heater_info()["want"] == "free" and c._heater_info()["kw"] == 3.0
+    assert c.live._heater_free_now() is False and c.live._heater_info()["want"] == "free" and c.live._heater_info()["kw"] == 3.0
     T.src.clear(); T.src.update(saved)                         # the config entry holds this dict: restore at the end
     print("backup heater in the coordinator ok")
 
@@ -90,18 +90,18 @@ async def _coord2():
     hass.states.set("select.heater", "blocked"); hass.states.set("binary_sensor.heater", "off")
     hass.states.set("sensor.model", "WH-MDC09H3E8"); hass.states.set("number.heater_out", 0.0)
     hass.states.set("sensor.heater_cap", -1)
-    assert c.heater_kw() == 3.0                                    # TOP147 unknown (-1): the Model's (or the default)
-    hass.states.set("sensor.heater_cap", 6); assert c.heater_kw() == 6.0   # the installer menu's setting wins
-    await c.async_replan()
+    assert c.live.heater_kw() == 3.0                                    # TOP147 unknown (-1): the Model's (or the default)
+    hass.states.set("sensor.heater_cap", 6); assert c.live.heater_kw() == 6.0   # the installer menu's setting wins
+    await c.planner.async_replan()
     c.set_setting("control_heater", True)
-    c._heater_outdoor_update()
-    assert c.heater_outdoor_want == 20.0 and c.heater_outdoor_user == 0.0
+    c.live._heater_outdoor_update()
+    assert c.live.heater_outdoor_want == 20.0 and c.live.heater_outdoor_user == 0.0
     hass.states.set("number.heater_out", 20.0)
     c.set_setting("control_heater", False)
-    c._heater_outdoor_update()
-    assert c.heater_outdoor_want == 0.0                            # steering off: yours back
-    hass.states.set("number.heater_out", 0.0); c._heater_outdoor_update()
-    assert c.heater_outdoor_want is None and c.heater_outdoor_user is None
+    c.live._heater_outdoor_update()
+    assert c.live.heater_outdoor_want == 0.0                            # steering off: yours back
+    hass.states.set("number.heater_out", 0.0); c.live._heater_outdoor_update()
+    assert c.live.heater_outdoor_want is None and c.live.heater_outdoor_user is None
     T.src.clear(); T.src.update(saved)
     print("backup heater start helpers ok")
 

@@ -40,10 +40,10 @@ assert {"freq_estimate", "check_clock", "rule", "plan_age_min"} <= SN.WpoLiveSen
 assert SN._half(20.26) == 20.5 and SN._half(None) is None
 # heat into the house: the radiator law on the live water node
 M = importlib.import_module("wpo.models.house_model")
-c.water_x = None
+c.live.water_x = None
 assert SN._radiator_heat(c) is None
-c.water_x = 10.0
-_p = c.params()
+c.live.water_x = 10.0
+_p = c.local_fit.params()
 assert SN._radiator_heat(c) == (round(M.emit(_p, 10.0), 3) if _p.water_mass > 0 else None), (SN._radiator_heat(c), _p.water_mass)
 # the Reference table tells the panel how the alternative sensor shifts the reading the frequency steps go by
 ar = SN._alt_reading_attrs(c)

@@ -6,6 +6,7 @@ import asyncio, importlib, os, sys, tempfile, types
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+from parts_stub import flat  # noqa: E402
 import flow_stub
 flow_stub.install()
 PKG = os.path.join(HERE, "..", "custom_components", "wp_optimizer")
@@ -88,6 +89,7 @@ print("install ok")
 # ---- Configure → HeishaMon rules
 class Coord:
     def __init__(self, hm, mode="on"):
+        flat(self)
         self.settings, self.hm, self.checked = {"mode": mode}, hm, []
         self.rules = types.SimpleNamespace(state={"status": "outdated"}, client=lambda base: self.hm,
                                            check=self._check)

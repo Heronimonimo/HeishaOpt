@@ -22,53 +22,53 @@ async def main():
     hass, c = T0.setup(T0.fc)
     c.settings["control_by"] = "frequency"
     c.settings["soft_freq"] = 19                         # minimum frequency 19 Hz (else from the fit)
-    await c.async_replan()
-    assert c.plan and c.plan.ok
-    info = c.target_info
+    await c.planner.async_replan()
+    assert c.planner.plan and c.planner.plan.ok
+    info = c.live.target_info
     print("first:", c.steer.target_now, c.steer.target_reason, {k: info[k] for k in ("control_by", "freq_30s", "freq_wanted", "decision")})
     assert info["control_by"] == "frequency" and info["freq_30s"] == 22.0 and "decision" in info
 
-    c._start_ts = time.time() - 600                      # running for 10 minutes: past the start ramp
+    c.live._start_ts = time.time() - 600                      # running for 10 minutes: past the start ramp
     # a big step up: 22 Hz → about 39 Hz wanted (all steps the same: no early start); clock unknown:
     # an aimed target at once, kept until a step shows
-    for s in c.plan.steps: s["q_set"], s["mode"] = 6.0, "normal"
+    for s in c.planner.plan.steps: s["q_set"], s["mode"] = 6.0, "normal"
     c.steer.fest.reset(22.0, time.time()); c.steer.target_changed_at = 0; c.steer.kind = "fhold"; c.steer.clock.forget()
-    c.update_target()
-    want = c.target_info["freq_wanted"]
-    print("rise:", c.steer.target_now, c.steer.target_reason, want, c.target_info["check_clock"])
+    c.live.update_target()
+    want = c.live.target_info["freq_wanted"]
+    print("rise:", c.steer.target_now, c.steer.target_reason, want, c.live.target_info["check_clock"])
     assert c.steer.kind == "aimup" and c.steer.target_now > 28 + 1.0 and "finding" in c.steer.target_reason, (c.steer.target_now, c.steer.target_reason)
     first = c.steer.target_now
-    hass.states.set("sensor.outlet", 28.5); c.update_target()
+    hass.states.set("sensor.outlet", 28.5); c.live.update_target()
     assert c.steer.target_now == first and c.steer.kind == "aimup", (c.steer.target_now, c.steer.target_reason)
     # the clock known, the next check 40 s away: inside the dead band until 14 s before it; a timer is set
     now = time.time()
     c.steer.clock.aim = None; c.steer.clock.t0, c.steer.clock.confirmed = now + 40, now
-    c.update_target()
-    print("await:", c.steer.target_now, c.steer.target_reason, c._aim_at and round(c._aim_at - now))
-    assert c.steer.kind == "await" and -1.25 < c.steer.target_now - 28.5 <= 1.0 and abs(c._aim_at - (now + 40 - 14)) < 1
-    c.steer.clock.t0 = time.time() + 10; c.update_target()
+    c.live.update_target()
+    print("await:", c.steer.target_now, c.steer.target_reason, c.live._aim_at and round(c.live._aim_at - now))
+    assert c.steer.kind == "await" and -1.25 < c.steer.target_now - 28.5 <= 1.0 and abs(c.live._aim_at - (now + 40 - 14)) < 1
+    c.steer.clock.t0 = time.time() + 10; c.live.update_target()
     assert c.steer.kind == "aimup" and c.steer.target_now >= 30, (c.steer.target_now, c.steer.target_reason)
     # reached (estimate at the wanted frequency): back inside the dead band
     c.steer.clock.aim = None
     c.steer.fest.reset(want, time.time()); hass.states.set("sensor.freq", round(want)); hass.states.set("sensor.outlet", 29.0)
-    c.update_target()
+    c.live.update_target()
     print("stop:", c.steer.target_now, c.steer.target_reason)
     assert c.steer.kind == "fhold" and -1.0 <= c.steer.target_now - 29.0 <= 0.5, (c.steer.target_now, c.steer.target_reason)
     # holding: a refinement (outlet drifted > 1 K) within 15 s waits ...
     hass.states.set("sensor.target_set", c.steer.target_now)
     held = c.steer.target_now
     c.steer.target_changed_at = time.time() - 5
-    hass.states.set("sensor.outlet", 30.75); c.update_target()
+    hass.states.set("sensor.outlet", 30.75); c.live.update_target()
     assert c.steer.target_now == held and "next change within 15 s" in c.steer.target_reason and c.steer.kind == "fhold", c.steer.target_reason
     # ... but a new plan step (to minimum load) goes through at once
-    for s in c.plan.steps: s["q_set"], s["mode"] = 2.2, "low"
-    c.steer.clock.t0 = time.time() + 10; c.update_target()
+    for s in c.planner.plan.steps: s["q_set"], s["mode"] = 2.2, "low"
+    c.steer.clock.t0 = time.time() + 10; c.live.update_target()
     print("plan step:", c.steer.target_now, c.steer.target_reason)
     assert c.steer.kind == "aimdown" and "minimum" in c.steer.target_reason and c.steer.target_now < 30.75 - 1.25, c.steer.target_reason
-    assert "freq_estimate" in c.target_info and c.target_info["check_clock"]["known"]
+    assert "freq_estimate" in c.live.target_info and c.live.target_info["check_clock"]["known"]
 
     # early start: next step needs ~7 Hz more; 25 s before the boundary it already steers to it
-    steps = c.plan.steps
+    steps = c.planner.plan.steps
     now = time.time()
     dt = steps[1]["ts"] - steps[0]["ts"]
     for k, s in enumerate(steps):
@@ -76,18 +76,18 @@ async def main():
         s["q_set"], s["mode"] = (2.9, "normal") if k == 0 else (4.4, "normal")
     hass.states.set("sensor.freq", 21); hass.states.set("sensor.outlet", 31.0)
     c.steer.fest.reset(21.0, time.time()); c.steer.target_changed_at = 0; c.steer.kind = "fhold"; c.steer.clock.aim = None
-    c.update_target()
-    print("early:", c.steer.target_now, c.steer.target_reason, c.target_info["freq_wanted"])
+    c.live.update_target()
+    print("early:", c.steer.target_now, c.steer.target_reason, c.live.target_info["freq_wanted"])
     assert "early for" in c.steer.target_reason and c.steer.target_reason.startswith("rising"), c.steer.target_reason
     for k, s in enumerate(steps):
         s["ts"] = now - dt + 600 + k * dt          # 10 min left: not yet
-    c.steer.fest.reset(21.0, time.time()); c.steer.target_changed_at = 0; c.steer.kind = "fhold"; c.update_target()
+    c.steer.fest.reset(21.0, time.time()); c.steer.target_changed_at = 0; c.steer.kind = "fhold"; c.live.update_target()
     assert "early" not in c.steer.target_reason, c.steer.target_reason
     # just after a restart the frequency reading is unknown: a restored clock is kept; a stopped compressor forgets it
     now = time.time(); c.steer.clock.aim = None; c.steer.clock.t0, c.steer.clock.confirmed = now + 30, now - 600
-    hass.states.set("sensor.freq", "unknown"); c.update_target()
-    assert c.steer.clock.known(time.time()), c.target_info["check_clock"]
-    hass.states.set("sensor.freq", 0); c.update_target()
+    hass.states.set("sensor.freq", "unknown"); c.live.update_target()
+    assert c.steer.clock.known(time.time()), c.live.target_info["check_clock"]
+    hass.states.set("sensor.freq", 0); c.live.update_target()
     assert not c.steer.clock.known(time.time())
     print("frequency control (coordinator) tests ok")
 

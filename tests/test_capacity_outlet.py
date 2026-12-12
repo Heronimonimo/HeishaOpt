@@ -8,6 +8,7 @@ pkg = types.ModuleType("wpo"); pkg.__path__ = [os.path.join(HERE, "..", "custom_
 F = importlib.import_module("wpo.history.fit_run")
 M = importlib.import_module("wpo.models.house_model")
 opt = importlib.import_module("wpo.plan.optimizer")
+from parts_stub import flat
 
 
 class Unit:                                     # heat: 0.15 kW/Hz, 0.06 kW less per K of outlet above 25 °C
@@ -21,7 +22,7 @@ F.plan_limit = lambda fs, reading: 34.0          # the frequency limit at every 
 
 
 class C:
-    _set_capacity = F.FittingMixin._set_capacity
+    _set_capacity = F.LocalFit._set_capacity
     sources = {"outdoor_hp": "sensor.hp_out"}
     settings = {"flow_max": 45.0, "flow_min": 22.0}
 
@@ -33,7 +34,7 @@ class C:
 
 
 st = opt.Step(ts=0.0, dt_h=0.25, price=0.3, t_out=6.0, wind=15.0, irr=0.0, target=20.5, tmin=20.0, tmax=21.0)
-C()._set_capacity([st])
+flat(C())._set_capacity([st])
 room = 21.0
 f = M.flow_for(p, st.qmax, room)
 assert abs(st.qmax - Unit().heat(34.0, 6.0, f)) < 0.01, (st.qmax, f)            # consistent: heat at the limit at its outlet
@@ -42,6 +43,6 @@ assert st.hz_lim == 34.0
 # an outlet below flow_min is taken at flow_min; above flow_max at flow_max
 C.settings = {"flow_max": 26.0, "flow_min": 22.0}
 st2 = opt.Step(ts=0.0, dt_h=0.25, price=0.3, t_out=6.0, wind=15.0, irr=0.0, target=20.5, tmin=20.0, tmax=21.0)
-C()._set_capacity([st2])
+flat(C())._set_capacity([st2])
 assert abs(st2.qmax - Unit().heat(34.0, 6.0, 26.0)) < 1e-6, st2.qmax
 print(f"capacity at the needed outlet ok: {st.qmax:.2f} kW at {f:.1f} °C (at flow_max {Unit().heat(34.0, 6.0, 45.0):.2f})")

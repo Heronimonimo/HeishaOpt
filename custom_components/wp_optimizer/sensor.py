@@ -58,7 +58,7 @@ TOTAL_INCREASING = getattr(SensorStateClass, "TOTAL_INCREASING", "total_increasi
 
 def _corrections(c) -> dict:
     """The corrections applied to the water readings now (measured_history), as attributes."""
-    w = getattr(c, "water_corrected", None) or {}
+    w = getattr(c.live, "water_corrected", None) or {}
     return {"water_offset_k": w.get("water_offset_k"), "flow_zero_lpm": w.get("flow_zero_lpm"),
             "flow_factor": w.get("flow_factor")}
 
@@ -114,12 +114,12 @@ class WpoFittedSensor(WpoSensor):
 
 
 def _now_step(c) -> dict | None:
-    return c.step_at(_time.time())
+    return c.planner.step_at(_time.time())
 
 
 def _plan_attrs(c) -> dict:
-    p = c.plan
-    out = {"message": c.plan_message, "generated_at": c.plan_at.isoformat() if c.plan_at else None}
+    p = c.planner.plan
+    out = {"message": c.plan_message, "generated_at": c.planner.plan_at.isoformat() if c.planner.plan_at else None}
     st = _now_step(c)
     if st:                                  # the state is the setpoint; this is what is expected to come out (start ramp)
         out["expected_heat_now_kw"] = st.get("q")
@@ -153,9 +153,9 @@ def _activity_state(c) -> str:
         return "fitting"
     if a.running("plan"):
         return "planning"
-    if c.pump_cal is not None:
+    if c.pump.pump_cal is not None:
         return "calibrating the pump"
-    if c.pump_cal_asked:
+    if c.pump.pump_cal_asked:
         return "pump calibration requested"
     return "idle"
 
@@ -163,12 +163,12 @@ def _activity_state(c) -> str:
 def _activity_attrs(c) -> dict:
     a = c.activity
     return {"fit": a.info("fit"), "plan": a.info("plan"),
-            "pump_calibration": {"state": "running" if c.pump_cal is not None else "requested" if c.pump_cal_asked
-                                 else "idle", "message": c.pump_cal_msg}}
+            "pump_calibration": {"state": "running" if c.pump.pump_cal is not None else "requested" if c.pump.pump_cal_asked
+                                 else "idle", "message": c.pump.pump_cal_msg}}
 
 
 def _boiler_state(c):
-    b = c.boiler_now()
+    b = c.planner.boiler_now()
     return None if b is None else ("on" if b["on"] else "off")
 
 
@@ -186,9 +186,9 @@ def _boiler_attrs(c) -> dict:
     s = c.settings
     if not s.get("hybrid"):
         return {"reason": "hybrid off (switch 'Hybrid: a second heat source')"}
-    b = c.boiler_now() or {}
+    b = c.planner.boiler_now() or {}
     kind = s.get("hybrid_source") or "gas_boiler"
-    steps = c.plan.steps if c.plan else []
+    steps = c.planner.plan.steps if c.planner.plan else []
     now = _time.time()
     cur = next((x for x in steps if x["ts"] <= now < x["ts"] + 900), None)
     nxt = next((x for x in steps if x["ts"] > now and ((x.get("q_boiler") or 0) > 0) != bool(b.get("on"))), None)
@@ -213,7 +213,7 @@ def _boiler_attrs(c) -> dict:
 
 
 def _cost_attrs(c) -> dict:
-    p = c.plan
+    p = c.planner.plan
     if not p:
         return {}
     f = _per_day(p)
@@ -229,17 +229,17 @@ def _radiator_heat(c):
     """Heat the radiators give the house now (kW): the emitter law on the live water node (water_x, the heating
     water's excess over the room). Unlike the heat pump's output it goes on after a stop while the water cools,
     and lags after a start while the water warms."""
-    p = c.params()
-    if c.water_x is None:
+    p = c.local_fit.params()
+    if c.live.water_x is None:
         return None
-    return _r(emit(p, c.water_x), "power_kw")
+    return _r(emit(p, c.live.water_x), "power_kw")
 
 
 def _fit_attrs(c) -> dict:
-    f = c.fit
+    f = c.local_fit.fit
     if not f:
         return {}
-    return {"message": f.message, "fitted_at": c.fit_at.isoformat() if c.fit_at else None,
+    return {"message": f.message, "fitted_at": c.local_fit.fit_at.isoformat() if c.local_fit.fit_at else None,
             "house_r2": _r(f.house_r2, "ratio"), "house_rmse_24h": _r(f.house_rmse_24h, "temperature"),
             "hours_house": f.hours_house, "observed_heat_kw": f.observed_q,
             "validation": [{"start": _iso(ts), "measured": m, "model": s} for ts, m, s in f.validation],
@@ -248,8 +248,8 @@ def _fit_attrs(c) -> dict:
             "min_compressor_freq": _r(f.min_freq, "frequency_hz"), "qmin_hours": f.qmin_hours,
             "qmin_points": [{"t_out": t, "flow": fl, "q": q} for t, fl, q in f.qmin_points],
             "starts_used": f.n_starts, "start_profile": f.start_profile, "other_heat": getattr(f, "other_heat", None),
-            "start_ramp_in_use": c.build_ramp(int(c.settings["step_min"])),
-            "heat_balance": c.heat_balance()}
+            "start_ramp_in_use": c.local_fit.build_ramp(int(c.settings["step_min"])),
+            "heat_balance": c.local_fit.heat_balance()}
 
 
 def _control_state(c):
@@ -258,24 +258,24 @@ def _control_state(c):
         return "off"
     if mode != "on":
         return "shadow"
-    if c.steering_support()["state"] != "supported":
+    if c.frequency_report.steering_support()["state"] != "supported":
         return "shadow (Model not supported)"
-    return "paused" if any(c.controller.is_paused(_time.time(), i) for i in ("target", "alt", "defrost", "pump")) else "on"
+    return "paused" if any(c.live.controller.is_paused(_time.time(), i) for i in ("target", "alt", "defrost", "pump")) else "on"
 
 
 def _control_attrs(c) -> dict:
-    ctl = c.controller
+    ctl = c.live.controller
     return {"log": [{**e, "ts": _iso(e["ts"])} for e in list(ctl.log)[:20]],
             "paused_until": {k: _iso(v) for k, v in ctl.paused.items()},
-            "last_commands": [{**e, "ts": _iso(e["ts"])} for e in c.control_last],
+            "last_commands": [{**e, "ts": _iso(e["ts"])} for e in c.live.control_last],
             "items": {k: c.settings.get(f"control_{k}") for k in ("target", "alt", "pump")},
-            "steering_support": c.steering_support(),
+            "steering_support": c.frequency_report.steering_support(),
             "note": "mode shadow: the log shows what would be sent (dry run); mode on: what was sent (only for a "
                     "Model with known frequency limits; else shadow)"}
 
 
 def _alt_now(c):
-    v = c.alt_want
+    v = c.live.alt_want
     return None if v is None else ("on" if v else "off")
 
 
@@ -285,46 +285,46 @@ def _alt_attrs(c) -> dict:
         reason = "not used: switch on 'Use the alternative outdoor sensor'"
     else:
         reason = c.alt_decider.reason
-    nxt = next(((t, n) for t, n in c.alt_needs[1:] if n), None)
+    nxt = next(((t, n) for t, n in c.live.alt_needs[1:] if n), None)
     return {"reason": reason,
             "rule": "on when the wanted frequency is above the limit the heat pump applies at its reading without the "
                     "sensor (judged 1 K warmer); on up to 15 min before, kept on while needed within an hour, at least an hour",
-            "needed_now": c.alt_needs[0][1] if c.alt_needs else None,
+            "needed_now": c.live.alt_needs[0][1] if c.live.alt_needs else None,
             "next_need": _iso(nxt[0]) if nxt else None,
             "planned_kw": st.get("q_set"), "max_without_kw": st.get("q_max_off"), "max_with_kw": st.get("q_max"),
-            "reading_offset_off": rnd(c.params().air_offset, "temperature"),
-            "sensor_on_reading": "T {:+g} {:+g}·T ({})".format(*c.alt_params()),
+            "reading_offset_off": rnd(c.local_fit.params().air_offset, "temperature"),
+            "sensor_on_reading": "T {:+g} {:+g}·T ({})".format(*c.live.alt_params()),
             "sensor_on_learned": c.alt_offset.fitted,
-            "top108": c.alt_top108(), "on_by_heishaopt": c.alt_on_by_us,
-            "actual_state": c.alt.state, "actual_from": c.alt.source, "reported_state": c.alt_reported,
+            "top108": c.live.alt_top108(), "on_by_heishaopt": c.alt_on_by_us,
+            "actual_state": c.alt.state, "actual_from": c.alt.source, "reported_state": c.live.alt_reported,
             "reading_minus_real": None if c.alt.diff is None else rnd(c.alt.diff, "temperature"),
             # the boost only with HeishaOpt's defrost guard in HeishaMon's rules (heatpump/defrost_guard.py)
-            "defrost_guard": c.guard_info()}
+            "defrost_guard": c.defrost_guard.guard_info()}
 
 
 def _alt_reading_attrs(c) -> dict:
     """The reading the unit's frequency steps go by: without the alternative sensor the air at the unit (+ the learned
     offset), with it T + offset + slope·T (the settings); whether the sensor is there, in use and on now."""
     try:
-        off = rnd(c.params().air_offset, "temperature")
+        off = rnd(c.local_fit.params().air_offset, "temperature")
     except Exception:  # noqa: BLE001  (no parameters yet)
         off = None
     return {"available": bool(c.sources.get(SRC_ALT)), "in_use": bool(c.settings.get("use_alt")),
-            "offset_k": c.alt_params()[0], "slope": c.alt_params()[1], "offset_from": c.alt_params()[2],
+            "offset_k": c.live.alt_params()[0], "slope": c.live.alt_params()[1], "offset_from": c.live.alt_params()[2],
             "reading_offset_off": off,
             "state": getattr(getattr(c, "alt", None), "state", None)}
 
 
 def _table_attrs(c) -> dict:
     """The Model (the manifest, models/unit_map.py): why this one, its unit map, frequency steps and limits, support."""
-    mu = c.unit_model()
-    out = {"reason": c.model_reason, "unit_map": mu.info() if mu else {"source": None},
-           "frequency_steps": [{"reading_up_to": th, "max_hz": hz} for th, hz in (c.freq_steps() or [])],
-           "support": support_of(c.model_code),         # supported (in the manifest) and its validation labels
+    mu = c.unit_map.unit_model()
+    out = {"reason": c.local_fit.model_reason, "unit_map": mu.info() if mu else {"source": None},
+           "frequency_steps": [{"reading_up_to": th, "max_hz": hz} for th, hz in (c.local_fit.freq_steps() or [])],
+           "support": support_of(c.local_fit.model_code),         # supported (in the manifest) and its validation labels
            # the steps go by the unit's own reading; with the alternative sensor on it reads T + offset + slope·T
            # (the panel draws the steps against the real air both ways)
            "alt_reading": _alt_reading_attrs(c)}
-    lim = c.frequency_limits()
+    lim = c.local_fit.frequency_limits()
     if lim:
         out["frequency_limits"] = [{k: r.get(k) for k in ("outdoor_c", "min_hz", "max_hz", "min_stable_hz", "origin",
                                                           "confidence")} for r in lim["rows"]]
@@ -355,8 +355,8 @@ def _param_sensor(coord, k: str) -> WpoSensor:
     n = NUM_BY_KEY[f"p_{k}"]
     s = WpoSensor(
         coord, f"fit_{k}", f"Fitted {n.name.removeprefix('Model ')}",
-        lambda c, k=k: _r(c.fit.params.get(k), "parameter") if c.fit else None, FIT_UNITS[k], "mdi:chart-bell-curve-cumulative",
-        lambda c, k=k: {"stderr": _r(c.fit.stderr.get(k), "parameter") if c.fit else None,
+        lambda c, k=k: _r(c.local_fit.fit.params.get(k), "parameter") if c.local_fit.fit else None, FIT_UNITS[k], "mdi:chart-bell-curve-cumulative",
+        lambda c, k=k: {"stderr": _r(c.local_fit.fit.stderr.get(k), "parameter") if c.local_fit.fit else None,
                         "in_use": c.settings.get(f"p_{k}")})
     s._attr_entity_registry_enabled_default = False    # the same values are in sensor.wpo_fit_status
     s._attr_entity_category = EntityCategory.DIAGNOSTIC
@@ -373,99 +373,99 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
         WpoLiveSensor(c, "water_target", "Water target now (direct)", lambda c: c.steer.target_now, "°C",
                   "mdi:thermometer-water", lambda c: {"reason": c.steer.target_reason,
                                                       "command": "SetZ1HeatRequestTemperature (direct mode)",
-                                                      **c.target_info}),
+                                                      **c.live.target_info}),
         WpoSensor(c, "model_bias", "Model bias (unmodelled heat)", lambda c: _r(c.observer.bias_kw, "power_kw"), "kW",
                   "mdi:delta", lambda c: {"last_error_k": c.observer.last_error,
                                           "history": [{"time": _iso(t), "error_k": e, "bias_kw": b}
                                                       for t, e, b in c.observer.history]}),
         WpoSensor(c, "sources", "Sources", lambda c: sum(1 for v in c.sources.values() if v), None, "mdi:link-variant",
                   lambda c: {"in_use": c.sources, "notes": c.source_notes}, state_class=None),
-        WpoSensor(c, "heat_power", "Heat power", lambda c: _r(c.heat_power, "power_kw"), "kW", "mdi:water-thermometer",
-                  lambda c: {"hot_water_now": c.dhw_now, "sensor_offset_k": rnd(c.dt_offset.offset, "temperature"),
+        WpoSensor(c, "heat_power", "Heat power", lambda c: _r(c.live.heat_power, "power_kw"), "kW", "mdi:water-thermometer",
+                  lambda c: {"hot_water_now": c.live.dhw_now, "sensor_offset_k": rnd(c.dt_offset.offset, "temperature"),
                              "offset_learned_hours": rnd(c.dt_offset.hours, "duration"),
                              "offset_applied": c.dt_offset.hours >= OFFSET_MIN_H,
                              "how": "corrected flow × corrected ΔT: all heat into the water, the hot-water tank "
                                     "included; negative in a defrost or cooling (= House heat power + Hot water heat "
                                     "power; until 0.28 this sensor was the heat into the house only)",
                              **_corrections(c)}),
-        WpoSensor(c, "house_heat_power", "House heat power", lambda c: _r(c.house_heat_power, "power_kw"), "kW", "mdi:home-thermometer",
+        WpoSensor(c, "house_heat_power", "House heat power", lambda c: _r(c.live.house_heat_power, "power_kw"), "kW", "mdi:home-thermometer",
                   lambda c: {"how": "the Heat power while heating the house (negative in a defrost or cooling), 0 while "
                                     "heating the hot-water tank: what the house model is fitted on"}),
-        WpoSensor(c, "hot_water_heat_power", "Hot water heat power", lambda c: _r(c.hot_water_heat_power, "power_kw"), "kW",
+        WpoSensor(c, "hot_water_heat_power", "Hot water heat power", lambda c: _r(c.live.hot_water_heat_power, "power_kw"), "kW",
                   "mdi:water-boiler", lambda c: {"how": "the Heat power while the valve is on the tank, else 0"}),
         WpoSensor(c, "corrected_flow_temperature", "Corrected flow temperature",
-                  lambda c: _r(c.water_corrected.get("flow"), "temperature"), "°C", "mdi:thermometer-chevron-up", _corrections),
+                  lambda c: _r(c.live.water_corrected.get("flow"), "temperature"), "°C", "mdi:thermometer-chevron-up", _corrections),
         WpoSensor(c, "corrected_return_temperature", "Corrected return temperature",
-                  lambda c: _r(c.water_corrected.get("inlet"), "temperature"), "°C", "mdi:thermometer-chevron-down", _corrections),
+                  lambda c: _r(c.live.water_corrected.get("inlet"), "temperature"), "°C", "mdi:thermometer-chevron-down", _corrections),
         WpoSensor(c, "corrected_flow_rate", "Corrected flow rate",
-                  lambda c: _r(c.water_corrected.get("lpm"), "flow_lpm"), "L/min", "mdi:pump",
+                  lambda c: _r(c.live.water_corrected.get("lpm"), "flow_lpm"), "L/min", "mdi:pump",
                   lambda c: {**_corrections(c), "flow_sensor": c.flow_zero.info(_time.time())}),
         WpoSensor(c, "outdoor_air", "Outdoor air at the unit",
-                  lambda c: (getattr(c, "outdoor_air", None) or {}).get("value"), "°C", "mdi:thermometer",
-                  lambda c: {k: (getattr(c, "outdoor_air", None) or {}).get(k) for k in ("base", "base_c", "offset_k")}),
+                  lambda c: (getattr(c.live, "outdoor_air", None) or {}).get("value"), "°C", "mdi:thermometer",
+                  lambda c: {k: (getattr(c.live, "outdoor_air", None) or {}).get(k) for k in ("base", "base_c", "offset_k")}),
         WpoEnergySensor(c, "heat_delivered", "Heat delivered", "delivered", "mdi:heat-wave"),
         WpoEnergySensor(c, "heat_delivered_house", "Heat delivered to house", "house", "mdi:home-thermometer"),
         WpoEnergySensor(c, "heat_delivered_hot_water", "Heat delivered to hot water", "hot_water", "mdi:water-boiler"),
         WpoEnergySensor(c, "heat_removed_cooling", "Heat removed by cooling", "cooling", "mdi:snowflake"),
         WpoEnergySensor(c, "heat_removed_defrost", "Heat removed by defrost", "defrost", "mdi:snowflake-melt"),
         WpoSensor(c, "radiator_heat", "Heat into the house (radiators)", _radiator_heat, "kW", "mdi:radiator",
-                  lambda c: {"water_excess_k": None if c.water_x is None else rnd(c.water_x, "temperature"),
+                  lambda c: {"water_excess_k": None if c.live.water_x is None else rnd(c.live.water_x, "temperature"),
                              "how": "the radiator law on the heating water's temperature over the room: measured (outlet) "
                                     "while the pump runs, carried on by the water model when it stands still"}),
-        WpoSensor(c, "cop_now", "COP now (measured)", lambda c: c.cop_now, None, "mdi:speedometer"),
+        WpoSensor(c, "cop_now", "COP now (measured)", lambda c: c.live.cop_now, None, "mdi:speedometer"),
         WpoSensor(c, "other_heat", "Other heat sources (observed)", lambda c: c.other_heat.kw, "kW", "mdi:fireplace",
                   lambda c: c.other_heat.info()),
         WpoFittedSensor(c, "unit_map", "Unit map: power now",
-                        lambda c: (c.unit_map_info().get("now") or {}).get("power_kw"), "kW", "mdi:heat-pump",
-                        lambda c: c.unit_map_info()),
+                        lambda c: (c.unit_map.unit_map_info().get("now") or {}).get("power_kw"), "kW", "mdi:heat-pump",
+                        lambda c: c.unit_map.unit_map_info()),
         WpoSensor(c, "water_loop_model", "Water loop model: water capacity",
-                  lambda c: (c.water_loop or {}).get("water_mass"), "kWh/K", "mdi:pipe",
-                  lambda c: c.water_loop_info()),
+                  lambda c: (c.local_fit.water_loop or {}).get("water_mass"), "kWh/K", "mdi:pipe",
+                  lambda c: c.pump.water_loop_info()),
         WpoSensor(c, "second_heat_source", "Second heat source (hybrid)", _boiler_state, None, "mdi:fire", _boiler_attrs, state_class=None),
         WpoSensor(c, "second_heat_source_water_temperature", "Second heat source water temperature request",
-                  lambda c: (c.boiler_now() or {}).get("water_temperature"), "°C", "mdi:thermometer-water"),
+                  lambda c: (c.planner.boiler_now() or {}).get("water_temperature"), "°C", "mdi:thermometer-water"),
         WpoSensor(c, "second_heat_source_heat", "Second heat source heat (planned)",
-                  lambda c: None if c.boiler_now() is None else _r(c.boiler_now()["heat_kw"], "power_kw"), "kW", "mdi:fire"),
-        WpoSensor(c, "freq_wanted", "Frequency wanted", lambda c: _r(c.target_info.get("freq_wanted"), "frequency_hz"), "Hz",
+                  lambda c: None if c.planner.boiler_now() is None else _r(c.planner.boiler_now()["heat_kw"], "power_kw"), "kW", "mdi:fire"),
+        WpoSensor(c, "freq_wanted", "Frequency wanted", lambda c: _r(c.live.target_info.get("freq_wanted"), "frequency_hz"), "Hz",
                   "mdi:sine-wave"),
         WpoSensor(c, "power_limit_hz", "Frequency limit from the power limit",
-                  lambda c: _r(getattr(c, "hz_power", None), "frequency_hz"), "Hz", "mdi:transmission-tower",
-                  lambda c: {"heat_kw": c.power_limit_heat(), "limit_w": c.power_limit_w() or None,
-                             "schedules": c.power_schedule_info()}),
-        WpoSensor(c, "freq_estimate", "Frequency estimate", lambda c: _half(c.target_info.get("freq_estimate")), "Hz",
+                  lambda c: _r(getattr(c.live, "hz_power", None), "frequency_hz"), "Hz", "mdi:transmission-tower",
+                  lambda c: {"heat_kw": c.live.power_limit_heat(), "limit_w": c.planner.power_limit_w() or None,
+                             "schedules": c.planner.power_schedule_info()}),
+        WpoSensor(c, "freq_estimate", "Frequency estimate", lambda c: _half(c.live.target_info.get("freq_estimate")), "Hz",
                   "mdi:sine-wave"),
         WpoLiveSensor(c, "health", "Sensor health", lambda c: c.health()[0], None, "mdi:heart-pulse",
                   lambda c: c.health()[1], state_class=None),
-        WpoSensor(c, "plan_cost", "Plan cost per day", lambda c: _r(c.plan.cost * _per_day(c.plan), "money"), "€", "mdi:cash",
+        WpoSensor(c, "plan_cost", "Plan cost per day", lambda c: _r(c.planner.plan.cost * _per_day(c.planner.plan), "money"), "€", "mdi:cash",
                   _cost_attrs),
         WpoSensor(c, "plan_saving", "Plan saving per day",
-                  lambda c: _r((c.plan.baseline_cost - c.plan.cost) * _per_day(c.plan), "money"),
+                  lambda c: _r((c.planner.plan.baseline_cost - c.planner.plan.cost) * _per_day(c.planner.plan), "money"),
                   "€", "mdi:piggy-bank"),
-        WpoSensor(c, "saving_k_day", "Saving per K lower per day", lambda c: _r(c.saving_k_day, "money"), "€/K·d",
+        WpoSensor(c, "saving_k_day", "Saving per K lower per day", lambda c: _r(c.planner.saving_k_day, "money"), "€/K·d",
                   "mdi:thermometer-minus"),
         WpoSensor(c, "plan_status", "Plan status", lambda c: c.plan_message[:250], None, "mdi:information-outline",
                   state_class=None),
         WpoSensor(c, "comfort_target", "Comfort minimum now", lambda c: _now_step(c)["target"], "°C",
                   "mdi:thermometer", _comfort_attrs),
         WpoSensor(c, "steering", "Steering", _control_state, None, "mdi:steering", _control_attrs, state_class=None),
-        WpoSensor(c, "heat_curve", "Heating curve (for the heat pump)", lambda c: None if c.curve is None else
-                  f"{c.curve.target_low:g} °C at {c.curve.outside_low:g} °C, {c.curve.target_high:g} °C from {c.curve.outside_high:g} °C",
-                  None, "mdi:chart-bell-curve-cumulative", lambda c: c.curve_info, state_class=None),
-        WpoSensor(c, "hp_writes", "Heat pump writes (last hour)", lambda c: c.writes.last_hour(_time.time()), None,
-                  "mdi:counter", lambda c: c.writes_info()),
-        WpoLiveSensor(c, "pump", "Pump duty", lambda c: c._duty_now(), None, "mdi:pump", lambda c: c.pump_attrs()),
+        WpoSensor(c, "heat_curve", "Heating curve (for the heat pump)", lambda c: None if c.heishamon.curve is None else
+                  f"{c.heishamon.curve.target_low:g} °C at {c.heishamon.curve.outside_low:g} °C, {c.heishamon.curve.target_high:g} °C from {c.heishamon.curve.outside_high:g} °C",
+                  None, "mdi:chart-bell-curve-cumulative", lambda c: c.heishamon.curve_info, state_class=None),
+        WpoSensor(c, "hp_writes", "Heat pump writes (last hour)", lambda c: c.heishamon.writes.last_hour(_time.time()), None,
+                  "mdi:counter", lambda c: c.heishamon.writes_info()),
+        WpoLiveSensor(c, "pump", "Pump duty", lambda c: c.pump._duty_now(), None, "mdi:pump", lambda c: c.pump.pump_attrs()),
         WpoSensor(c, "alt_sensor", "Alternative outdoor sensor (advice)", _alt_now, None, "mdi:thermometer-chevron-down",
                   _alt_attrs, state_class=None),
-        WpoSensor(c, "model", "Heat pump Model", lambda c: c.model_code or "none", None, "mdi:heat-pump",
+        WpoSensor(c, "model", "Heat pump Model", lambda c: c.local_fit.model_code or "none", None, "mdi:heat-pump",
                   _table_attrs, state_class=None),
         WpoSensor(c, "heat_pump_error", "Heat pump error", lambda c: c.errors.state(), None, "mdi:alert-circle",
                   lambda c: c.errors.attrs(), state_class=None),
         WpoSensor(c, "activity", "Activity", _activity_state, None, "mdi:progress-clock", _activity_attrs, state_class=None),
         WpoBigSensor(c, "fit_status", "Fit status",
-                  lambda c: "not run" if not c.fit else ("ok" if c.fit.ok else "failed"), None,
+                  lambda c: "not run" if not c.local_fit.fit else ("ok" if c.local_fit.fit.ok else "failed"), None,
                   "mdi:check-decagram", _fit_attrs, state_class=None),
         WpoSensor(c, "fit_rmse", "Fit error (24 h simulation)",
-                  lambda c: _r(c.fit.house_rmse_24h, "temperature") if c.fit else None, "K", "mdi:target"),
+                  lambda c: _r(c.local_fit.fit.house_rmse_24h, "temperature") if c.local_fit.fit else None, "K", "mdi:target"),
         *[_param_sensor(c, k) for k in FITTED_KEYS],
     ]
     async_add_entities(ents)

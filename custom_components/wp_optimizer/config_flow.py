@@ -414,14 +414,14 @@ class WpoOptionsFlow(OptionsFlow):
         """The alternative-sensor boost only with HeishaOpt's defrost guard in HeishaMon's rules (heatpump/defrost_guard.py):
         checked (read-only GET /rules) with the offset and slope just entered; None: allowed."""
         coord = self._coord()
-        if coord is None or not hasattr(coord, "async_use_alt_gate"):
+        if coord is None or not hasattr(coord.defrost_guard, "async_use_alt_gate"):
             return "HeishaOpt is not running, so HeishaMon's defrost guard cannot be checked; try again once it runs."
         keys = [k for k in ("alt_offset_k", "alt_slope") if k in s]
         old = {k: coord.settings[k] for k in keys if k in coord.settings}
         for k in keys:                                  # the rules carry them: check against the new values
             coord.settings[k] = s[k]
         try:
-            return await coord.async_use_alt_gate()
+            return await coord.defrost_guard.async_use_alt_gate()
         finally:                                        # never left in the running settings: saving the form reloads
             for k in keys:                              # the entry with them, refusing or leaving it keeps the old ones
                 if k in old:

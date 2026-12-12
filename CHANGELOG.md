@@ -148,6 +148,10 @@ Versioning: from this release calendar versions like Home Assistant (`YYYY.M.P`,
 - **The YAML dashboard** (`dashboards/wp_optimizer_dashboard.yaml`): replaced by the **HeishaOpt panel** in the sidebar (see *Added*). A copy you pasted keeps working until an entity it shows is renamed; delete it, and the HACS cards it needed (apexcharts-card, expander-card, Mushroom) if nothing else uses them.
 
 ### Changed
+- The coordinator is composed of parts instead of eleven mixins: `coord.forecast`, `coord.planner`, `coord.local_fit`,
+  `coord.live`, `coord.test_mode`, `coord.pump`, `coord.unit_map`, `coord.heishamon`, `coord.defrost_guard`,
+  `coord.frequency_report` (part.py); the Model report is a function. Each part owns its state; the stored data and
+  the entities are unchanged.
 - The HeishaMon rules check is a coordinator part (`coord.rules`: state, client, check, start) instead of a mixin;
   the dead band is defined once (`check_control`).
 - Panel: every setting can be changed in the *Settings* tab, no Reconfigure / Configure needed: the setup and expert

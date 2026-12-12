@@ -1,9 +1,9 @@
 """The link to the heat pump through the HeishaMon integration: what HeishaOpt writes and how often, the alternative
-sensor's fail-safe, and whether HeishaMon publishes its "Installer settings" topics. A mixin of WpoCoordinator.
+sensor's fail-safe, and whether HeishaMon publishes its "Installer settings" topics. A part of WpoCoordinator (part.py).
 
 Writes: every value HeishaMon sends to the heat pump ends up in its EEPROM; HeishaMon's README asks for "a few writes
 per hour per setting". WriteCounter counts HeishaOpt's commands and the HeishaMon integration's own resends (its retry
-mixin resends an unconfirmed command up to 3 times: the `retry_total_retries` attribute of the entities written). The
+part resends an unconfirmed command up to 3 times: the `retry_total_retries` attribute of the entities written). The
 sensor *Heat pump writes (last hour)* shows them per item, with the 24-hour total; above WRITES_LIMIT in a rolling hour
 a repair issue appears, which clears after a whole hour under it. Nothing is throttled.
 
@@ -26,6 +26,7 @@ from ..models import heat_curve as HCV
 from ..config import CFG
 from ..const import DOMAIN, SRC_PUMP, SRC_ALT, SRC_HEATER_OUTDOOR, SRC_HEATER_SET, SRC_HP_SWITCH, SRC_PUMP_DUTY, SRC_TARGET_SET
 from ..models.rounding import rnd
+from ..part import Part
 
 _LOGGER = logging.getLogger(__name__.rsplit(".", 2)[0] + ".coordinator")
 _W = CFG["writes"]
@@ -139,37 +140,37 @@ def installer_topics_missing(readonly_state: str | None, readonly_exists: bool, 
     return None
 
 
-class HpLinkMixin:
+class HeishaMonLink(Part):
     """WpoCoordinator's writes counter, retry watch, alternative-sensor fail-safe and Installer-settings check."""
 
     def _hplink_init(self) -> None:
         self.writes = WriteCounter()
         self.retry_watch = RetryWatch()
-        self.alt_on_by_us = False            # the alternative sensor was switched on by HeishaOpt (stored)
+        self.coord.alt_on_by_us = False            # the alternative sensor was switched on by HeishaOpt (stored)
         self.installer_problem: str | None = None
         self.curve: HCV.Curve | None = None   # the heating curve from the last House model fit
         self.curve_info: dict = {}
         self._curve_lpm: float | None = None   # the flow rate while running (for the curve's ΔT)
 
     def hplink_stored(self) -> dict:
-        return {"writes": self.writes.to_list(), "alt_on_by_us": self.alt_on_by_us}
+        return {"writes": self.writes.to_list(), "alt_on_by_us": self.coord.alt_on_by_us}
 
     def hplink_load(self, d: dict | None) -> None:
         d = d or {}
         self.writes.load(d.get("writes"), _time.time())
-        self.alt_on_by_us = bool(d.get("alt_on_by_us"))
+        self.coord.alt_on_by_us = bool(d.get("alt_on_by_us"))
 
     def count_command(self, now: float, item: str, value) -> None:
         """A command HeishaOpt sends (live); the alternative sensor's flag for the fail-safe."""
         self.writes.add(now, item)
         if item == "alt":
-            self.alt_on_by_us = bool(value)
-            self._store.async_delay_save(self._stored, 1.0)
+            self.coord.alt_on_by_us = bool(value)
+            self.coord._store.async_delay_save(self.coord._stored, 1.0)
 
     @callback
     def hplink_tick(self, now: float) -> None:
         """Each tick: the HeishaMon integration's resends, the limit's repair issue, the Installer-settings check."""
-        raw = getattr(self, "_sources", None) or {}
+        raw = getattr(self.coord, "_sources", None) or {}
         for item, key in WRITE_SINKS.items():
             eid = raw.get(key)
             st = self.hass.states.get(eid) if eid else None
@@ -190,10 +191,10 @@ class HpLinkMixin:
                                                             "items": ", ".join(f"{k}: {v}" for k, v in info["per_item"].items())})
         elif changed is False:
             ir.async_delete_issue(self.hass, DOMAIN, "too_many_writes")
-        ro = self._alt_readonly_id()
+        ro = self.coord.live._alt_readonly_id()
         rst = self.hass.states.get(ro) if ro else None
         problem = installer_topics_missing(None if rst is None else str(rst.state), rst is not None,
-                                           len(self.retry_watch.failed_ts), now - self._started)
+                                           len(self.retry_watch.failed_ts), now - self.coord._started)
         if problem != self.installer_problem:
             if problem:
                 ir.async_create_issue(self.hass, DOMAIN, "heishamon_installer_topics", is_fixable=True,
@@ -207,7 +208,7 @@ class HpLinkMixin:
     # ---- the heat pump's own heating curve (models/heat_curve.py), after each House model fit
     def _hm_entity(self, suffix: str, domain: str = "number") -> str | None:
         """A HeishaMon integration entity next to the water target's (number.<prefix>z1_heat_request_temp)."""
-        tgt = (getattr(self, "_sources", None) or {}).get(SRC_TARGET_SET) or ""
+        tgt = (getattr(self.coord, "_sources", None) or {}).get(SRC_TARGET_SET) or ""
         if not tgt.endswith("z1_heat_request_temp"):
             return None
         eid = f"{domain}.{tgt.split('.', 1)[1][:-len('z1_heat_request_temp')]}{suffix}"
@@ -218,20 +219,20 @@ class HpLinkMixin:
         rate while running, Heat_Delta (TOP23) and the coldest hour of the local weather history; its water points on
         the heat pump's raw scale (+ the water sensors' offset, water_off)."""
         from ..ha.states import _float
-        p = self.params()
-        lpm = _float(self.hass, self.sources.get(SRC_PUMP))
+        p = self.coord.local_fit.params()
+        lpm = _float(self.hass, self.coord.sources.get(SRC_PUMP))
         if lpm is not None and lpm > 3.0:
             a = CFG["heat_curve"]["lpm_smoothing"]
         self._curve_lpm = lpm if self._curve_lpm is None else a * self._curve_lpm + (1.0 - a) * lpm
         hd_eid = self._hm_entity("heat_delta")
         hd = _float(self.hass, hd_eid) if hd_eid else None
-        coldest = self.wx_hist.coldest() if getattr(self, "wx_hist", None) else None
+        coldest = self.coord.wx_hist.coldest() if getattr(self.coord, "wx_hist", None) else None
         room = float(self.settings.get("target_temp") or 21.0)
-        wo = self.water_off()                    # the model's water is true; the heat pump holds its curve by its raw reading
+        wo = self.coord.water_off()                    # the model's water is true; the heat pump holds its curve by its raw reading
         self.curve = HCV.compute(coldest, p.heat_loss, p.internal_heat_gain, room, p.emitter_u, p.emitter_n,
                                  self._curve_lpm or HCV.DEFAULT_LPM, hd, wo)
         self.curve_info = {"curve": None if self.curve is None else self.curve.as_dict(), "coldest_outdoor": coldest,
-                           "weather_history_days": rnd(self.wx_hist.span_days(), "duration") if getattr(self, "wx_hist", None) else 0,
+                           "weather_history_days": rnd(self.coord.wx_hist.span_days(), "duration") if getattr(self.coord, "wx_hist", None) else 0,
                            "heat_delta": hd if hd is not None else f"{HCV.DEFAULT_HEAT_DELTA:g} (default)",
                            "flow_lpm": rnd(self._curve_lpm or HCV.DEFAULT_LPM, "flow_lpm"), "room": room,
                            "water_offset_k": rnd(wo, "temperature")}
@@ -249,7 +250,7 @@ class HpLinkMixin:
         from ..ha.states import _float
         cur = {k: _float(self.hass, eid) for k, eid in ids.items()}
         todo = HCV.changes(c, cur)
-        if not todo or not self.steering_live() or not self.settings.get("control_curve"):
+        if not todo or not self.coord.frequency_report.steering_live() or not self.settings.get("control_curve"):
             self.curve_info["written"] = "nothing moved" if not todo else "not written (mode on and *Set the heating curve* needed)"
             return {}
         for k, v in todo.items():
@@ -264,12 +265,12 @@ class HpLinkMixin:
 
     async def async_alt_failsafe(self, why: str) -> bool:
         """Switch the alternative sensor off if HeishaOpt switched it on and it is still on. True: a command was sent."""
-        eid = (getattr(self, "_sources", None) or {}).get(SRC_ALT)
-        if not self.alt_on_by_us or not eid:
+        eid = (getattr(self.coord, "_sources", None) or {}).get(SRC_ALT)
+        if not self.coord.alt_on_by_us or not eid:
             return False
         st = self.hass.states.get(eid)
-        self.alt_on_by_us = False
-        self._store.async_delay_save(self._stored, 1.0)
+        self.coord.alt_on_by_us = False
+        self.coord._store.async_delay_save(self.coord._stored, 1.0)
         if st is None or str(st.state) != "on":
             return False
         _LOGGER.warning("Alternative outdoor sensor switched off (%s): HeishaOpt switched it on, and without HeishaOpt "

@@ -137,7 +137,7 @@ def coord(page=None, exc=None, host="192.0.2.10", model="MDC05J3E5"):
     hass, c = T.setup(T.fc)
     c.entry.options = {**c.entry.options, **({"heishamon_host": host} if host else {})}
     c.settings["hp_model"] = model
-    c._rules_get = FakeHttp(page, exc)
+    c.defrost_guard._rules_get = FakeHttp(page, exc)
     c._sources = {**c.sources, "alt_sensor": "switch.alt"}
     hass.states.set("switch.alt", "off")
     return hass, c
@@ -155,58 +155,58 @@ async def gate():
     # missing: refused, the repair issue with the rules to paste
     ir.ISSUES.clear(); ir.DELETED.clear()
     hass, c = coord(page_of(mine))
-    msg = await c.async_use_alt_gate()
+    msg = await c.defrost_guard.async_use_alt_gate()
     assert msg and "stays off" in msg and "no defrost guard" in msg and "Paste" in msg, msg
-    assert c.guard["status"] == "missing" and c._rules_get.urls == ["http://192.0.2.10/rules"]
+    assert c.defrost_guard.guard["status"] == "missing" and c.defrost_guard._rules_get.urls == ["http://192.0.2.10/rules"]
     ph = issues()[-1][2]["translation_placeholders"]
-    assert ph["status"] == "missing" and "on deice then" in ph["rules"] and c._guard_rules.marker in ph["rules"]
+    assert ph["status"] == "missing" and "on deice then" in ph["rules"] and c.defrost_guard._guard_rules.marker in ph["rules"]
     assert not c.settings["use_alt"]
     # ok: allowed, the issue cleared; the rules HeishaOpt wants come from the coordinator's own values
-    want, _ = c.guard_rules()
-    c._rules_get.page = page_of(mine + "\n" + want.text)
-    assert await c.async_use_alt_gate() is None and c.guard["status"] == "ok"
+    want, _ = c.defrost_guard.guard_rules()
+    c.defrost_guard._rules_get.page = page_of(mine + "\n" + want.text)
+    assert await c.defrost_guard.async_use_alt_gate() is None and c.defrost_guard.guard["status"] == "ok"
     assert ("wp_optimizer", "alt_sensor_no_defrost_guard") in ir.DELETED
-    info = c.guard_info()
+    info = c.defrost_guard.guard_info()
     assert info["status"] == "ok" and info["rules_found"] == want.marker and info["heishamon"] == "http://192.0.2.10"
-    assert c.guard_panel()["rules"] == want.text
+    assert c.defrost_guard.guard_panel()["rules"] == want.text
     # outdated after an offset change
     c.settings["alt_offset_k"] = -5.0
-    msg = await c.async_use_alt_gate()
-    assert c.guard["status"] == "outdated" and "offset in the rules -6 K, in HeishaOpt -5 K" in msg, msg
+    msg = await c.defrost_guard.async_use_alt_gate()
+    assert c.defrost_guard.guard["status"] == "outdated" and "offset in the rules -6 K, in HeishaOpt -5 K" in msg, msg
     # unreachable, no address, a Model without a deice line
     hass, c = coord(exc=OSError("Connection refused"))
-    msg = await c.async_use_alt_gate()
-    assert c.guard["status"] == "unreachable" and "could not be read" in msg and "192.0.2.10" in msg, msg
+    msg = await c.defrost_guard.async_use_alt_gate()
+    assert c.defrost_guard.guard["status"] == "unreachable" and "could not be read" in msg and "192.0.2.10" in msg, msg
     hass, c = coord(exc=asyncio.TimeoutError())
-    assert await c.async_use_alt_gate() and c.guard["status"] == "unreachable"
+    assert await c.defrost_guard.async_use_alt_gate() and c.defrost_guard.guard["status"] == "unreachable"
     hass, c = coord(page_of(""), host="http://admin:secret@192.0.2.10/")
-    await c.async_guard_check("test")
-    assert "secret" not in str(c.guard_info()) and c._rules_get.urls == ["http://admin:secret@192.0.2.10/rules"]
+    await c.defrost_guard.async_guard_check("test")
+    assert "secret" not in str(c.defrost_guard.guard_info()) and c.defrost_guard._rules_get.urls == ["http://admin:secret@192.0.2.10/rules"]
     hass, c = coord(page_of(""), host=None)
-    msg = await c.async_use_alt_gate()
-    assert c.guard["status"] == "unknown" and "address" in msg and not c._rules_get.urls, msg
+    msg = await c.defrost_guard.async_use_alt_gate()
+    assert c.defrost_guard.guard["status"] == "unknown" and "address" in msg and not c.defrost_guard._rules_get.urls, msg
     hass, c = coord(page_of(""), model="WXG09ME5")
-    msg = await c.async_use_alt_gate()
-    assert c.guard["status"] == "unavailable" and "not known" in msg and not c._rules_get.urls, msg   # not in the manifest
+    msg = await c.defrost_guard.async_use_alt_gate()
+    assert c.defrost_guard.guard["status"] == "unavailable" and "not known" in msg and not c.defrost_guard._rules_get.urls, msg   # not in the manifest
     assert issues()[-1][2]["translation_placeholders"]["rules"] == ""
     print("gate: refused on missing / outdated / unreachable / no address / no deice line; allowed with the guard")
 
     # while on: the guard disappears → the boost off, HeishaMon's alternative sensor back, the repair issue
     hass, c = coord()
-    want, _ = c.guard_rules()
-    c._rules_get.page = page_of(want.text)
+    want, _ = c.defrost_guard.guard_rules()
+    c.defrost_guard._rules_get.page = page_of(want.text)
     c.settings["use_alt"] = True
     hass.states.set("switch.alt", "on")
-    await c.async_guard_periodic("daily check")
-    assert c.settings["use_alt"] and not hass.services.calls and c.guard["status"] == "ok"
-    c._rules_get.page = page_of(mine)
+    await c.defrost_guard.async_guard_periodic("daily check")
+    assert c.settings["use_alt"] and not hass.services.calls and c.defrost_guard.guard["status"] == "ok"
+    c.defrost_guard._rules_get.page = page_of(mine)
     ir.ISSUES.clear()
-    await c.async_guard_periodic("daily check")
+    await c.defrost_guard.async_guard_periodic("daily check")
     assert not c.settings["use_alt"] and hass.services.calls[-1] == ("switch", "turn_off", {"entity_id": "switch.alt"})
-    assert c.guard["status"] == "missing" and issues() and c.guard_info()["boost_switched_off"]["why"].startswith("daily check")
-    assert c.writes_info()["per_item"].get("alt") == 1
+    assert c.defrost_guard.guard["status"] == "missing" and issues() and c.defrost_guard.guard_info()["boost_switched_off"]["why"].startswith("daily check")
+    assert c.heishamon.writes_info()["per_item"].get("alt") == 1
     n = len(hass.services.calls)
-    await c.async_guard_periodic("daily check")                          # off: nothing more
+    await c.defrost_guard.async_guard_periodic("daily check")                          # off: nothing more
     assert len(hass.services.calls) == n
     # unreachable while on: a warning and a retry; off after 3 failed checks in a row; one success resets the count
     hass, c = coord(exc=OSError("timeout"))
@@ -214,37 +214,37 @@ async def gate():
     hass.states.set("switch.alt", "on")
     ir.ISSUES.clear()
     for k in (1, 2):
-        await c.async_guard_periodic("retry")
-        assert c.settings["use_alt"] and c.guard["fails"] == k and not hass.services.calls
+        await c.defrost_guard.async_guard_periodic("retry")
+        assert c.settings["use_alt"] and c.defrost_guard.guard["fails"] == k and not hass.services.calls
         assert issues()[-1][2]["severity"] == "warning"
-    want, _ = c.guard_rules()
-    c._rules_get.exc, c._rules_get.page = None, page_of(want.text)
-    await c.async_guard_periodic("retry")
-    assert c.guard["fails"] == 0 and c.settings["use_alt"]
-    c._rules_get.exc = OSError("timeout")
+    want, _ = c.defrost_guard.guard_rules()
+    c.defrost_guard._rules_get.exc, c.defrost_guard._rules_get.page = None, page_of(want.text)
+    await c.defrost_guard.async_guard_periodic("retry")
+    assert c.defrost_guard.guard["fails"] == 0 and c.settings["use_alt"]
+    c.defrost_guard._rules_get.exc = OSError("timeout")
     for k in (1, 2, 3):
-        await c.async_guard_periodic("retry")
-    assert not c.settings["use_alt"] and hass.services.calls[-1][1] == "turn_off" and "3 times" in c.guard["boost_off"]["why"]
+        await c.defrost_guard.async_guard_periodic("retry")
+    assert not c.settings["use_alt"] and hass.services.calls[-1][1] == "turn_off" and "3 times" in c.defrost_guard.guard["boost_off"]["why"]
     assert issues()[-1][2]["severity"] == "error"
     # an alternative sensor that is a binary sensor (read-only): only the setting goes off
     hass, c = coord(page_of(mine))
     c._sources["alt_sensor"] = "binary_sensor.alt"
     hass.states.set("binary_sensor.alt", "on")
     c.settings["use_alt"] = True
-    await c.async_guard_periodic("start-up")
+    await c.defrost_guard.async_guard_periodic("start-up")
     assert not c.settings["use_alt"] and not hass.services.calls
     # the offset changed while on: checked again shortly (a timer); off: nothing
     hass, c = coord(page_of(mine))
     c.settings["use_alt"] = True
     c.set_setting("alt_offset_k", -5.5)
-    assert c._guard_soon is not None
+    assert c.defrost_guard._guard_soon is not None
     c.settings["use_alt"] = False
-    c._guard_soon = None
+    c.defrost_guard._guard_soon = None
     c.set_setting("alt_slope", -0.1)
-    assert c._guard_soon is None
+    assert c.defrost_guard._guard_soon is None
     # start(): the start-up and daily checks are scheduled (and cancelled on stop)
     n = len(c._unsubs)
-    c.guard_start()
+    c.defrost_guard.guard_start()
     assert len(c._unsubs) == n + 3
     print("while on: off when the guard disappears, unreachable only after 3 checks in a row")
 
@@ -286,15 +286,15 @@ async def switch():
     else:
         raise AssertionError("not refused")
     assert not c.settings["use_alt"] and not s.is_on
-    want, _ = c.guard_rules()
-    c._rules_get.page = page_of(want.text)
+    want, _ = c.defrost_guard.guard_rules()
+    c.defrost_guard._rules_get.page = page_of(want.text)
     await s.async_turn_on()
     assert c.settings["use_alt"]
     other = SW.WpoSwitch(c, "control_alt", "Steer alt", False, "mdi:x")
     other.async_write_ha_state = lambda: None
-    n = len(c._rules_get.urls)
+    n = len(c.defrost_guard._rules_get.urls)
     await other.async_turn_on()
-    assert c.settings["control_alt"] and len(c._rules_get.urls) == n          # only use_alt is gated
+    assert c.settings["control_alt"] and len(c.defrost_guard._rules_get.urls) == n          # only use_alt is gated
 
 
 asyncio.run(switch())

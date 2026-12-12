@@ -35,23 +35,23 @@ print(f"water loop fit ok (capacity {r['water_mass']} vs 0.2, U {r['emitter_u']}
 async def _run():
     saved = dict(T.src); T.src.update(pump_speed="sensor.prpm")
     hass, co = T.setup(T.fc)
-    assert co.water_loop_info()["status"].startswith("not fitted")
-    co.water_loop = {"water_mass": 0.2, "emitter_u": 0.16, "emitter_n": 1.3, "rmse": 0.4,
+    assert co.pump.water_loop_info()["status"].startswith("not fitted")
+    co.local_fit.water_loop = {"water_mass": 0.2, "emitter_u": 0.16, "emitter_n": 1.3, "rmse": 0.4,
                     "hours": 40, "circuit": c, "envelope": {"lpm": [10, 18], "outlet": [25, 40], "inlet": [22, 36]},
                     "fitted_at": _t.time()}
     hass.states.set("sensor.prpm", 1400); hass.states.set(T.src["pump_flow"], 17.0)
-    info = co.water_loop_info()
+    info = co.pump.water_loop_info()
     assert info["circuit_now"]["changed"] is True and info["circuit_now"]["shift"] > 0.1, info   # 17/1.4 = 12.1 vs 10
     hass.states.set(T.src["pump_flow"], 14.0)
-    assert co.water_loop_info()["circuit_now"]["changed"] is False
+    assert co.pump.water_loop_info()["circuit_now"]["changed"] is False
     d = co._stored()
     assert d["water_loop"]["water_mass"] == 0.2 and "hydraulic" not in d
-    assert "U 0.16 at n 1.3" in co.water_loop_info()["status"]
+    assert "U 0.16 at n 1.3" in co.pump.water_loop_info()["status"]
     old = {k: v for k, v in d.items() if k != "water_loop"} | {"hydraulic": {"water_mass": 0.18}}   # before 0.28
     co._store.data = old
-    co.water_loop = None
+    co.local_fit.water_loop = None
     await co.async_load()
-    assert co.water_loop == {"water_mass": 0.18}, co.water_loop
+    assert co.local_fit.water_loop == {"water_mass": 0.18}, co.local_fit.water_loop
     T.src.clear(); T.src.update(saved)
     print("water loop info ok")
 asyncio.run(_run())

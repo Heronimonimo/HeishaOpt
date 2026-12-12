@@ -67,17 +67,17 @@ assert F.drop_boiler_hours(rows) == 2 and rows[3]["q"] is None and rows[2]["q"] 
 # coordinator: the boiler request of the current step, off without hybrid
 async def main():
     hass, c = T.setup(T.fc)
-    c.update_target()
-    await c.async_replan()
-    assert c.boiler_now() is None
+    c.live.update_target()
+    await c.planner.async_replan()
+    assert c.planner.boiler_now() is None
     c.settings.update(hybrid=True, hybrid_gas_price=0.10)          # gas nearly free: the boiler heats
-    await c.async_replan()
-    b = c.boiler_now()
-    assert c.plan.ok and b is not None and "q_boiler" in c.plan.steps[0], (
-        c.plan.message, b, sorted(c.plan.steps[0]), c.settings.get("hybrid"), getattr(c.opt_settings(), "hybrid", None),
-        sorted({x.get("source") for x in c.plan.steps}), c.plan_message)
-    assert any((x.get("q_boiler") or 0) > 0 for x in c.plan.steps), [x.get("source") for x in c.plan.steps[:8]]
-    print("coordinator boiler now:", b, "| sources in the plan:", sorted({x["source"] for x in c.plan.steps}))
+    await c.planner.async_replan()
+    b = c.planner.boiler_now()
+    assert c.planner.plan.ok and b is not None and "q_boiler" in c.planner.plan.steps[0], (
+        c.planner.plan.message, b, sorted(c.planner.plan.steps[0]), c.settings.get("hybrid"), getattr(c.planner.opt_settings(), "hybrid", None),
+        sorted({x.get("source") for x in c.planner.plan.steps}), c.plan_message)
+    assert any((x.get("q_boiler") or 0) > 0 for x in c.planner.plan.steps), [x.get("source") for x in c.planner.plan.steps[:8]]
+    print("coordinator boiler now:", b, "| sources in the plan:", sorted({x["source"] for x in c.planner.plan.steps}))
     print("hybrid tests ok")
 
 

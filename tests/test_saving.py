@@ -10,6 +10,7 @@ from datetime import date, timedelta
 from zoneinfo import ZoneInfo
 
 sys.path.insert(0, os.path.dirname(__file__))
+from parts_stub import flat as as_parts  # noqa: E402
 import ha_stub  # noqa: E402
 
 ha_stub.install()
@@ -150,6 +151,9 @@ S.fetch_saving_rows = _rows
 
 
 class Coord:
+    def __init__(self):
+        as_parts(self)
+
     sources = {"price": "sensor.price"}
     settings = dict(SET, price_incl=True, hybrid=False)
     fit, fit_at = object(), None

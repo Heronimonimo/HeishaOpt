@@ -119,8 +119,8 @@ import asyncio
 
 async def coordinator():
     hass, c = _T.setup(_T.fc)
-    c.model_code = "MDC07J3E5"
-    lim0 = c.frequency_limits()                                         # before learning: the files alone
+    c.local_fit.model_code = "MDC07J3E5"
+    lim0 = c.local_fit.frequency_limits()                                         # before learning: the files alone
     assert lim0 and lim0["learned"] is None and lim0["status"]["note"], lim0
     # the recorder's hourly statistics: 6 h held at 47 Hz at 1 °C, 6 h at 19-20 Hz at 6 °C
     hist = ([{"ts": T0 + h * 3600, "hz": 47.0, "hz_spread": 0.5, "hp_out": 1.0, "dhw": 0.0, "heat": 3.0} for h in range(6)]
@@ -129,15 +129,15 @@ async def coordinator():
 
     async def _hourly():
         return hist
-    c._hourly_freq_rows = _hourly
-    await c.async_learn_frequency_limits()
-    rows = {r["outdoor_c"]: r for r in c.frequency_limits()["rows"]}
+    c.local_fit._hourly_freq_rows = _hourly
+    await c.local_fit.async_learn_frequency_limits()
+    rows = {r["outdoor_c"]: r for r in c.local_fit.frequency_limits()["rows"]}
     assert rows[2]["max_hz"] == 47.0 and rows[2]["origin"]["max_hz"] == FL.ORIGIN_LEARNED, rows[2]
-    assert c.freq_steps() and dict((th, hz) for th, hz in c.freq_steps())[2] == 47.0
-    y = await c.async_hardware_export()
+    assert c.local_fit.freq_steps() and dict((th, hz) for th, hz in c.local_fit.freq_steps())[2] == 47.0
+    y = await c.local_fit.async_hardware_export()
     assert CFG.parse(y)["model"] == "MDC07J3E5" and "user export" in y
-    c.model_code = "MDC05J3E5"                                            # the Model file's steps in use
-    assert c.freq_steps() == [(-11.0, 68.5), (-4.0, 58.5), (4.0, 46.5), (None, 33.5)], c.freq_steps()
+    c.local_fit.model_code = "MDC05J3E5"                                            # the Model file's steps in use
+    assert c.local_fit.freq_steps() == [(-11.0, 68.5), (-4.0, 58.5), (4.0, 46.5), (None, 33.5)], c.local_fit.freq_steps()
 
 asyncio.run(coordinator())
 print("frequency limits ok")

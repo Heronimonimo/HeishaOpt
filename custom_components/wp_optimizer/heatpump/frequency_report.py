@@ -10,7 +10,7 @@ of the outdoor reading left out), per 1 °C of the unit's OWN outdoor reading (i
 and highest hourly mean frequency and how many hours lay within near_hz of them (a level held for hours is a limit; a
 single hour may be demand). A defrost lasts minutes, so it barely moves an hourly mean. Only these aggregates, the
 Model and the HeishaOpt version go into the prefilled GitHub issue (form frequency_report.yml); the user reviews and
-submits it on GitHub, nothing is sent automatically. Pure Python except the mixin's fetch."""
+submits it on GitHub, nothing is sent automatically. Pure Python except the part's fetch."""
 from __future__ import annotations
 
 import logging
@@ -20,6 +20,7 @@ from ..config import CFG
 from ..models.frequency_limits import _num
 from ..models.model_support import REPO
 from ..models.rounding import rnd
+from ..part import Part
 
 _LOGGER = logging.getLogger(__name__)
 _C = CFG["frequency_report"]
@@ -110,7 +111,7 @@ def issue_url(rep: dict) -> str:
 
 
 # ------------------------------------------------------------------------------------------------ the coordinator part
-class FrequencyReportMixin:
+class FrequencyReport(Part):
     """The steering gate and the report from the recorder (Home Assistant only in the fetch)."""
 
     _freq_report: dict | None = None
@@ -127,14 +128,14 @@ class FrequencyReportMixin:
     def steering_support(self) -> dict:
         """The gate for this unit's Model (cached per Model: called on every control tick)."""
         from ..models.unit_map import entry_for
-        code = getattr(self, "model_code", None)
+        code = getattr(self.coord.local_fit, "model_code", None)
         if self._support_cache is not None and self._support_cache[0] == code:
             return self._support_cache[1]
         st = steering_support(code, entry_for(code))
         self._support_cache = (code, st)
         if st["state"] != self._support_logged:
             self._support_logged = st["state"]
-            ent = getattr(self, "_entities", {}).get("mode")   # the Mode select offers "on" only when supported:
+            ent = getattr(self.coord, "_entities", {}).get("mode")   # the Mode select offers "on" only when supported:
             if ent is not None and getattr(ent, "hass", None) is not None:   # redraw it (its options and state)
                 self.hass.loop.call_soon_threadsafe(ent.async_write_ha_state)
             if st["state"] != SUPPORTED:
@@ -152,7 +153,7 @@ class FrequencyReportMixin:
         if self._freq_report_busy or (not force and _time.time() - self._freq_report_at < REFRESH_S
                                       and self._freq_report is not None):
             return
-        src = getattr(self, "sources", {}) or {}
+        src = getattr(self.coord, "sources", {}) or {}
         need = [k for k in (SRC_FREQ, SRC_OUT_HP) if not src.get(k)]
         if need:
             self._freq_report = {"missing": need, "hours": 0, "bins": [], "period": None}
@@ -165,8 +166,8 @@ class FrequencyReportMixin:
             end = dt_util.utcnow().replace(minute=0, second=0, microsecond=0)
             rows, _missing = await _fetch(self.hass, src, {SRC_FREQ, SRC_OUT_HP, SRC_DHW, SRC_HEATER_H},
                                           end - timedelta(days=DAYS), end, "hour")
-            grid = ((entry_for(getattr(self, "model_code", None)) or {}).get("frequency") or {}).get("grid") or [20.0]
-            res = await self.hass.async_add_executor_job(hourly_limits, rows, self.run_hz(), DHW_KW, MAX_JUMP_K, NEAR_HZ,
+            grid = ((entry_for(getattr(self.coord.local_fit, "model_code", None)) or {}).get("frequency") or {}).get("grid") or [20.0]
+            res = await self.hass.async_add_executor_job(hourly_limits, rows, self.coord.unit_map.run_hz(), DHW_KW, MAX_JUMP_K, NEAR_HZ,
                                                          float(max(grid)))
             if res["period"]:
                 res["period_dates"] = tuple(dt_util.utc_from_timestamp(t).date().isoformat() for t in res["period"])
@@ -181,7 +182,7 @@ class FrequencyReportMixin:
     def _model_raw(self) -> str | None:
         """HeishaMon's model string (TOP92: bytes or label) as the model sensor shows it; no entity name."""
         from ..const import SRC_MODEL
-        eid = (getattr(self, "sources", {}) or {}).get(SRC_MODEL)
+        eid = (getattr(self.coord, "sources", {}) or {}).get(SRC_MODEL)
         st = self.hass.states.get(eid) if eid else None
         return None if st is None or st.state in ("unknown", "unavailable", "") else str(st.state)[:80]
 
@@ -190,7 +191,7 @@ class FrequencyReportMixin:
         from .unit_live import _integration_version
         st = self.steering_support()
         res = self._freq_report or {}
-        out = {**st, "model": getattr(self, "model_code", None), "hours": res.get("hours", 0), "min_hours": MIN_HOURS,
+        out = {**st, "model": getattr(self.coord.local_fit, "model_code", None), "hours": res.get("hours", 0), "min_hours": MIN_HOURS,
                "missing": res.get("missing"), "error": res.get("error"), "ready": self._freq_report is not None,
                "url": None, "bins": len(res.get("bins") or [])}
         if st["state"] != SUPPORTED and res.get("hours", 0) >= MIN_HOURS:

@@ -19,6 +19,7 @@ import logging
 import os
 
 from ..const import DOMAIN, NAME
+from .model_report import model_report
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -176,7 +177,7 @@ def panel_data(hass, entry) -> dict:
     if coord is not None:
         try:                                  # the air at the outdoor unit = station + this shift (model.local_air):
             from ..models.house_model import WIND_REF       # the panel adds it to the forecast, as the sensor does to the station
-            p = coord.params()
+            p = coord.local_fit.params()
             air = {"offset": p.air_offset, "sun": p.air_sun, "wind": p.air_wind, "wind_ref": WIND_REF}
         except Exception:  # noqa: BLE001 - the panel shows the station's forecast then
             air = None
@@ -188,7 +189,7 @@ def panel_data(hass, entry) -> dict:
             from ..plan.inputs import effective_price
             from homeassistant.util import dt as dt_util
             st = coord.settings
-            hol = getattr(coord, "_holiday", None)
+            hol = getattr(coord.planner, "_holiday", None)
             now = _t.time()
             tariff_info = tariff.panel_info(st, lambda v: effective_price(v, st), dt_util.get_default_time_zone(),
                                             hol[1] if hol else None, now - 400 * 86400, now + 3 * 86400)
@@ -204,22 +205,22 @@ def panel_data(hass, entry) -> dict:
     report = None
     if coord is not None:
         try:                                  # the prefilled Model report (opened only when the user clicks)
-            r = coord.model_report()
+            r = model_report(coord)
             report = {"url": r["url"], "report": r["report"]}
         except Exception:  # noqa: BLE001 - the panel works without it
             report = None
     support = None
     if coord is not None:
         try:                                  # steering needs the Model in the manifest (heatpump/frequency_report.py)
-            support = coord.support_panel()
+            support = coord.frequency_report.support_panel()
             if support.get("state") != "supported":
-                hass.async_create_task(coord.async_frequency_report())   # refreshed at most daily
+                hass.async_create_task(coord.frequency_report.async_frequency_report())   # refreshed at most daily
         except Exception:  # noqa: BLE001 - the panel works without it
             support = None
     guard = None
     if coord is not None:
         try:                                  # the defrost guard's status and the rules to paste (heatpump/defrost_guard.py)
-            guard = coord.guard_panel()
+            guard = coord.defrost_guard.guard_panel()
         except Exception:  # noqa: BLE001 - the panel works without it
             guard = None
     return {"version": _version(), "entry_id": entry.entry_id, "sources": sources, "entities": ents,

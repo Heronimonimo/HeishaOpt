@@ -63,23 +63,23 @@ async def _run():
     real = L.decide
     L.decide = lambda step, qmn, live, ts: (seen.append(step), real(step, qmn, live, ts))[1]
     c._started = _t.time() - 3600
-    await c.async_replan()
+    await c.planner.async_replan()
     # the plan's water target is the one it would send: from the flow + the offset (the heat pump's raw scale)
     TG = _il.import_module("wpo.heatpump.water_target"); MD = _il.import_module("wpo.models.house_model")
-    ts, p = c.target_settings(), c.params()
-    for st in c.plan.steps:
+    ts, p = c.planner.target_settings(), c.local_fit.params()
+    for st in c.planner.plan.steps:
         cmd = {**st, "flow": st["flow"] + 2.0} if st.get("flow") is not None else st
         assert st["water_target"] == TG.planned_target(cmd, MD.qmin_at(p, st["t_out"], None, st.get("rh")), ts), st
     assert any(st.get("flow") is not None and st.get("q_set", 0) > 0 and st.get("mode") != "low"
                and st["water_target"] != TG.planned_target(st, MD.qmin_at(p, st["t_out"], None, st.get("rh")), ts)
-               for st in c.plan.steps), "no plan step where the offset shows in the target"
+               for st in c.planner.plan.steps), "no plan step where the offset shows in the target"
     print("plan water target on the heat pump's raw scale ok")
     c.settings["mode"] = "on"
-    c.update_target()
+    c.live.update_target()
     L.decide = real
     got = [x for x in seen if x is not None and x.get("flow") is not None]
     # the step decided on (the current one, or the next near its boundary: the early ramp)
-    st = c.step_at(got[-1]["ts"]) if got and got[-1].get("ts") is not None else c.step_at(_t.time())
+    st = c.planner.step_at(got[-1]["ts"]) if got and got[-1].get("ts") is not None else c.planner.step_at(_t.time())
     if st is not None and st.get("flow") is not None and got:
         assert abs(got[-1]["flow"] - (st["flow"] + 2.0)) < 1e-9, (got[-1]["flow"], st["flow"])
         print("steering aim converted back to the heat pump's readings ok")

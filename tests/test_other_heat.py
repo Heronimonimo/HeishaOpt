@@ -152,9 +152,9 @@ print("other heat fit ok")
 async def _run():
     hass, c = T.setup(T.fc)
     c._started = _t.time() - 3600
-    await c.async_replan()
-    base = sum(r["q_set"] for r in c.plan.steps)
-    assert all(r["q_other"] == 0.0 for r in c.plan.steps)
+    await c.planner.async_replan()
+    base = sum(r["q_set"] for r in c.planner.plan.steps)
+    assert all(r["q_other"] == 0.0 for r in c.planner.plan.steps)
     c.entry.options = {**c.entry.options, "heat_sources": [
         {"name": "Stove", "on_entity": "switch.stove", "kind": "fuel"},
         {"name": "Bath", "on_entity": "switch.bath", "kind": "electric", "power_entity": "sensor.bath_w"}]}
@@ -168,10 +168,10 @@ async def _run():
     c.other_heat.learn({"stove": {"identified": True, "kw": 2.0, "kw_sd": 0.2, "on_hours": 50}})
     assert abs(c.other_heat.sample(now + 60, 3.0) - 3.0) < 1e-9 and c.other_heat.kw == 3.0
     # the observer and the room filter get the heat pump's heat plus the Other heat sources'
-    c.update_target()
+    c.live.update_target()
     hp = c.observer._last_sample[1]
     hass.states.set("switch.stove", "off"); hass.states.set("sensor.bath_w", 0, {"unit_of_measurement": "W"})
-    c.update_target()
+    c.live.update_target()
     hp_off = c.observer._last_sample[1]
     # the heater's 1 kW stopped; the stove's 2 kW fades out from when it went off (just now: still ~2 kW)
     assert hp is not None and hp_off is not None and 0.95 < hp - hp_off < 1.05, (hp, hp_off)
@@ -180,10 +180,10 @@ async def _run():
     h = c.other_heat.now["stove"]
     assert h["off_since"] is not None and h["how"] == "fading" and 1.9 < h["heat_kw"] <= 2.0, h
     hass.states.set("switch.stove", "on"); c.other_heat.sample(_t.time(), 3.0)
-    await c.async_replan()
-    qo = [r["q_other"] for r in c.plan.steps]
+    await c.planner.async_replan()
+    qo = [r["q_other"] for r in c.planner.plan.steps]
     assert qo[0] > 1.0 and qo[0] > qo[4] > qo[12] >= 0 and qo[-1] < 0.05, qo[:16]
-    assert sum(r["q_set"] for r in c.plan.steps) < base, (base, sum(r["q_set"] for r in c.plan.steps))
+    assert sum(r["q_set"] for r in c.planner.plan.steps) < base, (base, sum(r["q_set"] for r in c.planner.plan.steps))
     # stored and restored
     d = c._stored()["other_heat"]
     assert d["learned"]["stove"]["kw"] == 2.0 and "stove" in d["log"]
