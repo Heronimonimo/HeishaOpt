@@ -152,6 +152,10 @@ Versioning: from this release calendar versions like Home Assistant (`YYYY.M.P`,
   `coord.live`, `coord.test_mode`, `coord.pump`, `coord.unit_map`, `coord.heishamon`, `coord.defrost_guard`,
   `coord.frequency_report` (part.py); the Model report is a function. Each part owns its state; the stored data and
   the entities are unchanged.
+- The plan is computed about 1.4× faster with exactly the same result (47 test plans replayed identical): the
+  stage results at one room/water/drop point are shared by every target state, with their interpolation
+  weights; the COP tables are computed once per plan (also for the first plan with the building mass); the
+  outlet rise, the comfort penalty and the start-up fractions without per-call overhead.
 - The HeishaMon rules check is a coordinator part (`coord.rules`: state, client, check, start) instead of a mixin;
   the dead band is defined once (`check_control`).
 - Panel: every setting can be changed in the *Settings* tab, no Reconfigure / Configure needed: the setup and expert

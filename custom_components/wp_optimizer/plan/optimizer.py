@@ -303,11 +303,12 @@ def optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m0
     and the horizon end came out a third higher than from a plan's own path; a further pass changed < 2 %."""
     if not p.mass_coupling:
         m0 = None
+    cop_memo: dict = {}                                # the COP tables, shared by both passes of both plans
     if m0 is not None and steps and all(st.t_nom is None for st in steps):
-        first = _optimise(p, s, steps, t0, on0, m0, b_on0, d0, x0, hold_first)
+        first = _optimise(p, s, steps, t0, on0, m0, b_on0, d0, x0, hold_first, cop_memo)
         if first.ok:
             steps = [replace(st, t_nom=row["t_room"] - row.get("drop", 0.0)) for st, row in zip(steps, first.steps)]
-    return _optimise(p, s, steps, t0, on0, m0, b_on0, d0, x0, hold_first)
+    return _optimise(p, s, steps, t0, on0, m0, b_on0, d0, x0, hold_first, cop_memo)
 
 
 INF = float("inf")
@@ -391,7 +392,11 @@ def _value_at(sp: _Space, pen_lo: float):
     nodes; below the grid the terminal penalty per K)."""
     lo, G, A, ND, NW, XN = sp.lo, sp.G, sp.A, sp.ND, sp.NW, sp.XN
 
-    def vat(Vl: list, base: int, d: float, x: float, t: float) -> float:
+    NWND = ND * NW
+
+    def weights(d: float, x: float, t: float):
+        """The interpolation weights at drop d, water excess x and room t: (grid index, fraction, penalty below the
+        grid, ((row offset, weight), ...)); the same for every target state."""
         xg = (t - lo) / GRID_STEP
         if xg <= 0:
             i, f, extra = 0, 0.0, -xg * GRID_STEP * pen_lo
@@ -403,7 +408,9 @@ def _value_at(sp: _Space, pen_lo: float):
         if ND > 1:
             y = -d / A * (ND - 1)
             y = 0.0 if y < 0 else (ND - 1.0 if y > ND - 1 else y)
-            jd = min(ND - 2, int(y))
+            jd = int(y)
+            if jd > ND - 2:
+                jd = ND - 2
             dws = ((jd, 1.0 - (y - jd)), (jd + 1, y - jd))
         else:
             dws = ((0, 1.0),)
@@ -418,19 +425,23 @@ def _value_at(sp: _Space, pen_lo: float):
             wws = ((w, 1.0 - fw), (w + 1, fw))
         else:
             wws = ((0, 1.0),)
+        return i, f, extra, tuple((jd * NW + w, wd * ww) for jd, wd in dws if wd != 0.0 for w, ww in wws if ww != 0.0)
+
+    def vat_w(Vl: list, base: int, W) -> float:
+        """The value at timer state base with the weights W (weights())."""
+        i, f, extra, comb = W
+        b0 = base * NWND
         v = 0.0
-        b0 = base * ND
-        for jd, wd in dws:
-            if wd == 0.0:
-                continue
-            bj = (b0 + jd) * NW
-            for w, ww in wws:
-                if ww == 0.0:
-                    continue
-                row = Vl[bj + w]
-                v += wd * ww * (row[i] * (1 - f) + row[i + 1] * f)
+        g = 1 - f
+        for off, wt in comb:
+            row = Vl[b0 + off]
+            v += wt * (row[i] * g + row[i + 1] * f)
         return v + extra
 
+    def vat(Vl: list, base: int, d: float, x: float, t: float) -> float:
+        return vat_w(Vl, base, weights(d, x, t))
+
+    vat.weights, vat.at = weights, vat_w
     return vat
 
 
@@ -452,11 +463,14 @@ def _water_table(p: Params, s: Settings, steps: list[Step], blev: list[float]):
         u = x / WT_X_STEP
         u = 0.0 if u < 0 else (nX - 1e-9 if u > nX else u)
         ia = int(u)
-        ia = min(ia, nX - 1)
+        if ia > nX - 1:
+            ia = nX - 1
         fu = u - ia
         v = q / WT_Q_STEP
         v = 0.0 if v < 0 else (nQ - 1e-9 if v > nQ else v)
-        ib = min(int(v), nQ - 1)
+        ib = int(v)
+        if ib > nQ - 1:
+            ib = nQ - 1
         fv = v - ib
         X0, X1, E0, E1 = WTX[ia], WTX[ia + 1], WTE[ia], WTE[ia + 1]
         x2 = (X0[ib] * (1 - fv) + X0[ib + 1] * fv) * (1 - fu) + (X1[ib] * (1 - fv) + X1[ib + 1] * fv) * fu
@@ -469,7 +483,7 @@ def _water_table(p: Params, s: Settings, steps: list[Step], blev: list[float]):
 class _StepPre:
     """Per step: the room step's coefficients (room_step is linear in the room and the heat), the COP over heat
     and flow (bilinear between points of the table / model), the heat limits."""
-    def __init__(self, p: Params, s: Settings, A: float, st: Step, tm: float | None):
+    def __init__(self, p: Params, s: Settings, A: float, st: Step, tm: float | None, cop_memo: dict | None = None):
         hr = local_hour(st.ts + st.dt_h * 1800)       # the internal gains' daily profile, mid-step
         qo = st.q_other                               # the Other heat sources' heat: straight into the room
         g0 = room_step(p, 0.0, qo, st.t_out, st.wind, st.irr, st.dt_h, st.irr_slow, tm, hr)
@@ -489,21 +503,65 @@ class _StepPre:
             if self.qhi > self.qlo + 1e-6 else [self.qlo, self.qlo + 1e-3]
         self.f0 = COP_FLOW_LO
         self.fs = [self.f0 + k for k in range(int(s.flow_max - COP_FLOW_LO) + 3)]
-        self.cop = [[_cop_at(p, s, q, f, st.t_out, st.rh, st.irr, st.wind) for f in self.fs] for q in self.qs]
+        # the COP table depends only on these (p and s fixed for one plan): computed once per plan for the backward
+        # pass, the forward pass and optimise()'s first plan
+        key = (self.qlo, self.qhi, st.t_out, st.rh, st.irr, st.wind)
+        cop = None if cop_memo is None else cop_memo.get(key)
+        if cop is None:
+            cop = [[_cop_at(p, s, q, f, st.t_out, st.rh, st.irr, st.wind) for f in self.fs] for q in self.qs]
+            if cop_memo is not None:
+                cop_memo[key] = cop
+        self.cop = cop
+        self._q0, self._qspan, self._nq = self.qs[0], self.qs[-1] - self.qs[0], len(self.qs)
+        self._nf = len(self.fs)
+        # the comfort penalty's step constants (_comfort)
+        self.w_lo = max(0.0, st.tmin - st.hmin) if st.hmin is not None else 0.0
+        self.w_hi = max(0.0, st.hmax - st.tmax) if st.hmax is not None else 0.0
 
     def cop_at(self, q: float, f: float) -> float:
-        qs = self.qs
-        y = (q - qs[0]) / (qs[-1] - qs[0]) * (len(qs) - 1)
-        y = 0.0 if y < 0 else (len(qs) - 1.0 if y > len(qs) - 1 else y)
-        iq = min(len(qs) - 2, int(y))
+        nq = self._nq
+        y = (q - self._q0) / self._qspan * (nq - 1)
+        y = 0.0 if y < 0 else (nq - 1.0 if y > nq - 1 else y)
+        iq = int(y)
+        if iq > nq - 2:
+            iq = nq - 2
         fq = y - iq
         z = f - self.f0
-        nf = len(self.fs)
+        nf = self._nf
         z = 0.0 if z < 0 else (nf - 1.0 if z > nf - 1 else z)
-        jf = min(nf - 2, int(z))
+        jf = int(z)
+        if jf > nf - 2:
+            jf = nf - 2
         ff = z - jf
         c0, c1 = self.cop[iq], self.cop[iq + 1]
         return ((c0[jf] * (1 - ff) + c0[jf + 1] * ff) * (1 - fq) + (c1[jf] * (1 - ff) + c1[jf + 1] * ff) * fq)
+
+
+def _rise_fn(p: Params):
+    """house_model.outlet_rise for one plan, its table's heats bound once (the same arithmetic, without the key
+    function bisect would call on every comparison)."""
+    t = p.loop_dt
+    if not t:
+        return lambda q: 0.0
+    keys = [r[0] for r in t]
+    (qa, da), (qz, dz) = t[0], t[-1]
+    bl = bisect.bisect_left
+
+    def rise(q: float) -> float:
+        if q <= 0:
+            return 0.0
+        if q <= qa:
+            return 0.5 * da * q / qa if qa > 0 else 0.5 * da
+        if q >= qz:
+            return 0.5 * dz * q / qz
+        i = bl(keys, q)
+        (q0, d0), (q1, d1) = t[i - 1], t[i]
+        return 0.5 * (d0 + (d1 - d0) * (q - q0) / (q1 - q0))
+    return rise
+
+
+def _soft_pen(d: float, w: float) -> float:
+    return 0.0 if d <= 0 else (d if w <= 1e-6 else (d * d / (2 * w) if d <= w else d - w / 2))   # _soft
 
 
 def _make_options(p: Params, s: Settings, sp: _Space, vat, wtab):
@@ -512,17 +570,23 @@ def _make_options(p: Params, s: Settings, sp: _Space, vat, wtab):
     trans, btrans, ridx, factors = _timers(sp)
     R, MB, ND, blev, water = sp.R, sp.MB, sp.ND, sp.blev, sp.water
     WT_DT = sp.wt_dt
+    rise_of = _rise_fn(p)
+    weights, vat_w = vat.weights, vat.at
+    fac = [factors(r) for r in range(R + 1)]           # the start-up profile's (heat, electricity) fractions
+    source_room, flow_max, flow_min, boiler_flow_max, off_kw = (s.source_room, s.flow_max, s.flow_min,
+                                                               s.boiler_flow_max, s.off_kw)
+    penalty = s.below_min_penalty
 
     def stage(pr, q: float, r: int, t: float, x: float, d: float, b: float = 0.0):
         """One step from room t, water excess x, drop d with heat pump heat q (ramp step r) and second-source heat b
         (into the water, or with s.source_room straight into the room): (energy cost, comfort, next room, next water
         excess, next drop, (flow, cop, pel), source flow) or None."""
         st = pr.st
-        hf, ef = factors(r) if q > 0 else (1.0, 1.0)
+        hf, ef = fac[r] if q > 0 else (1.0, 1.0)
         qe = q * hf
-        b_room = b if s.source_room else 0.0
+        b_room = b if source_room else 0.0
         qin = qe + (b - b_room)
-        rise = outlet_rise(p, qin)                     # the outlet above the water's mean while heating
+        rise = rise_of(qin)                            # the outlet above the water's mean while heating (outlet_rise)
         if water:
             x2, qroom = wtab(x, qin) if st.dt_h == WT_DT else water_step(p, x, qin, st.dt_h)
             flow_end = t + x2 + rise
@@ -531,34 +595,51 @@ def _make_options(p: Params, s: Settings, sp: _Space, vat, wtab):
             x2 = water_steady(p, qin)
             qroom = qin
             flow_end = f_cop = t + x2 + rise
-        if qin > 0 and flow_end > (s.boiler_flow_max if qin - qe > 0 and q <= 0 else s.flow_max) + 1e-9:
+        if qin > 0 and flow_end > (boiler_flow_max if qin - qe > 0 and q <= 0 else flow_max) + 1e-9:
             return None
         if q > 0:
-            f_cop = max(f_cop, s.flow_min) if not water else f_cop
+            f_cop = (f_cop if f_cop >= flow_min else flow_min) if not water else f_cop
             c = pr.cop_at(q, f_cop)
             pel = q / c * ef                           # the ramp's electricity fraction of the full heat's
         else:
-            c, pel = 0.0, s.off_kw
+            c, pel = 0.0, off_kw
         t2 = pr.a * t + pr.b * (qroom + b_room) + pr.c
         d2 = (pr.d_off if q <= 0 and b <= 0 else pr.d_on)(d) if ND > 1 else 0.0
-        cost = st.price * pel * st.dt_h + pr.src_eur * b * st.dt_h
-        com = _comfort(s, st, t2 + d2, qin + b_room)
-        flow_out = max(flow_end, s.flow_min) if q > 0 else None
-        bflow = max(s.flow_min, flow_end) if b > 0 and not s.source_room else None
+        dt_h = st.dt_h
+        cost = st.price * pel * dt_h + pr.src_eur * b * dt_h
+        tc = t2 + d2                                   # _comfort, inlined
+        com = penalty * (_soft_pen(st.tmin - tc, pr.w_lo) + _soft_pen(tc - st.tmax, pr.w_hi)) * dt_h \
+            + TIE_BREAK * (qin + b_room) * dt_h
+        flow_out = (flow_end if flow_end >= flow_min else flow_min) if q > 0 else None
+        bflow = (flow_min if flow_min >= flow_end else flow_end) if b > 0 and not source_room else None
         return cost, com, t2, (t + x2) - t2, d2, (flow_out, c, pel), bflow, qe
 
-    def best_q(pr, r: int, t: float, x: float, d: float, Vn: list, base2: int, tol: float, b: float = 0.0):
+    def best_q(pr, r: int, t: float, x: float, d: float, Vn: list, base2: int, tol: float, b: float = 0.0,
+               memo: dict | None = None):
         """The best continuous heat for staying / turning on into state base2 (with second-source heat b alongside):
-        (value, q, stage) or None."""
+        (value, q, stage) or None. memo: the stage results at this room, water and drop, shared by every target state
+        (a stage does not depend on it; every search starts at the same heats)."""
         qa, qb = pr.qlo, pr.qhi
         if qb <= 0:
             return None
 
+        mq = None if memo is None else memo.get((r, b))
+        if memo is not None and mq is None:
+            mq = memo[(r, b)] = {}
+
         def val(q):
-            sp = stage(pr, q, r, t, x, d, b)
+            if mq is None:
+                sp = stage(pr, q, r, t, x, d, b)
+                W = None if sp is None else weights(sp[4], sp[3], sp[2])
+            else:
+                e = mq.get(q)
+                if e is None:
+                    sp = stage(pr, q, r, t, x, d, b)
+                    e = mq[q] = (sp, None if sp is None else weights(sp[4], sp[3], sp[2]))
+                sp, W = e
             if sp is None:
                 return INF, None
-            return sp[0] + sp[1] + vat(Vn, base2, sp[4], sp[3], sp[2]), sp
+            return sp[0] + sp[1] + vat_w(Vn, base2, W), sp
 
         va, spa = val(qa)
         if qb - qa < tol:
@@ -591,14 +672,19 @@ def _make_options(p: Params, s: Settings, sp: _Space, vat, wtab):
                 qa, c1, v1, s1 = c1, c2, v2, s2
                 c2 = qa + g * (qb - qa)
                 v2, s2 = val(c2)
-        cand = [(va, pr.qlo, spa), (vb, qb, spb), (v1, c1, s1), (v2, c2, s2)]
-        cand = [c for c in cand if c[2] is not None]
-        return min(cand, key=lambda c: c[0]) if cand else None
+        best = None
+        for c in ((va, pr.qlo, spa), (vb, qb, spb), (v1, c1, s1), (v2, c2, s2)):
+            if c[2] is not None and (best is None or c[0] < best[0]):    # the first of equal values, as min()
+                best = c
+        return best
 
     def options(pr, k: int, m: int, mb: int, t: float, x: float, d: float, Vn: list, tol: float, cache: dict):
         """All allowed actions from timer state (m, mb): [(value, q, b, m2, mb2, start, stage)]."""
         out = []
         start_cost = START_TIE_KWH * pr.st.price
+        memo = cache.get(None)
+        if memo is None:
+            memo = cache[None] = {}
         for b in blev:
             mb2 = btrans(mb, b > 0)
             if mb2 is None:
@@ -607,8 +693,15 @@ def _make_options(p: Params, s: Settings, sp: _Space, vat, wtab):
             if m2 is not None:
                 key = ("off", m2, mb2, b)
                 if key not in cache:
-                    sp = stage(pr, 0.0, R, t, x, d, b)
-                    cache[key] = None if sp is None else (sp[0] + sp[1] + vat(Vn, m2 * MB + mb2, sp[4], sp[3], sp[2]), 0.0, sp)
+                    mq = memo.get((R, b))              # the stage itself is the same for every target state
+                    if mq is None:
+                        mq = memo[(R, b)] = {}
+                    e = mq.get(0.0)
+                    if e is None:
+                        sp = stage(pr, 0.0, R, t, x, d, b)
+                        e = mq[0.0] = (sp, None if sp is None else weights(sp[4], sp[3], sp[2]))
+                    sp, W = e
+                    cache[key] = None if sp is None else (sp[0] + sp[1] + vat_w(Vn, m2 * MB + mb2, W), 0.0, sp)
                 if cache[key] is not None:
                     out.append((cache[key][0], 0.0, b, m2, mb2, False, cache[key][2]))
             m2, start = trans(m, True)                 # heat pump on
@@ -624,11 +717,11 @@ def _make_options(p: Params, s: Settings, sp: _Space, vat, wtab):
                     continue
                 key = ("both", m2, mb2, b, r)
                 if key not in cache:
-                    cache[key] = best_q(pr, r, t, x, d, Vn, m2 * MB + mb2, tol, b)
+                    cache[key] = best_q(pr, r, t, x, d, Vn, m2 * MB + mb2, tol, b, memo)
             else:
                 key = ("on", m2, mb2, r)
                 if key not in cache:
-                    cache[key] = best_q(pr, r, t, x, d, Vn, m2 * MB + mb2, tol)
+                    cache[key] = best_q(pr, r, t, x, d, Vn, m2 * MB + mb2, tol, 0.0, memo)
             if cache[key] is not None:
                 # a start (only from off: m2 == noff) costs a little electricity, so a plan that only differs by an extra
                 # stop and start keeps running (the start's own loss; with a flat price the decisive tie-breaker)
@@ -646,27 +739,27 @@ def _backward(sp: _Space, steps: list[Step], mnom: list, options, V_end: list) -
     Vs = [None] * (len(steps) + 1)
     Vs[len(steps)] = V_end
     for k in range(len(steps) - 1, -1, -1):
-        pr = _StepPre(p, s, sp.A, steps[k], mnom[k])
+        pr = _StepPre(p, s, sp.A, steps[k], mnom[k], sp.cop_memo)
         Vn = Vs[k + 1]
         Vk = [None] * NS
-        rows = {}
         for jd in range(ND):
             d = DL[jd]
             for w in range(NW):
                 x = XN[w]
-                for m in range(M):
-                    for mb in range(MB):
-                        rows[(m, mb, jd, w)] = [INF] * G
+                rows = [(m, mb, [INF] * G) for m in range(M) for mb in range(MB)]
+                for m, mb, row in rows:
+                    Vk[((m * MB + mb) * ND + jd) * NW + w] = row
                 for i in range(G):
                     t = grid[i]
                     cache = {}
-                    for m in range(M):
-                        for mb in range(MB):
-                            opts = options(pr, k, m, mb, t, x, d, Vn, SEARCH_TOL, cache)
-                            if opts:
-                                rows[(m, mb, jd, w)][i] = min(o[0] for o in opts)
-        for (m, mb, jd, w), row in rows.items():
-            Vk[((m * MB + mb) * ND + jd) * NW + w] = row
+                    for m, mb, row in rows:
+                        opts = options(pr, k, m, mb, t, x, d, Vn, SEARCH_TOL, cache)
+                        if opts:
+                            v = opts[0][0]
+                            for o in opts:
+                                if o[0] < v:
+                                    v = o[0]
+                            row[i] = v
         Vs[k] = Vk
     return Vs
 
@@ -683,7 +776,7 @@ def _forward(sp: _Space, steps: list[Step], Vs: list, options, t0: float, on0: b
     m, mb, tm, d = (noff + mon - 1) if on0 else (noff - 1), (0 if MB == 1 else ((bnoff + bnon - 1) if b_on0 else (bnoff - 1))), m0, d_start
     rows_out = []
     for k, st in enumerate(steps):
-        pr = _StepPre(p, sp.s, sp.A, st, tm)
+        pr = _StepPre(p, sp.s, sp.A, st, tm, sp.cop_memo)
         opts = options(pr, k, m, mb, t, x, d, Vs[k + 1], SEARCH_TOL / 4, {})
         if k == 0 and hold_first:
             # a plan made during a step that has begun keeps the heat pump on or off in it: a start or stop only on
@@ -752,7 +845,8 @@ def _plan_from(p: Params, s: Settings, sp: _Space, rows_out: list) -> Plan:
 
 
 def _optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m0: float | None,
-              b_on0: bool = False, d0: float = 0.0, x0: float | None = None, hold_first: bool = False) -> Plan:
+              b_on0: bool = False, d0: float = 0.0, x0: float | None = None, hold_first: bool = False,
+              cop_memo: dict | None = None) -> Plan:
     """Dynamic programming over the room temperature (grid), the on/off timers (minimum on and off time, the
     start-up ramp: s.ramp[j] = (heat fraction, electricity fraction) in step j after a start), the boiler's timers
     (hybrid), the drop after the heat stops and the heating water (model.water_step: its excess over the room on
@@ -764,6 +858,7 @@ def _optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m
         return Plan(message="no steps (prices or weather missing)")
     sp = _Space(p, s, steps, t0)
     sp.p, sp.s, sp.wt_dt = p, s, steps[0].dt_h
+    sp.cop_memo = {} if cop_memo is None else cop_memo
     pen_lo = s.below_min_penalty * TERMINAL_HOURS
     vat = _value_at(sp, pen_lo)
     wtab = _water_table(p, s, steps, sp.blev) if sp.water else None
