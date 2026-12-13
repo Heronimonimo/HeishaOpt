@@ -147,3 +147,9 @@ for (x, p0, f0, q0), (_x, p1, f1, q1) in zip(old, new):
     else:
         assert (p1, f1, q1) == (p0, f0, q0)
 print("maximum ceiling ok:", above, "of", len(pts))
+
+# ---- --free fan_sc: one factor on the Series' fan curve (air flow and fan power follow the rpm)
+assert abs(M.rpm({"fan_sc": 1.2}, 40.0, 7.0, "MDC05J3E5") - 1.2 * M.rpm({}, 40.0, 7.0, "MDC05J3E5")) < 1e-9
+names, unpack = M.make_unpack({"fan_sc"}, {"_fixed": ()})
+assert "fan_sc" in names and unpack([0.04, 0.8, 0.3, 0.45, 0.2, 2.0])["fan_sc"] == 1.4    # clamped 0.7-1.4
+print("fan curve scale ok")

@@ -106,8 +106,8 @@ SPEED_OPTIONS = {'none': '', 'ks': 'ks', 'ks1': 'ks1', 'kvks': 'kv,ks', 'kv1ks':
                  'klkvks': 'kl,kv,ks', 'pf': 'pf', 'klpf': 'kl,pf'}
 SPEED_TERMS = ('kv', 'kv1', 'kl', 'ks', 'ks1', 'pf')
 SPEED_SCALE = {'kv': 0.05, 'kv1': 0.05, 'kl': 0.05, 'ks': 0.05, 'ks1': 0.05, 'pf': 0.05}
-START = {**{'ue': 0.8, 'fw': 3.0, 'dpow': 1.0, 'dt0': 1.0, 'dtw': 8.0, 'pfac': 1.0, 'kw': 0.08, 't0': 0.0, 'tdis': 105.0, 'fm_MDC07J3E5_c': 75.0, 'fm_MDC07J3E5_m': 60.0, 'fm_MDC07J3E5_w': 55.0, 'fm_MDC09J3E5_c': 85.0, 'fm_MDC09J3E5_m': 65.0, 'fm_MDC09J3E5_w': 68.0, 'eps': 0.7, 'a1': 0.0, 'asc': 2.0, 'kdt': 0.3, 'wl': 0.05, 'kq': 0.03, 'sh': 5.0, 'b': 3.0, 'split': 0.5, 'fan0': 0.03, 'fs_MDC07J3E5': 1.1, 'fs_MDC09J3E5': 1.2}, 'kl': 0.02, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.3, 'kv1': 0.03, 'cv': 0.04, 'e0': 0.80, 'e1': 0.30, 'g': 0.45, 'd': 0.2, 'hzs': 1.0, 'kv': 0.03, 'ks': 0.05}
-STEP = {**{'ue': 0.2, 'fw': 1.0, 'dpow': 0.3, 'dt0': 2.0, 'dtw': 2.0, 'pfac': 0.05, 'kw': 0.03, 't0': 3.0, 'tdis': 8.0, 'fm_MDC07J3E5_c': 6.0, 'fm_MDC07J3E5_m': 6.0, 'fm_MDC07J3E5_w': 6.0, 'fm_MDC09J3E5_c': 6.0, 'fm_MDC09J3E5_m': 6.0, 'fm_MDC09J3E5_w': 6.0, 'eps': 0.15, 'a1': 0.05, 'asc': 1.0, 'kdt': 0.2, 'wl': 0.03, 'kq': 0.03, 'sh': 2.0, 'b': 1.0, 'split': 0.15, 'fan0': 0.015, 'fs_MDC07J3E5': 0.1, 'fs_MDC09J3E5': 0.1}, 'kl': 0.02, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.2, 'kv1': 0.03, 'cv': 0.02, 'e0': 0.05, 'e1': 0.1, 'g': 0.15, 'd': 0.05, 'hzs': 0.08, 'kv': 0.04, 'ks': 0.04}
+START = {**{'fan_sc': 1.0, 'ue': 0.8, 'fw': 3.0, 'dpow': 1.0, 'dt0': 1.0, 'dtw': 8.0, 'pfac': 1.0, 'kw': 0.08, 't0': 0.0, 'tdis': 105.0, 'fm_MDC07J3E5_c': 75.0, 'fm_MDC07J3E5_m': 60.0, 'fm_MDC07J3E5_w': 55.0, 'fm_MDC09J3E5_c': 85.0, 'fm_MDC09J3E5_m': 65.0, 'fm_MDC09J3E5_w': 68.0, 'eps': 0.7, 'a1': 0.0, 'asc': 2.0, 'kdt': 0.3, 'wl': 0.05, 'kq': 0.03, 'sh': 5.0, 'b': 3.0, 'split': 0.5, 'fan0': 0.03, 'fs_MDC07J3E5': 1.1, 'fs_MDC09J3E5': 1.2}, 'kl': 0.02, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.3, 'kv1': 0.03, 'cv': 0.04, 'e0': 0.80, 'e1': 0.30, 'g': 0.45, 'd': 0.2, 'hzs': 1.0, 'kv': 0.03, 'ks': 0.05}
+STEP = {**{'fan_sc': 0.1, 'ue': 0.2, 'fw': 1.0, 'dpow': 0.3, 'dt0': 2.0, 'dtw': 2.0, 'pfac': 0.05, 'kw': 0.03, 't0': 3.0, 'tdis': 8.0, 'fm_MDC07J3E5_c': 6.0, 'fm_MDC07J3E5_m': 6.0, 'fm_MDC07J3E5_w': 6.0, 'fm_MDC09J3E5_c': 6.0, 'fm_MDC09J3E5_m': 6.0, 'fm_MDC09J3E5_w': 6.0, 'eps': 0.15, 'a1': 0.05, 'asc': 1.0, 'kdt': 0.2, 'wl': 0.03, 'kq': 0.03, 'sh': 2.0, 'b': 1.0, 'split': 0.15, 'fan0': 0.015, 'fs_MDC07J3E5': 0.1, 'fs_MDC09J3E5': 0.1}, 'kl': 0.02, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.2, 'kv1': 0.03, 'cv': 0.02, 'e0': 0.05, 'e1': 0.1, 'g': 0.15, 'd': 0.05, 'hzs': 0.08, 'kv': 0.04, 'ks': 0.04}
 LEGACY_FAN_TIE = ('MDC07J3E5', 'MDC09J3E5')    # parameter sets from before --fan-tie-models (SVA rounds): the 9J on the 7J
 PER_MODEL = ('fs_', 'off_', 'fm_')             # parameter prefixes that belong to one Model (fs_<code>, off_<code>, fm_<code>_<band>)
 
@@ -253,7 +253,7 @@ def rpm(par, f, ta, model=None):
     if par.get('fan_slope', 0.0) > 0:
         r = par['fan_r20'] + par['fan_slope'] * (f - 20.0)
     else:
-        r = v9c.rpm(f)
+        r = v9c.rpm(f) * par.get('fan_sc', 1.0)     # --free fan_sc: one factor on the Series' fan curve
     sc = par.get('fs_' + (model or ''), 1.0)
     if par.get('fan_tie'):                             # --fan-tie R --fan-tie-models A,B: B's fan scale = A's × R (one fan)
         a_, b_ = fan_tie_pair(par)
@@ -512,7 +512,7 @@ def datasheet(par):
 
 def make_unpack(free, fixed):
     names = [n for n in BASE if n not in fixed.get('_fixed', ())] + \
-        [n for n in ('hzs', 'kv', 'ks', 'ki', 'kv1', 'kl', 'ks1', 'pf', 'fan0', 'wl', 'kq', 'sh', 'b', 'split', 'asc', 'kdt', 'eps', 'a1', 'tdis', 'kw', 't0', 'pfac', 'dpow', 'dt0', 'dtw', 'fw', 'ue') if n in free] + \
+        [n for n in ('fan_sc', 'hzs', 'kv', 'ks', 'ki', 'kv1', 'kl', 'ks1', 'pf', 'fan0', 'wl', 'kq', 'sh', 'b', 'split', 'asc', 'kdt', 'eps', 'a1', 'tdis', 'kw', 't0', 'pfac', 'dpow', 'dt0', 'dtw', 'fw', 'ue') if n in free] + \
         sorted(n for n in free if n.startswith('fm_')) + \
         sorted(n for n in free if n.startswith('off_') or n.startswith('fs_'))
 
@@ -528,6 +528,8 @@ def make_unpack(free, fixed):
         par['d'] = abs(par['d'])
         if 'hzs' in free:
             par['hzs'] = min(1.6, max(0.6, abs(par['hzs'])))
+        if 'fan_sc' in free:
+            par['fan_sc'] = min(1.4, max(0.7, abs(par['fan_sc'])))
         if 'fan0' in par:
             par['fan0'] = min(0.08, max(0.005, abs(par['fan0'])))
         for n in [k for k in par if k.startswith('fs_')]:

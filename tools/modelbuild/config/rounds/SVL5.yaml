@@ -1,0 +1,83 @@
+# Round SVL5 (13 Dec 2026, owner): why L's cv sits at its lower bound (0.01). Base: SVL4 L cv1 (minimum floor and
+# maximum ceiling, cv 0.01-0.05, maxima from the Model files, KEYMARK fit), A and B, with one more freedom each:
+# fan = fan_sc (one factor 0.7-1.4 on the L fan curve: air flow and fan power follow), sh = suction superheat
+# (0.5-15 K), b = the coil/plate approach scale (fixed 3 until now), all = the three together. J m7 B with all three
+# as the check that the J stays plausible.
+round: "SVL5"
+note: "SVL5 (13 Dec 2026): L cv at its bound: fan curve scale, superheat, approach b free (A/B) + J m7 B check."
+series: "L"
+rows: 0
+outer: 1
+jobs:
+  - name: "SVL5-fan-kmA"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models WDG05LE5,WDG07LE5,WDG09LE5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 5 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --cv-range 0.01,0.05 --dedupe --sc-mode ret --pin-max below --max-steps file --iter 4000 --starts 3 --defrost-form ramp --fix fw=3 --free hzs,ks,pfac,fan_sc --sources keymark"
+    extra: ""
+  - name: "SVL5-fan-kmB"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models WDG05LE5,WDG07LE5,WDG09LE5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 5 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --cv-range 0.01,0.05 --dedupe --sc-mode ret --pin-max below --max-steps file --iter 4000 --starts 3 --defrost-form ramp --fix fw=3 --free hzs,ks,pfac,fan_sc --sources keymark --cert --cert-nofrost"
+    extra: ""
+  - name: "SVL5-sh-kmA"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models WDG05LE5,WDG07LE5,WDG09LE5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 5 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --cv-range 0.01,0.05 --dedupe --sc-mode ret --pin-max below --max-steps file --iter 4000 --starts 3 --defrost-form ramp --fix fw=3 --free hzs,ks,pfac,sh --sources keymark"
+    extra: ""
+  - name: "SVL5-sh-kmB"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models WDG05LE5,WDG07LE5,WDG09LE5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 5 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --cv-range 0.01,0.05 --dedupe --sc-mode ret --pin-max below --max-steps file --iter 4000 --starts 3 --defrost-form ramp --fix fw=3 --free hzs,ks,pfac,sh --sources keymark --cert --cert-nofrost"
+    extra: ""
+  - name: "SVL5-b-kmA"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models WDG05LE5,WDG07LE5,WDG09LE5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 5 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --cv-range 0.01,0.05 --dedupe --sc-mode ret --pin-max below --max-steps file --iter 4000 --starts 3 --defrost-form ramp --fix fw=3 --free hzs,ks,pfac,b --sources keymark"
+    extra: ""
+  - name: "SVL5-b-kmB"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models WDG05LE5,WDG07LE5,WDG09LE5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 5 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --cv-range 0.01,0.05 --dedupe --sc-mode ret --pin-max below --max-steps file --iter 4000 --starts 3 --defrost-form ramp --fix fw=3 --free hzs,ks,pfac,b --sources keymark --cert --cert-nofrost"
+    extra: ""
+  - name: "SVL5-all-kmA"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models WDG05LE5,WDG07LE5,WDG09LE5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 5 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --cv-range 0.01,0.05 --dedupe --sc-mode ret --pin-max below --max-steps file --iter 4000 --starts 3 --defrost-form ramp --fix fw=3 --free hzs,ks,pfac,fan_sc,sh,b --sources keymark"
+    extra: ""
+  - name: "SVL5-all-kmB"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models WDG05LE5,WDG07LE5,WDG09LE5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 5 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --cv-range 0.01,0.05 --dedupe --sc-mode ret --pin-max below --max-steps file --iter 4000 --starts 3 --defrost-form ramp --fix fw=3 --free hzs,ks,pfac,fan_sc,sh,b --sources keymark --cert --cert-nofrost"
+    extra: ""
+  - name: "SVL5-J-m7-all-kmB"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 5 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --fan-tie 1.0 --cv-range 0.01,0.05 --dedupe --sc-mode ret --pin-max below --max-steps file --pin-max-models MDC05J3E5,MDC07J3E5 --fit-max-models MDC07J3E5 --iter 4000 --starts 3 --defrost-form ramp --fix fw=3 --free hzs,ks,pfac,fan_sc,sh,b --sources keymark --km-fix --cert --cert-nofrost"
+    extra: ""

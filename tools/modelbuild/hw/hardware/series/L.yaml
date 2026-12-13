@@ -6,9 +6,14 @@ models: ["WDG05LE5", "WDG07LE5", "WDG09LE5"]
 refrigerant:
   value: "R290"
   source: "Panasonic service manual PAPAMY2307068CE (Aquarea L generation WH-WDG05/07/09LE5)"
+# The compressor: PAPAMY2303060CE §9 wiring diagram (drawing labelled WH-UXZ09KE5/12KE5) names 9KD420XAD21: 42 cm3,
+# the same 9KD family as the J's 9KD240; motor synchronous 4-pole, rated output 1.70 kW (§3 specifications) as the J.
+# No vapour injection (one expansion valve and a receiver). The diagram also has a bypass circuit (2-way valve
+# ACXB02-03960, bypass expansion valve coil CN-EV2, bypass outlet sensor F49); the manual does not describe its function.
+# (The earlier part number 7JD420XAA62 had no traceable source.)
 compressor:
-  value: "Panasonic 7JD420XAA62"
-  source: "Panasonic service manual PAPAMY2307068CE (Aquarea L generation WH-WDG05/07/09LE5)"
+  value: "Panasonic 9KD420XAD21"
+  source: "Panasonic service manual PAPAMY2303060CE §9 wiring diagram (drawing WH-UXZ09KE5/12KE5): compressor 9KD420XAD21; §3 specifications: rotary, synchronous 4-pole, rated output 1.70 kW"
 operating_range:
   heating:
     outdoor_c:
@@ -51,7 +56,7 @@ fan_curve:
 constants:
   compressor_displacement_m3:
     value: 4.2e-05
-    source: "inferred from the part number 7JD420XAA62 (42 cm3)"
+    source: "from the part number 9KD420XAD21 (PAPAMY2303060CE §9 wiring diagram): 42 cm3 (the 9KD240 of the J: 24.0 cm3)"
   fan_power_700rpm_kw:
     value: 0.103
     source: "as the J fan (one fan): an estimate"
