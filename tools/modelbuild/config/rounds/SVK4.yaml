@@ -1,0 +1,166 @@
+# Round SVK4 (13 Dec 2026, owner): fit variants on the SVK3 base (KEYMARK only, hzs = 1, minimum pinned above 1.9 C /
+# floored elsewhere, no maximum, cv 0.01-0.045, r0 free, ks free), J and L (A); scored on the tables only (no OEM
+# validation). 1 cert: + Panasonic's EN 14511 A2/W35 declaration as a clean-coil point (--sources keymark-cert --cert
+# --cert-nofrost). 2 condenser: (a) the load approach b free; (b) the plate exchanger as UA with the water's LMTD
+# (--free ua: Tc from outlet and return, no fixed 3 K); (c) split free (how the load approach divides between the
+# evaporator and the condenser). 3 speed-dependent peak ratio r0(f) = r0 (f/60)^k: (a) k = 0.3, (b) k free 0-0.6.
+# 4 compressor maps (GMCC): (a) curvature e1/e0 0.11-0.14; (b) peak efficiency flat to 60 Hz, -10 % at 90 Hz (khr 0.1,
+# ks 0); (c) GMCC eta_vol 0.87/0.85/0.87 at ratio 6.75 as a soft anchor (J, R32, only); (d) 4a-4c together (L: 4a+4b).
+round: "SVK4"
+note: "SVK4 (13 Dec 2026): fit variants on the SVK3 base (cert, condenser, r0(f), compressor-map bounds), J and L; tables only."
+series: "L"
+rows: 0
+outer: 1
+jobs:
+  - name: "SVK4-J-1cert"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 0 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --fan-tie 1.0 --cv-range 0.01,0.045 --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --fix fw=3,hzs=1 --free ks,r0 --sources keymark-cert --cert --cert-nofrost --km-fix --no-max-ceiling --no-max-penalty"
+    extra: ""
+  - name: "SVK4-J-2a-b"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 0 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --fan-tie 1.0 --cv-range 0.01,0.045 --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --fix fw=3,hzs=1 --free ks,r0,b --sources keymark-only --km-fix --no-max-ceiling --no-max-penalty"
+    extra: ""
+  - name: "SVK4-J-2b-ua"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 0 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --fan-tie 1.0 --cv-range 0.01,0.045 --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --fix fw=3,hzs=1 --free ks,r0,ua --sources keymark-only --km-fix --no-max-ceiling --no-max-penalty"
+    extra: ""
+  - name: "SVK4-J-2c-split"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 0 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --fan-tie 1.0 --cv-range 0.01,0.045 --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --fix fw=3,hzs=1 --free ks,r0,split --sources keymark-only --km-fix --no-max-ceiling --no-max-penalty"
+    extra: ""
+  - name: "SVK4-J-3a-r0k03"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 0 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --fan-tie 1.0 --cv-range 0.01,0.045 --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --fix fw=3,hzs=1,r0k=0.3 --free ks,r0 --sources keymark-only --km-fix --no-max-ceiling --no-max-penalty"
+    extra: ""
+  - name: "SVK4-J-3b-r0k"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 0 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --fan-tie 1.0 --cv-range 0.01,0.045 --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --fix fw=3,hzs=1 --free ks,r0,r0k --sources keymark-only --km-fix --no-max-ceiling --no-max-penalty"
+    extra: ""
+  - name: "SVK4-J-4a-curv"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 0 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --fan-tie 1.0 --cv-range 0.01,0.045 --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --fix fw=3,hzs=1 --free ks,r0 --sources keymark-only --km-fix --no-max-ceiling --no-max-penalty --e1-rel 0.11,0.14"
+    extra: ""
+  - name: "SVK4-J-4b-khr"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 0 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --fan-tie 1.0 --cv-range 0.01,0.045 --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --fix fw=3,hzs=1,ks=0,khr=0.1 --free r0 --sources keymark-only --km-fix --no-max-ceiling --no-max-penalty"
+    extra: ""
+  - name: "SVK4-J-4c-voleff"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 0 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --fan-tie 1.0 --cv-range 0.01,0.045 --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --fix fw=3,hzs=1 --free ks,r0 --sources keymark-only --km-fix --no-max-ceiling --no-max-penalty --w-voleff 10"
+    extra: ""
+  - name: "SVK4-J-4d-all"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 0 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --fan-tie 1.0 --cv-range 0.01,0.045 --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --fix fw=3,hzs=1,ks=0,khr=0.1 --free r0 --sources keymark-only --km-fix --no-max-ceiling --no-max-penalty --e1-rel 0.11,0.14 --w-voleff 10"
+    extra: ""
+  - name: "SVK4-L-1cert"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models WDG05LE5,WDG07LE5,WDG09LE5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 0 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --cv-range 0.01,0.045 --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --fix fw=3,hzs=1 --free ks,r0 --sources keymark-cert --cert --cert-nofrost --no-max-ceiling --no-max-penalty"
+    extra: ""
+  - name: "SVK4-L-2a-b"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models WDG05LE5,WDG07LE5,WDG09LE5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 0 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --cv-range 0.01,0.045 --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --fix fw=3,hzs=1 --free ks,r0,b --sources keymark-only --no-max-ceiling --no-max-penalty"
+    extra: ""
+  - name: "SVK4-L-2b-ua"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models WDG05LE5,WDG07LE5,WDG09LE5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 0 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --cv-range 0.01,0.045 --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --fix fw=3,hzs=1 --free ks,r0,ua --sources keymark-only --no-max-ceiling --no-max-penalty"
+    extra: ""
+  - name: "SVK4-L-2c-split"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models WDG05LE5,WDG07LE5,WDG09LE5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 0 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --cv-range 0.01,0.045 --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --fix fw=3,hzs=1 --free ks,r0,split --sources keymark-only --no-max-ceiling --no-max-penalty"
+    extra: ""
+  - name: "SVK4-L-3a-r0k03"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models WDG05LE5,WDG07LE5,WDG09LE5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 0 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --cv-range 0.01,0.045 --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --fix fw=3,hzs=1,r0k=0.3 --free ks,r0 --sources keymark-only --no-max-ceiling --no-max-penalty"
+    extra: ""
+  - name: "SVK4-L-3b-r0k"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models WDG05LE5,WDG07LE5,WDG09LE5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 0 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --cv-range 0.01,0.045 --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --fix fw=3,hzs=1 --free ks,r0,r0k --sources keymark-only --no-max-ceiling --no-max-penalty"
+    extra: ""
+  - name: "SVK4-L-4a-curv"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models WDG05LE5,WDG07LE5,WDG09LE5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 0 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --cv-range 0.01,0.045 --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --fix fw=3,hzs=1 --free ks,r0 --sources keymark-only --no-max-ceiling --no-max-penalty --e1-rel 0.11,0.14"
+    extra: ""
+  - name: "SVK4-L-4b-khr"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models WDG05LE5,WDG07LE5,WDG09LE5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 0 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --cv-range 0.01,0.045 --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --fix fw=3,hzs=1,ks=0,khr=0.1 --free r0 --sources keymark-only --no-max-ceiling --no-max-penalty"
+    extra: ""
+  - name: "SVK4-L-4d-all"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models WDG05LE5,WDG07LE5,WDG09LE5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 0 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --cv-range 0.01,0.045 --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --fix fw=3,hzs=1,ks=0,khr=0.1 --free r0 --sources keymark-only --no-max-ceiling --no-max-penalty --e1-rel 0.11,0.14"
+    extra: ""

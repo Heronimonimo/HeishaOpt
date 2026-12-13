@@ -188,6 +188,15 @@ _res = [({"src": "pan", "model": "A", "ta": 2.0, "p": 1.0}, 1.1, 30.0, None),
 _cs = M.climate_scores(_res)                    # 2 °C: 320 h shared by the two Panasonic cells; -7 °C: 24 h; -20 °C out
 assert _cs["hours"]["pan"] == {"n": 3, "n_out": 1, "mape": 10.0, "bias": 10.0}, _cs
 assert abs(_cs["hours"]["all"]["bias"] - (320 * 10 - 24 * 10) / 344) < 0.01 and _cs["energy"]["keymark"]["mape"] == 10.0
+# SVK4 options: defaults reproduce; the UA condenser is the LMTD form; e1/e0 bounded
+import math as _m
+assert M.cond_temp({"b": 3.0}, 7.0, 35.0, 30.0, 5.0) == 35.0 + 3 + 3.0 * (7.0 / 5.0) * 0.5
+assert abs(M.cond_temp({"ua": 2.0}, 7.0, 35.0, 30.0, 5.0) - (_m.exp(10 / 7) * 35 - 30) / (_m.exp(10 / 7) - 1)) < 1e-9
+assert _cop(dict(_pj, r0k=0.0, khr=0.0), 8.0, 7, 35) == _cop(_pj, 8.0, 7, 35)
+assert _cop(dict(_pj, khr=0.1), 9.0, -7, 35) < _cop(_pj, 9.0, -7, 35)
+_un = M.make_unpack({"r0k", "ua"}, {"_fixed": (), "e1_rel": (0.11, 0.14)})
+_pp = _un[1]([0.04, 0.8, 0.5, 0.45, 0.2, 0.9, 30.0])
+assert abs(_pp["e1"] - 0.14 * 0.8) < 1e-12 and _pp["r0k"] == 0.6 and _pp["ua"] == 15.0, _pp
 print("leak term ok")
 
 # ---- validate_oem: bias by coarse outdoor / outlet bands (owner, 13 Dec)

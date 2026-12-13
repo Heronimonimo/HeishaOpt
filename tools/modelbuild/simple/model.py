@@ -16,6 +16,13 @@ function (power) evaluates any variant:
                      fixed peak until 13 Dec 2026; bounds 2.0–4.5). A fixed-geometry compressor has its best ratio
                      (valve and flow losses dominate the small work at low r, leakage and heat transfer at high r);
                      symmetric in ln r because the losses scale with the ratio, not the pressure difference
+  --free r0k         the peak ratio moves with speed: r0(f) = r0·(f/60)^r0k (r0 = the 60 Hz peak; 0–0.6)
+  --fix khr=V        peak efficiency falls above 60 Hz: η_is −= e0·khr·((f − 60)/30)² for f > 60 (khr = the relative
+                     drop at 90 Hz; GMCC maps: flat 30–60 Hz, −5..−15 % at 90 Hz)
+  --e1-rel LO,HI     the curvature relative to the peak, e1/e0, bounded (GMCC maps: 0.11–0.14 at 30–60 Hz)
+  --w-voleff W       soft anchor: W·Σ ln(η_vol / map)² at the VOL_EFF_CHECK points (R32: GMCC, ratio 6.75)
+  --free ua          condenser as a heat exchanger: Tc from the outlet, the return and a fitted UA (kW/K) with the
+                     water's log-mean temperature difference, instead of outlet + 3 K + b·q/xref·(1 − split)
   --free kleak       internal leakage discharge → suction, independent of speed (orifice: ṁ_leak ∝ √(ρ_dis·Δp));
                      kleak = the leak as a share of the 50 Hz swept mass flow at Te 0 / Tc 40 °C. Capacity on the
                      net flow, power on the gross flow (the leaked gas is compressed again); default 0 = no leak;
@@ -115,8 +122,8 @@ SPEED_OPTIONS = {'none': '', 'ks': 'ks', 'ks1': 'ks1', 'kvks': 'kv,ks', 'kv1ks':
                  'klkvks': 'kl,kv,ks', 'pf': 'pf', 'klpf': 'kl,pf'}
 SPEED_TERMS = ('kv', 'kv1', 'kl', 'ks', 'ks1', 'pf')
 SPEED_SCALE = {'kv': 0.05, 'kv1': 0.05, 'kl': 0.05, 'ks': 0.05, 'ks1': 0.05, 'pf': 0.05}
-START = {**{'fan_sc': 1.0, 'ue': 0.8, 'fw': 3.0, 'dpow': 1.0, 'dt0': 1.0, 'dtw': 8.0, 'pfac': 1.0, 'kw': 0.08, 't0': 0.0, 'tdis': 105.0, 'fm_MDC07J3E5_c': 75.0, 'fm_MDC07J3E5_m': 60.0, 'fm_MDC07J3E5_w': 55.0, 'fm_MDC09J3E5_c': 85.0, 'fm_MDC09J3E5_m': 65.0, 'fm_MDC09J3E5_w': 68.0, 'eps': 0.7, 'a1': 0.0, 'asc': 2.0, 'kdt': 0.3, 'wl': 0.05, 'kq': 0.03, 'sh': 5.0, 'b': 3.0, 'split': 0.5, 'fan0': 0.03, 'fs_MDC07J3E5': 1.1, 'fs_MDC09J3E5': 1.2}, 'kl': 0.02, 'kleak': 0.03, 'r0': 3.0, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.3, 'kv1': 0.03, 'cv': 0.04, 'e0': 0.80, 'e1': 0.30, 'g': 0.45, 'd': 0.2, 'hzs': 1.0, 'kv': 0.03, 'ks': 0.05}
-STEP = {**{'fan_sc': 0.1, 'ue': 0.2, 'fw': 1.0, 'dpow': 0.3, 'dt0': 2.0, 'dtw': 2.0, 'pfac': 0.05, 'kw': 0.03, 't0': 3.0, 'tdis': 8.0, 'fm_MDC07J3E5_c': 6.0, 'fm_MDC07J3E5_m': 6.0, 'fm_MDC07J3E5_w': 6.0, 'fm_MDC09J3E5_c': 6.0, 'fm_MDC09J3E5_m': 6.0, 'fm_MDC09J3E5_w': 6.0, 'eps': 0.15, 'a1': 0.05, 'asc': 1.0, 'kdt': 0.2, 'wl': 0.03, 'kq': 0.03, 'sh': 2.0, 'b': 1.0, 'split': 0.15, 'fan0': 0.015, 'fs_MDC07J3E5': 0.1, 'fs_MDC09J3E5': 0.1}, 'kl': 0.02, 'kleak': 0.03, 'r0': 0.5, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.2, 'kv1': 0.03, 'cv': 0.02, 'e0': 0.05, 'e1': 0.1, 'g': 0.15, 'd': 0.05, 'hzs': 0.08, 'kv': 0.04, 'ks': 0.04}
+START = {**{'fan_sc': 1.0, 'ue': 0.8, 'fw': 3.0, 'dpow': 1.0, 'dt0': 1.0, 'dtw': 8.0, 'pfac': 1.0, 'kw': 0.08, 't0': 0.0, 'tdis': 105.0, 'fm_MDC07J3E5_c': 75.0, 'fm_MDC07J3E5_m': 60.0, 'fm_MDC07J3E5_w': 55.0, 'fm_MDC09J3E5_c': 85.0, 'fm_MDC09J3E5_m': 65.0, 'fm_MDC09J3E5_w': 68.0, 'eps': 0.7, 'a1': 0.0, 'asc': 2.0, 'kdt': 0.3, 'wl': 0.05, 'kq': 0.03, 'sh': 5.0, 'b': 3.0, 'split': 0.5, 'fan0': 0.03, 'fs_MDC07J3E5': 1.1, 'fs_MDC09J3E5': 1.2}, 'kl': 0.02, 'kleak': 0.03, 'r0': 3.0, 'r0k': 0.2, 'ua': 2.0, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.3, 'kv1': 0.03, 'cv': 0.04, 'e0': 0.80, 'e1': 0.30, 'g': 0.45, 'd': 0.2, 'hzs': 1.0, 'kv': 0.03, 'ks': 0.05}
+STEP = {**{'fan_sc': 0.1, 'ue': 0.2, 'fw': 1.0, 'dpow': 0.3, 'dt0': 2.0, 'dtw': 2.0, 'pfac': 0.05, 'kw': 0.03, 't0': 3.0, 'tdis': 8.0, 'fm_MDC07J3E5_c': 6.0, 'fm_MDC07J3E5_m': 6.0, 'fm_MDC07J3E5_w': 6.0, 'fm_MDC09J3E5_c': 6.0, 'fm_MDC09J3E5_m': 6.0, 'fm_MDC09J3E5_w': 6.0, 'eps': 0.15, 'a1': 0.05, 'asc': 1.0, 'kdt': 0.2, 'wl': 0.03, 'kq': 0.03, 'sh': 2.0, 'b': 1.0, 'split': 0.15, 'fan0': 0.015, 'fs_MDC07J3E5': 0.1, 'fs_MDC09J3E5': 0.1}, 'kl': 0.02, 'kleak': 0.03, 'r0': 0.5, 'r0k': 0.1, 'ua': 0.5, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.2, 'kv1': 0.03, 'cv': 0.02, 'e0': 0.05, 'e1': 0.1, 'g': 0.15, 'd': 0.05, 'hzs': 0.08, 'kv': 0.04, 'ks': 0.04}
 LEGACY_FAN_TIE = ('MDC07J3E5', 'MDC09J3E5')    # parameter sets from before --fan-tie-models (SVA rounds): the 9J on the 7J
 PER_MODEL = ('fs_', 'off_', 'fm_')             # parameter prefixes that belong to one Model (fs_<code>, off_<code>, fm_<code>_<band>)
 
@@ -277,7 +284,8 @@ def _state(par, te, tc, f):
     s2 = (f / 50.0) ** 2
     etav = max(0.15, 1 - par['cv'] * (r ** (1 / 1.15) - 1) - par.get('kv', 0.0) * s2 - par.get('kv1', 0.0) * f / 50.0
                - par.get('kl', 0.0) * (50.0 / max(f, 5.0)) * (r - 1) / 3)
-    etai = max(0.2, par['e0'] - par['e1'] * (math.log(r) - math.log(par.get('r0', 3.0))) ** 2 - par.get('ks', 0.0) * s2
+    etai = max(0.2, par['e0'] - par['e1'] * (math.log(r) - math.log(par.get('r0', 3.0) * ((f / 60.0) ** par['r0k'] if par.get('r0k') else 1.0))) ** 2
+               - par['e0'] * par.get('khr', 0.0) * (max(0.0, f - 60.0) / 30.0) ** 2 - par.get('ks', 0.0) * s2
                - par.get('ks1', 0.0) * f / 50.0)
     return pc, etav, etai
 
@@ -327,7 +335,7 @@ def vol_eff(par, te, tc, f) -> float:
     return etav - _leak(par, te, tc, f, rho)
 
 
-def vol_eff_check(par) -> dict | None:
+def vol_eff_check(par, raw=False) -> dict | None:
     """{'ratio', 'model': {Hz: η_vol}, 'map': {Hz: η_vol}, 'band', 'in_band', 'source'} for a Series whose refrigerant
     has a VOL_EFF_CHECK; None otherwise."""
     c = None
@@ -336,7 +344,9 @@ def vol_eff_check(par) -> dict | None:
             c = c_
     if c is None:
         return None
-    mod = {f: round(vol_eff(par, c['te'], c['tc'], f), 3) for f in c['hz']}
+    mod = {f: vol_eff(par, c['te'], c['tc'], f) for f in c['hz']}
+    if not raw:
+        mod = {f: round(v, 3) for f, v in mod.items()}
     return {'ratio': round(RF.psat(c['tc']) / RF.psat(c['te']), 2), 'model': mod, 'map': c['hz'], 'band': c['band'],
             'in_band': all(c['band'][0] - 0.005 <= v <= c['band'][1] + 0.005 for v in mod.values()), 'source': c['source']}
 
@@ -458,7 +468,7 @@ def power_at_max(par, x, xref):
         return p, qq, fm
     cap = par.get('tdis')
     if cap:
-        tc = x['tw'] + 3 + par['b'] * x['q'] / xref * (1 - par.get('split', 0.5))
+        tc = cond_temp(par, x['q'], x['tw'], x.get('tret'), xref)
         if discharge_temp(par, te, tc, fm) > cap:
             lo, hi = 15.0, fm
             for _ in range(8):
@@ -471,6 +481,17 @@ def power_at_max(par, x, xref):
             fm = lo
             p, qq, te = run(fm)
     return p, qq, fm
+
+
+def cond_temp(par, q, tw, tret, xref):
+    """°C condensing: outlet + 3 + b·x·(1 − split), or with ua (--free ua) the plate exchanger's LMTD: the water from
+    tret to tw against a constant tc, Q = UA·LMTD → tc = (E·tw − tret) / (E − 1), E = exp(UA·(tw − tret) / Q)."""
+    ua = par.get('ua')
+    if not ua:
+        return tw + 3 + par['b'] * (q / xref) * (1 - par.get('split', 0.5))
+    tr = min(tw - 0.5, tw - 5.0 if tret is None else tret)
+    e = math.exp(min(50.0, ua * (tw - tr) / max(q, 0.05)))
+    return (e * tw - tr) / (e - 1)
 
 
 def liquid_temp(par, tc, tw, tret):
@@ -525,7 +546,7 @@ def power(par, q, ta, tw, rh, xref=5.0, f_fixed=None, gs=None, model=None, tret=
     """(electricity kW, frequency Hz, Te °C); with f_fixed: (electricity, heat at f_fixed, Te)."""
     x = q / xref
     b, sp = par['b'], par.get('split', 0.5)
-    tc = tw + 3 + b * x * (1 - sp)
+    tc = cond_temp(par, q, tw, tret, xref)
     tl = liquid_temp(par, tc, tw, tret)
     qe, f = q * 0.75, f_fixed or q / 0.15
     ts = None                                    # the coil surface: from the second pass on
@@ -600,7 +621,7 @@ def datasheet(par):
 
 def make_unpack(free, fixed):
     names = [n for n in BASE if n not in fixed.get('_fixed', ())] + \
-        [n for n in ('fan_sc', 'hzs', 'kv', 'ks', 'ki', 'kv1', 'kl', 'ks1', 'kleak', 'r0', 'pf', 'fan0', 'wl', 'kq', 'sh', 'b', 'split', 'asc', 'kdt', 'eps', 'a1', 'tdis', 'kw', 't0', 'pfac', 'dpow', 'dt0', 'dtw', 'fw', 'ue') if n in free] + \
+        [n for n in ('fan_sc', 'hzs', 'kv', 'ks', 'ki', 'kv1', 'kl', 'ks1', 'kleak', 'r0', 'r0k', 'ua', 'pf', 'fan0', 'wl', 'kq', 'sh', 'b', 'split', 'asc', 'kdt', 'eps', 'a1', 'tdis', 'kw', 't0', 'pfac', 'dpow', 'dt0', 'dtw', 'fw', 'ue') if n in free] + \
         sorted(n for n in free if n.startswith('fm_')) + \
         sorted(n for n in free if n.startswith('off_') or n.startswith('fs_'))
 
@@ -629,6 +650,13 @@ def make_unpack(free, fixed):
                 par[n] = min(0.5, abs(par[n]))
         if 'r0' in free:
             par['r0'] = min(4.5, max(2.0, abs(par['r0'])))
+        if 'r0k' in free:
+            par['r0k'] = min(0.6, abs(par['r0k']))
+        if 'ua' in free:
+            par['ua'] = min(15.0, max(0.3, abs(par['ua'])))
+        if par.get('e1_rel'):                        # --e1-rel: the curvature relative to the peak efficiency
+            lo_, hi_ = par['e1_rel']
+            par['e1'] = min(hi_ * par['e0'], max(lo_ * par['e0'], par['e1']))
         if 'kleak' in free:
             par['kleak'] = min(par['kleak'], leak_cap(par))
         if 'wl' in free:
@@ -778,6 +806,10 @@ def cost(par, pts, xref, w_ds):
                 s += (math.log(f / mx) * 3) ** 2
         if OPT['pmax'] and x.get('pmax') and p > x['pmax'] * 1.02:
             s += (math.log(p / x['pmax']) * 3) ** 2
+    if OPT.get('w_voleff'):                          # --w-voleff: the reference map's η_vol as a soft anchor
+        vc = vol_eff_check(par, raw=True)
+        if vc:
+            s += OPT['w_voleff'] * sum(math.log(max(1e-3, vc['model'][f]) / vc['map'][f]) ** 2 for f in vc['map'])
     if w_ds > 0 and v9.DS is not None:
         try:
             qd, pd = datasheet(par)
@@ -1076,9 +1108,10 @@ def main():
     ap.add_argument('--cv-range', default='0.01,0.045')
     ap.add_argument('--fix', default='')
     ap.add_argument('--weight-climate', default='')
-    ap.add_argument('--sources', default='all', choices=['all', 'keymark', 'keymark-only', 'panasonic'],
+    ap.add_argument('--sources', default='all', choices=['all', 'keymark', 'keymark-only', 'keymark-cert', 'panasonic'],
                     help='keymark: KEYMARK + the Panasonic cells equal to the rated / declared points; keymark-only: '
-                         'KEYMARK points only (no Panasonic cell at all)')
+                         'KEYMARK points only (no Panasonic cell at all); keymark-cert: KEYMARK + Panasonic\'s EN 14511 '
+                         'A2/W35 declaration (--cert)')
     ap.add_argument('--no-max-penalty', action='store_true',
                     help='no soft upper-frequency penalty (with --no-max-ceiling and no --pin-max: no maximum at all)')
     ap.add_argument('--pan-flow', default='dt5', choices=['dt5', 'rated'])
@@ -1101,6 +1134,8 @@ def main():
     ap.add_argument('--skip-low-maxhz', action='store_true')
     ap.add_argument('--iter', type=int, default=4000)
     ap.add_argument('--starts', type=int, default=3)
+    ap.add_argument('--e1-rel', default='', help='LO,HI: bounds of e1/e0 (the curvature relative to the peak)')
+    ap.add_argument('--w-voleff', type=float, default=0.0, help='weight of the η_vol soft anchor (VOL_EFF_CHECK)')
     ap.add_argument('--score-only', default='', help='params JSON: no fit; score the set on its own models and options '
                     '(the file\'s opt; options it predates off) and write the summary as a fit would')
     ap.add_argument('--anchor-only', default='', help='params JSON: no fit; the anchor study (anchor.py) on its residuals')
@@ -1141,6 +1176,9 @@ def main():
     for kv_ in filter(None, a.fix.split(',')):
         k_, v_ = kv_.split('=')
         fixed[k_] = float(v_)
+    if a.e1_rel:
+        fixed['e1_rel'] = tuple(float(v) for v in a.e1_rel.split(','))
+    OPT['w_voleff'] = a.w_voleff
     fixed['sc_mode'] = {'fixed': 0, 'ret': 1, 'lin': 2, 'eps': 3, 'rettw': 4}[a.sc_mode]
     fixed['_fixed'] = tuple(k.split('=')[0] for k in filter(None, a.fix.split(',')))
     if a.model_airflow:                              # stored with the set: validate_oem / build_maps use it as is
@@ -1171,6 +1209,7 @@ def main():
         pts_all = [x for x in pts_all if x['model'] not in base_doc['models']]
     pts = [x for x in pts_all if x['model'] != a.holdout_model and
            (a.sources == 'all' or (a.sources == 'keymark' and x.get('rated')) or
+            (a.sources == 'keymark-cert' and x.get('cert') == 'A2W35') or
             (x['src'] == 'pan' or x.get('was') == 'pan') == (a.sources == 'panasonic')) and x['ta'] >= a.tmin]
     OPT['tmin'] = a.tmin
     set_weights(pts, a.weight_climate, a.weight_floor, a.w_part)
