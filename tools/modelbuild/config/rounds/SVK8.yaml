@@ -1,19 +1,12 @@
 # Round SVK8 (13 Dec 2026, owner): r0k on for both Series or off for both. SVK6 1a (copper loss kcu, r0 free) with
-# J: r0k=0.3 ON (peak pressure ratio r0 (f/60)^0.3), L: r0k OFF; all other flags identical to SVK6 1a. Tables only.
+# L: r0k OFF; all other flags identical to SVK6 1a. Tables only. Owner (13 Dec): r0k off and removed, so the J job
+# (r0k on) was dropped before the round ran; L 1a without r0k is the L candidate "SVK8 L 1a".
 round: "SVK8"
-note: "SVK8 (13 Dec 2026): SVK6 1a with r0k swapped (J on, L off); tables only, comparison."
+note: "SVK8 (13 Dec 2026): SVK6 1a for L without r0k (the L candidate); tables only."
 series: "L"
 rows: 0
 outer: 1
 jobs:
-  - name: "SVK8-J-1a-kcu-r0k"
-    module: "simple.model"
-    units: [644]
-    interval: 60
-    python: "3.12"
-    rows: 0
-    flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 0 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --fan-tie 1.0 --cv-range 0.01,0.045 --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --fix fw=3,hzs=1,ks=0,khr=0.1,r0k=0.3 --free r0,kcu --sources keymark-only --km-fix --no-max-ceiling --no-max-penalty"
-    extra: ""
   - name: "SVK8-L-1a-kcu-nor0k"
     module: "simple.model"
     units: [644]

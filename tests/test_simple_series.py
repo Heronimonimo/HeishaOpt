@@ -192,11 +192,11 @@ assert abs(_cs["hours"]["all"]["bias"] - (320 * 10 - 24 * 10) / 344) < 0.01 and 
 import math as _m
 assert M.cond_temp({"b": 3.0}, 7.0, 35.0, 30.0, 5.0) == 35.0 + 3 + 3.0 * (7.0 / 5.0) * 0.5
 assert abs(M.cond_temp({"ua": 2.0}, 7.0, 35.0, 30.0, 5.0) - (_m.exp(10 / 7) * 35 - 30) / (_m.exp(10 / 7) - 1)) < 1e-9
-assert _cop(dict(_pj, r0k=0.0, khr=0.0), 8.0, 7, 35) == _cop(_pj, 8.0, 7, 35)
+assert _cop(dict(_pj, khr=0.0), 8.0, 7, 35) == _cop(_pj, 8.0, 7, 35)
 assert _cop(dict(_pj, khr=0.1), 9.0, -7, 35) < _cop(_pj, 9.0, -7, 35)
-_un = M.make_unpack({"r0k", "ua"}, {"_fixed": (), "e1_rel": (0.11, 0.14)})
-_pp = _un[1]([0.04, 0.8, 0.5, 0.45, 0.2, 0.9, 30.0])
-assert abs(_pp["e1"] - 0.14 * 0.8) < 1e-12 and _pp["r0k"] == 0.6 and _pp["ua"] == 15.0, _pp
+_un = M.make_unpack({"ua"}, {"_fixed": (), "e1_rel": (0.11, 0.14)})
+_pp = _un[1]([0.04, 0.8, 0.5, 0.45, 0.2, 30.0])
+assert abs(_pp["e1"] - 0.14 * 0.8) < 1e-12 and _pp["ua"] == 15.0, _pp
 for _ex in ({"kcu": 0.0}, {"ts0": 0.0}, {"ush": 0.0}, {"ksc": 0.0}):        # SVK6 terms: 0 reproduces the set
     assert _cop(dict(_pj, **_ex), 3.0, 2, 55) == _cop(_pj, 3.0, 2, 55), _ex
 assert _cop(dict(_pj, ush=0.004), 2.0, 7, 55) < _cop(_pj, 2.0, 7, 55)               # shell loss costs heat
