@@ -1,0 +1,59 @@
+# Round MAPS4 (13 Dec 2026, owner): unit maps 2026.12.13-1 from the SVP3 sets on CoolProp states, BUILD ONLY (not
+# published: the owner reviews first). J from svp3_j_a (fit switch km_fix), L from svp3_l_a (no km_fix; "props" is a
+# harmless switch so the option list is not empty) - the first L maps. Same format, grid and header as MAPS3
+# (2026.12.11-3): electronics in the values, frequency steps in the header. One build_maps job per Model.
+round: "MAPS4"
+props: "coolprop"
+note: "MAPS4 (13 Dec 2026): maps 2026.12.13-1 from svp3_j_a / svp3_l_a, built, not published."
+series: "L"
+rows: 0
+outer: 1
+jobs:
+  - name: "MAPS4-MDC05J3E5"
+    module: "build_maps"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/simple/params/svp3_j_a.json --models MDC05J3E5 --opts km_fix --map-version 2026.12.13-1"
+    extra: ""
+  - name: "MAPS4-MDC07J3E5"
+    module: "build_maps"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/simple/params/svp3_j_a.json --models MDC07J3E5 --opts km_fix --map-version 2026.12.13-1"
+    extra: ""
+  - name: "MAPS4-MDC09J3E5"
+    module: "build_maps"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/simple/params/svp3_j_a.json --models MDC09J3E5 --opts km_fix --map-version 2026.12.13-1"
+    extra: ""
+  - name: "MAPS4-WDG05LE5"
+    module: "build_maps"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/simple/params/svp3_l_a.json --models WDG05LE5 --opts props --map-version 2026.12.13-1"
+    extra: ""
+  - name: "MAPS4-WDG07LE5"
+    module: "build_maps"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/simple/params/svp3_l_a.json --models WDG07LE5 --opts props --map-version 2026.12.13-1"
+    extra: ""
+  - name: "MAPS4-WDG09LE5"
+    module: "build_maps"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/simple/params/svp3_l_a.json --models WDG09LE5 --opts props --map-version 2026.12.13-1"
+    extra: ""
