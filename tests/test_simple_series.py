@@ -178,6 +178,9 @@ assert abs(_un[1](_th)["kleak"] - _cap) < 1e-12 and 0.02 < _cap < 0.04, _cap
 # the volumetric-efficiency check against the GMCC R32 map (ratio ~6.7): SVK1 J 0.787 at every Hz
 _vc = M.vol_eff_check(_pj)
 assert _vc["ratio"] == 6.75 and _vc["model"][30.0] == 0.787 and not _vc["in_band"], _vc
+assert _cop(_pj, 3.0, -7, 55) == _cop(dict(_pj, r0=3.0), 3.0, -7, 55)             # --free r0: default 3 = old form
+assert _cop(dict(_pj, r0=2.5), 3.0, -7, 55) < _cop(_pj, 3.0, -7, 55)               # peak lower: high ratio costs more
+assert M.make_unpack({"r0"}, {"_fixed": ()})[1]([0.04, 0.8, 0.3, 0.45, 0.2, 9.0])["r0"] == 4.5
 print("leak term ok")
 
 # ---- validate_oem: bias by coarse outdoor / outlet bands (owner, 13 Dec)
