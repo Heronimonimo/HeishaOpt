@@ -197,6 +197,19 @@ for p in ("strings.json", "translations/en.json"):
 # the icon set defines the sidebar icon; without it (old frontend API missing) the panel falls back to the mdi icon
 ICONS_JS = open(os.path.join(FE, "heishaopt-icons.js"), encoding="utf-8").read()
 assert "customIconsets.heishaopt" in ICONS_JS and "logo:" in ICONS_JS
+# HA draws icons with the nonzero fill rule: the H must wind opposite to the rounded square, else it is no hole and the
+# sidebar shows a blank square (13 Dec 2026, after the 12 Dec tilt redrew the H clockwise)
+import re as _re
+_d = _re.search(r'logo: "([^"]+)"', ICONS_JS).group(1)
+def _area(sub):
+    n = [float(x) for x in _re.findall(r"-?[\d.]+", sub)]
+    p = list(zip(n[0::2], n[1::2]))
+    return sum(p[i][0] * p[(i + 1) % len(p)][1] - p[(i + 1) % len(p)][0] * p[i][1] for i in range(len(p))) / 2
+_subs = [x for x in _d.split("M") if x.strip()]
+assert len(_subs) == 2, len(_subs)
+_box = [(6, 2), (18, 2), (22, 6), (22, 18), (18, 22), (6, 22), (2, 18), (2, 6)]   # the rounded square's corners, same order
+_box_a = sum(_box[i][0] * _box[(i + 1) % 8][1] - _box[(i + 1) % 8][0] * _box[i][1] for i in range(8)) / 2
+assert _subs[0].startswith("6 2h12") and _box_a > 0 and _area(_subs[1]) < 0, "the H must wind opposite to the square"
 for f in ("icon.png", "icon@2x.png", "dark_icon.png", "dark_icon@2x.png",
           "logo.png", "logo@2x.png", "dark_logo.png", "dark_logo@2x.png"):
     assert os.path.isfile(os.path.join(PKG, "brand", f)), f
