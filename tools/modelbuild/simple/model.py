@@ -23,6 +23,11 @@ function (power) evaluates any variant:
   --w-voleff W       soft anchor: W·Σ ln(η_vol / map)² at the VOL_EFF_CHECK points (R32: GMCC, ratio 6.75)
   --free ua          condenser as a heat exchanger: Tc from the outlet, the return and a fitted UA (kW/K) with the
                      water's log-mean temperature difference, instead of outlet + 3 K + b·q/xref·(1 − split)
+  --free kcu         motor/inverter copper loss ∝ torque² (∝ I²): + kcu·(50·P_shaft/f)² kW (P_shaft kW at f Hz)
+  --free ts0         frost ramp position: the deposit counts from coil surface ts0 °C (ramp form: min(1, (ts0 − Ts)/fw))
+  --free ush         compressor shell heat loss (kW/K) to the outdoor air: ush·(T_discharge − Ta), lost from the heat;
+                     a fixed loss, so a larger share at low speed and high discharge temperature
+  --free ksc         subcooling shrinking at high condensing temperature (flash gas): liquid + ksc·(Tc − 40) K
   --free kleak       internal leakage discharge → suction, independent of speed (orifice: ṁ_leak ∝ √(ρ_dis·Δp));
                      kleak = the leak as a share of the 50 Hz swept mass flow at Te 0 / Tc 40 °C. Capacity on the
                      net flow, power on the gross flow (the leaked gas is compressed again); default 0 = no leak;
@@ -122,8 +127,8 @@ SPEED_OPTIONS = {'none': '', 'ks': 'ks', 'ks1': 'ks1', 'kvks': 'kv,ks', 'kv1ks':
                  'klkvks': 'kl,kv,ks', 'pf': 'pf', 'klpf': 'kl,pf'}
 SPEED_TERMS = ('kv', 'kv1', 'kl', 'ks', 'ks1', 'pf')
 SPEED_SCALE = {'kv': 0.05, 'kv1': 0.05, 'kl': 0.05, 'ks': 0.05, 'ks1': 0.05, 'pf': 0.05}
-START = {**{'fan_sc': 1.0, 'ue': 0.8, 'fw': 3.0, 'dpow': 1.0, 'dt0': 1.0, 'dtw': 8.0, 'pfac': 1.0, 'kw': 0.08, 't0': 0.0, 'tdis': 105.0, 'fm_MDC07J3E5_c': 75.0, 'fm_MDC07J3E5_m': 60.0, 'fm_MDC07J3E5_w': 55.0, 'fm_MDC09J3E5_c': 85.0, 'fm_MDC09J3E5_m': 65.0, 'fm_MDC09J3E5_w': 68.0, 'eps': 0.7, 'a1': 0.0, 'asc': 2.0, 'kdt': 0.3, 'wl': 0.05, 'kq': 0.03, 'sh': 5.0, 'b': 3.0, 'split': 0.5, 'fan0': 0.03, 'fs_MDC07J3E5': 1.1, 'fs_MDC09J3E5': 1.2}, 'kl': 0.02, 'kleak': 0.03, 'r0': 3.0, 'r0k': 0.2, 'ua': 2.0, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.3, 'kv1': 0.03, 'cv': 0.04, 'e0': 0.80, 'e1': 0.30, 'g': 0.45, 'd': 0.2, 'hzs': 1.0, 'kv': 0.03, 'ks': 0.05}
-STEP = {**{'fan_sc': 0.1, 'ue': 0.2, 'fw': 1.0, 'dpow': 0.3, 'dt0': 2.0, 'dtw': 2.0, 'pfac': 0.05, 'kw': 0.03, 't0': 3.0, 'tdis': 8.0, 'fm_MDC07J3E5_c': 6.0, 'fm_MDC07J3E5_m': 6.0, 'fm_MDC07J3E5_w': 6.0, 'fm_MDC09J3E5_c': 6.0, 'fm_MDC09J3E5_m': 6.0, 'fm_MDC09J3E5_w': 6.0, 'eps': 0.15, 'a1': 0.05, 'asc': 1.0, 'kdt': 0.2, 'wl': 0.03, 'kq': 0.03, 'sh': 2.0, 'b': 1.0, 'split': 0.15, 'fan0': 0.015, 'fs_MDC07J3E5': 0.1, 'fs_MDC09J3E5': 0.1}, 'kl': 0.02, 'kleak': 0.03, 'r0': 0.5, 'r0k': 0.1, 'ua': 0.5, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.2, 'kv1': 0.03, 'cv': 0.02, 'e0': 0.05, 'e1': 0.1, 'g': 0.15, 'd': 0.05, 'hzs': 0.08, 'kv': 0.04, 'ks': 0.04}
+START = {**{'fan_sc': 1.0, 'ue': 0.8, 'fw': 3.0, 'dpow': 1.0, 'dt0': 1.0, 'dtw': 8.0, 'pfac': 1.0, 'kw': 0.08, 't0': 0.0, 'tdis': 105.0, 'fm_MDC07J3E5_c': 75.0, 'fm_MDC07J3E5_m': 60.0, 'fm_MDC07J3E5_w': 55.0, 'fm_MDC09J3E5_c': 85.0, 'fm_MDC09J3E5_m': 65.0, 'fm_MDC09J3E5_w': 68.0, 'eps': 0.7, 'a1': 0.0, 'asc': 2.0, 'kdt': 0.3, 'wl': 0.05, 'kq': 0.03, 'sh': 5.0, 'b': 3.0, 'split': 0.5, 'fan0': 0.03, 'fs_MDC07J3E5': 1.1, 'fs_MDC09J3E5': 1.2}, 'kl': 0.02, 'kleak': 0.03, 'r0': 3.0, 'r0k': 0.2, 'ua': 2.0, 'kcu': 0.01, 'ts0': 0.0, 'ush': 0.002, 'ksc': 0.1, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.3, 'kv1': 0.03, 'cv': 0.04, 'e0': 0.80, 'e1': 0.30, 'g': 0.45, 'd': 0.2, 'hzs': 1.0, 'kv': 0.03, 'ks': 0.05}
+STEP = {**{'fan_sc': 0.1, 'ue': 0.2, 'fw': 1.0, 'dpow': 0.3, 'dt0': 2.0, 'dtw': 2.0, 'pfac': 0.05, 'kw': 0.03, 't0': 3.0, 'tdis': 8.0, 'fm_MDC07J3E5_c': 6.0, 'fm_MDC07J3E5_m': 6.0, 'fm_MDC07J3E5_w': 6.0, 'fm_MDC09J3E5_c': 6.0, 'fm_MDC09J3E5_m': 6.0, 'fm_MDC09J3E5_w': 6.0, 'eps': 0.15, 'a1': 0.05, 'asc': 1.0, 'kdt': 0.2, 'wl': 0.03, 'kq': 0.03, 'sh': 2.0, 'b': 1.0, 'split': 0.15, 'fan0': 0.015, 'fs_MDC07J3E5': 0.1, 'fs_MDC09J3E5': 0.1}, 'kl': 0.02, 'kleak': 0.03, 'r0': 0.5, 'r0k': 0.1, 'ua': 0.5, 'kcu': 0.01, 'ts0': 1.0, 'ush': 0.002, 'ksc': 0.1, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.2, 'kv1': 0.03, 'cv': 0.02, 'e0': 0.05, 'e1': 0.1, 'g': 0.15, 'd': 0.05, 'hzs': 0.08, 'kv': 0.04, 'ks': 0.04}
 LEGACY_FAN_TIE = ('MDC07J3E5', 'MDC09J3E5')    # parameter sets from before --fan-tie-models (SVA rounds): the 9J on the 7J
 PER_MODEL = ('fs_', 'off_', 'fm_')             # parameter prefixes that belong to one Model (fs_<code>, off_<code>, fm_<code>_<band>)
 
@@ -501,6 +506,8 @@ def liquid_temp(par, tc, tw, tret):
         return None
     tret = min(tw - 0.5, tw - 5.0 if tret is None else tret)
     if mode == 1:
+        if par.get('ksc'):
+            return max(tret, min(tc - 1.0, tret + par.get('asc', 2.0) + par['ksc'] * max(0.0, tc - 40.0)))
         return max(tret, min(tc - 1.0, tret + par.get('asc', 2.0)))
     if mode == 3:       # effectiveness of the subcooling part: the approach ∝ (tc − T_return)
         return max(tret, min(tc - 1.0, tret + (1.0 - par.get('eps', 0.7)) * (tc - tret)))
@@ -535,7 +542,7 @@ def defrost_kw(par, pcomp, ta, rh, ts, geff, nofrost=False):
     else:
         fr = v9.frost_rate(ta, rh, ts) * 1000
     if form == 3:
-        fr *= min(1.0, max(0.0, -ts) / max(0.1, par.get('fw', 3.0)))
+        fr *= min(1.0, max(0.0, par.get('ts0', 0.0) - ts) / max(0.1, par.get('fw', 3.0)))
     if form == 1:
         return par['d'] * geff * fr
     lo = min(0.5, par['d'] * fr ** par.get('dpow', 1.0)) if fr > 0 else 0.0
@@ -561,12 +568,20 @@ def power(par, q, ta, tw, rh, xref=5.0, f_fixed=None, gs=None, model=None, tret=
         else:
             te = ts - 2 - b * x * sp
         qhz, phz = cycle(par, te, tc, f, tl)
-        f = f_fixed or q / qhz
-        qq = f * qhz
-        qe = max(0.05, qq - f * phz * 0.95)
+        if par.get('ush'):                       # shell loss: the compressor must make it up (heat = f·qhz − loss)
+            loss = par['ush'] * max(0.0, discharge_temp(par, te, tc, f) - ta)
+            f = f_fixed or (q + loss) / qhz
+            qg = f * qhz
+            qq = qg - loss
+        else:
+            f = f_fixed or q / qhz
+            qq = qg = f * qhz
+        qe = max(0.05, qg - f * phz * 0.95)
     fan = min(0.200, par.get('fan0', 0.020) * (rpm(par, f, ta, model) / 520.0) ** 3)
     pcomp = f * phz
     pcomp += par.get('pf', 0.0) * f / 50.0 + par.get('wl', 0.0) + par.get('kq', 0.0) * pcomp * pcomp
+    if par.get('kcu'):                           # copper loss ∝ torque² ∝ (shaft power / speed)²
+        pcomp += par['kcu'] * (50.0 * phz) ** 2
     p = pcomp + defrost_kw(par, pcomp, ta, rh, ts, geff, nofrost) + fan + 0.010
     return (p, f, te) if not f_fixed else (p, qq, te)
 
@@ -621,7 +636,7 @@ def datasheet(par):
 
 def make_unpack(free, fixed):
     names = [n for n in BASE if n not in fixed.get('_fixed', ())] + \
-        [n for n in ('fan_sc', 'hzs', 'kv', 'ks', 'ki', 'kv1', 'kl', 'ks1', 'kleak', 'r0', 'r0k', 'ua', 'pf', 'fan0', 'wl', 'kq', 'sh', 'b', 'split', 'asc', 'kdt', 'eps', 'a1', 'tdis', 'kw', 't0', 'pfac', 'dpow', 'dt0', 'dtw', 'fw', 'ue') if n in free] + \
+        [n for n in ('fan_sc', 'hzs', 'kv', 'ks', 'ki', 'kv1', 'kl', 'ks1', 'kleak', 'r0', 'r0k', 'ua', 'kcu', 'ts0', 'ush', 'ksc', 'pf', 'fan0', 'wl', 'kq', 'sh', 'b', 'split', 'asc', 'kdt', 'eps', 'a1', 'tdis', 'kw', 't0', 'pfac', 'dpow', 'dt0', 'dtw', 'fw', 'ue') if n in free] + \
         sorted(n for n in free if n.startswith('fm_')) + \
         sorted(n for n in free if n.startswith('off_') or n.startswith('fs_'))
 
@@ -654,6 +669,14 @@ def make_unpack(free, fixed):
             par['r0k'] = min(0.6, abs(par['r0k']))
         if 'ua' in free:
             par['ua'] = min(15.0, max(0.3, abs(par['ua'])))
+        if 'kcu' in free:
+            par['kcu'] = min(0.2, abs(par['kcu']))
+        if 'ts0' in free:
+            par['ts0'] = min(2.0, max(-4.0, par['ts0']))
+        if 'ush' in free:
+            par['ush'] = min(0.02, abs(par['ush']))
+        if 'ksc' in free:
+            par['ksc'] = min(1.0, abs(par['ksc']))
         if par.get('e1_rel'):                        # --e1-rel: the curvature relative to the peak efficiency
             lo_, hi_ = par['e1_rel']
             par['e1'] = min(hi_ * par['e0'], max(lo_ * par['e0'], par['e1']))

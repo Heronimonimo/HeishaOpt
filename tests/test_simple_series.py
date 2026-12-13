@@ -197,6 +197,10 @@ assert _cop(dict(_pj, khr=0.1), 9.0, -7, 35) < _cop(_pj, 9.0, -7, 35)
 _un = M.make_unpack({"r0k", "ua"}, {"_fixed": (), "e1_rel": (0.11, 0.14)})
 _pp = _un[1]([0.04, 0.8, 0.5, 0.45, 0.2, 0.9, 30.0])
 assert abs(_pp["e1"] - 0.14 * 0.8) < 1e-12 and _pp["r0k"] == 0.6 and _pp["ua"] == 15.0, _pp
+for _ex in ({"kcu": 0.0}, {"ts0": 0.0}, {"ush": 0.0}, {"ksc": 0.0}):        # SVK6 terms: 0 reproduces the set
+    assert _cop(dict(_pj, **_ex), 3.0, 2, 55) == _cop(_pj, 3.0, 2, 55), _ex
+assert _cop(dict(_pj, ush=0.004), 2.0, 7, 55) < _cop(_pj, 2.0, 7, 55)               # shell loss costs heat
+assert _cop(dict(_pj, kcu=0.02), 3.0, 2, 55) < _cop(_pj, 3.0, 2, 55)
 print("leak term ok")
 
 # ---- validate_oem: bias by coarse outdoor / outlet bands (owner, 13 Dec)
