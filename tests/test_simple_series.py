@@ -174,3 +174,15 @@ cx = V.cross([{"run": 1, "pred": 1.2, "elec": 1.0, "hz": 60.0, "flow": 50.0, "fa
              [{"run": 1, "pred": 1.0, "elec": 3.0, "hz": 25.0, "flow": 30.0, "fac": 1.0} for _ in range(30)])
 assert cx == {"22..30|0..35": {"n": 30, "bias": -66.7, "energy_pct": 75.0}, "55..90|45..90": {"n": 30, "bias": 20.0, "energy_pct": 25.0}}, cx
 print("hz x outlet cross table ok")
+
+# ---- validate_oem: bias trends (slope per 10 units, within-unit, joint with unit fixed effects)
+import math as _m, random as _rnd
+_rnd.seed(1)
+rows = [{"sid": s_, "ts": i * 300, "run": 1, "elec": 1.0, "pred": _m.exp(0.05 * (hz - 50) / 10 + 0.02 * s_), "fac": 1.0,
+         "lpm": 12 + _rnd.random(), "dt": 4 + _rnd.random(), "flow": _rnd.uniform(28, 50), "air": _rnd.uniform(-5, 10),
+         "heat": 3 + _rnd.random(), "hz": hz, "steady": 1}
+        for s_ in (1, 2) for i, hz in enumerate(_rnd.uniform(20, 80) for _ in range(600))]
+t = V.trends(rows, boot=5)
+assert abs(t["vars"]["hz"]["within_unit_pct_per_10"] - 5.0) < 0.3 and abs(t["joint_all"]["coef"]["hz"]["pct_per_10"] - 5.0) < 0.3, t["vars"]["hz"]
+assert abs(t["joint_all"]["coef"]["flow"]["pct_per_10"]) < 0.3
+print("bias trends ok")

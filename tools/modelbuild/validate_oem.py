@@ -317,6 +317,153 @@ def cross(rows, use_fac=False) -> dict:
     return out
 
 
+TREND_VARS = (('lpm', 10.0), ('dt', 10.0), ('flow', 10.0), ('air', 10.0), ('heat', 10.0), ('hz', 10.0))
+
+
+def q15_rows(rows, use_fac):
+    """15-min windows per unit of scored running rows: {sid, y = ln(pred / measured electricity), w = measured kWh-ish,
+    the six variables (means), steady (all rows steady)}."""
+    g = defaultdict(list)
+    for x in rows:
+        if x.get('run') and 'pred' in x and not x.get('excl') and x['elec'] > 0.05 and (not use_fac or x.get('fac') is not None):
+            g[(x['sid'], x['ts'] // 900)].append(x)
+    out = []
+    for (sid, _k), rs in g.items():
+        if len(rs) < 3:
+            continue
+        e, pv = sum(x['elec'] for x in rs), sum(pred_of(x, use_fac) for x in rs)
+        if e <= 0 or pv <= 0:
+            continue
+        r = {'sid': sid, 'y': math.log(pv / e), 'w': e, 'steady': all(x.get('steady') for x in rs)}
+        for v, _s in TREND_VARS:
+            vals = [x[v] for x in rs if x.get(v) is not None]
+            r[v] = sum(vals) / len(vals) if vals else None
+        out.append(r)
+    return out
+
+
+def _wslope(xs, ys, ws):
+    sw = sum(ws)
+    mx, my = sum(w * x for x, w in zip(xs, ws)) / sw, sum(w * y for y, w in zip(ys, ws)) / sw
+    sxx = sum(w * (x - mx) ** 2 for x, w in zip(xs, ws))
+    return sum(w * (x - mx) * (y - my) for x, y, w in zip(xs, ys, ws)) / sxx if sxx > 0 else None
+
+
+def _demean(rs, keys):
+    """Per unit, weighted: the values minus the unit's mean (unit fixed effects)."""
+    by = defaultdict(list)
+    for r in rs:
+        by[r['sid']].append(r)
+    out = []
+    for us in by.values():
+        sw = sum(r['w'] for r in us)
+        m = {k: sum(r['w'] * r[k] for r in us) / sw for k in keys}
+        out += [dict(r, **{k: r[k] - m[k] for k in keys}) for r in us]
+    return out
+
+
+def _wls(X, y, w):
+    """Weighted least squares (no intercept: the data are demeaned) by the normal equations, pure Python."""
+    k = len(X[0])
+    A = [[sum(wi * xi[a] * xi[b] for xi, wi in zip(X, w)) for b in range(k)] for a in range(k)]
+    c = [sum(wi * xi[a] * yi for xi, yi, wi in zip(X, y, w)) for a in range(k)]
+    for i in range(k):                                   # Gauss-Jordan with partial pivoting
+        p = max(range(i, k), key=lambda r: abs(A[r][i]))
+        A[i], A[p], c[i], c[p] = A[p], A[i], c[p], c[i]
+        if abs(A[i][i]) < 1e-12:
+            return [0.0] * k
+        for r in range(k):
+            if r != i:
+                f = A[r][i] / A[i][i]
+                A[r] = [a - f * b for a, b in zip(A[r], A[i])]
+                c[r] -= f * c[i]
+    return [c[i] / A[i][i] for i in range(k)]
+
+
+def _pctl(v, q):
+    v = sorted(v)
+    return v[int(q * (len(v) - 1))]
+
+
+def trends(rows, use_fac=False, boot=200) -> dict:
+    """Is there a trend in the electricity bias along each variable? Per variable: bins (6 quantiles of the 15-min
+    windows: n, energy share, bias %), the weighted slope of ln(pred/measured) in % per 10 units, its unit-block
+    bootstrap 90 % interval (units resampled, so one unit cannot carry it) and the within-unit slope (unit fixed
+    effects). Joint: weighted least squares of ln(pred/measured) on the six standardised variables with unit fixed
+    effects (all windows and the steady ones): % per standard deviation and per 10 units. DHW / cooling slots are not
+    scored (excl): every window is space heating."""
+    import random as _r
+    rs = q15_rows(rows, use_fac)
+    sids = sorted({r['sid'] for r in rs})
+    tot = sum(r['w'] for r in rs) or 1.0
+    out = {'windows': len(rs), 'units': sids, 'vars': {}}
+    rng = _r.Random(7)
+    for v, per in TREND_VARS:
+        vr = [r for r in rs if r[v] is not None]
+        if len(vr) < 60:
+            continue
+        xs = sorted(r[v] for r in vr)
+        edges = [xs[int(q * (len(xs) - 1))] for q in (0, 1 / 6, 2 / 6, 3 / 6, 4 / 6, 5 / 6, 1)]
+        bins = []
+        for i, (lo, hi) in enumerate(zip(edges, edges[1:])):
+            b = [r for r in vr if lo <= r[v] < hi or (i == 5 and r[v] == hi)]
+            if b:
+                e = sum(r['w'] for r in b)
+                pv = sum(r['w'] * math.exp(r['y']) for r in b)
+                bins.append({'range': [round(lo, 2), round(hi, 2)], 'n': len(b), 'energy_pct': round(100 * e / tot, 1),
+                             'bias': round(100 * (pv / e - 1), 1)})
+        sl = _wslope([r[v] for r in vr], [r['y'] for r in vr], [r['w'] for r in vr])
+        bs = []
+        by = defaultdict(list)
+        for r in vr:
+            by[r['sid']].append(r)
+        for _ in range(boot if len(by) > 1 else 0):
+            pick = [rng.choice(list(by)) for _ in by]
+            sample = [r for u in pick for r in by[u]]
+            b_ = _wslope([r[v] for r in sample], [r['y'] for r in sample], [r['w'] for r in sample])
+            if b_ is not None:
+                bs.append(b_)
+        bs.sort()
+        dm = _demean(vr, (v, 'y'))
+        wu = _wslope([r[v] for r in dm], [r['y'] for r in dm], [r['w'] for r in dm])
+        pct = lambda b: None if b is None else round(100 * b * per, 2)
+        per_unit = {}
+        for u, us in by.items():
+            if len(us) >= 60:
+                per_unit[u] = pct(_wslope([r[v] for r in us], [r['y'] for r in us], [r['w'] for r in us]))
+        out['vars'][v] = {'bins': bins, 'slope_pct_per_10': pct(sl),
+                          'boot90': [pct(bs[int(0.05 * (len(bs) - 1))]), pct(bs[int(0.95 * (len(bs) - 1))])] if bs else None,
+                          'within_unit_pct_per_10': pct(wu), 'per_unit_pct_per_10': per_unit}
+    keys = [v for v, _ in TREND_VARS]
+    for name, sub in (('joint_all', rs), ('joint_steady', [r for r in rs if r['steady']])):
+        sub = [r for r in sub if all(r[k] is not None for k in keys)]
+        if len(sub) < 100:
+            continue
+        sd = {}
+        for k in keys:
+            sw = sum(r['w'] for r in sub)
+            m = sum(r['w'] * r[k] for r in sub) / sw
+            sd[k] = math.sqrt(sum(r['w'] * (r[k] - m) ** 2 for r in sub) / sw) or 1.0
+        dm = _demean(sub, keys + ['y'])
+        X = [[r[k] / sd[k] for k in keys] for r in dm]
+        y = [r['y'] for r in dm]
+        w = [r['w'] for r in dm]
+        beta = _wls(X, y, w)
+        bb = []                                  # unit-block bootstrap of the joint coefficients (50 draws: pure Python)
+        by = defaultdict(list)
+        for i, r in enumerate(dm):
+            by[r['sid']].append(i)
+        for _ in range(min(boot, 50) if len(by) > 1 else 0):
+            idx = [i for u in [rng.choice(list(by)) for _ in by] for i in by[u]]
+            bb.append(_wls([X[i] for i in idx], [y[i] for i in idx], [w[i] for i in idx]))
+        out[name] = {'n': len(sub), 'sd': {k: round(sd[k], 2) for k in keys}, 'coef': {
+            k: {'pct_per_sd': round(100 * beta[j], 2), 'pct_per_10': round(100 * beta[j] * 10 / sd[k], 2),
+                'boot90_per_sd': [round(100 * _pctl([b[j] for b in bb], 0.05), 2), round(100 * _pctl([b[j] for b in bb], 0.95), 2)]
+                if bb else None}
+            for j, k in enumerate(keys)}}
+    return out
+
+
 def coarse_bands(rows) -> dict:
     """Bias by outdoor and by outlet (flow) temperature in coarse bands, raw and with the unit factor (owner, 13 Dec:
     where a fit's error sits over the lift)."""
@@ -333,6 +480,8 @@ def main():
     ap.add_argument('--offline', action='store_true')
     ap.add_argument('--params', required=True)
     ap.add_argument('--model', default='MDC07J3E5')
+    ap.add_argument('--unit-models', default='', help='sid:MODEL,...: the Model per unit (several Models in one job)')
+    ap.add_argument('--trends', action='store_true', help='bias trends along flow, dT, outlet, outdoor, heat and Hz')
     ap.add_argument('--start-opts', default=','.join(START_OPTS))
     ap.add_argument('--air', default='hp', choices=['hp', 'wx', 'wxrec'])
     ap.add_argument('--anchor', default='', help='FILE:KEY: an anchor study output (anchor.py) and its variant')
@@ -364,7 +513,11 @@ def main():
         rows = rows5(oem.load(paths))
         doc['recirc'][sid] = recirc_fit(rows)          # always reported (diagnostic)
         set_air(rows, a.air)
-        bad = predict(par, rows, a.model)
+        um = dict(kv.split(':') for kv in filter(None, a.unit_models.split(',')))
+        mdl = um.get(str(sid), a.model)
+        if mdl != a.model:
+            SV9.apply_series(SV9.series_of([mdl]))
+        bad = predict(par, rows, mdl)
         for x in rows:
             x['state'] = 1 if x.get('run') and x['n_on'] >= x['n'] else 0 if x.get('run') else None
         classify(rows)
@@ -411,6 +564,8 @@ def main():
                          'by_heat': bands(pooled, 'heat', [0, 1.5, 2.5, 3.5, 5, 7, 12]),
                          'by_hz': bands(pooled, 'hz', [0, 22, 30, 40, 55, 90]), **coarse_bands(pooled),
                          'hz_x_flow': cross(pooled), 'hz_x_flow_fac': cross(pooled, True)}
+        if a.trends:
+            res['trends'] = {'raw': trends(pooled), 'fac': trends(pooled, True)}
         st = [x for x in pooled if x.get('steady')]
         res['steady'] = {'rows': len(st), 'share_pct': round(100 * len(st) / max(1, sum(1 for x in pooled if x.get('run') and not x['excl'])), 1),
                          'by_heat_fac': bands(st, 'heat', [0, 1.5, 2.5, 3.5, 5, 7, 12], True),
