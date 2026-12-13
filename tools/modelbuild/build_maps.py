@@ -149,6 +149,7 @@ def electronics_kw(mf: dict) -> float | None:
 
 def build(model: str, a, cfg: dict) -> dict:
     ax, mf, rng = axes_for(model, cfg)
+    M.apply_series(M.series_of([model]))               # this process too: the interpolation check below runs here
     plim = 0.230 * M.current_limit_a(model) * _PAR['pfac'] if _PAR.get('pfac') and M.current_limit_a(model) else None
     jobs = [(model, rh, lpm, air, ax['ret'], ax['hz'], plim) for rh in ax['rh'] for lpm in ax['lpm'] for air in ax['air']]
     t0 = time.time()
