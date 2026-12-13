@@ -1,0 +1,2507 @@
+{
+ "study": "simple_v9d",
+ "seconds": 68.0,
+ "models": [
+  "WDG05LE5",
+  "WDG07LE5",
+  "WDG09LE5"
+ ],
+ "series": "L",
+ "base": null,
+ "free": [
+  "fs_WDG07LE5",
+  "fs_WDG09LE5",
+  "ks",
+  "r0",
+  "ua"
+ ],
+ "opt": {
+  "pmax": false,
+  "skip_low": true,
+  "pin_above": 1.9,
+  "pin_plaus": 1.3,
+  "cool": false,
+  "w_cool": 1.0,
+  "dedupe": true,
+  "pan_nofrost": false,
+  "pin_max": "none",
+  "with25": false,
+  "max_steps": "grid",
+  "min_floor": true,
+  "max_ceiling": false,
+  "max_penalty": false,
+  "fit_max_models": [],
+  "pin_max_models": [],
+  "w_voleff": 0.0,
+  "pan_flow": "dt5",
+  "cert": false,
+  "cert_nofrost": false,
+  "km_fix": false,
+  "coil_phys": false,
+  "tmin": -99.0
+ },
+ "xref": 5.0,
+ "w_datasheet": 0.0,
+ "n_points": 85,
+ "cost": 0.37018,
+ "holdout_model": "",
+ "speed": "",
+ "ridge": 0.05,
+ "selection": null,
+ "free_final": [
+  "fs_WDG07LE5",
+  "fs_WDG09LE5",
+  "ks",
+  "r0",
+  "ua"
+ ],
+ "params": {
+  "fan_tie": 0.0,
+  "dform": 3,
+  "b": 3.0,
+  "split": 0.5,
+  "fan_slope": 0.0,
+  "fan_r20": 445.0,
+  "fan_ta": 0.0,
+  "fan_exp": 0.75,
+  "ds_flow": false,
+  "cv_range": [
+   0.01,
+   0.045
+  ],
+  "fw": 3.0,
+  "hzs": 1.0,
+  "sc_mode": 1,
+  "_fixed": [
+   "fw",
+   "hzs"
+  ],
+  "cv": 0.01,
+  "e0": 0.672535876761031,
+  "e1": 0.19117532000917448,
+  "g": 0.3682349513307977,
+  "d": 0.07659454457478881,
+  "ks": 0.01686573806445427,
+  "r0": 3.20296422257221,
+  "ua": 15.0,
+  "fs_WDG07LE5": 1.136686161045008,
+  "fs_WDG09LE5": 1.336960946138777
+ },
+ "scores": {
+  "all": {
+   "n": 178,
+   "mape": 5.47,
+   "bias": -1.39
+  },
+  "pan": {
+   "n": 93,
+   "mape": 6.33,
+   "bias": -2.87
+  },
+  "air<=-7": {
+   "n": 88,
+   "mape": 5.64,
+   "bias": -2.73
+  },
+  "WDG05LE5": {
+   "n": 59,
+   "mape": 5.76,
+   "bias": -3.82
+  },
+  "WDG05LE5:pan": {
+   "n": 31,
+   "mape": 7.04,
+   "bias": -4.14
+  },
+  "fitted": {
+   "n": 178,
+   "mape": 5.47,
+   "bias": -1.39
+  },
+  "air-7..2": {
+   "n": 36,
+   "mape": 5.32,
+   "bias": -3.39
+  },
+  "air>2": {
+   "n": 54,
+   "mape": 5.27,
+   "bias": 2.14
+  },
+  "kmod": {
+   "n": 56,
+   "mape": 4.81,
+   "bias": 1.06
+  },
+  "WDG05LE5:kmod": {
+   "n": 18,
+   "mape": 4.09,
+   "bias": -2.74
+  },
+  "kmin": {
+   "n": 29,
+   "mape": 3.96,
+   "bias": -1.33
+  },
+  "WDG05LE5:kmin": {
+   "n": 10,
+   "mape": 4.79,
+   "bias": -4.74
+  },
+  "atcap": {
+   "n": 7,
+   "mape": 5.65,
+   "bias": -0.92
+  },
+  "WDG05LE5:atcap": {
+   "n": 2,
+   "mape": 6.8,
+   "bias": -6.8
+  },
+  "WDG07LE5": {
+   "n": 60,
+   "mape": 5.38,
+   "bias": -0.82
+  },
+  "WDG07LE5:pan": {
+   "n": 31,
+   "mape": 6.67,
+   "bias": -3.55
+  },
+  "WDG07LE5:kmod": {
+   "n": 19,
+   "mape": 4.8,
+   "bias": 2.19
+  },
+  "WDG07LE5:kmin": {
+   "n": 10,
+   "mape": 2.47,
+   "bias": 1.92
+  },
+  "WDG07LE5:atcap": {
+   "n": 3,
+   "mape": 4.97,
+   "bias": 1.99
+  },
+  "WDG09LE5": {
+   "n": 59,
+   "mape": 5.25,
+   "bias": 0.47
+  },
+  "WDG09LE5:pan": {
+   "n": 31,
+   "mape": 5.27,
+   "bias": -0.93
+  },
+  "WDG09LE5:kmod": {
+   "n": 19,
+   "mape": 5.51,
+   "bias": 3.52
+  },
+  "WDG09LE5:kmin": {
+   "n": 9,
+   "mape": 4.67,
+   "bias": -1.14
+  },
+  "WDG09LE5:atcap": {
+   "n": 2,
+   "mape": 5.51,
+   "bias": 0.6
+  }
+ },
+ "unsolved": 0,
+ "at_current_cap": {
+  "WDG05LE5": [
+   [
+    -15.0,
+    65.0,
+    4.6,
+    2.88,
+    3.012,
+    51.7
+   ],
+   [
+    -7.0,
+    75.0,
+    4.3,
+    2.87,
+    2.783,
+    42.7
+   ]
+  ],
+  "WDG07LE5": [
+   [
+    -7.0,
+    75.0,
+    4.8,
+    3.56,
+    3.124,
+    47.5
+   ]
+  ],
+  "WDG09LE5": [
+   [
+    -20.0,
+    35.0,
+    7.0,
+    3.56,
+    3.322,
+    102.5
+   ],
+   [
+    -20.0,
+    45.0,
+    6.2,
+    3.5,
+    3.391,
+    85.4
+   ],
+   [
+    -15.0,
+    55.0,
+    6.3,
+    3.55,
+    3.621,
+    76.1
+   ],
+   [
+    -15.0,
+    65.0,
+    5.6,
+    3.55,
+    3.723,
+    62.2
+   ],
+   [
+    -7.0,
+    65.0,
+    6.5,
+    3.53,
+    3.72,
+    67.4
+   ],
+   [
+    -7.0,
+    75.0,
+    5.4,
+    3.56,
+    3.539,
+    53.1
+   ],
+   [
+    7.0,
+    65.0,
+    8.9,
+    3.56,
+    3.853,
+    72.6
+   ],
+   [
+    7.0,
+    75.0,
+    7.3,
+    3.56,
+    3.7,
+    59.8
+   ],
+   [
+    -10.0,
+    55.0,
+    7.5,
+    3.7879,
+    3.97,
+    83.2
+   ],
+   [
+    -22.0,
+    35.0,
+    6.8,
+    3.5789,
+    3.403,
+    103.4
+   ]
+  ]
+ },
+ "min_load_heat": {
+  "WDG05LE5": {
+   "n": 10,
+   "mape": 2.33,
+   "bias": -1.58
+  },
+  "all": {
+   "n": 29,
+   "mape": 3.78,
+   "bias": 1.2
+  },
+  "floor:WDG05LE5": {
+   "n": 1,
+   "mape": 1.15,
+   "bias": 1.15
+  },
+  "floor:all": {
+   "n": 4,
+   "mape": 2.78,
+   "bias": 2.78
+  },
+  "WDG07LE5": {
+   "n": 10,
+   "mape": 3.28,
+   "bias": 3.24
+  },
+  "floor:WDG07LE5": {
+   "n": 1,
+   "mape": 0.34,
+   "bias": 0.34
+  },
+  "floor:WDG09LE5": {
+   "n": 2,
+   "mape": 4.82,
+   "bias": 4.82
+  },
+  "WDG09LE5": {
+   "n": 9,
+   "mape": 5.94,
+   "bias": 2.03
+  }
+ },
+ "atcap_hz": {
+  "WDG05LE5": {
+   "c": [
+    [
+     -22.0,
+     35.0,
+     70.1,
+     64.0,
+     -11.1
+    ],
+    [
+     -22.0,
+     55.0,
+     51.4,
+     64.0,
+     -2.5
+    ]
+   ]
+  },
+  "WDG07LE5": {
+   "c": [
+    [
+     -10.0,
+     55.0,
+     69.3,
+     77.0,
+     6.4
+    ],
+    [
+     -22.0,
+     35.0,
+     82.2,
+     77.0,
+     -4.5
+    ],
+    [
+     -22.0,
+     55.0,
+     60.0,
+     77.0,
+     4.0
+    ]
+   ]
+  },
+  "WDG09LE5": {
+   "c": [
+    [
+     -22.0,
+     35.0,
+     103.4,
+     94.0,
+     -4.9
+    ],
+    [
+     -22.0,
+     55.0,
+     68.3,
+     94.0,
+     6.1
+    ]
+   ]
+  }
+ },
+ "over_current_limit": {
+  "WDG05LE5": [
+   [
+    "pan",
+    -15.0,
+    55.0,
+    2.799
+   ],
+   [
+    "pan",
+    -15.0,
+    65.0,
+    3.012
+   ],
+   [
+    "pan",
+    -7.0,
+    65.0,
+    2.799
+   ],
+   [
+    "pan",
+    -7.0,
+    75.0,
+    2.783
+   ]
+  ],
+  "WDG09LE5": [
+   [
+    "pan",
+    -20.0,
+    55.0,
+    3.555
+   ],
+   [
+    "pan",
+    -15.0,
+    55.0,
+    3.621
+   ],
+   [
+    "pan",
+    -15.0,
+    65.0,
+    3.723
+   ],
+   [
+    "pan",
+    -7.0,
+    55.0,
+    3.437
+   ],
+   [
+    "pan",
+    -7.0,
+    65.0,
+    3.72
+   ],
+   [
+    "pan",
+    -7.0,
+    75.0,
+    3.539
+   ],
+   [
+    "pan",
+    7.0,
+    65.0,
+    3.853
+   ],
+   [
+    "pan",
+    7.0,
+    75.0,
+    3.7
+   ],
+   [
+    "kmod",
+    -10.0,
+    55.0,
+    3.97
+   ],
+   [
+    "kmod",
+    -22.0,
+    55.0,
+    3.581
+   ]
+  ]
+ },
+ "at_min_floor": {
+  "WDG05LE5": {
+   "n": 1,
+   "kmod": 1
+  },
+  "WDG07LE5": {
+   "n": 1,
+   "kmod": 1
+  },
+  "WDG09LE5": {
+   "n": 2,
+   "kmod": 2
+  }
+ },
+ "at_max_ceiling": {},
+ "solved_hz": {
+  "WDG05LE5:pan": [
+   35.3,
+   46.5,
+   76.4
+  ],
+  "WDG05LE5:kmod": [
+   16.7,
+   42.7,
+   70.1
+  ],
+  "WDG07LE5:pan": [
+   44.0,
+   59.5,
+   85.1
+  ],
+  "WDG07LE5:kmod": [
+   20.0,
+   61.1,
+   85.7
+  ],
+  "WDG09LE5:pan": [
+   50.0,
+   70.4,
+   110.6
+  ],
+  "WDG09LE5:kmod": [
+   25.0,
+   60.8,
+   103.4
+  ]
+ },
+ "datasheet": {
+  "q_model": 8.272,
+  "q": 8.075,
+  "p_model": 2.615,
+  "p": 2.21
+ },
+ "vol_eff_check": null,
+ "climate_scores": {
+  "hours": {
+   "WDG05LE5": {
+    "n": 59,
+    "n_out": 17,
+    "mape": 5.14,
+    "bias": -2.66
+   },
+   "WDG05LE5:keymark": {
+    "n": 28,
+    "n_out": 4,
+    "mape": 4.5,
+    "bias": -3.05
+   },
+   "WDG05LE5:pan": {
+    "n": 31,
+    "n_out": 13,
+    "mape": 5.94,
+    "bias": -2.17
+   },
+   "WDG07LE5": {
+    "n": 60,
+    "n_out": 18,
+    "mape": 5.13,
+    "bias": 0.89
+   },
+   "WDG07LE5:keymark": {
+    "n": 29,
+    "n_out": 5,
+    "mape": 4.1,
+    "bias": 1.9
+   },
+   "WDG07LE5:pan": {
+    "n": 31,
+    "n_out": 13,
+    "mape": 6.43,
+    "bias": -0.38
+   },
+   "WDG09LE5": {
+    "n": 59,
+    "n_out": 17,
+    "mape": 5.99,
+    "bias": 2.13
+   },
+   "WDG09LE5:keymark": {
+    "n": 28,
+    "n_out": 4,
+    "mape": 6.19,
+    "bias": 2.65
+   },
+   "WDG09LE5:pan": {
+    "n": 31,
+    "n_out": 13,
+    "mape": 5.73,
+    "bias": 1.48
+   },
+   "all": {
+    "n": 178,
+    "n_out": 52,
+    "mape": 5.42,
+    "bias": 0.12
+   },
+   "keymark": {
+    "n": 85,
+    "n_out": 13,
+    "mape": 4.93,
+    "bias": 0.5
+   },
+   "pan": {
+    "n": 93,
+    "n_out": 39,
+    "mape": 6.03,
+    "bias": -0.36
+   }
+  },
+  "energy": {
+   "WDG05LE5": {
+    "n": 59,
+    "n_out": 17,
+    "mape": 5.06,
+    "bias": -2.8
+   },
+   "WDG05LE5:keymark": {
+    "n": 28,
+    "n_out": 4,
+    "mape": 4.34,
+    "bias": -2.74
+   },
+   "WDG05LE5:pan": {
+    "n": 31,
+    "n_out": 13,
+    "mape": 5.84,
+    "bias": -2.88
+   },
+   "WDG07LE5": {
+    "n": 60,
+    "n_out": 18,
+    "mape": 5.13,
+    "bias": 0.13
+   },
+   "WDG07LE5:keymark": {
+    "n": 29,
+    "n_out": 5,
+    "mape": 4.32,
+    "bias": 1.52
+   },
+   "WDG07LE5:pan": {
+    "n": 31,
+    "n_out": 13,
+    "mape": 6.02,
+    "bias": -1.39
+   },
+   "WDG09LE5": {
+    "n": 59,
+    "n_out": 17,
+    "mape": 6.1,
+    "bias": 1.28
+   },
+   "WDG09LE5:keymark": {
+    "n": 28,
+    "n_out": 4,
+    "mape": 6.77,
+    "bias": 2.25
+   },
+   "WDG09LE5:pan": {
+    "n": 31,
+    "n_out": 13,
+    "mape": 5.38,
+    "bias": 0.21
+   },
+   "all": {
+    "n": 178,
+    "n_out": 52,
+    "mape": 5.43,
+    "bias": -0.47
+   },
+   "keymark": {
+    "n": 85,
+    "n_out": 13,
+    "mape": 5.14,
+    "bias": 0.35
+   },
+   "pan": {
+    "n": 93,
+    "n_out": 39,
+    "mape": 5.75,
+    "bias": -1.35
+   }
+  },
+  "climate": "average"
+ },
+ "points": [
+  {
+   "model": "WDG05LE5",
+   "src": "pan",
+   "ta": -25.0,
+   "tw": 25.0,
+   "q": 2.6,
+   "p": 1.58,
+   "p_model": 0.9481,
+   "hz_model": 43.58
+  },
+  {
+   "model": "WDG05LE5",
+   "src": "pan",
+   "ta": -25.0,
+   "tw": 35.0,
+   "q": 2.45,
+   "p": 1.76,
+   "p_model": 1.0953,
+   "hz_model": 39.24
+  },
+  {
+   "model": "WDG05LE5",
+   "src": "pan",
+   "ta": -25.0,
+   "tw": 45.0,
+   "q": 3.8,
+   "p": 2.3,
+   "p_model": 2.1888,
+   "hz_model": 56.56
+  },
+  {
+   "model": "WDG05LE5",
+   "src": "pan",
+   "ta": -25.0,
+   "tw": 55.0,
+   "q": 3.6,
+   "p": 2.46,
+   "p_model": 2.4602,
+   "hz_model": 46.49
+  },
+  {
+   "model": "WDG05LE5",
+   "src": "pan",
+   "ta": -20.0,
+   "tw": 25.0,
+   "q": 4.9,
+   "p": 2.01,
+   "p_model": 1.7526,
+   "hz_model": 76.42
+  },
+  {
+   "model": "WDG05LE5",
+   "src": "pan",
+   "ta": -20.0,
+   "tw": 35.0,
+   "q": 4.7,
+   "p": 2.19,
+   "p_model": 2.0365,
+   "hz_model": 70.4
+  },
+  {
+   "model": "WDG05LE5",
+   "src": "pan",
+   "ta": -20.0,
+   "tw": 45.0,
+   "q": 4.5,
+   "p": 2.37,
+   "p_model": 2.3378,
+   "hz_model": 63.37
+  },
+  {
+   "model": "WDG05LE5",
+   "src": "pan",
+   "ta": -20.0,
+   "tw": 55.0,
+   "q": 4.25,
+   "p": 2.57,
+   "p_model": 2.6161,
+   "hz_model": 54.57
+  },
+  {
+   "model": "WDG05LE5",
+   "src": "pan",
+   "ta": -15.0,
+   "tw": 25.0,
+   "q": 5.0,
+   "p": 1.75,
+   "p_model": 1.582,
+   "hz_model": 69.17
+  },
+  {
+   "model": "WDG05LE5",
+   "src": "pan",
+   "ta": -15.0,
+   "tw": 35.0,
+   "q": 5.0,
+   "p": 1.94,
+   "p_model": 1.9375,
+   "hz_model": 67.76
+  },
+  {
+   "model": "WDG05LE5",
+   "src": "pan",
+   "ta": -15.0,
+   "tw": 45.0,
+   "q": 5.0,
+   "p": 2.31,
+   "p_model": 2.3438,
+   "hz_model": 65.3
+  },
+  {
+   "model": "WDG05LE5",
+   "src": "pan",
+   "ta": -15.0,
+   "tw": 55.0,
+   "q": 5.0,
+   "p": 2.63,
+   "p_model": 2.7987,
+   "hz_model": 61.51
+  },
+  {
+   "model": "WDG05LE5",
+   "src": "pan",
+   "ta": -15.0,
+   "tw": 65.0,
+   "q": 4.6,
+   "p": 2.88,
+   "p_model": 3.012,
+   "hz_model": 51.75
+  },
+  {
+   "model": "WDG05LE5",
+   "src": "pan",
+   "ta": -7.0,
+   "tw": 25.0,
+   "q": 5.0,
+   "p": 1.37,
+   "p_model": 1.3125,
+   "hz_model": 55.32
+  },
+  {
+   "model": "WDG05LE5",
+   "src": "pan",
+   "ta": -7.0,
+   "tw": 35.0,
+   "q": 5.0,
+   "p": 1.66,
+   "p_model": 1.6172,
+   "hz_model": 55.37
+  },
+  {
+   "model": "WDG05LE5",
+   "src": "pan",
+   "ta": -7.0,
+   "tw": 45.0,
+   "q": 5.0,
+   "p": 1.94,
+   "p_model": 1.9639,
+   "hz_model": 55.04
+  },
+  {
+   "model": "WDG05LE5",
+   "src": "pan",
+   "ta": -7.0,
+   "tw": 55.0,
+   "q": 5.0,
+   "p": 2.36,
+   "p_model": 2.3559,
+   "hz_model": 54.17
+  },
+  {
+   "model": "WDG05LE5",
+   "src": "pan",
+   "ta": -7.0,
+   "tw": 65.0,
+   "q": 5.0,
+   "p": 2.62,
+   "p_model": 2.7988,
+   "hz_model": 52.47
+  },
+  {
+   "model": "WDG05LE5",
+   "src": "pan",
+   "ta": -7.0,
+   "tw": 75.0,
+   "q": 4.3,
+   "p": 2.87,
+   "p_model": 2.7832,
+   "hz_model": 42.71
+  },
+  {
+   "model": "WDG05LE5",
+   "src": "pan",
+   "ta": 2.0,
+   "tw": 25.0,
+   "q": 5.0,
+   "p": 1.12,
+   "p_model": 1.071,
+   "hz_model": 41.42
+  },
+  {
+   "model": "WDG05LE5",
+   "src": "pan",
+   "ta": 2.0,
+   "tw": 35.0,
+   "q": 5.0,
+   "p": 1.42,
+   "p_model": 1.3431,
+   "hz_model": 42.17
+  },
+  {
+   "model": "WDG05LE5",
+   "src": "pan",
+   "ta": 2.0,
+   "tw": 45.0,
+   "q": 5.0,
+   "p": 1.71,
+   "p_model": 1.6439,
+   "hz_model": 42.92
+  },
+  {
+   "model": "WDG05LE5",
+   "src": "pan",
+   "ta": 2.0,
+   "tw": 55.0,
+   "q": 5.0,
+   "p": 2.14,
+   "p_model": 1.9802,
+   "hz_model": 43.63
+  },
+  {
+   "model": "WDG05LE5",
+   "src": "pan",
+   "ta": 2.0,
+   "tw": 65.0,
+   "q": 5.0,
+   "p": 2.54,
+   "p_model": 2.3639,
+   "hz_model": 44.15
+  },
+  {
+   "model": "WDG05LE5",
+   "src": "pan",
+   "ta": 2.0,
+   "tw": 75.0,
+   "q": 4.6,
+   "p": 2.76,
+   "p_model": 2.5266,
+   "hz_model": 40.55
+  },
+  {
+   "model": "WDG05LE5",
+   "src": "pan",
+   "ta": 7.0,
+   "tw": 25.0,
+   "q": 5.0,
+   "p": 0.76,
+   "p_model": 0.8304,
+   "hz_model": 35.26
+  },
+  {
+   "model": "WDG05LE5",
+   "src": "pan",
+   "ta": 7.0,
+   "tw": 35.0,
+   "q": 5.0,
+   "p": 0.99,
+   "p_model": 1.0638,
+   "hz_model": 36.25
+  },
+  {
+   "model": "WDG05LE5",
+   "src": "pan",
+   "ta": 7.0,
+   "tw": 45.0,
+   "q": 5.0,
+   "p": 1.27,
+   "p_model": 1.3452,
+   "hz_model": 37.72
+  },
+  {
+   "model": "WDG05LE5",
+   "src": "pan",
+   "ta": 7.0,
+   "tw": 55.0,
+   "q": 5.0,
+   "p": 1.63,
+   "p_model": 1.6106,
+   "hz_model": 37.92
+  },
+  {
+   "model": "WDG05LE5",
+   "src": "pan",
+   "ta": 7.0,
+   "tw": 65.0,
+   "q": 5.0,
+   "p": 2.03,
+   "p_model": 2.0087,
+   "hz_model": 39.89
+  },
+  {
+   "model": "WDG05LE5",
+   "src": "pan",
+   "ta": 7.0,
+   "tw": 75.0,
+   "q": 4.7,
+   "p": 2.57,
+   "p_model": 2.2837,
+   "hz_model": 38.18
+  },
+  {
+   "model": "WDG05LE5",
+   "src": "kmod",
+   "ta": -7.0,
+   "tw": 34.0,
+   "q": 4.4,
+   "p": 1.3538,
+   "p_model": 1.3645,
+   "hz_model": 48.13
+  },
+  {
+   "model": "WDG05LE5",
+   "src": "kmod",
+   "ta": 2.0,
+   "tw": 30.0,
+   "q": 2.7,
+   "p": 0.5389,
+   "p_model": 0.5669,
+   "hz_model": 20.69
+  },
+  {
+   "model": "WDG05LE5",
+   "src": "kmin",
+   "ta": 7.0,
+   "tw": 27.0,
+   "q": 2.6,
+   "p": 0.4037,
+   "p_model": 0.4048,
+   "hz_model": 16.5
+  },
+  {
+   "model": "WDG05LE5",
+   "src": "kmin",
+   "ta": 12.0,
+   "tw": 24.0,
+   "q": 3.0,
+   "p": 0.3623,
+   "p_model": 0.3564,
+   "hz_model": 16.5
+  },
+  {
+   "model": "WDG05LE5",
+   "src": "kmod",
+   "ta": -10.0,
+   "tw": 35.0,
+   "q": 5.0,
+   "p": 1.773,
+   "p_model": 1.7343,
+   "hz_model": 59.23
+  },
+  {
+   "model": "WDG05LE5",
+   "src": "kmod",
+   "ta": -7.0,
+   "tw": 52.0,
+   "q": 4.4,
+   "p": 1.9383,
+   "p_model": 1.8972,
+   "hz_model": 46.88
+  },
+  {
+   "model": "WDG05LE5",
+   "src": "kmod",
+   "ta": 2.0,
+   "tw": 42.0,
+   "q": 2.7,
+   "p": 0.7606,
+   "p_model": 0.7337,
+   "hz_model": 21.24
+  },
+  {
+   "model": "WDG05LE5",
+   "src": "kmin",
+   "ta": 7.0,
+   "tw": 36.0,
+   "q": 2.4,
+   "p": 0.5117,
+   "p_model": 0.5006,
+   "hz_model": 16.5
+  },
+  {
+   "model": "WDG05LE5",
+   "src": "kmin",
+   "ta": 12.0,
+   "tw": 30.0,
+   "q": 2.9,
+   "p": 0.477,
+   "p_model": 0.4308,
+   "hz_model": 16.5
+  },
+  {
+   "model": "WDG05LE5",
+   "src": "kmod",
+   "ta": -10.0,
+   "tw": 55.0,
+   "q": 5.0,
+   "p": 2.4631,
+   "p_model": 2.4733,
+   "hz_model": 55.73
+  },
+  {
+   "model": "WDG05LE5",
+   "src": "kmod",
+   "ta": -7.0,
+   "tw": 30.0,
+   "q": 3.6,
+   "p": 1.0198,
+   "p_model": 0.9909,
+   "hz_model": 38.29
+  },
+  {
+   "model": "WDG05LE5",
+   "src": "kmod",
+   "ta": 2.0,
+   "tw": 27.0,
+   "q": 2.2,
+   "p": 0.4231,
+   "p_model": 0.4167,
+   "hz_model": 16.5
+  },
+  {
+   "model": "WDG05LE5",
+   "src": "kmin",
+   "ta": 7.0,
+   "tw": 25.0,
+   "q": 2.6,
+   "p": 0.3945,
+   "p_model": 0.3834,
+   "hz_model": 16.5
+  },
+  {
+   "model": "WDG05LE5",
+   "src": "kmin",
+   "ta": 12.0,
+   "tw": 24.0,
+   "q": 3.0,
+   "p": 0.3736,
+   "p_model": 0.3564,
+   "hz_model": 16.5
+  },
+  {
+   "model": "WDG05LE5",
+   "src": "kmod",
+   "ta": -22.0,
+   "tw": 35.0,
+   "q": 4.5,
+   "p": 2.2959,
+   "p_model": 2.0415,
+   "hz_model": 70.06
+  },
+  {
+   "model": "WDG05LE5",
+   "src": "kmod",
+   "ta": -15.0,
+   "tw": 32.0,
+   "q": 4.9,
+   "p": 1.9216,
+   "p_model": 1.7822,
+   "hz_model": 66.85
+  },
+  {
+   "model": "WDG05LE5",
+   "src": "kmod",
+   "ta": -7.0,
+   "tw": 44.0,
+   "q": 3.6,
+   "p": 1.3534,
+   "p_model": 1.3002,
+   "hz_model": 38.04
+  },
+  {
+   "model": "WDG05LE5",
+   "src": "kmod",
+   "ta": 2.0,
+   "tw": 37.0,
+   "q": 2.2,
+   "p": 0.5542,
+   "p_model": 0.5218,
+   "hz_model": 16.75
+  },
+  {
+   "model": "WDG05LE5",
+   "src": "kmin",
+   "ta": 7.0,
+   "tw": 32.0,
+   "q": 2.5,
+   "p": 0.4762,
+   "p_model": 0.458,
+   "hz_model": 16.5
+  },
+  {
+   "model": "WDG05LE5",
+   "src": "kmin",
+   "ta": 12.0,
+   "tw": 28.0,
+   "q": 2.9,
+   "p": 0.4387,
+   "p_model": 0.4064,
+   "hz_model": 16.5
+  },
+  {
+   "model": "WDG05LE5",
+   "src": "kmod",
+   "ta": -22.0,
+   "tw": 55.0,
+   "q": 4.0,
+   "p": 2.6144,
+   "p_model": 2.5484,
+   "hz_model": 51.36
+  },
+  {
+   "model": "WDG05LE5",
+   "src": "kmod",
+   "ta": -15.0,
+   "tw": 49.0,
+   "q": 4.9,
+   "p": 2.4378,
+   "p_model": 2.4208,
+   "hz_model": 61.65
+  },
+  {
+   "model": "WDG05LE5",
+   "src": "kmod",
+   "ta": 2.0,
+   "tw": 35.0,
+   "q": 5.0,
+   "p": 1.4205,
+   "p_model": 1.3431,
+   "hz_model": 42.17
+  },
+  {
+   "model": "WDG05LE5",
+   "src": "kmod",
+   "ta": 7.0,
+   "tw": 31.0,
+   "q": 3.2,
+   "p": 0.5604,
+   "p_model": 0.5925,
+   "hz_model": 21.98
+  },
+  {
+   "model": "WDG05LE5",
+   "src": "kmin",
+   "ta": 12.0,
+   "tw": 26.0,
+   "q": 3.0,
+   "p": 0.4213,
+   "p_model": 0.3816,
+   "hz_model": 16.5
+  },
+  {
+   "model": "WDG05LE5",
+   "src": "kmod",
+   "ta": 2.0,
+   "tw": 55.0,
+   "q": 5.0,
+   "p": 2.1368,
+   "p_model": 1.9377,
+   "hz_model": 42.65
+  },
+  {
+   "model": "WDG05LE5",
+   "src": "kmod",
+   "ta": 7.0,
+   "tw": 46.0,
+   "q": 3.2,
+   "p": 0.8602,
+   "p_model": 0.8322,
+   "hz_model": 22.77
+  },
+  {
+   "model": "WDG05LE5",
+   "src": "kmin",
+   "ta": 12.0,
+   "tw": 34.0,
+   "q": 2.8,
+   "p": 0.51,
+   "p_model": 0.4786,
+   "hz_model": 16.5
+  },
+  {
+   "model": "WDG07LE5",
+   "src": "pan",
+   "ta": -25.0,
+   "tw": 25.0,
+   "q": 3.15,
+   "p": 2.02,
+   "p_model": 1.1744,
+   "hz_model": 53.0
+  },
+  {
+   "model": "WDG07LE5",
+   "src": "pan",
+   "ta": -25.0,
+   "tw": 35.0,
+   "q": 4.75,
+   "p": 2.53,
+   "p_model": 2.3391,
+   "hz_model": 76.89
+  },
+  {
+   "model": "WDG07LE5",
+   "src": "pan",
+   "ta": -25.0,
+   "tw": 45.0,
+   "q": 4.3,
+   "p": 2.66,
+   "p_model": 2.508,
+   "hz_model": 63.51
+  },
+  {
+   "model": "WDG07LE5",
+   "src": "pan",
+   "ta": -25.0,
+   "tw": 55.0,
+   "q": 3.95,
+   "p": 2.78,
+   "p_model": 2.7143,
+   "hz_model": 50.73
+  },
+  {
+   "model": "WDG07LE5",
+   "src": "pan",
+   "ta": -20.0,
+   "tw": 25.0,
+   "q": 5.5,
+   "p": 2.39,
+   "p_model": 2.0093,
+   "hz_model": 85.11
+  },
+  {
+   "model": "WDG07LE5",
+   "src": "pan",
+   "ta": -20.0,
+   "tw": 35.0,
+   "q": 5.5,
+   "p": 2.56,
+   "p_model": 2.4469,
+   "hz_model": 81.81
+  },
+  {
+   "model": "WDG07LE5",
+   "src": "pan",
+   "ta": -20.0,
+   "tw": 45.0,
+   "q": 5.1,
+   "p": 2.75,
+   "p_model": 2.6885,
+   "hz_model": 71.27
+  },
+  {
+   "model": "WDG07LE5",
+   "src": "pan",
+   "ta": -20.0,
+   "tw": 55.0,
+   "q": 4.9,
+   "p": 2.97,
+   "p_model": 3.0576,
+   "hz_model": 62.35
+  },
+  {
+   "model": "WDG07LE5",
+   "src": "pan",
+   "ta": -15.0,
+   "tw": 25.0,
+   "q": 6.0,
+   "p": 2.2,
+   "p_model": 1.9674,
+   "hz_model": 82.98
+  },
+  {
+   "model": "WDG07LE5",
+   "src": "pan",
+   "ta": -15.0,
+   "tw": 35.0,
+   "q": 6.0,
+   "p": 2.5,
+   "p_model": 2.3993,
+   "hz_model": 81.07
+  },
+  {
+   "model": "WDG07LE5",
+   "src": "pan",
+   "ta": -15.0,
+   "tw": 45.0,
+   "q": 5.5,
+   "p": 2.6,
+   "p_model": 2.6009,
+   "hz_model": 71.31
+  },
+  {
+   "model": "WDG07LE5",
+   "src": "pan",
+   "ta": -15.0,
+   "tw": 55.0,
+   "q": 5.2,
+   "p": 2.89,
+   "p_model": 2.9043,
+   "hz_model": 63.6
+  },
+  {
+   "model": "WDG07LE5",
+   "src": "pan",
+   "ta": -15.0,
+   "tw": 65.0,
+   "q": 4.8,
+   "p": 3.0,
+   "p_model": 3.1418,
+   "hz_model": 53.84
+  },
+  {
+   "model": "WDG07LE5",
+   "src": "pan",
+   "ta": -7.0,
+   "tw": 25.0,
+   "q": 5.6,
+   "p": 1.64,
+   "p_model": 1.486,
+   "hz_model": 61.7
+  },
+  {
+   "model": "WDG07LE5",
+   "src": "pan",
+   "ta": -7.0,
+   "tw": 35.0,
+   "q": 5.8,
+   "p": 1.93,
+   "p_model": 1.9092,
+   "hz_model": 64.22
+  },
+  {
+   "model": "WDG07LE5",
+   "src": "pan",
+   "ta": -7.0,
+   "tw": 45.0,
+   "q": 5.8,
+   "p": 2.32,
+   "p_model": 2.3145,
+   "hz_model": 63.77
+  },
+  {
+   "model": "WDG07LE5",
+   "src": "pan",
+   "ta": -7.0,
+   "tw": 55.0,
+   "q": 5.8,
+   "p": 2.74,
+   "p_model": 2.7722,
+   "hz_model": 62.67
+  },
+  {
+   "model": "WDG07LE5",
+   "src": "pan",
+   "ta": -7.0,
+   "tw": 65.0,
+   "q": 5.7,
+   "p": 3.16,
+   "p_model": 3.2219,
+   "hz_model": 59.53
+  },
+  {
+   "model": "WDG07LE5",
+   "src": "pan",
+   "ta": -7.0,
+   "tw": 75.0,
+   "q": 4.8,
+   "p": 3.56,
+   "p_model": 3.1245,
+   "hz_model": 47.51
+  },
+  {
+   "model": "WDG07LE5",
+   "src": "pan",
+   "ta": 2.0,
+   "tw": 25.0,
+   "q": 6.85,
+   "p": 1.6,
+   "p_model": 1.5718,
+   "hz_model": 58.8
+  },
+  {
+   "model": "WDG07LE5",
+   "src": "pan",
+   "ta": 2.0,
+   "tw": 35.0,
+   "q": 6.85,
+   "p": 2.0,
+   "p_model": 1.9549,
+   "hz_model": 59.57
+  },
+  {
+   "model": "WDG07LE5",
+   "src": "pan",
+   "ta": 2.0,
+   "tw": 45.0,
+   "q": 6.6,
+   "p": 2.34,
+   "p_model": 2.2705,
+   "hz_model": 57.84
+  },
+  {
+   "model": "WDG07LE5",
+   "src": "pan",
+   "ta": 2.0,
+   "tw": 55.0,
+   "q": 6.25,
+   "p": 2.67,
+   "p_model": 2.5479,
+   "hz_model": 55.11
+  },
+  {
+   "model": "WDG07LE5",
+   "src": "pan",
+   "ta": 2.0,
+   "tw": 65.0,
+   "q": 5.6,
+   "p": 2.8,
+   "p_model": 2.6617,
+   "hz_model": 49.4
+  },
+  {
+   "model": "WDG07LE5",
+   "src": "pan",
+   "ta": 2.0,
+   "tw": 75.0,
+   "q": 5.0,
+   "p": 3.13,
+   "p_model": 2.7452,
+   "hz_model": 43.98
+  },
+  {
+   "model": "WDG07LE5",
+   "src": "pan",
+   "ta": 7.0,
+   "tw": 25.0,
+   "q": 7.0,
+   "p": 1.1,
+   "p_model": 1.3127,
+   "hz_model": 51.64
+  },
+  {
+   "model": "WDG07LE5",
+   "src": "pan",
+   "ta": 7.0,
+   "tw": 35.0,
+   "q": 7.0,
+   "p": 1.42,
+   "p_model": 1.6256,
+   "hz_model": 52.64
+  },
+  {
+   "model": "WDG07LE5",
+   "src": "pan",
+   "ta": 7.0,
+   "tw": 45.0,
+   "q": 7.0,
+   "p": 1.9,
+   "p_model": 1.9618,
+   "hz_model": 53.76
+  },
+  {
+   "model": "WDG07LE5",
+   "src": "pan",
+   "ta": 7.0,
+   "tw": 55.0,
+   "q": 7.0,
+   "p": 2.35,
+   "p_model": 2.3379,
+   "hz_model": 54.21
+  },
+  {
+   "model": "WDG07LE5",
+   "src": "pan",
+   "ta": 7.0,
+   "tw": 65.0,
+   "q": 6.6,
+   "p": 2.85,
+   "p_model": 2.7334,
+   "hz_model": 53.47
+  },
+  {
+   "model": "WDG07LE5",
+   "src": "pan",
+   "ta": 7.0,
+   "tw": 75.0,
+   "q": 6.3,
+   "p": 3.4,
+   "p_model": 3.1468,
+   "hz_model": 51.72
+  },
+  {
+   "model": "WDG07LE5",
+   "src": "kmod",
+   "ta": -7.0,
+   "tw": 34.0,
+   "q": 6.2,
+   "p": 1.9018,
+   "p_model": 2.04,
+   "hz_model": 69.41
+  },
+  {
+   "model": "WDG07LE5",
+   "src": "kmod",
+   "ta": 2.0,
+   "tw": 30.0,
+   "q": 3.8,
+   "p": 0.7867,
+   "p_model": 0.8461,
+   "hz_model": 30.17
+  },
+  {
+   "model": "WDG07LE5",
+   "src": "kmin",
+   "ta": 7.0,
+   "tw": 27.0,
+   "q": 2.9,
+   "p": 0.461,
+   "p_model": 0.4807,
+   "hz_model": 19.5
+  },
+  {
+   "model": "WDG07LE5",
+   "src": "kmin",
+   "ta": 12.0,
+   "tw": 24.0,
+   "q": 3.4,
+   "p": 0.4293,
+   "p_model": 0.4248,
+   "hz_model": 19.5
+  },
+  {
+   "model": "WDG07LE5",
+   "src": "kmod",
+   "ta": -10.0,
+   "tw": 35.0,
+   "q": 7.0,
+   "p": 2.4735,
+   "p_model": 2.5972,
+   "hz_model": 84.16
+  },
+  {
+   "model": "WDG07LE5",
+   "src": "kmod",
+   "ta": -7.0,
+   "tw": 52.0,
+   "q": 6.2,
+   "p": 2.6609,
+   "p_model": 2.8101,
+   "hz_model": 66.79
+  },
+  {
+   "model": "WDG07LE5",
+   "src": "kmod",
+   "ta": 2.0,
+   "tw": 42.0,
+   "q": 3.8,
+   "p": 1.0888,
+   "p_model": 1.0921,
+   "hz_model": 30.83
+  },
+  {
+   "model": "WDG07LE5",
+   "src": "kmin",
+   "ta": 7.0,
+   "tw": 36.0,
+   "q": 2.7,
+   "p": 0.5794,
+   "p_model": 0.5935,
+   "hz_model": 19.5
+  },
+  {
+   "model": "WDG07LE5",
+   "src": "kmin",
+   "ta": 12.0,
+   "tw": 30.0,
+   "q": 3.3,
+   "p": 0.5181,
+   "p_model": 0.5118,
+   "hz_model": 19.5
+  },
+  {
+   "model": "WDG07LE5",
+   "src": "kmod",
+   "ta": -10.0,
+   "tw": 55.0,
+   "q": 6.2,
+   "p": 2.9808,
+   "p_model": 3.172,
+   "hz_model": 69.32
+  },
+  {
+   "model": "WDG07LE5",
+   "src": "kmod",
+   "ta": -7.0,
+   "tw": 30.0,
+   "q": 4.2,
+   "p": 1.1382,
+   "p_model": 1.1807,
+   "hz_model": 45.16
+  },
+  {
+   "model": "WDG07LE5",
+   "src": "kmod",
+   "ta": 2.0,
+   "tw": 27.0,
+   "q": 2.6,
+   "p": 0.5285,
+   "p_model": 0.4966,
+   "hz_model": 19.5
+  },
+  {
+   "model": "WDG07LE5",
+   "src": "kmin",
+   "ta": 7.0,
+   "tw": 25.0,
+   "q": 2.8,
+   "p": 0.4382,
+   "p_model": 0.4555,
+   "hz_model": 19.5
+  },
+  {
+   "model": "WDG07LE5",
+   "src": "kmin",
+   "ta": 12.0,
+   "tw": 24.0,
+   "q": 3.2,
+   "p": 0.4267,
+   "p_model": 0.4245,
+   "hz_model": 19.5
+  },
+  {
+   "model": "WDG07LE5",
+   "src": "kmod",
+   "ta": -22.0,
+   "tw": 35.0,
+   "q": 5.3,
+   "p": 2.598,
+   "p_model": 2.4818,
+   "hz_model": 82.15
+  },
+  {
+   "model": "WDG07LE5",
+   "src": "kmod",
+   "ta": -17.0,
+   "tw": 32.86,
+   "q": 6.1,
+   "p": 2.5311,
+   "p_model": 2.445,
+   "hz_model": 85.73
+  },
+  {
+   "model": "WDG07LE5",
+   "src": "kmod",
+   "ta": -15.0,
+   "tw": 32.0,
+   "q": 5.7,
+   "p": 2.1591,
+   "p_model": 2.1342,
+   "hz_model": 77.82
+  },
+  {
+   "model": "WDG07LE5",
+   "src": "kmod",
+   "ta": -7.0,
+   "tw": 44.0,
+   "q": 4.2,
+   "p": 1.5162,
+   "p_model": 1.5498,
+   "hz_model": 44.9
+  },
+  {
+   "model": "WDG07LE5",
+   "src": "kmod",
+   "ta": 2.0,
+   "tw": 37.0,
+   "q": 2.6,
+   "p": 0.6824,
+   "p_model": 0.6281,
+   "hz_model": 20.04
+  },
+  {
+   "model": "WDG07LE5",
+   "src": "kmin",
+   "ta": 7.0,
+   "tw": 32.0,
+   "q": 2.8,
+   "p": 0.5253,
+   "p_model": 0.5433,
+   "hz_model": 19.5
+  },
+  {
+   "model": "WDG07LE5",
+   "src": "kmin",
+   "ta": 12.0,
+   "tw": 28.0,
+   "q": 3.3,
+   "p": 0.4755,
+   "p_model": 0.4832,
+   "hz_model": 19.5
+  },
+  {
+   "model": "WDG07LE5",
+   "src": "kmod",
+   "ta": -22.0,
+   "tw": 55.0,
+   "q": 4.7,
+   "p": 2.9375,
+   "p_model": 3.0559,
+   "hz_model": 60.04
+  },
+  {
+   "model": "WDG07LE5",
+   "src": "kmod",
+   "ta": -15.0,
+   "tw": 49.0,
+   "q": 5.7,
+   "p": 2.7273,
+   "p_model": 2.891,
+   "hz_model": 71.78
+  },
+  {
+   "model": "WDG07LE5",
+   "src": "kmod",
+   "ta": 2.0,
+   "tw": 35.0,
+   "q": 7.0,
+   "p": 2.0173,
+   "p_model": 2.0098,
+   "hz_model": 61.07
+  },
+  {
+   "model": "WDG07LE5",
+   "src": "kmod",
+   "ta": 7.0,
+   "tw": 31.0,
+   "q": 4.5,
+   "p": 0.7563,
+   "p_model": 0.8677,
+   "hz_model": 32.07
+  },
+  {
+   "model": "WDG07LE5",
+   "src": "kmin",
+   "ta": 12.0,
+   "tw": 26.0,
+   "q": 3.3,
+   "p": 0.4418,
+   "p_model": 0.4541,
+   "hz_model": 19.5
+  },
+  {
+   "model": "WDG07LE5",
+   "src": "kmod",
+   "ta": 2.0,
+   "tw": 55.0,
+   "q": 6.0,
+   "p": 2.4291,
+   "p_model": 2.3931,
+   "hz_model": 51.98
+  },
+  {
+   "model": "WDG07LE5",
+   "src": "kmod",
+   "ta": 7.0,
+   "tw": 46.0,
+   "q": 3.9,
+   "p": 1.0,
+   "p_model": 1.0356,
+   "hz_model": 28.27
+  },
+  {
+   "model": "WDG07LE5",
+   "src": "kmin",
+   "ta": 12.0,
+   "tw": 34.0,
+   "q": 3.2,
+   "p": 0.5489,
+   "p_model": 0.5679,
+   "hz_model": 19.5
+  },
+  {
+   "model": "WDG09LE5",
+   "src": "pan",
+   "ta": -25.0,
+   "tw": 25.0,
+   "q": 6.4,
+   "p": 3.12,
+   "p_model": 2.8336,
+   "hz_model": 108.54
+  },
+  {
+   "model": "WDG09LE5",
+   "src": "pan",
+   "ta": -25.0,
+   "tw": 35.0,
+   "q": 6.05,
+   "p": 3.43,
+   "p_model": 3.1576,
+   "hz_model": 96.09
+  },
+  {
+   "model": "WDG09LE5",
+   "src": "pan",
+   "ta": -25.0,
+   "tw": 45.0,
+   "q": 5.25,
+   "p": 3.28,
+   "p_model": 3.1616,
+   "hz_model": 76.3
+  },
+  {
+   "model": "WDG09LE5",
+   "src": "pan",
+   "ta": -25.0,
+   "tw": 55.0,
+   "q": 4.65,
+   "p": 3.15,
+   "p_model": 3.2486,
+   "hz_model": 58.94
+  },
+  {
+   "model": "WDG09LE5",
+   "src": "pan",
+   "ta": -20.0,
+   "tw": 25.0,
+   "q": 7.2,
+   "p": 3.2,
+   "p_model": 2.869,
+   "hz_model": 110.64
+  },
+  {
+   "model": "WDG09LE5",
+   "src": "pan",
+   "ta": -20.0,
+   "tw": 35.0,
+   "q": 7.0,
+   "p": 3.56,
+   "p_model": 3.3215,
+   "hz_model": 102.55
+  },
+  {
+   "model": "WDG09LE5",
+   "src": "pan",
+   "ta": -20.0,
+   "tw": 45.0,
+   "q": 6.2,
+   "p": 3.5,
+   "p_model": 3.3905,
+   "hz_model": 85.36
+  },
+  {
+   "model": "WDG09LE5",
+   "src": "pan",
+   "ta": -20.0,
+   "tw": 55.0,
+   "q": 5.6,
+   "p": 3.43,
+   "p_model": 3.5545,
+   "hz_model": 70.45
+  },
+  {
+   "model": "WDG09LE5",
+   "src": "pan",
+   "ta": -15.0,
+   "tw": 25.0,
+   "q": 7.6,
+   "p": 2.92,
+   "p_model": 2.6817,
+   "hz_model": 104.63
+  },
+  {
+   "model": "WDG09LE5",
+   "src": "pan",
+   "ta": -15.0,
+   "tw": 35.0,
+   "q": 7.4,
+   "p": 3.2,
+   "p_model": 3.1247,
+   "hz_model": 99.01
+  },
+  {
+   "model": "WDG09LE5",
+   "src": "pan",
+   "ta": -15.0,
+   "tw": 45.0,
+   "q": 6.8,
+   "p": 3.4,
+   "p_model": 3.3526,
+   "hz_model": 87.21
+  },
+  {
+   "model": "WDG09LE5",
+   "src": "pan",
+   "ta": -15.0,
+   "tw": 55.0,
+   "q": 6.3,
+   "p": 3.55,
+   "p_model": 3.6214,
+   "hz_model": 76.12
+  },
+  {
+   "model": "WDG09LE5",
+   "src": "pan",
+   "ta": -15.0,
+   "tw": 65.0,
+   "q": 5.6,
+   "p": 3.55,
+   "p_model": 3.7231,
+   "hz_model": 62.16
+  },
+  {
+   "model": "WDG09LE5",
+   "src": "pan",
+   "ta": -7.0,
+   "tw": 25.0,
+   "q": 7.0,
+   "p": 2.15,
+   "p_model": 1.9489,
+   "hz_model": 77.46
+  },
+  {
+   "model": "WDG09LE5",
+   "src": "pan",
+   "ta": -7.0,
+   "tw": 35.0,
+   "q": 7.0,
+   "p": 2.5,
+   "p_model": 2.3853,
+   "hz_model": 77.37
+  },
+  {
+   "model": "WDG09LE5",
+   "src": "pan",
+   "ta": -7.0,
+   "tw": 45.0,
+   "q": 7.0,
+   "p": 2.98,
+   "p_model": 2.8803,
+   "hz_model": 76.68
+  },
+  {
+   "model": "WDG09LE5",
+   "src": "pan",
+   "ta": -7.0,
+   "tw": 55.0,
+   "q": 7.0,
+   "p": 3.29,
+   "p_model": 3.4374,
+   "hz_model": 75.18
+  },
+  {
+   "model": "WDG09LE5",
+   "src": "pan",
+   "ta": -7.0,
+   "tw": 65.0,
+   "q": 6.5,
+   "p": 3.53,
+   "p_model": 3.7199,
+   "hz_model": 67.37
+  },
+  {
+   "model": "WDG09LE5",
+   "src": "pan",
+   "ta": -7.0,
+   "tw": 75.0,
+   "q": 5.4,
+   "p": 3.56,
+   "p_model": 3.5388,
+   "hz_model": 53.15
+  },
+  {
+   "model": "WDG09LE5",
+   "src": "pan",
+   "ta": 2.0,
+   "tw": 25.0,
+   "q": 7.0,
+   "p": 1.65,
+   "p_model": 1.5733,
+   "hz_model": 58.71
+  },
+  {
+   "model": "WDG09LE5",
+   "src": "pan",
+   "ta": 2.0,
+   "tw": 35.0,
+   "q": 7.0,
+   "p": 2.05,
+   "p_model": 1.9602,
+   "hz_model": 59.63
+  },
+  {
+   "model": "WDG09LE5",
+   "src": "pan",
+   "ta": 2.0,
+   "tw": 45.0,
+   "q": 7.0,
+   "p": 2.5,
+   "p_model": 2.3884,
+   "hz_model": 60.54
+  },
+  {
+   "model": "WDG09LE5",
+   "src": "pan",
+   "ta": 2.0,
+   "tw": 55.0,
+   "q": 7.0,
+   "p": 2.9,
+   "p_model": 2.867,
+   "hz_model": 61.35
+  },
+  {
+   "model": "WDG09LE5",
+   "src": "pan",
+   "ta": 2.0,
+   "tw": 65.0,
+   "q": 6.7,
+   "p": 3.35,
+   "p_model": 3.2373,
+   "hz_model": 59.05
+  },
+  {
+   "model": "WDG09LE5",
+   "src": "pan",
+   "ta": 2.0,
+   "tw": 75.0,
+   "q": 5.7,
+   "p": 3.4,
+   "p_model": 3.1485,
+   "hz_model": 50.01
+  },
+  {
+   "model": "WDG09LE5",
+   "src": "pan",
+   "ta": 7.0,
+   "tw": 25.0,
+   "q": 9.0,
+   "p": 1.58,
+   "p_model": 1.7899,
+   "hz_model": 67.48
+  },
+  {
+   "model": "WDG09LE5",
+   "src": "pan",
+   "ta": 7.0,
+   "tw": 35.0,
+   "q": 9.0,
+   "p": 1.98,
+   "p_model": 2.198,
+   "hz_model": 68.65
+  },
+  {
+   "model": "WDG09LE5",
+   "src": "pan",
+   "ta": 7.0,
+   "tw": 45.0,
+   "q": 9.0,
+   "p": 2.58,
+   "p_model": 2.6379,
+   "hz_model": 69.94
+  },
+  {
+   "model": "WDG09LE5",
+   "src": "pan",
+   "ta": 7.0,
+   "tw": 55.0,
+   "q": 8.9,
+   "p": 2.94,
+   "p_model": 3.0876,
+   "hz_model": 69.49
+  },
+  {
+   "model": "WDG09LE5",
+   "src": "pan",
+   "ta": 7.0,
+   "tw": 65.0,
+   "q": 8.9,
+   "p": 3.56,
+   "p_model": 3.8529,
+   "hz_model": 72.64
+  },
+  {
+   "model": "WDG09LE5",
+   "src": "pan",
+   "ta": 7.0,
+   "tw": 75.0,
+   "q": 7.3,
+   "p": 3.56,
+   "p_model": 3.6998,
+   "hz_model": 59.76
+  },
+  {
+   "model": "WDG09LE5",
+   "src": "kmod",
+   "ta": -7.0,
+   "tw": 34.0,
+   "q": 7.1,
+   "p": 2.5088,
+   "p_model": 2.3984,
+   "hz_model": 79.09
+  },
+  {
+   "model": "WDG09LE5",
+   "src": "kmod",
+   "ta": 2.0,
+   "tw": 30.0,
+   "q": 4.3,
+   "p": 0.8793,
+   "p_model": 0.9671,
+   "hz_model": 34.14
+  },
+  {
+   "model": "WDG09LE5",
+   "src": "kmod",
+   "ta": 7.0,
+   "tw": 27.0,
+   "q": 2.8,
+   "p": 0.4509,
+   "p_model": 0.488,
+   "hz_model": 19.5
+  },
+  {
+   "model": "WDG09LE5",
+   "src": "kmin",
+   "ta": 12.0,
+   "tw": 24.0,
+   "q": 3.3,
+   "p": 0.443,
+   "p_model": 0.43,
+   "hz_model": 19.5
+  },
+  {
+   "model": "WDG09LE5",
+   "src": "kmod",
+   "ta": -10.0,
+   "tw": 35.0,
+   "q": 8.0,
+   "p": 3.1128,
+   "p_model": 3.0707,
+   "hz_model": 95.39
+  },
+  {
+   "model": "WDG09LE5",
+   "src": "kmod",
+   "ta": -7.0,
+   "tw": 52.0,
+   "q": 7.1,
+   "p": 3.114,
+   "p_model": 3.292,
+   "hz_model": 76.23
+  },
+  {
+   "model": "WDG09LE5",
+   "src": "kmod",
+   "ta": 2.0,
+   "tw": 42.0,
+   "q": 4.3,
+   "p": 1.1944,
+   "p_model": 1.2507,
+   "hz_model": 35.02
+  },
+  {
+   "model": "WDG09LE5",
+   "src": "kmod",
+   "ta": 7.0,
+   "tw": 36.0,
+   "q": 2.8,
+   "p": 0.5932,
+   "p_model": 0.6018,
+   "hz_model": 19.5
+  },
+  {
+   "model": "WDG09LE5",
+   "src": "kmin",
+   "ta": 12.0,
+   "tw": 30.0,
+   "q": 3.2,
+   "p": 0.5186,
+   "p_model": 0.5184,
+   "hz_model": 19.5
+  },
+  {
+   "model": "WDG09LE5",
+   "src": "kmod",
+   "ta": -10.0,
+   "tw": 55.0,
+   "q": 7.5,
+   "p": 3.7879,
+   "p_model": 3.9695,
+   "hz_model": 83.19
+  },
+  {
+   "model": "WDG09LE5",
+   "src": "kmod",
+   "ta": -7.0,
+   "tw": 30.0,
+   "q": 5.5,
+   "p": 1.5235,
+   "p_model": 1.6147,
+   "hz_model": 59.9
+  },
+  {
+   "model": "WDG09LE5",
+   "src": "kmod",
+   "ta": 2.0,
+   "tw": 27.0,
+   "q": 3.3,
+   "p": 0.6066,
+   "p_model": 0.6498,
+   "hz_model": 25.04
+  },
+  {
+   "model": "WDG09LE5",
+   "src": "kmin",
+   "ta": 7.0,
+   "tw": 25.0,
+   "q": 2.9,
+   "p": 0.4468,
+   "p_model": 0.4626,
+   "hz_model": 19.5
+  },
+  {
+   "model": "WDG09LE5",
+   "src": "kmin",
+   "ta": 12.0,
+   "tw": 24.0,
+   "q": 3.3,
+   "p": 0.4406,
+   "p_model": 0.43,
+   "hz_model": 19.5
+  },
+  {
+   "model": "WDG09LE5",
+   "src": "kmod",
+   "ta": -22.0,
+   "tw": 35.0,
+   "q": 6.8,
+   "p": 3.5789,
+   "p_model": 3.403,
+   "hz_model": 103.45
+  },
+  {
+   "model": "WDG09LE5",
+   "src": "kmod",
+   "ta": -15.0,
+   "tw": 32.0,
+   "q": 7.3,
+   "p": 3.0544,
+   "p_model": 2.9193,
+   "hz_model": 99.06
+  },
+  {
+   "model": "WDG09LE5",
+   "src": "kmod",
+   "ta": -7.0,
+   "tw": 44.0,
+   "q": 4.8,
+   "p": 1.7143,
+   "p_model": 1.799,
+   "hz_model": 51.35
+  },
+  {
+   "model": "WDG09LE5",
+   "src": "kmin",
+   "ta": 2.0,
+   "tw": 37.0,
+   "q": 3.1,
+   "p": 0.775,
+   "p_model": 0.614,
+   "hz_model": 19.5
+  },
+  {
+   "model": "WDG09LE5",
+   "src": "kmin",
+   "ta": 7.0,
+   "tw": 32.0,
+   "q": 2.8,
+   "p": 0.5447,
+   "p_model": 0.5512,
+   "hz_model": 19.5
+  },
+  {
+   "model": "WDG09LE5",
+   "src": "kmin",
+   "ta": 12.0,
+   "tw": 28.0,
+   "q": 3.3,
+   "p": 0.486,
+   "p_model": 0.4895,
+   "hz_model": 19.5
+  },
+  {
+   "model": "WDG09LE5",
+   "src": "kmod",
+   "ta": -22.0,
+   "tw": 55.0,
+   "q": 5.4,
+   "p": 3.375,
+   "p_model": 3.5812,
+   "hz_model": 68.35
+  },
+  {
+   "model": "WDG09LE5",
+   "src": "kmod",
+   "ta": -15.0,
+   "tw": 49.0,
+   "q": 6.5,
+   "p": 3.3163,
+   "p_model": 3.3812,
+   "hz_model": 81.3
+  },
+  {
+   "model": "WDG09LE5",
+   "src": "kmod",
+   "ta": 2.0,
+   "tw": 35.0,
+   "q": 7.0,
+   "p": 2.0231,
+   "p_model": 1.9744,
+   "hz_model": 60.05
+  },
+  {
+   "model": "WDG09LE5",
+   "src": "kmod",
+   "ta": 7.0,
+   "tw": 31.0,
+   "q": 4.5,
+   "p": 0.7414,
+   "p_model": 0.8645,
+   "hz_model": 31.53
+  },
+  {
+   "model": "WDG09LE5",
+   "src": "kmin",
+   "ta": 12.0,
+   "tw": 26.0,
+   "q": 3.3,
+   "p": 0.4302,
+   "p_model": 0.46,
+   "hz_model": 19.5
+  },
+  {
+   "model": "WDG09LE5",
+   "src": "kmod",
+   "ta": 2.0,
+   "tw": 55.0,
+   "q": 7.0,
+   "p": 2.8807,
+   "p_model": 2.8419,
+   "hz_model": 60.81
+  },
+  {
+   "model": "WDG09LE5",
+   "src": "kmod",
+   "ta": 7.0,
+   "tw": 46.0,
+   "q": 4.5,
+   "p": 1.1222,
+   "p_model": 1.2147,
+   "hz_model": 32.84
+  },
+  {
+   "model": "WDG09LE5",
+   "src": "kmin",
+   "ta": 12.0,
+   "tw": 34.0,
+   "q": 3.1,
+   "p": 0.5556,
+   "p_model": 0.5753,
+   "hz_model": 19.5
+  }
+ ]
+}
