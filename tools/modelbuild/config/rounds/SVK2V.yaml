@@ -1,0 +1,49 @@
+# Round SVK2V (13 Dec 2026, owner): validation of the SVK2 sets (SVK1 + kleak) as SVK1V + SVK1X + SVK1T (with the
+# SVK1S sanity filters): J on the 7J units, L per Model (09 without 429) and the L pooled; daily scores, the Hz x
+# outlet cross table and the bias trends. Compare with SVK1S (the SVK1 sets, same filters).
+round: "SVK2V"
+note: "SVK2V (13 Dec 2026): validation, cross table and trends of the SVK2 sets (kleak), J and L."
+series: "L"
+rows: 0
+outer: 1
+jobs:
+  - name: "SVK2V-J"
+    module: "validate_oem"
+    units: [159, 548, 607, 731]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/simple/params/svk2_j_A.json --model MDC07J3E5 --air wx --start-opts S0 --full-slots --trends"
+    extra: ""
+  - name: "SVK2V-WDG05LE5"
+    module: "validate_oem"
+    units: [644, 648]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/simple/params/svk2_l_A.json --model WDG05LE5 --air wx --start-opts S0 --full-slots --trends"
+    extra: ""
+  - name: "SVK2V-WDG07LE5"
+    module: "validate_oem"
+    units: [405]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/simple/params/svk2_l_A.json --model WDG07LE5 --air wx --start-opts S0 --full-slots --trends"
+    extra: ""
+  - name: "SVK2V-WDG09LE5-no429"
+    module: "validate_oem"
+    units: [672, 936]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/simple/params/svk2_l_A.json --model WDG09LE5 --air wx --start-opts S0 --full-slots --trends"
+    extra: ""
+  - name: "SVK2V-L-pooled"
+    module: "validate_oem"
+    units: [644, 648, 405, 672, 936]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/simple/params/svk2_l_A.json --model WDG05LE5 --unit-models 644:WDG05LE5,648:WDG05LE5,405:WDG07LE5,672:WDG09LE5,936:WDG09LE5 --air wx --start-opts S0 --full-slots --trends"
+    extra: ""
