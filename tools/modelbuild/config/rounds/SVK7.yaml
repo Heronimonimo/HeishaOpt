@@ -1,0 +1,107 @@
+# Round SVK7 (13 Dec 2026, owner): research-guided follow-up of SVK6 (copper loss helped; frost ramp, subcooling and
+# shell loss did not), tables only, J and L, base J = SVK4 4b, L = SVK5 5a. (a) torque^2 copper loss x the winding
+# resistance rho_Cu = 1 + 0.0039 (T_discharge - 80 C); (b) copper loss + the speed-proportional iron/friction loss pf
+# bounded 0.03-0.12 kW at 50 Hz (k_f 3-6 % of the rated input); (c) frost keyed to the fin surface Te + 3 K; (d) the
+# same with delta free (0.5-6 K); (e) a + c; (f) a + b + c.
+round: "SVK7"
+note: "SVK7 (13 Dec 2026): copper loss x rho_Cu(T_dis), bounded iron loss, frost on Te + delta; SVK4 4b (J) / SVK5 5a (L) base; tables only."
+series: "L"
+rows: 0
+outer: 1
+jobs:
+  - name: "SVK7-J-7a-kcu-rho"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 0 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --fan-tie 1.0 --cv-range 0.01,0.045 --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --fix fw=3,hzs=1,ks=0,khr=0.1,kcut=1 --free r0,kcu --sources keymark-only --km-fix --no-max-ceiling --no-max-penalty"
+    extra: ""
+  - name: "SVK7-J-7b-kcu-pf"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 0 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --fan-tie 1.0 --cv-range 0.01,0.045 --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --fix fw=3,hzs=1,ks=0,khr=0.1 --free r0,kcu,pf --sources keymark-only --km-fix --no-max-ceiling --no-max-penalty --pf-range 0.03,0.12"
+    extra: ""
+  - name: "SVK7-J-7c-frost-te3"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 0 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --fan-tie 1.0 --cv-range 0.01,0.045 --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --fix fw=3,hzs=1,ks=0,khr=0.1,frte=3 --free r0 --sources keymark-only --km-fix --no-max-ceiling --no-max-penalty"
+    extra: ""
+  - name: "SVK7-J-7d-frost-te"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 0 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --fan-tie 1.0 --cv-range 0.01,0.045 --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --fix fw=3,hzs=1,ks=0,khr=0.1 --free r0,frte --sources keymark-only --km-fix --no-max-ceiling --no-max-penalty"
+    extra: ""
+  - name: "SVK7-J-7e-kcu-rho-te3"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 0 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --fan-tie 1.0 --cv-range 0.01,0.045 --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --fix fw=3,hzs=1,ks=0,khr=0.1,kcut=1,frte=3 --free r0,kcu --sources keymark-only --km-fix --no-max-ceiling --no-max-penalty"
+    extra: ""
+  - name: "SVK7-J-7f-kcu-rho-pf-te3"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 0 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --fan-tie 1.0 --cv-range 0.01,0.045 --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --fix fw=3,hzs=1,ks=0,khr=0.1,kcut=1,frte=3 --free r0,kcu,pf --sources keymark-only --km-fix --no-max-ceiling --no-max-penalty --pf-range 0.03,0.12"
+    extra: ""
+  - name: "SVK7-L-7a-kcu-rho"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models WDG05LE5,WDG07LE5,WDG09LE5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 0 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --cv-range 0.01,0.045 --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --fix fw=3,hzs=1,ks=0,khr=0.1,r0k=0.3,kcut=1 --free r0,kcu --sources keymark-only --no-max-ceiling --no-max-penalty"
+    extra: ""
+  - name: "SVK7-L-7b-kcu-pf"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models WDG05LE5,WDG07LE5,WDG09LE5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 0 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --cv-range 0.01,0.045 --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --fix fw=3,hzs=1,ks=0,khr=0.1,r0k=0.3 --free r0,kcu,pf --sources keymark-only --no-max-ceiling --no-max-penalty --pf-range 0.03,0.12"
+    extra: ""
+  - name: "SVK7-L-7c-frost-te3"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models WDG05LE5,WDG07LE5,WDG09LE5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 0 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --cv-range 0.01,0.045 --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --fix fw=3,hzs=1,ks=0,khr=0.1,r0k=0.3,frte=3 --free r0 --sources keymark-only --no-max-ceiling --no-max-penalty"
+    extra: ""
+  - name: "SVK7-L-7d-frost-te"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models WDG05LE5,WDG07LE5,WDG09LE5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 0 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --cv-range 0.01,0.045 --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --fix fw=3,hzs=1,ks=0,khr=0.1,r0k=0.3 --free r0,frte --sources keymark-only --no-max-ceiling --no-max-penalty"
+    extra: ""
+  - name: "SVK7-L-7e-kcu-rho-te3"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models WDG05LE5,WDG07LE5,WDG09LE5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 0 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --cv-range 0.01,0.045 --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --fix fw=3,hzs=1,ks=0,khr=0.1,r0k=0.3,kcut=1,frte=3 --free r0,kcu --sources keymark-only --no-max-ceiling --no-max-penalty"
+    extra: ""
+  - name: "SVK7-L-7f-kcu-rho-pf-te3"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models WDG05LE5,WDG07LE5,WDG09LE5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 0 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --cv-range 0.01,0.045 --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --fix fw=3,hzs=1,ks=0,khr=0.1,r0k=0.3,kcut=1,frte=3 --free r0,kcu,pf --sources keymark-only --no-max-ceiling --no-max-penalty --pf-range 0.03,0.12"
+    extra: ""

@@ -201,6 +201,8 @@ for _ex in ({"kcu": 0.0}, {"ts0": 0.0}, {"ush": 0.0}, {"ksc": 0.0}):        # SV
     assert _cop(dict(_pj, **_ex), 3.0, 2, 55) == _cop(_pj, 3.0, 2, 55), _ex
 assert _cop(dict(_pj, ush=0.004), 2.0, 7, 55) < _cop(_pj, 2.0, 7, 55)               # shell loss costs heat
 assert _cop(dict(_pj, kcu=0.02), 3.0, 2, 55) < _cop(_pj, 3.0, 2, 55)
+assert _cop(dict(_pj, kcu=0.02, kcut=1.0), 3.0, 2, 55) != _cop(dict(_pj, kcu=0.02), 3.0, 2, 55)
+assert _cop(dict(_pj, frte=2.0), 6.0, 7, 35) < _cop(_pj, 6.0, 7, 35)                # fin-surface frost reaches +7 °C
 print("leak term ok")
 
 # ---- validate_oem: bias by coarse outdoor / outlet bands (owner, 13 Dec)
