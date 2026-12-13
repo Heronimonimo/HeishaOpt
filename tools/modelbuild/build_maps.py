@@ -147,10 +147,29 @@ def electronics_kw(mf: dict) -> float | None:
     return None
 
 
+def current_limit(mf: dict) -> tuple[float | None, dict]:
+    """(kW, header block) of the Model's heating current limit: the Total Running Current Control threshold X (A,
+    current_limit_a) × the service manual's kW per A (max_input_kw / max_current_a, the same specification line), all
+    from the Model file (owner, 13 Dec 2026; no fitted factor). A value missing: no cut (None) and the block says why."""
+    v = lambda k: (mf.get(k) or {}).get('value') if isinstance(mf.get(k), dict) else mf.get(k)
+    src = lambda k: (mf.get(k) or {}).get('source') if isinstance(mf.get(k), dict) else None
+    x, kw, amp = v('current_limit_a'), v('max_input_kw'), v('max_current_a')
+    info = {'current_limit_a': x, 'max_input_kw': kw, 'max_current_a': amp,
+            'sources': {k: src(k) for k in ('current_limit_a', 'max_input_kw', 'max_current_a')}}
+    if not all(isinstance(t, (int, float)) and t > 0 for t in (x, kw, amp)):
+        info['warning'] = 'no current-limit cut: ' + ', '.join(k for k, t in (('current_limit_a', x), ('max_input_kw', kw),
+                                                                           ('max_current_a', amp)) if not t) + ' missing'
+        return None, info
+    info['kw_per_a'] = round(kw / amp, 5)
+    return round(x * kw / amp, 4), info
+
+
 def build(model: str, a, cfg: dict) -> dict:
     ax, mf, rng = axes_for(model, cfg)
     M.apply_series(M.series_of([model]))               # this process too: the interpolation check below runs here
-    plim = 0.230 * M.current_limit_a(model) * _PAR['pfac'] if _PAR.get('pfac') and M.current_limit_a(model) else None
+    plim, plim_info = current_limit(mf)
+    if plim is None:
+        print(f'{model}: warning: {plim_info["warning"]}', flush=True)
     jobs = [(model, rh, lpm, air, ax['ret'], ax['hz'], plim) for rh in ax['rh'] for lpm in ax['lpm'] for air in ax['air']]
     t0 = time.time()
     if a.workers == 1:
@@ -171,7 +190,7 @@ def build(model: str, a, cfg: dict) -> dict:
             'order': order, 'axes': ax, 'values': ['heat_kw', 'elec_kw'],
             'elec': 'compressor with inverter + outdoor fan + the unit\'s electronics (no pump: the integration adds it)',
             'electronics_kw_included': electronics_kw(mf),
-            'defrost': 'included on average', 'current_limit_kw': plim,
+            'defrost': 'included on average', 'current_limit_kw': plim, 'current_limit': plim_info,
             'operating_range': {'heating': {k: {kk: vv for kk, vv in v.items() if kk != 'source'} for k, v in rng.items()}},
             'frequency_limits': [{k: r.get(k) for k in ('outdoor_c', 'min_hz', 'max_hz', 'min_stable_hz')}
                                  for r in mf.get('frequency_limits') or [] if isinstance(r, dict)],

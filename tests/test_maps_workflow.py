@@ -67,3 +67,15 @@ try:
 finally:
     shutil.rmtree(tmp)
 print("publish_maps ok")
+
+# ---- the maps' current limit: X (current_limit_a) × the manual's kW per A (max_input_kw / max_current_a), Model file only
+from tools.modelbuild import build_maps as BM
+_mf = lambda c: BM.read_yaml(os.path.join(BM.HW, "models", f"{c}.yaml"))
+for _c, _kw in (("MDC05J3E5", 11 * 2.59 / 12), ("MDC07J3E5", 15 * 3.71 / 17), ("MDC09J3E5", 15 * 3.83 / 17),
+                ("WDG05LE5", 12 * 2.93 / 13), ("WDG07LE5", 14.8 * 3.56 / 15.8), ("WDG09LE5", 14.8 * 3.56 / 15.8)):
+    _p, _i = BM.current_limit(_mf(_c))
+    assert abs(_p - _kw) < 1e-3 and "warning" not in _i and all(_i["sources"].values()), (_c, _p, _i)
+_d = dict(_mf("MDC07J3E5")); _d.pop("max_current_a")
+_p, _i = BM.current_limit(_d)
+assert _p is None and "max_current_a" in _i["warning"], _i      # missing: no cut, said in the header
+print("map current limit ok")

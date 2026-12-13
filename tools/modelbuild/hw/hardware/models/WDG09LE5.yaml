@@ -33,6 +33,9 @@ plate_hex:
 max_input_kw:
   value: 3.56
   source: "Panasonic service manual PAPAMY2303060CE §3.3 Specifications p21: Maximum Input Power For Heatpump System 3.56 kW (maximum current 15.8 A)"
+max_current_a:
+  value: 15.8
+  source: "Panasonic service manual PAPAMY2303060CE §3.3 Specifications p21 (WH-WDG09LE5): Power Supply 1 Max. Current 15.8 A / Max. Input Power 3.56 kW; Maximum Current For Heatpump System 15.8 A"
 current_limit_a:
   value: 14.8
   source: "Panasonic service manual PAPAMY2303060CE §17.1.3 Total Running Current Control p335, heating: X = 14.8 A (above it the compressor frequency is lowered)"
