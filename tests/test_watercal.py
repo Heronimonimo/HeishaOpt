@@ -4,7 +4,7 @@ converted back to the heat pump's readings."""
 import asyncio, importlib, os, sys, time as _t
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import test_coordinator_smoke as T
-WC = importlib.import_module("wpo.history.measured_history"); RF = importlib.import_module("wpo.refrigerant")
+WC = importlib.import_module("wpo.history.measured_history")
 
 def series(off: float, days: int = 3, outlet_over_tc: float = -1.5):
     """5-minute rows: per hour 40 min running at 19 Hz then 20 min off with the pump on; readings = true + off."""
@@ -13,7 +13,7 @@ def series(off: float, days: int = 3, outlet_over_tc: float = -1.5):
         on = (k % 12) < 8
         water = 30.0
         tc = water + 3.0 - outlet_over_tc - 1.5 if on else None        # true outlet = water + 1.5
-        p_g = (RF.psat(tc) - 0.101325) * 1000 if on else None
+        p_g = (_psat(tc) - 0.101325) * 1000 if on else None
         rows.append({"ts": ts + k * 300, "f": 19.0 if on else 0.0, "lpm": 13.0, "dhw": 0.0,
                      "flow": (water + 1.5 if on else water) + off, "inlet": (water - 1.5 if on else water) + off,
                      "hex": (water + 1.5 if on else water), "hp_p": p_g, "flow_min": water + off})
@@ -21,6 +21,15 @@ def series(off: float, days: int = 3, outlet_over_tc: float = -1.5):
 
 MF = importlib.import_module("wpo.models.unit_map")
 TSAT = WC.tsat_from(MF.entry_for("MDC05J3E5")["refrigerant"]["tsat"])   # the Model's refrigerant (R32, the manifest)
+
+
+def _psat(tc: float) -> float:
+    """MPa at which the manifest's saturation temperature is tc (the inverse, by bisection)."""
+    lo, hi = 0.05, 6.0
+    for _ in range(60):
+        mid = (lo * hi) ** 0.5
+        lo, hi = (mid, hi) if TSAT(mid) < tc else (lo, mid)
+    return (lo * hi) ** 0.5
 
 
 def _wc():

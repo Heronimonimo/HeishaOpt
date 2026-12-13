@@ -126,8 +126,7 @@ jobs:
           key: oem-v2-${{ github.run_id }}
           restore-keys: oem-v2-   # the data job saves only when it fetched something; otherwise the cache it restored
           fail-on-cache-miss: true
-      - name: "Property packages (refrigerant fits; CoolProp checks - prop_check, --props exact, --comp moli)"
-        if: matrix.module == 'refrigerant_props' || matrix.module == 'simple.prop_check' || contains(matrix.flags, '--comp moli') || contains(matrix.flags, 'props=exact')
+      - name: Property packages (CoolProp for every refrigerant state of the build; numpy for refrigerant_props)
         run: pip install -q CoolProp numpy
       - name: Build (${{ matrix.name }}, ${{ matrix.module }}, ${{ matrix.python }}, ${{ matrix.interval }} s)
         run: >

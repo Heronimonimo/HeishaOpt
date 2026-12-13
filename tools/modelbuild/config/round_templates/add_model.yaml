@@ -4,6 +4,7 @@
 # and its points are the only ones scored. The output set covers the base Models and the new one: save it as
 # simple/params/<round>_km*.json next to the base set, then validate the new Model on public units (validate_oem).
 round: "ROUND"
+props: "coolprop"
 note: "ROUND: MODEL added to the SERIES Series on BASE."
 series: "SERIES"
 rows: 0

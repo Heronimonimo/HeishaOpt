@@ -24,12 +24,16 @@ the integration.
 - **Supported Models** — `python -m tools.modelbuild.support_table --write` rewrites `docs/supported-models.md`;
   `user_reports.py` adds accepted user model reports (workflow *User reports*).
 - **Table points** — `table_points.py` / `keymark.py` (re)write the `table_points` of the Model files.
-- **Refrigerant properties** — `python -m tools.modelbuild.refrigerant_props --yaml` (needs CoolProp) rewrites
-  `hw/hardware/refrigerants/<name>.yaml`.
+- **Refrigerant states** — the build computes every refrigerant state with CoolProp's equation of state
+  (`simple/props.py`; `pip install CoolProp`, the build and test jobs install it). A round that computes states says
+  `props: "coolprop"`; rounds from before 13 Dec 2026 ran on polynomial fits and stop with a message.
+- **Refrigerant saturation temperature** — `python -m tools.modelbuild.refrigerant_props --yaml` (needs CoolProp)
+  rewrites `hw/hardware/refrigerants/<name>.yaml`: only the saturation temperature by pressure, which the integration
+  needs at runtime (the maps manifest carries it to the water-sensor check).
 
 ## How to update the maps
 
-1. **Round.** Add `config/rounds/<NAME>.yaml` with a `maps:` block (see `rounds.py`; MAPS3 is an example) and a new
+1. **Round.** Add `config/rounds/<NAME>.yaml` with `props: "coolprop"` and a `maps:` block (see `rounds.py`; MAPS3 is an example) and a new
    `maps.version` (CalVer `YYYY.M.D-n`). `models: "supported"` rebuilds every shipped Model, `"ready"` every Model
    `check_model.py` calls ready, or list the codes. Check it: `python -m tools.modelbuild.rounds <NAME>`.
 2. **Build.** Either set `config/run.yaml` to the round and push that to `dev` (the run uses that commit's code), or

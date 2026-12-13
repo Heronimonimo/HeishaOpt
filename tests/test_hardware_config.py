@@ -44,17 +44,17 @@ HC.check_deice({"pipe_line_c": {"value": [[-20, -6], [5, -26]], "source": "x"}},
 assert any("must not fall" in e for e in errs), errs
 print("deice condition ok")
 
-# the refrigerant files: NIST Chemistry WebBook saturation pressures (REFPROP; R32 Tillner-Roth and Yokozeki 1997,
-# R290 Lemmon et al. 2009), rounded to 4 digits; R410A: bubble-point pressures of Arkema's Forane 410A saturation table
-# (REFPROP); and the IIR reference state (liquid 200 kJ/kg at 0 °C)
+# the refrigerant files (the saturation temperature only, 13 Dec 2026: the integration's water-sensor check): NIST
+# Chemistry WebBook saturation pressures (REFPROP; R32 Tillner-Roth and Yokozeki 1997, R290 Lemmon et al. 2009), rounded
+# to 4 digits; R410A: bubble-point pressures of Arkema's Forane 410A saturation table (REFPROP)
 NIST = {"R32": ((0.0, 0.8131), (20.0, 1.4746), (40.0, 2.4783)), "R290": ((0.0, 0.4745), (20.0, 0.8364), (40.0, 1.3694)),
         "R410A": ((0.0, 0.801), (40.0, 2.426))}
 for fl, pts in NIST.items():
     RF.use_fluid(fl)
     for t, mpa in pts:
-        assert abs(RF.psat(t) / mpa - 1) < 1e-3, (fl, t, RF.psat(t))
-    assert abs(RF.h_l(0.0) - 200.0) < 0.2, (fl, RF.h_l(0.0))
+        assert abs(RF.tsat(mpa) - t) < 0.05, (fl, t, RF.tsat(mpa))
     assert RF.FLUIDS[fl]["header"].get("source"), fl
+    assert set(RF.FLUIDS[fl]) == {"tsat", "header"}, fl            # nothing the integration does not use
 RF.use_fluid("R32")
 print("refrigerant files ok")
 

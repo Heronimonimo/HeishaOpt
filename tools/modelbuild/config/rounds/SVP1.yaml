@@ -1,0 +1,35 @@
+# Round SVP1 (13 Dec 2026, owner): the candidates refitted with CoolProp refrigerant states (HEOS at every state;
+# the polynomial fits and the shortcuts - constant vapour cp, ideal-gas superheat density, s_v + cp ln, liquid at
+# saturation - removed from the build). Same flags as SVK7 J 7a, SVK6 J 1a, SVK8 L 1a. Each fit also scores itself
+# with no state grid (props_cache_check: at most 0.01 points apart). Comparison sets; the old sets stay.
+round: "SVP1"
+props: "coolprop"
+note: "SVP1 (13 Dec 2026): J SVK7 7a, J SVK6 1a, L SVK8 1a refitted on CoolProp states; tables only."
+series: "L"
+rows: 0
+outer: 1
+jobs:
+  - name: "SVP1-J-7a-kcu-rho"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 0 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --fan-tie 1.0 --cv-range 0.01,0.045 --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --fix fw=3,hzs=1,ks=0,khr=0.1,kcut=1 --free r0,kcu --sources keymark-only --km-fix --no-max-ceiling --no-max-penalty"
+    extra: ""
+  - name: "SVP1-J-1a-kcu"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 0 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --fan-tie 1.0 --cv-range 0.01,0.045 --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --fix fw=3,hzs=1,ks=0,khr=0.1 --free r0,kcu --sources keymark-only --km-fix --no-max-ceiling --no-max-penalty"
+    extra: ""
+  - name: "SVP1-L-1a-kcu"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models WDG05LE5,WDG07LE5,WDG09LE5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 0 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --cv-range 0.01,0.045 --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --fix fw=3,hzs=1,ks=0,khr=0.1 --free r0,kcu --sources keymark-only --no-max-ceiling --no-max-penalty"
+    extra: ""

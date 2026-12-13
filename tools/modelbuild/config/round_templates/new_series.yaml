@@ -7,6 +7,7 @@
 # sits at a bound and the table electricity MAPE is near the J's (SVA19: all points 7.0 % A, 7.7 % B); then save models/<ROUND>-km*.json
 # as simple/params/<round>_kmA.json / _kmB.json and validate on the public units (validate_oem, as SVA19V).
 round: "ROUND"
+props: "coolprop"
 note: "ROUND: first Simple-model fit of the SERIES Series (KEYMARK only, A and B)."
 series: "SERIES"
 rows: 0

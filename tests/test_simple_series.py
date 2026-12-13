@@ -20,9 +20,9 @@ hw = M.apply_series("J")
 assert hw["fluid"] == "R32" and C.V == 2.4e-5 and C.HZS == 1.044152
 assert C.DS == dict(te=7.0, tc=55.0, sh=8.0, tl=55.0, rps=57.5, q=6.845, p=2.489), C.DS
 assert F.FAN_PTS == [(33.0, 520.0), (47.0, 560.0), (60.0, 670.0)]
-assert C.RF._TL.f is C.RF.FLUIDS["R32"]
+assert M.PX.fluid() == "R32"
 hw = M.apply_series("L")
-assert C.RF._TL.f is C.RF.FLUIDS["R290"]
+assert M.PX.fluid() == "R290"
 assert hw["fluid"] == "R290" and C.V == 4.2e-5 and C.HZS == 1.0 and C.DS["rps"] == 60.0 and C.DS["q"] == 8.075, hw
 assert F.FAN_PTS == [(33.0, 440.0), (47.0, 490.0), (60.0, 560.0)]     # the L file's fan_curve
 assert M.datasheet({"cv": 0.03, "e0": 0.8, "e1": 0.3}) is not None     # H420D7KZ* check value (13 Dec)
@@ -175,9 +175,16 @@ _cap = M.leak_cap(_pj)                          # fit limit: the leak ≤ 15 % o
 _un = M.make_unpack({"kleak"}, dict(_pj, _fixed=()))
 _th = [_pj[n] for n in _un[0][:-1]] + [0.4]
 assert abs(_un[1](_th)["kleak"] - _cap) < 1e-12 and 0.02 < _cap < 0.04, _cap
-# the volumetric-efficiency check against the GMCC R32 map (ratio ~6.7): SVK1 J 0.787 at every Hz
+# the volumetric-efficiency check against the GMCC R32 map (ratio ~6.7): SVK1 J about 0.79 at every Hz
 _vc = M.vol_eff_check(_pj)
-assert _vc["ratio"] == 6.75 and _vc["model"][30.0] == 0.787 and not _vc["in_band"], _vc
+assert abs(_vc["ratio"] - 6.75) < 0.02 and 0.76 < _vc["model"][30.0] < 0.81 and not _vc["in_band"], _vc
+# the refrigerant states (CoolProp HEOS at grid nodes, linear between them) within 1e-5 of the equation of state
+from tools.modelbuild.simple import props as PX
+for _te, _tc, _tl in ((-7.03, 41.37, 33.2), (2.51, 55.08, 49.9), (-21.9, 30.2, 24.0)):
+    _g = (PX.psat(_tc), PX.suction(_te, 5.0), PX.dh_is(_te, 5.0, _tc), PX.h_liq(_tc, _tl))
+    _x = (PX._psat(_tc), PX._suction(_te, 5.0), PX._dh_is(_te, 5.0, _tc), PX._h_liq(_tc, _tl))
+    assert abs(_g[0] / _x[0] - 1) < 1e-6 and abs(_g[2] / _x[2] - 1) < 1e-5 and abs(_g[3] / _x[3] - 1) < 1e-5, (_g, _x)
+    assert all(abs(a / b - 1) < 1e-5 for a, b in zip(_g[1], _x[1])), (_g, _x)
 assert _cop(_pj, 3.0, -7, 55) == _cop(dict(_pj, r0=3.0), 3.0, -7, 55)             # --free r0: default 3 = old form
 assert _cop(dict(_pj, r0=2.5), 3.0, -7, 55) < _cop(_pj, 3.0, -7, 55)               # peak lower: high ratio costs more
 assert M.make_unpack({"r0"}, {"_fixed": ()})[1]([0.04, 0.8, 0.3, 0.45, 0.2, 9.0])["r0"] == 4.5

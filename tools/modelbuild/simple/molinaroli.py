@@ -6,7 +6,7 @@ of the η_vol / η_is formula, not a candidate model.
 
 Reimplemented from the paper's equations as coded in VCLibPy (RWTH Aachen EBC, BSD-3-Clause), unmerged branch
 27-additional_compressor_models, vclibpy/components/compressors/rolling_piston_Molinaroli_2017.py; no code copied.
-Properties from CoolProp (CI only: pip install CoolProp), its bicubic tables over the Helmholtz equation of state.
+Properties from CoolProp's Helmholtz equation of state (HEOS; never its bicubic tables: 13 Dec 2026).
 
 The compressor (suction state 'suc' → 1 → 3 → 4 → discharge):
   suction heating     h1 = h_suc + ε_suc·cp_suc·(T_w − T_suc),  ε = 1 − exp(−NTU),  NTU = UA_suc/(ṁ cp)·(ṁ/ṁ_ref)^0.8
@@ -40,11 +40,12 @@ BOUNDS = {'mat': (0.02, 300.0), 'mal': (0.0, 0.6), 'mwl': (0.0, 6.0), 'mvic': (0
 
 
 class Props:
-    """CoolProp properties (SI): bicubic tables where available, else the equation of state. p, s → h by Newton on
-    (p, h) (∂s/∂h at constant p = 1/T), so only (p, h), (p, T) and saturation inputs are needed."""
+    """CoolProp properties (SI) from the equation of state. p, s → h by Newton on (p, h) (∂s/∂h at constant p = 1/T),
+    so only (p, h), (p, T) and saturation inputs are needed."""
 
-    def __init__(self, fluid: str, backend: str = 'BICUBIC&HEOS'):
-        import CoolProp.CoolProp as CP
+    def __init__(self, fluid: str, backend: str = 'HEOS'):
+        from . import props as PX
+        CP = PX._cp()
         self.CP = CP
         name = CP_NAME.get(fluid, fluid)
         try:
@@ -99,13 +100,12 @@ class Props:
 
 
 _P: dict = {}
-# (p, T) inputs always on the equation of state: the bicubic tables' (p, T) states were wrong for R290 (13 Dec 2026,
-# SVM1L: suction density 36.7 instead of 3.8 kg/m3 at Te -30 C, liquid enthalpies off by up to 70 kJ/kg); their (p, h)
-# states matched. prop_check lists any state where the tables and the equation of state still differ.
-BACKEND = 'BICUBIC&HEOS'
+# The equation of state only: CoolProp's bicubic tables gave wrong R290 (p, T) states (13 Dec 2026, SVM1L: suction
+# density 36.7 instead of 3.8 kg/m3 at Te -30 C)
+BACKEND = 'HEOS'
 
 
-def props(fluid: str, backend: str = 'BICUBIC&HEOS') -> Props:
+def props(fluid: str, backend: str = 'HEOS') -> Props:
     if (fluid, backend) not in _P:
         _P[(fluid, backend)] = Props(fluid, backend)
     return _P[(fluid, backend)]

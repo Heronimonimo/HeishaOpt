@@ -122,8 +122,9 @@ import time
 
 from . import cycle as v9
 from . import fan_curve as v9c
+from . import props as PX
 
-RF, SC, SH, CPV = v9.RF, v9.SC, v9.SH, v9.CPV   # V, HZS, DS and the refrigerant: the Series' (apply_series)
+SC, SH = v9.SC, v9.SH     # V, HZS, DS and the refrigerant: the Series' (apply_series); states: props.py (CoolProp)
 BASE = ('cv', 'e0', 'e1', 'g', 'd')
 OPT = {'pmax': False, 'skip_low': False}
 SPEED_OPTIONS = {'none': '', 'ks': 'ks', 'ks1': 'ks1', 'kvks': 'kv,ks', 'kv1ks': 'kv1,ks', 'klks': 'kl,ks',
@@ -286,18 +287,9 @@ def rpm(par, f, ta, model=None):
     return min(1100.0, max(250.0, (r + par.get('fan_ta', 0.0) * (7.0 - ta)) * sc))
 
 
-def _exact():
-    """--props exact (OPT['props']): CoolProp at each state of cycle() (CI only), else None."""
-    if OPT.get('props') != 'exact':
-        return None
-    from . import molinaroli as MO
-    return MO.props(v9.SERIES_FLUID, OPT.get('props_backend', 'HEOS'))
-
-
 def _state(par, te, tc, f):
-    X = _exact()
-    pc = RF.psat(tc) if X is None else X.psat(tc + 273.15) / 1e6
-    r = pc / (RF.psat(te) if X is None else X.psat(te + 273.15) / 1e6)
+    pc = PX.psat(tc)
+    r = pc / PX.psat(te)
     s2 = (f / 50.0) ** 2
     etav = max(0.15, 1 - par['cv'] * (r ** (1 / 1.15) - 1) - par.get('kv', 0.0) * s2 - par.get('kv1', 0.0) * f / 50.0
                - par.get('kl', 0.0) * (50.0 / max(f, 5.0)) * (r - 1) / 3)
@@ -313,8 +305,8 @@ def _leak(par, te, tc, f, rho_suc):
     k = par.get('kleak', 0.0)
     if not k:
         return 0.0
-    ref = RF.rho_v(40.0) * (RF.psat(40.0) - RF.psat(0.0))
-    return k * (50.0 / max(f, 5.0)) * (RF.rho_v(0.0) / rho_suc) * math.sqrt(max(0.0, RF.rho_v(tc) * (RF.psat(tc) - RF.psat(te))) / ref)
+    ref = PX.rho_v(40.0) * (PX.psat(40.0) - PX.psat(0.0))
+    return k * (50.0 / max(f, 5.0)) * (PX.rho_v(0.0) / rho_suc) * math.sqrt(max(0.0, PX.rho_v(tc) * (PX.psat(tc) - PX.psat(te))) / ref)
 
 
 LEAK_CAP = (0.15, 30.0, 7.0, -10.0)      # the leak's cap: share of the gross flow at f Hz, pressure ratio r, Te °C
@@ -324,17 +316,16 @@ _TC_R: dict = {}
 def leak_cap(par) -> float:
     """The largest kleak whose leak is LEAK_CAP[0] of the gross flow at LEAK_CAP[1] Hz, ratio LEAK_CAP[2] (Te LEAK_CAP[3])."""
     share, f, r, te = LEAK_CAP
-    key = (id(getattr(RF._TL, 'f', None)), r, te)
+    key = (PX.fluid(), r, te)
     if key not in _TC_R:
-        lo, hi, pt = te, 120.0, RF.psat(te) * r
+        lo, hi, pt = te, PX.t_crit() - 0.5, PX.psat(te) * r
         for _ in range(60):
             mid = (lo + hi) / 2
-            lo, hi = (mid, hi) if RF.psat(mid) < pt else (lo, mid)
+            lo, hi = (mid, hi) if PX.psat(mid) < pt else (lo, mid)
         _TC_R[key] = (lo + hi) / 2
     tc = _TC_R[key]
     _, etav, _ = _state(dict(par, kleak=0.0), te, tc, f)
-    tsuc = te + par.get('sh', SH)
-    rho = RF.rho_v(te) * v9.PH.kelvin(te) / v9.PH.kelvin(tsuc)
+    rho = PX.suction(te, par.get('sh', SH))[0]
     return share * etav / _leak(dict(par, kleak=1.0), te, tc, f, rho)
 
 
@@ -347,8 +338,7 @@ VOL_EFF_CHECK = {'R32': {'source': 'GMCC KTN150D42UFZ (R32 rotary) map: Te -10 /
 def vol_eff(par, te, tc, f) -> float:
     """The model's volumetric efficiency at (Te, Tc, f): η_vol less the leak's share (--free kleak)."""
     _, etav, _ = _state(par, te, tc, f)
-    tsuc = te + par.get('sh', SH)
-    rho = RF.rho_v(te) * v9.PH.kelvin(te) / v9.PH.kelvin(tsuc)
+    rho = PX.suction(te, par.get('sh', SH))[0]
     return etav - _leak(par, te, tc, f, rho)
 
 
@@ -357,7 +347,7 @@ def vol_eff_check(par, raw=False) -> dict | None:
     has a VOL_EFF_CHECK; None otherwise."""
     c = None
     for fl, c_ in VOL_EFF_CHECK.items():
-        if RF.FLUIDS.get(fl) is getattr(RF._TL, 'f', RF.FLUIDS.get('R32')):
+        if fl == PX.fluid():
             c = c_
     if c is None:
         return None
@@ -366,61 +356,36 @@ def vol_eff_check(par, raw=False) -> dict | None:
     mod = {f: vol_eff(par, c['te'], c['tc'], f) for f in c['hz']}
     if not raw:
         mod = {f: round(v, 3) for f, v in mod.items()}
-    return {'ratio': round(RF.psat(c['tc']) / RF.psat(c['te']), 2), 'model': mod, 'map': c['hz'], 'band': c['band'],
+    return {'ratio': round(PX.psat(c['tc']) / PX.psat(c['te']), 2), 'model': mod, 'map': c['hz'], 'band': c['band'],
             'in_band': all(c['band'][0] - 0.005 <= v <= c['band'][1] + 0.005 for v in mod.values()), 'source': c['source']}
-
-
-def _cycle_exact(X, par, te, tc, f, tl):
-    """cycle() with CoolProp at each state: suction density and enthalpy at (p_e, Te + SH), the isentropic Δh from
-    the suction entropy, the liquid at (p_c, T_liquid) (--props exact)."""
-    pc, etav, etai = _state(par, te, tc, f)
-    sh = par.get('sh', SH)
-    pe_, pc_ = X.psat(te + 273.15), X.psat(tc + 273.15)
-    h_s, rho, s_s, _ = X.pt(pe_, te + sh + 273.15)
-    h_is = X.ps(pc_, s_s, h_s + 50e3)[0]
-    hs, dh_is = h_s / 1e3, (h_is - h_s) / 1e3
-    hl = X.pt(pc_, (tc - SC if tl is None else tl) + 273.15)[0] / 1e3
-    w = dh_is / etai
-    m = v9.V * par.get('hzs', v9.HZS) * rho * etav
-    return m * (hs + 0.95 * w - hl), m * w, (h_s + 0.95 * w * 1e3, pc_)
 
 
 def cycle(par, te, tc, f, tl=None, ta=7.0):
     if OPT.get('comp') == 'moli':
         from . import molinaroli as MO
         return MO.cycle(par, v9, te, tc, f, tl, ta, par.get('sh', SH))
-    X = _exact()
-    if X is not None:
-        return _cycle_exact(X, par, te, tc, f, tl)[:2]
     pc, etav, etai = _state(par, te, tc, f)
     sh = par.get('sh', SH)
-    tsuc = te + sh
-    rho = RF.rho_v(te) * v9.PH.kelvin(te) / v9.PH.kelvin(tsuc)
-    hs = RF.h_v(te) + CPV * sh
-    dh_is = RF.h_ps(pc, RF.s_v(te) + CPV * math.log(v9.PH.kelvin(tsuc) / v9.PH.kelvin(te))) - hs
+    rho, hs, _ = PX.suction(te, sh)
+    dh_is = PX.dh_is(te, sh, tc)
+    hl = PX.h_liq(tc, tc - SC if tl is None else tl)
     w = dh_is / etai
     m = v9.V * par.get('hzs', v9.HZS) * rho * etav
     dl = _leak(par, te, tc, f, rho)
     if dl:      # net flow carries the capacity; the gross flow takes the work, which stays in the refrigerant
         mn = v9.V * par.get('hzs', v9.HZS) * rho * max(0.0, etav - dl)
-        return mn * (hs - RF.h_l(tc - SC if tl is None else tl)) + 0.95 * m * w, m * w
-    return m * (hs + 0.95 * w - RF.h_l(tc - SC if tl is None else tl)), m * w
+        return mn * (hs - hl) + 0.95 * m * w, m * w
+    return m * (hs + 0.95 * w - hl), m * w
 
 
 def discharge_temp(par, te, tc, f, ta=7.0):
     if OPT.get('comp') == 'moli':
         from . import molinaroli as MO
         return MO.discharge_temp(par, v9, te, tc, f, ta, par.get('sh', SH))
-    X = _exact()
-    if X is not None:
-        h, p_ = _cycle_exact(X, par, te, tc, f, None)[2]
-        return X.ph(p_, h)[0] - 273.15
     pc, etav, etai = _state(par, te, tc, f)
     sh = par.get('sh', SH)
-    tsuc = te + sh
-    hs = RF.h_v(te) + CPV * sh
-    dh_is = RF.h_ps(pc, RF.s_v(te) + CPV * math.log(v9.PH.kelvin(tsuc) / v9.PH.kelvin(te))) - hs
-    return RF.t_ph(pc, hs + 0.95 * dh_is / etai)
+    hs = PX.suction(te, sh)[1]
+    return PX.t_ph(tc, hs + 0.95 * PX.dh_is(te, sh, tc) / etai)
 
 
 def file_steps(model):
@@ -644,15 +609,14 @@ def power_cool(par, q, ta, tw, xref=5.0, model=None):
         ts = ta + qc / (geff * 1.006)
         tc = ts + 2 + b * x * sp
         pc, etav, etai = _state(par, te, tc, f)
-        tsuc = te + SH
-        rho = RF.rho_v(te) * v9.PH.kelvin(te) / v9.PH.kelvin(tsuc)
-        hs = RF.h_v(te) + CPV * SH
-        w = (RF.h_ps(pc, RF.s_v(te) + CPV * math.log(v9.PH.kelvin(tsuc) / v9.PH.kelvin(te))) - hs) / etai
+        rho, hs, _ = PX.suction(te, SH)
+        w = PX.dh_is(te, SH, tc) / etai
+        hl = PX.h_liq(tc, tc - SC)
         m = v9.V * par.get('hzs', v9.HZS) * rho * etav
-        qhz, phz = m * (hs - RF.h_l(tc - SC)), m * w
+        qhz, phz = m * (hs - hl), m * w
         dl = _leak(par, te, tc, f, rho)
         if dl:
-            qhz = v9.V * par.get('hzs', v9.HZS) * rho * max(0.0, etav - dl) * (hs - RF.h_l(tc - SC))
+            qhz = v9.V * par.get('hzs', v9.HZS) * rho * max(0.0, etav - dl) * (hs - hl)
         f = q / qhz
         qc = q + 0.95 * f * phz
     fan = min(0.200, par.get('fan0', 0.020) * (rpm(par, f, ta, model) * cool_fan_ratio(model) / 520.0) ** 3)
@@ -672,14 +636,12 @@ def datasheet(par):
         return MO.datasheet(par, v9, DS)
     f = DS['rps'] / par.get('hzs', v9.HZS)
     pc, etav, etai = _state(par, DS['te'], DS['tc'], f)
-    ts = DS['te'] + DS['sh']
-    rho = RF.rho_v(DS['te']) * v9.PH.kelvin(DS['te']) / v9.PH.kelvin(ts)
-    hs = RF.h_v(DS['te']) + CPV * DS['sh']
-    dh_is = RF.h_ps(pc, RF.s_v(DS['te']) + CPV * math.log(v9.PH.kelvin(ts) / v9.PH.kelvin(DS['te']))) - hs
+    rho, hs, _ = PX.suction(DS['te'], DS['sh'])
+    dh_is = PX.dh_is(DS['te'], DS['sh'], DS['tc'])
     m = v9.V * DS['rps'] * rho * etav * (par.get('hzs', v9.HZS) / v9.HZS if par.get('ds_flow') else 1.0)
     dl = _leak(par, DS['te'], DS['tc'], f, rho)
     mq = m * max(0.0, etav - dl) / etav if dl else m
-    return mq * (hs - RF.h_l(DS['tl'])), m * dh_is / etai + par.get('pf', 0.0) * f / 50.0
+    return mq * (hs - PX.h_liq(DS['tc'], DS['tl'])), m * dh_is / etai + par.get('pf', 0.0) * f / 50.0
 
 
 def make_unpack(free, fixed):
@@ -1225,8 +1187,6 @@ def main():
     ap.add_argument('--comp', default='eta', choices=['eta', 'moli'],
                     help='moli: the compressor of Molinaroli et al. 2017 (molinaroli.py, CoolProp) instead of η_vol / η_is; '
                          'free mat, mal, mwl, mvic, mad (molinaroli.py)')
-    ap.add_argument('--props', default='', choices=['', 'exact'],
-                    help='exact: CoolProp at each state of cycle() instead of the property fits\' shortcuts (CI only)')
     ap.add_argument('--score-opt', default='', help='with --score-only: k=v,... option overrides (e.g. pan_nofrost=1)')
     ap.add_argument('--score-only', default='', help='params JSON: no fit; score the set on its own models and options '
                     '(the file\'s opt; options it predates off) and write the summary as a fit would')
@@ -1295,12 +1255,11 @@ def main():
     OPT['cert'] = a.cert
     OPT['cert_nofrost'], OPT['km_fix'] = a.cert_nofrost, a.km_fix
     OPT['coil_phys'] = a.coil_phys
+    OPT['props'] = 'coolprop'                         # refrigerant states: CoolProp HEOS (props.py), 13 Dec 2026
     if a.comp == 'moli':
         OPT['comp'] = 'moli'
         fixed.update(cv=0.03, e0=0.7, e1=0.0)           # unused by the Molinaroli compressor; kept for _state callers
         fixed['_fixed'] = tuple(fixed['_fixed']) + ('cv', 'e0', 'e1')
-    if a.props:
-        OPT['props'] = a.props
     if sdoc is not None:                              # the set's own options; those it predates were off
         OPT.update({'min_floor': False, 'max_ceiling': False, 'max_penalty': False, 'fit_max_models': [],
                     'pin_max_models': [], 'coil_phys': False})
@@ -1340,6 +1299,7 @@ def main():
            'xref': a.xref, 'w_datasheet': a.w_datasheet, 'n_points': len(pts), 'cost': round(best[1], 5),
            'holdout_model': a.holdout_model, 'speed': a.speed, 'ridge': a.ridge, 'selection': selection,
            'free_final': sorted(free), 'params': par, **summarize(par, pts_all, a.xref)}
+    doc['props_cache_check'] = cache_check(par, pts_all, a.xref, doc)
     os.makedirs('models', exist_ok=True)
     json.dump(doc, open(f'models/{a.name}.json', 'w'), indent=1)
     s = doc['scores']
@@ -1354,6 +1314,27 @@ def main():
     print('\n'.join(lines))
 
 
+def cache_check(par, pts, xref, doc) -> dict:
+    """The scores with every refrigerant state from the equation of state (no grid) against the grid's: the largest
+    difference of any group's MAPE and bias (points; owner: at most 0.01)."""
+    PX.EXACT = True
+    try:
+        ex = summarize(par, pts, xref)
+    finally:
+        PX.EXACT = False
+    d = 0.0
+    for k, v in doc['scores'].items():
+        w = ex['scores'].get(k)
+        if v and w:
+            d = max(d, abs(v['mape'] - w['mape']), abs(v['bias'] - w['bias']))
+    for var in ('hours', 'energy'):
+        for k, v in doc['climate_scores'][var].items():
+            w = ex['climate_scores'][var].get(k)
+            if v and w and v.get('mape') is not None and w.get('mape') is not None:
+                d = max(d, abs(v['mape'] - w['mape']), abs(v['bias'] - w['bias']))
+    return {'max_score_diff': round(d, 4), 'all_exact': ex['scores'].get('all'), 'ok': d <= 0.01}
+
+
 def score_only(a, sdoc, models, series, t0):
     """--score-only: the summary of a fitted set without fitting (same output files as a fit); 'reproduces': whether
     its plain table score equals the one stored with the set."""
@@ -1364,6 +1345,9 @@ def score_only(a, sdoc, models, series, t0):
            **summarize(par, pts_all, a.xref)}
     old = (sdoc.get('scores') or {}).get('all')
     doc['reproduces'] = old == doc['scores'].get('all') if old else None
+    if (sdoc.get('opt') or {}).get('props') != 'coolprop':
+        doc['props_note'] = ('fitted with the polynomial property fits (before 13 Dec 2026); scored here with CoolProp '
+                             'states, so the scores differ from the stored ones')
     os.makedirs('models', exist_ok=True)
     json.dump(doc, open(f'models/{a.name}.json', 'w'), indent=1)
     cs = doc['climate_scores']

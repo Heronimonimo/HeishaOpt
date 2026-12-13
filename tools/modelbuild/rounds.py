@@ -223,7 +223,20 @@ def from_json(c: dict, name: str, commit: str | None = None, when: str | None = 
     return doc
 
 
+def props_gate(name: str | None = None) -> None:
+    """A round whose jobs compute refrigerant states must say props: "coolprop": the rounds before 13 Dec 2026 ran on
+    the polynomial property fits, which were removed; re-running one would silently give other results."""
+    if name is None:
+        name = read(os.path.join(DIR, 'run.yaml'))['round']
+    r = read(os.path.join(ROUNDS, f'{name}.yaml'))
+    mods = {module(j.get('module', r.get('module', 'build_maps'))) for j in (r.get('jobs') or [{}])}
+    if r.get('props') != 'coolprop' and mods - {'refrigerant_props', 'oem_data'}:
+        raise SystemExit(f'round {name} predates the CoolProp refrigerant states (13 Dec 2026): it ran on the polynomial '
+                         f'property fits, which were removed. Write a new round (props: "coolprop") to run it again.')
+
+
 def ci_outputs(name: str | None = None) -> str:
+    props_gate(name)
     r = resolve(name)
     print(f"round {r['round']}{' (historical)' if r['historical'] else ''}: {len(r['jobs'])} jobs; {r['note'][:200]}",
           file=sys.stderr)

@@ -1,33 +1,17 @@
-"""The Simple model's cycle (v9): a closed-form R32 cycle fitted on one Model's table points only.
-
-The empirical "heat per Hz" and "fraction of Carnot" of the simple model (v5/v7, ADR-0007) replaced by the refrigerant:
-  evaporator   coil surface ts from moist air:  g·(h_air(Ta, RH) − h_sat(ts)) = Qe;  Te = ts − 2 − b·x·split
-  condenser    Tc = Tw + 3 + b·x·(1 − split);  x = Q / Qnom;  liquid subcooled 3 K, suction superheated 5 K
-  compressor   ṁ = V · Hz · hzs · ρ_v(Te) · η_vol(r),  η_vol = 1 − cv·(r^(1/1.15) − 1),  r = p(Tc) / p(Te)
-               w = Δh_isentropic / η_is(r),  η_is = e0 − e1·(ln r − ln 3)²;  5 % of w lost to ambient
-  heat         Q = ṁ · (h_suction + 0.95·w − h_liquid)          electricity  P = ṁ·w + fan(Hz) + 10 W controls
-  defrost      P /= (1 − min(0.5, d · frost per kg air · 1000))
-Fitted: cv, e0, e1, g, d (5). Fixed: b (per job), split 0.5, displacement V and hzs from the Series file, and the
-compressor datasheet point of the Series file (compressor_datasheet; J: 9KD240 at evaporating 7, condensing 55,
-suction 15, liquid 55 °C, 57.5 rps: 6845 W cooling, 2489 W input) as an anchor. Table points: the Model file's table_points (Panasonic + KEYMARK; min_load points at the
-Model's min_hz). Output: models/<name>.json (parameters, scores) and models/<name>_units.md.
+"""The Simple model's shared parts (model.py): the Series' hardware (use_series), the coil's moist-air surface and
+frost, the table points and frequency limits of a Model file, Nelder-Mead. The refrigerant cycle is model.py's, with
+CoolProp states (props.py); the old v9 study fit that lived here (polynomial properties) was removed on 13 Dec 2026.
 """
-import argparse
-import json
 import functools
-import math
 import os
-import random
 import re
 
-import time
 
 from .. import core
 
-RF = core.load_module('refrigerant')
 PH = core.load_module('models.physics')        # the physical constants and moist-air formulas (physics.yaml)
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
-SC, SH, CPV = 3.0, 5.0, 1.1
+SC, SH = 3.0, 5.0         # K: liquid subcooling and suction superheat (model assumptions; states from props.py)
 # The Series' hardware (use_series): displacement V (m³), revolutions per second per HeishaMon Hz HZS (the default
 # where hzs is not fitted), the compressor datasheet anchor DS (None: the Series has none), the refrigerant and the
 # fan curve. Read from the Series file, never written here.
@@ -64,7 +48,8 @@ def use_series(series: str) -> dict:
     """Make the cycle compute for this Series (its refrigerant for this thread, V, HZS, DS, the fan curve)."""
     global V, HZS, DS, SERIES, FAN_FROM_SERIES, SERIES_FLUID
     hw = dict(series_hw(series))
-    RF.use_fluid(hw['fluid'])
+    from . import props
+    props.use_fluid(hw['fluid'])
     V, HZS, DS, SERIES, SERIES_FLUID = hw['V'], hw['HZS'], hw['DS'], series, hw['fluid']
     FAN_FROM_SERIES = bool(hw['fan_pts'])
     from . import fan_curve
@@ -194,51 +179,6 @@ def p_fan(f):
 
 
 # ------------------------------------------------------------------------ the R32 cycle
-def cycle(par, te, tc):
-    """Per Hz: (heat kW/Hz, compressor electricity kW/Hz) at evaporating te and condensing tc (°C)."""
-    pe, pc = RF.psat(te), RF.psat(tc)
-    r = pc / pe
-    etav = max(0.2, 1 - par['cv'] * (r ** (1 / 1.15) - 1))
-    tsuc = te + SH
-    rho = RF.rho_v(te) * PH.kelvin(te) / PH.kelvin(tsuc)
-    hs = RF.h_v(te) + CPV * SH
-    dh_is = RF.h_ps(pc, RF.s_v(te) + CPV * math.log(PH.kelvin(tsuc) / PH.kelvin(te))) - hs
-    etai = max(0.2, par['e0'] - par['e1'] * (math.log(r) - math.log(3.0)) ** 2)
-    w = dh_is / etai
-    m = V * HZS * rho * etav                        # kg/s per Hz
-    return m * (hs + 0.95 * w - RF.h_l(tc - SC)), m * w
-
-
-def power(par, q, ta, tw, rh, qnom, f_fixed=None):
-    """(electricity kW, frequency Hz, Te °C) at heat q; f_fixed: the frequency is given (min-load points) and the
-    returned value is the heat there instead (electricity, heat, Te)."""
-    x = q / qnom
-    b, sp = par['b'], par.get('split', 0.5)
-    tc = tw + 3 + b * x * (1 - sp)
-    qe = q * 0.75
-    for _ in range(3):
-        ts = surface_temp(ta, rh, qe, par['g'])
-        te = ts - 2 - b * x * sp
-        qhz, phz = cycle(par, te, tc)
-        f = f_fixed if f_fixed else q / qhz
-        qq = f * qhz
-        qe = max(0.05, qq - f * phz * 0.95)
-    p = f * phz / (1 - min(0.5, par['d'] * frost_rate(ta, rh, ts) * 1000)) + p_fan(f) + 0.010
-    return (p, f, te) if not f_fixed else (p, qq, te)
-
-
-def datasheet(par):
-    """(cooling capacity kW, input kW) of the compressor at the datasheet point with this η_vol/η_is."""
-    pe, pc = RF.psat(DS['te']), RF.psat(DS['tc'])
-    r = pc / pe
-    etav = max(0.2, 1 - par['cv'] * (r ** (1 / 1.15) - 1))
-    ts = DS['te'] + DS['sh']
-    rho = RF.rho_v(DS['te']) * PH.kelvin(DS['te']) / PH.kelvin(ts)
-    hs = RF.h_v(DS['te']) + CPV * DS['sh']
-    dh_is = RF.h_ps(pc, RF.s_v(DS['te']) + CPV * math.log(PH.kelvin(ts) / PH.kelvin(DS['te']))) - hs
-    etai = max(0.2, par['e0'] - par['e1'] * (math.log(r) - math.log(3.0)) ** 2)
-    m = V * DS['rps'] * rho * etav
-    return m * (hs - RF.h_l(DS['tl'])), m * dh_is / etai
 
 
 # ------------------------------------------------------------------------ table points from the Model file
@@ -277,53 +217,6 @@ def fminmax(lim, ta):
     return best[1], best[2]
 
 
-NAMES = ('cv', 'e0', 'e1', 'g', 'd')
-
-
-def unpack(th, b, split):
-    cv, e0, e1, g, d = th
-    return {'cv': min(0.3, abs(cv)), 'e0': min(0.95, abs(e0)), 'e1': abs(e1), 'g': min(1.2, max(0.25, abs(g))),
-            'd': abs(d), 'b': b, 'split': split}
-
-
-def residuals(par, pts, lim, qnom):
-    out = []
-    for x in pts:
-        rh = x.setdefault('rh', rh_test(x['ta']))
-        mn, mx = fminmax(lim, x['ta'])
-        try:
-            if x['src'] == 'kmin':
-                p, qq, te = power(par, x['q'], x['ta'], x['tw'], rh, qnom, f_fixed=mn)
-                out.append((x, p, mn, qq))
-            else:
-                p, f, te = power(par, x['q'], x['ta'], x['tw'], rh, qnom)
-                out.append((x, p, f, None))
-        except (ValueError, ZeroDivisionError, OverflowError):
-            out.append((x, None, None, None))
-    return out
-
-
-def cost(th, pts, lim, qnom, b, split, w_ds):
-    par = unpack(th, b, split)
-    s = 0.0
-    for x, p, f, qq in residuals(par, pts, lim, qnom):
-        if p is None or p <= 0:
-            s += 25.0
-            continue
-        s += math.log(p / x['p']) ** 2
-        mn, mx = fminmax(lim, x['ta'])
-        if qq is not None:
-            s += math.log(max(qq, 1e-3) / x['q']) ** 2
-        else:
-            if f < mn * 0.97:
-                s += (math.log(mn / f) * 3) ** 2
-            if f > mx * 1.03:
-                s += (math.log(f / mx) * 3) ** 2
-    qd, pd = datasheet(par)
-    s += w_ds * (math.log(qd / DS['q']) ** 2 + math.log(pd / DS['p']) ** 2)
-    return s
-
-
 def nelder_mead(f, x0, step, it, tol=1e-7, patience=60):
     n = len(x0)
     last, stall = None, 0
@@ -360,74 +253,3 @@ def nelder_mead(f, x0, step, it, tol=1e-7, patience=60):
     return simp[i], vals[i]
 
 
-def summarize(par, pts, lim, qnom):
-    res = residuals(par, pts, lim, qnom)
-    groups, bad = {}, 0
-    for x, p, f, qq in res:
-        if p is None:
-            bad += 1
-            continue
-        e = 100 * (p / x['p'] - 1)
-        band = 'air<=-7' if x['ta'] <= -7 else 'air-7..2' if x['ta'] <= 2 else 'air>2'
-        for k in ('all', x['src'], band):
-            groups.setdefault(k, []).append(e)
-    summ = {k: {'n': len(v), 'mape': round(sum(map(abs, v)) / len(v), 2), 'bias': round(sum(v) / len(v), 2)}
-            for k, v in groups.items()}
-    kmin = [100 * (qq / x['q'] - 1) for x, p, f, qq in res if qq is not None and p is not None]
-    hz = {s: sorted(round(f, 1) for x, p, f, qq in res if x['src'] == s and qq is None and f) for s in ('pan', 'kmod')}
-    qd, pd = datasheet(par)
-    return {'scores': summ, 'unsolved': bad,
-            'min_load_heat': {'mape': round(sum(map(abs, kmin)) / max(1, len(kmin)), 2),
-                              'bias': round(sum(kmin) / max(1, len(kmin)), 2)},
-            'solved_hz': {s: [v[0], v[len(v) // 2], v[-1]] if v else [] for s, v in hz.items()},
-            'datasheet': {'q_model': round(qd, 3), 'q': DS['q'], 'p_model': round(pd, 3), 'p': DS['p']},
-            'points': [{'src': x['src'], 'ta': x['ta'], 'tw': x['tw'], 'q': x['q'], 'p': x['p'],
-                        'p_model': round(p, 4) if p else None, 'hz_model': round(f, 2) if f else None}
-                       for x, p, f, qq in res]}
-
-
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument('series')
-    ap.add_argument('--name', required=True)
-    ap.add_argument('--model', default='MDC05J3E5')
-    ap.add_argument('--qnom', type=float, default=5.0)
-    ap.add_argument('--b', type=float, default=3.0)
-    ap.add_argument('--split', type=float, default=0.5)
-    ap.add_argument('--w-datasheet', type=float, default=1.0)
-    ap.add_argument('--iter', type=int, default=3000)
-    ap.add_argument('--starts', type=int, default=3)
-    a, _ = ap.parse_known_args()
-    t0 = time.time()
-    use_series(series_of([a.model]))
-    pts, lim = read_model(a.model)
-    random.seed(1)
-    best = None
-    for k in range(a.starts):
-        x0 = [0.05 + random.uniform(-0.02, 0.03), 0.70 + random.uniform(-0.08, 0.08), 0.05 + random.uniform(0, 0.1),
-              0.5 + random.uniform(-0.15, 0.2), 0.15 + random.uniform(-0.05, 0.1)]
-        f = lambda t: cost(t, pts, lim, a.qnom, a.b, a.split, a.w_datasheet)
-        th, c = nelder_mead(f, x0, [0.02, 0.05, 0.05, 0.15, 0.05], a.iter)
-        th, c = nelder_mead(f, th, [0.005, 0.01, 0.01, 0.05, 0.02], a.iter // 2)
-        print(f'start {k}: cost {c:.4f} ' + ' '.join(f'{n}={v:.4g}' for n, v in zip(NAMES, unpack(th, a.b, a.split).values())), flush=True)
-        if best is None or c < best[1]:
-            best = (th, c)
-    par = unpack(best[0], a.b, a.split)
-    doc = {'study': 'simple_v9', 'seconds': round(time.time() - t0, 1), 'model': a.model, 'qnom': a.qnom, 'b': a.b, 'split': a.split,
-           'w_datasheet': a.w_datasheet, 'n_points': len(pts), 'cost': round(best[1], 5), 'params': par,
-           **summarize(par, pts, lim, a.qnom)}
-    os.makedirs('models', exist_ok=True)
-    json.dump(doc, open(f'models/{a.name}.json', 'w'), indent=1)
-    s = doc['scores']
-    lines = [f"# {a.name}: simple v9 ({SERIES} cycle) on {a.model} table points", '',
-             "params: " + ', '.join(f'{k}={v:.4g}' for k, v in par.items()),
-             f"table electricity MAPE/bias: all {s['all']['mape']}/{s['all']['bias']:+} %  " +
-             '  '.join(f"{k} {v['n']}/{v['mape']}/{v['bias']:+}" for k, v in sorted(s.items()) if k != 'all'),
-             f"min-load heat at min Hz: {doc['min_load_heat']}", f"solved Hz: {doc['solved_hz']}",
-             f"datasheet: {doc['datasheet']}", f"unsolved points: {doc['unsolved']}", f"fit time: {doc['seconds']} s"]
-    open(f'models/{a.name}_units.md', 'w').write('\n'.join(lines) + '\n')
-    print('\n'.join(lines))
-
-
-if __name__ == '__main__':
-    main()
