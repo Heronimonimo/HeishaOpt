@@ -67,6 +67,7 @@ Versioning: from this release calendar versions like Home Assistant (`YYYY.M.P`,
 - Model build: fit terms for round SVK6 (default 0: existing sets unchanged): `--free kcu` (motor/inverter copper loss ∝ torque²), `--free ts0` (frost ramp position; `fw` its width), `--free ksc` (subcooling shrinking with the condensing temperature), `--free ush` (compressor shell heat loss to the outdoor air ∝ discharge − outdoor temperature). Round SVK6: these on the SVK4 4b (J) / SVK5 5a (L) base, tables only. The SVK6 sets saved as `simple/params/svk6_*.json`.
 - Model build: `--fix kcut=1` (copper loss × winding resistance at the discharge temperature), `--pf-range` (bounds of the iron/friction loss), `frte` (frost keyed to the fin surface Te + δ). Round SVK7: these on the same base, tables only. The SVK7 sets saved as `simple/params/svk7_*.json` (comparison only).
 - Model build: `--score-opt k=v,...` (with `--score-only`: option overrides after the set's own, e.g. `pan_nofrost=1`). Round SVKC: six sets scored with the Panasonic cells as fitted and as clean coil.
+- Model build: round SVK8 (r0k on for both Series or off for both): SVK6 1a with r0k=0.3 on for J and off for L, tables only, for comparison.
 - L Series (WDG05/07/09LE5): the operating range in `series/L.yaml` from Panasonic service manual PAPAMY2303060CE
   (heating: outdoor -22 … 35 °C, outlet 20 … 75 °C (55 °C below -20 °C), flow 7 … 31 l/min); only the fit is left. The
   L Model files have Panasonic's EN 14511 A2/W35 declarations; round SVL1 fits the three L Models as SVA19 (A and B).
