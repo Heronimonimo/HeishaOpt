@@ -1171,6 +1171,7 @@ def main():
     ap.add_argument('--pf-range', default='', help='LO,HI: bounds of pf (kW at 50 Hz)')
     ap.add_argument('--e1-rel', default='', help='LO,HI: bounds of e1/e0 (the curvature relative to the peak)')
     ap.add_argument('--w-voleff', type=float, default=0.0, help='weight of the η_vol soft anchor (VOL_EFF_CHECK)')
+    ap.add_argument('--score-opt', default='', help='with --score-only: k=v,... option overrides (e.g. pan_nofrost=1)')
     ap.add_argument('--score-only', default='', help='params JSON: no fit; score the set on its own models and options '
                     '(the file\'s opt; options it predates off) and write the summary as a fit would')
     ap.add_argument('--anchor-only', default='', help='params JSON: no fit; the anchor study (anchor.py) on its residuals')
@@ -1240,6 +1241,9 @@ def main():
         OPT.update({'min_floor': False, 'max_ceiling': False, 'max_penalty': False, 'fit_max_models': [],
                     'pin_max_models': [], 'coil_phys': False})
         OPT.update(sdoc.get('opt') or {})
+        for kv_ in filter(None, a.score_opt.split(',')):   # --score-opt: overrides after the set's own options
+            k_, v_ = kv_.split('=')
+            OPT[k_] = {'1': True, 'true': True, '0': False, 'false': False}.get(v_.lower(), v_)
         return score_only(a, sdoc, models, series, t0)
     pts_all = load_points(models)
     if base_doc is not None:                          # only the new Models' points: the base Models' are fitted
