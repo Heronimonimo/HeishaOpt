@@ -873,6 +873,49 @@ def load_points(models):
     return pts
 
 
+CLIMATE_SCORE = 'average'    # EN 14825 climate of the weighted table score (climate_scores)
+
+
+def climate_scores(res, climate=CLIMATE_SCORE) -> dict:
+    """The table electricity error weighted by an EN 14825 climate (owner, 13 Dec 2026), next to the plain MAPE.
+    hours: a heating point's weight is the climate's bin hours at its outdoor temperature (rounded to the bin); a point
+    outside the climate's bins (average: −10..+15 °C) weighs 0 (counted as n_out). Points of one Model and one source
+    group (KEYMARK: kmod/kmin/kmax; Panasonic: pan) at the same temperature share that bin's hours equally, so a
+    temperature with many table cells gets no extra weight; each source group carries the full hours, so 'all' weighs
+    KEYMARK and Panasonic alike per temperature. energy: hours × the part-load ratio of the climate's load line,
+    (16 − Tj) / (16 − Tdesign) (average: Tdesign −10). Per variant: {group: {n, n_out, mape, bias}} for all, keymark,
+    pan, per Model and per Model:group."""
+    bins = BIN_HOURS[climate]
+    tdes = min(bins)
+    rows = []
+    for x, p, f, qq in res:
+        if p is None or x['src'] == 'cool':
+            continue
+        g = 'pan' if x['src'] == 'pan' or x.get('was') == 'pan' else 'keymark'
+        rows.append((x['model'], g, int(round(x['ta'])), 100 * (p / x['p'] - 1)))
+    cnt = defaultdict(int)
+    for m, g, t, _ in rows:
+        cnt[(m, g, t)] += 1
+    out = {}
+    for var in ('hours', 'energy'):
+        acc = defaultdict(lambda: [0, 0, 0.0, 0.0, 0.0])           # n, n_out, Σw, Σw|e|, Σw e
+        for m, g, t, e in rows:
+            w = bins.get(t, 0) / cnt[(m, g, t)]
+            if var == 'energy':
+                w *= (16 - t) / (16 - tdes)
+            for k in ('all', g, m, f'{m}:{g}'):
+                a_ = acc[k]
+                a_[0] += 1
+                a_[1] += w <= 0
+                a_[2] += w
+                a_[3] += w * abs(e)
+                a_[4] += w * e
+        out[var] = {k: {'n': v[0], 'n_out': v[1], 'mape': round(v[3] / v[2], 2) if v[2] else None,
+                        'bias': round(v[4] / v[2], 2) if v[2] else None} for k, v in sorted(acc.items())}
+    out['climate'] = climate
+    return out
+
+
 def summarize(par, pts, xref):
     res = residuals(par, pts, xref)
     groups, bad, kmin, hz = {}, 0, {}, {}
@@ -911,6 +954,7 @@ def summarize(par, pts, xref):
             over_i.setdefault(x['model'], []).append([x['src'], x['ta'], x['tw'], round(p, 3)])
     ds = datasheet(par)
     vchk = vol_eff_check(par)
+    cscore = climate_scores(res)
     at_cap = {}
     for x, p, f, qq in res:
         if x.get('pmax') and x['p'] >= 0.97 * x['pmax']:
@@ -924,7 +968,7 @@ def summarize(par, pts, xref):
             'solved_hz': {k: [min(v), sorted(v)[len(v) // 2], max(v)] for k, v in hz.items()},
             'datasheet': None if ds is None else {'q_model': round(ds[0], 3), 'q': v9.DS['q'], 'p_model': round(ds[1], 3),
                                                   'p': v9.DS['p']},
-            'vol_eff_check': vchk,
+            'vol_eff_check': vchk, 'climate_scores': cscore,
             'points': [{'model': x['model'], 'src': x['src'], 'ta': x['ta'], 'tw': x['tw'], 'q': x['q'], 'p': x['p'],
                         'p_model': round(p, 4) if p else None, 'hz_model': round(f, 2) if f else None}
                        for x, p, f, qq in res]}
@@ -1057,10 +1101,16 @@ def main():
     ap.add_argument('--skip-low-maxhz', action='store_true')
     ap.add_argument('--iter', type=int, default=4000)
     ap.add_argument('--starts', type=int, default=3)
+    ap.add_argument('--score-only', default='', help='params JSON: no fit; score the set on its own models and options '
+                    '(the file\'s opt; options it predates off) and write the summary as a fit would')
     ap.add_argument('--anchor-only', default='', help='params JSON: no fit; the anchor study (anchor.py) on its residuals')
     ap.add_argument('--anchor-nuggets', default='0.005,0.02,0.04')
     a, _ = ap.parse_known_args()
     t0 = time.time()
+    sdoc = None
+    if a.score_only:
+        sdoc = json.load(open(a.score_only))
+        a.models, a.xref = ','.join(sdoc['models']), sdoc.get('xref', a.xref)
     models = a.models.split(',')
     a.models_list = models
     series = apply_series(series_of(models))
@@ -1111,6 +1161,11 @@ def main():
     OPT['cert'] = a.cert
     OPT['cert_nofrost'], OPT['km_fix'] = a.cert_nofrost, a.km_fix
     OPT['coil_phys'] = a.coil_phys
+    if sdoc is not None:                              # the set's own options; those it predates were off
+        OPT.update({'min_floor': False, 'max_ceiling': False, 'max_penalty': False, 'fit_max_models': [],
+                    'pin_max_models': [], 'coil_phys': False})
+        OPT.update(sdoc.get('opt') or {})
+        return score_only(a, sdoc, models, series, t0)
     pts_all = load_points(models)
     if base_doc is not None:                          # only the new Models' points: the base Models' are fitted
         pts_all = [x for x in pts_all if x['model'] not in base_doc['models']]
@@ -1150,7 +1205,30 @@ def main():
                                                            for k, v in sorted(s.items()) if v),
              f"min-load heat at min Hz: {doc['min_load_heat']}", f"points at the minimum floor: {doc['at_min_floor']}",
              f"points at the maximum ceiling: {doc['at_max_ceiling']}", f"solved Hz: {doc['solved_hz']}",
-             f"speed selection: {doc['selection']}", f"datasheet: {doc['datasheet']}", f"volumetric efficiency check: {doc.get('vol_eff_check')}", f"points at the current cap (ta, tw, q, p, p_model, hz): {doc['at_current_cap']}", f"unsolved points: {doc['unsolved']}", f"fit time: {doc['seconds']} s"]
+             f"speed selection: {doc['selection']}", f"datasheet: {doc['datasheet']}", f"volumetric efficiency check: {doc.get('vol_eff_check')}", f"table electricity weighted by the EN 14825 {doc['climate_scores']['climate']} climate (n/MAPE/bias; hours | energy): " + '  '.join(f"{k} {v['n']}/{v['mape']}/{v['bias']} | {doc['climate_scores']['energy'][k]['mape']}/{doc['climate_scores']['energy'][k]['bias']}" for k, v in doc['climate_scores']['hours'].items()), f"points at the current cap (ta, tw, q, p, p_model, hz): {doc['at_current_cap']}", f"unsolved points: {doc['unsolved']}", f"fit time: {doc['seconds']} s"]
+    open(f'models/{a.name}_units.md', 'w').write('\n'.join(lines) + '\n')
+    print('\n'.join(lines))
+
+
+def score_only(a, sdoc, models, series, t0):
+    """--score-only: the summary of a fitted set without fitting (same output files as a fit); 'reproduces': whether
+    its plain table score equals the one stored with the set."""
+    par = load_params(a.score_only)
+    pts_all = load_points(models)
+    doc = {'study': 'simple_v9d_score', 'score_only': a.score_only, 'seconds': round(time.time() - t0, 1),
+           'models': models, 'series': series['series'], 'opt': dict(OPT), 'xref': a.xref, 'params': par,
+           **summarize(par, pts_all, a.xref)}
+    old = (sdoc.get('scores') or {}).get('all')
+    doc['reproduces'] = old == doc['scores'].get('all') if old else None
+    os.makedirs('models', exist_ok=True)
+    json.dump(doc, open(f'models/{a.name}.json', 'w'), indent=1)
+    cs = doc['climate_scores']
+    lines = [f"# {a.name}: score of {a.score_only} on {', '.join(models)} (no fit)", '',
+             f"plain table electricity all: {doc['scores'].get('all')} (stored with the set: {old}; reproduces: {doc['reproduces']})"]
+    for var in ('hours', 'energy'):
+        lines.append(f"EN 14825 {cs['climate']}, {var}-weighted (n/n_out/MAPE/bias): " +
+                     '  '.join(f"{k} {v['n']}/{v['n_out']}/{v['mape']}/{v['bias']}" for k, v in cs[var].items()))
+    lines.append(f"volumetric efficiency check: {doc.get('vol_eff_check')}")
     open(f'models/{a.name}_units.md', 'w').write('\n'.join(lines) + '\n')
     print('\n'.join(lines))
 

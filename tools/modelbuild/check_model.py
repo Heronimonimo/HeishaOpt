@@ -215,6 +215,16 @@ def check(code: str) -> list[tuple[str, bool, str]]:
         if vc is not None:
             out.append(('volumetric efficiency', vc['in_band'],
                         f"{fit}: {vc['model']} at pressure ratio {vc['ratio']} vs {vc['map']} ({vc['source']})"))
+    if fit:
+        try:
+            with open(os.path.join(HERE, '..', '..', fit), encoding='utf-8') as f:
+                cs = json.load(f).get('climate_scores')
+        except (OSError, ValueError):
+            cs = None
+        out.append(('climate-weighted table score', True,
+                    f"{fit}: EN 14825 {cs['climate']} MAPE/bias hours {cs['hours'][code]['mape']}/{cs['hours'][code]['bias']}, "
+                    f"energy {cs['energy'][code]['mape']}/{cs['energy'][code]['bias']} %" if cs and code in cs['hours'] else
+                    f'{fit}: not stored (python -m tools.modelbuild.simple.model SERIES --score-only {fit})'))
     out.append(('max frequency', has_frequency_limits(m), 'known' if has_frequency_limits(m) else
                 'add frequency_max_steps, or max_hz at 3 or more points of the Series grid'))
     names = _heishamon_names(code, m)

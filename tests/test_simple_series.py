@@ -181,6 +181,13 @@ assert _vc["ratio"] == 6.75 and _vc["model"][30.0] == 0.787 and not _vc["in_band
 assert _cop(_pj, 3.0, -7, 55) == _cop(dict(_pj, r0=3.0), 3.0, -7, 55)             # --free r0: default 3 = old form
 assert _cop(dict(_pj, r0=2.5), 3.0, -7, 55) < _cop(_pj, 3.0, -7, 55)               # peak lower: high ratio costs more
 assert M.make_unpack({"r0"}, {"_fixed": ()})[1]([0.04, 0.8, 0.3, 0.45, 0.2, 9.0])["r0"] == 4.5
+_res = [({"src": "pan", "model": "A", "ta": 2.0, "p": 1.0}, 1.1, 30.0, None),
+        ({"src": "pan", "model": "A", "ta": 2.0, "p": 1.0}, 1.1, 30.0, None),
+        ({"src": "kmod", "model": "A", "ta": -7.0, "p": 1.0}, 0.9, 30.0, None),
+        ({"src": "pan", "model": "A", "ta": -20.0, "p": 1.0}, 2.0, 30.0, None)]
+_cs = M.climate_scores(_res)                    # 2 °C: 320 h shared by the two Panasonic cells; -7 °C: 24 h; -20 °C out
+assert _cs["hours"]["pan"] == {"n": 3, "n_out": 1, "mape": 10.0, "bias": 10.0}, _cs
+assert abs(_cs["hours"]["all"]["bias"] - (320 * 10 - 24 * 10) / 344) < 0.01 and _cs["energy"]["keymark"]["mape"] == 10.0
 print("leak term ok")
 
 # ---- validate_oem: bias by coarse outdoor / outlet bands (owner, 13 Dec)
