@@ -329,6 +329,7 @@ AIR4, FLOW3 = [-40, -7, 2, 7, 40], [0, 35, 45, 90]   # outdoor ≤ −7 / −7..
 
 
 HZ5 = [0, 22, 30, 40, 55, 90]
+HZ25 = [0, 25, 150]            # the low-Hz band (< 25 Hz) against the rest (owner, 13 Dec)
 
 
 def cross(rows, use_fac=False) -> dict:
@@ -608,6 +609,7 @@ def main():
                          'by_hz_fac': bands(pooled, 'hz', [0, 22, 30, 40, 55, 90], True),
                          'by_heat': bands(pooled, 'heat', [0, 1.5, 2.5, 3.5, 5, 7, 12]),
                          'by_hz': bands(pooled, 'hz', [0, 22, 30, 40, 55, 90]), **coarse_bands(pooled),
+                         'by_hz25': bands(pooled, 'hz', HZ25), 'by_hz25_fac': bands(pooled, 'hz', HZ25, True),
                          'hz_x_flow': cross(pooled), 'hz_x_flow_fac': cross(pooled, True)}
         if a.trends:
             res['trends'] = {'raw': trends(pooled), 'fac': trends(pooled, True)}
@@ -618,6 +620,7 @@ def main():
                          'by_air_fac': bands(st, 'air', [-15, -7, -2, 2, 5, 8, 12, 20], True),
                          'by_heat': bands(st, 'heat', [0, 1.5, 2.5, 3.5, 5, 7, 12]),
                          'by_hz': bands(st, 'hz', [0, 22, 30, 40, 55, 90]),
+                         'by_hz25': bands(st, 'hz', HZ25), 'by_hz25_fac': bands(st, 'hz', HZ25, True),
                          'hz_x_flow': cross(st), 'hz_x_flow_fac': cross(st, True)}
         hi = [x for x in pooled if x.get('run') and not x['excl'] and x['heat'] is not None and x['heat'] >= 7]
         dts, lpms = [0, 2, 3, 4, 5, 6, 8, 15], [0, 8, 10, 12, 14, 16, 20, 40]
