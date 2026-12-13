@@ -162,6 +162,17 @@ names, unpack = M.make_unpack({"fan_sc"}, {"_fixed": ()})
 assert "fan_sc" in names and unpack([0.04, 0.8, 0.3, 0.45, 0.2, 2.0])["fan_sc"] == 1.4    # clamped 0.7-1.4
 print("fan curve scale ok")
 
+# ---- --free kleak: speed-independent leak; kleak 0 reproduces the set exactly, > 0 costs most at low Hz + high lift
+_pj = M.load_params("tools/modelbuild/simple/params/svk1_j_A.json")
+M.apply_series(M.series_of(["MDC07J3E5"]))
+_cop = lambda p_, q, ta, tw: q / M.power(p_, q, ta, tw, 0.8, model="MDC07J3E5")[0]
+assert _cop(_pj, 2.0, 7, 35) == _cop(dict(_pj, kleak=0.0), 2.0, 7, 35)
+_lo = _cop(dict(_pj, kleak=0.03), 3.0, -7, 55) / _cop(_pj, 3.0, -7, 55)
+_hi = _cop(dict(_pj, kleak=0.03), 8.0, 7, 35) / _cop(_pj, 8.0, 7, 35)
+assert _lo < 0.95 and _hi > 0.98 and _lo < _hi, (_lo, _hi)
+assert "kleak" in M.make_unpack({"kleak"}, {"_fixed": ()})[0]
+print("leak term ok")
+
 # ---- validate_oem: bias by coarse outdoor / outlet bands (owner, 13 Dec)
 from tools.modelbuild import validate_oem as V
 rows = [{"run": 1, "pred": 1.1, "elec": 1.0, "air": -10.0 if i < 40 else 5.0, "flow": 30.0 if i < 40 else 50.0, "fac": 1.0}

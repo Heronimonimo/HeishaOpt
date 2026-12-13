@@ -12,6 +12,9 @@ function (power) evaluates any variant:
   --free kv1         a linear speed loss on η_vol (kv1·f/50) next to the quadratic one
   --free kl          leakage: η_vol −= kl·(50/f)·(r − 1)/3 (a fixed leak flow is a larger share at low speed)
   --free ks1         a linear speed loss on η_is (ks1·f/50)
+  --free kleak       internal leakage discharge → suction, independent of speed (orifice: ṁ_leak ∝ √(ρ_dis·Δp));
+                     kleak = the leak as a share of the 50 Hz swept mass flow at Te 0 / Tc 40 °C. Capacity on the
+                     net flow, power on the gross flow (the leaked gas is compressed again); default 0 = no leak
   --free pf          mechanical friction: + pf·(f/50) kW on the compressor input
   --speed auto       the speed-loss form is a fitting option: every form in SPEED_OPTIONS is fitted leave-one-Model-out
                      (each Model held out once, scored on its electricity), the form with the lowest mean held-out
@@ -106,8 +109,8 @@ SPEED_OPTIONS = {'none': '', 'ks': 'ks', 'ks1': 'ks1', 'kvks': 'kv,ks', 'kv1ks':
                  'klkvks': 'kl,kv,ks', 'pf': 'pf', 'klpf': 'kl,pf'}
 SPEED_TERMS = ('kv', 'kv1', 'kl', 'ks', 'ks1', 'pf')
 SPEED_SCALE = {'kv': 0.05, 'kv1': 0.05, 'kl': 0.05, 'ks': 0.05, 'ks1': 0.05, 'pf': 0.05}
-START = {**{'fan_sc': 1.0, 'ue': 0.8, 'fw': 3.0, 'dpow': 1.0, 'dt0': 1.0, 'dtw': 8.0, 'pfac': 1.0, 'kw': 0.08, 't0': 0.0, 'tdis': 105.0, 'fm_MDC07J3E5_c': 75.0, 'fm_MDC07J3E5_m': 60.0, 'fm_MDC07J3E5_w': 55.0, 'fm_MDC09J3E5_c': 85.0, 'fm_MDC09J3E5_m': 65.0, 'fm_MDC09J3E5_w': 68.0, 'eps': 0.7, 'a1': 0.0, 'asc': 2.0, 'kdt': 0.3, 'wl': 0.05, 'kq': 0.03, 'sh': 5.0, 'b': 3.0, 'split': 0.5, 'fan0': 0.03, 'fs_MDC07J3E5': 1.1, 'fs_MDC09J3E5': 1.2}, 'kl': 0.02, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.3, 'kv1': 0.03, 'cv': 0.04, 'e0': 0.80, 'e1': 0.30, 'g': 0.45, 'd': 0.2, 'hzs': 1.0, 'kv': 0.03, 'ks': 0.05}
-STEP = {**{'fan_sc': 0.1, 'ue': 0.2, 'fw': 1.0, 'dpow': 0.3, 'dt0': 2.0, 'dtw': 2.0, 'pfac': 0.05, 'kw': 0.03, 't0': 3.0, 'tdis': 8.0, 'fm_MDC07J3E5_c': 6.0, 'fm_MDC07J3E5_m': 6.0, 'fm_MDC07J3E5_w': 6.0, 'fm_MDC09J3E5_c': 6.0, 'fm_MDC09J3E5_m': 6.0, 'fm_MDC09J3E5_w': 6.0, 'eps': 0.15, 'a1': 0.05, 'asc': 1.0, 'kdt': 0.2, 'wl': 0.03, 'kq': 0.03, 'sh': 2.0, 'b': 1.0, 'split': 0.15, 'fan0': 0.015, 'fs_MDC07J3E5': 0.1, 'fs_MDC09J3E5': 0.1}, 'kl': 0.02, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.2, 'kv1': 0.03, 'cv': 0.02, 'e0': 0.05, 'e1': 0.1, 'g': 0.15, 'd': 0.05, 'hzs': 0.08, 'kv': 0.04, 'ks': 0.04}
+START = {**{'fan_sc': 1.0, 'ue': 0.8, 'fw': 3.0, 'dpow': 1.0, 'dt0': 1.0, 'dtw': 8.0, 'pfac': 1.0, 'kw': 0.08, 't0': 0.0, 'tdis': 105.0, 'fm_MDC07J3E5_c': 75.0, 'fm_MDC07J3E5_m': 60.0, 'fm_MDC07J3E5_w': 55.0, 'fm_MDC09J3E5_c': 85.0, 'fm_MDC09J3E5_m': 65.0, 'fm_MDC09J3E5_w': 68.0, 'eps': 0.7, 'a1': 0.0, 'asc': 2.0, 'kdt': 0.3, 'wl': 0.05, 'kq': 0.03, 'sh': 5.0, 'b': 3.0, 'split': 0.5, 'fan0': 0.03, 'fs_MDC07J3E5': 1.1, 'fs_MDC09J3E5': 1.2}, 'kl': 0.02, 'kleak': 0.03, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.3, 'kv1': 0.03, 'cv': 0.04, 'e0': 0.80, 'e1': 0.30, 'g': 0.45, 'd': 0.2, 'hzs': 1.0, 'kv': 0.03, 'ks': 0.05}
+STEP = {**{'fan_sc': 0.1, 'ue': 0.2, 'fw': 1.0, 'dpow': 0.3, 'dt0': 2.0, 'dtw': 2.0, 'pfac': 0.05, 'kw': 0.03, 't0': 3.0, 'tdis': 8.0, 'fm_MDC07J3E5_c': 6.0, 'fm_MDC07J3E5_m': 6.0, 'fm_MDC07J3E5_w': 6.0, 'fm_MDC09J3E5_c': 6.0, 'fm_MDC09J3E5_m': 6.0, 'fm_MDC09J3E5_w': 6.0, 'eps': 0.15, 'a1': 0.05, 'asc': 1.0, 'kdt': 0.2, 'wl': 0.03, 'kq': 0.03, 'sh': 2.0, 'b': 1.0, 'split': 0.15, 'fan0': 0.015, 'fs_MDC07J3E5': 0.1, 'fs_MDC09J3E5': 0.1}, 'kl': 0.02, 'kleak': 0.03, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.2, 'kv1': 0.03, 'cv': 0.02, 'e0': 0.05, 'e1': 0.1, 'g': 0.15, 'd': 0.05, 'hzs': 0.08, 'kv': 0.04, 'ks': 0.04}
 LEGACY_FAN_TIE = ('MDC07J3E5', 'MDC09J3E5')    # parameter sets from before --fan-tie-models (SVA rounds): the 9J on the 7J
 PER_MODEL = ('fs_', 'off_', 'fm_')             # parameter prefixes that belong to one Model (fs_<code>, off_<code>, fm_<code>_<band>)
 
@@ -273,6 +276,16 @@ def _state(par, te, tc, f):
     return pc, etav, etai
 
 
+def _leak(par, te, tc, f, rho_suc):
+    """The internal leak (--free kleak) as a share of the swept volume flow at f: ṁ_leak = kleak · ṁ_swept(50 Hz, Te 0,
+    Tc 40) · √(ρ_dis·Δp / (ρ_dis·Δp)_ref), ρ_dis ≈ saturated vapour at Tc; 0 without kleak."""
+    k = par.get('kleak', 0.0)
+    if not k:
+        return 0.0
+    ref = RF.rho_v(40.0) * (RF.psat(40.0) - RF.psat(0.0))
+    return k * (50.0 / max(f, 5.0)) * (RF.rho_v(0.0) / rho_suc) * math.sqrt(max(0.0, RF.rho_v(tc) * (RF.psat(tc) - RF.psat(te))) / ref)
+
+
 def cycle(par, te, tc, f, tl=None):
     pc, etav, etai = _state(par, te, tc, f)
     sh = par.get('sh', SH)
@@ -282,6 +295,10 @@ def cycle(par, te, tc, f, tl=None):
     dh_is = RF.h_ps(pc, RF.s_v(te) + CPV * math.log(v9.PH.kelvin(tsuc) / v9.PH.kelvin(te))) - hs
     w = dh_is / etai
     m = v9.V * par.get('hzs', v9.HZS) * rho * etav
+    dl = _leak(par, te, tc, f, rho)
+    if dl:      # net flow carries the capacity; the gross flow takes the work, which stays in the refrigerant
+        mn = v9.V * par.get('hzs', v9.HZS) * rho * max(0.0, etav - dl)
+        return mn * (hs - RF.h_l(tc - SC if tl is None else tl)) + 0.95 * m * w, m * w
     return m * (hs + 0.95 * w - RF.h_l(tc - SC if tl is None else tl)), m * w
 
 
@@ -497,6 +514,9 @@ def power_cool(par, q, ta, tw, xref=5.0, model=None):
         w = (RF.h_ps(pc, RF.s_v(te) + CPV * math.log(v9.PH.kelvin(tsuc) / v9.PH.kelvin(te))) - hs) / etai
         m = v9.V * par.get('hzs', v9.HZS) * rho * etav
         qhz, phz = m * (hs - RF.h_l(tc - SC)), m * w
+        dl = _leak(par, te, tc, f, rho)
+        if dl:
+            qhz = v9.V * par.get('hzs', v9.HZS) * rho * max(0.0, etav - dl) * (hs - RF.h_l(tc - SC))
         f = q / qhz
         qc = q + 0.95 * f * phz
     fan = min(0.200, par.get('fan0', 0.020) * (rpm(par, f, ta, model) * cool_fan_ratio(model) / 520.0) ** 3)
@@ -518,12 +538,14 @@ def datasheet(par):
     hs = RF.h_v(DS['te']) + CPV * DS['sh']
     dh_is = RF.h_ps(pc, RF.s_v(DS['te']) + CPV * math.log(v9.PH.kelvin(ts) / v9.PH.kelvin(DS['te']))) - hs
     m = v9.V * DS['rps'] * rho * etav * (par.get('hzs', v9.HZS) / v9.HZS if par.get('ds_flow') else 1.0)
-    return m * (hs - RF.h_l(DS['tl'])), m * dh_is / etai + par.get('pf', 0.0) * f / 50.0
+    dl = _leak(par, DS['te'], DS['tc'], f, rho)
+    mq = m * max(0.0, etav - dl) / etav if dl else m
+    return mq * (hs - RF.h_l(DS['tl'])), m * dh_is / etai + par.get('pf', 0.0) * f / 50.0
 
 
 def make_unpack(free, fixed):
     names = [n for n in BASE if n not in fixed.get('_fixed', ())] + \
-        [n for n in ('fan_sc', 'hzs', 'kv', 'ks', 'ki', 'kv1', 'kl', 'ks1', 'pf', 'fan0', 'wl', 'kq', 'sh', 'b', 'split', 'asc', 'kdt', 'eps', 'a1', 'tdis', 'kw', 't0', 'pfac', 'dpow', 'dt0', 'dtw', 'fw', 'ue') if n in free] + \
+        [n for n in ('fan_sc', 'hzs', 'kv', 'ks', 'ki', 'kv1', 'kl', 'ks1', 'kleak', 'pf', 'fan0', 'wl', 'kq', 'sh', 'b', 'split', 'asc', 'kdt', 'eps', 'a1', 'tdis', 'kw', 't0', 'pfac', 'dpow', 'dt0', 'dtw', 'fw', 'ue') if n in free] + \
         sorted(n for n in free if n.startswith('fm_')) + \
         sorted(n for n in free if n.startswith('off_') or n.startswith('fs_'))
 
@@ -547,7 +569,7 @@ def make_unpack(free, fixed):
             par[n] = min(1.8, max(0.7, abs(par[n])))
         for n in [k for k in par if k.startswith('off_')]:
             par[n] = min(0.3, max(-0.1, par[n]))
-        for n in ('kv', 'ks', 'ki', 'kv1', 'kl', 'ks1', 'pf'):
+        for n in ('kv', 'ks', 'ki', 'kv1', 'kl', 'ks1', 'kleak', 'pf'):
             if n in free:
                 par[n] = min(0.5, abs(par[n]))
         if 'wl' in free:

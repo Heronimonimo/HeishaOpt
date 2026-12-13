@@ -1,0 +1,26 @@
+# Round SVK2 (13 Dec 2026, owner): SVK1 + a compressor leakage term. Same settings as SVK1 (KEYMARK only, hzs = 1,
+# minimum pinned/floored, no maximum, cv 0.01-0.05, ks free) plus --free kleak: internal leakage discharge -> suction,
+# independent of speed, orifice form (m_leak ~ sqrt(rho_dis * dp)); capacity on the net flow, power on the gross flow.
+# Hypothesis (SVK1X/SVK1T): units use more electricity than the model at high lift + low Hz and less at high Hz.
+round: "SVK2"
+note: "SVK2 (13 Dec 2026): J and L, KEYMARK only, hzs = 1, no maximum, minimum pinned/floored, + kleak."
+series: "L"
+rows: 0
+outer: 1
+jobs:
+  - name: "SVK2-J-A"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 0 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --fan-tie 1.0 --cv-range 0.01,0.05 --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --fix fw=3,hzs=1 --free ks,kleak --sources keymark-only --km-fix --no-max-ceiling --no-max-penalty"
+    extra: ""
+  - name: "SVK2-L-A"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models WDG05LE5,WDG07LE5,WDG09LE5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 0 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --cv-range 0.01,0.05 --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --fix fw=3,hzs=1 --free ks,kleak --sources keymark-only --no-max-ceiling --no-max-penalty"
+    extra: ""
