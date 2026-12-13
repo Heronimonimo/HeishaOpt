@@ -91,7 +91,7 @@ def per_hz(fn: str) -> dict:
         seen.append((te, tc, f, tl))
         return orig(par_, te, tc, f, tl, ta)
     M.cycle = rec
-    out = {}
+    out, bad = {}, []
     try:
         for x in pts:
             if x['src'] == 'cool':
@@ -102,6 +102,8 @@ def per_hz(fn: str) -> dict:
                 continue
             te, tc, f, tl = seen[-1]
             q0, p0 = orig(par, te, tc, f, tl)
+            comp = {b: _components(MO.props(series['fluid'], b), te, tc, par.get('sh', M.SH), tl)
+                    for b in ('HEOS', 'BICUBIC&HEOS')}
             M.OPT['props'] = 'exact'                   # the pressure ratio of η_vol / η_is from CoolProp too
             try:
                 q1, p1, _ = M._cycle_exact(X, par, te, tc, f, tl)
@@ -112,10 +114,37 @@ def per_hz(fn: str) -> dict:
             d['heat'].append(100 * (q0 / q1 - 1))
             d['elec'].append(100 * (p0 / p1 - 1))
             d['cop'].append(100 * ((q0 / p0) / (q1 / p1) - 1))
+            if abs(q0 / q1 - 1) > 0.05 or abs(p0 / p1 - 1) > 0.05 or \
+                    abs(comp['BICUBIC&HEOS']['dh_is'] / comp['HEOS']['dh_is'] - 1) > 0.01:
+                bad.append({'src': x['src'], 'model': x['model'], 'ta': x['ta'], 'tw': x['tw'], 'te': round(te, 2),
+                            'tc': round(tc, 2), 'tl': None if tl is None else round(tl, 2), 'f': round(f, 1),
+                            'heat_pct': round(100 * (q0 / q1 - 1), 2), 'elec_pct': round(100 * (p0 / p1 - 1), 2),
+                            'shortcut': _components(None, te, tc, par.get('sh', M.SH), tl), **comp})
     finally:
         M.cycle = orig
     return {'series': series['series'], 'fluid': series['fluid'],
+            'exact_backend': M.OPT.get('props_backend', 'HEOS'), 'bad_points': bad,
             'per_hz_shipped_vs_exact': {g: {k: _stat(v) for k, v in d.items()} for g, d in out.items()}}
+
+
+def _components(X, te, tc, sh, tl):
+    """The four state quantities (kJ/kg, kg/m3) from the shortcuts (X None) or from CoolProp backend X."""
+    RF, CPV = M.RF, M.CPV
+    tl_ = tc - M.SC if tl is None else tl
+    ts = te + sh + T0
+    if X is None:
+        hs = RF.h_v(te) + CPV * sh
+        return {'rho': round(RF.rho_v(te) * (te + T0) / ts, 3), 'h_suc': round(hs, 2),
+                'dh_is': round(RF.h_ps(RF.psat(tc), RF.s_v(te) + CPV * math.log(ts / (te + T0))) - hs, 2),
+                'h_liq': round(RF.h_l(tl_), 2)}
+    try:
+        pe, pc = X.psat(te + T0), X.psat(tc + T0)
+        h_s, rho, s_s, _ = X.pt(pe, ts)
+        h_is = X.ps(pc, s_s, h_s + 50e3)[0]
+        return {'rho': round(rho, 3), 'h_suc': round(h_s / 1e3, 2), 'dh_is': round((h_is - h_s) / 1e3, 2),
+                'h_liq': round(X.pt(pc, tl_ + T0)[0] / 1e3, 2), 'pe': round(pe), 'pc': round(pc)}
+    except Exception as e:                               # noqa: BLE001
+        return {'error': str(e)[:200]}
 
 
 def main():
@@ -144,6 +173,8 @@ def main():
         for g, d in v['per_hz_shipped_vs_exact'].items():
             lines.append(f'- {g}: ' + '  '.join(f"{k} {w['n']}/{w['max_abs_pct']}/{w['mean_abs_pct']}/{w['mean_pct']}/{w['over_1pct']}"
                                                 for k, w in d.items()))
+        lines.append(f"- exact backend {v['exact_backend']}; points over 5 % or tables vs EOS dh_is over 1 %: {len(v['bad_points'])}")
+        lines += [f'  - {b}' for b in v['bad_points'][:40]]
     open(f'models/{a.name}_units.md', 'w').write('\n'.join(lines) + '\n')
     print('\n'.join(lines))
 

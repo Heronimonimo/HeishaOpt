@@ -100,10 +100,10 @@ class Props:
 _P: dict = {}
 
 
-def props(fluid: str) -> Props:
-    if fluid not in _P:
-        _P[fluid] = Props(fluid)
-    return _P[fluid]
+def props(fluid: str, backend: str = 'BICUBIC&HEOS') -> Props:
+    if (fluid, backend) not in _P:
+        _P[(fluid, backend)] = Props(fluid, backend)
+    return _P[(fluid, backend)]
 
 
 def scaled(par, v_disp):

@@ -291,7 +291,7 @@ def _exact():
     if OPT.get('props') != 'exact':
         return None
     from . import molinaroli as MO
-    return MO.props(v9.SERIES_FLUID)
+    return MO.props(v9.SERIES_FLUID, OPT.get('props_backend', 'HEOS'))
 
 
 def _state(par, te, tc, f):
