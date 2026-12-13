@@ -38,6 +38,12 @@ P_SB, P_TO, PUMP_LPM, ON_W = 0.010, 0.044, 3.0, 200.0
 CACHE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cache')
 
 
+# plausible 1-minute samples (W, l/min); a sample outside is a glitch and is left out of its 5-minute mean
+RAW_LIMITS = {'heatpump_heat': (-20000.0, 40000.0), 'heatpump_flowrate': (0.0, 100.0)}
+HZ_OK = (0.0, 150.0)          # the solved compressor frequency of a row; outside → hz None (solver run-away)
+LPM_MIN_RUN = 3.0             # a running row below this flow (l/min) has no usable flow reading → lpm None
+
+
 def rows5(raw: dict) -> list[dict]:
     """1-minute samples → 5-minute rows (means; kW, °C, l/min); a row needs ≥ 4 of its 5 minutes. A start is a
     minute above ON_W after a minute at or below it (no gap > 2 min between them); its off time is the minutes since
@@ -60,7 +66,8 @@ def rows5(raw: dict) -> list[dict]:
         if len(rr) < 4:
             continue
         def mean(k, scale=1.0):
-            v = [r[k] for r in rr if r.get(k) is not None]
+            lo, hi = RAW_LIMITS.get(k, (-math.inf, math.inf))
+            v = [r[k] for r in rr if r.get(k) is not None and lo <= r[k] <= hi]
             return sum(v) / len(v) * scale if v else None
         x = {'ts': t0, 'elec': mean('heatpump_elec', 1e-3), 'heat': mean('heatpump_heat', 1e-3),
              'flow': mean('heatpump_flowT'), 'ret': mean('heatpump_returnT'), 'lpm': mean('heatpump_flowrate'),
@@ -75,6 +82,33 @@ def rows5(raw: dict) -> list[dict]:
             x['air'] = x['wx']
         out.append(x)
     return out
+
+
+def raw_glitches(raw: dict) -> dict:
+    """Per field: the number of 1-minute samples outside RAW_LIMITS (diagnostic)."""
+    return {k: sum(1 for r in raw.values() if r.get(k) is not None and not lo <= r[k] <= hi)
+            for k, (lo, hi) in RAW_LIMITS.items()}
+
+
+def lpm_check(rows) -> dict:
+    """Flow-rate sanity per unit: a unit whose running median is below LPM_MIN_RUN but above 0.3 reports m³/h →
+    × 1000/60; afterwards a running row below LPM_MIN_RUN gets lpm None. Off rows keep their value (pump detection)."""
+    run = sorted(x['lpm'] for x in rows if x['lpm'] is not None and (x['heat'] or 0) > 0.5)
+    med = run[len(run) // 2] if run else None
+    d = {'running_median_lpm': round(med, 2) if med is not None else None, 'scale': 1.0,
+         'running_below_min_pct': round(100 * sum(1 for v in run if v < LPM_MIN_RUN) / len(run), 1) if run else None}
+    if med is not None and 0.3 < med < LPM_MIN_RUN:
+        d['scale'] = 1000.0 / 60.0
+        for x in rows:
+            if x['lpm'] is not None:
+                x['lpm'] *= d['scale']
+    n = 0
+    for x in rows:
+        if x['lpm'] is not None and (x['heat'] or 0) > 0.05 and x['lpm'] < LPM_MIN_RUN:
+            x['lpm'] = None
+            n += 1
+    d['running_rows_lpm_dropped'] = n
+    return d
 
 
 def recirc_fit(rows):
@@ -318,6 +352,8 @@ def cross(rows, use_fac=False) -> dict:
 
 
 TREND_VARS = (('lpm', 10.0), ('dt', 10.0), ('flow', 10.0), ('air', 10.0), ('heat', 10.0), ('hz', 10.0))
+# plausible sample ranges; a sample outside (sensor glitch, e.g. Hz -193558) is left out of the window mean
+TREND_LIMITS = {'lpm': (0, 100), 'dt': (-20, 30), 'flow': (0, 90), 'air': (-40, 50), 'heat': (-20, 40), 'hz': (0, 150)}
 
 
 def q15_rows(rows, use_fac):
@@ -336,7 +372,8 @@ def q15_rows(rows, use_fac):
             continue
         r = {'sid': sid, 'y': math.log(pv / e), 'w': e, 'steady': all(x.get('steady') for x in rs)}
         for v, _s in TREND_VARS:
-            vals = [x[v] for x in rs if x.get(v) is not None]
+            lo, hi = TREND_LIMITS[v]
+            vals = [x[v] for x in rs if x.get(v) is not None and lo <= x[v] <= hi]
             r[v] = sum(vals) / len(vals) if vals else None
         out.append(r)
     return out
@@ -510,7 +547,10 @@ def main():
     units = {}
     for sid in [int(u) for u in a.units.split(',')]:
         paths = oem.fetch(sid, CACHE, interval=a.interval, offline=a.offline)
-        rows = rows5(oem.load(paths))
+        raw = oem.load(paths)
+        rows = rows5(raw)
+        doc.setdefault('sanity', {})[sid] = {'raw_glitches': raw_glitches(raw), 'lpm': lpm_check(rows)}
+        del raw
         doc['recirc'][sid] = recirc_fit(rows)          # always reported (diagnostic)
         set_air(rows, a.air)
         um = dict(kv.split(':') for kv in filter(None, a.unit_models.split(',')))
@@ -518,6 +558,11 @@ def main():
         if mdl != a.model:
             SV9.apply_series(SV9.series_of([mdl]))
         bad = predict(par, rows, mdl)
+        hz_out = [x for x in rows if x.get('hz') is not None and not HZ_OK[0] <= x['hz'] <= HZ_OK[1]]
+        for x in hz_out:
+            x['hz'] = None
+        doc['sanity'][sid]['hz_out'] = {'rows': len(hz_out), 'heat_kw': sorted(round(x['heat'], 2) for x in hz_out)[:10],
+                                        'air': sorted(round(x['air'], 1) for x in hz_out)[:10]}
         for x in rows:
             x['state'] = 1 if x.get('run') and x['n_on'] >= x['n'] else 0 if x.get('run') else None
         classify(rows)
@@ -600,6 +645,7 @@ def main():
     for opt in [o for o in START_OPTS if o in doc]:
         lines += [f"{opt} ({START_OPTS[opt]}): pooled {json.dumps(doc[opt]['pooled'])}"] + \
                  [f"  unit {k}: {json.dumps(v)}" for k, v in doc[opt]['units'].items()]
+    lines += [f"sanity unit {k}: {json.dumps(v)}" for k, v in doc.get('sanity', {}).items()]
     open(f'models/{a.name}_units.md', 'w').write('\n'.join(lines) + '\n')
     print('\n'.join(lines))
 

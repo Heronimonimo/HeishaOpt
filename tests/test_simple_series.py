@@ -185,4 +185,14 @@ rows = [{"sid": s_, "ts": i * 300, "run": 1, "elec": 1.0, "pred": _m.exp(0.05 * 
 t = V.trends(rows, boot=5)
 assert abs(t["vars"]["hz"]["within_unit_pct_per_10"] - 5.0) < 0.3 and abs(t["joint_all"]["coef"]["hz"]["pct_per_10"] - 5.0) < 0.3, t["vars"]["hz"]
 assert abs(t["joint_all"]["coef"]["flow"]["pct_per_10"]) < 0.3
+rows[0]["hz"] = -193558.0                       # a glitch sample is left out of its window mean
+assert all(0 <= w["hz"] <= 150 for w in V.q15_rows(rows, False))
+_r = [{"lpm": 0.9, "heat": 3.0}, {"lpm": 1.0, "heat": 4.0}, {"lpm": 0.95, "heat": 2.0}, {"lpm": 0.0, "heat": 0.0}]
+_d = V.lpm_check(_r)                            # m³/h reported → l/min
+assert _d["scale"] > 16 and abs(_r[1]["lpm"] - 16.67) < 0.01 and _r[3]["lpm"] == 0.0, (_d, _r)
+_r = [{"lpm": 14.0, "heat": 3.0}, {"lpm": 0.5, "heat": 3.0}, {"lpm": 15.0, "heat": 3.0}]
+assert V.lpm_check(_r)["running_rows_lpm_dropped"] == 1 and _r[1]["lpm"] is None and _r[0]["lpm"] == 14.0
+assert V.raw_glitches({0: {"heatpump_heat": 93830.0}, 1: {"heatpump_heat": 3000.0}})["heatpump_heat"] == 1
+_rows = V.rows5({t * 60: {"heatpump_heat": 3000.0 if t else 93830.0, "heatpump_elec": 800.0} for t in range(5)})
+assert abs(_rows[0]["heat"] - 3.0) < 1e-9, _rows
 print("bias trends ok")
