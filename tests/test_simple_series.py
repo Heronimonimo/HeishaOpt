@@ -23,9 +23,9 @@ assert F.FAN_PTS == [(33.0, 520.0), (47.0, 560.0), (60.0, 670.0)]
 assert C.RF._TL.f is C.RF.FLUIDS["R32"]
 hw = M.apply_series("L")
 assert C.RF._TL.f is C.RF.FLUIDS["R290"]
-assert hw["fluid"] == "R290" and C.V == 4.2e-5 and C.HZS == 1.0 and C.DS is None, hw
+assert hw["fluid"] == "R290" and C.V == 4.2e-5 and C.HZS == 1.0 and C.DS["rps"] == 60.0 and C.DS["q"] == 8.075, hw
 assert F.FAN_PTS == [(33.0, 440.0), (47.0, 490.0), (60.0, 560.0)]     # the L file's fan_curve
-assert M.datasheet({"cv": 0.03, "e0": 0.8, "e1": 0.3}) is None
+assert M.datasheet({"cv": 0.03, "e0": 0.8, "e1": 0.3}) is not None     # H420D7KZ* check value (13 Dec)
 M.apply_series("J")
 
 # ---- start values: the J's as listed, any other Model from its Model file
@@ -171,6 +171,13 @@ _lo = _cop(dict(_pj, kleak=0.03), 3.0, -7, 55) / _cop(_pj, 3.0, -7, 55)
 _hi = _cop(dict(_pj, kleak=0.03), 8.0, 7, 35) / _cop(_pj, 8.0, 7, 35)
 assert _lo < 0.95 and _hi > 0.98 and _lo < _hi, (_lo, _hi)
 assert "kleak" in M.make_unpack({"kleak"}, {"_fixed": ()})[0]
+_cap = M.leak_cap(_pj)                          # fit limit: the leak ≤ 15 % of the gross flow at 30 Hz, ratio 7
+_un = M.make_unpack({"kleak"}, dict(_pj, _fixed=()))
+_th = [_pj[n] for n in _un[0][:-1]] + [0.4]
+assert abs(_un[1](_th)["kleak"] - _cap) < 1e-12 and 0.02 < _cap < 0.04, _cap
+# the volumetric-efficiency check against the GMCC R32 map (ratio ~6.7): SVK1 J 0.787 at every Hz
+_vc = M.vol_eff_check(_pj)
+assert _vc["ratio"] == 6.75 and _vc["model"][30.0] == 0.787 and not _vc["in_band"], _vc
 print("leak term ok")
 
 # ---- validate_oem: bias by coarse outdoor / outlet bands (owner, 13 Dec)

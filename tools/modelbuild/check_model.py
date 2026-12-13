@@ -163,6 +163,17 @@ def _heishamon_names(code: str, m: dict) -> list[str]:
     return names + [c for c in (HC.value(m.get('heishamon_codes')) or []) if c]
 
 
+def vol_eff(params_file: str, series: str) -> dict | None:
+    """The fitted set's volumetric efficiency against the reference map of its refrigerant (simple.model.VOL_EFF_CHECK;
+    a check, not fit data), or None (no reference for the refrigerant, or the set does not load)."""
+    try:
+        from .simple import model as SM
+        SM.apply_series(series)
+        return SM.vol_eff_check(SM.load_params(os.path.join(HERE, '..', '..', params_file)))
+    except Exception:                                # information only: never blocks a check
+        return None
+
+
 def check(code: str) -> list[tuple[str, bool, str]]:
     """[(check, ok, detail or what to do)] for one Model, in the order of BUILD then SHIP then information."""
     HC = _hc()
@@ -199,6 +210,11 @@ def check(code: str) -> list[tuple[str, bool, str]]:
         case = 'add Model' if series_base(sid, exclude=code) else 'new Series'
         out.append(('fitted', False, f'{case}: write the round with python -m tools.modelbuild.check_model {code} '
                                      f'--round NAME (README: How to add a ' + ('Model' if case == 'add Model' else 'Series') + ')'))
+    if fit:
+        vc = vol_eff(fit, sid)
+        if vc is not None:
+            out.append(('volumetric efficiency', vc['in_band'],
+                        f"{fit}: {vc['model']} at pressure ratio {vc['ratio']} vs {vc['map']} ({vc['source']})"))
     out.append(('max frequency', has_frequency_limits(m), 'known' if has_frequency_limits(m) else
                 'add frequency_max_steps, or max_hz at 3 or more points of the Series grid'))
     names = _heishamon_names(code, m)

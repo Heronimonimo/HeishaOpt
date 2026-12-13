@@ -6,14 +6,16 @@ models: ["WDG05LE5", "WDG07LE5", "WDG09LE5"]
 refrigerant:
   value: "R290"
   source: "Panasonic service manual PAPAMY2307068CE (Aquarea L generation WH-WDG05/07/09LE5)"
-# The compressor: PAPAMY2303060CE §9 wiring diagram (drawing labelled WH-UXZ09KE5/12KE5) names 9KD420XAD21: 42 cm3,
-# the same 9KD family as the J's 9KD240; motor synchronous 4-pole, rated output 1.70 kW (§3 specifications) as the J.
-# No vapour injection (one expansion valve and a receiver). The diagram also has a bypass circuit (2-way valve
-# ACXB02-03960, bypass expansion valve coil CN-EV2, bypass outlet sensor F49); the manual does not describe its function.
-# (The earlier part number 7JD420XAA62 had no traceable source.)
+# The compressor (corrected 13 Dec 2026, owner): most likely Panasonic's R290 twin rotary H420D7KZ* (42 cm3, 15-110
+# rps). PAPAMY2303060CE §9 wiring diagram names 9KD420XAD21, but that drawing is labelled WH-UXZ09KE5/12KE5 (an R32
+# unit: a borrowed drawing), and Panasonic's R32 compressor parts start with 9, the R290 ones with 7 / H...D7... (the
+# earlier 7JD420XAA62 fits the R290 numbering too). Displacement 42 cm3 in every reading. Motor synchronous 4-pole,
+# rated output 1.70 kW (§3 specifications). No vapour injection (one expansion valve and a receiver). The diagram also
+# has a bypass circuit (2-way valve ACXB02-03960, bypass expansion valve coil CN-EV2, bypass outlet sensor F49); the
+# manual does not describe its function.
 compressor:
-  value: "Panasonic 9KD420XAD21"
-  source: "Panasonic service manual PAPAMY2303060CE §9 wiring diagram (drawing WH-UXZ09KE5/12KE5): compressor 9KD420XAD21; §3 specifications: rotary, synchronous 4-pole, rated output 1.70 kW"
+  value: "Panasonic H420D7KZ* (R290 twin rotary, 42 cm3; probable)"
+  source: "Panasonic EU HVAC-R compressor catalogue 2026 / CGZ catalogue: H420D7KZ*, R290, 42 cm3, 15-110 rps; PAPAMY2303060CE §9 wiring diagram names 9KD420XAD21 on a drawing labelled WH-UXZ09KE5/12KE5 (R32 numbering: a borrowed drawing); §3 specifications: rotary, synchronous 4-pole, rated output 1.70 kW"
 operating_range:
   heating:
     outdoor_c:
@@ -56,13 +58,38 @@ fan_curve:
 constants:
   compressor_displacement_m3:
     value: 4.2e-05
-    source: "from the part number 9KD420XAD21 (PAPAMY2303060CE §9 wiring diagram): 42 cm3 (the 9KD240 of the J: 24.0 cm3)"
+    source: "H420D7KZ* (Panasonic EU HVAC-R catalogue 2026 / CGZ catalogue): 42 cm3; the same 42 cm3 in the part number 9KD420XAD21 of PAPAMY2303060CE §9 (the 9KD240 of the J: 24.0 cm3)"
   fan_power_700rpm_kw:
     value: 0.103
     source: "as the J fan (one fan): an estimate"
   coil_airflow_520rpm_m3_per_s:
     value: 0.8933333333333333
     source: "Panasonic service manual PAPAMY2307068CE (Aquarea L generation WH-WDG05/07/09LE5): 45.0 m3/min at 440 rpm (05), 51.0 at 490 (07); 53.6 m3/min at 520 rpm"
+# A check value, not fit data under KEYMARK-only (--sources keymark-only drops the datasheet anchor; --w-datasheet 0).
+# The catalogue rates the H420D7KZ* at evaporating 7.2 / condensing 54.4 C, 60 rps: 10285 W heating, 2210 W input.
+# The model's datasheet point is the cooling (evaporator) side: 10285 - 2210 = 8075 W (heating = cooling + input).
+compressor_datasheet:
+  evaporating_c:
+    value: 7.2
+    source: "Panasonic EU HVAC-R catalogue 2026 / CGZ catalogue, H420D7KZ*: ET 7.2 C"
+  condensing_c:
+    value: 54.4
+    source: "Panasonic EU HVAC-R catalogue 2026 / CGZ catalogue, H420D7KZ*: CT 54.4 C"
+  superheat_k:
+    value: 27.8
+    source: "assumed: ET 7.2 / CT 54.4 C are the ASHRAE (AHRI 540) rating temperatures, whose return gas is 35 C (27.8 K superheat); the catalogue line does not state it"
+  liquid_c:
+    value: 46.1
+    source: "assumed: AHRI 540 rating liquid 46.1 C (8.3 K subcooling); the catalogue line does not state it"
+  rps:
+    value: 60.0
+    source: "Panasonic EU HVAC-R catalogue 2026 / CGZ catalogue, H420D7KZ*: rated at 60 Hz"
+  cooling_kw:
+    value: 8.075
+    source: "Panasonic EU HVAC-R catalogue 2026 / CGZ catalogue, H420D7KZ*: 10285 W heating - 2210 W input"
+  input_kw:
+    value: 2.21
+    source: "Panasonic EU HVAC-R catalogue 2026 / CGZ catalogue, H420D7KZ*: 2210 W input"
 plate_hex:
   plates:
     value: 26

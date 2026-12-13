@@ -14,7 +14,8 @@ function (power) evaluates any variant:
   --free ks1         a linear speed loss on η_is (ks1·f/50)
   --free kleak       internal leakage discharge → suction, independent of speed (orifice: ṁ_leak ∝ √(ρ_dis·Δp));
                      kleak = the leak as a share of the 50 Hz swept mass flow at Te 0 / Tc 40 °C. Capacity on the
-                     net flow, power on the gross flow (the leaked gas is compressed again); default 0 = no leak
+                     net flow, power on the gross flow (the leaked gas is compressed again); default 0 = no leak;
+                     capped at LEAK_CAP (15 %) of the gross flow at 30 Hz, pressure ratio 7 (Te −10 °C)
   --free pf          mechanical friction: + pf·(f/50) kW on the compressor input
   --speed auto       the speed-loss form is a fitting option: every form in SPEED_OPTIONS is fitted leave-one-Model-out
                      (each Model held out once, scored on its electricity), the form with the lowest mean held-out
@@ -40,7 +41,8 @@ function (power) evaluates any variant:
                      (the heating curve × the Model's cooling / heating rated rpm: 650/520, 670/560, 700/670); frequency solved, only the minimum checked
   --w-cool W         weight of a cooling point against a heating point (default 1)
   --cv-range LO,HI   bounds of the clearance (volumetric) loss cv: the physical range of a rolling-piston rotary
-                     compressor's re-expansion loss (default 0,0.3: effectively free; 0.02,0.05 pins it physical)
+                     compressor's re-expansion loss (default 0.01,0.045, the fit limit for every Series, 13 Dec 2026;
+                     rounds before then passed their own range)
   --free wl          a constant electromechanical loss W_loss (kW) while the compressor runs (Jin & Spitler 2002:
                      W = W_loss + W_isentropic / η); with --fix e1=0 the efficiency is constant as in their model
   --free kq          a loss ∝ the compressor power squared (drive / motor I²R losses): W += kq · W²
@@ -284,6 +286,55 @@ def _leak(par, te, tc, f, rho_suc):
         return 0.0
     ref = RF.rho_v(40.0) * (RF.psat(40.0) - RF.psat(0.0))
     return k * (50.0 / max(f, 5.0)) * (RF.rho_v(0.0) / rho_suc) * math.sqrt(max(0.0, RF.rho_v(tc) * (RF.psat(tc) - RF.psat(te))) / ref)
+
+
+LEAK_CAP = (0.15, 30.0, 7.0, -10.0)      # the leak's cap: share of the gross flow at f Hz, pressure ratio r, Te °C
+_TC_R: dict = {}
+
+
+def leak_cap(par) -> float:
+    """The largest kleak whose leak is LEAK_CAP[0] of the gross flow at LEAK_CAP[1] Hz, ratio LEAK_CAP[2] (Te LEAK_CAP[3])."""
+    share, f, r, te = LEAK_CAP
+    key = (id(getattr(RF._TL, 'f', None)), r, te)
+    if key not in _TC_R:
+        lo, hi, pt = te, 120.0, RF.psat(te) * r
+        for _ in range(60):
+            mid = (lo + hi) / 2
+            lo, hi = (mid, hi) if RF.psat(mid) < pt else (lo, mid)
+        _TC_R[key] = (lo + hi) / 2
+    tc = _TC_R[key]
+    _, etav, _ = _state(dict(par, kleak=0.0), te, tc, f)
+    tsuc = te + par.get('sh', SH)
+    rho = RF.rho_v(te) * v9.PH.kelvin(te) / v9.PH.kelvin(tsuc)
+    return share * etav / _leak(dict(par, kleak=1.0), te, tc, f, rho)
+
+
+# A check, not fit data: the volumetric efficiency (delivered mass flow / swept at the suction density) of a published
+# R32 rolling-piston map at pressure ratio about 6.7 (owner, 13 Dec 2026). Reported for an R32 Series' set.
+VOL_EFF_CHECK = {'R32': {'source': 'GMCC KTN150D42UFZ (R32 rotary) map: Te -10 / Tc 60 C, 30/60/90 Hz: 0.87/0.85/0.87',
+                         'te': -10.0, 'tc': 60.0, 'hz': {30.0: 0.87, 60.0: 0.85, 90.0: 0.87}, 'band': (0.86, 0.88)}}
+
+
+def vol_eff(par, te, tc, f) -> float:
+    """The model's volumetric efficiency at (Te, Tc, f): η_vol less the leak's share (--free kleak)."""
+    _, etav, _ = _state(par, te, tc, f)
+    tsuc = te + par.get('sh', SH)
+    rho = RF.rho_v(te) * v9.PH.kelvin(te) / v9.PH.kelvin(tsuc)
+    return etav - _leak(par, te, tc, f, rho)
+
+
+def vol_eff_check(par) -> dict | None:
+    """{'ratio', 'model': {Hz: η_vol}, 'map': {Hz: η_vol}, 'band', 'in_band', 'source'} for a Series whose refrigerant
+    has a VOL_EFF_CHECK; None otherwise."""
+    c = None
+    for fl, c_ in VOL_EFF_CHECK.items():
+        if RF.FLUIDS.get(fl) is getattr(RF._TL, 'f', RF.FLUIDS.get('R32')):
+            c = c_
+    if c is None:
+        return None
+    mod = {f: round(vol_eff(par, c['te'], c['tc'], f), 3) for f in c['hz']}
+    return {'ratio': round(RF.psat(c['tc']) / RF.psat(c['te']), 2), 'model': mod, 'map': c['hz'], 'band': c['band'],
+            'in_band': all(c['band'][0] - 0.005 <= v <= c['band'][1] + 0.005 for v in mod.values()), 'source': c['source']}
 
 
 def cycle(par, te, tc, f, tl=None):
@@ -572,6 +623,8 @@ def make_unpack(free, fixed):
         for n in ('kv', 'ks', 'ki', 'kv1', 'kl', 'ks1', 'kleak', 'pf'):
             if n in free:
                 par[n] = min(0.5, abs(par[n]))
+        if 'kleak' in free:
+            par['kleak'] = min(par['kleak'], leak_cap(par))
         if 'wl' in free:
             par['wl'] = min(0.3, abs(par['wl']))
         if 'kq' in free:
@@ -851,6 +904,7 @@ def summarize(par, pts, xref):
         if p and il and x['src'] != 'cool' and p > 0.230 * il:   # electricity above 230 V x the current limit
             over_i.setdefault(x['model'], []).append([x['src'], x['ta'], x['tw'], round(p, 3)])
     ds = datasheet(par)
+    vchk = vol_eff_check(par)
     at_cap = {}
     for x, p, f, qq in res:
         if x.get('pmax') and x['p'] >= 0.97 * x['pmax']:
@@ -864,6 +918,7 @@ def summarize(par, pts, xref):
             'solved_hz': {k: [min(v), sorted(v)[len(v) // 2], max(v)] for k, v in hz.items()},
             'datasheet': None if ds is None else {'q_model': round(ds[0], 3), 'q': v9.DS['q'], 'p_model': round(ds[1], 3),
                                                   'p': v9.DS['p']},
+            'vol_eff_check': vchk,
             'points': [{'model': x['model'], 'src': x['src'], 'ta': x['ta'], 'tw': x['tw'], 'q': x['q'], 'p': x['p'],
                         'p_model': round(p, 4) if p else None, 'hz_model': round(f, 2) if f else None}
                        for x, p, f, qq in res]}
@@ -968,7 +1023,7 @@ def main():
                                                'Models of --models (one Model added to a Series)')
     ap.add_argument('--pin-plaus', type=float, default=0.0)
     ap.add_argument('--cool', action='store_true')
-    ap.add_argument('--cv-range', default='0,0.3')
+    ap.add_argument('--cv-range', default='0.01,0.045')
     ap.add_argument('--fix', default='')
     ap.add_argument('--weight-climate', default='')
     ap.add_argument('--sources', default='all', choices=['all', 'keymark', 'keymark-only', 'panasonic'],
@@ -1089,7 +1144,7 @@ def main():
                                                            for k, v in sorted(s.items()) if v),
              f"min-load heat at min Hz: {doc['min_load_heat']}", f"points at the minimum floor: {doc['at_min_floor']}",
              f"points at the maximum ceiling: {doc['at_max_ceiling']}", f"solved Hz: {doc['solved_hz']}",
-             f"speed selection: {doc['selection']}", f"datasheet: {doc['datasheet']}", f"points at the current cap (ta, tw, q, p, p_model, hz): {doc['at_current_cap']}", f"unsolved points: {doc['unsolved']}", f"fit time: {doc['seconds']} s"]
+             f"speed selection: {doc['selection']}", f"datasheet: {doc['datasheet']}", f"volumetric efficiency check: {doc.get('vol_eff_check')}", f"points at the current cap (ta, tw, q, p, p_model, hz): {doc['at_current_cap']}", f"unsolved points: {doc['unsolved']}", f"fit time: {doc['seconds']} s"]
     open(f'models/{a.name}_units.md', 'w').write('\n'.join(lines) + '\n')
     print('\n'.join(lines))
 
