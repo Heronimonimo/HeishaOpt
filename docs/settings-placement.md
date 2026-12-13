@@ -1,6 +1,6 @@
 # Where each setting lives (settings placement)
 
-Approved by the maintainer on 9 Dec 2026 and implemented in refactor step 8 (0.29). Before, every setting was an
+Approved by the maintainer on 9 Dec 2026 and implemented in refactor step 8 (2026.12.0). Before, every setting was an
 entity. Now:
 
 1. **Setup flow** (Settings → Devices & services → Add integration, and later **Reconfigure**): the questions that
@@ -15,7 +15,7 @@ entity. Now:
    Learned values**.
 
 Every setting of 1, 2 and 4 (and the sources, schedules and Other heat sources) can also be changed in the
-panel's **Settings** tab, with the same checks; only HeishaMon's address, login and rules stay in Configure.
+panel's **Settings** tab, with the same checks; only HeishaMon's address (Reconfigure → *More settings* → *Sources*), the HeishaMon setup and the rules stay in the flows.
 5. **Dropped** in step 7 (fixed or removed).
 
 The place of each setting is its `place` in `custom_components/wp_optimizer/settings.yaml` (`setup`, `options`; no
@@ -46,7 +46,7 @@ Count (approved list): 1. Setup flow 19, 3. Entities 17, 2. Options flow 40 (of 
 | `markup` | Supplier markup | 0.02 €/kWh |  | Prices |
 | `energy_tax` | Energy tax | 0.1016 €/kWh |  | Prices |
 | `vat` | VAT | 21 % |  | Prices |
-| `hp_model` | Heat pump model (capacity table) | auto | yes | Heat pump (Model from HeishaMon, confirm) |
+| `hp_model` | Heat pump model | auto | yes | Heat pump (Model from HeishaMon, confirm) |
 | `hybrid_source` | Hybrid: the second heat source | gas_boiler |  | Second heat source |
 | `price_incl` | Price already includes tax and VAT | false |  | Prices |
 | `price_forecast` | Plan past the last known price with a price forecast (stroomvoorspeller.nl, NL) | false |  | Prices |

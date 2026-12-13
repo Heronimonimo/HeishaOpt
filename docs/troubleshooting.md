@@ -1,8 +1,9 @@
 # Troubleshooting the fits
 
-The fits run on the history in Home Assistant's recorder: hourly statistics for the house and heat pump models
-(the last *Fit window* heating days), 5-minute statistics for the short-term effects (the heating water, the drop
-after the heat stops, the start-up profile). `sensor.wpo_fit_status` says what was fitted and what was not; its
+The fits run on the history in Home Assistant's recorder: hourly statistics for the House model (the last *Fit window*
+heating days), the last 7 days of 5-minute statistics for the Water loop model and the short-term effects (the drop
+after the heat stops, the start-up profile). The heat pump itself is not fitted: its numbers come from the Model's unit
+map. `sensor.wpo_fit_status` says what was fitted and what was not; its
 attributes hold the details.
 
 ## *house: no physical solution*
