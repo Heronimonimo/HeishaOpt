@@ -17,8 +17,8 @@ try:
 except SystemExit:
     pass
 hw = M.apply_series("J")
-assert hw["fluid"] == "R32" and C.V == 2.4e-5 and C.HZS == 1.044152
-assert C.DS == dict(te=7.0, tc=55.0, sh=8.0, tl=55.0, rps=57.5, q=6.845, p=2.489), C.DS
+assert hw["fluid"] == "R32" and C.V == 2.4e-5 and C.HZS == 1.0
+assert C.DS == dict(te=7.0, tc=55.0, sh=11.0, tl=55.0, rps=57.5, q=6.855, p=2.515), C.DS
 assert F.FAN_PTS == [(33.0, 520.0), (47.0, 560.0), (60.0, 670.0)]
 assert M.PX.fluid() == "R32"
 hw = M.apply_series("L")

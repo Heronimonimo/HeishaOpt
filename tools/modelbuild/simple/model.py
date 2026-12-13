@@ -2,7 +2,7 @@
 
 The R32 cycle of v9/v9b/v9c (see their docstrings) with every option a flag, stored in the parameter set so one
 function (power) evaluates any variant:
-  --free hzs         a free refrigerant flow scale (rps per HeishaMon Hz × displacement error); else 1.044152
+  --free hzs         a free refrigerant flow scale (rps per HeishaMon Hz × displacement error); else the Series file's compressor_rps_per_hz (J: 1.0, documented)
   --free kv,ks       the speed losses (η_vol −= kv·(f/50)², η_is −= ks·(f/50)²); else 0
   --fan-slope s      fan rpm per Hz above 20 Hz: rpm(f) = fan_r20 + s·(f − 20) (+ fan_ta·(7 − Ta)), cap 900;
                      s = 0 uses the rated-points curve of v9c
@@ -108,7 +108,7 @@ function (power) evaluates any variant:
   --skip-low-maxhz   no upper frequency penalty where the Model file's max_hz_confidence is "low" (7J/9J: one
                      unconfirmed report each)
   --ds-flow          the free flow scale is a displacement/volumetric shortfall: it scales the datasheet's mass
-                     flow too (hzs / 1.044152); without: hzs is the HeishaMon-Hz-to-rps factor (datasheet untouched)
+                     flow too (hzs / the Series' rps per Hz); without: hzs is the HeishaMon-Hz-to-rps factor (datasheet untouched)
 Fitted always: cv, e0, e1, g, d (plus the --free ones). Output as v9c (models/<name>.json, _units.md).
 """
 import argparse

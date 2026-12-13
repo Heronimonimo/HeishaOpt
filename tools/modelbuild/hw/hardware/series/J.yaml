@@ -7,8 +7,8 @@ refrigerant:
   value: "R32"
   source: "Panasonic service manual, Aquarea J generation monobloc WH-MDC05/07/09J3E5 (as in tools/modelbuild/series.py)"
 compressor:
-  value: "Panasonic 9KD240 twin rotary, 24.0 cm3"
-  source: "Panasonic service manual, Aquarea J generation monobloc WH-MDC05/07/09J3E5 (as in tools/modelbuild/series.py)"
+  value: "Panasonic 9KD240XBD21 twin rotary (K2P series), 24.0 cm3, brushless 4-pole motor, 1.70 kW rated output"
+  source: "service manual PAPAMY2003034CE (parts list: COMPRESSOR 9KD240XBD21; Hermetic Motor, Brushless (4-poles), Rated Output 1.70 kW); displacement: Panasonic Industry model page 9KD240XBD21"
 operating_range:
   heating:
     outdoor_c:
@@ -44,7 +44,7 @@ frequency_grid_outdoor_c: [-20, -15, -10, -7, -2, 2, 7, 12, 15, 20]
 constants:
   compressor_displacement_m3:
     value: 2.4e-05
-    source: "Panasonic service manual, Aquarea J generation monobloc WH-MDC05/07/09J3E5 (as in tools/modelbuild/series.py): 9KD240, 24.0 cm3; the 05/07/09 J share it"
+    source: "Panasonic Industry model page 9KD240XBD21 (https://industrial.panasonic.com/ww/products/pt/rotary-compressors-vs/models/9KD240XBD21): displacement 24.00 cm3, R32, K2P series; the 05/07/09 J share it (service manual PAPAMY2003034CE parts list: COMPRESSOR 9KD240XBD21; the manual gives no displacement)"
   fan_power_700rpm_kw:
     value: 0.103
     source: "measured: 213 fan-only samples on the developer's WH-MDC05J3E5 (proportional to rpm cubed)"
@@ -52,35 +52,35 @@ constants:
     value: 0.6633333333333333
     source: "Panasonic service manual, Aquarea J generation monobloc WH-MDC05/07/09J3E5 (as in tools/modelbuild/series.py): 39.8 m3/min at 520 rpm (heating)"
   compressor_rps_per_hz:
-    value: 1.044152
-    source: "fitted: the compressor's revolutions per second per HeishaMon Hz of the J joint fit (Simple model cycle v9, simple/cycle.py HZS until 12 Dec 2026); the default where a fit leaves hzs fixed"
+    value: 1.0
+    source: "documented: Panasonic rates its inverter rotary compressors in 'Hz' = mechanical revolutions per second (rotary catalogue 2020: test supply DC 280 V / 57.5 Hz next to cm3/rev; EU catalogue 2026: speed range 15-110 rps); HeishaMon TOP8 Compressor_Freq passes the unit's integer Hz through (ProtocolByteDecrypt.md). Was 1.044152 (fitted in an old joint fit, unsupported; 13 Dec 2026). The default where a fit leaves hzs fixed"
   rated_volumetric_efficiency:
-    value: 0.857
-    source: "Panasonic compressor datasheet 9KD240XCA21 (industrial.panasonic.com; CGZ catalog 2025): 6845 W cooling, 2489 W input at P-JIS (evaporating 7, condensing 55, suction 15, liquid 55 C, 57.5 rps); mass flow = capacity / (h_suction - h_liquid), / (displacement x speed x suction density) with the R32 property file"
+    value: 0.88
+    source: "Panasonic Industry model page 9KD240XBD21: 6855 W cooling, 2515 W input at P-JIS (evaporating 7, condensing 55, suction 18, liquid 55 C, 57.5 rps; condition table: Panasonic rotary compressor catalogue 2020); mass flow = capacity / (h_suction - h_liquid) = 31.06 g/s, / (24.0 cm3 x 57.5 rps x 25.51 kg/m3) = 0.882 (R32 tables, Climalife). Was 0.857 (variant XCA21 with suction 15 C, the P-JIS-A condition; 13 Dec 2026)"
 # The compressor datasheet point the Simple model fit anchors to (--w-datasheet): its capacity and input at one rated
 # condition and speed. A Series without one: the fit has no datasheet anchor.
 compressor_datasheet:
   evaporating_c:
     value: 7.0
-    source: "Panasonic compressor datasheet 9KD240XCA21 (industrial.panasonic.com; CGZ catalog 2025), P-JIS"
+    source: "Panasonic Industry model page 9KD240XBD21 (the J's compressor; was variant XCA21 until 13 Dec 2026), P-JIS (condition table: Panasonic rotary compressor catalogue 2020)"
   condensing_c:
     value: 55.0
-    source: "Panasonic compressor datasheet 9KD240XCA21, P-JIS"
+    source: "Panasonic Industry model page 9KD240XBD21, P-JIS"
   superheat_k:
-    value: 8.0
-    source: "Panasonic compressor datasheet 9KD240XCA21, P-JIS: suction 15 C at evaporating 7 C"
+    value: 11.0
+    source: "Panasonic rotary compressor catalogue 2020, JIS condition: suction 18 C at evaporating 7 C (15 C is the P-JIS-A condition; was 8 K until 13 Dec 2026)"
   liquid_c:
     value: 55.0
-    source: "Panasonic compressor datasheet 9KD240XCA21, P-JIS"
+    source: "Panasonic Industry model page 9KD240XBD21, P-JIS"
   rps:
     value: 57.5
-    source: "Panasonic compressor datasheet 9KD240XCA21, P-JIS"
+    source: "Panasonic Industry model page 9KD240XBD21, P-JIS"
   cooling_kw:
-    value: 6.845
-    source: "Panasonic compressor datasheet 9KD240XCA21, P-JIS: 6845 W cooling"
+    value: 6.855
+    source: "Panasonic Industry model page 9KD240XBD21, P-JIS: 6855 W cooling (refrigerant side)"
   input_kw:
-    value: 2.489
-    source: "Panasonic compressor datasheet 9KD240XCA21, P-JIS: 2489 W input"
+    value: 2.515
+    source: "Panasonic Industry model page 9KD240XBD21, P-JIS: 2515 W input (test supply DC 280 V: likely compressor + test inverter, no PFC; not stated)"
 plate_hex:
   plates:
     value: 36
