@@ -153,3 +153,12 @@ assert abs(M.rpm({"fan_sc": 1.2}, 40.0, 7.0, "MDC05J3E5") - 1.2 * M.rpm({}, 40.0
 names, unpack = M.make_unpack({"fan_sc"}, {"_fixed": ()})
 assert "fan_sc" in names and unpack([0.04, 0.8, 0.3, 0.45, 0.2, 2.0])["fan_sc"] == 1.4    # clamped 0.7-1.4
 print("fan curve scale ok")
+
+# ---- validate_oem: bias by coarse outdoor / outlet bands (owner, 13 Dec)
+from tools.modelbuild import validate_oem as V
+rows = [{"run": 1, "pred": 1.1, "elec": 1.0, "air": -10.0 if i < 40 else 5.0, "flow": 30.0 if i < 40 else 50.0, "fac": 1.0}
+        for i in range(80)]
+cb = V.coarse_bands(rows)
+assert cb["by_air4"] == {"-40..-7": {"n": 40, "bias": 10.0}, "2..7": {"n": 40, "bias": 10.0}}, cb["by_air4"]
+assert set(cb["by_flow3"]) == {"0..35", "45..90"} and set(cb) == {"by_air4", "by_air4_fac", "by_flow3", "by_flow3_fac"}
+print("validation bands ok")

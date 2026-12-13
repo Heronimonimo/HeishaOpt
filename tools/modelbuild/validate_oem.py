@@ -291,6 +291,16 @@ def bands(rows, key, edges, use_fac=False):
     return res
 
 
+AIR4, FLOW3 = [-40, -7, 2, 7, 40], [0, 35, 45, 90]   # outdoor ≤ −7 / −7..2 / 2..7 / > 7 °C; outlet ≤ 35 / 35..45 / > 45 °C
+
+
+def coarse_bands(rows) -> dict:
+    """Bias by outdoor and by outlet (flow) temperature in coarse bands, raw and with the unit factor (owner, 13 Dec:
+    where a fit's error sits over the lift)."""
+    return {'by_air4': bands(rows, 'air', AIR4), 'by_air4_fac': bands(rows, 'air', AIR4, True),
+            'by_flow3': bands(rows, 'flow', FLOW3), 'by_flow3_fac': bands(rows, 'flow', FLOW3, True)}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('series')
@@ -353,7 +363,8 @@ def main():
             u = {'q15': score(windows(ok, q15, 3), 0.02), 'day': score(windows(ok, day, 250, day=True), 0.5),
                  'q15_fac': score(windows(ok, q15, 3, True), 0.02), 'day_fac': score(windows(ok, day, 250, True, True), 0.5),
                  'factor_p10_50_90': [round(facs[int(q * (len(facs) - 1))], 3) for q in (0.1, 0.5, 0.9)] if facs else None,
-                 'by_state_fac': bands(ok, 'state', [0, 1, 2], True)}
+                 'by_state_fac': bands(ok, 'state', [0, 1, 2], True),
+                 **coarse_bands(ok)}
             if opt == 'S0':
                 offm = [x['elec'] for x in ok if not x.get('run') and not x['excl']]
                 u.update({'rows': n, 'running': sum(1 for x in ok if x.get('run') and not x['excl']), 'unsolved': bad,
@@ -375,7 +386,7 @@ def main():
                          'by_air_fac': bands(pooled, 'air', [-15, -7, -2, 2, 5, 8, 12, 20], True),
                          'by_hz_fac': bands(pooled, 'hz', [0, 22, 30, 40, 55, 90], True),
                          'by_heat': bands(pooled, 'heat', [0, 1.5, 2.5, 3.5, 5, 7, 12]),
-                         'by_hz': bands(pooled, 'hz', [0, 22, 30, 40, 55, 90])}
+                         'by_hz': bands(pooled, 'hz', [0, 22, 30, 40, 55, 90]), **coarse_bands(pooled)}
         st = [x for x in pooled if x.get('steady')]
         res['steady'] = {'rows': len(st), 'share_pct': round(100 * len(st) / max(1, sum(1 for x in pooled if x.get('run') and not x['excl'])), 1),
                          'by_heat_fac': bands(st, 'heat', [0, 1.5, 2.5, 3.5, 5, 7, 12], True),

@@ -1,0 +1,43 @@
+# Round SVL4LV (13 Dec 2026, owner): the L judged by validation. The L candidate simple/params/svl4_l_cv1_kmB.json
+# (SVL4-cv1-kmB: floor and ceiling rules, cv at its 0.01 bound, accepted for validation) on the public L units, one job
+# per Model (05: 644, 648; 07: 405; 09: 429, 672, 936; 375 excluded), as SVA19V (weather air, S0, full slots); J m7 B
+# (svl4_jm7_kmB.json) on the 7J units for comparison. validate_oem now also reports the bias by outdoor (<= -7 / -7..2 /
+# 2..7 / > 7 C) and outlet temperature (<= 35 / 35..45 / > 45 C), pooled and per unit.
+round: "SVL4LV"
+note: "SVL4LV (13 Dec 2026): validation of the L candidate svl4_l_cv1_kmB on the L units; J m7 B for comparison."
+series: "L"
+rows: 0
+outer: 1
+jobs:
+  - name: "SVL4LV-WDG05LE5"
+    module: "validate_oem"
+    units: [644, 648]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/simple/params/svl4_l_cv1_kmB.json --model WDG05LE5 --air wx --start-opts S0 --full-slots"
+    extra: ""
+  - name: "SVL4LV-WDG07LE5"
+    module: "validate_oem"
+    units: [405]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/simple/params/svl4_l_cv1_kmB.json --model WDG07LE5 --air wx --start-opts S0 --full-slots"
+    extra: ""
+  - name: "SVL4LV-WDG09LE5"
+    module: "validate_oem"
+    units: [429, 672, 936]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/simple/params/svl4_l_cv1_kmB.json --model WDG09LE5 --air wx --start-opts S0 --full-slots"
+    extra: ""
+  - name: "SVL4LV-J-m7-kmB"
+    module: "validate_oem"
+    units: [159, 548, 607, 731]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/simple/params/svl4_jm7_kmB.json --model MDC07J3E5 --air wx --start-opts S0 --full-slots"
+    extra: ""
