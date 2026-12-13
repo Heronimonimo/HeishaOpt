@@ -1,0 +1,26 @@
+# Round SVP2 (13 Dec 2026, owner): svk3_j_A and svk3_l_A refitted with exactly their SVK3 flags on CoolProp
+# refrigerant states; saved as svp2_j_3 / svp2_l_3 (comparison and the candidate for now). hzs / displacement
+# unchanged (a separate check of the J Hz-to-rps relation is running). Validation follows in SVP2V.
+round: "SVP2"
+props: "coolprop"
+note: "SVP2 (13 Dec 2026): SVK3 J and L refitted on CoolProp states; tables only."
+series: "L"
+rows: 0
+outer: 1
+jobs:
+  - name: "SVP2-J-3"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 0 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --fan-tie 1.0 --cv-range 0.01,0.045 --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --fix fw=3,hzs=1 --free ks,r0 --sources keymark-only --km-fix --no-max-ceiling --no-max-penalty"
+    extra: ""
+  - name: "SVP2-L-3"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models WDG05LE5,WDG07LE5,WDG09LE5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 0 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --cv-range 0.01,0.045 --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --fix fw=3,hzs=1 --free ks,r0 --sources keymark-only --no-max-ceiling --no-max-penalty"
+    extra: ""
