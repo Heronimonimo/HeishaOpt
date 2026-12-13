@@ -185,6 +185,15 @@ async def curve():
         hass.states.set(f"number.{pre}z1_heat_curve_{k}_temp", v)
     c.settings["correct_water_temps"] = False
     assert await c.heat_curve.async_update() == {"target_low": 41.0, "target_high": 27.0}
+    # direct mode (13 Dec 2026): the high point is the direct water target the steering owns: never written; the
+    # other points still are
+    hass.states.set(f"sensor.{pre}heating_mode", "direct")
+    hass.states.set(f"number.{pre}z1_heat_curve_target_low_temp", 35.0)
+    hass.states.set(f"number.{pre}z1_heat_curve_target_high_temp", 32.0)
+    n = len(hass.services.calls)
+    assert await c.heat_curve.async_update() == {"target_low": 41.0}
+    assert all(call[2]["entity_id"] != f"number.{pre}z1_heat_curve_target_high_temp" for call in hass.services.calls[n:])
+    assert "target_high_skipped" in c.heat_curve.info
 
 
 asyncio.run(curve())

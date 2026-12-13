@@ -60,6 +60,14 @@ class HeatCurveLive(Part):
         from ..ha.states import _float
         cur = {k: _float(self.hass, eid) for k, eid in ids.items()}
         todo = HCV.changes(c, cur)
+        mode_eid = self.coord.heishamon.entity("heating_mode", "sensor")
+        st = self.hass.states.get(mode_eid) if mode_eid else None
+        direct = st is not None and str(st.state).lower() == "direct"
+        if direct and todo.pop("target_high", None) is not None:
+            # direct mode: the heat pump's Z1_Heat_Curve_Target_High_Temp IS the direct water target, which the
+            # steering owns; writing the curve's floor there overrode it and paused the steering as "changed by
+            # someone else" (13 Dec 2026: 32 → 29 at 13:51, target steering paused 2 h)
+            self.info["target_high_skipped"] = "direct mode: the high point is the water target (steering owns it)"
         if not todo or not self.coord.frequency_report.steering_live() or not self.settings.get("control_curve"):
             self.info["written"] = "nothing moved" if not todo else "not written (mode on and *Set the heating curve* needed)"
             return {}
