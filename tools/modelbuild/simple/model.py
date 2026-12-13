@@ -130,8 +130,8 @@ SPEED_OPTIONS = {'none': '', 'ks': 'ks', 'ks1': 'ks1', 'kvks': 'kv,ks', 'kv1ks':
                  'klkvks': 'kl,kv,ks', 'pf': 'pf', 'klpf': 'kl,pf'}
 SPEED_TERMS = ('kv', 'kv1', 'kl', 'ks', 'ks1', 'pf')
 SPEED_SCALE = {'kv': 0.05, 'kv1': 0.05, 'kl': 0.05, 'ks': 0.05, 'ks1': 0.05, 'pf': 0.05}
-START = {**{'fan_sc': 1.0, 'ue': 0.8, 'fw': 3.0, 'dpow': 1.0, 'dt0': 1.0, 'dtw': 8.0, 'pfac': 1.0, 'kw': 0.08, 't0': 0.0, 'tdis': 105.0, 'fm_MDC07J3E5_c': 75.0, 'fm_MDC07J3E5_m': 60.0, 'fm_MDC07J3E5_w': 55.0, 'fm_MDC09J3E5_c': 85.0, 'fm_MDC09J3E5_m': 65.0, 'fm_MDC09J3E5_w': 68.0, 'eps': 0.7, 'a1': 0.0, 'asc': 2.0, 'kdt': 0.3, 'wl': 0.05, 'kq': 0.03, 'sh': 5.0, 'b': 3.0, 'split': 0.5, 'fan0': 0.03, 'fs_MDC07J3E5': 1.1, 'fs_MDC09J3E5': 1.2}, 'kl': 0.02, 'kleak': 0.03, 'r0': 3.0, 'ua': 2.0, 'kcu': 0.01, 'ts0': 0.0, 'ush': 0.002, 'ksc': 0.1, 'frte': 3.0, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.3, 'kv1': 0.03, 'cv': 0.04, 'e0': 0.80, 'e1': 0.30, 'g': 0.45, 'd': 0.2, 'hzs': 1.0, 'kv': 0.03, 'ks': 0.05}
-STEP = {**{'fan_sc': 0.1, 'ue': 0.2, 'fw': 1.0, 'dpow': 0.3, 'dt0': 2.0, 'dtw': 2.0, 'pfac': 0.05, 'kw': 0.03, 't0': 3.0, 'tdis': 8.0, 'fm_MDC07J3E5_c': 6.0, 'fm_MDC07J3E5_m': 6.0, 'fm_MDC07J3E5_w': 6.0, 'fm_MDC09J3E5_c': 6.0, 'fm_MDC09J3E5_m': 6.0, 'fm_MDC09J3E5_w': 6.0, 'eps': 0.15, 'a1': 0.05, 'asc': 1.0, 'kdt': 0.2, 'wl': 0.03, 'kq': 0.03, 'sh': 2.0, 'b': 1.0, 'split': 0.15, 'fan0': 0.015, 'fs_MDC07J3E5': 0.1, 'fs_MDC09J3E5': 0.1}, 'kl': 0.02, 'kleak': 0.03, 'r0': 0.5, 'ua': 0.5, 'kcu': 0.01, 'ts0': 1.0, 'ush': 0.002, 'ksc': 0.1, 'frte': 1.0, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.2, 'kv1': 0.03, 'cv': 0.02, 'e0': 0.05, 'e1': 0.1, 'g': 0.15, 'd': 0.05, 'hzs': 0.08, 'kv': 0.04, 'ks': 0.04}
+START = {**{'fan_sc': 1.0, 'ue': 0.8, 'fw': 3.0, 'dpow': 1.0, 'dt0': 1.0, 'dtw': 8.0, 'pfac': 1.0, 'kw': 0.08, 't0': 0.0, 'tdis': 105.0, 'fm_MDC07J3E5_c': 75.0, 'fm_MDC07J3E5_m': 60.0, 'fm_MDC07J3E5_w': 55.0, 'fm_MDC09J3E5_c': 85.0, 'fm_MDC09J3E5_m': 65.0, 'fm_MDC09J3E5_w': 68.0, 'eps': 0.7, 'a1': 0.0, 'asc': 2.0, 'kdt': 0.3, 'wl': 0.05, 'kq': 0.03, 'sh': 5.0, 'b': 3.0, 'split': 0.5, 'fan0': 0.03, 'fs_MDC07J3E5': 1.1, 'fs_MDC09J3E5': 1.2}, 'kl': 0.02, 'kleak': 0.03, 'r0': 3.0, 'ua': 2.0, 'kcu': 0.01, 'ts0': 0.0, 'ush': 0.002, 'ksc': 0.1, 'frte': 3.0, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.3, 'kv1': 0.03, 'cv': 0.04, 'e0': 0.80, 'e1': 0.30, 'g': 0.45, 'd': 0.2, 'hzs': 1.0, 'kv': 0.03, 'ks': 0.05, 'mat': 1.0, 'mal': 0.16, 'mwl': 1.0, 'mvic': 1.0, 'mad': 1.0}
+STEP = {**{'fan_sc': 0.1, 'ue': 0.2, 'fw': 1.0, 'dpow': 0.3, 'dt0': 2.0, 'dtw': 2.0, 'pfac': 0.05, 'kw': 0.03, 't0': 3.0, 'tdis': 8.0, 'fm_MDC07J3E5_c': 6.0, 'fm_MDC07J3E5_m': 6.0, 'fm_MDC07J3E5_w': 6.0, 'fm_MDC09J3E5_c': 6.0, 'fm_MDC09J3E5_m': 6.0, 'fm_MDC09J3E5_w': 6.0, 'eps': 0.15, 'a1': 0.05, 'asc': 1.0, 'kdt': 0.2, 'wl': 0.03, 'kq': 0.03, 'sh': 2.0, 'b': 1.0, 'split': 0.15, 'fan0': 0.015, 'fs_MDC07J3E5': 0.1, 'fs_MDC09J3E5': 0.1}, 'kl': 0.02, 'kleak': 0.03, 'r0': 0.5, 'ua': 0.5, 'kcu': 0.01, 'ts0': 1.0, 'ush': 0.002, 'ksc': 0.1, 'frte': 1.0, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.2, 'kv1': 0.03, 'cv': 0.02, 'e0': 0.05, 'e1': 0.1, 'g': 0.15, 'd': 0.05, 'hzs': 0.08, 'kv': 0.04, 'ks': 0.04, 'mat': 0.5, 'mal': 0.05, 'mwl': 0.4, 'mvic': 0.04, 'mad': 0.5}
 LEGACY_FAN_TIE = ('MDC07J3E5', 'MDC09J3E5')    # parameter sets from before --fan-tie-models (SVA rounds): the 9J on the 7J
 PER_MODEL = ('fs_', 'off_', 'fm_')             # parameter prefixes that belong to one Model (fs_<code>, off_<code>, fm_<code>_<band>)
 
@@ -286,9 +286,18 @@ def rpm(par, f, ta, model=None):
     return min(1100.0, max(250.0, (r + par.get('fan_ta', 0.0) * (7.0 - ta)) * sc))
 
 
+def _exact():
+    """--props exact (OPT['props']): CoolProp at each state of cycle() (CI only), else None."""
+    if OPT.get('props') != 'exact':
+        return None
+    from . import molinaroli as MO
+    return MO.props(v9.SERIES_FLUID)
+
+
 def _state(par, te, tc, f):
-    pc = RF.psat(tc)
-    r = pc / RF.psat(te)
+    X = _exact()
+    pc = RF.psat(tc) if X is None else X.psat(tc + 273.15) / 1e6
+    r = pc / (RF.psat(te) if X is None else X.psat(te + 273.15) / 1e6)
     s2 = (f / 50.0) ** 2
     etav = max(0.15, 1 - par['cv'] * (r ** (1 / 1.15) - 1) - par.get('kv', 0.0) * s2 - par.get('kv1', 0.0) * f / 50.0
                - par.get('kl', 0.0) * (50.0 / max(f, 5.0)) * (r - 1) / 3)
@@ -352,6 +361,8 @@ def vol_eff_check(par, raw=False) -> dict | None:
             c = c_
     if c is None:
         return None
+    if OPT.get('comp') == 'moli':                      # the Molinaroli compressor: its own report (diagnostics)
+        return None
     mod = {f: vol_eff(par, c['te'], c['tc'], f) for f in c['hz']}
     if not raw:
         mod = {f: round(v, 3) for f, v in mod.items()}
@@ -359,7 +370,28 @@ def vol_eff_check(par, raw=False) -> dict | None:
             'in_band': all(c['band'][0] - 0.005 <= v <= c['band'][1] + 0.005 for v in mod.values()), 'source': c['source']}
 
 
-def cycle(par, te, tc, f, tl=None):
+def _cycle_exact(X, par, te, tc, f, tl):
+    """cycle() with CoolProp at each state: suction density and enthalpy at (p_e, Te + SH), the isentropic Δh from
+    the suction entropy, the liquid at (p_c, T_liquid) (--props exact)."""
+    pc, etav, etai = _state(par, te, tc, f)
+    sh = par.get('sh', SH)
+    pe_, pc_ = X.psat(te + 273.15), X.psat(tc + 273.15)
+    h_s, rho, s_s, _ = X.pt(pe_, te + sh + 273.15)
+    h_is = X.ps(pc_, s_s, h_s + 50e3)[0]
+    hs, dh_is = h_s / 1e3, (h_is - h_s) / 1e3
+    hl = X.pt(pc_, (tc - SC if tl is None else tl) + 273.15)[0] / 1e3
+    w = dh_is / etai
+    m = v9.V * par.get('hzs', v9.HZS) * rho * etav
+    return m * (hs + 0.95 * w - hl), m * w, (h_s + 0.95 * w * 1e3, pc_)
+
+
+def cycle(par, te, tc, f, tl=None, ta=7.0):
+    if OPT.get('comp') == 'moli':
+        from . import molinaroli as MO
+        return MO.cycle(par, v9, te, tc, f, tl, ta, par.get('sh', SH))
+    X = _exact()
+    if X is not None:
+        return _cycle_exact(X, par, te, tc, f, tl)[:2]
     pc, etav, etai = _state(par, te, tc, f)
     sh = par.get('sh', SH)
     tsuc = te + sh
@@ -375,7 +407,14 @@ def cycle(par, te, tc, f, tl=None):
     return m * (hs + 0.95 * w - RF.h_l(tc - SC if tl is None else tl)), m * w
 
 
-def discharge_temp(par, te, tc, f):
+def discharge_temp(par, te, tc, f, ta=7.0):
+    if OPT.get('comp') == 'moli':
+        from . import molinaroli as MO
+        return MO.discharge_temp(par, v9, te, tc, f, ta, par.get('sh', SH))
+    X = _exact()
+    if X is not None:
+        h, p_ = _cycle_exact(X, par, te, tc, f, None)[2]
+        return X.ph(p_, h)[0] - 273.15
     pc, etav, etai = _state(par, te, tc, f)
     sh = par.get('sh', SH)
     tsuc = te + sh
@@ -477,12 +516,12 @@ def power_at_max(par, x, xref):
     cap = par.get('tdis')
     if cap:
         tc = cond_temp(par, x['q'], x['tw'], x.get('tret'), xref)
-        if discharge_temp(par, te, tc, fm) > cap:
+        if discharge_temp(par, te, tc, fm, x['ta']) > cap:
             lo, hi = 15.0, fm
             for _ in range(8):
                 mid = 0.5 * (lo + hi)
                 p, qq, te = run(mid)
-                if discharge_temp(par, te, tc, mid) > cap:
+                if discharge_temp(par, te, tc, mid, x['ta']) > cap:
                     hi = mid
                 else:
                     lo = mid
@@ -570,9 +609,9 @@ def power(par, q, ta, tw, rh, xref=5.0, f_fixed=None, gs=None, model=None, tret=
             te = ts - par.get('ue', 0.8) * qe    # the refrigerant-side UA (K per kW), no fixed offset (--coil-phys)
         else:
             te = ts - 2 - b * x * sp
-        qhz, phz = cycle(par, te, tc, f, tl)
+        qhz, phz = cycle(par, te, tc, f, tl, ta)
         if par.get('ush'):                       # shell loss: the compressor must make it up (heat = f·qhz − loss)
-            loss = par['ush'] * max(0.0, discharge_temp(par, te, tc, f) - ta)
+            loss = par['ush'] * max(0.0, discharge_temp(par, te, tc, f, ta) - ta)
             f = f_fixed or (q + loss) / qhz
             qg = f * qhz
             qq = qg - loss
@@ -584,7 +623,7 @@ def power(par, q, ta, tw, rh, xref=5.0, f_fixed=None, gs=None, model=None, tret=
     pcomp = f * phz
     pcomp += par.get('pf', 0.0) * f / 50.0 + par.get('wl', 0.0) + par.get('kq', 0.0) * pcomp * pcomp
     if par.get('kcu'):                           # copper loss ∝ torque² ∝ (shaft power / speed)²
-        rcu = 1.0 + 0.0039 * (discharge_temp(par, te, tc, f) - 80.0) if par.get('kcut') else 1.0
+        rcu = 1.0 + 0.0039 * (discharge_temp(par, te, tc, f, ta) - 80.0) if par.get('kcut') else 1.0
         pcomp += par['kcu'] * rcu * (50.0 * phz) ** 2
     if par.get('frte') is not None:              # frost keyed to the fin surface: Te + δ
         ts = te + par['frte']
@@ -628,6 +667,9 @@ def datasheet(par):
     DS = v9.DS
     if DS is None:
         return None
+    if OPT.get('comp') == 'moli':
+        from . import molinaroli as MO
+        return MO.datasheet(par, v9, DS)
     f = DS['rps'] / par.get('hzs', v9.HZS)
     pc, etav, etai = _state(par, DS['te'], DS['tc'], f)
     ts = DS['te'] + DS['sh']
@@ -641,8 +683,9 @@ def datasheet(par):
 
 
 def make_unpack(free, fixed):
-    names = [n for n in BASE if n not in fixed.get('_fixed', ())] + \
-        [n for n in ('fan_sc', 'hzs', 'kv', 'ks', 'ki', 'kv1', 'kl', 'ks1', 'kleak', 'r0', 'ua', 'kcu', 'ts0', 'ush', 'ksc', 'frte', 'pf', 'fan0', 'wl', 'kq', 'sh', 'b', 'split', 'asc', 'kdt', 'eps', 'a1', 'tdis', 'kw', 't0', 'pfac', 'dpow', 'dt0', 'dtw', 'fw', 'ue') if n in free] + \
+    base = [n for n in BASE if n not in ('cv', 'e0', 'e1')] if OPT.get('comp') == 'moli' else BASE
+    names = [n for n in base if n not in fixed.get('_fixed', ())] + \
+        [n for n in ('mat', 'mal', 'mwl', 'mvic', 'mad', 'fan_sc', 'hzs', 'kv', 'ks', 'ki', 'kv1', 'kl', 'ks1', 'kleak', 'r0', 'ua', 'kcu', 'ts0', 'ush', 'ksc', 'frte', 'pf', 'fan0', 'wl', 'kq', 'sh', 'b', 'split', 'asc', 'kdt', 'eps', 'a1', 'tdis', 'kw', 't0', 'pfac', 'dpow', 'dt0', 'dtw', 'fw', 'ue') if n in free] + \
         sorted(n for n in free if n.startswith('fm_')) + \
         sorted(n for n in free if n.startswith('off_') or n.startswith('fs_'))
 
@@ -729,6 +772,11 @@ def make_unpack(free, fixed):
                 par[n] = min(120.0, max(25.0, abs(par[n])))
         if 'split' in free:
             par['split'] = min(0.95, max(0.05, abs(par['split'])))
+        if OPT.get('comp') == 'moli':                # the Molinaroli factors (molinaroli.BOUNDS)
+            from . import molinaroli as MO
+            for n, (lo_, hi_) in MO.BOUNDS.items():
+                if n in free:
+                    par[n] = min(hi_, max(lo_, abs(par[n])))
         return par
     return names, unpack
 
@@ -1032,9 +1080,15 @@ def summarize(par, pts, xref):
             'datasheet': None if ds is None else {'q_model': round(ds[0], 3), 'q': v9.DS['q'], 'p_model': round(ds[1], 3),
                                                   'p': v9.DS['p']},
             'vol_eff_check': vchk, 'climate_scores': cscore,
+            **({'molinaroli': _moli_diag(par)} if OPT.get('comp') == 'moli' else {}),
             'points': [{'model': x['model'], 'src': x['src'], 'ta': x['ta'], 'tw': x['tw'], 'q': x['q'], 'p': x['p'],
                         'p_model': round(p, 4) if p else None, 'hz_model': round(f, 2) if f else None}
                        for x, p, f, qq in res]}
+
+
+def _moli_diag(par):
+    from . import molinaroli as MO
+    return MO.diagnostics(par, v9, par.get('sh', SH))
 
 
 def fit(free, fixed, pts, a, log=True):
@@ -1168,6 +1222,11 @@ def main():
     ap.add_argument('--pf-range', default='', help='LO,HI: bounds of pf (kW at 50 Hz)')
     ap.add_argument('--e1-rel', default='', help='LO,HI: bounds of e1/e0 (the curvature relative to the peak)')
     ap.add_argument('--w-voleff', type=float, default=0.0, help='weight of the η_vol soft anchor (VOL_EFF_CHECK)')
+    ap.add_argument('--comp', default='eta', choices=['eta', 'moli'],
+                    help='moli: the compressor of Molinaroli et al. 2017 (molinaroli.py, CoolProp) instead of η_vol / η_is; '
+                         'free mat, mal, mwl, mvic, mad (molinaroli.py)')
+    ap.add_argument('--props', default='', choices=['', 'exact'],
+                    help='exact: CoolProp at each state of cycle() instead of the property fits\' shortcuts (CI only)')
     ap.add_argument('--score-opt', default='', help='with --score-only: k=v,... option overrides (e.g. pan_nofrost=1)')
     ap.add_argument('--score-only', default='', help='params JSON: no fit; score the set on its own models and options '
                     '(the file\'s opt; options it predates off) and write the summary as a fit would')
@@ -1236,6 +1295,12 @@ def main():
     OPT['cert'] = a.cert
     OPT['cert_nofrost'], OPT['km_fix'] = a.cert_nofrost, a.km_fix
     OPT['coil_phys'] = a.coil_phys
+    if a.comp == 'moli':
+        OPT['comp'] = 'moli'
+        fixed.update(cv=0.03, e0=0.7, e1=0.0)           # unused by the Molinaroli compressor; kept for _state callers
+        fixed['_fixed'] = tuple(fixed['_fixed']) + ('cv', 'e0', 'e1')
+    if a.props:
+        OPT['props'] = a.props
     if sdoc is not None:                              # the set's own options; those it predates were off
         OPT.update({'min_floor': False, 'max_ceiling': False, 'max_penalty': False, 'fit_max_models': [],
                     'pin_max_models': [], 'coil_phys': False})
