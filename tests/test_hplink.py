@@ -1,5 +1,5 @@
 """The link to the heat pump (heatpump/heishamon_link.py, step 7): the write counter (commands + HeishaMon resends, per item, 24 h, the
-repair issue above 20 an hour that clears after an hour under it, no throttling), the resend watch, the Installer-
+repair issue above the limit (tested with 20) an hour that clears after an hour under it, no throttling), the resend watch, the Installer-
 settings check, the alternative sensor's offset + slope and state detection (TOP108, reading jumps), and its fail-safe
 (off on unload, on Home Assistant's stop and at start-up when HeishaOpt left it on; nothing when the user switched it)."""
 import asyncio, importlib, os, sys

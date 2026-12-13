@@ -113,6 +113,7 @@ The first calendar-versioned release (beta), with everything since 0.27.0 (the 0
 - Panel, status row: two chips with when the last fit and the last plan were made (today: the time, earlier: the day and time; red when the fit is older than 8 days or the plan older than 30 minutes).
 
 ### Changed
+- Writes to the heat pump: the repair issue now appears above 60 writes in a rolling hour (was 20; `writes.limit_per_hour`), for now. Steering in direct mode can reach about 40 an hour (step-down pulses, two writes per frequency move, hold refinements); nothing is throttled.
 
 - Panel: every setting can be changed in the *Settings* tab, no Reconfigure / Configure needed: the setup and expert
   values (tariff included), the sources and the HeishaMon device, the Power limit schedules, the Other heat sources,
