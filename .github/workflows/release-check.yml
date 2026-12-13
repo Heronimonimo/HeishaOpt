@@ -1,5 +1,5 @@
 # On every version tag (and on pull requests): manifest.json must be valid and carry the tag's version
-# (vX.Y.Z -> X.Y.Z, vX.Y.Z-beta.N -> X.Y.Z.devM), and all tests must pass. Added after v0.26.1 shipped an
+# (vYYYY.M.P -> YYYY.M.P, vYYYY.M.PbN -> YYYY.M.PbN; older vX.Y.Z / vX.Y.Z-beta.N still check), and all tests must pass. Added after v0.26.1 shipped an
 # empty manifest.json (issue #4).
 name: Release check
 on:
@@ -14,7 +14,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.13"
+          python-version: "3.14"
+      - name: CoolProp (the model build's refrigerant states; its tests need it, as in Tests)
+        run: pip install -q CoolProp
       - name: Manifest matches the tag
         if: startsWith(github.ref, 'refs/tags/v')
         run: |
