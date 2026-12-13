@@ -188,12 +188,12 @@ def solve(P: Props, c: dict, pe, pc, t_suc, f, t_amb, warm=None):
 
     # T_w: regula falsi (Illinois) on the shell balance, falling with T_w
     a = st.get('tw', 0.5 * (t_suc + t_is))
-    ra, sa = resid(a)
+    ra, _ = resid(a)
     b = a + (8.0 if ra > 0 else -8.0)
     rb, sb = resid(b)
     n = 0
     while ra * rb > 0 and n < 20:
-        a, ra, sa = b, rb, sb
+        a, ra = b, rb
         b = b + (15.0 if rb > 0 else -15.0)
         rb, sb = resid(b)
         n += 1
