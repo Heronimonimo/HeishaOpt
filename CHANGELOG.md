@@ -155,7 +155,7 @@ The first calendar-versioned release (beta), with everything since 0.27.0 (the 0
 
 ### Fixed
 
-- Sidebar icon: a blank rounded square since the 12 Dec tilted H. The H was drawn in the same direction as the square, so with Home Assistant's nonzero fill rule it was filled instead of cut out; it now winds the other way (test added).
+- Logo: the H's wave is level again (one sine wave meeting both posts at the same height), so it reads as an H, not an N; sidebar icon, brand images, panel header and README logos. The 12 Dec tilted H also showed as a blank square in the sidebar: it was drawn in the same direction as the square, so with Home Assistant's nonzero fill rule it was filled instead of cut out; the H now winds the other way (test added).
 - *Set the heating curve* no longer pauses the steering: in direct mode the heat pump's curve high point
   (Z1_Heat_Curve_Target_High_Temp) is the direct water target, so the curve writer now leaves it to the steering
   instead of writing the curve's floor there, which the steering took as a change by someone else (paused 2 h).
