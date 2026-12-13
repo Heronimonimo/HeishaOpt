@@ -66,7 +66,15 @@ for bad in ({"hzs"}, set()):
         pass
 
 # ---- check_model: which case and the round to write
-case, body = CM.fit_plan("WDG07LE5", "SVX")
+import json, shutil, tempfile
+_P = CM.PARAMS                                                   # only the J sets: the L is a new Series
+CM.PARAMS = tempfile.mkdtemp(dir=os.path.join(ROOT, "tools/modelbuild/simple"))
+shutil.copy(os.path.join(_P, "sva19_kmA.json"), CM.PARAMS)
+try:
+    case, body = CM.fit_plan("WDG07LE5", "SVX")
+finally:
+    shutil.rmtree(CM.PARAMS)
+    CM.PARAMS = _P
 assert case == "new Series" and '--models WDG05LE5,WDG07LE5,WDG09LE5' in body and 'round: "SVX"' in body and "--base" not in body
 import json, shutil, tempfile                                   # a J set without the 9J: the 9J is one Model added
 tmp = tempfile.mkdtemp(dir=os.path.join(ROOT, "tools/modelbuild/simple"))

@@ -25,8 +25,8 @@ print("maps block ok")
 # ---- check_model: the shipped J Models are ready; a Model without a fitted parameter set is not, and says why
 for c in shipped:
     assert CM.ready(c), (c, [x for x in CM.check(c) if not x[1]])
-rows = {k: (ok, d) for k, ok, d in CM.check("WDG09LE5")}
-assert not CM.ready("WDG09LE5") and not rows["fitted"][0] and rows["fitted"][1].startswith("new Series") and "--round" in rows["fitted"][1]
+rows = {k: (ok, d) for k, ok, d in CM.check("MDC09H3E5")}       # a Series without a fitted set
+assert not CM.ready("MDC09H3E5") and not rows["fitted"][0] and rows["fitted"][1].startswith("new Series") and "--round" in rows["fitted"][1]
 assert CM.check("NOSUCH1")[0][:2] == ("model file", False)
 assert set(R.maps_codes("ready", "J")) >= set(shipped)
 print("check_model ok")
