@@ -1,0 +1,146 @@
+# Round SVP3V (13 Dec 2026, owner): OEM unit validation of the best two datasheet-pinned SVP3 variants per Series
+# (J: a pinned, c pinned + flat eta_vol; L: a pinned, d pinned + hzs free + flat eta_vol), same setup as SVP1V / SVP2V;
+# plus svp2_j_3, svk3_j_A and svp1_j_7a_kcu_rho scored on the tables against the new J datasheet anchor (74012f7).
+round: "SVP3V"
+props: "coolprop"
+note: "SVP3V (13 Dec 2026): validation of svp3_j_a, svp3_j_c, svp3_l_a, svp3_l_d; J datasheet check of the earlier sets."
+series: "L"
+rows: 0
+outer: 1
+jobs:
+  - name: "SVP3V-ja-MDC07J3E5"
+    module: "validate_oem"
+    units: [159, 548, 607, 731]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/simple/params/svp3_j_a.json --model MDC07J3E5 --air wx --start-opts S0 --full-slots --trends"
+    extra: ""
+  - name: "SVP3V-jc-MDC07J3E5"
+    module: "validate_oem"
+    units: [159, 548, 607, 731]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/simple/params/svp3_j_c.json --model MDC07J3E5 --air wx --start-opts S0 --full-slots --trends"
+    extra: ""
+  - name: "SVP3V-la-WDG05LE5"
+    module: "validate_oem"
+    units: [644, 648]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/simple/params/svp3_l_a.json --model WDG05LE5 --air wx --start-opts S0 --full-slots --trends"
+    extra: ""
+  - name: "SVP3V-la-WDG07LE5"
+    module: "validate_oem"
+    units: [405]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/simple/params/svp3_l_a.json --model WDG07LE5 --air wx --start-opts S0 --full-slots --trends"
+    extra: ""
+  - name: "SVP3V-la-WDG09LE5"
+    module: "validate_oem"
+    units: [429, 672, 936]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/simple/params/svp3_l_a.json --model WDG09LE5 --air wx --start-opts S0 --full-slots --trends"
+    extra: ""
+  - name: "SVP3V-la-WDG09LE5-no429"
+    module: "validate_oem"
+    units: [672, 936]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/simple/params/svp3_l_a.json --model WDG09LE5 --air wx --start-opts S0 --full-slots --trends"
+    extra: ""
+  - name: "SVP3V-la-L-pooled"
+    module: "validate_oem"
+    units: [644, 648, 405, 429, 672, 936]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/simple/params/svp3_l_a.json --model WDG05LE5 --unit-models 644:WDG05LE5,648:WDG05LE5,405:WDG07LE5,429:WDG09LE5,672:WDG09LE5,936:WDG09LE5 --air wx --start-opts S0 --full-slots --trends"
+    extra: ""
+  - name: "SVP3V-la-L-pooled-no429"
+    module: "validate_oem"
+    units: [644, 648, 405, 672, 936]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/simple/params/svp3_l_a.json --model WDG05LE5 --unit-models 644:WDG05LE5,648:WDG05LE5,405:WDG07LE5,672:WDG09LE5,936:WDG09LE5 --air wx --start-opts S0 --full-slots --trends"
+    extra: ""
+  - name: "SVP3V-ld-WDG05LE5"
+    module: "validate_oem"
+    units: [644, 648]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/simple/params/svp3_l_d.json --model WDG05LE5 --air wx --start-opts S0 --full-slots --trends"
+    extra: ""
+  - name: "SVP3V-ld-WDG07LE5"
+    module: "validate_oem"
+    units: [405]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/simple/params/svp3_l_d.json --model WDG07LE5 --air wx --start-opts S0 --full-slots --trends"
+    extra: ""
+  - name: "SVP3V-ld-WDG09LE5"
+    module: "validate_oem"
+    units: [429, 672, 936]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/simple/params/svp3_l_d.json --model WDG09LE5 --air wx --start-opts S0 --full-slots --trends"
+    extra: ""
+  - name: "SVP3V-ld-WDG09LE5-no429"
+    module: "validate_oem"
+    units: [672, 936]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/simple/params/svp3_l_d.json --model WDG09LE5 --air wx --start-opts S0 --full-slots --trends"
+    extra: ""
+  - name: "SVP3V-ld-L-pooled"
+    module: "validate_oem"
+    units: [644, 648, 405, 429, 672, 936]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/simple/params/svp3_l_d.json --model WDG05LE5 --unit-models 644:WDG05LE5,648:WDG05LE5,405:WDG07LE5,429:WDG09LE5,672:WDG09LE5,936:WDG09LE5 --air wx --start-opts S0 --full-slots --trends"
+    extra: ""
+  - name: "SVP3V-ld-L-pooled-no429"
+    module: "validate_oem"
+    units: [644, 648, 405, 672, 936]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/simple/params/svp3_l_d.json --model WDG05LE5 --unit-models 644:WDG05LE5,648:WDG05LE5,405:WDG07LE5,672:WDG09LE5,936:WDG09LE5 --air wx --start-opts S0 --full-slots --trends"
+    extra: ""
+  - name: "SVP3V-ds-svp2_j_3"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--score-only tools/modelbuild/simple/params/svp2_j_3.json"
+    extra: ""
+  - name: "SVP3V-ds-svk3_j_A"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--score-only tools/modelbuild/simple/params/svk3_j_A.json"
+    extra: ""
+  - name: "SVP3V-ds-svp1_j_7a_kcu_rho"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--score-only tools/modelbuild/simple/params/svp1_j_7a_kcu_rho.json"
+    extra: ""
