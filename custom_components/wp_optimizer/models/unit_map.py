@@ -10,8 +10,10 @@ File (written by write() below, called by the model build's build_maps.py): gzip
 [heat kW, electricity kW] per grid point, the axes in the header's "order" (rh, lpm, air, ret, hz; hz fastest).
 The electricity is the unit's without the pump (compressor + outdoor fan + electronics: the header's
 electronics_kw_included; older maps without it: the refrigerant cycle only, the manifest's electronics_kw added
-here); the pump (from its flow) is added here. NaN ends a column (no solve, heat no longer rising, the
-current limit). The defrosts are in the map on average.
+here); the pump (from its flow) is added here. NaN ends a column (no solve, heat no longer rising; maps before
+2026.12.13-3 also at the current limit). From 2026.12.13-3 a column above the current limit holds the at-limit values
+(heat flat, electricity = the limit): by_heat finds the Hz in the rising part only and stops at that crossing.
+The defrosts are in the map on average.
 
 MapUnit interpolates multilinearly in humidity, pump flow, air and return water and along each column in Hz (the
 corners are combined at one frequency). Pure Python, no Home Assistant. The model build uses this module too (write
@@ -182,6 +184,13 @@ class MapUnit(_Unit):
                 k += 1
             n[c] = k
         self.n = n
+        r = array.array("B", bytes(cols))          # per column: how many of those points have heat still rising
+        for c in range(cols):                      # (fewer than n: flat at the current limit's heat above it)
+            b, k = c * nh * 2, min(1, n[c])
+            while k < n[c] and v[b + 2 * k] > v[b + 2 * (k - 1)]:
+                k += 1
+            r[c] = k
+        self.r = r
 
     # ---------------------------------------------------------------------------------------------- one column
     def _col(self, i_rh: int, i_l: int, i_a: int, i_r: int) -> tuple[int, int]:
@@ -258,11 +267,32 @@ class MapUnit(_Unit):
             hz -= step
             if abs(step) < 0.01:
                 break
+        cap = self._crossing(cs)
+        if cap is not None:                                        # every corner flat above its crossing
+            hz = min(cap, max(self.bottom_hz(), hz))
         e = sum(w * self._at(b, n, hz, 1)[0] for b, n, w in cs)
         return hz, (e + self.pump_kw(lp) + self.el_kw if e > 0 else None)
 
+    def _rising(self, base: int) -> int:
+        return self.r[base // (2 * len(self.hz))]
+
+    def _crossing(self, cs) -> float | None:
+        """The highest Hz where heat still rises when every corner column is flat above its current-limit crossing
+        (the at-limit values of build_maps), else None (a rising corner: the old lookup, extrapolated)."""
+        ms = [(n, self._rising(b)) for b, n, _w in cs]
+        if not ms or any(m >= n or m < 2 for n, m in ms):
+            return None
+        return float(max(self.hz[m - 1] for _n, m in ms))
+
     def _hz_of(self, base: int, n: int, q: float) -> float:
+        """The Hz of heat q in one column: interpolated in the part where heat rises; a column flat above its
+        current-limit crossing gives that crossing's Hz for q at or above its heat (not a divide by ~0)."""
         v, xs = self.v, self.hz
+        m = self._rising(base)
+        if 2 <= m < n:
+            if q >= v[base + 2 * (m - 1)]:
+                return float(xs[m - 1])
+            n = m
         qs = [v[base + 2 * i] for i in range(n)]
         i = min(n - 2, max(0, bisect.bisect_right(qs, q) - 1))
         return xs[i] + (xs[i + 1] - xs[i]) * (q - qs[i]) / ((qs[i + 1] - qs[i]) or 1e-9)
