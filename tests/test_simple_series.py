@@ -170,3 +170,7 @@ cb = V.coarse_bands(rows)
 assert cb["by_air4"] == {"-40..-7": {"n": 40, "bias": 10.0}, "2..7": {"n": 40, "bias": 10.0}}, cb["by_air4"]
 assert set(cb["by_flow3"]) == {"0..35", "45..90"} and set(cb) == {"by_air4", "by_air4_fac", "by_flow3", "by_flow3_fac"}
 print("validation bands ok")
+cx = V.cross([{"run": 1, "pred": 1.2, "elec": 1.0, "hz": 60.0, "flow": 50.0, "fac": 1.0} for _ in range(30)] +
+             [{"run": 1, "pred": 1.0, "elec": 3.0, "hz": 25.0, "flow": 30.0, "fac": 1.0} for _ in range(30)])
+assert cx == {"22..30|0..35": {"n": 30, "bias": -66.7, "energy_pct": 75.0}, "55..90|45..90": {"n": 30, "bias": 20.0, "energy_pct": 25.0}}, cx
+print("hz x outlet cross table ok")

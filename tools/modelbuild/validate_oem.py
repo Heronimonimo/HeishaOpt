@@ -294,6 +294,29 @@ def bands(rows, key, edges, use_fac=False):
 AIR4, FLOW3 = [-40, -7, 2, 7, 40], [0, 35, 45, 90]   # outdoor ≤ −7 / −7..2 / 2..7 / > 7 °C; outlet ≤ 35 / 35..45 / > 45 °C
 
 
+HZ5 = [0, 22, 30, 40, 55, 90]
+
+
+def cross(rows, use_fac=False) -> dict:
+    """Bias per (Hz band x outlet band) cell: {'<hz>|<flow>': {n, bias, energy_pct}} (cells of >= 30 rows; energy_pct:
+    the cell's share of the measured electricity of all scored running rows). DHW and cooling slots are never scored
+    (excl), so every cell is space heating."""
+    run = [x for x in rows if x.get('run') and 'pred' in x and not x.get('excl') and x['elec'] > 0.05
+           and (not use_fac or x.get('fac') is not None)]
+    tot = sum(x['elec'] for x in run) or 1.0
+    pv = lambda x: pred_of(x, use_fac)
+    out = {}
+    for h0, h1 in zip(HZ5, HZ5[1:]):
+        for f0, f1 in zip(FLOW3, FLOW3[1:]):
+            b = [x for x in run if x.get('hz') is not None and h0 <= x['hz'] < h1
+                 and x.get('flow') is not None and f0 <= x['flow'] < f1]
+            if len(b) >= 30:
+                e = sum(x['elec'] for x in b)
+                out[f'{h0:g}..{h1:g}|{f0:g}..{f1:g}'] = {'n': len(b), 'bias': round(100 * (sum(pv(x) for x in b) / e - 1), 1),
+                                                       'energy_pct': round(100 * e / tot, 1)}
+    return out
+
+
 def coarse_bands(rows) -> dict:
     """Bias by outdoor and by outlet (flow) temperature in coarse bands, raw and with the unit factor (owner, 13 Dec:
     where a fit's error sits over the lift)."""
@@ -386,14 +409,16 @@ def main():
                          'by_air_fac': bands(pooled, 'air', [-15, -7, -2, 2, 5, 8, 12, 20], True),
                          'by_hz_fac': bands(pooled, 'hz', [0, 22, 30, 40, 55, 90], True),
                          'by_heat': bands(pooled, 'heat', [0, 1.5, 2.5, 3.5, 5, 7, 12]),
-                         'by_hz': bands(pooled, 'hz', [0, 22, 30, 40, 55, 90]), **coarse_bands(pooled)}
+                         'by_hz': bands(pooled, 'hz', [0, 22, 30, 40, 55, 90]), **coarse_bands(pooled),
+                         'hz_x_flow': cross(pooled), 'hz_x_flow_fac': cross(pooled, True)}
         st = [x for x in pooled if x.get('steady')]
         res['steady'] = {'rows': len(st), 'share_pct': round(100 * len(st) / max(1, sum(1 for x in pooled if x.get('run') and not x['excl'])), 1),
                          'by_heat_fac': bands(st, 'heat', [0, 1.5, 2.5, 3.5, 5, 7, 12], True),
                          'by_hz_fac': bands(st, 'hz', [0, 22, 30, 40, 55, 90], True),
                          'by_air_fac': bands(st, 'air', [-15, -7, -2, 2, 5, 8, 12, 20], True),
                          'by_heat': bands(st, 'heat', [0, 1.5, 2.5, 3.5, 5, 7, 12]),
-                         'by_hz': bands(st, 'hz', [0, 22, 30, 40, 55, 90])}
+                         'by_hz': bands(st, 'hz', [0, 22, 30, 40, 55, 90]),
+                         'hz_x_flow': cross(st), 'hz_x_flow_fac': cross(st, True)}
         hi = [x for x in pooled if x.get('run') and not x['excl'] and x['heat'] is not None and x['heat'] >= 7]
         dts, lpms = [0, 2, 3, 4, 5, 6, 8, 15], [0, 8, 10, 12, 14, 16, 20, 40]
         res['by_dt_fac'] = bands(pooled, 'dt', dts, True)
