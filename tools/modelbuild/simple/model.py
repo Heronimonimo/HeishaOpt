@@ -131,8 +131,8 @@ SPEED_OPTIONS = {'none': '', 'ks': 'ks', 'ks1': 'ks1', 'kvks': 'kv,ks', 'kv1ks':
                  'klkvks': 'kl,kv,ks', 'pf': 'pf', 'klpf': 'kl,pf'}
 SPEED_TERMS = ('kv', 'kv1', 'kl', 'ks', 'ks1', 'pf')
 SPEED_SCALE = {'kv': 0.05, 'kv1': 0.05, 'kl': 0.05, 'ks': 0.05, 'ks1': 0.05, 'pf': 0.05}
-START = {**{'fan_sc': 1.0, 'ue': 0.8, 'fw': 3.0, 'dpow': 1.0, 'dt0': 1.0, 'dtw': 8.0, 'pfac': 1.0, 'kw': 0.08, 't0': 0.0, 'tdis': 105.0, 'fm_MDC07J3E5_c': 75.0, 'fm_MDC07J3E5_m': 60.0, 'fm_MDC07J3E5_w': 55.0, 'fm_MDC09J3E5_c': 85.0, 'fm_MDC09J3E5_m': 65.0, 'fm_MDC09J3E5_w': 68.0, 'eps': 0.7, 'a1': 0.0, 'asc': 2.0, 'kdt': 0.3, 'wl': 0.05, 'kq': 0.03, 'sh': 5.0, 'b': 3.0, 'split': 0.5, 'fan0': 0.03, 'fs_MDC07J3E5': 1.1, 'fs_MDC09J3E5': 1.2}, 'kl': 0.02, 'kleak': 0.03, 'r0': 3.0, 'ua': 2.0, 'kcu': 0.01, 'ts0': 0.0, 'ush': 0.002, 'ksc': 0.1, 'frte': 3.0, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.3, 'kv1': 0.03, 'cv': 0.04, 'e0': 0.80, 'e1': 0.30, 'g': 0.45, 'd': 0.2, 'hzs': 1.0, 'kv': 0.03, 'ks': 0.05, 'mat': 1.0, 'mal': 0.16, 'mwl': 1.0, 'mvic': 1.0, 'mad': 1.0}
-STEP = {**{'fan_sc': 0.1, 'ue': 0.2, 'fw': 1.0, 'dpow': 0.3, 'dt0': 2.0, 'dtw': 2.0, 'pfac': 0.05, 'kw': 0.03, 't0': 3.0, 'tdis': 8.0, 'fm_MDC07J3E5_c': 6.0, 'fm_MDC07J3E5_m': 6.0, 'fm_MDC07J3E5_w': 6.0, 'fm_MDC09J3E5_c': 6.0, 'fm_MDC09J3E5_m': 6.0, 'fm_MDC09J3E5_w': 6.0, 'eps': 0.15, 'a1': 0.05, 'asc': 1.0, 'kdt': 0.2, 'wl': 0.03, 'kq': 0.03, 'sh': 2.0, 'b': 1.0, 'split': 0.15, 'fan0': 0.015, 'fs_MDC07J3E5': 0.1, 'fs_MDC09J3E5': 0.1}, 'kl': 0.02, 'kleak': 0.03, 'r0': 0.5, 'ua': 0.5, 'kcu': 0.01, 'ts0': 1.0, 'ush': 0.002, 'ksc': 0.1, 'frte': 1.0, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.2, 'kv1': 0.03, 'cv': 0.02, 'e0': 0.05, 'e1': 0.1, 'g': 0.15, 'd': 0.05, 'hzs': 0.08, 'kv': 0.04, 'ks': 0.04, 'mat': 0.5, 'mal': 0.05, 'mwl': 0.4, 'mvic': 0.04, 'mad': 0.5}
+START = {**{'fan_sc': 1.0, 'ue': 0.8, 'fw': 3.0, 'dpow': 1.0, 'dt0': 1.0, 'dtw': 8.0, 'pfac': 1.0, 'kw': 0.08, 't0': 0.0, 'tdis': 105.0, 'fm_MDC07J3E5_c': 75.0, 'fm_MDC07J3E5_m': 60.0, 'fm_MDC07J3E5_w': 55.0, 'fm_MDC09J3E5_c': 85.0, 'fm_MDC09J3E5_m': 65.0, 'fm_MDC09J3E5_w': 68.0, 'eps': 0.7, 'a1': 0.0, 'asc': 2.0, 'kdt': 0.3, 'wl': 0.05, 'kq': 0.03, 'sh': 5.0, 'b': 3.0, 'split': 0.5, 'fan0': 0.03, 'fs_MDC07J3E5': 1.1, 'fs_MDC09J3E5': 1.2}, 'kl': 0.02, 'kleak': 0.03, 'r0': 3.0, 'ua': 2.0, 'kcu': 0.01, 'ts0': 0.0, 'ush': 0.002, 'ksc': 0.1, 'frte': 3.0, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.3, 'kv1': 0.03, 'cv0': 0.1, 'cv': 0.04, 'e0': 0.80, 'e1': 0.30, 'g': 0.45, 'd': 0.2, 'hzs': 1.0, 'kv': 0.03, 'ks': 0.05, 'mat': 1.0, 'mal': 0.16, 'mwl': 1.0, 'mvic': 1.0, 'mad': 1.0}
+STEP = {**{'fan_sc': 0.1, 'ue': 0.2, 'fw': 1.0, 'dpow': 0.3, 'dt0': 2.0, 'dtw': 2.0, 'pfac': 0.05, 'kw': 0.03, 't0': 3.0, 'tdis': 8.0, 'fm_MDC07J3E5_c': 6.0, 'fm_MDC07J3E5_m': 6.0, 'fm_MDC07J3E5_w': 6.0, 'fm_MDC09J3E5_c': 6.0, 'fm_MDC09J3E5_m': 6.0, 'fm_MDC09J3E5_w': 6.0, 'eps': 0.15, 'a1': 0.05, 'asc': 1.0, 'kdt': 0.2, 'wl': 0.03, 'kq': 0.03, 'sh': 2.0, 'b': 1.0, 'split': 0.15, 'fan0': 0.015, 'fs_MDC07J3E5': 0.1, 'fs_MDC09J3E5': 0.1}, 'kl': 0.02, 'kleak': 0.03, 'r0': 0.5, 'ua': 0.5, 'kcu': 0.01, 'ts0': 1.0, 'ush': 0.002, 'ksc': 0.1, 'frte': 1.0, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.2, 'kv1': 0.03, 'cv0': 0.03, 'cv': 0.02, 'e0': 0.05, 'e1': 0.1, 'g': 0.15, 'd': 0.05, 'hzs': 0.08, 'kv': 0.04, 'ks': 0.04, 'mat': 0.5, 'mal': 0.05, 'mwl': 0.4, 'mvic': 0.04, 'mad': 0.5}
 LEGACY_FAN_TIE = ('MDC07J3E5', 'MDC09J3E5')    # parameter sets from before --fan-tie-models (SVA rounds): the 9J on the 7J
 PER_MODEL = ('fs_', 'off_', 'fm_')             # parameter prefixes that belong to one Model (fs_<code>, off_<code>, fm_<code>_<band>)
 
@@ -291,7 +291,10 @@ def _state(par, te, tc, f):
     pc = PX.psat(tc)
     r = pc / PX.psat(te)
     s2 = (f / 50.0) ** 2
-    etav = max(0.15, 1 - par['cv'] * (r ** (1 / 1.15) - 1) - par.get('kv', 0.0) * s2 - par.get('kv1', 0.0) * f / 50.0
+    # η_vol's ratio term: the default 1 − cv·(r^(1/1.15) − 1); --etav-form lin: 1 − cv0 − cv·(r − 1), flat enough for
+    # a rated 0.88 near r 3.5 and a map's 0.86-0.88 at r 6.75 at the same time (13 Dec 2026)
+    lead = par.get('cv0', 0.0) + par['cv'] * (r - 1) if par.get('etav_form') == 'lin' else par['cv'] * (r ** (1 / 1.15) - 1)
+    etav = max(0.15, 1 - lead - par.get('kv', 0.0) * s2 - par.get('kv1', 0.0) * f / 50.0
                - par.get('kl', 0.0) * (50.0 / max(f, 5.0)) * (r - 1) / 3)
     etai = max(0.2, par['e0'] - par['e1'] * (math.log(r) - math.log(par.get('r0', 3.0))) ** 2
                - par['e0'] * par.get('khr', 0.0) * (max(0.0, f - 60.0) / 30.0) ** 2 - par.get('ks', 0.0) * s2
@@ -644,10 +647,27 @@ def datasheet(par):
     return mq * (hs - PX.h_liq(DS['tc'], DS['tl'])), m * dh_is / etai + par.get('pf', 0.0) * f / 50.0
 
 
+def ds_eff(par) -> dict:
+    """η_vol and η_is at the datasheet point (its pressure ratio and speed) and η_vol at ratio 6.75 (Te −10 °C) at
+    the datasheet's speed."""
+    DS = v9.DS
+    if DS is None or OPT.get('comp') == 'moli':
+        return {}
+    f = DS['rps'] / par.get('hzs', v9.HZS)
+    pc, etav, etai = _state(par, DS['te'], DS['tc'], f)
+    lo, hi = -10.0, PX.t_crit() - 0.5
+    for _ in range(60):
+        mid = (lo + hi) / 2
+        lo, hi = (mid, hi) if PX.psat(mid) < 6.75 * PX.psat(-10.0) else (lo, mid)
+    _, ev7, _ = _state(par, -10.0, (lo + hi) / 2, f)
+    return {'ratio': round(pc / PX.psat(DS['te']), 2), 'eta_vol': round(etav, 3), 'eta_is': round(etai, 3),
+            'eta_vol_r6.75': round(ev7, 3)}
+
+
 def make_unpack(free, fixed):
     base = [n for n in BASE if n not in ('cv', 'e0', 'e1')] if OPT.get('comp') == 'moli' else BASE
     names = [n for n in base if n not in fixed.get('_fixed', ())] + \
-        [n for n in ('mat', 'mal', 'mwl', 'mvic', 'mad', 'fan_sc', 'hzs', 'kv', 'ks', 'ki', 'kv1', 'kl', 'ks1', 'kleak', 'r0', 'ua', 'kcu', 'ts0', 'ush', 'ksc', 'frte', 'pf', 'fan0', 'wl', 'kq', 'sh', 'b', 'split', 'asc', 'kdt', 'eps', 'a1', 'tdis', 'kw', 't0', 'pfac', 'dpow', 'dt0', 'dtw', 'fw', 'ue') if n in free] + \
+        [n for n in ('cv0', 'mat', 'mal', 'mwl', 'mvic', 'mad', 'fan_sc', 'hzs', 'kv', 'ks', 'ki', 'kv1', 'kl', 'ks1', 'kleak', 'r0', 'ua', 'kcu', 'ts0', 'ush', 'ksc', 'frte', 'pf', 'fan0', 'wl', 'kq', 'sh', 'b', 'split', 'asc', 'kdt', 'eps', 'a1', 'tdis', 'kw', 't0', 'pfac', 'dpow', 'dt0', 'dtw', 'fw', 'ue') if n in free] + \
         sorted(n for n in free if n.startswith('fm_')) + \
         sorted(n for n in free if n.startswith('off_') or n.startswith('fs_'))
 
@@ -663,6 +683,8 @@ def make_unpack(free, fixed):
         par['d'] = abs(par['d'])
         if 'hzs' in free:
             par['hzs'] = min(1.6, max(0.6, abs(par['hzs'])))
+        if 'cv0' in free:
+            par['cv0'] = min(0.3, max(0.0, par['cv0']))
         if 'fan_sc' in free:
             par['fan_sc'] = min(1.4, max(0.7, abs(par['fan_sc'])))
         if 'fan0' in par:
@@ -1040,7 +1062,7 @@ def summarize(par, pts, xref):
             'at_max_ceiling': {m: {'n': len(v), **{s_: v.count(s_) for s_ in sorted(set(v))}} for m, v in ceil.items()},
             'solved_hz': {k: [min(v), sorted(v)[len(v) // 2], max(v)] for k, v in hz.items()},
             'datasheet': None if ds is None else {'q_model': round(ds[0], 3), 'q': v9.DS['q'], 'p_model': round(ds[1], 3),
-                                                  'p': v9.DS['p']},
+                                                  'p': v9.DS['p'], **ds_eff(par)},
             'vol_eff_check': vchk, 'climate_scores': cscore,
             **({'molinaroli': _moli_diag(par)} if OPT.get('comp') == 'moli' else {}),
             'points': [{'model': x['model'], 'src': x['src'], 'ta': x['ta'], 'tw': x['tw'], 'q': x['q'], 'p': x['p'],
@@ -1153,6 +1175,8 @@ def main():
     ap.add_argument('--pin-plaus', type=float, default=0.0)
     ap.add_argument('--cool', action='store_true')
     ap.add_argument('--cv-range', default='0.01,0.045')
+    ap.add_argument('--etav-form', choices=('pow', 'lin'), default='pow',
+                    help='η_vol ratio term: pow 1 − cv·(r^(1/1.15) − 1) (default); lin 1 − cv0 − cv·(r − 1) (--free cv0)')
     ap.add_argument('--fix', default='')
     ap.add_argument('--weight-climate', default='')
     ap.add_argument('--sources', default='all', choices=['all', 'keymark', 'keymark-only', 'keymark-cert', 'panasonic'],
@@ -1225,6 +1249,8 @@ def main():
         free.discard('fs_' + tie[1])
     fixed = {'fan_tie': a.fan_tie, 'dform': {'share': 0, 'abs': 1, 'tri': 2, 'ramp': 3, 'spread': 4}[a.defrost_form], 'b': a.b, 'split': a.split, 'fan_slope': a.fan_slope, 'fan_r20': a.fan_r20, 'fan_ta': a.fan_ta,
              'fan_exp': a.fan_exp, 'ds_flow': a.ds_flow, 'cv_range': tuple(float(v) for v in a.cv_range.split(','))}
+    if a.etav_form == 'lin':
+        fixed['etav_form'] = 'lin'
     for kv_ in filter(None, a.fix.split(',')):
         k_, v_ = kv_.split('=')
         fixed[k_] = float(v_)

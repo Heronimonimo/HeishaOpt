@@ -210,6 +210,14 @@ assert _cop(dict(_pj, ush=0.004), 2.0, 7, 55) < _cop(_pj, 2.0, 7, 55)           
 assert _cop(dict(_pj, kcu=0.02), 3.0, 2, 55) < _cop(_pj, 3.0, 2, 55)
 assert _cop(dict(_pj, kcu=0.02, kcut=1.0), 3.0, 2, 55) != _cop(dict(_pj, kcu=0.02), 3.0, 2, 55)
 assert _cop(dict(_pj, frte=2.0), 6.0, 7, 35) < _cop(_pj, 6.0, 7, 35)                # fin-surface frost reaches +7 °C
+# --etav-form lin: 1 − cv0 − cv·(r − 1); the default form is untouched without it
+_pl = dict(_pj, etav_form="lin", cv0=0.112, cv=0.003)
+_rr = lambda te, tc: M.PX.psat(tc) / M.PX.psat(te)
+assert abs(M._state(_pl, 7.0, 55.0, 50.0)[1] - (1 - 0.112 - 0.003 * (_rr(7.0, 55.0) - 1))) < 1e-9
+assert M._state(dict(_pj, cv0=0.2), 7.0, 55.0, 50.0) == M._state(_pj, 7.0, 55.0, 50.0)
+assert "cv0" in M.make_unpack({"cv0"}, {"_fixed": ()})[0]
+_de = M.ds_eff(_pj)
+assert abs(_de["ratio"] - _rr(M.v9.DS["te"], M.v9.DS["tc"])) < 0.01 and 0.5 < _de["eta_vol_r6.75"] < _de["eta_vol"] < 1, _de
 print("leak term ok")
 
 # ---- validate_oem: bias by coarse outdoor / outlet bands (owner, 13 Dec)

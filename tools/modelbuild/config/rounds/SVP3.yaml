@@ -1,0 +1,75 @@
+# Round SVP3 (13 Dec 2026, owner): datasheet pin on the SVP2 base (SVK3 flags, CoolProp states), after the J
+# datasheet anchor 9KD240XBD21 (74012f7). Per Series: a) datasheet capacity and input pinned (--w-datasheet 2000),
+# hzs 1; b) a with hzs free; c) a with the flat eta_vol form 1 - cv0 - cv (r - 1) (--etav-form lin, cv range 0-0.045
+# for this form only); d) b + c. L's datasheet point is weaker (compressor likely H420D7KZ*, superheat / liquid assumed).
+round: "SVP3"
+props: "coolprop"
+note: "SVP3 (13 Dec 2026): datasheet-pinned SVP2 variants (hzs free, flat eta_vol), J and L; tables only."
+series: "L"
+rows: 0
+outer: 1
+jobs:
+  - name: "SVP3-J-a"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 2000 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --fan-tie 1.0 --cv-range 0.01,0.045 --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --fix fw=3,hzs=1 --free ks,r0 --sources keymark-only --km-fix --no-max-ceiling --no-max-penalty"
+    extra: ""
+  - name: "SVP3-J-b"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 2000 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --fan-tie 1.0 --cv-range 0.01,0.045 --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --fix fw=3 --free ks,r0,hzs --sources keymark-only --km-fix --no-max-ceiling --no-max-penalty"
+    extra: ""
+  - name: "SVP3-J-c"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 2000 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --fan-tie 1.0 --cv-range 0,0.045 --etav-form lin --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --fix fw=3,hzs=1 --free ks,r0,cv0 --sources keymark-only --km-fix --no-max-ceiling --no-max-penalty"
+    extra: ""
+  - name: "SVP3-J-d"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 2000 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --fan-tie 1.0 --cv-range 0,0.045 --etav-form lin --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --fix fw=3 --free ks,r0,hzs,cv0 --sources keymark-only --km-fix --no-max-ceiling --no-max-penalty"
+    extra: ""
+  - name: "SVP3-L-a"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models WDG05LE5,WDG07LE5,WDG09LE5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 2000 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --cv-range 0.01,0.045 --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --fix fw=3,hzs=1 --free ks,r0 --sources keymark-only --no-max-ceiling --no-max-penalty"
+    extra: ""
+  - name: "SVP3-L-b"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models WDG05LE5,WDG07LE5,WDG09LE5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 2000 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --cv-range 0.01,0.045 --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --fix fw=3 --free ks,r0,hzs --sources keymark-only --no-max-ceiling --no-max-penalty"
+    extra: ""
+  - name: "SVP3-L-c"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models WDG05LE5,WDG07LE5,WDG09LE5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 2000 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --cv-range 0,0.045 --etav-form lin --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --fix fw=3,hzs=1 --free ks,r0,cv0 --sources keymark-only --no-max-ceiling --no-max-penalty"
+    extra: ""
+  - name: "SVP3-L-d"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models WDG05LE5,WDG07LE5,WDG09LE5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 2000 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --cv-range 0,0.045 --etav-form lin --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --fix fw=3 --free ks,r0,hzs,cv0 --sources keymark-only --no-max-ceiling --no-max-penalty"
+    extra: ""
