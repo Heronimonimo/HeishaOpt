@@ -346,6 +346,17 @@ def fmax_ceiling(par, x):
     return v9.fminmax(x['lim'], x['ta'])[1]
 
 
+def file_max(x):
+    """Hz: the Model file's maximum at the point's outdoor temperature (frequency_max_steps where the step is known,
+    else frequency_limits max_hz), whatever the fit's options."""
+    for th, hz in x.get('steps') or file_steps(x['model']) or ():
+        if th is None or x['ta'] <= th:
+            if hz is not None:
+                return hz
+            break
+    return v9.fminmax(x['lim'], x['ta'])[1]
+
+
 def fmax_throttled(par, x):
     """Hz: the nominal maximum lowered in the cold at high water temperature (the manufacturer's maximum-frequency
     table over outdoor and water temperature): − kw·max(0, Tw − 35)·max(0, t0 − Ta), not below 20 Hz."""
@@ -682,7 +693,7 @@ def cost(par, pts, xref, w_ds):
                 s += (math.log(mn / f) * 3) ** 2
             if x['model'] in (OPT.get('fit_max_models') or ()):   # --fit-max-models: the fitted maximum of the band
                 mx = fmax_nominal(par, x)
-            if f > mx * 1.03 and not (OPT['skip_low'] and x.get('maxconf') == 'low'):
+            if f > mx * 1.03 and not (OPT['skip_low'] and x.get('maxconf') == 'low') and OPT.get('max_penalty', True):
                 s += (math.log(f / mx) * 3) ** 2
         if OPT['pmax'] and x.get('pmax') and p > x['pmax'] * 1.02:
             s += (math.log(p / x['pmax']) * 3) ** 2
@@ -753,6 +764,8 @@ def load_points(models):
             kept += [x for x in mine if x['src'] == 'pan' or key(x) not in seen]
             seen |= {key(x) for x in mine if x['src'] != 'pan'}
         pts = kept
+    for x in pts:                                    # KEYMARK at-capacity points (heat < 0.9 x building load): tagged
+        x['atcap'] = x['src'] == 'kmod' and bool(x.get('load')) and x['q'] < 0.9 * x['load']   # whether pinned or not
     pm = OPT.get('pin_max', 'none')
     pmod = OPT.get('pin_max_models')
     for x in pts:
@@ -789,7 +802,7 @@ def summarize(par, pts, xref):
         e = 100 * (p / x['p'] - 1)
         band = 'air<=-7' if x['ta'] <= -7 else 'air-7..2' if x['ta'] <= 2 else 'air>2'
         keys = ('cool', f"{x['model']}:cool") if x['src'] == 'cool' else \
-            ('all', x['src'], band, x['model'], f"{x['model']}:{x['src']}",
+            ('all', x['src'], band, x['model'], f"{x['model']}:{x['src']}", *(('atcap', f"{x['model']}:atcap") if x.get('atcap') else ()),
              'held_cold' if x['ta'] < OPT.get('tmin', -99.0) else 'fitted')
         for k in keys:
             groups.setdefault(k, []).append(e)
@@ -806,6 +819,15 @@ def summarize(par, pts, xref):
             floor.setdefault(x['model'], []).append(x['src'])
         if x['src'] not in ('kmin', 'kmax', 'cool') and x.get('ceil'):
             ceil.setdefault(x['model'], []).append(x['src'])
+    atcap, over_i = {}, {}
+    for x, p, f, qq in res:                            # the KEYMARK at-capacity points: their frequency vs the file maximum
+        if x.get('atcap'):
+            band = 'c' if x['ta'] <= -7 else 'm' if x['ta'] < 5 else 'w'
+            atcap.setdefault(x['model'], {}).setdefault(band, []).append(
+                [x['ta'], x['tw'], round(f, 1) if f else None, file_max(x), round(100 * (p / x['p'] - 1), 1) if p else None])
+        il = current_limit_a(x['model'])
+        if p and il and x['src'] != 'cool' and p > 0.230 * il:   # electricity above 230 V x the current limit
+            over_i.setdefault(x['model'], []).append([x['src'], x['ta'], x['tw'], round(p, 3)])
     ds = datasheet(par)
     at_cap = {}
     for x, p, f, qq in res:
@@ -814,6 +836,7 @@ def summarize(par, pts, xref):
                                                       round(f, 1) if f else None])
     return {'scores': {k: v9c._grp(v) for k, v in groups.items()}, 'unsolved': bad, 'at_current_cap': at_cap,
             'min_load_heat': {k: v9c._grp(v) for k, v in kmin.items()},
+            'atcap_hz': atcap, 'over_current_limit': over_i,
             'at_min_floor': {m: {'n': len(v), **{s_: v.count(s_) for s_ in sorted(set(v))}} for m, v in floor.items()},
             'at_max_ceiling': {m: {'n': len(v), **{s_: v.count(s_) for s_ in sorted(set(v))}} for m, v in ceil.items()},
             'solved_hz': {k: [min(v), sorted(v)[len(v) // 2], max(v)] for k, v in hz.items()},
@@ -926,7 +949,11 @@ def main():
     ap.add_argument('--cv-range', default='0,0.3')
     ap.add_argument('--fix', default='')
     ap.add_argument('--weight-climate', default='')
-    ap.add_argument('--sources', default='all', choices=['all', 'keymark', 'panasonic'])
+    ap.add_argument('--sources', default='all', choices=['all', 'keymark', 'keymark-only', 'panasonic'],
+                    help='keymark: KEYMARK + the Panasonic cells equal to the rated / declared points; keymark-only: '
+                         'KEYMARK points only (no Panasonic cell at all)')
+    ap.add_argument('--no-max-penalty', action='store_true',
+                    help='no soft upper-frequency penalty (with --no-max-ceiling and no --pin-max: no maximum at all)')
     ap.add_argument('--pan-flow', default='dt5', choices=['dt5', 'rated'])
     ap.add_argument('--cert', action='store_true', help='keep Panasonic\'s EN 14511 A2/W35 declarations (with KEYMARK only)')
     ap.add_argument('--cert-nofrost', action='store_true', help='the A2/W35 declarations as clean-coil (no defrost) figures')
@@ -964,6 +991,7 @@ def main():
     OPT['max_steps'] = a.max_steps
     OPT['min_floor'] = not a.no_min_floor
     OPT['max_ceiling'] = not a.no_max_ceiling
+    OPT['max_penalty'] = not a.no_max_penalty
     OPT['fit_max_models'] = sorted(filter(None, a.fit_max_models.split(',')))
     OPT['pin_max_models'] = sorted(filter(None, a.pin_max_models.split(',')))
     free = set(filter(None, a.free.split(',')))
@@ -1004,7 +1032,8 @@ def main():
     if base_doc is not None:                          # only the new Models' points: the base Models' are fitted
         pts_all = [x for x in pts_all if x['model'] not in base_doc['models']]
     pts = [x for x in pts_all if x['model'] != a.holdout_model and
-           (a.sources == 'all' or (a.sources == 'keymark' and x.get('rated')) or (x['src'] == 'pan' or x.get('was') == 'pan') == (a.sources == 'panasonic')) and x['ta'] >= a.tmin]
+           (a.sources == 'all' or (a.sources == 'keymark' and x.get('rated')) or
+            (x['src'] == 'pan' or x.get('was') == 'pan') == (a.sources == 'panasonic')) and x['ta'] >= a.tmin]
     OPT['tmin'] = a.tmin
     set_weights(pts, a.weight_climate, a.weight_floor, a.w_part)
     if a.anchor_only:
