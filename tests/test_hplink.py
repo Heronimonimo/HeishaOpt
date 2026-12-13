@@ -99,11 +99,11 @@ async def failsafe():
     await next(cb for e, cb in hass2.bus.once if e == "homeassistant_stop")(None)
     assert len(hass2.services.calls) == n + 1 and hass2.services.calls[-1][1] == "turn_off"
     c2.stop()
-    # the write counter's repair issue through the tick: 21 commands in an hour, then an hour under the limit
+    # the write counter's repair issue through the tick: one command more than the limit in an hour, then an hour under it
     import time as _t
     t0 = _t.time()
-    for i in range(21):
-        c.heishamon.writes.add(t0 - 60 * i, "target")
+    for i in range(H.WRITES_LIMIT + 1):
+        c.heishamon.writes.add(t0 - 3000 * i / (H.WRITES_LIMIT + 1), "target")
     ir.ISSUES.clear(); ir.DELETED.clear()
     c.heishamon.tick(t0)
     assert [i[1] for i in ir.ISSUES] == ["too_many_writes"] and "target: " in ir.ISSUES[0][2]["translation_placeholders"]["items"]
