@@ -55,6 +55,7 @@ class Props:
             self.a = CP.AbstractState('HEOS', name)
             self.backend = 'HEOS'
         self.sat = CP.AbstractState('HEOS', name)
+        self.eos = CP.AbstractState('HEOS', name)        # (p, T) inputs
         self.tcrit = self.sat.T_critical()
         try:
             self.a.update(CP.PT_INPUTS, 1e6, 330.0)
@@ -73,7 +74,7 @@ class Props:
         return self.sat.hmass()
 
     def pt(self, p, t_k):
-        a = self.a
+        a = self.eos
         a.update(self.CP.PT_INPUTS, p, t_k)
         return a.hmass(), a.rhomass(), a.smass(), a.cpmass()
 
@@ -98,6 +99,10 @@ class Props:
 
 
 _P: dict = {}
+# (p, T) inputs always on the equation of state: the bicubic tables' (p, T) states were wrong for R290 (13 Dec 2026,
+# SVM1L: suction density 36.7 instead of 3.8 kg/m3 at Te -30 C, liquid enthalpies off by up to 70 kJ/kg); their (p, h)
+# states matched. prop_check lists any state where the tables and the equation of state still differ.
+BACKEND = 'BICUBIC&HEOS'
 
 
 def props(fluid: str, backend: str = 'BICUBIC&HEOS') -> Props:
@@ -249,7 +254,7 @@ def residuals(P: Props, c: dict, pe, pc, t_suc, f, t_amb, o) -> list:
 # ---- the Simple model's hooks (model.py with OPT['comp'] == 'moli') ----------------------------------------------
 
 def _point(par, v9, te, tc, f, ta, sh, key=None):
-    P = props(v9.SERIES_FLUID)
+    P = props(v9.SERIES_FLUID, BACKEND)
     c = scaled(par, v9.V)
     pe, pc = P.psat(te + T0), P.psat(min(tc, P.tcrit - T0 - 2.0) + T0)
     rps = max(3.0, f * par.get('hzs', v9.HZS))
@@ -271,7 +276,7 @@ def discharge_temp(par, v9, te, tc, f, ta, sh):
 
 def datasheet(par, v9, ds):
     """(cooling kW, input kW) at the Series' compressor datasheet point (ambient 35 °C)."""
-    P = props(v9.SERIES_FLUID)
+    P = props(v9.SERIES_FLUID, BACKEND)
     c = scaled(par, v9.V)
     pe, pc = P.psat(ds['te'] + T0), P.psat(ds['tc'] + T0)
     o = solve(P, c, pe, pc, ds['te'] + ds['sh'] + T0, ds['rps'], 35.0 + T0)
@@ -292,7 +297,7 @@ def diagnostics(par, v9, sh=5.0, ta=7.0) -> dict:
     Te −10 / Tc 60: 0.86-0.88), the leak share of the gross flow at 30 rps, r 7, Te −10, the peak of the overall
     isentropic efficiency (ṁ·Δh_is / P) over the pressure ratio at 30/60/90 rps (Te −10 and 0), the discharge
     temperature at Te −10 / Tc 60, and the closure of the five equations."""
-    P = props(v9.SERIES_FLUID)
+    P = props(v9.SERIES_FLUID, BACKEND)
     c = scaled(par, v9.V)
     out = {'props_backend': P.backend, 'params_si': {k: (float(f'{v:.4g}')) for k, v in c.items()}}
 

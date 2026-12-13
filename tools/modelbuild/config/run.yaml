@@ -1,1 +1,1 @@
-round: "SVM1L" # the round a push to dev changing this file runs: rounds/<round>.yaml (with that commit's code)
+round: "SVM2" # the round a push to dev changing this file runs: rounds/<round>.yaml (with that commit's code)

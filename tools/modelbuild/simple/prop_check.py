@@ -83,7 +83,7 @@ def load_set(fn: str):
 def per_hz(fn: str) -> dict:
     """Heat and compressor electricity per Hz, shipped vs exact, at the states the set's solve reaches per point."""
     sdoc, models, series, par, pts, xref = load_set(fn)
-    X = MO.props(series['fluid'])
+    X = MO.props(series['fluid'], 'HEOS')
     seen = []
     orig = M.cycle
 

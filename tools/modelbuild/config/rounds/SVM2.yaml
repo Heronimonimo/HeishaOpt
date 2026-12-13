@@ -1,0 +1,35 @@
+# Round SVM2 (13 Dec 2026): after SVM1L showed CoolProp's bicubic tables give wrong R290 (p, T) states (density 37
+# instead of 3.8 kg/m3 at some states), (p, T) states always from CoolProp's equation of state (the Molinaroli suction
+# state; the exact path and prop_check's per-Hz comparison wholly on it): the L Molinaroli fits again (a: valve area fitted, b: 86.1 mm2), and the shortcut check of
+# all five sets, listing any point where the tables and the equation of state differ (the J's SVM1 Molinaroli fits ran
+# on the tables).
+round: "SVM2"
+note: "SVM2 (13 Dec 2026): L Molinaroli fits and the shortcut check again, (p, T) states on CoolProp HEOS (bicubic tables wrong for R290)."
+series: "L"
+rows: 0
+outer: 1
+jobs:
+  - name: "SVM2-PROP"
+    module: "simple.prop_check"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--sets tools/modelbuild/simple/params/svk7_j_7a_kcu_rho.json,tools/modelbuild/simple/params/svk6_j_1a_kcu.json,tools/modelbuild/simple/params/svk3_j_A.json,tools/modelbuild/simple/params/svk8_l_1a_kcu.json,tools/modelbuild/simple/params/svk3_l_A.json"
+    extra: ""
+  - name: "SVM2-L-moli-a-adis-free"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models WDG05LE5,WDG07LE5,WDG09LE5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 0 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --cv-range 0.01,0.045 --dedupe --sc-mode ret --iter 4000 --starts 2 --defrost-form ramp --fix fw=3,hzs=1 --free mat,mal,mwl,mvic,mad --sources keymark-only --no-max-ceiling --no-max-penalty --comp moli"
+    extra: ""
+  - name: "SVM2-L-moli-b-adis-86"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models WDG05LE5,WDG07LE5,WDG09LE5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 0 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --cv-range 0.01,0.045 --dedupe --sc-mode ret --iter 4000 --starts 2 --defrost-form ramp --fix fw=3,hzs=1,mad=86.1 --free mat,mal,mwl,mvic --sources keymark-only --no-max-ceiling --no-max-penalty --comp moli"
+    extra: ""
