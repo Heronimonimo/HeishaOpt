@@ -90,11 +90,13 @@ def axes_for(model: str, cfg: dict) -> tuple[dict, dict, dict]:
 
 # ------------------------------------------------------------------------------------------------ the model
 _PAR = None
+_COP_CAP = None
 
 
-def _init(params_path: str, opts: list[str]) -> None:
-    global _PAR
+def _init(params_path: str, opts: list[str], cop_cap: float | None = None) -> None:
+    global _PAR, _COP_CAP
     _PAR = M.load_params(params_path)
+    _COP_CAP = cop_cap
     for o in opts:
         M.OPT[o] = True
 
@@ -113,26 +115,50 @@ def point(model: str, hz: float, air: float, ret: float, rh: float, lpm: float) 
             if done:
                 break
         e = p                                     # incl. the electronics (electronics_kw); no pump
-        return (q, e) if math.isfinite(e) and e > 0 else (math.nan, math.nan)
+        if not (math.isfinite(e) and e > 0):
+            return math.nan, math.nan
+        if _COP_CAP and q > _COP_CAP * e:         # maps.yaml cop_cap: the heat kept, the electricity raised to
+            e = q / _COP_CAP                      # heat / cap (air warmer than the water: the lift goes to 0)
+        return q, e
     except (ValueError, ZeroDivisionError, OverflowError):
         return math.nan, math.nan
 
 
 def _slab(job):
-    """All return × Hz columns of one (rh, lpm, air): flat [heat, elec, ...] with the column rules applied."""
+    """All return × Hz columns of one (rh, lpm, air): flat [heat, elec, ...] with the column rules applied.
+
+    The current limit (the unit lowers its frequency to keep the running current below X): from the first Hz point
+    above the limit on, the column holds the at-limit values - heat where the electricity crosses the limit (linear
+    between the last point below and the first above), electricity = the limit - so a lookup between columns never
+    extrapolates a cut column (owner, 13 Dec 2026; the integration's MapUnit reads the map unchanged). Heat that no
+    longer rises with Hz ends the column (NaN) as before; so does a column whose lowest Hz is already above the limit."""
     model, rh, lpm, air, rets, hzs, plim = job
     M.apply_series(M.series_of([model]))               # the Model's Series in this process/thread (refrigerant, V, fan)
     out = []
     for ret in rets:
-        last = 0.0
+        last, prev = 0.0, None
+        fill = None                             # (heat, elec) at the limit, once reached
         stop = False
         for hz in hzs:
+            if fill is not None:
+                out += list(fill)
+                continue
             q, e = (math.nan, math.nan) if stop else point(model, hz, air, ret, rh, lpm)
-            if math.isfinite(q) and (q <= last + 1e-6 or (plim is not None and e > plim)):
+            if math.isfinite(q) and plim is not None and e > plim:
+                if prev is None:
+                    q = e = math.nan
+                    stop = True                 # above the limit at the lowest Hz: no column
+                else:
+                    q0, e0 = prev
+                    t = (plim - e0) / (e - e0) if e > e0 else 1.0
+                    fill = (q0 + t * (q - q0), plim)
+                    out += list(fill)
+                    continue
+            elif math.isfinite(q) and q <= last + 1e-6:
                 q = e = math.nan
-                stop = True                     # the column ends: heat no longer rises / the current limit
+                stop = True                     # the column ends: heat no longer rises
             if math.isfinite(q):
-                last = q
+                last, prev = q, (q, e)
             out += [q, e]
     return out
 
@@ -175,13 +201,16 @@ def build(model: str, a, cfg: dict) -> dict:
     if a.workers == 1:
         slabs = [_slab(j) for j in jobs]           # serial (no process pool where semaphores are not allowed)
     else:
-        with mp.Pool(a.workers or os.cpu_count(), initializer=_init, initargs=(a.params, a.opts)) as pool:
+        with mp.Pool(a.workers or os.cpu_count(), initializer=_init, initargs=(a.params, a.opts, cfg.get('cop_cap'))) as pool:
             slabs = pool.map(_slab, jobs, chunksize=8)
     vals = array.array('f', [v for s in slabs for v in s])
     build_s = time.time() - t0
     order = ['rh', 'lpm', 'air', 'ret', 'hz']
     npts = len(vals) // 2
     nan = sum(1 for k in range(0, len(vals), 2) if not math.isfinite(vals[k]))
+    cap = cfg.get('cop_cap')
+    capped = sum(1 for k in range(0, len(vals), 2) if cap and math.isfinite(vals[k]) and vals[k] >= cap * vals[k + 1] * (1 - 1e-5))
+    at_lim = sum(1 for k in range(0, len(vals), 2) if plim and math.isfinite(vals[k]) and abs(vals[k + 1] - plim) < 1e-5)
     label = ((mf.get('top92_labels') or {}).get('value') or [mf['model']])[0]
     head = {'format': MF.FORMAT, 'name': label, 'model': mf['model'], 'code': model, 'series': mf['series'],
             'map_version': a.map_version, 'built_at': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
@@ -191,6 +220,7 @@ def build(model: str, a, cfg: dict) -> dict:
             'elec': 'compressor with inverter + outdoor fan + the unit\'s electronics (no pump: the integration adds it)',
             'electronics_kw_included': electronics_kw(mf),
             'defrost': 'included on average', 'current_limit_kw': plim, 'current_limit': plim_info,
+            'cop_cap': cfg.get('cop_cap'), 'cells_cop_capped': capped, 'cells_at_current_limit': at_lim,
             'operating_range': {'heating': {k: {kk: vv for kk, vv in v.items() if kk != 'source'} for k, v in rng.items()}},
             'frequency_limits': [{k: r.get(k) for k in ('outdoor_c', 'min_hz', 'max_hz', 'min_stable_hz')}
                                  for r in mf.get('frequency_limits') or [] if isinstance(r, dict)],
@@ -201,6 +231,7 @@ def build(model: str, a, cfg: dict) -> dict:
     shipped = MF.MapUnit(head, vals, electronics_kw=0.0)    # the integration's lookup, no pump / electronics added
     rnd = random.Random(1)
     errs = {}
+    beyond = 0
     lim = head['frequency_limits']
     for _ in range(cfg['check_points']):
         air = rnd.uniform(ax['air'][0], ax['air'][-1])
@@ -212,6 +243,9 @@ def build(model: str, a, cfg: dict) -> dict:
         q, e = point(model, pt['hz'], pt['air'], pt['ret'], pt['rh'], pt['lpm'])
         if got is None or not math.isfinite(q) or not (q > 0 and e > 0):
             continue
+        if plim is not None and e > plim:           # above the current limit: the map holds the at-limit values there
+            beyond += 1
+            continue
         zone = 'frost -8..6' if -8 <= air <= 6 else 'other'
         errs.setdefault(zone, []).append((abs(got[0] / q - 1) * 100, abs(got[1] / e - 1) * 100))
     rep = {}
@@ -221,6 +255,7 @@ def build(model: str, a, cfg: dict) -> dict:
         rep[z] = {'n': len(v), 'heat_p50': pc(hq, .5), 'heat_p95': pc(hq, .95), 'heat_max': round(hq[-1], 3),
                   'elec_p50': pc(he, .5), 'elec_p95': pc(he, .95), 'elec_max': round(he[-1], 3)}
     head['interpolation_error_pct'] = rep
+    head['interpolation_check'] = {'points': cfg['check_points'], 'skipped_above_current_limit': beyond}
     os.makedirs(a.out, exist_ok=True)
     fn = os.path.join(a.out, f"{model}-{a.map_version}.map.gz")
     data = MF.write(head, vals)
@@ -251,7 +286,7 @@ def main() -> None:
     cfg = read_yaml(a.maps_config)
     if a.check_points:
         cfg['check_points'] = a.check_points
-    _init(a.params, a.opts)
+    _init(a.params, a.opts, cfg.get('cop_cap'))
     manifest = {'map_version': a.map_version, 'maps': [build(m, a, cfg) for m in a.models.split(',')]}
     os.makedirs(a.out, exist_ok=True)
     with open(os.path.join(a.out, f'{a.name}.json'), 'w') as f:

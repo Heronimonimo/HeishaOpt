@@ -15,4 +15,7 @@ rh_pct:                            # outdoor humidity: below 50 % is clamped (ra
   max: 100
   step: 5
 flow_ratio: 1.2                    # flow: geometric steps (each 20 % more): equal steps in the water's ΔT ∝ 1/flow
-check_points: 4000                 # random off-grid points per Model for the interpolation-error report
+check_points: 4000
+cop_cap: 20                        # COP cap (owner, 13 Dec 2026): a cell with heat / electricity above it keeps its heat and
+                                   # gets electricity = heat / cop_cap (air warmer than the water: the lift goes to 0
+                                   # and the model's compressor work with it); the map header records it                 # random off-grid points per Model for the interpolation-error report

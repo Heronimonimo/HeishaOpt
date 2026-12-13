@@ -1,1 +1,1 @@
-round: "MAPS5" # the round a push to dev changing this file runs: rounds/<round>.yaml (with that commit's code)
+round: "MAPS6" # the round a push to dev changing this file runs: rounds/<round>.yaml (with that commit's code)
