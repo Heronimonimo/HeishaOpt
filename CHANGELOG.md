@@ -18,6 +18,12 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
   - The current limit applies to the Map electricity less the Electronics.
   - `publish_maps` refuses a map whose frequency limits differ from its Model file.
   - OEM validation adds the Electronics explicitly.
+- **Auxiliary loads in the plan** (ADR-0010):
+  - The Electronics come from the unit map's header.
+  - The pump's electricity comes from your pump calibration, else from a daily fit on your own 5-minute history (pump running, compressor off), else it is not counted: no KEYMARK default any more.
+  - The expansion vessel heater (30 W below 3 °C, J and T-CAP) counts per plan step while HeishaMon's anti-freeze mode is on.
+  - The plan sensor's `not_counted` lists what it leaves out: the base-pan and crankcase heaters (power unknown), and the pump before a calibration or the history fit. *Unit map: power now* shows the Auxiliary loads.
+  - New optional sources: anti-freeze mode (HeishaMon TOP109) and external pad heater (TOP114), found automatically.
 - **Hardware files**:
   - Per Model: rated flow and internal pressure drop.
   - Per Series: pump motor input and Unit heaters (expansion vessel, base pan, T-CAP crankcase), checked by the validator.

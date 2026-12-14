@@ -129,7 +129,27 @@ def _plan_attrs(c) -> dict:
         out["plan"] = [{"start": _iso(s["ts"]), **{k: sh(k, v) for k, v in s.items() if k != "ts"}} for s in p.steps]
         out["water_offset_k"] = wo
         out["horizon_end"] = _iso(p.steps[-1]["ts"]) if p.steps else None
+        out["not_counted"] = _not_counted(c, p.steps)
     return out
+
+
+def _not_counted(c, steps: list) -> list[str]:
+    """What the plan's electricity leaves out (ADR-0010): a Unit heater that runs in some step but whose power is
+    unknown, and the pump before a calibration or the passive fit; an assumed heater setting is said too."""
+    try:
+        aux = c.unit_map.aux_loads()
+        out: set[str] = set()
+        for s in steps:
+            air = s.get("t_air_unit") if s.get("t_air_unit") is not None else s.get("t_out")
+            if air is None:
+                continue
+            h = aux.heaters_kw(air, bool(s.get("q")))
+            out |= {f"{m}: power unknown" for m in h.missing} | set(h.assumed)
+        if c.pump.pump_basis()["basis"] == "none":
+            out.add("pump: not counted until a pump calibration or the daily fit's history fit")
+        return sorted(out)
+    except Exception:  # noqa: BLE001 - diagnostics only
+        return []
 
 
 def _hours(p) -> float:
