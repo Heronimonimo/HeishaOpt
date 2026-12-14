@@ -434,3 +434,12 @@ table_points:
       prated_kw: 9.0
       load_kw: 9.0
       min_load: false
+max_input_kw:
+  value: 7.93
+  source: "Panasonic service manual PAPAMY2110029CE (WH-MXC09J3E8 / MXC12J9E8) §3.2 Specifications, WH-MXC12J9E8: Power Supply 1 Max. Input Power 7.93 kW (3-phase, per phase 11.8 A)"
+max_current_a:
+  value: 11.8
+  source: "Panasonic service manual PAPAMY2110029CE (WH-MXC09J3E8 / MXC12J9E8) §3.2 Specifications, WH-MXC12J9E8: Power Supply 1 Max. Current 11.8 A (3-phase, per phase)"
+current_limit_a:
+  value: 10.8
+  source: "Panasonic service manual PAPAMY2110029CE (WH-MXC09J3E8 / MXC12J9E8) §14.1.3 Total Running Current Control, heating: X = 10.8 A (above it the compressor frequency is lowered)"

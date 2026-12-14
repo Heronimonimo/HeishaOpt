@@ -633,3 +633,12 @@ table_points:
       load_kw: 1.714
       min_load: true
       reason: "Pdh 3.25 kW > 1.02 x load 1.71 kW: steady at the unit's lowest setting; COPd excludes cycling (Cdh only in the SCOP), DTI 300-KLAB-17-039 / EN 14825:2016"
+max_input_kw:
+  value: 3.58
+  source: "Panasonic service manual PAPAMY2306062CE (WH-SDC0309K3E5/K6E5 + WH-UDZ03/05/07/09KE5) §3.5 / §3.7 Specifications, WH-UDZ07KE5: Power Supply 1 Max. Input Power 3.58 kW (1-phase 15.9 A)"
+max_current_a:
+  value: 15.9
+  source: "Panasonic service manual PAPAMY2306062CE (WH-SDC0309K3E5/K6E5 + WH-UDZ03/05/07/09KE5) §3.5 / §3.7 Specifications, WH-UDZ07KE5: Power Supply 1 Max. Current 15.9 A (1-phase)"
+current_limit_a:
+  value: 14.9
+  source: "Panasonic service manual PAPAMY2306062CE (WH-SDC0309K3E5/K6E5 + WH-UDZ03/05/07/09KE5) §16.1.3 Total Running Current Control, heating: X = 14.9 A (above it the compressor frequency is lowered)"
