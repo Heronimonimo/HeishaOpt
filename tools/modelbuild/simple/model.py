@@ -897,7 +897,7 @@ def cost(par, pts, xref, w_ds):
             s += 25.0
             continue
         wt = OPT.get('w_cool', 1.0) if x['src'] == 'cool' else x.get('w', 1.0)
-        if not (x['src'] == 'pan' or x.get('was') == 'pan'):   # Panasonic electricity: a check only (ADR-0010)
+        if x.get('rated') or not (x['src'] == 'pan' or x.get('was') == 'pan'):   # Panasonic electricity: a check only (ADR-0010); a rated / certified cell is KEYMARK's EN 14511 point
             s += wt * math.log(p / x['p']) ** 2
         mn, mx = v9.fminmax(x['lim'], x['ta'])
         if x['src'] == 'cool':
