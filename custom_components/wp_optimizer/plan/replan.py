@@ -17,7 +17,7 @@ from . import tariff
 from ..config import CFG
 from ..const import PERIODS, SRC_FREQ, SRC_HEAT, SRC_PRICE, SRC_ROOM
 from .inputs import build_steps, fill_irr_slow, parse_prices
-from ..models.house_model import mass_step, qmin_at, smooth_irr
+from ..models.house_model import mass_step, qmin_at, smooth_irr, unit_air
 from .optimizer import qmax_step, Settings, _heat, optimise, saving_per_k_day
 from ..heatpump.water_target import TargetSettings, as_sent, planned_target
 from ..ha.states import _float, _running
@@ -172,7 +172,7 @@ class Planner(Part):
         mf = self._min_freq()
         wo = self.coord.water_off()                          # the plan shows the target as sent (target.as_sent)
         for st in plan.steps:
-            st["water_target"] = planned_target(as_sent(st, wo), qmin_at(p, st["t_out"], None, st.get("rh"), st.get("t_reading")), ts)
+            st["water_target"] = planned_target(as_sent(st, wo), qmin_at(p, unit_air(st), None, st.get("rh"), st.get("t_reading")), ts)
             if st.get("mode") == "low" and mf is not None:
                 st["hz"] = round(mf)                    # minimum load is the minimum frequency by definition
             st["pump_lpm"], st["ret"] = self.coord.pump.plan_pump(st)   # expected pump flow and return temperature (dashboard)
@@ -188,7 +188,7 @@ class Planner(Part):
                if any(st.price_est for st in steps) else ""))
         avg_price = sum(st.price for st in steps) / len(steps)
         self.saving_k_day = saving_per_k_day(p, s, steps[0].t_out, steps[0].target, avg_price, steps[0].rh,
-                                             steps[0].irr, steps[0].wind)
+                                             steps[0].irr, steps[0].wind, unit_air(steps[0]))
 
     def boiler_now(self) -> dict | None:
         """The second heat source's request in the current plan step (hybrid; the name is from when it was only a
@@ -399,11 +399,11 @@ class Planner(Part):
             # at the warmest room the plan may aim for (the band's top): the water, so the electricity, is highest there
             room = st.tmax if st.tmax is not None else (st.target if st.target is not None else st.tmin)
             hi = qmax_step(p, s, st)
-            lo = qmin_at(p, st.t_out, None, st.rh, st.t_reading)
+            lo = qmin_at(p, unit_air(st), None, st.rh, st.t_reading)
             st.qmax_cond = hi                          # the conditions' maximum, before the limit (graphs)
 
             def pel(q, st=st, room=room):
-                r = _heat(p, s, q, room, st.t_out, st.rh, st.irr, st.wind)
+                r = _heat(p, s, q, room, unit_air(st), st.rh, st.irr, st.wind)
                 return None if r is None else r[2]
             ph = pel(hi)
             if ph is not None and ph <= lim:
@@ -434,7 +434,7 @@ class Planner(Part):
             cache = self._pel_cache = (now, self.coord.local_fit.params(), self.opt_settings())
         _, p, s = cache
         st = st or {}
-        room, t_out = st.get("t_room"), st.get("t_out")
+        room, t_out = st.get("t_room"), unit_air(st)             # the unit map at the air at the unit
         if room is None or t_out is None:
             return lambda q: None
         rh, irr, wind = st.get("rh"), st.get("irr"), st.get("wind")
@@ -501,5 +501,6 @@ class Planner(Part):
         if p.unit is None:                             # a restored plan before the unit map is loaded
             from ..models.house_model import QMIN_FLOOR_KW
             return QMIN_FLOOR_KW
-        return qmin_at(p, (step or {}).get("t_out", QMIN_FALLBACK_T_OUT), None, (step or {}).get("rh"),
+        air = unit_air(step or {})
+        return qmin_at(p, QMIN_FALLBACK_T_OUT if air is None else air, None, (step or {}).get("rh"),
                        (step or {}).get("t_reading"))

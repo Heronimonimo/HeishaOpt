@@ -26,6 +26,7 @@ import time as _time
 
 from homeassistant.util import dt as dt_util
 
+from ..models.house_model import unit_air
 from ..models.physics import CW
 from ..config import CFG
 from ..const import (SRC_HEX_OUT, SRC_OUTDOOR, SRC_DHW_INSTALLED, SRC_ELEC, SRC_HP_SWITCH, SRC_INLET, SRC_OUTLET, SRC_PUMP, SRC_PUMP_DUTY,
@@ -429,7 +430,7 @@ class Pump(Part):
         p0.unit = self.coord.unit_map.unit_model()                    # the unit map (None before it is loaded: no pump choice then)
         out = []
         for q in LOOP_DT_Q:
-            pc = (pump_choice(p0, self.coord.planner.opt_settings(), q, st0["flow"], st0["t_out"], st0.get("rh"),
+            pc = (pump_choice(p0, self.coord.planner.opt_settings(), q, st0["flow"], unit_air(st0), st0.get("rh"),
                               st0.get("irr"), st0.get("wind")) if steer and st0 and p0.unit is not None else None)
             if pc is not None:
                 lpm = pc[0]

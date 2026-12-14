@@ -11,7 +11,7 @@ from homeassistant.const import EntityCategory
 from .models.model_support import support_of
 from .const import FIT_UNITS, FITTED_KEYS, NUM_BY_KEY, SRC_ALT
 from .models.defrost import OFFSET_MIN_H
-from .models.house_model import emit
+from .models.house_model import emit, unit_air
 from .ha.entity import WpoListeningEntity
 from .ha.states import iso_time as _iso
 from .models.rounding import rnd
@@ -335,9 +335,10 @@ def _table_attrs(c) -> dict:
         flow = st.get("flow") or c.settings["flow_min"]
         q = st.get("q_set") or 0.0
         mid = (mu.bottom_hz() + mu.top_hz()) / 2.0             # heat per Hz in the middle of the Model's range
-        out.update(t_out=st["t_out"], flow=flow, unit_source=mu.source,
-                   cop_now=_r(mu.cop(q or 1.0, st["t_out"], flow, st.get("rh")), "cop"),
-                   heat_per_hz_kw=_r(mu.heat(mid, st["t_out"], flow, st.get("rh")) / mid, "power_kw"),
+        air = unit_air(st)                                     # the map at the air at the unit, as the plan
+        out.update(t_out=st["t_out"], t_air_unit=air, flow=flow, unit_source=mu.source,
+                   cop_now=_r(mu.cop(q or 1.0, air, flow, st.get("rh")), "cop"),
+                   heat_per_hz_kw=_r(mu.heat(mid, air, flow, st.get("rh")) / mid, "power_kw"),
                    hz_range=[mu.bottom_hz(), mu.top_hz()])
     return out
 

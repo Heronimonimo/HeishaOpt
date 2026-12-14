@@ -112,6 +112,16 @@ def local_air(p: Params, irr: float | None, wind: float | None) -> float:
     return p.air_offset + p.air_sun * (irr or 0.0) / 100.0 + p.air_wind * (w - WIND_REF) / 10.0
 
 
+def unit_air(st) -> float | None:
+    """The air at the outdoor unit in a plan step (an optimizer.Step or a plan row): every unit-map lookup for the step
+    is read there (Step.t_air_unit: the forecast + local_air); the house's weather stays the forecast t_out. Without it
+    (a step made before the readings were set, an older stored plan) t_out."""
+    if isinstance(st, dict):
+        v = st.get("t_air_unit")
+        return st.get("t_out") if v is None else v
+    return st.t_out if st.t_air_unit is None else st.t_air_unit
+
+
 def outlet_rise(p: Params, q: float) -> float:
     """K the outlet reads above the heating water's mean while the heat pump gives q kW: half its ΔT at the pump
     flow (Params.loop_dt; 0 without it, or without heat). Measured 72 h to 5 Dec: the outlet fell 2.1 K in the

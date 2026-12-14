@@ -166,6 +166,8 @@ Versioning: from this release calendar versions like Home Assistant (`YYYY.M.P`,
 
 ### Changed
 - Plan: every frequency limit per step goes by the heat pump's own outdoor reading expected in that step (forecast + learned local shift; with the alternative sensor T + offset + slope × T), now also the minimum stable frequency (minimum output) and the maximum where no learned steps are used; the map's heat stays at the forecast air. The steps carry `t_reading` / `t_reading_alt`. Identical without a learned shift.
+- Plan: the unit map is read at the air at the outdoor unit (forecast + learned local shift; `t_air_unit` in the steps) for every lookup of a step (maximum and minimum output, electricity and COP, frequency, pump choice, the power limit), and so are the heat balance and the measured saving's baseline (not when the outdoor source is the heat pump's own sensor); the house keeps the forecast. Before, the plan read the map at the forecast itself. Identical without a learned shift; +1 K at the unit gives about +3 % heat at a frequency and +2 to +8 % COP on the J 5 kW map.
+- Plan: one rule for every frequency-limit lookup (`capacity.plan_reading`: the reading + 0.5 K, whole degrees), now also for the fallback on the Model's rows and steps (`unit_view.min_hz` / `max_hz`).
 - The heating curve is its own part (`coord.heat_curve`: heatpump/heat_curve_live.py); the HeishaMon link keeps the
   writes, the fail-safe and the Installer-settings check, with plain names (`to_dict`, `load`, `tick`, `entity`).
 - The coordinator is composed of parts instead of eleven mixins: `coord.forecast`, `coord.planner`, `coord.local_fit`,
