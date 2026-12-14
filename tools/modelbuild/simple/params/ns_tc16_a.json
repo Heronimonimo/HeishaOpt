@@ -1,0 +1,846 @@
+{
+ "study": "simple_v9d",
+ "seconds": 46.9,
+ "models": [
+  "MXC16J9E8"
+ ],
+ "series": "TC16",
+ "base": null,
+ "free": [
+  "ks",
+  "r0"
+ ],
+ "opt": {
+  "pmax": false,
+  "skip_low": true,
+  "pin_above": 1.9,
+  "pin_plaus": 1.3,
+  "cool": false,
+  "w_cool": 1.0,
+  "dedupe": true,
+  "pan_nofrost": false,
+  "pin_max": "none",
+  "with25": false,
+  "max_steps": "grid",
+  "min_floor": true,
+  "max_ceiling": false,
+  "max_penalty": false,
+  "fit_max_models": [],
+  "pin_max_models": [],
+  "w_voleff": 0.0,
+  "pan_flow": "dt5",
+  "cert": false,
+  "cert_nofrost": false,
+  "km_fix": false,
+  "coil_phys": false,
+  "props": "coolprop",
+  "tmin": -99.0
+ },
+ "xref": 5.0,
+ "w_datasheet": 2000.0,
+ "n_points": 30,
+ "cost": 1.23453,
+ "holdout_model": "",
+ "speed": "",
+ "ridge": 0.05,
+ "selection": null,
+ "free_final": [
+  "ks",
+  "r0"
+ ],
+ "params": {
+  "fan_tie": 0.0,
+  "dform": 3,
+  "b": 3.0,
+  "split": 0.5,
+  "fan_slope": 0.0,
+  "fan_r20": 445.0,
+  "fan_ta": 0.0,
+  "fan_exp": 0.75,
+  "ds_flow": false,
+  "cv_range": [
+   0.01,
+   0.045
+  ],
+  "fw": 3.0,
+  "hzs": 1.0,
+  "sc_mode": 1,
+  "_fixed": [
+   "fw",
+   "hzs"
+  ],
+  "cv": 0.03833505180682996,
+  "e0": 0.95,
+  "e1": 0.5227472246707968,
+  "g": 0.40778323536521177,
+  "d": 1.6142478096189823e-09,
+  "ks": 9.675034122532653e-09,
+  "r0": 4.5
+ },
+ "scores": {
+  "all": {
+   "n": 52,
+   "mape": 11.43,
+   "bias": 0.7
+  },
+  "pan": {
+   "n": 24,
+   "mape": 9.29,
+   "bias": -1.56
+  },
+  "air<=-7": {
+   "n": 24,
+   "mape": 8.17,
+   "bias": 0.49
+  },
+  "MXC16J9E8": {
+   "n": 52,
+   "mape": 11.43,
+   "bias": 0.7
+  },
+  "MXC16J9E8:pan": {
+   "n": 24,
+   "mape": 9.29,
+   "bias": -1.56
+  },
+  "fitted": {
+   "n": 52,
+   "mape": 11.43,
+   "bias": 0.7
+  },
+  "air-7..2": {
+   "n": 11,
+   "mape": 20.19,
+   "bias": 1.64
+  },
+  "air>2": {
+   "n": 17,
+   "mape": 10.38,
+   "bias": 0.4
+  },
+  "kmod": {
+   "n": 17,
+   "mape": 12.77,
+   "bias": 4.33
+  },
+  "MXC16J9E8:kmod": {
+   "n": 17,
+   "mape": 12.77,
+   "bias": 4.33
+  },
+  "kmin": {
+   "n": 11,
+   "mape": 14.04,
+   "bias": 0.03
+  },
+  "MXC16J9E8:kmin": {
+   "n": 11,
+   "mape": 14.04,
+   "bias": 0.03
+  },
+  "atcap": {
+   "n": 2,
+   "mape": 9.56,
+   "bias": 9.56
+  },
+  "MXC16J9E8:atcap": {
+   "n": 2,
+   "mape": 9.56,
+   "bias": 9.56
+  }
+ },
+ "unsolved": 0,
+ "at_current_cap": {},
+ "min_load_heat": {
+  "floor:MXC16J9E8": {
+   "n": 3,
+   "mape": 16.9,
+   "bias": 16.9
+  },
+  "floor:all": {
+   "n": 3,
+   "mape": 16.9,
+   "bias": 16.9
+  },
+  "MXC16J9E8": {
+   "n": 11,
+   "mape": 17.81,
+   "bias": -12.67
+  },
+  "all": {
+   "n": 11,
+   "mape": 17.81,
+   "bias": -12.67
+  }
+ },
+ "atcap_hz": {
+  "MXC16J9E8": {
+   "c": [
+    [
+     -22.0,
+     35.0,
+     112.1,
+     null,
+     5.7
+    ],
+    [
+     -22.0,
+     55.0,
+     66.0,
+     null,
+     13.4
+    ]
+   ]
+  }
+ },
+ "over_current_limit": {},
+ "at_min_floor": {
+  "MXC16J9E8": {
+   "n": 3,
+   "kmod": 3
+  }
+ },
+ "at_max_ceiling": {},
+ "solved_hz": {
+  "MXC16J9E8:pan": [
+   52.3,
+   76.6,
+   139.4
+  ],
+  "MXC16J9E8:kmod": [
+   35.2,
+   74.9,
+   116.1
+  ]
+ },
+ "datasheet": null,
+ "vol_eff_check": {
+  "ratio": 6.75,
+  "model": {
+   "30.0": 0.837,
+   "60.0": 0.837,
+   "90.0": 0.837
+  },
+  "map": {
+   "30.0": 0.87,
+   "60.0": 0.85,
+   "90.0": 0.87
+  },
+  "band": [
+   0.86,
+   0.88
+  ],
+  "in_band": false,
+  "source": "GMCC KTN150D42UFZ (R32 rotary) map: Te -10 / Tc 60 C, 30/60/90 Hz: 0.87/0.85/0.87"
+ },
+ "climate_scores": {
+  "hours": {
+   "MXC16J9E8": {
+    "n": 52,
+    "n_out": 13,
+    "mape": 14.07,
+    "bias": 0.27
+   },
+   "MXC16J9E8:keymark": {
+    "n": 28,
+    "n_out": 4,
+    "mape": 16.65,
+    "bias": 3.46
+   },
+   "MXC16J9E8:pan": {
+    "n": 24,
+    "n_out": 9,
+    "mape": 10.84,
+    "bias": -3.72
+   },
+   "all": {
+    "n": 52,
+    "n_out": 13,
+    "mape": 14.07,
+    "bias": 0.27
+   },
+   "keymark": {
+    "n": 28,
+    "n_out": 4,
+    "mape": 16.65,
+    "bias": 3.46
+   },
+   "pan": {
+    "n": 24,
+    "n_out": 9,
+    "mape": 10.84,
+    "bias": -3.72
+   }
+  },
+  "energy": {
+   "MXC16J9E8": {
+    "n": 52,
+    "n_out": 13,
+    "mape": 15.05,
+    "bias": -0.06
+   },
+   "MXC16J9E8:keymark": {
+    "n": 28,
+    "n_out": 4,
+    "mape": 18.55,
+    "bias": 5.26
+   },
+   "MXC16J9E8:pan": {
+    "n": 24,
+    "n_out": 9,
+    "mape": 11.23,
+    "bias": -5.84
+   },
+   "all": {
+    "n": 52,
+    "n_out": 13,
+    "mape": 15.05,
+    "bias": -0.06
+   },
+   "keymark": {
+    "n": 28,
+    "n_out": 4,
+    "mape": 18.55,
+    "bias": 5.26
+   },
+   "pan": {
+    "n": 24,
+    "n_out": 9,
+    "mape": 11.23,
+    "bias": -5.84
+   }
+  },
+  "climate": "average"
+ },
+ "points": [
+  {
+   "model": "MXC16J9E8",
+   "src": "pan",
+   "ta": -20.0,
+   "tw": 25.0,
+   "q": 16.0,
+   "p": 7.4,
+   "p_model": 6.6538,
+   "hz_model": 135.82
+  },
+  {
+   "model": "MXC16J9E8",
+   "src": "pan",
+   "ta": -20.0,
+   "tw": 35.0,
+   "q": 16.0,
+   "p": 8.4,
+   "p_model": 7.9257,
+   "hz_model": 115.97
+  },
+  {
+   "model": "MXC16J9E8",
+   "src": "pan",
+   "ta": -20.0,
+   "tw": 45.0,
+   "q": 16.0,
+   "p": 10.0,
+   "p_model": 11.5214,
+   "hz_model": 83.0
+  },
+  {
+   "model": "MXC16J9E8",
+   "src": "pan",
+   "ta": -20.0,
+   "tw": 55.0,
+   "q": 14.0,
+   "p": 10.3,
+   "p_model": 11.132,
+   "hz_model": 63.9
+  },
+  {
+   "model": "MXC16J9E8",
+   "src": "pan",
+   "ta": -15.0,
+   "tw": 25.0,
+   "q": 15.3,
+   "p": 6.1,
+   "p_model": 5.9317,
+   "hz_model": 125.85
+  },
+  {
+   "model": "MXC16J9E8",
+   "src": "pan",
+   "ta": -15.0,
+   "tw": 35.0,
+   "q": 16.0,
+   "p": 6.91,
+   "p_model": 7.1531,
+   "hz_model": 112.75
+  },
+  {
+   "model": "MXC16J9E8",
+   "src": "pan",
+   "ta": -15.0,
+   "tw": 45.0,
+   "q": 16.0,
+   "p": 8.44,
+   "p_model": 8.6456,
+   "hz_model": 96.6
+  },
+  {
+   "model": "MXC16J9E8",
+   "src": "pan",
+   "ta": -15.0,
+   "tw": 55.0,
+   "q": 16.0,
+   "p": 9.97,
+   "p_model": 12.1416,
+   "hz_model": 65.99
+  },
+  {
+   "model": "MXC16J9E8",
+   "src": "pan",
+   "ta": -15.0,
+   "tw": 60.0,
+   "q": 14.0,
+   "p": 10.6,
+   "p_model": 11.1421,
+   "hz_model": 52.33
+  },
+  {
+   "model": "MXC16J9E8",
+   "src": "pan",
+   "ta": -7.0,
+   "tw": 25.0,
+   "q": 19.0,
+   "p": 6.6,
+   "p_model": 6.4647,
+   "hz_model": 139.38
+  },
+  {
+   "model": "MXC16J9E8",
+   "src": "pan",
+   "ta": -7.0,
+   "tw": 35.0,
+   "q": 16.0,
+   "p": 6.7,
+   "p_model": 5.9345,
+   "hz_model": 101.63
+  },
+  {
+   "model": "MXC16J9E8",
+   "src": "pan",
+   "ta": -7.0,
+   "tw": 45.0,
+   "q": 16.0,
+   "p": 7.85,
+   "p_model": 7.2267,
+   "hz_model": 92.67
+  },
+  {
+   "model": "MXC16J9E8",
+   "src": "pan",
+   "ta": -7.0,
+   "tw": 55.0,
+   "q": 16.0,
+   "p": 9.33,
+   "p_model": 8.5653,
+   "hz_model": 81.13
+  },
+  {
+   "model": "MXC16J9E8",
+   "src": "pan",
+   "ta": -7.0,
+   "tw": 60.0,
+   "q": 15.0,
+   "p": 9.7,
+   "p_model": 8.845,
+   "hz_model": 70.53
+  },
+  {
+   "model": "MXC16J9E8",
+   "src": "pan",
+   "ta": 2.0,
+   "tw": 25.0,
+   "q": 20.6,
+   "p": 5.35,
+   "p_model": 5.2785,
+   "hz_model": 112.55
+  },
+  {
+   "model": "MXC16J9E8",
+   "src": "pan",
+   "ta": 2.0,
+   "tw": 35.0,
+   "q": 16.0,
+   "p": 5.16,
+   "p_model": 4.3917,
+   "hz_model": 76.58
+  },
+  {
+   "model": "MXC16J9E8",
+   "src": "pan",
+   "ta": 2.0,
+   "tw": 45.0,
+   "q": 16.0,
+   "p": 6.4,
+   "p_model": 5.3713,
+   "hz_model": 75.5
+  },
+  {
+   "model": "MXC16J9E8",
+   "src": "pan",
+   "ta": 2.0,
+   "tw": 55.0,
+   "q": 16.0,
+   "p": 7.72,
+   "p_model": 6.6002,
+   "hz_model": 72.89
+  },
+  {
+   "model": "MXC16J9E8",
+   "src": "pan",
+   "ta": 2.0,
+   "tw": 60.0,
+   "q": 16.0,
+   "p": 9.2,
+   "p_model": 7.3221,
+   "hz_model": 70.78
+  },
+  {
+   "model": "MXC16J9E8",
+   "src": "pan",
+   "ta": 7.0,
+   "tw": 25.0,
+   "q": 16.0,
+   "p": 2.8,
+   "p_model": 3.2092,
+   "hz_model": 64.64
+  },
+  {
+   "model": "MXC16J9E8",
+   "src": "pan",
+   "ta": 7.0,
+   "tw": 35.0,
+   "q": 16.0,
+   "p": 3.347354988408403,
+   "p_model": 3.8569,
+   "hz_model": 65.27
+  },
+  {
+   "model": "MXC16J9E8",
+   "src": "pan",
+   "ta": 7.0,
+   "tw": 45.0,
+   "q": 16.0,
+   "p": 4.55,
+   "p_model": 4.6731,
+   "hz_model": 65.44
+  },
+  {
+   "model": "MXC16J9E8",
+   "src": "pan",
+   "ta": 7.0,
+   "tw": 55.0,
+   "q": 16.0,
+   "p": 5.407354988408402,
+   "p_model": 5.6261,
+   "hz_model": 63.98
+  },
+  {
+   "model": "MXC16J9E8",
+   "src": "pan",
+   "ta": 7.0,
+   "tw": 60.0,
+   "q": 15.6,
+   "p": 6.5,
+   "p_model": 6.1096,
+   "hz_model": 62.35
+  },
+  {
+   "model": "MXC16J9E8",
+   "src": "kmod",
+   "ta": -7.0,
+   "tw": 34.0,
+   "q": 11.5,
+   "p": 4.036654988408403,
+   "p_model": 3.6418,
+   "hz_model": 67.83
+  },
+  {
+   "model": "MXC16J9E8",
+   "src": "kmod",
+   "ta": 2.0,
+   "tw": 30.0,
+   "q": 7.0,
+   "p": 1.3574549884084028,
+   "p_model": 1.831,
+   "hz_model": 35.0
+  },
+  {
+   "model": "MXC16J9E8",
+   "src": "kmin",
+   "ta": 7.0,
+   "tw": 27.0,
+   "q": 8.0,
+   "p": 1.215854988408403,
+   "p_model": 1.1137,
+   "hz_model": 19.0
+  },
+  {
+   "model": "MXC16J9E8",
+   "src": "kmin",
+   "ta": 12.0,
+   "tw": 24.0,
+   "q": 9.3,
+   "p": 1.0848549884084029,
+   "p_model": 1.1731,
+   "hz_model": 19.0
+  },
+  {
+   "model": "MXC16J9E8",
+   "src": "kmod",
+   "ta": -10.0,
+   "tw": 35.0,
+   "q": 13.0,
+   "p": 4.592154988408403,
+   "p_model": 4.6987,
+   "hz_model": 82.75
+  },
+  {
+   "model": "MXC16J9E8",
+   "src": "kmod",
+   "ta": -7.0,
+   "tw": 52.0,
+   "q": 14.2,
+   "p": 7.411754988408403,
+   "p_model": 7.003,
+   "hz_model": 74.88
+  },
+  {
+   "model": "MXC16J9E8",
+   "src": "kmod",
+   "ta": 2.0,
+   "tw": 42.0,
+   "q": 8.6,
+   "p": 2.383454988408403,
+   "p_model": 2.27,
+   "hz_model": 35.0
+  },
+  {
+   "model": "MXC16J9E8",
+   "src": "kmin",
+   "ta": 7.0,
+   "tw": 36.0,
+   "q": 7.9,
+   "p": 1.6402549884084028,
+   "p_model": 1.2452,
+   "hz_model": 19.0
+  },
+  {
+   "model": "MXC16J9E8",
+   "src": "kmin",
+   "ta": 12.0,
+   "tw": 30.0,
+   "q": 9.2,
+   "p": 1.4650549884084028,
+   "p_model": 1.2436,
+   "hz_model": 19.0
+  },
+  {
+   "model": "MXC16J9E8",
+   "src": "kmod",
+   "ta": -10.0,
+   "tw": 55.0,
+   "q": 16.0,
+   "p": 9.358154988408403,
+   "p_model": 9.1516,
+   "hz_model": 79.89
+  },
+  {
+   "model": "MXC16J9E8",
+   "src": "kmod",
+   "ta": -7.0,
+   "tw": 30.0,
+   "q": 11.5,
+   "p": 4.052454988408403,
+   "p_model": 3.3369,
+   "hz_model": 68.27
+  },
+  {
+   "model": "MXC16J9E8",
+   "src": "kmod",
+   "ta": 2.0,
+   "tw": 27.0,
+   "q": 7.1,
+   "p": 1.1860549884084028,
+   "p_model": 1.744,
+   "hz_model": 35.0
+  },
+  {
+   "model": "MXC16J9E8",
+   "src": "kmin",
+   "ta": 7.0,
+   "tw": 25.0,
+   "q": 8.0,
+   "p": 1.0671549884084028,
+   "p_model": 1.0885,
+   "hz_model": 19.0
+  },
+  {
+   "model": "MXC16J9E8",
+   "src": "kmin",
+   "ta": 12.0,
+   "tw": 24.0,
+   "q": 9.1,
+   "p": 1.0062549884084029,
+   "p_model": 1.1736,
+   "hz_model": 19.0
+  },
+  {
+   "model": "MXC16J9E8",
+   "src": "kmod",
+   "ta": -22.0,
+   "tw": 35.0,
+   "q": 15.3,
+   "p": 7.787854988408403,
+   "p_model": 8.2302,
+   "hz_model": 112.09
+  },
+  {
+   "model": "MXC16J9E8",
+   "src": "kmod",
+   "ta": -15.0,
+   "tw": 32.0,
+   "q": 15.5,
+   "p": 6.182354988408403,
+   "p_model": 6.8239,
+   "hz_model": 116.08
+  },
+  {
+   "model": "MXC16J9E8",
+   "src": "kmod",
+   "ta": -7.0,
+   "tw": 44.0,
+   "q": 10.9,
+   "p": 4.018554988408403,
+   "p_model": 4.2184,
+   "hz_model": 61.18
+  },
+  {
+   "model": "MXC16J9E8",
+   "src": "kmin",
+   "ta": 2.0,
+   "tw": 37.0,
+   "q": 6.8,
+   "p": 1.4901549884084029,
+   "p_model": 2.0581,
+   "hz_model": 35.0
+  },
+  {
+   "model": "MXC16J9E8",
+   "src": "kmin",
+   "ta": 7.0,
+   "tw": 32.0,
+   "q": 7.9,
+   "p": 1.3748549884084027,
+   "p_model": 1.1821,
+   "hz_model": 19.0
+  },
+  {
+   "model": "MXC16J9E8",
+   "src": "kmin",
+   "ta": 12.0,
+   "tw": 28.0,
+   "q": 9.0,
+   "p": 1.2336549884084027,
+   "p_model": 1.218,
+   "hz_model": 19.0
+  },
+  {
+   "model": "MXC16J9E8",
+   "src": "kmod",
+   "ta": -22.0,
+   "tw": 55.0,
+   "q": 13.4,
+   "p": 9.417654988408403,
+   "p_model": 10.6826,
+   "hz_model": 66.02
+  },
+  {
+   "model": "MXC16J9E8",
+   "src": "kmod",
+   "ta": -15.0,
+   "tw": 49.0,
+   "q": 14.7,
+   "p": 7.810154988408403,
+   "p_model": 8.6702,
+   "hz_model": 81.65
+  },
+  {
+   "model": "MXC16J9E8",
+   "src": "kmod",
+   "ta": 2.0,
+   "tw": 35.0,
+   "q": 16.0,
+   "p": 5.182754988408403,
+   "p_model": 4.3917,
+   "hz_model": 76.58
+  },
+  {
+   "model": "MXC16J9E8",
+   "src": "kmod",
+   "ta": 7.0,
+   "tw": 31.0,
+   "q": 10.3,
+   "p": 1.7434549884084027,
+   "p_model": 2.0165,
+   "hz_model": 35.24
+  },
+  {
+   "model": "MXC16J9E8",
+   "src": "kmin",
+   "ta": 12.0,
+   "tw": 26.0,
+   "q": 9.1,
+   "p": 1.062554988408403,
+   "p_model": 1.1958,
+   "hz_model": 19.0
+  },
+  {
+   "model": "MXC16J9E8",
+   "src": "kmod",
+   "ta": 2.0,
+   "tw": 55.0,
+   "q": 16.0,
+   "p": 7.659154988408403,
+   "p_model": 6.5267,
+   "hz_model": 71.9
+  },
+  {
+   "model": "MXC16J9E8",
+   "src": "kmod",
+   "ta": 7.0,
+   "tw": 46.0,
+   "q": 10.3,
+   "p": 2.700654988408403,
+   "p_model": 2.6528,
+   "hz_model": 36.64
+  },
+  {
+   "model": "MXC16J9E8",
+   "src": "kmin",
+   "ta": 12.0,
+   "tw": 34.0,
+   "q": 8.9,
+   "p": 1.5156549884084027,
+   "p_model": 1.3009,
+   "hz_model": 19.0
+  }
+ ],
+ "props_cache_check": {
+  "max_score_diff": 0.0,
+  "all_exact": {
+   "n": 52,
+   "mape": 11.43,
+   "bias": 0.7
+  },
+  "ok": true
+ }
+}

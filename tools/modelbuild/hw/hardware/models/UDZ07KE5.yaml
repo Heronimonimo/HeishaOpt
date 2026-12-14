@@ -102,6 +102,13 @@ pump:
   max_flow_l_per_min:
     value: null
     note: "the pump curve is in history/measured_history.py / a measured curve (docs/pump-duty.md)"
+  # EN 14511 (ADR-0010): the Internal pump share of a KEYMARK point is computed from these two at the rated flow
+  rated_flow_lpm:
+    value: 20.1
+    source: "the rated heat 7.0 kW at ΔT 5 K (EN 14511 A7/W35): PAPAMY2306062CE's tables print 9.2 l/min for every size (the 3 kW value); the pump chart p.171 gives 20.06 (7 kW) and 25.8 (9 kW) heating, the same rule"
+  internal_pressure_drop_kpa:
+    value: 18.0
+    source: "PAPAMY2306062CE §Specifications: Internal Pressure Differential, Heating 18 kPa (WH-UDZ07KE5)"
 table_points:
   # Manufacturer table points (ADR-0006, tools/modelbuild/table_points.py): every point with its source.
   # sources: one entry per document (id, kind panasonic / keymark, the reference); points: src = the source id.

@@ -1,0 +1,89 @@
+# Round NS1 (14 Dec 2026, owner: "try to add these also"): the first fits of four new Series on KEYMARK points cleaned
+# of the Auxiliary loads (ADR-0010), with the rated A7 points (--sources keymark); the maximum frequency is not known
+# for any of their Models (max_hz null: --skip-low-maxhz --no-max-ceiling --no-max-penalty). Run locally.
+# Whole-unit errors (model + Auxiliary loads against the printed point), KEYMARK / Panasonic held out:
+#   JS (split J 7/9 kW)      a 4.05 / 4.42 %   b 4.07 / 4.54 %      kept: ns_js_a
+#   JS5 (split J 3/5 kW)     a 8.13 / 5.67 %   b 7.84 / 5.70 %      kept: ns_js5_b
+#   TC16 (T-CAP J 16 kW)     a 11.89 / 9.34 %  b 12.28 / 14.77 %    kept: ns_tc16_a
+#   K (split K 5/7/9 kW)     a 6.59 / 4.79 %   b 6.53 / 4.66 %      kept: ns_k_b
+#   K with the UDZ03KE5 (k3): 13.0 / 8.3 %, the UDZ03 22 %: its compressor (9RD138, 13.8 cm3) is not the Series' 22 cm3;
+#   it needs a Series of its own. The T-CAP K (TCK) is not fitted: no minimum frequency is known for its Models.
+round: "NS1"
+props: "coolprop"
+note: "NS1 (14 Dec 2026): first fits of JS, JS5, TC16 and K on cleaned points (ADR-0010); tables only."
+series: "L"
+rows: 0
+outer: 1
+jobs:
+  - name: "NS1-JS-A"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models UD09JE5,UD07JE5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 2000 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --no-max-ceiling --no-max-penalty --cv-range 0.01,0.045 --sources keymark --fix fw=3,hzs=1 --free ks,r0"
+    extra: ""
+  - name: "NS1-JS-B"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models UD09JE5,UD07JE5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 2000 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --no-max-ceiling --no-max-penalty --cv-range 0.01,0.045 --sources keymark --fix fw=3 --free ks,r0,hzs"
+    extra: ""
+  - name: "NS1-JS5-A"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models UD05JE5,UD03JE5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 2000 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --no-max-ceiling --no-max-penalty --cv-range 0.01,0.045 --sources keymark --fix fw=3,hzs=1 --free ks,r0"
+    extra: ""
+  - name: "NS1-JS5-B"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models UD05JE5,UD03JE5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 2000 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --no-max-ceiling --no-max-penalty --cv-range 0.01,0.045 --sources keymark --fix fw=3 --free ks,r0,hzs"
+    extra: ""
+  - name: "NS1-TC16-A"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MXC16J9E8 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 2000 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --no-max-ceiling --no-max-penalty --cv-range 0.01,0.045 --sources keymark --fix fw=3,hzs=1 --free ks,r0"
+    extra: ""
+  - name: "NS1-TC16-B"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MXC16J9E8 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 2000 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --no-max-ceiling --no-max-penalty --cv-range 0.01,0.045 --sources keymark --fix fw=3 --free ks,r0,hzs"
+    extra: ""
+  - name: "NS1-K-A"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models UDZ07KE5,UDZ05KE5,UDZ09KE5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 2000 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --no-max-ceiling --no-max-penalty --cv-range 0.01,0.045 --sources keymark --fix fw=3,hzs=1 --free ks,r0"
+    extra: ""
+  - name: "NS1-K-B"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models UDZ07KE5,UDZ05KE5,UDZ09KE5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 2000 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --no-max-ceiling --no-max-penalty --cv-range 0.01,0.045 --sources keymark --fix fw=3 --free ks,r0,hzs"
+    extra: ""
+  - name: "NS1-K3-A"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models UDZ07KE5,UDZ05KE5,UDZ09KE5,UDZ03KE5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 2000 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --no-max-ceiling --no-max-penalty --cv-range 0.01,0.045 --sources keymark --fix fw=3,hzs=1 --free ks,r0"
+    extra: ""
