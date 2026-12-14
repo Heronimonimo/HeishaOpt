@@ -104,8 +104,8 @@ def load(data: bytes, entry: dict, **kw) -> MapUnit:
     if why:
         raise ValueError(why)
     head, vals = parse(data)
-    if not isinstance(head.get("electronics_kw_included"), (int, float)):
-        raise ValueError("map header has no electronics_kw_included (a map from before 2026.12.11-3: rebuild it)")
+    if not isinstance((head.get("aux_loads") or {}).get("electronics_kw"), (int, float)):
+        raise ValueError("map header has no aux_loads.electronics_kw (ADR-0010: rebuild the map)")
     ver = (entry.get("map") or {}).get("version")
     if head.get("code") != entry.get("code") or head.get("map_version") != ver:
         raise ValueError(f"map is {head.get('code')} {head.get('map_version')}, the manifest says "

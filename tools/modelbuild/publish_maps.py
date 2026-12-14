@@ -10,7 +10,8 @@ integration's maps/manifest.json (map_manifest.py), done by the model-build work
 Per map: the file goes to <Series>/<code>-<version>.map.gz (the Model's older files there are removed: installs keep
 working, their URLs are pinned to an older commit of the branch), its entry in the branch's index.json (the maps
 index: the branch's own list of its maps, not the integration's manifest) is replaced (from the map's own header: name, Model, Series, version, size, SHA-256, points, build time, source, interpolation error), and
-README.md gets a row for a new map version. All maps of one publish share one map version. Prints a JSON summary
+README.md gets a row for a new map version. All maps of one publish share one map version. A map whose header
+frequency limits differ from its Model file's (the one source, ADR-0010) is refused: nothing is published. Prints a JSON summary
 (version, codes, commit message) for the workflow."""
 from __future__ import annotations
 
@@ -68,13 +69,33 @@ def readme_row(version: str, maps: list[dict], note: str, run: str | None) -> st
     return f'| {version} | {where} | {note or ""} |'
 
 
-def publish(artifacts: str, maps_dir: str, note: str = '', run: str | None = None, force: bool = False) -> dict:
+def frequency_mismatch(found: list, hardware: str = core.HARDWARE) -> list[str]:
+    """The maps whose header frequency limits differ from their Model file's (or that have no Model file)."""
+    off = []
+    for head, _data, name in found:
+        path = os.path.join(hardware, 'models', f"{head.get('code')}.yaml")
+        if not os.path.exists(path):
+            off.append(f'{name}: no Model file')
+            continue
+        want = core.frequency_header(core.load_module('config').load(path))
+        bad = [k for k, v in want.items() if head.get(k) != v]
+        if bad:
+            off.append(f"{name}: {', '.join(bad)}")
+    return off
+
+
+def publish(artifacts: str, maps_dir: str, note: str = '', run: str | None = None, force: bool = False,
+            hardware: str = core.HARDWARE) -> dict:
     found = collect(artifacts)
+    off = frequency_mismatch(found, hardware)
+    if off:
+        raise SystemExit('the frequency limits differ from the Model file (its one source, ADR-0010): '
+                         + '; '.join(off) + ': rebuild these maps')
     version = found[0][0]['map_version']
     man_path, old_path = os.path.join(maps_dir, INDEX), os.path.join(maps_dir, OLD_INDEX)
     if not os.path.exists(man_path) and os.path.exists(old_path):
         os.replace(old_path, man_path)                         # the index under its old name: renamed once
-    man = {'format': 1, 'maps': []}
+    man = {'format': 1, 'maps': []}                            # the index's own format (not the maps')
     if os.path.exists(man_path):
         with open(man_path, encoding='utf-8') as f:
             man = json.load(f)

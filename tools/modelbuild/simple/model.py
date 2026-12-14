@@ -123,6 +123,9 @@ import time
 from . import cycle as v9
 from . import fan_curve as v9c
 from . import props as PX
+from .. import aux_loads as AUX
+
+CW_LPM = 4.186 / 60.0          # kW per (l/min · K): water's heat capacity per flow
 
 SC, SH = v9.SC, v9.SH     # V, HZS, DS and the refrigerant: the Series' (apply_series); states: props.py (CoolProp)
 BASE = ('cv', 'e0', 'e1', 'g', 'd')
@@ -264,6 +267,15 @@ def cert_a2w35(model):
     """Panasonic's EN 14511 A2/W35 declaration (heat kW, COP) from the Model file; None when not there."""
     q, c = _hv(model, 'en14511_a2w35_heat_kw'), _hv(model, 'en14511_a2w35_cop')
     return (float(q), float(c)) if q is not None and c is not None else None
+
+
+def km_excluded(model, x) -> bool:
+    """A KEYMARK point the Model file excludes from the fit (keymark_exclusions: climate and application, with the
+    reason; ADR-0010)."""
+    for r in (_models().get(model) or {}).get('keymark_exclusions') or []:
+        if x.get('climate') == r.get('climate') and x.get('application') == r.get('application'):
+            return True
+    return False
 
 
 def km_fix(model, ta, tw):
@@ -469,7 +481,7 @@ def power_at_max(par, x, xref):
     run = lambda f: power(par, x['q'], x['ta'], x['tw'], x['rh'], xref, f_fixed=f, model=x['model'], tret=x.get('tret'))
     p, qq, te = run(fm)
     if par.get('pfac') and current_limit_a(x['model']):   # the current limit: electricity at most 230 V x X x pfac
-        plim = 0.230 * current_limit_a(x['model']) * par['pfac']
+        plim = 0.230 * current_limit_a(x['model']) * par['pfac'] - x.get('sb_kw', 0.0)   # less the Electronics
         if p > plim:
             lo, hi = 15.0, fm
             for _ in range(10):
@@ -559,13 +571,14 @@ def defrost_kw(par, pcomp, ta, rh, ts, geff, nofrost=False):
     return pcomp * lo / (1 - lo)
 
 
-ELECTRONICS_KW = 0.010   # kW: the electronics term every fit ran with; the unit maps use the Model file's level
+COOL_ELECTRONICS_KW = 0.010   # kW: the cooling fit's electronics term (the Panasonic cooling table as printed)
 
 
 def power(par, q, ta, tw, rh, xref=5.0, f_fixed=None, gs=None, model=None, tret=None, nofrost=False,
           electronics_kw=None):
     """(electricity kW, frequency Hz, Te °C); with f_fixed: (electricity, heat at f_fixed, Te). electronics_kw: the
-    unit's electronics while running (the unit maps pass the Model file's level); None: ELECTRONICS_KW, the fits' term."""
+    unit's electronics while running, kW: none by default (the Map electricity, ADR-0010: the fit's KEYMARK points
+    have the Auxiliary loads taken off, aux_loads.py)."""
     x = q / xref
     b, sp = par['b'], par.get('split', 0.5)
     tc = cond_temp(par, q, tw, tret, xref)
@@ -600,7 +613,7 @@ def power(par, q, ta, tw, rh, xref=5.0, f_fixed=None, gs=None, model=None, tret=
         pcomp += par['kcu'] * rcu * (50.0 * phz) ** 2
     if par.get('frte') is not None:              # frost keyed to the fin surface: Te + δ
         ts = te + par['frte']
-    el = ELECTRONICS_KW if electronics_kw is None else electronics_kw
+    el = 0.0 if electronics_kw is None else electronics_kw
     p = pcomp + defrost_kw(par, pcomp, ta, rh, ts, geff, nofrost) + fan + el
     return (p, f, te) if not f_fixed else (p, qq, te)
 
@@ -631,7 +644,7 @@ def power_cool(par, q, ta, tw, xref=5.0, model=None):
     fan = min(0.200, par.get('fan0', 0.020) * (rpm(par, f, ta, model) * cool_fan_ratio(model) / 520.0) ** 3)
     pcomp = f * phz
     pcomp += par.get('pf', 0.0) * f / 50.0 + par.get('wl', 0.0) + par.get('kq', 0.0) * pcomp * pcomp
-    return pcomp + fan + ELECTRONICS_KW, f
+    return pcomp + fan + COOL_ELECTRONICS_KW, f
 
 
 def datasheet(par):
@@ -873,8 +886,9 @@ def cost(par, pts, xref, w_ds):
                 mx = fmax_nominal(par, x)
             if f > mx * 1.03 and not (OPT['skip_low'] and x.get('maxconf') == 'low') and OPT.get('max_penalty', True):
                 s += (math.log(f / mx) * 3) ** 2
-        if OPT['pmax'] and x.get('pmax') and p > x['pmax'] * 1.02:
-            s += (math.log(p / x['pmax']) * 3) ** 2
+        pu = p + x.get('sb_kw', 0.0)                 # the unit's input: the Map electricity + the Electronics
+        if OPT['pmax'] and x.get('pmax') and pu > x['pmax'] * 1.02:
+            s += (math.log(pu / x['pmax']) * 3) ** 2
     if OPT.get('w_voleff'):                          # --w-voleff: the reference map's η_vol as a soft anchor
         vc = vol_eff_check(par, raw=True)
         if vc:
@@ -889,11 +903,33 @@ def cost(par, pts, xref, w_ds):
 
 
 
+def clean_point(x: dict) -> None:
+    """Take the Auxiliary loads (aux_loads.py: the Electronics, the Internal pump share, the Unit heaters taken as on)
+    off a KEYMARK point (also the EN 14511 rated points the Panasonic table repeats): its 'p' becomes the Map
+    electricity the fit compares with, 'p_printed' keeps the certificate's. A Panasonic point is never fitted on its
+    electricity (its basis is not stated; ADR-0010, from the refit rounds on): 'p_clean' holds it cleaned the same way,
+    for the reports. 'sb_kw': the Electronics, for the whole-unit limits (current limit, maximum input)."""
+    if x['src'] == 'cool':
+        return
+    x['sb_kw'] = AUX.standby_kw(x['model'])
+    lpm = x['q'] / (CW_LPM * (x['tw'] - x['tret'])) if x.get('tret') is not None and x['tw'] > x['tret'] else None
+    aux = AUX.keymark_aux_kw(x['model'], x['ta'], lpm)
+    x['p_printed'], x['aux_kw'] = x['p'], aux
+    if x['src'] in ('kmod', 'kmin') or x.get('rated') or x.get('cert'):
+        if not x['p'] - aux > 0:
+            raise ValueError(f"{x['model']} at {x['ta']} / {x['tw']} C: {x['p']} kW is not above its Auxiliary loads "
+                             f"{aux:.4f} kW")
+        x['p'] -= aux
+    else:
+        x['p_clean'] = x['p'] - aux
+
+
 def load_points(models):
     pts = []
     for m in models:
         p, lim = v9.read_model(m, 30.0 if OPT.get('with25') else 15.0)
         p = [x for x in p if x['ta'] <= 15 or x['src'] == 'pan']
+        p = [x for x in p if x['src'] == 'pan' or not km_excluded(m, x)]
         txt = open(os.path.join(v9.ROOT, 'tools/modelbuild/hw/hardware/models', f'{m}.yaml')).read()
         conf = 'low' if 'max_hz_confidence: "low"' in txt else 'medium'
         import re as _re
@@ -946,6 +982,8 @@ def load_points(models):
             kept += [x for x in mine if x['src'] == 'pan' or key(x) not in seen]
             seen |= {key(x) for x in mine if x['src'] != 'pan'}
         pts = kept
+    for x in pts:                                    # the Auxiliary loads off every KEYMARK point (ADR-0010)
+        clean_point(x)
     for x in pts:                                    # KEYMARK at-capacity points (heat < 0.9 x building load): tagged
         x['atcap'] = x['src'] == 'kmod' and bool(x.get('load')) and x['q'] < 0.9 * x['load']   # whether pinned or not
     pm = OPT.get('pin_max', 'none')
@@ -1051,14 +1089,14 @@ def summarize(par, pts, xref):
             atcap.setdefault(x['model'], {}).setdefault(band, []).append(
                 [x['ta'], x['tw'], round(f, 1) if f else None, file_max(x), round(100 * (p / x['p'] - 1), 1) if p else None])
         il = current_limit_a(x['model'])
-        if p and il and x['src'] != 'cool' and p > 0.230 * il:   # electricity above 230 V x the current limit
+        if p and il and x['src'] != 'cool' and p + x.get('sb_kw', 0.0) > 0.230 * il:   # above 230 V x the limit
             over_i.setdefault(x['model'], []).append([x['src'], x['ta'], x['tw'], round(p, 3)])
     ds = datasheet(par)
     vchk = vol_eff_check(par)
     cscore = climate_scores(res)
     at_cap = {}
     for x, p, f, qq in res:
-        if x.get('pmax') and x['p'] >= 0.97 * x['pmax']:
+        if x.get('pmax') and x.get('p_printed', x['p']) >= 0.97 * x['pmax']:   # the unit's whole input
             at_cap.setdefault(x['model'], []).append([x['ta'], x['tw'], x['q'], x['p'], round(p, 3) if p else None,
                                                       round(f, 1) if f else None])
     return {'scores': {k: v9c._grp(v) for k, v in groups.items()}, 'unsolved': bad, 'at_current_cap': at_cap,

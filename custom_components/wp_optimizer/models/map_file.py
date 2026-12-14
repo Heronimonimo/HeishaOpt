@@ -3,9 +3,10 @@ the model build (tools/modelbuild/build_maps.py writes with write() and column()
 parse() and MapUnit): what is validated is what ships.
 
 File: gzip of one JSON header line, then little-endian float32 values, [heat kW, electricity kW] per grid point, the
-axes in the header's "order" (rh, lpm, air, ret, hz; hz fastest). The electricity is the unit's without the pump:
-compressor + outdoor fan + electronics, the header's electronics_kw_included being the level the build solved with;
-the pump (from its flow) is added by the lookup. The defrosts are in the map on average.
+axes in the header's "order" (rh, lpm, air, ret, hz; hz fastest). Format 2 (ADR-0010; format 1 is refused): the
+electricity is the Map electricity, the refrigerant cycle alone (compressor with its inverter, outdoor fan, the
+defrosts on average); the header's aux_loads declares the Auxiliary loads (the Electronics, the pump's data, the Unit
+heaters) and column_end names the rules below. MapUnit.by_heat adds the Electronics and the pump (from its flow).
 
 The column-end rules (one column = every Hz at one humidity, flow, air and return), written by column() and read by
 MapUnit:
@@ -32,7 +33,8 @@ from collections.abc import Callable
 from .unit_view import BY_HEAT_ITER, CW, DEFAULT_LPM, REF_FLOW, RH_DEFAULT, _Unit
 
 SOURCE_MAP = "unit map"
-FORMAT = 1
+FORMAT = 2
+COLUMN_END = "nan-ends; at-limit-fill"      # the rules column() writes (the header's column_end)
 
 
 def column(hzs, solve: Callable[[float], tuple[float, float]], plim: float | None) -> list[float]:
@@ -73,7 +75,9 @@ def parse(data: bytes) -> tuple[dict, array.array]:
     nl = raw.index(b"\n")
     head = json.loads(raw[:nl])
     if head.get("format") != FORMAT:
-        raise ValueError(f"map format {head.get('format')} (expected {FORMAT})")
+        raise ValueError(f"map format {head.get('format')} (expected {FORMAT}: rebuild the map)")
+    if head.get("column_end", COLUMN_END) != COLUMN_END:
+        raise ValueError(f"map column rules {head.get('column_end')!r} (expected {COLUMN_END!r})")
     vals = array.array("f")
     vals.frombytes(raw[nl + 1:])
     if sys.byteorder != "little":
@@ -107,18 +111,20 @@ def _w(xs: tuple, x: float) -> tuple[tuple[int, float], ...]:
 
 class MapUnit(_Unit):
     """The heat pump from its unit map. lpm: the flow for lookups without one (the pump's usual flow); pump_kw: the
-    pump's electricity at a flow; electronics_kw: electricity added on top of the map's values (default none: the
-    map's values hold the electronics, header electronics_kw_included)."""
+    pump's electricity at a flow; electronics_kw: the Electronics added to the Map electricity (None: the header's
+    aux_loads.electronics_kw, 0 without one)."""
     source = SOURCE_MAP
 
     def __init__(self, head: dict, vals: array.array, entry: dict | None = None, limits=None, lpm: float = DEFAULT_LPM,
-                 pump_kw=None, electronics_kw: float = 0.0) -> None:
+                 pump_kw=None, electronics_kw: float | None = None) -> None:
         self.head, self.v, self.entry, self.limits = head, vals, entry or {}, limits
         ax = head["axes"]
         self.rh, self.lpm_ax, self.air, self.ret, self.hz = (tuple(float(x) for x in ax[k])
                                                              for k in ("rh", "lpm", "air", "ret", "hz"))
         self.lpm = float(lpm)
         self.pump_kw = pump_kw or (lambda _l: 0.0)
+        if electronics_kw is None:
+            electronics_kw = ((head.get("aux_loads") or {}).get("electronics_kw")) or 0.0
         self.el_kw = float(electronics_kw)
         nh = len(self.hz)
         self._s = (len(self.lpm_ax) * len(self.air) * len(self.ret), len(self.air) * len(self.ret), len(self.ret))

@@ -32,8 +32,8 @@ def unit(cls, cols, ax):
                 for _r in ax["ret"]:
                     for q, e in cols[air]:
                         vals += array.array("f", [q, e])
-    head = {"format": 1, "code": "TEST", "map_version": "t", "order": ["rh", "lpm", "air", "ret", "hz"], "axes": ax,
-            "electronics_kw_included": 0.0}
+    head = {"format": FF.FORMAT, "code": "TEST", "map_version": "t", "order": ["rh", "lpm", "air", "ret", "hz"],
+            "axes": ax, "aux_loads": {"electronics_kw": 0.0}}
     return cls(head, vals, {}, lpm=6.0, pump_kw=lambda _l: 0.0)
 
 
@@ -102,9 +102,12 @@ if True:
         print(f"published 5J map: not downloaded ({err}), skipped")
         data = None
     if data is not None:
-        head, vals = FF.parse(data)
-        assert MF.verify(data, ent) is None
-        mn, mo = FF.MapUnit(head, vals, ent, lpm=12.0), OldMapUnit(head, vals, ent, lpm=12.0)
+        raw = gzip.decompress(data)                    # a format-1 map (parse refuses it now): read for the lookup only
+        nl = raw.index(b"\n")
+        head, vals = json.loads(raw[:nl]), array.array("f", raw[nl + 1:])
+        assert MF.verify(data, ent) is None and head["format"] == 1
+        mn = FF.MapUnit(head, vals, ent, lpm=12.0, electronics_kw=0.0)  # format 1: the electronics in its values
+        mo = OldMapUnit(head, vals, ent, lpm=12.0, electronics_kw=0.0)
         assert all(r == n for r, n in zip(mn.r, mn.n)), "the published map has a flat part"
         k = 0
         for air in (-20.0, -12.5, -7.0, -2.0, 2.0, 7.0, 12.0, 18.0, 25.0):

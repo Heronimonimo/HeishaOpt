@@ -22,8 +22,8 @@ for rh in ax["rh"]:
                     q = 0.1 * hz * (1 + 0.01 * air)
                     cop = 3 + 0.05 * air - 0.03 * (ret - 30) + 0.01 * (lpm - 12)
                     vals += array.array("f", [q, q / cop])
-head = {"format": 1, "name": "WH-TEST 5 1ph HP", "code": "TEST", "map_version": "t1", "order": order, "axes": ax,
-        "electronics_kw_included": 0.01}
+head = {"format": FF.FORMAT, "name": "WH-TEST 5 1ph HP", "code": "TEST", "map_version": "t1", "order": order,
+        "axes": ax, "column_end": FF.COLUMN_END, "aux_loads": {"electronics_kw": 0.01}}
 data = gzip.compress(json.dumps(head).encode() + b"\n" + vals.tobytes())
 entry = {"code": "TEST", "model": "WH-TEST", "series": "T",
          "heishamon": [{"bytes": "AA BB CC DD EE FF 00 11 22 33", "label": "WH-TEST 5 1ph HP", "kw": 5},
@@ -72,17 +72,22 @@ hz, e = u.by_heat(4.0, 0.0, 35.0, 75)
 assert abs(hz - 40) < 0.01, hz
 ret = 35.0 - 4.0 / (CW * 12.0)
 cop = 3 - 0.03 * (ret - 30)
-assert abs(e - (4.0 / cop + 0.024)) < 0.02, e                          # + pump at 12 l/min; the electronics are in the values (1/COP is curved: the 20 K grid adds ~1 %)
+assert abs(e - (4.0 / cop + 0.024 + 0.01)) < 0.02, e                   # + pump at 12 l/min + the header's Electronics (1/COP is curved: the 20 K grid adds ~1 %)
 e8, e16 = u.by_heat(4.0, 0.0, 35.0, 75, lpm=8)[1], u.by_heat(4.0, 0.0, 35.0, 75, lpm=16)[1]
 assert e8 != e16                                                       # the flow is a lookup axis
-assert u.el_kw == 0.0                                                   # nothing added on top: the header's level is in the values
-# a map that does not say which electronics level its values hold (before 2026.12.11-3) is refused, not guessed
-_old = FF.write({k: v for k, v in head.items() if k != "electronics_kw_included"}, vals)
-try:
-    MF.load(_old, {**entry, "map": {**entry["map"], "size": len(_old), "sha256": hashlib.sha256(_old).hexdigest()}})
-    raise AssertionError("map without electronics_kw_included accepted")
-except ValueError as ex:
-    assert "electronics_kw_included" in str(ex), ex
+assert u.el_kw == 0.01                                                  # the header's Electronics, added to the Map electricity
+assert u.at_return(40, 0.0, 30.0, 75, 12.0)[1] < e                     # the map's own values: no Auxiliary load
+# a map without its Auxiliary loads, of format 1 (the electronics in its values) or with other column rules: refused
+_ent = lambda d: {**entry, "map": {**entry["map"], "size": len(d), "sha256": hashlib.sha256(d).hexdigest()}}
+for bad, why in (({k: v for k, v in head.items() if k != "aux_loads"}, "aux_loads.electronics_kw"),
+                 ({**head, "format": 1, "electronics_kw_included": 0.01}, "map format 1"),
+                 ({**head, "column_end": "nan-ends"}, "column rules")):
+    _old = FF.write(bad, vals)
+    try:
+        MF.load(_old, _ent(_old))
+        raise AssertionError(f"accepted: {why}")
+    except ValueError as ex:
+        assert why in str(ex), ex
 assert u.cop(4.0, 0.0, 35.0) > 2.5
 assert u.heat(60, 10, 45, 50) > 0                                      # a corner column with its end: still a value
 assert u.info()["map_version"] == "t1" and u.top_hz() == 60
