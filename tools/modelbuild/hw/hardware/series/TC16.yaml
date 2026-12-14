@@ -100,6 +100,9 @@ constants:
   coil_airflow_520rpm_m3_per_s:
     value: 1.268
     source: "Panasonic service manual PAPAMY2112029CE (WH-MXC16J9E8): 95.1 m3/min heating at 630/670 rpm (mean 650); scaled to 520 rpm"
+  subcooler_present:
+    value: 1
+    source: "Panasonic service manual PAPAMY2112029CE (WH-MXC16J9E8) §7 Refrigeration and Water Cycle Diagram p.34: main expansion valve, bypass expansion valve, subcooler, bypass exit temperature sensor, 2-way valve (as the 9/12 kW, series/TC.yaml). Its bypass share and effectiveness are fitted (not in the manual)"
 plate_hex:
   plates:
     value: 56
