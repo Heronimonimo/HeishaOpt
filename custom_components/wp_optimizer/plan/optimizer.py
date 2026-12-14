@@ -109,6 +109,12 @@ class Step:
     hz_lim: float | None = None      # the frequency limit behind qmax: the unit's step at the reading it will see
                                      # (with the alternative sensor, its shifted reading, when that gives more)
     hz_lim_off: float | None = None  # the same without the alternative sensor (None: no sensor or not known)
+    t_reading: float | None = None   # °C the heat pump's own outdoor reading expected in this step, alternative sensor
+                                     # off: the forecast + the local shift (model.local_air, learned from that reading);
+                                     # the frequency limits (minimum, maximum) go by it, the map's heat by t_out.
+                                     # None: t_out (fitting._set_capacity sets it)
+    t_reading_alt: float | None = None  # the same with the alternative sensor on: T + offset + slope·T (live.alt_expect;
+                                        # None: no sensor in use)
     price_est: bool = False          # price from a forecast, not yet published
     rh: float | None = None          # outdoor relative humidity (%), None: not known (COP at the dry temperature)
     t_nom: float | None = None       # nominal room temperature (the previous plan's) for the building mass in the
@@ -151,7 +157,7 @@ def _comfort(s: Settings, st: Step, t: float, q: float) -> float:
 
 def qmax_step(p: Params, s: Settings, st: Step) -> float:
     """Highest heat output in this step: learned (carried by the step) when known, else qmax_at."""
-    return st.qmax if st.qmax is not None else qmax_at(p, s, st.t_out, st.rh)
+    return st.qmax if st.qmax is not None else qmax_at(p, s, st.t_out, st.rh, st.t_reading)
 
 
 def alt_needed(s: Settings, st: Step, q: float) -> bool | None:
@@ -163,9 +169,10 @@ def alt_needed(s: Settings, st: Step, q: float) -> bool | None:
     return q > st.qmax_off + 1e-6
 
 
-def qmax_at(p: Params, s: Settings, t_out: float, rh: float | None = None) -> float:
-    """Highest heat output: the unit map's heat at the frequency limit for the reading at the warmest water allowed."""
-    return max(qmin_at(p, t_out, None, rh), _unit(p, s).qmax(t_out, s.flow_max, None, rh))
+def qmax_at(p: Params, s: Settings, t_out: float, rh: float | None = None, reading: float | None = None) -> float:
+    """Highest heat output: the unit map's heat at the air t_out at the frequency limit for the heat pump's own
+    outdoor reading (None: t_out), at the warmest water allowed."""
+    return max(qmin_at(p, t_out, None, rh, reading), _unit(p, s).qmax(t_out, s.flow_max, reading, rh))
 
 
 def _max_rows(p: Params, s: Settings, st: Step) -> dict:
@@ -193,7 +200,7 @@ def _actions(p: Params, s: Settings, st: Step) -> list[float]:
     hi = qmax_step(p, s, st)
     if hi <= 0:
         return [0.0]
-    lo = min(qmin_at(p, st.t_out, None, st.rh), hi)
+    lo = min(qmin_at(p, st.t_out, None, st.rh, st.t_reading), hi)
     return [0.0, lo] if hi - lo < 1e-6 else [0.0, lo, hi]
 
 
@@ -498,7 +505,7 @@ class _StepPre:
         self.d_on = lambda d: d - d * k_on
         hi_q = qmax_step(p, s, st)
         self.qhi = max(0.0, hi_q)
-        self.qlo = min(qmin_at(p, st.t_out, None, st.rh), self.qhi)
+        self.qlo = min(qmin_at(p, st.t_out, None, st.rh, st.t_reading), self.qhi)
         self.qs = [self.qlo + (self.qhi - self.qlo) * k / (COP_Q_POINTS - 1) for k in range(COP_Q_POINTS)] \
             if self.qhi > self.qlo + 1e-6 else [self.qlo, self.qlo + 1e-3]
         self.f0 = COP_FLOW_LO
@@ -772,7 +779,7 @@ def _forward(sp: _Space, steps: list[Step], Vs: list, options, t0: float, on0: b
     noff, mon, MB, bnoff, bnon, ND = sp.noff, sp.mon, sp.MB, sp.bnoff, sp.bnon, sp.ND
     d_start = min(0.0, d0) if ND > 1 else 0.0
     t = t0 - d_start
-    x = x0 if (sp.water and x0 is not None) else (water_steady(p, qmin_at(p, steps[0].t_out, None, steps[0].rh)) if on0 else 2.0)
+    x = x0 if (sp.water and x0 is not None) else (water_steady(p, qmin_at(p, steps[0].t_out, None, steps[0].rh, steps[0].t_reading)) if on0 else 2.0)
     m, mb, tm, d = (noff + mon - 1) if on0 else (noff - 1), (0 if MB == 1 else ((bnoff + bnon - 1) if b_on0 else (bnoff - 1))), m0, d_start
     rows_out = []
     for k, st in enumerate(steps):
@@ -813,7 +820,9 @@ def _plan_from(p: Params, s: Settings, sp: _Space, rows_out: list) -> Plan:
             "water": rnd(t2 + x2, "temperature"),
             "mode": "off" if q <= 0 else ("low" if _is_low(p, s, st, q) else "normal"),
             "cop": rnd(qe / pel, "cop") if q > 0 and pel > 0 else None, "start_ramp": q > 0 and r < R,
-            "p_el": rnd(pel, "power_kw"), "price": rnd(st.price, "price"), "price_est": st.price_est, "cost": rnd(el + gas, "money"), "t_out": rnd(st.t_out, "temperature"), "irr": round(st.irr), "wind": rnd(st.wind, "wind"),
+            "p_el": rnd(pel, "power_kw"), "price": rnd(st.price, "price"), "price_est": st.price_est, "cost": rnd(el + gas, "money"), "t_out": rnd(st.t_out, "temperature"),
+            "t_reading": None if st.t_reading is None else rnd(st.t_reading, "temperature"),
+            "t_reading_alt": None if st.t_reading_alt is None else rnd(st.t_reading_alt, "temperature"), "irr": round(st.irr), "wind": rnd(st.wind, "wind"),
             "hz": round(hz_at(p, q, st.t_out, f, st.rh)) if q > 0 else 0,
             "rh": None if st.rh is None else round(st.rh),
             "t_mass": None if tm2 is None else rnd(tm2, "temperature"),
@@ -883,7 +892,7 @@ def baseline(p: Params, s: Settings, steps: list[Step], t0: float, m0: float | N
         need = p.thermal_mass * (st.target - t) / st.dt_h - (h * (st.t_out - t) + sun_kw(p, st.irr, st.irr_slow)
                                                              + p.internal_heat_gain + mass + st.q_other)
         q = min(st.qmax_off if st.qmax_off is not None else qmax_step(p, s, st), max(0.0, need))   # thermostat: no alternative sensor
-        qmn = qmin_at(p, st.t_out, None, st.rh)
+        qmn = qmin_at(p, st.t_out, None, st.rh, st.t_reading)
         if 0 < q < qmn:
             q = qmn if t < st.target else 0.0
         r = _heat(p, s, q, t, st.t_out, st.rh, st.irr, st.wind)

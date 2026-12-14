@@ -165,6 +165,7 @@ Versioning: from this release calendar versions like Home Assistant (`YYYY.M.P`,
 - **The YAML dashboard** (`dashboards/wp_optimizer_dashboard.yaml`): replaced by the **HeishaOpt panel** in the sidebar (see *Added*). A copy you pasted keeps working until an entity it shows is renamed; delete it, and the HACS cards it needed (apexcharts-card, expander-card, Mushroom) if nothing else uses them.
 
 ### Changed
+- Plan: every frequency limit per step goes by the heat pump's own outdoor reading expected in that step (forecast + learned local shift; with the alternative sensor T + offset + slope × T), now also the minimum stable frequency (minimum output) and the maximum where no learned steps are used; the map's heat stays at the forecast air. The steps carry `t_reading` / `t_reading_alt`. Identical without a learned shift.
 - The heating curve is its own part (`coord.heat_curve`: heatpump/heat_curve_live.py); the HeishaMon link keeps the
   writes, the fail-safe and the Installer-settings check, with plain names (`to_dict`, `load`, `tick`, `entity`).
 - The coordinator is composed of parts instead of eleven mixins: `coord.forecast`, `coord.planner`, `coord.local_fit`,

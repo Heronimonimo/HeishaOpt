@@ -23,6 +23,7 @@ F.plan_limit = lambda fs, reading: 34.0          # the frequency limit at every 
 
 class C:
     _set_capacity = F.LocalFit._set_capacity
+    _set_readings = F.LocalFit._set_readings
     sources = {"outdoor_hp": "sensor.hp_out"}
     settings = {"flow_max": 45.0, "flow_min": 22.0}
 

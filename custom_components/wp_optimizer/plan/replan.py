@@ -172,7 +172,7 @@ class Planner(Part):
         mf = self._min_freq()
         wo = self.coord.water_off()                          # the plan shows the target as sent (target.as_sent)
         for st in plan.steps:
-            st["water_target"] = planned_target(as_sent(st, wo), qmin_at(p, st["t_out"], None, st.get("rh")), ts)
+            st["water_target"] = planned_target(as_sent(st, wo), qmin_at(p, st["t_out"], None, st.get("rh"), st.get("t_reading")), ts)
             if st.get("mode") == "low" and mf is not None:
                 st["hz"] = round(mf)                    # minimum load is the minimum frequency by definition
             st["pump_lpm"], st["ret"] = self.coord.pump.plan_pump(st)   # expected pump flow and return temperature (dashboard)
@@ -399,7 +399,7 @@ class Planner(Part):
             # at the warmest room the plan may aim for (the band's top): the water, so the electricity, is highest there
             room = st.tmax if st.tmax is not None else (st.target if st.target is not None else st.tmin)
             hi = qmax_step(p, s, st)
-            lo = qmin_at(p, st.t_out, None, st.rh)
+            lo = qmin_at(p, st.t_out, None, st.rh, st.t_reading)
             st.qmax_cond = hi                          # the conditions' maximum, before the limit (graphs)
 
             def pel(q, st=st, room=room):
@@ -501,4 +501,5 @@ class Planner(Part):
         if p.unit is None:                             # a restored plan before the unit map is loaded
             from ..models.house_model import QMIN_FLOOR_KW
             return QMIN_FLOOR_KW
-        return qmin_at(p, (step or {}).get("t_out", QMIN_FALLBACK_T_OUT), None, (step or {}).get("rh"))
+        return qmin_at(p, (step or {}).get("t_out", QMIN_FALLBACK_T_OUT), None, (step or {}).get("rh"),
+                       (step or {}).get("t_reading"))

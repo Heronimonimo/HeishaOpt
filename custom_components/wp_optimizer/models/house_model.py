@@ -150,15 +150,17 @@ def flow_for(p: Params, q: float, t_room: float) -> float:
 QMIN_FLOOR_KW = _HP["qmin_floor_kw"]       # the minimum heat output is never taken below this
 
 
-def qmin_at(p: Params, t_out: float, flow: float | None = None, rh: float | None = None) -> float:
-    """The minimum heat output: the heat at the Model's minimum stable frequency (unit_view)."""
-    return max(QMIN_FLOOR_KW, unit_of(p).qmin(t_out, flow, None, rh))
+def qmin_at(p: Params, t_out: float, flow: float | None = None, rh: float | None = None,
+            reading: float | None = None) -> float:
+    """The minimum heat output: the heat at the Model's minimum stable frequency (unit_view) for the heat pump's own
+    outdoor reading (None: t_out), the heat looked up at the air t_out."""
+    return max(QMIN_FLOOR_KW, unit_of(p).qmin(t_out, flow, reading, rh))
 
 
 def qmax(p: Params, t_out: float, flow: float | None = None, reading: float | None = None,
          rh: float | None = None) -> float:
     """The maximum heat output: the heat at the frequency limit for the reading (unit_view)."""
-    return max(qmin_at(p, t_out, flow, rh), unit_of(p).qmax(t_out, flow, reading, rh))
+    return max(qmin_at(p, t_out, flow, rh, reading), unit_of(p).qmax(t_out, flow, reading, rh))
 
 
 SUN_TAU_H = CFG["house"]["sun_tau_h"]      # time constant of the smoothed irradiance, h
