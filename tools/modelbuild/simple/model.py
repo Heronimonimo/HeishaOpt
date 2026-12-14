@@ -559,8 +559,13 @@ def defrost_kw(par, pcomp, ta, rh, ts, geff, nofrost=False):
     return pcomp * lo / (1 - lo)
 
 
-def power(par, q, ta, tw, rh, xref=5.0, f_fixed=None, gs=None, model=None, tret=None, nofrost=False):
-    """(electricity kW, frequency Hz, Te °C); with f_fixed: (electricity, heat at f_fixed, Te)."""
+ELECTRONICS_KW = 0.010   # kW: the electronics term every fit ran with; the unit maps use the Model file's level
+
+
+def power(par, q, ta, tw, rh, xref=5.0, f_fixed=None, gs=None, model=None, tret=None, nofrost=False,
+          electronics_kw=None):
+    """(electricity kW, frequency Hz, Te °C); with f_fixed: (electricity, heat at f_fixed, Te). electronics_kw: the
+    unit's electronics while running (the unit maps pass the Model file's level); None: ELECTRONICS_KW, the fits' term."""
     x = q / xref
     b, sp = par['b'], par.get('split', 0.5)
     tc = cond_temp(par, q, tw, tret, xref)
@@ -595,7 +600,8 @@ def power(par, q, ta, tw, rh, xref=5.0, f_fixed=None, gs=None, model=None, tret=
         pcomp += par['kcu'] * rcu * (50.0 * phz) ** 2
     if par.get('frte') is not None:              # frost keyed to the fin surface: Te + δ
         ts = te + par['frte']
-    p = pcomp + defrost_kw(par, pcomp, ta, rh, ts, geff, nofrost) + fan + 0.010
+    el = ELECTRONICS_KW if electronics_kw is None else electronics_kw
+    p = pcomp + defrost_kw(par, pcomp, ta, rh, ts, geff, nofrost) + fan + el
     return (p, f, te) if not f_fixed else (p, qq, te)
 
 
@@ -625,7 +631,7 @@ def power_cool(par, q, ta, tw, xref=5.0, model=None):
     fan = min(0.200, par.get('fan0', 0.020) * (rpm(par, f, ta, model) * cool_fan_ratio(model) / 520.0) ** 3)
     pcomp = f * phz
     pcomp += par.get('pf', 0.0) * f / 50.0 + par.get('wl', 0.0) + par.get('kq', 0.0) * pcomp * pcomp
-    return pcomp + fan + 0.010, f
+    return pcomp + fan + ELECTRONICS_KW, f
 
 
 def datasheet(par):

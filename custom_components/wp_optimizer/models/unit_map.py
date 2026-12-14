@@ -8,9 +8,9 @@ version, accepted only with the manifest's hash and cached in Home Assistant's c
 
 File (written by write() below, called by the model build's build_maps.py): gzip of one JSON header line, then little-endian float32 values,
 [heat kW, electricity kW] per grid point, the axes in the header's "order" (rh, lpm, air, ret, hz; hz fastest).
-The electricity is the unit's without the pump (compressor + outdoor fan + electronics: the header's
-electronics_kw_included; older maps without it: the refrigerant cycle only, the manifest's electronics_kw added
-here); the pump (from its flow) is added here. NaN ends a column (no solve, heat no longer rising; maps before
+The electricity is the unit's without the pump: compressor + outdoor fan + electronics, the header's
+electronics_kw_included being the level the build solved with (load() refuses a map without it); the pump (from its
+flow) is added here. NaN ends a column (no solve, heat no longer rising; maps before
 2026.12.13-3 also at the current limit). From 2026.12.13-3 a column above the current limit holds the at-limit values
 (heat flat, electricity = the limit): by_heat finds the Hz in the rising part only and stops at that crossing.
 The defrosts are in the map on average.
@@ -157,20 +157,18 @@ def _w(xs: tuple, x: float) -> tuple[tuple[int, float], ...]:
 
 class MapUnit(_Unit):
     """The heat pump from its unit map. lpm: the flow for lookups without one (the pump's usual flow); pump_kw: the
-    pump's electricity at a flow; electronics_kw: the controls and electronics while running."""
+    pump's electricity at a flow; electronics_kw: electricity added on top of the map's values (default none: the
+    map's values hold the electronics, header electronics_kw_included)."""
     source = SOURCE_MAP
 
     def __init__(self, head: dict, vals: array.array, entry: dict | None = None, limits=None, lpm: float = DEFAULT_LPM,
-                 pump_kw=None, electronics_kw: float | None = None) -> None:
+                 pump_kw=None, electronics_kw: float = 0.0) -> None:
         self.head, self.v, self.entry, self.limits = head, vals, entry or {}, limits
         ax = head["axes"]
         self.rh, self.lpm_ax, self.air, self.ret, self.hz = (tuple(float(x) for x in ax[k])
                                                              for k in ("rh", "lpm", "air", "ret", "hz"))
         self.lpm = float(lpm)
         self.pump_kw = pump_kw or (lambda _l: 0.0)
-        if electronics_kw is None:                     # in the map's values already (MAPS3 on), else the manifest's
-            electronics_kw = (0.0 if head.get("electronics_kw_included") is not None
-                              else (self.entry.get("map") or {}).get("electronics_kw", 0.0))
         self.el_kw = float(electronics_kw)
         nh = len(self.hz)
         self._s = (len(self.lpm_ax) * len(self.air) * len(self.ret), len(self.air) * len(self.ret), len(self.ret))
@@ -318,6 +316,8 @@ def load(data: bytes, entry: dict, **kw) -> MapUnit:
     if why:
         raise ValueError(why)
     head, vals = parse(data)
+    if not isinstance(head.get("electronics_kw_included"), (int, float)):
+        raise ValueError("map header has no electronics_kw_included (a map from before 2026.12.11-3: rebuild it)")
     ver = (entry.get("map") or {}).get("version")
     if head.get("code") != entry.get("code") or head.get("map_version") != ver:
         raise ValueError(f"map is {head.get('code')} {head.get('map_version')}, the manifest says "

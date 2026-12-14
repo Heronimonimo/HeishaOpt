@@ -18,3 +18,13 @@ assert M.current_limit_a("NOPE") is None and M.cert_a2w35("NOPE") is None and M.
 mf = B.read_yaml(os.path.join(B.HW, "models", "MDC05J3E5.yaml"))
 assert B.electronics_kw(mf) == 0.01                                   # KEYMARK P_SB 10 W
 print("build hardware values from the Model files ok")
+
+# the map's electricity holds the Model file's electronics level, the one its header records (not the fits' fixed term)
+mfl = B.read_yaml(os.path.join(B.HW, "models", "WDG05LE5.yaml"))
+assert B.electronics_kw(mfl) == 0.009 != M.ELECTRONICS_KW                 # KEYMARK P_SB 9 W
+M.apply_series(M.series_of(["WDG05LE5"]))
+B._init(os.path.join(ROOT, "tools/modelbuild/simple/params/svp3_l_a.json"), [])
+q9, e9 = B.point("WDG05LE5", 40.0, 2.0, 30.0, 85.0, 15.0, 0.009)
+q10, e10 = B.point("WDG05LE5", 40.0, 2.0, 30.0, 85.0, 15.0, M.ELECTRONICS_KW)
+assert q9 > 0 and q9 == q10 and abs((e10 - e9) - (M.ELECTRONICS_KW - 0.009)) < 1e-9, (q9, e9, q10, e10)
+print("map electronics level ok")

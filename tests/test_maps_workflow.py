@@ -84,13 +84,13 @@ print("map current limit ok")
 _pt, _as, _so = BM.point, BM.M.apply_series, BM.M.series_of
 try:
     BM.M.apply_series, BM.M.series_of = (lambda *_a, **_k: None), (lambda *_a, **_k: None)
-    BM.point = lambda m, hz, air, ret, rh, lpm: (hz / 10.0, hz / 20.0)          # heat 0.1·Hz, elec 0.05·Hz
-    col = BM._slab(("X", 80, 12, 7.0, [30.0], [20.0, 40.0, 60.0, 80.0], 2.5))    # limit 2.5 kW: crossed at 50 Hz
+    BM.point = lambda m, hz, air, ret, rh, lpm, el: (hz / 10.0, hz / 20.0)          # heat 0.1·Hz, elec 0.05·Hz
+    col = BM._slab(("X", 80, 12, 7.0, [30.0], [20.0, 40.0, 60.0, 80.0], 2.5, 0.01))    # limit 2.5 kW: crossed at 50 Hz
     assert col == [2.0, 1.0, 4.0, 2.0, 5.0, 2.5, 5.0, 2.5], col
-    col = BM._slab(("X", 80, 12, 7.0, [30.0], [60.0, 80.0], 2.5))               # above the limit at the lowest Hz
+    col = BM._slab(("X", 80, 12, 7.0, [30.0], [60.0, 80.0], 2.5, 0.01))               # above the limit at the lowest Hz
     assert all(x != x for x in col), col
-    BM.point = lambda m, hz, air, ret, rh, lpm: (min(hz, 40.0) / 10.0, hz / 20.0)   # heat stops rising at 40 Hz
-    col = BM._slab(("X", 80, 12, 7.0, [30.0], [20.0, 40.0, 60.0], None))
+    BM.point = lambda m, hz, air, ret, rh, lpm, el: (min(hz, 40.0) / 10.0, hz / 20.0)   # heat stops rising at 40 Hz
+    col = BM._slab(("X", 80, 12, 7.0, [30.0], [20.0, 40.0, 60.0], None, 0.01))
     assert col[:4] == [2.0, 1.0, 4.0, 2.0] and all(x != x for x in col[4:]), col
 finally:
     BM.point, BM.M.apply_series, BM.M.series_of = _pt, _as, _so
@@ -98,10 +98,10 @@ _pw = BM.M.power
 try:
     BM.M.power = lambda par, q, air, tw, rh, sh, **k: (0.01, q, 0.0)            # a cell with COP far above the cap
     BM._init(os.path.join(ROOT, "tools/modelbuild/simple/params/svp3_j_a.json"), [], 20.0)
-    q, e = BM.point("MDC07J3E5", 30.0, 30.0, 15.0, 80.0, 12.0)
+    q, e = BM.point("MDC07J3E5", 30.0, 30.0, 15.0, 80.0, 12.0, 0.01)
     assert abs(e - q / 20.0) < 1e-12, (q, e)                                   # heat kept, elec = heat / 20
     BM._init(os.path.join(ROOT, "tools/modelbuild/simple/params/svp3_j_a.json"), [], None)
-    assert BM.point("MDC07J3E5", 30.0, 30.0, 15.0, 80.0, 12.0)[1] == 0.01       # no cap configured: unchanged
+    assert BM.point("MDC07J3E5", 30.0, 30.0, 15.0, 80.0, 12.0, 0.01)[1] == 0.01       # no cap configured: unchanged
 finally:
     BM.M.power = _pw
 assert BM.read_yaml(os.path.join(ROOT, "tools/modelbuild/config/maps.yaml"))["cop_cap"] == 20
