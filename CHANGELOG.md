@@ -6,6 +6,23 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Breaking
+
+- **Unit maps format 2** (ADR-0010): a map's electricity is the Map electricity, the refrigerant cycle alone (compressor with its inverter, outdoor fan, defrosts on average). Its header declares the Auxiliary loads (`aux_loads`: the Electronics, the pump's data, the Unit heaters) and the column rules (`column_end`), and the integration adds the Electronics from the header. Format-1 maps (2026.12.11-3 and older, the electronics in their values) are refused: the maps are rebuilt for the release that brings this.
+
+### Changed
+
+- **Model build** (ADR-0010):
+  - The fit takes the Auxiliary loads off every KEYMARK point before comparing: the Electronics (P_SB), the Internal pump share (EN 14511-3 Annex F at the rated flow) and the expansion vessel heater below 3 °C on the J and the T-CAP (`tools/modelbuild/aux_loads.py`, `config/aux_loads.yaml`).
+  - The 9J's average-climate W55 KEYMARK rows are left out by its Model file (`keymark_exclusions`).
+  - The current limit applies to the Map electricity less the Electronics.
+  - `publish_maps` refuses a map whose frequency limits differ from its Model file.
+  - OEM validation adds the Electronics explicitly.
+- **Hardware files**:
+  - Per Model: rated flow and internal pressure drop.
+  - Per Series: pump motor input and Unit heaters (expansion vessel, base pan, T-CAP crankcase), checked by the validator.
+  - T-CAP: heating operating range (flow 5–41 l/min).
+
 ## [2026.12.0b1] - 2026-12-13
 
 The first calendar-versioned release (beta), with everything since 0.27.0 (the 0.28.0 betas included). Versions are now `YYYY.M.P` like Home Assistant (betas `YYYY.M.PbN`, development builds `YYYY.M.P.devN`).

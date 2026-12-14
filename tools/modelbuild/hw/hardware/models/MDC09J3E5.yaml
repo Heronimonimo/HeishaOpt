@@ -750,3 +750,9 @@ cooling_table:
       water_c: 18
       heat_w: 7400
       elec_w: 2560
+
+# KEYMARK rows left out of the fit (ADR-0010; simple.model.km_excluded): per climate and application, with the reason.
+keymark_exclusions:
+  - climate: "average"
+    application: "W55"
+    source: "ADR-0010 (owner, 14 Dec 2026): certificate 011-1W0400's average-climate W55 rows give 27-28 % more heat than the 7J at a higher COP on the same compressor, with a flat Cdh 0.98; implausible, left out until a 9J owner's data can check them. The W35 rows stay in (more heat at a lower COP, as physics expects); the colder and warmer rows are the 7J's (--dedupe)."

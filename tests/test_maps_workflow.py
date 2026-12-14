@@ -35,11 +35,18 @@ print("check_model ok")
 tmp = tempfile.mkdtemp()
 try:
     art, maps = os.path.join(tmp, "artifacts", "build-J-X-A1"), os.path.join(tmp, "maps")
-    os.makedirs(art); os.makedirs(os.path.join(maps, "J"))
-    def mk(code, ver, v=1.0):
+    hw = os.path.join(tmp, "hardware")
+    os.makedirs(art); os.makedirs(os.path.join(maps, "J")); os.makedirs(os.path.join(hw, "models"))
+    open(os.path.join(hw, "models", "A1.yaml"), "w").write(
+        "code: \"A1\"\nfrequency_limits:\n  - outdoor_c: -20\n    min_hz: 16\n    max_hz: 70\n"
+        "  - outdoor_c: 7\n    min_hz: 16\n    max_hz: 60\n")
+    FH = core.frequency_header(core.load_module("config").load(os.path.join(hw, "models", "A1.yaml")))
+    assert FH["frequency_limits"][1] == {"outdoor_c": 7, "min_hz": 16, "max_hz": 60, "min_stable_hz": None}
+    def mk(code, ver, v=1.0, fh=None):
         head = {"format": MF.FORMAT, "code": code, "name": f"WH-{code} test", "model": f"WH-{code}", "series": "J",
                 "map_version": ver, "points": 1, "built_at": "2026-12-12T00:00:00Z", "source": {"params": "x/p.json"},
-                "interpolation_error_pct": {"other": {"n": 1}}, "order": ["hz"], "axes": {"hz": [30.0]}}
+                "interpolation_error_pct": {"other": {"n": 1}}, "order": ["hz"], "axes": {"hz": [30.0]},
+                **(FH if fh is None else fh)}
         return MF.write(head, array.array("f", [v, v / 3]))
     open(os.path.join(maps, "J", "A1-2026.1.1-1.map.gz"), "wb").write(mk("A1", "2026.1.1-1"))
     json.dump({"format": 1, "maps": [{"code": "B2", "series": "J", "map_version": "2026.1.1-1", "sha256": "x"}]},
@@ -47,7 +54,17 @@ try:
     open(os.path.join(maps, "README.md"), "w").write("- `manifest.json`: per map the name\n\n"
                                                      "| Map version | Source | Notes |\n|---|---|---|\n")
     open(os.path.join(art, "A1-2026.2.1-1.map.gz"), "wb").write(mk("A1", "2026.2.1-1"))
-    out = P.publish(os.path.dirname(art), maps, note="first", run="42")
+    # a map whose frequency limits differ from its Model file: refused, nothing published
+    bad = os.path.join(tmp, "bad", "build-J-X-A1"); os.makedirs(bad)
+    open(os.path.join(bad, "A1-2026.2.1-1.map.gz"), "wb").write(
+        mk("A1", "2026.2.1-1", fh={**FH, "frequency_limits": FH["frequency_limits"][:1]}))
+    try:
+        P.publish(os.path.dirname(bad), maps, hardware=hw)
+        raise AssertionError("a frequency-limit mismatch published")
+    except SystemExit as ex:
+        assert "frequency_limits" in str(ex) and "Model file" in str(ex), ex
+    assert os.path.exists(os.path.join(maps, "manifest.json"))                              # untouched
+    out = P.publish(os.path.dirname(art), maps, note="first", run="42", hardware=hw)
     assert out["version"] == "2026.2.1-1" and out["codes"] == ["A1"] and "run 42" in out["message"]
     assert sorted(os.listdir(os.path.join(maps, "J"))) == ["A1-2026.2.1-1.map.gz"]          # the older one removed
     assert not os.path.exists(os.path.join(maps, "manifest.json"))                           # renamed once
@@ -57,15 +74,15 @@ try:
     assert e["A1"]["built_at"] and e["A1"]["source"] == {"params": "x/p.json"} and len(e["A1"]["sha256"]) == 64
     readme = open(os.path.join(maps, "README.md")).read()
     assert "| 2026.2.1-1 | A1, p.json, run 42 | first |" in readme and "- `index.json`: per map" in readme
-    P.publish(os.path.dirname(art), maps, note="again")                                     # same bytes: fine
+    P.publish(os.path.dirname(art), maps, note="again", hardware=hw)                                    # same bytes: fine
     assert readme == open(os.path.join(maps, "README.md")).read()                            # no second row
     open(os.path.join(art, "A1-2026.2.1-1.map.gz"), "wb").write(mk("A1", "2026.2.1-1", 2.0))
     try:
-        P.publish(os.path.dirname(art), maps)
+        P.publish(os.path.dirname(art), maps, hardware=hw)
         raise AssertionError("other bytes under a published version must be refused")
     except SystemExit as x:
         assert "already published" in str(x)
-    P.publish(os.path.dirname(art), maps, force=True)
+    P.publish(os.path.dirname(art), maps, force=True, hardware=hw)
 finally:
     shutil.rmtree(tmp)
 print("publish_maps ok")
@@ -108,10 +125,10 @@ _pw = BM.M.power
 try:
     BM.M.power = lambda par, q, air, tw, rh, sh, **k: (0.01, q, 0.0)            # a cell with COP far above the cap
     BM._init(os.path.join(ROOT, "tools/modelbuild/simple/params/svp3_j_a.json"), 20.0)
-    q, e = BM.point("MDC07J3E5", 30.0, 30.0, 15.0, 80.0, 12.0, 0.01)
+    q, e = BM.point("MDC07J3E5", 30.0, 30.0, 15.0, 80.0, 12.0)
     assert abs(e - q / 20.0) < 1e-12, (q, e)                                   # heat kept, elec = heat / 20
     BM._init(os.path.join(ROOT, "tools/modelbuild/simple/params/svp3_j_a.json"), None)
-    assert BM.point("MDC07J3E5", 30.0, 30.0, 15.0, 80.0, 12.0, 0.01)[1] == 0.01       # no cap configured: unchanged
+    assert BM.point("MDC07J3E5", 30.0, 30.0, 15.0, 80.0, 12.0)[1] == 0.01       # no cap configured: unchanged
 finally:
     BM.M.power = _pw
 assert BM.read_yaml(os.path.join(ROOT, "tools/modelbuild/config/maps.yaml"))["cop_cap"] == 20

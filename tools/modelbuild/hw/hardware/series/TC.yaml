@@ -25,8 +25,8 @@ operating_range:
       source: "PAPAMY2110029CE pp.12-13 / 15-16 (Water Outlet, Heating (Circuit): 20 / 55 below ambient -20 C; 20 / 60 at ambient -15 ~ 0 C or above 25 C; 20 / 65 at ambient 5 ~ 20 C, but 'only when ΔT is set to 15°C, the set temperature above 60°C will take effect'): 60 C taken as the maximum from -15 C up; between -20 and -15 C linear, as the J's note *3"
     flow_lpm:
       min: 5
-      max: null
-      source: "minimum: PAPAMY2110029CE §13.32 Flow Sensor p.127: abnormal when 'Flow rate < 5 l/min or >= 69 l/min' (< 11 l/min during deice or cooling); maximum: the manual gives none (test run p.63: the maximum flow during main pump operation not less than 15 l/min; rated 25.8 / 34.4 l/min): to be set by the owner"
+      max: 41
+      source: "minimum: PAPAMY2110029CE §13.32 Flow Sensor p.127: abnormal when 'Flow rate < 5 l/min or >= 69 l/min' (< 11 l/min during deice or cooling); maximum: the manual gives none (test run p.63: the maximum flow during main pump operation not less than 15 l/min), so the owner set 41 l/min (14 Dec 2026): the 12 kW's rated 34.4 l/min (dT 5 K at W35) with the J's margin (31 against 25.8, about 1.2x)"
 # The circulation pump (ADR-0010): an Auxiliary load, added by the integration; the Models' rated flow and internal
 # pressure drop are in their files.
 pump:

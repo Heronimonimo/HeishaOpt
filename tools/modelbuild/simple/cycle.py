@@ -205,6 +205,10 @@ def read_model(code, tmax=15.0):
         ml = re.search(r'\n\s+load_kw: ([-\d.]+)', p)
         if ml:
             pt['load'] = float(ml.group(1))
+        for k in ('climate', 'application'):          # a KEYMARK point's climate and application (keymark_exclusions)
+            mk = re.search(rf'\n\s+{k}: "([^"]*)"', p)
+            if mk:
+                pt[k] = mk.group(1)
         pts.append(pt)
     return [x for x in pts if x['ta'] <= tmax], lim
 

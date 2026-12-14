@@ -15,16 +15,46 @@ assert len(M.cooling_points("MDC07J3E5")) == 12 and M.cooling_points("MDC05J3E5"
 assert abs(M.cool_fan_ratio("MDC05J3E5") - 650 / 520) < 1e-9 and M.cool_fan_ratio("NOPE") == 1.25
 assert M.km_fix("MDC05J3E5", 2, 55) == 2.46 and M.km_fix("MDC05J3E5", 2, 35) is None and M.km_fix("MDC07J3E5", 2, 55) is None
 assert M.current_limit_a("NOPE") is None and M.cert_a2w35("NOPE") is None and M.cooling_points("NOPE") == []
-mf = B.read_yaml(os.path.join(B.HW, "models", "MDC05J3E5.yaml"))
-assert B.electronics_kw(mf) == 0.01                                   # KEYMARK P_SB 10 W
 print("build hardware values from the Model files ok")
 
-# the map's electricity holds the Model file's electronics level, the one its header records (not the fits' fixed term)
-mfl = B.read_yaml(os.path.join(B.HW, "models", "WDG05LE5.yaml"))
-assert B.electronics_kw(mfl) == 0.009 != M.ELECTRONICS_KW                 # KEYMARK P_SB 9 W
+# ---- the Auxiliary loads (aux_loads.py, ADR-0010): from the Model and Series files and config/aux_loads.yaml
+from tools.modelbuild import aux_loads as AUX
+assert not hasattr(B, "electronics_kw") and not hasattr(M, "ELECTRONICS_KW")
+assert AUX.standby_kw("MDC05J3E5") == 0.01 and AUX.standby_kw("WDG05LE5") == 0.009      # KEYMARK P_SB
+try:
+    AUX.standby_kw("NOPE")
+    raise AssertionError("a Model without a file accepted")
+except ValueError:
+    pass
+share = {c: round(AUX.pump_share_kw(c) * 1000) for c in ("MDC05J3E5", "MDC07J3E5", "MDC09J3E5", "MXC09J3E8",
+                                                          "MXC12J9E8", "WDG05LE5", "WDG07LE5", "WDG09LE5")}
+assert share == {"MDC05J3E5": 19, "MDC07J3E5": 36, "MDC09J3E5": 53, "MXC09J3E8": 56, "MXC12J9E8": 92,
+                 "WDG05LE5": 26, "WDG07LE5": 39, "WDG09LE5": 45}, share                   # the ADR's table
+assert AUX.pump_share_kw("MDC09J3E5", 12.9) < AUX.pump_share_kw("MDC09J3E5") / 4         # q³: half the flow, 1/8
+# the vessel heater (J, TC; taken as on during KEYMARK, owner) below 3 C only; the L has none (its vessel is indoors)
+assert AUX.keymark_heaters_kw("MDC05J3E5", -7) == 0.03 and AUX.keymark_heaters_kw("MDC05J3E5", 2) == 0.03
+assert AUX.keymark_heaters_kw("MDC05J3E5", 7) == 0.0 and AUX.keymark_heaters_kw("WDG05LE5", -7) == 0.0
+assert abs(AUX.keymark_aux_kw("MDC05J3E5", -7) - (0.01 + AUX.pump_share_kw("MDC05J3E5") + 0.03)) < 1e-12
+h = AUX.header("MXC12J9E8")
+assert h["electronics_kw"] == 0.009 and h["pump"]["motor_input_w"] == 173 and h["unit_heaters"]["crankcase"]["power_kw"] is None
+assert h["unit_heaters"]["base_pan"]["modes"]["B"]["runs"] == "heating"
+print("auxiliary loads ok")
+
+# ---- the fit's KEYMARK points are cleaned of them; the 9J's average-climate W55 rows are left out (Model file)
+M.OPT.clear(); M.OPT.update({'pmax': False, 'skip_low': False, 'dedupe': True})
+pts = M.load_points(["MDC05J3E5", "MDC07J3E5", "MDC09J3E5"])
+km = [x for x in pts if x["src"] in ("kmod", "kmin")]
+assert km and all(abs(x["p_printed"] - x["p"] - x["aux_kw"]) < 1e-12 for x in km)
+assert all(x["aux_kw"] == AUX.keymark_aux_kw(x["model"], x["ta"]) for x in km)
+assert not [x for x in pts if x["model"] == "MDC09J3E5" and x.get("climate") == "average" and x.get("application") == "W55"]
+assert all("p_clean" in x and x["p"] == x["p_printed"] for x in pts if x["src"] == "pan" and not x.get("rated") and not x.get("cert"))
+print("KEYMARK points cleaned ok")
+
+# the map's electricity is the Map electricity: no Electronics, whatever the Model
 M.apply_series(M.series_of(["WDG05LE5"]))
 B._init(os.path.join(ROOT, "tools/modelbuild/simple/params/svp3_l_a.json"), [])
-q9, e9 = B.point("WDG05LE5", 40.0, 2.0, 30.0, 85.0, 15.0, 0.009)
-q10, e10 = B.point("WDG05LE5", 40.0, 2.0, 30.0, 85.0, 15.0, M.ELECTRONICS_KW)
-assert q9 > 0 and q9 == q10 and abs((e10 - e9) - (M.ELECTRONICS_KW - 0.009)) < 1e-9, (q9, e9, q10, e10)
-print("map electronics level ok")
+import inspect
+q9, e9 = B.point("WDG05LE5", 40.0, 2.0, 30.0, 85.0, 15.0)
+assert q9 > 0 and e9 > 0 and list(inspect.signature(B.point).parameters) == ["model", "hz", "air", "ret", "rh", "lpm"]
+assert inspect.signature(M.power).parameters["electronics_kw"].default is None                 # None: 0 kW added
+print("map electricity ok")
