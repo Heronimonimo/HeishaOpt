@@ -188,6 +188,8 @@ def read_model(code, tmax=15.0):
     fl = txt.split('frequency_limits:')[1]
     for m in re.finditer(r'outdoor_c: ([-\d.]+)[^\n]*\n?\s*min_hz: ([\d.]+)[^\n]*\n?\s*max_hz: ([\d.]+|null)', fl):
         lim.append(tuple(None if v == 'null' else float(v) for v in m.groups()))   # max_hz null: not known yet
+    if any(r[2] is not None for r in lim):        # a known maximum somewhere: the rows without one are left out (as
+        lim = [r for r in lim if r[2] is not None]   # before); all unknown: kept, the maximum None (not known yet)
     if not lim:   # inline form
         for m in re.finditer(r'outdoor_c: ([-\d.]+), min_hz: ([\d.]+), max_hz: ([\d.]+)', fl):
             lim.append(tuple(float(v) for v in m.groups()))
