@@ -11,7 +11,8 @@ hardware/models/<code>.yaml  one Model: what differs from its Series (a Model ov
 hardware/refrigerants/       one file per refrigerant (refrigerant.py reads them)
 
 A value is a mapping {value: ..., source: "..."}; an unknown value is {value: null, note: "..."}. validate() checks
-the schema, the Series grid, the maximum frequency (never lower when colder) and a source per value. Pure Python, no
+the schema, the Series grid, the maximum frequency (never lower when colder), the Unit heaters (unit_heaters,
+ADR-0010) and a source per value. Pure Python, no
 Home Assistant."""
 from __future__ import annotations
 
@@ -223,6 +224,58 @@ def check_deice(block, where: str, errors: list[str]) -> None:
             errors.append(f"{where}.deice.{k}: a number" + ("" if k == "auto_force_below_outdoor_c" else " above 0"))
 
 
+UNIT_HEATERS = ("expansion_vessel", "base_pan", "crankcase")
+HEATER_KEYS = ("power_kw", "on_below_c", "off_above_c", "runs", "enabled_by", "modes")
+MODE_KEYS = ("on_below_c", "off_above_c", "runs")
+HEATER_RUNS = ("always", "compressor_off", "heating", "defrost")
+
+
+def _check_switching(block: dict, keys: tuple, where: str, errors: list[str]) -> None:
+    for k, v in block.items():
+        if k not in keys:
+            errors.append(f"{where}.{k}: unknown key (known: {', '.join(keys)})")
+        elif k != "modes":
+            _sourced(v, f"{where}.{k}", errors)
+    on, off, runs = (value(block.get(k)) for k in ("on_below_c", "off_above_c", "runs"))
+    if on is not None and off is not None and not (isinstance(on, (int, float)) and isinstance(off, (int, float))
+                                                   and on <= off):
+        errors.append(f"{where}: on_below_c and off_above_c numbers, on_below_c <= off_above_c")
+    if runs is not None and runs not in HEATER_RUNS:
+        errors.append(f"{where}.runs: one of {', '.join(HEATER_RUNS)}")
+
+
+def check_unit_heaters(block, where: str, errors: list[str]) -> None:
+    """The unit_heaters block (ADR-0010): per Unit heater its power (kW, null with a note when unknown: never counted
+    as zero), the outdoor temperatures it switches on below and off above, when it runs and the HeishaMon topic that
+    enables it; a heater with modes (the base-pan heater's types) has the switching per mode."""
+    if block is None:
+        return
+    if not isinstance(block, dict):
+        errors.append(f"{where}.unit_heaters: expected a mapping")
+        return
+    for name, h in block.items():
+        w = f"{where}.unit_heaters.{name}"
+        if name not in UNIT_HEATERS:
+            errors.append(f"{w}: unknown heater (known: {', '.join(UNIT_HEATERS)})")
+            continue
+        if not isinstance(h, dict) or "power_kw" not in h:
+            errors.append(f"{w}: needs power_kw (null with a note when unknown)")
+            continue
+        _check_switching(h, HEATER_KEYS, w, errors)
+        modes = h.get("modes")
+        if modes is not None:
+            if not isinstance(modes, dict) or not modes:
+                errors.append(f"{w}.modes: a mapping of modes")
+                continue
+            for mn, m in modes.items():
+                if not isinstance(m, dict):
+                    errors.append(f"{w}.modes.{mn}: expected a mapping")
+                    continue
+                _check_switching(m, MODE_KEYS, f"{w}.modes.{mn}", errors)
+        elif value(h.get("on_below_c")) is None or value(h.get("runs")) is None:
+            errors.append(f"{w}: needs on_below_c and runs (or modes)")
+
+
 def deice_condition(doc: dict | None) -> dict:
     """The deice condition of a resolved Model (or a Series file): {key: value} for DEICE_KEYS, None when unknown; the
     J manual's minutes where a Series leaves them unknown (marked in 'fallback')."""
@@ -370,8 +423,9 @@ def validate(directory: str = DIR) -> list[str]:
         if not isinstance(grid, list) or not grid or grid != sorted(set(grid)):
             errors.append(f"{w}: frequency_grid_outdoor_c must be an ascending list")
         _check_block(s, ("refrigerant", "compressor", "constants", "plate_hex", "refrigerant_charge_kg", "deice_rule",
-                         "compressor_datasheet", "fan_curve"), w, errors)
+                         "compressor_datasheet", "fan_curve", "pump"), w, errors)
         check_deice(s.get("deice"), w, errors)
+        check_unit_heaters(s.get("unit_heaters"), w, errors)
         if value(s.get("refrigerant")) not in RF.FLUIDS:
             errors.append(f"{w}: refrigerant {value(s.get('refrigerant'))!r} has no file in hardware/refrigerants")
         for k in (s.get("constants") or {}):
@@ -402,6 +456,7 @@ def validate(directory: str = DIR) -> list[str]:
             if other not in (None, code):
                 errors.append(f"{w}: heishamon_codes {c} is also claimed by models/{other}.yaml")
         check_deice(m.get("deice"), w, errors)
+        check_unit_heaters(m.get("unit_heaters"), w, errors)
         if "refrigerant" in m and value(m["refrigerant"]) != value(s.get("refrigerant")):
             errors.append(f"{w}: warning: refrigerant differs from its Series (another Series?)")
         for k in (m.get("constants") or {}):

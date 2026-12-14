@@ -114,6 +114,13 @@ pump:
   max_flow_l_per_min:
     value: null
     note: "the pump curve is in history/measured_history.py / a measured curve (docs/pump-duty.md)"
+  # EN 14511 (ADR-0010): the Internal pump share of a KEYMARK point is computed from these two at the rated flow
+  rated_flow_lpm:
+    value: 25.8
+    source: "Panasonic service manual PAPAMY2003034CE (WH-MDC05/07/09J3E5) §Specifications p.18: Water Flow 25.8 l/min (heating; 'Flow rate indicated are based on nominal capacity adjustment of leaving water temperature (LWT) 35 °C and ΔT = 5 °C')"
+  internal_pressure_drop_kpa:
+    value: 32.0
+    source: "Panasonic service manual PAPAMY2003034CE (WH-MDC05/07/09J3E5) §Specifications p.18: Internal Pressure Differential 32.0 kPa (at the rated flow)"
 own_fit: []
 top92_labels:
   value: ["WH-MDC09J3E5 9 1ph HP", "WH-MDC09J3E5 9 1ph HP (new version?)", "WH-MDC09J3E5-1 9 1ph HP"]

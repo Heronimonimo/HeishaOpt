@@ -116,3 +116,12 @@ finally:
     BM.M.power = _pw
 assert BM.read_yaml(os.path.join(ROOT, "tools/modelbuild/config/maps.yaml"))["cop_cap"] == 20
 print("map column rules and COP cap ok")
+
+# ---- config/aux_loads.yaml (ADR-0010): the EN 14511-3:2022 Annex F constants reproduce the limits of its Figure F.1
+import math as _m
+_ax = BM.read_yaml(os.path.join(ROOT, "tools/modelbuild/config/aux_loads.yaml"))
+_pe = _ax["pump_efficiency"]
+_eta = lambda p: 0.35844 * p * _pe["c20"] / ((1.7 * p + 17 * (1 - _m.exp(-0.3 * p))) * _pe["eei"])
+assert abs(_eta(1.0) - 0.1250) < 5e-4 and abs(_eta(2500.0) - 0.4474) < 5e-4, (_eta(1.0), _eta(2500.0))
+assert _ax["pump_share_flow"] in ("rated", "point") and _ax["keymark_heaters_on"] == ["expansion_vessel"]
+print("aux loads config ok")
