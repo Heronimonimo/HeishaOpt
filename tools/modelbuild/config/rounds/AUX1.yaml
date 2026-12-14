@@ -5,7 +5,8 @@
 # challenger (tcs: sub_b, sub_e free). Run locally (owner, 14 Dec 2026). Whole-unit errors (model + Auxiliary loads
 # against the printed point), KEYMARK / Panasonic held out: J b 5.89 / 5.28 % (SVP3 J c 5.89 / 5.51), L b 4.78 / 6.15 %
 # (SVP3 L d 4.44 / 6.98), TC a 10.3 / 7.2 % (10 KEYMARK points, one certificate); the challenger did not beat the
-# baseline (cost 0.414 vs 0.423; KEYMARK unchanged): not kept.
+# baseline (cost 0.414 vs 0.423; KEYMARK unchanged): not kept. TC c: a with the rated A7 points (--sources keymark;
+# the 9 and 12 kW differ only there), counted in the cost: KEYMARK 10.4 %, Panasonic 7.0 %: kept (aux1_tc_c).
 round: "AUX1"
 props: "coolprop"
 note: "AUX1 (14 Dec 2026): refits on cleaned KEYMARK points (ADR-0010), J, L and the T-CAP baseline + subcooler challenger; tables only."
@@ -108,4 +109,12 @@ jobs:
     python: "3.12"
     rows: 0
     flags: "--models MXC12J9E8,MXC09J3E8,MXC09J3E5,MXC12J6E5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 2000 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --sources keymark-only --no-max-ceiling --no-max-penalty --cv-range 0.01,0.045 --fix fw=3 --free ks,r0,hzs,sub_b,sub_e"
+    extra: ""
+  - name: "AUX1-TC-C"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MXC12J9E8,MXC09J3E8,MXC09J3E5,MXC12J6E5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 2000 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --sources keymark --no-max-ceiling --no-max-penalty --cv-range 0.01,0.045 --fix fw=3,hzs=1 --free ks,r0"
     extra: ""
