@@ -13,7 +13,9 @@ A Model in the manifest is supported; one that is not, is not. Per entry:
   oem_validated, user_validated   labels only (true / false): validated on OEM data / on users' own units; the
                            evidence stays in config/map_validation.yaml; they gate nothing
 
-Usage: python -m modelbuild.map_manifest --maps <maps branch checkout> --commit <sha> [--out <path>]"""
+Read from the maps branch's index.json (the maps index, publish_maps.py) and the hardware files.
+
+Usage: python -m tools.modelbuild.map_manifest --maps <maps branch checkout> --commit <sha> [--out <path>]"""
 from __future__ import annotations
 
 import argparse
@@ -117,7 +119,7 @@ def build(maps_dir: str, sha: str) -> dict:
     models, series = HC.load_models(), HC.load_series()
     hm = [h for h in cfg.load(os.path.join(HC.DIR, "heishamon_models.yaml")).get("models") or [] if isinstance(h, dict)]
     val = cfg.load(VALIDATION) or {}
-    with open(os.path.join(maps_dir, "manifest.json"), encoding="utf-8") as f:
+    with open(os.path.join(maps_dir, "index.json"), encoding="utf-8") as f:     # the maps index (publish_maps.py)
         src = json.load(f)
     out = []
     for mp in src["maps"]:

@@ -13,8 +13,8 @@ A maps round may state a `maps:` block instead of jobs: one build_maps job per M
 
     maps:
       version: "2026.12.12-1"                                   the map version (CalVer YYYY.M.D-n)
-      params: "tools/modelbuild/simple/params/sva19_kmA.json"   the validated parameter set
-      opts: "km_fix"                                            the fit's switches (simple/model.py OPT)
+      params: "tools/modelbuild/simple/params/sva19_kmA.json"   the validated parameter set (with the options it was
+                                                                fitted with: no opts of its own)
       models: "supported"                                       "supported" (the integration's maps/manifest.json),
                                                                 "ready" (every Model check_model.py calls ready to
                                                                 build in the round's Series) or a list of codes
@@ -192,8 +192,7 @@ def maps_jobs(name: str, r: dict, series: str) -> list[dict]:
         if not mb.get(k):
             raise ValueError(f'{name}: maps.{k} missing')
     return [{'name': f'{name}-{c}', 'module': 'build_maps', 'units': mb.get('units') or MAPS_UNITS,
-             'flags': f"--params {mb['params']} --models {c} --opts {mb.get('opts') or 'km_fix'} "
-                      f"--map-version {mb['version']}"}
+             'flags': f"--params {mb['params']} --models {c} --map-version {mb['version']}"}
             for c in maps_codes(mb.get('models', 'supported'), series)]
 
 

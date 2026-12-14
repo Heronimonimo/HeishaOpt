@@ -1,4 +1,4 @@
-"""Unit maps with at-limit values (models/unit_map.py, maps from 2026.12.13-3): above the current limit a column holds
+"""Unit maps with at-limit values (models/map_file.py, maps from 2026.12.13-3): above the current limit a column holds
 the heat where the electricity reaches the limit, flat, and the limit itself. by_heat must find the Hz in the rising
 part only and stop at that crossing (before: a divide by ~0 gave an absurd Hz). Maps without flat parts (2026.12.11-3
 and older) must give exactly the same results as before: checked on a synthetic map and on the published 5J map."""
@@ -6,10 +6,11 @@ import array, gzip, hashlib, importlib, json, math, os, sys, types, urllib.reque
 PKG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "custom_components", "wp_optimizer")
 pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG]; sys.modules.setdefault("wpo", pkg)
 MF = importlib.import_module("wpo.models.unit_map")
+FF = importlib.import_module("wpo.models.map_file")
 import bisect
 
 
-class OldMapUnit(MF.MapUnit):
+class OldMapUnit(FF.MapUnit):
     """The lookup before the guard (as shipped with the 2026.12.11-3 maps)."""
 
     def _crossing(self, cs):
@@ -41,7 +42,7 @@ LIM = 2.0
 COLS = {-10: [(2.0, 0.5), (4.0, 1.0), (6.0, 1.5), (8.0, LIM)],      # rising all the way (no flat part)
         0: [(2.0, 0.5), (4.0, 1.0), (5.5, LIM), (5.5, LIM)],         # crosses the limit between 40 and 60 Hz
         10: [(2.2, 0.5), (4.0, LIM), (4.0, LIM), (4.0, LIM)]}        # crosses between 20 and 40 Hz
-u, old = unit(MF.MapUnit, COLS, AX), unit(OldMapUnit, COLS, AX)
+u, old = unit(FF.MapUnit, COLS, AX), unit(OldMapUnit, COLS, AX)
 assert list(u.n[:4]) == [4, 4, 4, 4] and u.r[0] == 4 and u.r[2] == 3 and u.r[4] == 2, (list(u.n), list(u.r))
 
 
@@ -78,7 +79,7 @@ for q in (4.75, 5.0, 20.0):
 NOFLAT = {a: list(COLS[-10]) for a in AX["air"]}
 NOFLAT[0] = [(1.8, 0.6), (3.9, 1.1), (5.7, 1.7), (7.2, 2.4)]
 NOFLAT[10] = [(2.3, 0.4), (4.4, 0.9), (6.6, 1.4), (8.5, 2.1)]
-nu, no = unit(MF.MapUnit, NOFLAT, AX), unit(OldMapUnit, NOFLAT, AX)
+nu, no = unit(FF.MapUnit, NOFLAT, AX), unit(OldMapUnit, NOFLAT, AX)
 for air in (-12.0, -10.0, -5.0, 0.0, 3.3, 10.0, 15.0):
     for q in (0.5, 1.9, 3.0, 4.4, 6.0, 7.9, 9.0, 12.0):
         assert bh(nu, q, air) == bh(no, q, air), (air, q)
@@ -101,9 +102,9 @@ if True:
         print(f"published 5J map: not downloaded ({err}), skipped")
         data = None
     if data is not None:
-        head, vals = MF.parse(data)
+        head, vals = FF.parse(data)
         assert MF.verify(data, ent) is None
-        mn, mo = MF.MapUnit(head, vals, ent, lpm=12.0), OldMapUnit(head, vals, ent, lpm=12.0)
+        mn, mo = FF.MapUnit(head, vals, ent, lpm=12.0), OldMapUnit(head, vals, ent, lpm=12.0)
         assert all(r == n for r, n in zip(mn.r, mn.n)), "the published map has a flat part"
         k = 0
         for air in (-20.0, -12.5, -7.0, -2.0, 2.0, 7.0, 12.0, 18.0, 25.0):

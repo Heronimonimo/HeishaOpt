@@ -5,7 +5,7 @@ re-published version with other bytes refused)."""
 import array, json, os, shutil, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE); sys.path.insert(0, ROOT)
 from tools.modelbuild import rounds as R, check_model as CM, publish_maps as P, core
-MF = core.load_module("models.unit_map")
+MF = core.load_module("models.map_file")
 
 # ---- a maps block: one job per Model, the same as the jobs written out
 m3 = R.resolve("MAPS3")
@@ -43,18 +43,20 @@ try:
         return MF.write(head, array.array("f", [v, v / 3]))
     open(os.path.join(maps, "J", "A1-2026.1.1-1.map.gz"), "wb").write(mk("A1", "2026.1.1-1"))
     json.dump({"format": 1, "maps": [{"code": "B2", "series": "J", "map_version": "2026.1.1-1", "sha256": "x"}]},
-              open(os.path.join(maps, "manifest.json"), "w"))
-    open(os.path.join(maps, "README.md"), "w").write("| Map version | Source | Notes |\n|---|---|---|\n")
+              open(os.path.join(maps, "manifest.json"), "w"))          # the maps index under its old name
+    open(os.path.join(maps, "README.md"), "w").write("- `manifest.json`: per map the name\n\n"
+                                                     "| Map version | Source | Notes |\n|---|---|---|\n")
     open(os.path.join(art, "A1-2026.2.1-1.map.gz"), "wb").write(mk("A1", "2026.2.1-1"))
     out = P.publish(os.path.dirname(art), maps, note="first", run="42")
     assert out["version"] == "2026.2.1-1" and out["codes"] == ["A1"] and "run 42" in out["message"]
     assert sorted(os.listdir(os.path.join(maps, "J"))) == ["A1-2026.2.1-1.map.gz"]          # the older one removed
-    man = json.load(open(os.path.join(maps, "manifest.json")))
+    assert not os.path.exists(os.path.join(maps, "manifest.json"))                           # renamed once
+    man = json.load(open(os.path.join(maps, "index.json")))
     e = {x["code"]: x for x in man["maps"]}
     assert set(e) == {"A1", "B2"} and e["A1"]["path"] == "J/A1-2026.2.1-1.map.gz" and e["A1"]["series"] == "J"
     assert e["A1"]["built_at"] and e["A1"]["source"] == {"params": "x/p.json"} and len(e["A1"]["sha256"]) == 64
     readme = open(os.path.join(maps, "README.md")).read()
-    assert "| 2026.2.1-1 | A1, p.json, run 42 | first |" in readme
+    assert "| 2026.2.1-1 | A1, p.json, run 42 | first |" in readme and "- `index.json`: per map" in readme
     P.publish(os.path.dirname(art), maps, note="again")                                     # same bytes: fine
     assert readme == open(os.path.join(maps, "README.md")).read()                            # no second row
     open(os.path.join(art, "A1-2026.2.1-1.map.gz"), "wb").write(mk("A1", "2026.2.1-1", 2.0))
@@ -80,27 +82,35 @@ _p, _i = BM.current_limit(_d)
 assert _p is None and "max_current_a" in _i["warning"], _i      # missing: no cut, said in the header
 print("map current limit ok")
 
-# ---- the column rules: at-limit fill above the current limit; heat that stops rising ends the column; COP cap
-_pt, _as, _so = BM.point, BM.M.apply_series, BM.M.series_of
-try:
-    BM.M.apply_series, BM.M.series_of = (lambda *_a, **_k: None), (lambda *_a, **_k: None)
-    BM.point = lambda m, hz, air, ret, rh, lpm, el: (hz / 10.0, hz / 20.0)          # heat 0.1·Hz, elec 0.05·Hz
-    col = BM._slab(("X", 80, 12, 7.0, [30.0], [20.0, 40.0, 60.0, 80.0], 2.5, 0.01))    # limit 2.5 kW: crossed at 50 Hz
-    assert col == [2.0, 1.0, 4.0, 2.0, 5.0, 2.5, 5.0, 2.5], col
-    col = BM._slab(("X", 80, 12, 7.0, [30.0], [60.0, 80.0], 2.5, 0.01))               # above the limit at the lowest Hz
-    assert all(x != x for x in col), col
-    BM.point = lambda m, hz, air, ret, rh, lpm, el: (min(hz, 40.0) / 10.0, hz / 20.0)   # heat stops rising at 40 Hz
-    col = BM._slab(("X", 80, 12, 7.0, [30.0], [20.0, 40.0, 60.0], None, 0.01))
-    assert col[:4] == [2.0, 1.0, 4.0, 2.0] and all(x != x for x in col[4:]), col
-finally:
-    BM.point, BM.M.apply_series, BM.M.series_of = _pt, _as, _so
+# ---- the column rules (map_file.column, through build_map with a solver passed in): at-limit fill above the
+#      current limit; heat that stops rising ends the column; above the limit at the lowest Hz: no column
+ax1 = {"rh": [80], "lpm": [12], "air": [7.0], "ret": [30.0], "hz": [20.0, 40.0, 60.0, 80.0]}
+lin = lambda hz, air, ret, rh, lpm: (hz / 10.0, hz / 20.0)                          # heat 0.1·Hz, elec 0.05·Hz
+col = list(BM.build_map(ax1, 2.5, lin))                                             # limit 2.5 kW: crossed at 50 Hz
+assert col == [2.0, 1.0, 4.0, 2.0, 5.0, 2.5, 5.0, 2.5], col
+col = list(BM.build_map({**ax1, "hz": [60.0, 80.0]}, 2.5, lin))                      # above the limit at the lowest Hz
+assert all(x != x for x in col), col
+flat = lambda hz, air, ret, rh, lpm: (min(hz, 40.0) / 10.0, hz / 20.0)              # heat stops rising at 40 Hz
+col = list(BM.build_map({**ax1, "hz": [20.0, 40.0, 60.0]}, None, flat))
+assert col[:4] == [2.0, 1.0, 4.0, 2.0] and all(x != x for x in col[4:]), col
+none = lambda hz, air, ret, rh, lpm: (float("nan"), float("nan")) if hz > 50 else (hz / 10.0, hz / 20.0)
+col = list(BM.build_map(ax1, None, none))                                           # no solve: the column ends
+assert col[:4] == [2.0, 1.0, 4.0, 2.0] and all(x != x for x in col[4:]), col
+# the axes' order (rh, lpm, air, ret, hz; hz fastest) and the lookup reading what build_map wrote
+ax2 = {"rh": [50, 100], "lpm": [6, 18], "air": [-10.0, 10.0], "ret": [20.0, 40.0], "hz": [20.0, 40.0, 60.0]}
+f2 = lambda hz, air, ret, rh, lpm: (0.1 * hz * (1 + 0.01 * air), 0.03 * hz + 0.001 * ret + 0.0001 * rh + 0.001 * lpm)
+v2 = BM.build_map(ax2, None, f2)
+u2 = MF.MapUnit({"order": ["rh", "lpm", "air", "ret", "hz"], "axes": ax2}, v2)
+for pt in ((30.0, -10.0, 20.0, 50, 6), (50.0, 0.0, 30.0, 75, 12), (60.0, 10.0, 40.0, 100, 18)):
+    got, want = u2.at_return(*pt), f2(*pt)
+    assert all(abs(g - w) < 1e-4 for g, w in zip(got, want)), (pt, got, want)
 _pw = BM.M.power
 try:
     BM.M.power = lambda par, q, air, tw, rh, sh, **k: (0.01, q, 0.0)            # a cell with COP far above the cap
-    BM._init(os.path.join(ROOT, "tools/modelbuild/simple/params/svp3_j_a.json"), [], 20.0)
+    BM._init(os.path.join(ROOT, "tools/modelbuild/simple/params/svp3_j_a.json"), 20.0)
     q, e = BM.point("MDC07J3E5", 30.0, 30.0, 15.0, 80.0, 12.0, 0.01)
     assert abs(e - q / 20.0) < 1e-12, (q, e)                                   # heat kept, elec = heat / 20
-    BM._init(os.path.join(ROOT, "tools/modelbuild/simple/params/svp3_j_a.json"), [], None)
+    BM._init(os.path.join(ROOT, "tools/modelbuild/simple/params/svp3_j_a.json"), None)
     assert BM.point("MDC07J3E5", 30.0, 30.0, 15.0, 80.0, 12.0, 0.01)[1] == 0.01       # no cap configured: unchanged
 finally:
     BM.M.power = _pw

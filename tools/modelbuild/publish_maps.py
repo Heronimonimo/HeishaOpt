@@ -8,8 +8,8 @@ integration's maps/manifest.json (map_manifest.py), done by the model-build work
   --force       replace an already published map version whose bytes differ (normally: a new version)
 
 Per map: the file goes to <Series>/<code>-<version>.map.gz (the Model's older files there are removed: installs keep
-working, their URLs are pinned to an older commit of the branch), its entry in manifest.json is replaced (from the
-map's own header: name, Model, Series, version, size, SHA-256, points, build time, source, interpolation error), and
+working, their URLs are pinned to an older commit of the branch), its entry in the branch's index.json (the maps
+index: the branch's own list of its maps, not the integration's manifest) is replaced (from the map's own header: name, Model, Series, version, size, SHA-256, points, build time, source, interpolation error), and
 README.md gets a row for a new map version. All maps of one publish share one map version. Prints a JSON summary
 (version, codes, commit message) for the workflow."""
 from __future__ import annotations
@@ -24,10 +24,14 @@ import sys
 
 from . import core
 
+INDEX = 'index.json'            # the maps index on the maps branch
+OLD_INDEX = 'manifest.json'     # its name before 14 Dec 2026: renamed by the next publish
+
 
 def _parse(path: str) -> tuple[dict, bytes]:
-    data = open(path, 'rb').read()
-    head, _ = core.load_module('models.unit_map').parse(data)
+    with open(path, 'rb') as f:
+        data = f.read()
+    head, _ = core.load_module('models.map_file').parse(data)
     return head, data
 
 
@@ -67,8 +71,13 @@ def readme_row(version: str, maps: list[dict], note: str, run: str | None) -> st
 def publish(artifacts: str, maps_dir: str, note: str = '', run: str | None = None, force: bool = False) -> dict:
     found = collect(artifacts)
     version = found[0][0]['map_version']
-    man_path = os.path.join(maps_dir, 'manifest.json')
-    man = json.load(open(man_path, encoding='utf-8')) if os.path.exists(man_path) else {'format': 1, 'maps': []}
+    man_path, old_path = os.path.join(maps_dir, INDEX), os.path.join(maps_dir, OLD_INDEX)
+    if not os.path.exists(man_path) and os.path.exists(old_path):
+        os.replace(old_path, man_path)                         # the index under its old name: renamed once
+    man = {'format': 1, 'maps': []}
+    if os.path.exists(man_path):
+        with open(man_path, encoding='utf-8') as f:
+            man = json.load(f)
     had = {(e.get('code'), e.get('map_version')): e.get('sha256') for e in man.get('maps') or []}
     clash = [h['code'] for h, data, _ in found if had.get((h['code'], version)) not in (None, hashlib.sha256(data).hexdigest())]
     if clash and not force:
@@ -93,11 +102,14 @@ def publish(artifacts: str, maps_dir: str, note: str = '', run: str | None = Non
         f.write('\n')
     rd = os.path.join(maps_dir, 'README.md')
     if os.path.exists(rd):
-        text = open(rd, encoding='utf-8').read()
+        with open(rd, encoding='utf-8') as f:
+            text = f.read()
+        text = text.replace(f'- `{OLD_INDEX}`: per map', f'- `{INDEX}`: per map').replace(
+            'tools/modelbuild/studies/build_maps.py', 'tools/modelbuild/build_maps.py')
         if not re.search(rf'^\| {re.escape(version)} \|', text, re.M):
             text = text.rstrip('\n') + '\n' + readme_row(version, new, note, run) + '\n'
-            with open(rd, 'w', encoding='utf-8') as f:
-                f.write(text)
+        with open(rd, 'w', encoding='utf-8') as f:
+            f.write(text)
     msg = f"Unit maps {version}: {', '.join(sorted(codes))}" + (f' ({note})' if note else '') + (f', run {run}' if run else '')
     return {'version': version, 'codes': sorted(codes), 'message': msg}
 
