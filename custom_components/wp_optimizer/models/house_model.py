@@ -10,7 +10,7 @@ Hm (Cm = Hm·τ). A long pre-heat warms the walls too, so it stores less in the 
 I_slow is the irradiance smoothed with a 3 h time constant (SUN_TAU_H): sun warms the room
 quickly, but part of that heat goes into the building mass and comes back later.
 Heat pump: heat per Hz, the electricity (COP), the minimum and maximum output come from one source per install
-(Params.unit: the Model's unit map, models/unit_map.py); without one there is no plan.
+(Params.unit: the Model's unit map, models/map_file.py); without one there is no plan.
 Emitters (radiators, underfloor, fancoils), exponent n set (not fitted), U fitted:
     Q = U · (T_flow − T_room)^n
 Capacity: Q_max is the heat at the frequency limit for the reading, Q_min the heat at the minimum stable frequency
@@ -60,7 +60,7 @@ class Params:
     # outlet reads ΔT/2 above it while the heat pump heats (falls to about the loop's mean when it stops); None:
     # the outlet is the water node (before 0.28)
     loop_dt: list | None = None
-    # not a setting: the heat pump's numbers (the Model's unit map, unit_map.MapUnit); None: not supported or not
+    # not a setting: the heat pump's numbers (the Model's unit map, map_file.MapUnit); None: not supported or not
     # loaded yet (no plan). Heat per Hz, the electricity, the minimum and maximum output all come from it.
     unit: object | None = None
 

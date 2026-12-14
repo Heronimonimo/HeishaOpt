@@ -4,8 +4,8 @@ docs/supported-models.md (config/map_validation.yaml).
 
 Per unit (1-minute heatpumpmonitor.org data, the heating months, CC BY 4.0), in 5-minute rows:
   running     heat > 50 W or electricity > 200 W; predicted = simple.model.power(params, heat, air, flow temperature,
-              humidity) + the pump (P_TO − P_SB); heat = the row's net metered heat (defrosts included, as the model's
-              defrost loss is an average), at least 0.3 kW
+              humidity) (the Map electricity) + the pump and the Electronics (P_TO); heat = the row's net
+              metered heat (defrosts included, as the model's defrost loss is an average), at least 0.3 kW
   off         P_TO when the flow meter sees flow (≥ 3 l/min), else P_SB (KEYMARK 4130: 44 / 10 W)
   excluded    rows of hot water or cooling (and their whole 15-min window / day)
 Air temperature: the unit's own outdoor sensor where published, else the weather archive (wx_T); humidity from the
@@ -213,7 +213,8 @@ def predict(par, rows, model):
             n_bad += 1
             x['skip'] = True
             continue
-        pump = P_TO - P_SB
+        pump = P_TO                                  # the pump (P_TO - P_SB) and the Electronics (P_SB): the model
+                                                     # gives the Map electricity only (ADR-0010)
         s0 = p0 + pump
         s1 = duty * (p1 + pump) + (1 - duty) * p_off
         st = x['starts']

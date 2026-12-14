@@ -6,23 +6,25 @@ Axes (the ranges from the Series / Model files, the steps from tools/modelbuild/
   air  outdoor air °C            Series operating_range.outdoor_c, step air_step_k
   ret  return water °C           operating_range.outlet_c min − return_below_outlet_min_k .. the highest outlet max
   hz   compressor frequency      the Model's frequency_limits: lowest min_hz .. highest max_hz, step hz_step
-Values per point: heat to the water (kW) and the unit's electricity without the pump (compressor with its inverter,
-outdoor fan and the electronics, kW; the integration adds the pump at the flow). The header carries the Model's
-frequency steps (frequency_max_steps). The
-defrosts are in it on average (the model's frost term). A point that does not solve, whose heat does not rise with
-the frequency, or whose electricity is above the current limit is NaN (the column ends there).
+Values per point: heat to the water (kW) and the Map electricity (kW, ADR-0010): compressor with its inverter, outdoor
+fan and the defrosts on average, no Auxiliary load. The header declares the Auxiliary loads the integration adds (the
+Electronics, the pump, the Unit heaters: aux_loads.py) and the Model's frequency steps (frequency_max_steps). The
+current limit (the whole unit's input) cuts the Map electricity at the limit less the Electronics.
 
-File: gzip of one JSON header line, then the values as little-endian float32, [heat, elec] per point, the axes in
-the header's "order" (the last axis fastest); written and read by the integration's models/unit_map.py (one format). Also an
-interpolation-error report on random off-grid points, interpolated by the integration's own MapUnit (what ships).
+The file format and the column-end rules are the integration's models/map_file.py (one module for writing and
+reading): build_map() solves every column and lets map_file.column() end it. Also an interpolation-error report on
+random off-grid points, interpolated by the integration's own MapUnit (what ships). The fit's own options come with
+its parameter set (the "opt" of the params file). Writes the maps (<code>-<version>.map.gz) and the run's build
+report (<name>.json and <name>_units.md: per map its file, size, hash and interpolation error).
 
-  python -m tools.modelbuild.build_maps J --name MAPS --params tools/modelbuild/simple/params/sva19_kmA.json \
-      --models MDC05J3E5,MDC07J3E5,MDC09J3E5 --opts km_fix --map-version 2026.12.1
+  python -m tools.modelbuild.build_maps J --name MAPS --params tools/modelbuild/simple/params/svp3_j_a.json \
+      --models MDC05J3E5,MDC07J3E5,MDC09J3E5 --map-version 2026.12.1
 """
 from __future__ import annotations
 
 import argparse
 import array
+import functools
 import hashlib
 import json
 import math
@@ -31,11 +33,12 @@ import os
 import random
 import time
 
+from . import aux_loads as AUX
 from . import core
 from .simple import model as M
 
 _CFG = core.load_module('config')
-MF = core.load_module('models.unit_map')               # the map format and its interpolation (the integration's)
+MF = core.load_module('models.map_file')               # the map format, its column rules and its lookup (the integration's)
 
 
 def read_yaml(path: str) -> dict:
@@ -93,16 +96,20 @@ _PAR = None
 _COP_CAP = None
 
 
-def _init(params_path: str, opts: list[str], cop_cap: float | None = None) -> None:
+def _init(params_path: str, cop_cap: float | None = None, model: str | None = None) -> None:
+    """This process's solver: the parameter set with the options it was fitted with, the COP cap and the Model's
+    Series (refrigerant, displacement, fan)."""
     global _PAR, _COP_CAP
     _PAR = M.load_params(params_path)
+    with open(params_path, encoding='utf-8') as f:
+        M.OPT.update(json.load(f).get('opt') or {})
     _COP_CAP = cop_cap
-    for o in opts:
-        M.OPT[o] = True
+    if model:
+        M.apply_series(M.series_of([model]))
 
 
 def point(model: str, hz: float, air: float, ret: float, rh: float, lpm: float) -> tuple[float, float]:
-    """(heat kW, cycle electricity kW) at a frequency, the air, the return water, humidity % and flow; NaN: none."""
+    """(heat kW, Map electricity kW) at a frequency, the air, the return water, humidity % and flow; NaN: none."""
     q = max(0.3, hz * 0.13)
     try:
         for _ in range(12):
@@ -114,7 +121,7 @@ def point(model: str, hz: float, air: float, ret: float, rh: float, lpm: float) 
             q = qq
             if done:
                 break
-        e = p                                     # incl. the electronics (electronics_kw); no pump
+        e = p                                     # the Map electricity: no Auxiliary load
         if not (math.isfinite(e) and e > 0):
             return math.nan, math.nan
         if _COP_CAP and q > _COP_CAP * e:         # maps.yaml cop_cap: the heat kept, the electricity raised to
@@ -124,55 +131,25 @@ def point(model: str, hz: float, air: float, ret: float, rh: float, lpm: float) 
         return math.nan, math.nan
 
 
-def _slab(job):
-    """All return × Hz columns of one (rh, lpm, air): flat [heat, elec, ...] with the column rules applied.
+def build_map(ax: dict, plim: float | None, solve, pmap=map) -> array.array:
+    """The map's values: every column of the axes ax (rh, lpm, air, ret, hz; hz fastest) solved by
+    solve(hz, air, ret, rh, lpm) -> (heat kW, electricity kW) (NaN: none) and ended by map_file.column() at the
+    current limit plim (kW, or None). pmap: map, or a process pool's map (solve then picklable)."""
+    slab = functools.partial(_slab, solve=solve, rets=ax['ret'], hzs=ax['hz'], plim=plim)
+    slabs = pmap(slab, [(rh, lpm, air) for rh in ax['rh'] for lpm in ax['lpm'] for air in ax['air']])
+    return array.array('f', [v for s in slabs for v in s])
 
-    The current limit (the unit lowers its frequency to keep the running current below X): from the first Hz point
-    above the limit on, the column holds the at-limit values - heat where the electricity crosses the limit (linear
-    between the last point below and the first above), electricity = the limit - so a lookup between columns never
-    extrapolates a cut column (owner, 13 Dec 2026; the integration's MapUnit reads the map unchanged). Heat that no
-    longer rises with Hz ends the column (NaN) as before; so does a column whose lowest Hz is already above the limit."""
-    model, rh, lpm, air, rets, hzs, plim = job
-    M.apply_series(M.series_of([model]))               # the Model's Series in this process/thread (refrigerant, V, fan)
-    out = []
+
+def _slab(job, solve, rets, hzs, plim) -> list[float]:
+    """All return × Hz columns of one (rh, lpm, air)."""
+    rh, lpm, air = job
+    out: list[float] = []
     for ret in rets:
-        last, prev = 0.0, None
-        fill = None                             # (heat, elec) at the limit, once reached
-        stop = False
-        for hz in hzs:
-            if fill is not None:
-                out += list(fill)
-                continue
-            q, e = (math.nan, math.nan) if stop else point(model, hz, air, ret, rh, lpm)
-            if math.isfinite(q) and plim is not None and e > plim:
-                if prev is None:
-                    q = e = math.nan
-                    stop = True                 # above the limit at the lowest Hz: no column
-                else:
-                    q0, e0 = prev
-                    t = (plim - e0) / (e - e0) if e > e0 else 1.0
-                    fill = (q0 + t * (q - q0), plim)
-                    out += list(fill)
-                    continue
-            elif math.isfinite(q) and q <= last + 1e-6:
-                q = e = math.nan
-                stop = True                     # the column ends: heat no longer rises
-            if math.isfinite(q):
-                last, prev = q, (q, e)
-            out += [q, e]
+        out += MF.column(hzs, lambda hz: solve(hz, air, ret, rh, lpm), plim)
     return out
 
 
 # ------------------------------------------------------------------------------------------------ main
-def electronics_kw(mf: dict) -> float | None:
-    """The unit's electronics while running, kW: the Model file's HP KEYMARK standby power P_SB (EN 14825; the controls
-    stay on in every mode). The fitted power includes it; the header records the level (ADR-0009). None: not declared."""
-    for s in (mf.get('table_points') or {}).get('sources') or []:
-        if s.get('kind') == 'keymark' and s.get('p_sb_w') is not None:
-            return round(float(s['p_sb_w']) / 1000.0, 4)
-    return None
-
-
 def current_limit(mf: dict) -> tuple[float | None, dict]:
     """(kW, header block) of the Model's heating current limit: the Total Running Current Control threshold X (A,
     current_limit_a) × the service manual's kW per A (max_input_kw / max_current_a, the same specification line), all
@@ -191,44 +168,47 @@ def current_limit(mf: dict) -> tuple[float | None, dict]:
 
 
 def build(model: str, a, cfg: dict) -> dict:
+    """Build one Model's map from the run's arguments a and maps.yaml cfg; write it and return its build-report entry."""
     ax, mf, rng = axes_for(model, cfg)
     M.apply_series(M.series_of([model]))               # this process too: the interpolation check below runs here
     plim, plim_info = current_limit(mf)
+    aux = AUX.header(model)                            # refuses a Model without its Electronics or pump data (ADR-0010)
+    plim_map = None if plim is None else round(plim - aux['electronics_kw'], 4)   # the limit on the Map electricity
     if plim is None:
         print(f'{model}: warning: {plim_info["warning"]}', flush=True)
-    jobs = [(model, rh, lpm, air, ax['ret'], ax['hz'], plim) for rh in ax['rh'] for lpm in ax['lpm'] for air in ax['air']]
+    solve = functools.partial(point, model)
     t0 = time.time()
     if a.workers == 1:
-        slabs = [_slab(j) for j in jobs]           # serial (no process pool where semaphores are not allowed)
+        vals = build_map(ax, plim_map, solve)      # serial (no process pool where semaphores are not allowed)
     else:
-        with mp.Pool(a.workers or os.cpu_count(), initializer=_init, initargs=(a.params, a.opts, cfg.get('cop_cap'))) as pool:
-            slabs = pool.map(_slab, jobs, chunksize=8)
-    vals = array.array('f', [v for s in slabs for v in s])
+        with mp.Pool(a.workers or os.cpu_count(), initializer=_init,
+                     initargs=(a.params, cfg.get('cop_cap'), model)) as pool:
+            vals = build_map(ax, plim_map, solve, lambda f, xs: pool.map(f, xs, chunksize=8))
     build_s = time.time() - t0
     order = ['rh', 'lpm', 'air', 'ret', 'hz']
     npts = len(vals) // 2
     nan = sum(1 for k in range(0, len(vals), 2) if not math.isfinite(vals[k]))
     cap = cfg.get('cop_cap')
     capped = sum(1 for k in range(0, len(vals), 2) if cap and math.isfinite(vals[k]) and vals[k] >= cap * vals[k + 1] * (1 - 1e-5))
-    at_lim = sum(1 for k in range(0, len(vals), 2) if plim and math.isfinite(vals[k]) and abs(vals[k + 1] - plim) < 1e-5)
+    at_lim = sum(1 for k in range(0, len(vals), 2)
+                 if plim_map and math.isfinite(vals[k]) and abs(vals[k + 1] - plim_map) < 1e-5)
     label = ((mf.get('top92_labels') or {}).get('value') or [mf['model']])[0]
     head = {'format': MF.FORMAT, 'name': label, 'model': mf['model'], 'code': model, 'series': mf['series'],
             'map_version': a.map_version, 'built_at': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
-            'source': {'params': os.path.relpath(a.params, ROOT), 'opts': a.opts, 'study': 'simple_v9d',
+            'source': {'params': os.path.relpath(a.params, ROOT), 'study': 'simple_v9d',
                        'maps_config_version': cfg.get('version')},
             'order': order, 'axes': ax, 'values': ['heat_kw', 'elec_kw'],
-            'elec': 'compressor with inverter + outdoor fan + the unit\'s electronics (no pump: the integration adds it)',
-            'electronics_kw_included': electronics_kw(mf),
-            'defrost': 'included on average', 'current_limit_kw': plim, 'current_limit': plim_info,
+            'elec': 'Map electricity: compressor with inverter + outdoor fan + defrosts on average; no Auxiliary load '
+                    '(the integration adds aux_loads)',
+            'aux_loads': aux, 'column_end': MF.COLUMN_END,
+            'defrost': 'included on average', 'current_limit_kw': plim, 'current_limit_map_kw': plim_map,
+            'current_limit': plim_info,
             'cop_cap': cfg.get('cop_cap'), 'cells_cop_capped': capped, 'cells_at_current_limit': at_lim,
             'operating_range': {'heating': {k: {kk: vv for kk, vv in v.items() if kk != 'source'} for k, v in rng.items()}},
-            'frequency_limits': [{k: r.get(k) for k in ('outdoor_c', 'min_hz', 'max_hz', 'min_stable_hz')}
-                                 for r in mf.get('frequency_limits') or [] if isinstance(r, dict)],
-            'frequency_max_steps': [{k: r.get(k) for k in ('up_to_c', 'max_hz')}
-                                    for r in mf.get('frequency_max_steps') or [] if isinstance(r, dict)] or None,
+            **core.frequency_header(mf),
             'points': npts, 'nan_points': nan, 'build_s': round(build_s, 1)}
     # the interpolation-error report: random off-grid points against the model itself
-    shipped = MF.MapUnit(head, vals, electronics_kw=0.0)    # the integration's lookup, no pump / electronics added
+    shipped = MF.MapUnit(head, vals)                   # the integration's lookup, its own values (at_return: no aux)
     rnd = random.Random(1)
     errs = {}
     beyond = 0
@@ -243,7 +223,7 @@ def build(model: str, a, cfg: dict) -> dict:
         q, e = point(model, pt['hz'], pt['air'], pt['ret'], pt['rh'], pt['lpm'])
         if got is None or not math.isfinite(q) or not (q > 0 and e > 0):
             continue
-        if plim is not None and e > plim:           # above the current limit: the map holds the at-limit values there
+        if plim_map is not None and e > plim_map:   # above the current limit: the map holds the at-limit values there
             beyond += 1
             continue
         zone = 'frost -8..6' if -8 <= air <= 6 else 'other'
@@ -268,34 +248,41 @@ def build(model: str, a, cfg: dict) -> dict:
     return entry
 
 
-def main() -> None:
-    ap = argparse.ArgumentParser()
-    ap.add_argument('series')
-    ap.add_argument('--name', required=True)
-    ap.add_argument('--params', required=True)
+# the flags the model-build workflow gives every module (.github/workflows/modelbuild.yml); a map build does not use them
+WORKFLOW_FLAGS = {'--units': str, '--interval': str, '--rows': str, '--outer': str, '--seed': str, '--days': str,
+                  '--extra': str}
+
+
+def main(argv=None) -> None:
+    ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
+    ap.add_argument('series', help="the round's Series (the workflow gives every module one; a map build reads each "
+                                   "Model's own Series from its Model file)")
+    ap.add_argument('--name', required=True, help='the build report: <out>/<name>.json and <name>_units.md')
+    ap.add_argument('--params', required=True, help='the parameter set (its "params" and the "opt" it was fitted with)')
     ap.add_argument('--models', required=True)
-    ap.add_argument('--opts', default='km_fix', help='simple/model.py OPT switches the fit ran with, comma-separated')
     ap.add_argument('--map-version', required=True)
     ap.add_argument('--maps-config', default=os.path.join(ROOT, 'tools/modelbuild/config/maps.yaml'))
     ap.add_argument('--out', default=OUT)
     ap.add_argument('--workers', type=int, default=0)
     ap.add_argument('--check-points', type=int, default=0, help='override maps.yaml check_points (0: as configured)')
-    a, _ = ap.parse_known_args()
-    a.opts = [o for o in a.opts.split(',') if o]
+    ap.add_argument('--offline', action='store_true', help='(workflow flag, not used)')
+    for k, typ in WORKFLOW_FLAGS.items():
+        ap.add_argument(k, type=typ, help='(workflow flag, not used)')
+    a = ap.parse_args(argv)
     a.params = os.path.join(ROOT, a.params) if not os.path.isabs(a.params) else a.params
     cfg = read_yaml(a.maps_config)
     if a.check_points:
         cfg['check_points'] = a.check_points
-    _init(a.params, a.opts, cfg.get('cop_cap'))
-    manifest = {'map_version': a.map_version, 'maps': [build(m, a, cfg) for m in a.models.split(',')]}
+    _init(a.params, cfg.get('cop_cap'))
+    report = {'map_version': a.map_version, 'maps': [build(m, a, cfg) for m in a.models.split(',')]}
     os.makedirs(a.out, exist_ok=True)
     with open(os.path.join(a.out, f'{a.name}.json'), 'w') as f:
-        json.dump(manifest, f, indent=1)
+        json.dump(report, f, indent=1)
     with open(os.path.join(a.out, f'{a.name}_units.md'), 'w') as f:
         f.write(f"# Unit maps {a.map_version}\n\n" + '\n'.join(
             f"- {e['name']} ({e['code']}): {e['points']} points ({e['nan_points']} NaN), {e['size'] / 1e6:.1f} MB, "
             f"sha256 {e['sha256'][:12]}…, interpolation error % {json.dumps(e['interpolation_error_pct'])}"
-            for e in manifest['maps']) + '\n')
+            for e in report['maps']) + '\n')
 
 
 if __name__ == '__main__':

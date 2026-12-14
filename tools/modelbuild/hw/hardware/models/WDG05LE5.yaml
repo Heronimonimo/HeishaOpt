@@ -94,6 +94,13 @@ pump:
   max_flow_l_per_min:
     value: null
     note: "the pump curve is in history/measured_history.py / a measured curve (docs/pump-duty.md)"
+  # EN 14511 (ADR-0010): the Internal pump share of a KEYMARK point is computed from these two at the rated flow
+  rated_flow_lpm:
+    value: 14.3
+    source: "Panasonic service manual PAPAMY2307068CE (WH-SDC0509L3E5/L6E5 + WH-WDG05/07/09LE5) §3 Specifications pp.13-28, the WH-SDC0509L3E5 combination: Water Flow 14.3 l/min (heating; 'Flow rate indicated are based on nominal capacity adjustment of leaving water temperature (LWT) 35 °C and ΔT = 5 °C')"
+  internal_pressure_drop_kpa:
+    value: 18.0
+    source: "Panasonic service manual PAPAMY2307068CE (WH-SDC0509L3E5/L6E5 + WH-WDG05/07/09LE5) §3 Specifications pp.13-28, the WH-SDC0509L3E5 combination: Internal Pressure Differential 18 kPa (at the rated flow; the indoor unit's pump and water path with the outdoor plate exchanger)"
 max_input_kw:
   value: 2.93
   source: "Panasonic service manual PAPAMY2303060CE §3.1 Specifications p13: Maximum Input Power For Heatpump System 2.93 kW (maximum current 13.0 A)"

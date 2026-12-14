@@ -186,8 +186,10 @@ def read_model(code, tmax=15.0):
     txt = open(os.path.join(ROOT, 'tools/modelbuild/hw/hardware/models', f'{code}.yaml')).read()
     lim = []
     fl = txt.split('frequency_limits:')[1]
-    for m in re.finditer(r'outdoor_c: ([-\d.]+)[^\n]*\n?\s*min_hz: ([\d.]+)[^\n]*\n?\s*max_hz: ([\d.]+)', fl):
-        lim.append(tuple(float(v) for v in m.groups()))
+    for m in re.finditer(r'outdoor_c: ([-\d.]+)[^\n]*\n?\s*min_hz: ([\d.]+)[^\n]*\n?\s*max_hz: ([\d.]+|null)', fl):
+        lim.append(tuple(None if v == 'null' else float(v) for v in m.groups()))   # max_hz null: not known yet
+    if any(r[2] is not None for r in lim):        # a known maximum somewhere: the rows without one are left out (as
+        lim = [r for r in lim if r[2] is not None]   # before); all unknown: kept, the maximum None (not known yet)
     if not lim:   # inline form
         for m in re.finditer(r'outdoor_c: ([-\d.]+), min_hz: ([\d.]+), max_hz: ([\d.]+)', fl):
             lim.append(tuple(float(v) for v in m.groups()))
@@ -205,6 +207,10 @@ def read_model(code, tmax=15.0):
         ml = re.search(r'\n\s+load_kw: ([-\d.]+)', p)
         if ml:
             pt['load'] = float(ml.group(1))
+        for k in ('climate', 'application'):          # a KEYMARK point's climate and application (keymark_exclusions)
+            mk = re.search(rf'\n\s+{k}: "([^"]*)"', p)
+            if mk:
+                pt[k] = mk.group(1)
         pts.append(pt)
     return [x for x in pts if x['ta'] <= tmax], lim
 

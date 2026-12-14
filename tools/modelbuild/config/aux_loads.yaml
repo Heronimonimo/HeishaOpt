@@ -1,0 +1,25 @@
+# Auxiliary loads (ADR-0010): the model build's method constants and assumptions for taking the Auxiliary loads off
+# the KEYMARK points before a fit. The hardware facts (each Model's rated flow and internal pressure drop, the Series'
+# pump and Unit heaters, the KEYMARK standby power) are in the Model and Series files, with their sources.
+version: 1
+
+# The pump efficiency of EN 14511-3:2022 Annex F, F.3.1 (normative; glandless circulators), with P_hyd in W:
+#   eta = 0.35844 * P_hyd * c20 / ((1.7 * P_hyd + 17 * (1 - exp(-0.3 * P_hyd))) * eei)
+# (0.1250 at 1 W, 0.4474 at 2500 W: the limits printed on the standard's Figure F.1). The standard uses it for the
+# external share it takes off; the build uses it to estimate the Internal pump share each KEYMARK point keeps
+# (q * internal pressure drop / eta). Checked on the J: about 19-52 W against the certificates' thermostat-off pump
+# (P_TO - P_SB = 34 W) and the owner's measured 5J pump (docs/pump-duty.md).
+pump_efficiency:
+  c20: 0.49                 # EN 14511-3:2022 F.3.1: "a scaling factor equal to 0,49"
+  eei: 0.23                 # EN 14511-3:2022 F.3.1: "the Energy Efficiency Index equal to 0,23" (fixed, not the pump's own)
+
+# The flow of the Internal pump share: "rated" (the Model file's rated_flow_lpm at every point of a certificate,
+# EN 14825's fixed-flow reading) or "point" (each point's own flow from the EN 14825 ΔT, 5 K at 35 C, 8 K at 55 C).
+# "rated": the owner's choice, 14 Dec 2026 (ADR-0010).
+pump_share_flow: "rated"
+
+# Unit heaters taken as on during the KEYMARK tests: taken off every KEYMARK point where they would run (the
+# expansion vessel heater: below its on_below_c, compressor on or off) in the Series that have them. The owner's
+# decision, 14 Dec 2026 (ADR-0010): a paired J fit with and without it could not tell (KEYMARK 6.08 % without,
+# 6.27 % with).
+keymark_heaters_on: ["expansion_vessel"]

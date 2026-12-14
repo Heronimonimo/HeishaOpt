@@ -78,6 +78,13 @@ pump:
   max_flow_l_per_min:
     value: null
     note: "the pump curve is in history/measured_history.py / a measured curve (docs/pump-duty.md)"
+  # EN 14511 (ADR-0010): the Internal pump share of a KEYMARK point is computed from these two at the rated flow
+  rated_flow_lpm:
+    value: 34.4
+    source: "Panasonic service manual WH-ADC0912K6E5AN + WH-UXZ09/12KE5 (manualslib.com 3042472 / 3536279, text view): rated water flow 34.4 l/min (heating, ΔT 5 K); the KE8 taken as the KE5"
+  internal_pressure_drop_kpa:
+    value: 57.0
+    source: "inferred: the 9 kW's 32 kPa scaled with the flow squared (34.4 / 25.8)^2 on the same indoor circuit (the manual's 12 kW value could not be read; the T-CAP J 12 kW has 55 kPa); the KE8 taken as the KE5"
 table_points:
   # Manufacturer table points (ADR-0006, tools/modelbuild/table_points.py): every point with its source.
   # sources: one entry per document (id, kind panasonic / keymark, the reference); points: src = the source id.

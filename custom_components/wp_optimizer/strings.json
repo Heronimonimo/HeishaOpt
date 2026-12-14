@@ -55,6 +55,8 @@
           "pump_speed": "Pump speed in rpm (auto: HeishaMon; for the pump calibration)",
           "heatpump_switch": "Heat pump on/off switch (auto: HeishaMon SET1; switched off in planned off steps, mode on)",
           "dhw_installed": "Hot-water tank installed (auto: HeishaMon TOP100; with a tank the heat pump is never switched off)",
+          "anti_freeze": "Anti-freeze mode (auto: HeishaMon TOP109; switches the expansion vessel heater, 30 W below 3 °C)",
+          "pad_heater": "External pad heater (auto: HeishaMon TOP114; the base-pan heater type A / B)",
           "room_heater_set": "Backup heater blocked / free (auto: HeishaMon SET45 SetRoomHeaterState; for Steer the backup heater)",
           "heater_on": "Backup heater on (auto: HeishaMon TOP60 Internal heater state)",
           "heater_capacity": "Backup heater capacity set in the installer menu (auto: HeishaMon TOP147, kW)",

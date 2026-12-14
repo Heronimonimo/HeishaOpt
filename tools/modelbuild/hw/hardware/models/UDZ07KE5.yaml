@@ -27,74 +27,74 @@ own_fit: []
 frequency_limits:
   - outdoor_c: -20
     min_hz: 19.5
-    max_hz: null
+    max_hz: 76.5
     min_stable_hz: null
-    source: "minimum: one measured owner report and one unconfirmed (github.com/heishamon/HeishaMon issue 718; haustechnikdialog.de 290039): 19-20 Hz"
-    confidence: "medium"
-    note: "maximum not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: one measured owner report and one unconfirmed (github.com/heishamon/HeishaMon issue 718; haustechnikdialog.de 290039): 19-20 Hz; maximum: estimated from the fit (round FM1, set fm_k_bw: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 76.6 / 60.4 / 71.0 Hz, lowered in the cold at high water by kw 0.043, t0 6.7 C; the warm band capped at the mid band (the J's steps never rise with the outdoor temperature); owner, 14 Dec 2026: 'Estimate from the fits')"
+    min_hz_confidence: "medium"
+    max_hz_confidence: "low"
   - outdoor_c: -15
     min_hz: 19.5
-    max_hz: null
+    max_hz: 76.5
     min_stable_hz: null
-    source: "minimum: one measured owner report and one unconfirmed (github.com/heishamon/HeishaMon issue 718; haustechnikdialog.de 290039): 19-20 Hz"
-    confidence: "medium"
-    note: "maximum not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: one measured owner report and one unconfirmed (github.com/heishamon/HeishaMon issue 718; haustechnikdialog.de 290039): 19-20 Hz; maximum: estimated from the fit (round FM1, set fm_k_bw: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 76.6 / 60.4 / 71.0 Hz, lowered in the cold at high water by kw 0.043, t0 6.7 C; the warm band capped at the mid band (the J's steps never rise with the outdoor temperature); owner, 14 Dec 2026: 'Estimate from the fits')"
+    min_hz_confidence: "medium"
+    max_hz_confidence: "low"
   - outdoor_c: -10
     min_hz: 19.5
-    max_hz: null
+    max_hz: 76.5
     min_stable_hz: null
-    source: "minimum: one measured owner report and one unconfirmed (github.com/heishamon/HeishaMon issue 718; haustechnikdialog.de 290039): 19-20 Hz"
-    confidence: "medium"
-    note: "maximum not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: one measured owner report and one unconfirmed (github.com/heishamon/HeishaMon issue 718; haustechnikdialog.de 290039): 19-20 Hz; maximum: estimated from the fit (round FM1, set fm_k_bw: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 76.6 / 60.4 / 71.0 Hz, lowered in the cold at high water by kw 0.043, t0 6.7 C; the warm band capped at the mid band (the J's steps never rise with the outdoor temperature); owner, 14 Dec 2026: 'Estimate from the fits')"
+    min_hz_confidence: "medium"
+    max_hz_confidence: "low"
   - outdoor_c: -7
     min_hz: 19.5
-    max_hz: null
+    max_hz: 76.5
     min_stable_hz: null
-    source: "minimum: one measured owner report and one unconfirmed (github.com/heishamon/HeishaMon issue 718; haustechnikdialog.de 290039): 19-20 Hz"
-    confidence: "medium"
-    note: "maximum not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: one measured owner report and one unconfirmed (github.com/heishamon/HeishaMon issue 718; haustechnikdialog.de 290039): 19-20 Hz; maximum: estimated from the fit (round FM1, set fm_k_bw: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 76.6 / 60.4 / 71.0 Hz, lowered in the cold at high water by kw 0.043, t0 6.7 C; the warm band capped at the mid band (the J's steps never rise with the outdoor temperature); owner, 14 Dec 2026: 'Estimate from the fits')"
+    min_hz_confidence: "medium"
+    max_hz_confidence: "low"
   - outdoor_c: -2
     min_hz: 19.5
-    max_hz: null
+    max_hz: 60.5
     min_stable_hz: null
-    source: "minimum: one measured owner report and one unconfirmed (github.com/heishamon/HeishaMon issue 718; haustechnikdialog.de 290039): 19-20 Hz"
-    confidence: "medium"
-    note: "maximum not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: one measured owner report and one unconfirmed (github.com/heishamon/HeishaMon issue 718; haustechnikdialog.de 290039): 19-20 Hz; maximum: estimated from the fit (round FM1, set fm_k_bw: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 76.6 / 60.4 / 71.0 Hz, lowered in the cold at high water by kw 0.043, t0 6.7 C; the warm band capped at the mid band (the J's steps never rise with the outdoor temperature); owner, 14 Dec 2026: 'Estimate from the fits')"
+    min_hz_confidence: "medium"
+    max_hz_confidence: "low"
   - outdoor_c: 2
     min_hz: 19.5
-    max_hz: null
+    max_hz: 60.5
     min_stable_hz: null
-    source: "minimum: one measured owner report and one unconfirmed (github.com/heishamon/HeishaMon issue 718; haustechnikdialog.de 290039): 19-20 Hz"
-    confidence: "medium"
-    note: "maximum not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: one measured owner report and one unconfirmed (github.com/heishamon/HeishaMon issue 718; haustechnikdialog.de 290039): 19-20 Hz; maximum: estimated from the fit (round FM1, set fm_k_bw: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 76.6 / 60.4 / 71.0 Hz, lowered in the cold at high water by kw 0.043, t0 6.7 C; the warm band capped at the mid band (the J's steps never rise with the outdoor temperature); owner, 14 Dec 2026: 'Estimate from the fits')"
+    min_hz_confidence: "medium"
+    max_hz_confidence: "low"
   - outdoor_c: 7
     min_hz: 19.5
-    max_hz: null
+    max_hz: 60.5
     min_stable_hz: null
-    source: "minimum: one measured owner report and one unconfirmed (github.com/heishamon/HeishaMon issue 718; haustechnikdialog.de 290039): 19-20 Hz"
-    confidence: "medium"
-    note: "maximum not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: one measured owner report and one unconfirmed (github.com/heishamon/HeishaMon issue 718; haustechnikdialog.de 290039): 19-20 Hz; maximum: estimated from the fit (round FM1, set fm_k_bw: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 76.6 / 60.4 / 71.0 Hz, lowered in the cold at high water by kw 0.043, t0 6.7 C; the warm band capped at the mid band (the J's steps never rise with the outdoor temperature); owner, 14 Dec 2026: 'Estimate from the fits')"
+    min_hz_confidence: "medium"
+    max_hz_confidence: "low"
   - outdoor_c: 12
     min_hz: 19.5
-    max_hz: null
+    max_hz: 60.5
     min_stable_hz: null
-    source: "minimum: one measured owner report and one unconfirmed (github.com/heishamon/HeishaMon issue 718; haustechnikdialog.de 290039): 19-20 Hz"
-    confidence: "medium"
-    note: "maximum not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: one measured owner report and one unconfirmed (github.com/heishamon/HeishaMon issue 718; haustechnikdialog.de 290039): 19-20 Hz; maximum: estimated from the fit (round FM1, set fm_k_bw: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 76.6 / 60.4 / 71.0 Hz, lowered in the cold at high water by kw 0.043, t0 6.7 C; the warm band capped at the mid band (the J's steps never rise with the outdoor temperature); owner, 14 Dec 2026: 'Estimate from the fits')"
+    min_hz_confidence: "medium"
+    max_hz_confidence: "low"
   - outdoor_c: 15
     min_hz: 19.5
-    max_hz: null
+    max_hz: 60.5
     min_stable_hz: null
-    source: "minimum: one measured owner report and one unconfirmed (github.com/heishamon/HeishaMon issue 718; haustechnikdialog.de 290039): 19-20 Hz"
-    confidence: "medium"
-    note: "maximum not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: one measured owner report and one unconfirmed (github.com/heishamon/HeishaMon issue 718; haustechnikdialog.de 290039): 19-20 Hz; maximum: estimated from the fit (round FM1, set fm_k_bw: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 76.6 / 60.4 / 71.0 Hz, lowered in the cold at high water by kw 0.043, t0 6.7 C; the warm band capped at the mid band (the J's steps never rise with the outdoor temperature); owner, 14 Dec 2026: 'Estimate from the fits')"
+    min_hz_confidence: "medium"
+    max_hz_confidence: "low"
   - outdoor_c: 20
     min_hz: 19.5
-    max_hz: null
+    max_hz: 60.5
     min_stable_hz: null
-    source: "minimum: one measured owner report and one unconfirmed (github.com/heishamon/HeishaMon issue 718; haustechnikdialog.de 290039): 19-20 Hz"
-    confidence: "medium"
-    note: "maximum not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: one measured owner report and one unconfirmed (github.com/heishamon/HeishaMon issue 718; haustechnikdialog.de 290039): 19-20 Hz; maximum: estimated from the fit (round FM1, set fm_k_bw: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 76.6 / 60.4 / 71.0 Hz, lowered in the cold at high water by kw 0.043, t0 6.7 C; the warm band capped at the mid band (the J's steps never rise with the outdoor temperature); owner, 14 Dec 2026: 'Estimate from the fits')"
+    min_hz_confidence: "medium"
+    max_hz_confidence: "low"
 reference_table:
   value: "UDZ07KE5"
   source: "service-manual capacity table in table_points below (PAPAMY2306062CE / PAPAMY2302047CE; the same as Panasonic Aquarea range 2025/2026 catalogue p.125)"
@@ -102,6 +102,13 @@ pump:
   max_flow_l_per_min:
     value: null
     note: "the pump curve is in history/measured_history.py / a measured curve (docs/pump-duty.md)"
+  # EN 14511 (ADR-0010): the Internal pump share of a KEYMARK point is computed from these two at the rated flow
+  rated_flow_lpm:
+    value: 20.1
+    source: "the rated heat 7.0 kW at ΔT 5 K (EN 14511 A7/W35): PAPAMY2306062CE's tables print 9.2 l/min for every size (the 3 kW value); the pump chart p.171 gives 20.06 (7 kW) and 25.8 (9 kW) heating, the same rule"
+  internal_pressure_drop_kpa:
+    value: 18.0
+    source: "PAPAMY2306062CE §Specifications: Internal Pressure Differential, Heating 18 kPa (WH-UDZ07KE5)"
 table_points:
   # Manufacturer table points (ADR-0006, tools/modelbuild/table_points.py): every point with its source.
   # sources: one entry per document (id, kind panasonic / keymark, the reference); points: src = the source id.
@@ -626,3 +633,12 @@ table_points:
       load_kw: 1.714
       min_load: true
       reason: "Pdh 3.25 kW > 1.02 x load 1.71 kW: steady at the unit's lowest setting; COPd excludes cycling (Cdh only in the SCOP), DTI 300-KLAB-17-039 / EN 14825:2016"
+max_input_kw:
+  value: 3.58
+  source: "Panasonic service manual PAPAMY2306062CE (WH-SDC0309K3E5/K6E5 + WH-UDZ03/05/07/09KE5) §3.5 / §3.7 Specifications, WH-UDZ07KE5: Power Supply 1 Max. Input Power 3.58 kW (1-phase 15.9 A)"
+max_current_a:
+  value: 15.9
+  source: "Panasonic service manual PAPAMY2306062CE (WH-SDC0309K3E5/K6E5 + WH-UDZ03/05/07/09KE5) §3.5 / §3.7 Specifications, WH-UDZ07KE5: Power Supply 1 Max. Current 15.9 A (1-phase)"
+current_limit_a:
+  value: 14.9
+  source: "Panasonic service manual PAPAMY2306062CE (WH-SDC0309K3E5/K6E5 + WH-UDZ03/05/07/09KE5) §16.1.3 Total Running Current Control, heating: X = 14.9 A (above it the compressor frequency is lowered)"
