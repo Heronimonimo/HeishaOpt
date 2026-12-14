@@ -134,6 +134,10 @@ x7 = next(x for x in pl if x["model"] == "WDG07LE5" and x["ta"] <= -7)
 assert M.fmax_nominal({"fm_WDG07LE5_c": 81.0, "fm_WDG07LE5_m": 70.0, "fm_WDG07LE5_w": 66.0}, x7) == 81.0
 M.OPT["fit_max_models"] = []
 M.apply_series("J")
+# a Model whose file knows no maximum (max_hz null): read as None, its fitted maximum starts at FM_START_UNKNOWN
+assert all(mx is None for _o, _mn, mx in C.read_model("MXC16J9E8")[1])
+assert M.start_step("fm_MXC16J9E8_c", ["MXC16J9E8"]) == (M.FM_START_UNKNOWN, 12.0)
+assert all(mx is not None for _o, _mn, mx in C.read_model("MXC09J3E8")[1])   # known somewhere: the null rows left out
 print("fit max models ok")
 
 # ---- the maximum is a hard ceiling (default): a point solved above its Model's maximum is computed at it
