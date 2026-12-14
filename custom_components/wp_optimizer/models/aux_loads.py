@@ -17,6 +17,8 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field
 
+from .rounding import rnd
+
 PAD_MODES = {"0": None, "1": "A", "2": "B", "disabled": None, "off": None, "type-a": "A", "type a": "A", "a": "A",
              "type-b": "B", "type b": "B", "b": "B"}
 PASSIVE_MIN_ROWS = 12          # 5-minute rows (an hour) before a passive pump fit counts
@@ -112,7 +114,7 @@ class AuxLoads:
              "heaters": {n: h.get("power_kw") for n, h in self.heaters.items()}}
         if air is not None:
             on, off = self.heaters_kw(air, True), self.heaters_kw(air, False)
-            d["now"] = {"running_kw": round(on.kw, 3), "off_kw": round(off.kw, 3),
+            d["now"] = {"running_kw": rnd(on.kw, "power_kw"), "off_kw": rnd(off.kw, "power_kw"),
                         "missing": sorted(set(on.missing + off.missing)), "assumed": sorted(set(on.assumed + off.assumed))}
         return d
 
@@ -177,4 +179,5 @@ def fit_passive_pump(rows: list[dict], aux: AuxLoads, now: float | None = None) 
     else:                                              # one flow: the median, no slope
         k, p0 = 0.0, sorted(p[1] for p in pts)[len(pts) // 2]
     rmse = math.sqrt(sum((p0 + k * x ** 3 - y) ** 2 for x, y in pts) / len(pts))
-    return PassivePump(round(p0, 1), k, len(pts), round(rmse, 1), (round(lo, 1), round(hi, 1)), now)
+    return PassivePump(rnd(p0, "power_w"), k, len(pts), rnd(rmse, "power_w"), (rnd(lo, "flow_lpm"), rnd(hi, "flow_lpm")),
+                       now)

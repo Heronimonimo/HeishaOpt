@@ -59,7 +59,7 @@ async def main():
     st.set("binary_sensor.tank", "on")
     plan(0)
     await tick()
-    assert len(hp()) == 2 and c.planner.opt_settings().off_kw == O.OFF_KW, hp()
+    assert len(hp()) == 2 and c.planner.opt_settings().off_kw == c.pump.off_step_kw(False), hp()
     st.set("binary_sensor.tank", "off")
     # the stop switched off by the user while stopped: on again
     c.live.controller.sent["hp"] = (time.time() - 120, True)

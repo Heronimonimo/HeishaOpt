@@ -558,12 +558,13 @@ class LocalFit(Part):
         the settings). Without a learned shift (the defaults 0) the reading is the forecast itself."""
         p = self.params()
         has_alt = bool(self.coord.sources.get(SRC_ALT))
-        aux = self.coord.unit_map.aux_loads()
+        aux = self.coord.unit_map.aux_loads() if hasattr(self.coord.unit_map, "aux_loads") else None
         for st in steps:
             st.t_air_unit = st.t_reading = st.t_out + local_air(p, st.irr, st.wind)
             st.t_reading_alt = self.coord.live.alt_expect(st.t_out) if has_alt else None
-            st.aux_on_kw = aux.heaters_kw(st.t_air_unit, True).kw      # the Unit heaters (ADR-0010)
-            st.aux_off_kw = aux.heaters_kw(st.t_air_unit, False).kw
+            if aux is not None:                       # the Unit heaters (ADR-0010)
+                st.aux_on_kw = aux.heaters_kw(st.t_air_unit, True).kw
+                st.aux_off_kw = aux.heaters_kw(st.t_air_unit, False).kw
 
     def _set_capacity(self, steps: list) -> None:
         """Maximum output per step: the unit map's heat at the frequency limit at the expected heat-pump reading
