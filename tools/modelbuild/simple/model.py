@@ -139,6 +139,7 @@ SPEED_SCALE = {'kv': 0.05, 'kv1': 0.05, 'kl': 0.05, 'ks': 0.05, 'ks1': 0.05, 'pf
 START = {**{'fan_sc': 1.0, 'ue': 0.8, 'fw': 3.0, 'dpow': 1.0, 'dt0': 1.0, 'dtw': 8.0, 'pfac': 1.0, 'kw': 0.08, 't0': 0.0, 'tdis': 105.0, 'fm_MDC07J3E5_c': 75.0, 'fm_MDC07J3E5_m': 60.0, 'fm_MDC07J3E5_w': 55.0, 'fm_MDC09J3E5_c': 85.0, 'fm_MDC09J3E5_m': 65.0, 'fm_MDC09J3E5_w': 68.0, 'eps': 0.7, 'a1': 0.0, 'asc': 2.0, 'kdt': 0.3, 'wl': 0.05, 'sub_b': 0.1, 'sub_e': 0.5, 'kq': 0.03, 'sh': 5.0, 'b': 3.0, 'split': 0.5, 'fan0': 0.03, 'fs_MDC07J3E5': 1.1, 'fs_MDC09J3E5': 1.2}, 'kl': 0.02, 'kleak': 0.03, 'r0': 3.0, 'ua': 2.0, 'kcu': 0.01, 'ts0': 0.0, 'ush': 0.002, 'ksc': 0.1, 'frte': 3.0, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.3, 'kv1': 0.03, 'cv0': 0.1, 'cv': 0.04, 'e0': 0.80, 'e1': 0.30, 'g': 0.45, 'd': 0.2, 'hzs': 1.0, 'kv': 0.03, 'ks': 0.05, 'mat': 1.0, 'mal': 0.16, 'mwl': 1.0, 'mvic': 1.0, 'mad': 1.0}
 STEP = {**{'fan_sc': 0.1, 'ue': 0.2, 'fw': 1.0, 'dpow': 0.3, 'dt0': 2.0, 'dtw': 2.0, 'pfac': 0.05, 'kw': 0.03, 't0': 3.0, 'tdis': 8.0, 'fm_MDC07J3E5_c': 6.0, 'fm_MDC07J3E5_m': 6.0, 'fm_MDC07J3E5_w': 6.0, 'fm_MDC09J3E5_c': 6.0, 'fm_MDC09J3E5_m': 6.0, 'fm_MDC09J3E5_w': 6.0, 'eps': 0.15, 'a1': 0.05, 'asc': 1.0, 'kdt': 0.2, 'wl': 0.03, 'sub_b': 0.05, 'sub_e': 0.2, 'kq': 0.03, 'sh': 2.0, 'b': 1.0, 'split': 0.15, 'fan0': 0.015, 'fs_MDC07J3E5': 0.1, 'fs_MDC09J3E5': 0.1}, 'kl': 0.02, 'kleak': 0.03, 'r0': 0.5, 'ua': 0.5, 'kcu': 0.01, 'ts0': 1.0, 'ush': 0.002, 'ksc': 0.1, 'frte': 1.0, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.2, 'kv1': 0.03, 'cv0': 0.03, 'cv': 0.02, 'e0': 0.05, 'e1': 0.1, 'g': 0.15, 'd': 0.05, 'hzs': 0.08, 'kv': 0.04, 'ks': 0.04, 'mat': 0.5, 'mal': 0.05, 'mwl': 0.4, 'mvic': 0.04, 'mad': 0.5}
 LEGACY_FAN_TIE = ('MDC07J3E5', 'MDC09J3E5')    # parameter sets from before --fan-tie-models (SVA rounds): the 9J on the 7J
+FM_START_UNKNOWN = 70.0                          # Hz: the fitted maximum's start where the Model file knows none
 PER_MODEL = ('fs_', 'off_', 'fm_')             # parameter prefixes that belong to one Model (fs_<code>, off_<code>, fm_<code>_<band>)
 
 
@@ -183,9 +184,10 @@ def start_step(name: str, models) -> tuple[float, float]:
         return min(1.8, max(0.7, sc)), 0.1
     if name.startswith('fm_'):
         try:
-            return max(mx for _o, _mn, mx in v9.read_model(m)[1]), 6.0
+            known = [mx for _o, _mn, mx in v9.read_model(m)[1] if mx is not None]
         except (OSError, IndexError, ValueError):
-            return 70.0, 6.0
+            known = []
+        return (max(known), 6.0) if known else (FM_START_UNKNOWN, 12.0)   # no known maximum: a neutral start, a wide step
     return 0.02, STEP.get(name, 0.02)
 
 

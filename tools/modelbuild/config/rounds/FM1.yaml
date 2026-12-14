@@ -1,0 +1,81 @@
+# Round FM1 (14 Dec 2026, owner: "Estimate from the fits"): the maximum frequency of the new Series' Models, fitted per
+# band (outdoor <= -7 / -7..5 / >= 5 C) with the Panasonic full-load cells below 0.98 x nominal run at it (their heat
+# compared; Panasonic electricity a check only), on the NS1 sets' flags; w: the maximum lowered in the cold at high water
+# (--free kw,t0). Run locally. Whole-unit errors, KEYMARK / Panasonic:
+#   JS   a 5.32 / 11.79 %   w 3.80 / 7.08 %    kept: fm_js_aw   (NS1 js_a 4.05 / 4.42 %)
+#   JS5  b 11.13 / 14.09 %  w 8.55 / 10.65 %   kept: fm_js5_bw  (NS1 js5_b 7.84 / 5.70 %)
+#   K    b 5.88 / 8.86 %    w 6.04 / 7.43 %    kept: fm_k_bw    (NS1 k_b 6.53 / 4.66 %)
+#   TC16 a / w: the cold band runs to the 120 Hz bound (the model cannot reach the printed cold heat): no estimate.
+# The maxima written to the Model files (max_hz_confidence low): the w sets' bands, the warm band capped at the mid
+# band (the J's steps never rise with the outdoor temperature), to 0.5 Hz.
+round: "FM1"
+props: "coolprop"
+note: "FM1 (14 Dec 2026): fitted maximum frequencies of the JS, JS5 and K Models; tables only."
+series: "L"
+rows: 0
+outer: 1
+jobs:
+  - name: "FM1-JS-A"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models UD09JE5,UD07JE5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 2000 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --no-max-ceiling --no-max-penalty --cv-range 0.01,0.045 --sources all --fix fw=3,hzs=1 --free ks,r0 --pin-max below --fit-max-models UD09JE5,UD07JE5"
+    extra: ""
+  - name: "FM1-JS-AW"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models UD09JE5,UD07JE5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 2000 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --no-max-ceiling --no-max-penalty --cv-range 0.01,0.045 --sources all --fix fw=3,hzs=1 --free ks,r0,kw,t0 --pin-max below --fit-max-models UD09JE5,UD07JE5"
+    extra: ""
+  - name: "FM1-JS5-B"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models UD05JE5,UD03JE5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 2000 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --no-max-ceiling --no-max-penalty --cv-range 0.01,0.045 --sources all --fix fw=3 --free ks,r0,hzs --pin-max below --fit-max-models UD05JE5,UD03JE5"
+    extra: ""
+  - name: "FM1-JS5-BW"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models UD05JE5,UD03JE5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 2000 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --no-max-ceiling --no-max-penalty --cv-range 0.01,0.045 --sources all --fix fw=3 --free ks,r0,hzs,kw,t0 --pin-max below --fit-max-models UD05JE5,UD03JE5"
+    extra: ""
+  - name: "FM1-TC16-A"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MXC16J9E8 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 2000 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --no-max-ceiling --no-max-penalty --cv-range 0.01,0.045 --sources all --fix fw=3,hzs=1 --free ks,r0 --pin-max below --fit-max-models MXC16J9E8"
+    extra: ""
+  - name: "FM1-TC16-AW"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MXC16J9E8 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 2000 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --no-max-ceiling --no-max-penalty --cv-range 0.01,0.045 --sources all --fix fw=3,hzs=1 --free ks,r0,kw,t0 --pin-max below --fit-max-models MXC16J9E8"
+    extra: ""
+  - name: "FM1-K-B"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models UDZ07KE5,UDZ05KE5,UDZ09KE5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 2000 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --no-max-ceiling --no-max-penalty --cv-range 0.01,0.045 --sources all --fix fw=3 --free ks,r0,hzs --pin-max below --fit-max-models UDZ07KE5,UDZ05KE5,UDZ09KE5"
+    extra: ""
+  - name: "FM1-K-BW"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models UDZ07KE5,UDZ05KE5,UDZ09KE5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 2000 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --no-max-ceiling --no-max-penalty --cv-range 0.01,0.045 --sources all --fix fw=3 --free ks,r0,hzs,kw,t0 --pin-max below --fit-max-models UDZ07KE5,UDZ05KE5,UDZ09KE5"
+    extra: ""
