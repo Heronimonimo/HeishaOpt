@@ -911,7 +911,7 @@ def cost(par, pts, xref, w_ds):
                 s += (math.log(mn / f) * 3) ** 2
             if x['model'] in (OPT.get('fit_max_models') or ()):   # --fit-max-models: the fitted maximum of the band
                 mx = fmax_nominal(par, x)
-            if f > mx * 1.03 and not (OPT['skip_low'] and x.get('maxconf') == 'low') and OPT.get('max_penalty', True):
+            if mx is not None and f > mx * 1.03 and not (OPT['skip_low'] and x.get('maxconf') == 'low') and OPT.get('max_penalty', True):
                 s += (math.log(f / mx) * 3) ** 2
         pu = p + x.get('sb_kw', 0.0)                 # the unit's input: the Map electricity + the Electronics
         if OPT['pmax'] and x.get('pmax') and pu > x['pmax'] * 1.02:

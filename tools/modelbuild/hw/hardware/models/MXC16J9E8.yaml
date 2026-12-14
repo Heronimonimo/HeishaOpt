@@ -98,6 +98,13 @@ pump:
   max_flow_l_per_min:
     value: null
     note: "the pump curve is in history/measured_history.py / a measured curve (docs/pump-duty.md)"
+  # EN 14511 (ADR-0010): the Internal pump share of a KEYMARK point is computed from these two at the rated flow
+  rated_flow_lpm:
+    value: 45.9
+    source: "Panasonic service manual PAPAMY2112029CE (WH-MXC16J9E8) §Specifications p.13: Water Flow, Heating 45.9 l/min (2.8 m3/h) (LWT 35 °C, ΔT 5 K)"
+  internal_pressure_drop_kpa:
+    value: 93.0
+    source: "Panasonic service manual PAPAMY2112029CE (WH-MXC16J9E8) §Specifications p.13: Internal Pressure Differential, Heating 93 kPa"
 table_points:
   # Manufacturer table points (ADR-0006, tools/modelbuild/table_points.py): every point with its source.
   # sources: one entry per document (id, kind panasonic / keymark, the reference); points: src = the source id.

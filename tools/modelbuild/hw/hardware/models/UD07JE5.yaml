@@ -102,6 +102,16 @@ pump:
   max_flow_l_per_min:
     value: null
     note: "the pump curve is in history/measured_history.py / a measured curve (docs/pump-duty.md)"
+  motor_input_w:
+    value: 40
+    source: "PAPAMY1905037CE §3 Specifications (indoor unit): pump, DC motor (part ACXB53-00390), input power 40 W with WH-UD07JE5"
+  # EN 14511 (ADR-0010): the Internal pump share of a KEYMARK point is computed from these two at the rated flow
+  rated_flow_lpm:
+    value: 20.1
+    source: "Panasonic service manual PAPAMY1905037CE (WH-ADC0309J3E5 indoor unit) p.72: Water Flow, Heating 20.1 l/min (A7/W35, ΔT 5 K) for WH-UD07JE5"
+  internal_pressure_drop_kpa:
+    value: 17.0
+    source: "PAPAMY1905037CE p.72: Internal Pressure Differential, Heating 17 kPa (WH-UD07JE5)"
 table_points:
   # Manufacturer table points (ADR-0006, tools/modelbuild/table_points.py): every point with its source.
   # sources: one entry per document (id, kind panasonic / keymark, the reference); points: src = the source id.

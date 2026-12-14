@@ -186,8 +186,8 @@ def read_model(code, tmax=15.0):
     txt = open(os.path.join(ROOT, 'tools/modelbuild/hw/hardware/models', f'{code}.yaml')).read()
     lim = []
     fl = txt.split('frequency_limits:')[1]
-    for m in re.finditer(r'outdoor_c: ([-\d.]+)[^\n]*\n?\s*min_hz: ([\d.]+)[^\n]*\n?\s*max_hz: ([\d.]+)', fl):
-        lim.append(tuple(float(v) for v in m.groups()))
+    for m in re.finditer(r'outdoor_c: ([-\d.]+)[^\n]*\n?\s*min_hz: ([\d.]+)[^\n]*\n?\s*max_hz: ([\d.]+|null)', fl):
+        lim.append(tuple(None if v == 'null' else float(v) for v in m.groups()))   # max_hz null: not known yet
     if not lim:   # inline form
         for m in re.finditer(r'outdoor_c: ([-\d.]+), min_hz: ([\d.]+), max_hz: ([\d.]+)', fl):
             lim.append(tuple(float(v) for v in m.groups()))
