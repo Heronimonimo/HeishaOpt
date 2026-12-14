@@ -1,9 +1,10 @@
-"""Unit maps downloaded per Model (models/unit_map.py, ADR-0009): the manifest (a Model in it is supported; which HeishaMon
+"""Unit maps downloaded per Model (models/unit_map.py and models/map_file.py, ADR-0009): the manifest (a Model in it is supported; which HeishaMon
 string is which Model), the file format, the hash check and the lookup with the pump flow as an axis."""
 import array, gzip, hashlib, importlib, json, math, os, sys, types
 PKG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "custom_components", "wp_optimizer")
 pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG]; sys.modules.setdefault("wpo", pkg)
-MF = importlib.import_module("wpo.models.unit_map")
+MF = importlib.import_module("wpo.models.unit_map")       # the catalogue: manifest, identify, verify, load
+FF = importlib.import_module("wpo.models.map_file")       # the file: format, column rules, lookup
 CW = 4.186 / 60.0
 
 # ---- a synthetic map: heat = 0.1·Hz·(1 + 0.01·air), elec = heat / COP, COP = 3 + 0.05·(air) − 0.03·(ret − 30)
@@ -35,10 +36,10 @@ man = {"format": 2, "maps": [entry]}
 
 # ---- the one writer (the model build's build_maps uses it): parse() reads back what write() wrote, byte-for-byte
 #      the same file for the same map (no time stamp in the gzip: a rebuild of the same map has the same hash)
-w = MF.write(head, vals)
-h2, v2 = MF.parse(w)
+w = FF.write(head, vals)
+h2, v2 = FF.parse(w)
 assert h2 == head and len(v2) == len(vals) and all((a == b) or (math.isnan(a) and math.isnan(b)) for a, b in zip(v2, vals))
-assert MF.write(head, vals) == w
+assert FF.write(head, vals) == w
 
 # ---- the hash and size check
 assert MF.verify(data, entry) is None
@@ -76,7 +77,7 @@ e8, e16 = u.by_heat(4.0, 0.0, 35.0, 75, lpm=8)[1], u.by_heat(4.0, 0.0, 35.0, 75,
 assert e8 != e16                                                       # the flow is a lookup axis
 assert u.el_kw == 0.0                                                   # nothing added on top: the header's level is in the values
 # a map that does not say which electronics level its values hold (before 2026.12.11-3) is refused, not guessed
-_old = MF.write({k: v for k, v in head.items() if k != "electronics_kw_included"}, vals)
+_old = FF.write({k: v for k, v in head.items() if k != "electronics_kw_included"}, vals)
 try:
     MF.load(_old, {**entry, "map": {**entry["map"], "size": len(_old), "sha256": hashlib.sha256(_old).hexdigest()}})
     raise AssertionError("map without electronics_kw_included accepted")

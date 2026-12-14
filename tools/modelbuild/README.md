@@ -39,10 +39,11 @@ the integration.
 2. **Build.** Either set `config/run.yaml` to the round and push that to `dev` (the run uses that commit's code), or
    run the workflow *Model build* by hand with `round: <NAME>` (`gh workflow run modelbuild.yml --ref dev -f
    round=<NAME>`). Each Model's artifact holds its map and the interpolation-error report.
-3. **Review** the run: the reports in the artifacts (`*_units.md`), and if wanted compare the values with the published
+3. **Review** the run: the build reports in the artifacts (`*_units.md`), and if wanted compare the values with the published
    maps.
 4. **Publish.** Run the workflow by hand with `publish_run: <run id>` (and a `note`): it puts the maps on the branch
-   `maps` (`publish_maps.py`; a version already published with other bytes is refused), writes the integration's
+   `maps` (`publish_maps.py`, with the branch's own list of its maps, `index.json`; a version already published with
+   other bytes is refused), writes the integration's
    `maps/manifest.json` pinned to that commit and `docs/supported-models.md` on a branch `maps-<version>`, and opens a
    pull request into `dev` (or prints the compare link). A pull request opened by the workflow does not start the
    Tests by itself: push to it or re-run them, then merge.

@@ -32,7 +32,7 @@ SWITCH_SETTLE_S = CFG["unit_map"]["switch_settle_s"]   # s: the live comparison 
 # ============================================================================================ pure calculations
 def power_for_heat(u, q: float, flow_t: float, lpm: float, air: float, rh: float | None) -> tuple[float, float] | None:
     """(kW electricity incl. the pump and the electronics, Hz) for the measured heat q (kW) at outlet flow_t, flow lpm
-    and outdoor air from the unit map (unit_map.MapUnit), the plan's way round; None when the map has no such point."""
+    and outdoor air from the unit map (map_file.MapUnit), the plan's way round; None when the map has no such point."""
     hz, e = u.by_heat(q, air, flow_t, rh, lpm=lpm)
     return (e, hz) if e else None
 
@@ -66,7 +66,7 @@ class UnitMapLive(Part):
         self._track_at = 0.0
         self._track_last: dict | None = None
         self._track_tank, self._track_switch_at = False, 0.0
-        self.unit_mapfile = None               # the downloaded unit map of this Model (unit_map.MapUnit), not stored
+        self.unit_mapfile = None               # the downloaded unit map of this Model (map_file.MapUnit), not stored
         self._mapfile_note = "no unit map loaded"
 
     def unit_stored(self) -> dict:
