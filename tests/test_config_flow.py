@@ -72,7 +72,8 @@ txt = MS.summary(info)
 assert "MDC05J3E5" in txt and "**supported**" in txt and "Supported Models" in txt, txt
 assert "no model reported" in MS.summary(MS.describe(None)).lower()
 assert MS.describe("WH-MDC05J3E5 5 1ph HP", "none")["model"] is None
-assert "not supported" in MS.summary(MS.describe("WH-SDC0509L3E5 9 1 ph HP")), MS.summary(MS.describe("WH-SDC0509L3E5 9 1 ph HP"))
+assert "**supported**" in MS.summary(MS.describe("WH-SDC0509L3E5 9 1 ph HP"))                  # L (maps 2026.12.13-3)
+assert "not supported" in MS.summary(MS.describe("WH-MDC05H3E5 5 1ph HP")), MS.summary(MS.describe("WH-MDC05H3E5 5 1ph HP"))
 u = MS.support_of("XYZ")
 assert not u["supported"] and not u["oem_validated"] and u["help_url"].endswith("supported-models.md"), u
 

@@ -10,7 +10,8 @@ MF = importlib.import_module("wpo.models.unit_map")
 # ---- the gate: a Model in the manifest is supported (its map and frequency limits come with it), any other is not
 gate = lambda code: FR.steering_support(code, MF.entry_for(code))["state"]
 assert gate("MDC05J3E5") == FR.SUPPORTED and gate("MDC09J3E5") == FR.SUPPORTED
-assert gate("WDG09LE5") == FR.UNSUPPORTED                     # no unit map (yet)
+assert gate("WDG09LE5") == FR.SUPPORTED                       # the L maps (2026.12.13-3)
+assert gate("MDC05H3E5") == FR.UNSUPPORTED                    # no unit map (yet)
 assert FR.steering_support(None, None)["state"] == FR.UNSUPPORTED
 
 # ---- the hourly aggregation

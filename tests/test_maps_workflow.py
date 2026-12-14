@@ -28,7 +28,7 @@ for c in shipped:
 rows = {k: (ok, d) for k, ok, d in CM.check("MDC09H3E5")}       # a Series without a fitted set
 assert not CM.ready("MDC09H3E5") and not rows["fitted"][0] and rows["fitted"][1].startswith("new Series") and "--round" in rows["fitted"][1]
 assert CM.check("NOSUCH1")[0][:2] == ("model file", False)
-assert set(R.maps_codes("ready", "J")) >= set(shipped)
+assert set(R.maps_codes("ready", "J")) | set(R.maps_codes("ready", "L")) >= set(shipped)
 print("check_model ok")
 
 # ---- publish_maps on a scratch maps branch
