@@ -32,10 +32,10 @@ from datetime import date, datetime, time, timedelta
 import logging
 
 from ..plan import tariff
-from ..const import PERIODS, SRC_PRICE
+from ..const import PERIODS, SRC_OUT_HP, SRC_OUTDOOR, SRC_PRICE
 from ..plan.inputs import band_at, effective_price, parse_prices
 from .measured_history import FIELDS, HOUSE_HEAT_POWER_ENTITY, fetch_saving_rows
-from ..models.house_model import mass_step, qmin_at, room_step, smooth_irr, water_steady
+from ..models.house_model import local_air, mass_step, qmin_at, room_step, smooth_irr, water_steady
 from ..plan.optimizer import BASELINE_BACKOFF, _heat, qmax_at
 from ..models.frequency_limits import ROW_S   # the recorder's 5-minute rows
 from ..models.rounding import rnd
@@ -95,9 +95,15 @@ _r = rnd
 
 
 def compute_day(p, s, rows: list[list], price, t0: float, t1: float, settings: dict, tz, wind_ref: float,
-                hybrid: bool = False, day: str | None = None) -> dict:
+                hybrid: bool = False, day: str | None = None, air_shift: bool = True) -> dict:
     """One day's measured saving. rows: the own history's rows (measured_history.FIELDS) of any range; price(ts):
-    the all-in price; p, s: the House model's Params and the plan's Settings now. → the day's record."""
+    the all-in price; p, s: the House model's Params and the plan's Settings now. → the day's record.
+    air_shift: the unit map is read at the air at the outdoor unit as in the plan (the outdoor source + the local
+    shift, model.local_air, at the row's sun and wind; also the reading the frequency limits go by); off when the
+    outdoor source is the heat pump's own sensor (already at the unit). The house side keeps the outdoor source."""
+
+    def air(out, irr, wind):
+        return out + local_air(p, irr, wind) if air_shift else out
     day = day or datetime.fromtimestamp(t0, tz).date().isoformat()
     sel = [r for r in rows if t0 < r[0] <= t1]
     n_exp = round((t1 - t0) / ROW_S)
@@ -127,7 +133,7 @@ def compute_day(p, s, rows: list[list], price, t0: float, t1: float, settings: d
             continue
         rh = r[I["rh"]]
         if q > ON_KW:
-            res = _heat(p, s, q, r[I["room"]], r[I["out"]], rh, r[I["irr"]], r[I["wind"]])
+            res = _heat(p, s, q, r[I["room"]], air(r[I["out"]], r[I["irr"]], r[I["wind"]]), rh, r[I["irr"]], r[I["wind"]])
             if res is None:
                 continue
             mel = res[2]
@@ -169,20 +175,21 @@ def compute_day(p, s, rows: list[list], price, t0: float, t1: float, settings: d
         lo, ref, hi, _hlo, _hhi = band_at(datetime.fromtimestamp(ts + dts, tz), settings, PERIODS)
         irr_slow = smooth_irr(irr_slow, irr, dt)
         q = 0.0
+        a = air(out, irr, wind)                       # the unit map's air and the heat pump's reading
         if t_room < hi:
             need = max(0.0, (p.heat_loss + p.heat_loss_wind * wind_ref) * (ref - out) - p.internal_heat_gain)
             water = ref + water_steady(p, need) + ROOM_INFLUENCE * max(0.0, ref - t_room)
             q = p.emitter_u * max(0.0, water - t_room) ** p.emitter_n if water > t_room else 0.0
-            q = min(q, qmax_at(p, s, out, rh))
+            q = min(q, qmax_at(p, s, a, rh, a))
         if q <= 0:
             pel = s.off_kw
         else:
-            qmn = qmin_at(p, out, None, rh)
+            qmn = qmin_at(p, a, None, rh, a)
             run = max(q, qmn)
-            res = _heat(p, s, run, t_room, out, rh, irr, wind)
+            res = _heat(p, s, run, t_room, a, rh, irr, wind)
             while res is None and run > qmn:          # the emitters or the capacity limit it: back off
                 run = max(qmn, run - BASELINE_BACKOFF)
-                res = _heat(p, s, run, t_room, out, rh, irr, wind)
+                res = _heat(p, s, run, t_room, a, rh, irr, wind)
             if res is None:                           # not even the minimum: the heat pump cannot (counts as off)
                 q, pel = 0.0, s.off_kw
             else:
@@ -247,7 +254,7 @@ def days_to_compute(stored: dict, today: date) -> list[date]:
 
 
 def compute_days(p, s, rows: list[list], prices: list, days: list[date], settings: dict, tz,
-                 hybrid: bool) -> dict[str, dict]:
+                 hybrid: bool, air_shift: bool = True) -> dict[str, dict]:
     """Every day in `days` (the executor job)."""
     at, wind_ref, out = price_lookup(prices), typical_wind(rows), {}
     rows = sorted(rows, key=lambda r: r[0])
@@ -256,7 +263,7 @@ def compute_days(p, s, rows: list[list], prices: list, days: list[date], setting
         t0, t1 = day_bounds(d, tz)
         part = rows[bisect.bisect_right(ts, t0):bisect.bisect_right(ts, t1)]
         try:
-            out[d.isoformat()] = compute_day(p, s, part, at, t0, t1, settings, tz, wind_ref, hybrid, d.isoformat())
+            out[d.isoformat()] = compute_day(p, s, part, at, t0, t1, settings, tz, wind_ref, hybrid, d.isoformat(), air_shift)
         except Exception as err:  # noqa: BLE001 - one bad day must not stop the rest
             _LOGGER.warning("Measured saving for %s failed: %s", d, err)
             out[d.isoformat()] = _missing(d.isoformat(), f"computation failed: {err}")
@@ -430,7 +437,10 @@ class SavingTracker:
         p, s = c.local_fit.params(), c.planner.opt_settings()
         settings = dict(c.settings)
         hybrid = bool(settings.get("hybrid"))
-        res = await self.hass.async_add_executor_job(compute_days, p, s, rows, prices, todo, settings, tz, hybrid)
+        src = c.sources
+        own = bool(src.get(SRC_OUTDOOR)) and src.get(SRC_OUTDOOR) == src.get(SRC_OUT_HP)   # already at the unit
+        res = await self.hass.async_add_executor_job(compute_days, p, s, rows, prices, todo, settings, tz, hybrid,
+                                                     not own)
         fit_at = c.local_fit.fit_at.isoformat() if getattr(c.local_fit, "fit_at", None) else None
         for k, v in res.items():
             v["fit_at"] = fit_at

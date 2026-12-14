@@ -198,4 +198,13 @@ async def tracker_run():
     await t.async_run()
     assert t.days == {} and "waiting" in t.message
 asyncio.run(tracker_run())
+# the unit map at the air at the outdoor unit (the outdoor source + the local shift), as the plan: no shift is the
+# same day; a shift moves the model's electricity (Model factor) and the baseline; off for the heat pump's own sensor
+rows_a = day_rows()
+d0, d0_off = run(rows_a), S.compute_day(p, s, rows_a, flat, T0, T1, SET, TZ, 0.0, False, air_shift=False)
+assert d0 == d0_off, (d0, d0_off)
+p.air_offset = 1.0
+d1, d1_off = run(rows_a), S.compute_day(p, s, rows_a, flat, T0, T1, SET, TZ, 0.0, False, air_shift=False)
+p.air_offset = 0.0
+assert d1_off == d0 and d1 != d0, (d1, d0)
 print("test_saving ok")

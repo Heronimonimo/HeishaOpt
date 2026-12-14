@@ -112,6 +112,16 @@ def local_air(p: Params, irr: float | None, wind: float | None) -> float:
     return p.air_offset + p.air_sun * (irr or 0.0) / 100.0 + p.air_wind * (w - WIND_REF) / 10.0
 
 
+def unit_air(st) -> float | None:
+    """The air at the outdoor unit in a plan step (an optimizer.Step or a plan row): every unit-map lookup for the step
+    is read there (Step.t_air_unit: the forecast + local_air); the house's weather stays the forecast t_out. Without it
+    (a step made before the readings were set, an older stored plan) t_out."""
+    if isinstance(st, dict):
+        v = st.get("t_air_unit")
+        return st.get("t_out") if v is None else v
+    return st.t_out if st.t_air_unit is None else st.t_air_unit
+
+
 def outlet_rise(p: Params, q: float) -> float:
     """K the outlet reads above the heating water's mean while the heat pump gives q kW: half its ΔT at the pump
     flow (Params.loop_dt; 0 without it, or without heat). Measured 72 h to 5 Dec: the outlet fell 2.1 K in the
@@ -150,15 +160,17 @@ def flow_for(p: Params, q: float, t_room: float) -> float:
 QMIN_FLOOR_KW = _HP["qmin_floor_kw"]       # the minimum heat output is never taken below this
 
 
-def qmin_at(p: Params, t_out: float, flow: float | None = None, rh: float | None = None) -> float:
-    """The minimum heat output: the heat at the Model's minimum stable frequency (unit_view)."""
-    return max(QMIN_FLOOR_KW, unit_of(p).qmin(t_out, flow, None, rh))
+def qmin_at(p: Params, t_out: float, flow: float | None = None, rh: float | None = None,
+            reading: float | None = None) -> float:
+    """The minimum heat output: the heat at the Model's minimum stable frequency (unit_view) for the heat pump's own
+    outdoor reading (None: t_out), the heat looked up at the air t_out."""
+    return max(QMIN_FLOOR_KW, unit_of(p).qmin(t_out, flow, reading, rh))
 
 
 def qmax(p: Params, t_out: float, flow: float | None = None, reading: float | None = None,
          rh: float | None = None) -> float:
     """The maximum heat output: the heat at the frequency limit for the reading (unit_view)."""
-    return max(qmin_at(p, t_out, flow, rh), unit_of(p).qmax(t_out, flow, reading, rh))
+    return max(qmin_at(p, t_out, flow, rh, reading), unit_of(p).qmax(t_out, flow, reading, rh))
 
 
 SUN_TAU_H = CFG["house"]["sun_tau_h"]      # time constant of the smoothed irradiance, h

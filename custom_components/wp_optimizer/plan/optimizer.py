@@ -16,7 +16,7 @@ import math
 
 from ..config import CFG, setting_default
 from ..models.house_model import (COP_RANGE, Params, water_mass, local_hour, unit_of, flow_for, hz_at, mass_step, outlet_rise, qmin_at, room_step, sun_kw,
-                    water_steady, water_step, OFF_DROP_TAU_H, OFF_DROP_RECOVER_H)
+                    unit_air, water_steady, water_step, OFF_DROP_TAU_H, OFF_DROP_RECOVER_H)
 from ..models.unit_view import CW                    # water: kW per (l/min · K)
 from ..models.rounding import rnd
 
@@ -109,6 +109,15 @@ class Step:
     hz_lim: float | None = None      # the frequency limit behind qmax: the unit's step at the reading it will see
                                      # (with the alternative sensor, its shifted reading, when that gives more)
     hz_lim_off: float | None = None  # the same without the alternative sensor (None: no sensor or not known)
+    t_air_unit: float | None = None  # °C the air at the outdoor unit: the forecast t_out + the local shift
+                                     # (model.local_air); every unit-map lookup of the step is read there (unit_air),
+                                     # the house's weather stays t_out. None: t_out (fitting._set_readings sets it)
+    t_reading: float | None = None   # °C the heat pump's own outdoor reading expected in this step, alternative sensor
+                                     # off: the forecast + the local shift (model.local_air, learned from that reading,
+                                     # so = t_air_unit); the frequency limits (minimum, maximum) go by it.
+                                     # None: t_out (fitting._set_readings sets it)
+    t_reading_alt: float | None = None  # the same with the alternative sensor on: T + offset + slope·T (live.alt_expect;
+                                        # None: no sensor in use)
     price_est: bool = False          # price from a forecast, not yet published
     rh: float | None = None          # outdoor relative humidity (%), None: not known (COP at the dry temperature)
     t_nom: float | None = None       # nominal room temperature (the previous plan's) for the building mass in the
@@ -151,7 +160,7 @@ def _comfort(s: Settings, st: Step, t: float, q: float) -> float:
 
 def qmax_step(p: Params, s: Settings, st: Step) -> float:
     """Highest heat output in this step: learned (carried by the step) when known, else qmax_at."""
-    return st.qmax if st.qmax is not None else qmax_at(p, s, st.t_out, st.rh)
+    return st.qmax if st.qmax is not None else qmax_at(p, s, unit_air(st), st.rh, st.t_reading)
 
 
 def alt_needed(s: Settings, st: Step, q: float) -> bool | None:
@@ -163,9 +172,10 @@ def alt_needed(s: Settings, st: Step, q: float) -> bool | None:
     return q > st.qmax_off + 1e-6
 
 
-def qmax_at(p: Params, s: Settings, t_out: float, rh: float | None = None) -> float:
-    """Highest heat output: the unit map's heat at the frequency limit for the reading at the warmest water allowed."""
-    return max(qmin_at(p, t_out, None, rh), _unit(p, s).qmax(t_out, s.flow_max, None, rh))
+def qmax_at(p: Params, s: Settings, t_out: float, rh: float | None = None, reading: float | None = None) -> float:
+    """Highest heat output: the unit map's heat at the air t_out (a step's: the air at the unit) at the frequency
+    limit for the heat pump's own outdoor reading (None: t_out), at the warmest water allowed."""
+    return max(qmin_at(p, t_out, None, rh, reading), _unit(p, s).qmax(t_out, s.flow_max, reading, rh))
 
 
 def _max_rows(p: Params, s: Settings, st: Step) -> dict:
@@ -177,11 +187,11 @@ def _max_rows(p: Params, s: Settings, st: Step) -> dict:
     def pel(q):
         if q <= 0:
             return 0.0
-        r = _heat(p, s, q, room, st.t_out, st.rh, st.irr, st.wind)
+        r = _heat(p, s, q, room, unit_air(st), st.rh, st.irr, st.wind)
         return None if r is None else rnd(r[2], "power_kw")
     # the maximum frequency: the unit's limit at the reading it will see (with the alternative sensor its lower
     # reading: a higher step) when the capacity comes from the limit; else the frequency for that heat
-    hz_max = (round(st.hz_lim) if st.hz_lim is not None else round(hz_at(p, q_cond, st.t_out, None, st.rh))) if q_cond > 0 else 0
+    hz_max = (round(st.hz_lim) if st.hz_lim is not None else round(hz_at(p, q_cond, unit_air(st), None, st.rh))) if q_cond > 0 else 0
     return {"q_max_cond": rnd(q_cond, "power_kw"), "hz_max": hz_max,
             "hz_max_off": None if st.hz_lim_off is None else (round(st.hz_lim_off) if q_cond > 0 else 0),
             "p_el_max": pel(q_cond), "p_el_limit": None if st.q_limit is None else pel(st.q_limit)}
@@ -193,7 +203,7 @@ def _actions(p: Params, s: Settings, st: Step) -> list[float]:
     hi = qmax_step(p, s, st)
     if hi <= 0:
         return [0.0]
-    lo = min(qmin_at(p, st.t_out, None, st.rh), hi)
+    lo = min(qmin_at(p, unit_air(st), None, st.rh, st.t_reading), hi)
     return [0.0, lo] if hi - lo < 1e-6 else [0.0, lo, hi]
 
 
@@ -498,17 +508,17 @@ class _StepPre:
         self.d_on = lambda d: d - d * k_on
         hi_q = qmax_step(p, s, st)
         self.qhi = max(0.0, hi_q)
-        self.qlo = min(qmin_at(p, st.t_out, None, st.rh), self.qhi)
+        self.qlo = min(qmin_at(p, unit_air(st), None, st.rh, st.t_reading), self.qhi)
         self.qs = [self.qlo + (self.qhi - self.qlo) * k / (COP_Q_POINTS - 1) for k in range(COP_Q_POINTS)] \
             if self.qhi > self.qlo + 1e-6 else [self.qlo, self.qlo + 1e-3]
         self.f0 = COP_FLOW_LO
         self.fs = [self.f0 + k for k in range(int(s.flow_max - COP_FLOW_LO) + 3)]
         # the COP table depends only on these (p and s fixed for one plan): computed once per plan for the backward
         # pass, the forward pass and optimise()'s first plan
-        key = (self.qlo, self.qhi, st.t_out, st.rh, st.irr, st.wind)
+        key = (self.qlo, self.qhi, unit_air(st), st.rh, st.irr, st.wind)
         cop = None if cop_memo is None else cop_memo.get(key)
         if cop is None:
-            cop = [[_cop_at(p, s, q, f, st.t_out, st.rh, st.irr, st.wind) for f in self.fs] for q in self.qs]
+            cop = [[_cop_at(p, s, q, f, unit_air(st), st.rh, st.irr, st.wind) for f in self.fs] for q in self.qs]
             if cop_memo is not None:
                 cop_memo[key] = cop
         self.cop = cop
@@ -772,7 +782,7 @@ def _forward(sp: _Space, steps: list[Step], Vs: list, options, t0: float, on0: b
     noff, mon, MB, bnoff, bnon, ND = sp.noff, sp.mon, sp.MB, sp.bnoff, sp.bnon, sp.ND
     d_start = min(0.0, d0) if ND > 1 else 0.0
     t = t0 - d_start
-    x = x0 if (sp.water and x0 is not None) else (water_steady(p, qmin_at(p, steps[0].t_out, None, steps[0].rh)) if on0 else 2.0)
+    x = x0 if (sp.water and x0 is not None) else (water_steady(p, qmin_at(p, unit_air(steps[0]), None, steps[0].rh, steps[0].t_reading)) if on0 else 2.0)
     m, mb, tm, d = (noff + mon - 1) if on0 else (noff - 1), (0 if MB == 1 else ((bnoff + bnon - 1) if b_on0 else (bnoff - 1))), m0, d_start
     rows_out = []
     for k, st in enumerate(steps):
@@ -813,19 +823,22 @@ def _plan_from(p: Params, s: Settings, sp: _Space, rows_out: list) -> Plan:
             "water": rnd(t2 + x2, "temperature"),
             "mode": "off" if q <= 0 else ("low" if _is_low(p, s, st, q) else "normal"),
             "cop": rnd(qe / pel, "cop") if q > 0 and pel > 0 else None, "start_ramp": q > 0 and r < R,
-            "p_el": rnd(pel, "power_kw"), "price": rnd(st.price, "price"), "price_est": st.price_est, "cost": rnd(el + gas, "money"), "t_out": rnd(st.t_out, "temperature"), "irr": round(st.irr), "wind": rnd(st.wind, "wind"),
-            "hz": round(hz_at(p, q, st.t_out, f, st.rh)) if q > 0 else 0,
+            "p_el": rnd(pel, "power_kw"), "price": rnd(st.price, "price"), "price_est": st.price_est, "cost": rnd(el + gas, "money"), "t_out": rnd(st.t_out, "temperature"),
+            "t_air_unit": None if st.t_air_unit is None else rnd(st.t_air_unit, "temperature"),
+            "t_reading": None if st.t_reading is None else rnd(st.t_reading, "temperature"),
+            "t_reading_alt": None if st.t_reading_alt is None else rnd(st.t_reading_alt, "temperature"), "irr": round(st.irr), "wind": rnd(st.wind, "wind"),
+            "hz": round(hz_at(p, q, unit_air(st), f, st.rh)) if q > 0 else 0,
             "rh": None if st.rh is None else round(st.rh),
             "t_mass": None if tm2 is None else rnd(tm2, "temperature"),
             "alt_sensor": alt_needed(s, st, q),
-            "pump_lpm_plan": _round1((pump_choice(p, s, q, f, st.t_out, st.rh, st.irr, st.wind) or (None,))[0])
+            "pump_lpm_plan": _round1((pump_choice(p, s, q, f, unit_air(st), st.rh, st.irr, st.wind) or (None,))[0])
                              if q > 0 and f is not None else None,
             "q_max": rnd(qmax_step(p, s, st), "power_kw"), "q_max_off": None if st.qmax_off is None else rnd(st.qmax_off, "power_kw"),
             "q_limit": None if st.q_limit is None else rnd(st.q_limit, "power_kw"),
             "p_limit": None if st.p_limit is None else rnd(st.p_limit, "power_kw"),
             "limit_by": list(st.limit_by) or None,
             "q_other": rnd(st.q_other, "power_kw") if st.q_other else 0.0,
-            "hz_limit": None if st.q_limit is None else (round(hz_at(p, st.q_limit, st.t_out, f, st.rh)) if st.q_limit > 0 else 0),
+            "hz_limit": None if st.q_limit is None else (round(hz_at(p, st.q_limit, unit_air(st), f, st.rh)) if st.q_limit > 0 else 0),
             **_max_rows(p, s, st),
         }
         if s.hybrid:
@@ -883,13 +896,13 @@ def baseline(p: Params, s: Settings, steps: list[Step], t0: float, m0: float | N
         need = p.thermal_mass * (st.target - t) / st.dt_h - (h * (st.t_out - t) + sun_kw(p, st.irr, st.irr_slow)
                                                              + p.internal_heat_gain + mass + st.q_other)
         q = min(st.qmax_off if st.qmax_off is not None else qmax_step(p, s, st), max(0.0, need))   # thermostat: no alternative sensor
-        qmn = qmin_at(p, st.t_out, None, st.rh)
+        qmn = qmin_at(p, unit_air(st), None, st.rh, st.t_reading)
         if 0 < q < qmn:
             q = qmn if t < st.target else 0.0
-        r = _heat(p, s, q, t, st.t_out, st.rh, st.irr, st.wind)
+        r = _heat(p, s, q, t, unit_air(st), st.rh, st.irr, st.wind)
         while r is None and q > 0:                     # emitters limit: back off
             q = max(0.0, q - BASELINE_BACKOFF)
-            r = _heat(p, s, q, t, st.t_out, st.rh, st.irr, st.wind)
+            r = _heat(p, s, q, t, unit_air(st), st.rh, st.irr, st.wind)
         cost += st.price * r[2] * st.dt_h
         t = room_step(p, t, q + st.q_other, st.t_out, st.wind, st.irr, st.dt_h, st.irr_slow, tm,
                       local_hour(st.ts + st.dt_h * 1800))
@@ -898,10 +911,12 @@ def baseline(p: Params, s: Settings, steps: list[Step], t0: float, m0: float | N
 
 
 def saving_per_k_day(p: Params, s: Settings, t_out: float, target: float, price: float, rh: float | None = None,
-                     irr: float | None = None, wind: float | None = None) -> float:
-    """What lowering the room 1 K for a day saves (€), at these conditions."""
+                     irr: float | None = None, wind: float | None = None, air: float | None = None) -> float:
+    """What lowering the room 1 K for a day saves (€), at these conditions (air: the air at the outdoor unit, the
+    unit map's; None: t_out)."""
     q = p.heat_loss * max(0.0, target - t_out)
-    q = max(q, qmin_at(p, t_out, None, rh))
+    air = t_out if air is None else air
+    q = max(q, qmin_at(p, air, None, rh, air))
     f = max(s.flow_min, min(s.flow_max, flow_for(p, q, target)))
-    c = _cop_at(p, s, q, f, t_out, rh, irr, wind)
+    c = _cop_at(p, s, q, f, air, rh, irr, wind)
     return p.heat_loss * 24.0 / c * price

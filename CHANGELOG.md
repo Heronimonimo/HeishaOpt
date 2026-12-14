@@ -113,6 +113,9 @@ The first calendar-versioned release (beta), with everything since 0.27.0 (the 0
 - Panel, status row: two chips with when the last fit and the last plan were made (today: the time, earlier: the day and time; red when the fit is older than 8 days or the plan older than 30 minutes).
 
 ### Changed
+- Plan: every frequency limit per step goes by the heat pump's own outdoor reading expected in that step (forecast + learned local shift; with the alternative sensor T + offset + slope × T), now also the minimum stable frequency (minimum output) and the maximum where no learned steps are used; the map's heat stays at the forecast air. The steps carry `t_reading` / `t_reading_alt`. Identical without a learned shift.
+- Plan: the unit map is read at the air at the outdoor unit (forecast + learned local shift; `t_air_unit` in the steps) for every lookup of a step (maximum and minimum output, electricity and COP, frequency, pump choice, the power limit), and so are the heat balance and the measured saving's baseline (not when the outdoor source is the heat pump's own sensor); the house keeps the forecast. Before, the plan read the map at the forecast itself. Identical without a learned shift; +1 K at the unit gives about +3 % heat at a frequency and +2 to +8 % COP on the J 5 kW map.
+- Plan: one rule for every frequency-limit lookup (`capacity.plan_reading`: the reading + 0.5 K, whole degrees), now also for the fallback on the Model's rows and steps (`unit_view.min_hz` / `max_hz`).
 - Writes to the heat pump: the repair issue now appears above 60 writes in a rolling hour (was 20; `writes.limit_per_hour`), for now. Steering in direct mode can reach about 40 an hour (step-down pulses, two writes per frequency move, hold refinements); nothing is throttled.
 
 - Panel: every setting can be changed in the *Settings* tab, no Reconfigure / Configure needed: the setup and expert

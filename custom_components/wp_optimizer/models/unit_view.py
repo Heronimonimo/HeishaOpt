@@ -13,6 +13,7 @@ import math
 
 from ..config import CFG
 from .physics import CW as CW  # kW per (l/min · K) (physics.yaml)
+from .capacity import plan_reading
 from .frequency_limits import step_at
 
 _U = CFG["unit_map"]
@@ -57,24 +58,28 @@ class _Unit:
         return self
 
     def min_hz(self, reading: float | None) -> float:
-        """The minimum stable frequency at the reading (else the minimum frequency; no reading: the lowest of them)."""
+        """The minimum stable frequency at the reading (else the minimum frequency; no reading: the lowest of them).
+        The reading is judged as the plan's limits are (capacity.plan_reading: 0.5 K warmer, whole degrees)."""
         if reading is None:
             for k in ("min_stable_hz", "min_hz"):
                 v = [r[k] for r in self.limits or [] if isinstance(r.get(k), (int, float))]
                 if v:
                     return float(min(v))
             return self.bottom_hz()
-        v = _limit_at(self.limits, reading, "min_stable_hz") or _limit_at(self.limits, reading, "min_hz")
+        r = plan_reading(reading)
+        v = _limit_at(self.limits, r, "min_stable_hz") or _limit_at(self.limits, r, "min_hz")
         return v if v else self.bottom_hz()
 
     def max_hz(self, reading: float | None) -> float | None:
         """The maximum frequency at the reading: the compressor's steps when known (as the live steering and the
-        plan's capacity use them), else the grid rows' nearest warmer point."""
-        if self.steps and reading is not None and math.isfinite(reading):
-            v = step_at(self.steps, reading)
+        plan's capacity use them), else the grid rows' nearest warmer point; the reading judged as the plan's limits are
+        (capacity.plan_reading: 0.5 K warmer, whole degrees; the same rule as capacity.plan_limit)."""
+        r = plan_reading(reading)
+        if self.steps and r is not None:
+            v = step_at(self.steps, r)
             if v is not None:
                 return float(v)
-        return _limit_at(self.limits, reading, "max_hz")
+        return _limit_at(self.limits, r, "max_hz")
 
     def heat(self, hz: float, air: float, flow: float | None = None, rh: float | None = None) -> float:
         raise NotImplementedError

@@ -479,12 +479,13 @@ class LocalFit(Part):
             return max(0.0, (p.heat_loss + p.heat_loss_wind * wind) * (room - t) - p.internal_heat_gain - sun_kw(p, sun, sun))
 
         def most(t: float, on: bool, q_need: float | None = None, room: float | None = None) -> float | None:
+            air = t + local_air(p, 0.0, WIND_REF)       # the air at the unit (the map's) = its reading, sensor off
             if not learned:
-                return None if on else qmax_at(p, s, t)
-            hz = plan_limit(fs, self.coord.live.alt_expect(t) if on else t + local_air(p, 0.0, WIND_REF))
+                return None if on else qmax_at(p, s, air, None, air)
+            hz = plan_limit(fs, self.coord.live.alt_expect(t) if on else air)
             room_ = tin if room is None else room
             f = min(s.flow_max, flow_for(p, demand(t, WIND_REF) if q_need is None else q_need, room_))
-            q = None if hz is None else unit_of(p).heat(hz, t, f)
+            q = None if hz is None else unit_of(p).heat(hz, air, f)
             if on:
                 off = most(t, False, q_need, room)
                 return None if q is None else max(q, off or 0.0)
@@ -545,9 +546,26 @@ class LocalFit(Part):
                             if (clim := getattr(self.coord.forecast, "_clim", None)) else None),
                 "climate_years": len((clim or {}).get("winter_min") or []) or (clim or {}).get("years")}
 
+    def _set_readings(self, steps: list) -> None:
+        """Per step the air at the outdoor unit (Step.t_air_unit: every unit-map lookup of the step is read there, owner
+        14 Dec 2026; the house's weather stays the forecast t_out) and the heat pump's own outdoor reading the plan
+        expects (Step.t_reading, Step.t_reading_alt): the frequency limits go by it, as the heat pump's do (owner,
+        14 Dec 2026: the limits only bound the map's grid; per plan period the forecast reading sets them). The same definition as the live steering's for the steps ahead
+        (live._alt_decide): sensor off the forecast + the local shift (model.local_air: offset, sun, wind, learned
+        from the heat pump's own reading against the station, so its sensor's offset is in it); sensor on (the switch
+        a source, i.e. *Use the alternative outdoor sensor* on) T + offset + slope·T (live.alt_expect: learned, else
+        the settings). Without a learned shift (the defaults 0) the reading is the forecast itself."""
+        p = self.params()
+        has_alt = bool(self.coord.sources.get(SRC_ALT))
+        for st in steps:
+            st.t_air_unit = st.t_reading = st.t_out + local_air(p, st.irr, st.wind)
+            st.t_reading_alt = self.coord.live.alt_expect(st.t_out) if has_alt else None
+
     def _set_capacity(self, steps: list) -> None:
         """Maximum output per step: the unit map's heat at the frequency limit at the expected heat-pump reading
-        (real forecast + learned offset), without and (if the switch is a source) with the alternative sensor."""
+        (_set_readings: real forecast + learned offset), without and (if the switch is a source) with the
+        alternative sensor."""
+        self._set_readings(steps)
         fs = self.freq_steps()
         p = self.params()
         if not (p.unit is not None and fs and self.coord.sources.get(SRC_OUT_HP)):
@@ -574,12 +592,12 @@ class LocalFit(Part):
             room = next((x for x in (st.tmax, st.target, st.tmin) if x is not None), None)
             if room is None:
                 room = float(self.settings.get("target_low") or 20.0)
-            hz_off = plan_limit(fs, st.t_out + local_air(p, st.irr, st.wind))
-            q_off = capacity_kw(hz_off, st.t_out, room)
+            hz_off = plan_limit(fs, st.t_reading)      # the heat at the air at the unit, the limit at the reading
+            q_off = capacity_kw(hz_off, st.t_air_unit, room)
             if q_off is None:
                 continue
-            hz_on = plan_limit(fs, self.coord.live.alt_expect(st.t_out)) if has_alt else None
-            q_on = capacity_kw(hz_on, st.t_out, room) if has_alt else None
+            hz_on = plan_limit(fs, st.t_reading_alt) if has_alt else None
+            q_on = capacity_kw(hz_on, st.t_air_unit, room) if has_alt else None
             st.qmax_off = q_off if has_alt else None
             st.qmax = max(q_off, q_on or 0.0)
             # the frequency limit behind qmax (the graphs' maximum frequency): the step at the reading the unit sees

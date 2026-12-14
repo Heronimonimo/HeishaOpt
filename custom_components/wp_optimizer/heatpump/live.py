@@ -23,7 +23,7 @@ from ..models.defrost import OFFSET_MIN_H, heat_power_kw
 from .frequency_control import EARLY_MAX_S, MOVE_KINDS, early_lead_s, hz_for
 from .heater_control import BOOST_K as HEATER_BOOST_K, DEFAULT_KW as HEATER_DEFAULT_KW, OUTDOOR_FREE_C
 from ..history.measured_history import source_kind
-from ..models.house_model import NoUnit, drop_step, heat_at, local_air, water_reading, water_step
+from ..models.house_model import NoUnit, drop_step, heat_at, local_air, unit_air, water_reading, water_step
 from ..models.power_units import EnergyRate
 from .water_target import Decision, Live, TargetSettings, as_sent, decide
 from ..ha.states import RUNNING_HZ, _float, _is_unknown, _running
@@ -269,7 +269,7 @@ class LiveControl(Part):
         """The frequency the plan step wants, or, in the last minutes before the next step, that step's (early): (early
         step or None, the step in force, wanted Hz or None)."""
         p = self.coord.local_fit.params()
-        t_step = (step or {}).get("t_out")
+        t_step = unit_air(step or {})                  # the plan's frequency: the map at the air at the unit
         q_step = (step or {}).get("q_set") or 0.0
         hz_want = (hz_for(q_step, t_step, p, (step or {}).get("flow"), (step or {}).get("rh"))
                    if q_step > 0 and t_step is not None else None)
@@ -281,12 +281,13 @@ class LiveControl(Part):
             nxt = self.coord.planner._guard_power(self.coord.planner._guard_on_off(self.coord.planner.step_at(now + EARLY_MAX_S), now))
             if nxt is not None and step is not None and nxt.get("ts") != step.get("ts") and (nxt.get("q_set") or 0) > 0:
                 mf = self.coord.planner._min_freq()
+                a_next = unit_air(nxt) if unit_air(nxt) is not None else t_step
                 low_next = nxt.get("mode") == "low" or (nxt.get("mode") is None and nxt["q_set"] <= self.coord.planner._qmin_now(nxt) + ts.minload_margin)
-                hz_next = mf if (low_next and mf is not None) else hz_for(nxt["q_set"], nxt.get("t_out", t_step), p, nxt.get("flow"), nxt.get("rh"))
+                hz_next = mf if (low_next and mf is not None) else hz_for(nxt["q_set"], a_next, p, nxt.get("flow"), nxt.get("rh"))
                 left = self.coord.planner._step_end(step) - now
                 lead = early_lead_s(hz1, hz_next, ts.hz_band)
                 if 0 < left <= lead:            # the ramp centred on the step boundary
-                    early, step, q_step, t_step = nxt, nxt, nxt["q_set"], nxt.get("t_out", t_step)
+                    early, step, q_step, t_step = nxt, nxt, nxt["q_set"], a_next
                     hz_want = hz_for(q_step, t_step, p, step.get("flow"), step.get("rh"))
         return early, step, hz_want
 
@@ -342,7 +343,7 @@ class LiveControl(Part):
         pressure) was removed in step 7 with the other local heat-pump fits."""
         if step is None or step.get("t_out") is None:
             return lambda hz: None
-        p, pel, t_out = self.coord.local_fit.params(), self.coord.planner.pel_model(step), step["t_out"]
+        p, pel, t_out = self.coord.local_fit.params(), self.coord.planner.pel_model(step), unit_air(step)
 
         def elec(hz):
             try:
@@ -538,7 +539,7 @@ class LiveControl(Part):
 
     def _hz_of_step(self, st: dict, p) -> float:
         """The frequency a plan step wants: 0 off, the minimum frequency at minimum load, else from its heat."""
-        q, t_out = st.get("q_set") or 0.0, st.get("t_out")
+        q, t_out = st.get("q_set") or 0.0, unit_air(st)
         if q <= 0 or t_out is None:
             return 0.0
         mf = self.coord.planner._min_freq()

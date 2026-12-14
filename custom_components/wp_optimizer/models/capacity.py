@@ -102,10 +102,17 @@ PLAN_MARGIN_K = _C["plan_margin_k"]
 ALT_MARGIN_K = _C["alt_margin_k"]
 
 
+def plan_reading(reading: float | None) -> int | None:
+    """The reading the plan looks a frequency limit up at, from an expected reading: judged PLAN_MARGIN_K warmer and
+    rounded to whole degrees (as freq_limit), so a step is only counted on half a degree inside it (the reading is
+    whole degrees; near a step a forecast 0.1 K off would swing the limit). The one rule for every plan limit:
+    plan_limit (the learned steps) and unit_view.min_hz / max_hz (the steps or the Model's rows)."""
+    return round(reading + PLAN_MARGIN_K) if _ok(reading) else None
+
+
 def plan_limit(steps: list | None, reading: float | None) -> float | None:
-    """The frequency limit the plan counts on at an expected reading: judged PLAN_MARGIN_K warmer, so a step is
-    only counted on half a degree inside it (the reading is whole degrees; near a step the forecast decides)."""
-    return freq_limit(steps, None if reading is None else reading + PLAN_MARGIN_K)
+    """The frequency limit the plan counts on at an expected reading (plan_reading's rule)."""
+    return freq_limit(steps, plan_reading(reading))
 ALT_HZ_MARGIN = _C["alt_hz_margin"]
 ALT_LEAD_S = _C["alt_lead_s"]
 ALT_HOLD_S = _C["alt_hold_s"]
