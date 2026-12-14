@@ -67,7 +67,7 @@ async def main():
     assert hp()[-1][1] == "turn_off"; st.set("switch.hp", "off"); c.live.controller.sent["hp"] = (time.time() - 120, False)
     c.settings["control_hp_off"] = False
     await tick()
-    assert hp()[-1][1] == "turn_on" and c.planner.opt_settings().off_kw == O.OFF_KW, hp()
+    assert hp()[-1][1] == "turn_on" and c.planner.opt_settings().off_kw == c.pump.off_step_kw(False), hp()
     # stopped again; then no plan (a restart): left off during the grace period, on only after it
     c.settings["control_hp_off"] = True; st.set("switch.hp", "on"); plan(0)
     c.live.controller.sent["hp"] = (time.time() - 120, True)
@@ -92,7 +92,7 @@ async def main():
     st.set("switch.hp", "on"); c.settings["control_hp_off"] = True; c.settings["mode"] = "shadow"
     c.live.controller.sent["hp"] = (time.time() - 120, True); n = len(hp())
     await tick()
-    assert len(hp()) == n and c.planner.opt_settings().off_kw == O.OFF_KW
+    assert len(hp()) == n and c.planner.opt_settings().off_kw == c.pump.off_step_kw(False)
     print("stop in off steps tests ok")
 
 
