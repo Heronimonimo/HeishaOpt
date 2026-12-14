@@ -33,9 +33,9 @@ On the cloudy day there is nothing to store, so it heats more evenly.
 
 ## What you need
 - **A supported Panasonic Aquarea heat pump with HeishaMon**, whose entities are in Home Assistant through the HeishaMon integration. Supported now: the **J monobloc 5, 7 and 9 kW** (WH-MDC05J3E5, WH-MDC07J3E5, WH-MDC09J3E5). HeishaOpt runs on a unit map per Model; a Model without one is **not supported: no plan and no steering**. [Supported Models](docs/supported-models.md) lists every HeishaMon Model and what is known for it.
-- **Zone 1 heating in direct mode** (a water temperature, not the heat pump's own curve), for steering.
+- **Zone 1 heating in direct mode** (a water temperature, not the heat pump's own curve), for steering. Set this on the heat pump yourself: HeishaOpt does not switch the mode.
 - **A room temperature sensor**, ideally an average over the main rooms.
-- **A home location in Home Assistant** for the Open-Meteo forecast, and a weather entity and an outdoor temperature sensor with statistics (found automatically; the weather entity is only the fallback when Open-Meteo fails).
+- **A home location in Home Assistant** for the Open-Meteo forecast, plus an outdoor temperature sensor with statistics and a weather entity. The setup asks for both (found automatically); the weather entity is used only when Open-Meteo fails.
 - **With a dynamic tariff: a price sensor with today's and tomorrow's prices** in its attributes (Nord Pool, ENTSO-e, GE-Spot, EPEX Spot, Energi Data Service). With a fixed or two-rate tariff you enter the prices in the setup.
 - **Recorder history:** a few weeks of statistics, for a good first fit.
 - **Recommended:** HeishaMon's *Installer settings* topics on (HeishaOpt can switch them on for you), the compressor frequency, and an S0 kWh meter on the heat pump for precise electricity.

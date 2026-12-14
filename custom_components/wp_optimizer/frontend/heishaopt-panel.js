@@ -1183,7 +1183,7 @@
   function buildWeather(p) {
     const pg = p.$pages.weather;
     const w = h('div', { class: 'grid2' }, p.chartCard('outdoor'), p.chartCard('sun'), p.chartCard('wind'), p.chartCard('rh'));
-    pg.append(h('div', { class: 'card' }, h('h2', {}, 'Weather'), h('div', { class: 'note', html: md('Grey: measured. Blue: the forecast, from [Open-Meteo.com](https://open-meteo.com) (CC BY 4.0) when that is the forecast source. Outdoor: the air at the outdoor unit (the station + the learned local shift for sun and wind), measured and forecast alike; the station and the heat pump\'s own outdoor sensor (raw HeishaMon: about 5 K low with the alternative sensor on) are in the legend, off until clicked.') }), w));
+    pg.append(h('div', { class: 'card' }, h('h2', {}, 'Weather'), h('div', { class: 'note', html: md('Grey: measured. Blue: the forecast, from [Open-Meteo.com](https://open-meteo.com) (CC BY 4.0). Outdoor: the air at the outdoor unit (the station + the learned local shift for sun and wind), measured and forecast alike; the station and the heat pump\'s own outdoor sensor (raw HeishaMon: about 5 K low with the alternative sensor on) are in the legend, off until clicked.') }), w));
     pg.append(h('div', { class: 'card' }, h('h3', {}, 'Air at the outdoor unit'), p.text(() => {
       const v = (k) => pv(p, k), o = v('air_offset'), su = v('air_sun'), wi = v('air_wind');
       if (o == null && su == null && wi == null) return md('Not learned yet: the Local fit learns how the air at your outdoor unit differs from the weather station (offset, sun and wind).');
@@ -1367,7 +1367,7 @@
       grp('Hybrid', HYBRID_NOW_ROWS.concat([{ section: 'Setup' }], HYBRID_SETUP_ROWS)),
       h('div', { class: 'card' }, p.settings('Heat pump', [{ key: 'hp_model', dom: 'select', name: 'Heat pump Model (auto: from HeishaMon)' }, { key: 'model', dom: 'sensor', name: 'Model in use' }]),
         h('div', { class: 'note' }, 'The Model comes from HeishaMon; choose it here to override. Its Frequency limits are drawn under What it learned.'), p.text(() => md(supportBadge(p).replace(/^ · /, '')), 'note'),
-        h('div', { class: 'note', html: md('HeishaMon’s address, login and the rules installation: [Configure → HeishaMon](' + cfg + ') (the panel never handles passwords).') })),
+        h('div', { class: 'note', html: md('HeishaMon’s address and the rules installation: [Configure → HeishaMon](' + cfg + ') (the panel never handles passwords).') })),
       h('div', { class: 'card' }, h('h3', {}, 'Sources'), p.sourcesEditor()),
       h('div', { class: 'card' }, h('h3', {}, 'Other heat sources'), h('div', { class: 'note' }, 'Heat in the house that HeishaOpt observes but does not steer (a room heater, an airco used on its own, a stove).'), p.listEditor('heat_sources')),
       h('div', { class: 'card' }, p.settings('Learned values', LEARNED_ROWS), h('div', { class: 'note' }, 'Fitted from your own history. A value set here is used at once; the next fit replaces it when Apply a fit automatically is on. The buttons under What it learned learn now.'))));
@@ -1628,13 +1628,12 @@
       return { x: m.x, xLabel: 'Outdoor', xAxis: outAxis(p), xFmt: (v) => fx(v, 1) + ' °C', series, units: ['°C'], scales: { '°C': { range: (uu, a, b) => [Math.min(20, a), Math.max(40, b + 1)] } } };
     } };
   const WATER_LOOP = { title: 'Water loop model: emitter output vs water − room (kW)', h: 240, empty: 'No Water loop model fit yet.',
-    note: 'Lines: the emitter law Q = U·ΔT^n of the Water loop model (blue) and of the House model\'s own fit (dashed), ΔT = the water\'s mean temperature − the room. Points: measured hourly House heat power (corrected flow × corrected ΔT) while heating steadily (last 30 days, corrected water temperatures), coloured by the air at the outdoor unit (corrected; dark: cold, yellow: mild).',
+    note: 'Line: the emitter law Q = U·ΔT^n of the Water loop model, ΔT = the water\'s mean temperature − the room. Points: measured hourly House heat power (corrected flow × corrected ΔT) while heating steadily (last 30 days, corrected water temperatures), coloured by the air at the outdoor unit (corrected; dark: cold, yellow: mild).',
     data: async (p) => {
-      const wl = p.attr('water_loop_model'), u = num(wl.emitter_u), n = num(wl.emitter_n), uh = num(wl.emitter_u_house), nh = num(wl.emitter_n_house);
+      const wl = p.attr('water_loop_model'), u = num(wl.emitter_u), n = num(wl.emitter_n);
       const grid = []; for (let d = 0; d <= 30; d += 0.5) grid.push(d);
       const sets = [], series = [];
       if (u && n) { sets.push(grid.map((d) => [d, u * Math.pow(d, n)])); series.push({ label: 'Water loop model U·ΔT^n (U ' + u + ', n ' + n + ')', unit: 'kW', color: PAL.plan, width: 2.5 }); }
-      if (uh && nh) { sets.push(grid.map((d) => [d, uh * Math.pow(d, nh)])); series.push({ label: 'House model fit (U ' + uh + ', n ' + nh + ')', unit: 'kW', color: PAL.plan2, dash: [5, 4], width: 2 }); }
       const rows = await hourly(p, ['E:corrected_flow_temperature', 'E:corrected_return_temperature', 'S:room', 'E:house_heat_power', 'E:hot_water_heat_power', ['E:outdoor_air', 'X:station']], 30);
       const meas = rows.filter(([, c]) => c[0] && c[1] && c[2] && c[3] && c[0].mean != null && c[1].mean != null && c[2].mean != null && c[3].mean > 0.3 && !(c[4] && c[4].mean > 0.05))
         .map(([, c]) => [(c[0].mean + c[1].mean) / 2 - c[2].mean, kwOf(c[3]), ramp(c[5] ? c[5].mean : null, -5, 15)]).filter((q) => q[0] > 0 && q[0] < 40);

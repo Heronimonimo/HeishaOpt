@@ -188,7 +188,7 @@
           "backup_heater": {
             "name": "Backup heater",
             "data": {
-              "heater_kw": "Backup heater power (0: from HeishaMon TOP147 or the model code, e.g. WH-MDC05J3E5: 3 kW)"
+              "heater_kw": "Backup heater power (0: the capacity set on the heat pump, HeishaMon TOP147, else the Model's, e.g. WH-MDC05J3E5: 3 kW)"
             }
           },
           "alt_sensor": {

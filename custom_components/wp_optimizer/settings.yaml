@@ -894,7 +894,7 @@ settings_numbers:
     icon: "mdi:transmission-tower-export"
   heater_kw:
     place: "options"
-    name: "Backup heater power (0: from HeishaMon TOP147 or the model code, e.g. WH-MDC05J3E5: 3 kW)"
+    name: "Backup heater power (0: the capacity set on the heat pump, HeishaMon TOP147, else the Model's, e.g. WH-MDC05J3E5: 3 kW)"
     min: 0
     max: 12
     step: 0.5

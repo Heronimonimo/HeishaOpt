@@ -1070,7 +1070,7 @@ SNAPSHOT["const.NO_REPLAN"] = sorted(SNAPSHOT["const.NO_REPLAN"] + ["power_limit
 _insert_before(_nums, "fallback_target", _num("power_limit_plan", "Power limit for the plan (0: none)", 0, 20000, 50, "W", 0,
                                               "mdi:transmission-tower-export"))
 # 0.28: Steer the backup heater (HeishaMon SET45 blocked / free)
-_insert_before(_nums, "fallback_target", _num("heater_kw", "Backup heater power (0: from HeishaMon TOP147 or the model code, e.g. WH-MDC05J3E5: 3 kW)",
+_insert_before(_nums, "fallback_target", _num("heater_kw", "Backup heater power (0: the capacity set on the heat pump, HeishaMon TOP147, else the Model's, e.g. WH-MDC05J3E5: 3 kW)",
                                               0, 12, 0.5, "kW", 0, "mdi:heating-coil"))
 SNAPSHOT["const.EXPERT"] = sorted(SNAPSHOT["const.EXPERT"] + ["heater_kw"])
 _sw = list(SNAPSHOT["const.SWITCHES"].items())

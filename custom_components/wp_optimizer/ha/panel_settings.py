@@ -3,7 +3,7 @@ values, the learned values, the sources (entity mappings), the HeishaMon device,
 heat sources and the panel's own visibility. The same checks as the config flow; an options change reloads the
 integration (the update listener, as after Configure), a learned value is set at once (no reload).
 
-HeishaMon's address and credentials and the rules installation stay in Configure → HeishaMon: the panel never sees a
+HeishaMon's address and the rules installation stay in Configure → HeishaMon: the panel never sees a
 password."""
 from __future__ import annotations
 
