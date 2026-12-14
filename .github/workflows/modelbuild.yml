@@ -163,8 +163,9 @@ jobs:
           python-version: "3.12"
       - name: The build run succeeded
         run: |
-          c=$(gh run view "$RUN" -R "${{ github.repository }}" --json conclusion,workflowName -q '.workflowName+" "+.conclusion')
-          echo "run $RUN: $c"; [ "$c" = "${{ github.workflow }} success" ] || { echo "::error::run $RUN is not a successful run of this workflow"; exit 1; }
+          # by the workflow file, not its name: gh's workflowName is the name on the default branch, which can differ
+          c=$(gh api "repos/${{ github.repository }}/actions/runs/$RUN" -q '.path+" "+.conclusion')
+          echo "run $RUN: $c"; [ "$c" = ".github/workflows/modelbuild.yml success" ] || { echo "::error::run $RUN is not a successful run of this workflow"; exit 1; }
       - uses: actions/download-artifact@v4
         with:
           run-id: ${{ inputs.publish_run }}
