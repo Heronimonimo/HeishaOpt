@@ -25,6 +25,7 @@ What Home Assistant loads by fixed name (setup, config flow, repairs, the entity
 Pure Python, no Home Assistant: the physics, the house and unit models and the fitting maths.
 
 - `models/alt_offset.py`: The alternative outdoor sensor's reading, learned: with the sensor on, the heat pump reads T + offset + slope × T (T the real outdoor temperature).
+- `models/aux_loads.py`: The Auxiliary loads at runtime (ADR-0010): what the heat pump draws besides the Map electricity, from the unit map's header (aux_loads) and the HeishaMon settings that enable them.
 - `models/capacity.py`: The compressor's frequency limit by the heat pump's own outdoor reading and the alternative outdoor sensor.
 - `models/defrost.py`: Defrost helpers: heat power, the ΔT sensor offset, the defrost state and defrost hours.
 - `models/fit.py`: The Local fit's maths on the measured history: the House model (models/house_model.py), the Water loop model (emitters, water mass), the start-up profile and the lowest steady frequency, over one window of heating days.
@@ -32,6 +33,7 @@ Pure Python, no Home Assistant: the physics, the house and unit models and the f
 - `models/heat_curve.py`: The heat pump's own heating curve (weather compensation), set from the House model after each nightly fit, so the HeishaMon fallback rules (and the heat pump itself without HeishaOpt) heat about right (refactor step 7).
 - `models/house_model.py`: The House model and the Water loop model (fitted locally) and the heat pump as the plan sees it (its Unit map).
 - `models/linalg.py`: Small linear algebra for the fits (pure Python, no numpy): least squares by the normal equations, and two helpers for the hourly rows.
+- `models/map_file.py`: The unit map file (ADR-0009, ADR-0010): its format, its column-end rules and its lookup (MapUnit).
 - `models/model_support.py`: The Model behind a HeishaMon model string and whether it is supported: for the setup flow ("confirm the Model"), the Model sensor and the panel's badge.
 - `models/observer.py`: The Model bias (BiasObserver) and the Room estimate (RoomFilter): live corrections of the House model.
 - `models/other_heat.py`: Other heat sources: heat in the house that is not on the heat pump's water loop and that the plan does not steer, only observes (a wood stove, a fireplace, an airco / split unit, an electric heater).
@@ -39,7 +41,7 @@ Pure Python, no Home Assistant: the physics, the house and unit models and the f
 - `models/power_units.py`: Power sources may be power sensors (W, kW) or energy meters (Wh, kWh), e.g.
 - `models/pump_model.py`: The heat pump's own circulation pump: measured (calibration) and steered (pump duty per plan step).
 - `models/rounding.py`: The one rounding rule: every value HeishaOpt shows or stores is rounded by its kind of quantity, with the decimals of settings.yaml `rounding` (temperature, power_kw, frequency_hz, ...).
-- `models/unit_map.py`: Unit maps built in the model build (ADR-0009): the manifest, the file format and the lookup (MapUnit).
+- `models/unit_map.py`: The supported Models and their unit maps (ADR-0009): the manifest, identifying a Model and loading its map.
 - `models/unit_view.py`: The heat pump as the plan and the steering see it: heat per Hz, the electricity (COP), the minimum and the maximum output.
 
 ## `plan/`

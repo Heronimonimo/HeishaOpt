@@ -52,6 +52,8 @@ SRC_INSIDE_PIPE = "inside_pipe"     # Inside_Pipe_Temp (TOP51): the refrigerant 
 SRC_EVA_OUT = "eva_outlet"          # Eva_Outlet_Temp (TOP53): the outdoor coil's outlet
 SRC_IPM = "ipm_temp"                # IPM_Temp (TOP55): the inverter's heat sink
 SRC_FAN = "fan_speed"               # Fan1_Motor_Speed (TOP62)
+SRC_ANTI_FREEZE = "anti_freeze"     # optional: HeishaMon TOP109 Anti_Freeze_Mode (the expansion vessel heater; ADR-0010)
+SRC_PAD_HEATER = "pad_heater"       # optional: HeishaMon TOP114 External_Pad_Heater (base-pan heater type A / B)
 SRC_ERROR = "error"                 # optional: the heat pump's last error (HeishaMon TOP44 main/Error; heatpump/errors.py)
 REFRIGERANT_SOURCES = [SRC_HEX_OUT, SRC_DISCHARGE, SRC_INSIDE_PIPE, SRC_EVA_OUT, SRC_IPM, SRC_FAN]
 REQUIRED_SOURCES = [SRC_ROOM, SRC_OUTDOOR, SRC_WEATHER, SRC_PRICE, SRC_HEAT, SRC_ELEC, SRC_OUTLET]
@@ -59,7 +61,7 @@ OPTIONAL_SOURCES = [SRC_WIND, SRC_IRR, SRC_DHW, SRC_MODEL, SRC_FREQ, SRC_DEFROST
                     SRC_VALVE, SRC_HEATER_H, SRC_PIPE, SRC_OUT_HP, SRC_ALT, SRC_TARGET_SET, SRC_HUMIDITY,
                     SRC_PUMP_DUTY, SRC_PUMP_SPEED, SRC_HP_SWITCH, SRC_DHW_INSTALLED, SRC_BOILER_ACTIVE,
                     SRC_HEATER_SET, SRC_HEATER_ON, SRC_HEATER_CAP, SRC_HEATER_OUTDOOR, SRC_HP_PRESSURE,
-                    *REFRIGERANT_SOURCES, SRC_ERROR]
+                    *REFRIGERANT_SOURCES, SRC_ANTI_FREEZE, SRC_PAD_HEATER, SRC_ERROR]
 
 
 @dataclass(frozen=True)
@@ -211,7 +213,7 @@ ORDER = ["room", "price", "weather", "outdoor", "wind", "irradiance", "humidity"
          "outdoor_pipe", "outdoor_hp", "alt_sensor", "water_target_set", "pump_duty_set", "pump_speed",
          "heatpump_switch", "dhw_installed", "room_heater_set", "heater_on", "heater_capacity", "heater_outdoor_set",
          "high_pressure", "boiler_active", "hex_outlet", "discharge_temp", "inside_pipe", "eva_outlet", "ipm_temp",
-         "fan_speed", "error"]
+         "fan_speed", "anti_freeze", "pad_heater", "error"]
 SOURCE_KEYS = [k for k in ORDER if k in REQUIRED_SOURCES + OPTIONAL_SOURCES]
 
 
@@ -220,6 +222,7 @@ def source_domain(key: str):
         return "weather"
     return {"defrost": ["switch", "sensor", "binary_sensor"], "heatpump_switch": ["switch"],
             "dhw_installed": ["binary_sensor", "sensor"], "heater_on": ["binary_sensor", "sensor"],
+            "anti_freeze": ["binary_sensor", "sensor", "switch", "select"], "pad_heater": ["sensor", "select"],
             "room_heater_set": ["select", "input_select"], "alt_sensor": ["switch", "binary_sensor", "input_boolean"],
             "water_target_set": ["number", "input_number"], "pump_duty_set": ["number", "input_number"],
             "heater_outdoor_set": ["number", "input_number"]}.get(key, "sensor")

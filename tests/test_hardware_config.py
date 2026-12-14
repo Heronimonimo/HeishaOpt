@@ -21,6 +21,27 @@ series, models = HC.load_series(), HC.load_models()
 assert {"J", "TC", "L", "M", "H", "H5", "TCH", "TCH16", "K", "TCK", "JS", "JS5", "TC16"} <= set(series) and {"MDC05J3E5", "WDG09LE5"} <= set(models)
 print("shipped hardware files ok")
 
+# the Auxiliary-load hardware (ADR-0010): rated flow and internal pressure drop per Model, the Unit heaters per Series
+for code in ("MDC05J3E5", "MDC07J3E5", "MDC09J3E5", "MXC09J3E8", "MXC12J9E8", "MXC09J3E5", "MXC12J6E5",
+             "WDG05LE5", "WDG07LE5", "WDG09LE5"):
+    pm = HC.resolve(models[code], series[models[code]["series"]])["pump"]
+    assert HC.value(pm["rated_flow_lpm"]) > 10 and HC.value(pm["internal_pressure_drop_kpa"]) > 5, code
+    assert HC.value(pm["motor_input_w"]) in (145, 173), code                    # from the Series, merged
+assert set(series["J"]["unit_heaters"]) == {"expansion_vessel", "base_pan"}
+assert set(series["TC"]["unit_heaters"]) == {"expansion_vessel", "base_pan", "crankcase"}
+assert set(series["L"]["unit_heaters"]) == {"base_pan"}                         # the vessel is indoors (owner)
+assert HC.value(series["J"]["unit_heaters"]["expansion_vessel"]["power_kw"]) == 0.03
+assert HC.value(series["TC"]["unit_heaters"]["crankcase"]["power_kw"]) is None  # unknown: never counted as zero
+_e = []
+HC.check_unit_heaters({"boiler": {}, "crankcase": {"power_kw": {"value": None}, "on_below_c": {"value": 8, "source": "x"},
+                       "off_above_c": {"value": 6, "source": "x"}, "runs": {"value": "sometimes", "source": "x"}},
+                       "base_pan": {"power_kw": {"value": None, "note": "n"}, "modes": {"A": {"runs": {"value": "heating"}}}}},
+                      "T", _e)
+assert any("unknown heater" in x for x in _e) and any("needs a note" in x for x in _e), _e
+assert any("on_below_c <= off_above_c" in x for x in _e) and any(".runs: one of" in x for x in _e), _e
+assert any("modes.A.runs: a value needs a source" in x for x in _e), _e
+print("unit heaters and pump data ok")
+
 # a Model overrides its Series one level deep
 r = HC.resolve(models["WDG09LE5"], series["L"])
 assert HC.value(r["refrigerant"]) == "R290" and HC.value(r["refrigerant_charge_kg"]) == 1.0

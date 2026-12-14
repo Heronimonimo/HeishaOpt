@@ -27,74 +27,74 @@ own_fit: []
 frequency_limits:
   - outdoor_c: -20
     min_hz: 15.0
-    max_hz: null
+    max_hz: 66.5
     min_stable_hz: null
-    source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.179, p.298, p.301): 15 Hz at about 230-260 W"
-    confidence: "medium"
-    note: "maximum not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.179, p.298, p.301): 15 Hz at about 230-260 W; maximum: estimated from the fit (round FM1, set fm_js5_bw: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 66.5 / 40.0 / 37.4 Hz, lowered in the cold at high water by kw 0.066, t0 3.9 C; the warm band capped at the mid band (the J's steps never rise with the outdoor temperature); owner, 14 Dec 2026: 'Estimate from the fits')"
+    min_hz_confidence: "medium"
+    max_hz_confidence: "low"
   - outdoor_c: -15
     min_hz: 15.0
-    max_hz: null
+    max_hz: 66.5
     min_stable_hz: null
-    source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.179, p.298, p.301): 15 Hz at about 230-260 W"
-    confidence: "medium"
-    note: "maximum not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.179, p.298, p.301): 15 Hz at about 230-260 W; maximum: estimated from the fit (round FM1, set fm_js5_bw: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 66.5 / 40.0 / 37.4 Hz, lowered in the cold at high water by kw 0.066, t0 3.9 C; the warm band capped at the mid band (the J's steps never rise with the outdoor temperature); owner, 14 Dec 2026: 'Estimate from the fits')"
+    min_hz_confidence: "medium"
+    max_hz_confidence: "low"
   - outdoor_c: -10
     min_hz: 15.0
-    max_hz: null
+    max_hz: 66.5
     min_stable_hz: null
-    source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.179, p.298, p.301): 15 Hz at about 230-260 W"
-    confidence: "medium"
-    note: "maximum not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.179, p.298, p.301): 15 Hz at about 230-260 W; maximum: estimated from the fit (round FM1, set fm_js5_bw: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 66.5 / 40.0 / 37.4 Hz, lowered in the cold at high water by kw 0.066, t0 3.9 C; the warm band capped at the mid band (the J's steps never rise with the outdoor temperature); owner, 14 Dec 2026: 'Estimate from the fits')"
+    min_hz_confidence: "medium"
+    max_hz_confidence: "low"
   - outdoor_c: -7
     min_hz: 15.0
-    max_hz: null
+    max_hz: 66.5
     min_stable_hz: null
-    source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.179, p.298, p.301): 15 Hz at about 230-260 W"
-    confidence: "medium"
-    note: "maximum not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.179, p.298, p.301): 15 Hz at about 230-260 W; maximum: estimated from the fit (round FM1, set fm_js5_bw: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 66.5 / 40.0 / 37.4 Hz, lowered in the cold at high water by kw 0.066, t0 3.9 C; the warm band capped at the mid band (the J's steps never rise with the outdoor temperature); owner, 14 Dec 2026: 'Estimate from the fits')"
+    min_hz_confidence: "medium"
+    max_hz_confidence: "low"
   - outdoor_c: -2
     min_hz: 15.0
-    max_hz: null
+    max_hz: 40.0
     min_stable_hz: null
-    source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.179, p.298, p.301): 15 Hz at about 230-260 W"
-    confidence: "medium"
-    note: "maximum not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.179, p.298, p.301): 15 Hz at about 230-260 W; maximum: estimated from the fit (round FM1, set fm_js5_bw: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 66.5 / 40.0 / 37.4 Hz, lowered in the cold at high water by kw 0.066, t0 3.9 C; the warm band capped at the mid band (the J's steps never rise with the outdoor temperature); owner, 14 Dec 2026: 'Estimate from the fits')"
+    min_hz_confidence: "medium"
+    max_hz_confidence: "low"
   - outdoor_c: 2
     min_hz: 15.0
-    max_hz: null
+    max_hz: 40.0
     min_stable_hz: null
-    source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.179, p.298, p.301): 15 Hz at about 230-260 W"
-    confidence: "medium"
-    note: "maximum not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.179, p.298, p.301): 15 Hz at about 230-260 W; maximum: estimated from the fit (round FM1, set fm_js5_bw: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 66.5 / 40.0 / 37.4 Hz, lowered in the cold at high water by kw 0.066, t0 3.9 C; the warm band capped at the mid band (the J's steps never rise with the outdoor temperature); owner, 14 Dec 2026: 'Estimate from the fits')"
+    min_hz_confidence: "medium"
+    max_hz_confidence: "low"
   - outdoor_c: 7
     min_hz: 15.0
-    max_hz: null
+    max_hz: 37.5
     min_stable_hz: null
-    source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.179, p.298, p.301): 15 Hz at about 230-260 W"
-    confidence: "medium"
-    note: "maximum not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.179, p.298, p.301): 15 Hz at about 230-260 W; maximum: estimated from the fit (round FM1, set fm_js5_bw: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 66.5 / 40.0 / 37.4 Hz, lowered in the cold at high water by kw 0.066, t0 3.9 C; the warm band capped at the mid band (the J's steps never rise with the outdoor temperature); owner, 14 Dec 2026: 'Estimate from the fits')"
+    min_hz_confidence: "medium"
+    max_hz_confidence: "low"
   - outdoor_c: 12
     min_hz: 15.0
-    max_hz: null
+    max_hz: 37.5
     min_stable_hz: null
-    source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.179, p.298, p.301): 15 Hz at about 230-260 W"
-    confidence: "medium"
-    note: "maximum not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.179, p.298, p.301): 15 Hz at about 230-260 W; maximum: estimated from the fit (round FM1, set fm_js5_bw: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 66.5 / 40.0 / 37.4 Hz, lowered in the cold at high water by kw 0.066, t0 3.9 C; the warm band capped at the mid band (the J's steps never rise with the outdoor temperature); owner, 14 Dec 2026: 'Estimate from the fits')"
+    min_hz_confidence: "medium"
+    max_hz_confidence: "low"
   - outdoor_c: 15
     min_hz: 15.0
-    max_hz: null
+    max_hz: 37.5
     min_stable_hz: null
-    source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.179, p.298, p.301): 15 Hz at about 230-260 W"
-    confidence: "medium"
-    note: "maximum not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.179, p.298, p.301): 15 Hz at about 230-260 W; maximum: estimated from the fit (round FM1, set fm_js5_bw: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 66.5 / 40.0 / 37.4 Hz, lowered in the cold at high water by kw 0.066, t0 3.9 C; the warm band capped at the mid band (the J's steps never rise with the outdoor temperature); owner, 14 Dec 2026: 'Estimate from the fits')"
+    min_hz_confidence: "medium"
+    max_hz_confidence: "low"
   - outdoor_c: 20
     min_hz: 15.0
-    max_hz: null
+    max_hz: 37.5
     min_stable_hz: null
-    source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.179, p.298, p.301): 15 Hz at about 230-260 W"
-    confidence: "medium"
-    note: "maximum not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.179, p.298, p.301): 15 Hz at about 230-260 W; maximum: estimated from the fit (round FM1, set fm_js5_bw: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 66.5 / 40.0 / 37.4 Hz, lowered in the cold at high water by kw 0.066, t0 3.9 C; the warm band capped at the mid band (the J's steps never rise with the outdoor temperature); owner, 14 Dec 2026: 'Estimate from the fits')"
+    min_hz_confidence: "medium"
+    max_hz_confidence: "low"
 reference_table:
   value: "UD03JE5"
   source: "service-manual capacity table in table_points below (PAPAMY1905037CE)"
@@ -102,6 +102,16 @@ pump:
   max_flow_l_per_min:
     value: null
     note: "the pump curve is in history/measured_history.py / a measured curve (docs/pump-duty.md)"
+  motor_input_w:
+    value: 34
+    source: "PAPAMY1905037CE §3 Specifications (indoor unit): pump, DC motor (part ACXB53-00390), input power 34 W with WH-UD03JE5"
+  # EN 14511 (ADR-0010): the Internal pump share of a KEYMARK point is computed from these two at the rated flow
+  rated_flow_lpm:
+    value: 9.2
+    source: "Panasonic service manual PAPAMY1905037CE (WH-ADC0309J3E5 indoor unit) p.72: Water Flow, Heating 9.2 l/min (A7/W35, ΔT 5 K) for WH-UD03JE5"
+  internal_pressure_drop_kpa:
+    value: 5.0
+    source: "PAPAMY1905037CE p.72: Internal Pressure Differential, Heating 5 kPa (WH-UD03JE5)"
 table_points:
   # Manufacturer table points (ADR-0006, tools/modelbuild/table_points.py): every point with its source.
   # sources: one entry per document (id, kind panasonic / keymark, the reference); points: src = the source id.
@@ -684,3 +694,12 @@ table_points:
       load_kw: 1.143
       min_load: true
       reason: "Pdh 1.4 kW > 1.02 x load 1.14 kW: steady at the unit's lowest setting; COPd excludes cycling (Cdh only in the SCOP), DTI 300-KLAB-17-039 / EN 14825:2016"
+max_input_kw:
+  value: 2.59
+  source: "Panasonic service manual PAPAMY1905037CE (WH-ADC0309J3E5 + WH-UD03/05/07/09JE5) §3.1 Specifications, WH-UD03JE5: Power Supply 1 Max. Input Power 2.59 kW (1-phase 12.0 A)"
+max_current_a:
+  value: 12.0
+  source: "Panasonic service manual PAPAMY1905037CE (WH-ADC0309J3E5 + WH-UD03/05/07/09JE5) §3.1 Specifications, WH-UD03JE5: Power Supply 1 Max. Current 12.0 A (1-phase)"
+current_limit_a:
+  value: 11.0
+  source: "Panasonic service manual PAPAMY1905037CE (WH-ADC0309J3E5 + WH-UD03/05/07/09JE5) §15.1.3 / §16.1.3 Total Running Current Control, heating: X = 11.0 A (above it the compressor frequency is lowered)"

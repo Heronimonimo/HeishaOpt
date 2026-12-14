@@ -30,6 +30,8 @@ function (power) evaluates any variant:
   --free ts0         frost ramp position: the deposit counts from coil surface ts0 °C (ramp form: min(1, (ts0 − Ts)/fw))
   --free ush         compressor shell heat loss (kW/K) to the outdoor air: ush·(T_discharge − Ta), lost from the heat;
                      a fixed loss, so a larger share at low speed and high discharge temperature
+  --free sub_b,sub_e T-CAP subcooler bypass (ADR-0010 challenger): its share of the liquid and its effectiveness
+                     (suction_sh); off unless both are freed
   --free ksc         subcooling shrinking at high condensing temperature (flash gas): liquid + ksc·(Tc − 40) K
   --free kleak       internal leakage discharge → suction, independent of speed (orifice: ṁ_leak ∝ √(ρ_dis·Δp));
                      kleak = the leak as a share of the 50 Hz swept mass flow at Te 0 / Tc 40 °C. Capacity on the
@@ -123,6 +125,9 @@ import time
 from . import cycle as v9
 from . import fan_curve as v9c
 from . import props as PX
+from .. import aux_loads as AUX
+
+CW_LPM = 4.186 / 60.0          # kW per (l/min · K): water's heat capacity per flow
 
 SC, SH = v9.SC, v9.SH     # V, HZS, DS and the refrigerant: the Series' (apply_series); states: props.py (CoolProp)
 BASE = ('cv', 'e0', 'e1', 'g', 'd')
@@ -131,9 +136,10 @@ SPEED_OPTIONS = {'none': '', 'ks': 'ks', 'ks1': 'ks1', 'kvks': 'kv,ks', 'kv1ks':
                  'klkvks': 'kl,kv,ks', 'pf': 'pf', 'klpf': 'kl,pf'}
 SPEED_TERMS = ('kv', 'kv1', 'kl', 'ks', 'ks1', 'pf')
 SPEED_SCALE = {'kv': 0.05, 'kv1': 0.05, 'kl': 0.05, 'ks': 0.05, 'ks1': 0.05, 'pf': 0.05}
-START = {**{'fan_sc': 1.0, 'ue': 0.8, 'fw': 3.0, 'dpow': 1.0, 'dt0': 1.0, 'dtw': 8.0, 'pfac': 1.0, 'kw': 0.08, 't0': 0.0, 'tdis': 105.0, 'fm_MDC07J3E5_c': 75.0, 'fm_MDC07J3E5_m': 60.0, 'fm_MDC07J3E5_w': 55.0, 'fm_MDC09J3E5_c': 85.0, 'fm_MDC09J3E5_m': 65.0, 'fm_MDC09J3E5_w': 68.0, 'eps': 0.7, 'a1': 0.0, 'asc': 2.0, 'kdt': 0.3, 'wl': 0.05, 'kq': 0.03, 'sh': 5.0, 'b': 3.0, 'split': 0.5, 'fan0': 0.03, 'fs_MDC07J3E5': 1.1, 'fs_MDC09J3E5': 1.2}, 'kl': 0.02, 'kleak': 0.03, 'r0': 3.0, 'ua': 2.0, 'kcu': 0.01, 'ts0': 0.0, 'ush': 0.002, 'ksc': 0.1, 'frte': 3.0, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.3, 'kv1': 0.03, 'cv0': 0.1, 'cv': 0.04, 'e0': 0.80, 'e1': 0.30, 'g': 0.45, 'd': 0.2, 'hzs': 1.0, 'kv': 0.03, 'ks': 0.05, 'mat': 1.0, 'mal': 0.16, 'mwl': 1.0, 'mvic': 1.0, 'mad': 1.0}
-STEP = {**{'fan_sc': 0.1, 'ue': 0.2, 'fw': 1.0, 'dpow': 0.3, 'dt0': 2.0, 'dtw': 2.0, 'pfac': 0.05, 'kw': 0.03, 't0': 3.0, 'tdis': 8.0, 'fm_MDC07J3E5_c': 6.0, 'fm_MDC07J3E5_m': 6.0, 'fm_MDC07J3E5_w': 6.0, 'fm_MDC09J3E5_c': 6.0, 'fm_MDC09J3E5_m': 6.0, 'fm_MDC09J3E5_w': 6.0, 'eps': 0.15, 'a1': 0.05, 'asc': 1.0, 'kdt': 0.2, 'wl': 0.03, 'kq': 0.03, 'sh': 2.0, 'b': 1.0, 'split': 0.15, 'fan0': 0.015, 'fs_MDC07J3E5': 0.1, 'fs_MDC09J3E5': 0.1}, 'kl': 0.02, 'kleak': 0.03, 'r0': 0.5, 'ua': 0.5, 'kcu': 0.01, 'ts0': 1.0, 'ush': 0.002, 'ksc': 0.1, 'frte': 1.0, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.2, 'kv1': 0.03, 'cv0': 0.03, 'cv': 0.02, 'e0': 0.05, 'e1': 0.1, 'g': 0.15, 'd': 0.05, 'hzs': 0.08, 'kv': 0.04, 'ks': 0.04, 'mat': 0.5, 'mal': 0.05, 'mwl': 0.4, 'mvic': 0.04, 'mad': 0.5}
+START = {**{'fan_sc': 1.0, 'ue': 0.8, 'fw': 3.0, 'dpow': 1.0, 'dt0': 1.0, 'dtw': 8.0, 'pfac': 1.0, 'kw': 0.08, 't0': 0.0, 'tdis': 105.0, 'fm_MDC07J3E5_c': 75.0, 'fm_MDC07J3E5_m': 60.0, 'fm_MDC07J3E5_w': 55.0, 'fm_MDC09J3E5_c': 85.0, 'fm_MDC09J3E5_m': 65.0, 'fm_MDC09J3E5_w': 68.0, 'eps': 0.7, 'a1': 0.0, 'asc': 2.0, 'kdt': 0.3, 'wl': 0.05, 'sub_b': 0.1, 'sub_e': 0.5, 'kq': 0.03, 'sh': 5.0, 'b': 3.0, 'split': 0.5, 'fan0': 0.03, 'fs_MDC07J3E5': 1.1, 'fs_MDC09J3E5': 1.2}, 'kl': 0.02, 'kleak': 0.03, 'r0': 3.0, 'ua': 2.0, 'kcu': 0.01, 'ts0': 0.0, 'ush': 0.002, 'ksc': 0.1, 'frte': 3.0, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.3, 'kv1': 0.03, 'cv0': 0.1, 'cv': 0.04, 'e0': 0.80, 'e1': 0.30, 'g': 0.45, 'd': 0.2, 'hzs': 1.0, 'kv': 0.03, 'ks': 0.05, 'mat': 1.0, 'mal': 0.16, 'mwl': 1.0, 'mvic': 1.0, 'mad': 1.0}
+STEP = {**{'fan_sc': 0.1, 'ue': 0.2, 'fw': 1.0, 'dpow': 0.3, 'dt0': 2.0, 'dtw': 2.0, 'pfac': 0.05, 'kw': 0.03, 't0': 3.0, 'tdis': 8.0, 'fm_MDC07J3E5_c': 6.0, 'fm_MDC07J3E5_m': 6.0, 'fm_MDC07J3E5_w': 6.0, 'fm_MDC09J3E5_c': 6.0, 'fm_MDC09J3E5_m': 6.0, 'fm_MDC09J3E5_w': 6.0, 'eps': 0.15, 'a1': 0.05, 'asc': 1.0, 'kdt': 0.2, 'wl': 0.03, 'sub_b': 0.05, 'sub_e': 0.2, 'kq': 0.03, 'sh': 2.0, 'b': 1.0, 'split': 0.15, 'fan0': 0.015, 'fs_MDC07J3E5': 0.1, 'fs_MDC09J3E5': 0.1}, 'kl': 0.02, 'kleak': 0.03, 'r0': 0.5, 'ua': 0.5, 'kcu': 0.01, 'ts0': 1.0, 'ush': 0.002, 'ksc': 0.1, 'frte': 1.0, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.2, 'kv1': 0.03, 'cv0': 0.03, 'cv': 0.02, 'e0': 0.05, 'e1': 0.1, 'g': 0.15, 'd': 0.05, 'hzs': 0.08, 'kv': 0.04, 'ks': 0.04, 'mat': 0.5, 'mal': 0.05, 'mwl': 0.4, 'mvic': 0.04, 'mad': 0.5}
 LEGACY_FAN_TIE = ('MDC07J3E5', 'MDC09J3E5')    # parameter sets from before --fan-tie-models (SVA rounds): the 9J on the 7J
+FM_START_UNKNOWN = 70.0                          # Hz: the fitted maximum's start where the Model file knows none
 PER_MODEL = ('fs_', 'off_', 'fm_')             # parameter prefixes that belong to one Model (fs_<code>, off_<code>, fm_<code>_<band>)
 
 
@@ -178,9 +184,10 @@ def start_step(name: str, models) -> tuple[float, float]:
         return min(1.8, max(0.7, sc)), 0.1
     if name.startswith('fm_'):
         try:
-            return max(mx for _o, _mn, mx in v9.read_model(m)[1]), 6.0
+            known = [mx for _o, _mn, mx in v9.read_model(m)[1] if mx is not None]
         except (OSError, IndexError, ValueError):
-            return 70.0, 6.0
+            known = []
+        return (max(known), 6.0) if known else (FM_START_UNKNOWN, 12.0)   # no known maximum: a neutral start, a wide step
     return 0.02, STEP.get(name, 0.02)
 
 
@@ -264,6 +271,15 @@ def cert_a2w35(model):
     """Panasonic's EN 14511 A2/W35 declaration (heat kW, COP) from the Model file; None when not there."""
     q, c = _hv(model, 'en14511_a2w35_heat_kw'), _hv(model, 'en14511_a2w35_cop')
     return (float(q), float(c)) if q is not None and c is not None else None
+
+
+def km_excluded(model, x) -> bool:
+    """A KEYMARK point the Model file excludes from the fit (keymark_exclusions: climate and application, with the
+    reason; ADR-0010)."""
+    for r in (_models().get(model) or {}).get('keymark_exclusions') or []:
+        if x.get('climate') == r.get('climate') and x.get('application') == r.get('application'):
+            return True
+    return False
 
 
 def km_fix(model, ta, tw):
@@ -363,12 +379,32 @@ def vol_eff_check(par, raw=False) -> dict | None:
             'in_band': all(c['band'][0] - 0.005 <= v <= c['band'][1] + 0.005 for v in mod.values()), 'source': c['source']}
 
 
+SUB_CP = 1.3   # kJ/(kg·K): R32 vapour near saturation (the subcooler bypass' effect on the suction superheat)
+
+
+def suction_sh(par, te, tc, tl=None):
+    """K of suction superheat at the compressor. With a subcooler bypass (T-CAP, ADR-0010 challenger: share sub_b of
+    the condenser's liquid throttled to the suction pressure, evaporating against the main liquid with effectiveness
+    sub_e, returned to the suction header; Series file subcooler_present): the bypass' cooler gas mixed in lowers it
+    by Δh / SUB_CP, Δh = β·(h_s − h_l) − (1 − β)·(h_l − h_l2) per kg (floored at saturated vapour)."""
+    sh = par.get('sh', SH)
+    b = par.get('sub_b', 0.0)
+    if not b:
+        return sh
+    tl_c = tc - SC if tl is None else tl
+    hl = PX.h_liq(tc, tl_c)
+    hl2 = PX.h_liq(tc, tl_c - par.get('sub_e', 0.5) * max(0.0, tl_c - te))
+    hs = PX.suction(te, sh)[1]
+    h_bp = min(hs, hl + (1.0 - b) * (hl - hl2) / b)    # the bypass leaves no warmer than the main suction gas
+    return max(0.0, sh - b * (hs - h_bp) / SUB_CP)
+
+
 def cycle(par, te, tc, f, tl=None, ta=7.0):
     if OPT.get('comp') == 'moli':
         from . import molinaroli as MO
         return MO.cycle(par, v9, te, tc, f, tl, ta, par.get('sh', SH))
     pc, etav, etai = _state(par, te, tc, f)
-    sh = par.get('sh', SH)
+    sh = suction_sh(par, te, tc, tl)
     rho, hs, _ = PX.suction(te, sh)
     dh_is = PX.dh_is(te, sh, tc)
     hl = PX.h_liq(tc, tc - SC if tl is None else tl)
@@ -386,7 +422,7 @@ def discharge_temp(par, te, tc, f, ta=7.0):
         from . import molinaroli as MO
         return MO.discharge_temp(par, v9, te, tc, f, ta, par.get('sh', SH))
     pc, etav, etai = _state(par, te, tc, f)
-    sh = par.get('sh', SH)
+    sh = suction_sh(par, te, tc)
     hs = PX.suction(te, sh)[1]
     return PX.t_ph(tc, hs + 0.95 * PX.dh_is(te, sh, tc) / etai)
 
@@ -469,7 +505,7 @@ def power_at_max(par, x, xref):
     run = lambda f: power(par, x['q'], x['ta'], x['tw'], x['rh'], xref, f_fixed=f, model=x['model'], tret=x.get('tret'))
     p, qq, te = run(fm)
     if par.get('pfac') and current_limit_a(x['model']):   # the current limit: electricity at most 230 V x X x pfac
-        plim = 0.230 * current_limit_a(x['model']) * par['pfac']
+        plim = 0.230 * current_limit_a(x['model']) * par['pfac'] - x.get('sb_kw', 0.0)   # less the Electronics
         if p > plim:
             lo, hi = 15.0, fm
             for _ in range(10):
@@ -559,8 +595,14 @@ def defrost_kw(par, pcomp, ta, rh, ts, geff, nofrost=False):
     return pcomp * lo / (1 - lo)
 
 
-def power(par, q, ta, tw, rh, xref=5.0, f_fixed=None, gs=None, model=None, tret=None, nofrost=False):
-    """(electricity kW, frequency Hz, Te °C); with f_fixed: (electricity, heat at f_fixed, Te)."""
+COOL_ELECTRONICS_KW = 0.010   # kW: the cooling fit's electronics term (the Panasonic cooling table as printed)
+
+
+def power(par, q, ta, tw, rh, xref=5.0, f_fixed=None, gs=None, model=None, tret=None, nofrost=False,
+          electronics_kw=None):
+    """(electricity kW, frequency Hz, Te °C); with f_fixed: (electricity, heat at f_fixed, Te). electronics_kw: the
+    unit's electronics while running, kW: none by default (the Map electricity, ADR-0010: the fit's KEYMARK points
+    have the Auxiliary loads taken off, aux_loads.py)."""
     x = q / xref
     b, sp = par['b'], par.get('split', 0.5)
     tc = cond_temp(par, q, tw, tret, xref)
@@ -595,7 +637,8 @@ def power(par, q, ta, tw, rh, xref=5.0, f_fixed=None, gs=None, model=None, tret=
         pcomp += par['kcu'] * rcu * (50.0 * phz) ** 2
     if par.get('frte') is not None:              # frost keyed to the fin surface: Te + δ
         ts = te + par['frte']
-    p = pcomp + defrost_kw(par, pcomp, ta, rh, ts, geff, nofrost) + fan + 0.010
+    el = 0.0 if electronics_kw is None else electronics_kw
+    p = pcomp + defrost_kw(par, pcomp, ta, rh, ts, geff, nofrost) + fan + el
     return (p, f, te) if not f_fixed else (p, qq, te)
 
 
@@ -625,7 +668,7 @@ def power_cool(par, q, ta, tw, xref=5.0, model=None):
     fan = min(0.200, par.get('fan0', 0.020) * (rpm(par, f, ta, model) * cool_fan_ratio(model) / 520.0) ** 3)
     pcomp = f * phz
     pcomp += par.get('pf', 0.0) * f / 50.0 + par.get('wl', 0.0) + par.get('kq', 0.0) * pcomp * pcomp
-    return pcomp + fan + 0.010, f
+    return pcomp + fan + COOL_ELECTRONICS_KW, f
 
 
 def datasheet(par):
@@ -667,7 +710,7 @@ def ds_eff(par) -> dict:
 def make_unpack(free, fixed):
     base = [n for n in BASE if n not in ('cv', 'e0', 'e1')] if OPT.get('comp') == 'moli' else BASE
     names = [n for n in base if n not in fixed.get('_fixed', ())] + \
-        [n for n in ('cv0', 'mat', 'mal', 'mwl', 'mvic', 'mad', 'fan_sc', 'hzs', 'kv', 'ks', 'ki', 'kv1', 'kl', 'ks1', 'kleak', 'r0', 'ua', 'kcu', 'ts0', 'ush', 'ksc', 'frte', 'pf', 'fan0', 'wl', 'kq', 'sh', 'b', 'split', 'asc', 'kdt', 'eps', 'a1', 'tdis', 'kw', 't0', 'pfac', 'dpow', 'dt0', 'dtw', 'fw', 'ue') if n in free] + \
+        [n for n in ('cv0', 'mat', 'mal', 'mwl', 'mvic', 'mad', 'fan_sc', 'hzs', 'kv', 'ks', 'ki', 'kv1', 'kl', 'ks1', 'kleak', 'r0', 'ua', 'kcu', 'ts0', 'ush', 'ksc', 'frte', 'pf', 'fan0', 'wl', 'sub_b', 'sub_e', 'kq', 'sh', 'b', 'split', 'asc', 'kdt', 'eps', 'a1', 'tdis', 'kw', 't0', 'pfac', 'dpow', 'dt0', 'dtw', 'fw', 'ue') if n in free] + \
         sorted(n for n in free if n.startswith('fm_')) + \
         sorted(n for n in free if n.startswith('off_') or n.startswith('fs_'))
 
@@ -719,6 +762,10 @@ def make_unpack(free, fixed):
             par['kleak'] = min(par['kleak'], leak_cap(par))
         if 'wl' in free:
             par['wl'] = min(0.3, abs(par['wl']))
+        if 'sub_b' in free:
+            par['sub_b'] = min(0.4, max(0.01, abs(par['sub_b'])))
+        if 'sub_e' in free:
+            par['sub_e'] = min(1.0, abs(par['sub_e']))
         if 'kq' in free:
             par['kq'] = min(0.5, abs(par['kq']))
         if 'sh' in free:
@@ -852,7 +899,8 @@ def cost(par, pts, xref, w_ds):
             s += 25.0
             continue
         wt = OPT.get('w_cool', 1.0) if x['src'] == 'cool' else x.get('w', 1.0)
-        s += wt * math.log(p / x['p']) ** 2
+        if x.get('rated') or not (x['src'] == 'pan' or x.get('was') == 'pan'):   # Panasonic electricity: a check only (ADR-0010); a rated / certified cell is KEYMARK's EN 14511 point
+            s += wt * math.log(p / x['p']) ** 2
         mn, mx = v9.fminmax(x['lim'], x['ta'])
         if x['src'] == 'cool':
             if f < mn * 0.97:
@@ -865,10 +913,11 @@ def cost(par, pts, xref, w_ds):
                 s += (math.log(mn / f) * 3) ** 2
             if x['model'] in (OPT.get('fit_max_models') or ()):   # --fit-max-models: the fitted maximum of the band
                 mx = fmax_nominal(par, x)
-            if f > mx * 1.03 and not (OPT['skip_low'] and x.get('maxconf') == 'low') and OPT.get('max_penalty', True):
+            if mx is not None and f > mx * 1.03 and not (OPT['skip_low'] and x.get('maxconf') == 'low') and OPT.get('max_penalty', True):
                 s += (math.log(f / mx) * 3) ** 2
-        if OPT['pmax'] and x.get('pmax') and p > x['pmax'] * 1.02:
-            s += (math.log(p / x['pmax']) * 3) ** 2
+        pu = p + x.get('sb_kw', 0.0)                 # the unit's input: the Map electricity + the Electronics
+        if OPT['pmax'] and x.get('pmax') and pu > x['pmax'] * 1.02:
+            s += (math.log(pu / x['pmax']) * 3) ** 2
     if OPT.get('w_voleff'):                          # --w-voleff: the reference map's η_vol as a soft anchor
         vc = vol_eff_check(par, raw=True)
         if vc:
@@ -883,11 +932,33 @@ def cost(par, pts, xref, w_ds):
 
 
 
+def clean_point(x: dict) -> None:
+    """Take the Auxiliary loads (aux_loads.py: the Electronics, the Internal pump share, the Unit heaters taken as on)
+    off a KEYMARK point (also the EN 14511 rated points the Panasonic table repeats): its 'p' becomes the Map
+    electricity the fit compares with, 'p_printed' keeps the certificate's. A Panasonic point is never fitted on its
+    electricity (its basis is not stated; ADR-0010, from the refit rounds on): 'p_clean' holds it cleaned the same way,
+    for the reports. 'sb_kw': the Electronics, for the whole-unit limits (current limit, maximum input)."""
+    if x['src'] == 'cool':
+        return
+    x['sb_kw'] = AUX.standby_kw(x['model'])
+    lpm = x['q'] / (CW_LPM * (x['tw'] - x['tret'])) if x.get('tret') is not None and x['tw'] > x['tret'] else None
+    aux = AUX.keymark_aux_kw(x['model'], x['ta'], lpm)
+    x['p_printed'], x['aux_kw'] = x['p'], aux
+    if x['src'] in ('kmod', 'kmin') or x.get('rated') or x.get('cert'):
+        if not x['p'] - aux > 0:
+            raise ValueError(f"{x['model']} at {x['ta']} / {x['tw']} C: {x['p']} kW is not above its Auxiliary loads "
+                             f"{aux:.4f} kW")
+        x['p'] -= aux
+    else:
+        x['p_clean'] = x['p'] - aux
+
+
 def load_points(models):
     pts = []
     for m in models:
         p, lim = v9.read_model(m, 30.0 if OPT.get('with25') else 15.0)
         p = [x for x in p if x['ta'] <= 15 or x['src'] == 'pan']
+        p = [x for x in p if x['src'] == 'pan' or not km_excluded(m, x)]
         txt = open(os.path.join(v9.ROOT, 'tools/modelbuild/hw/hardware/models', f'{m}.yaml')).read()
         conf = 'low' if 'max_hz_confidence: "low"' in txt else 'medium'
         import re as _re
@@ -940,6 +1011,8 @@ def load_points(models):
             kept += [x for x in mine if x['src'] == 'pan' or key(x) not in seen]
             seen |= {key(x) for x in mine if x['src'] != 'pan'}
         pts = kept
+    for x in pts:                                    # the Auxiliary loads off every KEYMARK point (ADR-0010)
+        clean_point(x)
     for x in pts:                                    # KEYMARK at-capacity points (heat < 0.9 x building load): tagged
         x['atcap'] = x['src'] == 'kmod' and bool(x.get('load')) and x['q'] < 0.9 * x['load']   # whether pinned or not
     pm = OPT.get('pin_max', 'none')
@@ -1045,14 +1118,14 @@ def summarize(par, pts, xref):
             atcap.setdefault(x['model'], {}).setdefault(band, []).append(
                 [x['ta'], x['tw'], round(f, 1) if f else None, file_max(x), round(100 * (p / x['p'] - 1), 1) if p else None])
         il = current_limit_a(x['model'])
-        if p and il and x['src'] != 'cool' and p > 0.230 * il:   # electricity above 230 V x the current limit
+        if p and il and x['src'] != 'cool' and p + x.get('sb_kw', 0.0) > 0.230 * il:   # above 230 V x the limit
             over_i.setdefault(x['model'], []).append([x['src'], x['ta'], x['tw'], round(p, 3)])
     ds = datasheet(par)
     vchk = vol_eff_check(par)
     cscore = climate_scores(res)
     at_cap = {}
     for x, p, f, qq in res:
-        if x.get('pmax') and x['p'] >= 0.97 * x['pmax']:
+        if x.get('pmax') and x.get('p_printed', x['p']) >= 0.97 * x['pmax']:   # the unit's whole input
             at_cap.setdefault(x['model'], []).append([x['ta'], x['tw'], x['q'], x['p'], round(p, 3) if p else None,
                                                       round(f, 1) if f else None])
     return {'scores': {k: v9c._grp(v) for k, v in groups.items()}, 'unsolved': bad, 'at_current_cap': at_cap,

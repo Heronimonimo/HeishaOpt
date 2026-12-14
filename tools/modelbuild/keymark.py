@@ -32,7 +32,7 @@ CSV_URL = (BASE + '&tx_pskeymark_frontend%5Bsubtype%5D={sid}&tx_pskeymark_fronte
 # alone where listed, else the first tank combination (space heating is the same). From the coverage inventory of
 # 9 Dec 2026 (all 40 Panasonic heating subtypes; tank and AiO duplicates left out).
 SUBTYPES = {
-    7523: ('011-1W0463', '2021-11-10', ['MXC09J3E5', 'MXC09J3E8', 'MXC12J6E5', 'MXC12J9E8']),   # Aquarea Monobloc 9-12 kW T-CAP (J Series) + TD20 (lists the unit alone)
+    7523: ('011-1W0463', '2021-11-10', ['MXC09J3E5', 'MXC09J3E8', 'MXC12J6E5', 'MXC12J9E8']),   # Aquarea Monobloc 9-12 kW T-CAP (J Series) + TD20 (lists the unit alone); checked 14 Dec 2026: + TD23 (3380) and + TD30 (2763) repeat its data; the 9 and 12 kW share the part-load bins (Prated 9 kW) and differ only in the EN 14511 rated points
     3378: ('011-1W0562', '2022-12-22', ['MXC16J9E8']),   # Aquarea Monobloc 16 kW T-CAP (J Series) + TD20
     3802: ('011-1W0604', '2023-04-28', ['UDZ03KE5']),   # Aquarea Split 3 kW STD (K Series)
     3812: ('011-1W0631', '2023-05-22', ['WDG05LE5', 'WDG07LE5']),   # Aquarea Hydro Split 5-7 kW STD (L Series)

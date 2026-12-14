@@ -120,6 +120,8 @@ class Step:
                                         # None: no sensor in use)
     price_est: bool = False          # price from a forecast, not yet published
     rh: float | None = None          # outdoor relative humidity (%), None: not known (COP at the dry temperature)
+    aux_on_kw: float = 0.0           # kW: the Unit heaters that run in this step with the compressor running (ADR-0010;
+    aux_off_kw: float = 0.0          # ... and with it off); a heater of unknown power is not in them (unit map info)
     t_nom: float | None = None       # nominal room temperature (the previous plan's) for the building mass in the
                                      # backward pass; None: the target
 
@@ -610,9 +612,9 @@ def _make_options(p: Params, s: Settings, sp: _Space, vat, wtab):
         if q > 0:
             f_cop = (f_cop if f_cop >= flow_min else flow_min) if not water else f_cop
             c = pr.cop_at(q, f_cop)
-            pel = q / c * ef                           # the ramp's electricity fraction of the full heat's
+            pel = q / c * ef + st.aux_on_kw            # the ramp's electricity fraction of the full heat's
         else:
-            c, pel = 0.0, off_kw
+            c, pel = 0.0, off_kw + st.aux_off_kw
         t2 = pr.a * t + pr.b * (qroom + b_room) + pr.c
         d2 = (pr.d_off if q <= 0 and b <= 0 else pr.d_on)(d) if ND > 1 else 0.0
         dt_h = st.dt_h

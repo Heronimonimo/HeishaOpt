@@ -237,8 +237,28 @@ The Simple model's average cost of frost and defrosts on the outdoor coil, as a 
 _Avoid_: defrost factor, ice factor
 
 **Unit map**:
-A grid of heat and electricity per compressor frequency, outdoor air, return water, outdoor humidity and pump flow for one Model, built by the model build and downloaded by the integration, which interpolates in it and adds the pump.
+A grid of heat and Map electricity per compressor frequency, outdoor air, return water, outdoor humidity and pump flow for one Model, built by the model build and downloaded by the integration, which interpolates in it and adds the Auxiliary loads.
 _Avoid_: capacity table, unit model, fitted model (for the map)
+
+**Map electricity**:
+The electricity of the refrigerant cycle alone: compressor with its inverter, outdoor fan and defrosts on average. It never includes an Auxiliary load.
+_Avoid_: unit electricity, cycle power (alone), electricity without the pump
+
+**Auxiliary load**:
+An electrical load of the heat pump outside the refrigerant cycle: the Electronics, the circulation pump and each Unit heater. Declared per Model with the Unit map, not inside it, and added by the integration where it runs.
+_Avoid_: aux power, extras, standby (for all of them)
+
+**Electronics**:
+The controls of the heat pump while it is on, a fixed level per Model (the KEYMARK standby power).
+_Avoid_: control power, PCB power, standby (while running)
+
+**Unit heater**:
+An electric heater of the heat pump that protects it rather than heating the house (crankcase, base-pan, expansion vessel): its power and the outdoor temperature at which it switches on. Not the Backup heater.
+_Avoid_: anti-freeze heater (alone), aux heater
+
+**Internal pump share**:
+The part of the circulation pump's electricity that a Table point includes under EN 14511: the work against the heat pump's own water-side pressure drop. The model build takes it off a Table point before fitting, so the pump is counted once.
+_Avoid_: pump correction, pump fraction
 
 **Fitted model**:
 A parameter set of the Simple model fitted by the model build on public data; the integration ships only the Unit maps built from it.

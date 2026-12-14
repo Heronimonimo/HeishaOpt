@@ -1,0 +1,135 @@
+# Round MAPS7 (14 Dec 2026, owner: build the maps for all Models; ADR-0010 step 5): unit maps 2026.12.14-1, format 2 (the
+# Auxiliary loads out of the values; the integration adds them at runtime), BUILD ONLY (not published: the owner reviews
+# first). Per Series its kept set: J aux1_j_b (fit switch km_fix), L aux1_l_b, T-CAP J 12 kW aux1_tc_c (AUX1), split J
+# 7/9 fm_js_aw, split J 3/5 fm_js5_bw, split K 5/7/9 fm_k_bw (FM1: their maxima estimated from the fits, low
+# confidence). Not built: the T-CAP J 9 kW (MXC09J3E5/E8) and 16 kW (MXC16J9E8), no maximum frequency known; the T-CAP K
+# (no minimum frequency) and the UDZ03KE5 (no Series of its own yet). "props" is a harmless switch so the option list
+# is not empty. One build_maps job per Model. The current-limit cut (X x max_input_kw / max_current_a, as MAPS5) now
+# also for the split J, split K and MXC12J9E8 (their service manuals); the 1-phase MXC12J6E5 has none (no manual).
+round: "MAPS7"
+props: "coolprop"
+note: "MAPS7 (14 Dec 2026): maps 2026.12.14-1 (format 2) for J, L, T-CAP J 12, split J and split K from the AUX1 / FM1 sets, built, not published."
+series: "J"
+rows: 0
+outer: 1
+jobs:
+  - name: "MAPS7-MDC05J3E5"
+    module: "build_maps"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/simple/params/aux1_j_b.json --models MDC05J3E5 --opts km_fix --map-version 2026.12.14-1"
+    extra: ""
+  - name: "MAPS7-MDC07J3E5"
+    module: "build_maps"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/simple/params/aux1_j_b.json --models MDC07J3E5 --opts km_fix --map-version 2026.12.14-1"
+    extra: ""
+  - name: "MAPS7-MDC09J3E5"
+    module: "build_maps"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/simple/params/aux1_j_b.json --models MDC09J3E5 --opts km_fix --map-version 2026.12.14-1"
+    extra: ""
+  - name: "MAPS7-WDG05LE5"
+    module: "build_maps"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/simple/params/aux1_l_b.json --models WDG05LE5 --opts props --map-version 2026.12.14-1"
+    extra: ""
+  - name: "MAPS7-WDG07LE5"
+    module: "build_maps"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/simple/params/aux1_l_b.json --models WDG07LE5 --opts props --map-version 2026.12.14-1"
+    extra: ""
+  - name: "MAPS7-WDG09LE5"
+    module: "build_maps"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/simple/params/aux1_l_b.json --models WDG09LE5 --opts props --map-version 2026.12.14-1"
+    extra: ""
+  - name: "MAPS7-MXC12J9E8"
+    module: "build_maps"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/simple/params/aux1_tc_c.json --models MXC12J9E8 --opts props --map-version 2026.12.14-1"
+    extra: ""
+  - name: "MAPS7-MXC12J6E5"
+    module: "build_maps"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/simple/params/aux1_tc_c.json --models MXC12J6E5 --opts props --map-version 2026.12.14-1"
+    extra: ""
+  - name: "MAPS7-UD07JE5"
+    module: "build_maps"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/simple/params/fm_js_aw.json --models UD07JE5 --opts props --map-version 2026.12.14-1"
+    extra: ""
+  - name: "MAPS7-UD09JE5"
+    module: "build_maps"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/simple/params/fm_js_aw.json --models UD09JE5 --opts props --map-version 2026.12.14-1"
+    extra: ""
+  - name: "MAPS7-UD03JE5"
+    module: "build_maps"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/simple/params/fm_js5_bw.json --models UD03JE5 --opts props --map-version 2026.12.14-1"
+    extra: ""
+  - name: "MAPS7-UD05JE5"
+    module: "build_maps"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/simple/params/fm_js5_bw.json --models UD05JE5 --opts props --map-version 2026.12.14-1"
+    extra: ""
+  - name: "MAPS7-UDZ05KE5"
+    module: "build_maps"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/simple/params/fm_k_bw.json --models UDZ05KE5 --opts props --map-version 2026.12.14-1"
+    extra: ""
+  - name: "MAPS7-UDZ07KE5"
+    module: "build_maps"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/simple/params/fm_k_bw.json --models UDZ07KE5 --opts props --map-version 2026.12.14-1"
+    extra: ""
+  - name: "MAPS7-UDZ09KE5"
+    module: "build_maps"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/simple/params/fm_k_bw.json --models UDZ09KE5 --opts props --map-version 2026.12.14-1"
+    extra: ""
