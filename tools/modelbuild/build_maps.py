@@ -101,20 +101,22 @@ def _init(params_path: str, opts: list[str], cop_cap: float | None = None) -> No
         M.OPT[o] = True
 
 
-def point(model: str, hz: float, air: float, ret: float, rh: float, lpm: float) -> tuple[float, float]:
-    """(heat kW, cycle electricity kW) at a frequency, the air, the return water, humidity % and flow; NaN: none."""
+def point(model: str, hz: float, air: float, ret: float, rh: float, lpm: float, el_kw: float) -> tuple[float, float]:
+    """(heat kW, electricity kW without the pump) at a frequency, the air, the return water, humidity % and flow, with
+    the unit's electronics el_kw (kW) in the electricity; NaN: none."""
     q = max(0.3, hz * 0.13)
     try:
         for _ in range(12):
             tw = ret + q / (CW * lpm)
-            p, qq, _te = M.power(_PAR, q, air, tw, rh / 100.0, 5.0, f_fixed=hz, model=model, tret=ret)
+            p, qq, _te = M.power(_PAR, q, air, tw, rh / 100.0, 5.0, f_fixed=hz, model=model, tret=ret,
+                                 electronics_kw=el_kw)
             if not (math.isfinite(qq) and qq > 0):
                 return math.nan, math.nan
             done = abs(qq - q) < 1e-4
             q = qq
             if done:
                 break
-        e = p                                     # incl. the electronics (electronics_kw); no pump
+        e = p                                     # incl. the electronics (el_kw); no pump
         if not (math.isfinite(e) and e > 0):
             return math.nan, math.nan
         if _COP_CAP and q > _COP_CAP * e:         # maps.yaml cop_cap: the heat kept, the electricity raised to
@@ -132,7 +134,7 @@ def _slab(job):
     between the last point below and the first above), electricity = the limit - so a lookup between columns never
     extrapolates a cut column (owner, 13 Dec 2026; the integration's MapUnit reads the map unchanged). Heat that no
     longer rises with Hz ends the column (NaN) as before; so does a column whose lowest Hz is already above the limit."""
-    model, rh, lpm, air, rets, hzs, plim = job
+    model, rh, lpm, air, rets, hzs, plim, el_kw = job
     M.apply_series(M.series_of([model]))               # the Model's Series in this process/thread (refrigerant, V, fan)
     out = []
     for ret in rets:
@@ -143,7 +145,7 @@ def _slab(job):
             if fill is not None:
                 out += list(fill)
                 continue
-            q, e = (math.nan, math.nan) if stop else point(model, hz, air, ret, rh, lpm)
+            q, e = (math.nan, math.nan) if stop else point(model, hz, air, ret, rh, lpm, el_kw)
             if math.isfinite(q) and plim is not None and e > plim:
                 if prev is None:
                     q = e = math.nan
@@ -166,7 +168,7 @@ def _slab(job):
 # ------------------------------------------------------------------------------------------------ main
 def electronics_kw(mf: dict) -> float | None:
     """The unit's electronics while running, kW: the Model file's HP KEYMARK standby power P_SB (EN 14825; the controls
-    stay on in every mode). The fitted power includes it; the header records the level (ADR-0009). None: not declared."""
+    stay on in every mode). None: not declared."""
     for s in (mf.get('table_points') or {}).get('sources') or []:
         if s.get('kind') == 'keymark' and s.get('p_sb_w') is not None:
             return round(float(s['p_sb_w']) / 1000.0, 4)
@@ -194,9 +196,13 @@ def build(model: str, a, cfg: dict) -> dict:
     ax, mf, rng = axes_for(model, cfg)
     M.apply_series(M.series_of([model]))               # this process too: the interpolation check below runs here
     plim, plim_info = current_limit(mf)
+    el_kw, el_src = electronics_kw(mf), 'Model file: KEYMARK p_sb_w'
+    if el_kw is None:                                  # one number for the solve and the header either way (ADR-0009)
+        el_kw, el_src = M.ELECTRONICS_KW, 'simple model default (the Model file declares no KEYMARK p_sb_w)'
+        print(f'{model}: warning: {el_src}: {el_kw} kW', flush=True)
     if plim is None:
         print(f'{model}: warning: {plim_info["warning"]}', flush=True)
-    jobs = [(model, rh, lpm, air, ax['ret'], ax['hz'], plim) for rh in ax['rh'] for lpm in ax['lpm'] for air in ax['air']]
+    jobs = [(model, rh, lpm, air, ax['ret'], ax['hz'], plim, el_kw) for rh in ax['rh'] for lpm in ax['lpm'] for air in ax['air']]
     t0 = time.time()
     if a.workers == 1:
         slabs = [_slab(j) for j in jobs]           # serial (no process pool where semaphores are not allowed)
@@ -218,7 +224,7 @@ def build(model: str, a, cfg: dict) -> dict:
                        'maps_config_version': cfg.get('version')},
             'order': order, 'axes': ax, 'values': ['heat_kw', 'elec_kw'],
             'elec': 'compressor with inverter + outdoor fan + the unit\'s electronics (no pump: the integration adds it)',
-            'electronics_kw_included': electronics_kw(mf),
+            'electronics_kw_included': el_kw, 'electronics_source': el_src,
             'defrost': 'included on average', 'current_limit_kw': plim, 'current_limit': plim_info,
             'cop_cap': cfg.get('cop_cap'), 'cells_cop_capped': capped, 'cells_at_current_limit': at_lim,
             'operating_range': {'heating': {k: {kk: vv for kk, vv in v.items() if kk != 'source'} for k, v in rng.items()}},
@@ -240,7 +246,7 @@ def build(model: str, a, cfg: dict) -> dict:
         pt = dict(rh=rnd.uniform(ax['rh'][0], ax['rh'][-1]), lpm=rnd.uniform(ax['lpm'][0], ax['lpm'][-1]), air=air,
                   ret=rnd.uniform(ax['ret'][0], ax['ret'][-1] - 15), hz=rnd.uniform(ax['hz'][0], hz_hi))
         got = shipped.at_return(pt['hz'], pt['air'], pt['ret'], pt['rh'], pt['lpm'])
-        q, e = point(model, pt['hz'], pt['air'], pt['ret'], pt['rh'], pt['lpm'])
+        q, e = point(model, pt['hz'], pt['air'], pt['ret'], pt['rh'], pt['lpm'], el_kw)
         if got is None or not math.isfinite(q) or not (q > 0 and e > 0):
             continue
         if plim is not None and e > plim:           # above the current limit: the map holds the at-limit values there
