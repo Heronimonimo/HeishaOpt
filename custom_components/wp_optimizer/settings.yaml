@@ -256,7 +256,7 @@ heat_curve:
 
 # ---------------------------------------------------------------- writes to the heat pump (heatpump/heishamon_link.py)
 writes:
-  limit_per_hour: 20             # writes (commands + HeishaMon resends) in a rolling hour above which a repair issue appears
+  limit_per_hour: 60             # writes (commands + HeishaMon resends) in a rolling hour above which a repair issue appears
   clear_after_s: 3600            # s: ... which clears after this long under it (nothing is throttled)
   installer_grace_s: 1800        # s: after a start, HeishaMon has published its Installer topics within this
 

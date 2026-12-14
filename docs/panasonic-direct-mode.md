@@ -30,7 +30,7 @@ measurements on your own heat pump.
   two neighbouring whole values** at any steady level (19/20, 30/31, …): the real value is in
   between. The outlet reads in **0.25 K** steps.
 - Measurements: the integration's test mode (then `switch.wpo_test_mode` and
-  `number.wpo_test_target`, since 0.29 the service `wp_optimizer.test_run`) sends a target as
+  `number.wpo_test_target`, since 2026.12.0 the service `wp_optimizer.test_run`) sends a target as
   set, with the integration's safety around it; scripts set the target and log the frequency, outlet and reported target every 1–2 s.
 
 ## How it was found
