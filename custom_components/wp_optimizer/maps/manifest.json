@@ -1,6 +1,6 @@
 {
  "format": 2,
- "source": "branch maps @ ad1a297245fb344023cc5c8aa55594918802be7d",
+ "source": "branch maps @ f5fd29edaa01e253e2e0de0959e0a3056e9091e3",
  "maps": [
   {
    "code": "MDC05J3E5",
@@ -25,11 +25,11 @@
    ],
    "aliases": [],
    "map": {
-    "version": "2026.12.11-3",
-    "file": "MDC05J3E5-2026.12.11-3.map.gz",
-    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/ad1a297245fb344023cc5c8aa55594918802be7d/J/MDC05J3E5-2026.12.11-3.map.gz",
-    "size": 5412740,
-    "sha256": "9580de3f3121d024aef0cb1d6ad799617a5e836226d1bfadc7c2fbe471705066"
+    "version": "2026.12.13-3",
+    "file": "MDC05J3E5-2026.12.13-3.map.gz",
+    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/f5fd29edaa01e253e2e0de0959e0a3056e9091e3/J/MDC05J3E5-2026.12.13-3.map.gz",
+    "size": 5337050,
+    "sha256": "0e3a6014a8454a2471ba611a091a47b6c2845936f30a965c8aa29fe1f4a89084"
    },
    "frequency": {
     "grid": [
@@ -244,11 +244,11 @@
    ],
    "aliases": [],
    "map": {
-    "version": "2026.12.11-3",
-    "file": "MDC07J3E5-2026.12.11-3.map.gz",
-    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/ad1a297245fb344023cc5c8aa55594918802be7d/J/MDC07J3E5-2026.12.11-3.map.gz",
-    "size": 6945737,
-    "sha256": "412be9cec5a560e62d4f9020b495ce7b09bd18482a8cd517a8364ebc13799679"
+    "version": "2026.12.13-3",
+    "file": "MDC07J3E5-2026.12.13-3.map.gz",
+    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/f5fd29edaa01e253e2e0de0959e0a3056e9091e3/J/MDC07J3E5-2026.12.13-3.map.gz",
+    "size": 6716925,
+    "sha256": "22de8aa267093d3f61f568300d6f29c648aa6cfd1e7aedf7ae8ac5a47c26d520"
    },
    "frequency": {
     "grid": [
@@ -463,11 +463,11 @@
    ],
    "aliases": [],
    "map": {
-    "version": "2026.12.11-3",
-    "file": "MDC09J3E5-2026.12.11-3.map.gz",
-    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/ad1a297245fb344023cc5c8aa55594918802be7d/J/MDC09J3E5-2026.12.11-3.map.gz",
-    "size": 7445707,
-    "sha256": "8ab976d251430b57007b7e7b37889a57dbb7476e730f8b20e8d0e91b34be5f91"
+    "version": "2026.12.13-3",
+    "file": "MDC09J3E5-2026.12.13-3.map.gz",
+    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/f5fd29edaa01e253e2e0de0959e0a3056e9091e3/J/MDC09J3E5-2026.12.13-3.map.gz",
+    "size": 7175970,
+    "sha256": "87a97309f3770d2c0a5c7c84062be0f75c75d21237ef447333753b09c83214b9"
    },
    "frequency": {
     "grid": [
@@ -510,7 +510,7 @@
      {
       "outdoor_c": -7,
       "min_hz": 19.5,
-      "max_hz": 78.5,
+      "max_hz": 88.5,
       "min_stable_hz": null,
       "min_hz_confidence": "high",
       "max_hz_confidence": "low"
@@ -562,7 +562,7 @@
     "series_rows": null,
     "max_steps": [
      {
-      "up_to_c": -10,
+      "up_to_c": -4,
       "max_hz": 88.5,
       "confidence": "low"
      },
@@ -653,6 +653,628 @@
       -0.2101432858571446,
       -0.6623339766795233,
       -0.3982269795121116
+     ]
+    }
+   },
+   "oem_validated": false,
+   "user_validated": false
+  },
+  {
+   "code": "WDG05LE5",
+   "model": "WH-WDG05LE5",
+   "series": "L",
+   "heishamon": [
+    {
+     "bytes": "E2 D5 0C 67 00 83 92 0C 27 98",
+     "label": "WH-ADC0509L3E5AN 5 1ph HP - split L-series 3kW elec heating - AN",
+     "kw": 5
+    },
+    {
+     "bytes": "E2 D5 0B 34 99 83 92 0C 27 98",
+     "label": "WH-SDC0509L3E5 5 1ph HP - split L-series 3kW elec heating",
+     "kw": 5
+    }
+   ],
+   "aliases": [],
+   "map": {
+    "version": "2026.12.13-3",
+    "file": "WDG05LE5-2026.12.13-3.map.gz",
+    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/f5fd29edaa01e253e2e0de0959e0a3056e9091e3/L/WDG05LE5-2026.12.13-3.map.gz",
+    "size": 7805083,
+    "sha256": "3a5685112d73bd9bfee0ed6b560324c23e78fb823cffec6d03776abe6e12dc28"
+   },
+   "frequency": {
+    "grid": [
+     -20,
+     -15,
+     -10,
+     -7,
+     -2,
+     2,
+     7,
+     12,
+     15,
+     20
+    ],
+    "model_rows": [
+     {
+      "outdoor_c": -20,
+      "min_hz": 16.5,
+      "max_hz": 64.0,
+      "min_stable_hz": null,
+      "min_hz_confidence": "high",
+      "max_hz_confidence": "medium"
+     },
+     {
+      "outdoor_c": -15,
+      "min_hz": 16.5,
+      "max_hz": 64.0,
+      "min_stable_hz": null,
+      "min_hz_confidence": "high",
+      "max_hz_confidence": "medium"
+     },
+     {
+      "outdoor_c": -10,
+      "min_hz": 16.5,
+      "max_hz": 64.0,
+      "min_stable_hz": null,
+      "min_hz_confidence": "high",
+      "max_hz_confidence": "medium"
+     },
+     {
+      "outdoor_c": -7,
+      "min_hz": 16.5,
+      "max_hz": 55.0,
+      "min_stable_hz": null,
+      "min_hz_confidence": "high",
+      "max_hz_confidence": "medium"
+     },
+     {
+      "outdoor_c": -2,
+      "min_hz": 16.5,
+      "max_hz": 55.0,
+      "min_stable_hz": null,
+      "min_hz_confidence": "high",
+      "max_hz_confidence": "medium"
+     },
+     {
+      "outdoor_c": 2,
+      "min_hz": 16.5,
+      "max_hz": 55.0,
+      "min_stable_hz": null,
+      "min_hz_confidence": "high",
+      "max_hz_confidence": "medium"
+     },
+     {
+      "outdoor_c": 7,
+      "min_hz": 16.5,
+      "max_hz": 55.0,
+      "min_stable_hz": null,
+      "min_hz_confidence": "high",
+      "max_hz_confidence": "medium"
+     },
+     {
+      "outdoor_c": 12,
+      "min_hz": 16.5,
+      "max_hz": 55.0,
+      "min_stable_hz": null,
+      "min_hz_confidence": "high",
+      "max_hz_confidence": "medium"
+     },
+     {
+      "outdoor_c": 15,
+      "min_hz": 16.5,
+      "max_hz": 55.0,
+      "min_stable_hz": null,
+      "min_hz_confidence": "high",
+      "max_hz_confidence": "medium"
+     },
+     {
+      "outdoor_c": 20,
+      "min_hz": 16.5,
+      "max_hz": 55.0,
+      "min_stable_hz": null,
+      "min_hz_confidence": "high",
+      "max_hz_confidence": "medium"
+     }
+    ],
+    "series_rows": null,
+    "max_steps": null
+   },
+   "operating_range": {
+    "heating": {
+     "outdoor_c": {
+      "min": -22,
+      "max": 35
+     },
+     "outlet_c": {
+      "min": 20,
+      "max": [
+       {
+        "outdoor_c": -20,
+        "max": 55
+       },
+       {
+        "outdoor_c": -10,
+        "max": 75
+       }
+      ]
+     },
+     "flow_lpm": {
+      "min": 7,
+      "max": 31
+     }
+    },
+    "cooling": {
+     "outdoor_c": {
+      "min": 10,
+      "max": 43
+     },
+     "outlet_c": {
+      "min": 5,
+      "max": 20
+     },
+     "flow_lpm": {
+      "min": 7,
+      "max": null
+     }
+    }
+   },
+   "standby": {
+    "p_sb_kw": 0.009,
+    "p_to_kw": 0.013,
+    "p_off_kw": 0.009,
+    "p_ck_kw": 0.0
+   },
+   "backup_heater_kw": null,
+   "deice": {
+    "pipe_line_c": [
+     [
+      -18,
+      -27.5
+     ],
+     [
+      5,
+      -6
+     ]
+    ],
+    "min_heating_min": 35,
+    "pipe_below_min": 3,
+    "auto_force_after_h": null,
+    "auto_force_below_outdoor_c": null,
+    "fallback": []
+   },
+   "refrigerant": {
+    "name": "R290",
+    "tsat": {
+     "scale": 2.418544650023958,
+     "coefficients": [
+      26.941936082482915,
+      96.26487532835853,
+      31.128979093404574,
+      7.890442199900967,
+      0.006618442701874727,
+      -3.840447413256861,
+      -4.6287869352427435,
+      -1.8699572858519282
+     ]
+    }
+   },
+   "oem_validated": false,
+   "user_validated": false
+  },
+  {
+   "code": "WDG07LE5",
+   "model": "WH-WDG07LE5",
+   "series": "L",
+   "heishamon": [
+    {
+     "bytes": "E2 D5 0C 29 99 83 92 0C 28 98",
+     "label": "WH-ADC0509L3E5 7 1ph HP - All-In-One L-series",
+     "kw": 7
+    },
+    {
+     "bytes": "E2 D5 0B 34 99 83 92 0C 28 98",
+     "label": "WH-SDC0509L3E5 7 1 ph HP - split L-series 3kW elec heating",
+     "kw": 7
+    },
+    {
+     "bytes": "E2 D5 0C 67 00 83 92 0C 28 98",
+     "label": "WH-ADC0509L3E5AN 7 1ph HP - All-In-One L-series - AN",
+     "kw": 7
+    }
+   ],
+   "aliases": [],
+   "map": {
+    "version": "2026.12.13-3",
+    "file": "WDG07LE5-2026.12.13-3.map.gz",
+    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/f5fd29edaa01e253e2e0de0959e0a3056e9091e3/L/WDG07LE5-2026.12.13-3.map.gz",
+    "size": 9378389,
+    "sha256": "3b997afbaab4d6f58a9edd148cc5554e48c8c4c6754dd8b99eef634dfe445fbe"
+   },
+   "frequency": {
+    "grid": [
+     -20,
+     -15,
+     -10,
+     -7,
+     -2,
+     2,
+     7,
+     12,
+     15,
+     20
+    ],
+    "model_rows": [
+     {
+      "outdoor_c": -20,
+      "min_hz": 19.5,
+      "max_hz": 77.0,
+      "min_stable_hz": null,
+      "min_hz_confidence": "high",
+      "max_hz_confidence": "medium"
+     },
+     {
+      "outdoor_c": -15,
+      "min_hz": 19.5,
+      "max_hz": 77.0,
+      "min_stable_hz": null,
+      "min_hz_confidence": "high",
+      "max_hz_confidence": "medium"
+     },
+     {
+      "outdoor_c": -10,
+      "min_hz": 19.5,
+      "max_hz": 77.0,
+      "min_stable_hz": null,
+      "min_hz_confidence": "high",
+      "max_hz_confidence": "medium"
+     },
+     {
+      "outdoor_c": -7,
+      "min_hz": 19.5,
+      "max_hz": 68.0,
+      "min_stable_hz": null,
+      "min_hz_confidence": "high",
+      "max_hz_confidence": "medium"
+     },
+     {
+      "outdoor_c": -2,
+      "min_hz": 19.5,
+      "max_hz": 68.0,
+      "min_stable_hz": null,
+      "min_hz_confidence": "high",
+      "max_hz_confidence": "medium"
+     },
+     {
+      "outdoor_c": 2,
+      "min_hz": 19.5,
+      "max_hz": 68.0,
+      "min_stable_hz": null,
+      "min_hz_confidence": "high",
+      "max_hz_confidence": "medium"
+     },
+     {
+      "outdoor_c": 7,
+      "min_hz": 19.5,
+      "max_hz": 68.0,
+      "min_stable_hz": null,
+      "min_hz_confidence": "high",
+      "max_hz_confidence": "medium"
+     },
+     {
+      "outdoor_c": 12,
+      "min_hz": 19.5,
+      "max_hz": 68.0,
+      "min_stable_hz": null,
+      "min_hz_confidence": "high",
+      "max_hz_confidence": "medium"
+     },
+     {
+      "outdoor_c": 15,
+      "min_hz": 19.5,
+      "max_hz": 68.0,
+      "min_stable_hz": null,
+      "min_hz_confidence": "high",
+      "max_hz_confidence": "medium"
+     },
+     {
+      "outdoor_c": 20,
+      "min_hz": 19.5,
+      "max_hz": 68.0,
+      "min_stable_hz": null,
+      "min_hz_confidence": "high",
+      "max_hz_confidence": "medium"
+     }
+    ],
+    "series_rows": null,
+    "max_steps": null
+   },
+   "operating_range": {
+    "heating": {
+     "outdoor_c": {
+      "min": -22,
+      "max": 35
+     },
+     "outlet_c": {
+      "min": 20,
+      "max": [
+       {
+        "outdoor_c": -20,
+        "max": 55
+       },
+       {
+        "outdoor_c": -10,
+        "max": 75
+       }
+      ]
+     },
+     "flow_lpm": {
+      "min": 7,
+      "max": 31
+     }
+    },
+    "cooling": {
+     "outdoor_c": {
+      "min": 10,
+      "max": 43
+     },
+     "outlet_c": {
+      "min": 5,
+      "max": 20
+     },
+     "flow_lpm": {
+      "min": 7,
+      "max": null
+     }
+    }
+   },
+   "standby": {
+    "p_sb_kw": 0.009,
+    "p_to_kw": 0.013,
+    "p_off_kw": 0.009,
+    "p_ck_kw": 0.0
+   },
+   "backup_heater_kw": null,
+   "deice": {
+    "pipe_line_c": [
+     [
+      -18,
+      -27.5
+     ],
+     [
+      5,
+      -6
+     ]
+    ],
+    "min_heating_min": 35,
+    "pipe_below_min": 3,
+    "auto_force_after_h": null,
+    "auto_force_below_outdoor_c": null,
+    "fallback": []
+   },
+   "refrigerant": {
+    "name": "R290",
+    "tsat": {
+     "scale": 2.418544650023958,
+     "coefficients": [
+      26.941936082482915,
+      96.26487532835853,
+      31.128979093404574,
+      7.890442199900967,
+      0.006618442701874727,
+      -3.840447413256861,
+      -4.6287869352427435,
+      -1.8699572858519282
+     ]
+    }
+   },
+   "oem_validated": false,
+   "user_validated": false
+  },
+  {
+   "code": "WDG09LE5",
+   "model": "WH-WDG09LE5",
+   "series": "L",
+   "heishamon": [
+    {
+     "bytes": "E2 D5 0B 34 99 83 92 0C 29 98",
+     "label": "WH-SDC0509L3E5 9 1 ph HP - split L-series 3kW elec heating",
+     "kw": 9
+    },
+    {
+     "bytes": "E2 D5 0C 29 99 83 92 0C 29 98",
+     "label": "WH-ADC0509L3E5 9 1ph HP - All-In-One L-series",
+     "kw": 9
+    },
+    {
+     "bytes": "E2 D5 0B 35 99 83 92 0D 29 98",
+     "label": "WH-SDC0509L6E5 9 1 ph HP - split L-series 6kW elec heating",
+     "kw": 9
+    },
+    {
+     "bytes": "E2 D5 0B 34 99 83 92 0D 29 98",
+     "label": "WH-SDC0509L3E5 9 1 ph HP - split L-series 3kW elec heating - revised model",
+     "kw": 9
+    },
+    {
+     "bytes": "E2 D5 0C 67 00 83 92 0D 29 98",
+     "label": "WH-ADC0509L3E5AN 9 1ph HP - All-In-One L-series",
+     "kw": 9
+    }
+   ],
+   "aliases": [],
+   "map": {
+    "version": "2026.12.13-3",
+    "file": "WDG09LE5-2026.12.13-3.map.gz",
+    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/f5fd29edaa01e253e2e0de0959e0a3056e9091e3/L/WDG09LE5-2026.12.13-3.map.gz",
+    "size": 10377031,
+    "sha256": "5f2c3e6573f79638afdcf4a8ed25504c04f00c1431ea2e29d1677fd05f57e4da"
+   },
+   "frequency": {
+    "grid": [
+     -20,
+     -15,
+     -10,
+     -7,
+     -2,
+     2,
+     7,
+     12,
+     15,
+     20
+    ],
+    "model_rows": [
+     {
+      "outdoor_c": -20,
+      "min_hz": 19.5,
+      "max_hz": 94.0,
+      "min_stable_hz": null,
+      "confidence": "medium"
+     },
+     {
+      "outdoor_c": -15,
+      "min_hz": 19.5,
+      "max_hz": 94.0,
+      "min_stable_hz": null,
+      "confidence": "medium"
+     },
+     {
+      "outdoor_c": -10,
+      "min_hz": 19.5,
+      "max_hz": 94.0,
+      "min_stable_hz": null,
+      "confidence": "medium"
+     },
+     {
+      "outdoor_c": -7,
+      "min_hz": 19.5,
+      "max_hz": 75.0,
+      "min_stable_hz": null,
+      "confidence": "medium"
+     },
+     {
+      "outdoor_c": -2,
+      "min_hz": 19.5,
+      "max_hz": 75.0,
+      "min_stable_hz": null,
+      "confidence": "medium"
+     },
+     {
+      "outdoor_c": 2,
+      "min_hz": 19.5,
+      "max_hz": 75.0,
+      "min_stable_hz": null,
+      "confidence": "medium"
+     },
+     {
+      "outdoor_c": 7,
+      "min_hz": 19.5,
+      "max_hz": 75.0,
+      "min_stable_hz": null,
+      "confidence": "medium"
+     },
+     {
+      "outdoor_c": 12,
+      "min_hz": 19.5,
+      "max_hz": 75.0,
+      "min_stable_hz": null,
+      "confidence": "medium"
+     },
+     {
+      "outdoor_c": 15,
+      "min_hz": 19.5,
+      "max_hz": 75.0,
+      "min_stable_hz": null,
+      "confidence": "medium"
+     },
+     {
+      "outdoor_c": 20,
+      "min_hz": 19.5,
+      "max_hz": 75.0,
+      "min_stable_hz": null,
+      "confidence": "medium"
+     }
+    ],
+    "series_rows": null,
+    "max_steps": null
+   },
+   "operating_range": {
+    "heating": {
+     "outdoor_c": {
+      "min": -22,
+      "max": 35
+     },
+     "outlet_c": {
+      "min": 20,
+      "max": [
+       {
+        "outdoor_c": -20,
+        "max": 55
+       },
+       {
+        "outdoor_c": -10,
+        "max": 75
+       }
+      ]
+     },
+     "flow_lpm": {
+      "min": 7,
+      "max": 31
+     }
+    },
+    "cooling": {
+     "outdoor_c": {
+      "min": 10,
+      "max": 43
+     },
+     "outlet_c": {
+      "min": 5,
+      "max": 20
+     },
+     "flow_lpm": {
+      "min": 7,
+      "max": null
+     }
+    }
+   },
+   "standby": {
+    "p_sb_kw": 0.009,
+    "p_to_kw": 0.013,
+    "p_off_kw": 0.009,
+    "p_ck_kw": 0.0
+   },
+   "backup_heater_kw": null,
+   "deice": {
+    "pipe_line_c": [
+     [
+      -18,
+      -27.5
+     ],
+     [
+      5,
+      -6
+     ]
+    ],
+    "min_heating_min": 35,
+    "pipe_below_min": 3,
+    "auto_force_after_h": null,
+    "auto_force_below_outdoor_c": null,
+    "fallback": []
+   },
+   "refrigerant": {
+    "name": "R290",
+    "tsat": {
+     "scale": 2.418544650023958,
+     "coefficients": [
+      26.941936082482915,
+      96.26487532835853,
+      31.128979093404574,
+      7.890442199900967,
+      0.006618442701874727,
+      -3.840447413256861,
+      -4.6287869352427435,
+      -1.8699572858519282
      ]
     }
    },
