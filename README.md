@@ -17,3 +17,4 @@ the size and SHA-256 listed in its own `maps/manifest.json`.
 |---|---|---|
 | 2026.12.11-2 | J monobloc (MDC05/07/09J3E5), SVA19 A (KEYMARK + rated A7, 5J slip corrected), round MAPS2 | heating; air 1 K, return 4 K, 4 Hz, humidity 5 %, flow geometric ×1.2 (7…31 l/min) |
 | 2026.12.11-3 | as 2026.12.11-2, round MAPS3 | the electronics (10 W) in the values; the frequency steps in the header |
+| 2026.12.13-3 | MDC05J3E5, MDC07J3E5, MDC09J3E5, WDG05LE5, WDG07LE5, WDG09LE5, svp3_j_a.json, run 49164829777 | MAPS6: SVP3 sets for J and L (CoolProp), current limit from the Model files, COP cap 20, at-limit values above the current limit; first L maps |
