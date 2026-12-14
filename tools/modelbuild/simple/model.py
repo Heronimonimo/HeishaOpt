@@ -30,6 +30,8 @@ function (power) evaluates any variant:
   --free ts0         frost ramp position: the deposit counts from coil surface ts0 °C (ramp form: min(1, (ts0 − Ts)/fw))
   --free ush         compressor shell heat loss (kW/K) to the outdoor air: ush·(T_discharge − Ta), lost from the heat;
                      a fixed loss, so a larger share at low speed and high discharge temperature
+  --free sub_b,sub_e T-CAP subcooler bypass (ADR-0010 challenger): its share of the liquid and its effectiveness
+                     (suction_sh); off unless both are freed
   --free ksc         subcooling shrinking at high condensing temperature (flash gas): liquid + ksc·(Tc − 40) K
   --free kleak       internal leakage discharge → suction, independent of speed (orifice: ṁ_leak ∝ √(ρ_dis·Δp));
                      kleak = the leak as a share of the 50 Hz swept mass flow at Te 0 / Tc 40 °C. Capacity on the
@@ -134,8 +136,8 @@ SPEED_OPTIONS = {'none': '', 'ks': 'ks', 'ks1': 'ks1', 'kvks': 'kv,ks', 'kv1ks':
                  'klkvks': 'kl,kv,ks', 'pf': 'pf', 'klpf': 'kl,pf'}
 SPEED_TERMS = ('kv', 'kv1', 'kl', 'ks', 'ks1', 'pf')
 SPEED_SCALE = {'kv': 0.05, 'kv1': 0.05, 'kl': 0.05, 'ks': 0.05, 'ks1': 0.05, 'pf': 0.05}
-START = {**{'fan_sc': 1.0, 'ue': 0.8, 'fw': 3.0, 'dpow': 1.0, 'dt0': 1.0, 'dtw': 8.0, 'pfac': 1.0, 'kw': 0.08, 't0': 0.0, 'tdis': 105.0, 'fm_MDC07J3E5_c': 75.0, 'fm_MDC07J3E5_m': 60.0, 'fm_MDC07J3E5_w': 55.0, 'fm_MDC09J3E5_c': 85.0, 'fm_MDC09J3E5_m': 65.0, 'fm_MDC09J3E5_w': 68.0, 'eps': 0.7, 'a1': 0.0, 'asc': 2.0, 'kdt': 0.3, 'wl': 0.05, 'kq': 0.03, 'sh': 5.0, 'b': 3.0, 'split': 0.5, 'fan0': 0.03, 'fs_MDC07J3E5': 1.1, 'fs_MDC09J3E5': 1.2}, 'kl': 0.02, 'kleak': 0.03, 'r0': 3.0, 'ua': 2.0, 'kcu': 0.01, 'ts0': 0.0, 'ush': 0.002, 'ksc': 0.1, 'frte': 3.0, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.3, 'kv1': 0.03, 'cv0': 0.1, 'cv': 0.04, 'e0': 0.80, 'e1': 0.30, 'g': 0.45, 'd': 0.2, 'hzs': 1.0, 'kv': 0.03, 'ks': 0.05, 'mat': 1.0, 'mal': 0.16, 'mwl': 1.0, 'mvic': 1.0, 'mad': 1.0}
-STEP = {**{'fan_sc': 0.1, 'ue': 0.2, 'fw': 1.0, 'dpow': 0.3, 'dt0': 2.0, 'dtw': 2.0, 'pfac': 0.05, 'kw': 0.03, 't0': 3.0, 'tdis': 8.0, 'fm_MDC07J3E5_c': 6.0, 'fm_MDC07J3E5_m': 6.0, 'fm_MDC07J3E5_w': 6.0, 'fm_MDC09J3E5_c': 6.0, 'fm_MDC09J3E5_m': 6.0, 'fm_MDC09J3E5_w': 6.0, 'eps': 0.15, 'a1': 0.05, 'asc': 1.0, 'kdt': 0.2, 'wl': 0.03, 'kq': 0.03, 'sh': 2.0, 'b': 1.0, 'split': 0.15, 'fan0': 0.015, 'fs_MDC07J3E5': 0.1, 'fs_MDC09J3E5': 0.1}, 'kl': 0.02, 'kleak': 0.03, 'r0': 0.5, 'ua': 0.5, 'kcu': 0.01, 'ts0': 1.0, 'ush': 0.002, 'ksc': 0.1, 'frte': 1.0, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.2, 'kv1': 0.03, 'cv0': 0.03, 'cv': 0.02, 'e0': 0.05, 'e1': 0.1, 'g': 0.15, 'd': 0.05, 'hzs': 0.08, 'kv': 0.04, 'ks': 0.04, 'mat': 0.5, 'mal': 0.05, 'mwl': 0.4, 'mvic': 0.04, 'mad': 0.5}
+START = {**{'fan_sc': 1.0, 'ue': 0.8, 'fw': 3.0, 'dpow': 1.0, 'dt0': 1.0, 'dtw': 8.0, 'pfac': 1.0, 'kw': 0.08, 't0': 0.0, 'tdis': 105.0, 'fm_MDC07J3E5_c': 75.0, 'fm_MDC07J3E5_m': 60.0, 'fm_MDC07J3E5_w': 55.0, 'fm_MDC09J3E5_c': 85.0, 'fm_MDC09J3E5_m': 65.0, 'fm_MDC09J3E5_w': 68.0, 'eps': 0.7, 'a1': 0.0, 'asc': 2.0, 'kdt': 0.3, 'wl': 0.05, 'sub_b': 0.1, 'sub_e': 0.5, 'kq': 0.03, 'sh': 5.0, 'b': 3.0, 'split': 0.5, 'fan0': 0.03, 'fs_MDC07J3E5': 1.1, 'fs_MDC09J3E5': 1.2}, 'kl': 0.02, 'kleak': 0.03, 'r0': 3.0, 'ua': 2.0, 'kcu': 0.01, 'ts0': 0.0, 'ush': 0.002, 'ksc': 0.1, 'frte': 3.0, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.3, 'kv1': 0.03, 'cv0': 0.1, 'cv': 0.04, 'e0': 0.80, 'e1': 0.30, 'g': 0.45, 'd': 0.2, 'hzs': 1.0, 'kv': 0.03, 'ks': 0.05, 'mat': 1.0, 'mal': 0.16, 'mwl': 1.0, 'mvic': 1.0, 'mad': 1.0}
+STEP = {**{'fan_sc': 0.1, 'ue': 0.2, 'fw': 1.0, 'dpow': 0.3, 'dt0': 2.0, 'dtw': 2.0, 'pfac': 0.05, 'kw': 0.03, 't0': 3.0, 'tdis': 8.0, 'fm_MDC07J3E5_c': 6.0, 'fm_MDC07J3E5_m': 6.0, 'fm_MDC07J3E5_w': 6.0, 'fm_MDC09J3E5_c': 6.0, 'fm_MDC09J3E5_m': 6.0, 'fm_MDC09J3E5_w': 6.0, 'eps': 0.15, 'a1': 0.05, 'asc': 1.0, 'kdt': 0.2, 'wl': 0.03, 'sub_b': 0.05, 'sub_e': 0.2, 'kq': 0.03, 'sh': 2.0, 'b': 1.0, 'split': 0.15, 'fan0': 0.015, 'fs_MDC07J3E5': 0.1, 'fs_MDC09J3E5': 0.1}, 'kl': 0.02, 'kleak': 0.03, 'r0': 0.5, 'ua': 0.5, 'kcu': 0.01, 'ts0': 1.0, 'ush': 0.002, 'ksc': 0.1, 'frte': 1.0, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.2, 'kv1': 0.03, 'cv0': 0.03, 'cv': 0.02, 'e0': 0.05, 'e1': 0.1, 'g': 0.15, 'd': 0.05, 'hzs': 0.08, 'kv': 0.04, 'ks': 0.04, 'mat': 0.5, 'mal': 0.05, 'mwl': 0.4, 'mvic': 0.04, 'mad': 0.5}
 LEGACY_FAN_TIE = ('MDC07J3E5', 'MDC09J3E5')    # parameter sets from before --fan-tie-models (SVA rounds): the 9J on the 7J
 PER_MODEL = ('fs_', 'off_', 'fm_')             # parameter prefixes that belong to one Model (fs_<code>, off_<code>, fm_<code>_<band>)
 
@@ -375,12 +377,32 @@ def vol_eff_check(par, raw=False) -> dict | None:
             'in_band': all(c['band'][0] - 0.005 <= v <= c['band'][1] + 0.005 for v in mod.values()), 'source': c['source']}
 
 
+SUB_CP = 1.3   # kJ/(kg·K): R32 vapour near saturation (the subcooler bypass' effect on the suction superheat)
+
+
+def suction_sh(par, te, tc, tl=None):
+    """K of suction superheat at the compressor. With a subcooler bypass (T-CAP, ADR-0010 challenger: share sub_b of
+    the condenser's liquid throttled to the suction pressure, evaporating against the main liquid with effectiveness
+    sub_e, returned to the suction header; Series file subcooler_present): the bypass' cooler gas mixed in lowers it
+    by Δh / SUB_CP, Δh = β·(h_s − h_l) − (1 − β)·(h_l − h_l2) per kg (floored at saturated vapour)."""
+    sh = par.get('sh', SH)
+    b = par.get('sub_b', 0.0)
+    if not b:
+        return sh
+    tl_c = tc - SC if tl is None else tl
+    hl = PX.h_liq(tc, tl_c)
+    hl2 = PX.h_liq(tc, tl_c - par.get('sub_e', 0.5) * max(0.0, tl_c - te))
+    hs = PX.suction(te, sh)[1]
+    h_bp = min(hs, hl + (1.0 - b) * (hl - hl2) / b)    # the bypass leaves no warmer than the main suction gas
+    return max(0.0, sh - b * (hs - h_bp) / SUB_CP)
+
+
 def cycle(par, te, tc, f, tl=None, ta=7.0):
     if OPT.get('comp') == 'moli':
         from . import molinaroli as MO
         return MO.cycle(par, v9, te, tc, f, tl, ta, par.get('sh', SH))
     pc, etav, etai = _state(par, te, tc, f)
-    sh = par.get('sh', SH)
+    sh = suction_sh(par, te, tc, tl)
     rho, hs, _ = PX.suction(te, sh)
     dh_is = PX.dh_is(te, sh, tc)
     hl = PX.h_liq(tc, tc - SC if tl is None else tl)
@@ -398,7 +420,7 @@ def discharge_temp(par, te, tc, f, ta=7.0):
         from . import molinaroli as MO
         return MO.discharge_temp(par, v9, te, tc, f, ta, par.get('sh', SH))
     pc, etav, etai = _state(par, te, tc, f)
-    sh = par.get('sh', SH)
+    sh = suction_sh(par, te, tc)
     hs = PX.suction(te, sh)[1]
     return PX.t_ph(tc, hs + 0.95 * PX.dh_is(te, sh, tc) / etai)
 
@@ -686,7 +708,7 @@ def ds_eff(par) -> dict:
 def make_unpack(free, fixed):
     base = [n for n in BASE if n not in ('cv', 'e0', 'e1')] if OPT.get('comp') == 'moli' else BASE
     names = [n for n in base if n not in fixed.get('_fixed', ())] + \
-        [n for n in ('cv0', 'mat', 'mal', 'mwl', 'mvic', 'mad', 'fan_sc', 'hzs', 'kv', 'ks', 'ki', 'kv1', 'kl', 'ks1', 'kleak', 'r0', 'ua', 'kcu', 'ts0', 'ush', 'ksc', 'frte', 'pf', 'fan0', 'wl', 'kq', 'sh', 'b', 'split', 'asc', 'kdt', 'eps', 'a1', 'tdis', 'kw', 't0', 'pfac', 'dpow', 'dt0', 'dtw', 'fw', 'ue') if n in free] + \
+        [n for n in ('cv0', 'mat', 'mal', 'mwl', 'mvic', 'mad', 'fan_sc', 'hzs', 'kv', 'ks', 'ki', 'kv1', 'kl', 'ks1', 'kleak', 'r0', 'ua', 'kcu', 'ts0', 'ush', 'ksc', 'frte', 'pf', 'fan0', 'wl', 'sub_b', 'sub_e', 'kq', 'sh', 'b', 'split', 'asc', 'kdt', 'eps', 'a1', 'tdis', 'kw', 't0', 'pfac', 'dpow', 'dt0', 'dtw', 'fw', 'ue') if n in free] + \
         sorted(n for n in free if n.startswith('fm_')) + \
         sorted(n for n in free if n.startswith('off_') or n.startswith('fs_'))
 
@@ -738,6 +760,10 @@ def make_unpack(free, fixed):
             par['kleak'] = min(par['kleak'], leak_cap(par))
         if 'wl' in free:
             par['wl'] = min(0.3, abs(par['wl']))
+        if 'sub_b' in free:
+            par['sub_b'] = min(0.4, max(0.01, abs(par['sub_b'])))
+        if 'sub_e' in free:
+            par['sub_e'] = min(1.0, abs(par['sub_e']))
         if 'kq' in free:
             par['kq'] = min(0.5, abs(par['kq']))
         if 'sh' in free:
@@ -871,7 +897,8 @@ def cost(par, pts, xref, w_ds):
             s += 25.0
             continue
         wt = OPT.get('w_cool', 1.0) if x['src'] == 'cool' else x.get('w', 1.0)
-        s += wt * math.log(p / x['p']) ** 2
+        if not (x['src'] == 'pan' or x.get('was') == 'pan'):   # Panasonic electricity: a check only (ADR-0010)
+            s += wt * math.log(p / x['p']) ** 2
         mn, mx = v9.fminmax(x['lim'], x['ta'])
         if x['src'] == 'cool':
             if f < mn * 0.97:
