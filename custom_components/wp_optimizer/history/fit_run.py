@@ -109,6 +109,7 @@ class LocalFit(Part):
             await self.hass.async_add_executor_job(self.coord.watercal.estimate, rows5)
         wc = self.coord.water_correction()
         correct_history_rows(rows5, None, wc)
+        self.coord.pump.fit_pump_passive(rows5)       # the pump's electricity from the history (ADR-0010)
         # 3. the hourly rows: flow and water in one (the house heat power recorded since the live flow correction
         #    is right already); every model takes the water temperatures corrected (the steering keeps the heat
         #    pump's own readings)
@@ -557,9 +558,12 @@ class LocalFit(Part):
         the settings). Without a learned shift (the defaults 0) the reading is the forecast itself."""
         p = self.params()
         has_alt = bool(self.coord.sources.get(SRC_ALT))
+        aux = self.coord.unit_map.aux_loads()
         for st in steps:
             st.t_air_unit = st.t_reading = st.t_out + local_air(p, st.irr, st.wind)
             st.t_reading_alt = self.coord.live.alt_expect(st.t_out) if has_alt else None
+            st.aux_on_kw = aux.heaters_kw(st.t_air_unit, True).kw      # the Unit heaters (ADR-0010)
+            st.aux_off_kw = aux.heaters_kw(st.t_air_unit, False).kw
 
     def _set_capacity(self, steps: list) -> None:
         """Maximum output per step: the unit map's heat at the frequency limit at the expected heat-pump reading

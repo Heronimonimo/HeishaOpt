@@ -32,7 +32,8 @@ from ..config import CFG
 from ..const import (SRC_HEX_OUT, SRC_OUTDOOR, SRC_DHW_INSTALLED, SRC_ELEC, SRC_HP_SWITCH, SRC_INLET, SRC_OUTLET, SRC_PUMP, SRC_PUMP_DUTY,
                     SRC_PUMP_SPEED)
 from ..history.measured_history import CIRCUIT_SHIFT
-from ..plan.optimizer import OFF_KW, OFF_KW_STOPPED, pump_choice
+from ..plan.optimizer import OFF_KW_STOPPED, pump_choice
+from ..models.aux_loads import PassivePump, fit_passive_pump
 from ..models.pump_model import CAL_GAP_S, CAL_MARGIN_S, DUTY_BAND, Calibration, LiveTrim, PumpCurve, delta_t
 from ..ha.states import _float
 from ..models.rounding import rnd
@@ -84,6 +85,7 @@ def cal_drop(ct: dict | None) -> dict | None:
 class Pump(Part):
     def _pump_init(self) -> None:
         self.pump_curve: PumpCurve | None = None
+        self.pump_passive: PassivePump | None = None   # the pump's electricity from the history (ADR-0010)
         self.pump_live = LiveTrim()                    # the curve corrected while running (pumpctl.LiveTrim)
         self.pump_cal: Calibration | None = None
         self.pump_cal_asked = False
@@ -104,12 +106,14 @@ class Pump(Part):
         return {"curve": self.pump_curve.to_dict() if self.pump_curve else None, "base": self.pump_base,
                 "state": self._pump_state, "hp_off_by_us": self.coord.hp_off_by_us,
                 "restore": self.pump_cal.base if self.pump_cal is not None and not self.pump_cal.done else None,
-                "cal_temps": getattr(self, "pump_cal_temps", None), "live": self.pump_live.to_dict()}
+                "cal_temps": getattr(self, "pump_cal_temps", None), "live": self.pump_live.to_dict(),
+                "passive": self.pump_passive.to_dict() if self.pump_passive else None}
 
     def _pump_load(self, d: dict | None) -> None:
         d = d or {}
         self.pump_cal_temps = d.get("cal_temps")
         self.pump_curve = PumpCurve.from_dict(d.get("curve"))
+        self.pump_passive = PassivePump.from_dict(d.get("passive"))
         self.pump_live = LiveTrim.from_dict(d.get("live"))
         self.pump_base = d.get("base")
         self._pump_restore = d.get("restore")
@@ -212,29 +216,35 @@ class Pump(Part):
             return cur
         return float(sent[1])
 
-    # ---- the pump's electricity (no pump constants: the calibrated curve, else the Model's KEYMARK declaration)
+    # ---- the pump's electricity (ADR-0010): the calibrated curve, else the passive fit on the history, else none
     def pump_steered(self) -> bool:
         """Pump steering is on and possible: it needs this installation's calibrated pump curve."""
         return bool(self.settings.get("control_pump")) and self.pump_curve is not None
 
     def standby_kw(self) -> float:
-        """The heat pump switched off (electronics only): the Model's KEYMARK P_SB, else the setting."""
+        """The heat pump switched off (the Electronics): the unit map header's, else the manifest's KEYMARK P_SB,
+        else the setting."""
+        el = self.coord.unit_map.aux_loads().electronics_kw
+        if el > 0:
+            return el
         sb = (self.coord.unit_map.manifest_entry() or {}).get("standby") or {}
         return float(sb["p_sb_kw"]) if sb.get("p_sb_kw") is not None else float(OFF_KW_STOPPED)
 
-    def _pump_kw_declared(self) -> float:
-        """The pump without a calibration: KEYMARK's thermostat-off less standby (the pump as tested), else the
-        settings' difference."""
-        sb = (self.coord.unit_map.manifest_entry() or {}).get("standby") or {}
-        if sb.get("p_to_kw") is not None and sb.get("p_sb_kw") is not None:
-            return max(0.0, float(sb["p_to_kw"]) - float(sb["p_sb_kw"]))
-        return max(0.0, float(OFF_KW) - float(OFF_KW_STOPPED))
+    def pump_basis(self) -> dict:
+        """Where the pump's electricity comes from: 'calibration', 'history' (the passive fit) or 'none' (not
+        counted: calibrate the pump, or wait for the daily fit to find an hour of the pump running alone)."""
+        if self.pump_curve is not None and self.pump_curve.p0 is not None:
+            return {"basis": "calibration", "curve": self.pump_curve.summary()}
+        if self.pump_passive is not None:
+            return {"basis": "history", "fit": self.pump_passive.summary()}
+        return {"basis": "none", "note": "the pump's electricity is not counted yet: calibrate the pump, or the daily "
+                                         "fit finds it from an hour of the pump running with the compressor off"}
 
     def pump_kw_at(self, lpm: float) -> float:
-        """The pump's electricity at a flow (0 not pumping). Steered: the calibrated curve's power at that flow;
-        not steered: the power at the user's own duty (the pump does not follow the plan); without a power curve the
-        declared value. The calibration measures the whole heat pump with the compressor off, so its standby is
-        taken off (the unit map has the electronics already)."""
+        """The pump's electricity at a flow (0 not pumping). Calibrated: the curve's power at that flow when steered,
+        else at the user's own duty (the pump does not follow the plan); the calibration measures the whole heat pump
+        with the compressor off, so the Electronics are taken off. Else the passive fit on the history; else 0 and
+        pump_basis says so (no declared default: ADR-0010)."""
         if lpm <= 0.5:
             return 0.0
         c = self.pump_curve_now()
@@ -245,12 +255,22 @@ class Pump(Part):
                 w = c.watts(self.pump_base) if self.pump_base is not None else c.watts_at_flow(lpm)
             if w is not None:
                 return max(0.0, w / 1000.0 - self.standby_kw())
-        return self._pump_kw_declared()
+        if self.pump_passive is not None:
+            return self.pump_passive.watts_at(lpm) / 1000.0
+        return 0.0
+
+    def fit_pump_passive(self, rows5: list[dict]) -> None:
+        """The daily fit's passive pump fit on the 5-minute rows (models/aux_loads.fit_passive_pump); a failed fit
+        keeps the last one."""
+        fit = fit_passive_pump(rows5, self.coord.unit_map.aux_loads(), _time.time())
+        if fit is not None:
+            self.pump_passive = fit
+            self.coord._store.async_delay_save(self.coord._stored, 1.0)
 
     def off_step_kw(self, stopped: bool) -> float:
-        """An off step's electricity: the heat pump switched off (standby), or on with the compressor stopped and the
-        pump running (standby + the pump at the off step's duty: the lowest above the minimum flow when steered,
-        else the user's)."""
+        """An off step's electricity without the Unit heaters (per step: Step.aux_off_kw): the heat pump switched off
+        (the Electronics), or on with the compressor stopped and the pump running (the Electronics + the pump at the
+        off step's duty: the lowest above the minimum flow when steered, else the user's)."""
         if stopped:
             return self.standby_kw()
         c = self.pump_curve_now()
@@ -557,4 +577,5 @@ class Pump(Part):
         if cl is not None and cur is not None:
             out["flow_at_duty_now"] = rnd(cl.flow(cur), "flow_lpm")
         out["live_correction"] = self.pump_live.info(c, now)
+        out["electricity"] = self.pump_basis()
         return out

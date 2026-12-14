@@ -10,9 +10,10 @@ import statistics as S
 import time as _time
 
 from ..models import unit_map as MF
+from ..models.aux_loads import AuxLoads
 from ..config import CFG
 from ..models import unit_view as UM
-from ..const import SRC_FREQ, SRC_HUMIDITY, SRC_OUTDOOR, SRC_OUTLET
+from ..const import SRC_ANTI_FREEZE, SRC_FREQ, SRC_HUMIDITY, SRC_OUTDOOR, SRC_OUTLET, SRC_PAD_HEATER
 from ..models.frequency_limits import RUN_HZ_DEFAULT
 from ..models.rounding import rnd
 from ..part import Part
@@ -102,6 +103,18 @@ class UnitMapLive(Part):
     def manifest_entry(self) -> dict | None:
         """This Model's manifest entry (maps/manifest.json); None for an unsupported Model."""
         return MF.entry_for(getattr(self.coord.local_fit, "model_code", None))
+
+    def aux_loads(self) -> AuxLoads:
+        """The Auxiliary loads (ADR-0010): the loaded map header's aux_loads with HeishaMon's TOP109 / TOP114 now;
+        empty (nothing counted) without a map."""
+        mu = self.unit_mapfile
+        head = mu.head if mu is not None and mu.head.get("code") == getattr(self.coord.local_fit, "model_code", None) else {}
+
+        def raw(key):
+            eid = self.coord.sources.get(key)
+            st = self.hass.states.get(eid) if eid else None
+            return None if st is None or st.state in ("unknown", "unavailable", "") else st.state
+        return AuxLoads(head.get("aux_loads"), raw(SRC_ANTI_FREEZE), raw(SRC_PAD_HEATER))
 
     def hz_range(self) -> tuple[float, float] | None:
         """(lowest, highest) compressor frequency of this Model: the unit map's, else the manifest's limits; None
@@ -260,6 +273,13 @@ class UnitMapLive(Part):
                 "bias_pct": rnd(S.median(e), "percent") if e else None,
                 "hz_bias": rnd(S.median(dh), "frequency_hz"), "hz_abs": rnd(S.median(abs(x) for x in dh), "frequency_hz")}
 
+    def _aux_info(self) -> dict:
+        """What the plan counts besides the Map electricity now: the Electronics, the Unit heaters at the outdoor
+        temperature now (missing: running but their power unknown, never counted as zero) and the pump's basis."""
+        from ..ha.states import _float
+        air = _float(self.hass, self.coord.sources.get(SRC_OUTDOOR))
+        return {**self.aux_loads().info(air), "pump": self.coord.pump.pump_basis()}
+
     def unit_map_info(self) -> dict:
         from homeassistant.util import dt as dt_util
         now = _time.time()
@@ -269,6 +289,7 @@ class UnitMapLive(Part):
         return {"status": self._unit_note, "model": getattr(self.coord.local_fit, "model_code", None), "series": e.get("series"),
                 "oem_validated": e.get("oem_validated"), "user_validated": e.get("user_validated"),
                 "unit_map": {**(mu.info() if mu else {"source": None}), "map_file": self._mapfile_note},
+                "auxiliary_loads": self._aux_info(),
                 "now": last if last and now - dt_util.parse_datetime(last["at"]).timestamp() < 3 * EVAL_S else None,
                 "last_hour": self._track_stats(now - 3600), "last_day": self._track_stats(now - 86400)}
 

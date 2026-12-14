@@ -36,8 +36,8 @@ HOUSE_HEAT_POWER_ENTITY = "sensor.wpo_house_heat_power"   # the House heat power
 # Unit map (the heat pump's side) because it changes with the house: thermostatic valves, pump settings,
 # the fancoils in cooling, our own pump steering.
 #
-# The pump's electricity is the installation's calibrated pump curve, else the Model's KEYMARK declaration
-# (heatpump/pump_live.Pump.pump_kw_at); no pump constants here.
+# The pump's electricity is the installation's calibrated pump curve, else a passive fit on its own 5-minute history,
+# else none (heatpump/pump_live.Pump.pump_kw_at, models/aux_loads.py, ADR-0010); no pump constants here.
 
 
 # ------------------------------------------------------------------------------------------ the flow sensor's zero
@@ -544,7 +544,7 @@ async def fetch_rows_5min(hass, sources: dict) -> list[dict]:
     end = dt_util.utcnow()
     end = end.replace(minute=end.minute - end.minute % 5, second=0, microsecond=0)
     rows, _ = await _fetch(hass, sources, {SRC_HEAT, SRC_ELEC, SRC_DHW, SRC_FREQ, SRC_HP_PRESSURE, SRC_PUMP, SRC_PUMP_SPEED,
-                                           SRC_OUTLET, SRC_INLET, SRC_HEX_OUT},
+                                           SRC_OUTLET, SRC_INLET, SRC_HEX_OUT, SRC_OUTDOOR},
                            end - timedelta(days=FIVE_MIN_DAYS), end, "5minute")
     return rows
 
