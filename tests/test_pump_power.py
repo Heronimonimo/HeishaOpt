@@ -54,6 +54,14 @@ assert s.pump_steered() and s.pump_kw_at(25.0) > s.pump_kw_at(13.0) > 0
 d_off = next(d for d in cur.duties() if cur.flow(d) >= 12.0)
 assert abs(s.off_step_kw(False) - cur.watts(d_off) / 1000.0) < 1e-9
 assert all(pk is not None and pk >= 0 for _, pk in s.pump_flows())
+# calibrated with a Unit heater on (here 5 W besides the 10 W Electronics): taken off the measured watts too
+hc = P.PumpCurve.from_dict({**cur.to_dict(), "aux_w": 15.0})
+assert P.PumpCurve.from_dict(hc.to_dict()).aux_w == 15.0 and P.PumpCurve.from_dict(cur.to_dict()).aux_w is None
+h = C(hc, False)
+assert abs(h.pump_kw_at(12.0) - (cur.watts(96) / 1000.0 - 0.015)) < 1e-9
+assert abs(h.pump_kw_at(12.0) - (u.pump_kw_at(12.0) - 0.005)) < 1e-9
+h.settings["control_pump"] = True
+assert abs(h.off_step_kw(False) - (0.010 + cur.watts(d_off) / 1000.0 - 0.015)) < 1e-9   # the Electronics + the pump
 # a Model without KEYMARK standby: the settings' fallbacks
 f = C(None, False, standby=None)
 assert abs(f.standby_kw() - PM.OFF_KW_STOPPED) < 1e-9 and abs(f.off_step_kw(False) - PM.OFF_KW_STOPPED) < 1e-9

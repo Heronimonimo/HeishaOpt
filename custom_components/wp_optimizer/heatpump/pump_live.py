@@ -132,6 +132,7 @@ class Pump(Part):
         curve = PumpCurve.fit(pts, dt_util.utcnow().timestamp())
         if curve is None:
             return "the points show no pump curve (need 4 or more, 3 above the floor speed): unchanged"
+        curve.aux_w = self._cal_aux_w(None)
         self.pump_curve = curve
         self.pump_live.flow_k = 1.0                    # a new calibration measured the flow per speed
         self.pump_cal_msg = f"{dt_util.now().strftime('%d-%m %H:%M')}: set from {len(pts)} measured points"
@@ -230,6 +231,22 @@ class Pump(Part):
         sb = (self.coord.unit_map.manifest_entry() or {}).get("standby") or {}
         return float(sb["p_sb_kw"]) if sb.get("p_sb_kw") is not None else float(OFF_KW_STOPPED)
 
+    def _cal_aux_w(self, airs: list | None) -> float:
+        """W the unit drew besides the pump during a calibration (compressor off): the Electronics and the Unit
+        heaters on at the air then (the expansion vessel heater below 3 °C with anti-freeze on), taken off the
+        measured watts (ADR-0010). airs: the outdoor air per calibration point, else the outdoor reading now."""
+        aux = self.coord.unit_map.aux_loads()
+        air = [a for a in (airs or []) if a is not None]
+        if not air:
+            now = _float(self.hass, self.coord.sources.get(SRC_OUTDOOR))
+            air = [now] if now is not None else []
+        heat = aux.heaters_kw(sorted(air)[len(air) // 2], False).kw if air else 0.0
+        return rnd((self.standby_kw() + heat) * 1000.0, "power_w")
+
+    def _cal_aux_kw(self, c) -> float:
+        """The curve's watts less this: the pump alone (a curve from before aux_w: the Electronics only)."""
+        return c.aux_w / 1000.0 if getattr(c, "aux_w", None) is not None else self.standby_kw()
+
     def pump_basis(self) -> dict:
         """Where the pump's electricity comes from: 'calibration', 'history' (the passive fit) or 'none' (not
         counted: calibrate the pump, or wait for the daily fit to find an hour of the pump running alone)."""
@@ -243,7 +260,7 @@ class Pump(Part):
     def pump_kw_at(self, lpm: float) -> float:
         """The pump's electricity at a flow (0 not pumping). Calibrated: the curve's power at that flow when steered,
         else at the user's own duty (the pump does not follow the plan); the calibration measures the whole heat pump
-        with the compressor off, so the Electronics are taken off. Else the passive fit on the history; else 0 and
+        with the compressor off, so what else it drew then (the Electronics, a Unit heater: aux_w) is taken off. Else the passive fit on the history; else 0 and
         pump_basis says so (no declared default: ADR-0010)."""
         if lpm <= 0.5:
             return 0.0
@@ -254,7 +271,7 @@ class Pump(Part):
             else:
                 w = c.watts(self.pump_base) if self.pump_base is not None else c.watts_at_flow(lpm)
             if w is not None:
-                return max(0.0, w / 1000.0 - self.standby_kw())
+                return max(0.0, w / 1000.0 - self._cal_aux_kw(c))
         if self.pump_passive is not None:
             return self.pump_passive.watts_at(lpm) / 1000.0
         return 0.0
@@ -277,7 +294,7 @@ class Pump(Part):
         if self.pump_steered() and c is not None and c.p0 is not None:
             mf = float(self.settings["pump_min_flow"])
             duty = next((d for d in c.duties() if c.flow(d) >= mf), c.duty_max)
-            return max(self.standby_kw(), (c.watts(duty) or 0.0) / 1000.0)   # measured: the whole unit, pump at duty
+            return self.standby_kw() + max(0.0, (c.watts(duty) or 0.0) / 1000.0 - self._cal_aux_kw(c))   # the pump at duty
         return self.standby_kw() + self.pump_kw_at(self.coord.unit_map._usual_lpm())
 
     def _duty_range(self) -> tuple[float, float]:
@@ -538,6 +555,8 @@ class Pump(Part):
                 self.pump_cal_msg = f"{stamp}: stopped ({cal.why}); the curve is unchanged"
             else:
                 curve = PumpCurve.fit(cal.points, now)
+                if curve is not None:
+                    curve.aux_w = self._cal_aux_w([p[5] for p in cal.temps or [] if len(p) > 5])
                 if curve is None:
                     self.pump_cal_msg = f"{stamp}: done, but the readings show no pump curve (unchanged)"
                 else:
