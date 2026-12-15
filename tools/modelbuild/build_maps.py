@@ -101,6 +101,8 @@ def _init(params_path: str, cop_cap: float | None = None, model: str | None = No
     Series (refrigerant, displacement, fan)."""
     global _PAR, _COP_CAP
     _PAR = M.load_params(params_path)
+    if abs(_PAR.get('hzs', 1.0) - 1.0) > 1e-9:      # the fitted flow scale was removed (owner, 15 Dec 2026)
+        raise SystemExit(f'{params_path}: fitted with hzs {_PAR["hzs"]:.3f}, which the model no longer has: refit it')
     with open(params_path, encoding='utf-8') as f:
         M.OPT.update(json.load(f).get('opt') or {})
     _COP_CAP = cop_cap
@@ -198,10 +200,12 @@ def build(model: str, a, cfg: dict) -> dict:
             'source': {'params': os.path.relpath(a.params, ROOT), 'study': 'simple_v9d',
                        'maps_config_version': cfg.get('version')},
             'order': order, 'axes': ax, 'values': ['heat_kw', 'elec_kw'],
-            'elec': 'Map electricity: compressor with inverter + outdoor fan + defrosts on average; no Auxiliary load '
-                    '(the integration adds aux_loads)',
+            'elec': ('Map electricity: compressor with inverter + outdoor fan, defrosts on average in the heat; no '
+                     'Auxiliary load (the integration adds aux_loads)') if _PAR.get('dheat') else
+                    ('Map electricity: compressor with inverter + outdoor fan + defrosts on average; no Auxiliary load '
+                     '(the integration adds aux_loads)'),
             'aux_loads': aux, 'column_end': MF.COLUMN_END,
-            'defrost': 'included on average', 'current_limit_kw': plim, 'current_limit_map_kw': plim_map,
+            'defrost': 'included on average' + (': as heat lost (the heat is net of defrosts)' if _PAR.get('dheat') else ''), 'current_limit_kw': plim, 'current_limit_map_kw': plim_map,
             'current_limit': plim_info,
             'cop_cap': cfg.get('cop_cap'), 'cells_cop_capped': capped, 'cells_at_current_limit': at_lim,
             'operating_range': {'heating': {k: {kk: vv for kk, vv in v.items() if kk != 'source'} for k, v in rng.items()}},

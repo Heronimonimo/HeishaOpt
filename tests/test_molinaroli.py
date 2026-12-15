@@ -6,7 +6,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE);
 from tools.modelbuild.simple import model as M, cycle as C, molinaroli as MO
 
 M.apply_series("J")
-par = {"cv": 0.03, "e0": 0.7, "e1": 0.2, "hzs": 1.0, "sh": 5.0}
+par = {"cv": 0.03, "e0": 0.7, "e1": 0.2, "sh": 5.0}
 base = M.cycle(par, -5.0, 40.0, 50.0)
 assert "comp" not in M.OPT and base == M.cycle(par, -5.0, 40.0, 50.0, None, -10.0)
 

@@ -18,6 +18,9 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
   - The current limit applies to the Map electricity less the Electronics.
   - `publish_maps` refuses a map whose frequency limits differ from its Model file.
   - OEM validation adds the Electronics explicitly.
+  - No fitted flow scale (`hzs`, owner 15 Dec 2026): the refrigerant flow is displacement × the Series' rps per Hz (1.0); `--free hzs` and `--ds-flow` are gone and `build_maps` refuses a set fitted with an `hzs` other than 1.
+  - `--defrost-heat`: defrosts cost heat (the unit runs at q / (1 − L)) instead of electricity; the map heat is net of defrosts. Round NH1 refits every Series this way, the defrost size set from the OEM units (J 0.2045, L 0.230; the other R32 Series the J's).
+  - Series K3: the 3 kW split K (WH-UDZ03KE5) on its own hardware, first fit K3F1. Pump duty floor 80 for the J and L (the pump calibration starts there).
 - **Auxiliary loads in the plan** (ADR-0010):
   - The Electronics come from the unit map's header.
   - The pump's electricity comes from your pump calibration, else from a daily fit on your own 5-minute history (pump running, compressor off), else it is not counted: no KEYMARK default any more.

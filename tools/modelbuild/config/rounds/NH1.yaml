@@ -1,0 +1,86 @@
+# Round NH1 (15 Dec 2026, owner: "Remove the hzs term everywhere and do a refit for all series", "Including the defrost
+# improvements"): every kept set refitted on its own recipe without the fitted flow scale hzs (removed from the model:
+# the flow is displacement x the Series' rps per HeishaMon Hz, 1.0) and with --defrost-heat (defrosts cost heat, not
+# electricity), the defrost size fixed from the OEM units' measured heat loss (heatpumpmonitor.org, 805 cycles): J 0.2045,
+# L 0.230; the other R32 Series (no OEM units) take the J's 0.2045 (fitted freely the T-CAP J chose 0.34 on one A2 point
+# per Model: Panasonic +2 C 74 % high). Run locally. Whole unit, mean |error| / bias %, KEYMARK / Panasonic, old -> new:
+#   J     jmax1_j_b   6.03 / 5.25   -> nh1_j    6.32 / 5.67
+#   L     aux1_l_b    4.78 / 6.15   -> nh1_l    7.21 / 11.64  (recipe of the defrost refit lo2_ceil, 5.50 / 7.53 with hzs)
+#   TC    aux1_tc_c  10.37 / 6.97   -> nh1_tc  12.19 / 10.64  (Panasonic +2 C +24 %)
+#   TC16  ns_tc16_a  11.89 / 9.34   -> nh1_tc16 11.45 / 11.62 (Panasonic +2 C +20 %)
+#   JS    fm_js_aw    3.80 / 7.08   -> nh1_js   3.71 / 6.67
+#   JS5   fm_js5_bw   8.55 / 10.65  -> nh1_js5  8.67 / 10.07
+#   K     fm_k_bw     6.04 / 7.43   -> nh1_k    6.18 / 6.86
+#   K3    ns_k3_a     8.85 / 5.80   -> nh1_k3   9.37 / 5.99
+# cv at its upper bound (0.045) in every R32 set: the flow scale hzs < 1 took part of that role.
+round: "NH1"
+props: "coolprop"
+note: "NH1 (15 Dec 2026): every Series refitted without hzs, defrosts as heat lost, the defrost size from the OEM units."
+series: "J"
+rows: 0
+outer: 1
+jobs:
+  - name: "NH1-J"
+    module: "simple.model"
+    units: [0]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --fan-tie 1.0 --km-fix --fan-slope 0 --b 3 --split 0.5 --w-datasheet 2000 --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --cv-range 0.01,0.045 --defrost-heat --fix fw=3,d=0.2045 --free ks,r0 --sources all --max-steps file --no-max-penalty"
+    extra: ""
+  - name: "NH1-L"
+    module: "simple.model"
+    units: [0]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models WDG05LE5,WDG07LE5,WDG09LE5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 2000 --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --cv-range 0.01,0.045 --defrost-heat --fix fw=3,d=0.230 --free ks,r0 --sources all --max-steps file --no-max-penalty"
+    extra: ""
+  - name: "NH1-TC"
+    module: "simple.model"
+    units: [0]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MXC12J9E8,MXC09J3E8,MXC09J3E5,MXC12J6E5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 2000 --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --cv-range 0.01,0.045 --defrost-heat --skip-low-maxhz --sources keymark --no-max-ceiling --no-max-penalty --fix fw=3,d=0.2045 --free ks,r0"
+    extra: ""
+  - name: "NH1-TC16"
+    module: "simple.model"
+    units: [0]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MXC16J9E8 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 2000 --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --cv-range 0.01,0.045 --defrost-heat --skip-low-maxhz --no-max-ceiling --no-max-penalty --sources keymark --fix fw=3,d=0.2045 --free ks,r0"
+    extra: ""
+  - name: "NH1-JS"
+    module: "simple.model"
+    units: [0]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models UD09JE5,UD07JE5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 2000 --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --cv-range 0.01,0.045 --defrost-heat --skip-low-maxhz --no-max-ceiling --no-max-penalty --sources all --fix fw=3,d=0.2045 --free ks,r0,kw,t0 --pin-max below --fit-max-models UD09JE5,UD07JE5"
+    extra: ""
+  - name: "NH1-JS5"
+    module: "simple.model"
+    units: [0]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models UD05JE5,UD03JE5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 2000 --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --cv-range 0.01,0.045 --defrost-heat --skip-low-maxhz --no-max-ceiling --no-max-penalty --sources all --fix fw=3,d=0.2045 --free ks,r0,kw,t0 --pin-max below --fit-max-models UD05JE5,UD03JE5"
+    extra: ""
+  - name: "NH1-K"
+    module: "simple.model"
+    units: [0]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models UDZ07KE5,UDZ05KE5,UDZ09KE5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 2000 --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --cv-range 0.01,0.045 --defrost-heat --skip-low-maxhz --no-max-ceiling --no-max-penalty --sources all --fix fw=3,d=0.2045 --free ks,r0,kw,t0 --pin-max below --fit-max-models UDZ07KE5,UDZ05KE5,UDZ09KE5"
+    extra: ""
+  - name: "NH1-K3"
+    module: "simple.model"
+    units: [0]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models UDZ03KE5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 2000 --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --cv-range 0.01,0.045 --defrost-heat --skip-low-maxhz --no-max-ceiling --no-max-penalty --sources keymark --fix fw=3,d=0.2045 --free ks,r0"
+    extra: ""

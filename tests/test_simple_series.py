@@ -30,7 +30,7 @@ M.apply_series("J")
 
 # ---- start values: the J's as listed, any other Model from its Model file
 assert M.start_step("fs_MDC07J3E5", J) == (1.1, 0.1) and M.start_step("fm_MDC09J3E5_c", J) == (85.0, 6.0)
-assert M.start_step("hzs", J) == (1.0, 0.08) and M.start_step("off_MDC07J3E5", J) == (0.02, 0.02)
+assert M.start_step("off_MDC07J3E5", J) == (0.02, 0.02)
 s, st = M.start_step("fs_WDG07LE5", L)                          # J applied: no Series fan curve
 assert abs(s - 490 / 440) < 1e-12 and st == 0.1, s            # rated fan speed / the reference Model's (the first)
 assert abs(M.start_step("fs_WDG09LE5", L)[0] - 560 / 440) < 1e-12
@@ -51,14 +51,14 @@ assert abs(M.rpm(par, 40.0, 0.0, "WDG09LE5") - 1.5 * M.rpm(par, 40.0, 0.0, "WDG0
 # ---- --base: the base set fixed, only the new Model's own parameters free
 base = M.load_params(os.path.join(ROOT, "tools/modelbuild/simple/params/sva19_kmA.json"))
 free, fixed = M.base_split(base, ["MDC05J3E5", "MDC07J3E5"], J,
-                           {"hzs", "ks", "pfac", "fs_MDC07J3E5", "fs_MDC09J3E5", "off_MDC09J3E5"}, {"b": 3.0, "_fixed": ("fw",)})
+                           {"ks", "pfac", "fs_MDC07J3E5", "fs_MDC09J3E5", "off_MDC09J3E5"}, {"b": 3.0, "_fixed": ("fw",)})
 assert free == {"fs_MDC09J3E5", "off_MDC09J3E5"}, free
 assert all(fixed[k] == base[k] for k in base if k not in free and k not in ("_fixed", "fan_tie"))
 assert set(M.BASE) | {"fw"} <= set(fixed["_fixed"])
 assert fixed["fan_tie"] == 0.0                                  # the base set tied the 9J to the 7J: the new 9J gets its own
 names, _unpack = M.make_unpack(free, fixed)
 assert names == ["fs_MDC09J3E5", "off_MDC09J3E5"], names       # nothing shared refitted
-for bad in ({"hzs"}, set()):
+for bad in ({"ks"}, set()):
     try:
         M.base_split(base, J, J, bad, {}) if not bad else M.base_split(base, ["MDC05J3E5"], J, bad, {})
         raise AssertionError("--base with nothing new to fit must be refused")
