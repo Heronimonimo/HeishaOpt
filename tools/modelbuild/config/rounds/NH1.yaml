@@ -13,6 +13,8 @@
 #   K     fm_k_bw     6.04 / 7.43   -> nh1_k    6.18 / 6.86
 #   K3    ns_k3_a     8.85 / 5.80   -> nh1_k3   9.37 / 5.99
 # cv at its upper bound (0.045) in every R32 set: the flow scale hzs < 1 took part of that role.
+# The fitted maxima of the split J (UD03/05/07/09JE5) and K (UDZ05/07/09KE5) written to their Model files from nh1_js,
+# nh1_js5 and nh1_k (fitted_max.py): 2-21 Hz above FM1's (e.g. UD09 80 / 74.5 / 67, UDZ09 87.5 / 81 / 78.5 Hz).
 round: "NH1"
 props: "coolprop"
 note: "NH1 (15 Dec 2026): every Series refitted without hzs, defrosts as heat lost, the defrost size from the OEM units."
