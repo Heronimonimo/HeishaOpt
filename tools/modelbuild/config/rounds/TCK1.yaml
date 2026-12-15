@@ -1,0 +1,23 @@
+# Round TCK1 (16 Dec 2026, owner: "Add support for K and J series T-cap models"): the T-CAP K split (UXZ09/12KE5/KE8,
+# R32, compressor 9KD420 42 cm3), a new Series, on the T-CAP J's NH1 recipe (KEYMARK sources, ks and r0 free, the
+# defrost size fixed at the J's 0.2045). No T-CAP K frequency reading exists (research FR1, frequency_log/TCK.yaml):
+# the minimum is the other T-CAPs' (19.5 Hz warm, 35 Hz at and below +2 C) and the maximum the T-CAP J 12 kW's
+# (82 / 68 / 46 Hz; the 9 kW x 9/12), all low confidence. A fit of the maximum (--fit-max-models) was not identified:
+# 25-120 Hz across starts (tck1_a / tck1_b), so it is not used. Run locally. Whole unit, mean |error| / bias %:
+#   KEYMARK 10.67 / +1.7, Panasonic 7.07 / +0.2 (UXZ09 KEYMARK 12.34, UXZ12 5.98); with kw, t0 free and all sources
+#   11.27 / 10.49; the T-CAP J (nh1_tc) 12.19 / 10.64.
+round: "TCK1"
+props: "coolprop"
+note: "TCK1 (16 Dec 2026): the T-CAP K split, a new Series, on the T-CAP J recipe; maxima from the T-CAP J 12 kW."
+series: "TCK"
+rows: 0
+outer: 1
+jobs:
+  - name: "TCK1-TCK"
+    module: "simple.model"
+    units: [0]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models UXZ09KE5,UXZ09KE8,UXZ12KE5,UXZ12KE8 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 2000 --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --cv-range 0.01,0.045 --defrost-heat --skip-low-maxhz --no-max-ceiling --no-max-penalty --fix fw=3,d=0.2045 --sources keymark --free ks,r0"
+    extra: ""

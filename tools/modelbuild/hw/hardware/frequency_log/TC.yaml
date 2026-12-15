@@ -526,3 +526,87 @@ readings:
     status: "snippet"
     round: "FR1"
     summary: "Compressor at max 64 Hz at about -8.5 C (size/generation unclear)"
+  - model: null
+    size_kw: 9
+    kind: "defrost"
+    hz: 85
+    outdoor_c: -14
+    water_c: null
+    source: "photovoltaikforum.com thread/189605 pageNo=717 post #7.166/#7.168"
+    who: "Bogeyof"
+    date: "2023-12-04"
+    status: "verified"
+    round: "FR1"
+    summary: "[T-CAP, generation not stated, possibly J] T-Cap 9 kW at -12..-16 C: up to 85 Hz during defrost (no cycle reversal), pump stopped"
+  - model: null
+    size_kw: 9
+    kind: "cap"
+    hz: 69
+    outdoor_c: -14
+    water_c: null
+    source: "photovoltaikforum.com thread/189605 pageNo=717 post #7.168"
+    who: "Bogeyof"
+    date: "2023-12-04"
+    status: "verified"
+    round: "FR1"
+    summary: "[T-CAP, generation not stated, possibly J] Same unit: heating after defrost max 69 Hz on cold night"
+  - model: null
+    size_kw: 9
+    kind: "step"
+    hz: 36
+    outdoor_c: 5
+    water_c: null
+    source: "haustechnikdialog.de T-CAP Verdichterfrequenz thread (259732/273798 family; search snippet)"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR1"
+    summary: "[T-CAP, generation not stated, likely J] Above 4 C range 19-36 Hz"
+  - model: null
+    size_kw: 9
+    kind: "step"
+    hz: 49
+    outdoor_c: 4
+    water_c: null
+    source: "haustechnikdialog.de T-CAP Verdichterfrequenz thread (search snippet)"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR1"
+    summary: "[T-CAP, generation not stated, likely J] Below 5 C range 34-49 Hz"
+  - model: null
+    size_kw: 9
+    kind: "step"
+    hz: 60
+    outdoor_c: -4
+    water_c: null
+    source: "haustechnikdialog.de T-CAP Verdichterfrequenz thread (search snippet)"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR1"
+    summary: "[T-CAP, generation not stated, likely J] From -4 C range 35-60 Hz"
+  - model: null
+    size_kw: 9
+    kind: "run"
+    hz: 69
+    outdoor_c: -13
+    water_c: null
+    source: "haustechnikdialog.de T-CAP Verdichterfrequenz thread (search snippet)"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR1"
+    summary: "[T-CAP, generation not stated, likely J] 69 Hz seen at -13 C; 85 Hz during hot-gas defrost"
+  - model: null
+    size_kw: 9
+    kind: "cap"
+    hz: 48
+    outdoor_c: -2
+    water_c: null
+    source: "haustechnikdialog.de Forum/t/273798 (search snippet)"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR1"
+    summary: "[T-CAP, generation not stated, likely J] 9 kW T-CAP capped ~48 Hz at -2 C so target flow temp not reached; colder ran 60+ Hz"

@@ -1,0 +1,21 @@
+# The frequency log of Series HS5 (tools/modelbuild/frequency_log.py): every compressor-frequency reading
+# behind its Model files' frequency limits, also the weak and the contradicting. Research rounds append.
+
+series: "HS5"
+rounds:
+  - id: "FR1"
+    date: "2026-12-16"
+    note: "research round FR1 (16 Dec 2026): H generation and T-CAP H; tweakers.net, haustechnikdialog.de, murator, info-ogrzewanie 403 or not searchable (snippets only); the full TCHS service manual PAPAMY1707075CE (11.5 MB) not downloaded"
+readings:
+  - model: null
+    size_kw: 5
+    kind: "run"
+    hz: 93
+    outdoor_c: -5
+    water_c: null
+    source: "haustechnikdialog.de Forum/t/255880 'Panasonic Jeisha 5Kw oder 7Kw' page 2 (search snippet)"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR1"
+    summary: "[H-generation split, size not confirmed] H-generation (split) user recorded 93 Hz at -5 C outdoor; size/model not confirmed"

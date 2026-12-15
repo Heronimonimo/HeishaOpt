@@ -1,0 +1,117 @@
+# The frequency log of Series TCH (tools/modelbuild/frequency_log.py): every compressor-frequency reading
+# behind its Model files' frequency limits, also the weak and the contradicting. Research rounds append.
+
+series: "TCH"
+rounds:
+  - id: "FR1"
+    date: "2026-12-16"
+    note: "research round FR1 (16 Dec 2026): H generation and T-CAP H; tweakers.net, haustechnikdialog.de, murator, info-ogrzewanie 403 or not searchable (snippets only); the full TCHS service manual PAPAMY1707075CE (11.5 MB) not downloaded"
+readings:
+  - model: null
+    size_kw: 9
+    kind: "cap"
+    hz: 85
+    outdoor_c: null
+    water_c: null
+    source: "haustechnikdialog.de Forum/t/290483 'Panasonic Aquarea T-CAP tacktet - Steuerungslogik erzwingt Endrun' (search snippet)"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR1"
+    summary: "[T-CAP H, monobloc or split not stated] 9 kW T-CAP H-series owner (~5 yrs): modulates normally between 19 and max 85 Hz; min rises in cold. Mono/split not stated"
+  - model: null
+    size_kw: 9
+    kind: "min"
+    hz: 19
+    outdoor_c: null
+    water_c: null
+    source: "haustechnikdialog.de Forum/t/290483 (search snippet)"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR1"
+    summary: "[T-CAP H, monobloc or split not stated] Same 9 kW T-CAP H owner: lower limit 19 Hz in mild weather; a timed 'end run' jumps to 36 Hz. Mono/split not stated"
+  - model: null
+    size_kw: 9
+    kind: "min"
+    hz: 35
+    outdoor_c: 5
+    water_c: null
+    source: "haustechnikdialog.de T-CAP frequency threads (259732 / 271892 family; search snippet, exact thread not confirmed)"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR1"
+    summary: "[T-CAP H, monobloc or split not stated] Gen. H owner: minimum frequency raised as outdoor falls; below ~5 C sees at least 35 Hz"
+  - model: null
+    size_kw: 9
+    kind: "run"
+    hz: 30
+    outdoor_c: -6
+    water_c: null
+    source: "haustechnikdialog.de Forum/t/273798 'Wie regelt eine Panasonic Aquarea T-CAP die Verdichterfrequenz?' (search snippet)"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR1"
+    summary: "[T-CAP H, monobloc or split not stated] Reports 30 Hz at -6 C outdoor and suggests Gen. H behaves differently from J T-CAP"
+  - model: null
+    size_kw: 9
+    kind: "run"
+    hz: 24
+    outdoor_c: 5
+    water_c: null
+    source: "haustechnikdialog.de T-CAP 9 kW H-series thread (likely t/257260 'T-Cap 9kW moduliert nicht auf Minimalleistung'; search snippet)"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR1"
+    summary: "[T-CAP H, monobloc or split not stated] 9 kW H-series T-CAP: 24 Hz at 5 C outdoor"
+  - model: null
+    size_kw: 9
+    kind: "run"
+    hz: 23
+    outdoor_c: 6
+    water_c: null
+    source: "haustechnikdialog.de T-CAP 9 kW H-series thread (likely t/257260; search snippet)"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR1"
+    summary: "[T-CAP H, monobloc or split not stated] 9 kW H-series T-CAP: 23 Hz at 6 C outdoor"
+  - model: null
+    size_kw: 9
+    kind: "run"
+    hz: 25
+    outdoor_c: 7
+    water_c: 35
+    source: "haustechnikdialog.de Forum/t/262124 'T-CAP (H-Version) maessiger COP' (search snippet)"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR1"
+    summary: "[T-CAP H, monobloc or split not stated] 9 kW T-CAP H at ~7 C / W35 running 25 Hz, measured COP ~4.1"
+  - model: null
+    size_kw: 9
+    kind: "run"
+    hz: 50
+    outdoor_c: null
+    water_c: null
+    source: "haustechnikdialog.de Forum/t/259732 page 5 (search snippet)"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR1"
+    summary: "[T-CAP H, monobloc or split not stated] 9 kW H-version: 0-10 V demand signal cut frequency from ~70 to ~50 Hz, COP +6%; post partly about J"
+  - model: null
+    size_kw: 12
+    kind: "min"
+    hz: 19
+    outdoor_c: -20
+    water_c: null
+    source: "forum.murator.pl topic/275673 'PC panasonic, taktowanie, slabo moduluje moca' (search snippet; 403)"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR1"
+    summary: "[T-CAP H 12 kW, monobloc or split not stated] Claim that H 12 kW could modulate down to 19 Hz even at -20 C (contrasts with J 34 Hz floor)"
