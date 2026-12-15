@@ -42,11 +42,11 @@ Every heat pump Model HeishaMon supports (43), one row per outdoor / monobloc un
 | UD05JE5 | J | 5 | split (all-in-one indoor) | — | ✅ | ✅ | ✅ | — | — |
 | UD07JE5 | J | 7 | split | — | ✅ | ✅ | ✅ | — | — |
 | UD09JE5 | J | 9 | split | — | ✅ | ✅ | ✅ | — | — |
-| MXC09J3E5 | J (T-CAP) | 9 | monobloc | — | ✅ | ✅ | — | — | — |
-| MXC09J3E8 | J (T-CAP) | 9 | monobloc | — | ✅ | ✅ | — | — | — |
+| MXC09J3E5 | J (T-CAP) | 9 | monobloc | — | ✅ | ✅ | ✅ | — | — |
+| MXC09J3E8 | J (T-CAP) | 9 | monobloc | — | ✅ | ✅ | ✅ | — | — |
 | MXC12J6E5 | J (T-CAP) | 12 | monobloc | — | ✅ | ✅ | ✅ | — | — |
 | MXC12J9E8 | J (T-CAP) | 12 | monobloc | — | ✅ | ✅ | ✅ | — | — |
-| MXC16J9E8 | J (T-CAP) | 16 | monobloc | — | ✅ | ✅ | — | — | — |
+| MXC16J9E8 | J (T-CAP) | 16 | monobloc | — | ✅ | ✅ | ✅ | — | — |
 | UDZ05KE5 | K | 5 | split | — | ✅ | ✅ | ✅ | — | — |
 | UDZ07KE5 | K | 7 | split (all-in-one indoor) | — | ✅ | ✅ | ✅ | — | — |
 | UDZ09KE5 | K | 9 | split (all-in-one indoor) | — | ✅ | ✅ | ✅ | — | — |
