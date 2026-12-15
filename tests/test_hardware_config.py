@@ -104,6 +104,16 @@ def colder_lower(d):
 
 
 assert any("never decreases" in e for e in broken(colder_lower))
+assert HC.max_monotonic("R32") and HC.max_monotonic("R410A") and HC.max_monotonic(None) and not HC.max_monotonic("R290")
+
+
+def r290_colder_lower(d):                                  # an R290 Model (the L) may dip in the cold
+    def f(doc):
+        doc["frequency_limits"][0]["max_hz"] = 30.0
+    rewrite(os.path.join(d, "models", "WDG05LE5.yaml"), f)
+
+
+assert not any("never decreases" in e for e in broken(r290_colder_lower))
 assert any("needs a source" in e for e in broken(lambda d: rewrite(os.path.join(d, "models", "MDC07J3E5.yaml"),
                                                                    lambda doc: doc["capacity_kw"].pop("source"))))
 assert any("needs a note" in e for e in broken(lambda d: rewrite(os.path.join(d, "models", "WDG05LE5.yaml"),

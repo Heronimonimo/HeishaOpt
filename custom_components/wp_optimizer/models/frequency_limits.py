@@ -5,8 +5,9 @@ max_hz and (optional) min_stable_hz, each row with its source; the outdoor tempe
 alternative outdoor sensor included: the heat pump limits its frequency by what it reads, not by the weather). A
 blank (null) is filled, in this order: the Series file's row, then what this integration learned from the unit's own
 history (the recorder's hourly statistics of the last fit.freq_learn_days; once enough hours were seen at that
-point), then interpolation between known neighbours. The maximum never decreases as it gets colder: a learned or
-interpolated maximum below a warmer point's takes the warmer one.
+point), then interpolation between known neighbours. On an R410A or R32 unit the maximum never decreases as it gets colder:
+a learned or interpolated maximum below a warmer point's takes the warmer one; an R290 unit (the L) may dip in the
+cold, so its maximum is kept as found (the manifest's frequency.max_monotonic; owner, 15 Dec 2026).
 
 Learning (learn()): rows of row_s seconds (the integration passes hourly statistics; the defaults are for 5-minute
 rows) with the compressor running through the row and its neighbours (no start or stop), no defrost in the row or
@@ -125,9 +126,11 @@ def _stable_runs(rows: list[dict], stable_rows: int = STABLE_ROWS) -> list[tuple
     return runs
 
 
-def learn(rows: list[dict], grid: list, row_s: float = ROW_S, run_hz: float = RUN_HZ_DEFAULT) -> list[dict]:
+def learn(rows: list[dict], grid: list, row_s: float = ROW_S, run_hz: float = RUN_HZ_DEFAULT,
+          monotonic: bool = True) -> list[dict]:
     """Per grid point: {outdoor_c, min_hz, max_hz, min_stable_hz, hours, alt_hours} learned from 5-minute rows (values
-    None where fewer than MIN_HOURS running hours were seen). The maximum is made never to decrease when colder.
+    None where fewer than MIN_HOURS running hours were seen). The maximum is made never to decrease when colder
+    (monotonic: R410A / R32; False for R290).
     row_s: the row length (the held levels and stable runs keep their durations in minutes)."""
     st = steady_rows(rows, row_s, run_hz)
     top_rows = max(1, math.ceil(MIN_TOP_ROWS * ROW_S / row_s))
@@ -145,7 +148,7 @@ def learn(rows: list[dict], grid: list, row_s: float = ROW_S, run_hz: float = RU
             row["min_hz"] = _held_level(hz, False, top_rows)
             row["min_stable_hz"] = _held_level([f for t, f in runs if lo <= t < hi], False, MIN_STABLE_RUNS)
         out.append(row)
-    return enforce_monotonic(out)
+    return enforce_monotonic(out) if monotonic else out
 
 
 
@@ -170,9 +173,10 @@ def confidence(row: dict | None, key: str) -> str:
 
 
 def resolve(model_rows: list | None, series_rows: list | None, learned: list[dict] | None, grid: list,
-            model_steps: list | None = None) -> list[dict]:
+            model_steps: list | None = None, monotonic: bool = True) -> list[dict]:
     """The limits in use per grid point, each value with its origin: the Model file, else the Series file, else the
-    locally learned value, else interpolation between known neighbours; then the maximum made monotonic. A locally
+    locally learned value, else interpolation between known neighbours; then the maximum made monotonic (not for an
+    R290 unit: monotonic False). A locally
     learned value overrules a file value once its grid point has YIELD_HOURS[the file value's confidence] running hours
     (row["overruled"]: the keys where it did)."""
     by = lambda rows: {r.get("outdoor_c"): r for r in rows or [] if isinstance(r, dict)}
@@ -227,7 +231,7 @@ def resolve(model_rows: list | None, series_rows: list | None, learned: list[dic
                     (x0, y0), (x1, y1) = lo[-1], hi[0]
                     r[k] = rnd(y0 + (y1 - y0) * (r["outdoor_c"] - x0) / (x1 - x0), "frequency_hz")
                     r["origin"][k] = ORIGIN_INTERP
-    return enforce_monotonic(out)
+    return enforce_monotonic(out) if monotonic else out
 
 
 def max_hz_at(rows: list[dict], reading: float | None, steps: list | None = None) -> float | None:
