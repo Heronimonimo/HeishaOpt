@@ -56,39 +56,39 @@ frequency_limits:
     source: "minimum: owner reports (HeishaMon / Service Cloud readings; photovoltaikforum.com thread 164577, akkudoktor.net 35202, github.com/heishamon/HeishaMon issues 465, 1152, 1157), 5+ independent: 19-20 Hz on all three J monobloc sizes; read as the J family's 10 Hz pattern of maximum steps (5J 68.5/58.5, 7J 78.5/68.5, 9J 88.5/78.5); fits of the Panasonic full-load table under the nominal cap (rounds SVA2-SVA4) gave 76 Hz (7J) and 86-93 Hz (9J) in the cold"
     min_hz_confidence: "high"
     max_hz_confidence: "low"
-    note: "maximum: frequency_max_steps (owner's estimate above -2 C, 15 Dec 2026)"
+    note: "maximum: frequency_max_steps (owner reports and the owner's estimate above -2 C, 15 Dec 2026)"
   - outdoor_c: 7
     min_hz: 19.5
-    max_hz: 68.5
+    max_hz: 58.5
     min_stable_hz: null
     source: "minimum: owner reports (HeishaMon / Service Cloud readings; photovoltaikforum.com thread 164577, akkudoktor.net 35202, github.com/heishamon/HeishaMon issues 465, 1152, 1157), 5+ independent: 19-20 Hz on all three J monobloc sizes; read as the J family's 10 Hz pattern of maximum steps (5J 68.5/58.5, 7J 78.5/68.5, 9J 88.5/78.5); fits of the Panasonic full-load table under the nominal cap (rounds SVA2-SVA4) gave 76 Hz (7J) and 86-93 Hz (9J) in the cold"
     min_hz_confidence: "high"
     max_hz_confidence: "low"
-    note: "maximum: frequency_max_steps (owner's estimate above -2 C, 15 Dec 2026)"
+    note: "maximum: frequency_max_steps (owner reports and the owner's estimate above -2 C, 15 Dec 2026)"
   - outdoor_c: 12
     min_hz: 19.5
-    max_hz: 68.5
+    max_hz: 58.5
     min_stable_hz: null
     source: "minimum: owner reports (HeishaMon / Service Cloud readings; photovoltaikforum.com thread 164577, akkudoktor.net 35202, github.com/heishamon/HeishaMon issues 465, 1152, 1157), 5+ independent: 19-20 Hz on all three J monobloc sizes; read as the J family's 10 Hz pattern of maximum steps (5J 68.5/58.5, 7J 78.5/68.5, 9J 88.5/78.5); fits of the Panasonic full-load table under the nominal cap (rounds SVA2-SVA4) gave 76 Hz (7J) and 86-93 Hz (9J) in the cold"
     min_hz_confidence: "high"
     max_hz_confidence: "low"
-    note: "maximum: frequency_max_steps (owner's estimate above -2 C, 15 Dec 2026)"
+    note: "maximum: frequency_max_steps (owner reports and the owner's estimate above -2 C, 15 Dec 2026)"
   - outdoor_c: 15
     min_hz: 19.5
-    max_hz: 68.5
+    max_hz: 58.5
     min_stable_hz: null
     source: "minimum: owner reports (HeishaMon / Service Cloud readings; photovoltaikforum.com thread 164577, akkudoktor.net 35202, github.com/heishamon/HeishaMon issues 465, 1152, 1157), 5+ independent: 19-20 Hz on all three J monobloc sizes; read as the J family's 10 Hz pattern of maximum steps (5J 68.5/58.5, 7J 78.5/68.5, 9J 88.5/78.5); fits of the Panasonic full-load table under the nominal cap (rounds SVA2-SVA4) gave 76 Hz (7J) and 86-93 Hz (9J) in the cold"
     min_hz_confidence: "high"
     max_hz_confidence: "low"
-    note: "maximum: frequency_max_steps (owner's estimate above -2 C, 15 Dec 2026)"
+    note: "maximum: frequency_max_steps (owner reports and the owner's estimate above -2 C, 15 Dec 2026)"
   - outdoor_c: 20
     min_hz: 19.5
-    max_hz: 68.5
+    max_hz: 58.5
     min_stable_hz: null
     source: "minimum: owner reports (HeishaMon / Service Cloud readings; photovoltaikforum.com thread 164577, akkudoktor.net 35202, github.com/heishamon/HeishaMon issues 465, 1152, 1157), 5+ independent: 19-20 Hz on all three J monobloc sizes; read as the J family's 10 Hz pattern of maximum steps (5J 68.5/58.5, 7J 78.5/68.5, 9J 88.5/78.5); fits of the Panasonic full-load table under the nominal cap (rounds SVA2-SVA4) gave 76 Hz (7J) and 86-93 Hz (9J) in the cold"
     min_hz_confidence: "high"
     max_hz_confidence: "low"
-    note: "maximum: frequency_max_steps (owner's estimate above -2 C, 15 Dec 2026)"
+    note: "maximum: frequency_max_steps (owner reports and the owner's estimate above -2 C, 15 Dec 2026)"
 frequency_max_steps:
   # The maximum as a step function of the unit's own outdoor reading (a reading up to and including up_to_c takes
   # max_hz, flat between the steps); the grid rows above follow from it. Above -2 C an owner's estimate (share it: Export hardware data).
@@ -109,9 +109,9 @@ frequency_max_steps:
     confidence: "low"
     source: "(owner, 15 Dec 2026): the step reported up to -2 C carried to a reading of 4 C, where the 5J drops to 33.5 Hz (J family 10 Hz pattern); consistent with the Panasonic table under the KEYMARK fit aux1_j_b: at +2 C full output needs 60-63 Hz, at +7 C the nominal heat about 68.5 Hz"
   - up_to_c: null
-    max_hz: 68.5
+    max_hz: 58.5
     confidence: "low"
-    source: "(owner, 15 Dec 2026): one step down above a reading of 4 C, where the 5J drops to 33.5 Hz (J family 10 Hz pattern: the 7J to 58.5 Hz, the 9J to the 7J's 68.5 Hz); no report; consistent with the Panasonic table under the KEYMARK fit aux1_j_b: at +2 C full output needs 60-63 Hz, at +7 C the nominal heat about 68.5 Hz; the hardware-data export (hourly_max_hz) checks it"
+    source: "owner reports: tweakers.net 2180676 (nokiaan958GB, 9 Dec 2025): a WH-MDC09J3E5 starts at +11 C with at least 58 Hz and about 9 kW; tweakers.net 2178982 (Thorsd, 10 Jul 2024): about 60 Hz at 18 C (hot water, which has its own limits); confirmed by the owner (15 Dec 2026) as the J family's step above 4 C (5J 33.5, 7J 48.5, 9J 58.5)"
 current_limit_heating_a:
   # Total Running Current Control: above x_a the compressor frequency is lowered, at y_a it stops (3 times within
   # 20 minutes: F16). This is what lowers the maximum frequency at high water temperature in the cold.
