@@ -123,14 +123,18 @@ for (x, p0, f0, q0), (_x, p1, f1, q1) in zip(old, new):
 assert below > 0, "the lowest-load J points should include some below the minimum"
 print("minimum floor ok:", below, "of", len(pts))
 
-# ---- --fit-max-models: the Model file's maximum ignored for these Models (fitted fm_<model>_c/m/w instead)
+# ---- --fit-max-models: fitted fm_<model>_c/m/w, but a known step of the Model file stays an upper bound (owner,
+# 15 Dec 2026): the Model keeps its known colder steps; a point under one is capped at it and never pinned
 M.apply_series("L")
 M.OPT.update(fit_max_models=["WDG07LE5"], pin_max="below", pin_max_models=[], max_steps="file")
 pl = M.load_points(L)
-assert all(x["steps"] is None for x in pl if x["model"] == "WDG07LE5")
+assert all(x["steps"] == M.known_cold_steps("WDG07LE5") for x in pl if x["model"] == "WDG07LE5")
+assert all(x["src"] != "kmax" for x in pl if M.step_cap(x) is not None)
 x5 = next(x for x in pl if x["model"] == "WDG05LE5" and x["ta"] <= -10)     # not freed: the Model file's maximum
 assert M.fmax_nominal({"fm_WDG07LE5_c": 81.0}, x5) == C.fminmax(x5["lim"], x5["ta"])[1] == 64.0
 x7 = next(x for x in pl if x["model"] == "WDG07LE5" and x["ta"] <= -7)
+assert M.fmax_nominal({"fm_WDG07LE5_c": 81.0, "fm_WDG07LE5_m": 70.0, "fm_WDG07LE5_w": 66.0}, x7) == M.step_cap(x7) == 77.0
+x7["steps"] = None                                 # without a known step: the fitted band
 assert M.fmax_nominal({"fm_WDG07LE5_c": 81.0, "fm_WDG07LE5_m": 70.0, "fm_WDG07LE5_w": 66.0}, x7) == 81.0
 M.OPT["fit_max_models"] = []
 M.apply_series("J")

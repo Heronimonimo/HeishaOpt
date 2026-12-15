@@ -9,8 +9,10 @@ so every fit round that refits the maximum updates the files in the same commit:
   python -m tools.modelbuild.fitted_max --params tools/modelbuild/simple/params/nh1_k.json --round NH1 --write  # write
 
 Rules: to 0.5 Hz; the maximum never rises with the outdoor temperature (mid <= cold, warm <= mid: the J family's steps,
-R32); only rows whose maximum is the fit's own are written: an owner's or a manual's maximum is never overwritten (the
-tool refuses a Model with none). check(): every fitted row agrees with the set its source names (tests)."""
+R32), the cold band not above a known colder step (an owner's step below -10 C, as the split J 7 / 9 kW: the fit keeps
+it, simple/model.py known_cold_steps); only rows and frequency_max_steps whose maximum is the fit's own are written: an
+owner's or a manual's maximum is never overwritten (the tool refuses a Model with none). check(): every fitted row and
+step agrees with the set its source names (tests)."""
 from __future__ import annotations
 
 import argparse
@@ -30,13 +32,15 @@ def band_of(outdoor_c: float) -> str:
     return 'c' if outdoor_c <= -7.0 else ('m' if outdoor_c < 5.0 else 'w')
 
 
-def bands(par: dict, code: str) -> dict | None:
+def bands(par: dict, code: str, cap: float | None = None) -> dict | None:
     """The written maxima per band of one Model from a parameter set: rounded to 0.5 Hz, never rising with the outdoor
-    temperature. None: the set did not fit this Model's maximum."""
+    temperature, the cold band not above cap (a known colder step). None: the set did not fit this Model's maximum."""
     raw = {b: par.get(f'fm_{code}_{b}') for b, _lo, _hi in BANDS}
     if None in raw.values():
         return None
     c = round(raw['c'] * 2) / 2
+    if cap is not None:
+        c = min(c, cap)
     m = min(round(raw['m'] * 2) / 2, c)
     w = min(round(raw['w'] * 2) / 2, m)
     return {'c': c, 'm': m, 'w': w, 'raw': raw}
@@ -73,19 +77,56 @@ def _rows(text: str):
         yield a, e, float(re.match(r'  - outdoor_c: (-?[\d.]+)', text[a:e]).group(1))
 
 
+def _steps(text: str):
+    """(start, end, up_to_c or None) of each frequency_max_steps entry in a Model file's text."""
+    blk = re.search(r'^frequency_max_steps:\n((?:  .*\n|\n)*)', text, re.M)
+    if not blk:
+        return
+    starts = [m.start() + blk.start(1) for m in re.finditer(r'^  - up_to_c: ', blk.group(1), re.M)]
+    ends = starts[1:] + [blk.end(1)]
+    for a, e in zip(starts, ends):
+        t = re.match(r'  - up_to_c: (\S+)', text[a:e]).group(1)
+        yield a, e, None if t == 'null' else float(t)
+
+
+def _fitted(entry: str, conf_key: str):
+    src = re.search(r'^    source: "(.*)"$', entry, re.M)
+    ok = src and TAG in src.group(1) and re.search(rf'^    {conf_key}: "low"$', entry, re.M)
+    return src if ok else None
+
+
+def known_cap(text: str) -> float | None:
+    """The lowest known (not fitted) colder step's max_hz, before the first fitted step; None without one."""
+    cap = None
+    for a, e, _t in _steps(text):
+        st = text[a:e]
+        hz = re.search(r'^    max_hz: (\S+)$', st, re.M).group(1)
+        if _fitted(st, 'confidence') or hz == 'null':
+            break
+        cap = float(hz) if cap is None else min(cap, float(hz))
+    return cap
+
+
+def _entries(text: str):
+    """(start, end, band, conf_key) of every grid row and step whose band a set writes."""
+    for a, e, oc in _rows(text):
+        yield a, e, band_of(oc), 'max_hz_confidence', oc
+    for a, e, t in _steps(text):
+        yield a, e, 'w' if t is None else band_of(t), 'confidence', t
+
+
 def update_text(text: str, code: str, par: dict, round_name: str, set_name: str) -> tuple[str, list]:
     """The Model file's text with the set's maxima in its fitted rows; and the changes [(outdoor, old, new)]."""
-    b = bands(par, code)
+    b = bands(par, code, known_cap(text))
     if b is None:
         raise SystemExit(f'{set_name}: no fitted maximum for {code} (fit it with --fit-max-models)')
     out, pos, changes = [], 0, []
-    for a, e, oc in _rows(text):
+    for a, e, band, ck, oc in sorted(_entries(text)):
         row = text[a:e]
-        src = re.search(r'^    source: "(.*)"$', row, re.M)
-        fitted = src and TAG in src.group(1) and re.search(r'^    max_hz_confidence: "low"$', row, re.M)
-        if not fitted:
+        src = _fitted(row, ck)
+        if not src:
             continue
-        new = b[band_of(oc)]
+        new = b[band]
         old = float(re.search(r'^    max_hz: (-?[\d.]+)$', row, re.M).group(1))
         s = src.group(1)
         i = s.index(TAG)
@@ -95,7 +136,8 @@ def update_text(text: str, code: str, par: dict, round_name: str, set_name: str)
         row = row[:row.index('    source: "')] + f'    source: "{s}"' + row[row.index('    source: "') + len(src.group(0)):]
         out += [text[pos:a], row]
         pos = e
-        changes.append((oc, old, new))
+        if ck == 'max_hz_confidence':
+            changes.append((oc, old, new))
     if not changes:
         raise SystemExit(f'{code}: no row with a fitted maximum (an owner\'s or a manual\'s maximum is never overwritten)')
     out.append(text[pos:])
@@ -112,21 +154,23 @@ def check() -> list:
     for fn in sorted(os.listdir(MODELS_DIR)):
         text = open(os.path.join(MODELS_DIR, fn), encoding='utf-8').read()
         code = fn[:-5]
-        for a, e, oc in _rows(text):
+        cap = known_cap(text)
+        for a, e, band, _ck, oc in _entries(text):
             row = text[a:e]
             src = re.search(r'^    source: "(.*)"$', row, re.M)
             if not (src and TAG in src.group(1)):
                 continue
+            where = f'{oc:+.0f} C' if _ck == 'max_hz_confidence' else f'step up to {oc}'
             m = re.search(r'set (\w+)', src.group(1)[src.group(1).index(TAG):])
             path = os.path.join(PARAMS_DIR, f'{m.group(1)}.json') if m else ''
             if not m or not os.path.exists(path):
-                bad.append(f'{code} {oc:+.0f} C: the set its fitted maximum names is missing')
+                bad.append(f'{code} {where}: the set its fitted maximum names is missing')
                 continue
-            b = bands(json.load(open(path))['params'], code)
-            want = b[band_of(oc)] if b else None
+            b = bands(json.load(open(path))['params'], code, cap)
+            want = b[band] if b else None
             got = float(re.search(r'^    max_hz: (-?[\d.]+)$', row, re.M).group(1))
             if want != got:
-                bad.append(f'{code} {oc:+.0f} C: max_hz {got}, set {m.group(1)} gives {want}')
+                bad.append(f'{code} {where}: max_hz {got}, set {m.group(1)} gives {want}')
     return bad
 
 

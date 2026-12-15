@@ -1,0 +1,25 @@
+# Round UB1 (15 Dec 2026, owner: "WH-UD07/09JE5: Series JS needs another frequency step below 10 degrees like the J
+# monoblock that goes to the observed 95Hz and 86Hz"; "The max frequency steps should be used as an upper boundary for
+# fit and integration"): the split J 7 / 9 kW get an owner step up to and including -11 C (UD09 95 Hz, UD07 86 Hz) and
+# a known step is an upper bound in the fit (simple/model.py step_cap: always a hard ceiling, never a pinned value);
+# the bands above it fitted as before. NH1's JS recipe, run locally. Table electricity MAPE, all 80 points:
+#   nh1_js 5.45 % -> ub1_js 4.51 % (UD07 5.05 -> 3.59, UD09 5.67 -> 5.03); with the step pinned (not a bound) 8.97 / 7.45.
+#   Whole unit, KEYMARK / Panasonic: nh1_js 3.71 / 6.67 -> ub1_js 3.97 / 4.95.
+# Fitted maxima written by fitted_max.py: UD07 63.5 Hz, UD09 72.5 / 72.5 / 72 Hz above the step (NH1: 67.5 / 66,
+# 80 / 74.5 / 67). The T-CAP J's steps also bound its fit now: not refitted here (the 9 kW forum steps clash with its
+# Panasonic table: TC 10.25 -> 10.88 %, the 9 kW's flow scale at its bound).
+round: "UB1"
+props: "coolprop"
+note: "UB1 (15 Dec 2026): split J 7/9 kW with an owner step below -10 C; known steps as upper bounds in the fit."
+series: "JS"
+rows: 0
+outer: 1
+jobs:
+  - name: "UB1-JS"
+    module: "simple.model"
+    units: [0]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models UD09JE5,UD07JE5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 2000 --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --cv-range 0.01,0.045 --defrost-heat --skip-low-maxhz --no-max-ceiling --no-max-penalty --sources all --fix fw=3,d=0.2045 --free ks,r0,kw,t0 --pin-max below --fit-max-models UD09JE5,UD07JE5"
+    extra: ""
