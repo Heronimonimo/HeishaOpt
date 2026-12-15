@@ -126,7 +126,7 @@ frequency_max_steps:
   # is below the one at -3..+4 C (owners; the R290 L has its own step structure, owner 15 Dec 2026).
   - up_to_c: -11
     max_hz: 94.0
-    confidence: "medium"
+    confidence: "high"
     source: "Aquarama photovoltaikforum.com 189605 #26.214 / #28.131 (2025-11): max 94 Hz at -11 C and colder; bagbag #25.842 (cold simulated with a resistor): 94; the owners' crowd sheet 'Leisha User Sheet' (Google Sheets, tab FM, linked by sollner haustechnikdialog.de p/3829942, 2025-03-13; one source): 94 at -11 C"
   - up_to_c: -4
     max_hz: 82.0

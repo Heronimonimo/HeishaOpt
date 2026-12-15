@@ -1,0 +1,21 @@
+# The frequency log of Series TC16 (tools/modelbuild/frequency_log.py): every compressor-frequency reading
+# behind its Model files' frequency limits, also the weak and the contradicting. Research rounds append.
+
+series: "TC16"
+rounds:
+  - id: "FR1"
+    date: "2026-12-16"
+    note: "research round FR1 (16 Dec 2026): J monobloc and T-CAP J; haustechnikdialog.de and Polish forums 403 (snippets only); heatpumpmonitor.org public systems expose no compressor frequency"
+readings:
+  - model: null
+    size_kw: 16
+    kind: "min"
+    hz: 17
+    outdoor_c: 6
+    water_c: null
+    source: "haustechnikdialog.de (T-CAP 16 kW, search result)"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR1"
+    summary: "16 kW variant minimum 17 Hz at 6 C (generation not stated)"
