@@ -6,6 +6,9 @@ rounds:
   - id: "FR0"
     date: "2026-12-15"
     note: "the readings collected 13-15 Dec 2026 for the frequency chart (charts/freq_ranges.html); outdoor_c as drawn there (a reading without a stated temperature drawn at its band's edge, see summary); status from the research notes"
+  - id: "FR1"
+    date: "2026-12-16"
+    note: "research round FR1 (16 Dec 2026): J monobloc and T-CAP J; haustechnikdialog.de and Polish forums 403 (snippets only); heatpumpmonitor.org public systems expose no compressor frequency"
 readings:
   - model: "MXC09J3E8"
     size_kw: null
@@ -187,3 +190,339 @@ readings:
     status: "verified"
     round: "FR0"
     summary: "not below 42 Hz at -3 C (after defrost)"
+  - model: null
+    size_kw: 9
+    kind: "min"
+    hz: 34
+    outdoor_c: 3
+    water_c: null
+    source: "photovoltaikforum.com thread 254523 post 23 Nov 2025 16:14"
+    who: "RivaDynamite"
+    date: "2025-11-23"
+    status: "verified"
+    round: "FR1"
+    summary: "T-CAP J 9 kW below 4 C can only modulate down to 34 Hz"
+  - model: null
+    size_kw: 9
+    kind: "min"
+    hz: 19
+    outdoor_c: 5
+    water_c: null
+    source: "photovoltaikforum.com thread 254523 post 23 Nov 2025 17:57"
+    who: "RivaDynamite"
+    date: "2025-11-23"
+    status: "verified"
+    round: "FR1"
+    summary: "Above 4 C runs at 19 Hz minimum"
+  - model: null
+    size_kw: 9
+    kind: "min"
+    hz: 35
+    outdoor_c: null
+    water_c: null
+    source: "photovoltaikforum.com thread 254523 post 25 Nov 2025 12:29"
+    who: "Bogeyof"
+    date: "2025-11-25"
+    status: "verified"
+    round: "FR1"
+    summary: "T-CAP 9 kW J: at least 35 Hz in colder weather"
+  - model: null
+    size_kw: 9
+    kind: "step"
+    hz: 36
+    outdoor_c: 5
+    water_c: null
+    source: "haustechnikdialog.de t/273798"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR1"
+    summary: "9 kW T-CAP above ~4 C range 19-36 Hz"
+  - model: null
+    size_kw: 9
+    kind: "step"
+    hz: 49
+    outdoor_c: 4
+    water_c: null
+    source: "haustechnikdialog.de t/273798"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR1"
+    summary: "Below ~5 C range 34-49 Hz"
+  - model: null
+    size_kw: 9
+    kind: "step"
+    hz: 60
+    outdoor_c: -4
+    water_c: null
+    source: "haustechnikdialog.de t/273798"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR1"
+    summary: "From about -4 C range 35-60 Hz"
+  - model: null
+    size_kw: 9
+    kind: "run"
+    hz: 69
+    outdoor_c: -13
+    water_c: null
+    source: "haustechnikdialog.de t/273798"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR1"
+    summary: "Seen 69 Hz at -13 C (generation not certain)"
+  - model: null
+    size_kw: 9
+    kind: "defrost"
+    hz: 85
+    outdoor_c: -13
+    water_c: null
+    source: "haustechnikdialog.de t/273798"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR1"
+    summary: "Hot-gas defrost up to 85 Hz at -13 C"
+  - model: null
+    size_kw: 9
+    kind: "cap"
+    hz: 48
+    outdoor_c: -2
+    water_c: null
+    source: "haustechnikdialog.de t/273798 or t/258059"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR1"
+    summary: "At about -2 C compressor stayed under 48 Hz; range limited bluntly by outdoor temp"
+  - model: null
+    size_kw: 9
+    kind: "start"
+    hz: 35
+    outdoor_c: null
+    water_c: null
+    source: "haustechnikdialog.de t/258059"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR1"
+    summary: "J-model T-CAP 9 kW always starts at 35 Hz, then down to 19"
+  - model: null
+    size_kw: 9
+    kind: "cap"
+    hz: 50
+    outdoor_c: null
+    water_c: null
+    source: "haustechnikdialog.de t/274083"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR1"
+    summary: "9 kW capped to 9 kW output; hardly runs above 50 Hz (conditions unknown)"
+  - model: null
+    size_kw: 9
+    kind: "defrost"
+    hz: 79
+    outdoor_c: null
+    water_c: null
+    source: "haustechnikdialog.de t/264008 page 2"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR1"
+    summary: "9 kW defrost with upper limit 79 Hz (generation unclear)"
+  - model: null
+    size_kw: 9
+    kind: "run"
+    hz: 80
+    outdoor_c: null
+    water_c: null
+    source: "haustechnikdialog.de t/259732 (T-CAP)"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR1"
+    summary: "T-CAP heating mostly 35 Hz but DHW ran up to 80 Hz (generation unclear)"
+  - model: null
+    size_kw: 9
+    kind: "min"
+    hz: 50
+    outdoor_c: -1
+    water_c: 50
+    source: "haustechnikdialog.de t/259732"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR1"
+    summary: "Guess: above 50 C flow and below 0 C outdoor min cannot go below 50 Hz"
+  - model: null
+    size_kw: 9
+    kind: "min"
+    hz: 19
+    outdoor_c: 0
+    water_c: null
+    source: "haustechnikdialog.de t/259732"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR1"
+    summary: "With outdoor sensor shifted by resistor, modulated 19 Hz at real 0 C"
+  - model: null
+    size_kw: 12
+    kind: "step"
+    hz: 46
+    outdoor_c: 6
+    water_c: null
+    source: "haustechnikdialog.de t/274083 (T-CAP 9kW entdrosselt)"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR1"
+    summary: "12 kW T-CAP J: above +5 C max 46 Hz, min 19 Hz"
+  - model: null
+    size_kw: 12
+    kind: "step"
+    hz: 68
+    outdoor_c: 4
+    water_c: null
+    source: "haustechnikdialog.de t/274083"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR1"
+    summary: "Below +5 C max 68 Hz, min 34 Hz"
+  - model: null
+    size_kw: 12
+    kind: "step"
+    hz: 82
+    outdoor_c: -5
+    water_c: null
+    source: "haustechnikdialog.de t/274083"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR1"
+    summary: "Below -4 C max 82 Hz; poster saw no extra output vs 68 Hz"
+  - model: null
+    size_kw: 12
+    kind: "defrost"
+    hz: 90
+    outdoor_c: null
+    water_c: null
+    source: "haustechnikdialog.de t/274083"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR1"
+    summary: "Hot-gas defrost (return below 27 C) goes to 90 Hz"
+  - model: null
+    size_kw: 12
+    kind: "cap"
+    hz: 90
+    outdoor_c: null
+    water_c: null
+    source: "haustechnikdialog.de t/274083"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR1"
+    summary: "'12 kW T-CAP runs max 90 Hz as far as I know' - hearsay"
+  - model: null
+    size_kw: 12
+    kind: "step"
+    hz: 70
+    outdoor_c: -17
+    water_c: null
+    source: "haustechnikdialog.de t/274083 (search-summary only)"
+    who: null
+    date: null
+    status: "unverified"
+    round: "FR1"
+    summary: "Search summary: release -4 C=60, -17 C=70, -25 C=90 Hz; jumps near 4/-4/-12/-18/-24; inconsistent"
+  - model: null
+    size_kw: 12
+    kind: "step"
+    hz: 90
+    outdoor_c: -25
+    water_c: null
+    source: "haustechnikdialog.de t/274083 (search-summary only)"
+    who: null
+    date: null
+    status: "unverified"
+    round: "FR1"
+    summary: "Same summary: 90 Hz only at about -25 C; not confirmable (403)"
+  - model: null
+    size_kw: 12
+    kind: "min"
+    hz: 19
+    outdoor_c: 5
+    water_c: null
+    source: "forum.murator.pl (T-CAP 12 kW J)"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR1"
+    summary: "12 kW J: 19 Hz at +5 C and above, 34 Hz below +4 C"
+  - model: null
+    size_kw: 12
+    kind: "min"
+    hz: 34
+    outdoor_c: 3
+    water_c: null
+    source: "forum.murator.pl / elektroda.pl topic4023507"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR1"
+    summary: "J T-CAPs do not modulate below 34 Hz under +5 C"
+  - model: null
+    size_kw: 12
+    kind: "min"
+    hz: 19.5
+    outdoor_c: null
+    water_c: null
+    source: "github.com/edterbak/HeishaMoNR issue 163"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR1"
+    summary: "12 kW T-CAP lowest possible 19-20 Hz"
+  - model: null
+    size_kw: 12
+    kind: "min"
+    hz: 19.5
+    outdoor_c: null
+    water_c: null
+    source: "haustechnikdialog.de (12 kW T-CAP, search result)"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR1"
+    summary: "12 kW at 19/20 Hz is about 1.2 kW minimum draw"
+  - model: null
+    size_kw: 12
+    kind: "cap"
+    hz: 75
+    outdoor_c: null
+    water_c: null
+    source: "forum.info-ogrzewanie.pl topic 41261 (T-CAP 12 kW)"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR1"
+    summary: "Modulates 19-75 Hz, usually not above 35-42 Hz (generation unclear)"
+  - model: null
+    size_kw: null
+    kind: "run"
+    hz: 64
+    outdoor_c: -8.5
+    water_c: null
+    source: "forum.info-ogrzewanie.pl (T-CAP thread)"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR1"
+    summary: "Compressor at max 64 Hz at about -8.5 C (size/generation unclear)"

@@ -6,6 +6,9 @@ rounds:
   - id: "FR0"
     date: "2026-12-15"
     note: "the readings collected 13-15 Dec 2026 for the frequency chart (charts/freq_ranges.html); outdoor_c as drawn there (a reading without a stated temperature drawn at its band's edge, see summary); status from the research notes"
+  - id: "FR1"
+    date: "2026-12-16"
+    note: "research round FR1 (16 Dec 2026): J and K splits, K3, T-CAP K (no reading found for the T-CAP K); haustechnikdialog.de 403 (snippets only), elektroda/murator timeouts"
 readings:
   - model: "UD09JE5"
     size_kw: null
@@ -55,3 +58,123 @@ readings:
     status: "snippet"
     round: "FR0"
     summary: "min 19 Hz; no outdoor temperature (drawn at 15 C)"
+  - model: "UD09JE5"
+    size_kw: 9
+    kind: "cap"
+    hz: 95
+    outdoor_c: null
+    water_c: null
+    source: "photovoltaikforum 189605 p.69 #682/#683"
+    who: "Tigo Ambivalenter (quoting sehrguad)"
+    date: "2023-01-16"
+    status: "verified"
+    round: "FR1"
+    summary: "'Obere Frequenz 95 Hz'; #683 clarifies it refers to split KIT-ADC09J3E5C; max input w/o heater 3.2 kW"
+  - model: "UD09JE5"
+    size_kw: 9
+    kind: "min"
+    hz: 19
+    outdoor_c: null
+    water_c: null
+    source: "photovoltaikforum 189605 p.69 #682/#683"
+    who: "Tigo Ambivalenter (quoting sehrguad)"
+    date: "2023-01-16"
+    status: "verified"
+    round: "FR1"
+    summary: "'Unterste Frequenz 19 Hz', smallest input ~500 W depending on flow temp; split KIT-ADC09J3E5C"
+  - model: "UD09JE5"
+    size_kw: 9
+    kind: "run"
+    hz: 70
+    outdoor_c: null
+    water_c: null
+    source: "haustechnikdialog t/248088 (KIT-ADC09JE5 Einstellungen)"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR1"
+    summary: "ADC0309J3E5 + UD09JE5: compressor mostly 'Vollgas mit 70 Hz' at current (winter) temperatures; temp not given"
+  - model: "UD07JE5"
+    size_kw: 7
+    kind: "cap"
+    hz: 86
+    outdoor_c: null
+    water_c: null
+    source: "haustechnikdialog (prior-round snippet; not re-found this round)"
+    who: null
+    date: null
+    status: "unverified"
+    round: "FR1"
+    summary: "Max 86 Hz claimed for UD07JE5; no outdoor temp; could not relocate source"
+  - model: "UD07JE5"
+    size_kw: 7
+    kind: "min"
+    hz: 19
+    outdoor_c: null
+    water_c: null
+    source: "haustechnikdialog (prior-round snippet; not re-found this round)"
+    who: null
+    date: null
+    status: "unverified"
+    round: "FR1"
+    summary: "Min 19 Hz claimed for UD07JE5"
+  - model: null
+    size_kw: 9
+    kind: "run"
+    hz: 50
+    outdoor_c: null
+    water_c: null
+    source: "energiesparhaus.at forum 81571 #6"
+    who: "tksr"
+    date: "2025-01-08"
+    status: "verified"
+    round: "FR1"
+    summary: "Panasonic J 9 kW (split/mono not stated) runs ~50 Hz continuous, 'deutlich unterm max von 80' observed"
+  - model: null
+    size_kw: 9
+    kind: "cap"
+    hz: 80
+    outdoor_c: null
+    water_c: null
+    source: "energiesparhaus.at forum 81571 #6"
+    who: "tksr"
+    date: "2025-01-08"
+    status: "verified"
+    round: "FR1"
+    summary: "Max seen so far 80 Hz on J 9 kW (split/mono unknown, outdoor temp unknown; winter)"
+  - model: null
+    size_kw: 9
+    kind: "run"
+    hz: 72
+    outdoor_c: null
+    water_c: null
+    source: "akkudoktor.net t/35450 p.2"
+    who: "maxal_97"
+    date: "2025-12-29"
+    status: "verified"
+    round: "FR1"
+    summary: "9 kW 'LT split combi 160 l tank' (generation disputed, J or K likely): 72 Hz outside defrost, near-continuous run"
+  - model: null
+    size_kw: 9
+    kind: "defrost"
+    hz: 35
+    outdoor_c: null
+    water_c: null
+    source: "akkudoktor.net t/35450 p.2"
+    who: "maxal_97"
+    date: "2025-12-29"
+    status: "verified"
+    round: "FR1"
+    summary: "Same unit: 35 Hz during defrost; generation unconfirmed"
+  - model: null
+    size_kw: 9
+    kind: "step"
+    hz: 77
+    outdoor_c: 0
+    water_c: null
+    source: "akkudoktor.net t/35450 p.2"
+    who: "thaistatos"
+    date: "2025-12-28"
+    status: "verified"
+    round: "FR1"
+    summary: "Expects unit to run 'durchgängig mit 77Hz' in -4..+4 C band (stated expectation, not measurement)"

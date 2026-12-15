@@ -6,6 +6,9 @@ rounds:
   - id: "FR0"
     date: "2026-12-15"
     note: "the readings collected 13-15 Dec 2026 for the frequency chart (charts/freq_ranges.html); outdoor_c as drawn there (a reading without a stated temperature drawn at its band's edge, see summary); status from the research notes"
+  - id: "FR1"
+    date: "2026-12-16"
+    note: "research round FR1 (16 Dec 2026): J and K splits, K3, T-CAP K (no reading found for the T-CAP K); haustechnikdialog.de 403 (snippets only), elektroda/murator timeouts"
 readings:
   - model: "UDZ09KE5"
     size_kw: null
@@ -67,3 +70,159 @@ readings:
     status: "verified"
     round: "FR0"
     summary: "47 Hz at 6 C in heating + hot water mode"
+  - model: "UDZ07KE5"
+    size_kw: 7
+    kind: "start"
+    hz: 49
+    outdoor_c: null
+    water_c: 35
+    source: "haustechnikdialog t/271065 p.2"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR1"
+    summary: "7 kW Keisha starts at 49 Hz then steps down gradually to 19 Hz; fixed 35 C flow, ~1 cycle/h"
+  - model: "UDZ07KE5"
+    size_kw: 7
+    kind: "min"
+    hz: 19
+    outdoor_c: null
+    water_c: 35
+    source: "haustechnikdialog t/271065 p.2"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR1"
+    summary: "Same 7 kW Keisha settles at 19 Hz after start"
+  - model: "UDZ07KE5"
+    size_kw: 7
+    kind: "run"
+    hz: 33
+    outdoor_c: null
+    water_c: null
+    source: "haustechnikdialog t/280009 (Keisha WH-UDZ07KE5 Inbetriebnahme)"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR1"
+    summary: "UDZ07KE5 + K indoor: steady 33 Hz reported; earlier modulating 300-1200 W"
+  - model: "UDZ05KE5"
+    size_kw: 5
+    kind: "min"
+    hz: 19
+    outdoor_c: null
+    water_c: null
+    source: "haustechnikdialog t/290039 (Aquarea K unruhiger Frequenzverlauf)"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR1"
+    summary: "5 kW K oscillates 19/20 Hz every ~30 s at minimum (display rounding of ~19.5 Hz suspected); 7 kW K same"
+  - model: "UDZ09KE5"
+    size_kw: 9
+    kind: "run"
+    hz: 20
+    outdoor_c: null
+    water_c: 30
+    source: "photovoltaikforum 219191 #1"
+    who: "dbpprt"
+    date: "2023-12-25"
+    status: "verified"
+    round: "FR1"
+    summary: "Keisha 9 kW runs 24/7 'meist nur um 20hz'; inaudible indoors even at 60 Hz"
+  - model: "UDZ09KE5"
+    size_kw: 9
+    kind: "min"
+    hz: 19
+    outdoor_c: 8
+    water_c: null
+    source: "photovoltaikforum 219191 #4"
+    who: "dbpprt"
+    date: "2023-12-26"
+    status: "verified"
+    round: "FR1"
+    summary: "Keisha 9 kW: 22 Hz all night, settles at 19 Hz at ~8 C, ~2.8-3 kW thermal"
+  - model: "UDZ09KE5"
+    size_kw: 9
+    kind: "run"
+    hz: 60
+    outdoor_c: null
+    water_c: null
+    source: "photovoltaikforum 219191 #1"
+    who: "dbpprt"
+    date: "2023-12-25"
+    status: "verified"
+    round: "FR1"
+    summary: "Mentions running at 60 Hz (noise remark); no temperature"
+  - model: "UDZ09KE5"
+    size_kw: 9
+    kind: "start"
+    hz: 20
+    outdoor_c: 1
+    water_c: 30
+    source: "photovoltaikforum 254236 p.2 #15"
+    who: "krimhild"
+    date: "2025-11-14"
+    status: "verified"
+    round: "FR1"
+    summary: "After defrost: starts 20 Hz, 33 Hz after 2 min, then straight to minimum 19/20 Hz (AT just above 0)"
+  - model: "UDZ09KE5"
+    size_kw: 9
+    kind: "run"
+    hz: 44
+    outdoor_c: null
+    water_c: null
+    source: "photovoltaikforum 254236 p.2 #15"
+    who: "krimhild"
+    date: "2025-11-14"
+    status: "verified"
+    round: "FR1"
+    summary: "UDZ09KE5 + SDC0309K3E5 at 44 Hz at 08:30; full-load trace (#29) only as image"
+  - model: "UDZ09KE5"
+    size_kw: 9
+    kind: "run"
+    hz: 44
+    outdoor_c: -3
+    water_c: 35.75
+    source: "github heishamon/HeishaMon issue #1138"
+    who: "TRech86"
+    date: "2026-11-25"
+    status: "verified"
+    round: "FR1"
+    summary: "SDC0309K3E5/UDZ09KE5 log: 37-44 Hz at outdoor -3 C, outlet 35.75 C (ramping)"
+  - model: "UDZ09KE5"
+    size_kw: 9
+    kind: "run"
+    hz: 80
+    outdoor_c: null
+    water_c: null
+    source: "elektroda.pl topic4099485"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR1"
+    summary: "Aquarea K 9 kW owner: runs around 80 Hz at low outdoor temps; asks starts vs 80 Hz wear (page not loadable)"
+  - model: null
+    size_kw: 12
+    kind: "min"
+    hz: 34
+    outdoor_c: null
+    water_c: null
+    source: "github heishamon/HeishaMon issue #1152"
+    who: "mariogalinac-crypto"
+    date: "2026-12-06"
+    status: "verified"
+    round: "FR1"
+    summary: "WH-UDZ12KE8 (K split 12 kW 3ph, not in target list): start 19-20 Hz, stable heating never below 34-35 Hz"
+  - model: null
+    size_kw: 16
+    kind: "min"
+    hz: 17
+    outdoor_c: null
+    water_c: null
+    source: "github heishamon/HeishaMon issue #1152"
+    who: "mariogalinac-crypto (hearsay)"
+    date: "2026-12-06"
+    status: "verified"
+    round: "FR1"
+    summary: "Friend's 16 kW K unit reportedly goes down to 17 Hz (second-hand)"

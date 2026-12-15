@@ -6,6 +6,9 @@ rounds:
   - id: "FR0"
     date: "2026-12-15"
     note: "the readings collected 13-15 Dec 2026 for the frequency chart (charts/freq_ranges.html); outdoor_c as drawn there (a reading without a stated temperature drawn at its band's edge, see summary); status from the research notes"
+  - id: "FR1"
+    date: "2026-12-16"
+    note: "research round FR1 (16 Dec 2026): J monobloc and T-CAP J; haustechnikdialog.de and Polish forums 403 (snippets only); heatpumpmonitor.org public systems expose no compressor frequency"
 readings:
   - model: "MDC05J3E5"
     size_kw: null
@@ -319,3 +322,387 @@ readings:
     status: "verified"
     round: "FR0"
     summary: "33.5-35.4 Hz at +5..+8 C"
+  - model: "MDC05J3E5"
+    size_kw: 5
+    kind: "cap"
+    hz: 59
+    outdoor_c: -10
+    water_c: null
+    source: "photovoltaikforum.com thread 189605 page 12 #111 (quoting post 2914577)"
+    who: "Vwgolfcabrio"
+    date: "2022-12"
+    status: "verified"
+    round: "FR1"
+    summary: "5 kW Jeisha runs at 59 Hz down to -10 C"
+  - model: "MDC05J3E5"
+    size_kw: 5
+    kind: "cap"
+    hz: 69
+    outdoor_c: -11
+    water_c: null
+    source: "photovoltaikforum.com thread 189605 page 12 #111 (quoting post 2914577)"
+    who: "Vwgolfcabrio"
+    date: "2022-12"
+    status: "verified"
+    round: "FR1"
+    summary: "From -11 C the 5 kW goes to 69 Hz, very loud"
+  - model: "MDC05J3E5"
+    size_kw: 5
+    kind: "run"
+    hz: 68
+    outdoor_c: null
+    water_c: null
+    source: "photovoltaikforum.com thread 189605 page 12 #111 (quoting post 2914409)"
+    who: "Vwgolfcabrio"
+    date: "2022-12"
+    status: "verified"
+    round: "FR1"
+    summary: "5 kW ran 15 minutes at 68 Hz during cold spell"
+  - model: null
+    size_kw: null
+    kind: "run"
+    hz: 77.6
+    outdoor_c: -11.5
+    water_c: null
+    source: "photovoltaikforum.com thread 189605 page 12 #111 (quoting post 2914563)"
+    who: "wilhelm1"
+    date: "2022-12"
+    status: "verified"
+    round: "FR1"
+    summary: "Highest compressor value 77.6 Hz at about -11.5 C, no heater; model not stated (J thread)"
+  - model: null
+    size_kw: null
+    kind: "quiet"
+    hz: 47
+    outdoor_c: -10
+    water_c: null
+    source: "photovoltaikforum.com thread 189605 page 12 #111"
+    who: "Tilli130 (signed Dirk)"
+    date: "2022-12-15"
+    status: "verified"
+    round: "FR1"
+    summary: "Quiet mode 2 at -8..-10 C gave 47 Hz; model not stated"
+  - model: "MDC05J3E5"
+    size_kw: 5
+    kind: "cap"
+    hz: 47
+    outdoor_c: -2
+    water_c: null
+    source: "akkudoktor.net t/35202"
+    who: "anon42653724"
+    date: "2025-12-16"
+    status: "verified"
+    round: "FR1"
+    summary: "J5 data -2..17 C: compressor min 19 Hz, max 47 Hz"
+  - model: "MDC05J3E5"
+    size_kw: 5
+    kind: "min"
+    hz: 19
+    outdoor_c: null
+    water_c: null
+    source: "akkudoktor.net t/35202"
+    who: "anon42653724"
+    date: "2025-12-16"
+    status: "verified"
+    round: "FR1"
+    summary: "J5 minimum 19 Hz over -2..17 C data range"
+  - model: "MDC05J3E5"
+    size_kw: 5
+    kind: "step"
+    hz: 57
+    outdoor_c: -3
+    water_c: null
+    source: "haustechnikdialog.de t/262869 (Jeisha Tuning Verdichterfrequenz)"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR1"
+    summary: "5 kW raises max from 47 to 57 Hz from -3 C outdoor"
+  - model: "MDC05J3E5"
+    size_kw: 5
+    kind: "cap"
+    hz: 47
+    outdoor_c: -12
+    water_c: null
+    source: "haustechnikdialog.de t/262869"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR1"
+    summary: "Contradiction: one 5 kW owner never above 47 Hz even at -12 C"
+  - model: "MDC05J3E5"
+    size_kw: 5
+    kind: "step"
+    hz: 35
+    outdoor_c: 5
+    water_c: null
+    source: "haustechnikdialog.de t/273798"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR1"
+    summary: "5 kW steps seen: above ~4 C 35 Hz, at 4 C 45 Hz, at -2 C 55 Hz"
+  - model: "MDC05J3E5"
+    size_kw: 5
+    kind: "step"
+    hz: 45
+    outdoor_c: 4
+    water_c: null
+    source: "haustechnikdialog.de t/273798"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR1"
+    summary: "5 kW step at about +4 C: 45 Hz"
+  - model: "MDC05J3E5"
+    size_kw: 5
+    kind: "step"
+    hz: 55
+    outdoor_c: -2
+    water_c: null
+    source: "haustechnikdialog.de t/273798"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR1"
+    summary: "5 kW step at about -2 C: 55 Hz"
+  - model: "MDC05J3E5"
+    size_kw: 5
+    kind: "defrost"
+    hz: 58.5
+    outdoor_c: -4
+    water_c: null
+    source: "photovoltaikforum/haustechnikdialog search result (Jeisha 5 kW)"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR1"
+    summary: "At -4 C after defrost compressor went to 58-59 Hz"
+  - model: null
+    size_kw: null
+    kind: "min"
+    hz: 19
+    outdoor_c: null
+    water_c: null
+    source: "haustechnikdialog.de t/262869 and photovoltaikforum 168152"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR1"
+    summary: "5/7/9 kW share compressor; lowest step 19 Hz (2.2 kW heat, 400-600 W el.)"
+  - model: "MDC05J3E5"
+    size_kw: 5
+    kind: "min"
+    hz: 19
+    outdoor_c: null
+    water_c: null
+    source: "photovoltaikforum.com thread 189605 page 172 #1.711"
+    who: "RainerL"
+    date: "2023-03-27"
+    status: "verified"
+    round: "FR1"
+    summary: "19 Hz is the lowest step"
+  - model: "MDC07J3E5"
+    size_kw: 7
+    kind: "powerful"
+    hz: 68
+    outdoor_c: 0
+    water_c: null
+    source: "photovoltaikforum.com thread 189605 page 75 #741 (quoting pili, post 2963904)"
+    who: "pili"
+    date: "2023-01"
+    status: "verified"
+    round: "FR1"
+    summary: "7 kW never above 68 Hz near 0 C, even with powerful mode 90 min"
+  - model: "MDC07J3E5"
+    size_kw: 7
+    kind: "step"
+    hz: 78
+    outdoor_c: -5
+    water_c: null
+    source: "photovoltaikforum.com thread 189605 page 75 #741 (quoting pili)"
+    who: "pili"
+    date: "2023-01"
+    status: "verified"
+    round: "FR1"
+    summary: "Reportedly reaches 78 Hz or more from -5 C"
+  - model: "MDC07J3E5"
+    size_kw: 7
+    kind: "step"
+    hz: 68
+    outdoor_c: -3
+    water_c: null
+    source: "haustechnikdialog.de t/262869"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR1"
+    summary: "7 kW: max 68 Hz down to -3 C outdoor"
+  - model: "MDC07J3E5"
+    size_kw: 7
+    kind: "step"
+    hz: 78
+    outdoor_c: -4
+    water_c: null
+    source: "haustechnikdialog.de t/262869"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR1"
+    summary: "7 kW: from -4 C max rises to 78 Hz"
+  - model: "MDC07J3E5"
+    size_kw: 7
+    kind: "run"
+    hz: 45
+    outdoor_c: null
+    water_c: null
+    source: "haustechnikdialog.de t/271553"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR1"
+    summary: "7 kW ran 3 h constant 45 Hz giving 7-7.5 kW heat"
+  - model: "MDC07J3E5"
+    size_kw: 7
+    kind: "start"
+    hz: 75
+    outdoor_c: null
+    water_c: null
+    source: "haustechnikdialog.de t/271553"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR1"
+    summary: "Starts at full output 75 Hz (possibly cold conditions)"
+  - model: "MDC07J3E5"
+    size_kw: 7
+    kind: "cap"
+    hz: 69
+    outdoor_c: null
+    water_c: null
+    source: "haustechnikdialog.de t/271553"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR1"
+    summary: "Demand control 0-10 V: off=69 Hz, 1 V=50 Hz (lowest cap), 5 V=61 Hz"
+  - model: "MDC07J3E5"
+    size_kw: 7
+    kind: "cap"
+    hz: 50
+    outdoor_c: null
+    water_c: null
+    source: "haustechnikdialog.de t/271553"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR1"
+    summary: "Demand control 1-1.5 V limits compressor to about 50 Hz"
+  - model: "MDC07J3E5"
+    size_kw: 7
+    kind: "min"
+    hz: 45
+    outdoor_c: 5
+    water_c: null
+    source: "photovoltaikforum.com thread 189605 page 172 #1.715 (quoting Frank2019)"
+    who: "Frank2019"
+    date: "2023-03"
+    status: "verified"
+    round: "FR1"
+    summary: "About 45 Hz at +5 C, 'less not possible' (7 kW per signature)"
+  - model: "MDC09J3E5"
+    size_kw: 9
+    kind: "step"
+    hz: 77
+    outdoor_c: -9
+    water_c: null
+    source: "haustechnikdialog.de t/262869"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR1"
+    summary: "9 kW (post ambiguous 7/9): max 77 Hz above -10 C"
+  - model: "MDC09J3E5"
+    size_kw: 9
+    kind: "step"
+    hz: 89
+    outdoor_c: -10
+    water_c: null
+    source: "haustechnikdialog.de t/262869"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR1"
+    summary: "At -10 C max raised from 77 to 89 Hz, about 7.8 kW heat"
+  - model: "MDC09J3E5"
+    size_kw: 9
+    kind: "dhw"
+    hz: 90
+    outdoor_c: null
+    water_c: null
+    source: "haustechnikdialog.de (Jeisha 9 kW quiet-mode thread, likely t/273890)"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR1"
+    summary: "9 kW jumps from 30 Hz heating to up to 90 Hz for DHW"
+  - model: "MDC09J3E5"
+    size_kw: 9
+    kind: "run"
+    hz: 68
+    outdoor_c: null
+    water_c: null
+    source: "haustechnikdialog/photovoltaikforum search result"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR1"
+    summary: "9 kW spins to about 68 Hz at startup"
+  - model: "MDC09J3E5"
+    size_kw: 9
+    kind: "run"
+    hz: 57
+    outdoor_c: null
+    water_c: null
+    source: "akkudoktor.net t/43167"
+    who: "rasti"
+    date: "2026-12-07"
+    status: "verified"
+    round: "FR1"
+    summary: "9 kW dropped from 57 to 35 Hz during pressure-jump episode"
+  - model: "MDC09J3E5"
+    size_kw: 9
+    kind: "min"
+    hz: 19
+    outdoor_c: 6
+    water_c: null
+    source: "akkudoktor.net t/35202"
+    who: "rasti"
+    date: "2025-12-15"
+    status: "verified"
+    round: "FR1"
+    summary: "Assumes 9 kW goes down to 19 Hz at 6 C (guess)"
+  - model: null
+    size_kw: null
+    kind: "quiet"
+    hz: 50
+    outdoor_c: null
+    water_c: null
+    source: "haustechnikdialog.de t/273890 / t/270053"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR1"
+    summary: "Quiet mode 3: compressor not above ~50 Hz (another says 40 Hz)"
+  - model: null
+    size_kw: null
+    kind: "quiet"
+    hz: 20
+    outdoor_c: 4
+    water_c: null
+    source: "haustechnikdialog.de t/273890 / t/270053"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR1"
+    summary: "Quiet 3 drops to 20 Hz after ~1 min, only above +4 C"
