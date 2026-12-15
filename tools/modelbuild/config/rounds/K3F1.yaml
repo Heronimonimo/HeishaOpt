@@ -1,0 +1,31 @@
+# Round K3F1 (15 Dec 2026, owner: "Fit the K3 series on its tables"): the first fit of the Series K3 (the 3 kW split K,
+# WH-UDZ03KE5, its own Series since 15 Dec 2026) on its KEYMARK points cleaned of the Auxiliary loads (ADR-0010), the
+# recipe of round NS1: no maximum frequency is known (max_hz null: --skip-low-maxhz --no-max-ceiling --no-max-penalty).
+# Run locally. Whole-unit errors (model + Auxiliary loads against the printed point), KEYMARK / Panasonic held out:
+#   A (hzs fixed at 1)   8.85 / 5.80 %   volumetric efficiency 0.81
+#   B (hzs free, 0.91)   8.68 / 5.73 %   volumetric efficiency 0.96, cv at its lower bound: above a rotary's 0.86-0.88
+#   kept: ns_k3_a (B's 0.2 points come from a less plausible compressor). Inside the K, round NS1 had the UDZ03 22 % off.
+#   The Panasonic table's full-load points solve at 35 / 46 / 73 Hz (no cap applied).
+round: "K3F1"
+props: "coolprop"
+note: "K3F1 (15 Dec 2026): first fit of the K3 Series (WH-UDZ03KE5) on cleaned KEYMARK points; tables only."
+series: "K3"
+rows: 0
+outer: 1
+jobs:
+  - name: "K3F1-A"
+    module: "simple.model"
+    units: [0]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models UDZ03KE5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 2000 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --no-max-ceiling --no-max-penalty --cv-range 0.01,0.045 --sources keymark --fix fw=3,hzs=1 --free ks,r0"
+    extra: ""
+  - name: "K3F1-B"
+    module: "simple.model"
+    units: [0]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models UDZ03KE5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 2000 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --no-max-ceiling --no-max-penalty --cv-range 0.01,0.045 --sources keymark --fix fw=3 --free ks,r0,hzs"
+    extra: ""
