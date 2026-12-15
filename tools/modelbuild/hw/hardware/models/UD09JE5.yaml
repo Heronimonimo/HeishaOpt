@@ -27,72 +27,72 @@ own_fit: []
 frequency_limits:
   - outdoor_c: -20
     min_hz: 19.0
-    max_hz: 77.0
+    max_hz: 80.0
     min_stable_hz: null
-    source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.298, p.396, p.419): 19 Hz at about 450 W; maximum: estimated from the fit (round FM1, set fm_js_aw: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 76.8 / 59.3 / 66.0 Hz, lowered in the cold at high water by kw 0.067, t0 4.5 C; the warm band capped at the mid band (the J's steps never rise with the outdoor temperature); owner, 14 Dec 2026: 'Estimate from the fits')"
+    source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.298, p.396, p.419): 19 Hz at about 450 W; maximum: estimated from the fit (round NH1, set nh1_js: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 79.8 / 74.7 / 66.8 Hz, lowered in the cold at high water by kw 0.065, t0 7.2 C; written by fitted_max.py: to 0.5 Hz, never rising with the outdoor temperature)"
     min_hz_confidence: "medium"
     max_hz_confidence: "low"
   - outdoor_c: -15
     min_hz: 19.0
-    max_hz: 77.0
+    max_hz: 80.0
     min_stable_hz: null
-    source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.298, p.396, p.419): 19 Hz at about 450 W; maximum: estimated from the fit (round FM1, set fm_js_aw: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 76.8 / 59.3 / 66.0 Hz, lowered in the cold at high water by kw 0.067, t0 4.5 C; the warm band capped at the mid band (the J's steps never rise with the outdoor temperature); owner, 14 Dec 2026: 'Estimate from the fits')"
+    source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.298, p.396, p.419): 19 Hz at about 450 W; maximum: estimated from the fit (round NH1, set nh1_js: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 79.8 / 74.7 / 66.8 Hz, lowered in the cold at high water by kw 0.065, t0 7.2 C; written by fitted_max.py: to 0.5 Hz, never rising with the outdoor temperature)"
     min_hz_confidence: "medium"
     max_hz_confidence: "low"
   - outdoor_c: -10
     min_hz: 19.0
-    max_hz: 77.0
+    max_hz: 80.0
     min_stable_hz: null
-    source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.298, p.396, p.419): 19 Hz at about 450 W; maximum: estimated from the fit (round FM1, set fm_js_aw: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 76.8 / 59.3 / 66.0 Hz, lowered in the cold at high water by kw 0.067, t0 4.5 C; the warm band capped at the mid band (the J's steps never rise with the outdoor temperature); owner, 14 Dec 2026: 'Estimate from the fits')"
+    source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.298, p.396, p.419): 19 Hz at about 450 W; maximum: estimated from the fit (round NH1, set nh1_js: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 79.8 / 74.7 / 66.8 Hz, lowered in the cold at high water by kw 0.065, t0 7.2 C; written by fitted_max.py: to 0.5 Hz, never rising with the outdoor temperature)"
     min_hz_confidence: "medium"
     max_hz_confidence: "low"
   - outdoor_c: -7
     min_hz: 19.0
-    max_hz: 77.0
+    max_hz: 80.0
     min_stable_hz: null
-    source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.298, p.396, p.419): 19 Hz at about 450 W; maximum: estimated from the fit (round FM1, set fm_js_aw: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 76.8 / 59.3 / 66.0 Hz, lowered in the cold at high water by kw 0.067, t0 4.5 C; the warm band capped at the mid band (the J's steps never rise with the outdoor temperature); owner, 14 Dec 2026: 'Estimate from the fits')"
+    source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.298, p.396, p.419): 19 Hz at about 450 W; maximum: estimated from the fit (round NH1, set nh1_js: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 79.8 / 74.7 / 66.8 Hz, lowered in the cold at high water by kw 0.065, t0 7.2 C; written by fitted_max.py: to 0.5 Hz, never rising with the outdoor temperature)"
     min_hz_confidence: "medium"
     max_hz_confidence: "low"
   - outdoor_c: -2
     min_hz: 19.0
-    max_hz: 59.5
+    max_hz: 74.5
     min_stable_hz: null
-    source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.298, p.396, p.419): 19 Hz at about 450 W; maximum: estimated from the fit (round FM1, set fm_js_aw: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 76.8 / 59.3 / 66.0 Hz, lowered in the cold at high water by kw 0.067, t0 4.5 C; the warm band capped at the mid band (the J's steps never rise with the outdoor temperature); owner, 14 Dec 2026: 'Estimate from the fits')"
+    source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.298, p.396, p.419): 19 Hz at about 450 W; maximum: estimated from the fit (round NH1, set nh1_js: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 79.8 / 74.7 / 66.8 Hz, lowered in the cold at high water by kw 0.065, t0 7.2 C; written by fitted_max.py: to 0.5 Hz, never rising with the outdoor temperature)"
     min_hz_confidence: "medium"
     max_hz_confidence: "low"
   - outdoor_c: 2
     min_hz: 19.0
-    max_hz: 59.5
+    max_hz: 74.5
     min_stable_hz: null
-    source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.298, p.396, p.419): 19 Hz at about 450 W; maximum: estimated from the fit (round FM1, set fm_js_aw: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 76.8 / 59.3 / 66.0 Hz, lowered in the cold at high water by kw 0.067, t0 4.5 C; the warm band capped at the mid band (the J's steps never rise with the outdoor temperature); owner, 14 Dec 2026: 'Estimate from the fits')"
+    source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.298, p.396, p.419): 19 Hz at about 450 W; maximum: estimated from the fit (round NH1, set nh1_js: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 79.8 / 74.7 / 66.8 Hz, lowered in the cold at high water by kw 0.065, t0 7.2 C; written by fitted_max.py: to 0.5 Hz, never rising with the outdoor temperature)"
     min_hz_confidence: "medium"
     max_hz_confidence: "low"
   - outdoor_c: 7
     min_hz: 19.0
-    max_hz: 59.5
+    max_hz: 67.0
     min_stable_hz: null
-    source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.298, p.396, p.419): 19 Hz at about 450 W; maximum: estimated from the fit (round FM1, set fm_js_aw: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 76.8 / 59.3 / 66.0 Hz, lowered in the cold at high water by kw 0.067, t0 4.5 C; the warm band capped at the mid band (the J's steps never rise with the outdoor temperature); owner, 14 Dec 2026: 'Estimate from the fits')"
+    source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.298, p.396, p.419): 19 Hz at about 450 W; maximum: estimated from the fit (round NH1, set nh1_js: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 79.8 / 74.7 / 66.8 Hz, lowered in the cold at high water by kw 0.065, t0 7.2 C; written by fitted_max.py: to 0.5 Hz, never rising with the outdoor temperature)"
     min_hz_confidence: "medium"
     max_hz_confidence: "low"
   - outdoor_c: 12
     min_hz: 19.0
-    max_hz: 59.5
+    max_hz: 67.0
     min_stable_hz: null
-    source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.298, p.396, p.419): 19 Hz at about 450 W; maximum: estimated from the fit (round FM1, set fm_js_aw: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 76.8 / 59.3 / 66.0 Hz, lowered in the cold at high water by kw 0.067, t0 4.5 C; the warm band capped at the mid band (the J's steps never rise with the outdoor temperature); owner, 14 Dec 2026: 'Estimate from the fits')"
+    source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.298, p.396, p.419): 19 Hz at about 450 W; maximum: estimated from the fit (round NH1, set nh1_js: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 79.8 / 74.7 / 66.8 Hz, lowered in the cold at high water by kw 0.065, t0 7.2 C; written by fitted_max.py: to 0.5 Hz, never rising with the outdoor temperature)"
     min_hz_confidence: "medium"
     max_hz_confidence: "low"
   - outdoor_c: 15
     min_hz: 19.0
-    max_hz: 59.5
+    max_hz: 67.0
     min_stable_hz: null
-    source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.298, p.396, p.419): 19 Hz at about 450 W; maximum: estimated from the fit (round FM1, set fm_js_aw: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 76.8 / 59.3 / 66.0 Hz, lowered in the cold at high water by kw 0.067, t0 4.5 C; the warm band capped at the mid band (the J's steps never rise with the outdoor temperature); owner, 14 Dec 2026: 'Estimate from the fits')"
+    source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.298, p.396, p.419): 19 Hz at about 450 W; maximum: estimated from the fit (round NH1, set nh1_js: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 79.8 / 74.7 / 66.8 Hz, lowered in the cold at high water by kw 0.065, t0 7.2 C; written by fitted_max.py: to 0.5 Hz, never rising with the outdoor temperature)"
     min_hz_confidence: "medium"
     max_hz_confidence: "low"
   - outdoor_c: 20
     min_hz: 19.0
-    max_hz: 59.5
+    max_hz: 67.0
     min_stable_hz: null
-    source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.298, p.396, p.419): 19 Hz at about 450 W; maximum: estimated from the fit (round FM1, set fm_js_aw: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 76.8 / 59.3 / 66.0 Hz, lowered in the cold at high water by kw 0.067, t0 4.5 C; the warm band capped at the mid band (the J's steps never rise with the outdoor temperature); owner, 14 Dec 2026: 'Estimate from the fits')"
+    source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.298, p.396, p.419): 19 Hz at about 450 W; maximum: estimated from the fit (round NH1, set nh1_js: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 79.8 / 74.7 / 66.8 Hz, lowered in the cold at high water by kw 0.065, t0 7.2 C; written by fitted_max.py: to 0.5 Hz, never rising with the outdoor temperature)"
     min_hz_confidence: "medium"
     max_hz_confidence: "low"
 reference_table:

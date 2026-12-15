@@ -101,6 +101,11 @@ By hand instead of step 4: download the artifacts, `python -m tools.modelbuild.p
    `--fit-max-models`; none for a low-confidence maximum with `--skip-low-maxhz`); `--no-max-ceiling`: the old rule.
    `--fit-max-models M,M`: those Models' maximum frequency is fitted (`fm_<code>_c/m/w` for outdoor ≤ −7 / −7..5 /
    ≥ 5 °C) instead of read from the Model file; their cells are pinned at it where `--pin-max` pins them.
+   **Every round that fits a maximum updates the Model files with it** (owner, 15 Dec 2026), in the same commit as
+   the kept set: `python -m tools.modelbuild.fitted_max --params simple/params/<set>.json --round <NAME> --write`.
+   It writes only rows whose maximum is the fit's own (`max_hz_confidence: low`, source "maximum: estimated from
+   the fit (...)"), to 0.5 Hz and never rising with the outdoor temperature; an owner's or a manual's maximum is
+   never overwritten. `tests/test_fitted_max.py` checks every such row against the set its source names.
 4. **Plausible?** No parameter at a bound (`fs_` 0.7–1.8, `pfac` 0.7–1.3, `cv` at its `--cv-range`
    ends, `fm_` 25–120) and the table electricity MAPE near the J's (SVA19: all points 7.0 % A, 7.7 % B). Then save the
    two sets as `simple/params/<name>_kmA.json` / `_kmB.json` and validate on the Series' public units (one
