@@ -109,6 +109,12 @@ By hand instead of step 4: download the artifacts, `python -m tools.modelbuild.p
    A known step in `frequency_max_steps` (an owner's or a manual's) is an upper bound, never a target: the fit
    always caps a point's frequency at it (whatever `--no-max-ceiling`, `--skip-low-maxhz` or `--max-steps`) and never
    pins a cell at it; a `--fit-max-models` Model keeps its known colder steps and fits its bands above them.
+   **The frequency log** (`hw/hardware/frequency_log/<SERIES>.yaml`, `frequency_log.py`, owner 16 Dec 2026) keeps
+   every reading behind those limits, one entry per source (kind cap / step / run / min / dhw / quiet / defrost /
+   start; status verified / snippet / unverified / manual), the weak and the contradicting included. A research
+   round imports its readings (`python -m tools.modelbuild.frequency_log import FILE.json --round FRn --date ...
+   --note ...`), `summary` shows them per Model and outdoor band, and the Model files change only where the log
+   supports it. `tests/test_frequency_log.py` validates every file.
 4. **Plausible?** No parameter at a bound (`fs_` 0.7–1.8, `pfac` 0.7–1.3, `cv` at its `--cv-range`
    ends, `fm_` 25–120) and the table electricity MAPE near the J's (SVA19: all points 7.0 % A, 7.7 % B). Then save the
    two sets as `simple/params/<name>_kmA.json` / `_kmB.json` and validate on the Series' public units (one

@@ -20,6 +20,9 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
   - OEM validation adds the Electronics explicitly.
   - No fitted flow scale (`hzs`, owner 15 Dec 2026): the refrigerant flow is displacement × the Series' rps per Hz (1.0); `--free hzs` and `--ds-flow` are gone and `build_maps` refuses a set fitted with an `hzs` other than 1.
   - `--defrost-heat`: defrosts cost heat (the unit runs at q / (1 − L)) instead of electricity; the map heat is net of defrosts. Round NH1 refits every Series this way, the defrost size set from the OEM units (J 0.2045, L 0.230; the other R32 Series the J's).
+  - The frequency log (`hw/hardware/frequency_log/<SERIES>.yaml`, `frequency_log.py`): every compressor-frequency
+    reading per Series with its source and status, appended per research round; FR0 holds the 79 readings behind
+    the frequency chart.
   - Known maximum steps are an upper bound in the fit as in the integration (`step_cap`): always a hard ceiling,
     never a value cells are pinned at. The split J 7 / 9 kW get the owners' step below -10 C (86 / 95 Hz); round UB1
     refits them (table electricity 5.45 -> 4.51 %), fitted maxima above the step 63.5 / 72.5 Hz.

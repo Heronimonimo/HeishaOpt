@@ -1,0 +1,321 @@
+# The frequency log of Series J (tools/modelbuild/frequency_log.py): every compressor-frequency reading
+# behind its Model files' frequency limits, also the weak and the contradicting. Research rounds append.
+
+series: "J"
+rounds:
+  - id: "FR0"
+    date: "2026-12-15"
+    note: "the readings collected 13-15 Dec 2026 for the frequency chart (charts/freq_ranges.html); outdoor_c as drawn there (a reading without a stated temperature drawn at its band's edge, see summary); status from the research notes"
+readings:
+  - model: "MDC05J3E5"
+    size_kw: null
+    kind: "cap"
+    hz: 59
+    outdoor_c: -5
+    water_c: null
+    source: "haustechnikdialog.de 262750"
+    who: "MIKA.HH"
+    date: "Jan 2024"
+    status: "verified"
+    round: "FR0"
+    summary: "at -4 C and colder max 59 Hz (software)"
+  - model: "MDC05J3E5"
+    size_kw: null
+    kind: "cap"
+    hz: 49
+    outdoor_c: -1
+    water_c: null
+    source: "haustechnikdialog.de 262750"
+    who: "MIKA.HH"
+    date: "Jan 2024"
+    status: "verified"
+    round: "FR0"
+    summary: "warmer than -4 C max 49 Hz"
+  - model: "MDC05J3E5"
+    size_kw: null
+    kind: "cap"
+    hz: 57
+    outdoor_c: -3
+    water_c: null
+    source: "haustechnikdialog.de 262869"
+    who: null
+    date: "Jan 2023"
+    status: "verified"
+    round: "FR0"
+    summary: "max 57 Hz from -3 C instead of 47"
+  - model: "MDC05J3E5"
+    size_kw: null
+    kind: "cap"
+    hz: 47
+    outdoor_c: 0
+    water_c: null
+    source: "haustechnikdialog.de 262869"
+    who: null
+    date: "Dec 2023"
+    status: "verified"
+    round: "FR0"
+    summary: "reading -2 at 0-1 C outside: max 47 Hz"
+  - model: "MDC05J3E5"
+    size_kw: null
+    kind: "cap"
+    hz: 35
+    outdoor_c: 6
+    water_c: null
+    source: "haustechnikdialog.de 271553"
+    who: "jens68"
+    date: "Nov 2023"
+    status: "verified"
+    round: "FR0"
+    summary: "three steps seen: above ~4 C 35 Hz, 4 C 45 Hz, -2 C 55 Hz (degrees approximate)"
+  - model: "MDC05J3E5"
+    size_kw: null
+    kind: "cap"
+    hz: 45
+    outdoor_c: 3
+    water_c: null
+    source: "haustechnikdialog.de 271553"
+    who: "jens68"
+    date: "Nov 2023"
+    status: "verified"
+    round: "FR0"
+    summary: "about 4 C: 45 Hz"
+  - model: "MDC05J3E5"
+    size_kw: null
+    kind: "cap"
+    hz: 55
+    outdoor_c: -3
+    water_c: null
+    source: "haustechnikdialog.de 271553"
+    who: "jens68"
+    date: "Nov 2023"
+    status: "verified"
+    round: "FR0"
+    summary: "about -2 C: 55 Hz"
+  - model: "MDC05J3E5"
+    size_kw: null
+    kind: "run"
+    hz: 59
+    outdoor_c: -6
+    water_c: null
+    source: "tweakers.net 2178982"
+    who: "Murkmans"
+    date: "Jan 2024"
+    status: "verified"
+    round: "FR0"
+    summary: "running at 59 Hz at -6 C"
+  - model: "MDC05J3E5"
+    size_kw: null
+    kind: "min"
+    hz: 19.5
+    outdoor_c: 10
+    water_c: null
+    source: "haustechnikdialog.de 271553 and others (5+ owners)"
+    who: null
+    date: null
+    status: "verified"
+    round: "FR0"
+    summary: "19-20 Hz at any outdoor temperature"
+  - model: "MDC07J3E5"
+    size_kw: null
+    kind: "cap"
+    hz: 49
+    outdoor_c: 6
+    water_c: null
+    source: "haustechnikdialog.de 271553"
+    who: "koniu12"
+    date: "Nov 2023"
+    status: "verified"
+    round: "FR0"
+    summary: "at most 49 Hz down to 5 C, house short of heat"
+  - model: "MDC07J3E5"
+    size_kw: null
+    kind: "cap"
+    hz: 69
+    outdoor_c: 3
+    water_c: null
+    source: "haustechnikdialog.de 271553"
+    who: "koniu12"
+    date: "Nov 2023"
+    status: "verified"
+    round: "FR0"
+    summary: "jumps to 69 Hz at 4 C"
+  - model: "MDC07J3E5"
+    size_kw: null
+    kind: "cap"
+    hz: 68
+    outdoor_c: -3
+    water_c: null
+    source: "haustechnikdialog.de 257328 (search snippet)"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR0"
+    summary: "up to -3 C max 68 Hz"
+  - model: "MDC07J3E5"
+    size_kw: null
+    kind: "cap"
+    hz: 78
+    outdoor_c: -5
+    water_c: null
+    source: "haustechnikdialog.de 257328 (search snippet)"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR0"
+    summary: "from -4 C max 78 Hz"
+  - model: "MDC09J3E5"
+    size_kw: null
+    kind: "cap"
+    hz: 77
+    outdoor_c: -9
+    water_c: null
+    source: "haustechnikdialog.de 257328"
+    who: "Panasonicu"
+    date: "Dec 2022"
+    status: "verified"
+    round: "FR0"
+    summary: "max 77 Hz, raised to 89 Hz at -10 C (\"magic limit\")"
+  - model: "MDC09J3E5"
+    size_kw: null
+    kind: "cap"
+    hz: 89
+    outdoor_c: -10
+    water_c: null
+    source: "haustechnikdialog.de 257328"
+    who: "Panasonicu"
+    date: "Dec 2022"
+    status: "verified"
+    round: "FR0"
+    summary: "89 Hz at -10 C"
+  - model: "MDC09J3E5"
+    size_kw: null
+    kind: "cap"
+    hz: 78
+    outdoor_c: -3
+    water_c: null
+    source: "tweakers.net 2178982"
+    who: "Thorsd"
+    date: "Dec 2023"
+    status: "verified"
+    round: "FR0"
+    summary: "between defrosts at max, 78 Hz; higher below -5 C"
+  - model: "MDC09J3E5"
+    size_kw: null
+    kind: "cap"
+    hz: 90
+    outdoor_c: -6
+    water_c: null
+    source: "tweakers.net 2233488"
+    who: "Thorsd"
+    date: "Dec 2026"
+    status: "verified"
+    round: "FR0"
+    summary: "at -5 C the compressor may go to 90 Hz"
+  - model: "MDC09J3E5"
+    size_kw: null
+    kind: "cap"
+    hz: 76
+    outdoor_c: -2
+    water_c: null
+    source: "tweakers.net 2178982"
+    who: "BarryH"
+    date: "Jan 2026"
+    status: "verified"
+    round: "FR0"
+    summary: "above -4 C 76 Hz is the max"
+  - model: "MDC09J3E5"
+    size_kw: null
+    kind: "cap"
+    hz: 90
+    outdoor_c: -7
+    water_c: null
+    source: "tweakers.net 2178982"
+    who: "RichieB"
+    date: "Dec 2025"
+    status: "verified"
+    round: "FR0"
+    summary: "at -7 C the 9J can go to 90 Hz"
+  - model: "MDC09J3E5"
+    size_kw: null
+    kind: "run"
+    hz: 77
+    outdoor_c: 0
+    water_c: null
+    source: "haustechnikdialog.de 257328"
+    who: "mieschc"
+    date: "Nov 2022"
+    status: "verified"
+    round: "FR0"
+    summary: "unlimited, starts at 0 C with 77 Hz"
+  - model: "MDC09J3E5"
+    size_kw: null
+    kind: "run"
+    hz: 58
+    outdoor_c: 11
+    water_c: null
+    source: "tweakers.net 2180676"
+    who: "nokiaan958GB"
+    date: "Dec 2025"
+    status: "verified"
+    round: "FR0"
+    summary: "heating start at +11 C with at least 58 Hz, ~9 kW"
+  - model: "MDC09J3E5"
+    size_kw: null
+    kind: "dhw"
+    hz: 60
+    outdoor_c: 18
+    water_c: null
+    source: "tweakers.net 2178982"
+    who: "Thorsd"
+    date: "Jul 2024"
+    status: "verified"
+    round: "FR0"
+    summary: "hot water, outlet 59 C, ~60 Hz"
+  - model: "MDC05J3E5"
+    size_kw: null
+    kind: "cap"
+    hz: 68.5
+    outdoor_c: -12
+    water_c: null
+    source: "developer's own HeishaMon 5J"
+    who: null
+    date: null
+    status: "verified"
+    round: "FR0"
+    summary: "69 Hz at a reading of -11 C and colder"
+  - model: "MDC05J3E5"
+    size_kw: null
+    kind: "cap"
+    hz: 58.6
+    outdoor_c: -7.5
+    water_c: null
+    source: "developer's own HeishaMon 5J"
+    who: null
+    date: null
+    status: "verified"
+    round: "FR0"
+    summary: "hourly mean 58.6 Hz held at -10..-5 C"
+  - model: "MDC05J3E5"
+    size_kw: null
+    kind: "run"
+    hz: 50
+    outdoor_c: 0.5
+    water_c: null
+    source: "developer's own HeishaMon 5J"
+    who: null
+    date: null
+    status: "verified"
+    round: "FR0"
+    summary: "47-50 Hz at -3..+4 C, never above 50 in an hour"
+  - model: "MDC05J3E5"
+    size_kw: null
+    kind: "run"
+    hz: 35.4
+    outdoor_c: 6.5
+    water_c: null
+    source: "developer's own HeishaMon 5J"
+    who: null
+    date: null
+    status: "verified"
+    round: "FR0"
+    summary: "33.5-35.4 Hz at +5..+8 C"
