@@ -2,7 +2,7 @@
 # Contribute a missing value with the "Hardware data" issue form or a pull request (sources required).
 model: "WH-UDZ03KE5"
 code: "UDZ03KE5"
-series: "K"
+series: "K3"
 capacity_kw:
   value: 3.2
   source: "model code"

@@ -1,13 +1,13 @@
 # A Series file (ADR-0001, ADR-0004): every value with its source; an unknown value is null with a note.
 # Contribute a missing value with the "Hardware data" issue form or a pull request (sources required).
 series: "K"
-name: "Aquarea K generation split STD (WH-UDZ..KE5 outdoor unit, refrigerant circuit split: plate exchanger indoors)"
-models: ["UDZ03KE5", "UDZ05KE5", "UDZ07KE5", "UDZ09KE5"]
+name: "Aquarea K generation split STD 5/7/9 kW (WH-UDZ05/07/09KE5 outdoor unit, refrigerant circuit split: plate exchanger indoors)"
+models: ["UDZ05KE5", "UDZ07KE5", "UDZ09KE5"]
 refrigerant:
   value: "R32"
   source: "Panasonic Aquarea range 2025/2026 catalogue (K Series, R32)"
 compressor:
-  value: "Panasonic 9RD220XBC21, 22.0 cm3 (UDZ05/07/09KE5); the UDZ03KE5 has a 9RD138ZAB21 (13.8 cm3, its Model file)"
+  value: "Panasonic 9RD220XBC21, 22.0 cm3 (UDZ05/07/09KE5; the 3 kW UDZ03KE5 is Series K3)"
   source: "Panasonic service manual PAPAMY2306062CE (WH-SDC0309K3E5/K6E5 + WH-UDZ03/05/07/09KE5) p.81, p.319, p.321 (UDZ05/07/09KE5 parts lists); displacement decoded from the part number (<refrigerant digit><family>D<cm3 x 10>, as 9JD420 = 42.0 cm3)"
 operating_range:
   heating:
