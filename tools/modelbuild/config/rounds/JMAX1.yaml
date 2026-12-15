@@ -1,0 +1,35 @@
+# Round JMAX1 (15 Dec 2026, owner): the J refitted with the Model files' maximum frequency steps (dev 51d5874: 7J 78.5 /
+# 68.5 / 48.5 Hz, 9J 98.5 / 88.5 / 78.5 / 68.5 / 58.5 Hz). Run locally (owner). Three variants against AUX1-J-B
+# (aux1_j_b: KEYMARK only, the maximum not seen by the fit):
+#   b: Panasonic heat counted as well (its electricity a check only, ADR-0010), every point that would need more than
+#      its Model's maximum computed at the maximum (ceiling), no penalty: the full-output points stay at or below it;
+#   c: b with every full-output point (Panasonic below 98 % of nominal, KEYMARK at capacity) computed AT its maximum
+#      (--pin-max below).
+# Scored alike (every point capped at the file maximum), whole unit, mean |error| / bias %: KEYMARK electricity
+# aux1_j_b 5.89 / +1.0, b 6.03 / +1.3, c 6.92 / +0.1; Panasonic electricity 5.65 / -2.1, 5.25 / -1.4, 11.49 / -7.8;
+# points needing more than their maximum 16 / 10 / 40. c: the Panasonic full-output cells are reached below the
+# maximum step (7J at -20 C: 70-76 Hz), forcing them to it breaks the fit. Kept: b (jmax1_j_b); implied frequencies
+# 2-4 Hz below aux1_j_b. c not kept (its set not stored).
+round: "JMAX1"
+props: "coolprop"
+note: "JMAX1 (15 Dec 2026): J refit with the file maximum steps as a ceiling (b, kept: jmax1_j_b) and pinned at them (c); tables only."
+series: "J"
+rows: 0
+outer: 1
+jobs:
+  - name: "JMAX1-J-B"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 2000 --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --fan-tie 1.0 --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --km-fix --cv-range 0.01,0.045 --fix fw=3 --free ks,r0,hzs --sources all --max-steps file --no-max-penalty"
+    extra: ""
+  - name: "JMAX1-J-C"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 2000 --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --fan-tie 1.0 --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --km-fix --cv-range 0.01,0.045 --fix fw=3 --free ks,r0,hzs --sources all --max-steps file --no-max-penalty --pin-max below"
+    extra: ""
