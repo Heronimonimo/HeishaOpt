@@ -9,6 +9,26 @@ refrigerant:
 compressor:
   value: "Panasonic 5JD420XBA22 (E8) / 5JD420XCA22 (E5), 42.0 cm3 (as the T-CAP H monobloc 9/12)"
   source: "Panasonic service manual PAPAMY1711064CE (WH-ADC0916H9E8 + WH-UD09/12/16HE8, WH-UX09/12/16HE8, WH-UQ09/12/16HE8) p.70, p.258, p.268 (E8); Panasonic service manual PAPAMY2104016CE (WH-ADC1216H6E5C + WH-UD12/16HE5, WH-UX09/12HE5) p.50, p.257 (E5); displacement decoded from the part number (<refrigerant digit><family>D<cm3 x 10>, as 9JD420 = 42.0 cm3)"
+# The operating range (frequency research FR1, 16 Dec 2026; the planning manual and brochures disagree for the T-CAP H:
+# the service manual where read, else the planning manual)
+operating_range:
+  heating:
+    outdoor_c:
+      min: -28
+      max: 35
+      source: "Panasonic service manual WH-SXC09H3E5/SXC12H6E5 + WH-UX09HE5/UX12HE5 (manualslib.com 2320419) p.4 and the T-CAP H split brochures (PL 2020, DK 2018): heating ambient -28 / 35 C (the planning manual p.23: -20)"
+    outlet_c:
+      min: 20
+      max:
+        - outdoor_c: -15
+          max: 55
+        - outdoor_c: -10
+          max: 60
+      source: "the same service manual p.4 (table garbled in the text view): water outlet 20 / 55 C below outdoor -15 C, 20 / 60 C above -10 C, as the T-CAP K"
+    flow_lpm:
+      min: 11
+      max: 41
+      source: "minimum: the UK installation manual H 2020V11 (snippet, frequency research FR1): H62 below 11 l/min on twin-fan units; maximum: none published, so the J's rule (owner): the largest Model's rated flow (UX12 34.4 l/min) x about 1.2"
 frequency_grid_outdoor_c: [-20, -15, -10, -7, -2, 2, 7, 12, 15, 20]
 constants:
   compressor_displacement_m3:

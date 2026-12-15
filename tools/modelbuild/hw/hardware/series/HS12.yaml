@@ -9,6 +9,22 @@ refrigerant:
 compressor:
   value: "Panasonic 5JD420XBA22 (E8) / 5JD420XCA22 (E5), 42.0 cm3"
   source: "Panasonic service manual PAPAMY1711064CE (WH-ADC0916H9E8 + WH-UD09/12/16HE8, WH-UX09/12/16HE8, WH-UQ09/12/16HE8) p.72, p.278 (E8); Panasonic service manual PAPAMY2104016CE (WH-ADC1216H6E5C + WH-UD12/16HE5, WH-UX09/12HE5) p.49, p.252 (E5); displacement decoded from the part number (<refrigerant digit><family>D<cm3 x 10>, as 9JD420 = 42.0 cm3)"
+# The operating range (frequency research FR1, 16 Dec 2026; the planning manual and brochures disagree for the T-CAP H:
+# the service manual where read, else the planning manual)
+operating_range:
+  heating:
+    outdoor_c:
+      min: -20
+      max: 35
+      source: "Panasonic service manual WH-ADC0916H9E8 (UD09/12/16HE8; manualslib.com 2320418) pp.3,6,9 and WH-SDC09H3E8/12H9E8/16H9E8 (manualslib.com 2320430) p.7: heating ambient -20 / 35 C"
+    outlet_c:
+      min: 20
+      max: 55
+      source: "the same service manuals: water outlet heating 20 / 55 C (the planning manual p.22: 25 / 55)"
+    flow_lpm:
+      min: 11
+      max: 55
+      source: "minimum: the UK installation manual H 2020V11 (snippet, frequency research FR1): H62 below 11 l/min on twin-fan units; maximum: none published, so the J's rule (owner): the largest Model's rated flow (UD16 45.9 l/min) x about 1.2"
 frequency_grid_outdoor_c: [-20, -15, -10, -7, -2, 2, 7, 12, 15, 20]
 constants:
   compressor_displacement_m3:

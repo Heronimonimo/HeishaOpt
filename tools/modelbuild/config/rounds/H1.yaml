@@ -1,0 +1,55 @@
+# Round H1 (16 Dec 2026, owner: "See if there are other models and series with keymark and user data that we can add, if
+# so do it"): the H generation (R410A) Series with HP KEYMARK certificates and Panasonic tables, new Series: HS12 (split
+# 12/16 kW, UD12/16HE5/E8), TCH (T-CAP monobloc 9/12, MXC09H3E8 / MXC12H9E8), TCHS (T-CAP split 9/12, UX09/12HE5/E8,
+# UQ09/12HE8), TCHS16 (T-CAP split 16, UX16HE8 / UQ16HE8). Operating range, maximum current and the pump's rated flow and
+# internal pressure drop from Panasonic manuals (research FR1, 16 Dec 2026). Owner frequency data is thin
+# (frequency_log): the minimum is the T-CAPs' (19.5 Hz, 35 Hz at and below +2 C; HS12 19.5 Hz). A fit of the maximum
+# (--fit-max-models, sets h1_*) was not identified for the T-CAP H (25-120 Hz at its bounds), so their maximum is the
+# T-CAP J's by analogy (12 kW 82 / 68 / 46 Hz, the 9 kW x 9/12, the 16 kW as the T-CAP J 16), HS12's the fit's cold and
+# mid bands (63-71 / 54-62 Hz, the warm band as the mid). Then refitted under those maxima on the T-CAP J's NH1 recipe
+# (KEYMARK sources, ks and r0 free; with kw, t0 free and all sources no better). Run locally. Whole unit, mean |error| /
+# bias %, KEYMARK / Panasonic:
+#   HS12    h2_hs12_t    4.24 / -0.1    7.89 / -5.7
+#   TCH     h2_tch_t     9.97 / +0.8    9.14 / +3.9
+#   TCHS    h2_tchs_t    8.01 / +0.2    7.53 / +4.9
+#   TCHS16  h2_tchs16_t  2.74 / +0.7    6.21 / +1.8
+# UD09HE8 (Panasonic only: no KEYMARK standby power) is not fitted.
+round: "H1"
+props: "coolprop"
+note: "H1 (16 Dec 2026): the H generation Series with KEYMARK (HS12, TCH, TCHS, TCHS16), new; maxima by analogy."
+series: "HS12"
+rows: 0
+outer: 1
+jobs:
+  - name: "H1-HS12"
+    module: "simple.model"
+    units: [0]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models UD12HE5,UD12HE8,UD16HE5,UD16HE8 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 2000 --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --cv-range 0.01,0.045 --defrost-heat --skip-low-maxhz --no-max-ceiling --no-max-penalty --fix fw=3,d=0.2045 --sources keymark --free ks,r0"
+    extra: ""
+  - name: "H1-TCH"
+    module: "simple.model"
+    units: [0]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MXC09H3E8,MXC12H9E8 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 2000 --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --cv-range 0.01,0.045 --defrost-heat --skip-low-maxhz --no-max-ceiling --no-max-penalty --fix fw=3,d=0.2045 --sources keymark --free ks,r0"
+    extra: ""
+  - name: "H1-TCHS"
+    module: "simple.model"
+    units: [0]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models UX09HE5,UX09HE8,UX12HE5,UX12HE8,UQ09HE8,UQ12HE8 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 2000 --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --cv-range 0.01,0.045 --defrost-heat --skip-low-maxhz --no-max-ceiling --no-max-penalty --fix fw=3,d=0.2045 --sources keymark --free ks,r0"
+    extra: ""
+  - name: "H1-TCHS16"
+    module: "simple.model"
+    units: [0]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models UQ16HE8,UX16HE8 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 2000 --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --cv-range 0.01,0.045 --defrost-heat --skip-low-maxhz --no-max-ceiling --no-max-penalty --fix fw=3,d=0.2045 --sources keymark --free ks,r0"
+    extra: ""

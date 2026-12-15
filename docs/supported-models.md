@@ -26,18 +26,18 @@ Every heat pump Model HeishaMon supports (43), one row per outdoor / monobloc un
 | MDC09H3E5 | H | 9 | monobloc | — | ✅ | — | — | — | — |
 | UD09HE5 | H | 9 | split | — | ✅ | — | — | — | — |
 | UD09HE8 | H | 9 | split | — | ✅ | — | — | — | — |
-| UD12HE5 | H | 12 | split (all-in-one indoor) | — | ✅ | ✅ | — | — | — |
-| UD12HE8 | H | 12 | split | — | ✅ | ✅ | — | — | — |
-| UQ09HE8 | H (T-CAP Super Quiet) | 9 | split | — | ✅ | ✅ | — | — | — |
-| UQ12HE8 | H (T-CAP Super Quiet) | 12 | split | — | ✅ | ✅ | — | — | — |
-| UQ16HE8 | H (T-CAP Super Quiet) | 16 | split | — | ✅ | ✅ | — | — | — |
+| UD12HE5 | H | 12 | split (all-in-one indoor) | — | ✅ | ✅ | ✅ | — | — |
+| UD12HE8 | H | 12 | split | — | ✅ | ✅ | ✅ | — | — |
+| UQ09HE8 | H (T-CAP Super Quiet) | 9 | split | — | ✅ | ✅ | ✅ | — | — |
+| UQ12HE8 | H (T-CAP Super Quiet) | 12 | split | — | ✅ | ✅ | ✅ | — | — |
+| UQ16HE8 | H (T-CAP Super Quiet) | 16 | split | — | ✅ | ✅ | ✅ | — | — |
 | MXC09H3E5 | H (T-CAP) | 9 | monobloc | — | — | — | — | — | — |
-| UX09HE5 | H (T-CAP) | 9 | split | — | ✅ | ✅ | — | — | — |
-| UX09HE8 | H (T-CAP) | 9 | split | — | ✅ | ✅ | — | — | — |
-| MXC12H9E8 | H (T-CAP) | 12 | monobloc | — | ✅ | ✅ | — | — | — |
-| UX12HE5 | H (T-CAP) | 12 | split | — | ✅ | ✅ | — | — | — |
-| UX12HE8 | H (T-CAP) | 12 | split | — | ✅ | ✅ | — | — | — |
-| UX16HE8 | H (T-CAP) | 16 | split | — | ✅ | ✅ | — | — | — |
+| UX09HE5 | H (T-CAP) | 9 | split | — | ✅ | ✅ | ✅ | — | — |
+| UX09HE8 | H (T-CAP) | 9 | split | — | ✅ | ✅ | ✅ | — | — |
+| MXC12H9E8 | H (T-CAP) | 12 | monobloc | — | ✅ | ✅ | ✅ | — | — |
+| UX12HE5 | H (T-CAP) | 12 | split | — | ✅ | ✅ | ✅ | — | — |
+| UX12HE8 | H (T-CAP) | 12 | split | — | ✅ | ✅ | ✅ | — | — |
+| UX16HE8 | H (T-CAP) | 16 | split | — | ✅ | ✅ | ✅ | — | — |
 | UD03JE5 | J | 3.2 | split (all-in-one indoor) | — | ✅ | ✅ | ✅ | — | — |
 | UD05JE5 | J | 5 | split (all-in-one indoor) | — | ✅ | ✅ | ✅ | — | — |
 | UD07JE5 | J | 7 | split | — | ✅ | ✅ | ✅ | — | — |
