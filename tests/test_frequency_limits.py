@@ -182,3 +182,8 @@ assert FL.step_at(fu, -10) == 78.5 and FL.step_at(fu, -3) == 68.5 and FL.step_at
 U = {r["outdoor_c"]: r for r in FL.resolve(None, None, None, GRID, UNK)}
 assert [U[g]["max_hz"] for g in GRID[:5]] == [78.5] * 4 + [68.5] and U[7]["max_hz"] is None, U
 print("unknown warmest step ok")
+
+# --- R290: the maximum kept as found (no monotonic raise), R410A / R32 raised
+dip = [{"outdoor_c": g, "min_hz": 19.5, "max_hz": {-10: 63.0, -7: 63.0}.get(g, 68.0), "source": "x"} for g in GRID]
+assert {r["outdoor_c"]: r for r in FL.resolve(dip, None, None, GRID, monotonic=False)}[-7]["max_hz"] == 63.0
+assert {r["outdoor_c"]: r for r in FL.resolve(dip, None, None, GRID)}[-7]["max_hz"] >= 68.0

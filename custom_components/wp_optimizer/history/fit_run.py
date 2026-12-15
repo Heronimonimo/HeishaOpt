@@ -377,6 +377,12 @@ class LocalFit(Part):
             return None
         return list(fr["grid"]), fr.get("model_rows"), fr.get("series_rows"), fr.get("max_steps")
 
+    def _max_monotonic(self) -> bool:
+        """Whether this Model's maximum frequency never decreases as it gets colder (R410A / R32; an R290 unit may dip;
+        the manifest's frequency.max_monotonic, missing: yes)."""
+        fr = (MF.entry_for(getattr(self, "model_code", None)) or {}).get("frequency") or {}
+        return fr.get("max_monotonic", True) is not False
+
     async def _hourly_freq_rows(self) -> list[dict]:
         """The recorder's hourly statistics for the frequency limits (frequency_limits.learn with hourly rows): the
         compressor's hourly mean and spread, the unit's own outdoor reading, hot water, the backup heater, the heat."""
@@ -403,8 +409,9 @@ class LocalFit(Part):
             return
         grid, mrows, srows, msteps = files
         rows = await self._hourly_freq_rows()
-        learned = await self.hass.async_add_executor_job(FL.learn, rows, grid, 3600.0, self.coord.unit_map.run_hz())
-        res = FL.resolve(mrows, srows, learned, grid, msteps)
+        mono = self._max_monotonic()
+        learned = await self.hass.async_add_executor_job(FL.learn, rows, grid, 3600.0, self.coord.unit_map.run_hz(), mono)
+        res = FL.resolve(mrows, srows, learned, grid, msteps, mono)
         self.freq_limits = {"rows": res, "learned": learned, "status": FL.status(res), "at": _time.time(),
                             "period": (dt_util.utc_from_timestamp(rows[0]["ts"]).date().isoformat(),
                                        dt_util.utc_from_timestamp(rows[-1]["ts"]).date().isoformat()) if rows else None}
@@ -418,7 +425,7 @@ class LocalFit(Part):
             if not files:
                 return None
             grid, mrows, srows, msteps = files
-            res = FL.resolve(mrows, srows, None, grid, msteps)
+            res = FL.resolve(mrows, srows, None, grid, msteps, self._max_monotonic())
             lim = self.freq_limits = {"rows": res, "learned": None, "status": FL.status(res), "at": None,
                                       "period": None}
         return lim
@@ -433,7 +440,8 @@ class LocalFit(Part):
             raise ValueError("the hardware-data export needs a supported Model (its frequency grid is in the manifest)")
         grid = files[0]
         rows = await self._hourly_freq_rows()
-        learned = lim.get("learned") or await self.hass.async_add_executor_job(FL.learn, rows, grid, 3600.0, self.coord.unit_map.run_hz())
+        learned = lim.get("learned") or await self.hass.async_add_executor_job(FL.learn, rows, grid, 3600.0, self.coord.unit_map.run_hz(),
+                                                                               self._max_monotonic())
         hourly = await self.hass.async_add_executor_job(FL.hourly_max, rows, 3600.0, self.coord.unit_map.run_hz())
         return FL.export_yaml(self.model_code, _integration_version(), lim.get("period"), learned, hourly)
 

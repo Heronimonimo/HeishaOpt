@@ -18,75 +18,99 @@ backup_heater:
     note: "in the indoor unit (hydraulic split): its code is not part of the outdoor model"
 frequency_limits:
   - outdoor_c: -20
-    min_hz: 16.5
+    min_hz: 35.0
     max_hz: 64.0
     min_stable_hz: null
-    source: "minimum: owner reports, 5+ independent (photovoltaikforum.com threads 219455 p.7-10 and 189605 #33.705; akkudoktor.net 35024 #144): 16 Hz; set per board in software (an L7 with an L5 board runs at 16 Hz); set to 16.5 Hz (05) / 19.5 Hz (07) by the owner, 12 Dec 2026: the steps are x.5 Hz (HeishaMon reports whole Hz), as the J; KEYMARK min-load points confirm the 05's lower minimum (about 0.90 × the 07's heat at the same conditions, 10 comparable C/D-bin points) and the 07 ≈ 09 (0.97-1.04); maximum: one well-informed owner (photovoltaikforum.com threads 219455 and 189605 #33.886-890): 55 Hz above -10 C, 64 Hz at -10 C and colder"
-    min_hz_confidence: "high"
-    max_hz_confidence: "medium"
+    source: "heating limits on the unit's own outdoor reading (R290 L Series, research 15 Dec 2026; hot water runs higher: about 56-70 Hz, up to 95 Hz for immediate hot water; quiet levels and Powerful are not in these limits); minimum: schnuppepampe / dnoermann photovoltaikforum.com 189605 #27.703 / #27.728 (2026-01): 35 Hz at -10 C and colder (threshold -10 or -11 C); maximum: frequency_max_steps"
+    min_hz_confidence: "medium"
+    max_hz_confidence: "low"
   - outdoor_c: -15
-    min_hz: 16.5
+    min_hz: 35.0
     max_hz: 64.0
     min_stable_hz: null
-    source: "minimum: owner reports, 5+ independent (photovoltaikforum.com threads 219455 p.7-10 and 189605 #33.705; akkudoktor.net 35024 #144): 16 Hz; set per board in software (an L7 with an L5 board runs at 16 Hz); set to 16.5 Hz (05) / 19.5 Hz (07) by the owner, 12 Dec 2026: the steps are x.5 Hz (HeishaMon reports whole Hz), as the J; KEYMARK min-load points confirm the 05's lower minimum (about 0.90 × the 07's heat at the same conditions, 10 comparable C/D-bin points) and the 07 ≈ 09 (0.97-1.04); maximum: one well-informed owner (photovoltaikforum.com threads 219455 and 189605 #33.886-890): 55 Hz above -10 C, 64 Hz at -10 C and colder"
-    min_hz_confidence: "high"
-    max_hz_confidence: "medium"
+    source: "heating limits on the unit's own outdoor reading (R290 L Series, research 15 Dec 2026; hot water runs higher: about 56-70 Hz, up to 95 Hz for immediate hot water; quiet levels and Powerful are not in these limits); minimum: schnuppepampe / dnoermann photovoltaikforum.com 189605 #27.703 / #27.728 (2026-01): 35 Hz at -10 C and colder (threshold -10 or -11 C); maximum: frequency_max_steps"
+    min_hz_confidence: "medium"
+    max_hz_confidence: "low"
   - outdoor_c: -10
-    min_hz: 16.5
-    max_hz: 64.0
+    min_hz: 35.0
+    max_hz: 52.0
     min_stable_hz: null
-    source: "minimum: owner reports, 5+ independent (photovoltaikforum.com threads 219455 p.7-10 and 189605 #33.705; akkudoktor.net 35024 #144): 16 Hz; set per board in software (an L7 with an L5 board runs at 16 Hz); set to 16.5 Hz (05) / 19.5 Hz (07) by the owner, 12 Dec 2026: the steps are x.5 Hz (HeishaMon reports whole Hz), as the J; KEYMARK min-load points confirm the 05's lower minimum (about 0.90 × the 07's heat at the same conditions, 10 comparable C/D-bin points) and the 07 ≈ 09 (0.97-1.04); maximum: one well-informed owner (photovoltaikforum.com threads 219455 and 189605 #33.886-890): 55 Hz above -10 C, 64 Hz at -10 C and colder"
-    min_hz_confidence: "high"
+    source: "heating limits on the unit's own outdoor reading (R290 L Series, research 15 Dec 2026; hot water runs higher: about 56-70 Hz, up to 95 Hz for immediate hot water; quiet levels and Powerful are not in these limits); minimum: schnuppepampe / dnoermann photovoltaikforum.com 189605 #27.703 / #27.728 (2026-01): 35 Hz at -10 C and colder (threshold -10 or -11 C); maximum: frequency_max_steps"
+    min_hz_confidence: "medium"
     max_hz_confidence: "medium"
   - outdoor_c: -7
-    min_hz: 16.5
-    max_hz: 55.0
+    min_hz: 25.0
+    max_hz: 52.0
     min_stable_hz: null
-    source: "minimum: owner reports, 5+ independent (photovoltaikforum.com threads 219455 p.7-10 and 189605 #33.705; akkudoktor.net 35024 #144): 16 Hz; set per board in software (an L7 with an L5 board runs at 16 Hz); set to 16.5 Hz (05) / 19.5 Hz (07) by the owner, 12 Dec 2026: the steps are x.5 Hz (HeishaMon reports whole Hz), as the J; KEYMARK min-load points confirm the 05's lower minimum (about 0.90 × the 07's heat at the same conditions, 10 comparable C/D-bin points) and the 07 ≈ 09 (0.97-1.04); maximum: one well-informed owner (photovoltaikforum.com threads 219455 and 189605 #33.886-890): 55 Hz above -10 C, 64 Hz at -10 C and colder"
+    source: "heating limits on the unit's own outdoor reading (R290 L Series, research 15 Dec 2026; hot water runs higher: about 56-70 Hz, up to 95 Hz for immediate hot water; quiet levels and Powerful are not in these limits); minimum: hangloose_stromer #27.848, schnuppepampe #27.703, dnoermann #27.728 (photovoltaikforum.com 189605, 2026-01): 25 Hz at -4 C and colder; maximum: frequency_max_steps"
     min_hz_confidence: "high"
     max_hz_confidence: "medium"
   - outdoor_c: -2
     min_hz: 16.5
-    max_hz: 55.0
+    max_hz: 49.0
     min_stable_hz: null
-    source: "minimum: owner reports, 5+ independent (photovoltaikforum.com threads 219455 p.7-10 and 189605 #33.705; akkudoktor.net 35024 #144): 16 Hz; set per board in software (an L7 with an L5 board runs at 16 Hz); set to 16.5 Hz (05) / 19.5 Hz (07) by the owner, 12 Dec 2026: the steps are x.5 Hz (HeishaMon reports whole Hz), as the J; KEYMARK min-load points confirm the 05's lower minimum (about 0.90 × the 07's heat at the same conditions, 10 comparable C/D-bin points) and the 07 ≈ 09 (0.97-1.04); maximum: one well-informed owner (photovoltaikforum.com threads 219455 and 189605 #33.886-890): 55 Hz above -10 C, 64 Hz at -10 C and colder"
+    source: "heating limits on the unit's own outdoor reading (R290 L Series, research 15 Dec 2026; hot water runs higher: about 56-70 Hz, up to 95 Hz for immediate hot water; quiet levels and Powerful are not in these limits); minimum: owner reports, 6+ independent (photovoltaikforum.com threads 219455 and 189605): 15-17 Hz above -4 C; 16.5 Hz (owner, 12 Dec 2026: x.5 steps); maximum: frequency_max_steps"
     min_hz_confidence: "high"
     max_hz_confidence: "medium"
   - outdoor_c: 2
     min_hz: 16.5
-    max_hz: 55.0
+    max_hz: 49.0
     min_stable_hz: null
-    source: "minimum: owner reports, 5+ independent (photovoltaikforum.com threads 219455 p.7-10 and 189605 #33.705; akkudoktor.net 35024 #144): 16 Hz; set per board in software (an L7 with an L5 board runs at 16 Hz); set to 16.5 Hz (05) / 19.5 Hz (07) by the owner, 12 Dec 2026: the steps are x.5 Hz (HeishaMon reports whole Hz), as the J; KEYMARK min-load points confirm the 05's lower minimum (about 0.90 × the 07's heat at the same conditions, 10 comparable C/D-bin points) and the 07 ≈ 09 (0.97-1.04); maximum: one well-informed owner (photovoltaikforum.com threads 219455 and 189605 #33.886-890): 55 Hz above -10 C, 64 Hz at -10 C and colder"
+    source: "heating limits on the unit's own outdoor reading (R290 L Series, research 15 Dec 2026; hot water runs higher: about 56-70 Hz, up to 95 Hz for immediate hot water; quiet levels and Powerful are not in these limits); minimum: owner reports, 6+ independent (photovoltaikforum.com threads 219455 and 189605): 15-17 Hz above -4 C; 16.5 Hz (owner, 12 Dec 2026: x.5 steps); maximum: frequency_max_steps"
     min_hz_confidence: "high"
     max_hz_confidence: "medium"
   - outdoor_c: 7
     min_hz: 16.5
-    max_hz: 55.0
+    max_hz: 35.0
     min_stable_hz: null
-    source: "minimum: owner reports, 5+ independent (photovoltaikforum.com threads 219455 p.7-10 and 189605 #33.705; akkudoktor.net 35024 #144): 16 Hz; set per board in software (an L7 with an L5 board runs at 16 Hz); set to 16.5 Hz (05) / 19.5 Hz (07) by the owner, 12 Dec 2026: the steps are x.5 Hz (HeishaMon reports whole Hz), as the J; KEYMARK min-load points confirm the 05's lower minimum (about 0.90 × the 07's heat at the same conditions, 10 comparable C/D-bin points) and the 07 ≈ 09 (0.97-1.04); maximum: one well-informed owner (photovoltaikforum.com threads 219455 and 189605 #33.886-890): 55 Hz above -10 C, 64 Hz at -10 C and colder"
+    source: "heating limits on the unit's own outdoor reading (R290 L Series, research 15 Dec 2026; hot water runs higher: about 56-70 Hz, up to 95 Hz for immediate hot water; quiet levels and Powerful are not in these limits); minimum: owner reports, 6+ independent (photovoltaikforum.com threads 219455 and 189605): 15-17 Hz above -4 C; 16.5 Hz (owner, 12 Dec 2026: x.5 steps); maximum: frequency_max_steps"
     min_hz_confidence: "high"
     max_hz_confidence: "medium"
   - outdoor_c: 12
     min_hz: 16.5
-    max_hz: 55.0
+    max_hz: 35.0
     min_stable_hz: null
-    source: "minimum: owner reports, 5+ independent (photovoltaikforum.com threads 219455 p.7-10 and 189605 #33.705; akkudoktor.net 35024 #144): 16 Hz; set per board in software (an L7 with an L5 board runs at 16 Hz); set to 16.5 Hz (05) / 19.5 Hz (07) by the owner, 12 Dec 2026: the steps are x.5 Hz (HeishaMon reports whole Hz), as the J; KEYMARK min-load points confirm the 05's lower minimum (about 0.90 × the 07's heat at the same conditions, 10 comparable C/D-bin points) and the 07 ≈ 09 (0.97-1.04); maximum: one well-informed owner (photovoltaikforum.com threads 219455 and 189605 #33.886-890): 55 Hz above -10 C, 64 Hz at -10 C and colder"
+    source: "heating limits on the unit's own outdoor reading (R290 L Series, research 15 Dec 2026; hot water runs higher: about 56-70 Hz, up to 95 Hz for immediate hot water; quiet levels and Powerful are not in these limits); minimum: owner reports, 6+ independent (photovoltaikforum.com threads 219455 and 189605): 15-17 Hz above -4 C; 16.5 Hz (owner, 12 Dec 2026: x.5 steps); maximum: frequency_max_steps"
     min_hz_confidence: "high"
-    max_hz_confidence: "medium"
+    max_hz_confidence: "low"
   - outdoor_c: 15
     min_hz: 16.5
-    max_hz: 55.0
+    max_hz: 35.0
     min_stable_hz: null
-    source: "minimum: owner reports, 5+ independent (photovoltaikforum.com threads 219455 p.7-10 and 189605 #33.705; akkudoktor.net 35024 #144): 16 Hz; set per board in software (an L7 with an L5 board runs at 16 Hz); set to 16.5 Hz (05) / 19.5 Hz (07) by the owner, 12 Dec 2026: the steps are x.5 Hz (HeishaMon reports whole Hz), as the J; KEYMARK min-load points confirm the 05's lower minimum (about 0.90 × the 07's heat at the same conditions, 10 comparable C/D-bin points) and the 07 ≈ 09 (0.97-1.04); maximum: one well-informed owner (photovoltaikforum.com threads 219455 and 189605 #33.886-890): 55 Hz above -10 C, 64 Hz at -10 C and colder"
+    source: "heating limits on the unit's own outdoor reading (R290 L Series, research 15 Dec 2026; hot water runs higher: about 56-70 Hz, up to 95 Hz for immediate hot water; quiet levels and Powerful are not in these limits); minimum: owner reports, 6+ independent (photovoltaikforum.com threads 219455 and 189605): 15-17 Hz above -4 C; 16.5 Hz (owner, 12 Dec 2026: x.5 steps); maximum: frequency_max_steps"
     min_hz_confidence: "high"
-    max_hz_confidence: "medium"
+    max_hz_confidence: "low"
   - outdoor_c: 20
     min_hz: 16.5
-    max_hz: 55.0
+    max_hz: 35.0
     min_stable_hz: null
-    source: "minimum: owner reports, 5+ independent (photovoltaikforum.com threads 219455 p.7-10 and 189605 #33.705; akkudoktor.net 35024 #144): 16 Hz; set per board in software (an L7 with an L5 board runs at 16 Hz); set to 16.5 Hz (05) / 19.5 Hz (07) by the owner, 12 Dec 2026: the steps are x.5 Hz (HeishaMon reports whole Hz), as the J; KEYMARK min-load points confirm the 05's lower minimum (about 0.90 × the 07's heat at the same conditions, 10 comparable C/D-bin points) and the 07 ≈ 09 (0.97-1.04); maximum: one well-informed owner (photovoltaikforum.com threads 219455 and 189605 #33.886-890): 55 Hz above -10 C, 64 Hz at -10 C and colder"
+    source: "heating limits on the unit's own outdoor reading (R290 L Series, research 15 Dec 2026; hot water runs higher: about 56-70 Hz, up to 95 Hz for immediate hot water; quiet levels and Powerful are not in these limits); minimum: owner reports, 6+ independent (photovoltaikforum.com threads 219455 and 189605): 15-17 Hz above -4 C; 16.5 Hz (owner, 12 Dec 2026: x.5 steps); maximum: frequency_max_steps"
     min_hz_confidence: "high"
-    max_hz_confidence: "medium"
+    max_hz_confidence: "low"
+frequency_max_steps:
+  # The maximum as a step function of the unit's own outdoor reading (a reading up to and including up_to_c takes
+  # max_hz, flat between the steps); the grid rows above follow from it. Not monotonic: on the L7 the cap at -10..-4 C
+  # is below the one at -3..+4 C (owners; the R290 L has its own step structure, owner 15 Dec 2026).
+  - up_to_c: -11
+    max_hz: 64.0
+    confidence: "low"
+    source: "the owners' crowd sheet 'Leisha User Sheet' (Google Sheets, tab FM, linked by sollner haustechnikdialog.de p/3829942, 2025-03-13; one source): 64 Hz at -15/-17 C (simulated with a resistor), 56 at -11/-12 C; PVipsi photovoltaikforum.com 189605 #33.890 (2026-12-05): 64 Hz below -10 C; the threshold is open (-11 or about -13 C)"
+  - up_to_c: -4
+    max_hz: 52.0
+    confidence: "medium"
+    source: "Eugen18 photovoltaikforum.com 189605 #21.273 (L5, 2025-01-23): max 52 Hz at -4 C (57 only in hot water), #20.858: 51 at 0 and -6 C; the owners' crowd sheet 'Leisha User Sheet' (Google Sheets, tab FM, linked by sollner haustechnikdialog.de p/3829942, 2025-03-13; one source): 52 at -10..-4 C"
+  - up_to_c: 4
+    max_hz: 49.0
+    confidence: "medium"
+    source: "GOETSCHHOFER photovoltaikforum.com 189605 #32.701 (2025-10-31): 49 Hz at +3 C; Eugen18 #19.193 / #20.858: 48-51 at -3..0 C; the owners' crowd sheet 'Leisha User Sheet' (Google Sheets, tab FM, linked by sollner haustechnikdialog.de p/3829942, 2025-03-13; one source): 49 at -3..+4 C; one contrary report (moses1969 #20.241: 58 at -1 C, mode not stated)"
+  - up_to_c: 9
+    max_hz: 35.0
+    confidence: "medium"
+    source: "the owners' crowd sheet 'Leisha User Sheet' (Google Sheets, tab FM, linked by sollner haustechnikdialog.de p/3829942, 2025-03-13; one source): 35 Hz at +5..+8 C; Eugen18 photovoltaikforum.com 189605 #21.273: down to 35 at +5 C with the flow target not reached"
+  - up_to_c: null
+    max_hz: 35.0
+    confidence: "low"
+    source: "no report above +9 C: the +5..+9 C step carried"
 reference_table:
   value: "WDG05LE5"
   source: "service-manual capacity table in table_points below (the integration's fallback)"

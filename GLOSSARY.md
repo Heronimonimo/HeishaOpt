@@ -161,7 +161,7 @@ One installed heat pump of one Model: a public monitored system or a user's own.
 _Avoid_: system, installation, machine, heat pump (for one specific installed one)
 
 **Frequency limits**:
-Per Model, the minimum and maximum compressor frequency at each outdoor temperature of the Unit's own outdoor sensor; the maximum never decreases as it gets colder.
+Per Model, the minimum and maximum compressor frequency at each outdoor temperature of the Unit's own outdoor sensor; on an R410A or R32 unit the maximum never decreases as it gets colder; on an R290 unit (the L) it may dip in the cold (owner, 15 Dec 2026).
 _Avoid_: maxhz, Hz envelope, speed limits
 
 **Minimum stable frequency**:

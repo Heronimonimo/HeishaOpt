@@ -287,7 +287,19 @@ def deice_condition(doc: dict | None) -> dict:
     return out
 
 
-def check_frequency_limits(rows, grid: list, where: str, errors: list[str]) -> None:
+# The maximum frequency never decreases as it gets colder on an R410A or R32 Series; an R290 Series (the L) has its
+# own step structure, its maximum may dip in the cold (the L7: 63 Hz at -10..-4 C below 68 Hz at -3..+4 C; owner,
+# 15 Dec 2026). The maps manifest carries it per Model (frequency.max_monotonic) to the integration.
+MONOTONIC_MAX_REFRIGERANTS = frozenset({"R410A", "R32"})
+
+
+def max_monotonic(refrigerant: str | None) -> bool:
+    """Whether the maximum frequency never decreases as it gets colder: R410A and R32 (and an unknown refrigerant)
+    yes, R290 no."""
+    return refrigerant is None or refrigerant in MONOTONIC_MAX_REFRIGERANTS
+
+
+def check_frequency_limits(rows, grid: list, where: str, errors: list[str], monotonic: bool = True) -> None:
     if rows is None:
         return
     if not isinstance(rows, list) or [r.get("outdoor_c") for r in rows if isinstance(r, dict)] != list(grid):
@@ -311,14 +323,15 @@ def check_frequency_limits(rows, grid: list, where: str, errors: list[str]) -> N
         if ms is not None and ((mx is not None and ms > mx) or (mn is not None and ms < mn)):
             errors.append(f"{where}.frequency_limits at {r['outdoor_c']} °C: min_stable_hz outside min_hz..max_hz")
         if mx is not None:
-            if last is not None and mx > last[1]:
+            if monotonic and last is not None and mx > last[1]:
                 errors.append(f"{where}.frequency_limits: max_hz {mx} at {r['outdoor_c']} °C above {last[1]} at "
                               f"{last[0]} °C (the maximum never decreases as it gets colder)")
             last = (r["outdoor_c"], mx)
 
 
-def check_max_steps(steps, rows, where: str, errors: list[str]) -> None:
-    """frequency_max_steps: up_to_c ascending (the last null: everything warmer), max_hz never higher when warmer, a
+def check_max_steps(steps, rows, where: str, errors: list[str], monotonic: bool = True) -> None:
+    """frequency_max_steps: up_to_c ascending (the last null: everything warmer), max_hz never higher when warmer (R410A /
+    R32: monotonic), a
     source per step, and the grid rows' max_hz equal to the steps at their outdoor_c (flat between the steps)."""
     if steps is None:
         return
@@ -343,7 +356,7 @@ def check_max_steps(steps, rows, where: str, errors: list[str]) -> None:
             errors.append(f"{where}.frequency_max_steps[{i}]: up_to_c null only on the last (warmest) step")
         if t is not None and prev_t is not None and t <= prev_t:
             errors.append(f"{where}.frequency_max_steps[{i}]: up_to_c must rise")
-        if prev_hz is not None and hz is not None and hz > prev_hz:
+        if monotonic and prev_hz is not None and hz is not None and hz > prev_hz:
             errors.append(f"{where}.frequency_max_steps[{i}]: max_hz above the colder step's")
         prev_t, prev_hz = t, hz
     if steps[-1].get("up_to_c") is not None:
@@ -465,8 +478,9 @@ def validate(directory: str = DIR) -> list[str]:
         for k in m.get("own_fit") or []:
             if k not in CONSTANT_NAMES:
                 errors.append(f"{w}: own_fit {k} is not a known hardware constant")
-        check_frequency_limits(m.get("frequency_limits"), s.get("frequency_grid_outdoor_c") or [], w, errors)
-        check_max_steps(m.get("frequency_max_steps"), m.get("frequency_limits"), w, errors)
+        mono = max_monotonic(value(m.get("refrigerant")) or value(s.get("refrigerant")))
+        check_frequency_limits(m.get("frequency_limits"), s.get("frequency_grid_outdoor_c") or [], w, errors, mono)
+        check_max_steps(m.get("frequency_max_steps"), m.get("frequency_limits"), w, errors, mono)
         check_table_points(m.get("table_points"), w, errors)
     return errors
 
