@@ -2,7 +2,8 @@
 
 The R32 cycle of v9/v9b/v9c (see their docstrings) with every option a flag, stored in the parameter set so one
 function (power) evaluates any variant:
-  --free hzs         a free refrigerant flow scale (rps per HeishaMon Hz × displacement error); else the Series file's compressor_rps_per_hz (J: 1.0, documented)
+  (no free flow scale: the refrigerant flow is displacement × the Series' rps per HeishaMon Hz (compressor_rps_per_hz,
+   1.0: Panasonic's Hz are revolutions per second); the fitted hzs was removed, owner 15 Dec 2026)
   --free kv,ks       the speed losses (η_vol −= kv·(f/50)², η_is −= ks·(f/50)²); else 0
   --fan-slope s      fan rpm per Hz above 20 Hz: rpm(f) = fan_r20 + s·(f − 20) (+ fan_ta·(7 − Ta)), cap 900;
                      s = 0 uses the rated-points curve of v9c
@@ -109,8 +110,6 @@ function (power) evaluates any variant:
                      not exceed it (penalty); the points at the cap are counted in the summary
   --skip-low-maxhz   no upper frequency penalty where the Model file's max_hz_confidence is "low" (7J/9J: one
                      unconfirmed report each)
-  --ds-flow          the free flow scale is a displacement/volumetric shortfall: it scales the datasheet's mass
-                     flow too (hzs / the Series' rps per Hz); without: hzs is the HeishaMon-Hz-to-rps factor (datasheet untouched)
 Fitted always: cv, e0, e1, g, d (plus the --free ones). Output as v9c (models/<name>.json, _units.md).
 """
 import argparse
@@ -136,8 +135,8 @@ SPEED_OPTIONS = {'none': '', 'ks': 'ks', 'ks1': 'ks1', 'kvks': 'kv,ks', 'kv1ks':
                  'klkvks': 'kl,kv,ks', 'pf': 'pf', 'klpf': 'kl,pf'}
 SPEED_TERMS = ('kv', 'kv1', 'kl', 'ks', 'ks1', 'pf')
 SPEED_SCALE = {'kv': 0.05, 'kv1': 0.05, 'kl': 0.05, 'ks': 0.05, 'ks1': 0.05, 'pf': 0.05}
-START = {**{'fan_sc': 1.0, 'ue': 0.8, 'fw': 3.0, 'dpow': 1.0, 'dt0': 1.0, 'dtw': 8.0, 'pfac': 1.0, 'kw': 0.08, 't0': 0.0, 'tdis': 105.0, 'fm_MDC07J3E5_c': 75.0, 'fm_MDC07J3E5_m': 60.0, 'fm_MDC07J3E5_w': 55.0, 'fm_MDC09J3E5_c': 85.0, 'fm_MDC09J3E5_m': 65.0, 'fm_MDC09J3E5_w': 68.0, 'eps': 0.7, 'a1': 0.0, 'asc': 2.0, 'kdt': 0.3, 'wl': 0.05, 'sub_b': 0.1, 'sub_e': 0.5, 'kq': 0.03, 'sh': 5.0, 'b': 3.0, 'split': 0.5, 'fan0': 0.03, 'fs_MDC07J3E5': 1.1, 'fs_MDC09J3E5': 1.2}, 'kl': 0.02, 'kleak': 0.03, 'r0': 3.0, 'ua': 2.0, 'kcu': 0.01, 'ts0': 0.0, 'ush': 0.002, 'ksc': 0.1, 'frte': 3.0, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.3, 'kv1': 0.03, 'cv0': 0.1, 'cv': 0.04, 'e0': 0.80, 'e1': 0.30, 'g': 0.45, 'd': 0.2, 'hzs': 1.0, 'kv': 0.03, 'ks': 0.05, 'mat': 1.0, 'mal': 0.16, 'mwl': 1.0, 'mvic': 1.0, 'mad': 1.0}
-STEP = {**{'fan_sc': 0.1, 'ue': 0.2, 'fw': 1.0, 'dpow': 0.3, 'dt0': 2.0, 'dtw': 2.0, 'pfac': 0.05, 'kw': 0.03, 't0': 3.0, 'tdis': 8.0, 'fm_MDC07J3E5_c': 6.0, 'fm_MDC07J3E5_m': 6.0, 'fm_MDC07J3E5_w': 6.0, 'fm_MDC09J3E5_c': 6.0, 'fm_MDC09J3E5_m': 6.0, 'fm_MDC09J3E5_w': 6.0, 'eps': 0.15, 'a1': 0.05, 'asc': 1.0, 'kdt': 0.2, 'wl': 0.03, 'sub_b': 0.05, 'sub_e': 0.2, 'kq': 0.03, 'sh': 2.0, 'b': 1.0, 'split': 0.15, 'fan0': 0.015, 'fs_MDC07J3E5': 0.1, 'fs_MDC09J3E5': 0.1}, 'kl': 0.02, 'kleak': 0.03, 'r0': 0.5, 'ua': 0.5, 'kcu': 0.01, 'ts0': 1.0, 'ush': 0.002, 'ksc': 0.1, 'frte': 1.0, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.2, 'kv1': 0.03, 'cv0': 0.03, 'cv': 0.02, 'e0': 0.05, 'e1': 0.1, 'g': 0.15, 'd': 0.05, 'hzs': 0.08, 'kv': 0.04, 'ks': 0.04, 'mat': 0.5, 'mal': 0.05, 'mwl': 0.4, 'mvic': 0.04, 'mad': 0.5}
+START = {**{'fan_sc': 1.0, 'ue': 0.8, 'fw': 3.0, 'dpow': 1.0, 'dt0': 1.0, 'dtw': 8.0, 'pfac': 1.0, 'kw': 0.08, 't0': 0.0, 'tdis': 105.0, 'fm_MDC07J3E5_c': 75.0, 'fm_MDC07J3E5_m': 60.0, 'fm_MDC07J3E5_w': 55.0, 'fm_MDC09J3E5_c': 85.0, 'fm_MDC09J3E5_m': 65.0, 'fm_MDC09J3E5_w': 68.0, 'eps': 0.7, 'a1': 0.0, 'asc': 2.0, 'kdt': 0.3, 'wl': 0.05, 'sub_b': 0.1, 'sub_e': 0.5, 'kq': 0.03, 'sh': 5.0, 'b': 3.0, 'split': 0.5, 'fan0': 0.03, 'fs_MDC07J3E5': 1.1, 'fs_MDC09J3E5': 1.2}, 'kl': 0.02, 'kleak': 0.03, 'r0': 3.0, 'ua': 2.0, 'kcu': 0.01, 'ts0': 0.0, 'ush': 0.002, 'ksc': 0.1, 'frte': 3.0, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.3, 'kv1': 0.03, 'cv0': 0.1, 'cv': 0.04, 'e0': 0.80, 'e1': 0.30, 'g': 0.45, 'd': 0.2, 'kv': 0.03, 'ks': 0.05, 'mat': 1.0, 'mal': 0.16, 'mwl': 1.0, 'mvic': 1.0, 'mad': 1.0}
+STEP = {**{'fan_sc': 0.1, 'ue': 0.2, 'fw': 1.0, 'dpow': 0.3, 'dt0': 2.0, 'dtw': 2.0, 'pfac': 0.05, 'kw': 0.03, 't0': 3.0, 'tdis': 8.0, 'fm_MDC07J3E5_c': 6.0, 'fm_MDC07J3E5_m': 6.0, 'fm_MDC07J3E5_w': 6.0, 'fm_MDC09J3E5_c': 6.0, 'fm_MDC09J3E5_m': 6.0, 'fm_MDC09J3E5_w': 6.0, 'eps': 0.15, 'a1': 0.05, 'asc': 1.0, 'kdt': 0.2, 'wl': 0.03, 'sub_b': 0.05, 'sub_e': 0.2, 'kq': 0.03, 'sh': 2.0, 'b': 1.0, 'split': 0.15, 'fan0': 0.015, 'fs_MDC07J3E5': 0.1, 'fs_MDC09J3E5': 0.1}, 'kl': 0.02, 'kleak': 0.03, 'r0': 0.5, 'ua': 0.5, 'kcu': 0.01, 'ts0': 1.0, 'ush': 0.002, 'ksc': 0.1, 'frte': 1.0, 'ks1': 0.03, 'pf': 0.02, 'ki': 0.2, 'kv1': 0.03, 'cv0': 0.03, 'cv': 0.02, 'e0': 0.05, 'e1': 0.1, 'g': 0.15, 'd': 0.05, 'kv': 0.04, 'ks': 0.04, 'mat': 0.5, 'mal': 0.05, 'mwl': 0.4, 'mvic': 0.04, 'mad': 0.5}
 LEGACY_FAN_TIE = ('MDC07J3E5', 'MDC09J3E5')    # parameter sets from before --fan-tie-models (SVA rounds): the 9J on the 7J
 FM_START_UNKNOWN = 70.0                          # Hz: the fitted maximum's start where the Model file knows none
 PER_MODEL = ('fs_', 'off_', 'fm_')             # parameter prefixes that belong to one Model (fs_<code>, off_<code>, fm_<code>_<band>)
@@ -409,10 +408,10 @@ def cycle(par, te, tc, f, tl=None, ta=7.0):
     dh_is = PX.dh_is(te, sh, tc)
     hl = PX.h_liq(tc, tc - SC if tl is None else tl)
     w = dh_is / etai
-    m = v9.V * par.get('hzs', v9.HZS) * rho * etav
+    m = v9.V * v9.HZS * rho * etav
     dl = _leak(par, te, tc, f, rho)
     if dl:      # net flow carries the capacity; the gross flow takes the work, which stays in the refrigerant
-        mn = v9.V * par.get('hzs', v9.HZS) * rho * max(0.0, etav - dl)
+        mn = v9.V * v9.HZS * rho * max(0.0, etav - dl)
         return mn * (hs - hl) + 0.95 * m * w, m * w
     return m * (hs + 0.95 * w - hl), m * w
 
@@ -575,13 +574,30 @@ def defrost_kw(par, pcomp, ta, rh, ts, geff, nofrost=False):
       ramp             share with the frost weighted by min(1, −Ts / fw): just below 0 °C at the surface the deposit
                        is soft and partly runs off; it counts fully from fw K below 0 (no jump at Ts = 0)
       spread           share with the frost averaged over a coil surface spread evenly over Ts ± fw/2 (the air
-                       inlet side warmer than the outlet side; 16 points): frost starts gradually"""
-    if nofrost:
+                       inlet side warmer than the outlet side; 16 points): frost starts gradually
+    With --defrost-heat (par dheat) the share forms cost heat instead (power(): defrost_share), and this is 0."""
+    if nofrost or (par.get('dheat') and par.get('dform', 0) != 1):
         return 0.0
+    if par.get('dform', 0) == 1:
+        return par['d'] * geff * _frost(par, ta, rh, ts)
+    lo = defrost_share(par, ta, rh, ts)
+    return pcomp * lo / (1 - lo)
+
+
+def defrost_share(par, ta, rh, ts):
+    """L: the share of the running time's heat lost to defrosting (the defrost, the heat it takes from the water and
+    the restart after it), by the share forms of defrost_kw. With --defrost-heat the unit delivers (1 − L) of its
+    running heat at the same average electricity: the same COP as the electricity form, less heat per Hz."""
     form = par.get('dform', 0)
     if form == 2:
-        lo = min(0.5, par['d'] * rh * max(0.0, 1.0 - abs(ta - par.get('dt0', 1.0)) / max(1.0, par.get('dtw', 8.0))))
-        return pcomp * lo / (1 - lo)
+        return min(0.5, par['d'] * rh * max(0.0, 1.0 - abs(ta - par.get('dt0', 1.0)) / max(1.0, par.get('dtw', 8.0))))
+    fr = _frost(par, ta, rh, ts)
+    return min(0.5, par['d'] * fr ** par.get('dpow', 1.0)) if fr > 0 else 0.0
+
+
+def _frost(par, ta, rh, ts):
+    """g frost per kg air at the coil surface, by the form (spread: averaged over Ts ± fw/2; ramp: weighted)."""
+    form = par.get('dform', 0)
     if form == 4:
         fw = max(0.1, par.get('fw', 3.0))
         fr = 1000 * sum(v9.frost_rate(ta, rh, ts + fw * ((k + 0.5) / 16 - 0.5)) for k in range(16)) / 16
@@ -589,10 +605,7 @@ def defrost_kw(par, pcomp, ta, rh, ts, geff, nofrost=False):
         fr = v9.frost_rate(ta, rh, ts) * 1000
     if form == 3:
         fr *= min(1.0, max(0.0, par.get('ts0', 0.0) - ts) / max(0.1, par.get('fw', 3.0)))
-    if form == 1:
-        return par['d'] * geff * fr
-    lo = min(0.5, par['d'] * fr ** par.get('dpow', 1.0)) if fr > 0 else 0.0
-    return pcomp * lo / (1 - lo)
+    return fr
 
 
 COOL_ELECTRONICS_KW = 0.010   # kW: the cooling fit's electronics term (the Panasonic cooling table as printed)
@@ -602,14 +615,23 @@ def power(par, q, ta, tw, rh, xref=5.0, f_fixed=None, gs=None, model=None, tret=
           electronics_kw=None):
     """(electricity kW, frequency Hz, Te °C); with f_fixed: (electricity, heat at f_fixed, Te). electronics_kw: the
     unit's electronics while running, kW: none by default (the Map electricity, ADR-0010: the fit's KEYMARK points
-    have the Auxiliary loads taken off, aux_loads.py)."""
+    have the Auxiliary loads taken off, aux_loads.py). With par dheat (--defrost-heat) q and the returned heat are
+    the delivered heat, defrosts included: the unit runs at q / (1 − L) (defrost_share) between defrosts."""
     x = q / xref
     b, sp = par['b'], par.get('split', 0.5)
+    dheat = bool(par.get('dheat')) and not nofrost and par.get('dform', 0) != 1
+    lsh = 0.0                                    # L: the defrost share (dheat), from the second pass on
     tc = cond_temp(par, q, tw, tret, xref)
     tl = liquid_temp(par, tc, tw, tret)
     qe, f = q * 0.75, f_fixed or q / 0.15
     ts = None                                    # the coil surface: from the second pass on
+    qrun = q                                     # the running heat: q / (1 − L)
     for _ in range(4):
+        if dheat and ts is not None:
+            lsh = defrost_share(par, ta, rh, ts)
+            qrun = q / (1 - lsh)
+            tc = cond_temp(par, qrun, tw, tret, xref)
+            tl = liquid_temp(par, tc, tw, tret)
         rr = rpm(par, f, ta, model)
         geff = par['g'] * (rr / 520.0) ** par.get('fan_exp', 0.75) * par.get('air_' + (model or ''), 1.0)
         if par.get('ki', 0.0) > 0 and ts is not None:
@@ -622,13 +644,16 @@ def power(par, q, ta, tw, rh, xref=5.0, f_fixed=None, gs=None, model=None, tret=
         qhz, phz = cycle(par, te, tc, f, tl, ta)
         if par.get('ush'):                       # shell loss: the compressor must make it up (heat = f·qhz − loss)
             loss = par['ush'] * max(0.0, discharge_temp(par, te, tc, f, ta) - ta)
-            f = f_fixed or (q + loss) / qhz
+            f = f_fixed or (qrun + loss) / qhz
             qg = f * qhz
             qq = qg - loss
         else:
-            f = f_fixed or q / qhz
+            f = f_fixed or qrun / qhz
             qq = qg = f * qhz
         qe = max(0.05, qg - f * phz * 0.95)
+    if dheat:
+        lsh = defrost_share(par, ta, rh, te + par['frte'] if par.get('frte') is not None else ts)
+        qq *= 1 - lsh
     fan = min(0.200, par.get('fan0', 0.020) * (rpm(par, f, ta, model) / 520.0) ** 3)
     pcomp = f * phz
     pcomp += par.get('pf', 0.0) * f / 50.0 + par.get('wl', 0.0) + par.get('kq', 0.0) * pcomp * pcomp
@@ -658,11 +683,11 @@ def power_cool(par, q, ta, tw, xref=5.0, model=None):
         rho, hs, _ = PX.suction(te, SH)
         w = PX.dh_is(te, SH, tc) / etai
         hl = PX.h_liq(tc, tc - SC)
-        m = v9.V * par.get('hzs', v9.HZS) * rho * etav
+        m = v9.V * v9.HZS * rho * etav
         qhz, phz = m * (hs - hl), m * w
         dl = _leak(par, te, tc, f, rho)
         if dl:
-            qhz = v9.V * par.get('hzs', v9.HZS) * rho * max(0.0, etav - dl) * (hs - hl)
+            qhz = v9.V * v9.HZS * rho * max(0.0, etav - dl) * (hs - hl)
         f = q / qhz
         qc = q + 0.95 * f * phz
     fan = min(0.200, par.get('fan0', 0.020) * (rpm(par, f, ta, model) * cool_fan_ratio(model) / 520.0) ** 3)
@@ -680,11 +705,11 @@ def datasheet(par):
     if OPT.get('comp') == 'moli':
         from . import molinaroli as MO
         return MO.datasheet(par, v9, DS)
-    f = DS['rps'] / par.get('hzs', v9.HZS)
+    f = DS['rps'] / v9.HZS
     pc, etav, etai = _state(par, DS['te'], DS['tc'], f)
     rho, hs, _ = PX.suction(DS['te'], DS['sh'])
     dh_is = PX.dh_is(DS['te'], DS['sh'], DS['tc'])
-    m = v9.V * DS['rps'] * rho * etav * (par.get('hzs', v9.HZS) / v9.HZS if par.get('ds_flow') else 1.0)
+    m = v9.V * DS['rps'] * rho * etav
     dl = _leak(par, DS['te'], DS['tc'], f, rho)
     mq = m * max(0.0, etav - dl) / etav if dl else m
     return mq * (hs - PX.h_liq(DS['tc'], DS['tl'])), m * dh_is / etai + par.get('pf', 0.0) * f / 50.0
@@ -696,7 +721,7 @@ def ds_eff(par) -> dict:
     DS = v9.DS
     if DS is None or OPT.get('comp') == 'moli':
         return {}
-    f = DS['rps'] / par.get('hzs', v9.HZS)
+    f = DS['rps'] / v9.HZS
     pc, etav, etai = _state(par, DS['te'], DS['tc'], f)
     lo, hi = -10.0, PX.t_crit() - 0.5
     for _ in range(60):
@@ -710,7 +735,7 @@ def ds_eff(par) -> dict:
 def make_unpack(free, fixed):
     base = [n for n in BASE if n not in ('cv', 'e0', 'e1')] if OPT.get('comp') == 'moli' else BASE
     names = [n for n in base if n not in fixed.get('_fixed', ())] + \
-        [n for n in ('cv0', 'mat', 'mal', 'mwl', 'mvic', 'mad', 'fan_sc', 'hzs', 'kv', 'ks', 'ki', 'kv1', 'kl', 'ks1', 'kleak', 'r0', 'ua', 'kcu', 'ts0', 'ush', 'ksc', 'frte', 'pf', 'fan0', 'wl', 'sub_b', 'sub_e', 'kq', 'sh', 'b', 'split', 'asc', 'kdt', 'eps', 'a1', 'tdis', 'kw', 't0', 'pfac', 'dpow', 'dt0', 'dtw', 'fw', 'ue') if n in free] + \
+        [n for n in ('cv0', 'mat', 'mal', 'mwl', 'mvic', 'mad', 'fan_sc', 'kv', 'ks', 'ki', 'kv1', 'kl', 'ks1', 'kleak', 'r0', 'ua', 'kcu', 'ts0', 'ush', 'ksc', 'frte', 'pf', 'fan0', 'wl', 'sub_b', 'sub_e', 'kq', 'sh', 'b', 'split', 'asc', 'kdt', 'eps', 'a1', 'tdis', 'kw', 't0', 'pfac', 'dpow', 'dt0', 'dtw', 'fw', 'ue') if n in free] + \
         sorted(n for n in free if n.startswith('fm_')) + \
         sorted(n for n in free if n.startswith('off_') or n.startswith('fs_'))
 
@@ -724,8 +749,6 @@ def make_unpack(free, fixed):
         par['e1'] = abs(par['e1'])
         par['g'] = min(1.5, max(0.2, abs(par['g'])))
         par['d'] = abs(par['d'])
-        if 'hzs' in free:
-            par['hzs'] = min(1.6, max(0.6, abs(par['hzs'])))
         if 'cv0' in free:
             par['cv0'] = min(0.3, max(0.0, par['cv0']))
         if 'fan_sc' in free:
@@ -1212,7 +1235,7 @@ def main():
     ap.add_argument('series')
     ap.add_argument('--name', required=True)
     ap.add_argument('--models', default='MDC05J3E5,MDC07J3E5,MDC09J3E5')
-    ap.add_argument('--free', default='hzs')
+    ap.add_argument('--free', default='')
     ap.add_argument('--xref', type=float, default=5.0)
     ap.add_argument('--b', type=float, default=3.0)
     ap.add_argument('--split', type=float, default=0.5)
@@ -1221,7 +1244,6 @@ def main():
     ap.add_argument('--fan-r20', type=float, default=445.0)
     ap.add_argument('--fan-ta', type=float, default=0.0)
     ap.add_argument('--fan-exp', type=float, default=0.75)
-    ap.add_argument('--ds-flow', action='store_true')
     ap.add_argument('--pmax', action='store_true')
     ap.add_argument('--holdout-model', default='')
     ap.add_argument('--speed', default='', choices=['', 'auto', 'all'])
@@ -1271,6 +1293,8 @@ def main():
     ap.add_argument('--pin-max-models', default='')
     ap.add_argument('--pan-nofrost', action='store_true')
     ap.add_argument('--defrost-form', default='share', choices=['share', 'abs', 'tri', 'ramp', 'spread'])
+    ap.add_argument('--defrost-heat', action='store_true', help='defrosts cost heat (1 − L of the running heat), not '
+                    'electricity (the share forms; owner, 15 Dec 2026)')
     ap.add_argument('--sc-mode', default='fixed', choices=['fixed', 'ret', 'lin', 'eps', 'rettw'])
     ap.add_argument('--weight-floor', type=float, default=0.0)
     ap.add_argument('--w-part', type=float, default=1.0)
@@ -1312,6 +1336,9 @@ def main():
     OPT['fit_max_models'] = sorted(filter(None, a.fit_max_models.split(',')))
     OPT['pin_max_models'] = sorted(filter(None, a.pin_max_models.split(',')))
     free = set(filter(None, a.free.split(',')))
+    if 'hzs' in free:
+        raise SystemExit('--free hzs: the fitted flow scale was removed (owner, 15 Dec 2026): the flow is displacement '
+                         '× the Series\' rps per Hz')
     free |= {f'fm_{m}_{b_}' for m in OPT['fit_max_models'] for b_ in 'cmw'}
     if a.model_offset:
         free |= {'off_' + m for m in models[1:]}
@@ -1320,8 +1347,9 @@ def main():
     tie = tuple(filter(None, a.fan_tie_models.split(','))) or LEGACY_FAN_TIE
     if a.fan_tie:
         free.discard('fs_' + tie[1])
-    fixed = {'fan_tie': a.fan_tie, 'dform': {'share': 0, 'abs': 1, 'tri': 2, 'ramp': 3, 'spread': 4}[a.defrost_form], 'b': a.b, 'split': a.split, 'fan_slope': a.fan_slope, 'fan_r20': a.fan_r20, 'fan_ta': a.fan_ta,
-             'fan_exp': a.fan_exp, 'ds_flow': a.ds_flow, 'cv_range': tuple(float(v) for v in a.cv_range.split(','))}
+    fixed = {'fan_tie': a.fan_tie, 'dform': {'share': 0, 'abs': 1, 'tri': 2, 'ramp': 3, 'spread': 4}[a.defrost_form],
+             'dheat': 1 if a.defrost_heat else 0, 'b': a.b, 'split': a.split, 'fan_slope': a.fan_slope, 'fan_r20': a.fan_r20, 'fan_ta': a.fan_ta,
+             'fan_exp': a.fan_exp, 'cv_range': tuple(float(v) for v in a.cv_range.split(','))}
     if a.etav_form == 'lin':
         fixed['etav_form'] = 'lin'
     for kv_ in filter(None, a.fix.split(',')):

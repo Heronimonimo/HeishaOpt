@@ -2,7 +2,7 @@
 # <code>). Copy to config/rounds/<ROUND>.yaml. Every Model of the Series with table points goes in --models; the
 # first is the reference (the fan scale of the others starts at their rated fan speed / its). The Series file needs
 # refrigerant and constants.compressor_displacement_m3; compressor_rps_per_hz, compressor_datasheet and fan_curve are
-# optional (without: hzs fitted from 1.0, no datasheet anchor, the J fan curve). A: defrost level free; B: the
+# optional (without: 1.0, no datasheet anchor, the J fan curve). A: defrost level free; B: the
 # Models' EN 14511 A2/W35 declarations added as clean-coil points (--cert --cert-nofrost). Plausible when no parameter
 # sits at a bound and the table electricity MAPE is near the J's (SVA19: all points 7.0 % A, 7.7 % B); then save models/<ROUND>-km*.json
 # as simple/params/<round>_kmA.json / _kmB.json and validate on the public units (validate_oem, as SVA19V).
@@ -19,7 +19,7 @@ jobs:
     interval: 60
     python: "3.12"
     rows: 0
-    flags: "--models MODELS --fan-slope 0 --b 3 --split 0.5 --w-datasheet 5 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --cv-range 0.02,0.05 --dedupe --sc-mode ret --pin-max below --max-steps file --iter 4000 --starts 3 --defrost-form ramp --fix fw=3 --free hzs,ks,pfac --sources keymark"
+    flags: "--models MODELS --fan-slope 0 --b 3 --split 0.5 --w-datasheet 5 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --cv-range 0.02,0.05 --dedupe --sc-mode ret --pin-max below --max-steps file --iter 4000 --starts 3 --defrost-form ramp --fix fw=3 --free ks,pfac --sources keymark"
     extra: ""
   - name: "ROUND-kmB"
     module: "simple.model"
@@ -27,5 +27,5 @@ jobs:
     interval: 60
     python: "3.12"
     rows: 0
-    flags: "--models MODELS --fan-slope 0 --b 3 --split 0.5 --w-datasheet 5 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --cv-range 0.02,0.05 --dedupe --sc-mode ret --pin-max below --max-steps file --iter 4000 --starts 3 --defrost-form ramp --fix fw=3 --free hzs,ks,pfac --sources keymark --cert --cert-nofrost"
+    flags: "--models MODELS --fan-slope 0 --b 3 --split 0.5 --w-datasheet 5 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --cv-range 0.02,0.05 --dedupe --sc-mode ret --pin-max below --max-steps file --iter 4000 --starts 3 --defrost-form ramp --fix fw=3 --free ks,pfac --sources keymark --cert --cert-nofrost"
     extra: ""

@@ -257,7 +257,7 @@ def _point(par, v9, te, tc, f, ta, sh, key=None):
     P = props(v9.SERIES_FLUID, BACKEND)
     c = scaled(par, v9.V)
     pe, pc = P.psat(te + T0), P.psat(min(tc, P.tcrit - T0 - 2.0) + T0)
-    rps = max(3.0, f * par.get('hzs', v9.HZS))
+    rps = max(3.0, f * v9.HZS)
     warm = _WARM.setdefault(key, {}) if key is not None else None
     return P, c, pe, pc, solve(P, c, pe, pc, te + sh + T0, rps, ta + T0, warm)
 

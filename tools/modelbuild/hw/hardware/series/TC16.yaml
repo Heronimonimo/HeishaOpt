@@ -93,7 +93,7 @@ frequency_grid_outdoor_c: [-20, -15, -10, -7, -2, 2, 7, 12, 15, 20]
 constants:
   compressor_displacement_m3:
     value: 6.5e-05
-    source: "Panasonic service manual PAPAMY2112029CE (WH-MXC16J9E8): compressor 9JD650XAA22, 65 cm3 (from the part number, as 9JD420 = 42 cm3)"
+    source: "Panasonic service manual PAPAMY2112029CE (WH-MXC16J9E8) parts list: 9JD650XAA22; Panasonic Industry model page 9JD650XAA22 (industrial.panasonic.com, checked 15 Dec 2026): displacement 65.00 cm3, R32, DC 520 V"
   fan_power_700rpm_kw:
     value: 0.206
     source: "Panasonic service manual PAPAMY2112029CE (WH-MXC16J9E8): 2 fans (60 W each, top / bottom), scaled as the J fan"

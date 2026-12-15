@@ -79,7 +79,7 @@ By hand instead of step 4: download the artifacts, `python -m tools.modelbuild.p
 
 1. **Series file** `hw/hardware/series/<S>.yaml` with, for the fit: `refrigerant` (one of `hw/hardware/refrigerants`),
    `constants.compressor_displacement_m3`, `frequency_grid_outdoor_c` and `operating_range.heating`. Optional:
-   - `constants.compressor_rps_per_hz` — compressor revolutions per HeishaMon Hz (without: 1.0; fit `hzs`);
+   - `constants.compressor_rps_per_hz` — compressor revolutions per HeishaMon Hz (without: 1.0; never fitted: the fitted `hzs` was removed, owner 15 Dec 2026);
    - `compressor_datasheet` (evaporating, condensing, superheat, liquid, rps, cooling and input kW) — the anchor
      `--w-datasheet` weighs (without: no datasheet anchor; the fit prints a note);
    - `fan_curve: {value: [[Hz, rpm], [Hz, rpm], [Hz, rpm]], source}` — the fan speed over the frequency (without:
@@ -101,7 +101,7 @@ By hand instead of step 4: download the artifacts, `python -m tools.modelbuild.p
    `--fit-max-models`; none for a low-confidence maximum with `--skip-low-maxhz`); `--no-max-ceiling`: the old rule.
    `--fit-max-models M,M`: those Models' maximum frequency is fitted (`fm_<code>_c/m/w` for outdoor ≤ −7 / −7..5 /
    ≥ 5 °C) instead of read from the Model file; their cells are pinned at it where `--pin-max` pins them.
-4. **Plausible?** No parameter at a bound (`fs_` 0.7–1.8, `pfac` 0.7–1.3, `hzs` 0.6–1.6, `cv` at its `--cv-range`
+4. **Plausible?** No parameter at a bound (`fs_` 0.7–1.8, `pfac` 0.7–1.3, `cv` at its `--cv-range`
    ends, `fm_` 25–120) and the table electricity MAPE near the J's (SVA19: all points 7.0 % A, 7.7 % B). Then save the
    two sets as `simple/params/<name>_kmA.json` / `_kmB.json` and validate on the Series' public units (one
    `validate_oem` job per Model and set, as SVA19V). After that the Models join a map round.

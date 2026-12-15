@@ -12,8 +12,8 @@ from .. import core
 PH = core.load_module('models.physics')        # the physical constants and moist-air formulas (physics.yaml)
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 SC, SH = 3.0, 5.0         # K: liquid subcooling and suction superheat (model assumptions; states from props.py)
-# The Series' hardware (use_series): displacement V (m³), revolutions per second per HeishaMon Hz HZS (the default
-# where hzs is not fitted), the compressor datasheet anchor DS (None: the Series has none), the refrigerant and the
+# The Series' hardware (use_series): displacement V (m³), revolutions per second per HeishaMon Hz HZS (1.0 where
+# the file has none), the compressor datasheet anchor DS (None: the Series has none), the refrigerant and the
 # fan curve. Read from the Series file, never written here.
 V = HZS = DS = None
 SERIES = SERIES_FLUID = None
@@ -26,7 +26,7 @@ DS_KEYS = {'te': 'evaporating_c', 'tc': 'condensing_c', 'sh': 'superheat_k', 'tl
 @functools.lru_cache(maxsize=None)
 def series_hw(series: str) -> dict:
     """The fit's hardware of one Series from its Series file (hw/hardware/series/<series>.yaml): refrigerant,
-    displacement, rps per Hz (1.0 when the file has none: then fit hzs), the compressor datasheet point (None when
+    displacement, rps per Hz (1.0 when the file has none), the compressor datasheet point (None when
     the file has none or any of its values is unknown) and the fan curve [(Hz, rpm), ...] (None: fan_curve.py's)."""
     HC = core.load_module('hardware_config')
     doc = HC.load_series(SERIES_DIR).get(series)
