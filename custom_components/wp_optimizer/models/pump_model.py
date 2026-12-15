@@ -279,21 +279,24 @@ class Calibration:
     why: str | None = None
 
     @staticmethod
-    def make_grid(base: int, lo: float, hi: float, wide: bool = False) -> list[int]:
+    def make_grid(base: int, lo: float, hi: float, wide: bool = False, floor: int | None = None) -> list[int]:
         """The duties around the user's: CAL_BELOW below to CAL_ABOVE above in CAL_STEP; wide (test mode): twice the
-        step to well above (CAL_WIDE_ABOVE), for the high-flow end of the curve and the drop over the unit."""
-        if wide:
-            return [d for d in range(int(base - CAL_BELOW), int(base + CAL_WIDE_ABOVE) + 1, int(2 * CAL_STEP)) if lo <= d <= hi]
-        start = base - CAL_BELOW
-        return [d for d in range(int(start), int(base + CAL_ABOVE) + 1, int(CAL_STEP)) if lo <= d <= hi]
+        step to well above (CAL_WIDE_ABOVE), for the high-flow end of the curve and the drop over the unit.
+        floor: the Model's duty floor (manifest pump.duty_floor; a lower duty runs as it): the grid starts there at
+        the lowest and keeps its length, so no point repeats the floor (J and L: 80, 15 Dec 2026)."""
+        start, end = base - CAL_BELOW, base + (CAL_WIDE_ABOVE if wide else CAL_ABOVE)
+        if floor is not None and start < floor:
+            start, end = floor, end + (floor - start)
+            lo = max(lo, floor)
+        return [d for d in range(int(start), int(end) + 1, int(2 * CAL_STEP if wide else CAL_STEP)) if lo <= d <= hi]
 
     @staticmethod
     def duration_s(n: int) -> float:
         return n * (CAL_SETTLE_S + CAL_MEASURE_S)
 
     @classmethod
-    def start(cls, now: float, base: int, lo: float, hi: float, wide: bool = False) -> "Calibration":
-        return cls(base=int(base), grid=cls.make_grid(int(base), lo, hi, wide), started=now, since=now)
+    def start(cls, now: float, base: int, lo: float, hi: float, wide: bool = False, floor: int | None = None) -> "Calibration":
+        return cls(base=int(base), grid=cls.make_grid(int(base), lo, hi, wide, floor), started=now, since=now)
 
     def duty_now(self) -> int:
         return self.base if self.done else self.grid[self.k]

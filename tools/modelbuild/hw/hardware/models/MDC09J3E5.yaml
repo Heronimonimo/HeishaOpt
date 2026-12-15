@@ -132,6 +132,10 @@ pump:
   max_flow_l_per_min:
     value: null
     note: "the pump curve is in history/measured_history.py / a measured curve (docs/pump-duty.md)"
+  # the lowest max pump duty that changes anything: a lower one runs as it (the pump calibration starts here)
+  duty_floor:
+    value: 80
+    source: "the developer's own WH-MDC05J3E5 (docs/pump-duty.md, 3 Dec 2026, compressor off): a max pump duty of 64, 72 and 80 all run at 1400 rpm, 84 at 1550 (measured on the WH-MDC05J3E5; the same pump (part ACXB53-00390, PAPAMY2003034CE pp.12/15/18) in the J5, J7 and J9); the floor is the pump's control, not the circuit"
   # EN 14511 (ADR-0010): the Internal pump share of a KEYMARK point is computed from these two at the rated flow
   rated_flow_lpm:
     value: 25.8

@@ -469,6 +469,9 @@ def validate(directory: str = DIR) -> list[str]:
             if other not in (None, code):
                 errors.append(f"{w}: heishamon_codes {c} is also claimed by models/{other}.yaml")
         check_deice(m.get("deice"), w, errors)
+        fl = value((m.get("pump") or {}).get("duty_floor"))
+        if fl is not None and (not isinstance(fl, int) or not 0 < fl < 255):
+            errors.append(f"{w}: pump.duty_floor: a max pump duty (an integer 1..254)")
         check_unit_heaters(m.get("unit_heaters"), w, errors)
         if "refrigerant" in m and value(m["refrigerant"]) != value(s.get("refrigerant")):
             errors.append(f"{w}: warning: refrigerant differs from its Series (another Series?)")
