@@ -20,6 +20,9 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
   - OEM validation adds the Electronics explicitly.
   - No fitted flow scale (`hzs`, owner 15 Dec 2026): the refrigerant flow is displacement × the Series' rps per Hz (1.0); `--free hzs` and `--ds-flow` are gone and `build_maps` refuses a set fitted with an `hzs` other than 1.
   - `--defrost-heat`: defrosts cost heat (the unit runs at q / (1 − L)) instead of electricity; the map heat is net of defrosts. Round NH1 refits every Series this way, the defrost size set from the OEM units (J 0.2045, L 0.230; the other R32 Series the J's).
+  - T-CAP J (WH-MXC09J3E5/J3E8, MXC12J6E5/J9E8, MXC16J9E8) ready to build: the 9 kW gets maximum steps 69 / 60 / 49 /
+    36 Hz (forum snippets, low confidence), the 16 kW the 12 kW's maximum scaled by heat over displacement (70 / 57.5 /
+    36 Hz, low); the 9 kW E8 and 16 kW get their service manuals' current limits (9.4 A, 15.4 A).
   - Fitted maxima follow every fit round (`fitted_max.py`, owner 15 Dec 2026): the split J and K Models' estimated
     maxima now come from round NH1 (higher than FM1's: without the flow scale the fit needs more Hz).
   - Series K3: the 3 kW split K (WH-UDZ03KE5) on its own hardware, first fit K3F1. Pump duty floor 80 for the J and L (the pump calibration starts there).
