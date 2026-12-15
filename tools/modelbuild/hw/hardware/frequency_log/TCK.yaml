@@ -1,0 +1,9 @@
+# The frequency log of Series TCK (tools/modelbuild/frequency_log.py): every compressor-frequency reading
+# behind its Model files' frequency limits, also the weak and the contradicting. Research rounds append.
+
+series: "TCK"
+rounds:
+  - id: "FR1"
+    date: "2026-12-16"
+    note: "research round FR1 (16 Dec 2026): no T-CAP K frequency reading found (German, Polish, Finnish and UK forums, GitHub, heatpumpmonitor.org: none lists a T-CAP K); only HeishaMon issue 1032 (model id of the UXZ12KE8). The minimum is taken from the other T-CAPs and the maximum fitted (Model files)"
+readings: []
