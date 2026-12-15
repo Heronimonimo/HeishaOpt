@@ -8,6 +8,7 @@ A Model in the manifest is supported; one that is not, is not. Per entry:
   map                      version, file, raw URL pinned to a commit of the `maps` branch, size, SHA-256
   frequency                grid (the unit's own outdoor reading), the Model and Series rows, frequency_max_steps
   operating_range          heating and cooling: outdoor, outlet, pump flow
+  pump                     duty_floor: the lowest max pump duty that changes anything (the pump calibration starts there)
   deice                    the service manual's defrost condition (the HeishaMon defrost guard's rules)
   refrigerant              its name and saturation temperature polynomial (the water-sensor check's physics bound)
   oem_validated, user_validated   labels only (true / false): validated on OEM data / on users' own units; the
@@ -80,6 +81,13 @@ def _standby(m: dict) -> dict | None:
     return None
 
 
+def _pump(m: dict) -> dict | None:
+    """The Model's pump facts the integration uses (Model file pump.duty_floor); None when none is known."""
+    HC = core.load_module("hardware_config")
+    fl = HC.value((m.get("pump") or {}).get("duty_floor"))
+    return {"duty_floor": int(fl)} if fl is not None else None
+
+
 def _heater_kw(res: dict) -> float | None:
     """The backup heater's largest stage, kW (Model file backup_heater.stages_kw); None when unknown."""
     HC = core.load_module("hardware_config")
@@ -105,6 +113,7 @@ def entry(code: str, m: dict, s: dict, hm: list[dict], mp: dict, sha: str, val: 
                       "max_monotonic": HC.max_monotonic(HC.value(res.get("refrigerant")))},
         "operating_range": _plain(res.get("operating_range") or {}),
         "standby": _standby(m),
+        "pump": _pump(m),
         "backup_heater_kw": _heater_kw(res),
         "deice": cond if cond.get("pipe_line_c") else None,
         "refrigerant": {"name": HC.value(res.get("refrigerant")),

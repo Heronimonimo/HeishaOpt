@@ -222,6 +222,11 @@ class Pump(Part):
         """Pump steering is on and possible: it needs this installation's calibrated pump curve."""
         return bool(self.settings.get("control_pump")) and self.pump_curve is not None
 
+    def duty_floor(self) -> int | None:
+        """The Model's max pump duty floor (manifest pump.duty_floor: a lower duty runs as it; J and L: 80), else None."""
+        fl = ((self.coord.unit_map.manifest_entry() or {}).get("pump") or {}).get("duty_floor")
+        return int(fl) if fl is not None else None
+
     def standby_kw(self) -> float:
         """The heat pump switched off (the Electronics): the unit map header's, else the manifest's KEYMARK P_SB,
         else the setting."""
@@ -518,7 +523,7 @@ class Pump(Part):
                 return
             lo, hi = self._duty_range()
             base = int(self.pump_base) if self.pump_base is not None else int(round(cur))
-            probe = Calibration.start(now, base, lo, hi, wide=bool(self.settings.get("test_mode")))
+            probe = Calibration.start(now, base, lo, hi, wide=bool(self.settings.get("test_mode")), floor=self.duty_floor())
             # in a planned off block long enough, or now in test mode (the user holds the heat pump at its test target)
             if len(probe.grid) < 4 or not (self.settings.get("test_mode")
                                            or self._plan_off_for(now, Calibration.duration_s(len(probe.grid)) + CAL_MARGIN_S)):

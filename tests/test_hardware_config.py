@@ -27,6 +27,9 @@ for code in ("MDC05J3E5", "MDC07J3E5", "MDC09J3E5", "MXC09J3E8", "MXC12J9E8", "M
     pm = HC.resolve(models[code], series[models[code]["series"]])["pump"]
     assert HC.value(pm["rated_flow_lpm"]) > 10 and HC.value(pm["internal_pressure_drop_kpa"]) > 5, code
     assert HC.value(pm["motor_input_w"]) in (145, 173), code                    # from the Series, merged
+for code in ("WDG05LE5", "WDG07LE5", "WDG09LE5", "MDC05J3E5", "MDC07J3E5", "MDC09J3E5"):   # the pump's duty floor
+    assert HC.value(models[code]["pump"]["duty_floor"]) == 80, code              # (L: owners' sheet; J: the J5 measured)
+assert "duty_floor" not in (models["MXC09J3E8"].get("pump") or {})
 assert set(series["J"]["unit_heaters"]) == {"expansion_vessel", "base_pan"}
 assert set(series["TC"]["unit_heaters"]) == {"expansion_vessel", "base_pan", "crankcase"}
 assert set(series["L"]["unit_heaters"]) == {"base_pan"}                         # the vessel is indoors (owner)

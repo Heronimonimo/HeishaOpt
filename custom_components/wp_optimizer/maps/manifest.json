@@ -189,6 +189,9 @@
     "p_off_kw": 0.002,
     "p_ck_kw": 0.01
    },
+   "pump": {
+    "duty_floor": 80
+   },
    "backup_heater_kw": 3.0,
    "deice": {
     "pipe_line_c": [
@@ -402,6 +405,9 @@
     "p_to_kw": 0.044,
     "p_off_kw": 0.002,
     "p_ck_kw": 0.01
+   },
+   "pump": {
+    "duty_floor": 80
    },
    "backup_heater_kw": 3.0,
    "deice": {
@@ -622,6 +628,9 @@
     "p_off_kw": 0.002,
     "p_ck_kw": 0.01
    },
+   "pump": {
+    "duty_floor": 80
+   },
    "backup_heater_kw": 3.0,
    "deice": {
     "pipe_line_c": [
@@ -825,6 +834,9 @@
     "p_to_kw": 0.013,
     "p_off_kw": 0.009,
     "p_ck_kw": 0.0
+   },
+   "pump": {
+    "duty_floor": 80
    },
    "backup_heater_kw": null,
    "deice": {
@@ -1035,6 +1047,9 @@
     "p_off_kw": 0.009,
     "p_ck_kw": 0.0
    },
+   "pump": {
+    "duty_floor": 80
+   },
    "backup_heater_kw": null,
    "deice": {
     "pipe_line_c": [
@@ -1243,6 +1258,9 @@
     "p_to_kw": 0.013,
     "p_off_kw": 0.009,
     "p_ck_kw": 0.0
+   },
+   "pump": {
+    "duty_floor": 80
    },
    "backup_heater_kw": null,
    "deice": {

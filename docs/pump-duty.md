@@ -71,7 +71,9 @@ pump curve was measured with the compressor off; the pipes and water are the sam
    for*, default 3.2 K).
 2. **Press *Calibrate the pump*** (mode `on`). The calibration waits for a moment when the compressor is off and the
    plan keeps it off for the whole calibration plus 5 minutes. It then steps the max pump duty through 10 values
-   around your own (from 20 below to 16 above, in steps of 4). Each value is held 100 s to settle and 120 s to
+   around your own (from 20 below to 16 above, in steps of 4). Where the Model's duty floor is known (J and L: 80; a lower
+   duty runs as 80: the J measured above, the L from the owners' Leisha User Sheet) the 10 values start at the floor
+   instead (around 96: 80..116). Each value is held 100 s to settle and 120 s to
    measure, about 37 minutes in all, and then your own duty is set back.
    - The calibration stops and sets your duty back when the compressor starts, hot water or a defrost begins, a
      pump reading goes missing, or the mode leaves `on`.

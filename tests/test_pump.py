@@ -220,6 +220,13 @@ async def main():
     assert sm["inlet_minus_exchanger_change_k"] > 0 and "exchanger_minus_outlet_change_k" in sm, sm
     assert PC2.Calibration.make_grid(96, 64, 254, wide=True) == [76, 84, 92, 100, 108, 116, 124, 132, 140, 148], \
         PC2.Calibration.make_grid(96, 64, 254, wide=True)
+    # a Model's duty floor (the L: 80, lower duties run as 80): the grid starts there and keeps its length
+    assert PC2.Calibration.make_grid(96, 64, 254) == [76, 80, 84, 88, 92, 96, 100, 104, 108, 112]
+    assert PC2.Calibration.make_grid(96, 64, 254, floor=80) == [80, 84, 88, 92, 96, 100, 104, 108, 112, 116]
+    assert PC2.Calibration.make_grid(70, 64, 254, floor=80) == [80, 84, 88, 92, 96, 100, 104, 108, 112, 116]
+    assert PC2.Calibration.make_grid(110, 64, 254, floor=80) == PC2.Calibration.make_grid(110, 64, 254)   # above it: as before
+    assert PC2.Calibration.make_grid(96, 64, 254, wide=True, floor=80)[0] == 80
+    assert PC2.Calibration.start(0.0, 70, 64, 254, floor=80).grid[0] == 80
     print("calibration temperatures and the drop per flow ok")
 
 
