@@ -20,6 +20,12 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
   - OEM validation adds the Electronics explicitly.
   - No fitted flow scale (`hzs`, owner 15 Dec 2026): the refrigerant flow is displacement × the Series' rps per Hz (1.0); `--free hzs` and `--ds-flow` are gone and `build_maps` refuses a set fitted with an `hzs` other than 1.
   - `--defrost-heat`: defrosts cost heat (the unit runs at q / (1 − L)) instead of electricity; the map heat is net of defrosts. Round NH1 refits every Series this way, the defrost size set from the OEM units (J 0.2045, L 0.230; the other R32 Series the J's).
+  - The H generation (R410A) Series with HP KEYMARK certificates are fitted (round H1): HS12 (WH-UD12/16HE5/E8),
+    TCH (T-CAP monobloc WH-MXC09H3E8 / MXC12H9E8), TCHS (T-CAP split WH-UX09/12HE5/E8, UQ09/12HE8) and TCHS16
+    (WH-UX16HE8 / UQ16HE8); whole unit KEYMARK 2.7-10.0 %, Panasonic 6.2-9.1 %. Their operating range, maximum
+    current and pump data are from Panasonic manuals; the minimum is the T-CAPs' (19.5 / 35 Hz), the T-CAP H maximum
+    the T-CAP J's by analogy and HS12's from its fit (cold and mid bands), all low confidence. The other H Models
+    gain their maximum current.
   - The T-CAP K split (WH-UXZ09/12KE5/KE8, Series TCK) is fitted (round TCK1, the T-CAP J recipe; whole unit
     KEYMARK 10.7 %, Panasonic 7.1 %). No T-CAP K frequency reading exists: its minimum is the other T-CAPs' (19.5 Hz,
     35 Hz at and below +2 C) and its maximum the T-CAP J 12 kW's (82 / 68 / 46 Hz, the 9 kW x 9/12), low confidence;

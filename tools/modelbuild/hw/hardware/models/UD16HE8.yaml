@@ -26,75 +26,75 @@ keymark_certificates:
 own_fit: []
 frequency_limits:
   - outdoor_c: -20
-    min_hz: 17.0
-    max_hz: null
+    min_hz: 19.5
+    max_hz: 71.0
     min_stable_hz: null
-    source: "minimum: older H generation reports (haustechnikdialog.de 262869 search snippet: an H 5 kW monobloc at 16 Hz; photovoltaikforum.com thread 164577 p.294, p.303: an H 5 kW split at 18 Hz, about 220 W): 16-18 Hz; not reported for this Model"
-    confidence: "low"
-    note: "maximum not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: no HS12 reading (FR1); estimated from a fit of it (round H1 set h1_hs12, 16 Dec 2026, --fit-max-models: the Panasonic and KEYMARK full-load cells): 71 Hz at and below -7 C, 59 Hz above; the warm band (>= 5 C) not identified, taken as the -7..5 C band"
+    min_hz_confidence: "low"
+    max_hz_confidence: "low"
   - outdoor_c: -15
-    min_hz: 17.0
-    max_hz: null
+    min_hz: 19.5
+    max_hz: 71.0
     min_stable_hz: null
-    source: "minimum: older H generation reports (haustechnikdialog.de 262869 search snippet: an H 5 kW monobloc at 16 Hz; photovoltaikforum.com thread 164577 p.294, p.303: an H 5 kW split at 18 Hz, about 220 W): 16-18 Hz; not reported for this Model"
-    confidence: "low"
-    note: "maximum not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: no HS12 reading (FR1); estimated from a fit of it (round H1 set h1_hs12, 16 Dec 2026, --fit-max-models: the Panasonic and KEYMARK full-load cells): 71 Hz at and below -7 C, 59 Hz above; the warm band (>= 5 C) not identified, taken as the -7..5 C band"
+    min_hz_confidence: "low"
+    max_hz_confidence: "low"
   - outdoor_c: -10
-    min_hz: 17.0
-    max_hz: null
+    min_hz: 19.5
+    max_hz: 71.0
     min_stable_hz: null
-    source: "minimum: older H generation reports (haustechnikdialog.de 262869 search snippet: an H 5 kW monobloc at 16 Hz; photovoltaikforum.com thread 164577 p.294, p.303: an H 5 kW split at 18 Hz, about 220 W): 16-18 Hz; not reported for this Model"
-    confidence: "low"
-    note: "maximum not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: no HS12 reading (FR1); estimated from a fit of it (round H1 set h1_hs12, 16 Dec 2026, --fit-max-models: the Panasonic and KEYMARK full-load cells): 71 Hz at and below -7 C, 59 Hz above; the warm band (>= 5 C) not identified, taken as the -7..5 C band"
+    min_hz_confidence: "low"
+    max_hz_confidence: "low"
   - outdoor_c: -7
-    min_hz: 17.0
-    max_hz: null
+    min_hz: 19.5
+    max_hz: 71.0
     min_stable_hz: null
-    source: "minimum: older H generation reports (haustechnikdialog.de 262869 search snippet: an H 5 kW monobloc at 16 Hz; photovoltaikforum.com thread 164577 p.294, p.303: an H 5 kW split at 18 Hz, about 220 W): 16-18 Hz; not reported for this Model"
-    confidence: "low"
-    note: "maximum not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: no HS12 reading (FR1); estimated from a fit of it (round H1 set h1_hs12, 16 Dec 2026, --fit-max-models: the Panasonic and KEYMARK full-load cells): 71 Hz at and below -7 C, 59 Hz above; the warm band (>= 5 C) not identified, taken as the -7..5 C band"
+    min_hz_confidence: "low"
+    max_hz_confidence: "low"
   - outdoor_c: -2
-    min_hz: 17.0
-    max_hz: null
+    min_hz: 19.5
+    max_hz: 59.0
     min_stable_hz: null
-    source: "minimum: older H generation reports (haustechnikdialog.de 262869 search snippet: an H 5 kW monobloc at 16 Hz; photovoltaikforum.com thread 164577 p.294, p.303: an H 5 kW split at 18 Hz, about 220 W): 16-18 Hz; not reported for this Model"
-    confidence: "low"
-    note: "maximum not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: no HS12 reading (FR1); estimated from a fit of it (round H1 set h1_hs12, 16 Dec 2026, --fit-max-models: the Panasonic and KEYMARK full-load cells): 71 Hz at and below -7 C, 59 Hz above; the warm band (>= 5 C) not identified, taken as the -7..5 C band"
+    min_hz_confidence: "low"
+    max_hz_confidence: "low"
   - outdoor_c: 2
-    min_hz: 17.0
-    max_hz: null
+    min_hz: 19.5
+    max_hz: 59.0
     min_stable_hz: null
-    source: "minimum: older H generation reports (haustechnikdialog.de 262869 search snippet: an H 5 kW monobloc at 16 Hz; photovoltaikforum.com thread 164577 p.294, p.303: an H 5 kW split at 18 Hz, about 220 W): 16-18 Hz; not reported for this Model"
-    confidence: "low"
-    note: "maximum not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: no HS12 reading (FR1); estimated from a fit of it (round H1 set h1_hs12, 16 Dec 2026, --fit-max-models: the Panasonic and KEYMARK full-load cells): 71 Hz at and below -7 C, 59 Hz above; the warm band (>= 5 C) not identified, taken as the -7..5 C band"
+    min_hz_confidence: "low"
+    max_hz_confidence: "low"
   - outdoor_c: 7
-    min_hz: 17.0
-    max_hz: null
+    min_hz: 19.5
+    max_hz: 59.0
     min_stable_hz: null
-    source: "minimum: older H generation reports (haustechnikdialog.de 262869 search snippet: an H 5 kW monobloc at 16 Hz; photovoltaikforum.com thread 164577 p.294, p.303: an H 5 kW split at 18 Hz, about 220 W): 16-18 Hz; not reported for this Model"
-    confidence: "low"
-    note: "maximum not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: no HS12 reading (FR1); estimated from a fit of it (round H1 set h1_hs12, 16 Dec 2026, --fit-max-models: the Panasonic and KEYMARK full-load cells): 71 Hz at and below -7 C, 59 Hz above; the warm band (>= 5 C) not identified, taken as the -7..5 C band"
+    min_hz_confidence: "low"
+    max_hz_confidence: "low"
   - outdoor_c: 12
-    min_hz: 17.0
-    max_hz: null
+    min_hz: 19.5
+    max_hz: 59.0
     min_stable_hz: null
-    source: "minimum: older H generation reports (haustechnikdialog.de 262869 search snippet: an H 5 kW monobloc at 16 Hz; photovoltaikforum.com thread 164577 p.294, p.303: an H 5 kW split at 18 Hz, about 220 W): 16-18 Hz; not reported for this Model"
-    confidence: "low"
-    note: "maximum not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: no HS12 reading (FR1); estimated from a fit of it (round H1 set h1_hs12, 16 Dec 2026, --fit-max-models: the Panasonic and KEYMARK full-load cells): 71 Hz at and below -7 C, 59 Hz above; the warm band (>= 5 C) not identified, taken as the -7..5 C band"
+    min_hz_confidence: "low"
+    max_hz_confidence: "low"
   - outdoor_c: 15
-    min_hz: 17.0
-    max_hz: null
+    min_hz: 19.5
+    max_hz: 59.0
     min_stable_hz: null
-    source: "minimum: older H generation reports (haustechnikdialog.de 262869 search snippet: an H 5 kW monobloc at 16 Hz; photovoltaikforum.com thread 164577 p.294, p.303: an H 5 kW split at 18 Hz, about 220 W): 16-18 Hz; not reported for this Model"
-    confidence: "low"
-    note: "maximum not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: no HS12 reading (FR1); estimated from a fit of it (round H1 set h1_hs12, 16 Dec 2026, --fit-max-models: the Panasonic and KEYMARK full-load cells): 71 Hz at and below -7 C, 59 Hz above; the warm band (>= 5 C) not identified, taken as the -7..5 C band"
+    min_hz_confidence: "low"
+    max_hz_confidence: "low"
   - outdoor_c: 20
-    min_hz: 17.0
-    max_hz: null
+    min_hz: 19.5
+    max_hz: 59.0
     min_stable_hz: null
-    source: "minimum: older H generation reports (haustechnikdialog.de 262869 search snippet: an H 5 kW monobloc at 16 Hz; photovoltaikforum.com thread 164577 p.294, p.303: an H 5 kW split at 18 Hz, about 220 W): 16-18 Hz; not reported for this Model"
-    confidence: "low"
-    note: "maximum not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: no HS12 reading (FR1); estimated from a fit of it (round H1 set h1_hs12, 16 Dec 2026, --fit-max-models: the Panasonic and KEYMARK full-load cells): 71 Hz at and below -7 C, 59 Hz above; the warm band (>= 5 C) not identified, taken as the -7..5 C band"
+    min_hz_confidence: "low"
+    max_hz_confidence: "low"
 reference_table:
   value: "UD16HE8"
   source: "service-manual capacity table in table_points below (PAPAMY1611081CE / PAPAMY1711064CE)"
@@ -102,6 +102,13 @@ pump:
   max_flow_l_per_min:
     value: null
     note: "the pump curve is in history/measured_history.py / a measured curve (docs/pump-duty.md)"
+  # EN 14511 (ADR-0010): the Internal pump share of a KEYMARK point is computed from these two at the rated flow
+  rated_flow_lpm:
+    value: 45.9
+    source: "Service manual WH-SDC..H9E8 + UD..HE8, manualslib.com/manual/1273892 page 15 (sec. 2.3 SDC16H9E8/UD16HE8): Internal Pressure Differential Heating 82 kPa; Water Flow Rate Heating 45.9 l/min (2.8 m3/h); Kit SDC16H9E8+UD16HE8. Alternative kit WH-ADC0916H9E8+UD16HE8: 69.0 kPa @45.9 l/min (manualslib 2320418 p.9; PAPAMY1711064CE sec. 2.9). (research 16 Dec 2026)"
+  internal_pressure_drop_kpa:
+    value: 82
+    source: "Service manual WH-SDC..H9E8 + UD..HE8, manualslib.com/manual/1273892 page 15 (sec. 2.3 SDC16H9E8/UD16HE8): Internal Pressure Differential Heating 82 kPa; Water Flow Rate Heating 45.9 l/min (2.8 m3/h); Kit SDC16H9E8+UD16HE8. Alternative kit WH-ADC0916H9E8+UD16HE8: 69.0 kPa @45.9 l/min (manualslib 2320418 p.9; PAPAMY1711064CE sec. 2.9). (research 16 Dec 2026)"
 table_points:
   # Manufacturer table points (ADR-0006, tools/modelbuild/table_points.py): every point with its source.
   # sources: one entry per document (id, kind panasonic / keymark, the reference); points: src = the source id.
@@ -535,3 +542,9 @@ table_points:
       load_kw: 2.857
       min_load: true
       reason: "Pdh 5.9 kW > 1.02 x load 2.86 kW: steady at the unit's lowest setting; COPd excludes cycling (Cdh only in the SCOP), DTI 300-KLAB-17-039 / EN 14825:2016"
+max_input_kw:
+  value: 6.59
+  source: "manualslib 2320418 p.9; planning manual p.22 also 9.9 A (frequency research FR1)"
+max_current_a:
+  value: 9.9
+  source: "manualslib 2320418 p.9; planning manual p.22 also 9.9 A (frequency research FR1)"

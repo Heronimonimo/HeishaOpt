@@ -16,6 +16,22 @@ refrigerant:
 compressor:
   value: "Panasonic 5JD420XBA22 twin rotary, 42.0 cm3 (from the part code)"
   source: "Panasonic service manual PAPAMY1803051CE (T-CAP Mono bloc WH-MXC09H3E8 / WH-MXC12H9E8 / WH-MXC16H9E8, 2018) p.222 (parts list, ref. 2, both models); p.6/9: rated output 4.50 kW"
+# The operating range (frequency research FR1, 16 Dec 2026; the planning manual and brochures disagree for the T-CAP H:
+# the service manual where read, else the planning manual)
+operating_range:
+  heating:
+    outdoor_c:
+      min: -20
+      max: 35
+      source: "Panasonic Aquarea Planning & Installation Manual 2018 (manualslib.com 1869838) p.28 (MXC09H3E8 / MXC12H9E8 tech data, marked provisional): heating ambient -20 / 35 C; the T-CAP H split brochures state -28 C"
+    outlet_c:
+      min: 25
+      max: 55
+      source: "Panasonic Aquarea Planning & Installation Manual 2018 (manualslib.com 1869838) p.28: water outlet 25 / 55 C (the T-CAP H split brochures: up to 60 C)"
+    flow_lpm:
+      min: 11
+      max: 41
+      source: "minimum: the UK installation manual H 2020V11 (snippet, frequency research FR1): H62 below 11 l/min on twin-fan units; maximum: none published, so the J's rule (owner): the largest Model's rated flow (MXC12 34.4 l/min) x about 1.2"
 frequency_grid_outdoor_c: [-20, -15, -10, -7, -2, 2, 7, 12, 15, 20]
 constants:
   compressor_displacement_m3:

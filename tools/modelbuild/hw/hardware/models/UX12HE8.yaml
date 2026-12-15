@@ -26,55 +26,75 @@ keymark_certificates:
 own_fit: []
 frequency_limits:
   - outdoor_c: -20
-    min_hz: null
-    max_hz: null
+    min_hz: 35.0
+    max_hz: 82.0
     min_stable_hz: null
-    note: "maximum not known yet (learned at runtime; contributions welcome); minimum not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: owner reports for the T-CAP H (github.com/heishamon/HeishaMon discussion 1159, Dec 2026, UX09HE5: 21-24 Hz at 2-10 C, starts at about 34 Hz; a contributor there: 19-20 Hz lowest, the 9 and 12 kW share the compressor; haustechnikdialog snippets: at least 35 Hz below about +5 C), as the T-CAP J (19 Hz above about +4 C, 34-35 Hz at and below); frequency research FR1, frequency_log; maximum: no T-CAP H reading at a stated temperature (FR1; one 9 kW owner: up to 85 Hz, snippet); taken from the T-CAP J 12 kW MXC12J9E8 (the same 42 cm3 compressor class and T-CAP control: 82 Hz below -4 C, 68 Hz to +5 C, 46 Hz above, one snippet, see that file); a fit of the maximum (round H1, 16 Dec 2026, --fit-max-models) was not identified: 25-120 Hz at its bounds"
+    min_hz_confidence: "low"
+    max_hz_confidence: "low"
   - outdoor_c: -15
-    min_hz: null
-    max_hz: null
+    min_hz: 35.0
+    max_hz: 82.0
     min_stable_hz: null
-    note: "maximum not known yet (learned at runtime; contributions welcome); minimum not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: owner reports for the T-CAP H (github.com/heishamon/HeishaMon discussion 1159, Dec 2026, UX09HE5: 21-24 Hz at 2-10 C, starts at about 34 Hz; a contributor there: 19-20 Hz lowest, the 9 and 12 kW share the compressor; haustechnikdialog snippets: at least 35 Hz below about +5 C), as the T-CAP J (19 Hz above about +4 C, 34-35 Hz at and below); frequency research FR1, frequency_log; maximum: no T-CAP H reading at a stated temperature (FR1; one 9 kW owner: up to 85 Hz, snippet); taken from the T-CAP J 12 kW MXC12J9E8 (the same 42 cm3 compressor class and T-CAP control: 82 Hz below -4 C, 68 Hz to +5 C, 46 Hz above, one snippet, see that file); a fit of the maximum (round H1, 16 Dec 2026, --fit-max-models) was not identified: 25-120 Hz at its bounds"
+    min_hz_confidence: "low"
+    max_hz_confidence: "low"
   - outdoor_c: -10
-    min_hz: null
-    max_hz: null
+    min_hz: 35.0
+    max_hz: 82.0
     min_stable_hz: null
-    note: "maximum not known yet (learned at runtime; contributions welcome); minimum not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: owner reports for the T-CAP H (github.com/heishamon/HeishaMon discussion 1159, Dec 2026, UX09HE5: 21-24 Hz at 2-10 C, starts at about 34 Hz; a contributor there: 19-20 Hz lowest, the 9 and 12 kW share the compressor; haustechnikdialog snippets: at least 35 Hz below about +5 C), as the T-CAP J (19 Hz above about +4 C, 34-35 Hz at and below); frequency research FR1, frequency_log; maximum: no T-CAP H reading at a stated temperature (FR1; one 9 kW owner: up to 85 Hz, snippet); taken from the T-CAP J 12 kW MXC12J9E8 (the same 42 cm3 compressor class and T-CAP control: 82 Hz below -4 C, 68 Hz to +5 C, 46 Hz above, one snippet, see that file); a fit of the maximum (round H1, 16 Dec 2026, --fit-max-models) was not identified: 25-120 Hz at its bounds"
+    min_hz_confidence: "low"
+    max_hz_confidence: "low"
   - outdoor_c: -7
-    min_hz: null
-    max_hz: null
+    min_hz: 35.0
+    max_hz: 82.0
     min_stable_hz: null
-    note: "maximum not known yet (learned at runtime; contributions welcome); minimum not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: owner reports for the T-CAP H (github.com/heishamon/HeishaMon discussion 1159, Dec 2026, UX09HE5: 21-24 Hz at 2-10 C, starts at about 34 Hz; a contributor there: 19-20 Hz lowest, the 9 and 12 kW share the compressor; haustechnikdialog snippets: at least 35 Hz below about +5 C), as the T-CAP J (19 Hz above about +4 C, 34-35 Hz at and below); frequency research FR1, frequency_log; maximum: no T-CAP H reading at a stated temperature (FR1; one 9 kW owner: up to 85 Hz, snippet); taken from the T-CAP J 12 kW MXC12J9E8 (the same 42 cm3 compressor class and T-CAP control: 82 Hz below -4 C, 68 Hz to +5 C, 46 Hz above, one snippet, see that file); a fit of the maximum (round H1, 16 Dec 2026, --fit-max-models) was not identified: 25-120 Hz at its bounds"
+    min_hz_confidence: "low"
+    max_hz_confidence: "low"
   - outdoor_c: -2
-    min_hz: null
-    max_hz: null
+    min_hz: 35.0
+    max_hz: 68.0
     min_stable_hz: null
-    note: "maximum not known yet (learned at runtime; contributions welcome); minimum not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: owner reports for the T-CAP H (github.com/heishamon/HeishaMon discussion 1159, Dec 2026, UX09HE5: 21-24 Hz at 2-10 C, starts at about 34 Hz; a contributor there: 19-20 Hz lowest, the 9 and 12 kW share the compressor; haustechnikdialog snippets: at least 35 Hz below about +5 C), as the T-CAP J (19 Hz above about +4 C, 34-35 Hz at and below); frequency research FR1, frequency_log; maximum: no T-CAP H reading at a stated temperature (FR1; one 9 kW owner: up to 85 Hz, snippet); taken from the T-CAP J 12 kW MXC12J9E8 (the same 42 cm3 compressor class and T-CAP control: 82 Hz below -4 C, 68 Hz to +5 C, 46 Hz above, one snippet, see that file); a fit of the maximum (round H1, 16 Dec 2026, --fit-max-models) was not identified: 25-120 Hz at its bounds"
+    min_hz_confidence: "low"
+    max_hz_confidence: "low"
   - outdoor_c: 2
-    min_hz: null
-    max_hz: null
+    min_hz: 35.0
+    max_hz: 68.0
     min_stable_hz: null
-    note: "maximum not known yet (learned at runtime; contributions welcome); minimum not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: owner reports for the T-CAP H (github.com/heishamon/HeishaMon discussion 1159, Dec 2026, UX09HE5: 21-24 Hz at 2-10 C, starts at about 34 Hz; a contributor there: 19-20 Hz lowest, the 9 and 12 kW share the compressor; haustechnikdialog snippets: at least 35 Hz below about +5 C), as the T-CAP J (19 Hz above about +4 C, 34-35 Hz at and below); frequency research FR1, frequency_log; maximum: no T-CAP H reading at a stated temperature (FR1; one 9 kW owner: up to 85 Hz, snippet); taken from the T-CAP J 12 kW MXC12J9E8 (the same 42 cm3 compressor class and T-CAP control: 82 Hz below -4 C, 68 Hz to +5 C, 46 Hz above, one snippet, see that file); a fit of the maximum (round H1, 16 Dec 2026, --fit-max-models) was not identified: 25-120 Hz at its bounds"
+    min_hz_confidence: "low"
+    max_hz_confidence: "low"
   - outdoor_c: 7
-    min_hz: null
-    max_hz: null
+    min_hz: 19.5
+    max_hz: 46.0
     min_stable_hz: null
-    note: "maximum not known yet (learned at runtime; contributions welcome); minimum not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: owner reports for the T-CAP H (github.com/heishamon/HeishaMon discussion 1159, Dec 2026, UX09HE5: 21-24 Hz at 2-10 C, starts at about 34 Hz; a contributor there: 19-20 Hz lowest, the 9 and 12 kW share the compressor; haustechnikdialog snippets: at least 35 Hz below about +5 C), as the T-CAP J (19 Hz above about +4 C, 34-35 Hz at and below); frequency research FR1, frequency_log; maximum: no T-CAP H reading at a stated temperature (FR1; one 9 kW owner: up to 85 Hz, snippet); taken from the T-CAP J 12 kW MXC12J9E8 (the same 42 cm3 compressor class and T-CAP control: 82 Hz below -4 C, 68 Hz to +5 C, 46 Hz above, one snippet, see that file); a fit of the maximum (round H1, 16 Dec 2026, --fit-max-models) was not identified: 25-120 Hz at its bounds"
+    min_hz_confidence: "low"
+    max_hz_confidence: "low"
   - outdoor_c: 12
-    min_hz: null
-    max_hz: null
+    min_hz: 19.5
+    max_hz: 46.0
     min_stable_hz: null
-    note: "maximum not known yet (learned at runtime; contributions welcome); minimum not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: owner reports for the T-CAP H (github.com/heishamon/HeishaMon discussion 1159, Dec 2026, UX09HE5: 21-24 Hz at 2-10 C, starts at about 34 Hz; a contributor there: 19-20 Hz lowest, the 9 and 12 kW share the compressor; haustechnikdialog snippets: at least 35 Hz below about +5 C), as the T-CAP J (19 Hz above about +4 C, 34-35 Hz at and below); frequency research FR1, frequency_log; maximum: no T-CAP H reading at a stated temperature (FR1; one 9 kW owner: up to 85 Hz, snippet); taken from the T-CAP J 12 kW MXC12J9E8 (the same 42 cm3 compressor class and T-CAP control: 82 Hz below -4 C, 68 Hz to +5 C, 46 Hz above, one snippet, see that file); a fit of the maximum (round H1, 16 Dec 2026, --fit-max-models) was not identified: 25-120 Hz at its bounds"
+    min_hz_confidence: "low"
+    max_hz_confidence: "low"
   - outdoor_c: 15
-    min_hz: null
-    max_hz: null
+    min_hz: 19.5
+    max_hz: 46.0
     min_stable_hz: null
-    note: "maximum not known yet (learned at runtime; contributions welcome); minimum not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: owner reports for the T-CAP H (github.com/heishamon/HeishaMon discussion 1159, Dec 2026, UX09HE5: 21-24 Hz at 2-10 C, starts at about 34 Hz; a contributor there: 19-20 Hz lowest, the 9 and 12 kW share the compressor; haustechnikdialog snippets: at least 35 Hz below about +5 C), as the T-CAP J (19 Hz above about +4 C, 34-35 Hz at and below); frequency research FR1, frequency_log; maximum: no T-CAP H reading at a stated temperature (FR1; one 9 kW owner: up to 85 Hz, snippet); taken from the T-CAP J 12 kW MXC12J9E8 (the same 42 cm3 compressor class and T-CAP control: 82 Hz below -4 C, 68 Hz to +5 C, 46 Hz above, one snippet, see that file); a fit of the maximum (round H1, 16 Dec 2026, --fit-max-models) was not identified: 25-120 Hz at its bounds"
+    min_hz_confidence: "low"
+    max_hz_confidence: "low"
   - outdoor_c: 20
-    min_hz: null
-    max_hz: null
+    min_hz: 19.5
+    max_hz: 46.0
     min_stable_hz: null
-    note: "maximum not known yet (learned at runtime; contributions welcome); minimum not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: owner reports for the T-CAP H (github.com/heishamon/HeishaMon discussion 1159, Dec 2026, UX09HE5: 21-24 Hz at 2-10 C, starts at about 34 Hz; a contributor there: 19-20 Hz lowest, the 9 and 12 kW share the compressor; haustechnikdialog snippets: at least 35 Hz below about +5 C), as the T-CAP J (19 Hz above about +4 C, 34-35 Hz at and below); frequency research FR1, frequency_log; maximum: no T-CAP H reading at a stated temperature (FR1; one 9 kW owner: up to 85 Hz, snippet); taken from the T-CAP J 12 kW MXC12J9E8 (the same 42 cm3 compressor class and T-CAP control: 82 Hz below -4 C, 68 Hz to +5 C, 46 Hz above, one snippet, see that file); a fit of the maximum (round H1, 16 Dec 2026, --fit-max-models) was not identified: 25-120 Hz at its bounds"
+    min_hz_confidence: "low"
+    max_hz_confidence: "low"
 reference_table:
   value: "UX12HE8"
   source: "service-manual capacity table in table_points below (PAPAMY1611081CE / PAPAMY1711064CE)"
@@ -82,6 +102,13 @@ pump:
   max_flow_l_per_min:
     value: null
     note: "the pump curve is in history/measured_history.py / a measured curve (docs/pump-duty.md)"
+  # EN 14511 (ADR-0010): the Internal pump share of a KEYMARK point is computed from these two at the rated flow
+  rated_flow_lpm:
+    value: 34.4
+    source: "manualslib.com/manual/2396964 page 12 (sec. 2.2 SXC12H9E8/UX12HE8): Internal Pressure Differential Heating 52 kPa (Cooling 36); Water Flow Rate Heating 34.4 l/min; Kit SXC12H9E8+UX12HE8. Alternative ADC0916H9E8+UX12HE8: 39.0 kPa (PAPAMY1711064CE sec. 2.5, printed p.22-25). (research 16 Dec 2026)"
+  internal_pressure_drop_kpa:
+    value: 52
+    source: "manualslib.com/manual/2396964 page 12 (sec. 2.2 SXC12H9E8/UX12HE8): Internal Pressure Differential Heating 52 kPa (Cooling 36); Water Flow Rate Heating 34.4 l/min; Kit SXC12H9E8+UX12HE8. Alternative ADC0916H9E8+UX12HE8: 39.0 kPa (PAPAMY1711064CE sec. 2.5, printed p.22-25). (research 16 Dec 2026)"
 table_points:
   # Manufacturer table points (ADR-0006, tools/modelbuild/table_points.py): every point with its source.
   # sources: one entry per document (id, kind panasonic / keymark, the reference); points: src = the source id.
@@ -407,3 +434,6 @@ table_points:
       prated_kw: 12.0
       load_kw: 12.0
       min_load: false
+max_current_a:
+  value: 11.9
+  source: "manualslib 1869838 p.23 (frequency research FR1)"

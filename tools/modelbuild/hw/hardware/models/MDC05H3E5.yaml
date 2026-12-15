@@ -269,3 +269,6 @@ table_points:
       water_c: 55
       heat_kw: 4.68
       elec_kw: 1.37
+max_current_a:
+  value: 19.5
+  source: "manualslib 1869838 p.28 (max current network 1) (frequency research FR1)"

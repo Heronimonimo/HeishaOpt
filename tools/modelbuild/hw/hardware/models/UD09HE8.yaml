@@ -26,75 +26,75 @@ keymark_certificates:
 own_fit: []
 frequency_limits:
   - outdoor_c: -20
-    min_hz: 17.0
+    min_hz: 19.5
     max_hz: null
     min_stable_hz: null
-    source: "minimum: older H generation reports (haustechnikdialog.de 262869 search snippet: an H 5 kW monobloc at 16 Hz; photovoltaikforum.com thread 164577 p.294, p.303: an H 5 kW split at 18 Hz, about 220 W): 16-18 Hz; not reported for this Model"
-    confidence: "low"
-    note: "maximum not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: not known (no KEYMARK certificate with a standby power: not in round H1; learned at runtime)"
+    min_hz_confidence: "low"
+    max_hz_confidence: "low"
   - outdoor_c: -15
-    min_hz: 17.0
+    min_hz: 19.5
     max_hz: null
     min_stable_hz: null
-    source: "minimum: older H generation reports (haustechnikdialog.de 262869 search snippet: an H 5 kW monobloc at 16 Hz; photovoltaikforum.com thread 164577 p.294, p.303: an H 5 kW split at 18 Hz, about 220 W): 16-18 Hz; not reported for this Model"
-    confidence: "low"
-    note: "maximum not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: not known (no KEYMARK certificate with a standby power: not in round H1; learned at runtime)"
+    min_hz_confidence: "low"
+    max_hz_confidence: "low"
   - outdoor_c: -10
-    min_hz: 17.0
+    min_hz: 19.5
     max_hz: null
     min_stable_hz: null
-    source: "minimum: older H generation reports (haustechnikdialog.de 262869 search snippet: an H 5 kW monobloc at 16 Hz; photovoltaikforum.com thread 164577 p.294, p.303: an H 5 kW split at 18 Hz, about 220 W): 16-18 Hz; not reported for this Model"
-    confidence: "low"
-    note: "maximum not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: not known (no KEYMARK certificate with a standby power: not in round H1; learned at runtime)"
+    min_hz_confidence: "low"
+    max_hz_confidence: "low"
   - outdoor_c: -7
-    min_hz: 17.0
+    min_hz: 19.5
     max_hz: null
     min_stable_hz: null
-    source: "minimum: older H generation reports (haustechnikdialog.de 262869 search snippet: an H 5 kW monobloc at 16 Hz; photovoltaikforum.com thread 164577 p.294, p.303: an H 5 kW split at 18 Hz, about 220 W): 16-18 Hz; not reported for this Model"
-    confidence: "low"
-    note: "maximum not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: not known (no KEYMARK certificate with a standby power: not in round H1; learned at runtime)"
+    min_hz_confidence: "low"
+    max_hz_confidence: "low"
   - outdoor_c: -2
-    min_hz: 17.0
+    min_hz: 19.5
     max_hz: null
     min_stable_hz: null
-    source: "minimum: older H generation reports (haustechnikdialog.de 262869 search snippet: an H 5 kW monobloc at 16 Hz; photovoltaikforum.com thread 164577 p.294, p.303: an H 5 kW split at 18 Hz, about 220 W): 16-18 Hz; not reported for this Model"
-    confidence: "low"
-    note: "maximum not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: not known (no KEYMARK certificate with a standby power: not in round H1; learned at runtime)"
+    min_hz_confidence: "low"
+    max_hz_confidence: "low"
   - outdoor_c: 2
-    min_hz: 17.0
+    min_hz: 19.5
     max_hz: null
     min_stable_hz: null
-    source: "minimum: older H generation reports (haustechnikdialog.de 262869 search snippet: an H 5 kW monobloc at 16 Hz; photovoltaikforum.com thread 164577 p.294, p.303: an H 5 kW split at 18 Hz, about 220 W): 16-18 Hz; not reported for this Model"
-    confidence: "low"
-    note: "maximum not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: not known (no KEYMARK certificate with a standby power: not in round H1; learned at runtime)"
+    min_hz_confidence: "low"
+    max_hz_confidence: "low"
   - outdoor_c: 7
-    min_hz: 17.0
+    min_hz: 19.5
     max_hz: null
     min_stable_hz: null
-    source: "minimum: older H generation reports (haustechnikdialog.de 262869 search snippet: an H 5 kW monobloc at 16 Hz; photovoltaikforum.com thread 164577 p.294, p.303: an H 5 kW split at 18 Hz, about 220 W): 16-18 Hz; not reported for this Model"
-    confidence: "low"
-    note: "maximum not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: not known (no KEYMARK certificate with a standby power: not in round H1; learned at runtime)"
+    min_hz_confidence: "low"
+    max_hz_confidence: "low"
   - outdoor_c: 12
-    min_hz: 17.0
+    min_hz: 19.5
     max_hz: null
     min_stable_hz: null
-    source: "minimum: older H generation reports (haustechnikdialog.de 262869 search snippet: an H 5 kW monobloc at 16 Hz; photovoltaikforum.com thread 164577 p.294, p.303: an H 5 kW split at 18 Hz, about 220 W): 16-18 Hz; not reported for this Model"
-    confidence: "low"
-    note: "maximum not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: not known (no KEYMARK certificate with a standby power: not in round H1; learned at runtime)"
+    min_hz_confidence: "low"
+    max_hz_confidence: "low"
   - outdoor_c: 15
-    min_hz: 17.0
+    min_hz: 19.5
     max_hz: null
     min_stable_hz: null
-    source: "minimum: older H generation reports (haustechnikdialog.de 262869 search snippet: an H 5 kW monobloc at 16 Hz; photovoltaikforum.com thread 164577 p.294, p.303: an H 5 kW split at 18 Hz, about 220 W): 16-18 Hz; not reported for this Model"
-    confidence: "low"
-    note: "maximum not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: not known (no KEYMARK certificate with a standby power: not in round H1; learned at runtime)"
+    min_hz_confidence: "low"
+    max_hz_confidence: "low"
   - outdoor_c: 20
-    min_hz: 17.0
+    min_hz: 19.5
     max_hz: null
     min_stable_hz: null
-    source: "minimum: older H generation reports (haustechnikdialog.de 262869 search snippet: an H 5 kW monobloc at 16 Hz; photovoltaikforum.com thread 164577 p.294, p.303: an H 5 kW split at 18 Hz, about 220 W): 16-18 Hz; not reported for this Model"
-    confidence: "low"
-    note: "maximum not known yet (learned at runtime; contributions welcome)"
+    source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: not known (no KEYMARK certificate with a standby power: not in round H1; learned at runtime)"
+    min_hz_confidence: "low"
+    max_hz_confidence: "low"
 reference_table:
   value: "UD09HE8"
   source: "service-manual capacity table in table_points below (PAPAMY1611081CE / PAPAMY1711064CE)"
@@ -273,3 +273,9 @@ table_points:
       water_c: 55
       heat_kw: 8.1
       elec_kw: 2.0
+max_input_kw:
+  value: 5.85
+  source: "Service manual WH-ADC0916H9E8 manualslib 2320418 p.3 (Power Supply 1: 3ph/8.8 A/5.85 kW). Planning manual p.22 says 7.5 A; SDC09H3E8 service manual p.6 reads 13.1 A/8.85 kW (probably mis-parsed) (frequency research FR1)"
+max_current_a:
+  value: 8.8
+  source: "Service manual WH-ADC0916H9E8 manualslib 2320418 p.3 (Power Supply 1: 3ph/8.8 A/5.85 kW). Planning manual p.22 says 7.5 A; SDC09H3E8 service manual p.6 reads 13.1 A/8.85 kW (probably mis-parsed) (frequency research FR1)"

@@ -248,3 +248,6 @@ table_points:
       water_c: 55
       heat_kw: 6.0
       elec_kw: 1.55
+max_current_a:
+  value: 21.0
+  source: "manualslib 1869838 p.22 (frequency research FR1)"
