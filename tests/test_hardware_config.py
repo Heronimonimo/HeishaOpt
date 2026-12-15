@@ -18,7 +18,8 @@ for root, _, files in os.walk(HC.DIR):
             assert CFG.parse(open(path, encoding="utf-8").read()) == CFG.load(path), path
 assert HC.validate() == [], HC.validate()
 series, models = HC.load_series(), HC.load_models()
-assert {"J", "TC", "L", "M", "H", "H5", "TCH", "TCH16", "K", "TCK", "JS", "JS5", "TC16"} <= set(series) and {"MDC05J3E5", "WDG09LE5"} <= set(models)
+assert {"J", "TC", "L", "M", "H", "H5", "TCH", "TCH16", "K", "K3", "TCK", "JS", "JS5", "TC16"} <= set(series) and {"MDC05J3E5", "WDG09LE5"} <= set(models)
+assert models["UDZ03KE5"]["series"] == "K3" and "UDZ03KE5" not in series["K"]["models"]   # its own compressor
 print("shipped hardware files ok")
 
 # the Auxiliary-load hardware (ADR-0010): rated flow and internal pressure drop per Model, the Unit heaters per Series
