@@ -1,0 +1,357 @@
+# The frequency log of Series L (tools/modelbuild/frequency_log.py): every compressor-frequency reading
+# behind its Model files' frequency limits, also the weak and the contradicting. Research rounds append.
+
+series: "L"
+rounds:
+  - id: "FR0"
+    date: "2026-12-15"
+    note: "the readings collected 13-15 Dec 2026 for the frequency chart (charts/freq_ranges.html); outdoor_c as drawn there (a reading without a stated temperature drawn at its band's edge, see summary); status from the research notes"
+readings:
+  - model: "WDG05LE5"
+    size_kw: null
+    kind: "cap"
+    hz: 64
+    outdoor_c: -16
+    water_c: null
+    source: "owners' crowd sheet 'Leisha User Sheet' (tab FM)"
+    who: null
+    date: null
+    status: "verified"
+    round: "FR0"
+    summary: "64 Hz at -15/-17 C (resistor-simulated)"
+  - model: "WDG05LE5"
+    size_kw: null
+    kind: "cap"
+    hz: 64
+    outdoor_c: -12
+    water_c: null
+    source: "photovoltaikforum.com 189605 #33.890"
+    who: "PVipsi"
+    date: "Dec 2026"
+    status: "verified"
+    round: "FR0"
+    summary: "64 Hz below -10 C"
+  - model: "WDG05LE5"
+    size_kw: null
+    kind: "cap"
+    hz: 56
+    outdoor_c: -11.5
+    water_c: null
+    source: "owners' crowd sheet 'Leisha User Sheet' (tab FM)"
+    who: null
+    date: null
+    status: "verified"
+    round: "FR0"
+    summary: "56 Hz at -11/-12 C"
+  - model: "WDG05LE5"
+    size_kw: null
+    kind: "cap"
+    hz: 52
+    outdoor_c: -4
+    water_c: null
+    source: "photovoltaikforum.com 189605 #21.273"
+    who: "Eugen18"
+    date: "Jan 2025"
+    status: "verified"
+    round: "FR0"
+    summary: "max 52 Hz at -4 C (57 only in hot water)"
+  - model: "WDG05LE5"
+    size_kw: null
+    kind: "cap"
+    hz: 51
+    outdoor_c: -6
+    water_c: null
+    source: "photovoltaikforum.com 189605 #20.858"
+    who: null
+    date: null
+    status: "verified"
+    round: "FR0"
+    summary: "51 Hz at -6 C"
+  - model: "WDG05LE5"
+    size_kw: null
+    kind: "cap"
+    hz: 51
+    outdoor_c: 0
+    water_c: null
+    source: "photovoltaikforum.com 189605 #20.858"
+    who: null
+    date: null
+    status: "verified"
+    round: "FR0"
+    summary: "51 Hz at 0 C"
+  - model: "WDG05LE5"
+    size_kw: null
+    kind: "cap"
+    hz: 49
+    outdoor_c: 3
+    water_c: null
+    source: "photovoltaikforum.com 189605 #32.701"
+    who: "GOETSCHHOFER"
+    date: "Oct 2025"
+    status: "verified"
+    round: "FR0"
+    summary: "49 Hz at +3 C"
+  - model: "WDG05LE5"
+    size_kw: null
+    kind: "run"
+    hz: 58
+    outdoor_c: -1
+    water_c: null
+    source: "photovoltaikforum.com 189605 #20.241"
+    who: null
+    date: null
+    status: "verified"
+    round: "FR0"
+    summary: "58 Hz at -1 C, mode not stated (contrary)"
+  - model: "WDG05LE5"
+    size_kw: null
+    kind: "cap"
+    hz: 35
+    outdoor_c: 5
+    water_c: null
+    source: "photovoltaikforum.com 189605 #21.273"
+    who: null
+    date: null
+    status: "verified"
+    round: "FR0"
+    summary: "down to 35 Hz at +5 C, flow target not reached"
+  - model: "WDG05LE5"
+    size_kw: null
+    kind: "cap"
+    hz: 35
+    outdoor_c: 6.5
+    water_c: null
+    source: "owners' crowd sheet 'Leisha User Sheet' (tab FM)"
+    who: null
+    date: null
+    status: "verified"
+    round: "FR0"
+    summary: "35 Hz at +5..+8 C"
+  - model: "WDG07LE5"
+    size_kw: null
+    kind: "cap"
+    hz: 77
+    outdoor_c: -11
+    water_c: null
+    source: "photovoltaikforum.com 189605 #21.949 / #28.051"
+    who: null
+    date: null
+    status: "verified"
+    round: "FR0"
+    summary: "77 Hz from -11 C, flips 63 <-> 77 between -10 and -11 C"
+  - model: "WDG07LE5"
+    size_kw: null
+    kind: "cap"
+    hz: 63
+    outdoor_c: -7
+    water_c: null
+    source: "photovoltaikforum.com 189605 / 235822"
+    who: null
+    date: null
+    status: "verified"
+    round: "FR0"
+    summary: "61-63 Hz at -10..-4 C; briefly 66-68 right after a defrost"
+  - model: "WDG07LE5"
+    size_kw: null
+    kind: "cap"
+    hz: 68
+    outdoor_c: -3
+    water_c: null
+    source: "haustechnikdialog.de t/284992"
+    who: "harry271"
+    date: "Feb 2025"
+    status: "verified"
+    round: "FR0"
+    summary: "67-68 Hz at -3 C"
+  - model: "WDG07LE5"
+    size_kw: null
+    kind: "cap"
+    hz: 68
+    outdoor_c: -1.3
+    water_c: null
+    source: "photovoltaikforum.com 189605 #33.995"
+    who: null
+    date: null
+    status: "verified"
+    round: "FR0"
+    summary: "68 Hz at -1.3 C"
+  - model: "WDG07LE5"
+    size_kw: null
+    kind: "cap"
+    hz: 49
+    outdoor_c: 7
+    water_c: null
+    source: "owners' crowd sheet 'Leisha User Sheet' (tab FM)"
+    who: null
+    date: null
+    status: "verified"
+    round: "FR0"
+    summary: "49 Hz at +5..+9 C (no owner reading)"
+  - model: "WDG07LE5"
+    size_kw: null
+    kind: "cap"
+    hz: 45
+    outdoor_c: 11
+    water_c: null
+    source: "owners' crowd sheet 'Leisha User Sheet' (tab FM)"
+    who: null
+    date: null
+    status: "verified"
+    round: "FR0"
+    summary: "45 Hz above +9 C (no owner reading)"
+  - model: "WDG09LE5"
+    size_kw: null
+    kind: "cap"
+    hz: 94
+    outdoor_c: -12
+    water_c: null
+    source: "photovoltaikforum.com 189605 #26.214 / #28.131"
+    who: "Aquarama"
+    date: "Nov 2025"
+    status: "verified"
+    round: "FR0"
+    summary: "max 94 Hz at -11 C and colder"
+  - model: "WDG09LE5"
+    size_kw: null
+    kind: "cap"
+    hz: 82
+    outdoor_c: -8
+    water_c: null
+    source: "photovoltaikforum.com 189605 #27.285"
+    who: null
+    date: "Dec 2025"
+    status: "verified"
+    round: "FR0"
+    summary: "82 Hz at -8 C"
+  - model: "WDG09LE5"
+    size_kw: null
+    kind: "run"
+    hz: 82
+    outdoor_c: -4
+    water_c: null
+    source: "tweakers.net 2178982"
+    who: "bartvl"
+    date: "Jan 2024"
+    status: "verified"
+    round: "FR0"
+    summary: "toward 82 Hz at about -4 C"
+  - model: "WDG09LE5"
+    size_kw: null
+    kind: "cap"
+    hz: 72
+    outdoor_c: 0
+    water_c: null
+    source: "photovoltaikforum.com 189605 #26.192"
+    who: null
+    date: null
+    status: "verified"
+    round: "FR0"
+    summary: "max 72 Hz at 0 C"
+  - model: "WDG09LE5"
+    size_kw: null
+    kind: "run"
+    hz: 77
+    outdoor_c: 0.3
+    water_c: null
+    source: "photovoltaikforum.com 189605 #20.654"
+    who: null
+    date: null
+    status: "verified"
+    round: "FR0"
+    summary: "77 Hz at 0 C (contrary)"
+  - model: "WDG09LE5"
+    size_kw: null
+    kind: "run"
+    hz: 79
+    outdoor_c: 4
+    water_c: null
+    source: "photovoltaikforum.com 189605 #27.293"
+    who: "Martin 007"
+    date: "Dec 2025"
+    status: "verified"
+    round: "FR0"
+    summary: "79 Hz at a faked +4 C reading (contrary)"
+  - model: "WDG09LE5"
+    size_kw: null
+    kind: "cap"
+    hz: 65
+    outdoor_c: 6
+    water_c: null
+    source: "owners' crowd sheet 'Leisha User Sheet' (tab FM)"
+    who: null
+    date: null
+    status: "verified"
+    round: "FR0"
+    summary: "65 Hz at +6 C (one source)"
+  - model: "WDG09LE5"
+    size_kw: null
+    kind: "cap"
+    hz: 62
+    outdoor_c: 13
+    water_c: null
+    source: "photovoltaikforum.com 189605 #27.293"
+    who: "Martin 007"
+    date: "Dec 2025"
+    status: "verified"
+    round: "FR0"
+    summary: "62 Hz at a real +12..+14 C"
+  - model: "WDG09LE5"
+    size_kw: null
+    kind: "run"
+    hz: 72
+    outdoor_c: 1
+    water_c: null
+    source: "photovoltaikforum.com 256526"
+    who: "j.jp.flip"
+    date: "Jan 2026"
+    status: "verified"
+    round: "FR0"
+    summary: "constant 72 Hz at 1 C (outlet target not reached)"
+  - model: "WDG09LE5"
+    size_kw: null
+    kind: "run"
+    hz: 82
+    outdoor_c: -6
+    water_c: null
+    source: "photovoltaikforum.com 256526"
+    who: "j.jp.flip"
+    date: "Jan 2026"
+    status: "verified"
+    round: "FR0"
+    summary: "82 Hz constant when colder (temperature not stated: placed at -6 C)"
+  - model: "WDG07LE5"
+    size_kw: null
+    kind: "run"
+    hz: 80
+    outdoor_c: -16
+    water_c: null
+    source: "photovoltaikforum.com 219455"
+    who: null
+    date: null
+    status: "verified"
+    round: "FR0"
+    summary: "the 7 runs at 80 Hz at -16 C"
+  - model: "WDG07LE5"
+    size_kw: null
+    kind: "min"
+    hz: 19.5
+    outdoor_c: 13
+    water_c: null
+    source: "photovoltaikforum.com 219455"
+    who: null
+    date: null
+    status: "verified"
+    round: "FR0"
+    summary: "minimum 19/20 Hz at 13 C"
+  - model: "WDG05LE5"
+    size_kw: null
+    kind: "min"
+    hz: 16.5
+    outdoor_c: 12
+    water_c: null
+    source: "waermepumpenforum.com 5779 (L 5 kW)"
+    who: null
+    date: null
+    status: "verified"
+    round: "FR0"
+    summary: "idles at 16-17 Hz at 11-13 C (starts at ~35 Hz)"
