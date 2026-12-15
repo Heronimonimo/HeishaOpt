@@ -106,6 +106,9 @@ By hand instead of step 4: download the artifacts, `python -m tools.modelbuild.p
    It writes only rows whose maximum is the fit's own (`max_hz_confidence: low`, source "maximum: estimated from
    the fit (...)"), to 0.5 Hz and never rising with the outdoor temperature; an owner's or a manual's maximum is
    never overwritten. `tests/test_fitted_max.py` checks every such row against the set its source names.
+   A known step in `frequency_max_steps` (an owner's or a manual's) is an upper bound, never a target: the fit
+   always caps a point's frequency at it (whatever `--no-max-ceiling`, `--skip-low-maxhz` or `--max-steps`) and never
+   pins a cell at it; a `--fit-max-models` Model keeps its known colder steps and fits its bands above them.
 4. **Plausible?** No parameter at a bound (`fs_` 0.7–1.8, `pfac` 0.7–1.3, `cv` at its `--cv-range`
    ends, `fm_` 25–120) and the table electricity MAPE near the J's (SVA19: all points 7.0 % A, 7.7 % B). Then save the
    two sets as `simple/params/<name>_kmA.json` / `_kmB.json` and validate on the Series' public units (one

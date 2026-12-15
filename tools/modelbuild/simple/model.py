@@ -441,10 +441,43 @@ def file_steps(model):
     return out or None
 
 
+def known_cold_steps(model):
+    """[(up_to_c, max_hz)]: the colder Model-file steps that are not the fit's own (an owner's or a manual's maximum,
+    e.g. the split J's step below -10 C), up to the first fitted or unknown step; None without such a step. A
+    --fit-max-models Model keeps them: its fitted bands apply only warmer (owner, 15 Dec 2026)."""
+    import re as _re
+    txt = open(os.path.join(v9.ROOT, 'tools/modelbuild/hw/hardware/models', f'{model}.yaml'), encoding='utf-8').read()
+    if 'frequency_max_steps:' not in txt:
+        return None
+    blk = _re.split(r'\n(?=[a-z_]+:)', txt.split('frequency_max_steps:\n', 1)[1], maxsplit=1)[0]
+    out = []
+    for st in _re.split(r'\n(?=  - up_to_c: )', blk):
+        m = _re.search(r'- up_to_c: ([-\d.]+|null)\n\s+max_hz: ([\d.]+|null)', st)
+        if not m:
+            continue
+        if m.group(1) == 'null' or m.group(2) == 'null' or 'maximum: estimated from the fit (' in st:
+            break
+        out.append((float(m.group(1)), float(m.group(2))))
+    return out or None
+
+
+def step_cap(x):
+    """Hz: the Model file's known maximum step at the point's outdoor temperature (frequency_max_steps; for a
+    --fit-max-models Model only its known colder steps), else None. A known step is an upper bound in the fit as in
+    the integration (owner, 15 Dec 2026): always a hard ceiling (whatever --no-max-ceiling, --skip-low-maxhz or
+    --max-steps), and a point under it is never pinned at the maximum: the unit may run below it."""
+    for th, hz in x.get('steps') or ():
+        if th is None or x['ta'] <= th:
+            return hz
+    return None
+
+
 def fmax_nominal(par, x):
     """Hz: the Model file's maximum (frequency_max_steps, flat between the steps, with --max-steps file) where known,
-    else the fitted fm_<model>_<band>; without either the Model's grid maximum (colder neighbour)."""
-    st = x.get('steps') if OPT.get('max_steps') == 'file' else None
+    else the fitted fm_<model>_<band>; without either the Model's grid maximum (colder neighbour). A --fit-max-models
+    Model: its known colder steps (known_cold_steps), else the fitted band."""
+    fitm = x['model'] in (OPT.get('fit_max_models') or ())
+    st = x.get('steps') if (OPT.get('max_steps') == 'file' or fitm) else None
     if st:
         for th, hz in st:
             if th is None or x['ta'] <= th:
@@ -857,6 +890,9 @@ def residuals(par, pts, xref):
                                  nofrost=nf)
                 x['floor'] = OPT.get('min_floor', True) and f < mn
                 cap = fmax_ceiling(par, x) if OPT.get('max_ceiling', True) else None
+                sc = step_cap(x)                         # a known step: always a hard ceiling
+                if sc is not None:
+                    cap = sc if cap is None else min(cap, sc)
                 x['ceil'] = cap is not None and f > cap
                 if x['ceil']:                            # above the maximum: computed AT it (a hard ceiling)
                     p, qq, te = power(par, x['q'], x['ta'], x['tw'], x['rh'], xref, f_fixed=cap, model=x['model'],
@@ -1020,7 +1056,7 @@ def load_points(models):
                 x['was_kmin'] = True
             x['model'], x['lim'], x['rh'] = m, lim, v9.rh_test(x['ta'])
             x['pmax'], x['maxconf'] = _hv(m, 'max_input_kw'), conf
-            x['steps'] = None if m in (OPT.get('fit_max_models') or ()) else file_steps(m)
+            x['steps'] = known_cold_steps(m) if m in (OPT.get('fit_max_models') or ()) else file_steps(m)
         pts += p
         if OPT.get('cool'):
             for ta, tw, iq, ip in cooling_points(m):
@@ -1042,6 +1078,8 @@ def load_points(models):
     pmod = OPT.get('pin_max_models')
     for x in pts:
         if pmod and x['model'] not in pmod:
+            continue
+        if step_cap(x) is not None:                  # under a known step: an upper bound, never pinned at it
             continue
         if pm == '5j-low' and x['model'] == models[0] and x['src'] == 'pan' and x['tw'] <= 35:   # the reference Model's
             x['src'], x['was'] = 'kmax', 'pan'
