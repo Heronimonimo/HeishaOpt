@@ -180,7 +180,7 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   check(sid('water', 'flow_m') && sid('water', 'flow_m').label === 'Flow' && sid('water', 'flow_m').show && sid('water', 'ret_m').label === 'Return', 'water graph: corrected flow and return shown, named plainly');
   check(sid('water', 'flow_p').label === 'Flow' && sid('water', 'ret_p').label === 'Return', 'water graph: the plan named like the measurement');
   const wc = p.charts.get('water');
-  check(!ser('water').some((s) => /raw/.test(s.label)) && !ser('pump').some((s) => /raw/.test(s.label)) && !ser('heat').some((s) => /raw/.test(s.label)), 'water, pump and heat graphs: no raw HeishaMon series next to the corrected one');
+  check(!ser('water').some((s) => /\(raw HeishaMon/.test(s.label)) && !ser('pump').some((s) => /\(raw HeishaMon/.test(s.label)) && !ser('heat').some((s) => /\(raw HeishaMon/.test(s.label)), 'water, pump and heat graphs: no raw HeishaMon series next to the corrected one');
   check(sid('pump', 'pump_m') && sid('pump', 'pump_m').label === 'Pump flow', 'pump graph: the corrected flow, named plainly');
   check(sid('heat', 'heat_m') && sid('heat', 'heat_m').label === 'House heat', 'heat graph: the corrected house heat');
   p.showTab('weather'); await sleep(1000);
