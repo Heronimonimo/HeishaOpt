@@ -129,7 +129,7 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   check(p.theme.dark === dark0 && p.$pages.now.querySelector('.ef-card svg.ef-draw'), 'energy flows: and back (' + (p.theme.dark ? 'dark' : 'light') + ')');
   // before the first fit: the heat pump side only, and the line that says so
   const p2 = w.document.createElement('heishaopt-panel'); p2.panel = { config: { static: '/wp_optimizer_panel', version: 'test' } };
-  w.document.body.append(p2); p2.hass = w.makeFakeHass({ notFitted: true, onChange: (hs) => { p2.hass = Object.assign({}, hs); } }); await sleep(1500);
+  w.document.body.append(p2); p2.hass = w.makeFakeHass({ notFitted: true, hybridSource: 'pellet_stove', onChange: (hs) => { p2.hass = Object.assign({}, hs); } }); await sleep(1500);
   const efc2 = p2.$pages.now.querySelector('.ef-card');
   check(efc2 && efc2.querySelector('.ef-k-heat') && !efc2.querySelector('.ef-k-trans') && !efc2.querySelector('.ef-k-sun') && !efc2.querySelector('.ef-gauge') && /after the first fit/.test(efc2.textContent), 'energy flows before a fit: no house flows, the line that says so');
   p2.remove();
