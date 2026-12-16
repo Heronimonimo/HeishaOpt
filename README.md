@@ -52,16 +52,16 @@ Later: **Reconfigure** (⋮ on the integration) asks the setup questions again w
 ## The HeishaOpt panel
 A sidebar entry **HeishaOpt**, served by the integration itself: nothing to paste, no HACS cards, for every user, on a phone too; it follows your light or dark theme. (The YAML dashboard of earlier versions is gone; a copy you pasted can be deleted, with the HACS cards it needed if nothing else uses them.)
 - **At the top:** the Mode, *Sensor health* and *Steering*; chips with what the heat pump does now, the power limits, the backup heater and the second heat source, and when the last fit and plan were made (red when old); banners when something needs a look (a heat-pump error, a Model that is not supported).
-- **One zoomable time axis** for every graph: presets 4 h, 24 h, 48 h plan, 7 d and 30 d (7 d and 30 d not on *Now & plan*); drag to zoom, Ctrl/⌘ + wheel or pinch, a double-click resets. Grey is measured, blue the plan, orange minimum load; the *now* line splits history from the plan, so the legends name a series once ("Room", not "Room (measured)" and "Room (plan)").
+- **One zoomable time axis** for every graph: presets 4 h, 24 h, 48 h plan, 7 d and 30 d (7 d and 30 d not on *Now & plan*); drag to zoom, Ctrl/⌘ + wheel or pinch, a double-click resets. Grey is measured, blue the plan, orange minimum load; the *now* line splits history from the plan, so the legends name a series once ("Room", not "Room (measured)" and "Room (plan)"). What a graph shows is explained behind the (i) in its title row (hover, or tap on a phone); settings have the same (i).
 - **HeishaOpt's own corrected values** are shown (water sensors' offset, flow sensor's zero, the house heat, the air at the outdoor unit); the raw HeishaMon flow, water temperatures and heat are not drawn where a corrected value exists (their values are in the chips' tooltips). The outdoor graph keeps the station and the heat pump's own sensor in its legend, off until clicked.
 - **Tabs:**
-  - *Now & plan*: heat, electricity and price; the room temperature with the comfort band. The comfort settings are on the *Settings* tab.
+  - *Now & plan*: heat, electricity and price; the room temperature with the comfort band.
   - *Heat pump*: heat, the hybrid, electricity with the power limits, COP, compressor frequency with the frequency control's moves, water temperatures, pump flow, and what the heat pump does now.
   - *Costs*: the electricity price and the cost per hour (on the shared time axis), the plan's cost and saving, and per day, week or month from the long-term statistics: heat, electricity, COP, cost and the **Measured saving** against a plain thermostat simulated on the same day ([how](docs/how-it-works.md#measured-saving)).
   - *Weather*: outdoor temperature, sun, wind and humidity, measured and forecast, and the learned air at the outdoor unit.
-  - *What it learned*: heat demand against the most it can give, the warmest room it can hold, the heating curve, the Water loop model's emitter law, frequency limits and COP per outdoor temperature, the model checks; buttons to learn or plan again.
+  - *What it learned*: key figures as tiles (last fit, model error and bias, heat loss, stored warmth, people and appliances, where it falls short, the radiators' maximum); heat demand against the most it can give, the warmest room it can hold, the heating curve, the Water loop model's emitter law, frequency limits and COP per outdoor temperature, the model checks; buttons to learn or plan again.
   - *Explore*: combine any series in one graph; presets, your own choice kept in the browser, a link to share it.
-  - *Settings*: every setting by group, the sources, schedules, other heat sources and learned values; advanced settings behind a switch.
+  - *Settings*: every setting, and only here: fold-outs in the order Mode, Comfort (both open), Costs and tariff, Power limits, Steering, Second heat source, Sources and sensors, Learned values, Advanced.
   - *Contribute*: report your Model's accuracy, share frequency or hardware data, ask for a Model, report a problem.
 
 ## Using it

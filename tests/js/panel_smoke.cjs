@@ -47,6 +47,10 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   check(root.querySelectorAll('.top .hstatus .chip').length >= 8, 'status chips in the header, above the tabs');
   check(root.querySelector('.top .bar .title .logo[aria-label="HeishaOpt"]'), 'the HeishaOpt logo in the header instead of the text');
   check([...root.querySelectorAll('.top .hstatus .chip')].some((c) => /^Sensor health/.test(c.title)) && [...root.querySelectorAll('.top .hstatus .chip')].some((c) => /^Steering/.test(c.title)) && ![...root.querySelectorAll('.top .bar .chip')].some((c) => /^(Sensor health|Steering)/.test(c.title)), 'sensor health and steering in the chip row, not in the title bar');
+  // the Settings tab: one fold-out per group in a fixed order, Mode and Comfort open (as built, before anything opens them)
+  const secs = [...p.$pages.settings.querySelectorAll('details.sset')];
+  check(secs.map((d) => d.dataset.sec).join() === 'mode,comfort,costs,power,steering,hybrid,sources,learned,advanced', 'settings: the fold-outs in order (' + secs.map((d) => d.dataset.sec).join() + ')');
+  check(secs.length > 2 && secs[0].open && secs[1].open && secs.slice(2).every((d) => !d.open), 'settings: Mode and Comfort open, the others closed');
   for (const tab of ['now', 'hp', 'cost', 'weather', 'learned', 'explore', 'settings', 'contribute']) {
     p.showTab(tab);
     for (const d of root.querySelectorAll('details')) d.open = true;
@@ -54,6 +58,26 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
     check(!root.querySelector('.page:not(.hide)') || true, 'tab ' + tab);
   }
   p.showTab('now'); await sleep(800);
+  // every setting on the Settings tab only; every graph card with its explanation behind an (i), no paragraph under it
+  const strays = Object.entries(p.$pages).filter(([k]) => k !== 'settings').flatMap(([k, pg]) => [...pg.querySelectorAll('input, select')].map(() => k));
+  check(strays.length === 0, 'no setting inputs outside the Settings tab (' + [...new Set(strays)].join(', ') + ')');
+  const gcards = [...p.charts.values(), ...(p.xy || [])].map((c) => c.el.closest('.card'));
+  check(gcards.length >= 20 && gcards.every((c) => c && c.querySelector('h2 .tip[role=button][tabindex="0"]')), 'every graph card: an (i) in its title row (' + gcards.length + ')');
+  check(gcards.every((c) => c && ![...c.children].some((k) => k.classList.contains('note'))), 'no explanation paragraph under a graph');
+  const tip0 = p.charts.get('overview').el.closest('.card').querySelector('h2 .tip');
+  tip0.dispatchEvent(new w.MouseEvent('click', { bubbles: true, cancelable: true }));
+  const tbox = root.querySelector('.tipbox');
+  check(tbox && tbox.classList.contains('open') && /Grey: measured/.test(tbox.textContent) && tbox.getAttribute('role') === 'tooltip' && tip0.getAttribute('aria-describedby') === tbox.id && tip0.getAttribute('aria-expanded') === 'true', 'tooltip: a tap opens it (role tooltip, aria-describedby)');
+  root.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  check(!tbox.classList.contains('open') && tip0.getAttribute('aria-expanded') === 'false', 'tooltip: Escape closes it');
+  tip0.dispatchEvent(new w.MouseEvent('click', { bubbles: true, cancelable: true }));
+  root.querySelector('.tabs').dispatchEvent(new w.MouseEvent('pointerdown', { bubbles: true, composed: true }));
+  check(!tbox.classList.contains('open'), 'tooltip: a tap elsewhere closes it');
+  // What it learned: key-figure tiles, each with its (i); no paragraphs
+  const lt = [...p.$pages.learned.querySelectorAll('.tile')];
+  const ltl = lt.map((t) => t.querySelector('.l').firstChild.textContent);
+  check(['Last fit', 'Model error (24 h)', 'Model bias', 'Heat loss', 'Stored warmth', 'People and appliances', 'Falls short below (typical day)'].every((l) => ltl.includes(l)), 'What it learned: the key-figure tiles (' + ltl.join(', ') + ')');
+  check(lt.every((t) => t.querySelector('.tip')) && !/Stored warmth:|Over a day at|Heat loss:/.test(p.$pages.learned.textContent), 'What it learned: every tile has an (i), no paragraphs');
   const zb = (n) => root.querySelector('.zoom button[data-p="' + n + '"]');
   check(zb('7 d').classList.contains('hide') && zb('30 d').classList.contains('hide') && !zb('48 h plan').classList.contains('hide'), 'Now & plan: no 7 d / 30 d zoom buttons');
   check(!p.$pages.now.contains(p.charts.get('price').el) && !p.$pages.now.contains(p.charts.get('cost').el) && !/Cheapest electricity|Price settings: Settings/.test(p.$pages.now.textContent), 'Now & plan: no price or cost graph, no price text');
@@ -107,7 +131,7 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   p.showTab('hp'); await sleep(800);
   const hy = p.charts.get('hybrid');
   check(hy && hy.u && hy.u.series.some((s) => s.label === 'Pellet stove'), 'hybrid graph: the source named by its kind (Pellet stove)');
-  check(root.textContent.includes('Pellet stove now'), 'hybrid settings: named by the kind');
+  check(p.$pages.settings.textContent.includes('Second heat source: Pellet stove'), 'hybrid settings: named by the kind');
   // the measured saving in Cost and saving: bars, missing days, cumulative
   p.showTab('cost'); await sleep(1500);
   const cs = (p.xy || []).find((c) => c.spec.title === 'Cost and saving');

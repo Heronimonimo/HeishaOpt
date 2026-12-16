@@ -49,7 +49,7 @@ The details behind the [README](../README.md#using-it). How the models and the p
 
 ## Comfort
 
-In the panel's **Settings** tab, card *Comfort*: set a *Comfort target* (default 21.5 °C), a *Free band* (± 0.3 K)
+In the panel's **Settings** tab, fold-out *Comfort*: set a *Comfort target* (default 21.5 °C), a *Free band* (± 0.3 K)
 and *Hard limits* (± 0.5 K) around it, a *Night reduction* (0.5 K), and when the night (22:00) and day (06:00) start.
 Inside the free band the plan is free: it heats more when it is cheap and lets the room drift when it is expensive.
 Between the free band and the hard limits the room may go, at a cost that grows smoothly; beyond the hard limits the
@@ -86,7 +86,7 @@ temperature (the heat stored in the house), so a fast room sensor doesn't make i
 - **Power limit for the plan** (`number.wpo_power_limit_plan`, W; 0 = none): a lasting cap, e.g. a grid-connection
   limit, that the plan knows about: each step may only plan heat whose expected electricity fits under it, so the plan
   shifts heat to other hours. Live, the lower of the two limits is in force.
-- **Power limit schedules** (Configure → *Power limit schedules*, or the panel's Settings): link a Home Assistant
+- **Power limit schedules** (Configure → *Power limit schedules*, or the panel's *Settings → Power limits*): link a Home Assistant
   *schedule* helper with a kW limit, e.g. `schedule.cooking_hours` → 1.5 kW. While a schedule is on, the lowest of all
   limits in force applies live; the plan takes each schedule into account per 15-minute step, so it heats ahead of a
   block. A missing or unavailable helper is ignored (a note in `sensor.wpo_power_limit_hz`, attribute `schedules`).
@@ -213,8 +213,8 @@ target from the heating curve). HeishaOpt generates them with your Model's value
    condition.
 
 While the boost is on, the guard is checked after every start, daily and after you change the offset or slope; when it
-is gone or outdated the boost is switched off at once with a repair issue. The status is in the panel's advanced
-settings and in the `defrost_guard` attribute of `sensor.wpo_alt_sensor`. HeishaOpt never changes HeishaMon's rules on
+is gone or outdated the boost is switched off at once with a repair issue. The status is in the panel's *Settings →
+Advanced* and in the `defrost_guard` attribute of `sensor.wpo_alt_sensor`. HeishaOpt never changes HeishaMon's rules on
 its own (only through the opt-in install).
 
 ## Sharing your heat pump's hardware data

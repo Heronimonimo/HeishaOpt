@@ -16,6 +16,24 @@ entity. Now:
 
 Every setting of 1, 2 and 4 (and the sources, schedules and Other heat sources) can also be changed in the
 panel's **Settings** tab, with the same checks; only HeishaMon's address (Reconfigure → *More settings* → *Sources*), the HeishaMon setup and the rules stay in the flows.
+
+**In the panel** (since the panel-comfort change, December 2026) every setting, entities included, is edited on the
+**Settings** tab only; the other tabs show graphs and status, no setting inputs. The tab is a column of fold-outs, each
+setting's explanation behind its (i):
+
+| Fold-out (order) | Settings |
+|---|---|
+| Mode (open) | `mode` (also in the top bar) |
+| Comfort (open) | `target_temp`, `soft_band`, `hard_band`, `night_reduction`, `day_start`, `night_start`, `night_transition_min` |
+| Costs and tariff | `tariff` and its `tariff_*` values, `price_incl`, `markup`, `energy_tax`, `vat`, `price_forecast` |
+| Power limits | `power_limit`, `power_limit_plan`, the Power limit schedules |
+| Steering (mode on) | `control_target`, `control_curve`, `control_hp_off`, `control_pump`, `control_heater` |
+| Second heat source | `hybrid_available`, `hybrid_gas_price`, `hybrid` and the other `hybrid_*` setup values |
+| Sources and sensors | the sources and the HeishaMon device, `hp_model`, the Other heat sources |
+| Learned values | the `p_*` values |
+| Advanced | `flow_min`, `flow_max`, `target_low`, `fallback_target`, `min_on`, `min_off`, `pump_min_flow`, `pump_dt_k`, `heater_kw`, `use_alt`, `control_alt`, `alt_offset_k`, `alt_slope` (with the defrost guard), `fit_days`, `fit_auto_apply`, `correct_water_temps`, the panel's own *Hide the panel* |
+
+There are no hot-water settings. The Group column in the tables below is the approved grouping of the flows and entities.
 5. **Dropped** in step 7 (fixed or removed).
 
 The place of each setting is its `place` in `custom_components/wp_optimizer/settings.yaml` (`setup`, `options`; no
@@ -58,23 +76,23 @@ Count (approved list): 1. Setup flow 19, 3. Entities 17, 2. Options flow 40 (of 
 
 | Key | Name | Default | Expert now | Group |
 |---|---|---|---|---|
-| `target_temp` | Comfort target | 21.5 °C |  | Comfort (Settings tab) |
-| `night_reduction` | Night reduction (lower side) | 0.5 K |  | Comfort (Settings tab) |
-| `night_transition_min` | Day/night transition (warm by the day start, cooling from the night start) | 0 min |  | Comfort (Settings tab) |
-| `soft_band` | Free band around the target (±) | 0.3 K |  | Comfort (Settings tab) |
-| `hard_band` | Hard limits around the target (±) | 0.5 K |  | Comfort (Settings tab) |
-| `hybrid_gas_price` | Hybrid: fuel price (gas per m³, pellets per kg) | 1.40 € |  | Hybrid section |
-| `power_limit` | Power limit now (0: none) | 0 W |  | Power graph |
-| `power_limit_plan` | Power limit for the plan (0: none) | 0 W |  | Power graph |
-| `mode` | Mode (shadow: advice and what it would send; on: steers the heat pump) | shadow |  | Top bar |
+| `target_temp` | Comfort target | 21.5 °C |  | Comfort |
+| `night_reduction` | Night reduction (lower side) | 0.5 K |  | Comfort |
+| `night_transition_min` | Day/night transition (warm by the day start, cooling from the night start) | 0 min |  | Comfort |
+| `soft_band` | Free band around the target (±) | 0.3 K |  | Comfort |
+| `hard_band` | Hard limits around the target (±) | 0.5 K |  | Comfort |
+| `hybrid_gas_price` | Hybrid: fuel price (gas per m³, pellets per kg) | 1.40 € |  | Second heat source |
+| `power_limit` | Power limit now (0: none) | 0 W |  | Power limits |
+| `power_limit_plan` | Power limit for the plan (0: none) | 0 W |  | Power limits |
+| `mode` | Mode (shadow: advice and what it would send; on: steers the heat pump) | shadow |  | Mode (and the top bar) |
 | `control_curve` | Set the heat pump's heating curve from the House model after each fit (mode on) | true |  | Steering |
 | `control_target` | Steer the water target (mode on) | true |  | Steering |
 | `control_heater` | Steer the backup heater (mode on): free only when the heat pump cannot keep up, within the power limit | false |  | Steering |
-| `hybrid_available` | Hybrid: second heat source available now (off: the plan leaves it off; for an automation, e.g. home or away) | true |  | Hybrid section |
+| `hybrid_available` | Hybrid: second heat source available now (off: the plan leaves it off; for an automation, e.g. home or away) | true |  | Second heat source |
 | `control_hp_off` | Stop the heat pump and its pump in planned off steps (mode on; not with a hot-water tank) | true |  | Steering |
 | `control_pump` | Steer the pump duty (mode on; needs a pump calibration) | true |  | Steering |
-| `night_start` | Night start | 22:00 |  | Comfort (Settings tab) |
-| `day_start` | Day start | 06:00 |  | Comfort (Settings tab) |
+| `night_start` | Night start | 22:00 |  | Comfort |
+| `day_start` | Day start | 06:00 |  | Comfort |
 
 ## 2. Options flow (Configure), not an entity (40)
 
