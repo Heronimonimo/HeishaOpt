@@ -152,17 +152,49 @@ _Avoid_: hardware type, hw, type, generation
 One outdoor-unit code, e.g. MDC05J3E5 (shown as WH-MDC05J3E5), belonging to exactly one Series.
 _Avoid_: variant, size, heat pump model (in UI text), L9 (as a type)
 
+**Unsupported Model**:
+A Model without a Unit map: HeishaOpt cannot plan or steer it yet; it can still send a Frequency report.
+_Avoid_: unknown Model, tier 0
+
 **Supported Model**:
-A Model for which a Unit map ships; HeishaOpt plans and steers only those.
+A Model for which a Unit map ships; HeishaOpt plans for it and runs in shadow mode until the Model is Steerable.
 _Avoid_: support level, tier, Bronze / Silver / Gold
+
+**Steerable Model**:
+A Supported Model whose Unit map carries a Verified limit for both the minimum and the maximum frequency; only a Steerable Model may run with mode on.
+_Avoid_: fully supported, verified Model, live Model
+
+**Fittable Model**:
+A Model with enough public data (its own KEYMARK points or Panasonic points, or a Series that shares them) to be fitted in a Fit round; a round fits every Fittable Model.
+_Avoid_: fitted Model (for the set), modelled Model
 
 **Unit**:
 One installed heat pump of one Model: a public monitored system or a user's own.
 _Avoid_: system, installation, machine, heat pump (for one specific installed one)
 
 **Frequency limits**:
-Per Model, the minimum and maximum compressor frequency at each outdoor temperature of the Unit's own outdoor sensor; on an R410A or R32 unit the maximum never decreases as it gets colder; on an R290 unit (the L) it may dip in the cold (owner, 15 Dec 2026).
+Per Model, the minimum and maximum compressor frequency at each outdoor temperature of the Unit's own outdoor sensor; on an R410A or R32 unit the maximum never decreases as it gets colder; on an R290 unit (the L) it may dip in the cold (owner, 15 Dec 2026). Each limit has one origin: verified, proposed or fitted.
 _Avoid_: maxhz, Hz envelope, speed limits
+
+**Verified limit**:
+A frequency limit the owner has signed off, with the date, in the Model file; it always wins over a proposed or fitted one.
+_Avoid_: known limit, confirmed limit, manual limit
+
+**Proposal**:
+A frequency limit proposed in a Series' Frequency log from owner reports, manuals and forum readings, not yet verified.
+_Avoid_: suggested limit, estimate (alone)
+
+**Fitted maximum**:
+The maximum frequency per outdoor band that a Fit round infers from the Panasonic full-load heat; used where there is neither a Verified limit nor a Proposal.
+_Avoid_: inferred maximum, implied Hz, estimated maximum
+
+**Frequency log**:
+Per Series, every frequency reading found (owner reports, manuals, forums, Frequency reports) with its source, and the Proposals made from them.
+_Avoid_: Hz log, research notes
+
+**Frequency report**:
+A user's GitHub issue, prepared by the integration, with the lowest and highest hourly compressor frequency per 1 °C of the Unit's outdoor reading; once labelled accepted it is imported into the Frequency log.
+_Avoid_: Hz report, limits report, hardware data (that is another form)
 
 **Minimum stable frequency**:
 The lowest compressor frequency a Unit holds steadily, without stopping or stepping, at a given outdoor temperature.
@@ -213,11 +245,27 @@ _Avoid_: air conditioner (in UI text), second heat pump
 ## Model build
 
 **Model build**:
-The offline pipeline, run on GitHub Actions on public data only, that fits the Simple model per Series and builds the Unit maps.
+The offline pipeline, on public data only, that fits the Simple model in Fit rounds and builds the Unit maps; maps that ship are built on GitHub Actions only.
 _Avoid_: training, model pipeline
 
+**Fit round**:
+One fit of every Fittable Model with the Recipes of its time, kept in its own folder with its parameter sets and Fitted maxima; it may hold variants, of which one is kept.
+_Avoid_: run, job (that is one Series' part of a round), iteration
+
+**Current round**:
+The Fit round the owner has accepted; its parameter sets are the ones maps are built from.
+_Avoid_: latest round, live set, current set
+
+**Study**:
+A partial or experimental fit kept for the record; never current and never the source of a map.
+_Avoid_: round (for a partial fit), experiment (alone)
+
+**Recipe**:
+How a Series is fitted (sources, free parameters, bounds): one shared recipe, and per-Series overrides only where a hardware feature backs them.
+_Avoid_: flags, fit settings, config (alone)
+
 **Model file**:
-The hardware file of one Model: its frequency limits, operating range and table points.
+The hardware file of one Model: its hardware values, operating range and Verified limits only; no table points, fitted values or HeishaMon identity.
 _Avoid_: unit file, hardware config (for one Model)
 
 **Series file**:
@@ -225,7 +273,7 @@ The hardware file of one Series: the values its Models share (compressor, refrig
 _Avoid_: hardware type file
 
 **Table point**:
-One published operating point of a Model (heat and electricity at given air, water and frequency or capacity), from Panasonic's tables or a KEYMARK test.
+One published operating point of a Model (heat and electricity at given air, water and frequency or capacity), from Panasonic's tables (one points file per Model) or a KEYMARK test (the raw KEYMARK CSV per subtype).
 _Avoid_: datasheet point, rating (alone)
 
 **Simple model**:
@@ -237,8 +285,16 @@ The Simple model's average cost of frost and defrosts on the outdoor coil, as a 
 _Avoid_: defrost factor, ice factor
 
 **Unit map**:
-A grid of heat and Map electricity per compressor frequency, outdoor air, return water, outdoor humidity and pump flow for one Model, built by the model build and downloaded by the integration, which interpolates in it and adds the Auxiliary loads.
+A grid of heat and Map electricity per compressor frequency, outdoor air, return water, outdoor humidity and pump flow for one Model, built by the model build and downloaded by the integration, which interpolates in it and adds the Auxiliary loads. Its header carries the Frequency limits, each with its origin.
 _Avoid_: capacity table, unit model, fitted model (for the map)
+
+**Production map**:
+A Unit map built on GitHub Actions from the Current round and published on the maps branch; the only kind the integration downloads.
+_Avoid_: release map, shipped map (in docs)
+
+**Development map**:
+A Unit map built locally into a cache to compare Fit rounds; never committed or shipped.
+_Avoid_: test map, local map (alone), draft map
 
 **Map electricity**:
 The electricity of the refrigerant cycle alone: compressor with its inverter, outdoor fan and defrosts on average. It never includes an Auxiliary load.
@@ -260,9 +316,9 @@ _Avoid_: anti-freeze heater (alone), aux heater
 The part of the circulation pump's electricity that a Table point includes under EN 14511: the work against the heat pump's own water-side pressure drop. The model build takes it off a Table point before fitting, so the pump is counted once.
 _Avoid_: pump correction, pump fraction
 
-**Fitted model**:
-A parameter set of the Simple model fitted by the model build on public data; the integration ships only the Unit maps built from it.
-_Avoid_: series model, series parameters
+**Parameter set**:
+The Simple model's fitted parameters for one Series in one Fit round or Study; the integration ships only the Unit maps built from it.
+_Avoid_: fitted model, series model, series parameters, params
 
 **Meter scale error**:
 A meter's proportional deviation from the true value.

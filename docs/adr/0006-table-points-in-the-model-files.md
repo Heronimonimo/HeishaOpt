@@ -1,6 +1,8 @@
 # The manufacturer table points live in the Model files, each with its source; KEYMARK points at the unit's lowest setting are marked min_load
 
-Status: accepted (owner, 10 Dec 2026). Extends ADR-0004 (every value with its source; its "reference points").
+**Status: superseded by [ADR-0011](0011-fit-rounds-verified-limits-and-dashboard.md) (16 Dec 2026).** The table points leave the Model files: KEYMARK as the raw CSV per subtype, Panasonic as a points file per Model. The `min_load` rule (decision 4) and the single rated point (decision 5) stand, computed in code. Kept as a record.
+
+Original status: accepted (owner, 10 Dec 2026). Extends ADR-0004 (every value with its source; its "reference points").
 
 ## Context
 - The Panasonic capacity tables were Python dicts (`reference_tables_data.py`, `reference_tables_catalogue.py`, and
