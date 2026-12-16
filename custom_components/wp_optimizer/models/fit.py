@@ -317,7 +317,7 @@ def _fit_house(rows: list[dict], p: Params, res: FitResult, msgs: list[str], tm:
     else:
         msgs.append(f"house: no physical solution ({'; '.join(tried)}); {res.house_diag['summary']}"
                     + (f"; {res.house_diag['hint']}" if res.house_diag.get("hint") else "")
-                    + "; see docs/troubleshooting.md")
+                    + "; see https://heronimonimo.github.io/HeishaOpt/troubleshooting/")
 
 
 def _other_specs(rows: list[dict], hd: set[int], others: list[dict] | None) -> list[dict]:

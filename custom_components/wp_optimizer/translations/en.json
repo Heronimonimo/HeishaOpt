@@ -3,26 +3,43 @@
     "step": {
       "main": {
         "title": "HeishaOpt",
-        "description": "{model}\n\nPick your HeishaMon, the room temperature HeishaOpt keeps comfortable and your electricity tariff. Everything else is found automatically; tick **More settings** to check the sources or set up a second heat source (hybrid).",
+        "description": "{model}\n\nPick your HeishaMon, the room temperature HeishaOpt keeps comfortable and your electricity tariff. Everything else is found automatically, the weather included (Open-Meteo). Tick **second heat source** or **heat meter** only if you have one; **More settings** to check the sources or add other heat sources.",
         "data": {
           "heishamon_device": "HeishaMon (heat pump)",
           "hp_model": "Model (auto: the one HeishaMon reports)",
           "room": "Room temperature (comfort reference)",
-          "advanced": "More settings (as extra steps after this one): sources, a second heat source (hybrid), other heat sources",
+          "hybrid": "I have a second heat source (hybrid: gas boiler, electric element, pellet stove, airco)",
+          "heat_meter": "I have a heat meter (a MID meter on the heating water)",
+          "advanced": "More settings (as extra steps after this one): sources, other heat sources",
           "tariff": "Electricity tariff"
         },
         "data_description": {
-          "hp_model": "The Model decides the unit map HeishaOpt downloads. A Model without a unit map is not supported (no plan, no steering).",
-          "tariff": "Dynamic: a price sensor with today's (and tomorrow's) prices. Fixed: one price per kWh. Two-rate: a peak and an off-peak price by the clock. Fixed and two-rate need no price sensor."
+          "hp_model": "The Model decides the unit map HeishaOpt downloads. A Model that HeishaOpt does not steer (no unit map: no plan at all; or shadow only) gets a warning on the next screen, where you can go back or continue anyway.",
+          "tariff": "Dynamic: a price sensor with today's (and tomorrow's) prices. Fixed: one price per kWh. Two-rate: a peak and an off-peak price by the clock. Fixed and two-rate need no price sensor.",
+          "hybrid": "Ticked: a step for the second heat source follows. Unticked: HeishaOpt plans the heat pump alone.",
+          "heat_meter": "Ticked: a step for the meter's flow, outlet and inlet temperature follows; they replace HeishaMon's readings as the measured values. Unticked: HeishaMon's readings are used, corrected by HeishaOpt."
+        }
+      },
+      "model_check": {
+        "title": "Your heat pump Model",
+        "description": "{warning}",
+        "menu_options": {
+          "model_continue": "Continue anyway (shadow mode; share frequency data from the panel)",
+          "main": "Back: pick another Model"
         }
       },
       "prices": {
         "title": "Price parts",
-        "description": "The all-in price per kWh = (price + markup + energy tax) × (1 + VAT).",
+        "description": "The all-in price per kWh = (price + markup + energy tax) × (1 + VAT), in {currency}, the currency set in Home Assistant. The defaults are **Dutch values (2026)**: change them for your country and supplier.",
         "data": {
-          "markup": "Supplier markup (€/kWh)",
-          "energy_tax": "Energy tax (€/kWh)",
+          "markup": "Supplier markup per kWh",
+          "energy_tax": "Energy tax per kWh",
           "vat": "VAT (%)"
+        },
+        "data_description": {
+          "markup": "Dutch default (2026): 0.02 per kWh. Change it for your supplier.",
+          "energy_tax": "Dutch default (2026): 0.1016 per kWh, without VAT. Change it for your country (0 if there is none).",
+          "vat": "Dutch default (2026): 21 %. Change it for your country."
         }
       },
       "sources": {
@@ -31,11 +48,6 @@
         "data": {
           "room": "Room temperature (comfort reference)",
           "price": "Electricity price with a price list (auto: Nord Pool)",
-          "weather": "Weather with hourly forecast (auto: KNMI)",
-          "outdoor": "Outdoor temperature history (auto: KNMI, else HeishaMon)",
-          "wind": "Wind speed in km/h (history, optional)",
-          "irradiance": "Solar irradiance in W/m² (history, optional)",
-          "humidity": "Outdoor relative humidity in % (history and now, optional; for the COP at the wet-bulb temperature)",
           "heat_power": "House heat power (auto: HeishaMon Heat Power Produced)",
           "elec_power": "Electrical power consumption (auto: HeishaMon estimate; set an S0 meter here for a precise value: its power in W, or its kWh total)",
           "dhw_power": "Hot water heat power (W or kW, optional)",
@@ -75,9 +87,8 @@
       },
       "hybrid": {
         "title": "Second heat source (hybrid)",
-        "description": "Only when a second heat source (gas boiler, electric element, pellet stove, airco) heats the same house. See docs/hybrid.md.",
+        "description": "Only when a second heat source (gas boiler, electric element, pellet stove, airco) heats the same house. How it works: [Hybrid]({docs}).",
         "data": {
-          "hybrid": "Hybrid: a second heat source (gas boiler, electric element, pellet stove, airco)",
           "hybrid_source": "Hybrid: the second heat source",
           "hybrid_modulating": "Hybrid: the second heat source takes a level or water temperature (off: on/off only, at its maximum)",
           "hybrid_parallel": "Hybrid: heat pump and a water-circuit source may run at the same time (a room source always may)",
@@ -93,18 +104,35 @@
           "boiler_active": "Second heat source active (optional, hybrid: flame, modulation or boiler power, or a 0/1 sensor with a state class; hours with it above 0 are left out of the fits, the live bias correction pauses)"
         }
       },
+      "heat_meter": {
+        "title": "Heat meter",
+        "description": "The meter's own readings replace HeishaMon's as the measured water flow, temperatures and heat: no flow-zero or sensor-offset correction is applied to them. The heat pump still controls on its own sensors, so HeishaOpt learns the difference between HeishaMon's outlet and the meter's while both run and sends every water temperature on the heat pump's own scale. [Heat meter]({docs})",
+        "data": {
+          "meter_flow": "Water flow (l/min, l/h or m³/h)",
+          "meter_outlet": "Outlet (flow) temperature",
+          "meter_inlet": "Inlet (return) temperature",
+          "meter_heat": "Heat power (optional: W or kW, the meter's own measurement)"
+        },
+        "data_description": {
+          "meter_heat": "Empty: the heat is flow × ΔT from the three above."
+        }
+      },
       "tariff_dynamic": {
         "title": "Dynamic tariff",
-        "description": "The price sensor with the price list (found automatically). Off for *Price already includes tax and VAT*: the next step asks the supplier markup, energy tax and VAT.",
+        "description": "The price sensor with the price list (found automatically), in {currency}. Off for *Price already includes tax and VAT*: the next step asks the supplier markup, energy tax and VAT.",
         "data": {
-          "price": "Electricity price with a price list (auto: Nord Pool, ENTSO-e, Tibber, ...)",
+          "price": "Electricity price with a price list (auto: Nord Pool, ENTSO-e, GE-Spot, EPEX Spot, Energi Data Service, ...)",
           "price_incl": "Price already includes tax and VAT",
           "price_forecast": "Plan past the last known price with a price forecast (stroomvoorspeller.nl, NL)"
+        },
+        "data_description": {
+          "price": "A sensor with today's and tomorrow's prices in its attributes. Tibber's own integration has no price list in its sensor: use Nord Pool or ENTSO-e (Tibber's spot price follows the day-ahead market) with Tibber's markup as the supplier markup.",
+          "price_incl": "Off: the next step adds the supplier markup, energy tax and VAT (Dutch defaults, change them for your country)."
         }
       },
       "tariff_fixed": {
         "title": "Fixed tariff",
-        "description": "One price per kWh. With one price HeishaOpt still saves by heating when the heat pump is most efficient. The prices on the same basis as a price sensor: with *Price already includes tax and VAT* off, the next screen asks the markup, energy tax and VAT, which are added; for an all-in contract price turn it on.",
+        "description": "One price per kWh. With one price HeishaOpt still saves by heating when the heat pump is most efficient. The prices on the same basis as a price sensor: with *Price already includes tax and VAT* off, the next screen asks the markup, energy tax and VAT, which are added; for an all-in contract price (the usual case) leave it on. Prices in {currency}, the currency set in Home Assistant.",
         "data": {
           "tariff_price": "Price per kWh",
           "price_incl": "Price already includes tax and VAT"
@@ -112,7 +140,7 @@
       },
       "tariff_two_rate": {
         "title": "Two-rate tariff (peak / off-peak)",
-        "description": "A normal (peak) and an off-peak price, the off-peak hours in local time (crossing midnight is fine; an optional second window: the same time as until means none), and whether weekends and public holidays are off-peak all day. The prices on the same basis as a price sensor: with *Price already includes tax and VAT* off, the next screen asks the markup, energy tax and VAT, which are added; for an all-in contract price turn it on.",
+        "description": "A normal (peak) and an off-peak price, the off-peak hours in local time (crossing midnight is fine; an optional second window: the same time as until means none), and whether weekends and public holidays are off-peak all day. The prices on the same basis as a price sensor: with *Price already includes tax and VAT* off, the next screen asks the markup, energy tax and VAT, which are added; for an all-in contract price (the usual case) leave it on. Prices in {currency}, the currency set in Home Assistant.",
         "data": {
           "tariff_price": "Normal (peak) price per kWh",
           "tariff_offpeak_price": "Off-peak price per kWh",
@@ -143,13 +171,15 @@
     },
     "error": {
       "missing": "Still missing (pick them below): {missing}",
-      "room_needed": "Pick the room temperature sensor."
+      "room_needed": "Pick the room temperature sensor.",
+      "meter_needed": "Pick the meter's water flow, outlet and inlet temperature (or untick the heat meter on the first screen).",
+      "meter_flow_unit": "This sensor's unit is not a water flow (l/min, l/h, m³/h)."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "HeishaOpt panel",
+        "title": "Show or hide the panel",
         "description": "Every setting is edited on the HeishaOpt panel's **Settings** tab (the setup's choices under **Reconfigure**). Here only the panel's place in the sidebar, so it can be brought back while it is hidden.",
         "data": {
           "hide_panel": "Hide the HeishaOpt panel in the sidebar"
@@ -158,6 +188,10 @@
     }
   },
   "issues": {
+    "no_weather_forecast": {
+      "title": "HeishaOpt has no weather forecast",
+      "description": "HeishaOpt cannot reach Open-Meteo (api.open-meteo.com), its only weather source, and the last forecast it fetched no longer covers the planning horizon. Until Open-Meteo answers again the plan holds the heat pump's own outdoor reading flat, so it cannot heat ahead of a cold spell or use a mild afternoon.\n\nCheck that Home Assistant can reach the internet and that its home location is set (Settings → System → General). The issue goes away by itself at the first forecast fetched."
+    },
     "limits_not_verified": {
       "title": "HeishaOpt runs in shadow mode: frequency limits not verified",
       "description": "Mode is set to **on**, but HeishaOpt does not steer {model}: {reason}. HeishaOpt steers only a Model whose minimum and maximum compressor frequency are verified, so it keeps planning and shows what it would send (shadow mode) without writing to the heat pump.\n\nYou can help verify them: the HeishaOpt panel offers **Share frequency data**, a prefilled GitHub issue with only the lowest and highest hourly frequency per 1 °C of your unit's own outdoor reading (you review and submit it yourself). Steering is enabled in an update once the limits are verified. [Supported Models]({docs})"
@@ -213,6 +247,17 @@
     "heishamon_rules_conflict": {
       "title": "HeishaMon rules write what HeishaOpt steers",
       "description": "These blocks in HeishaMon's rules (not HeishaOpt's) write commands HeishaOpt steers, so they work against each other:\n\n{blocks}\n\nRemove those commands from the rules, or keep HeishaOpt in mode shadow. HeishaOpt only reads HeishaMon's rules (daily) and never changes them on its own."
+    },
+    "untested_model_on": {
+      "title": "HeishaOpt steers {model}, a Model not yet tried on a real install",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Mode on for a Model not yet tried on a real install",
+            "description": "Mode is **on**: HeishaOpt now steers {model}. Its minimum and maximum compressor frequency are verified, but no user has run this Model in mode on yet (no accepted Model report from a user's own unit), so it may behave differently from what the plan expects.\n\nWatch the room temperature and the panel's Steering log closely the first days, install HeishaOpt's HeishaMon fallback rules now if you have not (panel → Settings → Advanced → HeishaMon), and switch back to **shadow** if anything looks wrong (the heat pump keeps the last water target and the heating curve HeishaOpt wrote: see the First days page). A Model report from the panel (*Contribute* → *Report model accuracy*) helps the next user.\n\nSubmit to confirm you have read this; it is not shown again for {model}."
+          }
+        }
+      }
     }
   },
   "selector": {

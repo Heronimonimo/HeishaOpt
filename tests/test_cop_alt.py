@@ -92,8 +92,8 @@ assert d.decide(0, None, need(0)) is None
 async def main():
     hass = ha_stub.Hass([])
     st = hass.states
-    st.set("sensor.knmi_t", 3.0); st.set("sensor.hp_out", 3.0); st.set("switch.alt", "on")
-    src = {"room": "sensor.room", "price": "sensor.price", "weather": "weather.w", "outdoor": "sensor.knmi_t",
+    st.set("sensor.hp_out", 3.0); st.set("switch.alt", "on")
+    src = {"room": "sensor.room", "price": "sensor.price",
            "heat_power": "sensor.h", "elec_power": "sensor.e", "outlet": "sensor.o", "outdoor_hp": "sensor.hp_out",
            "alt_sensor": "switch.alt"}
     c = C.WpoCoordinator(hass, ha_stub.sys.modules["homeassistant.config_entries"].ConfigEntry(src))

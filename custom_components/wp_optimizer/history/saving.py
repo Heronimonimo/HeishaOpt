@@ -32,7 +32,7 @@ from datetime import date, datetime, time, timedelta
 import logging
 
 from ..plan import tariff
-from ..const import PERIODS, SRC_OUT_HP, SRC_OUTDOOR, SRC_PRICE
+from ..const import PERIODS, SRC_PRICE
 from ..plan.inputs import band_at, effective_price, parse_prices
 from .measured_history import FIELDS, HOUSE_HEAT_POWER_ENTITY, fetch_saving_rows
 from ..models.house_model import local_air, mass_step, qmin_at, room_step, smooth_irr, water_steady
@@ -424,7 +424,8 @@ class SavingTracker:
         _, end = day_bounds(todo[-1], tz)
         from datetime import timezone
         rows = await fetch_saving_rows(self.hass, c.sources, datetime.fromtimestamp(start, timezone.utc),
-                                       datetime.fromtimestamp(end, timezone.utc), HOUSE_HEAT_POWER_ENTITY)
+                                       datetime.fromtimestamp(end, timezone.utc), HOUSE_HEAT_POWER_ENTITY,
+                                       getattr(c, "wx_hist", None))
         logged = [(float(k), v[0], v[1]) for k, v in self.prices.items()]
         lo = min((x[0] for x in logged), default=end)
         rec = []
@@ -437,8 +438,9 @@ class SavingTracker:
         p, s = c.local_fit.params(), c.planner.opt_settings()
         settings = dict(c.settings)
         hybrid = bool(settings.get("hybrid"))
-        src = c.sources
-        own = bool(src.get(SRC_OUTDOOR)) and src.get(SRC_OUTDOOR) == src.get(SRC_OUT_HP)   # already at the unit
+        # Open-Meteo's temperature (weather_history.apply) gets the local shift; the heat pump's own reading, where
+        # the history has no hours, is already at the unit
+        own = not getattr(getattr(c, "wx_hist", None), "rows", None)
         res = await self.hass.async_add_executor_job(compute_days, p, s, rows, prices, todo, settings, tz, hybrid,
                                                      not own)
         fit_at = c.local_fit.fit_at.isoformat() if getattr(c.local_fit, "fit_at", None) else None

@@ -75,7 +75,7 @@ assert MS.describe("WH-MDC05J3E5 5 1ph HP", "none")["model"] is None
 assert "**supported**" in MS.summary(MS.describe("WH-SDC0509L3E5 9 1 ph HP"))                  # L (maps 2026.12.13-3)
 assert "not supported" in MS.summary(MS.describe("WH-MDC05H3E5 5 1ph HP")), MS.summary(MS.describe("WH-MDC05H3E5 5 1ph HP"))
 u = MS.support_of("XYZ")
-assert not u["supported"] and not u["oem_validated"] and u["help_url"].endswith("supported-models.md"), u
+assert not u["supported"] and not u["oem_validated"] and u["help_url"] == "https://heronimonimo.github.io/HeishaOpt/supported-models/", u
 
 # ---- fresh install: main → prices → entry
 hass = make_hass()
@@ -83,7 +83,7 @@ f = flow(hass)
 r = run(f.async_step_user())
 assert r["type"] == "form" and r["step_id"] == "main", r
 fl = flow_stub.fields(r)
-assert list(fl) == ["heishamon_device", "hp_model", "room", "tariff", "advanced"], list(fl)
+assert list(fl) == ["heishamon_device", "hp_model", "room", "tariff", "hybrid", "heat_meter", "advanced"], list(fl)
 assert fl["heishamon_device"][1] == "dev_hm", fl["heishamon_device"]           # the HeishaMon device suggested
 assert fl["room"][1] == "sensor.living_room_temperature" and fl["tariff"][0] == "dynamic"
 assert fl["hp_model"][0] == "auto"
@@ -140,18 +140,20 @@ run(f.async_step_main({"room": "sensor.living_room_temperature", "hp_model": "au
 r = run(f.async_step_tariff_dynamic({"price_incl": True}))
 assert r["step_id"] == "sources", r
 
-# More settings: sources → hybrid
+# More settings: sources → (hybrid: its own box) → other heat sources
 f = flow(make_hass()); run(f.async_step_user())
-run(f.async_step_main({"room": "sensor.living_room_temperature", "hp_model": "MDC07J3E5", "tariff": "dynamic", "advanced": True}))
+run(f.async_step_main({"room": "sensor.living_room_temperature", "hp_model": "MDC07J3E5", "tariff": "dynamic", "advanced": True,
+                       "hybrid": True}))
 r = run(f.async_step_tariff_dynamic({"price_incl": True, "price_forecast": True}))
 assert r["step_id"] == "sources", r
 srcf = flow_stub.fields(r)
 assert "outlet" in srcf and srcf["outlet"][1] == "sensor.panasonic_heat_pump_main_main_outlet_temp"
+assert not set(CF.heat_meter.METER_SOURCES) & set(srcf), "the meter's pickers only in its own step"
 r = run(f.async_step_sources({"outlet": "sensor.other_outlet"}))
 assert r["step_id"] == "hybrid", r
 hyf = flow_stub.fields(r)
-assert set(CF.HYBRID_SETTINGS) <= set(hyf), set(CF.HYBRID_SETTINGS) - set(hyf)
-r = run(f.async_step_hybrid({"hybrid": True, "hybrid_source": "pellet_stove", "hybrid_boiler_max_kw": 12}))
+assert set(CF.HYBRID_STEP) <= set(hyf) and "hybrid" not in hyf, set(CF.HYBRID_STEP) - set(hyf)
+r = run(f.async_step_hybrid({"hybrid_source": "pellet_stove", "hybrid_boiler_max_kw": 12, "boiler_active": "binary_sensor.flame"}))
 assert r["step_id"] == "other_heat" and list(flow_stub.fields(r)) == ["heat_sources"], r      # More settings: other heat sources
 r = run(f.async_step_other_heat({"heat_sources": [{"name": "Stove", "on_entity": "binary_sensor.stove", "kind": "fuel"},
                                                   {"name": "no entity"}]}))
@@ -160,17 +162,71 @@ assert [e["name"] for e in r["options"]["heat_sources"]] == ["Stove"], r["option
 o = r["options"]
 assert o["outlet"] == "sensor.other_outlet" and o["settings"]["hp_model"] == "MDC07J3E5" and o["settings"]["price_forecast"] is True
 assert o["settings"]["hybrid"] is True and o["settings"]["hybrid_source"] == "pellet_stove" and o["settings"]["hybrid_boiler_max_kw"] == 12
-assert "price_incl" in o["settings"] and "markup" in o["settings"]
+assert "price_incl" in o["settings"] and "markup" in o["settings"] and o["boiler_active"] == "binary_sensor.flame"
+assert o["heat_meter"] is False and not set(CF.heat_meter.METER_SOURCES) & set(o)
 
-# a required source not found (no weather): the sources step with the error, not an entry
-f = flow(make_hass(with_weather=False)); run(f.async_step_user())
+# the hybrid and the heat meter: each only with its own box on the first screen (not via More settings)
+f = flow(make_hass()); run(f.async_step_user())
+run(f.async_step_main({"room": "sensor.living_room_temperature", "hp_model": "MDC07J3E5", "tariff": "fixed", "advanced": True}))
+r = run(f.async_step_tariff_fixed({"tariff_price": 0.27, "price_incl": True}))
+assert r["step_id"] == "sources", r
+r = run(f.async_step_sources({}))
+assert r["step_id"] == "other_heat", r                           # no hybrid, no heat meter step
+r = run(f.async_step_other_heat({}))
+assert r["type"] == "create_entry" and r["options"]["settings"]["hybrid"] is False
+# heat meter ticked: its step, the three pickers needed, the flow's unit checked; the heat optional
+h = make_hass()
+h.states.set("sensor.mid_flow", 1.02, {"unit_of_measurement": "m³/h"}); h.states.set("sensor.mid_t_out", 35.2)
+h.states.set("sensor.mid_t_in", 30.1); h.states.set("sensor.mid_kwh", 3.1, {"unit_of_measurement": "kWh"})
+f = flow(h); run(f.async_step_user())
+run(f.async_step_main({"room": "sensor.living_room_temperature", "hp_model": "MDC07J3E5", "tariff": "fixed", "heat_meter": True}))
+r = run(f.async_step_tariff_fixed({"tariff_price": 0.27, "price_incl": True}))
+assert r["step_id"] == "heat_meter" and list(flow_stub.fields(r)) == CF.heat_meter.METER_SOURCES, r
+r = run(f.async_step_heat_meter({"meter_flow": "sensor.mid_flow", "meter_outlet": "sensor.mid_t_out"}))
+assert r["step_id"] == "heat_meter" and r["errors"] == {"base": "meter_needed"}, r
+r = run(f.async_step_heat_meter({"meter_flow": "sensor.mid_kwh", "meter_outlet": "sensor.mid_t_out", "meter_inlet": "sensor.mid_t_in"}))
+assert r["errors"] == {"meter_flow": "meter_flow_unit"}, r
+r = run(f.async_step_heat_meter({"meter_flow": "sensor.mid_flow", "meter_outlet": "sensor.mid_t_out", "meter_inlet": "sensor.mid_t_in"}))
+o = r["options"]
+assert r["type"] == "create_entry" and o["heat_meter"] is True and o["meter_flow"] == "sensor.mid_flow" and "meter_heat" not in o
+HM = CF.heat_meter
+assert HM.active(o) and not HM.active({**o, "heat_meter": False}) and not HM.active({**o, "meter_inlet": None})
+# Reconfigure: unticking the heat meter drops its sources, nothing about it is asked
+hass = make_hass(); entry = flow_stub.Entry(dict(o), "e9"); hass.config_entries.entries.append(entry)
+f = flow(hass, context={"source": "reconfigure", "entry_id": "e9"})
+r = run(f.async_step_reconfigure())
+assert flow_stub.fields(r)["heat_meter"][0] is True                # the box shows the entry's choice
+r = run(f.async_step_main({"room": "sensor.living_room_temperature", "hp_model": "MDC07J3E5", "tariff": "fixed"}))
+r = run(f.async_step_tariff_fixed({"tariff_price": 0.27, "price_incl": True}))
+assert r["type"] == "abort" and entry.options["heat_meter"] is False and not set(HM.METER_SOURCES) & set(entry.options), entry.options
+print("hybrid and heat meter boxes ok")
+
+# a required source not found (HeishaMon's outdoor sensor): the sources step with the error, not an entry
+h = make_hass(with_weather=False); OUT = "sensor.panasonic_heat_pump_main_outside_temp"
+h.states.d.pop(OUT); h.registry.pop(OUT)
+f = flow(h); run(f.async_step_user())
 run(f.async_step_main({"room": "sensor.living_room_temperature", "hp_model": "auto", "tariff": "dynamic"}))
 r = run(f.async_step_tariff_dynamic({"price_incl": True}))
 assert r["step_id"] == "sources", r
+gone = {"weather", "outdoor", "wind", "irradiance", "humidity"}
+assert not gone & set(flow_stub.fields(r)), "the sources step asks no weather sources (Open-Meteo only)"
 r = run(f.async_step_sources({}))
-assert r["step_id"] == "sources" and r["errors"] == {"base": "missing"} and "weather" in r["description_placeholders"]["missing"], r
-r = run(f.async_step_sources({"weather": "weather.other"}))
-assert r["type"] == "create_entry" and r["options"]["weather"] == "weather.other"
+assert r["step_id"] == "sources" and r["errors"] == {"base": "missing"} and "outdoor_hp" in r["description_placeholders"]["missing"], r
+r = run(f.async_step_sources({"outdoor_hp": "sensor.other_outside"}))
+assert r["type"] == "create_entry" and r["options"]["outdoor_hp"] == "sensor.other_outside" and not gone & set(r["options"])
+# no weather entity needed: a fresh install without one ends without the sources step
+f = flow(make_hass(with_weather=False)); run(f.async_step_user())
+run(f.async_step_main({"room": "sensor.living_room_temperature", "hp_model": "MDC07J3E5", "tariff": "dynamic"}))
+r = run(f.async_step_tariff_dynamic({"price_incl": True}))
+assert r["type"] == "create_entry" and not gone & set(r["options"]), r
+# the entry migration v1 → v2 drops the removed weather sources and keeps everything else
+assert CF.WpoConfigFlow.VERSION == C.ENTRY_VERSION == 2
+v1 = {"room": "sensor.r", "weather": "weather.knmi", "outdoor": "sensor.knmi_t", "wind": "sensor.w", "irradiance": "sensor.i",
+      "humidity": "sensor.h", "elec_power": "sensor.s0", "boiler_active": "binary_sensor.b", "settings": {"x": 1}}
+m = C.migrate_options(v1, 1)
+assert m == {"room": "sensor.r", "elec_power": "sensor.s0", "boiler_active": "binary_sensor.b", "settings": {"x": 1}}, m
+assert C.migrate_options(m, 2) == m and C.migrate_options({}, 1) == {} and "weather" in v1   # the input is not changed
+print("inputs (Open-Meteo only) and migration ok")
 # a second instance is refused
 hass2 = make_hass(); hass2.config_entries.entries.append(flow_stub.Entry({}))
 assert run(flow(hass2).async_step_user())["reason"] == "single_instance_allowed"
@@ -254,6 +310,75 @@ assert "Reconfigure" in C.REPLACED_ENTITIES["markup"] and "panel → Settings" i
 assert "panel → Settings → Learned values" in C.REPLACED_ENTITIES["p_heat_loss"]
 print("migration ok")
 
+# ---- newcomers (2026.12): a Model HeishaOpt does not steer gets a clear warning (continue anyway, or back); a new
+# install ends with a notification; fixed / two-rate default to an all-in price; prices in HA's currency
+PN = types.ModuleType("homeassistant.components.persistent_notification"); PN.CREATED = []
+PN.async_create = lambda hass, message, title=None, notification_id=None: PN.CREATED.append((title, message, notification_id))
+sys.modules["homeassistant.components.persistent_notification"] = PN
+sys.modules["homeassistant.components"].persistent_notification = PN
+assert MS.level(MS.describe("WH-MDC05J3E5 5 1ph HP")) == "steerable" and MS.level(MS.describe(None)) == "unknown"
+assert MS.level(MS.describe("WH-MDC05H3E5 5 1ph HP")) == "unsupported" and MS.level(MS.describe(None, "none")) == "unsupported"
+assert "not yet confirmed on a user's own unit" in MS.summary(MS.describe("WH-SDC0509L3E5 9 1 ph HP"))   # L: Steerable, untried
+assert "not yet confirmed" not in MS.summary(MS.describe("WH-MDC05J3E5 5 1ph HP"))
+# an unsupported Model: the warning, then back to the first screen or on to the tariff
+f = flow(make_hass(model="WH-MDC05H3E5 5 1ph HP")); run(f.async_step_user())
+r = run(f.async_step_main({"room": "sensor.living_room_temperature", "hp_model": "auto", "tariff": "fixed"}))
+assert r["type"] == "menu" and r["step_id"] == "model_check" and r["menu_options"] == ["model_continue", "main"], r
+w = r["description_placeholders"]["warning"]
+assert "not supported yet" in w and "no plan" in w and "Share frequency data" in w and "heronimonimo.github.io" in w, w
+assert run(f.async_step_main())["step_id"] == "main"                                           # back
+r = run(f.async_step_main({"room": "sensor.living_room_temperature", "hp_model": "auto", "tariff": "fixed"}))
+r = run(f.async_step_model_continue())
+assert r["step_id"] == "tariff_fixed", r                                                        # continue anyway
+# no Model reported, or a Supported (shadow only) one: the same step with its own text
+f = flow(make_hass(model="unknown")); run(f.async_step_user())
+r = run(f.async_step_main({"room": "sensor.living_room_temperature", "hp_model": "auto", "tariff": "dynamic"}))
+assert r["step_id"] == "model_check" and "reports no Model yet" in r["description_placeholders"]["warning"], r
+assert "shadow mode only" in CF.model_warning({"model": "WDG07LE5", "supported": True, "steerable": False})
+# a Steerable Model: no warning step (above: main → tariff_dynamic)
+# fixed / two-rate: "Price already includes tax and VAT" on by default (a contract price is all-in); prices in HA's currency
+h = make_hass(); h.config.currency = "GBP"
+f = flow(h); run(f.async_step_user())
+r = run(f.async_step_main({"room": "sensor.living_room_temperature", "hp_model": "auto", "tariff": "fixed"}))
+fx = flow_stub.fields(r)
+assert fx["price_incl"][0] is True and fx["tariff_price"][2].config["unit_of_measurement"] == "£/kWh", fx
+assert r["description_placeholders"]["currency"] == "£"
+r = run(f.async_step_tariff_fixed({"tariff_price": 0.27, "price_incl": False}))
+assert r["step_id"] == "prices" and flow_stub.fields(r)["energy_tax"][2].config["unit_of_measurement"] == "£/kWh", r
+f = flow(make_hass()); run(f.async_step_user())
+r = run(f.async_step_main({"room": "sensor.living_room_temperature", "hp_model": "auto", "tariff": "two_rate"}))
+assert flow_stub.fields(r)["price_incl"][0] is True and flow_stub.fields(r)["tariff_price"][2].config["unit_of_measurement"] == "€/kWh"
+f = flow(make_hass()); run(f.async_step_user())
+r = run(f.async_step_main({"room": "sensor.living_room_temperature", "hp_model": "auto", "tariff": "dynamic"}))
+assert flow_stub.fields(r)["price_incl"][0] is False                                          # dynamic: settings.yaml's off
+# Reconfigure of a fixed tariff keeps the stored choice
+hr = make_hass(); e3 = flow_stub.Entry({"settings": {**SM.entry_settings({}), "tariff": "fixed", "price_incl": False}}, "e3")
+hr.config_entries.entries.append(e3)
+f = flow(hr, context={"source": "reconfigure", "entry_id": "e3"}); run(f.async_step_reconfigure())
+r = run(f.async_step_main({"room": "sensor.living_room_temperature", "hp_model": "auto", "tariff": "fixed"}))
+assert flow_stub.fields(r)["price_incl"][0] is False, flow_stub.fields(r)
+PN.CREATED.clear()
+r = run(f.async_step_tariff_fixed({"tariff_price": 0.3, "price_incl": True}))
+assert r["type"] == "abort" and not PN.CREATED                                                  # Reconfigure: no welcome
+# a new install: the welcome notification (shadow, nothing sent, the panel, first plan and fit, the First days page)
+f = flow(make_hass()); run(f.async_step_user())
+run(f.async_step_main({"room": "sensor.living_room_temperature", "hp_model": "auto", "tariff": "fixed"}))
+r = run(f.async_step_tariff_fixed({"tariff_price": 0.3, "price_incl": True}))
+assert r["type"] == "create_entry" and len(PN.CREATED) == 1, PN.CREATED
+title, msg, nid = PN.CREATED[0]
+assert "shadow" in title and "sends nothing" in msg and "sidebar" in msg and "first plan" in msg and "once a day" in msg
+assert "https://heronimonimo.github.io/HeishaOpt/first-days/" in msg and nid == "wp_optimizer_welcome"
+assert "no plan" in CF.welcome_text("unsupported")
+# the Sources step's "Found" is what is used: the chosen sources and HeishaMon device, not discovery alone
+f = flow(make_hass()); run(f.async_step_user())
+run(f.async_step_main({"heishamon_device": "dev_hm", "room": "sensor.living_room_temperature", "hp_model": "auto",
+                       "tariff": "dynamic", "advanced": True, "hybrid": True}))
+r = run(f.async_step_tariff_dynamic({"price_incl": True}))
+assert "set by you: sensor.living_room_temperature" in r["description_placeholders"]["found"], r["description_placeholders"]
+r = run(f.async_step_sources({}))
+assert r["step_id"] == "hybrid" and r["description_placeholders"]["docs"] == "https://heronimonimo.github.io/HeishaOpt/hybrid/"
+print("newcomer setup ok")
+
 # ---- every field of every form has a label (strings.json = translations/en.json)
 S = json.load(open(os.path.join(PKG, "strings.json"), encoding="utf-8"))
 assert S == json.load(open(os.path.join(PKG, "translations", "en.json"), encoding="utf-8"))
@@ -271,4 +396,12 @@ assert "Configure" not in json.dumps(S["issues"], ensure_ascii=False).replace("R
 for reason in ("reconfigure_successful", "single_instance_allowed"):
     assert reason in S["config"]["abort"]
 assert "{model}" in cs["main"]["description"]
+assert set(cs["model_check"]["menu_options"]) == {"model_continue", "main"} and "{warning}" in cs["model_check"]["description"]
+assert os_["init"]["title"] == "Show or hide the panel"
+assert "Tibber" not in cs["tariff_dynamic"]["data"]["price"] and "docs/" not in json.dumps(cs)
+assert all("Dutch" in cs["prices"]["data_description"][k] for k in CF.PRICE_SETTINGS) and "€" not in json.dumps(cs["prices"])
+assert all("{currency}" in cs[k]["description"] for k in ("prices", "tariff_fixed", "tariff_two_rate", "tariff_dynamic"))
+assert "{docs}" in cs["hybrid"]["description"]
+u = S["issues"]["untested_model_on"]
+assert "{model}" in u["title"] and "{model}" in u["fix_flow"]["step"]["confirm"]["description"] and "description" not in u
 print("config flow tests ok")

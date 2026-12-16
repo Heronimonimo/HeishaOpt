@@ -15,9 +15,10 @@ from homeassistant.util import dt as dt_util
 from ..models.capacity import ALT_HOLD_S, alt_need, alt_reading, freq_limit
 from .check_control import AFTER_S, LATEST_S, LEAD_S
 from ..config import CFG
-from ..const import (SRC_ALT, SRC_DEFROST, SRC_ELEC, SRC_FREQ, SRC_HEAT, SRC_HUMIDITY, SRC_INLET, SRC_IRR, SRC_OUT_HP, SRC_OUTDOOR, SRC_OUTLET,
+from ..history import heat_meter
+from ..const import (SRC_ALT, SRC_DEFROST, SRC_ELEC, SRC_FREQ, SRC_HEAT, SRC_INLET, SRC_OUT_HP, SRC_OUTDOOR, SRC_OUTLET,
                     SRC_BOILER_ACTIVE, SRC_HEATER_CAP, SRC_HEATER_ON, SRC_HEATER_OUTDOOR, SRC_HEATER_SET, SRC_HP_SWITCH, SRC_PUMP_SPEED, SRC_PUMP, SRC_PUMP_DUTY,
-                    SRC_ROOM, SRC_TARGET_SET, SRC_VALVE, SRC_WEATHER, SRC_WIND)
+                    SRC_ROOM, SRC_TARGET_SET, SRC_VALVE)
 from .controller import ControlSettings, Controller, Now, Want
 from ..models.defrost import OFFSET_MIN_H, heat_power_kw
 from .frequency_control import EARLY_MAX_S, MOVE_KINDS, early_lead_s, hz_for
@@ -102,12 +103,6 @@ class LiveControl(Part):
         if freq is None and heat is None:          # no reading (HeishaMon reconnecting, HA starting): the compressor's
             running = self._was_running            # state is unknown, not a stop or a start (4 Dec 11:00:49)
         now = _time.time()
-        wst = hass.states.get(src.get(SRC_WEATHER) or "")
-        t_out_now = None
-        try:
-            t_out_now = float(wst.attributes.get("temperature")) if wst else None
-        except (TypeError, ValueError):
-            pass
         pump_raw, t_o, t_i = _float(hass, src.get(SRC_PUMP)), _float(hass, src.get(SRC_OUTLET)), _float(hass, src.get(SRC_INLET))
         self.coord.flow_zero.sample(now, pump_raw, _float(hass, src.get(SRC_PUMP_SPEED)), freq)   # the sensor's zero at pump stops
         pump = self.coord.flow_zero.corrected(now, pump_raw)  # every model uses the corrected flow (measured_history.FlowZero)
@@ -116,6 +111,10 @@ class LiveControl(Part):
         unsafe = dstate is not False            # defrosting or unknown: no learning, the target is left alone
         self.coord.dt_offset.sample(now, pump, t_o, t_i, running, unsafe)
         total = heat_power_kw(pump, t_o, t_i, self.coord.dt_offset.offset if self.coord.dt_offset.hours >= OFFSET_MIN_H else 0.0)
+        meter = self._meter(now, t_o, unsafe) if self.coord.meter_on else None
+        if meter is not None:                   # a heat meter: its flow, water and heat are the truth (history/heat_meter.py)
+            pump = meter["lpm"] if meter["lpm"] is not None else pump
+            total = meter["heat"] if meter["heat"] is not None else total
         vst = hass.states.get(src.get(SRC_VALVE) or "")
         self.dhw_now = vst is not None and str(vst.state).lower() == "tank"
         ast = hass.states.get(src.get(SRC_ALT) or "")
@@ -130,8 +129,7 @@ class LiveControl(Part):
                                             "on": self.alt_expect(real) - real if real is not None else 0.0},
                             self.alt_top108() or self.alt_reported, now=now, trusted=self.alt_top108() is not None)
             self.coord.alt_offset.sample(now, self.coord.alt.state, reading, real)   # the reading with the sensor on, learned
-        self.outdoor_air = self.outdoor_air_now(_float(hass, src.get(SRC_OUTDOOR)), t_out_now, _float(hass, src.get(SRC_IRR)),
-                                                _float(hass, src.get(SRC_WIND)), om)
+        self.outdoor_air = self.outdoor_air_now(om)
         self.heat_power = total                    # Heat power: all heat into the water, the tank included (signed)
         self.house_heat_power = None if total is None else (0.0 if self.dhw_now else total)      # into the house
         self.hot_water_heat_power = None if total is None else (total if self.dhw_now else 0.0)  # into the tank
@@ -154,15 +152,18 @@ class LiveControl(Part):
         self.water_corrected = {"flow": None if t_o is None else t_o - wo, "inlet": None if t_i is None else t_i - wo,
                                 "lpm": pump, "water_offset_k": wo,
                                 "flow_zero_lpm": rnd(self.coord.flow_zero.offset(now), "flow_lpm"), "flow_factor": self.coord.flow_zero.gain}
+        if meter is not None:                   # the meter's water as measured; water_offset_k: HeishaMon − the meter
+            self.water_corrected.update({"flow": meter["outlet"], "inlet": meter["inlet"], "source": "heat meter",
+                                         "flow_zero_lpm": None, "flow_factor": None})
+        wc = self.water_corrected
         self.coord.heat_counters.sample(now, total, running, dfr, self.dhw_now)   # incl. the tank; < 0: cooling or a defrost
-        self._track_water(now, water_heat, pump, None if t_o is None else t_o - wo, None if t_i is None else t_i - wo,
-                          dfr or unsafe, _float(hass, src.get(SRC_ROOM)))
+        self._track_water(now, water_heat, pump, wc["flow"], wc["inlet"], dfr or unsafe, _float(hass, src.get(SRC_ROOM)))
         # the Other heat sources' heat into the room (history/other_heat_live.py): with the heat pump's into the bias observer and
         # the room filter, so the bias does not learn it (the plan has it in its steps); unknown while on: a gap
-        oh = self.coord.other_heat.sample(now, t_out_now)
+        oh = self.coord.other_heat.sample(now, real)        # outdoor: Open-Meteo now (air_base)
         room_heat = None if all_heat is None or oh is None else all_heat + oh
-        self.coord.observer.sample(now, room_heat, t_out_now)
-        self.coord.room_filter.sample(now, room_heat, t_out_now)
+        self.coord.observer.sample(now, room_heat, real)
+        self.coord.room_filter.sample(now, room_heat, real)
         elec = self._kw(SRC_ELEC)
         self.elec_now = elec
         self.coord.unit_map.unit_map_track(now, running, self.elec_now, self.heat_power)   # the unit map against the measurements (heatpump/unit_live.py)
@@ -420,14 +421,29 @@ class LiveControl(Part):
                 "not_started": self.coord.heater.not_started, "outdoor_temp_setting": _float(self.hass, self.coord.sources.get(SRC_HEATER_OUTDOOR)),
                 "outdoor_temp_yours": self.heater_outdoor_user}
 
+    def _meter(self, now: float, raw_out: float | None, unsafe: bool) -> dict | None:
+        """The heat meter's readings now (history/heat_meter.py): flow (l/min), outlet, inlet, heat (kW: its own, else
+        flow × ΔT); the raw-scale offset learns from HeishaMon's outlet against its outlet. None while it has no
+        outlet or inlet (HeishaMon's corrected readings then)."""
+        src, hass = self.coord.sources, self.hass
+        out, inl = _float(hass, src.get(heat_meter.SRC_M_OUT)), _float(hass, src.get(heat_meter.SRC_M_IN))
+        lpm = self.coord.meter_lpm()
+        self.coord.meter_offset.sample(now, raw_out, out, lpm, unsafe)
+        if out is None or inl is None:
+            return None
+        own = self._kw(heat_meter.SRC_M_HEAT) if src.get(heat_meter.SRC_M_HEAT) else None
+        return {"lpm": lpm, "outlet": out, "inlet": inl, "heat": own if own is not None else heat_meter.heat_kw(lpm, out, inl)}
+
     def power_limit_heat(self) -> float | None:
         """The heat (kW) at the live frequency limit from the power limit (None: not capped)."""
         hz = getattr(self, "hz_power", None)
-        t_out = _float(self.hass, self.coord.sources.get(SRC_OUTDOOR))
+        om_now = getattr(self.coord.forecast, "om_now", None)       # Open-Meteo now, else the heat pump's reading
+        t_out = self.air_base(om_now(_time.time()) if om_now else None)[0]
         p = self.coord.local_fit.params()
         if hz is None or t_out is None or p.unit is None:
             return None
-        return rnd(heat_at(p, hz, t_out, None, _float(self.hass, self.coord.sources.get(SRC_HUMIDITY))), "power_kw")
+        rh = getattr(self.coord.forecast, "rh_now", lambda t: None)(_time.time())
+        return rnd(heat_at(p, hz, t_out, None, rh), "power_kw")
 
     def _power_limit_info(self, step: dict | None) -> dict | None:
         """Load balancing now (heatpump/power_limit.py): the limit, the electricity measured, the heat cap, the model's correction."""
@@ -631,37 +647,24 @@ class LiveControl(Part):
 
     def air_base(self, om: tuple | None) -> tuple:
         """(temperature, radiation, wind) the local shift (model.local_air) is added to: Open-Meteo's now (om:
-        Forecast.om_now; the fits learn the shift on Open-Meteo's history and the plan uses its forecast), else
-        the outdoor source with the radiation and wind sources. Each missing Open-Meteo part falls back alone."""
-        src, hass = self.coord.sources, self.hass
-        t, irr, wind = _float(hass, src.get(SRC_OUTDOOR)), _float(hass, src.get(SRC_IRR)), _float(hass, src.get(SRC_WIND))
+        Forecast.om_now; the fits learn the shift on Open-Meteo's history and the plan uses its forecast), else the
+        heat pump's own outdoor reading (internal source `outdoor`) without sun or wind."""
         if om is not None and om[0] is not None:
-            t = om[0]
-            wind = om[1] if om[1] is not None else wind
-            irr = om[2] if om[2] is not None else irr
-        return t, irr, wind
+            return om[0], om[2], om[1]
+        return _float(self.hass, self.coord.sources.get(SRC_OUTDOOR)), None, None
 
-    def outdoor_air_now(self, station: float | None, weather_t: float | None, irr: float | None,
-                        wind: float | None, om: tuple | None = None) -> dict:
+    def outdoor_air_now(self, om: tuple | None = None) -> dict:
         """The air at the outdoor unit now (sensor *Outdoor air at the unit*, the panel's outdoor temperature): the
         base + the learned local shift (model.local_air: offset, sun, wind). The base is Open-Meteo's temperature now
-        (om: Forecast.om_now, with its wind and radiation), the source the shift is fitted on and the plan uses;
-        without it the station, then the weather entity. Never the heat pump's own outdoor reading, which reads ~5 K
-        low with the alternative sensor on; without any base, None."""
-        src = self.coord.sources
-        own = bool(src.get(SRC_OUTDOOR)) and src.get(SRC_OUTDOOR) == src.get(SRC_OUT_HP)
-        if om is not None and om[0] is not None:
-            base, kind = om[0], "Open-Meteo"
-            wind = om[1] if om[1] is not None else wind
-            irr = om[2] if om[2] is not None else irr
-        elif station is not None and not own:
-            base, kind = station, "station"
-        elif weather_t is not None:
-            base, kind = weather_t, "weather entity"
-        else:
+        (om: Forecast.om_now, with its wind and radiation; the last forecast while Open-Meteo cannot be reached), the
+        source the shift is fitted on and the plan uses. Never the heat pump's own outdoor reading, which reads ~5 K
+        low with the alternative sensor on; without Open-Meteo, None."""
+        if om is None or om[0] is None:
             return {"value": None, "base": None, "base_c": None, "offset_k": None}
+        base, wind, irr = om[0], om[1], om[2]
         off = local_air(self.coord.local_fit.params(), irr, wind)
-        return {"value": rnd(base + off, "temperature"), "base": kind, "base_c": rnd(base, "temperature"), "offset_k": rnd(off, "temperature")}
+        return {"value": rnd(base + off, "temperature"), "base": "Open-Meteo", "base_c": rnd(base, "temperature"),
+                "offset_k": rnd(off, "temperature")}
 
     def _cop(self, now: float, total: float | None, elec: float | None) -> float | None:
         """Heat / electricity over the last 15 minutes of space heating, to 0.1."""

@@ -1,0 +1,60 @@
+name: Bug report
+description: Something in HeishaOpt does not work as expected
+title: "Bug: <short description>"
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you! First have a look at [Troubleshooting](https://heronimonimo.github.io/HeishaOpt/troubleshooting/)
+        and the [First days](https://heronimonimo.github.io/HeishaOpt/first-days/) page. Please do not paste personal
+        data (address, location, serial numbers, passwords, account names).
+  - type: input
+    id: version
+    attributes:
+      label: HeishaOpt version
+      description: Settings → Devices & services → HeishaOpt (or the panel's Contribute tab), e.g. 2026.12.0b1
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: Heat pump Model
+      description: As the panel shows it (Settings → Sources and sensors → Model in use), or HeishaMon's model string
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Mode
+      options:
+        - shadow
+        - "on"
+        - "off"
+    validations:
+      required: true
+  - type: input
+    id: health
+    attributes:
+      label: State of sensor.wpo_health
+      description: ok, degraded or no plan; with the reasons from its attributes if it is not ok
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+      description: What you saw, and when (a screenshot of the panel helps)
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics and log
+      description: |
+        If you can: attach the diagnostics (Settings → Devices & services → HeishaOpt → ⋮ → Download diagnostics; your
+        HeishaMon address is left out) and the log lines of custom_components.wp_optimizer.

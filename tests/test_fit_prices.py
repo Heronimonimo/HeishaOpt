@@ -18,7 +18,7 @@ def prices(hours):                                  # (start, end, value) per ho
 
 async def main():
     hass = ha_stub.Hass([])
-    src = {"room": "sensor.room", "price": "sensor.price", "weather": "weather.w"}
+    src = {"room": "sensor.room", "price": "sensor.price"}
     c = C.WpoCoordinator(hass, ha_stub.sys.modules["homeassistant.config_entries"].ConfigEntry(src))
     await c.async_load()
     c.planner._new_prices(prices(24)); assert not c.planner._fit_due            # first list: only the mark

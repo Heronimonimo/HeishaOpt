@@ -180,7 +180,6 @@ forecast:
   min_fetch_s: 60                # s: external forecasts are fetched at every plan, at most once a minute
   http_timeout_s: 20             # s: request timeout
   price_keep_h: 24               # h: the last price forecast is used this long when the site cannot be reached
-  open_meteo_keep_h: 6           # h: the last Open-Meteo forecast is used this long when it cannot be fetched
   open_meteo_days: 3             # days of Open-Meteo forecast
   location_decimals: 1           # the home location sent to Open-Meteo is rounded to this many decimals (0.1° ≈ 10 km)
                                  # (fclog.py: to fit how the forecast error fades with lead time)
@@ -588,6 +587,12 @@ flow_zero:
   uncertain_gap_days: 7          # d: a zero without a measurement this close is uncertain ...
   uncertain_lpm: 0.3             # l/min: ... when an offset around it is at least this
   max_events: 400                # zero measurements kept
+# ---------------------------------------------------------------- an optional heat meter (history/heat_meter.py)
+heat_meter:
+  sample_s: 60                   # s: at most one sample of HeishaMon's outlet against the meter's per this long
+  window_h: 48                   # h: the raw-scale offset is the median of the samples of this many hours
+  min_samples: 30                # samples before the learned offset is used (before: HeishaMon's own correction)
+  steady_k: 0.3                  # K: the meter's outlet moved less than this since the last reading (no transient)
 # ---------------------------------------------------------------- HeishaMon web access (heatpump/heishamon_web.py, heatpump/rules_delivery.py)
 heishamon_web:
   timeout_s: 10                  # s: one HeishaMon web request (heatpump/heishamon_web.py)

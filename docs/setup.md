@@ -9,15 +9,23 @@ Settings → Devices & services → Add integration → **HeishaOpt**. The same 
 (Settings → Devices & services → HeishaOpt → ⋮ → Reconfigure), filled in with your values; entities and history are
 kept, and HeishaOpt reloads.
 
-**First screen** (four questions and a tick box):
+**First screen** (four questions and three tick boxes):
 
-- **HeishaMon (heat pump):** the HeishaMon device; found automatically.
+- **HeishaMon (heat pump):** the HeishaMon device of the HeishaMon integration
+  ([kamaradclimber/heishamon-homeassistant](https://github.com/kamaradclimber/heishamon-homeassistant)); found
+  automatically. Other integrations are not supported ([Getting started](getting-started.md#what-you-need)).
 - **Model:** *auto* takes the Model HeishaMon reports; pick another to override. The screen says whether HeishaOpt
   supports it. A Model without a unit map is not supported: no plan, no steering
-  ([Supported Models](supported-models.md)).
-- **Room temperature (comfort reference):** one sensor or an average of the main rooms. Required.
+  ([Supported Models](supported-models.md)). For a Model HeishaOpt does not steer (not supported, shadow only, or none
+  reported yet) a warning screen follows: *Back* to pick another Model, or *Continue anyway* (for example to share
+  your unit's frequency data from the panel, which is how a Model gets supported).
+- **Room temperature (comfort reference):** one sensor or an average of the main rooms. Required. To combine several
+  room sensors, make a *Combine the state of several sensors* helper (Settings → Devices & services → Helpers; the
+  `min_max` integration) with type *mean* and pick that helper here. Avoid a thermostat in a poor spot (next to a
+  radiator, in the sun, in a draught or a hallway) as the only sensor: the plan holds whatever it reads.
 - **Electricity tariff:** *dynamic*, *fixed* or *two-rate*.
-- **More settings:** extra steps after this form: the sources, a second heat source (hybrid) and other heat sources.
+- **I have a second heat source** and **I have a heat meter:** each opens its own step after this form (below).
+- **More settings:** extra steps after this form: the sources and other heat sources.
 
 **Then, per tariff:**
 
@@ -27,34 +35,61 @@ kept, and HeishaOpt reloads.
 - *Two-rate:* the normal (peak) and off-peak price, the off-peak hours in local time (crossing midnight is fine), an
   optional second off-peak window (e.g. French *heures creuses*), weekends and public holidays off-peak all day or
   not, and *Price already includes tax and VAT*. Public holidays are those of the country set in Home Assistant.
-- With *Price already includes tax and VAT* off, a *Price parts* step asks the *Supplier markup*, *Energy tax* and
-  *VAT* (Dutch defaults: 0.02 €/kWh, 0.1016 €/kWh, 21 %). The all-in price = (price + markup + energy tax) × (1 + VAT).
+- *Price already includes tax and VAT* is on by default for a fixed or two-rate tariff (a contract price is usually
+  all-in) and off for a dynamic one (spot prices are without tax).
+- With it off, a *Price parts* step asks the *Supplier markup*, *Energy tax* and *VAT*. The defaults are **Dutch values
+  (2026)**: 0.02 per kWh, 0.1016 per kWh and 21 %; change them for your country. The all-in price = (price + markup +
+  energy tax) × (1 + VAT). Prices are in the currency set in Home Assistant (Settings → System → General); the setup
+  shows its sign, and a € elsewhere in HeishaOpt means that currency.
 
-**With *More settings* ticked:** *Sources* (below, with *HeishaMon address*), *Second heat source (hybrid)*
-([hybrid.md](hybrid.md)) and *Other heat sources* ([Using it](using-it.md#other-heat-sources)). Without the tick
-the *Sources* step only shows when a required source was not found.
+**At the end** of a new setup a notification says what happens now: HeishaOpt runs in `shadow` (nothing is sent), the
+panel is in the sidebar, the first plan comes within minutes and the house is learned once a day
+([First days](first-days.md)).
+
+**Two boxes on the first screen, each with its own step:** *I have a second heat source* → *Second heat source
+(hybrid)* ([hybrid.md](hybrid.md)); *I have a heat meter* → *Heat meter* ([below](#heat-meter)). Unticked, nothing
+about them is asked and HeishaOpt works with the heat pump and HeishaMon's readings alone; Reconfigure shows the boxes
+with your choice, and unticking the heat meter drops its sensors.
+
+**With *More settings* ticked:** *Sources* (below, with *HeishaMon address*) and *Other heat sources*
+([Using it](using-it.md#other-heat-sources)). Without the tick the *Sources* step only shows when a required source
+was not found.
 
 ## Sources
 
-Everything is found automatically. Leave a field empty to keep the automatic choice. Auto choices are refreshed every
+Everything is found automatically. Leave a field empty to keep the automatic choice. The step's *Found* list shows what
+will be used: the HeishaMon device chosen on the first screen and the sources you set. Auto choices are refreshed every
 5 minutes; `sensor.wpo_sources` shows which entity each source uses and how it was found, and names disabled
 entities so you can enable them.
 
-Required (the setup asks for the missing ones): room, outdoor temperature (with long-term statistics), a weather
-entity, heat output, electricity, outlet temperature, and with a dynamic tariff the price sensor.
+HeishaOpt's inputs are the price, HeishaMon, Open-Meteo and the room sensor. Required (the setup asks for the missing
+ones): the room, HeishaMon's heat output, electricity, outlet and outdoor temperature (with long-term statistics), and
+with a dynamic tariff the price sensor. There is no weather entity or weather sensor to choose: the weather comes from
+Open-Meteo only.
 
 - **Heat pump:** every HeishaMon (`aquarea` platform) sensor. Both the older `sensor.aquarea_*` IDs and the newer
   `sensor.panasonic_heat_pump_main_*` IDs work. With the inlet (return) temperature too, the heating water is
   modelled as the loop's mean temperature.
-- **Weather:** the plan's forecast comes from Open-Meteo for your home location; the weather entity (KNMI preferred,
-  else any) is used only when Open-Meteo fails or Home Assistant has no home location. Outdoor temperature, wind,
-  irradiance and outdoor humidity sensors (KNMI or Buienradar; else the heat pump's outdoor sensor for the outdoor
-  temperature) are for diagnostics and for hours the local weather history does not cover.
+- **Weather: Open-Meteo, nothing to set.** HeishaOpt fetches the forecast from **Open-Meteo** for your Home Assistant
+  home location rounded to 0.1° (the only data HeishaOpt sends out, see [Privacy](getting-started.md#privacy)): the
+  plan's forecast, and a local weather history (92 days back at the first fetch, then every forecast adds its past
+  hours; 400 days kept) from which the fits take the outdoor temperature, wind, sun and humidity. Where that history
+  has no hours, the fits use HeishaMon's own outdoor sensor (without wind, sun or humidity). When Open-Meteo cannot
+  be reached, the plan keeps using the last forecast fetched (stored, so also after a restart) while it covers the
+  planning horizon; then it holds HeishaMon's outdoor reading flat and raises the repair issue *No weather forecast*
+  ([Troubleshooting](troubleshooting.md#no-weather-forecast)). Since 2026.12 a weather entity, a KNMI or other outdoor
+  temperature sensor and wind, irradiance or humidity sensors can no longer be set; an update removes them from the
+  configuration by itself.
 - **Price (dynamic tariff):** a sensor with today/tomorrow prices in its attributes: Nord Pool (HACS `nordpool`),
   ENTSO-e (`entsoe`), GE-Spot (`ge_spot`), EPEX Spot (HACS `epex_spot`), Energi Data Service (HACS
   `energidataservice`), or plain `today`/`tomorrow` lists. 15-minute and hourly prices both work; €/MWh is converted.
-- **Optional, found automatically:** the heat pump's own outdoor reading and the alternative outdoor sensor switch,
-  compressor frequency, pump flow, speed and duty, defrost state, three-way valve, the backup heater's set and state
+  **Tibber:** its own Home Assistant integration has no price list in the sensor's attributes, so it does not work as
+  the price sensor; use Nord Pool or ENTSO-e for your area (Tibber's hourly price is the day-ahead spot price) and
+  enter Tibber's markup as the supplier markup.
+- **Electricity:** HeishaMon's estimate, or its S0 kWh meter; an **external meter** (a kWh meter or smart plug on the
+  heat pump: its power in W, or its kWh total) can be set here instead, the one input outside HeishaMon you may add
+  here (with the hybrid's *Second heat source active* and *Other heat sources* in their own steps).
+- **Optional, found automatically:** the alternative outdoor sensor switch, compressor frequency, pump flow, speed and duty, defrost state, three-way valve, the backup heater's set and state
   (HeishaMon 4.2+), and more.
 - **HeishaMon address:** empty = the HeishaMon device's configuration URL. Used for *HeishaMon setup*, the rules and the
   defrost-guard check.
@@ -63,6 +98,23 @@ entity, heat output, electricity, outlet temperature, and with a dynamic tariff 
 power (W) or its kWh total (*Watt* or *WattHourTotal*). That is far more precise than the heat pump's own estimate (steps
 of about 200 W). The fit uses the meter's hourly change; live power comes from successive readings. An S0 meter
 measures everything behind it, hot water included; hot-water hours are already left out of the fits.
+
+## Heat meter
+
+Only with *I have a heat meter* ticked. If a (MID) heat meter measures the heating water, pick its **water flow**
+(l/min, l/h or m³/h: converted to l/min), **outlet (flow) temperature** and **inlet (return) temperature**, and its
+**heat power** (W or kW) if it gives one (else the heat is flow × ΔT from the three).
+
+- **The meter is the measured truth.** Its readings replace HeishaMon's corrected ones: the *Corrected flow
+  temperature*, *Corrected return temperature* and *Corrected flow rate* sensors and the heat power show the meter's
+  values, and no flow-zero or water-offset correction is applied to them (those exist to fix HeishaMon's sensors).
+- **The heat pump still controls on its own sensors.** HeishaOpt learns the difference between HeishaMon's outlet and
+  the meter's while both run (water circulating, no defrost, the meter's outlet steady; the median of up to 48 h),
+  and adds it to every water temperature it sends: the water target and the heating curve stay on the heat pump's own
+  scale. Until about 30 minutes of parallel readings are in, HeishaMon's own correction is used for that
+  (`water_offset_k` on the corrected sensors).
+- **The fits** take the meter's statistics for the hours it has them, HeishaMon's corrected values before that. The
+  fit message says in how many hours (*flow, water and heat from the heat meter in N h*).
 
 ## The panel's Settings tab
 

@@ -1,5 +1,9 @@
-"""Forecasts for the plan: the hourly weather (Open-Meteo or the weather entity, with the fallbacks), the outdoor
-humidity and the day-ahead price forecast. A part of WpoCoordinator (coordinator.py, part.py)."""
+"""Forecasts for the plan: the hourly weather (Open-Meteo, the only weather source since 2026.12) and the day-ahead
+price forecast. A part of WpoCoordinator (coordinator.py, part.py).
+
+When Open-Meteo cannot be reached the plan keeps using the last forecast fetched (stored, so it also survives a
+restart) while it still covers the planning horizon; after that the heat pump's own outdoor reading (HeishaMon
+TOP14) is held flat, the health sensor says so and the repair issue *No weather forecast* is raised."""
 from __future__ import annotations
 
 import logging
@@ -9,8 +13,7 @@ from ..history import climate
 from . import open_meteo
 from . import price_forecast
 from ..config import CFG
-from ..const import SRC_HUMIDITY, SRC_OUT_HP, SRC_OUTDOOR, SRC_WEATHER
-from .inputs import WIND_TO_KMH, parse_forecast
+from ..const import DOMAIN, SRC_OUT_HP
 from ..ha.states import _float
 from ..part import Part
 
@@ -20,7 +23,7 @@ _FC = CFG["forecast"]
 MIN_FETCH_S = _FC["min_fetch_s"]            # external forecasts are fetched at every plan, at most once a minute
 HTTP_TIMEOUT_S = _FC["http_timeout_s"]
 PRICE_FC_KEEP_S = _FC["price_keep_h"] * 3600  # the last price forecast is used this long when the site is unreachable
-OPEN_METEO_KEEP_S = _FC["open_meteo_keep_h"] * 3600  # ... the last Open-Meteo forecast
+NO_FORECAST_ISSUE = "no_weather_forecast"  # repair issue: Open-Meteo unreachable and its last forecast used up
 
 
 class Forecast(Part):
@@ -56,9 +59,20 @@ class Forecast(Part):
         self._pfc = (now, fc, etag)
         return fc
 
+    def _horizon_s(self) -> float:
+        return float((getattr(self.coord, "settings", None) or {}).get("horizon_h", 48)) * 3600
+
+    def _om_covers(self, now: float) -> bool:
+        """The last Open-Meteo forecast (fetched or stored) still reaches the planning horizon from now."""
+        om = self._om
+        if not om:
+            return False
+        end = max((x[0] for x in om[1] if x[1] is not None), default=0.0)
+        return end >= now + self._horizon_s()
+
     async def _open_meteo(self) -> tuple | None:
-        """(forecast, current) from Open-Meteo, fetched at every plan; on failure the last one is
-        used for up to 6 h, then None."""
+        """(forecast, current) from Open-Meteo, fetched at every plan and stored; on failure the last one while it still
+        covers the planning horizon (_om_covers), then None."""
         now = _time.time()
         if self._om and now - self._om[0] < MIN_FETCH_S:     # several replans in a row (settings changes)
             return self._om[1], self._om[2]
@@ -71,23 +85,40 @@ class Forecast(Part):
                 fc, cur = open_meteo.parse(await r.json())
             if self.coord.wx_hist.add(fc, now):                # the local weather history (history/weather_history.py)
                 self.coord._wx_store.async_delay_save(self.coord.wx_hist.to_list, 60)
-        except Exception as err:  # noqa: BLE001 - fall back to the weather entity
+        except Exception as err:  # noqa: BLE001 - plan on the last forecast, then the heat pump's outdoor reading
             _LOGGER.warning("Open-Meteo forecast failed: %s", err)
-            if self._om and now - self._om[0] < OPEN_METEO_KEEP_S:
-                return self._om[1], self._om[2]
-            return None
+            return self._om_kept(now)
         if not any(x[1] is not None for x in fc):
-            return None
+            return self._om_kept(now)
         self._om = (now, fc, cur)
+        store = getattr(self.coord, "_om_store", None)
+        if store is not None:                              # kept over a restart (the fallback above): the hours ahead
+            store.async_delay_save(lambda: {"fetched": self._om[0], "current": list(self._om[2]),
+                                            "forecast": [list(x) for x in self._om[1] if x[0] >= self._om[0] - 3600]}, 60)
         return fc, cur
 
+    def _om_kept(self, now: float) -> tuple | None:
+        """The last forecast, its 'current' taken from the forecast at now, while it covers the horizon."""
+        if not self._om_covers(now):
+            return None
+        t = self.om_now(now)
+        cur = (t[0], t[1], None, self.rh_now(now)) if t else self._om[2]
+        return self._om[1], cur
+
+    def om_load(self, data) -> None:
+        """The stored last forecast (coordinator.async_load)."""
+        try:
+            self._om = (float(data["fetched"]), [tuple(x) for x in data["forecast"]], tuple(data["current"]))
+        except (KeyError, TypeError, ValueError):
+            self._om = None
+
     def om_now(self, t: float) -> tuple | None:
-        """Open-Meteo's weather at time t from the last forecast (kept OPEN_METEO_KEEP_S): (temperature, wind km/h,
+        """Open-Meteo's weather at time t from the last forecast (fetched or stored): (temperature, wind km/h,
         radiation W/m²), each None where missing; temperature and wind linear between the hours (instantaneous at the
         hour), radiation the mean of the hour that holds t (stamped at its end), as the fits read the history
         (weather_history.apply). None without a forecast or outside it."""
         om = getattr(self, "_om", None)
-        if not om or t - om[0] > OPEN_METEO_KEEP_S:
+        if not om:
             return None
         rows = [r for r in om[1] if r[1] is not None]
         for a, b in zip(rows, rows[1:]):
@@ -97,6 +128,12 @@ class Forecast(Part):
                                  and b[i] is not None else None)
                 return lin(1), lin(2), (b[3] if len(b) > 3 else None)
         return None
+
+    def rh_now(self, t: float) -> float | None:
+        """Open-Meteo's relative humidity (%) of the forecast hour nearest t (within 2 h), else None."""
+        om = getattr(self, "_om", None)
+        rows = [r for r in (om[1] if om else []) if len(r) > 4 and r[4] is not None and abs(r[0] - t) <= 7200]
+        return min(rows, key=lambda r: abs(r[0] - t))[4] if rows else None
 
     async def _ensure_climate(self) -> None:
         """How often each daily mean outdoor temperature occurs here (history/climate.py): loaded from the store, fetched
@@ -133,64 +170,51 @@ class Forecast(Part):
         self.coord._clim_store.async_delay_save(lambda: self._clim, 1)
         _LOGGER.info("Climate fetched: %s years of daily mean temperatures", res["years"])
 
-    def _humidity_now(self) -> float | None:
-        """Outdoor relative humidity now: the humidity source, else the weather entity's attribute."""
-        v = _float(self.hass, self.coord.sources.get(SRC_HUMIDITY))
-        if v is None:
-            wst = self.hass.states.get(self.coord.sources.get(SRC_WEATHER) or "")
-            try:
-                v = float(wst.attributes.get("humidity")) if wst and wst.attributes.get("humidity") is not None else None
-            except (TypeError, ValueError):
-                v = None
-        return v
+    def _no_forecast_issue(self, on: bool) -> None:
+        """The repair issue *No weather forecast* while the plan holds the heat pump's outdoor reading flat."""
+        if on == getattr(self, "_issue_on", False):
+            return
+        self._issue_on = on
+        try:
+            from homeassistant.helpers import issue_registry as ir
+        except ImportError:                                  # tests without Home Assistant
+            return
+        if on:
+            ir.async_create_issue(self.hass, DOMAIN, NO_FORECAST_ISSUE, is_fixable=False, is_persistent=False,
+                                  severity=ir.IssueSeverity.WARNING, translation_key=NO_FORECAST_ISSUE,
+                                  learn_more_url="https://heronimonimo.github.io/HeishaOpt/troubleshooting/")
+        else:
+            ir.async_delete_issue(self.hass, DOMAIN, NO_FORECAST_ISSUE)
 
     async def _weather(self):
-        """(hourly forecast, current (temperature, wind km/h, None)), or None without any outdoor
-        temperature (then plan_message says why). Open-Meteo for the home location (the one weather source since
-        step 7); the weather entity when it fails, or without a home location."""
+        """(hourly forecast, current (temperature, wind km/h, None, humidity %)), or None without any outdoor
+        temperature (then plan_message says why). Open-Meteo for the home location; while it cannot be reached its
+        last forecast as long as that covers the horizon; then the heat pump's outdoor reading held flat."""
         src, hass = self.coord.sources, self.hass
         cfg = getattr(hass, "config", None)
         located = getattr(cfg, "latitude", None) is not None and getattr(cfg, "longitude", None) is not None
-        om = await self._open_meteo() if located else None
+        now = _time.time()
+        om = await self._open_meteo() if located else self._om_kept(now)   # no location: only a stored forecast
         if om is not None:
-            self._weather_fallback = None
             fc, cur = om
+            fetched = self._om[0] if self._om else now
+            self._weather_fallback = (None if now - fetched < MIN_FETCH_S * 2 else
+                                      f"Open-Meteo unreachable: planning on its forecast of "
+                                      f"{_time.strftime('%Y-%m-%d %H:%M', _time.localtime(fetched))}")
+            self._no_forecast_issue(False)
             if cur[0] is None:
                 first = next(x for x in fc if x[1] is not None)
                 cur = (first[1], first[2], None, first[4] if len(first) > 4 else None)
-            rh_src = _float(self.hass, self.coord.sources.get(SRC_HUMIDITY))
-            if rh_src is not None:                       # the measured humidity now (the forecast takes over after)
-                cur = (*cur[:3], rh_src)
             return fc, cur
-        wid = src[SRC_WEATHER]
-        try:
-            resp = await hass.services.async_call("weather", "get_forecasts", {"entity_id": wid, "type": "hourly"},
-                                                  blocking=True, return_response=True)
-            items = ((resp or {}).get(wid) or {}).get("forecast") or []
-        except Exception as err:  # noqa: BLE001 - plan with current weather instead
-            _LOGGER.warning("Hourly forecast from %s failed: %s", wid, err)
-            items = []
-        wst = hass.states.get(wid)
-        wattr = dict(wst.attributes) if wst else {}
-        unit = wattr.get("wind_speed_unit")
-        fc = parse_forecast(items, unit)
-        cw = wattr.get("wind_speed")
-        t_cur = wattr.get("temperature")
-        self._weather_fallback = None
-        if not fc and t_cur is None:                   # weather fully unavailable: use an outdoor sensor
-            for key in (SRC_OUTDOOR, SRC_OUT_HP):
-                t_cur = _float(hass, src.get(key))
-                if t_cur is not None:
-                    self._weather_fallback = f"no weather: outdoor from {src.get(key)}, held flat"
-                    break
-            if t_cur is None:
-                self.coord.plan_message = "no outdoor temperature: weather and outdoor sensors unavailable"
-                return None
-        elif not fc:
-            self._weather_fallback = "no hourly forecast: current weather held flat"
-        if located and self._weather_fallback is None:
-            self._weather_fallback = f"Open-Meteo unavailable: forecast from {wid}"
-        rh_now = self._humidity_now()                   # the humidity source, else the weather entity's
-        current = (t_cur,
-                   None if cw is None else float(cw) * WIND_TO_KMH.get(unit or "km/h", 1.0), None, rh_now)
-        return fc, current
+        t_cur = _float(hass, src.get(SRC_OUT_HP))
+        if t_cur is None:
+            self._weather_fallback = "no weather forecast and no outdoor reading"
+            self.coord.plan_message = ("no outdoor temperature: Open-Meteo unreachable" if located else
+                                       "no outdoor temperature: set the home location in Home Assistant") + \
+                " and the heat pump's outdoor sensor unavailable"
+            self._no_forecast_issue(located)
+            return None
+        self._weather_fallback = (f"no weather forecast: outdoor from {src.get(SRC_OUT_HP)}, held flat" if located else
+                                  f"no home location in Home Assistant: outdoor from {src.get(SRC_OUT_HP)}, held flat")
+        self._no_forecast_issue(located)
+        return [], (t_cur, None, None, None)

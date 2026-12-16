@@ -5,9 +5,9 @@ The details behind the [overview](index.md) and [the panel](panel.md). How the m
 
 ## At a glance
 
-- **Mode** (`select.wpo_mode`): `off`, `shadow` (the default: plans, advice and a dry run in `sensor.wpo_steering`) or `on` (steers; only for a supported Model).
+- **Mode** (`select.wpo_mode`): `off`, `shadow` (the default: plans, advice and a dry run in `sensor.wpo_steering`) or `on` (steers; only for a Steerable Model, one whose frequency limits are verified).
 - **Steering** goes only through the HeishaMon integration's entities, in direct mode: the water target (`SetZ1HeatRequestTemperature`), timed to the heat pump's once-a-minute check so the compressor goes to the planned frequency in one step ([how the Panasonic decides](panasonic-direct-mode.md)). Each item has its own switch: *Steer the water target* (on), *Set the heating curve from the House model after each fit* (on), *Stop the heat pump and its pump in planned off steps* (on), *Steer the pump duty* (off; needs a pump calibration), *Steer the backup heater* (off) and, expert, *Steer the alternative outdoor sensor* (off). Defrosts are not steered.
-- **Heating curve:** after each nightly fit HeishaOpt writes the heat pump's own zone 1 curve from the House model (`sensor.wpo_heat_curve`), the curve the heat pump runs when HeishaOpt is gone. In direct mode the curve's high point is the water target itself, so it is left to the steering.
+- **Heating curve:** after each applied daily fit HeishaOpt writes the heat pump's own zone 1 curve from the House model (`sensor.wpo_heat_curve`), the curve the heat pump runs when HeishaOpt is gone. In direct mode the curve's high point is the water target itself, so it is left to the steering.
 - **Safety net:** HeishaOpt's HeishaMon rules take over with the heating curve after 3 hours without a new water target; in mode `on` the target changes at least every 2 hours so they stay quiet. Writes to the heat pump are counted in `sensor.wpo_hp_writes` (a repair issue above 60 an hour; nothing is throttled).
 - **Comfort:** a *Comfort target* (21.5 °C), a *Free band* (± 0.3 K) where the plan is free, *Hard limits* (± 0.5 K), a *Night reduction* (0.5 K) of the lower side between *Night start* and *Day start*, and an optional *Day/night transition*.
 - **Power limits:** *Power limit now* (`number.wpo_power_limit`, live, e.g. from your own load balancing), *Power limit for the plan* (`number.wpo_power_limit_plan`, a lasting cap the plan knows about) and *Power limit schedules* (schedule helpers with a kW limit).
@@ -16,8 +16,11 @@ The details behind the [overview](index.md) and [the panel](panel.md). How the m
 ## Mode and steering
 
 - **Mode** (`select.wpo_mode`): `off` does nothing; `shadow` (the default) plans, advises and shows a dry run of what
-  it *would* send (`sensor.wpo_steering`); `on` steers the heat pump. Mode `on` is offered only for a supported Model
-  (one with a unit map).
+  it *would* send (`sensor.wpo_steering`); `on` steers the heat pump. Mode `on` is offered only for a **Steerable** Model: a
+  Supported one (with a unit map) whose minimum and maximum compressor frequency are verified; a Supported Model that is
+  not Steerable runs in `shadow` ([Troubleshooting](troubleshooting.md#mode-on-is-missing-from-the-list)). For a
+  Steerable Model not yet tried on a user's own unit (today the L Series) choosing `on` asks for a confirmation in the
+  panel and raises a repair issue once ([First days](first-days.md#ready-for-on)).
 - **How it steers:** only through the HeishaMon integration's entities in Home Assistant, with the heat pump's zone 1
   in **direct mode**: the water target is HeishaMon's `SetZ1HeatRequestTemperature`. Each item has its own switch
   (mode `on`; the panel's *Settings → Steering*):
@@ -36,14 +39,14 @@ The details behind the [overview](index.md) and [the panel](panel.md). How the m
 - **Heartbeat for the fallback rules:** in mode `on` the water target changes at least every 2 hours (±1 K inside the
   heat pump's dead band), so HeishaOpt's HeishaMon fallback rules, which take over with the heating curve after 3
   hours without a change, stay quiet while HeishaOpt runs.
-- **Heating curve** (`sensor.wpo_heat_curve`): after each accepted nightly fit HeishaOpt computes the water temperature
+- **Heating curve** (`sensor.wpo_heat_curve`): after each applied daily fit (in mode `on`) HeishaOpt computes the water temperature
   the House model needs, from the coldest hour in the local weather history to the warm end, and writes the points of
   the heat pump's zone 1 curve that moved 0.5 K or more. In direct mode the curve's high point
   (`Z1_Heat_Curve_Target_High_Temp`) is the direct water target itself, so HeishaOpt leaves it to the steering and
   writes only the other points. This is the curve the heat pump runs when the fallback rules take over or HeishaOpt
   is gone.
 - **Writes to the heat pump** (`sensor.wpo_hp_writes`, *Heat pump writes (last hour)*): per item, with the HeishaMon
-  integration's resends and a 24-hour total. Above 20 in an hour a repair issue appears; nothing is throttled. Turn on
+  integration's resends and a 24-hour total. Above 60 in an hour a repair issue appears; nothing is throttled. Turn on
   HeishaMon's *Installer settings* topics ([setup](setup.md#heishamon-setup)) or every command is resent three times.
 - **Before switching to `on`:** run in `shadow` for a few days and compare the steering log with what your heat pump
   does. Turn off any other controller of the same values (an automation or Node-RED flow), or they will fight. If
@@ -78,8 +81,11 @@ temperature (the heat stored in the house), so a fast room sensor doesn't make i
   [stroomvoorspeller.nl](https://stroomvoorspeller.nl) (a spot-price forecast; markup, energy tax and VAT are added as
   set). Estimated prices are dashed in the panel and replaced as soon as the real ones arrive.
 - **Weather forecast:** [Open-Meteo](https://open-meteo.com) for your home location (free, no key), the only forecast
-  source: 3 days of hourly temperature, wind, solar radiation and relative humidity, fetched at every plan. If
-  Open-Meteo fails (or Home Assistant has no home location), the weather entity is used. HeishaOpt keeps a local
+  source (since 2026.12 also the only weather source: no weather entity or weather sensors): 3 days of hourly
+  temperature, wind, solar radiation and relative humidity, fetched at every plan and stored. If Open-Meteo cannot be
+  reached, the plan keeps using the last forecast while it still covers the planning horizon (48 h); after that it
+  holds HeishaMon's own outdoor reading flat, `sensor.wpo_health` says so and the repair issue *No weather forecast*
+  appears until the next forecast comes ([Troubleshooting](troubleshooting.md#no-weather-forecast)). HeishaOpt keeps a local
   history of Open-Meteo's past days for the fits (92 days back the first time, kept 400 days). Once a year it fetches 30
   winters of daily mean temperatures for your location (ERA5) for the *days a year* line in *What it learned*. Weather
   data by [Open-Meteo.com](https://open-meteo.com), licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
@@ -142,7 +148,9 @@ menu's value (HeishaMon TOP147, if published), else the Model's heater from the 
 
 - **Corrected water side:** the flow sensor's zero and the water sensors' absolute offset (from circulation with the
   compressor off) are corrected first. The corrected values are sensors: *Corrected flow temperature*, *Corrected
-  return temperature*, *Corrected flow rate*, with the corrections in force as attributes.
+  return temperature*, *Corrected flow rate*, with the corrections in force as attributes. With a heat meter
+  ([Setup → Heat meter](setup.md#heat-meter)) they show the meter's readings instead, uncorrected, and
+  `water_offset_k` is the learned difference of HeishaMon's outlet to the meter's (what every write adds).
 - **Heat power:** `sensor.wpo_heat_power` is all heat into the water (the hot-water tank included; negative in a
   defrost or cooling), `sensor.wpo_house_heat_power` the house's part and `sensor.wpo_hot_water_heat_power` the
   tank's.

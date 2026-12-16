@@ -1,6 +1,6 @@
 """The air at the outdoor unit (live.LiveControl.outdoor_air_now, sensor *Outdoor air at the unit*, the panel's outdoor
-temperature): the station + the learned local shift (model.local_air); never the heat pump's own outdoor reading
-(about 5 K low with the alternative sensor on): with that as the outdoor source, the weather entity's temperature."""
+temperature): Open-Meteo's temperature now + the learned local shift (model.local_air); never the heat pump's own
+outdoor reading (about 5 K low with the alternative sensor on). Open-Meteo is the only weather source since 2026.12."""
 import importlib
 import os
 import sys
@@ -37,27 +37,15 @@ def shift(irr, wind):
     return M.local_air(Params(), irr, wind)
 
 
-# a station: station + shift (sun 200 W/m², wind 25 km/h)
-c = flat(C({"outdoor": "sensor.knmi_temperature", "outdoor_hp": "sensor.hp_outside_temp"}))
-r = c.live.outdoor_air_now(3.0, 2.0, 200.0, 25.0)
-assert r["base"] == "station" and r["base_c"] == 3.0, r
-assert abs(r["value"] - (3.0 + shift(200.0, 25.0))) < 0.01 and abs(r["offset_k"] - shift(200.0, 25.0)) < 0.01, r
-# no station reading: the weather entity's temperature
-r = c.live.outdoor_air_now(None, 2.0, None, None)
-assert r["base"] == "weather entity" and abs(r["value"] - (2.0 + shift(None, None))) < 0.01, r
-# the outdoor source is the heat pump's own reading: never used, the weather entity instead
-own = flat(C({"outdoor": "sensor.hp_outside_temp", "outdoor_hp": "sensor.hp_outside_temp"}))
-r = own.outdoor_air_now(-5.5, 0.5, 0.0, 15.0)
-assert r["base"] == "weather entity" and r["base_c"] == 0.5, r
-# nothing: None, not the heat pump's reading
-r = own.outdoor_air_now(-5.5, None, 0.0, 15.0)
-assert r["value"] is None and r["base"] is None, r
-# Open-Meteo now: the base (the shift is fitted on it), with its wind and radiation; the station is not used
-r = c.live.outdoor_air_now(3.0, 2.0, 200.0, 25.0, (4.5, 15.0, 0.0))
+# Open-Meteo now: the base (the shift is fitted on it), with its wind and radiation (sun 0 W/m², wind 15 km/h)
+c = flat(C({"outdoor": "sensor.hp_outside_temp", "outdoor_hp": "sensor.hp_outside_temp"}))
+r = c.live.outdoor_air_now((4.5, 15.0, 0.0))
 assert r["base"] == "Open-Meteo" and r["base_c"] == 4.5 and abs(r["value"] - (4.5 + shift(0.0, 15.0))) < 0.01, r
-# also with the heat pump's reading as outdoor source; a missing Open-Meteo temperature falls back to the station
-assert own.outdoor_air_now(-5.5, None, 0.0, 15.0, (1.0, None, None))["base"] == "Open-Meteo"
-assert c.live.outdoor_air_now(3.0, 2.0, 200.0, 25.0, (None, 10.0, 0.0))["base"] == "station"
+assert abs(r["offset_k"] - shift(0.0, 15.0)) < 0.01, r
+# without Open-Meteo (or its temperature): None, never the heat pump's own reading; no station or weather entity
+for om in (None, (None, 10.0, 0.0)):
+    r = c.live.outdoor_air_now(om)
+    assert r["value"] is None and r["base"] is None, r
 
 
 # Forecast.om_now: linear between the hours for temperature and wind, radiation of the hour holding t
@@ -72,5 +60,6 @@ t, w, i = f.om_now(1800.0)
 assert abs(t - 3.0) < 1e-9 and abs(w - 15.0) < 1e-9 and i == 100.0, (t, w, i)
 assert f.om_now(9000.0) is None                      # beyond the forecast's temperatures
 f._om = (0.0, f._om[1], None)
-assert f.om_now(1e6) is None                         # too old
+assert f.om_now(1e6) is None                         # beyond the (stored) forecast
+assert f.om_now(1800.0)[0] == t                      # an old forecast still holds its hours (kept while Open-Meteo is down)
 print("outdoor air ok")

@@ -7,6 +7,11 @@
 
 *A heat pump optimiser for Panasonic Aquarea through HeishaMon.*
 
+**Works with** (by Model, the outdoor or monobloc unit; [all Models](https://heronimonimo.github.io/HeishaOpt/supported-models/)):
+- **Steers:** Aquarea J monobloc WH-MDC05/07/09J3E5, L Series WH-WDG05/07/09LE5.
+- **Plans, doesn't steer yet:** none yet; more Models follow with the next unit maps. A Model with a unit map whose frequency limits are not verified yet gets a plan and shows what it would do (`shadow`); steering needs verified limits. [Help by sending a frequency report](https://heronimonimo.github.io/HeishaOpt/model-reports/).
+- **Other Models:** no unit map yet, so HeishaOpt installs but makes no plan; [help add yours](https://heronimonimo.github.io/HeishaOpt/model-reports/).
+
 <p>
   <a href="https://heronimonimo.github.io/HeishaOpt/demo/"><b>Live demo</b></a> ·
   <a href="https://heronimonimo.github.io/HeishaOpt/getting-started/"><b>Getting started</b></a> ·
@@ -19,9 +24,9 @@
 
 <a href="https://heronimonimo.github.io/HeishaOpt/demo/"><img alt="The HeishaOpt panel in Home Assistant: the plan for the next 48 hours (heat, electricity and price) and the room temperature within the comfort band. Synthetic data; click for the interactive demo." src="https://heronimonimo.github.io/HeishaOpt/images/panel-demo.png"></a>
 
-<sub>The HeishaOpt panel of the latest release, with simulated data. <a href="https://heronimonimo.github.io/HeishaOpt/demo/">Try the interactive demo</a>.</sub>
+<sub>The HeishaOpt panel of the upcoming 2026.12, with simulated data. <a href="https://heronimonimo.github.io/HeishaOpt/demo/">Try the interactive demo</a>.</sub>
 
-A Home Assistant integration that heats your house when electricity is cheap and the heat pump runs efficiently, while keeping the rooms within your comfort band. Every 15 minutes it plans up to 48 hours ahead with a model of your **house**, learned every night from your own Home Assistant history, and a **unit map** of your heat pump Model, built from public data. It can just advise (`shadow`) or steer the heat pump itself (`on`) through the HeishaMon integration, and shows everything in its own **HeishaOpt panel** in the sidebar. Supported now: the J monobloc and the L Series, 5, 7 and 9 kW ([all Models](https://heronimonimo.github.io/HeishaOpt/supported-models/)).
+A Home Assistant integration that heats your house when electricity is cheap and the heat pump runs efficiently, while keeping the rooms within your comfort band. Every 15 minutes it plans up to 48 hours ahead with a model of your **house**, learned every day from your own Home Assistant history, and a **unit map** of your heat pump Model, built from public data. It can just advise (`shadow`) or steer the heat pump itself (`on`) through the HeishaMon integration, and shows everything in its own **HeishaOpt panel** in the sidebar. Supported now: the J monobloc and the L Series, 5, 7 and 9 kW ([all Models](https://heronimonimo.github.io/HeishaOpt/supported-models/)).
 
 **Any electricity tariff:**
 - **Dynamic** (hourly or 15-minute prices, e.g. Nord Pool, ENTSO-e): heat moves to the cheap and the efficient hours.
@@ -30,12 +35,15 @@ A Home Assistant integration that heats your house when electricity is cheap and
 
 > **Built for my own home, shared for anyone.** HeishaOpt started for my own house and Panasonic heat pump. Feedback is very welcome in the [issues](https://github.com/Heronimonimo/HeishaOpt/issues): what works, what doesn't, and what your heat pump and house do differently. Much of it was developed with AI tools; use your own data and an AI assistant to find further improvements, and share them as an issue or a pull request.
 
+> **Safe by default:** HeishaOpt starts in `shadow`: it plans and shows what it would do, and sends nothing to the heat pump.
+> You switch the Mode to `on` yourself, when the plans look right ([First days, going live and going back](https://heronimonimo.github.io/HeishaOpt/first-days/)).
+
 > **Disclaimer: use at your own risk.** A hobby project, not a Panasonic product. It sends commands to your heat pump: wrong settings, sensor faults or bugs can leave your house cold, cost money, or run the heat pump in ways it wasn't set up for. Watch it in `shadow` mode first, keep an eye on it in `on`, and keep the heat pump's own settings ready as a fallback. The authors accept no liability for any damage or costs.
 
 ## Install
 
 1. **HACS:** HACS → ⋮ → *Custom repositories* → add `https://github.com/Heronimonimo/HeishaOpt`, type *Integration*; download *HeishaOpt* and restart Home Assistant. (By hand: copy `custom_components/wp_optimizer` to `/config/custom_components/`.)
-2. Settings → Devices & services → Add integration → **HeishaOpt**, then open **HeishaOpt** in the sidebar. Leave it in `shadow` for a few days before switching the Mode to `on`.
+2. Settings → Devices & services → Add integration → **HeishaOpt**, then open **HeishaOpt** in the sidebar. Leave it in `shadow` for a few days before switching the Mode to `on` ([First days](https://heronimonimo.github.io/HeishaOpt/first-days/)).
 
 What you need (HeishaMon, zone 1 in direct mode, a room sensor, …) and every setup step: **[Getting started](https://heronimonimo.github.io/HeishaOpt/getting-started/)**. All documentation: **https://heronimonimo.github.io/HeishaOpt/** (also readable in [`docs/`](docs/)).
 

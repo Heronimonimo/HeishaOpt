@@ -210,7 +210,9 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   check(['outdoor', 'sun', 'wind', 'rh'].every((id) => p.$pages.weather.contains(p.charts.get(id).el)) && !p.$pages.now.contains(p.charts.get('outdoor').el), 'weather graphs on the Weather tab');
   check(lab('outdoor', 'Outdoor air at the unit') && lab('outdoor', 'Outdoor air at the unit (forecast)'), 'outdoor graph: the air at the outdoor unit, measured and forecast');
   const hpo = lab('outdoor', 'Heat pump outdoor sensor (raw HeishaMon, lower with the alt. sensor on)');
-  check(hpo && !hpo.show && lab('outdoor', 'Outdoor (station, raw)') && !lab('outdoor', 'Outdoor (station, raw)').show, 'outdoor graph: station and the heat pump sensor in the legend, off');
+  const omf = lab('outdoor', 'Outdoor (forecast, Open-Meteo)');
+  check(hpo && !hpo.show && omf && !omf.show && !lab('outdoor', 'Outdoor (station, raw)'), 'outdoor graph: Open-Meteo\'s own forecast and the heat pump sensor in the legend, off; no station');
+  check(['sun', 'wind', 'rh'].every((id) => ser(id).every((x) => x.label == null || /forecast/.test(x.label))), 'sun, wind and humidity graphs: Open-Meteo\'s forecast only (no weather sensors)');
   // the synthetic room (measured and plan) stays within the hard limits drawn with it
   const rc = p.charts.get('room'), rIdx = (id) => rc.u.series.indexOf(sid('room', id)), rd = rc.u.data;
   const outside = []; for (const id of ['room_m', 'room_p']) { const k = rIdx(id); if (k < 1) { outside.push(id + ' missing'); continue; }
@@ -222,14 +224,21 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   check(sid('room', 'room_m').label === 'Room' && sid('room', 'room_p').label === 'Room' && lab('room', 'Room (HeishaOpt estimate the plan starts from)'), 'room graph: measured and plan both "Room", and the estimate');
   const chips = [...root.querySelectorAll('.chip')].map((c) => c.title);
   check(chips.some((t) => /^Flow temperature \(corrected\) · raw HeishaMon/.test(t)), 'chip: the corrected flow temperature, raw in the tooltip');
-  check(chips.some((t) => /^Outdoor air at the unit \(corrected: station/.test(t) && /heat pump outdoor sensor \(raw HeishaMon\)/.test(t)), 'chip: the air at the outdoor unit, the heat pump sensor in the tooltip');
+  check(chips.some((t) => /^Outdoor air at the unit \(corrected: Open-Meteo/.test(t) && /heat pump outdoor sensor \(raw HeishaMon\)/.test(t)), 'chip: the air at the outdoor unit, the heat pump sensor in the tooltip');
   check(!chips.some((t) => /^Outdoor temperature/.test(t)), 'chip: no plain "Outdoor temperature" from a raw source');
   // every quantity HeishaOpt corrects: the corrected source first (the raw one only as a fallback)
   const { SERIES, CHARTS } = w.HeishaOptPanel;
+  // one time rule for every graph (issue #10: the power/cost graph showed AM/PM): HA's time format, the same formatter
+  const { timeVals, tf: tfmt } = w.HeishaOptPanel;
+  const timeCharts = [...p.charts.values()].filter((c) => c.u && c.u.scales && c.u.scales.x && c.u.scales.x.time);
+  check(timeCharts.length > 3 && timeCharts.every((c) => c.u.axes[0].values === timeVals), 'every time graph labels its axis with the one time formatter (' + timeCharts.length + ')');
+  const pn = w.HeishaOptPanel.priceNowText({ base: 0.1, base_from: 'from sensor.nordpool_kwh', incl: false, markup: 0.02, energy_tax: 0.1016, ex_vat: 0.2216, vat_pct: 21, vat: 0.046536, all_in: 0.268136 });
+  check(/All-in price now: 0\.2681 €\/kWh/.test(pn) && /price 0\.1000 €\/kWh from sensor\.nordpool_kwh/.test(pn) && /VAT 21\.0 %/.test(pn), 'Settings → Costs: the all-in price now and its parts');
+  check(!/[ap]\.?m\.?/i.test(tfmt(Date.now() / 1000 - 3 * 3600, 'hm')), 'time format 24 h (the user\'s HA setting): no am/pm');
   const want = { flow_m: 'E:corrected_flow_temperature', ret_m: 'E:corrected_return_temperature', pump_m: 'E:corrected_flow_rate', out_m: 'E:outdoor_air',
     heat_m: 'E:house_heat_power', heat_all_m: 'E:heat_power', hw_m: 'E:hot_water_heat_power', cop_m: 'E:cop_now' };
   for (const [id, src] of Object.entries(want)) check(SERIES[id] && SERIES[id].src.hist === src, 'series ' + id + ': corrected source ' + src);
-  const RAW = ['S:outlet', 'S:inlet', 'S:pump_flow', 'S:outdoor_hp', 'S:heat_power', 'X:station'];
+  const RAW = ['S:outlet', 'S:inlet', 'S:pump_flow', 'S:outdoor_hp', 'S:heat_power'];
   const rawShown = []; for (const [cid, c] of Object.entries(CHARTS)) for (const sid of c.series) { const d = SERIES[sid]; if (d && !d.hidden && RAW.includes(d.src.hist)) rawShown.push(cid + '/' + sid); }
   check(rawShown.length === 0, 'no curated graph shows a raw reading by default (' + rawShown.join(', ') + ')');
   check(lab('heat', 'Hot water heat power') && !['heat_raw', 'flow_raw', 'ret_raw', 'pump_raw'].some((k) => SERIES[k]), 'heat graph: hot water heat; no raw series defined (Explore cannot pick one either)');
@@ -315,6 +324,24 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   check(shareBtn() && /issues\/new\?template=frequency_report\.yml/.test(shareBtn().href) && !/Not enough history/.test(root.querySelector('.banner.support').textContent), 'unsupported Model: Share frequency data opens the prefilled issue');
   p.ws.support = null; p.renderBanners(); await sleep(50);
   check(!root.querySelector('.banner.support'), 'supported Model: no support box');
+  // the first days' notice (ha/panel.py notices): a calm info banner with the First days link; Hide keeps it away here
+  p.ws.notices = [{ id: 'first_days', level: 'info', icon: 'mdi:school-outline', text: '**Learning your house.** HeishaOpt is new here: until the first fit is applied the plan uses default house values. [First days, going live and going back](https://heronimonimo.github.io/HeishaOpt/first-days/)' }];
+  p.renderBanners(); await sleep(50);
+  const fdb = root.querySelector('.banner.info.notice-first_days');
+  check(fdb && /Learning your house/.test(fdb.textContent) && fdb.querySelector('a[href="https://heronimonimo.github.io/HeishaOpt/first-days/"]'), 'first days: the notice with the First days link');
+  [...fdb.querySelectorAll('button')].find((b) => b.textContent === 'Hide').click(); await sleep(50);
+  check(!root.querySelector('.notice-first_days') && JSON.parse(w.localStorage.getItem('heishaopt.noticeHide.first_days')) > Date.now(), 'first days: Hide keeps it away in this browser');
+  w.localStorage.removeItem('heishaopt.noticeHide.first_days'); p.ws.notices = []; p.renderBanners();
+  // mode on for a Steerable Model not yet tried on a user's unit (support.untested): asked first; refused, nothing selected
+  let asked = 0; w.confirm = () => { asked++; return false; };
+  p.ws.support = { state: 'steerable', model: 'WDG07LE5', untested: true };
+  check(p.confirmMode('on') === false && asked === 1 && p.confirmMode('shadow') === true && asked === 1, 'mode on for an untested Model: asked first');
+  const nCalls = hass.calls.length;
+  p.$modeSel.value = 'on'; p.$modeSel.dispatchEvent(new w.Event('change'));
+  check(asked === 2 && !hass.calls.slice(nCalls).some((c) => c[0] === 'select' && c[2].option === 'on'), 'mode chip: a refused question selects nothing');
+  p.ws.support = { state: 'steerable', model: 'MDC05J3E5', untested: false };
+  check(p.confirmMode('on') === true && asked === 2, 'mode on for a tried Model: no question');
+  p.ws.support = null; delete w.confirm;
   // the setup / Configure settings: read-only rows from panel_data
   p.showTab('settings'); await sleep(300);
   check([...root.querySelectorAll('.settings .ro')].length >= 10, 'setup and Configure settings: read-only rows');

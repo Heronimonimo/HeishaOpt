@@ -13,7 +13,7 @@ from ..models import unit_map as MF
 from ..models.aux_loads import AuxLoads
 from ..config import CFG
 from ..models import unit_view as UM
-from ..const import SRC_ANTI_FREEZE, SRC_FREQ, SRC_HUMIDITY, SRC_OUTDOOR, SRC_OUTLET, SRC_PAD_HEATER
+from ..const import SRC_ANTI_FREEZE, SRC_FREQ, SRC_OUTDOOR, SRC_OUTLET, SRC_PAD_HEATER
 from ..models.frequency_limits import RUN_HZ_DEFAULT
 from ..models.rounding import rnd
 from ..part import Part
@@ -28,6 +28,12 @@ MIN_HEAT_KW = CFG["unit_map"]["compare_min_heat_kw"]
 MIN_LPM = CFG["unit_map"]["compare_min_lpm"]
 RUN_SHARE = CFG["unit_map"]["run_share"]
 SWITCH_SETTLE_S = CFG["unit_map"]["switch_settle_s"]   # s: the live comparison waits this long after the valve switched (house ↔ tank)
+
+
+def _rh_now(coord, now: float) -> float | None:
+    """The outdoor humidity now: Open-Meteo's (plan/forecast.Forecast.rh_now), the only humidity source."""
+    f = getattr(getattr(coord, "forecast", None), "rh_now", None)
+    return f(now) if f else None
 
 
 # ============================================================================================ pure calculations
@@ -242,7 +248,7 @@ class UnitMapLive(Part):
         self._track_at = now
         self._track_busy = True
         args = (mu, heat_kw, flow - self.coord.water_off(now), lpm, air,
-                _float(hass, src.get(SRC_HUMIDITY)))
+                _rh_now(self.coord, now))
         self.hass.async_create_task(self._fitted_eval(now, args, elec_kw, hz))
 
     async def _fitted_eval(self, now: float, args: tuple, elec_kw: float, hz: float) -> None:

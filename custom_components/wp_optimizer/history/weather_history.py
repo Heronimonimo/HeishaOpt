@@ -59,7 +59,8 @@ class WeatherHistory:
         replaced by the history's over the row's period [ts, ts + step_s): temperature and wind are Open-Meteo's
         values at the hour (their mean over the period: the value at its middle), radiation is the mean over the
         hour before its time stamp. The measured values move to out_sensor / wind_sensor / irr_sensor (diagnostics).
-        Rows the history does not cover keep the measured weather. Returns the number of rows replaced."""
+        Rows the history does not cover keep the heat pump's outdoor reading (no wind, sun or humidity: since 2026.12
+        Open-Meteo is the only weather source). Returns the number of rows replaced."""
         n = 0
         for r in rows:
             mid = r["ts"] + step_s / 2.0
@@ -75,7 +76,7 @@ class WeatherHistory:
                 r["wind"] = w
             if irr_row is not None and irr_row[2] is not None:
                 r["irr"] = irr_row[2]
-            if irr_row is not None and len(irr_row) > 3 and irr_row[3] is not None and "rh" in r:
+            if irr_row is not None and len(irr_row) > 3 and irr_row[3] is not None:
                 r["rh"] = irr_row[3]
             n += 1
         return n
