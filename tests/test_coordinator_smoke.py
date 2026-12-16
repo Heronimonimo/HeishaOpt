@@ -13,7 +13,7 @@ pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG, os.path.join(os.path.dirname
 from unit_fixture import DefaultUnit  # noqa: E402
 C = importlib.import_module("wpo.coordinator")
 
-src = {"room": "sensor.room", "price": "sensor.price", "weather": "weather.knmi", "outdoor": "sensor.knmi_t",
+src = {"room": "sensor.room", "price": "sensor.price",
        "heat_power": "sensor.hp_heat", "elec_power": "sensor.hp_elec", "outlet": "sensor.outlet", "inlet": "sensor.inlet",
        "pump_flow": "sensor.flow", "compressor_freq": "sensor.freq", "defrost": "switch.defrost_routine",
        "outdoor_hp": "sensor.hp_out", "outdoor_pipe": "sensor.pipe", "three_way_valve": "sensor.valve"}
@@ -24,18 +24,26 @@ raw = lambda d: [{"start": (mid + timedelta(days=d, hours=h)).isoformat(), "end"
 fc = [{"datetime": (now + timedelta(hours=h)).isoformat(), "temperature": 3.0, "wind_speed": 4.0} for h in range(24)]
 
 
+def om_forecast(hours=60, temp=3.0):
+    """Open-Meteo's forecast as plan/forecast.py keeps it: (fetched, [(ts, temp, wind km/h, W/m², rh %)], current)."""
+    h0 = time.time() // 3600 * 3600
+    return (time.time(), [(h0 + 3600 * k, temp, 14.4, 0.0, 85) for k in range(-1, hours)], (temp, 14.4, None, 85))
+
+
 def setup(forecast, settled=True):
     hass = ha_stub.Hass(forecast)
     s = hass.states
     s.set("sensor.room", 20.3, {"unit_of_measurement": "°C"})
     s.set("sensor.price", 0.12, {"raw_today": raw(0), "raw_tomorrow": raw(1)})
-    s.set("weather.knmi", "cloudy", {"temperature": 3.0, "wind_speed": 4.0, "wind_speed_unit": "m/s"})
-    s.set("sensor.knmi_t", 3.0); s.set("sensor.hp_out", 2.5); s.set("sensor.pipe", -4.0)
+    s.set("sensor.hp_out", 2.5); s.set("sensor.pipe", -4.0)
     s.set("sensor.hp_heat", 2500, {"unit_of_measurement": "W"}); s.set("sensor.hp_elec", 600, {"unit_of_measurement": "W"})
     s.set("sensor.outlet", 28.0); s.set("sensor.inlet", 25.0); s.set("sensor.flow", 14.0); s.set("sensor.freq", 22)
     s.set("switch.defrost_routine", "off"); s.set("sensor.valve", "Room")
     coord = C.WpoCoordinator(hass, ha_stub.sys.modules["homeassistant.config_entries"].ConfigEntry(src))
-    # no home location in this stub: the weather entity (Open-Meteo: test_coordinator_parts)
+    # no home location in this stub: Open-Meteo's forecast as if just fetched (the fetch: test_coordinator_parts);
+    # forecast None: none, so the heat pump's outdoor reading held flat
+    if forecast is not None:
+        coord.forecast._om = om_forecast()
     stub = DefaultUnit()                               # the stand-in heat pump (the integration has only unit maps)
     coord.unit_map.unit_model = lambda: stub
 
@@ -88,18 +96,15 @@ async def main():
     assert c.live.house_heat_power == 0.0 and c.live.dhw_now and c.live.hot_water_heat_power == c.live.heat_power
     hass.states.set("sensor.valve", "Room"); c.live.update_target()
 
-    # weather fully unavailable → the real outdoor sensor (not the heat pump's, which may be lowered), not 0 °C
+    # no weather forecast at all → the heat pump's outdoor reading held flat, not 0 °C
     hass2, c2 = setup(None)
-    hass2.states.set("weather.knmi", "unavailable", {})
     await c2.planner.async_replan()
     print("no weather:", c2.plan_message, "| fallback:", c2.forecast._weather_fallback, "| t_out", c2.planner.plan.steps[0]["t_out"])
-    assert c2.planner.plan and c2.planner.plan.steps[0]["t_out"] == 3.0
-    assert c2.forecast._weather_fallback and "sensor.knmi_t" in c2.forecast._weather_fallback
-    # and with all outdoor sources gone → no plan instead of a wrong one
+    assert c2.planner.plan and c2.planner.plan.steps[0]["t_out"] == 2.5
+    assert c2.forecast._weather_fallback and "sensor.hp_out" in c2.forecast._weather_fallback
+    # and with the heat pump's outdoor reading gone too → no plan instead of a wrong one
     hass3, c3 = setup(None)
-    for e in ("weather.knmi",):
-        hass3.states.set(e, "unavailable", {})
-    hass3.states.set("sensor.hp_out", "unavailable"); hass3.states.set("sensor.knmi_t", "unavailable")
+    hass3.states.set("sensor.hp_out", "unavailable")
     await c3.planner.async_replan()
     print("no outdoor at all:", c3.plan_message, "| health", c3.health()[0])
     assert c3.planner.plan is None and "no outdoor temperature" in c3.plan_message and c3.health()[0] == "no plan"

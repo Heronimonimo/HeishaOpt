@@ -13,10 +13,11 @@ NAME = "HeishaOpt"
 
 # config/options flow: source entities
 SRC_ROOM = "room"
+# internal, not a choice: the outdoor temperature history under Open-Meteo's (history/weather_history.py), always the
+# heat pump's own outdoor sensor (SRC_OUT_HP; ha/discovery.resolve sets it). Since 2026.12 the inputs are only the
+# price, HeishaMon, Open-Meteo and the room sensor: the weather entity, a separate outdoor sensor (KNMI) and the wind,
+# irradiance and humidity sensors are gone (REMOVED_SOURCES; the entry migration drops them).
 SRC_OUTDOOR = "outdoor"
-SRC_WIND = "wind"
-SRC_IRR = "irradiance"
-SRC_WEATHER = "weather"
 SRC_PRICE = "price"
 SRC_HEAT = "heat_power"
 SRC_ELEC = "elec_power"
@@ -33,7 +34,6 @@ SRC_PIPE = "outdoor_pipe"
 SRC_OUT_HP = "outdoor_hp"
 SRC_ALT = "alt_sensor"
 SRC_TARGET_SET = "water_target_set"
-SRC_HUMIDITY = "humidity"
 SRC_PUMP_DUTY = "pump_duty_set"
 SRC_PUMP_SPEED = "pump_speed"
 SRC_HP_SWITCH = "heatpump_switch"
@@ -56,9 +56,21 @@ SRC_ANTI_FREEZE = "anti_freeze"     # optional: HeishaMon TOP109 Anti_Freeze_Mod
 SRC_PAD_HEATER = "pad_heater"       # optional: HeishaMon TOP114 External_Pad_Heater (base-pan heater type A / B)
 SRC_ERROR = "error"                 # optional: the heat pump's last error (HeishaMon TOP44 main/Error; heatpump/errors.py)
 REFRIGERANT_SOURCES = [SRC_HEX_OUT, SRC_DISCHARGE, SRC_INSIDE_PIPE, SRC_EVA_OUT, SRC_IPM, SRC_FAN]
-REQUIRED_SOURCES = [SRC_ROOM, SRC_OUTDOOR, SRC_WEATHER, SRC_PRICE, SRC_HEAT, SRC_ELEC, SRC_OUTLET]
-OPTIONAL_SOURCES = [SRC_WIND, SRC_IRR, SRC_DHW, SRC_MODEL, SRC_FREQ, SRC_DEFROST, SRC_INLET, SRC_PUMP,
-                    SRC_VALVE, SRC_HEATER_H, SRC_PIPE, SRC_OUT_HP, SRC_ALT, SRC_TARGET_SET, SRC_HUMIDITY,
+REQUIRED_SOURCES = [SRC_ROOM, SRC_PRICE, SRC_HEAT, SRC_ELEC, SRC_OUTLET, SRC_OUT_HP]
+REMOVED_SOURCES = ("weather", "outdoor", "wind", "irradiance", "humidity")   # options keys dropped by the migration (v2)
+ENTRY_VERSION = 2                   # the config entry's version (config_flow.VERSION; __init__.async_migrate_entry)
+
+
+def migrate_options(options: dict, version: int) -> dict:
+    """A config entry's options brought to ENTRY_VERSION. v1 → v2 (2026.12): the weather entity and the user-chosen
+    weather sensors (outdoor, wind, irradiance, humidity) are dropped; Open-Meteo and HeishaMon take their place."""
+    out = dict(options or {})
+    if version < 2:
+        for k in REMOVED_SOURCES:
+            out.pop(k, None)
+    return out
+OPTIONAL_SOURCES = [SRC_DHW, SRC_MODEL, SRC_FREQ, SRC_DEFROST, SRC_INLET, SRC_PUMP,
+                    SRC_VALVE, SRC_HEATER_H, SRC_PIPE, SRC_ALT, SRC_TARGET_SET,
                     SRC_PUMP_DUTY, SRC_PUMP_SPEED, SRC_HP_SWITCH, SRC_DHW_INSTALLED, SRC_BOILER_ACTIVE,
                     SRC_HEATER_SET, SRC_HEATER_ON, SRC_HEATER_CAP, SRC_HEATER_OUTDOOR, SRC_HP_PRESSURE,
                     *REFRIGERANT_SOURCES, SRC_ANTI_FREEZE, SRC_PAD_HEATER, SRC_ERROR]
@@ -207,7 +219,7 @@ SWITCHES = {k: (e["name"], e["default"], e["icon"]) for k, e in CFG["settings_sw
 
 
 # the sources in the setup's order (config flow, the panel's Settings tab) and the entity domains each takes
-ORDER = ["room", "price", "weather", "outdoor", "wind", "irradiance", "humidity", "heat_power", "elec_power", "dhw_power",
+ORDER = ["room", "price", "heat_power", "elec_power", "dhw_power",
          "outlet", "inlet", "pump_flow", "compressor_freq", "model", "defrost", "three_way_valve", "heater_hours",
          "outdoor_pipe", "outdoor_hp", "alt_sensor", "water_target_set", "pump_duty_set", "pump_speed",
          "heatpump_switch", "dhw_installed", "room_heater_set", "heater_on", "heater_capacity", "heater_outdoor_set",
@@ -217,8 +229,6 @@ SOURCE_KEYS = [k for k in ORDER if k in REQUIRED_SOURCES + OPTIONAL_SOURCES]
 
 
 def source_domain(key: str):
-    if key == SRC_WEATHER:
-        return "weather"
     return {"defrost": ["switch", "sensor", "binary_sensor"], "heatpump_switch": ["switch"],
             "dhw_installed": ["binary_sensor", "sensor"], "heater_on": ["binary_sensor", "sensor"],
             "anti_freeze": ["binary_sensor", "sensor", "switch", "select"], "pad_heater": ["sensor", "select"],

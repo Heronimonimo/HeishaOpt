@@ -1,4 +1,5 @@
-"""Auto-discovery of HeishaMon, KNMI, price and room entities."""
+"""Auto-discovery of HeishaMon, price and room entities; weather services (KNMI, Buienradar, a weather entity) are
+not picked: Open-Meteo is the only weather source since 2026.12."""
 import importlib, os, sys, types
 
 PKG = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), "..", "custom_components", "wp_optimizer")
@@ -43,17 +44,16 @@ for name, hp, want in [
     src, notes = D.discover(common + hp)
     for k, v in want.items():
         assert src.get(k) == v, (name, k, src.get(k))
-    assert src["weather"] == "weather.knmi_home" and src["outdoor"] == "sensor.knmi_home_temperatuur"
-    assert src["wind"] == "sensor.knmi_home_windsnelheid" and "irradiance" not in src and "disabled" in notes["irradiance"]
-    assert src["humidity"] == "sensor.buienradar_humidity" and notes["humidity"].startswith("Buienradar"), notes.get("humidity")
+    assert not {"weather", "wind", "irradiance", "humidity"} & (set(src) | set(notes)), "no weather service is picked"
+    assert src.get("outdoor") == src.get("outdoor_hp") and src["outdoor"], "outdoor history: the heat pump's own sensor"
     assert src["price"] == "sensor.nordpool_kwh_nl_eur_3_10_021" and src["room"] == "sensor.average_indoor_temperature"
     print(f"{name}: {len(src)} sources found")
     for k in sorted(notes):
         print(f"   {k:16s} {notes[k]}")
 
-# without KNMI temperature the heat pump's outdoor sensor is used
-src, _ = D.discover([e for e in common if "temperatuur" not in e.entity_id] + new)
-assert src["outdoor"] == "sensor.panasonic_heat_pump_main_outside_temp"
+# the outdoor history is always the heat pump's own sensor, even with a KNMI temperature sensor present
+src, _ = D.discover(common + new)
+assert src["outdoor"] == src["outdoor_hp"] == "sensor.panasonic_heat_pump_main_outside_temp"
 # current integration: defrost state is the "Defrost routine" switch (SET12 = main/Defrosting_State)
 cur = [E("switch.aquarea_defrost_routine", "aquarea", "entry-SET12"), E("switch.aquarea_main_power", "aquarea", "entry-SET1"),
        E("sensor.aquarea_3_way_valve", "aquarea", "entry-TOP20"),

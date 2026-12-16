@@ -17,6 +17,7 @@ from ..const import (SRC_HEX_OUT, FITTED_KEYS, NUM_BY_KEY, SRC_ALT, SRC_BOILER_A
                     SRC_MODEL, SRC_OUT_HP)
 from ..models.defrost import defrost_hours
 from ..models.fit import FitResult, drop_boiler_hours, fit_all, fit_off_drop, fit_water_loop, heat_scale, house_known, scale_heat
+from . import heat_meter
 from .measured_history import (tsat_from, HOUSE_HEAT_POWER_ENTITY, circuit_ratio, correct_history_rows, envelope as water_loop_envelope, fetch_rows,
                                fetch_rows_5min, fetch_rows_5min_house, house_envelope, seed_history)
 from ..models.house_model import WIND_REF, Params, flow_for, local_air, mass_rows, sun_kw, unit_of
@@ -109,6 +110,8 @@ class LocalFit(Part):
             self.coord.watercal.set_model_range(self.coord.unit_map.run_hz(), rng[0] if rng else None)
             await self.hass.async_add_executor_job(self.coord.watercal.estimate, rows5)
         wc = self.coord.water_correction()
+        if self.coord.meter_on:                       # a heat meter's rows: its values, not corrected (history/heat_meter.py)
+            heat_meter.correct_meter_rows(rows5, self.coord.flow_corr_since)
         correct_history_rows(rows5, None, wc)
         self.coord.pump.fit_pump_passive(rows5)       # the pump's electricity from the history (ADR-0010)
         # 3. the hourly rows: flow and water in one (the house heat power recorded since the live flow correction
@@ -129,11 +132,13 @@ class LocalFit(Part):
         if house_q:
             # one scale for the whole window: the house heat power where recorded, before it HeishaMon's heat × the
             # ratio of the two over the hours with both (HeishaMon's own heat reads a few % low)
-            ratio, n_both = heat_scale(rows, house_q)
+            ratio, n_both = heat_scale([r for r in rows if not r.get("meter")], house_q)   # HeishaMon's own heat only
             n_house = scale_heat(rows, house_q, ratio)
             used = f"house heat power ({n_house} h), before that HeishaMon × {ratio:.3f} (ratio from {n_both} h with both)"
         if wc is not None:
             used += f"; water temperatures corrected by {wc.offset(_time.time()):+.2f} K in {n['water']} h (sensor offset)"
+        if n.get("meter"):
+            used += f"; flow, water and heat from the heat meter in {n['meter']} h"
         if n["flow"]:
             used += f"; flow corrected for the flow sensor's zero in {n['flow']} h (now {self.coord.flow_zero.offset(_time.time()):.2f} l/min)"
         n_boiler = drop_boiler_hours(rows)
@@ -142,7 +147,7 @@ class LocalFit(Part):
         if src.get(SRC_BOILER_ACTIVE) and src[SRC_BOILER_ACTIVE] in self.fit_missing:
             used += f"; Second heat source active ({src[SRC_BOILER_ACTIVE]}) has no statistics (it needs a state class)"
         # one weather source (step 7): the fit's outdoor temperature, wind and sun from the local weather history
-        # (Open-Meteo, history/weather_history.py) where it covers the hours; the user's sensors are diagnostics only
+        # (Open-Meteo, history/weather_history.py) where it covers the hours; elsewhere the heat pump's outdoor reading
         wx = self._fit_weather()
         if wx is not None:
             n_wx = wx.apply(rows, 3600.0)

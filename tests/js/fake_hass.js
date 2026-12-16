@@ -108,7 +108,7 @@
     'sensor.hp_main_outlet_temp': outlet, 'sensor.hp_main_inlet_temp': inlet, 'sensor.hp_main_target_temp': (t) => running(t) ? Math.round(outlet(t) + 1) : 20,
     'sensor.wpo_corrected_flow_temperature': flowC, 'sensor.wpo_corrected_return_temperature': retC,
     'sensor.wpo_corrected_flow_rate': lpm, 'sensor.wpo_outdoor_air': air, 'sensor.hp_outside_temp': rdg,
-    'sensor.living_room_temperature': room, 'sensor.knmi_temperature': out, 'sensor.knmi_irradiance': irr, 'sensor.knmi_wind_speed': wind, 'sensor.knmi_humidity': rh,
+    'sensor.living_room_temperature': room,
     'sensor.nordpool_kwh': rawPrice, 'sensor.hp_pump_flow': (t) => lpm(t) > 0 ? lpm(t) + 0.72 : 0, 'sensor.wpo_cop_now': (t) => running(t) && !dhw(t) && cop(t) ? +cop(t).toFixed(2) : null,
     'sensor.wpo_freq_wanted': (t) => running(t) ? hz(t) + Math.round(3 * (smooth(t, 900, 65) - 0.5)) : null, 'sensor.wpo_freq_estimate': (t) => running(t) ? hz(t) + 1.2 * (smooth(t, 400, 67) - 0.5) : 0,
     'sensor.wpo_water_target': (t) => running(t) ? Math.round(outlet(t) + 1) : 20, 'sensor.wpo_power_limit_hz': () => null,
@@ -118,8 +118,8 @@
     'sensor.wpo_plan_cost': (t) => +planCost(t).toFixed(2), 'sensor.wpo_plan_saving': (t) => +(planCost(t) * saveFrac(t)).toFixed(2),
     'sensor.hp_three_way_valve': (t) => dhw(t) ? 'Tank' : 'Room', 'switch.hp_defrost': (t) => defrost(t) ? 'on' : 'off',
   };
-  const UNITS = { 'sensor.hp_compressor_freq': 'Hz', 'sensor.hp_s0_watt': 'W', 'sensor.nordpool_kwh': 'EUR/kWh', 'sensor.knmi_wind_speed': 'km/h', 'sensor.knmi_irradiance': 'W/m²',
-    'sensor.knmi_humidity': '%', 'sensor.hp_pump_flow': 'L/min', 'sensor.wpo_corrected_flow_rate': 'L/min', 'sensor.wpo_outdoor_air': '°C', 'number.wpo_power_limit': 'W', 'number.wpo_power_limit_plan': 'W', 'sensor.wpo_fit_rmse': 'K', 'sensor.wpo_model_bias': 'K', 'sensor.wpo_plan_cost': '€', 'sensor.wpo_plan_saving': '€' };
+  const UNITS = { 'sensor.hp_compressor_freq': 'Hz', 'sensor.hp_s0_watt': 'W', 'sensor.nordpool_kwh': 'EUR/kWh',
+    'sensor.hp_pump_flow': 'L/min', 'sensor.wpo_corrected_flow_rate': 'L/min', 'sensor.wpo_outdoor_air': '°C', 'number.wpo_power_limit': 'W', 'number.wpo_power_limit_plan': 'W', 'sensor.wpo_fit_rmse': 'K', 'sensor.wpo_model_bias': 'K', 'sensor.wpo_plan_cost': '€', 'sensor.wpo_plan_saving': '€' };
   for (const k of Object.keys(FN)) if (!UNITS[k]) UNITS[k] = /temp|temperature|target/.test(k) ? '°C' : /power|heat/.test(k) ? 'kW' : '';
 
   // the plan: the simulation from now on in 15-minute steps (water on the heat pump's raw scale, + the sensors' offset),
@@ -168,7 +168,7 @@
     const set = (id, state, attributes = {}) => { S[id] = { entity_id: id, state: state == null ? 'unknown' : String(state), attributes, last_changed: iso(now), last_updated: iso(now) }; };
     for (const [id, f] of Object.entries(FN)) { const v = f(now); set(id, typeof v === 'number' ? +v.toFixed(3) : v, { unit_of_measurement: UNITS[id] || undefined, state_class: 'measurement' }); }
     for (const k of ['flow_temperature', 'return_temperature']) S['sensor.wpo_corrected_' + k].attributes.water_offset_k = 2.3;
-    Object.assign(S['sensor.wpo_outdoor_air'].attributes, { base: 'station', base_c: +out(now).toFixed(2), offset_k: +(air(now) - out(now)).toFixed(2) });
+    Object.assign(S['sensor.wpo_outdoor_air'].attributes, { base: 'Open-Meteo', base_c: +out(now).toFixed(2), offset_k: +(air(now) - out(now)).toFixed(2) });
     const pl = plan(now);
     const hb = heatBalance();
     const val = []; for (let i = 168; i > 0; i--) { const t = Math.floor(now / H) * H - i * H, m = room(t), d0 = Math.floor((t + H) / D) * D - H; let e = 0;
@@ -250,7 +250,7 @@
   const OPTIONS_VIEW = { sources: { room: 'sensor.living_room_temperature' }, device: null, host: null, schedules: [{ entity_id: 'schedule.cooking', kw: 2 }], heat_sources: [],
     hide_panel: false, schedules_key: 'power_schedules', heat_sources_key: 'heat_sources', device_label: 'HeishaMon device',
     source_info: [{ key: 'room', label: 'Room temperature', domains: ['sensor'], required: true }, { key: 'price', label: 'Electricity price', domains: ['sensor'], required: true }] };
-  const SOURCES = { room: 'sensor.living_room_temperature', outdoor: 'sensor.knmi_temperature', irradiance: 'sensor.knmi_irradiance', wind: 'sensor.knmi_wind_speed', humidity: 'sensor.knmi_humidity',
+  const SOURCES = { room: 'sensor.living_room_temperature', outdoor: 'sensor.hp_outside_temp',
     price: 'sensor.nordpool_kwh', heat_power: 'sensor.wpo_heat_power', elec_power: 'sensor.hp_s0_watt', outlet: 'sensor.hp_main_outlet_temp', inlet: 'sensor.hp_main_inlet_temp',
     pump_flow: 'sensor.hp_pump_flow', compressor_freq: 'sensor.hp_compressor_freq', three_way_valve: 'sensor.hp_three_way_valve', defrost: 'switch.hp_defrost',
     outdoor_hp: 'sensor.hp_outside_temp' };
@@ -270,12 +270,12 @@
   function makeFakeHass(opts = {}) {
     const now = () => Date.now() / 1000;
     const hass = {
-      states: states(now(), opts), config: { time_zone: 'Europe/Amsterdam', unit_system: { temperature: '°C' } }, themes: { darkMode: !!opts.dark }, user: { is_admin: true }, language: 'en',
+      states: states(now(), opts), config: { time_zone: 'Europe/Amsterdam', unit_system: { temperature: '°C' } }, themes: { darkMode: !!opts.dark }, user: { is_admin: true }, language: 'en', locale: { language: 'en', time_format: '24' },
       calls: [], wsSettings: WS_SETTINGS,
       async callWS(msg) {
         if (msg.type === 'wp_optimizer/panel_data') {
           const ents = {}; for (const id of Object.keys(hass.states)) { const m = id.match(/^\w+\.wpo_(.+)$/); if (m) ents[m[1]] = id; }
-          return { version: 'preview', entry_id: 'preview', sources: SOURCES, entities: ents, attributes: {}, settings: Object.assign({ mode: 'shadow' }, WS_SETTINGS), learned: LEARNED, setting_meta: SETTING_META, options: OPTIONS_VIEW, defrost_guard: { status: 'ok', marker: 'heishaopt_r1_0123abcd', rules: 'on heishaopt_r1_0123abcd then\n   #hoRules = 1;\nend\n\non deice then\n   (preview)\nend\n' }, tariff: opts.tariff || { kind: 'dynamic', text: 'dynamic tariff' }, model_report: { url: 'https://github.com/Heronimonimo/HeishaOpt/issues/new?template=model_report.yml&labels=model-report', report: { model: 'SDC0709J3E5' } }, air: AIR, notices: opts.notices || [], saving: savingDays(now()) };
+          return { version: 'preview', entry_id: 'preview', sources: SOURCES, entities: ents, attributes: {}, settings: Object.assign({ mode: 'shadow' }, WS_SETTINGS), learned: LEARNED, setting_meta: SETTING_META, options: OPTIONS_VIEW, defrost_guard: { status: 'ok', marker: 'heishaopt_r1_0123abcd', rules: 'on heishaopt_r1_0123abcd then\n   #hoRules = 1;\nend\n\non deice then\n   (preview)\nend\n' }, tariff: opts.tariff || { kind: 'dynamic', text: 'dynamic tariff' }, price_now: { base: 0.0892, base_from: 'from sensor.nordpool_kwh_nl_eur', incl: false, markup: 0.0182, energy_tax: 0.1016, ex_vat: 0.209, vat_pct: 21, vat: 0.04389, all_in: 0.25289 }, model_report: { url: 'https://github.com/Heronimonimo/HeishaOpt/issues/new?template=model_report.yml&labels=model-report', report: { model: 'SDC0709J3E5' } }, air: AIR, notices: opts.notices || [], saving: savingDays(now()) };
         }
         if (/^wp_optimizer\/set_(setting|list)$/.test(msg.type)) {   // the Settings tab's editors (setup values: Reconfigure)
           hass.calls.push(['ws', msg.type, msg]);

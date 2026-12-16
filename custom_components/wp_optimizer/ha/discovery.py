@@ -4,7 +4,8 @@ Heat pump: the HeishaMon integration (kamaradclimber/heishamon-homeassistant, pl
 `aquarea`). Its unique ids end in the HeishaMon topic id (`<entry>-TOP6`); entity ids are
 either the new `sensor.panasonic_heat_pump_main_main_outlet_temp` style or the older
 name-based `sensor.aquarea_outlet_temperature` style, so both are matched.
-Weather: a `weather` entity from the KNMI integration (platform `knmi`), else any.
+Weather: none; Open-Meteo is the only weather source (plan/forecast.py). The outdoor temperature history under it is
+the heat pump's own outdoor sensor (the internal source `outdoor` = `outdoor_hp`).
 Price: a sensor with a price list in its attributes (Nord Pool, ENTSO-e, GE-Spot, EPEX Spot, Energi Data Service, or `today`).
 Room: an existing average indoor temperature if there is an obvious one.
 """
@@ -13,7 +14,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 import re
 
-from ..const import OPTIONAL_SOURCES, REQUIRED_SOURCES
+from ..const import OPTIONAL_SOURCES, REQUIRED_SOURCES, SRC_OUT_HP, SRC_OUTDOOR
+from ..history import heat_meter
 
 HEISHAMON_PLATFORMS = ("aquarea", "heishamon")
 
@@ -113,25 +115,6 @@ def find_heat_pump(ents: list[Ent], entries: set[str] | None = None) -> dict[str
     return out
 
 
-def find_weather(ents: list[Ent]) -> str | None:
-    w = [e for e in ents if e.entity_id.startswith("weather.") and not e.disabled]
-    pick = [e for e in w if e.platform == "knmi"] or w
-    return pick[0].entity_id if pick else None
-
-
-def find_knmi_sensor(ents: list[Ent], pattern: str, platforms: tuple = ("knmi",)) -> tuple[str, bool] | None:
-    """A weather-service sensor matching the pattern: the first enabled one (platforms in order of
-    preference), else the first disabled one (reported, so it can be enabled). A disabled sensor has no
-    history, so an enabled one from a later platform always wins."""
-    rx = re.compile(pattern)
-    hits = [e for plat in platforms for e in ents
-            if e.platform == plat and e.entity_id.startswith("sensor.") and rx.search(_object_id(e.entity_id))]
-    for e in hits:
-        if not e.disabled:
-            return e.entity_id, False
-    return (hits[0].entity_id, True) if hits else None
-
-
 def find_price(ents: list[Ent]) -> str | None:
     def has_list(e: Ent) -> bool:
         a = e.attributes or {}
@@ -189,10 +172,14 @@ def resolve(hass, options: dict) -> tuple[dict[str, str], dict[str, str]]:
     found, notes = discover(entities_from_hass(hass), device_entries(hass, (options or {}).get("heishamon_device")))
     merged = dict(found)
     known = set(REQUIRED_SOURCES + OPTIONAL_SOURCES)
+    if heat_meter.active(options):                   # the heat meter's sources only with its box ticked
+        known |= set(heat_meter.METER_SOURCES)
     for k, v in (options or {}).items():
         if v and k in known:                         # a source removed in a later version is ignored
             merged[k] = v
             notes[k] = f"set by you: {v}"
+    if merged.get(SRC_OUT_HP):                       # internal: the outdoor history is always the heat pump's own sensor
+        merged[SRC_OUTDOOR] = merged[SRC_OUT_HP]
     return merged, notes
 
 
@@ -213,26 +200,8 @@ def discover(ents: list[Ent], entries: set[str] | None = None) -> tuple[dict[str
             notes[key] = f"HeishaMon: {eid}" + (" (disabled: enable it in HA)" if disabled else "")
         else:
             notes[key] = "not found in HeishaMon"
-    w = find_weather(ents)
-    if w:
-        src["weather"], notes["weather"] = w, f"weather entity: {w}"
-    # outdoor history: KNMI temperature (consistent with the forecast), else the heat pump's sensor
-    k = find_knmi_sensor(ents, r"(temperature|temperatuur)$")
-    if k and not k[1]:
-        src["outdoor"], notes["outdoor"] = k[0], f"KNMI: {k[0]}"
-    elif "outdoor_hp" in hp:
-        src["outdoor"], notes["outdoor"] = hp["outdoor_hp"][0], f"HeishaMon outdoor: {hp['outdoor_hp'][0]}"
-        if k:
-            notes["outdoor"] += f" (KNMI {k[0]} is disabled)"
-    for key, pat, plats in (("wind", r"(wind_speed|windsnelheid)$", ("knmi",)),
-                            ("irradiance", r"(solar_irradiance|irradiance|zonnestraling)$", ("knmi",)),
-                            ("humidity", r"(humidity|luchtvochtigheid|vochtigheid)$", ("knmi", "buienradar"))):
-        k = find_knmi_sensor(ents, pat, plats)
-        if k:
-            if not k[1]:
-                src[key] = k[0]
-            plat = next((e.platform for e in ents if e.entity_id == k[0]), "knmi")
-            notes[key] = f"{'KNMI' if plat == 'knmi' else plat.capitalize()}: {k[0]}" + (" (disabled: enable it in HA)" if k[1] else "")
+    if "outdoor_hp" in hp:                          # internal: the outdoor history under Open-Meteo's
+        src["outdoor"] = hp["outdoor_hp"][0]
     s0 = [e.entity_id for e in ents if e.platform in HEISHAMON_PLATFORMS and re.search(r"(^|_)s0(_|$)", _object_id(e.entity_id))
           and not e.disabled]
     if s0:

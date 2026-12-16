@@ -109,17 +109,28 @@ OM = importlib.import_module("wpo.plan.open_meteo")
 PFC = importlib.import_module("wpo.plan.price_forecast")
 
 
-def om_data(temp_now=4.3, rh_now=90):
-    return {"hourly": {"time": [3600 * k for k in range(1, 5)], "temperature_2m": [4.1, 4.5, 5.0, 5.5],
-                       "wind_speed_10m": [15.8, 13.7, 12.0, 11.0], "shortwave_radiation": [0.0, 0.0, 10.0, 20.0],
-                       "relative_humidity_2m": [91, 88, 85, 80]},
+def om_data(temp_now=4.3, rh_now=90, hours=4, start=3600):
+    """Open-Meteo's JSON: `hours` hours from `start` (ts)."""
+    t = [start + 3600 * k for k in range(hours)]
+    base = [4.1, 4.5, 5.0, 5.5]
+    return {"hourly": {"time": t, "temperature_2m": [base[k % 4] for k in range(hours)],
+                       "wind_speed_10m": [[15.8, 13.7, 12.0, 11.0][k % 4] for k in range(hours)],
+                       "shortwave_radiation": [[0.0, 0.0, 10.0, 20.0][k % 4] for k in range(hours)],
+                       "relative_humidity_2m": [[91, 88, 85, 80][k % 4] for k in range(hours)]},
             "current": {"temperature_2m": temp_now, "wind_speed_10m": 14.0, "relative_humidity_2m": rh_now}}
+
+
+def om_now_data(hours=60, **kw):
+    """A forecast from the current hour on (hours long), as Open-Meteo answers now."""
+    import time as _t
+    return om_data(hours=hours, start=_t.time() // 3600 * 3600, **kw)
 
 
 def coord(forecast=T0.fc, located=True):
     hass, c = T0.setup(forecast)
     hass.config = types.SimpleNamespace(latitude=52.1234 if located else None, longitude=5.1789 if located else None)
     hass.session = Session()
+    c.forecast._om = None                            # nothing fetched yet (setup's stand-in forecast off)
     return hass, c
 
 
@@ -136,72 +147,79 @@ async def forecast_tests():
     assert kw["params"]["past_days"] == 92 and c.wx_hist.rows == {}, kw     # (these 1970 hours: past the 400 days kept)
     # within a minute: from the cache, no new request
     assert await c.forecast._weather() == (fc, cur) and len(hass.session.calls) == 1
-    # Open-Meteo without a current temperature: the first forecast hour stands in; the humidity source overrides
+    # Open-Meteo without a current temperature: the first forecast hour stands in (with its humidity)
     hass, c = coord()
-    T0.src["humidity"] = "sensor.rh"; hass.states.set("sensor.rh", 77.0); c.refresh_sources()
     hass.session.queue.append(Resp(data=om_data(temp_now=None)))
     fc, cur = await c.forecast._weather()
     first = next(x for x in fc if x[1] is not None)
-    assert cur == (first[1], first[2], None, 77.0), cur
-    del T0.src["humidity"]
-    # Open-Meteo fails, nothing cached: the weather entity, with the note
+    assert cur == (first[1], first[2], None, first[4]), cur
+    # Open-Meteo is the only weather source: the weather entity and the removed weather sources are never read
+    gone = {"weather", "wind", "irradiance", "humidity"}
+    assert not gone & set(c.sources) or all(k not in T0.src for k in gone), "test setup still names removed sources"
+    # Open-Meteo fails, nothing fetched before: the heat pump's outdoor reading held flat, the repair issue raised
+    ir = sys.modules["homeassistant.helpers.issue_registry"]
+    n_iss = len(ir.ISSUES)
     hass, c = coord()
     hass.session.queue.append(RuntimeError("no route"))
     fc, cur = await c.forecast._weather()
-    assert len(fc) == 24 and cur[0] == 3.0 and abs(cur[1] - 4.0 * 3.6) < 1e-9, cur
-    assert c.forecast._weather_fallback == "Open-Meteo unavailable: forecast from weather.knmi", c.forecast._weather_fallback
-    # Open-Meteo fails with a forecast from under 6 h ago: that one is kept
+    assert fc == [] and cur == (2.5, None, None, None), (fc, cur)
+    assert c.forecast._weather_fallback == "no weather forecast: outdoor from sensor.hp_out, held flat", c.forecast._weather_fallback
+    assert ir.ISSUES[n_iss:] and ir.ISSUES[-1][1] == "no_weather_forecast", ir.ISSUES[n_iss:]
+    st, info = c.health()
+    assert c.forecast._weather_fallback in info["reduced"], (st, info)          # (no plan yet here: "no plan")
+    # Open-Meteo down → the last forecast (stored, so also after a restart) while it covers the horizon (48 h) →
+    # then the heat pump's outdoor reading held flat with the issue → back with the next fetch, the issue deleted
     hass, c = coord()
-    hass.session.queue += [Resp(data=om_data()), Resp(status=500)]
-    first = await c.forecast._weather()
-    c.forecast._om = (c.forecast._om[0] - 3600, c.forecast._om[1], c.forecast._om[2])                       # an hour old: fetched again, fails
-    assert await c.forecast._weather() == first and len(hass.session.calls) == 2 and c.forecast._weather_fallback is None
-    c.forecast._om = (c.forecast._om[0] - 6 * 3600, c.forecast._om[1], c.forecast._om[2])                   # 7 h old: too old, the weather entity
+    hass.session.queue.append(Resp(data=om_now_data(hours=60)))
+    fc0, cur0 = await c.forecast._weather()
+    temps = lambda f: sum(1 for x in f if x[1] is not None)       # the hours (radiation adds half-hour points)
+    assert c.forecast._weather_fallback is None and temps(fc0) == 60, (c.forecast._weather_fallback, temps(fc0))
+    stored = c._om_store.data
+    assert stored and stored["fetched"] == c.forecast._om[0] and temps(stored["forecast"]) == 60, stored and stored.keys()   # from this hour on
+    hass, c = coord()                                    # a restart: the stored forecast loaded
+    c.forecast._om = None
+    c.forecast.om_load(stored)
+    assert c.forecast._om[1] == [tuple(x) for x in stored["forecast"]]
+    c.forecast._om = (c.forecast._om[0] - 3 * 3600, c.forecast._om[1], c.forecast._om[2])   # fetched 3 h ago
     hass.session.queue.append(Resp(status=500))
     fc, cur = await c.forecast._weather()
-    assert len(fc) == 24 and c.forecast._weather_fallback.startswith("Open-Meteo unavailable")
-    # Open-Meteo without a single temperature: the weather entity
+    assert fc == c.forecast._om[1] and cur[0] is not None and cur[3] is not None, cur
+    assert c.forecast._weather_fallback.startswith("Open-Meteo unreachable: planning on its forecast of"), c.forecast._weather_fallback
+    n_iss = len(ir.ISSUES)
+    # 13 h later the 60 h forecast no longer reaches 48 h ahead: the flat fallback and the issue
+    c.forecast._om = (c.forecast._om[0], [(t - 13 * 3600, *v) for t, *v in c.forecast._om[1]], c.forecast._om[2])
+    hass.session.queue.append(RuntimeError("down"))
+    fc, cur = await c.forecast._weather()
+    assert fc == [] and cur[0] == 2.5 and "held flat" in c.forecast._weather_fallback
+    assert ir.ISSUES[-1][1] == "no_weather_forecast" and len(ir.ISSUES) == n_iss + 1
+    hass.session.queue.append(RuntimeError("down"))     # still down: the issue is not raised again
+    await c.forecast._weather()
+    assert len(ir.ISSUES) == n_iss + 1
+    hass.session.queue.append(Resp(data=om_now_data(hours=60)))
+    fc, cur = await c.forecast._weather()                # Open-Meteo back: its forecast, the issue deleted
+    assert temps(fc) == 60 and c.forecast._weather_fallback is None
+    assert ir.DELETED[-1] == ("wp_optimizer", "no_weather_forecast"), ir.DELETED[-1:]
+    # Open-Meteo without a single temperature: as down (nothing kept here: the flat fallback)
     hass, c = coord()
     hass.session.queue.append(Resp(data={"hourly": {"time": [3600], "temperature_2m": [None]}, "current": {}}))
     fc, cur = await c.forecast._weather()
-    assert len(fc) == 24 and c.forecast._weather_fallback.startswith("Open-Meteo unavailable") and c.forecast._om is None
-    # no home location: the weather entity, Open-Meteo never asked, no fallback note (since step 7 the only way to
-    # the weather entity besides an Open-Meteo failure: the setting *Forecast source* was removed)
+    assert fc == [] and cur[0] == 2.5 and c.forecast._om is None
+    # no home location: Open-Meteo never asked; the heat pump's reading held flat, said in the health note
     hass, c = coord(located=False)
     fc, cur = await c.forecast._weather()
-    assert hass.session.calls == [] and c.forecast._weather_fallback is None and cur[3] is None and len(fc) == 24
-    # the humidity: the source, else the weather entity's attribute
-    hass.states.set("weather.knmi", "cloudy", {"temperature": 3.0, "wind_speed": 4.0, "wind_speed_unit": "m/s", "humidity": 93})
-    assert c.forecast._humidity_now() == 93.0 and (await c.forecast._weather())[1][3] == 93.0
-    T0.src["humidity"] = "sensor.rh"; hass.states.set("sensor.rh", 81.5); c.refresh_sources()
-    assert c.forecast._humidity_now() == 81.5 and (await c.forecast._weather())[1][3] == 81.5
-    hass.states.set("sensor.rh", "unavailable")
-    assert c.forecast._humidity_now() == 93.0
-    hass.states.set("weather.knmi", "cloudy", {"temperature": 3.0, "humidity": "n/a"})
-    assert c.forecast._humidity_now() is None
-    del T0.src["humidity"]
-    # weather entity without a forecast: current weather held flat
-    hass, c = coord(forecast=None, located=False)
-    fc, cur = await c.forecast._weather()
-    assert fc == [] and cur[0] == 3.0 and c.forecast._weather_fallback == "no hourly forecast: current weather held flat"
-    # no weather at all: the real outdoor sensor, then the heat pump's reading
-    hass, c = coord(forecast=None, located=False)
-    hass.states.set("weather.knmi", "unavailable", {})
-    fc, cur = await c.forecast._weather()
-    assert cur[0] == 3.0 and c.forecast._weather_fallback == "no weather: outdoor from sensor.knmi_t, held flat"
-    hass.states.set("sensor.knmi_t", "unavailable")
-    fc, cur = await c.forecast._weather()
-    assert cur[0] == 2.5 and c.forecast._weather_fallback == "no weather: outdoor from sensor.hp_out, held flat"
-    # ... and with Open-Meteo also failing: no Open-Meteo note over the outdoor-sensor note
-    hass.config = types.SimpleNamespace(latitude=52.1234, longitude=5.1789)
-    hass.session.queue.append(RuntimeError("down"))
-    fc, cur = await c.forecast._weather()
-    assert cur[0] == 2.5 and c.forecast._weather_fallback == "no weather: outdoor from sensor.hp_out, held flat"
+    assert hass.session.calls == [] and fc == [] and cur[0] == 2.5 and "no home location" in c.forecast._weather_fallback
+    # the humidity: Open-Meteo's (Forecast.rh_now), the forecast hour nearest
+    hass, c = coord()
+    hass.session.queue.append(Resp(data=om_now_data(hours=60)))
+    await c.forecast._weather()
+    import time as _t
+    assert c.forecast.rh_now(_t.time()) in (91, 88, 85, 80) and c.forecast.rh_now(0.0) is None
     # no outdoor temperature at all: None, and the plan message says why
+    hass, c = coord()
     hass.states.set("sensor.hp_out", "unavailable")
     hass.session.queue.append(RuntimeError("down"))
     assert await c.forecast._weather() is None
-    assert c.plan_message == "no outdoor temperature: weather and outdoor sensors unavailable"
+    assert c.plan_message == "no outdoor temperature: Open-Meteo unreachable and the heat pump's outdoor sensor unavailable", c.plan_message
     print("forecast fallback ok")
 
     # ------------------------------------------------------------ price forecast: cache, ETag, keep a day

@@ -7,7 +7,10 @@ Setup (also Reconfigure, for an existing install: the same questions with its va
      (one price) or two-rate (two prices, off-peak hours, weekends, holidays);
   2. prices: markup, energy tax and VAT (only when the price excludes them);
   3. sources (Advanced, or when a required source was not found): every source, empty = automatic, and the price forecast;
-  4. hybrid (Advanced): a second heat source.
+  4. hybrid (its box *I have a second heat source* on the first screen): the second heat source;
+  5. heat_meter (its box *I have a heat meter* on the first screen): the meter's flow, outlet and inlet (and heat);
+     unticked, nothing about a meter is asked and HeishaMon's readings are used (history/heat_meter.py);
+  6. other_heat (Advanced): other heat sources.
 Everything else is found automatically (ha/discovery.py). A new install ends with a notification: shadow mode, the panel,
 the first plan and the first fit, a link to the First days page.
 
@@ -27,13 +30,14 @@ from homeassistant.config_entries import ConfigFlow, ConfigFlowResult, OptionsFl
 from homeassistant.core import callback
 from homeassistant.helpers import selector
 
-from .const import (DOMAIN, NAME, NUM_BY_KEY, OPT_DEVICE, OPT_SETTINGS, REQUIRED_SOURCES,
+from .const import (DOMAIN, ENTRY_VERSION, NAME, NUM_BY_KEY, OPT_DEVICE, OPT_SETTINGS, REQUIRED_SOURCES,
                     SELECTS, SRC_MODEL, SRC_PRICE, SRC_ROOM, SWITCHES)
 from .plan import tariff
 from .const import ORDER, SOURCE_KEYS, source_domain as _source_domain
 from .ha.discovery import entities_from_hass, heishamon_devices, resolve
 from .heatpump.heishamon_rules import OPT_HOST
 from .ha.panel import OPT_HIDE_PANEL
+from .history import heat_meter
 from .ha.settings_migrate import coerce, entry_settings
 from .models import model_support
 from .models.other_heat import OPT_KEY as OPT_HEAT_SOURCES, clean_sources as _clean_heat_sources
@@ -68,6 +72,7 @@ def _tariff_selector(key: str, currency: str | None = None):
 HYBRID_SETTINGS = ("hybrid", "hybrid_source", "hybrid_modulating", "hybrid_parallel", "hybrid_boiler_min_kw",
                    "hybrid_boiler_max_kw", "hybrid_boiler_flow_max", "hybrid_gas_kwh_m3", "hybrid_boiler_eff",
                    "hybrid_cop_7", "hybrid_cop_m7", "hybrid_min_on", "hybrid_min_off")
+HYBRID_STEP = HYBRID_SETTINGS[1:]   # the hybrid step: its box ("hybrid") is on the first screen
 ADVANCED = "advanced"
 HEISHAMON_INTEGRATIONS = ("aquarea", "heishamon")
 
@@ -242,7 +247,12 @@ class SetupSteps:
             self._put_settings(s)
             kind = user_input.get("tariff") if user_input.get("tariff") in tariff.KINDS else tariff.DYNAMIC
             s["tariff"] = kind
+            s["hybrid"] = bool(user_input.get("hybrid"))   # the hybrid step only with the box ticked
             self._put_settings(s)
+            self._opts[heat_meter.OPT_HEAT_METER] = bool(user_input.get(heat_meter.OPT_HEAT_METER))
+            if not self._opts[heat_meter.OPT_HEAT_METER]:      # unticked: nothing about a meter kept
+                for k in heat_meter.METER_SOURCES:
+                    self._opts.pop(k, None)
             if not user_input.get(SRC_ROOM) and not resolve(self.hass, self._opts)[0].get(SRC_ROOM):
                 errors[SRC_ROOM] = "room_needed"
             else:
@@ -262,6 +272,9 @@ class SetupSteps:
         fields[vol.Required("tariff", default=tariff_kind(self._opts))] = selector.SelectSelector(
             selector.SelectSelectorConfig(options=list(tariff.KINDS), mode=selector.SelectSelectorMode.LIST,
                                           translation_key="tariff"))
+        fields[vol.Optional("hybrid", default=bool(s.get("hybrid")))] = selector.BooleanSelector()
+        fields[vol.Optional(heat_meter.OPT_HEAT_METER, default=bool(self._opts.get(heat_meter.OPT_HEAT_METER)))] = \
+            selector.BooleanSelector()
         fields[vol.Optional(ADVANCED, default=False)] = selector.BooleanSelector()
         return self.async_show_form(step_id="main", data_schema=vol.Schema(fields), errors=errors,
                                     description_placeholders={"model": model_text(self.hass, self._opts)})
@@ -276,9 +289,12 @@ class SetupSteps:
         return await self._next()
 
     def _after_tariff(self, price_parts: bool) -> list[str]:
-        more = (["sources", "hybrid", "other_heat"] if getattr(self, "_advanced", False)
-                else ["sources"] if missing_sources(self.hass, self._opts) else [])   # a required one not found
-        return (["prices"] if price_parts else []) + more
+        adv = getattr(self, "_advanced", False)
+        return ((["prices"] if price_parts else [])
+                + (["sources"] if adv or missing_sources(self.hass, self._opts) else [])   # or a required one not found
+                + (["hybrid"] if self._settings().get("hybrid") else [])                 # its own box
+                + (["heat_meter"] if self._opts.get(heat_meter.OPT_HEAT_METER) else [])   # its own box
+                + (["other_heat"] if adv else []))
 
     async def async_step_tariff_dynamic(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Dynamic tariff: the price sensor (found automatically), whether it includes tax, the price forecast."""
@@ -360,13 +376,34 @@ class SetupSteps:
     async def async_step_hybrid(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         s = self._settings()
         if user_input is not None:
-            _take_settings(HYBRID_SETTINGS, user_input, s)
+            _take_settings(HYBRID_STEP, user_input, s)
             self._put_settings(s)
+            self._set_source("boiler_active", user_input.get("boiler_active"))
             return await self._next()
-        fields = _setting_fields(HYBRID_SETTINGS, s)
+        fields = _setting_fields(HYBRID_STEP, s)
         fields[vol.Optional("boiler_active", **_suggest(self._opts.get("boiler_active")))] = _entity_selector("boiler_active")
         return self.async_show_form(step_id="hybrid", data_schema=vol.Schema(fields),
                                     description_placeholders={"docs": model_support.docs_url("hybrid")})
+
+    async def async_step_heat_meter(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """The heat meter (history/heat_meter.py): its water flow (l/min, l/h or m³/h), outlet and inlet temperature,
+        and its heat power if it gives one. They replace HeishaMon's corrected readings; the heat pump keeps its own."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            for k in heat_meter.METER_SOURCES:
+                self._set_source(k, user_input.get(k))
+            if not all(self._opts.get(k) for k in heat_meter.METER_REQUIRED):
+                errors["base"] = "meter_needed"
+            else:
+                st = self.hass.states.get(self._opts[heat_meter.SRC_M_FLOW])
+                unit = st.attributes.get("unit_of_measurement") if st else None
+                if st is not None and heat_meter.flow_factor(unit) is None:
+                    errors[heat_meter.SRC_M_FLOW] = "meter_flow_unit"
+                else:
+                    return await self._next()
+        fields = {vol.Optional(k, **_suggest(self._opts.get(k))): _entity_selector(k) for k in heat_meter.METER_SOURCES}
+        return self.async_show_form(step_id="heat_meter", data_schema=vol.Schema(fields), errors=errors,
+                                    description_placeholders={"docs": model_support.docs_url("setup", "heat-meter")})
 
     async def async_step_other_heat(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Other heat sources (models/other_heat.py): stoves, aircos, heaters not on the water loop; observed, never steered
@@ -388,7 +425,7 @@ class SetupSteps:
 
 
 class WpoConfigFlow(SetupSteps, ConfigFlow, domain=DOMAIN):
-    VERSION = 1
+    VERSION = ENTRY_VERSION
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         if self._async_current_entries():

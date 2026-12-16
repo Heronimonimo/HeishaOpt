@@ -145,7 +145,7 @@ yrows = [row(y0 + k * 300, 20.6, OUT, steady_q(), O._heat(p, s, steady_q(), 20.6
          for k in range(1, round((y1 - y0) / 300) + 1)]
 
 
-async def _rows(hass_, sources, start, end, house_heat=None):   # the recorder's 5-minute statistics (here: yesterday)
+async def _rows(hass_, sources, start, end, house_heat=None, weather=None):   # the recorder's 5-minute statistics (here: yesterday)
     return [r for r in yrows if start.timestamp() < r[0] <= end.timestamp()]
 S.fetch_saving_rows = _rows
 

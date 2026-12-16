@@ -81,8 +81,11 @@ temperature (the heat stored in the house), so a fast room sensor doesn't make i
   [stroomvoorspeller.nl](https://stroomvoorspeller.nl) (a spot-price forecast; markup, energy tax and VAT are added as
   set). Estimated prices are dashed in the panel and replaced as soon as the real ones arrive.
 - **Weather forecast:** [Open-Meteo](https://open-meteo.com) for your home location (free, no key), the only forecast
-  source: 3 days of hourly temperature, wind, solar radiation and relative humidity, fetched at every plan. If
-  Open-Meteo fails (or Home Assistant has no home location), the weather entity is used. HeishaOpt keeps a local
+  source (since 2026.12 also the only weather source: no weather entity or weather sensors): 3 days of hourly
+  temperature, wind, solar radiation and relative humidity, fetched at every plan and stored. If Open-Meteo cannot be
+  reached, the plan keeps using the last forecast while it still covers the planning horizon (48 h); after that it
+  holds HeishaMon's own outdoor reading flat, `sensor.wpo_health` says so and the repair issue *No weather forecast*
+  appears until the next forecast comes ([Troubleshooting](troubleshooting.md#no-weather-forecast)). HeishaOpt keeps a local
   history of Open-Meteo's past days for the fits (92 days back the first time, kept 400 days). Once a year it fetches 30
   winters of daily mean temperatures for your location (ERA5) for the *days a year* line in *What it learned*. Weather
   data by [Open-Meteo.com](https://open-meteo.com), licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
@@ -145,7 +148,9 @@ menu's value (HeishaMon TOP147, if published), else the Model's heater from the 
 
 - **Corrected water side:** the flow sensor's zero and the water sensors' absolute offset (from circulation with the
   compressor off) are corrected first. The corrected values are sensors: *Corrected flow temperature*, *Corrected
-  return temperature*, *Corrected flow rate*, with the corrections in force as attributes.
+  return temperature*, *Corrected flow rate*, with the corrections in force as attributes. With a heat meter
+  ([Setup → Heat meter](setup.md#heat-meter)) they show the meter's readings instead, uncorrected, and
+  `water_offset_k` is the learned difference of HeishaMon's outlet to the meter's (what every write adds).
 - **Heat power:** `sensor.wpo_heat_power` is all heat into the water (the hot-water tank included; negative in a
   defrost or cooling), `sensor.wpo_house_heat_power` the house's part and `sensor.wpo_hot_water_heat_power` the
   tank's.

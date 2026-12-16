@@ -37,6 +37,7 @@ def diagnostics(coord, entry) -> dict:
         "first_start": coord.first_start,
         "unit_map": _clean(coord.unit_map.unit_map_info()),
         "sources": _clean(coord.sources),
+        "heat_meter": ({"on": True, **coord.meter_offset.info()} if getattr(coord, "meter_on", False) else {"on": False}),
         "settings": _clean({k: v for k, v in coord.settings.items() if not k.startswith("p_")}),
         "learned": _clean({k: v for k, v in coord.settings.items() if k.startswith("p_")}),
     })

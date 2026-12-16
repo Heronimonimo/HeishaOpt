@@ -21,6 +21,8 @@ Common problems by what you see, then the fits' messages. Where to look first: `
   under Reconfigure.
 - **"only N steps with a known price"**: the price list ends too soon; it fills when the next day's prices come.
 - **"mode is off"**: switch the Mode to `shadow` or `on`.
+- **"no outdoor temperature: Open-Meteo unreachable and the heat pump's outdoor sensor unavailable"**: no weather
+  forecast and no HeishaMon outdoor reading ([No weather forecast](#no-weather-forecast)).
 
 ### Model not detected or not supported
 
@@ -60,6 +62,20 @@ The setup shows the *Sources* step with *Still missing: …*, or `sensor.wpo_sou
   5 minutes) or reload HeishaOpt.
 - Renamed entities are still found by their HeishaMon topic; an entity of another integration can be picked by hand in
   the *Sources* step (Reconfigure → More settings).
+
+### No weather forecast
+
+The repair issue *HeishaOpt has no weather forecast* and `sensor.wpo_health` *degraded* ("no weather forecast:
+outdoor from …, held flat"). Open-Meteo (api.open-meteo.com) is HeishaOpt's only weather source. When it cannot be
+reached, the plan first keeps using the last forecast it fetched (stored, so also after a restart; the health
+sensor then says "Open-Meteo unreachable: planning on its forecast of …") while that still covers the planning
+horizon of 48 h. After that the plan holds HeishaMon's own outdoor reading flat: it still keeps the room in its band,
+but cannot heat ahead of a cold spell or move heat to a mild afternoon.
+
+- Check that Home Assistant reaches the internet (other cloud integrations, updates) and that its **home location**
+  is set: Settings → System → General. Without a location Open-Meteo is never asked.
+- A firewall or DNS filter (Pi-hole, AdGuard) may block `api.open-meteo.com`.
+- Open-Meteo itself may be down for a while: the issue goes away by itself with the first forecast fetched.
 
 ### Other repair issues
 

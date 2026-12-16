@@ -233,4 +233,16 @@ assert fd(T0, T0 + 7200, T0 + 3 * 86400 + 1) is None                            
 assert fd(0.0, 0.0, T0) is None and fd(None, None, T0) is None                       # an older install: never
 assert "Mode is on" in fd(T0, None, T0 + 60, "on")["text"]
 assert P.notices(None) == [] and P.notices(NS(first_start=None, local_fit=NS(fit_applied_at=None), settings={})) == []
+# the all-in price now and its parts (Settings → Costs and tariff; issue #10: to check against the bill)
+I = importlib.import_module("wpo.plan.inputs")
+b = I.price_breakdown(0.10, "from sensor.np", {"price_incl": False, "markup": 0.02, "energy_tax": 0.1016, "vat": 21})
+assert abs(b["all_in"] - (0.10 + 0.02 + 0.1016) * 1.21) < 1e-12 and abs(b["ex_vat"] + b["vat"] - b["all_in"]) < 1e-12, b
+assert b["base_from"] == "from sensor.np" and b["incl"] is False
+assert I.price_breakdown(0.27, "x", {"price_incl": True}) == {"base": 0.27, "base_from": "x", "incl": True, "all_in": 0.27}
+assert I.price_breakdown(None, "x", {}) is None
+from datetime import timezone as _tzu   # noqa: E402
+sys.modules["homeassistant.util.dt"].get_default_time_zone = lambda: _tzu.utc
+st = {"tariff": "fixed", "tariff_price": 0.3, "price_incl": False, "markup": 0.0, "energy_tax": 0.1, "vat": 10}
+pn = P.price_now_info(NS(settings=st, planner=NS(), sources={}, hass=None))
+assert pn["base_from"] == "from the fixed tariff setting" and abs(pn["all_in"] - 0.44) < 1e-12, pn
 print("panel ok")

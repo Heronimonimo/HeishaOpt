@@ -215,6 +215,20 @@ def effective_price(v: float, s: dict) -> float:
     return (v + s["markup"] + s["energy_tax"]) * (1 + s["vat"] / 100.0)
 
 
+def price_breakdown(base: float | None, base_from: str, s: dict) -> dict | None:
+    """How the all-in price per kWh now is built (the panel's Settings → Costs and tariff, to check against the bill):
+    the base (market or tariff) price, the supplier markup, the energy tax and the VAT, the same rule as
+    effective_price. base_from says where the base comes from (an entity, the tariff setting). None without a base."""
+    if base is None:
+        return None
+    if s.get("price_incl"):
+        return {"base": base, "base_from": base_from, "incl": True, "all_in": base}
+    markup, tax, vat_pct = float(s["markup"]), float(s["energy_tax"]), float(s["vat"])
+    ex = base + markup + tax
+    return {"base": base, "base_from": base_from, "incl": False, "markup": markup, "energy_tax": tax,
+            "ex_vat": ex, "vat_pct": vat_pct, "vat": ex * vat_pct / 100.0, "all_in": effective_price(base, s)}
+
+
 def fill_irr_slow(steps: list, start: float | None) -> float | None:
     """Set each step's smoothed irradiance, continuing from `start` (the smoothed value at the
     start of the first step; None: start at the first step's irradiance). Returns the value

@@ -201,11 +201,11 @@ def panel_data(hass, entry) -> dict:
                 learned[k.removeprefix("p_")] = v
     air = None
     if coord is not None:
-        try:                                  # the air at the outdoor unit = station + this shift (model.local_air):
-            from ..models.house_model import WIND_REF       # the panel adds it to the forecast, as the sensor does to the station
+        try:                                  # the air at the outdoor unit = Open-Meteo + this shift (model.local_air):
+            from ..models.house_model import WIND_REF       # the panel adds it to the forecast, as the sensor does to Open-Meteo now
             p = coord.local_fit.params()
             air = {"offset": p.air_offset, "sun": p.air_sun, "wind": p.air_wind, "wind_ref": WIND_REF}
-        except Exception:  # noqa: BLE001 - the panel shows the station's forecast then
+        except Exception:  # noqa: BLE001 - the panel shows Open-Meteo's forecast then
             air = None
     tariff_info = None
     if coord is not None:
@@ -221,6 +221,12 @@ def panel_data(hass, entry) -> dict:
                                             hol[1] if hol else None, now - 400 * 86400, now + 3 * 86400)
         except Exception:  # noqa: BLE001 - the panel reads the price sensor then
             tariff_info = None
+    price_now = None
+    if coord is not None:
+        try:                                  # the all-in price now and how it is built (Settings → Costs and tariff)
+            price_now = price_now_info(coord)
+        except Exception:  # noqa: BLE001 - the panel works without it
+            price_now = None
     saving = None
     try:
         from ..history.saving import tracker
@@ -257,7 +263,7 @@ def panel_data(hass, entry) -> dict:
             # the Settings tab's editors (ha/panel_settings.py): the controls per setting and the entry's own choices
             "setting_meta": _meta(), "options": _options(entry),
             # the tariff (tariff.panel_info): kind, all-in prices, off-peak windows, weekend and holidays
-            "tariff": tariff_info,
+            "tariff": tariff_info, "price_now": price_now,
             # the local air shift's parameters (model.local_air), for the forecast of the air at the outdoor unit
             "air": air,
             # the measured saving per day against the plain-thermostat baseline (history/saving.py; None: not running)
@@ -269,6 +275,26 @@ def panel_data(hass, entry) -> dict:
 
 
 FIRST_DAYS_S = 3 * 86400                     # the first days' notice shows at least this long after the first start
+
+
+def price_now_info(coord, now: float | None = None) -> dict | None:
+    """The all-in price per kWh now and its parts (plan/inputs.price_breakdown): the base from the price sensor (a
+    dynamic tariff: its price list at now) or the tariff setting (fixed, two-rate)."""
+    import time as _t
+    from homeassistant.util import dt as dt_util
+    from ..const import SRC_PRICE
+    from ..plan import tariff
+    from ..plan.inputs import parse_prices, price_at, price_breakdown
+    st, now = coord.settings, (_t.time() if now is None else now)
+    tz = dt_util.get_default_time_zone()
+    if tariff.is_dynamic(st):
+        eid = (coord.sources or {}).get(SRC_PRICE)
+        pst = coord.hass.states.get(eid) if eid else None
+        prices = parse_prices(dict(pst.attributes), tz, dt_util.now()) if pst else []
+        return price_breakdown(price_at(prices, now), f"from {eid}" if eid else "no price sensor", st)
+    hol = getattr(coord.planner, "_holiday", None)
+    label = "fixed tariff setting" if tariff.kind(st) == "fixed" else "two-rate tariff setting"
+    return price_breakdown(tariff.raw_price_at(now, st, tz, hol[1] if hol else None), "from the " + label, st)
 
 
 def first_days_notice(coord, now: float | None = None) -> dict | None:

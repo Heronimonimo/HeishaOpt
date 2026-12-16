@@ -126,7 +126,8 @@ assert run(PS.set_setting(hass, entry, PS.OPT_HIDE_PANEL, True)) is None and ent
 v = PS.options_view(entry)
 assert v["hide_panel"] is True and v["schedules"] == entry.options[SCHED] and v["schedules_key"] == SCHED
 info = {x["key"]: x for x in v["source_info"]}
-assert info["room"]["required"] and info["room"]["domains"] == ["sensor"] and "weather" in info["weather"]["domains"]
+assert info["room"]["required"] and info["room"]["domains"] == ["sensor"] and info["outdoor_hp"]["required"]
+assert not {"weather", "outdoor", "wind", "irradiance", "humidity"} & set(info), "no weather sources (Open-Meteo only)"
 assert all(x["label"] for x in v["source_info"])
 # options stored before (by the old options flow) keep working: read as they are, untouched by a new change
 hass, entry = fresh()

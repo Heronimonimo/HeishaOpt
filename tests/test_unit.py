@@ -45,7 +45,7 @@ async def _run():
     await c.unit_map.async_update_unit(force=True)
     assert c.unit_map._unit_note == "Model MDC05J3E5", c.unit_map._unit_note
     # the live comparison: the map run for the measured heat
-    for k, v in (("compressor_freq", 25.0), ("outlet", 33.0), ("pump_flow", 15.0), ("outdoor", 5.0)):
+    for k, v in (("compressor_freq", 25.0), ("outlet", 33.0), ("pump_flow", 15.0), ("outdoor_hp", 5.0)):
         hass.states.set(T.src[k], v)
     c.unit_map._unit_at = now
     c.unit_map.unit_map_track(now, True, 0.8, 3.0); await asyncio.sleep(0)

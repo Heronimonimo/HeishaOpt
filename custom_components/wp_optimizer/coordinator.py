@@ -43,6 +43,7 @@ from .heatpump.heater_control import HeaterDecider
 from .history.other_heat_live import OtherHeat
 from .models.alt_offset import AltOffset
 from .history.measured_history import FlowZero, HeatCounters, WaterCal, correct_history_rows
+from .history import heat_meter
 from .heatpump.heat_curve_live import HeatCurveLive
 from .heatpump.heishamon_link import HeishaMonLink
 from .history.weather_history import WeatherHistory
@@ -189,6 +190,8 @@ class WpoCoordinator:
         self.flow_zero = FlowZero()                    # the flow sensor's zero offset, measured at every pump stop (measured_history.FlowZero)
         self.watercal = WaterCal()                     # the water sensors' absolute offset (measured_history.WaterCal)
         self.flow_corr_since: float | None = None      # from when the live flow (and so the heat power) is corrected
+        self.meter_on = heat_meter.active(getattr(entry, "options", None))   # *I have a heat meter* (history/heat_meter.py)
+        self.meter_offset = heat_meter.MeterOffset()   # HeishaMon's raw outlet − the meter's: the raw scale for every write
         self.unit_map._unit_init()                      # the unit map, the outdoor offset and the live comparison (heatpump/unit_live.py)
         self.local_fit.water_loop: dict | None = None            # the Water loop model's last fit (fitting: fit_water_loop)
         self._meters: dict[str, EnergyRate] = {}
@@ -196,12 +199,13 @@ class WpoCoordinator:
         self.forecast._weather_fallback: str | None = None
         self.forecast._pfc: tuple | None = None                # (checked ts, hourly price forecast, ETag)
         self.planner._price_note = ""
-        self.forecast._om: tuple | None = None                 # (fetched ts, forecast, current) from Open-Meteo
+        self.forecast._om: tuple | None = None                 # (fetched ts, forecast, current) from Open-Meteo, stored
         self.forecast._clim: dict | None = None                # days per year per daily mean °C (history/climate.py), stored
         self.forecast._clim_loaded = False
         self.forecast._clim_tried = 0.0
         self._clim_store = Store(hass, 1, f"wp_optimizer.{entry.entry_id}.climate")
         self._wx_store = Store(hass, 1, f"wp_optimizer.{entry.entry_id}.weather")     # the local weather history
+        self._om_store = Store(hass, 1, f"wp_optimizer.{entry.entry_id}.open_meteo")  # the last forecast (plan/forecast.py)
         self.wx_hist = WeatherHistory()
         self.live.dhw_now = False
         # named ".defrost" for history: it holds the ΔT offset, capacity, bias, frequency model and moves
@@ -387,7 +391,12 @@ class WpoCoordinator:
 
     def water_off(self, now: float | None = None) -> float:
         """K to subtract from an inlet/outlet reading for the models (the sensors' absolute offset, measured_history.WaterCal); 0
-        with *Correct the water temperatures* off or no estimate. The steering keeps the heat pump's own readings."""
+        with *Correct the water temperatures* off or no estimate. The steering keeps the heat pump's own readings.
+        With a heat meter: HeishaMon's outlet − the meter's, learned from the two in parallel (heat_meter.MeterOffset;
+        the meter is the truth, the heat pump controls on its raw sensors), until learned the correction above.
+        THE conversion between the models' water (true) and the heat pump's raw scale, both ways."""
+        if self.meter_on and self.meter_offset.offset is not None:
+            return self.meter_offset.offset
         if not self.settings.get("correct_water_temps"):
             return 0.0
         return self.watercal.offset(_time.time() if now is None else now)
@@ -396,7 +405,9 @@ class WpoCoordinator:
         """The one correction of history rows (measured_history.correct_history_rows): the flow sensor's zero on the
         flow and the flow-based heat, the water sensors' offset of each row's day on outlet, inlet and lowest outlet
         (with *Correct the water temperatures* on)."""
-        return correct_history_rows(rows, self.flow_zero, self.water_correction(), house_since=house_since)
+        n_meter = heat_meter.correct_meter_rows(rows, house_since) if self.meter_on else 0   # the meter's rows first
+        return {**correct_history_rows(rows, self.flow_zero, self.water_correction(), house_since=house_since),
+                "meter": n_meter}
 
     def water_correction(self):
         """The WaterCal to correct history rows with, or None (*Correct the water temperatures* off, or not estimated)."""
@@ -404,8 +415,19 @@ class WpoCoordinator:
 
     def flow_lpm(self, now: float | None = None) -> float | None:
         """The pump flow now, corrected for the flow sensor's zero offset (measured_history.FlowZero): the flow every model
-        and the pump steering use."""
+        and the pump steering use; with a heat meter its flow (l/min), HeishaMon's while the meter has none."""
+        if self.meter_on:
+            m = self.meter_lpm()
+            if m is not None:
+                return m
         return self.flow_zero.corrected(now if now is not None else _time.time(), _float(self.hass, self.sources.get(SRC_PUMP)))
+
+    def meter_lpm(self) -> float | None:
+        """The heat meter's flow now in l/min (its unit converted), None without one or a unit that is not a flow."""
+        st = self.hass.states.get(self.sources.get(heat_meter.SRC_M_FLOW) or "")
+        if st is None:
+            return None
+        return heat_meter.to_lpm(_float(self.hass, st.entity_id), st.attributes.get("unit_of_measurement"))
 
     def _restored_note(self) -> str:
         return f"restored plan from {dt_util.as_local(self.planner.plan_at):%H:%M} in use; " if self.planner.plan_restored and self.planner.plan_at else ""
@@ -424,7 +446,8 @@ class WpoCoordinator:
                 "learned": {k: self.settings[k] for k in LEARNED_KEYS if k in self.settings},
                 "errors": self.errors.to_dict(), "alt_offset": self.alt_offset.to_dict(),
                 "untested_ack": sorted(self.frequency_report.untested_ack or ()),
-                "first_start": self.first_start, "fit_applied_at": self.local_fit.fit_applied_at}
+                "first_start": self.first_start, "fit_applied_at": self.local_fit.fit_applied_at,
+                "meter_offset": self.meter_offset.to_list()}
 
     def learned_load(self, stored: dict | None) -> None:
         """The learned model values (p_*) from the store; before step 8 they were number entities: their old values
@@ -487,6 +510,10 @@ class WpoCoordinator:
             self.wx_hist.load(await self._wx_store.async_load())
         except Exception as err:  # noqa: BLE001 - rebuilt from Open-Meteo's past days
             _LOGGER.warning("Weather history could not be loaded: %s", err)
+        try:
+            self.forecast.om_load(await self._om_store.async_load())
+        except Exception as err:  # noqa: BLE001 - fetched again at the next plan
+            _LOGGER.warning("Last weather forecast could not be loaded: %s", err)
         data = await self._store.async_load() or {}
         self.learned_load(data.get("learned"))
         self.frequency_report.untested_ack = {c for c in data.get("untested_ack") or [] if isinstance(c, str)}
@@ -521,6 +548,7 @@ class WpoCoordinator:
         wl = data.get("water_loop", data.get("hydraulic"))   # stored as "hydraulic" before 0.28
         if isinstance(wl, dict):
             self.local_fit.water_loop = wl
+        self.meter_offset.load(data.get("meter_offset"))
         v = data.get("flow_corr_since")
         self.flow_corr_since = float(v) if isinstance(v, (int, float)) else _time.time()
         v = data.get("heater_outdoor_user")

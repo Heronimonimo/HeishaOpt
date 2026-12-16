@@ -3,17 +3,21 @@
     "step": {
       "main": {
         "title": "HeishaOpt",
-        "description": "{model}\n\nPick your HeishaMon, the room temperature HeishaOpt keeps comfortable and your electricity tariff. Everything else is found automatically; tick **More settings** to check the sources or set up a second heat source (hybrid).",
+        "description": "{model}\n\nPick your HeishaMon, the room temperature HeishaOpt keeps comfortable and your electricity tariff. Everything else is found automatically, the weather included (Open-Meteo). Tick **second heat source** or **heat meter** only if you have one; **More settings** to check the sources or add other heat sources.",
         "data": {
           "heishamon_device": "HeishaMon (heat pump)",
           "hp_model": "Model (auto: the one HeishaMon reports)",
           "room": "Room temperature (comfort reference)",
-          "advanced": "More settings (as extra steps after this one): sources, a second heat source (hybrid), other heat sources",
+          "hybrid": "I have a second heat source (hybrid: gas boiler, electric element, pellet stove, airco)",
+          "heat_meter": "I have a heat meter (a MID meter on the heating water)",
+          "advanced": "More settings (as extra steps after this one): sources, other heat sources",
           "tariff": "Electricity tariff"
         },
         "data_description": {
           "hp_model": "The Model decides the unit map HeishaOpt downloads. A Model that HeishaOpt does not steer (no unit map: no plan at all; or shadow only) gets a warning on the next screen, where you can go back or continue anyway.",
-          "tariff": "Dynamic: a price sensor with today's (and tomorrow's) prices. Fixed: one price per kWh. Two-rate: a peak and an off-peak price by the clock. Fixed and two-rate need no price sensor."
+          "tariff": "Dynamic: a price sensor with today's (and tomorrow's) prices. Fixed: one price per kWh. Two-rate: a peak and an off-peak price by the clock. Fixed and two-rate need no price sensor.",
+          "hybrid": "Ticked: a step for the second heat source follows. Unticked: HeishaOpt plans the heat pump alone.",
+          "heat_meter": "Ticked: a step for the meter's flow, outlet and inlet temperature follows; they replace HeishaMon's readings as the measured values. Unticked: HeishaMon's readings are used, corrected by HeishaOpt."
         }
       },
       "model_check": {
@@ -44,11 +48,6 @@
         "data": {
           "room": "Room temperature (comfort reference)",
           "price": "Electricity price with a price list (auto: Nord Pool)",
-          "weather": "Weather with hourly forecast (auto: KNMI)",
-          "outdoor": "Outdoor temperature history (auto: KNMI, else HeishaMon)",
-          "wind": "Wind speed in km/h (history, optional)",
-          "irradiance": "Solar irradiance in W/m² (history, optional)",
-          "humidity": "Outdoor relative humidity in % (history and now, optional; for the COP at the wet-bulb temperature)",
           "heat_power": "House heat power (auto: HeishaMon Heat Power Produced)",
           "elec_power": "Electrical power consumption (auto: HeishaMon estimate; set an S0 meter here for a precise value: its power in W, or its kWh total)",
           "dhw_power": "Hot water heat power (W or kW, optional)",
@@ -90,7 +89,6 @@
         "title": "Second heat source (hybrid)",
         "description": "Only when a second heat source (gas boiler, electric element, pellet stove, airco) heats the same house. How it works: [Hybrid]({docs}).",
         "data": {
-          "hybrid": "Hybrid: a second heat source (gas boiler, electric element, pellet stove, airco)",
           "hybrid_source": "Hybrid: the second heat source",
           "hybrid_modulating": "Hybrid: the second heat source takes a level or water temperature (off: on/off only, at its maximum)",
           "hybrid_parallel": "Hybrid: heat pump and a water-circuit source may run at the same time (a room source always may)",
@@ -104,6 +102,19 @@
           "hybrid_min_on": "Hybrid: second heat source minimum on time (0: as the heat pump)",
           "hybrid_min_off": "Hybrid: second heat source minimum off time (0: as the heat pump)",
           "boiler_active": "Second heat source active (optional, hybrid: flame, modulation or boiler power, or a 0/1 sensor with a state class; hours with it above 0 are left out of the fits, the live bias correction pauses)"
+        }
+      },
+      "heat_meter": {
+        "title": "Heat meter",
+        "description": "The meter's own readings replace HeishaMon's as the measured water flow, temperatures and heat: no flow-zero or sensor-offset correction is applied to them. The heat pump still controls on its own sensors, so HeishaOpt learns the difference between HeishaMon's outlet and the meter's while both run and sends every water temperature on the heat pump's own scale. [Heat meter]({docs})",
+        "data": {
+          "meter_flow": "Water flow (l/min, l/h or m³/h)",
+          "meter_outlet": "Outlet (flow) temperature",
+          "meter_inlet": "Inlet (return) temperature",
+          "meter_heat": "Heat power (optional: W or kW, the meter's own measurement)"
+        },
+        "data_description": {
+          "meter_heat": "Empty: the heat is flow × ΔT from the three above."
         }
       },
       "tariff_dynamic": {
@@ -160,7 +171,9 @@
     },
     "error": {
       "missing": "Still missing (pick them below): {missing}",
-      "room_needed": "Pick the room temperature sensor."
+      "room_needed": "Pick the room temperature sensor.",
+      "meter_needed": "Pick the meter's water flow, outlet and inlet temperature (or untick the heat meter on the first screen).",
+      "meter_flow_unit": "This sensor's unit is not a water flow (l/min, l/h, m³/h)."
     }
   },
   "options": {
@@ -175,6 +188,10 @@
     }
   },
   "issues": {
+    "no_weather_forecast": {
+      "title": "HeishaOpt has no weather forecast",
+      "description": "HeishaOpt cannot reach Open-Meteo (api.open-meteo.com), its only weather source, and the last forecast it fetched no longer covers the planning horizon. Until Open-Meteo answers again the plan holds the heat pump's own outdoor reading flat, so it cannot heat ahead of a cold spell or use a mild afternoon.\n\nCheck that Home Assistant can reach the internet and that its home location is set (Settings → System → General). The issue goes away by itself at the first forecast fetched."
+    },
     "limits_not_verified": {
       "title": "HeishaOpt runs in shadow mode: frequency limits not verified",
       "description": "Mode is set to **on**, but HeishaOpt does not steer {model}: {reason}. HeishaOpt steers only a Model whose minimum and maximum compressor frequency are verified, so it keeps planning and shows what it would send (shadow mode) without writing to the heat pump.\n\nYou can help verify them: the HeishaOpt panel offers **Share frequency data**, a prefilled GitHub issue with only the lowest and highest hourly frequency per 1 °C of your unit's own outdoor reading (you review and submit it yourself). Steering is enabled in an update once the limits are verified. [Supported Models]({docs})"

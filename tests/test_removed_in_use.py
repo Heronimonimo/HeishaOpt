@@ -53,3 +53,29 @@ USES.clear()
 asyncio.run(started[0](None))
 assert ir.DELETED[-1] == ("wp_optimizer", "removed_entities_in_use")
 print("removed entities in use ok")
+
+# the config entry v1 → v2 (2026.12): the weather sources dropped, quietly (no repair issue), version bumped
+
+
+class Entry:
+    def __init__(self, version, options):
+        self.version, self.options = version, options
+
+
+class Hass:
+    def __init__(self):
+        self.config_entries = types.SimpleNamespace(async_update_entry=self.update)
+
+    def update(self, entry, options=None, version=None):
+        entry.options, entry.version = options, version
+
+
+n_issues = len(ir.ISSUES)
+e = Entry(1, {"room": "sensor.r", "weather": "weather.knmi", "outdoor": "sensor.knmi_t", "wind": "sensor.w",
+              "humidity": "sensor.h", "elec_power": "sensor.s0"})
+assert asyncio.run(I.async_migrate_entry(Hass(), e)) is True
+assert e.version == 2 and e.options == {"room": "sensor.r", "elec_power": "sensor.s0"}, e.options
+assert asyncio.run(I.async_migrate_entry(Hass(), e)) is True and e.version == 2        # already current: unchanged
+assert asyncio.run(I.async_migrate_entry(Hass(), Entry(3, {}))) is False               # a newer entry: not downgraded
+assert len(ir.ISSUES) == n_issues, "the migration raises no repair issue"
+print("entry migration ok")

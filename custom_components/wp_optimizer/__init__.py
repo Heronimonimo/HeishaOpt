@@ -167,6 +167,19 @@ def _heat_power_issue(hass: HomeAssistant, entry: ConfigEntry) -> None:
                           translation_placeholders={"entity": old})
 
 
+async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    """Bring an older config entry to ENTRY_VERSION (const.migrate_options): v2 drops the removed weather sources.
+    Quietly: the plan's weather comes from Open-Meteo, nothing to do for the user."""
+    from .const import ENTRY_VERSION, migrate_options
+    if entry.version > ENTRY_VERSION:
+        return False                                 # a newer HeishaOpt's entry: not downgraded
+    if entry.version < ENTRY_VERSION:
+        hass.config_entries.async_update_entry(entry, options=migrate_options(entry.options, entry.version),
+                                               version=ENTRY_VERSION)
+        _LOGGER.info("Config entry migrated to version %s (weather sources: Open-Meteo only)", ENTRY_VERSION)
+    return True
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     from .ha.settings_migrate import async_migrate
     learned = await async_migrate(hass, entry)     # step 8: settings out of the entities (before they are removed)

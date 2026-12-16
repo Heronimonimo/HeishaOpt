@@ -5,7 +5,9 @@ Sections:
 - the pump and the circuit (the water side's own physics: pump electricity, pressure drop);
 - the flow sensor's zero (FlowZero) and the water sensors' absolute offset (WaterCal), and correct_history_rows: the
   one correction every path uses (the fits, the unit calibration, the live comparison): the flow sensor's zero on the
-  flow and the flow-based heat, and the water offset OF EACH DAY on the outlet, the inlet and the lowest outlet;
+  flow and the flow-based heat, and the water offset OF EACH DAY on the outlet, the inlet and the lowest outlet; rows
+  with a heat meter's statistics (history/heat_meter.correct_meter_rows, marked `meter`) take its values instead and
+  are skipped here;
 - the recorder's statistics (hourly and 5-minute rows; Home Assistant is imported only when they are fetched, so the
   rest runs without it, e.g. in the model build);
 - the measured saving's 5-minute rows from the recorder (fetch_saving_rows; HeishaOpt keeps no history file);
@@ -20,10 +22,11 @@ from datetime import datetime, timedelta
 from ..models.physics import P_ATM_MPA            # gauge → absolute (physics.yaml)
 from ..config import CFG
 from ..models.power_units import unit_kind
-from ..const import (SRC_BOILER_ACTIVE, SRC_BOILER_HEAT, SRC_DHW, SRC_ELEC, SRC_FREQ, SRC_HEAT, SRC_INLET, SRC_IRR, SRC_OUTDOOR,
-                    SRC_HEATER_H, SRC_HP_PRESSURE, SRC_OUT_HP, SRC_OUTLET, SRC_ROOM, SRC_WIND, SRC_HUMIDITY, SRC_PUMP,
+from ..const import (SRC_BOILER_ACTIVE, SRC_BOILER_HEAT, SRC_DHW, SRC_ELEC, SRC_FREQ, SRC_HEAT, SRC_INLET, SRC_OUTDOOR,
+                    SRC_HEATER_H, SRC_HP_PRESSURE, SRC_OUT_HP, SRC_OUTLET, SRC_ROOM, SRC_PUMP,
                     SRC_PUMP_SPEED, SRC_PIPE, SRC_HEX_OUT, SRC_DISCHARGE, SRC_INSIDE_PIPE, SRC_EVA_OUT, SRC_IPM, SRC_FAN)
 from ..models.rounding import rnd
+from . import heat_meter as _hm
 
 HEAT_POWER_ENTITY = "sensor.wpo_heat_power"   # the integration's own Heat power: all heat into the water incl. the tank
 # (flow × ΔT, corrected; sensor.py). Until 0.28 it held the heat into the house only (0 while heating the tank).
@@ -163,7 +166,7 @@ def correct_rows(rows: list[dict], fz: FlowZero, skip_house_since: float | None 
     n = 0
     for r in rows:
         lpm, ts = r.get("lpm"), r.get("ts")
-        if lpm is None or ts is None:
+        if lpm is None or ts is None or r.get("meter"):    # the heat meter's: the truth, not corrected
             continue
         r["q_ok"] = not fz.uncertain(ts)               # the heat of a time with an unknown zero: not trusted in fits
         off = fz.offset(ts)
@@ -360,7 +363,7 @@ class WaterCal:
         n = 0
         for r in rows:
             ts = r.get("ts")
-            if ts is None:
+            if ts is None or r.get("meter"):         # the heat meter's water: the truth, not corrected
                 continue
             o = self.offset(ts)
             if o == 0.0:
@@ -410,11 +413,12 @@ def correct_history_rows(rows: list[dict], flow_zero: FlowZero | None, watercal:
 
 FIVE_MIN_DAYS = CFG["statistics"]["five_min_days"]   # 5-minute statistics fetched (the recorder keeps ~10 days)
 HEATER_MIN_H = CFG["statistics"]["heater_min_h"]     # heater hours rose by more than this: the backup heater ran
-POWER_SOURCES = {SRC_HEAT, SRC_ELEC, SRC_DHW}
-ROW_KEYS = {SRC_ROOM: "room", SRC_OUTDOOR: "out", SRC_WIND: "wind", SRC_IRR: "irr",
+POWER_SOURCES = {SRC_HEAT, SRC_ELEC, SRC_DHW, _hm.SRC_M_HEAT}
+# wind, sun ("irr") and humidity ("rh") come only from Open-Meteo's history (weather_history.apply), "out" first from it
+ROW_KEYS = {SRC_ROOM: "room", SRC_OUTDOOR: "out",
             SRC_HEAT: "q", SRC_ELEC: "pel", SRC_DHW: "dhw", SRC_OUTLET: "flow", SRC_FREQ: "f", SRC_INLET: "inlet", SRC_HEATER_H: "hh",
-            SRC_OUT_HP: "hp_out", SRC_HUMIDITY: "rh", SRC_BOILER_HEAT: "boiler", SRC_BOILER_ACTIVE: "bact",
-            SRC_HP_PRESSURE: "hp_p", SRC_PUMP: "lpm", SRC_PUMP_SPEED: "prpm"}
+            SRC_OUT_HP: "hp_out", SRC_BOILER_HEAT: "boiler", SRC_BOILER_ACTIVE: "bact",
+            SRC_HP_PRESSURE: "hp_p", SRC_PUMP: "lpm", SRC_PUMP_SPEED: "prpm", **_hm.ROW_KEYS}   # + the heat meter's
 FIT_KEYS = set(ROW_KEYS)                         # the house/heat pump fit's sources (fetch_rows)
 ROW_KEYS.update({SRC_PIPE: "pipe", SRC_HEX_OUT: "hex", SRC_DISCHARGE: "dis", SRC_INSIDE_PIPE: "ipipe",
                  SRC_EVA_OUT: "eva", SRC_IPM: "ipm", SRC_FAN: "fan"})
@@ -446,6 +450,12 @@ async def _fetch(hass, sources: dict, keys, start, end, period: str) -> tuple[li
         if not rows:
             missing.append(eid)
         kind, f = source_kind(hass, eid) if key in POWER_SOURCES else ("power", 1.0)
+        if key == _hm.SRC_M_FLOW:                   # the heat meter's flow: l/min (from l/h, m³/h, ...)
+            st = hass.states.get(eid)
+            f = _hm.flow_factor(st.attributes.get("unit_of_measurement") if st else None)
+            if f is None:
+                missing.append(eid)
+                continue
         name = ROW_KEYS[key]
         for r in rows:
             ts = r.get("start")
@@ -517,9 +527,9 @@ async def fetch_rows_5min_house(hass, sources: dict, days: float, house_heat: st
     end = dt_util.utcnow()
     end = end.replace(minute=end.minute - end.minute % 5, second=0, microsecond=0)
     start = end - timedelta(days=days)
-    rows, _ = await _fetch(hass, sources, {SRC_ROOM, SRC_OUTDOOR, SRC_WIND, SRC_IRR, SRC_HEAT, SRC_BOILER_HEAT,
+    rows, _ = await _fetch(hass, sources, {SRC_ROOM, SRC_OUTDOOR, SRC_HEAT, SRC_BOILER_HEAT,
                                            SRC_OUTLET, SRC_INLET, SRC_FREQ, SRC_DHW, SRC_BOILER_ACTIVE, SRC_PUMP,
-                                           SRC_PUMP_SPEED},
+                                           SRC_PUMP_SPEED, *_hm.METER_SOURCES},
                            start, end, "5minute")
     for r in rows:
         for k in ("room", "out", "wind", "irr", "q", "boiler", "flow", "inlet", "flow_min", "f", "dhw", "bact"):
@@ -544,7 +554,7 @@ async def fetch_rows_5min(hass, sources: dict) -> list[dict]:
     end = dt_util.utcnow()
     end = end.replace(minute=end.minute - end.minute % 5, second=0, microsecond=0)
     rows, _ = await _fetch(hass, sources, {SRC_HEAT, SRC_ELEC, SRC_DHW, SRC_FREQ, SRC_HP_PRESSURE, SRC_PUMP, SRC_PUMP_SPEED,
-                                           SRC_OUTLET, SRC_INLET, SRC_HEX_OUT, SRC_OUTDOOR},
+                                           SRC_OUTLET, SRC_INLET, SRC_HEX_OUT, SRC_OUTDOOR, *_hm.METER_SOURCES},
                            end - timedelta(days=FIVE_MIN_DAYS), end, "5minute")
     return rows
 
@@ -558,13 +568,17 @@ MAX_GAP_S = _S["history_max_gap_s"]   # a longer gap between samples is not inte
 DHW_ON_KW = CFG["statistics"]["dhw_on_kw"]   # kW of hot-water heat in a 5-minute slot: the slot counts as hot water
 
 
-async def fetch_saving_rows(hass, sources: dict, start, end, house_heat: str | None = None) -> list[list]:
+async def fetch_saving_rows(hass, sources: dict, start, end, house_heat: str | None = None,
+                            weather=None) -> list[list]:
     """The measured saving's 5-minute rows (FIELDS) between start and end (datetimes) from the recorder: the room,
     the outdoor temperature, wind, sun, the house heat (house_heat: the integration's own house heat sensor), the heat
-    pump's electricity, hot water (1 while the tank is heated), humidity and a second heat source's heat and activity."""
-    keys = {SRC_ROOM, SRC_OUTDOOR, SRC_WIND, SRC_IRR, SRC_HEAT, SRC_ELEC, SRC_DHW, SRC_HUMIDITY, SRC_BOILER_HEAT,
-            SRC_BOILER_ACTIVE}
+    pump's electricity, hot water (1 while the tank is heated), humidity and a second heat source's heat and activity.
+    weather (history/weather_history.WeatherHistory): Open-Meteo's outdoor temperature, wind, sun and humidity where it
+    covers the rows (the only source of wind, sun and humidity); elsewhere the heat pump's outdoor sensor."""
+    keys = {SRC_ROOM, SRC_OUTDOOR, SRC_HEAT, SRC_ELEC, SRC_DHW, SRC_BOILER_HEAT, SRC_BOILER_ACTIVE}
     rows, _ = await _fetch(hass, {**sources, **({SRC_HEAT: house_heat} if house_heat else {})}, keys, start, end, "5minute")
+    if weather is not None:
+        weather.apply(rows, 300)
     out = []
     for r in rows:
         dhw = r.get("dhw")

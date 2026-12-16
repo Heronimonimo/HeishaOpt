@@ -49,7 +49,7 @@ Pure Python, no Home Assistant: the physics, the house and unit models and the f
 
 Making the plan: inputs, forecasts, prices, the optimiser and the replan.
 
-- `plan/forecast.py`: Forecasts for the plan: the hourly weather (Open-Meteo or the weather entity, with the fallbacks), the outdoor humidity and the day-ahead price forecast.
+- `plan/forecast.py`: Forecasts for the plan: the hourly weather (Open-Meteo, the only weather source since 2026.12) and the day-ahead price forecast.
 - `plan/inputs.py`: Turn HA states (prices, weather forecast, settings) into optimiser steps.
 - `plan/open_meteo.py`: Hourly forecast from Open-Meteo (free, no key): temperature, wind, solar radiation and relative humidity.
 - `plan/optimizer.py`: Heating schedule optimiser: dynamic programming over a room-temperature grid.
@@ -88,6 +88,7 @@ The recorder's history, its corrections and what is learned from it: the fit run
 
 - `history/climate.py`: How often each daily mean outdoor temperature occurs at the home location, over the last `climate_years` full winters (July to June) of Open-Meteo's historical weather (ERA5 reanalysis, free, no key): days per year per °C, and each winter's coldest daily mean (the chance that a winter gets that cold).
 - `history/fit_run.py`: The Local fit (about daily, when new prices arrive) and applying it: the fitted parameters and the start-up ramp the optimiser uses; the Model (the manifest, models/unit_map.py) and its frequency limits.
+- `history/heat_meter.py`: An optional heat meter (a MID meter on the heating water; setup: *I have a heat meter*): its water flow, outlet (flow) and inlet (return) temperature, and its heat power if it gives one, replace HeishaMon's corrected readings as the measured truth (no flow-zero or water-offset correction on them).
 - `history/measured_history.py`: The measured history and its corrections: one place where every reading of the water side is made right before a model sees it, live or from the recorder.
 - `history/other_heat_live.py`: Other heat sources (models/other_heat.py): the coordinator's part.
 - `history/saving.py`: Measured saving: what HeishaOpt saved on each past day against a plain thermostat on the same day.
