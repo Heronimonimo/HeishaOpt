@@ -3,6 +3,9 @@
 series: "TCHS16"
 name: "Aquarea T-CAP H generation split 16 kW (WH-UX16HE8, Super Quiet UQ16HE8: a larger compressor than the 9/12), R410A"
 models: ["UX16HE8", "UQ16HE8"]
+params_set:              # the current parameter set (simple/params/<value>.json): a fit round that keeps a new set updates it
+  value: "h2_tchs16_t"
+  source: "round H1 (16 Dec 2026): the H generation with KEYMARK, refitted under the maxima"
 refrigerant:
   value: "R410A"
   source: "Panasonic service manual PAPAMY1611081CE / PAPAMY1711064CE"

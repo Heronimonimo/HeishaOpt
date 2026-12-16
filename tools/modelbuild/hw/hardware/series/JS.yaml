@@ -3,6 +3,9 @@
 series: "JS"
 name: "Aquarea J generation split 7/9 kW (WH-UD07/09JE5 outdoor unit, refrigerant circuit split)"
 models: ["UD07JE5", "UD09JE5"]
+params_set:              # the current parameter set (simple/params/<value>.json): a fit round that keeps a new set updates it
+  value: "ub1_js"
+  source: "round UB1 (15 Dec 2026): the split J 7/9 kW with the owner step below -10 C as an upper bound"
 refrigerant:
   value: "R32"
   source: "Panasonic service manual PAPAMY1905037CE (J generation split)"

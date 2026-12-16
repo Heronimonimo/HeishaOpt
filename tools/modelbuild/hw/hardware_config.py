@@ -16,6 +16,7 @@ ADR-0010) and a source per value. Pure Python, no
 Home Assistant."""
 from __future__ import annotations
 
+import json
 import os
 import re
 
@@ -419,6 +420,29 @@ def check_table_points(tp, where: str, errors: list[str]) -> None:
                 errors.append(f"{w}.points[{i}]: min_load needs a reason")
 
 
+PARAMS_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "simple", "params")
+
+
+def check_params_set(s: dict, sid: str, where: str, errors: list[str]) -> None:
+    """params_set: the Series' current parameter set (the set its latest fit round kept: check_model and the docs score
+    the Series with it), {value: name of simple/params/<name>.json, source: the round}; its Models are the Series'."""
+    if "params_set" not in s:
+        return
+    e = s["params_set"]
+    name = value(e)
+    if not (isinstance(e, dict) and isinstance(name, str) and name and e.get("source")):
+        errors.append(f"{where}: params_set: {{value: a simple/params set name, source: the round}}")
+        return
+    fn = os.path.join(PARAMS_DIR, f"{name}.json")
+    if not os.path.exists(fn):
+        errors.append(f"{where}: params_set {name}: no file simple/params/{name}.json")
+        return
+    with open(fn, encoding="utf-8") as f:
+        ms = json.load(f).get("models") or []
+    if not ms or not set(ms) <= set(s.get("models") or []):
+        errors.append(f"{where}: params_set {name}: its models {ms} are not Models of series {sid}")
+
+
 def validate(directory: str = DIR) -> list[str]:
     """Every problem in the hardware files (empty: all fine)."""
     errors: list[str] = []
@@ -447,6 +471,7 @@ def validate(directory: str = DIR) -> list[str]:
         for code in s.get("models") or []:
             if code not in models:
                 errors.append(f"{w}: model {code} has no file in hardware/models")
+        check_params_set(s, sid, w, errors)
     owners = alias_owner(models)
     for code, m in models.items():
         w = f"models/{code}.yaml"

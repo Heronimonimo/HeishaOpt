@@ -3,6 +3,9 @@
 series: "JS5"
 name: "Aquarea J generation split 3/5 kW (WH-UD03/05JE5 outdoor unit, a smaller unit than the 7/9)"
 models: ["UD03JE5", "UD05JE5"]
+params_set:              # the current parameter set (simple/params/<value>.json): a fit round that keeps a new set updates it
+  value: "nh1_js5"
+  source: "round NH1 (15 Dec 2026): every Series refitted without hzs, defrosts as heat lost"
 refrigerant:
   value: "R32"
   source: "Panasonic service manual PAPAMY1905037CE (J generation split)"

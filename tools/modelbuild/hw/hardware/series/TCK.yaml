@@ -3,6 +3,9 @@
 series: "TCK"
 name: "Aquarea T-CAP K generation split (WH-UXZ..KE5/KE8 outdoor unit, refrigerant circuit split)"
 models: ["UXZ09KE5", "UXZ12KE5", "UXZ09KE8", "UXZ12KE8"]
+params_set:              # the current parameter set (simple/params/<value>.json): a fit round that keeps a new set updates it
+  value: "tck1_tck"
+  source: "round TCK1 (16 Dec 2026): the T-CAP K split, first fit"
 refrigerant:
   value: "R32"
   source: "Panasonic Aquarea range 2025/2026 catalogue (T-CAP K Series, R32)"

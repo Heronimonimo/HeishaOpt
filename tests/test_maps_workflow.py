@@ -28,6 +28,18 @@ for c in shipped:
 rows = {k: (ok, d) for k, ok, d in CM.check("MDC09H3E5")}       # a Series without a fitted set
 assert not CM.ready("MDC09H3E5") and not rows["fitted"][0] and rows["fitted"][1].startswith("new Series") and "--round" in rows["fitted"][1]
 assert CM.check("NOSUCH1")[0][:2] == ("model file", False)
+# the fitted set is the Series' current set (params_set), not the first file that includes the Model
+assert dict((k, d) for k, _ok, d in CM.check("UDZ03KE5"))["fitted"] == "tools/modelbuild/simple/params/nh1_k3.json"
+HC = core.load_module("hardware_config")
+_fc = CM.fitted_codes()
+for _sid, _s in HC.load_series().items():                        # a Series with a fitted Model declares its set
+    if any(c in _fc for c in _s.get("models") or []):
+        assert CM.current_set(_sid), f"series/{_sid}.yaml: add params_set"
+_e = []
+HC.check_params_set({"params_set": {"value": "nh1_k3", "source": "x"}, "models": ["UDZ05KE5"]}, "K", "k", _e)
+HC.check_params_set({"params_set": {"value": "no_such_set", "source": "x"}, "models": []}, "K", "k", _e)
+HC.check_params_set({"params_set": "nh1_k3", "models": ["UDZ03KE5"]}, "K3", "k3", _e)
+assert len(_e) == 3 and "not Models of series K" in _e[0] and "no file" in _e[1] and "source" in _e[2], _e
 assert set(R.maps_codes("ready", "J")) | set(R.maps_codes("ready", "L")) >= set(shipped)
 print("check_model ok")
 
