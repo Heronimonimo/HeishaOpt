@@ -99,6 +99,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Fixed
 
+- Model build: the fit and the scores lost the EN 14511 rated points (A7/W35, A7/W55) and the nominal capacity when the table points left the Model files (16 Dec 2026): `simple.model` read them with a regex on the file's text. It now reads them from the Model's KEYMARK source (`rated_values`, computed from the CSV), so the rated Panasonic cells, the cells pinned at the maximum (`--pin-max below`) and the KEYMARK points' return temperatures (5 or 8 K x heat / rated heat) are as before. `tests/test_rated_values.py` freezes them for a J, L and K Model.
 - **Frequency report** (panel box for an unsupported Model): the *Share frequency data* button never showed (it was hidden for exactly the Models the box is for); it now shows once the history gives the link (`min_hours` whole running hours). A report from an unsupported Model no longer names the Model "unknown": `model` is null and the unit is named by HeishaMon's model string (`top92`, its label or the 10 bytes) and the unit codes in it (new field `unit_codes`; a hand-chosen Model goes along as `hp_model_setting`); the issue title uses the first unit code, and the box names the unit the same way. The link is capped at 8000 characters (bins with the fewest hours dropped first; one line per 1 °C stays far below it).
 
 ## [2026.12.0b1] - 2026-12-13

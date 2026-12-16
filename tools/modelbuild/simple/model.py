@@ -1023,25 +1023,34 @@ def clean_point(x: dict) -> None:
         x['p_clean'] = x['p'] - aux
 
 
+def rated_values(model) -> tuple[float | None, dict]:
+    """(nominal, {35: (heat, elec), 55: ...}): the EN 14511 rated points A7/W35 and A7/W55 (kW) of the Model's KEYMARK
+    source (hw/keymark_data.py, from the CSV; the first KEYMARK source that declares each value), and the nominal
+    capacity = the rated A7/W35 heat. Read from the loaded Model (hardware_config), not from the Model file's text:
+    since ADR-0011 the file no longer holds them (they were read with a regex on it, and came back None)."""
+    srcs = [s for s in ((_models().get(model) or {}).get('table_points') or {}).get('sources') or []
+            if s.get('kind') == 'keymark']
+
+    def first(k):
+        return next((float(s[k]) for s in srcs if s.get(k) is not None), None)
+    rated = {}                                       # the Panasonic table repeats them when they are equal (kept once)
+    for w in (35, 55):
+        h, e = first(f'rated_w{w}_heat_kw'), first(f'rated_w{w}_elec_kw')
+        if h is not None and e is not None:
+            rated[w] = (h, e)
+    return first('rated_w35_heat_kw'), rated
+
+
 def load_points(models):
     pts = []
     for m in models:
         p, lim = v9.read_model(m, 30.0 if OPT.get('with25') else 15.0)
         p = [x for x in p if x['ta'] <= 15 or x['src'] == 'pan']
         p = [x for x in p if x['src'] == 'pan' or not km_excluded(m, x)]
-        txt = open(os.path.join(v9.ROOT, 'tools/modelbuild/hw/hardware/models', f'{m}.yaml')).read()
         from tools.modelbuild import limits as LIM
         conf = ('low' if any(r.get('max_hz_confidence') == 'low' for r in LIM.inputs(m)['frequency_limits'])
                 else 'medium')
-        import re as _re
-        mq = _re.search(r'rated_w35_heat_kw:\s*([0-9.]+)', txt)
-        qr = float(mq.group(1)) if mq else None
-        rated = {}                                   # the EN 14511 rated points A7/W35, A7/W55 (KEYMARK); the Model
-        for w in (35, 55):                           # file keeps them once, in the Panasonic table, when they are equal
-            mh = _re.search(rf'rated_w{w}_heat_kw:\s*([0-9.]+)', txt)
-            me = _re.search(rf'rated_w{w}_elec_kw:\s*([0-9.]+)', txt)
-            if mh and me:
-                rated[w] = (float(mh.group(1)), float(me.group(1)))
+        qr, rated = rated_values(m)
         for x in p:
             x['nominal'] = qr
             fx = km_fix(m, round(x['ta']), round(x['tw'])) if OPT.get('km_fix') and x['src'] != 'pan' else None
