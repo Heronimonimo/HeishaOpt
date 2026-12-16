@@ -2,7 +2,7 @@
 
     tools/modelbuild/config/base.yaml          the defaults every round starts from (module, Python, rows, seed,
                                                data months and interval, unit sets)
-    tools/modelbuild/config/rounds/<name>.yaml one round: only what differs from base.yaml (its jobs, units, flags); a historical round (historical: true)
+    tools/modelbuild/studies/rounds/<name>.yaml one round: only what differs from base.yaml (its jobs, units, flags); a historical round (historical: true)
                                                records a past run in full and ignores base.yaml
     tools/modelbuild/config/run.yaml           round: "<name>" — the round a push to dev changing this file runs
 
@@ -13,7 +13,7 @@ A maps round may state a `maps:` block instead of jobs: one build_maps job per M
 
     maps:
       version: "2026.12.12-1"                                   the map version (CalVer YYYY.M.D-n)
-      params: "tools/modelbuild/simple/params/sva19_kmA.json"   the validated parameter set (with the options it was
+      params: "tools/modelbuild/studies/params/sva19_kmA.json"   the validated parameter set (with the options it was
                                                                 fitted with: no opts of its own)
       models: "supported"                                       "supported" (the integration's maps/manifest.json),
                                                                 "ready" (every Model check_model.py calls ready to
@@ -38,7 +38,7 @@ import sys
 from . import core
 
 DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'config')
-ROUNDS = os.path.join(DIR, 'rounds')
+ROUNDS = os.path.join(os.path.dirname(DIR), 'studies', 'rounds')   # CI rounds are studies (ADR-0011); a Fit round is rounds/<R>/
 RENAMED = {'props': 'refrigerant_props', 'oem': 'oem_data',     # older module names (historical rounds)
            'studies.build_maps': 'build_maps', 'studies.validate_oem': 'validate_oem', 'studies.simple_v9d': 'simple.model',
            'simple_v9d': 'simple.model', 'studies.eplus_defrost': 'simple.defrost_eplus'}

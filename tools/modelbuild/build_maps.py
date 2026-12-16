@@ -17,7 +17,7 @@ random off-grid points, interpolated by the integration's own MapUnit (what ship
 its parameter set (the "opt" of the params file). Writes the maps (<code>-<version>.map.gz) and the run's build
 report (<name>.json and <name>_units.md: per map its file, size, hash and interpolation error).
 
-  python -m tools.modelbuild.build_maps J --name MAPS --params tools/modelbuild/simple/params/svp3_j_a.json \
+  python -m tools.modelbuild.build_maps J --name MAPS --params tools/modelbuild/studies/params/svp3_j_a.json \
       --models MDC05J3E5,MDC07J3E5,MDC09J3E5 --map-version 2026.12.1
 """
 from __future__ import annotations

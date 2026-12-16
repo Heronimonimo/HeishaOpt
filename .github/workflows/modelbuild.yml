@@ -16,7 +16,7 @@ on:
   workflow_dispatch:
     inputs:
       round:
-        description: "Build: the round (tools/modelbuild/config/rounds/<round>.yaml); empty: the one in run.yaml"
+        description: "Build: the round (tools/modelbuild/studies/rounds/<round>.yaml); empty: the one in run.yaml"
         default: ""
       publish_run:
         description: "Publish instead of build: the id of a successful build run whose maps go to the maps branch"

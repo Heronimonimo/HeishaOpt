@@ -1,0 +1,50 @@
+# Round SVK1T (13 Dec 2026, owner): bias trends of the SVK1 sets along water flow, dT, outlet, outdoor (weather air),
+# heat and Hz (validate_oem --trends: quantile bins, slope per 10 units with a unit-block bootstrap interval,
+# within-unit slope, joint regression with unit fixed effects, all and steady); J on the 7J units, L per Model (09
+# without 429) and the L pooled (--unit-models). DHW / cooling slots are not scored. Same data as SVK1X.
+round: "SVK1T"
+note: "SVK1T (13 Dec 2026): electricity bias trends of the SVK1 sets, J and L."
+series: "L"
+rows: 0
+outer: 1
+jobs:
+  - name: "SVK1T-J"
+    module: "validate_oem"
+    units: [159, 548, 607, 731]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/studies/params/svk1_j_A.json --model MDC07J3E5 --air wx --start-opts S0 --full-slots --trends"
+    extra: ""
+  - name: "SVK1T-WDG05LE5"
+    module: "validate_oem"
+    units: [644, 648]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/studies/params/svk1_l_A.json --model WDG05LE5 --air wx --start-opts S0 --full-slots --trends"
+    extra: ""
+  - name: "SVK1T-WDG07LE5"
+    module: "validate_oem"
+    units: [405]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/studies/params/svk1_l_A.json --model WDG07LE5 --air wx --start-opts S0 --full-slots --trends"
+    extra: ""
+  - name: "SVK1T-WDG09LE5-no429"
+    module: "validate_oem"
+    units: [672, 936]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/studies/params/svk1_l_A.json --model WDG09LE5 --air wx --start-opts S0 --full-slots --trends"
+    extra: ""
+  - name: "SVK1T-L-pooled"
+    module: "validate_oem"
+    units: [644, 648, 405, 672, 936]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/studies/params/svk1_l_A.json --model WDG05LE5 --unit-models 644:WDG05LE5,648:WDG05LE5,405:WDG07LE5,672:WDG09LE5,936:WDG09LE5 --air wx --start-opts S0 --full-slots --trends"
+    extra: ""

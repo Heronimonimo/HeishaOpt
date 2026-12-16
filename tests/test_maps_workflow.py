@@ -11,7 +11,7 @@ MF = core.load_module("models.map_file")
 m3 = R.resolve("MAPS3")
 assert [j["name"] for j in m3["jobs"]] == ["MAPS3-MDC05J3E5", "MAPS3-MDC07J3E5", "MAPS3-MDC09J3E5"]
 assert all(j["module"] == "build_maps" and "--map-version 2026.12.11-3" in j["flags"] and j["units"] == "159"
-           and "--params tools/modelbuild/simple/params/sva19_kmA.json" in j["flags"] for j in m3["jobs"])
+           and "--params tools/modelbuild/studies/params/sva19_kmA.json" in j["flags"] for j in m3["jobs"])
 with open(os.path.join(ROOT, "custom_components/wp_optimizer/maps/manifest.json")) as f:
     shipped = [e["code"] for e in json.load(f)["maps"]]
 assert R.maps_codes("supported", "J") == shipped
@@ -28,18 +28,14 @@ for c in shipped:
 rows = {k: (ok, d) for k, ok, d in CM.check("MDC09H3E5")}       # a Series without a fitted set
 assert not CM.ready("MDC09H3E5") and not rows["fitted"][0] and rows["fitted"][1].startswith("new Series") and "--round" in rows["fitted"][1]
 assert CM.check("NOSUCH1")[0][:2] == ("model file", False)
-# the fitted set is the Series' current set (params_set), not the first file that includes the Model
-assert dict((k, d) for k, _ok, d in CM.check("UDZ03KE5"))["fitted"] == "tools/modelbuild/simple/params/nh1_k3.json"
+# the fitted set is the current Fit round's set of the Series (ADR-0011), and the current round is consistent
+from tools.modelbuild import current as CUR
+assert dict((k, d) for k, _ok, d in CM.check("UDZ03KE5"))["fitted"] == "tools/modelbuild/rounds/R0/params/K3.json"
+assert CUR.current()["round"] == "R0" and not CUR.check(), CUR.check()
 HC = core.load_module("hardware_config")
-_fc = CM.fitted_codes()
-for _sid, _s in HC.load_series().items():                        # a Series with a fitted Model declares its set
-    if any(c in _fc for c in _s.get("models") or []):
-        assert CM.current_set(_sid), f"series/{_sid}.yaml: add params_set"
-_e = []
-HC.check_params_set({"params_set": {"value": "nh1_k3", "source": "x"}, "models": ["UDZ05KE5"]}, "K", "k", _e)
-HC.check_params_set({"params_set": {"value": "no_such_set", "source": "x"}, "models": []}, "K", "k", _e)
-HC.check_params_set({"params_set": "nh1_k3", "models": ["UDZ03KE5"]}, "K3", "k3", _e)
-assert len(_e) == 3 and "not Models of series K" in _e[0] and "no file" in _e[1] and "source" in _e[2], _e
+assert not any("params_set" in s for s in HC.load_series().values())    # the current set is the round's, not the Series file's
+_cov = sum(len(CUR.set_models(p)) for p in CUR.sets().values())
+assert _cov == 37, _cov                                                 # R0 covers every Fittable Model
 assert set(R.maps_codes("ready", "J")) | set(R.maps_codes("ready", "L")) >= set(shipped)
 print("check_model ok")
 
@@ -136,10 +132,10 @@ for pt in ((30.0, -10.0, 20.0, 50, 6), (50.0, 0.0, 30.0, 75, 12), (60.0, 10.0, 4
 _pw = BM.M.power
 try:
     BM.M.power = lambda par, q, air, tw, rh, sh, **k: (0.01, q, 0.0)            # a cell with COP far above the cap
-    BM._init(os.path.join(ROOT, "tools/modelbuild/simple/params/svp3_j_a.json"), 20.0)
+    BM._init(os.path.join(ROOT, "tools/modelbuild/studies/params/svp3_j_a.json"), 20.0)
     q, e = BM.point("MDC07J3E5", 30.0, 30.0, 15.0, 80.0, 12.0)
     assert abs(e - q / 20.0) < 1e-12, (q, e)                                   # heat kept, elec = heat / 20
-    BM._init(os.path.join(ROOT, "tools/modelbuild/simple/params/svp3_j_a.json"), None)
+    BM._init(os.path.join(ROOT, "tools/modelbuild/studies/params/svp3_j_a.json"), None)
     assert BM.point("MDC07J3E5", 30.0, 30.0, 15.0, 80.0, 12.0)[1] == 0.01       # no cap configured: unchanged
 finally:
     BM.M.power = _pw

@@ -49,7 +49,7 @@ par = {"fs_WDG07LE5": 1.2, "fan_tie": 1.5, "fan_tie_pair": ["WDG07LE5", "WDG09LE
 assert abs(M.rpm(par, 40.0, 0.0, "WDG09LE5") - 1.5 * M.rpm(par, 40.0, 0.0, "WDG07LE5")) < 1e-9
 
 # ---- --base: the base set fixed, only the new Model's own parameters free
-base = M.load_params(os.path.join(ROOT, "tools/modelbuild/simple/params/sva19_kmA.json"))
+base = M.load_params(os.path.join(ROOT, "tools/modelbuild/studies/params/sva19_kmA.json"))
 free, fixed = M.base_split(base, ["MDC05J3E5", "MDC07J3E5"], J,
                            {"ks", "pfac", "fs_MDC07J3E5", "fs_MDC09J3E5", "off_MDC09J3E5"}, {"b": 3.0, "_fixed": ("fw",)})
 assert free == {"fs_MDC09J3E5", "off_MDC09J3E5"}, free
@@ -65,24 +65,26 @@ for bad in ({"ks"}, set()):
     except SystemExit:
         pass
 
-# ---- check_model: which case and the round to write
+# ---- check_model: which case and the round to write (a current round of only the J set: the L is a new Series)
 import json, shutil, tempfile
-_P = CM.PARAMS                                                   # only the J sets: the L is a new Series
+from tools.modelbuild import current as CUR
+_P, _sets = CM.PARAMS, CUR.sets
 CM.PARAMS = tempfile.mkdtemp(dir=os.path.join(ROOT, "tools/modelbuild/simple"))
 shutil.copy(os.path.join(_P, "sva19_kmA.json"), CM.PARAMS)
+CUR.sets = lambda name=None: {"J": os.path.join(CM.PARAMS, "sva19_kmA.json")}
 try:
     case, body = CM.fit_plan("WDG07LE5", "SVX")
 finally:
     shutil.rmtree(CM.PARAMS)
     CM.PARAMS = _P
 assert case == "new Series" and '--models WDG05LE5,WDG07LE5,WDG09LE5' in body and 'round: "SVX"' in body and "--base" not in body
-import json, shutil, tempfile                                   # a J set without the 9J: the 9J is one Model added
-tmp = tempfile.mkdtemp(dir=os.path.join(ROOT, "tools/modelbuild/simple"))
+tmp = tempfile.mkdtemp(dir=os.path.join(ROOT, "tools/modelbuild/simple"))    # a J set without the 9J: one Model added
 try:
     d = json.load(open(os.path.join(CM.PARAMS, "sva19_kmA.json")))
     d["models"] = ["MDC05J3E5", "MDC07J3E5"]
     json.dump(d, open(os.path.join(tmp, "sva19_kmA.json"), "w"))
     CM.PARAMS = tmp
+    CUR.sets = lambda name=None: {"J": os.path.join(tmp, "sva19_kmA.json")}
     assert [r for r in CM.check("MDC09J3E5") if r[0] == "fitted"][0][2].startswith("add Model")
     case, body = CM.fit_plan("MDC09J3E5", "SVX9")
     assert case == "add Model" and "--base tools/modelbuild/simple/" in body and "/sva19_kmA.json" in body, body
@@ -90,6 +92,9 @@ try:
     assert "--fan-tie" not in body
 finally:
     shutil.rmtree(tmp)
+    CM.PARAMS, CUR.sets = _P, _sets
+# a set of the current round points back to the study it came from (its flags)
+assert CM._study_of("tools/modelbuild/rounds/R0/params/K3.json") == "tools/modelbuild/studies/params/nh1_k3.json"
 print("simple series-generic fit ok")
 
 # ---- the L fan curve (Series file) and the per-Model air flow (--model-airflow)
@@ -106,7 +111,7 @@ print("L fan curve and air flow ok")
 M.apply_series("J")
 M.OPT.update(dedupe=True, max_steps="file", pin_max="below", pin_max_models=["MDC05J3E5"], km_fix=True, skip_low=True,
              pin_above=1.9, pin_plaus=1.3)
-par = M.load_params(os.path.join(ROOT, "tools/modelbuild/simple/params/sva19_kmA.json"))
+par = M.load_params(os.path.join(ROOT, "tools/modelbuild/studies/params/sva19_kmA.json"))
 pts = sorted([x for x in M.load_points(J) if x["src"] in ("kmod", "pan")], key=lambda x: x["q"])[:12]
 M.OPT["min_floor"] = False
 old = M.residuals(par, pts, 5.0)
@@ -148,7 +153,7 @@ print("fit max models ok")
 M.apply_series("J")
 M.OPT.update(dedupe=True, max_steps="file", pin_max="below", pin_max_models=["MDC05J3E5"], km_fix=True, skip_low=False,
              pin_above=1.9, pin_plaus=1.3, fit_max_models=[], min_floor=True)
-par = M.load_params(os.path.join(ROOT, "tools/modelbuild/simple/params/sva19_kmA.json"))
+par = M.load_params(os.path.join(ROOT, "tools/modelbuild/studies/params/sva19_kmA.json"))
 pts = sorted([x for x in M.load_points(J) if x["src"] in ("kmod", "pan")], key=lambda x: -x["q"])[:12]
 M.OPT["max_ceiling"] = False
 old = M.residuals(par, pts, 5.0)
@@ -171,7 +176,7 @@ assert "fan_sc" in names and unpack([0.04, 0.8, 0.3, 0.45, 0.2, 2.0])["fan_sc"] 
 print("fan curve scale ok")
 
 # ---- --free kleak: speed-independent leak; kleak 0 reproduces the set exactly, > 0 costs most at low Hz + high lift
-_pj = M.load_params("tools/modelbuild/simple/params/svk1_j_A.json")
+_pj = M.load_params("tools/modelbuild/studies/params/svk1_j_A.json")
 M.apply_series(M.series_of(["MDC07J3E5"]))
 _cop = lambda p_, q, ta, tw: q / M.power(p_, q, ta, tw, 0.8, model="MDC07J3E5")[0]
 assert _cop(_pj, 2.0, 7, 35) == _cop(dict(_pj, kleak=0.0), 2.0, 7, 35)

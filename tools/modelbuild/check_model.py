@@ -14,8 +14,8 @@ Build (build_maps.py can solve the map):
   operating range  the Series file's operating_range.heating: outdoor_c, outlet_c, flow_lpm (min and max)
   frequency range  frequency_limits rows with min_hz and max_hz (the map's frequency axis)
   table points     Panasonic and/or HP KEYMARK points in the Model file (table_points.py / keymark.py)
-  fitted           the Series' current parameter set (its Series file's params_set, simple/params/<name>.json)
-                   includes the Model (its "models"); a Series without params_set: the first set that does
+  fitted           the current Fit round's set of the Model's Series includes it (config/current_round.yaml,
+                   rounds/<ROUND>/round.yaml; ADR-0011)
 Ship (map_manifest.py puts it in the integration's manifest, so HeishaOpt steers it):
   max frequency    map_manifest.has_frequency_limits: frequency_max_steps, or max_hz at 3 grid points or more
   HeishaMon name   heishamon_models.yaml (outdoor_code / same_as) or the Model file's heishamon_codes
@@ -32,8 +32,8 @@ from . import core
 from .map_manifest import OUT as MANIFEST, VALIDATION, has_frequency_limits
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-PARAMS = os.path.join(HERE, 'simple', 'params')
-ROUNDS = os.path.join(HERE, 'config', 'rounds')
+PARAMS = os.path.join(HERE, 'studies', 'params')       # the parameter sets of studies (before ADR-0011)
+ROUNDS = os.path.join(HERE, 'studies', 'rounds')
 TEMPLATES = os.path.join(HERE, 'config', 'round_templates')
 BUILD = ('model file', 'valid', 'operating range', 'frequency range', 'table points', 'fitted')
 SHIP = ('max frequency', 'HeishaMon name')
@@ -49,12 +49,13 @@ def series_codes(series: str) -> list[str]:
 
 
 def current_set(series: str) -> str | None:
-    """The Series' current parameter set (its Series file's params_set: the set the latest round kept), as a path
-    relative to the repository; None when the Series file declares none or the file is not in PARAMS."""
-    s = _hc().load_series().get(series) or {}
-    name = _hc().value(s.get('params_set'))
-    fn = os.path.join(PARAMS, f'{name}.json') if name else None
-    return _rel(fn) if fn and os.path.exists(fn) else None
+    """The Series' parameter set in the current Fit round (ADR-0011), relative to the repository; None without."""
+    return _cur().series_set(series)
+
+
+def _cur():
+    from . import current
+    return current
 
 
 def _set_models(rel: str) -> list[str]:
@@ -63,16 +64,12 @@ def _set_models(rel: str) -> list[str]:
 
 
 def fitted_set(code: str, series: str) -> str | None:
-    """The parameter set a Model is fitted in: its Series' current set when that includes it (None when it does not);
-    without a current set, the first set in PARAMS that includes it."""
-    cur = current_set(series)
-    if cur:
-        return cur if code in _set_models(cur) else None
-    return fitted_codes().get(code)
+    """The current Fit round's parameter set that fitted this Model; None when the round does not cover it."""
+    return _cur().model_set(code)
 
 
 def fitted_codes() -> dict[str, str]:
-    """Model code → the parameter file (simple/params/*.json) whose fit included it."""
+    """Model code → the study parameter file (studies/params/*.json) whose fit included it."""
     out = {}
     for fn in sorted(glob.glob(os.path.join(PARAMS, '*.json'))):
         with open(fn, encoding='utf-8') as f:
@@ -86,8 +83,8 @@ def _rel(path: str) -> str:
 
 
 def series_base(series: str, exclude: str | None = None) -> str | None:
-    """The parameter set a new Model of this Series is added to (--base): the Series' current set (params_set) when it
-    covers Models of the Series other than `exclude`; else a simple/params file whose fit covered Models of the Series
+    """The parameter set a new Model of this Series is added to (--base): the Series' set in the current Fit round when it
+    covers Models of the Series other than `exclude`; else a studies/params file whose fit covered Models of the Series
     (other than `exclude`). Preferred: the one a map round builds from, then the one covering the most Models, then the
     name."""
     codes = set(series_codes(series)) - {exclude}
@@ -110,9 +107,22 @@ def series_base(series: str, exclude: str | None = None) -> str | None:
     return _rel(best[1]) if best else None
 
 
+def _study_of(base: str) -> str:
+    """A Fit round's set (rounds/<R>/params/<SERIES>.json) → the study set it was taken from (its round.yaml "from"),
+    whose round file holds the flags; any other path unchanged."""
+    parts = base.replace(os.sep, '/').split('/')
+    if 'rounds' in parts and parts[-2:-1] == ['params']:
+        rnd = parts[parts.index('rounds') + 1]
+        for e in _cur().round_doc(rnd).get('sets') or []:
+            if e.get('params') == 'params/' + parts[-1] and e.get('from'):
+                return e['from']
+    return base
+
+
 def _base_flags(base: str) -> str:
     """The fit flags of the round job that made a parameter set (params/<round>_<variant>.json ← rounds/<ROUND>.yaml job
     <ROUND>-<variant>), without --models / --fan-tie*; '' when not found."""
+    base = _study_of(base)
     stem = os.path.basename(base)[:-5]
     rnd, _, var = stem.partition('_')
     fn = os.path.join(ROUNDS, rnd.upper() + '.yaml')
@@ -233,8 +243,7 @@ def check(code: str) -> list[tuple[str, bool, str]]:
                 'add table_points: python -m tools.modelbuild.table_points / python -m tools.modelbuild.keymark'))
     fit = fitted_set(code, sid)
     if fit:
-        out.append(('fitted', True, fit if current_set(sid) else
-                    f'{fit} (series/{sid}.yaml declares no params_set: the first set that includes the Model)'))
+        out.append(('fitted', True, fit))
     else:
         case = 'add Model' if series_base(sid, exclude=code) else 'new Series'
         out.append(('fitted', False, f'{case}: write the round with python -m tools.modelbuild.check_model {code} '
@@ -284,11 +293,11 @@ def main(argv=None) -> int:
     ap.add_argument('code', nargs='?')
     ap.add_argument('--series')
     ap.add_argument('--all', action='store_true')
-    ap.add_argument('--round', metavar='NAME', help='with a code: print the fit round to write (config/rounds/NAME.yaml)')
+    ap.add_argument('--round', metavar='NAME', help='with a code: print the fit round to write (studies/rounds/NAME.yaml)')
     a = ap.parse_args(argv)
     if a.code and a.round:
         case, body = fit_plan(a.code, a.round)
-        print(f'# {a.code}: {case} -> tools/modelbuild/config/rounds/{a.round}.yaml\n' + body, end='')
+        print(f'# {a.code}: {case} -> tools/modelbuild/studies/rounds/{a.round}.yaml\n' + body, end='')
         return 0
     if a.code:
         rows = check(a.code)

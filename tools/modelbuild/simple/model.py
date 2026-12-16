@@ -230,7 +230,7 @@ def base_split(base: dict, base_models, models, free: set, fixed: dict) -> tuple
 @functools.lru_cache(maxsize=None)
 
 def load_params(fn: str) -> dict:
-    """The parameter set of a fit result file (simple/params/*.json: its "params")."""
+    """The parameter set of a fit result file (studies/params/*.json: its "params")."""
     par = json.load(open(fn))['params']
     if isinstance(par.get('cv_range'), list):
         par['cv_range'] = tuple(par['cv_range'])

@@ -1,0 +1,49 @@
+# Round SVK1V (13 Dec 2026, owner): validation of the SVK1 sets (KEYMARK only, hzs = 1, no maximum; A, the only
+# variant) on the public units as SVA19V (weather air, S0, full slots): J on the 7J units, L one job per Model (09 with
+# and without unit 429). Compare with SVL4LV (svl4_jm7_kmB, svl4_l_cv1_kmB).
+round: "SVK1V"
+note: "SVK1V (13 Dec 2026): validation of svk1_j_A and svk1_l_A."
+series: "L"
+rows: 0
+outer: 1
+jobs:
+  - name: "SVK1V-J"
+    module: "validate_oem"
+    units: [159, 548, 607, 731]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/studies/params/svk1_j_A.json --model MDC07J3E5 --air wx --start-opts S0 --full-slots"
+    extra: ""
+  - name: "SVK1V-WDG05LE5"
+    module: "validate_oem"
+    units: [644, 648]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/studies/params/svk1_l_A.json --model WDG05LE5 --air wx --start-opts S0 --full-slots"
+    extra: ""
+  - name: "SVK1V-WDG07LE5"
+    module: "validate_oem"
+    units: [405]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/studies/params/svk1_l_A.json --model WDG07LE5 --air wx --start-opts S0 --full-slots"
+    extra: ""
+  - name: "SVK1V-WDG09LE5"
+    module: "validate_oem"
+    units: [429, 672, 936]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/studies/params/svk1_l_A.json --model WDG09LE5 --air wx --start-opts S0 --full-slots"
+    extra: ""
+  - name: "SVK1V-WDG09LE5-no429"
+    module: "validate_oem"
+    units: [672, 936]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/studies/params/svk1_l_A.json --model WDG09LE5 --air wx --start-opts S0 --full-slots"
+    extra: ""

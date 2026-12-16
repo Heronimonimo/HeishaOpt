@@ -1,0 +1,107 @@
+# Round R0 (ADR-0011, 16 Dec 2026): assembled without refitting from the 13 parameter sets current before the switch
+# (each Series file's params_set). Every set is a copy of the study set named in "from"; "kept" is why it was current.
+name: "R0"
+kind: "assembled"
+date: "2026-12-16"
+sets:
+  - series: "HS12"
+    params: "params/HS12.json"
+    from: "tools/modelbuild/studies/params/h2_hs12_t.json"
+    round: "H1"
+    kept: "round H1 (16 Dec 2026): the H generation with KEYMARK, refitted under the maxima"
+  - series: "J"
+    params: "params/J.json"
+    from: "tools/modelbuild/studies/params/nh1_j.json"
+    round: "NH1"
+    kept: "round NH1 (15 Dec 2026): every Series refitted without hzs, defrosts as heat lost"
+  - series: "JS"
+    params: "params/JS.json"
+    from: "tools/modelbuild/studies/params/ub1_js.json"
+    round: "UB1"
+    kept: "round UB1 (15 Dec 2026): the split J 7/9 kW with the owner step below -10 C as an upper bound"
+  - series: "JS5"
+    params: "params/JS5.json"
+    from: "tools/modelbuild/studies/params/nh1_js5.json"
+    round: "NH1"
+    kept: "round NH1 (15 Dec 2026): every Series refitted without hzs, defrosts as heat lost"
+  - series: "K"
+    params: "params/K.json"
+    from: "tools/modelbuild/studies/params/nh1_k.json"
+    round: "NH1"
+    kept: "round NH1 (15 Dec 2026): every Series refitted without hzs, defrosts as heat lost; its maxima fitted"
+  - series: "K3"
+    params: "params/K3.json"
+    from: "tools/modelbuild/studies/params/nh1_k3.json"
+    round: "NH1"
+    kept: "round NH1 (15 Dec 2026); kept by round K3M1 (16 Dec 2026: a refit under the fitted maxima is the same)"
+  - series: "L"
+    params: "params/L.json"
+    from: "tools/modelbuild/studies/params/nh1_l.json"
+    round: "NH1"
+    kept: "round NH1 (15 Dec 2026): every Series refitted without hzs, defrosts as heat lost"
+  - series: "TC"
+    params: "params/TC.json"
+    from: "tools/modelbuild/studies/params/nh1_tc.json"
+    round: "NH1"
+    kept: "round NH1 (15 Dec 2026): every Series refitted without hzs, defrosts as heat lost"
+  - series: "TC16"
+    params: "params/TC16.json"
+    from: "tools/modelbuild/studies/params/nh1_tc16.json"
+    round: "NH1"
+    kept: "round NH1 (15 Dec 2026): every Series refitted without hzs, defrosts as heat lost"
+  - series: "TCH"
+    params: "params/TCH.json"
+    from: "tools/modelbuild/studies/params/h2_tch_t.json"
+    round: "H1"
+    kept: "round H1 (16 Dec 2026): the H generation with KEYMARK, refitted under the maxima"
+  - series: "TCHS"
+    params: "params/TCHS.json"
+    from: "tools/modelbuild/studies/params/h2_tchs_t.json"
+    round: "H1"
+    kept: "round H1 (16 Dec 2026): the H generation with KEYMARK, refitted under the maxima"
+  - series: "TCHS16"
+    params: "params/TCHS16.json"
+    from: "tools/modelbuild/studies/params/h2_tchs16_t.json"
+    round: "H1"
+    kept: "round H1 (16 Dec 2026): the H generation with KEYMARK, refitted under the maxima"
+  - series: "TCK"
+    params: "params/TCK.json"
+    from: "tools/modelbuild/studies/params/tck1_tck.json"
+    round: "TCK1"
+    kept: "round TCK1 (16 Dec 2026): the T-CAP K split, first fit"
+fitted_max:
+  - model: "UD03JE5"
+    series: "JS5"
+    max_hz_c: 68.5
+    max_hz_m: 55.5
+    max_hz_w: 37.0
+  - model: "UD05JE5"
+    series: "JS5"
+    max_hz_c: 77.5
+    max_hz_m: 73.5
+    max_hz_w: 54.5
+  - model: "UD07JE5"
+    series: "JS"
+    max_hz_c: 63.5
+    max_hz_m: 63.5
+    max_hz_w: 63.5
+  - model: "UD09JE5"
+    series: "JS"
+    max_hz_c: 72.5
+    max_hz_m: 72.5
+    max_hz_w: 72.0
+  - model: "UDZ05KE5"
+    series: "K"
+    max_hz_c: 69.5
+    max_hz_m: 54.0
+    max_hz_w: 42.5
+  - model: "UDZ07KE5"
+    series: "K"
+    max_hz_c: 80.0
+    max_hz_m: 74.0
+    max_hz_w: 74.0
+  - model: "UDZ09KE5"
+    series: "K"
+    max_hz_c: 87.5
+    max_hz_m: 81.0
+    max_hz_w: 78.5

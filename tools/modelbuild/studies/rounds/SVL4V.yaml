@@ -1,0 +1,25 @@
+# Round SVL4V: validation only, for comparison (owner, 12 Dec 2026): the J variant of SVL4 that passed the gate (m7:
+# the 7J's maximum fitted, minimum floor and maximum ceiling, cv 0.01-0.05; A and B), as SVA19V (weather air, S0, full
+# slots) on the public 7J units. sva19_km*.json stay the J's sets; no maps from this.
+round: "SVL4V"
+note: "SVL4V (12 Dec 2026): OEM validation of SVL4-J-m7 A/B, for comparison with SVA19V."
+series: "J"
+rows: 0
+outer: 1
+jobs:
+  - name: "SVL4V-svl4_jm7_kmA-wx"
+    module: "validate_oem"
+    units: [159, 548, 607, 731]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/studies/params/svl4_jm7_kmA.json --model MDC07J3E5 --air wx --start-opts S0 --full-slots"
+    extra: ""
+  - name: "SVL4V-svl4_jm7_kmB-wx"
+    module: "validate_oem"
+    units: [159, 548, 607, 731]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/studies/params/svl4_jm7_kmB.json --model MDC07J3E5 --air wx --start-opts S0 --full-slots"
+    extra: ""
