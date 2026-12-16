@@ -72,7 +72,7 @@ def _tsat_poly(fluid: str | None) -> dict | None:
 
 
 def _standby(m: dict) -> dict | None:
-    """The declared power without the compressor running (HP KEYMARK, EN 14825; table_points / keymark.AUX_POWER), kW:
+    """The declared power without the compressor running (HP KEYMARK, EN 14825; table_points / hw/keymark_data.AUX_POWER), kW:
     standby (p_sb), thermostat-off (p_to: on, compressor stopped, the pump as tested), off mode, crankcase heater."""
     for s in (m.get("table_points") or {}).get("sources") or []:
         if s.get("kind") == "keymark" and s.get("p_sb_w") is not None:

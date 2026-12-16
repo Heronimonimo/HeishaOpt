@@ -126,8 +126,85 @@ def load_series(directory: str = DIR) -> dict[str, dict]:
     return _dir("series", directory)
 
 
-def load_models(directory: str = DIR) -> dict[str, dict]:
+def load_model_files(directory: str = DIR) -> dict[str, dict]:
+    """The Model files as written (hardware values and frequency limits only, ADR-0011)."""
     return _dir("models", directory)
+
+
+def load_model(code: str, directory: str = DIR) -> dict | None:
+    """One Model file with its public data attached (as load_models); None without a file."""
+    path = os.path.join(directory, "models", f"{code}.yaml")
+    if not os.path.exists(path):
+        return None
+    m = _yaml(path)
+    attach_public_data(code, m, os.path.join(os.path.dirname(os.path.abspath(directory)), "data"))
+    return m
+
+
+def load_models(directory: str = DIR) -> dict[str, dict]:
+    """The Model files with their public data attached (ADR-0011; never stored in the Model files): `table_points`
+    ({sources, points}: the Panasonic points of hw/data/panasonic/ and the KEYMARK declared points computed from the
+    raw CSVs in hw/data/keymark/) and the KEYMARK `keymark_exclusions` / `keymark_corrections` of subtypes.yaml."""
+    models = _dir("models", directory)
+    data = os.path.join(os.path.dirname(os.path.abspath(directory)), "data")
+    for code, m in models.items():
+        attach_public_data(code, m, data)
+    return models
+
+
+def _panasonic_sources(data: str) -> dict[str, list[dict]]:
+    path = os.path.join(data, "panasonic", "sources.yaml")
+    out: dict[str, list[dict]] = {}
+    if os.path.exists(path):
+        for s in (_load(path) or {}).get("sources") or []:
+            out.setdefault(s["model"], []).append({"id": s["id"], "kind": "panasonic",
+                                                   **{k: v for k, v in s.items() if k not in ("model", "id")}})
+    return out
+
+
+def _num(x: str):
+    v = float(x)
+    return int(v) if v == int(v) and "." not in x and "e" not in x.lower() else v
+
+
+def _panasonic_points(data: str, code: str) -> list[dict]:
+    import csv
+    path = os.path.join(data, "panasonic", f"{code}.csv")
+    if not os.path.exists(path):
+        return []
+    with open(path, encoding="utf-8", newline="") as f:
+        return [{"src": r["src"], "outdoor_c": _num(r["outdoor_c"]), "water_c": _num(r["water_c"]),
+                 "heat_kw": float(r["heat_kw"]), "elec_kw": float(r["elec_kw"])}
+                for r in csv.DictReader(f) if r.get("mode", "heating") == "heating"]
+
+
+_PAN: dict = {}
+
+
+def attach_public_data(code: str, m: dict, data: str) -> None:
+    """Attach a Model's table points, KEYMARK exclusions and corrections from the data files (in place)."""
+    from . import keymark_data as KD
+    key = (data, os.path.getmtime(os.path.join(data, "panasonic", "sources.yaml"))
+           if os.path.exists(os.path.join(data, "panasonic", "sources.yaml")) else 0)
+    if key not in _PAN:
+        _PAN.clear()
+        _PAN[key] = _panasonic_sources(data)
+    srcs = [dict(s) for s in _PAN[key].get(code, [])]
+    pts = _panasonic_points(data, code) if srcs else []
+    m["table_points"] = {"sources": srcs, "points": pts}
+    kdir = os.path.join(data, "keymark")
+    if os.path.exists(os.path.join(kdir, "subtypes.yaml")):
+        r = KD.points_for(code, panasonic_tables(m), kdir)
+        if r:
+            m["table_points"]["sources"].append(r[0])
+            m["table_points"]["points"].extend(r[1])
+        exc, corr = KD.model_rules(code, kdir)
+        if exc:
+            m["keymark_exclusions"] = exc
+        if corr:
+            m["keymark_corrections"] = corr
+    if not m["table_points"]["sources"]:
+        del m["table_points"]
 
 
 def value(entry):
@@ -424,6 +501,7 @@ def validate(directory: str = DIR) -> list[str]:
     errors: list[str] = []
     try:
         series, models = load_series(directory), load_models(directory)
+        raw = load_model_files(directory)
     except ConfigError as err:
         return [str(err)]
     for sid, s in series.items():
@@ -461,9 +539,12 @@ def validate(directory: str = DIR) -> list[str]:
         _check_block(m, ("capacity_kw", "fan_rated_rpm", "refrigerant_charge_kg", "refrigerant", "constants",
                          "plate_hex", "backup_heater", "pump", "reference_table", "max_input_kw",
                          "max_current_a", "current_limit_a", "fan_cooling_rpm", "en14511_a2w35_heat_kw", "en14511_a2w35_cop"), w, errors)
-        for k in ("heishamon_codes", "top92_labels"):
-            if k in m:
-                errors.append(f"{w}: {k}: HeishaMon identity lives in heishamon_models.yaml (ADR-0011)")
+        for k, where in (("heishamon_codes", "heishamon_models.yaml"), ("top92_labels", "heishamon_models.yaml"),
+                         ("table_points", "hw/data/panasonic and hw/data/keymark"),
+                         ("keymark_exclusions", "hw/data/keymark/subtypes.yaml"),
+                         ("keymark_corrections", "hw/data/keymark/subtypes.yaml")):
+            if k in raw.get(code, {}):
+                errors.append(f"{w}: {k}: lives in {where}, not in the Model file (ADR-0011)")
         check_deice(m.get("deice"), w, errors)
         fl = value((m.get("pump") or {}).get("duty_floor"))
         if fl is not None and (not isinstance(fl, int) or not 0 < fl < 255):

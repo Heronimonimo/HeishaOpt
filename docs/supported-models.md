@@ -5,8 +5,8 @@
 Every heat pump Model HeishaMon supports (43), one row per outdoor / monobloc unit; HeishaOpt steers the first 6.
 
 - **HeishaOpt**: in HeishaOpt's Model catalogue (a unit map ships for it): HeishaOpt steers it.
-- **Panasonic**: Panasonic capacity-table points in the Model file.
-- **KEYMARK**: HP KEYMARK certified data in the Model file.
+- **Panasonic**: Panasonic capacity-table points (`tools/modelbuild/hw/data/panasonic`).
+- **KEYMARK**: HP KEYMARK certified data (`tools/modelbuild/hw/data/keymark`).
 - **Freq. limits**: the maximum compressor frequency per outdoor temperature is known.
 - **OEM validated**: the unit map checked on public metered units of this Model.
 - **User validated**: the unit map checked on a user's own unit (an accepted model report).

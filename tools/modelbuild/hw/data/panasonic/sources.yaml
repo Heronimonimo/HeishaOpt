@@ -1,0 +1,463 @@
+# Panasonic table sources per Model (ADR-0011): one entry per document; the points are <model>.csv here (src = id).
+#   id, document, reference_table (the integration's reference table), name, outdoor_c / water_c (the table's
+#   axes: a cell outside the operating range has no row), conditions, source.
+sources:
+  - model: "MDC05H3E5"
+    id: "panasonic"
+    document: "service manual"
+    reference_table: true
+    name: "WH-MDC05H3E5 (Monobloc H, 5 kW)"
+    outdoor_c: [-15, -7, 2, 7, 12]
+    water_c: [30, 35, 40, 45, 50, 55]
+    conditions: "full load (the maximum capacity at the condition), EN 14511, water ΔT 5 K"
+    source: "Panasonic service manual PAPAMY1709003CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
+  - model: "MDC05J3E5"
+    id: "panasonic"
+    document: "service manual"
+    reference_table: true
+    name: "WH-MDC05J3E5 (Monobloc J, 5 kW)"
+    outdoor_c: [-20, -15, -7, 2, 7, 25]
+    water_c: [25, 35, 45, 55, 60]
+    conditions: "full load (the maximum capacity at the condition), EN 14511, water ΔT 5 K"
+    source: "Panasonic service manual PAPAMY1904027CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
+  - model: "MDC07H3E5"
+    id: "panasonic"
+    document: "service manual"
+    reference_table: true
+    name: "WH-MDC07H3E5 (Monobloc H, 7 kW)"
+    outdoor_c: [-15, -7, 2, 7, 12]
+    water_c: [30, 35, 40, 45, 50, 55]
+    conditions: "full load (the maximum capacity at the condition), EN 14511, water ΔT 5 K"
+    source: "Panasonic service manual PAPAMY1709003CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
+  - model: "MDC07J3E5"
+    id: "panasonic"
+    document: "service manual"
+    reference_table: true
+    name: "WH-MDC07J3E5 (Monobloc J, 7 kW)"
+    outdoor_c: [-20, -15, -7, 2, 7, 25]
+    water_c: [25, 35, 45, 55, 60]
+    conditions: "full load (the maximum capacity at the condition), EN 14511, water ΔT 5 K"
+    source: "Panasonic service manual PAPAMY1904027CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
+  - model: "MDC09H3E5"
+    id: "panasonic"
+    document: "service manual"
+    reference_table: true
+    name: "WH-MDC09H3E5 (Monobloc H, 9 kW)"
+    outdoor_c: [-15, -7, 2, 7, 12]
+    water_c: [30, 35, 40, 45, 50, 55]
+    conditions: "full load (the maximum capacity at the condition), EN 14511, water ΔT 5 K"
+    source: "Panasonic service manual PAPAMY1709003CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
+  - model: "MDC09J3E5"
+    id: "panasonic"
+    document: "service manual"
+    reference_table: true
+    name: "WH-MDC09J3E5 (Monobloc J, 9 kW)"
+    outdoor_c: [-20, -15, -7, 2, 7, 25]
+    water_c: [25, 35, 45, 55, 60]
+    conditions: "full load (the maximum capacity at the condition), EN 14511, water ΔT 5 K"
+    source: "Panasonic service manual PAPAMY1904027CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
+  - model: "MXC09H3E8"
+    id: "panasonic"
+    document: "service manual"
+    reference_table: true
+    name: "WH-MXC09H3E8 (T-CAP monobloc H, 9 kW)"
+    outdoor_c: [-15, -7, 2, 7, 25]
+    water_c: [30, 35, 40, 45, 50, 55]
+    conditions: "full load (the maximum capacity at the condition), EN 14511, water ΔT 5 K"
+    source: "Panasonic service manual PAPAMY1803051CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
+  - model: "MXC09J3E5"
+    id: "panasonic"
+    document: "catalogue"
+    reference_table: true
+    name: "WH-MXC09J3E5 (T-CAP monobloc J, 9 kW)"
+    outdoor_c: [-20, -15, -7, 2, 7, 25]
+    water_c: [25, 35, 45, 55, 60]
+    conditions: "full load (the maximum capacity at the condition), EN 14511, water ΔT 5 K"
+    source: "Panasonic Aquarea range 2025/2026 catalogue, heating capacity tables p.124"
+  - model: "MXC09J3E8"
+    id: "panasonic"
+    document: "service manual"
+    reference_table: true
+    name: "WH-MXC09J3E8 (T-CAP monobloc J, 9 kW)"
+    outdoor_c: [-20, -15, -7, 2, 7, 25]
+    water_c: [25, 35, 45, 55, 60]
+    conditions: "full load (the maximum capacity at the condition), EN 14511, water ΔT 5 K"
+    source: "Panasonic service manual PAPAMY2110029CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
+  - model: "MXC12H9E8"
+    id: "panasonic"
+    document: "service manual"
+    reference_table: true
+    name: "WH-MXC12H9E8 (T-CAP monobloc H, 12 kW)"
+    outdoor_c: [-15, -7, 2, 7, 25]
+    water_c: [30, 35, 40, 45, 50, 55]
+    conditions: "full load (the maximum capacity at the condition), EN 14511, water ΔT 5 K"
+    source: "Panasonic service manual PAPAMY1803051CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
+  - model: "MXC12J6E5"
+    id: "panasonic"
+    document: "catalogue"
+    reference_table: true
+    name: "WH-MXC12J6E5 (T-CAP monobloc J, 12 kW)"
+    outdoor_c: [-20, -15, -7, 2, 7, 25]
+    water_c: [25, 35, 45, 55, 60]
+    conditions: "full load (the maximum capacity at the condition), EN 14511, water ΔT 5 K"
+    source: "Panasonic Aquarea range 2025/2026 catalogue, heating capacity tables p.124"
+  - model: "MXC12J9E8"
+    id: "panasonic"
+    document: "service manual"
+    reference_table: true
+    name: "WH-MXC12J9E8 (T-CAP monobloc J, 12 kW)"
+    outdoor_c: [-20, -15, -7, 2, 7, 25]
+    water_c: [25, 35, 45, 55, 60]
+    conditions: "full load (the maximum capacity at the condition), EN 14511, water ΔT 5 K"
+    source: "Panasonic service manual PAPAMY2110029CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
+  - model: "MXC16H9E8"
+    id: "panasonic"
+    document: "service manual"
+    reference_table: true
+    name: "WH-MXC16H9E8 (T-CAP monobloc H, 16 kW)"
+    outdoor_c: [-15, -7, 2, 7, 16, 25]
+    water_c: [30, 35, 40, 45, 50, 55]
+    conditions: "full load (the maximum capacity at the condition), EN 14511, water ΔT 5 K"
+    source: "Panasonic service manual PAPAMY1803051CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
+  - model: "MXC16J9E8"
+    id: "panasonic"
+    document: "catalogue"
+    reference_table: true
+    name: "WH-MXC16J9E8 (T-CAP monobloc J, 3-phase, 16 kW)"
+    outdoor_c: [-20, -15, -7, 2, 7, 25]
+    water_c: [25, 35, 45, 55, 60]
+    conditions: "full load (the maximum capacity at the condition), EN 14511, water ΔT 5 K"
+    source: "Panasonic Aquarea range 2025/2026 catalogue, heating capacity tables p.124; the same table in service manual PAPAMY2112029CE p.201 (19.2 Heating Capacity Table)"
+  - model: "UD03HE5"
+    id: "panasonic"
+    document: "service manual"
+    reference_table: true
+    name: "WH-UD03HE5 (split H outdoor unit, 3.2 kW)"
+    outdoor_c: [-15, -7, 2, 7, 16, 25]
+    water_c: [30, 35, 40, 45, 50, 55]
+    conditions: "full load (the maximum capacity at the condition), EN 14511, water ΔT 5 K"
+    source: "Panasonic service manual PAPAMY1703036CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
+  - model: "UD03JE5"
+    id: "panasonic"
+    document: "service manual"
+    reference_table: true
+    name: "WH-UD03JE5 (split J outdoor unit, 3.2 kW)"
+    outdoor_c: [-20, -15, -7, 2, 7, 25]
+    water_c: [25, 35, 45, 55, 60]
+    conditions: "full load (the maximum capacity at the condition), EN 14511, water ΔT 5 K"
+    source: "Panasonic service manual PAPAMY1905037CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
+  - model: "UD05HE5"
+    id: "panasonic"
+    document: "service manual"
+    reference_table: true
+    name: "WH-UD05HE5 (split H outdoor unit, 5 kW)"
+    outdoor_c: [-15, -7, 2, 7, 16, 25]
+    water_c: [30, 35, 40, 45, 50, 55]
+    conditions: "full load (the maximum capacity at the condition), EN 14511, water ΔT 5 K"
+    source: "Panasonic service manual PAPAMY1703036CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
+  - model: "UD05JE5"
+    id: "panasonic"
+    document: "service manual"
+    reference_table: true
+    name: "WH-UD05JE5 (split J outdoor unit, 5 kW)"
+    outdoor_c: [-20, -15, -7, 2, 7, 25]
+    water_c: [25, 35, 45, 55, 60]
+    conditions: "full load (the maximum capacity at the condition), EN 14511, water ΔT 5 K"
+    source: "Panasonic service manual PAPAMY1905037CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
+  - model: "UD07HE5"
+    id: "panasonic"
+    document: "service manual"
+    reference_table: true
+    name: "WH-UD07HE5 (split H outdoor unit, 7 kW)"
+    outdoor_c: [-15, -7, 2, 7, 25]
+    water_c: [35, 40, 45, 50, 55]
+    conditions: "full load (the maximum capacity at the condition), EN 14511, water ΔT 5 K"
+    source: "Panasonic service manual PAPAMY1703036CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
+  - model: "UD07JE5"
+    id: "panasonic"
+    document: "service manual"
+    reference_table: true
+    name: "WH-UD07JE5 (split J outdoor unit, 7 kW)"
+    outdoor_c: [-20, -15, -7, 2, 7, 25]
+    water_c: [25, 35, 45, 55, 60]
+    conditions: "full load (the maximum capacity at the condition), EN 14511, water ΔT 5 K"
+    source: "Panasonic service manual PAPAMY1905037CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
+  - model: "UD09HE5"
+    id: "panasonic"
+    document: "service manual"
+    reference_table: true
+    name: "WH-UD09HE5 (split H outdoor unit, 9 kW)"
+    outdoor_c: [-15, -7, 2, 7, 25]
+    water_c: [35, 40, 45, 50, 55]
+    conditions: "full load (the maximum capacity at the condition), EN 14511, water ΔT 5 K"
+    source: "Panasonic service manual PAPAMY1703036CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
+  - model: "UD09HE8"
+    id: "panasonic"
+    document: "service manual"
+    reference_table: true
+    name: "WH-UD09HE8 (split H outdoor unit, 3-phase, 9 kW)"
+    outdoor_c: [-15, -7, 2, 7, 25]
+    water_c: [30, 35, 40, 45, 50, 55]
+    conditions: "full load (the maximum capacity at the condition), EN 14511, water ΔT 5 K"
+    source: "Panasonic service manual PAPAMY1611081CE, PAPAMY1711064CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
+  - model: "UD09JE5"
+    id: "panasonic"
+    document: "service manual"
+    reference_table: true
+    name: "WH-UD09JE5 (split J outdoor unit, 9 kW)"
+    outdoor_c: [-20, -15, -7, 2, 7, 25]
+    water_c: [25, 35, 45, 55, 60]
+    conditions: "full load (the maximum capacity at the condition), EN 14511, water ΔT 5 K"
+    source: "Panasonic service manual PAPAMY1905037CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
+  - model: "UD12HE5"
+    id: "panasonic"
+    document: "service manual"
+    reference_table: true
+    name: "WH-UD12HE5 (split H outdoor unit, 12 kW)"
+    outdoor_c: [-15, -7, 2, 7, 25]
+    water_c: [30, 35, 40, 45, 50, 55]
+    conditions: "full load (the maximum capacity at the condition), EN 14511, water ΔT 5 K"
+    source: "Panasonic service manual PAPAMY2104016CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
+  - model: "UD12HE8"
+    id: "panasonic"
+    document: "service manual"
+    reference_table: true
+    name: "WH-UD12HE8 (split H outdoor unit, 3-phase, 12 kW)"
+    outdoor_c: [-15, -7, 2, 7, 25]
+    water_c: [30, 35, 40, 45, 50, 55]
+    conditions: "full load (the maximum capacity at the condition), EN 14511, water ΔT 5 K"
+    source: "Panasonic service manual PAPAMY1611081CE, PAPAMY1711064CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
+  - model: "UD16HE5"
+    id: "panasonic"
+    document: "service manual"
+    reference_table: true
+    name: "WH-UD16HE5 (split H outdoor unit, 16 kW)"
+    outdoor_c: [-15, -7, 2, 7, 25]
+    water_c: [30, 35, 40, 45, 50, 55]
+    conditions: "full load (the maximum capacity at the condition), EN 14511, water ΔT 5 K"
+    source: "Panasonic service manual PAPAMY2104016CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
+  - model: "UD16HE8"
+    id: "panasonic"
+    document: "service manual"
+    reference_table: true
+    name: "WH-UD16HE8 (split H outdoor unit, 3-phase, 16 kW)"
+    outdoor_c: [-15, -7, 2, 7, 25]
+    water_c: [30, 35, 40, 45, 50, 55]
+    conditions: "full load (the maximum capacity at the condition), EN 14511, water ΔT 5 K"
+    source: "Panasonic service manual PAPAMY1611081CE, PAPAMY1711064CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py); misprint corrected: A25/W35 input 2690 W (PAPAMY1711064CE prints 2960; PAPAMY1611081CE 2690)"
+  - model: "UDZ03KE5"
+    id: "panasonic"
+    document: "service manual"
+    reference_table: true
+    name: "WH-UDZ03KE5 (split K outdoor unit, 3.2 kW)"
+    outdoor_c: [-20, -15, -7, 2, 7, 25]
+    water_c: [25, 35, 45, 55, 60]
+    conditions: "full load (the maximum capacity at the condition), EN 14511, water ΔT 5 K"
+    source: "Panasonic service manual PAPAMY2306062CE, PAPAMY2302047CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
+  - model: "UDZ05KE5"
+    id: "panasonic"
+    document: "service manual"
+    reference_table: true
+    name: "WH-UDZ05KE5 (split K outdoor unit, 5 kW)"
+    outdoor_c: [-20, -15, -7, 2, 7, 25]
+    water_c: [35, 45, 55, 60]
+    conditions: "full load (the maximum capacity at the condition), EN 14511, water ΔT 5 K"
+    source: "Panasonic service manual PAPAMY2306062CE, PAPAMY2302047CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
+  - model: "UDZ07KE5"
+    id: "panasonic"
+    document: "service manual"
+    reference_table: true
+    name: "WH-UDZ07KE5 (split K outdoor unit, 7 kW)"
+    outdoor_c: [-20, -15, -7, 2, 7, 25]
+    water_c: [35, 45, 55, 60]
+    conditions: "full load (the maximum capacity at the condition), EN 14511, water ΔT 5 K"
+    source: "Panasonic service manual PAPAMY2306062CE, PAPAMY2302047CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
+  - model: "UDZ09KE5"
+    id: "panasonic"
+    document: "service manual"
+    reference_table: true
+    name: "WH-UDZ09KE5 (split K outdoor unit, 9 kW)"
+    outdoor_c: [-20, -15, -7, 2, 7, 25]
+    water_c: [35, 45, 55, 60]
+    conditions: "full load (the maximum capacity at the condition), EN 14511, water ΔT 5 K"
+    source: "Panasonic service manual PAPAMY2306062CE, PAPAMY2302047CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
+  - model: "UQ09HE8"
+    id: "panasonic"
+    document: "service manual"
+    reference_table: true
+    name: "WH-UQ09HE8 (T-CAP Super Quiet split H outdoor unit, 3-phase, 9 kW)"
+    outdoor_c: [-15, -7, 2, 7, 25]
+    water_c: [30, 35, 40, 45, 50, 55]
+    conditions: "full load (the maximum capacity at the condition), EN 14511, water ΔT 5 K"
+    source: "Panasonic service manual PAPAMY1611081CE, PAPAMY1711064CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
+  - model: "UQ12HE8"
+    id: "panasonic"
+    document: "service manual"
+    reference_table: true
+    name: "WH-UQ12HE8 (T-CAP Super Quiet split H outdoor unit, 3-phase, 12 kW)"
+    outdoor_c: [-15, -7, 2, 7, 25]
+    water_c: [30, 35, 40, 45, 50, 55]
+    conditions: "full load (the maximum capacity at the condition), EN 14511, water ΔT 5 K"
+    source: "Panasonic service manual PAPAMY1611081CE, PAPAMY1711064CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
+  - model: "UQ16HE8"
+    id: "panasonic"
+    document: "service manual"
+    reference_table: true
+    name: "WH-UQ16HE8 (T-CAP Super Quiet split H outdoor unit, 3-phase, 16 kW)"
+    outdoor_c: [-15, -7, 2, 7, 16, 25]
+    water_c: [30, 35, 40, 45, 50, 55]
+    conditions: "full load (the maximum capacity at the condition), EN 14511, water ΔT 5 K"
+    source: "Panasonic service manual PAPAMY1611081CE, PAPAMY1711064CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
+  - model: "UX09HE5"
+    id: "panasonic"
+    document: "service manual"
+    reference_table: true
+    name: "WH-UX09HE5 (T-CAP split H outdoor unit, 1-phase, 9 kW)"
+    outdoor_c: [-15, -7, 2, 7, 25]
+    water_c: [30, 35, 40, 45, 50, 55]
+    conditions: "full load (the maximum capacity at the condition), EN 14511, water ΔT 5 K"
+    source: "Panasonic service manual PAPAMY2104016CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
+  - model: "UX09HE8"
+    id: "panasonic"
+    document: "service manual"
+    reference_table: true
+    name: "WH-UX09HE8 (T-CAP split H outdoor unit, 3-phase, 9 kW)"
+    outdoor_c: [-15, -7, 2, 7, 25]
+    water_c: [30, 35, 40, 45, 50, 55]
+    conditions: "full load (the maximum capacity at the condition), EN 14511, water ΔT 5 K"
+    source: "Panasonic service manual PAPAMY1611081CE, PAPAMY1711064CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
+  - model: "UX12HE5"
+    id: "panasonic"
+    document: "service manual"
+    reference_table: true
+    name: "WH-UX12HE5 (T-CAP split H outdoor unit, 1-phase, 12 kW)"
+    outdoor_c: [-15, -7, 2, 7, 25]
+    water_c: [30, 35, 40, 45, 50, 55]
+    conditions: "full load (the maximum capacity at the condition), EN 14511, water ΔT 5 K"
+    source: "Panasonic service manual PAPAMY2104016CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
+  - model: "UX12HE8"
+    id: "panasonic"
+    document: "service manual"
+    reference_table: true
+    name: "WH-UX12HE8 (T-CAP split H outdoor unit, 3-phase, 12 kW)"
+    outdoor_c: [-15, -7, 2, 7, 25]
+    water_c: [30, 35, 40, 45, 50, 55]
+    conditions: "full load (the maximum capacity at the condition), EN 14511, water ΔT 5 K"
+    source: "Panasonic service manual PAPAMY1611081CE, PAPAMY1711064CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
+  - model: "UX16HE8"
+    id: "panasonic"
+    document: "service manual"
+    reference_table: true
+    name: "WH-UX16HE8 (T-CAP split H outdoor unit, 3-phase, 16 kW)"
+    outdoor_c: [-15, -7, 2, 7, 16, 25]
+    water_c: [30, 35, 40, 45, 50, 55]
+    conditions: "full load (the maximum capacity at the condition), EN 14511, water ΔT 5 K"
+    source: "Panasonic service manual PAPAMY1611081CE, PAPAMY1711064CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
+  - model: "UXZ09KE5"
+    id: "panasonic"
+    document: "catalogue"
+    reference_table: true
+    name: "WH-UXZ09KE5 (T-CAP split K outdoor unit, 9 kW)"
+    outdoor_c: [-20, -15, -7, 2, 7, 25]
+    water_c: [35, 45, 55, 60]
+    conditions: "full load (the maximum capacity at the condition), EN 14511, water ΔT 5 K"
+    source: "Panasonic Aquarea range 2025/2026 catalogue, heating capacity tables p.127"
+  - model: "UXZ09KE8"
+    id: "panasonic"
+    document: "catalogue"
+    reference_table: true
+    name: "WH-UXZ09KE8 (T-CAP split K outdoor unit, 3-phase, 9 kW)"
+    outdoor_c: [-20, -15, -7, 2, 7, 25]
+    water_c: [35, 45, 55, 60]
+    conditions: "full load (the maximum capacity at the condition), EN 14511, water ΔT 5 K"
+    source: "Panasonic Aquarea range 2025/2026 catalogue, heating capacity tables p.127"
+  - model: "UXZ12KE5"
+    id: "panasonic"
+    document: "catalogue"
+    reference_table: true
+    name: "WH-UXZ12KE5 (T-CAP split K outdoor unit, 12 kW)"
+    outdoor_c: [-20, -15, -7, 2, 7, 25]
+    water_c: [35, 45, 55, 60]
+    conditions: "full load (the maximum capacity at the condition), EN 14511, water ΔT 5 K"
+    source: "Panasonic Aquarea range 2025/2026 catalogue, heating capacity tables p.127"
+  - model: "UXZ12KE8"
+    id: "panasonic"
+    document: "catalogue"
+    reference_table: true
+    name: "WH-UXZ12KE8 (T-CAP split K outdoor unit, 3-phase, 12 kW)"
+    outdoor_c: [-20, -15, -7, 2, 7, 25]
+    water_c: [35, 45, 55, 60]
+    conditions: "full load (the maximum capacity at the condition), EN 14511, water ΔT 5 K"
+    source: "Panasonic Aquarea range 2025/2026 catalogue, heating capacity tables p.127"
+  - model: "WDG05LE5"
+    id: "panasonic"
+    document: "service manual"
+    reference_table: true
+    name: "WH-WDG05LE5 (split L outdoor unit, R290, 5 kW)"
+    outdoor_c: [-25, -20, -15, -7, 2, 7, 25]
+    water_c: [25, 35, 45, 55, 65, 75]
+    conditions: "full load (the maximum capacity at the condition), EN 14511, water ΔT 5 K"
+    source: "Panasonic service manual PAPAMY2307068CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
+  - model: "WDG07LE5"
+    id: "panasonic"
+    document: "service manual"
+    reference_table: true
+    name: "WH-WDG07LE5 (split L outdoor unit, R290, 7 kW)"
+    outdoor_c: [-25, -20, -15, -7, 2, 7, 25]
+    water_c: [25, 35, 45, 55, 65, 75]
+    conditions: "full load (the maximum capacity at the condition), EN 14511, water ΔT 5 K"
+    source: "Panasonic service manual PAPAMY2307068CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
+  - model: "WDG09LE5"
+    id: "panasonic"
+    document: "service manual"
+    reference_table: true
+    name: "WH-WDG09LE5 (split L outdoor unit, R290, 9 kW)"
+    outdoor_c: [-25, -20, -15, -7, 2, 7, 25]
+    water_c: [25, 35, 45, 55, 65, 75]
+    conditions: "full load (the maximum capacity at the condition), EN 14511, water ΔT 5 K"
+    source: "Panasonic service manual PAPAMY2307068CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
+  - model: "WXG09ME5"
+    id: "panasonic"
+    document: "service manual (manualslib text view)"
+    reference_table: false
+    name: "WH-WXG09ME5 (T-CAP M, 9 kW), rating frequency"
+    outdoor_c: [-20, -15, -7, 2, 7]
+    water_c: [25, 35, 45, 55]
+    conditions: "full load (the maximum capacity at the condition), EN 14511, water ΔT 5 K"
+    source: "Panasonic service manual PCZ2503004CE p.299 (heating capacity table, rating frequency; read from the manualslib text view, columns by position: medium confidence)"
+  - model: "WXG09ME8"
+    id: "panasonic"
+    document: "catalogue"
+    reference_table: true
+    name: "WH-WXG09ME8 (T-CAP M, hydraulic split, R290, 9 kW)"
+    outdoor_c: [-25, -20, -15, -7, 2, 7, 25]
+    water_c: [25, 35, 45, 55, 65, 75]
+    conditions: "full load (the maximum capacity at the condition), EN 14511, water ΔT 5 K"
+    source: "Panasonic Aquarea range 2025/2026 catalogue, heating capacity tables p.122"
+  - model: "WXG12ME5"
+    id: "panasonic"
+    document: "catalogue"
+    reference_table: false
+    name: "WH-WXG12ME5 (as the WXG12ME8, catalogue p.122)"
+    outdoor_c: [-25, -20, -15, -7, 2, 7, 25]
+    water_c: [25, 35, 45, 55, 65, 75]
+    conditions: "full load (the maximum capacity at the condition), EN 14511, water ΔT 5 K"
+    source: "Panasonic Aquarea catalogue 2025/26 p.122 (WXG12ME8); the ME5 as the ME8 (same performance)"
+  - model: "WXG12ME8"
+    id: "panasonic"
+    document: "catalogue"
+    reference_table: true
+    name: "WH-WXG12ME8 (T-CAP M, hydraulic split, R290, 12 kW)"
+    outdoor_c: [-25, -20, -15, -7, 2, 7, 25]
+    water_c: [25, 35, 45, 55, 65, 75]
+    conditions: "full load (the maximum capacity at the condition), EN 14511, water ΔT 5 K"
+    source: "Panasonic Aquarea range 2025/2026 catalogue, heating capacity tables p.122"
+  - model: "WXG16ME8"
+    id: "panasonic"
+    document: "catalogue"
+    reference_table: true
+    name: "WH-WXG16ME8 (T-CAP M, hydraulic split, R290, 16 kW)"
+    outdoor_c: [-25, -20, -15, -7, 2, 7, 25]
+    water_c: [25, 35, 45, 55, 65, 75]
+    conditions: "full load (the maximum capacity at the condition), EN 14511, water ΔT 5 K"
+    source: "Panasonic Aquarea range 2025/2026 catalogue, heating capacity tables p.122"

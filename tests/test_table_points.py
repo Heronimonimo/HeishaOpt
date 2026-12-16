@@ -31,13 +31,34 @@ def test_reference_tables_round_trip():
     assert 'UDZ12KE5' in R.TABLES and set(R.SUPPLEMENT) == {'WXG09ME5', 'WXG12ME5'}
 
 
-def test_render_parses_and_replaces():
-    src, pts = TP.panasonic_entries('X', {'name': 'X', 'outdoor': [-7, 7], 'water': [35], 'cap': [[5000], [None]],
-                                         'pin': [[2000], [None]]}, 'panasonic', 'a "manual"', 'service manual', True)
-    text = 'model: "X"\nreference_points:\n  - a: 1\nown_fit: []\n'
-    out = TP.replace_section(text, TP.render([src], pts))
-    doc = core.load_module('config').parse(out)
-    assert 'reference_points' not in doc and doc['own_fit'] == []
-    assert doc['table_points']['points'] == [{'src': 'panasonic', 'outdoor_c': -7, 'water_c': 35, 'heat_kw': 5.0,
-                                              'elec_kw': 2.0}]
-    assert TP.replace_section(out, TP.render([src], pts)) == out
+def test_points_are_public_data_not_in_model_files():
+    raw = HC.load_model_files()
+    assert not any(k in m for m in raw.values() for k in ('table_points', 'keymark_exclusions', 'keymark_corrections'))
+    m = HC.load_models()
+    assert m['MDC09J3E5']['keymark_exclusions'][0]['application'] == 'W55'          # subtypes.yaml exclusions
+    assert m['MDC05J3E5']['keymark_corrections']['points'][0]['cop'] == 2.46         # subtypes.yaml corrections
+    km = [s for s in m['MDC05J3E5']['table_points']['sources'] if s['kind'] == 'keymark'][0]
+    assert km['subtype'] == 4130 and km['fetched'] and km['p_sb_w'] > 0
+
+
+def test_panasonic_writer_round_trips(tmp_path=None):
+    import shutil, tempfile
+    d = tempfile.mkdtemp()
+    try:
+        for n in ('sources.yaml', 'MDC05J3E5.csv'):
+            shutil.copy(os.path.join(TP.PANASONIC, n), d)
+        tp = TP.read('MDC05J3E5')
+        srcs = [s for s in tp['sources'] if s['kind'] == 'panasonic']
+        pts = [p for p in tp['points'] if p['src'] in {s['id'] for s in srcs}]
+        TP.write_panasonic('MDC05J3E5', srcs, pts, d)
+        for n in ('sources.yaml', 'MDC05J3E5.csv'):
+            assert open(os.path.join(d, n), encoding='utf-8').read() == open(os.path.join(TP.PANASONIC, n), encoding='utf-8').read(), n
+    finally:
+        shutil.rmtree(d)
+
+
+if __name__ == '__main__':
+    for k, f in list(globals().items()):
+        if k.startswith('test_'):
+            f()
+    print('table points ok')

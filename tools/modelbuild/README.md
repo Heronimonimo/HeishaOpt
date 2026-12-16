@@ -56,7 +56,7 @@ By hand instead of step 4: download the artifacts, `python -m tools.modelbuild.p
 ## How to add a Model
 
 1. **Model file**: `hw/hardware/models/<code>.yaml` (copy a Model of the same Series; every value with its source) and
-   its code in the Series file's `models`. Table points: `python -m tools.modelbuild.table_points` / `keymark`.
+   its code in the Series file's `models`. Table points: its Panasonic table in `hw/data/panasonic/` (`tools/extract_*_tables.py`) and its KEYMARK subtype in `hw/data/keymark/subtypes.yaml` with the CSV (`python -m tools.modelbuild.keymark --refresh --subtypes <id>`); never in the Model file (ADR-0011).
 2. **HeishaMon name**: an entry in `hw/hardware/heishamon_models.yaml` (`outdoor_code` or `same_as`).
 3. **Check**: `python -m tools.modelbuild.check_model <code>` lists what is still missing, each with what to do:
    operating range (Series file), frequency range and maximum, table points, a fitted parameter set, the HeishaMon name.

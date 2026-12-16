@@ -3,8 +3,8 @@ one row per outdoor / monobloc unit), the Models HeishaOpt supports first, with 
 there (owner's decision of 11 Dec 2026; the former support levels are gone):
 
   HeishaOpt      in the maps manifest (custom_components/wp_optimizer/maps/manifest.json): HeishaOpt steers it
-  Panasonic      Panasonic table points in the Model file (service manual / catalogue capacity tables)
-  KEYMARK        HP KEYMARK certified data in the Model file
+  Panasonic      Panasonic table points (hw/data/panasonic: service manual / catalogue capacity tables)
+  KEYMARK        HP KEYMARK certified data (hw/data/keymark)
   Freq. limits   the maximum frequency known (map_manifest.has_frequency_limits)
   OEM validated  the map checked on public OEM units (config/map_validation.yaml)
   User validated the map checked on users' own units (config/map_validation.yaml, or an accepted model report)
@@ -66,8 +66,8 @@ def render(rs: list[dict]) -> str:
              f'Every heat pump Model HeishaMon supports ({len(rs)}), one row per outdoor / monobloc unit; '
              f'HeishaOpt steers the first {n}.', '',
              '- **HeishaOpt**: in HeishaOpt\'s Model catalogue (a unit map ships for it): HeishaOpt steers it.',
-             '- **Panasonic**: Panasonic capacity-table points in the Model file.',
-             '- **KEYMARK**: HP KEYMARK certified data in the Model file.',
+             '- **Panasonic**: Panasonic capacity-table points (`tools/modelbuild/hw/data/panasonic`).',
+             '- **KEYMARK**: HP KEYMARK certified data (`tools/modelbuild/hw/data/keymark`).',
              '- **Freq. limits**: the maximum compressor frequency per outdoor temperature is known.',
              '- **OEM validated**: the unit map checked on public metered units of this Model.',
              '- **User validated**: the unit map checked on a user\'s own unit (an accepted model report).', '',

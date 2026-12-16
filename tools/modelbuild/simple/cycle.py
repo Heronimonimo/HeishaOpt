@@ -182,6 +182,11 @@ def p_fan(f):
 
 
 # ------------------------------------------------------------------------ table points from the Model file
+def _hc():
+    from tools.modelbuild import core
+    return core.load_module('hardware_config')
+
+
 def read_model(code, tmax=15.0):
     txt = open(os.path.join(ROOT, 'tools/modelbuild/hw/hardware/models', f'{code}.yaml')).read()
     lim = []
@@ -195,22 +200,21 @@ def read_model(code, tmax=15.0):
             lim.append(tuple(float(v) for v in m.groups()))
     lim.sort()
     pts = []
-    for p in re.split(r'\n    - src: ', txt.split('table_points:')[1])[1:]:
-        g = lambda k: float(re.search(rf'\n\s+{k}: ([-\d.]+)', p).group(1))
-        if p.startswith('"panasonic'):
+    tp = (_hc().load_model(code) or {}).get('table_points') or {}   # the public data (ADR-0011: hw/data, not the file)
+    for p in tp.get('points') or []:
+        if str(p['src']).startswith('panasonic'):
             src = 'pan'
-        elif p.startswith('"keymark'):
-            src = 'kmin' if re.search(r'(cycling|min_load): true', p) else 'kmod'
+        elif str(p['src']).startswith('keymark'):
+            src = 'kmin' if p.get('min_load') or p.get('cycling') else 'kmod'
         else:
             continue
-        pt = {'src': src, 'ta': g('outdoor_c'), 'tw': g('water_c'), 'q': g('heat_kw'), 'p': g('elec_kw')}
-        ml = re.search(r'\n\s+load_kw: ([-\d.]+)', p)
-        if ml:
-            pt['load'] = float(ml.group(1))
+        pt = {'src': src, 'ta': float(p['outdoor_c']), 'tw': float(p['water_c']), 'q': float(p['heat_kw']),
+              'p': float(p['elec_kw'])}
+        if p.get('load_kw') is not None:
+            pt['load'] = float(p['load_kw'])
         for k in ('climate', 'application'):          # a KEYMARK point's climate and application (keymark_exclusions)
-            mk = re.search(rf'\n\s+{k}: "([^"]*)"', p)
-            if mk:
-                pt[k] = mk.group(1)
+            if isinstance(p.get(k), str):
+                pt[k] = p[k]
         pts.append(pt)
     return [x for x in pts if x['ta'] <= tmax], lim
 
