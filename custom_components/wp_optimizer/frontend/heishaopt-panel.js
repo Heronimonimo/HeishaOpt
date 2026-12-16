@@ -37,9 +37,14 @@
   };
   // light / dark: Home Assistant's own (hass.themes.darkMode), unless this browser chose the other with the bar's button
   // ('heishaopt.theme': 'dark' | 'light'; none: follow Home Assistant; nothing is stored until the button is clicked)
+  // The choice lives in memory for this page; localStorage only carries it over (blocked storage: the button still works)
   const THEME = {
-    get() { try { const v = localStorage.getItem('heishaopt.theme'); return v === 'dark' || v === 'light' ? v : null; } catch (e) { return null; } },
-    set(v) { try { if (v) localStorage.setItem('heishaopt.theme', v); else localStorage.removeItem('heishaopt.theme'); } catch (e) { /* private mode */ } },
+    mem: undefined,
+    get() {
+      if (this.mem !== undefined) return this.mem;
+      try { const v = localStorage.getItem('heishaopt.theme'); return v === 'dark' || v === 'light' ? v : null; } catch (e) { return null; }
+    },
+    set(v) { this.mem = v || null; try { if (v) localStorage.setItem('heishaopt.theme', v); else localStorage.removeItem('heishaopt.theme'); } catch (e) { /* private mode */ } },
   };
   function h(tag, props, ...kids) {
     const e = document.createElement(tag);
