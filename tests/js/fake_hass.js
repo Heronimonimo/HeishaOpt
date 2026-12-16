@@ -20,9 +20,9 @@
     return x <= 0 || x >= 1 ? 0 : (520 + 330 * Math.cos(TAU * (doy(t) - 172) / 365.25)) * Math.pow(Math.sin(Math.PI * x), 1.5); };
   const irr = (t) => irrClear(t) * (1 - 0.8 * cloud(t));
   const dshape = (h) => h >= 7.5 && h <= 14.5 ? -Math.cos(Math.PI * (h - 7.5) / 7) : Math.cos(Math.PI * (((h - 14.5) % 24 + 24) % 24) / 17);   // -1 at 07:30, +1 at 14:30
-  const out = (t) => seas(t) + 3.2 * Math.sin(TAU * t / (6.1 * D)) + 1.8 * Math.sin(TAU * t / (17.3 * D) + 1) + 2 * (smooth(t, 2.5 * D, 5) - 0.5)
+  const out = (t) => seas(t) + 6.4 * (smooth(t, 3.1 * D, 51) - 0.5) + 3.6 * (smooth(t, 8.7 * D, 53) - 0.5) + 2 * (smooth(t, 1.3 * D, 5) - 0.5)
     - 11 * Math.exp(-Math.pow((t - (NOW0 - 12 * D)) / (2.4 * D), 2)) + 2.4 * (1 - 0.55 * cloud(t)) * dshape(hod(t));   // a frosty spell 12 days ago
-  const wind = (t) => Math.max(2, 14 + 8 * Math.sin(TAU * t / (4.3 * D)) + 4 * (smooth(t, 0.4 * D, 3) - 0.5) + 2 * Math.max(0, dshape(hod(t))));
+  const wind = (t) => Math.max(2, 14 + 18 * (smooth(t, 2.2 * D, 41) - 0.5) + 6 * (smooth(t, 0.4 * D, 3) - 0.5) + 2 * (smooth(t, 0.08 * D, 43) - 0.5) + 2 * Math.max(0, dshape(hod(t))));
   const rh = (t) => Math.min(99, 84 - 7 * dshape(hod(t)) + 8 * (cloud(t) - 0.5) - 0.12 * (seas(t) - 4));
   // the day-ahead price (excl. tax): cheap at night and around midday, peaks around 8 and 18 h; windy days cheaper
   const PRICE_H = [0.086, 0.081, 0.078, 0.076, 0.077, 0.083, 0.099, 0.128, 0.142, 0.126, 0.108, 0.096, 0.088, 0.086, 0.094, 0.110, 0.136, 0.168, 0.172, 0.151, 0.126, 0.111, 0.101, 0.093];
@@ -48,9 +48,9 @@
   const isDhw = (t) => { const h = hod(t); return h >= 13.5 && h < 14.17; };
   const DT = 300, T0 = Math.floor(NOW0 / D) * D - 400 * D, N = Math.ceil((NOW0 + 3 * D - T0) / DT);
   const SIM = { tr: new Float64Array(N), mode: new Uint8Array(N), qh: new Float64Array(N), qw: new Float64Array(N), hz: new Float64Array(N), flow: new Float64Array(N),
-    ret: new Float64Array(N), lpm: new Float64Array(N), cop: new Float64Array(N), el: new Float64Array(N), defrost: new Uint8Array(N), alt: new Uint8Array(N) };   // mode: 0 off, 1 low, 2 normal, 3 hot water
+    ret: new Float64Array(N), lpm: new Float64Array(N), cop: new Float64Array(N), el: new Float64Array(N), defrost: new Uint8Array(N), alt: new Uint8Array(N), bias: new Float64Array(N) };   // mode: 0 off, 1 low, 2 normal, 3 hot water
   (function simulate() {
-    let tr = 21.0, tw = 25, mode = 0, q = 0, runSlots = 0, altOn = false;
+    let tr = 21.0, tw = 25, mode = 0, q = 0, runSlots = 0, altOn = false, bias = 0;
     for (let i = 0; i < N; i++) {
       const t = T0 + i * DT, a = air(t), o = out(t), b = bounds(t), dhw = isDhw(t);
       if (i % 3 === 0 && !dhw) {                   // the plan's 15-minute decision: aim high in the band when cheap
@@ -75,6 +75,7 @@
       const el = !run ? 0.012 : defrost ? 1.05 : (qw + Math.max(qh, 0)) / c + 0.035;
       tr += ((mode > 0 && !dhw ? qh : 0) - ua(t) * (tr - o) + GAIN + GSUN * irr(t)) * DT / H / CAP;
       SIM.tr[i] = tr; SIM.mode[i] = dhw ? 3 : mode; SIM.qh[i] = dhw ? 0 : qh; SIM.qw[i] = qw; SIM.hz[i] = hz; SIM.flow[i] = flow; SIM.ret[i] = ret;
+      bias += ((0.35 * (Math.max(0, wind(t) - 18) / 10 + 0.8 * Math.exp(-Math.pow((t - (NOW0 - 12 * D)) / (2 * D), 2))) - irr(t) / 1500 + 0.12 * (smooth(t, 1.5 * D, 75) - 0.5)) - bias) * DT / (8 * H); SIM.bias[i] = bias;
       SIM.lpm[i] = lpm; SIM.cop[i] = run && !defrost ? c : 0; SIM.el[i] = el; SIM.defrost[i] = defrost ? 1 : 0; SIM.alt[i] = altOn ? 1 : 0;
     }
   })();
@@ -83,7 +84,7 @@
   const at = (k) => (t) => SIM[k][ix(t)];
   const running = (t) => SIM.mode[ix(t)] > 0, dhw = (t) => SIM.mode[ix(t)] === 3, defrost = (t) => SIM.defrost[ix(t)] === 1;
   const roomSim = (t) => lin(SIM.tr, t);
-  const room = (t) => roomSim(t) + 0.02 * Math.sin(t / 1700) + 0.012 * Math.sin(t / 530 + 1);   // the sensor: a little noise
+  const room = (t) => roomSim(t) + 0.04 * (smooth(t, 1800, 61) - 0.5) + 0.02 * (smooth(t, 420, 63) - 0.5);   // the sensor: a little seeded noise
   const hz = at('hz'), elec = at('el'), flowC = (t) => lin(SIM.flow, t), retC = (t) => lin(SIM.ret, t), lpm = at('lpm');
   const heat = (t) => SIM.qh[ix(t)] + SIM.qw[ix(t)];
   const outlet = (t) => flowC(t) + OFFS, inlet = (t) => retC(t) + OFFS;
@@ -91,6 +92,16 @@
   const altOn = (t) => SIM.alt[ix(t)] === 1;
   const rdg = (t) => altOn(t) ? readingOn(air(t)) : air(t);
   const roomEst = roomSim;                                                     // the filter: the room without the noise
+  // what the House model misses: wind above the usual, sun (the gains it learns least well), the frost spell (a
+  // regime outside its fit window), plus seeded day-to-day noise; the nightly fit (03:00) reports the 24 h error
+  const miss = (t) => 0.5 * Math.max(0, wind(t) - 18) / 10 + irr(t) / 400 + 0.8 * Math.exp(-Math.pow((t - (NOW0 - 12 * D)) / (2 * D), 2));
+  const fitRmse = (t) => { const d = Math.floor((t + H - 3 * H) / D), te = d * D + 2 * H; let m = 0; for (let k = 0; k < 24; k++) m += miss(te - k * H) / 24;
+    return 0.075 + 0.06 * m + 0.025 * hsh(d + 71); };
+  // the plan's cost over the next 24 h and the share it saves (history: the same simulation)
+  const CUM = new Float64Array(N + 1); for (let i = 0; i < N; i++) CUM[i + 1] = CUM[i] + (SIM.mode[i] === 3 ? 0.012 : SIM.el[i]) * allIn(rawPrice(T0 + i * DT)) * DT / H;   // space heating (hot water left out, as the plan)
+  const planCost = (t) => { const i = ix(t), j = Math.min(N, i + Math.round(D / DT)); return CUM[j] - CUM[i]; };
+  const dayCost = (d0) => CUM[Math.min(N, ix(d0 + D))] - CUM[ix(d0)];
+  const saveFrac = (t) => 0.05 + 0.07 * smooth(t, 2 * D, 73);
   const FN = {
     'sensor.hp_compressor_freq': hz, 'sensor.hp_s0_watt': (t) => elec(t) * 1000, 'sensor.wpo_heat_power': heat,
     'sensor.wpo_house_heat_power': (t) => SIM.qh[ix(t)], 'sensor.wpo_hot_water_heat_power': (t) => SIM.qw[ix(t)],
@@ -99,12 +110,12 @@
     'sensor.wpo_corrected_flow_rate': lpm, 'sensor.wpo_outdoor_air': air, 'sensor.hp_outside_temp': rdg,
     'sensor.living_room_temperature': room, 'sensor.knmi_temperature': out, 'sensor.knmi_irradiance': irr, 'sensor.knmi_wind_speed': wind, 'sensor.knmi_humidity': rh,
     'sensor.nordpool_kwh': rawPrice, 'sensor.hp_pump_flow': (t) => lpm(t) > 0 ? lpm(t) + 0.72 : 0, 'sensor.wpo_cop_now': (t) => running(t) && !dhw(t) && cop(t) ? +cop(t).toFixed(2) : null,
-    'sensor.wpo_freq_wanted': (t) => running(t) ? hz(t) + Math.round(Math.sin(t / 900) * 1.5) : null, 'sensor.wpo_freq_estimate': (t) => running(t) ? hz(t) + 0.6 * Math.sin(t / 400) : 0,
+    'sensor.wpo_freq_wanted': (t) => running(t) ? hz(t) + Math.round(3 * (smooth(t, 900, 65) - 0.5)) : null, 'sensor.wpo_freq_estimate': (t) => running(t) ? hz(t) + 1.2 * (smooth(t, 400, 67) - 0.5) : 0,
     'sensor.wpo_water_target': (t) => running(t) ? Math.round(outlet(t) + 1) : 20, 'sensor.wpo_power_limit_hz': () => null,
     'number.wpo_power_limit': () => 0, 'number.wpo_power_limit_plan': () => 0,
     'sensor.wpo_radiator_heat': (t) => dhw(t) ? 0 : EU * Math.pow(Math.max(0, (flowC(t) + retC(t)) / 2 - roomSim(t)), EN),
-    'sensor.wpo_fit_rmse': (t) => 0.12 + 0.03 * Math.sin(t / (3 * D)), 'sensor.wpo_model_bias': (t) => 0.15 * Math.sin(t / 40000),
-    'sensor.wpo_plan_cost': (t) => +(Math.max(0, (HL + HLW * 14) * (TARGET - out(t)) - GAIN) * 24 / 4 * 0.3).toFixed(2), 'sensor.wpo_plan_saving': (t) => 0.25 + 0.1 * Math.sin(t / D),
+    'sensor.wpo_fit_rmse': (t) => +fitRmse(t).toFixed(3), 'sensor.wpo_model_bias': (t) => +lin(SIM.bias, t).toFixed(3),
+    'sensor.wpo_plan_cost': (t) => +planCost(t).toFixed(2), 'sensor.wpo_plan_saving': (t) => +(planCost(t) * saveFrac(t)).toFixed(2),
     'sensor.hp_three_way_valve': (t) => dhw(t) ? 'Tank' : 'Room', 'switch.hp_defrost': (t) => defrost(t) ? 'on' : 'off',
   };
   const UNITS = { 'sensor.hp_compressor_freq': 'Hz', 'sensor.hp_s0_watt': 'W', 'sensor.nordpool_kwh': 'EUR/kWh', 'sensor.knmi_wind_speed': 'km/h', 'sensor.knmi_irradiance': 'W/m²',
@@ -160,12 +171,14 @@
     Object.assign(S['sensor.wpo_outdoor_air'].attributes, { base: 'station', base_c: +out(now).toFixed(2), offset_k: +(air(now) - out(now)).toFixed(2) });
     const pl = plan(now);
     const hb = heatBalance();
-    const val = []; for (let i = 168; i > 0; i--) { const t = Math.floor(now / H) * H - i * H, m = room(t); val.push({ start: iso(t), measured: +m.toFixed(2), model: +(roomSim(t) + 0.07 * Math.sin(t / 30000) + 0.002 * (i % 24)).toFixed(2) }); }
+    const val = []; for (let i = 168; i > 0; i--) { const t = Math.floor(now / H) * H - i * H, m = room(t), d0 = Math.floor((t + H) / D) * D - H; let e = 0;
+      for (let u = d0; u < t; u += H) e += (0.9 * miss(u) * (hsh(Math.floor(u / D) + 77) < 0.5 ? -1 : 1) + 0.1 * (2 * hsh(u / H) - 1)) * 0.03;
+      val.push({ start: iso(t), measured: +m.toFixed(2), model: +(room(d0) + (roomSim(t) - roomSim(d0)) + e).toFixed(2) }); }
     const fittedAt = iso(now - 5 * H);
     set('sensor.wpo_plan_heat', pl[0].q_set, { unit_of_measurement: 'kW', message: 'ok', generated_at: iso(now - 300), expected_heat_now_kw: pl[0].q, plan: pl, water_offset_k: 2.3, horizon_end: pl[pl.length - 1].start });
     set('sensor.wpo_plan_flow', pl[0].flow, { unit_of_measurement: '°C' });
     set('sensor.wpo_plan_status', 'ok, 48 h, 18.25 h on forecast');
-    set('sensor.wpo_fit_status', 'ok', { message: 'ok; heat measured with House heat power (231 h)', fitted_at: fittedAt, hours_house: 958, house_rmse_24h: 0.124, validation: val, heat_balance: hb,
+    set('sensor.wpo_fit_status', 'ok', { message: 'ok; heat measured with House heat power (231 h)', fitted_at: fittedAt, hours_house: 958, house_rmse_24h: +fitRmse(now).toFixed(3), validation: val, heat_balance: hb,
       start_profile: [0, 5, 10, 15, 20, 30].map((m, i) => ({ minute: m, heat: [0.55, 0.86, 0.95, 0.98, 0.99, 1][i], elec: 1 })) });
     const bn = bounds(now); set('sensor.wpo_comfort_target', +bn.lo.toFixed(2), { unit_of_measurement: '°C', min: +bn.lo.toFixed(3), max: bn.hi, hard_min: +bn.hlo.toFixed(3), hard_max: bn.hhi, target: TARGET, room_reading: +room(now).toFixed(3), room_estimate: +roomEst(now).toFixed(3) });
     set('sensor.wpo_water_target', FN['sensor.wpo_water_target'](now), { unit_of_measurement: '°C', reason: pl[0].mode === 'off' ? 'planned off' : 'planned heat ' + pl[0].q_set + ' kW' + (pl[0].mode === 'low' ? ' at minimum load' : ''), outlet: +outlet(now).toFixed(1),
@@ -174,7 +187,7 @@
       recent_moves: [0, 1, 2, 3, 4, 5].map((k) => { const t = now - (k + 1) * 3100, f = Math.max(19, hz(t - 900)), g = Math.max(19, hz(t)); const d = new Date((t + H) * 1000); return { start: d.toISOString().slice(11, 19), dir: g < f ? 'down' : 'up', from_hz: f, to_hz: g, wanted_hz: g, seconds: 120 }; }) });
     set('sensor.wpo_steering', 'shadow', { log: [0, 1, 2].map((k) => ({ ts: iso(now - k * 1800), item: k === 1 ? 'alt' : 'target', action: k === 1 ? 'on' : 'set', value: 28 - k, dry_run: true })), paused_until: {} });
     set('sensor.wpo_health', 'ok', { reduced: [] });
-    const day = pl.slice(0, 96), sum = (k) => day.reduce((s, r) => s + (r[k] || 0), 0), ec = +sum('cost').toFixed(2), sv = +(ec * 0.08).toFixed(2);
+    const day = pl.slice(0, 96), sum = (k) => day.reduce((s, r) => s + (r[k] || 0), 0), ec = +sum('cost').toFixed(2), sv = +(ec * saveFrac(now)).toFixed(2);
     set('sensor.wpo_plan_cost', ec, { unit_of_measurement: '€', baseline_cost: +(ec + sv).toFixed(2), saving: sv, heat_kwh: +(sum('q_set') / 4).toFixed(1), electricity_kwh: +(sum('p_el') / 4).toFixed(1), electricity_cost: ec, gas_cost: 0, gas_m3: 0 });
     set('sensor.wpo_plan_saving', sv, { unit_of_measurement: '€' }); set('sensor.wpo_saving_k_day', 0.35, { unit_of_measurement: '€/K·d' });
     set('sensor.wpo_water_loop_model', 0.205, { unit_of_measurement: 'kWh/K', water_mass: 0.205, emitter_u: EU, emitter_u_house: EU, emitter_n: EN, emitter_n_house: EN, fitted_at: iso(now - 5.1 * H),
@@ -246,10 +259,10 @@
   function savingDays(now) {
     const days = [];
     for (let k = 60; k >= 1; k--) {
-      const t = now - k * D, date = new Date(t * 1000 + H * 1000).toISOString().slice(0, 10), o = out(t);
+      const t = now - k * D, date = new Date(t * 1000 + H * 1000).toISOString().slice(0, 10), d0 = Math.floor((t + H) / D) * D - H;
       if (k % 17 === 5) { days.push({ date, status: 'missing', reason: k % 2 ? 'only 64 % of the day measured' : 'no price for 13:00' }); continue; }
-      const base = Math.max(0.4, ((HL + HLW * 14) * (TARGET - o) - GAIN) * 24 / 4.2 * 0.31), sv = +(base * (0.09 + 0.03 * Math.sin(t / 200000))).toFixed(3);
-      days.push({ date, status: 'ok', saving: sv, saving_kwh: +(sv / 0.3).toFixed(2), baseline_cost: +base.toFixed(3), measured_cost: +(base - sv).toFixed(3), factor: 1.02 });
+      const meas = dayCost(d0), f = saveFrac(d0 + 12 * H) + 0.04 * (hsh(k + 79) - 0.5), base = meas / (1 - f), sv = +(base - meas).toFixed(3);
+      days.push({ date, status: 'ok', saving: sv, saving_kwh: +(sv / 0.3).toFixed(2), baseline_cost: +base.toFixed(3), measured_cost: +meas.toFixed(3), factor: 1.02 });
     }
     return { version: 1, updated_at: new Date(now * 1000).toISOString(), message: '1 day(s) computed, 1 compared', days };
   }
