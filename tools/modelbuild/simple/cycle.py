@@ -4,7 +4,6 @@ CoolProp states (props.py); the old v9 study fit that lived here (polynomial pro
 """
 import functools
 import os
-import re
 
 
 from .. import core
