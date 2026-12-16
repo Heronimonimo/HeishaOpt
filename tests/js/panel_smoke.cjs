@@ -56,9 +56,14 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   p.showTab('now'); await sleep(800);
   const zb = (n) => root.querySelector('.zoom button[data-p="' + n + '"]');
   check(zb('7 d').classList.contains('hide') && zb('30 d').classList.contains('hide') && !zb('48 h plan').classList.contains('hide'), 'Now & plan: no 7 d / 30 d zoom buttons');
+  check(!p.$pages.now.contains(p.charts.get('price').el) && !p.$pages.now.contains(p.charts.get('cost').el) && !/Cheapest electricity|Price settings: Settings/.test(p.$pages.now.textContent), 'Now & plan: no price or cost graph, no price text');
+  const cpg = [...p.$pages.cost.children];
+  check(cpg[0].contains(p.charts.get('price').el) && cpg[1].contains(p.charts.get('cost').el), 'Costs: the price and cost graphs first');
   check(!/Comfort target/.test(p.$pages.now.textContent) && /Comfort target/.test(p.$pages.settings.textContent), 'the Comfort settings on the Settings tab, not on Now & plan');
   p.showTab('hp'); await sleep(100);
   check(!zb('7 d').classList.contains('hide') && !zb('30 d').classList.contains('hide'), 'Heat pump tab: 7 d / 30 d zoom buttons');
+  p.showTab('cost'); await sleep(100);
+  check(!root.querySelector('.zoom').classList.contains('hide'), 'Costs tab: the zoom row (price and cost graphs)');
   p.showTab('now'); await sleep(800);
   const built = [...p.charts.values()].filter((c) => c.u);
   check(built.length >= 6, 'time graphs built: ' + built.map((c) => c.id).join(', '));
@@ -101,7 +106,7 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   // the second heat source by its kind's name (glossary), in the plan graph's legend and the Explore chips
   p.showTab('hp'); await sleep(800);
   const hy = p.charts.get('hybrid');
-  check(hy && hy.u && hy.u.series.some((s) => s.label === 'Pellet stove (plan)'), 'hybrid graph: the source named by its kind (Pellet stove)');
+  check(hy && hy.u && hy.u.series.some((s) => s.label === 'Pellet stove'), 'hybrid graph: the source named by its kind (Pellet stove)');
   check(root.textContent.includes('Pellet stove now'), 'hybrid settings: named by the kind');
   // the measured saving in Cost and saving: bars, missing days, cumulative
   p.showTab('cost'); await sleep(1500);
@@ -117,28 +122,31 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   root.querySelectorAll('.wheelhint').forEach((e) => e.remove());
   over.dispatchEvent(new w.WheelEvent('wheel', { deltaY: 40, bubbles: true, cancelable: true }));
   check(!root.querySelector('.wheelhint'), 'the hint shows once');
-  // the own corrected values first, the raw readings as hidden legend series (and in the chips' tooltips)
+  // the own corrected values only (the raw readings only in the chips' tooltips); legend names without (measured) / (plan) / (corrected)
   p.showTab('hp'); await sleep(1000);
   const ser = (id) => { const c = p.charts.get(id); return c && c.u ? c.u.series.slice(1) : []; };
   const lab = (id, l) => ser(id).find((s) => s.label === l);
-  check(lab('water', 'Flow (corrected)') && lab('water', 'Flow (corrected)').show && lab('water', 'Return (corrected)'), 'water graph: corrected flow and return shown');
-  check(lab('water', 'Flow (raw HeishaMon)') && !lab('water', 'Flow (raw HeishaMon)').show && lab('water', 'Return (raw HeishaMon)'), 'water graph: raw HeishaMon readings in the legend, off');
-  const wc = p.charts.get('water'), fi = ser('water').findIndex((s) => s.label === 'Flow (corrected)') + 1, ri = ser('water').findIndex((s) => s.label === 'Flow (raw HeishaMon)') + 1;
-  const diffs = wc.u.data[fi].map((v, i) => v != null && wc.u.data[ri][i] != null ? wc.u.data[ri][i] - v : null).filter((v) => v != null);
-  check(diffs.length > 0 && diffs.every((d) => Math.abs(d - 2.3) < 0.05), 'water graph: the corrected flow is the corrected sensor (raw − 2.3 K)');
-  check(lab('pump', 'Pump flow (corrected)') && lab('pump', 'Pump flow (raw HeishaMon)') && !lab('pump', 'Pump flow (raw HeishaMon)').show, 'pump graph: corrected, raw off');
-  check(lab('heat', 'House heat (measured, corrected)'), 'heat graph: the corrected house heat');
+  const sid = (cid, id) => { const c = p.charts.get(cid); const i = c && c.u ? c.defs().findIndex((d) => d.id === id) : -1; return i < 0 ? undefined : c.u.series[i + 1]; };
+  const allLabels = [...p.charts.values()].filter((c) => c.u).flatMap((c) => c.u.series.slice(1).map((s) => c.id + ': ' + s.label));
+  check(allLabels.length > 0 && !allLabels.some((l) => /\((plan|measured|corrected)\b|, measured\)|, corrected\)/.test(l)), 'legends: no (plan) / (measured) / (corrected) (' + allLabels.filter((l) => /plan|measured|corrected|raw/.test(l)).join(', ') + ')');
+  check([...p.charts.values()].filter((c) => c.u).every((c) => c.u.root.classList.contains('notime')) && /\.notime \.u-legend \.u-series:first-child \{ display: none/.test(root.querySelector('style').textContent), 'legends: no Time row');
+  check(sid('water', 'flow_m') && sid('water', 'flow_m').label === 'Flow' && sid('water', 'flow_m').show && sid('water', 'ret_m').label === 'Return', 'water graph: corrected flow and return shown, named plainly');
+  check(sid('water', 'flow_p').label === 'Flow' && sid('water', 'ret_p').label === 'Return', 'water graph: the plan named like the measurement');
+  const wc = p.charts.get('water');
+  check(!ser('water').some((s) => /raw/.test(s.label)) && !ser('pump').some((s) => /raw/.test(s.label)) && !ser('heat').some((s) => /raw/.test(s.label)), 'water, pump and heat graphs: no raw HeishaMon series next to the corrected one');
+  check(sid('pump', 'pump_m') && sid('pump', 'pump_m').label === 'Pump flow', 'pump graph: the corrected flow, named plainly');
+  check(sid('heat', 'heat_m') && sid('heat', 'heat_m').label === 'House heat', 'heat graph: the corrected house heat');
   p.showTab('weather'); await sleep(1000);
   check(['outdoor', 'sun', 'wind', 'rh'].every((id) => p.$pages.weather.contains(p.charts.get(id).el)) && !p.$pages.now.contains(p.charts.get('outdoor').el), 'weather graphs on the Weather tab');
-  check(lab('outdoor', 'Outdoor air at the unit (corrected)') && lab('outdoor', 'Outdoor air at the unit (forecast)'), 'outdoor graph: the air at the outdoor unit, measured and forecast');
+  check(lab('outdoor', 'Outdoor air at the unit') && lab('outdoor', 'Outdoor air at the unit (forecast)'), 'outdoor graph: the air at the outdoor unit, measured and forecast');
   const hpo = lab('outdoor', 'Heat pump outdoor sensor (raw HeishaMon, lower with the alt. sensor on)');
   check(hpo && !hpo.show && lab('outdoor', 'Outdoor (station, raw)') && !lab('outdoor', 'Outdoor (station, raw)').show, 'outdoor graph: station and the heat pump sensor in the legend, off');
-  check(lab('room', 'Room (measured)') && lab('room', 'Room (HeishaOpt estimate the plan starts from)'), 'room graph: measured and the estimate');
+  check(sid('room', 'room_m').label === 'Room' && sid('room', 'room_p').label === 'Room' && lab('room', 'Room (HeishaOpt estimate the plan starts from)'), 'room graph: measured and plan both "Room", and the estimate');
   const chips = [...root.querySelectorAll('.chip')].map((c) => c.title);
   check(chips.some((t) => /^Flow temperature \(corrected\) · raw HeishaMon/.test(t)), 'chip: the corrected flow temperature, raw in the tooltip');
   check(chips.some((t) => /^Outdoor air at the unit \(corrected: station/.test(t) && /heat pump outdoor sensor \(raw HeishaMon\)/.test(t)), 'chip: the air at the outdoor unit, the heat pump sensor in the tooltip');
   check(!chips.some((t) => /^Outdoor temperature/.test(t)), 'chip: no plain "Outdoor temperature" from a raw source');
-  // every quantity HeishaOpt corrects: the corrected source first (the raw one only as a fallback or a hidden series)
+  // every quantity HeishaOpt corrects: the corrected source first (the raw one only as a fallback)
   const { SERIES, CHARTS } = w.HeishaOptPanel;
   const want = { flow_m: 'E:corrected_flow_temperature', ret_m: 'E:corrected_return_temperature', pump_m: 'E:corrected_flow_rate', out_m: 'E:outdoor_air',
     heat_m: 'E:house_heat_power', heat_all_m: 'E:heat_power', hw_m: 'E:hot_water_heat_power', cop_m: 'E:cop_now' };
@@ -146,15 +154,15 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   const RAW = ['S:outlet', 'S:inlet', 'S:pump_flow', 'S:outdoor_hp', 'S:heat_power', 'X:station'];
   const rawShown = []; for (const [cid, c] of Object.entries(CHARTS)) for (const sid of c.series) { const d = SERIES[sid]; if (d && !d.hidden && RAW.includes(d.src.hist)) rawShown.push(cid + '/' + sid); }
   check(rawShown.length === 0, 'no curated graph shows a raw reading by default (' + rawShown.join(', ') + ')');
-  check(lab('heat', 'Hot water heat power (corrected)') && lab('heat', 'Heat power (raw HeishaMon)') === undefined, 'heat graph: hot water heat corrected (the raw source is HeishaOpt\'s own here)');
+  check(lab('heat', 'Hot water heat power') && !['heat_raw', 'flow_raw', 'ret_raw', 'pump_raw'].some((k) => SERIES[k]), 'heat graph: hot water heat; no raw series defined (Explore cannot pick one either)');
   // the plan's water (attributes on the heat pump's scale, + water_offset_k) drawn on the corrected scale
   const prow = (p.attr('plan_heat').plan || []).find((r) => r.flow != null && r.ret != null);
   check(prow && Math.abs(SERIES.flow_p.src.plan(prow, 0, [prow]) - (prow.flow - 2.3)) < 1e-9 && Math.abs(SERIES.ret_p.src.plan(prow, 0, [prow]) - (prow.ret - 2.3)) < 1e-9, 'plan flow / return on the corrected scale (− water_offset_k)');
-  const pf = ser('water').findIndex((s) => s.label === 'Flow (plan)') + 1, pd = wc.u.data[pf].filter((v) => v != null);
+  const pf = wc.u.series.indexOf(sid('water', 'flow_p')), pd = wc.u.data[pf].filter((v) => v != null);
   check(pd.length > 0 && Math.max(...pd) <= Math.max(...(p.attr('plan_heat').plan || []).map((r) => r.flow || 0)) - 2.3 + 1e-6, 'water graph: the plan flow drawn corrected');
   // the plan's water target as it would be sent (for the raw reading, + water_offset_k): drawn as it comes, not shifted
-  check(SERIES.tgt_p.label === 'Water target (plan, for the raw reading)' && SERIES.tgt_p.src.plan(prow) === prow.water_target, 'plan water target on the raw scale, like the target sent');
-  check(lab('cop', 'COP (measured: corrected heat ÷ electricity)'), 'COP graph: measured from the corrected heat');
+  check(SERIES.tgt_p.label === 'Water target (for the raw reading)' && SERIES.tgt_p.src.plan(prow) === prow.water_target, 'plan water target on the raw scale, like the target sent');
+  check(sid('cop', 'cop_m').label === 'COP' && sid('cop', 'cop_p').label === 'COP', 'COP graph: measured and expected both "COP"');
   check(chips.some((t) => /^Heat power \(house \+ hot water, corrected/.test(t)) && chips.some((t) => /^COP now .*corrected heat/.test(t)), 'chips: heat power and COP from the corrected values');
   p.showTab('hp'); await sleep(800);
   check(/Flow \/ return now \(corrected\)/.test(root.textContent) && /Pump flow now \(corrected\)/.test(root.textContent), 'tiles: corrected flow / return and pump flow');
@@ -162,7 +170,7 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   check(/corrected by 2\.35 K in the models and the panel/.test(root.textContent), 'water sensors text: corrected in the models and the panel');
   p.showTab('learned'); await sleep(1500);
   const xyBy = (re) => (p.xy || []).find((c) => re.test(c.spec.title));
-  for (const re of [/^COP per outdoor/, /^Heating curve/]) { const c = xyBy(re); check(c && c.r && c.r.xAxis === 'Outdoor air at the unit (°C, corrected)', re.source + ': against the air at the outdoor unit (corrected)'); }
+  for (const re of [/^COP per outdoor/, /^Heating curve/]) { const c = xyBy(re); check(c && c.r && c.r.xAxis === 'Outdoor air at the unit (°C)', re.source + ': against the air at the outdoor unit'); }
   // a step-8 leftover entity (setting moved to Configure, entity orphaned / unavailable): the panel_data value counts
   hass.states['switch.wpo_correct_water_temps'] = { entity_id: 'switch.wpo_correct_water_temps', state: 'unavailable', attributes: { restored: true } };
   hass.states['switch.wpo_use_alt'] = { entity_id: 'switch.wpo_use_alt', state: 'unavailable', attributes: { restored: true } };
@@ -171,14 +179,14 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   // the correction switched off: the graphs and the chip say so
   hass.wsSettings.correct_water_temps = false;             // a Configure setting since step 8 (panel_data settings)
   await p.fetchPanelData(); await sleep(2600); p._onHass(true); p.showTab('hp'); await sleep(1200);
-  check(lab('water', 'Flow (uncorrected: correction off)'), 'correction off: the water graph says so (' + ser('water').map((s) => s.label).join(', ') + ')');
+  check(sid('water', 'flow_m') && sid('water', 'flow_m').label === 'Flow (uncorrected: correction off)', 'correction off: the water graph says so (' + ser('water').map((s) => s.label).join(', ') + ')');
   check([...root.querySelectorAll('.chip')].some((c) => /^Flow temperature \(uncorrected: correction off\)/.test(c.title)), 'correction off: the chip says so');
   // the frequency limits against the real air: the steps without and with the alternative sensor, the measured hours split
   p.showTab('learned'); await sleep(1500);
   const fl = (p.xy || []).find((c) => /^Frequency limits/.test(c.spec.title));
   const fls = fl && fl.u ? fl.u.series.slice(1).map((s) => s.label) : [];
   check(fls.includes('Steps without the alternative sensor') && fls.includes('Steps with the alternative sensor on'), 'frequency limits: the steps without and with the sensor (' + fls.join(', ') + ')');
-  check(fls.includes('Highest per hour, sensor off (measured)') && fls.includes('Highest per hour, alternative sensor on (measured)'), 'frequency limits: measured hours split by the sensor');
+  check(fls.includes('Highest per hour, sensor off') && fls.includes('Highest per hour, alternative sensor on'), 'frequency limits: measured hours split by the sensor');
   if (fl && fl.u) {
     const at = (l, hz) => { const i = fls.indexOf(l) + 1; return Math.max(...fl.u.data[0].filter((x, k) => fl.u.data[i][k] === hz)); };
     const on47 = at('Steps with the alternative sensor on', 47), off47 = at('Steps without the alternative sensor', 47);
