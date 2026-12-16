@@ -17,9 +17,9 @@
   <a href="https://github.com/Heronimonimo/HeishaOpt/issues">Report an issue</a>
 </p>
 
-<a href="https://heronimonimo.github.io/HeishaOpt/demo/"><img alt="The HeishaOpt panel in Home Assistant: the plan for the next 48 hours (heat, electricity and price) and the room temperature within the comfort band. Synthetic data; click for the interactive demo." src="docs/images/panel-demo.png"></a>
+<a href="https://heronimonimo.github.io/HeishaOpt/demo/"><img alt="The HeishaOpt panel in Home Assistant: the plan for the next 48 hours (heat, electricity and price) and the room temperature within the comfort band. Synthetic data; click for the interactive demo." src="https://heronimonimo.github.io/HeishaOpt/images/panel-demo.png"></a>
 
-<sub>The HeishaOpt panel with simulated data. <a href="https://heronimonimo.github.io/HeishaOpt/demo/">Try the interactive demo</a>: zoom, hover, switch tabs and change settings (nothing is saved).</sub>
+<sub>The HeishaOpt panel of the latest release, with simulated data. <a href="https://heronimonimo.github.io/HeishaOpt/demo/">Try the interactive demo</a>.</sub>
 
 A Home Assistant integration that heats your house when electricity is cheap and the heat pump runs efficiently, while keeping the rooms within your comfort band. Every 15 minutes it plans up to 48 hours ahead with a model of your **house**, learned every night from your own Home Assistant history, and a **unit map** of your heat pump Model, built from public data. It can just advise (`shadow`) or steer the heat pump itself (`on`) through the HeishaMon integration, and shows everything in its own **HeishaOpt panel** in the sidebar. Supported now: the J monobloc and the L Series, 5, 7 and 9 kW ([all Models](https://heronimonimo.github.io/HeishaOpt/supported-models/)).
 
