@@ -194,7 +194,7 @@ def build(model: str, a, cfg: dict) -> dict:
     capped = sum(1 for k in range(0, len(vals), 2) if cap and math.isfinite(vals[k]) and vals[k] >= cap * vals[k + 1] * (1 - 1e-5))
     at_lim = sum(1 for k in range(0, len(vals), 2)
                  if plim_map and math.isfinite(vals[k]) and abs(vals[k + 1] - plim_map) < 1e-5)
-    label = ((mf.get('top92_labels') or {}).get('value') or [mf['model']])[0]
+    label = (core.load_module('hardware_config').top92_labels(model) or [mf['model']])[0]
     head = {'format': MF.FORMAT, 'name': label, 'model': mf['model'], 'code': model, 'series': mf['series'],
             'map_version': a.map_version, 'built_at': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
             'source': {'params': os.path.relpath(a.params, ROOT), 'study': 'simple_v9d',

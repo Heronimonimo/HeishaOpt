@@ -16,9 +16,6 @@ backup_heater:
   stages_kw:
     value: [9]
     source: "Panasonic model code: the digit before E5/E8 is the backup heater kW (H9)"
-heishamon_codes:
-  value: ["MXC16H9E8"]
-  source: "model code (not in HeishaMon's model table yet)"
 own_fit: []
 frequency_limits:
   - outdoor_c: -20

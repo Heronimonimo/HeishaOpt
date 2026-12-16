@@ -136,9 +136,6 @@ pump:
     value: 22.0
     source: "Panasonic service manual PAPAMY2003034CE (WH-MDC05/07/09J3E5) §Specifications p.15: Internal Pressure Differential 22.0 kPa (at the rated flow)"
 own_fit: []
-top92_labels:
-  value: ["WH-MDC07J3E5 7 1ph HP", "WH-MDC07J3E5 7 1ph HP (new version)"]
-  source: "HeishaMon HeatPumpType.md entries #20, #27 as the Home Assistant aquarea integration labels them (hardware/heishamon_models.yaml)"
 table_points:
   # Manufacturer table points (ADR-0006, tools/modelbuild/table_points.py): every point with its source.
   # sources: one entry per document (id, kind panasonic / keymark, the reference); points: src = the source id.

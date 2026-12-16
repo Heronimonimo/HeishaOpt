@@ -20,9 +20,6 @@ constants:
   coil_airflow_520rpm_m3_per_s:
     value: 0.6920000000000001
     source: "Panasonic service manual PAPAMY1709003CE (Mono Bloc Unit WH-MDC05H3E5 / WH-MDC07H3E5 / WH-MDC09H3E5, 2017) p.12: 51.9 m3/min at 650 rpm heating; scaled to 520 rpm"
-heishamon_codes:
-  value: ["MDC09H3E5"]
-  source: "HeishaMon HeatPumpType.md (the model table HeishaMon decodes TOP92 with): #10 'WH-MDC09H3E5' (Monoblock 9 kW 1ph)"
 own_fit: []
 frequency_limits:
   - outdoor_c: -20

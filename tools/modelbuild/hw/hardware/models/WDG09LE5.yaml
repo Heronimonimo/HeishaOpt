@@ -162,9 +162,6 @@ pump:
   internal_pressure_drop_kpa:
     value: 25.0
     source: "Panasonic service manual PAPAMY2307068CE (WH-SDC0509L3E5/L6E5 + WH-WDG05/07/09LE5) §3 Specifications pp.13-28, the WH-SDC0509L3E5 combination: Internal Pressure Differential 25 kPa (at the rated flow); the WH-SDC0509L6E5 combination states 32 kPa (cooling) / 36 kPa (heating), inconsistent with the L3E5's: the L3E5 value is used (ADR-0010)"
-top92_labels:
-  value: ["WH-SDC0509L3E5 9 1 ph HP - split L-series 3kW elec heating", "WH-ADC0509L3E5 9 1ph HP - All-In-One L-series", "WH-SDC0509L6E5 9 1 ph HP - split L-series 6kW elec heating", "WH-SDC0509L3E5 9 1 ph HP - split L-series 3kW elec heating - revised model", "WH-ADC0509L3E5AN 9 1ph HP - All-In-One L-series"]
-  source: "HeishaMon HeatPumpType.md entries #38, #64, #71, #78, #88 as the Home Assistant aquarea integration labels them (hardware/heishamon_models.yaml)"
 table_points:
   # Manufacturer table points (ADR-0006, tools/modelbuild/table_points.py): every point with its source.
   # sources: one entry per document (id, kind panasonic / keymark, the reference); points: src = the source id.

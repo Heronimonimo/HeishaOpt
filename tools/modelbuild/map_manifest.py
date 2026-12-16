@@ -4,7 +4,7 @@ A Model in the manifest is supported; one that is not, is not. Per entry:
   code, model, series      the Model (outdoor / monobloc code) and its Series
   heishamon                the HeishaMon entries that are this Model (TOP92 bytes, label, kW): several names can share
                            one map (hardware/heishamon_models.yaml: outdoor_code or same_as)
-  aliases                  other unit codes that are this Model (the Model file's heishamon_codes)
+  aliases                  other unit codes that are this Model (heishamon_models.yaml aliases)
   map                      version, file, raw URL pinned to a commit of the `maps` branch, size, SHA-256
   frequency                grid (the unit's own outdoor reading), the Model and Series rows, frequency_max_steps
   operating_range          heating and cooling: outdoor, outlet, pump flow
@@ -103,7 +103,7 @@ def entry(code: str, m: dict, s: dict, hm: list[dict], mp: dict, sha: str, val: 
         "code": code, "model": m.get("model"), "series": m.get("series"),
         "heishamon": [{"bytes": h.get("top92_bytes"), "label": h.get("top92_label"), "kw": h.get("kw")}
                       for h in hm if h.get("outdoor_code") == code or h.get("same_as") == code],
-        "aliases": [c for c in (HC.value(m.get("heishamon_codes")) or []) if c],
+        "aliases": HC.aliases().get(code, []),
         "map": {"version": mp["map_version"], "file": os.path.basename(mp["path"]),
                 "url": RAW.format(sha=sha, path=mp["path"]), "size": mp["size"], "sha256": mp["sha256"]},
         "frequency": {"grid": list(s.get("frequency_grid_outdoor_c") or []),

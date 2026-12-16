@@ -12,6 +12,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Changed
 
+- **HeishaMon identity in one file** (ADR-0011): the Model files' `heishamon_codes` move to `hw/hardware/heishamon_models.yaml` as `aliases` (model, codes, source; `validate` checks that each code is claimed once), and their `top92_labels` are dropped: a Model's labels are its entries in that file (`hardware_config.top92_labels`). The manifest's aliases and the map header's name are unchanged.
 - **Fit rounds and the current round** (ADR-0011, first step of the layout): the current fit is one Fit round, named in `tools/modelbuild/config/current_round.yaml`; `tools/modelbuild/rounds/R0/` is the baseline, assembled without refitting from the 13 parameter sets current before (one `params/<SERIES>.json` per Series, each with the study it came from, and the round's fitted maxima in `round.yaml`). The earlier CI rounds and parameter sets move unchanged to `tools/modelbuild/studies/rounds/` and `studies/params/` (paths inside them updated); `params_set` leaves the Series files. `check_model` scores a Model with the current round's set; `python -m tools.modelbuild.current [--check | --fitted-max R]` shows and checks the rounds.
 - **Model build** (ADR-0010):
   - The fit takes the Auxiliary loads off every KEYMARK point before comparing: the Electronics (P_SB), the Internal pump share (EN 14511-3 Annex F at the rated flow) and the expansion vessel heater below 3 °C on the J and the T-CAP (`tools/modelbuild/aux_loads.py`, `config/aux_loads.yaml`).
