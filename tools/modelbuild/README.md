@@ -185,9 +185,31 @@ The sidebar chooses the rounds (`rounds/*/round.yaml`, the current one marked) a
 - **Parameters** — each fitted parameter of a Series across the chosen rounds and sets: a table with the bounds and
   a flag where a value is at or near a bound (the fit's own clamps in `simple/model.py` `make_unpack`), a chart of
   every parameter's place within its bounds, and one parameter's value across the sources.
+- **Points vs model** — per Model, every public heating point (KEYMARK: its subtype, climate, application and bin;
+  Panasonic) against the model of a round or set as the score sees it: the electricity at the point's heat (at a
+  fixed frequency for min-load points and points capped at the maximum or floored at the minimum, which then also give
+  the model's heat). Two charts, heat and COP, model against table with a 1:1 line or the error against the outdoor
+  temperature, coloured by flow temperature; the worst points (largest |electricity error|) ringed and ranked; a
+  sortable table with the electricity, COP and heat errors (%). A public point the score leaves out (above 15 °C, a
+  KEYMARK exclusion) is listed without a prediction.
+- **Map slices** — per Model, COP and heat at the maximum and at the minimum frequency against the outdoor temperature
+  at chosen flow temperatures (water ΔT 5 K, less where that would take less than the minimum flow; the test
+  humidity), with a second round, set, development map or Model overlaid (dashed). A round or set is solved from its parameter set as `build_maps` solves a map cell (COP cap
+  and current limit included, no interpolation); a development map is read with the integration's `MapUnit`. The
+  frequency limits are `limits.resolve` for a round (a study set: the current round's), a map's own header.
+- **Map difference** — two rounds, sets or development maps of one Model as a heatmap over outdoor × flow
+  temperature of ΔCOP or Δheat (%) at the maximum or the minimum frequency, and on request a table across every
+  Model both cover: the largest and the mean |ΔCOP|, the largest |Δheat| and the change of the weather-weighted
+  score. With one Fit round, compare it with a study set or a development map.
 
-The data layer, `dashboard/data.py`, is plain Python (no Streamlit; `tests/test_dashboard_data.py`); the app writes
-nothing but the score cache.
+Development maps for these views: `python -m tools.modelbuild.build_maps <SERIES> --name dev --params
+tools/modelbuild/rounds/R0/params/<SERIES>.json --models <code> --map-version dev --out
+tools/modelbuild/.cache/maps/R0` (about ten minutes per Model; a coarser `--maps-config` for a quick look). Every
+`.cache/maps/<folder>/` is offered as a source; never commit or ship them (ADR-0011 decision 15).
+
+The data layer, `dashboard/data.py`, is plain Python (no Streamlit; `tests/test_dashboard_data.py`,
+`tests/test_dashboard_views.py`); the app writes nothing but its caches (scores, points and map grids, by the set's or
+map's hash, in `tools/modelbuild/.cache/dashboard/`).
 
 ## Data cache
 

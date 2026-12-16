@@ -26,6 +26,7 @@ import os
 import sys
 import threading
 import time
+from contextlib import contextmanager
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MB = os.path.dirname(HERE)                                   # tools/modelbuild
@@ -44,6 +45,20 @@ _LOCK = threading.Lock()     # simple.model keeps its options and the Series in 
 
 
 # ---------------------------------------------------------------------------------------------------- sources
+
+@contextmanager
+def _models_once(SM):
+    """simple.model reads every Model file (with its KEYMARK and Panasonic data) again on each _models() call, a few
+    per point: within one scoring the files do not change, so they are read once (minutes become seconds). Hold
+    _LOCK."""
+    orig = SM._models
+    models = orig()
+    SM._models = lambda: models
+    try:
+        yield
+    finally:
+        SM._models = orig
+
 
 def _series_of_set(doc: dict) -> str | None:
     if doc.get('series'):
@@ -139,7 +154,7 @@ def _score_uncached(path: str) -> dict:
     models = list(sdoc['models'])
     xref = sdoc.get('xref', 5.0)
     t0 = time.time()
-    with _LOCK:
+    with _LOCK, _models_once(SM):
         saved = dict(SM.OPT)
         try:
             SM.apply_series(SM.series_of(models))
@@ -372,3 +387,524 @@ def frequency_limits(code: str, round_name: str | None = None) -> list[dict]:
     res = LIM.resolve(code, round_name)
     return [{'outdoor_c': r['outdoor_c'], **{k: r[k] for k in LIM.VALUES},
              **{f'{k}_origin': LIM.describe(r['origin'][k]) for k in LIM.VALUES}} for r in res['rows']]
+
+
+# ---------------------------------------------------------------------------------------------------- shared helpers
+
+def _cache_json(cache_dir: str, name: str, version: int, build, use_cache: bool = True) -> dict:
+    """A JSON document from the disk cache (cache_dir/name, when its version matches), else build() written there.
+    A document with an 'error' is returned, not cached."""
+    cfn = os.path.join(cache_dir, name)
+    if use_cache and os.path.exists(cfn):
+        try:
+            with open(cfn, encoding='utf-8') as f:
+                doc = json.load(f)
+            if doc.get('version') == version:
+                doc['cached'] = True
+                return doc
+        except (OSError, ValueError):
+            pass
+    doc = build()
+    if use_cache and not doc.get('error'):
+        os.makedirs(cache_dir, exist_ok=True)
+        tmp = cfn + '.tmp'
+        with open(tmp, 'w', encoding='utf-8') as f:
+            json.dump(doc, f, indent=1)
+        os.replace(tmp, cfn)
+    doc['cached'] = False
+    return doc
+
+
+def _set_doc(path: str) -> dict:
+    with open(path, encoding='utf-8') as f:
+        return json.load(f)
+
+
+def set_for(key: str, code: str) -> str | None:
+    """The parameter set of a round or study set (source key) that fits this Model; None without one."""
+    for p in (_by_key([key])[0]['sets'] or {}).values():
+        if os.path.exists(p) and code in (_set_doc(p).get('models') or []):
+            return p
+    return None
+
+
+def source_models(key: str) -> list[str]:
+    """The Models a source covers: a round's or study set's fitted Models, a development-map folder's maps."""
+    if key.startswith('devmap:'):
+        return sorted((dev_maps().get(key[7:]) or {}).keys())
+    out = []
+    for p in _by_key([key])[0]['sets'].values():
+        if os.path.exists(p):
+            out += _set_doc(p).get('models') or []
+    return sorted(set(out))
+
+
+# ---------------------------------------------------------------------------------------------------- points vs model
+
+POINTS_VERSION = 1
+
+
+def _table_index(code: str) -> tuple[dict, list[dict]]:
+    """({source id: source}, heating points) of a Model's public data (hardware_config: hw/data/panasonic and the
+    KEYMARK CSVs of hw/data/keymark)."""
+    from tools.modelbuild import core
+    m = core.load_module('hardware_config').load_model(code) or {}
+    tp = m.get('table_points') or {}
+    return {s['id']: s for s in tp.get('sources') or []}, [p for p in tp.get('points') or []
+                                                            if p.get('mode', 'heating') == 'heating']
+
+
+def _pct(a, b):
+    return round(100.0 * (a / b - 1.0), 3) if a is not None and b else None
+
+
+def _point_rows_uncached(path: str) -> dict:
+    """Every public heating point of the set's Models against the set's model, as `simple.model --score-only` sees it
+    (load_points with the set's options, residuals): the electricity the model needs at the point's heat (at a fixed
+    frequency for KEYMARK min-load points and points pinned at or beyond the maximum or below the minimum: then also
+    the heat it makes there). A public point the score leaves out (above 15 °C, a keymark_exclusions entry) is listed
+    without a prediction."""
+    from tools.modelbuild.simple import model as SM
+    sdoc = _set_doc(path)
+    models = list(sdoc['models'])
+    with _LOCK, _models_once(SM):
+        saved = dict(SM.OPT)
+        try:
+            SM.apply_series(SM.series_of(models))
+            SM.OPT.clear()
+            SM.OPT.update(_score_opt(sdoc))
+            par = SM.load_params(path)
+            res = SM.residuals(par, SM.load_points(models), sdoc.get('xref', 5.0))
+            models_doc = SM._models()
+        finally:
+            SM.OPT.clear()
+            SM.OPT.update(saved)
+    rows = []
+    for m in models:
+        srcs, table = _table_index(m)
+        left = list(table)
+
+        def match(x):
+            for i, p in enumerate(left):
+                if (abs(float(p['outdoor_c']) - x['ta']) < 1e-6 and abs(float(p['water_c']) - x['tw']) < 1e-6
+                        and abs(float(p['heat_kw']) - x['q']) < 1e-4):
+                    return left.pop(i)
+            return {}
+
+        for x, p, f, qq in res:
+            if x['model'] != m or x['src'] == 'cool':
+                continue
+            tp = match(x)
+            s = srcs.get(tp.get('src')) or {}
+            kind = s.get('kind') or ('panasonic' if x['src'] == 'pan' or x.get('was') == 'pan' else 'keymark')
+            extra = x.get('p_printed', x['p']) - x['p']           # the Auxiliary loads the score took off (KEYMARK)
+            q_meas, p_print = x['q'], x.get('p_printed', x['p'])
+            q_pred = qq if qq is not None else (q_meas if p is not None else None)
+            cop_meas = q_meas / p_print if p_print else None
+            cop_pred = q_pred / (p + extra) if p is not None and q_pred is not None and p + extra > 0 else None
+            fixed = qq is not None
+            rows.append({
+                'model': m, 'source': 'KEYMARK' if kind == 'keymark' else 'Panasonic', 'src': tp.get('src'),
+                'subtype': s.get('subtype'), 'climate': x.get('climate') or tp.get('climate'),
+                'application': x.get('application') or tp.get('application'), 'bin': tp.get('bin'),
+                'min_load': bool(tp.get('min_load')), 'fit_kind': x['src'] + (f" (was {x['was']})" if x.get('was') else ''),
+                'scored': True, 'outdoor_c': x['ta'], 'flow_c': x['tw'],
+                'heat_kw': round(q_meas, 4), 'heat_pred_kw': None if q_pred is None else round(q_pred, 4),
+                'elec_kw': round(x['p'], 4), 'elec_pred_kw': None if p is None else round(p, 4),
+                'cop': None if cop_meas is None else round(cop_meas, 3),
+                'cop_pred': None if cop_pred is None else round(cop_pred, 3),
+                'err_elec_pct': _pct(p, x['p']), 'err_cop_pct': _pct(cop_pred, cop_meas),
+                'err_heat_pct': _pct(q_pred, q_meas) if fixed else None,
+                'hz': None if f is None else round(f, 2),
+                'regime': ('min-load (at the minimum)' if x['src'] == 'kmin' else
+                           'at the maximum' if x['src'] == 'kmax' else
+                           'capped at the maximum' if x.get('ceil') else
+                           'floored at the minimum' if x.get('floor') else 'at the point\'s heat'),
+                'note': '' if p is not None else 'did not solve'})
+        excl = (models_doc.get(m) or {}).get('keymark_exclusions') or []
+        excluded = lambda tp: any(tp.get('climate') == r.get('climate') and tp.get('application') == r.get('application')
+                                  for r in excl)
+        for tp in left:                                           # public points the score does not use
+            s = srcs.get(tp.get('src')) or {}
+            t = float(tp['outdoor_c'])
+            rows.append({
+                'model': m, 'source': 'KEYMARK' if s.get('kind') == 'keymark' else 'Panasonic', 'src': tp.get('src'),
+                'subtype': s.get('subtype'), 'climate': tp.get('climate'), 'application': tp.get('application'),
+                'bin': tp.get('bin'), 'min_load': bool(tp.get('min_load')), 'fit_kind': '', 'scored': False,
+                'outdoor_c': t, 'flow_c': float(tp['water_c']), 'heat_kw': float(tp['heat_kw']), 'heat_pred_kw': None,
+                'elec_kw': float(tp['elec_kw']), 'elec_pred_kw': None,
+                'cop': round(float(tp['heat_kw']) / float(tp['elec_kw']), 3) if tp.get('elec_kw') else None,
+                'cop_pred': None, 'err_elec_pct': None, 'err_cop_pct': None, 'err_heat_pct': None, 'hz': None,
+                'regime': '', 'note': 'not scored: ' + ('above 15 °C' if t > 15 else
+                                                        'keymark_exclusions (subtypes.yaml)' if excluded(tp)
+                                                        else 'left out by the fit\'s options')})
+    return {'version': POINTS_VERSION, 'path': CUR.rel(path), 'hash': file_hash(path),
+            'series': SM.series_of(models), 'models': models, 'points': rows}
+
+
+def set_points(path: str, cache_dir: str | None = None, use_cache: bool = True) -> dict:
+    """The set's points against its model (see _point_rows_uncached), cached on disk by the set's hash."""
+    h = file_hash(path)
+
+    def build():
+        try:
+            return _point_rows_uncached(path)
+        except BaseException as e:
+            if isinstance(e, KeyboardInterrupt):
+                raise
+            return {'error': f'{type(e).__name__}: {e}', 'path': CUR.rel(path), 'hash': h}
+    return _cache_json(cache_dir or CACHE, f'points-{h[:32]}.json', POINTS_VERSION, build, use_cache)
+
+
+def mark_worst(rows: list[dict], n: int = 10, by: str = 'err_elec_pct') -> list[dict]:
+    """The rows with 'worst' set: the rank (1 = largest |error|) of the n points with the largest |by|, else None."""
+    ranked = sorted((i for i, r in enumerate(rows) if r.get(by) is not None), key=lambda i: -abs(rows[i][by]))
+    rank = {i: k + 1 for k, i in enumerate(ranked[:n])}
+    return [{**r, 'worst': rank.get(i)} for i, r in enumerate(rows)]
+
+
+def points(code: str, key: str, cache_dir: str | None = None, pts=set_points) -> tuple[list[dict], str | None]:
+    """(rows, problem) of one Model's public points against the source's model (round or study set). `pts` is
+    set_points or a cached wrapper of it."""
+    p = set_for(key, code)
+    if not p:
+        return [], f'{key} has no parameter set with {code}'
+    doc = pts(p) if cache_dir is None else pts(p, cache_dir=cache_dir)
+    if doc.get('error'):
+        return [], doc['error']
+    return [r for r in doc['points'] if r['model'] == code], None
+
+
+# ---------------------------------------------------------------------------------------------------- maps: slices, difference
+
+GRID_VERSION = 2
+GRID_AIR = [float(t) for t in range(-20, 21, 2)]       # outdoor °C
+GRID_FLOW = [float(t) for t in range(25, 61, 5)]       # flow (outlet) °C
+DT_K = 5.0                                             # the water's ΔT (EN 14511, the tables'), at least the minimum flow
+MAPS_DIR = os.environ.get('HEISHAOPT_DEV_MAPS') or os.path.join(MB, '.cache', 'maps')
+
+
+def dev_maps(directory: str | None = None) -> dict[str, dict[str, str]]:
+    """{folder: {Model: path}} of the development maps (ADR-0011 decision 15: tools/modelbuild/.cache/maps/<ROUND>/,
+    git-ignored, never shipped): <code>-<version>.map.gz, the newest file per Model."""
+    directory = directory or MAPS_DIR
+    out: dict[str, dict[str, str]] = {}
+    for fn in sorted(glob.glob(os.path.join(directory, '*', '*.map.gz')), key=os.path.getmtime):
+        out.setdefault(os.path.basename(os.path.dirname(fn)), {})[os.path.basename(fn).split('-')[0]] = fn
+    return out
+
+
+def map_sources(directory: str | None = None) -> list[dict]:
+    """The sources a map view can show: the rounds and study sets (solved from their parameter sets) and the
+    development-map folders ({key 'devmap:<folder>', kind 'devmap', label, maps})."""
+    dm = [{'key': f'devmap:{k}', 'name': k, 'kind': 'devmap', 'current': False, 'date': '',
+           'label': f'{k} (development maps)', 'sets': {}, 'maps': v} for k, v in sorted(dev_maps(directory).items())]
+    return sources() + dm
+
+
+def _hz_at(rows: list[dict], steps, ta: float) -> tuple[float | None, float | None]:
+    """(min_hz, max_hz) at an outdoor temperature: the row of the warmest grid point at or below it (the coldest row
+    below the grid), the maximum capped by the first frequency_max_steps step that covers it."""
+    rows = sorted((r for r in rows if r.get('outdoor_c') is not None), key=lambda r: r['outdoor_c'])
+    if not rows:
+        return None, None
+    best = rows[0]
+    for r in rows:
+        if r['outdoor_c'] <= ta:
+            best = r
+    mn, mx = best.get('min_hz'), best.get('max_hz')
+    if mx is None:                                         # an unknown maximum there: the nearest colder known one
+        known = [r['max_hz'] for r in rows if r.get('max_hz') is not None and r['outdoor_c'] <= ta]
+        mx = known[-1] if known else next((r['max_hz'] for r in rows if r.get('max_hz') is not None), None)
+    for s in steps or []:
+        t = s.get('up_to_c')
+        if t is None or ta <= t:
+            if s.get('max_hz') is not None and mx is not None:
+                mx = min(mx, s['max_hz'])
+            break
+    return mn, mx
+
+
+def source_limits(code: str, key: str) -> dict:
+    """{rows, max_steps, basis} of the frequency limits a map of this source uses: a development map's header; for a
+    round limits.resolve with that round's Fitted maxima, for a study set with the current round's (where
+    tools/modelbuild/limits.py exists; else the Model file's frequency_limits)."""
+    if key.startswith('devmap:'):
+        head = _map(dev_maps()[key[7:]][code])[0]
+        return {'rows': head.get('frequency_limits') or [], 'max_steps': head.get('frequency_max_steps'),
+                'basis': 'the map header'}
+    try:
+        from tools.modelbuild import limits as LIM
+    except ImportError:
+        LIM = None
+    if LIM is not None:
+        rnd = key[6:] if key.startswith('round:') else None
+        res = LIM.resolve(code, rnd)
+        return {'rows': res['rows'], 'max_steps': res['max_steps'],
+                'basis': f"limits.resolve (round {res['round']})"}
+    from tools.modelbuild import core
+    mf = core.load_module('hardware_config').load_model_files().get(code) or {}
+    return {'rows': [dict(r) for r in mf.get('frequency_limits') or [] if isinstance(r, dict)],
+            'max_steps': mf.get('frequency_max_steps'), 'basis': 'the Model file'}
+
+
+_MAPS: dict = {}
+
+
+def _map(path: str):
+    """(header, values) of a map file, kept in memory by path and modification time."""
+    from tools.modelbuild import core
+    k = (path, os.path.getmtime(path))
+    if k not in _MAPS:
+        _MAPS.clear()
+        with open(path, 'rb') as f:
+            _MAPS[k] = core.load_module('models.map_file').parse(f.read())
+    return _MAPS[k]
+
+
+def _in_range(rng: dict, ta: float, tw: float) -> bool:
+    """Inside the Series' heating operating range: outdoor min..max, flow up to the outlet maximum at that outdoor
+    temperature (a list of {outdoor_c, max}: linear between, flat beyond)."""
+    oc, wo = rng.get('outdoor_c') or {}, rng.get('outlet_c') or {}
+    if oc.get('min') is not None and ta < oc['min'] or oc.get('max') is not None and ta > oc['max']:
+        return False
+    if wo.get('min') is not None and tw < wo['min']:
+        return False
+    mx = wo.get('max')
+    if isinstance(mx, list) and mx:
+        pts = sorted((float(r['outdoor_c']), float(r['max'])) for r in mx)
+        if ta <= pts[0][0]:
+            mx = pts[0][1]
+        elif ta >= pts[-1][0]:
+            mx = pts[-1][1]
+        else:
+            for (t0, m0), (t1, m1) in zip(pts, pts[1:]):
+                if t0 <= ta <= t1:
+                    mx = m0 + (m1 - m0) * (ta - t0) / (t1 - t0)
+                    break
+    return not isinstance(mx, (int, float)) or tw <= mx + 1e-9
+
+
+def _solver_params(code: str, path: str):
+    """cell(hz, ta, tw) -> (heat, Map electricity) kW or None, from a parameter set as build_maps solves a map cell
+    (simple.model.power at a fixed frequency, no Auxiliary load, the maps.yaml COP cap, the current limit as the map's
+    column end: heat where the electricity reaches the limit less the Electronics). Call it under _LOCK."""
+    from tools.modelbuild import aux_loads as AUX
+    from tools.modelbuild import core
+    from tools.modelbuild.simple import cycle
+    from tools.modelbuild.simple import model as SM
+    cfg = core.load_module('config').load(os.path.join(MB, 'config', 'maps.yaml'))
+    sdoc = _set_doc(path)
+    par = SM.load_params(path)
+    SM.OPT.update(sdoc.get('opt') or {})
+    SM.apply_series(SM.series_of([code]))
+    xref, cap = sdoc.get('xref', 5.0), cfg.get('cop_cap')
+    mf = core.load_module('hardware_config').load_model_files().get(code) or {}
+    sf = core.load_module('hardware_config').load_series().get(mf.get('series')) or {}
+    lpm_min = (((sf.get('operating_range') or {}).get('heating') or {}).get('flow_lpm') or {}).get('min') or 0.0
+    cw = core.load_module('models.physics').CW
+    v = lambda k: (mf.get(k) or {}).get('value') if isinstance(mf.get(k), dict) else mf.get(k)
+    x, kw, amp = v('current_limit_a'), v('max_input_kw'), v('max_current_a')
+    plim = None
+    if all(isinstance(t, (int, float)) and t > 0 for t in (x, kw, amp)):
+        try:
+            plim = x * kw / amp - AUX.standby_kw(code)
+        except ValueError:
+            plim = None
+
+    def raw(hz, ta, tw):
+        q = max(0.3, hz * 0.13)
+        e = math.nan
+        for _ in range(10):
+            try:
+                ret = tw - q / (cw * max(lpm_min, q / (cw * DT_K)))
+                e, qq, _te = SM.power(par, q, ta, tw, cycle.rh_test(ta), xref, f_fixed=hz, model=code, tret=ret)
+            except (ValueError, ZeroDivisionError, OverflowError):
+                return None
+            if not (math.isfinite(qq) and qq > 0 and math.isfinite(e) and e > 0):
+                return None
+            done = abs(qq - q) < 1e-3
+            q = qq
+            if done:
+                break
+        return q, e
+
+    def cell(hz, ta, tw, hz_lo=None):
+        r = raw(hz, ta, tw)
+        if r and plim and r[1] > plim:                      # the current limit: the heat where it is reached
+            lo, hi = (hz_lo or 15.0), hz
+            rl = raw(lo, ta, tw)
+            if not rl or rl[1] > plim:
+                return None
+            for _ in range(10):
+                mid = 0.5 * (lo + hi)
+                rm = raw(mid, ta, tw)
+                if rm and rm[1] <= plim:
+                    lo, rl = mid, rm
+                else:
+                    hi = mid
+            r = (rl[0], plim)
+        if r and cap and r[0] > cap * r[1]:
+            r = (r[0], r[0] / cap)
+        return r
+    return cell
+
+
+def _solver_map(path: str):
+    """cell(hz, ta, tw) -> (heat, Map electricity) kW or None from a map file (map_file.MapUnit.at_return) at flow
+    (outlet) tw: the pump flow that carries the heat at DT_K, not below the map's lowest flow (the Series' minimum),
+    the return from the heat and that flow."""
+    from tools.modelbuild import core
+    from tools.modelbuild.simple import cycle
+    MF = core.load_module('models.map_file')
+    cw = core.load_module('models.physics').CW
+    head, vals = _map(path)
+    mu = MF.MapUnit(head, vals)
+    lo, hi = mu.lpm_ax[0], mu.lpm_ax[-1]
+
+    def cell(hz, ta, tw, hz_lo=None):
+        q, r = max(0.3, hz * 0.13), None
+        rh = 100.0 * cycle.rh_test(ta)
+        for _ in range(12):
+            lpm = min(hi, max(lo, q / (cw * DT_K)))
+            r = mu.at_return(hz, ta, tw - q / (cw * lpm), rh, lpm)
+            if not r or not (r[0] > 0 and r[1] > 0):
+                return None
+            done = abs(r[0] - q) < 1e-3
+            q = r[0]
+            if done:
+                break
+        return r
+    return cell
+
+
+def _grid_uncached(code: str, key: str, lim: dict, basis: str, solver_of, airs, flows) -> dict:
+    from tools.modelbuild import core
+    mf = core.load_module('hardware_config').load_model_files().get(code) or {}
+    sf = core.load_module('hardware_config').load_series().get(mf.get('series')) or {}
+    rng = (sf.get('operating_range') or {}).get('heating') or {}
+    rows = []
+    t0 = time.time()
+    from tools.modelbuild.simple import model as SM
+    with _LOCK, _models_once(SM):
+        saved = dict(SM.OPT)
+        try:
+            cell = solver_of()
+            for ta in airs:
+                mn, mx = _hz_at(lim['rows'], lim['max_steps'], ta)
+                for tw in flows:
+                    row = {'outdoor_c': ta, 'flow_c': tw, 'in_range': _in_range(rng, ta, tw), 'min_hz': mn,
+                           'max_hz': mx}
+                    for tag, hz in (('max', mx), ('min', mn)):
+                        r = cell(hz, ta, tw, mn) if row['in_range'] and hz else None
+                        row[f'heat_{tag}_kw'] = None if not r else round(r[0], 4)
+                        row[f'elec_{tag}_kw'] = None if not r else round(r[1], 4)
+                        row[f'cop_{tag}'] = None if not r else round(r[0] / r[1], 4)
+                    rows.append(row)
+        finally:
+            SM.OPT.clear()
+            SM.OPT.update(saved)
+    return {'version': GRID_VERSION, 'code': code, 'source': key, 'basis': basis, 'limits_basis': lim['basis'],
+            'dt_k': DT_K, 'rows': rows, 'seconds': round(time.time() - t0, 2)}
+
+
+def model_grid(code: str, key: str, cache_dir: str | None = None, use_cache: bool = True, airs=None,
+               flows=None) -> dict:
+    """One Model's map of a source on an outdoor × flow grid (GRID_AIR × GRID_FLOW by default): per cell the heat,
+    Map electricity and COP at the maximum and at the minimum frequency of that outdoor temperature (source_limits),
+    at the flow (outlet) temperature with the water's ΔT DT_K (a smaller ΔT where that would take less than the
+    Series' minimum flow), the test humidity (simple.cycle.rh_test). A development map is read
+    (map_file.MapUnit); a round or study set is solved from its parameter set as build_maps solves a cell (without the
+    map's interpolation). Cells outside the Series' operating range are None. Cached on disk by the set's or map's
+    hash, the limits and the grid."""
+    airs, flows = list(airs or GRID_AIR), list(flows or GRID_FLOW)
+    try:
+        lim = source_limits(code, key)
+    except (KeyError, ValueError, OSError) as e:
+        return {'error': f'{type(e).__name__}: {e}'}
+    if key.startswith('devmap:'):
+        path = dev_maps().get(key[7:], {}).get(code)
+        if not path:
+            return {'error': f'{key}: no map of {code}'}
+        basis, solver_of = f'map file {CUR.rel(path)}', lambda: _solver_map(path)
+    else:
+        path = set_for(key, code)
+        if not path:
+            return {'error': f'{key}: no parameter set with {code}'}
+        basis, solver_of = f'solved from {CUR.rel(path)}', lambda: _solver_params(code, path)
+    h = hashlib.sha256(json.dumps([GRID_VERSION, code, file_hash(path), airs, flows, DT_K, lim['rows'],
+                                   lim['max_steps'], lim['basis']], sort_keys=True, default=str).encode()).hexdigest()
+
+    def build():
+        try:
+            return _grid_uncached(code, key, lim, basis, solver_of, airs, flows)
+        except BaseException as e:
+            if isinstance(e, KeyboardInterrupt):
+                raise
+            return {'error': f'{type(e).__name__}: {e}'}
+    return _cache_json(cache_dir or CACHE, f'grid-{h[:32]}.json', GRID_VERSION, build, use_cache)
+
+
+DIFF_VALUES = ('cop_max', 'cop_min', 'heat_max_kw', 'heat_min_kw')
+
+
+def grid_diff(a: dict, b: dict) -> list[dict]:
+    """Per cell of two grids of one Model (model_grid): B − A of the COP at the maximum and the minimum ('d_cop_max',
+    'd_cop_min') and the heat there in % of A ('d_heat_max_pct', 'd_heat_min_pct'); None where either has no value."""
+    idx = {(r['outdoor_c'], r['flow_c']): r for r in b['rows']}
+    out = []
+    for ra in a['rows']:
+        rb = idx.get((ra['outdoor_c'], ra['flow_c']))
+        if rb is None:
+            continue
+        row = {'outdoor_c': ra['outdoor_c'], 'flow_c': ra['flow_c']}
+        for k in ('cop_max', 'cop_min'):
+            row[f'd_{k}'] = (round(rb[k] - ra[k], 4) if ra.get(k) is not None and rb.get(k) is not None else None)
+        for k in ('max', 'min'):
+            row[f'd_heat_{k}_pct'] = _pct(rb.get(f'heat_{k}_kw'), ra.get(f'heat_{k}_kw'))
+        out.append(row)
+    return out
+
+
+def _dev_map_set(key: str, code: str) -> str | None:
+    """The parameter set a development map was built from (its header's source.params), when it is still there."""
+    try:
+        p = (_map(dev_maps()[key[7:]][code])[0].get('source') or {}).get('params')
+    except (KeyError, OSError, ValueError):
+        return None
+    p = p and os.path.join(ROOT, p)
+    return p if p and os.path.exists(p) else None
+
+
+def diff_summary(key_a: str, key_b: str, models=None, grid=model_grid, score=score_set) -> list[dict]:
+    """One row per Model both sources cover (or the Models given): the largest and the mean |ΔCOP| over the grid at
+    the maximum and at the minimum frequency, the largest |Δheat| at the maximum (%), and the change of the
+    weather-weighted score B − A (points; a development map scored with the set it was built from)."""
+    models = models or sorted(set(source_models(key_a)) & set(source_models(key_b)))
+    rows = []
+    for code in models:
+        ga, gb = grid(code, key_a), grid(code, key_b)
+        row = {'model': code}
+        if ga.get('error') or gb.get('error'):
+            row['note'] = ga.get('error') or gb.get('error')
+            rows.append(row)
+            continue
+        d = grid_diff(ga, gb)
+        for k in ('max', 'min'):
+            v = [abs(r[f'd_cop_{k}']) for r in d if r[f'd_cop_{k}'] is not None]
+            row[f'max_abs_dcop_{k}'] = round(max(v), 4) if v else None
+            row[f'mean_abs_dcop_{k}'] = round(sum(v) / len(v), 4) if v else None
+        v = [abs(r['d_heat_max_pct']) for r in d if r['d_heat_max_pct'] is not None]
+        row['max_abs_dheat_max_pct'] = round(max(v), 3) if v else None
+        row['cells'] = len(d)
+        ws = []
+        for k in (key_a, key_b):
+            p = _dev_map_set(k, code) if k.startswith('devmap:') else set_for(k, code)
+            s = score(p) if p else {}
+            ws.append(_m(((s.get('per_model') or {}).get(code) or {}).get('weighted_hours')) if not s.get('error')
+                      else None)
+        row['weighted_a'], row['weighted_b'] = ws
+        row['d_weighted'] = round(ws[1] - ws[0], 2) if None not in ws else None
+        row['note'] = ''
+        rows.append(row)
+    return rows
