@@ -5,8 +5,8 @@
 Every heat pump Model HeishaMon supports (43), one row per outdoor / monobloc unit, in three tiers:
 
 - **Steers** (6): Models with verified frequency limits (Steerable): MDC05J3E5, MDC07J3E5, MDC09J3E5, WDG05LE5, WDG07LE5, WDG09LE5.
-- **Plans, doesn't steer yet** (0): Models with a unit map but no verified limits (Supported, shadow mode): none yet; more Models follow with the next unit maps. Steering needs verified limits: a [frequency report](https://github.com/Heronimonimo/HeishaOpt/issues/new?template=frequency_report.yml) from the panel helps verify them.
-- **Other Models** (37): no unit map yet, so HeishaOpt installs but makes no plan; [help add yours](model-reports.md).
+- **Plans, doesn't steer yet** (26): Models with a unit map but no verified limits (Supported, shadow mode): UD12HE5, UD12HE8, UQ09HE8, UQ12HE8, UQ16HE8, UX09HE5, UX09HE8, MXC12H9E8, UX12HE5, UX12HE8, UX16HE8, UD03JE5, UD05JE5, UD07JE5, UD09JE5, MXC09J3E5, MXC09J3E8, MXC12J6E5, MXC12J9E8, MXC16J9E8, UDZ05KE5, UDZ07KE5, UDZ09KE5, UXZ09KE8, UXZ12KE5, UXZ12KE8. Steering needs verified limits: a [frequency report](https://github.com/Heronimonimo/HeishaOpt/issues/new?template=frequency_report.yml) from the panel helps verify them.
+- **Other Models** (11): no unit map yet, so HeishaOpt installs but makes no plan; [help add yours](model-reports.md).
 
 Each Model with a Model file links to its page: its state, frequency limits, unit map and fit ([Unit maps per Model](models/index.md)).
 
@@ -26,6 +26,32 @@ Each Model with a Model file links to its page: its state, frequency limits, uni
 | [WDG05LE5](models/WDG05LE5.md) | L | 5 | hydro split (all-in-one indoor) | ✅ | ✅ | ✅ | ✅ | ✅ | — | — |
 | [WDG07LE5](models/WDG07LE5.md) | L | 7 | hydro split (all-in-one indoor) | ✅ | ✅ | ✅ | ✅ | ✅ | — | — |
 | [WDG09LE5](models/WDG09LE5.md) | L | 9 | hydro split | ✅ | ✅ | ✅ | ✅ | ✅ | — | — |
+| [UD12HE5](models/UD12HE5.md) | H | 12 | split (all-in-one indoor) | ✅ | — | ✅ | ✅ | ✅ | — | — |
+| [UD12HE8](models/UD12HE8.md) | H | 12 | split | ✅ | — | ✅ | ✅ | ✅ | — | — |
+| [UQ09HE8](models/UQ09HE8.md) | H (T-CAP Super Quiet) | 9 | split | ✅ | — | ✅ | ✅ | ✅ | — | — |
+| [UQ12HE8](models/UQ12HE8.md) | H (T-CAP Super Quiet) | 12 | split | ✅ | — | ✅ | ✅ | ✅ | — | — |
+| [UQ16HE8](models/UQ16HE8.md) | H (T-CAP Super Quiet) | 16 | split | ✅ | — | ✅ | ✅ | ✅ | — | — |
+| [UX09HE5](models/UX09HE5.md) | H (T-CAP) | 9 | split | ✅ | — | ✅ | ✅ | ✅ | — | — |
+| [UX09HE8](models/UX09HE8.md) | H (T-CAP) | 9 | split | ✅ | — | ✅ | ✅ | ✅ | — | — |
+| [MXC12H9E8](models/MXC12H9E8.md) | H (T-CAP) | 12 | monobloc | ✅ | — | ✅ | ✅ | ✅ | — | — |
+| [UX12HE5](models/UX12HE5.md) | H (T-CAP) | 12 | split | ✅ | — | ✅ | ✅ | ✅ | — | — |
+| [UX12HE8](models/UX12HE8.md) | H (T-CAP) | 12 | split | ✅ | — | ✅ | ✅ | ✅ | — | — |
+| [UX16HE8](models/UX16HE8.md) | H (T-CAP) | 16 | split | ✅ | — | ✅ | ✅ | ✅ | — | — |
+| [UD03JE5](models/UD03JE5.md) | J | 3.2 | split (all-in-one indoor) | ✅ | — | ✅ | ✅ | ✅ | — | — |
+| [UD05JE5](models/UD05JE5.md) | J | 5 | split (all-in-one indoor) | ✅ | — | ✅ | ✅ | ✅ | — | — |
+| [UD07JE5](models/UD07JE5.md) | J | 7 | split | ✅ | — | ✅ | ✅ | ✅ | — | — |
+| [UD09JE5](models/UD09JE5.md) | J | 9 | split | ✅ | — | ✅ | ✅ | ✅ | — | — |
+| [MXC09J3E5](models/MXC09J3E5.md) | J (T-CAP) | 9 | monobloc | ✅ | — | ✅ | ✅ | ✅ | — | — |
+| [MXC09J3E8](models/MXC09J3E8.md) | J (T-CAP) | 9 | monobloc | ✅ | — | ✅ | ✅ | ✅ | — | — |
+| [MXC12J6E5](models/MXC12J6E5.md) | J (T-CAP) | 12 | monobloc | ✅ | — | ✅ | ✅ | ✅ | — | — |
+| [MXC12J9E8](models/MXC12J9E8.md) | J (T-CAP) | 12 | monobloc | ✅ | — | ✅ | ✅ | ✅ | — | — |
+| [MXC16J9E8](models/MXC16J9E8.md) | J (T-CAP) | 16 | monobloc | ✅ | — | ✅ | ✅ | ✅ | — | — |
+| [UDZ05KE5](models/UDZ05KE5.md) | K | 5 | split | ✅ | — | ✅ | ✅ | ✅ | — | — |
+| [UDZ07KE5](models/UDZ07KE5.md) | K | 7 | split (all-in-one indoor) | ✅ | — | ✅ | ✅ | ✅ | — | — |
+| [UDZ09KE5](models/UDZ09KE5.md) | K | 9 | split (all-in-one indoor) | ✅ | — | ✅ | ✅ | ✅ | — | — |
+| [UXZ09KE8](models/UXZ09KE8.md) | K (T-CAP) | 9 | split | ✅ | — | ✅ | ✅ | ✅ | — | — |
+| [UXZ12KE5](models/UXZ12KE5.md) | K (T-CAP) | 12 | split | ✅ | — | ✅ | ✅ | ✅ | — | — |
+| [UXZ12KE8](models/UXZ12KE8.md) | K (T-CAP) | 12 | split | ✅ | — | ✅ | ✅ | ✅ | — | — |
 | [MDC05H3E5](models/MDC05H3E5.md) | H | 5 | monobloc | — | — | ✅ | — | — | — | — |
 | [UD05HE5](models/UD05HE5.md) | H | 5 | split | — | — | ✅ | — | — | — | — |
 | [MDC07H3E5](models/MDC07H3E5.md) | H | 7 | monobloc | — | — | ✅ | — | — | — | — |
@@ -33,33 +59,7 @@ Each Model with a Model file links to its page: its state, frequency limits, uni
 | [MDC09H3E5](models/MDC09H3E5.md) | H | 9 | monobloc | — | — | ✅ | — | — | — | — |
 | [UD09HE5](models/UD09HE5.md) | H | 9 | split | — | — | ✅ | — | — | — | — |
 | [UD09HE8](models/UD09HE8.md) | H | 9 | split | — | — | ✅ | — | — | — | — |
-| [UD12HE5](models/UD12HE5.md) | H | 12 | split (all-in-one indoor) | — | — | ✅ | ✅ | ✅ | — | — |
-| [UD12HE8](models/UD12HE8.md) | H | 12 | split | — | — | ✅ | ✅ | ✅ | — | — |
-| [UQ09HE8](models/UQ09HE8.md) | H (T-CAP Super Quiet) | 9 | split | — | — | ✅ | ✅ | ✅ | — | — |
-| [UQ12HE8](models/UQ12HE8.md) | H (T-CAP Super Quiet) | 12 | split | — | — | ✅ | ✅ | ✅ | — | — |
-| [UQ16HE8](models/UQ16HE8.md) | H (T-CAP Super Quiet) | 16 | split | — | — | ✅ | ✅ | ✅ | — | — |
 | MXC09H3E5 | H (T-CAP) | 9 | monobloc | — | — | — | — | — | — | — |
-| [UX09HE5](models/UX09HE5.md) | H (T-CAP) | 9 | split | — | — | ✅ | ✅ | ✅ | — | — |
-| [UX09HE8](models/UX09HE8.md) | H (T-CAP) | 9 | split | — | — | ✅ | ✅ | ✅ | — | — |
-| [MXC12H9E8](models/MXC12H9E8.md) | H (T-CAP) | 12 | monobloc | — | — | ✅ | ✅ | ✅ | — | — |
-| [UX12HE5](models/UX12HE5.md) | H (T-CAP) | 12 | split | — | — | ✅ | ✅ | ✅ | — | — |
-| [UX12HE8](models/UX12HE8.md) | H (T-CAP) | 12 | split | — | — | ✅ | ✅ | ✅ | — | — |
-| [UX16HE8](models/UX16HE8.md) | H (T-CAP) | 16 | split | — | — | ✅ | ✅ | ✅ | — | — |
-| [UD03JE5](models/UD03JE5.md) | J | 3.2 | split (all-in-one indoor) | — | — | ✅ | ✅ | ✅ | — | — |
-| [UD05JE5](models/UD05JE5.md) | J | 5 | split (all-in-one indoor) | — | — | ✅ | ✅ | ✅ | — | — |
-| [UD07JE5](models/UD07JE5.md) | J | 7 | split | — | — | ✅ | ✅ | ✅ | — | — |
-| [UD09JE5](models/UD09JE5.md) | J | 9 | split | — | — | ✅ | ✅ | ✅ | — | — |
-| [MXC09J3E5](models/MXC09J3E5.md) | J (T-CAP) | 9 | monobloc | — | — | ✅ | ✅ | ✅ | — | — |
-| [MXC09J3E8](models/MXC09J3E8.md) | J (T-CAP) | 9 | monobloc | — | — | ✅ | ✅ | ✅ | — | — |
-| [MXC12J6E5](models/MXC12J6E5.md) | J (T-CAP) | 12 | monobloc | — | — | ✅ | ✅ | ✅ | — | — |
-| [MXC12J9E8](models/MXC12J9E8.md) | J (T-CAP) | 12 | monobloc | — | — | ✅ | ✅ | ✅ | — | — |
-| [MXC16J9E8](models/MXC16J9E8.md) | J (T-CAP) | 16 | monobloc | — | — | ✅ | ✅ | ✅ | — | — |
-| [UDZ05KE5](models/UDZ05KE5.md) | K | 5 | split | — | — | ✅ | ✅ | ✅ | — | — |
-| [UDZ07KE5](models/UDZ07KE5.md) | K | 7 | split (all-in-one indoor) | — | — | ✅ | ✅ | ✅ | — | — |
-| [UDZ09KE5](models/UDZ09KE5.md) | K | 9 | split (all-in-one indoor) | — | — | ✅ | ✅ | ✅ | — | — |
 | UDZ09KE8 | K | 9 | split | — | — | — | — | — | — | — |
-| [UXZ09KE8](models/UXZ09KE8.md) | K (T-CAP) | 9 | split | — | — | ✅ | ✅ | ✅ | — | — |
-| [UXZ12KE5](models/UXZ12KE5.md) | K (T-CAP) | 12 | split | — | — | ✅ | ✅ | ✅ | — | — |
-| [UXZ12KE8](models/UXZ12KE8.md) | K (T-CAP) | 12 | split | — | — | ✅ | ✅ | ✅ | — | — |
 | [WXG09ME8](models/WXG09ME8.md) | M (T-CAP) | 9 | hydro split (all-in-one indoor) | — | — | ✅ | ✅ | — | — | — |
 | [WXG12ME8](models/WXG12ME8.md) | M (T-CAP) | 12 | hydro split | — | — | ✅ | ✅ | — | — | — |
