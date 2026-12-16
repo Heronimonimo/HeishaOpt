@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url)), fe = join(here, '..', '..', 'custom_components', 'wp_optimizer', 'frontend');
 const read = (p) => readFileSync(p, 'utf8').replace(/<\/script/gi, '<\\/script');
 const out = process.argv[2] || 'panel_preview.html';
+const version = JSON.parse(readFileSync(join(fe, '..', 'manifest.json'), 'utf8')).version;   // shown in the bar
 const html = `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>HeishaOpt panel preview (synthetic data)</title>
@@ -23,7 +24,7 @@ const html = `<!DOCTYPE html>
   .frame { margin: 0 auto; transition: max-width .2s; } .frame.phone { max-width: 390px; border: 1px solid #8888; }
 </style></head>
 <body class="light">
-<div class="pv"><b>HeishaOpt panel — preview with synthetic data</b>
+<div class="pv"><b>HeishaOpt ${version} panel — preview with synthetic data</b>
   <button id="theme">Light / dark</button><button id="width">Desktop / phone width</button>
   <span>Drag across a graph to zoom; double-click resets. Settings write to the fake data only.</span></div>
 <div class="frame" id="frame"></div>
