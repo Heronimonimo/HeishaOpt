@@ -252,6 +252,10 @@ _Avoid_: training, model pipeline
 One fit of every Fittable Model with the Recipes of its time, kept in its own folder with its parameter sets and Fitted maxima; it may hold variants, of which one is kept.
 _Avoid_: run, job (that is one Series' part of a round), iteration
 
+**Variant**:
+One way a Fit round was fitted, named `<ROUND>/<VARIANT>` (R1/A: the shared Recipe; R1/B: the per-Series Recipes): its own parameter sets, each naming its Recipe, and its own Fitted maxima. A full variant covers every Series and may be kept; a partial one (a study of one Series' options inside the round) never is.
+_Avoid_: option set, flavour, alternative round
+
 **Current round**:
 The Fit round the owner has accepted; its parameter sets are the ones maps are built from.
 _Avoid_: latest round, live set, current set
@@ -263,6 +267,10 @@ _Avoid_: round (for a partial fit), experiment (alone)
 **Recipe**:
 How a Series is fitted (sources, free parameters, bounds): one shared recipe, and per-Series overrides only where a hardware feature backs them.
 _Avoid_: flags, fit settings, config (alone)
+
+**Tilt**:
+The drift of a model's COP error over the table: the error fitted as a plane over the outdoor and the flow temperature, per source (KEYMARK, Panasonic), given as its two slopes in % per K and its value at four corners (−15/55, −7/35, 7/55, 12/35 °C); shown next to the MAPE scores.
+_Avoid_: bias (that is the mean error), skew, trend error (alone)
 
 **Model file**:
 The hardware file of one Model: its hardware values, operating range and Verified limits only; no table points, fitted values or HeishaMon identity.

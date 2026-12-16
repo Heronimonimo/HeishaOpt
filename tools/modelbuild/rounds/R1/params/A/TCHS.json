@@ -1,0 +1,2309 @@
+{
+ "study": "simple_v9d",
+ "seconds": 1040.7,
+ "models": [
+  "UX09HE5",
+  "UX09HE8",
+  "UX12HE5",
+  "UX12HE8",
+  "UQ09HE8",
+  "UQ12HE8"
+ ],
+ "series": "TCHS",
+ "base": null,
+ "free": [
+  "fm_UQ09HE8_c",
+  "fm_UQ09HE8_m",
+  "fm_UQ09HE8_w",
+  "fm_UQ12HE8_c",
+  "fm_UQ12HE8_m",
+  "fm_UQ12HE8_w",
+  "fm_UX09HE5_c",
+  "fm_UX09HE5_m",
+  "fm_UX09HE5_w",
+  "fm_UX09HE8_c",
+  "fm_UX09HE8_m",
+  "fm_UX09HE8_w",
+  "fm_UX12HE5_c",
+  "fm_UX12HE5_m",
+  "fm_UX12HE5_w",
+  "fm_UX12HE8_c",
+  "fm_UX12HE8_m",
+  "fm_UX12HE8_w",
+  "fs_UQ09HE8",
+  "fs_UQ12HE8",
+  "fs_UX09HE8",
+  "fs_UX12HE5",
+  "fs_UX12HE8",
+  "ks",
+  "kw",
+  "r0",
+  "t0"
+ ],
+ "opt": {
+  "pmax": false,
+  "skip_low": true,
+  "pin_above": 1.9,
+  "pin_plaus": 1.3,
+  "cool": false,
+  "w_cool": 1.0,
+  "dedupe": true,
+  "pan_nofrost": false,
+  "pin_max": "below",
+  "with25": false,
+  "max_steps": "file",
+  "min_floor": true,
+  "max_ceiling": false,
+  "max_penalty": false,
+  "fit_max_models": [
+   "UQ09HE8",
+   "UQ12HE8",
+   "UX09HE5",
+   "UX09HE8",
+   "UX12HE5",
+   "UX12HE8"
+  ],
+  "pin_max_models": [],
+  "w_voleff": 0.0,
+  "pan_flow": "dt5",
+  "cert": false,
+  "cert_nofrost": false,
+  "km_fix": true,
+  "coil_phys": false,
+  "props": "coolprop",
+  "tmin": -99.0
+ },
+ "xref": 5.0,
+ "w_datasheet": 2000.0,
+ "n_points": 164,
+ "cost": 0.31799,
+ "holdout_model": "",
+ "speed": "",
+ "ridge": 0.05,
+ "selection": null,
+ "free_final": [
+  "fm_UQ09HE8_c",
+  "fm_UQ09HE8_m",
+  "fm_UQ09HE8_w",
+  "fm_UQ12HE8_c",
+  "fm_UQ12HE8_m",
+  "fm_UQ12HE8_w",
+  "fm_UX09HE5_c",
+  "fm_UX09HE5_m",
+  "fm_UX09HE5_w",
+  "fm_UX09HE8_c",
+  "fm_UX09HE8_m",
+  "fm_UX09HE8_w",
+  "fm_UX12HE5_c",
+  "fm_UX12HE5_m",
+  "fm_UX12HE5_w",
+  "fm_UX12HE8_c",
+  "fm_UX12HE8_m",
+  "fm_UX12HE8_w",
+  "fs_UQ09HE8",
+  "fs_UQ12HE8",
+  "fs_UX09HE8",
+  "fs_UX12HE5",
+  "fs_UX12HE8",
+  "ks",
+  "kw",
+  "r0",
+  "t0"
+ ],
+ "params": {
+  "fan_tie": 0.0,
+  "dform": 3,
+  "dheat": 1,
+  "b": 3.0,
+  "split": 0.5,
+  "fan_slope": 0.0,
+  "fan_r20": 445.0,
+  "fan_ta": 0.0,
+  "fan_exp": 0.75,
+  "cv_range": [
+   0.01,
+   0.045
+  ],
+  "fw": 3.0,
+  "d": 0.2045,
+  "sc_mode": 1,
+  "_fixed": [
+   "fw",
+   "d"
+  ],
+  "cv": 0.041214500007611204,
+  "e0": 0.8417681452232785,
+  "e1": 0.24632868214152176,
+  "g": 0.5502217831966565,
+  "ks": 1.0717481475565087e-08,
+  "r0": 3.560594721358079,
+  "kw": 0.005959091782868209,
+  "t0": 6.293686464748837,
+  "fm_UQ09HE8_c": 60.08038715566171,
+  "fm_UQ09HE8_m": 25.0,
+  "fm_UQ09HE8_w": 76.29680991594746,
+  "fm_UQ12HE8_c": 120.0,
+  "fm_UQ12HE8_m": 114.25453048732442,
+  "fm_UQ12HE8_w": 53.3016694816288,
+  "fm_UX09HE5_c": 96.54600537553321,
+  "fm_UX09HE5_m": 25.0,
+  "fm_UX09HE5_w": 77.57625488161383,
+  "fm_UX09HE8_c": 30.582668948240894,
+  "fm_UX09HE8_m": 87.2079278800976,
+  "fm_UX09HE8_w": 54.37447731369224,
+  "fm_UX12HE5_c": 112.768577085634,
+  "fm_UX12HE5_m": 100.85976895925367,
+  "fm_UX12HE5_w": 84.02775227084696,
+  "fm_UX12HE8_c": 120.0,
+  "fm_UX12HE8_m": 81.32657779088632,
+  "fm_UX12HE8_w": 65.86846686822167,
+  "fs_UQ09HE8": 1.0414084903630747,
+  "fs_UQ12HE8": 1.2574022687965583,
+  "fs_UX09HE8": 1.041413752794445,
+  "fs_UX12HE5": 1.7271794511751692,
+  "fs_UX12HE8": 1.2574042226254538
+ },
+ "scores": {
+  "all": {
+   "n": 164,
+   "mape": 7.47,
+   "bias": 2.29
+  },
+  "pan": {
+   "n": 139,
+   "mape": 7.47,
+   "bias": 2.64
+  },
+  "air<=-7": {
+   "n": 80,
+   "mape": 3.94,
+   "bias": -2.84
+  },
+  "UX09HE5": {
+   "n": 34,
+   "mape": 8.93,
+   "bias": 1.24
+  },
+  "UX09HE5:pan": {
+   "n": 24,
+   "mape": 7.95,
+   "bias": 1.8
+  },
+  "fitted": {
+   "n": 164,
+   "mape": 7.47,
+   "bias": 2.29
+  },
+  "air-7..2": {
+   "n": 40,
+   "mape": 16.84,
+   "bias": 16.13
+  },
+  "air>2": {
+   "n": 44,
+   "mape": 5.36,
+   "bias": -0.97
+  },
+  "kmod": {
+   "n": 11,
+   "mape": 8.62,
+   "bias": 3.91
+  },
+  "UX09HE5:kmod": {
+   "n": 6,
+   "mape": 11.92,
+   "bias": 6.7
+  },
+  "kmin": {
+   "n": 9,
+   "mape": 8.37,
+   "bias": -3.9
+  },
+  "UX09HE5:kmin": {
+   "n": 4,
+   "mape": 10.29,
+   "bias": -10.29
+  },
+  "UX09HE8": {
+   "n": 24,
+   "mape": 7.34,
+   "bias": 0.76
+  },
+  "UX09HE8:pan": {
+   "n": 24,
+   "mape": 7.34,
+   "bias": 0.76
+  },
+  "UX12HE5": {
+   "n": 34,
+   "mape": 6.58,
+   "bias": 2.75
+  },
+  "UX12HE5:pan": {
+   "n": 21,
+   "mape": 7.47,
+   "bias": 4.35
+  },
+  "kmax": {
+   "n": 5,
+   "mape": 3.14,
+   "bias": -0.02
+  },
+  "UX12HE5:kmax": {
+   "n": 3,
+   "mape": 3.04,
+   "bias": -2.22
+  },
+  "UX12HE5:kmod": {
+   "n": 5,
+   "mape": 4.66,
+   "bias": 0.56
+  },
+  "UX12HE5:kmin": {
+   "n": 5,
+   "mape": 6.84,
+   "bias": 1.21
+  },
+  "UX12HE8": {
+   "n": 24,
+   "mape": 7.2,
+   "bias": 4.23
+  },
+  "UX12HE8:pan": {
+   "n": 23,
+   "mape": 7.37,
+   "bias": 4.27
+  },
+  "UX12HE8:kmax": {
+   "n": 1,
+   "mape": 3.29,
+   "bias": 3.29
+  },
+  "UQ09HE8": {
+   "n": 24,
+   "mape": 7.34,
+   "bias": 0.76
+  },
+  "UQ09HE8:pan": {
+   "n": 24,
+   "mape": 7.34,
+   "bias": 0.76
+  },
+  "UQ12HE8": {
+   "n": 24,
+   "mape": 7.2,
+   "bias": 4.23
+  },
+  "UQ12HE8:pan": {
+   "n": 23,
+   "mape": 7.37,
+   "bias": 4.27
+  },
+  "UQ12HE8:kmax": {
+   "n": 1,
+   "mape": 3.29,
+   "bias": 3.29
+  }
+ },
+ "unsolved": 0,
+ "at_current_cap": {
+  "UX12HE5": [
+   [
+    -15.0,
+    55.0,
+    10.5,
+    6.26,
+    6.337,
+    110.2
+   ],
+   [
+    -7.0,
+    55.0,
+    12.0,
+    6.26,
+    6.212,
+    109.4
+   ]
+  ]
+ },
+ "min_load_heat": {
+  "floor:UX09HE5": {
+   "n": 2,
+   "mape": 11.02,
+   "bias": 11.02
+  },
+  "floor:all": {
+   "n": 3,
+   "mape": 8.38,
+   "bias": 8.38
+  },
+  "UX09HE5": {
+   "n": 4,
+   "mape": 4.36,
+   "bias": -4.36
+  },
+  "all": {
+   "n": 9,
+   "mape": 3.64,
+   "bias": -3.64
+  },
+  "max:UX12HE5": {
+   "n": 3,
+   "mape": 2.54,
+   "bias": -0.16
+  },
+  "max:all": {
+   "n": 5,
+   "mape": 1.8,
+   "bias": -0.37
+  },
+  "UX12HE5": {
+   "n": 5,
+   "mape": 3.06,
+   "bias": -3.06
+  },
+  "floor:UX12HE5": {
+   "n": 1,
+   "mape": 3.11,
+   "bias": 3.11
+  },
+  "max:UX12HE8": {
+   "n": 1,
+   "mape": 0.68,
+   "bias": -0.68
+  },
+  "max:UQ12HE8": {
+   "n": 1,
+   "mape": 0.68,
+   "bias": -0.68
+  }
+ },
+ "atcap_hz": {},
+ "over_current_limit": {
+  "UX12HE5": [
+   [
+    "kmod",
+    -10.0,
+    55.0,
+    6.475
+   ]
+  ]
+ },
+ "at_min_floor": {
+  "UX09HE5": {
+   "n": 2,
+   "kmod": 2
+  },
+  "UX12HE5": {
+   "n": 1,
+   "kmod": 1
+  }
+ },
+ "at_max_ceiling": {},
+ "solved_hz": {
+  "UX09HE5:pan": [
+   44.3,
+   77.9,
+   93.9
+  ],
+  "UX09HE5:kmod": [
+   65.6,
+   81.7,
+   86.2
+  ],
+  "UX09HE8:pan": [
+   42.9,
+   76.9,
+   93.2
+  ],
+  "UX12HE5:pan": [
+   56.0,
+   99.1,
+   133.5
+  ],
+  "UX12HE5:kmod": [
+   92.4,
+   113.9,
+   123.7
+  ],
+  "UX12HE8:pan": [
+   58.9,
+   100.1,
+   133.5
+  ],
+  "UQ09HE8:pan": [
+   42.9,
+   76.9,
+   93.2
+  ],
+  "UQ12HE8:pan": [
+   58.9,
+   100.1,
+   133.5
+  ]
+ },
+ "datasheet": null,
+ "vol_eff_check": null,
+ "climate_scores": {
+  "hours": {
+   "UQ09HE8": {
+    "n": 24,
+    "n_out": 6,
+    "mape": 9.63,
+    "bias": 5.86
+   },
+   "UQ09HE8:pan": {
+    "n": 24,
+    "n_out": 6,
+    "mape": 9.63,
+    "bias": 5.86
+   },
+   "UQ12HE8": {
+    "n": 24,
+    "n_out": 6,
+    "mape": 11.14,
+    "bias": 9.01
+   },
+   "UQ12HE8:pan": {
+    "n": 24,
+    "n_out": 6,
+    "mape": 11.14,
+    "bias": 9.01
+   },
+   "UX09HE5": {
+    "n": 34,
+    "n_out": 6,
+    "mape": 14.07,
+    "bias": 5.03
+   },
+   "UX09HE5:keymark": {
+    "n": 10,
+    "n_out": 0,
+    "mape": 16.41,
+    "bias": 3.09
+   },
+   "UX09HE5:pan": {
+    "n": 24,
+    "n_out": 6,
+    "mape": 11.15,
+    "bias": 7.45
+   },
+   "UX09HE8": {
+    "n": 24,
+    "n_out": 6,
+    "mape": 9.63,
+    "bias": 5.86
+   },
+   "UX09HE8:pan": {
+    "n": 24,
+    "n_out": 6,
+    "mape": 9.63,
+    "bias": 5.86
+   },
+   "UX12HE5": {
+    "n": 34,
+    "n_out": 6,
+    "mape": 8.07,
+    "bias": 3.36
+   },
+   "UX12HE5:keymark": {
+    "n": 10,
+    "n_out": 0,
+    "mape": 6.09,
+    "bias": -1.05
+   },
+   "UX12HE5:pan": {
+    "n": 24,
+    "n_out": 6,
+    "mape": 10.54,
+    "bias": 8.9
+   },
+   "UX12HE8": {
+    "n": 24,
+    "n_out": 6,
+    "mape": 11.14,
+    "bias": 9.01
+   },
+   "UX12HE8:pan": {
+    "n": 24,
+    "n_out": 6,
+    "mape": 11.14,
+    "bias": 9.01
+   },
+   "all": {
+    "n": 164,
+    "n_out": 36,
+    "mape": 10.75,
+    "bias": 5.72
+   },
+   "keymark": {
+    "n": 20,
+    "n_out": 0,
+    "mape": 11.25,
+    "bias": 1.02
+   },
+   "pan": {
+    "n": 144,
+    "n_out": 36,
+    "mape": 10.54,
+    "bias": 7.68
+   }
+  },
+  "energy": {
+   "UQ09HE8": {
+    "n": 24,
+    "n_out": 6,
+    "mape": 10.62,
+    "bias": 7.24
+   },
+   "UQ09HE8:pan": {
+    "n": 24,
+    "n_out": 6,
+    "mape": 10.62,
+    "bias": 7.24
+   },
+   "UQ12HE8": {
+    "n": 24,
+    "n_out": 6,
+    "mape": 12.22,
+    "bias": 10.37
+   },
+   "UQ12HE8:pan": {
+    "n": 24,
+    "n_out": 6,
+    "mape": 12.22,
+    "bias": 10.37
+   },
+   "UX09HE5": {
+    "n": 34,
+    "n_out": 6,
+    "mape": 15.48,
+    "bias": 8.39
+   },
+   "UX09HE5:keymark": {
+    "n": 10,
+    "n_out": 0,
+    "mape": 18.53,
+    "bias": 7.93
+   },
+   "UX09HE5:pan": {
+    "n": 24,
+    "n_out": 6,
+    "mape": 12.16,
+    "bias": 8.89
+   },
+   "UX09HE8": {
+    "n": 24,
+    "n_out": 6,
+    "mape": 10.61,
+    "bias": 7.24
+   },
+   "UX09HE8:pan": {
+    "n": 24,
+    "n_out": 6,
+    "mape": 10.61,
+    "bias": 7.24
+   },
+   "UX12HE5": {
+    "n": 34,
+    "n_out": 6,
+    "mape": 8.66,
+    "bias": 3.23
+   },
+   "UX12HE5:keymark": {
+    "n": 10,
+    "n_out": 0,
+    "mape": 6.02,
+    "bias": -3.05
+   },
+   "UX12HE5:pan": {
+    "n": 24,
+    "n_out": 6,
+    "mape": 11.54,
+    "bias": 10.06
+   },
+   "UX12HE8": {
+    "n": 24,
+    "n_out": 6,
+    "mape": 12.22,
+    "bias": 10.37
+   },
+   "UX12HE8:pan": {
+    "n": 24,
+    "n_out": 6,
+    "mape": 12.22,
+    "bias": 10.37
+   },
+   "all": {
+    "n": 164,
+    "n_out": 36,
+    "mape": 11.75,
+    "bias": 7.28
+   },
+   "keymark": {
+    "n": 20,
+    "n_out": 0,
+    "mape": 12.27,
+    "bias": 2.44
+   },
+   "pan": {
+    "n": 144,
+    "n_out": 36,
+    "mape": 11.56,
+    "bias": 9.03
+   }
+  },
+  "climate": "average"
+ },
+ "points": [
+  {
+   "model": "UX09HE5",
+   "src": "pan",
+   "ta": -15.0,
+   "tw": 30.0,
+   "q": 9.0,
+   "p": 3.24,
+   "p_model": 3.0687,
+   "hz_model": 93.32
+  },
+  {
+   "model": "UX09HE5",
+   "src": "pan",
+   "ta": -15.0,
+   "tw": 35.0,
+   "q": 9.0,
+   "p": 3.51,
+   "p_model": 3.4025,
+   "hz_model": 93.84
+  },
+  {
+   "model": "UX09HE5",
+   "src": "pan",
+   "ta": -15.0,
+   "tw": 40.0,
+   "q": 9.0,
+   "p": 3.91,
+   "p_model": 3.7667,
+   "hz_model": 93.93
+  },
+  {
+   "model": "UX09HE5",
+   "src": "pan",
+   "ta": -15.0,
+   "tw": 45.0,
+   "q": 9.0,
+   "p": 4.3,
+   "p_model": 4.1629,
+   "hz_model": 93.48
+  },
+  {
+   "model": "UX09HE5",
+   "src": "pan",
+   "ta": -15.0,
+   "tw": 50.0,
+   "q": 9.0,
+   "p": 4.73,
+   "p_model": 4.5969,
+   "hz_model": 92.43
+  },
+  {
+   "model": "UX09HE5",
+   "src": "pan",
+   "ta": -15.0,
+   "tw": 55.0,
+   "q": 9.0,
+   "p": 5.16,
+   "p_model": 5.0729,
+   "hz_model": 90.63
+  },
+  {
+   "model": "UX09HE5",
+   "src": "pan",
+   "ta": -7.0,
+   "tw": 30.0,
+   "q": 9.0,
+   "p": 2.71,
+   "p_model": 2.7207,
+   "hz_model": 77.85
+  },
+  {
+   "model": "UX09HE5",
+   "src": "pan",
+   "ta": -7.0,
+   "tw": 35.0,
+   "q": 9.0,
+   "p": 3.16,
+   "p_model": 2.998,
+   "hz_model": 78.45
+  },
+  {
+   "model": "UX09HE5",
+   "src": "pan",
+   "ta": -7.0,
+   "tw": 40.0,
+   "q": 9.0,
+   "p": 3.62,
+   "p_model": 3.2988,
+   "hz_model": 78.94
+  },
+  {
+   "model": "UX09HE5",
+   "src": "pan",
+   "ta": -7.0,
+   "tw": 45.0,
+   "q": 9.0,
+   "p": 4.07,
+   "p_model": 3.6254,
+   "hz_model": 79.28
+  },
+  {
+   "model": "UX09HE5",
+   "src": "pan",
+   "ta": -7.0,
+   "tw": 50.0,
+   "q": 9.0,
+   "p": 4.27,
+   "p_model": 3.9799,
+   "hz_model": 79.4
+  },
+  {
+   "model": "UX09HE5",
+   "src": "pan",
+   "ta": -7.0,
+   "tw": 55.0,
+   "q": 9.0,
+   "p": 4.46,
+   "p_model": 4.3643,
+   "hz_model": 79.23
+  },
+  {
+   "model": "UX09HE5",
+   "src": "pan",
+   "ta": 2.0,
+   "tw": 30.0,
+   "q": 9.0,
+   "p": 2.36,
+   "p_model": 2.8795,
+   "hz_model": 75.29
+  },
+  {
+   "model": "UX09HE5",
+   "src": "pan",
+   "ta": 2.0,
+   "tw": 35.0,
+   "q": 9.0,
+   "p": 2.51,
+   "p_model": 3.126,
+   "hz_model": 75.05
+  },
+  {
+   "model": "UX09HE5",
+   "src": "pan",
+   "ta": 2.0,
+   "tw": 40.0,
+   "q": 9.0,
+   "p": 2.78,
+   "p_model": 3.3857,
+   "hz_model": 74.77
+  },
+  {
+   "model": "UX09HE5",
+   "src": "pan",
+   "ta": 2.0,
+   "tw": 45.0,
+   "q": 9.0,
+   "p": 3.05,
+   "p_model": 3.6603,
+   "hz_model": 74.45
+  },
+  {
+   "model": "UX09HE5",
+   "src": "pan",
+   "ta": 2.0,
+   "tw": 50.0,
+   "q": 9.0,
+   "p": 3.56,
+   "p_model": 3.9518,
+   "hz_model": 74.06
+  },
+  {
+   "model": "UX09HE5",
+   "src": "pan",
+   "ta": 2.0,
+   "tw": 55.0,
+   "q": 9.0,
+   "p": 4.07,
+   "p_model": 4.2619,
+   "hz_model": 73.58
+  },
+  {
+   "model": "UX09HE5",
+   "src": "pan",
+   "ta": 7.0,
+   "tw": 30.0,
+   "q": 9.0,
+   "p": 1.64,
+   "p_model": 1.7537,
+   "hz_model": 44.78
+  },
+  {
+   "model": "UX09HE5",
+   "src": "pan",
+   "ta": 7.0,
+   "tw": 35.0,
+   "q": 9.0,
+   "p": 1.7974843654956774,
+   "p_model": 1.8974,
+   "hz_model": 44.35
+  },
+  {
+   "model": "UX09HE5",
+   "src": "pan",
+   "ta": 7.0,
+   "tw": 40.0,
+   "q": 9.0,
+   "p": 2.16,
+   "p_model": 2.0713,
+   "hz_model": 44.51
+  },
+  {
+   "model": "UX09HE5",
+   "src": "pan",
+   "ta": 7.0,
+   "tw": 45.0,
+   "q": 9.0,
+   "p": 2.46,
+   "p_model": 2.3272,
+   "hz_model": 46.22
+  },
+  {
+   "model": "UX09HE5",
+   "src": "pan",
+   "ta": 7.0,
+   "tw": 50.0,
+   "q": 9.0,
+   "p": 2.76,
+   "p_model": 2.6143,
+   "hz_model": 48.05
+  },
+  {
+   "model": "UX09HE5",
+   "src": "pan",
+   "ta": 7.0,
+   "tw": 55.0,
+   "q": 9.0,
+   "p": 2.9974843654956773,
+   "p_model": 2.8332,
+   "hz_model": 48.15
+  },
+  {
+   "model": "UX09HE5",
+   "src": "kmod",
+   "ta": -7.0,
+   "tw": 34.0,
+   "q": 8.5,
+   "p": 3.0283843654956772,
+   "p_model": 2.7403,
+   "hz_model": 73.23
+  },
+  {
+   "model": "UX09HE5",
+   "src": "kmod",
+   "ta": 2.0,
+   "tw": 30.0,
+   "q": 4.7,
+   "p": 0.9658843654956774,
+   "p_model": 1.3214,
+   "hz_model": 35.0
+  },
+  {
+   "model": "UX09HE5",
+   "src": "kmin",
+   "ta": 7.0,
+   "tw": 27.0,
+   "q": 5.0,
+   "p": 0.7863843654956774,
+   "p_model": 0.7282,
+   "hz_model": 19.5
+  },
+  {
+   "model": "UX09HE5",
+   "src": "kmin",
+   "ta": 12.0,
+   "tw": 24.0,
+   "q": 6.1,
+   "p": 0.7327843654956774,
+   "p_model": 0.6948,
+   "hz_model": 19.5
+  },
+  {
+   "model": "UX09HE5",
+   "src": "kmod",
+   "ta": -10.0,
+   "tw": 35.0,
+   "q": 9.0,
+   "p": 3.2584843654956774,
+   "p_model": 3.249,
+   "hz_model": 86.21
+  },
+  {
+   "model": "UX09HE5",
+   "src": "kmod",
+   "ta": -7.0,
+   "tw": 52.0,
+   "q": 7.7,
+   "p": 3.5867843654956775,
+   "p_model": 3.3765,
+   "hz_model": 65.58
+  },
+  {
+   "model": "UX09HE5",
+   "src": "kmod",
+   "ta": 2.0,
+   "tw": 42.0,
+   "q": 4.8,
+   "p": 1.4189843654956773,
+   "p_model": 1.6225,
+   "hz_model": 35.0
+  },
+  {
+   "model": "UX09HE5",
+   "src": "kmin",
+   "ta": 7.0,
+   "tw": 36.0,
+   "q": 4.6,
+   "p": 1.0405843654956772,
+   "p_model": 0.8616,
+   "hz_model": 19.5
+  },
+  {
+   "model": "UX09HE5",
+   "src": "kmin",
+   "ta": 12.0,
+   "tw": 30.0,
+   "q": 5.5,
+   "p": 0.8956843654956774,
+   "p_model": 0.7939,
+   "hz_model": 19.5
+  },
+  {
+   "model": "UX09HE5",
+   "src": "kmod",
+   "ta": -10.0,
+   "tw": 55.0,
+   "q": 8.7,
+   "p": 4.287484365495677,
+   "p_model": 4.4899,
+   "hz_model": 81.69
+  },
+  {
+   "model": "UX09HE8",
+   "src": "pan",
+   "ta": -15.0,
+   "tw": 30.0,
+   "q": 9.0,
+   "p": 3.24,
+   "p_model": 3.0576,
+   "hz_model": 92.42
+  },
+  {
+   "model": "UX09HE8",
+   "src": "pan",
+   "ta": -15.0,
+   "tw": 35.0,
+   "q": 9.0,
+   "p": 3.51,
+   "p_model": 3.3901,
+   "hz_model": 93.02
+  },
+  {
+   "model": "UX09HE8",
+   "src": "pan",
+   "ta": -15.0,
+   "tw": 40.0,
+   "q": 9.0,
+   "p": 3.91,
+   "p_model": 3.7533,
+   "hz_model": 93.21
+  },
+  {
+   "model": "UX09HE8",
+   "src": "pan",
+   "ta": -15.0,
+   "tw": 45.0,
+   "q": 9.0,
+   "p": 4.3,
+   "p_model": 4.1497,
+   "hz_model": 92.88
+  },
+  {
+   "model": "UX09HE8",
+   "src": "pan",
+   "ta": -15.0,
+   "tw": 50.0,
+   "q": 9.0,
+   "p": 4.73,
+   "p_model": 4.5833,
+   "hz_model": 91.93
+  },
+  {
+   "model": "UX09HE8",
+   "src": "pan",
+   "ta": -15.0,
+   "tw": 55.0,
+   "q": 9.0,
+   "p": 5.16,
+   "p_model": 5.0688,
+   "hz_model": 90.4
+  },
+  {
+   "model": "UX09HE8",
+   "src": "pan",
+   "ta": -7.0,
+   "tw": 30.0,
+   "q": 9.0,
+   "p": 2.71,
+   "p_model": 2.7016,
+   "hz_model": 76.94
+  },
+  {
+   "model": "UX09HE8",
+   "src": "pan",
+   "ta": -7.0,
+   "tw": 35.0,
+   "q": 9.0,
+   "p": 3.16,
+   "p_model": 2.9776,
+   "hz_model": 77.58
+  },
+  {
+   "model": "UX09HE8",
+   "src": "pan",
+   "ta": -7.0,
+   "tw": 40.0,
+   "q": 9.0,
+   "p": 3.62,
+   "p_model": 3.2771,
+   "hz_model": 78.12
+  },
+  {
+   "model": "UX09HE8",
+   "src": "pan",
+   "ta": -7.0,
+   "tw": 45.0,
+   "q": 9.0,
+   "p": 4.07,
+   "p_model": 3.6024,
+   "hz_model": 78.51
+  },
+  {
+   "model": "UX09HE8",
+   "src": "pan",
+   "ta": -7.0,
+   "tw": 50.0,
+   "q": 9.0,
+   "p": 4.27,
+   "p_model": 3.9559,
+   "hz_model": 78.7
+  },
+  {
+   "model": "UX09HE8",
+   "src": "pan",
+   "ta": -7.0,
+   "tw": 55.0,
+   "q": 9.0,
+   "p": 4.46,
+   "p_model": 4.3395,
+   "hz_model": 78.6
+  },
+  {
+   "model": "UX09HE8",
+   "src": "pan",
+   "ta": 2.0,
+   "tw": 30.0,
+   "q": 9.0,
+   "p": 2.36,
+   "p_model": 2.8217,
+   "hz_model": 73.51
+  },
+  {
+   "model": "UX09HE8",
+   "src": "pan",
+   "ta": 2.0,
+   "tw": 35.0,
+   "q": 9.0,
+   "p": 2.51,
+   "p_model": 3.0662,
+   "hz_model": 73.35
+  },
+  {
+   "model": "UX09HE8",
+   "src": "pan",
+   "ta": 2.0,
+   "tw": 40.0,
+   "q": 9.0,
+   "p": 2.78,
+   "p_model": 3.3241,
+   "hz_model": 73.17
+  },
+  {
+   "model": "UX09HE8",
+   "src": "pan",
+   "ta": 2.0,
+   "tw": 45.0,
+   "q": 9.0,
+   "p": 3.05,
+   "p_model": 3.5973,
+   "hz_model": 72.96
+  },
+  {
+   "model": "UX09HE8",
+   "src": "pan",
+   "ta": 2.0,
+   "tw": 50.0,
+   "q": 9.0,
+   "p": 3.56,
+   "p_model": 3.8878,
+   "hz_model": 72.68
+  },
+  {
+   "model": "UX09HE8",
+   "src": "pan",
+   "ta": 2.0,
+   "tw": 55.0,
+   "q": 9.0,
+   "p": 4.07,
+   "p_model": 4.1975,
+   "hz_model": 72.31
+  },
+  {
+   "model": "UX09HE8",
+   "src": "pan",
+   "ta": 7.0,
+   "tw": 30.0,
+   "q": 9.0,
+   "p": 1.64,
+   "p_model": 1.6899,
+   "hz_model": 42.98
+  },
+  {
+   "model": "UX09HE8",
+   "src": "pan",
+   "ta": 7.0,
+   "tw": 35.0,
+   "q": 9.0,
+   "p": 1.7974843654956774,
+   "p_model": 1.8438,
+   "hz_model": 42.92
+  },
+  {
+   "model": "UX09HE8",
+   "src": "pan",
+   "ta": 7.0,
+   "tw": 40.0,
+   "q": 9.0,
+   "p": 2.16,
+   "p_model": 2.0744,
+   "hz_model": 44.51
+  },
+  {
+   "model": "UX09HE8",
+   "src": "pan",
+   "ta": 7.0,
+   "tw": 45.0,
+   "q": 9.0,
+   "p": 2.46,
+   "p_model": 2.3304,
+   "hz_model": 46.22
+  },
+  {
+   "model": "UX09HE8",
+   "src": "pan",
+   "ta": 7.0,
+   "tw": 50.0,
+   "q": 9.0,
+   "p": 2.76,
+   "p_model": 2.6077,
+   "hz_model": 47.8
+  },
+  {
+   "model": "UX09HE8",
+   "src": "pan",
+   "ta": 7.0,
+   "tw": 55.0,
+   "q": 9.0,
+   "p": 2.9974843654956773,
+   "p_model": 2.8256,
+   "hz_model": 47.9
+  },
+  {
+   "model": "UX12HE5",
+   "src": "pan",
+   "ta": -15.0,
+   "tw": 30.0,
+   "q": 12.0,
+   "p": 4.75,
+   "p_model": 4.4626,
+   "hz_model": 133.45
+  },
+  {
+   "model": "UX12HE5",
+   "src": "pan",
+   "ta": -15.0,
+   "tw": 35.0,
+   "q": 12.0,
+   "p": 4.96,
+   "p_model": 4.9309,
+   "hz_model": 133.22
+  },
+  {
+   "model": "UX12HE5",
+   "src": "pan",
+   "ta": -15.0,
+   "tw": 40.0,
+   "q": 12.0,
+   "p": 5.41,
+   "p_model": 5.4383,
+   "hz_model": 132.23
+  },
+  {
+   "model": "UX12HE5",
+   "src": "kmax",
+   "ta": -15.0,
+   "tw": 45.0,
+   "q": 11.0,
+   "p": 5.38,
+   "p_model": 5.0994,
+   "hz_model": 111.5
+  },
+  {
+   "model": "UX12HE5",
+   "src": "kmax",
+   "ta": -15.0,
+   "tw": 50.0,
+   "q": 10.8,
+   "p": 5.82,
+   "p_model": 5.6637,
+   "hz_model": 110.87
+  },
+  {
+   "model": "UX12HE5",
+   "src": "kmax",
+   "ta": -15.0,
+   "tw": 55.0,
+   "q": 10.5,
+   "p": 6.26,
+   "p_model": 6.3371,
+   "hz_model": 110.23
+  },
+  {
+   "model": "UX12HE5",
+   "src": "pan",
+   "ta": -7.0,
+   "tw": 30.0,
+   "q": 12.0,
+   "p": 3.85,
+   "p_model": 3.9255,
+   "hz_model": 109.41
+  },
+  {
+   "model": "UX12HE5",
+   "src": "pan",
+   "ta": -7.0,
+   "tw": 35.0,
+   "q": 12.0,
+   "p": 4.41,
+   "p_model": 4.3183,
+   "hz_model": 110.21
+  },
+  {
+   "model": "UX12HE5",
+   "src": "pan",
+   "ta": -7.0,
+   "tw": 40.0,
+   "q": 12.0,
+   "p": 4.98,
+   "p_model": 4.7419,
+   "hz_model": 110.7
+  },
+  {
+   "model": "UX12HE5",
+   "src": "pan",
+   "ta": -7.0,
+   "tw": 45.0,
+   "q": 12.0,
+   "p": 5.54,
+   "p_model": 5.1981,
+   "hz_model": 110.79
+  },
+  {
+   "model": "UX12HE5",
+   "src": "pan",
+   "ta": -7.0,
+   "tw": 50.0,
+   "q": 12.0,
+   "p": 5.9,
+   "p_model": 5.6879,
+   "hz_model": 110.41
+  },
+  {
+   "model": "UX12HE5",
+   "src": "pan",
+   "ta": -7.0,
+   "tw": 55.0,
+   "q": 12.0,
+   "p": 6.26,
+   "p_model": 6.2119,
+   "hz_model": 109.42
+  },
+  {
+   "model": "UX12HE5",
+   "src": "pan",
+   "ta": 2.0,
+   "tw": 30.0,
+   "q": 12.0,
+   "p": 3.19,
+   "p_model": 3.8946,
+   "hz_model": 97.73
+  },
+  {
+   "model": "UX12HE5",
+   "src": "pan",
+   "ta": 2.0,
+   "tw": 35.0,
+   "q": 12.0,
+   "p": 3.49,
+   "p_model": 4.2531,
+   "hz_model": 98.34
+  },
+  {
+   "model": "UX12HE5",
+   "src": "pan",
+   "ta": 2.0,
+   "tw": 40.0,
+   "q": 12.0,
+   "p": 3.87,
+   "p_model": 4.6325,
+   "hz_model": 98.81
+  },
+  {
+   "model": "UX12HE5",
+   "src": "pan",
+   "ta": 2.0,
+   "tw": 45.0,
+   "q": 12.0,
+   "p": 4.25,
+   "p_model": 5.0341,
+   "hz_model": 99.09
+  },
+  {
+   "model": "UX12HE5",
+   "src": "pan",
+   "ta": 2.0,
+   "tw": 50.0,
+   "q": 12.0,
+   "p": 4.86,
+   "p_model": 5.4586,
+   "hz_model": 99.15
+  },
+  {
+   "model": "UX12HE5",
+   "src": "pan",
+   "ta": 2.0,
+   "tw": 55.0,
+   "q": 12.0,
+   "p": 5.47,
+   "p_model": 5.9066,
+   "hz_model": 98.9
+  },
+  {
+   "model": "UX12HE5",
+   "src": "pan",
+   "ta": 7.0,
+   "tw": 30.0,
+   "q": 12.0,
+   "p": 2.18,
+   "p_model": 2.3887,
+   "hz_model": 56.0
+  },
+  {
+   "model": "UX12HE5",
+   "src": "pan",
+   "ta": 7.0,
+   "tw": 35.0,
+   "q": 12.0,
+   "p": 2.4293704567396666,
+   "p_model": 2.6624,
+   "hz_model": 57.66
+  },
+  {
+   "model": "UX12HE5",
+   "src": "pan",
+   "ta": 7.0,
+   "tw": 40.0,
+   "q": 12.0,
+   "p": 2.96,
+   "p_model": 2.9614,
+   "hz_model": 59.44
+  },
+  {
+   "model": "UX12HE5",
+   "src": "pan",
+   "ta": 7.0,
+   "tw": 45.0,
+   "q": 12.0,
+   "p": 3.39,
+   "p_model": 3.2911,
+   "hz_model": 61.33
+  },
+  {
+   "model": "UX12HE5",
+   "src": "pan",
+   "ta": 7.0,
+   "tw": 50.0,
+   "q": 12.0,
+   "p": 3.78,
+   "p_model": 3.657,
+   "hz_model": 63.32
+  },
+  {
+   "model": "UX12HE5",
+   "src": "pan",
+   "ta": 7.0,
+   "tw": 55.0,
+   "q": 12.0,
+   "p": 4.059370456739667,
+   "p_model": 3.9526,
+   "hz_model": 63.53
+  },
+  {
+   "model": "UX12HE5",
+   "src": "kmod",
+   "ta": -7.0,
+   "tw": 34.0,
+   "q": 10.7,
+   "p": 3.6669704567396666,
+   "p_model": 3.5936,
+   "hz_model": 92.42
+  },
+  {
+   "model": "UX12HE5",
+   "src": "kmin",
+   "ta": 2.0,
+   "tw": 30.0,
+   "q": 6.7,
+   "p": 1.5912704567396667,
+   "p_model": 1.4331,
+   "hz_model": 35.0
+  },
+  {
+   "model": "UX12HE5",
+   "src": "kmin",
+   "ta": 7.0,
+   "tw": 27.0,
+   "q": 5.1,
+   "p": 0.7593704567396667,
+   "p_model": 0.799,
+   "hz_model": 19.5
+  },
+  {
+   "model": "UX12HE5",
+   "src": "kmin",
+   "ta": 12.0,
+   "tw": 24.0,
+   "q": 6.0,
+   "p": 0.6607704567396667,
+   "p_model": 0.7592,
+   "hz_model": 19.5
+  },
+  {
+   "model": "UX12HE5",
+   "src": "kmod",
+   "ta": -10.0,
+   "tw": 35.0,
+   "q": 12.0,
+   "p": 4.586870456739667,
+   "p_model": 4.737,
+   "hz_model": 123.69
+  },
+  {
+   "model": "UX12HE5",
+   "src": "kmod",
+   "ta": -7.0,
+   "tw": 52.0,
+   "q": 10.8,
+   "p": 5.219570456739667,
+   "p_model": 5.0149,
+   "hz_model": 93.74
+  },
+  {
+   "model": "UX12HE5",
+   "src": "kmod",
+   "ta": 2.0,
+   "tw": 42.0,
+   "q": 6.1,
+   "p": 1.8115704567396667,
+   "p_model": 1.7332,
+   "hz_model": 35.0
+  },
+  {
+   "model": "UX12HE5",
+   "src": "kmin",
+   "ta": 7.0,
+   "tw": 36.0,
+   "q": 4.7,
+   "p": 0.9724704567396667,
+   "p_model": 0.9356,
+   "hz_model": 19.5
+  },
+  {
+   "model": "UX12HE5",
+   "src": "kmin",
+   "ta": 12.0,
+   "tw": 30.0,
+   "q": 5.7,
+   "p": 0.8670704567396668,
+   "p_model": 0.8641,
+   "hz_model": 19.5
+  },
+  {
+   "model": "UX12HE5",
+   "src": "kmod",
+   "ta": -10.0,
+   "tw": 55.0,
+   "q": 11.7,
+   "p": 5.899370456739667,
+   "p_model": 6.4754,
+   "hz_model": 113.91
+  },
+  {
+   "model": "UX12HE8",
+   "src": "pan",
+   "ta": -15.0,
+   "tw": 30.0,
+   "q": 12.0,
+   "p": 4.75,
+   "p_model": 4.4629,
+   "hz_model": 133.45
+  },
+  {
+   "model": "UX12HE8",
+   "src": "pan",
+   "ta": -15.0,
+   "tw": 35.0,
+   "q": 12.0,
+   "p": 4.96,
+   "p_model": 4.9312,
+   "hz_model": 133.22
+  },
+  {
+   "model": "UX12HE8",
+   "src": "pan",
+   "ta": -15.0,
+   "tw": 40.0,
+   "q": 12.0,
+   "p": 5.41,
+   "p_model": 5.4385,
+   "hz_model": 132.23
+  },
+  {
+   "model": "UX12HE8",
+   "src": "pan",
+   "ta": -15.0,
+   "tw": 45.0,
+   "q": 12.0,
+   "p": 5.86,
+   "p_model": 5.9855,
+   "hz_model": 130.33
+  },
+  {
+   "model": "UX12HE8",
+   "src": "pan",
+   "ta": -15.0,
+   "tw": 50.0,
+   "q": 11.8,
+   "p": 6.24,
+   "p_model": 6.4301,
+   "hz_model": 124.8
+  },
+  {
+   "model": "UX12HE8",
+   "src": "kmax",
+   "ta": -15.0,
+   "tw": 55.0,
+   "q": 11.6,
+   "p": 6.62,
+   "p_model": 6.8375,
+   "hz_model": 117.46
+  },
+  {
+   "model": "UX12HE8",
+   "src": "pan",
+   "ta": -7.0,
+   "tw": 30.0,
+   "q": 12.0,
+   "p": 3.85,
+   "p_model": 3.9285,
+   "hz_model": 109.49
+  },
+  {
+   "model": "UX12HE8",
+   "src": "pan",
+   "ta": -7.0,
+   "tw": 35.0,
+   "q": 12.0,
+   "p": 4.41,
+   "p_model": 4.3214,
+   "hz_model": 110.28
+  },
+  {
+   "model": "UX12HE8",
+   "src": "pan",
+   "ta": -7.0,
+   "tw": 40.0,
+   "q": 12.0,
+   "p": 4.98,
+   "p_model": 4.7452,
+   "hz_model": 110.76
+  },
+  {
+   "model": "UX12HE8",
+   "src": "pan",
+   "ta": -7.0,
+   "tw": 45.0,
+   "q": 12.0,
+   "p": 5.54,
+   "p_model": 5.2016,
+   "hz_model": 110.86
+  },
+  {
+   "model": "UX12HE8",
+   "src": "pan",
+   "ta": -7.0,
+   "tw": 50.0,
+   "q": 12.0,
+   "p": 5.9,
+   "p_model": 5.6915,
+   "hz_model": 110.47
+  },
+  {
+   "model": "UX12HE8",
+   "src": "pan",
+   "ta": -7.0,
+   "tw": 55.0,
+   "q": 12.0,
+   "p": 6.26,
+   "p_model": 6.2156,
+   "hz_model": 109.48
+  },
+  {
+   "model": "UX12HE8",
+   "src": "pan",
+   "ta": 2.0,
+   "tw": 30.0,
+   "q": 12.0,
+   "p": 3.19,
+   "p_model": 3.9549,
+   "hz_model": 99.83
+  },
+  {
+   "model": "UX12HE8",
+   "src": "pan",
+   "ta": 2.0,
+   "tw": 35.0,
+   "q": 12.0,
+   "p": 3.49,
+   "p_model": 4.3069,
+   "hz_model": 100.02
+  },
+  {
+   "model": "UX12HE8",
+   "src": "pan",
+   "ta": 2.0,
+   "tw": 40.0,
+   "q": 12.0,
+   "p": 3.87,
+   "p_model": 4.6797,
+   "hz_model": 100.12
+  },
+  {
+   "model": "UX12HE8",
+   "src": "pan",
+   "ta": 2.0,
+   "tw": 45.0,
+   "q": 12.0,
+   "p": 4.25,
+   "p_model": 5.0748,
+   "hz_model": 100.1
+  },
+  {
+   "model": "UX12HE8",
+   "src": "pan",
+   "ta": 2.0,
+   "tw": 50.0,
+   "q": 12.0,
+   "p": 4.86,
+   "p_model": 5.4936,
+   "hz_model": 99.89
+  },
+  {
+   "model": "UX12HE8",
+   "src": "pan",
+   "ta": 2.0,
+   "tw": 55.0,
+   "q": 12.0,
+   "p": 5.47,
+   "p_model": 5.937,
+   "hz_model": 99.45
+  },
+  {
+   "model": "UX12HE8",
+   "src": "pan",
+   "ta": 7.0,
+   "tw": 30.0,
+   "q": 12.0,
+   "p": 2.18,
+   "p_model": 2.3983,
+   "hz_model": 59.31
+  },
+  {
+   "model": "UX12HE8",
+   "src": "pan",
+   "ta": 7.0,
+   "tw": 35.0,
+   "q": 12.0,
+   "p": 2.4293704567396666,
+   "p_model": 2.5937,
+   "hz_model": 58.9
+  },
+  {
+   "model": "UX12HE8",
+   "src": "pan",
+   "ta": 7.0,
+   "tw": 40.0,
+   "q": 12.0,
+   "p": 2.96,
+   "p_model": 2.915,
+   "hz_model": 61.06
+  },
+  {
+   "model": "UX12HE8",
+   "src": "pan",
+   "ta": 7.0,
+   "tw": 45.0,
+   "q": 12.0,
+   "p": 3.39,
+   "p_model": 3.269,
+   "hz_model": 63.28
+  },
+  {
+   "model": "UX12HE8",
+   "src": "pan",
+   "ta": 7.0,
+   "tw": 50.0,
+   "q": 12.0,
+   "p": 3.78,
+   "p_model": 3.6375,
+   "hz_model": 65.02
+  },
+  {
+   "model": "UX12HE8",
+   "src": "pan",
+   "ta": 7.0,
+   "tw": 55.0,
+   "q": 12.0,
+   "p": 4.059370456739667,
+   "p_model": 3.936,
+   "hz_model": 65.12
+  },
+  {
+   "model": "UQ09HE8",
+   "src": "pan",
+   "ta": -15.0,
+   "tw": 30.0,
+   "q": 9.0,
+   "p": 3.24,
+   "p_model": 3.0576,
+   "hz_model": 92.42
+  },
+  {
+   "model": "UQ09HE8",
+   "src": "pan",
+   "ta": -15.0,
+   "tw": 35.0,
+   "q": 9.0,
+   "p": 3.51,
+   "p_model": 3.3901,
+   "hz_model": 93.02
+  },
+  {
+   "model": "UQ09HE8",
+   "src": "pan",
+   "ta": -15.0,
+   "tw": 40.0,
+   "q": 9.0,
+   "p": 3.91,
+   "p_model": 3.7533,
+   "hz_model": 93.21
+  },
+  {
+   "model": "UQ09HE8",
+   "src": "pan",
+   "ta": -15.0,
+   "tw": 45.0,
+   "q": 9.0,
+   "p": 4.3,
+   "p_model": 4.1497,
+   "hz_model": 92.88
+  },
+  {
+   "model": "UQ09HE8",
+   "src": "pan",
+   "ta": -15.0,
+   "tw": 50.0,
+   "q": 9.0,
+   "p": 4.73,
+   "p_model": 4.5833,
+   "hz_model": 91.93
+  },
+  {
+   "model": "UQ09HE8",
+   "src": "pan",
+   "ta": -15.0,
+   "tw": 55.0,
+   "q": 9.0,
+   "p": 5.16,
+   "p_model": 5.0688,
+   "hz_model": 90.4
+  },
+  {
+   "model": "UQ09HE8",
+   "src": "pan",
+   "ta": -7.0,
+   "tw": 30.0,
+   "q": 9.0,
+   "p": 2.71,
+   "p_model": 2.7016,
+   "hz_model": 76.94
+  },
+  {
+   "model": "UQ09HE8",
+   "src": "pan",
+   "ta": -7.0,
+   "tw": 35.0,
+   "q": 9.0,
+   "p": 3.16,
+   "p_model": 2.9776,
+   "hz_model": 77.58
+  },
+  {
+   "model": "UQ09HE8",
+   "src": "pan",
+   "ta": -7.0,
+   "tw": 40.0,
+   "q": 9.0,
+   "p": 3.62,
+   "p_model": 3.2771,
+   "hz_model": 78.12
+  },
+  {
+   "model": "UQ09HE8",
+   "src": "pan",
+   "ta": -7.0,
+   "tw": 45.0,
+   "q": 9.0,
+   "p": 4.07,
+   "p_model": 3.6024,
+   "hz_model": 78.51
+  },
+  {
+   "model": "UQ09HE8",
+   "src": "pan",
+   "ta": -7.0,
+   "tw": 50.0,
+   "q": 9.0,
+   "p": 4.27,
+   "p_model": 3.9559,
+   "hz_model": 78.7
+  },
+  {
+   "model": "UQ09HE8",
+   "src": "pan",
+   "ta": -7.0,
+   "tw": 55.0,
+   "q": 9.0,
+   "p": 4.46,
+   "p_model": 4.3395,
+   "hz_model": 78.6
+  },
+  {
+   "model": "UQ09HE8",
+   "src": "pan",
+   "ta": 2.0,
+   "tw": 30.0,
+   "q": 9.0,
+   "p": 2.36,
+   "p_model": 2.8217,
+   "hz_model": 73.51
+  },
+  {
+   "model": "UQ09HE8",
+   "src": "pan",
+   "ta": 2.0,
+   "tw": 35.0,
+   "q": 9.0,
+   "p": 2.51,
+   "p_model": 3.0662,
+   "hz_model": 73.35
+  },
+  {
+   "model": "UQ09HE8",
+   "src": "pan",
+   "ta": 2.0,
+   "tw": 40.0,
+   "q": 9.0,
+   "p": 2.78,
+   "p_model": 3.3241,
+   "hz_model": 73.18
+  },
+  {
+   "model": "UQ09HE8",
+   "src": "pan",
+   "ta": 2.0,
+   "tw": 45.0,
+   "q": 9.0,
+   "p": 3.05,
+   "p_model": 3.5973,
+   "hz_model": 72.96
+  },
+  {
+   "model": "UQ09HE8",
+   "src": "pan",
+   "ta": 2.0,
+   "tw": 50.0,
+   "q": 9.0,
+   "p": 3.56,
+   "p_model": 3.8878,
+   "hz_model": 72.68
+  },
+  {
+   "model": "UQ09HE8",
+   "src": "pan",
+   "ta": 2.0,
+   "tw": 55.0,
+   "q": 9.0,
+   "p": 4.07,
+   "p_model": 4.1975,
+   "hz_model": 72.31
+  },
+  {
+   "model": "UQ09HE8",
+   "src": "pan",
+   "ta": 7.0,
+   "tw": 30.0,
+   "q": 9.0,
+   "p": 1.64,
+   "p_model": 1.6899,
+   "hz_model": 42.98
+  },
+  {
+   "model": "UQ09HE8",
+   "src": "pan",
+   "ta": 7.0,
+   "tw": 35.0,
+   "q": 9.0,
+   "p": 1.7974843654956774,
+   "p_model": 1.8438,
+   "hz_model": 42.92
+  },
+  {
+   "model": "UQ09HE8",
+   "src": "pan",
+   "ta": 7.0,
+   "tw": 40.0,
+   "q": 9.0,
+   "p": 2.16,
+   "p_model": 2.0744,
+   "hz_model": 44.51
+  },
+  {
+   "model": "UQ09HE8",
+   "src": "pan",
+   "ta": 7.0,
+   "tw": 45.0,
+   "q": 9.0,
+   "p": 2.46,
+   "p_model": 2.3304,
+   "hz_model": 46.22
+  },
+  {
+   "model": "UQ09HE8",
+   "src": "pan",
+   "ta": 7.0,
+   "tw": 50.0,
+   "q": 9.0,
+   "p": 2.76,
+   "p_model": 2.6077,
+   "hz_model": 47.8
+  },
+  {
+   "model": "UQ09HE8",
+   "src": "pan",
+   "ta": 7.0,
+   "tw": 55.0,
+   "q": 9.0,
+   "p": 2.9974843654956773,
+   "p_model": 2.8256,
+   "hz_model": 47.9
+  },
+  {
+   "model": "UQ12HE8",
+   "src": "pan",
+   "ta": -15.0,
+   "tw": 30.0,
+   "q": 12.0,
+   "p": 4.75,
+   "p_model": 4.4629,
+   "hz_model": 133.45
+  },
+  {
+   "model": "UQ12HE8",
+   "src": "pan",
+   "ta": -15.0,
+   "tw": 35.0,
+   "q": 12.0,
+   "p": 4.96,
+   "p_model": 4.9312,
+   "hz_model": 133.22
+  },
+  {
+   "model": "UQ12HE8",
+   "src": "pan",
+   "ta": -15.0,
+   "tw": 40.0,
+   "q": 12.0,
+   "p": 5.41,
+   "p_model": 5.4385,
+   "hz_model": 132.23
+  },
+  {
+   "model": "UQ12HE8",
+   "src": "pan",
+   "ta": -15.0,
+   "tw": 45.0,
+   "q": 12.0,
+   "p": 5.86,
+   "p_model": 5.9855,
+   "hz_model": 130.33
+  },
+  {
+   "model": "UQ12HE8",
+   "src": "pan",
+   "ta": -15.0,
+   "tw": 50.0,
+   "q": 11.8,
+   "p": 6.24,
+   "p_model": 6.4301,
+   "hz_model": 124.8
+  },
+  {
+   "model": "UQ12HE8",
+   "src": "kmax",
+   "ta": -15.0,
+   "tw": 55.0,
+   "q": 11.6,
+   "p": 6.62,
+   "p_model": 6.8375,
+   "hz_model": 117.46
+  },
+  {
+   "model": "UQ12HE8",
+   "src": "pan",
+   "ta": -7.0,
+   "tw": 30.0,
+   "q": 12.0,
+   "p": 3.85,
+   "p_model": 3.9285,
+   "hz_model": 109.49
+  },
+  {
+   "model": "UQ12HE8",
+   "src": "pan",
+   "ta": -7.0,
+   "tw": 35.0,
+   "q": 12.0,
+   "p": 4.41,
+   "p_model": 4.3214,
+   "hz_model": 110.28
+  },
+  {
+   "model": "UQ12HE8",
+   "src": "pan",
+   "ta": -7.0,
+   "tw": 40.0,
+   "q": 12.0,
+   "p": 4.98,
+   "p_model": 4.7452,
+   "hz_model": 110.76
+  },
+  {
+   "model": "UQ12HE8",
+   "src": "pan",
+   "ta": -7.0,
+   "tw": 45.0,
+   "q": 12.0,
+   "p": 5.54,
+   "p_model": 5.2016,
+   "hz_model": 110.86
+  },
+  {
+   "model": "UQ12HE8",
+   "src": "pan",
+   "ta": -7.0,
+   "tw": 50.0,
+   "q": 12.0,
+   "p": 5.9,
+   "p_model": 5.6915,
+   "hz_model": 110.47
+  },
+  {
+   "model": "UQ12HE8",
+   "src": "pan",
+   "ta": -7.0,
+   "tw": 55.0,
+   "q": 12.0,
+   "p": 6.26,
+   "p_model": 6.2156,
+   "hz_model": 109.48
+  },
+  {
+   "model": "UQ12HE8",
+   "src": "pan",
+   "ta": 2.0,
+   "tw": 30.0,
+   "q": 12.0,
+   "p": 3.19,
+   "p_model": 3.9549,
+   "hz_model": 99.83
+  },
+  {
+   "model": "UQ12HE8",
+   "src": "pan",
+   "ta": 2.0,
+   "tw": 35.0,
+   "q": 12.0,
+   "p": 3.49,
+   "p_model": 4.3069,
+   "hz_model": 100.02
+  },
+  {
+   "model": "UQ12HE8",
+   "src": "pan",
+   "ta": 2.0,
+   "tw": 40.0,
+   "q": 12.0,
+   "p": 3.87,
+   "p_model": 4.6797,
+   "hz_model": 100.12
+  },
+  {
+   "model": "UQ12HE8",
+   "src": "pan",
+   "ta": 2.0,
+   "tw": 45.0,
+   "q": 12.0,
+   "p": 4.25,
+   "p_model": 5.0748,
+   "hz_model": 100.1
+  },
+  {
+   "model": "UQ12HE8",
+   "src": "pan",
+   "ta": 2.0,
+   "tw": 50.0,
+   "q": 12.0,
+   "p": 4.86,
+   "p_model": 5.4936,
+   "hz_model": 99.89
+  },
+  {
+   "model": "UQ12HE8",
+   "src": "pan",
+   "ta": 2.0,
+   "tw": 55.0,
+   "q": 12.0,
+   "p": 5.47,
+   "p_model": 5.937,
+   "hz_model": 99.45
+  },
+  {
+   "model": "UQ12HE8",
+   "src": "pan",
+   "ta": 7.0,
+   "tw": 30.0,
+   "q": 12.0,
+   "p": 2.18,
+   "p_model": 2.3983,
+   "hz_model": 59.31
+  },
+  {
+   "model": "UQ12HE8",
+   "src": "pan",
+   "ta": 7.0,
+   "tw": 35.0,
+   "q": 12.0,
+   "p": 2.4293704567396666,
+   "p_model": 2.5937,
+   "hz_model": 58.9
+  },
+  {
+   "model": "UQ12HE8",
+   "src": "pan",
+   "ta": 7.0,
+   "tw": 40.0,
+   "q": 12.0,
+   "p": 2.96,
+   "p_model": 2.915,
+   "hz_model": 61.06
+  },
+  {
+   "model": "UQ12HE8",
+   "src": "pan",
+   "ta": 7.0,
+   "tw": 45.0,
+   "q": 12.0,
+   "p": 3.39,
+   "p_model": 3.269,
+   "hz_model": 63.28
+  },
+  {
+   "model": "UQ12HE8",
+   "src": "pan",
+   "ta": 7.0,
+   "tw": 50.0,
+   "q": 12.0,
+   "p": 3.78,
+   "p_model": 3.6375,
+   "hz_model": 65.02
+  },
+  {
+   "model": "UQ12HE8",
+   "src": "pan",
+   "ta": 7.0,
+   "tw": 55.0,
+   "q": 12.0,
+   "p": 4.059370456739667,
+   "p_model": 3.936,
+   "hz_model": 65.12
+  }
+ ],
+ "props_cache_check": {
+  "max_score_diff": 0.0,
+  "all_exact": {
+   "n": 164,
+   "mape": 7.47,
+   "bias": 2.29
+  },
+  "ok": true
+ }
+}

@@ -3,7 +3,8 @@
 # Series' set (its shared terms and the base Models' own); fitted are only the new Model's fan scale (--model-fan)
 # and its points are the only ones scored. The output set covers the base Models and the new one: save it as
 # studies/params/<round>_km*.json next to the base set, take it into the next Fit round (ADR-0011), then validate the new
-# Model on public units (validate_oem).
+# Model on public units (validate_oem). The next Fit round fits it with its Series' Recipe (config/recipes.yaml): add
+# its code to that Series' list in the recipes' models block.
 round: "ROUND"
 props: "coolprop"
 note: "ROUND: MODEL added to the SERIES Series on BASE."
