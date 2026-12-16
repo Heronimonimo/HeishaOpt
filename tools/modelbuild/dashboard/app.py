@@ -5,7 +5,8 @@
 
 Views: Scores (KEYMARK, Panasonic and weather-weighted table-electricity error per Model across rounds and study sets,
 with the change against the current round), Parameters (each fitted parameter of a Series across rounds and sets,
-with its bounds), Points vs model (each public point of a Model against the model), Map slices (COP and heat at the
+with its bounds), Points vs model (each public point of a Model against the model), Frequency limits (per outdoor
+grid point with each value's origin, the Model's state and its log readings), Map slices (COP and heat at the
 maximum and minimum frequency against the outdoor temperature) and Map difference (two rounds, sets or development
 maps of a Model as heatmaps, and a summary across the Models). The data come from data.py; the only files written are
 the caches under the git-ignored tools/modelbuild/.cache/dashboard/.
@@ -59,6 +60,18 @@ def _points(path: str, digest: str) -> dict:
 
 def points_cached(path: str) -> dict:
     return _points(path, D.file_hash(path))
+
+
+@st.cache_data(show_spinner=False)
+def _frequency(code: str, round_name: str, stamp: float) -> dict:
+    return D.frequency_view(code, round_name)
+
+
+def _hw_stamp() -> float:
+    """Changes when a Model file, a Frequency log, a round or the maps manifest changes."""
+    fs = (glob.glob(os.path.join(D.MB, 'hw', 'hardware', '*', '*.yaml')) + glob.glob(os.path.join(D.CUR.ROUNDS, '*', '*.yaml'))
+          + [D.MANIFEST])
+    return max([os.path.getmtime(f) for f in fs if os.path.exists(f)] + [0.0]) + len(fs)
 
 
 @st.cache_data(show_spinner=False)
@@ -181,10 +194,10 @@ pick_studies = st.sidebar.multiselect('Study sets', [s['key'] for s in studies],
                                       help='Partial or experimental fits (studies/params): never current.')
 keys = pick_rounds + pick_studies
 series_all = sorted({s for k in keys for s in next(x for x in src if x['key'] == k)['sets'] if s != '?'})
-VIEWS = ['Scores', 'Parameters', 'Points vs model', 'Map slices', 'Map difference']
+VIEWS = ['Scores', 'Parameters', 'Points vs model', 'Frequency limits', 'Map slices', 'Map difference']
 view = st.sidebar.radio('View', VIEWS)
 
-if not keys and view not in ('Map slices', 'Map difference'):
+if not keys and view not in ('Frequency limits', 'Map slices', 'Map difference'):
     st.info('Choose at least one round or study set in the sidebar.')
     st.stop()
 
@@ -410,6 +423,86 @@ if view == 'Points vs model':
                 'hz': 'Model Hz', 'regime': 'Model runs', 'note': 'Note'}
     _table(show[list(cols_map)].rename(columns=cols_map), hide_index=True)
     st.caption(f'{len(df)} public points of {code}; sorted by |electricity error| (click a header to sort).')
+
+# ------------------------------------------------------------------------------------------------------ Frequency limits
+elif view == 'Frequency limits':
+    st.header('Frequency limits')
+    st.caption('The minimum and maximum compressor frequency a Unit of this Model uses per outdoor grid point '
+               '(`limits.resolve`, as the map build and the manifest): a Verified limit (the Model file, with its date) '
+               'always wins; else the maximum is the round\'s Fitted maximum, or the Proposal (the Series\' Frequency '
+               'log) where the fit does not identify it, and the minimum the Proposal (ADR-0011 decisions 11-13). '
+               'Points: the Frequency log\'s readings of this Model.')
+    rnames = [s['name'] for s in rounds]
+    if not rnames:
+        st.info('No Fit round.')
+        st.stop()
+    rname = st.sidebar.selectbox('Round (its Fitted maxima)', rnames,
+                                 index=rnames.index(cur) if cur in rnames else 0, key='fl_round')
+    code = _pick_model(D.all_models(), 'fl_model')
+    st.session_state['model'] = code
+    v = _frequency(code, rname, _hw_stamp())
+    st.markdown(f"**{code}** (Series {v['series'] or '–'}): **{v['state'].capitalize()} Model**, the shipped maps "
+                f"manifest says *{v['manifest_state'] or 'not in it'}*; {len(v['readings'])} Frequency log readings.",
+                help='Unsupported: no map. Supported: a map, shadow mode. Steerable: a map with the minimum and maximum '
+                     'verified, mode on allowed (ADR-0011 decision 13). The state is computed from the limits of the '
+                     'chosen round and whether custom_components/wp_optimizer/maps/manifest.json has a map.')
+    if v['proposal']:
+        st.caption(f"Proposal of {v['proposal']['date']} (frequency_log/{v['series']}.yaml): {v['proposal']['note']}")
+    df = pd.DataFrame(v['rows'])
+    if df.empty:
+        st.info(f'{code} has no frequency limits (no Verified limit, no Proposal, no Fitted maximum).')
+    else:
+        f = _fig2(f'{code}: frequency limits per outdoor temperature', 'Hz', 'outdoor °C', height=440)
+        symbols = {'verified': 'circle', 'proposal': 'circle-open', 'fitted': 'x'}
+        for k, name, color in (('max_hz', 'maximum', '#ef4444'), ('min_hz', 'minimum', '#3b82f6'),
+                               ('min_stable_hz', 'minimum stable', '#10b981')):
+            g = df.dropna(subset=[k])
+            if g.empty:
+                continue
+            f.add_trace(go.Scatter(x=g['outdoor_c'], y=g[k], mode='lines+markers', name=name,
+                                   line=dict(width=1.5, color=color, shape='hv'),
+                                   marker=dict(size=9, color=color, symbol=[symbols.get(o, 'square') for o in g[f'{k}_kind']]),
+                                   customdata=g[[f'{k}_origin']].values,
+                                   hovertemplate='%{x:g} °C: %{y:g} Hz, %{customdata[0]}<extra>' + name + '</extra>'))
+        st_df = pd.DataFrame(v['steps'])
+        if not st_df.empty:
+            known = st_df.dropna(subset=['max_hz'])
+            for _, s_ in known.iterrows():
+                f.add_hline(y=float(s_['max_hz']), line=dict(width=1, dash='dot', color='gray'),
+                            annotation_text=f"step up to {'+∞' if s_['up_to_c'] is None else format(s_['up_to_c'], 'g')} °C "
+                                            f"({s_['kind'] or '?'})", annotation_position='top left')
+        rd = pd.DataFrame(v['readings'])
+        if not rd.empty:
+            rd = rd.dropna(subset=['hz', 'outdoor_c'])
+            for kind_, g in rd.groupby('kind'):
+                f.add_trace(go.Scatter(x=g['outdoor_c'], y=g['hz'], mode='markers', name=f'reading: {kind_}',
+                                       marker=dict(size=7, symbol='diamond', opacity=0.75),
+                                       customdata=g[['status', 'round', 'source']].values,
+                                       hovertemplate='%{x:g} °C: %{y:g} Hz (%{customdata[0]}, %{customdata[1]})<br>'
+                                                     '%{customdata[2]}<extra>' + str(kind_) + '</extra>'))
+        f.update_layout(showlegend=True)
+        st.plotly_chart(f, width='stretch', theme='streamlit')
+        st.caption('Markers: filled = verified, open = proposal, × = fitted. Dotted: frequency_max_steps (a maximum up '
+                   'to that outdoor temperature). Diamonds: log readings with an outdoor temperature.')
+        cols_map = {'outdoor_c': 'Outdoor °C', 'min_hz': 'Min Hz', 'min_hz_origin': 'Min origin',
+                    'max_hz': 'Max Hz', 'max_hz_origin': 'Max origin', 'min_stable_hz': 'Min stable Hz',
+                    'min_stable_hz_origin': 'Min stable origin'}
+        _table(df[list(cols_map)].rename(columns=cols_map), hide_index=True)
+        if v['steps']:
+            st.subheader('Maximum steps')
+            _table(pd.DataFrame(v['steps']).rename(columns={'up_to_c': 'Up to °C', 'max_hz': 'Max Hz',
+                                                            'origin': 'Origin', 'kind': 'Kind'}), hide_index=True)
+    st.subheader('Frequency log readings')
+    if v['readings']:
+        rd = pd.DataFrame(v['readings'])
+        rd['round note'] = rd['round'].map(lambda r: (v['rounds'].get(r) or '')[:120])
+        _table(rd.rename(columns={'kind': 'Kind', 'hz': 'Hz', 'outdoor_c': 'Outdoor °C', 'water_c': 'Water °C',
+                                  'status': 'Status', 'round': 'Round', 'source': 'Source', 'who': 'Who',
+                                  'date': 'Date', 'summary': 'Summary', 'size_kw': 'kW', 'model': 'Model'}),
+               hide_index=True)
+    else:
+        st.caption(f'No reading of {code} in frequency_log/{v["series"]}.yaml. Accepted Frequency reports join the log '
+                   'as research rounds (ADR-0011 decision 5) and show here.')
 
 # ------------------------------------------------------------------------------------------------------ Map slices
 elif view == 'Map slices':

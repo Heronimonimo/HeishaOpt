@@ -104,4 +104,23 @@ assert sorted(got) == ["R0", "X"] and got["R0"]["UDZ03KE5"].endswith("dev2.map.g
 ms = D.map_sources(dm)
 assert [s["key"] for s in ms[-2:]] == ["devmap:R0", "devmap:X"] and ms[-1]["kind"] == "devmap"
 
+# frequency limits: limits.resolve with origins, the state from the maps manifest, the Frequency log's readings
+from tools.modelbuild import limits as LIM
+from tools.modelbuild import frequency_log as FL
+assert "MDC05J3E5" in D.all_models() and "WXG09ME5" in D.all_models() and len(D.all_models()) >= 51
+v = D.frequency_view("MDC05J3E5", "R0")                                      # verified J monobloc (owner, 16 Dec 2026)
+assert v["state"] == "steerable" and v["steerable"] and v["series"] == "J" and v["round"] == "R0"
+assert all(r["min_hz_kind"] == "verified" and r["max_hz_kind"] == "verified" for r in v["rows"])
+assert all(r["max_hz_origin"].startswith("verified ") for r in v["rows"]) and v["steps"]
+assert len(v["readings"]) == len([x for x in FL.load("J")["readings"] if x["model"] == "MDC05J3E5"])
+assert set(v["readings"][0]) == set(FL.KEYS)
+res = LIM.resolve("MDC05J3E5", "R0")
+assert [(r["outdoor_c"], r["min_hz"], r["max_hz"]) for r in v["rows"]] == [(r["outdoor_c"], r["min_hz"], r["max_hz"])
+                                                                          for r in res["rows"]]
+u = D.frequency_view("UD05JE5", "R0")                                        # fitted maximum, no map yet
+assert u["state"] == "unsupported" and u["manifest_state"] is None and u["proposal"]
+assert any(r["max_hz_kind"] == "fitted" and r["max_hz_origin"] == "fitted (R0)" for r in u["rows"])
+k = D.frequency_view(CODE, "R0")                                             # a proposal, readings in the K3 log
+assert {r["min_hz_kind"] for r in k["rows"]} == {"proposal"} and k["readings"] and k["rounds"]
+
 print(f"dashboard views ok (points of {CODE} in {dt:.1f} s, a 6-cell grid in {gdt:.1f} s)")

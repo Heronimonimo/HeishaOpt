@@ -192,6 +192,12 @@ The sidebar chooses the rounds (`rounds/*/round.yaml`, the current one marked) a
   temperature, coloured by flow temperature; the worst points (largest |electricity error|) ringed and ranked; a
   sortable table with the electricity, COP and heat errors (%). A public point the score leaves out (above 15 °C, a
   KEYMARK exclusion) is listed without a prediction.
+- **Frequency limits** — per Model (every Model file, Fittable or not) and round: the minimum, maximum and minimum
+  stable frequency per outdoor grid point and the maximum steps, each with its origin (verified with its date,
+  proposal from the Frequency log, fitted with its round: `limits.resolve`), the Model's state (Unsupported /
+  Supported / Steerable, from those limits and the maps manifest, next to the state the manifest records), its
+  Proposal, and the Frequency log's readings of the Model (also those from imported Frequency reports), in a chart
+  and tables.
 - **Map slices** — per Model, COP and heat at the maximum and at the minimum frequency against the outdoor temperature
   at chosen flow temperatures (water ΔT 5 K, less where that would take less than the minimum flow; the test
   humidity), with a second round, set, development map or Model overlaid (dashed). A round or set is solved from its parameter set as `build_maps` solves a map cell (COP cap

@@ -10,11 +10,17 @@
     parameters(series, keys)       rows per source and fitted parameter of a Series: value, bounds, at / near a bound
     frequency_limits(code, round)  per grid point the minimum, maximum and minimum stable frequency a Unit uses, each
                                    with its origin (verified / proposal / fitted: limits.resolve)
+    frequency_view(code, round)    those limits with the steps, the Model's state, its Proposal and log readings
+    points(code, key)              each public heating point of a Model against a source's model (set_points)
+    model_grid(code, key)          a Model's map of a source on an outdoor x flow grid: heat, electricity and COP at the
+                                   maximum and the minimum frequency (solved from the set, or read from a development
+                                   map in .cache/maps/<folder>/)
+    grid_diff(a, b), diff_summary(key_a, key_b)   B - A of two grids; per Model across the Models both cover
 
-A source key is 'round:<NAME>' or 'study:<stem>'. Scores are cached on disk under the git-ignored
-tools/modelbuild/.cache/dashboard/, keyed by the set file's SHA-256 (and SCORE_VERSION): a change to the set gives a
-new key. A change to the model code or to the Model files does not: delete the cache folder then. Nothing else is
-written.
+A source key is 'round:<NAME>', 'study:<stem>' or (map views) 'devmap:<folder>'. Scores, points and grids are
+cached on disk under the git-ignored tools/modelbuild/.cache/dashboard/, keyed by the set's (or map's) SHA-256 and a
+version: a change to the set gives a new key (a grid also by its frequency limits). A change to the model code or to the Model files does not: delete the
+cache folder then. Nothing else is written.
 """
 from __future__ import annotations
 
@@ -387,6 +393,48 @@ def frequency_limits(code: str, round_name: str | None = None) -> list[dict]:
     res = LIM.resolve(code, round_name)
     return [{'outdoor_c': r['outdoor_c'], **{k: r[k] for k in LIM.VALUES},
              **{f'{k}_origin': LIM.describe(r['origin'][k]) for k in LIM.VALUES}} for r in res['rows']]
+
+
+MANIFEST = os.path.join(ROOT, 'custom_components', 'wp_optimizer', 'maps', 'manifest.json')
+
+
+def all_models() -> list[str]:
+    """Every Model with a Model file (hw/hardware/models), Fittable or not."""
+    return sorted(n[:-5] for n in os.listdir(os.path.join(MB, 'hw', 'hardware', 'models')) if n.endswith('.yaml'))
+
+
+def _kind(o) -> str | None:
+    return (o or {}).get('origin')
+
+
+def frequency_view(code: str, round_name: str | None = None, manifest: str | None = None) -> dict:
+    """Everything the Frequency limits view shows of one Model (limits.resolve with a round's Fitted maxima):
+        rows       per grid point min_hz, max_hz, min_stable_hz, each with '<k>_origin' (text, limits.describe) and
+                   '<k>_kind' (verified / proposal / fitted / None)
+        steps      frequency_max_steps [{up_to_c, max_hz, origin, kind}] or []
+        state      unsupported / supported / steerable (limits.state: a map in the integration's maps manifest, the
+                   minimum and maximum verified); manifest_state: the state the shipped manifest records
+        proposal   {date, note} of the Model's Proposal in its Series' Frequency log, or None
+        readings   the Frequency log's readings of this Model (kind, Hz, outdoor, water, status, round, source, who,
+                   date, summary) and rounds {id: note} of the log (imported Frequency reports are research rounds)"""
+    from tools.modelbuild import frequency_log as FL
+    from tools.modelbuild import limits as LIM
+    res = LIM.resolve(code, round_name)
+    with open(manifest or MANIFEST, encoding='utf-8') as f:
+        entry = next((e for e in json.load(f).get('maps') or [] if e.get('code') == code), None)
+    rows = [{'outdoor_c': r['outdoor_c'], **{k: r[k] for k in LIM.VALUES},
+             **{f'{k}_origin': LIM.describe(r['origin'][k]) for k in LIM.VALUES},
+             **{f'{k}_kind': _kind(r['origin'][k]) for k in LIM.VALUES}} for r in res['rows']]
+    steps = [{'up_to_c': s.get('up_to_c'), 'max_hz': s.get('max_hz'), 'origin': LIM.describe(s.get('origin')),
+              'kind': _kind(s.get('origin'))} for s in res['max_steps'] or []]
+    log = FL.load(res['series']) if res['series'] else {}
+    pr = LIM.proposal(code) or None
+    return {'code': code, 'series': res['series'], 'round': res['round'], 'rows': rows, 'steps': steps,
+            'steerable': res['steerable'], 'state': LIM.state(res, entry is not None),
+            'manifest_state': (entry or {}).get('state'),
+            'proposal': {'date': pr.get('date'), 'note': pr.get('note')} if pr else None,
+            'readings': [{k: x.get(k) for k in FL.KEYS} for x in log.get('readings') or [] if x.get('model') == code],
+            'rounds': {r.get('id'): r.get('note') for r in log.get('rounds') or []}}
 
 
 # ---------------------------------------------------------------------------------------------------- shared helpers
