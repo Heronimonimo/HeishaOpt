@@ -66,7 +66,7 @@ jobs:
           python -m playwright install --with-deps chromium
           cp custom_components/wp_optimizer/frontend/heishaopt-logo.svg /tmp/   # the panel loads its logo next to itself
           python tools/docs_screenshot.py /tmp/demo.html docs/images/panel-demo.png
-      - name: Unit pages (python -m tools.modelbuild.unit_pages: a page per Model from the current round, into docs/models/)
+      - name: "Unit pages (python -m tools.modelbuild.unit_pages: a page per Model from the current round, into docs/models/)"
         run: |
           pip install -q -r requirements-docs.txt
           python -m tools.modelbuild.unit_pages
