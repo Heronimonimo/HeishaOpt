@@ -1479,8 +1479,7 @@
     pg.append(h('div', { class: 'grid2' },
       card('Your Model: model accuracy', () => md('The Model and how well HeishaOpt knows it' + (supportBadge(p) || ': not known yet') + '. A report of your local accuracy helps it become *verified by users*.'), rep),
       card('Frequency limits', 'Your history holds the lowest and highest compressor frequency your unit runs at each outdoor temperature. Sharing them lets HeishaOpt steer your Model (or check its limits).', freq),
-      card('Hardware data', 'Export a draft of your unit’s hardware values (aggregated per outdoor point; shown as a notification to review), then paste it into the *Hardware data* issue form. Also for a correction of a value in the hardware files.',
-        h('button', { class: 'chipbtn', onclick: () => { const e = p.Ed('export_hardware_data', 'button'); p._hass.callService('button', 'press', { entity_id: e }).then(() => p.toast('Draft ready: see the notifications'), (err) => p.toast(String(err && err.message || err))); } }, 'Export hardware data'),
+      card('Hardware data', 'A correction of a value in the hardware files (with its source): the *Hardware data* issue form. Frequency limits go through *Share frequency data* above.',
         link(REPO + '/issues/new?template=hardware_data.yml', 'Hardware data form')),
       card('A Model that is not supported yet', 'The list of HeishaMon Models and what is known about each. A Model gets supported once its unit map can be built from public data and its frequency limits are known: share your frequency data above and ask for it.',
         link(REPO + '/blob/main/docs/supported-models.md', 'Supported Models'), link(REPO + '/issues/new?template=frequency_report.yml', 'Ask for my Model')),
@@ -1841,7 +1840,7 @@
       shift: (air) => a + b * (air - off) - off };                                  // reading − air with the sensor on
   }
   const FREQ_LIMITS = { title: 'Frequency limits per outdoor air (Hz)', h: 240, empty: 'No Frequency limits known for this Model.',
-    note: 'The heat pump limits its frequency by its own outdoor reading. With the alternative outdoor sensor on, that reading is lower than the air (reading = T + offset + slope·T, settings *Alternative sensor: offset* and *slope*), so the same step holds up to warmer air. Everything here is drawn against the real air at the unit. Grey steps: the frequency steps without the sensor (reading ≈ the air); orange dashed: the same steps with the sensor on, at the air where its reading crosses each step. From the Reference table (by the reading, sensor off): maximum (blue), minimum (orange) and Minimum stable frequency (dashed); the dot colour says where a value came from (dark: Model file, blue-green: Series file, green: learned here, yellow: interpolated). Points: the highest frequency measured per hour (last 30 days), grey with the sensor off, orange with it on (judged per hour from the unit\'s reading against the air; no reading: counted as off).',
+    note: 'The heat pump limits its frequency by its own outdoor reading. With the alternative outdoor sensor on, that reading is lower than the air (reading = T + offset + slope·T, settings *Alternative sensor: offset* and *slope*), so the same step holds up to warmer air. Everything here is drawn against the real air at the unit. Grey steps: the frequency steps without the sensor (reading ≈ the air); orange dashed: the same steps with the sensor on, at the air where its reading crosses each step. From the Reference table (by the reading, sensor off): maximum (blue), minimum (orange) and Minimum stable frequency (dashed); the dot colour says where a value came from (dark: Model file, blue-green: Series file, yellow: interpolated). They come only from the table shipped with HeishaOpt; the points below never change them (share them with a frequency report). Points: the highest frequency measured per hour (last 30 days), grey with the sensor off, orange with it on (judged per hour from the unit\'s reading against the air; no reading: counted as off).',
     data: async (p) => {
       const a = p.attr('model'), lim = a.frequency_limits || [], steps = a.frequency_steps || [], alt = altReading(p);
       const sets = [], series = [];
@@ -1850,8 +1849,8 @@
         sets.push(by('max_hz')); series.push({ label: 'Maximum', unit: 'Hz', color: PAL.plan, width: 2.5 });
         sets.push(by('min_hz')); series.push({ label: 'Minimum', unit: 'Hz', color: PAL.low, width: 2 });
         sets.push(by('min_stable_hz')); series.push({ label: 'Minimum stable frequency', unit: 'Hz', color: PAL.low, dash: [5, 4], width: 1.5 });
-        const oc = { model: VIRIDIS[0], series: VIRIDIS[2], learned: VIRIDIS[3], interpolated: VIRIDIS[4] };
-        sets.push(lim.filter((r) => r.max_hz != null).map((r) => [r.outdoor_c, r.max_hz, oc[String(r.origin || '').split(/[ :]/)[0]] || '#888'])); series.push({ label: 'Origin (maximum)', unit: 'Hz', color: '#888', points: true, size: 4, opacity: 1 });
+        const oc = { model: VIRIDIS[0], series: VIRIDIS[2], interpolated: VIRIDIS[4] };
+        sets.push(lim.filter((r) => r.max_hz != null).map((r) => [r.outdoor_c, r.max_hz, oc[String((r.origin && typeof r.origin === 'object' ? r.origin.max_hz : r.origin) || '').split(/[ :]/)[0]] || '#888'])); series.push({ label: 'Origin (maximum)', unit: 'Hz', color: '#888', points: true, size: 4, opacity: 1 });
       }
       if (steps.length) {
         const line = (toAir) => { const pts = []; let lo = -25;

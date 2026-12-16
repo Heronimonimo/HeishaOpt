@@ -189,15 +189,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         async def test_handler(call) -> None:
             await _test_run(hass, call)
         hass.services.async_register(DOMAIN, "test_run", test_handler, schema=_test_run_schema())
-    if not hass.services.has_service(DOMAIN, "export_hardware_data"):
-        from homeassistant.core import SupportsResponse
-
-        async def export(call):
-            entries = [e for e in hass.config_entries.async_entries(DOMAIN) if getattr(e, "runtime_data", None)]
-            if not entries:
-                return {"yaml": ""}
-            return {"yaml": await entries[0].runtime_data.local_fit.async_hardware_export()}
-        hass.services.async_register(DOMAIN, "export_hardware_data", export, supports_response=SupportsResponse.ONLY)
     if not hass.services.has_service(DOMAIN, "heishamon_rules"):
         from homeassistant.core import SupportsResponse
 

@@ -296,13 +296,12 @@ class Planner(Part):
     def _min_freq(self) -> float | None:
         if self.settings["soft_freq"] > 0:
             return float(self.settings["soft_freq"])
-        try:                                           # the Model's minimum stable frequency (frequency limits)
-            if self.coord.unit_map._limits_and_steps()[0]:
+        try:                                           # the Model's minimum stable frequency (frequency limits: the
+            if self.coord.unit_map._limits_and_steps()[0]:   # table shipped with HeishaOpt, never learned on site)
                 return self.coord.unit_map.unit_model().min_hz(None)
         except AttributeError:
             pass
-        mf = self.coord.local_fit.fit.min_freq if self.coord.local_fit.fit else None
-        return mf if mf is not None and math.isfinite(mf) else None
+        return None
 
     def plan_age_min(self) -> float | None:
         return None if not self.plan_at else (dt_util.utcnow() - self.plan_at).total_seconds() / 60

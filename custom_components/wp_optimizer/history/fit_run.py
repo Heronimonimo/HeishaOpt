@@ -13,8 +13,8 @@ from homeassistant.util import dt as dt_util
 from ..models.capacity import plan_limit
 from ..models import frequency_limits as FL
 from ..config import CFG
-from ..const import (SRC_HEX_OUT, FITTED_KEYS, NUM_BY_KEY, SRC_ALT, SRC_BOILER_ACTIVE, SRC_BOILER_HEAT, SRC_DHW, SRC_FREQ, SRC_HEAT,
-                    SRC_HEATER_H, SRC_MODEL, SRC_OUT_HP)
+from ..const import (SRC_HEX_OUT, FITTED_KEYS, NUM_BY_KEY, SRC_ALT, SRC_BOILER_ACTIVE, SRC_BOILER_HEAT, SRC_HEAT,
+                    SRC_MODEL, SRC_OUT_HP)
 from ..models.defrost import defrost_hours
 from ..models.fit import FitResult, drop_boiler_hours, fit_all, fit_off_drop, fit_water_loop, heat_scale, house_known, scale_heat
 from .measured_history import (tsat_from, HOUSE_HEAT_POWER_ENTITY, circuit_ratio, correct_history_rows, envelope as water_loop_envelope, fetch_rows,
@@ -33,7 +33,6 @@ FIT_FETCH_DAYS = _FIT["fetch_days"]         # hourly statistics fetched for the 
 MASS_INIT_H = CFG["house"]["mass_init_h"]   # a building-mass temperature older than this is taken again from the statistics
 RAMP_TRIM = (_LIVE["ramp_trim_heat"], _LIVE["ramp_trim_elec"])  # trailing ramp steps this close to steady are dropped
 WATER_LOOP_DAYS = _FIT["water_loop_days"]   # d of the recorder's 5-minute statistics for the Water loop model and the off-drop fit
-FREQ_LEARN_DAYS = _FIT["freq_learn_days"]   # d of hourly statistics the frequency limits are learned from
 STORE_SAVE_FIT_S = CFG["timing"]["store_save_fit_s"]  # store write delay after Apply fit
 CAPACITY_ITER = CFG["capacity"]["max_heat_iter"]   # the plan's maximum heat: outlet ↔ heat at the frequency limit
 
@@ -205,7 +204,6 @@ class LocalFit(Part):
         fit.message += f"; heat measured with {used}"
         fit.house_envelope = house_envelope(rows, int(self.settings["fit_days"]))   # the house part's own range
         self.hass.async_create_task(self.coord.unit_map.async_update_unit())   # daily: the outdoor offset and the unit map (heatpump/unit_live.py)
-        self.hass.async_create_task(self.async_learn_frequency_limits())   # the blanks of the Model file's limits
         return fit
 
     async def _fit_off_drop(self, fit, rows5h, p_in: Params) -> None:
@@ -367,7 +365,7 @@ class LocalFit(Part):
         lim = self.frequency_limits()
         if not lim:
             return None
-        return FL.steps_from_grid(lim["rows"])         # the steps' unknown part filled (learned, Series)
+        return FL.steps_from_grid(lim["rows"])         # the steps' unknown part filled (Series, interpolated)
 
     def _limits_files(self) -> tuple[list, list | None, list | None, list | None] | None:
         """(grid, the Model's rows, the Series' rows, the Model's frequency_max_steps) of this heat pump's Model from
@@ -383,67 +381,23 @@ class LocalFit(Part):
         fr = (MF.entry_for(getattr(self, "model_code", None)) or {}).get("frequency") or {}
         return fr.get("max_monotonic", True) is not False
 
-    async def _hourly_freq_rows(self) -> list[dict]:
-        """The recorder's hourly statistics for the frequency limits (frequency_limits.learn with hourly rows): the
-        compressor's hourly mean and spread, the unit's own outdoor reading, hot water, the backup heater, the heat."""
-        from datetime import timedelta
-        from .measured_history import _fetch
-        src = self.coord.sources
-        if not (src.get(SRC_FREQ) and src.get(SRC_OUT_HP)):
-            return []
-        end = dt_util.utcnow().replace(minute=0, second=0, microsecond=0)
-        rows, _ = await _fetch(self.hass, src, {SRC_FREQ, SRC_OUT_HP, SRC_DHW, SRC_HEATER_H, SRC_HEAT},
-                               end - timedelta(days=FREQ_LEARN_DAYS), end, "hour")
-        return [{"ts": r["ts"], "hz": r.get("f"), "hp_out": r.get("hp_out"), "dhw": r.get("dhw"), "heat": r.get("q"),
-                 "heater": r.get("heater"),
-                 "hz_spread": (r["fmax"] - r["fmin"]) if r.get("fmax") is not None and r.get("fmin") is not None else None}
-                for r in rows]
-
-    async def async_learn_frequency_limits(self) -> None:
-        """Learn the frequency limits per grid point from the unit's own hourly statistics (fit.freq_learn_days, in the
-        executor) and resolve the limits in use: the Model's rows, its Series' rows (both from the manifest), the
-        learned values, interpolation."""
+    def frequency_limits(self) -> dict | None:
+        """The limits in use per grid point, each value with its origin, and the status (which points are interpolated
+        or unknown): the Model's and Series' rows from the manifest alone (ADR-0011: nothing is learned on site; the
+        unit's own history goes into the frequency report). Kept per Model and manifest entry."""
+        entry = MF.entry_for(getattr(self, "model_code", None))
+        key = (getattr(self, "model_code", None), id(entry))
+        lim = getattr(self, "freq_limits", None)
+        if lim is not None and lim.get("key") == key:
+            return lim
         files = self._limits_files()
         if not files:
             self.freq_limits = None
-            return
+            return None
         grid, mrows, srows, msteps = files
-        rows = await self._hourly_freq_rows()
-        mono = self._max_monotonic()
-        learned = await self.hass.async_add_executor_job(FL.learn, rows, grid, 3600.0, self.coord.unit_map.run_hz(), mono)
-        res = FL.resolve(mrows, srows, learned, grid, msteps, mono)
-        self.freq_limits = {"rows": res, "learned": learned, "status": FL.status(res), "at": _time.time(),
-                            "period": (dt_util.utc_from_timestamp(rows[0]["ts"]).date().isoformat(),
-                                       dt_util.utc_from_timestamp(rows[-1]["ts"]).date().isoformat()) if rows else None}
-
-    def frequency_limits(self) -> dict | None:
-        """The limits in use per grid point, each value with its origin, and the status (which points are not from
-        the Model's or Series' rows in the manifest). Before the first learning: those rows alone."""
-        lim = getattr(self, "freq_limits", None)
-        if lim is None:
-            files = self._limits_files()
-            if not files:
-                return None
-            grid, mrows, srows, msteps = files
-            res = FL.resolve(mrows, srows, None, grid, msteps, self._max_monotonic())
-            lim = self.freq_limits = {"rows": res, "learned": None, "status": FL.status(res), "at": None,
-                                      "period": None}
+        res = FL.resolve(mrows, srows, grid, msteps, self._max_monotonic())
+        lim = self.freq_limits = {"rows": res, "status": FL.status(res), "key": key}
         return lim
-
-    async def async_hardware_export(self) -> str:
-        """The hardware-data export (issue #9): a draft Model-file snippet from the unit's own data, aggregated."""
-        await self.async_learn_frequency_limits()
-        lim = getattr(self, "freq_limits", None) or {}
-        from ..heatpump.unit_live import _integration_version
-        files = self._limits_files()
-        if not files:
-            raise ValueError("the hardware-data export needs a supported Model (its frequency grid is in the manifest)")
-        grid = files[0]
-        rows = await self._hourly_freq_rows()
-        learned = lim.get("learned") or await self.hass.async_add_executor_job(FL.learn, rows, grid, 3600.0, self.coord.unit_map.run_hz(),
-                                                                               self._max_monotonic())
-        hourly = await self.hass.async_add_executor_job(FL.hourly_max, rows, 3600.0, self.coord.unit_map.run_hz())
-        return FL.export_yaml(self.model_code, _integration_version(), lim.get("period"), learned, hourly)
 
     BALANCE_WIND_HIGH = 30.0      # km/h: the windy day (a daily mean wind this high is a stormy day here)
     BALANCE_SUN_HIGH = 80.0       # W/m²: the sunny day (daily mean irradiance of a clear winter day in NL)

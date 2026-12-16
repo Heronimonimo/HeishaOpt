@@ -349,9 +349,9 @@ def _table_attrs(c) -> dict:
            "alt_reading": _alt_reading_attrs(c)}
     lim = c.local_fit.frequency_limits()
     if lim:
-        out["frequency_limits"] = [{k: r.get(k) for k in ("outdoor_c", "min_hz", "max_hz", "min_stable_hz", "origin",
-                                                          "confidence")} for r in lim["rows"]]
-        out["frequency_limits_estimated_locally_c"] = lim["status"]["estimated_locally_c"]
+        out["frequency_limits"] = [{k: r.get(k) for k in ("outdoor_c", "min_hz", "max_hz", "min_stable_hz", "origin")}
+                                   for r in lim["rows"]]         # the table shipped with HeishaOpt (nothing learned here)
+        out["frequency_limits_interpolated_c"] = lim["status"]["interpolated_c"]
         out["frequency_limits_note"] = lim["status"]["note"]
     st = _now_step(c)
     if mu is not None and st and st.get("t_out") is not None:

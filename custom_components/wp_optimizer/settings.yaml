@@ -35,7 +35,6 @@ rounding:
 fit:
   fetch_days: 400                # d of hourly statistics fetched for the fit (it uses the last fit_days heating days of them)
   water_loop_days: 7             # d of the recorder's 5-minute statistics for the Water loop model and the off-drop fit
-  freq_learn_days: 365           # d of hourly statistics the frequency limits are learned from (the blanks of the Model's)
   fallback_h: 36                 # h: learn anyway when no new prices arrived for this long
   new_prices_h: 3                # h: a fit is due when the price list reaches this much further than before (next day's prices)
   net_ratio_min_hours: 24        # heat source "auto": the net heat (flow × ΔT) where recorded, before that HeishaMon's
@@ -553,21 +552,6 @@ alt_learn:                       # models/alt_offset.py: the alternative sensor'
   adopt_k: 0.5                   # K: a new line replaces the one in use (and the rules) only when it moved this much
   offset_range_k: [-15.0, 5.0]   # the learned offset is kept within this (as the setting)
   slope_range: [-1.0, 1.0]       # ... and the slope
-frequency_limits:                # models/frequency_limits.py: learning the blanks of the Model's limits (HeishaMon reads whole Hz)
-  tol_hz: 1.0                    # frequencies within this count as the same level (a reading alternating by 1 Hz)
-  step_hz: 1.5                   # a change larger than this within a run is a step
-  step_drop_hz: 3.0              # a level this much below the colder one starts a new step
-  min_top_rows: 6                # 30 minutes at a level before it counts as held
-  stable_rows: 3                 # 15 minutes without a stop or a step
-  min_stable_runs: 2             # stable 15-minute stretches needed at a level
-  min_heat_kw: 0.3               # kW: a row heats the house (cooling and idle rows say nothing about the heating limits)
-  min_hours: 3.0                 # running hours at a grid point before its learned values are used
-  max_row_gap_s: 330             # consecutive rows: at most this apart
-  yield_hours:
-    high: 48.0
-    medium: 12.0
-    low: 3.0
-  hourly_min_rows: 11          # 5-minute rows of a clock hour that must be steady (running, no defrost, no hot water)
 # ---------------------------------------------------------------- measured saving (history/saving.py)
 saving:
   step_s: 900                    # the baseline's simulation step (s)

@@ -4,7 +4,7 @@ HeishaOpt takes the heat pump's heat and electricity (over outdoor air, humidity
 
 A Model without a unit map is **not supported: no plan and no steering**.
 
-HeishaOpt steers (mode *on*) only a **Steerable** Model: one whose minimum and maximum compressor frequency are verified, today all six. A Model added with limits not verified yet is Supported but runs in shadow mode until they are; mode *on* then shows a repair issue asking for a frequency report ([ADR-0011](adr/0011-fit-rounds-verified-limits-and-dashboard.md); the limits and their origins: [How it works](how-it-works.md)).
+HeishaOpt steers (mode *on*) only a **Steerable** Model: one whose minimum and maximum compressor frequency are verified, today all six. A Model added with limits not verified yet is Supported but runs in shadow mode until they are; mode *on* then shows a repair issue asking for a frequency report. HeishaOpt does not learn the limits from your own history: they come from the table it ships with, so a frequency report is the way to get your Model steered ([ADR-0011](adr/0011-fit-rounds-verified-limits-and-dashboard.md); the limits and their origins: [How it works](how-it-works.md)).
 
 Your Model is not there yet? The panel's *Contribute* tab shares the frequency data that a new Model needs; see:
 

@@ -7,7 +7,7 @@ Where each part of the integration (`custom_components/wp_optimizer/`) lives: on
 What Home Assistant loads by fixed name (setup, config flow, repairs, the entity platforms), the coordinator that owns every part, the settings (settings.yaml via config.py) and the constants.
 
 - `__init__.py`: HeishaOpt (heat pump optimiser): fits the House and Water loop models on recorder statistics and plans the heating against prices and the weather forecast.
-- `button.py`: Buttons: fit now, apply fit, replan now, calibrate the pump, export hardware data, report model accuracy.
+- `button.py`: Buttons: fit now, apply fit, replan now, calibrate the pump, report model accuracy.
 - `config.py`: The tunable values and the setting definitions, from settings.yaml (next to this file).
 - `config_flow.py`: Setup, Reconfigure and Configure (step 8, docs/settings-placement.md).
 - `const.py`: Constants and the single list of all settings (one entity each).
@@ -29,7 +29,7 @@ Pure Python, no Home Assistant: the physics, the house and unit models and the f
 - `models/capacity.py`: The compressor's frequency limit by the heat pump's own outdoor reading and the alternative outdoor sensor.
 - `models/defrost.py`: Defrost helpers: heat power, the ΔT sensor offset, the defrost state and defrost hours.
 - `models/fit.py`: The Local fit's maths on the measured history: the House model (models/house_model.py), the Water loop model (emitters, water mass), the start-up profile and the lowest steady frequency, over one window of heating days.
-- `models/frequency_limits.py`: Frequency limits per Model (GLOSSARY: Frequency limits, Minimum stable frequency; ADR-0004).
+- `models/frequency_limits.py`: Frequency limits per Model (GLOSSARY: Frequency limits, Minimum stable frequency; ADR-0004, ADR-0011).
 - `models/heat_curve.py`: The heat pump's own heating curve (weather compensation), set from the House model after each nightly fit, so the HeishaMon fallback rules (and the heat pump itself without HeishaOpt) heat about right (refactor step 7).
 - `models/house_model.py`: The House model and the Water loop model (fitted locally) and the heat pump as the plan sees it (its Unit map).
 - `models/linalg.py`: Small linear algebra for the fits (pure Python, no numpy): least squares by the normal equations, and two helpers for the hourly rows.
