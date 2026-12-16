@@ -34,6 +34,11 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   const { resample } = w.HeishaOptPanel;
   const r = resample([[0, 1], [30, 3]], [0, 60], 60, 90);           // a step function onto 60 s buckets
   check(Math.abs(r[0] - 2) < 1e-9 && r[1] === 3, 'resample: time-weighted bucket means');
+  const { axisVals } = w.HeishaOptPanel;                            // axis labels: as many decimals as the tick step needs
+  const adj = (a) => a.every((v, i) => !i || v !== a[i - 1]);
+  check(axisVals([20, 20.5, 21, 21.5, 22], '°C').join() === '20.0,20.5,21.0,21.5,22.0' && axisVals([20, 20.25, 20.5], '°C').join() === '20.00,20.25,20.50'
+    && axisVals([0, 2, 4], 'kW').join() === '0,2,4' && axisVals([0.1, 0.2, 0.3], '€/kWh').join() === '10 ct,20 ct,30 ct' && adj(axisVals([0.25, 0.255, 0.26], '€/kWh'))
+    && adj(axisVals([0, 0.005, 0.01], '€/h')), 'axis labels: the decimals the tick step needs (' + axisVals([20, 20.5, 21], '°C').join(' ') + ')');
   const p = w.document.createElement('heishaopt-panel');
   p.panel = { config: { static: '/wp_optimizer_panel', version: 'test' } };
   p.narrow = false;
@@ -46,6 +51,21 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   check(root.querySelectorAll('.chip').length >= 8, 'status chips');
   check(root.querySelectorAll('.top .hstatus .chip').length >= 8, 'status chips in the header, above the tabs');
   check(root.querySelector('.top .bar .title .logo[aria-label="HeishaOpt"]'), 'the HeishaOpt logo in the header instead of the text');
+  // light / dark: Home Assistant's own until the bar's button is clicked; the choice is stored in this browser only
+  const tb = root.querySelector('.top .bar > .themebtn'), stored = () => w.localStorage.getItem('heishaopt.theme');
+  check(tb && tb.previousElementSibling && tb.previousElementSibling.querySelector('.modechip') && tb.getAttribute('aria-label') && tb.title && tb.tagName === 'BUTTON', 'light / dark: a button right next to the Mode chip in the bar');
+  check(!p.theme.dark && stored() === null && !p.classList.contains('force-dark') && !p.classList.contains('force-light'), 'light / dark: no stored choice and Home Assistant light: the panel is light');
+  tb.click();
+  check(p.theme.dark && stored() === 'dark' && p.classList.contains('force-dark') && p.themeKey === 'd', 'light / dark: a click turns it dark and stores the choice');
+  tb.click();
+  check(!p.theme.dark && stored() === null && !p.classList.contains('force-dark') && !p.classList.contains('force-light'), "light / dark: a click back to Home Assistant's light clears the choice");
+  p.hass = Object.assign({}, p.hass, { themes: { darkMode: true } });
+  check(p.theme.dark && stored() === null && !p.classList.contains('force-dark'), 'light / dark: follows Home Assistant turning dark');
+  tb.click();
+  check(!p.theme.dark && stored() === 'light' && p.classList.contains('force-light'), 'light / dark: in dark Home Assistant a click turns it light');
+  tb.click();
+  check(p.theme.dark && stored() === null && !p.classList.contains('force-light'), 'light / dark: and back follows Home Assistant');
+  p.hass = Object.assign({}, p.hass, { themes: { darkMode: false } });
   check([...root.querySelectorAll('.top .hstatus .chip')].some((c) => /^Sensor health/.test(c.title)) && [...root.querySelectorAll('.top .hstatus .chip')].some((c) => /^Steering/.test(c.title)) && ![...root.querySelectorAll('.top .bar .chip')].some((c) => /^(Sensor health|Steering)/.test(c.title)), 'sensor health and steering in the chip row, not in the title bar');
   // the Settings tab: one fold-out per group in a fixed order, Mode and Comfort open (as built, before anything opens them)
   const secs = [...p.$pages.settings.querySelectorAll('details.sset')];
@@ -58,6 +78,9 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
     check(!root.querySelector('.page:not(.hide)') || true, 'tab ' + tab);
   }
   p.showTab('now'); await sleep(800);
+  // the Now & plan graphs as drawn: no value axis repeats a label next to itself (where uPlot keeps its labels)
+  const drawn = [...p.charts.values()].filter((c) => c.u && c.el.closest('.page') === p.$pages.now).flatMap((c) => c.u.axes.slice(1)).filter((a) => Array.isArray(a._values) && a._values.length > 1);
+  check(drawn.every((a) => adj(a._values)), 'Now & plan: no repeated adjacent axis labels (' + drawn.length + ' axes drawn: ' + drawn.map((a) => a._values.join(' ')).join(' | ') + ')');
   // every setting on the Settings tab only; every graph card with its explanation behind an (i), no paragraph under it
   const strays = Object.entries(p.$pages).filter(([k]) => k !== 'settings').flatMap(([k, pg]) => [...pg.querySelectorAll('input, select')].map(() => k));
   check(strays.length === 0, 'no setting inputs outside the Settings tab (' + [...new Set(strays)].join(', ') + ')');

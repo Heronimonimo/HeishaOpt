@@ -12,19 +12,21 @@ import sys
 
 from playwright.sync_api import sync_playwright
 
-W, H, TOP = 1280, 905, 40          # the Now & plan tab at desktop width, below the demo's own bar (TOP px)
+W, H = 1280, 860                  # the Now & plan tab at desktop width: the panel element's first H px (not the demo's bar)
 
 
 def main(demo: str, out: str) -> None:
     url = pathlib.Path(demo).resolve().as_uri()
     with sync_playwright() as p:
         b = p.chromium.launch()
-        page = b.new_page(viewport={'width': W, 'height': H}, device_scale_factor=1, locale='en-GB')
+        page = b.new_page(viewport={'width': W, 'height': H + 200}, device_scale_factor=1, locale='en-GB')
         page.goto(url)
+        # built, drawn, and in the demo's dark (the panel follows the fake Home Assistant's dark mode)
         page.wait_for_function("() => { const p = document.querySelector('heishaopt-panel');"
-                               " return p && p.shadowRoot && p.shadowRoot.querySelector('canvas'); }")
+                               " return p && p.shadowRoot && p.shadowRoot.querySelector('canvas') && p.theme && p.theme.dark; }")
         page.wait_for_timeout(1500)           # the graphs draw after their data
-        page.screenshot(path=out, clip={'x': 0, 'y': TOP, 'width': W, 'height': H - TOP})
+        box = page.locator('heishaopt-panel').bounding_box()
+        page.screenshot(path=out, clip={'x': box['x'], 'y': box['y'], 'width': min(W, box['width']), 'height': min(H, box['height'])})
         b.close()
 
 

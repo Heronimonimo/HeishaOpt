@@ -1,6 +1,6 @@
 # The HeishaOpt panel
 
-A sidebar entry **HeishaOpt**, served by the integration itself: nothing to paste, no HACS cards, for every user, on a phone too; it follows your light or dark theme. (The YAML dashboard of earlier versions is gone; a copy you pasted can be deleted, with the HACS cards it needed if nothing else uses them.) Try it with simulated data in the [live demo](https://heronimonimo.github.io/HeishaOpt/demo/).
+A sidebar entry **HeishaOpt**, served by the integration itself: nothing to paste, no HACS cards, for every user, on a phone too; it follows your light or dark theme; the light / dark button next to the Mode switches the panel to the other one in this browser only (click it back to follow Home Assistant again). (The YAML dashboard of earlier versions is gone; a copy you pasted can be deleted, with the HACS cards it needed if nothing else uses them.) Try it with simulated data in the [live demo](https://heronimonimo.github.io/HeishaOpt/demo/).
 
 [![The HeishaOpt panel with simulated data](images/panel-demo.png)](https://heronimonimo.github.io/HeishaOpt/demo/)
 

@@ -35,6 +35,17 @@
     get(k, d) { try { const v = localStorage.getItem('heishaopt.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem('heishaopt.' + k, JSON.stringify(v)); } catch (e) { /* private mode */ } },
   };
+  // light / dark: Home Assistant's own (hass.themes.darkMode), unless this browser chose the other with the bar's button
+  // ('heishaopt.theme': 'dark' | 'light'; none: follow Home Assistant; nothing is stored until the button is clicked)
+  // The choice lives in memory for this page; localStorage only carries it over (blocked storage: the button still works)
+  const THEME = {
+    mem: undefined,
+    get() {
+      if (this.mem !== undefined) return this.mem;
+      try { const v = localStorage.getItem('heishaopt.theme'); return v === 'dark' || v === 'light' ? v : null; } catch (e) { return null; }
+    },
+    set(v) { this.mem = v || null; try { if (v) localStorage.setItem('heishaopt.theme', v); else localStorage.removeItem('heishaopt.theme'); } catch (e) { /* private mode */ } },
+  };
   function h(tag, props, ...kids) {
     const e = document.createElement(tag);
     for (const [k, v] of Object.entries(props || {})) {
@@ -89,9 +100,14 @@
   // units: what a value is shown in, and how readings in other units convert
   const UNIT_DEC = { 'kW': 2, '°C': 1, 'K': 2, 'Hz': 0, '€/kWh': 3, '€/h': 3, '€': 2, 'l/min': 1, '%': 0, 'W/m²': 0, 'km/h': 0, 'COP': 2, 'kWh': 1 };
   const fmtU = (v, u) => v == null ? '–' : fx(v, UNIT_DEC[u] ?? 2) + (u === 'COP' ? '' : ' ' + u);
-  const fmtAxis = (v, u, d) => u === '€/kWh' ? Math.round(v * 100) + ' ct' : u === '€/h' ? fx(v, 2) : d != null ? fx(v, d) : (Math.abs(v) < 10 && v % 1 ? fx(v, 1) : fx(v, 0));
-  // decimals the tick step needs (a 0.5 step on 20-23 °C: 20.5, not 21 twice)
-  const tickDec = (vals) => { const s = vals.length > 1 ? Math.abs(vals[1] - vals[0]) : 1; return s >= 1 || !s ? 0 : s >= 0.1 ? 1 : 2; };
+  const fmtAxis = (v, u, d) => u === '€/kWh' ? (d == null ? Math.round(v * 100) : fx(v * 100, Math.max(0, d - 2))) + ' ct' : u === '€/h' ? fx(v, Math.max(2, d || 0))
+    : d != null ? fx(v, d) : (Math.abs(v) < 10 && v % 1 ? fx(v, 1) : fx(v, 0));
+  // decimals the tick step needs (a 0.5 step on 20-23 °C: 20.5, not 21 twice; 0.25: 20.25), at most 3
+  const tickDec = (vals) => {
+    const s = vals.length > 1 ? Math.abs(vals[1] - vals[0]) : 1; if (!s || !Number.isFinite(s)) return 0;
+    let d = 0; while (d < 3 && Math.abs(s * 10 ** d - Math.round(s * 10 ** d)) > 1e-6 * 10 ** d) d++; return d;
+  };
+  const axisVals = (vals, un) => { const d = tickDec(vals); return vals.map((v) => fmtAxis(v, un, d)); };   // a value axis's labels
   function convFactor(unit, q) {
     const u = (unit || '').trim();
     if (q === 'kW') return u === 'W' ? 0.001 : u === 'MW' ? 1000 : 1;
@@ -359,7 +375,7 @@
       }).filter(Boolean);
       const axes = [{ stroke: th.text, grid: { stroke: th.grid, width: 1 }, ticks: { stroke: th.grid, width: 1, size: 4 }, size: 34, font: '11px ' + th.font }]
         .concat(units.map((un, i) => ({ scale: un, side: i ? 1 : 3, stroke: th.text, size: 46, font: '11px ' + th.font, grid: { show: i === 0, stroke: th.grid, width: 1 },
-          ticks: { show: false }, values: (u, vals) => vals.map((v) => fmtAxis(v, un)), label: units.length > 1 ? un : undefined, labelSize: 14, labelFont: '11px ' + th.font })));
+          ticks: { show: false }, values: (u, vals) => axisVals(vals, un), label: units.length > 1 ? un : undefined, labelSize: 14, labelFont: '11px ' + th.font })));
       const scales = { x: { time: true } };
       for (const un of units) scales[un] = { range: (u, mn, mx) => rangeFor(un, mn, mx) };
       const self = this;
@@ -503,7 +519,7 @@
       const axes = [{ stroke: th.text, grid: { stroke: th.grid, width: 1 }, ticks: { show: false }, font: '11px ' + th.font, size: 36, label: r.xAxis, labelSize: 16, labelFont: '11px ' + th.font,
         values: r.xValues || undefined }]
         .concat(units.map((un, i) => ({ scale: un, side: i ? 1 : 3, stroke: th.text, size: 46, font: '11px ' + th.font, grid: { show: i === 0, stroke: th.grid, width: 1 }, ticks: { show: false },
-          label: (r.axisLabels || {})[un] || un, labelSize: 14, labelFont: '11px ' + th.font, values: (r.axisValues || {})[un] || ((u, vals) => { const d = tickDec(vals); return vals.map((v) => fmtAxis(v, un, d)); }) })));
+          label: (r.axisLabels || {})[un] || un, labelSize: 14, labelFont: '11px ' + th.font, values: (r.axisValues || {})[un] || ((u, vals) => axisVals(vals, un)) })));
       const scales = Object.assign({ x: { time: !!r.time, range: r.xRange ? () => r.xRange : undefined } }, r.scales || {});
       const opts = { width: Math.max(280, this.el.clientWidth || 600), height: this.spec.h || 220, series, axes, scales, padding: [8, 4, 0, 4],
         bands: (r.bands || []).map(([a, b, c, al]) => ({ series: [a + 1, b + 1], fill: alpha(c, al) })),
@@ -567,10 +583,20 @@
     /* uPlot 1.6.31 (MIT, vendor/uPlot.LICENSE) */ .uplot, .uplot *, .uplot *::before, .uplot *::after {box-sizing: border-box;}.uplot {line-height: 1.5;width: min-content;}.u-title {text-align: center;font-size: 18px;font-weight: bold;}.u-wrap {position: relative;user-select: none;}.u-over, .u-under {position: absolute;}.u-under {overflow: hidden;}.uplot canvas {display: block;position: relative;width: 100%;height: 100%;}.u-axis {position: absolute;}.u-legend {font-size: 14px;margin: auto;text-align: center;}.u-inline {display: block;}.u-inline * {display: inline-block;}.u-inline tr {margin-right: 16px;}.u-legend th {font-weight: 600;}.u-legend th > * {vertical-align: middle;display: inline-block;}.u-legend .u-marker {width: 1em;height: 1em;margin-right: 4px;background-clip: padding-box !important;}.u-inline.u-live th::after {content: ":";vertical-align: middle;}.u-inline:not(.u-live) .u-value {display: none;}.u-series > * {padding: 4px;}.u-series th {cursor: pointer;}.u-legend .u-off > * {opacity: 0.3;}.u-select {background: rgba(0,0,0,0.07);position: absolute;pointer-events: none;}.u-cursor-x, .u-cursor-y {position: absolute;left: 0;top: 0;pointer-events: none;will-change: transform;}.u-hz .u-cursor-x, .u-vt .u-cursor-y {height: 100%;border-right: 1px dashed #607D8B;}.u-hz .u-cursor-y, .u-vt .u-cursor-x {width: 100%;border-bottom: 1px dashed #607D8B;}.u-cursor-pt {position: absolute;top: 0;left: 0;border-radius: 50%;border: 0 solid;pointer-events: none;will-change: transform;/*this has to be !important since we set inline "background" shorthand */background-clip: padding-box !important;}.u-axis.u-off, .u-select.u-off, .u-cursor-x.u-off, .u-cursor-y.u-off, .u-cursor-pt.u-off {display: none;}
     :host { display: block; min-height: 100%; background: var(--primary-background-color); color: var(--primary-text-color);
       font-family: var(--paper-font-body1_-_font-family, var(--ha-font-family-body, Roboto, sans-serif)); --gap: 12px; }
+    /* the other scheme than Home Assistant's (the bar's light / dark button): HA's default colours for it */
+    :host(.force-light) { color-scheme: light; --primary-background-color: #fafafa; --secondary-background-color: #e5e5e5; --card-background-color: #fff;
+      --primary-text-color: #212121; --secondary-text-color: #727272; --text-primary-color: #fff; --divider-color: rgba(0,0,0,.12);
+      --app-header-background-color: #fff; --app-header-text-color: #212121; --state-icon-color: #44739e; --ha-card-box-shadow: none; }
+    :host(.force-dark) { color-scheme: dark; --primary-background-color: #111111; --secondary-background-color: #282828; --card-background-color: #1c1c1c;
+      --primary-text-color: #e1e1e1; --secondary-text-color: #9b9b9b; --text-primary-color: #fff; --divider-color: rgba(225,225,225,.12);
+      --app-header-background-color: #1c1c1c; --app-header-text-color: #e1e1e1; --state-icon-color: #44739e; --ha-card-box-shadow: none; }
     .top { position: sticky; top: 0; z-index: 4; background: var(--app-header-background-color, var(--primary-background-color));
       color: var(--app-header-text-color, var(--primary-text-color)); border-bottom: 1px solid var(--divider-color); }
     .bar { display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 4px 12px; flex-wrap: wrap; }
     .bar .title { font-size: 20px; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .themebtn { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%;
+      background: none; color: inherit; cursor: pointer; } .themebtn:hover { background: var(--secondary-background-color, rgba(127,127,127,.15)); }
+    .themebtn:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 1px; } .themebtn ha-icon { --mdc-icon-size: 20px; }
     .bar .title .logo { display: block; height: 30px; aspect-ratio: 510 / 139; background-color: currentColor; -webkit-mask: var(--logo) no-repeat left center / contain; mask: var(--logo) no-repeat left center / contain; }
     .hstatus { padding: 2px 12px 8px; } .hstatus:empty { display: none; }
     .tabs { display: flex; gap: 2px; overflow-x: auto; padding: 0 8px; scrollbar-width: none; }
@@ -696,12 +722,24 @@
     get theme() {
       if (this._theme) return this._theme;
       const cs = getComputedStyle(this), v = (n, d) => (cs.getPropertyValue(n) || '').trim() || d;
-      const dark = !!(this._hass && this._hass.themes && this._hass.themes.darkMode);
+      const dark = this.darkOn();
       this._theme = { dark, text: v('--secondary-text-color', dark ? '#aaa' : '#666'), grid: dark ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.08)', font: v('--ha-font-family-body', 'Roboto, sans-serif'),
         meas: dark ? '#b4b3ad' : '#76756f', measDark: dark ? '#e0dfd9' : '#4a4944', measLight: dark ? '#7c7b76' : '#b3b2ac', shadeMeas: dark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.06)' };
       return this._theme;
     }
     get themeKey() { return this.theme.dark ? 'd' : 'l'; }
+    haDark() { return !!(this._hass && this._hass.themes && this._hass.themes.darkMode); }
+    darkOn() { const o = THEME.get(); return o ? o === 'dark' : this.haDark(); }      // the effective scheme
+    toggleTheme() {                                    // flip; back to Home Assistant's own: follow it again
+      const dark = !this.darkOn(); THEME.set(dark === this.haDark() ? null : dark ? 'dark' : 'light'); this.applyTheme();
+    }
+    applyTheme() {                                     // the override's colours on the host; the graphs redrawn on a change
+      const dark = this.darkOn(), cls = dark === this.haDark() ? '' : dark ? 'force-dark' : 'force-light';
+      this.classList.toggle('force-dark', cls === 'force-dark'); this.classList.toggle('force-light', cls === 'force-light');
+      if (this.$themeBtn) this.$themeBtn.setAttribute('aria-label', dark ? 'Switch to light' : 'Switch to dark');
+      if (this._theme && (this._theme.dark !== dark || this._themeCls !== cls)) { this._theme = null; if (this._built) { this.refreshCharts(true); this.refreshXY(); } }
+      this._themeCls = cls;
+    }
 
     // ---- build
     async _init() {
@@ -711,11 +749,13 @@
       this.shadowRoot.append(h('style', {}, STYLE));
       this._menu = h('ha-menu-button'); this._menu.hass = this._hass; this._menu.narrow = this._narrow;
       this.$badges = h('div', { class: 'chips' });
+      this.$themeBtn = h('button', { class: 'themebtn', type: 'button', title: 'Light / dark, in this browser (click back to follow Home Assistant)', onclick: () => this.toggleTheme() }, h('ha-icon', { icon: 'mdi:theme-light-dark' }));
+      this.applyTheme();
       this.$tabs = h('div', { class: 'tabs' }, TABS.map(([id, l]) => h('button', { class: 'tab', 'data-tab': id, onclick: () => this.showTab(id) }, l)));
       this.$zoom = this.zoomBar();
       this.$status = h('div', { class: 'hstatus' });       // the status chips: right below the title, above the tabs
       this.$reload = h('div', { class: 'reloading hide', role: 'status', 'aria-live': 'polite' });   // after an options change
-      this.shadowRoot.append(h('div', { class: 'top' }, h('div', { class: 'bar' }, this._menu, h('div', { class: 'title' }, h('span', { class: 'logo', role: 'img', 'aria-label': 'HeishaOpt', title: 'HeishaOpt', style: `--logo:url("${base}/heishaopt-logo.svg?v=${ver}")` })), this.$badges), this.$status, this.$reload, this.$tabs, this.$zoom));
+      this.shadowRoot.append(h('div', { class: 'top' }, h('div', { class: 'bar' }, this._menu, h('div', { class: 'title' }, h('span', { class: 'logo', role: 'img', 'aria-label': 'HeishaOpt', title: 'HeishaOpt', style: `--logo:url("${base}/heishaopt-logo.svg?v=${ver}")` })), this.$badges, this.$themeBtn), this.$status, this.$reload, this.$tabs, this.$zoom));
       this.$wrap = h('div', { class: 'wrap' });
       this.$tip = h('div', { class: 'tipbox', role: 'tooltip', id: 'wpo-tip' });
       this.shadowRoot.append(this.$wrap, this.$tip);
@@ -758,8 +798,7 @@
     _onHass(force) {
       if (this._menu) this._menu.hass = this._hass;
       if (!this._built) return;
-      const dark = !!(this._hass.themes && this._hass.themes.darkMode);
-      if (this._theme && this._theme.dark !== dark) { this._theme = null; this.refreshCharts(true); this.refreshXY(); }
+      this.applyTheme();                               // Home Assistant's scheme changed, or this browser's choice
       const t = Date.now(); if (!force && t - (this._lastUi || 0) < 2000) { clearTimeout(this._uiT); this._uiT = setTimeout(() => this._onHass(true), 2000); return; }
       this._lastUi = t;
       if (this.srcKind() !== SRC.kind) { setSrc(this.srcKind()); this.refreshCharts(); }
@@ -1928,5 +1967,5 @@
   }
 
   customElements.define(TAG, HeishaOptPanel);
-  window.HeishaOptPanel = { SERIES, QUANT, CHARTS, resample, bucketFor, tf, isoS, tzOffset };   // for the smoke test
+  window.HeishaOptPanel = { SERIES, QUANT, CHARTS, resample, bucketFor, tf, isoS, tzOffset, axisVals };   // for the smoke test
 })();
