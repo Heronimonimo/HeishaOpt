@@ -96,6 +96,43 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   tip0.dispatchEvent(new w.MouseEvent('click', { bubbles: true, cancelable: true }));
   root.querySelector('.tabs').dispatchEvent(new w.MouseEvent('pointerdown', { bubbles: true, composed: true }));
   check(!tbox.classList.contains('open'), 'tooltip: a tap elsewhere closes it');
+  // the Energy flows card (ha/energy_flow.py): the first card on Now & plan, drawn, every value a number
+  p.showTab('now'); await sleep(300);
+  const efc = p.$pages.now.firstElementChild, ef = p.energyFlow;
+  check(efc && efc.classList.contains('ef-card') && efc.querySelector('svg.ef-draw') && /Energy flows/.test(efc.querySelector('h2').textContent) && efc.querySelector('h2 .tip'), 'energy flows: the first card on Now & plan, an SVG drawing and an (i)');
+  const efText = () => [...efc.querySelectorAll('text, tspan')].map((t) => t.textContent).join(' ') + ' ' + efc.querySelector('.ef-time').textContent;
+  check(!/NaN|undefined|null|Infinity/.test(efText()), 'energy flows: no NaN, undefined or null text (now)');
+  const swid = (k) => { const g = efc.querySelector('.ef-a.ef-k-' + k); const pth = g && g.querySelector('path'); return g && g.style.display !== 'none' && pth ? Number(pth.getAttribute('stroke-width')) : 0; };
+  const fr0 = ef.frames();
+  check(fr0.length === 48 && fr0.slice(0, 24).every((f) => f.kind === 'measured') && fr0.slice(24).every((f) => f.kind === 'plan'), 'energy flows: 24 measured hours and 24 plan hours');
+  check(fr0.every((f) => !f.house || Math.abs(['emit_kw', 'boiler_kw', 'sun_kw', 'internal_kw', 'other_kw'].reduce((s, k) => s + f.house[k], 0) - f.house.trans_kw - f.house.wind_kw - f.house.stored_kw) < 0.002), 'energy flows: the demo\'s house balance closes in every hour');
+  const run = fr0.find((f) => f.kind === 'plan' && f.air_kw > 1 && f.elec_kw > 0.3);
+  ef.select(run.ts); await sleep(50);
+  check(/PLAN/.test(efText()) && /planned/.test(efc.querySelector('.ef-when').textContent) && !/NaN|undefined|null|Infinity/.test(efText()), 'energy flows: a plan hour, marked as planned, no NaN text');
+  check(Math.abs(swid('heat') - swid('air') - swid('elec')) < 0.25 && swid('heat') > swid('air') && Math.abs(swid('heat') / run.heat_kw - ef.px) < 0.05, 'energy flows: arrow widths ∝ kW, air + electricity = heat (' + [swid('air'), swid('elec'), swid('heat')].join(' + ') + ')');
+  check(Math.abs(swid('emit') / run.house.emit_kw - swid('heat') / run.heat_kw) < 0.05 && swid('trans') > 0 && swid('store') > 0, 'energy flows: the house\'s arrows on the same kW scale');
+  for (const f of fr0) { ef.select(f.ts); if (/NaN|undefined|Infinity/.test(efText())) { check(false, 'energy flows: NaN text at ' + f.ts); break; } }
+  ef.select(fr0[5].ts); await sleep(20);
+  check(/MEASURED/.test(efText()) && /measured/.test(efc.querySelector('.ef-when').textContent), 'energy flows: a measured hour, marked as measured');
+  const tArr = efc.querySelector('.ef-a.ef-k-trans');
+  tArr.dispatchEvent(new w.MouseEvent('click', { bubbles: true, cancelable: true }));
+  check(root.querySelector('.tipbox').classList.contains('open') && /Loss through the walls/.test(root.querySelector('.tipbox').textContent) && /House model/.test(root.querySelector('.tipbox').textContent), 'energy flows: a tap on an arrow: its value and that it is a model estimate');
+  root.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  check(!!efc.querySelector('.ef-pill.model') && !!efc.querySelector('.ef-box:not(.model)'), 'energy flows: model estimates dashed, measured values solid');
+  efc.querySelector('.ef-ctl button').click(); await sleep(20);
+  check(ef.selTs === null && /live/.test(efc.querySelector('.ef-when').textContent), 'energy flows: Now goes back to the live values');
+  const dark0 = p.theme.dark;
+  tb.click(); await sleep(50);
+  const efc1 = p.$pages.now.querySelector('.ef-card');
+  check(p.theme.dark !== dark0 && efc1.querySelector('svg.ef-draw') && !/NaN|undefined/.test(efc1.textContent), 'energy flows: drawn again in the other theme (' + (p.theme.dark ? 'dark' : 'light') + ')');
+  tb.click(); await sleep(50);
+  check(p.theme.dark === dark0 && p.$pages.now.querySelector('.ef-card svg.ef-draw'), 'energy flows: and back (' + (p.theme.dark ? 'dark' : 'light') + ')');
+  // before the first fit: the heat pump side only, and the line that says so
+  const p2 = w.document.createElement('heishaopt-panel'); p2.panel = { config: { static: '/wp_optimizer_panel', version: 'test' } };
+  w.document.body.append(p2); p2.hass = w.makeFakeHass({ notFitted: true, hybridSource: 'pellet_stove', onChange: (hs) => { p2.hass = Object.assign({}, hs); } }); await sleep(1500);
+  const efc2 = p2.$pages.now.querySelector('.ef-card');
+  check(efc2 && efc2.querySelector('.ef-k-heat') && !efc2.querySelector('.ef-k-trans') && !efc2.querySelector('.ef-k-sun') && !efc2.querySelector('.ef-gauge') && /after the first fit/.test(efc2.textContent), 'energy flows before a fit: no house flows, the line that says so');
+  p2.remove();
   // What it learned: key-figure tiles, each with its (i); no paragraphs
   const lt = [...p.$pages.learned.querySelectorAll('.tile')];
   const ltl = lt.map((t) => t.querySelector('.l').firstChild.textContent);
