@@ -164,6 +164,14 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   check(lab('outdoor', 'Outdoor air at the unit') && lab('outdoor', 'Outdoor air at the unit (forecast)'), 'outdoor graph: the air at the outdoor unit, measured and forecast');
   const hpo = lab('outdoor', 'Heat pump outdoor sensor (raw HeishaMon, lower with the alt. sensor on)');
   check(hpo && !hpo.show && lab('outdoor', 'Outdoor (station, raw)') && !lab('outdoor', 'Outdoor (station, raw)').show, 'outdoor graph: station and the heat pump sensor in the legend, off');
+  // the synthetic room (measured and plan) stays within the hard limits drawn with it
+  const rc = p.charts.get('room'), rIdx = (id) => rc.u.series.indexOf(sid('room', id)), rd = rc.u.data;
+  const outside = []; for (const id of ['room_m', 'room_p']) { const k = rIdx(id); if (k < 1) { outside.push(id + ' missing'); continue; }
+    rd[k].forEach((v, j) => { const lo = rd[rIdx('hmin')][j], hi = rd[rIdx('hmax')][j]; if (v != null && lo != null && hi != null && (v < lo - 1e-6 || v > hi + 1e-6)) outside.push(id + ' ' + v + ' [' + lo + ', ' + hi + ']'); }); }
+  check(outside.length === 0, 'room graph: measured and plan within the hard limits (' + outside.slice(0, 3).join('; ') + ')');
+  const prows = p.attr('plan_heat').plan || [];
+  check(prows.length > 0 && prows.every((r) => r.t_room >= r.hmin - 1e-6 && r.t_room <= r.hmax + 1e-6), 'plan: the room within its hard limits in every step');
+  check(prows.every((r) => r.q_set === 0 ? r.hz === 0 : r.hz >= 19 && r.hz <= r.hz_max && r.cop >= 2 && r.cop <= 6 && r.p_el < r.q_set), 'plan: frequency within the limits, COP 2-6, electricity below the heat');
   check(sid('room', 'room_m').label === 'Room' && sid('room', 'room_p').label === 'Room' && lab('room', 'Room (HeishaOpt estimate the plan starts from)'), 'room graph: measured and plan both "Room", and the estimate');
   const chips = [...root.querySelectorAll('.chip')].map((c) => c.title);
   check(chips.some((t) => /^Flow temperature \(corrected\) · raw HeishaMon/.test(t)), 'chip: the corrected flow temperature, raw in the tooltip');
@@ -212,8 +220,8 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   check(fls.includes('Highest per hour, sensor off') && fls.includes('Highest per hour, alternative sensor on'), 'frequency limits: measured hours split by the sensor');
   if (fl && fl.u) {
     const at = (l, hz) => { const i = fls.indexOf(l) + 1; return Math.max(...fl.u.data[0].filter((x, k) => fl.u.data[i][k] === hz)); };
-    const on47 = at('Steps with the alternative sensor on', 47), off47 = at('Steps without the alternative sensor', 47);
-    check(Math.abs(off47 - 4) < 0.05 && Math.abs(on47 - ((4 + 6) / 0.84 + 0.39)) < 0.05, 'frequency limits: 47 Hz up to reading 4 = air 4 °C off, ' + on47.toFixed(2) + ' °C with the sensor (T = (reading − offset)/(1 + slope))');
+    const on95 = at('Steps with the alternative sensor on', 95), off95 = at('Steps without the alternative sensor', 95);
+    check(Math.abs(off95 + 11) < 0.05 && Math.abs(on95 - ((-11 + 6) / 0.84 + 0.39)) < 0.05, 'frequency limits: 95 Hz up to reading -11 = air -11 °C off, ' + on95.toFixed(2) + ' °C with the sensor (T = (reading − offset)/(1 + slope))');
   }
   const hzs = (p.charts.get('hz') || {}).u;
   check(!hzs || hzs.series.some((s) => s.label === 'Max frequency without the alternative sensor'), 'frequency graph: the max without the sensor');
@@ -240,7 +248,7 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   check([...root.querySelectorAll('.settings .ro')].length >= 10, 'setup and Configure settings: read-only rows');
   p.showTab('learned'); await sleep(300);
   const repl = [...root.querySelectorAll('a.chipbtn')].find((a) => a.textContent === 'Report model accuracy');
-  check(repl && /issues\/new\?template=model_report\.yml/.test(repl.href) && /MDC05J3E5: supported \(validated on users' units\), map 2026\.12\.11-2/.test(root.textContent), 'Your Model: support badge and the Report model accuracy link');
+  check(repl && /issues\/new\?template=model_report\.yml/.test(repl.href) && /SDC0709J3E5: supported \(validated on users' units\), map 2026\.12\.11-2/.test(root.textContent), 'Your Model: support badge and the Report model accuracy link');
   check(errors.length === 0, 'no errors (' + errors.length + ')');
   p.remove();
   setTimeout(() => process.exit(process.exitCode || 0), 50);
