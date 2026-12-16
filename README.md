@@ -7,6 +7,20 @@
 
 *A heat pump optimiser for Panasonic Aquarea through HeishaMon.*
 
+<p>
+  <a href="https://heronimonimo.github.io/HeishaOpt/demo/"><b>Live demo</b></a> ·
+  <a href="#install-and-set-up"><b>Getting started</b></a> ·
+  <a href="docs/supported-models.md">Supported heat pumps</a> ·
+  <a href="docs/how-it-works.md">How it works</a> ·
+  <a href="docs/using-it.md">Using it</a> ·
+  <a href="docs/troubleshooting.md">Troubleshooting</a> ·
+  <a href="https://github.com/Heronimonimo/HeishaOpt/issues">Report an issue</a>
+</p>
+
+<a href="https://heronimonimo.github.io/HeishaOpt/demo/"><img alt="The HeishaOpt panel in Home Assistant: the plan for the next 48 hours (heat, electricity and price) and the room temperature within the comfort band. Synthetic data; click for the interactive demo." src="docs/images/panel-demo.png"></a>
+
+<sub>The HeishaOpt panel with simulated data. <a href="https://heronimonimo.github.io/HeishaOpt/demo/">Try the interactive demo</a>: zoom, hover, switch tabs and change settings (nothing is saved).</sub>
+
 > **Built for my own home, shared for anyone.** I originally built HeishaOpt for my own house and my own Panasonic heat pump. It is now open for others to use, and feedback is very welcome: open an [issue](https://github.com/Heronimonimo/HeishaOpt/issues) with what works, what doesn't, and what your heat pump and house do differently. Much of this integration was developed and researched with AI tools, and I encourage you to do the same: use your own heat pump's data and an AI assistant to test ideas, measure what your system actually does, and find further improvements. Share what you find, as an issue or a pull request.
 
 A Home Assistant integration that heats your house when electricity is cheap and the heat pump runs efficiently, while keeping the rooms within your comfort band.
