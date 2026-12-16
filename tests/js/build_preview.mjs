@@ -1,5 +1,5 @@
 // Build a self-contained HTML preview of the HeishaOpt panel with synthetic data (tests/js/fake_hass.js):
-// uPlot, the panel and the fake hass inlined, a light/dark toggle and a desktop/phone width toggle.
+// uPlot, the panel and the fake hass inlined; dark (the panel's own button switches to light, in this browser).
 // Usage: node tests/js/build_preview.mjs <out.html>
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -18,14 +18,12 @@ const html = `<!DOCTYPE html>
     --primary-color: #03a9f4; --secondary-background-color: #e5e5e5; --app-header-background-color: #fff; --app-header-text-color: #212121; --error-color: #db4437; --warning-color: #ffa600; background: #fafafa; }
   body.dark { --primary-background-color: #111111; --card-background-color: #1c1c1c; --primary-text-color: #e1e1e1; --secondary-text-color: #9b9b9b; --divider-color: rgba(225,225,225,.12);
     --primary-color: #03a9f4; --secondary-background-color: #282828; --app-header-background-color: #1c1c1c; --app-header-text-color: #e1e1e1; --error-color: #ef5350; --warning-color: #ffa600; background: #111; }
-  .pv { display: flex; gap: 8px; align-items: center; padding: 8px 12px; font-size: 13px; background: #263238; color: #fff; flex-wrap: wrap; }
-  .pv button { border: 1px solid #fff6; background: none; color: #fff; border-radius: 12px; padding: 3px 10px; cursor: pointer; }
-  .pv b { margin-right: 8px; }
-  .frame { margin: 0 auto; transition: max-width .2s; } .frame.phone { max-width: 390px; border: 1px solid #8888; }
+  .pv { display: flex; gap: 8px; align-items: center; box-sizing: border-box; min-height: 40px; padding: 4px 12px; font-size: 13px; background: #263238; color: #fff; flex-wrap: wrap; }
+  .pv b { margin-right: 8px; }   /* the bar is 40 px high: tools/docs_screenshot.py clips it off (TOP) */
+  heishaopt-panel { min-height: calc(100vh - 40px); }
 </style></head>
-<body class="light">
+<body class="dark">
 <div class="pv"><b>HeishaOpt ${version} panel — preview with synthetic data</b>
-  <button id="theme">Light / dark</button><button id="width">Desktop / phone width</button>
   <span>Drag across a graph to zoom; double-click resets. Settings write to the fake data only.</span></div>
 <div class="frame" id="frame"></div>
 <script>${read(join(fe, 'vendor', 'uPlot.iife.min.js'))}</script>
@@ -38,13 +36,11 @@ customElements.define('ha-icon', class extends HTMLElement { connectedCallback()
 customElements.define('ha-menu-button', class extends HTMLElement {});
 ${read(join(here, 'fake_hass.js'))}
 ${read(join(fe, 'heishaopt-panel.js'))}
-let dark = false; const frame = document.getElementById('frame');
+const frame = document.getElementById('frame');
 const panel = document.createElement('heishaopt-panel');
-const mk = () => makeFakeHass({ dark, onChange: (hs) => { panel.hass = Object.assign({}, hs); } });
+const mk = () => makeFakeHass({ dark: true, onChange: (hs) => { panel.hass = Object.assign({}, hs); } });
 panel.panel = { config: { static: '.', version: 'preview' } }; panel.narrow = false;
 frame.append(panel); panel.hass = mk();
-document.getElementById('theme').onclick = () => { dark = !dark; document.body.className = dark ? 'dark' : 'light'; const hs = panel.hass; panel.hass = Object.assign({}, hs, { themes: { darkMode: dark } }); };
-document.getElementById('width').onclick = () => { frame.classList.toggle('phone'); panel.narrow = frame.classList.contains('phone'); };
 </script></body></html>`;
 writeFileSync(out, html);
 console.log('wrote', out, Math.round(html.length / 1024), 'KB');
