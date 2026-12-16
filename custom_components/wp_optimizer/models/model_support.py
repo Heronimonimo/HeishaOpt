@@ -8,7 +8,17 @@ from __future__ import annotations
 from . import unit_map as MF
 
 REPO = "https://github.com/Heronimonimo/HeishaOpt"
-DOCS = f"{REPO}/blob/main/docs/supported-models.md"
+# the documentation site (MkDocs, published from each release): links from the setup, the repairs and the panel go
+# here, not to blob/main/docs (the docs are not on the default branch)
+DOCS_SITE = "https://heronimonimo.github.io/HeishaOpt/"
+DOCS = f"{DOCS_SITE}supported-models/"
+FIRST_DAYS = f"{DOCS_SITE}first-days/"
+FREQUENCY_HELP = f"{DOCS_SITE}model-reports/"
+
+
+def docs_url(page: str, anchor: str = "") -> str:
+    """The docs site's URL of docs/<page>.md (and an anchor)."""
+    return f"{DOCS_SITE}{page}/" + (f"#{anchor}" if anchor else "")
 
 
 def model_for(raw: str | None) -> str | None:
@@ -18,7 +28,9 @@ def model_for(raw: str | None) -> str | None:
 
 
 def support_of(model: str | None) -> dict:
-    """{model, series, supported, steerable, oem_validated, user_validated, map_version, help_url} of a Model."""
+    """{model, series, supported, steerable, oem_validated, user_validated, map_version, help_url} of a Model.
+    user_validated (the manifest's flag: an accepted Model report from a user's own unit) is also what "tried on a real
+    install" means for the warning when mode on is chosen for a Steerable Model without it (heatpump/frequency_report.py)."""
     e = MF.entry_for(model) or {}
     return {"model": model, "series": e.get("series"), "supported": bool(e), "steerable": e.get("state") == "steerable",
             "oem_validated": bool(e.get("oem_validated")), "user_validated": bool(e.get("user_validated")),
@@ -51,7 +63,18 @@ def summary(info: dict) -> str:
         return head + f": **not supported**. [Supported Models]({info['help_url']})"
     tags = [t for t, on in (("validated on OEM data", info.get("oem_validated")),
                             ("validated on users' units", info.get("user_validated"))) if on]
-    steer = ("HeishaOpt may steer it (mode on)" if info.get("steerable") else
+    steer = (("HeishaOpt may steer it (mode on)" + ("" if info.get("user_validated") else
+                                                    "; not yet confirmed on a user's own unit")) if info.get("steerable") else
              "shadow mode only until its frequency limits are verified (a frequency report from the panel helps)")
     return f"{head}, **supported**" + (f" ({', '.join(tags)})" if tags else "") + \
         f": {steer}. [Supported Models]({info['help_url']})"
+
+
+def level(info: dict) -> str:
+    """What the setup warns about: "steerable", "supported" (shadow only), "unsupported" (a Model HeishaOpt has no unit
+    map for, or none chosen) or "unknown" (HeishaMon reports no Model yet and none is chosen)."""
+    if info.get("model") and info.get("supported"):
+        return "steerable" if info.get("steerable") else "supported"
+    if info.get("raw") or info.get("choice") not in (None, "", "auto"):
+        return "unsupported"
+    return "unknown"

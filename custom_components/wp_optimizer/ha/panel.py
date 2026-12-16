@@ -264,8 +264,46 @@ def panel_data(hass, entry) -> dict:
             "saving": saving,
             # the alternative-sensor boost's defrost guard on HeishaMon: status, last check, the rules to paste
             "defrost_guard": guard,
-            # step 8 hooks: heat-pump errors and the HeishaMon setup status fill these (the panel shows a banner)
-            "notices": []}
+            # banners at the top ({id, level, text, icon}): the first days' notice (first_days_notice)
+            "notices": notices(coord)}
+
+
+FIRST_DAYS_S = 3 * 86400                     # the first days' notice shows at least this long after the first start
+
+
+def first_days_notice(coord, now: float | None = None) -> dict | None:
+    """A calm notice while HeishaOpt is new on this install: until the first applied Local fit and FIRST_DAYS_S after
+    the first start (coordinator.first_start; None or 0: an install from before the notice, no notice)."""
+    import time as _t
+    now = _t.time() if now is None else now
+    start = getattr(coord, "first_start", None)
+    applied = getattr(coord.local_fit, "fit_applied_at", None)
+    if not start or (applied is not None and now - start >= FIRST_DAYS_S):
+        return None
+    from ..models.model_support import FIRST_DAYS
+    fit = ("the first fit of your house is applied" if applied is not None else
+           "until the first fit is applied the plan uses default house values")
+    mode = (coord.settings or {}).get("mode")
+    tip = ("Keep the mode in shadow for a few days and check that the plans look sensible." if mode != "on" else
+           "Mode is on: watch the room and the Steering log closely these first days.")
+    return {"id": "first_days", "level": "info", "icon": "mdi:school-outline",
+            "text": "**Learning your house.** HeishaOpt is new here: " + fit + ". It fits the House model on your own "
+                    "history once a day, when the next day's prices come in (early afternoon); *Learn now* and *Use the "
+                    "learned values* (Settings → Learned values) do it at once. " + tip +
+                    " [First days, going live and going back](" + FIRST_DAYS + ")"}
+
+
+def notices(coord) -> list[dict]:
+    """The panel's banners from the backend (the panel adds its own: heat-pump error, sensor health, support)."""
+    out = []
+    if coord is not None:
+        try:
+            n = first_days_notice(coord)
+            if n:
+                out.append(n)
+        except Exception:  # noqa: BLE001 - the panel works without it
+            pass
+    return out
 
 
 def _meta() -> dict:

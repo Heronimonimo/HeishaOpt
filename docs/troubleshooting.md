@@ -1,4 +1,77 @@
-# Troubleshooting the fits
+# Troubleshooting
+
+Common problems by what you see, then the fits' messages. Where to look first: `sensor.wpo_health` (`ok`, `degraded` or
+`no plan`, with the reasons in its attributes), `sensor.wpo_plan_status` (why there is no plan), `sensor.wpo_sources`
+(which entity each source uses) and Settings → Repairs. Still stuck: open a *Bug report* issue with the diagnostics
+(Settings → Devices & services → HeishaOpt → ⋮ → Download diagnostics).
+
+## By symptom
+
+### No plan in the panel
+
+*Sensor health* says `no plan`; `sensor.wpo_plan_status` says why:
+
+- **"start-up: fitting the models (1-3 min), then the first plan"**: wait a few minutes after a start.
+- **"not supported: …"**: HeishaOpt has no unit map for your Model (below).
+- **"the unit map of … is not loaded yet (…)"**: the map download failed (below).
+- **"room temperature unavailable (…)"**: the room sensor has no value; fix the sensor or pick another under
+  Reconfigure.
+- **"no price list found in the attributes of …"** or **"no price sensor (dynamic tariff)…"**: the price sensor has no
+  price list HeishaOpt reads ([Setup → Sources](setup.md#sources)); pick another one, or a fixed or two-rate tariff
+  under Reconfigure.
+- **"only N steps with a known price"**: the price list ends too soon; it fills when the next day's prices come.
+- **"mode is off"**: switch the Mode to `shadow` or `on`.
+
+### Model not detected or not supported
+
+The setup said *not supported* or *reports no Model yet*, and the panel shows a box *HeishaOpt does not support … yet*.
+
+- **No Model reported:** the HeishaMon integration's *heat pump model* sensor is missing or `unknown`: check that
+  HeishaMon is connected to the heat pump and the integration's entities have values. HeishaOpt picks the Model up as
+  soon as it is reported; or choose it under Reconfigure.
+- **Not supported:** there is no unit map for this Model yet, so there is no plan and no steering
+  ([Supported Models](supported-models.md)). The panel's *Share frequency data* (once your history holds enough running
+  hours) is how a Model gets supported ([how to help](model-reports.md)).
+- **Supported, shadow only:** a Model with a unit map but without verified frequency limits plans in `shadow`; `on` is
+  not offered (next).
+
+### Mode `on` is missing from the list
+
+`on` is offered only for a **Steerable** Model (its minimum and maximum compressor frequency verified). It is missing
+while the Model is not known yet (right after a start, until the Model sensor has a value) and for a Model that is
+Supported but not Steerable. A Mode `on` chosen earlier then shows as `shadow`, and the repair issue *HeishaOpt runs in
+shadow mode: frequency limits not verified* says why and how a frequency report helps.
+
+### Unit map download failed
+
+`sensor.wpo_plan_status` says *the unit map of … is not loaded yet (unit map … not loaded: …)* and the log has *Unit map
+not loaded (no plan until it is)*. The map is downloaded once from `raw.githubusercontent.com` and checked (size and
+SHA-256) before use; HeishaOpt tries again with every plan (every 15 minutes). Check that Home Assistant can reach
+GitHub (DNS, a firewall, a proxy). A cached map is in `.storage/wp_optimizer_maps`.
+
+### HeishaMon entities not found
+
+The setup shows the *Sources* step with *Still missing: …*, or `sensor.wpo_sources` says *not found in HeishaMon* or
+*(disabled: enable it in HA)*.
+
+- HeishaOpt looks for the HeishaMon integration's entities (platform `aquarea`) on the HeishaMon device picked on the
+  setup's first screen: check that device under Reconfigure.
+- A disabled HeishaMon entity: enable it (Settings → Entities), then wait up to 5 minutes (sources are refreshed every
+  5 minutes) or reload HeishaOpt.
+- Renamed entities are still found by their HeishaMon topic; an entity of another integration can be picked by hand in
+  the *Sources* step (Reconfigure → More settings).
+
+### Other repair issues
+
+- *HeishaMon Installer settings topics missing*: HeishaOpt can switch them on for you (the repair's *Submit*);
+  [Setup → HeishaMon setup](setup.md#heishamon-setup).
+- *HeishaOpt: many writes to the heat pump*: more than 60 writes in an hour, usually resends; turn on the Installer
+  settings topics.
+- *HeishaMon rules write what HeishaOpt steers*: rules of your own fight HeishaOpt; remove those commands, or stay in
+  `shadow`.
+- *HeishaOpt steers …, a Model not yet tried on a real install*: read it and confirm ([First days](first-days.md#ready-for-on)).
+
+## The fits
 
 The fits run on the history in Home Assistant's recorder: hourly statistics for the House model (the last *Fit window*
 heating days), the last 7 days of 5-minute statistics for the Water loop model and the short-term effects (the drop
@@ -6,7 +79,7 @@ after the heat stops, the start-up profile). The heat pump itself is not fitted:
 map. `sensor.wpo_fit_status` says what was fitted and what was not; its
 attributes hold the details.
 
-## *house: no physical solution*
+### *house: no physical solution*
 
 The house fit found a heat or loss coefficient of zero or below: the history does not show the room warming with
 the measured heat and cooling with the outdoor temperature. The message says which coefficient failed, how many
@@ -25,7 +98,7 @@ hours were used, how many of them had heat, and the ranges of room, outdoor and 
 4. **Too little variation.** In mild weather with steady heating every hour looks the same; a longer *Fit window*
    or a colder period helps.
 
-## *too few* (heating water, drop after the heat stops, start-up profile)
+### *too few* (heating water, drop after the heat stops, start-up profile)
 
 These use the 5-minute statistics, which Home Assistant keeps for `purge_keep_days` (default 10). The value in use
 stays until there is enough: 24 hours of heating for the heating water, 3 off blocks for the drop, 3 clean starts

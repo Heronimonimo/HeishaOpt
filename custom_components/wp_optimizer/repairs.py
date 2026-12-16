@@ -1,5 +1,7 @@
 """Fixable repair issues: heishamon_installer_topics offers the HeishaMon setup (heishamon_web.py: turn on Installer settings
-and Publish rule executions on HeishaMon, after a confirmation); every other fixable issue just confirms."""
+and Publish rule executions on HeishaMon, after a confirmation); untested_model_on is confirmed once per Model (mode on
+for a Steerable Model not yet tried on a user's unit: heatpump/frequency_report.py), and the confirmation is stored;
+every other fixable issue just confirms."""
 from __future__ import annotations
 
 from homeassistant.components.repairs import ConfirmRepairFlow, RepairsFlow
@@ -35,7 +37,28 @@ class HeishaMonSetupRepair(RepairsFlow):
         return self.async_show_form(step_id="confirm", description_placeholders={"host": host, "problem": self._problem})
 
 
+class UntestedModelAck(RepairsFlow):
+    """"I understand": the warning for this Model is stored as read and not raised again (frequency_report.py)."""
+
+    def __init__(self, model: str = "") -> None:
+        self._model = model
+
+    async def async_step_init(self, user_input=None):
+        return await self.async_step_confirm()
+
+    async def async_step_confirm(self, user_input=None):
+        if user_input is not None:
+            entry = next(iter(self.hass.config_entries.async_entries(DOMAIN)), None)
+            coord = getattr(entry, "runtime_data", None) if entry is not None else None
+            if coord is not None:
+                coord.frequency_report.acknowledge_untested(self._model)
+            return self.async_create_entry(data={})
+        return self.async_show_form(step_id="confirm", description_placeholders={"model": f"WH-{self._model}"})
+
+
 async def async_create_fix_flow(hass, issue_id: str, data: dict | None) -> RepairsFlow:
     if issue_id == "heishamon_installer_topics":
         return HeishaMonSetupRepair(str((data or {}).get("problem") or ""))
+    if issue_id == "untested_model_on":
+        return UntestedModelAck(str((data or {}).get("model") or ""))
     return ConfirmRepairFlow()

@@ -14,7 +14,9 @@ kept, and HeishaOpt reloads.
 - **HeishaMon (heat pump):** the HeishaMon device; found automatically.
 - **Model:** *auto* takes the Model HeishaMon reports; pick another to override. The screen says whether HeishaOpt
   supports it. A Model without a unit map is not supported: no plan, no steering
-  ([Supported Models](supported-models.md)).
+  ([Supported Models](supported-models.md)). For a Model HeishaOpt does not steer (not supported, shadow only, or none
+  reported yet) a warning screen follows: *Back* to pick another Model, or *Continue anyway* (for example to share
+  your unit's frequency data from the panel, which is how a Model gets supported).
 - **Room temperature (comfort reference):** one sensor or an average of the main rooms. Required.
 - **Electricity tariff:** *dynamic*, *fixed* or *two-rate*.
 - **More settings:** extra steps after this form: the sources, a second heat source (hybrid) and other heat sources.
@@ -27,8 +29,16 @@ kept, and HeishaOpt reloads.
 - *Two-rate:* the normal (peak) and off-peak price, the off-peak hours in local time (crossing midnight is fine), an
   optional second off-peak window (e.g. French *heures creuses*), weekends and public holidays off-peak all day or
   not, and *Price already includes tax and VAT*. Public holidays are those of the country set in Home Assistant.
-- With *Price already includes tax and VAT* off, a *Price parts* step asks the *Supplier markup*, *Energy tax* and
-  *VAT* (Dutch defaults: 0.02 €/kWh, 0.1016 €/kWh, 21 %). The all-in price = (price + markup + energy tax) × (1 + VAT).
+- *Price already includes tax and VAT* is on by default for a fixed or two-rate tariff (a contract price is usually
+  all-in) and off for a dynamic one (spot prices are without tax).
+- With it off, a *Price parts* step asks the *Supplier markup*, *Energy tax* and *VAT*. The defaults are **Dutch values
+  (2026)**: 0.02 per kWh, 0.1016 per kWh and 21 %; change them for your country. The all-in price = (price + markup +
+  energy tax) × (1 + VAT). Prices are in the currency set in Home Assistant (Settings → System → General); the setup
+  shows its sign, and a € elsewhere in HeishaOpt means that currency.
+
+**At the end** of a new setup a notification says what happens now: HeishaOpt runs in `shadow` (nothing is sent), the
+panel is in the sidebar, the first plan comes within minutes and the house is learned once a day
+([First days](first-days.md)).
 
 **With *More settings* ticked:** *Sources* (below, with *HeishaMon address*), *Second heat source (hybrid)*
 ([hybrid.md](hybrid.md)) and *Other heat sources* ([Using it](using-it.md#other-heat-sources)). Without the tick
@@ -36,23 +46,33 @@ the *Sources* step only shows when a required source was not found.
 
 ## Sources
 
-Everything is found automatically. Leave a field empty to keep the automatic choice. Auto choices are refreshed every
+Everything is found automatically. Leave a field empty to keep the automatic choice. The step's *Found* list shows what
+will be used: the HeishaMon device chosen on the first screen and the sources you set. Auto choices are refreshed every
 5 minutes; `sensor.wpo_sources` shows which entity each source uses and how it was found, and names disabled
 entities so you can enable them.
 
 Required (the setup asks for the missing ones): room, outdoor temperature (with long-term statistics), a weather
-entity, heat output, electricity, outlet temperature, and with a dynamic tariff the price sensor.
+entity, heat output, electricity, outlet temperature, and with a dynamic tariff the price sensor. The weather entity is
+asked for because the plan needs a forecast even when Open-Meteo cannot be reached; any `weather.*` entity will do
+(Home Assistant's own Met.no one is fine). The outdoor temperature is found by itself: KNMI if you have it, else the heat
+pump's own outdoor sensor (HeishaMon).
 
 - **Heat pump:** every HeishaMon (`aquarea` platform) sensor. Both the older `sensor.aquarea_*` IDs and the newer
   `sensor.panasonic_heat_pump_main_*` IDs work. With the inlet (return) temperature too, the heating water is
   modelled as the loop's mean temperature.
-- **Weather:** the plan's forecast comes from Open-Meteo for your home location; the weather entity (KNMI preferred,
-  else any) is used only when Open-Meteo fails or Home Assistant has no home location. Outdoor temperature, wind,
-  irradiance and outdoor humidity sensors (KNMI or Buienradar; else the heat pump's outdoor sensor for the outdoor
-  temperature) are for diagnostics and for hours the local weather history does not cover.
+- **Weather:** comes from **Open-Meteo** automatically, for your Home Assistant home location rounded to 0.1° (the
+  only data HeishaOpt sends out, see [Privacy](getting-started.md#privacy)): the plan's forecast, and a local weather
+  history (92 days back at the first fetch, then every forecast adds its past hours; 400 days kept) from which the fits
+  take the outdoor temperature, wind, sun and humidity. Where that history has no hours, the fits use the outdoor
+  temperature source (KNMI, else the heat pump's own outdoor sensor). The weather entity (KNMI preferred, else any) is
+  used only when Open-Meteo fails or Home Assistant has no home location. Wind, irradiance and outdoor humidity sensors
+  (KNMI or Buienradar) are optional extras, for diagnostics.
 - **Price (dynamic tariff):** a sensor with today/tomorrow prices in its attributes: Nord Pool (HACS `nordpool`),
   ENTSO-e (`entsoe`), GE-Spot (`ge_spot`), EPEX Spot (HACS `epex_spot`), Energi Data Service (HACS
   `energidataservice`), or plain `today`/`tomorrow` lists. 15-minute and hourly prices both work; €/MWh is converted.
+  **Tibber:** its own Home Assistant integration has no price list in the sensor's attributes, so it does not work as
+  the price sensor; use Nord Pool or ENTSO-e for your area (Tibber's hourly price is the day-ahead spot price) and
+  enter Tibber's markup as the supplier markup.
 - **Optional, found automatically:** the heat pump's own outdoor reading and the alternative outdoor sensor switch,
   compressor frequency, pump flow, speed and duty, defrost state, three-way valve, the backup heater's set and state
   (HeishaMon 4.2+), and more.

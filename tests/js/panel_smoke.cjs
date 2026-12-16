@@ -315,6 +315,24 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   check(shareBtn() && /issues\/new\?template=frequency_report\.yml/.test(shareBtn().href) && !/Not enough history/.test(root.querySelector('.banner.support').textContent), 'unsupported Model: Share frequency data opens the prefilled issue');
   p.ws.support = null; p.renderBanners(); await sleep(50);
   check(!root.querySelector('.banner.support'), 'supported Model: no support box');
+  // the first days' notice (ha/panel.py notices): a calm info banner with the First days link; Hide keeps it away here
+  p.ws.notices = [{ id: 'first_days', level: 'info', icon: 'mdi:school-outline', text: '**Learning your house.** HeishaOpt is new here: until the first fit is applied the plan uses default house values. [First days, going live and going back](https://heronimonimo.github.io/HeishaOpt/first-days/)' }];
+  p.renderBanners(); await sleep(50);
+  const fdb = root.querySelector('.banner.info.notice-first_days');
+  check(fdb && /Learning your house/.test(fdb.textContent) && fdb.querySelector('a[href="https://heronimonimo.github.io/HeishaOpt/first-days/"]'), 'first days: the notice with the First days link');
+  [...fdb.querySelectorAll('button')].find((b) => b.textContent === 'Hide').click(); await sleep(50);
+  check(!root.querySelector('.notice-first_days') && JSON.parse(w.localStorage.getItem('heishaopt.noticeHide.first_days')) > Date.now(), 'first days: Hide keeps it away in this browser');
+  w.localStorage.removeItem('heishaopt.noticeHide.first_days'); p.ws.notices = []; p.renderBanners();
+  // mode on for a Steerable Model not yet tried on a user's unit (support.untested): asked first; refused, nothing selected
+  let asked = 0; w.confirm = () => { asked++; return false; };
+  p.ws.support = { state: 'steerable', model: 'WDG07LE5', untested: true };
+  check(p.confirmMode('on') === false && asked === 1 && p.confirmMode('shadow') === true && asked === 1, 'mode on for an untested Model: asked first');
+  const nCalls = hass.calls.length;
+  p.$modeSel.value = 'on'; p.$modeSel.dispatchEvent(new w.Event('change'));
+  check(asked === 2 && !hass.calls.slice(nCalls).some((c) => c[0] === 'select' && c[2].option === 'on'), 'mode chip: a refused question selects nothing');
+  p.ws.support = { state: 'steerable', model: 'MDC05J3E5', untested: false };
+  check(p.confirmMode('on') === true && asked === 2, 'mode on for a tried Model: no question');
+  p.ws.support = null; delete w.confirm;
   // the setup / Configure settings: read-only rows from panel_data
   p.showTab('settings'); await sleep(300);
   check([...root.querySelectorAll('.settings .ro')].length >= 10, 'setup and Configure settings: read-only rows');

@@ -1018,7 +1018,10 @@
       const ms = this.st(this.Ed('mode', 'select'));
       if (ms && !this.$mode) {
         this.$modeSel = h('select', { class: 'mode', title: 'Mode: off, shadow (advice only) or on (steers the heat pump)',
-          onchange: (e) => this._hass.callService('select', 'select_option', { entity_id: this.Ed('mode', 'select'), option: e.target.value }) });
+          onchange: (e) => {
+            if (!this.confirmMode(e.target.value)) { e.target.value = (this.st(this.Ed('mode', 'select')) || {}).state; return; }
+            this._hass.callService('select', 'select_option', { entity_id: this.Ed('mode', 'select'), option: e.target.value });
+          } });
         this.$mode = h('span', { class: 'chip modechip', title: 'Mode' }, h('ha-icon', { icon: 'mdi:heat-pump' }), this.$modeSel);
       }
       if (ms && this.shadowRoot.activeElement !== this.$modeSel) {
@@ -1028,9 +1031,21 @@
       this.$badges.replaceChildren(...[ms ? this.$mode : null].filter(Boolean));
       this.renderBanners();
     }
+    // Mode on for a Steerable Model not yet tried on a user's own unit (support.untested, heatpump/frequency_report.py):
+    // ask first. A select entity cannot ask, so the backend raises a repair issue as well; confirming that one ends both.
+    confirmMode(v) {
+      const s = this.ws.support;
+      if (v !== 'on' || !s || !s.untested) return true;
+      return window.confirm('HeishaOpt has not steered ' + (s.model ? 'WH-' + s.model : 'this Model') + ' on a real install yet. Its frequency limits are verified, '
+        + 'but no user has run it in mode on so far.\n\nSwitch to on? Then install HeishaOpt\'s HeishaMon fallback rules (Settings → Advanced → HeishaMon) and watch the room and the Steering log closely the first days.');
+    }
     renderBanners() {
       const out = [];
-      for (const x of this.ws.notices || []) out.push([x.level || 'warning', x.text || String(x), x.icon]);
+      // the backend's notices (ha/panel.py notices): the first days' notice can be hidden in this browser for 3 days
+      for (const x of this.ws.notices || []) {
+        if (x.id && LS.get('noticeHide.' + x.id, 0) > Date.now()) continue;
+        out.push([x.level || 'warning', x.text || String(x), x.icon, x.id]);
+      }
       if (this.ws.error) out.push(['error', 'HeishaOpt did not answer the panel (' + this.ws.error + '). Is the integration loaded?']);
       // heat-pump errors (sensor.wpo_heat_pump_error, heatpump/errors.py): a new code shows for 24 h with its meaning from the
       // Series' service manual, first and last seen
@@ -1041,7 +1056,9 @@
       }
       const hl = this.st(this.E('health'));
       if (hl && hl.state !== 'ok') out.push(['warning', 'Sensor health: ' + hl.state + ((hl.attributes.reduced || []).length ? ' — ' + hl.attributes.reduced.join('; ') : ''), 'mdi:heart-pulse']);
-      const boxes = out.map(([lvl, t, icon]) => h('div', { class: 'banner ' + lvl }, h('ha-icon', { icon: icon || (lvl === 'error' ? 'mdi:alert-circle' : 'mdi:alert') }), h('span', { html: md(t) })));
+      const hideNotice = (id) => { LS.set('noticeHide.' + id, Date.now() + 3 * 86400000); this.renderBanners(); };
+      const boxes = out.map(([lvl, t, icon, id]) => h('div', { class: 'banner ' + lvl + (id ? ' notice-' + id : '') }, h('ha-icon', { icon: icon || (lvl === 'error' ? 'mdi:alert-circle' : 'mdi:alert') }), h('span', { html: md(t) }),
+        id ? h('button', { class: 'chipbtn', style: 'margin-left:auto', title: 'Hide this notice in this browser for 3 days', onclick: () => hideNotice(id) }, 'Hide') : null));
       const sup = this.supportBox();
       this.$banner.replaceChildren(...(sup ? [sup] : []), ...boxes);
     }
@@ -1166,7 +1183,7 @@
             // a refused switch (e.g. the alternative-sensor boost without a defrost guard): back, and HA's toast says why
             ctl = h('input', { type: 'checkbox', checked: s.state === 'on', onchange: (e) => call('switch', e.target.checked ? 'turn_on' : 'turn_off', {}).catch((err) => { e.target.checked = s.state === 'on'; self.toast(err && err.message || String(err)); }) });
           } else if (r.dom === 'select') {
-            ctl = h('select', { onchange: (e) => call('select', 'select_option', { option: e.target.value }) }, (a.options || []).map((o) => h('option', { value: o, selected: o === s.state }, r.key === 'hybrid_source' && SRC_KINDS[o] ? SRC_KINDS[o][0] : o)));
+            ctl = h('select', { onchange: (e) => { if (r.key === 'mode' && !self.confirmMode(e.target.value)) { e.target.value = s.state; return; } call('select', 'select_option', { option: e.target.value }); } }, (a.options || []).map((o) => h('option', { value: o, selected: o === s.state }, r.key === 'hybrid_source' && SRC_KINDS[o] ? SRC_KINDS[o][0] : o)));
           } else if (r.dom === 'time') {
             ctl = h('input', { type: 'time', value: String(s.state).slice(0, 5), onchange: (e) => call('time', 'set_value', { time: e.target.value + ':00' }) });
           } else if (r.dom === 'button') {
@@ -1396,7 +1413,7 @@
   }
   // the actions (buttons): on the Settings tab, next to what they change
   const LEARN_ACTIONS = [{ section: 'Learn' }, { key: 'activity', dom: 'sensor', name: 'Busy with', tip: 'What HeishaOpt is doing now: learning, a pump calibration, or nothing.' },
-    { key: 'fit_now', dom: 'button', name: 'Learn now', tip: 'Fit the House and Water loop models on your own history now, instead of waiting for the nightly fit. A second press is refused until it is done.' },
+    { key: 'fit_now', dom: 'button', name: 'Learn now', tip: 'Fit the House and Water loop models on your own history now, instead of waiting for the daily fit (when the next day\'s prices come in). A second press is refused until it is done.' },
     { key: 'apply_fit', dom: 'button', name: 'Use the learned values', tip: 'Take the last fit\'s values into use now (with *Apply a fit automatically* off, a fit is only used after this).' }];
   const PLAN_ACTION = [{ key: 'replan_now', dom: 'button', name: 'Plan again now', tip: 'Make a new plan now instead of at the next 15-minute step.' }];
   function buildExplore(p) {
@@ -1468,6 +1485,7 @@
   // Contribute: the ways a user helps HeishaOpt support more Models and model them better (GitHub issues the user reviews
   // and submits; only aggregates and local accuracy numbers, never raw data or a location)
   const REPO = 'https://github.com/Heronimonimo/HeishaOpt';
+  const DOCS = 'https://heronimonimo.github.io/HeishaOpt/';      // the documentation site (the docs are not on main)
   function buildContribute(p) {
     const pg = p.$pages.contribute, link = (href, label, title) => h('a', { class: 'chipbtn', href, target: '_blank', rel: 'noopener', title: title || '' }, label);
     const card = (title, text, ...btns) => h('div', { class: 'card' }, h('h3', {}, title), typeof text === 'function' ? p.text(text, 'note') : h('div', { class: 'note', html: md(text) }), h('div', { class: 'chips', style: 'margin-top:8px' }, ...btns));
@@ -1482,9 +1500,9 @@
       card('Hardware data', 'A correction of a value in the hardware files (with its source): the *Hardware data* issue form. Frequency limits go through *Share frequency data* above.',
         link(REPO + '/issues/new?template=hardware_data.yml', 'Hardware data form')),
       card('A Model that is not supported yet', 'The list of HeishaMon Models and what is known about each. A Model gets supported once its unit map can be built from public data and its frequency limits are known: share your frequency data above and ask for it.',
-        link(REPO + '/blob/main/docs/supported-models.md', 'Supported Models'), link(REPO + '/issues/new?template=frequency_report.yml', 'Ask for my Model')),
-      card('Report a problem', 'Something wrong or unclear? Open an issue with what you saw, the HeishaOpt version (' + (p.ws.version || '?') + ') and, if you can, the log lines of custom_components.wp_optimizer.',
-        link(REPO + '/issues/new/choose', 'Open an issue'), link(REPO + '/issues', 'Known issues'))));
+        link(DOCS + 'supported-models/', 'Supported Models'), link(REPO + '/issues/new?template=frequency_report.yml', 'Ask for my Model')),
+      card('Report a problem', 'Something wrong or unclear? First look at *Troubleshooting*. Then open an issue (the *Bug report* form) with what you saw, the HeishaOpt version (' + (p.ws.version || '?') + '), the state of sensor.wpo_health and, if you can, the diagnostics (Settings → Devices & services → HeishaOpt → ⋮ → Download diagnostics).',
+        link(REPO + '/issues/new/choose', 'Open an issue'), link(REPO + '/issues', 'Known issues'), link(DOCS + 'troubleshooting/', 'Troubleshooting'))));
   }
   const TARIFF_ROWS = [{ key: 'tariff', dom: 'select', name: 'Tariff (dynamic: a price sensor; fixed; two-rate)', tip: 'Dynamic: a price sensor (Sources and sensors). Fixed: one price. Two-rate: a normal and an off-peak price with its hours.' },
     { key: 'tariff_price', dom: 'number', name: 'Price (fixed; two-rate: normal / peak)', when: (p) => p.tariffKind() !== 'dynamic' },

@@ -1,8 +1,17 @@
 # HeishaOpt's rules for HeishaMon
 
-HeishaOpt's alternative-sensor boost needs rules on HeishaMon itself (its rules engine), so that the safety does not
-depend on Home Assistant: the **defrost guard** and the **dead-man fallback**. HeishaOpt fills them in with your own
-values; this page explains what you paste and how HeishaOpt delivers and checks them.
+HeishaOpt's rules run on HeishaMon itself (its rules engine), so that the safety does not depend on Home Assistant:
+
+- the **dead-man fallback**, recommended for **every install in mode `on`**: when HeishaOpt (or Home Assistant, or the
+  network) stops sending a new water target for 3 hours, HeishaMon puts the alternative sensor back, switches the heat
+  pump on, restores your pump duty and follows the heating curve by itself. Without it, a heat pump in direct mode keeps
+  the last water target for as long as HeishaOpt is gone. Install the rules right after you switch to `on` ([First
+  days](first-days.md#ready-for-on)); in `shadow` no water targets come, so the fallback would take over;
+- the **defrost guard**, needed for the expert alternative-sensor boost: it forces a defrost at the real outdoor
+  temperature behind the lowered reading.
+
+HeishaOpt fills them in with your own values; this page explains what you paste and how HeishaOpt delivers and checks
+them.
 
 ## Getting your rules
 

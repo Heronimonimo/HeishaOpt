@@ -12,9 +12,10 @@ What Home Assistant loads by fixed name (setup, config flow, repairs, the entity
 - `config_flow.py`: Setup, Reconfigure and Configure (step 8, docs/settings-placement.md).
 - `const.py`: Constants and the single list of all settings (one entity each).
 - `coordinator.py`: Holds settings and every part, runs the Local fit (about daily, when new prices arrive) and the replan, notifies entities.
+- `diagnostics.py`: Download diagnostics (Settings → Devices & services → HeishaOpt → ⋮ → Download diagnostics), for a bug report (.github/ISSUE_TEMPLATE/bug_report.yml): the version, the Model and its support, the mode, the health, the last plan and fit messages, the sources in use and the settings.
 - `number.py`: The numeric settings of daily use (const.ENTITY_KEYS), restored after a restart.
 - `part.py`: The base of the coordinator's parts (coord.planner, coord.live, coord.local_fit, ...): each part owns its state and methods and reaches the coordinator (coord), Home Assistant (hass), the config entry (entry) and the settings dict (settings, the coordinator's own object) through the attributes set here.
-- `repairs.py`: Fixable repair issues: heishamon_installer_topics offers the HeishaMon setup (heishamon_web.py: turn on Installer settings and Publish rule executions on HeishaMon, after a confirmation); every other fixable issue just confirms.
+- `repairs.py`: Fixable repair issues: heishamon_installer_topics offers the HeishaMon setup (heishamon_web.py: turn on Installer settings and Publish rule executions on HeishaMon, after a confirmation); untested_model_on is confirmed once per Model (mode on for a Steerable Model not yet tried on a user's unit: heatpump/frequency_report.py), and the confirmation is stored; every other fixable issue just confirms.
 - `select.py`: Choice settings of daily use: the mode (the Model and the hybrid source moved into the setup in step 8).
 - `sensor.py`: Result sensors: the plan, its cost, the comfort band and the fit.
 - `switch.py`: On/off settings of daily use (steering, hybrid available); the others are in the setup / Configure (step 8).

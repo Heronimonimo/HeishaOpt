@@ -75,7 +75,7 @@ assert MS.describe("WH-MDC05J3E5 5 1ph HP", "none")["model"] is None
 assert "**supported**" in MS.summary(MS.describe("WH-SDC0509L3E5 9 1 ph HP"))                  # L (maps 2026.12.13-3)
 assert "not supported" in MS.summary(MS.describe("WH-MDC05H3E5 5 1ph HP")), MS.summary(MS.describe("WH-MDC05H3E5 5 1ph HP"))
 u = MS.support_of("XYZ")
-assert not u["supported"] and not u["oem_validated"] and u["help_url"].endswith("supported-models.md"), u
+assert not u["supported"] and not u["oem_validated"] and u["help_url"] == "https://heronimonimo.github.io/HeishaOpt/supported-models/", u
 
 # ---- fresh install: main → prices → entry
 hass = make_hass()
@@ -254,6 +254,75 @@ assert "Reconfigure" in C.REPLACED_ENTITIES["markup"] and "panel → Settings" i
 assert "panel → Settings → Learned values" in C.REPLACED_ENTITIES["p_heat_loss"]
 print("migration ok")
 
+# ---- newcomers (2026.12): a Model HeishaOpt does not steer gets a clear warning (continue anyway, or back); a new
+# install ends with a notification; fixed / two-rate default to an all-in price; prices in HA's currency
+PN = types.ModuleType("homeassistant.components.persistent_notification"); PN.CREATED = []
+PN.async_create = lambda hass, message, title=None, notification_id=None: PN.CREATED.append((title, message, notification_id))
+sys.modules["homeassistant.components.persistent_notification"] = PN
+sys.modules["homeassistant.components"].persistent_notification = PN
+assert MS.level(MS.describe("WH-MDC05J3E5 5 1ph HP")) == "steerable" and MS.level(MS.describe(None)) == "unknown"
+assert MS.level(MS.describe("WH-MDC05H3E5 5 1ph HP")) == "unsupported" and MS.level(MS.describe(None, "none")) == "unsupported"
+assert "not yet confirmed on a user's own unit" in MS.summary(MS.describe("WH-SDC0509L3E5 9 1 ph HP"))   # L: Steerable, untried
+assert "not yet confirmed" not in MS.summary(MS.describe("WH-MDC05J3E5 5 1ph HP"))
+# an unsupported Model: the warning, then back to the first screen or on to the tariff
+f = flow(make_hass(model="WH-MDC05H3E5 5 1ph HP")); run(f.async_step_user())
+r = run(f.async_step_main({"room": "sensor.living_room_temperature", "hp_model": "auto", "tariff": "fixed"}))
+assert r["type"] == "menu" and r["step_id"] == "model_check" and r["menu_options"] == ["model_continue", "main"], r
+w = r["description_placeholders"]["warning"]
+assert "not supported yet" in w and "no plan" in w and "Share frequency data" in w and "heronimonimo.github.io" in w, w
+assert run(f.async_step_main())["step_id"] == "main"                                           # back
+r = run(f.async_step_main({"room": "sensor.living_room_temperature", "hp_model": "auto", "tariff": "fixed"}))
+r = run(f.async_step_model_continue())
+assert r["step_id"] == "tariff_fixed", r                                                        # continue anyway
+# no Model reported, or a Supported (shadow only) one: the same step with its own text
+f = flow(make_hass(model="unknown")); run(f.async_step_user())
+r = run(f.async_step_main({"room": "sensor.living_room_temperature", "hp_model": "auto", "tariff": "dynamic"}))
+assert r["step_id"] == "model_check" and "reports no Model yet" in r["description_placeholders"]["warning"], r
+assert "shadow mode only" in CF.model_warning({"model": "WDG07LE5", "supported": True, "steerable": False})
+# a Steerable Model: no warning step (above: main → tariff_dynamic)
+# fixed / two-rate: "Price already includes tax and VAT" on by default (a contract price is all-in); prices in HA's currency
+h = make_hass(); h.config.currency = "GBP"
+f = flow(h); run(f.async_step_user())
+r = run(f.async_step_main({"room": "sensor.living_room_temperature", "hp_model": "auto", "tariff": "fixed"}))
+fx = flow_stub.fields(r)
+assert fx["price_incl"][0] is True and fx["tariff_price"][2].config["unit_of_measurement"] == "£/kWh", fx
+assert r["description_placeholders"]["currency"] == "£"
+r = run(f.async_step_tariff_fixed({"tariff_price": 0.27, "price_incl": False}))
+assert r["step_id"] == "prices" and flow_stub.fields(r)["energy_tax"][2].config["unit_of_measurement"] == "£/kWh", r
+f = flow(make_hass()); run(f.async_step_user())
+r = run(f.async_step_main({"room": "sensor.living_room_temperature", "hp_model": "auto", "tariff": "two_rate"}))
+assert flow_stub.fields(r)["price_incl"][0] is True and flow_stub.fields(r)["tariff_price"][2].config["unit_of_measurement"] == "€/kWh"
+f = flow(make_hass()); run(f.async_step_user())
+r = run(f.async_step_main({"room": "sensor.living_room_temperature", "hp_model": "auto", "tariff": "dynamic"}))
+assert flow_stub.fields(r)["price_incl"][0] is False                                          # dynamic: settings.yaml's off
+# Reconfigure of a fixed tariff keeps the stored choice
+hr = make_hass(); e3 = flow_stub.Entry({"settings": {**SM.entry_settings({}), "tariff": "fixed", "price_incl": False}}, "e3")
+hr.config_entries.entries.append(e3)
+f = flow(hr, context={"source": "reconfigure", "entry_id": "e3"}); run(f.async_step_reconfigure())
+r = run(f.async_step_main({"room": "sensor.living_room_temperature", "hp_model": "auto", "tariff": "fixed"}))
+assert flow_stub.fields(r)["price_incl"][0] is False, flow_stub.fields(r)
+PN.CREATED.clear()
+r = run(f.async_step_tariff_fixed({"tariff_price": 0.3, "price_incl": True}))
+assert r["type"] == "abort" and not PN.CREATED                                                  # Reconfigure: no welcome
+# a new install: the welcome notification (shadow, nothing sent, the panel, first plan and fit, the First days page)
+f = flow(make_hass()); run(f.async_step_user())
+run(f.async_step_main({"room": "sensor.living_room_temperature", "hp_model": "auto", "tariff": "fixed"}))
+r = run(f.async_step_tariff_fixed({"tariff_price": 0.3, "price_incl": True}))
+assert r["type"] == "create_entry" and len(PN.CREATED) == 1, PN.CREATED
+title, msg, nid = PN.CREATED[0]
+assert "shadow" in title and "sends nothing" in msg and "sidebar" in msg and "first plan" in msg and "once a day" in msg
+assert "https://heronimonimo.github.io/HeishaOpt/first-days/" in msg and nid == "wp_optimizer_welcome"
+assert "no plan" in CF.welcome_text("unsupported")
+# the Sources step's "Found" is what is used: the chosen sources and HeishaMon device, not discovery alone
+f = flow(make_hass()); run(f.async_step_user())
+run(f.async_step_main({"heishamon_device": "dev_hm", "room": "sensor.living_room_temperature", "hp_model": "auto",
+                       "tariff": "dynamic", "advanced": True}))
+r = run(f.async_step_tariff_dynamic({"price_incl": True}))
+assert "set by you: sensor.living_room_temperature" in r["description_placeholders"]["found"], r["description_placeholders"]
+r = run(f.async_step_sources({}))
+assert r["step_id"] == "hybrid" and r["description_placeholders"]["docs"] == "https://heronimonimo.github.io/HeishaOpt/hybrid/"
+print("newcomer setup ok")
+
 # ---- every field of every form has a label (strings.json = translations/en.json)
 S = json.load(open(os.path.join(PKG, "strings.json"), encoding="utf-8"))
 assert S == json.load(open(os.path.join(PKG, "translations", "en.json"), encoding="utf-8"))
@@ -271,4 +340,12 @@ assert "Configure" not in json.dumps(S["issues"], ensure_ascii=False).replace("R
 for reason in ("reconfigure_successful", "single_instance_allowed"):
     assert reason in S["config"]["abort"]
 assert "{model}" in cs["main"]["description"]
+assert set(cs["model_check"]["menu_options"]) == {"model_continue", "main"} and "{warning}" in cs["model_check"]["description"]
+assert os_["init"]["title"] == "Show or hide the panel"
+assert "Tibber" not in cs["tariff_dynamic"]["data"]["price"] and "docs/" not in json.dumps(cs)
+assert all("Dutch" in cs["prices"]["data_description"][k] for k in CF.PRICE_SETTINGS) and "€" not in json.dumps(cs["prices"])
+assert all("{currency}" in cs[k]["description"] for k in ("prices", "tariff_fixed", "tariff_two_rate", "tariff_dynamic"))
+assert "{docs}" in cs["hybrid"]["description"]
+u = S["issues"]["untested_model_on"]
+assert "{model}" in u["title"] and "{model}" in u["fix_flow"]["step"]["confirm"]["description"] and "description" not in u
 print("config flow tests ok")

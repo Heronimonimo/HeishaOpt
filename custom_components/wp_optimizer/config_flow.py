@@ -2,12 +2,14 @@
 
 Setup (also Reconfigure, for an existing install: the same questions with its values; entity ids and data are kept):
   1. main: the HeishaMon device, confirm the Model it reports (supported or not), the room sensor, the tariff
-     kind; a box for more (Advanced); then the tariff: dynamic (price sensor, tax included?, price forecast), fixed
+     kind; a box for more (Advanced); a Model that is not Steerable (or none reported) gets a warning first
+     (model_check: continue anyway, or back); then the tariff: dynamic (price sensor, tax included?, price forecast), fixed
      (one price) or two-rate (two prices, off-peak hours, weekends, holidays);
   2. prices: markup, energy tax and VAT (only when the price excludes them);
   3. sources (Advanced, or when a required source was not found): every source, empty = automatic, and the price forecast;
   4. hybrid (Advanced): a second heat source.
-Everything else is found automatically (ha/discovery.py).
+Everything else is found automatically (ha/discovery.py). A new install ends with a notification: shadow mode, the panel,
+the first plan and the first fit, a link to the First days page.
 
 Configure (the options flow): only *Hide the HeishaOpt panel in the sidebar*, so the panel can be brought back while
 it is hidden. Every other setting (the advanced settings, the learned values, the Power limit schedules) and the
@@ -33,6 +35,7 @@ from .ha.discovery import entities_from_hass, heishamon_devices, resolve
 from .heatpump.heishamon_rules import OPT_HOST
 from .ha.panel import OPT_HIDE_PANEL
 from .ha.settings_migrate import coerce, entry_settings
+from .models import model_support
 from .models.other_heat import OPT_KEY as OPT_HEAT_SOURCES, clean_sources as _clean_heat_sources
 
 
@@ -54,12 +57,12 @@ def tariff_kind(options) -> str:
     return tariff.kind(entry_settings(options))
 
 
-def _tariff_selector(key: str):
+def _tariff_selector(key: str, currency: str | None = None):
     if key in tariff.TIME_KEYS:
         return selector.TimeSelector()
     if key in tariff.SWITCH_KEYS:
         return selector.BooleanSelector()
-    return setting_selector(key)
+    return setting_selector(key, currency)
 
 
 HYBRID_SETTINGS = ("hybrid", "hybrid_source", "hybrid_modulating", "hybrid_parallel", "hybrid_boiler_min_kw",
@@ -73,13 +76,22 @@ def _entity_selector(key: str):
     return selector.EntitySelector(selector.EntitySelectorConfig(domain=_source_domain(key)))
 
 
-def setting_selector(key: str):
-    """The form field of a setting, from its definition in settings.yaml."""
+CURRENCY_SIGNS = {"EUR": "€", "GBP": "£", "USD": "$", "CHF": "CHF", "SEK": "kr", "NOK": "kr", "DKK": "kr"}
+
+
+def currency_sign(hass) -> str:
+    """Home Assistant's currency (Settings → System → General) as shown in the price units; € when not set."""
+    code = str(getattr(getattr(hass, "config", None), "currency", None) or "EUR")
+    return CURRENCY_SIGNS.get(code, code)
+
+
+def setting_selector(key: str, currency: str | None = None):
+    """The form field of a setting, from its definition in settings.yaml; a price's € shown as `currency`."""
     if key in NUM_BY_KEY:
         n = NUM_BY_KEY[key]
         cfg = {"min": n.min, "max": n.max, "step": n.step, "mode": selector.NumberSelectorMode.BOX}
         if n.unit:
-            cfg["unit_of_measurement"] = n.unit
+            cfg["unit_of_measurement"] = n.unit.replace("€", currency) if currency else n.unit
         return selector.NumberSelector(selector.NumberSelectorConfig(**cfg))
     if key in SELECTS:
         return selector.SelectSelector(selector.SelectSelectorConfig(
@@ -89,8 +101,8 @@ def setting_selector(key: str):
     raise KeyError(key)
 
 
-def _setting_fields(keys, values: dict) -> dict:
-    return {vol.Required(k, default=values[k]): setting_selector(k) for k in keys}
+def _setting_fields(keys, values: dict, currency: str | None = None) -> dict:
+    return {vol.Required(k, default=values[k]): setting_selector(k, currency) for k in keys}
 
 
 def _suggest(value) -> dict:
@@ -142,15 +154,55 @@ def _heat_source_selector():
 
 
 
-def model_text(hass, options: dict) -> str:
-    """The Model paragraph of the first screen: what HeishaMon reports and whether HeishaOpt supports it."""
-    from .models import model_support
+def model_info(hass, options: dict) -> dict:
+    """The Model HeishaMon reports (or the one chosen) and whether HeishaOpt supports it (model_support.describe)."""
     merged, _ = resolve(hass, options)
     eid = merged.get(SRC_MODEL)
     st = hass.states.get(eid) if eid else None
     raw = st.state if st is not None and st.state not in ("unknown", "unavailable", "") else None
     choice = entry_settings(options).get("hp_model", "auto")
-    return model_support.summary(model_support.describe(raw, choice))
+    return model_support.describe(raw, choice)
+
+
+def model_text(hass, options: dict) -> str:
+    """The Model paragraph of the first screen: what HeishaMon reports and whether HeishaOpt supports it."""
+    return model_support.summary(model_info(hass, options))
+
+
+def model_warning(info: dict) -> str:
+    """The warning of the model_check step for a Model that is not Steerable (model_support.level)."""
+    lvl = model_support.level(info)
+    name = f"WH-{info['model']}" if info.get("model") else (f"'{info['raw']}'" if info.get("raw") else "this heat pump")
+    links = f"[Supported Models]({model_support.DOCS}) · [How to help]({model_support.FREQUENCY_HELP})"
+    if lvl == "supported":
+        return (f"**{name} runs in shadow mode only.** HeishaOpt plans for it and shows what it would send, but it does "
+                "not steer it (mode on is not offered) until its minimum and maximum compressor frequency are verified. "
+                "After some cold days the panel's *Share frequency data* helps verify them. " + links)
+    if lvl == "unknown":
+        return ("**HeishaMon reports no Model yet.** Is the HeishaMon integration set up and the heat pump connected? "
+                "Without a known Model HeishaOpt makes no plan and does not steer. Go back and pick your Model, or "
+                "continue: HeishaOpt picks it up as soon as HeishaMon reports it. " + links)
+    return (f"**{name} is not supported yet.** HeishaOpt has no unit map for this Model, so it makes **no plan** and "
+            "**never steers** it; most of the panel stays empty. You can still continue, for example to share your "
+            "unit's frequency data from the panel (*Contribute* → *Share frequency data*) once your history holds "
+            "enough running hours: that is how a Model gets supported. " + links)
+
+
+def welcome_text(level: str, panel: bool = True) -> str:
+    """The notification at the end of a new setup."""
+    where = "Open **HeishaOpt** in the sidebar." if panel else "The panel is hidden; Configure brings it back."
+    plan = ("The first plan comes within a few minutes, once your Model's unit map is downloaded."
+            if level in ("steerable", "supported") else
+            "Your Model is not supported (yet), so there is no plan; the panel's *Contribute* tab can share its "
+            "frequency data.")
+    return ("HeishaOpt is set up and runs in **shadow** mode: it plans and shows what it would do, and **sends nothing "
+            "to the heat pump**.\n\n"
+            f"- {where} {plan}\n"
+            "- The House model is fitted on your own history once a day, when the next day's prices come in; until "
+            "the first fit is applied the plan uses default house values, so the first plans are rough.\n"
+            "- Leave it in shadow for a few days and check the plans before you switch the Mode to **on**; right after "
+            "that, install HeishaOpt's HeishaMon fallback rules (panel → Settings → Advanced → HeishaMon).\n\n"
+            f"[First days, going live and going back]({model_support.FIRST_DAYS})")
 
 
 def default_device(hass) -> str | None:
@@ -196,6 +248,8 @@ class SetupSteps:
             else:
                 self._advanced = bool(user_input.get(ADVANCED))
                 self._queue = [f"tariff_{kind}"]          # then the price parts / sources / hybrid (_after_tariff)
+                if model_support.level(model_info(self.hass, self._opts)) != "steerable":
+                    self._queue.insert(0, "model_check")  # a clear warning first: continue anyway, or back
                 return await self._next()
         s = self._settings()
         dev = self._opts.get(OPT_DEVICE) or default_device(self.hass)
@@ -211,6 +265,15 @@ class SetupSteps:
         fields[vol.Optional(ADVANCED, default=False)] = selector.BooleanSelector()
         return self.async_show_form(step_id="main", data_schema=vol.Schema(fields), errors=errors,
                                     description_placeholders={"model": model_text(self.hass, self._opts)})
+
+    async def async_step_model_check(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """A Model HeishaOpt does not steer (not Steerable, not supported, or none reported): what that means, then
+        continue anyway (shadow, or set up to share frequency data) or back to the first screen."""
+        return self.async_show_menu(step_id="model_check", menu_options=["model_continue", "main"],
+                                    description_placeholders={"warning": model_warning(model_info(self.hass, self._opts))})
+
+    async def async_step_model_continue(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        return await self._next()
 
     def _after_tariff(self, price_parts: bool) -> list[str]:
         more = (["sources", "hybrid", "other_heat"] if getattr(self, "_advanced", False)
@@ -230,7 +293,8 @@ class SetupSteps:
         fields = {vol.Optional(SRC_PRICE, **_suggest(self._opts.get(SRC_PRICE) or found.get(SRC_PRICE))):
                   _entity_selector(SRC_PRICE)}
         fields.update(_setting_fields(DYNAMIC_SETTINGS, s))
-        return self.async_show_form(step_id="tariff_dynamic", data_schema=vol.Schema(fields))
+        return self.async_show_form(step_id="tariff_dynamic", data_schema=vol.Schema(fields),
+                                    description_placeholders={"currency": currency_sign(self.hass)})
 
     async def _tariff_step(self, kind: str, user_input) -> ConfigFlowResult:
         s = self._settings()
@@ -239,8 +303,13 @@ class SetupSteps:
             self._put_settings(s)
             self._queue = self._after_tariff(not s["price_incl"]) + self._queue
             return await self._next()
-        fields = {vol.Required(k, default=s[k]): _tariff_selector(k) for k in TARIFF_FIELDS[kind]}
-        return self.async_show_form(step_id=f"tariff_{kind}", data_schema=vol.Schema(fields))
+        defaults = dict(s)
+        if self._reconf is None or tariff_kind(self._reconf.options) != kind:
+            defaults["price_incl"] = True        # a contract price is usually all-in (dynamic keeps settings.yaml's off)
+        cur = currency_sign(self.hass)
+        fields = {vol.Required(k, default=defaults[k]): _tariff_selector(k, cur) for k in TARIFF_FIELDS[kind]}
+        return self.async_show_form(step_id=f"tariff_{kind}", data_schema=vol.Schema(fields),
+                                    description_placeholders={"currency": cur})
 
     async def async_step_tariff_fixed(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Fixed tariff: one price per kWh; no price sensor needed."""
@@ -256,7 +325,9 @@ class SetupSteps:
             _take_settings(PRICE_SETTINGS, user_input, s)
             self._put_settings(s)
             return await self._next()
-        return self.async_show_form(step_id="prices", data_schema=vol.Schema(_setting_fields(PRICE_SETTINGS, s)))
+        cur = currency_sign(self.hass)
+        return self.async_show_form(step_id="prices", data_schema=vol.Schema(_setting_fields(PRICE_SETTINGS, s, cur)),
+                                    description_placeholders={"currency": cur})
 
     async def async_step_sources(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         errors: dict[str, str] = {}
@@ -274,7 +345,8 @@ class SetupSteps:
                 return await self._next()
             errors["base"] = "missing"
             placeholders["missing"] = ", ".join(missing)
-        found, notes = resolve(self.hass, {})
+        # what is used: discovery on the HeishaMon device picked on the first screen, with the sources chosen so far
+        found, notes = resolve(self.hass, self._opts)
         placeholders["found"] = _summary(notes)
         fields: dict = {}
         for k in SOURCE_KEYS:
@@ -293,7 +365,8 @@ class SetupSteps:
             return await self._next()
         fields = _setting_fields(HYBRID_SETTINGS, s)
         fields[vol.Optional("boiler_active", **_suggest(self._opts.get("boiler_active")))] = _entity_selector("boiler_active")
-        return self.async_show_form(step_id="hybrid", data_schema=vol.Schema(fields))
+        return self.async_show_form(step_id="hybrid", data_schema=vol.Schema(fields),
+                                    description_placeholders={"docs": model_support.docs_url("hybrid")})
 
     async def async_step_other_heat(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Other heat sources (models/other_heat.py): stoves, aircos, heaters not on the water loop; observed, never steered
@@ -338,7 +411,18 @@ class WpoConfigFlow(SetupSteps, ConfigFlow, domain=DOMAIN):
             # the options change: the update listener reloads the integration (entities and their ids stay)
             self.hass.config_entries.async_update_entry(self._reconf, options=dict(self._opts))
             return self.async_abort(reason="reconfigure_successful")
+        self._welcome()
         return self.async_create_entry(title=NAME, data={}, options=dict(self._opts))
+
+    def _welcome(self) -> None:
+        """A new install: a notification with what happens now (shadow, the panel, the first plan and fit)."""
+        try:
+            from homeassistant.components import persistent_notification
+            persistent_notification.async_create(
+                self.hass, welcome_text(model_support.level(model_info(self.hass, self._opts))),
+                title="HeishaOpt: set up, in shadow mode", notification_id=f"{DOMAIN}_welcome")
+        except Exception:  # noqa: BLE001 - a notice only: never fail the setup for it
+            pass
 
     @staticmethod
     @callback

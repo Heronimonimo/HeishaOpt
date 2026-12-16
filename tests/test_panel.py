@@ -218,4 +218,19 @@ hass.data = {}
 CALLS["panels"].clear()
 assert asyncio.run(P.async_setup_panel(hass, Entry())) is True
 assert CALLS["panels"][-1]["sidebar_icon"] == "mdi:heat-pump", CALLS["panels"][-1]
+# the first days' notice (first_days_notice): from the first start until the first applied fit and 3 days; none for an
+# install from before the mark (first_start 0 / None); a link to the First days page
+NS = types.SimpleNamespace
+T0 = 1_800_000_000.0
+fd = lambda start, applied, now, mode="shadow": P.first_days_notice(
+    NS(first_start=start, local_fit=NS(fit_applied_at=applied), settings={"mode": mode}), now)
+n = fd(T0, None, T0 + 3600)
+assert n and n["id"] == "first_days" and n["level"] == "info" and "default house values" in n["text"], n
+assert "heronimonimo.github.io/HeishaOpt/first-days/" in n["text"] and "shadow" in n["text"], n["text"]
+assert "fit of your house is applied" in fd(T0, T0 + 7200, T0 + 86400)["text"]        # applied, but still day 1
+assert fd(T0, None, T0 + 10 * 86400)                                                 # no applied fit yet: still shown
+assert fd(T0, T0 + 7200, T0 + 3 * 86400 + 1) is None                                 # applied and 3 days: gone
+assert fd(0.0, 0.0, T0) is None and fd(None, None, T0) is None                       # an older install: never
+assert "Mode is on" in fd(T0, None, T0 + 60, "on")["text"]
+assert P.notices(None) == [] and P.notices(NS(first_start=None, local_fit=NS(fit_applied_at=None), settings={})) == []
 print("panel ok")

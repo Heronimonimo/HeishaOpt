@@ -133,6 +133,8 @@ class WpoCoordinator:
         self.local_fit.model_code: str | None = None
         self.local_fit.model_reason = "not resolved yet"
         self.live._start_ts: float | None = None
+        self.first_start: float | None = None             # when this install first ran (the first days' notice)
+        self.local_fit.fit_applied_at: float | None = None   # the last applied Local fit (None: none yet on this install)
         self._started = _time.time()                  # integration start: the room sensor may still be settling
         self.live._was_running = False
         self.live._stop_ts: float | None = None            # when the compressor last stopped (min off time)
@@ -420,7 +422,9 @@ class WpoCoordinator:
                 "water_loop": self.local_fit.water_loop, "unit": self.unit_map.unit_stored(),
                 "hplink": self.heishamon.to_dict(), "other_heat": self.other_heat.to_dict(),
                 "learned": {k: self.settings[k] for k in LEARNED_KEYS if k in self.settings},
-                "errors": self.errors.to_dict(), "alt_offset": self.alt_offset.to_dict()}
+                "errors": self.errors.to_dict(), "alt_offset": self.alt_offset.to_dict(),
+                "untested_ack": sorted(self.frequency_report.untested_ack or ()),
+                "first_start": self.first_start, "fit_applied_at": self.local_fit.fit_applied_at}
 
     def learned_load(self, stored: dict | None) -> None:
         """The learned model values (p_*) from the store; before step 8 they were number entities: their old values
@@ -485,6 +489,12 @@ class WpoCoordinator:
             _LOGGER.warning("Weather history could not be loaded: %s", err)
         data = await self._store.async_load() or {}
         self.learned_load(data.get("learned"))
+        self.frequency_report.untested_ack = {c for c in data.get("untested_ack") or [] if isinstance(c, str)}
+        # the first days (ha/panel.py first_days_notice): a store without the mark is an install from before it, which
+        # is past its first days; a new install starts the clock now
+        v, fa = data.get("first_start"), data.get("fit_applied_at")
+        self.first_start = float(v) if isinstance(v, (int, float)) else (0.0 if data else _time.time())
+        self.local_fit.fit_applied_at = float(fa) if isinstance(fa, (int, float)) else (0.0 if data and v is None else None)
         self.errors.load(data.get("errors"))
         self.alt_offset.load(data.get("alt_offset"))
         self.dt_offset.offset = float(data.get("dt_offset", 0.0))

@@ -40,6 +40,8 @@ CAPACITY_ITER = CFG["capacity"]["max_heat_iter"]   # the plan's maximum heat: ou
 BALANCE_CACHE_S = 900.0                     # s: the heat balance is computed again at most this often (same fit)
 
 class LocalFit(Part):
+    fit_applied_at: float | None = None        # the last applied fit (time.time()); None: none yet on this install
+
     def _fit_weather(self):
         """The local weather history (Open-Meteo, the weather source since step 7) for the fits, when it holds any hours."""
         wx = getattr(self.coord, "wx_hist", None)
@@ -271,6 +273,7 @@ class LocalFit(Part):
                 ent.async_write_ha_state()
         if getattr(self.fit, "other_heat", None):      # the Other heat sources' learned kW (history/other_heat_live.py)
             self.coord.other_heat.learn(self.fit.other_heat)
+        self.fit_applied_at = _time.time()             # the first days' notice ends after the first applied fit (ha/panel.py)
         self.coord._store.async_delay_save(self.coord._stored, STORE_SAVE_FIT_S)   # the learned values (no entities since step 8)
         self.coord._notify()
         return True

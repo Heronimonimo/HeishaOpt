@@ -23,7 +23,7 @@ from urllib.parse import urlencode
 
 from ..config import CFG
 from ..models.frequency_limits import _num
-from ..models.model_support import REPO
+from ..models.model_support import DOCS, FIRST_DAYS, REPO
 from ..models.rounding import rnd
 from ..part import Part
 
@@ -39,6 +39,7 @@ MIN_HOURS = int(_C["min_hours"])
 FORMAT = 1
 STEERABLE, SUPPORTED, UNSUPPORTED = "steerable", "supported", "unsupported"
 ISSUE = "limits_not_verified"           # the repair issue: mode on chosen for a Supported (not Steerable) Model
+UNTESTED = "untested_model_on"          # the repair issue: mode on chosen for a Steerable Model not yet tried on a user's unit
 
 
 # ------------------------------------------------------------------------------------------------ the steering gate
@@ -47,7 +48,7 @@ def steering_support(model_code: str | None, entry: dict | None) -> dict:
     SUPPORTED for any other entry (shadow only; also an entry without a state, from a manifest before ADR-0011),
     UNSUPPORTED without an entry."""
     if entry and entry.get("state") == STEERABLE:
-        return {"state": STEERABLE, "reason": None}
+        return {"state": STEERABLE, "reason": None, "user_validated": bool(entry.get("user_validated"))}
     if entry:
         return {"state": SUPPORTED,
                 "reason": f"the frequency limits of {model_code or 'this Model'} are not verified yet: shadow only"}
@@ -179,7 +180,44 @@ class FrequencyReport(Part):
         on = self.settings.get("mode") == "on"
         st = self.steering_support()
         self._limits_issue(on and st["state"] == SUPPORTED, st)
+        self._untested_issue(on and st["state"] == STEERABLE and not st.get("user_validated"))
         return on and st["state"] == STEERABLE
+
+    # Mode on for a Steerable Model that has not run on a user's own unit yet (the manifest's user_validated: an
+    # accepted Model report; the L Series at the 2026.12 beta): a select cannot ask for a confirmation, so a fixable
+    # repair issue says so the first time; confirming it (repairs.py) stores the Model as acknowledged and the issue is
+    # not raised again for it. The panel asks the same before it selects on (heishaopt-panel.js).
+    untested_ack: set | None = None
+    _untested_open: str | None = None
+
+    def acknowledge_untested(self, code: str | None) -> None:
+        """The user confirmed the warning for this Model (repairs.py): stored, never raised again for it."""
+        if not code:
+            return
+        if self.untested_ack is None:
+            self.untested_ack = set()
+        self.untested_ack.add(code)
+        store = getattr(self.coord, "_store", None)
+        if store is not None:
+            store.async_delay_save(self.coord._stored, 1.0)
+
+    def _untested_issue(self, want: bool) -> None:
+        code = getattr(self.coord.local_fit, "model_code", None)
+        target = code if want and code and code not in (self.untested_ack or set()) else None
+        if target == self._untested_open:
+            return
+        self._untested_open = target
+        try:
+            from homeassistant.helpers import issue_registry as ir
+            from ..const import DOMAIN
+            if target is None:
+                ir.async_delete_issue(self.hass, DOMAIN, UNTESTED)
+                return
+            ir.async_create_issue(self.hass, DOMAIN, UNTESTED, is_fixable=True, is_persistent=False,
+                                  severity=ir.IssueSeverity.WARNING, translation_key=UNTESTED, data={"model": code},
+                                  translation_placeholders={"model": f"WH-{code}", "docs": DOCS, "first_days": FIRST_DAYS})
+        except Exception as err:  # noqa: BLE001 - a notice only: never break the control tick
+            _LOGGER.debug("untested-Model issue: %s", err)
 
     def _limits_issue(self, want: bool, st: dict) -> None:
         """The repair issue "limits not verified": raised once while mode on runs as shadow for a Supported Model."""
@@ -197,7 +235,7 @@ class FrequencyReport(Part):
                                   severity=ir.IssueSeverity.WARNING, translation_key=ISSUE,
                                   translation_placeholders={"model": f"WH-{code}" if code else "this heat pump",
                                                             "reason": str(st.get("reason")),
-                                                            "docs": f"{REPO}/blob/main/docs/supported-models.md"})
+                                                            "docs": DOCS})
         except Exception as err:  # noqa: BLE001 - a notice only: never break the control tick
             _LOGGER.debug("limits issue: %s", err)
 
@@ -270,6 +308,9 @@ class FrequencyReport(Part):
         out = {**st, "model": getattr(self.coord.local_fit, "model_code", None), "hours": res.get("hours", 0), "min_hours": MIN_HOURS,
                "missing": res.get("missing"), "error": res.get("error"), "ready": self._freq_report is not None,
                "url": None, "bins": len(res.get("bins") or [])}
+        # a Steerable Model not yet tried on a user's unit: the panel asks before it selects mode on (until confirmed)
+        out["untested"] = bool(st["state"] == STEERABLE and not st.get("user_validated")
+                               and out["model"] not in (self.untested_ack or set()))
         raw = self._model_raw()
         out["top92"], out["units"] = raw, unit_codes(raw)    # the panel names the unit by these when no Model is known
         if st["state"] != STEERABLE and res.get("hours", 0) >= MIN_HOURS:
